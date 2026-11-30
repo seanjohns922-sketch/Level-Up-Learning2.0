@@ -490,7 +490,7 @@ export default function LoginPage({ searchParams }: { searchParams: LoginSearchP
       parentLinkExisting &&
       (parentExplorerCode.replace(/-/g, "").length !== 11 || parentStudentPin.length !== 4)
     ) {
-      setParentError("Enter the child’s complete Explorer Code and 4-digit PIN.");
+      setParentError("Enter the child’s complete Explorer Code and 4-digit password.");
       return;
     }
 
@@ -526,7 +526,7 @@ export default function LoginPage({ searchParams }: { searchParams: LoginSearchP
         setParentMode("login");
         setParentNotice(
           parentLinkExisting
-            ? "Check your email to verify your account, then log in. You’ll re-enter the child’s PIN to finish linking."
+            ? "Check your email to verify your account, then log in. You’ll re-enter the child’s 4-digit password to finish linking."
             : "Check your email to verify your account, then log in."
         );
         setParentLoading(false);
@@ -1044,7 +1044,7 @@ export default function LoginPage({ searchParams }: { searchParams: LoginSearchP
                       />
                       <AdultField
                         id="parent-student-pin"
-                        label="Child’s 4-digit PIN"
+                        label="Child’s 4-digit password"
                         help="This connects you to your child’s existing learning history. It does not create another student account."
                         type="password"
                         inputMode="numeric"
@@ -1060,8 +1060,8 @@ export default function LoginPage({ searchParams }: { searchParams: LoginSearchP
 
               <AdultInfo>
                 {parentMode === "signup" && parentLinkExisting
-                  ? "The Explorer Code identifies the student. Their PIN provides the required second security check."
-                  : "After logging in, add a new Home learner or link an existing school learner with their Explorer Code and PIN."}
+                  ? "The Explorer Code identifies the student. Their 4-digit password is the second security check."
+                  : "After logging in, add a new Home learner or link an existing school learner with their Explorer Code and 4-digit password."}
               </AdultInfo>
               <AdultMessages error={parentError} notice={parentNotice} />
               <AdultSubmit busy={parentLoading}>{parentMode === "signup" ? "Create Parent Account" : "Parent Log In"}</AdultSubmit>
@@ -1289,7 +1289,7 @@ export default function LoginPage({ searchParams }: { searchParams: LoginSearchP
                 type="button"
                 onClick={() => setShowPin((p) => !p)}
                 className="absolute right-3 top-1/2 -translate-y-1/2 text-white/25 hover:text-white/50 transition z-10"
-                aria-label={showPin ? "Hide PIN" : "Show PIN"}
+                aria-label={showPin ? "Hide password" : "Show password"}
               >
                 <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2">
                   <path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z" />

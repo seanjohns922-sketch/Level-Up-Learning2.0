@@ -155,7 +155,7 @@ export type FamilyLinkCard = { name: string; className: string; explorerCode: st
 
 /** Family link cards, four to a page: how a parent links a school student so
  * they can learn at home. The parent signs up, chooses Link a child, enters the
- * Explorer code and confirms with the child's four-digit access code. */
+ * Explorer code and confirms with the child's 4-digit password. */
 export function familyLinkCardsHtml({ cards, websiteHost, schoolName, schoolLogo = null }: { cards: FamilyLinkCard[]; websiteHost: string; schoolName: string | null; schoolLogo?: DocumentLogo }): string {
   const css = `${CSS}
 .cut{height:440px;padding:14px}
@@ -175,11 +175,11 @@ export function familyLinkCardsHtml({ cards, websiteHost, schoolName, schoolLogo
           <span class="lc-name" style="font-size:22px">${escapeHtml(card.name)}</span>
           <span style="font-size:12.5px;color:${COLORS.muted}">${escapeHtml([card.className, schoolName].filter(Boolean).join(" · "))}</span>
           <span class="fl-row" style="background:${COLORS.violetTint}"><span class="label" style="color:${COLORS.violetText}">Explorer code</span><span class="mono" style="font-size:15px">${escapeHtml(card.explorerCode)}</span></span>
-          <span class="fl-row"><span class="label">Child's access code</span>${card.accessCode ? `<span class="mono" style="font-size:15px">${escapeHtml(card.accessCode)}</span>` : `<span style="font-size:13px;font-weight:700">Ask the teacher</span>`}</span>
+          <span class="fl-row"><span class="label">Child's 4-digit password</span>${card.accessCode ? `<span class="mono" style="font-size:15px">${escapeHtml(card.accessCode)}</span>` : `<span style="font-size:13px;font-weight:700">Ask the teacher</span>`}</span>
           <ol class="fl-steps">
             <li>Go to <b>${escapeHtml(websiteHost)}</b>, choose <b>Parent</b> and create a free account.</li>
             <li>Choose <b>Link a child</b> and type the Explorer code.</li>
-            <li>Confirm with your child's access code.</li>
+            <li>Confirm with your child's 4-digit password.</li>
           </ol>
           <span style="font-size:11px;line-height:1.4;color:${COLORS.muted};margin-top:auto">Keep this card private. The Explorer code stays the same for your child's whole time with RELIQ.</span>
         </div>

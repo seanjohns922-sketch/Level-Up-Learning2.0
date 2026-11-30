@@ -651,7 +651,7 @@ export function AddHomeChild() {
         <FormInput label="First name" value={firstName} onChange={setFirstName} />
         <FormInput label="Last name" value={lastName} onChange={setLastName} />
         <SelectLevel label="School year" value={schoolYear} onChange={setSchoolYear} />
-        <label className="sm:col-span-2"><span className="text-sm font-bold">Choose a 4-digit student PIN</span><input inputMode="numeric" value={pin} onChange={(event) => setPin(event.target.value.replace(/\D/g, "").slice(0, 4))} className="mt-2 h-12 w-full rounded-md border border-slate-300 px-4 font-mono text-lg tracking-[0.3em]" /></label>
+        <label className="sm:col-span-2"><span className="text-sm font-bold">Choose a 4-digit password for your child</span><input inputMode="numeric" value={pin} onChange={(event) => setPin(event.target.value.replace(/\D/g, "").slice(0, 4))} className="mt-2 h-12 w-full rounded-md border border-slate-300 px-4 font-mono text-lg tracking-[0.3em]" /></label>
       </div>
       <p className="mt-4 text-sm text-slate-600">The school year doesn&apos;t have to match the level your child is working at. You choose the levels in the next step.</p>
       {error ? <p className={`mt-4 ${ADULT_ERROR}`}>{error}</p> : null}
@@ -744,7 +744,7 @@ export function HomeStartingLevels({ studentId }: { studentId: string }) {
         <PrintHomeAccessCardButton displayName={data.displayName} username={data.username} explorerCode={data.explorerCode} />
       </div>
       <div className="mt-4 grid gap-4 sm:grid-cols-2"><LoginValue label="Username" value={data.username} /><LoginValue label="Explorer Code" value={data.explorerCode} /></div>
-      <p className="mt-3 text-sm text-slate-600">To sign in, {childName} chooses Student, then Home. The password is the 4-digit PIN you set.</p>
+      <p className="mt-3 text-sm text-slate-600">To sign in, {childName} chooses Student, then Home, and enters this username and the 4-digit password you chose.</p>
     </section>
     <StartingLevelGuide childName={childName} levels={HOME_LEVELS} realms={realms} />
     <section className="rounded-2xl border border-slate-200 bg-white">
@@ -900,6 +900,7 @@ export function HomeChildSettings({ studentId }: { studentId: string }) {
   }
 
   if (!data) return failed ? <Notice message={MANAGEMENT_FAILED} /> : <ParentSkeleton />;
+  const childName = data.firstName ?? data.displayName;
   const realms = homeRealmOptions();
   const currentLevels = Object.fromEntries(data.placements.map((row) => [row.realmId, row.currentLevel ?? row.workingLevel]));
   return <div className="mx-auto max-w-4xl space-y-5">
@@ -911,15 +912,16 @@ export function HomeChildSettings({ studentId }: { studentId: string }) {
       </div>
       <div className="mt-4 grid gap-4 sm:grid-cols-2"><LoginValue label="Username" value={data.username} /><LoginValue label="Explorer Code" value={data.explorerCode} /></div>
     </section>
-    {!data.parentManaged ? <section className="rounded-2xl border-l-4 border-[var(--reliq-lime)] bg-white p-5"><p className="font-bold">School managed</p><p className="mt-1 text-sm text-slate-600">{data.schoolName ?? "The linked school"} now manages PIN resets, placement and assessment resets. Your Parent account remains read-only.</p></section> : <>
+    {!data.parentManaged ? <section className="rounded-2xl border-l-4 border-[var(--reliq-lime)] bg-white p-5"><p className="font-bold">School managed</p><p className="mt-1 text-sm text-slate-600">{data.schoolName ?? "The linked school"} now manages password changes, placement and assessment resets. Your Parent account remains read-only.</p></section> : <>
       <section className={ADULT_CARD}>
-        <h2 className="font-display text-xl font-black">Reset student PIN</h2>
+        <h2 className="font-display text-xl font-black">Change 4-digit password</h2>
+        <p className="mt-1 text-sm text-slate-600">{childName} will be signed out and will need the new password to sign in.</p>
         <div className="mt-4 flex flex-wrap gap-2">
-          <input aria-label="New 4-digit PIN" inputMode="numeric" value={newPin} onChange={(event) => setNewPin(event.target.value.replace(/\D/g, "").slice(0, 4))} className="h-12 w-40 rounded-md border border-slate-300 px-3 text-center font-mono tracking-[0.25em]" />
-          <button type="button" disabled={busy || newPin.length !== 4} onClick={() => void command("parent_reset_home_student_pin", { p_student_id: studentId, p_new_pin: newPin }, "PIN reset. Existing student sessions were signed out.")} className={ADULT_PRIMARY_BUTTON}>Reset PIN</button>
+          <input aria-label="New 4-digit password" inputMode="numeric" value={newPin} onChange={(event) => setNewPin(event.target.value.replace(/\D/g, "").slice(0, 4))} className="h-12 w-40 rounded-md border border-slate-300 px-3 text-center font-mono tracking-[0.25em]" />
+          <button type="button" disabled={busy || newPin.length !== 4} onClick={() => void command("parent_reset_home_student_pin", { p_student_id: studentId, p_new_pin: newPin }, "Password changed.")} className={ADULT_PRIMARY_BUTTON}>Change password</button>
         </div>
       </section>
-      {data.levelsNeeded ? <FinishSetup studentId={studentId} childName={data.firstName ?? data.displayName} /> : <section className={ADULT_CARD}>
+      {data.levelsNeeded ? <FinishSetup studentId={studentId} childName={childName} /> : <section className={ADULT_CARD}>
         <h2 className="font-display text-xl font-black">Starting levels</h2>
         <p className="mt-1 text-sm text-slate-600">Choose the level your child is working at now, which may not be their school year. Ask their teacher, and if you&apos;re unsure, choose the lower level. The check can move a child up, but never down.</p>
         <details className="group mt-4">
@@ -992,7 +994,7 @@ export function LinkChild() {
       p_relationship: relationship,
     });
     if (rpcError || !data || data.linked !== true) {
-      setError("The child details could not be verified. Check the PIN and try again.");
+      setError("The child details could not be verified. Check the 4-digit password and try again.");
       setWorking(false);
       return;
     }
@@ -1030,9 +1032,9 @@ export function LinkChild() {
             </select>
           </label>
           {!preview.alreadyLinked ? <label className="mt-4 block">
-            <span className="text-sm font-bold">Child&apos;s 4-digit access code</span>
+            <span className="text-sm font-bold">Child&apos;s 4-digit password</span>
             <span className="mt-1 block text-sm text-slate-600">This second check protects the child if an Explorer Code is shared or seen by someone else.</span>
-            <input inputMode="numeric" autoComplete="one-time-code" value={studentPin} onChange={(event) => setStudentPin(event.target.value.replace(/\D/g, "").slice(0, 4))} className="mt-2 h-12 w-full rounded-md border border-slate-300 bg-white px-4 text-center font-mono text-xl font-black tracking-[0.3em] outline-none focus:border-blue-600" aria-label="Child's 4-digit access code" />
+            <input inputMode="numeric" autoComplete="one-time-code" value={studentPin} onChange={(event) => setStudentPin(event.target.value.replace(/\D/g, "").slice(0, 4))} className="mt-2 h-12 w-full rounded-md border border-slate-300 bg-white px-4 text-center font-mono text-xl font-black tracking-[0.3em] outline-none focus:border-blue-600" aria-label="Child's 4-digit password" />
           </label> : null}
           <div className="mt-5 flex flex-wrap gap-3">
             <button type="button" onClick={confirm} disabled={working || (!preview.alreadyLinked && studentPin.length !== 4)} className="min-h-11 rounded-md bg-blue-600 px-5 font-bold text-white disabled:bg-slate-300">{working ? "Linking…" : preview.alreadyLinked ? "Return to Parent Home" : "Confirm link"}</button>

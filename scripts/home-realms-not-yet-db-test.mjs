@@ -33,7 +33,7 @@ CREATE TABLE schools(id uuid PRIMARY KEY, name text);
 CREATE TABLE students(id uuid PRIMARY KEY, display_name text, first_name text, last_name text, username text, pin text,
   school_year_level text, working_level text, year_level text, class_id uuid, school_id uuid, archived_at timestamptz, identity_status text);
 CREATE TABLE student_explorer_codes(student_id uuid, code text, status text);
-CREATE TABLE student_access_credentials(student_id uuid, credential_type text, credential_secret text, created_by uuid);
+CREATE TABLE student_access_credentials(student_id uuid, credential_type text, credential_secret text, created_by uuid, revoked_at timestamptz);
 CREATE TABLE parent_student_links(parent_user_id uuid, student_id uuid, relationship text, status text, link_method text,
   approved_at timestamptz, approved_by uuid, ended_at timestamptz, updated_at timestamptz);
 CREATE TABLE student_access_entitlements(student_id uuid, access_source text, status text, billing_status text,
@@ -80,6 +80,7 @@ const liveFunctions = [
   ['20260909120000_enable_entry_level_pretests', 'normalise_first_realm_level_progress'],
   ['20260813070000_home_family_onboarding', 'parent_can_manage_home_student'],
   ['20260813070000_home_family_onboarding', 'home_student_login_lookup'],
+  ['20260813070000_home_family_onboarding', 'parent_reset_home_student_pin'],
   ['20260918120000_home_all_realms_and_cross_realm_unlock', 'curriculum_level_index'],
   ['20260918120000_home_all_realms_and_cross_realm_unlock', 'create_home_student_for_parent'],
   ['20261128120000_level8_live', 'parent_change_home_starting_level'],
@@ -247,6 +248,16 @@ SELECT ok((SELECT NOT (c->>'levelsNeeded')::boolean FROM jsonb_array_elements(ge
 -- After that, one realm can be changed on its own.
 SELECT parent_set_home_realm_levels(id, '{"number":"Year 1"}') FROM new_kid;
 
+-- Changing the password signs the child out, and only the new one works.
+SELECT parent_reset_home_student_pin(id, '5678') FROM new_kid;
+SELECT ok(live_sessions(id) = 0, 'a new password signs them out') FROM new_kid;
+SELECT ok(NOT EXISTS (SELECT 1 FROM home_student_login_lookup('zoe.new', '1234')), 'the old password stops working');
+SELECT ok(EXISTS (SELECT 1 FROM home_student_login_lookup('zoe.new', '5678') WHERE session_token IS NOT NULL), 'the new password works');
+SELECT refuses(format('SELECT parent_reset_home_student_pin(%L, %L)', id, '567'), '%four digits') FROM new_kid;
+SELECT set_config('test.uid', '${id(1)}', false);
+SELECT refuses(format('SELECT parent_reset_home_student_pin(%L, %L)', id, '9999'), 'Home student management%') FROM new_kid;
+SELECT set_config('test.uid', '${id(3)}', false);
+
 -- A school, or work already done, means the child is never held back.
 CREATE TABLE moved AS SELECT (create_home_student_for_parent('Kai', 'Moved', 'Year 1', 'Year 1', '1234')->>'studentId')::uuid AS id;
 SELECT ok(home_levels_needed(id), 'Kai needs levels') FROM moved;
@@ -284,7 +295,7 @@ try {
   docker(psql, migration('20261201130000_home_levels_before_start'));
   docker(psql, startTests);
   console.log('PASS Not yet: saving, waiting, opening at the first level, all-or-nothing refusals, kept learning and results, school and account boundaries, permissions.');
-  console.log('PASS Levels before start: no placements at creation, sign-in refused until every realm is confirmed, earlier children, sign-in limits, schools and existing learners unaffected.');
+  console.log('PASS Levels before start: no placements at creation, sign-in refused until every realm is confirmed, earlier children, sign-in limits, password changes, schools and existing learners unaffected.');
 } finally {
   spawnSync('docker', ['rm', '-f', container]);
 }
