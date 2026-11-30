@@ -20,6 +20,7 @@
     "qa:world3d-art": "node scripts/world3d-art-audit.mjs",
     "qa:central-world-home": "node --no-warnings --experimental-strip-types --experimental-loader ./scripts/typescript-alias-loader.mjs scripts/central-world-home-layout-test.mjs",
     "staging:app": "node scripts/staging/start-local-app.mjs",
+    "qa:local-app-lifecycle": "node --test scripts/staging/local-app-lifecycle.test.mjs",
     "staging:seed": "node scripts/staging/seed-local.mjs",
     "staging:smoke": "node scripts/staging/smoke-load.mjs",
     "qa:staging-config": "node scripts/staging-config-test.mjs",

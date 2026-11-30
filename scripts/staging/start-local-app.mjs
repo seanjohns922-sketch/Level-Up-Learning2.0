@@ -2,6 +2,13 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { localConfig, localDir } from './local-config.mjs';
+import { runLocalApp } from './local-app-lifecycle.mjs';
+
+const args = process.argv.slice(2);
+if (args.some(arg => arg !== '--production') || args.length > 1) {
+  throw new Error('Usage: npm run staging:app -- [--production]');
+}
+const production = args.includes('--production');
 
 const config = localConfig();
 const source = process.cwd();
@@ -30,7 +37,26 @@ const env = { ...process.env,
 };
 // Keep provisioning credentials out of the application process.
 delete env.SUPABASE_SERVICE_ROLE_KEY;
-console.log('Starting isolated synthetic-data app at http://127.0.0.1:3100');
-const child = spawn(process.execPath, [path.join(source, 'node_modules/next/dist/bin/next'), 'dev', '--webpack', '--hostname', '127.0.0.1', '--port', '3100'], { cwd: appDir, env, stdio: 'inherit' });
-for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => child.kill(signal));
-child.on('exit', code => { process.exitCode = code ?? 1; });
+console.log(`${production ? 'Building production' : 'Starting development'} isolated synthetic-data app for http://127.0.0.1:3100`);
+let child;
+let stopping = false;
+const stop = signal => { stopping = true; child?.kill(signal); };
+const onInterrupt = () => stop('SIGINT');
+const onTerminate = () => stop('SIGTERM');
+process.on('SIGINT', onInterrupt);
+process.on('SIGTERM', onTerminate);
+try {
+  process.exitCode = await runLocalApp({
+    production,
+    launch(command) {
+      if (stopping) throw new Error('Local app startup interrupted');
+      const flags = command === 'build' ? ['--webpack']
+        : [...(command === 'dev' ? ['--webpack'] : []), '--hostname', '127.0.0.1', '--port', '3100'];
+      return spawn(process.execPath, [path.join(source, 'node_modules/next/dist/bin/next'), command, ...flags], { cwd: appDir, env, stdio: 'inherit' });
+    },
+    setChild(nextChild) { child = nextChild; },
+  });
+} finally {
+  process.off('SIGINT', onInterrupt);
+  process.off('SIGTERM', onTerminate);
+}

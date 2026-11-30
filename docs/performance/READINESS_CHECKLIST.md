@@ -24,6 +24,9 @@ These are scoped checks; they do not certify every screen, lesson or save flow.
 
 ## 1. Measure the remaining user experience — next priority
 
+Production-mode local runner and measurement protocol: [BROWSER_BASELINE.md](BROWSER_BASELINE.md).
+Browser timings remain pending; preparing the runner does not complete this gate.
+
 - [ ] Record a reproducible local production-build browser baseline with synthetic
   data: dashboard entry, repeated tab/class switches, Students sorting/details,
   placement and diagnostic views. Record cold/warm timing, request count/bytes,
