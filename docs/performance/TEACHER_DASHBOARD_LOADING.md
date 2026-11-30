@@ -260,3 +260,24 @@ normalizeWorkingLevelLabel import warning and no errors. Next initially could
 not clear a generated folder containing Finder metadata; with no Node process
 using this checkout, the folder was moved aside and the clean full build passed.
 No browser/device timing or hosted load test was run.
+
+## Diagnostic history grouping — 1 December 2026
+
+The diagnostic checkpoint memo previously copied each growing student's history
+array on every record. Its freshly allocated local maps now append to each group.
+All realm-test rows, completed formal diagnostic sittings, row order and row object
+identity are preserved. Input arrays/objects remain untouched. Checkpoint choice,
+sorting, fallback scores, report calculations and network reads are unchanged.
+This removes quadratic copying within each student history; it does not establish
+a measured browser latency improvement.
+
+`qa:diagnostic-history-grouping` extracts the actual grouping statements and compares
+them against the prior algorithm for 0, 1, 30 and 500 students, interleaved histories,
+up to 30,000 rows in each source, excluded ad-hoc/incomplete sittings and repeated
+timestamps. Frozen input rows/arrays verify no source mutation; counted map writes
+verify one allocated group per student/source. The critical suite includes this
+check alongside the existing rendered diagnostic refresh tests. No migration or
+production data changes are involved.
+
+Validation: 31/31 critical checks, standalone TypeScript, targeted/QA lint and
+full clean production build passed. Browser/device timings remain unmeasured.

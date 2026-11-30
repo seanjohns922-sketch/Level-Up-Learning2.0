@@ -467,11 +467,18 @@ export default function WholeMathsDiagnosticPanel({
   const diagnosticPointsByStudent = useMemo(() => {
     const year = new Date(now).getFullYear();
     const testsByStudent = new Map<string, ClassRealmTestRow[]>();
-    for (const test of realmTests) testsByStudent.set(test.student_id, [...(testsByStudent.get(test.student_id) ?? []), test]);
+    // These groups are newly allocated; append without copying growing histories.
+    for (const test of realmTests) {
+      const own = testsByStudent.get(test.student_id);
+      if (own) own.push(test);
+      else testsByStudent.set(test.student_id, [test]);
+    }
     const sittingsByStudent = new Map<string, TeacherDiagnosticSittingRow[]>();
     for (const sitting of sittings) {
       if (sitting.checkpoint === "ad_hoc" || sitting.status !== "completed") continue;
-      sittingsByStudent.set(sitting.student_id, [...(sittingsByStudent.get(sitting.student_id) ?? []), sitting]);
+      const own = sittingsByStudent.get(sitting.student_id);
+      if (own) own.push(sitting);
+      else sittingsByStudent.set(sitting.student_id, [sitting]);
     }
     const result = new Map<string, DiagnosticPoint[]>();
     for (const student of students) {

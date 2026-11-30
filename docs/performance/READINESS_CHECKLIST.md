@@ -1,6 +1,6 @@
 # RELIQ performance and scale checklist
 
-Reviewed 1 December 2026 against development commit `8bd60616`.
+Reviewed 1 December 2026; includes diagnostic history grouping after `a26da7e6`.
 This is the current checklist; linked chronological reports retain the evidence.
 Checked items mean the stated implementation/check is complete on the development
 branch, not that it is deployed or proves 10,000-user readiness.
@@ -11,11 +11,13 @@ branch, not that it is deployed or proves 10,000-user readiness.
 - [x] Preserve complete paginated event/attempt reads and regression coverage.
 - [x] Defer optional dashboard tabs and selected lesson engines.
 - [x] Reuse Students calculations and per-student progress groups.
+- [x] Remove repeated array copying when grouping diagnostic histories.
 - [x] Reuse placement progress lookups and stable roster request keys.
 - [x] Reject obsolete placement and realm-access read responses.
 - [x] Batch bulk realm-access edits while preserving exact save payloads.
-- [x] Latest application checkpoint: 30 critical checks, TypeScript and production
-  build pass; lint has one existing unused-import warning, no errors.
+- [x] Latest application checkpoint: 31 critical checks, TypeScript and production
+  build pass; current targeted/QA lint passes. Earlier Students lint retains an
+  existing unused-import warning.
 
 Evidence: [dashboard loading](TEACHER_DASHBOARD_LOADING.md),
 [student loading](STUDENT_EXPERIENCE_LOADING.md),

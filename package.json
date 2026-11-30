@@ -299,6 +299,7 @@
     "qa:g6-question-integrity": "node --no-warnings --experimental-strip-types --experimental-loader ./scripts/typescript-alias-loader.mjs scripts/g6-question-integrity-test.mjs",
     "qa:g6-reliability": "node scripts/g6-reliability-audit.mjs",
     "typecheck": "next typegen && tsc --noEmit",
+    "qa:diagnostic-history-grouping": "node scripts/diagnostic-history-grouping-test.mjs",
     "qa:diagnostic-refresh": "node scripts/diagnostic-refresh-test.mjs",
     "qa:realm-lesson-loading": "node scripts/realm-lesson-loading-test.mjs",
     "qa:pattern-lesson-loading": "node scripts/pattern-lesson-loading-test.mjs",
