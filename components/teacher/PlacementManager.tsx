@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AlertTriangle, ArrowDown, ArrowLeft, ArrowUp, ArrowUpDown, Check, ChevronRight, Lock, MoreHorizontal, X } from "lucide-react";
 import { reliqRealmColor } from "@/components/brand/ReliqRealmLogo";
 import ReliqAdultLogo from "@/components/brand/ReliqAdultLogo";
@@ -167,8 +167,19 @@ export default function PlacementManager({
   // Request scope depends on membership, not names, ordering or array identity.
   const studentIdsKey = students.map((student) => student.id).sort().join(",");
 
+  const loadScope = useMemo(
+    () => ({ classId: selectedClass?.id, studentIdsKey, previewData }),
+    [selectedClass?.id, studentIdsKey, previewData],
+  );
+  const activeLoadScopeRef = useRef<typeof loadScope | null>(null);
+  const loadVersionRef = useRef(0);
+
   const load = useCallback(async () => {
-    if (!selectedClass?.id) return;
+    // Ignore callbacks retained by an older class/roster or an unmounted screen.
+    if (activeLoadScopeRef.current !== loadScope || !loadScope.classId) return;
+    const version = ++loadVersionRef.current;
+    const isCurrent = () => activeLoadScopeRef.current === loadScope && loadVersionRef.current === version;
+    const { classId, studentIdsKey, previewData } = loadScope;
     if (previewData) {
       setProgressByRealm(previewData.progressByRealm);
       setPlacements(previewData.placements);
@@ -182,26 +193,32 @@ export default function PlacementManager({
       const [results, savedPlacements] = await Promise.all([
         Promise.all(
           ACTIVE_REALM_IDS.map((id) =>
-            fetchRealmCompatProgressForClass(id, selectedClass.id, ids).catch(() => [] as CompatProgressRow[])
+            fetchRealmCompatProgressForClass(id, classId, ids).catch(() => [] as CompatProgressRow[])
           )
         ),
         fetchTeacherRealmPlacements(ids),
       ]);
+      if (!isCurrent()) return;
       const map: Record<string, CompatProgressRow[]> = {};
       ACTIVE_REALM_IDS.forEach((id, i) => (map[id] = results[i] ?? []));
       setProgressByRealm(map);
       setPlacements(savedPlacements);
     } catch (error) {
+      if (!isCurrent()) return;
       console.warn("[PlacementManager] failed to load placements", error);
       setLoadError("Could not load saved placements. Please retry.");
     } finally {
-      setLoading(false);
+      if (isCurrent()) setLoading(false);
     }
-  }, [previewData, selectedClass?.id, studentIdsKey]);
+  }, [loadScope]);
 
   useEffect(() => {
+    activeLoadScopeRef.current = loadScope;
     void load();
-  }, [load]);
+    return () => {
+      activeLoadScopeRef.current = null;
+    };
+  }, [load, loadScope]);
 
   const rosterStudentIds = useMemo(
     () => new Set(students.map((student) => student.id)),

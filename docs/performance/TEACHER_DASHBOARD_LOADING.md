@@ -182,3 +182,30 @@ clean production build passed. Archived-student selection assertions also pass
 with the previously documented diagnostic mock warning. The generated build
 folder was moved aside before building after confirming this checkout had no
 running Node process; its temporary backup was removed after success.
+
+## Placement response ordering — 30 November 2026
+
+Placement loads now carry a request generation and an active scope containing
+class ID, roster membership and preview data. Only the current scope's latest
+request can publish progress, placements, errors or loading completion. Effect
+cleanup invalidates pending reads on scope changes and unmount. A reload callback
+retained by an older scope exits without starting another read. Queries already
+in flight are not cancelled; their obsolete results are ignored.
+
+This closes a response-ordering bug where an older request could overwrite newer
+results or dismiss the newer loading indicator. It does not change server reads,
+permissions, placement selection rules, save payloads or save verification. It
+is not a network-volume or hosted-throughput improvement.
+
+`qa:placement-loading-races` uses controlled pending reads against the actual
+component and verifies old completion while the new load is pending, late failure
+after current success, late success after roster expansion, live-to-preview
+switches and unmount. Existing request-count, index, defaults and archived-student
+checks continue to cover their respective behaviours. Real browser latency and
+production data are not exercised; no migration is required.
+
+Validation: 29/29 critical checks, standalone TypeScript, QA/targeted lint and the
+full production build passed. Archived-student assertions passed with their
+previously documented diagnostic mock warning. A clean generated build folder
+was used after confirming no Node process used the checkout; its temporary
+backup was removed after success.
