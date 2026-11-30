@@ -280,7 +280,7 @@ const dashboardSource = fs.readFileSync(path.join(root, "app/teacher/dashboard/p
 const studentsSource = fs.readFileSync(path.join(root, "components/teacher/StrandStudentsPanel.tsx"), "utf8");
 assert.match(
   studentsSource,
-  /buildTeacherStudentSnapshot\(\{\s*studentId: s\.id,\s*realmId: selectedRealmId,\s*progressRows: progress,/,
+  /buildTeacherStudentSnapshot\(\{\s*studentId: s\.id,\s*realmId: selectedRealmId,\s*progressRows: progressByStudent\.get\(s\.id\) \?\? \[\],/,
   "Rendered student details must use the selected realm's canonical snapshot",
 );
 assert.doesNotMatch(

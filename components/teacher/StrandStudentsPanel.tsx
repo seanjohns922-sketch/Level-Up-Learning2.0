@@ -738,6 +738,18 @@ export default function StrandStudentsPanel({ yearLabel, students, progress, liv
     }
   }, [onRealmChange, selectedRealmId]);
 
+  // Preserve source order and all realms/levels; canonical selection still owns
+  // which row is current. Reuse the grouping when only live activity changes.
+  const progressByStudent = useMemo(() => {
+    const grouped = new Map<string, ProgressRow[]>();
+    for (const row of progress) {
+      const rows = grouped.get(row.student_id);
+      if (rows) rows.push(row);
+      else grouped.set(row.student_id, [row]);
+    }
+    return grouped;
+  }, [progress]);
+
   // Sorting and opening a detail row do not change canonical progress.
   const calculatedRows = useMemo(() => {
     function matchesSelectedRealm(realmId?: string | null) {
@@ -745,7 +757,7 @@ export default function StrandStudentsPanel({ yearLabel, students, progress, liv
     }
 
     function getStudentProgressRows(studentId: string) {
-      return progress.filter((p) => p.student_id === studentId && matchesSelectedRealm(p.realm_id));
+      return (progressByStudent.get(studentId) ?? []).filter((p) => matchesSelectedRealm(p.realm_id));
     }
 
     function getLatestPretestProgress(studentId: string): ProgressRow | undefined {
@@ -776,7 +788,7 @@ export default function StrandStudentsPanel({ yearLabel, students, progress, liv
           ? buildTeacherStudentSnapshot({
               studentId: s.id,
               realmId: selectedRealmId,
-              progressRows: progress,
+              progressRows: progressByStudent.get(s.id) ?? [],
               sourceAvailable: progressAvailable,
             })
           : null;
@@ -827,7 +839,7 @@ export default function StrandStudentsPanel({ yearLabel, students, progress, liv
 
         return { s, snapshot, prog, liveRow, pct, status, placementStatus, week, schoolYear, workingYear, summary, flag, latestPretest, nameParts, weekDots };
       });
-  }, [students, progress, liveRows, selectedRealmId, genreId, isPlaceholder, progressAvailable, yearLabel]);
+  }, [students, progressByStudent, liveRows, selectedRealmId, genreId, isPlaceholder, progressAvailable, yearLabel]);
 
   const studentRows = useMemo(() => [...calculatedRows].sort((a, b) => {
       const dir = sortDir === "asc" ? 1 : -1;
@@ -1032,7 +1044,7 @@ export default function StrandStudentsPanel({ yearLabel, students, progress, liv
                 {isOpen && prog && workingYear && week != null ? (
                   <StudentStrandDetail
                     student={s}
-                    studentProgress={progress.filter((row) => row.student_id === s.id)}
+                    studentProgress={progressByStudent.get(s.id) ?? []}
                     report={report}
                     schoolYearLabel={schoolYear}
                     yearLabel={workingYear}

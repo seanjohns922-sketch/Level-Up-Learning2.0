@@ -235,3 +235,28 @@ the full production build passed. The first build failed in Next's Google Fonts
 URL parser; a public CSS fetch returned valid font URLs and an unchanged full
 build retry passed. No font or dependency changes were made. Browser layout and
 10,000-user capacity were not tested by this change.
+
+## Students progress grouping — 1 December 2026
+
+StrandStudentsPanel groups progress by student once per progress-array change.
+Canonical snapshot selection, latest pretest selection and expanded details reuse
+that grouping. All levels, realms, duplicates and original row order are retained;
+the existing canonical selector and pretest ordering remain authoritative. Live
+activity changes reuse the grouping. No query, permission, scoring or display rule
+changes, and no migration.
+
+The rendered component test compares each narrowed snapshot with the original
+full-class input and checks exact source-row order. A 30-student, six-realm fixture
+with 1,800 rows passes 60 history rows to each snapshot instead of 1,800, including
+React development re-renders. Existing sorting, detail opening, availability,
+live updates, saved progress and realm-switch checks remain. The source contract
+now requires the student-grouped input to the same canonical snapshot function.
+This demonstrates reduced repeated scanning, not browser latency or 10,000-user
+capacity. No live data or writes were used.
+
+Validation: 30/30 critical checks, standalone TypeScript, QA lint and full
+production build passed. Targeted component lint has one pre-existing unused
+normalizeWorkingLevelLabel import warning and no errors. Next initially could
+not clear a generated folder containing Finder metadata; with no Node process
+using this checkout, the folder was moved aside and the clean full build passed.
+No browser/device timing or hosted load test was run.
