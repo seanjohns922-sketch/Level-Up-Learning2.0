@@ -1,0 +1,39 @@
+{
+  "at": "2026-11-30T21:51:51.199Z",
+  "environment": "isolated local historical full-event snapshot stress; no student writes",
+  "readerVersion": "complete-attempt-history-v2",
+  "setupRequests": 16,
+  "expectedAttemptCounts": [
+    [
+      1631,
+      523,
+      1046
+    ],
+    [
+      1622,
+      520,
+      1040
+    ],
+    [
+      1614,
+      518,
+      1036
+    ],
+    [
+      1609,
+      516,
+      1032
+    ]
+  ],
+  "limitations": "Static fixture read stress, not current incremental dashboard traffic, concurrent saves, browser timing or hosted capacity",
+  "teachers": 4,
+  "durationSeconds": 120,
+  "snapshots": 192,
+  "httpRequests": 5760,
+  "failures": [],
+  "p95Ms": 906,
+  "p99Ms": 1137,
+  "maximumMs": 1203,
+  "passed": true,
+  "checkedAgainstCommit": "184de30a with complete-attempt-history-v2 runner change"
+}

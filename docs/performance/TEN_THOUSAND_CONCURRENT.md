@@ -2386,3 +2386,27 @@ existing ignored account files from the fixture checkout and removed all created
 links afterward; no credentials are included in reports. Empty overrides are not
 populated-override integration coverage. No load, realtime or browser timing claim
 follows from this check. Evidence: [sanitized result](class-history-recheck-2026-12-01.json).
+
+## Historical full-snapshot runner correction — 1 December 2026
+
+The older `dashboard-snapshot-local.mjs` runner still used capped direct attempt
+queries. It now uses the production `fetchLiveClassAttempts` reader for all three
+attempt sources, checks independent exact counts on every snapshot, rejects
+duplicate IDs and requires fixtures exceeding 1,000 rows. It retains full-history
+event reads, so it is explicitly a historical full-snapshot stress scenario, not
+the current incremental dashboard workload. Setup requests are separated from
+measured requests. Existing latency thresholds are unchanged.
+
+A read-only 120-second run with four existing synthetic teachers completed 192
+snapshots and 5,760 measured HTTP requests with no reported failures. Snapshot
+p95 was 906 ms, p99 1,137 ms and maximum 1,203 ms: this specific local gate passed.
+All attempt histories matched independent counts; no learning records or schema
+were modified. Temporary fixture-account links were removed. Readiness preflight,
+syntax, targeted lint and diff checks passed. No application build is required
+for this diagnostic-runner-only change.
+
+This is not comparable to the old capped workload and does not overturn failed
+mixed student-write trials. It measures static local reads, with no student writes,
+realtime subscriptions, browser rendering, controlled hosted resources or long
+soak. The 10,000-user gate remains open. See
+[sanitized result](full-history-read-stress-2026-12-01.json).
