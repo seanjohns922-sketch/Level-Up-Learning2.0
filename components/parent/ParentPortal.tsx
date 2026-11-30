@@ -98,6 +98,8 @@ export type ParentChild = {
   schoolName: string | null;
   lastActiveAt: string | null;
   homeAccess: boolean;
+  /** The child can't sign in until a parent confirms their starting levels. */
+  levelsNeeded?: boolean;
   billingStatus: string | null;
   realms: ParentRealm[];
   recentAchievements: Array<{ gemId?: string; name: string; earnedAt: string; rarity: string }>;
@@ -111,6 +113,8 @@ function isGemRarity(value: string): value is GemRarity {
 type HomeManagement = {
   studentId: string;
   displayName: string;
+  firstName?: string;
+  levelsNeeded?: boolean;
   username: string;
   explorerCode: string;
   schoolYearLevel: string;
@@ -118,11 +122,6 @@ type HomeManagement = {
   parentManaged: boolean;
   schoolName: string | null;
   placements: Array<{ realmId: string; workingLevel: string; currentLevel?: string | null; entryMode: string; levelLocked?: boolean }>;
-};
-
-type CreatedHomeStudent = Pick<HomeManagement, "studentId" | "displayName" | "username" | "explorerCode" | "schoolYearLevel"> & {
-  /** Realms that creating the child already placed. */
-  seededRealms: string[];
 };
 
 const yearLevels = ["Prep", "Year 1", "Year 2", "Year 3", "Year 4", "Year 5", "Year 6"];
@@ -353,6 +352,8 @@ export function ParentHome({ selectedStudentId, preview }: { selectedStudentId?:
   if (error) return <Notice message={error} />;
 
   const activeChild = children.find((child) => child.studentId === activeStudentId) ?? children[0] ?? null;
+  // Progress, Rex and friends appear once the child can sign in.
+  const learningChild = activeChild?.levelsNeeded ? null : activeChild;
   if (selectedStudentId && !activeChild) {
     return <Notice message="This child is not linked to your Parent account." />;
   }
@@ -393,7 +394,7 @@ export function ParentHome({ selectedStudentId, preview }: { selectedStudentId?:
             <section aria-label="Choose a child" className="flex gap-3 overflow-x-auto pb-1">
               {children.map((child) => {
                 const selected = activeChild?.studentId === child.studentId;
-                const learned = lastLearnedLabel(child.lastActiveAt);
+                const learned = child.levelsNeeded ? { text: "Needs starting levels", quiet: true } : lastLearnedLabel(child.lastActiveAt);
                 return (
                   <button type="button" key={child.studentId} onClick={() => setActiveStudentId(child.studentId)} aria-pressed={selected} className={`flex min-w-[220px] items-center gap-3 rounded-xl border bg-white p-3 text-left transition ${selected ? "border-[#121314] ring-1 ring-[#121314]" : "border-slate-200 hover:border-slate-400"}`}>
                     <span className={`grid h-11 w-11 shrink-0 place-items-center rounded-full font-display text-lg font-black text-[#121314] ${selected ? "bg-[var(--reliq-lime)]" : "bg-slate-100"}`}>{child.firstName.slice(0, 1).toUpperCase()}</span>
@@ -406,20 +407,21 @@ export function ParentHome({ selectedStudentId, preview }: { selectedStudentId?:
               })}
             </section>
           ) : null}
-          {activeChild ? (
+          {activeChild?.levelsNeeded ? <FinishSetup studentId={activeChild.studentId} childName={activeChild.firstName} preview={Boolean(preview)} /> : null}
+          {learningChild ? (
             <ParentChildOverview
-              key={activeChild.studentId}
-              child={activeChild}
+              key={learningChild.studentId}
+              child={learningChild}
               onChanged={load}
               preview={preview ? {
-                activity: preview.activity?.[activeChild.studentId],
-                report: preview.reports?.[activeChild.studentId],
-                skips: preview.skips?.[activeChild.studentId],
+                activity: preview.activity?.[learningChild.studentId],
+                report: preview.reports?.[learningChild.studentId],
+                skips: preview.skips?.[learningChild.studentId],
               } : undefined}
             />
           ) : null}
-          {activeChild ? <ParentSendRex key={`rex-${activeChild.studentId}`} child={activeChild} preview={Boolean(preview)} /> : null}
-          {activeChild ? <ParentFriends key={`friends-${activeChild.studentId}`} child={activeChild} preview={Boolean(preview)} /> : null}
+          {learningChild ? <ParentSendRex key={`rex-${learningChild.studentId}`} child={learningChild} preview={Boolean(preview)} /> : null}
+          {learningChild ? <ParentFriends key={`friends-${learningChild.studentId}`} child={learningChild} preview={Boolean(preview)} /> : null}
         </>
       )}
     </div>
@@ -621,8 +623,6 @@ export function AddHomeChild() {
   const [pin, setPin] = useState("");
   const [working, setWorking] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [created, setCreated] = useState<CreatedHomeStudent | null>(null);
-  const [startingLevels, setStartingLevels] = useState<Record<string, string>>({});
 
   async function createChild() {
     setWorking(true);
@@ -631,85 +631,17 @@ export function AddHomeChild() {
       p_first_name: firstName,
       p_last_name: lastName,
       p_school_year_level: schoolYear,
-      // The existing atomic creation RPC needs a seed level. Realm-specific
-      // levels are confirmed in the next step before onboarding is complete.
+      // The child has no level in any realm until the next step.
       p_working_level: schoolYear,
       p_pin: pin,
     });
-    if (rpcError || !data?.studentId) setError(rpcError?.message ?? "The Home learner could not be created.");
-    else {
-      setCreated(data as CreatedHomeStudent);
-      setStartingLevels(initialStartingLevels(homeRealmOptions(), schoolYear));
-    }
-    setWorking(false);
-  }
-
-  async function confirmStartingLevels() {
-    if (!created) return;
-    setWorking(true);
-    setError(null);
-    // One realm-to-level object covers every live realm. The older
-    // three-argument RPC is still in the database for compatibility.
-    const { error: rpcError } = await supabase.rpc("parent_set_home_realm_levels", {
-      p_student_id: created.studentId,
-      p_levels: startingLevelsToSave(startingLevels, created.seededRealms),
-    });
-    if (rpcError) {
-      setError(rpcError.message);
+    if (rpcError || !data?.studentId) {
+      setError(rpcError?.message ?? "Your child's login could not be created. Please try again.");
       setWorking(false);
       return;
     }
-    router.replace("/parent");
-    router.refresh();
-  }
-
-  if (created) {
-    const realms = homeRealmOptions();
-    const childName = firstName.trim();
-    const ready = everyRealmChosen(realms, startingLevels);
-    return <div className="mx-auto max-w-4xl space-y-5">
-      <AdultPageHeading eyebrow="Add a child · Step 2 of 2" title={`Set ${childName}’s starting levels`}>Each realm has its own level. Here&apos;s how to choose.</AdultPageHeading>
-      <section className={ADULT_CARD}>
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="font-display text-xl font-black">Login details</h2>
-          <PrintHomeAccessCardButton displayName={created.displayName} username={created.username} explorerCode={created.explorerCode} />
-        </div>
-        <div className="mt-4 grid gap-4 sm:grid-cols-2"><LoginValue label="Username" value={created.username} /><LoginValue label="Explorer Code" value={created.explorerCode} /></div>
-        <p className="mt-3 text-sm text-slate-600">{childName} signs in with this username and the 4-digit PIN you set. The Explorer Code stays the same if {childName} joins a school.</p>
-      </section>
-      <StartingLevelGuide childName={childName} levels={HOME_LEVELS} realms={realms} />
-      <section className="rounded-2xl border border-slate-200 bg-white">
-        <div className="px-5 pt-5 sm:px-6">
-          <h2 className="font-display text-xl font-black">Starting levels</h2>
-          <p className="text-sm text-slate-600">Set each realm separately. The maths area to ask the teacher about is under each name.</p>
-        </div>
-        <div className="mt-3 divide-y divide-slate-200 border-t border-slate-200">
-          {realms.map((realm) => {
-            const choice = realmChoice(realm, startingLevels);
-            return (
-              <div key={realm.realmId} className="grid gap-3 px-5 py-3.5 sm:grid-cols-[minmax(0,1fr)_220px] sm:items-center sm:px-6">
-                <RealmLevelLabel realm={realm}>
-                  {choice === NOT_YET ? <p className="text-sm text-slate-600">{opensWhen(realm, realms, childName)}</p> : null}
-                </RealmLevelLabel>
-                <RealmLevelSelect
-                  realm={realm}
-                  value={choice}
-                  allowNotYet={canWaitToStart(realm, startingLevels)}
-                  disabled={working}
-                  onChange={(value) => setStartingLevels((current) => ({ ...current, [realm.realmId]: value }))}
-                />
-              </div>
-            );
-          })}
-        </div>
-        <p className="border-t border-slate-200 px-5 py-3 text-sm text-slate-600 sm:px-6">You can change a level on the Login &amp; placement page until the first lesson or quiz in that realm.</p>
-      </section>
-      {error ? <p className={ADULT_ERROR}>{error}</p> : null}
-      <div className="flex flex-wrap items-center gap-3">
-        <button type="button" onClick={() => void confirmStartingLevels()} disabled={working || !ready} className={ADULT_PRIMARY_BUTTON}>{working ? "Saving…" : "Confirm starting levels"}</button>
-        {ready ? null : <p className="text-sm font-bold text-slate-600">Choose a level for every realm first.</p>}
-      </div>
-    </div>;
+    // Step 2 has its own address, so refreshing it never adds the child twice.
+    router.replace(startingLevelsHref(data.studentId));
   }
 
   return <div className="mx-auto max-w-2xl space-y-5">
@@ -725,6 +657,127 @@ export function AddHomeChild() {
       {error ? <p className={`mt-4 ${ADULT_ERROR}`}>{error}</p> : null}
       <button type="button" onClick={createChild} disabled={working || !firstName.trim() || !lastName.trim() || pin.length !== 4} className={`mt-5 ${ADULT_PRIMARY_BUTTON}`}>{working ? "Creating…" : "Create login"}</button>
     </section>
+  </div>;
+}
+
+function startingLevelsHref(studentId: string) {
+  return `/parent/children/${studentId}/levels`;
+}
+
+/** Shown instead of a child's progress until a parent confirms their starting levels. */
+function FinishSetup({ studentId, childName, preview = false }: { studentId: string; childName: string; preview?: boolean }) {
+  return (
+    <section className="rounded-2xl bg-[#121314] p-6 text-white sm:p-8">
+      <h2 className="font-display text-2xl font-black">Finish setting up {childName}</h2>
+      <p className="mt-2 text-white/85">{childName} can&apos;t sign in until you choose their starting levels.</p>
+      <Link href={preview ? "#" : startingLevelsHref(studentId)} className={`mt-5 inline-flex items-center ${ADULT_PRIMARY_BUTTON}`}>Choose starting levels</Link>
+    </section>
+  );
+}
+
+function useHomeManagement(studentId: string) {
+  const [data, setData] = useState<HomeManagement | null>(null);
+  const [failed, setFailed] = useState(false);
+
+  const load = useCallback(async () => {
+    const { data: result, error } = await supabase.rpc("get_parent_home_student_management", { p_student_id: studentId });
+    setFailed(Boolean(error) || !result);
+    if (!error && result) setData(result as HomeManagement);
+  }, [studentId]);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => void load(), 0);
+    return () => window.clearTimeout(timer);
+  }, [load]);
+
+  return { data, failed, load };
+}
+
+const MANAGEMENT_FAILED = "We couldn't load this child's details. Refresh the page to try again.";
+
+/** Step 2 of adding a child. The child can't sign in until every realm is confirmed here. */
+export function HomeStartingLevels({ studentId }: { studentId: string }) {
+  const router = useRouter();
+  const { data, failed } = useHomeManagement(studentId);
+  const [edits, setEdits] = useState<Record<string, string>>({});
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  if (!data) return failed ? <Notice message={MANAGEMENT_FAILED} /> : <ParentSkeleton />;
+
+  const childName = data.firstName ?? data.displayName;
+  if (!data.parentManaged) return <Notice message={`${data.schoolName ?? "The linked school"} sets ${childName}'s levels.`} />;
+  if (data.levelsNeeded === false) {
+    return <section className={`mx-auto max-w-2xl ${ADULT_CARD}`}>
+      <h1 className="font-display text-2xl font-black">{childName}&apos;s levels are set</h1>
+      <p className="mt-2 text-slate-600">You can check them on the Login &amp; placement page.</p>
+      <Link href={`/parent/children/${studentId}/settings`} className={`mt-5 inline-flex items-center ${ADULT_PRIMARY_BUTTON}`}>Login &amp; placement</Link>
+    </section>;
+  }
+
+  const realms = homeRealmOptions();
+  const choices = { ...initialStartingLevels(realms, data.schoolYearLevel), ...edits };
+  const ready = everyRealmChosen(realms, choices);
+  const placedRealmIds = data.placements.map(({ realmId }) => realmId);
+
+  async function confirmStartingLevels() {
+    setSaving(true);
+    setError(null);
+    const { error: rpcError } = await supabase.rpc("parent_set_home_realm_levels", {
+      p_student_id: studentId,
+      p_levels: startingLevelsToSave(choices, placedRealmIds),
+    });
+    if (rpcError) {
+      setError(rpcError.message);
+      setSaving(false);
+      return;
+    }
+    router.replace("/parent");
+    router.refresh();
+  }
+
+  return <div className="mx-auto max-w-4xl space-y-5">
+    <AdultPageHeading eyebrow="Add a child · Step 2 of 2" title={`Set ${childName}’s starting levels`}>{childName} can&apos;t sign in until you confirm these.</AdultPageHeading>
+    <section className={ADULT_CARD}>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="font-display text-xl font-black">Login details</h2>
+        <PrintHomeAccessCardButton displayName={data.displayName} username={data.username} explorerCode={data.explorerCode} />
+      </div>
+      <div className="mt-4 grid gap-4 sm:grid-cols-2"><LoginValue label="Username" value={data.username} /><LoginValue label="Explorer Code" value={data.explorerCode} /></div>
+      <p className="mt-3 text-sm text-slate-600">To sign in, {childName} chooses Student, then Home. The password is the 4-digit PIN you set.</p>
+    </section>
+    <StartingLevelGuide childName={childName} levels={HOME_LEVELS} realms={realms} />
+    <section className="rounded-2xl border border-slate-200 bg-white">
+      <div className="px-5 pt-5 sm:px-6">
+        <h2 className="font-display text-xl font-black">Starting levels</h2>
+        <p className="text-sm text-slate-600">Set each realm separately. The maths area to ask the teacher about is under each name.</p>
+      </div>
+      <div className="mt-3 divide-y divide-slate-200 border-t border-slate-200">
+        {realms.map((realm) => {
+          const choice = realmChoice(realm, choices);
+          return (
+            <div key={realm.realmId} className="grid gap-3 px-5 py-3.5 sm:grid-cols-[minmax(0,1fr)_220px] sm:items-center sm:px-6">
+              <RealmLevelLabel realm={realm}>
+                {choice === NOT_YET ? <p className="text-sm text-slate-600">{opensWhen(realm, realms, childName)}</p> : null}
+              </RealmLevelLabel>
+              <RealmLevelSelect
+                realm={realm}
+                value={choice}
+                allowNotYet={canWaitToStart(realm, choices)}
+                disabled={saving}
+                onChange={(value) => setEdits((current) => ({ ...current, [realm.realmId]: value }))}
+              />
+            </div>
+          );
+        })}
+      </div>
+      <p className="border-t border-slate-200 px-5 py-3 text-sm text-slate-600 sm:px-6">You can change a level on the Login &amp; placement page until the first lesson or quiz in that realm.</p>
+    </section>
+    {error ? <p className={ADULT_ERROR}>{error}</p> : null}
+    <div className="flex flex-wrap items-center gap-3">
+      <button type="button" onClick={() => void confirmStartingLevels()} disabled={saving || !ready} className={ADULT_PRIMARY_BUTTON}>{saving ? "Saving…" : "Confirm starting levels"}</button>
+      {ready ? null : <p className="text-sm font-bold text-slate-600">Choose a level for every realm first.</p>}
+    </div>
   </div>;
 }
 
@@ -823,20 +876,10 @@ function homeRealmOptions(): HomeRealmOption[] {
 }
 
 export function HomeChildSettings({ studentId }: { studentId: string }) {
-  const [data, setData] = useState<HomeManagement | null>(null);
+  const { data, failed, load } = useHomeManagement(studentId);
   const [newPin, setNewPin] = useState("");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
-
-  const load = useCallback(async () => {
-    const { data: result, error } = await supabase.rpc("get_parent_home_student_management", { p_student_id: studentId });
-    if (!error) setData(result as HomeManagement);
-  }, [studentId]);
-
-  useEffect(() => {
-    const timer = window.setTimeout(() => void load(), 0);
-    return () => window.clearTimeout(timer);
-  }, [load]);
 
   async function command(name: string, args: Record<string, string | Record<string, string>>, success: string) {
     setBusy(true);
@@ -856,7 +899,7 @@ export function HomeChildSettings({ studentId }: { studentId: string }) {
     void command("parent_change_home_starting_level", { p_student_id: studentId, p_realm_id: realm.realmId, p_assigned_level: level }, `${name} starting level updated.`);
   }
 
-  if (!data) return <ParentSkeleton />;
+  if (!data) return failed ? <Notice message={MANAGEMENT_FAILED} /> : <ParentSkeleton />;
   const realms = homeRealmOptions();
   const currentLevels = Object.fromEntries(data.placements.map((row) => [row.realmId, row.currentLevel ?? row.workingLevel]));
   return <div className="mx-auto max-w-4xl space-y-5">
@@ -876,7 +919,7 @@ export function HomeChildSettings({ studentId }: { studentId: string }) {
           <button type="button" disabled={busy || newPin.length !== 4} onClick={() => void command("parent_reset_home_student_pin", { p_student_id: studentId, p_new_pin: newPin }, "PIN reset. Existing student sessions were signed out.")} className={ADULT_PRIMARY_BUTTON}>Reset PIN</button>
         </div>
       </section>
-      <section className={ADULT_CARD}>
+      {data.levelsNeeded ? <FinishSetup studentId={studentId} childName={data.firstName ?? data.displayName} /> : <section className={ADULT_CARD}>
         <h2 className="font-display text-xl font-black">Starting levels</h2>
         <p className="mt-1 text-sm text-slate-600">Choose the level your child is working at now, which may not be their school year. Ask their teacher, and if you&apos;re unsure, choose the lower level. The check can move a child up, but never down.</p>
         <details className="group mt-4">
@@ -901,7 +944,7 @@ export function HomeChildSettings({ studentId }: { studentId: string }) {
             );
           })}
         </div>
-      </section>
+      </section>}
     </>}
     {message ? <p role="status" className="rounded-xl border border-slate-200 bg-white p-3 text-sm font-bold">{message}</p> : null}
   </div>;

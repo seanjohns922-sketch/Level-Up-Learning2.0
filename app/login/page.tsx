@@ -56,6 +56,7 @@ const PENDING_PARENT_EXPLORER_CODE_KEY = "lul_pending_parent_explorer_code_v1";
 // Set by the student login guards after too many wrong access codes
 // (migration 20261126110000_student_login_attempt_limits).
 const STUDENT_LOGIN_LOCKED_HINT = "student_login_locked";
+const HOME_LEVELS_NEEDED_HINT = "home_levels_needed";
 
 function normalizeExplorerCode(code: string) {
   return code.toUpperCase().replace(/[^A-Z0-9-]/g, "").slice(0, 13);
@@ -681,6 +682,10 @@ export default function LoginPage({ searchParams }: { searchParams: LoginSearchP
 
     const student = Array.isArray(studentRows) ? studentRows[0] : studentRows;
     if (!isCurrentAttempt()) return;
+    if (studentErr?.hint === HOME_LEVELS_NEEDED_HINT) {
+      failCurrentAttempt("You're almost ready! Ask your parent to choose your starting levels in RELIQ, then try again.");
+      return;
+    }
     if (studentErr) {
       failCurrentAttempt(
         studentErr.hint === STUDENT_LOGIN_LOCKED_HINT

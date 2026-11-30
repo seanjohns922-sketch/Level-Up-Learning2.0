@@ -195,7 +195,7 @@ export default function ParentChildOverview({
   return (
     <div className="space-y-6">
       {!child.homeAccess ? <HomeAccessBanner child={child} onActivated={onChanged} preview={isPreview} /> : null}
-      <ChildHero child={child} activity={activity} streak={streak} />
+      <ChildHero child={child} activity={activity} streak={streak} preview={isPreview} />
       {streak ? <ParentStreakCard firstName={child.firstName} streak={streak} /> : null}
       {quests ? <ParentQuestCard firstName={child.firstName} quests={quests} /> : null}
 
@@ -231,7 +231,7 @@ export default function ParentChildOverview({
   );
 }
 
-function ChildHero({ child, activity, streak }: { child: ParentChild; activity: ParentActivity | null; streak: LearningStreak | null }) {
+function ChildHero({ child, activity, streak, preview }: { child: ParentChild; activity: ParentActivity | null; streak: LearningStreak | null; preview: boolean }) {
   const week = summariseWeek(activity?.feed ?? []);
   const days = currentWeekDays(activity?.days ?? []);
   const minutes = days.reduce((total, day) => total + day.minutes, 0);
@@ -251,6 +251,7 @@ function ChildHero({ child, activity, streak }: { child: ParentChild; activity: 
           </div>
           <h2 className="mt-2 font-display text-3xl font-black sm:text-4xl">{child.firstName} this week</h2>
           <p className="mt-2 text-base leading-relaxed text-white/85 sm:text-[17px]">{weekSentence(child, activity, week)}</p>
+          {child.homeAccess ? <Link href={preview ? "#" : `/parent/children/${child.studentId}/settings`} className="mt-4 inline-flex min-h-11 items-center rounded-md border border-white/40 px-4 font-bold hover:border-[var(--reliq-lime)] hover:text-[var(--reliq-lime)]">Login &amp; placement</Link> : null}
         </div>
         <dl className="grid grid-cols-2 gap-4 sm:grid-cols-4 xl:w-[560px]">
           <HeroStat label="Minutes" value={String(minutes)} />
