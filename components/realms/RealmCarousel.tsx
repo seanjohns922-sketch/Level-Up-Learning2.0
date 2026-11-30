@@ -19,8 +19,8 @@ import { markRealmEntryRestored } from "@/lib/realm-entry-handoff";
 import { useAuthorizedDemoSession } from "@/lib/use-authorized-demo-session";
 import { isLiveRealmId, tryCanonicalRealmId } from "@/lib/realms/realm-registry";
 import { getStudentRealmLocks, isRealmLocked } from "@/lib/realm-locks";
-import { realmUnlockState } from "@/lib/realm-unlock";
-import { fetchStudentRealmLevels, levelsFromRows } from "@/lib/realm-unlock-client";
+import { learnerRealmUnlockState } from "@/lib/realm-unlock";
+import { fetchStudentRealmLevels, isHomeLearner, restoreRealmForEntry, type StudentRealmLevelRow } from "@/lib/realm-unlock-client";
 
 // Read a specific realm's scoped progress (the carousel lives on /realms where
 // the default scope is "number", so the focused realm's scope is passed
@@ -66,26 +66,22 @@ export default function RealmCarousel() {
   // realm, every other portal locks. null = free roam (the usual case, incl. at
   // home). Not applied in teacher preview / demo — that surface isn't a student.
   const [lockedRealms, setLockedRealms] = useState<string[]>([]);
-  // Every level this learner has reached, in any realm. Reaching a level
-  // anywhere is the evidence that they may attempt another realm's entry
-  // pre-test, so Chance Hollow and Pattern Peaks open once they are at Level 3
-  // somewhere. The school year counts too, so a new Year 3 learner with no
-  // placements yet is not locked out of the realms their year can access.
+  // Every level this learner has reached, which decides the realms that are
+  // open (see learnerRealmUnlockState).
   const profileLevel = getActiveStudentProfile()?.yearLevel ?? null;
-  const [reachedLevels, setReachedLevels] = useState<(string | null)[]>([]);
+  const [reachedLevels, setReachedLevels] = useState<StudentRealmLevelRow[]>([]);
 
   useEffect(() => {
     if (previewMode || DEMO_MODE) return;
     const identity = getActiveStudentIdentity();
-    const schoolYear = getActiveStudentProfile()?.yearLevel ?? null;
     if (!identity.studentId) return;
     let cancelled = false;
     void fetchStudentRealmLevels(identity.studentId)
       .then((rows) => {
-        if (!cancelled) setReachedLevels([...levelsFromRows(rows), schoolYear]);
+        if (!cancelled) setReachedLevels(rows);
       })
       .catch(() => {
-        if (!cancelled) setReachedLevels([schoolYear]);
+        if (!cancelled) setReachedLevels([]);
       });
     return () => {
       cancelled = true;
@@ -154,7 +150,7 @@ export default function RealmCarousel() {
   // card says when it opens instead of sending them to a missing pre-test.
   const unlockState = current.id === "chronorok" || previewMode || DEMO_MODE
     ? ({ unlocked: true } as const)
-    : realmUnlockState(current.id, [...reachedLevels, profileLevel]);
+    : learnerRealmUnlockState({ realmId: current.id, levels: reachedLevels, schoolYear: profileLevel, homeLearner: isHomeLearner() });
   const isActive =
     (current.id === "chronorok" || DEMO_MODE || isRealmEnabled(current.id) || isStarpathPreview || isStatisticaPreview || isChancePreview) &&
     !blockedByTeacher &&
@@ -274,7 +270,7 @@ export default function RealmCarousel() {
     setEntryError(null);
     setEnteringRealm(current.id);
     try {
-      const restored = await restoreStudentStateFromServer(
+      const restored = await restoreRealmForEntry(
         identity.studentId,
         availability.progressRealmId,
       );

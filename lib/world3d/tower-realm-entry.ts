@@ -5,11 +5,10 @@ import { setLastRealm } from "@/lib/last-realm";
 import { getRealmAvailability, resolveRealmEntryRoute } from "@/lib/realm-entry";
 import { markRealmEntryRestored } from "@/lib/realm-entry-handoff";
 import { getRealmDefinition, type CanonicalRealmId } from "@/lib/realms/realm-registry";
-import { realmUnlockState } from "@/lib/realm-unlock";
-import { fetchStudentRealmLevels, levelsFromRows } from "@/lib/realm-unlock-client";
+import { learnerRealmUnlockState } from "@/lib/realm-unlock";
+import { fetchStudentRealmLevels, isHomeLearner, restoreRealmForEntry, type StudentRealmLevelRow } from "@/lib/realm-unlock-client";
 import { exitReviewMode } from "@/lib/review-mode";
 import { getActiveStudentIdentity, getActiveStudentProfile } from "@/lib/studentIdentity";
-import { restoreStudentStateFromServer } from "@/lib/student-progress-sync";
 import { resolveRealm3DAccess } from "@/lib/world3d/access";
 import { announceCanonicalWorldStateRestored } from "@/lib/world3d/canonical-bootstrap";
 
@@ -65,15 +64,18 @@ export async function resolveTowerRealmEntry(args: {
   // Same unlock rule as the realm carousel: a realm below this learner's reach
   // explains itself rather than routing them to a pre-test it does not have.
   const entryProfile = getActiveStudentProfile();
-  const reachedLevels = await fetchStudentRealmLevels(identity.studentId)
-    .then((rows) => levelsFromRows(rows))
-    .catch(() => [] as (string | null)[]);
-  const unlockState = realmUnlockState(args.realmId, [...reachedLevels, entryProfile?.yearLevel ?? null]);
+  const levels = await fetchStudentRealmLevels(identity.studentId).catch(() => [] as StudentRealmLevelRow[]);
+  const unlockState = learnerRealmUnlockState({
+    realmId: args.realmId,
+    levels,
+    schoolYear: entryProfile?.yearLevel ?? null,
+    homeLearner: isHomeLearner(),
+  });
   if (!unlockState.unlocked) {
     return { status: "unavailable", message: `${realm.name} unlocks at ${unlockState.requiredLevelLabel}.` };
   }
 
-  const restored = await restoreStudentStateFromServer(identity.studentId, availability.progressRealmId);
+  const restored = await restoreRealmForEntry(identity.studentId, availability.progressRealmId);
   announceCanonicalWorldStateRestored();
   const profile = getActiveStudentProfile();
   const canonicalRoute = resolveRealmEntryRoute({

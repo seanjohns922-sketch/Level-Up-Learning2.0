@@ -59,13 +59,16 @@ import {
   everyRealmChosen,
   initialStartingLevels,
   NOT_YET,
+  realmChoice,
   realmMathsArea,
+  realmsThatOpen,
   startingLevelsToSave,
   type HomeRealmOption,
 } from "@/lib/parent-placement-guide";
 import {
   formatFeedTime,
   parentRealmName,
+  parentRealmNames,
   parentRealmPalette,
   type ParentActivity,
   type ParentProgressReport,
@@ -114,10 +117,13 @@ type HomeManagement = {
   workingLevel: string;
   parentManaged: boolean;
   schoolName: string | null;
-  placements: Array<{ realmId: string; workingLevel: string; entryMode: string; levelLocked?: boolean }>;
+  placements: Array<{ realmId: string; workingLevel: string; currentLevel?: string | null; entryMode: string; levelLocked?: boolean }>;
 };
 
-type CreatedHomeStudent = Pick<HomeManagement, "studentId" | "displayName" | "username" | "explorerCode" | "schoolYearLevel">;
+type CreatedHomeStudent = Pick<HomeManagement, "studentId" | "displayName" | "username" | "explorerCode" | "schoolYearLevel"> & {
+  /** Realms that creating the child already placed. */
+  seededRealms: string[];
+};
 
 const yearLevels = ["Prep", "Year 1", "Year 2", "Year 3", "Year 4", "Year 5", "Year 6"];
 
@@ -646,7 +652,7 @@ export function AddHomeChild() {
     // three-argument RPC is still in the database for compatibility.
     const { error: rpcError } = await supabase.rpc("parent_set_home_realm_levels", {
       p_student_id: created.studentId,
-      p_levels: startingLevelsToSave(startingLevels),
+      p_levels: startingLevelsToSave(startingLevels, created.seededRealms),
     });
     if (rpcError) {
       setError(rpcError.message);
@@ -671,27 +677,30 @@ export function AddHomeChild() {
         <div className="mt-4 grid gap-4 sm:grid-cols-2"><LoginValue label="Username" value={created.username} /><LoginValue label="Explorer Code" value={created.explorerCode} /></div>
         <p className="mt-3 text-sm text-slate-600">{childName} signs in with this username and the 4-digit PIN you set. The Explorer Code stays the same if {childName} joins a school.</p>
       </section>
-      <StartingLevelGuide childName={childName} levels={HOME_LEVELS} />
+      <StartingLevelGuide childName={childName} levels={HOME_LEVELS} realms={realms} />
       <section className="rounded-2xl border border-slate-200 bg-white">
         <div className="px-5 pt-5 sm:px-6">
           <h2 className="font-display text-xl font-black">Starting levels</h2>
           <p className="text-sm text-slate-600">Set each realm separately. The maths area to ask the teacher about is under each name.</p>
         </div>
         <div className="mt-3 divide-y divide-slate-200 border-t border-slate-200">
-          {realms.map((realm) => (
-            <div key={realm.realmId} className="grid gap-3 px-5 py-3.5 sm:grid-cols-[minmax(0,1fr)_220px] sm:items-center sm:px-6">
-              <RealmLevelLabel realm={realm}>
-                {startingLevels[realm.realmId] === NOT_YET ? <p className="text-sm text-slate-600">Opens when {childName} reaches {parentLevelLabel(realm.levels[0]!)} in another realm.</p> : null}
-              </RealmLevelLabel>
-              <RealmLevelSelect
-                realm={realm}
-                value={startingLevels[realm.realmId] ?? ""}
-                allowNotYet={canWaitToStart(realm, created.schoolYearLevel)}
-                disabled={working}
-                onChange={(value) => setStartingLevels((current) => ({ ...current, [realm.realmId]: value }))}
-              />
-            </div>
-          ))}
+          {realms.map((realm) => {
+            const choice = realmChoice(realm, startingLevels);
+            return (
+              <div key={realm.realmId} className="grid gap-3 px-5 py-3.5 sm:grid-cols-[minmax(0,1fr)_220px] sm:items-center sm:px-6">
+                <RealmLevelLabel realm={realm}>
+                  {choice === NOT_YET ? <p className="text-sm text-slate-600">{opensWhen(realm, realms, childName)}</p> : null}
+                </RealmLevelLabel>
+                <RealmLevelSelect
+                  realm={realm}
+                  value={choice}
+                  allowNotYet={canWaitToStart(realm, startingLevels)}
+                  disabled={working}
+                  onChange={(value) => setStartingLevels((current) => ({ ...current, [realm.realmId]: value }))}
+                />
+              </div>
+            );
+          })}
         </div>
         <p className="border-t border-slate-200 px-5 py-3 text-sm text-slate-600 sm:px-6">You can change a level on the Login &amp; placement page until the first lesson or quiz in that realm.</p>
       </section>
@@ -739,6 +748,11 @@ function RealmLevelLabel({ realm, children }: { realm: HomeRealmOption; children
     <p className="text-xs font-bold text-slate-500">{[area ? `Ask about: ${area}` : null, firstLevel === "Prep" ? null : `Lowest level is ${parentLevelLabel(firstLevel).replace("Level ", "")}`].filter(Boolean).join(" · ")}</p>
     {children}
   </div>;
+}
+
+function opensWhen(realm: HomeRealmOption, realms: readonly HomeRealmOption[], childName: string) {
+  const openers = realmsThatOpen(realm, realms).map(({ realmId }) => realmId);
+  return `Opens when ${childName} reaches ${parentLevelLabel(realm.levels[0]!)} in ${parentRealmNames(openers, "or")}.`;
 }
 
 function RealmLevelSelect({ realm, value, onChange, disabled, allowNotYet = false }: { realm: HomeRealmOption; value: string; onChange: (value: string) => void; disabled: boolean; allowNotYet?: boolean }) {
@@ -824,7 +838,7 @@ export function HomeChildSettings({ studentId }: { studentId: string }) {
     return () => window.clearTimeout(timer);
   }, [load]);
 
-  async function command(name: string, args: Record<string, string>, success: string) {
+  async function command(name: string, args: Record<string, string | Record<string, string>>, success: string) {
     setBusy(true);
     setMessage(null);
     const { error } = await supabase.rpc(name, args);
@@ -833,7 +847,18 @@ export function HomeChildSettings({ studentId }: { studentId: string }) {
     setBusy(false);
   }
 
+  function changeStartingLevel(realm: HomeRealmOption, level: string) {
+    const name = realmName(realm.realmId);
+    if (level === NOT_YET) {
+      void command("parent_set_home_realm_levels", { p_student_id: studentId, p_levels: { [realm.realmId]: NOT_YET } }, `${name} is set to Not yet.`);
+      return;
+    }
+    void command("parent_change_home_starting_level", { p_student_id: studentId, p_realm_id: realm.realmId, p_assigned_level: level }, `${name} starting level updated.`);
+  }
+
   if (!data) return <ParentSkeleton />;
+  const realms = homeRealmOptions();
+  const currentLevels = Object.fromEntries(data.placements.map((row) => [row.realmId, row.currentLevel ?? row.workingLevel]));
   return <div className="mx-auto max-w-4xl space-y-5">
     <AdultPageHeading eyebrow="Child access" title="Login &amp; placement">{data.displayName}</AdultPageHeading>
     <section className={ADULT_CARD}>
@@ -856,18 +881,20 @@ export function HomeChildSettings({ studentId }: { studentId: string }) {
         <p className="mt-1 text-sm text-slate-600">Choose the level your child is working at now, which may not be their school year. Ask their teacher, and if you&apos;re unsure, choose the lower level. The check can move a child up, but never down.</p>
         <details className="group mt-4">
           <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-md border border-[#121314] px-4 font-bold [&::-webkit-details-marker]:hidden">How to choose a level <ChevronDown className="h-4 w-4 transition group-open:rotate-180" aria-hidden="true" /></summary>
-          <div className="mt-4"><StartingLevelGuide childName={data.displayName} levels={HOME_LEVELS} /></div>
+          <div className="mt-4"><StartingLevelGuide childName={data.displayName} levels={HOME_LEVELS} realms={realms} /></div>
         </details>
         <div className="mt-4 divide-y divide-slate-200 border-t border-slate-200">
-          {homeRealmOptions().map((realm) => {
+          {realms.map((realm) => {
             const placement = data.placements.find((row) => row.realmId === realm.realmId);
             const locked = placement?.levelLocked === true;
-            const value = placement && realm.levels.includes(placement.workingLevel) ? placement.workingLevel : "";
+            const canWait = canWaitToStart(realm, currentLevels);
+            const waiting = !placement && canWait;
+            const value = placement && realm.levels.includes(placement.workingLevel) ? placement.workingLevel : waiting ? NOT_YET : "";
             return (
               <div key={realm.realmId} className="grid gap-3 py-4 sm:grid-cols-[minmax(0,1fr)_280px] sm:items-center">
-                <RealmLevelLabel realm={realm}><p className="text-sm text-slate-600">{placementStatus(placement)}</p></RealmLevelLabel>
+                <RealmLevelLabel realm={realm}><p className="text-sm text-slate-600">{waiting ? opensWhen(realm, realms, data.displayName) : placementStatus(placement)}</p></RealmLevelLabel>
                 <div className="flex gap-2">
-                  <RealmLevelSelect realm={realm} value={value} disabled={busy || locked} onChange={(level) => void command("parent_change_home_starting_level", { p_student_id: studentId, p_realm_id: realm.realmId, p_assigned_level: level }, `${realmName(realm.realmId)} starting level updated.`)} />
+                  <RealmLevelSelect realm={realm} value={value} allowNotYet={canWait} disabled={busy || locked} onChange={(level) => changeStartingLevel(realm, level)} />
                   <button type="button" disabled={busy || locked || !placement} onClick={() => void command("parent_reset_home_pretest", { p_student_id: studentId, p_realm_id: realm.realmId }, `${realmName(realm.realmId)} check reopened. Previous results remain in history.`)} className="grid h-12 w-12 shrink-0 place-items-center rounded-md border border-slate-300 disabled:opacity-40" title="Reopen check" aria-label={`Reopen ${realmName(realm.realmId)} check`}><RotateCcw className="h-4 w-4" /></button>
                 </div>
               </div>

@@ -183,6 +183,12 @@ export function parentRealmName(realmId: string) {
   return parentRealmPalette(realmId).name;
 }
 
+/** "Number Nexus, Measurelands or Starpath" */
+export function parentRealmNames(realmIds: readonly string[], joiner: "and" | "or") {
+  const type = joiner === "and" ? "conjunction" : "disjunction";
+  return new Intl.ListFormat("en-AU", { type }).format(realmIds.map(parentRealmName));
+}
+
 export async function fetchParentChildActivity(studentId: string, days = 28): Promise<ParentActivity> {
   const { data, error } = await supabase.rpc("get_parent_child_activity", {
     p_student_id: studentId,

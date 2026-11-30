@@ -1,0 +1,196 @@
+// Disposable PostgreSQL only: no production connection, credentials or students.
+// Checks 20261201100000_home_realms_not_yet.sql with the live functions it works with.
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+
+const container = `reliq-not-yet-${process.pid}`;
+function docker(args, input) {
+  const result = spawnSync('docker', args, { input, encoding: 'utf8', timeout: 120000 });
+  if (result.error || result.status !== 0) throw Error(result.error?.message || result.stderr || result.stdout);
+  return result.stdout;
+}
+const id = (n) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
+const migration = (name) => readFileSync(`supabase/migrations/${name}.sql`, 'utf8');
+
+/** One function's definition, taken from the migration that is live for it. */
+function liveFunction(file, name) {
+  const source = migration(file);
+  const start = source.indexOf(`create or replace function public.${name}(`);
+  assert(start >= 0, `${name} is not in ${file}`);
+  const end = source.indexOf('\n$$;', start);
+  assert(end > start, `${name} has no end in ${file}`);
+  return source.slice(start, end + 4);
+}
+
+const fixture = `
+CREATE ROLE authenticated NOLOGIN; CREATE ROLE anon NOLOGIN;
+CREATE SCHEMA auth;
+CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql AS $$ SELECT nullif(current_setting('test.uid', true), '')::uuid $$;
+CREATE TABLE schools(id uuid PRIMARY KEY, name text);
+CREATE TABLE students(id uuid PRIMARY KEY, display_name text, first_name text, last_name text, username text, pin text,
+  school_year_level text, working_level text, year_level text, class_id uuid, school_id uuid, archived_at timestamptz, identity_status text);
+CREATE TABLE student_explorer_codes(student_id uuid, code text, status text);
+CREATE TABLE student_access_credentials(student_id uuid, credential_type text, credential_secret text, created_by uuid);
+CREATE TABLE parent_student_links(parent_user_id uuid, student_id uuid, relationship text, status text, link_method text,
+  approved_at timestamptz, approved_by uuid, ended_at timestamptz, updated_at timestamptz);
+CREATE TABLE student_access_entitlements(student_id uuid, access_source text, status text, billing_status text,
+  starts_at timestamptz, ends_at timestamptz, notes text, created_by uuid, updated_by uuid);
+CREATE TABLE student_school_memberships(student_id uuid, status text, ended_at timestamptz);
+CREATE TABLE class_enrollments(student_id uuid, status text, ended_at timestamptz);
+CREATE TABLE student_identity_audit_events(actor_user_id uuid, action text NOT NULL, student_id uuid, after_state jsonb);
+CREATE TABLE student_lesson_attempts(student_id uuid, realm_id text);
+CREATE TABLE student_weekly_quiz_attempts(student_id uuid, realm_id text);
+CREATE TABLE student_realm_assessments(student_id uuid, realm_id text, assessment_type text);
+CREATE TABLE student_realm_placement(student_id uuid, realm_id text, assigned_start_level text NOT NULL, assigned_entry_mode text NOT NULL,
+  placement_source text NOT NULL, placement_assigned_by uuid, placement_assigned_at timestamptz NOT NULL, updated_at timestamptz NOT NULL,
+  PRIMARY KEY(student_id, realm_id));
+CREATE TABLE student_realm_progress(id uuid PRIMARY KEY DEFAULT gen_random_uuid(), student_id uuid NOT NULL, class_id uuid, realm_id text NOT NULL,
+  program_key text NOT NULL, school_year_level text, working_level text NOT NULL, is_current boolean NOT NULL DEFAULT true,
+  status text NOT NULL DEFAULT 'ASSIGNED_PROGRAM', current_week integer, assigned_week integer, placement_complete boolean NOT NULL DEFAULT false,
+  pretest_score integer, pretest_completed_at timestamptz, required_weeks jsonb NOT NULL DEFAULT '[]', optional_weeks jsonb NOT NULL DEFAULT '[]',
+  unlocked_legends jsonb NOT NULL DEFAULT '[]', updated_at timestamptz NOT NULL DEFAULT now(), UNIQUE(student_id, realm_id, working_level));
+CREATE UNIQUE INDEX ON student_realm_progress(student_id, realm_id) WHERE is_current;
+-- Fixture convention: anyone with a user id is a parent, and a student session covers the student in test.student.
+CREATE FUNCTION assert_parent_role() RETURNS void LANGUAGE plpgsql AS $$ BEGIN
+  IF auth.uid() IS NULL THEN RAISE EXCEPTION 'Parent access denied' USING errcode = '42501'; END IF; END $$;
+CREATE FUNCTION assert_student_access(uuid) RETURNS void LANGUAGE plpgsql AS $$ BEGIN
+  IF current_setting('test.student', true) IS DISTINCT FROM $1::text THEN RAISE EXCEPTION 'Student access denied' USING errcode = '42501'; END IF; END $$;
+CREATE FUNCTION generate_home_student_username(text, text) RETURNS text LANGUAGE sql AS $$ SELECT lower($1 || $2) $$;
+CREATE FUNCTION ensure_student_explorer_code_internal(uuid, uuid) RETURNS text LANGUAGE sql AS $$ SELECT 'RLQ-TEST' $$;
+GRANT USAGE ON SCHEMA public, auth TO authenticated, anon;
+`;
+
+const liveFunctions = [
+  ['20260910170000_release_chance_hollow_live_realm', 'realm_first_level'],
+  ['20260910170000_release_chance_hollow_live_realm', 'realm_program_key'],
+  ['20260915100000_ground_number_measurement_baselines', 'realm_first_level_pretest_enabled'],
+  ['20260909120000_enable_entry_level_pretests', 'normalise_first_realm_level_placement'],
+  ['20260909120000_enable_entry_level_pretests', 'normalise_first_realm_level_progress'],
+  ['20260813070000_home_family_onboarding', 'parent_can_manage_home_student'],
+  ['20260918120000_home_all_realms_and_cross_realm_unlock', 'curriculum_level_index'],
+  ['20260918120000_home_all_realms_and_cross_realm_unlock', 'create_home_student_for_parent'],
+  ['20261128120000_level8_live', 'parent_change_home_starting_level'],
+  ['20261130130000_parent_placement_locks', 'home_realm_learning_started'],
+].map(([file, name]) => liveFunction(file, name)).join('\n');
+
+const triggers = `
+CREATE TRIGGER normalise_placement BEFORE INSERT OR UPDATE ON student_realm_placement FOR EACH ROW EXECUTE FUNCTION normalise_first_realm_level_placement();
+CREATE TRIGGER normalise_progress BEFORE INSERT OR UPDATE ON student_realm_progress FOR EACH ROW EXECUTE FUNCTION normalise_first_realm_level_progress();
+REVOKE ALL ON FUNCTION parent_change_home_starting_level(uuid, text, text) FROM public, anon;
+`;
+
+const tests = `
+-- Helpers: fail with a label, and expect one exact error message.
+CREATE FUNCTION ok(p boolean, label text) RETURNS void LANGUAGE plpgsql AS $$ BEGIN IF p IS NOT TRUE THEN RAISE EXCEPTION 'FAILED: %', label; END IF; END $$;
+CREATE FUNCTION refuses(p_sql text, p_message text) RETURNS void LANGUAGE plpgsql AS $$ BEGIN
+  BEGIN EXECUTE p_sql; EXCEPTION WHEN OTHERS THEN
+    IF SQLERRM NOT LIKE p_message THEN RAISE; END IF; RETURN;
+  END;
+  RAISE EXCEPTION 'FAILED: not refused: %', p_sql; END $$;
+CREATE FUNCTION level_of(p_student uuid, p_realm text) RETURNS text LANGUAGE sql AS $$
+  SELECT working_level FROM student_realm_progress WHERE student_id = p_student AND realm_id = p_realm AND is_current $$;
+
+SELECT set_config('test.uid', '${id(1)}', false);
+CREATE TABLE kid AS SELECT (create_home_student_for_parent('Mia', 'Test', 'Year 4', 'Year 4', '1234')->>'studentId')::uuid AS id;
+SELECT ok((SELECT count(*) = 6 FROM student_realm_placement p JOIN kid ON kid.id = p.student_id), 'a Year 4 child is placed in all six realms');
+
+-- A Year 4 child working at Level 2, with both later realms waiting. "chance" sorts before the levels that make waiting allowed.
+SELECT parent_set_home_realm_levels(kid.id, '{"chance":"not-yet","pattern":"not-yet","number":"Year 2","measurement":"Year 2","space":"Year 2","statistics":"Year 2"}') FROM kid;
+SELECT ok(level_of(kid.id, 'number') = 'Year 2' AND NOT EXISTS (
+  SELECT 1 FROM student_realm_progress p WHERE p.student_id = kid.id AND p.realm_id IN ('pattern', 'chance')) AND NOT EXISTS (
+  SELECT 1 FROM student_realm_placement p WHERE p.student_id = kid.id AND p.realm_id IN ('pattern', 'chance')), 'waiting realms have no placement or progress') FROM kid;
+SELECT parent_set_home_realm_levels(kid.id, '{"chance":"not-yet"}') FROM kid;
+
+-- It stays closed at Level 2, whatever the school year.
+SELECT set_config('test.student', kid.id::text, false) FROM kid;
+SELECT ok(NOT open_home_realm_secure(kid.id, 'pattern') AND level_of(kid.id, 'pattern') IS NULL, 'closed below Level 3') FROM kid;
+
+-- Pattern Peaks and Chance Hollow don't open each other.
+SELECT parent_change_home_starting_level(kid.id, 'pattern', 'Year 4') FROM kid;
+SELECT ok(NOT open_home_realm_secure(kid.id, 'chance'), 'realms that start together do not open each other') FROM kid;
+SELECT parent_set_home_realm_levels(kid.id, '{"pattern":"not-yet"}') FROM kid;
+
+-- All or nothing: a wait that isn't allowed undoes the levels saved with it.
+SELECT refuses(format($q$SELECT parent_set_home_realm_levels(%L, '{"number":"Year 3","pattern":"not-yet"}')$q$, kid.id), 'Your child is ready%') FROM kid;
+SELECT ok(level_of(kid.id, 'number') = 'Year 2', 'refused change rolls back') FROM kid;
+SELECT refuses(format($q$SELECT parent_set_home_realm_levels(%L, '{"number":"not-yet"}')$q$, kid.id), 'This realm starts at Ground%') FROM kid;
+SELECT refuses(format($q$SELECT parent_set_home_realm_levels(%L, '{"reading":"not-yet"}')$q$, kid.id), 'This realm starts at Ground%') FROM kid;
+SELECT refuses(format($q$SELECT parent_set_home_realm_levels(%L, '{}')$q$, kid.id), 'At least one realm%') FROM kid;
+
+-- The parent page reports the current level as well as the starting one.
+UPDATE student_realm_progress SET is_current = false WHERE realm_id = 'number';
+INSERT INTO student_realm_progress(student_id, realm_id, program_key, working_level) SELECT id, 'number', 'year3-number', 'Year 3' FROM kid;
+SELECT ok((SELECT row->>'workingLevel' = 'Year 2' AND row->>'currentLevel' = 'Year 3'
+  FROM jsonb_array_elements(get_parent_home_student_management(kid.id)->'placements') row WHERE row->>'realmId' = 'number'), 'current level') FROM kid;
+
+-- Reaching Level 3 opens it at Level 3, not the Year 4 school year, ready for its check. Opening twice is harmless.
+SELECT ok(open_home_realm_secure(kid.id, 'pattern') AND open_home_realm_secure(kid.id, 'pattern'), 'opens at Level 3') FROM kid;
+SELECT ok((SELECT count(*) = 1 AND bool_and(p.working_level = 'Year 3' AND p.is_current AND NOT p.placement_complete
+    AND p.program_key = 'year3-pattern-peaks' AND p.school_year_level = 'Year 4')
+  FROM student_realm_progress p WHERE p.student_id = kid.id AND p.realm_id = 'pattern'), 'opened progress') FROM kid;
+SELECT ok((SELECT p.assigned_start_level = 'Year 3' AND p.assigned_entry_mode = 'pretest' AND p.placement_source = 'home_unlock'
+  FROM student_realm_placement p WHERE p.student_id = kid.id AND p.realm_id = 'pattern'), 'opened placement') FROM kid;
+SELECT refuses(format($q$SELECT parent_set_home_realm_levels(%L, '{"pattern":"not-yet"}')$q$, kid.id), 'Your child is ready%') FROM kid;
+SELECT refuses(format($q$SELECT open_home_realm_secure(%L, 'reading')$q$, kid.id), 'Invalid realm') FROM kid;
+
+-- Learning or rewards keep a realm in place. Earlier check results survive a wait.
+CREATE TABLE kid2 AS SELECT (create_home_student_for_parent('Leo', 'Test', 'Year 1', 'Year 1', '1234')->>'studentId')::uuid AS id;
+SELECT parent_set_home_realm_levels(kid2.id, '{"number":"Prep","measurement":"Prep","space":"Prep"}') FROM kid2;
+UPDATE student_realm_progress SET unlocked_legends = '["x"]' WHERE student_id = (SELECT id FROM kid2) AND realm_id = 'statistics';
+SELECT refuses(format($q$SELECT parent_set_home_realm_levels(%L, '{"statistics":"not-yet"}')$q$, kid2.id), 'This realm already has rewards%') FROM kid2;
+UPDATE student_realm_progress SET unlocked_legends = '[]' WHERE student_id = (SELECT id FROM kid2);
+INSERT INTO student_lesson_attempts SELECT id, 'statistics' FROM kid2;
+SELECT refuses(format($q$SELECT parent_set_home_realm_levels(%L, '{"statistics":"not-yet"}')$q$, kid2.id), 'Starting level cannot change%') FROM kid2;
+DELETE FROM student_lesson_attempts;
+INSERT INTO student_realm_assessments SELECT id, 'statistics', 'pretest' FROM kid2;
+SELECT parent_set_home_realm_levels(kid2.id, '{"statistics":"not-yet"}') FROM kid2;
+SELECT ok(level_of(kid2.id, 'statistics') IS NULL AND (SELECT count(*) = 1 FROM student_realm_assessments), 'check results are kept') FROM kid2;
+
+-- Another parent and another student are refused.
+SELECT set_config('test.uid', '${id(2)}', false);
+SELECT refuses(format($q$SELECT parent_set_home_realm_levels(%L, '{"chance":"not-yet"}')$q$, kid.id), 'Home student management%') FROM kid;
+SELECT refuses(format($q$SELECT open_home_realm_secure(%L, 'statistics')$q$, kid2.id), 'Student access denied') FROM kid2;
+
+-- School access of any kind means the school decides, so nothing opens.
+SELECT set_config('test.uid', '${id(1)}', false);
+INSERT INTO class_enrollments SELECT id, 'active', null FROM kid;
+SELECT ok(NOT open_home_realm_secure(kid.id, 'chance') AND NOT parent_can_manage_home_student(kid.id), 'class') FROM kid;
+DELETE FROM class_enrollments;
+INSERT INTO student_school_memberships SELECT id, 'active', null FROM kid;
+SELECT ok(NOT open_home_realm_secure(kid.id, 'chance') AND NOT parent_can_manage_home_student(kid.id), 'school membership') FROM kid;
+DELETE FROM student_school_memberships;
+INSERT INTO student_access_entitlements(student_id, access_source, status, starts_at) SELECT id, 'school', 'active', now() FROM kid;
+SELECT ok(NOT open_home_realm_secure(kid.id, 'chance') AND NOT parent_can_manage_home_student(kid.id), 'school licence') FROM kid;
+DELETE FROM student_access_entitlements WHERE access_source = 'school';
+SELECT ok(parent_can_manage_home_student(kid.id) AND open_home_realm_secure(kid.id, 'chance'), 'home again') FROM kid;
+UPDATE student_access_entitlements SET status = 'ended';
+SELECT ok(NOT parent_can_manage_home_student(kid.id), 'no Home access') FROM kid;
+
+-- Only the student function can be called directly.
+SELECT ok(has_function_privilege('anon', 'open_home_realm_secure(uuid,text)', 'execute')
+  AND NOT has_function_privilege('authenticated', 'parent_set_home_realm_not_yet(uuid,text)', 'execute')
+  AND NOT has_function_privilege('anon', 'is_home_only_student(uuid)', 'execute')
+  AND NOT has_function_privilege('anon', 'home_realm_is_ready(uuid,text)', 'execute'), 'permissions');
+`;
+
+try {
+  docker(['run', '--detach', '--name', container, '--network', 'none', '--memory', '512m', '-e', 'POSTGRES_PASSWORD=fictional-only', 'postgres:17-alpine']);
+  let ready = false;
+  for (let i = 0; i < 40; i += 1) {
+    if (spawnSync('docker', ['exec', container, 'pg_isready', '-h', '127.0.0.1', '-U', 'postgres']).status === 0) { ready = true; break; }
+    await new Promise((resolve) => setTimeout(resolve, 500));
+  }
+  assert(ready, 'PostgreSQL did not start');
+  const psql = ['exec', '-i', container, 'psql', '-X', '-q', '-U', 'postgres', '-v', 'ON_ERROR_STOP=1'];
+  docker(psql, fixture);
+  docker(psql, liveFunctions);
+  docker(psql, triggers);
+  // Running it twice must be safe.
+  docker(psql, migration('20261201100000_home_realms_not_yet'));
+  docker(psql, migration('20261201100000_home_realms_not_yet'));
+  docker(psql, tests);
+  console.log('PASS Not yet: saving, waiting, opening at the first level, all-or-nothing refusals, kept learning and results, school and account boundaries, permissions.');
+} finally {
+  spawnSync('docker', ['rm', '-f', container]);
+}

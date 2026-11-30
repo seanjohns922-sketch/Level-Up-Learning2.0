@@ -1,11 +1,11 @@
-import { parentLevelLabel } from "./parent-curriculum";
+import { homeRealmIsReady } from "./realm-unlock";
 import { SCHOOL_YEAR_LEVEL_OPTIONS } from "./studentLevelLabel";
 
 /** What parents need to place a child at the level they are working at, realm by realm. */
 
 export type HomeRealmOption = { realmId: string; levels: readonly string[] };
 
-/** Leaves a realm unplaced. It opens once the child reaches its first level in another realm. */
+/** Leaves a realm unplaced. It opens once the child reaches its first level in a realm that starts lower. */
 export const NOT_YET = "not-yet";
 
 /** The curriculum area a teacher or school report uses for each realm. */
@@ -26,42 +26,46 @@ function levelIndex(level: string) {
   return SCHOOL_YEAR_LEVEL_OPTIONS.findIndex((option) => option === level);
 }
 
-/** Creating a child places every realm that teaches their school year, so only later-starting realms can wait. */
-export function canWaitToStart(realm: HomeRealmOption, schoolYear: string) {
-  return levelIndex(realm.levels[0]!) > levelIndex(schoolYear);
+function floorIndex(realm: HomeRealmOption) {
+  return levelIndex(realm.levels[0]!);
 }
 
-/** Nothing is guessed from the school year: parents choose each level, and realms that can wait do. */
+/** A realm can wait until the child reaches its first level in a realm that starts lower. */
+export function canWaitToStart(realm: HomeRealmOption, choices: Readonly<Record<string, string>>) {
+  const levels = Object.entries(choices).map(([realm_id, working_level]) => ({ realm_id, working_level }));
+  return floorIndex(realm) > 0 && !homeRealmIsReady(realm.realmId, levels);
+}
+
+/** The realms that can open this one, because they start lower. */
+export function realmsThatOpen(realm: HomeRealmOption, realms: readonly HomeRealmOption[]) {
+  return realms.filter((other) => floorIndex(other) < floorIndex(realm));
+}
+
+/** Nothing is guessed from the school year: parents choose each level, and realms that start above it wait. */
 export function initialStartingLevels(realms: readonly HomeRealmOption[], schoolYear: string): Record<string, string> {
   return Object.fromEntries(
-    realms.filter((realm) => canWaitToStart(realm, schoolYear)).map((realm) => [realm.realmId, NOT_YET]),
+    realms.filter((realm) => floorIndex(realm) > levelIndex(schoolYear)).map((realm) => [realm.realmId, NOT_YET]),
   );
 }
 
+/** A realm set to wait needs a level again once the other choices would open it. */
+export function realmChoice(realm: HomeRealmOption, choices: Readonly<Record<string, string>>) {
+  const choice = choices[realm.realmId] ?? "";
+  return choice === NOT_YET && !canWaitToStart(realm, choices) ? "" : choice;
+}
+
 export function everyRealmChosen(realms: readonly HomeRealmOption[], choices: Readonly<Record<string, string>>) {
-  return realms.every((realm) => Boolean(choices[realm.realmId]));
+  return realms.every((realm) => Boolean(realmChoice(realm, choices)));
 }
 
-/** The realm levels to save, without the realms that are waiting. */
-export function startingLevelsToSave(choices: Readonly<Record<string, string>>): Record<string, string> {
-  return Object.fromEntries(Object.entries(choices).filter(([, level]) => level !== NOT_YET));
+/** Live realms that start above a level, so a child placed there leaves them on "Not yet". */
+export function realmsAboveLevel(realms: readonly HomeRealmOption[], level: number) {
+  return realms.filter((realm) => floorIndex(realm) > level);
 }
 
-export function teacherLevelMessage(childName: string) {
-  return `Hi, we're setting up RELIQ maths at home. Which curriculum level should ${childName} be working on now in each area: number, algebra, measurement, space, statistics and probability? Thank you.`;
-}
-
-/**
- * Victorian report scores and the level to start at. A whole score means that
- * level is achieved, and .5 is halfway through the next one, so both start at
- * the next level. The highest level also takes every score above its own.
- */
-export function reportScoreRows(levels: readonly string[]) {
-  return levels.map((level, index) => {
-    const startAt = parentLevelLabel(level);
-    if (index === 0) return { score: "Below Foundation (F)", startAt };
-    if (index === 1) return { score: "F or F.5", startAt };
-    const achieved = index - 1;
-    return { score: index === levels.length - 1 ? `${achieved}.0 or above` : `${achieved}.0 or ${achieved}.5`, startAt };
-  });
+/** The choices to save. Only a realm that already has a placement needs to be told to wait. */
+export function startingLevelsToSave(choices: Readonly<Record<string, string>>, placedRealmIds: readonly string[]): Record<string, string> {
+  return Object.fromEntries(
+    Object.entries(choices).filter(([realmId, level]) => level !== NOT_YET || placedRealmIds.includes(realmId)),
+  );
 }

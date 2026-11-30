@@ -2,6 +2,9 @@
 
 import { supabase } from "@/lib/supabase";
 import { isDemoPreviewMode } from "@/lib/demo-mode";
+import type { ProgressRealmScope } from "@/data/progress";
+import { restoreStudentStateFromServer } from "@/lib/student-progress-sync";
+import { getActiveStudentProfile } from "@/lib/studentIdentity";
 
 export type StudentRealmLevelRow = {
   realm_id: string;
@@ -25,7 +28,23 @@ export async function fetchStudentRealmLevels(studentId: string): Promise<Studen
   return (data ?? []) as StudentRealmLevelRow[];
 }
 
-/** Working levels only, for realmUnlockState. */
-export function levelsFromRows(rows: readonly StudentRealmLevelRow[]) {
-  return rows.map((row) => row.working_level);
+/** Home learners have no class. The server makes the final check before it opens a realm. */
+export function isHomeLearner() {
+  return !getActiveStudentProfile()?.classId;
+}
+
+/**
+ * Restores a realm the learner is entering. If a Home learner is ready for a
+ * realm they've never been placed in, the server places them at its first level.
+ */
+export async function restoreRealmForEntry(studentId: string, realmId: ProgressRealmScope) {
+  const restored = await restoreStudentStateFromServer(studentId, realmId);
+  if (restored.progress || !isHomeLearner()) return restored;
+
+  const { data: opened, error } = await supabase.rpc("open_home_realm_secure", {
+    p_student_id: studentId,
+    p_realm_id: realmId,
+  });
+  if (error) throw error;
+  return opened === true ? restoreStudentStateFromServer(studentId, realmId) : restored;
 }
