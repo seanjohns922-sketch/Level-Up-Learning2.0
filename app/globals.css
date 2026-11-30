@@ -888,8 +888,10 @@ body:has(.fullscreen-toggle[data-inline="true"]) .fullscreen-toggle:not([data-in
   display: none;
 }
 
-/* Assessment headers and the teacher dashboard (Live Class toolbar) own this control so it cannot cover their content. */
+/* Assessment headers and the teacher dashboard (Live Class toolbar) own this control so it cannot cover their content.
+   The educator and parent login screens do not need it. */
 body:has(.assessment-shell) .fullscreen-toggle:not([data-inline="true"]),
+body:has([data-adult-login]) .fullscreen-toggle:not([data-inline="true"]),
 body:has([data-teacher-dashboard]) .fullscreen-toggle:not([data-inline="true"]) {
   display: none;
 }

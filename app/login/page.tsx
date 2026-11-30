@@ -1,8 +1,20 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { use, useEffect, useRef, useState } from "react";
 import Image from "next/image";
+import {
+  AdultField,
+  AdultForgotPassword,
+  AdultForm,
+  AdultInfo,
+  AdultLoginShell,
+  AdultMessages,
+  AdultModeSwitch,
+  AdultSubmit,
+} from "@/components/login/AdultLogin";
 import { brandFontScope } from "@/lib/brand-fonts";
+import { parseLoginAudience, type LoginAudience } from "@/lib/login-audience";
+import { WEBSITE_URL } from "@/lib/website";
 import ProductTagline from "@/components/brand/ProductTagline";
 import ProductWordmark from "@/components/brand/ProductWordmark";
 import { useRouter } from "next/navigation";
@@ -101,10 +113,25 @@ function InputField({ children }: { children: React.ReactNode }) {
   return <div className="relative">{children}</div>;
 }
 
-export default function LoginPage() {
+type LoginSearchParams = Promise<Record<string, string | string[] | undefined>>;
+
+const AUDIENCE_TABS: ReadonlyArray<{ value: LoginAudience; label: string }> = [
+  { value: "student", label: "Student" },
+  { value: "teacher", label: "Educator" },
+  { value: "parent", label: "Parent" },
+];
+
+export default function LoginPage({ searchParams }: { searchParams: LoginSearchParams }) {
   const router = useRouter();
-  const [tab, setTab] = useState<"student" | "teacher" | "parent">("student");
-  const [teacherMode, setTeacherMode] = useState<"login" | "activate">("login");
+  // Website and email links choose the screen (?as=student|educator|parent), and
+  // reset links do too (?recovery=). Reading them here, not in an effect, means
+  // the server sends the right screen first. Invite emails add &invite=1.
+  const params = use(searchParams);
+  const linkedAudience = parseLoginAudience(params.as) ?? parseLoginAudience(params.recovery);
+  const [tab, setTab] = useState<LoginAudience>(linkedAudience ?? "student");
+  const [teacherMode, setTeacherMode] = useState<"login" | "activate">(
+    linkedAudience === "teacher" && params.invite === "1" ? "activate" : "login",
+  );
   const [teacherEmail, setTeacherEmail] = useState("");
   const [teacherPassword, setTeacherPassword] = useState("");
   const [teacherName, setTeacherName] = useState("");
@@ -158,19 +185,6 @@ export default function LoginPage() {
   useEffect(() => {
     console.log("[DemoAccess] demo enabled:", demoAccessEnabled);
   }, [demoAccessEnabled]);
-
-  // Links from the RELIQ website open the right tab: ?as=student|educator|parent.
-  // Invite emails add &invite=1 to open Activate Invite.
-  useEffect(() => {
-    const search = new URLSearchParams(window.location.search);
-    const audience = search.get("as");
-    const nextTab = audience === "educator" || audience === "teacher" ? "teacher" : audience === "parent" ? "parent" : audience === "student" ? "student" : null;
-    if (!nextTab) return;
-    queueMicrotask(() => {
-      setTab(nextTab);
-      if (nextTab === "teacher" && search.get("invite") === "1") setTeacherMode("activate");
-    });
-  }, []);
 
   useEffect(() => {
     if (!demoAccessEnabled || demoQueryHandledRef.current || typeof window === "undefined") return;
@@ -330,7 +344,10 @@ export default function LoginPage() {
   }
 
   async function handleTeacherLogin() {
-    if (!teacherEmail || !teacherPassword) return;
+    if (!teacherEmail || !teacherPassword) {
+      setTeacherError("Enter your email and password.");
+      return;
+    }
     setTeacherError(null);
     setTeacherLoading(true);
     let { data, error: signInErr } = await supabase.auth.signInWithPassword({ email: teacherEmail, password: teacherPassword });
@@ -572,7 +589,7 @@ export default function LoginPage() {
     if (refusal.includes("Parent access required") || refusal.includes("Account unavailable")) {
       await supabase.auth.signOut();
       setParentError(refusal.includes("Parent access required")
-        ? "That email belongs to a teacher or school account, not a parent account. Use Teacher sign-in, or create a parent account."
+        ? "That email belongs to a teacher or school account, not a parent account. Use Educator log in, or create a parent account."
         : `This account isn't active yet. Email ${SUPPORT_EMAIL} and we'll switch it on.`);
       setParentLoading(false);
       return;
@@ -915,6 +932,208 @@ export default function LoginPage() {
   const inputCls =
     "w-full px-4 py-3 rounded-xl text-[15px] text-white font-medium placeholder-white/30 bg-transparent border border-white/15 focus:outline-none focus:border-amber-400/50 focus:bg-white/[0.03] transition-all duration-200";
 
+  // Password reset emails only go to adults, so recovery always has an adult tab.
+  if (tab !== "student") {
+    return (
+      <AdultLoginShell audience={tab} title={passwordRecoveryMode ? "Set a new password" : undefined} onSwitch={passwordRecoveryMode ? undefined : setTab}>
+        {passwordRecoveryMode ? (
+          <AdultForm onSubmit={handleRecoveredPasswordUpdate}>
+            <AdultField
+              id="recovery-password"
+              label="New password"
+              help="At least 6 characters."
+              type="password"
+              autoComplete="new-password"
+              value={recoveryPassword}
+              onChange={(event) => setRecoveryPassword(event.target.value)}
+            />
+            <AdultField
+              id="recovery-confirm"
+              label="Confirm password"
+              type="password"
+              autoComplete="new-password"
+              value={recoveryConfirmPassword}
+              onChange={(event) => setRecoveryConfirmPassword(event.target.value)}
+            />
+            <AdultMessages error={recoveryError} notice={recoverySuccess} />
+            <AdultSubmit busy={recoverySaving} busyLabel="Saving...">Set New Password</AdultSubmit>
+          </AdultForm>
+        ) : tab === "parent" ? (
+          <>
+            <AdultModeSwitch
+              label="Parent account"
+              value={parentMode}
+              options={[{ value: "login", label: "Log In" }, { value: "signup", label: "Create Account" }]}
+              onChange={(mode) => {
+                setParentMode(mode);
+                setParentError(null);
+                setParentNotice(null);
+              }}
+            />
+            <AdultForm onSubmit={handleParentAuthentication}>
+              {parentMode === "signup" ? (
+                <div className="grid gap-3.5 sm:grid-cols-2">
+                  <AdultField
+                    id="parent-first-name"
+                    label="First name"
+                    autoComplete="given-name"
+                    value={parentFirstName}
+                    onChange={(event) => setParentFirstName(event.target.value)}
+                  />
+                  <AdultField
+                    id="parent-last-name"
+                    label="Last name"
+                    autoComplete="family-name"
+                    value={parentLastName}
+                    onChange={(event) => setParentLastName(event.target.value)}
+                  />
+                </div>
+              ) : null}
+              <AdultField
+                id="parent-email"
+                label="Parent email"
+                type="email"
+                autoComplete="email"
+                placeholder="parent@example.com"
+                value={parentEmail}
+                onChange={(event) => setParentEmail(event.target.value)}
+              />
+              <AdultField
+                id="parent-password"
+                label="Password"
+                type="password"
+                autoComplete={parentMode === "login" ? "current-password" : "new-password"}
+                value={parentPassword}
+                onChange={(event) => setParentPassword(event.target.value)}
+                action={parentMode === "login" ? <AdultForgotPassword sending={parentResetLoading} onClick={handleParentPasswordReset} /> : null}
+              />
+
+              {parentMode === "signup" ? (
+                <div className="rounded-[10px] border-[1.5px] border-[#E2E2E2] px-4 py-3.5">
+                  <label className="flex cursor-pointer items-center gap-3 text-base font-semibold">
+                    <input
+                      type="checkbox"
+                      checked={parentLinkExisting}
+                      onChange={(event) => {
+                        setParentLinkExisting(event.target.checked);
+                        setParentError(null);
+                        if (!event.target.checked) {
+                          setParentExplorerCode("");
+                          setParentStudentPin("");
+                        }
+                      }}
+                      className="h-5 w-5 flex-none accent-black"
+                    />
+                    Link an existing student account
+                  </label>
+                  {parentLinkExisting ? (
+                    <div className="mt-4 flex flex-col gap-3.5">
+                      <AdultField
+                        id="parent-explorer-code"
+                        label="Explorer Code"
+                        placeholder="RLQ-ABCD-2345"
+                        autoComplete="off"
+                        inputClassName="uppercase tracking-wider"
+                        value={parentExplorerCode}
+                        onChange={(event) => setParentExplorerCode(normalizeExplorerCode(event.target.value))}
+                      />
+                      <AdultField
+                        id="parent-student-pin"
+                        label="Child’s 4-digit PIN"
+                        help="This connects you to your child’s existing learning history. It does not create another student account."
+                        type="password"
+                        inputMode="numeric"
+                        autoComplete="off"
+                        inputClassName="tracking-[0.45em]"
+                        value={parentStudentPin}
+                        onChange={(event) => setParentStudentPin(event.target.value.replace(/\D/g, "").slice(0, 4))}
+                      />
+                    </div>
+                  ) : null}
+                </div>
+              ) : null}
+
+              <AdultInfo>
+                {parentMode === "signup" && parentLinkExisting
+                  ? "The Explorer Code identifies the student. Their PIN provides the required second security check."
+                  : "After logging in, add a new Home learner or link an existing school learner with their Explorer Code and PIN."}
+              </AdultInfo>
+              <AdultMessages error={parentError} notice={parentNotice} />
+              <AdultSubmit busy={parentLoading}>{parentMode === "signup" ? "Create Parent Account" : "Parent Log In"}</AdultSubmit>
+            </AdultForm>
+          </>
+        ) : (
+          <>
+            <AdultModeSwitch
+              label="Educator account"
+              value={teacherMode}
+              options={[{ value: "login", label: "Log In" }, { value: "activate", label: "Activate Invite" }]}
+              onChange={(mode) => {
+                setTeacherMode(mode);
+                setTeacherError(null);
+                setTeacherResetNotice(null);
+              }}
+            />
+            <AdultForm onSubmit={teacherMode === "activate" ? handleTeacherSignup : handleTeacherLogin}>
+              <AdultField
+                id="teacher-email"
+                label="Email"
+                type="email"
+                autoComplete="email"
+                placeholder="teacher@school.edu"
+                value={teacherEmail}
+                onChange={(event) => setTeacherEmail(event.target.value)}
+              />
+              <AdultField
+                id="teacher-password"
+                label={teacherMode === "activate" ? "Create password" : "Password"}
+                help={teacherMode === "activate" ? "First time here? Make your own password for this account." : undefined}
+                type="password"
+                autoComplete={teacherMode === "activate" ? "new-password" : "current-password"}
+                value={teacherPassword}
+                onChange={(event) => setTeacherPassword(event.target.value)}
+                action={teacherMode === "login" ? <AdultForgotPassword sending={teacherResetLoading} onClick={handleTeacherPasswordReset} /> : null}
+              />
+              {teacherMode === "activate" ? (
+                <>
+                  <AdultInfo>
+                    Use the exact invited email. The School Code connects that email to the school invite; it is not your password.
+                  </AdultInfo>
+                  <AdultField
+                    id="teacher-name"
+                    label="Educator name"
+                    autoComplete="name"
+                    placeholder="Ms Johnson"
+                    value={teacherName}
+                    onChange={(event) => setTeacherName(event.target.value)}
+                  />
+                </>
+              ) : null}
+              <AdultField
+                id="teacher-school-code"
+                label="School code"
+                labelNote={teacherMode === "login" ? "(first login only)" : undefined}
+                placeholder="COB2026"
+                autoCapitalize="characters"
+                autoComplete="off"
+                inputClassName="uppercase"
+                value={teacherSchoolCode}
+                onChange={(event) => setTeacherSchoolCode(event.target.value.toUpperCase())}
+              />
+              <AdultMessages error={teacherError} notice={teacherResetNotice} />
+              <AdultSubmit busy={teacherLoading}>{teacherMode === "activate" ? "Activate School Account" : "Log In"}</AdultSubmit>
+            </AdultForm>
+            <p className="text-center text-sm text-[#555555]">
+              New school? Email <a href={`mailto:${SCHOOLS_EMAIL}`} className="font-semibold text-black underline">{SCHOOLS_EMAIL}</a>
+              <br />
+              Stuck? Email <a href={supportMailto("RELIQ login help")} className="font-semibold text-black underline">{SUPPORT_EMAIL}</a>
+            </p>
+          </>
+        )}
+      </AdultLoginShell>
+    );
+  }
+
   return (
     <main className="min-h-screen relative overflow-hidden flex">
       {/* ── Full-screen background ── */}
@@ -997,456 +1216,101 @@ export default function LoginPage() {
         className={`relative z-10 w-full md:w-[440px] min-h-screen flex flex-col justify-center px-8 md:px-12 py-10 ${brandFontScope}`}
         style={{ animation: "fadeUp 0.7s ease both" }}
       >
+        <a
+          href={WEBSITE_URL}
+          className="mb-6 inline-flex min-h-11 items-center gap-2 self-start rounded-full border border-white/15 bg-white/10 pl-3.5 pr-[18px] text-sm font-bold text-white transition hover:text-[#83E300] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[#83E300]"
+        >
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M15 18l-6-6 6-6" />
+          </svg>
+          Back
+        </a>
+
         {/* Title */}
         <div className="mb-8">
           <h1><ProductWordmark /></h1>
           <ProductTagline className="mt-3" />
         </div>
 
-        {/* Tab Toggle */}
-        <div className="mb-5">
-          <div className="flex gap-1 p-1 rounded-full" style={{ background: "rgba(255,255,255,0.05)" }}>
-            <button
-              type="button"
-              onClick={() => setTab("student")}
-              className="flex-1 flex items-center justify-center gap-2 py-2 rounded-full font-bold text-sm transition-all duration-200"
-              style={{
-                background: tab === "student" ? "rgba(255,255,255,0.1)" : "transparent",
-                color: tab === "student" ? "rgba(255,255,255,0.95)" : "rgba(255,255,255,0.35)",
-              }}
-            >
-              Student
-            </button>
-            <button
-              type="button"
-              onClick={() => setTab("teacher")}
-              className="flex-1 flex items-center justify-center gap-2 py-2 rounded-full font-bold text-sm transition-all duration-200"
-              style={{
-                background: tab === "teacher" ? "rgba(255,255,255,0.1)" : "transparent",
-                color: tab === "teacher" ? "rgba(255,255,255,0.95)" : "rgba(255,255,255,0.35)",
-              }}
-            >
-              Teacher
-            </button>
-            <button
-              type="button"
-              onClick={() => setTab("parent")}
-              className="flex-1 flex items-center justify-center gap-2 py-2 rounded-full font-bold text-sm transition-all duration-200"
-              style={{
-                background: tab === "parent" ? "rgba(255,255,255,0.1)" : "transparent",
-                color: tab === "parent" ? "rgba(255,255,255,0.95)" : "rgba(255,255,255,0.35)",
-              }}
-            >
-              Parent
-            </button>
+        {/* Visitors who chose Student on the website don't need to choose again. */}
+        {linkedAudience !== "student" ? (
+          <div className="mb-5 flex gap-1 rounded-full bg-white/5 p-1">
+            {AUDIENCE_TABS.map(({ value, label }) => (
+              <button
+                key={value}
+                type="button"
+                aria-pressed={tab === value}
+                onClick={() => setTab(value)}
+                className={`flex-1 cursor-pointer rounded-full py-2 text-sm font-bold transition-all duration-200 ${
+                  tab === value ? "bg-white/10 text-white/95" : "text-white/70 hover:text-white"
+                }`}
+              >
+                {label}
+              </button>
+            ))}
           </div>
-        </div>
+        ) : null}
 
         {/* ── Student Form ── */}
-        {tab === "student" ? (
-          <div className="grid gap-4">
-            <div className="grid grid-cols-2 gap-1 rounded-xl border border-white/10 bg-black/10 p-1">
-              {(["school", "home"] as const).map((mode) => <button key={mode} type="button" onClick={() => { setStudentLoginMode(mode); setStudentError(null); }} className="rounded-lg py-2 text-xs font-bold uppercase transition" style={{ background: studentLoginMode === mode ? "rgba(255,255,255,0.12)" : "transparent", color: studentLoginMode === mode ? "white" : "rgba(255,255,255,0.45)" }}>{mode}</button>)}
-            </div>
-            {studentLoginMode === "school" ? <label className="grid gap-1.5">
-              <span className="text-[11px] font-bold text-white/50 uppercase tracking-widest pl-1">Class Code</span>
-              <InputField>
-                <input disabled={studentBootstrapState === "loading"} value={studentCode} onChange={(e) => setStudentCode(e.target.value)} placeholder="e.g. K9F2Q" className={`${inputCls} tracking-[0.3em] text-center uppercase font-semibold disabled:opacity-60`} />
-              </InputField>
-            </label> : null}
-            <label className="grid gap-1.5">
-              <span className="text-[11px] font-bold text-white/50 uppercase tracking-widest pl-1">Username</span>
-              <InputField>
-                <input disabled={studentBootstrapState === "loading"} value={studentName} onChange={(e) => setStudentName(e.target.value)} placeholder="Enter your username" className={`${inputCls} disabled:opacity-60`} />
-              </InputField>
-            </label>
-            <label className="grid gap-1.5">
-              <span className="text-[11px] font-bold text-white/50 uppercase tracking-widest pl-1">Password</span>
-              <InputField>
-                <input
-                  value={studentPin}
-                  onChange={(e) => setStudentPin(e.target.value.replace(/\D/g, "").slice(0, 4))}
-                  placeholder="----"
-                  className={`${inputCls} tracking-[0.5em] text-center font-semibold`}
-                  type={showPin ? "text" : "password"}
-                  inputMode="numeric"
-                  disabled={studentBootstrapState === "loading"}
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPin((p) => !p)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-white/25 hover:text-white/50 transition z-10"
-                  aria-label={showPin ? "Hide PIN" : "Show PIN"}
-                >
-                  <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2">
-                    <path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z" />
-                    <circle cx="12" cy="12" r="3" />
-                  </svg>
-                </button>
-              </InputField>
-            </label>
-
-            {studentError && (
-              <div className="text-sm font-bold text-red-300 text-center rounded-xl py-2" style={{ background: "rgba(220,50,50,0.12)" }}>{studentError}</div>
-            )}
-
-            <button
-              onClick={handleStudentLogin}
-              disabled={studentBootstrapState === "loading"}
-              className="mt-1 w-full py-4 rounded-2xl font-black text-lg text-white transition-all duration-200 hover:-translate-y-1 hover:shadow-[0_8px_32px_rgba(0,0,0,0.3)] active:scale-[0.97] cursor-pointer disabled:cursor-wait disabled:opacity-70 disabled:hover:translate-y-0"
-              style={{
-                background: "linear-gradient(135deg, hsl(0 0% 22%), hsl(0 0% 15%))",
-                boxShadow: "0 6px 24px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.08)",
-              }}
-              type="button"
-            >
-              {studentBootstrapState === "loading" ? "Loading your progress..." : "Enter the Tower"}
-            </button>
+        <div className="grid gap-4">
+          <div className="grid grid-cols-2 gap-1 rounded-xl border border-white/10 bg-black/10 p-1">
+            {(["school", "home"] as const).map((mode) => <button key={mode} type="button" onClick={() => { setStudentLoginMode(mode); setStudentError(null); }} className="rounded-lg py-2 text-xs font-bold uppercase transition" style={{ background: studentLoginMode === mode ? "rgba(255,255,255,0.12)" : "transparent", color: studentLoginMode === mode ? "white" : "rgba(255,255,255,0.45)" }}>{mode}</button>)}
           </div>
-        ) : tab === "parent" && !passwordRecoveryMode ? (
-          /* ── Parent Form ── */
-          <div className="grid gap-4">
-            <div className="flex items-center justify-center gap-2 mb-1">
-              {(["login", "signup"] as const).map((mode) => (
-                <button
-                  key={mode}
-                  type="button"
-                  onClick={() => {
-                    setParentMode(mode);
-                    setParentError(null);
-                    setParentNotice(null);
-                  }}
-                  className="px-5 py-1.5 rounded-full font-bold text-xs uppercase tracking-wider transition-all duration-200"
-                  style={{
-                    background: parentMode === mode ? "rgba(255,255,255,0.1)" : "transparent",
-                    color: parentMode === mode ? "rgba(255,255,255,0.9)" : "rgba(255,255,255,0.35)",
-                    border: parentMode === mode ? "1px solid rgba(255,255,255,0.12)" : "1px solid transparent",
-                  }}
-                >
-                  {mode === "login" ? "Log In" : "Create Account"}
-                </button>
-              ))}
-            </div>
+          {studentLoginMode === "school" ? <label className="grid gap-1.5">
+            <span className="text-[11px] font-bold text-white/50 uppercase tracking-widest pl-1">Class Code</span>
+            <InputField>
+              <input disabled={studentBootstrapState === "loading"} value={studentCode} onChange={(e) => setStudentCode(e.target.value)} placeholder="e.g. K9F2Q" className={`${inputCls} tracking-[0.3em] text-center uppercase font-semibold disabled:opacity-60`} />
+            </InputField>
+          </label> : null}
+          <label className="grid gap-1.5">
+            <span className="text-[11px] font-bold text-white/50 uppercase tracking-widest pl-1">Username</span>
+            <InputField>
+              <input disabled={studentBootstrapState === "loading"} value={studentName} onChange={(e) => setStudentName(e.target.value)} placeholder="Enter your username" className={`${inputCls} disabled:opacity-60`} />
+            </InputField>
+          </label>
+          <label className="grid gap-1.5">
+            <span className="text-[11px] font-bold text-white/50 uppercase tracking-widest pl-1">Password</span>
+            <InputField>
+              <input
+                value={studentPin}
+                onChange={(e) => setStudentPin(e.target.value.replace(/\D/g, "").slice(0, 4))}
+                placeholder="----"
+                className={`${inputCls} tracking-[0.5em] text-center font-semibold`}
+                type={showPin ? "text" : "password"}
+                inputMode="numeric"
+                disabled={studentBootstrapState === "loading"}
+              />
+              <button
+                type="button"
+                onClick={() => setShowPin((p) => !p)}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-white/25 hover:text-white/50 transition z-10"
+                aria-label={showPin ? "Hide PIN" : "Show PIN"}
+              >
+                <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2">
+                  <path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z" />
+                  <circle cx="12" cy="12" r="3" />
+                </svg>
+              </button>
+            </InputField>
+          </label>
 
-            {parentMode === "signup" ? (
-              <div className="grid grid-cols-2 gap-3">
-                <label className="grid min-w-0 gap-1.5">
-                  <span className="pl-1 text-[11px] font-bold uppercase tracking-widest text-white/50">First name</span>
-                  <InputField>
-                    <input
-                      value={parentFirstName}
-                      onChange={(event) => setParentFirstName(event.target.value)}
-                      placeholder="Sean"
-                      autoComplete="given-name"
-                      className={inputCls}
-                    />
-                  </InputField>
-                </label>
-                <label className="grid min-w-0 gap-1.5">
-                  <span className="pl-1 text-[11px] font-bold uppercase tracking-widest text-white/50">Last name</span>
-                  <InputField>
-                    <input
-                      value={parentLastName}
-                      onChange={(event) => setParentLastName(event.target.value)}
-                      placeholder="Johns"
-                      autoComplete="family-name"
-                      className={inputCls}
-                    />
-                  </InputField>
-                </label>
-              </div>
-            ) : null}
+          {studentError && (
+            <div className="text-sm font-bold text-red-300 text-center rounded-xl py-2" style={{ background: "rgba(220,50,50,0.12)" }}>{studentError}</div>
+          )}
 
-            <label className="grid gap-1.5">
-              <span className="text-[11px] font-bold text-white/50 uppercase tracking-widest pl-1">Parent Email</span>
-              <InputField>
-                <input
-                  value={parentEmail}
-                  onChange={(event) => setParentEmail(event.target.value)}
-                  placeholder="parent@example.com"
-                  type="email"
-                  autoComplete="email"
-                  className={inputCls}
-                />
-              </InputField>
-            </label>
-            <label className="grid gap-1.5">
-              <span className="text-[11px] font-bold text-white/50 uppercase tracking-widest pl-1">Password</span>
-              <InputField>
-                <input
-                  value={parentPassword}
-                  onChange={(event) => setParentPassword(event.target.value)}
-                  onKeyDown={(event) => {
-                    if (event.key === "Enter") void handleParentAuthentication();
-                  }}
-                  placeholder="********"
-                  type="password"
-                  autoComplete={parentMode === "login" ? "current-password" : "new-password"}
-                  className={inputCls}
-                />
-              </InputField>
-            </label>
-
-            {parentMode === "login" && (
-              <div className="flex justify-end -mt-1">
-                <button
-                  type="button"
-                  onClick={() => void handleParentPasswordReset()}
-                  disabled={parentResetLoading}
-                  className="text-xs font-bold tracking-wide text-sky-200/90 transition hover:text-sky-100 disabled:opacity-50"
-                >
-                  {parentResetLoading ? "Sending reset link..." : "Forgot password?"}
-                </button>
-              </div>
-            )}
-
-            {parentMode === "signup" ? (
-              <div className="rounded-xl border border-white/10 bg-black/10 p-3">
-                <label className="flex cursor-pointer items-center gap-3 text-sm font-bold text-white/85">
-                  <input
-                    type="checkbox"
-                    checked={parentLinkExisting}
-                    onChange={(event) => {
-                      setParentLinkExisting(event.target.checked);
-                      setParentError(null);
-                      if (!event.target.checked) {
-                        setParentExplorerCode("");
-                        setParentStudentPin("");
-                      }
-                    }}
-                    className="h-5 w-5 accent-emerald-400"
-                  />
-                  Link an existing student account
-                </label>
-                {parentLinkExisting ? (
-                  <div className="mt-4 grid gap-3">
-                    <label className="grid gap-1.5">
-                      <span className="pl-1 text-[11px] font-bold uppercase tracking-widest text-white/50">Explorer Code</span>
-                      <InputField>
-                        <input
-                          value={parentExplorerCode}
-                          onChange={(event) => setParentExplorerCode(normalizeExplorerCode(event.target.value))}
-                          placeholder="RLQ-ABCD-2345"
-                          autoComplete="off"
-                          className={`${inputCls} font-bold uppercase tracking-wider`}
-                        />
-                      </InputField>
-                    </label>
-                    <label className="grid gap-1.5">
-                      <span className="pl-1 text-[11px] font-bold uppercase tracking-widest text-white/50">Child’s 4-digit PIN</span>
-                      <InputField>
-                        <input
-                          value={parentStudentPin}
-                          onChange={(event) => setParentStudentPin(event.target.value.replace(/\D/g, "").slice(0, 4))}
-                          placeholder="----"
-                          type="password"
-                          inputMode="numeric"
-                          autoComplete="off"
-                          className={`${inputCls} text-center font-bold tracking-[0.45em]`}
-                        />
-                      </InputField>
-                    </label>
-                    <p className="px-1 text-xs font-semibold leading-5 text-white/55">
-                      This connects the parent to the child’s existing learning history. It does not create another student account.
-                    </p>
-                  </div>
-                ) : null}
-              </div>
-            ) : null}
-
-            <p
-              className="rounded-xl px-4 py-3 text-xs font-semibold text-white/65"
-              style={{ background: "rgba(255,255,255,0.05)", border: "1px solid rgba(255,255,255,0.08)" }}
-            >
-              {parentMode === "signup" && parentLinkExisting
-                ? "The Explorer Code identifies the student. Their PIN provides the required second security check."
-                : "After logging in, add a new Home learner or link an existing school learner with their Explorer Code and PIN."}
-            </p>
-
-            {parentError && (
-              <p className="text-sm text-red-300 font-bold text-center rounded-xl py-2" style={{ background: "rgba(220,50,50,0.12)" }}>{parentError}</p>
-            )}
-            {parentNotice && (
-              <p className="text-sm text-emerald-200 font-bold text-center rounded-xl py-2" style={{ background: "rgba(40,180,100,0.12)" }}>{parentNotice}</p>
-            )}
-
-            <button
-              onClick={() => void handleParentAuthentication()}
-              disabled={parentLoading}
-              className="mt-1 w-full py-4 rounded-2xl font-black text-lg text-white transition-all duration-200 hover:-translate-y-1 hover:shadow-[0_8px_32px_rgba(0,0,0,0.3)] active:scale-[0.97] disabled:opacity-50 cursor-pointer"
-              style={{
-                background: "linear-gradient(135deg, hsl(0 0% 22%), hsl(0 0% 15%))",
-                boxShadow: "0 6px 24px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.08)",
-              }}
-              type="button"
-            >
-              {parentLoading ? "Please wait..." : parentMode === "signup" ? "Create Parent Account" : "Parent Log In"}
-            </button>
-          </div>
-        ) : passwordRecoveryMode ? (
-          <div className="grid gap-4">
-            <div
-              className="rounded-2xl px-4 py-3 text-sm font-semibold text-white/80"
-              style={{ background: "rgba(255,255,255,0.06)", border: "1px solid rgba(255,255,255,0.12)" }}
-            >
-              Enter a new password for your account.
-            </div>
-
-            <label className="grid gap-1.5">
-              <span className="text-[11px] font-bold text-white/50 uppercase tracking-widest pl-1">New Password</span>
-              <InputField>
-                <input
-                  value={recoveryPassword}
-                  onChange={(e) => setRecoveryPassword(e.target.value)}
-                  placeholder="At least 6 characters"
-                  type="password"
-                  className={inputCls}
-                />
-              </InputField>
-            </label>
-            <label className="grid gap-1.5">
-              <span className="text-[11px] font-bold text-white/50 uppercase tracking-widest pl-1">Confirm Password</span>
-              <InputField>
-                <input
-                  value={recoveryConfirmPassword}
-                  onChange={(e) => setRecoveryConfirmPassword(e.target.value)}
-                  placeholder="Repeat password"
-                  type="password"
-                  className={inputCls}
-                />
-              </InputField>
-            </label>
-
-            {recoveryError && (
-              <p className="text-sm text-red-300 font-bold text-center rounded-xl py-2" style={{ background: "rgba(220,50,50,0.12)" }}>{recoveryError}</p>
-            )}
-            {recoverySuccess && (
-              <p className="text-sm text-emerald-200 font-bold text-center rounded-xl py-2" style={{ background: "rgba(40,180,100,0.12)" }}>{recoverySuccess}</p>
-            )}
-
-            <button
-              onClick={handleRecoveredPasswordUpdate}
-              disabled={recoverySaving}
-              className="mt-1 w-full py-4 rounded-2xl font-black text-lg text-white transition-all duration-200 hover:-translate-y-1 hover:shadow-[0_8px_32px_rgba(0,0,0,0.3)] active:scale-[0.97] disabled:opacity-50 cursor-pointer"
-              style={{
-                background: "linear-gradient(135deg, hsl(0 0% 22%), hsl(0 0% 15%))",
-                boxShadow: "0 6px 24px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.08)",
-              }}
-              type="button"
-            >
-              {recoverySaving ? "Saving..." : "Set New Password"}
-            </button>
-          </div>
-        ) : (
-          /* ── Teacher Form ── */
-          <div className="grid gap-4">
-            <div className="flex items-center justify-center gap-2 mb-1">
-              {(["login", "activate"] as const).map((m) => (
-                <button
-                  key={m}
-                  type="button"
-                  onClick={() => setTeacherMode(m)}
-                  className="px-5 py-1.5 rounded-full font-bold text-xs uppercase tracking-wider transition-all duration-200"
-                  style={{
-                    background: teacherMode === m ? "rgba(255,255,255,0.1)" : "transparent",
-                    color: teacherMode === m ? "rgba(255,255,255,0.9)" : "rgba(255,255,255,0.35)",
-                    border: teacherMode === m ? "1px solid rgba(255,255,255,0.12)" : "1px solid transparent",
-                  }}
-                >
-                  {m === "login" ? "Log In" : "Activate Invite"}
-                </button>
-              ))}
-            </div>
-
-            <label className="grid gap-1.5">
-              <span className="text-[11px] font-bold text-white/50 uppercase tracking-widest pl-1">Email</span>
-              <InputField>
-                <input value={teacherEmail} onChange={(e) => setTeacherEmail(e.target.value)} placeholder="teacher@school.edu" className={inputCls} />
-              </InputField>
-            </label>
-            <label className="grid gap-1.5">
-              <span className="text-[11px] font-bold text-white/50 uppercase tracking-widest pl-1">{teacherMode === "activate" ? "Create Password" : "Password"}</span>
-              <InputField>
-                <input value={teacherPassword} onChange={(e) => setTeacherPassword(e.target.value)} placeholder="********" type="password" className={inputCls} />
-              </InputField>
-              {teacherMode === "activate" ? (
-                <span className="pl-1 text-[11px] font-semibold text-white/40">
-                  First time here? Make your own password for this account.
-                </span>
-              ) : null}
-            </label>
-
-            {teacherMode === "login" && (
-              <div className="flex justify-end -mt-1">
-                <button
-                  type="button"
-                  onClick={handleTeacherPasswordReset}
-                  disabled={teacherResetLoading}
-                  className="text-xs font-bold tracking-wide text-amber-200/90 hover:text-amber-100 disabled:opacity-50 transition"
-                >
-                  {teacherResetLoading ? "Sending reset link..." : "Forgot password?"}
-                </button>
-              </div>
-            )}
-
-            {teacherMode === "activate" && (
-              <>
-                <div className="rounded-2xl border border-white/10 bg-white/[0.04] px-4 py-3 text-left text-xs font-semibold leading-5 text-white/55">
-                  Use the exact invited email. The School Code connects that email to the school invite; it is not your password.
-                </div>
-                <label className="grid gap-1.5">
-                  <span className="text-[11px] font-bold text-white/50 uppercase tracking-widest pl-1">Educator Name</span>
-                  <InputField>
-                    <input value={teacherName} onChange={(e) => setTeacherName(e.target.value)} placeholder="Ms Johnson" className={inputCls} />
-                  </InputField>
-                </label>
-              </>
-            )}
-
-            <label className="grid gap-1.5">
-              <span className="text-[11px] font-bold text-white/50 uppercase tracking-widest pl-1">
-                School Code {teacherMode === "login" ? "(first login only)" : ""}
-              </span>
-              <InputField>
-                <input
-                  value={teacherSchoolCode}
-                  onChange={(event) =>
-                    setTeacherSchoolCode(event.target.value.toUpperCase())
-                  }
-                  placeholder="COB2026"
-                  autoCapitalize="characters"
-                  className={inputCls}
-                />
-              </InputField>
-            </label>
-
-            {teacherError && (
-              <p className="text-sm text-red-300 font-bold text-center rounded-xl py-2" style={{ background: "rgba(220,50,50,0.12)" }}>{teacherError}</p>
-            )}
-            {teacherResetNotice && (
-              <p className="text-sm text-emerald-200 font-bold text-center rounded-xl py-2" style={{ background: "rgba(40,180,100,0.12)" }}>{teacherResetNotice}</p>
-            )}
-
-            <button
-              onClick={teacherMode === "activate" ? handleTeacherSignup : handleTeacherLogin}
-              disabled={teacherLoading}
-              className="mt-1 w-full py-4 rounded-2xl font-black text-lg text-white transition-all duration-200 hover:-translate-y-1 hover:shadow-[0_8px_32px_rgba(0,0,0,0.3)] active:scale-[0.97] disabled:opacity-50 cursor-pointer"
-              style={{
-                background: "linear-gradient(135deg, hsl(0 0% 22%), hsl(0 0% 15%))",
-                boxShadow: "0 6px 24px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.08)",
-              }}
-              type="button"
-            >
-              {teacherLoading ? "Please wait..." : teacherMode === "activate" ? "Activate School Account" : "Log In"}
-            </button>
-
-            <p className="text-center text-xs font-semibold leading-5 text-white/45">
-              New school? Email <a href={`mailto:${SCHOOLS_EMAIL}`} className="text-white/70 underline underline-offset-2 hover:text-white">{SCHOOLS_EMAIL}</a>
-              <br />
-              Stuck? Email <a href={supportMailto("RELIQ login help")} className="text-white/70 underline underline-offset-2 hover:text-white">{SUPPORT_EMAIL}</a>
-            </p>
-          </div>
-        )}
+          <button
+            onClick={handleStudentLogin}
+            disabled={studentBootstrapState === "loading"}
+            className="mt-1 w-full py-4 rounded-2xl font-black text-lg text-white transition-all duration-200 hover:-translate-y-1 hover:shadow-[0_8px_32px_rgba(0,0,0,0.3)] active:scale-[0.97] cursor-pointer disabled:cursor-wait disabled:opacity-70 disabled:hover:translate-y-0"
+            style={{
+              background: "linear-gradient(135deg, hsl(0 0% 22%), hsl(0 0% 15%))",
+              boxShadow: "0 6px 24px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.08)",
+            }}
+            type="button"
+          >
+            {studentBootstrapState === "loading" ? "Loading your progress..." : "Enter the Tower"}
+          </button>
+        </div>
 
         {/* Footer */}
         <p
