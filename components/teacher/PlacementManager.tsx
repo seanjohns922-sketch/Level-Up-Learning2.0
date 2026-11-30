@@ -164,6 +164,9 @@ export default function PlacementManager({
   const [sortDirection, setSortDirection] = useState<SortDirection>("asc");
   const [selected, setSelected] = useState<Set<string>>(() => new Set());
 
+  // Request scope depends on membership, not names, ordering or array identity.
+  const studentIdsKey = students.map((student) => student.id).sort().join(",");
+
   const load = useCallback(async () => {
     if (!selectedClass?.id) return;
     if (previewData) {
@@ -174,7 +177,7 @@ export default function PlacementManager({
     }
     setLoading(true);
     setLoadError(null);
-    const ids = students.map((s) => s.id);
+    const ids = studentIdsKey ? studentIdsKey.split(",") : [];
     try {
       const [results, savedPlacements] = await Promise.all([
         Promise.all(
@@ -194,7 +197,7 @@ export default function PlacementManager({
     } finally {
       setLoading(false);
     }
-  }, [previewData, selectedClass?.id, students]);
+  }, [previewData, selectedClass?.id, studentIdsKey]);
 
   useEffect(() => {
     void load();

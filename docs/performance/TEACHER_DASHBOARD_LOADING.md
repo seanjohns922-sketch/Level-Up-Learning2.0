@@ -154,3 +154,31 @@ clean full production build passed. The old generated build folder was moved
 aside before building to avoid the previously observed cache-cleanup issue,
 after confirming no Node process used this checkout. Its temporary backup was
 removed after success.
+
+## Placement roster request scope — 30 November 2026
+
+PlacementManager's loading callback now depends on class ID and a sorted student
+ID key rather than the whole roster array. Its existing queries consume only
+those IDs, so reordered arrays and changed names no longer repeat all realm
+progress and saved-placement requests. The screen still renders the latest
+student objects. Added/removed students and class changes reload data. Explicit
+reloads after saves, resets and retry keep the existing `load()` call path.
+Preview data changes retain their existing behaviour.
+
+The UUID membership-key pattern matches the existing diagnostic loader. This
+change does not add persistent caching, alter server reads or save payloads, or
+change access/progression rules. It also does not address overlapping-request
+ordering or coalesce distinct explicit reloads.
+
+`qa:placement-loading` renders the actual component with mocked server reads and
+checks no extra requests for reordered/renamed students, updated visible names,
+reloads for add/remove/class changes, empty-roster requests, error/retry and
+preview mode. Its synthetic read failure deliberately logs the component's normal
+warning before the retry succeeds. Request-count assertions are not real-device
+latency or hosted capacity measurements. No migration is required.
+
+Validation: 28/28 critical checks, standalone TypeScript, QA/targeted lint and a
+clean production build passed. Archived-student selection assertions also pass
+with the previously documented diagnostic mock warning. The generated build
+folder was moved aside before building after confirming this checkout had no
+running Node process; its temporary backup was removed after success.
