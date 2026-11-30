@@ -4,7 +4,7 @@
 import { useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { Volume2, VolumeX } from "lucide-react";
 import { readRexAnswer, rexQuestion, rexRandom, REX_QUESTIONS } from "@/lib/rex";
-import type { RexState } from "@/lib/rex-client";
+import type { RexState, RexVisit } from "@/lib/rex-client";
 import { rexSounds, rexSoundsOn, setRexMuted, subscribeRexMute } from "@/lib/audio/rex-sfx";
 import { getLiveRealmDefinitions, type CanonicalRealmId } from "@/lib/realms/realm-registry";
 import { reliqRealmColor } from "@/components/brand/ReliqRealmLogo";
@@ -59,7 +59,7 @@ function RexQuestions({ level, seed, onTamed, onClose }: { level: number; seed: 
   );
 }
 
-const SENT_BY: Record<string, string> = { teacher: "Your teacher sent Rex!", parent: "Rex has come to visit!", timer: "You've been building for a while…" };
+const SENT_BY: Record<RexVisit["source"], string> = { teacher: "Your teacher sent Rex!", parent: "Rex has come to visit!" };
 
 /** Rex's sounds on or off for this device; turning them on gives a growl so you know. */
 function RexMuteButton() {

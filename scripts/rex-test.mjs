@@ -2,7 +2,7 @@
 // a route, typed answers, the server's rules matching the screens, and the hub/teacher/parent wiring.
 import assert from "node:assert/strict";
 import { readFileSync, statSync } from "node:fs";
-import { readRexAnswer, rexLevelFrom, rexQuestion, rexRandom, REX_QUESTIONS, REX_WAKE_MINUTES, REX_XP, REX_XP_VISITS_PER_DAY } from "../lib/rex.ts";
+import { readRexAnswer, rexLevelFrom, rexQuestion, rexRandom, REX_QUESTIONS, REX_XP, REX_XP_VISITS_PER_DAY } from "../lib/rex.ts";
 
 // Levels from routes and year labels.
 assert.equal(rexLevelFrom("/world/number-nexus?level=Year%204&teacher_preview=1"), 4);
@@ -42,13 +42,20 @@ assert.ok(latest.includes(`rex_xp constant integer := ${REX_XP};`) && latest.inc
 assert.equal(REX_XP_VISITS_PER_DAY, 8, "paid up to 8 times a day");
 assert.ok(latest.includes("create or replace function public.send_rex_to_students_secure(p_student_ids uuid[])") && latest.includes("not public.can_manage_class(s.class_id)") && /grant execute on function public\.send_rex_to_students_secure\(uuid\[\]\) to authenticated;/.test(latest), "teachers send Rex to chosen students in classes they manage");
 assert.ok(!/delete\s+from|drop\s+table/i.test(latest.replace(/^--.*$/gm, "")), "nothing deleted");
-assert.ok(migration.includes(`interval '${REX_WAKE_MINUTES} minutes'`), "the wake gap matches");
 for (const fn of ["send_rex_secure", "get_rex_visit_secure", "wake_rex_secure", "tame_rex_secure"]) assert.ok(migration.includes(`create or replace function public.${fn}(`), fn);
 assert.ok(/grant execute on function public\.send_rex_secure\(uuid, uuid\) to authenticated;/.test(migration), "only signed-in teachers and parents send Rex");
 assert.ok(migration.includes("public.can_manage_class(p_class_id)") && migration.includes("parent_student_links"), "sending checks the class or the child");
 assert.ok(migration.includes("create trigger rex_leaves_after_lesson") && migration.includes("tamed_at is not null"), "a lesson sends a tamed Rex home");
 assert.ok(migration.includes("revoke all on public.rex_visits from public, anon, authenticated;"), "the table is reached only through the functions");
 assert.ok(!/delete\s+from|drop\s+table/i.test(migration.replace(/^--.*$/gm, "")), "nothing deleted");
+
+// He never wakes by himself: the newest wake_rex_secure only reports the open visit.
+const sentOnly = readFileSync(new URL("../supabase/migrations/20261130140000_rex_sent_only.sql", import.meta.url), "utf8").replace(/^\s*--.*$/gm, "");
+assert.ok(sentOnly.includes("create or replace function public.wake_rex_secure(p_student_id uuid)") && !/insert\s+into/i.test(sentOnly), "waking never starts a visit");
+assert.ok(/set cleared_at = now\(\)\s+where source = 'timer' and cleared_at is null/.test(sentOnly), "only open timer visits end, so they can't block one an adult sends");
+assert.ok(!/delete\s+from|drop\s+table/i.test(sentOnly), "nothing deleted");
+const client = readFileSync(new URL("../lib/rex-client.ts", import.meta.url), "utf8");
+assert.ok(!client.includes("wake_rex_secure") && client.includes('row.source === "teacher" || row.source === "parent"'), "the hub has no Rex timer and shows only visits an adult sent");
 
 // Wiring: the hub shows him, teachers and parents can send him, the model is small and credited.
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");

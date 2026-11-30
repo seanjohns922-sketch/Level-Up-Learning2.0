@@ -19,7 +19,7 @@ const WAYS = [
   { icon: CheckCircle2, title: "Pass a weekly quiz", detail: "Score 80% or more", xp: `+${QUIZ_PASS_XP}` },
   { icon: Zap, title: "Win a brain break", detail: "During your lessons", xp: `up to +${BRAIN_BREAK_XP_CAP}` },
   { icon: Swords, title: "Win a friend battle", detail: `+${BATTLE_PLAY_XP} just for playing, in the Battle Arena`, xp: `+${BATTLE_WIN_XP}` },
-  { icon: Zap, title: "Answer Rex", detail: "When the maths T-rex visits your hub", xp: `+${REX_XP}` },
+  { icon: Zap, title: "Answer Rex", detail: "When your teacher or parent sends the maths T-rex", xp: `+${REX_XP}` },
 ];
 
 const SPOKEN = [

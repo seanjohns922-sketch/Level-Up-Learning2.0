@@ -1,7 +1,7 @@
-// Rex the maths T-rex: a teacher or parent sends him (or he wakes after 15 minutes in the hub without a
-// lesson), he chases the explorer, five easy questions at their level tame him for 50 XP, and he only
-// leaves once they finish a lesson. The server sets the XP and keeps the visits (see the rex_visits
-// migration); this file holds the rules the screens show and the question maker. Pure, so it can be tested.
+// Rex the maths T-rex: he only comes when a teacher or parent sends him. He chases the explorer,
+// five easy questions at their level tame him for 50 XP, and he only leaves once they finish a lesson.
+// The server sets the XP and keeps the visits (see the rex_visits migration); this file holds the rules
+// the screens show and the question maker. Pure, so it can be tested.
 
 /** Right answers that tame Rex. */
 export const REX_QUESTIONS = 5;
@@ -9,8 +9,6 @@ export const REX_QUESTIONS = 5;
 export const REX_XP = 50;
 /** Paid at most this many times a day (set by the server). */
 export const REX_XP_VISITS_PER_DAY = 8;
-/** Minutes in the hub without a lesson before Rex wakes by himself (the server holds the same gap). */
-export const REX_WAKE_MINUTES = 15;
 
 export type RexQuestion = { prompt: string; answer: number; help: string };
 

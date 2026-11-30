@@ -1181,8 +1181,8 @@ export default function CentralWorld() {
   const carStyle = carToDrive(carChoice, ownedItemKeys);
   const [drive, setDrive] = useState<DriveSession | null>(null);
   const [boat, setBoat] = useState<BoatRide | null>(null);
-  // Rex the maths T-rex: sent by a teacher or parent, or awake after 15 minutes in the hub.
-  const rex = useRexVisit({ studentId: visitId ? null : student?.studentId ?? null, demo: preview && !visitId, active: hubV2 && !race && !drive && !boat && !visitId, wakeNow: preview && searchParams.get("rex") === "now" });
+  // Rex the maths T-rex: only here when a teacher or parent sends him.
+  const rex = useRexVisit({ studentId: visitId ? null : student?.studentId ?? null, demo: preview && !visitId, demoVisit: preview && searchParams.get("rex") === "now" });
   const [lessonRoute, setLessonRoute] = useState<string | null>(null);
   useEffect(() => {
     if (rex.phase === "away" || lessonRoute) return;

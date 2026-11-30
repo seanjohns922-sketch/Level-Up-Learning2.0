@@ -1,52 +1,44 @@
 "use client";
-// Rex in the hub: reads the explorer's open visit from the server, wakes him after 15 minutes of hub
-// time, and tames him. Demo and teacher-preview sessions keep a pretend visit in this tab only
-// (add ?rex=now to see him straight away).
-import { useCallback, useEffect, useRef, useState } from "react";
+// Rex in the hub: reads the visit a teacher or parent sent from the server, and tames him. Demo and
+// teacher-preview sessions keep a pretend visit in this tab only (add ?rex=now to see him).
+import { useCallback, useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { claimXpRewards } from "@/lib/xp-quests";
-import { REX_WAKE_MINUTES, REX_XP } from "@/lib/rex";
+import { REX_XP } from "@/lib/rex";
 
-export type RexVisit = { id: string; source: "teacher" | "parent" | "timer"; tamed: boolean };
+export type RexVisit = { id: string; source: "teacher" | "parent"; tamed: boolean };
 /** away: no Rex. chasing: he's after you. answering: you're facing him. tamed: he waits for a lesson. */
 export type RexPhase = "away" | "chasing" | "answering" | "tamed";
 
-const HUB_SECONDS_KEY = (studentId: string) => `reliq:rex:hub-seconds:${studentId}`;
 const DEMO_VISIT_KEY = "reliq:rex:demo-visit";
 
-function readNumber(key: string) {
-  try { return Number(localStorage.getItem(key) ?? 0) || 0; } catch { return 0; }
-}
-function writeNumber(key: string, value: number) {
-  try { localStorage.setItem(key, String(Math.round(value))); } catch { /* storage blocked: the timer just restarts */ }
-}
+/** Only visits an adult sent count; leftovers from the old hub timer are ignored. */
+const toVisit = (row: { id: string; source: string; tamed: boolean } | undefined): RexVisit | null =>
+  row && (row.source === "teacher" || row.source === "parent") ? { id: row.id, source: row.source, tamed: Boolean(row.tamed) } : null;
 function readDemoVisit(): RexVisit | null {
-  try { const raw = sessionStorage.getItem(DEMO_VISIT_KEY); return raw ? JSON.parse(raw) as RexVisit : null; } catch { return null; }
+  try { const raw = sessionStorage.getItem(DEMO_VISIT_KEY); return raw ? toVisit(JSON.parse(raw)) : null; } catch { return null; }
 }
 function writeDemoVisit(visit: RexVisit | null) {
   try { if (visit) sessionStorage.setItem(DEMO_VISIT_KEY, JSON.stringify(visit)); else sessionStorage.removeItem(DEMO_VISIT_KEY); } catch { /* tab-only pretend visit */ }
 }
-const toVisit = (row: { id: string; source: string; tamed: boolean } | undefined): RexVisit | null =>
-  row ? { id: row.id, source: row.source as RexVisit["source"], tamed: Boolean(row.tamed) } : null;
 
 /**
- * The explorer's Rex. `active` is false while building, racing or driving: the hub clock pauses then
- * and Rex holds still. Returns the phase, the visit, and what the panels can do.
+ * The explorer's Rex. He only comes when a teacher or parent sends him. `demoVisit` starts a pretend
+ * visit in the demo. Returns the phase, the visit, and what the panels can do.
  */
-export function useRexVisit({ studentId, demo, active, wakeNow = false }: { studentId: string | null; demo: boolean; active: boolean; wakeNow?: boolean }) {
+export function useRexVisit({ studentId, demo, demoVisit = false }: { studentId: string | null; demo: boolean; demoVisit?: boolean }) {
   const [visit, setVisit] = useState<RexVisit | null>(null);
   const [answering, setAnswering] = useState(false);
   const [paidXp, setPaidXp] = useState<number | null>(null);
-  const waking = useRef(false);
 
   // Load the open visit (a teacher or parent may have sent him).
   useEffect(() => {
     let cancelled = false;
     if (demo) {
-      const saved = readDemoVisit() ?? (wakeNow ? { id: "demo", source: "timer" as const, tamed: false } : null);
+      const saved = readDemoVisit() ?? (demoVisit ? { id: "demo", source: "teacher" as const, tamed: false } : null);
       writeDemoVisit(saved);
-      setVisit(saved);
-      return;
+      queueMicrotask(() => { if (!cancelled) setVisit(saved); });
+      return () => { cancelled = true; };
     }
     if (!studentId) return;
     const load = async () => {
@@ -62,34 +54,7 @@ export function useRexVisit({ studentId, demo, active, wakeNow = false }: { stud
     const onVisible = () => { if (document.visibilityState === "visible") void load(); };
     document.addEventListener("visibilitychange", onVisible);
     return () => { cancelled = true; clearInterval(poll); document.removeEventListener("visibilitychange", onVisible); };
-  }, [studentId, demo, wakeNow]);
-
-  const wake = useCallback(async () => {
-    if (waking.current) return;
-    waking.current = true;
-    try {
-      if (demo) {
-        const next = { id: `demo-${Date.now()}`, source: "timer" as const, tamed: false };
-        writeDemoVisit(next); setVisit(next);
-      } else if (studentId) {
-        const { data, error } = await supabase.rpc("wake_rex_secure", { p_student_id: studentId });
-        if (!error) setVisit(toVisit((data as RexVisit[] | null)?.[0]));
-      }
-    } finally { waking.current = false; }
-  }, [demo, studentId]);
-
-  // The hub clock: 15 minutes in the hub (while visible and not building) wakes him.
-  useEffect(() => {
-    if (!active || visit) return;
-    const key = HUB_SECONDS_KEY(studentId ?? "demo");
-    const tick = setInterval(() => {
-      if (document.visibilityState !== "visible") return;
-      const seconds = readNumber(key) + 5;
-      if (seconds >= REX_WAKE_MINUTES * 60) { writeNumber(key, 0); void wake(); }
-      else writeNumber(key, seconds);
-    }, 5_000);
-    return () => clearInterval(tick);
-  }, [active, visit, studentId, wake]);
+  }, [studentId, demo, demoVisit]);
 
   /** Five right: tame him on the server (which pays the XP, up to its daily limit). */
   const tame = useCallback(async (correct: number) => {
