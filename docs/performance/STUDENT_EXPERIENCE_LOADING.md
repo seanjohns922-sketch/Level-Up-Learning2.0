@@ -98,7 +98,7 @@ shell rather than reducing total challenge code. These are uncompressed build
 metadata sizes, not full-page HTML inventories, HTTP transfers or measured load
 times. A cold-cache challenge start can require an extra network round trip.
 
-Reproduce with `node scripts/pattern-lesson-bundle.mjs` after a successful build.
+Reproduce with `node scripts/lesson-shell-bundles.mjs` after a successful build.
 Before/after inventories: `pattern-lesson-loading-2026-11-27.json`.
 
 Validation: 23/23 critical checks, TypeScript, QA and targeted ESLint, and the
@@ -107,3 +107,36 @@ complete production build passed. The new React DOM test exercises home → guid
 verifies generator, lesson and completion props. It uses a controlled dynamic
 loader, not a browser network simulation. Real-device latency, chunk-failure
 recovery, visual rendering and hosted capacity were not measured in this batch.
+
+## Statistica and Chance Hollow — 30 November 2026
+
+Statistica Levels 1–6 and Chance Hollow Levels 3–6 now defer `PracticeRunner`
+until activity start. Chance Hollow keeps its existing preview-only gate and
+concept step. The shared engine, generators, completion saves, progression and
+question content are untouched. The temporary loading status uses the existing
+shared lesson route wording; engine timers mount only after the module loads.
+
+| Shell | Before referenced JS | After referenced JS | After including engine |
+| --- | ---: | ---: | ---: |
+| Statistica | 3,320,707 bytes | 1,173,696 bytes | 3,324,052 bytes |
+| Chance Hollow | 3,280,761 bytes | 1,134,880 bytes | 3,284,114 bytes |
+
+These are client-reference manifest sizes, not full-page transfer sizes or device
+speed measurements. Initial shell references fell by 64.7% and 65.4%; total
+activity code is roughly unchanged. Cold-cache activity starts may add a network
+round trip. Chance Hollow numbers describe its existing preview flow, not a new
+production release.
+
+Reproduce with `node scripts/lesson-shell-bundles.mjs statistica` or
+`node scripts/lesson-shell-bundles.mjs chance-hollow`. The renamed script still
+defaults to Pattern Peaks. Inventories are in
+`realm-lesson-loading-2026-11-30.json`.
+
+Validation: all ten supported level cases pass controlled React DOM loading tests,
+including generator identity, lesson scope, timer settings and completion props.
+24/24 critical checks, TypeScript, QA/targeted lint and the full production build
+passed. The first build failed clearing `.next/server` with ENOTEMPTY; after
+confirming no Node process used this checkout, the old generated folder was
+moved aside and a clean build passed. Its temporary backup was then removed.
+No browser network, chunk-failure recovery or school-device timing tests were run
+in this batch. No database migration or capacity certification is involved.

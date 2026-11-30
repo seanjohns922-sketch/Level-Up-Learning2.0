@@ -1,10 +1,11 @@
 "use client";
 
+import dynamic from "next/dynamic";
+
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { RealmActiveLessonShell } from "@/components/lesson/RealmActiveLessonShell";
 import { RealmLessonHome } from "@/components/lesson/RealmLessonHome";
-import { PracticeRunner } from "@/components/PracticeRunner";
 import { createRandomRealmLessonGenerator, type RealmLessonTaskGenerator } from "@/data/activities/realm-lesson-blueprint";
 import { getStatisticaLevel1TaskSet } from "@/data/activities/statistica/level1";
 import { getStatisticaLevel2TaskSet } from "@/data/activities/statistica/level2";
@@ -18,6 +19,12 @@ import { useDemoPreviewMode } from "@/lib/demo-mode";
 import { getActiveStudentIdentity } from "@/lib/studentIdentity";
 import { restoreStudentStateFromServer, saveRealmLessonAttempt } from "@/lib/student-progress-sync";
 import type { LessonPerformanceSummary } from "@/components/lesson/Year2LessonEngine";
+
+// Load the timed engine only when the student starts the activity.
+const PracticeRunner = dynamic(
+  () => import("@/components/PracticeRunner").then((module) => module.PracticeRunner),
+  { loading: () => <div role="status" className="grid min-h-40 place-items-center p-6">Preparing your lesson…</div> },
+);
 
 type Props = {
   level: string;

@@ -1,9 +1,10 @@
 "use client";
 
+import dynamic from "next/dynamic";
+
 import NarratedLessonGuide from "@/components/lesson/NarratedLessonGuide";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { PracticeRunner } from "@/components/PracticeRunner";
 import { RealmActiveLessonShell } from "@/components/lesson/RealmActiveLessonShell";
 import { LessonConceptIntro, RealmLessonHome, type LessonConceptIntroData } from "@/components/lesson/RealmLessonHome";
 import { createRandomRealmLessonGenerator, type RealmLessonTaskGenerator } from "@/data/activities/realm-lesson-blueprint";
@@ -18,6 +19,12 @@ import { getActiveStudentIdentity } from "@/lib/studentIdentity";
 import { restoreStudentStateFromServer, saveRealmLessonAttempt } from "@/lib/student-progress-sync";
 import { getWorld3DReturnPathForLesson, preserveWorld3DReturnContextForLesson } from "@/lib/world3d/return-context";
 import type { LessonPerformanceSummary } from "@/components/lesson/Year2LessonEngine";
+
+// Load the timed engine only when the student starts the activity.
+const PracticeRunner = dynamic(
+  () => import("@/components/PracticeRunner").then((module) => module.PracticeRunner),
+  { loading: () => <div role="status" className="grid min-h-40 place-items-center p-6">Preparing your lesson…</div> },
+);
 
 type Phase = "home" | "concept" | "active";
 
