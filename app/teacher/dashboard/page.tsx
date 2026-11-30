@@ -3,15 +3,13 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, X, Brain, Building2, ChevronDown, ClipboardList, Copy, Download, Printer, SquareCheck, UserPlus, Users, type LucideIcon } from "lucide-react";
 import Image from "next/image";
+import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { useAuthGuard } from "@/lib/useAuthGuard";
-import CurriculumExplorer from "@/components/teacher/CurriculumExplorer";
 import LiveClassPanel from "@/components/teacher/LiveClassPanel";
-import StrandStudentsPanel from "@/components/teacher/StrandStudentsPanel";
 import PlacementManager from "@/components/teacher/PlacementManager";
 import { classScopeFilter, schoolAdminSchoolIds } from "@/lib/teacher-class-scope";
-import WholeMathsDiagnosticPanel from "@/components/teacher/WholeMathsDiagnosticPanel";
 import { fetchRealmCompatProgressForClass } from "@/lib/realm-progress-compat";
 import {
   BRAIN_BREAK_FREQUENCY_LABEL,
@@ -26,6 +24,15 @@ import { classLoginCardsHtml } from "@/lib/documents/login-cards";
 import { assetUrl, openDocumentWindow, writeDocument } from "@/lib/documents/reliq-document";
 import { normalizeClassCurriculumYear } from "@/lib/class-curriculum-year";
 import ReliqAdultLogo from "@/components/brand/ReliqAdultLogo";
+
+// Keep Live Class available immediately; load optional tab code on first use.
+function DashboardTabLoading() {
+  return <div role="status" className="grid min-h-40 place-items-center p-6">Loading dashboard view…</div>;
+}
+
+const CurriculumExplorer = dynamic(() => import("@/components/teacher/CurriculumExplorer"), { loading: DashboardTabLoading });
+const StrandStudentsPanel = dynamic(() => import("@/components/teacher/StrandStudentsPanel"), { loading: DashboardTabLoading });
+const WholeMathsDiagnosticPanel = dynamic(() => import("@/components/teacher/WholeMathsDiagnosticPanel"), { loading: DashboardTabLoading });
 
 /* ── types ─────────────────────────────────────────── */
 type ClassRow = {

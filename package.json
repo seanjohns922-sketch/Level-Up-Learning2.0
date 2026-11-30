@@ -304,6 +304,7 @@
     "qa:teacher-live-drawer": "node scripts/teacher-live-drawer-test.mjs",
     "qa:teacher-live-tab": "node scripts/teacher-live-tab-test.mjs",
     "qa:teacher-student-render": "node scripts/teacher-student-render-test.mjs",
+    "qa:teacher-dashboard-tabs": "node scripts/teacher-dashboard-tabs-test.mjs",
     "qa:teacher-dashboard-loading": "node scripts/teacher-dashboard-loading-test.mjs",
     "qa:critical": "node scripts/qa-runner.mjs critical",
     "qa:assessment-question-results": "node scripts/assessment-question-results-audit.mjs",
