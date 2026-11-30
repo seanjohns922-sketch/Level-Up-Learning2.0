@@ -47,13 +47,22 @@ import { normalizeWorkingLevelLabel } from "@/lib/studentLevelLabel";
 import { supabase } from "@/lib/supabase";
 import ReliqAdultLogo from "@/components/brand/ReliqAdultLogo";
 import ParentChildOverview from "@/components/parent/ParentChildOverview";
+import StartingLevelGuide from "@/components/parent/StartingLevelGuide";
 import SkipWeekDialog, { type SkipWeekRequest } from "@/components/parent/SkipWeekDialog";
 import { ASSESSMENT_THRESHOLDS, weeklyQuizPassed } from "@/lib/assessment-rules";
 import { parentCurriculumWeek, parentCurriculumWeeks, parentLevelLabel } from "@/lib/parent-curriculum";
 import { realmSkipState, type ParentWeekSkips } from "@/lib/parent-realm-status";
 import { fetchParentWeekSkips } from "@/lib/parent-week-skips";
 import { getLiveRealmDefinitions } from "@/lib/realms/realm-registry";
-import { realmEntryLevel } from "@/lib/realm-unlock";
+import {
+  canWaitToStart,
+  everyRealmChosen,
+  initialStartingLevels,
+  NOT_YET,
+  realmMathsArea,
+  startingLevelsToSave,
+  type HomeRealmOption,
+} from "@/lib/parent-placement-guide";
 import {
   formatFeedTime,
   parentRealmName,
@@ -105,7 +114,7 @@ type HomeManagement = {
   workingLevel: string;
   parentManaged: boolean;
   schoolName: string | null;
-  placements: Array<{ realmId: string; workingLevel: string; entryMode: string }>;
+  placements: Array<{ realmId: string; workingLevel: string; entryMode: string; levelLocked?: boolean }>;
 };
 
 type CreatedHomeStudent = Pick<HomeManagement, "studentId" | "displayName" | "username" | "explorerCode" | "schoolYearLevel">;
@@ -607,13 +616,7 @@ export function AddHomeChild() {
   const [working, setWorking] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [created, setCreated] = useState<CreatedHomeStudent | null>(null);
-  // One entry per live realm, each clamped into the levels that realm teaches
-  // (Statistica starts at Level 1; Pattern Peaks and Chance Hollow at Level 3).
-  const [startingLevels, setStartingLevels] = useState<Record<string, string>>(() =>
-    Object.fromEntries(
-      homeRealmOptions().map((realm) => [realm.realmId, realmEntryLevel(realm.realmId, "Year 1") ?? realm.levels[0]!]),
-    ),
-  );
+  const [startingLevels, setStartingLevels] = useState<Record<string, string>>({});
 
   async function createChild() {
     setWorking(true);
@@ -630,7 +633,7 @@ export function AddHomeChild() {
     if (rpcError || !data?.studentId) setError(rpcError?.message ?? "The Home learner could not be created.");
     else {
       setCreated(data as CreatedHomeStudent);
-      setStartingLevels({ number: schoolYear, measurement: schoolYear, space: schoolYear });
+      setStartingLevels(initialStartingLevels(homeRealmOptions(), schoolYear));
     }
     setWorking(false);
   }
@@ -643,7 +646,7 @@ export function AddHomeChild() {
     // three-argument RPC is still in the database for compatibility.
     const { error: rpcError } = await supabase.rpc("parent_set_home_realm_levels", {
       p_student_id: created.studentId,
-      p_levels: startingLevels,
+      p_levels: startingLevelsToSave(startingLevels),
     });
     if (rpcError) {
       setError(rpcError.message);
@@ -655,55 +658,95 @@ export function AddHomeChild() {
   }
 
   if (created) {
-    return <section className="mx-auto max-w-3xl border border-blue-200 bg-white p-5 shadow-sm sm:p-7">
-      <p className="text-xs font-bold uppercase tracking-[0.16em] text-blue-700">Step 2 of 2</p>
-      <h1 className="mt-2 text-3xl font-black">Set starting levels</h1>
-      <p className="mt-2 text-slate-600">Choose where {created.displayName} should begin in each realm. Each Year 1–6 journey starts with its own pre-test.</p>
-      <dl className="mt-6 grid gap-4 sm:grid-cols-2"><LoginValue label="Username" value={created.username} /><LoginValue label="Explorer Code" value={created.explorerCode} /></dl>
-      <div className="mt-4 flex flex-wrap items-center gap-3">
-        <PrintHomeAccessCardButton displayName={created.displayName} username={created.username} explorerCode={created.explorerCode} />
-        <p className="text-sm text-slate-600">The student signs in with this username and the 4-digit PIN you set. Their Explorer Code remains with them if they join a school.</p>
-      </div>
-      <div className="mt-6 divide-y border-y border-slate-200">
-        {homeRealmOptions().map((realm) => (
-          <div key={realm.realmId} className="grid gap-3 py-4 sm:grid-cols-[minmax(0,1fr)_220px] sm:items-center">
-            <div>
-              <p className="font-black">{realmName(realm.realmId)}</p>
-              <p className="text-sm text-slate-500">
-                {realm.levels[0] === "Prep"
-                  ? `Suggested from school year: ${created.schoolYearLevel}`
-                  : `Starts at ${parentLevelLabel(realm.levels[0]!)}`}
-              </p>
+    const realms = homeRealmOptions();
+    const childName = firstName.trim();
+    const ready = everyRealmChosen(realms, startingLevels);
+    return <div className="mx-auto max-w-4xl space-y-5">
+      <AdultPageHeading eyebrow="Add a child · Step 2 of 2" title={`Set ${childName}’s starting levels`}>Each realm has its own level. Here&apos;s how to choose.</AdultPageHeading>
+      <section className={ADULT_CARD}>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="font-display text-xl font-black">Login details</h2>
+          <PrintHomeAccessCardButton displayName={created.displayName} username={created.username} explorerCode={created.explorerCode} />
+        </div>
+        <div className="mt-4 grid gap-4 sm:grid-cols-2"><LoginValue label="Username" value={created.username} /><LoginValue label="Explorer Code" value={created.explorerCode} /></div>
+        <p className="mt-3 text-sm text-slate-600">{childName} signs in with this username and the 4-digit PIN you set. The Explorer Code stays the same if {childName} joins a school.</p>
+      </section>
+      <StartingLevelGuide childName={childName} levels={HOME_LEVELS} />
+      <section className="rounded-2xl border border-slate-200 bg-white">
+        <div className="px-5 pt-5 sm:px-6">
+          <h2 className="font-display text-xl font-black">Starting levels</h2>
+          <p className="text-sm text-slate-600">Set each realm separately. The maths area to ask the teacher about is under each name.</p>
+        </div>
+        <div className="mt-3 divide-y divide-slate-200 border-t border-slate-200">
+          {realms.map((realm) => (
+            <div key={realm.realmId} className="grid gap-3 px-5 py-3.5 sm:grid-cols-[minmax(0,1fr)_220px] sm:items-center sm:px-6">
+              <RealmLevelLabel realm={realm}>
+                {startingLevels[realm.realmId] === NOT_YET ? <p className="text-sm text-slate-600">Opens when {childName} reaches {parentLevelLabel(realm.levels[0]!)} in another realm.</p> : null}
+              </RealmLevelLabel>
+              <RealmLevelSelect
+                realm={realm}
+                value={startingLevels[realm.realmId] ?? ""}
+                allowNotYet={canWaitToStart(realm, created.schoolYearLevel)}
+                disabled={working}
+                onChange={(value) => setStartingLevels((current) => ({ ...current, [realm.realmId]: value }))}
+              />
             </div>
-            <SelectLevel
-              label={`${realmName(realm.realmId)} starting level`}
-              hideLabel
-              levels={realm.levels}
-              value={startingLevels[realm.realmId] ?? realm.levels[0]!}
-              onChange={(value) => setStartingLevels((current) => ({ ...current, [realm.realmId]: value }))}
-            />
-          </div>
-        ))}
+          ))}
+        </div>
+        <p className="border-t border-slate-200 px-5 py-3 text-sm text-slate-600 sm:px-6">You can change a level on the Login &amp; placement page until the first lesson or quiz in that realm.</p>
+      </section>
+      {error ? <p className={ADULT_ERROR}>{error}</p> : null}
+      <div className="flex flex-wrap items-center gap-3">
+        <button type="button" onClick={() => void confirmStartingLevels()} disabled={working || !ready} className={ADULT_PRIMARY_BUTTON}>{working ? "Saving…" : "Confirm starting levels"}</button>
+        {ready ? null : <p className="text-sm font-bold text-slate-600">Choose a level for every realm first.</p>}
       </div>
-      {error ? <p className="mt-4 border border-red-200 bg-red-50 p-3 text-sm font-bold text-red-800">{error}</p> : null}
-      <button type="button" onClick={() => void confirmStartingLevels()} disabled={working} className="mt-6 min-h-11 rounded-md bg-blue-600 px-5 font-bold text-white disabled:bg-slate-300">{working ? "Saving…" : "Confirm starting levels"}</button>
-    </section>;
+    </div>;
   }
 
-  return <section className="mx-auto max-w-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
-    <p className="text-xs font-bold uppercase tracking-[0.16em] text-blue-700">Step 1 of 2 · New Home learner</p>
-    <h1 className="mt-2 text-3xl font-black">Add your child</h1>
-    <p className="mt-2 text-slate-600">Create their permanent identity, Home access and login details. You will set each realm’s starting level next.</p>
-    <div className="mt-6 grid gap-4 sm:grid-cols-2">
-      <FormInput label="First name" value={firstName} onChange={setFirstName} />
-      <FormInput label="Last name" value={lastName} onChange={setLastName} />
-      <SelectLevel label="School year" value={schoolYear} onChange={setSchoolYear} />
-      <label className="sm:col-span-2"><span className="text-sm font-bold">Choose a 4-digit student PIN</span><input inputMode="numeric" value={pin} onChange={(event) => setPin(event.target.value.replace(/\D/g, "").slice(0, 4))} className="mt-2 h-12 w-full rounded-md border border-slate-300 px-4 font-mono text-lg tracking-[0.3em]" /></label>
-    </div>
-    <p className="mt-4 text-sm text-slate-600">Each realm begins with a pre-test. Ground learners record a starting score, then complete the full program.</p>
-    {error ? <p className="mt-4 border border-red-200 bg-red-50 p-3 text-sm font-bold text-red-800">{error}</p> : null}
-    <button type="button" onClick={createChild} disabled={working || !firstName.trim() || !lastName.trim() || pin.length !== 4} className="mt-5 min-h-11 rounded-md bg-blue-600 px-5 font-bold text-white disabled:bg-slate-300">{working ? "Creating…" : "Create Home learner"}</button>
-  </section>;
+  return <div className="mx-auto max-w-2xl space-y-5">
+    <AdultPageHeading eyebrow="Add a child · Step 1 of 2" title="Add your child">Create your child&apos;s login. Next, we&apos;ll help you choose a starting level for each realm.</AdultPageHeading>
+    <section className={ADULT_CARD}>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <FormInput label="First name" value={firstName} onChange={setFirstName} />
+        <FormInput label="Last name" value={lastName} onChange={setLastName} />
+        <SelectLevel label="School year" value={schoolYear} onChange={setSchoolYear} />
+        <label className="sm:col-span-2"><span className="text-sm font-bold">Choose a 4-digit student PIN</span><input inputMode="numeric" value={pin} onChange={(event) => setPin(event.target.value.replace(/\D/g, "").slice(0, 4))} className="mt-2 h-12 w-full rounded-md border border-slate-300 px-4 font-mono text-lg tracking-[0.3em]" /></label>
+      </div>
+      <p className="mt-4 text-sm text-slate-600">The school year doesn&apos;t have to match the level your child is working at. You choose the levels in the next step.</p>
+      {error ? <p className={`mt-4 ${ADULT_ERROR}`}>{error}</p> : null}
+      <button type="button" onClick={createChild} disabled={working || !firstName.trim() || !lastName.trim() || pin.length !== 4} className={`mt-5 ${ADULT_PRIMARY_BUTTON}`}>{working ? "Creating…" : "Create login"}</button>
+    </section>
+  </div>;
+}
+
+const ADULT_CARD = "rounded-2xl border border-slate-200 bg-white p-5 sm:p-6";
+const ADULT_PRIMARY_BUTTON = "min-h-12 rounded-md bg-[var(--reliq-lime)] px-5 font-black text-[#121314] hover:bg-[var(--reliq-lime-hover)] disabled:bg-slate-200 disabled:text-slate-500";
+const ADULT_ERROR = "rounded-xl border border-red-200 bg-red-50 p-3 text-sm font-bold text-red-800";
+
+function AdultPageHeading({ eyebrow, title, children }: { eyebrow: string; title: string; children: ReactNode }) {
+  return <div>
+    <p className="text-xs font-bold uppercase tracking-[0.16em] text-slate-500">{eyebrow}</p>
+    <h1 className="mt-1 font-display text-3xl font-black sm:text-4xl">{title}</h1>
+    <p className="mt-2 text-slate-600">{children}</p>
+  </div>;
+}
+
+function RealmLevelLabel({ realm, children }: { realm: HomeRealmOption; children?: ReactNode }) {
+  const area = realmMathsArea(realm.realmId);
+  const firstLevel = realm.levels[0]!;
+  return <div className="min-w-0">
+    <p className="font-display font-black">{realmName(realm.realmId)}</p>
+    <p className="text-xs font-bold text-slate-500">{[area ? `Ask about: ${area}` : null, firstLevel === "Prep" ? null : `Lowest level is ${parentLevelLabel(firstLevel).replace("Level ", "")}`].filter(Boolean).join(" · ")}</p>
+    {children}
+  </div>;
+}
+
+function RealmLevelSelect({ realm, value, onChange, disabled, allowNotYet = false }: { realm: HomeRealmOption; value: string; onChange: (value: string) => void; disabled: boolean; allowNotYet?: boolean }) {
+  return <select aria-label={`${realmName(realm.realmId)} starting level`} value={value} onChange={(event) => onChange(event.target.value)} disabled={disabled} className="h-12 w-full rounded-md border border-slate-300 bg-white px-3 font-bold disabled:bg-slate-100 disabled:text-slate-500">
+    <option value="" disabled>Choose a level</option>
+    {allowNotYet ? <option value={NOT_YET}>Not yet</option> : null}
+    {realm.levels.map((level) => <option key={level} value={level}>{parentLevelLabel(level)}</option>)}
+  </select>;
 }
 
 function LoginValue({ label, value }: { label: string; value: string }) {
@@ -746,8 +789,8 @@ function FormInput({ label, value, onChange }: { label: string; value: string; o
   return <label><span className="text-sm font-bold">{label}</span><input value={value} onChange={(event) => onChange(event.target.value)} className="mt-2 h-12 w-full rounded-md border border-slate-300 px-4" /></label>;
 }
 
-function SelectLevel({ label, value, onChange, hideLabel = false, levels = yearLevels }: { label: string; value: string; onChange: (value: string) => void; hideLabel?: boolean; levels?: readonly string[] }) {
-  return <label><span className={hideLabel ? "sr-only" : "text-sm font-bold"}>{label}</span><select aria-label={label} value={value} onChange={(event) => onChange(event.target.value)} className={`${hideLabel ? "" : "mt-2 "}h-12 w-full rounded-md border border-slate-300 bg-white px-3`}>{levels.map((level) => <option key={level}>{level}</option>)}</select></label>;
+function SelectLevel({ label, value, onChange }: { label: string; value: string; onChange: (value: string) => void }) {
+  return <label><span className="text-sm font-bold">{label}</span><select value={value} onChange={(event) => onChange(event.target.value)} className="mt-2 h-12 w-full rounded-md border border-slate-300 bg-white px-3">{yearLevels.map((level) => <option key={level}>{level}</option>)}</select></label>;
 }
 
 // Every live realm a Home learner can be placed in, with the levels that realm
@@ -756,7 +799,9 @@ function SelectLevel({ label, value, onChange, hideLabel = false, levels = yearL
 // Starting levels above the school years: Levels 7 and 8 (docs/advanced-pathway-levels-7-8.md).
 const HOME_EXTRA_STARTING_LEVELS = LEVEL8_LIVE ? ["Year 7", "Year 8"] as const : ["Year 7"] as const;
 
-function homeRealmOptions() {
+const HOME_LEVELS = [...yearLevels, ...HOME_EXTRA_STARTING_LEVELS];
+
+function homeRealmOptions(): HomeRealmOption[] {
   return getLiveRealmDefinitions().map((realm) => ({
     realmId: realm.realmId as string,
     levels: [...realm.levelLabels, ...HOME_EXTRA_STARTING_LEVELS.filter((level) => !realm.levelLabels.includes(level))],
@@ -789,41 +834,41 @@ export function HomeChildSettings({ studentId }: { studentId: string }) {
   }
 
   if (!data) return <ParentSkeleton />;
-  return <div className="mx-auto max-w-3xl space-y-5">
-    <div><p className="text-xs font-bold uppercase tracking-[0.16em] text-blue-700">Child access</p><h1 className="mt-1 text-3xl font-black">Login &amp; placement</h1><p className="mt-2 text-slate-600">{data.displayName}</p></div>
-    <section className="border border-slate-200 bg-white p-5 shadow-sm">
+  return <div className="mx-auto max-w-4xl space-y-5">
+    <AdultPageHeading eyebrow="Child access" title="Login &amp; placement">{data.displayName}</AdultPageHeading>
+    <section className={ADULT_CARD}>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-xl font-black">Login details</h2>
+        <h2 className="font-display text-xl font-black">Login details</h2>
         <PrintHomeAccessCardButton displayName={data.displayName} username={data.username} explorerCode={data.explorerCode} />
       </div>
       <div className="mt-4 grid gap-4 sm:grid-cols-2"><LoginValue label="Username" value={data.username} /><LoginValue label="Explorer Code" value={data.explorerCode} /></div>
     </section>
-    {!data.parentManaged ? <section className="border-l-4 border-blue-500 bg-blue-50 p-4"><p className="font-bold text-blue-950">School managed</p><p className="mt-1 text-sm text-blue-900">{data.schoolName ?? "The linked school"} now manages PIN resets, placement and assessment resets. Your Parent account remains read-only.</p></section> : <>
-      <section className="border border-slate-200 bg-white p-5 shadow-sm"><h2 className="text-xl font-black">Reset student PIN</h2><div className="mt-4 flex flex-wrap gap-2"><input inputMode="numeric" value={newPin} onChange={(event) => setNewPin(event.target.value.replace(/\D/g, "").slice(0, 4))} className="h-11 w-40 rounded-md border border-slate-300 px-3 text-center font-mono tracking-[0.25em]" /><button type="button" disabled={busy || newPin.length !== 4} onClick={() => void command("parent_reset_home_student_pin", { p_student_id: studentId, p_new_pin: newPin }, "PIN reset. Existing student sessions were signed out.")} className="min-h-11 rounded-md bg-blue-600 px-4 font-bold text-white disabled:bg-slate-300">Reset PIN</button></div></section>
-      <section className="border border-slate-200 bg-white p-5 shadow-sm">
-        <h2 className="text-xl font-black">Starting levels</h2>
-        <p className="mt-1 text-sm text-slate-600">Every realm is available at home. Changes stop once lessons, quizzes or a post-test have begun.</p>
-        <div className="mt-4 divide-y">
+    {!data.parentManaged ? <section className="rounded-2xl border-l-4 border-[var(--reliq-lime)] bg-white p-5"><p className="font-bold">School managed</p><p className="mt-1 text-sm text-slate-600">{data.schoolName ?? "The linked school"} now manages PIN resets, placement and assessment resets. Your Parent account remains read-only.</p></section> : <>
+      <section className={ADULT_CARD}>
+        <h2 className="font-display text-xl font-black">Reset student PIN</h2>
+        <div className="mt-4 flex flex-wrap gap-2">
+          <input aria-label="New 4-digit PIN" inputMode="numeric" value={newPin} onChange={(event) => setNewPin(event.target.value.replace(/\D/g, "").slice(0, 4))} className="h-12 w-40 rounded-md border border-slate-300 px-3 text-center font-mono tracking-[0.25em]" />
+          <button type="button" disabled={busy || newPin.length !== 4} onClick={() => void command("parent_reset_home_student_pin", { p_student_id: studentId, p_new_pin: newPin }, "PIN reset. Existing student sessions were signed out.")} className={ADULT_PRIMARY_BUTTON}>Reset PIN</button>
+        </div>
+      </section>
+      <section className={ADULT_CARD}>
+        <h2 className="font-display text-xl font-black">Starting levels</h2>
+        <p className="mt-1 text-sm text-slate-600">Choose the level your child is working at now, which may not be their school year. Ask their teacher, and if you&apos;re unsure, choose the lower level. The check can move a child up, but never down.</p>
+        <details className="group mt-4">
+          <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-md border border-[#121314] px-4 font-bold [&::-webkit-details-marker]:hidden">How to choose a level <ChevronDown className="h-4 w-4 transition group-open:rotate-180" aria-hidden="true" /></summary>
+          <div className="mt-4"><StartingLevelGuide childName={data.displayName} levels={HOME_LEVELS} /></div>
+        </details>
+        <div className="mt-4 divide-y divide-slate-200 border-t border-slate-200">
           {homeRealmOptions().map((realm) => {
-            const placement = data.placements.find((row) => row.realmId === realm.realmId) ?? null;
-            const value = placement?.workingLevel && realm.levels.includes(placement.workingLevel)
-              ? placement.workingLevel
-              : realm.levels[0]!;
+            const placement = data.placements.find((row) => row.realmId === realm.realmId);
+            const locked = placement?.levelLocked === true;
+            const value = placement && realm.levels.includes(placement.workingLevel) ? placement.workingLevel : "";
             return (
-              <div key={realm.realmId} className="flex flex-wrap items-center justify-between gap-3 py-4">
-                <div>
-                  <p className="font-bold">{realmName(realm.realmId)}</p>
-                  <p className="text-sm text-slate-500">
-                    {placement
-                      ? placement.entryMode === "pretest" ? "Pre-test entry" : "Ground Level entry"
-                      : `Not started · starts at ${parentLevelLabel(realm.levels[0]!)}`}
-                  </p>
-                </div>
+              <div key={realm.realmId} className="grid gap-3 py-4 sm:grid-cols-[minmax(0,1fr)_280px] sm:items-center">
+                <RealmLevelLabel realm={realm}><p className="text-sm text-slate-600">{placementStatus(placement)}</p></RealmLevelLabel>
                 <div className="flex gap-2">
-                  <select value={value} onChange={(event) => void command("parent_change_home_starting_level", { p_student_id: studentId, p_realm_id: realm.realmId, p_assigned_level: event.target.value }, `${realmName(realm.realmId)} starting level updated.`)} disabled={busy} className="h-11 rounded-md border border-slate-300 bg-white px-3">
-                    {realm.levels.map((level) => <option key={level}>{level}</option>)}
-                  </select>
-                  <button type="button" disabled={busy || !placement} onClick={() => void command("parent_reset_home_pretest", { p_student_id: studentId, p_realm_id: realm.realmId }, `${realmName(realm.realmId)} pre-test reopened. Previous results remain in history.`)} className="grid h-11 w-11 place-items-center rounded-md border border-slate-300 disabled:opacity-40" title="Reopen pre-test"><RotateCcw className="h-4 w-4" /></button>
+                  <RealmLevelSelect realm={realm} value={value} disabled={busy || locked} onChange={(level) => void command("parent_change_home_starting_level", { p_student_id: studentId, p_realm_id: realm.realmId, p_assigned_level: level }, `${realmName(realm.realmId)} starting level updated.`)} />
+                  <button type="button" disabled={busy || locked || !placement} onClick={() => void command("parent_reset_home_pretest", { p_student_id: studentId, p_realm_id: realm.realmId }, `${realmName(realm.realmId)} check reopened. Previous results remain in history.`)} className="grid h-12 w-12 shrink-0 place-items-center rounded-md border border-slate-300 disabled:opacity-40" title="Reopen check" aria-label={`Reopen ${realmName(realm.realmId)} check`}><RotateCcw className="h-4 w-4" /></button>
                 </div>
               </div>
             );
@@ -831,8 +876,14 @@ export function HomeChildSettings({ studentId }: { studentId: string }) {
         </div>
       </section>
     </>}
-    {message ? <p className="border border-slate-200 bg-white p-3 text-sm font-bold">{message}</p> : null}
+    {message ? <p role="status" className="rounded-xl border border-slate-200 bg-white p-3 text-sm font-bold">{message}</p> : null}
   </div>;
+}
+
+function placementStatus(placement: HomeManagement["placements"][number] | undefined) {
+  if (!placement) return "No level chosen yet";
+  if (placement.levelLocked) return "Locked: learning has started";
+  return placement.entryMode === "pretest" ? "Starts with a check" : "Starts at Week 1";
 }
 
 export function LinkChild() {
