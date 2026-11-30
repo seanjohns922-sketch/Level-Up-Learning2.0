@@ -1,10 +1,10 @@
 "use client";
 
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, Orbit } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { PracticeRunner } from "@/components/PracticeRunner";
 import StarpathMissionHome, { type StarpathMissionMetadata } from "@/components/starpath/StarpathMissionHome";
 import type { StarpathLessonContent } from "@/data/activities/starpath/lesson-blueprint";
 import { createRandomRealmLessonGenerator } from "@/data/activities/realm-lesson-blueprint";
@@ -15,6 +15,12 @@ import { saveRealmLessonAttempt } from "@/lib/student-progress-sync";
 import type { LessonPerformanceSummary } from "@/components/lesson/Year2LessonEngine";
 import type { TeacherInsight, TeacherInsightInput } from "@/lib/teacher-insights";
 import ReadAloudBtn from "@/components/ReadAloudBtn";
+
+// Load the timed engine only when the student starts the mission.
+const PracticeRunner = dynamic(
+  () => import("@/components/PracticeRunner").then((module) => module.PracticeRunner),
+  { loading: () => <div role="status" className="grid min-h-40 place-items-center p-6">Preparing your lesson…</div> },
+);
 
 function levelNumber(level: StarpathMissionMetadata["level"]) {
   if (level === "Prep") return 0;

@@ -140,3 +140,30 @@ confirming no Node process used this checkout, the old generated folder was
 moved aside and a clean build passed. Its temporary backup was then removed.
 No browser network, chunk-failure recovery or school-device timing tests were run
 in this batch. No database migration or capacity certification is involved.
+
+## Starpath — 30 November 2026
+
+Starpath Prep–6 now loads `PracticeRunner` when the student starts a mission.
+Only the import boundary changed: mission content, generators, reflection,
+completion saves and progression remain untouched. The existing loading status
+appears while the engine downloads; its timer cannot start before it mounts.
+
+The Ground lesson client boundary (which imports the shared Starpath shell)
+references 660,887 bytes of JS, down from 3,469,566 bytes (81.0%). Including the
+deferred engine gives 3,472,957 bytes: total activity code is roughly unchanged.
+These uncompressed client-reference manifest sizes are not full-page network
+transfers or measured device speed. Cold-cache mission starts can require an
+extra network round trip.
+
+Reproduce with `node scripts/lesson-shell-bundles.mjs starpath` after a build.
+Inventories are in `starpath-lesson-loading-2026-11-30.json`. Starpath uses a level
+wrapper as its client boundary, so the script measures that wrapper rather than
+looking for the nested shell as a separate manifest entry.
+
+Controlled React DOM checks cover all seven levels: no engine request on the
+mission home, loading status before the module is ready, preserved generator,
+level, lesson, timing, reflection and completion props. They mock the engine and
+dynamic loader; they do not exercise actual network requests or completion writes.
+24/24 critical checks, TypeScript, QA/targeted lint and production build passed.
+Browser layout, chunk-failure recovery, school-device latency and hosted capacity
+were not measured. No database migration is needed.

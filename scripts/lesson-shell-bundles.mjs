@@ -4,18 +4,21 @@ import vm from 'node:vm';
 
 const shells = {
   'pattern-peaks': ['pattern-peaks/PatternPeaksLessonShell', 'lesson/Year2LessonEngine'],
+  starpath: ['starpath/StarpathLessonShell', 'PracticeRunner'],
   statistica: ['statistica/StatisticaLessonShell', 'PracticeRunner'],
   'chance-hollow': ['chance-hollow/ChanceHollowLessonShell', 'PracticeRunner'],
 };
 const realm = process.argv[2] ?? 'pattern-peaks';
-if (!Object.hasOwn(shells, realm)) throw new Error('Choose pattern-peaks, statistica or chance-hollow');
+if (!Object.hasOwn(shells, realm)) throw new Error('Choose pattern-peaks, statistica, chance-hollow or starpath');
 const [shellPath, enginePath] = shells[realm];
 const route = `/${realm}/lesson/[level]/[week]/[lesson]/page`;
 const context = {};
 vm.runInNewContext(fs.readFileSync(`.next/server/app${route}_client-reference-manifest.js`, 'utf8'), context);
 const manifest = context.__RSC_MANIFEST[route];
+// Starpath's client boundary is its level wrapper; the shell is nested within it.
+const boundaryPath = realm === 'starpath' ? 'starpath/StarpathGroundLesson' : shellPath;
 const shell = Object.entries(manifest.clientModules).find(([key]) =>
-  key.endsWith(`/components/${shellPath}.tsx`));
+  key.endsWith(`/components/${boundaryPath}.tsx`));
 if (!shell) throw new Error(`${realm} shell is missing from the build`);
 const files = [...new Set(shell[1].chunks.filter(file => file.endsWith('.js')))];
 const loadable = JSON.parse(fs.readFileSync('.next/react-loadable-manifest.json', 'utf8'));
