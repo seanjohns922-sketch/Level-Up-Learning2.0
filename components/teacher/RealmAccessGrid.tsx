@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { Lock, LockOpen } from "lucide-react";
 import { reliqRealmColor } from "@/components/brand/ReliqRealmLogo";
 import { fetchClassRealmLocks, saveClassRealmLocks, type RealmLock } from "@/lib/realm-locks";
@@ -28,18 +28,25 @@ export default function RealmAccessGrid({ classId, students, realms, preview = f
 
   const toSet = (rows: RealmLock[]) => new Set(rows.map((row) => key(row.studentId, row.realmId)));
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    setMessage(null);
-    try {
-      setSaved(preview || !classId ? new Set() : toSet(await fetchClassRealmLocks(classId)));
-    } catch (error) {
-      setMessage({ kind: "error", text: error instanceof Error ? error.message : "Realm access could not be loaded." });
-    } finally {
-      setLoading(false);
+  useEffect(() => {
+    let active = true;
+    async function load() {
+      if (!active) return;
+      setLoading(true);
+      setMessage(null);
+      try {
+        const rows = preview || !classId ? [] : await fetchClassRealmLocks(classId);
+        if (active) setSaved(toSet(rows));
+      } catch (error) {
+        if (active) setMessage({ kind: "error", text: error instanceof Error ? error.message : "Realm access could not be loaded." });
+      } finally {
+        if (active) setLoading(false);
+      }
     }
+    void Promise.resolve().then(load);
+    // A late result belongs to the old class/mode, not the current grid.
+    return () => { active = false; };
   }, [classId, preview]);
-  useEffect(() => { void Promise.resolve().then(load); }, [load]);
 
   const isLocked = (studentId: string, realmId: string) => pending.get(key(studentId, realmId)) ?? saved.has(key(studentId, realmId));
 

@@ -209,3 +209,29 @@ full production build passed. Archived-student assertions passed with their
 previously documented diagnostic mock warning. A clean generated build folder
 was used after confirming no Node process used the checkout; its temporary
 backup was removed after success.
+
+## Realm-access loading cleanup — 30 November 2026
+
+RealmAccessGrid now owns each lock-state read inside an effect with cleanup.
+Responses can update saved locks, errors and loading state only while that effect
+is active. Changing class or preview mode, or unmounting the grid, invalidates the
+old read. The existing deferred start checks activity before requesting data, so
+an effect cleaned up before its microtask runs does not start a redundant read.
+Already-started requests are not cancelled.
+
+The previous standalone callback was only used by this effect, so it has been
+removed rather than adding a shared request framework. Lock choices, staged
+edits, bulk operations, save requests and server permission checks are unchanged.
+This guards read responses only; it does not cancel or redesign in-flight saves.
+
+`qa:realm-access-loading` checks late success/failure, loading-indicator ownership,
+preview and null-class transitions, visible current errors and unmount against the
+actual component with controlled mocked reads. Existing bulk edit, discard and
+save-payload tests also pass. No production data is used. This is a correctness
+fix, not a measured latency or concurrency improvement. No migration is needed.
+
+Validation: 30/30 critical checks, standalone TypeScript, QA/targeted lint and
+the full production build passed. The first build failed in Next's Google Fonts
+URL parser; a public CSS fetch returned valid font URLs and an unchanged full
+build retry passed. No font or dependency changes were made. Browser layout and
+10,000-user capacity were not tested by this change.
