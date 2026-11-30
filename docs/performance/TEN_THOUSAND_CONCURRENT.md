@@ -2365,3 +2365,24 @@ explicit workload/arrival accounting remain necessary before tuning further.
 Local preflight, four worker tests, staging configuration QA, attempt-reader QA,
 JavaScript/Python syntax and diff checks passed. No release build or migration is
 required for these local diagnostic changes.
+
+## Local read-integrity recheck — 1 December 2026
+
+The existing read-only preflight passed local API/runtime/network readiness,
+selected schema guards and the class index check. This is selected configuration
+verification, not complete production parity. The current development reader was
+then tested with two existing synthetic teachers, comparing every returned row ID
+and projected field with independently paged table reads. Counts were:
+
+| Synthetic class | Lessons | Quizzes | Assessments | Overrides |
+| --- | ---: | ---: | ---: | ---: |
+| First | 1,631 | 523 | 1,046 | 0 |
+| Second | 1,622 | 520 | 1,040 | 0 |
+
+All eight foreign-class reads returned empty. No learning rows or schema were
+changed; normal synthetic teacher authentication was used. The first attempt
+could not find fixture accounts in the worktree. The retry temporarily linked
+existing ignored account files from the fixture checkout and removed all created
+links afterward; no credentials are included in reports. Empty overrides are not
+populated-override integration coverage. No load, realtime or browser timing claim
+follows from this check. Evidence: [sanitized result](class-history-recheck-2026-12-01.json).

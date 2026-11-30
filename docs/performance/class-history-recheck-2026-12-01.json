@@ -1,0 +1,23 @@
+{
+  "date": "2026-12-01",
+  "commit": "7a8f4af2",
+  "preflightPassed": true,
+  "passed": true,
+  "teachers": 2,
+  "counts": [
+    {
+      "lessons": 1631,
+      "quizzes": 523,
+      "assessments": 1046,
+      "overrides": 0
+    },
+    {
+      "lessons": 1622,
+      "quizzes": 520,
+      "assessments": 1040,
+      "overrides": 0
+    }
+  ],
+  "foreignScopeChecks": 8,
+  "limitations": "Local static fixtures, not hosted capacity or browser verification"
+}
