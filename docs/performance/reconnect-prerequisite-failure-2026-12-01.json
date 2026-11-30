@@ -1,0 +1,35 @@
+{
+  "at": "2026-11-30T21:53:52.857Z",
+  "environment": "isolated local reconnect and application event-read regression",
+  "mode": "socket",
+  "channelStatuses": [
+    "CHANNEL_ERROR",
+    "CLOSED"
+  ],
+  "channelTransitions": [
+    {
+      "elapsedMs": 478,
+      "status": "CHANNEL_ERROR"
+    },
+    {
+      "elapsedMs": 479,
+      "status": "CLOSED"
+    }
+  ],
+  "systemStatuses": [],
+  "markers": [],
+  "checks": {},
+  "failures": [
+    "CHANNEL_ERROR"
+  ],
+  "privateChannels": true,
+  "limitations": [
+    "Forced local TCP interruption; REST stays available, not whole-device/browser network loss",
+    "Polling invoked directly, not the browser 30-second scheduler",
+    "Single synthetic class, not concurrent 500-student reconnects"
+  ],
+  "passed": false,
+  "localRealtimePolicyCount": 0,
+  "classification": "Local private-channel prerequisites missing; recovery not exercised",
+  "checkedAgainstCommit": "9480180f"
+}

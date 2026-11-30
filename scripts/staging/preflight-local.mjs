@@ -44,4 +44,18 @@ const response = await fetch(`${config.API_URL}/rest/v1/`, {
 });
 assert.ok(response.ok, `Local REST HTTP readiness failed (${response.status})`);
 await response.arrayBuffer();
+if (process.argv.includes('--realtime')) {
+  const policies = docker(['exec', 'supabase_db_reliq-scale-local', 'psql', '-X', '-U', 'postgres', '-d', 'postgres', '-At', '-v', 'ON_ERROR_STOP=1', '-c', `
+SELECT count(*) FROM pg_policies
+WHERE schemaname = 'realtime' AND tablename = 'messages'
+  AND policyname IN (
+    'RELIQ retired screen topics denied',
+    'RELIQ browser realtime publishing denied',
+    'RELIQ authorised live class channel',
+    'RELIQ browser realtime receive boundary'
+  );
+`]);
+  assert.equal(policies, '4', 'Local private-channel policy prerequisites are missing. Do not run reconnect tests or apply approval-required SQL automatically. See docs/performance/REALTIME_RECOVERY_FINDING.md.');
+  console.log('PASS expected local private-channel policy names present; this does not verify definitions, delivery or hosted parity.');
+}
 console.log('PASS local REST readiness, automatic addressing, runtime, gateway capacity and selected November schema preflight. This is not full schema parity or capacity certification.');

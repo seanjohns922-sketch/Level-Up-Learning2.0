@@ -2410,3 +2410,18 @@ mixed student-write trials. It measures static local reads, with no student writ
 realtime subscriptions, browser rendering, controlled hosted resources or long
 soak. The 10,000-user gate remains open. See
 [sanitized result](full-history-read-stress-2026-12-01.json).
+
+## Twenty-class read and realm-lock recheck — 1 December 2026
+
+Current production attempt pagination matched independent complete reads for all
+20 existing synthetic teacher classes: 19,454 lesson, 6,077 quiz and 12,154
+assessment rows in total. All 20 foreign-class lesson reads returned empty. These
+were sequential static-data integration checks, not 500 simultaneous students.
+Evidence: [all-class result](all-class-attempt-reads-2026-12-01.json).
+
+The existing local realm-lock integration also passed teacher lock/write/read,
+real anon student-session read, missing/cross-student denial and refusal of a
+student invoking the teacher writer. Its finally block restored the exact original
+lock list and removed the issued test session; final list equality passed. No
+school data or production settings were touched. Temporary fixture-file links
+were removed. These checks verify existing behaviour, not new security hardening.

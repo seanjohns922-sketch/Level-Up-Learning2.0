@@ -181,3 +181,23 @@ return the newest 1,000 class events can still drop quieter students or truncate
 an attempt; removing the response cap transfers an ever-growing history on every
 refresh. Validate with more than 1,000 events, mixed active/quiet students, attempt
 boundaries, and the existing role/retry tests before rollout.
+
+## Local prerequisite failure — 1 December 2026
+
+A fresh socket-mode attempt failed at private-channel join with CHANNEL_ERROR,
+before any of its activity markers or recovery assertions ran. Local containers
+were healthy, but a read-only query found zero policies on realtime.messages.
+The temporary prepared policies described in earlier runs are still absent.
+This explains a missing prerequisite; it is not a measured reconnect regression
+or evidence about production configuration. The synthetic teacher/student logins
+ran before the join; the runner retains its local login session as before, but
+wrote no activity markers. All temporary sockets and fixture links were closed.
+
+`preflight-local.mjs --realtime` now checks for the four named prepared policies
+read-only. Its expected failure was verified against this environment; default
+REST/schema preflight still passes. Presence checks do not validate policy SQL,
+authorisation correctness or stream readiness. Do not apply the approval-required
+manual policy file automatically to make this test pass. No policies, grants or
+service configuration were changed. Existing application recovery unit checks
+remain valid; actual socket recovery remains untested in the current environment.
+Evidence: [failed attempt](reconnect-prerequisite-failure-2026-12-01.json).

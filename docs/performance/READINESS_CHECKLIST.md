@@ -49,6 +49,11 @@ latency. [Retained measurement](teacher-dashboard-current-2026-12-01.json).
 
 ## 2. Complete correctness and recovery coverage
 
+1 December checks: all 20 synthetic classes passed complete attempt-read parity;
+realm-lock state restoration passed. Actual socket recovery is blocked locally by
+missing private-channel policy prerequisites (see [recovery report](REALTIME_RECOVERY_FINDING.md));
+no approval-required policy changes were made.
+
 - [ ] Test whole synthetic student journeys through real authenticated APIs:
   lesson/quiz/pre/post completion, diagnostic resume, rewards and progress reload.
 - [ ] Verify duplicate retries, interrupted saves, reconnect, session expiry and
