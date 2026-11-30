@@ -304,6 +304,7 @@
     "qa:teacher-live-drawer": "node scripts/teacher-live-drawer-test.mjs",
     "qa:teacher-live-tab": "node scripts/teacher-live-tab-test.mjs",
     "qa:teacher-student-render": "node scripts/teacher-student-render-test.mjs",
+    "qa:placement-progress-index": "node scripts/placement-progress-index-test.mjs",
     "qa:realm-access-bulk": "node scripts/realm-access-bulk-test.mjs",
     "qa:teacher-dashboard-tabs": "node scripts/teacher-dashboard-tabs-test.mjs",
     "qa:teacher-dashboard-loading": "node scripts/teacher-dashboard-loading-test.mjs",

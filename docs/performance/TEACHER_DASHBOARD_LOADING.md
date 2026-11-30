@@ -119,3 +119,38 @@ production build passed. The first build failed clearing `.next/server` with
 ENOTEMPTY. No Node process used this checkout, and the failed directory contained
 only `.DS_Store` when inspected. Moving the generated cache aside allowed the
 clean build to pass; the temporary backup was removed afterwards.
+
+## Placement progress lookup — 30 November 2026
+
+Placement cards, pretest status and sorting repeatedly filtered realm progress
+arrays for each student. The component now builds a per-realm/student lookup
+once when `progressByRealm` changes and reuses it during renders and sorting.
+The helper preserves the previous rule exactly: the highest level in the
+existing catalog wins, equal levels retain the first row, and unknown levels
+retain their existing index-of ranking. Saved placement overrides still take
+precedence. This does not introduce current-row or latest-timestamp selection.
+
+`qa:placement-progress-index` compares exact row identities against the previous
+selection algorithm across 18,000 synthetic rows in six realms and 500 students.
+It also checks absent rows, unknown levels, equal-level ties and equivalence to
+the old pretest lookup. The actual React placement screen test checks both sort
+directions, waiting filters, index reuse on UI changes and invalidation when new
+progress arrives. Existing archived-student selection and placement-default
+checks also pass. This is computation coverage, not a 500-student browser timing
+or a hosted concurrency test.
+
+No student data, RPCs, permissions, placement edits, saves or roster fetches were
+changed. The lookup is component-local derived data and is discarded with the
+component. No database migration is needed. Real-device rendering and latency
+remain unmeasured.
+
+The archived-student integration test's selection assertions pass, but its separate
+diagnostic checkpoint reader logs an incomplete query-mock warning (`order` is
+missing). That test does not validate checkpoint loading; this batch changes no
+diagnostic code. The dedicated placement-index test uses no diagnostic component.
+
+Validation: 27/27 critical checks, standalone TypeScript, QA/targeted lint and a
+clean full production build passed. The old generated build folder was moved
+aside before building to avoid the previously observed cache-cleanup issue,
+after confirming no Node process used this checkout. Its temporary backup was
+removed after success.

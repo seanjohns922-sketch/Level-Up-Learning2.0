@@ -6,7 +6,7 @@ const groups = {
   critical: [
     'qa:screen-recording-safety', 'qa:student-session-isolation',
     'qa:student-diagnostic-permissions', 'qa:realm-release-gate',
-    'qa:canonical-progression', 'qa:teacher-canonical-snapshot', 'qa:teacher-dashboard-loading', 'qa:teacher-dashboard-tabs', 'qa:realm-access-bulk', 'qa:teacher-student-render', 'qa:teacher-live-tab', 'qa:teacher-live-drawer', 'qa:diagnostic-refresh',
+    'qa:canonical-progression', 'qa:teacher-canonical-snapshot', 'qa:teacher-dashboard-loading', 'qa:teacher-dashboard-tabs', 'qa:realm-access-bulk', 'qa:placement-progress-index', 'qa:teacher-student-render', 'qa:teacher-live-tab', 'qa:teacher-live-drawer', 'qa:diagnostic-refresh',
     'qa:live-maths-progression', 'qa:completion-rewards',
     'qa:activity-marking', 'qa:quiz-math-integrity', 'qa:lint-interactions',
     'qa:assessment-question-results', 'qa:world-startup-performance', 'qa:pattern-lesson-loading', 'qa:realm-lesson-loading', 'qa:live-class-refresh', 'qa:staging-config', 'qa:live-class-event-read', 'qa:live-class-attempt-read',

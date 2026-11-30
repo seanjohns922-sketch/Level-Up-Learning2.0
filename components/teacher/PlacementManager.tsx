@@ -23,6 +23,7 @@ import {
   type TeacherRealmPlacementRow,
 } from "@/lib/realm-progress-compat";
 import { normalizeSchoolYearLabel } from "@/lib/studentLevelLabel";
+import { indexPlacementProgress } from "@/lib/teacher/placement-progress-index";
 import RealmAccessGrid from "@/components/teacher/RealmAccessGrid";
 
 // Class placement in three views: realm cards (level spread, pre-test status,
@@ -239,6 +240,11 @@ export default function PlacementManager({
     [placements]
   );
 
+  const progressByStudentRealm = useMemo(
+    () => indexPlacementProgress(progressByRealm, YEAR_ORDER),
+    [progressByRealm],
+  );
+
   const activeRealm = PLACEMENT_REALMS.find((realm) => realm.id === realmId);
   const activeLevelCatalog = LEVEL_CATALOG.filter((level) => activeRealm?.levelLabels.includes(level.id));
   const pending = useMemo(() => (realmId ? pendingAll[realmId] ?? {} : {}), [pendingAll, realmId]);
@@ -265,12 +271,8 @@ export default function PlacementManager({
 
   // Current live level/week per (realm, student): pick the furthest level row.
   function currentProgress(realm: string, studentId: string): { year: string; week: number | null } | null {
-    const rows = (progressByRealm[realm] ?? []).filter((r) => r.student_id === studentId);
-    if (rows.length === 0) return null;
-    const best = rows.reduce((a, b) =>
-      YEAR_ORDER.indexOf(b.year) > YEAR_ORDER.indexOf(a.year) ? b : a
-    );
-    return { year: best.year, week: best.week };
+    const best = progressByStudentRealm.get(realm)?.get(studentId);
+    return best ? { year: best.year, week: best.week } : null;
   }
 
   function defaultLevel(realm: string, s: PMStudent): string {
@@ -308,8 +310,7 @@ export default function PlacementManager({
 
   // Pre-test status for the student's current level in a realm.
   function pretestState(realm: string, studentId: string): { state: PretestState; score: number | null } {
-    const current = currentProgress(realm, studentId);
-    const row = current ? (progressByRealm[realm] ?? []).find((r) => r.student_id === studentId && r.year === current.year) : null;
+    const row = progressByStudentRealm.get(realm)?.get(studentId);
     if (row && (row.placement_complete || row.status === "PASSED")) {
       return { state: row.pretest_score != null ? "done" : "skipped", score: row.pretest_score ?? null };
     }
@@ -370,15 +371,7 @@ export default function PlacementManager({
     });
 
     return filtered.sort((a, b) => {
-      const progressFor = (student: PMStudent) => {
-        const rows = (progressByRealm[realmId] ?? []).filter(
-          (row) => row.student_id === student.id,
-        );
-        return rows.reduce<CompatProgressRow | null>((best, row) => {
-          if (!best) return row;
-          return YEAR_ORDER.indexOf(row.year) > YEAR_ORDER.indexOf(best.year) ? row : best;
-        }, null);
-      };
+      const progressFor = (student: PMStudent) => progressByStudentRealm.get(realmId)?.get(student.id);
       const assignedFor = (student: PMStudent) =>
         pending[student.id]?.level ??
         placementByStudentRealm.get(`${realmId}:${student.id}`)?.assigned_start_level ??
@@ -405,9 +398,9 @@ export default function PlacementManager({
       }
       return sortDirection === "asc" ? comparison : -comparison;
     });
-    // pretestState reads the same progress and placement data listed here.
+    // pretestState reads the same indexed progress and placement data listed here.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [filter, pending, placedIdsByRealm, placementByStudentRealm, progressByRealm, realmId, sortDirection, sortKey, students, yearFilter]);
+  }, [filter, pending, placedIdsByRealm, placementByStudentRealm, progressByStudentRealm, realmId, sortDirection, sortKey, students, yearFilter]);
 
   const pendingCount = Object.values(pendingAll).reduce((sum, edits) => sum + Object.keys(edits).length, 0);
   const pendingRealmCount = Object.values(pendingAll).filter((edits) => Object.keys(edits).length > 0).length;
