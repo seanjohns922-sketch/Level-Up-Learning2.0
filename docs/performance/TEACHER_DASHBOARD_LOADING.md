@@ -87,3 +87,35 @@ one existing `loadClasses` hook-dependency warning. The first build failed clear
 the generated cache was moved aside and a clean build passed. No migration is
 needed. Real-browser visual checks, chunk-failure recovery and school-device
 latency were not tested in this batch.
+
+## Bulk realm access edits — 30 November 2026
+
+`RealmAccessGrid` previously staged a bulk lock/open by calling the individual
+cell updater for each selected student and realm. Every updater copied the
+pending-edit map. React may batch renders, but it still executes all those
+updaters and copies. A 30-student, six-realm selection therefore requested 180
+map copies; a 500-student synthetic selection requested 3,000.
+
+The bulk handler now copies the map once, applies the same comparisons against
+saved access, and publishes one state update. Individual toggles, staged changes,
+Save/Discard, save payload construction, server calls and access rules are
+unchanged. It retains unrelated pending edits and removes changes that return
+to the saved value. This removes repeated map copying, not table rendering work.
+
+`qa:realm-access-bulk` checks the actual handler against the previous per-cell
+result for 0, 1, 30 and 500 students with mixed saved and pending states, one/all
+realms and lock/open actions. It counts one map copy and one updater per bulk
+selection. React DOM tests exercise individual plus bulk edits, discard, save
+failure/retry, exact mocked save payload and reversal of staged changes. The 500
+student case tests computation, not browser rendering or hosted capacity. No
+production reads or writes occur in these tests.
+
+No schema, permissions or migration changes. Real-device timing and full browser
+layout are unmeasured. Revert this component change to roll back the optimization;
+there is no data migration to reverse.
+
+Validation: 26/26 critical checks, TypeScript, QA/targeted lint and the full
+production build passed. The first build failed clearing `.next/server` with
+ENOTEMPTY. No Node process used this checkout, and the failed directory contained
+only `.DS_Store` when inspected. Moving the generated cache aside allowed the
+clean build to pass; the temporary backup was removed afterwards.

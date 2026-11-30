@@ -55,7 +55,16 @@ export default function RealmAccessGrid({ classId, students, realms, preview = f
   // "Lock for everyone" / "Open for everyone": one realm, or every realm.
   function setEveryone(realmChoice: string, locked: boolean) {
     const chosen = realmChoice === "all" ? realms.map((realm) => realm.id) : [realmChoice];
-    for (const student of students) for (const realmId of chosen) stage(student.id, realmId, locked);
+    // Copy pending edits once for the entire selection, not once per cell.
+    setPending((current) => {
+      const next = new Map(current);
+      for (const student of students) for (const realmId of chosen) {
+        const cellKey = key(student.id, realmId);
+        if (saved.has(cellKey) === locked) next.delete(cellKey);
+        else next.set(cellKey, locked);
+      }
+      return next;
+    });
   }
 
   const lockedCount = students.reduce((n, s) => n + realms.filter((r) => isLocked(s.id, r.id)).length, 0);
