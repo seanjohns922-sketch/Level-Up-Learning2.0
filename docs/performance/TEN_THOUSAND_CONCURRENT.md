@@ -2425,3 +2425,20 @@ student invoking the teacher writer. Its finally block restored the exact origin
 lock list and removed the issued test session; final list equality passed. No
 school data or production settings were touched. Temporary fixture-file links
 were removed. These checks verify existing behaviour, not new security hardening.
+
+## Approved socket recovery recheck — 1 December 2026
+
+Temporarily applied the four prepared private-channel policies in the isolated
+local database with explicit user approval, ran realtime preflight and the
+unchanged socket diagnostic, then removed exactly those policies and verified
+restoration to zero. Temporary fixture links were removed; production untouched.
+
+Eleven of twelve checks passed: automatic same-channel rejoin took 6,534 ms;
+polling and rejoin recovered every missed marker without duplicates across a
+9,303-row initial snapshot. The overall run failed because the initial
+notification was emitted before Postgres stream readiness and missed its
+five-second deadline. The saved marker was recovered by the full snapshot.
+No timeout or assertion was relaxed. This single-class local test does not run
+the browser scheduler, certify a whole-device outage, or prove capacity.
+See [sanitized result](socket-reconnect-2026-12-01.json) and
+[recovery interpretation](REALTIME_RECOVERY_FINDING.md).

@@ -1,0 +1,120 @@
+{
+  "at": "2026-11-30T23:36:52.587Z",
+  "environment": "isolated local reconnect and application event-read regression",
+  "mode": "socket",
+  "channelStatuses": [
+    "SUBSCRIBED",
+    "CHANNEL_ERROR",
+    "CHANNEL_ERROR",
+    "CHANNEL_ERROR",
+    "CHANNEL_ERROR",
+    "SUBSCRIBED",
+    "CLOSED"
+  ],
+  "channelTransitions": [
+    {
+      "elapsedMs": 190,
+      "status": "SUBSCRIBED"
+    },
+    {
+      "elapsedMs": 5688,
+      "status": "CHANNEL_ERROR"
+    },
+    {
+      "elapsedMs": 5688,
+      "status": "CHANNEL_ERROR"
+    },
+    {
+      "elapsedMs": 6705,
+      "status": "CHANNEL_ERROR"
+    },
+    {
+      "elapsedMs": 6705,
+      "status": "CHANNEL_ERROR"
+    },
+    {
+      "elapsedMs": 13730,
+      "status": "SUBSCRIBED"
+    },
+    {
+      "elapsedMs": 14389,
+      "status": "CLOSED"
+    }
+  ],
+  "systemStatuses": [
+    {
+      "elapsedMs": 1627,
+      "postgres": true,
+      "status": "ok"
+    },
+    {
+      "elapsedMs": 13743,
+      "postgres": true,
+      "status": "ok"
+    }
+  ],
+  "markers": [
+    {
+      "phase": "before",
+      "startedMs": 190,
+      "completedMs": 199
+    },
+    {
+      "phase": "ready",
+      "startedMs": 5248,
+      "completedMs": 5272
+    },
+    {
+      "phase": "offline",
+      "startedMs": 6888,
+      "completedMs": 6905
+    },
+    {
+      "phase": "offline-unpolled",
+      "startedMs": 7210,
+      "completedMs": 7218
+    },
+    {
+      "phase": "after",
+      "startedMs": 13752,
+      "completedMs": 13758
+    }
+  ],
+  "checks": {
+    "initialDelivery": false,
+    "readyStreamDelivery": true,
+    "initialIncrementalReaderSnapshot": true,
+    "transportDisconnected": true,
+    "notificationPathUnavailable": true,
+    "pollRecoversMissedEvent": true,
+    "timelineContainsMissedEvent": true,
+    "automaticRejoin": true,
+    "reconnectedDelivery": true,
+    "rejoinRecoversUnpolledEvent": true,
+    "refreshContainsLatestEvent": true,
+    "unchangedRefreshHasNoDuplicates": true
+  },
+  "failures": [
+    "initialDelivery"
+  ],
+  "initialSnapshotRows": 9303,
+  "snapshotRows": 9304,
+  "rejoinAfterRestoreMs": 6534,
+  "privateChannels": true,
+  "limitations": [
+    "Forced local TCP interruption; REST stays available, not whole-device/browser network loss",
+    "Polling invoked directly, not the browser 30-second scheduler",
+    "Single synthetic class, not concurrent 500-student reconnects"
+  ],
+  "passed": false,
+  "verificationContext": {
+    "localDate": "2026-12-01",
+    "applicationCommit": "71f689a8",
+    "temporaryPoliciesApplied": 4,
+    "originalPolicyCount": 0,
+    "restoredPolicyCount": 0,
+    "temporaryFixtureLinkRemoved": true,
+    "productionTouched": false,
+    "retainedLocalFixtures": "Five synthetic activity markers and the issued synthetic login session remain; no canonical lesson completion records were written."
+  }
+}

@@ -201,3 +201,29 @@ manual policy file automatically to make this test pass. No policies, grants or
 service configuration were changed. Existing application recovery unit checks
 remain valid; actual socket recovery remains untested in the current environment.
 Evidence: [failed attempt](reconnect-prerequisite-failure-2026-12-01.json).
+
+## Approved local socket verification — 1 December 2026
+
+With explicit user approval, the four prepared policies were temporarily applied
+only to the isolated local database. Realtime prerequisite preflight passed.
+The unchanged socket test passed 11 of 12 checks, but **failed overall** on
+`initialDelivery`. SUBSCRIBED arrived at 190 ms; the first marker was saved at
+199 ms, before Postgres stream readiness at 1,627 ms. That notification missed
+its unchanged five-second deadline. The complete snapshot recovered the marker.
+This repeats the documented startup gap; it does not establish a new lost-save
+regression or validate the browser's readiness-refresh scheduler.
+
+The same mounted channel automatically rejoined 6,534 ms after transport restore.
+Delivery after readiness and after reconnect passed. Polling recovered the missed
+event, rejoin reconciliation recovered the unpolled event, all five markers were
+present exactly once, and the unchanged refresh retained its snapshot reference.
+The initial snapshot contained 9,303 rows. REST remained available throughout;
+this was one synthetic class, not a whole-device outage or a concurrent load test.
+
+The finally block removed exactly the four temporary policies, verified the
+original zero-policy state and removed the temporary fixture link. The runner
+closed its channels and proxy. Five synthetic activity markers and its issued
+local login session remain as test fixtures; no canonical completion records,
+production data or hosted settings changed. No migration or application change
+is needed for this evidence. Browser scheduler/recovery validation remains open.
+Evidence: [full sanitized result](socket-reconnect-2026-12-01.json).
