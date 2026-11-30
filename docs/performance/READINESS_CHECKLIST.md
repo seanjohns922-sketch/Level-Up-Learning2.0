@@ -1,0 +1,109 @@
+# RELIQ performance and scale checklist
+
+Reviewed 1 December 2026 against development commit `8bd60616`.
+This is the current checklist; linked chronological reports retain the evidence.
+Checked items mean the stated implementation/check is complete on the development
+branch, not that it is deployed or proves 10,000-user readiness.
+
+## Completed development checkpoints
+
+- [x] Coalesce dashboard refresh requests and pause hidden-view polling.
+- [x] Preserve complete paginated event/attempt reads and regression coverage.
+- [x] Defer optional dashboard tabs and selected lesson engines.
+- [x] Reuse Students calculations and per-student progress groups.
+- [x] Reuse placement progress lookups and stable roster request keys.
+- [x] Reject obsolete placement and realm-access read responses.
+- [x] Batch bulk realm-access edits while preserving exact save payloads.
+- [x] Latest application checkpoint: 30 critical checks, TypeScript and production
+  build pass; lint has one existing unused-import warning, no errors.
+
+Evidence: [dashboard loading](TEACHER_DASHBOARD_LOADING.md),
+[student loading](STUDENT_EXPERIENCE_LOADING.md),
+[scale acceptance history](TEN_THOUSAND_CONCURRENT.md).
+These are scoped checks; they do not certify every screen, lesson or save flow.
+
+## 1. Measure the remaining user experience — next priority
+
+- [ ] Record a reproducible local production-build browser baseline with synthetic
+  data: dashboard entry, repeated tab/class switches, Students sorting/details,
+  placement and diagnostic views. Record cold/warm timing, request count/bytes,
+  long tasks and errors; keep roster/history sizes and device settings fixed.
+- [ ] Repeat representative flows on Windows Chrome/Edge, iPad Safari and a lower
+  powered laptop. Verify actual layouts, keyboard/touch use and stale-state handling.
+- [ ] Measure Home Base → Program → Lesson → completion, including slow networks
+  and failed/retried deferred chunks. Verify saved progress after reload.
+- [ ] Measure world startup, frame times and memory separately; coordinate with
+  visual changes and preserve gameplay. Do not change Level 8 Measurement content.
+- [ ] Use those measurements to choose the next optimization; repeat the same
+  baseline afterward and retain both results. Do not infer seconds saved from bytes.
+
+Read-only build remeasurement on 1 December: dashboard initial client-reference
+JavaScript is 456,531 bytes; with all three optional tabs it is 4,102,090 bytes.
+These are uncompressed manifest references, not full-page transfers or browser
+latency. [Retained measurement](teacher-dashboard-current-2026-12-01.json).
+
+## 2. Complete correctness and recovery coverage
+
+- [ ] Test whole synthetic student journeys through real authenticated APIs:
+  lesson/quiz/pre/post completion, diagnostic resume, rewards and progress reload.
+- [ ] Verify duplicate retries, interrupted saves, reconnect, session expiry and
+  simultaneous submissions: no lost saves, duplicated rewards or false success.
+- [ ] Verify teacher recovery after disconnect, missed realtime events and class
+  changes, including fallback polling and complete results with large histories.
+- [ ] Establish safe, reversible fixtures for the remaining canonical-write tests.
+  Prior fixture approval constraints still apply; do not rerun rejected writes.
+
+Existing unit/local checks cover parts of these items. End-to-end completion of
+these broader gates remains open.
+
+## 3. Establish the hosted test environment
+
+- [ ] Confirm an isolated staging destination with synthetic accounts only.
+- [ ] Verify schema/index/RLS/runtime parity, auth, realtime, storage/media and
+  production-like resources/region; document differences instead of assuming parity.
+- [ ] Agree concrete test costs, maximum traffic and abort/cleanup limits before
+  paid provisioning or hosted load generation. Never target trial-school data.
+- [ ] Record a reproducible resource-controlled baseline and offered versus achieved
+  traffic rates, including student writes and teacher reads.
+
+Current blocker: hosted configuration and test limits are not established. Latest
+mixed local 100-student/four-teacher trials had zero recorded failures but dashboard
+p95 of 1,867 / 1,614 / 1,727 / 1,416 ms; all latency gates failed. Restricting read
+concurrency did not reliably help. Do not raise pool sizes or claim capacity from
+those results. See the 25 November entries in the acceptance history.
+
+## 4. Prove capacity in stages
+
+- [ ] Pass 25 students plus teacher traffic.
+- [ ] Pass 100.
+- [ ] Pass 500.
+- [ ] Pass 1,000.
+- [ ] Pass 2,500.
+- [ ] Pass 5,000.
+- [ ] Pass 10,000 simultaneously active students plus approximately 400 teachers.
+- [ ] Pass a clean sustained run of at least 30 minutes, bell-time login bursts,
+  longer soak, overload/recovery and exact persisted-data verification.
+
+These are hosted acceptance stages, not assertions that no local runs exist.
+Stop ramping at a failed gate. Confirm the proposed thresholds in
+[SCALE_READINESS](SCALE_READINESS.md): at least 99.9% expected request success,
+zero lost/duplicated canonical saves, login/save p95 <1 second and p99 <3 seconds,
+normal teacher update lag <5 seconds, and measured resource headroom. Include
+per-endpoint distributions and a dashboard latency target; no blended averages.
+The existing local dashboard runner's latency gate must not be relaxed to pass.
+
+## 5. Release and maintainability
+
+- [ ] Review the complete development-to-main diff and migration requirements,
+  coordinate parallel visual work, then approve a concrete release/rollback plan.
+- [ ] Verify deployment health and key student/teacher flows after release.
+- [ ] Retain repeatable performance checks, error monitoring, resource/cost alerts,
+  recovery instructions and a tested backup/restore procedure.
+- [ ] Review larger modules/duplication only where evidence justifies a small,
+  tested change. Keep architecture and operational instructions understandable.
+- [ ] Complete the separately deferred [security follow-up](../SECURITY_FOLLOW_UP.md)
+  before wider rollout; this checklist does not resume that work.
+
+Australia hosting and domain/email cutover remain separate planned changes. They
+are not silently included in this performance work. Revalidate environment parity
+and capacity evidence if the hosting setup changes.

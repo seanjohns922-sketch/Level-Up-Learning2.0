@@ -3,6 +3,12 @@
 Status: initial code inspection and dashboard evidence, not capacity certification.
 No production load test, database migration or hosting upgrade was performed.
 
+## Current checklist — 1 December 2026
+
+Use [READINESS_CHECKLIST.md](READINESS_CHECKLIST.md) for current completed work,
+open acceptance gates and next steps. The historical checkpoint below predates
+the latest client improvements; 10,000-user capacity remains unproven.
+
 ## Current checkpoint — 25 November 2026
 
 The sections below preserve earlier observations; they are not current capacity
