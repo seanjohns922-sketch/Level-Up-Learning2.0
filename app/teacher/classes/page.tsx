@@ -14,6 +14,7 @@ import { assetUrl, openDocumentWindow, writeDocument } from "@/lib/documents/rel
 import type { RosterDraft } from "@/lib/roster-import";
 import { getSchoolLogo } from "@/lib/school-logos";
 import { supabase } from "@/lib/supabase";
+import { createClassStudent } from "@/lib/teacher/create-class-student";
 import { useAuthGuard } from "@/lib/useAuthGuard";
 import {
   SCHOOL_YEAR_LEVEL_OPTIONS,
@@ -291,38 +292,10 @@ export default function TeacherClassesPage() {
     const targetClass = classes.find((classRow) => classRow.id === classId);
     if (targetClass?.school_id) {
       const accessToken = await getTeacherAccessToken();
-      const response = await fetch(`/api/teacher/classes/${classId}/students`, {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${accessToken}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          schoolId: targetClass.school_id,
-          firstName,
-          lastName,
-          schoolYear,
-          username,
-          pin: pin || null,
-          idempotencyKey: crypto.randomUUID(),
-        }),
-      });
-      const payload = (await response.json()) as {
-        student?: {
-          studentId?: string;
-          name?: string;
-          username?: string;
-          pin?: string;
-        };
-        error?: string;
-      };
-      if (!response.ok) {
-        throw new Error(payload.error ?? "Student could not be added");
-      }
-      const createdStudent = payload.student;
-      if (!createdStudent?.studentId) {
-        throw new Error("Student creation did not return a student record");
-      }
+      const createdStudent = await createClassStudent(
+        { schoolId: targetClass.school_id, classId, firstName, lastName, schoolYear, username, pin },
+        accessToken,
+      );
       const createdPin = createdStudent.pin ?? pin;
       if (createdPin) reservedPins.add(createdPin);
       return {

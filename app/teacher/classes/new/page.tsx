@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { recoverInvalidRefreshToken, supabase } from "@/lib/supabase";
+import { createClassStudent } from "@/lib/teacher/create-class-student";
 import { useAuthGuard } from "@/lib/useAuthGuard";
 import QRCode from "qrcode";
 import {
@@ -11,7 +12,8 @@ import {
 } from "@/lib/studentLevelLabel";
 import { buildDisplayName, buildStudentUsername } from "@/lib/studentName";
 
-type AddedStudent = { name: string; username: string; pin: string; claimCode: string };
+type AddedStudent = { name: string; username: string; pin: string };
+type CreatedClass = { classId: string; schoolId: string };
 type SchoolChoice = { id: string; name: string; years: number[] };
 
 /** The year a new class should default to: this calendar year if the school has it,
@@ -19,18 +21,6 @@ type SchoolChoice = { id: string; name: string; years: number[] };
 function defaultClassYear(years: number[], now = new Date().getFullYear()) {
   if (years.includes(now)) return now;
   return years.find((year) => year > now) ?? years[years.length - 1] ?? now;
-}
-
-function isMissingCreateStudentRpc(message?: string | null) {
-  return Boolean(message && /create_student_for_class|schema cache|could not find the function/i.test(message));
-}
-
-function generateFallbackPin(existingPins: Set<string>) {
-  let nextPin = "";
-  do {
-    nextPin = Math.floor(Math.random() * 10000).toString().padStart(4, "0");
-  } while (existingPins.has(nextPin));
-  return nextPin;
 }
 
 export default function NewClassPage() {
@@ -44,7 +34,7 @@ export default function NewClassPage() {
   const [schoolChoices, setSchoolChoices] = useState<SchoolChoice[]>([]);
   const [creating, setCreating] = useState(false);
   const [createdCode, setCreatedCode] = useState<string | null>(null);
-  const [createdClassId, setCreatedClassId] = useState<string | null>(null);
+  const [createdClass, setCreatedClass] = useState<CreatedClass | null>(null);
   const [qrDataUrl, setQrDataUrl] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   // Student adding state
@@ -130,74 +120,29 @@ export default function NewClassPage() {
         return;
       }
 
-      const user = auth.user;
-
-      let code = "";
-      const { data: rpcCode, error: codeErr } = await supabase.rpc("generate_class_code");
-      if (codeErr || !rpcCode) {
-        console.error("[create-class] generate_class_code failed, using local fallback", codeErr);
-        code = generateLocalClassCode();
-      } else {
-        code = rpcCode;
-      }
-
-      const year = Number.parseInt(academicYear, 10);
-      const { data: rpcClass, error: rpcClassError } = await supabase.rpc("create_class_for_teacher", {
+      const code = generateLocalClassCode();
+      const { data, error: classError } = await supabase.rpc("create_class_for_teacher", {
         p_name: className.trim(),
         p_class_code: code,
         p_year_levels: yearLevels,
         p_school_name: schoolName.trim(),
-        p_academic_year: year,
+        p_academic_year: Number.parseInt(academicYear, 10),
       });
-      const createdByRpc = Array.isArray(rpcClass) ? rpcClass[0] : rpcClass;
-
-      const insertPayload: Record<string, unknown> = {
-        name: className.trim(),
-        class_code: code,
-        teacher_id: user.id,
-      };
-      if (yearLevels.length > 0) insertPayload.year_levels = yearLevels;
-
-      let insertedClass: { id: string } | null = createdByRpc?.class_id ? { id: createdByRpc.class_id } : null;
-      let classErr = rpcClassError;
-
-      if (rpcClassError && /create_class_for_teacher|schema cache|could not find the function/i.test(rpcClassError.message)) {
-        const fallback = await supabase.from("classes").insert(insertPayload).select("id").single();
-        insertedClass = fallback.data;
-        classErr = fallback.error;
+      if (classError) {
+        setError(classError.message);
+        return;
       }
-
-      if (classErr && /row-level security|get_teacher_id|permission/i.test(classErr.message)) {
-        const displayName =
-          (user.user_metadata?.display_name as string | undefined) ??
-          user.email ??
-          "Teacher";
-
-        await supabase.from("teachers").upsert(
-          { id: user.id, display_name: displayName, email: user.email ?? `${user.id}@placeholder.local` },
-          { onConflict: "id" },
-        );
-
-        const retry = await supabase
-          .from("classes")
-          .insert(insertPayload)
-          .select("id")
-          .single();
-
-        classErr = retry.error;
-        insertedClass = retry.data;
-      }
-
-      if (classErr) {
-        setError(classErr.message);
+      const created = Array.isArray(data) ? data[0] : data;
+      if (!created?.class_id || !created.school_id) {
+        setError("The class could not be confirmed. Check My Classes before trying again.");
         return;
       }
 
       setCreatedCode(code);
-      setCreatedClassId(insertedClass?.id ?? null);
+      setCreatedClass({ classId: created.class_id, schoolId: created.school_id });
 
-      const joinUrl = `${window.location.origin}/join?code=${code}`;
-      const dataUrl = await QRCode.toDataURL(joinUrl, { width: 256, margin: 2 });
+      const loginUrl = `${window.location.origin}/login?code=${code}`;
+      const dataUrl = await QRCode.toDataURL(loginUrl, { width: 256, margin: 2 });
       setQrDataUrl(dataUrl);
     } catch (e: unknown) {
       const message = e instanceof Error ? e.message : "Something went wrong";
@@ -212,7 +157,7 @@ export default function NewClassPage() {
     const lastName = newStudentLastName.trim();
     const displayName = buildDisplayName(firstName, lastName);
     const username = newStudentUsername.trim() || buildStudentUsername(firstName, lastName);
-    if (!firstName || !createdClassId) return;
+    if (!firstName || !createdClass) return;
     const schoolYear = normalizeSchoolYearLabel(newStudentSchoolYear);
     if (!schoolYear) {
       setStudentError("Please select the student's school year level.");
@@ -224,74 +169,27 @@ export default function NewClassPage() {
     }
     setStudentError(null);
     setAddingStudent(true);
-    const { data, error: stuErr } = await supabase.rpc("create_student_for_class", {
-      class_uuid: createdClassId,
-      display_name_input: displayName,
-      pin_input: newStudentPin || null,
-    });
-
-    let created = Array.isArray(data) ? data[0] : data;
-
-    if (stuErr && isMissingCreateStudentRpc(stuErr.message)) {
-      console.warn("[NewClassPage] create_student_for_class RPC missing, using direct insert fallback", stuErr.message);
-      const existingPins = new Set(addedStudents.map((student) => student.pin));
-      const fallbackPin = newStudentPin || generateFallbackPin(existingPins);
-      if (existingPins.has(fallbackPin)) {
-        setAddingStudent(false);
-        setStudentError("That PIN is already used in this class.");
-        return;
-      }
-
-      const { data: insertedStudent, error: insertError } = await supabase
-        .from("students")
-        .insert({
-          id: crypto.randomUUID(),
-          class_id: createdClassId,
-          display_name: displayName,
-          first_name: firstName,
-          last_name: lastName || null,
-          username,
-          pin: fallbackPin,
-        })
-        .select("id, pin, qr_token")
-        .single();
-
-      if (insertError) {
-        setAddingStudent(false);
-        setStudentError(insertError.message);
-        return;
-      }
-
-      created = {
-        student_id: insertedStudent.id,
-        pin: insertedStudent.pin ?? fallbackPin,
-        claim_code: "Pending setup",
-        qr_token: insertedStudent.qr_token ?? "",
-      };
-    } else if (stuErr) {
-      setAddingStudent(false);
-      setStudentError(stuErr.message);
-      return;
-    }
-
-    setAddingStudent(false);
-    if (created?.student_id) {
-      await supabase
-        .from("students")
-        .update({
-          first_name: firstName,
-          last_name: lastName || null,
-          display_name: displayName,
-          username,
-          school_year_level: schoolYear,
-        })
-        .eq("id", created.student_id);
-    }
-    if (created) {
+    try {
+      const { data, error: sessionError } = await supabase.auth.getSession();
+      const accessToken = data.session?.access_token;
+      if (sessionError || !accessToken) throw new Error("Your session has expired. Please sign in again.");
+      const created = await createClassStudent(
+        { ...createdClass, firstName, lastName, schoolYear, username, pin: newStudentPin },
+        accessToken,
+      );
       setAddedStudents((prev) => [
         ...prev,
-        { name: displayName, username, pin: created.pin, claimCode: created.claim_code || "Pending setup" },
+        {
+          name: created.name ?? displayName,
+          username: created.username ?? username,
+          pin: created.pin ?? newStudentPin,
+        },
       ]);
+    } catch (error) {
+      setStudentError(error instanceof Error ? error.message : "Student could not be added");
+      return;
+    } finally {
+      setAddingStudent(false);
     }
     setNewStudentFirstName("");
     setNewStudentLastName("");
@@ -392,17 +290,17 @@ export default function NewClassPage() {
             {/* Class code + QR */}
             <div className="bg-white/80 backdrop-blur rounded-2xl border border-white shadow p-6 text-center">
               <div className="text-green-600 text-lg font-bold mb-1">Class Created!</div>
-              <p className="text-gray-500 text-sm mb-4">Share this code or QR so students can join:</p>
+              <p className="text-gray-500 text-sm mb-4">Students use this code or QR to log in, once you have added them:</p>
               <div className="text-4xl font-mono font-black tracking-[0.3em] text-gray-900 mb-4">
                 {createdCode}
               </div>
               {qrDataUrl && (
                 <div className="flex justify-center mb-3">
-                  <img src={qrDataUrl} alt="QR code to join class" className="rounded-xl w-40 h-40" />
+                  <img src={qrDataUrl} alt="QR code to log in to this class" className="rounded-xl w-40 h-40" />
                 </div>
               )}
               <p className="text-xs text-gray-400">
-                Students go to <span className="font-mono">/join?code={createdCode}</span>
+                Students go to <span className="font-mono">/login?code={createdCode}</span>
               </p>
             </div>
 
@@ -486,7 +384,7 @@ export default function NewClassPage() {
               <button
                 onClick={() => {
                   setCreatedCode(null);
-                  setCreatedClassId(null);
+                  setCreatedClass(null);
                   setClassName("");
                   setYearLevels([]);
                   setSchoolName("");
