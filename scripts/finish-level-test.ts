@@ -7,7 +7,11 @@ import { LEVEL7_LIVE } from "@/lib/level7-release";
 import { nextLevelAfter } from "@/lib/next-level";
 import { resolveCanonicalNextActivity } from "@/lib/canonical-next-activity";
 import {
+  getPlayableWeeks,
   hasCompletedRequiredWeeks,
+  isLessonInReach,
+  isOpenPracticePlan,
+  isPosttestOpen,
   isWeekCompleteForRealm,
   makeProgramProgressKey,
   type ProgramProgressStore,
@@ -63,9 +67,39 @@ for (const { realmId: realm, levelLabels } of getLiveRealmDefinitions()) {
     const missedQuiz = { ...storeFor(realmId, year, weeks), [makeProgramProgressKey(year, 2, realmId)]: LESSONS_DONE };
     const next = resolveCanonicalNextActivity({ realmId, progress: progressFor(year, weeks, lastWeek), store: missedQuiz });
     assert.deepEqual([next.type, next.week], ["quiz", 2], `${label}: goes back to the missed quiz`);
+
+    // A skipped week counts as finished: the next one needed is open, and skipping the last one opens the post-test.
+    const skipped = { ...progressFor(year, [2, 4], 4), teacherAdvancedWeeks: [2] };
+    const afterSkip = resolveCanonicalNextActivity({ realmId, progress: skipped, store: {} });
+    assert.deepEqual([afterSkip.type, afterSkip.week, afterSkip.lessonNumber], ["lesson", 4, 1], `${label}: a skip leads to the next week needed`);
+    assert.deepEqual(getPlayableWeeks({}, year, [2, 4], [], realmId, [2], 4), [2, 4], `${label}: only the plan's weeks are open after a skip`);
+    assert(!isPosttestOpen({}, skipped, realmId), `${label}: a skip doesn't finish the plan`);
+    assert(isPosttestOpen({}, { ...skipped, teacherAdvancedWeeks: [2, 4] }, realmId), `${label}: every week finished or skipped`);
+
+    // After a failed post-test, everything is open, including the retry. Continue suggests lessons, then the retry.
+    const failed = { ...progressFor(year, [], 2), optionalWeeks: [...weeks] };
+    const passedWeeks = storeFor(realmId, year, [2, 3]);
+    assert(isOpenPracticePlan(failed.requiredWeeks, failed.optionalWeeks, realmId, year), `${label}: open practice`);
+    assert.deepEqual(getPlayableWeeks({}, year, [], weeks, realmId, [], 2), weeks, `${label}: every week is open`);
+    assert(isPosttestOpen({}, failed, realmId), `${label}: the retry needs no lessons or quizzes`);
+    assert.equal(resolveCanonicalNextActivity({ realmId, progress: failed, store: passedWeeks }).type, "posttest", `${label}: no repeated quiz`);
+    const suggested = { ...failed, lastPostTestProfile: { recommendedWeeks: [2, 4] } as StudentProgress["lastPostTestProfile"] };
+    const practice = resolveCanonicalNextActivity({ realmId, progress: suggested, store: passedWeeks });
+    assert.deepEqual([practice.type, practice.week], ["lesson", 4], `${label}: suggests a week they haven't done`);
+    assert.equal(resolveCanonicalNextActivity({ realmId, progress: suggested, store: storeFor(realmId, year, [2, 4]) }).type, "posttest", `${label}: then the retry`);
+
+    // Anyone who hasn't sat it still has to finish their plan.
+    for (const progress of [progressFor(year, [...weeks], 1), progressFor(year, [], 1)]) {
+      assert(!isPosttestOpen({}, progress, realmId), `${label}: a first post-test isn't open early`);
+      assert(!isOpenPracticePlan(progress.requiredWeeks, progress.optionalWeeks, realmId, year), `${label}: not open practice`);
+    }
     levelsChecked += 1;
   }
 }
+
+const noLessons: WeekProgress = { lessonsCompleted: [false, false, false], quizCompleted: false };
+assert.deepEqual([1, 2, 3].map((lesson) => isLessonInReach(noLessons, lesson, false)), [true, false, false], "lessons usually go in order");
+assert.deepEqual([1, 2, 3].map((lesson) => isLessonInReach(noLessons, lesson, true)), [true, true, true], "open practice has no order");
 
 // 85% leads from every level to the next, up to Level 8.
 assert(LEVEL7_LIVE, "run this with NEXT_PUBLIC_LEVEL7_LIVE=true, as the live site is");

@@ -49,7 +49,7 @@ import { analyzeAssessmentResult, isAssessmentAnswerCorrect } from "@/data/asses
 import { ActiveLearningTracker } from "@/components/student/ActiveLearningTracker";
 import { DEMO_MODE } from "@/data/config";
 import { isDemoPreviewMode, useDemoPreviewMode } from "@/lib/demo-mode";
-import { getLastProgramWeek, getProgramWeeks, getWeekProgress, hasCompletedRequiredWeeks, readProgramStore } from "@/lib/program-progress";
+import { getLastProgramWeek, getProgramWeeks, isPosttestOpen, readProgramStore } from "@/lib/program-progress";
 import { buildAssessmentReturnRoute } from "@/lib/assessment-routes";
 import { buildLessonRoute } from "@/lib/lesson-routing";
 import { formatStudentLevelLabel } from "@/lib/studentLevelLabel";
@@ -585,12 +585,7 @@ function PostTestPage() {
           return;
         }
         if (!DEMO_MODE && progress.status === "ASSIGNED_PROGRAM") {
-          const store = readProgramStore();
-          const hasRequiredPlan = Array.isArray(progress.requiredWeeks) && progress.requiredWeeks.length > 0;
-          const eligibleForPostTest = hasRequiredPlan
-            ? hasCompletedRequiredWeeks(store, year, progress.requiredWeeks, progressRealmId, progress.teacherAdvancedWeeks)
-            : getWeekProgress(store, year, lastWeek, progressRealmId).lessonsCompleted.filter(Boolean).length === 3;
-          if (!eligibleForPostTest) {
+          if (!isPosttestOpen(readProgramStore(), progress, progressRealmId)) {
             const fallbackWeek = Math.max(1, Math.min(lastWeek, progress.assignedWeek ?? 1));
             router.replace(`/program?year=${encodeURIComponent(year)}&week=${fallbackWeek}&legacy=1${realmId ? `&realm_id=${encodeURIComponent(realmId)}` : ""}`);
           }

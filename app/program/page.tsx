@@ -15,12 +15,13 @@ import { ACTIVE_STUDENT_KEY, isPlacementComplete, readProgress, updateProgress }
 import { restoreStudentStateFromServer } from "@/lib/student-progress-sync";
 import {
   getOptionalWeeks,
-  getProgramWeeks,
   getPlayableWeeks,
   getRecommendedAssignedWeek,
   readProgramStore,
   getWeekProgress,
   hasCompletedRequiredWeeks,
+  isLessonInReach,
+  isOpenPracticePlan,
   isWeekCompleteForRealm,
   isWeekPlayable,
   isFullRequiredPath,
@@ -301,12 +302,8 @@ function ProgramPage() {
     return explicitOptionalWeeks.length > 0 ? explicitOptionalWeeks : getOptionalWeeks(requiredWeeks, realmId, year);
   }, [explicitOptionalWeeks, realmId, requiredWeeks, year]);
   const hasPersonalizedPlan = requiredWeeks.length > 0;
-  const allRealmWeeks = useMemo(() => getProgramWeeks(realmId, year), [realmId, year]);
   const hasOpenPracticePlan =
-    assignedProgram !== null &&
-    requiredWeeks.length === 0 &&
-    explicitOptionalWeeks.length === allRealmWeeks.length &&
-    allRealmWeeks.every((week) => explicitOptionalWeeks.includes(week));
+    assignedProgram !== null && isOpenPracticePlan(requiredWeeks, explicitOptionalWeeks, realmId, year);
   const hasAssignedWeekAccess = hasPersonalizedPlan || hasOpenPracticePlan;
   const fullRequiredPath = useMemo(
     () => isFullRequiredPath(requiredWeeks, optionalWeeks, realmId, year),
@@ -429,8 +426,7 @@ function ProgramPage() {
 
     if (!unrestrictedMode) {
       if (item.type === "lesson") {
-        const lessonIdx = item.n - 1;
-        if (lessonIdx > 0 && !progress.lessonsCompleted[lessonIdx - 1]) return;
+        if (!isLessonInReach(progress, item.n, hasOpenPracticePlan)) return;
       }
       if (item.type === "quiz") {
         if (progress.lessonsCompleted.filter(Boolean).length < 3) return;
@@ -438,7 +434,7 @@ function ProgramPage() {
       if (item.type === "posttest") {
         if (hasPersonalizedPlan) {
           if (!requiredWeeksComplete) return;
-        } else if (progress.lessonsCompleted.filter(Boolean).length < 3) {
+        } else if (!hasOpenPracticePlan && progress.lessonsCompleted.filter(Boolean).length < 3) {
           return;
         }
       }
@@ -669,9 +665,9 @@ function ProgramPage() {
     let locked = comingSoon;
     if (!unrestrictedMode) {
       if (!weekUnlocked) locked = true;
-      if (isLesson && item.n > 1 && !progress.lessonsCompleted[item.n - 2]) locked = true;
+      if (isLesson && !isLessonInReach(progress, item.n, hasOpenPracticePlan)) locked = true;
       if (item.type === "quiz" && lessonsDoneCount < 3) locked = true;
-      if (isPostTest) locked = hasPersonalizedPlan ? !requiredWeeksComplete : locked || lessonsDoneCount < 3;
+      if (isPostTest) locked = hasPersonalizedPlan ? !requiredWeeksComplete : locked || (!hasOpenPracticePlan && lessonsDoneCount < 3);
     }
     return { item, isLesson, isPostTest, comingSoon, needsRetry, completed, locked };
   });
@@ -690,6 +686,8 @@ function ProgramPage() {
     : !hasWeeklyQuizThisWeek
     ? `${lessonsDoneCount} of 3 lessons`
     : `${lessonsDoneCount} of 3 ${activityNoun} · ${progress.quizCompleted ? `${quizName} to try again` : `${quizName} to go`}`;
+
+  const openPracticeText = "Every week is open. Practise anything, or retry the post-test whenever you're ready.";
 
   return (
     <main className="min-h-screen relative" style={weekPageTheme(realmId)}>
@@ -1133,6 +1131,19 @@ function ProgramPage() {
                     </div>
                   ) : null}
                 </div>
+              </div>
+            ) : null}
+            {hasOpenPracticePlan ? (
+              <div className={`${WEEK_GLASS} mx-auto mt-4 flex max-w-3xl flex-wrap items-center gap-3 rounded-[18px] px-[18px] py-3 text-left`}>
+                <p className="min-w-[240px] flex-1 text-[15px] font-bold text-white">{openPracticeText}</p>
+                <ReadAloudBtn text={openPracticeText} label="Read this" className="!border-white/25 !bg-white/10 !text-white hover:!bg-white/15" />
+                <button
+                  type="button"
+                  onClick={() => router.push(`/posttest?year=${encodeURIComponent(curriculumYear)}${realmId !== "number" ? `&realm_id=${encodeURIComponent(realmId)}` : ""}`)}
+                  className={`${WEEK_FILL} inline-flex h-[46px] items-center rounded-[14px] px-4 text-base font-black text-white [text-shadow:0_1px_2px_rgba(0,0,0,0.35)] transition hover:brightness-110`}
+                >
+                  Retry post-test
+                </button>
               </div>
             ) : null}
           </div>

@@ -6,6 +6,8 @@ import { isPlacementComplete } from "@/data/progress";
 import { useDemoPreviewMode } from "@/lib/demo-mode";
 import {
   getWeekProgress,
+  isLessonInReach,
+  isOpenPracticePlan,
   isWeekPlayable,
   readProgramStore,
 } from "@/lib/program-progress";
@@ -85,8 +87,11 @@ export function CanonicalRealmActivityGate({
         const previousLessonComplete =
           activity !== "lesson" ||
           lessonNumber == null ||
-          lessonNumber <= 1 ||
-          weekProgress.lessonsCompleted[lessonNumber - 2] === true;
+          isLessonInReach(
+            weekProgress,
+            lessonNumber,
+            isOpenPracticePlan(progress.requiredWeeks, progress.optionalWeeks, realmId, year),
+          );
         const quizReady =
           activity !== "quiz" || weekProgress.lessonsCompleted.filter(Boolean).length === 3;
         if (!previousLessonComplete || !quizReady) {

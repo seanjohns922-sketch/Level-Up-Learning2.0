@@ -56,7 +56,7 @@ export function ExtensionPostTestNotYet({
     `${realmName}, Level ${level}, post-test results. You scored ${result.score} out of ${result.total}, which is ${result.percentage} percent.`,
     planWeeks.length ? `Your plan: start with Week ${planWeeks.map((item) => item.week).join(", then Week ")}, then retry the post-test.` : "Retry the post-test when you're ready.",
     `Score ${ASSESSMENT_THRESHOLDS.posttestPassPercent} percent or more to unlock your RELIQ card.`,
-    "Once you've finished your plan, you can replay any week and retry the post-test whenever you're ready.",
+    "The plan is only a suggestion. You can do any lesson, and retry the post-test whenever you're ready.",
   ].join(" ");
 
   return (

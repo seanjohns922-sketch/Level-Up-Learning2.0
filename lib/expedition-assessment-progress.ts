@@ -4,7 +4,7 @@ import { assessmentEvidenceMetadata } from '@/lib/assessment-growth';
 import { LEVEL7_LIVE } from '@/lib/level7-release';
 import { nextLevelAfter } from '@/lib/next-level';
 import { LEVEL8_LIVE } from '@/lib/level8-release';
-import { getProgramWeeks, getWeekProgress, hasCompletedRequiredWeeks, readProgramStore } from '@/lib/program-progress';
+import { isPosttestOpen, readProgramStore } from '@/lib/program-progress';
 import { restoreStudentStateFromServer, saveRealmAssessment, type StudentProgressRealmId } from '@/lib/student-progress-sync';
 
 const LIVE:Record<ExpeditionLevel,boolean>={7:LEVEL7_LIVE,8:LEVEL8_LIVE};
@@ -12,14 +12,11 @@ const LIVE:Record<ExpeditionLevel,boolean>={7:LEVEL7_LIVE,8:LEVEL8_LIVE};
 /** Use the same canonical programme and completion rules as the earlier levels. */
 export async function loadExpeditionAssessment(level:ExpeditionLevel,studentId:string,realm:StudentProgressRealmId,form:'pretest'|'posttest') {
  if(!LIVE[level])throw new Error(`Level ${level} is not available yet.`);
- const year=`Year ${level}`,{progress}=await restoreStudentStateFromServer(studentId,realm);
+ const {progress}=await restoreStudentStateFromServer(studentId,realm);
  if(!progress||!canStartExpeditionAssessment(level,progress,form))throw new Error('Open the assessment for your current level.');
  if(form==='posttest'){
-  const weeks=getProgramWeeks(realm,year),store=readProgramStore();
-  const complete=progress.requiredWeeks?.length
-   ?hasCompletedRequiredWeeks(store,year,progress.requiredWeeks,realm,progress.teacherAdvancedWeeks)
-   :getWeekProgress(store,year,weeks.length,realm).lessonsCompleted.filter(Boolean).length===3;
-  if(!progress.placementComplete||(!complete&&progress.status!=='PASSED'))throw new Error('Complete your assigned weeks before starting the post-test.');
+  const open=progress.status==='PASSED'||isPosttestOpen(readProgramStore(),progress,realm);
+  if(!progress.placementComplete||!open)throw new Error('Complete your assigned weeks before starting the post-test.');
  }
  return progress;
 }

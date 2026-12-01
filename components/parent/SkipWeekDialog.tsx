@@ -78,7 +78,7 @@ export default function SkipWeekDialog({
           </div>
           <h2 id="skip-week-title" className="font-display text-2xl font-black leading-tight">Skip Week {request.week} for {request.childName}?</h2>
           <p className="text-[15px] leading-relaxed text-slate-800">
-            {request.childName} moves straight to Week {request.week + 1}.{request.weekTitle ? ` Week ${request.week} (${request.weekTitle})` : ` Week ${request.week}`} stays open, so {request.childName} can go back to it any time.
+            {request.childName} moves straight to the next week in their plan.{request.weekTitle ? ` Week ${request.week} (${request.weekTitle})` : ` Week ${request.week}`} counts as finished and stays open, so {request.childName} can go back to it any time.
           </p>
           <div className="flex items-center gap-3 rounded-xl bg-[#F4F4F1] px-4 py-3">
             <span className="flex gap-1.5" aria-hidden="true">
@@ -99,7 +99,7 @@ export default function SkipWeekDialog({
               disabled={saving || preview}
               className="min-h-11 rounded-lg bg-[var(--reliq-lime)] px-5 font-black text-[#121314] hover:bg-[var(--reliq-lime-hover)] disabled:opacity-50"
             >
-              {saving ? "Skipping…" : `Skip to Week ${request.week + 1}`}
+              {saving ? "Skipping…" : `Skip Week ${request.week}`}
             </button>
           </div>
         </div>

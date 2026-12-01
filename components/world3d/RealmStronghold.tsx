@@ -4,7 +4,7 @@ import {level8LiveHref,level8StrongholdHref} from '@/lib/level8-release';
 import {readProgress} from '@/data/progress';
 import {getActiveStudentIdentity} from '@/lib/studentIdentity';
 import {restoreStudentStateFromServer} from '@/lib/student-progress-sync';
-import {getPlayableWeeks,getRecommendedAssignedWeek,getWeekProgress,hasCompletedRequiredWeeks,isWeekCompleteForRealm,readProgramStore} from '@/lib/program-progress';
+import {getPlayableWeeks,getRecommendedAssignedWeek,getWeekProgress,isPosttestOpen,isWeekCompleteForRealm,readProgramStore} from '@/lib/program-progress';
 import {rememberWorld3DWeekEntry} from '@/lib/world3d/return-context';
 import {studentCavernHref} from '@/lib/world3d/shattered-realms';
 import {Suspense,useEffect,useMemo,useRef,useState} from 'react';
@@ -51,16 +51,15 @@ function demoHall(chosen:number,weeks:number,recovered:boolean):Hall{
 }
 
 /** A real student: the same canonical week gates as the Level 7 caves and the earlier realm maps. The Core chamber
- * opens once every assigned week is finished, the same rule the post-test uses. */
+ * opens by the same rule as the post-test. */
 function liveHall(realm:ExpeditionRealm,weeks:number,recovered:boolean):Hall|null{
  const p=readProgress(realm),store=readProgramStore();
  if(p?.year!=='Year 8')return null;
- const required=p.requiredWeeks?.length?p.requiredWeeks:weekList(weeks);
  return {
   finished:weekList(weeks).filter(w=>isWeekCompleteForRealm(getWeekProgress(store,'Year 8',w,realm),realm,w,'Year 8')),
   open:getPlayableWeeks(store,'Year 8',p.requiredWeeks,p.optionalWeeks,realm,p.teacherAdvancedWeeks,p.assignedWeek),
   current:Math.min(weeks,getRecommendedAssignedWeek(store,'Year 8',p.assignedWeek,p.requiredWeeks,realm,p.teacherAdvancedWeeks)),
-  coreOpen:recovered||p.status==='PASSED'||hasCompletedRequiredWeeks(store,'Year 8',required,realm,p.teacherAdvancedWeeks),
+  coreOpen:recovered||p.status==='PASSED'||isPosttestOpen(store,p,realm),
   recovered,
  };
 }

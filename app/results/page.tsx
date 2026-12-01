@@ -513,7 +513,7 @@ function ResultsPage() {
         assignedReviewWeek ? `Start with Week ${assignedReviewWeek}.` : "Replay the weeks you found tricky.",
         "Then retry the post-test.",
         `Score ${POSTTEST_PASS_THRESHOLD} percent or more to unlock your RELIQ card.`,
-        "Once you've finished your plan, you can replay any week and retry the post-test whenever you're ready.",
+        "The plan is only a suggestion. You can do any lesson, and retry the post-test whenever you're ready.",
       ]
     : [
         "Complete 3 lessons every week.",

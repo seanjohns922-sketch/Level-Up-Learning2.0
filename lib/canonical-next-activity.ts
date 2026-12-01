@@ -4,7 +4,9 @@ import {
   getFirstIncompleteRequiredWeek,
   getRecommendedAssignedWeek,
   getWeekProgress,
-  hasCompletedRequiredWeeks,
+  isOpenPracticePlan,
+  isPosttestOpen,
+  normalizeWeekList,
   type ProgramProgressStore,
 } from "@/lib/program-progress";
 import { getLastProgramWeek } from "@/lib/program-weeks";
@@ -36,17 +38,28 @@ export function resolveCanonicalNextActivity(input: {
 
   const requiredWeeks = progress.requiredWeeks ?? [];
   const lastWeek = getLastProgramWeek(realmId, year);
-  const requiredComplete = requiredWeeks.length > 0 && hasCompletedRequiredWeeks(
-    store,
-    year,
-    requiredWeeks,
-    realmId,
-    progress.teacherAdvancedWeeks,
-  );
-  const lastWeekProgress = getWeekProgress(store, year, lastWeek, realmId);
-  const finalLessonsDone = lastWeekProgress.lessonsCompleted.filter(Boolean).length === 3;
-  const openPathComplete = requiredWeeks.length === 0 && finalLessonsDone;
-  if (requiredComplete || openPathComplete) {
+  const finalLessonsDone = getWeekProgress(store, year, lastWeek, realmId).lessonsCompleted.filter(Boolean).length === 3;
+  const lessonActivity = (week: number, lessonNumber: number): CanonicalNextActivity => ({
+    type: "lesson",
+    label: `Week ${week} Lesson ${lessonNumber}`,
+    route: buildLessonRoute({ yearLabel: year, week, lessonNumber, realmId }),
+    week,
+    lessonNumber,
+  });
+  const nextLesson = (week: number) => {
+    const { lessonsCompleted } = getWeekProgress(store, year, week, realmId);
+    return [1, 2, 3].find((lesson) => !lessonsCompleted[lesson - 1]);
+  };
+
+  if (isPosttestOpen(store, progress, realmId)) {
+    // After a failed post-test, suggest lessons they haven't done from the weeks it recommended.
+    // These are only suggestions: the retry is already open.
+    if (isOpenPracticePlan(requiredWeeks, progress.optionalWeeks, realmId, year)) {
+      for (const week of normalizeWeekList(progress.lastPostTestProfile?.recommendedWeeks, realmId, year)) {
+        const lessonNumber = nextLesson(week);
+        if (lessonNumber != null) return lessonActivity(week, lessonNumber);
+      }
+    }
     return {
       type: "posttest",
       label: `${year} Post-Test`,
@@ -66,17 +79,8 @@ export function resolveCanonicalNextActivity(input: {
   const week = assignedWeek === lastWeek && finalLessonsDone
     ? getFirstIncompleteRequiredWeek(store, year, requiredWeeks, realmId, progress.teacherAdvancedWeeks) ?? assignedWeek
     : assignedWeek;
-  const weekProgress = getWeekProgress(store, year, week, realmId);
-  const lessonNumber = [1, 2, 3].find((candidate) => !weekProgress.lessonsCompleted[candidate - 1]);
-  if (lessonNumber != null) {
-    return {
-      type: "lesson",
-      label: `Week ${week} Lesson ${lessonNumber}`,
-      route: buildLessonRoute({ yearLabel: year, week, lessonNumber, realmId }),
-      week,
-      lessonNumber,
-    };
-  }
+  const lessonNumber = nextLesson(week);
+  if (lessonNumber != null) return lessonActivity(week, lessonNumber);
 
   return {
     type: "quiz",

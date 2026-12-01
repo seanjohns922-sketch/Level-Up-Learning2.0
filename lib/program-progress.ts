@@ -6,7 +6,7 @@
  * to read/write, so data stays in sync.
  */
 
-import { ACTIVE_STUDENT_KEY } from "@/data/progress";
+import { ACTIVE_STUDENT_KEY, type StudentProgress } from "@/data/progress";
 import { DEMO_PREVIEW_SCOPE, isDemoPreviewMode } from "@/lib/demo-mode";
 import { isReviewMode } from "@/lib/review-mode";
 import { requireCanonicalRealmId, type CanonicalRealmId } from "@/lib/realms/realm-registry";
@@ -157,6 +157,44 @@ export function isFullRequiredPath(
   return required.length === getProgramWeeks(realmId, year).length && optional.length === 0;
 }
 
+/**
+ * No required weeks and every week optional: how a failed post-test is saved. The whole level
+ * is open, in any order. Matches public.realm_practice_is_open.
+ */
+export function isOpenPracticePlan(
+  requiredWeeks: number[] | undefined | null,
+  optionalWeeks: number[] | undefined | null,
+  realmId?: string | null,
+  year?: string | null,
+): boolean {
+  return normalizeWeekList(requiredWeeks, realmId, year).length === 0
+    && normalizeWeekList(optionalWeeks, realmId, year).length === getProgramWeeks(realmId, year).length;
+}
+
+/** Lessons go in order within a week, except in open practice. */
+export function isLessonInReach(weekProgress: WeekProgress, lessonNumber: number, openPractice: boolean): boolean {
+  return openPractice || lessonNumber <= 1 || weekProgress.lessonsCompleted[lessonNumber - 2] === true;
+}
+
+/**
+ * Whether a student can sit their level's post-test: their required weeks are finished, or
+ * they've sat it before without passing and can retry whenever they like.
+ */
+export function isPosttestOpen(
+  store: ProgramProgressStore,
+  progress: Pick<StudentProgress, "year" | "requiredWeeks" | "optionalWeeks" | "teacherAdvancedWeeks">,
+  realmId: string,
+): boolean {
+  const { year, requiredWeeks, optionalWeeks, teacherAdvancedWeeks } = progress;
+  if (normalizeWeekList(requiredWeeks, realmId, year).length > 0) {
+    return hasCompletedRequiredWeeks(store, year, requiredWeeks, realmId, teacherAdvancedWeeks);
+  }
+  if (isOpenPracticePlan(requiredWeeks, optionalWeeks, realmId, year)) return true;
+  // Without a saved plan, the final week's lessons lead to it.
+  const finalWeek = getWeekProgress(store, year, getLastProgramWeek(realmId, year), realmId);
+  return [0, 1, 2].every((lesson) => finalWeek.lessonsCompleted[lesson]);
+}
+
 export function getCompletedRequiredWeeks(
   store: ProgramProgressStore,
   year: string,
@@ -231,12 +269,8 @@ export function getPlayableWeeks(
 ): number[] {
   const normalizedRequired = normalizeWeekList(requiredWeeks, realmId, year);
   const allProgramWeeks = getProgramWeeks(realmId, year);
-  const normalizedOptional = normalizeWeekList(optionalWeeks, realmId, year);
   if (!normalizedRequired.length) {
-    const hasExplicitOpenPracticePlan =
-      normalizedOptional.length === allProgramWeeks.length &&
-      allProgramWeeks.every((week) => normalizedOptional.includes(week));
-    if (hasExplicitOpenPracticePlan) return allProgramWeeks;
+    if (isOpenPracticePlan(requiredWeeks, optionalWeeks, realmId, year)) return allProgramWeeks;
     const assignedWeek = Math.max(1, Math.min(allProgramWeeks.length, currentAssignedWeek ?? 1));
     return [assignedWeek];
   }

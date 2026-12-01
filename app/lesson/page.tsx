@@ -97,7 +97,7 @@ import { trackLiveLearningEvent } from "@/lib/live-class-client";
 import { RealmLessonHome } from "@/components/lesson/RealmLessonHome";
 import { RealmActiveLessonShell } from "@/components/lesson/RealmActiveLessonShell";
 import { markLessonComplete } from "@/lib/program-progress";
-import { getRecommendedAssignedWeek, isWeekPlayable, readProgramStore, getWeekProgress } from "@/lib/program-progress";
+import { getRecommendedAssignedWeek, isLessonInReach, isOpenPracticePlan, isWeekPlayable, readProgramStore, getWeekProgress } from "@/lib/program-progress";
 import { getLessonChrome } from "@/lib/levelTheme";
 import { LessonPageHero } from "@/components/lesson/LessonPageHero";
 import { ActiveLearningTracker } from "@/components/student/ActiveLearningTracker";
@@ -495,7 +495,7 @@ function LessonPage() {
     }
 
     const weekProgress = getWeekProgress(store, year, week, lessonRealmId);
-    if (lessonNumber > 1 && !weekProgress.lessonsCompleted[lessonNumber - 2]) {
+    if (!isLessonInReach(weekProgress, lessonNumber, isOpenPracticePlan(p.requiredWeeks, p.optionalWeeks, lessonRealmId, year))) {
       return;
     }
   }, [canonicalStatus, lessonNumber, lessonRealmId, mapRoute, previewMode, router, week, year]);
@@ -516,7 +516,7 @@ function LessonPage() {
       p.assignedWeek,
     )) return null;
     const weekProgress = getWeekProgress(store, year, week, lessonRealmId);
-    if (lessonNumber > 1 && !weekProgress.lessonsCompleted[lessonNumber - 2]) {
+    if (!isLessonInReach(weekProgress, lessonNumber, isOpenPracticePlan(p.requiredWeeks, p.optionalWeeks, lessonRealmId, year))) {
       return lessonNumber - 1;
     }
     return null;

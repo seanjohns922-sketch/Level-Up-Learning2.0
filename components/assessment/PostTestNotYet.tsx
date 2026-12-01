@@ -33,7 +33,7 @@ const RING = 250;
 /**
  * The post-test result when a learner is under the pass mark, in every realm:
  * how close they are, a numbered plan of the weeks to revisit, then the retry,
- * and a clear note that after the plan they can replay any week and retry any time.
+ * and a clear note that the plan is optional: any lesson and the retry are already open.
  */
 export function PostTestNotYet({
   realmId,
@@ -180,7 +180,7 @@ export function PostTestNotYet({
                     </li>
                   </ol>
                   <p className="mt-3.5 text-[15px] font-semibold leading-snug text-white/80">
-                    Finished your plan? You can replay any week and retry the post-test whenever you&apos;re ready.
+                    The plan is only a suggestion. You can do any lesson, and retry the post-test whenever you&apos;re ready.
                   </p>
                 </div>
 
