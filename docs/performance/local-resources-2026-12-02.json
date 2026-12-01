@@ -1,0 +1,138 @@
+{
+  "at": "2026-12-01T22:50:45.446Z",
+  "environment": "isolated local Docker resource snapshot; no load generated",
+  "commit": "a885a639b9280d7c6f8446a25f29aa2e061b7913",
+  "runtime": {
+    "node": "v24.13.0",
+    "platform": "darwin",
+    "arch": "arm64"
+  },
+  "host": {
+    "logicalCpus": 8,
+    "totalMemoryBytes": 17179869184,
+    "freeMemoryBytes": 138838016,
+    "loadAverage": [
+      3.658203125,
+      2.94677734375,
+      2.9208984375
+    ]
+  },
+  "engine": {
+    "cpus": 8,
+    "memoryBytes": 8321798144,
+    "serverVersion": "29.7.2"
+  },
+  "containers": [
+    {
+      "name": "supabase_db_reliq-scale-local",
+      "image": "public.ecr.aws/supabase/postgres:17.6.1.156",
+      "running": true,
+      "startedAt": "2026-11-23T02:54:37.982407502Z",
+      "restartCount": 0,
+      "memoryLimitBytes": 0,
+      "memorySwapLimitBytes": 0,
+      "nanoCpus": 0,
+      "cpuQuota": 0,
+      "cpuPeriod": 0,
+      "cpuSet": ""
+    },
+    {
+      "name": "supabase_rest_reliq-scale-local",
+      "image": "public.ecr.aws/supabase/postgrest:v14.8",
+      "running": true,
+      "startedAt": "2026-11-23T05:05:09.088353877Z",
+      "restartCount": 0,
+      "memoryLimitBytes": 0,
+      "memorySwapLimitBytes": 0,
+      "nanoCpus": 0,
+      "cpuQuota": 0,
+      "cpuPeriod": 0,
+      "cpuSet": ""
+    },
+    {
+      "name": "supabase_auth_reliq-scale-local",
+      "image": "public.ecr.aws/supabase/gotrue:v2.188.1",
+      "running": true,
+      "startedAt": "2026-11-23T02:54:42.140060546Z",
+      "restartCount": 3,
+      "memoryLimitBytes": 0,
+      "memorySwapLimitBytes": 0,
+      "nanoCpus": 0,
+      "cpuQuota": 0,
+      "cpuPeriod": 0,
+      "cpuSet": ""
+    },
+    {
+      "name": "supabase_kong_reliq-scale-local",
+      "image": "public.ecr.aws/supabase/kong:2.8.1",
+      "running": true,
+      "startedAt": "2026-11-23T02:54:37.959930294Z",
+      "restartCount": 0,
+      "memoryLimitBytes": 0,
+      "memorySwapLimitBytes": 0,
+      "nanoCpus": 0,
+      "cpuQuota": 0,
+      "cpuPeriod": 0,
+      "cpuSet": ""
+    },
+    {
+      "name": "supabase_realtime_reliq-scale-local",
+      "image": "public.ecr.aws/supabase/realtime:v2.82.0",
+      "running": true,
+      "startedAt": "2026-11-23T02:54:37.966808336Z",
+      "restartCount": 0,
+      "memoryLimitBytes": 0,
+      "memorySwapLimitBytes": 0,
+      "nanoCpus": 0,
+      "cpuQuota": 0,
+      "cpuPeriod": 0,
+      "cpuSet": ""
+    }
+  ],
+  "statsStartedAt": "2026-12-01T22:50:43.379Z",
+  "stats": [
+    {
+      "name": "supabase_db_reliq-scale-local",
+      "cpuPercent": "0.03%",
+      "memoryUsage": "220MiB / 7.75GiB",
+      "memoryPercent": "2.77%",
+      "pids": "18"
+    },
+    {
+      "name": "supabase_rest_reliq-scale-local",
+      "cpuPercent": "0.14%",
+      "memoryUsage": "157.4MiB / 7.75GiB",
+      "memoryPercent": "1.98%",
+      "pids": "51"
+    },
+    {
+      "name": "supabase_auth_reliq-scale-local",
+      "cpuPercent": "0.00%",
+      "memoryUsage": "19.25MiB / 7.75GiB",
+      "memoryPercent": "0.24%",
+      "pids": "14"
+    },
+    {
+      "name": "supabase_kong_reliq-scale-local",
+      "cpuPercent": "0.01%",
+      "memoryUsage": "216.3MiB / 7.75GiB",
+      "memoryPercent": "2.73%",
+      "pids": "3"
+    },
+    {
+      "name": "supabase_realtime_reliq-scale-local",
+      "cpuPercent": "0.17%",
+      "memoryUsage": "285.8MiB / 7.75GiB",
+      "memoryPercent": "3.60%",
+      "pids": "41"
+    }
+  ],
+  "limitations": [
+    "A point-in-time observation, not a controlled or reserved resource allocation.",
+    "Zero explicit container CPU/memory limits means no per-container cap; Docker VM and host limits still apply.",
+    "Docker stats units and CPU percentages are retained as reported; not browser latency or capacity.",
+    "Other host processes and containers may compete for resources; their identities and data are not collected.",
+    "Capture before and after each workload; compare configurations before interpreting timing differences.",
+    "Host free memory is not available memory or memory pressure; cached/reclaimable memory is not classified here."
+  ]
+}

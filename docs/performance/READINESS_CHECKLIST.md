@@ -1,6 +1,6 @@
 # RELIQ performance and scale checklist
 
-Reviewed 1 December 2026; includes diagnostic history grouping after `a26da7e6`.
+Reviewed 2 December 2026; includes subsequent dashboard recovery regressions.
 This is the current checklist; linked chronological reports retain the evidence.
 Checked items mean the stated implementation/check is complete on the development
 branch, not that it is deployed or proves 10,000-user readiness.
@@ -80,6 +80,10 @@ these broader gates remains open.
   paid provisioning or hosted load generation. Never target trial-school data.
 - [ ] Record a reproducible resource-controlled baseline and offered versus achieved
   traffic rates, including student writes and teacher reads.
+
+Local resource capture is available via `node scripts/staging/resource-snapshot-local.mjs`;
+retain before/after snapshots with each workload. [First capture](local-resources-2026-12-02.json)
+records shared resources, not reserved capacity.
 
 Current blocker: hosted configuration and test limits are not established. Latest
 mixed local 100-student/four-teacher trials had zero recorded failures but dashboard

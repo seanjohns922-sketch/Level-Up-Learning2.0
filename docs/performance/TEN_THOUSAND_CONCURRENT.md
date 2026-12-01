@@ -2442,3 +2442,31 @@ No timeout or assertion was relaxed. This single-class local test does not run
 the browser scheduler, certify a whole-device outage, or prove capacity.
 See [sanitized result](socket-reconnect-2026-12-01.json) and
 [recovery interpretation](REALTIME_RECOVERY_FINDING.md).
+
+## Local resource context — 2 December 2026
+
+Added `node scripts/staging/resource-snapshot-local.mjs` as a read-only capture
+before and after local performance runs. It targets only the five fixed isolated
+Supabase containers, selects CPU/memory/runtime fields explicitly, and records
+Docker stats without environments, credentials, addresses or school data.
+Timestamped output stays in the ignored local fixture directory. No container
+configuration, database or traffic generation is changed.
+
+The first capture reports 8 Docker CPUs and 8,321,798,144 bytes (7.75 GiB) of VM
+memory on an 8-logical-CPU, 16 GiB Mac. None of the five captured containers has
+an explicit individual CPU or memory cap. All five were running. The sample is
+outside a generated workload and cannot attribute earlier slow requests or
+establish headroom under load. Host free memory is not an available-memory or
+pressure measurement. Other applications/services may compete for resources.
+Evidence: [resource snapshot](local-resources-2026-12-02.json).
+
+Run this capture before and after every subsequent workload and retain both
+reports with its exact traffic configuration. Reject performance comparisons
+when resource/runtime differences are unexplained. This records context; it
+does not by itself establish a controlled benchmark. Hosted test configuration,
+limits and browser/device timings remain outstanding. Browser automation still
+reported no available browser surface on this date.
+
+Validation: successful read-only capture, five-container result/name consistency,
+JavaScript syntax, targeted/QA lint and diff checks passed. No application changes
+or migration; the production build and capacity suite were not rerun.
