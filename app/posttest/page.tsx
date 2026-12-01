@@ -841,7 +841,8 @@ function PostTestPage() {
         realmId={realmId}
         items={posttestReviewItems}
         onFinish={() => router.push(pendingResultsUrl)}
-        onPractice={(item) => {
+        // A pass can open the next level, which closes this level's lessons.
+        onPractice={canonicalProgress?.year === year ? (item) => {
           router.push(
             buildLessonRoute({
               yearLabel: year,
@@ -850,7 +851,7 @@ function PostTestPage() {
               realmId,
             })
           );
-        }}
+        } : undefined}
       />
     );
   }

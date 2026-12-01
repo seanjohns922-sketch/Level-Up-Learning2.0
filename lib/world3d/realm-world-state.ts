@@ -6,11 +6,12 @@ import {
   getPlayableWeeks,
   getRecommendedAssignedWeek,
   getWeekProgress,
-  isWeekComplete,
+  isWeekCompleteForRealm,
   readProgramStore,
 } from "@/lib/program-progress";
 import type { RealmLevelId } from "@/lib/realms/realm-dashboard-config";
 import { resolveCanonicalNextActivity } from "@/lib/canonical-next-activity";
+import { getLastProgramWeek } from "@/lib/program-weeks";
 import { isLiveRealmId } from "@/lib/realms/realm-registry";
 
 export type RealmWorldGateState = "locked" | "available" | "current" | "completed";
@@ -116,7 +117,7 @@ export function getRealmWorldState(input: {
     progress?.assignedWeek,
   );
   const completedWeeks = Array.from({ length: input.totalWeeks }, (_, index) => index + 1).filter((week) =>
-    isWeekComplete(getWeekProgress(store, input.level, week, input.realmId)),
+    isWeekCompleteForRealm(getWeekProgress(store, input.level, week, input.realmId), input.realmId, week, input.level),
   );
   const withPreview = (route: string) => {
     if (!input.preview) return route;
@@ -137,7 +138,8 @@ export function getRealmWorldState(input: {
       return lessonNumber === 1 || progressForWeek.lessonsCompleted[lessonNumber - 2];
     }) ?? 1;
     const nextActivityType: RealmWorldWeekNode["nextActivityType"] =
-      progressForWeek.lessonsCompleted.filter(Boolean).length >= 3 && !progressForWeek.quizCompleted ? "quiz" : "lesson";
+      week !== getLastProgramWeek(input.realmId, input.level)
+        && progressForWeek.lessonsCompleted.filter(Boolean).length >= 3 && !progressForWeek.quizCompleted ? "quiz" : "lesson";
     const lessonId = buildLessonId({
       yearLabel: input.level,
       week,

@@ -10,7 +10,7 @@ import {
   readProgramStore,
   getRecommendedAssignedWeek,
   getWeekProgress,
-  isWeekComplete,
+  isWeekCompleteForRealm,
 } from "@/lib/program-progress";
 import { readBestChain } from "@/lib/best-chain";
 import { isDemoPreviewMode } from "@/lib/demo-mode";
@@ -358,7 +358,7 @@ export default function NumberNexusMap() {
 
   const completedByWeek = useMemo(() => {
     const m: Record<number, boolean> = {};
-    for (let w = 1; w <= 12; w++) m[w] = isWeekComplete(getWeekProgress(store, year, w));
+    for (let w = 1; w <= 12; w++) m[w] = isWeekCompleteForRealm(getWeekProgress(store, year, w), "number", w, year);
     return m;
   }, [store, year]);
 

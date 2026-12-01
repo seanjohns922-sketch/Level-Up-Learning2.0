@@ -296,15 +296,16 @@ function countCompletedQuizzes(raw: unknown): number {
   }).length;
 }
 
-function hasWeeklyQuizForProgramWeek(realmId: string, week: number, finalWeek: number): boolean {
-  return !(realmId === "chance" && week === finalWeek);
+/** The final week ends with the post-test instead of a weekly quiz. */
+function hasWeeklyQuizForProgramWeek(week: number, finalWeek: number): boolean {
+  return week !== finalWeek;
 }
 
-function totalProgramActivities(plan: ReturnType<typeof getCurriculumPlan>, realmId: string): number {
+function totalProgramActivities(plan: ReturnType<typeof getCurriculumPlan>): number {
   if (plan.length === 0) return 0;
   const finalWeek = Math.max(...plan.map((week) => week.week));
   return plan.reduce(
-    (sum, week) => sum + week.lessons.length + (hasWeeklyQuizForProgramWeek(realmId, week.week, finalWeek) ? 1 : 0),
+    (sum, week) => sum + week.lessons.length + (hasWeeklyQuizForProgramWeek(week.week, finalWeek) ? 1 : 0),
     0,
   );
 }
@@ -313,9 +314,8 @@ function overallProgramPercent(
   completedLessons: number,
   completedQuizzes: number,
   plan: ReturnType<typeof getCurriculumPlan>,
-  realmId: string,
 ): number {
-  const totalActivities = totalProgramActivities(plan, realmId);
+  const totalActivities = totalProgramActivities(plan);
   if (totalActivities <= 0) return 0;
   return Math.max(0, Math.min(100, Math.round(((completedLessons + completedQuizzes) / totalActivities) * 100)));
 }
@@ -799,7 +799,7 @@ export default function StrandStudentsPanel({ yearLabel, students, progress, liv
       const strandIds = isPlaceholder ? [] : ids.filter((id) => id.startsWith(sPrefix));
       const planForStudentYear = workingYear ? getCurriculumPlan(workingYear, genreId) : [];
       const completedQuizzes = prog ? countCompletedQuizzes(prog.quiz_scores) : 0;
-      const pct = !prog || !workingYear || isPlaceholder ? null : overallProgramPercent(strandIds.length, completedQuizzes, planForStudentYear, selectedRealmId ?? genreId);
+      const pct = !prog || !workingYear || isPlaceholder ? null : overallProgramPercent(strandIds.length, completedQuizzes, planForStudentYear);
       const computedStatus = isPlaceholder ? "Not Started" : computeStatus(prog ?? undefined, strandIds.length, pct ?? 0);
       const status = computedStatus === "Not Started" && liveRow ? liveRowToStatus(liveRow) : computedStatus;
       const placementStatus = !snapshot || snapshot.placementState === "unavailable"
@@ -1169,7 +1169,7 @@ function StudentStrandDetail({
     const done = weekLessonsDone(ids, w);
     const expectedLessons = plan.find((entry) => entry.week === w)?.lessons.length ?? 0;
     const q = quizScores[String(w)];
-    const weeklyQuizRequired = hasWeeklyQuizForProgramWeek(supportedRealmId, w, maxWeek);
+    const weeklyQuizRequired = hasWeeklyQuizForProgramWeek(w, maxWeek);
     if (q && !getQuizPassed(q)) return "Struggled";
     if (expectedLessons > 0 && done >= expectedLessons && (!weeklyQuizRequired || (q && getQuizPassed(q)))) return "Complete";
     if (expectedLessons > 0 && done >= expectedLessons) return "Quiz Pending";
@@ -1186,12 +1186,12 @@ function StudentStrandDetail({
     );
   }
   const weekQuiz = quizScores[String(week.week)];
-  const weeklyQuizRequired = hasWeeklyQuizForProgramWeek(supportedRealmId, week.week, maxWeek);
+  const weeklyQuizRequired = hasWeeklyQuizForProgramWeek(week.week, maxWeek);
   const canonicalWeekQuizAttempts = (prog.weekly_quiz_attempts ?? [])
     .filter((attempt) => attempt.week === week.week && attempt.workingLevel === yearLabel)
     .sort((a, b) => new Date(b.completedAt).getTime() - new Date(a.completedAt).getTime());
   const weekQuizAttempts = canonicalWeekQuizAttempts.length || getQuizAttemptsCount(weekQuiz);
-  const weekQuizInsight = (weekQuiz?.latestInsight ?? null) as TeacherInsight | null;  const overallPct = overallProgramPercent(ids.filter((id) => id.startsWith(prefix)).length, countCompletedQuizzes(prog.quiz_scores), plan, supportedRealmId);
+  const weekQuizInsight = (weekQuiz?.latestInsight ?? null) as TeacherInsight | null;  const overallPct = overallProgramPercent(ids.filter((id) => id.startsWith(prefix)).length, countCompletedQuizzes(prog.quiz_scores), plan);
   const summaryStatus = computeStatus(prog, ids.filter((id) => id.startsWith(prefix)).length, overallPct);
   const weekPerformance = buildStudentWeeklyPerformanceSummary({
     weekNumber: week.week,

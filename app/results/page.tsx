@@ -8,7 +8,7 @@ import { Suspense, useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { getLegendForYear, normalizeLegendRealmId, type LegendRealmId } from "@/data/legends";
-import { readProgress, ACTIVE_STUDENT_KEY, type ProgressRealmScope, type StudentProgress } from "@/data/progress";
+import { isPlacementComplete, readProgress, ACTIVE_STUDENT_KEY, type ProgressRealmScope, type StudentProgress } from "@/data/progress";
 import { restoreStudentStateFromServer, StudentRestoreSupersededError, type StudentProgressSnapshotRow } from "@/lib/student-progress-sync";
 import LegendUnlockReveal from "@/components/LegendUnlockReveal";
 import FogClearCinematic from "@/components/lesson/FogClearCinematic";
@@ -381,6 +381,9 @@ function ResultsPage() {
   const displayPercent = passedByProgram ? 100 : scorePercent;
   const nextYear = getNextYearLabel(year);
   const nextStudentLevelLabel = nextYear ? formatStudentLevelLabel(nextYear) : null;
+  // The server opens the next level when the post-test is passed. Its pre-test comes first.
+  const nextLevelReady = passedByPosttest && nextYear !== null
+    && canonicalProgress?.year === nextYear && !isPlacementComplete(canonicalProgress);
 
   const legend = getLegendForYear(year, legendRealmId);
   const skillGrowth = buildSkillGrowth(storedPretestProfile, storedPosttestProfile);
@@ -565,7 +568,7 @@ function ResultsPage() {
         realmId={realmId}
         items={assessmentReviewItems}
         onFinish={() => setShowAssessmentReview(false)}
-        onPractice={isPostTest ? (item) => {
+        onPractice={isPostTest && canonicalProgress?.year === year ? (item) => {
           router.push(buildLessonRoute({
             yearLabel: year,
             week: item.week ?? 1,
@@ -736,8 +739,8 @@ function ResultsPage() {
                 </div>
                 <p className="text-xs text-slate-400 leading-relaxed">
                   {isPostTest
-                    ? year === "Prep"
-                      ? "You passed the Ground Level mastery test — your Legend is ready to collect and Level 1 is now open."
+                    ? nextLevelReady
+                      ? `Post-test passed — your Legend is ready to collect and ${nextStudentLevelLabel} is now open.`
                       : "Post-test passed — your Legend is ready to collect."
                     : passedByProgram
                     ? "You completed the 12-week program — your Legend is waiting."
@@ -980,6 +983,14 @@ function ResultsPage() {
                     {nextYear ? `Start ${formatStudentLevelLabel(nextYear)} Pre-Test` : "Enter the Tower"}
                   </button>
                 )}
+                {nextLevelReady ? (
+                  <button
+                    onClick={goNextPretest}
+                    className="w-full py-3 rounded-2xl bg-white/5 border border-white/10 text-slate-300 font-semibold text-sm hover:bg-white/10 transition-all active:scale-[0.98]"
+                  >
+                    Start {nextStudentLevelLabel} Pre-Test
+                  </button>
+                ) : null}
                 <button
                   onClick={goHome}
                   className="w-full py-3 rounded-2xl bg-white/5 border border-white/10 text-slate-300 font-semibold text-sm hover:bg-white/10 transition-all active:scale-[0.98]"

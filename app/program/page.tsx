@@ -577,7 +577,7 @@ function ProgramPage() {
   }
 
   const lessonsDoneCount = progress.lessonsCompleted.filter(Boolean).length;
-  const hasWeeklyQuizThisWeek = !((isChanceRealm || isNumber7) && weekNum === lastWeek);
+  const hasWeeklyQuizThisWeek = weekNum !== lastWeek;
   const weekComplete = isWeekCompleteForRealm(progress, realmId, weekNum, year);
 
   useEffect(() => {
@@ -687,7 +687,7 @@ function ProgramPage() {
     ? "Week complete"
     : isNumber7 && weekNum === lastWeek
     ? `${lessonsDoneCount} of 3 lessons · post-test to go`
-    : isChanceRealm && !hasWeeklyQuizThisWeek
+    : !hasWeeklyQuizThisWeek
     ? `${lessonsDoneCount} of 3 lessons`
     : `${lessonsDoneCount} of 3 ${activityNoun} · ${progress.quizCompleted ? `${quizName} to try again` : `${quizName} to go`}`;
 

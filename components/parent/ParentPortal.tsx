@@ -1123,6 +1123,8 @@ export function ParentRealmDetail({ studentId, realmId }: { studentId: string; r
 
   function statusFor(week: WeekResult): WeekStatus {
     if (week.quiz?.status === "Completed") return "done";
+    // The last week ends with the post-test instead of a quiz, so its lessons finish it.
+    if (week.week === weekCount && [1, 2, 3].every((lesson) => week.lessons.some((result) => result.lesson === lesson && result.status === "Completed"))) return "done";
     if (skippedOn.has(week.week)) return "skipped";
     if (week.week === current.currentWeek) return "current";
     if (week.quiz || week.lessons.length) return "in-progress";
@@ -1177,6 +1179,7 @@ export function ParentRealmDetail({ studentId, realmId }: { studentId: string; r
                 status={statusFor(week)}
                 realmId={realmId}
                 workingLevel={current.workingLevel}
+                isLastWeek={week.week === weekCount}
                 skippedAt={skippedOn.get(week.week) ?? null}
                 skipAction={week.week === current.currentWeek && skip.canSkipNow ? requestSkip : null}
               />
@@ -1221,11 +1224,12 @@ function RealmStat({ label, value }: { label: string; value: string }) {
   );
 }
 
-function WeekRow({ week, status, realmId, workingLevel, skippedAt, skipAction }: {
+function WeekRow({ week, status, realmId, workingLevel, isLastWeek, skippedAt, skipAction }: {
   week: WeekResult;
   status: WeekStatus;
   realmId: string;
   workingLevel: string;
+  isLastWeek: boolean;
   skippedAt: string | null;
   skipAction: (() => void) | null;
 }) {
@@ -1261,11 +1265,11 @@ function WeekRow({ week, status, realmId, workingLevel, skippedAt, skipAction }:
               <span className={`w-14 text-right font-black ${result ? (weeklyQuizPassed(result.accuracy) ? "text-[#3F7A00]" : "text-amber-700") : "text-slate-400"}`}>{result ? `${result.accuracy}%` : "—"}</span>
             </div>
           ))}
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-0.5 py-2.5 text-sm">
+          {isLastWeek && !week.quiz ? null : <div className="flex flex-wrap items-center gap-x-4 gap-y-0.5 py-2.5 text-sm">
             <span className="w-16 font-bold text-slate-600">Quiz</span>
             <span className="min-w-0 flex-1">{week.quiz ? `${week.quiz.correct} / ${week.quiz.attempted} correct · ${week.quiz.attempts} ${week.quiz.attempts === 1 ? "try" : "tries"}` : `Week ${week.week} quiz · needs ${ASSESSMENT_THRESHOLDS.weeklyQuizPassPercent}% to open the next week`}</span>
             <span className={`w-14 text-right font-black ${week.quiz ? (weeklyQuizPassed(week.quiz.accuracy) ? "text-[#3F7A00]" : "text-orange-700") : "text-slate-400"}`}>{week.quiz ? `${week.quiz.accuracy}%` : "—"}</span>
-          </div>
+          </div>}
           {skipAction ? <button type="button" onClick={skipAction} className="mt-2 min-h-10 rounded-lg border border-slate-300 bg-white px-3.5 text-sm font-bold hover:border-slate-900">Skip Week {week.week}</button> : null}
         </div>
       </details>

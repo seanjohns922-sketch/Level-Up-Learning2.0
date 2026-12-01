@@ -1,6 +1,7 @@
 import type { StudentProgress } from "@/data/progress";
 import { buildLessonRoute } from "@/lib/lesson-routing";
 import {
+  getFirstIncompleteRequiredWeek,
   getRecommendedAssignedWeek,
   getWeekProgress,
   hasCompletedRequiredWeeks,
@@ -43,7 +44,8 @@ export function resolveCanonicalNextActivity(input: {
     progress.teacherAdvancedWeeks,
   );
   const lastWeekProgress = getWeekProgress(store, year, lastWeek, realmId);
-  const openPathComplete = requiredWeeks.length === 0 && lastWeekProgress.lessonsCompleted.filter(Boolean).length === 3;
+  const finalLessonsDone = lastWeekProgress.lessonsCompleted.filter(Boolean).length === 3;
+  const openPathComplete = requiredWeeks.length === 0 && finalLessonsDone;
   if (requiredComplete || openPathComplete) {
     return {
       type: "posttest",
@@ -52,7 +54,7 @@ export function resolveCanonicalNextActivity(input: {
     };
   }
 
-  const week = getRecommendedAssignedWeek(
+  const assignedWeek = getRecommendedAssignedWeek(
     store,
     year,
     progress.assignedWeek,
@@ -60,6 +62,10 @@ export function resolveCanonicalNextActivity(input: {
     realmId,
     progress.teacherAdvancedWeeks,
   );
+  // The final week has no quiz. Once its lessons are done, go back to whatever still holds up the post-test.
+  const week = assignedWeek === lastWeek && finalLessonsDone
+    ? getFirstIncompleteRequiredWeek(store, year, requiredWeeks, realmId, progress.teacherAdvancedWeeks) ?? assignedWeek
+    : assignedWeek;
   const weekProgress = getWeekProgress(store, year, week, realmId);
   const lessonNumber = [1, 2, 3].find((candidate) => !weekProgress.lessonsCompleted[candidate - 1]);
   if (lessonNumber != null) {

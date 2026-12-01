@@ -30,10 +30,6 @@ export default function StarpathCollectionPage() {
     return () => clearTimeout(timer);
   }, []);
 
-  useEffect(() => {
-    if (demoResolved && !demoPreview) router.replace("/legends");
-  }, [demoPreview, demoResolved, router]);
-
   const unlockedIds = useMemo(
     () => getEffectiveUnlockedLegendIds(progress?.year, progress?.unlockedLegends, "starpath"),
     [progress],
@@ -54,7 +50,7 @@ export default function StarpathCollectionPage() {
   const collectedCount = allLegends.filter((legend) => visibleUnlockedIds.includes(legend.id)).length;
   const totalCount = allLegends.length;
 
-  if (!demoResolved || !demoPreview) {
+  if (!demoResolved) {
     return (
       <main className="grid min-h-screen place-items-center bg-[#09091f] text-cyan-100">
         <p className="font-semibold">Opening the RELIQS Vault...</p>

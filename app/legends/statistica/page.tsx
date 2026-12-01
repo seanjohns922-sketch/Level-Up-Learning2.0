@@ -8,7 +8,8 @@ import { useRouter } from "next/navigation";
 import { ArrowLeft, BarChart3, Sparkles } from "lucide-react";
 import BinderCard from "@/components/legends/BinderCard";
 import LegendDetailModal from "@/components/legends/LegendDetailModal";
-import { getAllLegends, type Legend } from "@/data/legends";
+import { getAllLegends, getEffectiveUnlockedLegendIds, type Legend } from "@/data/legends";
+import { readProgress, type StudentProgress } from "@/data/progress";
 import { YEAR_ORDER } from "@/data/yearOrder";
 import { isDemoPreviewMode } from "@/lib/demo-mode";
 
@@ -18,19 +19,17 @@ export default function StatisticaCollectionPage() {
   const [barAnimated, setBarAnimated] = useState(false);
   const [demoPreview, setDemoPreview] = useState(false);
   const [demoResolved, setDemoResolved] = useState(false);
+  const [progress, setProgress] = useState<StudentProgress | null>(null);
 
   useEffect(() => {
     const timer = setTimeout(() => {
       setDemoPreview(isDemoPreviewMode());
+      setProgress(readProgress("statistics"));
       setDemoResolved(true);
       setBarAnimated(true);
     }, 100);
     return () => clearTimeout(timer);
   }, []);
-
-  useEffect(() => {
-    if (demoResolved && !demoPreview) router.replace("/legends");
-  }, [demoPreview, demoResolved, router]);
 
   const legends = useMemo(
     () =>
@@ -39,8 +38,14 @@ export default function StatisticaCollectionPage() {
       ),
     [],
   );
+  const unlockedIds = useMemo(
+    () => getEffectiveUnlockedLegendIds(progress?.year, progress?.unlockedLegends, "statistica"),
+    [progress],
+  );
+  const visibleUnlockedIds = demoPreview ? legends.map((legend) => legend.id) : unlockedIds;
+  const collectedCount = legends.filter((legend) => visibleUnlockedIds.includes(legend.id)).length;
 
-  if (!demoResolved || !demoPreview) {
+  if (!demoResolved) {
     return (
       <main className="grid min-h-screen place-items-center bg-[#071914] text-[#f7e8bd]">
         <p className="font-semibold">Opening the Data Guardian Archive...</p>
@@ -80,7 +85,7 @@ export default function StatisticaCollectionPage() {
           </div>
         </div>
 
-        <VaultHeader realm="statistica" name="Statistica" collection="Data Guardians" description={"Meet Datara’s evolutions as you gather, organise and interpret data."} collected={legends.length} total={legends.length} animated={barAnimated} preview={demoPreview} />
+        <VaultHeader realm="statistica" name="Statistica" collection="Data Guardians" description={"Meet Datara’s evolutions as you gather, organise and interpret data."} collected={collectedCount} total={legends.length} animated={barAnimated} preview={demoPreview} />
 
         <h2 className="mb-5 text-xs font-extrabold tracking-[0.22em] text-[#f0dca9]">THE COLLECTION</h2>
         <section className="relative overflow-hidden rounded-[28px] border border-[#d5a42f]/25 bg-[#0c2b21]/80 p-3 shadow-[0_26px_80px_rgba(0,0,0,0.42)] backdrop-blur-xl sm:p-5 md:p-6">
@@ -90,8 +95,8 @@ export default function StatisticaCollectionPage() {
               <BinderCard
                 key={legend.id}
                 legend={legend}
-                isUnlocked
-                isDemoPreview
+                isUnlocked={visibleUnlockedIds.includes(legend.id)}
+                isDemoPreview={demoPreview}
                 onClick={() => setSelectedLegend(legend)}
               />
             ))}
@@ -103,7 +108,7 @@ export default function StatisticaCollectionPage() {
           <div>
             <p className="font-bold text-[#fff8e7]">How to collect Data Guardians</p>
             <p className="mt-1 text-sm text-[#c7d8ca]">
-              Each Datara evolution will be earned by completing its Statistica level when the realm moves from preview into live student release.
+              Complete each Statistica level to unlock its Datara evolution, beginning with Level 1.
             </p>
           </div>
         </div>

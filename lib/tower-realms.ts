@@ -11,7 +11,7 @@
 import { getAllRealms } from "@/data/programs/genres";
 import { readProgress, isPlacementComplete } from "@/data/progress";
 import { getEffectiveUnlockedLegendIds, getLegendForYear } from "@/data/legends";
-import { readProgramStore, getWeekProgress, isWeekComplete } from "@/lib/program-progress";
+import { readProgramStore, getWeekProgress, isWeekCompleteForRealm } from "@/lib/program-progress";
 import { readBestChain } from "@/lib/best-chain";
 
 const NUMBER_LEVELS = 7; // Prep → Year 6
@@ -35,7 +35,7 @@ function numberRealmPercent(): number {
     const store = readProgramStore();
     let weeksComplete = 0;
     for (let w = 1; w <= WEEKS_PER_LEVEL; w += 1) {
-      if (isWeekComplete(getWeekProgress(store, year, w))) weeksComplete += 1;
+      if (isWeekCompleteForRealm(getWeekProgress(store, year, w), "number", w, year)) weeksComplete += 1;
     }
     weekFraction = weeksComplete / WEEKS_PER_LEVEL;
   }
@@ -150,7 +150,7 @@ export function getTowerFloors(): TowerFloor[] {
     const store = readProgramStore();
     let weeksComplete = 0;
     for (let w = 1; w <= WEEKS_PER_LEVEL; w += 1) {
-      if (isWeekComplete(getWeekProgress(store, currentYear, w))) weeksComplete += 1;
+      if (isWeekCompleteForRealm(getWeekProgress(store, currentYear, w), "number", w, currentYear)) weeksComplete += 1;
     }
     currentWeekFraction = weeksComplete / WEEKS_PER_LEVEL;
   }

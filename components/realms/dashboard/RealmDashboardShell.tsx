@@ -9,7 +9,7 @@ import FogOfForgetfulness from "@/components/world/FogOfForgetfulness";
 import {
   getRecommendedAssignedWeek,
   getWeekProgress,
-  isWeekComplete,
+  isWeekCompleteForRealm,
   readProgramStore,
 } from "@/lib/program-progress";
 import { readBestChain } from "@/lib/best-chain";
@@ -271,7 +271,9 @@ export default function RealmDashboardShell({
   const completedByWeek = useMemo(() => {
     const result: Record<number, boolean> = {};
     for (let week = 1; week <= totalWeeks; week += 1) {
-      result[week] = isWeekComplete(getWeekProgress(store, resolvedYear, week, config.storageRealmId));
+      result[week] = isWeekCompleteForRealm(
+        getWeekProgress(store, resolvedYear, week, config.storageRealmId), config.storageRealmId, week, resolvedYear,
+      );
     }
     return result;
   }, [config.storageRealmId, resolvedYear, store, totalWeeks]);

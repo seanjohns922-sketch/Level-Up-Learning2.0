@@ -119,14 +119,12 @@ export function isWeekCompleteForRealm(
   week?: number,
   year?: string | null,
 ): boolean {
-  // Levels 7 and 8: the final week in every realm ends with the post-test instead of a weekly quiz.
-  if ((year === "Year 7" || year === "Year 8") && week != null && week === getLastProgramWeek(realmId, year)) {
-    return p.lessonsCompleted.slice(0, 3).every(Boolean);
-  }
+  const lessonsComplete = [0, 1, 2].every((lesson) => p.lessonsCompleted[lesson]);
+  // The final week ends with the post-test instead of a weekly quiz, so its lessons finish it.
+  // A quiz passed there before this rule still counts. Matches public.realm_week_is_playable.
+  if (week != null && week === getLastProgramWeek(realmId, year)) return lessonsComplete || isWeekComplete(p);
   if (year !== "Year 7" && year !== "Year 8" && normalizeRealmId(realmId) === "chance") {
-    const lessonsComplete = p.lessonsCompleted.slice(0, 3).every(Boolean);
-    if (!lessonsComplete) return false;
-    return week === 6 || weeklyQuizPassed(p.quizBestScore ?? p.quizScore ?? 0);
+    return lessonsComplete && isWeekComplete(p);
   }
   return isWeekComplete(p);
 }

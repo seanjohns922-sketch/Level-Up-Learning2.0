@@ -5,13 +5,14 @@ import {
   getPlayableWeeks,
   getRecommendedAssignedWeek,
   getWeekProgress,
-  isWeekComplete,
+  isWeekCompleteForRealm,
   readProgramStore,
 } from "@/lib/program-progress";
 import { buildLessonId, buildLessonRoute } from "@/lib/lesson-routing";
 import type { RealmLevelId } from "@/lib/realms/realm-dashboard-config";
 import { isNumberNexusLevel } from "@/lib/number-nexus-visuals";
 import { resolveCanonicalNextActivity } from "@/lib/canonical-next-activity";
+import { getLastProgramWeek } from "@/lib/program-weeks";
 
 export type WorldGateState = "locked" | "available" | "current" | "completed";
 export type WorldDistrictState = "locked" | "available" | "current" | "completed";
@@ -183,7 +184,7 @@ export function getNumberNexusWorldState(options: { preview?: boolean; level?: R
   const weekProgress = getWeekProgress(store, level, currentWeek, REALM_ID);
   const weekPlayable = playableWeeks.includes(currentWeek);
   const completedWeeks = Array.from({ length: 12 }, (_, index) => index + 1).filter((week) =>
-    isWeekComplete(getWeekProgress(store, level, week, REALM_ID)),
+    isWeekCompleteForRealm(getWeekProgress(store, level, week, REALM_ID), REALM_ID, week, level),
   );
   const districts = LEVEL_3_DISTRICTS.map((district) => ({
     ...district,
@@ -227,7 +228,7 @@ export function getNumberNexusWorldState(options: { preview?: boolean; level?: R
     label: `Week ${currentWeek} Quiz`,
     week: currentWeek,
     route: withPreviewParam(`/session?year=${encodeURIComponent(level)}&week=${currentWeek}&type=quiz&n=1`),
-    state: weekProgress.quizCompleted || isWeekComplete(weekProgress)
+    state: weekProgress.quizCompleted || isWeekCompleteForRealm(weekProgress, REALM_ID, currentWeek, level)
       ? "completed" as const
       : quizUnlocked
       ? "available" as const
@@ -246,7 +247,7 @@ export function getNumberNexusWorldState(options: { preview?: boolean; level?: R
       const lessonsDone = nodeWeekProgress.lessonsCompleted.filter(Boolean).length >= 3;
       const nodeState = weekStateFor({ week, currentWeek, playableWeeks, completedWeeks });
       const nextActivityType: NumberNexusLevel3WeekNode["nextActivityType"] =
-        lessonsDone && !nodeWeekProgress.quizCompleted ? "quiz" : "lesson";
+        week !== getLastProgramWeek(REALM_ID, level) && lessonsDone && !nodeWeekProgress.quizCompleted ? "quiz" : "lesson";
       const lessonId = buildLessonId({
         yearLabel: level,
         week,

@@ -78,7 +78,7 @@ const REALMS: RealmDef[] = [
     name: "Chance Hollow",
     legendLine: "Fortune Seekers",
     totalLegends: getAllLegends("chance-hollow").length,
-    status: "locked",
+    status: "open",
     route: "/legends/chance-hollow",
   },
   {
@@ -117,12 +117,13 @@ export default function LegendsPage() {
   // from its own record — otherwise Measurelands unlocks (saved under the
   // "measurement" scope) are invisible on this shared page.
   const hydrated = useSyncExternalStore(subscribeToClientSnapshot, getClientSnapshot, getServerSnapshot);
-  const { numberProgress, measureProgress, spaceProgress, patternProgress, chanceProgress } = useMemo(
+  const { numberProgress, measureProgress, spaceProgress, patternProgress, statisticsProgress, chanceProgress } = useMemo(
     () => ({
       numberProgress: hydrated ? readProgress("number") : null,
       measureProgress: hydrated ? readProgress("measurement") : null,
       spaceProgress: hydrated ? readProgress("space") : null,
       patternProgress: hydrated ? readProgress("pattern") : null,
+      statisticsProgress: hydrated ? readProgress("statistics") : null,
       chanceProgress: hydrated ? readProgress("chance") : null,
     }),
     [hydrated],
@@ -158,10 +159,13 @@ export default function LegendsPage() {
     return all.filter((legend) => visibleIds.includes(legend.id)).length;
   }, [demoPreview, spaceProgress]);
 
-  const statisticaCollected = useMemo(
-    () => (demoPreview ? getAllLegends("statistica").length : 0),
-    [demoPreview],
-  );
+  const statisticaCollected = useMemo(() => {
+    const all = getAllLegends("statistica");
+    const visibleIds = demoPreview
+      ? all.map((legend) => legend.id)
+      : getEffectiveUnlockedLegendIds(statisticsProgress?.year, statisticsProgress?.unlockedLegends, "statistica");
+    return all.filter((legend) => visibleIds.includes(legend.id)).length;
+  }, [demoPreview, statisticsProgress]);
 
   const patternPeaksCollected = useMemo(() => {
     const all = getAllLegends("pattern-peaks");
