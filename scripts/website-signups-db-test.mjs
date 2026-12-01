@@ -1,6 +1,7 @@
 // Disposable PostgreSQL only: no production connection, credentials or people.
-// Checks the reliq.au sign-up rules in 20261127100000_website_signups.sql and
-// the deletion rules in 20261130120000_website_signup_retention.sql.
+// Checks the reliq.au sign-up rules in 20261127100000_website_signups.sql, the
+// deletion rules in 20261130120000_website_signup_retention.sql and the saved
+// names in 20261201150000_website_signup_names.sql.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
@@ -116,6 +117,25 @@ DO $$BEGIN
   IF (SELECT state || student_count FROM website_signups WHERE list = 'school_enquiry' ORDER BY created_at LIMIT 1) IS DISTINCT FROM 'VIC350' THEN RAISE EXCEPTION 'enquiry details'; END IF;
 END$$;
 
+-- Names: saved for the waitlist, optional, added once if missing and never changed.
+DELETE FROM website_signups;
+SET ROLE anon;
+DO $$DECLARE r record; BEGIN
+  PERFORM website_join_list('waitlist', 'named@example.com', '/families', 'client-e', '  Sam Lee ');
+  SELECT * INTO r FROM website_join_list('waitlist', 'Named@example.com', '/families', 'client-e', 'Someone Else');
+  IF r.status <> 'already' OR r.unsubscribe_token IS NOT NULL THEN RAISE EXCEPTION 'repeat join with a name: %', r; END IF;
+  PERFORM website_join_list('waitlist', 'early@example.com', '/families', 'client-e');
+  PERFORM website_join_list('waitlist', 'early@example.com', '/families', 'client-e', 'Alex Early');
+  PERFORM website_join_list('waitlist', 'blank@example.com', '/families', 'client-e', '   ');
+END$$;
+DO $$BEGIN PERFORM website_join_list('waitlist', 'long@example.com', '/families', 'client-e', repeat('x', 121));
+  RAISE EXCEPTION 'long name accepted'; EXCEPTION WHEN check_violation THEN NULL; END$$;
+RESET ROLE;
+DO $$BEGIN
+  IF (SELECT string_agg(email || '=' || coalesce(full_name, '-'), ',' ORDER BY email) FROM website_signups)
+    IS DISTINCT FROM 'blank@example.com=-,early@example.com=Alex Early,named@example.com=Sam Lee' THEN RAISE EXCEPTION 'waitlist names'; END IF;
+END$$;
+
 -- Daily job: IP hashes go within 30 days; a list goes within 6 months of its own opening date.
 DELETE FROM website_signups;
 INSERT INTO website_signups(list, email, client_key, created_at) VALUES
@@ -154,8 +174,9 @@ try {
   const retention = readFileSync('supabase/migrations/20261130120000_website_signup_retention.sql', 'utf8');
   assert(retention.includes(cronExtension));
   docker(psql, retention.replace(cronExtension, ''));
+  docker(psql, readFileSync('supabase/migrations/20261201150000_website_signup_names.sql', 'utf8'));
   docker(psql, tests);
-  console.log('PASS website sign-ups: table closed to the site key, one row per address per list, no token leak on repeats, unsubscribe deletes the address from every list but keeps enquiries, old links work after rejoining, IP hashes and opened lists are deleted on time, validation and throttle hold.');
+  console.log('PASS website sign-ups: table closed to the site key, one row per address per list, names saved once and never changed, no token leak on repeats, unsubscribe deletes the address from every list but keeps enquiries, old links work after rejoining, IP hashes and opened lists are deleted on time, validation and throttle hold.');
 } finally {
   docker(['rm', '-f', container]);
 }
