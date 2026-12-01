@@ -1159,7 +1159,7 @@ export function ParentRealmDetail({ studentId, realmId }: { studentId: string; r
           <dl className="grid max-w-3xl grid-cols-2 gap-4 sm:grid-cols-4">
             <RealmStat label="Level" value={levelLabel} />
             <RealmStat label="Up to" value={current.currentWeek ? `Week ${current.currentWeek} of ${weekCount}` : "Pre-test next"} />
-            <RealmStat label="Pre-test" value={pretest ? `${pretest.score}%` : "Not done"} />
+            <RealmStat label="Pre-test" value={pretest ? `${pretest.score}%` : current.currentWeek ? "Not needed" : "Not done"} />
             {skip.known ? <RealmStat label={skip.offered ? "Skips left" : "Weeks"} value={skip.offered ? `${skip.skipsLeft} of ${skip.limit}` : "Set by teacher"} /> : null}
           </dl>
         </div>

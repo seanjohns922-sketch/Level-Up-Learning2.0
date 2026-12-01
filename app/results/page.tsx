@@ -16,7 +16,8 @@ import { getFogProgress } from "@/lib/fog-progress";
 import type { AssessmentResultProfile } from "@/data/assessments/analysis";
 import { hasSeenLegendUnlockVideo } from "@/lib/legend-video-state";
 import { getProgramWeeks, normalizeWeekList } from "@/lib/program-progress";
-import { formatStudentLevelLabel } from "@/lib/studentLevelLabel";
+import { formatStudentLevelLabel, SCHOOL_YEAR_LEVEL_OPTIONS } from "@/lib/studentLevelLabel";
+import { resolveRealmEntryRoute } from "@/lib/realm-entry";
 import { getRealmTheme, type RealmTheme } from "@/lib/useRealmTheme";
 import MistakeReviewPanel from "@/components/review/MistakeReviewPanel";
 import { loadAssessmentReviewItems } from "@/lib/assessment-review-state";
@@ -27,6 +28,9 @@ import { getWorld3DReturnPathForPosttest } from "@/lib/world3d/return-context";
 import ReadAloudBtn from "@/components/ReadAloudBtn";
 const POSTTEST_PASS_THRESHOLD = ASSESSMENT_THRESHOLDS.posttestPassPercent;
 const PRETEST_PASS_THRESHOLD = ASSESSMENT_THRESHOLDS.pretestPassPercent;
+
+/** Only a student's starting level has a pre-test. */
+const NO_PRETEST_NOTE = "You didn't need a pre-test for this level, so there's no earlier score to compare.";
 
 const YEAR_SEQUENCE = ["Prep", "Year 1", "Year 2", "Year 3", "Year 4", "Year 5", "Year 6"] as const;
 
@@ -347,7 +351,7 @@ function ResultsPage() {
         if (hasComparableAssessmentGrowth(progressRealmId, year) && isPostTest) {
           const comparison = comparableAssessmentGrowth(levelRow?.assessment_attempts ?? [], progressRealmId, year);
           setStoredPretestProfile(comparison.change !== null && comparison.baseline ? assessmentProfileFromRow(comparison.baseline.placementResult) : null);
-          setGrowthNote(comparison.reason ?? `${comparison.days} days between assessments`);
+          setGrowthNote(!comparison.baseline ? NO_PRETEST_NOTE : comparison.reason ?? `${comparison.days} days between assessments`);
         } else setStoredPretestProfile(preProfile);
         setStoredPosttestProfile(postProfile);
         setRestoreState("ready");
@@ -381,9 +385,11 @@ function ResultsPage() {
   const displayPercent = passedByProgram ? 100 : scorePercent;
   const nextYear = getNextYearLabel(year);
   const nextStudentLevelLabel = nextYear ? formatStudentLevelLabel(nextYear) : null;
-  // The server opens the next level when the post-test is passed. Its pre-test comes first.
-  const nextLevelReady = passedByPosttest && nextYear !== null
-    && canonicalProgress?.year === nextYear && !isPlacementComplete(canonicalProgress);
+  // Passing the post-test starts the next level at Week 1, with no pre-test.
+  const levelAfter = SCHOOL_YEAR_LEVEL_OPTIONS[SCHOOL_YEAR_LEVEL_OPTIONS.findIndex((level) => level === year) + 1];
+  const openedLevelLabel = passedByPosttest && canonicalProgress?.year === levelAfter && isPlacementComplete(canonicalProgress)
+    ? formatStudentLevelLabel(levelAfter)
+    : null;
 
   const legend = getLegendForYear(year, legendRealmId);
   const skillGrowth = buildSkillGrowth(storedPretestProfile, storedPosttestProfile);
@@ -455,6 +461,9 @@ function ResultsPage() {
     }
     router.push(`/pretest?year=${encodeURIComponent(nextYear)}${realmParam}`);
   }
+  function goNextLevel() {
+    router.push(resolveRealmEntryRoute({ realmId: progressRealmId, progress: canonicalProgress, fallbackYear: year, introSeen: true }));
+  }
   function goRetryPostTest() {
     router.push(`/posttest?year=${encodeURIComponent(year)}${realmParam}`);
   }
@@ -498,7 +507,7 @@ function ResultsPage() {
         : "Number Nexus";
   const resultActions = passed
     ? isPostTest || passedByProgram
-      ? "You can choose View My RELIQS or Go to Levels."
+      ? `You can choose View My RELIQS${openedLevelLabel ? `, Start ${openedLevelLabel},` : ""} or Go to Levels.`
       : nextYear
         ? `You can choose Start ${formatStudentLevelLabel(nextYear)} Pre-Test or Go to Levels.`
         : "You can choose Enter the Tower or Go to Levels."
@@ -523,8 +532,8 @@ function ResultsPage() {
     `You scored ${score} out of ${total}, which is ${displayPercent} percent. Your status is ${baselineOnly ? "baseline recorded" : passed ? "pass" : "keep growing"}.`,
     passed
       ? isPostTest
-        ? year === "Prep"
-          ? "You passed the Ground Level mastery test. Your Legend is ready to collect and Level 1 is now open."
+        ? openedLevelLabel
+          ? `Post-test passed. Your Legend is ready to collect and ${openedLevelLabel} is now open.`
           : "Post-test passed. Your Legend is ready to collect."
         : nextYear
           ? `Pre-test passed. Up next: ${nextStudentLevelLabel}.`
@@ -739,8 +748,8 @@ function ResultsPage() {
                 </div>
                 <p className="text-xs text-slate-400 leading-relaxed">
                   {isPostTest
-                    ? nextLevelReady
-                      ? `Post-test passed — your Legend is ready to collect and ${nextStudentLevelLabel} is now open.`
+                    ? openedLevelLabel
+                      ? `Post-test passed — your Legend is ready to collect and ${openedLevelLabel} is now open.`
                       : "Post-test passed — your Legend is ready to collect."
                     : passedByProgram
                     ? "You completed the 12-week program — your Legend is waiting."
@@ -851,7 +860,7 @@ function ResultsPage() {
                     </div>
                   ) : (
                     <p className="text-sm text-slate-400">
-                      {growthNote ?? "Pre-test result not found. Complete the pre-test to compare growth."}
+                      {growthNote ?? NO_PRETEST_NOTE}
                     </p>
                   )}
                 </div>
@@ -983,12 +992,12 @@ function ResultsPage() {
                     {nextYear ? `Start ${formatStudentLevelLabel(nextYear)} Pre-Test` : "Enter the Tower"}
                   </button>
                 )}
-                {nextLevelReady ? (
+                {openedLevelLabel ? (
                   <button
-                    onClick={goNextPretest}
+                    onClick={goNextLevel}
                     className="w-full py-3 rounded-2xl bg-white/5 border border-white/10 text-slate-300 font-semibold text-sm hover:bg-white/10 transition-all active:scale-[0.98]"
                   >
-                    Start {nextStudentLevelLabel} Pre-Test
+                    Start {openedLevelLabel}
                   </button>
                 ) : null}
                 <button

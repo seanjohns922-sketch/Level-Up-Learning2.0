@@ -1214,6 +1214,8 @@ function StudentStrandDetail({
         : currentPretestScore >= ASSESSMENT_PASS_THRESHOLD
         ? `${yearToLevelLabel(yearLabel)} pre-test passed · ${timeAgo(pretestCompletedAt(prog))}`
         : `${yearToLevelLabel(yearLabel)} assigned · ${timeAgo(pretestCompletedAt(prog))}`
+      : prog.placement_complete === true
+        ? "Not needed for this level"
       : previousPretest?.pretest_score != null
         ? `${yearToLevelLabel(yearLabel)} not completed · Previous: ${yearToLevelLabel(previousPretest.year)} ${previousPretest.pretest_score}%`
         : `${yearToLevelLabel(yearLabel)} not completed`;

@@ -203,7 +203,7 @@ export default function ParentChildOverview({
         <div className="flex flex-wrap items-end justify-between gap-3 px-5 pb-4 pt-5 sm:px-7">
           <div>
             <h3 className="font-display text-xl font-black">Where {child.firstName} is</h3>
-            <p className="mt-1 text-sm text-slate-600">Each realm has its own level, set by its pre-test.</p>
+            <p className="mt-1 text-sm text-slate-600">Each realm has its own level.</p>
           </div>
           <ParentReportButton studentId={child.studentId} previewReport={preview?.report} previewActivity={preview?.activity} />
         </div>

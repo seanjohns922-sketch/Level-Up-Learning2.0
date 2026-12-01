@@ -1,5 +1,6 @@
 // Disposable PostgreSQL only: no production connection, credentials or students.
-// Checks 20261201170000_finish_level.sql with the live functions that save a test.
+// Checks 20261201170000_finish_level.sql, then 20261202090000_next_level_without_pretest.sql on top
+// of it, with the live functions that save a test.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
@@ -48,7 +49,8 @@ const liveFunctions = [
 ].map(([file, name]) => liveFunction(file, name)).join('\n');
 
 // Students who sat their tests before the migration: 1 passed and waited, 2 failed, 3 passed Level 6,
-// 4 passed only their pre-test, 5 had already been at the next level, 6 had already passed it too.
+// 4 passed only their pre-test, 5 had already been at the next level, 6 had already passed it too, 7 passed
+// Level 7, 8 passed Level 8, and 9 had only been waiting for the next level's pre-test.
 const before = `
 CREATE TRIGGER normalise_progress BEFORE INSERT OR UPDATE ON student_realm_progress FOR EACH ROW EXECUTE FUNCTION normalise_first_realm_level_progress();
 REVOKE ALL ON FUNCTION complete_realm_assessment(uuid, uuid, text, text, text, text, text, uuid, jsonb, jsonb) FROM public;
@@ -73,48 +75,69 @@ CREATE FUNCTION sit(n integer, p_realm text, p_level text, p_type text, p_score 
       'unlocked_legends', CASE WHEN p_type = 'posttest' AND p_score >= 85 THEN jsonb_build_array('reliq-' || p_level) ELSE '[]'::jsonb END)); END $$;
 
 SELECT place(1, 'number', 'Prep'), place(2, 'number', 'Year 2'), place(3, 'number', 'Year 6'), place(4, 'number', 'Year 2'), place(5, 'space', 'Year 3'), place(6, 'space', 'Year 1');
+SELECT place(7, 'number', 'Year 7'), place(8, 'number', 'Year 8'), place(9, 'number', 'Year 4'), place(9, 'number', 'Year 5', '[]', false);
+UPDATE student_realm_progress SET placement_complete = false WHERE student_id = kid(9) AND working_level = 'Year 5';
 SELECT place(5, 'space', 'Year 4', '[3, 5]', false), place(6, 'space', 'Year 2', '[1]', false);
 UPDATE student_realm_progress SET unlocked_legends = '["earlier"]', pretest_score = 60 WHERE student_id = kid(5) AND working_level = 'Year 4';
 UPDATE student_realm_progress SET status = 'PASSED', posttest_score = 90 WHERE student_id = kid(6) AND working_level = 'Year 2';
 SELECT sit(1, 'number', 'Prep', 'posttest', 85), sit(2, 'number', 'Year 2', 'posttest', 84), sit(3, 'number', 'Year 6', 'posttest', 100),
-  sit(4, 'number', 'Year 2', 'pretest', 90, 'Year 3'), sit(5, 'space', 'Year 3', 'posttest', 95), sit(6, 'space', 'Year 1', 'posttest', 95);
+  sit(4, 'number', 'Year 2', 'pretest', 90, 'Year 3'), sit(5, 'space', 'Year 3', 'posttest', 95), sit(6, 'space', 'Year 1', 'posttest', 95),
+  sit(7, 'number', 'Year 7', 'posttest', 90), sit(8, 'number', 'Year 8', 'posttest', 90), sit(9, 'number', 'Year 4', 'posttest', 90);
 SELECT ok(level_of(1, 'number') = 'Prep', 'before: a pass left the student waiting');
 CREATE TABLE before_fix AS SELECT * FROM student_realm_progress;
 `;
 
+// Between the two migrations, 1 is waiting for a pre-test. A teacher has since reopened 20's Level 7 pre-test.
+const between = `
+SELECT ok((SELECT NOT placement_complete FROM student_realm_progress WHERE student_id = kid(1) AND is_current), 'the first migration asked for a pre-test');
+SELECT place(20, 'number', 'Year 6', '[1]', false), place(20, 'number', 'Year 7');
+UPDATE student_realm_progress SET status = 'PASSED', posttest_score = 90 WHERE student_id = kid(20) AND working_level = 'Year 6';
+UPDATE student_realm_progress SET placement_complete = false WHERE student_id = kid(20) AND is_current;
+`;
+
 const tests = `
--- Only students waiting on a passed Ground to Level 5 post-test moved on.
-SELECT ok(level_of(1, 'number') = 'Year 1' AND level_of(2, 'number') = 'Year 2' AND level_of(3, 'number') = 'Year 6'
-  AND level_of(4, 'number') = 'Year 3' AND level_of(5, 'space') = 'Year 4' AND level_of(6, 'space') = 'Year 3', 'students already waiting');
+-- A student starts a level at Week 1 of every week, with no pre-test.
+CREATE FUNCTION started(n integer, p_realm text) RETURNS boolean LANGUAGE sql AS $$
+  SELECT p.status = 'ASSIGNED_PROGRAM' AND p.placement_complete AND p.current_week = 1 AND p.assigned_week = 1
+    AND p.pretest_score IS NULL AND p.optional_weeks = '[]' AND p.required_weeks = (
+      SELECT jsonb_agg(w ORDER BY w) FROM generate_series(1, realm_program_week_count(p_realm, p.working_level)) w)
+    AND realm_week_is_playable(kid(n), p_realm, p.working_level, p.program_key, 1)
+    AND NOT realm_week_is_playable(kid(n), p_realm, p.working_level, p.program_key, 2)
+  FROM student_realm_progress p WHERE p.student_id = kid(n) AND p.realm_id = p_realm AND p.is_current $$;
+
+-- Everyone waiting on a passed post-test moved on. Nobody else did.
+SELECT ok(level_of(1, 'number') = 'Year 1' AND level_of(2, 'number') = 'Year 2' AND level_of(3, 'number') = 'Year 7'
+  AND level_of(4, 'number') = 'Year 3' AND level_of(5, 'space') = 'Year 4' AND level_of(6, 'space') = 'Year 3'
+  AND level_of(7, 'number') = 'Year 8' AND level_of(8, 'number') = 'Year 8' AND level_of(9, 'number') = 'Year 5', 'students already waiting');
+SELECT ok(started(1, 'number') AND started(3, 'number') AND started(6, 'space') AND started(7, 'number') AND started(9, 'number'), 'they start at Week 1');
+SELECT ok((SELECT NOT placement_complete FROM student_realm_progress WHERE student_id = kid(4) AND is_current), 'a new student who passes a pre-test still takes the next one');
+SELECT ok(level_of(20, 'number') = 'Year 7' AND (SELECT NOT placement_complete FROM student_realm_progress WHERE student_id = kid(20) AND is_current), 'a reopened pre-test stays open');
 SELECT ok(NOT EXISTS (SELECT 1 FROM before_fix b LEFT JOIN student_realm_progress p USING (id)
-  WHERE (p.status, p.posttest_score, p.pretest_score, p.required_weeks, p.assigned_week, p.placement_complete)
+  WHERE b.placement_complete AND (p.status, p.posttest_score, p.pretest_score, p.required_weeks, p.assigned_week, p.placement_complete)
     IS DISTINCT FROM (b.status, b.posttest_score, b.pretest_score, b.required_weeks, b.assigned_week, b.placement_complete)
     OR NOT p.unlocked_legends @> b.unlocked_legends), 'nothing already saved was changed or lost');
-SELECT ok(p.status = 'ASSIGNED_PROGRAM' AND NOT p.placement_complete AND p.program_key = 'year1-number' AND p.school_year_level = 'Year 4'
-  AND p.unlocked_legends = '["reliq-Prep"]', 'the next level is ready for its pre-test, with the RELIQ')
+SELECT ok(p.program_key = 'year1-number' AND p.school_year_level = 'Year 4'
+  AND p.unlocked_legends = '["reliq-Prep"]', 'the new level keeps the RELIQ')
   FROM student_realm_progress p WHERE p.student_id = kid(1) AND p.is_current;
 SELECT ok(p.placement_complete AND p.required_weeks = '[3, 5]' AND p.pretest_score = 60
   AND p.unlocked_legends @> '["earlier", "reliq-Year 3"]' AND jsonb_array_length(p.unlocked_legends) = 2, 'earlier work at the next level is kept')
   FROM student_realm_progress p WHERE p.student_id = kid(5) AND p.is_current;
 DROP TABLE before_fix;
 
--- Every Ground to Level 5 pass now moves on, in every realm. 84% doesn't, and a retry can.
-DO $$ DECLARE realm text; step integer; levels text[] := ARRAY['Prep','Year 1','Year 2','Year 3','Year 4','Year 5','Year 6']; BEGIN
+-- Every pass from Ground to Level 7 starts the next level, in every realm. 84% doesn't, and a retry can.
+DO $$ DECLARE realm text; step integer; levels text[] := ARRAY['Prep','Year 1','Year 2','Year 3','Year 4','Year 5','Year 6','Year 7','Year 8']; BEGIN
   FOREACH realm IN ARRAY ARRAY['number','measurement','space','statistics','pattern','chance'] LOOP
     PERFORM place(10, realm, realm_first_level(realm));
-    FOR step IN array_position(levels, realm_first_level(realm))..6 LOOP
+    FOR step IN array_position(levels, realm_first_level(realm))..8 LOOP
       PERFORM ok(level_of(10, realm) = levels[step], realm || ' reaches ' || levels[step]);
       PERFORM sit(10, realm, levels[step], 'posttest', 84);
       PERFORM ok(level_of(10, realm) = levels[step], realm || ' stays after 84%');
       PERFORM sit(10, realm, levels[step], 'posttest', 85);
-      PERFORM ok(level_of(10, realm) = levels[step + 1] AND (SELECT NOT placement_complete FROM student_realm_progress
-        WHERE student_id = kid(10) AND realm_id = realm AND is_current), realm || ' opens ' || levels[step + 1]);
-      PERFORM sit(10, realm, levels[step + 1], 'pretest', 40);
+      PERFORM ok(level_of(10, realm) = levels[step + 1] AND started(10, realm), realm || ' starts ' || levels[step + 1]);
     END LOOP;
-    PERFORM sit(10, realm, 'Year 6', 'posttest', 100);
-    PERFORM ok(level_of(10, realm) = 'Year 6', realm || ': Level 7 still starts with its own pre-test');
-    PERFORM sit(10, realm, 'Year 7', 'pretest', 40);
-    PERFORM ok(level_of(10, realm) = 'Year 7', realm || ' goes on to Level 7');
+    PERFORM sit(10, realm, 'Year 8', 'posttest', 100);
+    PERFORM ok(level_of(10, realm) = 'Year 8' AND (SELECT status = 'PASSED' FROM student_realm_progress
+      WHERE student_id = kid(10) AND realm_id = realm AND is_current), realm || ' finishes at Level 8');
   END LOOP;
 END $$;
 
@@ -124,9 +147,12 @@ SELECT ok(sit(11, 'number', 'Year 2', 'posttest', 90, NULL, kid(99)) AND NOT sit
 SELECT ok(level_of(11, 'number') = 'Year 3', 'moved once');
 SELECT sit(11, 'number', 'Year 2', 'posttest', 20), sit(11, 'number', 'Year 2', 'posttest', 95);
 SELECT ok(level_of(11, 'number') = 'Year 3' AND (SELECT count(*) = 3 FROM student_realm_assessments WHERE student_id = kid(11)), 'a late copy is kept without moving them');
--- Passing a pre-test still opens the next level.
-SELECT sit(11, 'number', 'Year 3', 'pretest', 90, 'Year 4');
-SELECT ok(level_of(11, 'number') = 'Year 4', 'pre-test pass');
+-- A new student's pre-tests are unchanged: a pass leads to the next one, and a lower score sets the level.
+SELECT place(13, 'number', 'Year 3');
+SELECT sit(13, 'number', 'Year 3', 'pretest', 90, 'Year 4');
+SELECT ok(level_of(13, 'number') = 'Year 4' AND (SELECT NOT placement_complete FROM student_realm_progress WHERE student_id = kid(13) AND is_current), 'pre-test pass');
+SELECT sit(13, 'number', 'Year 4', 'pretest', 40);
+SELECT ok(level_of(13, 'number') = 'Year 4' AND (SELECT placement_complete FROM student_realm_progress WHERE student_id = kid(13) AND is_current), 'pre-test sets the level');
 
 -- Weeks: lessons finish the final week, so optional weeks open on the server as they do in the app.
 CREATE FUNCTION playable(n integer, p_realm text, p_level text, p_week integer) RETURNS boolean LANGUAGE sql AS $$
@@ -178,6 +204,12 @@ try {
   // Running it twice must be safe.
   docker(psql, migration('20261201170000_finish_level'));
   docker(psql, migration('20261201170000_finish_level'));
+  docker(psql, between);
+  docker(psql, migration('20261202090000_next_level_without_pretest'));
+  docker(psql, migration('20261202090000_next_level_without_pretest'));
+  // Pasting both again, in order, must be safe too.
+  docker(psql, migration('20261201170000_finish_level'));
+  docker(psql, migration('20261202090000_next_level_without_pretest'));
   docker(psql, tests);
   console.log('Finishing a level (database) passed: waiting students, all six realms, late copies, week access and permissions.');
 } finally {

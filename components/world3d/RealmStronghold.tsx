@@ -90,7 +90,7 @@ export default function RealmStronghold({realm,live=false,recovered:serverRecove
  // A real student's portals wait for their saved progress, so they never flash as locked while it loads.
  useEffect(()=>{if(!live)return;let active=true;const id=getActiveStudentIdentity().studentId;if(!id){router.replace('/login');return;}
   restoreStudentStateFromServer(id,realm).then(()=>{if(!active)return;const p=readProgress(realm);
-   // Passing Level 7 opens the stronghold; the Level 8 pre-test comes first, as the Level 7 pre-test does in the caves.
+   // Passing the Level 7 post-test starts Level 8. A new student starting at Level 8 takes its pre-test first.
    const pretest=`/pretest?year=Year%208&realm_id=${realm}`;
    if(p?.year!=='Year 8'){router.replace(p?.year==='Year 7'?(p.status==='PASSED'?pretest:studentCavernHref(realm)):'/world/tower');return;}
    if(!p.placementComplete&&p.status!=='PASSED'){router.replace(pretest);return;}
