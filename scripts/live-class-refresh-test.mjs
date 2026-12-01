@@ -69,6 +69,72 @@ try {
   assert.ok(source.includes('const result = await eventReader.read()'));
   const loadRows = source.slice(source.indexOf('async function loadRows()'), source.indexOf('const refresh = createCoalescedRefresh'));
   assert.ok(!loadRows.includes('eventReader') && !loadRows.includes('fetchLiveClassEvents'), 'current rows never wait for historical events');
+  // Execute actual response publication code, including cancellation after a
+  // request has started. A class switch must not publish the old class's rows.
+  const compiledRows = ts.transpileModule(loadRows, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText;
+  const publications = [];
+  const deferred = () => {
+    let resolve;
+    const promise = new Promise(done => { resolve = done; });
+    return { promise, resolve };
+  };
+  function rowReadHarness(classId) {
+    const requests = new Map();
+    const guards = [];
+    const request = name => {
+      const pending = deferred();
+      requests.set(name, pending);
+      return pending.promise;
+    };
+    const rowEnv = {
+      activeRef: { current: true }, document: { visibilityState: 'visible' },
+      selectedClass: { id: classId }, studentIds: [classId + '-student'],
+      supabase: {
+        from: table => ({ select: () => ({ eq: (column, value) => {
+          assert.equal(column, 'class_id'); assert.equal(value, classId);
+          return { order: () => request(table) };
+        } }) }),
+        rpc: (name, args) => {
+          assert.equal(args.p_class_id, classId);
+          return request(name);
+        },
+      },
+      fetchLiveClassAttempts: (_client, table, ids, isActive) => {
+        assert.deepEqual(ids, [classId + '-student']); guards.push(isActive);
+        return request(table);
+      },
+      console: { warn() {} },
+    };
+    for (const setter of ['setRows', 'setEvents', 'setCompletedAttempts', 'setDailyActivity', 'setLoading']) {
+      rowEnv[setter] = value => publications.push({ classId, setter, value });
+    }
+    const instance = new Function(...Object.keys(rowEnv), 'let cancelled = false;\n' + compiledRows + '\nreturn { read: loadRows, cancel: () => { cancelled = true; } };')(...Object.values(rowEnv));
+    return { ...instance, requests, guards };
+  }
+  const oldClass = rowReadHarness('old');
+  const oldRead = oldClass.read();
+  assert.equal(oldClass.requests.size, 5);
+  oldClass.cancel();
+  assert.ok(oldClass.guards.every(guard => !guard()), 'pagination guards stop obsolete class reads');
+  const newClass = rowReadHarness('new');
+  const newRead = newClass.read();
+  for (const pending of newClass.requests.values()) pending.resolve({ data: [], error: null });
+  await newRead;
+  const newPublications = [...publications];
+  assert.deepEqual(newPublications.map(entry => entry.setter), ['setRows', 'setCompletedAttempts', 'setDailyActivity', 'setLoading']);
+  for (const pending of oldClass.requests.values()) pending.resolve({ data: [{ student_id: 'old-student' }], error: null });
+  await oldRead;
+  assert.deepEqual(publications, newPublications, 'late old-class responses cannot overwrite the new class');
+
+  const partial = rowReadHarness('partial');
+  const partialRead = partial.read();
+  for (const [name, pending] of partial.requests) pending.resolve(name === 'student_weekly_quiz_attempts'
+    ? { data: null, error: { code: '57014' } } : { data: [], error: null });
+  await partialRead;
+  assert.deepEqual(publications.filter(entry => entry.classId === 'partial').map(entry => entry.setter),
+    ['setRows', 'setDailyActivity', 'setLoading'], 'a failed attempt source must not publish a partial completion history');
+  partial.cancel(); newClass.cancel();
+  console.log('PASS: late old-class responses cannot publish; failed attempt sources preserve complete history.');
   // Execute the actual panel subscription/scheduler wiring with controlled reads.
   const wiring = source.slice(source.indexOf('    const refresh = createCoalescedRefresh'), source.indexOf('  }, [selectedClass?.id, studentIdsKey]'));
   const compiled = ts.transpileModule(wiring, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText;

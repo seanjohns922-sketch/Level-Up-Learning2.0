@@ -249,3 +249,21 @@ Actual browser/device verification remains open. No migration or database writes
 Validation: 31/31 critical checks, targeted refresh/event-reader checks, targeted
 test lint, QA lint and diff checks passed. Only tests/documentation changed; the
 application build was not rerun for this checkpoint.
+
+## Class-switch response race — 1 December 2026
+
+The refresh regression now executes the actual `loadRows` publication function
+with deferred synthetic responses. It starts all five old-class reads, cancels
+that class, completes the new-class reads first, then releases the old responses.
+No old-class setter can overwrite the new class, and the pagination cancellation
+callbacks are false after cleanup. A separate failed quiz-history response leaves
+the completion history unpublished while successful current-activity and daily
+activity reads may update. This verifies the existing all-or-nothing publication
+of the three completion sources; it does not change displayed data or behaviour.
+
+These are deterministic code-level checks, not mounted-browser tests, database
+permission tests or claims about transient loading appearance. No production code,
+SQL or data changed. Browser class-switch rendering remains on the checklist.
+
+Validation: targeted refresh check and lint, 31/31 critical checks, QA lint and
+diff checks passed. No application build needed for this test-only checkpoint.
