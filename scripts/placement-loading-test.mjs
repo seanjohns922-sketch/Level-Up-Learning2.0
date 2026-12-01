@@ -2,9 +2,10 @@ import assert from 'node:assert/strict';
 import { domHarness } from './test-support/react-dom-harness.mjs';
 const reads = [], placementReads = [];
 let fail = false;
+let failedRealm = null;
 const h = domHarness({
   '@/lib/realm-progress-compat': {
-    fetchRealmCompatProgressForClass: async (realm, classId, ids) => { reads.push({ realm, classId, ids }); return []; },
+    fetchRealmCompatProgressForClass: async (realm, classId, ids) => { reads.push({ realm, classId, ids }); if (realm === failedRealm) throw Error('Synthetic realm progress failure'); return []; },
     fetchTeacherRealmPlacements: async ids => {
       placementReads.push(ids);
       if (fail) throw Error('Synthetic placement read failure');
@@ -48,6 +49,16 @@ try {
   const beforeRetry = placementReads.length;
   await h.click(retry);
   assert.equal(placementReads.length, beforeRetry + 1, 'Explicit retry still reloads unchanged membership');
+  assert(!h.document.body.textContent.includes('Could not load saved placements'));
+  failedRealm = reads[0].realm;
+  await h.render(Placement, props);
+  assert(h.document.body.textContent.includes('Could not load saved placements'), 'A failed realm must show the load error instead of being treated as empty progress');
+  const realmRetry = [...h.document.querySelectorAll('button')].find(b => /Retry/i.test(b.textContent));
+  assert(realmRetry, 'Realm progress failure exposes the existing retry action');
+  failedRealm = null;
+  const beforeRealmRetry = reads.length;
+  await h.click(realmRetry);
+  assert.equal(reads.length, beforeRealmRetry + perLoad, 'Retry reloads the complete realm snapshot');
   assert(!h.document.body.textContent.includes('Could not load saved placements'));
   const beforePreview = reads.length;
   await h.render(Placement, { ...props, previewData: { progressByRealm: {}, placements: [] } });

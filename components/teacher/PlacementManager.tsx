@@ -193,7 +193,7 @@ export default function PlacementManager({
       const [results, savedPlacements] = await Promise.all([
         Promise.all(
           ACTIVE_REALM_IDS.map((id) =>
-            fetchRealmCompatProgressForClass(id, classId, ids).catch(() => [] as CompatProgressRow[])
+            fetchRealmCompatProgressForClass(id, classId, ids)
           )
         ),
         fetchTeacherRealmPlacements(ids),
@@ -206,7 +206,7 @@ export default function PlacementManager({
     } catch (error) {
       if (!isCurrent()) return;
       console.warn("[PlacementManager] failed to load placements", error);
-      setLoadError("Could not load saved placements. Please retry.");
+      setLoadError("Could not load saved placements and progress. Please retry.");
     } finally {
       if (isCurrent()) setLoading(false);
     }

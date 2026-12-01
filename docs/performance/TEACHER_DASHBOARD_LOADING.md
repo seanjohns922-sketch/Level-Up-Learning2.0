@@ -281,3 +281,24 @@ production data changes are involved.
 
 Validation: 31/31 critical checks, standalone TypeScript, targeted/QA lint and
 full clean production build passed. Browser/device timings remain unmeasured.
+
+## Placement progress read failure — 1 December 2026
+
+Placement Manager caught each realm-progress failure and substituted an empty
+array, allowing an incomplete snapshot to render as a successful load. The shared
+progress reader already rejects canonical summary/history failures correctly.
+Removed the panel's per-realm error suppression so any failed realm enters the
+existing load-error/retry view. The message now mentions both placements and
+progress. Successful snapshots, legitimate empty responses, placement rules,
+saved data, query scopes and preview behaviour are unchanged. No migration.
+
+The mounted loading regression failed against the original code when one realm
+rejected while placement reads succeeded. It now verifies the error screen and
+successful complete reload through Retry. Existing class/roster race tests also
+pass. This uses synthetic responses in the React DOM harness, not live school
+data or a real-device outage. A failed realm temporarily blocks the placement
+view until a successful retry, instead of displaying an incomplete snapshot.
+
+Validation: targeted placement loading/race checks, 31/31 critical checks,
+targeted/QA lint, TypeScript and full production build including prebuild audits
+passed. Previous build output was removed only after success.
