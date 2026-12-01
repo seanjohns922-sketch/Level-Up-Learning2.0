@@ -7,6 +7,7 @@ import { parentRealmNames } from "@/lib/parent-insights";
 import { realmsAboveLevel, type HomeRealmOption } from "@/lib/parent-placement-guide";
 import {
   AUSTRALIAN_STATES,
+  DEFAULT_RESULT_LABEL,
   RESULT_NOT_LISTED,
   STATE_REPORTS,
   startingLevelFromReport,
@@ -17,8 +18,16 @@ import {
 
 const FOCUS = "focus-visible:!outline-2 focus-visible:!outline-offset-2 focus-visible:!outline-[#121314]";
 
-/** State, year level and maths result in; the level to start at out. */
-export default function StartingLevelCalculator({ childName, levels, realms }: { childName: string; levels: readonly string[]; realms: readonly HomeRealmOption[] }) {
+type CalculatorProps = {
+  childName: string;
+  levels: readonly string[];
+  realms: readonly HomeRealmOption[];
+  /** Fills in the suggested level. Left out where each change saves straight away. */
+  onUseLevel?: (level: number) => void;
+};
+
+/** State, the report's school year and maths result in; a suggested starting level out. */
+export default function StartingLevelCalculator({ childName, levels, realms, onUseLevel }: CalculatorProps) {
   const [state, setState] = useState<AustralianState | null>(null);
   const [year, setYear] = useState("");
   const [result, setResult] = useState("");
@@ -51,20 +60,20 @@ export default function StartingLevelCalculator({ childName, levels, realms }: {
       </div>
 
       <div className="mt-5 grid gap-4 sm:grid-cols-2">
-        <Picker label="Year level on the report" value={year} disabled={!report} onChange={(value) => { setYear(value); setResult(""); }}>
+        <Picker label="School year on the report" value={year} disabled={!report} onChange={(value) => { setYear(value); setResult(""); }}>
           {levels.map((level, index) => <option key={level} value={index}>{index === 0 ? report?.firstYear ?? level : level}</option>)}
         </Picker>
         {needsResult ? (
-          <Picker label={report?.resultLabel ?? "Maths result"} value={result} disabled={!year} onChange={setResult}>
+          <Picker label={report?.resultLabel ?? DEFAULT_RESULT_LABEL} value={result} disabled={!year} onChange={setResult}>
             {results.map(({ label, value }) => <option key={value} value={value}>{label}</option>)}
             <option value={RESULT_NOT_LISTED}>Something else</option>
           </Picker>
         ) : null}
       </div>
-      <p className="mt-3 text-sm text-slate-600">Marked on work from a different year level? Ask the teacher instead.</p>
+      <p className="mt-3 text-sm text-slate-600">Use the report&apos;s year, even if {childName} has moved up. Marked on work from a different year level? Ask the teacher instead.</p>
 
       <div aria-live="polite">
-        <Answer answer={answer} childName={childName} levels={levels} realms={realms} />
+        <Answer answer={answer} childName={childName} levels={levels} realms={realms} onUseLevel={onUseLevel} />
       </div>
       <AskTheTeacher key={state ?? "none"} message={teacherLevelMessage(childName, state)} heading={askHeading(answer)} />
     </section>
@@ -90,7 +99,7 @@ function Picker({ label, value, onChange, disabled, children }: { label: string;
   );
 }
 
-function Answer({ answer, childName, levels, realms }: { answer: StartingLevelAnswer; childName: string; levels: readonly string[]; realms: readonly HomeRealmOption[] }) {
+function Answer({ answer, childName, levels, realms, onUseLevel }: CalculatorProps & { answer: StartingLevelAnswer }) {
   if (answer.kind === "incomplete") return null;
   if (answer.kind === "ask-teacher") {
     return (
@@ -101,19 +110,31 @@ function Answer({ answer, childName, levels, realms }: { answer: StartingLevelAn
     );
   }
 
-  const waiting = realmsAboveLevel(realms, answer.level);
+  const { level } = answer;
   return (
     <div className="mt-6 rounded-xl bg-[#121314] p-6 text-center text-white">
-      <p className="font-bold text-white/75">Start {childName} at</p>
-      <p className="mt-1 font-display text-4xl font-black sm:text-5xl text-[var(--reliq-lime)]">{parentLevelLabel(levels[answer.level]!)}</p>
-      <p className="mt-3 text-white/85">{answerNote(answer, childName)}</p>
-      {waiting.length > 0 ? (
-        <p className="mt-3 border-t border-white/15 pt-3 text-sm text-white/75">
-          {parentRealmNames(waiting.map(({ realmId }) => realmId), "and")} start at a higher level. Choose &ldquo;Not yet&rdquo; for {waiting.length === 2 ? "both" : "these"}.
-        </p>
+      <p className="font-bold text-white/75">Suggested starting level</p>
+      <p className="mt-1 font-display text-4xl font-black sm:text-5xl text-[var(--reliq-lime)]">{parentLevelLabel(levels[level]!)}</p>
+      <p className="mt-3 text-lg font-bold">{realmsCovered(realms, level, Boolean(onUseLevel))}</p>
+      <p className="mt-1 text-sm text-white/75">{answerNote(answer, childName)}</p>
+      {onUseLevel ? (
+        <button type="button" onClick={() => onUseLevel(level)} className="mt-5 min-h-12 w-full rounded-md bg-[var(--reliq-lime)] px-6 font-black text-[#121314] hover:bg-[var(--reliq-lime-hover)] focus-visible:!outline-2 focus-visible:!outline-offset-2 focus-visible:!outline-white sm:w-auto">
+          Use these levels
+        </button>
       ) : null}
+      <p className="mt-4 border-t border-white/15 pt-4 text-sm text-white/75">
+        <b className="text-white">Separate results for each area?</b> Use the calculator for each one, then set its realm below.
+      </p>
     </div>
   );
+}
+
+function realmsCovered(realms: readonly HomeRealmOption[], level: number, fillsIn: boolean) {
+  const waiting = realmsAboveLevel(realms, level).map(({ realmId }) => realmId);
+  if (waiting.length === 0) return "For all realms";
+  const one = waiting.length === 1;
+  const notYet = fillsIn ? `${one ? "It's" : "They're"} “Not yet” for now.` : `Choose “Not yet” for ${one ? "it" : "them"}.`;
+  return `For every realm except ${parentRealmNames(waiting, "and")}. ${notYet}`;
 }
 
 function answerNote({ level, checkWithTeacher }: { level: number; checkWithTeacher: boolean }, childName: string) {

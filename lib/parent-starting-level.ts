@@ -17,6 +17,9 @@ type StateReport = {
   results: (year: number) => readonly ReportResult[];
 };
 
+/** Only Victorian reports give a level. A grade or rating is not one. */
+export const DEFAULT_RESULT_LABEL = "Maths result on the report";
+
 /** A result we can't turn into a level, such as an ACT "P". */
 export const RESULT_NOT_LISTED = "not-listed";
 
@@ -45,16 +48,16 @@ const TAS_RATINGS = worded("Well above", "Above", "At", "Approaching", "Below");
 const ACT_GRADES = graded("Outstanding", "High", "Achieved", "Partly achieved", "Limited");
 
 export const STATE_REPORTS: Readonly<Record<AustralianState, StateReport>> = {
-  VIC: { name: "Victoria", firstYear: "Prep", resultLabel: "Maths score", results: () => VIC_SCORES },
-  NSW: { name: "New South Wales", firstYear: "Kindergarten", resultLabel: "Maths result", results: () => NSW_GRADES },
+  VIC: { name: "Victoria", firstYear: "Prep", resultLabel: "Maths level on the report", results: () => VIC_SCORES },
+  NSW: { name: "New South Wales", firstYear: "Kindergarten", resultLabel: DEFAULT_RESULT_LABEL, results: () => NSW_GRADES },
   // Years 1 and 2 use words we haven't been able to confirm officially.
-  QLD: { name: "Queensland", firstYear: "Prep", resultLabel: "Maths grade", results: (year) => (year <= 2 ? [] : QLD_GRADES) },
-  WA: { name: "Western Australia", firstYear: "Pre-primary", resultLabel: "Maths grade", results: () => WA_GRADES },
-  SA: { name: "South Australia", firstYear: "Reception", resultLabel: "Maths grade", results: () => SA_GRADES },
-  TAS: { name: "Tasmania", firstYear: "Prep", resultLabel: "Maths result", results: () => TAS_RATINGS },
-  ACT: { name: "Australian Capital Territory", firstYear: "Kindergarten", resultLabel: "Maths grade", results: () => ACT_GRADES },
+  QLD: { name: "Queensland", firstYear: "Prep", resultLabel: DEFAULT_RESULT_LABEL, results: (year) => (year <= 2 ? [] : QLD_GRADES) },
+  WA: { name: "Western Australia", firstYear: "Pre-primary", resultLabel: DEFAULT_RESULT_LABEL, results: () => WA_GRADES },
+  SA: { name: "South Australia", firstYear: "Reception", resultLabel: DEFAULT_RESULT_LABEL, results: () => SA_GRADES },
+  TAS: { name: "Tasmania", firstYear: "Prep", resultLabel: DEFAULT_RESULT_LABEL, results: () => TAS_RATINGS },
+  ACT: { name: "Australian Capital Territory", firstYear: "Kindergarten", resultLabel: DEFAULT_RESULT_LABEL, results: () => ACT_GRADES },
   // We haven't been able to confirm what an NT grade means.
-  NT: { name: "Northern Territory", firstYear: "Transition", resultLabel: "Maths grade", results: () => [] },
+  NT: { name: "Northern Territory", firstYear: "Transition", resultLabel: DEFAULT_RESULT_LABEL, results: () => [] },
 };
 
 export const AUSTRALIAN_STATES = Object.keys(STATE_REPORTS) as AustralianState[];

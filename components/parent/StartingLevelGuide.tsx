@@ -16,11 +16,11 @@ const CHECK_RESULTS = [
 const STEP = "border-l-2 border-[var(--reliq-lime)] pl-4";
 
 /** How to choose a starting level: how the check works, then the level to start at from a school report. */
-export default function StartingLevelGuide({ childName, levels, realms }: { childName: string; levels: readonly string[]; realms: readonly HomeRealmOption[] }) {
+export default function StartingLevelGuide({ childName, levels, realms, onUseLevel }: { childName: string; levels: readonly string[]; realms: readonly HomeRealmOption[]; onUseLevel?: (level: number) => void }) {
   return (
     <div className="space-y-5">
       <HowLevelsWork childName={childName} levels={levels} />
-      <StartingLevelCalculator childName={childName} levels={levels} realms={realms} />
+      <StartingLevelCalculator childName={childName} levels={levels} realms={realms} onUseLevel={onUseLevel} />
     </div>
   );
 }

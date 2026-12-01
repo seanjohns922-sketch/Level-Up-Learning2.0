@@ -63,6 +63,14 @@ export function realmsAboveLevel(realms: readonly HomeRealmOption[], level: numb
   return realms.filter((realm) => floorIndex(realm) > level);
 }
 
+/** One suggested level for every realm, leaving the realms that start above it on "Not yet". */
+export function suggestedStartingLevels(realms: readonly HomeRealmOption[], level: number): Record<string, string> {
+  const waiting = realmsAboveLevel(realms, level);
+  return Object.fromEntries(
+    realms.map((realm) => [realm.realmId, waiting.includes(realm) ? NOT_YET : SCHOOL_YEAR_LEVEL_OPTIONS[level]!]),
+  );
+}
+
 /** The choices to save. Only a realm that already has a placement needs to be told to wait. */
 export function startingLevelsToSave(choices: Readonly<Record<string, string>>, placedRealmIds: readonly string[]): Record<string, string> {
   return Object.fromEntries(

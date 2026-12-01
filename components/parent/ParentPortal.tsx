@@ -7,7 +7,7 @@ import { homeAccessCardsHtml } from "@/lib/documents/login-cards";
 import { openDocumentWindow, writeDocument } from "@/lib/documents/reliq-document";
 import { usePathname, useRouter } from "next/navigation";
 import type { ReactNode } from "react";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ArrowLeft,
   ChevronDown,
@@ -63,6 +63,7 @@ import {
   realmMathsArea,
   realmsThatOpen,
   startingLevelsToSave,
+  suggestedStartingLevels,
   type HomeRealmOption,
 } from "@/lib/parent-placement-guide";
 import {
@@ -700,6 +701,8 @@ export function HomeStartingLevels({ studentId }: { studentId: string }) {
   const router = useRouter();
   const { data, failed } = useHomeManagement(studentId);
   const [edits, setEdits] = useState<Record<string, string>>({});
+  const [filledIn, setFilledIn] = useState(false);
+  const levelsRef = useRef<HTMLElement>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -719,6 +722,12 @@ export function HomeStartingLevels({ studentId }: { studentId: string }) {
   const choices = { ...initialStartingLevels(realms, data.schoolYearLevel), ...edits };
   const ready = everyRealmChosen(realms, choices);
   const placedRealmIds = data.placements.map(({ realmId }) => realmId);
+
+  function fillInLevels(level: number) {
+    setEdits(suggestedStartingLevels(realms, level));
+    setFilledIn(true);
+    levelsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
 
   async function confirmStartingLevels() {
     setSaving(true);
@@ -746,11 +755,11 @@ export function HomeStartingLevels({ studentId }: { studentId: string }) {
       <div className="mt-4 grid gap-4 sm:grid-cols-2"><LoginValue label="Username" value={data.username} /><LoginValue label="Explorer Code" value={data.explorerCode} /></div>
       <p className="mt-3 text-sm text-slate-600">To sign in, {childName} chooses Student, then Home, and enters this username and the 4-digit password you chose.</p>
     </section>
-    <StartingLevelGuide childName={childName} levels={HOME_LEVELS} realms={realms} />
-    <section className="rounded-2xl border border-slate-200 bg-white">
+    <StartingLevelGuide childName={childName} levels={HOME_LEVELS} realms={realms} onUseLevel={fillInLevels} />
+    <section ref={levelsRef} className="scroll-mt-4 rounded-2xl border border-slate-200 bg-white">
       <div className="px-5 pt-5 sm:px-6">
         <h2 className="font-display text-xl font-black">Starting levels</h2>
-        <p className="text-sm text-slate-600">Set each realm separately. The maths area to ask the teacher about is under each name.</p>
+        <p role="status" className="text-sm text-slate-600">{filledIn ? "We've filled these in. If the teacher suggests a different level for an area, change it here." : "Set each realm separately. The maths area to ask the teacher about is under each name."}</p>
       </div>
       <div className="mt-3 divide-y divide-slate-200 border-t border-slate-200">
         {realms.map((realm) => {

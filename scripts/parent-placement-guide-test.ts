@@ -9,6 +9,7 @@ import {
   realmsAboveLevel,
   realmsThatOpen,
   startingLevelsToSave,
+  suggestedStartingLevels,
 } from "@/lib/parent-placement-guide";
 import {
   AUSTRALIAN_STATES,
@@ -151,6 +152,22 @@ check("the calculator waits for every choice, and the first year of school start
   assert.equal(startingLevelFromReport(null, null, "").kind, "incomplete");
   assert.equal(startingLevelFromReport("VIC", 3, "").kind, "incomplete");
   for (const state of AUSTRALIAN_STATES) assert.deepEqual(level(state, 0, ""), { kind: "level", level: 0, checkWithTeacher: false });
+});
+
+check("one suggested level fills in every realm and can be confirmed as it is", () => {
+  const level2 = suggestedStartingLevels(realms, 2);
+  assert.deepEqual(level2, { number: "Year 2", measurement: "Year 2", space: "Year 2", statistics: "Year 2", pattern: NOT_YET, chance: NOT_YET });
+  for (let index = 0; index <= 6; index += 1) {
+    const choices = suggestedStartingLevels(realms, index);
+    assert.ok(everyRealmChosen(realms, choices), `Level ${index}`);
+    for (const realm of realms) assert.ok(choices[realm.realmId] === NOT_YET || realm.levels.includes(choices[realm.realmId]!), `${realm.realmId} Level ${index}`);
+  }
+  // Moving one realm up means the waiting realms need a level.
+  assert.equal(everyRealmChosen(realms, { ...level2, number: "Year 3" }), false);
+});
+
+check("only Victoria asks for a level from the report", () => {
+  for (const state of AUSTRALIAN_STATES) assert.equal(/level/i.test(STATE_REPORTS[state].resultLabel), state === "VIC", state);
 });
 
 check("the teacher message names the child and uses the state's wording", () => {
