@@ -1230,6 +1230,7 @@ export default function LiveClassPanel({
       });
       if (error) {
         console.warn("[LiveClassPanel] Failed to load student timeline", error);
+        return;
       }
       if (!cancelled) {
         setSelectedStudentEvents({

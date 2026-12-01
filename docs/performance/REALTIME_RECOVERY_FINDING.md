@@ -267,3 +267,25 @@ SQL or data changed. Browser class-switch rendering remains on the checklist.
 
 Validation: targeted refresh check and lint, 31/31 critical checks, QA lint and
 diff checks passed. No application build needed for this test-only checkpoint.
+
+## Preserve the student timeline during a failed refresh — 1 December 2026
+
+A mounted React DOM regression reproduced a small error-path bug: after a
+successful student timeline read, an RPC timeout returned null data and the
+panel published an empty timeline. `loadStudentEvents` now returns after logging
+the read error, preserving the last successful timeline for that same class and
+student. Existing class/student identity guards, cleanup, query filters, the
+15-event limit and polling schedule are unchanged. The next successful poll
+replaces the retained rows normally. This does not change saved records,
+completion calculations, permissions or learning content; no migration is needed.
+
+The new assertion failed against the original code and passed after the one-line
+fix. It checks retained rows on failure and a different fresh event on retry;
+existing mounted tests also cover switching students, obsolete responses,
+hidden/inactive tabs and drawer cleanup. This is a DOM harness with simulated
+API responses, not a live browser/network outage test. Retained rows may be stale
+until a successful refresh, as with the main dashboard's existing error handling.
+
+Validation: 31/31 critical checks, targeted mounted drawer regression, targeted
+component/test lint, QA lint, TypeScript and the full production build (including
+prebuild audits) passed. Previous build output was removed only after success.
