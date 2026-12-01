@@ -16,7 +16,8 @@ import { getFogProgress } from "@/lib/fog-progress";
 import type { AssessmentResultProfile } from "@/data/assessments/analysis";
 import { hasSeenLegendUnlockVideo } from "@/lib/legend-video-state";
 import { getProgramWeeks, normalizeWeekList } from "@/lib/program-progress";
-import { formatStudentLevelLabel, SCHOOL_YEAR_LEVEL_OPTIONS } from "@/lib/studentLevelLabel";
+import { nextLevelAfter } from "@/lib/next-level";
+import { formatStudentLevelLabel } from "@/lib/studentLevelLabel";
 import { resolveRealmEntryRoute } from "@/lib/realm-entry";
 import { getRealmTheme, type RealmTheme } from "@/lib/useRealmTheme";
 import MistakeReviewPanel from "@/components/review/MistakeReviewPanel";
@@ -52,12 +53,6 @@ function getLowestRecommendedWeek(profile: AssessmentResultProfile | null) {
 
 function getAssignedReviewWeek(profile: AssessmentResultProfile | null) {
   return profile?.assignedWeek ?? getLowestRecommendedWeek(profile);
-}
-
-function getNextYearLabel(year: string) {
-  const index = YEAR_SEQUENCE.indexOf(year as (typeof YEAR_SEQUENCE)[number]);
-  if (index === -1) return null;
-  return YEAR_SEQUENCE[index + 1] ?? null;
 }
 
 function getRealmHomeRoute(realmId?: string | null): string {
@@ -383,12 +378,11 @@ function ResultsPage() {
   const passedByProgram = previewMode && source === "program_complete";
   const passed = passedByPretest || passedByPosttest || passedByProgram;
   const displayPercent = passedByProgram ? 100 : scorePercent;
-  const nextYear = getNextYearLabel(year);
+  const nextYear = nextLevelAfter(year);
   const nextStudentLevelLabel = nextYear ? formatStudentLevelLabel(nextYear) : null;
   // Passing the post-test starts the next level at Week 1, with no pre-test.
-  const levelAfter = SCHOOL_YEAR_LEVEL_OPTIONS[SCHOOL_YEAR_LEVEL_OPTIONS.findIndex((level) => level === year) + 1];
-  const openedLevelLabel = passedByPosttest && canonicalProgress?.year === levelAfter && isPlacementComplete(canonicalProgress)
-    ? formatStudentLevelLabel(levelAfter)
+  const openedLevelLabel = passedByPosttest && nextYear !== null && canonicalProgress?.year === nextYear && isPlacementComplete(canonicalProgress)
+    ? nextStudentLevelLabel
     : null;
 
   const legend = getLegendForYear(year, legendRealmId);

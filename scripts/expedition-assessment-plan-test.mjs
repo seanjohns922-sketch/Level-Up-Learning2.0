@@ -27,7 +27,7 @@ for(const name of ['Number','Measurement','Space','Pattern','Statistics','Chance
  assert.doesNotMatch(source,/_extension_assessment'/,'Levels 7 and 8 save through the canonical programme, not the old evidence-only path');
 }
 const progress=fs.readFileSync('lib/expedition-assessment-progress.ts','utf8');
-assert.match(progress,/next_working_level:form==='pretest'&&passed&&level===7\?'Year 8':null/,'Passing the Level 7 pre-test moves on to Level 8; Level 8 is the top level');
+assert.match(progress,/next_working_level:form==='pretest'&&passed\?nextLevelAfter\(year\):null/,'Passing the Level 7 pre-test moves on to Level 8; Level 8 is the top level');
 console.log('PASS all six realms at Levels 7 and 8: full/targeted/pass thresholds, failed post-test practice, canonical save integration.');
 
 assert.match(fs.readFileSync('app/program/page.tsx','utf8'), /if \(!legacyProgramMode && !isExpeditionWeek\)/, 'Live cavern week links must render without the old legacy query parameter');

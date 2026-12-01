@@ -347,7 +347,7 @@
     "qa:main-street": "node --no-warnings --experimental-strip-types --experimental-loader ./scripts/typescript-alias-loader.mjs scripts/main-street-audit.mjs",
     "qa:sports": "node --no-warnings --experimental-strip-types --experimental-loader ./scripts/typescript-alias-loader.mjs scripts/sports-test.mjs",
     "qa:swimming": "node --no-warnings --experimental-strip-types --experimental-loader ./scripts/typescript-alias-loader.mjs scripts/swimming-test.mjs",
-    "qa:finish-level": "node --no-warnings --experimental-strip-types --experimental-loader ./scripts/typescript-alias-loader.mjs scripts/finish-level-test.ts",
+    "qa:finish-level": "NEXT_PUBLIC_LEVEL7_LIVE=true node --no-warnings --experimental-strip-types --experimental-loader ./scripts/typescript-alias-loader.mjs scripts/finish-level-test.ts",
     "qa:finish-level-db": "node scripts/finish-level-db-test.mjs",
     "qa:home-realms-not-yet": "node scripts/home-realms-not-yet-db-test.mjs",
     "qa:rex": "node --no-warnings --experimental-strip-types --experimental-loader ./scripts/typescript-alias-loader.mjs scripts/rex-test.mjs",

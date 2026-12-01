@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import type { StudentProgress } from "@/data/progress";
 import { getAllLegends } from "@/data/legends";
+import { LEVEL7_LIVE } from "@/lib/level7-release";
+import { nextLevelAfter } from "@/lib/next-level";
 import { resolveCanonicalNextActivity } from "@/lib/canonical-next-activity";
 import {
   hasCompletedRequiredWeeks,
@@ -12,6 +14,9 @@ import {
   type WeekProgress,
 } from "@/lib/program-progress";
 import { getLastProgramWeek, getProgramWeeks } from "@/lib/program-weeks";
+import { resolveRealmEntryRoute } from "@/lib/realm-entry";
+import { decideDiagnosticPlacement } from "@/lib/whole-maths-diagnostic";
+import { expeditionAccessFromAssessments, EXPEDITION_REALMS } from "@/lib/world3d/expedition-access";
 import { getLiveRealmDefinitions, type LiveRealmId } from "@/lib/realms/realm-registry";
 import { SCHOOL_YEAR_LEVEL_OPTIONS } from "@/lib/studentLevelLabel";
 
@@ -60,6 +65,35 @@ for (const { realmId: realm, levelLabels } of getLiveRealmDefinitions()) {
     assert.deepEqual([next.type, next.week], ["quiz", 2], `${label}: goes back to the missed quiz`);
     levelsChecked += 1;
   }
+}
+
+// 85% leads from every level to the next, up to Level 8.
+assert(LEVEL7_LIVE, "run this with NEXT_PUBLIC_LEVEL7_LIVE=true, as the live site is");
+SCHOOL_YEAR_LEVEL_OPTIONS.forEach((level, index) => {
+  assert.equal(nextLevelAfter(level), SCHOOL_YEAR_LEVEL_OPTIONS[index + 1] ?? null, `${level}: next level`);
+});
+assert.equal(nextLevelAfter("Year 9"), null);
+
+// A pre-test pass leads to the next level's pre-test, and a post-test pass to the level itself.
+for (const realmId of EXPEDITION_REALMS) {
+  for (const level of ["Year 7", "Year 8"]) {
+    const enter = (placementComplete: boolean) => resolveRealmEntryRoute({
+      realmId, introSeen: true, fallbackYear: level, progress: { ...progressFor(level, [], 1), placementComplete },
+    });
+    assert.equal(enter(false), `/pretest?year=${encodeURIComponent(level)}&realm_id=${realmId}`, `${realmId} ${level}: pre-test`);
+    assert.match(enter(true), /^\/world\/expedition/, `${realmId} ${level}: straight in`);
+    const access = expeditionAccessFromAssessments("kid", [], [{ student_id: "kid", realm_id: realmId, working_level: level, is_current: true }]);
+    assert((level === "Year 7" ? access.level7 : access.level8).includes(realmId), `${realmId} ${level}: open to the student`);
+  }
+}
+
+// A diagnostic at 85% goes on to the next level's test, up to Level 8. 84% stops there.
+for (const level of [6, 7, 8]) {
+  const decide = (percent: number) => decideDiagnosticPlacement(`Year ${level}`, [
+    { level: `Year ${level}`, score: percent, total: 100, percent, curriculumCodes: [], questionIds: [] },
+  ], 1, 8);
+  assert.equal(decide(85).shouldProbeNext, level < 8, `diagnostic Level ${level}: 85%`);
+  assert.equal(decide(84).shouldProbeNext, false, `diagnostic Level ${level}: 84%`);
 }
 
 // A passed post-test's RELIQ shows in every realm's collection, which students can open.

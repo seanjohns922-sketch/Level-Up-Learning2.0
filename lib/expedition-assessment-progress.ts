@@ -2,6 +2,7 @@ import type { AssessmentQuestion } from '@/data/assessments/api';
 import { buildExpeditionAssessmentPlan, canStartExpeditionAssessment, type ExpeditionLevel } from '@/lib/expedition-assessment-plan';
 import { assessmentEvidenceMetadata } from '@/lib/assessment-growth';
 import { LEVEL7_LIVE } from '@/lib/level7-release';
+import { nextLevelAfter } from '@/lib/next-level';
 import { LEVEL8_LIVE } from '@/lib/level8-release';
 import { getProgramWeeks, getWeekProgress, hasCompletedRequiredWeeks, readProgramStore } from '@/lib/program-progress';
 import { restoreStudentStateFromServer, saveRealmAssessment, type StudentProgressRealmId } from '@/lib/student-progress-sync';
@@ -33,8 +34,8 @@ export async function saveExpeditionAssessment(level:ExpeditionLevel,studentId:s
   ...(form==='pretest'?{pretest_score:profile.percentage}:{}),status:passed?'PASSED':'ASSIGNED_PROGRAM',
   placement_complete:form==='posttest'||!passed,current_week:assigned,assigned_week:assigned,
   required_weeks:required,optional_weeks:optional,unlocked_legends:prev.unlockedLegends??[],
-  // Passing the Level 7 pre-test moves straight on to Level 8; Level 8 is the top level.
-  next_working_level:form==='pretest'&&passed&&level===7?'Year 8':null,
+  // Passing the Level 7 pre-test leads to the Level 8 pre-test; Level 8 is the top level.
+  next_working_level:form==='pretest'&&passed?nextLevelAfter(year):null,
  },realm);
  await restoreStudentStateFromServer(studentId,realm);
 }

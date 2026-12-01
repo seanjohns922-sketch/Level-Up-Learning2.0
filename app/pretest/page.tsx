@@ -50,6 +50,7 @@ import {
   pretestStartingWeekForPercent,
 } from "@/lib/assessment-rules";
 import { isDemoPreviewMode } from "@/lib/demo-mode";
+import { nextLevelAfter } from "@/lib/next-level";
 import { formatStudentLevelLabel } from "@/lib/studentLevelLabel";
 import { getRealmTheme } from "@/lib/useRealmTheme";
 import { isFirstLevelPretestEnabled, isRealmFirstLevel } from "@/lib/realms/realm-registry";
@@ -76,13 +77,6 @@ const MeasurementExtensionAssessment = dynamic(() => import("@/components/assess
 const NumberExtensionAssessment = dynamic(() => import("@/components/assessment/NumberExtensionAssessment"), { loading: () => <AssessmentLoading realmId="number" /> });
 
 const PRETEST_PASS_THRESHOLD = ASSESSMENT_THRESHOLDS.pretestPassPercent;
-const YEAR_SEQUENCE = ["Prep", "Year 1", "Year 2", "Year 3", "Year 4", "Year 5", "Year 6"] as const;
-
-function getNextYearLabel(year: string) {
-  const index = YEAR_SEQUENCE.indexOf(year as (typeof YEAR_SEQUENCE)[number]);
-  if (index === -1) return null;
-  return YEAR_SEQUENCE[index + 1] ?? null;
-}
 
 function getLowestRecommendedWeek(recommendedWeeks: number[] | undefined) {
   if (!recommendedWeeks?.length) return undefined;
@@ -744,7 +738,7 @@ function PretestPage() {
     });
     const prev = canonicalProgress;
     const prevUnlocked = prev?.unlockedLegends ?? [];
-    const nextYear = getNextYearLabel(year);
+    const nextYear = nextLevelAfter(year);
     const baselineOnly = isGroundBaseline(progressRealmId, year);
     const passed = !baselineOnly && profile.percentage >= PRETEST_PASS_THRESHOLD;
     const diagnosticRequiredWeeks = normalizeWeekList(profile.recommendedWeeks, progressRealmId, year);

@@ -1,6 +1,6 @@
 // Disposable PostgreSQL only: no production connection, credentials or students.
-// Checks 20261201170000_finish_level.sql, then 20261202090000_next_level_without_pretest.sql on top
-// of it, with the live functions that save a test.
+// Checks 20261201170000_finish_level.sql, 20261202090000_next_level_without_pretest.sql and
+// 20261202120000_level6_pretest_continues.sql, in that order, with the live functions that save a test.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
@@ -93,6 +93,10 @@ SELECT ok((SELECT NOT placement_complete FROM student_realm_progress WHERE stude
 SELECT place(20, 'number', 'Year 6', '[1]', false), place(20, 'number', 'Year 7');
 UPDATE student_realm_progress SET status = 'PASSED', posttest_score = 90 WHERE student_id = kid(20) AND working_level = 'Year 6';
 UPDATE student_realm_progress SET placement_complete = false WHERE student_id = kid(20) AND is_current;
+-- At Level 6: 21 passed the pre-test and waited, 22 scored 84%, 23 is part way through, 24 passed it but has Level 7 work.
+SELECT place(21, 'space', 'Year 6'), place(22, 'space', 'Year 6'), place(23, 'space', 'Year 6'), place(24, 'space', 'Year 6'), place(24, 'space', 'Year 7', '[4]', false);
+SELECT sit(21, 'space', 'Year 6', 'pretest', 85), sit(22, 'space', 'Year 6', 'pretest', 84), sit(24, 'space', 'Year 6', 'pretest', 100);
+UPDATE student_realm_progress SET unlocked_legends = '["kept"]' WHERE student_id = kid(21);
 `;
 
 const tests = `
@@ -112,6 +116,12 @@ SELECT ok(level_of(1, 'number') = 'Year 1' AND level_of(2, 'number') = 'Year 2' 
 SELECT ok(started(1, 'number') AND started(3, 'number') AND started(6, 'space') AND started(7, 'number') AND started(9, 'number'), 'they start at Week 1');
 SELECT ok((SELECT NOT placement_complete FROM student_realm_progress WHERE student_id = kid(4) AND is_current), 'a new student who passes a pre-test still takes the next one');
 SELECT ok(level_of(20, 'number') = 'Year 7' AND (SELECT NOT placement_complete FROM student_realm_progress WHERE student_id = kid(20) AND is_current), 'a reopened pre-test stays open');
+-- A Level 6 pre-test pass goes on to the Level 7 pre-test. Other Level 6 students stay where they were.
+SELECT ok(level_of(21, 'space') = 'Year 7' AND (SELECT NOT placement_complete AND program_key = 'year7-starpath' AND unlocked_legends = '["kept"]'
+  FROM student_realm_progress WHERE student_id = kid(21) AND is_current), 'waiting on a Level 6 pre-test');
+SELECT ok(level_of(22, 'space') = 'Year 6' AND level_of(23, 'space') = 'Year 6', 'other Level 6 students');
+SELECT ok(level_of(24, 'space') = 'Year 7' AND (SELECT placement_complete AND required_weeks = '[4]'
+  FROM student_realm_progress WHERE student_id = kid(24) AND is_current), 'earlier Level 7 work is kept');
 SELECT ok(NOT EXISTS (SELECT 1 FROM before_fix b LEFT JOIN student_realm_progress p USING (id)
   WHERE b.placement_complete AND (p.status, p.posttest_score, p.pretest_score, p.required_weeks, p.assigned_week, p.placement_complete)
     IS DISTINCT FROM (b.status, b.posttest_score, b.pretest_score, b.required_weeks, b.assigned_week, b.placement_complete)
@@ -151,6 +161,22 @@ SELECT ok(level_of(11, 'number') = 'Year 3' AND (SELECT count(*) = 3 FROM studen
 SELECT place(13, 'number', 'Year 3');
 SELECT sit(13, 'number', 'Year 3', 'pretest', 90, 'Year 4');
 SELECT ok(level_of(13, 'number') = 'Year 4' AND (SELECT NOT placement_complete FROM student_realm_progress WHERE student_id = kid(13) AND is_current), 'pre-test pass');
+-- From Level 6 they go on to 7, then 8, in every realm. A post-test there needs no new test (checked above).
+DO $$ DECLARE realm text; BEGIN
+  FOREACH realm IN ARRAY ARRAY['number','measurement','space','statistics','pattern','chance'] LOOP
+    PERFORM place(14, realm, 'Year 6');
+    PERFORM sit(14, realm, 'Year 6', 'pretest', 85, 'Year 7');
+    PERFORM ok(level_of(14, realm) = 'Year 7' AND (SELECT NOT placement_complete FROM student_realm_progress
+      WHERE student_id = kid(14) AND realm_id = realm AND is_current), realm || ': Level 7 pre-test is next');
+    PERFORM sit(14, realm, 'Year 7', 'pretest', 85, 'Year 8');
+    PERFORM ok(level_of(14, realm) = 'Year 8' AND (SELECT NOT placement_complete FROM student_realm_progress
+      WHERE student_id = kid(14) AND realm_id = realm AND is_current), realm || ': Level 8 pre-test is next');
+    PERFORM sit(14, realm, 'Year 8', 'pretest', 40);
+    PERFORM ok(level_of(14, realm) = 'Year 8' AND (SELECT placement_complete AND
+      jsonb_array_length(required_weeks) = realm_program_week_count(realm, 'Year 8') FROM student_realm_progress
+      WHERE student_id = kid(14) AND realm_id = realm AND is_current), realm || ': starts Level 8');
+  END LOOP;
+END $$;
 SELECT sit(13, 'number', 'Year 4', 'pretest', 40);
 SELECT ok(level_of(13, 'number') = 'Year 4' AND (SELECT placement_complete FROM student_realm_progress WHERE student_id = kid(13) AND is_current), 'pre-test sets the level');
 
@@ -207,9 +233,12 @@ try {
   docker(psql, between);
   docker(psql, migration('20261202090000_next_level_without_pretest'));
   docker(psql, migration('20261202090000_next_level_without_pretest'));
-  // Pasting both again, in order, must be safe too.
+  docker(psql, migration('20261202120000_level6_pretest_continues'));
+  docker(psql, migration('20261202120000_level6_pretest_continues'));
+  // Pasting all three again, in order, must be safe too.
   docker(psql, migration('20261201170000_finish_level'));
   docker(psql, migration('20261202090000_next_level_without_pretest'));
+  docker(psql, migration('20261202120000_level6_pretest_continues'));
   docker(psql, tests);
   console.log('Finishing a level (database) passed: waiting students, all six realms, late copies, week access and permissions.');
 } finally {
