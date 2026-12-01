@@ -323,3 +323,22 @@ was a harness setup correction, not an application defect.
 Validation: mounted diagnostic regression, targeted/QA lint, all 31 critical
 checks and diff checks passed. Only tests/documentation changed; no application
 build or migration was needed for this checkpoint.
+
+## Dashboard refresh bursts and failure recovery — 2 December 2026
+
+Extended the executable dashboard loader regression with initial, unchanged,
+failed and recovered background refreshes. During each round, 100 overlapping
+refresh calls share the same in-flight promise: one roster request, one request
+per canonical realm and one independent activity request. Equal response arrays
+retain their existing state references, preserving downstream memoization.
+A failed realm plus failed activity read preserves the prior complete snapshots;
+a later successful round clears the progress error and publishes changed progress.
+
+No application behaviour changed. The test executes the actual loader against
+controlled promises, not real network requests. It verifies one dashboard's
+request coalescing and state publication; 100 calls are not 100 users or proof
+of throughput, browser speed or hosted capacity. The 10,000-user gate stays open.
+
+Validation: targeted loader regression/lint, QA lint, all 31 critical checks and
+diff checks passed. Tests/documentation only; no application build or migration
+was required for this checkpoint.

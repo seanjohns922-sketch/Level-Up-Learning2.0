@@ -88,6 +88,44 @@ function harness() {
   h.reads[1].resolve({ data: [{ student_id: 'student-a' }], error: null }); await first;
   assert.equal(h.state.activity.length, 1, 'progress failure does not discard independent live status');
 }
+{
+  // Repeated background reads should preserve successful state, recover after
+  // failures and reuse equal arrays so expensive student calculations stay cached.
+  const h = harness();
+  async function refreshRound({ initial = false, failProgress = false, failActivity = false, level = 'Year 3' } = {}) {
+    const readStart = h.reads.length, realmStart = h.realms.length;
+    const work = h.load('a', !initial);
+    for (let i = 0; i < 100; i++) assert.strictEqual(h.load('a', true), work);
+    assert.equal(h.reads.length, readStart + 1, 'A refresh burst starts only one roster read');
+    h.reads[readStart].resolve({ data: [{ id: 'student-a' }], error: null }); await settle();
+    assert.equal(h.realms.length, realmStart + 6, 'Each realm is read once for the whole refresh burst');
+    for (const request of h.realms.slice(realmStart)) {
+      if (failProgress && request.realm === 'number') request.reject(Error('Synthetic progress timeout'));
+      else request.resolve([{ student_id: 'student-a', realm_id: request.realm, year: level }]);
+    }
+    h.reads[readStart + 1].resolve(failActivity
+      ? { data: null, error: { message: 'Synthetic activity timeout' } }
+      : { data: [{ student_id: 'student-a', event_type: 'lesson_started' }], error: null });
+    await work;
+    assert.equal(h.reads.length, readStart + 2, 'The burst starts only one independent activity read');
+  }
+  await refreshRound({ initial: true });
+  const previous = { ...h.state };
+  await refreshRound();
+  assert.strictEqual(h.state.students, previous.students, 'Unchanged roster retains identity');
+  assert.strictEqual(h.state.progress, previous.progress, 'Unchanged canonical progress retains identity');
+  assert.strictEqual(h.state.activity, previous.activity, 'Unchanged activity retains identity');
+  await refreshRound({ failProgress: true, failActivity: true, level: 'Year 4' });
+  assert.strictEqual(h.state.progress, previous.progress, 'A partial realm failure never replaces the last complete progress snapshot');
+  assert.strictEqual(h.state.activity, previous.activity, 'Activity timeout retains last successful status');
+  assert.equal(h.state.error, 'Synthetic progress timeout');
+  assert.equal(h.state.loading, false);
+  await refreshRound({ level: 'Year 4' });
+  assert.equal(h.state.error, null, 'A successful retry clears the progress error');
+  assert(h.state.progress.every(row => row.year === 'Year 4'), 'Retry publishes genuinely fresh progress');
+  assert.notStrictEqual(h.state.progress, previous.progress);
+  assert.strictEqual(h.state.activity, previous.activity, 'Unchanged independent activity still avoids recalculation');
+}
 assert(!source.includes('fetchLiveClassEvents'), 'unused paginated event history must not return to roster load');
 assert(source.includes('progressLoading={progressLoading}'));
 assert(source.includes('progressAvailable={!progressLoading && !progressLoadError}'));
