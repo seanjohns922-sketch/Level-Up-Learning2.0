@@ -3,6 +3,7 @@ import { mock } from 'node:test';
 import fs from 'node:fs';
 import ts from 'typescript';
 import { createCoalescedRefresh } from '../lib/coalesced-refresh.ts';
+import { createLiveClassEventReader } from '../lib/live-class-events.ts';
 
 mock.timers.enable({ apis: ['Date', 'setTimeout'], now: 0 });
 const settle = async () => { for (let i = 0; i < 5; i++) await Promise.resolve(); };
@@ -129,6 +130,89 @@ try {
   cleanup(); ready();
   mock.timers.tick(30000); await settle();
   assert.equal(reads, readsBeforeHidden + 1, 'cleanup cancels pending reads and ignores late readiness');
+  // Combine the real reader and panel wiring: a late commit older than the
+  // cached head cannot be recovered by an incremental read alone. No database
+  // writes or network are involved; this is not a mounted-browser test.
+  const head = { id: 'head', created_at: '2026-01-02T00:00:00Z' };
+  const gap = { id: 'gap', created_at: '2026-01-01T00:00:00Z' };
+  let stored = [head];
+  let published = null;
+  let completedReads = 0;
+  let pageReads = 0;
+  const chain = data => {
+    const query = { then: (resolve, reject) => Promise.resolve({ data, error: null }).then(resolve, reject) };
+    for (const method of ['select', 'eq', 'in', 'order', 'limit']) query[method] = () => query;
+    return query;
+  };
+  const client = {
+    from: () => chain([head]),
+    rpc: (name, args) => {
+      assert.equal(name, 'get_live_class_compact_event_page_secure');
+      assert.equal(args.p_class_id, 'test-class');
+      assert.deepEqual(args.p_student_ids, ['test-student']);
+      assert.equal(args.p_after_id, null, 'reconciliation restarts before the cached head');
+      pageReads++;
+      return chain([...stored]);
+    },
+  };
+  const realReader = createLiveClassEventReader(client, {
+    classId: 'test-class', studentIds: ['test-student'], compact: true,
+  });
+  const untilRead = async expected => {
+    for (let i = 0; i < 100 && completedReads < expected; i++) await Promise.resolve();
+    assert.equal(completedReads, expected, 'scheduled read completes without advancing the polling clock');
+  };
+  const combinedEnv = {
+    ...env,
+    eventReader: realReader,
+    loadEvents: async () => {
+      const result = await realReader.read();
+      assert.equal(result.error, null);
+      published = result.data;
+      completedReads++;
+    },
+  };
+  visible = 'visible';
+  const combinedCleanup = new Function(...Object.keys(combinedEnv), 'let cancelled = false, connectedBefore = false, streamReady = false, reconcileOnVisible = false, intervalId, channel;\n' + compiled)(...Object.values(combinedEnv));
+  try {
+    await untilRead(1);
+    assert.deepEqual(published, [head]);
+    statusCallback('SUBSCRIBED');
+    stored = [gap, head]; // commit during the notification gap, with an older timestamp
+    assert.deepEqual((await realReader.read()).data, [head], 'unchanged head alone misses the late commit');
+    ready();
+    await untilRead(2);
+    assert.deepEqual(published, [gap, head], 'actual readiness wiring reconciles the missed saved event');
+    assert.equal(pageReads, 2);
+
+    const offline = { id: 'offline', created_at: '2026-01-01T12:00:00Z' };
+    visible = 'hidden';
+    statusCallback('CHANNEL_ERROR');
+    stored = [gap, offline, head];
+    statusCallback('SUBSCRIBED'); ready();
+    await settle();
+    assert.equal(completedReads, 2, 'hidden recovery performs no history read');
+    visible = 'visible'; listeners.get('visibilitychange')();
+    await untilRead(3);
+    assert.deepEqual(published, stored, 'visibility recovery includes the missed older event exactly once');
+    assert.equal(new Set(published.map(row => row.id)).size, published.length);
+
+    combinedEnv.activeRef.current = false;
+    statusCallback('CHANNEL_ERROR'); statusCallback('SUBSCRIBED'); ready();
+    await settle();
+    assert.equal(completedReads, 3, 'inactive dashboard does not reconcile until resumed');
+    combinedEnv.activeRef.current = true;
+    combinedEnv.resumeRef.current();
+    await untilRead(4);
+    assert.deepEqual(published, stored);
+  } finally {
+    combinedCleanup();
+  }
+  ready();
+  mock.timers.tick(30000); await settle();
+  assert.equal(completedReads, 4, 'unmounted panel cannot publish another snapshot');
+  await assert.rejects(() => realReader.read(), /cancelled/);
+  console.log('PASS: actual panel readiness/visibility/resume wiring recovers older missed commits through the real event reader.');
   console.log('PASS: burst coalescing, no overlapping reads, trailing freshness, errors, cleanup and visible-tab wiring.');
 } finally {
   refresh.dispose();

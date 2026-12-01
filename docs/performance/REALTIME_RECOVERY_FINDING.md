@@ -227,3 +227,25 @@ local login session remain as test fixtures; no canonical completion records,
 production data or hosted settings changed. No migration or application change
 is needed for this evidence. Browser scheduler/recovery validation remains open.
 Evidence: [full sanitized result](socket-reconnect-2026-12-01.json).
+
+## Combined panel/reader regression — 1 December 2026
+
+Extended `qa:live-class-refresh` to execute the actual panel subscription wiring
+with the real `createLiveClassEventReader` and coalescer together. Previously,
+the wiring test counted invalidations while reader correctness was checked
+separately. The new synthetic query transport reproduces a late commit older
+than an already cached head: an ordinary incremental read demonstrably misses
+it, then the panel's Postgres readiness callback recovers it without advancing
+the polling clock. Hidden-tab reconnect defers the read until visibility returns;
+inactive-panel recovery waits for resume. Published rows include the missed
+markers exactly once, and cleanup prevents further publication and disposes the
+reader. Existing application behaviour is unchanged.
+
+This deterministic regression uses simulated query responses, not a mounted
+browser or database connection. It does not replace the failed raw-notification
+check or certify realtime delivery, rendering latency, permissions or capacity.
+Actual browser/device verification remains open. No migration or database writes.
+
+Validation: 31/31 critical checks, targeted refresh/event-reader checks, targeted
+test lint, QA lint and diff checks passed. Only tests/documentation changed; the
+application build was not rerun for this checkpoint.

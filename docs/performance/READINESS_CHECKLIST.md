@@ -54,7 +54,10 @@ realm-lock state restoration passed. With user-approved temporary local policies
 automatic socket rejoin and missed-event recovery passed, but the unchanged test
 failed overall on the first notification before stream readiness (11/12 checks).
 Original policies were restored. Browser scheduler validation remains open; see
-the [recovery report](REALTIME_RECOVERY_FINDING.md).
+the [recovery report](REALTIME_RECOVERY_FINDING.md). A combined regression now
+executes actual panel wiring with the real event reader to verify recovery of
+older missed commits at stream readiness, visibility return and panel resume.
+This uses simulated responses; it does not complete browser validation.
 
 - [ ] Test whole synthetic student journeys through real authenticated APIs:
   lesson/quiz/pre/post completion, diagnostic resume, rewards and progress reload.
