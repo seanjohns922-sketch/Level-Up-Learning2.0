@@ -302,3 +302,24 @@ view until a successful retry, instead of displaying an incomplete snapshot.
 Validation: targeted placement loading/race checks, 31/31 critical checks,
 targeted/QA lint, TypeScript and full production build including prebuild audits
 passed. Previous build output was removed only after success.
+
+## Mounted diagnostic class/session races — 1 December 2026
+
+Extended the existing diagnostic refresh DOM regression with delayed, class-scoped
+responses. After switching classes, the current Mid session loads first; an old
+End-session result and old live/diagnostic failures then arrive. The rendered
+current session and both views remain unchanged. A separate current-session
+lookup failure clears the prior class session, shows the existing alert and
+leaves the Open Session button disabled. Existing polling overlap, hidden-tab,
+roster stability and cleanup assertions remain in the same check.
+
+No application changes were needed. These are mounted React tests with synthetic
+read responses; no session-opening RPC, database change, live school data or
+browser/device measurement is involved. This verifies the existing error path,
+not session-write correctness or concurrent capacity. The test initially required
+selecting the Run diagnostic tab before inspecting its session controls; that
+was a harness setup correction, not an application defect.
+
+Validation: mounted diagnostic regression, targeted/QA lint, all 31 critical
+checks and diff checks passed. Only tests/documentation changed; no application
+build or migration was needed for this checkpoint.

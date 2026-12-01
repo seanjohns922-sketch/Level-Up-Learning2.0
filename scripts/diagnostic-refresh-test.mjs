@@ -5,21 +5,23 @@ import { domHarness } from './test-support/react-dom-harness.mjs';
 mock.timers.enable({ apis: ['Date', 'setTimeout'], now: 0 });
 const pending = { live: [], diagnostic: [] };
 const counts = { live: 0, diagnostic: 0, tests: 0 };
-const read = kind => { counts[kind]++; return new Promise(resolve => pending[kind].push(resolve)); };
+const read = (kind, classId) => { counts[kind]++; return new Promise((resolve, reject) => pending[kind].push({ classId, resolve, reject })); };
+let deferSessions = false;
+const sessions = [];
 const h = domHarness({
   '@/lib/supabase': { supabase: {} },
   '@/lib/live-class-attempts': { fetchLiveClassAttempts: async () => { counts.tests++; return { data: [], error: null }; } },
   '@/lib/whole-maths-diagnostic-client': {
-    fetchTeacherDiagnostics: () => read('diagnostic'),
-    fetchTeacherLiveMathsProgression: () => read('live'),
-    fetchDiagnosticSchoolSession: async () => null,
+    fetchTeacherDiagnostics: classId => read('diagnostic', classId),
+    fetchTeacherLiveMathsProgression: classId => read('live', classId),
+    fetchDiagnosticSchoolSession: classId => deferSessions ? new Promise((resolve, reject) => sessions.push({ classId, resolve, reject })) : Promise.resolve(null),
   },
 });
 const props = { selectedClass: { id: 'class-a', name: 'Class A' }, students: [
   { id: 'a', display_name: 'Amy' }, { id: 'b', display_name: 'Ben' },
 ] };
 const finish = async () => h.act(async () => {
-  for (const kind of ['live', 'diagnostic']) pending[kind].splice(0).forEach(resolve => resolve([]));
+  for (const kind of ['live', 'diagnostic']) pending[kind].splice(0).forEach(request => request.resolve([]));
 });
 const visibility = async value => h.act(async () => {
   Object.defineProperty(h.document, 'visibilityState', { configurable: true, value });
@@ -64,5 +66,42 @@ try {
   mock.timers.tick(30000);
   await h.flushTimers();
   assert.deepEqual(counts, disposed, 'Class cleanup cancels queued reads from the previous class');
+  // Exercise mounted class switches with both stale failures and a stale open
+  // session. Real UI setters and effect cleanup run; RPC responses are synthetic.
+  deferSessions = true;
+  const completeClass = (classId, session, failure = false) => h.act(async () => {
+    for (const kind of ['live', 'diagnostic']) {
+      for (const request of pending[kind].filter(row => row.classId === classId)) {
+        if (failure) request.reject(Error('Synthetic old-class read failure'));
+        else request.resolve([]);
+      }
+    }
+    for (const request of sessions.filter(row => row.classId === classId)) request.resolve(session);
+  });
+  const session = checkpoint => ({ id: checkpoint + '-session', checkpoint, opened_at: new Date(0).toISOString(), closes_at: new Date(7200000).toISOString() });
+  await h.render(Panel, { ...props, selectedClass: { id: 'old', name: 'Old class' } });
+  await h.render(Panel, { ...props, selectedClass: { id: 'current', name: 'Current class' } });
+  await completeClass('current', session('mid'));
+  const selectView = label => h.click([...h.document.querySelectorAll('button')].find(button => button.textContent === label));
+  await selectView('Run diagnostic');
+  assert(h.document.body.textContent.includes('Mid diagnostic session open'));
+  await completeClass('old', session('end'), true);
+  assert(h.document.body.textContent.includes('Mid diagnostic session open'), 'Old open-session response cannot replace the current session');
+  assert(!h.document.body.textContent.includes('End diagnostic session open'));
+  await selectView('Live progression');
+  assert(!h.document.body.textContent.includes('Live progression could not be loaded'), 'Old failure cannot replace current live results');
+  await selectView('Run diagnostic');
+  assert(!h.document.body.textContent.includes('Diagnostic results could not be loaded'), 'Old failure cannot replace current diagnostic results');
+
+  await h.render(Panel, { ...props, selectedClass: { id: 'unavailable', name: 'Unavailable class' } });
+  await h.act(async () => {
+    for (const kind of ['live', 'diagnostic']) pending[kind].filter(row => row.classId === 'unavailable').forEach(row => row.resolve([]));
+    sessions.find(row => row.classId === 'unavailable').reject(Error('Synthetic session timeout'));
+  });
+  assert(!h.document.body.textContent.includes('diagnostic session open'), 'Unavailable session cannot retain another class session');
+  const openSession = [...h.document.querySelectorAll('button')].find(button => /Open .* for 2 hours/.test(button.textContent));
+  assert(openSession?.disabled, 'Unknown session state prevents opening a session from incomplete data');
+  assert(h.document.querySelector('[role="alert"]'), 'Session failure is visible to the teacher');
+  await h.render(Panel, { selectedClass: null, students: [] });
   console.log('PASS diagnostic refresh overlap, trailing reconciliation, stable roster, hidden-tab pause, immediate resume and class cleanup.');
 } finally { await h.close(); mock.timers.reset(); }
