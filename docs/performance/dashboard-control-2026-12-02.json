@@ -1,0 +1,761 @@
+{
+  "at": "2026-12-02T00:04:31.455Z",
+  "workloadStartedAt": "2026-12-02T00:03:30.836Z",
+  "eventMode": "compact",
+  "attemptPageSize": 1000,
+  "attemptMode": "direct",
+  "dashboardConcurrency": 6,
+  "readTimingScope": "Source timings exclude queue wait; whole dashboard refresh includes queue wait.",
+  "dashboardChecks": [
+    {
+      "historyCounts": [
+        1609,
+        516,
+        1032
+      ],
+      "refreshes": 3,
+      "observedNewEvents": 50,
+      "finalRowCounts": [
+        25,
+        3075,
+        1609,
+        516,
+        1032,
+        25
+      ]
+    },
+    {
+      "historyCounts": [
+        1631,
+        523,
+        1046
+      ],
+      "refreshes": 3,
+      "observedNewEvents": 50,
+      "finalRowCounts": [
+        25,
+        3078,
+        1631,
+        523,
+        1046,
+        25
+      ]
+    },
+    {
+      "historyCounts": [
+        1622,
+        520,
+        1040
+      ],
+      "refreshes": 3,
+      "observedNewEvents": 50,
+      "finalRowCounts": [
+        25,
+        3080,
+        1622,
+        520,
+        1040,
+        25
+      ]
+    },
+    {
+      "historyCounts": [
+        1614,
+        518,
+        1036
+      ],
+      "refreshes": 3,
+      "observedNewEvents": 50,
+      "finalRowCounts": [
+        25,
+        3079,
+        1614,
+        518,
+        1036,
+        25
+      ]
+    }
+  ],
+  "dashboardMode": "six-source periodic refresh with production compact incremental event reader; no realtime subscription",
+  "expectedNewEvents": 200,
+  "clientProfile": {
+    "eventLoopDelayP99Ms": 12,
+    "eventLoopDelayMaxMs": 54,
+    "eventLoopUtilization": 0.02607605705718727
+  },
+  "scenario": "dashboard-mixed",
+  "restRoute": "gateway",
+  "loginRampSeconds": 0,
+  "students": 100,
+  "teachers": 4,
+  "durationSeconds": 61,
+  "requests": 1288,
+  "requestUnits": "student/auth HTTP requests plus overlapping logical dashboard source and refresh timings; not an HTTP total",
+  "snapshotHttpRequests": 179,
+  "failedRequests": 0,
+  "verifiedPresenceStudents": 100,
+  "verifiedActivityWrites": 200,
+  "failures": [],
+  "endpoints": [
+    {
+      "name": "teacher_login",
+      "timings": {
+        "headersMs": {
+          "samples": 4,
+          "p95": 277,
+          "p99": 277,
+          "max": 277
+        },
+        "upstreamMs": {
+          "samples": 4,
+          "p95": 260,
+          "p99": 260,
+          "max": 260
+        },
+        "proxyMs": {
+          "samples": 4,
+          "p95": 17,
+          "p99": 17,
+          "max": 17
+        }
+      },
+      "requests": 4,
+      "failedRequests": 0,
+      "p95Ms": 277,
+      "p99Ms": 277,
+      "maximumMs": 277
+    },
+    {
+      "name": "student_login_lookup",
+      "timings": {
+        "headersMs": {
+          "samples": 100,
+          "p95": 1451,
+          "p99": 1559,
+          "max": 1762
+        },
+        "upstreamMs": {
+          "samples": 100,
+          "p95": 1386,
+          "p99": 1506,
+          "max": 1685
+        },
+        "proxyMs": {
+          "samples": 100,
+          "p95": 3,
+          "p99": 9,
+          "max": 19
+        }
+      },
+      "requests": 100,
+      "failedRequests": 0,
+      "p95Ms": 1451,
+      "p99Ms": 1559,
+      "maximumMs": 1762
+    },
+    {
+      "name": "get_student_runtime_context_secure",
+      "timings": {
+        "headersMs": {
+          "samples": 100,
+          "p95": 796,
+          "p99": 1059,
+          "max": 1164
+        },
+        "upstreamMs": {
+          "samples": 100,
+          "p95": 790,
+          "p99": 1043,
+          "max": 1152
+        },
+        "proxyMs": {
+          "samples": 100,
+          "p95": 3,
+          "p99": 4,
+          "max": 5
+        }
+      },
+      "requests": 100,
+      "failedRequests": 0,
+      "p95Ms": 796,
+      "p99Ms": 1059,
+      "maximumMs": 1164
+    },
+    {
+      "name": "dashboard_live_activity",
+      "timings": {
+        "headersMs": null,
+        "upstreamMs": null,
+        "proxyMs": null
+      },
+      "requests": 12,
+      "failedRequests": 0,
+      "p95Ms": 1308,
+      "p99Ms": 1308,
+      "maximumMs": 1308
+    },
+    {
+      "name": "dashboard_daily_activity",
+      "timings": {
+        "headersMs": null,
+        "upstreamMs": null,
+        "proxyMs": null
+      },
+      "requests": 12,
+      "failedRequests": 0,
+      "p95Ms": 1575,
+      "p99Ms": 1575,
+      "maximumMs": 1575
+    },
+    {
+      "name": "upsert_live_student_activity_secure",
+      "timings": {
+        "headersMs": {
+          "samples": 100,
+          "p95": 613,
+          "p99": 777,
+          "max": 920
+        },
+        "upstreamMs": {
+          "samples": 100,
+          "p95": 610,
+          "p99": 773,
+          "max": 913
+        },
+        "proxyMs": {
+          "samples": 100,
+          "p95": 2,
+          "p99": 5,
+          "max": 9
+        }
+      },
+      "requests": 100,
+      "failedRequests": 0,
+      "p95Ms": 613,
+      "p99Ms": 777,
+      "maximumMs": 920
+    },
+    {
+      "name": "dashboard_quiz_attempts",
+      "timings": {
+        "headersMs": null,
+        "upstreamMs": null,
+        "proxyMs": null
+      },
+      "requests": 12,
+      "failedRequests": 0,
+      "p95Ms": 1072,
+      "p99Ms": 1072,
+      "maximumMs": 1072
+    },
+    {
+      "name": "get_student_activity_daily_secure",
+      "timings": {
+        "headersMs": {
+          "samples": 200,
+          "p95": 428,
+          "p99": 571,
+          "max": 897
+        },
+        "upstreamMs": {
+          "samples": 200,
+          "p95": 416,
+          "p99": 567,
+          "max": 892
+        },
+        "proxyMs": {
+          "samples": 200,
+          "p95": 2,
+          "p99": 4,
+          "max": 14
+        }
+      },
+      "requests": 200,
+      "failedRequests": 0,
+      "p95Ms": 428,
+      "p99Ms": 571,
+      "maximumMs": 897
+    },
+    {
+      "name": "touch_live_student_presence_secure",
+      "timings": {
+        "headersMs": {
+          "samples": 200,
+          "p95": 345,
+          "p99": 477,
+          "max": 517
+        },
+        "upstreamMs": {
+          "samples": 200,
+          "p95": 343,
+          "p99": 474,
+          "max": 513
+        },
+        "proxyMs": {
+          "samples": 200,
+          "p95": 1,
+          "p99": 3,
+          "max": 6
+        }
+      },
+      "requests": 200,
+      "failedRequests": 0,
+      "p95Ms": 345,
+      "p99Ms": 477,
+      "maximumMs": 517
+    },
+    {
+      "name": "dashboard_assessments",
+      "timings": {
+        "headersMs": null,
+        "upstreamMs": null,
+        "proxyMs": null
+      },
+      "requests": 12,
+      "failedRequests": 0,
+      "p95Ms": 2111,
+      "p99Ms": 2111,
+      "maximumMs": 2111
+    },
+    {
+      "name": "dashboard_lesson_attempts",
+      "timings": {
+        "headersMs": null,
+        "upstreamMs": null,
+        "proxyMs": null
+      },
+      "requests": 12,
+      "failedRequests": 0,
+      "p95Ms": 1889,
+      "p99Ms": 1889,
+      "maximumMs": 1889
+    },
+    {
+      "name": "upsert_student_activity_daily_secure",
+      "timings": {
+        "headersMs": {
+          "samples": 200,
+          "p95": 241,
+          "p99": 342,
+          "max": 444
+        },
+        "upstreamMs": {
+          "samples": 200,
+          "p95": 238,
+          "p99": 339,
+          "max": 438
+        },
+        "proxyMs": {
+          "samples": 200,
+          "p95": 1,
+          "p99": 2,
+          "max": 2
+        }
+      },
+      "requests": 200,
+      "failedRequests": 0,
+      "p95Ms": 241,
+      "p99Ms": 343,
+      "maximumMs": 444
+    },
+    {
+      "name": "insert_live_activity_event_secure",
+      "timings": {
+        "headersMs": {
+          "samples": 200,
+          "p95": 224,
+          "p99": 274,
+          "max": 301
+        },
+        "upstreamMs": {
+          "samples": 200,
+          "p95": 223,
+          "p99": 268,
+          "max": 292
+        },
+        "proxyMs": {
+          "samples": 200,
+          "p95": 1,
+          "p99": 2,
+          "max": 3
+        }
+      },
+      "requests": 200,
+      "failedRequests": 0,
+      "p95Ms": 224,
+      "p99Ms": 274,
+      "maximumMs": 301
+    },
+    {
+      "name": "dashboard_events_initial",
+      "timings": {
+        "headersMs": null,
+        "upstreamMs": null,
+        "proxyMs": null
+      },
+      "requests": 4,
+      "failedRequests": 0,
+      "p95Ms": 2406,
+      "p99Ms": 2406,
+      "maximumMs": 2406
+    },
+    {
+      "name": "dashboard_refresh",
+      "timings": {
+        "headersMs": null,
+        "upstreamMs": null,
+        "proxyMs": null
+      },
+      "requests": 12,
+      "failedRequests": 0,
+      "p95Ms": 2407,
+      "p99Ms": 2407,
+      "maximumMs": 2407
+    },
+    {
+      "name": "dashboard_events_incremental",
+      "timings": {
+        "headersMs": null,
+        "upstreamMs": null,
+        "proxyMs": null
+      },
+      "requests": 8,
+      "failedRequests": 0,
+      "p95Ms": 199,
+      "p99Ms": 199,
+      "maximumMs": 199
+    },
+    {
+      "name": "get_live_student_activity_secure",
+      "timings": {
+        "headersMs": {
+          "samples": 100,
+          "p95": 159,
+          "p99": 169,
+          "max": 185
+        },
+        "upstreamMs": {
+          "samples": 100,
+          "p95": 151,
+          "p99": 168,
+          "max": 179
+        },
+        "proxyMs": {
+          "samples": 100,
+          "p95": 1,
+          "p99": 2,
+          "max": 4
+        }
+      },
+      "requests": 100,
+      "failedRequests": 0,
+      "p95Ms": 159,
+      "p99Ms": 169,
+      "maximumMs": 185
+    }
+  ],
+  "workloadVersion": "production-attempt-pagination-v4-page-sizes",
+  "scheduling": "Closed-loop journeys: each operation completes before its sleep; not a fixed arrival-rate or 10,000-user test",
+  "preliminaryGatePassed": false,
+  "exclusions": [
+    "canonical lesson/assessment completion and retry integrity",
+    "realtime delivery",
+    "browser/iPad rendering",
+    "production-equivalent cloud resources",
+    "long soak"
+  ],
+  "journalChecks": [
+    {
+      "round": 0,
+      "students": 100,
+      "acknowledgedActivity": 200,
+      "acknowledgedEvents": 200,
+      "unacknowledgedIntents": 0
+    }
+  ],
+  "resources": {
+    "before": {
+      "at": "2026-12-02T00:03:27.936Z",
+      "environment": "isolated local Docker resource snapshot; no load generated",
+      "commit": "c75fc8def76d45c69c43e1eecd38d5eb0b5e308b",
+      "runtime": {
+        "node": "v24.13.0",
+        "platform": "darwin",
+        "arch": "arm64"
+      },
+      "host": {
+        "logicalCpus": 8,
+        "totalMemoryBytes": 17179869184,
+        "freeMemoryBytes": 125190144,
+        "loadAverage": [
+          3.533203125,
+          4.40283203125,
+          4.55859375
+        ]
+      },
+      "engine": {
+        "cpus": 8,
+        "memoryBytes": 8321798144,
+        "serverVersion": "29.7.2"
+      },
+      "containers": [
+        {
+          "name": "supabase_db_reliq-scale-local",
+          "image": "public.ecr.aws/supabase/postgres:17.6.1.156",
+          "running": true,
+          "startedAt": "2026-11-23T02:54:37.982407502Z",
+          "restartCount": 0,
+          "memoryLimitBytes": 0,
+          "memorySwapLimitBytes": 0,
+          "nanoCpus": 0,
+          "cpuQuota": 0,
+          "cpuPeriod": 0,
+          "cpuSet": ""
+        },
+        {
+          "name": "supabase_rest_reliq-scale-local",
+          "image": "public.ecr.aws/supabase/postgrest:v14.8",
+          "running": true,
+          "startedAt": "2026-11-23T05:05:09.088353877Z",
+          "restartCount": 0,
+          "memoryLimitBytes": 0,
+          "memorySwapLimitBytes": 0,
+          "nanoCpus": 0,
+          "cpuQuota": 0,
+          "cpuPeriod": 0,
+          "cpuSet": ""
+        },
+        {
+          "name": "supabase_auth_reliq-scale-local",
+          "image": "public.ecr.aws/supabase/gotrue:v2.188.1",
+          "running": true,
+          "startedAt": "2026-11-23T02:54:42.140060546Z",
+          "restartCount": 3,
+          "memoryLimitBytes": 0,
+          "memorySwapLimitBytes": 0,
+          "nanoCpus": 0,
+          "cpuQuota": 0,
+          "cpuPeriod": 0,
+          "cpuSet": ""
+        },
+        {
+          "name": "supabase_kong_reliq-scale-local",
+          "image": "public.ecr.aws/supabase/kong:2.8.1",
+          "running": true,
+          "startedAt": "2026-11-23T02:54:37.959930294Z",
+          "restartCount": 0,
+          "memoryLimitBytes": 0,
+          "memorySwapLimitBytes": 0,
+          "nanoCpus": 0,
+          "cpuQuota": 0,
+          "cpuPeriod": 0,
+          "cpuSet": ""
+        },
+        {
+          "name": "supabase_realtime_reliq-scale-local",
+          "image": "public.ecr.aws/supabase/realtime:v2.82.0",
+          "running": true,
+          "startedAt": "2026-11-23T02:54:37.966808336Z",
+          "restartCount": 0,
+          "memoryLimitBytes": 0,
+          "memorySwapLimitBytes": 0,
+          "nanoCpus": 0,
+          "cpuQuota": 0,
+          "cpuPeriod": 0,
+          "cpuSet": ""
+        }
+      ],
+      "statsStartedAt": "2026-12-02T00:03:25.861Z",
+      "stats": [
+        {
+          "name": "supabase_db_reliq-scale-local",
+          "cpuPercent": "0.12%",
+          "memoryUsage": "227.3MiB / 7.75GiB",
+          "memoryPercent": "2.86%",
+          "pids": "19"
+        },
+        {
+          "name": "supabase_rest_reliq-scale-local",
+          "cpuPercent": "0.26%",
+          "memoryUsage": "154.4MiB / 7.75GiB",
+          "memoryPercent": "1.95%",
+          "pids": "51"
+        },
+        {
+          "name": "supabase_auth_reliq-scale-local",
+          "cpuPercent": "0.00%",
+          "memoryUsage": "19.25MiB / 7.75GiB",
+          "memoryPercent": "0.24%",
+          "pids": "14"
+        },
+        {
+          "name": "supabase_kong_reliq-scale-local",
+          "cpuPercent": "0.01%",
+          "memoryUsage": "216.5MiB / 7.75GiB",
+          "memoryPercent": "2.73%",
+          "pids": "3"
+        },
+        {
+          "name": "supabase_realtime_reliq-scale-local",
+          "cpuPercent": "1.99%",
+          "memoryUsage": "286MiB / 7.75GiB",
+          "memoryPercent": "3.60%",
+          "pids": "41"
+        }
+      ],
+      "limitations": [
+        "A point-in-time observation, not a controlled or reserved resource allocation.",
+        "Zero explicit container CPU/memory limits means no per-container cap; Docker VM and host limits still apply.",
+        "Host free memory is not available memory or memory pressure; cached/reclaimable memory is not classified here.",
+        "Docker stats units and CPU percentages are retained as reported; not browser latency or capacity.",
+        "Other host processes and containers may compete for resources; their identities and data are not collected.",
+        "Capture before and after each workload; compare configurations before interpreting timing differences."
+      ]
+    },
+    "after": {
+      "at": "2026-12-02T00:04:34.495Z",
+      "environment": "isolated local Docker resource snapshot; no load generated",
+      "commit": "c75fc8def76d45c69c43e1eecd38d5eb0b5e308b",
+      "runtime": {
+        "node": "v24.13.0",
+        "platform": "darwin",
+        "arch": "arm64"
+      },
+      "host": {
+        "logicalCpus": 8,
+        "totalMemoryBytes": 17179869184,
+        "freeMemoryBytes": 126713856,
+        "loadAverage": [
+          2.78564453125,
+          4.01171875,
+          4.39697265625
+        ]
+      },
+      "engine": {
+        "cpus": 8,
+        "memoryBytes": 8321798144,
+        "serverVersion": "29.7.2"
+      },
+      "containers": [
+        {
+          "name": "supabase_db_reliq-scale-local",
+          "image": "public.ecr.aws/supabase/postgres:17.6.1.156",
+          "running": true,
+          "startedAt": "2026-11-23T02:54:37.982407502Z",
+          "restartCount": 0,
+          "memoryLimitBytes": 0,
+          "memorySwapLimitBytes": 0,
+          "nanoCpus": 0,
+          "cpuQuota": 0,
+          "cpuPeriod": 0,
+          "cpuSet": ""
+        },
+        {
+          "name": "supabase_rest_reliq-scale-local",
+          "image": "public.ecr.aws/supabase/postgrest:v14.8",
+          "running": true,
+          "startedAt": "2026-11-23T05:05:09.088353877Z",
+          "restartCount": 0,
+          "memoryLimitBytes": 0,
+          "memorySwapLimitBytes": 0,
+          "nanoCpus": 0,
+          "cpuQuota": 0,
+          "cpuPeriod": 0,
+          "cpuSet": ""
+        },
+        {
+          "name": "supabase_auth_reliq-scale-local",
+          "image": "public.ecr.aws/supabase/gotrue:v2.188.1",
+          "running": true,
+          "startedAt": "2026-11-23T02:54:42.140060546Z",
+          "restartCount": 3,
+          "memoryLimitBytes": 0,
+          "memorySwapLimitBytes": 0,
+          "nanoCpus": 0,
+          "cpuQuota": 0,
+          "cpuPeriod": 0,
+          "cpuSet": ""
+        },
+        {
+          "name": "supabase_kong_reliq-scale-local",
+          "image": "public.ecr.aws/supabase/kong:2.8.1",
+          "running": true,
+          "startedAt": "2026-11-23T02:54:37.959930294Z",
+          "restartCount": 0,
+          "memoryLimitBytes": 0,
+          "memorySwapLimitBytes": 0,
+          "nanoCpus": 0,
+          "cpuQuota": 0,
+          "cpuPeriod": 0,
+          "cpuSet": ""
+        },
+        {
+          "name": "supabase_realtime_reliq-scale-local",
+          "image": "public.ecr.aws/supabase/realtime:v2.82.0",
+          "running": true,
+          "startedAt": "2026-11-23T02:54:37.966808336Z",
+          "restartCount": 0,
+          "memoryLimitBytes": 0,
+          "memorySwapLimitBytes": 0,
+          "nanoCpus": 0,
+          "cpuQuota": 0,
+          "cpuPeriod": 0,
+          "cpuSet": ""
+        }
+      ],
+      "statsStartedAt": "2026-12-02T00:04:32.430Z",
+      "stats": [
+        {
+          "name": "supabase_db_reliq-scale-local",
+          "cpuPercent": "0.04%",
+          "memoryUsage": "335.6MiB / 7.75GiB",
+          "memoryPercent": "4.23%",
+          "pids": "28"
+        },
+        {
+          "name": "supabase_rest_reliq-scale-local",
+          "cpuPercent": "0.24%",
+          "memoryUsage": "156.3MiB / 7.75GiB",
+          "memoryPercent": "1.97%",
+          "pids": "52"
+        },
+        {
+          "name": "supabase_auth_reliq-scale-local",
+          "cpuPercent": "0.00%",
+          "memoryUsage": "19.25MiB / 7.75GiB",
+          "memoryPercent": "0.24%",
+          "pids": "14"
+        },
+        {
+          "name": "supabase_kong_reliq-scale-local",
+          "cpuPercent": "0.01%",
+          "memoryUsage": "216.8MiB / 7.75GiB",
+          "memoryPercent": "2.73%",
+          "pids": "3"
+        },
+        {
+          "name": "supabase_realtime_reliq-scale-local",
+          "cpuPercent": "1.32%",
+          "memoryUsage": "285.7MiB / 7.75GiB",
+          "memoryPercent": "3.60%",
+          "pids": "41"
+        }
+      ],
+      "limitations": [
+        "A point-in-time observation, not a controlled or reserved resource allocation.",
+        "Zero explicit container CPU/memory limits means no per-container cap; Docker VM and host limits still apply.",
+        "Host free memory is not available memory or memory pressure; cached/reclaimable memory is not classified here.",
+        "Docker stats units and CPU percentages are retained as reported; not browser latency or capacity.",
+        "Other host processes and containers may compete for resources; their identities and data are not collected.",
+        "Capture before and after each workload; compare configurations before interpreting timing differences."
+      ]
+    }
+  },
+  "limitations": [
+    "Single 60-second local control, not controlled dedicated resources or hosted capacity proof.",
+    "Resource samples are outside the workload and do not measure peak contention.",
+    "Synthetic activity, presence, events and login sessions remain locally; no canonical completion writes.",
+    "No live browser, realtime subscriptions or operating-system network outage.",
+    "Fixture histories have grown since prior trials; this is not a causal before/after comparison."
+  ]
+}

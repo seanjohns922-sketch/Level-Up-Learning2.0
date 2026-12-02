@@ -6,7 +6,14 @@ root=Path('.local-archive/scale-local').resolve()
 out=Path(sys.argv[1]).resolve()
 assert root in out.parents, 'Only isolated local run archives are supported'
 r=json.loads((out/'summary.json').read_text())
-assert r['order']==[6,2,2,6] and len(r['rounds'])==4
+assert len(sys.argv) in (2,3), 'Expected archive path and optional --single-control'
+single_control = len(sys.argv)==3
+if single_control:
+    assert sys.argv[2]=='--single-control', 'Unknown verification mode'
+expected_order = [6] if single_control else [6,2,2,6]
+assert r['order']==expected_order and len(r['rounds'])==len(expected_order)
+assert [run['round'] for run in r['rounds']]==list(range(len(expected_order)))
+assert [run['concurrency'] for run in r['rounds']]==expected_order
 checks=[]
 for run in r['rounds']:
     entries=[json.loads(line) for line in (out/f"{run['round']}-activity.jsonl").read_text().splitlines()]

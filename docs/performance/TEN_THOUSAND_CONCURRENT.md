@@ -2470,3 +2470,36 @@ reported no available browser surface on this date.
 Validation: successful read-only capture, five-container result/name consistency,
 JavaScript syntax, targeted/QA lint and diff checks passed. No application changes
 or migration; the production build and capacity suite were not rerun.
+
+## Resource-recorded mixed control — 2 December 2026
+
+Ran one unchanged six-source control for 60 seconds: 100 synthetic students,
+four teachers, direct attempt reads, compact incremental events, 1,000-row attempt
+pages, no login ramp and the normal local gateway. Preflight and presence of the
+compact endpoint passed. Recorded resource snapshots before and after; Docker's
+8 CPUs / 7.75 GiB VM allocation and container limits were unchanged. These two
+samples do not capture resource peaks or isolate competing host workloads.
+
+All 100 student activity journeys verified. The independent journal check matched
+200 activity increments and 200 events, unique intent/acknowledgement pairs,
+contiguous sequences, and each student's exact readback increase (30 seconds per
+increment). There were zero recorded failures or unacknowledged intents. Synthetic
+presence/activity/events and login sessions remain locally. No canonical completion
+records, schema or production settings changed. Temporary account links were removed.
+
+The unchanged latency gate **failed**: whole-dashboard p95 2,407 ms, student login
+p95 1,451 ms. Assessment reads were 2,111 ms, lesson history 1,889 ms and initial
+events 2,406 ms; incremental event reads were 199 ms. These are overlapping source
+measurements, not additive costs. Client event-loop p99 was 12 ms (maximum 54 ms).
+Do not increase load or call this a regression caused by recent UI fixes: fixture
+histories have grown, host load varies, and resources are shared. A single run
+cannot establish causation or 10,000-user readiness. No failed threshold was relaxed.
+
+The journal verifier now has explicit `--single-control` mode for order `[6]`;
+its default still requires the full `[6,2,2,6]` comparison. Both modes require exact
+round indices/concurrency, 100 verified students, matching writes and zero failures.
+The completed run passed single-control verification and was rejected by the
+default four-run mode and an unknown option. Syntax, QA lint and diff checks passed.
+Evidence: [sanitized control and resource context](dashboard-control-2026-12-02.json).
+Private raw archive: `.local-archive/scale-local/control-resources-1796169804919`.
+No application build was needed for this diagnostic-only change.

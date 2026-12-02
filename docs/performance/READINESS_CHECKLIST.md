@@ -85,9 +85,11 @@ Local resource capture is available via `node scripts/staging/resource-snapshot-
 retain before/after snapshots with each workload. [First capture](local-resources-2026-12-02.json)
 records shared resources, not reserved capacity.
 
-Current blocker: hosted configuration and test limits are not established. Latest
-mixed local 100-student/four-teacher trials had zero recorded failures but dashboard
-p95 of 1,867 / 1,614 / 1,727 / 1,416 ms; all latency gates failed. Restricting read
+Current blocker: hosted configuration and test limits are not established. The latest
+60-second mixed local control (2 December) verified all 100 students, 200 activity
+writes and 200 events with zero failures, but dashboard p95 was 2,407 ms and login
+p95 1,451 ms. The latency gate failed. [Control evidence](dashboard-control-2026-12-02.json).
+The earlier four trials also failed (dashboard p95 1,867 / 1,614 / 1,727 / 1,416 ms). Restricting read
 concurrency did not reliably help. Do not raise pool sizes or claim capacity from
 those results. See the 25 November entries in the acceptance history.
 
