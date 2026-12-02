@@ -228,8 +228,8 @@ async function dashboardJourney({ group, client, profile }) {
       return result.data;
     } finally { samples.push({ name, ms: performance.now()-start, status }); }
   }
-  async function refresh() {
-    profile.phase = refreshes ? 'incremental' : 'initial';
+  async function refresh(phase) {
+    profile.phase = phase;
     const start = performance.now();
     let status = 0;
     // One bounded three-table read shared by this refresh's attempt sources.
@@ -257,11 +257,12 @@ async function dashboardJourney({ group, client, profile }) {
   }
   try {
     do {
-      await refresh();
+      await refresh(refreshes ? 'periodic' : 'initial');
       await sleep(Math.min(30000, Math.max(0, deadline-Date.now())));
     } while (Date.now()<deadline);
     await studentResults;
-    await refresh();
+    await refresh('final_readback');
+    profile.phase = 'verification';
     const observed = latestRows[1].filter(row => row.payload?.capacity_run === eventRun);
     for (const id of ids) {
       const count = expectedEvents.get(id);

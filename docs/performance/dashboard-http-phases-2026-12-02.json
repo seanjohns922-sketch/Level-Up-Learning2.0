@@ -1,0 +1,350 @@
+{
+  "environment": "offline analysis of a previously captured local mixed control",
+  "httpSamples": 179,
+  "groups": [
+    {
+      "phase": "incremental",
+      "route": "get_live_class_activity_today",
+      "requests": 8,
+      "failedRequests": 0,
+      "headersMs": {
+        "samples": 8,
+        "medianMs": 28.37,
+        "p95Ms": 65.62,
+        "maxMs": 65.62
+      },
+      "upstreamMs": {
+        "samples": 8,
+        "medianMs": 18.5,
+        "p95Ms": 56,
+        "maxMs": 56
+      },
+      "proxyMs": {
+        "samples": 8,
+        "medianMs": 0.0,
+        "p95Ms": 1,
+        "maxMs": 1
+      }
+    },
+    {
+      "phase": "incremental",
+      "route": "get_live_class_compact_event_page_secure",
+      "requests": 6,
+      "failedRequests": 0,
+      "headersMs": {
+        "samples": 6,
+        "medianMs": 67.68,
+        "p95Ms": 188.55,
+        "maxMs": 188.55
+      },
+      "upstreamMs": {
+        "samples": 6,
+        "medianMs": 58.5,
+        "p95Ms": 186,
+        "maxMs": 186
+      },
+      "proxyMs": {
+        "samples": 6,
+        "medianMs": 0.0,
+        "p95Ms": 1,
+        "maxMs": 1
+      }
+    },
+    {
+      "phase": "incremental",
+      "route": "live_activity_events",
+      "requests": 8,
+      "failedRequests": 0,
+      "headersMs": {
+        "samples": 8,
+        "medianMs": 10.72,
+        "p95Ms": 24.29,
+        "maxMs": 24.29
+      },
+      "upstreamMs": {
+        "samples": 8,
+        "medianMs": 6.5,
+        "p95Ms": 22,
+        "maxMs": 22
+      },
+      "proxyMs": {
+        "samples": 8,
+        "medianMs": 0.0,
+        "p95Ms": 1,
+        "maxMs": 1
+      }
+    },
+    {
+      "phase": "incremental",
+      "route": "live_student_activity",
+      "requests": 8,
+      "failedRequests": 0,
+      "headersMs": {
+        "samples": 8,
+        "medianMs": 45.17,
+        "p95Ms": 73.04,
+        "maxMs": 73.04
+      },
+      "upstreamMs": {
+        "samples": 8,
+        "medianMs": 39.0,
+        "p95Ms": 67,
+        "maxMs": 67
+      },
+      "proxyMs": {
+        "samples": 8,
+        "medianMs": 0.0,
+        "p95Ms": 0,
+        "maxMs": 0
+      }
+    },
+    {
+      "phase": "incremental",
+      "route": "student_lesson_attempts",
+      "requests": 28,
+      "failedRequests": 0,
+      "headersMs": {
+        "samples": 28,
+        "medianMs": 32.3,
+        "p95Ms": 113.64,
+        "maxMs": 125.61
+      },
+      "upstreamMs": {
+        "samples": 28,
+        "medianMs": 29.0,
+        "p95Ms": 88,
+        "maxMs": 116
+      },
+      "proxyMs": {
+        "samples": 28,
+        "medianMs": 0.0,
+        "p95Ms": 1,
+        "maxMs": 2
+      }
+    },
+    {
+      "phase": "incremental",
+      "route": "student_realm_assessments",
+      "requests": 28,
+      "failedRequests": 0,
+      "headersMs": {
+        "samples": 28,
+        "medianMs": 28.46,
+        "p95Ms": 91.59,
+        "maxMs": 94.96
+      },
+      "upstreamMs": {
+        "samples": 28,
+        "medianMs": 26.0,
+        "p95Ms": 73,
+        "maxMs": 79
+      },
+      "proxyMs": {
+        "samples": 28,
+        "medianMs": 0.0,
+        "p95Ms": 1,
+        "maxMs": 1
+      }
+    },
+    {
+      "phase": "incremental",
+      "route": "student_weekly_quiz_attempts",
+      "requests": 20,
+      "failedRequests": 0,
+      "headersMs": {
+        "samples": 20,
+        "medianMs": 38.45,
+        "p95Ms": 82.4,
+        "maxMs": 84.37
+      },
+      "upstreamMs": {
+        "samples": 20,
+        "medianMs": 32.5,
+        "p95Ms": 70,
+        "maxMs": 78
+      },
+      "proxyMs": {
+        "samples": 20,
+        "medianMs": 0.0,
+        "p95Ms": 1,
+        "maxMs": 2
+      }
+    },
+    {
+      "phase": "initial",
+      "route": "get_live_class_activity_today",
+      "requests": 4,
+      "failedRequests": 0,
+      "headersMs": {
+        "samples": 4,
+        "medianMs": 889.54,
+        "p95Ms": 1569.53,
+        "maxMs": 1569.53
+      },
+      "upstreamMs": {
+        "samples": 4,
+        "medianMs": 585.0,
+        "p95Ms": 1213,
+        "maxMs": 1213
+      },
+      "proxyMs": {
+        "samples": 4,
+        "medianMs": 20.0,
+        "p95Ms": 56,
+        "maxMs": 56
+      }
+    },
+    {
+      "phase": "initial",
+      "route": "get_live_class_compact_event_page_secure",
+      "requests": 29,
+      "failedRequests": 0,
+      "headersMs": {
+        "samples": 29,
+        "medianMs": 129.81,
+        "p95Ms": 807.38,
+        "maxMs": 866.19
+      },
+      "upstreamMs": {
+        "samples": 29,
+        "medianMs": 119,
+        "p95Ms": 801,
+        "maxMs": 853
+      },
+      "proxyMs": {
+        "samples": 29,
+        "medianMs": 0,
+        "p95Ms": 1,
+        "maxMs": 1
+      }
+    },
+    {
+      "phase": "initial",
+      "route": "live_activity_events",
+      "requests": 4,
+      "failedRequests": 0,
+      "headersMs": {
+        "samples": 4,
+        "medianMs": 673.63,
+        "p95Ms": 956.56,
+        "maxMs": 956.56
+      },
+      "upstreamMs": {
+        "samples": 4,
+        "medianMs": 463.5,
+        "p95Ms": 830,
+        "maxMs": 830
+      },
+      "proxyMs": {
+        "samples": 4,
+        "medianMs": 14.0,
+        "p95Ms": 27,
+        "maxMs": 27
+      }
+    },
+    {
+      "phase": "initial",
+      "route": "live_student_activity",
+      "requests": 4,
+      "failedRequests": 0,
+      "headersMs": {
+        "samples": 4,
+        "medianMs": 888.53,
+        "p95Ms": 1301.35,
+        "maxMs": 1301.35
+      },
+      "upstreamMs": {
+        "samples": 4,
+        "medianMs": 446.0,
+        "p95Ms": 904,
+        "maxMs": 904
+      },
+      "proxyMs": {
+        "samples": 4,
+        "medianMs": 5.0,
+        "p95Ms": 15,
+        "maxMs": 15
+      }
+    },
+    {
+      "phase": "initial",
+      "route": "student_lesson_attempts",
+      "requests": 12,
+      "failedRequests": 0,
+      "headersMs": {
+        "samples": 12,
+        "medianMs": 387.12,
+        "p95Ms": 1264.6,
+        "maxMs": 1264.6
+      },
+      "upstreamMs": {
+        "samples": 12,
+        "medianMs": 380.0,
+        "p95Ms": 1035,
+        "maxMs": 1035
+      },
+      "proxyMs": {
+        "samples": 12,
+        "medianMs": 1.5,
+        "p95Ms": 21,
+        "maxMs": 21
+      }
+    },
+    {
+      "phase": "initial",
+      "route": "student_realm_assessments",
+      "requests": 12,
+      "failedRequests": 0,
+      "headersMs": {
+        "samples": 12,
+        "medianMs": 357.34,
+        "p95Ms": 1062.71,
+        "maxMs": 1062.71
+      },
+      "upstreamMs": {
+        "samples": 12,
+        "medianMs": 348.5,
+        "p95Ms": 870,
+        "maxMs": 870
+      },
+      "proxyMs": {
+        "samples": 12,
+        "medianMs": 3.0,
+        "p95Ms": 27,
+        "maxMs": 27
+      }
+    },
+    {
+      "phase": "initial",
+      "route": "student_weekly_quiz_attempts",
+      "requests": 8,
+      "failedRequests": 0,
+      "headersMs": {
+        "samples": 8,
+        "medianMs": 466.56,
+        "p95Ms": 921.23,
+        "maxMs": 921.23
+      },
+      "upstreamMs": {
+        "samples": 8,
+        "medianMs": 227.5,
+        "p95Ms": 461,
+        "maxMs": 461
+      },
+      "proxyMs": {
+        "samples": 8,
+        "medianMs": 2.0,
+        "p95Ms": 20,
+        "maxMs": 20
+      }
+    }
+  ],
+  "limitations": [
+    "Fetch-to-headers measurements exclude response-body parsing and rendering.",
+    "Incremental labels also include final readback and history verification; not a pure steady-state sample.",
+    "Upstream timing includes API waiting; it is not isolated database execution time.",
+    "Few observations: nearest-rank p95 can equal the maximum. Keep sample counts visible.",
+    "Concurrent route durations overlap and must not be added together.",
+    "Startup concentration does not establish whether login contention, database work, queues or host resources caused the delay."
+  ]
+}

@@ -2503,3 +2503,37 @@ default four-run mode and an unknown option. Syntax, QA lint and diff checks pas
 Evidence: [sanitized control and resource context](dashboard-control-2026-12-02.json).
 Private raw archive: `.local-archive/scale-local/control-resources-1796169804919`.
 No application build was needed for this diagnostic-only change.
+
+## Offline HTTP phase analysis — 2 December 2026
+
+Analysed the same saved control without generating traffic or changing application
+code. The new `scripts/staging/summarize-dashboard-http-local.py` accepts only an
+archive beneath `.local-archive/scale-local`, exports reviewed phase/route labels
+and aggregate timings, and retains no request URLs, credentials or student IDs.
+Run it with the control archive path above to reproduce the report.
+
+The 179 HTTP measurements form 14 phase/route groups with zero failed requests.
+Initial activity reads reached 1,301 ms; later activity reads reached 73 ms.
+Initial event-head reads reached 957 ms versus 24 ms later. Initial compact event
+pages had p95 807 ms (29 requests); later pages reached 189 ms (six requests).
+The slow initial requests also show substantial upstream waiting; these figures
+are fetch-to-response-header timings, not response parsing or browser rendering.
+Evidence: [phase aggregates](dashboard-http-phases-2026-12-02.json).
+
+This establishes a startup concentration in this run, not its cause or a speedup.
+The runner's current `incremental` phase includes final readback and history
+verification, so it cannot be interpreted as a pure steady-state sample. Small
+sample groups have p95 equal to their maximum. Concurrent durations overlap and
+must not be added; gateway upstream time is not isolated SQL execution time.
+The runner now labels periodic refresh, final readback and verification separately
+for future captures. Existing captures retain their original labels; the summarizer
+accepts both formats. This changes only diagnostic labels, leaving requests,
+scheduling, aggregate endpoint metrics and gates unchanged. No new load run has
+validated the new labels yet. Keep workload and latency
+gates unchanged; do not increase concurrency or claim 10,000-user capacity from
+these observations. No application, database or production settings changed.
+
+Validation: saved report reproduced byte-for-byte; offline fixtures accepted all
+five reviewed phase labels and rejected unknown phases, unknown routes and paths
+outside the local archive. Python syntax, JavaScript syntax, targeted runner lint,
+QA lint and diff checks passed. No application build was needed.
