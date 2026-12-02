@@ -126,6 +126,60 @@ function harness() {
   assert.notStrictEqual(h.state.progress, previous.progress);
   assert.strictEqual(h.state.activity, previous.activity, 'Unchanged independent activity still avoids recalculation');
 }
+{
+  // A -> B -> A can fool a class-ID-only guard. Old successes, failures and
+  // cleanup must all remain obsolete when a newer generation uses the same ID.
+  const h = harness();
+  const firstA = h.load('a', false);
+  h.reads[0].resolve({ data: [{ id: 'old-a' }], error: null }); await settle();
+  const firstARealms = h.realms.slice();
+  h.selectedClassRef.current = 'b';
+  const firstB = h.load('b', false);
+  h.reads[2].resolve({ data: [{ id: 'old-b' }], error: null }); await settle();
+  const firstBRealms = h.realms.slice(6);
+  h.selectedClassRef.current = 'a';
+  const latestA = h.load('a', false);
+  assert.equal(h.reads.length, 5);
+  firstARealms[0].reject(new Error('obsolete A failure'));
+  firstARealms.slice(1).forEach(r => r.resolve([{ student_id: 'old-a' }]));
+  h.reads[1].resolve({ data: [{ student_id: 'old-a' }], error: null });
+  firstBRealms.forEach(r => r.resolve([{ student_id: 'old-b' }]));
+  h.reads[3].resolve({ data: [{ student_id: 'old-b' }], error: null });
+  await Promise.all([firstA, firstB]);
+  assert.equal(h.state.error, null, 'obsolete same-class failure cannot replace the current loading state');
+  assert.equal(h.state.loading, true, 'obsolete finally blocks cannot finish the current spinner');
+  assert.deepEqual(h.state.progress, []);
+  assert.deepEqual(h.state.activity, []);
+  for (let i = 0; i < 100; i++) assert.strictEqual(h.load('a', true), latestA, 'obsolete cleanup must not clear the active in-flight read');
+  assert.equal(h.reads.length, 5, 'focus burst during return to class adds no duplicate roster requests');
+  h.reads[4].resolve({ data: [{ id: 'new-a' }], error: null }); await settle();
+  h.realms.slice(12).forEach(r => r.resolve([{ student_id: 'new-a', realm_id: r.realm }]));
+  h.reads[5].resolve({ data: [{ student_id: 'new-a' }], error: null }); await latestA;
+  assert.deepEqual(h.state.students, [{ id: 'new-a' }]);
+  assert.equal(h.state.progress.length, 6);
+  assert(h.state.progress.every(row => row.student_id === 'new-a'));
+  assert.deepEqual(h.state.activity, [{ student_id: 'new-a' }]);
+  assert.equal(h.state.loading, false);
+  assert.equal(h.state.error, null);
+}
+{
+  const h = harness(), old = h.load('a', false);
+  h.selectedClassRef.current = 'b'; const other = h.load('b', false);
+  h.selectedClassRef.current = 'a'; const current = h.load('a', false);
+  h.reads[0].resolve({ data: null, error: { message: 'obsolete roster error' } });
+  h.reads[1].resolve({ data: [{ id: 'obsolete-b' }], error: null });
+  await Promise.all([old, other]);
+  assert.equal(h.realms.length, 0, 'obsolete roster results cannot launch six realm reads');
+  assert.equal(h.state.loading, true);
+  assert.equal(h.state.error, null, 'late roster error from previous visit to the same class is ignored');
+  assert.strictEqual(h.load('a', true), current);
+  h.reads[2].resolve({ data: [], error: null }); await current;
+  assert.deepEqual(h.state.students, []);
+  assert.deepEqual(h.state.progress, []);
+  assert.deepEqual(h.state.activity, []);
+  assert.equal(h.state.loading, false);
+}
+console.log('PASS rapid A/B/A class switches: stale roster/progress/errors/cleanup cannot replace the current generation or multiply requests.');
 assert(!source.includes('fetchLiveClassEvents'), 'unused paginated event history must not return to roster load');
 assert(source.includes('progressLoading={progressLoading}'));
 assert(source.includes('progressAvailable={!progressLoading && !progressLoadError}'));

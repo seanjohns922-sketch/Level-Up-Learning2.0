@@ -2730,3 +2730,28 @@ type check remain applicable to the same source.
 Removed only this task's temporary generated-build backups. The recovery fix is
 ready for the development branch push; this does not merge into main, deploy
 production, add a migration or change the failed mixed-load capacity gate.
+
+## Dashboard return-to-class race coverage — 3 December 2026
+
+Extended the existing test of the actual dashboard loader with rapid A → B → A
+switches. This specifically distinguishes a request generation from a class ID:
+an old response for A is still obsolete after the teacher returns to A. Covered
+late realm success/failure, activity success, roster failure/success and cleanup
+while the newest A roster request remains pending. Old roster responses do not
+launch downstream realm reads; old errors do not replace the newest loading/error
+state; old cleanup does not clear its in-flight promise. A burst of 100 background
+refresh calls shares that promise without adding roster requests. The final latest
+success publishes all six realms and activity for the new roster; an empty latest
+roster clears prior results normally.
+
+Both new scenarios passed against the existing production implementation. No
+application fix, schema change, fixture write or browser workload was needed.
+These controlled-promise tests are correctness coverage, not 100 simulated users,
+browser/device validation or a capacity measurement. Existing mixed-load gates
+remain open. The prior full build remains applicable because only QA and this
+work log changed.
+
+Validation: targeted dashboard tests, all 31 critical checks, QA lint and diff
+checks passed. An in-memory mutation removing the generation cleanup guard caused
+the new regression to fail at its intended assertion; no source files were changed
+by that negative check. No application build was repeated for this test-only update.
