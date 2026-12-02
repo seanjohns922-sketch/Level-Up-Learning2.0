@@ -459,7 +459,7 @@ function ParentFriends({ child, preview }: { child: ParentChild; preview: boolea
         <Users className="h-8 w-8 shrink-0 text-[#121314]" aria-hidden="true" />
         <div className="min-w-0 flex-1">
           <h2 id="friends-title" className="font-display text-lg font-black uppercase tracking-wide">Friends</h2>
-          <p className="mt-1 text-sm text-slate-600">{child.firstName} can add friends with a friend code and visit their worlds. There&apos;s no chat. Friends can only build in {child.firstName}&apos;s world if {child.firstName} says so.{settings?.schoolManaged ? ` ${child.firstName}'s school can also switch this off.` : ""}</p>
+          <p className="mt-1 text-sm text-slate-600">{child.firstName} can add friends with a friend code and visit their worlds. There&apos;s no chat. Friends can only build in {child.firstName}&apos;s world if {child.firstName} says so.{settings?.schoolManaged ? ` ${child.firstName}'s school can also switch friends off. You share the Friend battles switch with ${child.firstName}'s teacher, and the latest change wins.` : ""}</p>
           {message ? <p role="status" className="mt-2 text-sm font-bold text-[#121314]">{message}</p> : null}
         </div>
       </div>

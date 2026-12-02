@@ -14,7 +14,7 @@ const id = (n) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 
 const fixture = `
 CREATE ROLE authenticated NOLOGIN; CREATE ROLE anon NOLOGIN;
-CREATE TABLE classes(id uuid PRIMARY KEY, battles_enabled boolean NOT NULL DEFAULT true);
+CREATE TABLE classes(id uuid PRIMARY KEY);
 CREATE TABLE students(id uuid PRIMARY KEY, class_id uuid REFERENCES classes(id), battles_enabled boolean NOT NULL DEFAULT true, archived_at timestamptz);
 CREATE TABLE student_economy_wallets(student_id uuid PRIMARY KEY REFERENCES students(id), xp_earned integer NOT NULL DEFAULT 0, updated_at timestamptz);
 CREATE TABLE student_economy_transactions(
@@ -28,7 +28,7 @@ CREATE TABLE student_lesson_attempts(
 CREATE TABLE student_realm_progress(student_id uuid NOT NULL, realm_id text NOT NULL, working_level text NOT NULL, posttest_completed_at timestamptz);
 CREATE TABLE student_battles(challenger_id uuid, opponent_id uuid, status text, finished_at timestamptz);
 CREATE FUNCTION battles_allowed(p uuid) RETURNS boolean LANGUAGE sql STABLE AS $$
-  SELECT coalesce((SELECT s.battles_enabled AND coalesce(c.battles_enabled, true) FROM students s LEFT JOIN classes c ON c.id = s.class_id WHERE s.id = p), false) $$;
+  SELECT coalesce((SELECT s.battles_enabled FROM students s WHERE s.id = p AND s.archived_at IS NULL), false) $$;
 -- Fixture convention: access is granted by a session setting instead of a real student session.
 CREATE FUNCTION assert_student_write(uuid) RETURNS void LANGUAGE plpgsql AS $$BEGIN
   IF current_setting('test.write', true) IS DISTINCT FROM 'on' THEN RAISE EXCEPTION 'Student write access denied' USING ERRCODE = '42501'; END IF; END$$;
@@ -43,8 +43,8 @@ GRANT USAGE ON SCHEMA public TO anon, authenticated;
 `;
 
 const tests = `
-INSERT INTO classes VALUES ('${id(900)}', true), ('${id(901)}', false);
-INSERT INTO students(id, class_id) VALUES ('${id(1)}', '${id(900)}'), ('${id(2)}', NULL), ('${id(3)}', '${id(901)}');
+INSERT INTO classes VALUES ('${id(900)}'), ('${id(901)}');
+INSERT INTO students(id, class_id, battles_enabled) VALUES ('${id(1)}', '${id(900)}', true), ('${id(2)}', NULL, true), ('${id(3)}', '${id(901)}', false);
 
 -- Quest lists: a lesson always; in class on a school day the fun quest is battle or Rex; no battle where switched off.
 DO $$DECLARE d date; l text[]; seen text[] := '{}'; BEGIN

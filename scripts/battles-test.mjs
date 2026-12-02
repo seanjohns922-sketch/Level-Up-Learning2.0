@@ -45,6 +45,6 @@ assert.ok(room.includes("<MuteButton />") && read("lib/audio/battle-sfx.ts").inc
 assert.ok(read("components/world3d/battle/useBattleGame.ts").includes("if (!running || done) return;"), "the clock starts at LAUNCH");
 assert.ok(read("app/world/battle/page.tsx").includes("<BattleRoomEntry />"), "the arena has its own page");
 assert.ok(read("components/world3d/friends/FriendsPanel.tsx").includes("onChallenge(friend)"), "friends can be challenged from the Friends panel");
-assert.ok(read("app/teacher/dashboard/page.tsx").includes("setClassBattles(selectedClassId"), "teachers switch battles per class");
+assert.ok(read("app/teacher/dashboard/page.tsx").includes("<BattlesDialog ") && read("components/teacher/BattlesDialog.tsx").includes("setStudentsBattles(turnOn, true)") && read("components/teacher/BattlesDialog.tsx").includes("setStudentsBattles(turnOff, false)"), "teachers switch battles for the whole class or picked students");
 assert.ok(read("components/parent/ParentPortal.tsx").includes("setChildBattles(child.studentId"), "parents switch battles per child");
 console.log("battles: tug of war, XP and limits, live and take-turns rules, the arena room, hub, teacher and parent wiring all check out");

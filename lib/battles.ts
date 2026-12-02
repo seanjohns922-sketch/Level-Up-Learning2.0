@@ -86,8 +86,9 @@ export async function submitBattleScore(studentId: string | null, demo: boolean,
   if (result.status === "finished") void claimXpRewards();
   return result;
 }
-export async function setClassBattles(classId: string, enabled: boolean) {
-  await call("set_class_battles_secure", { p_class_id: classId, p_enabled: enabled });
+/** Teachers switch battles on or off for the students they pick. Returns how many changed. */
+export async function setStudentsBattles(studentIds: readonly string[], enabled: boolean) {
+  return call<number>("set_students_battles_secure", { p_student_ids: [...studentIds], p_enabled: enabled });
 }
 export async function setChildBattles(studentId: string, enabled: boolean) {
   await call("set_child_battles_secure", { p_student_id: studentId, p_enabled: enabled });
