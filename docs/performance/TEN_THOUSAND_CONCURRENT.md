@@ -2715,3 +2715,18 @@ Only this checkout's verified build processes were terminated to bound resource
 use on the shared Mac (about 6 GiB free disk). No build error had been reported;
 this is an incomplete build, not a pass. Other checkout processes were untouched.
 The fix is held locally pending a complete build; it is not deployed or pushed.
+
+## Live Class recovery fix build completed — 3 December 2026
+
+Retried the unchanged `f37cddd8` source after checking the clean checkout, Node 24,
+35 GiB free disk and lower shared-host load. No build process was active in this
+checkout; the other checkout was left untouched. The normal `npm run build`
+completed successfully, including all prebuild release audits, webpack compilation
+(61 seconds), TypeScript, page generation and final build output. No checks or
+configuration were relaxed. This completes the interrupted build validation noted
+above; the previously passing regression, 31 critical checks, QA lint and standalone
+type check remain applicable to the same source.
+
+Removed only this task's temporary generated-build backups. The recovery fix is
+ready for the development branch push; this does not merge into main, deploy
+production, add a migration or change the failed mixed-load capacity gate.
