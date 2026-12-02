@@ -2643,3 +2643,43 @@ into 50-ms header waits and a 5-ms gap. Overlapping requests, failed HTTP status
 non-ordinal teacher labels and an external archive path were rejected. Python
 syntax, QA lint and diff checks passed. No application build required.
 Evidence: [eight startup chains](event-startup-accounting-2026-12-02.json).
+
+## Complete authenticated event pagination — 2 December 2026
+
+Extended the existing plan diagnostic with `--complete`. It fixes the same head
+cursor, drains the secured compact RPC in 500-row pages using the production
+cursor termination rules, and measures each page with authenticated EXPLAIN ANALYZE.
+Two complete reads per synthetic teacher verify identical ordered row bodies,
+no duplicates, allowed student/class scope and matching plan/page counts. Reads
+before EXPLAIN warm each page; this is explicitly recorded. The runner allows at
+most 100 pages, 20 seconds per statement and a bounded outer execution. Default
+first-page mode remains available; unknown arguments are rejected before DB access.
+
+All eight chains passed. Each used seven page calls and returned 3,126–3,130 events.
+Across each chain, cumulative page execution was 697.16–1,014.74 ms, plus a
+4.22–19.23 ms head query. Individual pages ranged from 82.17–266.118 ms. These are
+summed sequential database execution measurements, excluding process startup,
+row-fetch verification, HTTP/API work and the other dashboard sources. They are
+not end-to-end dashboard timings and cannot be subtracted from a different run's
+HTTP span to derive queue time.
+
+Resource configuration remained unchanged, but host load was substantially higher:
+one-minute load average 32.63 before and 22.21 after on eight logical CPUs, versus
+roughly 9–13 around the latest mixed control. These samples indicate different
+shared-host conditions; they do not identify a competing process or prove CPU
+saturation. First-page timings were also higher than the earlier isolated probe.
+Do not call this a regression or compare it as a controlled benchmark.
+
+This closes the first-page-only evidence gap: cumulative event pagination can be
+material, and startup delay must not be attributed entirely to API queueing.
+No index, pagination contract, scheduler or pool change is justified by this run.
+A resource-controlled environment is needed before further timing comparisons;
+the hosted staging resource/cost/traffic limits remain unestablished. Local tests
+still do not certify 10,000 users and the mixed-load latency gate remains failed.
+
+All transactions were read-only and rolled back; no schema, application or fixture
+writes. Temporary account links were removed, and container configuration/restart
+counts matched before/after. Syntax, targeted lint, unknown-option rejection,
+QA lint and diff checks passed. No migration or application build required.
+Evidence: [complete pagination plans](complete-event-plans-2026-12-02.json).
+Private archive: `.local-archive/scale-local/event-complete-plan-1796204863804`.

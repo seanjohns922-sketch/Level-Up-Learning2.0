@@ -98,6 +98,12 @@ The earlier four trials also failed (dashboard p95 1,867 / 1,614 / 1,727 / 1,416
 concurrency did not reliably help. Do not raise pool sizes or claim capacity from
 those results. See the 25 November entries in the acceptance history.
 
+The complete event-page SQL probe later measured 0.70–1.01 seconds of cumulative
+page execution, but host load was substantially higher. It closes the first-page
+measurement gap without isolating cause. Further speed comparisons need controlled
+resources; do not repeat local tuning against changing host load.
+[Complete-page evidence](complete-event-plans-2026-12-02.json).
+
 ## 4. Prove capacity in stages
 
 - [ ] Pass 25 students plus teacher traffic.
