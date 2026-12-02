@@ -1,0 +1,775 @@
+{
+  "at": "2026-12-02T08:59:11.032Z",
+  "samples": [
+    {
+      "teacherIndex": 0,
+      "round": 0,
+      "kind": "head",
+      "executionMs": 1.471,
+      "planningMs": 0.427,
+      "nodes": [
+        {
+          "type": "Limit",
+          "rows": 1,
+          "loops": 1,
+          "totalMs": 1.435,
+          "sharedHits": 633,
+          "sharedReads": 0
+        },
+        {
+          "type": "Incremental Sort",
+          "rows": 1,
+          "loops": 1,
+          "totalMs": 1.433,
+          "sharedHits": 633,
+          "sharedReads": 0
+        },
+        {
+          "type": "Index Scan",
+          "relation": "live_activity_events",
+          "index": "live_activity_events_class_created_idx",
+          "rows": 2,
+          "loops": 1,
+          "totalMs": 1.416,
+          "sharedHits": 624,
+          "sharedReads": 0
+        }
+      ]
+    },
+    {
+      "teacherIndex": 0,
+      "round": 0,
+      "kind": "page",
+      "executionMs": 66.827,
+      "planningMs": 0.072,
+      "nodes": [
+        {
+          "type": "Sort",
+          "rows": 500,
+          "loops": 1,
+          "totalMs": 66.771,
+          "sharedHits": 15843,
+          "sharedReads": 0
+        },
+        {
+          "type": "Function Scan",
+          "rows": 500,
+          "loops": 1,
+          "totalMs": 66.67,
+          "sharedHits": 15837,
+          "sharedReads": 0
+        }
+      ]
+    },
+    {
+      "teacherIndex": 0,
+      "round": 1,
+      "kind": "page",
+      "executionMs": 32.797,
+      "planningMs": 0.077,
+      "nodes": [
+        {
+          "type": "Sort",
+          "rows": 500,
+          "loops": 1,
+          "totalMs": 32.746,
+          "sharedHits": 15843,
+          "sharedReads": 0
+        },
+        {
+          "type": "Function Scan",
+          "rows": 500,
+          "loops": 1,
+          "totalMs": 32.639,
+          "sharedHits": 15837,
+          "sharedReads": 0
+        }
+      ]
+    },
+    {
+      "teacherIndex": 0,
+      "round": 1,
+      "kind": "head",
+      "executionMs": 2.726,
+      "planningMs": 0.377,
+      "nodes": [
+        {
+          "type": "Limit",
+          "rows": 1,
+          "loops": 1,
+          "totalMs": 2.556,
+          "sharedHits": 633,
+          "sharedReads": 0
+        },
+        {
+          "type": "Incremental Sort",
+          "rows": 1,
+          "loops": 1,
+          "totalMs": 2.555,
+          "sharedHits": 633,
+          "sharedReads": 0
+        },
+        {
+          "type": "Index Scan",
+          "relation": "live_activity_events",
+          "index": "live_activity_events_class_created_idx",
+          "rows": 2,
+          "loops": 1,
+          "totalMs": 2.536,
+          "sharedHits": 624,
+          "sharedReads": 0
+        }
+      ]
+    },
+    {
+      "teacherIndex": 1,
+      "round": 0,
+      "kind": "head",
+      "executionMs": 1.459,
+      "planningMs": 0.417,
+      "nodes": [
+        {
+          "type": "Limit",
+          "rows": 1,
+          "loops": 1,
+          "totalMs": 1.43,
+          "sharedHits": 632,
+          "sharedReads": 0
+        },
+        {
+          "type": "Incremental Sort",
+          "rows": 1,
+          "loops": 1,
+          "totalMs": 1.429,
+          "sharedHits": 632,
+          "sharedReads": 0
+        },
+        {
+          "type": "Index Scan",
+          "relation": "live_activity_events",
+          "index": "live_activity_events_class_created_idx",
+          "rows": 2,
+          "loops": 1,
+          "totalMs": 1.413,
+          "sharedHits": 623,
+          "sharedReads": 0
+        }
+      ]
+    },
+    {
+      "teacherIndex": 1,
+      "round": 0,
+      "kind": "page",
+      "executionMs": 36.763,
+      "planningMs": 0.07,
+      "nodes": [
+        {
+          "type": "Sort",
+          "rows": 500,
+          "loops": 1,
+          "totalMs": 36.711,
+          "sharedHits": 15986,
+          "sharedReads": 0
+        },
+        {
+          "type": "Function Scan",
+          "rows": 500,
+          "loops": 1,
+          "totalMs": 36.619,
+          "sharedHits": 15980,
+          "sharedReads": 0
+        }
+      ]
+    },
+    {
+      "teacherIndex": 1,
+      "round": 1,
+      "kind": "page",
+      "executionMs": 33.22,
+      "planningMs": 0.075,
+      "nodes": [
+        {
+          "type": "Sort",
+          "rows": 500,
+          "loops": 1,
+          "totalMs": 33.154,
+          "sharedHits": 15986,
+          "sharedReads": 0
+        },
+        {
+          "type": "Function Scan",
+          "rows": 500,
+          "loops": 1,
+          "totalMs": 33.052,
+          "sharedHits": 15980,
+          "sharedReads": 0
+        }
+      ]
+    },
+    {
+      "teacherIndex": 1,
+      "round": 1,
+      "kind": "head",
+      "executionMs": 2.027,
+      "planningMs": 0.451,
+      "nodes": [
+        {
+          "type": "Limit",
+          "rows": 1,
+          "loops": 1,
+          "totalMs": 1.986,
+          "sharedHits": 632,
+          "sharedReads": 0
+        },
+        {
+          "type": "Incremental Sort",
+          "rows": 1,
+          "loops": 1,
+          "totalMs": 1.985,
+          "sharedHits": 632,
+          "sharedReads": 0
+        },
+        {
+          "type": "Index Scan",
+          "relation": "live_activity_events",
+          "index": "live_activity_events_class_created_idx",
+          "rows": 2,
+          "loops": 1,
+          "totalMs": 1.956,
+          "sharedHits": 623,
+          "sharedReads": 0
+        }
+      ]
+    },
+    {
+      "teacherIndex": 2,
+      "round": 0,
+      "kind": "head",
+      "executionMs": 1.843,
+      "planningMs": 0.528,
+      "nodes": [
+        {
+          "type": "Limit",
+          "rows": 1,
+          "loops": 1,
+          "totalMs": 1.806,
+          "sharedHits": 633,
+          "sharedReads": 0
+        },
+        {
+          "type": "Incremental Sort",
+          "rows": 1,
+          "loops": 1,
+          "totalMs": 1.805,
+          "sharedHits": 633,
+          "sharedReads": 0
+        },
+        {
+          "type": "Index Scan",
+          "relation": "live_activity_events",
+          "index": "live_activity_events_class_created_idx",
+          "rows": 2,
+          "loops": 1,
+          "totalMs": 1.777,
+          "sharedHits": 624,
+          "sharedReads": 0
+        }
+      ]
+    },
+    {
+      "teacherIndex": 2,
+      "round": 0,
+      "kind": "page",
+      "executionMs": 33.991,
+      "planningMs": 0.073,
+      "nodes": [
+        {
+          "type": "Sort",
+          "rows": 500,
+          "loops": 1,
+          "totalMs": 33.944,
+          "sharedHits": 15989,
+          "sharedReads": 0
+        },
+        {
+          "type": "Function Scan",
+          "rows": 500,
+          "loops": 1,
+          "totalMs": 33.854,
+          "sharedHits": 15983,
+          "sharedReads": 0
+        }
+      ]
+    },
+    {
+      "teacherIndex": 2,
+      "round": 1,
+      "kind": "page",
+      "executionMs": 33.853,
+      "planningMs": 0.075,
+      "nodes": [
+        {
+          "type": "Sort",
+          "rows": 500,
+          "loops": 1,
+          "totalMs": 33.8,
+          "sharedHits": 15989,
+          "sharedReads": 0
+        },
+        {
+          "type": "Function Scan",
+          "rows": 500,
+          "loops": 1,
+          "totalMs": 33.703,
+          "sharedHits": 15983,
+          "sharedReads": 0
+        }
+      ]
+    },
+    {
+      "teacherIndex": 2,
+      "round": 1,
+      "kind": "head",
+      "executionMs": 1.414,
+      "planningMs": 0.379,
+      "nodes": [
+        {
+          "type": "Limit",
+          "rows": 1,
+          "loops": 1,
+          "totalMs": 1.38,
+          "sharedHits": 633,
+          "sharedReads": 0
+        },
+        {
+          "type": "Incremental Sort",
+          "rows": 1,
+          "loops": 1,
+          "totalMs": 1.379,
+          "sharedHits": 633,
+          "sharedReads": 0
+        },
+        {
+          "type": "Index Scan",
+          "relation": "live_activity_events",
+          "index": "live_activity_events_class_created_idx",
+          "rows": 2,
+          "loops": 1,
+          "totalMs": 1.364,
+          "sharedHits": 624,
+          "sharedReads": 0
+        }
+      ]
+    },
+    {
+      "teacherIndex": 3,
+      "round": 0,
+      "kind": "head",
+      "executionMs": 2.608,
+      "planningMs": 0.564,
+      "nodes": [
+        {
+          "type": "Limit",
+          "rows": 1,
+          "loops": 1,
+          "totalMs": 2.52,
+          "sharedHits": 633,
+          "sharedReads": 0
+        },
+        {
+          "type": "Incremental Sort",
+          "rows": 1,
+          "loops": 1,
+          "totalMs": 2.518,
+          "sharedHits": 633,
+          "sharedReads": 0
+        },
+        {
+          "type": "Index Scan",
+          "relation": "live_activity_events",
+          "index": "live_activity_events_class_created_idx",
+          "rows": 2,
+          "loops": 1,
+          "totalMs": 2.497,
+          "sharedHits": 624,
+          "sharedReads": 0
+        }
+      ]
+    },
+    {
+      "teacherIndex": 3,
+      "round": 0,
+      "kind": "page",
+      "executionMs": 56.124,
+      "planningMs": 0.15,
+      "nodes": [
+        {
+          "type": "Sort",
+          "rows": 500,
+          "loops": 1,
+          "totalMs": 56.039,
+          "sharedHits": 15958,
+          "sharedReads": 0
+        },
+        {
+          "type": "Function Scan",
+          "rows": 500,
+          "loops": 1,
+          "totalMs": 55.929,
+          "sharedHits": 15952,
+          "sharedReads": 0
+        }
+      ]
+    },
+    {
+      "teacherIndex": 3,
+      "round": 1,
+      "kind": "page",
+      "executionMs": 33.573,
+      "planningMs": 0.083,
+      "nodes": [
+        {
+          "type": "Sort",
+          "rows": 500,
+          "loops": 1,
+          "totalMs": 33.519,
+          "sharedHits": 15958,
+          "sharedReads": 0
+        },
+        {
+          "type": "Function Scan",
+          "rows": 500,
+          "loops": 1,
+          "totalMs": 33.418,
+          "sharedHits": 15952,
+          "sharedReads": 0
+        }
+      ]
+    },
+    {
+      "teacherIndex": 3,
+      "round": 1,
+      "kind": "head",
+      "executionMs": 1.805,
+      "planningMs": 0.447,
+      "nodes": [
+        {
+          "type": "Limit",
+          "rows": 1,
+          "loops": 1,
+          "totalMs": 1.77,
+          "sharedHits": 633,
+          "sharedReads": 0
+        },
+        {
+          "type": "Incremental Sort",
+          "rows": 1,
+          "loops": 1,
+          "totalMs": 1.769,
+          "sharedHits": 633,
+          "sharedReads": 0
+        },
+        {
+          "type": "Index Scan",
+          "relation": "live_activity_events",
+          "index": "live_activity_events_class_created_idx",
+          "rows": 2,
+          "loops": 1,
+          "totalMs": 1.748,
+          "sharedHits": 624,
+          "sharedReads": 0
+        }
+      ]
+    }
+  ],
+  "checks": [
+    "16 authenticated head/first-page plans completed",
+    "Read-only transactions rolled back; no fixture, schema or application writes",
+    "Only fixed isolated Docker container targeted; no SQL predicates or identifiers exported"
+  ],
+  "limitations": [
+    "Sequential local SQL execution, not HTTP, connection pool wait, login contention, browser latency or capacity proof.",
+    "The PL/pgSQL function scan includes its access guard and internal work, but EXPLAIN does not expose its nested query plan.",
+    "Only the initial head and first compact page are measured; this is not the complete multi-page dashboard load.",
+    "Session role and teacher JWT subject match authenticated access; no API request pre-hook or gateway is exercised.",
+    "Shared host resources and warmed caches prevent attributing differences to a production optimisation."
+  ],
+  "resources": {
+    "before": {
+      "at": "2026-12-02T08:59:10.972Z",
+      "environment": "isolated local Docker resource snapshot; no load generated",
+      "commit": "be13a505d1141e48b659009b5fba8798476607fb",
+      "runtime": {
+        "node": "v24.13.0",
+        "platform": "darwin",
+        "arch": "arm64"
+      },
+      "host": {
+        "logicalCpus": 8,
+        "totalMemoryBytes": 17179869184,
+        "freeMemoryBytes": 142671872,
+        "loadAverage": [
+          8.7734375,
+          9.58349609375,
+          9.01171875
+        ]
+      },
+      "engine": {
+        "cpus": 8,
+        "memoryBytes": 8321798144,
+        "serverVersion": "29.7.2"
+      },
+      "containers": [
+        {
+          "name": "supabase_db_reliq-scale-local",
+          "image": "public.ecr.aws/supabase/postgres:17.6.1.156",
+          "running": true,
+          "startedAt": "2026-11-23T02:54:37.982407502Z",
+          "restartCount": 0,
+          "memoryLimitBytes": 0,
+          "memorySwapLimitBytes": 0,
+          "nanoCpus": 0,
+          "cpuQuota": 0,
+          "cpuPeriod": 0,
+          "cpuSet": ""
+        },
+        {
+          "name": "supabase_rest_reliq-scale-local",
+          "image": "public.ecr.aws/supabase/postgrest:v14.8",
+          "running": true,
+          "startedAt": "2026-11-23T05:05:09.088353877Z",
+          "restartCount": 0,
+          "memoryLimitBytes": 0,
+          "memorySwapLimitBytes": 0,
+          "nanoCpus": 0,
+          "cpuQuota": 0,
+          "cpuPeriod": 0,
+          "cpuSet": ""
+        },
+        {
+          "name": "supabase_auth_reliq-scale-local",
+          "image": "public.ecr.aws/supabase/gotrue:v2.188.1",
+          "running": true,
+          "startedAt": "2026-11-23T02:54:42.140060546Z",
+          "restartCount": 3,
+          "memoryLimitBytes": 0,
+          "memorySwapLimitBytes": 0,
+          "nanoCpus": 0,
+          "cpuQuota": 0,
+          "cpuPeriod": 0,
+          "cpuSet": ""
+        },
+        {
+          "name": "supabase_kong_reliq-scale-local",
+          "image": "public.ecr.aws/supabase/kong:2.8.1",
+          "running": true,
+          "startedAt": "2026-11-23T02:54:37.959930294Z",
+          "restartCount": 0,
+          "memoryLimitBytes": 0,
+          "memorySwapLimitBytes": 0,
+          "nanoCpus": 0,
+          "cpuQuota": 0,
+          "cpuPeriod": 0,
+          "cpuSet": ""
+        },
+        {
+          "name": "supabase_realtime_reliq-scale-local",
+          "image": "public.ecr.aws/supabase/realtime:v2.82.0",
+          "running": true,
+          "startedAt": "2026-11-23T02:54:37.966808336Z",
+          "restartCount": 0,
+          "memoryLimitBytes": 0,
+          "memorySwapLimitBytes": 0,
+          "nanoCpus": 0,
+          "cpuQuota": 0,
+          "cpuPeriod": 0,
+          "cpuSet": ""
+        }
+      ],
+      "statsStartedAt": "2026-12-02T08:59:08.919Z",
+      "stats": [
+        {
+          "name": "supabase_db_reliq-scale-local",
+          "cpuPercent": "0.65%",
+          "memoryUsage": "338.9MiB / 7.75GiB",
+          "memoryPercent": "4.27%",
+          "pids": "28"
+        },
+        {
+          "name": "supabase_rest_reliq-scale-local",
+          "cpuPercent": "0.17%",
+          "memoryUsage": "162.8MiB / 7.75GiB",
+          "memoryPercent": "2.05%",
+          "pids": "52"
+        },
+        {
+          "name": "supabase_auth_reliq-scale-local",
+          "cpuPercent": "0.03%",
+          "memoryUsage": "19.25MiB / 7.75GiB",
+          "memoryPercent": "0.24%",
+          "pids": "14"
+        },
+        {
+          "name": "supabase_kong_reliq-scale-local",
+          "cpuPercent": "0.01%",
+          "memoryUsage": "217.2MiB / 7.75GiB",
+          "memoryPercent": "2.74%",
+          "pids": "3"
+        },
+        {
+          "name": "supabase_realtime_reliq-scale-local",
+          "cpuPercent": "0.46%",
+          "memoryUsage": "285.8MiB / 7.75GiB",
+          "memoryPercent": "3.60%",
+          "pids": "41"
+        }
+      ],
+      "limitations": [
+        "A point-in-time observation, not a controlled or reserved resource allocation.",
+        "Zero explicit container CPU/memory limits means no per-container cap; Docker VM and host limits still apply.",
+        "Host free memory is not available memory or memory pressure; cached/reclaimable memory is not classified here.",
+        "Docker stats units and CPU percentages are retained as reported; not browser latency or capacity.",
+        "Other host processes and containers may compete for resources; their identities and data are not collected.",
+        "Capture before and after each workload; compare configurations before interpreting timing differences."
+      ]
+    },
+    "after": {
+      "at": "2026-12-02T08:59:14.708Z",
+      "environment": "isolated local Docker resource snapshot; no load generated",
+      "commit": "be13a505d1141e48b659009b5fba8798476607fb",
+      "runtime": {
+        "node": "v24.13.0",
+        "platform": "darwin",
+        "arch": "arm64"
+      },
+      "host": {
+        "logicalCpus": 8,
+        "totalMemoryBytes": 17179869184,
+        "freeMemoryBytes": 133005312,
+        "loadAverage": [
+          8.7734375,
+          9.58349609375,
+          9.01171875
+        ]
+      },
+      "engine": {
+        "cpus": 8,
+        "memoryBytes": 8321798144,
+        "serverVersion": "29.7.2"
+      },
+      "containers": [
+        {
+          "name": "supabase_db_reliq-scale-local",
+          "image": "public.ecr.aws/supabase/postgres:17.6.1.156",
+          "running": true,
+          "startedAt": "2026-11-23T02:54:37.982407502Z",
+          "restartCount": 0,
+          "memoryLimitBytes": 0,
+          "memorySwapLimitBytes": 0,
+          "nanoCpus": 0,
+          "cpuQuota": 0,
+          "cpuPeriod": 0,
+          "cpuSet": ""
+        },
+        {
+          "name": "supabase_rest_reliq-scale-local",
+          "image": "public.ecr.aws/supabase/postgrest:v14.8",
+          "running": true,
+          "startedAt": "2026-11-23T05:05:09.088353877Z",
+          "restartCount": 0,
+          "memoryLimitBytes": 0,
+          "memorySwapLimitBytes": 0,
+          "nanoCpus": 0,
+          "cpuQuota": 0,
+          "cpuPeriod": 0,
+          "cpuSet": ""
+        },
+        {
+          "name": "supabase_auth_reliq-scale-local",
+          "image": "public.ecr.aws/supabase/gotrue:v2.188.1",
+          "running": true,
+          "startedAt": "2026-11-23T02:54:42.140060546Z",
+          "restartCount": 3,
+          "memoryLimitBytes": 0,
+          "memorySwapLimitBytes": 0,
+          "nanoCpus": 0,
+          "cpuQuota": 0,
+          "cpuPeriod": 0,
+          "cpuSet": ""
+        },
+        {
+          "name": "supabase_kong_reliq-scale-local",
+          "image": "public.ecr.aws/supabase/kong:2.8.1",
+          "running": true,
+          "startedAt": "2026-11-23T02:54:37.959930294Z",
+          "restartCount": 0,
+          "memoryLimitBytes": 0,
+          "memorySwapLimitBytes": 0,
+          "nanoCpus": 0,
+          "cpuQuota": 0,
+          "cpuPeriod": 0,
+          "cpuSet": ""
+        },
+        {
+          "name": "supabase_realtime_reliq-scale-local",
+          "image": "public.ecr.aws/supabase/realtime:v2.82.0",
+          "running": true,
+          "startedAt": "2026-11-23T02:54:37.966808336Z",
+          "restartCount": 0,
+          "memoryLimitBytes": 0,
+          "memorySwapLimitBytes": 0,
+          "nanoCpus": 0,
+          "cpuQuota": 0,
+          "cpuPeriod": 0,
+          "cpuSet": ""
+        }
+      ],
+      "statsStartedAt": "2026-12-02T08:59:13.292Z",
+      "stats": [
+        {
+          "name": "supabase_db_reliq-scale-local",
+          "cpuPercent": "0.05%",
+          "memoryUsage": "338.9MiB / 7.75GiB",
+          "memoryPercent": "4.27%",
+          "pids": "28"
+        },
+        {
+          "name": "supabase_rest_reliq-scale-local",
+          "cpuPercent": "0.24%",
+          "memoryUsage": "162.8MiB / 7.75GiB",
+          "memoryPercent": "2.05%",
+          "pids": "52"
+        },
+        {
+          "name": "supabase_auth_reliq-scale-local",
+          "cpuPercent": "0.07%",
+          "memoryUsage": "19.25MiB / 7.75GiB",
+          "memoryPercent": "0.24%",
+          "pids": "14"
+        },
+        {
+          "name": "supabase_kong_reliq-scale-local",
+          "cpuPercent": "0.01%",
+          "memoryUsage": "217.2MiB / 7.75GiB",
+          "memoryPercent": "2.74%",
+          "pids": "3"
+        },
+        {
+          "name": "supabase_realtime_reliq-scale-local",
+          "cpuPercent": "2.24%",
+          "memoryUsage": "285.8MiB / 7.75GiB",
+          "memoryPercent": "3.60%",
+          "pids": "41"
+        }
+      ],
+      "limitations": [
+        "A point-in-time observation, not a controlled or reserved resource allocation.",
+        "Zero explicit container CPU/memory limits means no per-container cap; Docker VM and host limits still apply.",
+        "Host free memory is not available memory or memory pressure; cached/reclaimable memory is not classified here.",
+        "Docker stats units and CPU percentages are retained as reported; not browser latency or capacity.",
+        "Other host processes and containers may compete for resources; their identities and data are not collected.",
+        "Capture before and after each workload; compare configurations before interpreting timing differences."
+      ]
+    }
+  }
+}

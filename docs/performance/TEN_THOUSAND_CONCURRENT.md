@@ -2578,3 +2578,34 @@ container configuration, and temporary-link cleanup passed. The runner exited 1
 because its latency gate failed, as required. No build is needed for these evidence
 files. Evidence: [phase-separated control](dashboard-phase-control-2026-12-02.json).
 Private archive: `.local-archive/scale-local/phase-control-1796201639689`.
+
+## Authenticated initial event plans — 2 December 2026
+
+Added `scripts/staging/compact-event-plan-local.mjs`, a fixed-target, read-only
+probe of the production event head query and first compact RPC page. Four synthetic
+teachers each ran two alternating head/page rounds (16 plans). Each transaction
+used `authenticated` with that teacher's JWT subject, a 20-second statement timeout,
+and rollback. The secured function retained its own class-access guard. No query
+or policy was replaced and no data/schema/application writes were performed.
+Temporary fixture links were removed. Before/after resource configuration matched.
+
+All eight head queries returned one row and used
+`live_activity_events_class_created_idx`, with execution times 1.414–2.726 ms.
+All eight first-page queries returned 500 rows, with execution times
+32.797–66.827 ms. These are sequential SQL execution timings, not HTTP response
+times. They exclude the API pre-hook, JSON response envelope, connection-pool
+queueing, concurrent student logins, later event pages and browser work. The outer
+PL/pgSQL Function Scan includes internal execution and access checks but does not
+expose its nested plan; no claim about its internal scan/index strategy is made.
+
+The low isolated execution times do not explain the much larger mixed-startup
+HTTP waits and do not justify an index or production query change. Next isolate
+request overlap/API waiting from complete multi-page work while preserving the
+same teacher results and workload bounds. This is not evidence of 10,000-user
+capacity and the failed mixed-load latency gate remains open.
+
+Validation: 16 successful authenticated plans with expected row bounds, unchanged
+resource configuration, fixture-link cleanup, JavaScript syntax, targeted lint,
+QA lint and diff checks. No application build needed for this diagnostic-only work.
+Evidence: [sanitized plans and resources](compact-event-plans-2026-12-02.json).
+Private archive: `.local-archive/scale-local/event-plan-1796201947916`.
