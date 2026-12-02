@@ -2683,3 +2683,35 @@ counts matched before/after. Syntax, targeted lint, unknown-option rejection,
 QA lint and diff checks passed. No migration or application build required.
 Evidence: [complete pagination plans](complete-event-plans-2026-12-02.json).
 Private archive: `.local-archive/scale-local/event-complete-plan-1796204863804`.
+
+## Prevent overlapping Live Class retries after a rejected read — 2 December 2026
+
+Found a failure-path overlap in the actual panel's five-source row refresh.
+`Promise.all` rejected as soon as one transport promise threw, allowing the
+coalescing scheduler to start its queued refresh while sibling reads were still
+pending. Normal Supabase error-result objects already followed the existing
+partial-error handling; this change addresses thrown/rejected reads specifically.
+
+The panel now waits for the already-started reads to settle before propagating a
+rejection to the scheduler. Supabase query builders are adopted into promises once,
+so the drain cannot re-execute them. Successful concurrency, source queries, filters,
+permissions, returned data, refresh intervals and publication rules are unchanged.
+A failed batch retains the previous snapshot; the queued retry can then publish a
+complete result. This does not add a timeout or cancel an indefinitely pending
+request, and does not fix or certify the mixed-load latency gate.
+
+A regression test executes the actual panel loadRows code through the coalescing
+scheduler. It reproduced the overlap before the fix, then verified no trailing
+refresh until siblings settle, exactly one error report, no partial publication,
+complete recovery, and one execution per Supabase query builder. Existing class
+switch, partial-error and reconnect/recovery cases remain covered. No migration
+or student-data changes; production deployment is separate from this dev branch.
+
+Validation: the targeted regression passed after failing before the fix; all 31
+critical checks, QA lint, standalone type checking and diff checks passed. The
+production build passed its prebuild audits and compiled successfully in 3.2 minutes,
+but remained in its separate TypeScript stage after more than 15 minutes overall.
+Only this checkout's verified build processes were terminated to bound resource
+use on the shared Mac (about 6 GiB free disk). No build error had been reported;
+this is an incomplete build, not a pass. Other checkout processes were untouched.
+The fix is held locally pending a complete build; it is not deployed or pushed.

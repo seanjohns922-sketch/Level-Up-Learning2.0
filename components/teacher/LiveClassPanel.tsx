@@ -1055,17 +1055,27 @@ export default function LiveClassPanel({
       }
       // Note: don't flip `loading` on refreshes — only the initial load shows the
       // spinner, so periodic polls update in place without flashing the panel.
-      const [activityResult, lessonAttemptResult, quizAttemptResult, assessmentResult, dailyActivityResult] = await Promise.all([
-        supabase
+      const reads = [
+        Promise.resolve(supabase
           .from("live_student_activity")
           .select("*")
           .eq("class_id", selectedClass.id)
-          .order("last_active_at", { ascending: false }),
+          .order("last_active_at", { ascending: false })),
         fetchLiveClassAttempts(supabase, "student_lesson_attempts", studentIds, () => !cancelled),
         fetchLiveClassAttempts(supabase, "student_weekly_quiz_attempts", studentIds, () => !cancelled),
         fetchLiveClassAttempts(supabase, "student_realm_assessments", studentIds, () => !cancelled),
-        supabase.rpc("get_live_class_activity_today", { p_class_id: selectedClass.id }),
-      ]);
+        Promise.resolve(supabase.rpc("get_live_class_activity_today", { p_class_id: selectedClass.id })),
+      ] as const;
+      let results;
+      try {
+        results = await Promise.all(reads);
+      } catch (error) {
+        // Keep the refresh scheduler occupied until every started read settles.
+        // A rejected transport must not let the next refresh overlap its siblings.
+        await Promise.allSettled(reads);
+        throw error;
+      }
+      const [activityResult, lessonAttemptResult, quizAttemptResult, assessmentResult, dailyActivityResult] = results;
       const { data, error } = activityResult;
       const { data: lessonAttemptData, error: lessonAttemptError } = lessonAttemptResult;
       const { data: quizAttemptData, error: quizAttemptError } = quizAttemptResult;

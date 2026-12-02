@@ -74,9 +74,9 @@ try {
   const compiledRows = ts.transpileModule(loadRows, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText;
   const publications = [];
   const deferred = () => {
-    let resolve;
-    const promise = new Promise(done => { resolve = done; });
-    return { promise, resolve };
+    let resolve, reject;
+    const promise = new Promise((done, fail) => { resolve = done; reject = fail; });
+    return { promise, resolve, reject };
   };
   function rowReadHarness(classId) {
     const requests = new Map();
@@ -84,6 +84,12 @@ try {
     const request = name => {
       const pending = deferred();
       requests.set(name, pending);
+      if (name === 'live_student_activity' || name === 'get_live_class_activity_today') {
+        pending.executions = 0;
+        // Supabase builders execute again if consumed twice. Drain the same
+        // adopted promise, rather than issuing the original query again.
+        return { then(resolve, reject) { pending.executions++; return pending.promise.then(resolve, reject); } };
+      }
       return pending.promise;
     };
     const rowEnv = {
@@ -133,6 +139,32 @@ try {
   await partialRead;
   assert.deepEqual(publications.filter(entry => entry.classId === 'partial').map(entry => entry.setter),
     ['setRows', 'setDailyActivity', 'setLoading'], 'a failed attempt source must not publish a partial completion history');
+  // A thrown transport failure must not release the scheduler while sibling
+  // HTTP reads are still pending; otherwise the trailing refresh overlaps them.
+  const transport = rowReadHarness('transport');
+  const transportErrors = [];
+  let transportCalls = 0;
+  const transportRefresh = createCoalescedRefresh(async () => {
+    transportCalls++;
+    await transport.read();
+  }, error => transportErrors.push(error), 0);
+  transportRefresh.request();
+  const firstRequests = [...transport.requests.entries()];
+  transportRefresh.request();
+  firstRequests.find(([name]) => name === 'student_lesson_attempts')[1].reject(new Error('transport failed'));
+  for (let i = 0; i < 20; i++) await Promise.resolve();
+  assert.equal(transportCalls, 1, 'transport failure must drain sibling reads before a trailing refresh');
+  for (const [name, pending] of firstRequests) if (name !== 'student_lesson_attempts') pending.resolve({ data: [], error: null });
+  for (let i = 0; i < 20; i++) await Promise.resolve();
+  assert.equal(transportCalls, 2, 'queued recovery starts once the failed batch drains');
+  assert.equal(transportErrors.length, 1);
+  for (const [, pending] of firstRequests) if ('executions' in pending) assert.equal(pending.executions, 1, 'draining must not execute a Supabase builder twice');
+  assert.equal(publications.filter(entry => entry.classId === 'transport').length, 0, 'failed batch publishes no partial snapshot');
+  for (const pending of transport.requests.values()) pending.resolve({ data: [], error: null });
+  for (let i = 0; i < 20; i++) await Promise.resolve();
+  assert.deepEqual(publications.filter(entry => entry.classId === 'transport').map(entry => entry.setter),
+    ['setRows', 'setCompletedAttempts', 'setDailyActivity', 'setLoading'], 'recovery publishes a complete snapshot');
+  transportRefresh.dispose(); transport.cancel();
   partial.cancel(); newClass.cancel();
   console.log('PASS: late old-class responses cannot publish; failed attempt sources preserve complete history.');
   // Execute the actual panel subscription/scheduler wiring with controlled reads.
