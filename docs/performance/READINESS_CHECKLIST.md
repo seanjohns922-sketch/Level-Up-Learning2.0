@@ -86,9 +86,14 @@ retain before/after snapshots with each workload. [First capture](local-resource
 records shared resources, not reserved capacity.
 
 Current blocker: hosted configuration and test limits are not established. The latest
-60-second mixed local control (2 December) verified all 100 students, 200 activity
-writes and 200 events with zero failures, but dashboard p95 was 2,407 ms and login
-p95 1,451 ms. The latency gate failed. [Control evidence](dashboard-control-2026-12-02.json).
+phase-separated 60-second mixed local control (2 December) verified all 100 students,
+201 activity writes and 201 events with zero failures. Dashboard p95 was 2,154 ms,
+login p95 1,086 ms and runtime context p95 1,001 ms: the latency gate still failed.
+Separately labelled periodic reads were much faster than startup in this one run;
+this does not establish cause or sustained capacity.
+[Phase-separated evidence](dashboard-phase-control-2026-12-02.json).
+The prior same-day control also failed (dashboard 2,407 ms, login 1,451 ms).
+[Prior evidence](dashboard-control-2026-12-02.json).
 The earlier four trials also failed (dashboard p95 1,867 / 1,614 / 1,727 / 1,416 ms). Restricting read
 concurrency did not reliably help. Do not raise pool sizes or claim capacity from
 those results. See the 25 November entries in the acceptance history.

@@ -2537,3 +2537,44 @@ Validation: saved report reproduced byte-for-byte; offline fixtures accepted all
 five reviewed phase labels and rejected unknown phases, unknown routes and paths
 outside the local archive. Python syntax, JavaScript syntax, targeted runner lint,
 QA lint and diff checks passed. No application build was needed.
+
+## Phase-separated mixed control — 2 December 2026
+
+Repeated the same bounded 60-second, 100-student/four-teacher local control after
+adding phase labels. Preflight passed. Resource snapshots retained the same Docker
+8 CPU / 7.75 GiB allocation, container configuration and restart counts. Host load
+was shared and varied; no controlled speed comparison is claimed. Temporary account
+links were removed after the run. No app, schema, canonical completion or production
+changes were made. Synthetic activity/presence/events and login sessions remain local.
+
+All 100 student journeys passed independent journal verification: 201 acknowledged
+activity increments and 201 matching events, exact per-student readback increases,
+contiguous unique sequences and zero unacknowledged intents or failed requests.
+One student completed a third iteration near the duration boundary; this closed-loop
+run therefore differs from the prior control's 200 pairs. Every teacher completed
+three refreshes and verified all persisted attempt history without duplicates.
+
+The latency gate **still failed**: dashboard p95 2,154 ms, initial events 2,153 ms,
+login 1,086 ms and runtime context 1,001 ms. These are not improvements attributable
+to a code optimisation. Client event-loop p99 was 13 ms, maximum 51 ms.
+
+The 179 HTTP samples now occupy 24 separate phase/route groups. No legacy
+`incremental` labels remain in this capture. Startup activity fetches reached
+1,546 ms, versus 212 ms during periodic refresh and 102 ms at final readback.
+Initial event-head fetches reached 915 ms, versus 40 ms periodic and 36 ms final.
+Periodic compact pages reached 257 ms; final pages reached 197 ms. Verification
+HEAD requests were separately labelled and reached 37 ms. All values here are
+rounded fetch-to-header maxima, excluding body parsing and rendering. There is
+only one periodic refresh per teacher, so this is not a sustained-load result.
+
+This confirms startup concentration independently of final verification traffic.
+It does not distinguish login contention, API queueing, repeated initial history
+work or shared host resources. Next investigate the startup request overlap and
+initial event query plan under the ordinary teacher access path before changing
+query behaviour or increasing load. Keep all current gates and access checks.
+
+Validation: preflight, activity journal, exact phase/count checks, unchanged
+container configuration, and temporary-link cleanup passed. The runner exited 1
+because its latency gate failed, as required. No build is needed for these evidence
+files. Evidence: [phase-separated control](dashboard-phase-control-2026-12-02.json).
+Private archive: `.local-archive/scale-local/phase-control-1796201639689`.
