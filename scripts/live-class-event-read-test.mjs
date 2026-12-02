@@ -131,3 +131,24 @@ assert.deepEqual((await emptyReader.read()).data,[]);
 assert.deepEqual((await emptyReader.read()).data,[]);
 assert.equal(compactEmpty.calls.filter(c=>c[0]==='rpc' && c[1].startsWith('get_')).length,1);
 console.log('PASS: compact selection pagination, omitted head, empty selection, late inserts, missing-migration fallback and fail-closed errors.');
+
+for (const compact of [false, true]) {
+  let release;
+  const delayed = new Promise(resolve => { release = resolve; });
+  const rpcResults = [delayed, ok([b,c])];
+  const obsolete = mock([ok([c]), ok([c])], rpcResults);
+  const staleReader = createLiveClassEventReader(obsolete.client, {...options, compact});
+  const work = staleReader.read();
+  const rejected = assert.rejects(work, /cancelled|invalidated/);
+  await new Promise(resolve => setImmediate(resolve));
+  staleReader.invalidate();
+  release(ok([a]));
+  await rejected;
+  const rpcCalls = () => obsolete.calls.filter(call => call[0] === 'rpc' && call[1].startsWith('get_'));
+  assert.equal(rpcCalls().length, 1, 'Invalidated snapshot must stop before downloading its next history page');
+  rpcResults.splice(0, rpcResults.length, ok([a,b,c]));
+  assert.deepEqual((await staleReader.read()).data, [a,b,c], 'Recovery must publish the complete refreshed history');
+  assert.equal(rpcCalls()[1][2].p_after_id, null, 'Recovery starts a full snapshot, not an obsolete delta');
+  staleReader.dispose();
+}
+console.log('PASS: invalidation during a history page stops further obsolete downloads for both event endpoints.');

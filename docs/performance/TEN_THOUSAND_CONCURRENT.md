@@ -2755,3 +2755,26 @@ Validation: targeted dashboard tests, all 31 critical checks, QA lint and diff
 checks passed. An in-memory mutation removing the generation cleanup guard caused
 the new regression to fail at its intended assertion; no source files were changed
 by that negative check. No application build was repeated for this test-only update.
+
+## Stop obsolete event pagination after invalidation — 3 December 2026
+
+Found that an event refresh invalidated during a page request still downloaded
+subsequent pages before discarding the completed snapshot. The existing page-loop
+cancellation guard checked only whether the reader was disposed. It now also checks
+the request generation, so reconnect/mutation invalidation stops the obsolete read
+at the next page boundary. It does not abort the already-dispatched request. The
+next scheduled refresh still starts a full snapshot and returns complete history.
+Valid reads retain their cursor, projection, permissions, pagination and results.
+
+A controlled delayed-page regression reproduced the extra request before the fix
+(two page calls instead of one). Both standard and compact endpoints now stop at
+one obsolete page; recovery returns all expected ordered events with a null starting
+cursor. Existing late-insert, missing-notification, compact fallback, fail-closed
+errors, stable snapshots and panel recovery checks remain covered. No schema,
+canonical data or access-policy change, and no load test or speedup claim.
+
+Validation: the delayed-page regression failed before the fix and passed after it;
+both event-reader and panel recovery suites passed, together with all 31 critical
+checks, QA lint, standalone type checking and diff checks. The full production
+build passed release audits, compilation (56 seconds), TypeScript and page generation.
+Development-branch change only; no main merge or production deployment.

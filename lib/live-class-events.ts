@@ -133,7 +133,8 @@ export function createLiveClassEventReader(
       if (!active) throw new Error("Live event read cancelled");
       const version = generation;
       const full = !snapshot || Date.now() - reconciledAt >= 5 * 60_000;
-      const result = await fetchCompleteSnapshot(client, options, full ? null : cursor, () => active);
+      // Stop between pages when a reconnect or mutation invalidates this read.
+      const result = await fetchCompleteSnapshot(client, options, full ? null : cursor, () => active && version === generation);
       if (!active || version !== generation) throw new Error("Live event snapshot invalidated");
       if (result.error || !result.data) return result;
       const data = full ? result.data : result.data.length ? [...(snapshot ?? []), ...result.data] : (snapshot ?? []);
