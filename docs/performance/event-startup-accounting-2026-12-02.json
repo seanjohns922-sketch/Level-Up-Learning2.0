@@ -1,0 +1,185 @@
+{
+  "controls": [
+    {
+      "environment": "offline analysis of saved isolated local mixed-control HTTP timings",
+      "initialEventChains": [
+        {
+          "teacherOrdinal": 1,
+          "eventRequests": 8,
+          "compactPageRequests": 7,
+          "firstRequestToLastHeadersMs": 2214.95,
+          "headHeadersMs": 956.56,
+          "pageHeadersMs": [
+            394.77,
+            284.54,
+            136.69,
+            148.49,
+            122.41,
+            80.78,
+            59.41
+          ],
+          "totalHeadersMs": 2183.65,
+          "betweenRequestGapsMs": 31.3,
+          "headersShareOfObservedSpanPercent": 98.59
+        },
+        {
+          "teacherOrdinal": 2,
+          "eventRequests": 8,
+          "compactPageRequests": 7,
+          "firstRequestToLastHeadersMs": 2260.33,
+          "headHeadersMs": 674.41,
+          "pageHeadersMs": [
+            680.88,
+            155.07,
+            387.32,
+            138.17,
+            75.12,
+            62.04,
+            46.51
+          ],
+          "totalHeadersMs": 2219.53,
+          "betweenRequestGapsMs": 40.81,
+          "headersShareOfObservedSpanPercent": 98.19
+        },
+        {
+          "teacherOrdinal": 3,
+          "eventRequests": 8,
+          "compactPageRequests": 7,
+          "firstRequestToLastHeadersMs": 2332.82,
+          "headHeadersMs": 574.03,
+          "pageHeadersMs": [
+            807.38,
+            463.58,
+            129.81,
+            167.67,
+            103.32,
+            40.6,
+            29.16
+          ],
+          "totalHeadersMs": 2315.55,
+          "betweenRequestGapsMs": 17.28,
+          "headersShareOfObservedSpanPercent": 99.26
+        },
+        {
+          "teacherOrdinal": 4,
+          "eventRequests": 9,
+          "compactPageRequests": 8,
+          "firstRequestToLastHeadersMs": 2401.52,
+          "headHeadersMs": 672.86,
+          "pageHeadersMs": [
+            866.19,
+            444.3,
+            215.82,
+            57.12,
+            40.33,
+            33.2,
+            30.02,
+            27.97
+          ],
+          "totalHeadersMs": 2387.81,
+          "betweenRequestGapsMs": 13.71,
+          "headersShareOfObservedSpanPercent": 99.43
+        }
+      ],
+      "limitations": [
+        "Only sequential event requests are additive; concurrent dashboard sources must not be summed.",
+        "Observed span ends at the last response headers, excluding its body parsing and any final reconciliation/rendering.",
+        "Between-request gaps include earlier body parsing, client processing and scheduling; they do not isolate those costs.",
+        "Header waits include network/API/database work and waiting, not isolated SQL execution.",
+        "Page request counts may include a terminal empty page; row counts are not inferred.",
+        "Small local samples on shared resources do not establish a cause, performance improvement or hosted capacity."
+      ],
+      "sourceArchive": "control-resources-1796169804919"
+    },
+    {
+      "environment": "offline analysis of saved isolated local mixed-control HTTP timings",
+      "initialEventChains": [
+        {
+          "teacherOrdinal": 1,
+          "eventRequests": 8,
+          "compactPageRequests": 7,
+          "firstRequestToLastHeadersMs": 2123.39,
+          "headHeadersMs": 915.16,
+          "pageHeadersMs": [
+            462.58,
+            271.35,
+            123.87,
+            113.95,
+            106.7,
+            51.48,
+            35.43
+          ],
+          "totalHeadersMs": 2080.52,
+          "betweenRequestGapsMs": 42.87,
+          "headersShareOfObservedSpanPercent": 97.98
+        },
+        {
+          "teacherOrdinal": 2,
+          "eventRequests": 8,
+          "compactPageRequests": 7,
+          "firstRequestToLastHeadersMs": 2147.98,
+          "headHeadersMs": 379.13,
+          "pageHeadersMs": [
+            518.8,
+            727.22,
+            149.59,
+            199.61,
+            43.65,
+            52.34,
+            32.47
+          ],
+          "totalHeadersMs": 2102.8,
+          "betweenRequestGapsMs": 45.18,
+          "headersShareOfObservedSpanPercent": 97.9
+        },
+        {
+          "teacherOrdinal": 3,
+          "eventRequests": 8,
+          "compactPageRequests": 7,
+          "firstRequestToLastHeadersMs": 2084.62,
+          "headHeadersMs": 167.96,
+          "pageHeadersMs": [
+            726.03,
+            264.63,
+            203.69,
+            269.35,
+            302.85,
+            68.55,
+            35.73
+          ],
+          "totalHeadersMs": 2038.8,
+          "betweenRequestGapsMs": 45.82,
+          "headersShareOfObservedSpanPercent": 97.8
+        },
+        {
+          "teacherOrdinal": 4,
+          "eventRequests": 8,
+          "compactPageRequests": 7,
+          "firstRequestToLastHeadersMs": 2064.21,
+          "headHeadersMs": 267.71,
+          "pageHeadersMs": [
+            628.62,
+            430.58,
+            202.52,
+            96.48,
+            210.3,
+            130.93,
+            37.49
+          ],
+          "totalHeadersMs": 2004.64,
+          "betweenRequestGapsMs": 59.57,
+          "headersShareOfObservedSpanPercent": 97.11
+        }
+      ],
+      "limitations": [
+        "Only sequential event requests are additive; concurrent dashboard sources must not be summed.",
+        "Observed span ends at the last response headers, excluding its body parsing and any final reconciliation/rendering.",
+        "Between-request gaps include earlier body parsing, client processing and scheduling; they do not isolate those costs.",
+        "Header waits include network/API/database work and waiting, not isolated SQL execution.",
+        "Page request counts may include a terminal empty page; row counts are not inferred.",
+        "Small local samples on shared resources do not establish a cause, performance improvement or hosted capacity."
+      ],
+      "sourceArchive": "phase-control-1796201639689"
+    }
+  ]
+}

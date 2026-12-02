@@ -2609,3 +2609,37 @@ resource configuration, fixture-link cleanup, JavaScript syntax, targeted lint,
 QA lint and diff checks. No application build needed for this diagnostic-only work.
 Evidence: [sanitized plans and resources](compact-event-plans-2026-12-02.json).
 Private archive: `.local-archive/scale-local/event-plan-1796201947916`.
+
+## Account for the full initial event HTTP chain — 2 December 2026
+
+Reviewed the existing 25 November interaction/scheduling/pool experiments before
+considering another workload. Those already found read-only burst effects but did
+not establish a reliable mixed-workload gain. No duplicate workload was run.
+Instead, `scripts/staging/summarize-event-startup-local.py` accounts for saved
+initial event requests in the two 2 December controls, per synthetic teacher.
+It requires a head followed by sequential compact-page requests, successful HTTP
+statuses and finite timings. It rejects overlap rather than incorrectly adding
+concurrent requests. Exported evidence contains ordinals and timing aggregates,
+not URLs, predicates, credentials or student IDs.
+
+Across eight startup chains, each head was followed by seven or eight compact
+page requests. Observed spans were 2,064–2,402 ms, ending at the last response's
+headers. Response-header waits accounted for 97.11–99.43% of that span; all gaps
+between requests together were 13.71–59.57 ms. Those gaps include earlier body
+parsing, client processing and scheduling. They exclude the last response body
+and final reconciliation. The later control's four chains used seven page
+requests each; the first-page-only SQL probe therefore does not measure the
+complete database work of loading an initial event history.
+
+This local event-chain evidence focuses the next investigation on request/API
+waiting and cumulative page work. It does not identify a specific queue or SQL
+bottleneck, justify changing page sizes, rule out browser rendering lag, or certify
+10,000 users. Header waits include both execution and waiting. No application,
+production settings, database writes, traffic or new migration were introduced.
+The failed mixed-load latency gate remains unchanged.
+
+Validation: both saved captures analysed; a known 55-ms span correctly decomposed
+into 50-ms header waits and a 5-ms gap. Overlapping requests, failed HTTP status,
+non-ordinal teacher labels and an external archive path were rejected. Python
+syntax, QA lint and diff checks passed. No application build required.
+Evidence: [eight startup chains](event-startup-accounting-2026-12-02.json).
