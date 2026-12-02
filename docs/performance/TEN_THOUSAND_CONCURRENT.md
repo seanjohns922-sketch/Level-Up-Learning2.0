@@ -2778,3 +2778,29 @@ both event-reader and panel recovery suites passed, together with all 31 critica
 checks, QA lint, standalone type checking and diff checks. The full production
 build passed release audits, compilation (56 seconds), TypeScript and page generation.
 Development-branch change only; no main merge or production deployment.
+
+## Cancel obsolete rollout fallbacks — 3 December 2026
+
+A late missing-endpoint response could still dispatch a fallback after invalidation
+or disposal, because fallback calls happen within the current page iteration.
+Reproduced the extra request before the fix. The shared event reader now checks
+its existing cancellation predicate before each RPC dispatch and legacy-table
+fallback. Already-dispatched requests are not aborted. Active reads keep the same
+missing-endpoint-only fallback policy, access checks, query scope and full results.
+
+Six delayed-response cases cover invalidation and disposal at compact-to-standard,
+standard-to-table and compact-standard-to-table boundaries. Each now rejects
+without dispatching another obsolete request. A positive two-stage rollout case
+also confirms an active reader still returns the complete ordered history when
+both RPCs are unavailable. Existing permission/timeout failures never fall back.
+No schema, policy, canonical-data or production changes; no load-test speed claim.
+
+Validation: targeted event and panel suites, all 31 critical checks, QA lint,
+standalone type checking and diff checks passed. The first full build passed its
+release audits but failed in Next's Google-font loader (null font-extension match).
+Fresh CSS responses for Barlow and Montserrat parsed successfully using the installed
+fetcher. Retried only the production build command with the unchanged source and
+already-passed lifecycle audits (`npm --ignore-scripts run build`): compilation,
+TypeScript and page generation all passed. No font/dependency changes or disabled
+build checks; the precise cause of the first font response was not established.
+Development branch only; no main merge, migration or production deployment.

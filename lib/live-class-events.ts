@@ -77,8 +77,12 @@ async function fetchCompleteSnapshot(
         p_through_created_at: through.created_at,
         p_through_id: through.id,
       };
-      const readPage = (name: string) => client.rpc(name, args).select(columns)
-        .order("created_at", { ascending: true }).order("id", { ascending: true });
+      const readPage = (name: string) => {
+        // Missing-endpoint responses can arrive after this snapshot is obsolete.
+        if (!isActive()) throw new Error("Live event read cancelled");
+        return client.rpc(name, args).select(columns)
+          .order("created_at", { ascending: true }).order("id", { ascending: true });
+      };
       page = await readPage(compactAvailable ? "get_live_class_compact_event_page_secure" : "get_live_class_event_page_secure");
       if (compactAvailable && page.error?.code === "PGRST202") {
         compactAvailable = false;
@@ -87,6 +91,7 @@ async function fetchCompleteSnapshot(
       if (page.error?.code === "PGRST202") useLegacy = true;
     }
     if (useLegacy) {
+      if (!isActive()) throw new Error("Live event read cancelled");
       // Cursors come from database timestamptz/uuid fields, not user input.
       let query = filteredTable().or(`created_at.lt.${through.created_at},and(created_at.eq.${through.created_at},id.lte.${through.id})`);
       if (afterCursor) query = query.or(`created_at.gt.${afterCursor.created_at},and(created_at.eq.${afterCursor.created_at},id.gt.${afterCursor.id})`);

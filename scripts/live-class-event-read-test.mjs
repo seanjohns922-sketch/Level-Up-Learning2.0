@@ -152,3 +152,31 @@ for (const compact of [false, true]) {
   staleReader.dispose();
 }
 console.log('PASS: invalidation during a history page stops further obsolete downloads for both event endpoints.');
+
+for (const boundary of ['compact-to-standard', 'standard-to-table', 'compact-standard-to-table']) {
+  for (const stop of ['invalidate', 'dispose']) {
+    let release;
+    const delayed = new Promise(resolve => { release = resolve; });
+    const missing = { data: null, error: { code: 'PGRST202' } };
+    const rpcResults = boundary === 'compact-standard-to-table' ? [missing, delayed] : [delayed];
+    // A live fallback would succeed; only cancellation must prevent dispatch.
+    rpcResults.push(ok([a,b,c]));
+    const m = mock([ok([c]), ok([a,b,c])], rpcResults);
+    const r = createLiveClassEventReader(m.client, {...options, compact: boundary !== 'standard-to-table'});
+    const work = r.read();
+    const rejected = assert.rejects(work, /cancelled|invalidated/);
+    await new Promise(resolve => setImmediate(resolve));
+    const dispatched = () => m.calls.filter(call => call[0] === 'from' || (call[0] === 'rpc' && call[1].startsWith('get_'))).length;
+    const before = dispatched();
+    r[stop]();
+    release(missing);
+    await rejected;
+    assert.equal(dispatched(), before, `${boundary}: ${stop} must prevent an obsolete fallback request`);
+    r.dispose();
+  }
+}
+console.log('PASS: invalidation and disposal suppress obsolete missing-endpoint fallbacks at every boundary.');
+const missingBoth = { data: null, error: { code: 'PGRST202' } };
+const activeFallback = mock([ok([c]), ok([a,b,c])], [missingBoth, missingBoth]);
+assert.deepEqual((await createLiveClassEventReader(activeFallback.client, compactOptions).read()).data, [a,b,c], 'An active reader still completes the compact-to-standard-to-table rollout fallback');
+console.log('PASS: an active reader retains the complete two-stage rollout fallback.');
