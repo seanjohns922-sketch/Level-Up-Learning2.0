@@ -16,6 +16,7 @@ const overrideMigration = fs.readFileSync(path.join(root, "supabase/migrations/2
 const teacherDashboard = fs.readFileSync(path.join(root, "app/teacher/dashboard/page.tsx"), "utf8");
 const intro = fs.readFileSync(path.join(root, "app/onboarding/intro/page.tsx"), "utf8");
 const home = fs.readFileSync(path.join(root, "app/home/page.tsx"), "utf8");
+const howToPlay = fs.readFileSync(path.join(root, "components/student/HowToPlay.tsx"), "utf8");
 const results = fs.readFileSync(path.join(root, "app/results/page.tsx"), "utf8");
 
 const checks = [
@@ -39,7 +40,8 @@ const checks = [
   ["teacher override does not fabricate attempts or rewards", !overrideMigration.includes("insert into public.student_lesson_attempts") && !overrideMigration.includes("student_economy")],
   ["teacher override reporting is separate", teacherDashboard.includes("StrandStudentsPanel") && teacher.includes("Teacher Advanced on") && teacher.includes("prog.teacher_advanced_weeks")],
   ["onboarding verifies canonical server state", intro.includes('restoreStudentStateFromServer(studentId, "number")')],
-  ["onboarding completion is saved before routing", /await markStudentIntroSeen\(studentId\)[\s\S]*router\.push\("\/home"\)/.test(intro)],
+  ["onboarding completion is saved before routing", /await markStudentIntroSeen\(studentId\)[\s\S]*router\.push\("\/how-to-play\?next=home"\)/.test(intro)],
+  ["How to play after the intro carries on to /home", /if \(afterIntro\) router\.replace\("\/home"\)/.test(howToPlay)],
   ["home routing ignores local intro markers", !home.includes("hasActiveStudentSeenIntro")],
   ["real assessment results require canonical evidence", results.includes("Canonical assessment results were not found")],
 ];

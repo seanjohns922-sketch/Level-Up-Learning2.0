@@ -47,7 +47,7 @@ export default function IntroPage() {
     try {
       await markStudentIntroSeen(studentId);
       markActiveStudentIntroSeen(studentId);
-      router.push("/home");
+      router.push("/how-to-play?next=home");
     } catch (saveError) {
       console.warn("[Intro] Could not save canonical onboarding state", saveError);
       setError("We could not save your progress. Please try again.");

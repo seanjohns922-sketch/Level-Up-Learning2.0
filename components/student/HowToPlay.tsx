@@ -35,18 +35,20 @@ const CARDS: readonly Card[] = [
 
 /**
  * The kids' "How to play": short picture cards about the story, lessons, tests,
- * rewards, their world and friends. Opens from the ? button in the hub.
+ * rewards, their world and friends. Opens from the ? button in the hub, and once
+ * straight after the intro film (afterIntro), before their pre-tests.
  */
-export default function HowToPlay() {
+export default function HowToPlay({ afterIntro = false }: { afterIntro?: boolean }) {
   const router = useRouter();
   const [index, setIndex] = useState(0);
   const card = CARDS[index]!;
   const last = index === CARDS.length - 1;
   const Picture = card.picture;
 
-  /** Back to where they opened it, or the hub if they came straight here. */
+  /** On to /home (their pre-test) after the intro; otherwise back to where they opened it, or the hub. */
   function leave() {
-    if (window.history.length > 1) router.back();
+    if (afterIntro) router.replace("/home");
+    else if (window.history.length > 1) router.back();
     else router.push("/world");
   }
 
