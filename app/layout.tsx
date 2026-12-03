@@ -7,7 +7,7 @@ import "./reliq-adult.css";
 import { brandBody, brandHeading } from "@/lib/brand-fonts";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { GlobalTapFeedback } from "@/components/GlobalTapFeedback";
-import { FullscreenToggle } from "@/components/FullscreenToggle";
+import { FullscreenKeeper, FullscreenToggle } from "@/components/FullscreenToggle";
 import DemoPreviewBanner from "@/components/demo/DemoPreviewBanner";
 import GemRevealHost from "@/components/gems/GemRevealHost";
 import ChronoCrystalReveal from "@/components/chronorok/ChronoCrystalReveal";
@@ -42,6 +42,7 @@ export default function RootLayout({
         <ErrorBoundary>
           <GlobalTapFeedback />
           <FullscreenToggle />
+          <FullscreenKeeper />
           <Suspense fallback={null}>
             <DemoPreviewBanner />
           </Suspense>

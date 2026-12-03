@@ -1,7 +1,7 @@
 "use client";
 
 import { Maximize2, Minimize2 } from "lucide-react";
-import { useSyncExternalStore } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 
 function isFullscreenActive() {
   if (typeof document === "undefined") return false;
@@ -18,6 +18,69 @@ function isFullscreenSupported() {
 }
 
 function serverFullscreenSnapshot() { return false; }
+
+const FULLSCREEN_WANTED_KEY = "reliq:fullscreen-wanted";
+
+function readWanted() {
+  try { return window.sessionStorage.getItem(FULLSCREEN_WANTED_KEY) === "1"; } catch { return false; }
+}
+
+function writeWanted(wanted: boolean) {
+  try {
+    if (wanted) window.sessionStorage.setItem(FULLSCREEN_WANTED_KEY, "1");
+    else window.sessionStorage.removeItem(FULLSCREEN_WANTED_KEY);
+  } catch { /* storage blocked: full screen just isn't kept */ }
+}
+
+/**
+ * Keeps full screen on until the student leaves it themselves. Browsers drop full screen
+ * whenever a whole new page loads (the hub's doors to the Tower and treehouse do this), and
+ * only let a page go full screen from a tap or key press, so the first tap on the new page
+ * goes straight back in. Leaving full screen on purpose (Esc, the button, a swipe) is
+ * remembered for this tab too, so it then stays off.
+ */
+export function FullscreenKeeper() {
+  useEffect(() => {
+    if (!isFullscreenSupported()) return;
+    let leavingPage = false;
+    let forgetTimer = 0;
+    const markLeaving = () => { leavingPage = true; };
+    const markStaying = () => { leavingPage = false; };
+    const onChange = () => {
+      window.clearTimeout(forgetTimer);
+      if (document.fullscreenElement) {
+        writeWanted(true);
+        return;
+      }
+      // Wait a moment before treating it as the student's choice: if a new page is loading,
+      // this page is gone before the timer runs and full screen is still wanted there.
+      forgetTimer = window.setTimeout(() => {
+        if (!leavingPage && document.visibilityState === "visible" && !document.fullscreenElement) writeWanted(false);
+      }, 1500);
+    };
+    const restore = (event: Event) => {
+      if (event instanceof KeyboardEvent && event.key === "Escape") return;
+      if (document.fullscreenElement || !readWanted()) return;
+      document.documentElement.requestFullscreen().catch(() => { /* the browser said no; try again on the next tap */ });
+    };
+    document.addEventListener("fullscreenchange", onChange);
+    window.addEventListener("beforeunload", markLeaving);
+    window.addEventListener("pagehide", markLeaving);
+    window.addEventListener("pageshow", markStaying);
+    window.addEventListener("pointerup", restore, true);
+    window.addEventListener("keydown", restore, true);
+    return () => {
+      window.clearTimeout(forgetTimer);
+      document.removeEventListener("fullscreenchange", onChange);
+      window.removeEventListener("beforeunload", markLeaving);
+      window.removeEventListener("pagehide", markLeaving);
+      window.removeEventListener("pageshow", markStaying);
+      window.removeEventListener("pointerup", restore, true);
+      window.removeEventListener("keydown", restore, true);
+    };
+  }, []);
+  return null;
+}
 
 /**
  * Full screen on and off. Pages put it in their own top bar (`inline`, or the
