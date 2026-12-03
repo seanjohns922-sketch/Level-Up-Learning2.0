@@ -2831,3 +2831,22 @@ Validation: targeted dashboard tests, all 31 critical checks, QA lint, standalon
 type checking and diff checks passed. The full production build passed release
 audits, compilation (65 seconds), TypeScript and page generation. Development
 branch only; no main merge or production deployment.
+
+## Class switches during failed-batch draining — 3 December 2026
+
+Added two regression scenarios around the new realm-batch drain: switching to
+another class and explicitly refreshing the same class after an edit. Both new
+loads complete with all six realms and live activity while the obsolete failed
+batch still has pending sibling reads. Finishing those old reads cannot replace
+visible roster/progress/activity arrays or error/loading state. Its cleanup also
+cannot clear an even newer background request. Final empty-roster refreshes still
+clear old results normally.
+
+Both cases passed against the existing implementation. This verifies that preventing
+duplicate background retries does not force explicit selections/edits to wait for
+obsolete work. Controlled promise sequencing only; no browser/device or capacity
+claim. Test and documentation changes only, with no application, database or
+production changes. The prior full production build remains applicable.
+
+Validation: targeted dashboard loading tests, all 31 critical checks, QA lint and
+diff checks passed. No application build rerun for this test-only addition.

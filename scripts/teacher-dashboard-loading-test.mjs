@@ -204,6 +204,45 @@ console.log('PASS rapid A/B/A class switches: stale roster/progress/errors/clean
   assert.equal(h.state.error, null);
 }
 console.log('PASS realm failure draining: prompt error, no duplicate background batch, complete retry.');
+for (const nextClass of ['b', 'a']) {
+  // Class switches and explicit same-class edit refreshes must supersede a failed
+  // background batch, even while its remaining realm reads are still draining.
+  const h = harness(), obsolete = h.load('a', false);
+  h.reads[0].resolve({ data: [{ id: 'obsolete-student' }], error: null }); await settle();
+  h.reads[1].resolve({ data: [{ student_id: 'obsolete-student' }], error: null });
+  h.realms[0].reject(new Error('obsolete progress failure'));
+  await settle();
+  const oldRealms = h.realms.slice(1);
+  let oldFinished = false;
+  obsolete.then(() => { oldFinished = true; });
+  h.selectedClassRef.current = nextClass;
+  const current = h.load(nextClass, false);
+  assert.notStrictEqual(current, obsolete, 'An explicit selection/edit bypasses the obsolete draining batch');
+  assert.equal(h.state.error, null);
+  assert.equal(h.state.loading, true);
+  h.reads[2].resolve({ data: [{ id: 'current-student' }], error: null }); await settle();
+  h.realms.slice(6).forEach(r => r.resolve([{ student_id: 'current-student', realm_id: r.realm }]));
+  h.reads[3].resolve({ data: [{ student_id: 'current-student' }], error: null }); await current;
+  assert.equal(oldFinished, false, 'The new selection completes without waiting for obsolete sibling reads');
+  assert.equal(h.state.progress.length, 6);
+  assert(h.state.progress.every(row => row.student_id === 'current-student'));
+  const visible = { ...h.state };
+  const background = h.load(nextClass, true);
+  oldRealms.forEach(r => r.resolve([{ student_id: 'obsolete-student' }]));
+  await obsolete;
+  assert.strictEqual(h.state.students, visible.students);
+  assert.strictEqual(h.state.progress, visible.progress);
+  assert.strictEqual(h.state.activity, visible.activity);
+  assert.equal(h.state.error, null);
+  assert.equal(h.state.loading, false);
+  assert.strictEqual(h.load(nextClass, true), background, 'Obsolete draining cleanup cannot clear the newest background request');
+  assert.equal(h.reads.length, 5);
+  h.reads[4].resolve({ data: [], error: null }); await background;
+  assert.deepEqual(h.state.students, []);
+  assert.deepEqual(h.state.progress, []);
+  assert.deepEqual(h.state.activity, []);
+}
+console.log('PASS failed-batch supersession: class switches and explicit edits stay responsive; obsolete draining cannot publish or clear newer tracking.');
 assert(!source.includes('fetchLiveClassEvents'), 'unused paginated event history must not return to roster load');
 assert(source.includes('progressLoading={progressLoading}'));
 assert(source.includes('progressAvailable={!progressLoading && !progressLoadError}'));
