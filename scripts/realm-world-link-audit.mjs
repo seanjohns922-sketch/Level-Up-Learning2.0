@@ -47,4 +47,10 @@ assert.doesNotMatch(hook, /saveRealmLessonAttempt|saveRealmAssessment|markLesson
 assert.match(hook, /rememberWorld3DWeekEntry/, "Opening a week must remember the way back to the world");
 assert.match(hook, /rememberWorld3DPosttestEntry/, "Opening the post-test must remember the way back to the world");
 
+const heldKeys = await readFile(new URL("../components/world3d/use-held-keys.ts", import.meta.url), "utf8");
+assert.match(heldKeys, /event\.metaKey \|\| event\.ctrlKey \|\| event\.altKey/, "Shortcuts such as Cmd+Shift+5 (screen recording) must not hold Shift and make the explorer run");
+assert.match(heldKeys, /"blur", release/, "Leaving the window lets go of every key");
+const player = await readFile(new URL("../components/world3d/SharedWorldPlayer.tsx", import.meta.url), "utf8");
+assert.match(player, /const keys = useHeldKeys\(\)/, "The walking explorer reads keys through useHeldKeys");
+
 console.log("Realm world link audit passed.");

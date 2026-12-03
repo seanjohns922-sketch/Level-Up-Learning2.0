@@ -15,6 +15,7 @@ import { RealmOutfitDetails } from "./RealmOutfitDetails";
 import { ExplorerAvatarHead, ExplorerCharacterGear } from "./ExplorerAvatarDetails";
 import { DEFAULT_OUTFIT, type AvatarOutfit } from "@/components/avatar/StudentAvatar";
 import { useCanonicalAvatarAppearance } from "@/lib/avatar-appearance";
+import { useHeldKeys } from "./use-held-keys";
 
 export type WorldMoveInput = { up: boolean; down: boolean; left: boolean; right: boolean; analogX?: number; analogY?: number; magnitude?: number; sprint?: boolean; jumpRequest?: number };
 export type WorldLookInput = { x: number; y: number; magnitude: number };
@@ -216,7 +217,7 @@ export function SharedThirdPersonPlayer({
   /** Optional water: the surface height where the explorer is swimming, or null. A ripple rings them there. */
   swimSurfaceAt?: (x: number, z: number) => number | null;
 }) {
-  const keys = useRef(new Set<string>());
+  const keys = useHeldKeys();
   const baseY = useRef(initialPosition[1]);
   const playerRef = useRef<THREE.Group | null>(null);
   const board = useRef<THREE.Group | null>(null);
@@ -230,17 +231,6 @@ export function SharedThirdPersonPlayer({
   const standable = useRef<{ meshes: THREE.Mesh[]; refreshedAt: number }>({ meshes: [], refreshedAt: -Infinity });
   const surfaceY = useRef(0);
   const ripple = useRef<THREE.Mesh | null>(null);
-
-  useEffect(() => {
-    const down = (event: KeyboardEvent) => keys.current.add(event.key.toLowerCase());
-    const up = (event: KeyboardEvent) => keys.current.delete(event.key.toLowerCase());
-    window.addEventListener("keydown", down);
-    window.addEventListener("keyup", up);
-    return () => {
-      window.removeEventListener("keydown", down);
-      window.removeEventListener("keyup", up);
-    };
-  }, []);
 
   useEffect(() => {
     const element = gl.domElement;
@@ -498,7 +488,6 @@ function WorldDoubleTapSprint({ input, onChange }: { input: WorldMoveInput; onCh
     const root = document.querySelector<HTMLElement>("[data-world3d-root]");
     if (!root) return;
     let lastTouch: { at: number; x: number; y: number } | null = null;
-    let ignoreSyntheticDoubleClickUntil = 0;
 
     const toggleSprint = () => {
       const next = { ...inputRef.current, sprint: !inputRef.current.sprint };
@@ -506,11 +495,6 @@ function WorldDoubleTapSprint({ input, onChange }: { input: WorldMoveInput; onCh
       onChangeRef.current(next);
     };
     const isWorldCanvas = (target: EventTarget | null) => target instanceof HTMLCanvasElement;
-    const onDoubleClick = (event: MouseEvent) => {
-      if (!isWorldCanvas(event.target) || performance.now() < ignoreSyntheticDoubleClickUntil) return;
-      event.preventDefault();
-      toggleSprint();
-    };
     const onPointerUp = (event: PointerEvent) => {
       if (event.pointerType !== "touch" || !isWorldCanvas(event.target)) {
         lastTouch = null;
@@ -523,17 +507,14 @@ function WorldDoubleTapSprint({ input, onChange }: { input: WorldMoveInput; onCh
       if (closeToLastTap) {
         event.preventDefault();
         lastTouch = null;
-        ignoreSyntheticDoubleClickUntil = now + 500;
         toggleSprint();
         return;
       }
       lastTouch = { at: now, x: event.clientX, y: event.clientY };
     };
 
-    root.addEventListener("dblclick", onDoubleClick);
     root.addEventListener("pointerup", onPointerUp);
     return () => {
-      root.removeEventListener("dblclick", onDoubleClick);
       root.removeEventListener("pointerup", onPointerUp);
     };
   }, []);

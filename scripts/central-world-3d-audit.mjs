@@ -39,10 +39,10 @@ check(sharedPlayer.includes('event.pointerType === "touch"') && sharedPlayer.inc
 check(sharedPlayer.includes("setPointerCapture") && sharedPlayer.includes('touchAction: "none"'), "Joystick pointer capture or iPad touch protection is missing");
 check(
   sharedPlayer.includes("WorldDoubleTapSprint")
-    && sharedPlayer.includes('root.addEventListener("dblclick", onDoubleClick)')
+    && !sharedPlayer.includes('addEventListener("dblclick"')
     && sharedPlayer.includes('event.pointerType !== "touch"')
     && sharedPlayer.includes("isWorldCanvas(event.target)"),
-  "Canvas double-click or double-tap sprint control is missing",
+  "Double-tap sprint must be touch-only: a mouse double-click (e.g. picking a window to screen-record) must not switch on running",
 );
 check(
   sharedPlayer.includes('aria-pressed={active}')
