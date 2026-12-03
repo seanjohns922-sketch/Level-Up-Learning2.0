@@ -1,21 +1,22 @@
 "use client";
 // The Battle Arena: an indoor spinning-top stadium where friends battle at maths (our own design). A glossy
-// bowl with a glowing rim, two launch podiums facing each other across it (you violet, your friend lime),
-// tiered stands all the way round with a cheering crowd, a big screen hung over the bowl and a roof ring of
-// spotlights. The battle plays out in light: the two tops' beams meet at a crackling clash point that right
-// answers push, and at the end the loser's beam snaps and their top is blasted out of the bowl.
+// bowl with a glowing rim and two launch podiums facing each other across it (you violet, your friend lime),
+// inside the stadium building (ArenaStadium.tsx: stands, crowd, roof, scoreboard, lights and haze). The
+// battle plays out in light: the two tops' beams meet at a crackling clash point that right answers push,
+// and at the end the loser's beam snaps and their top is blasted out of the bowl.
 // Units are metres (an explorer is about 2 m tall); the podiums sit on the x axis, yours at -x.
-import { useFrame, useThree } from "@react-three/fiber";
-import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
+import { useFrame } from "@react-three/fiber";
+import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
+import type { AvatarOutfit } from "@/components/avatar/StudentAvatar";
+import { ArenaStadium, glowTexture, useTexture, type CrowdSide } from "@/components/world3d/battle/ArenaStadium";
+import { BOWL_R, CYAN, DEPTH, GOLD, LIME, RIM_H, VIOLET } from "@/components/world3d/battle/arena-layout";
+import { PodiumExplorers } from "@/components/world3d/battle/PodiumExplorers";
 import { Ball, Block, Mat } from "@/components/world3d/premium-homes/HomeKit";
 import { Spin } from "@/components/world3d/premium-items/ItemKit";
 
-const BOWL_R = 9, RIM_H = 1.75, DEPTH = 1.5;
-const VIOLET = "#a855f7", LIME = "#83e300", CYAN = "#38e1ff", GOLD = "#ffd27a";
 /** Where the tops hold during a battle, and where they wait on the launchers before it. */
 const DUEL_X = BOWL_R * 0.62, LAUNCHER_X = BOWL_R + 3.6 - 3.95, LAUNCHER_Y = 2.75;
-const STAND_IN = 15, STEP_RUN = 1.6, STEP_RISE = 0.9, STEPS = 8;
 /** The tops are drawn big so the battle reads from the stands, and the beams run at their rings' height. */
 const TOP_SCALE = 1.7;
 
@@ -27,33 +28,47 @@ const bowlY = (x: number) => RIM_H - DEPTH + DEPTH * (Math.min(Math.abs(x), BOWL
 /** A value that eases towards a target, frame-rate independent. */
 const ease = (from: number, to: number, rate: number, dt: number) => THREE.MathUtils.damp(from, to, rate, dt);
 
-/** The bowl: a dish below the rim, swept round from a profile, painted with rings and spokes. */
+/** The dish's picture: deep blue resin, spun with fine grooves, ringed and spoked, violet and lime halves. */
+function paintDish(g: CanvasRenderingContext2D, size: number) {
+  const c = size / 2;
+  const base = g.createRadialGradient(c, c, size * 0.03, c, c, c);
+  base.addColorStop(0, "#3a2a8a"); base.addColorStop(0.45, "#16245e"); base.addColorStop(1, "#0b3d78");
+  g.fillStyle = base; g.fillRect(0, 0, size, size);
+  // Your half (−x, the canvas's left) a touch violet, your friend's a touch lime.
+  for (const [x, colour] of [[0, "rgba(168,85,247,.16)"], [c, "rgba(131,227,0,.10)"]] as const) { g.fillStyle = colour; g.fillRect(x, 0, c, size); }
+  g.lineWidth = 1;
+  for (let r = 12; r < c; r += 5) { g.strokeStyle = `rgba(255,255,255,${0.025 + 0.025 * Math.sin(r * 0.7)})`; g.beginPath(); g.arc(c, c, r, 0, Math.PI * 2); g.stroke(); }
+  g.strokeStyle = "rgba(255,255,255,.42)"; g.lineWidth = size / 160;
+  for (const r of [0.27, 0.55, 0.82]) { g.beginPath(); g.arc(c, c, r * c, 0, Math.PI * 2); g.stroke(); }
+  g.strokeStyle = "rgba(56,225,255,.55)"; g.lineWidth = size / 110; g.beginPath(); g.arc(c, c, 0.12 * c, 0, Math.PI * 2); g.stroke();
+  g.strokeStyle = "rgba(255,255,255,.18)"; g.lineWidth = size / 340;
+  for (let i = 0; i < 24; i++) { const a = (i / 24) * Math.PI * 2; g.beginPath(); g.moveTo(c + Math.cos(a) * c * 0.14, c + Math.sin(a) * c * 0.14); g.lineTo(c + Math.cos(a) * c * 0.98, c + Math.sin(a) * c * 0.98); g.stroke(); }
+}
+
+/** The bowl: a glossy dish below the rim (mapped flat from above, so the rings stay round), a steel rim and a glowing ring. */
 function Bowl() {
   const { dish, outer, floor } = useMemo(() => {
     const inner: THREE.Vector2[] = [];
-    for (let i = 0; i <= 24; i++) { const t = i / 24; inner.push(new THREE.Vector2(t * BOWL_R, RIM_H - DEPTH + DEPTH * t * t)); }
+    for (let i = 0; i <= 32; i++) { const t = i / 32; inner.push(new THREE.Vector2(t * BOWL_R, RIM_H - DEPTH + DEPTH * t * t)); }
     const rim = [new THREE.Vector2(BOWL_R + 0.9, RIM_H), new THREE.Vector2(BOWL_R + 1.1, RIM_H - 0.2), new THREE.Vector2(BOWL_R + 1.4, 0)];
+    const dishGeometry = new THREE.LatheGeometry(inner, 96);
+    const position = dishGeometry.attributes.position, uv = dishGeometry.attributes.uv;
+    for (let i = 0; i < position.count; i++) uv.setXY(i, position.getX(i) / (2 * BOWL_R) + 0.5, 0.5 - position.getZ(i) / (2 * BOWL_R));
     let texture: THREE.CanvasTexture | null = null;
     if (typeof document !== "undefined") {
       const canvas = document.createElement("canvas");
-      canvas.width = canvas.height = 512;
-      const g = canvas.getContext("2d")!;
-      const grad = g.createRadialGradient(256, 256, 20, 256, 256, 256);
-      grad.addColorStop(0, "#2b1d63"); grad.addColorStop(0.6, "#1b3f8f"); grad.addColorStop(1, "#0e6aa8");
-      g.fillStyle = grad; g.fillRect(0, 0, 512, 512);
-      g.strokeStyle = "rgba(255,255,255,.35)"; g.lineWidth = 4;
-      for (const r of [70, 140, 210]) { g.beginPath(); g.arc(256, 256, r, 0, Math.PI * 2); g.stroke(); }
-      g.lineWidth = 2;
-      for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2; g.beginPath(); g.moveTo(256 + Math.cos(a) * 30, 256 + Math.sin(a) * 30); g.lineTo(256 + Math.cos(a) * 250, 256 + Math.sin(a) * 250); g.stroke(); }
+      canvas.width = canvas.height = 1024;
+      paintDish(canvas.getContext("2d")!, 1024);
       texture = new THREE.CanvasTexture(canvas);
       texture.colorSpace = THREE.SRGBColorSpace;
+      texture.anisotropy = 8;
     }
-    return { dish: new THREE.LatheGeometry(inner, 96), outer: new THREE.LatheGeometry([new THREE.Vector2(BOWL_R, RIM_H), ...rim], 96), floor: texture };
+    return { dish: dishGeometry, outer: new THREE.LatheGeometry([new THREE.Vector2(BOWL_R, RIM_H), ...rim], 96), floor: texture };
   }, []);
   return (
     <group>
-      <mesh geometry={dish} receiveShadow><meshStandardMaterial map={floor ?? undefined} color="#ffffff" roughness={0.18} metalness={0.25} side={THREE.DoubleSide} /></mesh>
-      <mesh geometry={outer} castShadow receiveShadow><meshStandardMaterial color="#d6dbe4" roughness={0.35} metalness={0.3} side={THREE.DoubleSide} /></mesh>
+      <mesh geometry={dish} receiveShadow><meshPhysicalMaterial map={floor ?? undefined} color="#c4c8d8" roughness={0.16} metalness={0.2} clearcoat={1} clearcoatRoughness={0.04} envMapIntensity={0.6} side={THREE.DoubleSide} /></mesh>
+      <mesh geometry={outer} castShadow receiveShadow><meshStandardMaterial color="#b9c2d0" roughness={0.28} metalness={0.9} side={THREE.DoubleSide} /></mesh>
       <mesh position={[0, RIM_H + 0.02, 0]} rotation={[Math.PI / 2, 0, 0]}><torusGeometry args={[BOWL_R + 0.45, 0.14, 10, 96]} /><meshStandardMaterial color={CYAN} emissive={CYAN} emissiveIntensity={3} toneMapped={false} /></mesh>
     </group>
   );
@@ -92,194 +107,6 @@ function Podium({ side, colour }: { side: 1 | -1; colour: string }) {
   );
 }
 
-/** The stands: steps rising all the way round. */
-function Stands() {
-  const geometry = useMemo(() => {
-    const profile: THREE.Vector2[] = [new THREE.Vector2(STAND_IN, 0)];
-    for (let i = 0; i < STEPS; i++) {
-      const r = STAND_IN + i * STEP_RUN, y = 0.5 + i * STEP_RISE;
-      profile.push(new THREE.Vector2(r, y), new THREE.Vector2(r + STEP_RUN, y));
-    }
-    profile.push(new THREE.Vector2(STAND_IN + STEPS * STEP_RUN, 0));
-    return new THREE.LatheGeometry(profile, 120);
-  }, []);
-  return (
-    <group>
-      <mesh geometry={geometry} receiveShadow><meshStandardMaterial color="#232838" roughness={0.8} side={THREE.DoubleSide} /></mesh>
-      {/* Glowing edges on every other step. */}
-      {Array.from({ length: STEPS / 2 }, (_, i) => (
-        <mesh key={i} position={[0, 0.5 + i * 2 * STEP_RISE + 0.02, 0]} rotation={[Math.PI / 2, 0, 0]}><torusGeometry args={[STAND_IN + i * 2 * STEP_RUN + 0.05, 0.04, 6, 120]} /><meshBasicMaterial color={i % 2 ? LIME : VIOLET} toneMapped={false} /></mesh>
-      ))}
-    </group>
-  );
-}
-
-type Fan = { x: number; z: number; y: number; phase: number; shirt: THREE.Color; skin: THREE.Color };
-const SHIRTS = ["#f4f4f4", "#38e1ff", "#ffd27a", "#ff7ab6", "#8892a6"], SKINS = ["#f2c9a0", "#c98e62", "#8d5a3b", "#ffdcb8"];
-/** Fans in every row of the stands (made once, the same every time), most in your colour on your side. */
-function makeFans(): Fan[] {
-  const out: Fan[] = [];
-  let seed = 7;
-  const rand = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
-  for (let row = 0; row < STEPS; row++) {
-    const r = STAND_IN + row * STEP_RUN + STEP_RUN * 0.55, y = 0.5 + row * STEP_RISE;
-    const n = Math.floor((Math.PI * 2 * r) / 0.95);
-    for (let i = 0; i < n; i++) {
-      const a = (i / n) * Math.PI * 2 + row * 0.13;
-      if (rand() < 0.12) continue;
-      const x = Math.cos(a) * r, z = Math.sin(a) * r;
-      if (Math.abs(z) < 2.6 && row < 5) continue; // the tunnels behind the podiums
-      const team = x < -4 ? VIOLET : x > 4 ? LIME : null;
-      out.push({ x, z, y, phase: rand() * Math.PI * 2, shirt: new THREE.Color(team && rand() < 0.7 ? team : SHIRTS[Math.floor(rand() * SHIRTS.length)]), skin: new THREE.Color(SKINS[Math.floor(rand() * SKINS.length)]) });
-    }
-  }
-  return out;
-}
-
-/** The crowd: a body and a head each, bobbing, jumping up when they cheer (each time `cheer` changes). */
-function Crowd({ cheer }: { cheer: number }) {
-  const bodies = useRef<THREE.InstancedMesh>(null), heads = useRef<THREE.InstancedMesh>(null);
-  const fans = useMemo(() => makeFans(), []);
-  const cheered = useRef({ cheer, at: -10 });
-  const dummy = useMemo(() => new THREE.Object3D(), []);
-  useLayoutEffect(() => {
-    fans.forEach((fan, i) => { bodies.current?.setColorAt(i, fan.shirt); heads.current?.setColorAt(i, fan.skin); });
-    if (bodies.current?.instanceColor) bodies.current.instanceColor.needsUpdate = true;
-    if (heads.current?.instanceColor) heads.current.instanceColor.needsUpdate = true;
-  }, [fans]);
-  useFrame(({ clock }) => {
-    const t = clock.elapsedTime;
-    if (cheer !== cheered.current.cheer) cheered.current = { cheer, at: t };
-    const excite = Math.max(0, 1 - (t - cheered.current.at) / 1.8);
-    fans.forEach((fan, i) => {
-      const hop = Math.max(0, Math.sin(t * (3 + excite * 6) + fan.phase)) * (0.08 + excite * 0.45);
-      dummy.position.set(fan.x, fan.y + 0.55 + hop, fan.z);
-      dummy.lookAt(0, fan.y + 0.55 + hop, 0);
-      dummy.updateMatrix();
-      bodies.current?.setMatrixAt(i, dummy.matrix);
-      dummy.position.y += 0.62;
-      dummy.updateMatrix();
-      heads.current?.setMatrixAt(i, dummy.matrix);
-    });
-    if (bodies.current) bodies.current.instanceMatrix.needsUpdate = true;
-    if (heads.current) heads.current.instanceMatrix.needsUpdate = true;
-  });
-  return (
-    <group>
-      <instancedMesh ref={bodies} args={[undefined, undefined, fans.length]} frustumCulled={false}><capsuleGeometry args={[0.26, 0.5, 4, 8]} /><meshStandardMaterial roughness={0.7} /></instancedMesh>
-      <instancedMesh ref={heads} args={[undefined, undefined, fans.length]} frustumCulled={false}><sphereGeometry args={[0.2, 10, 8]} /><meshStandardMaterial roughness={0.6} /></instancedMesh>
-    </group>
-  );
-}
-
-/** A canvas texture, redrawn whenever `deps` change: the big screen and the wall banner. */
-function useCanvasTexture(width: number, height: number, draw: (g: CanvasRenderingContext2D) => void, deps: readonly unknown[], repeatX = 1) {
-  const texture = useMemo(() => {
-    if (typeof document === "undefined") return null;
-    const canvas = document.createElement("canvas");
-    canvas.width = width; canvas.height = height;
-    const made = new THREE.CanvasTexture(canvas);
-    made.colorSpace = THREE.SRGBColorSpace;
-    made.wrapS = THREE.RepeatWrapping;
-    made.repeat.set(repeatX, 1);
-    return made;
-  }, [width, height, repeatX]);
-  useEffect(() => {
-    if (!texture) return;
-    draw((texture.image as HTMLCanvasElement).getContext("2d")!);
-    texture.needsUpdate = true;
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- `deps` are what the drawing shows
-  }, [texture, ...deps]);
-  return texture;
-}
-
-/** The big screen hung over the bowl: both names and scores on all four sides. */
-function BigScreen({ myName, friendName, myScore, friendScore }: { myName: string; friendName: string; myScore: number; friendScore: number | null }) {
-  const texture = useCanvasTexture(1024, 512, (g) => {
-    g.fillStyle = "#0b0f1a"; g.fillRect(0, 0, 1024, 512);
-    g.textAlign = "center"; g.textBaseline = "middle";
-    g.fillStyle = GOLD; g.font = "900 64px Montserrat, Arial"; g.fillText("BATTLE ARENA", 512, 70);
-    g.fillStyle = VIOLET; g.fillRect(40, 140, 420, 320); g.fillStyle = LIME; g.fillRect(564, 140, 420, 320);
-    g.font = "900 46px Montserrat, Arial";
-    g.fillStyle = "#fff"; g.fillText(myName.toUpperCase().slice(0, 14), 250, 195);
-    g.fillStyle = "#103a17"; g.fillText(friendName.toUpperCase().slice(0, 14), 774, 195);
-    g.font = "900 170px Montserrat, Arial";
-    g.fillStyle = "#fff"; g.fillText(String(myScore), 250, 340);
-    g.fillStyle = "#103a17"; g.fillText(friendScore === null ? "?" : String(friendScore), 774, 340);
-    g.fillStyle = "#fff"; g.font = "900 60px Montserrat, Arial"; g.fillText("VS", 512, 300);
-  }, [myName, friendName, myScore, friendScore]);
-  return (
-    <group position={[0, 12.5, 0]}>
-      <mesh><boxGeometry args={[7.2, 3.8, 7.2]} /><meshStandardMaterial color="#141821" metalness={0.5} roughness={0.4} /></mesh>
-      {[0, 1, 2, 3].map((i) => (
-        <mesh key={i} rotation={[0, (i * Math.PI) / 2, 0]} position={[Math.sin((i * Math.PI) / 2) * 3.61, 0, Math.cos((i * Math.PI) / 2) * 3.61]}>
-          <planeGeometry args={[6.8, 3.4]} /><meshBasicMaterial map={texture ?? undefined} toneMapped={false} />
-        </mesh>
-      ))}
-      <mesh position={[0, -2.05, 0]} rotation={[Math.PI / 2, 0, 0]}><torusGeometry args={[3.9, 0.08, 6, 48]} /><meshBasicMaterial color={CYAN} toneMapped={false} /></mesh>
-      {[-1, 1].flatMap((sx) => [-1, 1].map((sz) => <mesh key={`${sx}${sz}`} position={[sx * 3, 5, sz * 3]}><cylinderGeometry args={[0.04, 0.04, 6.5, 6]} /><Mat color="#3a404c" metal={0.6} /></mesh>))}
-    </group>
-  );
-}
-
-/** The floor, the wall round the top of the stands with its banner, and the roof with its ring of lights. */
-function Building() {
-  const wallR = STAND_IN + STEPS * STEP_RUN + 0.6;
-  const banner = useCanvasTexture(2048, 128, (g) => {
-    g.fillStyle = "#0e0a22"; g.fillRect(0, 0, 2048, 128);
-    g.font = "900 84px Montserrat, Arial"; g.textBaseline = "middle";
-    ["BATTLE ARENA", "★", "RELIQ", "★"].forEach((word, i) => { g.fillStyle = [GOLD, VIOLET, "#fff", LIME][i]; g.fillText(word, 40 + i * 520, 66); });
-  }, [], -4); // negative: the banner is seen from inside the wall, so it's flipped back to read the right way
-  return (
-    <group>
-      <mesh position={[0, -0.01, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow><circleGeometry args={[STAND_IN + 0.5, 64]} /><Mat color="#1a1d29" rough={0.4} metal={0.2} /></mesh>
-      <mesh position={[0, 0.005, 0]} rotation={[-Math.PI / 2, 0, 0]}><ringGeometry args={[BOWL_R + 4.6, BOWL_R + 4.85, 96]} /><meshBasicMaterial color={CYAN} toneMapped={false} /></mesh>
-      <mesh position={[0, 10, 0]}><cylinderGeometry args={[wallR, wallR, 20, 64, 1, true]} /><meshStandardMaterial color="#0f1120" side={THREE.BackSide} roughness={0.9} /></mesh>
-      <mesh position={[0, 9.4, 0]}><cylinderGeometry args={[wallR - 0.1, wallR - 0.1, 1.4, 64, 1, true]} /><meshBasicMaterial map={banner ?? undefined} side={THREE.BackSide} toneMapped={false} /></mesh>
-      <mesh position={[0, 19.5, 0]} rotation={[Math.PI / 2, 0, 0]}><circleGeometry args={[wallR, 64]} /><meshStandardMaterial color="#090a14" side={THREE.DoubleSide} /></mesh>
-      <mesh position={[0, 17, 0]} rotation={[Math.PI / 2, 0, 0]}><torusGeometry args={[17, 0.35, 8, 96]} /><Mat color="#2a2f3a" metal={0.6} /></mesh>
-      <mesh position={[0, 16.6, 0]} rotation={[Math.PI / 2, 0, 0]}><torusGeometry args={[17, 0.08, 6, 96]} /><meshBasicMaterial color={CYAN} toneMapped={false} /></mesh>
-      {Array.from({ length: 16 }, (_, i) => { const a = (i / 16) * Math.PI * 2; return <Ball key={i} pos={[Math.cos(a) * 17, 16.5, Math.sin(a) * 17]} r={0.32} color={i % 2 ? "#fff6dc" : "#e9f7ff"} glow={3} />; })}
-    </group>
-  );
-}
-
-/** A spotlight aimed at a point, with a soft cone of light you can see in the dark. */
-function SpotOn({ from, at, colour, intensity }: { from: readonly [number, number, number]; at: readonly [number, number, number]; colour: string; intensity: number }) {
-  const { target, middle, turn, length } = useMemo(() => {
-    const start = new THREE.Vector3(...from), end = new THREE.Vector3(...at);
-    const aim = new THREE.Object3D();
-    aim.position.copy(end);
-    return { target: aim, middle: start.clone().lerp(end, 0.5), turn: new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), start.clone().sub(end).normalize()), length: start.distanceTo(end) };
-  }, [from, at]);
-  return (
-    <group>
-      <primitive object={target} />
-      <spotLight position={[...from]} target={target} color={colour} intensity={intensity} angle={0.32} penumbra={0.7} distance={50} decay={1.2} />
-      <mesh position={middle} quaternion={turn}><cylinderGeometry args={[0.25, 2.6, length, 24, 1, true]} /><meshBasicMaterial color={colour} transparent opacity={0.07} blending={THREE.AdditiveBlending} depthWrite={false} side={THREE.DoubleSide} toneMapped={false} /></mesh>
-    </group>
-  );
-}
-const SPOTS = [
-  { from: [0, 17, 0], at: [0, 0.5, 0], colour: "#e8f4ff", intensity: 420 },
-  { from: [-8, 16, 6], at: [-(BOWL_R + 3.6), 2, 0], colour: VIOLET, intensity: 360 },
-  { from: [8, 16, -6], at: [BOWL_R + 3.6, 2, 0], colour: LIME, intensity: 360 },
-] as const;
-
-/** Light beams sweeping round the stands, for show. */
-function SweepingBeams() {
-  const group = useRef<THREE.Group>(null);
-  useFrame((_, dt) => { if (group.current) group.current.rotation.y += dt * 0.25; });
-  return (
-    <group ref={group}>
-      {[0, 1, 2, 3, 4, 5].map((i) => {
-        const a = (i / 6) * Math.PI * 2, colour = [VIOLET, CYAN, LIME][i % 3];
-        return <mesh key={i} position={[Math.cos(a) * 12, 9, Math.sin(a) * 12]} rotation={[0, -a, -0.55]}><cylinderGeometry args={[0.2, 1.8, 17, 16, 1, true]} /><meshBasicMaterial color={colour} transparent opacity={0.06} blending={THREE.AdditiveBlending} depthWrite={false} side={THREE.DoubleSide} toneMapped={false} /></mesh>;
-      })}
-    </group>
-  );
-}
-
 function BeamMaterial({ colour, glow = false }: { colour: string; glow?: boolean }) {
   return glow
     ? <meshBasicMaterial color={colour} transparent opacity={0.32} blending={THREE.AdditiveBlending} depthWrite={false} toneMapped={false} />
@@ -299,33 +126,118 @@ function Beam({ colour }: { colour: string }) {
 const KICK = 0.28, POWER_KICK = 0.5;
 /** Seconds after the finish starts that the loser's beam snaps. */
 const SNAP_AT = 0.7;
+/** The finish's slow motion: how slow time runs at the snap, and how long (in slowed seconds) before it's back to normal. */
+const SLOW_MO = 0.25, SLOW_MO_FOR = 0.45;
+/** How many sparks can fly at once, and how long (seconds) one glows. */
+const SPARKS = 96, SPARK_LIFE = 0.75;
+/** A surge's pulse running up the beam, and the shockwave ring it sets off at the clash (seconds). */
+const PULSE_S = 0.2, RING_S = 0.5;
+/** How long (slowed seconds) the flash of the snap lasts. */
+const BLAST_S = 0.45;
+
+/** A surge's colours: my violet, my friend's lime, a POWER UP's gold, and white-hot for the finish. */
+const SPARK_COLOURS = { mine: new THREE.Color(VIOLET), friend: new THREE.Color(LIME), power: new THREE.Color(GOLD), finish: new THREE.Color("#fff4c2") };
+type SparkColour = keyof typeof SPARK_COLOURS;
+
+/** The sparks' state, kept outside React (they're moved every frame). */
+type SparkPool = { velocity: Float32Array; life: Float32Array; tint: Float32Array; next: number };
+const sparkPool = (): SparkPool => ({ velocity: new Float32Array(SPARKS * 3), life: new Float32Array(SPARKS), tint: new Float32Array(SPARKS * 3), next: 0 });
+
+/** Flings `count` sparks from a point, mostly towards `push` (−1 left, 1 right, 0 all round). */
+function burst(pool: SparkPool, points: THREE.Points, from: THREE.Vector3, push: number, count: number, colour: SparkColour, speed: number) {
+  const position = points.geometry.attributes.position as THREE.BufferAttribute, tint = SPARK_COLOURS[colour];
+  for (let n = 0; n < count; n++) {
+    const i = pool.next;
+    pool.next = (pool.next + 1) % SPARKS;
+    const a = Math.random() * Math.PI * 2, up = Math.random() * 2 - 1, flat = Math.sqrt(1 - up * up), v = speed * (0.45 + Math.random() * 0.75);
+    position.setXYZ(i, from.x, from.y, from.z);
+    pool.velocity.set([(Math.cos(a) * flat + push * 0.9) * v, (Math.abs(up) * 0.8 + 0.35) * v, Math.sin(a) * flat * v], i * 3);
+    pool.life[i] = 1;
+    // Some sparks run white-hot, the rest in the surge's colour.
+    const hot = Math.random() < 0.3 ? 1 : 0;
+    pool.tint.set([THREE.MathUtils.lerp(tint.r, 1, hot), THREE.MathUtils.lerp(tint.g, 1, hot), THREE.MathUtils.lerp(tint.b, 1, hot)], i * 3);
+  }
+  position.needsUpdate = true;
+}
+
+/** Moves the sparks on: they fly, fall, and fade. Bright enough at the start to bloom. */
+function stepSparks(pool: SparkPool, points: THREE.Points, dt: number) {
+  const position = points.geometry.attributes.position as THREE.BufferAttribute, colour = points.geometry.attributes.color as THREE.BufferAttribute;
+  for (let i = 0; i < SPARKS; i++) {
+    if (pool.life[i] <= 0) continue;
+    pool.life[i] = Math.max(0, pool.life[i] - dt / SPARK_LIFE);
+    pool.velocity[i * 3 + 1] -= 14 * dt;
+    position.setXYZ(i, position.getX(i) + pool.velocity[i * 3] * dt, position.getY(i) + pool.velocity[i * 3 + 1] * dt, position.getZ(i) + pool.velocity[i * 3 + 2] * dt);
+    const glow = 3 * pool.life[i] ** 1.5;
+    colour.setXYZ(i, pool.tint[i * 3] * glow, pool.tint[i * 3 + 1] * glow, pool.tint[i * 3 + 2] * glow);
+  }
+  position.needsUpdate = true;
+  colour.needsUpdate = true;
+}
+
+/** The pool's points: all black (unlit) until a burst. */
+function sparkGeometry() {
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute("position", new THREE.BufferAttribute(new Float32Array(SPARKS * 3), 3));
+  geometry.setAttribute("color", new THREE.BufferAttribute(new Float32Array(SPARKS * 3), 3));
+  return geometry;
+}
 
 /**
  * The two tops and the battle in light. Before the battle they wait on the launchers; at LAUNCH they fly
  * into the bowl and the beams light up. Each right answer kicks that side's beam forward (a POWER UP
- * kicks harder). At the finish the clash point is pushed all the way, the loser's beam snaps and their
- * top is blasted out over the rim.
+ * kicks harder): a pulse runs up the beam, a shockwave rings out from the clash and sparks fly. At the
+ * finish the clash point is pushed all the way, the loser's beam snaps and, in slow motion, their top is
+ * blasted out over the rim in a shower of sparks.
  */
 function Duel({ stage, clash, mySurges, friendSurges, power, outcome }: { stage: ArenaStage; clash: number; mySurges: number; friendSurges: number; power: boolean; outcome: ArenaOutcome | null }) {
   const myTop = useRef<THREE.Group>(null), friendTop = useRef<THREE.Group>(null);
   const violet = useRef<THREE.Group>(null), lime = useRef<THREE.Group>(null), spark = useRef<THREE.Group>(null), blast = useRef<THREE.Mesh>(null);
+  const pulse = useRef<THREE.Mesh>(null), ring = useRef<THREE.Mesh>(null), sparks = useRef<THREE.Points>(null);
   const light = useRef<THREE.PointLight>(null);
-  const state = useRef({ stage, stageAt: 0, kick: 0, at: 0, mine: mySurges, theirs: friendSurges });
+  const pool = useRef<SparkPool | null>(null);
+  const sparkTexture = useTexture(glowTexture);
+  const sparkGeo = useMemo(sparkGeometry, []);
+  useEffect(() => () => sparkGeo.dispose(), [sparkGeo]);
+  // `time` is the duel's own clock, which slows down for the finish; `blasted` counts (slowed) time since the snap.
+  const state = useRef({ stage, stageAt: 0, kick: 0, at: 0, mine: mySurges, theirs: friendSurges, time: 0, blasted: -1, surgeAt: -9, surgeSide: -1 as -1 | 1, flash: 0 });
   const beamY = bowlY(DUEL_X) + 0.42 * TOP_SCALE;
-  useFrame(({ clock }, dt) => {
-    const t = clock.elapsedTime, s = state.current;
-    if (s.stage !== stage) { s.stage = stage; s.stageAt = t; }
-    if (mySurges !== s.mine) { s.kick += (mySurges - s.mine) * (power ? POWER_KICK : KICK); s.mine = mySurges; }
-    if (friendSurges !== s.theirs) { s.kick -= (friendSurges - s.theirs) * KICK; s.theirs = friendSurges; }
-    s.kick = ease(s.kick, 0, 3, dt);
-    const since = t - s.stageAt;
+  const here = useMemo(() => new THREE.Vector3(), []);
+  useFrame(({ clock }, rawDt) => {
+    const wall = clock.elapsedTime, s = state.current, sparkState = (pool.current ??= sparkPool());
+    if (s.stage !== stage) { s.stage = stage; s.stageAt = wall; }
+    // Wall-clock time since this stage began: the snap is on the same beat as the room's crash sound.
+    const since = wall - s.stageAt;
     // The side that loses: 1 = the friend's (lime, +x), -1 = mine (violet, -x), 0 = nobody.
     const loser = outcome === "me" ? 1 : outcome === "friend" ? -1 : 0;
     const finishing = stage === "finish" && loser !== 0;
-    s.at = ease(s.at, finishing ? loser * 1.2 : THREE.MathUtils.clamp(clash * 0.85 + s.kick, -1, 1), finishing ? 4 : 6, dt);
-    const x = s.at * DUEL_X;
     const snapped = finishing && since > SNAP_AT;
+    if (snapped && s.blasted < 0) {
+      // The snap: the loser's top bursts in a shower of white-hot sparks.
+      s.blasted = 0;
+      if (sparks.current) burst(sparkState, sparks.current, here.set(loser * DUEL_X, beamY, 0), loser, 60, "finish", 12);
+    }
+    const slow = s.blasted < 0 ? 1 : THREE.MathUtils.lerp(SLOW_MO, 1, THREE.MathUtils.smoothstep(s.blasted, SLOW_MO_FOR * 0.6, SLOW_MO_FOR));
+    const dt = rawDt * slow;
+    s.time += dt;
+    if (s.blasted >= 0) s.blasted += dt;
+    const t = s.time;
+
     const lit = stage === "battle" ? since > 0.75 : stage === "finish";
+    const x = s.at * DUEL_X;
+    // A right answer: kick the beam, send a pulse up it, ring out from the clash and throw sparks.
+    const surge = (side: -1 | 1, count: number, kick: number, colour: SparkColour) => {
+      s.kick -= side * count * kick;
+      if (!lit) return;
+      s.surgeAt = t; s.surgeSide = side; s.flash = 1;
+      if (sparks.current) burst(sparkState, sparks.current, here.set(x, beamY, 0), -side, colour === "power" ? 30 : 16, colour, colour === "power" ? 11 : 8);
+      if (ring.current) (ring.current.material as THREE.MeshBasicMaterial).color.copy(SPARK_COLOURS[colour]).multiplyScalar(2.5);
+    };
+    if (mySurges !== s.mine) { surge(-1, mySurges - s.mine, power ? POWER_KICK : KICK, power ? "power" : "mine"); s.mine = mySurges; }
+    if (friendSurges !== s.theirs) { surge(1, friendSurges - s.theirs, KICK, "friend"); s.theirs = friendSurges; }
+    s.kick = ease(s.kick, 0, 3, dt);
+    s.flash = ease(s.flash, 0, 6, dt);
+    s.at = ease(s.at, finishing ? loser * 1.2 : THREE.MathUtils.clamp(clash * 0.85 + s.kick, -1, 1), finishing ? 4 : 6, dt);
 
     for (const [top, side] of [[myTop.current, -1], [friendTop.current, 1]] as const) {
       if (!top) continue;
@@ -340,7 +252,7 @@ function Duel({ stage, clash, mySurges, friendSurges, power, outcome }: { stage:
         top.position.set(THREE.MathUtils.lerp(side * LAUNCHER_X, ex, p), THREE.MathUtils.lerp(LAUNCHER_Y, bowlY(ex), p) + Math.sin(p * Math.PI) * 1.6, 0);
       } else if (snapped && side === loser) {
         // Blasted out: up, over the rim and away, tumbling.
-        const f = since - SNAP_AT;
+        const f = s.blasted;
         top.position.set(side * (DUEL_X + f * 11), bowlY(DUEL_X) + f * 9 - f * f * 6, f * 2.5);
         top.rotation.set(f * 5, top.rotation.y, f * 9 * side);
         top.visible = f < 3;
@@ -350,7 +262,7 @@ function Duel({ stage, clash, mySurges, friendSurges, power, outcome }: { stage:
       }
     }
 
-    const thick = 1 + Math.sin(t * 22) * 0.08 + Math.abs(s.kick) * 1.4;
+    const thick = 1 + Math.sin(t * 22) * 0.08 + Math.abs(s.kick) * 1.4 + s.flash * 0.5;
     const stretch = (group: THREE.Group | null, from: number, to: number, show: boolean) => {
       if (!group) return;
       group.visible = show && lit && Math.abs(to - from) > 0.01;
@@ -363,17 +275,31 @@ function Duel({ stage, clash, mySurges, friendSurges, power, outcome }: { stage:
     if (spark.current) {
       spark.current.visible = lit && !snapped;
       spark.current.position.set(x, beamY, 0);
-      spark.current.scale.setScalar((1 + Math.sin(t * 18) * 0.12 + Math.sin(t * 7) * 0.08) * (1 + Math.abs(s.kick) * 1.5));
+      spark.current.scale.setScalar((1 + Math.sin(t * 18) * 0.12 + Math.sin(t * 7) * 0.08) * (1 + Math.abs(s.kick) * 1.5 + s.flash * 0.6));
       spark.current.rotation.z = t * 3;
     }
-    if (blast.current) {
-      const f = snapped ? since - SNAP_AT : -1;
-      blast.current.visible = f >= 0 && f < 0.8;
-      blast.current.position.set(loser * DUEL_X, beamY, 0);
-      blast.current.scale.setScalar(1 + Math.max(0, f) * 9);
-      (blast.current.material as THREE.MeshBasicMaterial).opacity = Math.max(0, 0.9 - f * 1.2);
+    // The pulse runs from the surging side's top to the clash; the ring spreads out from the clash and fades.
+    const surged = t - s.surgeAt;
+    if (pulse.current) {
+      pulse.current.visible = lit && surged < PULSE_S;
+      pulse.current.position.set(THREE.MathUtils.lerp(s.surgeSide * DUEL_X, x, Math.min(1, surged / PULSE_S)), beamY, 0);
     }
-    if (light.current) { light.current.position.set(x, beamY + 0.6, 0); light.current.intensity = lit ? 16 + Math.abs(s.kick) * 40 : 0; }
+    if (ring.current) {
+      const p = (surged - PULSE_S * 0.8) / RING_S;
+      ring.current.visible = lit && p > 0 && p < 1;
+      ring.current.position.set(x, beamY, 0);
+      ring.current.scale.setScalar(1 + p * 4);
+      (ring.current.material as THREE.MeshBasicMaterial).opacity = (1 - p) ** 2;
+    }
+    if (blast.current) {
+      const f = snapped ? s.blasted : -1;
+      blast.current.visible = f >= 0 && f < BLAST_S;
+      blast.current.position.set(loser * DUEL_X, beamY, 0);
+      blast.current.scale.setScalar(1 + Math.max(0, f) * 5);
+      (blast.current.material as THREE.MeshBasicMaterial).opacity = 0.5 * (1 - Math.max(0, f) / BLAST_S) ** 2;
+    }
+    if (sparks.current) stepSparks(sparkState, sparks.current, dt);
+    if (light.current) { light.current.position.set(x, beamY + 0.6, 0); light.current.intensity = lit ? 10 + Math.abs(s.kick) * 24 + s.flash * 14 : 0; }
   });
   return (
     <group>
@@ -382,43 +308,82 @@ function Duel({ stage, clash, mySurges, friendSurges, power, outcome }: { stage:
       <group ref={violet} visible={false}><Beam colour={VIOLET} /></group>
       <group ref={lime} visible={false}><Beam colour={LIME} /></group>
       <group ref={spark} visible={false}>
-        <mesh><sphereGeometry args={[0.55, 20, 16]} /><BeamMaterial colour="#ffffff" /></mesh>
-        <mesh><sphereGeometry args={[1.15, 20, 16]} /><BeamMaterial colour="#fff4c2" glow /></mesh>
+        <mesh><sphereGeometry args={[0.45, 20, 16]} /><BeamMaterial colour="#ffffff" /></mesh>
+        <mesh><sphereGeometry args={[0.9, 20, 16]} /><BeamMaterial colour="#fff4c2" glow /></mesh>
         {Array.from({ length: 8 }, (_, i) => <mesh key={i} rotation={[0, 0, (i / 8) * Math.PI * 2]}><boxGeometry args={[2.2, 0.06, 0.06]} /><BeamMaterial colour={i % 2 ? VIOLET : LIME} /></mesh>)}
       </group>
+      <mesh ref={pulse} visible={false} scale={[1.8, 1, 1]}><sphereGeometry args={[0.42, 14, 10]} /><meshBasicMaterial color={new THREE.Color("#ffffff").multiplyScalar(3)} toneMapped={false} /></mesh>
+      <mesh ref={ring} visible={false} rotation={[0, Math.PI / 2, 0]}><ringGeometry args={[0.75, 0.95, 40]} /><meshBasicMaterial transparent blending={THREE.AdditiveBlending} depthWrite={false} toneMapped={false} side={THREE.DoubleSide} /></mesh>
+      <points ref={sparks} geometry={sparkGeo} frustumCulled={false}>
+        <pointsMaterial map={sparkTexture ?? undefined} size={0.6} sizeAttenuation vertexColors transparent blending={THREE.AdditiveBlending} depthWrite={false} toneMapped={false} />
+      </points>
       <mesh ref={blast} visible={false}><sphereGeometry args={[0.6, 20, 16]} /><meshBasicMaterial color="#fff4c2" transparent opacity={0.9} blending={THREE.AdditiveBlending} depthWrite={false} toneMapped={false} /></mesh>
       <pointLight ref={light} intensity={0} distance={14} color="#fff1c8" />
     </group>
   );
 }
 
+/** Where the camera watches the battle from: behind your podium and off to one side, with your explorer bottom left. */
+const BATTLE_SHOT = { pos: new THREE.Vector3(-19.5, 7.8, 12.5), at: new THREE.Vector3(1, 1.5, -1) };
+/** The finish, wide enough to see both explorers on their podiums: one celebrating, one crushed. */
+const FINISH_SHOT = { pos: new THREE.Vector3(0, 8, 23), at: new THREE.Vector3(0, 2.6, 0) };
+/** The camera's field of view, and how far a POWER UP punches it in. */
+const FOV = 50, POWER_PUNCH = 6;
+/** A streak pushes the camera this share of the way in, at most (reached at MAX_PUSH_STREAK in a row). */
+const MAX_PUSH = 0.1, MAX_PUSH_STREAK = 6;
+/** When the finish's orbit round the blast ends and the camera pulls out to the wide shot (seconds after the finish starts). */
+const ORBIT_UNTIL = 1.9;
+
+type CameraProps = { stage: ArenaStage; mySurges: number; friendSurges: number; power: boolean; streak: number; outcome: ArenaOutcome | null; calm: boolean };
+
 /**
- * The camera: a slow sweep round the arena for the intro, down behind your podium for the battle
- * (shaking each time `shake` changes, when a beam surges), and out to the side to watch the finish.
+ * The camera: a sweep down from the roof as the lights come up for the intro, then behind your podium for
+ * the battle. It shakes when a beam surges (harder for a POWER UP, which also punches the lens in), and
+ * creeps in as your streak builds. At the finish it rushes in on the clash, circles the blast in slow
+ * motion, then pulls out wide to both podiums. `calm` (the device asks for reduced motion) keeps it still:
+ * no shakes, punches or swoops, and straight to the wide shot at the finish.
  */
-function ArenaCamera({ stage, shake }: { stage: ArenaStage; shake: number }) {
-  const { camera } = useThree();
+function ArenaCamera({ stage, mySurges, friendSurges, power, streak, outcome, calm }: CameraProps) {
   const look = useRef(new THREE.Vector3(0, 2, 0));
-  const kick = useRef({ shake, amount: 0 });
+  const state = useRef({ mine: mySurges, theirs: friendSurges, shake: 0, punch: 0, push: 0, stage, stageAt: 0 });
   const goal = useMemo(() => ({ pos: new THREE.Vector3(), at: new THREE.Vector3() }), []);
-  useFrame(({ clock }, dt) => {
-    const t = clock.elapsedTime;
-    if (shake !== kick.current.shake) kick.current = { shake, amount: 0.35 };
-    kick.current.amount = ease(kick.current.amount, 0, 5, dt);
+  useFrame(({ clock, camera }, dt) => {
+    const t = clock.elapsedTime, s = state.current;
+    if (s.stage !== stage) { s.stage = stage; s.stageAt = t; }
+    const since = t - s.stageAt;
+    if (mySurges !== s.mine) { s.shake = Math.max(s.shake, power ? 0.5 : 0.24); if (power) s.punch = 1; s.mine = mySurges; }
+    if (friendSurges !== s.theirs) { s.shake = Math.max(s.shake, 0.12); s.theirs = friendSurges; }
+    s.shake = ease(s.shake, 0, 5, dt);
+    s.punch = ease(s.punch, 0, 2.5, dt);
+    s.push = ease(s.push, stage === "battle" && !calm ? Math.min(streak, MAX_PUSH_STREAK) / MAX_PUSH_STREAK * MAX_PUSH : 0, 1.5, dt);
+    const loser = outcome === "me" ? 1 : outcome === "friend" ? -1 : 0;
     let rate = 2.2;
     if (stage === "intro") {
-      const a = -Math.PI * 0.85 + t * 0.12;
-      goal.pos.set(Math.cos(a) * 27, 12, Math.sin(a) * 27); goal.at.set(0, 2, 0); rate = 1.2;
+      // Down from up in the roof as the floodlights bang on, sweeping round (held still when calm).
+      const a = -Math.PI * 0.85 + (calm ? 0 : t * 0.12), drop = THREE.MathUtils.smoothstep(since, 0, 3.4);
+      goal.pos.set(Math.cos(a) * (31 - drop * 4), 19 - drop * 7, Math.sin(a) * (31 - drop * 4)); goal.at.set(0, 2 + (1 - drop) * 3, 0); rate = 1.2;
+    } else if (stage === "finish" && loser !== 0 && !calm && since < ORBIT_UNTIL) {
+      if (since < SNAP_AT) {
+        // Rush in on the clash as it races to the loser's top.
+        goal.pos.set(loser * 2, 5.5, 11); goal.at.set(loser * DUEL_X * 0.6, 2, 0); rate = 2.5;
+      } else {
+        // Circle the blast as it plays out in slow motion.
+        const a = Math.PI / 2 - loser * (since - SNAP_AT) * 0.45;
+        goal.pos.set(loser * DUEL_X + Math.cos(a) * 9, 4.5, Math.sin(a) * 9); goal.at.set(loser * DUEL_X, 2.2, 0); rate = 3;
+      }
     } else if (stage === "finish") {
-      goal.pos.set(-3, 8.5, 19); goal.at.set(1.5, 2.4, 0); rate = 1.6;
+      goal.pos.copy(FINISH_SHOT.pos); goal.at.copy(FINISH_SHOT.at); rate = calm ? 4 : 1.6;
     } else {
-      // Behind your podium and off to one side, so the beams run across the screen and you see them push.
-      goal.pos.set(-17, 8.5, 12.5); goal.at.set(1.5, 1.2, -0.5);
+      goal.pos.copy(BATTLE_SHOT.pos).lerp(BATTLE_SHOT.at, s.push); goal.at.copy(BATTLE_SHOT.at);
     }
     camera.position.set(ease(camera.position.x, goal.pos.x, rate, dt), ease(camera.position.y, goal.pos.y, rate, dt), ease(camera.position.z, goal.pos.z, rate, dt));
     look.current.lerp(goal.at, 1 - Math.exp(-rate * dt));
-    const k = kick.current.amount;
+    const k = calm ? 0 : s.shake;
     camera.lookAt(look.current.x + Math.sin(t * 61) * k, look.current.y + Math.cos(t * 53) * k, look.current.z + Math.sin(t * 47) * k * 0.6);
+    if (camera instanceof THREE.PerspectiveCamera) {
+      const fov = FOV - (calm ? 0 : s.punch * POWER_PUNCH);
+      if (Math.abs(camera.fov - fov) > 0.01) { camera.fov = fov; camera.updateProjectionMatrix(); }
+    }
   });
   return null;
 }
@@ -427,29 +392,35 @@ export type BattleArenaProps = {
   stage: ArenaStage; clash: number; mySurges: number; friendSurges: number; power: boolean; outcome: ArenaOutcome | null;
   /** Changes each time the crowd should cheer. */
   cheer: number; myName: string; friendName: string; myScore: number; friendScore: number | null;
+  /** My wrong answers so far (my explorer slumps at each one). */
+  myMisses: number;
+  /** Each player's explorer, in their saved look. */
+  myLook: Required<AvatarOutfit>; friendLook: AvatarOutfit | null;
+  /** My right answers in a row (the camera creeps in as it builds). */
+  streak: number;
+  /** How many banks of floodlights are on (they bang on one by one in the intro). */
+  lights: number;
+  /** The device asks for reduced motion: no camera shakes, punches or swoops. */
+  calm: boolean;
 };
 
-/** The whole arena room, lit for a night match. Mount inside a <Canvas>. */
-export function BattleArenaScene({ stage, clash, mySurges, friendSurges, power, outcome, cheer, myName, friendName, myScore, friendScore }: BattleArenaProps) {
+/** Whose fans celebrate once it's over: the winner's, or everyone's for a draw. */
+const CELEBRATE: Record<ArenaOutcome, CrowdSide | null> = { me: -1, friend: 1, draw: 0, turns: null };
+
+/** The whole arena room, lit for a night match. Mount inside a <Canvas> with shadows on. */
+export function BattleArenaScene({ stage, clash, mySurges, friendSurges, power, outcome, cheer, myName, friendName, myScore, friendScore, myMisses, myLook, friendLook, streak, lights, calm }: BattleArenaProps) {
   return (
     <>
-      <color attach="background" args={["#07050f"]} />
-      <fog attach="fog" args={["#0a0618", 34, 70]} />
-      <ambientLight intensity={0.35} color="#9aa4ff" />
-      <hemisphereLight args={["#6a5cff", "#120a1f", 0.45]} />
-      {SPOTS.map((spot) => <SpotOn key={spot.colour} {...spot} />)}
-      <pointLight position={[0, 6, 0]} intensity={30} distance={26} color="#bfe9ff" />
-      <Building />
-      <Stands />
-      <Crowd cheer={cheer} />
-      <SweepingBeams />
+      <ArenaStadium cheer={cheer} mySurges={mySurges} friendSurges={friendSurges} wave={stage === "intro" || stage === "countdown"} celebrateSide={stage === "finish" && outcome ? CELEBRATE[outcome] : null}
+        myName={myName} friendName={friendName} myScore={myScore} friendScore={friendScore} lights={lights} />
+      <pointLight position={[0, 6, 0]} intensity={10} distance={26} color="#bfe9ff" />
       <Bowl />
       <Spin speed={0.3}>{[0, 1, 2, 3, 4, 5].map((i) => <Ball key={i} pos={[Math.cos(i) * 6.5, bowlY(6.5) + 0.3, Math.sin(i) * 6.5]} r={0.12} color={i % 2 ? VIOLET : LIME} glow={3} />)}</Spin>
       <Podium side={-1} colour={VIOLET} />
       <Podium side={1} colour={LIME} />
+      <PodiumExplorers stage={stage} outcome={outcome} power={power} myLook={myLook} friendLook={friendLook} myName={myName} friendName={friendName} myRights={mySurges} myWrongs={myMisses} friendRights={friendSurges} />
       <Duel stage={stage} clash={clash} mySurges={mySurges} friendSurges={friendSurges} power={power} outcome={outcome} />
-      <BigScreen myName={myName} friendName={friendName} myScore={myScore} friendScore={friendScore} />
-      <ArenaCamera stage={stage} shake={mySurges + friendSurges} />
+      <ArenaCamera stage={stage} mySurges={mySurges} friendSurges={friendSurges} power={power} streak={streak} outcome={outcome} calm={calm} />
     </>
   );
 }

@@ -9,6 +9,7 @@ import { createPremiumExplorerHead } from '@/lib/avatar/premium-explorer-head';
 import { ExplorerHeadAccessories, ExplorerBodyAccessories } from './ExplorerWearables';
 import { ExplorerSweptHair } from './ExplorerSweptHair';
 import { ExplorerCharacterGear } from './ExplorerAvatarDetails';
+import { liftArm, type ExplorerArmLift } from '@/lib/world3d/explorer-arms';
 
 type Outfit = Required<AvatarOutfit>;
 export function supportsPremiumExplorer(avatar: Outfit) {
@@ -17,10 +18,11 @@ export function supportsPremiumExplorer(avatar: Outfit) {
 }
 
 /** Object-pivot rig; cloned materials keep each student's saved palette isolated. */
-export function PremiumExplorerAvatar({ avatar, movingRef, sprintingRef }: {
+export function PremiumExplorerAvatar({ avatar, movingRef, sprintingRef, armsRef }: {
   avatar: Outfit;
   movingRef: React.MutableRefObject<boolean>;
   sprintingRef?: React.MutableRefObject<boolean>;
+  armsRef?: React.RefObject<ExplorerArmLift | null>;
 }) {
   const { scene } = useGLTF('/avatars/models/codemaster-premium.glb?v=wardrobe-hair-2');
   const { root, materials, limbs, rightArm } = useMemo(() => {
@@ -66,6 +68,8 @@ export function PremiumExplorerAvatar({ avatar, movingRef, sprintingRef }: {
     const smoothing = 1 - Math.exp(-delta * 14);
     const targets = [stride, -stride, -stride * .72, stride * (avatar.held!=="none"?.3:.5)];
     limbs.forEach((limb, index) => { limb.rotation.x = THREE.MathUtils.lerp(limb.rotation.x, targets[index], smoothing); });
+    const arms = armsRef?.current;
+    if (arms) { liftArm(limbs[2], limbs[2].position.x || -1, arms.left, smoothing); liftArm(limbs[3], limbs[3].position.x || 1, arms.right, smoothing); }
     if (bodyRef.current) bodyRef.current.position.y = THREE.MathUtils.lerp(bodyRef.current.position.y, movingRef.current ? Math.abs(Math.sin(phase.current * 2)) * .025 : 0, smoothing);
   });
   return <group position={[0, -.73, 0]}>

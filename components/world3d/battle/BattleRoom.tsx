@@ -1,26 +1,40 @@
 "use client";
-// The Battle Arena room: a friend battle on its own page. Into the stadium (names on the big screen), a
-// 3-2-1 countdown and LAUNCH, then the battle from behind your podium: the question in a slim bar at the
-// bottom, the tug of war along the top, beams surging with every right answer and a POWER UP for three in a
-// row. At the end the loser's beam snaps and their top is blasted out, then VICTORY (or so close), the XP,
-// and REMATCH or back to the hub.
-import { Canvas } from "@react-three/fiber";
-import { Swords, Volume2, VolumeX, X } from "lucide-react";
+// The Battle Arena room: a friend battle on its own page. Into the dark stadium: the floodlights bang on bank
+// by bank as the players' names are announced, a 3-2-1 countdown and LAUNCH, then the battle from behind your
+// podium: the question in a slim bar at the bottom, the tug of war along the top, beams surging with every
+// right answer (the crowd roaring louder as a streak builds) and a POWER UP for three in a row. At the end the
+// loser's beam snaps and their top is blasted out in slow motion, then VICTORY (or so close), the XP, and
+// REMATCH or back to the hub. Everything here is show: the score is only ever the right answers.
+import { Canvas, useFrame } from "@react-three/fiber";
+import { Flame, Swords, Volume2, VolumeX, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import * as THREE from "three";
+import { DEFAULT_OUTFIT, type AvatarOutfit } from "@/components/avatar/StudentAvatar";
 import { reliqRealmColor } from "@/components/brand/ReliqRealmLogo";
+import { ALL_LIGHTS } from "@/components/world3d/battle/ArenaStadium";
 import { BattleArenaScene, type ArenaOutcome, type ArenaStage } from "@/components/world3d/battle/BattleArena";
 import { POWER_UP_STREAK, useBattleGame } from "@/components/world3d/battle/useBattleGame";
+import { useCanonicalAvatarAppearance } from "@/lib/avatar-appearance";
 import { battleSounds, battleSoundsOn, setBattleMuted, subscribeBattleMute } from "@/lib/audio/battle-sfx";
 import { BATTLE_QUESTIONS } from "@/lib/battle-questions";
 import { BATTLE_WIN_XP, clashPoint, fetchBattles, rematchHref, type BattleResult, type BattleToPlay } from "@/lib/battles";
 import { getRealmDefinition } from "@/lib/realms/realm-registry";
+import { usePrefersReducedMotion } from "@/lib/use-prefers-reduced-motion";
 
 const VIOLET = "#a855f7", LIME = "#83e300", GOLD = "#ffcf4a";
 const display = "Montserrat, Inter, system-ui, sans-serif";
 /** How long the intro shows the names, and each beat of the countdown (ms). */
-const INTRO_MS = 3200, BEAT_MS = 900;
+const INTRO_MS = 3600, BEAT_MS = 900;
+/**
+ * The intro's beats (ms): each bank of floodlights bangs on (the key light, then your podium's as your name
+ * is called, then your friend's), the VS, the realm line, and the crowd going up. The names' CSS matches.
+ */
+const LIGHT_MS = [350, 1100, 1850] as const, VS_MS = 1500, REALM_MS = 2400, ROAR_MS = 2500;
+/** How dark the room is with each number of floodlight banks on (a black veil over the arena, lifted bank by bank). */
+const DARKNESS = [0.86, 0.6, 0.34, 0] as const;
+/** The intro waits for the arena's first frame (so a slow device doesn't miss it), but never longer than this (ms). */
+const READY_WAIT_MS = 2500;
 /** After the finish starts: when the top is blasted out (matches the arena's snap), and when the result shows. */
 const CRASH_MS = 700, RESULT_MS = 2300;
 /** How long a POWER UP lasts on screen and in the beams. */
@@ -39,12 +53,30 @@ const STYLES = `
 @keyframes ba-xp { 0% { transform: translateY(40px) scale(.6); opacity: 0 } 60% { transform: translateY(-6px) scale(1.12); opacity: 1 } 100% { transform: none; opacity: 1 } }
 @keyframes ba-fall { 0% { transform: translateY(-10vh) rotate(0) } 100% { transform: translateY(110vh) rotate(720deg) } }
 @keyframes ba-glow { 0%, 100% { filter: drop-shadow(0 0 12px rgba(255,207,74,.6)) } 50% { filter: drop-shadow(0 0 28px rgba(255,207,74,.95)) } }
+@keyframes ba-slam { 0% { transform: scale(2.2); opacity: 0; filter: blur(6px) } 30% { transform: scale(.92); opacity: 1; filter: none } 45% { transform: scale(1.04) } 100% { transform: none; opacity: 1 } }
+@keyframes ba-fade { 0% { opacity: 0 } 100% { opacity: 1 } }
+@keyframes ba-edge { 0% { opacity: 1 } 100% { opacity: 0 } }
+@keyframes ba-streak { 0% { transform: scale(1.5) } 100% { transform: none } }
+.ba-slam { animation: ba-slam .55s both }
+.ba-in { animation: ba-rise .5s both }
+/* Less motion when the device asks for it: things fade in instead of slamming, shaking or popping. */
+@media (prefers-reduced-motion: reduce) {
+  .ba-slam, .ba-in { animation-name: ba-fade }
+  .ba-calm-off { animation: none !important }
+}
 .ba-name { display: inline }
 @media (max-width: 560px) { .ba-name { display: none } }
 /* The bars along the bottom; on narrow screens they sit above the app's Full Screen button. */
 .ba-bottom { bottom: calc(env(safe-area-inset-bottom, 0px) + 16px) }
 @media (max-width: 760px) { .ba-bottom { bottom: calc(env(safe-area-inset-bottom, 0px) + 64px) } }
 `;
+
+/** Calls `onFrame` once, when the arena draws its first frame. */
+function FirstFrame({ onFrame }: { onFrame: () => void }) {
+  const done = useRef(false);
+  useFrame(() => { if (!done.current) { done.current = true; onFrame(); } });
+  return null;
+}
 
 function initial(name: string) {
   return (name.replace(/^demo\s+/i, "").trim()[0] ?? "?").toUpperCase();
@@ -103,7 +135,7 @@ function finishWords(outcome: ArenaOutcome, friendName: string, result: BattleRe
     : { title: "TURN DONE!", line: `${friendName} plays their turn next. You'll see who won in Battles.` };
 }
 
-export function BattleRoom({ battle, level, studentId, myName, demo }: { battle: BattleToPlay; level: number; studentId: string | null; myName: string; demo: boolean }) {
+export function BattleRoom({ battle, level, studentId, myName, demo, friendLook }: { battle: BattleToPlay; level: number; studentId: string | null; myName: string; demo: boolean; friendLook: AvatarOutfit | null }) {
   const router = useRouter();
   const hubHref = demo ? "/world?teacher_preview=1" : "/world";
   const [stage, setStage] = useState<ArenaStage>("intro");
@@ -112,9 +144,14 @@ export function BattleRoom({ battle, level, studentId, myName, demo }: { battle:
   const [typed, setTyped] = useState("");
   const [feedback, setFeedback] = useState<{ kind: "right" | "wrong" | "power"; at: number } | null>(null);
   const [flash, setFlash] = useState<"right" | "wrong" | null>(null);
-  /** When the current POWER UP started (null when there isn't one). */
-  const [powerAt, setPowerAt] = useState<number | null>(null);
-  const powered = powerAt !== null;
+  /** The current POWER UP: when it started and the streak that earned it (null when there isn't one). */
+  const [powerUp, setPowerUp] = useState<{ at: number; streak: number } | null>(null);
+  const powered = powerUp !== null;
+  /** How many banks of floodlights are on: they bang on one by one in the intro. */
+  const [lights, setLights] = useState(0);
+  /** The arena is on screen: the intro starts. */
+  const [ready, setReady] = useState(false);
+  const calm = usePrefersReducedMotion();
   const [cheer, setCheer] = useState(0);
   const [leaving, setLeaving] = useState(false);
   const [showResult, setShowResult] = useState(false);
@@ -122,19 +159,32 @@ export function BattleRoom({ battle, level, studentId, myName, demo }: { battle:
   const [final, setFinal] = useState<BattleResult | null>(null);
   const input = useRef<HTMLInputElement>(null);
   const realm = getRealmDefinition(battle.realm);
+  const myLook = useCanonicalAvatarAppearance(studentId) ?? DEFAULT_OUTFIT;
 
-  // The intro, then 3, 2, 1, LAUNCH!
   useEffect(() => {
-    battleSounds.cheer(0.8);
+    const timer = window.setTimeout(() => setReady(true), READY_WAIT_MS);
+    return () => window.clearTimeout(timer);
+  }, []);
+  // The intro (the lights come up and the names are called), then 3, 2, 1, LAUNCH!
+  useEffect(() => {
+    if (!ready) return;
+    battleSounds.cheer(0.5);
     const timers = [
+      ...LIGHT_MS.map((at, bank) => window.setTimeout(() => {
+        setLights(bank + 1);
+        battleSounds.floodlight(bank);
+        if (bank > 0) battleSounds.name(bank === 1);
+      }, at)),
+      window.setTimeout(() => battleSounds.cheer(1), ROAR_MS),
       window.setTimeout(() => { setStage("countdown"); setCount(3); battleSounds.count(); }, INTRO_MS),
       window.setTimeout(() => { setCount(2); battleSounds.count(); }, INTRO_MS + BEAT_MS),
       window.setTimeout(() => { setCount(1); battleSounds.count(); }, INTRO_MS + BEAT_MS * 2),
       window.setTimeout(() => { setCount("LAUNCH!"); setStage("battle"); battleSounds.count(true); battleSounds.launch(); battleSounds.cheer(1); setCheer((n) => n + 1); }, INTRO_MS + BEAT_MS * 3),
       window.setTimeout(() => { setCount(null); input.current?.focus(); }, INTRO_MS + BEAT_MS * 4),
+      window.setTimeout(() => setLights(ALL_LIGHTS), INTRO_MS),
     ];
     return () => timers.forEach((timer) => window.clearTimeout(timer));
-  }, []);
+  }, [ready]);
 
   // The friend's beam surges as they score (live or demo).
   const friendSeen = useRef(0);
@@ -178,7 +228,8 @@ export function BattleRoom({ battle, level, studentId, myName, demo }: { battle:
     timers.push(window.setTimeout(() => {
       setShowResult(true);
       if (outcome === "me") { battleSounds.fanfare(); battleSounds.cheer(1); }
-      else if (outcome === "draw") battleSounds.cheer(0.8);
+      else if (outcome === "friend") battleSounds.soClose();
+      else if (outcome === "draw") { battleSounds.draw(); battleSounds.cheer(0.8); }
     }, outcome === "turns" ? 900 : RESULT_MS));
     return () => timers.forEach((timer) => window.clearTimeout(timer));
   }, [outcome]);
@@ -190,10 +241,10 @@ export function BattleRoom({ battle, level, studentId, myName, demo }: { battle:
     return () => window.clearTimeout(timer);
   }, [feedback]);
   useEffect(() => {
-    if (powerAt === null) return;
-    const timer = window.setTimeout(() => setPowerAt(null), POWER_MS);
+    if (powerUp === null) return;
+    const timer = window.setTimeout(() => setPowerUp(null), POWER_MS);
     return () => window.clearTimeout(timer);
-  }, [powerAt]);
+  }, [powerUp]);
 
   const submit = () => {
     const kind = game.answer(typed);
@@ -204,9 +255,12 @@ export function BattleRoom({ battle, level, studentId, myName, demo }: { battle:
     setFlash(kind === "wrong" ? "wrong" : "right");
     if (kind === "wrong") battleSounds.miss();
     else {
-      battleSounds.surge();
+      // The streak this answer makes (the game's count before it, plus this one): the surge climbs and the crowd gets louder.
+      const streak = game.streak + 1;
+      battleSounds.surge(true, streak);
+      battleSounds.cheer(kind === "power" ? 1 : Math.min(1, 0.4 + streak * 0.12));
       setCheer((n) => n + 1);
-      if (kind === "power") { battleSounds.powerUp(); setPowerAt(at); }
+      if (kind === "power") { battleSounds.powerUp(); setPowerUp({ at, streak }); }
     }
     requestAnimationFrame(() => input.current?.focus());
   };
@@ -222,9 +276,13 @@ export function BattleRoom({ battle, level, studentId, myName, demo }: { battle:
   return (
     <div style={{ position: "fixed", inset: 0, background: "#07050f", overflow: "hidden", fontFamily: "Inter, system-ui, sans-serif", color: "#fff", touchAction: "manipulation" }}>
       <style>{STYLES}</style>
-      <Canvas camera={{ fov: 50, near: 0.1, far: 200, position: [-24, 12, -14] }} dpr={[1, 1.75]} gl={{ antialias: true, toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 1.1 }} style={{ position: "absolute", inset: 0 }}>
-        <BattleArenaScene stage={stage} clash={clash} mySurges={game.correct} friendSurges={game.friendCorrect} power={powered} outcome={stage === "finish" ? outcome : null} cheer={cheer} myName={myName} friendName={battle.friendName} myScore={myScore} friendScore={friendScore} />
+      <Canvas shadows camera={{ fov: 50, near: 0.1, far: 200, position: [-24, 12, -14] }} dpr={[1, 1.75]} gl={{ antialias: true, toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 1.1 }} style={{ position: "absolute", inset: 0 }}>
+        <BattleArenaScene stage={stage} clash={clash} mySurges={game.correct} friendSurges={game.friendCorrect} power={powered} outcome={stage === "finish" ? outcome : null} cheer={cheer} myName={myName} friendName={battle.friendName} myScore={myScore} friendScore={friendScore}
+          myMisses={game.index - game.correct} myLook={myLook} friendLook={friendLook} streak={game.streak} lights={lights} calm={calm} />
+        <FirstFrame onFrame={() => setReady(true)} />
       </Canvas>
+      {/* The house lights: dark until the floodlights bang on. */}
+      {stage === "intro" ? <div aria-hidden="true" style={{ position: "absolute", inset: 0, background: "#020108", opacity: DARKNESS[lights] ?? 0, transition: "opacity .18s ease-out", pointerEvents: "none" }} /> : null}
 
       {/* Top: leave, the two players and the tug of war, sound. */}
       <div style={{ position: "absolute", left: 16, right: 16, top: "calc(env(safe-area-inset-top, 0px) + 12px)", display: "flex", alignItems: "center", gap: 10 }}>
@@ -243,15 +301,16 @@ export function BattleRoom({ battle, level, studentId, myName, demo }: { battle:
       ) : null}
 
       {/* The intro: who's battling, in what. */}
-      {stage === "intro" ? (
-        <div style={{ position: "absolute", left: 16, right: 16, top: "50%", transform: "translateY(-50%)", display: "grid", justifyItems: "center", gap: 14, textAlign: "center", animation: "ba-rise .5s both" }}>
-          <span style={{ fontFamily: display, fontWeight: 900, letterSpacing: ".22em", color: GOLD, fontSize: 14 }}>BATTLE ARENA</span>
+      {stage === "intro" && ready ? (
+        <div style={{ position: "absolute", left: 16, right: 16, top: "50%", transform: "translateY(-50%)", display: "grid", justifyItems: "center", gap: 14, textAlign: "center" }}>
+          {/* Each name slams in as its podium's floodlight bangs on. */}
+          <span className="ba-in" style={{ fontFamily: display, fontWeight: 900, letterSpacing: ".22em", color: GOLD, fontSize: 14, animationDelay: `${LIGHT_MS[0]}ms` }}>BATTLE ARENA</span>
           <div style={{ display: "flex", alignItems: "center", gap: "clamp(10px, 3vw, 22px)", flexWrap: "wrap", justifyContent: "center" }}>
-            <span style={{ ...button(VIOLET), height: "auto", padding: "12px 22px", fontSize: "clamp(22px, 5vw, 34px)", boxShadow: `0 0 34px ${VIOLET}` }}>YOU</span>
-            <span style={{ fontFamily: display, fontWeight: 900, fontSize: "clamp(30px, 7vw, 52px)", textShadow: "0 0 24px rgba(255,255,255,.6)" }}>VS</span>
-            <span style={{ ...button(LIME, "#103a17"), height: "auto", padding: "12px 22px", fontSize: "clamp(22px, 5vw, 34px)", boxShadow: `0 0 34px ${LIME}`, maxWidth: "80vw", overflow: "hidden", textOverflow: "ellipsis" }}>{battle.friendName.toUpperCase()}</span>
+            <span className="ba-slam" style={{ ...button(VIOLET), height: "auto", padding: "12px 22px", fontSize: "clamp(22px, 5vw, 34px)", boxShadow: `0 0 34px ${VIOLET}`, animationDelay: `${LIGHT_MS[1]}ms` }}>YOU</span>
+            <span className="ba-slam" style={{ fontFamily: display, fontWeight: 900, fontSize: "clamp(30px, 7vw, 52px)", textShadow: "0 0 24px rgba(255,255,255,.6)", animationDelay: `${VS_MS}ms` }}>VS</span>
+            <span className="ba-slam" style={{ ...button(LIME, "#103a17"), height: "auto", padding: "12px 22px", fontSize: "clamp(22px, 5vw, 34px)", boxShadow: `0 0 34px ${LIME}`, maxWidth: "80vw", overflow: "hidden", textOverflow: "ellipsis", animationDelay: `${LIGHT_MS[2]}ms` }}>{battle.friendName.toUpperCase()}</span>
           </div>
-          <span style={{ ...glass, borderRadius: 99, padding: "8px 16px", fontWeight: 800, display: "inline-flex", alignItems: "center", gap: 8 }}>
+          <span className="ba-in" style={{ ...glass, borderRadius: 99, padding: "8px 16px", fontWeight: 800, display: "inline-flex", alignItems: "center", gap: 8, animationDelay: `${REALM_MS}ms` }}>
             <span aria-hidden="true" style={{ width: 12, height: 12, borderRadius: 99, background: reliqRealmColor(battle.realm) }} />{realm.name} · {BATTLE_QUESTIONS} quick questions · most right wins
           </span>
           {battle.mode === "turns" && !demo ? <span style={{ fontSize: 14, opacity: .8 }}>Take turns: {battle.friendName} plays theirs later, then the showdown.</span> : null}
@@ -266,30 +325,35 @@ export function BattleRoom({ battle, level, studentId, myName, demo }: { battle:
       ) : null}
 
       {/* POWER UP! */}
-      {powerAt !== null ? (
-        <div key={powerAt} role="status" style={{ position: "absolute", left: "50%", top: "calc(env(safe-area-inset-top, 0px) + 110px)", animation: `ba-banner ${POWER_MS}ms both`, textAlign: "center", pointerEvents: "none" }}>
+      {/* A right answer lights the screen's edges in my colour (gold for a POWER UP). */}
+      {feedback && feedback.kind !== "wrong" ? <div key={`edge-${feedback.at}`} aria-hidden="true" style={{ position: "absolute", inset: 0, pointerEvents: "none", boxShadow: feedback.kind === "power" ? `inset 0 0 90px ${GOLD}77` : `inset 0 0 70px ${VIOLET}66`, animation: "ba-edge .7s both" }} /> : null}
+
+      {powerUp !== null && stage === "battle" ? (
+        <div key={`power-${powerUp.at}`} role="status" style={{ position: "absolute", left: "50%", top: "calc(env(safe-area-inset-top, 0px) + 110px)", animation: `ba-banner ${POWER_MS}ms both`, textAlign: "center", pointerEvents: "none" }}>
           <div style={{ fontFamily: display, fontWeight: 900, fontSize: "clamp(40px, 10vw, 84px)", background: `linear-gradient(180deg, #fff6c4, ${GOLD} 55%, #ff9a3c)`, WebkitBackgroundClip: "text", backgroundClip: "text", color: "transparent", animation: "ba-glow .8s infinite", whiteSpace: "nowrap" }}>POWER UP!</div>
-          <div style={{ fontWeight: 900, letterSpacing: ".14em", fontSize: 14 }}>{POWER_UP_STREAK} IN A ROW · YOUR BEAM SURGES</div>
+          <div style={{ fontWeight: 900, letterSpacing: ".14em", fontSize: 14 }}>{powerUp.streak} IN A ROW · YOUR BEAM SURGES</div>
         </div>
       ) : null}
 
       {/* The question bar (then, once done, the wait for the result). */}
       {stage === "battle" && count === null && !leaving ? (
         <div className="ba-bottom" style={{ position: "absolute", left: 16, right: 16, display: "flex", justifyContent: "center" }}>
-          <div style={{ ...glass, width: "min(820px, 100%)", padding: "12px 14px", display: "flex", alignItems: "center", gap: 14, flexWrap: "wrap", borderColor: flash === "wrong" ? "#ff8a5a" : flash === "right" ? "#7dff8a" : "rgba(255,255,255,.14)", animation: flash === "wrong" ? "ba-shake .35s" : undefined, position: "relative" }}>
+          <div className="ba-calm-off" style={{ ...glass, width: "min(820px, 100%)", padding: "12px 14px", display: "flex", alignItems: "center", gap: 14, flexWrap: "wrap", borderColor: flash === "wrong" ? "#ff8a5a" : flash === "right" ? "#7dff8a" : "rgba(255,255,255,.14)", animation: flash === "wrong" ? "ba-shake .35s" : undefined, position: "relative" }}>
             {game.question ? <>
               <div style={{ display: "grid", gap: 4, flex: "none" }}>
                 <span style={{ fontSize: 12, fontWeight: 800, letterSpacing: ".12em", color: "#e9b8fa" }}>Q {game.index + 1} / {game.total}</span>
                 <span aria-label={`${game.streak % POWER_UP_STREAK} of ${POWER_UP_STREAK} towards a power up`} style={{ display: "flex", gap: 4 }}>
                   {Array.from({ length: POWER_UP_STREAK }, (_, i) => <span key={i} style={{ width: 14, height: 6, borderRadius: 99, background: i < game.streak % POWER_UP_STREAK || powered ? GOLD : "rgba(255,255,255,.18)" }} />)}
                 </span>
+                {/* The streak, once there is one: just the count of right answers in a row (it never changes the score). */}
+                {game.streak >= 2 ? <span key={game.streak} className="ba-calm-off" style={{ display: "inline-flex", alignItems: "center", gap: 3, fontSize: 11, fontWeight: 900, letterSpacing: ".08em", color: GOLD, whiteSpace: "nowrap", transformOrigin: "left center", animation: "ba-streak .35s both" }}><Flame size={12} aria-hidden="true" />{game.streak} IN A ROW</span> : null}
               </div>
               <div style={{ flex: "1 1 220px", minWidth: 0, fontFamily: display, fontWeight: 900, fontSize: "clamp(22px, 4.6vw, 34px)", lineHeight: 1.15 }}>{game.question.prompt}</div>
               <form onSubmit={(event) => { event.preventDefault(); submit(); }} style={{ display: "flex", gap: 8, flex: "1 1 220px", maxWidth: 320 }}>
                 <input ref={input} value={typed} onChange={(event) => setTyped(event.target.value)} inputMode="decimal" autoComplete="off" aria-label="Your answer" style={{ flex: 1, minWidth: 0, height: 54, borderRadius: 14, border: 0, background: "#fff", color: "#1f2328", fontSize: 28, fontWeight: 900, padding: "0 16px" }} />
                 <button type="submit" style={button("#7dff8a", "#103a17")}>GO</button>
               </form>
-              {feedback && feedback.kind !== "wrong" ? <span key={feedback.at} aria-hidden="true" style={{ position: "absolute", right: 24, top: -8, fontFamily: display, fontWeight: 900, fontSize: 26, color: "#7dff8a", animation: "ba-plus .8s both", pointerEvents: "none" }}>+1</span> : null}
+              {feedback && feedback.kind !== "wrong" ? <span key={feedback.at} aria-hidden="true" style={{ position: "absolute", right: 24, top: -8, fontFamily: display, fontWeight: 900, fontSize: Math.min(36, 24 + game.streak * 2), color: feedback.kind === "power" ? GOLD : "#7dff8a", textShadow: "0 0 14px rgba(0,0,0,.5)", animation: "ba-plus .8s both", pointerEvents: "none" }}>+1</span> : null}
             </> : <div style={{ flex: 1, textAlign: "center", fontFamily: display, fontWeight: 900, fontSize: 20, padding: "8px 0" }}>{game.result && battle.mode === "live" ? `Waiting for ${battle.friendName} to finish…` : "Adding up…"}</div>}
           </div>
         </div>

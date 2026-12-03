@@ -17,6 +17,7 @@ import { DEFAULT_OUTFIT, type AvatarOutfit } from "@/components/avatar/StudentAv
 import { useCanonicalAvatarAppearance } from "@/lib/avatar-appearance";
 import { collectCameraObstacleBoxes, pullCameraIn } from "@/lib/world3d/camera-obstacles";
 import { useHeldKeys } from "./use-held-keys";
+import { liftArm, type ExplorerArmLift } from "@/lib/world3d/explorer-arms";
 
 export type WorldMoveInput = { up: boolean; down: boolean; left: boolean; right: boolean; analogX?: number; analogY?: number; magnitude?: number; sprint?: boolean; jumpRequest?: number };
 export type WorldLookInput = { x: number; y: number; magnitude: number };
@@ -27,7 +28,11 @@ export type WorldInteractionTarget = { id: string; position: [number, number, nu
 export const EMPTY_WORLD_MOVE_INPUT: WorldMoveInput = { up: false, down: false, left: false, right: false, analogX: 0, analogY: 0, magnitude: 0 };
 export const EMPTY_WORLD_LOOK_INPUT: WorldLookInput = { x: 0, y: 0, magnitude: 0 };
 
-type AvatarMotionProps = { movingRef: React.MutableRefObject<boolean>; sprintingRef?: React.MutableRefObject<boolean> };
+type AvatarMotionProps = {
+  movingRef: React.MutableRefObject<boolean>; sprintingRef?: React.MutableRefObject<boolean>;
+  /** Optional: lifts the arms out to the sides (a cheer, a fist pump). */
+  armsRef?: React.RefObject<ExplorerArmLift | null>;
+};
 export function TrialStudentAvatar(props: AvatarMotionProps) {
   const appearance = useCanonicalAvatarAppearance();
   const avatar = appearance ?? DEFAULT_OUTFIT;
@@ -41,7 +46,7 @@ export function ExplorerAvatarModel({avatar,...props}:AvatarMotionProps & {avata
     : fallback;
 }
 
-export function ProceduralStudentAvatar({ avatar, movingRef, sprintingRef }: AvatarMotionProps & {avatar:Required<AvatarOutfit>}) {
+export function ProceduralStudentAvatar({ avatar, movingRef, sprintingRef, armsRef }: AvatarMotionProps & {avatar:Required<AvatarOutfit>}) {
   const bodyRef = useRef<THREE.Group>(null);
   const leftLegRef = useRef<THREE.Group>(null);
   const rightLegRef = useRef<THREE.Group>(null);
@@ -65,6 +70,9 @@ export function ProceduralStudentAvatar({ avatar, movingRef, sprintingRef }: Ava
     if (rightLegRef.current) rightLegRef.current.rotation.x = THREE.MathUtils.lerp(rightLegRef.current.rotation.x, -stride, smoothing);
     if (leftArmRef.current) leftArmRef.current.rotation.x = THREE.MathUtils.lerp(leftArmRef.current.rotation.x, -stride * 0.72, smoothing);
     if (rightArmRef.current) rightArmRef.current.rotation.x = THREE.MathUtils.lerp(rightArmRef.current.rotation.x, stride * (avatar.held!=="none"?.3:.72), smoothing);
+    const arms = armsRef?.current;
+    if (arms && leftArmRef.current) liftArm(leftArmRef.current, -1, arms.left, smoothing);
+    if (arms && rightArmRef.current) liftArm(rightArmRef.current, 1, arms.right, smoothing);
     if (bodyRef.current) {
       const targetY = movingRef.current ? Math.abs(Math.sin(gaitPhase.current * 2)) * (sprinting ? 0.05 : 0.035) : 0;
       bodyRef.current.position.y = THREE.MathUtils.lerp(bodyRef.current.position.y, targetY, smoothing);

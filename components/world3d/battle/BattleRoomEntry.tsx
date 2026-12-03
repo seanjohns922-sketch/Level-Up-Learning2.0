@@ -5,8 +5,10 @@
 import dynamic from "next/dynamic";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
+import type { AvatarOutfit } from "@/components/avatar/StudentAvatar";
 import { isDemoPreviewMode } from "@/lib/demo-mode";
 import { readBattleToPlay } from "@/lib/battles";
+import { fetchFriends, friendLook } from "@/lib/friends";
 import { rexLevelFrom } from "@/lib/rex";
 import { restoreStudentStateFromServer } from "@/lib/student-progress-sync";
 import { getActiveStudentProfile } from "@/lib/studentIdentity";
@@ -26,7 +28,19 @@ export default function BattleRoomEntry() {
     return { battle, demo, student: getActiveStudentProfile() };
   });
   const [level, setLevel] = useState<number | null>(null);
+  /** The friend's saved look for their explorer on the far podium (a stand-in until, or unless, it loads). */
+  const [friendOutfit, setFriendOutfit] = useState<AvatarOutfit | null>(null);
   const { battle, demo, student } = setup;
+
+  useEffect(() => {
+    if (!battle) return;
+    let cancelled = false;
+    void fetchFriends(demo ? null : student?.studentId ?? null, demo).then((state) => {
+      const friend = state.friends.find((f) => f.studentId === battle.friendId);
+      if (!cancelled && friend?.outfit) setFriendOutfit(friendLook(friend.outfit));
+    }).catch(() => undefined);
+    return () => { cancelled = true; };
+  }, [battle, demo, student]);
 
   useEffect(() => {
     if (!battle) { router.replace(demo ? "/world?teacher_preview=1" : "/world"); return; }
@@ -40,5 +54,5 @@ export default function BattleRoomEntry() {
 
   if (!battle || level === null) return <Entering />;
   const myName = student?.displayName?.split(" ")[0] || "You";
-  return <BattleRoom battle={battle} level={level} studentId={demo ? null : student?.studentId ?? null} myName={myName} demo={demo} />;
+  return <BattleRoom battle={battle} level={level} studentId={demo ? null : student?.studentId ?? null} myName={myName} demo={demo} friendLook={friendOutfit} />;
 }
