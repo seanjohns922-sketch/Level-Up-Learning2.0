@@ -6,7 +6,7 @@ import StatisticsExtensionLinks from "@/components/assessment/StatisticsExtensio
 import SpaceExtensionLinks from "@/components/assessment/SpaceExtensionLinks";
 import MeasurementExtensionLinks from "@/components/assessment/MeasurementExtensionLinks";
 import NumberExtensionLinks from "@/components/assessment/NumberExtensionLinks";
-import { Car, Castle, DoorOpen, Dribbble, Flag, Hammer, Home, Map, Play, Sparkles, Swords, UserRound, Users, X, Zap } from "lucide-react";
+import { Car, Castle, CircleHelp, DoorOpen, Dribbble, Flag, Hammer, Home, Map, Play, Sparkles, Swords, UserRound, Users, X, Zap } from "lucide-react";
 import { isCentralWorldV2Enabled } from "@/lib/world3d/central-world-v2";
 import { CENTRAL_WORLD_ANCHORS } from "@/lib/world3d/central-world-config";
 import { RELIQ_LETTERS_PATH, RELIQ_Q_PATH } from "@/lib/brand-reliq-logo-paths";
@@ -274,8 +274,9 @@ export function WorldHUD({
             </button>
           ) : null}
           <FullscreenToggle icon className="h-9 w-9 rounded-full text-white transition hover:bg-white/10" />
+          <button type="button" className="worldHudIcon" onClick={() => router.push("/how-to-play")} aria-label="How to play" title="How to play"><CircleHelp size={19} /></button>
           <button type="button" className="worldHudIcon worldHudAvatar" onClick={() => router.push("/profile")} aria-label="Open profile" title="Profile"><UserRound size={19} /></button>
-          <WorldVoiceButton text={joinSpeechParts([`Experience points. ${compactXp(xp)}.`, streak ? `Learning streak. ${streak.streak} days.` : null, crystals ? `Chrono Crystals. ${crystals.crystals} of ${CRYSTALS_TO_AWAKEN}.` : null, "Profile button."])} compact label="Read my points" />
+          <WorldVoiceButton text={joinSpeechParts([`Experience points. ${compactXp(xp)}.`, streak ? `Learning streak. ${streak.streak} days.` : null, crystals ? `Chrono Crystals. ${crystals.crystals} of ${CRYSTALS_TO_AWAKEN}.` : null, "How to play button. Profile button."])} compact label="Read my points" />
           </div>
         </div>
 

@@ -10,6 +10,7 @@ import type { ReactNode } from "react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ArrowLeft,
+  BookOpen,
   ChevronDown,
   Copy,
   Gem,
@@ -215,6 +216,7 @@ const PARENT_NAV = [
   { href: "/parent/rewards", label: "Rewards", icon: Trophy, isActive: (path: string) => path === "/parent/rewards" },
   { href: "/parent/add-child", label: "Add a child", icon: Plus, isActive: (path: string) => path === "/parent/add-child" },
   { href: "/parent/link-child", label: "Link a child", icon: UserPlus, isActive: (path: string) => path === "/parent/link-child" },
+  { href: "/parent/how-it-works", label: "How it works", icon: BookOpen, isActive: (path: string) => path === "/parent/how-it-works" },
 ] as const;
 
 /**

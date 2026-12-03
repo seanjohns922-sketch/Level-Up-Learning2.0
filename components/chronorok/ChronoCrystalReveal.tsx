@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useSyncExternalStore } from "react";
+import { useEffect, useId, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
 import { CHRONOROKS, CRYSTALS_TO_AWAKEN } from "@/lib/chronorok";
@@ -14,16 +14,18 @@ import { getRevealQueue, subscribeReveal } from "@/lib/gem-reveal";
 const NONE: never[] = [];
 const listNames = (names: string[]) => (names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}` : names[0]).replaceAll("Chronorok ", "");
 
-function Crystal({ size = 120 }: { size?: number }) {
+/** The Chrono Crystal children earn. Shared by the reveal and the guides. */
+export function ChronoCrystal({ size = 120, className = "chronoCrystalGem" }: { size?: number; className?: string }) {
+  const id = useId();
   return (
-    <svg width={size} height={size * 1.25} viewBox="0 0 80 100" aria-hidden="true" className="chronoCrystalGem">
+    <svg width={size} height={size * 1.25} viewBox="0 0 80 100" aria-hidden="true" className={className}>
       <defs>
-        <linearGradient id="cc-a" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#fff6d0" /><stop offset=".45" stopColor="#ffc94a" /><stop offset="1" stopColor="#d9770f" /></linearGradient>
-        <linearGradient id="cc-b" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#ffe9a0" /><stop offset="1" stopColor="#b85a0a" /></linearGradient>
+        <linearGradient id={`${id}a`} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#fff6d0" /><stop offset=".45" stopColor="#ffc94a" /><stop offset="1" stopColor="#d9770f" /></linearGradient>
+        <linearGradient id={`${id}b`} x1="1" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#ffe9a0" /><stop offset="1" stopColor="#b85a0a" /></linearGradient>
       </defs>
-      <polygon points="40,2 66,30 56,94 24,94 14,30" fill="url(#cc-a)" />
+      <polygon points="40,2 66,30 56,94 24,94 14,30" fill={`url(#${id}a)`} />
       <polygon points="40,2 66,30 40,40" fill="#fff8e0" opacity=".85" />
-      <polygon points="40,40 66,30 56,94" fill="url(#cc-b)" />
+      <polygon points="40,40 66,30 56,94" fill={`url(#${id}b)`} />
       <polygon points="40,40 14,30 24,94" fill="#ffd77a" opacity=".9" />
       <polygon points="40,40 56,94 24,94" fill="#e8901e" opacity=".75" />
       <circle cx="40" cy="44" r="6" fill="#fff" opacity=".8" />
@@ -71,7 +73,7 @@ export default function ChronoCrystalReveal() {
             ))}
             <Image src={awakened.images.cardFront} alt={`${awakened.name} RELIQ card`} width={180} height={252} className="max-h-[35svh] w-auto object-contain" />
           </div>
-        ) : <Crystal size={big ? 130 : 84} />}
+        ) : <ChronoCrystal size={big ? 130 : 84} />}
         <p className="chronoCrystalKicker">CHRONO CRYSTALS · {showing.crystals} / {CRYSTALS_TO_AWAKEN}</p>
         <h2 className="chronoCrystalTitle">{headline}</h2>
         <div className="chronoCrystalBar"><i style={{ width: `${(showing.crystals / CRYSTALS_TO_AWAKEN) * 100}%` }} /></div>
