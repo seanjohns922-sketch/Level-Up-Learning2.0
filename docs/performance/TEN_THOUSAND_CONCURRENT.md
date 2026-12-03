@@ -2804,3 +2804,30 @@ already-passed lifecycle audits (`npm --ignore-scripts run build`): compilation,
 TypeScript and page generation all passed. No font/dependency changes or disabled
 build checks; the precise cause of the first font response was not established.
 Development branch only; no main merge, migration or production deployment.
+
+## Keep failed realm batches tracked until sibling reads settle — 3 December 2026
+
+Reproduced a main-dashboard overlap after one realm read rejected while other
+realm reads remained pending and independent activity had completed. The class
+loader cleared its in-flight promise, so a focus/poll refresh could start another
+roster and six-realm batch. There is no lower-level class-realm request cache that
+would make this duplicate dispatch harmless.
+
+The progress task now retains its realm promises and drains them before ending.
+Error publication and loading-state updates still happen promptly, before draining;
+independent live activity remains available. Background refreshes share the pending
+batch. Once it settles, the next refresh can retry and publish all six realms.
+Explicit edit refreshes still supersede older generations, as before. Successful
+queries, display data, canonical rules, permissions and polling intervals are
+unchanged. This does not add a timeout for indefinitely pending requests.
+
+The regression failed before the fix and passed afterward. It checks a prompt
+error, 100 coalesced background calls without an extra roster/realm batch, no partial
+progress publication, and a complete retry clearing the error. Existing same-class
+edit, A/B/A switch, partial-result retention and independent-activity tests remain
+covered. No migration, production write or load-test capacity claim.
+
+Validation: targeted dashboard tests, all 31 critical checks, QA lint, standalone
+type checking and diff checks passed. The full production build passed release
+audits, compilation (65 seconds), TypeScript and page generation. Development
+branch only; no main merge or production deployment.

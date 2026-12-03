@@ -319,10 +319,11 @@ export default function TeacherDashboardPage() {
         // Publish canonical results as soon as they arrive. Live status is a
         // separate stream; the Students panel needs no activity-event history.
         const progressTask = async () => {
+          const realmReads = ids.length ? LIVE_REALM_IDS.map(
+            (realmId) => fetchRealmCompatProgressForClass(realmId, classId, ids),
+          ) : [];
           try {
-            const realmProgress = ids.length ? await Promise.all(LIVE_REALM_IDS.map(
-              (realmId) => fetchRealmCompatProgressForClass(realmId, classId, ids),
-            )) : [];
+            const realmProgress = await Promise.all(realmReads);
             if (!isCurrent()) return;
             const rows = realmProgress.flat();
             setProgress((previous) => JSON.stringify(previous) === JSON.stringify(rows) ? previous : rows);
@@ -332,6 +333,9 @@ export default function TeacherDashboardPage() {
           } finally {
             if (isCurrent()) setProgressLoading(false);
           }
+          // Report failures promptly, but retain the in-flight batch until every
+          // started realm read settles so focus/polling cannot duplicate it.
+          await Promise.allSettled(realmReads);
         };
         const activityTask = async () => {
           try {

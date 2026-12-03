@@ -180,6 +180,30 @@ function harness() {
   assert.equal(h.state.loading, false);
 }
 console.log('PASS rapid A/B/A class switches: stale roster/progress/errors/cleanup cannot replace the current generation or multiply requests.');
+{
+  const h = harness(), first = h.load('a', false);
+  h.reads[0].resolve({ data: [{ id: 'student-a' }], error: null }); await settle();
+  h.reads[1].resolve({ data: [{ student_id: 'student-a' }], error: null });
+  h.realms[0].reject(new Error('realm temporarily unavailable'));
+  await settle();
+  assert.equal(h.state.error, 'realm temporarily unavailable', 'Show the error promptly while remaining realm reads settle');
+  assert.equal(h.state.loading, false);
+  assert.equal(h.state.activity.length, 1, 'Independent activity remains available');
+  for (let i = 0; i < 100; i++) assert.strictEqual(h.load('a', true), first, 'A failed realm must not release in-flight tracking while sibling realm reads are pending');
+  assert.equal(h.reads.length, 2, 'A refresh burst during failure draining must not start another roster request');
+  assert.equal(h.realms.length, 6);
+  h.realms.slice(1).forEach(r => r.resolve([{ student_id: 'partial-result' }]));
+  await first;
+  assert.deepEqual(h.state.progress, [], 'Remaining successful realms cannot publish incomplete progress');
+  const retry = h.load('a', true);
+  assert.notStrictEqual(retry, first, 'Once drained, the next refresh can retry');
+  h.reads[2].resolve({ data: [{ id: 'student-a' }], error: null }); await settle();
+  h.realms.slice(6).forEach(r => r.resolve([{ student_id: 'student-a', realm_id: r.realm }]));
+  h.reads[3].resolve({ data: [{ student_id: 'student-a' }], error: null }); await retry;
+  assert.equal(h.state.progress.length, 6);
+  assert.equal(h.state.error, null);
+}
+console.log('PASS realm failure draining: prompt error, no duplicate background batch, complete retry.');
 assert(!source.includes('fetchLiveClassEvents'), 'unused paginated event history must not return to roster load');
 assert(source.includes('progressLoading={progressLoading}'));
 assert(source.includes('progressAvailable={!progressLoading && !progressLoadError}'));
