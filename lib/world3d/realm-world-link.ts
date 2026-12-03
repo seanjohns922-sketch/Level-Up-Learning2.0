@@ -1,0 +1,57 @@
+import type { RealmWorldDistrict, RealmWorldState, RealmWorldWeekNode } from "@/lib/world3d/realm-world-state";
+
+/** What the realm's big start button does next, read from the realm's own next activity. */
+export type RealmNextStep =
+  | { kind: "lesson"; week: number; lesson: number; buttonLabel: string }
+  | { kind: "quiz"; week: number; buttonLabel: string }
+  | { kind: "posttest"; buttonLabel: string }
+  | { kind: "complete"; buttonLabel: string }
+  | { kind: "other"; buttonLabel: string };
+
+export function describeNextStep(nextActivity: RealmWorldState["nextActivity"], currentWeek: number): RealmNextStep {
+  const { label, route } = nextActivity;
+  const path = route.split("?")[0];
+  if (/complete$/i.test(label)) return { kind: "complete", buttonLabel: "LEVEL COMPLETE" };
+  if (path === "/posttest" || /post-?test/i.test(label)) return { kind: "posttest", buttonLabel: "START THE POST-TEST" };
+  const lesson = /Week\s+(\d+)\s+Lesson\s+(\d+)/i.exec(label);
+  if (lesson) {
+    const week = Number(lesson[1]);
+    const lessonNumber = Number(lesson[2]);
+    return { kind: "lesson", week, lesson: lessonNumber, buttonLabel: `START WEEK ${week} · LESSON ${lessonNumber}` };
+  }
+  const quiz = /Week\s+(\d+)\s+Quiz/i.exec(label);
+  if (quiz) {
+    const week = Number(quiz[1]);
+    return { kind: "quiz", week, buttonLabel: `TAKE THE WEEK ${week} QUIZ` };
+  }
+  return { kind: "other", buttonLabel: `START WEEK ${currentWeek}` };
+}
+
+/** Where a lesson opened from a district sends the student back to: the same world, beside that district. */
+export function worldReturnHref(worldHref: string, spawnPointId: string, districtId: string) {
+  const joiner = worldHref.includes("?") ? "&" : "?";
+  return `${worldHref}${joiner}spawn=${encodeURIComponent(spawnPointId)}&district=${encodeURIComponent(districtId)}`;
+}
+
+/** The weeks behind a district's gate, in order. */
+export function districtWeekNodes(state: RealmWorldState, districtId: string): RealmWorldWeekNode[] {
+  return state.weekNodes.filter((node) => node.districtId === districtId).sort((a, b) => a.week - b.week);
+}
+
+/** Weeks fully cleared, for the worlds' "Fog cleared" meters and per-district progress. */
+export function weeksCleared(state: RealmWorldState) {
+  return state.completedWeeks.length;
+}
+
+/** The district a returning student should appear beside, if the link names one this level has. */
+export function returnDistrict(state: RealmWorldState, districtId: string | null): RealmWorldDistrict | null {
+  if (!districtId) return null;
+  return state.districts.find((district) => district.id === districtId) ?? null;
+}
+
+/** What a week row in the district picker offers. */
+export function weekNodeAction(node: RealmWorldWeekNode) {
+  if (node.state === "locked") return "LOCKED";
+  if (node.state === "completed") return "PLAY AGAIN";
+  return node.nextActivityType === "quiz" ? "QUIZ" : `LESSON ${node.lessonNumber ?? 1}`;
+}

@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useSearchParams } from "next/navigation";
 import { useMemo } from "react";
 import {
@@ -14,6 +15,13 @@ import {
 import SharedRealmWorld3D, { type SharedRealmWorld3DConfig } from "@/components/world3d/SharedRealmWorld3D";
 import type { RealmLevelId } from "@/lib/realms/realm-dashboard-config";
 import { getChanceHollowWorldState } from "@/lib/world3d/chance-hollow-world-state";
+import { isRealmWorldsV2Enabled } from "@/lib/world3d/realm-worlds-v2";
+
+// The rebuilt hollow loads only for students who get it, so the classic world stays light.
+const ChanceHollowAdventureWorld = dynamic(() => import("@/components/world3d/chancehollow-v2/ChanceHollowAdventureWorld"), {
+  ssr: false,
+  loading: () => <div className="grid min-h-screen place-items-center bg-[#211728] font-semibold text-rose-100/80">Opening Chance Hollow...</div>,
+});
 
 export default function ChanceHollowLevel3World({ level = "Year 3" }: { level?: RealmLevelId }) {
   const searchParams = useSearchParams();
@@ -48,5 +56,6 @@ export default function ChanceHollowLevel3World({ level = "Year 3" }: { level?: 
     ReturnBeam: ChanceHollowReturnBeam,
   }), [initialYaw, level, preview, visuals.accent, visuals.front, visuals.sky]);
 
+  if (isRealmWorldsV2Enabled(searchParams)) return <ChanceHollowAdventureWorld level={level} preview={preview} />;
   return <SharedRealmWorld3D config={config} />;
 }

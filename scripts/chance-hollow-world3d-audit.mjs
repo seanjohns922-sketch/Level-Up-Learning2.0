@@ -62,6 +62,17 @@ for (const asset of [
   assert.ok(details.size < 8 * 1024 * 1024, `${asset} must remain below the 8 MB scene target`);
 }
 
+const adventure = await read("components/world3d/chancehollow-v2/ChanceHollowAdventureWorld.tsx");
+assert.match(world, /isRealmWorldsV2Enabled\(searchParams\)[\s\S]*ChanceHollowAdventureWorld/, "The rebuilt hollow must sit behind the realm-worlds switch");
+assert.match(world, /dynamic\(\(\) => import\("@\/components\/world3d\/chancehollow-v2\/ChanceHollowAdventureWorld"\)/, "Classic students must not download the rebuilt hollow");
+assert.match(adventure, /useRealmWorldLink\(/, "The rebuilt hollow must read real progress through the shared world link");
+assert.match(adventure, /RealmWeekPicker/, "District gates must open the shared week picker");
+assert.match(adventure, /<WorldHUD context="realm"[\s\S]*onQuickStart=\{link\.startNext\}[\s\S]*primaryLabel=\{nextStep\.buttonLabel\}/, "The rebuilt hollow must keep the standard realm HUD, wired to the next step");
+assert.match(adventure, /<RealmGuide /, "The rebuilt hollow must keep the realm guide");
+assert.match(adventure, /WorldJoystick[\s\S]*WorldLookJoystick[\s\S]*KeyboardWorldAction/, "The rebuilt hollow must keep touch joysticks and the keyboard action");
+assert.doesNotMatch(adventure, /searchParams|useSearchParams|[?&]weeks=|\?stats|OrbitControls|MOCKUP|final battle/i, "The live hollow must carry no mockup controls, params or battle wording");
+assert.doesNotMatch(adventure, /saveRealmLessonAttempt|saveRealmAssessment|markLessonComplete|markQuizComplete|supabase/, "The rebuilt hollow must not write learning state");
+
 console.log("Chance Hollow Levels 3-6 world audit passed.");
 
 assert.match(environment, /WorldPanoramaRing asset=\{visuals\.front\} rearAsset=\{visuals\.rear\}/, "Both Chance Hollow hemispheres must share one opaque panorama surface");

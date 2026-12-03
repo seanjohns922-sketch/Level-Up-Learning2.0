@@ -100,6 +100,28 @@ assert(statistica3dEnvironment.includes("planeGeometry args={cliffTerrace ? [104
 assert(statistica3dEnvironment.includes("boxGeometry args={cliffTerrace ? [104, 0.92, 1.35] : [120, 0.78, 1.1]}"), "Statistica 3D ground must have a raised terrace edge");
 assert(!statistica3dEnvironment.includes("theme.background} /></Suspense>"), "Statistica 3D ground must not flatten the panorama asset onto the floor");
 
+// The rebuilt valley is the live world; ?world=classic or NEXT_PUBLIC_REALM_WORLDS_V2=0 brings back the classic one.
+const statisticaValleyWorld = read("components/world3d/statistica-v2/StatisticaAdventureWorld.tsx");
+const statisticaValleyLayout = read("components/world3d/statistica-v2/StatLayout.ts");
+const statisticaWorldState = read("lib/world3d/statistica-world-state.ts");
+assert(statistica3dWorld.includes("isRealmWorldsV2Enabled(searchParams)"), "Statistica 3D world must honour the realm worlds v2 switch");
+assert(statistica3dWorld.includes('import("@/components/world3d/statistica-v2/StatisticaAdventureWorld")') && statistica3dWorld.includes("ssr: false"), "Statistica valley must load on demand so the classic world stays light");
+assert(statistica3dWorld.includes("return <SharedRealmWorld3D config={config} />;"), "Statistica classic world must stay available behind the switch");
+assert(statisticaValleyWorld.includes("useRealmWorldLink({") && statisticaValleyWorld.includes("getStatisticaWorldState({ preview, level })"), "Statistica valley must read real progress through the shared realm link");
+assert(statisticaValleyWorld.includes("<RealmWeekPicker"), "Statistica valley gates must open the shared week picker");
+assert(statisticaValleyWorld.includes("<WorldHUD") && statisticaValleyWorld.includes('context="realm"') && statisticaValleyWorld.includes("<RealmGuide"), "Statistica valley must keep the standard realm HUD and guide");
+assert(statisticaValleyWorld.includes("onQuickStart={link.startNext}") && statisticaValleyWorld.includes("primaryLabel={nextStep.buttonLabel}"), "Statistica valley main button must open the realm's real next step");
+assert(statisticaValleyWorld.includes("reliq:realm-hunt:v1:statistics:"), "Statistica lost data hunt must be remembered per level");
+for (const mockup of ['get("weeks")', 'get("stats")', 'get("cam")', 'get("won")', 'get("view")', "FINAL BATTLE", "MOCKUP", "In the game this opens", "Stats ", "CompassDriver"]) {
+  assert(!statisticaValleyWorld.includes(mockup), `Statistica live valley must not carry mockup-only code: ${mockup}`);
+}
+for (const forbidden of ["writeProgress", "writeProgramStore", "supabase", "award"]) {
+  assert(!statisticaValleyWorld.includes(forbidden), `Statistica live valley must not write learning state: ${forbidden}`);
+}
+for (const match of statisticaWorldState.matchAll(/id: "([a-z-]+)", label: "[^"]+", weeks: \[(\d+), (\d+)\]/g)) {
+  assert(statisticaValleyLayout.includes(`id: "${match[1]}"`) && statisticaValleyLayout.includes(`weeks: [${match[2]}, ${match[3]}]`), `Statistica valley must place the real district ${match[1]}`);
+}
+
 for (const forbidden of ["fetchGlobalXp", "award", "writeProgress", "writeProgramStore", "supabase.from", "Blueprint preview"]) {
   assert(!map.includes(forbidden), `Statistica preview must not perform progress writes: ${forbidden}`);
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useSearchParams } from "next/navigation";
 import { useMemo } from "react";
 import SharedRealmWorld3D, { type SharedRealmWorld3DConfig } from "@/components/world3d/SharedRealmWorld3D";
@@ -14,6 +15,13 @@ import {
 } from "@/components/world3d/PatternPeaksEnvironment";
 import type { RealmLevelId } from "@/lib/realms/realm-dashboard-config";
 import { getPatternPeaksWorldState } from "@/lib/world3d/pattern-peaks-world-state";
+import { isRealmWorldsV2Enabled } from "@/lib/world3d/realm-worlds-v2";
+
+// The rebuilt stronghold loads on its own, so students on the classic world never download it.
+const PatternPeaksAdventureWorld = dynamic(() => import("@/components/world3d/patternpeaks-v2/PatternPeaksAdventureWorld"), {
+  ssr: false,
+  loading: () => <div className="grid min-h-screen place-items-center bg-[#17242d] font-semibold text-emerald-100/80">Opening Pattern Peaks...</div>,
+});
 
 export default function PatternPeaksLevel3World({ level = "Year 3" }: { level?: RealmLevelId }) {
   const searchParams = useSearchParams();
@@ -47,5 +55,6 @@ export default function PatternPeaksLevel3World({ level = "Year 3" }: { level?: 
     ReturnBeam: PatternPeaksReturnBeam,
   }), [initialYaw, level, preview, visuals.accent, visuals.sky]);
 
+  if (isRealmWorldsV2Enabled(searchParams)) return <PatternPeaksAdventureWorld key={level} level={level} preview={preview} />;
   return <SharedRealmWorld3D config={config} />;
 }

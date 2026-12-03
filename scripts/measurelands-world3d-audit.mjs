@@ -3,7 +3,7 @@ import { readFile, stat } from "node:fs/promises";
 
 const read = (path) => readFile(new URL(`../${path}`, import.meta.url), "utf8");
 
-const [entry, world, environment, state, genericState, themes, access, tower, route] = await Promise.all([
+const [entry, world, environment, state, genericState, themes, access, tower, route, adventure, town] = await Promise.all([
   read("components/world3d/Measurelands3DEntry.tsx"),
   read("components/world3d/MeasurelandsLevel3World.tsx"),
   read("components/world3d/MeasurelandsEnvironment.tsx"),
@@ -13,11 +13,13 @@ const [entry, world, environment, state, genericState, themes, access, tower, ro
   read("lib/world3d/access.ts"),
   read("lib/world3d/tower-realm-entry.ts"),
   read("app/world/measurelands/page.tsx"),
+  read("components/world3d/measurelands-v2/MeasurelandsAdventureWorld.tsx"),
+  read("components/world3d/measurelands-v2/MeasureTown.tsx"),
 ]);
 
 assert.match(entry, /dynamic\(\(\) => import\("@\/components\/world3d\/MeasurelandsLevel3World"\)/, "Measurelands must remain route-lazy");
 assert.match(entry, /resolveRealm3DAccess\(\{ realmId: "measurement"/, "Measurelands must use central 3D access");
-assert.match(entry, /router\.replace\("\/measurelands"\)/, "Measurelands must retain its 2D fallback");
+assert.match(entry, /<World3DUnavailable place="Measurelands"/, "Measurelands must explain when 3D is unavailable (the 2D world is retired)");
 assert.match(entry, /\["Prep", "Year 1", "Year 2", "Year 3", "Year 4", "Year 5", "Year 6"\]/, "Measurelands production access must include Ground and Levels 1-6");
 assert.match(route, /Measurelands3DEntry/, "Measurelands world route is missing");
 
@@ -29,6 +31,19 @@ assert.match(world, /realmId: "measurement"/, "Return context must identify cano
 assert.match(world, /router\.push\(node\.route\)/, "Week gates must use canonical routes");
 assert.match(world, /__MEASURELANDS_3D_METRICS__/, "Performance instrumentation is missing");
 assert.match(world, /gl=\{\{ alpha: true/, "The Level 3 matte requires a transparent WebGL canvas");
+
+// The rebuilt town is the live world; the classic one stays as the rollback.
+assert.match(world, /if \(isRealmWorldsV2Enabled\(searchParams\)\)/, "Measurelands must honour the realm worlds v2 switch");
+assert.match(world, /dynamic\(\(\) => import\("@\/components\/world3d\/measurelands-v2\/MeasurelandsAdventureWorld"\)/, "The rebuilt town must load lazily");
+assert.match(world, /return <MeasurelandsClassicWorld level=\{level\} \/>/, "The classic world must remain the rollback");
+for (const needle of ["useRealmWorldLink", "RealmWeekPicker", "getMeasurelandsWorldState", "townProgressFromWorld", "onQuickStart={startNext}", "primaryLabel={nextStep.buttonLabel}", 'label: "RETURN TO TOWER"', "RealmGuide", "WorldInteractionPrompt", "KeyboardWorldAction", "WorldJoystick", "reliq:realm-hunt:v1:measurement:"]) {
+  assert.ok(adventure.includes(needle), `Rebuilt Measurelands is missing ${needle}`);
+}
+assert.match(adventure, /<WorldHUD\s+context="realm"\s+realmId="measurement"/, "Rebuilt Measurelands must use the classic realm HUD");
+assert.doesNotMatch(adventure, /searchParams|useSearchParams|get\("(?:weeks|victory|stats|cam|view|controls|hide)"\)|weeks=|\?stats|OrbitControls target=\{camTarget/, "Rebuilt Measurelands must not read mockup controls");
+assert.doesNotMatch(adventure, /final battle|MOCKUP|mockup/i, "Rebuilt Measurelands must not carry mockup or battle wording");
+assert.doesNotMatch(adventure, /saveRealmLessonAttempt|saveRealmAssessment|saveStudentProgressState|markLessonComplete|markQuizComplete|supabase/, "Rebuilt Measurelands must not write learning state");
+assert.match(town, /MEASURELANDS_LEVEL_3_DISTRICTS\.map/, "Rebuilt Measurelands districts must come from the real district definitions");
 
 const districts = [
   ["ruler-district", "Ruler District", "weeks: [1, 2]"],

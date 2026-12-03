@@ -1,6 +1,7 @@
 "use client";
 
 import { WorldSignHtml } from "@/components/world3d/WorldSignHtml";
+import dynamic from "next/dynamic";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { Bloom, EffectComposer, Vignette } from "@react-three/postprocessing";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -48,6 +49,17 @@ import RealmGuide from "@/components/world3d/RealmGuide";
 import { WorldInteractionPrompt } from "@/components/world3d/WorldInteractionPrompt";
 import { resolveWorldJourney } from "@/lib/world3d/world-journey";
 import { WORLD3D_CANONICAL_RESTORED_EVENT } from "@/lib/world3d/canonical-bootstrap";
+import { isRealmWorldsV2Enabled } from "@/lib/world3d/realm-worlds-v2";
+
+// The rebuilt city world loads only when it is switched on, so the classic world stays light.
+const NumberNexusAdventureWorld = dynamic(() => import("@/components/world3d/nexus-v2/NumberNexusAdventureWorld"), {
+  ssr: false,
+  loading: () => (
+    <div className="grid min-h-screen place-items-center bg-slate-950 font-semibold text-teal-200/70">
+      Loading 3D world...
+    </div>
+  ),
+});
 
 type GateKind = "district" | "week" | "tower" | "city-return" | "adventure";
 
@@ -739,6 +751,15 @@ const secondaryButtonStyle: React.CSSProperties = {
 };
 
 export default function NumberNexusLevel3World({ level }: { level: RealmLevelId }) {
+  const searchParams = useSearchParams();
+  if (isRealmWorldsV2Enabled(searchParams)) {
+    return <NumberNexusAdventureWorld level={level} preview={searchParams.get("teacher_preview") === "1"} />;
+  }
+  return <ClassicNumberNexusWorld level={level} />;
+}
+
+/** The previous Number Nexus world, kept for `?world=classic` and the NEXT_PUBLIC_REALM_WORLDS_V2=0 rollback. */
+function ClassicNumberNexusWorld({ level }: { level: RealmLevelId }) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const preview = searchParams.get("teacher_preview") === "1";

@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useSearchParams } from "next/navigation";
 import { useMemo } from "react";
 import SharedRealmWorld3D, { type SharedRealmWorld3DConfig } from "@/components/world3d/SharedRealmWorld3D";
@@ -15,6 +16,10 @@ import {
 import { getStarpathLevelTheme } from "@/lib/starpath-visuals";
 import { getStarpathWorldState } from "@/lib/world3d/starpath-world-state";
 import type { RealmLevelId } from "@/lib/realms/realm-dashboard-config";
+import { isRealmWorldsV2Enabled } from "@/lib/world3d/realm-worlds-v2";
+
+// The rebuilt sky islands load only for students who get them, so the classic world stays light.
+const StarpathAdventureWorld = dynamic(() => import("@/components/world3d/starpath-v2/StarpathAdventureWorld"), { ssr: false });
 
 export default function StarpathLevel3World({ level = "Year 3" }: { level?: RealmLevelId }) {
   const searchParams = useSearchParams();
@@ -52,5 +57,6 @@ export default function StarpathLevel3World({ level = "Year 3" }: { level?: Real
     ReturnBeam: StarpathReturnBeam,
   }), [guidedAdventure, initialYaw, level, preview, theme]);
 
+  if (isRealmWorldsV2Enabled(searchParams)) return <StarpathAdventureWorld level={level} preview={preview} />;
   return <SharedRealmWorld3D config={config} />;
 }

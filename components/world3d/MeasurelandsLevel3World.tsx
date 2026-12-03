@@ -1,6 +1,7 @@
 "use client";
 
 import { Canvas, useThree } from "@react-three/fiber";
+import dynamic from "next/dynamic";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
@@ -33,6 +34,13 @@ import { getMeasurelandsWorldState } from "@/lib/world3d/measurelands-level3-sta
 import type { RealmWorldGateState, RealmWorldState, RealmWorldWeekNode } from "@/lib/world3d/realm-world-state";
 import { resolveWorldJourney } from "@/lib/world3d/world-journey";
 import { WORLD3D_CANONICAL_RESTORED_EVENT } from "@/lib/world3d/canonical-bootstrap";
+import { isRealmWorldsV2Enabled } from "@/lib/world3d/realm-worlds-v2";
+
+// The rebuilt town loads on its own, so the classic world (the rollback) doesn't download it.
+const MeasurelandsAdventureWorld = dynamic(() => import("@/components/world3d/measurelands-v2/MeasurelandsAdventureWorld"), {
+  ssr: false,
+  loading: () => <div className="grid min-h-screen place-items-center bg-[#211812] font-semibold text-amber-200/80">Loading Measurelands...</div>,
+});
 
 type Interaction =
   | { id: string; kind: "adventure"; label: string; state: "current"; node: RealmWorldWeekNode }
@@ -179,6 +187,15 @@ function MeasurelandsScene({
 }
 
 export default function MeasurelandsLevel3World({ level = "Year 3" }: { level?: RealmLevelId }) {
+  const searchParams = useSearchParams();
+  if (isRealmWorldsV2Enabled(searchParams)) {
+    return <MeasurelandsAdventureWorld level={level} preview={searchParams.get("teacher_preview") === "1"} />;
+  }
+  return <MeasurelandsClassicWorld level={level} />;
+}
+
+/** The previous Measurelands world, kept as the rollback (`?world=classic` or NEXT_PUBLIC_REALM_WORLDS_V2=0). */
+function MeasurelandsClassicWorld({ level }: { level: RealmLevelId }) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const preview = searchParams.get("teacher_preview") === "1";

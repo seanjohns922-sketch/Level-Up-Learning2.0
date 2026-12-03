@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useSearchParams } from "next/navigation";
 import { useMemo } from "react";
 import SharedRealmWorld3D, { type SharedRealmWorld3DConfig } from "@/components/world3d/SharedRealmWorld3D";
@@ -14,6 +15,13 @@ import {
 import type { RealmLevelId } from "@/lib/realms/realm-dashboard-config";
 import { getStatisticaLevelTheme } from "@/lib/statistica-visuals";
 import { getStatisticaWorldState } from "@/lib/world3d/statistica-world-state";
+import { isRealmWorldsV2Enabled } from "@/lib/world3d/realm-worlds-v2";
+
+// The rebuilt valley loads only for students who get it, so the classic world stays light.
+const StatisticaAdventureWorld = dynamic(() => import("@/components/world3d/statistica-v2/StatisticaAdventureWorld"), {
+  ssr: false,
+  loading: () => <div className="grid min-h-screen place-items-center bg-[#12312a] font-semibold text-amber-100/80">Opening Statistica...</div>,
+});
 
 export default function StatisticaLevel3World({ level = "Year 1" }: { level?: RealmLevelId }) {
   const searchParams = useSearchParams();
@@ -50,5 +58,6 @@ export default function StatisticaLevel3World({ level = "Year 1" }: { level?: Re
     ReturnBeam: StatisticaReturnBeam,
   }), [guidedAdventure, initialYaw, level, preview, theme]);
 
+  if (isRealmWorldsV2Enabled(searchParams)) return <StatisticaAdventureWorld level={level} preview={preview} />;
   return <SharedRealmWorld3D config={config} />;
 }

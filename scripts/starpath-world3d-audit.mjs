@@ -17,7 +17,7 @@ const [entry, world, sharedWorld, environment, state, themes, access, tower, rou
 
 assert.match(entry, /dynamic\(\(\) => import\("@\/components\/world3d\/StarpathLevel3World"\)/, "Starpath must remain route-lazy");
 assert.match(entry, /resolveRealm3DAccess\(\{ realmId: "space"/, "Starpath must use central 3D access");
-assert.match(entry, /router\.replace\("\/starpath"\)/, "Starpath must retain its 2D fallback");
+assert.match(entry, /<World3DUnavailable place="Starpath"/, "Starpath must explain when 3D is unavailable (the 2D world is retired)");
 assert.match(entry, /\["Prep", "Year 1", "Year 2", "Year 3", "Year 4", "Year 5", "Year 6"\]/, "Starpath production access must include Ground and Levels 1-6");
 assert.match(route, /Starpath3DEntry/, "Starpath world route is missing");
 
@@ -82,6 +82,17 @@ const year6Rear = await stat(new URL("../public/images/starpath-panorama-y6-rear
 const year6Floor = await stat(new URL("../public/images/starpath-y6-constellation-floor-2k.jpg", import.meta.url));
 const year6ArtBytes = year6Front.size + year6Rear.size + year6Floor.size;
 assert.ok(year6ArtBytes <= 4_000_000, `Starpath Level 6 art exceeds its 4 MB budget: ${year6ArtBytes} bytes`);
+
+// The rebuilt sky islands are the live world; the classic world stays one switch away.
+const adventure = await read("components/world3d/starpath-v2/StarpathAdventureWorld.tsx");
+assert.match(world, /isRealmWorldsV2Enabled\(searchParams\)/, "Starpath must honour the rebuilt-worlds switch");
+assert.match(world, /dynamic\(\(\) => import\("@\/components\/world3d\/starpath-v2\/StarpathAdventureWorld"\)/, "The rebuilt Starpath must stay lazy for classic users");
+for (const contract of ["useRealmWorldLink", "RealmWeekPicker", "WorldHUD", "RealmGuide", "WorldInteractionPrompt", "KeyboardWorldAction", "WorldJoystick", "WorldLookJoystick", "onQuickStart={startNext}", "primaryLabel={nextStep.buttonLabel}", 'label: "RETURN TO TOWER"', "arrivedFrom", "reliq:realm-hunt:v1:space:"]) {
+  assert.ok(adventure.includes(contract), `Rebuilt Starpath is missing: ${contract}`);
+}
+assert.doesNotMatch(adventure, /searchParams|useSearchParams|weeks=|\?stats|victory=|StarMinimap|StarCompass|ShapeCounter|MOCKUP/, "The live Starpath must not carry mockup controls or HUD widgets");
+assert.doesNotMatch(adventure, /final battle/i, "The Fog guardian does not fight: no final battle wording");
+assert.doesNotMatch(adventure, /saveRealmLessonAttempt|markLessonComplete|markQuizComplete|supabase/, "The world must never write learning state");
 
 console.log("Starpath S3D-1 shared-world audit passed.");
 console.log(JSON.stringify({ districts: districts.length, weeks: 8, panoramaBytes: front.size + rear.size, groundArtBytes, year1ArtBytes, year45ArtBytes, year6ArtBytes }));
