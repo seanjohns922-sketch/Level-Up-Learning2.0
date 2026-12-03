@@ -2,7 +2,7 @@
 
 import { useGLTF, useTexture } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
-import { Suspense, useEffect, useLayoutEffect, useMemo, useRef } from "react";
+import { Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { canvasTexture, disposeGeometries, ghostGumBarkTexture, hash01 as noise, mergeByMaterial } from "@/components/world3d/three-build-utils";
 import type { EconomyItem } from "@/lib/economy";
@@ -14,6 +14,8 @@ import {
   distanceFromBuildGrid, hubBridgeDeckY, hubModelUrl, hubPathDistance, hubRiverDistance, hubRiverX, hubTerrainHeight, hubWaterDepth, smoothstep,
   type HubBridge, type HubScenery,
 } from "@/lib/world3d/central-world-v2";
+import { HUB_LOOK } from "@/lib/world3d/hub-look";
+import { breezeShader, isMeadowPlant, patchHubShader, riverSheenShader } from "./hub-ambience-shaders";
 import { WATER_HOLE_FRAGMENT, WATER_HOLE_VERTEX, waterHoleUniforms } from "./waterHoles";
 
 // ---------- terrain ----------
@@ -69,6 +71,7 @@ function HubTerrain({ quality }: { quality: CentralWorldQuality }) {
           .replace("#include <common>", "#include <common>\n" + CENTRAL_MEADOW_SHADER_COMMON)
           .replace("#include <map_fragment>", CENTRAL_MEADOW_MAP_FRAGMENT)
           .replace("#include <color_fragment>", "#if defined( USE_COLOR )\n  diffuseColor.rgb = mix(diffuseColor.rgb, vColor.rgb * (0.85 + 0.15 * meadowLight), vFeature);\n#endif");
+        patchHubShader(shader, { cloudShade: HUB_LOOK.cloudShade });
       }} />
     </mesh>
   );
@@ -99,7 +102,7 @@ function HubRiver({ animate }: { animate: boolean }) {
     <group>
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[122, HUB_V2_WATER_Y, 20]} receiveShadow>
         <planeGeometry args={[70, 372]} />
-        <meshStandardMaterial ref={waterMaterial} map={ripple} transparent opacity={0.9} roughness={0.12} metalness={0.05} />
+        <meshStandardMaterial ref={waterMaterial} map={ripple} transparent opacity={0.9} roughness={0.12} metalness={0.05} onBeforeCompile={riverSheenShader} />
       </mesh>
       <HubFallsCliff />
       <mesh position={[fallX, (fallTop + 1 + HUB_V2_WATER_Y) / 2, HUB_V2_RIVER_START_Z - 3.2]} rotation={[-0.08, 0, 0]}>
@@ -241,33 +244,62 @@ function HubGhostGums({ gums }: { gums: HubScenery[] }) {
 }
 
 // ---------- nature models (Kenney Nature Kit, CC0): loaded once, drawn as instances ----------
+/** One mesh of a model, placed by `matrix` within the model (already centred, standing on y = 0). */
 type ModelPart = { geometry: THREE.BufferGeometry; material: THREE.Material; matrix: THREE.Matrix4 };
 function useModelParts(key: string) {
   const { scene } = useGLTF(hubModelUrl(key));
-  return useMemo(() => {
+  const model = useMemo(() => {
     scene.updateMatrixWorld(true);
     const box = new THREE.Box3().setFromObject(scene);
     const size = box.getSize(new THREE.Vector3());
+    const offset = new THREE.Matrix4().makeTranslation(-(box.min.x + box.max.x) / 2, -box.min.y, -(box.min.z + box.max.z) / 2);
+    const plant = isMeadowPlant(key);
     const parts: ModelPart[] = [];
+    const owned: Array<THREE.BufferGeometry | THREE.Material> = [];
     scene.traverse((object) => {
       const mesh = object as THREE.Mesh;
       if (!mesh.isMesh) return;
       let material = mesh.material as THREE.Material;
-      // Kenney's grass is blue-teal; match it to the meadow.
-      if (key.startsWith("grass") && (material as THREE.MeshStandardMaterial).color) {
-        const tinted = (material as THREE.MeshStandardMaterial).clone();
-        tinted.color.set("#6da13f");
-        material = tinted;
+      let geometry = mesh.geometry;
+      const matrix = offset.clone().multiply(mesh.matrixWorld);
+      if ((key.startsWith("grass") || plant) && material instanceof THREE.MeshStandardMaterial) {
+        const own = material.clone();
+        // Kenney's grass is blue-teal; match it to the meadow.
+        if (key.startsWith("grass")) own.color.set("#6da13f");
+        if (plant) own.onBeforeCompile = breezeShader;
+        material = own;
+        owned.push(own);
       }
-      parts.push({ geometry: mesh.geometry, material, matrix: mesh.matrixWorld.clone() });
+      // A plant's parts share one frame (height above its base), so stems and petals bend together in the breeze.
+      if (plant) {
+        geometry = geometry.clone().applyMatrix4(matrix);
+        matrix.identity();
+        owned.push(geometry);
+      }
+      parts.push({ geometry, material, matrix });
     });
-    const offset = new THREE.Matrix4().makeTranslation(-(box.min.x + box.max.x) / 2, -box.min.y, -(box.min.z + box.max.z) / 2);
-    return { parts, norm: 1 / Math.max(size.x, size.y, size.z), offset };
+    return { parts, norm: 1 / Math.max(size.x, size.y, size.z), owned };
   }, [scene, key]);
+  useEffect(() => () => model.owned.forEach((resource) => resource.dispose()), [model]);
+  return model;
 }
 
-function ModelInstances({ model, items, cast = true, chunk = 0, drawDistance = Infinity }: { model: string; items: HubScenery[]; cast?: boolean; chunk?: number; drawDistance?: number }) {
-  const { parts, norm, offset } = useModelParts(model);
+/**
+ * The same list back while its contents are unchanged, so a model keeps its instances when
+ * something unrelated changes (placing a build only rebuilds the models it actually covers).
+ */
+function useSameItems(items: HubScenery[]) {
+  const [kept, setKept] = useState(items);
+  if (items !== kept && (items.length !== kept.length || items.some((item, i) => item !== kept[i]))) {
+    setKept(items);
+    return items;
+  }
+  return kept;
+}
+
+function ModelInstances({ model, items: incoming, cast = true, chunk = 0, drawDistance = Infinity }: { model: string; items: HubScenery[]; cast?: boolean; chunk?: number; drawDistance?: number }) {
+  const { parts, norm } = useModelParts(model);
+  const items = useSameItems(incoming);
   const group = useMemo(() => {
     const root = new THREE.Group();
     const meshes: THREE.InstancedMesh[] = [];
@@ -283,7 +315,7 @@ function ModelInstances({ model, items, cast = true, chunk = 0, drawDistance = I
         const mesh = new THREE.InstancedMesh(part.geometry, part.material, list.length);
         list.forEach((item, i) => {
           q.setFromAxisAngle(up, item.ry);
-          mesh.setMatrixAt(i, m.compose(p.set(item.x, item.y, item.z), q, s.setScalar(item.s * norm)).multiply(offset).multiply(part.matrix));
+          mesh.setMatrixAt(i, m.compose(p.set(item.x, item.y, item.z), q, s.setScalar(item.s * norm)).multiply(part.matrix));
         });
         mesh.castShadow = cast; mesh.receiveShadow = true;
         mesh.computeBoundingSphere();
@@ -292,7 +324,7 @@ function ModelInstances({ model, items, cast = true, chunk = 0, drawDistance = I
       });
     });
     return { root, meshes };
-  }, [items, parts, norm, offset, chunk, cast]);
+  }, [items, parts, norm, chunk, cast]);
   useEffect(() => () => group.meshes.forEach((mesh) => mesh.dispose()), [group]);
   const root = useRef<THREE.Group>(null);
   // Small plants draw only when part of their patch is within reach of the camera.
@@ -339,6 +371,11 @@ function occupiedCells(placements: CentralWorldPlacement[], groundTiles: Central
   return cells;
 }
 
+const HUB_CAMP = HUB_V2_PADS.find((p) => p.key === "camp")!;
+const CAMP_FIRE: HubScenery[] = [{ x: HUB_CAMP.x, z: HUB_CAMP.z, y: HUB_CAMP.y, s: 1.4, ry: 0 }];
+const CAMP_TENTS: HubScenery[] = [{ x: HUB_CAMP.x - 5, z: HUB_CAMP.z - 4, y: HUB_CAMP.y, s: 3.6, ry: 0.6 }, { x: HUB_CAMP.x + 4.5, z: HUB_CAMP.z - 4.5, y: HUB_CAMP.y, s: 3.6, ry: -0.5 }];
+const CAMP_LOGS: HubScenery[] = [{ x: HUB_CAMP.x - 0.6, z: HUB_CAMP.z + 3, y: HUB_CAMP.y, s: 2.4, ry: 0 }, { x: HUB_CAMP.x + 3, z: HUB_CAMP.z + 1.2, y: HUB_CAMP.y, s: 2.4, ry: 1.4 }];
+
 export function CentralWorldV2Scenery({ quality, animate, placements, groundTiles, itemsById }: { quality: CentralWorldQuality; animate: boolean; placements: CentralWorldPlacement[]; groundTiles: CentralWorldGroundTile[]; itemsById: Map<string, EconomyItem> }) {
   const decorByModel = useMemo(() => {
     const occupied = occupiedCells(placements, groundTiles, itemsById);
@@ -365,7 +402,6 @@ export function CentralWorldV2Scenery({ quality, animate, placements, groundTile
     }
     return out;
   }, []);
-  const camp = HUB_V2_PADS.find((p) => p.key === "camp")!;
   const drawDistance = quality === "low" ? 70 : quality === "medium" ? 105 : 140;
   return (
     <group>
@@ -380,9 +416,9 @@ export function CentralWorldV2Scenery({ quality, animate, placements, groundTile
         {[...rocksByModel].map(([model, items]) => <ModelInstances key={model} model={model} items={items} />)}
         {[...decorByModel].map(([model, items]) => <ModelInstances key={model} model={model} items={items} chunk={100} drawDistance={drawDistance} cast={quality === "high" && (model.startsWith("plant") || model.startsWith("log"))} />)}
         <ModelInstances model="lily_large" items={lilies} cast={false} />
-        <ModelInstances model="campfire_stones" items={[{ x: camp.x, z: camp.z, y: camp.y, s: 1.4, ry: 0 }]} />
-        <ModelInstances model="tent_detailedOpen" items={[{ x: camp.x - 5, z: camp.z - 4, y: camp.y, s: 3.6, ry: 0.6 }, { x: camp.x + 4.5, z: camp.z - 4.5, y: camp.y, s: 3.6, ry: -0.5 }]} />
-        <ModelInstances model="log_large" items={[{ x: camp.x - 0.6, z: camp.z + 3, y: camp.y, s: 2.4, ry: 0 }, { x: camp.x + 3, z: camp.z + 1.2, y: camp.y, s: 2.4, ry: 1.4 }]} />
+        <ModelInstances model="campfire_stones" items={CAMP_FIRE} />
+        <ModelInstances model="tent_detailedOpen" items={CAMP_TENTS} />
+        <ModelInstances model="log_large" items={CAMP_LOGS} />
       </Suspense>
     </group>
   );

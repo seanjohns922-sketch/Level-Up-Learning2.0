@@ -1,6 +1,9 @@
 import * as THREE from 'three';
 import type { AvatarOutfit } from '../../components/avatar/StudentAvatar';
 
+/** Small face parts drawn on the head's surface. */
+const FACE_DETAIL = /eye|iris|pupil|blush|smile/i;
+
 /** Reuse the sculpted head independently of outfit and footwear selection. */
 export function createPremiumExplorerHead(scene: THREE.Object3D, avatar: Required<AvatarOutfit>) {
   const source = scene.getObjectByName('Head');
@@ -20,7 +23,8 @@ export function createPremiumExplorerHead(scene: THREE.Object3D, avatar: Require
   let smile: THREE.Mesh | undefined;
   root.traverse(node => {
     if (!(node instanceof THREE.Mesh)) return;
-    node.castShadow = true;
+    // Eyes, blush and smile sit inside the head's shadow; only the head and hair need to cast (fewer shadow draws).
+    node.castShadow = !FACE_DETAIL.test(node.name);
     node.receiveShadow = true;
     const clone = (source: THREE.MeshStandardMaterial) => {
       const existing = materials.get(source);

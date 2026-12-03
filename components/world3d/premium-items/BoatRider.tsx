@@ -12,6 +12,7 @@ import { WORLD_AVATAR_SCALE, WORLD_AVATAR_SCALE_OFFSET } from "@/lib/world3d/wor
 import { BOAT_MODELS } from "./Boats";
 import type { CarHud, CarPose } from "./CarDriver";
 import { Puffs } from "./ItemKit";
+import { useHeldKeys } from "../use-held-keys";
 
 const DRIVE_KEYS = { up: ["w", "arrowup"], down: ["s", "arrowdown"], left: ["a", "arrowleft"], right: ["d", "arrowright"] } as const;
 /** No road on the water: every boat goes at its own speed everywhere it floats. */
@@ -21,12 +22,13 @@ const SEAT: Record<BoatStyle, [number, number]> = { kayak: [-0.9, -0.1], tinny: 
 /** How far behind the stern the wake starts. */
 const STERN: Record<BoatStyle, number> = { kayak: 1.6, tinny: 2.0, swan: 1.4, speedboat: 2.8 };
 
-export function BoatRider({ start, style, waterAt, moveInput, hudRef, poseRef, night }: {
+export function BoatRider({ start, style, waterAt, moveInputRef, hudRef, poseRef, night }: {
   start: CarPose;
   style: BoatStyle;
   /** The surface a boat floats on at a spot, or null where it can't go. */
   waterAt: (x: number, z: number) => number | null;
-  moveInput: WorldMoveInput;
+  /** The stick and buttons, read every frame. */
+  moveInputRef: React.RefObject<WorldMoveInput>;
   hudRef: React.MutableRefObject<CarHud>;
   poseRef: React.MutableRefObject<CarPose>;
   night: boolean;
@@ -34,7 +36,7 @@ export function BoatRider({ start, style, waterAt, moveInput, hudRef, poseRef, n
   const boatRef = useRef<THREE.Group>(null);
   const bodyRef = useRef<THREE.Group>(null);
   const wakeRef = useRef<THREE.Group>(null);
-  const keys = useRef(new Set<string>());
+  const keys = useHeldKeys();
   const boat = useRef(newKart(start.x, start.z, start.heading));
   const [startY] = useState(() => waterAt(start.x, start.z) ?? 0);
   const surface = useRef(startY);
@@ -46,17 +48,13 @@ export function BoatRider({ start, style, waterAt, moveInput, hudRef, poseRef, n
   }, [waterAt]);
 
   useEffect(() => {
-    const down = (event: KeyboardEvent) => keys.current.add(event.key.toLowerCase());
-    const up = (event: KeyboardEvent) => keys.current.delete(event.key.toLowerCase());
-    window.addEventListener("keydown", down);
-    window.addEventListener("keyup", up);
     const fx = Math.sin(start.heading), fz = Math.cos(start.heading);
     camera.position.set(start.x - fx * 8, startY + 3.8, start.z - fz * 8);
-    return () => { window.removeEventListener("keydown", down); window.removeEventListener("keyup", up); };
   }, [camera, start, startY]);
 
   useFrame(({ camera: view, clock }, rawDelta) => {
     const delta = Math.min(rawDelta, 1 / 20);
+    const moveInput = moveInputRef.current;
     const held = (names: readonly string[]) => names.some((name) => keys.current.has(name));
     const throttle = THREE.MathUtils.clamp((held(DRIVE_KEYS.up) || moveInput.up ? 1 : 0) - (held(DRIVE_KEYS.down) || moveInput.down ? 1 : 0) + (moveInput.analogY ?? 0), -1, 1);
     const steer = THREE.MathUtils.clamp((held(DRIVE_KEYS.right) || moveInput.right ? 1 : 0) - (held(DRIVE_KEYS.left) || moveInput.left ? 1 : 0) + (moveInput.analogX ?? 0), -1, 1);

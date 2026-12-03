@@ -149,6 +149,19 @@ export function useNightAmount(night: boolean) {
   return amount;
 }
 
+/** Where the sun sits from the spot it lights, and the half-width of the ground its shadows cover. */
+const SUN_OFFSET = new THREE.Vector3(-48, 70, 36);
+const SUN_SHADOW_HALF = 70;
+// The shadow map's own axes (it looks along -SUN_OFFSET). Snapping the followed spot to whole
+// shadow texels along them stops shadow edges crawling and shimmering while the explorer walks.
+const SUN_RIGHT = new THREE.Vector3().crossVectors(new THREE.Vector3(0, 1, 0), SUN_OFFSET).normalize();
+const SUN_UP = new THREE.Vector3().crossVectors(SUN_OFFSET, SUN_RIGHT).normalize();
+const sunSpot = new THREE.Vector3();
+function snapToShadowTexels(out: THREE.Vector3, texel: number) {
+  const right = out.dot(SUN_RIGHT), up = out.dot(SUN_UP);
+  return out.addScaledVector(SUN_RIGHT, Math.round(right / texel) * texel - right).addScaledVector(SUN_UP, Math.round(up / texel) * texel - up);
+}
+
 const SKY = {
   background: [new THREE.Color("#69afe4"), new THREE.Color("#0b1430")],
   fog: [new THREE.Color("#a8af8d"), new THREE.Color("#0e1834")],
@@ -168,6 +181,7 @@ export function HubSkyLights({ night, quality, avatarPosRef }: { night: boolean;
   const ambient = useRef<THREE.AmbientLight>(null);
   const sun = useRef<THREE.DirectionalLight>(null);
   const fill = useRef<THREE.DirectionalLight>(null);
+  const shadowMapSize = quality === "high" ? 2048 : 1024;
 
   useFrame(({ scene }) => {
     const a = amount.current;
@@ -183,8 +197,9 @@ export function HubSkyLights({ night, quality, avatarPosRef }: { night: boolean;
     mix(SKY.sun, a, light.color);
     light.intensity = lerp(1.85, 0.45, a);
     const { x, z } = avatarPosRef.current;
-    light.position.set(x - 48, 70, z + 36);
-    light.target.position.set(x, 0, z);
+    const spot = snapToShadowTexels(sunSpot.set(x, 0, z), (SUN_SHADOW_HALF * 2) / shadowMapSize);
+    light.position.copy(spot).add(SUN_OFFSET);
+    light.target.position.copy(spot);
     light.target.updateMatrixWorld();
   });
   useEffect(() => {
@@ -198,7 +213,7 @@ export function HubSkyLights({ night, quality, avatarPosRef }: { night: boolean;
       <fog ref={fog} attach="fog" args={["#a8af8d", 170, 520]} />
       <hemisphereLight ref={hemi} args={["#d9efff", "#38522f", 0.7]} />
       <ambientLight ref={ambient} intensity={0.18} color="#8fa6ff" />
-      <directionalLight ref={sun} intensity={1.85} color="#ffe1ad" castShadow={quality !== "low"} shadow-mapSize={quality === "high" ? [2048, 2048] : [1024, 1024]} shadow-camera-near={1} shadow-camera-far={220} shadow-camera-left={-70} shadow-camera-right={70} shadow-camera-top={70} shadow-camera-bottom={-70} shadow-bias={-0.0004} shadow-normalBias={0.05} />
+      <directionalLight ref={sun} intensity={1.85} color="#ffe1ad" castShadow={quality !== "low"} shadow-mapSize={[shadowMapSize, shadowMapSize]} shadow-camera-near={1} shadow-camera-far={220} shadow-camera-left={-SUN_SHADOW_HALF} shadow-camera-right={SUN_SHADOW_HALF} shadow-camera-top={SUN_SHADOW_HALF} shadow-camera-bottom={-SUN_SHADOW_HALF} shadow-bias={-0.0004} shadow-normalBias={0.05} />
       <directionalLight ref={fill} position={[18, 16, -16]} intensity={0.45} color="#b9dcff" />
     </>
   );
@@ -208,6 +223,8 @@ const [TOWER_X, , TOWER_Z] = CENTRAL_WORLD_CONFIG.towerPosition;
 /** Floodlights in the plaza wash the Tower of Knowledge from both front corners. */
 const TOWER_FLOODS = [-1, 1].map((side) => ({ from: [TOWER_X + side * 22, 1, TOWER_Z + 26] as [number, number, number], to: [TOWER_X + side * 2, 24, TOWER_Z] as [number, number, number] }));
 const CAMP = HUB_V2_PADS.find((pad) => pad.key === "camp")!;
+/** How long after the hub opens to compile the other time of day's shaders, clear of the load. */
+const NIGHT_PREWARM_DELAY_MS = 3_000;
 const [DOOR_X, , DOOR_Z] = HUB_V2_TREEHOUSE_ANCHORS.entrance;
 
 /** Warm lights that only matter after dark: treehouse windows, bridge lanterns, the campfire and fireflies. */
@@ -226,8 +243,39 @@ export function HubNightGlow({ night, animate, avatarPosRef }: { night: boolean;
     { position: [CAMP.x, CAMP.y + 1.6, CAMP.z] as [number, number, number], color: "#ff8a2a", intensity: 18, distance: 26 },
   ], []);
   const campfire = glows.length - 1;
+  const prewarmDue = useRef(false);
 
-  useFrame(({ clock }) => {
+  // Showing or hiding a light changes every lit shader, and building them all at the switch froze the
+  // hub for a moment. Once the hub has settled, draw one frame with the lights flipped, the campfire
+  // flame shown and a sample lamp (the halo and ground pool NightLit adds after dark); the normal frame
+  // draws straight over it, so it is never seen, and the other time of day's shaders are then ready.
+  // The sample lamp is kept (unseen) until the hub closes, so its shaders stay built.
+  const sampleLamp = useMemo(() => [halo(new THREE.Color(WARM_WINDOW), 0.01, 0.55), pool(new THREE.Color(WARM_WINDOW), 0.01)], []);
+  useEffect(() => {
+    const timer = window.setTimeout(() => { prewarmDue.current = true; }, NIGHT_PREWARM_DELAY_MS);
+    return () => {
+      window.clearTimeout(timer);
+      sampleLamp.forEach((lamp) => { lamp.geometry.dispose(); lamp.material.dispose(); });
+    };
+  }, [sampleLamp]);
+
+  useFrame(({ clock, gl, scene, camera }) => {
+    if (prewarmDue.current) {
+      prewarmDue.current = false;
+      const own = [...lights.current, ...floods.current].filter((light): light is THREE.PointLight | THREE.SpotLight => light !== null);
+      const shown = own.map((light) => light.visible);
+      own.forEach((light, i) => { light.visible = !shown[i]; });
+      const flameShown = flame.current?.visible ?? false;
+      if (flame.current) flame.current.visible = true;
+      // Just in front of the camera, so nothing culls it.
+      camera.getWorldDirection(scratch.axis);
+      sampleLamp.forEach((lamp) => { lamp.position.copy(camera.position).addScaledVector(scratch.axis, 2); scene.add(lamp); });
+      try { gl.render(scene, camera); } finally {
+        own.forEach((light, i) => { light.visible = shown[i]; });
+        if (flame.current) flame.current.visible = flameShown;
+        sampleLamp.forEach((lamp) => lamp.removeFromParent());
+      }
+    }
     const a = amount.current;
     const t = clock.elapsedTime;
     lights.current.forEach((light, i) => {
@@ -265,11 +313,10 @@ export function HubNightGlow({ night, animate, avatarPosRef }: { night: boolean;
         <mesh position={[0, 0.55, 0]}><coneGeometry args={[0.55, 1.4, 10]} /><meshBasicMaterial color="#ff8a2a" transparent opacity={0.9} toneMapped={false} /></mesh>
         <mesh position={[0, 0.5, 0]}><coneGeometry args={[0.32, 1, 10]} /><meshBasicMaterial color="#ffd36b" toneMapped={false} /></mesh>
       </group>
-      {night ? (
-        <group ref={fireflies} visible={false}>
-          <Sparkles count={40} scale={[26, 4, 26]} size={5} speed={animate ? 0.35 : 0} color="#e9ff8a" opacity={0.9} noise={1.2} />
-        </group>
-      ) : null}
+      {/* Always mounted (hidden by day) so its shader is ready before dark. */}
+      <group ref={fireflies} visible={false}>
+        <Sparkles count={40} scale={[26, 4, 26]} size={5} speed={animate ? 0.35 : 0} color="#e9ff8a" opacity={0.9} noise={1.2} />
+      </group>
     </>
   );
 }

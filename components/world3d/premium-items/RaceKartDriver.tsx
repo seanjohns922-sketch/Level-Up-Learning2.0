@@ -12,6 +12,7 @@ import {
 } from "@/lib/world3d/race-driving";
 import type { KartParts, KartStyle } from "@/lib/world3d/kart-garage";
 import { RealmKart } from "./RealmKart";
+import { useHeldKeys } from "../use-held-keys";
 
 /** Kart model units to world metres: about three metres long. */
 const KART_SCALE = 3.2;
@@ -26,11 +27,12 @@ export const newRaceHud = (bestLap: number | null): RaceHud => ({ countdown: RAC
 
 const DRIVE_KEYS = { up: ["w", "arrowup"], down: ["s", "arrowdown"], left: ["a", "arrowleft"], right: ["d", "arrowright"] } as const;
 
-export function RaceKartDriver({ course, start, world, moveInput, hud, kart: { style, parts }, paused = false, night = false, onBestLap }: {
+export function RaceKartDriver({ course, start, world, moveInputRef, hud, kart: { style, parts }, paused = false, night = false, onBestLap }: {
   course: RaceCourse;
   start: RaceStart;
   world: KartWorld;
-  moveInput: WorldMoveInput;
+  /** The stick and buttons, read every frame. */
+  moveInputRef: React.RefObject<WorldMoveInput>;
   hud: React.MutableRefObject<RaceHud>;
   kart: { style: KartStyle; parts: KartParts };
   /** While the garage is open the kart and clock stand still. */
@@ -40,7 +42,7 @@ export function RaceKartDriver({ course, start, world, moveInput, hud, kart: { s
 }) {
   const kartRef = useRef<THREE.Group>(null);
   const bodyRef = useRef<THREE.Group>(null);
-  const keys = useRef(new Set<string>());
+  const keys = useHeldKeys();
   // The explorer sits still in the seat.
   const seated = useRef(false);
   const { camera } = useThree();
@@ -50,14 +52,8 @@ export function RaceKartDriver({ course, start, world, moveInput, hud, kart: { s
   const clock = useRef(-RACE_COUNTDOWN_SECONDS);
 
   useEffect(() => {
-    const down = (event: KeyboardEvent) => keys.current.add(event.key.toLowerCase());
-    const up = (event: KeyboardEvent) => keys.current.delete(event.key.toLowerCase());
-    window.addEventListener("keydown", down);
-    window.addEventListener("keyup", up);
     const lens = camera as THREE.PerspectiveCamera;
     return () => {
-      window.removeEventListener("keydown", down);
-      window.removeEventListener("keyup", up);
       if (lens.isPerspectiveCamera) { lens.fov = BASE_FOV; lens.updateProjectionMatrix(); }
     };
   }, [camera]);
@@ -65,6 +61,7 @@ export function RaceKartDriver({ course, start, world, moveInput, hud, kart: { s
   useFrame(({ camera: view }, rawDelta) => {
     if (paused) return;
     const delta = Math.min(rawDelta, 1 / 20);
+    const moveInput = moveInputRef.current;
     const held = (names: readonly string[]) => names.some((name) => keys.current.has(name));
     const throttle = THREE.MathUtils.clamp((held(DRIVE_KEYS.up) || moveInput.up ? 1 : 0) - (held(DRIVE_KEYS.down) || moveInput.down ? 1 : 0) + (moveInput.analogY ?? 0), -1, 1);
     const steer = THREE.MathUtils.clamp((held(DRIVE_KEYS.right) || moveInput.right ? 1 : 0) - (held(DRIVE_KEYS.left) || moveInput.left ? 1 : 0) + (moveInput.analogX ?? 0), -1, 1);

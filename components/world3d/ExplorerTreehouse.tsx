@@ -4,6 +4,7 @@ import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { canvasTexture, disposeGeometries, ghostGumBarkTexture, mergeByMaterial } from "@/components/world3d/three-build-utils";
+import { CameraObstacleBox } from "./CameraObstacle";
 
 // The Explorer Treehouse: three round pods climbing a ghost gum, a spiral stair,
 // a rope bridge to a flag lookout and the glowing Gem Cave door in the roots.
@@ -153,6 +154,8 @@ export function ExplorerTreehouse({ position, rotationY, active, animate, onEnte
       onPointerOver={() => { if (onEnter) document.body.style.cursor = "pointer"; }}
       onPointerOut={() => { document.body.style.cursor = ""; }}>
       <primitive ref={root} object={built.root} />
+      {/* The trunk (radius 2.6 at the roots, 1.6 up top) keeps the follow camera on its own side. */}
+      <CameraObstacleBox position={[0, 9.75, 0]} size={[4, 19.5, 4]} />
     </group>
   );
 }

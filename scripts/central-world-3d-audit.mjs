@@ -33,7 +33,7 @@ check(world.includes('window.location.assign("/home-base")') && world.includes("
 check(environment.includes("onEnterTower") && environment.includes("onEnterHome") && environment.includes("onClick"), "Tower and My Home models must be directly clickable");
 check(world.includes("KeyboardWorldAction"), "Keyboard Tower interaction is missing");
 check(world.includes("WorldJoystick") && !world.includes("<WorldMovePad"), "Central hub must use the 360-degree touch joystick");
-check(world.includes("WorldLookJoystick") && world.includes("lookInput"), "Central hub must provide a separate 360-degree camera joystick");
+check(world.includes("HubTouchControls") && world.includes("touchLookRightHalf"), "Central hub must give touch players a floating move stick and a drag-to-look right half");
 check(sharedPlayer.includes("analogX") && sharedPlayer.includes("analogY") && sharedPlayer.includes("magnitude"), "Analog camera-relative movement is missing");
 check(sharedPlayer.includes('event.pointerType === "touch"') && sharedPlayer.includes("yaw.current -= lookX"), "Touch camera look must use the right joystick instead of canvas dragging");
 check(sharedPlayer.includes("setPointerCapture") && sharedPlayer.includes('touchAction: "none"'), "Joystick pointer capture or iPad touch protection is missing");

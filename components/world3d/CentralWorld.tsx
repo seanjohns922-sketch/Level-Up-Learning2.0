@@ -44,6 +44,7 @@ import { TAP_TRAVEL_PX, useBuildGestures, type BuildGestureState } from "@/compo
 import { freeBuildRender } from "@/lib/world3d/free-build-renders";
 import { BuildFootprint, CentralWorldEnvironment } from "@/components/world3d/CentralWorldEnvironment";
 import { HubWadingRipples } from "@/components/world3d/CentralWorldV2Scenery";
+import { HubAmbience } from "@/components/world3d/HubAmbience";
 import { HubNightGlow, HubSkyLights, readHubNight, writeHubNight } from "@/components/world3d/HubNight";
 import { buildWaterAreas, placedLakes, swimSurfaceAt, SWIM_SPEED, waterReach, withSwimming, type WaterAreas } from "@/lib/world3d/swimming";
 import { BOAT_SPECS, boatToRide, boatWaterAt, nearestBank, openWaterHeading, ownedBoats, type BoatStyle } from "@/lib/world3d/boats";
@@ -77,10 +78,11 @@ import {
   KeyboardWorldAction,
   SharedThirdPersonPlayer,
   WorldJoystick,
-  WorldLookJoystick,
+  sameWorldMoveButtons,
   type WorldLookInput,
   type WorldMoveInput,
 } from "@/components/world3d/SharedWorldPlayer";
+import { HubTouchControls } from "@/components/world3d/HubTouchControls";
 import { isDemoPreviewMode } from "@/lib/demo-mode";
 import { economyErrorMessage, equipEconomyItem, fetchDemoEconomy, fetchStudentEconomy, purchaseEconomyItem, unequipEconomySlot, type EconomyItem, type EconomyState } from "@/lib/economy";
 import { getActiveStudentProfile } from "@/lib/studentIdentity";
@@ -233,9 +235,26 @@ type CentralWorldMetrics = {
   sampledAt: number;
 };
 
+/**
+ * Asking the GPU whether each shader compiled waits for it to finish, which freezes the first frames.
+ * Shaders are fixed at build time, so only development checks them. ("soft" shadows fell back to
+ * these same PCF shadows in this three.js, with a console warning each time.)
+ */
+const SHADER_ERROR_CHECKS = process.env.NODE_ENV !== "production";
+
+/** Stick input while the editor is open: none, so the explorer stands still. */
+const IDLE_MOVE_INPUT: React.RefObject<WorldMoveInput> = { current: EMPTY_WORLD_MOVE_INPUT };
+const IDLE_LOOK_INPUT: React.RefObject<WorldLookInput> = { current: EMPTY_WORLD_LOOK_INPUT };
+
 declare global {
   interface Window { __LEVEL_UP_CENTRAL_WORLD_3D_METRICS__?: CentralWorldMetrics }
 }
+
+/**
+ * The near plane sits 0.3 m out (the follow camera never comes closer to anything) and the far plane just past the
+ * hills, instead of three's 0.1 / 1000: ground layers stay sharp in the distance, with no shimmering (z-fighting).
+ */
+const HUB_CAMERA = { position: [0, 7, 29], fov: 60, near: 0.3, far: 800 } as const;
 
 function CentralWorldMetricsReporter({ quality }: { quality: CentralWorldQuality }) {
   const { gl } = useThree();
@@ -381,7 +400,7 @@ function BuildModeSurface({ grid, active, paint, continuous, onStrokeState, gest
 /** A placed item the builder tapped: outlined, with its menu floating beside it. */
 type BuildSelection = { placement: CentralWorldPlacement; item: EconomyItem; menu: React.ReactNode };
 
-function CentralWorldScene({ night, selection, onStrokeState, homePlacement, quality, moveInput, lookInput, spawnTarget, spawnNonce, spawnYaw, placedCustomisations, groundTiles, itemsById, buildPreview, groundPreview, editing, buildZoom, paintMode, surfaceHandlers, gestureRef, onEnterTower, onEnterHome, onActiveTarget, onToggleDrawbridge, cameraFocus, cameraYaw, cameraPitch, avatarPosRef, hubV2 = false, homeAnchors, buildRules, raceItems, raceStarts, race, raceHud, onBestLap, kart, racePaused, courts, shot, onShotDone, walking, walkCursor, walkGridCells, walkFar, eraseTarget, aimRef, justPlacedId, onWalkTap, carports, drive, carHud, carPose, rexPhase, waterAreas, boat, boatWaterAt, poseRef, mates, matePoses }: { poseRef: React.MutableRefObject<ExplorerPose>; mates: readonly WorldMate[]; matePoses: React.RefObject<Map<string, ExplorerPose>>; waterAreas: WaterAreas; boat: BoatRide | null; boatWaterAt: (x: number, z: number) => number | null; rexPhase: RexPhase; carports: CarportTarget[]; drive: DriveSession | null; carHud: React.MutableRefObject<CarHud>; carPose: React.MutableRefObject<CarPose>; onWalkTap: (gridX: number, gridZ: number) => void; justPlacedId: string | null; walking: boolean; walkCursor: { gridX: number; gridZ: number } | null; walkGridCells: number; walkFar: boolean; eraseTarget: { placement: CentralWorldPlacement; item: EconomyItem } | null; aimRef: React.MutableRefObject<number>; courts: CourtTarget[]; shot: ShotInFlight | null; onShotDone: (shot: Shot | SportShot) => void; kart: { style: KartStyle; parts: KartParts }; racePaused: boolean; raceItems: PlacedRaceItem[]; raceStarts: RaceStartTarget[]; race: RaceSession | null; raceHud: React.MutableRefObject<RaceHudState>; onBestLap: (seconds: number) => void; night: boolean; selection: BuildSelection | null; hubV2?: boolean; buildRules: CentralWorldBuildRules; homeAnchors: ReturnType<typeof getCentralWorldHomeAnchors>; onStrokeState:(active:boolean)=>void; homePlacement: CentralWorldPlacement; quality: CentralWorldQuality; moveInput: WorldMoveInput; lookInput: WorldLookInput; spawnTarget: [number, number, number] | null; spawnNonce: number; spawnYaw: number; placedCustomisations: CentralWorldPlacement[]; groundTiles: CentralWorldGroundTile[]; itemsById: Map<string, EconomyItem>; buildPreview: { placement: CentralWorldPlacement; item: EconomyItem; valid: boolean } | null; groundPreview: { tile: CentralWorldGroundTile; valid: boolean; cells?: {gridX:number;gridZ:number;valid:boolean}[] } | null; editing: boolean; buildZoom: number; paintMode: boolean; surfaceHandlers: BuildSurfaceHandlers; gestureRef: React.RefObject<BuildGestureState>; onEnterTower: () => void; onEnterHome: () => void; onActiveTarget: (id: string | null) => void; onToggleDrawbridge: (placementId: string) => void; cameraFocus: { gridX: number; gridZ: number }; cameraYaw: number; cameraPitch: number; avatarPosRef: React.MutableRefObject<{ x: number; z: number }> }) {
+function CentralWorldScene({ night, selection, onStrokeState, homePlacement, quality, moveInput, moveInputRef, lookInputRef, spawnTarget, spawnNonce, spawnYaw, placedCustomisations, groundTiles, itemsById, buildPreview, groundPreview, editing, buildZoom, paintMode, surfaceHandlers, gestureRef, onEnterTower, onEnterHome, onActiveTarget, onToggleDrawbridge, cameraFocus, cameraYaw, cameraPitch, avatarPosRef, hubV2 = false, homeAnchors, buildRules, raceItems, raceStarts, race, raceHud, onBestLap, kart, racePaused, courts, shot, onShotDone, walking, walkCursor, walkGridCells, walkFar, eraseTarget, aimRef, justPlacedId, onWalkTap, carports, drive, carHud, carPose, rexPhase, waterAreas, boat, boatWaterAt, poseRef, mates, matePoses }: { poseRef: React.MutableRefObject<ExplorerPose>; mates: readonly WorldMate[]; matePoses: React.RefObject<Map<string, ExplorerPose>>; waterAreas: WaterAreas; boat: BoatRide | null; boatWaterAt: (x: number, z: number) => number | null; rexPhase: RexPhase; carports: CarportTarget[]; drive: DriveSession | null; carHud: React.MutableRefObject<CarHud>; carPose: React.MutableRefObject<CarPose>; onWalkTap: (gridX: number, gridZ: number) => void; justPlacedId: string | null; walking: boolean; walkCursor: { gridX: number; gridZ: number } | null; walkGridCells: number; walkFar: boolean; eraseTarget: { placement: CentralWorldPlacement; item: EconomyItem } | null; aimRef: React.MutableRefObject<number>; courts: CourtTarget[]; shot: ShotInFlight | null; onShotDone: (shot: Shot | SportShot) => void; kart: { style: KartStyle; parts: KartParts }; racePaused: boolean; raceItems: PlacedRaceItem[]; raceStarts: RaceStartTarget[]; race: RaceSession | null; raceHud: React.MutableRefObject<RaceHudState>; onBestLap: (seconds: number) => void; night: boolean; selection: BuildSelection | null; hubV2?: boolean; buildRules: CentralWorldBuildRules; homeAnchors: ReturnType<typeof getCentralWorldHomeAnchors>; onStrokeState:(active:boolean)=>void; homePlacement: CentralWorldPlacement; quality: CentralWorldQuality; moveInput: WorldMoveInput; moveInputRef: React.RefObject<WorldMoveInput>; lookInputRef: React.RefObject<WorldLookInput>; spawnTarget: [number, number, number] | null; spawnNonce: number; spawnYaw: number; placedCustomisations: CentralWorldPlacement[]; groundTiles: CentralWorldGroundTile[]; itemsById: Map<string, EconomyItem>; buildPreview: { placement: CentralWorldPlacement; item: EconomyItem; valid: boolean } | null; groundPreview: { tile: CentralWorldGroundTile; valid: boolean; cells?: {gridX:number;gridZ:number;valid:boolean}[] } | null; editing: boolean; buildZoom: number; paintMode: boolean; surfaceHandlers: BuildSurfaceHandlers; gestureRef: React.RefObject<BuildGestureState>; onEnterTower: () => void; onEnterHome: () => void; onActiveTarget: (id: string | null) => void; onToggleDrawbridge: (placementId: string) => void; cameraFocus: { gridX: number; gridZ: number }; cameraYaw: number; cameraPitch: number; avatarPosRef: React.MutableRefObject<{ x: number; z: number }> }) {
   // Where placed items react to: the explorer on foot, or their car or boat while driving (the car wash, the servo).
   const reactorRef = useRef({ x: 0, z: 0 });
   useFrame(() => {
@@ -468,6 +487,7 @@ function CentralWorldScene({ night, selection, onStrokeState, homePlacement, qua
       {hubV2 ? <>
         <HubSkyLights night={night} quality={quality} avatarPosRef={avatarPosRef} />
         <HubNightGlow night={night} animate={quality !== "low"} avatarPosRef={avatarPosRef} />
+        <HubAmbience night={night} animate={quality !== "low"} avatarPosRef={avatarPosRef} />
       </> : <>
       <color attach="background" args={["#69afe4"]} />
       <fog attach="fog" args={["#a8af8d", 90, 300]} />
@@ -535,7 +555,9 @@ function CentralWorldScene({ night, selection, onStrokeState, homePlacement, qua
         spawnNonce={spawnNonce}
         initialYaw={spawnYaw}
         moveInput={moveInput}
-        lookInput={lookInput}
+        moveInputRef={moveInputRef}
+        lookInputRef={lookInputRef}
+        touchLookRightHalf
         bounds={hubV2 ? HUB_V2_BOUNDS : CENTRAL_WORLD_CONFIG.playableBounds}
         roamEllipse={hubV2 ? HUB_V2_ROAM : CENTRAL_WORLD_CONFIG.roamEllipse}
         groundHeightAt={groundAt}
@@ -558,7 +580,6 @@ function CentralWorldScene({ night, selection, onStrokeState, homePlacement, qua
         // build buttons), and the explorer fades so the square in front of them always shows.
         cameraMaxPitch={walking ? WALK_BUILD_CAMERA_PITCH : undefined}
         cameraTargetHeight={walking ? WALK_BUILD_CAMERA_TARGET : 3.3}
-        seeThrough={walking && Boolean(buildPreview)}
         cameraEnabled={roaming}
         movementEnabled={roaming}
         hidden={!roaming}
@@ -567,9 +588,9 @@ function CentralWorldScene({ night, selection, onStrokeState, homePlacement, qua
         poseRef={poseRef}
         aimRef={aimRef}
       />
-      {boat ? <BoatRider key={boat.nonce} start={boat.start} style={boat.style} waterAt={boatWaterAt} moveInput={moveInput} hudRef={carHud} poseRef={carPose} night={night} /> : null}
-      {drive && driveCourse ? <CarDriver key={drive.nonce} start={drive.start} style={drive.style} colour={drive.colour} course={driveCourse} world={carWorld} moveInput={moveInput} hudRef={carHud} poseRef={carPose} night={night} lights={drive.lights} /> : null}
-      {race && raceCourse && raceStart ? <RaceKartDriver key={race.nonce} course={raceCourse} start={raceStart} world={kartWorld} moveInput={moveInput} hud={raceHud} kart={kart} paused={racePaused} night={night} onBestLap={onBestLap} /> : null}
+      {boat ? <BoatRider key={boat.nonce} start={boat.start} style={boat.style} waterAt={boatWaterAt} moveInputRef={moveInputRef} hudRef={carHud} poseRef={carPose} night={night} /> : null}
+      {drive && driveCourse ? <CarDriver key={drive.nonce} start={drive.start} style={drive.style} colour={drive.colour} course={driveCourse} world={carWorld} moveInputRef={moveInputRef} hudRef={carHud} poseRef={carPose} night={night} lights={drive.lights} /> : null}
+      {race && raceCourse && raceStart ? <RaceKartDriver key={race.nonce} course={raceCourse} start={raceStart} world={kartWorld} moveInputRef={moveInputRef} hud={raceHud} kart={kart} paused={racePaused} night={night} onBestLap={onBestLap} /> : null}
       <BuildModeCamera active={frozen} cursor={cameraFocus} zoom={buildZoom} yaw={cameraYaw} pitch={cameraPitch} />
       <BuildModeSurface grid={buildRules.grid} active={frozen} paint={paintMode} onStrokeState={onStrokeState} continuous={!buildPreview || CONNECTED_BOUNDARY_KEYS.has(String(buildPreview.item.metadata.worldAssetKey))} gestureRef={gestureRef} handlers={surfaceHandlers} />
       {selection ? <>
@@ -700,7 +721,9 @@ function readRaceBest(scope: string): number | null {
 function HubAdaptiveResolution() {
   const setDpr = useThree((state) => state.setDpr);
   const initialDpr = useThree((state) => state.viewport.initialDpr);
-  return <PerformanceMonitor onDecline={() => setDpr(1)} onIncline={() => setDpr(initialDpr)} />;
+  // A device on the edge would otherwise flip between sharp and soft every few seconds; after
+  // three flips it settles on the lighter resolution.
+  return <PerformanceMonitor flipflops={3} onDecline={() => setDpr(1)} onIncline={() => setDpr(initialDpr)} onFallback={() => setDpr(1)} />;
 }
 
 /** The little picture of the held item in the placing bar. */
@@ -736,8 +759,16 @@ export default function CentralWorld() {
   const buildGrid = buildRules.grid;
   const requestedQuality = searchParams.get("quality");
   const quality: CentralWorldQuality = requestedQuality === "low" || requestedQuality === "high" ? requestedQuality : "medium";
-  const [moveInput, setMoveInput] = useState<WorldMoveInput>(EMPTY_WORLD_MOVE_INPUT);
-  const [lookInput, setLookInput] = useState<WorldLookInput>(EMPTY_WORLD_LOOK_INPUT);
+  // The sticks change many times a second. Their direction lives in refs the player reads each
+  // frame; only button changes (run, jump) re-render, so dragging a stick never re-renders the hub.
+  const moveInputRef = useRef<WorldMoveInput>(EMPTY_WORLD_MOVE_INPUT);
+  const lookInputRef = useRef<WorldLookInput>(EMPTY_WORLD_LOOK_INPUT);
+  const [moveInput, setMoveButtons] = useState<WorldMoveInput>(EMPTY_WORLD_MOVE_INPUT);
+  const setMoveInput = useCallback((next: WorldMoveInput) => {
+    const buttonsChanged = !sameWorldMoveButtons(moveInputRef.current, next);
+    moveInputRef.current = next;
+    if (buttonsChanged) setMoveButtons(next);
+  }, []);
   // The player writes its live ground position here each frame, so opening Edit
   // World can centre the fixed build camera on wherever the avatar is standing.
   const avatarPosRef = useRef({ x: 0, z: 18 });
@@ -2141,7 +2172,7 @@ export default function CentralWorld() {
   return (
     <main data-world3d-root data-world-library-open={pickerOpen ? "true" : "false"} style={{ position: "relative", width: "100vw", height: "100dvh", overflow: "hidden", overscrollBehavior: "none", touchAction: "none", WebkitUserSelect: "none", background: "#69afe4" }}>
       <div ref={canvasWrapRef} style={{ position: "absolute", inset: 0 }}>
-      <Canvas style={{ touchAction: "none" }} camera={{ position: [0, 7, 29], fov: 60 }} dpr={quality === "low" ? 1 : quality === "medium" ? [1, 1.25] : [1, 1.5]} gl={{ antialias: quality !== "low", powerPreference: "high-performance", toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 1.06 }} shadows={quality !== "low" ? "soft" : false}>
+      <Canvas style={{ touchAction: "none" }} camera={HUB_CAMERA} dpr={quality === "low" ? 1 : quality === "medium" ? [1, 1.25] : [1, 1.5]} gl={{ antialias: quality !== "low", powerPreference: "high-performance", toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 1.06 }} shadows={quality !== "low" ? "percentage" : false} onCreated={({ gl }) => { gl.debug.checkShaderErrors = SHADER_ERROR_CHECKS; }}>
         <PremiumHomeWorldContext.Provider value={homeWorld}>
         <SkateKitWorldContext.Provider value={skateKitWorld}>
         <RaceKitWorldContext.Provider value={raceKitWorld}>
@@ -2157,7 +2188,7 @@ export default function CentralWorld() {
               <button type="button" className="worldEditPickedRemove" onClick={() => putAwayPlaced(selectedPlacement, selectedItem)}><Trash2 size={20} aria-hidden="true" />Put away</button>
             </> : null}
           </div>
-        ) } : null} onStrokeState={setStrokeActive} homePlacement={homePlacement} quality={quality} moveInput={editorOpen ? EMPTY_WORLD_MOVE_INPUT : moveInput} lookInput={editorOpen ? EMPTY_WORLD_LOOK_INPUT : lookInput} spawnTarget={spawnTarget} spawnNonce={spawnNonce} spawnYaw={spawnYaw} placedCustomisations={placementsWithoutBuildItem} groundTiles={groundTiles} itemsById={itemsById} buildPreview={restingOnPlaced ? null : buildPreview} groundPreview={groundPreview} editing={editorOpen} buildZoom={buildZoom} paintMode={paintMode} surfaceHandlers={surfaceHandlers} gestureRef={gestureRef} onEnterTower={enterTower} onEnterHome={enterMyHome} onActiveTarget={setActiveTargetId} onToggleDrawbridge={toggleDrawbridge} cameraFocus={cameraFocus} cameraYaw={buildOrbit.yaw} cameraPitch={buildOrbit.pitch} avatarPosRef={avatarPosRef} hubV2={hubV2} homeAnchors={homeAnchors} buildRules={buildRules} raceItems={raceItems} raceStarts={raceStarts} race={race} raceHud={raceHud} onBestLap={saveRaceBest} kart={kart} racePaused={garageOpen} courts={courts} shot={shot} onShotDone={finishShot} walking={walking} walkCursor={walking && buildPlacement ? { gridX: buildPlacement.gridX, gridZ: buildPlacement.gridZ } : null} walkGridCells={buildItem && buildPlacement ? Math.max(6, ...itemGroundSize(buildItem, buildPlacement.rotation).map((side) => side + 4)) : 6} walkFar={Boolean(buildItem && buildPlacement && itemSize(buildItem, itemGroundSize(buildItem)) === "big")} eraseTarget={eraseTarget && eraseItem ? { placement: eraseTarget, item: eraseItem } : null} aimRef={aimRef} justPlacedId={justPlacedId} onWalkTap={walkTap} carports={carports} drive={drive} carHud={carHud} carPose={carPose} rexPhase={race || drive || boat ? "away" : rex.phase} waterAreas={waterAreas} boat={boat} boatWaterAt={findBoatWater} poseRef={poseRef} mates={worldMates} matePoses={together.poses} />
+        ) } : null} onStrokeState={setStrokeActive} homePlacement={homePlacement} quality={quality} moveInput={editorOpen ? EMPTY_WORLD_MOVE_INPUT : moveInput} moveInputRef={editorOpen ? IDLE_MOVE_INPUT : moveInputRef} lookInputRef={editorOpen ? IDLE_LOOK_INPUT : lookInputRef} spawnTarget={spawnTarget} spawnNonce={spawnNonce} spawnYaw={spawnYaw} placedCustomisations={placementsWithoutBuildItem} groundTiles={groundTiles} itemsById={itemsById} buildPreview={restingOnPlaced ? null : buildPreview} groundPreview={groundPreview} editing={editorOpen} buildZoom={buildZoom} paintMode={paintMode} surfaceHandlers={surfaceHandlers} gestureRef={gestureRef} onEnterTower={enterTower} onEnterHome={enterMyHome} onActiveTarget={setActiveTargetId} onToggleDrawbridge={toggleDrawbridge} cameraFocus={cameraFocus} cameraYaw={buildOrbit.yaw} cameraPitch={buildOrbit.pitch} avatarPosRef={avatarPosRef} hubV2={hubV2} homeAnchors={homeAnchors} buildRules={buildRules} raceItems={raceItems} raceStarts={raceStarts} race={race} raceHud={raceHud} onBestLap={saveRaceBest} kart={kart} racePaused={garageOpen} courts={courts} shot={shot} onShotDone={finishShot} walking={walking} walkCursor={walking && buildPlacement ? { gridX: buildPlacement.gridX, gridZ: buildPlacement.gridZ } : null} walkGridCells={buildItem && buildPlacement ? Math.max(6, ...itemGroundSize(buildItem, buildPlacement.rotation).map((side) => side + 4)) : 6} walkFar={Boolean(buildItem && buildPlacement && itemSize(buildItem, itemGroundSize(buildItem)) === "big")} eraseTarget={eraseTarget && eraseItem ? { placement: eraseTarget, item: eraseItem } : null} aimRef={aimRef} justPlacedId={justPlacedId} onWalkTap={walkTap} carports={carports} drive={drive} carHud={carHud} carPose={carPose} rexPhase={race || drive || boat ? "away" : rex.phase} waterAreas={waterAreas} boat={boat} boatWaterAt={findBoatWater} poseRef={poseRef} mates={worldMates} matePoses={together.poses} />
         </CarWorldContext.Provider>
         </BasketballScoreContext.Provider>
         </RaceKitWorldContext.Provider>
@@ -2187,7 +2218,9 @@ export default function CentralWorld() {
         ...(visiting || !hubV2 ? [] : [{ key: "battles", label: "Battles", icon: <Swords size={15} />, onClick: () => { setFriendsOpen(false); setBattlesOpen({}); } }]),
       ]} /> : null}
 
-      {!editorOpen && !pickerOpen ? <><WorldJoystick input={moveInput} onChange={setMoveInput} driving={Boolean(race || drive || boat)} />{race || drive || boat ? null : <WorldLookJoystick onChange={setLookInput} />}</> : null}
+      {/* Laptops use the keyboard and mouse, so nothing is drawn for them. On touch, walking uses a stick
+          that appears under the thumb; driving keeps its fixed steering stick. */}
+      {!editorOpen && !pickerOpen && touchFirst ? (race || drive || boat ? <WorldJoystick input={moveInput} onChange={setMoveInput} driving /> : <HubTouchControls input={moveInput} onChange={setMoveInput} />) : null}
       {drive ? <CarHudPanel hud={carHud} name={CAR_SPECS[drive.style].name} lights={drive.lights} canSwap={ownedCars(ownedItemKeys).length > 1}
         onHorn={carSounds.horn}
         onLights={() => setDrive((current) => current ? { ...current, lights: !current.lights } : current)}

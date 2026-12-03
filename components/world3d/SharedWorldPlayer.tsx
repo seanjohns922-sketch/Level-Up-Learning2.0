@@ -4,7 +4,7 @@ import WorldAvatarJump from "./WorldAvatarJump";
 import { WORLD_AVATAR_SCALE, WORLD_AVATAR_SCALE_OFFSET } from "@/lib/world3d/world-scale";
 import type { ExplorerPose } from "@/lib/world-together";
 import { useFrame, useThree } from "@react-three/fiber";
-import { Suspense, useEffect, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { PremiumExplorerAvatar, PremiumExplorerHead, supportsPremiumExplorer } from "./PremiumExplorerAvatar";
 import { ExplorerBodyAccessories } from "./ExplorerWearables";
@@ -15,6 +15,7 @@ import { RealmOutfitDetails } from "./RealmOutfitDetails";
 import { ExplorerAvatarHead, ExplorerCharacterGear } from "./ExplorerAvatarDetails";
 import { DEFAULT_OUTFIT, type AvatarOutfit } from "@/components/avatar/StudentAvatar";
 import { useCanonicalAvatarAppearance } from "@/lib/avatar-appearance";
+import { collectCameraObstacleBoxes, pullCameraIn } from "@/lib/world3d/camera-obstacles";
 import { useHeldKeys } from "./use-held-keys";
 
 export type WorldMoveInput = { up: boolean; down: boolean; left: boolean; right: boolean; analogX?: number; analogY?: number; magnitude?: number; sprint?: boolean; jumpRequest?: number };
@@ -115,6 +116,8 @@ export function ProceduralStudentAvatar({ avatar, movingRef, sprintingRef }: Ava
 // of sinking into them. Every world puts its floor at y=0, so the explorer never
 // goes below it; anything taller than a step, or not facing up, is ignored.
 const STEP_HEIGHT = 1.2;
+/** The longest step one frame may take (the cars and boats use the same cap). */
+const MAX_FRAME_SECONDS = 1 / 20;
 const UP = new THREE.Vector3(0, -1, 0);
 
 /** Solid, visible meshes worth standing on (instanced scenery like grass is skipped for speed). */
@@ -148,8 +151,11 @@ export function SharedThirdPersonPlayer({
   initialPosition,
   spawnTarget,
   spawnNonce,
-  moveInput,
-  lookInput = EMPTY_WORLD_LOOK_INPUT,
+  moveInput: moveInputProp,
+  lookInput: lookInputProp = EMPTY_WORLD_LOOK_INPUT,
+  moveInputRef,
+  lookInputRef,
+  touchLookRightHalf = false,
   bounds,
   roamEllipse,
   interactionTargets = [],
@@ -181,6 +187,11 @@ export function SharedThirdPersonPlayer({
   spawnNonce?: number;
   moveInput: WorldMoveInput;
   lookInput?: WorldLookInput;
+  /** Live stick input, read every frame in place of the props: the world need not re-render while a stick moves. */
+  moveInputRef?: React.RefObject<WorldMoveInput>;
+  lookInputRef?: React.RefObject<WorldLookInput>;
+  /** Dragging a finger on the right half of the world turns the camera (for worlds without a look stick). */
+  touchLookRightHalf?: boolean;
   bounds: WorldMovementBounds;
   roamEllipse?: WorldRoamEllipse;
   interactionTargets?: WorldInteractionTarget[];
@@ -231,26 +242,38 @@ export function SharedThirdPersonPlayer({
   const standable = useRef<{ meshes: THREE.Mesh[]; refreshedAt: number }>({ meshes: [], refreshedAt: -Infinity });
   const surfaceY = useRef(0);
   const ripple = useRef<THREE.Mesh | null>(null);
+  /** How much of its full distance the camera has (1 unless a wall pulled it in). */
+  const cameraReach = useRef(1);
+  const cameraObstacles = useRef<{ boxes: THREE.Box3[]; refreshedAt: number }>({ boxes: [], refreshedAt: -Infinity });
+  // Scratch vectors reused every frame, so walking allocates nothing.
+  const scratch = useMemo(() => ({ forward: new THREE.Vector3(), right: new THREE.Vector3(), movement: new THREE.Vector3(), look: new THREE.Vector3(), head: new THREE.Vector3(), camera: new THREE.Vector3(), probe: new THREE.Vector3(), aim: new THREE.Vector3() }), []);
 
   useEffect(() => {
     const element = gl.domElement;
-    let dragging = false;
+    let dragging: number | null = null;
     let lastX = 0;
     let lastY = 0;
     const start = (event: PointerEvent) => {
-      if (event.pointerType === "touch") return;
-      dragging = true;
+      if (dragging !== null) return;
+      if (event.pointerType === "touch") {
+        // Touch turns the camera only where the world asks for it: the right half, beside a floating move stick.
+        if (!touchLookRightHalf) return;
+        const bounds = element.getBoundingClientRect();
+        if (event.clientX < bounds.left + bounds.width / 2) return;
+      }
+      dragging = event.pointerId;
       lastX = event.clientX;
       lastY = event.clientY;
     };
     const look = (event: PointerEvent) => {
-      if (!dragging) return;
-      yaw.current -= (event.clientX - lastX) * 0.005;
-      pitch.current = THREE.MathUtils.clamp(pitch.current - (event.clientY - lastY) * 0.005, -1.05, 1.2);
+      if (dragging !== event.pointerId) return;
+      const turn = event.pointerType === "touch" ? 0.007 : 0.005;
+      yaw.current -= (event.clientX - lastX) * turn;
+      pitch.current = THREE.MathUtils.clamp(pitch.current - (event.clientY - lastY) * turn, -1.05, 1.2);
       lastX = event.clientX;
       lastY = event.clientY;
     };
-    const end = () => { dragging = false; };
+    const end = (event: PointerEvent) => { if (dragging === event.pointerId) dragging = null; };
     element.addEventListener("pointerdown", start);
     window.addEventListener("pointermove", look);
     window.addEventListener("pointerup", end);
@@ -261,7 +284,7 @@ export function SharedThirdPersonPlayer({
       window.removeEventListener("pointerup", end);
       window.removeEventListener("pointercancel", end);
     };
-  }, [gl]);
+  }, [gl, touchLookRightHalf]);
 
   useEffect(() => {
     if (!spawnTarget || !playerRef.current) return;
@@ -293,9 +316,13 @@ export function SharedThirdPersonPlayer({
     });
   }, [seeThrough]);
 
-  useFrame((_, delta) => {
+  useFrame((_, rawDelta) => {
     const player = playerRef.current;
     if (!player) return;
+    // After a stall (loading, a tab switch) one long frame must not fling the explorer through a wall.
+    const delta = Math.min(rawDelta, MAX_FRAME_SECONDS);
+    const moveInput = moveInputRef?.current ?? moveInputProp;
+    const lookInput = lookInputRef?.current ?? lookInputProp;
     const lookIntensity = THREE.MathUtils.clamp(lookInput.magnitude, 0, 1);
     const lookDirectionLength = Math.hypot(lookInput.x, lookInput.y);
     const lookX = lookDirectionLength > 0 ? lookInput.x / lookDirectionLength : 0;
@@ -305,9 +332,9 @@ export function SharedThirdPersonPlayer({
     if (cameraMaxPitch !== undefined && pitch.current > cameraMaxPitch) pitch.current += (cameraMaxPitch - pitch.current) * Math.min(1, delta * 4);
     const sinYaw = Math.sin(yaw.current);
     const cosYaw = Math.cos(yaw.current);
-    const forward = new THREE.Vector3(-sinYaw, 0, -cosYaw);
-    const right = new THREE.Vector3(cosYaw, 0, -sinYaw);
-    const movement = new THREE.Vector3();
+    const forward = scratch.forward.set(-sinYaw, 0, -cosYaw);
+    const right = scratch.right.set(cosYaw, 0, -sinYaw);
+    const movement = scratch.movement.set(0, 0, 0);
     if (keys.current.has("w") || keys.current.has("arrowup") || moveInput.up) movement.add(forward);
     if (keys.current.has("s") || keys.current.has("arrowdown") || moveInput.down) movement.sub(forward);
     if (keys.current.has("d") || keys.current.has("arrowright") || moveInput.right) movement.add(right);
@@ -353,7 +380,7 @@ export function SharedThirdPersonPlayer({
       const now = performance.now();
       if (now - standable.current.refreshedAt > 1500) standable.current = { meshes: collectStandableMeshes(scene, player), refreshedAt: now };
       const ray = raycaster.current;
-      ray.set(new THREE.Vector3(player.position.x, surfaceY.current + STEP_HEIGHT, player.position.z), UP);
+      ray.set(scratch.probe.set(player.position.x, surfaceY.current + STEP_HEIGHT, player.position.z), UP);
       ray.far = STEP_HEIGHT + surfaceY.current + 0.5;
       let target = ride ?? 0;
       for (const hit of ray.intersectObjects(standable.current.meshes, false)) {
@@ -388,24 +415,32 @@ export function SharedThirdPersonPlayer({
 
     if (cameraEnabled) {
       const cosPitch = Math.cos(pitch.current);
-      const lookDirection = new THREE.Vector3(-sinYaw * cosPitch, Math.sin(pitch.current), -cosYaw * cosPitch);
-      const head = new THREE.Vector3(player.position.x, player.position.y + 1.55 * WORLD_AVATAR_SCALE + WORLD_AVATAR_SCALE_OFFSET, player.position.z);
-      const desiredCamera = head.clone().addScaledVector(lookDirection, -cameraDistance);
+      const lookDirection = scratch.look.set(-sinYaw * cosPitch, Math.sin(pitch.current), -cosYaw * cosPitch);
+      const head = scratch.head.set(player.position.x, player.position.y + 1.55 * WORLD_AVATAR_SCALE + WORLD_AVATAR_SCALE_OFFSET, player.position.z);
+      const desiredCamera = scratch.camera.copy(head).addScaledVector(lookDirection, -cameraDistance);
       // Over water the camera keeps above the surface, never down in a pond with the swimmer.
       const cameraGround = groundHeightAt ? Math.max(groundHeightAt(desiredCamera.x, desiredCamera.z), swimSurfaceAt?.(desiredCamera.x, desiredCamera.z) ?? -Infinity) : 0;
       desiredCamera.y = Math.max(desiredCamera.y, cameraMinY + cameraGround);
-      camera.position.lerp(desiredCamera, 1 - Math.pow(0.0001, delta));
-      camera.lookAt(
-        player.position.x + forward.x * cameraLookAhead,
-        player.position.y + cameraTargetHeight,
-        player.position.z + forward.z * cameraLookAhead,
-      );
+      // Walls between the camera and the explorer pull it in at once; it eases back out when clear.
+      const now = performance.now();
+      if (now - cameraObstacles.current.refreshedAt > 500) cameraObstacles.current = { boxes: collectCameraObstacleBoxes(scene, cameraObstacles.current.boxes), refreshedAt: now };
+      const { boxes } = cameraObstacles.current;
+      const fullReach = head.distanceTo(desiredCamera);
+      pullCameraIn(head, desiredCamera, boxes);
+      const follow = 1 - Math.pow(0.0001, delta);
+      camera.position.lerp(desiredCamera, follow);
+      pullCameraIn(head, camera.position, boxes);
+      // Pulled in close, the camera aims at the explorer's head, not over it, so they stay in frame.
+      const reach = fullReach > 0 ? head.distanceTo(desiredCamera) / fullReach : 1;
+      cameraReach.current = reach < cameraReach.current ? reach : cameraReach.current + (reach - cameraReach.current) * follow;
+      const aim = scratch.aim.set(player.position.x + forward.x * cameraLookAhead, player.position.y + cameraTargetHeight, player.position.z + forward.z * cameraLookAhead);
+      camera.lookAt(aim.lerp(head, 1 - cameraReach.current));
     }
 
     let nearestId: string | null = null;
     let nearestDistance = Number.POSITIVE_INFINITY;
     for (const target of interactionTargets) {
-      const distance = player.position.distanceTo(new THREE.Vector3(target.position[0], player.position.y, target.position[2]));
+      const distance = Math.hypot(player.position.x - target.position[0], player.position.z - target.position[2]);
       if (distance <= target.distance && distance < nearestDistance) {
         nearestId = target.id;
         nearestDistance = distance;
@@ -417,7 +452,7 @@ export function SharedThirdPersonPlayer({
     }
   });
 
-  return <>{swimSurfaceAt ? <SwimRipple meshRef={ripple} /> : null}<group ref={playerRef} position={initialPosition} rotation={[0, Math.PI, 0]} visible={!hidden}><WorldAvatarJump request={moveInput.jumpRequest} enabled={movementEnabled && !hidden} resetKey={spawnNonce} bounce={bounceAt ? () => bounceAt(playerRef.current?.position.x ?? 0, playerRef.current?.position.z ?? 0) : undefined}><group scale={WORLD_AVATAR_SCALE} position={[0, WORLD_AVATAR_SCALE_OFFSET, 0]}><TrialStudentAvatar movingRef={movingRef} sprintingRef={sprintingRef} /></group><group ref={board} visible={false}><SkateboardUnderfoot /></group></WorldAvatarJump></group></>;
+  return <>{swimSurfaceAt ? <SwimRipple meshRef={ripple} /> : null}<group ref={playerRef} position={initialPosition} rotation={[0, Math.PI, 0]} visible={!hidden}><WorldAvatarJump request={moveInputProp.jumpRequest} enabled={movementEnabled && !hidden} resetKey={spawnNonce} bounce={bounceAt ? () => bounceAt(playerRef.current?.position.x ?? 0, playerRef.current?.position.z ?? 0) : undefined}><group scale={WORLD_AVATAR_SCALE} position={[0, WORLD_AVATAR_SCALE_OFFSET, 0]}><TrialStudentAvatar movingRef={movingRef} sprintingRef={sprintingRef} /></group><group ref={board} visible={false}><SkateboardUnderfoot /></group></WorldAvatarJump></group></>;
 }
 
 /** The ring of white water round a swimmer's shoulders. */
@@ -477,23 +512,17 @@ function WorldSprintButton({ active, onChange }: { active: boolean; onChange: (a
   );
 }
 
-function WorldDoubleTapSprint({ input, onChange }: { input: WorldMoveInput; onChange: (input: WorldMoveInput) => void }) {
-  const inputRef = useRef(input);
-  const onChangeRef = useRef(onChange);
-
-  useEffect(() => { inputRef.current = input; }, [input]);
-  useEffect(() => { onChangeRef.current = onChange; }, [onChange]);
+/** Double-click the world (or double-tap it on a touch screen) to toggle running. */
+function WorldDoubleTapSprint({ onToggle }: { onToggle: () => void }) {
+  const onToggleRef = useRef(onToggle);
+  useEffect(() => { onToggleRef.current = onToggle; }, [onToggle]);
 
   useEffect(() => {
     const root = document.querySelector<HTMLElement>("[data-world3d-root]");
     if (!root) return;
     let lastTouch: { at: number; x: number; y: number } | null = null;
 
-    const toggleSprint = () => {
-      const next = { ...inputRef.current, sprint: !inputRef.current.sprint };
-      inputRef.current = next;
-      onChangeRef.current(next);
-    };
+    const toggleSprint = () => onToggleRef.current();
     const isWorldCanvas = (target: EventTarget | null) => target instanceof HTMLCanvasElement;
     const onPointerUp = (event: PointerEvent) => {
       if (event.pointerType !== "touch" || !isWorldCanvas(event.target)) {
@@ -538,7 +567,7 @@ export function WorldMovePad({ input, onChange }: { input: WorldMoveInput; onCha
       >{display}</button>
     );
   };
-  return <><WorldDoubleTapSprint input={input} onChange={onChange} /><WorldJumpButton onJump={() => onChange({ ...input, jumpRequest: (input.jumpRequest ?? 0) + 1 })} /><div style={{ position: "absolute", left: 16, bottom: 18, display: "grid", gridTemplateColumns: "44px 44px 44px", gap: 7, pointerEvents: "auto" }}><span />{button("UP")}<span />{button("LEFT")}{button("DOWN")}{button("RIGHT")}</div><WorldSprintButton active={Boolean(input.sprint)} onChange={(sprint) => onChange({ ...input, sprint })} /></>;
+  return <><WorldDoubleTapSprint onToggle={() => onChange({ ...input, sprint: !input.sprint })} /><WorldJumpButton onJump={() => onChange({ ...input, jumpRequest: (input.jumpRequest ?? 0) + 1 })} /><div style={{ position: "absolute", left: 16, bottom: 18, display: "grid", gridTemplateColumns: "44px 44px 44px", gap: 7, pointerEvents: "auto" }}><span />{button("UP")}<span />{button("LEFT")}{button("DOWN")}{button("RIGHT")}</div><WorldSprintButton active={Boolean(input.sprint)} onChange={(sprint) => onChange({ ...input, sprint })} /></>;
 }
 
 function WorldAnalogJoystick({ side, label, dataAttribute, onChange }: { side: "left" | "right"; label: string; dataAttribute: "move" | "look"; onChange: (input: { x: number; y: number; magnitude: number }) => void }) {
@@ -631,9 +660,22 @@ function WorldAnalogJoystick({ side, label, dataAttribute, onChange }: { side: "
 
 /** The move joystick, with Run and Jump. While driving a kart it steers and accelerates, without Run or Jump. */
 export function WorldJoystick({ input, onChange, driving = false }: { input: WorldMoveInput; onChange: (input: WorldMoveInput) => void; driving?: boolean }) {
-  const stick = <WorldAnalogJoystick side="left" label={driving ? "Driving joystick. Push up to go, down to brake, left and right to steer." : "Movement joystick. Drag in any direction to move."} dataAttribute="move" onChange={({ x, y, magnitude }) => onChange({ ...input, up: false, down: false, left: false, right: false, analogX: x, analogY: y, magnitude })} />;
+  // Every change builds on the last input sent, not the last one rendered: a parent may keep
+  // the stick's direction out of state (see sameWorldMoveButtons), and Run or Jump must not drop it.
+  const latest = useRef(input);
+  useEffect(() => { latest.current = input; }, [input]);
+  const change = useCallback((patch: Partial<WorldMoveInput>) => {
+    latest.current = { ...latest.current, ...patch };
+    onChange(latest.current);
+  }, [onChange]);
+  const stick = <WorldAnalogJoystick side="left" label={driving ? "Driving joystick. Push up to go, down to brake, left and right to steer." : "Movement joystick. Drag in any direction to move."} dataAttribute="move" onChange={({ x, y, magnitude }) => change({ up: false, down: false, left: false, right: false, analogX: x, analogY: y, magnitude })} />;
   if (driving) return stick;
-  return <><WorldDoubleTapSprint input={input} onChange={onChange} /><WorldJumpButton onJump={() => onChange({ ...input, jumpRequest: (input.jumpRequest ?? 0) + 1 })} />{stick}<WorldSprintButton active={Boolean(input.sprint)} onChange={(sprint) => onChange({ ...input, sprint })} /></>;
+  return <><WorldDoubleTapSprint onToggle={() => change({ sprint: !latest.current.sprint })} /><WorldJumpButton onJump={() => change({ jumpRequest: (latest.current.jumpRequest ?? 0) + 1 })} />{stick}<WorldSprintButton active={Boolean(input.sprint)} onChange={(sprint) => change({ sprint })} /></>;
+}
+
+/** True when two move inputs differ only in the stick's direction, which needs no re-render when read from a ref. */
+export function sameWorldMoveButtons(a: WorldMoveInput, b: WorldMoveInput) {
+  return a.up === b.up && a.down === b.down && a.left === b.left && a.right === b.right && Boolean(a.sprint) === Boolean(b.sprint) && (a.jumpRequest ?? 0) === (b.jumpRequest ?? 0);
 }
 
 export function WorldLookJoystick({ onChange }: { onChange: (input: WorldLookInput) => void }) {

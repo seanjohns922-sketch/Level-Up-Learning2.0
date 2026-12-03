@@ -228,15 +228,21 @@ export const HUB_V2_COLLIDERS: HubCollider[] = [
   ...HUB_V2_ROCKS.filter((r) => r.s > 1.8).map((r) => ({ x: r.x, z: r.z, r: r.s * 0.32 })),
 ];
 
-/** Where the player may stand: inside the world, anywhere along the river (wading or swimming) but not up the waterfall, not inside a gum or boulder. */
+/** The Tower's stepped stone base (15 x 14 m, see PlaceholderKnowledgeTower). Its door faces the plaza, outside the base. */
+const TOWER_BASE = { x: CENTRAL_WORLD_CONFIG.towerPosition[0], z: CENTRAL_WORLD_CONFIG.towerPosition[2], halfX: 7.5, halfZ: 7 } as const;
+/** How far the explorer's body reaches from the point they stand on. */
+const BODY_RADIUS = 0.35;
+
+/** Where the player may stand: inside the world, anywhere along the river (wading or swimming) but not up the waterfall, not inside the Tower, a gum or a boulder. */
 export function hubCanStand(x: number, z: number) {
   if (Math.hypot(x, z) > HUB_V2_PLAY_RADIUS) return false;
+  if (Math.abs(x - TOWER_BASE.x) < TOWER_BASE.halfX + BODY_RADIUS && Math.abs(z - TOWER_BASE.z) < TOWER_BASE.halfZ + BODY_RADIUS) return false;
   // The plunge pool's back edge stops anyone wading up into the falls.
   if (z < HUB_V2_RIVER_START_Z + 1.5 && hubTerrainHeight(x, z) < HUB_V2_WATER_Y + 0.45) return false;
   if (distanceFromBuildArea(x, z) === 0) return true;
   for (const c of HUB_V2_COLLIDERS) {
     const dx = x - c.x, dz = z - c.z;
-    if (dx * dx + dz * dz < (c.r + 0.35) ** 2) return false;
+    if (dx * dx + dz * dz < (c.r + BODY_RADIUS) ** 2) return false;
   }
   return true;
 }

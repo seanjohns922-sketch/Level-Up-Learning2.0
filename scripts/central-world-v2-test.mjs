@@ -24,17 +24,19 @@ const grid = CENTRAL_WORLD_GRID;
 check(() => grid.minX * grid.cellSize >= HUB_V2_BUILD_AREA.minX && grid.maxX * grid.cellSize <= HUB_V2_BUILD_AREA.maxX, "build grid x must sit inside the protected area");
 check(() => grid.minZ * grid.cellSize >= HUB_V2_BUILD_AREA.minZ && grid.maxZ * grid.cellSize <= HUB_V2_BUILD_AREA.maxZ, "build grid z must sit inside the protected area");
 
-// Every saved cell stays flat ground at y=0, standable and dry.
+// Every saved cell stays flat ground at y=0, standable and dry. Only the Tower's own (protected) cells are solid.
 for (let gx = grid.minX; gx <= grid.maxX; gx++) for (let gz = grid.minZ; gz <= grid.maxZ; gz++) {
   const x = gx * grid.cellSize, z = gz * grid.cellSize;
   assert.equal(hubTerrainHeight(x, z), 0, `cell ${gx}:${gz} must stay flat`);
-  assert.ok(hubCanStand(x, z) || Math.hypot(x, z) > HUB_V2_PLAY_RADIUS, `cell ${gx}:${gz} must be walkable`);
+  assert.ok(hubCanStand(x, z) || isCentralWorldProtectedCell(gx, gz) || Math.hypot(x, z) > HUB_V2_PLAY_RADIUS, `cell ${gx}:${gz} must be walkable`);
 }
 checks++;
 
-// The Tower keeps its spot.
+// The Tower keeps its spot, and its stone base is solid: nobody walks into the stonework from any side.
 assert.deepEqual(CENTRAL_WORLD_CONFIG.towerPosition, [0, 0, -46]);
-checks++;
+for (const [x, z] of [[0, -46], [0, -52.8], [7.2, -46], [-7.2, -46], [0, -39.2]]) assert.ok(!hubCanStand(x, z), `the Tower base at ${x},${z} must block walking`);
+for (const spot of [CENTRAL_WORLD_CONFIG.towerMainEntrance, CENTRAL_WORLD_CONFIG.towerExitSpawn, CENTRAL_WORLD_CONFIG.towerPlaza]) assert.ok(hubCanStand(spot[0], spot[2]), `Tower spot ${spot.join(",")} must stay walkable`);
+checks += 2;
 
 // The river, paths, pads, gums and rocks are all outside the build area.
 for (let z = -150; z <= 190; z += 2) assert.ok(distanceFromBuildArea(hubRiverX(z) - 15, z) > 0, `river bank at z=${z} touches the build area`);

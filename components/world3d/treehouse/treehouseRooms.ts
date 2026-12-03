@@ -34,8 +34,8 @@ class Kit {
   dispose() { this.owned.forEach((item) => item.dispose()); this.owned = []; }
   /** Bakes a group of still meshes into one mesh per material and tracks the result. */
   merged(group: THREE.Group, castShadow: boolean) {
-    const out = mergeByMaterial(group);
-    out.traverse((object) => { const mesh = object as THREE.Mesh; if (mesh.isMesh) { this.track(mesh.geometry); mesh.castShadow = castShadow; } });
+    const out = mergeByMaterial(group, { castShadow });
+    out.traverse((object) => { const mesh = object as THREE.Mesh; if (mesh.isMesh) this.track(mesh.geometry); });
     return out;
   }
 

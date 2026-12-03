@@ -10,6 +10,7 @@ import { CAR_SPECS, type CarStyle } from "@/lib/world3d/cars";
 import { newKart, onTrack, stepKart, type KartWorld, type RaceCourse } from "@/lib/world3d/race-driving";
 import { Puffs } from "./ItemKit";
 import { Car } from "./RoadsAndCars";
+import { useHeldKeys } from "../use-held-keys";
 
 /** What the car HUD shows, written every frame by the driver. */
 export type CarHud = { speed: number; offRoad: boolean };
@@ -18,13 +19,14 @@ export type CarPose = { x: number; z: number; heading: number };
 
 const DRIVE_KEYS = { up: ["w", "arrowup"], down: ["s", "arrowdown"], left: ["a", "arrowleft"], right: ["d", "arrowright"] } as const;
 
-export function CarDriver({ start, style, colour, course, world, moveInput, hudRef, poseRef, night, lights }: {
+export function CarDriver({ start, style, colour, course, world, moveInputRef, hudRef, poseRef, night, lights }: {
   start: CarPose;
   style: CarStyle;
   colour: string;
   course: RaceCourse;
   world: KartWorld;
-  moveInput: WorldMoveInput;
+  /** The stick and buttons, read every frame. */
+  moveInputRef: React.RefObject<WorldMoveInput>;
   hudRef: React.MutableRefObject<CarHud>;
   poseRef: React.MutableRefObject<CarPose>;
   night: boolean;
@@ -33,23 +35,19 @@ export function CarDriver({ start, style, colour, course, world, moveInput, hudR
   const carRef = useRef<THREE.Group>(null);
   const bodyRef = useRef<THREE.Group>(null);
   const dustRef = useRef<THREE.Group>(null);
-  const keys = useRef(new Set<string>());
+  const keys = useHeldKeys();
   const car = useRef(newKart(start.x, start.z, start.heading));
   const { camera } = useThree();
 
   useEffect(() => {
-    const down = (event: KeyboardEvent) => keys.current.add(event.key.toLowerCase());
-    const up = (event: KeyboardEvent) => keys.current.delete(event.key.toLowerCase());
-    window.addEventListener("keydown", down);
-    window.addEventListener("keyup", up);
     // Start the chase camera behind the car rather than sweeping in from wherever it was.
     const fx = Math.sin(start.heading), fz = Math.cos(start.heading);
     camera.position.set(start.x - fx * 9, 4.4, start.z - fz * 9);
-    return () => { window.removeEventListener("keydown", down); window.removeEventListener("keyup", up); };
   }, [camera, start]);
 
   useFrame(({ camera: view, clock }, rawDelta) => {
     const delta = Math.min(rawDelta, 1 / 20);
+    const moveInput = moveInputRef.current;
     const held = (names: readonly string[]) => names.some((name) => keys.current.has(name));
     const throttle = THREE.MathUtils.clamp((held(DRIVE_KEYS.up) || moveInput.up ? 1 : 0) - (held(DRIVE_KEYS.down) || moveInput.down ? 1 : 0) + (moveInput.analogY ?? 0), -1, 1);
     const steer = THREE.MathUtils.clamp((held(DRIVE_KEYS.right) || moveInput.right ? 1 : 0) - (held(DRIVE_KEYS.left) || moveInput.left ? 1 : 0) + (moveInput.analogX ?? 0), -1, 1);

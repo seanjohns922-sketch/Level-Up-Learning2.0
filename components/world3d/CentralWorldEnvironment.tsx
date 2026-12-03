@@ -12,6 +12,7 @@ import { Edges, Html, RoundedBox, useTexture } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
 import { Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
+import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import {
   CENTRAL_WORLD_CONFIG,
   type CentralWorldQuality,
@@ -46,6 +47,7 @@ import { ExplorerLodge } from "@/components/world3d/ExplorerLodge";
 import { CentralWorldV2Scenery } from "@/components/world3d/CentralWorldV2Scenery";
 import { KEEP_LIVE, MergeStatic } from "@/components/world3d/MergeStatic";
 import { ExplorerTreehouse } from "@/components/world3d/ExplorerTreehouse";
+import { CameraObstacleBox } from "@/components/world3d/CameraObstacle";
 import { HUB_V2_HOME_CARPORT, HUB_V2_TREEHOUSE_ANCHORS } from "@/lib/world3d/central-world-v2";
 import { CentralValleyPanorama } from "./CentralValleyPanorama";
 import { CentralMeadowRim } from "./CentralMeadowRim";
@@ -801,18 +803,7 @@ export function PlacedWorldObject({ item, placement, items, neighbours = [], pre
   // it's static so the build surface can pick it up.
   const interactiveBridge = assetKey === "drawbridge" && !preview && animate;
 
-  useLayoutEffect(() => {
-    if (!preview || !groupRef.current) return;
-    groupRef.current.traverse((child) => {
-      if (!(child instanceof THREE.Mesh)) return;
-      const materials = Array.isArray(child.material) ? child.material : [child.material];
-      materials.forEach((material) => {
-        material.transparent = true;
-        material.opacity = 0.58;
-        material.depthWrite = false;
-      });
-    });
-  }, [preview, placement.buildingStyle]);
+  // The item in hand is drawn solid, exactly as it will stand; its glowing footprint says whether it fits.
 
   return (
     <group position={position} rotation={[0, (placement.rotation * Math.PI) / 180, 0]}>
@@ -942,6 +933,53 @@ export function BuildFootprint({ placement, item, tone }: { placement: CentralWo
   );
 }
 
+const FOOTPRINT_GLOW_FRAGMENT = `
+uniform vec2 uHalf;
+uniform float uPad;
+uniform vec3 uColour;
+varying vec2 vLocal;
+void main() {
+  float outside = length(max(abs(vLocal) - uHalf, 0.0));
+  float glow = outside > 0.0 ? pow(1.0 - clamp(outside / uPad, 0.0, 1.0), 2.0) * 0.7 : 0.35;
+  if (glow < 0.01) discard;
+  gl_FragColor = vec4(uColour, glow);
+}`;
+const FOOTPRINT_GLOW_PAD = 0.9;
+
+/** The item in hand stands on a glowing base (green fits, red doesn't) with an arrow showing the way it faces. */
+function HeldItemBase({ placement, item, valid }: { placement: CentralWorldPlacement; item: EconomyItem; valid: boolean }) {
+  const cells = placementGroundCells(placement, item);
+  const xs = cells.map((cell) => cell.gridX), zs = cells.map((cell) => cell.gridZ);
+  const size = CENTRAL_WORLD_GRID.cellSize;
+  const width = (Math.max(...xs) - Math.min(...xs) + 1) * size, depth = (Math.max(...zs) - Math.min(...zs) + 1) * size;
+  const centreX = ((Math.min(...xs) + Math.max(...xs)) / 2) * size, centreZ = ((Math.min(...zs) + Math.max(...zs)) / 2) * size;
+  const colour = valid ? "#4ade80" : "#f87171";
+  const uniforms = useMemo(() => ({ uHalf: { value: new THREE.Vector2(width / 2, depth / 2) }, uPad: { value: FOOTPRINT_GLOW_PAD }, uColour: { value: new THREE.Color(colour) } }), [width, depth, colour]);
+  // Items face +Z before turning; the arrow sits just outside the footprint on that side.
+  const turn = (placement.rotation * Math.PI) / 180;
+  const reach = Math.abs(Math.sin(turn)) * (width / 2) + Math.abs(Math.cos(turn)) * (depth / 2) + 0.8;
+  const arrow = useMemo(() => {
+    const shape = new THREE.Shape();
+    shape.moveTo(0, 0.42); shape.lineTo(0.42, -0.1); shape.lineTo(0.16, -0.1); shape.lineTo(0.16, -0.38);
+    shape.lineTo(-0.16, -0.38); shape.lineTo(-0.16, -0.1); shape.lineTo(-0.42, -0.1); shape.closePath();
+    return new THREE.ShapeGeometry(shape);
+  }, []);
+  useEffect(() => () => arrow.dispose(), [arrow]);
+  return (
+    <group position={[centreX, 0.15, centreZ]}>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} renderOrder={1}>
+        <planeGeometry args={[width + FOOTPRINT_GLOW_PAD * 2, depth + FOOTPRINT_GLOW_PAD * 2]} />
+        <shaderMaterial vertexShader={FADED_GRID_VERTEX} fragmentShader={FOOTPRINT_GLOW_FRAGMENT} uniforms={uniforms} transparent depthWrite={false} toneMapped={false} blending={THREE.AdditiveBlending} />
+      </mesh>
+      <group rotation={[0, turn, 0]}>
+        <mesh geometry={arrow} position={[0, 0.03, reach]} rotation={[-Math.PI / 2, 0, Math.PI]} scale={1.7} renderOrder={3}>
+          <meshBasicMaterial color="#ffffff" transparent opacity={0.95} depthWrite={false} toneMapped={false} />
+        </mesh>
+      </group>
+    </group>
+  );
+}
+
 /** Squares around the build cursor where nothing can go, tinted red. */
 function ReservedCellsOverlay({ cursor, cells, reservedCell }: { cursor: { gridX: number; gridZ: number }; cells: number; reservedCell: (gridX: number, gridZ: number) => boolean }) {
   const ref = useRef<THREE.InstancedMesh>(null);
@@ -967,14 +1005,52 @@ function ReservedCellsOverlay({ cursor, cells, reservedCell }: { cursor: { gridX
   );
 }
 
+const FADED_GRID_VERTEX = `
+varying vec2 vLocal;
+void main() {
+  vLocal = position.xy;
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+}`;
+const FADED_GRID_FRAGMENT = `
+uniform float uCell;
+uniform float uRadius;
+uniform vec3 uColour;
+varying vec2 vLocal;
+void main() {
+  // Squares are centred on grid points, so the lines sit half a square off.
+  vec2 g = vLocal / uCell + 0.5;
+  vec2 w = fwidth(g) * 1.25;
+  // Distance (in squares) to the nearest line, softened over about a pixel.
+  vec2 lines = 1.0 - smoothstep(vec2(0.0), w, 0.5 - abs(fract(g) - 0.5));
+  float line = max(lines.x, lines.y);
+  // Full strength near the item, gone by the edge of a soft circle.
+  float fade = 1.0 - smoothstep(uRadius * 0.55, uRadius, length(vLocal));
+  float alpha = line * fade * 0.85;
+  if (alpha < 0.01) discard;
+  gl_FragColor = vec4(uColour, alpha);
+}`;
+
+/** Grid lines in a soft circle round the cursor, fading out instead of covering the meadow. */
+function FadedGrid({ size, radius }: { size: number; radius: number }) {
+  const uniforms = useMemo(() => ({ uCell: { value: CENTRAL_WORLD_GRID.cellSize }, uRadius: { value: radius }, uColour: { value: new THREE.Color("#eafff3") } }), [radius]);
+  return (
+    <mesh rotation={[-Math.PI / 2, 0, 0]} renderOrder={1}>
+      <planeGeometry args={[size, size]} />
+      <shaderMaterial vertexShader={FADED_GRID_VERTEX} fragmentShader={FADED_GRID_FRAGMENT} uniforms={uniforms} transparent depthWrite={false} toneMapped={false} />
+    </mesh>
+  );
+}
+
 function BuildModeGrid({ cursor, cells: across, ring, reservedCell }: { cursor: { gridX: number; gridZ: number }; cells: number; ring: boolean; reservedCell?: (gridX: number, gridZ: number) => boolean }) {
   const [x, , z] = gridToWorld(cursor.gridX, cursor.gridZ);
   // Squares are centred on their grid point, so an odd count puts the lines on the squares' edges.
   const cells = across % 2 ? across : across + 1;
   const size = cells * CENTRAL_WORLD_GRID.cellSize;
+  // The lines reach about three squares past the area round the cursor, then fade away.
+  const radius = size / 2 + 3 * CENTRAL_WORLD_GRID.cellSize;
   return (
     <group position={[x, 0.115, z]}>
-      <gridHelper args={[size, cells, "#eafff3", "#67d5b5"]} />
+      <FadedGrid size={radius * 2} radius={radius} />
       {/* With something in hand its own footprint shows green or red, so the blocked squares around stay plain. */}
       {reservedCell && ring ? <ReservedCellsOverlay cursor={cursor} cells={cells} reservedCell={reservedCell} /> : null}
       {ring ? <mesh position={[0, 0.02, 0]} rotation={[-Math.PI / 2, 0, 0]}><ringGeometry args={[0.72, 0.94, 32]} /><meshBasicMaterial color="#ffffff" transparent opacity={0.95} depthWrite={false} /></mesh> : null}
@@ -1171,13 +1247,26 @@ function Spire({ h, r, tone = T.stone, finial = true }: { h: number; r: number; 
   );
 }
 
+/** A gear's rim and teeth as one shape, so a turning gear is one draw instead of one per tooth. */
+function gearGeometry(r: number, teeth: number) {
+  const parts: THREE.BufferGeometry[] = [new THREE.TorusGeometry(r, r * 0.16, 8, 22)];
+  for (let i = 0; i < teeth; i++) {
+    const a = (i / teeth) * Math.PI * 2;
+    parts.push(new THREE.BoxGeometry(r * 0.24, r * 0.3, r * 0.34).rotateZ(a).translate(Math.cos(a) * r, Math.sin(a) * r, 0));
+  }
+  const merged = mergeGeometries(parts, false);
+  parts.forEach((part) => part.dispose());
+  return merged;
+}
+
 // A brass clock gear (rim + hub + teeth) in the XY plane.
 function Gear({ r, teeth, tone = T.bronzeLit }: { r: number; teeth: number; tone?: string }) {
+  const geometry = useMemo(() => gearGeometry(r, teeth), [r, teeth]);
+  useEffect(() => () => geometry.dispose(), [geometry]);
   return (
     <group>
-      <mesh><torusGeometry args={[r, r * 0.16, 8, 22]} /><meshStandardMaterial color={tone} metalness={0.72} roughness={0.34} /></mesh>
+      <mesh geometry={geometry}><meshStandardMaterial color={tone} metalness={0.72} roughness={0.34} /></mesh>
       <mesh><circleGeometry args={[r * 0.5, 18]} /><meshStandardMaterial color={T.bronze} metalness={0.6} roughness={0.42} /></mesh>
-      {Array.from({ length: teeth }, (_, i) => { const a = (i / teeth) * Math.PI * 2; return <mesh key={i} position={[Math.cos(a) * r, Math.sin(a) * r, 0]} rotation={[0, 0, a]}><boxGeometry args={[r * 0.24, r * 0.3, r * 0.34]} /><meshStandardMaterial color={tone} metalness={0.72} roughness={0.34} /></mesh>; })}
     </group>
   );
 }
@@ -1328,11 +1417,14 @@ export function PlaceholderKnowledgeTower({ active, onEnter, quality = "medium" 
       {detail ? ([[-5.8, 4.2], [5.6, 4.8], [-6.2, -3.5], [5.2, -4.6]] as const).map(([x, z], i) => <group key={`sh${i}`} position={[x, 0, z]}>{[[0, 0.5, 0, 0.5], [-0.35, 0.4, 0.1, 0.36], [0.34, 0.42, -0.06, 0.38]].map(([dx, dy, dz, rr], j) => <mesh key={j} position={[dx, dy, dz]} castShadow receiveShadow><sphereGeometry args={[rr, 10, 8]} /><meshStandardMaterial color={j % 2 ? "#4d9b46" : "#3f8f3a"} roughness={0.95} /></mesh>)}</group>) : null}
 
       </MergeStatic>
+      {/* The camera stays out of the body and upper storey (the baked stonework can't be tagged). */}
+      <CameraObstacleBox position={[0, 15.6, 0]} size={[8.4, 28, 8.4]} />
+      <CameraObstacleBox position={[0, 35.6, 0]} size={[6.8, 12, 6.8]} />
 
       {/* warm stone uplight so the sandstone reads golden */}
       <pointLight position={[0, 8, 13]} color="#ffcf85" intensity={(active ? 2.4 : 1.7) * (detail ? 1 : 0.7)} distance={40} />
 
-      <Html center position={[0, 13.8, 5.12]} distanceFactor={22} style={{ pointerEvents: "none" }}><div style={{ padding: "6px 12px", border: "none", background: "transparent", color: "#f4d79a", fontFamily: "ui-monospace, monospace", fontSize: 11, fontWeight: 900, letterSpacing: "0.18em", whiteSpace: "nowrap", borderRadius: 2 }}>TOWER OF KNOWLEDGE</div></Html>
+      <Html center position={[0, 13.8, 5.12]} distanceFactor={22} zIndexRange={[5, 0]} style={{ pointerEvents: "none" }}><div style={{ padding: "6px 12px", border: "none", background: "transparent", color: "#f4d79a", fontFamily: "ui-monospace, monospace", fontSize: 11, fontWeight: 900, letterSpacing: "0.18em", whiteSpace: "nowrap", borderRadius: 2 }}>TOWER OF KNOWLEDGE</div></Html>
     </group>
   );
 }
@@ -1345,13 +1437,15 @@ export function CentralWorldEnvironment({ hubV2 = false, night = false, reserved
   const reducedMotion = usePrefersReducedMotion();
   // Placed Swimming Lakes need their holes in the grass, like painted water.
   const lakes = useMemo(() => placedLakes(placedCustomisations, itemsById).map(lakeOval), [placedCustomisations, itemsById]);
+  // One array per change of placements, so the scenery below doesn't rebuild on unrelated re-renders.
+  const builds = useMemo(() => placedCustomisations.filter((p) => p.itemId !== CENTRAL_WORLD_HOME_KEY), [placedCustomisations]);
   return (
     <HubNightContext.Provider value={night}>
     <group>
       <Suspense fallback={null}>
         <CentralValleyPanorama quality={quality} night={night} />
       </Suspense>
-      {hubV2 ? <NightLit><CentralWorldV2Scenery quality={quality} animate={quality !== "low" && !reducedMotion} placements={placedCustomisations.filter((p) => p.itemId !== CENTRAL_WORLD_HOME_KEY)} groundTiles={groundTiles} itemsById={itemsById} /></NightLit> : <>
+      {hubV2 ? <NightLit><CentralWorldV2Scenery quality={quality} animate={quality !== "low" && !reducedMotion} placements={builds} groundTiles={groundTiles} itemsById={itemsById} /></NightLit> : <>
         <Suspense fallback={<mesh rotation={[-Math.PI / 2, 0, 0]}><circleGeometry args={[CENTRAL_WORLD_CONFIG.meadow.radius, 64]} /><meshStandardMaterial color="#718f42" roughness={1} /></mesh>}>
           <MeadowGround />
           <CentralMeadowRim />
@@ -1365,17 +1459,21 @@ export function CentralWorldEnvironment({ hubV2 = false, night = false, reserved
       {hubV2 ? <NightLit><ExplorerTreehouse position={HUB_V2_TREEHOUSE_ANCHORS.position} rotationY={0} active={homeActive} animate={!reducedMotion} onEnter={editing || buildPreview ? undefined : onEnterHome} /></NightLit> : <PlaceholderMyHome placement={buildPreview?.placement.itemId === CENTRAL_WORLD_HOME_KEY ? buildPreview.placement : homePlacement} preview={buildPreview?.placement.itemId === CENTRAL_WORLD_HOME_KEY} valid={buildPreview?.valid} quality={quality} active={homeActive} onEnter={editing || buildPreview ? undefined : onEnterHome} />}
       {editing || buildPreview ? <BuildModeGrid cursor={editCursor} cells={buildGridCells} ring={!buildPreview} reservedCell={reservedCell} /> : null}
       <NightLit><WorldRailway placements={placedCustomisations} items={itemsById} editing={editing}/></NightLit>
-      {placedCustomisations.filter(p => p.itemId !== CENTRAL_WORLD_HOME_KEY).map((placement, index) => {
+      {builds.map((placement, index) => {
         const item = itemsById.get(placement.itemId);
         return item ? (
           <PlaceLanding key={placement.placementId ?? `${placement.itemId}-${index}`} placement={placement} item={item} pop={Boolean(justPlacedId) && placement.placementId === justPlacedId}>
-            <PlacedWorldObject item={item} placement={placement} items={itemsById} neighbours={placedCustomisations} animate={!editing} onToggle={onToggleDrawbridge} />
+            {/* Builds keep the follow camera out: walking behind a house never hides the explorer. */}
+            <group userData={{ cameraObstacle: true }}>
+              <PlacedWorldObject item={item} placement={placement} items={itemsById} neighbours={placedCustomisations} animate={!editing} onToggle={onToggleDrawbridge} />
+            </group>
           </PlaceLanding>
         ) : null;
       })}
       {buildPreview && buildPreview.placement.itemId !== CENTRAL_WORLD_HOME_KEY ? <>
+        <HeldItemBase placement={buildPreview.placement} item={buildPreview.item} valid={buildPreview.valid} />
         <BuildFootprint placement={buildPreview.placement} item={buildPreview.item} tone={buildPreview.valid ? "fits" : "blocked"} />
-        {/* The ghost glides between squares; its footprint snaps to the square it will land on. */}
+        {/* The item in hand glides between squares; its footprint snaps to the square it will land on. */}
         <Glide x={placementCentre(buildPreview.placement, buildPreview.item)[0]} z={placementCentre(buildPreview.placement, buildPreview.item)[2]} rotation={buildPreview.placement.rotation}>
           <PlacedWorldObject item={buildPreview.item} placement={buildPreview.placement} items={itemsById} neighbours={placedCustomisations} preview />
         </Glide>
