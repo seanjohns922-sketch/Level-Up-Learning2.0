@@ -299,7 +299,7 @@ export default function TowerRealmChamber() {
       {/* Same controls as the central hub: move stick, look stick, Run and Jump. */}
       <WorldJoystick input={moveInput} onChange={setMoveInput} />
       <WorldLookJoystick onChange={setLookInput} />
-      <style>{`@media (pointer:coarse){body:has([data-tower-realm-chamber]) .fullscreen-toggle{display:none}}`}</style>
+      <style>{`@media (pointer:coarse){body:has([data-tower-realm-chamber]) .fullscreen-toggle:not([data-inline="true"]){display:none}}`}</style>
       {atExpedition?<WorldInteractionPrompt location="THE SHATTERED REALMS" status="Six realms · A new challenge" actionLabel="ENTER EXPEDITION" onAction={runActiveAction}/>:null}
       {(activePortal || atExit) ? <WorldInteractionPrompt location={activePortal?.realm.name ?? "CENTRAL WORLD"} status={activePortal ? activePortal.subject : "Return to Tower Valley"} actionLabel={activePortal?.realmId === "time" ? "ENTER CHRONOROK" : activePortal && activePortal.realm.status !== "live" ? "COMING SOON" : atExit ? "EXIT TOWER" : "ENTER REALM"} disabled={Boolean(activePortal && activePortal.realmId !== "time" && activePortal.realm.status !== "live")} busy={Boolean(busyRealmId)} onAction={runActiveAction} /> : null}
       <KeyboardWorldAction enabled={Boolean(activePortal || atExit || atExpedition)} onAction={runActiveAction} />
