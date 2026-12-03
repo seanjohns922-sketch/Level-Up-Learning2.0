@@ -5,6 +5,7 @@ import { useFrame } from "@react-three/fiber";
 import { useMemo, useRef } from "react";
 import * as THREE from "three";
 import { WorldSignHtml } from "@/components/world3d/WorldSignHtml";
+import type { CameraColumn } from "@/components/world3d/CameraObstacle";
 import StrongholdSeal from "@/components/world3d/StrongholdSeal";
 import { ProceduralStudentAvatar } from "@/components/world3d/SharedWorldPlayer";
 import { TapAvatar } from "@/components/world3d/nexus-v2/NexusWorlds";
@@ -29,7 +30,10 @@ const GATE_SIGN: Record<GateLook, string> = { completed: "RESTORED ✓", current
 
 /* ───────────── The plan for a level (computed once per level) ───────────── */
 
-export type Plan = { s: Spec; terrain: Terrain; falls: Fall[]; springs: Spring[]; paths: Path[]; sites: Site[]; ledges: Ledge[]; physics: ReturnType<typeof makePhysics>; landmarks: { tally: { at: V3; ry: number }; wheel: { at: V3; ry: number } } };
+export type Plan = { s: Spec; terrain: Terrain; falls: Fall[]; springs: Spring[]; paths: Path[]; sites: Site[]; ledges: Ledge[]; physics: ReturnType<typeof makePhysics>; cameraColumns: CameraColumn[]; landmarks: { tally: { at: V3; ry: number }; wheel: { at: V3; ry: number } } };
+
+/** Rough heights for the follow camera's stand-in boxes: a storey, a roof, the observatory and the Great Hall at scale 1. */
+const STOREY_H = 3.4, ROOF_H = 3.5, OBSERVATORY_H = 16, GREAT_HALL_H = 18;
 
 export function planFor(level: StatLevel): Plan {
   const s = LEVEL_SPECS[level], terrain = terrainFor(s), falls = fallsFor(s), springs = springsFor(s), paths = pathsFor(s);
@@ -38,23 +42,37 @@ export function planFor(level: StatLevel): Plan {
   const wheel = { at: [riverX(-46) - RIVER_HALF + 1.4, WATER_Y - 0.3, -46] as V3, ry: Math.PI / 2 };
   const boxes: Box2[] = [{ x: tx + 0.6, z: tz, ry: Math.PI / 2, w: 15, d: 3.2 }];
   const circles: [number, number, number][] = [];
+  // The follow camera's stand-ins for the buildings (the valley is merged into a few big meshes).
+  const cameraColumns: CameraColumn[] = [];
+  const column = (x: number, z: number, w: number, d: number, h: number, ry = 0, y = groundAt(terrain, x, z)) => cameraColumns.push({ x, z, w, d, h, ry, y });
   sites.forEach((v) => {
-    if (v.kind === "hall") boxes.push({ x: v.x + Math.sin(v.ry) * 0.9, z: v.z + Math.cos(v.ry) * 0.9, ry: v.ry, w: v.w + 1.4, d: v.d + 3 });
-    else if (v.kind === "house") boxes.push({ x: v.x, z: v.z, ry: v.ry, w: v.w + 0.8, d: v.d + 0.8 });
-    else if (v.kind === "pavilion") circles.push([v.x, v.z, v.r + 1.3]);
-    else circles.push([v.x, v.z, v.r * 1.9 + 0.3]);
+    // Sites on a cliff shelf carry their own floor height.
+    const y = v.y || groundAt(terrain, v.x, v.z);
+    if (v.kind === "hall") {
+      boxes.push({ x: v.x + Math.sin(v.ry) * 0.9, z: v.z + Math.cos(v.ry) * 0.9, ry: v.ry, w: v.w + 1.4, d: v.d + 3 });
+      column(v.x, v.z, v.w, v.d, v.storeys * STOREY_H + ROOF_H, v.ry, y);
+    } else if (v.kind === "house") {
+      boxes.push({ x: v.x, z: v.z, ry: v.ry, w: v.w + 0.8, d: v.d + 0.8 });
+      column(v.x, v.z, v.w, v.d, STOREY_H + ROOF_H, v.ry, y);
+    } else if (v.kind === "pavilion") circles.push([v.x, v.z, v.r + 1.3]);
+    else {
+      circles.push([v.x, v.z, v.r * 1.9 + 0.3]);
+      column(v.x, v.z, v.r * 1.6, v.r * 1.6, v.h, 0, y);
+    }
   });
   const dome = DISTRICTS[2].centre;
   circles.push([dome[0], dome[2], 7.6]);
+  column(dome[0], dome[2], 11, 11, OBSERVATORY_H);
   // The Great Hall: the nave, its wings and the two front spires (all scaled with the level).
   const sc = s.hallScale, [fx, , fz] = FINALE_AT;
   boxes.push({ x: fx, z: fz - 4 * sc, ry: 0, w: 17 * sc, d: 21 * sc });
+  column(fx, fz - 4 * sc, 17 * sc, 21 * sc, GREAT_HALL_H * sc);
   if (s.tier >= 2) boxes.push({ x: fx - 12 * sc, z: fz - 6 * sc, ry: 0, w: 9 * sc, d: 11 * sc });
   if (s.tier >= 3) boxes.push({ x: fx + 12 * sc, z: fz - 6 * sc, ry: 0, w: 9 * sc, d: 11 * sc });
   [-1, 1].forEach((q) => circles.push([fx + q * 9 * sc, fz + 3 * sc, 3 * sc]));
   [-2.5, -1.5, -0.5, 0.5, 1.5, 2.5].forEach((i) => circles.push([CHART_POOL.x + i * 2.3 * Math.cos(-0.5), CHART_POOL.z - i * 2.3 * Math.sin(-0.5), 1.1]));
   DISTRICTS.forEach((d) => [-1, 1].forEach((q) => circles.push([d.gate[0] + q * 3.2 * Math.cos(d.gateRy), d.gate[2] - q * 3.2 * Math.sin(d.gateRy), 0.8])));
-  return { s, terrain, falls, springs, paths, sites, ledges, physics: makePhysics(s, terrain, boxes, circles), landmarks: { tally, wheel } };
+  return { s, terrain, falls, springs, paths, sites, ledges, physics: makePhysics(s, terrain, boxes, circles), cameraColumns, landmarks: { tally, wheel } };
 }
 
 /* ───────────── Static valley dressing ───────────── */
@@ -284,6 +302,8 @@ export function routeAt(r: Route, s: number) {
 }
 
 const CITIZEN_DRAW_DIST = 22;
+/** A citizen this close to the camera is hidden, so the camera never seems to pass through them. */
+const CITIZEN_CAMERA_CLEAR = 2.2;
 const BLOB_GEO = new THREE.CircleGeometry(0.55, 16).rotateX(-Math.PI / 2);
 const BLOB_MAT = new THREE.MeshBasicMaterial({ color: "#2b2418", transparent: true, opacity: 0.32, depthWrite: false });
 /** A soft dark disc under a person: the sun's shadow map is baked once, so moving people get this instead. */
@@ -304,7 +324,9 @@ function Citizen({ n, route, speed, offset, lane, idle, height }: { n: number; r
       g.rotation.y = p.ry;
     }
     // Each person is dozens of small meshes: only draw the ones near enough to see (iPad draw-call budget).
-    g.visible = camera.position.distanceToSquared(g.position) < CITIZEN_DRAW_DIST * CITIZEN_DRAW_DIST;
+    // Anyone strolling right up against the follow camera steps out of view rather than through it.
+    const d2 = camera.position.distanceToSquared(g.position);
+    g.visible = d2 < CITIZEN_DRAW_DIST * CITIZEN_DRAW_DIST && d2 > CITIZEN_CAMERA_CLEAR * CITIZEN_CAMERA_CLEAR;
   });
   return (
     <group ref={group} position={idle ? [idle.at[0], idle.at[1] + 0.73, idle.at[2]] : [0, -50, 0]} rotation={[0, idle ? idle.face : 0, 0]}>

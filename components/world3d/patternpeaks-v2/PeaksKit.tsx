@@ -641,7 +641,7 @@ export function PeaksLights({ mood, cleared }: { mood: SkyMood; cleared: number 
   useFrame(({ scene, gl }, delta) => {
     shown.current = THREE.MathUtils.damp(shown.current, cleared, 2, delta);
     c.set("#4a2f7e").lerp(fogTint, 0.3 + shown.current * 0.7);
-    if (scene.fog instanceof THREE.Fog) { scene.fog.color.copy(c); scene.fog.near = 70 + shown.current * 150; scene.fog.far = 520 + shown.current * 900; }
+    if (scene.fog instanceof THREE.Fog) { scene.fog.color.copy(c); scene.fog.near = 100 + shown.current * 120; scene.fog.far = 620 + shown.current * 800; }
     gl.toneMappingExposure = md.exposure;
   });
   const sun = md.sunDir;

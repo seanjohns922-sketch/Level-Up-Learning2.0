@@ -8,6 +8,7 @@ import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import type { CameraColumn } from "@/components/world3d/CameraObstacle";
 import StrongholdSeal from "@/components/world3d/StrongholdSeal";
 import { ProceduralStudentAvatar } from "@/components/world3d/SharedWorldPlayer";
 import { canvasTexture, hash01 } from "@/components/world3d/three-build-utils";
@@ -190,10 +191,18 @@ function blockTowers(s: Spec): Tower[] {
 }
 export function useGridTowers(level: NexusLevel) { return useMemo(() => blockTowers(LEVEL_SPECS[level]), [level]); }
 
+/** Towers close enough to the streets to matter for walking and for the follow camera. */
+const nearbyTowers = (towers: Tower[]) => towers.filter((t) => Math.hypot(t.x, t.z + 50) < 240);
+
+/** The follow camera's stand-ins for the towers (their merged meshes are one big block each). */
+export function gridCameraColumns(towers: Tower[]): CameraColumn[] {
+  return nearbyTowers(towers).map((t) => ({ x: t.x, z: t.z, w: t.w, d: t.d, h: t.h, y: SLAB, ry: t.ry ?? 0 }));
+}
+
 /** Walkable test and ground height (footpaths are a step up from the road). */
 export function makeGridPhysics(level: NexusLevel, towers: Tower[]) {
   const s = LEVEL_SPECS[level];
-  const rects = towers.filter((t) => Math.hypot(t.x, t.z + 50) < 240).map((t) => {
+  const rects = nearbyTowers(towers).map((t) => {
     const quarter = Math.round((t.ry ?? 0) / (Math.PI / 2)) % 2 !== 0;
     const w = quarter ? t.d : t.w, d = quarter ? t.w : t.d;
     return { minX: t.x - w / 2 - 0.7, maxX: t.x + w / 2 + 0.7, minZ: t.z - d / 2 - 0.7, maxZ: t.z + d / 2 + 0.7 };

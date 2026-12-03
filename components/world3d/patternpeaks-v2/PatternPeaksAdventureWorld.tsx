@@ -14,13 +14,14 @@ import {
   type WorldLookInput,
   type WorldMoveInput,
 } from "@/components/world3d/SharedWorldPlayer";
+import { CameraObstacleColumns } from "@/components/world3d/CameraObstacle";
 import { WorldHUD } from "@/components/world3d/WorldHUD";
 import RealmGuide from "@/components/world3d/RealmGuide";
 import { WorldInteractionPrompt } from "@/components/world3d/WorldInteractionPrompt";
 import { getPatternPeaks3DVisuals } from "@/components/world3d/PatternPeaksEnvironment";
 import { RealmWeekPicker } from "@/components/world3d/realm-v2/RealmWeekPicker";
 import { useRealmWorldLink } from "@/components/world3d/realm-v2/useRealmWorldLink";
-import { PeaksLevelWorld, WALK_BOUNDS, makePhysics, planHomes } from "@/components/world3d/patternpeaks-v2/PeaksTown";
+import { PeaksLevelWorld, WALK_BOUNDS, makePhysics, peaksCameraColumns, planHomes } from "@/components/world3d/patternpeaks-v2/PeaksTown";
 import {
   DISTRICTS,
   FORGE_ENTRANCE,
@@ -99,6 +100,7 @@ export default function PatternPeaksAdventureWorld({ level, preview }: { level: 
 
   const homes = useMemo(() => planHomes(spec), [spec]);
   const physics = useMemo(() => makePhysics(peaksLevel, homes), [peaksLevel, homes]);
+  const cameraColumns = useMemo(() => peaksCameraColumns(peaksLevel), [peaksLevel]);
   const targets = useMemo(() => [
     ...DISTRICTS.map((district) => ({ id: district.id, position: district.entrance, distance: GATE_REACH })),
     { id: FORGE_ID, position: FORGE_ENTRANCE, distance: GATE_REACH },
@@ -148,6 +150,7 @@ export default function PatternPeaksAdventureWorld({ level, preview }: { level: 
       <Canvas camera={{ position: [start.at[0], 40, start.at[2] + 12], fov: 55, near: 0.2, far: 3000 }} dpr={[1, 1.5]} gl={{ toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 1.05, antialias: true }}>
         <Suspense fallback={null}>
           <PeaksLevelWorld level={peaksLevel} homes={homes} progress={progress} found={found} onFind={onFind} playerRef={playerRef} cull />
+          <CameraObstacleColumns columns={cameraColumns} />
           <SharedThirdPersonPlayer
             initialPosition={start.at}
             initialYaw={start.yaw}

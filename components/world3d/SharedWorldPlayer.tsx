@@ -15,8 +15,9 @@ import { RealmOutfitDetails } from "./RealmOutfitDetails";
 import { ExplorerAvatarHead, ExplorerCharacterGear } from "./ExplorerAvatarDetails";
 import { DEFAULT_OUTFIT, type AvatarOutfit } from "@/components/avatar/StudentAvatar";
 import { useCanonicalAvatarAppearance } from "@/lib/avatar-appearance";
-import { collectCameraObstacleBoxes, pullCameraIn } from "@/lib/world3d/camera-obstacles";
+import { collectCameraObstacleBoxes, keepCameraOutOfGround, pullCameraIn } from "@/lib/world3d/camera-obstacles";
 import { useHeldKeys } from "./use-held-keys";
+import { glideStep, type GlideSide } from "@/lib/world3d/walk-step";
 import { liftArm, type ExplorerArmLift } from "@/lib/world3d/explorer-arms";
 
 export type WorldMoveInput = { up: boolean; down: boolean; left: boolean; right: boolean; analogX?: number; analogY?: number; magnitude?: number; sprint?: boolean; jumpRequest?: number };
@@ -124,6 +125,9 @@ export function ProceduralStudentAvatar({ avatar, movingRef, sprintingRef, armsR
 // of sinking into them. Every world puts its floor at y=0, so the explorer never
 // goes below it; anything taller than a step, or not facing up, is ignored.
 const STEP_HEIGHT = 1.2;
+/** How often walking progress is checked, and the share of a full walk it must cover to count as walking. */
+const STALL_WINDOW_MS = 250;
+const STALL_PROGRESS_SHARE = 0.2;
 /** The longest step one frame may take (the cars and boats use the same cap). */
 const MAX_FRAME_SECONDS = 1 / 20;
 const UP = new THREE.Vector3(0, -1, 0);
@@ -189,6 +193,7 @@ export function SharedThirdPersonPlayer({
   bounceAt,
   rideHeightAt,
   swimSurfaceAt,
+  solidHeightAt,
 }: {
   initialPosition: [number, number, number];
   spawnTarget?: [number, number, number] | null;
@@ -235,12 +240,18 @@ export function SharedThirdPersonPlayer({
   rideHeightAt?: (x: number, z: number) => number | null;
   /** Optional water: the surface height where the explorer is swimming, or null. A ripple rings them there. */
   swimSurfaceAt?: (x: number, z: number) => number | null;
+  /** Optional: the height of solid ground, cliffs included (where it differs from the walkable floor). The camera stays out of it. */
+  solidHeightAt?: (x: number, z: number) => number;
 }) {
   const keys = useHeldKeys();
   const baseY = useRef(initialPosition[1]);
   const playerRef = useRef<THREE.Group | null>(null);
   const board = useRef<THREE.Group | null>(null);
   const movingRef = useRef(false);
+  /** The side the explorer last glided round something, so it keeps sliding one way. */
+  const glideSide = useRef<GlideSide | null>(null);
+  /** Ground covered over the latest short window of walking, to tell a stall from a walk. */
+  const stallWindow = useRef({ x: initialPosition[0], z: initialPosition[2], at: 0, stalled: false });
   const sprintingRef = useRef(false);
   const nearestIdRef = useRef<string | null>(null);
   const yaw = useRef(initialYaw);
@@ -360,9 +371,26 @@ export function SharedThirdPersonPlayer({
       player.rotation.y = Math.atan2(movement.x, movement.z);
       const movementSpeed = speed * (sprintingRef.current ? 1.75 : 1) * (speedFactorAt ? speedFactorAt(player.position.x, player.position.z) : 1);
       movement.multiplyScalar(movementSpeed * intensity * delta);
-      if (!canStandAt || canStandAt(player.position.x + movement.x, player.position.z + movement.z)) player.position.add(movement);
-      else if (canStandAt(player.position.x + movement.x, player.position.z)) player.position.x += movement.x;
-      else if (canStandAt(player.position.x, player.position.z + movement.z)) player.position.z += movement.z;
+      if (!canStandAt) player.position.add(movement);
+      else {
+        const landed = glideStep(player.position.x, player.position.z, movement.x, movement.z, canStandAt, glideSide.current);
+        glideSide.current = landed?.side ?? null;
+        if (landed) player.position.set(landed.x, player.position.y, landed.z);
+        // Boxed in: stand still rather than walk on the spot.
+        else movingRef.current = false;
+      }
+      // Wedged in a pocket, the glide can shuffle back and forth without getting anywhere:
+      // over each short window, too little ground covered means standing, not walking.
+      const stall = stallWindow.current, now = performance.now();
+      if (now - stall.at >= STALL_WINDOW_MS) {
+        const covered = Math.hypot(player.position.x - stall.x, player.position.z - stall.z);
+        stall.stalled = covered < movementSpeed * intensity * (STALL_WINDOW_MS / 1000) * STALL_PROGRESS_SHARE;
+        Object.assign(stall, { x: player.position.x, z: player.position.z, at: now });
+      }
+      if (stall.stalled) movingRef.current = false;
+    } else {
+      // Standing still starts a fresh window, so a new walk never begins marked as stalled.
+      Object.assign(stallWindow.current, { x: player.position.x, z: player.position.z, at: performance.now(), stalled: false });
     }
     player.position.x = THREE.MathUtils.clamp(player.position.x, bounds.minX, bounds.maxX);
     player.position.z = THREE.MathUtils.clamp(player.position.z, bounds.minZ, bounds.maxZ);
@@ -434,6 +462,7 @@ export function SharedThirdPersonPlayer({
       if (now - cameraObstacles.current.refreshedAt > 500) cameraObstacles.current = { boxes: collectCameraObstacleBoxes(scene, cameraObstacles.current.boxes), refreshedAt: now };
       const { boxes } = cameraObstacles.current;
       const fullReach = head.distanceTo(desiredCamera);
+      if (solidHeightAt) keepCameraOutOfGround(head, desiredCamera, solidHeightAt);
       pullCameraIn(head, desiredCamera, boxes);
       const follow = 1 - Math.pow(0.0001, delta);
       camera.position.lerp(desiredCamera, follow);

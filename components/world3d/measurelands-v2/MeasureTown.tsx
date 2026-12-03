@@ -4,6 +4,7 @@
 // timber-framed town, Level 4 the scholar town, Level 5 moonlit Measurelands and Level 6 the Academy
 // of Proportion. Same river, square, high street and clock tower every year: "my town grew".
 import * as THREE from "three";
+import type { CameraColumn } from "@/components/world3d/CameraObstacle";
 import { hash01 } from "@/components/world3d/three-build-utils";
 import { MEASURELANDS_LEVEL_3_DISTRICTS } from "@/lib/world3d/measurelands-level3-state";
 import type { RealmWorldGateState, RealmWorldState } from "@/lib/world3d/realm-world-state";
@@ -148,6 +149,8 @@ export function blockKind(i: number, j: number, s: Spec): BlockKind {
 /* ───────────── Physics: buildings and water block you; footpaths are a step up ───────────── */
 
 export type Rect = { minX: number; maxX: number; minZ: number; maxZ: number };
+/** Rough roof heights above the walls, for the follow camera's stand-in boxes. */
+const HOUSE_ROOF_H = 3, LANDMARK_ROOF_H = 6;
 export type Circle = [number, number, number];
 export function bridgeXs(s: Spec) {
   const out = [0];
@@ -168,12 +171,12 @@ export function makePhysics(s: Spec, rects: Rect[], circles: Circle[]) {
 
 /* ───────────── The builder: every static piece of the town baked into a few meshes ───────────── */
 
-export type Built = { geos: Map<string, THREE.BufferGeometry>; cloth: THREE.BufferGeometry; rects: Rect[]; circles: Circle[]; chimneys: V3[]; lamps: V3[]; gardens: V3[]; walkBlocks: [number, number][] };
+export type Built = { geos: Map<string, THREE.BufferGeometry>; cloth: THREE.BufferGeometry; rects: Rect[]; circles: Circle[]; cameraColumns: CameraColumn[]; chimneys: V3[]; lamps: V3[]; gardens: V3[]; walkBlocks: [number, number][] };
 const FLOWERS = ["flowerR", "flowerP", "flowerY", "flowerV", "flowerW"];
 const BANNER_COLOURS = ["#7c3aed", "#c2410c", "#0f766e", "#b91c1c", "#1d4ed8", "#a16207"];
 
 class TownBuilder {
-  bk = new Baker(); cloth = new ClothBuilder(); rects: Rect[] = []; circles: Circle[] = []; chimneys: V3[] = []; lamps: V3[] = []; gardens: V3[] = [];
+  bk = new Baker(); cloth = new ClothBuilder(); rects: Rect[] = []; circles: Circle[] = []; cameraColumns: CameraColumn[] = []; chimneys: V3[] = []; lamps: V3[] = []; gardens: V3[] = [];
   constructor(public s: Spec, public level: MeasureLevel) {}
 
   rect(cx: number, cz: number, w: number, d: number, ry: number, pad = 0.45) {
@@ -191,6 +194,8 @@ class TownBuilder {
     this.bk.add("trunk", new THREE.CylinderGeometry(0.18 * s, 0.3 * s, 3 * s, 6, 1, true).translate(x, y + 1.5 * s, z));
     const blobs: V3[] = [[0, 3.6, 0], [0.9, 3.1, 0.3], [-0.8, 3.2, -0.4], [0.2, 4.4, -0.2]];
     blobs.forEach(([bx, by, bz], k) => { const r = (k === 0 ? 1.6 : 1.15) * s * (0.9 + hash01(seed + k, 3.4) * 0.25); this.bk.add(leaf, new THREE.IcosahedronGeometry(r, detail).translate(x + bx * s, y + by * s, z + bz * s)); });
+    // The canopy, so the follow camera stops short of the leaves instead of passing into them.
+    this.cameraColumns.push({ x, z, w: 3.6 * s, d: 3.6 * s, h: 3.6 * s, y: y + 2 * s });
   }
   pine(x: number, y: number, z: number, s: number) {
     this.bk.add("trunk", cyl(0.2 * s, 0.25 * s, 1.6 * s, x, y + 0.8 * s, z, 6));
@@ -351,7 +356,10 @@ class TownBuilder {
       this.cloth.flag(v.x, v.y + 0.6, v.z, 1.2, 0.7, ry, BANNER_COLOURS[seed % BANNER_COLOURS.length]);
       this.bk.add("iron", cyl(0.04, 0.04, 1.4, v.x, v.y + 0.5, v.z, 4));
     }
-    if (opts.y == null) this.rect(cx, cz, w, d, ry);
+    if (opts.y == null) {
+      this.rect(cx, cz, w, d, ry);
+      this.cameraColumns.push({ x: cx, z: cz, w, d, ry, h: top + HOUSE_ROOF_H });
+    }
   }
 
   /* ── Blocks ── */
@@ -455,6 +463,7 @@ class TownBuilder {
     this.bk.add("iron", cyl(0.06, 0.06, 7, v.x, v.y + 3.5, v.z, 4));
     this.rect(cx, cz, w + 0.6, d + 0.6, face);
     this.rect(...xz(m, 0, d / 2 + 2.2), w, 1.2, face, 0.2);
+    this.cameraColumns.push({ x: cx, z: cz, w, d, ry: face, h: top + LANDMARK_ROOF_H });
     [[-1, 1], [1, 1]].forEach(([sx]) => this.tree(...xyz(m, sx * 10, SLAB, d / 2 + 4), 0.8, n + sx));
     this.edgeLamps(cx, cz);
   }
@@ -683,7 +692,7 @@ class TownBuilder {
       this.cloth.bunting([x, SLAB + 5, j * P + HALF - 0.6], [x, SLAB + 5, (j + 1) * P - HALF + 0.6], ["#f59e0b", "#7c3aed", "#ef4444", "#10b981"], 1.1);
     });
     const walkBlocks = blocksOf(s).filter(([i, j]) => ["square", "green", "high", "terrace", "cottages", "park"].includes(blockKind(i, j, s)) && Math.abs(i) <= 2 && j >= -3);
-    return { geos: this.bk.build(), cloth: this.cloth.build(), rects: this.rects, circles: this.circles, chimneys: this.chimneys, lamps: this.lamps, gardens: this.gardens, walkBlocks };
+    return { geos: this.bk.build(), cloth: this.cloth.build(), rects: this.rects, circles: this.circles, cameraColumns: this.cameraColumns, chimneys: this.chimneys, lamps: this.lamps, gardens: this.gardens, walkBlocks };
   }
 }
 

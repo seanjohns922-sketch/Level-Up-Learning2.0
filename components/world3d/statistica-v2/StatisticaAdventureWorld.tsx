@@ -9,6 +9,7 @@ import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "rea
 import * as THREE from "three";
 import RealmGuide from "@/components/world3d/RealmGuide";
 import { EMPTY_WORLD_LOOK_INPUT, EMPTY_WORLD_MOVE_INPUT, KeyboardWorldAction, SharedThirdPersonPlayer, WorldJoystick, WorldLookJoystick, type WorldInteractionTarget, type WorldLookInput, type WorldMoveInput } from "@/components/world3d/SharedWorldPlayer";
+import { CameraObstacleColumns } from "@/components/world3d/CameraObstacle";
 import { WorldHUD } from "@/components/world3d/WorldHUD";
 import { WorldInteractionPrompt } from "@/components/world3d/WorldInteractionPrompt";
 import { RealmWeekPicker } from "@/components/world3d/realm-v2/RealmWeekPicker";
@@ -187,7 +188,8 @@ export default function StatisticaAdventureWorld({ level, preview }: { level: Re
           <StatisticaValley plan={plan} weeks={countWeeksCleared(worldState)} victory={victory} shattering={false} found={found} onFind={find} standAt={standAt} onTapStone={tapStone} guide={guide} progress={progress} />
           {walking ? (
             <>
-              <SharedThirdPersonPlayer initialPosition={spawn} spawnTarget={spawn} moveInput={moveInput} lookInput={lookInput} bounds={BOUNDS} canStandAt={plan.physics.canStandAt} groundHeightAt={plan.physics.groundHeightAt} swimSurfaceAt={plan.physics.swimSurfaceAt}
+              <CameraObstacleColumns columns={plan.cameraColumns} />
+              <SharedThirdPersonPlayer initialPosition={spawn} spawnTarget={spawn} moveInput={moveInput} lookInput={lookInput} bounds={BOUNDS} canStandAt={plan.physics.canStandAt} groundHeightAt={plan.physics.groundHeightAt} swimSurfaceAt={plan.physics.swimSurfaceAt} solidHeightAt={plan.physics.solidHeightAt}
                 interactionTargets={targets} onNearestTargetId={setNearestId} initialYaw={arrival.yaw} initialPitch={arrival.pitch} cameraDistance={10} cameraTargetHeight={2.6} speed={8} positionRef={player} />
               <PlayerBlob player={player} height={plan.physics.groundHeightAt} />
               <LostDataFinder pieces={LOST_DATA.map((piece) => piece.at)} found={found} player={player} onFind={find} onNear={NO_NEAREST_PIECE} />

@@ -53,4 +53,16 @@ assert.match(heldKeys, /"blur", release/, "Leaving the window lets go of every k
 const player = await readFile(new URL("../components/world3d/SharedWorldPlayer.tsx", import.meta.url), "utf8");
 assert.match(player, /const keys = useHeldKeys\(\)/, "The walking explorer reads keys through useHeldKeys");
 
+// Walking: the explorer glides round posts and along walls, and stands still (not walking on the spot) when boxed in.
+const { glideStep } = await import("../lib/world3d/walk-step.ts");
+const post = (x, z) => Math.hypot(x, z) >= 2.6;
+const headOn = glideStep(0, 2.7, 0, -0.15, post);
+assert.ok(headOn && Math.hypot(headOn.x, headOn.z) >= 2.6 && headOn.x !== 0, "Walking straight at a post sidesteps round it");
+assert.equal(glideStep(0, 2.7, 0, -0.15, post, headOn.side).side, headOn.side, "A glide keeps to the same side, so it never flicks back and forth");
+const wall = (_x, z) => z > 0;
+const slide = glideStep(0, 0.1, -0.1, -0.1, wall);
+assert.ok(slide && slide.z > 0 && slide.x < 0, "Walking into a wall at an angle slides along it");
+assert.equal(glideStep(0, 0.1, 0, 0.1, (x, z) => Math.hypot(x, z - 0.1) < 0.01), null, "Boxed in, the step is refused so the explorer stands still");
+assert.deepEqual(glideStep(0, 0, 0, -0.1, (x, z) => z < -5), { x: 0, z: -0.1, side: null }, "An explorer already inside something can walk out");
+
 console.log("Realm world link audit passed.");

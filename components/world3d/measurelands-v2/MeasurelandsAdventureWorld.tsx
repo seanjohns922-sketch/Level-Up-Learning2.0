@@ -17,6 +17,7 @@ import {
   type WorldLookInput,
   type WorldMoveInput,
 } from "@/components/world3d/SharedWorldPlayer";
+import { CameraObstacleColumns } from "@/components/world3d/CameraObstacle";
 import { WorldHUD } from "@/components/world3d/WorldHUD";
 import RealmGuide from "@/components/world3d/RealmGuide";
 import { WorldInteractionPrompt } from "@/components/world3d/WorldInteractionPrompt";
@@ -180,6 +181,7 @@ export default function MeasurelandsAdventureWorld({ level, preview }: { level: 
           {walking ? (
             <>
               <LostToolPickup playerRef={playerRef} tools={LOST_TOOLS} found={hunt.found} onFind={hunt.find} />
+              <CameraObstacleColumns columns={built.cameraColumns} />
               <StaticMerge mergeKey="player" rigidOnly>
                 <SharedThirdPersonPlayer
                   initialPosition={spawn.position}

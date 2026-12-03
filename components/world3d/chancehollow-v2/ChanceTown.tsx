@@ -7,6 +7,7 @@
 import { useFrame } from "@react-three/fiber";
 import { useMemo, useRef } from "react";
 import * as THREE from "three";
+import type { CameraColumn } from "@/components/world3d/CameraObstacle";
 import StrongholdSeal from "@/components/world3d/StrongholdSeal";
 import { ProceduralStudentAvatar } from "@/components/world3d/SharedWorldPlayer";
 import { hash01 } from "@/components/world3d/three-build-utils";
@@ -106,7 +107,22 @@ export const boundsFor = () => ({ minX: -70, maxX: 80, minZ: -182, maxZ: 44 });
 
 /* ───────────── The plan: cottages, giant trees and treehouses, decided once per level ───────────── */
 
-export type Plan = { houses: House[]; giants: Giant[]; treehouses: Giant[]; blockers: [number, number, number][]; mill: { house: House; wheel: V3; ry: number } | null };
+export type Lantern = { x: number; z: number; ry: number; colour: string };
+export type Plan = { houses: House[]; giants: Giant[]; treehouses: Giant[]; lanterns: Lantern[]; blockers: [number, number, number][]; mill: { house: House; wheel: V3; ry: number } | null };
+
+/** Lantern posts stay this far from the spawn, so none stands right beside a student who has just arrived. */
+const LANTERN_SPAWN_CLEAR = 9;
+
+/** Lantern posts along the trail, alternating sides, just outside the edging stones. */
+function lanternPosts(level: ChanceLevel): Lantern[] {
+  const gap = LEVEL_SPECS[level].lanternGap, L = levelNum(level), out: Lantern[] = [];
+  for (let st = 2, k = 0; st < BRIDGE_S - 2; st += gap, k++) {
+    const { p, dir } = pointAt(PATH, st), side = k % 2 ? 1 : -1, x = p[0] - dir[1] * (PATH_HALF + 1.2) * side, z = p[1] + dir[0] * (PATH_HALF + 1.2) * side;
+    if (Math.abs(riverDist(x, z)) < RIVER.half + 1.5 || CLEARINGS.some((c) => Math.hypot(x - c.gate[0], z - c.gate[1]) < 7) || Math.hypot(x - SPAWN[0], z - SPAWN[2]) < LANTERN_SPAWN_CLEAR) continue;
+    out.push({ x, z, ry: Math.atan2(-dir[1] * side, dir[0] * side) + Math.PI, colour: L >= 5 && k % 3 === 0 ? "#f0a8ff" : "#ffc46b" });
+  }
+  return out;
+}
 
 /** Hamlet cottages sit round the back of the start green (south and west), never between the trail and the tower. */
 const HAMLET_ANGLES: Record<number, number[]> = { 3: [120, 165, 210], 4: [105, 140, 175, 210], 5: [95, 125, 155, 185, 215], 6: [90, 117, 144, 171, 198, 225] };
@@ -155,19 +171,31 @@ export function makePlan(level: ChanceLevel): Plan {
   const treehouses = row.slice(first, first + s.treehouses);
   treehouses.forEach((g) => { g.house = true; });
   giants.forEach((g) => blockers.push([g.x, g.z, 3.4 * g.s]));
-  return { houses, giants, treehouses, blockers, mill };
+  return { houses, giants, treehouses, lanterns: lanternPosts(level), blockers, mill };
 }
 export function usePlan(level: ChanceLevel) { return useMemo(() => makePlan(level), [level]); }
 
-/** Walkable test and ground height. The forest itself is the wall: you walk the path, the village and the clearings. */
 /** How far past the path, village and ledge edges you can wander onto the grass under the trees (clearings stay gated). */
 const WALK_MARGIN = 1.4;
+
+/** Rough heights for the follow camera's stand-in boxes: a storey, a roof and a giant's trunk at scale 1. */
+const STOREY_H = 3.6, ROOF_H = 4, GIANT_TRUNK_H = 14;
+
+/**
+ * The follow camera's stand-ins for the solid buildings and giant trunks (the village is merged
+ * into a few big meshes and the forest is instanced, so neither can stop the camera itself).
+ */
+export function chanceCameraColumns(level: ChanceLevel, plan: Plan): CameraColumn[] {
+  const H = LEVEL_SPECS[level].cliff;
+  const houses = [...plan.houses, ...(plan.mill ? [plan.mill.house] : [])].map((h) => ({ x: h.x, z: h.z, w: h.w, d: h.d, ry: h.ry, h: h.floors * STOREY_H + ROOF_H, y: terrainHeight(H, h.x, h.z) }));
+  const trunks = plan.giants.map((g) => ({ x: g.x, z: g.z, w: 3.4 * g.s, d: 3.4 * g.s, h: GIANT_TRUNK_H * g.s, y: terrainHeight(H, g.x, g.z) }));
+  return [...houses, ...trunks];
+}
 
 /**
  * Walkable test and ground height. Smooth to walk: only real solids collide (house walls, the
  * Lucky Tree's stone ring, the landmarks, gate pillars and giant trunks). Ferns, mushrooms, logs,
- * lanterns, flower beds and crates never block. The shared player already slides: if the full step
- * is blocked it tries the x-only, then the z-only step.
+ * flower beds and crates never block. The shared player glides round whatever is in the way.
  */
 export function makePhysics(level: ChanceLevel, plan: Plan) {
   const H = LEVEL_SPECS[level].cliff;
@@ -177,6 +205,8 @@ export function makePhysics(level: ChanceLevel, plan: Plan) {
     ...CLEARINGS.map((c, i): [number, number, number] => [c.x, c.z, i === 2 ? 6.3 : 5.2]),
     // Gate pillars either side of each gateway.
     ...CLEARINGS.flatMap((c): [number, number, number][] => [-1, 1].map((side) => [c.gate[0] + Math.cos(c.ry) * 4 * side, c.gate[1] - Math.sin(c.ry) * 4 * side, 1.4])),
+    // Lantern posts: slim, but solid, so the explorer walks round them rather than through them.
+    ...plan.lanterns.map((lantern): [number, number, number] => [lantern.x, lantern.z, 0.5]),
     // Giant trunks near enough to the walkable ground to matter: trunk only, not the canopy.
     ...plan.giants.filter((g) => walkDist(g.x, g.z) < WALK_MARGIN + 3 * g.s).map((g): [number, number, number] => [g.x, g.z, 2.1 * g.s]),
   ];
@@ -289,12 +319,7 @@ function StaticVillage({ level, plan, colours }: { level: ChanceLevel; plan: Pla
       const ux = (c.x - a.x) / d, uz = (c.z - a.z) / d;
       buildWalkway(b, [a.x + ux * 4.2 * a.s, th(a.x, a.z) - 0.3 + 9.25 * a.s, a.z + uz * 4.2 * a.s], [c.x - ux * 4.2 * c.s, th(c.x, c.z) - 0.3 + 9.25 * c.s, c.z - uz * 4.2 * c.s]);
     }
-    // Lantern posts along the trail, alternating sides, just outside the edging stones.
-    for (let st = 2, k = 0; st < BRIDGE_S - 2; st += s.lanternGap, k++) {
-      const { p, dir } = pointAt(PATH, st), side = k % 2 ? 1 : -1, x = p[0] - dir[1] * (PATH_HALF + 1.2) * side, z = p[1] + dir[0] * (PATH_HALF + 1.2) * side;
-      if (Math.abs(riverDist(x, z)) < RIVER.half + 1.5 || CLEARINGS.some((c) => Math.hypot(x - c.gate[0], z - c.gate[1]) < 7)) continue;
-      buildLanternPost(b, x, th(x, z), z, Math.atan2(-dir[1] * side, dir[0] * side) + Math.PI, L >= 5 && k % 3 === 0 ? "#f0a8ff" : "#ffc46b");
-    }
+    plan.lanterns.forEach((lantern) => buildLanternPost(b, lantern.x, th(lantern.x, lantern.z), lantern.z, lantern.ry, lantern.colour));
     buildBridge(b, NORTH_BRIDGE.z0, NORTH_BRIDGE.z1);
     // Week stops: a low ring of rune stones open at the gate, a few flowers and two crystals.
     CLEARINGS.forEach((c, ci) => {
@@ -476,17 +501,18 @@ export function ChanceHollowLevel({ level, plan, weeks, districts, goal, victory
     return out.map(([x, , z]) => [x, terrainHeight(H, x, z), z]);
   }, [H]);
   const lost = useMemo(() => lostDice(level), [level]);
+  // How thick each Fog band is: thinner where you are now, gone once a district is cleared.
   const bandState = (k: number) => {
-    if (k === 3) return victory ? 0 : 0.9 - Math.min(weeks, WEEKS) / WEEKS * 0.25;
+    if (k === 3) return victory ? 0 : 0.55 - Math.min(weeks, WEEKS) / WEEKS * 0.2;
     const d = districts[k];
-    if (!d) return 0.95;
-    return d.look === "completed" ? 0 : d.look === "current" ? 0.8 - d.progress * 0.5 : 0.95;
+    if (!d) return 0.55;
+    return d.look === "completed" ? 0 : d.look === "current" ? 0.4 - d.progress * 0.3 : 0.55;
   };
   const tower = citadelSize(L), castleAt: V3 = [0, H - 0.3, cliffFace(0) - tower.r + 1.2];
   return (
     <>
       <ChanceSky fog={1 - cleared} aurora={s.aurora} top={s.sky.top} horizon={s.sky.horizon} />
-      <HollowLights cleared={cleared} haze={s.haze} near={overview ? 120 : 45} far={overview ? 1100 : 560} />
+      <HollowLights cleared={cleared} haze={s.haze} near={overview ? 120 : 90} far={overview ? 1100 : 660} />
       <Terrain H={H} />
       <Paths H={H} />
       <RiverRing />

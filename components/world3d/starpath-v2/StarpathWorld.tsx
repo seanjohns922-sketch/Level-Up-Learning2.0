@@ -6,6 +6,7 @@
 import { useFrame } from "@react-three/fiber";
 import { useMemo, useRef } from "react";
 import * as THREE from "three";
+import { CameraObstacleColumns, type CameraColumn } from "@/components/world3d/CameraObstacle";
 import StrongholdSeal from "@/components/world3d/StrongholdSeal";
 import { ProceduralStudentAvatar } from "@/components/world3d/SharedWorldPlayer";
 import { hash01 } from "@/components/world3d/three-build-utils";
@@ -181,10 +182,18 @@ export function makeLayout(s: Spec): Layout {
 /* ───────────── Baking the whole static world for a level ───────────── */
 
 type Obstacle = [number, number, number];
+/** Rough heights for the follow camera's stand-in boxes: a cottage at scale 1, and a district landmark. */
+const COTTAGE_H = 7;
+const LANDMARK_H = 16;
 function slotFree(a: number, gaps: number[], half: number) { return gaps.every((g) => Math.abs(Math.atan2(Math.sin(a - g), Math.cos(a - g))) > half); }
 
 export function bakeLevel(s: Spec, L: Layout) {
-  const b = new Baker(), obstacles: Obstacle[] = [];
+  const b = new Baker(), obstacles: Obstacle[] = [], cameraColumns: CameraColumn[] = [];
+  /** A building: solid to walk into, and the follow camera stops in front of it. */
+  const building = (p: V3, r: number, h: number) => {
+    obstacles.push([p[0], p[2], r]);
+    cameraColumns.push({ x: p[0], z: p[2], w: r * 1.6, d: r * 1.6, h, y: p[1] });
+  };
   const faceIn = (a: number) => Math.atan2(-Math.cos(a), -Math.sin(a));
   const [h0, h1] = s.towerH;
   L.islands.forEach((isl, idx) => {
@@ -246,9 +255,9 @@ export function bakeLevel(s: Spec, L: Layout) {
         const p: V3 = [at[0] + Math.cos(a) * ringR, at[1], at[2] + Math.sin(a) * ringR], seed = idx * 31 + q;
         placed.push(a);
         const roll = hash01(seed, 221);
-        if (roll < s.spires * 0.5 && plaza) { bakeCrystalSpire(b, p, h1 * 1.1, a); obstacles.push([p[0], p[2], 2.9]); }
-        else if (roll < s.towerShare) { bakeTower(b, p, h0 + (h1 - h0) * hash01(seed, 222), 1, faceIn(a), seed); obstacles.push([p[0], p[2], 2.6]); }
-        else { bakeCottage(b, p, 1 + s.g * 0.05, faceIn(a), seed); obstacles.push([p[0], p[2], 3 + s.g * 0.15]); }
+        if (roll < s.spires * 0.5 && plaza) { bakeCrystalSpire(b, p, h1 * 1.1, a); building(p, 2.9, h1 * 1.1); }
+        else if (roll < s.towerShare) { const th = h0 + (h1 - h0) * hash01(seed, 222); bakeTower(b, p, th, 1, faceIn(a), seed); building(p, 2.6, th); }
+        else { const sc = 1 + s.g * 0.05; bakeCottage(b, p, sc, faceIn(a), seed); building(p, 3 + s.g * 0.15, COTTAGE_H * sc); }
         // A tree and crystals between houses.
         const ta = a + Math.PI / n;
         if (slotFree(ta, gaps, gapHalf(4.6) + 0.2)) {
@@ -279,7 +288,7 @@ export function bakeLevel(s: Spec, L: Layout) {
       if (s.telescopes) [0.9, 2.4].forEach((a, q) => { const p: V3 = [Math.cos(a) * (r - 6.6), 0, Math.sin(a) * (r - 6.6)]; if (slotFree(a, gaps, 0.5)) { bakeTelescope(b, p, -a + q); obstacles.push([p[0], p[2], 0.7]); } });
       if (s.arch && !s.trail) {
         const zN = -(r - 2.2);
-        [-1, 1].forEach((sx) => { bakeCrystalSpire(b, [sx * 6.4, 0, zN], 14 + s.g, 0); obstacles.push([sx * 6.4, zN, 2.9]); });
+        [-1, 1].forEach((sx) => { bakeCrystalSpire(b, [sx * 6.4, 0, zN], 14 + s.g, 0); building([sx * 6.4, 0, zN], 2.9, 14 + s.g); });
         b.add("spire", new THREE.TorusGeometry(6.4, 0.7, 6, 32, Math.PI), [0, 15.2 + s.g, zN], [0, 0, 0], [1, 0.8, 1]);
         b.add("gold", new THREE.TorusGeometry(6.4, 0.18, 4, 32, Math.PI), [0, 15.2 + s.g, zN + 0.75], [0, 0, 0], [1, 0.8, 1]);
         b.add("crystalIce", new THREE.OctahedronGeometry(1.2, 0), [0, 20.6 + s.g, zN], [0, 0, 0], [1, 1.6, 1]);
@@ -311,7 +320,7 @@ export function bakeLevel(s: Spec, L: Layout) {
       bakeSkiff(b, [at[0] - r - 2.6, at[1] - 0.2, at[2] + 2.5], Math.PI - 0.2);
     }
     if (isl.kind === "mid") {
-      bakeTower(b, L.beacon, 10 + s.g * 1.6, 1.15, Math.PI / 2, 3); obstacles.push([L.beacon[0], L.beacon[2], 2.9]);
+      bakeTower(b, L.beacon, 10 + s.g * 1.6, 1.15, Math.PI / 2, 3); building(L.beacon, 2.9, 10 + s.g * 1.6);
       bakeStarInlay(b, at, 4.5, 8);
       for (let q = 0; q < 6; q++) {
         const a = (q / 6) * Math.PI * 2 + 0.5;
@@ -323,10 +332,10 @@ export function bakeLevel(s: Spec, L: Layout) {
     if (isl.kind === "district") {
       // Telescopes looking at the sky near the landmark.
       if (s.telescopes) { const a = (isl.d ?? 0) * 1.3 + 2.2; if (slotFree(a, gaps, 0.6)) { const p: V3 = [at[0] + Math.cos(a) * rp, at[1], at[2] + Math.sin(a) * rp]; bakeTelescope(b, p, a); obstacles.push([p[0], p[2], 0.7]); } }
-      obstacles.push([at[0], at[2], 5.4]);
+      building(at, 5.4, LANDMARK_H);
     }
     if (isl.kind === "plaza") obstacles.push([0, 0, 3.6], [L.signpost[0], L.signpost[2], 0.9]);
-    if (isl.kind === "finale") obstacles.push([at[0], at[2], isl.r * 0.62]);
+    if (isl.kind === "finale") building(at, isl.r * 0.62, LANDMARK_H * 2);
   });
   L.trams.forEach(([a, c]) => { obstacles.push([a[0], a[2], 1.3], [c[0], c[2], 1.3]); bakeTramLine(b, a, c, 13 + s.g); });
   // Static parts of the gates, landmarks, bounce pads and signpost share the level's materials (no extra draw calls).
@@ -347,7 +356,7 @@ export function bakeLevel(s: Spec, L: Layout) {
     const fz = L.finale.at[2] + L.finale.r - 0.5;
     for (let q = 1; q <= 2; q++) b.add(s.g ? "glass" : "sand", new THREE.CylinderGeometry(0.6, 0.5, 0.22, 7), [last[0] * (1 - q / 3), last[1] + (L.finale.at[1] - last[1]) * (q / 3), last[2] + (fz - last[2]) * (q / 3)], [0, q, 0]);
   }
-  return { geos: b.build(PLANAR), obstacles };
+  return { geos: b.build(PLANAR), obstacles, cameraColumns };
 }
 
 export function useLevel(level: StarLevel) {
@@ -357,14 +366,18 @@ export function useLevel(level: StarLevel) {
   }, [level]);
 }
 
+/** How far (metres) a bridge's walkable deck reaches past each end onto its island. */
+const BRIDGE_OVERLAP = 1.5;
+
 /** Walkable test and ground height: islands, bridges, minus houses and landmarks. */
 export function makePhysics(L: Layout, obstacles: Obstacle[]) {
   const walk = L.islands.filter((i) => i.kind !== "decor");
   const onBridge = (x: number, z: number) => {
     for (const br of L.bridges) {
       const dx = br.pb[0] - br.pa[0], dz = br.pb[2] - br.pa[2], len2 = dx * dx + dz * dz;
-      const t = ((x - br.pa[0]) * dx + (z - br.pa[2]) * dz) / len2;
-      if (t < -0.02 || t > 1.02) continue;
+      const t = ((x - br.pa[0]) * dx + (z - br.pa[2]) * dz) / len2, overlap = BRIDGE_OVERLAP / Math.sqrt(len2);
+      // Each end runs a little onto its island, so there is no gap to stall in where deck meets ground.
+      if (t < -overlap || t > 1 + overlap) continue;
       const px = br.pa[0] + dx * t, pz = br.pa[2] + dz * t;
       if (Math.hypot(x - px, z - pz) < br.w / 2 - 0.45) return br.pa[1] + (br.pb[1] - br.pa[1]) * THREE.MathUtils.clamp(t, 0, 1);
     }
@@ -548,6 +561,7 @@ export function StarpathLevel({ level, data, progress, shattering, found, onFind
   return (
     <>
       <StarSky fog={1 - cleared} aurora={s.aurora} />
+      {s.trail ? null : <CameraObstacleColumns columns={data.cameraColumns} />}
       <StarLights cleared={cleared} />
       <CloudSea fog={1 - cleared} />
       <CloudPuffs spots={puffs} opacity={s.trail ? 0.22 : 0.38} />

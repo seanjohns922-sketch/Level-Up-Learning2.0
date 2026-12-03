@@ -56,3 +56,25 @@ export function pullCameraIn(head: THREE.Vector3, camera: THREE.Vector3, boxes: 
   if (nearest >= distance) return camera;
   return camera.copy(head).addScaledVector(ray.direction, Math.max(MIN_CAMERA_DISTANCE, nearest));
 }
+
+/** Points tested along the line from the explorer to the camera, and the gap kept above the ground. */
+const GROUND_SAMPLES = 10;
+const GROUND_GAP = 1;
+const groundProbe = new THREE.Vector3();
+
+/**
+ * Moves `camera` (in place) toward `head` until the whole line between them stays above
+ * `solidHeightAt` (the height of solid ground, cliffs included), so the camera never ends up
+ * inside a cliff or hillside the explorer has their back to.
+ */
+export function keepCameraOutOfGround(head: THREE.Vector3, camera: THREE.Vector3, solidHeightAt: (x: number, z: number) => number) {
+  const distance = head.distanceTo(camera);
+  if (distance <= MIN_CAMERA_DISTANCE) return camera;
+  for (let k = 1; k <= GROUND_SAMPLES; k++) {
+    groundProbe.lerpVectors(head, camera, k / GROUND_SAMPLES);
+    if (groundProbe.y >= solidHeightAt(groundProbe.x, groundProbe.z) + GROUND_GAP) continue;
+    const keep = Math.max(MIN_CAMERA_DISTANCE / distance, (k - 1) / GROUND_SAMPLES);
+    return camera.lerpVectors(head, camera, keep);
+  }
+  return camera;
+}

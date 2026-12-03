@@ -18,6 +18,7 @@ import {
   type WorldLookInput,
   type WorldMoveInput,
 } from "@/components/world3d/SharedWorldPlayer";
+import { CameraObstacleColumns } from "@/components/world3d/CameraObstacle";
 import { WorldHUD } from "@/components/world3d/WorldHUD";
 import { WorldInteractionPrompt } from "@/components/world3d/WorldInteractionPrompt";
 import { getNumberNexusLevelTheme } from "@/lib/number-nexus-visuals";
@@ -27,13 +28,16 @@ import type { RealmWorldGateState, RealmWorldState } from "@/lib/world3d/realm-w
 import { POWER_UP_TYPES } from "./NexusCityLife";
 import {
   FINALE_DISTRICT, GRID_DISTRICTS, GRID_SPAWN, LEVEL_SPECS, NEXUS_LEVELS, NexusLevelCity, TRAIL12, WEEKS,
-  besideGate, gridBounds, gridGate, makeGridPhysics, powerUpSpots, useGridTowers, wayTarget, weeksBannerLabel,
+  besideGate, gridBounds, gridCameraColumns, gridGate, makeGridPhysics, powerUpSpots, useGridTowers, wayTarget, weeksBannerLabel,
   type CityProgress, type NexusLevel, type WayGoal,
 } from "./NexusGridCity";
+import type { V3 } from "./NexusKit";
 import type { StoneLook } from "./NexusWorlds";
 
 const REALM_NAME = "Number Nexus";
 const GATE_REACH = 9;
+/** The plaza lane a new arrival walks up when there is no goal to lead to: clear of the monument. */
+const SPAWN_LANE_X = 4.5;
 const STATUS_TEXT: Record<RealmWorldGateState, string> = { completed: "COMPLETED", current: "CURRENT", available: "AVAILABLE", locked: "LOCKED" };
 const STONE_LOOK: Record<RealmWorldGateState, StoneLook> = { completed: "done", current: "current", available: "open", locked: "locked" };
 
@@ -88,10 +92,16 @@ function cityProgress(link: RealmWorldLink, goal: WayGoal | null, standAt: numbe
   };
 }
 
-/** Where the explorer starts: beside the gate they left from (facing the next goal), or in the plaza. */
+/**
+ * Where the explorer starts: beside the gate they left from (facing the next goal), or at the
+ * plaza's south edge in the lane that leads to the next goal, so the first steps miss the monument.
+ */
 function startPose(arrivedFromId: string | null, goal: WayGoal | null) {
   const index = GRID_DISTRICTS.findIndex((grid) => grid.id === arrivedFromId);
-  if (index < 0) return { position: GRID_SPAWN, yaw: 0 };
+  if (index < 0) {
+    const lane = wayTarget(goal)?.path[0]?.[0] || SPAWN_LANE_X;
+    return { position: [lane, GRID_SPAWN[1], GRID_SPAWN[2]] as V3, yaw: 0 };
+  }
   const position = besideGate(index);
   const look = wayTarget(goal)?.at ?? gridGate(index).at;
   return { position, yaw: Math.atan2(-(look[0] - position[0]), -(look[2] - position[2])) };
@@ -154,6 +164,7 @@ export default function NumberNexusAdventureWorld({ level, preview }: { level: R
 
   const towers = useGridTowers(nexusLevel);
   const physics = useMemo(() => makeGridPhysics(nexusLevel, towers), [nexusLevel, towers]);
+  const cameraColumns = useMemo(() => gridCameraColumns(towers), [towers]);
   const bounds = useMemo(() => gridBounds(spec), [spec]);
   const targets = useMemo(() => GRID_DISTRICTS.map((grid, index) => ({ id: grid.id, position: gridGate(index).at, distance: GATE_REACH })), []);
 
@@ -212,23 +223,26 @@ export default function NumberNexusAdventureWorld({ level, preview }: { level: R
           {trail ? (
             <OrbitControls target={camera.target ?? undefined} maxPolarAngle={1.5} minDistance={2} maxDistance={360} enablePan={false} />
           ) : (
-            <SharedThirdPersonPlayer
-              initialPosition={pose.position}
-              initialYaw={pose.yaw}
-              initialPitch={-0.16}
-              moveInput={moveInput}
-              lookInput={lookInput}
-              movementEnabled={!pickerDistrict}
-              bounds={bounds}
-              canStandAt={physics.canStandAt}
-              groundHeightAt={physics.groundHeightAt}
-              interactionTargets={targets}
-              onNearestTargetId={setNearestId}
-              cameraDistance={12}
-              cameraTargetHeight={3}
-              speed={9}
-              positionRef={player}
-            />
+            <>
+              <CameraObstacleColumns columns={cameraColumns} />
+              <SharedThirdPersonPlayer
+                initialPosition={pose.position}
+                initialYaw={pose.yaw}
+                initialPitch={-0.16}
+                moveInput={moveInput}
+                lookInput={lookInput}
+                movementEnabled={!pickerDistrict}
+                bounds={bounds}
+                canStandAt={physics.canStandAt}
+                groundHeightAt={physics.groundHeightAt}
+                interactionTargets={targets}
+                onNearestTargetId={setNearestId}
+                cameraDistance={12}
+                cameraTargetHeight={3}
+                speed={9}
+                positionRef={player}
+              />
+            </>
           )}
           <EffectComposer>
             <Bloom intensity={0.9} luminanceThreshold={0.5} luminanceSmoothing={0.3} mipmapBlur radius={0.7} levels={6} />

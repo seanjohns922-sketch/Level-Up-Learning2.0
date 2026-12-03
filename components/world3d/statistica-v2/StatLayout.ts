@@ -427,7 +427,14 @@ export function insideBox(b: Box2, x: number, z: number, pad = 0) {
   return Math.abs(lx) < b.w / 2 + pad && Math.abs(lz) < b.d / 2 + pad;
 }
 
-export type Physics = { canStandAt: (x: number, z: number) => boolean; groundHeightAt: (x: number, z: number) => number; swimSurfaceAt: (x: number, z: number) => number | null };
+export type Physics = {
+  canStandAt: (x: number, z: number) => boolean; groundHeightAt: (x: number, z: number) => number; swimSurfaceAt: (x: number, z: number) => number | null;
+  /** Solid ground for the follow camera: the floor inside the valley, the cliff top beyond its walls. */
+  solidHeightAt: (x: number, z: number) => number;
+};
+/** How far past a shelf's edge its front wall reaches. */
+const SHELF_WALL = 1.2;
+
 export function makePhysics(s: Spec, t: Terrain, boxes: Box2[], circles: [number, number, number][]): Physics {
   const bridges = bridgesFor(s);
   const deck = (x: number, z: number) => {
@@ -447,7 +454,13 @@ export function makePhysics(s: Spec, t: Terrain, boxes: Box2[], circles: [number
     return !circles.some(([cx0, cz0, r]) => Math.hypot(x - cx0, z - cz0) < r);
   };
   const swimSurfaceAt = (x: number, z: number) => (deck(x, z) === null && groundAt(t, x, z) < WATER_Y - 0.15 ? WATER_Y : null);
-  return { canStandAt, groundHeightAt, swimSurfaceAt };
+  // Shelves count right out to their front walls (the walkable floor slopes away just before them).
+  const shelfAt = (x: number, z: number) => {
+    const e = wallDist(x, z), side = sideOf(x, z);
+    return t.shelves.reduce((top, sh) => (sh.side === side && z >= sh.z0 && z <= sh.z1 && e <= sh.w + SHELF_WALL ? Math.max(top, sh.h) : top), -Infinity);
+  };
+  const solidHeightAt = (x: number, z: number) => (wallDist(x, z) < 0 ? rimHeight(z, sideOf(x, z)) : Math.max(groundHeightAt(x, z), shelfAt(x, z)));
+  return { canStandAt, groundHeightAt, swimSurfaceAt, solidHeightAt };
 }
 
 /** Small deterministic jitter used by the builders. */

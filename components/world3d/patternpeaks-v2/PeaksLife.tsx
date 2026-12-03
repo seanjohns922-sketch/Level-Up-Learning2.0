@@ -251,6 +251,9 @@ function inCarve(x: number, z: number) { return CARVES.some((c) => carveAt(c, x,
 const FOG_BOX: [number, number, number, number][] = [[-96, 40, -6, 112], [20, 92, -6, 60], [-40, 40, -160, -12], [24, 94, -240, -136], [-96, -14, -240, -140]];
 /** Wisps and low haze over each district. A district's Fog thins while you work on it and is gone once
  *  its weeks are done. Two layers per district: big soft banks and smaller drifting wisps. */
+/** How thick the Fog's wisps are at full strength: enough to read as the Fog, light enough to see the hall through. */
+const WISP_BIG_OPACITY = 0.16, WISP_SMALL_OPACITY = 0.2;
+
 export function FogWisps({ density }: { density: number[] }) {
   const m = usePeaksMats();
   const regions = useMemo(() => FOG_BOX.map(([x0, x1, z0, z1], r) => {
@@ -270,12 +273,12 @@ export function FogWisps({ density }: { density: number[] }) {
     shown.current[r] = THREE.MathUtils.damp(shown.current[r], density[r], 1.6, delta);
     const g = groups.current[r]; if (g) { g.visible = shown.current[r] > 0.02; g.position.x = Math.sin(clock.elapsedTime * 0.08 + r) * 3; g.position.z = Math.cos(clock.elapsedTime * 0.06 + r) * 3; }
     const a = mats.current[r * 2], b = mats.current[r * 2 + 1];
-    if (a) a.opacity = shown.current[r] * 0.26; if (b) b.opacity = shown.current[r] * (0.32 + Math.sin(clock.elapsedTime * 0.7 + r) * 0.06);
+    if (a) a.opacity = shown.current[r] * WISP_BIG_OPACITY; if (b) b.opacity = shown.current[r] * (WISP_SMALL_OPACITY + Math.sin(clock.elapsedTime * 0.7 + r) * 0.04);
   }));
   return <>{regions.map((g, r) => (
     <group key={r} ref={(x) => { groups.current[r] = x; }}>
-      <points geometry={g.big} frustumCulled={false}><pointsMaterial ref={(x) => { mats.current[r * 2] = x; }} map={m.tex.dot} size={16} sizeAttenuation color="#8b6cf0" transparent opacity={0.26} depthWrite={false} /></points>
-      <points geometry={g.small} frustumCulled={false}><pointsMaterial ref={(x) => { mats.current[r * 2 + 1] = x; }} map={m.tex.dot} size={5.5} sizeAttenuation color="#c4b5fd" transparent opacity={0.32} depthWrite={false} /></points>
+      <points geometry={g.big} frustumCulled={false}><pointsMaterial ref={(x) => { mats.current[r * 2] = x; }} map={m.tex.dot} size={16} sizeAttenuation color="#8b6cf0" transparent opacity={WISP_BIG_OPACITY} depthWrite={false} /></points>
+      <points geometry={g.small} frustumCulled={false}><pointsMaterial ref={(x) => { mats.current[r * 2 + 1] = x; }} map={m.tex.dot} size={5.5} sizeAttenuation color="#c4b5fd" transparent opacity={WISP_SMALL_OPACITY} depthWrite={false} /></points>
     </group>
   ))}</>;
 }

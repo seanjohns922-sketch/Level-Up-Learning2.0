@@ -8,6 +8,7 @@
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
+import type { CameraColumn } from "@/components/world3d/CameraObstacle";
 import StrongholdSeal from "@/components/world3d/StrongholdSeal";
 import { hash01 } from "@/components/world3d/three-build-utils";
 import { FogGuardian } from "@/components/world3d/nexus-v2/NexusWorlds";
@@ -313,7 +314,7 @@ export function makePhysics(level: PeaksLevel, homes: Home[]) {
   const door = doorObstacles(s.gate);
   circles.push(...door.circles);
   // The hall's walls: ledges, stairs and doors along them are scenery.
-  const rects: [number, number, number, number][] = [[MILL.at[0] - 2.2, 100, MILL.at[2] - 11, MILL.at[2] + 11], ...cliffs.rects, ...door.rects, [-36, -30.5, -139, -29], [30.5, 36, -139, -29]];
+  const rects: [number, number, number, number][] = [[MILL.at[0] - 2.2, 100, MILL.at[2] - 11, MILL.at[2] + 11], ...cliffs.rects, ...door.rects, ...HALL_WALLS];
   if (s.gate === "mine") rects.push([-8.5, -3.9, -31, -12], [3.9, 8.5, -31, -12]);
   const canStandAt = (x: number, z: number) => {
     if (isSteep(x, z)) return false;
@@ -323,6 +324,32 @@ export function makePhysics(level: PeaksLevel, homes: Home[]) {
   return { canStandAt, groundHeightAt: (x: number, z: number) => walkHeight(x, z) + 0.05 };
 }
 export const WALK_BOUNDS = { minX: -100, maxX: 100, minZ: -248, maxZ: 110 };
+
+/** The Great Hall's side walls (x0, x1, z0, z1). */
+const HALL_WALLS: [number, number, number, number][] = [[-36, -30.5, -139, -29], [30.5, 36, -139, -29]];
+/** Rough heights for the follow camera's stand-in boxes: hall pillars and walls reach the roof; cliff homes are a few storeys. */
+const HALL_H = 40, CLIFF_HOME_H = 12;
+/** Cliff-town footprints at least this wide are homes (smaller ones are posts and obelisk bases). */
+const CLIFF_HOME_MIN_R = 2;
+
+/**
+ * The follow camera's stand-ins for the hall's pillars and walls and the cliff-town homes,
+ * which are merged into a few big meshes and so can't stop the camera themselves.
+ */
+export function peaksCameraColumns(level: PeaksLevel): CameraColumn[] {
+  const s = LEVEL_SPECS[level], cliffs = cliffPlan(s);
+  const side = s.pillars === "timber" ? 1.2 : pillarSize(s.pillars);
+  const fromRect = ([x0, x1, z0, z1]: readonly number[], h: number): CameraColumn => {
+    const x = (x0 + x1) / 2, z = (z0 + z1) / 2;
+    return { x, z, w: x1 - x0, d: z1 - z0, h, y: walkHeight(x, z) };
+  };
+  return [
+    ...PILLAR_Z.flatMap((z) => PILLAR_X.map((x) => ({ x, z, w: side, d: side, h: HALL_H, y: walkHeight(x, z) }))),
+    ...HALL_WALLS.map((wall) => fromRect(wall, HALL_H)),
+    ...cliffs.rects.map((home) => fromRect(home, CLIFF_HOME_H)),
+    ...cliffs.circles.filter(([, , r]) => r >= CLIFF_HOME_MIN_R).map(([x, z, r]) => ({ x, z, w: r * 1.6, d: r * 1.6, h: CLIFF_HOME_H, y: walkHeight(x, z) })),
+  ];
+}
 const ARCH_SPAN = [4.6, 4.2, 6.4, 4.4, 5.6];
 
 /** While walking, landmarks deep in the mountain are only drawn when the camera is near (iPad draw-call budget). */

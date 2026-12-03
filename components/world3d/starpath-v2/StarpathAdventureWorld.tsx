@@ -61,6 +61,18 @@ function spawnBeside(layout: Layout, districtIndex: number, goal: StarProgress["
   return { position, yaw: Math.atan2(position[0] - look[0], position[2] - look[2]) };
 }
 
+/** How far along the star trail a new arrival faces: far enough to point down the trail, not at the plaza's middle. */
+const TRAIL_LOOK_AHEAD = 6;
+
+/** A new arrival on the plaza faces along the star trail towards this week's gate, so the first steps follow it. */
+function spawnYaw(layout: Layout, goal: StarProgress["goal"]) {
+  if (goal == null) return 0;
+  const [x, , z] = layout.spawn;
+  const ahead = routeTo(layout, goal).find((point) => Math.hypot(point[0] - x, point[2] - z) >= TRAIL_LOOK_AHEAD);
+  // The player walks along (-sin yaw, -cos yaw).
+  return ahead ? Math.atan2(x - ahead[0], z - ahead[2]) : 0;
+}
+
 function huntKey(level: RealmLevelId) {
   return `reliq:realm-hunt:v1:space:${level}`;
 }
@@ -141,7 +153,8 @@ export default function StarpathAdventureWorld({ level, preview }: { level: Real
   // Captured once: the player starts here and then walks freely, even as progress refreshes.
   const [start] = useState(() => {
     const index = link.arrivedFrom ? worldState.districts.findIndex((district) => district.id === link.arrivedFrom?.id) : -1;
-    return index >= 0 && !trail ? spawnBeside(layout, index, progress.goal) : { position: layout.spawn, yaw: 0 };
+    if (trail) return { position: layout.spawn, yaw: 0 };
+    return index >= 0 ? spawnBeside(layout, index, progress.goal) : { position: layout.spawn, yaw: spawnYaw(layout, progress.goal) };
   });
 
   const [moveInput, setMoveInput] = useState<WorldMoveInput>(EMPTY_WORLD_MOVE_INPUT);

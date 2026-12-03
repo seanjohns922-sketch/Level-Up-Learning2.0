@@ -10,6 +10,7 @@ import * as THREE from "three";
 import { getChanceHollow3DVisuals } from "@/components/world3d/ChanceHollowEnvironment";
 import RealmGuide from "@/components/world3d/RealmGuide";
 import { EMPTY_WORLD_LOOK_INPUT, EMPTY_WORLD_MOVE_INPUT, KeyboardWorldAction, SharedThirdPersonPlayer, WorldJoystick, WorldLookJoystick, type WorldLookInput, type WorldMoveInput } from "@/components/world3d/SharedWorldPlayer";
+import { CameraObstacleColumns } from "@/components/world3d/CameraObstacle";
 import { WorldHUD } from "@/components/world3d/WorldHUD";
 import { WorldInteractionPrompt } from "@/components/world3d/WorldInteractionPrompt";
 import { RealmWeekPicker } from "@/components/world3d/realm-v2/RealmWeekPicker";
@@ -19,7 +20,7 @@ import { getChanceHollowWorldState } from "@/lib/world3d/chance-hollow-world-sta
 import type { RealmWorldGateState, RealmWorldState } from "@/lib/world3d/realm-world-state";
 import type { V3 } from "./ChanceKit";
 import {
-  CH_LEVELS, CLEARINGS, ChanceHollowLevel, LEDGE, LEVEL_SPECS, LOST_DICE_SPOTS, SEAL_GOAL, SPAWN, SPAWN_YAW, boundsFor, districtGoal, gateTarget, makePhysics, toDistricts, usePlan,
+  CH_LEVELS, CLEARINGS, ChanceHollowLevel, LEDGE, LEVEL_SPECS, LOST_DICE_SPOTS, SEAL_GOAL, SPAWN, SPAWN_YAW, boundsFor, chanceCameraColumns, districtGoal, gateTarget, makePhysics, toDistricts, usePlan,
   type ChanceLevel, type DistrictView, type Goal,
 } from "./ChanceTown";
 
@@ -89,6 +90,7 @@ export default function ChanceHollowAdventureWorld({ level, preview }: { level: 
 
   const plan = usePlan(chanceLevel);
   const physics = useMemo(() => makePhysics(chanceLevel, plan), [chanceLevel, plan]);
+  const cameraColumns = useMemo(() => chanceCameraColumns(chanceLevel, plan), [chanceLevel, plan]);
   const districts = useMemo(() => districtViews(worldState), [worldState]);
   // Read by the player every step, so a progress refresh opens gates without rebuilding the physics.
   const lockedRef = useRef<boolean[]>([]);
@@ -148,6 +150,7 @@ export default function ChanceHollowAdventureWorld({ level, preview }: { level: 
         <Suspense fallback={null}>
           <Reflections />
           <ChanceHollowLevel level={chanceLevel} plan={plan} weeks={link.weeksCleared} districts={districts} goal={goal} victory={victory} found={hunt.found} playerRef={playerRef} onFind={onFind} />
+          <CameraObstacleColumns columns={cameraColumns} />
           <SharedThirdPersonPlayer initialPosition={start.at} initialYaw={start.yaw} initialPitch={0.14} moveInput={moveInput} lookInput={lookInput} movementEnabled={!pickerDistrict}
             bounds={boundsFor()} canStandAt={canStandAt} groundHeightAt={physics.groundHeightAt} interactionTargets={targets} onNearestTargetId={setNearestId}
             positionRef={playerRef} cameraDistance={10.5} cameraTargetHeight={3.6} speed={8} />
