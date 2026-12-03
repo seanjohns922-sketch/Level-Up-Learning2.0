@@ -238,7 +238,7 @@ export default function TeacherDashboardPage() {
     requestedClassId: string | null = null,
     requestedSchoolId: string | null = null,
   ) {
-    if (fetchingRef.current) return;
+    if (!classLoadsActiveRef.current || fetchingRef.current) return;
     fetchingRef.current = true;
     console.log("[TeacherDashboard] loadClasses()");
 
@@ -252,6 +252,7 @@ export default function TeacherDashboardPage() {
           `/api/school/${requestedSchoolId}/class-access?classId=${encodeURIComponent(requestedClassId)}`,
           { cache: "no-store" },
         );
+        if (!classLoadsActiveRef.current) return;
         if (!accessResponse.ok) {
           window.location.replace("/teacher/dashboard");
           return;
@@ -265,10 +266,12 @@ export default function TeacherDashboardPage() {
       classQuery = requestedClassId
         ? classQuery.eq("id", requestedClassId)
         : classQuery.or(classScopeFilter(teacherId, await schoolAdminSchoolIds(teacherId)));
+      if (!classLoadsActiveRef.current) return;
       const { data: cls, error: clsErr } = await classQuery.order(
         "created_at",
         { ascending: false },
       );
+      if (!classLoadsActiveRef.current) return;
 
       console.log(
         "[TeacherDashboard] classes loaded:",

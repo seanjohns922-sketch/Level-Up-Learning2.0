@@ -5,8 +5,9 @@ import ts from 'typescript';
 // Exercise the actual page loader with controlled network completion order.
 const source = fs.readFileSync('app/teacher/dashboard/page.tsx', 'utf8');
 const ast = ts.createSourceFile('page.tsx', source, ts.ScriptTarget.Latest, true);
-let loader, lifecycle;
+let loader, lifecycle, classListLoader;
 function find(node) {
+  if (ts.isFunctionDeclaration(node) && node.name?.text === 'loadClasses') classListLoader = node.getText(ast);
   if (ts.isFunctionDeclaration(node) && node.name?.text === 'loadClassData') loader = node.getText(ast);
   if (ts.isCallExpression(node) && node.expression.getText(ast) === 'useEffect' && node.arguments[0]?.getText(ast).includes('classLoadsActiveRef.current = true')) lifecycle = node.arguments[0].getText(ast);
   ts.forEachChild(node, find);
@@ -351,3 +352,95 @@ assert.equal(refreshEffects.length, 2, 'Both dashboard refresh effects are exerc
   assert.equal(timers.size, 0, 'Poll timer is removed');
 }
 console.log('PASS dashboard hidden-tab pause, return refresh, current class selection and listener cleanup.');
+
+// The initial class shell has separate awaits for preview access, school scope,
+// and class rows. Exercise its real body, not a copy of its implementation.
+assert(classListLoader);
+const shellCompiled = ts.transpileModule(`${classListLoader}
+const lifecycle = ${lifecycle};`, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText;
+function shellHarness() {
+  const access = deferred(), scope = deferred(), rows = deferred();
+  const calls = { access: [], scope: [], queries: [], publications: [], redirects: [], classData: [] };
+  const classLoadsActiveRef = { current: true }, selectedClassRef = { current: null };
+  const env = {
+    classLoadsActiveRef, selectedClassRef, classLoadVersionRef: { current: 0 }, classLoadRef: { current: null }, fetchingRef: { current: false },
+    fetch: (...args) => { calls.access.push(args); return access.promise; },
+    schoolAdminSchoolIds: id => { calls.scope.push(id); return scope.promise; },
+    classScopeFilter: (id, schools) => { assert.equal(id, 'teacher'); assert.deepEqual(schools, ['school']); return 'permitted-scope'; },
+    supabase: { from(table) {
+      assert.equal(table, 'classes');
+      return { select() { return this; }, eq(key, value) { assert.equal(key, 'id'); assert.equal(value, 'preview'); return this; },
+        or(filter) { assert.equal(filter, 'permitted-scope'); return this; },
+        order(...args) { calls.queries.push(args); return rows.promise; } };
+    } },
+    normalizeClassCurriculumYear: year => year,
+    loadClassData: (...args) => { calls.classData.push(args); },
+    window: { location: { replace: url => calls.redirects.push(url) } }, console: { log() {} },
+  };
+  for (const setter of ['setClasses', 'setSelectedClassId', 'setActiveYear', 'setLoading', 'setStudents', 'setProgress', 'setLiveRows', 'setProgressLoading']) {
+    env[setter] = value => calls.publications.push([setter, value]);
+  }
+  const instance = new Function(...Object.keys(env), `${shellCompiled}
+let cleanup = lifecycle(); return { load: loadClasses, unmount: () => cleanup(), remount: () => { cleanup = lifecycle(); } };`)(...Object.values(env));
+  return { ...instance, access, scope, rows, calls, selectedClassRef };
+}
+{
+  const h = shellHarness(), pending = h.load('teacher');
+  h.unmount(); h.scope.resolve(['school']); await settle();
+  assert.equal(h.calls.queries.length, 0, 'Late school scope must not dispatch class reads after leaving');
+  await pending;
+  await h.load('teacher', 'preview', 'school');
+  assert.equal(h.calls.access.length, 0, 'Retained shell callbacks must not dispatch preview access');
+  assert.deepEqual(h.calls.publications, []);
+}
+for (const ok of [true, false]) {
+  const h = shellHarness(), pending = h.load('teacher', 'preview', 'school');
+  h.unmount(); h.access.resolve({ ok }); await settle();
+  assert.equal(h.calls.queries.length, 0, 'Late preview permission must not dispatch class reads');
+  assert.deepEqual(h.calls.redirects, [], 'Late denial must not redirect away from the next page');
+  await pending;
+}
+for (const data of [[], [{ id: 'class', year_level: 3 }]]) {
+  const h = shellHarness(), pending = h.load('teacher');
+  h.scope.resolve(['school']); await settle();
+  assert.equal(h.calls.queries.length, 1);
+  h.unmount(); h.rows.resolve({ data, error: null }); await pending;
+  assert.deepEqual(h.calls.publications, [], 'Late class rows must not publish after leaving');
+  assert.deepEqual(h.calls.classData, []);
+  assert.equal(h.selectedClassRef.current, null);
+}
+{
+  // The initial auth effect runs only once: its in-flight shell request must
+  // survive React effect replay, while a genuinely unmounted page stays inactive.
+  const h = shellHarness(), pending = h.load('teacher');
+  h.unmount(); h.remount(); await h.load('teacher');
+  assert.equal(h.calls.scope.length, 1, 'Effect replay must not duplicate the initial shell read');
+  h.scope.resolve(['school']); await settle();
+  h.rows.resolve({ data: [{ id: 'class', year_level: 3 }], error: null }); await pending;
+  assert.deepEqual(h.calls.classData, [['class', false]]);
+  assert.equal(h.selectedClassRef.current, 'class');
+  assert(h.calls.publications.some(([name, value]) => name === 'setLoading' && value === false));
+}
+{
+  const h = shellHarness(), pending = h.load('teacher', 'preview', 'school');
+  h.access.resolve({ ok: false }); await pending;
+  assert.deepEqual(h.calls.redirects, ['/teacher/dashboard'], 'Active preview denial must still redirect');
+  assert.equal(h.calls.queries.length, 0);
+}
+for (const data of [[], [{ id: 'preview', year_level: 4 }]]) {
+  const h = shellHarness(), pending = h.load('teacher', 'preview', 'school');
+  h.access.resolve({ ok: true }); await settle();
+  assert.equal(h.calls.queries.length, 1);
+  assert.equal(h.calls.scope.length, 0, 'Approved preview uses its existing class-specific query');
+  h.rows.resolve({ data, error: null }); await pending;
+  assert.deepEqual(h.calls.redirects, []);
+  assert.deepEqual(h.calls.classData, data.length ? [['preview', false]] : []);
+  assert.equal(h.selectedClassRef.current, data.length ? 'preview' : null);
+  assert(h.calls.publications.some(([name, value]) => name === 'setLoading' && value === false));
+  if (!data.length) {
+    for (const setter of ['setStudents', 'setProgress', 'setLiveRows']) {
+      assert(h.calls.publications.some(([name, value]) => name === setter && value.length === 0));
+    }
+  }
+}
+console.log('PASS initial dashboard shell: cleanup stops late access/scope/rows, while active access guards and effect replay remain intact.');

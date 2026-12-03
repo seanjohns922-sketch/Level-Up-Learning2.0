@@ -2875,3 +2875,30 @@ full application lint and `npm run build` (including release QA) passed. The exi
 manual workflow ran on the development branch because the Mac was heavily loaded;
 it contains no deployment steps. No browser or hosted capacity test was performed.
 This is not production release approval or evidence of 10,000-user capacity.
+
+## Stop abandoned initial class-list work — 4 December 2026
+
+The initial dashboard shell had separate unguarded waits before class-data loading:
+preview access, school-admin scope and class rows. A late school-scope response
+could dispatch a class query after navigation, and a late preview denial could
+redirect the user away from their next page. The existing lifecycle ref now guards
+entry and each asynchronous boundary before further queries, redirects or state
+publication. The query filters and active-page permission checks are unchanged.
+
+Regression tests execute the actual initial loader and lifecycle callback. The
+scope-after-cleanup regression failed before the fix (one query instead of zero).
+Coverage includes late preview approval/denial, late populated/empty class rows,
+retained callbacks, active preview denial, active approved/empty preview results,
+and React effect replay. The in-flight initial shell request survives replay
+without duplication because the auth effect intentionally initializes only once.
+Already-dispatched HTTP requests are not cancelled. No database, migration,
+progression, visual or lesson changes; no production writes or capacity claim.
+
+Validation: targeted regression tests (including active preview and empty-class
+controls), all 31 critical checks, QA lint, targeted test-file lint, typecheck and
+diff checks passed. Release prebuild audits passed. The first build failed fetching
+Google Fonts (`ENOTFOUND fonts.googleapis.com`) in the restricted environment.
+An unchanged-source `npm --ignore-scripts run build` retry with network access
+passed compilation, Next typechecking and page generation; previously passed
+prebuild audits were not repeated. No font, dependency or build-setting changes.
+No browser or concurrent-load measurement was performed for this fix.
