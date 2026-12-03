@@ -163,12 +163,22 @@ export default function TeacherDashboardPage() {
   const selectedClassRef = useRef<string | null>(null);
   const fetchingRef = useRef(false);
   const classLoadVersionRef = useRef(0);
+  const classLoadsActiveRef = useRef(true);
   const classLoadRef = useRef<{ classId: string; version: number; promise: Promise<void> } | null>(null);
   const renderCount = useRef(0);
   renderCount.current++;
   if (process.env.NODE_ENV === "development") {
     console.log("[TeacherDashboard] render #", renderCount.current);
   }
+
+  useEffect(() => {
+    classLoadsActiveRef.current = true;
+    return () => {
+      classLoadsActiveRef.current = false;
+      classLoadVersionRef.current += 1;
+      classLoadRef.current = null;
+    };
+  }, []);
 
   // Keep ref in sync
   selectedClassRef.current = selectedClassId;
@@ -292,11 +302,12 @@ export default function TeacherDashboardPage() {
   }
 
   function loadClassData(classId: string, diffOnly: boolean): Promise<void> {
+    if (!classLoadsActiveRef.current) return Promise.resolve();
     // Focus and polling must not multiply an in-flight class read. An explicit
     // refresh after an edit starts a new generation, superseding older results.
     if (diffOnly && classLoadRef.current?.classId === classId) return classLoadRef.current.promise;
     const version = ++classLoadVersionRef.current;
-    const isCurrent = () => selectedClassRef.current === classId && classLoadVersionRef.current === version;
+    const isCurrent = () => classLoadsActiveRef.current && selectedClassRef.current === classId && classLoadVersionRef.current === version;
     if (!diffOnly) {
       setProgressLoading(true);
       setProgressLoadError(null);

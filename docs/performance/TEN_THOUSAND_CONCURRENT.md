@@ -2850,3 +2850,24 @@ production changes. The prior full production build remains applicable.
 
 Validation: targeted dashboard loading tests, all 31 critical checks, QA lint and
 diff checks passed. No application build rerun for this test-only addition.
+
+## Stop class-data work after dashboard cleanup — 3 December 2026
+
+Reproduced a lifecycle gap in `loadClassData`: resolving its roster after leaving
+the dashboard still launched six realm requests and an activity request. A dedicated
+lifecycle ref now disables class-data callbacks during cleanup, advances the request
+generation and clears the tracked batch. The publication guard checks that ref as
+well as class ID and generation. Setup re-enables fresh reads; old generations
+cannot become current again during effect setup/cleanup/setup replay.
+
+Tests execute the actual loader and lifecycle callback. They verify no downstream
+realm/activity requests or state publication from a late roster, no new reads from
+retained callbacks, ignored late progress/activity/error/loading updates, and fresh
+complete results after effect replay while the older request stays obsolete.
+The targeted regression failed before the fix and passed afterward. This does not
+abort already-dispatched HTTP requests or change class selection, canonical data,
+query permissions, results or active-page polling. No migration or production writes.
+
+Validation so far: targeted dashboard loading regressions, QA lint and diff checks
+passed. Critical QA and typecheck are running on a heavily loaded Mac; full build
+validation remains pending. This development-branch change is not release approval.

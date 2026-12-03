@@ -5,19 +5,22 @@ import ts from 'typescript';
 // Exercise the actual page loader with controlled network completion order.
 const source = fs.readFileSync('app/teacher/dashboard/page.tsx', 'utf8');
 const ast = ts.createSourceFile('page.tsx', source, ts.ScriptTarget.Latest, true);
-let loader;
+let loader, lifecycle;
 function find(node) {
   if (ts.isFunctionDeclaration(node) && node.name?.text === 'loadClassData') loader = node.getText(ast);
+  if (ts.isCallExpression(node) && node.expression.getText(ast) === 'useEffect' && node.arguments[0]?.getText(ast).includes('classLoadsActiveRef.current = true')) lifecycle = node.arguments[0].getText(ast);
   ts.forEachChild(node, find);
 }
 find(ast);
-assert(loader);
-const compiled = ts.transpileModule(loader, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText;
+assert(loader && lifecycle);
+const compiled = ts.transpileModule(`${loader}
+const lifecycle = ${lifecycle};`, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText;
 const deferred = () => { let resolve; let reject; const promise = new Promise((a, b) => { resolve = a; reject = b; }); return { promise, resolve, reject }; };
 const settle = async () => { for (let i = 0; i < 20; i++) await Promise.resolve(); };
 function harness() {
   const state = { students: [], progress: [], activity: [], loading: true, error: null };
   const selectedClassRef = { current: 'a' }, classLoadVersionRef = { current: 0 }, classLoadRef = { current: null };
+  const classLoadsActiveRef = { current: true };
   const reads = [], realms = [];
   const supabase = { from(table) {
     assert(['students', 'live_student_activity'].includes(table), `Unexpected dashboard read: ${table}`);
@@ -26,7 +29,7 @@ function harness() {
     reads.push({ table, ...d }); return query;
   } };
   const env = {
-    selectedClassRef, classLoadVersionRef, classLoadRef, supabase,
+    selectedClassRef, classLoadVersionRef, classLoadRef, classLoadsActiveRef, supabase,
     LIVE_REALM_IDS: ['number', 'measurement', 'space', 'pattern', 'statistics', 'chance'],
     fetchRealmCompatProgressForClass(realm, classId) { const d = deferred(); realms.push({ realm, classId, ...d }); return d.promise; },
     setStudents: value => { state.students = typeof value === 'function' ? value(state.students) : value; }, setProgress: value => { state.progress = typeof value === 'function' ? value(state.progress) : value; },
@@ -34,8 +37,8 @@ function harness() {
     setProgressLoadError: value => { state.error = value; },
     console: { warn() {} },
   };
-  const load = new Function(...Object.keys(env), `${compiled}\nreturn loadClassData;`)(...Object.values(env));
-  return { state, load, reads, realms, selectedClassRef };
+  const instance = new Function(...Object.keys(env), `${compiled}\nlet cleanup = lifecycle(); return { load: loadClassData, unmount: () => cleanup(), remount: () => { cleanup = lifecycle(); } };`)(...Object.values(env));
+  return { state, ...instance, reads, realms, selectedClassRef };
 }
 {
   const h = harness(), first = h.load('a', false);
@@ -243,6 +246,45 @@ for (const nextClass of ['b', 'a']) {
   assert.deepEqual(h.state.activity, []);
 }
 console.log('PASS failed-batch supersession: class switches and explicit edits stay responsive; obsolete draining cannot publish or clear newer tracking.');
+{
+  const h = harness(), pending = h.load('a', false);
+  const before = { ...h.state };
+  h.unmount();
+  h.reads[0].resolve({ data: [{ id: 'late-student' }], error: null }); await settle();
+  assert.equal(h.realms.length, 0, 'Leaving the dashboard before its roster arrives must not launch realm reads');
+  assert.equal(h.reads.length, 1, 'Leaving the dashboard must not launch activity reads');
+  assert.deepEqual(h.state, before, 'Late roster results must not publish after leaving the dashboard');
+  await pending;
+  await h.load('a', false);
+  assert.equal(h.reads.length, 1, 'A retained callback cannot start a read after leaving the dashboard');
+}
+{
+  const h = harness(), old = h.load('a', false);
+  h.reads[0].resolve({ data: [{ id: 'old-student' }], error: null }); await settle();
+  h.unmount();
+  const before = { ...h.state };
+  h.realms[0].reject(new Error('late unmounted error'));
+  h.realms.slice(1).forEach(r => r.resolve([{ student_id: 'old-student' }]));
+  h.reads[1].resolve({ data: [{ student_id: 'old-student' }], error: null }); await old;
+  assert.deepEqual(h.state, before, 'Late progress, activity, error and loading updates are ignored after cleanup');
+}
+{
+  // React's effect setup/cleanup/setup replay must allow new work without
+  // making a request from the previous effect lifetime current again.
+  const h = harness(), old = h.load('a', false);
+  h.unmount(); h.remount();
+  const current = h.load('a', false);
+  h.reads[0].resolve({ data: [{ id: 'old-student' }], error: null }); await old;
+  assert.equal(h.realms.length, 0);
+  assert.strictEqual(h.load('a', true), current);
+  h.reads[1].resolve({ data: [{ id: 'current-student' }], error: null }); await settle();
+  h.realms.forEach(r => r.resolve([{ student_id: 'current-student', realm_id: r.realm }]));
+  h.reads[2].resolve({ data: [{ student_id: 'current-student' }], error: null }); await current;
+  assert.equal(h.state.progress.length, 6);
+  assert(h.state.progress.every(row => row.student_id === 'current-student'));
+  h.unmount();
+}
+console.log('PASS dashboard lifecycle: late reads cannot publish or fan out after cleanup; effect replay permits fresh work only.');
 assert(!source.includes('fetchLiveClassEvents'), 'unused paginated event history must not return to roster load');
 assert(source.includes('progressLoading={progressLoading}'));
 assert(source.includes('progressAvailable={!progressLoading && !progressLoadError}'));
