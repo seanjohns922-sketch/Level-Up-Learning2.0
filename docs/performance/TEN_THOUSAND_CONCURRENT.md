@@ -2868,6 +2868,10 @@ The targeted regression failed before the fix and passed afterward. This does no
 abort already-dispatched HTTP requests or change class selection, canonical data,
 query permissions, results or active-page polling. No migration or production writes.
 
-Validation so far: targeted dashboard loading regressions, QA lint and diff checks
-passed. Critical QA and typecheck are running on a heavily loaded Mac; full build
-validation remains pending. This development-branch change is not release approval.
+Validation: targeted regressions, QA lint and diff checks passed locally, followed
+by all 31 critical checks. GitHub Actions run [47080919228](https://github.com/seanjohns922-sketch/Level-Up-Learning2.0/actions/runs/47080919228)
+validated application commit `cd7a768e`: all critical checks, typecheck, QA lint,
+full application lint and `npm run build` (including release QA) passed. The existing
+manual workflow ran on the development branch because the Mac was heavily loaded;
+it contains no deployment steps. No browser or hosted capacity test was performed.
+This is not production release approval or evidence of 10,000-user capacity.
