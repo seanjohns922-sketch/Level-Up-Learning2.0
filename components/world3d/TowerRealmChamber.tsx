@@ -280,7 +280,6 @@ export default function TowerRealmChamber() {
         context="tower"
         preview={preview}
         accent="#e0ad55"
-       
         primaryAction={{
           label: "EXIT TOWER",
           icon: "door",

@@ -12,6 +12,7 @@ const environment = read("components/world3d/TowerRealmChamberEnvironment.tsx");
 const portal = read("components/world3d/RealmPortal3D.tsx");
 const config = read("lib/world3d/tower-realm-chamber-config.ts");
 const resolver = read("lib/world3d/tower-realm-entry.ts");
+const restoreClient = read("lib/realm-unlock-client.ts");
 const central = read("components/world3d/CentralWorld.tsx");
 const numberNexus = read("components/world3d/NumberNexusLevel3World.tsx");
 const hud = read("components/world3d/WorldHUD.tsx");
@@ -31,9 +32,9 @@ check(chamber.includes("distance: 3.45"), "Portal activation must be constrained
 check(chamber.includes("resolveTowerRealmEntry") && chamber.includes("<WorldHUD") && chamber.includes('context="tower"'), "Tower must combine physical portal entry with the shared HUD");
 check(hud.includes("resolveTowerRealmEntry") && hud.includes("REALM TELEPORT"), "Fast teleport must use the same canonical Tower resolver");
 check(hud.includes("resolveWorldJourney"), "Quick Start must use the canonical journey resolver");
-check(chamber.includes('fallbackHref={preview ? "/realms?teacher_preview=1" : "/realms"}'), "2D Realm fallback is missing");
+check(!chamber.includes("fallbackHref") && !chamber.includes("\"/realms"), "The Tower must not send students back to the retired 2D realm map");
 check(resolver.includes("getRealmAvailability") && resolver.includes("resolveRealmEntryRoute"), "Tower resolver must delegate availability and progression");
-check(resolver.includes("restoreStudentStateFromServer") && resolver.includes("markRealmEntryRestored"), "Canonical restore handoff is missing");
+check(resolver.includes("restoreRealmForEntry") && restoreClient.includes("restoreStudentStateFromServer") && resolver.includes("markRealmEntryRestored"), "Canonical restore handoff is missing");
 check(central.includes('"/world/tower?teacher_preview=1"'), "Central World Tower entrance must open the 3D chamber");
 check(numberNexus.includes("/world/tower?spawn=number-return"), "Number Nexus Tower return anchor is missing");
 
