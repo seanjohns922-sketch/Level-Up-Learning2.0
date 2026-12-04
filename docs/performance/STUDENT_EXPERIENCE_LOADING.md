@@ -167,3 +167,39 @@ dynamic loader; they do not exercise actual network requests or completion write
 24/24 critical checks, TypeScript, QA/targeted lint and production build passed.
 Browser layout, chunk-failure recovery, school-device latency and hosted capacity
 were not measured. No database migration is needed.
+
+## Refreshed lesson bundle baseline — 4 December 2026
+
+Measured the successful production build for application commit `2485301f` with
+`node scripts/lesson-shell-bundles.mjs <realm>`. The tool now reports per-file gzip
+estimates, engine-only incremental bytes after removing shell-shared chunks, build
+identity and the five largest referenced chunks. Missing deferred-engine metadata
+fails explicitly rather than silently reporting an empty engine. Existing raw-byte
+fields remain available for comparisons with earlier reports.
+
+| Client boundary | Shell references, gzip KiB | Additional engine references, gzip KiB |
+| --- | ---: | ---: |
+| Pattern Peaks | 287.6 | 673.7 |
+| Starpath (Ground boundary) | 182.1 | 629.0 |
+| Statistica | 300.5 | 474.3 |
+| Chance Hollow | 292.1 | 473.8 |
+
+Evidence: `lesson-shell-bundle-baseline-2026-12-04.json`. All four reports have the
+same build ID; raw and gzip shell-plus-incremental totals reconcile, and shell
+file lists contain no duplicates. Targeted script lint and diff checks passed.
+Application source is unchanged; no new production build or critical-suite rerun
+was required for this measurement-only change.
+
+These are client-boundary manifest references, not complete route transfers.
+Gzip is estimated independently per file; actual server compression and browser
+cache state vary. Media, CSS, later imports, rendering and hydration are excluded.
+Starpath uses its Ground wrapper as the boundary, not a per-level survey. Do not
+sum route totals to estimate a user's journey, because shared chunks may be cached.
+
+Next: identify the modules within the largest engine chunks and capture a browser
+trace of Start-to-first-question before choosing a split. Pattern Peaks has the
+largest additional engine reference set in this sample. Inspect optional guide,
+review and task-renderer dependencies; retain all questions, narration, timer gates
+and completion behaviour. Do not split every visual into a separate request or
+claim these estimates establish a speedup. The existing deferred-engine behaviour
+remains intact. This is separate from the open hosted 10,000-user capacity gate.
