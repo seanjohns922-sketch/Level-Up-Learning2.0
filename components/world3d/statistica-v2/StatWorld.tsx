@@ -6,14 +6,16 @@ import { useMemo, useRef } from "react";
 import * as THREE from "three";
 import { WorldSignHtml } from "@/components/world3d/WorldSignHtml";
 import type { CameraColumn } from "@/components/world3d/CameraObstacle";
+import { packCameraPosts, type CameraPosts } from "@/lib/world3d/camera-obstacles";
 import StrongholdSeal from "@/components/world3d/StrongholdSeal";
 import { ProceduralStudentAvatar } from "@/components/world3d/SharedWorldPlayer";
 import { TapAvatar } from "@/components/world3d/nexus-v2/NexusWorlds";
 import { hash01 } from "@/components/world3d/three-build-utils";
 import { DEFAULT_OUTFIT, type AvatarOutfit } from "@/components/avatar/StudentAvatar";
 import { WORLD_AVATAR_SCALE, WORLD_AVATAR_SCALE_OFFSET } from "@/lib/world3d/world-scale";
+import { CAMERA_CLEARANCE, inCameraBand } from "@/lib/world3d/camera-clearance";
 import { BakedShadows, Birds, Butterflies, KitClock, KitMeshes, Pennant, ST, Sparkles, StatLights, StatSky, type Kit } from "./StatKit";
-import { archBridge, boulder, cottage, finial, hall, lampPost, lantern, leafArch, ledgePlatform, pavilion, plankBridge, pointOn, polyLength, reeds, shrub, skyBridge, spire, stairway, terraceWall, tree, urn, type TreeKind } from "./StatBuild";
+import { archBridge, boulder, cottage, finial, hall, lampPost, lantern, leafArch, ledgePlatform, pavilion, plankBridge, pointOn, polyLength, reeds, shrub, skyBridge, spire, stairway, terraceWall, tree, treeCameraPosts, urn, type TreeKind } from "./StatBuild";
 import { Gorge, GorgeMist, Waterfalls, cliffFlora, riverGeometry } from "./StatTerrain";
 import { Beacon, FogGuardian, FogOfForgetting, GuidePath, LostDataPiece, type FogZone } from "./StatFog";
 import { DriftingLeaves, LeapingFish } from "./StatLife";
@@ -21,7 +23,7 @@ import { CrystalColumns, DistrictGate, GreatHall, LeafBoat, StarDome, TallyWall,
 import {
   BASTION, CHART_POOL, DAIS, DISTRICTS, FINALE_AT, ISLAND, ISLAND_BRIDGE, LEDGES, LEVEL_SPECS, LOST_DATA, RIVER_HALF, SITES, SKY_BRIDGES, SPAWN, TRAIL6, TRAIL_FINDS, WATER_Y, WEEKS,
   bridgeDeck, bridgesFor, arrivalFor, fallsFor, valleyProgressFromWeeks, groundAt, ledgeWidth, springsFor, landHeight, makePhysics, pathDist, pathsFor, riverX, terrainFor, wallDist, wallPoint,
-  type Box2, type Fall, type Spring, type Ledge, type Path, type Site, type Spec, type StatLevel, type Terrain, type V3,
+  type Box2, type Fall, type Physics, type Spring, type Ledge, type Path, type Site, type Spec, type StatLevel, type Terrain, type V3,
   type GateLook, type StoneLook, type ValleyProgress,
 } from "./StatLayout";
 
@@ -30,7 +32,18 @@ const GATE_SIGN: Record<GateLook, string> = { completed: "RESTORED ✓", current
 
 /* ───────────── The plan for a level (computed once per level) ───────────── */
 
-export type Plan = { s: Spec; terrain: Terrain; falls: Fall[]; springs: Spring[]; paths: Path[]; sites: Site[]; ledges: Ledge[]; physics: ReturnType<typeof makePhysics>; cameraColumns: CameraColumn[]; landmarks: { tally: { at: V3; ry: number }; wheel: { at: V3; ry: number } } };
+/** A tree on the valley floor; `undergrowth` trees get a shrub or boulder beside them now and then. */
+type TreeSpot = { x: number; y: number; z: number; kind: TreeKind; size: number; seed: number; lanterns: number; undergrowth: boolean };
+
+export type Plan = {
+  s: Spec; terrain: Terrain; falls: Fall[]; springs: Spring[]; paths: Path[]; sites: Site[]; ledges: Ledge[]; physics: ReturnType<typeof makePhysics>;
+  /** The valley-floor trees (scattered, the Data Groves and the Lantern Glade), placed once so the camera's stand-ins match. */
+  trees: TreeSpot[];
+  cameraColumns: CameraColumn[];
+  /** The follow camera's stand-ins for the trees: too many to tag one by one, so packed as upright posts. */
+  cameraPosts: CameraPosts;
+  landmarks: { tally: { at: V3; ry: number }; wheel: { at: V3; ry: number } };
+};
 
 /** Rough heights for the follow camera's stand-in boxes: a storey, a roof, the observatory and the Great Hall at scale 1. */
 const STOREY_H = 3.4, ROOF_H = 3.5, OBSERVATORY_H = 16, GREAT_HALL_H = 18;
@@ -72,7 +85,10 @@ export function planFor(level: StatLevel): Plan {
   [-1, 1].forEach((q) => circles.push([fx + q * 9 * sc, fz + 3 * sc, 3 * sc]));
   [-2.5, -1.5, -0.5, 0.5, 1.5, 2.5].forEach((i) => circles.push([CHART_POOL.x + i * 2.3 * Math.cos(-0.5), CHART_POOL.z - i * 2.3 * Math.sin(-0.5), 1.1]));
   DISTRICTS.forEach((d) => [-1, 1].forEach((q) => circles.push([d.gate[0] + q * 3.2 * Math.cos(d.gateRy), d.gate[2] - q * 3.2 * Math.sin(d.gateRy), 0.8])));
-  return { s, terrain, falls, springs, paths, sites, ledges, physics: makePhysics(s, terrain, boxes, circles), cameraColumns, landmarks: { tally, wheel } };
+  const physics = makePhysics(s, terrain, boxes, circles);
+  const trees = [...floorTrees(s, terrain, paths, sites, physics), ...gladeTrees(s, terrain)];
+  const cameraPosts = packCameraPosts(trees.flatMap((t) => treeCameraPosts(t.x, t.y, t.z, t.kind, t.size)));
+  return { s, terrain, falls, springs, paths, sites, ledges, physics, trees, cameraColumns, cameraPosts, landmarks: { tally, wheel } };
 }
 
 /* ───────────── Static valley dressing ───────────── */
@@ -171,39 +187,62 @@ function buildSites(k: Kit, plan: Plan) {
   SKY_BRIDGES.filter((b) => b.tier <= plan.s.tier).forEach((b) => { const [xa] = wallPoint(-1, b.z, -1.5), [xb] = wallPoint(1, b.z, -1.5); skyBridge(k, xa, xb, b.z, b.y); });
 }
 
-/** Trees, shrubs and boulders scattered over the floor; groves of lantern trees; pines along the cliff tops. */
-function nature(k: Kit, plan: Plan) {
-  const t = plan.terrain, s = plan.s, arrive = arrivalFor(s);
+/** Where the valley-floor trees stand: scattered over the floor, clear of paths, water, gates and buildings, plus the Data Groves. */
+function floorTrees(s: Spec, t: Terrain, paths: Path[], sites: Site[], physics: Physics): TreeSpot[] {
+  const arrive = arrivalFor(s), out: TreeSpot[] = [];
   const blocked = (x: number, z: number, pad: number) => {
     if (wallDist(x, z) < 3 + pad * 0.3) return true;
     if (Math.abs(x - riverX(z)) < RIVER_HALF + 2 + pad) return true;
-    if (pathDist(plan.paths, x, z) < 1 + pad) return true;
-    if (!plan.physics.canStandAt(x, z)) return true;
+    if (pathDist(paths, x, z) < 1 + pad) return true;
+    if (!physics.canStandAt(x, z)) return true;
     if (t.ramps.some((r) => { const zl = Math.min(r.zA, r.zB) - 2, zh = Math.max(r.zA, r.zB) + 2, e = wallDist(x, z); return z > zl && z < zh && e > r.eIn - 2 && e < r.eOut + 2; })) return true;
     if (DISTRICTS.some((d) => Math.hypot(x - d.gate[0], z - d.gate[2]) < 6)) return true;
     if (Math.hypot(x - CHART_POOL.x, z - CHART_POOL.z) < CHART_POOL.r + 4) return true;
     if (Math.hypot(x - arrive.at[0], z - arrive.at[2]) < 10 || Math.hypot(x - arrive.at[0] - Math.sin(arrive.yaw) * 10, z - arrive.at[2] - Math.cos(arrive.yaw) * 10) < 7 || Math.hypot(x - SPAWN[0], z - SPAWN[2]) < 6) return true;
-    return plan.sites.some((v) => Math.hypot(x - v.x, z - v.z) < (v.kind === "hall" ? 11 : v.kind === "house" ? 6 : 5));
+    return sites.some((v) => Math.hypot(x - v.x, z - v.z) < (v.kind === "hall" ? 11 : v.kind === "house" ? 6 : 5));
   };
   const count = 120 + s.tier * 15;
   for (let i = 0; i < count * 3 && i < 2000; i++) {
     const x = -48 + hash01(i, 61) * 96, z = -225 + hash01(i, 62) * 300;
     if (blocked(x, z, 1.4)) continue;
-    const y = groundAt(t, x, z), n = hash01(i, 63);
-    const nearWall = wallDist(x, z) < 12;
+    const n = hash01(i, 63), nearWall = wallDist(x, z) < 12;
     const kind: TreeKind = nearWall ? (n < 0.6 ? "pine" : "birch") : (["autumn", "autumn", "maple", "birch", "pine", "willow"] as TreeKind[])[Math.floor(n * 6)];
     if (kind === "willow" && Math.abs(x - riverX(z)) > RIVER_HALF + 8) continue;
-    tree(k, x, y, z, kind, 0.85 + hash01(i, 64) * 0.55, i, kind === "autumn" && hash01(i, 65) > 0.6 ? 2 : 0);
-    if (hash01(i, 66) > 0.5) shrub(k, x + 2.2, groundAt(t, x + 2.2, z + 1), z + 1, i);
-    if (hash01(i, 67) > 0.8) boulder(k, x - 2, groundAt(t, x - 2, z), z - 1.5, 0.6 + hash01(i, 68) * 0.8, i);
+    out.push({ x, y: groundAt(t, x, z), z, kind, size: 0.85 + hash01(i, 64) * 0.55, seed: i, lanterns: kind === "autumn" && hash01(i, 65) > 0.6 ? 2 : 0, undergrowth: true });
   }
   // The Data Groves: a dense golden grove full of hanging lanterns.
   const g = DISTRICTS[0].centre;
   for (let i = 0; i < 26; i++) {
     const a = hash01(i, 71) * Math.PI * 2, r = 5 + Math.sqrt(hash01(i, 72)) * 14, x = g[0] + Math.cos(a) * r, z = g[2] + Math.sin(a) * r;
     if (blocked(x, z, 0.6)) continue;
-    tree(k, x, groundAt(t, x, z), z, i % 4 === 0 ? "birch" : "autumn", 1 + hash01(i, 73) * 0.4, 300 + i, 3);
+    out.push({ x, y: groundAt(t, x, z), z, kind: i % 4 === 0 ? "birch" : "autumn", size: 1 + hash01(i, 73) * 0.4, seed: 300 + i, lanterns: 3, undergrowth: false });
   }
+  return out;
+}
+
+/** Level 2 up, the Lantern Glade at the valley mouth: two pairs of lantern trees either side of the walk. */
+const gladeX = (z: number) => -19 - (30 - z) * 0.08;
+const GLADE_Z = [50, 42], GLADE_HALF = 5.2;
+function gladeTrees(s: Spec, t: Terrain): TreeSpot[] {
+  if (s.tier < 2) return [];
+  return GLADE_Z.flatMap((z, i) => {
+    const xl = gladeX(z) - GLADE_HALF, xr = gladeX(z) + GLADE_HALF;
+    return [
+      { x: xl, y: groundAt(t, xl, z), z, kind: i % 2 ? "maple" : "autumn", size: 1.1, seed: 700 + i, lanterns: 4, undergrowth: false },
+      { x: xr, y: groundAt(t, xr, z), z, kind: i % 2 ? "autumn" : "birch", size: 1.05, seed: 710 + i, lanterns: 4, undergrowth: false },
+    ];
+  });
+}
+
+/** The valley-floor trees, with shrubs and boulders scattered among them. */
+function nature(k: Kit, plan: Plan) {
+  const t = plan.terrain;
+  plan.trees.forEach(({ x, y, z, kind, size, seed, lanterns, undergrowth }) => {
+    tree(k, x, y, z, kind, size, seed, lanterns);
+    if (!undergrowth) return;
+    if (hash01(seed, 66) > 0.5) shrub(k, x + 2.2, groundAt(t, x + 2.2, z + 1), z + 1, seed);
+    if (hash01(seed, 67) > 0.8) boulder(k, x - 2, groundAt(t, x - 2, z), z - 1.5, 0.6 + hash01(seed, 68) * 0.8, seed);
+  });
 }
 
 /** Cliff-top forest: dense pines in clumps with autumn crowns and grey outcrops, so the uplands read
@@ -230,12 +269,10 @@ function rimTrees(k: Kit, plan: Plan) {
 
 /** What greets you at the valley mouth grows level by level, so every level arrives somewhere new. */
 function arrival(k: Kit, plan: Plan) {
-  const t = plan.terrain, tier = plan.s.tier, px = (z: number) => -19 - (30 - z) * 0.08;
-  // Level 2 up, the Lantern Glade: an avenue of lantern trees with garlands strung over the walk.
-  if (tier >= 2) [50, 42].forEach((z, i) => {
-    const xl = px(z) - 5.2, xr = px(z) + 5.2, yl = groundAt(t, xl, z), yr = groundAt(t, xr, z);
-    tree(k, xl, yl, z, i % 2 ? "maple" : "autumn", 1.1, 700 + i, 4);
-    tree(k, xr, yr, z, i % 2 ? "autumn" : "birch", 1.05, 710 + i, 4);
+  const tier = plan.s.tier;
+  // Level 2 up, the Lantern Glade: its lantern trees (built with the other floor trees) with garlands strung over the walk.
+  if (tier >= 2) GLADE_Z.forEach((z) => {
+    const xl = gladeX(z) - GLADE_HALF, xr = gladeX(z) + GLADE_HALF;
     for (let g = 0; g <= 8; g++) { const u = g / 8, gx = xl + (xr - xl) * u, gy = 5.2 - Math.sin(u * Math.PI) * 0.9; k.geo("glow", new THREE.OctahedronGeometry(0.13, 0), [gx, gy, z], g % 2 ? "#ffd27a" : "#ffb35c"); if (g) k.beam("metal", [xl + (xr - xl) * (u - 1 / 8), 5.2 - Math.sin((u - 1 / 8) * Math.PI) * 0.9 + 0.1, z], [gx, gy + 0.1, z], 0.015, ST.iron, 3); }
   });
   // Level 3 up, the Terraced Falls: stone basins stepping down under the broad east fall.
@@ -302,8 +339,6 @@ export function routeAt(r: Route, s: number) {
 }
 
 const CITIZEN_DRAW_DIST = 22;
-/** A citizen this close to the camera is hidden, so the camera never seems to pass through them. */
-const CITIZEN_CAMERA_CLEAR = 2.2;
 const BLOB_GEO = new THREE.CircleGeometry(0.55, 16).rotateX(-Math.PI / 2);
 const BLOB_MAT = new THREE.MeshBasicMaterial({ color: "#2b2418", transparent: true, opacity: 0.32, depthWrite: false });
 /** A soft dark disc under a person: the sun's shadow map is baked once, so moving people get this instead. */
@@ -325,8 +360,7 @@ function Citizen({ n, route, speed, offset, lane, idle, height }: { n: number; r
     }
     // Each person is dozens of small meshes: only draw the ones near enough to see (iPad draw-call budget).
     // Anyone strolling right up against the follow camera steps out of view rather than through it.
-    const d2 = camera.position.distanceToSquared(g.position);
-    g.visible = d2 < CITIZEN_DRAW_DIST * CITIZEN_DRAW_DIST && d2 > CITIZEN_CAMERA_CLEAR * CITIZEN_CAMERA_CLEAR;
+    g.visible = inCameraBand(camera.position.distanceToSquared(g.position), CAMERA_CLEARANCE.person, CITIZEN_DRAW_DIST);
   });
   return (
     <group ref={group} position={idle ? [idle.at[0], idle.at[1] + 0.73, idle.at[2]] : [0, -50, 0]} rotation={[0, idle ? idle.face : 0, 0]}>

@@ -611,9 +611,6 @@ export function MeasureTrailStone({ at, week, state, onTap }: { at: V3; week: nu
 export type ToolKind = "ruler" | "hourglass" | "weight" | "jug" | "clock";
 const BURST = 46;
 /** A lost tool: sparkles and a glow, a bouncing hint arrow when you are close, and a burst when collected. */
-/** Closer than this, a lost tool's floating name is hidden (its screen size grows as the camera nears). */
-const LABEL_NEAR = 6;
-
 export function LostTool({ at, kind, label, collected, onCollect }: { at: V3; kind: ToolKind; label: string; collected: boolean; onCollect: () => void }) {
   const ref = useRef<THREE.Group>(null), arrow = useRef<THREE.Group>(null), twinkle = useRef<THREE.Points>(null), outer = useRef<THREE.Group>(null);
   const burst = useRef<THREE.Points>(null), plus = useRef<HTMLDivElement>(null), label3d = useRef<HTMLDivElement>(null);
@@ -645,8 +642,8 @@ export function LostTool({ at, kind, label, collected, onCollect }: { at: V3; ki
     ref.current.position.y = at[1] + Math.sin(t * 2 + at[0]) * 0.25;
     if (twinkle.current) { twinkle.current.rotation.y = -t * 2.6; (twinkle.current.material as THREE.PointsMaterial).size = 0.5 + Math.abs(Math.sin(t * 5)) * 0.5; }
     if (arrow.current) { arrow.current.visible = !collected && d < 34; arrow.current.position.y = at[1] + 2.9 + Math.abs(Math.sin(t * 3.2)) * 0.7; arrow.current.rotation.y = t * 2; }
-    // The name shows from a few steps away; right up close it would fill the screen.
-    if (label3d.current) label3d.current.style.opacity = !collected && d > LABEL_NEAR && d < 30 ? "1" : "0";
+    // The name shows from a few steps away (the sign itself hides right up close, where it would fill the screen).
+    if (label3d.current) label3d.current.style.opacity = !collected && d < 30 ? "1" : "0";
     // The collect burst: gold sparks fly out and fall, with "+5 gems" rising.
     if (burst.current) {
       const bt = burstT.current;

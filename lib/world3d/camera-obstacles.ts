@@ -36,16 +36,68 @@ export function collectCameraObstacleBoxes(scene: THREE.Object3D, into: THREE.Bo
   return into;
 }
 
+/** An upright cylinder the camera stays out of: a stand-in for a tree's crown or trunk, or a post. */
+export type CameraPost = { x: number; z: number; r: number; bottom: number; top: number };
+
+/**
+ * Many upright posts packed into one flat array, five numbers each (x, z, radius, bottom, top).
+ * For scenery too plentiful to tag one mesh at a time (a valley's hundreds of scattered trees):
+ * no scene objects, no boxes to collect, and testing them all is a quick loop with no allocation.
+ */
+export type CameraPosts = Float32Array;
+const POST_STRIDE = 5;
+export const NO_CAMERA_POSTS: CameraPosts = new Float32Array(0);
+
+export function packCameraPosts(posts: readonly CameraPost[]): CameraPosts {
+  const packed = new Float32Array(posts.length * POST_STRIDE);
+  posts.forEach((post, i) => packed.set([post.x, post.z, post.r, post.bottom, post.top], i * POST_STRIDE));
+  return packed;
+}
+
+/**
+ * How far along a ray (from `origin`, unit `direction`) it first enters any post, within `reach`;
+ * Infinity if it enters none. Posts the origin stands inside are ignored, like boxes.
+ */
+export function firstPostHit(origin: THREE.Vector3, direction: THREE.Vector3, reach: number, posts: CameraPosts) {
+  const dx = direction.x, dy = direction.y, dz = direction.z, flat = dx * dx + dz * dz;
+  // Looking straight up or down, the ray runs along the posts, never into their sides.
+  if (flat < 1e-8) return Infinity;
+  const endX = origin.x + dx * reach, endZ = origin.z + dz * reach;
+  const minX = Math.min(origin.x, endX), maxX = Math.max(origin.x, endX), minZ = Math.min(origin.z, endZ), maxZ = Math.max(origin.z, endZ);
+  let nearest = Infinity;
+  for (let i = 0; i < posts.length; i += POST_STRIDE) {
+    const cx = posts[i], cz = posts[i + 1], r = posts[i + 2];
+    // Most posts are nowhere near the ray: a bounding-box check skips them.
+    if (cx + r < minX || cx - r > maxX || cz + r < minZ || cz - r > maxZ) continue;
+    // Where the ray crosses the post's circle seen from above (t in metres along the ray)...
+    const ox = origin.x - cx, oz = origin.z - cz, half = ox * dx + oz * dz, c = ox * ox + oz * oz - r * r;
+    const disc = half * half - flat * c;
+    if (disc < 0 || (c > 0 && half >= 0)) continue;
+    const root = Math.sqrt(disc);
+    let enter = (-half - root) / flat, leave = (-half + root) / flat;
+    // ...and where it is between the post's bottom and top.
+    if (Math.abs(dy) > 1e-8) {
+      const a = (posts[i + 3] - origin.y) / dy, b = (posts[i + 4] - origin.y) / dy;
+      enter = Math.max(enter, Math.min(a, b));
+      leave = Math.min(leave, Math.max(a, b));
+    } else if (origin.y < posts[i + 3] || origin.y > posts[i + 4]) continue;
+    // Starting inside (enter <= 0), or missing it, or meeting it beyond the camera: no block.
+    if (enter <= 0 || enter > leave || enter >= reach) continue;
+    nearest = Math.min(nearest, enter);
+  }
+  return nearest;
+}
+
 const ray = new THREE.Ray();
 const hit = new THREE.Vector3();
 
 /**
- * Moves `camera` (in place) toward `head` so no obstacle box sits between them.
- * Boxes the head is inside are ignored: standing in a doorway never slams the camera in.
+ * Moves `camera` (in place) toward `head` so no obstacle box or post sits between them.
+ * Boxes and posts the head is inside are ignored: standing in a doorway never slams the camera in.
  */
-export function pullCameraIn(head: THREE.Vector3, camera: THREE.Vector3, boxes: readonly THREE.Box3[]) {
+export function pullCameraIn(head: THREE.Vector3, camera: THREE.Vector3, boxes: readonly THREE.Box3[], posts: CameraPosts = NO_CAMERA_POSTS) {
   const distance = head.distanceTo(camera);
-  if (distance <= MIN_CAMERA_DISTANCE || !boxes.length) return camera;
+  if (distance <= MIN_CAMERA_DISTANCE || (!boxes.length && !posts.length)) return camera;
   ray.origin.copy(head);
   ray.direction.subVectors(camera, head).divideScalar(distance);
   let nearest = distance;
@@ -53,6 +105,7 @@ export function pullCameraIn(head: THREE.Vector3, camera: THREE.Vector3, boxes: 
     if (box.containsPoint(head) || !ray.intersectBox(box, hit)) continue;
     nearest = Math.min(nearest, head.distanceTo(hit) - WALL_GAP);
   }
+  nearest = Math.min(nearest, firstPostHit(head, ray.direction, distance, posts) - WALL_GAP);
   if (nearest >= distance) return camera;
   return camera.copy(head).addScaledVector(ray.direction, Math.max(MIN_CAMERA_DISTANCE, nearest));
 }

@@ -191,7 +191,7 @@ export default function StatisticaAdventureWorld({ level, preview }: { level: Re
           {walking ? (
             <>
               <CameraObstacleColumns columns={plan.cameraColumns} />
-              <SharedThirdPersonPlayer initialPosition={spawn} spawnTarget={spawn} moveInput={moveInput} touchLookRightHalf bounds={BOUNDS} canStandAt={plan.physics.canStandAt} groundHeightAt={plan.physics.groundHeightAt} swimSurfaceAt={plan.physics.swimSurfaceAt} solidHeightAt={plan.physics.solidHeightAt}
+              <SharedThirdPersonPlayer initialPosition={spawn} spawnTarget={spawn} moveInput={moveInput} touchLookRightHalf bounds={BOUNDS} canStandAt={plan.physics.canStandAt} groundHeightAt={plan.physics.groundHeightAt} swimSurfaceAt={plan.physics.swimSurfaceAt} solidHeightAt={plan.physics.solidHeightAt} cameraPosts={plan.cameraPosts}
                 interactionTargets={targets} onNearestTargetId={setNearestId} initialYaw={arrival.yaw} initialPitch={arrival.pitch} movementEnabled={!flyover.playing} cameraIntroRef={flyover.cameraIntroRef} speed={8} positionRef={player} />
               <PlayerBlob player={player} height={plan.physics.groundHeightAt} />
               <LostDataFinder pieces={LOST_DATA.map((piece) => piece.at)} found={found} player={player} onFind={find} onNear={NO_NEAREST_PIECE} />

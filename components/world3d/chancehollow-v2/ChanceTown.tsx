@@ -9,11 +9,12 @@ import { useMemo, useRef } from "react";
 import * as THREE from "three";
 import type { CameraColumn } from "@/components/world3d/CameraObstacle";
 import StrongholdSeal from "@/components/world3d/StrongholdSeal";
-import { ProceduralStudentAvatar } from "@/components/world3d/SharedWorldPlayer";
+import { ProceduralStudentAvatar, WORLD_FOLLOW_CAMERA } from "@/components/world3d/SharedWorldPlayer";
 import { hash01 } from "@/components/world3d/three-build-utils";
 import { DEFAULT_OUTFIT, type AvatarOutfit } from "@/components/avatar/StudentAvatar";
 import { CHANCE_HOLLOW_DISTRICTS, CHANCE_HOLLOW_LEVEL_4_DISTRICTS, CHANCE_HOLLOW_LEVEL_5_DISTRICTS, CHANCE_HOLLOW_LEVEL_6_DISTRICTS } from "@/lib/world3d/chance-hollow-world-state";
 import { WORLD_AVATAR_SCALE, WORLD_AVATAR_SCALE_OFFSET } from "@/lib/world3d/world-scale";
+import { CAMERA_CLEARANCE, inCameraBand } from "@/lib/world3d/camera-clearance";
 import { Baked, Baker, ChanceSky, ChimneySmoke, Fireflies, FloatingDice, FogPuffs, HollowLights, Water, useChanceMaterials, CH, type V3 } from "./ChanceKit";
 import { buildCrystals, buildHouse, type House } from "./ChanceBuildings";
 import { ChanceGate, CliffCitadel, DistanceCull, citadelSize, ChanceWords, CoinFountain, DiceTower, FogGuardian, FortuneWheel, GateSign, LostDie, LuckyTree, Petals, type GateLook } from "./ChanceLandmarks";
@@ -110,16 +111,66 @@ export const boundsFor = () => ({ minX: -70, maxX: 80, minZ: -182, maxZ: 44 });
 export type Lantern = { x: number; z: number; ry: number; colour: string };
 export type Plan = { houses: House[]; giants: Giant[]; treehouses: Giant[]; lanterns: Lantern[]; blockers: [number, number, number][]; mill: { house: House; wheel: V3; ry: number } | null };
 
+/** The heading (yaw) that looks from `from` towards `to`. */
+export const yawTowards = (from: V3, to: V3) => Math.atan2(-(to[0] - from[0]), -(to[2] - from[2]));
+
+/** Back from a lesson in district `index`: the spot on the spur just outside its gate. */
+export function returnSpot(index: number): V3 {
+  const { gate, junction } = CLEARINGS[index], dx = junction[0] - gate[0], dz = junction[1] - gate[1], l = Math.hypot(dx, dz);
+  return [gate[0] + (dx / l) * 6, SPAWN[1], gate[1] + (dz / l) * 6];
+}
+
 /** Lantern posts stay this far from the spawn, so none stands right beside a student who has just arrived. */
 const LANTERN_SPAWN_CLEAR = 9;
+/**
+ * The first views a student gets: from the spawn up the trail, and from outside each gate on the
+ * way back from a lesson there, facing the gate (its weeks not done yet) or the next stop (or the seal after the last).
+ */
+const START_VIEWS = [
+  { at: SPAWN, yaw: SPAWN_YAW },
+  ...CLEARINGS.flatMap(({ gate }, i) => {
+    const at = returnSpot(i), next = i + 1 < CLEARINGS.length ? gateTarget(i + 1) : SEAL_GOAL.at;
+    return [{ at, yaw: yawTowards(at, [gate[0], 0, gate[1]]) }, { at, yaw: yawTowards(at, next) }];
+  }),
+];
+/**
+ * A lantern post blocks a start view when it looms large in the frame: anywhere across most of the
+ * frame while close to the camera (which sits the follow distance behind the explorer), or in the
+ * middle of the frame out to a little past the explorer. Angles are from the camera's heading.
+ */
+const VIEW_NEAR = 10, VIEW_NEAR_HALF_ANGLE = 0.75, VIEW_REACH = WORLD_FOLLOW_CAMERA.distance + 10, VIEW_HALF_ANGLE = 0.3;
+const blocksStartView = (x: number, z: number) => START_VIEWS.some(({ at, yaw }) => {
+  // The explorer looks along (-sin yaw, -cos yaw); the camera is behind them on that line.
+  const fx = -Math.sin(yaw), fz = -Math.cos(yaw), back = WORLD_FOLLOW_CAMERA.distance;
+  const rx = x - (at[0] - fx * back), rz = z - (at[2] - fz * back), along = rx * fx + rz * fz;
+  if (along <= 0) return false;
+  const distance = Math.hypot(rx, rz), angle = Math.abs(Math.atan2(rx * fz - rz * fx, along));
+  return distance < VIEW_NEAR ? angle < VIEW_NEAR_HALF_ANGLE : distance < VIEW_REACH && angle < VIEW_HALF_ANGLE;
+});
 
-/** Lantern posts along the trail, alternating sides, just outside the edging stones. */
+/**
+ * Where a lantern post may move to get out of a start view, nearest first: a few steps along the
+ * trail (metres), then across to the trail's other side.
+ */
+const LANTERN_MOVES = [
+  ...[0, 2.5, -2.5, 5, -5, 7.5, -7.5].map((along) => ({ along, across: 1 })),
+  ...[0, 2.5, -2.5, 5, -5].map((along) => ({ along, across: -1 })),
+];
+
+/**
+ * Lantern posts along the trail, alternating sides, just outside the edging stones. A post that
+ * would stand in a start view moves a few steps along the trail or across it, out of the way (staying solid).
+ */
 function lanternPosts(level: ChanceLevel): Lantern[] {
   const gap = LEVEL_SPECS[level].lanternGap, L = levelNum(level), out: Lantern[] = [];
+  const postAt = (st: number, side: number) => { const { p, dir } = pointAt(PATH, st); return { x: p[0] - dir[1] * (PATH_HALF + 1.2) * side, z: p[1] + dir[0] * (PATH_HALF + 1.2) * side, dir, side }; };
+  const clearSpot = (x: number, z: number) => Math.abs(riverDist(x, z)) >= RIVER.half + 1.5 && !CLEARINGS.some((c) => Math.hypot(x - c.gate[0], z - c.gate[1]) < 7) && Math.hypot(x - SPAWN[0], z - SPAWN[2]) >= LANTERN_SPAWN_CLEAR;
   for (let st = 2, k = 0; st < BRIDGE_S - 2; st += gap, k++) {
-    const { p, dir } = pointAt(PATH, st), side = k % 2 ? 1 : -1, x = p[0] - dir[1] * (PATH_HALF + 1.2) * side, z = p[1] + dir[0] * (PATH_HALF + 1.2) * side;
-    if (Math.abs(riverDist(x, z)) < RIVER.half + 1.5 || CLEARINGS.some((c) => Math.hypot(x - c.gate[0], z - c.gate[1]) < 7) || Math.hypot(x - SPAWN[0], z - SPAWN[2]) < LANTERN_SPAWN_CLEAR) continue;
-    out.push({ x, z, ry: Math.atan2(-dir[1] * side, dir[0] * side) + Math.PI, colour: L >= 5 && k % 3 === 0 ? "#f0a8ff" : "#ffc46b" });
+    const side = k % 2 ? 1 : -1, home = postAt(st, side);
+    if (!clearSpot(home.x, home.z)) continue;
+    const post = LANTERN_MOVES.map(({ along, across }) => postAt(st + along, side * across)).find((q) => clearSpot(q.x, q.z) && !blocksStartView(q.x, q.z));
+    if (!post) continue;
+    out.push({ x: post.x, z: post.z, ry: Math.atan2(-post.dir[1] * post.side, post.dir[0] * post.side) + Math.PI, colour: L >= 5 && k % 3 === 0 ? "#f0a8ff" : "#ffc46b" });
   }
   return out;
 }
@@ -387,12 +438,12 @@ function outfit(n: number): Required<AvatarOutfit> {
   return { ...DEFAULT_OUTFIT, skin, skinShade, hair, hairShade, hairStyle: HAIR_STYLES[n % 3], top: TOPS[n % TOPS.length], bottom: BOTTOMS[(n * 2) % BOTTOMS.length], shirt: SHIRTS[n % SHIRTS.length], shirtTrim: "#ffffff", pants: ["#1f2937", "#1e3a8a", "#374151", "#78350f"][n % 4], hat: n % 5 === 0 ? "cap" : n % 7 === 0 ? "beanie" : "none", hatColor: SHIRTS[(n + 3) % SHIRTS.length] };
 }
 
-/** Villagers are detailed avatars, so only the ones near the camera are drawn. */
+/** Villagers are detailed avatars, so only the ones near the camera are drawn (but not right up against it). */
 const NPC_DRAW = 22;
 function Person({ n, at, face }: { n: number; at: V3; face: number }) {
   const still = useRef(false), group = useRef<THREE.Group>(null);
   const look = useMemo(() => outfit(n), [n]);
-  useFrame(({ camera }) => { if (group.current) group.current.visible = camera.position.distanceTo(group.current.position) < NPC_DRAW; });
+  useFrame(({ camera }) => { if (group.current) group.current.visible = inCameraBand(camera.position.distanceToSquared(group.current.position), CAMERA_CLEARANCE.person, NPC_DRAW); });
   return (
     <group ref={group} position={[at[0], at[1] + 0.73, at[2]]} rotation={[0, face, 0]}>
       <group scale={WORLD_AVATAR_SCALE} position={[0, WORLD_AVATAR_SCALE_OFFSET, 0]}><ProceduralStudentAvatar avatar={look} movingRef={still} /></group>

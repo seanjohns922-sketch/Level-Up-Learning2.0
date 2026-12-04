@@ -135,4 +135,40 @@ for (const [file, sharedPlayer] of Object.entries(touchWorlds)) {
 const summitPlayer = await readFile(new URL("../components/world3d/NumberSummitPlayer.tsx", import.meta.url), "utf8");
 assert.match(summitPlayer, /pointerType==='touch'\)\{const b=canvas\.getBoundingClientRect\(\);if\(e\.clientX<b\.left\+b\.width\/2\)return;/, "Caves and strongholds look from a right-half drag, leaving the left half to walk");
 
+// The follow camera keeps clear of people and floating signs the same way in every world.
+const { CAMERA_CLEARANCE, inCameraBand, pickNearestDrawn, signOpacityNearCamera } = await import("../lib/world3d/camera-clearance.ts");
+assert.equal(inCameraBand(2 ** 2, CAMERA_CLEARANCE.person, 22), false, "A villager right beside the camera is hidden");
+assert.equal(inCameraBand(10 ** 2, CAMERA_CLEARANCE.person, 22), true, "A villager a few steps off is drawn");
+assert.equal(inCameraBand(30 ** 2, CAMERA_CLEARANCE.person, 22), false, "A villager past the draw distance is not drawn");
+const drawn = pickNearestDrawn([1, 9, 4, Infinity, 16, 2.25], new Uint8Array(6), 2, 2, 5);
+assert.deepEqual([...drawn], [0, 1, 0, 0, 1, 0], "The nearest few in range are drawn, skipping anyone on top of the camera and anyone out of range");
+assert.equal(signOpacityNearCamera(3), 0, "A floating sign right beside the camera is hidden");
+assert.equal(signOpacityNearCamera(CAMERA_CLEARANCE.sign + 2), 1, "A floating sign a few steps off shows fully");
+assert.ok(signOpacityNearCamera(CAMERA_CLEARANCE.sign + 0.75) > 0 && signOpacityNearCamera(CAMERA_CLEARANCE.sign + 0.75) < 1, "A sign fades in rather than popping");
+assert.equal(signOpacityNearCamera(1, 0), 1, "A sign with no clearance always shows");
+const signSource = await readFile(new URL("../components/world3d/WorldSignHtml.tsx", import.meta.url), "utf8");
+assert.match(signSource, /signOpacityNearCamera\(/, "Every floating sign hides close to the camera through the shared sign");
+for (const file of ["statistica-v2/StatWorld.tsx", "patternpeaks-v2/PeaksLife.tsx", "starpath-v2/StarpathWorld.tsx", "chancehollow-v2/ChanceTown.tsx", "measurelands-v2/MeasureWorld.tsx", "nexus-v2/NexusGridCity.tsx"]) {
+  const source = await readFile(new URL(`../components/world3d/${file}`, import.meta.url), "utf8");
+  assert.match(source, /CAMERA_CLEARANCE\.person/, `${file} hides villagers right beside the camera with the shared clearance`);
+}
+for (const file of ["statistica-v2/StatWorld.tsx", "measurelands-v2/MeasureLandmarks.tsx"]) {
+  const source = await readFile(new URL(`../components/world3d/${file}`, import.meta.url), "utf8");
+  assert.doesNotMatch(source, /CITIZEN_CAMERA_CLEAR|LABEL_NEAR/, `${file} must not keep its own copy of the camera clearance`);
+}
+
+// Scenery too plentiful to tag (Statistica's trees) stops the camera as packed upright posts.
+const THREE = await import("three");
+const { packCameraPosts, firstPostHit, pullCameraIn } = await import("../lib/world3d/camera-obstacles.ts");
+const posts = packCameraPosts([{ x: 0, z: -5, r: 1, bottom: 0, top: 6 }, { x: 40, z: 0, r: 1, bottom: 0, top: 6 }]);
+const head = new THREE.Vector3(0, 2, 0), back = new THREE.Vector3(0, 0, -1);
+assert.equal(firstPostHit(head, back, 13, posts), 4, "A tree behind the explorer is met at its near side");
+assert.equal(firstPostHit(head, new THREE.Vector3(0, 0, 1), 13, posts), Infinity, "A tree in front of the explorer never pulls the camera in");
+assert.equal(firstPostHit(new THREE.Vector3(0, 9, 0), back, 13, posts), Infinity, "A camera line passing over a tree's top is clear");
+assert.equal(firstPostHit(new THREE.Vector3(0, 2, -5), back, 13, posts), Infinity, "Standing inside a tree's stand-in never slams the camera in");
+const pulled = pullCameraIn(head, new THREE.Vector3(0, 2, -13), [], posts);
+assert.ok(pulled.z > -4 && pulled.z < -1.5, "The camera stops in front of the tree, not inside it");
+const statWorld = await readFile(new URL("../components/world3d/statistica-v2/StatisticaAdventureWorld.tsx", import.meta.url), "utf8");
+assert.match(statWorld, /cameraPosts=\{plan\.cameraPosts\}/, "Statistica's follow camera stays out of its trees");
+
 console.log("Realm world link audit passed.");

@@ -3,6 +3,7 @@
 // Original designs inspired by a hidden valley sanctuary; nothing here copies a film's buildings.
 import * as THREE from "three";
 import { hash01 } from "@/components/world3d/three-build-utils";
+import type { CameraPost } from "@/lib/world3d/camera-obstacles";
 import { AUTUMN, EVERGREEN, ST, type Kit } from "./StatKit";
 import type { V3 } from "./StatLayout";
 
@@ -371,6 +372,20 @@ export function tree(k: Kit, x: number, y: number, z: number, kind: TreeKind, si
   for (let f = 0; f < 8; f++) k.geo("flower", new THREE.CircleGeometry(0.16 * s, 5).rotateX(-Math.PI / 2), [x + (hash01(seed + f, 26) - 0.5) * 4 * s, y + 0.05, z + (hash01(seed + f, 27) - 0.5) * 4 * s], palette[f % palette.length]);
   // Lanterns hanging from the lower branches.
   for (let l = 0; l < lanterns; l++) { const a = seed + l * 2.1, r = 1.6 * s; lantern(k, x + Math.cos(a) * r, y + trunkH + 0.5 * s, z + Math.sin(a) * r, 0.9 + hash01(seed + l, 28) * 0.6); }
+}
+
+/**
+ * The follow camera's stand-ins for a tree built by `tree`: upright posts a little inside its
+ * silhouette (the trunk, and the crown), so the camera stops in front of the leaves, not in them.
+ */
+export function treeCameraPosts(x: number, y: number, z: number, kind: TreeKind, size: number): CameraPost[] {
+  const s = size, post = (r: number, bottom: number, top: number): CameraPost => ({ x, z, r: r * s, bottom: y + bottom * s, top: y + top * s });
+  // Pines and cypresses are one tall cone or spindle from near the ground.
+  if (kind === "pine") return [post(1.5, 0, 8)];
+  if (kind === "cypress") return [post(0.8, 0, 7)];
+  const trunkH = kind === "willow" ? 2.6 : kind === "birch" ? 3.6 : 3;
+  const crown = kind === "willow" ? post(2.4, trunkH - 1.2, trunkH + 3.6) : post(kind === "birch" ? 1.7 : 2.2, trunkH - 0.2, trunkH + 3.8);
+  return [post(0.35, 0, trunkH), crown];
 }
 
 /** A craggy boulder (flat-shaded rock). */

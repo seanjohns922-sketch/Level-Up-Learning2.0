@@ -15,7 +15,7 @@ import { RealmOutfitDetails } from "./RealmOutfitDetails";
 import { ExplorerAvatarHead, ExplorerCharacterGear } from "./ExplorerAvatarDetails";
 import { DEFAULT_OUTFIT, type AvatarOutfit } from "@/components/avatar/StudentAvatar";
 import { useCanonicalAvatarAppearance } from "@/lib/avatar-appearance";
-import { collectCameraObstacleBoxes, keepCameraOutOfGround, pullCameraIn } from "@/lib/world3d/camera-obstacles";
+import { NO_CAMERA_POSTS, collectCameraObstacleBoxes, keepCameraOutOfGround, pullCameraIn, type CameraPosts } from "@/lib/world3d/camera-obstacles";
 import { isKeyboardRunning, useHeldKeys } from "./use-held-keys";
 import { glideStep, type GlideSide } from "@/lib/world3d/walk-step";
 import { liftArm, type ExplorerArmLift } from "@/lib/world3d/explorer-arms";
@@ -207,6 +207,7 @@ export function SharedThirdPersonPlayer({
   rideHeightAt,
   swimSurfaceAt,
   solidHeightAt,
+  cameraPosts = NO_CAMERA_POSTS,
 }: {
   initialPosition: [number, number, number];
   spawnTarget?: [number, number, number] | null;
@@ -257,6 +258,8 @@ export function SharedThirdPersonPlayer({
   swimSurfaceAt?: (x: number, z: number) => number | null;
   /** Optional: the height of solid ground, cliffs included (where it differs from the walkable floor). The camera stays out of it. */
   solidHeightAt?: (x: number, z: number) => number;
+  /** Optional: upright stand-ins (packed with packCameraPosts) for scenery too plentiful to tag, such as scattered trees. The camera stays out of them. */
+  cameraPosts?: CameraPosts;
 }) {
   const keys = useHeldKeys();
   const baseY = useRef(initialPosition[1]);
@@ -478,13 +481,13 @@ export function SharedThirdPersonPlayer({
       const { boxes } = cameraObstacles.current;
       const fullReach = head.distanceTo(desiredCamera);
       if (solidHeightAt) keepCameraOutOfGround(head, desiredCamera, solidHeightAt);
-      pullCameraIn(head, desiredCamera, boxes);
+      pullCameraIn(head, desiredCamera, boxes, cameraPosts);
       const intro = cameraIntroRef?.current;
       // An intro shot sets the camera outright; otherwise it eases after the explorer.
       const follow = intro ? 1 : 1 - Math.pow(0.0001, delta);
       if (!intro) {
         camera.position.lerp(desiredCamera, follow);
-        pullCameraIn(head, camera.position, boxes);
+        pullCameraIn(head, camera.position, boxes, cameraPosts);
       }
       // Pulled in close, the camera aims at the explorer's head, not over it, so they stay in frame.
       const reach = fullReach > 0 ? head.distanceTo(desiredCamera) / fullReach : 1;

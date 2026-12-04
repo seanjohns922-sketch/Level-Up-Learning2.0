@@ -62,13 +62,20 @@ function spawnBeside(layout: Layout, districtIndex: number, goal: StarProgress["
 /** How far along the star trail a new arrival faces: far enough to point down the trail, not at the plaza's middle. */
 const TRAIL_LOOK_AHEAD = 6;
 
-/** A new arrival on the plaza faces along the star trail towards this week's gate, so the first steps follow it. */
+/**
+ * How far a new arrival may turn from facing straight up the plaza (yaw 0). The spawn is near the
+ * plaza's south edge, so the follow camera sits behind it over the dock bridge, the rim's one open
+ * gap: turned further, the camera would sit among the rim's cottages and banners.
+ */
+const SPAWN_YAW_SPREAD = 0.3;
+
+/** A new arrival on the plaza faces along the star trail towards this week's gate (as far as the open gap behind allows), so the first steps follow it. */
 function spawnYaw(layout: Layout, goal: StarProgress["goal"]) {
   if (goal == null) return 0;
   const [x, , z] = layout.spawn;
   const ahead = routeTo(layout, goal).find((point) => Math.hypot(point[0] - x, point[2] - z) >= TRAIL_LOOK_AHEAD);
   // The player walks along (-sin yaw, -cos yaw).
-  return ahead ? Math.atan2(x - ahead[0], z - ahead[2]) : 0;
+  return ahead ? THREE.MathUtils.clamp(Math.atan2(x - ahead[0], z - ahead[2]), -SPAWN_YAW_SPREAD, SPAWN_YAW_SPREAD) : 0;
 }
 
 function huntKey(level: RealmLevelId) {

@@ -12,6 +12,7 @@ import { ProceduralStudentAvatar } from "@/components/world3d/SharedWorldPlayer"
 import { hash01 } from "@/components/world3d/three-build-utils";
 import { DEFAULT_OUTFIT, type AvatarOutfit } from "@/components/avatar/StudentAvatar";
 import { WORLD_AVATAR_SCALE, WORLD_AVATAR_SCALE_OFFSET } from "@/lib/world3d/world-scale";
+import { CAMERA_CLEARANCE, pickNearestDrawn } from "@/lib/world3d/camera-clearance";
 import { getStarpathDistrictDefinitions } from "@/lib/world3d/starpath-world-state";
 import { FogGuardian, TapAvatar } from "@/components/world3d/nexus-v2/NexusWorlds";
 import {
@@ -469,10 +470,8 @@ function Citizens({ s, L, open }: { s: Spec; L: Layout; open: (island: number) =
   useFrame(() => {
     const n = people.length;
     if (!slotsRef.current || slotsRef.current.dist.length !== n) slotsRef.current = { dist: new Float32Array(n).fill(Infinity), drawn: new Uint8Array(n) };
-    const { dist, drawn } = slotsRef.current;
-    const order = Array.from({ length: n }, (_, k) => k).filter((k) => dist[k] < CITIZEN_DRAW_RANGE * CITIZEN_DRAW_RANGE).sort((a, b) => dist[a] - dist[b]);
-    drawn.fill(0);
-    order.slice(0, CITIZEN_DRAW_MAX).forEach((k) => { drawn[k] = 1; });
+    // The nearest few in range; anyone right up against the camera steps out of view rather than being walked through.
+    pickNearestDrawn(slotsRef.current.dist, slotsRef.current.drawn, CITIZEN_DRAW_MAX, CAMERA_CLEARANCE.person, CITIZEN_DRAW_RANGE);
   });
   return <>{people.map((p, k) => <Citizen key={p.n} p={p} index={k} slotsRef={slotsRef} visible={open(p.island) && (p.mode !== "bridge" || open(L.bridges.find((b) => b.pa === p.a)?.a ?? 0))} />)}</>;
 }

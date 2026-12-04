@@ -15,6 +15,7 @@ import { ProceduralStudentAvatar } from "@/components/world3d/SharedWorldPlayer"
 import { hash01 } from "@/components/world3d/three-build-utils";
 import { DEFAULT_OUTFIT, type AvatarOutfit } from "@/components/avatar/StudentAvatar";
 import { WORLD_AVATAR_SCALE, WORLD_AVATAR_SCALE_OFFSET } from "@/lib/world3d/world-scale";
+import { CAMERA_CLEARANCE, pickNearestDrawn } from "@/lib/world3d/camera-clearance";
 import { Bake, Baked, M4, ribbon, uvBox, usePeaksMats, Spray } from "./PeaksKit";
 import { cubeTexture } from "./PeaksLandmarks";
 import { CARVES, LOST_TILES, RAILS, RIVER, ROUTE, carveAt, heightAt, regionAt, walkHeight, type V2, type V3 } from "./peaksLayout";
@@ -98,13 +99,17 @@ export function Townsfolk({ count, playerRef }: { count: number; playerRef?: Rea
     CHATS.slice(0, total - walkers).forEach(([x, z, f], k) => out.push({ n: 40 + k, path: [], speed: 0, offset: 0, idle: { at: [x, walkHeight(x, z), z], face: f } }));
     return out;
   }, [count]);
-  // Draw only the nearest few people within range of the camera (runs after each person has moved).
-  const groups = useRef(new Map<number, THREE.Group>());
+  // Draw only the nearest few people within range of the camera (runs after each person has moved);
+  // anyone right up against the camera steps out of view rather than being walked through.
+  const groups = useRef<(THREE.Group | null)[]>([]);
+  const slots = useMemo(() => ({ dist: new Float32Array(people.length), drawn: new Uint8Array(people.length) }), [people.length]);
   useFrame(({ camera }) => {
-    const near = [...groups.current.values()].map((g) => ({ g, d: camera.position.distanceToSquared(g.position) })).sort((a, b) => a.d - b.d);
-    near.forEach(({ g, d }, k) => { g.visible = k < NPC_VISIBLE && d < NPC_DRAW_DISTANCE ** 2; });
+    const { dist, drawn } = slots;
+    for (let k = 0; k < dist.length; k++) { const g = groups.current[k]; dist[k] = g ? camera.position.distanceToSquared(g.position) : Infinity; }
+    pickNearestDrawn(dist, drawn, NPC_VISIBLE, CAMERA_CLEARANCE.person, NPC_DRAW_DISTANCE);
+    for (let k = 0; k < dist.length; k++) { const g = groups.current[k]; if (g) g.visible = drawn[k] === 1; }
   });
-  return <>{people.map((p) => <Townsperson key={p.n} {...p} playerRef={playerRef} register={(g) => { if (g) groups.current.set(p.n, g); else groups.current.delete(p.n); }} />)}</>;
+  return <>{people.map((p, k) => <Townsperson key={p.n} {...p} playerRef={playerRef} register={(g) => { groups.current[k] = g; }} />)}</>;
 }
 
 /* ───────────── Mine carts ───────────── */

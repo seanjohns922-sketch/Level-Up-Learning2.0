@@ -22,7 +22,7 @@ import { getChanceHollowWorldState } from "@/lib/world3d/chance-hollow-world-sta
 import type { RealmWorldGateState, RealmWorldState } from "@/lib/world3d/realm-world-state";
 import type { V3 } from "./ChanceKit";
 import {
-  CH_LEVELS, CLEARINGS, ChanceHollowLevel, LEDGE, LEVEL_SPECS, LOST_DICE_SPOTS, SEAL_GOAL, SPAWN, SPAWN_YAW, boundsFor, chanceCameraColumns, districtGoal, gateTarget, makePhysics, toDistricts, usePlan,
+  CH_LEVELS, CLEARINGS, ChanceHollowLevel, LEDGE, LEVEL_SPECS, LOST_DICE_SPOTS, SEAL_GOAL, SPAWN, SPAWN_YAW, boundsFor, chanceCameraColumns, districtGoal, gateTarget, makePhysics, returnSpot, toDistricts, usePlan, yawTowards,
   type ChanceLevel, type DistrictView, type Goal,
 } from "./ChanceTown";
 
@@ -52,7 +52,6 @@ function districtViews(state: RealmWorldState): DistrictView[] {
 }
 
 /** Facing (player yaw) from one point towards another. */
-const yawTowards = (from: V3, to: V3) => Math.atan2(-(to[0] - from[0]), -(to[2] - from[2]));
 
 /** Lost dice found in this realm and level, kept on this device. */
 function useLostDiceHunt(level: ChanceLevel) {
@@ -110,9 +109,8 @@ export default function ChanceHollowAdventureWorld({ level, preview }: { level: 
   const [start] = useState(() => {
     const index = link.arrivedFrom ? worldState.districts.findIndex((d) => d.id === link.arrivedFrom?.id) : -1;
     if (index < 0 || index >= CLEARINGS.length) return { at: SPAWN, yaw: SPAWN_YAW };
-    const { gate, junction } = CLEARINGS[index], dx = junction[0] - gate[0], dz = junction[1] - gate[1], l = Math.hypot(dx, dz);
-    const at: V3 = [gate[0] + (dx / l) * 6, SPAWN[1], gate[1] + (dz / l) * 6];
-    return { at, yaw: yawTowards(at, goal?.at ?? [gate[0], 0, gate[1]]) };
+    const at = returnSpot(index), [gx, gz] = CLEARINGS[index].gate;
+    return { at, yaw: yawTowards(at, goal?.at ?? [gx, 0, gz]) };
   });
   const playerRef = useRef({ x: start.at[0], z: start.at[2] });
   const arrival = useRealmArrival({ realmId: "chance", level, spawn: start.at, landmark: SEAL_GOAL.at, bounds: boundsFor() });
