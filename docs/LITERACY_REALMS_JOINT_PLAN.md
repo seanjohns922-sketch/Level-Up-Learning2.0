@@ -255,12 +255,15 @@ the real question style.
    each of Levels 3–8 (96 in total). Runehaven has 99.
 2. **Overlaps settled.** Runehaven is only grammar, punctuation and spelling. Bias, figurative
    language and layers of meaning (6LA02, 6LA08, 8LA02) move to Reading Ridge.
-3. **All our own work.** Every story, passage, word list and picture is RELIQ's own. Nothing is
+3. **All our own work.** Every story, passage, word list and picture is RELIQ's own or commissioned for RELIQ (see 6). Nothing is
    copied from Decodables, Twinkl or anyone else; we follow their order of sounds only.
 4. **Ground timing.** Sean left it to Claude: keep the one-screen sound reminder at the start of
    each Runehaven spelling lesson in Ground to Level 2. No rule change, and each realm works alone.
 5. **Same rules as maths.** Literacy and maths realms follow one rulebook. Only content, look and
    week count change.
+6. **First Nations stories (4 December).** Sean approved commissioning texts by First Nations
+   Australian writers for the LE01 codes at every level, rather than RELIQ writing in that voice.
+   Until they arrive, those weeks use RELIQ's own texts and LE01 is marked as partly covered.
 
 ## 7. Next steps
 

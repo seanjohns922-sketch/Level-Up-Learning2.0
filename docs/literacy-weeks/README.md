@@ -25,8 +25,7 @@ passages needed, Runehaven week by week, tests, Miranda recordings, and checks.
 1. **Tap the evidence in tests.** Reading tests at Levels 3–8 only fit the multiple-choice cap if
    "tap the evidence" counts as a constructed answer, like typing. NAPLAN uses the same hot-text
    style. This is also open question 4 in GRAMMAR_STRAND_PLAN.md.
-2. **First Nations authors.** AC v9 LE01 at every level asks for literature by First Nations
-   Australian authors. RELIQ shouldn't write in that voice. Commission or licence a few texts by
-   First Nations writers, or accept partial coverage until then.
+2. ~~First Nations authors~~ **Decided 4 Dec:** commission texts by First Nations Australian
+   writers for the LE01 codes. Until then, those weeks use RELIQ's own texts.
 3. **Choice caps for Levels 7 and 8.** The assessment framework has no rows for them. The plans
    assume the Level 6 cap (1 in 20).
