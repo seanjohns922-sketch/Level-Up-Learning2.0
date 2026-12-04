@@ -203,3 +203,39 @@ review and task-renderer dependencies; retain all questions, narration, timer ga
 and completion behaviour. Do not split every visual into a separate request or
 claim these estimates establish a speedup. The existing deferred-engine behaviour
 remains intact. This is separate from the open hosted 10,000-user capacity gate.
+
+## Pattern engine dependency investigation — 4 December 2026
+
+In the same `2485301f` build, Pattern's largest referenced engine chunk,
+`static/chunks/3670-df29e65a712369ec.js`, is 742,587 raw UTF-8 bytes. Parsing its
+webpack module object without executing it gives 631,228 bytes for module `63507`
+and 111,277 for `83670` (plus wrapper bytes). These are raw code spans, not gzip
+attribution or transfer timings. The large module contains the distinctive
+"Are these fraction bars equal?" data from `data/activities/year2/lessonEngine.ts`;
+that source attribution is inferred from its content and imports, not a source map.
+
+The runtime dependency is confirmed in `Year2LessonEngine.tsx`: its static imports
+combine the default Number generator with activity-pool validation, level mapping
+and question fingerprints. Pattern supplies `generatePatternPeaksQuestion`, but
+still requires those shared helpers. Its generator's imports of question shapes
+are type-only. Simply replacing a visual or lazy-loading an optional help dialog
+would not remove this dependency. No production code was changed in this step.
+
+Added a regression to `qa:pattern-lesson-loading` that runs all 96 Pattern lessons
+through the actual activity-pool and initial/next/restart turn-selection functions,
+using real safety, fingerprint, weighting and Pattern generator implementations.
+The default Number generator throws if selected. All lessons pass. A temporary
+mutation routing initial turns to the Number default failed at the intended
+assertion; the mutation touched no application file and was removed afterward.
+
+Next implementation boundary: separate the reusable pool/fingerprint/level helpers
+from Number generation, then let the custom-generator engine path depend only on
+those helpers. Preserve the existing default-engine entry point for Number lessons
+and preserve marking, rotation, repeats, resume, timer and completion behaviour.
+Measure the rebuilt chunks before claiming a reduction. This is a broader shared
+engine change and requires its own default-Number controls and full release build;
+it has not been implemented or deployed by this investigation.
+
+Validation: targeted Pattern loading/turn contract, mutation control, all 31
+critical checks, QA lint, targeted test-file lint and diff checks passed. Only
+tests and documentation changed, so the prior production build remains applicable.
