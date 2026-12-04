@@ -334,7 +334,7 @@ export default function TeacherDashboardPage() {
         // separate stream; the Students panel needs no activity-event history.
         const progressTask = async () => {
           const realmReads = ids.length ? LIVE_REALM_IDS.map(
-            (realmId) => fetchRealmCompatProgressForClass(realmId, classId, ids),
+            (realmId) => fetchRealmCompatProgressForClass(realmId, classId, ids, isCurrent),
           ) : [];
           try {
             const realmProgress = await Promise.all(realmReads);

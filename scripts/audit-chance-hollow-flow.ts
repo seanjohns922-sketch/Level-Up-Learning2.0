@@ -73,7 +73,7 @@ assert(migration.includes("public.can_manage_student_progress(p_student_id)"));
 
 assert(teacherDashboard.includes("LIVE_REALM_IDS.map"), "Teacher reporting must remain registry-driven at launch.");
 assert(teacherSnapshot.includes("assessment_attempts"));
-assert(realmCompat.includes('fetchClassRealmHistory(supabase, "assessments", classId, realmId, studentIds)'));
+assert(realmCompat.includes('fetchClassRealmHistory(supabase, "assessments", classId, realmId, studentIds, isActive)'));
 const classHistory = read("lib/class-realm-history.ts");
 assert(classHistory.includes('"student_realm_assessments"'));
 assert(classHistory.includes("placement_result,question_results,completed_at"));

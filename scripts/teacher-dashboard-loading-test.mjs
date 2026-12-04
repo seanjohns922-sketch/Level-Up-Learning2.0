@@ -32,7 +32,7 @@ function harness() {
   const env = {
     selectedClassRef, classLoadVersionRef, classLoadRef, classLoadsActiveRef, supabase,
     LIVE_REALM_IDS: ['number', 'measurement', 'space', 'pattern', 'statistics', 'chance'],
-    fetchRealmCompatProgressForClass(realm, classId) { const d = deferred(); realms.push({ realm, classId, ...d }); return d.promise; },
+    fetchRealmCompatProgressForClass(realm, classId, ids, isActive) { assert.equal(typeof isActive, "function"); const d = deferred(); realms.push({ realm, classId, isActive, ...d }); return d.promise; },
     setStudents: value => { state.students = typeof value === 'function' ? value(state.students) : value; }, setProgress: value => { state.progress = typeof value === 'function' ? value(state.progress) : value; },
     setLiveRows: value => { state.activity = typeof value === 'function' ? value(state.activity) : value; }, setProgressLoading: value => { state.loading = value; },
     setProgressLoadError: value => { state.error = value; },
@@ -262,7 +262,9 @@ console.log('PASS failed-batch supersession: class switches and explicit edits s
 {
   const h = harness(), old = h.load('a', false);
   h.reads[0].resolve({ data: [{ id: 'old-student' }], error: null }); await settle();
+  assert(h.realms.every(r => r.isActive()));
   h.unmount();
+  assert(h.realms.every(r => !r.isActive()), 'Cleanup invalidates every nested history reader');
   const before = { ...h.state };
   h.realms[0].reject(new Error('late unmounted error'));
   h.realms.slice(1).forEach(r => r.resolve([{ student_id: 'old-student' }]));
@@ -444,3 +446,48 @@ for (const data of [[], [{ id: 'preview', year_level: 4 }]]) {
   }
 }
 console.log('PASS initial dashboard shell: cleanup stops late access/scope/rows, while active access guards and effect replay remain intact.');
+
+// Exercise the compatibility wrapper's async boundaries with controlled reads.
+const compatSource = fs.readFileSync('lib/realm-progress-compat.ts', 'utf8');
+const compatAst = ts.createSourceFile('compat.ts', compatSource, ts.ScriptTarget.Latest, true);
+const compatFunction = compatAst.statements.find(node => ts.isFunctionDeclaration(node) && node.name?.text === 'fetchRealmCompatProgressForClass');
+assert(compatFunction);
+const compatCode = ts.transpileModule(compatFunction.getText(compatAst).replace(/^export /, ''), { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText;
+function compatHarness() {
+  const summary = deferred(), histories = [];
+  let active = true, rpcCalls = 0, builds = 0;
+  const env = {
+    supabase: { rpc() { rpcCalls++; return summary.promise; } },
+    fetchClassRealmHistory(client, kind, classId, realm, ids, isActive) {
+      assert.equal(typeof isActive, 'function');
+      const d = deferred(); histories.push({ kind, isActive, ...d }); return d.promise;
+    },
+    buildRowsFromRealmData(...args) { builds++; return args; },
+  };
+  const load = new Function(...Object.keys(env), `${compatCode}\nreturn fetchRealmCompatProgressForClass;`)(...Object.values(env));
+  return { summary, histories, load: () => load('number', 'class', ['student'], () => active),
+    cancel: () => { active = false; }, rpcCalls: () => rpcCalls, builds: () => builds };
+}
+for (const phase of ['before-summary', 'during-summary', 'during-history', 'active']) {
+  const h = compatHarness();
+  if (phase === 'before-summary') h.cancel();
+  const result = h.load().then(data => ({ data }), error => ({ error }));
+  if (phase === 'during-summary') h.cancel();
+  h.summary.resolve({ data: [{ realm_id: 'number' }], error: null }); await settle();
+  if (phase === 'before-summary' || phase === 'during-summary') {
+    assert.equal(h.rpcCalls(), phase === 'before-summary' ? 0 : 1);
+    assert.equal(h.histories.length, 0, 'Obsolete summary must not launch four history readers');
+  } else {
+    assert.equal(h.histories.length, 4);
+    assert(h.histories.every(row => row.isActive()));
+    if (phase === 'during-history') {
+      h.cancel();
+      assert(h.histories.every(row => !row.isActive()), 'Nested readers share current request validity');
+    }
+    h.histories.forEach(row => row.resolve({ data: [], error: null }));
+  }
+  const outcome = await result;
+  if (phase === 'active') { assert(!outcome.error); assert.equal(h.builds(), 1); }
+  else { assert.match(outcome.error.message, /cancelled/); assert.equal(h.builds(), 0); }
+}
+console.log('PASS canonical wrapper cancellation: no obsolete history fan-out, nested pages share validity, active results still build.');

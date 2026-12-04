@@ -11,6 +11,7 @@ export async function fetchClassRealmHistory(
   classId: string,
   realmId: string,
   studentIds: string[],
+  isActive = () => true,
 ) {
   if (!studentIds.length) return { data: [], error: null };
   const scope = new Set(studentIds);
@@ -30,5 +31,5 @@ export async function fetchClassRealmHistory(
     if (after) request = request.gt("id", after);
     const result = await request;
     return { data: result.data as unknown as HistoryRow[] | null, error: result.error };
-  }, row => scope.has(row.student_id) && row.realm_id === realmId);
+  }, row => scope.has(row.student_id) && row.realm_id === realmId, isActive);
 }

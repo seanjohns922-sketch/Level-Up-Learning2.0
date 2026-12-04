@@ -2923,3 +2923,32 @@ lesson, visual, permission or production-data changes.
 Validation: targeted diagnostic refresh test, all 31 critical checks, QA lint,
 targeted test-file lint and diff checks passed. Application source is unchanged;
 the preceding production build remains applicable, so no build was repeated.
+
+## Stop obsolete canonical history pagination — 4 December 2026
+
+Dashboard generation guards previously prevented stale publication but were not
+passed into canonical realm history readers. After a class switch, explicit refresh
+or dashboard cleanup, obsolete requests could still fetch all history pages.
+The dashboard now passes its existing `isCurrent` callback through the compatibility
+wrapper to all four history readers and the shared UUID paginator. The wrapper
+checks validity before its summary request, before starting history reads and before
+building results. Other callers retain their existing behaviour through a default
+active callback. Query filters, permissions, page sizes and returned fields are unchanged.
+
+The history cancellation regression failed before the fix, returning complete data
+for an already-cancelled read. It now checks every source at entry, after the head,
+after the first page and after a later page, requiring zero additional requests
+and no partial data. Existing complete-history and field-preservation controls pass.
+Wrapper tests cover cancellation before/during the summary, during history and active
+completion; dashboard tests verify cleanup invalidates the nested callbacks.
+Already-dispatched HTTP requests still settle; this does not abort network traffic.
+No database, migration, lesson, visual, scoring or production-data changes. This
+reduces obsolete pagination, not measured hosted latency or proven user capacity.
+
+Validation: targeted history and dashboard regressions, all 31 critical checks,
+QA lint, targeted test-file lint, typecheck and diff checks passed. The first
+prebuild stopped on a Chance Hollow source assertion matching the old five-argument
+history call. Updated it to require the same scoped assessment read plus `isActive`;
+field-preservation and scope assertions remain intact. The full `npm run build`
+rerun passed all release audits, compilation (79 seconds), types and page generation.
+No browser navigation or hosted concurrent-load measurement was performed.

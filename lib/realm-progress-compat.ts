@@ -436,7 +436,11 @@ function buildRowsFromRealmData(
   });
 }
 
-export async function fetchRealmCompatProgressForClass(realmId: string, classId: string, studentIds: string[]) {
+export async function fetchRealmCompatProgressForClass(
+  realmId: string, classId: string, studentIds: string[], isActive = () => true,
+) {
+  const ensureActive = () => { if (!isActive()) throw new Error("Class progress read cancelled"); };
+  ensureActive();
   if (studentIds.length === 0) return [] as CompatProgressRow[];
 
   const { data: compatData, error: compatError } = await supabase.rpc("get_class_realm_progress_compat", {
@@ -445,6 +449,7 @@ export async function fetchRealmCompatProgressForClass(realmId: string, classId:
     p_working_level: null,
   });
 
+  ensureActive();
   if (compatError) {
     throw new Error(`Unable to load canonical ${realmId} progress: ${compatError.message}`);
   }
@@ -457,12 +462,13 @@ export async function fetchRealmCompatProgressForClass(realmId: string, classId:
   }
 
   const [lessonAttemptsResponse, quizAttemptsResponse, assessmentsResponse, overridesResponse] = await Promise.all([
-    fetchClassRealmHistory(supabase, "lessons", classId, realmId, studentIds),
-    fetchClassRealmHistory(supabase, "quizzes", classId, realmId, studentIds),
-    fetchClassRealmHistory(supabase, "assessments", classId, realmId, studentIds),
-    fetchClassRealmHistory(supabase, "overrides", classId, realmId, studentIds),
+    fetchClassRealmHistory(supabase, "lessons", classId, realmId, studentIds, isActive),
+    fetchClassRealmHistory(supabase, "quizzes", classId, realmId, studentIds, isActive),
+    fetchClassRealmHistory(supabase, "assessments", classId, realmId, studentIds, isActive),
+    fetchClassRealmHistory(supabase, "overrides", classId, realmId, studentIds, isActive),
   ]);
 
+  ensureActive();
   if (lessonAttemptsResponse.error) {
     throw new Error(`Unable to load canonical ${realmId} lesson attempts: ${lessonAttemptsResponse.error.message}`);
   }

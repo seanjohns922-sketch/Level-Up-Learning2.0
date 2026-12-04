@@ -104,6 +104,14 @@ for (const [kind,endpoint] of Object.entries({lessons:'get_class_realm_lesson_at
   else assert(test.calls.slice(1).every(call => call.projection.includes(kind==='assessments'?'placement_result,question_results':'teacher_id,reason,notes')));
   const failed = fixture({data:classRows,failAt:3});
   assert.equal((await fetchClassRealmHistory(failed.client,kind,'class-a','number',['ours'])).data,null);
+  for (const stopAt of [0, 1, 2, 3]) {
+    let active = stopAt !== 0;
+    const cancelled = fixture({ data: classRows, mutate: n => { if (n === stopAt) active = false; } });
+    const result = await fetchClassRealmHistory(cancelled.client, kind, 'class-a', 'number', ['ours'], () => active);
+    assert.equal(result.data, null, `${kind}: cancellation must never expose partial history`);
+    assert.match(result.error.message, /cancelled/);
+    assert.equal(cancelled.calls.length, stopAt, `${kind}: obsolete history must stop before another page`);
+  }
   const emptyClass = fixture();
   assert.deepEqual(await fetchClassRealmHistory(emptyClass.client,kind,'class-a','number',[]),{data:[],error:null});
   assert.equal(emptyClass.calls.length,0);
