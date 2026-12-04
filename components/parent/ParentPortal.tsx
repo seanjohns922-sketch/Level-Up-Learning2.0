@@ -30,7 +30,7 @@ import {
 } from "lucide-react";
 import { SupportLink } from "@/components/adult/SupportLink";
 import { SUPPORT_EMAIL } from "@/lib/contact";
-import { sendRex } from "@/lib/rex-client";
+import { callRexHome, sendRex } from "@/lib/rex-client";
 import { fetchChildFriends, setChildFriends } from "@/lib/friends";
 import { setChildBattles } from "@/lib/battles";
 import { REX_QUESTIONS, REX_XP } from "@/lib/rex";
@@ -477,7 +477,7 @@ function ParentFriends({ child, preview }: { child: ParentChild; preview: boolea
   );
 }
 
-/** Rex the maths T-rex: the parent wakes him in their child's hub; easy questions, then a lesson sends him home. */
+/** Rex the maths T-rex: the parent wakes him in their child's hub; easy questions send him home, or the parent calls him back. */
 function ParentSendRex({ child, preview }: { child: ParentChild; preview: boolean }) {
   const [message, setMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -492,15 +492,29 @@ function ParentSendRex({ child, preview }: { child: ParentChild; preview: boolea
     }
     setBusy(false);
   };
+  const callHome = async () => {
+    if (preview) { setMessage(`Rex has gone home from ${child.firstName}'s world.`); return; }
+    setBusy(true);
+    try {
+      const ended = await callRexHome({ studentIds: [child.studentId] });
+      setMessage(ended ? `Rex has gone home from ${child.firstName}'s world.` : `Rex wasn't visiting ${child.firstName}.`);
+    } catch (error) {
+      setMessage(`Rex couldn't be called home: ${(error as { message?: string })?.message ?? "please try again"}`);
+    }
+    setBusy(false);
+  };
   return (
     <section aria-labelledby="send-rex-title" className="flex flex-wrap items-center gap-4 rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">
       <Footprints className="h-8 w-8 shrink-0 text-[#121314]" aria-hidden="true" />
       <div className="min-w-0 flex-1">
         <h2 id="send-rex-title" className="font-display text-lg font-black uppercase tracking-wide">Send Rex</h2>
-        <p className="mt-1 text-sm text-slate-600">Rex the maths T-rex wakes in {child.firstName}&apos;s world. {REX_QUESTIONS} easy questions at their level tame him (+{REX_XP} XP), then finishing a lesson sends him home.</p>
+        <p className="mt-1 text-sm text-slate-600">Rex the maths T-rex wakes in {child.firstName}&apos;s world. {REX_QUESTIONS} easy questions at their level tame him (+{REX_XP} XP) and send him home.</p>
         {message ? <p role="status" className="mt-2 text-sm font-bold text-[#121314]">{message}</p> : null}
       </div>
-      <button type="button" disabled={busy} onClick={() => void send()} className="min-h-11 rounded-lg bg-[var(--reliq-lime)] px-5 font-bold text-[#121314] hover:bg-[var(--reliq-lime-hover)] disabled:opacity-60">Send Rex</button>
+      <div className="flex flex-wrap gap-2">
+        <button type="button" disabled={busy} onClick={() => void send()} className="min-h-11 rounded-lg bg-[var(--reliq-lime)] px-5 font-bold text-[#121314] hover:bg-[var(--reliq-lime-hover)] disabled:opacity-60">Send Rex</button>
+        <button type="button" disabled={busy} onClick={() => void callHome()} className="min-h-11 rounded-lg border-2 border-[#121314] px-5 font-bold text-[#121314] hover:bg-slate-100 disabled:opacity-60">Call Rex home</button>
+      </div>
     </section>
   );
 }

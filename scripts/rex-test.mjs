@@ -64,6 +64,16 @@ assert.ok(hub.includes("useRexVisit(") && hub.includes("<RexHud ") && hub.includ
 assert.ok(read("app/teacher/dashboard/page.tsx").includes('title="Send Rex"') && read("app/teacher/dashboard/page.tsx").includes("<SendRexDialog "), "teachers send Rex from Manage class");
 assert.ok(read("components/teacher/SendRexDialog.tsx").includes("studentIds: [...picked]"), "the dialog sends to the picked students, or the whole class");
 assert.ok(read("components/parent/ParentPortal.tsx").includes("<ParentSendRex "), "parents send Rex from the child's page");
+
+// Going home (20261204100000): taming and any lesson end the visit, and adults can call him home.
+const goesHome = read("supabase/migrations/20261204100000_rex_goes_home.sql").replace(/^\s*--.*$/gm, "");
+assert.ok(/set tamed_at = now\(\), cleared_at = now\(\)/.test(goesHome), "taming sends him home");
+assert.ok(/where student_id = new\.student_id and cleared_at is null;/.test(goesHome), "a lesson sends him home, tamed or not");
+assert.ok(/grant execute on function public\.call_rex_home_secure\(uuid, uuid\[\]\) to authenticated;/.test(goesHome) && goesHome.includes("revoke all on function public.call_rex_home_secure(uuid, uuid[]) from public, anon;"), "only signed-in adults call him home");
+assert.ok(goesHome.includes("public.can_manage_class(p_class_id)") && goesHome.includes("link.status = 'active'"), "calling home checks the class or the child");
+assert.ok(!/delete\s+from|drop\s+table/i.test(goesHome), "nothing deleted");
+assert.ok(read("components/teacher/SendRexDialog.tsx").includes("callRexHome(") && read("components/parent/ParentPortal.tsx").includes("callRexHome("), "teachers and parents can call him home");
+assert.ok(read("components/world3d/rex/RexHud.tsx").includes("rex.sayGoodbye") && !read("components/world3d/rex/RexHud.tsx").includes("Finish a lesson"), "a tamed Rex says goodbye instead of waiting for a lesson");
 assert.ok(read("app/credits/page.tsx").includes("quander") && read("app/credits/page.tsx").includes("CC BY 4.0"), "the model is credited");
 assert.ok(statSync(new URL("../public/models/creatures/trex.glb", import.meta.url)).size < 3_000_000, "the model stays small");
 const sfx = read("lib/audio/rex-sfx.ts");

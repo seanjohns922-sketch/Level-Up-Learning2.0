@@ -334,7 +334,7 @@ function Rex() {
   return <Flow steps={[
     { Icon: Send, title: "You send Rex", text: "or their school does" },
     { Icon: Trophy, title: `${REX_QUESTIONS} correct answers`, text: "tame him" },
-    { Icon: Check, title: "He goes home", text: "when they finish a lesson", dark: true },
+    { Icon: Check, title: "He goes home", text: "once tamed, or you call him back", dark: true },
   ]} />;
 }
 

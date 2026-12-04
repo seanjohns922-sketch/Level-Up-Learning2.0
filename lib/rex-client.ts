@@ -1,5 +1,6 @@
 "use client";
-// Rex in the hub: reads the visit a teacher or parent sent from the server, and tames him. Demo and
+// Rex in the hub: reads the visit a teacher or parent sent from the server, tames him (which sends him
+// home), and lets adults call him home. Demo and
 // teacher-preview sessions keep a pretend visit in this tab only (add ?rex=now to see him).
 import { useCallback, useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
@@ -7,7 +8,7 @@ import { claimXpRewards } from "@/lib/xp-quests";
 import { REX_XP } from "@/lib/rex";
 
 export type RexVisit = { id: string; source: "teacher" | "parent"; tamed: boolean };
-/** away: no Rex. chasing: he's after you. answering: you're facing him. tamed: he waits for a lesson. */
+/** away: no Rex. chasing: he's after you. answering: you're facing him. tamed: he says goodbye, then goes. */
 export type RexPhase = "away" | "chasing" | "answering" | "tamed";
 
 const DEMO_VISIT_KEY = "reliq:rex:demo-visit";
@@ -45,7 +46,8 @@ export function useRexVisit({ studentId, demo, demoVisit = false }: { studentId:
       const { data, error } = await supabase.rpc("get_rex_visit_secure", { p_student_id: studentId });
       if (cancelled) return;
       if (error) console.warn("[Rex] couldn't check for a visit:", error.message);
-      else setVisit(toVisit((data as RexVisit[] | null)?.[0]));
+      // Keep a tamed Rex on screen for his goodbye; the server has already sent him home.
+      else setVisit((current) => (current?.tamed ? current : toVisit((data as RexVisit[] | null)?.[0])));
     };
     void load();
     // A teacher or parent can send him while the explorer is already in the hub: check every 20 seconds,
@@ -56,7 +58,7 @@ export function useRexVisit({ studentId, demo, demoVisit = false }: { studentId:
     return () => { cancelled = true; clearInterval(poll); document.removeEventListener("visibilitychange", onVisible); };
   }, [studentId, demo, demoVisit]);
 
-  /** Five right: tame him on the server (which pays the XP, up to its daily limit). */
+  /** Five right: tame him on the server (which pays the XP, up to its daily limit, and sends him home). */
   const tame = useCallback(async (correct: number) => {
     if (!visit) return;
     setAnswering(false);
@@ -72,13 +74,15 @@ export function useRexVisit({ studentId, demo, demoVisit = false }: { studentId:
     if (!error) void claimXpRewards();
   }, [visit, demo, studentId]);
 
-  /** Off to a lesson. The server sends him away when it's finished; the pretend demo Rex just goes. */
-  const leaveForLesson = useCallback(() => {
-    if (demo) { writeDemoVisit(null); setVisit(null); }
+  /** After the reward: wave him off. */
+  const sayGoodbye = useCallback(() => {
+    if (demo) writeDemoVisit(null);
+    setVisit(null);
+    setPaidXp(null);
   }, [demo]);
 
   const phase: RexPhase = !visit ? "away" : visit.tamed ? "tamed" : answering ? "answering" : "chasing";
-  return { phase, visit, paidXp, startAnswering: () => setAnswering(true), stopAnswering: () => setAnswering(false), tame, leaveForLesson, clearPaid: () => setPaidXp(null) };
+  return { phase, visit, paidXp, startAnswering: () => setAnswering(true), stopAnswering: () => setAnswering(false), tame, sayGoodbye };
 }
 export type RexState = ReturnType<typeof useRexVisit>;
 
@@ -89,6 +93,15 @@ export async function sendRex(target: { classId: string } | { studentIds: string
     : "studentIds" in target
       ? await supabase.rpc("send_rex_to_students_secure", { p_student_ids: target.studentIds })
       : await supabase.rpc("send_rex_secure", { p_class_id: null, p_student_id: target.studentId });
+  if (error) throw error;
+  return Number(data ?? 0);
+}
+
+/** A teacher calls Rex home from their class or chosen students, or a parent from their child. Returns how many he left. */
+export async function callRexHome(target: { classId: string } | { studentIds: string[] }): Promise<number> {
+  const { data, error } = await supabase.rpc("call_rex_home_secure", "classId" in target
+    ? { p_class_id: target.classId, p_student_ids: null }
+    : { p_class_id: null, p_student_ids: target.studentIds });
   if (error) throw error;
   return Number(data ?? 0);
 }

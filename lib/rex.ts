@@ -1,5 +1,6 @@
 // Rex the maths T-rex: he only comes when a teacher or parent sends him. He chases the explorer,
-// five easy questions at their level tame him for 50 XP, and he only leaves once they finish a lesson.
+// five easy questions at their level tame him for 50 XP and send him home. Finishing a lesson, or an adult
+// calling him home, also ends the visit.
 // The server sets the XP and keeps the visits (see the rex_visits migration); this file holds the rules
 // the screens show and the question maker. Pure, so it can be tested.
 
