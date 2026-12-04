@@ -1,13 +1,15 @@
 "use client";
 
 import { useFrame, useLoader, useThree } from "@react-three/fiber";
-import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import * as THREE from "three";
-import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Lock, RotateCcw, Star } from "lucide-react";
-import { GAME_STYLES, GameHeader } from "@/components/chronorok/GameChrome";
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, RotateCcw } from "lucide-react";
+import { GAME_STYLES, GameCard, GameHeader, LevelPicker } from "@/components/chronorok/GameChrome";
 import { GameCanvas } from "@/components/chronorok/GameCanvas";
-import { RUNE_LEVELS, parseLevel, solve, step, solid, type BlockState, type Dir } from "@/lib/chronorok/rune-blocks";
+import { FxBursts, FxLayer, FxStillCamera, useGameFx } from "@/components/chronorok/GameFx";
+import { RUNE_LEVELS, cells, parseLevel, solve, step, solid, type BlockState, type Dir } from "@/lib/chronorok/rune-blocks";
+import { chronoSounds } from "@/lib/audio/chronorok-sfx";
 import { cheerCompanion, submitGameBest, useCompanionColour } from "@/lib/chronorok-cards";
 
 /** Rune Blocks: roll the rune stone onto the portal, standing up. Twelve
@@ -34,6 +36,26 @@ function useTex(src: string) {
   return useMemo(() => { const t = base.clone(); t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; return t; }, [base]);
 }
 
+/** One kind of square drawn as a single instanced mesh: `place` writes a square's matrix (and colour). */
+function useSquares(count: number, place: (mesh: THREE.InstancedMesh, dummy: THREE.Object3D) => number) {
+  const mesh = useRef<THREE.InstancedMesh>(null);
+  const dummy = useMemo(() => new THREE.Object3D(), []);
+  useLayoutEffect(() => {
+    const m = mesh.current;
+    if (!m) return;
+    m.count = place(m, dummy);
+    m.instanceMatrix.needsUpdate = true;
+    if (m.instanceColor) m.instanceColor.needsUpdate = true;
+  });
+  return [mesh, [undefined, undefined, Math.max(1, count)]] as const;
+}
+
+const TOP_COLOURS: Record<string, string> = { b: "#9fe8ff", B: "#9fe8ff", G: "#2a1640" };
+const PAVING = "#f0dcb6";
+
+// The board's squares are drawn as a few instanced meshes (stone tops, crumbling tops, the rock under
+// them), not two or three meshes per square, so a board costs a handful of draw calls instead of ~100.
+// Switches, the portal and closed bridges are few and stay ordinary meshes.
 function Board({ rows, bridgesOpen }: { rows: string[]; bridgesOpen: boolean }) {
   const paving = useTex("/images/chronorok/tex-paving.webp");
   const rock = useTex("/images/chronorok/tex-rock.webp");
@@ -42,27 +64,50 @@ function Board({ rows, bridgesOpen }: { rows: string[]; bridgesOpen: boolean }) 
     rows.forEach((row, z) => [...row].forEach((ch, x) => { if (ch !== ".") out.push({ x, z, ch }); }));
     return out;
   }, [rows]);
+  const standing = cellsList.filter(({ ch }) => solid(ch, bridgesOpen));
+  const colour = useMemo(() => new THREE.Color(), []);
+  const [topsRef, topsArgs] = useSquares(cellsList.length, (mesh, dummy) => {
+    let n = 0;
+    for (const { x, z, ch } of standing) {
+      if (ch === "c") continue;
+      dummy.position.set(x, -0.15, z); dummy.updateMatrix();
+      mesh.setMatrixAt(n, dummy.matrix);
+      mesh.setColorAt(n, colour.set(TOP_COLOURS[ch] ?? PAVING));
+      n += 1;
+    }
+    return n;
+  });
+  const [crumblingRef, crumblingArgs] = useSquares(cellsList.length, (mesh, dummy) => {
+    let n = 0;
+    for (const { x, z, ch } of standing) {
+      if (ch !== "c") continue;
+      dummy.position.set(x, -0.15, z); dummy.updateMatrix();
+      mesh.setMatrixAt(n++, dummy.matrix);
+    }
+    return n;
+  });
+  const [underRef, underArgs] = useSquares(cellsList.length, (mesh, dummy) => {
+    let n = 0;
+    for (const { x, z } of standing) { dummy.position.set(x, -0.75, z); dummy.updateMatrix(); mesh.setMatrixAt(n++, dummy.matrix); }
+    return n;
+  });
   return (
     <group>
+      <instancedMesh ref={topsRef} args={topsArgs} frustumCulled={false} receiveShadow castShadow><boxGeometry args={[0.96, 0.3, 0.96]} /><meshStandardMaterial map={paving} roughness={0.8} /></instancedMesh>
+      <instancedMesh ref={crumblingRef} args={crumblingArgs} frustumCulled={false} receiveShadow castShadow><boxGeometry args={[0.96, 0.3, 0.96]} /><meshStandardMaterial map={rock} color="#ff9a3a" roughness={0.8} /></instancedMesh>
+      <instancedMesh ref={underRef} args={underArgs} frustumCulled={false}><boxGeometry args={[0.9, 0.9, 0.9]} /><meshStandardMaterial map={rock} color="#9a7458" roughness={1} /></instancedMesh>
       {cellsList.map(({ x, z, ch }) => {
         const isBridge = ch === "b" || ch === "B";
-        const present = solid(ch, bridgesOpen);
-        if (isBridge && !present) return <mesh key={`${x},${z}`} position={[x, -0.12, z]}><boxGeometry args={[0.94, 0.06, 0.94]} /><meshBasicMaterial color="#3ee6ff" transparent opacity={0.18} /></mesh>;
-        const colour = ch === "c" ? "#ff9a3a" : isBridge ? "#9fe8ff" : ch === "G" ? "#2a1640" : "#f0dcb6";
-        return (
+        if (isBridge && !solid(ch, bridgesOpen)) return <mesh key={`${x},${z}`} position={[x, -0.12, z]}><boxGeometry args={[0.94, 0.06, 0.94]} /><meshBasicMaterial color="#3ee6ff" transparent opacity={0.18} /></mesh>;
+        if (ch === "s" || ch === "h") return <mesh key={`${x},${z}`} position={[x, 0.01, z]}><cylinderGeometry args={[ch === "h" ? 0.32 : 0.24, ch === "h" ? 0.32 : 0.24, 0.06, 24]} /><meshBasicMaterial color={ch === "h" ? "#ffd76a" : "#7ff0ff"} toneMapped={false} /></mesh>;
+        if (ch === "G") return (
           <group key={`${x},${z}`} position={[x, -0.15, z]}>
-            <mesh receiveShadow castShadow><boxGeometry args={[0.96, 0.3, 0.96]} /><meshStandardMaterial map={ch === "c" ? rock : paving} color={colour} roughness={0.8} /></mesh>
-            <mesh position={[0, -0.6, 0]}><boxGeometry args={[0.9, 0.9, 0.9]} /><meshStandardMaterial map={rock} color="#9a7458" roughness={1} /></mesh>
-            {ch === "s" || ch === "h" ? <mesh position={[0, 0.16, 0]}><cylinderGeometry args={[ch === "h" ? 0.32 : 0.24, ch === "h" ? 0.32 : 0.24, 0.06, 24]} /><meshBasicMaterial color={ch === "h" ? "#ffd76a" : "#7ff0ff"} toneMapped={false} /></mesh> : null}
-            {ch === "G" ? (
-              <>
-                <mesh position={[0, 0.16, 0]} rotation={[-Math.PI / 2, 0, 0]}><ringGeometry args={[0.26, 0.42, 32]} /><meshBasicMaterial color="#c98aff" toneMapped={false} /></mesh>
-                <mesh position={[0, 1.6, 0]}><cylinderGeometry args={[0.38, 0.38, 3, 24, 1, true]} /><meshBasicMaterial color="#b26cff" transparent opacity={0.28} side={THREE.DoubleSide} toneMapped={false} /></mesh>
-                <pointLight position={[0, 1, 0]} intensity={6} distance={5} color="#c79bff" />
-              </>
-            ) : null}
+            <mesh position={[0, 0.16, 0]} rotation={[-Math.PI / 2, 0, 0]}><ringGeometry args={[0.26, 0.42, 32]} /><meshBasicMaterial color="#c98aff" toneMapped={false} /></mesh>
+            <mesh position={[0, 1.6, 0]}><cylinderGeometry args={[0.38, 0.38, 3, 24, 1, true]} /><meshBasicMaterial color="#b26cff" transparent opacity={0.28} side={THREE.DoubleSide} toneMapped={false} /></mesh>
+            <pointLight position={[0, 1, 0]} intensity={6} distance={5} color="#c79bff" />
           </group>
         );
+        return null;
       })}
     </group>
   );
@@ -114,14 +159,18 @@ function Stone({ state, falling, won }: { state: BlockState; falling: boolean; w
   );
 }
 
+const DUST = "#f0dcb6";
+
 export default function RuneBlocks({ backHref }: { backHref: string }) {
   const router = useRouter();
+  const fx = useGameFx();
   const [progress, setProgress] = useState<Progress>({ unlocked: 1, stars: {} });
   const [levelIndex, setLevelIndex] = useState<number | null>(null);
   const [state, setState] = useState<BlockState>({ x: 0, z: 0, o: "up" });
   const [bridgesOpen, setBridgesOpen] = useState(false);
   const [moves, setMoves] = useState(0);
   const [status, setStatus] = useState<"playing" | "fall" | "crumble" | "win">("playing");
+  const [improved, setImproved] = useState(false);
   const pars = useMemo(() => RUNE_LEVELS.map((level) => solve(level) ?? 99), []);
 
   useEffect(() => { queueMicrotask(() => setProgress(readProgress())); }, []);
@@ -133,11 +182,14 @@ export default function RuneBlocks({ backHref }: { backHref: string }) {
 
   const restart = useCallback(() => {
     if (!parsed) return;
+    fx.reset();
     setState(parsed.start); setBridgesOpen(false); setMoves(0); setStatus("playing");
-  }, [parsed]);
+  }, [fx, parsed]);
 
   function startLevel(index: number) {
     const p = parseLevel(RUNE_LEVELS[index]);
+    fx.reset();
+    chronoSounds.go();
     setLevelIndex(index); setState(p.start); setBridgesOpen(false); setMoves(0); setStatus("playing");
   }
 
@@ -145,19 +197,50 @@ export default function RuneBlocks({ backHref }: { backHref: string }) {
     if (!parsed || status !== "playing") return;
     const result = step(parsed.rows, state, dir, bridgesOpen);
     setState(result.state); setBridgesOpen(result.bridgesOpen); setMoves((m) => m + 1);
-    if (result.outcome === "fall" || result.outcome === "crumble") { setStatus(result.outcome); window.setTimeout(() => restart(), 900); }
+    const under = cells(result.state);
+    if (result.outcome === "fall" || result.outcome === "crumble") {
+      setStatus(result.outcome);
+      window.setTimeout(() => restart(), 900);
+      if (result.outcome === "crumble") {
+        chronoSounds.crumble();
+        fx.shake(0.35);
+        fx.pop("THE STONE CRUMBLED!", "#ffb070");
+        for (const [x, z] of under) fx.burst(x, 0.1, z, "#ff9a3a", { count: 26, speed: 3, up: 1, gravity: -8, life: 0.9 });
+      } else {
+        chronoSounds.fall();
+        fx.shake(0.15);
+        fx.pop("FELL INTO THE MIST!", "#ffd0e0");
+        for (const [x, z] of under) fx.burst(x, -0.3, z, "#ffd0f0", { count: 14, speed: 1.6, up: -1, gravity: -2, life: 1 });
+      }
+      return;
+    }
+    chronoSounds.roll(result.state.o === "up");
+    if (result.state.o === "up") fx.shake(0.06);
+    for (const [x, z] of under) fx.burst(x, 0.05, z, DUST, { count: 6, speed: 1.8, up: 0.6, gravity: -3, life: 0.3 });
+    if (result.bridgesOpen !== bridgesOpen) {
+      chronoSounds.bridge(result.bridgesOpen);
+      fx.pop("SWITCH!", "#7ff0ff", "the glass bridges moved");
+      parsed.rows.forEach((row, z) => [...row].forEach((ch, x) => { if (ch === "b" || ch === "B") fx.burst(x, 0.1, z, "#7ff0ff", { count: 5, speed: 1.4, up: 1.6, gravity: 0, life: 0.7 }); }));
+    }
     if (result.outcome === "win" && levelIndex !== null) {
       setStatus("win");
+      fx.markEnd();
+      chronoSounds.finish();
+      fx.flash("#c79bff", 0.3, 500);
+      fx.punch(-4);
+      for (let n = 0; n < 3; n += 1) fx.burst(result.state.x, 0.4 + n * 0.6, result.state.z, n === 1 ? "#ffd76a" : "#c79bff", { count: 18, speed: 2.4, up: 2.5, gravity: 3, life: 1.3 });
       const earned = starsFor(moves + 1, par);
-      const next: Progress = { unlocked: Math.max(progress.unlocked, levelIndex + 2), stars: { ...progress.stars, [levelIndex]: Math.max(progress.stars[levelIndex] ?? 0, earned) } };
+      const before = progress.stars[levelIndex] ?? 0;
+      const next: Progress = { unlocked: Math.max(progress.unlocked, levelIndex + 2), stars: { ...progress.stars, [levelIndex]: Math.max(before, earned) } };
       setProgress(next);
+      setImproved(earned > before && before > 0);
       try { localStorage.setItem(PROGRESS_KEY, JSON.stringify(next)); } catch { /* per device only */ }
-      if (earned > (progress.stars[levelIndex] ?? 0)) {
+      if (earned > before) {
         void submitGameBest("rune-blocks", Object.values(next.stars).reduce((sum, n) => sum + n, 0)).catch(() => undefined);
         cheerCompanion();
       }
     }
-  }, [bridgesOpen, levelIndex, moves, par, parsed, progress, restart, state, status]);
+  }, [bridgesOpen, fx, levelIndex, moves, par, parsed, progress, restart, state, status]);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -166,7 +249,7 @@ export default function RuneBlocks({ backHref }: { backHref: string }) {
       if (map[k] && levelIndex !== null) { event.preventDefault(); if (!event.repeat) move(map[k]); }
       if (k === "r" && levelIndex !== null) restart();
       if (k === "escape") { if (levelIndex !== null) setLevelIndex(null); else router.push(backHref); }
-      if (k === " " && status === "win" && levelIndex !== null && levelIndex + 1 < RUNE_LEVELS.length) { event.preventDefault(); startLevel(levelIndex + 1); }
+      if (k === " " && status === "win" && levelIndex !== null && levelIndex + 1 < RUNE_LEVELS.length && fx.settled()) { event.preventDefault(); startLevel(levelIndex + 1); }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -185,6 +268,7 @@ export default function RuneBlocks({ backHref }: { backHref: string }) {
   const centre = parsed ? new THREE.Vector3((parsed.width - 1) / 2, 0, (parsed.depth - 1) / 2) : new THREE.Vector3();
   const size = parsed ? Math.max(parsed.width, parsed.depth) : 10;
   const totalStars = Object.values(progress.stars).reduce((sum, n) => sum + n, 0);
+  const earned = starsFor(moves, par);
 
   return (
     <main className="chronoGame fixed inset-0 select-none overflow-hidden font-sans text-white" style={{ touchAction: "none", background: "linear-gradient(180deg,#3b2a7a 0%,#8a5ac8 55%,#f0a6d8 100%)" }}
@@ -198,64 +282,46 @@ export default function RuneBlocks({ backHref }: { backHref: string }) {
             <Board rows={parsed.rows} bridgesOpen={bridgesOpen} />
             <Stone state={state} falling={status === "fall" || status === "crumble"} won={status === "win"} />
           </Suspense>
+          <FxBursts fx={fx} size={0.3} />
+          <FxStillCamera fx={fx} />
         </GameCanvas>
       ) : null}
+      {parsed ? <FxLayer fx={fx} /> : null}
 
       {level && levelIndex !== null ? (
         <>
-          <GameHeader backHref={backHref} title={`RUNE BLOCKS · LEVEL ${levelIndex + 1} · ${level.name.toUpperCase()}`} accent="#e2c6ff" value={`${moves} roll${moves === 1 ? "" : "s"}`} sub={`3 stars in ${par} or fewer`} />
+          <GameHeader backHref={backHref} title={`RUNE BLOCKS · LEVEL ${levelIndex + 1} · ${level.name.toUpperCase()}`} accent="#e2c6ff" value={`${moves} roll${moves === 1 ? "" : "s"}`} sub={`3 stars in ${par} or fewer`} pulse={moves} />
           <div className="absolute bottom-5 left-5 z-10 flex gap-2">
-            <button type="button" onClick={() => setLevelIndex(null)} className="chronoGlass h-12 rounded-full px-5 font-display text-[13px] font-black">LEVELS</button>
-            <button type="button" onClick={restart} className="chronoGlass flex h-12 items-center gap-2 rounded-full px-5 font-display text-[13px] font-black"><RotateCcw className="h-4 w-4" />RESTART <kbd>R</kbd></button>
+            <button type="button" onClick={() => setLevelIndex(null)} className="chronoGlass chronoPress h-12 rounded-full px-5 font-display text-[13px] font-black">LEVELS</button>
+            <button type="button" onClick={restart} className="chronoGlass chronoPress flex h-12 items-center gap-2 rounded-full px-5 font-display text-[13px] font-black"><RotateCcw className="h-4 w-4" />RESTART <kbd>R</kbd></button>
           </div>
           <div className="chronoTouch absolute bottom-5 right-5 z-10 grid grid-cols-3 gap-1.5">
             <span />
-            <button type="button" onClick={() => move("up")} className="chronoGlass grid h-14 w-14 place-items-center rounded-2xl" aria-label="Roll up"><ArrowUp /></button>
+            <button type="button" onClick={() => move("up")} className="chronoGlass grid h-14 w-14 place-items-center rounded-2xl active:scale-95" aria-label="Roll up"><ArrowUp /></button>
             <span />
-            <button type="button" onClick={() => move("left")} className="chronoGlass grid h-14 w-14 place-items-center rounded-2xl" aria-label="Roll left"><ArrowLeft /></button>
-            <button type="button" onClick={() => move("down")} className="chronoGlass grid h-14 w-14 place-items-center rounded-2xl" aria-label="Roll down"><ArrowDown /></button>
-            <button type="button" onClick={() => move("right")} className="chronoGlass grid h-14 w-14 place-items-center rounded-2xl" aria-label="Roll right"><ArrowRight /></button>
+            <button type="button" onClick={() => move("left")} className="chronoGlass grid h-14 w-14 place-items-center rounded-2xl active:scale-95" aria-label="Roll left"><ArrowLeft /></button>
+            <button type="button" onClick={() => move("down")} className="chronoGlass grid h-14 w-14 place-items-center rounded-2xl active:scale-95" aria-label="Roll down"><ArrowDown /></button>
+            <button type="button" onClick={() => move("right")} className="chronoGlass grid h-14 w-14 place-items-center rounded-2xl active:scale-95" aria-label="Roll right"><ArrowRight /></button>
           </div>
-          {status === "fall" || status === "crumble" ? <p className="pointer-events-none absolute left-1/2 top-[26%] z-10 -translate-x-1/2 font-display text-4xl font-black text-[#ffd0e0]">{status === "crumble" ? "THE STONE CRUMBLED!" : "FELL INTO THE MIST!"}</p> : null}
           {status === "win" ? (
-            <div className="absolute inset-0 z-20 grid place-items-center bg-black/35 p-6">
-              <div className="chronoGlass w-[min(440px,92vw)] rounded-3xl p-7 text-center">
-                <p className="font-display text-xs font-black tracking-[0.2em] text-[#c79bff]">PORTAL OPENED</p>
-                <h1 className="chronoTitle mt-1 text-4xl">Level {levelIndex + 1} cleared!</h1>
-                <div className="mt-3 flex justify-center gap-1.5">{[1, 2, 3].map((n) => <Star key={n} className="h-9 w-9" fill={n <= starsFor(moves, par) ? "#ffd76a" : "transparent"} color="#ffd76a" />)}</div>
-                <p className="mt-2 font-bold text-[#f3ead9]">{moves} rolls · best possible {par}</p>
-                <div className="mt-5 flex flex-wrap justify-center gap-2">
-                  <button type="button" onClick={restart} className="chronoGlass h-12 rounded-full px-5 font-display text-sm font-black">TRY AGAIN</button>
-                  <button type="button" onClick={() => router.push(backHref)} className="chronoGlass h-12 rounded-full px-5 font-display text-sm font-black">BACK TO CHRONOROK</button>
-                  {levelIndex + 1 < RUNE_LEVELS.length ? <button type="button" onClick={() => startLevel(levelIndex + 1)} className="h-12 rounded-full bg-white px-6 font-display text-sm font-black text-[#16121f]">NEXT LEVEL <kbd>Space</kbd></button> : <button type="button" onClick={() => setLevelIndex(null)} className="h-12 rounded-full bg-white px-6 font-display text-sm font-black text-[#16121f]">ALL LEVELS DONE!</button>}
-                </div>
-              </div>
-            </div>
+            <GameCard key={levelIndex} tone={improved ? "best" : "win"} kicker={improved ? "NEW BEST!" : "PORTAL OPENED"} title={`Level ${levelIndex + 1} cleared!`} stars={earned} delay={900} backHref={backHref}
+              body={<p>{moves} rolls · best possible {par}</p>}
+              actions={[
+                levelIndex + 1 < RUNE_LEVELS.length
+                  ? { label: "NEXT LEVEL", icon: "next", primary: true, hint: "Space", onClick: () => startLevel(levelIndex + 1) }
+                  : { label: "ALL LEVELS DONE!", icon: "levels", primary: true, onClick: () => setLevelIndex(null) },
+                { label: "TRY AGAIN", icon: "retry", hint: "R", onClick: restart },
+                { label: "LEVELS", icon: "levels", onClick: () => setLevelIndex(null) },
+              ]} />
           ) : null}
         </>
       ) : (
         <div className="absolute inset-0 overflow-y-auto p-5">
           <GameHeader backHref={backHref} title="RUNE BLOCKS · THE RUNE GATE" accent="#e2c6ff" value={`${totalStars} ★`} sub={`of ${RUNE_LEVELS.length * 3} stars`} />
-          <div className="mx-auto mt-36 max-w-[760px]">
-            <div className="chronoGlass mb-4 rounded-3xl p-5 text-center">
-              <h1 className="chronoTitle text-3xl">Rune Blocks</h1>
-              <p className="mt-1 font-bold text-[#f3ead9]">Roll the rune stone into the portal, standing up. Don&apos;t let it fall off the edge. Orange stone crumbles if you stand on it; switches open the glass bridges.</p>
-              <p className="mt-2 text-sm font-bold text-[#e8dcc8]"><kbd>←</kbd> <kbd>↑</kbd> <kbd>→</kbd> <kbd>↓</kbd> roll · <kbd>R</kbd> restart · Tablet: swipe</p>
-            </div>
-            <div className="grid grid-cols-3 gap-3 sm:grid-cols-4">
-              {RUNE_LEVELS.map((lv, i) => {
-                const locked = i + 1 > progress.unlocked;
-                const stars = progress.stars[i] ?? 0;
-                return (
-                  <button key={lv.name} type="button" disabled={locked} onClick={() => startLevel(i)} className={`chronoGlass rounded-2xl p-4 text-left ${locked ? "opacity-50" : "hover:-translate-y-0.5"}`}>
-                    <p className="font-display text-2xl font-black">{i + 1}</p>
-                    <p className="text-sm font-bold text-[#f3ead9]">{lv.name}</p>
-                    <p className="mt-1 flex items-center gap-0.5">{locked ? <Lock className="h-4 w-4" /> : [1, 2, 3].map((n) => <Star key={n} className="h-4 w-4" fill={n <= stars ? "#ffd76a" : "transparent"} color="#ffd76a" />)}</p>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
+          <LevelPicker unit="Level" heading="Rune Blocks" onPick={startLevel}
+            intro={<>Roll the rune stone into the portal, standing up. Don&apos;t let it fall off the edge. Orange stone crumbles if you stand on it; switches open the glass bridges.</>}
+            controls={<><kbd>←</kbd> <kbd>↑</kbd> <kbd>→</kbd> <kbd>↓</kbd> roll · <kbd>R</kbd> restart · Tablet: swipe</>}
+            choices={RUNE_LEVELS.map((lv, i) => ({ name: lv.name, locked: i + 1 > progress.unlocked, stars: progress.stars[i] ?? 0 }))} />
         </div>
       )}
       <style>{GAME_STYLES}</style>

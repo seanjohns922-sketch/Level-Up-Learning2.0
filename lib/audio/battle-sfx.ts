@@ -8,29 +8,10 @@
  * device (the speaker in the arena), since a battle is meant to be loud.
  */
 import { makeSoundSwitch } from "./sound-switch";
-import { noiseSource, playSynth, synthTone } from "./synth";
+import { filteredNoise, notes, playSynth, synthTone } from "./synth";
 
 const battleSwitch = makeSoundSwitch("reliq:battle:muted");
 export const battleSoundsOn = battleSwitch.on, setBattleMuted = battleSwitch.setMuted, subscribeBattleMute = battleSwitch.subscribe;
-
-/** Noise through a filter with a rise and a fall: a crowd, a whoosh, a rumble. */
-function filteredNoise(audio: AudioContext, at: number, { type, from, to = from, q = 0.8, rise, hold = 0, fall, volume }: { type: BiquadFilterType; from: number; to?: number; q?: number; rise: number; hold?: number; fall: number; volume: number }) {
-  const length = rise + hold + fall;
-  const filter = audio.createBiquadFilter(), gain = audio.createGain();
-  filter.type = type;
-  filter.Q.value = q;
-  filter.frequency.setValueAtTime(from, at);
-  filter.frequency.exponentialRampToValueAtTime(Math.max(20, to), at + length);
-  gain.gain.setValueAtTime(0.0001, at);
-  gain.gain.exponentialRampToValueAtTime(volume, at + rise);
-  gain.gain.setValueAtTime(volume, at + rise + hold);
-  gain.gain.exponentialRampToValueAtTime(0.0001, at + length);
-  noiseSource(audio, at, length).connect(filter).connect(gain).connect(audio.destination);
-}
-
-function notes(audio: AudioContext, at: number, type: OscillatorType, pitches: number[], step: number, length: number, volume: number) {
-  pitches.forEach((pitch, i) => synthTone(audio, at + i * step, { type, from: pitch, to: pitch, length, volume }));
-}
 
 /** How loud a cheer has to be for the crowd to roar (a low rumble and whistles under the voices). */
 const ROAR_AT = 0.85;

@@ -146,9 +146,14 @@ function push(w: Particle, accel: Vec, dt: number) {
   w.prev = sub(w.prev, mul(accel, dt * dt));
 }
 
-/** Advance the bike by dt seconds (sub-stepped). */
-export function stepBike(bike: Bike, track: Track, segments: Segment[], controls: Controls, dt: number) {
-  if (bike.crashed || bike.finished) return bike;
+/** The ride moves on in fixed steps of this many seconds, whatever the screen's frame rate, so a ride
+ *  behaves the same on every device: a slow iPad runs several steps in a frame, a fast screen sometimes none. */
+export const RIDER_STEP = 1 / 60;
+/** The most steps one frame may catch up (a stall longer than this pauses the ride rather than jumping it). */
+export const RIDER_MAX_STEPS = 8;
+
+/** Integrates the bike over dt seconds in six sub-steps: gravity, the ground, the engine, leaning. */
+function simulate(bike: Bike, segments: Segment[], controls: Controls, dt: number) {
   const steps = 6;
   const h = dt / steps;
   for (let s = 0; s < steps; s += 1) {
@@ -179,6 +184,12 @@ export function stepBike(bike: Bike, track: Track, segments: Segment[], controls
       constrain(bike.front, bike.body, Math.hypot(WHEELBASE * 0.55, BODY_UP));
     }
   }
+}
+
+/** Advance the bike by dt seconds (sub-stepped). The game always passes RIDER_STEP (see advanceRide). */
+export function stepBike(bike: Bike, track: Track, segments: Segment[], controls: Controls, dt: number) {
+  if (bike.crashed || bike.finished) return bike;
+  simulate(bike, segments, controls, dt);
   // flips: count a full turn made while off the ground
   const angle = bikeAngle(bike);
   let delta = angle - bike.lastAngle;
@@ -197,6 +208,27 @@ export function stepBike(bike: Bike, track: Track, segments: Segment[], controls
   if (bike.body.p.y < -14) bike.crashed = true;
   if (bike.rear.p.x >= track.finishX) bike.finished = true;
   return bike;
+}
+
+/** The ride's fixed-step clock: unspent frame time carried to the next frame, and steps run so far
+ *  (the ride's time is steps x RIDER_STEP, the same on every device). */
+export type RideClock = { carry: number; steps: number };
+export const newRideClock = (): RideClock => ({ carry: 0, steps: 0 });
+
+/** Runs as many whole fixed steps as `frameSeconds` (plus what was carried) holds, at most
+ *  RIDER_MAX_STEPS; `beforeStep` runs ahead of each step (to remember where the bike was, for drawing
+ *  between steps). Stops at a crash or the finish. Returns the steps run. */
+export function advanceRide(bike: Bike, track: Track, segments: Segment[], controls: Controls, clock: RideClock, frameSeconds: number, beforeStep?: () => void) {
+  clock.carry = Math.min(clock.carry + Math.max(0, frameSeconds), RIDER_STEP * RIDER_MAX_STEPS);
+  let ran = 0;
+  while (clock.carry >= RIDER_STEP && !bike.crashed && !bike.finished) {
+    beforeStep?.();
+    stepBike(bike, track, segments, controls, RIDER_STEP);
+    clock.carry -= RIDER_STEP;
+    clock.steps += 1;
+    ran += 1;
+  }
+  return ran;
 }
 
 /** Stars for a track time: 3 at or under par, 2 within 35% over, else 1. */

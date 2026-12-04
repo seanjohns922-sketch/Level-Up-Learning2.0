@@ -1,6 +1,6 @@
 "use client";
 // The Chronorok that comes along in the games: chosen from the cards the student has awakened, shown as a badge in
-// the corner (it cheers on a new best), and its colour goes to the game piece. Looks only: scores stay fair.
+// the top corner, under the sound switch and clear of every game's buttons (it cheers on a new best), and its colour goes to the game piece. Looks only: scores stay fair.
 import Image from "next/image";
 import { useEffect, useState, type ReactNode } from "react";
 import { Lock } from "lucide-react";
@@ -43,7 +43,7 @@ function CompanionBadge({ cardId, onPick }: { cardId: string; onPick: () => void
   if (!card) return null;
   const colour = CHRONOROK_COLOURS[cardId];
   return (
-    <button type="button" onClick={onPick} aria-label={`${card.name} is with you. Choose a different Chronorok`} className="chronoGlass fixed bottom-4 left-4 z-40 flex items-center gap-2.5 rounded-2xl py-1.5 pl-1.5 pr-3 text-left text-[#fff4e0]" style={{ borderColor: colour }}>
+    <button type="button" onClick={onPick} aria-label={`${card.name} is with you. Choose a different Chronorok`} className="chronoGlass chronoPress fixed right-4 top-[76px] z-40 flex items-center gap-2.5 rounded-2xl py-1.5 pl-1.5 pr-3 text-left text-[#fff4e0]" style={{ borderColor: colour }}>
       <span className="relative h-12 w-12 overflow-hidden rounded-xl" style={{ boxShadow: `0 0 0 2px ${colour}` }}>
         <Image src={card.images.avatar} alt="" fill sizes="48px" className="object-cover object-[50%_25%]" />
       </span>
@@ -51,7 +51,7 @@ function CompanionBadge({ cardId, onPick }: { cardId: string; onPick: () => void
         <span className="block font-display text-sm font-black tracking-wide">{shortName(cardId).toUpperCase()}</span>
         <span className="block text-[11px] font-bold text-[#e8dcc8]">{shouting ?? "With you · tap to swap"}</span>
       </span>
-      {shouting ? <span className="absolute -top-9 left-2 rounded-full px-3 py-1 font-display text-sm font-black text-[#1a1006]" style={{ background: colour }}>{shouting}</span> : null}
+      {shouting ? <span className="chronoBump absolute -bottom-9 right-2 rounded-full px-3 py-1 font-display text-sm font-black text-[#1a1006]" style={{ background: colour }}>{shouting}</span> : null}
     </button>
   );
 }
