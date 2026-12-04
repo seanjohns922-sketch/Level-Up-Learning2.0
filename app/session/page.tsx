@@ -2358,6 +2358,9 @@ function buildY5MeasurelandsWeek7WeeklyQuizQuestions(questionsPerLesson: number)
   );
 }
 
+// Shared by every realm's weekly quiz, so it must not name one realm's skill.
+const QUIZ_PERFECT_SCORE_TIP = "Outstanding work — you answered every question correctly!";
+
 // Measurelands · Level 4 · Week 2 (Mass & Capacity) — 15 questions (5 per
 // lesson): read the scale (L1) → read the measuring jug (L2) → measurement
 // investigations (L3).
@@ -10622,7 +10625,7 @@ function SessionPage({
                         Coach Tip
                       </div>
                       <div className="mt-1 text-sm font-bold text-white">
-                        {quizHasMistakes ? quizCoachTip : "Outstanding measuring — you answered every question correctly!"}
+                        {quizHasMistakes ? quizCoachTip : QUIZ_PERFECT_SCORE_TIP}
                       </div>
                     </div>
                   </div>

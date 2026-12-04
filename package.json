@@ -315,6 +315,7 @@
     "lint:qa": "eslint --config eslint.qa.config.mjs scripts/qa-runner.mjs scripts/screen-recording-safety-test.mjs scripts/test-support/activity-harness.mjs scripts/activity-marking-test.mjs scripts/lint-interactions-test.mjs scripts/test-support/react-dom-harness.mjs",
     "qa:lint-interactions": "NODE_ENV=test node scripts/lint-interactions-test.mjs",
     "qa:world-scale": "node scripts/world-scale-suite.mjs",
+    "qa:quiz-perfect-tip": "node scripts/quiz-perfect-tip-test.mjs",
     "qa:weekly-quiz-theme": "NODE_ENV=test node --no-warnings --experimental-strip-types --experimental-loader ./scripts/typescript-alias-loader.mjs scripts/weekly-quiz-theme-test.mjs",
     "qa:upper-skill-guides": "NODE_ENV=test node --no-warnings --experimental-strip-types --experimental-loader ./scripts/typescript-alias-loader.mjs scripts/upper-skill-guides-test.mjs",
     "qa:profile-realm-summary": "NEXT_PUBLIC_LEVEL7_LIVE=true node --no-warnings --experimental-strip-types --experimental-loader ./scripts/typescript-alias-loader.mjs scripts/profile-realm-summary-test.mjs && node --no-warnings --experimental-strip-types --experimental-loader ./scripts/typescript-alias-loader.mjs scripts/profile-realm-summary-test.mjs",
