@@ -1,18 +1,22 @@
 "use client";
 
 import { isDemoPreviewMode } from "@/lib/demo-mode";
-import { CHRONOROK_OPEN_DAYS, CRYSTALS_TO_AWAKEN } from "@/lib/chronorok";
+import { planCrystalReveal, type CrystalMilestone, type SeenCrystals } from "@/lib/chrono-crystal-plan";
 import { cardById, claimChronorok, clearNewlyAwakened, onChronorokAwakened, type ChronorokState } from "@/lib/chronorok-cards";
 import { getActiveStudentProfile } from "@/lib/studentIdentity";
 import { chronorokForGrade } from "@/lib/chronorok";
 
 /** Chrono Crystal reveals. After a lesson or quiz saves, the server re-counts this school year's learning days
- *  (and awakens a card when it's due). When the count has gone up since the learner last saw it (kept per
- *  student in this browser), a reveal is queued. A learner who already has crystals the first time this runs
- *  is recorded quietly, so nobody gets a reveal for crystals earned long ago. An awakening always shows. */
+ *  (and awakens a card when it's due). What to show is planned in lib/chrono-crystal-plan from that count and
+ *  what this browser last showed the learner (kept per student): the crystals earned since, the hall opening
+ *  once a year, the first crystal. Crystals earned long before the first check are recorded quietly.
+ *  An awakening always shows. */
 
 export type CrystalReveal = {
-  crystals: number; learningDays: number; chronorok: string; milestone: "first" | "open" | "quarter" | "awaken" | null;
+  crystals: number; learningDays: number; chronorok: string; milestone: CrystalMilestone;
+  /** The count the reveal ticks up from, and how many crystals were earned since (one if not given). */
+  from?: number;
+  gained?: number;
   /** On a first awakening: the earlier grades' Chronoroks that woke up too. */
   catchUp?: string[];
 };
@@ -25,13 +29,10 @@ export function subscribeCrystalReveal(listener: () => void) { listeners.add(lis
 export function getCrystalReveal() { return current; }
 export function dismissCrystalReveal() { current = null; emit(); }
 
-function milestoneFor(crystals: number, learningDays: number, previousDays: number): CrystalReveal["milestone"] {
-  if (crystals >= CRYSTALS_TO_AWAKEN) return "awaken";
-  if (learningDays >= CHRONOROK_OPEN_DAYS && previousDays < CHRONOROK_OPEN_DAYS) return "open";
-  if (crystals === 1 && learningDays <= 1) return "first";
-  if (crystals === 25 || crystals === 50 || crystals === 75) return "quarter";
-  return null;
-}
+const readJson = <T,>(key: string): T | null => {
+  const raw = localStorage.getItem(key);
+  return raw ? JSON.parse(raw) as T : null;
+};
 
 /** The server just awakened cards: the grade card first, then any catch-up. */
 onChronorokAwakened((state: ChronorokState) => {
@@ -46,25 +47,20 @@ onChronorokAwakened((state: ChronorokState) => {
 export async function checkChronoCrystal(studentId: string) {
   if (isDemoPreviewMode()) return;
   const key = `lul:chrono-crystals:seen:${studentId}`;
+  const openKey = `lul:chrono-crystals:open-seen:${studentId}`;
   try {
     const progress = await claimChronorok();
-    if (!progress || current?.milestone === "awaken") return;
-    const seenRaw = localStorage.getItem(key);
-    const seen = seenRaw ? JSON.parse(seenRaw) as { crystals: number; learningDays: number; year: number } : null;
-    const year = progress.year;
-    localStorage.setItem(key, JSON.stringify({ crystals: progress.crystals, learningDays: progress.learningDays, year }));
-    if (!seen) {
-      if (progress.learningDays > 1) return; // first time here: record quietly
-    } else if (seen.year === year && progress.crystals <= seen.crystals) return;
-    if (progress.crystals < 1) return;
-    const milestone = milestoneFor(progress.crystals, progress.learningDays, seen?.learningDays ?? 0);
-    // The awakening itself comes from the server (above); at 100 without a new card, just show the count.
-    current = {
-      crystals: progress.crystals,
-      learningDays: progress.learningDays,
-      chronorok: chronorokForGrade(getActiveStudentProfile()?.yearLevel).name,
-      milestone: milestone === "awaken" ? null : milestone,
-    };
+    if (!progress) return;
+    // An awakening is showing: it says the hall is open too, so the open moment is spent.
+    if (current?.milestone === "awaken") {
+      if (progress.open) localStorage.setItem(openKey, String(progress.year));
+      return;
+    }
+    const plan = planCrystalReveal(progress, readJson<SeenCrystals>(key), readJson<number>(openKey));
+    localStorage.setItem(key, JSON.stringify(plan.seen));
+    if (plan.openSeenYear !== null) localStorage.setItem(openKey, String(plan.openSeenYear));
+    if (!plan.reveal) return;
+    current = { ...plan.reveal, chronorok: chronorokForGrade(getActiveStudentProfile()?.yearLevel).name };
     emit();
   } catch {
     /* a reveal is a bonus; never block a lesson */

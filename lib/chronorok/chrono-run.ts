@@ -45,7 +45,9 @@ export function makeLevel(seed = Math.floor(Math.random() * 2147483646) + 1): Le
       const tiles = new Array<boolean>(SIDES).fill(true);
       if (n > 24) {
         const level = Math.min(1, n / 900);
-        const gapChance = 0.12 + level * 0.38;
+        // Missing tiles: 6% early, rising to 30%. Every hole now counts, so this is lighter than when single holes
+        // could be skimmed over (a good runner reaches about 590 m).
+        const gapChance = 0.06 + level * 0.24;
         for (let k = 0; k < SIDES; k += 1) if (rand() < gapChance) tiles[k] = false;
         if (rand() < 0.18) safe = (safe + (rand() < 0.5 ? 1 : -1) + SIDES) % SIDES;
         tiles[safe] = true;
