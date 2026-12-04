@@ -26,7 +26,7 @@ assert.doesNotMatch(scene, /needsUpdate = true;\s*\}\);\s*return <points/, "Spar
 
 // Sounds: hall and collection follow the Chronorok speaker; the reveal also needs device sounds on (it shows over lessons).
 assert.match(sfx, /makeSoundSwitch\("reliq:chronorok:muted"\)/, "The hall has its own mute switch");
-assert.match(sfx, /const revealSoundsOn = \(\) => streakSoundsEnabled\(\) && chronorokSoundsOn\(\)/, "Reveal sounds stay silent in class unless sounds are on");
+assert.match(sfx, /const revealSoundsOn = \(\) => streakSoundsEnabled\(\) && chronoSoundsOn\(\)/, "Reveal sounds stay silent in class unless sounds are on");
 for (const name of ["crystalCharge", "crystal:", "awaken:"]) assert.match(sfx, new RegExp(`${name}[^\\n]*revealSoundsOn`), `${name} uses the reveal setting`);
 assert.match(hub, /ChronorokSoundButton/, "The hall has a speaker button");
 assert.match(collection, /ChronorokSoundButton/, "The collection has a speaker button");
