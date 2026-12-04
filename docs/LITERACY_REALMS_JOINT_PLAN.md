@@ -163,7 +163,7 @@ Level 1, as in AC9E1LY09.
 
 Runehaven's four grammar weeks come first in Ground because they don't need any decoding.
 Runehaven Ground is 8 weeks against Reading Ridge's 12, so a child doing both at the same pace
-reaches S2 about two weeks before reading b–z. The sound reminder covers that (open question 3).
+reaches S2 about two weeks before reading b–z. The sound reminder covers that (decision 4).
 Spelling sh, ch and th waits until Level 1 S1, because reading only reaches them in Ground's
 last weeks.
 
@@ -214,7 +214,7 @@ Level 2 is the handover year: Reading Ridge moves from phonics to comprehension.
 
 ## 5. Level 3 to Level 8: reading to learn (outline, 10 weeks each)
 
-Week-by-week tables come next, once the research is in. Each level covers its own year's codes.
+Each level covers its own year's codes. The week-by-week plans are in [literacy-weeks/](literacy-weeks/).
 
 | Level | Focus | Main codes |
 | --- | --- | --- |
@@ -233,8 +233,9 @@ All follow the existing rule: typed answers, with multiple choice only for inter
   with Runehaven's tap-the-word).
 - **Sequence:** drag events into order.
 - **Choose the meaning:** multiple choice for inference, main idea, purpose and author's intent.
-- **Maze fluency:** pick the word that fits each gap in a passage. Any timer is a lesson
-  activity only; quizzes and tests stay exactly as in every other realm. This is a
+- **Maze fluency:** pick the word that fits each gap in a passage. This is a standard,
+  auto-markable fluency and comprehension check. Any timer is a lesson activity only; quizzes and
+  tests stay exactly as in every other realm.
 
 **Fluency targets** (Konza, as cited by Five from Five; second-hand, original not read): about 60
 words correct per minute by the end of Year 1, 90–100 by the end of Year 2, and 100–120 in
@@ -245,7 +246,6 @@ lesson, quiz and test rules.
 **NAPLAN Reading** is online and adaptive, and uses multiple choice, drag-and-drop and hot-text
 (tap the words or sentence). "Tap the evidence" mirrors hot-text, so Levels 3, 5 and 7 practise
 the real question style.
-  standard, auto-markable fluency and comprehension check.
 
 ---
 
