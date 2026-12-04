@@ -6,7 +6,7 @@ import RealmCarousel from "@/components/realms/RealmCarousel";
 import { isPlacementComplete } from "@/data/progress";
 import { useDemoPreviewMode } from "@/lib/demo-mode";
 import { getActiveStudentIdentity } from "@/lib/studentIdentity";
-import { restoreStudentStateFromServer, StudentRestoreSupersededError } from "@/lib/student-progress-sync";
+import { restoreStudentStatesFromServer, StudentRestoreSupersededError } from "@/lib/student-progress-sync";
 import { fetchPendingStudentDiagnostic } from "@/lib/whole-maths-diagnostic-client";
 import { isDiagnosticHandoffPaused } from "@/lib/diagnostic-handoff";
 
@@ -28,16 +28,15 @@ function GuardedRealmsPage() {
     let cancelled = false;
     void Promise.all([
       fetchPendingStudentDiagnostic(studentId),
-      restoreStudentStateFromServer(studentId, "number"),
-      restoreStudentStateFromServer(studentId, "measurement"),
-      restoreStudentStateFromServer(studentId, "space"),
-    ]).then(([pendingDiagnostic, numberState]) => {
+      restoreStudentStatesFromServer(studentId, ["number", "measurement", "space"]),
+    ]).then(([pendingDiagnostic, realmStates]) => {
       if (cancelled) return;
       if (pendingDiagnostic && !isDiagnosticHandoffPaused(pendingDiagnostic.sitting_id)) {
         router.replace("/diagnostic");
         return;
       }
-      if (!numberState.progress) {
+      const numberState = new Map(realmStates).get("number");
+      if (!numberState?.progress) {
         setRestoreState("error");
         return;
       }

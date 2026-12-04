@@ -2998,3 +2998,28 @@ existing Node/harness globals absent from the QA config; declared those globals 
 the test without disabling rules. Full `npm run build` passed release audits,
 compilation (30.3 seconds), types and page generation. No browser or hosted load
 measurement was performed; the request-count result uses controlled synthetic reads.
+
+## Share runtime context on 2D realm entry — 4 December 2026
+
+The realm-selection page now uses the batch restore for its existing Number,
+Measurement and Space restores. This removes two duplicate runtime-context RPCs
+per effect invocation while retaining all three canonical progress reads. The
+pending-diagnostic request remains concurrent, and routing waits for both it and
+the complete restore batch. Number progress is selected by realm key, not tuple
+position. The batch helper retains per-student checks and makes fresh reads on
+later invocations; login sequencing and save verification are unchanged.
+
+Mounted React coverage exercises ready, missing progress, incomplete placement,
+assigned diagnostic, paused diagnostic, restore failure, superseded identity,
+unmount, teacher preview and missing student. It also verifies no carousel before
+progress completes and uses shuffled batch results to check explicit realm mapping.
+The batch-wiring assertion failed before the change and passes afterward. Existing
+shared-context tests verify one runtime read, fresh later restores and no writes
+on runtime failure or identity replacement. No database, migration, permission,
+lesson, visual or production-data changes. Request reduction is not a measured
+browser speedup or a hosted capacity result.
+
+Validation: startup and mounted realm-entry regressions, all 31 critical checks,
+QA lint, targeted test-file lint, typecheck and diff checks passed. Full
+`npm run build` passed release audits, compilation (31.9 seconds), types and
+page generation. No browser or hosted concurrent-load test was performed.

@@ -93,3 +93,68 @@ async function scenario(mode) {
   } finally { await h.close(); }
 }
 for (const mode of ['success', 'failure', 'switch', 'runtime-failure']) await scenario(mode);
+
+// Mount the 2D entry too: sharing context must not change its routing gates.
+for (const mode of ['ready', 'missing-progress', 'unplaced', 'diagnostic', 'paused', 'failure', 'superseded', 'unmount', 'preview', 'no-student']) {
+  const redirects = [], batches = [], diagnostics = [];
+  const deferred = () => { let resolve, reject; const promise = new Promise((a, b) => { resolve = a; reject = b; }); return { promise, resolve, reject }; };
+  const router = { replace: path => redirects.push(path) };
+  class Superseded extends Error {}
+  const h = domHarness({
+    'next/navigation': { useRouter: () => router },
+    '@/components/realms/RealmCarousel': { __esModule: true, default: () => 'Realm carousel ready' },
+    '@/data/progress': { isPlacementComplete: progress => progress.placementComplete },
+    '@/lib/demo-mode': { useDemoPreviewMode: () => mode === 'preview' },
+    '@/lib/studentIdentity': { getActiveStudentIdentity: () => ({ studentId: mode === 'no-student' ? null : 'fixture-a' }) },
+    '@/lib/student-progress-sync': {
+      StudentRestoreSupersededError: Superseded,
+      restoreStudentStateFromServer: () => deferred().promise,
+      restoreStudentStatesFromServer: (student, realms) => {
+        assert.equal(student, 'fixture-a'); assert.deepEqual(realms, ['number', 'measurement', 'space']);
+        const d = deferred(); batches.push(d); return d.promise;
+      },
+    },
+    '@/lib/whole-maths-diagnostic-client': { fetchPendingStudentDiagnostic: () => { const d = deferred(); diagnostics.push(d); return d.promise; } },
+    '@/lib/diagnostic-handoff': { isDiagnosticHandoffPaused: () => mode === 'paused' },
+  });
+  try {
+    const Page = h.load('app/realms/page.tsx').default;
+    await h.render(Page, {});
+    if (mode === 'preview' || mode === 'no-student') {
+      assert.equal(batches.length, 0); assert.equal(diagnostics.length, 0);
+      assert(redirects.length > 0);
+      assert(redirects.every(path => path === (mode === 'preview' ? '/world/tower?teacher_preview=1' : '/login')));
+      continue;
+    }
+    assert(batches.length > 0, 'Realm entry must use the shared runtime-context batch');
+    assert.equal(batches.length, diagnostics.length, 'Each effect starts one restore batch beside the diagnostic check');
+    assert(h.document.body.textContent.includes('Loading your realms'));
+    await h.act(async () => diagnostics.forEach(d => d.resolve(['diagnostic', 'paused'].includes(mode) ? { sitting_id: 'sitting' } : null)));
+    assert(!h.document.body.textContent.includes('Realm carousel ready'), 'Diagnostic completion cannot bypass pending progress');
+    if (mode === 'unmount') await h.render(() => null, {});
+    await h.act(async () => batches.forEach(d => {
+      if (mode === 'failure') d.reject(Error('Synthetic realm restore failure'));
+      else if (mode === 'superseded') d.reject(new Superseded());
+      else d.resolve([
+        ['space', { progress: { placementComplete: true } }],
+        ['measurement', { progress: { placementComplete: true } }],
+        ['number', { progress: mode === 'missing-progress' ? null : { placementComplete: mode !== 'unplaced' } }],
+      ]);
+    }));
+    if (mode === 'ready' || mode === 'paused') {
+      assert(h.document.body.textContent.includes('Realm carousel ready'));
+      assert.deepEqual(redirects, []);
+    } else if (mode === 'diagnostic' || mode === 'unplaced') {
+      assert.deepEqual(redirects, [mode === 'diagnostic' ? '/diagnostic' : '/home']);
+      assert(!h.document.body.textContent.includes('Realm carousel ready'));
+    } else if (mode === 'missing-progress' || mode === 'failure') {
+      assert(h.document.body.textContent.includes('We could not load your saved realm progress'));
+      assert.deepEqual(redirects, []);
+    } else {
+      assert.deepEqual(redirects, []);
+      assert(!h.document.body.textContent.includes('Realm carousel ready'));
+      assert(!h.document.body.textContent.includes('We could not load'));
+    }
+  } finally { await h.close(); }
+}
+console.log('PASS 2D realm entry: shared batch, diagnostic and placement gates, preview, failures and cleanup.');
