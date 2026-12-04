@@ -17,13 +17,10 @@ import {
   EMPTY_WORLD_MOVE_INPUT,
   KeyboardWorldAction,
   SharedThirdPersonPlayer,
-  WorldJoystick,
-  WorldLookJoystick,
-  EMPTY_WORLD_LOOK_INPUT,
-  type WorldLookInput,
   type WorldInteractionTarget,
   type WorldMoveInput,
 } from "@/components/world3d/SharedWorldPlayer";
+import { WorldTouchControls } from "@/components/world3d/WorldTouchControls";
 import { WorldHUD } from "@/components/world3d/WorldHUD";
 import RealmGuide from "@/components/world3d/RealmGuide";
 import { WorldInteractionPrompt } from "@/components/world3d/WorldInteractionPrompt";
@@ -102,7 +99,6 @@ function MeasurelandsScene({
   selectedDistrictId,
   activeId,
   moveInput,
-  lookInput,
   quality,
   guidedAdventure,
   initialYaw,
@@ -112,7 +108,6 @@ function MeasurelandsScene({
   selectedDistrictId: string | null;
   activeId: string | null;
   moveInput: WorldMoveInput;
-  lookInput: WorldLookInput;
   quality: MeasurelandsQuality;
   guidedAdventure: boolean;
   initialYaw: number;
@@ -170,7 +165,7 @@ function MeasurelandsScene({
         key={guidedAdventure ? "guided" : selectedDistrictId ?? "city"}
         initialPosition={guidedAdventure ? GUIDED_START : selectedDistrict ? DISTRICT_START : CITY_START}
         moveInput={moveInput}
-        lookInput={lookInput}
+        touchLookRightHalf
         bounds={guidedAdventure ? DISTRICT_BOUNDS : selectedDistrict ? DISTRICT_BOUNDS : CITY_BOUNDS}
         roamEllipse={guidedAdventure ? { centerZ: 3, radiusX: 14, radiusZ: 22 } : selectedDistrict ? { centerZ: 3, radiusX: 13, radiusZ: 22 } : { centerZ: 2, radiusX: 22, radiusZ: 31 }}
         interactionTargets={targets}
@@ -207,7 +202,6 @@ function MeasurelandsClassicWorld({ level }: { level: RealmLevelId }) {
   const [selectedDistrictId, setSelectedDistrictId] = useState<string | null>(() => guidedAdventure ? null : searchParams.get("district"));
   const [activeId, setActiveId] = useState<string | null>(null);
   const [moveInput, setMoveInput] = useState<WorldMoveInput>(EMPTY_WORLD_MOVE_INPUT);
-  const [lookInput, setLookInput] = useState<WorldLookInput>(EMPTY_WORLD_LOOK_INPUT);
   const theme = getMeasurelandsLevelTheme(level);
   const returnPath = `/world/measurelands?level=${encodeURIComponent(level)}${preview ? "&teacher_preview=1" : ""}`;
   const towerPath = `/world/tower?spawn=measurement-return${preview ? "&teacher_preview=1" : ""}`;
@@ -312,7 +306,7 @@ function MeasurelandsClassicWorld({ level }: { level: RealmLevelId }) {
         gl={{ alpha: true, antialias: quality !== "low", powerPreference: "high-performance" }}
         onCreated={({ gl }) => gl.setClearColor(0x000000, 0)}
       >
-        <MeasurelandsScene worldState={worldState} selectedDistrictId={selectedDistrictId} activeId={activeId} moveInput={moveInput} lookInput={lookInput} quality={quality} guidedAdventure={guidedAdventure} initialYaw={initialYaw} onNearest={setActiveId} />
+        <MeasurelandsScene worldState={worldState} selectedDistrictId={selectedDistrictId} activeId={activeId} moveInput={moveInput} quality={quality} guidedAdventure={guidedAdventure} initialYaw={initialYaw} onNearest={setActiveId} />
       </Canvas>
       <WorldHUD
         context="realm"
@@ -325,8 +319,7 @@ function MeasurelandsClassicWorld({ level }: { level: RealmLevelId }) {
         onQuickStart={quickStart}
       />
       <RealmGuide realmId="measurement" level={level} realmName="Measurelands" accent={theme.accent} world={worldState} />
-      <WorldJoystick input={moveInput} onChange={setMoveInput} />
-      <WorldLookJoystick onChange={setLookInput} />
+      <WorldTouchControls input={moveInput} onChange={setMoveInput} />
       {activeInteraction ? (
         <WorldInteractionPrompt
           location={activeInteraction.label}

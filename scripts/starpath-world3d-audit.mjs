@@ -23,7 +23,7 @@ assert.match(route, /Starpath3DEntry/, "Starpath world route is missing");
 
 assert.match(world, /SharedRealmWorld3D/, "Starpath must compose the shared realm world");
 assert.doesNotMatch(world, /SharedThirdPersonPlayer|<Canvas|useFrame/, "Starpath must not copy the shared engine");
-for (const sharedContract of ["SharedThirdPersonPlayer", "WorldJoystick", "WorldLookJoystick", "WorldHUD", "WorldInteractionPrompt", "rememberWorld3DWeekEntry"]) {
+for (const sharedContract of ["SharedThirdPersonPlayer", "WorldTouchControls", "WorldHUD", "WorldInteractionPrompt", "rememberWorld3DWeekEntry"]) {
   assert.match(sharedWorld, new RegExp(sharedContract), `Shared realm contract missing: ${sharedContract}`);
 }
 assert.match(sharedWorld, /searchParams\.get\("district"\)/, "Lesson return must restore the source district");
@@ -87,7 +87,7 @@ assert.ok(year6ArtBytes <= 4_000_000, `Starpath Level 6 art exceeds its 4 MB bud
 const adventure = await read("components/world3d/starpath-v2/StarpathAdventureWorld.tsx");
 assert.match(world, /isRealmWorldsV2Enabled\(searchParams\)/, "Starpath must honour the rebuilt-worlds switch");
 assert.match(world, /dynamic\(\(\) => import\("@\/components\/world3d\/starpath-v2\/StarpathAdventureWorld"\)/, "The rebuilt Starpath must stay lazy for classic users");
-for (const contract of ["useRealmWorldLink", "RealmWeekPicker", "WorldHUD", "RealmGuide", "WorldInteractionPrompt", "KeyboardWorldAction", "WorldJoystick", "WorldLookJoystick", "onQuickStart={startNext}", "primaryLabel={nextStep.buttonLabel}", 'label: "RETURN TO TOWER"', "arrivedFrom", "reliq:realm-hunt:v1:space:"]) {
+for (const contract of ["useRealmWorldLink", "RealmWeekPicker", "WorldHUD", "RealmGuide", "WorldInteractionPrompt", "KeyboardWorldAction", "WorldTouchControls", "onQuickStart={startNext}", "primaryLabel={nextStep.buttonLabel}", 'label: "RETURN TO TOWER"', "arrivedFrom", "reliq:realm-hunt:v1:space:"]) {
   assert.ok(adventure.includes(contract), `Rebuilt Starpath is missing: ${contract}`);
 }
 assert.doesNotMatch(adventure, /searchParams|useSearchParams|weeks=|\?stats|victory=|StarMinimap|StarCompass|ShapeCounter|MOCKUP/, "The live Starpath must not carry mockup controls or HUD widgets");

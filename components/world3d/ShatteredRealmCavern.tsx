@@ -20,7 +20,8 @@ import {WorldHUD} from './WorldHUD';
 import {WorldInteractionPrompt} from './WorldInteractionPrompt';
 import {joinSpeechParts,WorldVoiceButton} from './WorldVoiceButton';
 import NumberSummitPlayer from './NumberSummitPlayer';
-import {KeyboardWorldAction,WorldJoystick,WorldLookJoystick,EMPTY_WORLD_MOVE_INPUT,EMPTY_WORLD_LOOK_INPUT} from './SharedWorldPlayer';
+import {KeyboardWorldAction,EMPTY_WORLD_MOVE_INPUT} from './SharedWorldPlayer';
+import {WorldTouchControls} from './WorldTouchControls';
 import ShatteredRealmCavernScene from './ShatteredRealmCavernScene';
 
 const realmWeeks=(realm:ExpeditionRealm)=>Array.from({length:cave7WeekCount(realm)},(_,i)=>i+1);
@@ -40,7 +41,7 @@ export default function ShatteredRealmCavern({realm,week,live=false}:{realm:Expe
    setFinished(finishedWeeks(store,realm));setReady(true);
   }).catch(()=>{if(active)setRestoreError(true);});return()=>{active=false;};},[live,realm,router]);
  const [spawn,setSpawn]=useState(()=>cavernSpawn(week)),[spawnKey,setSpawnKey]=useState(0),[nearest,setNearest]=useState<number|null>(null),[panel,setPanel]=useState<'help'|'weeks'|null>(null),[demoCurrent]=useState(()=>{try{return cavernWeek(sessionStorage.getItem(storageKey)??week,realm);}catch{return week;}});
- const [move,setMove]=useState(EMPTY_WORLD_MOVE_INPUT),[look,setLook]=useState(EMPTY_WORLD_LOOK_INPUT);
+ const [move,setMove]=useState(EMPTY_WORLD_MOVE_INPUT);
  const position=useRef(new THREE.Vector3(...spawn));
  const current=live?liveCurrent:demoCurrent,weeks=realmWeeks(realm);
  function enter(target:number){
@@ -49,7 +50,7 @@ export default function ShatteredRealmCavern({realm,week,live=false}:{realm:Expe
   rememberWorld3DWeekEntry({realmId:realm,level:'Year 7',districtId:'shattered-realms',week:target,spawnPointId:`week-${target}`,returnHref:live?studentCavernHref(realm,target):cavernHref(realm,target)});
   router.push(live?level7LiveHref(realm,target,'week'):cavernWeekHref(realm,target));
  }
- function openPanel(next:'help'|'weeks'|null){setPanel(next);setMove(EMPTY_WORLD_MOVE_INPUT);setLook(EMPTY_WORLD_LOOK_INPUT);}
+ function openPanel(next:'help'|'weeks'|null){setPanel(next);setMove(EMPTY_WORLD_MOVE_INPUT);}
  /** Walk to a week's doorway (the fast-travel list); entering still happens at the door or with Continue. */
  function goToDoor(target:number){setSpawn(cavernSpawn(target));setSpawnKey(k=>k+1);setNearest(null);openPanel(null);}
  useEffect(()=>{const key=(event:KeyboardEvent)=>{if(event.key==='Escape')setPanel(null);};window.addEventListener('keydown',key);return()=>window.removeEventListener('keydown',key);},[]);
@@ -59,7 +60,7 @@ export default function ShatteredRealmCavern({realm,week,live=false}:{realm:Expe
  return <main data-world3d-root data-cavern-realm={realm} className="summit-world cavern-world" style={styles}>
  <Canvas fallback={<p className="cavern-help">3D cavern. Use Continue to open the weekly page without walking.</p>} dpr={[1,1.5]} camera={{position:[0,5,12],fov:57,far:110}} gl={{antialias:false,powerPreference:'high-performance'}}>
  <Suspense fallback={null}><ShatteredRealmCavernScene realm={realm} position={position} unlockedWeeks={playable} finishedWeeks={finished} ready={ready} current={current}/></Suspense>
- <NumberSummitPlayer move={move} look={look} unlocked={1} volcanoOpen={false} spawn={spawn} spawnKey={spawnKey} paused={panel!==null} overview={false} position={position} onNearest={setNearest} onAltitude={()=>{}} floorResolver={(x,z)=>cavernFloor(x,z,realm)} nearestResolver={(x,z)=>cavernNearest(x,z,realm)}/>
+ <NumberSummitPlayer move={move} unlocked={1} volcanoOpen={false} spawn={spawn} spawnKey={spawnKey} paused={panel!==null} overview={false} position={position} onNearest={setNearest} onAltitude={()=>{}} floorResolver={(x,z)=>cavernFloor(x,z,realm)} nearestResolver={(x,z)=>cavernNearest(x,z,realm)}/>
  </Canvas>
  {/* The same world display as the Central Hub and the realm worlds: logo, mission card, stats and dock. */}
  <WorldHUD context="realm" realmId={realm} preview={!live}
@@ -68,7 +69,7 @@ export default function ShatteredRealmCavern({realm,week,live=false}:{realm:Expe
   primaryAction={{label:'TRAILS',icon:'map',onClick:()=>router.push(live?`/world/expedition?realm=${realm}`:`/demo-review/number-adventure/3d?realm=${realm}`)}}
   primaryLabel={ready?`CONTINUE · WEEK ${current}`:'LOADING…'} primaryDisabled={!ready||(live&&!playable.includes(current))} onQuickStart={()=>enter(current)}/>
  {restoreError&&<p className="cavern-alert" role="alert">We could not load your saved progress. Reload to try again.</p>}
- {panel===null&&<><WorldJoystick input={move} onChange={setMove}/><WorldLookJoystick onChange={setLook}/></>}
+ {panel===null&&<WorldTouchControls input={move} onChange={setMove}/>}
  {panel===null&&nearest!==null&&<WorldInteractionPrompt location={`${definition.name} · Week ${nearest}`} status={status(nearest)} actionLabel="ENTER WEEK" disabled={!doorOpen} onAction={()=>enter(nearest)}/>}
  <KeyboardWorldAction enabled={panel===null&&doorOpen} onAction={()=>{if(nearest!==null)enter(nearest);}}/>
  {panel==='weeks'&&<div className="worldTeleportBackdrop" role="dialog" aria-modal="true" aria-label={`${definition.name} weeks`}>
@@ -81,6 +82,6 @@ export default function ShatteredRealmCavern({realm,week,live=false}:{realm:Expe
    </div>;})}</div>
   </section>
  </div>}
- {panel==='help'&&<section className="cavern-help"><h2>Explore at your own pace</h2><p>WASD or arrow keys: walk. Drag: look around. Shift: run. Touch: use the two joysticks. E: enter a nearby week.</p><p>Week 1 is by the entrance. Finished weeks glow with a restored crystal. {live?'Complete each assigned week to open the next doorway.':'Demo preview: exploring does not complete lessons or unlock rewards.'}</p><p>The path grows darker, but signs and doorways stay lit. Pass the Level 7 post-test with 85% or above to unlock this realm’s Level 8 stronghold. The first qualifying realm opens the volcano.</p><ReadAloudBtn text="Use WASD or arrow keys to walk, drag to look, Shift to run, or the touch joysticks. Press E near a week doorway. Pass the Level 7 post-test with 85 percent or above to unlock this realm’s Level 8 stronghold. The first qualifying realm opens the volcano."/><button onClick={()=>openPanel(null)}>Back to the cavern</button></section>}
+ {panel==='help'&&<section className="cavern-help"><h2>Explore at your own pace</h2><p>WASD or arrow keys: walk. Drag: look around. Shift: run. Touch: drag on the left to walk, drag on the right to look, double-tap to jump. E: enter a nearby week.</p><p>Week 1 is by the entrance. Finished weeks glow with a restored crystal. {live?'Complete each assigned week to open the next doorway.':'Demo preview: exploring does not complete lessons or unlock rewards.'}</p><p>The path grows darker, but signs and doorways stay lit. Pass the Level 7 post-test with 85% or above to unlock this realm’s Level 8 stronghold. The first qualifying realm opens the volcano.</p><ReadAloudBtn text="Use WASD or arrow keys to walk, drag to look, Shift to run, or the touch joysticks. Press E near a week doorway. Pass the Level 7 post-test with 85 percent or above to unlock this realm’s Level 8 stronghold. The first qualifying realm opens the volcano."/><button onClick={()=>openPanel(null)}>Back to the cavern</button></section>}
  </main>;
 }

@@ -21,7 +21,8 @@ import NumberSummitPlayer from './NumberSummitPlayer';
 import RealmStrongholdScene,{type PortalState} from './RealmStrongholdScene';
 import {SHATTER_SECONDS} from './StrongholdSeal';
 import {DONE_GOLD} from './VolcanicKit';
-import {KeyboardWorldAction,WorldJoystick,WorldLookJoystick,EMPTY_WORLD_MOVE_INPUT,EMPTY_WORLD_LOOK_INPUT} from './SharedWorldPlayer';
+import {KeyboardWorldAction,EMPTY_WORLD_MOVE_INPUT} from './SharedWorldPlayer';
+import {WorldTouchControls} from './WorldTouchControls';
 import {STRONGHOLD_LIVE_SUMMIT,STRONGHOLD_REALMS,STRONGHOLD_SUMMIT_RETURN,strongholdFloor,strongholdLayout,strongholdNearest,strongholdPortalSpot,strongholdStory,type StrongholdStory} from '@/lib/world3d/number-stronghold';
 import type {ExpeditionRealm} from '@/lib/world3d/expedition-access';
 import type {SummitPoint} from '@/lib/world3d/number-summit';
@@ -75,7 +76,7 @@ export default function RealmStronghold({realm,live=false,recovered:serverRecove
  const recoveredKey=`reliq:demo:${realm}-core-recovered`,progressKey=`reliq:demo:${realm}-stronghold:progress`;
  const weekHref=(w:number)=>live?level8LiveHref(realm,w,'week'):level8DemoHref(realm,w,'week');
  const [arrival]=useState(()=>returnWeek(weeks)),[victory]=useState(wonBattle);
- const [move,setMove]=useState(EMPTY_WORLD_MOVE_INPUT),[look,setLook]=useState(EMPTY_WORLD_LOOK_INPUT);
+ const [move,setMove]=useState(EMPTY_WORLD_MOVE_INPUT);
  const [spawn,setSpawn]=useState<SummitPoint>(()=>victory?strongholdPortalSpot(realm,coreId):arrival?strongholdPortalSpot(realm,arrival):[0,0,10]),[spawnKey,setSpawnKey]=useState(0),[nearest,setNearest]=useState<number|null>(null);
  // Demo review only: the week in progress is chosen in the Weeks panel. Earlier weeks count as finished.
  const [chosen,setChosen]=useState(()=>{try{return Math.min(coreId,Math.max(1,Number(sessionStorage.getItem(progressKey))||3));}catch{return 3;}});
@@ -98,7 +99,7 @@ export default function RealmStronghold({realm,live=false,recovered:serverRecove
  const [story,setStory]=useState<StrongholdStory|null>(arrival||victory?null:'entrance'),[panel,setPanel]=useState<'weeks'|'help'|null>(null),[shattering,setShattering]=useState(false);
  const position=useRef(new THREE.Vector3(...spawn)),dialog=useRef<HTMLElement>(null),timers=useRef<number[]>([]);
  const paused=story!==null||panel!==null||shattering;
- function stop(){setMove(EMPTY_WORLD_MOVE_INPUT);setLook(EMPTY_WORLD_LOOK_INPUT);}
+ function stop(){setMove(EMPTY_WORLD_MOVE_INPUT);}
  function close(){setStory(null);setPanel(null);stop();}
  function open(next:'weeks'|'help'){stop();setPanel(next);}
  function goTo(target:number){setSpawn(strongholdPortalSpot(realm,target));setSpawnKey(k=>k+1);setNearest(null);close();}
@@ -119,7 +120,7 @@ export default function RealmStronghold({realm,live=false,recovered:serverRecove
  useEffect(()=>{if(!victory||!ready)return;window.history.replaceState(null,'',window.location.pathname);if(!celebrate)return;const id=window.setTimeout(()=>recoverLater.current(),1500);return()=>window.clearTimeout(id);},[victory,ready,celebrate]);
  // Story dialogs take focus for keyboard users; closing returns it to the world so WASD walks straight away.
  useEffect(()=>{if(story)dialog.current?.querySelector<HTMLElement>('.stronghold-actions>*')?.focus();else if(document.activeElement instanceof HTMLElement&&document.activeElement!==document.body)document.activeElement.blur();},[story]);
- useEffect(()=>{const key=(e:KeyboardEvent)=>{if(e.key!=='Escape')return;setStory(null);setPanel(null);setMove(EMPTY_WORLD_MOVE_INPUT);setLook(EMPTY_WORLD_LOOK_INPUT);};window.addEventListener('keydown',key);return()=>window.removeEventListener('keydown',key);},[]);
+ useEffect(()=>{const key=(e:KeyboardEvent)=>{if(e.key!=='Escape')return;setStory(null);setPanel(null);setMove(EMPTY_WORLD_MOVE_INPUT);};window.addEventListener('keydown',key);return()=>window.removeEventListener('keydown',key);},[]);
  const status=(w:number)=>!hall?'Loading':w===coreId?(recovered?'Restored':coreOpen?'Open':`Finish all ${weeks} weeks first`):hall.finished.includes(w)?'Complete':w===current?'Continue here':isOpen(w)?'Open':'Locked';
  const doorOpen=nearest!==null&&ready&&(nearest===coreId?coreOpen:isOpen(nearest));
  const weekStates=useMemo(()=>weekList(weeks).map((w):PortalState=>hall?.finished.includes(w)?'completed':hall?.open.includes(w)?'current':'locked'),[hall,weeks]);
@@ -128,7 +129,7 @@ export default function RealmStronghold({realm,live=false,recovered:serverRecove
  const artLabel=story==='recovery'?`The ${info.core} shines as the Fog clears.`:`A glowing ${info.core} trapped inside the Fog’s purple seal.`;
  const battleFacts=['30 questions','Every answer strikes the seal','85% shatters it'];
  return <main className="summit-world stronghold-world" data-world3d-root data-stronghold={`${realm}-${live?'live':'demo'}`} style={{'--stronghold-accent':info.colour} as React.CSSProperties}>
- <Canvas dpr={1} camera={{position:[0,5,18],fov:58,near:.1,far:160}} gl={{antialias:false,powerPreference:'high-performance'}} fallback={<p className="stronghold-fallback">3D stronghold. Use Continue to open the weekly page without walking.</p>}><Suspense fallback={null}><RealmStrongholdScene realm={realm} weekStates={weekStates} finished={finished} recovered={recovered} shattering={shattering} position={position}/><NumberSummitPlayer move={move} look={look} unlocked={1} volcanoOpen={false} spawn={spawn} spawnKey={spawnKey} paused={paused} overview={false} position={position} onNearest={setNearest} onAltitude={()=>{}} floorResolver={(x,z)=>strongholdFloor(x,z,realm)} nearestResolver={(x,z)=>strongholdNearest(x,z,realm)} restPitch={STRONGHOLD_CAMERA_TILT}/></Suspense></Canvas>
+ <Canvas dpr={1} camera={{position:[0,5,18],fov:58,near:.1,far:160}} gl={{antialias:false,powerPreference:'high-performance'}} fallback={<p className="stronghold-fallback">3D stronghold. Use Continue to open the weekly page without walking.</p>}><Suspense fallback={null}><RealmStrongholdScene realm={realm} weekStates={weekStates} finished={finished} recovered={recovered} shattering={shattering} position={position}/><NumberSummitPlayer move={move} unlocked={1} volcanoOpen={false} spawn={spawn} spawnKey={spawnKey} paused={paused} overview={false} position={position} onNearest={setNearest} onAltitude={()=>{}} floorResolver={(x,z)=>strongholdFloor(x,z,realm)} nearestResolver={(x,z)=>strongholdNearest(x,z,realm)} restPitch={STRONGHOLD_CAMERA_TILT}/></Suspense></Canvas>
  {/* The same world display as the Central Hub, the realm worlds and the Level 7 caves. */}
  <WorldHUD context="realm" realmId={realm} preview={!live}
   mission={{eyebrow:'LEVEL 8 · THE FINAL BATTLE',title:`${info.name} stronghold`,detail:recovered?'The Core is free · The Fog is clearing':`${finished} of ${weeks} weeks complete · Break ${info.guardian}’s seal`}}
@@ -136,7 +137,7 @@ export default function RealmStronghold({realm,live=false,recovered:serverRecove
   primaryAction={{label:'SUMMIT',icon:'map',onClick:()=>router.push(live?STRONGHOLD_LIVE_SUMMIT:STRONGHOLD_SUMMIT_RETURN)}}
   primaryLabel={!ready?'LOADING…':coreOpen?'THE CORE CHAMBER':`CONTINUE · WEEK ${current}`} primaryDisabled={!ready} onQuickStart={()=>coreOpen?goTo(coreId):enter(current)}/>
  {restoreError&&<p className="cavern-alert" role="alert">We could not load your saved progress. Reload to try again.</p>}
- {!paused&&<><WorldJoystick input={move} onChange={setMove}/><WorldLookJoystick onChange={setLook}/></>}
+ {!paused&&<WorldTouchControls input={move} onChange={setMove}/>}
  {!paused&&nearest!==null&&<WorldInteractionPrompt location={nearest===coreId?`${info.name} · The Core chamber`:`${info.name} · Week ${nearest}`} status={status(nearest)} actionLabel={nearest===coreId?'ENTER THE CORE CHAMBER':'ENTER WEEK'} disabled={!doorOpen} onAction={()=>enter(nearest)}/>}
  <KeyboardWorldAction enabled={!paused&&doorOpen} onAction={()=>{if(nearest!==null)enter(nearest);}}/>
  {panel==='weeks'&&<div className="worldTeleportBackdrop" role="dialog" aria-modal="true" aria-label={`${info.name} weeks`}>
@@ -153,7 +154,7 @@ export default function RealmStronghold({realm,live=false,recovered:serverRecove
  {(story||panel==='help')&&<div className="stronghold-backdrop" onClick={e=>{if(e.target===e.currentTarget)close();}}><section ref={dialog} className="stronghold-panel" role="dialog" aria-modal="true" aria-labelledby="stronghold-panel-title">
  {storyPanel?<><StoryArt realm={realm} recovery={story==='recovery'} colour={info.colour} label={artLabel}/><small>THE FOG OF FORGETFULNESS</small><h2 id="stronghold-panel-title">{storyPanel.title}</h2><p>{storyPanel.text}</p><ReadAloudBtn text={`${storyPanel.title}. ${storyPanel.text} ${artLabel} ${story==='battle'?battleFacts.join('. '):''}`}/>{story==='battle'&&<ul className="stronghold-facts">{battleFacts.map(f=><li key={f}>{f}</li>)}</ul>}
   <div className="stronghold-actions">{story==='battle'?<><Link href={live?level8LiveHref(realm,weeks,'posttest'):level8DemoHref(realm,weeks,'posttest')}>Begin the battle</Link>{!live&&<button onClick={recover}>Preview the victory</button>}<button onClick={close}>Not yet</button></>:<button onClick={close}>Continue →</button>}</div></>
- :<><small>{info.name.toUpperCase()} STRONGHOLD</small><h2 id="stronghold-panel-title">Explore the stronghold</h2><p>WASD or arrow keys: walk. Drag: look around. Shift: run. Touch: use the two joysticks. E: enter a nearby week.</p><p>Week 1 is by the entrance. Finished weeks glow gold. {Guardian} guards the {info.core} for the Fog of Forgetfulness, and each finished week brings you closer to breaking its seal.</p><ReadAloudBtn text={`Use WASD or arrow keys to walk, drag to look, Shift to run, or the touch joysticks. Press E near a week portal. Finished weeks glow gold. ${Guardian} guards the ${info.core} for the Fog of Forgetfulness.`}/><div className="stronghold-actions"><button onClick={close}>Back to the stronghold</button><button onClick={()=>{setPanel(null);setStory('opening');}}>Replay the volcano opening</button></div></>}
+ :<><small>{info.name.toUpperCase()} STRONGHOLD</small><h2 id="stronghold-panel-title">Explore the stronghold</h2><p>WASD or arrow keys: walk. Drag: look around. Shift: run. Touch: drag on the left to walk, drag on the right to look, double-tap to jump. E: enter a nearby week.</p><p>Week 1 is by the entrance. Finished weeks glow gold. {Guardian} guards the {info.core} for the Fog of Forgetfulness, and each finished week brings you closer to breaking its seal.</p><ReadAloudBtn text={`Use WASD or arrow keys to walk, drag to look, Shift to run, or the touch joysticks. Press E near a week portal. Finished weeks glow gold. ${Guardian} guards the ${info.core} for the Fog of Forgetfulness.`}/><div className="stronghold-actions"><button onClick={close}>Back to the stronghold</button><button onClick={()=>{setPanel(null);setStory('opening');}}>Replay the volcano opening</button></div></>}
  </section></div>}
  </main>;
 }

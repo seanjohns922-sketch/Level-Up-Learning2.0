@@ -127,7 +127,7 @@ const peaksWorld = read("components/world3d/patternpeaks-v2/PatternPeaksAdventur
 assert(peaksWorld.includes("useRealmWorldLink(") && peaksWorld.includes("getPatternPeaksWorldState("), "The rebuilt world must read real progress through the shared realm link.");
 assert(peaksWorld.includes("<RealmWeekPicker") && peaksWorld.includes("onPick={link.enterWeek}"), "District gates must open their real weeks.");
 assert(peaksWorld.includes('<WorldHUD') && peaksWorld.includes('context="realm"') && peaksWorld.includes("onQuickStart={link.startNext}") && peaksWorld.includes("primaryLabel={nextStep.buttonLabel}"), "The rebuilt world must keep the shared realm HUD, driven by the realm's next step.");
-assert(peaksWorld.includes("<RealmGuide") && peaksWorld.includes("<KeyboardWorldAction") && peaksWorld.includes("<WorldJoystick"), "The rebuilt world must keep the guide, keyboard action and touch joysticks.");
+assert(peaksWorld.includes("<RealmGuide") && peaksWorld.includes("<KeyboardWorldAction") && peaksWorld.includes("<WorldTouchControls"), "The rebuilt world must keep the guide, keyboard action and touch controls.");
 assert(!/searchParams|useSearchParams|[?&](weeks|victory|stats|cam|at|look)=|OrbitControls|RenderStats|MOCKUP/i.test(peaksWorld), "No mockup controls or preview parameters may reach the live world.");
 assert(!/final battle/i.test(peaksWorld), "The Fog guardian only waits: the live world must not promise a battle.");
 

@@ -43,7 +43,8 @@ import {
 } from "@/lib/number-nexus-visuals";
 import type { RealmLevelId } from "@/lib/realms/realm-dashboard-config";
 import WorldAvatarJump from "./WorldAvatarJump";
-import { EMPTY_WORLD_LOOK_INPUT, TrialStudentAvatar, WorldJoystick, WorldLookJoystick, type WorldLookInput, type WorldMoveInput } from "@/components/world3d/SharedWorldPlayer";
+import { TrialStudentAvatar, type WorldMoveInput } from "@/components/world3d/SharedWorldPlayer";
+import { WorldTouchControls } from "@/components/world3d/WorldTouchControls";
 import { WorldHUD } from "@/components/world3d/WorldHUD";
 import RealmGuide from "@/components/world3d/RealmGuide";
 import { WorldInteractionPrompt } from "@/components/world3d/WorldInteractionPrompt";
@@ -285,7 +286,6 @@ function WorldScene({
   spawnTarget,
   spawnNonce,
   moveInput,
-  lookInput = EMPTY_WORLD_LOOK_INPUT,
   onNearestGate,
   initialYaw,
   initialPitch,
@@ -303,7 +303,6 @@ function WorldScene({
   spawnTarget: [number, number, number] | null;
   spawnNonce: number;
   moveInput: WorldMoveInput;
-  lookInput?: WorldLookInput;
   onNearestGate: (gate: GateDefinition | null) => void;
   initialYaw: number;
   initialPitch: number;
@@ -344,13 +343,19 @@ function WorldScene({
     };
   }, []);
 
-  // Drag (mouse or touch) on the 3D view to look around; the HUD stays clickable.
+  // Drag on the 3D view to look around (touch: the right half; the left half is the move stick).
   useEffect(() => {
     const el = gl.domElement;
     let dragging = false;
     let lx = 0;
     let ly = 0;
-    const start = (event: PointerEvent) => { dragging = true; lx = event.clientX; ly = event.clientY; };
+    const start = (event: PointerEvent) => {
+      if (event.pointerType === "touch") {
+        const bounds = el.getBoundingClientRect();
+        if (event.clientX < bounds.left + bounds.width / 2) return;
+      }
+      dragging = true; lx = event.clientX; ly = event.clientY;
+    };
     const look = (event: PointerEvent) => {
       if (!dragging) return;
       yaw.current -= (event.clientX - lx) * 0.005;
@@ -382,14 +387,6 @@ function WorldScene({
   useFrame((_, delta) => {
     const player = playerRef.current;
     if (!player) return;
-
-    // Right joystick turns the camera, as in the hub and Tower.
-    const lookLength = Math.hypot(lookInput.x, lookInput.y);
-    if (lookLength > 0) {
-      const lookIntensity = THREE.MathUtils.clamp(lookInput.magnitude, 0, 1);
-      yaw.current -= (lookInput.x / lookLength) * lookIntensity * 2.1 * delta;
-      pitch.current = THREE.MathUtils.clamp(pitch.current + (lookInput.y / lookLength) * lookIntensity * 1.65 * delta, -1.05, 1.2);
-    }
 
     // Movement is relative to where the camera faces.
     const sy = Math.sin(yaw.current);
@@ -788,7 +785,6 @@ function ClassicNumberNexusWorld({ level }: { level: RealmLevelId }) {
   const [spawnTarget, setSpawnTarget] = useState<[number, number, number] | null>(null);
   const [spawnNonce, setSpawnNonce] = useState(0);
   const [moveInput, setMoveInput] = useState<WorldMoveInput>({ up: false, down: false, left: false, right: false });
-  const [lookInput, setLookInput] = useState<WorldLookInput>(EMPTY_WORLD_LOOK_INPUT);
   const districts = useMemo(() => guidedAdventure ? [] : buildDistricts(worldState, selectedDistrictId), [guidedAdventure, selectedDistrictId, worldState]);
   const gates = useMemo(() => buildGates(worldState, selectedDistrictId, guidedAdventure), [guidedAdventure, selectedDistrictId, worldState]);
   const spawnPoints = useMemo(() => buildSpawnPoints(gates, districts), [gates, districts]);
@@ -897,7 +893,6 @@ function ClassicNumberNexusWorld({ level }: { level: RealmLevelId }) {
           spawnTarget={spawnTarget}
           spawnNonce={spawnNonce}
           moveInput={moveInput}
-          lookInput={lookInput}
           onNearestGate={setNearestGate}
           initialYaw={initialYaw}
           initialPitch={initialPitch}
@@ -938,8 +933,7 @@ function ClassicNumberNexusWorld({ level }: { level: RealmLevelId }) {
       />
       <RealmGuide realmId="number" level={level} realmName="Number Nexus" accent={theme.energyAccent} world={worldState} />
 
-      <WorldJoystick input={moveInput} onChange={setMoveInput} />
-      <WorldLookJoystick onChange={setLookInput} />
+      <WorldTouchControls input={moveInput} onChange={setMoveInput} />
 
       {nearestGate ? <WorldInteractionPrompt location={nearestGate.fullLabel} status={statusText(nearestGate.state)} actionLabel={nearestGate.kind === "city-return" ? "RETURN TO CITY" : nearestGate.kind === "tower" ? "ENTER TOWER" : nearestGate.kind === "district" ? "ENTER DISTRICT" : nearestGate.kind === "adventure" ? "START ADVENTURE" : "ENTER WEEK"} disabled={nearestGate.state === "locked"} onAction={() => enterGate(nearestGate)} /> : null}
 

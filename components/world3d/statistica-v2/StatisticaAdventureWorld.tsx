@@ -1,6 +1,6 @@
 "use client";
 // Statistica's live world: the hidden valley sanctuary, driven by the student's real progress.
-// The on-screen UI is the same as every realm world (WorldHUD, RealmGuide, joysticks, prompts);
+// The on-screen UI is the same as every realm world (WorldHUD, RealmGuide, touch controls, prompts);
 // everything else about progress is shown in the valley itself.
 import { Canvas, useFrame } from "@react-three/fiber";
 import { Environment, Lightformer, OrbitControls } from "@react-three/drei";
@@ -8,7 +8,8 @@ import { Bloom, EffectComposer, Vignette } from "@react-three/postprocessing";
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import RealmGuide from "@/components/world3d/RealmGuide";
-import { EMPTY_WORLD_LOOK_INPUT, EMPTY_WORLD_MOVE_INPUT, KeyboardWorldAction, SharedThirdPersonPlayer, WorldJoystick, WorldLookJoystick, type WorldInteractionTarget, type WorldLookInput, type WorldMoveInput } from "@/components/world3d/SharedWorldPlayer";
+import { EMPTY_WORLD_MOVE_INPUT, KeyboardWorldAction, SharedThirdPersonPlayer, type WorldInteractionTarget, type WorldMoveInput } from "@/components/world3d/SharedWorldPlayer";
+import { WorldTouchControls } from "@/components/world3d/WorldTouchControls";
 import { CameraObstacleColumns } from "@/components/world3d/CameraObstacle";
 import { WorldHUD } from "@/components/world3d/WorldHUD";
 import { WorldInteractionPrompt } from "@/components/world3d/WorldInteractionPrompt";
@@ -106,7 +107,6 @@ export default function StatisticaAdventureWorld({ level, preview }: { level: Re
   const { worldState, victory, nextStep, arrivedFrom } = link;
 
   const [moveInput, setMoveInput] = useState<WorldMoveInput>(EMPTY_WORLD_MOVE_INPUT);
-  const [lookInput, setLookInput] = useState<WorldLookInput>(EMPTY_WORLD_LOOK_INPUT);
   const [nearestId, setNearestId] = useState<string | null>(null);
   const [pickerDistrictId, setPickerDistrictId] = useState<string | null>(null);
   const [found, setFound] = useState(() => readHunt(level));
@@ -191,7 +191,7 @@ export default function StatisticaAdventureWorld({ level, preview }: { level: Re
           {walking ? (
             <>
               <CameraObstacleColumns columns={plan.cameraColumns} />
-              <SharedThirdPersonPlayer initialPosition={spawn} spawnTarget={spawn} moveInput={moveInput} lookInput={lookInput} bounds={BOUNDS} canStandAt={plan.physics.canStandAt} groundHeightAt={plan.physics.groundHeightAt} swimSurfaceAt={plan.physics.swimSurfaceAt} solidHeightAt={plan.physics.solidHeightAt}
+              <SharedThirdPersonPlayer initialPosition={spawn} spawnTarget={spawn} moveInput={moveInput} touchLookRightHalf bounds={BOUNDS} canStandAt={plan.physics.canStandAt} groundHeightAt={plan.physics.groundHeightAt} swimSurfaceAt={plan.physics.swimSurfaceAt} solidHeightAt={plan.physics.solidHeightAt}
                 interactionTargets={targets} onNearestTargetId={setNearestId} initialYaw={arrival.yaw} initialPitch={arrival.pitch} movementEnabled={!flyover.playing} cameraIntroRef={flyover.cameraIntroRef} cameraDistance={10} cameraTargetHeight={2.6} speed={8} positionRef={player} />
               <PlayerBlob player={player} height={plan.physics.groundHeightAt} />
               <LostDataFinder pieces={LOST_DATA.map((piece) => piece.at)} found={found} player={player} onFind={find} onNear={NO_NEAREST_PIECE} />
@@ -220,8 +220,7 @@ export default function StatisticaAdventureWorld({ level, preview }: { level: Re
       {flyover.playing ? null : <RealmGuide realmId="statistics" level={level} realmName="Statistica" accent={theme.accent} world={worldState} />}
       {walking ? (
         <>
-          <WorldJoystick input={moveInput} onChange={setMoveInput} />
-          <WorldLookJoystick onChange={setLookInput} />
+          <WorldTouchControls input={moveInput} onChange={setMoveInput} />
         </>
       ) : null}
       {!pickerDistrict && nearDistrict ? <WorldInteractionPrompt location={nearDistrict.label} status={PROMPT_STATUS[nearDistrict.state]} actionLabel="ENTER DISTRICT" disabled={nearDistrict.state === "locked"} onAction={act} /> : null}

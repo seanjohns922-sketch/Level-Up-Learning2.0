@@ -32,17 +32,13 @@ check(world.includes('"/world/tower?teacher_preview=1"'), "3D Tower destination 
 check(world.includes('window.location.assign("/home-base")') && world.includes("window.location.assign(preview ?"), "Hub boundary navigation must use reliable full-page transitions");
 check(environment.includes("onEnterTower") && environment.includes("onEnterHome") && environment.includes("onClick"), "Tower and My Home models must be directly clickable");
 check(world.includes("KeyboardWorldAction"), "Keyboard Tower interaction is missing");
-check(world.includes("WorldJoystick") && !world.includes("<WorldMovePad"), "Central hub must use the 360-degree touch joystick");
-check(world.includes("HubTouchControls") && world.includes("touchLookRightHalf"), "Central hub must give touch players a floating move stick and a drag-to-look right half");
+check(world.includes("<WorldDrivingJoystick"), "Driving in the hub must use the 360-degree touch joystick");
+check(world.includes("WorldTouchControls") && world.includes("touchLookRightHalf"), "Central hub must give touch players a floating move stick and a drag-to-look right half");
 check(sharedPlayer.includes("analogX") && sharedPlayer.includes("analogY") && sharedPlayer.includes("magnitude"), "Analog camera-relative movement is missing");
-check(sharedPlayer.includes('event.pointerType === "touch"') && sharedPlayer.includes("yaw.current -= lookX"), "Touch camera look must use the right joystick instead of canvas dragging");
 check(sharedPlayer.includes("setPointerCapture") && sharedPlayer.includes('touchAction: "none"'), "Joystick pointer capture or iPad touch protection is missing");
 check(
-  sharedPlayer.includes("WorldDoubleTapSprint")
-    && !sharedPlayer.includes('addEventListener("dblclick"')
-    && sharedPlayer.includes('event.pointerType !== "touch"')
-    && sharedPlayer.includes("isWorldCanvas(event.target)"),
-  "Double-tap sprint must be touch-only: a mouse double-click (e.g. picking a window to screen-record) must not switch on running",
+  !sharedPlayer.includes('addEventListener("dblclick"') && !/sprint: !/.test(sharedPlayer),
+  "Nothing may toggle running on its own: a mouse double-click (e.g. picking a window to screen-record) must not switch on running",
 );
 check(
   sharedPlayer.includes('aria-pressed={active}')
@@ -67,7 +63,7 @@ check(environment.includes("PlaceholderKnowledgeTower"), "Placeholder Tower is m
 check(environment.includes("PlaceholderMyHome"), "Physical My Home placeholder is missing");
 check(!environment.includes("CustomisationPaths") && !environment.includes("LockedCustomisationPlot") && !environment.includes("EquippedCustomisationPlot"), "Legacy fixed-slot pads or branch paths must not render in the free-placement hub");
 check(environment.includes("CentralValleyPanorama") && environment.includes("CentralMeadowRim") && environment.includes("MeadowGround") && environment.includes("GrassTufts"), "Central valley panorama and ground layers are incomplete");
-check(sharedPlayer.includes("SharedThirdPersonPlayer") && numberNexus.includes("TrialStudentAvatar") && numberNexus.includes("WorldJoystick"), "Central World and Number Nexus must share player infrastructure");
+check(sharedPlayer.includes("SharedThirdPersonPlayer") && numberNexus.includes("TrialStudentAvatar") && numberNexus.includes("WorldTouchControls"), "Central World and Number Nexus must share player infrastructure");
 check(!world.includes("NumberNexus") && !environment.includes("number-nexus"), "Central World must not import Number Nexus art");
 check(navigation.includes('destination: "my-home"') && navigation.includes('spawn=my-home-exit-spawn'), "My Home navigation context is incomplete");
 check(home.includes("Return to World") && home.includes("clearWorldNavigationContext"), "Home must offer a conditional semantic return to Central World");

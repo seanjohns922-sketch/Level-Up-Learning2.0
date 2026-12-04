@@ -69,7 +69,7 @@ assert.match(adventure, /useRealmWorldLink\(/, "The rebuilt hollow must read rea
 assert.match(adventure, /RealmWeekPicker/, "District gates must open the shared week picker");
 assert.match(adventure, /<WorldHUD context="realm"[\s\S]*onQuickStart=\{link\.startNext\}[\s\S]*primaryLabel=\{nextStep\.buttonLabel\}/, "The rebuilt hollow must keep the standard realm HUD, wired to the next step");
 assert.match(adventure, /<RealmGuide /, "The rebuilt hollow must keep the realm guide");
-assert.match(adventure, /WorldJoystick[\s\S]*WorldLookJoystick[\s\S]*KeyboardWorldAction/, "The rebuilt hollow must keep touch joysticks and the keyboard action");
+assert.match(adventure, /<WorldTouchControls[\s\S]*KeyboardWorldAction/, "The rebuilt hollow must keep the touch controls and the keyboard action");
 assert.doesNotMatch(adventure, /searchParams|useSearchParams|[?&]weeks=|\?stats|OrbitControls|MOCKUP|final battle/i, "The live hollow must carry no mockup controls, params or battle wording");
 assert.doesNotMatch(adventure, /saveRealmLessonAttempt|saveRealmAssessment|markLessonComplete|markQuizComplete|supabase/, "The rebuilt hollow must not write learning state");
 

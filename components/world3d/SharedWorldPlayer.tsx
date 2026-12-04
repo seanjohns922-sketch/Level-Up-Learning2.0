@@ -514,117 +514,7 @@ function SwimRipple({ meshRef }: { meshRef: React.RefObject<THREE.Mesh | null> }
   return <mesh ref={meshRef} rotation={[-Math.PI / 2, 0, 0]} visible={false} renderOrder={3}><ringGeometry args={[0.42, 0.62, 32]} /><meshBasicMaterial color="#ffffff" transparent opacity={0.65} depthWrite={false} /></mesh>;
 }
 
-function WorldJumpButton({ onJump }: { onJump: () => void }) {
-  return <>
-    <button type="button" className="worldJumpButton" data-world-jump aria-label="Jump" aria-keyshortcuts="Space" title="Jump: press Space or tap this button"
-      onClick={(event) => { event.preventDefault(); event.stopPropagation(); onJump(); }}
-      style={{ position: "absolute", right: "max(166px, calc(env(safe-area-inset-right) + 160px))", bottom: "max(42px, calc(env(safe-area-inset-bottom) + 36px))", zIndex: 33, width: 70, height: 70, border: "2px solid rgba(255,244,220,.58)", borderRadius: "50%", background: "rgba(15,23,42,.9)", color: "#fff8e8", boxShadow: "0 10px 28px rgba(0,0,0,.32)", fontSize: 12, fontWeight: 950, cursor: "pointer", touchAction: "manipulation", userSelect: "none", WebkitUserSelect: "none", pointerEvents: "auto" }}>
-      <span aria-hidden="true" style={{ display: "block", fontSize: 22, lineHeight: 1 }}>↑</span>
-      JUMP<span style={{ display: "block", fontSize: 9, fontWeight: 600 }}>Space / tap</span>
-    </button>
-    <style>{`@media(max-width:560px){.worldJumpButton{right:max(48px,calc(env(safe-area-inset-right) + 42px))!important;bottom:max(244px,calc(env(safe-area-inset-bottom) + 238px))!important}}.worldJumpButton:focus-visible{outline:3px solid #facc15;outline-offset:4px}.worldJumpButton:active{transform:scale(.94)}`}</style>
-  </>;
-}
-
-function WorldSprintButton({ active, onChange }: { active: boolean; onChange: (active: boolean) => void }) {
-  return (
-    <button
-      type="button"
-      aria-label={active ? "Stop running faster" : "Run faster"}
-      aria-pressed={active}
-      title="Tap to toggle running. Double-click the world or hold Shift while moving."
-      data-world-sprint
-      onClick={(event) => {
-        event.preventDefault();
-        event.stopPropagation();
-        onChange(!active);
-      }}
-      style={{
-        position: "absolute",
-        left: "max(166px, calc(env(safe-area-inset-left) + 160px))",
-        bottom: "max(42px, calc(env(safe-area-inset-bottom) + 36px))",
-        zIndex: 33,
-        width: 70,
-        height: 70,
-        border: `2px solid ${active ? "#fde68a" : "rgba(255,244,220,.58)"}`,
-        borderRadius: "50%",
-        background: active ? "linear-gradient(145deg, #facc15, #f59e0b)" : "rgba(15,23,42,.9)",
-        color: active ? "#422006" : "#fff8e8",
-        boxShadow: active ? "0 0 0 5px rgba(250,204,21,.2), 0 10px 28px rgba(0,0,0,.35)" : "0 10px 28px rgba(0,0,0,.32)",
-        fontSize: 12,
-        fontWeight: 950,
-        letterSpacing: ".08em",
-        cursor: "pointer",
-        touchAction: "none",
-        userSelect: "none",
-        WebkitUserSelect: "none",
-      }}
-    >
-      <span aria-hidden="true" style={{ display: "block", fontSize: 20, lineHeight: 1 }}>⚡</span>
-      RUN
-    </button>
-  );
-}
-
-/** Double-click the world (or double-tap it on a touch screen) to toggle running. */
-function WorldDoubleTapSprint({ onToggle }: { onToggle: () => void }) {
-  const onToggleRef = useRef(onToggle);
-  useEffect(() => { onToggleRef.current = onToggle; }, [onToggle]);
-
-  useEffect(() => {
-    const root = document.querySelector<HTMLElement>("[data-world3d-root]");
-    if (!root) return;
-    let lastTouch: { at: number; x: number; y: number } | null = null;
-
-    const toggleSprint = () => onToggleRef.current();
-    const isWorldCanvas = (target: EventTarget | null) => target instanceof HTMLCanvasElement;
-    const onPointerUp = (event: PointerEvent) => {
-      if (event.pointerType !== "touch" || !isWorldCanvas(event.target)) {
-        lastTouch = null;
-        return;
-      }
-      const now = performance.now();
-      const closeToLastTap = lastTouch
-        && now - lastTouch.at <= 340
-        && Math.hypot(event.clientX - lastTouch.x, event.clientY - lastTouch.y) <= 36;
-      if (closeToLastTap) {
-        event.preventDefault();
-        lastTouch = null;
-        toggleSprint();
-        return;
-      }
-      lastTouch = { at: now, x: event.clientX, y: event.clientY };
-    };
-
-    root.addEventListener("pointerup", onPointerUp);
-    return () => {
-      root.removeEventListener("pointerup", onPointerUp);
-    };
-  }, []);
-
-  return null;
-}
-
-export function WorldMovePad({ input, onChange }: { input: WorldMoveInput; onChange: (input: WorldMoveInput) => void }) {
-  const button = (label: "UP" | "DOWN" | "LEFT" | "RIGHT") => {
-    const key = label.toLowerCase() as "up" | "down" | "left" | "right";
-    const display = label === "UP" ? "^" : label === "DOWN" ? "v" : label === "LEFT" ? "<" : ">";
-    return (
-      <button
-        type="button"
-        aria-label={`Move ${key}`}
-        onPointerDown={() => onChange({ ...input, [key]: true })}
-        onPointerUp={() => onChange({ ...input, [key]: false })}
-        onPointerCancel={() => onChange({ ...input, [key]: false })}
-        onPointerLeave={() => onChange({ ...input, [key]: false })}
-        style={{ width: 44, height: 44, border: "1px solid rgba(255,255,255,0.24)", borderRadius: 7, background: input[key] ? "#f8fafc" : "rgba(15,23,42,0.88)", color: input[key] ? "#0f172a" : "#f8fafc", fontSize: 18, fontWeight: 900, cursor: "pointer", touchAction: "none" }}
-      >{display}</button>
-    );
-  };
-  return <><WorldDoubleTapSprint onToggle={() => onChange({ ...input, sprint: !input.sprint })} /><WorldJumpButton onJump={() => onChange({ ...input, jumpRequest: (input.jumpRequest ?? 0) + 1 })} /><div style={{ position: "absolute", left: 16, bottom: 18, display: "grid", gridTemplateColumns: "44px 44px 44px", gap: 7, pointerEvents: "auto" }}><span />{button("UP")}<span />{button("LEFT")}{button("DOWN")}{button("RIGHT")}</div><WorldSprintButton active={Boolean(input.sprint)} onChange={(sprint) => onChange({ ...input, sprint })} /></>;
-}
-
-function WorldAnalogJoystick({ side, label, dataAttribute, onChange }: { side: "left" | "right"; label: string; dataAttribute: "move" | "look"; onChange: (input: { x: number; y: number; magnitude: number }) => void }) {
+function WorldAnalogJoystick({ label, onChange }: { label: string; onChange: (input: { x: number; y: number; magnitude: number }) => void }) {
   const baseRef = useRef<HTMLDivElement>(null);
   const pointerIdRef = useRef<number | null>(null);
   const onChangeRef = useRef(onChange);
@@ -683,7 +573,7 @@ function WorldAnalogJoystick({ side, label, dataAttribute, onChange }: { side: "
       role="application"
       aria-label={label}
       title={label}
-      data-world-joystick={dataAttribute}
+      data-world-joystick="move"
       data-active={knob.active ? "true" : "false"}
       onContextMenu={(event) => event.preventDefault()}
       onPointerDown={(event) => {
@@ -705,35 +595,28 @@ function WorldAnalogJoystick({ side, label, dataAttribute, onChange }: { side: "
       onLostPointerCapture={() => {
         if (pointerIdRef.current !== null) release();
       }}
-      style={{ position: "absolute", [side]: side === "left" ? "max(24px, calc(env(safe-area-inset-left) + 18px))" : "max(24px, calc(env(safe-area-inset-right) + 18px))", bottom: "max(24px, calc(env(safe-area-inset-bottom) + 18px))", zIndex: 32, width: 124, height: 124, border: "2px solid rgba(255,244,220,.52)", borderRadius: "50%", background: "radial-gradient(circle, rgba(32,44,39,.7) 0 34%, rgba(15,23,42,.9) 35% 100%)", boxShadow: "0 10px 30px rgba(0,0,0,.32), inset 0 0 0 8px rgba(255,255,255,.04)", touchAction: "none", userSelect: "none", WebkitUserSelect: "none", WebkitTouchCallout: "none", pointerEvents: "auto" }}
+      style={{ position: "absolute", left: "max(24px, calc(env(safe-area-inset-left) + 18px))", bottom: "max(24px, calc(env(safe-area-inset-bottom) + 18px))", zIndex: 32, width: 124, height: 124, border: "2px solid rgba(255,244,220,.52)", borderRadius: "50%", background: "radial-gradient(circle, rgba(32,44,39,.7) 0 34%, rgba(15,23,42,.9) 35% 100%)", boxShadow: "0 10px 30px rgba(0,0,0,.32), inset 0 0 0 8px rgba(255,255,255,.04)", touchAction: "none", userSelect: "none", WebkitUserSelect: "none", WebkitTouchCallout: "none", pointerEvents: "auto" }}
     >
       <div aria-hidden="true" style={{ position: "absolute", left: "50%", top: "50%", width: 50, height: 50, border: "2px solid rgba(255,255,255,.72)", borderRadius: "50%", background: knob.active ? "#f4c95d" : "#f8fafc", boxShadow: "0 6px 16px rgba(0,0,0,.35)", transform: `translate(calc(-50% + ${knob.x}px), calc(-50% + ${knob.y}px))`, transition: knob.active ? "none" : "transform 120ms ease-out, background 120ms ease-out" }} />
     </div>
   );
 }
 
-/** The move joystick, with Run and Jump. While driving a kart it steers and accelerates, without Run or Jump. */
-export function WorldJoystick({ input, onChange, driving = false }: { input: WorldMoveInput; onChange: (input: WorldMoveInput) => void; driving?: boolean }) {
-  // Every change builds on the last input sent, not the last one rendered: a parent may keep
-  // the stick's direction out of state (see sameWorldMoveButtons), and Run or Jump must not drop it.
+/** The joystick for driving a kart, car or boat in the hub: push up to go, down to brake, sideways to steer. Walking uses WorldTouchControls. */
+export function WorldDrivingJoystick({ input, onChange }: { input: WorldMoveInput; onChange: (input: WorldMoveInput) => void }) {
+  // Build on the last input sent, not the last rendered: the hub keeps the stick's direction out of state.
   const latest = useRef(input);
   useEffect(() => { latest.current = input; }, [input]);
-  const change = useCallback((patch: Partial<WorldMoveInput>) => {
-    latest.current = { ...latest.current, ...patch };
+  const steer = useCallback(({ x, y, magnitude }: WorldLookInput) => {
+    latest.current = { ...latest.current, up: false, down: false, left: false, right: false, analogX: x, analogY: y, magnitude };
     onChange(latest.current);
   }, [onChange]);
-  const stick = <WorldAnalogJoystick side="left" label={driving ? "Driving joystick. Push up to go, down to brake, left and right to steer." : "Movement joystick. Drag in any direction to move."} dataAttribute="move" onChange={({ x, y, magnitude }) => change({ up: false, down: false, left: false, right: false, analogX: x, analogY: y, magnitude })} />;
-  if (driving) return stick;
-  return <><WorldDoubleTapSprint onToggle={() => change({ sprint: !latest.current.sprint })} /><WorldJumpButton onJump={() => change({ jumpRequest: (latest.current.jumpRequest ?? 0) + 1 })} />{stick}<WorldSprintButton active={Boolean(input.sprint)} onChange={(sprint) => change({ sprint })} /></>;
+  return <WorldAnalogJoystick label="Driving joystick. Push up to go, down to brake, left and right to steer." onChange={steer} />;
 }
 
 /** True when two move inputs differ only in the stick's direction, which needs no re-render when read from a ref. */
 export function sameWorldMoveButtons(a: WorldMoveInput, b: WorldMoveInput) {
   return a.up === b.up && a.down === b.down && a.left === b.left && a.right === b.right && Boolean(a.sprint) === Boolean(b.sprint) && (a.jumpRequest ?? 0) === (b.jumpRequest ?? 0);
-}
-
-export function WorldLookJoystick({ onChange }: { onChange: (input: WorldLookInput) => void }) {
-  return <WorldAnalogJoystick side="right" label="Camera joystick. Drag to look around." dataAttribute="look" onChange={onChange} />;
 }
 
 /** E (the key the dock shows) or Enter runs the nearby action, unless the learner is typing. */

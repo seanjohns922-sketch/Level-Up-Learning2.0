@@ -23,7 +23,7 @@ assert.match(entry, /<World3DUnavailable place="Measurelands"/, "Measurelands mu
 assert.match(entry, /\["Prep", "Year 1", "Year 2", "Year 3", "Year 4", "Year 5", "Year 6"\]/, "Measurelands production access must include Ground and Levels 1-6");
 assert.match(route, /Measurelands3DEntry/, "Measurelands world route is missing");
 
-for (const sharedImport of ["SharedThirdPersonPlayer", "WorldJoystick", "WorldLookJoystick", "WorldHUD", "WorldInteractionPrompt"]) {
+for (const sharedImport of ["SharedThirdPersonPlayer", "WorldTouchControls", "WorldHUD", "WorldInteractionPrompt"]) {
   assert.match(world, new RegExp(sharedImport), `Missing shared world component: ${sharedImport}`);
 }
 assert.match(world, /rememberWorld3DWeekEntry/, "Week entry must use shared return context");
@@ -36,7 +36,7 @@ assert.match(world, /gl=\{\{ alpha: true/, "The Level 3 matte requires a transpa
 assert.match(world, /if \(isRealmWorldsV2Enabled\(searchParams\)\)/, "Measurelands must honour the realm worlds v2 switch");
 assert.match(world, /dynamic\(\(\) => import\("@\/components\/world3d\/measurelands-v2\/MeasurelandsAdventureWorld"\)/, "The rebuilt town must load lazily");
 assert.match(world, /return <MeasurelandsClassicWorld level=\{level\} \/>/, "The classic world must remain the rollback");
-for (const needle of ["useRealmWorldLink", "RealmWeekPicker", "getMeasurelandsWorldState", "townProgressFromWorld", "onQuickStart={startNext}", "primaryLabel={nextStep.buttonLabel}", 'label: "RETURN TO TOWER"', "RealmGuide", "WorldInteractionPrompt", "KeyboardWorldAction", "WorldJoystick", "reliq:realm-hunt:v1:measurement:"]) {
+for (const needle of ["useRealmWorldLink", "RealmWeekPicker", "getMeasurelandsWorldState", "townProgressFromWorld", "onQuickStart={startNext}", "primaryLabel={nextStep.buttonLabel}", 'label: "RETURN TO TOWER"', "RealmGuide", "WorldInteractionPrompt", "KeyboardWorldAction", "WorldTouchControls", "reliq:realm-hunt:v1:measurement:"]) {
   assert.ok(adventure.includes(needle), `Rebuilt Measurelands is missing ${needle}`);
 }
 assert.match(adventure, /<WorldHUD\s+context="realm"\s+realmId="measurement"/, "Rebuilt Measurelands must use the classic realm HUD");

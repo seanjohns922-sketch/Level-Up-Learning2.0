@@ -91,4 +91,21 @@ assert.ok(rushClock >= ARRIVAL_HOLD_S + ARRIVAL_SWOOP_S - 1e-9, "A skipped flyov
 const hookSource = await readFile(new URL("../components/world3d/realm-v2/useRealmArrival.ts", import.meta.url), "utf8");
 assert.doesNotMatch(hookSource, /saveRealm|markLesson|supabase/, "The flyover never writes learning state");
 
+// Every walkable world shares one set of iPad controls: drag the left half to walk (far = run),
+// drag the right half to look, double-tap to jump. No corner joysticks, Run or Jump buttons.
+const touchWorlds = {
+  "CentralWorld.tsx": true, "TowerRealmChamber.tsx": true, "ChronorokHub.tsx": true, "SharedRealmWorld3D.tsx": true, "MeasurelandsLevel3World.tsx": true,
+  "nexus-v2/NumberNexusAdventureWorld.tsx": true, "measurelands-v2/MeasurelandsAdventureWorld.tsx": true, "patternpeaks-v2/PatternPeaksAdventureWorld.tsx": true,
+  "chancehollow-v2/ChanceHollowAdventureWorld.tsx": true, "starpath-v2/StarpathAdventureWorld.tsx": true, "statistica-v2/StatisticaAdventureWorld.tsx": true,
+  "NumberNexusLevel3World.tsx": false, "NumberAdventure3DWorld.tsx": false, "ShatteredRealmCavern.tsx": false, "RealmStronghold.tsx": false,
+};
+for (const [file, sharedPlayer] of Object.entries(touchWorlds)) {
+  const source = await readFile(new URL(`../components/world3d/${file}`, import.meta.url), "utf8");
+  assert.match(source, /<WorldTouchControls\b/, `${file} must use the shared touch controls`);
+  assert.doesNotMatch(source, /WorldLookJoystick|<WorldJoystick\b/, `${file} must not bring back the corner joysticks`);
+  if (sharedPlayer) assert.match(source, /touchLookRightHalf/, `${file} must turn the camera from a right-half drag`);
+}
+const summitPlayer = await readFile(new URL("../components/world3d/NumberSummitPlayer.tsx", import.meta.url), "utf8");
+assert.match(summitPlayer, /pointerType==='touch'\)\{const b=canvas\.getBoundingClientRect\(\);if\(e\.clientX<b\.left\+b\.width\/2\)return;/, "Caves and strongholds look from a right-half drag, leaving the left half to walk");
+
 console.log("Realm world link audit passed.");

@@ -2,7 +2,7 @@
  * Phones (up to 560px wide). Tablets and laptops are untouched.
  * One compact top row, a slim Next Up card with the action buttons right under
  * it (the explorer sits low on a tall screen, so the bottom stays clear for
- * movement), and smaller joysticks with RUN and JUMP side by side between them.
+ * movement), and a smaller driving joystick.
  * Repeated selectors outrank the HUD's built-in rules and inline control styles.
  */
 @media (max-width: 560px) {
@@ -59,23 +59,12 @@
   /* The realm mission card has a third line, so the actions sit a little lower there */
   .worldHud.worldHud.worldHud:has(.worldHudRealmTop) .worldHudActions { top: max(134px, calc(env(safe-area-inset-top) + 126px)) !important; }
 
-  /* Joysticks, RUN and JUMP */
+  /* The driving joystick */
   [data-world-joystick][data-world-joystick] {
     width: 100px !important;
     height: 100px !important;
     bottom: max(14px, calc(env(safe-area-inset-bottom) + 10px)) !important;
+    left: max(12px, calc(env(safe-area-inset-left) + 8px)) !important;
   }
-  [data-world-joystick="move"][data-world-joystick="move"] { left: max(12px, calc(env(safe-area-inset-left) + 8px)) !important; }
-  [data-world-joystick="look"][data-world-joystick="look"] { right: max(12px, calc(env(safe-area-inset-right) + 8px)) !important; }
   [data-world-joystick][data-world-joystick] > div { width: 42px !important; height: 42px !important; }
-  button[data-world-sprint][data-world-sprint],
-  button[data-world-jump][data-world-jump] {
-    width: 56px !important;
-    height: 56px !important;
-    bottom: max(36px, calc(env(safe-area-inset-bottom) + 32px)) !important;
-    font-size: 11px !important;
-  }
-  button[data-world-sprint][data-world-sprint] { left: calc(50% - 62px) !important; right: auto !important; }
-  button[data-world-jump][data-world-jump] { right: calc(50% - 62px) !important; left: auto !important; }
-  button[data-world-jump][data-world-jump] span:last-child { display: none !important; }
 }

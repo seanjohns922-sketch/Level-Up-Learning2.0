@@ -10,15 +10,12 @@ import { RealmWeekPicker } from "@/components/world3d/realm-v2/RealmWeekPicker";
 import { useRealmWorldLink, type RealmWorldLink } from "@/components/world3d/realm-v2/useRealmWorldLink";
 import { useRealmArrival } from "@/components/world3d/realm-v2/useRealmArrival";
 import {
-  EMPTY_WORLD_LOOK_INPUT,
   EMPTY_WORLD_MOVE_INPUT,
   KeyboardWorldAction,
   SharedThirdPersonPlayer,
-  WorldJoystick,
-  WorldLookJoystick,
-  type WorldLookInput,
   type WorldMoveInput,
 } from "@/components/world3d/SharedWorldPlayer";
+import { WorldTouchControls } from "@/components/world3d/WorldTouchControls";
 import { CameraObstacleColumns } from "@/components/world3d/CameraObstacle";
 import { WorldHUD } from "@/components/world3d/WorldHUD";
 import { WorldInteractionPrompt } from "@/components/world3d/WorldInteractionPrompt";
@@ -159,7 +156,6 @@ export default function NumberNexusAdventureWorld({ level, preview }: { level: R
   const [pose] = useState(() => startPose(link.arrivedFrom?.id ?? null, goal));
   const player = useRef({ x: pose.position[0], z: pose.position[2] });
   const [moveInput, setMoveInput] = useState<WorldMoveInput>(EMPTY_WORLD_MOVE_INPUT);
-  const [lookInput, setLookInput] = useState<WorldLookInput>(EMPTY_WORLD_LOOK_INPUT);
   const [nearestId, setNearestId] = useState<string | null>(null);
   const [pickerId, setPickerId] = useState<string | null>(null);
 
@@ -232,7 +228,7 @@ export default function NumberNexusAdventureWorld({ level, preview }: { level: R
                 initialYaw={pose.yaw}
                 initialPitch={-0.16}
                 moveInput={moveInput}
-                lookInput={lookInput}
+                touchLookRightHalf
                 movementEnabled={!pickerDistrict && !arrival.playing}
                 cameraIntroRef={arrival.cameraIntroRef}
                 bounds={bounds}
@@ -272,8 +268,7 @@ export default function NumberNexusAdventureWorld({ level, preview }: { level: R
 
       {trail ? null : (
         <>
-          <WorldJoystick input={moveInput} onChange={setMoveInput} />
-          <WorldLookJoystick onChange={setLookInput} />
+          <WorldTouchControls input={moveInput} onChange={setMoveInput} />
         </>
       )}
       {nearDistrict && !pickerDistrict ? (

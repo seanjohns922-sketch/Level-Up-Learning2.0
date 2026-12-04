@@ -11,7 +11,8 @@ import { useRouter } from "next/navigation";
 import * as THREE from "three";
 import { ArrowLeft, Lock, Play, X } from "lucide-react";
 import { ChronorokWorldScene, CHRONOROK_BOUNDS, CHRONOROK_PORTALS, CHRONOROK_ROAM, CHRONOROK_SPAWN, CHRONOROK_SPIRE } from "@/components/world3d/ChronorokWorldScene";
-import { EMPTY_WORLD_LOOK_INPUT, EMPTY_WORLD_MOVE_INPUT, KeyboardWorldAction, SharedThirdPersonPlayer, WorldJoystick, WorldLookJoystick, type WorldLookInput, type WorldMoveInput } from "@/components/world3d/SharedWorldPlayer";
+import { EMPTY_WORLD_MOVE_INPUT, KeyboardWorldAction, SharedThirdPersonPlayer, type WorldMoveInput } from "@/components/world3d/SharedWorldPlayer";
+import { WorldTouchControls } from "@/components/world3d/WorldTouchControls";
 import { WorldInteractionPrompt } from "@/components/world3d/WorldInteractionPrompt";
 import { useChronorokProgress } from "@/lib/useChronorokProgress";
 import { CHRONOROK_VIDEOS } from "@/data/chronorok-artwork";
@@ -42,7 +43,6 @@ export default function ChronorokHub() {
   const [portal, setPortal] = useState<PortalKey | null>(null);
   const [intro, setIntro] = useState(false);
   const [moveInput, setMoveInput] = useState<WorldMoveInput>(EMPTY_WORLD_MOVE_INPUT);
-  const [lookInput, setLookInput] = useState<WorldLookInput>(EMPTY_WORLD_LOOK_INPUT);
   const [nearest, setNearest] = useState<string | null>(null);
   const nearPortal = nearest && nearest in CHRONOROK_PORTALS ? (nearest as PortalKey) : null;
 
@@ -77,7 +77,7 @@ export default function ChronorokHub() {
         <SharedThirdPersonPlayer
           initialPosition={CHRONOROK_SPAWN}
           moveInput={active || !open ? EMPTY_WORLD_MOVE_INPUT : moveInput}
-          lookInput={active || !open ? EMPTY_WORLD_LOOK_INPUT : lookInput}
+          touchLookRightHalf
           bounds={CHRONOROK_BOUNDS}
           roamEllipse={CHRONOROK_ROAM}
           interactionTargets={[...PORTAL_TARGETS, { id: "spire", position: CHRONOROK_SPIRE, distance: 10 }]}
@@ -141,8 +141,7 @@ export default function ChronorokHub() {
 
       {open && !active ? (
         <>
-          <WorldJoystick input={moveInput} onChange={setMoveInput} />
-          <WorldLookJoystick onChange={setLookInput} />
+          <WorldTouchControls input={moveInput} onChange={setMoveInput} />
           {nearest === "spire" ? <WorldInteractionPrompt location="AWAKENING SPIRE" status={`${next.name} · Chronorok RELIQS`} actionLabel="VIEW CARDS" onAction={cards} /> : nearPortal ? (
             <WorldInteractionPrompt location={PORTALS[nearPortal].place.toUpperCase()} status={PORTALS[nearPortal].game} actionLabel="ENTER" onAction={() => setPortal(nearPortal)} />
           ) : (

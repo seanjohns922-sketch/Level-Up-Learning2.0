@@ -10,16 +10,13 @@ import { RealmWeekPicker } from "@/components/world3d/realm-v2/RealmWeekPicker";
 import { useRealmWorldLink } from "@/components/world3d/realm-v2/useRealmWorldLink";
 import { useRealmArrival } from "@/components/world3d/realm-v2/useRealmArrival";
 import {
-  EMPTY_WORLD_LOOK_INPUT,
   EMPTY_WORLD_MOVE_INPUT,
   KeyboardWorldAction,
   SharedThirdPersonPlayer,
-  WorldJoystick,
-  WorldLookJoystick,
   type WorldInteractionTarget,
-  type WorldLookInput,
   type WorldMoveInput,
 } from "@/components/world3d/SharedWorldPlayer";
+import { WorldTouchControls } from "@/components/world3d/WorldTouchControls";
 import { WorldHUD } from "@/components/world3d/WorldHUD";
 import { WorldInteractionPrompt } from "@/components/world3d/WorldInteractionPrompt";
 import { getStarpathLevelTheme } from "@/lib/starpath-visuals";
@@ -160,7 +157,6 @@ export default function StarpathAdventureWorld({ level, preview }: { level: Real
   const arrival = useRealmArrival({ enabled: !trail, realmId: "space", level, spawn: start.position, landmark: layout.finale.at, bounds: layout.bounds });
 
   const [moveInput, setMoveInput] = useState<WorldMoveInput>(EMPTY_WORLD_MOVE_INPUT);
-  const [lookInput, setLookInput] = useState<WorldLookInput>(EMPTY_WORLD_LOOK_INPUT);
   const [nearestId, setNearestId] = useState<string | null>(null);
   const [pickerDistrictId, setPickerDistrictId] = useState<string | null>(null);
   const closePicker = useCallback(() => setPickerDistrictId(null), []);
@@ -224,7 +220,7 @@ export default function StarpathAdventureWorld({ level, preview }: { level: Real
               initialYaw={start.yaw}
               initialPitch={-0.12}
               moveInput={moveInput}
-              lookInput={lookInput}
+              touchLookRightHalf
               bounds={layout.bounds}
               movementEnabled={!arrival.playing}
               cameraIntroRef={arrival.cameraIntroRef}
@@ -259,8 +255,7 @@ export default function StarpathAdventureWorld({ level, preview }: { level: Real
       {arrival.playing ? null : <RealmGuide realmId="space" level={level} realmName={REALM_NAME} accent={theme.accent} world={worldState} />}
       {trail ? null : (
         <>
-          <WorldJoystick input={moveInput} onChange={setMoveInput} />
-          <WorldLookJoystick onChange={setLookInput} />
+          <WorldTouchControls input={moveInput} onChange={setMoveInput} />
         </>
       )}
       {prompt ? <WorldInteractionPrompt location={prompt.location} status={prompt.status} actionLabel={prompt.actionLabel} disabled={prompt.disabled} busy={link.opening} onAction={prompt.onAction} /> : null}

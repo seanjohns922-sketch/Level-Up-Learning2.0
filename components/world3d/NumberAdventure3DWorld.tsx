@@ -6,7 +6,8 @@ import Link from 'next/link';
 import {useRouter,useSearchParams} from 'next/navigation';
 import {cavernHref,cavernRealm,studentCavernHref} from '@/lib/world3d/shattered-realms';
 import { ArrowUpRight, CircleHelp, Compass, Map as MapIcon, Mountain, RotateCcw, X } from 'lucide-react';
-import { KeyboardWorldAction, WorldJoystick, WorldLookJoystick, EMPTY_WORLD_MOVE_INPUT, EMPTY_WORLD_LOOK_INPUT } from './SharedWorldPlayer';
+import { KeyboardWorldAction, EMPTY_WORLD_MOVE_INPUT } from './SharedWorldPlayer';
+import { WorldTouchControls } from './WorldTouchControls';
 import { WorldHUD } from './WorldHUD';
 import { WorldInteractionPrompt } from './WorldInteractionPrompt';
 import NumberSummitEnvironment from './NumberSummitEnvironment';
@@ -38,12 +39,12 @@ export default function NumberAdventure3DWorld({access}:{access?:ExpeditionAcces
  const [started,setStarted]=useState(returnTrail>=0||summitReturn),[previewVolcano,setVolcanoOpen]=useState(true),[dialog,setDialog]=useState<Dialog>(null);
  const [recoveredStrongholds]=useState<string[]>(()=>{if(access)return access.recovered;try{return EXPEDITION_TRAILS.map(t=>t.id).filter(id=>sessionStorage.getItem(`reliq:demo:${id}-core-recovered`)==='true');}catch{return [];}});
  const volcanoOpen=preview?previewVolcano:access.level8.length>0;
- const [move,setMove]=useState(EMPTY_WORLD_MOVE_INPUT),[look,setLook]=useState(EMPTY_WORLD_LOOK_INPUT);
+ const [move,setMove]=useState(EMPTY_WORLD_MOVE_INPUT);
  const [nearest,setNearest]=useState<number|null>(null),[nearVolcano,setNearVolcano]=useState<number|null>(null);
  const [trailIndex,setTrailIndex]=useState<number|null>(null),[onVolcano,setOnVolcano]=useState(false),[altitude,setAltitude]=useState(0);
  const [spawn,setSpawn]=useState<SummitPoint>(summitReturn?VOLCANO_SUMMIT:returnTrail>=0?TRAIL_SAMPLES[returnTrail][RETURN_SAMPLE]:EXPEDITION_START),[spawnKey,setSpawnKey]=useState(0);
  const position=useRef(new THREE.Vector3(0,.75,87));
- function stop(){setMove(EMPTY_WORLD_MOVE_INPUT);setLook(EMPTY_WORLD_LOOK_INPUT);}
+ function stop(){setMove(EMPTY_WORLD_MOVE_INPUT);}
  function open(d:Dialog){if(d==='map')setMapPosition([position.current.x,position.current.z]);setDialog(d);stop();}
  function travel(target:SummitPoint){setSpawn([...target]);setSpawnKey(n=>n+1);setNearest(null);setNearVolcano(null);open(null);}
  function interact(){if(dialog||!started)return;if(nearVolcano!==null){const stronghold=nearVolcano>=0?cavernRealm(EXPEDITION_TRAILS[nearVolcano].id):null;if(stronghold&&(preview||access.level8.includes(stronghold))){router.push(preview?strongholdDemoHref(stronghold):level8StrongholdHref(stronghold));return;}open(nearVolcano===-1?'pass':{realm:nearVolcano,level:8});}else if(nearest!==null){const realm=cavernRealm(EXPEDITION_TRAILS[nearest].id);if(realm&&(preview||access.level7.includes(realm)))router.push(preview?cavernHref(realm):studentCavernHref(realm));else open({realm:nearest,level:7});}}
@@ -54,7 +55,7 @@ export default function NumberAdventure3DWorld({access}:{access?:ExpeditionAcces
  return <main data-world3d-root data-summit-altitude={altitude} className="summit-world">
  <SummitErrorBoundary><Canvas dpr={1} camera={{position:[60,42,80],fov:52,near:.1,far:360}} gl={{antialias:false,alpha:false,powerPreference:'high-performance'}}>
  <Suspense fallback={null}><NumberSummitEnvironment openTrails={access?.level7} recoveredStrongholds={recoveredStrongholds} volcanoOpen={volcanoOpen} unlockedStrongholds={access?.level8??(previewVolcano?EXPEDITION_TRAILS.map(t=>t.id):[])} position={position}/></Suspense>
- <NumberSummitPlayer move={move} look={look} unlocked={1} volcanoOpen={volcanoOpen} spawn={spawn} spawnKey={spawnKey} paused={dialog!==null} overview={!started} position={position} onNearest={setNearest} onAltitude={setAltitude}/>
+ <NumberSummitPlayer move={move} unlocked={1} volcanoOpen={volcanoOpen} spawn={spawn} spawnKey={spawnKey} paused={dialog!==null} overview={!started} position={position} onNearest={setNearest} onAltitude={setAltitude}/>
  </Canvas></SummitErrorBoundary>
  {!started?<div className="summit-intro"><div className="summit-intro-top"><span>{preview?'THE SHATTERED REALMS / WORLD PREVIEW':'THE SHATTERED REALMS'}</span><Link href={exitHref}>{preview?'Exit preview':'Return to tower'} <X size={16}/></Link></div>
  <section className="summit-title"><p className="summit-eyebrow"><Mountain size={16}/> NEW CHAPTER UNLOCKED</p><h1>{volcanoOpen?'The Final Battle':<>The Shattered<br/>Realms</>}</h1><p className="summit-intro-copy">{volcanoOpen?STRONGHOLD_STORY.opening.text:<>Six stolen Cores. Six paths. One final ascent.<br/>Follow your realm’s trail to Level 7 weekly lessons.<br/>Complete Level 7 to open the volcano.</>}</p><button className="summit-primary" onClick={()=>setStarted(true)}>Begin your adventure <ArrowUpRight size={22}/></button><div className="summit-intro-note"><ReadAloudBtn text={volcanoOpen?STRONGHOLD_STORY.opening.text:'The Shattered Realms. Six stolen Cores. Six paths. One final ascent. Six trails lead to six realm lesson gates. Complete a realm’s Level 7 to unlock the volcano and its Level 8 stronghold.'}/><span>{preview?'Design preview · Explore all six approaches':'Your next adventure starts here'}</span></div></section></div>:<>
@@ -63,7 +64,7 @@ export default function NumberAdventure3DWorld({access}:{access?:ExpeditionAcces
   mission={{eyebrow:onVolcano?'LEVEL 8 · THE FINAL BATTLE':'LEVEL 7 · THE SHATTERED REALMS',title:onVolcano?'The Final Battle':trailIndex===null?'Sixfold Outpost':EXPEDITION_TRAILS[trailIndex].name,detail:onVolcano?'Follow the ascent to the six Level 8 strongholds':trailIndex===null?'Choose a Level 7 realm trail':`Reach the ${EXPEDITION_TRAILS[trailIndex].name} cave gate · ${EXPEDITION_TRAILS[trailIndex].description}`}}
   navActions={[{key:'map',label:'Map',icon:<MapIcon size={16}/>,onClick:()=>open('map')},{key:'menu',label:'Menu',icon:<Compass size={16}/>,onClick:()=>open('menu')},{key:'help',label:'Help',icon:<CircleHelp size={16}/>,onClick:()=>open('help')}]}
   primaryAction={{label:preview?'EXIT PREVIEW':'RETURN TO TOWER',icon:'door',onClick:()=>router.push(exitHref)}}/>
- {!dialog&&<><WorldJoystick input={move} onChange={setMove}/><WorldLookJoystick onChange={setLook}/></>}
+ {!dialog&&<WorldTouchControls input={move} onChange={setMove}/>}
  {!dialog&&(nearVolcano!==null||activeRealm)&&<WorldInteractionPrompt location={nearVolcano===-1?'The Final Battle':nearVolcano!==null?EXPEDITION_TRAILS[nearVolcano].name:activeRealm?.name??''} status={nearVolcano===-1?'The seventh route':nearVolcano!==null?'Level 8 stronghold':'Level 7 cave'} actionLabel={nearVolcano===-1?'INSPECT THE PASS':nearVolcano!==null?'ENTER STRONGHOLD':'ENTER CAVE'} onAction={interact}/>}
  <KeyboardWorldAction enabled={!dialog&&(nearVolcano!==null||Boolean(activeRealm))} onAction={interact}/>
  </>}

@@ -17,12 +17,12 @@ const TAP_TRAVEL_PX = 12;
 type Stick = { id: number; originX: number; originY: number; knobX: number; knobY: number };
 
 /**
- * Touch controls for the hub, with nothing drawn at rest. A thumb anywhere on the left half
- * brings up a move stick under it (pushed far, the explorer runs); the right half turns the
- * camera by dragging (handled by the player) and jumps on a double tap.
+ * Touch controls for every walkable world, with nothing drawn at rest. A thumb anywhere on the
+ * left half brings up a move stick under it (pushed far, the explorer runs); the right half
+ * turns the camera by dragging (handled by the player) and jumps on a double tap.
  */
-export function HubTouchControls({ input, onChange }: { input: WorldMoveInput; onChange: (input: WorldMoveInput) => void }) {
-  // Build on the last input sent, not the last rendered: the hub keeps the stick's direction out of state.
+export function WorldTouchControls({ input, onChange }: { input: WorldMoveInput; onChange: (input: WorldMoveInput) => void }) {
+  // Build on the last input sent, not the last rendered: a world may keep the stick's direction out of state.
   const latest = useRef(input);
   useEffect(() => { latest.current = input; }, [input]);
   const onChangeRef = useRef(onChange);
@@ -112,7 +112,7 @@ export function HubTouchControls({ input, onChange }: { input: WorldMoveInput; o
   if (!stick) return null;
   const running = Math.hypot(stick.knobX, stick.knobY) / STICK_TRAVEL >= RUN_AT;
   return (
-    <div aria-hidden="true" data-world-joystick="move" data-active="true" style={{ position: "absolute", left: stick.originX, top: stick.originY, zIndex: 32, width: STICK_TRAVEL * 2 + 24, height: STICK_TRAVEL * 2 + 24, transform: "translate(-50%, -50%)", borderRadius: "50%", border: `2px solid ${running ? "rgba(250,204,21,.75)" : "rgba(255,255,255,.45)"}`, background: "rgba(15,23,42,.22)", pointerEvents: "none" }}>
+    <div aria-hidden="true" data-world-touch-stick style={{ position: "absolute", left: stick.originX, top: stick.originY, zIndex: 32, width: STICK_TRAVEL * 2 + 24, height: STICK_TRAVEL * 2 + 24, transform: "translate(-50%, -50%)", borderRadius: "50%", border: `2px solid ${running ? "rgba(250,204,21,.75)" : "rgba(255,255,255,.45)"}`, background: "rgba(15,23,42,.22)", pointerEvents: "none" }}>
       <div style={{ position: "absolute", left: "50%", top: "50%", width: 48, height: 48, borderRadius: "50%", background: running ? "#facc15" : "rgba(255,255,255,.9)", boxShadow: "0 6px 16px rgba(0,0,0,.3)", transform: `translate(calc(-50% + ${stick.knobX}px), calc(-50% + ${stick.knobY}px))` }} />
     </div>
   );

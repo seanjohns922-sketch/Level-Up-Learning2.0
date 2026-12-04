@@ -7,16 +7,13 @@ import { OrbitControls } from "@react-three/drei";
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import {
-  EMPTY_WORLD_LOOK_INPUT,
   EMPTY_WORLD_MOVE_INPUT,
   KeyboardWorldAction,
   SharedThirdPersonPlayer,
-  WorldJoystick,
-  WorldLookJoystick,
   type WorldInteractionTarget,
-  type WorldLookInput,
   type WorldMoveInput,
 } from "@/components/world3d/SharedWorldPlayer";
+import { WorldTouchControls } from "@/components/world3d/WorldTouchControls";
 import { CameraObstacleColumns } from "@/components/world3d/CameraObstacle";
 import { WorldHUD } from "@/components/world3d/WorldHUD";
 import RealmGuide from "@/components/world3d/RealmGuide";
@@ -138,7 +135,6 @@ export default function MeasurelandsAdventureWorld({ level, preview }: { level: 
   }, [enterWeek, worldState.weekNodes]);
 
   const [moveInput, setMoveInput] = useState<WorldMoveInput>(EMPTY_WORLD_MOVE_INPUT);
-  const [lookInput, setLookInput] = useState<WorldLookInput>(EMPTY_WORLD_LOOK_INPUT);
   const [nearestId, setNearestId] = useState<string | null>(null);
   const [pickerId, setPickerId] = useState<string | null>(null);
   const closePicker = useCallback(() => setPickerId(null), []);
@@ -190,7 +186,7 @@ export default function MeasurelandsAdventureWorld({ level, preview }: { level: 
                   initialYaw={spawn.yaw}
                   initialPitch={-0.12}
                   moveInput={moveInput}
-                  lookInput={lookInput}
+                  touchLookRightHalf
                   bounds={townBounds(spec)}
                   canStandAt={physics.canStandAt}
                   groundHeightAt={physics.groundHeightAt}
@@ -225,8 +221,7 @@ export default function MeasurelandsAdventureWorld({ level, preview }: { level: 
       {arrival.playing ? null : <RealmGuide realmId="measurement" level={level} realmName="Measurelands" accent={theme.accent} world={worldState} />}
       {walking ? (
         <>
-          <WorldJoystick input={moveInput} onChange={setMoveInput} />
-          <WorldLookJoystick onChange={setLookInput} />
+          <WorldTouchControls input={moveInput} onChange={setMoveInput} />
         </>
       ) : null}
       {walking && !pickerDistrict && nearDistrict ? (

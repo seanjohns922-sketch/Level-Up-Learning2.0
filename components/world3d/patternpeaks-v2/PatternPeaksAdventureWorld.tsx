@@ -5,15 +5,12 @@ import { Bloom, EffectComposer, Vignette } from "@react-three/postprocessing";
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import {
-  EMPTY_WORLD_LOOK_INPUT,
   EMPTY_WORLD_MOVE_INPUT,
   KeyboardWorldAction,
   SharedThirdPersonPlayer,
-  WorldJoystick,
-  WorldLookJoystick,
-  type WorldLookInput,
   type WorldMoveInput,
 } from "@/components/world3d/SharedWorldPlayer";
+import { WorldTouchControls } from "@/components/world3d/WorldTouchControls";
 import { CameraObstacleColumns } from "@/components/world3d/CameraObstacle";
 import { WorldHUD } from "@/components/world3d/WorldHUD";
 import RealmGuide from "@/components/world3d/RealmGuide";
@@ -119,7 +116,6 @@ export default function PatternPeaksAdventureWorld({ level, preview }: { level: 
   const arrival = useRealmArrival({ realmId: "pattern", level, spawn: start.at, landmark: FORGE_ENTRANCE, bounds: WALK_BOUNDS });
 
   const [moveInput, setMoveInput] = useState<WorldMoveInput>(EMPTY_WORLD_MOVE_INPUT);
-  const [lookInput, setLookInput] = useState<WorldLookInput>(EMPTY_WORLD_LOOK_INPUT);
   const [nearestId, setNearestId] = useState<string | null>(null);
   const [pickerId, setPickerId] = useState<string | null>(null);
   const [found, setFound] = useState(() => readHunt(level));
@@ -158,7 +154,7 @@ export default function PatternPeaksAdventureWorld({ level, preview }: { level: 
             initialYaw={start.yaw}
             initialPitch={-0.12}
             moveInput={moveInput}
-            lookInput={lookInput}
+            touchLookRightHalf
             movementEnabled={!pickerDistrict && !arrival.playing}
             cameraIntroRef={arrival.cameraIntroRef}
             bounds={WALK_BOUNDS}
@@ -189,8 +185,7 @@ export default function PatternPeaksAdventureWorld({ level, preview }: { level: 
         primaryLabel={nextStep.buttonLabel}
       />
       {arrival.playing ? null : <RealmGuide realmId="pattern" level={level} realmName={REALM_NAME} accent={visuals.accent} world={worldState} />}
-      <WorldJoystick input={moveInput} onChange={setMoveInput} />
-      <WorldLookJoystick onChange={setLookInput} />
+      <WorldTouchControls input={moveInput} onChange={setMoveInput} />
       {nearDistrict && !pickerDistrict ? (
         <WorldInteractionPrompt location={nearDistrict.label} status={gateStatus(nearDistrict.state)} actionLabel="ENTER DISTRICT" disabled={nearDistrict.state === "locked"} onAction={act} />
       ) : null}

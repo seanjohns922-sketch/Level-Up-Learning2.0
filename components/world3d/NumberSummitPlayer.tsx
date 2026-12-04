@@ -3,13 +3,13 @@ import WorldAvatarJump from './WorldAvatarJump';
 import { useEffect, useRef, type MutableRefObject } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
-import { TrialStudentAvatar, type WorldMoveInput, type WorldLookInput } from './SharedWorldPlayer';
+import { TrialStudentAvatar, type WorldMoveInput } from './SharedWorldPlayer';
 import { TRAIL_SAMPLES, nearestTrail } from '@/lib/world3d/expedition-crossroads';
 import { summitFloor, type SummitPoint } from '@/lib/world3d/number-summit';
 
 /** How close to a trail's cave gate the Enter prompt appears; covers the spot students return to. */
 const GATE_REACH=10;
-export default function NumberSummitPlayer({move,look,unlocked,volcanoOpen,spawn,spawnKey,paused,overview,position,onNearest,onAltitude,floorResolver,nearestResolver,restPitch=.04}:{move:WorldMoveInput;look:WorldLookInput;unlocked:number;volcanoOpen:boolean;spawn:SummitPoint;spawnKey:number;paused:boolean;overview:boolean;position:MutableRefObject<THREE.Vector3>;onNearest:(index:number|null)=>void;onAltitude:(height:number)=>void;floorResolver?:(x:number,z:number)=>number|null;nearestResolver?:(x:number,z:number)=>number|null;/** The camera tilt the player starts at; higher looks further up. */restPitch?:number}){
+export default function NumberSummitPlayer({move,unlocked,volcanoOpen,spawn,spawnKey,paused,overview,position,onNearest,onAltitude,floorResolver,nearestResolver,restPitch=.04}:{move:WorldMoveInput;unlocked:number;volcanoOpen:boolean;spawn:SummitPoint;spawnKey:number;paused:boolean;overview:boolean;position:MutableRefObject<THREE.Vector3>;onNearest:(index:number|null)=>void;onAltitude:(height:number)=>void;floorResolver?:(x:number,z:number)=>number|null;nearestResolver?:(x:number,z:number)=>number|null;/** The camera tilt the player starts at; higher looks further up. */restPitch?:number}){
  const group=useRef<THREE.Group>(null),keys=useRef(new Set<string>()),moving=useRef(false),sprinting=useRef(false),yaw=useRef(0),pitch=useRef(restPitch),nearest=useRef<number|null>(null),lastHeight=useRef(-1),snapCamera=useRef(true);
  const {camera,gl}=useThree();
  const nextMetrics=useRef(0);
@@ -25,7 +25,8 @@ export default function NumberSummitPlayer({move,look,unlocked,volcanoOpen,spawn
  useEffect(()=>{if(paused||overview)keys.current.clear();},[paused,overview]);
  useEffect(()=>{
   let drag=false,x=0,y=0;const canvas=gl.domElement;
-  const down=(e:PointerEvent)=>{if(e.pointerType==='touch'||paused||overview)return;(document.activeElement as HTMLElement)?.blur();drag=true;x=e.clientX;y=e.clientY;canvas.setPointerCapture(e.pointerId);};
+  // Touch looks from the right half only; the left half is the move stick.
+  const down=(e:PointerEvent)=>{if(paused||overview)return;if(e.pointerType==='touch'){const b=canvas.getBoundingClientRect();if(e.clientX<b.left+b.width/2)return;}(document.activeElement as HTMLElement)?.blur();drag=true;x=e.clientX;y=e.clientY;canvas.setPointerCapture(e.pointerId);};
   const move=(e:PointerEvent)=>{if(!drag)return;yaw.current-=(e.clientX-x)*.005;pitch.current=THREE.MathUtils.clamp(pitch.current-(e.clientY-y)*.004,-.65,.65);x=e.clientX;y=e.clientY;};
   const up=()=>{drag=false;};canvas.addEventListener('pointerdown',down);canvas.addEventListener('pointermove',move);canvas.addEventListener('pointerup',up);canvas.addEventListener('pointercancel',up);window.addEventListener('blur',up);
   return()=>{canvas.removeEventListener('pointerdown',down);canvas.removeEventListener('pointermove',move);canvas.removeEventListener('pointerup',up);canvas.removeEventListener('pointercancel',up);window.removeEventListener('blur',up);};
@@ -34,7 +35,6 @@ export default function NumberSummitPlayer({move,look,unlocked,volcanoOpen,spawn
   const g=group.current;if(!g)return;const delta=Math.min(rawDelta,.05);
   if(overview){snapCamera.current=true;const t=state.clock.elapsedTime*.035;camera.position.set(Math.sin(t)*12+6,66,135);camera.lookAt(0,4,49);moving.current=false;return;}
   if(!paused){
-   yaw.current-=look.x*look.magnitude*2*delta;pitch.current=THREE.MathUtils.clamp(pitch.current+look.y*look.magnitude*delta,-.65,.65);
    const f=new THREE.Vector3(-Math.sin(yaw.current),0,-Math.cos(yaw.current)),r=new THREE.Vector3(Math.cos(yaw.current),0,-Math.sin(yaw.current));
    const k=keys.current;let mx=(k.has('d')||k.has('arrowright')||move.right?1:0)-(k.has('a')||k.has('arrowleft')||move.left?1:0)+(move.analogX??0),mz=(k.has('w')||k.has('arrowup')||move.up?1:0)-(k.has('s')||k.has('arrowdown')||move.down?1:0)+(move.analogY??0);
    const amount=Math.min(1,Math.hypot(mx,mz));if(amount){const length=Math.hypot(mx,mz);mx/=length;mz/=length;}

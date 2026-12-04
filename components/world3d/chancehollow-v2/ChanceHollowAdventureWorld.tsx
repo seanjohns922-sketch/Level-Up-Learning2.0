@@ -1,6 +1,6 @@
 "use client";
 // The live Chance Hollow world: the rebuilt enchanted-forest hollow, driven by the student's real
-// progress. The on-screen UI is the same as every realm world (WorldHUD, RealmGuide, joysticks and
+// progress. The on-screen UI is the same as every realm world (WorldHUD, RealmGuide, touch controls and
 // the gate prompt); wayfinding lives in the world itself (beacon, glowing trail, banners and signs).
 import { Canvas } from "@react-three/fiber";
 import { Environment, Lightformer } from "@react-three/drei";
@@ -9,7 +9,8 @@ import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "rea
 import * as THREE from "three";
 import { getChanceHollow3DVisuals } from "@/components/world3d/ChanceHollowEnvironment";
 import RealmGuide from "@/components/world3d/RealmGuide";
-import { EMPTY_WORLD_LOOK_INPUT, EMPTY_WORLD_MOVE_INPUT, KeyboardWorldAction, SharedThirdPersonPlayer, WorldJoystick, WorldLookJoystick, type WorldLookInput, type WorldMoveInput } from "@/components/world3d/SharedWorldPlayer";
+import { EMPTY_WORLD_MOVE_INPUT, KeyboardWorldAction, SharedThirdPersonPlayer, type WorldMoveInput } from "@/components/world3d/SharedWorldPlayer";
+import { WorldTouchControls } from "@/components/world3d/WorldTouchControls";
 import { CameraObstacleColumns } from "@/components/world3d/CameraObstacle";
 import { WorldHUD } from "@/components/world3d/WorldHUD";
 import { WorldInteractionPrompt } from "@/components/world3d/WorldInteractionPrompt";
@@ -142,7 +143,6 @@ export default function ChanceHollowAdventureWorld({ level, preview }: { level: 
   }, [hunt]);
 
   const [moveInput, setMoveInput] = useState<WorldMoveInput>(EMPTY_WORLD_MOVE_INPUT);
-  const [lookInput, setLookInput] = useState<WorldLookInput>(EMPTY_WORLD_LOOK_INPUT);
   const camera: V3 = [start.at[0] + Math.sin(start.yaw) * 12, 5, start.at[2] + Math.cos(start.yaw) * 12];
   const sky = LEVEL_SPECS[chanceLevel].sky.top;
 
@@ -153,7 +153,7 @@ export default function ChanceHollowAdventureWorld({ level, preview }: { level: 
           <Reflections />
           <ChanceHollowLevel level={chanceLevel} plan={plan} weeks={link.weeksCleared} districts={districts} goal={goal} victory={victory} found={hunt.found} playerRef={playerRef} onFind={onFind} />
           <CameraObstacleColumns columns={cameraColumns} />
-          <SharedThirdPersonPlayer initialPosition={start.at} initialYaw={start.yaw} initialPitch={0.14} moveInput={moveInput} lookInput={lookInput} movementEnabled={!pickerDistrict && !arrival.playing} cameraIntroRef={arrival.cameraIntroRef}
+          <SharedThirdPersonPlayer initialPosition={start.at} initialYaw={start.yaw} initialPitch={0.14} moveInput={moveInput} touchLookRightHalf movementEnabled={!pickerDistrict && !arrival.playing} cameraIntroRef={arrival.cameraIntroRef}
             bounds={boundsFor()} canStandAt={canStandAt} groundHeightAt={physics.groundHeightAt} interactionTargets={targets} onNearestTargetId={setNearestId}
             positionRef={playerRef} cameraDistance={10.5} cameraTargetHeight={3.6} speed={8} />
           <EffectComposer>
@@ -167,8 +167,7 @@ export default function ChanceHollowAdventureWorld({ level, preview }: { level: 
         mission={{ eyebrow: "CURRENT MISSION", title: `${REALM_NAME} · ${level.replace("Year", "Level")}`, detail: worldState.nextActivity.label }}
         primaryAction={{ label: "RETURN TO TOWER", icon: "door", onClick: link.goTower }} onQuickStart={link.startNext} primaryLabel={nextStep.buttonLabel} />
       {arrival.playing ? null : <RealmGuide realmId="chance" level={level} realmName={REALM_NAME} accent={visuals.accent} world={worldState} />}
-      <WorldJoystick input={moveInput} onChange={setMoveInput} />
-      <WorldLookJoystick onChange={setLookInput} />
+      <WorldTouchControls input={moveInput} onChange={setMoveInput} />
       {nearDistrict && !pickerDistrict ? (
         <WorldInteractionPrompt location={nearDistrict.label.toUpperCase()} status={`${nearDistrict.weekRangeLabel.replace("-", "–")} · ${GATE_STATUS[nearDistrict.state]}`} actionLabel="ENTER" disabled={nearDistrict.state === "locked"} onAction={act} />
       ) : null}

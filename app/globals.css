@@ -896,10 +896,9 @@ body:has([data-teacher-dashboard]) .fullscreen-toggle:not([data-inline="true"]) 
   display: none;
 }
 
-/* On touch screens the 3D worlds own the bottom corners (joysticks, Jump, Run, the treehouse room bar), so the floating Full Screen button would sit on them. */
+/* On touch screens the 3D worlds own the whole view (drag to walk and look, the treehouse room bar), so the floating Full Screen button would sit on them. */
 @media (pointer: coarse) {
-  body:has([data-world-joystick]) .fullscreen-toggle:not([data-inline="true"]),
-  body:has([data-world-jump]) .fullscreen-toggle:not([data-inline="true"]),
+  body:has([data-world3d-root]) .fullscreen-toggle:not([data-inline="true"]),
   body:has([data-treehouse]) .fullscreen-toggle:not([data-inline="true"]) {
     display: none;
   }
@@ -1104,3 +1103,8 @@ body:has([data-teacher-dashboard]) .fullscreen-toggle:not([data-inline="true"]) 
 [data-day-train] .measurelands-order-slot{border-color:#6d3bd1!important;background:#efe8fb}
 [data-ground-flip]{animation:ground-flip .5s ease-out}
 @keyframes ground-flip{from{transform:rotateX(70deg)}}
+
+/* In a walkable world a thumb on the 3D view walks or looks; it must never scroll or zoom the page. */
+[data-world3d-root] canvas {
+  touch-action: none;
+}

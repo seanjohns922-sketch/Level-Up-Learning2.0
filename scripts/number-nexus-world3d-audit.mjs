@@ -23,7 +23,7 @@ assert.match(world, /label: "RETURN TO TOWER", icon: "door"/, "The rebuilt world
 assert.match(world, /<RealmGuide /, "The rebuilt world must keep the realm guide");
 assert.match(world, /<WorldInteractionPrompt/, "Gates must use the shared interaction prompt");
 assert.match(world, /<KeyboardWorldAction/, "Gates must open from the keyboard");
-assert.match(world, /<WorldJoystick/, "Touch devices need the movement joystick");
+assert.match(world, /<WorldTouchControls/, "Touch devices need the touch controls");
 assert.doesNotMatch(world, /get\("(weeks|victory|at|look|cam|eye|yaw|stats|view|controls)"\)/, "Mockup-only URL parameters must not reach the live world");
 assert.doesNotMatch(world, /MOCKUP|Final Battle|final battle/i, "Mockup copy and battle wording must not reach the live world");
 assert.doesNotMatch(world, /saveRealmLessonAttempt|saveRealmAssessment|saveStudentProgressState|markLessonComplete|markQuizComplete|supabase/, "The world must not write learning state");
