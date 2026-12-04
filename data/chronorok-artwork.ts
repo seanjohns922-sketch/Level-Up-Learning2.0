@@ -88,4 +88,5 @@ export const CHRONOROK_CARDS: readonly ChronorokCard[] = [
   }
 ];
 
-export const CHRONOROK_VIDEOS: { arrival: string | null; portal: string | null } = { arrival: null, portal: null };
+/** The portal preview video in the Tower, once supplied. (The hall's entrance is the arrival flyover.) */
+export const CHRONOROK_VIDEOS: { portal: string | null } = { portal: null };

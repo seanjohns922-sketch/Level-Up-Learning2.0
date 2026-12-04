@@ -17,7 +17,7 @@ for(const [i,card] of CHRONOROK_CARDS.entries()) {
 }
 assert.equal(new Set(CHRONOROK_CARDS.map(c=>c.images.cardBack)).size,1);
 assert.equal(chronorokForGrade('Year 7').name,'Chronorok Eternal');assert.equal(chronorokForGrade('Year 8').name,'Chronorok Eternal');
-assert.deepEqual(CHRONOROK_VIDEOS,{arrival:null,portal:null});
+assert.deepEqual(CHRONOROK_VIDEOS,{portal:null});
 const rows=Array.from({length:101},(_,i)=>({activity_date:new Date(Date.UTC(2026,0,i+1)).toISOString().slice(0,10),lessons_completed:1,quizzes_completed:0}));
 const now=new Date(2026,10,4);
 assert.equal(chronorokProgress(rows.slice(0,4),now).open,false);

@@ -7,6 +7,7 @@ import { CHRONOROKS, CRYSTALS_TO_AWAKEN } from "@/lib/chronorok";
 import { dismissCrystalReveal, getCrystalReveal, subscribeCrystalReveal } from "@/lib/chrono-crystals";
 import { getRevealQueue, subscribeReveal } from "@/lib/gem-reveal";
 import { chronorokSounds } from "@/lib/audio/chronorok-sfx";
+import { gainedHeadline } from "@/lib/chrono-crystal-plan";
 import type { CrystalReveal } from "@/lib/chrono-crystals";
 
 /** The daily Chrono Crystal reveal. Waits until any gem reveal has finished,
@@ -21,6 +22,8 @@ const AWAKEN_CHARGE_MS = 1250;
 /** An everyday crystal stays this long after it appears (ms). */
 const EVERYDAY_MS = 3800;
 const SHARDS = 10;
+/** The count ticks up one crystal at a time, over at most this long (ms). */
+const COUNT_UP_MS = 900;
 
 const NONE: never[] = [];
 const listNames = (names: string[]) => (names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}` : names[0]).replaceAll("Chronorok ", "");
@@ -57,7 +60,12 @@ function RevealMoment({ showing }: { showing: CrystalReveal }) {
   const big = Boolean(showing.milestone);
   const awakened = showing.milestone === "awaken" ? CHRONOROKS.find(card => card.name === showing.chronorok) : null;
   const charge = awakened ? AWAKEN_CHARGE_MS : CHARGE_MS;
-  const [revealed, setRevealed] = useState(() => window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  const [lessMotion] = useState(() => window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  const [revealed, setRevealed] = useState(lessMotion);
+  // Earned since the learner last saw the count (one, on review pages that don't say).
+  const from = Math.max(0, Math.min(showing.crystals, showing.from ?? showing.crystals - 1));
+  const gained = showing.gained ?? showing.crystals - from;
+  const [count, setCount] = useState(lessMotion ? showing.crystals : from);
 
   useEffect(() => {
     if (awakened) chronorokSounds.awaken();
@@ -71,6 +79,14 @@ function RevealMoment({ showing }: { showing: CrystalReveal }) {
     // Plays once, as the reveal opens.
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Once the crystal appears, the count ticks up from the old total to the new one.
+  useEffect(() => {
+    if (!revealed || count === showing.crystals) return;
+    const step = Math.max(60, Math.min(220, COUNT_UP_MS / Math.max(1, showing.crystals - from)));
+    const timer = window.setTimeout(() => setCount((value) => Math.min(showing.crystals, value + 1)), count === from ? 120 : step);
+    return () => window.clearTimeout(timer);
+  }, [revealed, count, from, showing.crystals]);
+
   useEffect(() => {
     if (big || !revealed) return;
     const timer = window.setTimeout(() => dismissCrystalReveal(), EVERYDAY_MS);
@@ -83,17 +99,15 @@ function RevealMoment({ showing }: { showing: CrystalReveal }) {
     : showing.milestone === "open" ? "Chronorok is open!"
     : showing.milestone === "first" ? "Your first Chrono Crystal!"
     : showing.milestone === "quarter" ? `${showing.crystals} Chrono Crystals!`
-    : "+1 Chrono Crystal";
+    : gainedHeadline(gained);
   const line =
     showing.milestone === "awaken" ? (showing.catchUp?.length ? `Your first 100! ${listNames(showing.catchUp)} wake up too.` : "Your Chronorok RELIQ card is yours to keep.")
     : showing.milestone === "open" ? "Your portal to the Chronorok games awaits in the Tower."
     : showing.milestone === "first" ? `You earn one every day you learn. Collect ${CRYSTALS_TO_AWAKEN} to awaken ${showing.chronorok}.`
     : left === 0 ? `${showing.chronorok} is awake. Keep learning!`
     : `${left} more learning day${left === 1 ? "" : "s"} to awaken ${showing.chronorok}.`;
-  // Before the burst the count still shows the day before; the bar fills from there.
-  const before = Math.max(0, showing.crystals - 1);
-  const count = revealed ? showing.crystals : before;
-  const barStyle = { "--from": `${(before / CRYSTALS_TO_AWAKEN) * 100}%`, width: `${(count / CRYSTALS_TO_AWAKEN) * 100}%` } as CSSProperties;
+  // Before the burst the count still shows the last total; the bar fills from there.
+  const barStyle = { "--from": `${(from / CRYSTALS_TO_AWAKEN) * 100}%`, width: `${(showing.crystals / CRYSTALS_TO_AWAKEN) * 100}%` } as CSSProperties;
 
   return (
     <div className={`chronoCrystal ${big ? "isBig" : ""} ${revealed ? "isRevealed" : "isCharging"}`} role="status" aria-live="polite" onClick={() => !big && dismissCrystalReveal()}>
@@ -166,6 +180,7 @@ function RevealMoment({ showing }: { showing: CrystalReveal }) {
         .chronoCrystalBar{position:relative;height:10px;margin:12px 0 8px;border-radius:99px;background:rgba(255,255,255,.14);overflow:hidden}
         .chronoCrystalBar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#ffb347,#ffe08a);box-shadow:0 0 12px #ffc94a}
         .isRevealed .chronoCrystalBar i{animation:ccFill .9s .15s ease-out both}
+        .isCharging .chronoCrystalBar i{width:var(--from)!important}
         .chronoCrystalLine{position:relative;margin:0;font-weight:700;font-size:15px;color:#f3ead9}
         .chronoCrystalActions{position:relative;display:flex;gap:10px;justify-content:center;margin-top:16px;animation:ccFade .4s .3s ease-out both}
         .chronoCrystalActions button{height:48px;padding:0 22px;border-radius:999px;border:0;background:#fff;color:#16121f;font:900 14px var(--font-display);cursor:pointer}

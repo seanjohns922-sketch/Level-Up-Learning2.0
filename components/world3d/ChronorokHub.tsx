@@ -10,7 +10,8 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import * as THREE from "three";
 import { ArrowLeft, Lock, Play, Sparkles, X } from "lucide-react";
-import { ChronorokWorldScene, CHRONOROK_BOUNDS, CHRONOROK_PORTALS, CHRONOROK_ROAM, CHRONOROK_SPAWN, CHRONOROK_SPIRE, type ChronorokPortalId } from "@/components/world3d/ChronorokWorldScene";
+import { ChronorokWorldScene } from "@/components/world3d/ChronorokWorldScene";
+import { CHRONOROK_BOUNDS, CHRONOROK_PORTALS, CHRONOROK_ROAM, CHRONOROK_SPAWN, CHRONOROK_SPIRE, PORTAL_ENTRY_DISTANCE, hallCanStandAt, hallGroundHeight, portalStandPoint, type ChronorokPortalId } from "@/lib/world3d/chronorok-hall-layout";
 import { EMPTY_WORLD_MOVE_INPUT, KeyboardWorldAction, SharedThirdPersonPlayer, type WorldMoveInput } from "@/components/world3d/SharedWorldPlayer";
 import { WorldTouchControls } from "@/components/world3d/WorldTouchControls";
 import { WorldKeyHints } from "@/components/world3d/WorldKeyHints";
@@ -21,7 +22,6 @@ import { useRealmArrival } from "@/components/world3d/realm-v2/useRealmArrival";
 import { ChronorokSoundButton } from "@/components/chronorok/ChronorokSoundButton";
 import { chronorokSounds } from "@/lib/audio/chronorok-sfx";
 import { useChronorokProgress } from "@/lib/useChronorokProgress";
-import { CHRONOROK_VIDEOS } from "@/data/chronorok-artwork";
 import Image from "next/image";
 import { CHRONOROK_OPEN_DAYS, CRYSTALS_TO_AWAKEN, gradeName } from "@/lib/chronorok";
 import { FriendsBoard } from "@/components/chronorok/FriendsBoard";
@@ -34,7 +34,8 @@ import type { ChronorokGame } from "@/lib/chronorok-cards";
 
 type PortalKey = ChronorokPortalId;
 const PORTAL_ORDER: PortalKey[] = ["arena", "rift", "cave", "rune"];
-const PORTAL_TARGETS = PORTAL_ORDER.map((id) => ({ id, position: CHRONOROK_PORTALS[id].position, distance: 9 }));
+/** A portal opens only from the glowing ring on its platform, up the stairs and in front of it. */
+const PORTAL_TARGETS = PORTAL_ORDER.map((id) => ({ id, position: portalStandPoint(id), distance: PORTAL_ENTRY_DISTANCE }));
 const INTERACTION_TARGETS = [...PORTAL_TARGETS, { id: "spire", position: CHRONOROK_SPIRE, distance: 10 }];
 /** What the hub adds to each portal (its game, place and colour live with the portal in the scene). */
 const PORTALS: Record<PortalKey, { blurb: string; art: string; href: string; board: ChronorokGame; chime: number }> = {
@@ -89,6 +90,9 @@ function HallWorld({ open, paused, moveInput, onNearest, onSelectPortal, onFlyin
           initialPitch={-0.12}
           movementEnabled={open && !paused && !flying}
           cameraIntroRef={arrival.cameraIntroRef}
+          groundHeightAt={hallGroundHeight}
+          solidHeightAt={hallGroundHeight}
+          canStandAt={hallCanStandAt}
           speed={6}
         />
       </Canvas>
@@ -110,7 +114,6 @@ export default function ChronorokHub() {
   const [choosing, setChoosing] = useState(false);
   const [rush, setRush] = useState<PortalKey | null>(null);
   const [flying, setFlying] = useState(false);
-  const [intro, setIntro] = useState(false);
   const [moveInput, setMoveInput] = useState<WorldMoveInput>(EMPTY_WORLD_MOVE_INPUT);
   const [nearest, setNearest] = useState<string | null>(null);
   const nearPortal = nearest && nearest in CHRONOROK_PORTALS ? (nearest as PortalKey) : null;
@@ -118,17 +121,6 @@ export default function ChronorokHub() {
   useEffect(() => {
     if (!loading && !signedIn && !preview) router.replace("/login");
   }, [loading, signedIn, preview, router]);
-
-  // The arrival video plays once per visit session.
-  useEffect(() => {
-    if (!CHRONOROK_VIDEOS.arrival) return;
-    try {
-      if (sessionStorage.getItem("lul:chronorok:intro") !== "1") {
-        sessionStorage.setItem("lul:chronorok:intro", "1");
-        queueMicrotask(() => setIntro(true));
-      }
-    } catch { /* intro is optional */ }
-  }, []);
 
   // A portal hums as the explorer comes near it.
   useEffect(() => { if (nearPortal) chronorokSounds.portalNear(PORTALS[nearPortal].chime); }, [nearPortal]);
@@ -277,16 +269,6 @@ export default function ChronorokHub() {
 
       {rush ? <div className="chronoRush absolute inset-0 z-50" style={{ ["--game" as string]: CHRONOROK_PORTALS[rush].color }} aria-hidden="true" /> : null}
 
-      {intro && CHRONOROK_VIDEOS.arrival ? (
-        <div className="absolute inset-0 z-40 bg-black">
-          <video src={CHRONOROK_VIDEOS.arrival} autoPlay muted playsInline onEnded={() => setIntro(false)} onError={() => setIntro(false)} className="h-full w-full object-cover" />
-          <div className="absolute inset-x-0 bottom-16 text-center">
-            <p className="chronoTitle text-5xl sm:text-6xl">CHRONOROK</p>
-            <p className="mt-1 font-display text-sm font-black tracking-[0.4em] text-[#fff4dc]">THE REALM OF TIME</p>
-          </div>
-          <button type="button" onClick={() => setIntro(false)} className="chronoGlass absolute right-5 top-4 flex h-11 items-center gap-1.5 rounded-full px-4 font-display text-xs font-black"><X className="h-4 w-4" />SKIP</button>
-        </div>
-      ) : null}
 
       <style>{`
         .chronorok .chronoGlass{background:rgba(22,14,8,.52);border:1px solid rgba(255,230,180,.28);box-shadow:0 10px 30px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.12);backdrop-filter:blur(12px)}

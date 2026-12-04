@@ -5,6 +5,7 @@ import { Html } from "@react-three/drei";
 import { Suspense, useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { KEEP_LIVE, MergeStatic } from "@/components/world3d/MergeStatic";
+import { CHRONOROK_PORTAL_IDS as PORTAL_IDS, CHRONOROK_PORTALS, CHRONOROK_SPIRE, HALL_ROADS, PORTAL_ENTRY_DISTANCE, PORTAL_LAYOUT, facePlaza, portalStandPoint, type ChronorokPortalId, type HallRoad } from "@/lib/world3d/chronorok-hall-layout";
 
 /* Textures, particles and animated parts are Three objects owned by R3F; they
    are updated imperatively each frame, which the React immutability rule flags. */
@@ -20,18 +21,8 @@ import { KEEP_LIVE, MergeStatic } from "@/components/world3d/MergeStatic";
  *  draws (MergeStatic), the glow is painted on (light pools and beacons) rather
  *  than lit by extra lights, and the drifting sparks move on the GPU. */
 
-export type ChronorokPortalId = "arena" | "rift" | "cave" | "rune";
-
-export const CHRONOROK_PORTALS: Record<ChronorokPortalId, { position: [number, number, number]; color: string; game: string; place: string }> = {
-  arena: { position: [-40, 0, -4], color: "#ffc94a", game: "Relic Rider", place: "The Arena Gate" },
-  rift: { position: [-25, 0, -32], color: "#7ff0ff", game: "Chrono Run", place: "The Rift Portal" },
-  cave: { position: [25, 0, -32], color: "#ff9a5a", game: "Time Slope", place: "The Ember Cave" },
-  rune: { position: [40, 0, -4], color: "#c79bff", game: "Rune Blocks", place: "The Rune Gate" },
-};
-export const CHRONOROK_SPIRE: [number, number, number] = [0, 0, -50];
-export const CHRONOROK_SPAWN: [number, number, number] = [0, 0.75, 14];
-export const CHRONOROK_ROAM = { centerZ: -14, radiusX: 52, radiusZ: 50 };
-export const CHRONOROK_BOUNDS = { minX: -55, maxX: 55, minZ: -62, maxZ: 40 };
+export type { ChronorokPortalId } from "@/lib/world3d/chronorok-hall-layout";
+export { CHRONOROK_BOUNDS, CHRONOROK_PORTALS, CHRONOROK_ROAM, CHRONOROK_SPAWN, CHRONOROK_SPIRE } from "@/lib/world3d/chronorok-hall-layout";
 
 // Textures load through R3F's loader (Suspense), so materials are built with
 // their maps in place. Each tiling gets one shared copy, so parts with the same
@@ -63,6 +54,9 @@ function canvasTexture(width: number, height: number, draw: (ctx: CanvasRenderin
   texture.colorSpace = THREE.SRGBColorSpace;
   return texture;
 }
+
+/** Solid parts the follow camera must not pass through or hide the explorer behind (the shared camera-obstacle tag). */
+const CAMERA_OBSTACLE = { cameraObstacle: true } as const;
 
 const GOLD = new THREE.MeshStandardMaterial({ color: "#f0c060", metalness: 0.7, roughness: 0.3, emissive: "#6a4200", emissiveIntensity: 0.45 });
 
@@ -199,12 +193,12 @@ function lightningTexture(colour: string) {
   return texture;
 }
 
-function Road({ to, colour, width = 5 }: { to: [number, number, number]; colour: string; width?: number }) {
-  const start = new THREE.Vector2(0, 0);
-  const end = new THREE.Vector2(to[0], to[2]);
-  const dir = end.clone().sub(start).normalize();
-  const from = start.clone().add(dir.clone().multiplyScalar(13.5));
-  const stop = end.clone().sub(dir.clone().multiplyScalar(5));
+/** A road from the plaza, laid out in the hall's layout (so its stone and walls match the ground the explorer walks on). */
+function Road({ road, colour }: { road: HallRoad; colour: string }) {
+  const { width } = road;
+  const from = new THREE.Vector2(...road.from);
+  const stop = new THREE.Vector2(...road.to);
+  const dir = stop.clone().sub(from).normalize();
   const length = from.distanceTo(stop);
   const mid = from.clone().add(stop).multiplyScalar(0.5);
   const angle = Math.atan2(dir.x, dir.y);
@@ -273,7 +267,7 @@ function Spire() {
       {[[10, 0.8], [8, 1.6], [6, 2.4]].map(([r, h], i) => (
         <mesh key={i} position={[0, h / 2, 0]} receiveShadow castShadow><cylinderGeometry args={[r, r + 0.4, h, 48]} /><meshStandardMaterial map={paving} color="#ead6b2" roughness={0.85} /></mesh>
       ))}
-      <mesh position={[0, 2.4, 0]} castShadow><latheGeometry args={[profile, 8]} /><meshStandardMaterial map={paving} color="#f2dcae" roughness={0.6} metalness={0.2} /></mesh>
+      <mesh userData={CAMERA_OBSTACLE} position={[0, 2.4, 0]} castShadow><latheGeometry args={[profile, 8]} /><meshStandardMaterial map={paving} color="#f2dcae" roughness={0.6} metalness={0.2} /></mesh>
       {Array.from({ length: 8 }).map((_, i) => {
         const a = (i / 8) * Math.PI * 2 + Math.PI / 8;
         return <mesh key={`rib-${i}`} position={[Math.cos(a) * 2.25, 14, Math.sin(a) * 2.25]} rotation={[0, -a, 0]} material={GOLD} castShadow><boxGeometry args={[0.35, 24, 0.5]} /></mesh>;
@@ -332,8 +326,26 @@ function Vortex({ colour, radius, spin = 0.8 }: { colour: string; radius: number
   );
 }
 
-function facePlaza(position: [number, number, number]) {
-  return Math.atan2(-position[0], -position[2]);
+/**
+ * A portal's raised floor (for the gates without one of their own) and the stairs up to it, built
+ * from the hall layout in the portal's own frame. The steps sit on the slope the explorer walks.
+ */
+function PortalSteps({ id, dais = false }: { id: ChronorokPortalId; dais?: boolean }) {
+  const { platform, stairs } = PORTAL_LAYOUT[id];
+  const paving = useTexture("/images/chronorok/tex-paving.webp", [2, 1]);
+  const depth = (stairs.foot - stairs.from) / stairs.steps;
+  return (
+    <group>
+      {dais && platform.kind === "box" ? (
+        <mesh position={[0, platform.top / 2, (platform.back + platform.front) / 2]} receiveShadow castShadow><boxGeometry args={[platform.halfX * 2, platform.top, platform.front - platform.back]} /><meshStandardMaterial map={paving} color="#e2cca2" roughness={0.85} /></mesh>
+      ) : null}
+      {Array.from({ length: stairs.steps }, (_, i) => {
+        // Step i+1 from the bottom: its front edge halfway along its share of the slope.
+        const top = (platform.top * (i + 1)) / stairs.steps, front = stairs.foot - (i + 0.5) * depth, back = stairs.from - 0.4;
+        return <mesh key={i} position={[0, top / 2, (front + back) / 2]} receiveShadow castShadow><boxGeometry args={[stairs.halfX * 2, top, front - back]} /><meshStandardMaterial map={paving} color="#e6d2ae" roughness={0.85} /></mesh>;
+      })}
+    </group>
+  );
 }
 
 function RiftPortal() {
@@ -350,12 +362,13 @@ function RiftPortal() {
   });
   return (
     <group position={position} rotation={[0, facePlaza(position), 0]}>
+      <PortalSteps id="rift" />
       <mesh position={[0, 0.6, 0]} receiveShadow castShadow><cylinderGeometry args={[6.5, 7, 1.2, 40]} /><meshStandardMaterial map={paving} color="#e2cca2" roughness={0.85} /></mesh>
       <mesh position={[0, 1.22, 0]} rotation={[-Math.PI / 2, 0, 0]}><ringGeometry args={[3, 3.4, 64]} /><meshBasicMaterial color={color} toneMapped={false} /></mesh>
       <group ref={float} userData={KEEP_LIVE} position={[0, 7.4, 0]}>
         {Array.from({ length: 14 }).map((_, i) => {
           const a = (i / 14) * Math.PI * 2;
-          return <mesh key={i} position={[Math.cos(a) * 5.4, Math.sin(a) * 5.4, 0]} rotation={[0, 0, a + Math.PI / 2]} castShadow><boxGeometry args={[2.2, 1.3, 1.4]} /><meshStandardMaterial map={rock} color="#d8cbb8" roughness={0.9} /></mesh>;
+          return <mesh userData={CAMERA_OBSTACLE} key={i} position={[Math.cos(a) * 5.4, Math.sin(a) * 5.4, 0]} rotation={[0, 0, a + Math.PI / 2]} castShadow><boxGeometry args={[2.2, 1.3, 1.4]} /><meshStandardMaterial map={rock} color="#d8cbb8" roughness={0.9} /></mesh>;
         })}
         {[0, 1, 2, 3].map((i) => (
           <group key={i} position={[Math.cos((i / 4) * Math.PI * 2 + Math.PI / 2) * 5.4, Math.sin((i / 4) * Math.PI * 2 + Math.PI / 2) * 5.4, 0.8]}>
@@ -387,17 +400,18 @@ function ArenaGate() {
   }), []);
   return (
     <group position={position} rotation={[0, facePlaza(position), 0]}>
+      <PortalSteps id="arena" dais />
       <mesh position={[0, 6, -9]} castShadow receiveShadow><cylinderGeometry args={[14, 14, 12, 48, 1, true, Math.PI * 0.62, Math.PI * 0.76]} /><meshStandardMaterial map={wallTex} color="#e2cca8" roughness={0.85} side={THREE.DoubleSide} /></mesh>
       <mesh position={[0, 6.4, -9]}><cylinderGeometry args={[13.9, 13.9, 6, 48, 1, true, Math.PI * 0.62, Math.PI * 0.76]} /><meshBasicMaterial map={arches} transparent side={THREE.DoubleSide} toneMapped={false} /></mesh>
       {[-1, 1].map((side) => (
         <group key={side} position={[side * 4.2, 0, 0]}>
-          <mesh position={[0, 7, 0]} castShadow><boxGeometry args={[2.6, 14, 2.6]} /><meshStandardMaterial map={paving} color="#ead6b4" roughness={0.85} /></mesh>
+          <mesh userData={CAMERA_OBSTACLE} position={[0, 7, 0]} castShadow><boxGeometry args={[2.6, 14, 2.6]} /><meshStandardMaterial map={paving} color="#ead6b4" roughness={0.85} /></mesh>
           <mesh position={[0, 14.6, 0]} material={GOLD}><sphereGeometry args={[0.9, 20, 20]} /></mesh>
           <mesh position={[0, 15.8, 0]} material={GOLD}><coneGeometry args={[0.35, 1.4, 8]} /></mesh>
           <mesh position={[0, 7.5, 1.32]}><planeGeometry args={[1.8, 6]} /><meshStandardMaterial map={banner} transparent roughness={0.9} /></mesh>
         </group>
       ))}
-      <mesh position={[0, 12.5, 0]} castShadow><boxGeometry args={[11, 2.4, 2.8]} /><meshStandardMaterial map={paving} color="#ead6b4" roughness={0.85} /></mesh>
+      <mesh userData={CAMERA_OBSTACLE} position={[0, 12.5, 0]} castShadow><boxGeometry args={[11, 2.4, 2.8]} /><meshStandardMaterial map={paving} color="#ead6b4" roughness={0.85} /></mesh>
       <mesh position={[0, 8.2, 0]} rotation={[0, 0, 0]} castShadow><torusGeometry args={[2.9, 0.55, 12, 32, Math.PI]} /><meshStandardMaterial map={paving} color="#ead6b4" roughness={0.85} /></mesh>
       <mesh position={[0, 12.5, 1.45]} material={GOLD}><cylinderGeometry args={[1.5, 1.5, 0.3, 32]} /></mesh>
       <mesh position={[0, 4.6, 0.1]}><planeGeometry args={[5.6, 7.4]} /><meshBasicMaterial color="#ffcf6a" toneMapped={false} /></mesh>
@@ -426,13 +440,14 @@ function EmberCave() {
   }, []);
   return (
     <group position={position} rotation={[0, facePlaza(position), 0]}>
-      <mesh geometry={mound} position={[0, 0, -7]} scale={[1.3, 1, 1]} castShadow receiveShadow><meshStandardMaterial map={rock} color="#e8b48a" roughness={0.95} /></mesh>
+      <PortalSteps id="cave" dais />
+      <mesh userData={CAMERA_OBSTACLE} geometry={mound} position={[0, 0, -7]} scale={[1.3, 1, 1]} castShadow receiveShadow><meshStandardMaterial map={rock} color="#e8b48a" roughness={0.95} /></mesh>
       <mesh position={[0, 3.2, 2.6]}><circleGeometry args={[4, 40, 0, Math.PI]} /><meshBasicMaterial color="#ff8a2a" toneMapped={false} /></mesh>
       <mesh position={[0, 1.6, 2.6]}><planeGeometry args={[8, 3.2]} /><meshBasicMaterial color="#ff9a3a" toneMapped={false} /></mesh>
       <mesh position={[0, 3.2, 2.7]}><torusGeometry args={[4.3, 0.6, 10, 32, Math.PI]} /><meshStandardMaterial map={rock} color="#c98f62" roughness={0.95} /></mesh>
       {[-1, 1].map((side) => (
         <group key={side} position={[side * 6, 0, 3.2]}>
-          <mesh position={[0, 5, 0]} castShadow><boxGeometry args={[1.6, 10, 1.6]} /><meshStandardMaterial map={paving} color="#ead6b4" roughness={0.85} /></mesh>
+          <mesh userData={CAMERA_OBSTACLE} position={[0, 5, 0]} castShadow><boxGeometry args={[1.6, 10, 1.6]} /><meshStandardMaterial map={paving} color="#ead6b4" roughness={0.85} /></mesh>
           <mesh position={[0, 10.3, 0]} material={GOLD}><coneGeometry args={[0.6, 1.2, 8]} /></mesh>
           <mesh position={[0, 6, 0.82]}><planeGeometry args={[1.4, 4.4]} /><meshStandardMaterial map={banner} transparent roughness={0.9} /></mesh>
           <mesh position={[side * -1.6, 1, 2]}><boxGeometry args={[0.6, 1.2, 0.6]} /><meshBasicMaterial color="#ffb050" toneMapped={false} /></mesh>
@@ -450,14 +465,15 @@ function RuneGate() {
   const robe = useMemo(() => [new THREE.Vector2(2.2, 0), new THREE.Vector2(2.0, 2), new THREE.Vector2(1.5, 6), new THREE.Vector2(1.6, 8), new THREE.Vector2(1.0, 9.6), new THREE.Vector2(0.01, 10.4)], []);
   return (
     <group position={position} rotation={[0, facePlaza(position), 0]}>
+      <PortalSteps id="rune" />
       <mesh position={[0, 0.4, 0]} receiveShadow><boxGeometry args={[16, 0.8, 8]} /><meshStandardMaterial map={paving} color="#e2cca2" roughness={0.85} /></mesh>
       {[-1, 1].map((side) => (
         <group key={side}>
-          <mesh position={[side * 3.4, 6.4, 0]} castShadow><boxGeometry args={[1.8, 12, 1.8]} /><meshStandardMaterial map={paving} color="#ead6b4" roughness={0.85} /></mesh>
+          <mesh userData={CAMERA_OBSTACLE} position={[side * 3.4, 6.4, 0]} castShadow><boxGeometry args={[1.8, 12, 1.8]} /><meshStandardMaterial map={paving} color="#ead6b4" roughness={0.85} /></mesh>
           <mesh position={[side * 3.4, 12.8, 0]} material={GOLD}><coneGeometry args={[0.7, 1.6, 8]} /></mesh>
           <mesh position={[side * 3.4, 7, 0.92]}><planeGeometry args={[1.4, 5]} /><meshStandardMaterial map={banner} transparent roughness={0.9} /></mesh>
           {/* hooded guardian */}
-          <group position={[side * 6.8, 0.8, -0.5]}>
+          <group userData={CAMERA_OBSTACLE} position={[side * 6.8, 0.8, -0.5]}>
             <mesh castShadow><latheGeometry args={[robe, 24]} /><meshStandardMaterial map={rock} color="#d6c8b2" roughness={0.9} /></mesh>
             <mesh position={[0, 9.2, 0.25]}><sphereGeometry args={[1.05, 20, 16, 0, Math.PI * 2, 0, Math.PI * 0.62]} /><meshStandardMaterial map={rock} color="#c9baa2" roughness={0.9} side={THREE.DoubleSide} /></mesh>
             <mesh position={[0, 8.95, 0.7]}><sphereGeometry args={[0.7, 16, 16]} /><meshStandardMaterial color="#2a2030" roughness={1} /></mesh>
@@ -467,7 +483,7 @@ function RuneGate() {
           </group>
         </group>
       ))}
-      <mesh position={[0, 12.4, 0]} castShadow><boxGeometry args={[8.6, 1.4, 2]} /><meshStandardMaterial map={paving} color="#ead6b4" roughness={0.85} /></mesh>
+      <mesh userData={CAMERA_OBSTACLE} position={[0, 12.4, 0]} castShadow><boxGeometry args={[8.6, 1.4, 2]} /><meshStandardMaterial map={paving} color="#ead6b4" roughness={0.85} /></mesh>
       <mesh position={[0, 8.4, 0]} castShadow><torusGeometry args={[2.6, 0.45, 12, 32, Math.PI]} /><meshStandardMaterial map={paving} color="#ead6b4" roughness={0.85} /></mesh>
       <mesh position={[0, 13.6, 0.6]} material={GOLD}><cylinderGeometry args={[1.1, 1.1, 0.25, 32]} /></mesh>
       <group position={[0, 5.2, 0.05]} scale={[1, 1.55, 1]}><Vortex colour={color} radius={2.55} spin={0.6} /></group>
@@ -490,27 +506,19 @@ function PortalLabel({ id, onSelect }: { id: ChronorokPortalId; onSelect?: (id: 
 
 // ── Ambient life: painted glow, drifting motes, the sky dial ──────────────
 
-const glowTexture = () => canvasTexture(128, 128, (ctx) => {
-  const g = ctx.createRadialGradient(64, 64, 0, 64, 64, 64);
-  g.addColorStop(0, "rgba(255,255,255,1)"); g.addColorStop(0.35, "rgba(255,255,255,.45)"); g.addColorStop(1, "rgba(255,255,255,0)");
-  ctx.fillStyle = g; ctx.fillRect(0, 0, 128, 128);
-});
-
 const beamTexture = () => canvasTexture(4, 256, (ctx) => {
   const g = ctx.createLinearGradient(0, 256, 0, 0);
   g.addColorStop(0, "rgba(255,255,255,1)"); g.addColorStop(0.15, "rgba(255,255,255,.4)"); g.addColorStop(0.6, "rgba(255,255,255,.08)"); g.addColorStop(1, "rgba(255,255,255,0)");
   ctx.fillStyle = g; ctx.fillRect(0, 0, 4, 256);
 });
 
-const PORTAL_IDS = Object.keys(CHRONOROK_PORTALS) as ChronorokPortalId[];
-
 /** One instanced draw of additive shapes, one per portal, each in the portal's colour. */
-function PortalGlow({ geometry, texture, at, opacity, pulse }: { geometry: THREE.BufferGeometry; texture: THREE.Texture; at: (position: [number, number, number]) => THREE.Matrix4; opacity: number; pulse: number }) {
+function PortalGlow({ geometry, texture, at, opacity, pulse }: { geometry: THREE.BufferGeometry; texture: THREE.Texture; at: (id: ChronorokPortalId) => THREE.Matrix4; opacity: number; pulse: number }) {
   const mesh = useMemo(() => {
     const material = new THREE.MeshBasicMaterial({ map: texture, transparent: true, opacity, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, side: THREE.DoubleSide, fog: false });
     const instanced = new THREE.InstancedMesh(geometry, material, PORTAL_IDS.length);
     PORTAL_IDS.forEach((id, i) => {
-      instanced.setMatrixAt(i, at(CHRONOROK_PORTALS[id].position));
+      instanced.setMatrixAt(i, at(id));
       instanced.setColorAt(i, new THREE.Color(CHRONOROK_PORTALS[id].color));
     });
     instanced.frustumCulled = false;
@@ -521,25 +529,32 @@ function PortalGlow({ geometry, texture, at, opacity, pulse }: { geometry: THREE
   return <primitive object={mesh} />;
 }
 
-/** On the road just in front of a portal, toward the plaza. */
-const poolAt = (position: [number, number, number]) => new THREE.Matrix4().compose(
-  new THREE.Vector3(position[0], 0.36, position[2]).add(new THREE.Vector3(-position[0], 0, -position[2]).normalize().multiplyScalar(8)),
-  new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2, 0, 0)),
-  new THREE.Vector3(1, 1, 1),
-);
-const beaconAt = (position: [number, number, number]) => new THREE.Matrix4().makeTranslation(position[0], 22, position[2]);
+/** On the platform where the explorer stands to enter: a glowing ring the size of the spot that opens the game. */
+const poolAt = (id: ChronorokPortalId) => {
+  const [x, y, z] = portalStandPoint(id);
+  return new THREE.Matrix4().compose(new THREE.Vector3(x, y + 0.04, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2, 0, 0)), new THREE.Vector3(1, 1, 1));
+};
+/** Rising from the top of the portal, so it never stands in front of the portal itself. */
+const beaconAt = (id: ChronorokPortalId) => new THREE.Matrix4().makeTranslation(CHRONOROK_PORTALS[id].position[0], 37, CHRONOROK_PORTALS[id].position[2]);
+
+/** A soft disc with a bright rim: the stand-here ring. */
+const standRingTexture = () => canvasTexture(128, 128, (ctx) => {
+  const g = ctx.createRadialGradient(64, 64, 0, 64, 64, 64);
+  g.addColorStop(0, "rgba(255,255,255,.35)"); g.addColorStop(0.72, "rgba(255,255,255,.4)"); g.addColorStop(0.86, "rgba(255,255,255,1)"); g.addColorStop(1, "rgba(255,255,255,0)");
+  ctx.fillStyle = g; ctx.fillRect(0, 0, 128, 128);
+});
 
 /** Light spilling from each portal onto the stone, and a tall beacon above it, seen from anywhere on the mesa.
  *  Painted on, so the stone isn't lit by four extra lights (each one costs every pixel on an iPad). */
 function PortalLights() {
-  const glow = useMemo(() => glowTexture(), []);
+  const glow = useMemo(() => standRingTexture(), []);
   const beam = useMemo(() => beamTexture(), []);
-  const pool = useMemo(() => new THREE.CircleGeometry(9, 32), []);
+  const pool = useMemo(() => new THREE.CircleGeometry(PORTAL_ENTRY_DISTANCE + 0.3, 40), []);
   const column = useMemo(() => new THREE.CylinderGeometry(0.7, 1.2, 44, 12, 1, true), []);
   useEffect(() => () => { glow.dispose(); beam.dispose(); pool.dispose(); column.dispose(); }, [glow, beam, pool, column]);
   return (
     <>
-      <PortalGlow geometry={pool} texture={glow} at={poolAt} opacity={0.75} pulse={0.25} />
+      <PortalGlow geometry={pool} texture={glow} at={poolAt} opacity={0.85} pulse={0.3} />
       <PortalGlow geometry={column} texture={beam} at={beaconAt} opacity={0.55} pulse={0.35} />
     </>
   );
@@ -684,8 +699,7 @@ export function ChronorokWorldScene({ onSelectPortal }: { onSelectPortal?: (id: 
           <MistSea />
           <Mesa />
           <Plaza />
-          <Road to={CHRONOROK_SPIRE} colour="#ffd76a" width={6} />
-          {PORTAL_IDS.map((id) => <Road key={id} to={CHRONOROK_PORTALS[id].position} colour={CHRONOROK_PORTALS[id].color} />)}
+          {HALL_ROADS.map((road) => <Road key={road.id} road={road} colour={road.id === "spire" ? "#ffd76a" : CHRONOROK_PORTALS[road.id].color} />)}
           <Spire />
           <RiftPortal />
           <ArenaGate />
