@@ -3,12 +3,14 @@ import WorldAvatarJump from './WorldAvatarJump';
 import { useEffect, useRef, type MutableRefObject } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
-import { TrialStudentAvatar, type WorldMoveInput } from './SharedWorldPlayer';
+import { TrialStudentAvatar, WORLD_FOLLOW_CAMERA, type WorldMoveInput } from './SharedWorldPlayer';
 import { TRAIL_SAMPLES, nearestTrail } from '@/lib/world3d/expedition-crossroads';
 import { summitFloor, type SummitPoint } from '@/lib/world3d/number-summit';
 
 /** How close to a trail's cave gate the Enter prompt appears; covers the spot students return to. */
 const GATE_REACH=10;
+const FOLLOW_BACK=WORLD_FOLLOW_CAMERA.distance;
+
 export default function NumberSummitPlayer({move,unlocked,volcanoOpen,spawn,spawnKey,paused,overview,position,onNearest,onAltitude,floorResolver,nearestResolver,restPitch=.04}:{move:WorldMoveInput;unlocked:number;volcanoOpen:boolean;spawn:SummitPoint;spawnKey:number;paused:boolean;overview:boolean;position:MutableRefObject<THREE.Vector3>;onNearest:(index:number|null)=>void;onAltitude:(height:number)=>void;floorResolver?:(x:number,z:number)=>number|null;nearestResolver?:(x:number,z:number)=>number|null;/** The camera tilt the player starts at; higher looks further up. */restPitch?:number}){
  const group=useRef<THREE.Group>(null),keys=useRef(new Set<string>()),moving=useRef(false),sprinting=useRef(false),yaw=useRef(0),pitch=useRef(restPitch),nearest=useRef<number|null>(null),lastHeight=useRef(-1),snapCamera=useRef(true);
  const {camera,gl}=useThree();
@@ -46,8 +48,9 @@ export default function NumberSummitPlayer({move,unlocked,volcanoOpen,spawn,spaw
   }else moving.current=false;
   position.current.copy(g.position);
   if(process.env.NODE_ENV==='development'&&state.clock.elapsedTime>nextMetrics.current){nextMetrics.current=state.clock.elapsedTime+1;const root=document.querySelector('[data-world3d-root]');root?.setAttribute('data-render-stats',JSON.stringify({calls:gl.info.render.calls,triangles:gl.info.render.triangles,geometries:gl.info.memory.geometries}));}
-  const desired=new THREE.Vector3(g.position.x+Math.sin(yaw.current)*10,g.position.y+4.4-pitch.current*7,g.position.z+Math.cos(yaw.current)*10);
-  const target=new THREE.Vector3(g.position.x,g.position.y+1.6,g.position.z);
+  // As far back as every other world's follow camera (WORLD_FOLLOW_CAMERA), so the explorer sits clear of the bottom bar.
+  const desired=new THREE.Vector3(g.position.x+Math.sin(yaw.current)*FOLLOW_BACK,g.position.y+4.4-pitch.current*7,g.position.z+Math.cos(yaw.current)*FOLLOW_BACK);
+  const target=new THREE.Vector3(g.position.x,g.position.y+2.2,g.position.z);
   if(state.clock.elapsedTime>=nextObstacleScan.current){
    cameraObstacles.current=[];
    state.scene.traverse(object=>{if(object.userData.cameraObstacle===true)cameraObstacles.current.push(object);});

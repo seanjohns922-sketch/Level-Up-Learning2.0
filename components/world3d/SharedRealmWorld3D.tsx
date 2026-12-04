@@ -142,9 +142,6 @@ function SharedRealmScene({ config, activeId, selectedDistrictId, moveInput, qua
         onNearestTargetId={onNearest}
         initialYaw={config.initialYaw ?? 0}
         initialPitch={config.initialPitch ?? (guidedAdventure ? 0.04 : -0.08)}
-        cameraDistance={9.5}
-        cameraTargetHeight={1.55}
-        cameraLookAhead={0}
         cameraMinY={config.cameraMinY}
       />
       <SharedSceneMetrics quality={quality} realmId={config.realmId} />

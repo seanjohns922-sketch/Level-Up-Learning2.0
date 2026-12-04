@@ -236,8 +236,6 @@ export default function NumberNexusAdventureWorld({ level, preview }: { level: R
                 groundHeightAt={physics.groundHeightAt}
                 interactionTargets={targets}
                 onNearestTargetId={setNearestId}
-                cameraDistance={12}
-                cameraTargetHeight={3}
                 speed={9}
                 positionRef={player}
               />

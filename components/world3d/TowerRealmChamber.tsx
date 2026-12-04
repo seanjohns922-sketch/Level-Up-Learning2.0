@@ -137,8 +137,6 @@ function TowerScene({
         onNearestTargetId={onNearestTarget}
         initialYaw={0}
         initialPitch={-0.1}
-        cameraDistance={9.5}
-        cameraTargetHeight={2.4}
         speed={4.4}
       />
       <TowerMetricsReporter quality={quality} activeVideoRealmId={activePortal?.realmId ?? null} />

@@ -43,7 +43,7 @@ import {
 } from "@/lib/number-nexus-visuals";
 import type { RealmLevelId } from "@/lib/realms/realm-dashboard-config";
 import WorldAvatarJump from "./WorldAvatarJump";
-import { TrialStudentAvatar, type WorldMoveInput } from "@/components/world3d/SharedWorldPlayer";
+import { TrialStudentAvatar, WORLD_FOLLOW_CAMERA, type WorldMoveInput } from "@/components/world3d/SharedWorldPlayer";
 import { WorldTouchControls } from "@/components/world3d/WorldTouchControls";
 import { WorldHUD } from "@/components/world3d/WorldHUD";
 import RealmGuide from "@/components/world3d/RealmGuide";
@@ -111,7 +111,6 @@ const PLAYER_START: [number, number, number] = [0, 0.75, 19];
 const GUIDED_PLAYER_START: [number, number, number] = [0, 0.75, 13];
 const DISTRICT_INTERIOR_START: [number, number, number] = [0, 0.75, 11.5];
 const INTERACTION_DISTANCE = 2.25;
-const CAMERA_FOLLOW_DISTANCE = 9.5;
 const WORLD_BOUNDS = {
   minX: -34,
   maxX: 34,
@@ -425,8 +424,8 @@ function WorldScene({
     // Third-person orbit camera driven by yaw/pitch.
     const cp = Math.cos(pitch.current);
     const lookDir = new THREE.Vector3(-sy * cp, Math.sin(pitch.current), -cy * cp);
-    const head = new THREE.Vector3(player.position.x, player.position.y + 1.55, player.position.z);
-    const desiredCamera = head.clone().addScaledVector(lookDir, -CAMERA_FOLLOW_DISTANCE);
+    const head = new THREE.Vector3(player.position.x, player.position.y + WORLD_FOLLOW_CAMERA.targetHeight, player.position.z);
+    const desiredCamera = head.clone().addScaledVector(lookDir, -WORLD_FOLLOW_CAMERA.distance);
     desiredCamera.y = Math.max(desiredCamera.y, 0.85);
     camera.position.lerp(desiredCamera, 1 - Math.pow(0.0001, delta));
     camera.lookAt(head);

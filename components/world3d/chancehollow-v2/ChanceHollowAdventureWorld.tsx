@@ -155,7 +155,7 @@ export default function ChanceHollowAdventureWorld({ level, preview }: { level: 
           <CameraObstacleColumns columns={cameraColumns} />
           <SharedThirdPersonPlayer initialPosition={start.at} initialYaw={start.yaw} initialPitch={0.14} moveInput={moveInput} touchLookRightHalf movementEnabled={!pickerDistrict && !arrival.playing} cameraIntroRef={arrival.cameraIntroRef}
             bounds={boundsFor()} canStandAt={canStandAt} groundHeightAt={physics.groundHeightAt} interactionTargets={targets} onNearestTargetId={setNearestId}
-            positionRef={playerRef} cameraDistance={10.5} cameraTargetHeight={3.6} speed={8} />
+            positionRef={playerRef} speed={8} />
           <EffectComposer>
             <Bloom intensity={0.85} luminanceThreshold={0.62} luminanceSmoothing={0.3} mipmapBlur radius={0.65} />
             <Vignette eskil={false} offset={0.24} darkness={0.55} />

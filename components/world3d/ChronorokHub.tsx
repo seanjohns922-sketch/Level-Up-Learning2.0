@@ -84,8 +84,6 @@ export default function ChronorokHub() {
           onNearestTargetId={setNearest}
           initialYaw={0}
           initialPitch={-0.12}
-          cameraDistance={10.5}
-          cameraTargetHeight={2.6}
           movementEnabled={open && !active}
           speed={6}
         />

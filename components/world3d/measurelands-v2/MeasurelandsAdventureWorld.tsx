@@ -195,8 +195,6 @@ export default function MeasurelandsAdventureWorld({ level, preview }: { level: 
                   positionRef={playerRef}
                   movementEnabled={!pickerDistrict && !arrival.playing}
                   cameraIntroRef={arrival.cameraIntroRef}
-                  cameraDistance={10}
-                  cameraTargetHeight={2.6}
                   speed={8}
                 />
               </StaticMerge>

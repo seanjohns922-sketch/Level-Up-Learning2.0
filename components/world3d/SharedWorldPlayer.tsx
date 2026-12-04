@@ -33,6 +33,12 @@ export type WorldRoamEllipse = { centerZ: number; radiusX: number; radiusZ: numb
 export type WorldInteractionTarget = { id: string; position: [number, number, number]; distance: number };
 
 export const EMPTY_WORLD_MOVE_INPUT: WorldMoveInput = { up: false, down: false, left: false, right: false, analogX: 0, analogY: 0, magnitude: 0 };
+/**
+ * Where the follow camera sits behind the explorer, the same in every world: far enough back that
+ * the explorer stays clear of the bottom action bar, aimed a little above their head.
+ */
+export const WORLD_FOLLOW_CAMERA = { distance: 13, targetHeight: 3.3, pitch: -0.1 } as const;
+
 export const EMPTY_WORLD_LOOK_INPUT: WorldLookInput = { x: 0, y: 0, magnitude: 0 };
 
 type AvatarMotionProps = {
@@ -179,9 +185,9 @@ export function SharedThirdPersonPlayer({
   interactionTargets = [],
   onNearestTargetId,
   initialYaw = 0,
-  initialPitch = -0.08,
-  cameraDistance = 9.5,
-  cameraTargetHeight = 1.55,
+  initialPitch = WORLD_FOLLOW_CAMERA.pitch,
+  cameraDistance = WORLD_FOLLOW_CAMERA.distance,
+  cameraTargetHeight = WORLD_FOLLOW_CAMERA.targetHeight,
   cameraLookAhead = 0,
   cameraMinY = 0.85,
   cameraMaxPitch,

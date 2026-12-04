@@ -172,9 +172,6 @@ function MeasurelandsScene({
         onNearestTargetId={onNearest}
         initialYaw={initialYaw}
         initialPitch={guidedAdventure ? 0.04 : -0.08}
-        cameraDistance={9.5}
-        cameraTargetHeight={1.55}
-        cameraLookAhead={0}
       />
       <SceneMetrics quality={quality} />
     </>

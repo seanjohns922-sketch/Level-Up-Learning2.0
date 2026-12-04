@@ -229,8 +229,6 @@ export default function StarpathAdventureWorld({ level, preview }: { level: Real
               bounceAt={bounceAt}
               interactionTargets={targets}
               onNearestTargetId={setNearestId}
-              cameraDistance={11}
-              cameraTargetHeight={2.6}
               speed={9}
               positionRef={playerRef}
             />

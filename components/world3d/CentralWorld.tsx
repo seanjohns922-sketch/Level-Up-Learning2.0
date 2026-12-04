@@ -78,6 +78,7 @@ import {
   KeyboardWorldAction,
   SharedThirdPersonPlayer,
   WorldDrivingJoystick,
+  WORLD_FOLLOW_CAMERA,
   sameWorldMoveButtons,
   type WorldLookInput,
   type WorldMoveInput,
@@ -574,12 +575,11 @@ function CentralWorldScene({ night, selection, onStrokeState, homePlacement, qua
           ...carports.map(({ id, pose }) => ({ id, position: [pose.x, 0, pose.z] as [number, number, number], distance: 4.6 })),
         ]}
         onNearestTargetId={handleNearestTarget}
-        initialPitch={-0.1}
-        cameraDistance={walking && walkFar ? 20 : 13}
+        cameraDistance={walking && walkFar ? 20 : WORLD_FOLLOW_CAMERA.distance}
         // Building on foot: the camera looks down more and frames the explorer higher (clear of the
         // build buttons), and the explorer fades so the square in front of them always shows.
         cameraMaxPitch={walking ? WALK_BUILD_CAMERA_PITCH : undefined}
-        cameraTargetHeight={walking ? WALK_BUILD_CAMERA_TARGET : 3.3}
+        cameraTargetHeight={walking ? WALK_BUILD_CAMERA_TARGET : WORLD_FOLLOW_CAMERA.targetHeight}
         cameraEnabled={roaming}
         movementEnabled={roaming}
         hidden={!roaming}

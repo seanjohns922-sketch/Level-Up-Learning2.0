@@ -163,8 +163,6 @@ export default function PatternPeaksAdventureWorld({ level, preview }: { level: 
             positionRef={playerRef}
             interactionTargets={targets}
             onNearestTargetId={setNearestId}
-            cameraDistance={11}
-            cameraTargetHeight={3.2}
             speed={9}
           />
           <EffectComposer>
