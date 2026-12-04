@@ -1,4 +1,4 @@
-// The /session weekly quiz shell is shared by every realm. Its perfect-score
+// Weekly quiz copy (/session, shared by every realm). The perfect-score
 // coach tip once said "Outstanding measuring" on Number quizzes too.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -10,3 +10,8 @@ assert.doesNotMatch(tip, /measur|number|pattern|statistic|chance|probabilit|spac
 assert.match(source, /quizHasMistakes \? quizCoachTip : QUIZ_PERFECT_SCORE_TIP/, 'quiz results use the shared tip');
 assert.doesNotMatch(source, /Outstanding measuring/, 'no realm-specific perfect-score copy remains');
 console.log('PASS: weekly quiz perfect-score tip is realm-neutral.');
+
+// The quiz header must not reveal correctness before the student submits.
+assert.doesNotMatch(source, /liveCorrectCount/, 'no live correct count during the weekly quiz');
+assert.match(source, /\{liveAnsweredCount\} answered/, 'quiz header counts answered questions');
+console.log('PASS: weekly quiz header shows answered, not correct, while the quiz is open.');

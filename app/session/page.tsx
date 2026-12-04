@@ -9391,23 +9391,9 @@ function SessionPage({
   ]);
 
   // Live XP / correct counter for the quiz HUD
-  const liveCorrectCount = quizQuestions.reduce(
-    (acc, q) =>
-      acc +
-      (isQuizQuestionCorrect(
-        q,
-        quizAnswers,
-        quizTyped,
-        quizLineAnswers,
-        quizChartDone,
-        quizMabAnswers,
-        quizMoneyAnswers,
-        quizLessonActivityResults
-      )
-        ? 1
-        : 0),
-    0
-  );
+  // Count answered, never correct: a live correct count lets a student change an
+  // answer until the number goes up, which turns the weekly quiz into guessing.
+  const liveAnsweredCount = quizQuestions.filter((q) => isQuestionAnswered(q)).length;
   // ---------------------------
   // UI
   // ---------------------------
@@ -9592,7 +9578,7 @@ function SessionPage({
                     </span>
                   ) : null}
                   <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-300/30 bg-amber-500/15 px-3 py-1.5 font-[family-name:var(--font-display)] text-xs font-black uppercase tracking-[0.1em] text-amber-100">
-                    <Zap className="h-3.5 w-3.5" /> {liveCorrectCount} correct
+                    <Zap className="h-3.5 w-3.5" /> {liveAnsweredCount} answered
                   </span>
                   <button
                     type="button"
