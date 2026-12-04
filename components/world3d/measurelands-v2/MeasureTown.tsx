@@ -542,6 +542,8 @@ class TownBuilder {
         this.bk.addW("stone", box(1.6, 1.6, B, sx * 11.2, SLAB + 8.8, cz), 4);
         for (let k = 0; k < 6; k++) this.bk.addW("kerb", new THREE.TorusGeometry(1.5, 0.3, 6, 14, Math.PI).rotateY(Math.PI / 2).translate(sx * 11.2, SLAB + 7.9, cz - 8.75 + k * 3.5), 2);
         this.rects.push({ minX: sx * 11.2 - 0.9, maxX: sx * 11.2 + 0.9, minZ: cz - HALF, maxZ: cz + HALF });
+        // The row of pillars and its beam, so the follow camera stops in front of the colonnade, not among its pillars.
+        this.cameraColumns.push({ x: sx * 11.2, z: cz, w: 1.6, d: B, h: SLAB + 9.6 });
       });
     }
   }

@@ -102,12 +102,12 @@ function startPose(arrivedFromId: string | null, goal: WayGoal | null) {
   const index = GRID_DISTRICTS.findIndex((grid) => grid.id === arrivedFromId);
   if (index < 0) {
     const lane = wayTarget(goal)?.path[0]?.[0] || SPAWN_LANE_X;
-    return { position: [lane, GRID_SPAWN[1], GRID_SPAWN[2]] as V3, yaw: 0 };
+    return { position: [lane, GRID_SPAWN[1], GRID_SPAWN[2]] as V3, yaw: 0, from: null };
   }
-  const position = besideGate(index);
+  const position = besideGate(index), from = gridGate(index).at;
   // The boulevard's middle has the tower gate's posts: stand in the lane, as at the plaza.
-  if (index === FINALE_DISTRICT) return { position: [SPAWN_LANE_X, position[1], position[2]] as V3, yaw: 0 };
-  return { position, yaw: streetFacing(position[2], wayTarget(goal)?.at[2], P / 2) };
+  if (index === FINALE_DISTRICT) return { position: [SPAWN_LANE_X, position[1], position[2]] as V3, yaw: 0, from };
+  return { position, yaw: streetFacing(position[2], wayTarget(goal)?.at[2], P / 2), from };
 }
 
 const HUNT_KEY_PREFIX = "reliq:realm-hunt:v1:number:";
@@ -168,7 +168,7 @@ export default function NumberNexusAdventureWorld({ level, preview }: { level: R
   const physics = useMemo(() => makeGridPhysics(nexusLevel, towers), [nexusLevel, towers]);
   const cameraColumns = useMemo(() => gridCameraColumns(towers), [towers]);
   const bounds = useMemo(() => gridBounds(spec), [spec]);
-  const arrival = useRealmArrival({ enabled: !trail, realmId: "number", level, spawn: pose.position, landmark: gridGate(FINALE_DISTRICT).at, bounds });
+  const arrival = useRealmArrival({ enabled: !trail, realmId: "number", level, spawn: pose.position, landmark: gridGate(FINALE_DISTRICT).at, bounds, returnFrom: pose.from });
   const targets = useMemo(() => GRID_DISTRICTS.map((grid, index) => ({ id: grid.id, position: gridGate(index).at, distance: GATE_REACH })), []);
 
   // The lost power-up hunt is just for fun: it lives on this device, per level, and never touches learning progress.

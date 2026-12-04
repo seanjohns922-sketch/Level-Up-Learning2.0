@@ -53,13 +53,13 @@ function gateStatus(state: RealmWorldGateState) {
   return "LOCKED";
 }
 
-/** Back from a lesson: on the street beside the district's gate, facing along the street towards the next goal. */
-function arrivalSpawn(districtId: string | undefined, goal: Goal | null): { position: V3; yaw: number } {
-  const district = DISTRICTS.find((d) => d.id === districtId);
-  if (!district) return { position: SPAWN, yaw: 0 };
-  const [bi, bj] = district.block;
+/** Back from a lesson: on the street beside the district's gate (`from`), facing along the street towards the next goal. */
+function arrivalSpawn(districtId: string | undefined, goal: Goal | null): { position: V3; yaw: number; from: V3 | null } {
+  const index = DISTRICTS.findIndex((d) => d.id === districtId);
+  if (index < 0) return { position: SPAWN, yaw: 0, from: null };
+  const [bi, bj] = DISTRICTS[index].block;
   const position: V3 = [Math.sign(bi) * P / 2, SPAWN[1], bj * P];
-  return { position, yaw: streetFacing(position[2], goal?.at[2], HALF) };
+  return { position, yaw: streetFacing(position[2], goal?.at[2], HALF), from: districtGate(index).at };
 }
 
 /** Lost tools found so far, kept per realm and level on this device. */
@@ -117,7 +117,7 @@ export default function MeasurelandsAdventureWorld({ level, preview }: { level: 
   // Only where the student first appears; later progress changes don't move them.
   const [spawn] = useState(() => arrivalSpawn(link.arrivedFrom?.id, goal));
   const playerRef = useRef({ x: spawn.position[0], z: spawn.position[2] });
-  const arrival = useRealmArrival({ enabled: walking, realmId: "measurement", level, spawn: spawn.position, landmark: FINALE_DOOR, bounds: townBounds(spec) });
+  const arrival = useRealmArrival({ enabled: walking, realmId: "measurement", level, spawn: spawn.position, landmark: FINALE_DOOR, bounds: townBounds(spec), returnFrom: spawn.from });
   const hunt = useLostToolHunt(level);
 
   const [standAt, setStandAt] = useState(() => {

@@ -52,13 +52,13 @@ function starProgress(worldState: RealmWorldState, { weeksCleared, victory, post
 }
 
 /** Back from a lesson: just outside the gate of the district it was opened from, facing its gate while it is the goal, otherwise out along its bridge. */
-function spawnBeside(layout: Layout, districtIndex: number, goal: StarProgress["goal"]): { position: V3; yaw: number } {
+function spawnBeside(layout: Layout, districtIndex: number, goal: StarProgress["goal"]): { position: V3; yaw: number; from: V3 } {
   const gate = layout.gates[districtIndex].at;
   const island = layout.islands.filter((candidate) => candidate.kind === "district")[districtIndex].at;
   const outX = gate[0] - island[0], outZ = gate[2] - island[2], length = Math.hypot(outX, outZ) || 1;
   const out = (metres: number): V3 => [gate[0] + (outX / length) * metres, 0.75, gate[2] + (outZ / length) * metres];
   const position = out(1.5);
-  return { position, yaw: yawFacing(position, returnLookAt(goal == null || goal === districtIndex, gate, out(WAY_OUT_LOOK))) };
+  return { position, from: gate, yaw: yawFacing(position, returnLookAt(goal == null || goal === districtIndex, gate, out(WAY_OUT_LOOK))) };
 }
 
 /** How far along the star trail a new arrival faces: far enough to point down the trail, not at the plaza's middle. */
@@ -160,10 +160,10 @@ export default function StarpathAdventureWorld({ level, preview }: { level: Real
   // Captured once: the player starts here and then walks freely, even as progress refreshes.
   const [start] = useState(() => {
     const index = link.arrivedFrom ? worldState.districts.findIndex((district) => district.id === link.arrivedFrom?.id) : -1;
-    if (trail) return { position: layout.spawn, yaw: 0 };
-    return index >= 0 ? spawnBeside(layout, index, progress.goal) : { position: layout.spawn, yaw: spawnYaw(layout, progress.goal) };
+    if (trail) return { position: layout.spawn, yaw: 0, from: null };
+    return index >= 0 ? spawnBeside(layout, index, progress.goal) : { position: layout.spawn, yaw: spawnYaw(layout, progress.goal), from: null };
   });
-  const arrival = useRealmArrival({ enabled: !trail, realmId: "space", level, spawn: start.position, landmark: layout.finale.at, bounds: layout.bounds });
+  const arrival = useRealmArrival({ enabled: !trail, realmId: "space", level, spawn: start.position, landmark: layout.finale.at, bounds: layout.bounds, returnFrom: start.from });
 
   const [moveInput, setMoveInput] = useState<WorldMoveInput>(EMPTY_WORLD_MOVE_INPUT);
   const [nearestId, setNearestId] = useState<string | null>(null);

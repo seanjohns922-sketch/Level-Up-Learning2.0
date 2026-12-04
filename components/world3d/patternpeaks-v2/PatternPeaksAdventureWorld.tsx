@@ -111,12 +111,12 @@ export default function PatternPeaksAdventureWorld({ level, preview }: { level: 
   // district is the goal, otherwise down its route out.
   const [start] = useState(() => {
     const index = DISTRICTS.findIndex((district) => district.id === arrivedFrom?.id);
-    if (index < 0) return { at: SPAWN, yaw: 0 };
+    if (index < 0) return { at: SPAWN, yaw: 0, from: null };
     const at = besideGate(index);
-    return { at, yaw: yawFacing(at, returnLookAt(progress.target === index || progress.target < 0, DISTRICTS[index].entrance, wayOut(index))) };
+    return { at, from: DISTRICTS[index].entrance, yaw: yawFacing(at, returnLookAt(progress.target === index || progress.target < 0, DISTRICTS[index].entrance, wayOut(index))) };
   });
   const playerRef = useRef({ x: start.at[0], z: start.at[2] });
-  const arrival = useRealmArrival({ realmId: "pattern", level, spawn: start.at, landmark: FORGE_ENTRANCE, bounds: WALK_BOUNDS });
+  const arrival = useRealmArrival({ realmId: "pattern", level, spawn: start.at, landmark: FORGE_ENTRANCE, bounds: WALK_BOUNDS, returnFrom: start.from });
 
   const [moveInput, setMoveInput] = useState<WorldMoveInput>(EMPTY_WORLD_MOVE_INPUT);
   const [nearestId, setNearestId] = useState<string | null>(null);

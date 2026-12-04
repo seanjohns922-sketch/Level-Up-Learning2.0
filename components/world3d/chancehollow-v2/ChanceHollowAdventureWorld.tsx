@@ -110,12 +110,12 @@ export default function ChanceHollowAdventureWorld({ level, preview }: { level: 
   // Back from a lesson: start on the spur just outside that district's gate, facing the next goal.
   const [start] = useState(() => {
     const index = link.arrivedFrom ? worldState.districts.findIndex((d) => d.id === link.arrivedFrom?.id) : -1;
-    if (index < 0 || index >= CLEARINGS.length) return { at: SPAWN, yaw: SPAWN_YAW };
-    const at = returnSpot(index), [gx, gz] = CLEARINGS[index].gate;
-    return { at, yaw: yawTowards(at, goal?.at ?? [gx, 0, gz]) };
+    if (index < 0 || index >= CLEARINGS.length) return { at: SPAWN, yaw: SPAWN_YAW, from: null };
+    const at = returnSpot(index), [gx, gz] = CLEARINGS[index].gate, from: V3 = [gx, 0, gz];
+    return { at, from, yaw: yawTowards(at, goal?.at ?? from) };
   });
   const playerRef = useRef({ x: start.at[0], z: start.at[2] });
-  const arrival = useRealmArrival({ realmId: "chance", level, spawn: start.at, landmark: SEAL_GOAL.at, bounds: boundsFor() });
+  const arrival = useRealmArrival({ realmId: "chance", level, spawn: start.at, landmark: SEAL_GOAL.at, bounds: boundsFor(), returnFrom: start.from });
 
   const targets = useMemo(() => [
     ...districts.map((d, i) => ({ id: d.id, position: gateTarget(i), distance: 7 })),

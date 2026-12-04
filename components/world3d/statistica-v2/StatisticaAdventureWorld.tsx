@@ -121,19 +121,19 @@ export default function StatisticaAdventureWorld({ level, preview }: { level: Re
   // Back from a lesson: start beside that district's gate, facing it while it is the goal, otherwise out
   // through its open side (the way to every other goal); without one, the level's own arrival.
   // Fixed when the world opens, so later progress refreshes never move the player.
-  const [arrival] = useState<Arrival>(() => {
+  const [{ arrival, from }] = useState<{ arrival: Arrival; from: V3 | null }>(() => {
     const index = DISTRICTS.findIndex((place) => place.id === arrivedFrom?.id);
-    if (index < 0) return arrivalFor(spec);
+    if (index < 0) return { arrival: arrivalFor(spec), from: null };
     const gate = DISTRICTS[index];
     // The gate's open side faces +z in its own frame, back toward the valley mouth.
     const out = (metres: number): V3 => [gate.gate[0] + Math.sin(gate.gateRy) * metres, 0.75, gate.gate[2] + Math.cos(gate.gateRy) * metres];
     const at = out(5);
-    if (!plan.physics.canStandAt(at[0], at[2])) return arrivalFor(spec);
-    return { at, yaw: yawFacing(at, returnLookAt(!finaleOpen && goalIndex === index, gate.gate, out(WAY_OUT_LOOK))), pitch: 0.05, lead: [] };
+    if (!plan.physics.canStandAt(at[0], at[2])) return { arrival: arrivalFor(spec), from: null };
+    return { arrival: { at, yaw: yawFacing(at, returnLookAt(!finaleOpen && goalIndex === index, gate.gate, out(WAY_OUT_LOOK))), pitch: 0.05, lead: [] }, from: gate.gate };
   });
   const spawn = arrival.at;
   const player = useRef({ x: spawn[0], z: spawn[2] });
-  const flyover = useRealmArrival({ enabled: !spec.trail, realmId: "statistics", level, spawn, landmark: FINALE_AT, bounds: BOUNDS });
+  const flyover = useRealmArrival({ enabled: !spec.trail, realmId: "statistics", level, spawn, landmark: FINALE_AT, bounds: BOUNDS, returnFrom: from });
 
   const progress = useMemo(() => valleyProgress(worldState, victory), [worldState, victory]);
   const guide = useMemo<ValleyGuide | null>(() => {

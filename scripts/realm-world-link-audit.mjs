@@ -92,7 +92,7 @@ assert.ok(slide && slide.z > 0 && slide.x < 0, "Walking into a wall at an angle 
 assert.equal(glideStep(0, 0.1, 0, 0.1, (x, z) => Math.hypot(x, z - 0.1) < 0.01), null, "Boxed in, the step is refused so the explorer stands still");
 assert.deepEqual(glideStep(0, 0, 0, -0.1, (x, z) => z < -5), { x: 0, z: -0.1, side: null }, "An explorer already inside something can walk out");
 
-const { ARRIVAL_HOLD_S, ARRIVAL_RUSH_S, ARRIVAL_SWOOP_S, advanceArrival, arrivalOverview, arrivalShot, shouldPlayArrival } = await import("../lib/world3d/realm-arrival.ts");
+const { ARRIVAL_HOLD_S, ARRIVAL_RUSH_S, ARRIVAL_SWOOP_S, RETURN_TURN, advanceArrival, arrivalOverview, arrivalShot, returnTurnShot, shouldPlayArrival, shouldPlayReturnTurn } = await import("../lib/world3d/realm-arrival.ts");
 const play = (over) => shouldPlayArrival({ forced: false, returning: false, reducedMotion: false, seen: false, ...over });
 assert.equal(play({}), true, "The flyover plays on a first visit");
 assert.equal(play({ seen: true }), false, "It plays once per realm and level on a device");
@@ -115,6 +115,37 @@ let rushClock = advanceArrival(0.5, 0, true);
 assert.equal(rushClock, ARRIVAL_HOLD_S, "A tap jumps the drift and starts the swoop");
 for (let frame = 0; frame < Math.ceil(ARRIVAL_RUSH_S * 60); frame += 1) rushClock = advanceArrival(rushClock, 1 / 60, true);
 assert.ok(rushClock >= ARRIVAL_HOLD_S + ARRIVAL_SWOOP_S - 1e-9, "A skipped flyover lands within the quick swoop, never a straight cut");
+// Back from a lesson: the camera opens on the gate the explorer came out of, then turns to the view behind them.
+assert.equal(shouldPlayReturnTurn({ returning: true, reducedMotion: false }), true, "The turn plays on a return");
+assert.equal(shouldPlayReturnTurn({ returning: false, reducedMotion: false }), false, "Never on a first arrival (that has its own flyover)");
+assert.equal(shouldPlayReturnTurn({ returning: true, reducedMotion: true }), false, "Less motion: straight to the view behind the explorer");
+const turnAt = (t, wall = false) => {
+  let cleared = 0;
+  // `wall`: something stands right behind the explorer on the side away from the gate (x < -1).
+  const keepClear = (p) => { cleared += 1; if (wall && p.x < -1) { p.x *= 0.1; p.z *= 0.1; } };
+  const follow = { position: { x: 0, y: 4, z: 10 }, target: { x: 0, y: 3, z: 0 }, keepClear };
+  return { landed: returnTurnShot([8, 0, 0], t, follow), follow, cleared };
+};
+const opening = turnAt(0);
+assert.ok(Math.abs(opening.follow.position.x + 10) < 1e-9 && Math.abs(opening.follow.position.z) < 1e-9, "It opens on the far side of the explorer from the gate");
+assert.deepEqual([opening.follow.target.x, opening.follow.target.z], [8, 0], "looking at the gate");
+assert.ok(opening.cleared >= 1 && turnAt(RETURN_TURN.hold + RETURN_TURN.move / 2).cleared >= 1, "Every frame of the turn is kept clear of walls and ground");
+const blocked = turnAt(0, true).follow.position;
+assert.ok(Math.hypot(blocked.x, blocked.z) >= 4 - 1e-9, "Blocked straight across from the gate, the opening shot moves round the turn to stand back");
+const turned = turnAt(RETURN_TURN.hold + RETURN_TURN.move);
+assert.equal(turned.landed, true);
+assert.deepEqual([turned.follow.position, turned.follow.target], [{ x: 0, y: 4, z: 10 }, { x: 0, y: 3, z: 0 }], "The turn lands exactly on the normal camera");
+assert.ok(RETURN_TURN.move >= 1 && RETURN_TURN.move <= 1.2, "The turn itself is about a second");
+let turnClock = advanceArrival(0.2, 0, true, RETURN_TURN);
+assert.equal(turnClock, RETURN_TURN.hold, "A tap skips the opening hold");
+for (let frame = 0; frame < Math.ceil(ARRIVAL_RUSH_S * 60); frame += 1) turnClock = advanceArrival(turnClock, 1 / 60, true, RETURN_TURN);
+assert.ok(turnClock >= RETURN_TURN.hold + RETURN_TURN.move - 1e-9, "and the turn finishes quickly");
+for (const world of ["measurelands-v2/MeasurelandsAdventureWorld", "nexus-v2/NumberNexusAdventureWorld", "starpath-v2/StarpathAdventureWorld", "statistica-v2/StatisticaAdventureWorld", "patternpeaks-v2/PatternPeaksAdventureWorld", "chancehollow-v2/ChanceHollowAdventureWorld"]) {
+  const source = await readFile(new URL(`../components/world3d/${world}.tsx`, import.meta.url), "utf8");
+  assert.match(source, /useRealmArrival\(\{[^}]*returnFrom: /, `${world} turns the camera from the gate on a return`);
+}
+assert.match(await readFile(new URL("../components/world3d/SharedWorldPlayer.tsx", import.meta.url), "utf8"), /intro\(\{ position: desiredCamera, target: aim, keepClear:/, "The shared player keeps intro shots clear");
+
 const hookSource = await readFile(new URL("../components/world3d/realm-v2/useRealmArrival.ts", import.meta.url), "utf8");
 assert.doesNotMatch(hookSource, /saveRealm|markLesson|supabase/, "The flyover never writes learning state");
 

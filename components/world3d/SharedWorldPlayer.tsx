@@ -17,6 +17,7 @@ import { DEFAULT_OUTFIT, type AvatarOutfit } from "@/components/avatar/StudentAv
 import { useCanonicalAvatarAppearance } from "@/lib/avatar-appearance";
 import { NO_CAMERA_POSTS, collectCameraObstacleBoxes, keepCameraOutOfGround, pullCameraIn, type CameraPosts } from "@/lib/world3d/camera-obstacles";
 import { followFocus } from "@/lib/world3d/camera-clearance";
+import type { ArrivalFollow } from "@/lib/world3d/realm-arrival";
 import { isKeyboardRunning, useHeldKeys } from "./use-held-keys";
 import { glideStep, type GlideSide } from "@/lib/world3d/walk-step";
 import { liftArm, type ExplorerArmLift } from "@/lib/world3d/explorer-arms";
@@ -29,7 +30,8 @@ export type WorldMovementBounds = { minX: number; maxX: number; minZ: number; ma
  * camera would normally be and what it would look at, and moves both in place to the shot it
  * wants. Blending into those exact values hands the camera back without a jump.
  */
-export type WorldCameraIntro = (follow: { position: THREE.Vector3; target: THREE.Vector3 }, delta: number) => void;
+/** An intro shot: it rewrites the normal camera's position and aim (see ArrivalFollow) each frame. */
+export type WorldCameraIntro = (follow: ArrivalFollow & { position: THREE.Vector3; target: THREE.Vector3 }, delta: number) => void;
 export type WorldRoamEllipse = { centerZ: number; radiusX: number; radiusZ: number };
 export type WorldInteractionTarget = { id: string; position: [number, number, number]; distance: number };
 
@@ -498,7 +500,14 @@ export function SharedThirdPersonPlayer({
       cameraReach.current = reach < cameraReach.current ? reach : cameraReach.current + (reach - cameraReach.current) * follow;
       const aim = scratch.aim.set(player.position.x + forward.x * cameraLookAhead, player.position.y + cameraTargetHeight, player.position.z + forward.z * cameraLookAhead).lerp(head, 1 - cameraReach.current);
       if (intro) {
-        intro({ position: desiredCamera, target: aim }, delta);
+        intro({ position: desiredCamera, target: aim, keepClear: (position) => {
+          // The same clearing as the follow camera: out of the ground, then in front of any wall.
+          const probe = scratch.probe.set(position.x, position.y, position.z);
+          if (groundHeightAt) probe.y = Math.max(probe.y, cameraMinY + groundHeightAt(probe.x, probe.z));
+          if (solidHeightAt) keepCameraOutOfGround(head, probe, solidHeightAt);
+          pullCameraIn(head, probe, boxes, cameraPosts);
+          position.x = probe.x; position.y = probe.y; position.z = probe.z;
+        } }, delta);
         camera.position.copy(desiredCamera);
       }
       camera.lookAt(aim);
