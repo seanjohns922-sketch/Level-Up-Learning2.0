@@ -7,10 +7,12 @@ const pending = { live: [], diagnostic: [] };
 const counts = { live: 0, diagnostic: 0, tests: 0 };
 const read = (kind, classId) => { counts[kind]++; return new Promise((resolve, reject) => pending[kind].push({ classId, resolve, reject })); };
 let deferSessions = false;
+let deferTests = false;
+const tests = [];
 const sessions = [];
 const h = domHarness({
   '@/lib/supabase': { supabase: {} },
-  '@/lib/live-class-attempts': { fetchLiveClassAttempts: async () => { counts.tests++; return { data: [], error: null }; } },
+  '@/lib/live-class-attempts': { fetchLiveClassAttempts: async () => { counts.tests++; return deferTests ? new Promise((resolve, reject) => tests.push({ resolve, reject })) : { data: [], error: null }; } },
   '@/lib/whole-maths-diagnostic-client': {
     fetchTeacherDiagnostics: classId => read('diagnostic', classId),
     fetchTeacherLiveMathsProgression: classId => read('live', classId),
@@ -103,5 +105,42 @@ try {
   assert(openSession?.disabled, 'Unknown session state prevents opening a session from incomplete data');
   assert(h.document.querySelector('[role="alert"]'), 'Session failure is visible to the teacher');
   await h.render(Panel, { selectedClass: null, students: [] });
+  // Every source can fail first while the other two are still running.
+  // Polling/visibility bursts must wait for the entire batch, then reconcile once.
+  deferTests = true;
+  for (const failedSource of ['records', 'session', 'tests']) {
+    const classId = `failed-${failedSource}`;
+    await h.render(Panel, { ...props, selectedClass: { id: classId, name: classId } });
+    const records = pending.diagnostic.at(-1), schoolSession = sessions.at(-1), assessment = tests.at(-1);
+    const batch = { records, session: schoolSession, tests: assessment };
+    const started = { ...counts }, sessionCount = sessions.length;
+    await h.act(async () => batch[failedSource].reject(Error('Synthetic first-source failure')));
+    for (let i = 0; i < 3; i++) { mock.timers.tick(30000); await h.flushTimers(); }
+    await visibility('hidden'); await visibility('visible');
+    assert.equal(counts.diagnostic, started.diagnostic, `${failedSource}: records read cannot overlap draining siblings`);
+    assert.equal(counts.tests, started.tests, `${failedSource}: assessment read cannot overlap draining siblings`);
+    assert.equal(sessions.length, sessionCount, `${failedSource}: session read cannot overlap draining siblings`);
+    const remaining = Object.keys(batch).filter(key => key !== failedSource);
+    const resolve = key => batch[key].resolve(key === 'tests' ? { data: [], error: null } : key === 'session' ? null : []);
+    await h.act(async () => resolve(remaining[0]));
+    assert.equal(counts.diagnostic, started.diagnostic, 'One remaining source still holds the batch');
+    await h.act(async () => resolve(remaining[1]));
+    assert.equal(counts.diagnostic, started.diagnostic + 1, 'Exactly one trailing reconciliation starts');
+    assert.equal(counts.tests, started.tests + 1);
+    assert.equal(sessions.length, sessionCount + 1);
+    await h.act(async () => {
+      pending.diagnostic.at(-1).resolve([]);
+      sessions.at(-1).resolve(null);
+      tests.at(-1).resolve({ data: [], error: null });
+      pending.live.filter(row => row.classId === classId).forEach(row => row.resolve([]));
+    });
+    assert.equal(counts.diagnostic, started.diagnostic + 1, 'A recovered batch must not create extra diagnostic retries');
+    await selectView('Run diagnostic');
+    assert(!h.document.body.textContent.includes('Diagnostic results could not be loaded'), 'Successful reconciliation clears the diagnostic failure');
+    assert(!h.document.body.textContent.includes('supervised-session control is unavailable'), 'Successful reconciliation clears the session failure');
+    await h.render(Panel, { selectedClass: null, students: [] });
+    await h.act(async () => pending.live.filter(row => row.classId === classId).forEach(row => row.resolve([])));
+  }
+  console.log('PASS diagnostic failure draining: each source may fail first without overlapping siblings; one queued refresh recovers.');
   console.log('PASS diagnostic refresh overlap, trailing reconciliation, stable roster, hidden-tab pause, immediate resume and class cleanup.');
 } finally { await h.close(); mock.timers.reset(); }

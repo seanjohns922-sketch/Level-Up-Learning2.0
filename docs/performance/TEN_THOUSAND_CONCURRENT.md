@@ -2902,3 +2902,24 @@ An unchanged-source `npm --ignore-scripts run build` retry with network access
 passed compilation, Next typechecking and page generation; previously passed
 prebuild audits were not repeated. No font, dependency or build-setting changes.
 No browser or concurrent-load measurement was performed for this fix.
+
+## Diagnostic failure-batch verification — 4 December 2026
+
+Extended the mounted diagnostic-panel regression to defer all three diagnostic
+sources: sitting records, supervised session and assessment history. Each source
+fails first in turn while the other two remain pending. Repeated polling and a
+hide/show cycle must not dispatch another diagnostic batch; resolving only one
+remaining source must still hold the batch. Resolving the last source starts
+exactly one queued reconciliation, whose successful results clear record/session
+errors without extra retries. Independent live-progression reads remain separate.
+
+The existing `Promise.allSettled` and coalesced-refresh implementation passes this
+failure matrix. No application fix was needed or made. This is test coverage for
+request overlap and recovery, not a measured speedup or 10,000-user capacity result.
+The test mounts the real component in React/JSDOM with controlled synthetic reads;
+it does not verify browser layout or hosted network timing. No database, migration,
+lesson, visual, permission or production-data changes.
+
+Validation: targeted diagnostic refresh test, all 31 critical checks, QA lint,
+targeted test-file lint and diff checks passed. Application source is unchanged;
+the preceding production build remains applicable, so no build was repeated.
