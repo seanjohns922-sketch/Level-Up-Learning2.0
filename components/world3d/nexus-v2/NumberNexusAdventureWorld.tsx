@@ -2,7 +2,8 @@
 
 import { Canvas } from "@react-three/fiber";
 import { Environment, Lightformer, OrbitControls } from "@react-three/drei";
-import { Bloom, EffectComposer, Vignette } from "@react-three/postprocessing";
+import { Bloom, Vignette } from "@react-three/postprocessing";
+import { POST_EFFECTS_CANVAS_GL, WorldPostEffects } from "@/components/world3d/WorldRendering";
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import RealmGuide from "@/components/world3d/RealmGuide";
@@ -214,7 +215,7 @@ export default function NumberNexusAdventureWorld({ level, preview }: { level: R
         style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }}
         camera={{ position: camera.position, fov: 52, near: 0.1, far: 2000 }}
         dpr={[1, 1.5]}
-        gl={{ toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 1.1, antialias: true, powerPreference: "high-performance" }}
+        gl={{ toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 1.1, ...POST_EFFECTS_CANVAS_GL }}
       >
         <Suspense fallback={null}>
           <Reflections />
@@ -242,10 +243,10 @@ export default function NumberNexusAdventureWorld({ level, preview }: { level: R
               />
             </>
           )}
-          <EffectComposer>
+          <WorldPostEffects>
             <Bloom intensity={0.9} luminanceThreshold={0.5} luminanceSmoothing={0.3} mipmapBlur radius={0.7} levels={6} />
             <Vignette eskil={false} offset={0.22} darkness={0.6} />
-          </EffectComposer>
+          </WorldPostEffects>
         </Suspense>
       </Canvas>
 

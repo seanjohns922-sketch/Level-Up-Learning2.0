@@ -47,8 +47,14 @@ for(const x of [-.12,.12]) {
  assert.ok(hits.length,'Eye is visible');
  assert.notEqual(hits[0].object.material.name,'Hair','Hair does not cover the eyes');
 }
+const smileParts = head => head.getObjectByName('OpenSmile').children;
+assert.equal(smileParts(second.root).length, 2, 'Every head gets the open smile');
+smileParts(first.root).forEach((part, k) => {
+ assert.equal(part.geometry, smileParts(second.root)[k].geometry, 'The smile is shaped once and shared');
+ assert.notEqual(part.material, smileParts(second.root)[k].material, 'Each head keeps its own smile materials');
+});
 first.dispose(); second.dispose();
-console.log('PASS: independent sculpted head fit, hair colours and unobstructed eyes.');
+console.log('PASS: independent sculpted head fit, hair colours, shared smile shape and unobstructed eyes.');
 
 const {createExplorerHairGeometry} = await import('../lib/avatar/explorer-hair-geometry.ts');
 const sculptedHair = createExplorerHairGeometry();

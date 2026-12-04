@@ -4,7 +4,8 @@
 // everything else about progress is shown in the valley itself.
 import { Canvas, useFrame } from "@react-three/fiber";
 import { Environment, Lightformer, OrbitControls } from "@react-three/drei";
-import { Bloom, EffectComposer, Vignette } from "@react-three/postprocessing";
+import { Bloom, Vignette } from "@react-three/postprocessing";
+import { POST_EFFECTS_CANVAS_GL, WorldPostEffects } from "@/components/world3d/WorldRendering";
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import RealmGuide from "@/components/world3d/RealmGuide";
@@ -185,7 +186,7 @@ export default function StatisticaAdventureWorld({ level, preview }: { level: Re
 
   return (
     <main data-world3d-root data-realm-world-v2="statistics" style={{ position: "relative", width: "100vw", height: "100dvh", overflow: "hidden", backgroundColor: theme.sky, touchAction: "none" }}>
-      <Canvas key={statLevel} shadows camera={{ position: camera, fov: 52, near: 0.3, far: 3000 }} dpr={[1, 1.5]} gl={{ toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 1, antialias: true, powerPreference: "high-performance" }}>
+      <Canvas key={statLevel} shadows camera={{ position: camera, fov: 52, near: 0.3, far: 3000 }} dpr={[1, 1.5]} gl={{ toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 1, ...POST_EFFECTS_CANVAS_GL }}>
         <Suspense fallback={null}>
           <Reflections />
           <StatisticaValley plan={plan} weeks={countWeeksCleared(worldState)} victory={victory} shattering={false} found={found} onFind={find} standAt={standAt} onTapStone={tapStone} guide={guide} progress={progress} />
@@ -200,10 +201,10 @@ export default function StatisticaAdventureWorld({ level, preview }: { level: Re
           ) : (
             <OrbitControls target={[stone[0], 1, stone[2] - 10]} maxPolarAngle={1.45} minDistance={6} maxDistance={520} enablePan={false} />
           )}
-          <EffectComposer>
+          <WorldPostEffects>
             <Bloom intensity={0.7} luminanceThreshold={0.95} luminanceSmoothing={0.15} mipmapBlur radius={0.6} />
             <Vignette eskil={false} offset={0.25} darkness={0.42} />
-          </EffectComposer>
+          </WorldPostEffects>
         </Suspense>
       </Canvas>
 

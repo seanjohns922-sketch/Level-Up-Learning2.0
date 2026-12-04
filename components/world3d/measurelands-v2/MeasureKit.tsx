@@ -5,7 +5,8 @@
 /* eslint-disable react-hooks/immutability */
 import { useFrame } from "@react-three/fiber";
 import { Environment, Lightformer } from "@react-three/drei";
-import { Bloom, EffectComposer, Vignette } from "@react-three/postprocessing";
+import { Bloom, Vignette } from "@react-three/postprocessing";
+import { WorldPostEffects } from "@/components/world3d/WorldRendering";
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
@@ -69,10 +70,10 @@ export function MeasureReflections({ night }: { night: boolean }) {
 /** The glow on lanterns and beacons, and a gentle vignette. */
 export function MeasureGlow({ night }: { night: boolean }) {
   return (
-    <EffectComposer>
+    <WorldPostEffects>
       <Bloom intensity={night ? 1 : 0.6} luminanceThreshold={night ? 0.55 : 0.85} luminanceSmoothing={0.3} mipmapBlur radius={0.7} levels={6} />
       <Vignette eskil={false} offset={0.25} darkness={0.5} />
-    </EffectComposer>
+    </WorldPostEffects>
   );
 }
 

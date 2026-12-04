@@ -4,7 +4,8 @@
 // the gate prompt); wayfinding lives in the world itself (beacon, glowing trail, banners and signs).
 import { Canvas } from "@react-three/fiber";
 import { Environment, Lightformer } from "@react-three/drei";
-import { Bloom, EffectComposer, Vignette } from "@react-three/postprocessing";
+import { Bloom, Vignette } from "@react-three/postprocessing";
+import { POST_EFFECTS_CANVAS_GL, WorldPostEffects } from "@/components/world3d/WorldRendering";
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { getChanceHollow3DVisuals } from "@/components/world3d/ChanceHollowEnvironment";
@@ -147,7 +148,7 @@ export default function ChanceHollowAdventureWorld({ level, preview }: { level: 
 
   return (
     <main data-world3d-root data-chance-hollow-adventure style={{ position: "relative", width: "100vw", height: "100dvh", overflow: "hidden", touchAction: "none", backgroundColor: sky, backgroundImage: `url(${visuals.front})`, backgroundPosition: "center", backgroundSize: "cover" }}>
-      <Canvas camera={{ position: camera, fov: 52, near: 0.1, far: 2400 }} dpr={[1, 1.5]} gl={{ toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 1.15, antialias: true, powerPreference: "high-performance" }}>
+      <Canvas camera={{ position: camera, fov: 52, near: 0.1, far: 2400 }} dpr={[1, 1.5]} gl={{ toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 1.15, ...POST_EFFECTS_CANVAS_GL }}>
         <Suspense fallback={null}>
           <Reflections />
           <ChanceHollowLevel level={chanceLevel} plan={plan} weeks={link.weeksCleared} districts={districts} goal={goal} victory={victory} found={hunt.found} playerRef={playerRef} onFind={onFind} />
@@ -155,10 +156,10 @@ export default function ChanceHollowAdventureWorld({ level, preview }: { level: 
           <SharedThirdPersonPlayer initialPosition={start.at} initialYaw={start.yaw} initialPitch={0.14} moveInput={moveInput} touchLookRightHalf movementEnabled={!pickerDistrict && !arrival.playing} cameraIntroRef={arrival.cameraIntroRef}
             bounds={boundsFor()} canStandAt={canStandAt} groundHeightAt={physics.groundHeightAt} interactionTargets={targets} onNearestTargetId={setNearestId}
             positionRef={playerRef} speed={8} />
-          <EffectComposer>
+          <WorldPostEffects>
             <Bloom intensity={0.85} luminanceThreshold={0.62} luminanceSmoothing={0.3} mipmapBlur radius={0.65} />
             <Vignette eskil={false} offset={0.24} darkness={0.55} />
-          </EffectComposer>
+          </WorldPostEffects>
         </Suspense>
       </Canvas>
 

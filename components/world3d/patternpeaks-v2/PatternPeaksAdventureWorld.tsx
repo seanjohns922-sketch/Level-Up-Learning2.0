@@ -1,7 +1,8 @@
 "use client";
 
 import { Canvas } from "@react-three/fiber";
-import { Bloom, EffectComposer, Vignette } from "@react-three/postprocessing";
+import { Bloom, Vignette } from "@react-three/postprocessing";
+import { POST_EFFECTS_CANVAS_GL, WorldPostEffects } from "@/components/world3d/WorldRendering";
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import {
@@ -146,7 +147,7 @@ export default function PatternPeaksAdventureWorld({ level, preview }: { level: 
 
   return (
     <main data-world3d-root data-realm-world-v2="pattern" style={{ position: "relative", width: "100vw", height: "100dvh", overflow: "hidden", backgroundColor: visuals.sky, touchAction: "none" }}>
-      <Canvas camera={{ position: [start.at[0], 40, start.at[2] + 12], fov: 55, near: 0.2, far: 3000 }} dpr={[1, 1.5]} gl={{ toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 1.05, antialias: true }}>
+      <Canvas camera={{ position: [start.at[0], 40, start.at[2] + 12], fov: 55, near: 0.2, far: 3000 }} dpr={[1, 1.5]} gl={{ toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 1.05, ...POST_EFFECTS_CANVAS_GL }}>
         <Suspense fallback={null}>
           <PeaksLevelWorld level={peaksLevel} homes={homes} progress={progress} found={found} onFind={onFind} playerRef={playerRef} cull />
           <CameraObstacleColumns columns={cameraColumns} />
@@ -166,10 +167,10 @@ export default function PatternPeaksAdventureWorld({ level, preview }: { level: 
             onNearestTargetId={setNearestId}
             speed={9}
           />
-          <EffectComposer>
+          <WorldPostEffects>
             <Bloom intensity={0.75} luminanceThreshold={0.62} luminanceSmoothing={0.3} mipmapBlur radius={0.7} />
             <Vignette eskil={false} offset={0.25} darkness={0.55} />
-          </EffectComposer>
+          </WorldPostEffects>
         </Suspense>
       </Canvas>
 

@@ -38,7 +38,8 @@ import { Suspense, useCallback, useContext, useEffect, useMemo, useRef, useState
 import Image from "next/image";
 import { useRouter, useSearchParams } from "next/navigation";
 import * as THREE from "three";
-import { Environment, Html, Lightformer, PerformanceMonitor } from "@react-three/drei";
+import { Environment, Html, Lightformer } from "@react-three/drei";
+import { WorldAdaptiveResolution } from "./WorldRendering";
 import { Anchor, Swords, ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Bike, Wrench, Bird, BrickWall, Castle, Check, Cherry, ChevronDown, ChevronUp, Minus, Moon, MoreHorizontal, Move, PersonStanding, Plus, ScanEye, RotateCcw, DoorOpen, Droplets, Feather, Fence, Flag, Flame, Flower2, Gem, Grid2x2, Hand, Hexagon, Home, Lamp, Landmark, Leaf, Logs, Mailbox, Mountain, PackageOpen, PartyPopper, PawPrint, Rabbit, Route, RotateCw, Shell, Shield, ShoppingBag, Shrub, Signpost, Sofa, Sprout, Star, Sun, TreeDeciduous, TreePalm, TreePine, TrafficCone, Trash2, Umbrella, Users, Waves, X, type LucideIcon } from "lucide-react";
 import { TAP_TRAVEL_PX, useBuildGestures, type BuildGestureState } from "@/components/world3d/useBuildGestures";
 import { freeBuildRender } from "@/lib/world3d/free-build-renders";
@@ -601,7 +602,7 @@ function CentralWorldScene({ night, selection, onStrokeState, homePlacement, qua
       {hubV2 && !frozen ? <HubWadingRipples positionRef={avatarPosRef} /> : null}
       <WorldMates mates={mates} poses={matePoses} />
       {hubV2 && rexPhase !== "away" ? <Suspense fallback={null}><RexDinosaur phase={rexPhase} avatarPosRef={avatarPosRef} aimRef={aimRef} groundAt={groundAt} /></Suspense> : null}
-      {hubV2 ? <HubAdaptiveResolution /> : null}
+      {hubV2 ? <WorldAdaptiveResolution /> : null}
       <CentralWorldMetricsReporter quality={quality} />
       {fenceBeams.length ? <ZapSpark zap={zap} /> : null}
       {shot ? <ShotBall key={shot.id} shot={shot.plan} onDone={onShotDone} /> : null}
@@ -714,15 +715,6 @@ function readRaceBest(scope: string): number | null {
     const value = Number(window.localStorage.getItem(raceBestKey(scope)));
     return Number.isFinite(value) && value > 0 ? value : null;
   } catch { return null; }
-}
-
-/** The bigger hub drops to 1x resolution if a device can't keep a smooth frame rate, and restores it when it recovers. */
-function HubAdaptiveResolution() {
-  const setDpr = useThree((state) => state.setDpr);
-  const initialDpr = useThree((state) => state.viewport.initialDpr);
-  // A device on the edge would otherwise flip between sharp and soft every few seconds; after
-  // three flips it settles on the lighter resolution.
-  return <PerformanceMonitor flipflops={3} onDecline={() => setDpr(1)} onIncline={() => setDpr(initialDpr)} onFallback={() => setDpr(1)} />;
 }
 
 /** The little picture of the held item in the placing bar. */

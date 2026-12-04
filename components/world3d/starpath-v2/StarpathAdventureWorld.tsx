@@ -2,7 +2,8 @@
 
 import { Environment, Lightformer, OrbitControls } from "@react-three/drei";
 import { Canvas } from "@react-three/fiber";
-import { Bloom, EffectComposer, Vignette } from "@react-three/postprocessing";
+import { Bloom, Vignette } from "@react-three/postprocessing";
+import { POST_EFFECTS_CANVAS_GL, WorldPostEffects } from "@/components/world3d/WorldRendering";
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import RealmGuide from "@/components/world3d/RealmGuide";
@@ -205,7 +206,7 @@ export default function StarpathAdventureWorld({ level, preview }: { level: Real
 
   return (
     <main data-world3d-root data-realm-world-v2="space" style={{ position: "relative", width: "100vw", height: "100dvh", overflow: "hidden", backgroundColor: "#0b0a2a" }}>
-      <Canvas camera={{ position: cameraPosition, fov: 52, near: 0.1, far: 6000 }} dpr={[1, 1.5]} gl={{ toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 1.15, antialias: true }}>
+      <Canvas camera={{ position: cameraPosition, fov: 52, near: 0.1, far: 6000 }} dpr={[1, 1.5]} gl={{ toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 1.15, ...POST_EFFECTS_CANVAS_GL }}>
         <Suspense fallback={null}>
           <Reflections />
           <StarpathLevel
@@ -241,10 +242,10 @@ export default function StarpathAdventureWorld({ level, preview }: { level: Real
               positionRef={playerRef}
             />
           )}
-          <EffectComposer>
+          <WorldPostEffects>
             <Bloom intensity={0.85} luminanceThreshold={0.7} luminanceSmoothing={0.3} mipmapBlur levels={6} radius={0.7} />
             <Vignette eskil={false} offset={0.24} darkness={0.55} />
-          </EffectComposer>
+          </WorldPostEffects>
         </Suspense>
       </Canvas>
 

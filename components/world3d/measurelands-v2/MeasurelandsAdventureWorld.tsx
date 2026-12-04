@@ -17,6 +17,7 @@ import { WorldTouchControls } from "@/components/world3d/WorldTouchControls";
 import { WorldKeyHints } from "@/components/world3d/WorldKeyHints";
 import { CameraObstacleColumns } from "@/components/world3d/CameraObstacle";
 import { WorldHUD } from "@/components/world3d/WorldHUD";
+import { POST_EFFECTS_CANVAS_GL } from "@/components/world3d/WorldRendering";
 import RealmGuide from "@/components/world3d/RealmGuide";
 import { WorldInteractionPrompt } from "@/components/world3d/WorldInteractionPrompt";
 import { RealmWeekPicker } from "@/components/world3d/realm-v2/RealmWeekPicker";
@@ -162,7 +163,7 @@ export default function MeasurelandsAdventureWorld({ level, preview }: { level: 
       <Canvas
         camera={{ position: walking ? [spawn.position[0], 5, spawn.position[2] + 12] : [trailStone[0] + 5, 13, trailStone[2] + 25], fov: 52, near: 0.1, far: 3200 }}
         dpr={[1, 1.5]}
-        gl={{ toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: look.exposure, antialias: true }}
+        gl={{ toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: look.exposure, ...POST_EFFECTS_CANVAS_GL }}
       >
         <Suspense fallback={null}>
           <MeasureReflections night={look.night} />

@@ -42,17 +42,41 @@ export function createPremiumExplorerHead(scene: THREE.Object3D, avatar: Require
     if (material.name === 'Ear blush') softenBlush(node, material, rootInverse, avatar);
     if (material.name === 'Smile') smile = node;
   });
-  const mouth = smile ? addOpenSmile(root, smile, rootInverse) : undefined;
+  const mouth = smile ? addOpenSmile(source, root, smile, rootInverse) : undefined;
   return { root, dispose: () => { materials.forEach(material => material.dispose()); mouth?.(); } };
 }
 
-/** Swaps the thin smile line for an open smile with a row of top teeth, sized from the sculpted smile
- * and wrapped onto the face so the corners follow the cheeks instead of floating off them. */
-function addOpenSmile(root: THREE.Object3D, line: THREE.Mesh, rootInverse: THREE.Matrix4) {
+/** The open smile's two parts (lips, then teeth), shaped once per sculpt and shared by every head cloned from it. */
+const SMILE_SHAPES = new WeakMap<THREE.Object3D, THREE.BufferGeometry[]>();
+const SMILE_LOOKS = [
+  { colour: '#5a1e24', roughness: .6, offset: -2 },
+  { colour: '#fbfaf6', roughness: .35, offset: -3 },
+] as const;
+
+/** Swaps the thin smile line for an open smile with a row of top teeth. The shape depends only on the
+ * sculpt (`source`), not on the outfit, so it is wrapped onto the face once and reused: it takes hundreds
+ * of rays against the face, which stalled a world while its townsfolk appeared. */
+function addOpenSmile(source: THREE.Object3D, root: THREE.Object3D, line: THREE.Mesh, rootInverse: THREE.Matrix4) {
+  line.visible = false;
+  let shapes = SMILE_SHAPES.get(source);
+  if (!shapes) SMILE_SHAPES.set(source, shapes = shapeOpenSmile(root, line, rootInverse));
+  const parts = shapes.map((geometry, k) => new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({
+    color: SMILE_LOOKS[k].colour, roughness: SMILE_LOOKS[k].roughness, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: SMILE_LOOKS[k].offset,
+  })));
+  const mouth = new THREE.Group();
+  mouth.name = 'OpenSmile';
+  mouth.add(...parts);
+  root.add(mouth);
+  // The shared shapes stay for the next head; only this head's materials go.
+  return () => parts.forEach(part => (part.material as THREE.Material).dispose());
+}
+
+/** The open smile's shapes, sized from the sculpted smile line and wrapped onto the face so the corners
+ * follow the cheeks instead of floating off them. */
+function shapeOpenSmile(root: THREE.Object3D, line: THREE.Mesh, rootInverse: THREE.Matrix4) {
   const bounds = new THREE.Box3().setFromObject(line).applyMatrix4(rootInverse);
   const size = bounds.getSize(new THREE.Vector3());
   const centreX = bounds.getCenter(new THREE.Vector3()).x;
-  line.visible = false;
   const skin: THREE.Object3D[] = [];
   root.traverse(node => {
     if (node instanceof THREE.Mesh && (node.material as THREE.Material).name === 'Skin') skin.push(node);
@@ -70,10 +94,10 @@ function addOpenSmile(root: THREE.Object3D, line: THREE.Mesh, rootInverse: THREE
     return hit ? hit.point.applyMatrix4(rootInverse).z : bounds.max.z;
   };
   const baseY = bounds.max.y - height * .2;
-  const parts = [
-    { upper: curve(width / 2, 0, -dip * 2), lower: curve(width / 2, 0, -depth * 2), colour: '#5a1e24', roughness: .6, lift: .003, offset: -2 },
-    { upper: curve(edge, top, -dip * 2), lower: curve(edge, top, -dip * 2 - band * 1.4), colour: '#fbfaf6', roughness: .35, lift: .005, offset: -3 },
-  ].map(({ upper, lower, colour, roughness, lift, offset }) => {
+  return [
+    { upper: curve(width / 2, 0, -dip * 2), lower: curve(width / 2, 0, -depth * 2), lift: .003 },
+    { upper: curve(edge, top, -dip * 2), lower: curve(edge, top, -dip * 2 - band * 1.4), lift: .005 },
+  ].map(({ upper, lower, lift }) => {
     const columns = 32, rows = 6, vertices: number[] = [], indices: number[] = [];
     for (let c = 0; c <= columns; c += 1) {
       const [ux, uy] = upper(c / columns), [lx, ly] = lower(c / columns);
@@ -90,15 +114,8 @@ function addOpenSmile(root: THREE.Object3D, line: THREE.Mesh, rootInverse: THREE
     geometry.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
     geometry.setIndex(indices);
     geometry.computeVertexNormals();
-    return new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({
-      color: colour, roughness, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: offset,
-    }));
+    return geometry;
   });
-  const mouth = new THREE.Group();
-  mouth.name = 'OpenSmile';
-  mouth.add(...parts);
-  root.add(mouth);
-  return () => parts.forEach(part => { part.geometry.dispose(); (part.material as THREE.Material).dispose(); });
 }
 
 /** The blush mesh rings each eye, sits on the cheeks and lines the ears. Eye rings take the skin colour,
