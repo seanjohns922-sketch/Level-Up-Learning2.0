@@ -92,41 +92,54 @@ export function arrivalShot(overview: ArrivalOverview, elapsed: number, follow: 
 export type ArrivalFollow = {
   position: { x: number; y: number; z: number };
   target: { x: number; y: number; z: number };
+  /** The explorer's head, which the turn swings round. */
+  focus?: { x: number; y: number; z: number };
   /** Pulls a camera position in towards the explorer until nothing stands between them. */
   keepClear?: (position: { x: number; y: number; z: number }) => void;
 };
 
 /** How high above the gate's foot the opening shot looks. */
 const RETURN_GATE_LOOK_H = 3;
-/** The opening shot stands back at least this share of the normal camera distance. */
-const RETURN_OPEN_REACH = 0.4;
+/** The opening shot looks this share of the way from the explorer to the gate, so both are in frame. */
+const RETURN_OPEN_AIM = 0.35;
+/** The opening shot stands back at least this share of the normal camera distance, so the whole explorer fits. */
+const RETURN_OPEN_REACH = 0.6;
+/** How much higher than the normal camera the opening shot stands. */
+const RETURN_OPEN_LIFT = 1.6;
+/** How far round the turn the opening may start looking for room (shares of the turn, in steps). */
+const RETURN_OPEN_STEPS = 10;
 
 /**
  * The back-from-lesson turn at `elapsed` seconds, written over `follow`. It swings round the
- * explorer at the normal camera's distance and height: from the side facing `gate` (so the gate
- * fills the view past them) to the normal camera behind. Every frame is kept clear of walls.
- * Returns true once it has landed exactly on the normal camera.
+ * explorer at the normal camera's distance and height: from the side away from `gate` (the gate
+ * framed past them) to the normal camera behind. If walls would pull the opening camera too close
+ * to fit the explorer, it opens further round the turn, at the first spot with room (or the roomiest).
+ * Every frame is kept clear of walls and ground. Returns true once it has landed on the normal camera.
  */
 export function returnTurnShot(gate: ArrivalPoint, elapsed: number, follow: ArrivalFollow): boolean {
   const k = elapsed >= RETURN_TURN.hold + RETURN_TURN.move ? 1 : smootherstep(Math.max((elapsed - RETURN_TURN.hold) / RETURN_TURN.move, 0));
   if (k >= 1) return true;
   const { position, target } = follow;
-  const px = target.x, pz = target.z;
+  const pivot = follow.focus ?? target, px = pivot.x, pz = pivot.z;
   const endAngle = Math.atan2(position.z - pz, position.x - px), radius = Math.hypot(position.x - px, position.z - pz);
   const startAngle = Math.atan2(pz - gate[2], px - gate[0]);
   const turn = Math.atan2(Math.sin(endAngle - startAngle), Math.cos(endAngle - startAngle));
-  // Opening straight across from the gate, unless something there would pull the camera right up to
-  // the explorer: then it opens as far round the turn as it must to stand back far enough.
   const at = (share: number) => {
-    const angle = startAngle + turn * share, y = position.y;
-    const probe = { x: px + Math.cos(angle) * radius, y, z: pz + Math.sin(angle) * radius };
+    const angle = startAngle + turn * share;
+    // A little higher at the opening, looking down past rails and hedges, easing to the normal height.
+    const probe = { x: px + Math.cos(angle) * radius, y: position.y + RETURN_OPEN_LIFT * (1 - k), z: pz + Math.sin(angle) * radius };
     follow.keepClear?.(probe);
-    return probe;
+    return { probe, reach: Math.hypot(probe.x - px, probe.z - pz) };
   };
-  let opening = 0;
-  while (opening < 1 && Math.hypot(at(opening).x - px, at(opening).z - pz) < radius * RETURN_OPEN_REACH) opening = Math.min(1, opening + 0.1);
-  const placed = at(opening + (1 - opening) * k);
-  position.x = placed.x; position.y = placed.y; position.z = placed.z;
-  target.x = gate[0] + (target.x - gate[0]) * k; target.y = gate[1] + RETURN_GATE_LOOK_H + (target.y - gate[1] - RETURN_GATE_LOOK_H) * k; target.z = gate[2] + (target.z - gate[2]) * k;
+  let opening = 0, roomiest = -1;
+  for (let step = 0; step <= RETURN_OPEN_STEPS; step++) {
+    const share = step / RETURN_OPEN_STEPS, { reach } = at(share);
+    if (reach > roomiest) { roomiest = reach; opening = share; }
+    if (reach >= radius * RETURN_OPEN_REACH) { opening = share; break; }
+  }
+  const { probe } = at(opening + (1 - opening) * k);
+  position.x = probe.x; position.y = probe.y; position.z = probe.z;
+  const lookX = pivot.x + (gate[0] - pivot.x) * RETURN_OPEN_AIM, lookY = pivot.y + (gate[1] + RETURN_GATE_LOOK_H - pivot.y) * RETURN_OPEN_AIM, lookZ = pivot.z + (gate[2] - pivot.z) * RETURN_OPEN_AIM;
+  target.x = lookX + (target.x - lookX) * k; target.y = lookY + (target.y - lookY) * k; target.z = lookZ + (target.z - lookZ) * k;
   return false;
 }

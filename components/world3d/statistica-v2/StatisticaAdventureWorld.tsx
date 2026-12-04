@@ -20,7 +20,7 @@ import { useRealmWorldLink } from "@/components/world3d/realm-v2/useRealmWorldLi
 import { useRealmArrival } from "@/components/world3d/realm-v2/useRealmArrival";
 import type { RealmLevelId } from "@/lib/realms/realm-dashboard-config";
 import { getStatisticaLevelTheme } from "@/lib/statistica-visuals";
-import { WAY_OUT_LOOK, returnLookAt, weeksCleared as countWeeksCleared, yawFacing } from "@/lib/world3d/realm-world-link";
+import { WAY_OUT_LOOK, returnDistance, returnLookAt, weeksCleared as countWeeksCleared, yawFacing } from "@/lib/world3d/realm-world-link";
 import type { RealmWorldGateState, RealmWorldState } from "@/lib/world3d/realm-world-state";
 import { getStatisticaWorldState } from "@/lib/world3d/statistica-world-state";
 import { LostDataFinder } from "./StatFog";
@@ -31,6 +31,8 @@ const FINALE_ID = "statistics-great-hall";
 const FINALE_ROUTE = ROUTES[3];
 const GATE_REACH = 7;
 const TOAST_MS = 2500;
+/** Facing its gate, an explorer back from a lesson stands this far out from the gate's open side. */
+const RETURN_STEP_NEAR = 8;
 const NO_NEAREST_PIECE = () => {};
 
 const PROMPT_STATUS: Record<RealmWorldGateState, string> = { completed: "MASTERED", current: "CURRENT", available: "OPEN", locked: "LOCKED" };
@@ -127,9 +129,11 @@ export default function StatisticaAdventureWorld({ level, preview }: { level: Re
     const gate = DISTRICTS[index];
     // The gate's open side faces +z in its own frame, back toward the valley mouth.
     const out = (metres: number): V3 => [gate.gate[0] + Math.sin(gate.gateRy) * metres, 0.75, gate.gate[2] + Math.cos(gate.gateRy) * metres];
-    const at = out(5);
-    if (!plan.physics.canStandAt(at[0], at[2])) return { arrival: arrivalFor(spec), from: null };
-    return { arrival: { at, yaw: yawFacing(at, returnLookAt(!finaleOpen && goalIndex === index, gate.gate, out(WAY_OUT_LOOK))), pitch: 0.05, lead: [] }, from: gate.gate };
+    const isGoal = !finaleOpen && goalIndex === index;
+    const step = returnDistance(isGoal, RETURN_STEP_NEAR, (metres) => { const [x, , z] = out(metres); return plan.physics.canStandAt(x, z); });
+    if (step === undefined) return { arrival: arrivalFor(spec), from: null };
+    const at = out(step);
+    return { arrival: { at, yaw: yawFacing(at, returnLookAt(isGoal, gate.gate, out(step + WAY_OUT_LOOK))), pitch: 0.05, lead: [] }, from: gate.gate };
   });
   const spawn = arrival.at;
   const player = useRef({ x: spawn[0], z: spawn[2] });

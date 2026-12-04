@@ -123,15 +123,15 @@ const turnAt = (t, wall = false) => {
   let cleared = 0;
   // `wall`: something stands right behind the explorer on the side away from the gate (x < -1).
   const keepClear = (p) => { cleared += 1; if (wall && p.x < -1) { p.x *= 0.1; p.z *= 0.1; } };
-  const follow = { position: { x: 0, y: 4, z: 10 }, target: { x: 0, y: 3, z: 0 }, keepClear };
+  const follow = { position: { x: 0, y: 4, z: 10 }, target: { x: 0, y: 3, z: 0 }, focus: { x: 0, y: 2, z: 0 }, keepClear };
   return { landed: returnTurnShot([8, 0, 0], t, follow), follow, cleared };
 };
 const opening = turnAt(0);
 assert.ok(Math.abs(opening.follow.position.x + 10) < 1e-9 && Math.abs(opening.follow.position.z) < 1e-9, "It opens on the far side of the explorer from the gate");
-assert.deepEqual([opening.follow.target.x, opening.follow.target.z], [8, 0], "looking at the gate");
+assert.ok(opening.follow.target.x > 0 && opening.follow.target.x < 8, "framing the explorer and the gate beyond");
 assert.ok(opening.cleared >= 1 && turnAt(RETURN_TURN.hold + RETURN_TURN.move / 2).cleared >= 1, "Every frame of the turn is kept clear of walls and ground");
 const blocked = turnAt(0, true).follow.position;
-assert.ok(Math.hypot(blocked.x, blocked.z) >= 4 - 1e-9, "Blocked straight across from the gate, the opening shot moves round the turn to stand back");
+assert.ok(Math.hypot(blocked.x, blocked.z) >= 6 - 1e-9, "Blocked straight across from the gate, the opening moves round the turn until the whole explorer fits");
 const turned = turnAt(RETURN_TURN.hold + RETURN_TURN.move);
 assert.equal(turned.landed, true);
 assert.deepEqual([turned.follow.position, turned.follow.target], [{ x: 0, y: 4, z: 10 }, { x: 0, y: 3, z: 0 }], "The turn lands exactly on the normal camera");
@@ -144,7 +144,8 @@ for (const world of ["measurelands-v2/MeasurelandsAdventureWorld", "nexus-v2/Num
   const source = await readFile(new URL(`../components/world3d/${world}.tsx`, import.meta.url), "utf8");
   assert.match(source, /useRealmArrival\(\{[^}]*returnFrom: /, `${world} turns the camera from the gate on a return`);
 }
-assert.match(await readFile(new URL("../components/world3d/SharedWorldPlayer.tsx", import.meta.url), "utf8"), /intro\(\{ position: desiredCamera, target: aim, keepClear:/, "The shared player keeps intro shots clear");
+assert.match(await readFile(new URL("../components/world3d/SharedWorldPlayer.tsx", import.meta.url), "utf8"), /useState<\[number, number, number\]>\(\(\) => \[0, initialYaw \+ Math\.PI, 0\]\)/, "The explorer first stands facing the start yaw, not always up the world");
+assert.match(await readFile(new URL("../components/world3d/SharedWorldPlayer.tsx", import.meta.url), "utf8"), /intro\(\{ position: desiredCamera, target: aim, focus: head, keepClear:/, "The shared player keeps intro shots clear");
 
 const hookSource = await readFile(new URL("../components/world3d/realm-v2/useRealmArrival.ts", import.meta.url), "utf8");
 assert.doesNotMatch(hookSource, /saveRealm|markLesson|supabase/, "The flyover never writes learning state");
@@ -233,9 +234,17 @@ assert.match(await readFile(new URL("../components/world3d/SharedWorldPlayer.tsx
 
 const [nexusWorld, peaksWorld] = await Promise.all(["nexus-v2/NumberNexusAdventureWorld", "patternpeaks-v2/PatternPeaksAdventureWorld"].map((name) => readFile(new URL(`../components/world3d/${name}.tsx`, import.meta.url), "utf8")));
 assert.match(nexusWorld, /yaw: streetFacing\(position\[2\], wayTarget\(goal\)\?\.at\[2\], P \/ 2\)/, "Number Nexus returns face along the street");
-assert.match(peaksWorld, /returnLookAt\(progress\.target === index \|\| progress\.target < 0, DISTRICTS\[index\]\.entrance, wayOut\(index\)\)/, "Pattern Peaks returns face the arch or down its route");
-assert.match(await readFile(new URL("../components/world3d/statistica-v2/StatisticaAdventureWorld.tsx", import.meta.url), "utf8"), /returnLookAt\(!finaleOpen && goalIndex === index, gate\.gate, out\(WAY_OUT_LOOK\)\)/, "Statistica returns face the gate or out through its open side");
-assert.match(await readFile(new URL("../components/world3d/starpath-v2/StarpathAdventureWorld.tsx", import.meta.url), "utf8"), /returnLookAt\(goal == null \|\| goal === districtIndex, gate, out\(WAY_OUT_LOOK\)\)/, "Starpath returns face the gate or out along the bridge");
+for (const [world, rule] of [["patternpeaks-v2/PatternPeaksAdventureWorld", "Pattern Peaks"], ["statistica-v2/StatisticaAdventureWorld", "Statistica"], ["starpath-v2/StarpathAdventureWorld", "Starpath"]]) {
+  const source = await readFile(new URL(`../components/world3d/${world}.tsx`, import.meta.url), "utf8");
+  assert.match(source, /returnDistance\((facingArch|isGoal|facingGate), RETURN_STEP_NEAR,/, `${rule} returns stand clear of the gate when facing away from it`);
+  assert.match(source, /returnLookAt\((facingArch|isGoal|facingGate), /, `${rule} returns face the gate or down the way out`);
+}
+const { RETURN_CLEAR_OF_GATE, returnDistance } = await import("../lib/world3d/realm-world-link.ts");
+assert.equal(returnDistance(true, 5, () => true), 5, "Facing the gate: stand near it");
+assert.equal(returnDistance(false, 5, () => true), RETURN_CLEAR_OF_GATE, "Facing away: far enough out that the camera behind clears the gate");
+assert.ok(RETURN_CLEAR_OF_GATE >= 13, "at least the follow camera's distance");
+assert.equal(returnDistance(false, 5, (m) => m === 5), 5, "No ground out there: near after all");
+assert.equal(returnDistance(false, 5, () => false), undefined);
 
 // Pure builders are remembered per key (first argument) for the life of the page.
 const { rememberBuilds } = await import("../components/world3d/three-build-utils.ts");

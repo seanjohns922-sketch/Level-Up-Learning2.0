@@ -32,6 +32,19 @@ export function yawFacing(from: readonly number[], to: readonly number[]) {
 /** How far down the way out of a district a returning explorer looks (only the direction matters). */
 export const WAY_OUT_LOOK = 10;
 
+/** Facing away from the gate they came out of, an explorer stands at least this far out from it, so the
+ *  follow camera behind them stays in front of the gate's arch, bars and lintel. */
+export const RETURN_CLEAR_OF_GATE = 14;
+
+/**
+ * How far out from the gate an explorer back from a lesson stands: `near` while facing the gate (it is
+ * still the goal), otherwise far enough that the camera behind clears the gate; if that spot isn't
+ * ground (`standsAt` says no), `near` after all. Undefined when neither spot is ground.
+ */
+export function returnDistance(facingGate: boolean, near: number, standsAt: (metres: number) => boolean) {
+  return [facingGate ? near : Math.max(near, RETURN_CLEAR_OF_GATE), near].find(standsAt);
+}
+
 export function returnLookAt<T>(districtIsGoal: boolean, gate: T, wayOut: T) {
   return districtIsGoal ? gate : wayOut;
 }

@@ -25,7 +25,7 @@ import { getStarpathLevelTheme } from "@/lib/starpath-visuals";
 import type { RealmLevelId } from "@/lib/realms/realm-dashboard-config";
 import type { RealmWorldGateState, RealmWorldState } from "@/lib/world3d/realm-world-state";
 import { getStarpathWorldState } from "@/lib/world3d/starpath-world-state";
-import { WAY_OUT_LOOK, returnLookAt, yawFacing } from "@/lib/world3d/realm-world-link";
+import { WAY_OUT_LOOK, returnDistance, returnLookAt, yawFacing } from "@/lib/world3d/realm-world-link";
 import type { GateLook, V3 } from "./StarpathKit";
 import { LOST_NAMES, PAD_RADIUS, type StoneState } from "./StarpathLandmarks";
 import { goalPoint, routeTo } from "./StarpathWayfinding";
@@ -51,14 +51,19 @@ function starProgress(worldState: RealmWorldState, { weeksCleared, victory, post
   };
 }
 
+/** Facing its gate, an explorer back from a lesson stands this far out from it. */
+const RETURN_STEP_NEAR = 1.5;
+
 /** Back from a lesson: just outside the gate of the district it was opened from, facing its gate while it is the goal, otherwise out along its bridge. */
-function spawnBeside(layout: Layout, districtIndex: number, goal: StarProgress["goal"]): { position: V3; yaw: number; from: V3 } {
+function spawnBeside(layout: Layout, districtIndex: number, goal: StarProgress["goal"], canStandAt: (x: number, z: number) => boolean): { position: V3; yaw: number; from: V3 } {
   const gate = layout.gates[districtIndex].at;
   const island = layout.islands.filter((candidate) => candidate.kind === "district")[districtIndex].at;
   const outX = gate[0] - island[0], outZ = gate[2] - island[2], length = Math.hypot(outX, outZ) || 1;
   const out = (metres: number): V3 => [gate[0] + (outX / length) * metres, 0.75, gate[2] + (outZ / length) * metres];
-  const position = out(1.5);
-  return { position, from: gate, yaw: yawFacing(position, returnLookAt(goal == null || goal === districtIndex, gate, out(WAY_OUT_LOOK))) };
+  const facingGate = goal == null || goal === districtIndex;
+  const step = returnDistance(facingGate, RETURN_STEP_NEAR, (metres) => { const [x, , z] = out(metres); return canStandAt(x, z); }) ?? RETURN_STEP_NEAR;
+  const position = out(step);
+  return { position, from: gate, yaw: yawFacing(position, returnLookAt(facingGate, gate, out(step + WAY_OUT_LOOK))) };
 }
 
 /** How far along the star trail a new arrival faces: far enough to point down the trail, not at the plaza's middle. */
@@ -161,7 +166,7 @@ export default function StarpathAdventureWorld({ level, preview }: { level: Real
   const [start] = useState(() => {
     const index = link.arrivedFrom ? worldState.districts.findIndex((district) => district.id === link.arrivedFrom?.id) : -1;
     if (trail) return { position: layout.spawn, yaw: 0, from: null };
-    return index >= 0 ? spawnBeside(layout, index, progress.goal) : { position: layout.spawn, yaw: spawnYaw(layout, progress.goal), from: null };
+    return index >= 0 ? spawnBeside(layout, index, progress.goal, physics.canStandAt) : { position: layout.spawn, yaw: spawnYaw(layout, progress.goal), from: null };
   });
   const arrival = useRealmArrival({ enabled: !trail, realmId: "space", level, spawn: start.position, landmark: layout.finale.at, bounds: layout.bounds, returnFrom: start.from });
 

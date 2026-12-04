@@ -328,6 +328,8 @@ export function SharedThirdPersonPlayer({
     };
   }, [gl, touchLookRightHalf]);
 
+  // The explorer first stands facing the way the camera looks (the start yaw), like a respawn below.
+  const [initialRotation] = useState<[number, number, number]>(() => [0, initialYaw + Math.PI, 0]);
   useEffect(() => {
     if (!spawnTarget || !playerRef.current) return;
     playerRef.current.position.set(...spawnTarget);
@@ -500,7 +502,7 @@ export function SharedThirdPersonPlayer({
       cameraReach.current = reach < cameraReach.current ? reach : cameraReach.current + (reach - cameraReach.current) * follow;
       const aim = scratch.aim.set(player.position.x + forward.x * cameraLookAhead, player.position.y + cameraTargetHeight, player.position.z + forward.z * cameraLookAhead).lerp(head, 1 - cameraReach.current);
       if (intro) {
-        intro({ position: desiredCamera, target: aim, keepClear: (position) => {
+        intro({ position: desiredCamera, target: aim, focus: head, keepClear: (position) => {
           // The same clearing as the follow camera: out of the ground, then in front of any wall.
           const probe = scratch.probe.set(position.x, position.y, position.z);
           if (groundHeightAt) probe.y = Math.max(probe.y, cameraMinY + groundHeightAt(probe.x, probe.z));
@@ -528,7 +530,7 @@ export function SharedThirdPersonPlayer({
     }
   });
 
-  return <>{swimSurfaceAt ? <SwimRipple meshRef={ripple} /> : null}<group ref={playerRef} position={initialPosition} rotation={[0, Math.PI, 0]} visible={!hidden}><WorldAvatarJump request={moveInputProp.jumpRequest} enabled={movementEnabled && !hidden} resetKey={spawnNonce} bounce={bounceAt ? () => bounceAt(playerRef.current?.position.x ?? 0, playerRef.current?.position.z ?? 0) : undefined}><group scale={WORLD_AVATAR_SCALE} position={[0, WORLD_AVATAR_SCALE_OFFSET, 0]}><TrialStudentAvatar movingRef={movingRef} sprintingRef={sprintingRef} /></group><group ref={board} visible={false}><SkateboardUnderfoot /></group></WorldAvatarJump></group></>;
+  return <>{swimSurfaceAt ? <SwimRipple meshRef={ripple} /> : null}<group ref={playerRef} position={initialPosition} rotation={initialRotation} visible={!hidden}><WorldAvatarJump request={moveInputProp.jumpRequest} enabled={movementEnabled && !hidden} resetKey={spawnNonce} bounce={bounceAt ? () => bounceAt(playerRef.current?.position.x ?? 0, playerRef.current?.position.z ?? 0) : undefined}><group scale={WORLD_AVATAR_SCALE} position={[0, WORLD_AVATAR_SCALE_OFFSET, 0]}><TrialStudentAvatar movingRef={movingRef} sprintingRef={sprintingRef} /></group><group ref={board} visible={false}><SkateboardUnderfoot /></group></WorldAvatarJump></group></>;
 }
 
 /** The ring of white water round a swimmer's shoulders. */

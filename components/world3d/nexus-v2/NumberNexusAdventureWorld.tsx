@@ -39,6 +39,8 @@ const REALM_NAME = "Number Nexus";
 const GATE_REACH = 9;
 /** The plaza lane a new arrival walks up when there is no goal to lead to: clear of the monument. */
 const SPAWN_LANE_X = 4.5;
+/** Back from the Legend Tower, the explorer stands this much further down the boulevard than at a district gate. */
+const TOWER_RETURN_BACK = 10;
 const STATUS_TEXT: Record<RealmWorldGateState, string> = { completed: "COMPLETED", current: "CURRENT", available: "AVAILABLE", locked: "LOCKED" };
 const STONE_LOOK: Record<RealmWorldGateState, StoneLook> = { completed: "done", current: "current", available: "open", locked: "locked" };
 
@@ -105,8 +107,9 @@ function startPose(arrivedFromId: string | null, goal: WayGoal | null) {
     return { position: [lane, GRID_SPAWN[1], GRID_SPAWN[2]] as V3, yaw: 0, from: null };
   }
   const position = besideGate(index), from = gridGate(index).at;
-  // The boulevard's middle has the tower gate's posts: stand in the lane, as at the plaza.
-  if (index === FINALE_DISTRICT) return { position: [SPAWN_LANE_X, position[1], position[2]] as V3, yaw: 0, from };
+  // The boulevard's middle has the tower gate's posts: stand in the lane, as at the plaza, far enough
+  // back that the whole gate is in view.
+  if (index === FINALE_DISTRICT) return { position: [SPAWN_LANE_X, position[1], position[2] + TOWER_RETURN_BACK] as V3, yaw: 0, from };
   return { position, yaw: streetFacing(position[2], wayTarget(goal)?.at[2], P / 2), from };
 }
 
