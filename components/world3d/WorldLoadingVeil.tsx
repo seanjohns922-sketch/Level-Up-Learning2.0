@@ -9,6 +9,11 @@ const STUDENT_VIOLET = "#C94DF2";
 const MIN_MS = 600;
 const MAX_MS = 9000;
 
+// Whether the world can be seen yet, for moments that should start when it shows (the arrival flyover).
+let veilUp = false;
+/** False while a loading veil still covers the world. */
+export const isWorldVisible = () => !veilUp;
+
 /** Covers a 3D world until its textures and models have loaded, so students never see it half-built. */
 export function WorldLoadingVeil({ label = "Loading your world" }: { label?: string }) {
   const { active, progress } = useProgress();
@@ -26,6 +31,11 @@ export function WorldLoadingVeil({ label = "Loading your world" }: { label?: str
     const wait = window.setTimeout(() => setDone(true), Math.max(0, (!active && progress >= 100 ? MIN_MS : MAX_MS) - elapsed));
     return () => window.clearTimeout(wait);
   }, [active, progress, done, start]);
+
+  useEffect(() => {
+    veilUp = !done;
+    return () => { veilUp = false; };
+  }, [done]);
 
   useEffect(() => {
     if (!done) return;

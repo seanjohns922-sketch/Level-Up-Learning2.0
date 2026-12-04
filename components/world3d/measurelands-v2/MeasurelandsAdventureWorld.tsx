@@ -23,6 +23,7 @@ import RealmGuide from "@/components/world3d/RealmGuide";
 import { WorldInteractionPrompt } from "@/components/world3d/WorldInteractionPrompt";
 import { RealmWeekPicker } from "@/components/world3d/realm-v2/RealmWeekPicker";
 import { useRealmWorldLink } from "@/components/world3d/realm-v2/useRealmWorldLink";
+import { useRealmArrival } from "@/components/world3d/realm-v2/useRealmArrival";
 import { getMeasurelandsLevelTheme } from "@/lib/measurelands-visuals";
 import type { RealmLevelId } from "@/lib/realms/realm-dashboard-config";
 import { getMeasurelandsWorldState } from "@/lib/world3d/measurelands-level3-state";
@@ -122,6 +123,7 @@ export default function MeasurelandsAdventureWorld({ level, preview }: { level: 
   // Only where the student first appears; later progress changes don't move them.
   const [spawn] = useState(() => arrivalSpawn(link.arrivedFrom?.id, goal));
   const playerRef = useRef({ x: spawn.position[0], z: spawn.position[2] });
+  const arrival = useRealmArrival({ enabled: walking, realmId: "measurement", level, spawn: spawn.position, landmark: FINALE_DOOR, bounds: townBounds(spec) });
   const hunt = useLostToolHunt(level);
 
   const [standAt, setStandAt] = useState(() => {
@@ -195,7 +197,8 @@ export default function MeasurelandsAdventureWorld({ level, preview }: { level: 
                   interactionTargets={targets}
                   onNearestTargetId={setNearestId}
                   positionRef={playerRef}
-                  movementEnabled={!pickerDistrict}
+                  movementEnabled={!pickerDistrict && !arrival.playing}
+                  cameraIntroRef={arrival.cameraIntroRef}
                   cameraDistance={10}
                   cameraTargetHeight={2.6}
                   speed={8}
@@ -219,7 +222,7 @@ export default function MeasurelandsAdventureWorld({ level, preview }: { level: 
         primaryLabel={nextStep.buttonLabel}
         primaryDisabled={link.opening}
       />
-      <RealmGuide realmId="measurement" level={level} realmName="Measurelands" accent={theme.accent} world={worldState} />
+      {arrival.playing ? null : <RealmGuide realmId="measurement" level={level} realmName="Measurelands" accent={theme.accent} world={worldState} />}
       {walking ? (
         <>
           <WorldJoystick input={moveInput} onChange={setMoveInput} />

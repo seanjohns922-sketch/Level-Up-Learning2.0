@@ -65,4 +65,30 @@ assert.ok(slide && slide.z > 0 && slide.x < 0, "Walking into a wall at an angle 
 assert.equal(glideStep(0, 0.1, 0, 0.1, (x, z) => Math.hypot(x, z - 0.1) < 0.01), null, "Boxed in, the step is refused so the explorer stands still");
 assert.deepEqual(glideStep(0, 0, 0, -0.1, (x, z) => z < -5), { x: 0, z: -0.1, side: null }, "An explorer already inside something can walk out");
 
+const { ARRIVAL_HOLD_S, ARRIVAL_RUSH_S, ARRIVAL_SWOOP_S, advanceArrival, arrivalOverview, arrivalShot, shouldPlayArrival } = await import("../lib/world3d/realm-arrival.ts");
+const play = (over) => shouldPlayArrival({ forced: false, returning: false, reducedMotion: false, seen: false, ...over });
+assert.equal(play({}), true, "The flyover plays on a first visit");
+assert.equal(play({ seen: true }), false, "It plays once per realm and level on a device");
+assert.equal(play({ returning: true }), false, "Never on the way back from a lesson");
+assert.equal(play({ reducedMotion: true }), false, "Never when the device asks for less motion");
+assert.equal(play({ seen: true, returning: true, forced: true }), true, "?arrival=1 replays it");
+const overview = arrivalOverview([0, 0, 0], [0, 0, -100], { minX: -50, maxX: 50, minZ: -150, maxZ: 50 });
+assert.ok(overview.position[1] >= 30 && overview.position[2] > 0, "The high shot sits above and behind the spawn");
+const shotAt = (t) => {
+  const follow = { position: { x: 1, y: 2, z: 3 }, target: { x: 4, y: 5, z: 6 } };
+  return { landed: arrivalShot(overview, t, follow), follow };
+};
+assert.equal(shotAt(0).follow.position.y, overview.position[1], "It starts on the high shot");
+assert.equal(shotAt(ARRIVAL_HOLD_S).landed, false);
+const landed = shotAt(ARRIVAL_HOLD_S + ARRIVAL_SWOOP_S);
+assert.equal(landed.landed, true);
+assert.deepEqual(landed.follow, { position: { x: 1, y: 2, z: 3 }, target: { x: 4, y: 5, z: 6 } }, "The swoop lands exactly on the normal camera, so the hand-off never jumps");
+assert.equal(advanceArrival(0.5, 0.1, false), 0.6);
+let rushClock = advanceArrival(0.5, 0, true);
+assert.equal(rushClock, ARRIVAL_HOLD_S, "A tap jumps the drift and starts the swoop");
+for (let frame = 0; frame < Math.ceil(ARRIVAL_RUSH_S * 60); frame += 1) rushClock = advanceArrival(rushClock, 1 / 60, true);
+assert.ok(rushClock >= ARRIVAL_HOLD_S + ARRIVAL_SWOOP_S - 1e-9, "A skipped flyover lands within the quick swoop, never a straight cut");
+const hookSource = await readFile(new URL("../components/world3d/realm-v2/useRealmArrival.ts", import.meta.url), "utf8");
+assert.doesNotMatch(hookSource, /saveRealm|markLesson|supabase/, "The flyover never writes learning state");
+
 console.log("Realm world link audit passed.");

@@ -8,6 +8,7 @@ import * as THREE from "three";
 import RealmGuide from "@/components/world3d/RealmGuide";
 import { RealmWeekPicker } from "@/components/world3d/realm-v2/RealmWeekPicker";
 import { useRealmWorldLink } from "@/components/world3d/realm-v2/useRealmWorldLink";
+import { useRealmArrival } from "@/components/world3d/realm-v2/useRealmArrival";
 import {
   EMPTY_WORLD_LOOK_INPUT,
   EMPTY_WORLD_MOVE_INPUT,
@@ -156,6 +157,7 @@ export default function StarpathAdventureWorld({ level, preview }: { level: Real
     if (trail) return { position: layout.spawn, yaw: 0 };
     return index >= 0 ? spawnBeside(layout, index, progress.goal) : { position: layout.spawn, yaw: spawnYaw(layout, progress.goal) };
   });
+  const arrival = useRealmArrival({ enabled: !trail, realmId: "space", level, spawn: start.position, landmark: layout.finale.at, bounds: layout.bounds });
 
   const [moveInput, setMoveInput] = useState<WorldMoveInput>(EMPTY_WORLD_MOVE_INPUT);
   const [lookInput, setLookInput] = useState<WorldLookInput>(EMPTY_WORLD_LOOK_INPUT);
@@ -224,6 +226,8 @@ export default function StarpathAdventureWorld({ level, preview }: { level: Real
               moveInput={moveInput}
               lookInput={lookInput}
               bounds={layout.bounds}
+              movementEnabled={!arrival.playing}
+              cameraIntroRef={arrival.cameraIntroRef}
               canStandAt={physics.canStandAt}
               groundHeightAt={physics.groundHeightAt}
               bounceAt={bounceAt}
@@ -252,7 +256,7 @@ export default function StarpathAdventureWorld({ level, preview }: { level: Real
         onQuickStart={startNext}
         primaryLabel={nextStep.buttonLabel}
       />
-      <RealmGuide realmId="space" level={level} realmName={REALM_NAME} accent={theme.accent} world={worldState} />
+      {arrival.playing ? null : <RealmGuide realmId="space" level={level} realmName={REALM_NAME} accent={theme.accent} world={worldState} />}
       {trail ? null : (
         <>
           <WorldJoystick input={moveInput} onChange={setMoveInput} />

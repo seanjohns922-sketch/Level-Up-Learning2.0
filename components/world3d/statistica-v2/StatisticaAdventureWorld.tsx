@@ -14,6 +14,7 @@ import { WorldHUD } from "@/components/world3d/WorldHUD";
 import { WorldInteractionPrompt } from "@/components/world3d/WorldInteractionPrompt";
 import { RealmWeekPicker } from "@/components/world3d/realm-v2/RealmWeekPicker";
 import { useRealmWorldLink } from "@/components/world3d/realm-v2/useRealmWorldLink";
+import { useRealmArrival } from "@/components/world3d/realm-v2/useRealmArrival";
 import type { RealmLevelId } from "@/lib/realms/realm-dashboard-config";
 import { getStatisticaLevelTheme } from "@/lib/statistica-visuals";
 import { weeksCleared as countWeeksCleared } from "@/lib/world3d/realm-world-link";
@@ -129,6 +130,7 @@ export default function StatisticaAdventureWorld({ level, preview }: { level: Re
   });
   const spawn = arrival.at;
   const player = useRef({ x: spawn[0], z: spawn[2] });
+  const flyover = useRealmArrival({ enabled: !spec.trail, realmId: "statistics", level, spawn, landmark: FINALE_AT, bounds: BOUNDS });
 
   const progress = useMemo(() => valleyProgress(worldState, victory), [worldState, victory]);
   const guide = useMemo<ValleyGuide | null>(() => {
@@ -190,7 +192,7 @@ export default function StatisticaAdventureWorld({ level, preview }: { level: Re
             <>
               <CameraObstacleColumns columns={plan.cameraColumns} />
               <SharedThirdPersonPlayer initialPosition={spawn} spawnTarget={spawn} moveInput={moveInput} lookInput={lookInput} bounds={BOUNDS} canStandAt={plan.physics.canStandAt} groundHeightAt={plan.physics.groundHeightAt} swimSurfaceAt={plan.physics.swimSurfaceAt} solidHeightAt={plan.physics.solidHeightAt}
-                interactionTargets={targets} onNearestTargetId={setNearestId} initialYaw={arrival.yaw} initialPitch={arrival.pitch} cameraDistance={10} cameraTargetHeight={2.6} speed={8} positionRef={player} />
+                interactionTargets={targets} onNearestTargetId={setNearestId} initialYaw={arrival.yaw} initialPitch={arrival.pitch} movementEnabled={!flyover.playing} cameraIntroRef={flyover.cameraIntroRef} cameraDistance={10} cameraTargetHeight={2.6} speed={8} positionRef={player} />
               <PlayerBlob player={player} height={plan.physics.groundHeightAt} />
               <LostDataFinder pieces={LOST_DATA.map((piece) => piece.at)} found={found} player={player} onFind={find} onNear={NO_NEAREST_PIECE} />
             </>
@@ -215,7 +217,7 @@ export default function StatisticaAdventureWorld({ level, preview }: { level: Re
         primaryLabel={nextStep.buttonLabel}
         primaryDisabled={link.opening}
       />
-      <RealmGuide realmId="statistics" level={level} realmName="Statistica" accent={theme.accent} world={worldState} />
+      {flyover.playing ? null : <RealmGuide realmId="statistics" level={level} realmName="Statistica" accent={theme.accent} world={worldState} />}
       {walking ? (
         <>
           <WorldJoystick input={moveInput} onChange={setMoveInput} />

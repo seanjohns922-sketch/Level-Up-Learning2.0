@@ -15,6 +15,7 @@ import { WorldHUD } from "@/components/world3d/WorldHUD";
 import { WorldInteractionPrompt } from "@/components/world3d/WorldInteractionPrompt";
 import { RealmWeekPicker } from "@/components/world3d/realm-v2/RealmWeekPicker";
 import { useRealmWorldLink } from "@/components/world3d/realm-v2/useRealmWorldLink";
+import { useRealmArrival } from "@/components/world3d/realm-v2/useRealmArrival";
 import type { RealmLevelId } from "@/lib/realms/realm-dashboard-config";
 import { getChanceHollowWorldState } from "@/lib/world3d/chance-hollow-world-state";
 import type { RealmWorldGateState, RealmWorldState } from "@/lib/world3d/realm-world-state";
@@ -113,6 +114,7 @@ export default function ChanceHollowAdventureWorld({ level, preview }: { level: 
     return { at, yaw: yawTowards(at, goal?.at ?? [gate[0], 0, gate[1]]) };
   });
   const playerRef = useRef({ x: start.at[0], z: start.at[2] });
+  const arrival = useRealmArrival({ realmId: "chance", level, spawn: start.at, landmark: SEAL_GOAL.at, bounds: boundsFor() });
 
   const targets = useMemo(() => [
     ...districts.map((d, i) => ({ id: d.id, position: gateTarget(i), distance: 7 })),
@@ -151,7 +153,7 @@ export default function ChanceHollowAdventureWorld({ level, preview }: { level: 
           <Reflections />
           <ChanceHollowLevel level={chanceLevel} plan={plan} weeks={link.weeksCleared} districts={districts} goal={goal} victory={victory} found={hunt.found} playerRef={playerRef} onFind={onFind} />
           <CameraObstacleColumns columns={cameraColumns} />
-          <SharedThirdPersonPlayer initialPosition={start.at} initialYaw={start.yaw} initialPitch={0.14} moveInput={moveInput} lookInput={lookInput} movementEnabled={!pickerDistrict}
+          <SharedThirdPersonPlayer initialPosition={start.at} initialYaw={start.yaw} initialPitch={0.14} moveInput={moveInput} lookInput={lookInput} movementEnabled={!pickerDistrict && !arrival.playing} cameraIntroRef={arrival.cameraIntroRef}
             bounds={boundsFor()} canStandAt={canStandAt} groundHeightAt={physics.groundHeightAt} interactionTargets={targets} onNearestTargetId={setNearestId}
             positionRef={playerRef} cameraDistance={10.5} cameraTargetHeight={3.6} speed={8} />
           <EffectComposer>
@@ -164,7 +166,7 @@ export default function ChanceHollowAdventureWorld({ level, preview }: { level: 
       <WorldHUD context="realm" realmId="chance" preview={preview} accent={visuals.accent}
         mission={{ eyebrow: "CURRENT MISSION", title: `${REALM_NAME} · ${level.replace("Year", "Level")}`, detail: worldState.nextActivity.label }}
         primaryAction={{ label: "RETURN TO TOWER", icon: "door", onClick: link.goTower }} onQuickStart={link.startNext} primaryLabel={nextStep.buttonLabel} />
-      <RealmGuide realmId="chance" level={level} realmName={REALM_NAME} accent={visuals.accent} world={worldState} />
+      {arrival.playing ? null : <RealmGuide realmId="chance" level={level} realmName={REALM_NAME} accent={visuals.accent} world={worldState} />}
       <WorldJoystick input={moveInput} onChange={setMoveInput} />
       <WorldLookJoystick onChange={setLookInput} />
       {nearDistrict && !pickerDistrict ? (

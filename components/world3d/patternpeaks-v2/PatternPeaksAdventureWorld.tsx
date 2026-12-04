@@ -21,6 +21,7 @@ import { WorldInteractionPrompt } from "@/components/world3d/WorldInteractionPro
 import { getPatternPeaks3DVisuals } from "@/components/world3d/PatternPeaksEnvironment";
 import { RealmWeekPicker } from "@/components/world3d/realm-v2/RealmWeekPicker";
 import { useRealmWorldLink } from "@/components/world3d/realm-v2/useRealmWorldLink";
+import { useRealmArrival } from "@/components/world3d/realm-v2/useRealmArrival";
 import { PeaksLevelWorld, WALK_BOUNDS, makePhysics, peaksCameraColumns, planHomes } from "@/components/world3d/patternpeaks-v2/PeaksTown";
 import {
   DISTRICTS,
@@ -115,6 +116,7 @@ export default function PatternPeaksAdventureWorld({ level, preview }: { level: 
     return { at, yaw: yawTowards(at, goal) };
   });
   const playerRef = useRef({ x: start.at[0], z: start.at[2] });
+  const arrival = useRealmArrival({ realmId: "pattern", level, spawn: start.at, landmark: FORGE_ENTRANCE, bounds: WALK_BOUNDS });
 
   const [moveInput, setMoveInput] = useState<WorldMoveInput>(EMPTY_WORLD_MOVE_INPUT);
   const [lookInput, setLookInput] = useState<WorldLookInput>(EMPTY_WORLD_LOOK_INPUT);
@@ -157,7 +159,8 @@ export default function PatternPeaksAdventureWorld({ level, preview }: { level: 
             initialPitch={-0.12}
             moveInput={moveInput}
             lookInput={lookInput}
-            movementEnabled={!pickerDistrict}
+            movementEnabled={!pickerDistrict && !arrival.playing}
+            cameraIntroRef={arrival.cameraIntroRef}
             bounds={WALK_BOUNDS}
             canStandAt={physics.canStandAt}
             groundHeightAt={physics.groundHeightAt}
@@ -185,7 +188,7 @@ export default function PatternPeaksAdventureWorld({ level, preview }: { level: 
         onQuickStart={link.startNext}
         primaryLabel={nextStep.buttonLabel}
       />
-      <RealmGuide realmId="pattern" level={level} realmName={REALM_NAME} accent={visuals.accent} world={worldState} />
+      {arrival.playing ? null : <RealmGuide realmId="pattern" level={level} realmName={REALM_NAME} accent={visuals.accent} world={worldState} />}
       <WorldJoystick input={moveInput} onChange={setMoveInput} />
       <WorldLookJoystick onChange={setLookInput} />
       {nearDistrict && !pickerDistrict ? (

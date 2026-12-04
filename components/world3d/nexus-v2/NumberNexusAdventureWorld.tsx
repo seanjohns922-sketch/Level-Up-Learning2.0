@@ -8,6 +8,7 @@ import * as THREE from "three";
 import RealmGuide from "@/components/world3d/RealmGuide";
 import { RealmWeekPicker } from "@/components/world3d/realm-v2/RealmWeekPicker";
 import { useRealmWorldLink, type RealmWorldLink } from "@/components/world3d/realm-v2/useRealmWorldLink";
+import { useRealmArrival } from "@/components/world3d/realm-v2/useRealmArrival";
 import {
   EMPTY_WORLD_LOOK_INPUT,
   EMPTY_WORLD_MOVE_INPUT,
@@ -166,6 +167,7 @@ export default function NumberNexusAdventureWorld({ level, preview }: { level: R
   const physics = useMemo(() => makeGridPhysics(nexusLevel, towers), [nexusLevel, towers]);
   const cameraColumns = useMemo(() => gridCameraColumns(towers), [towers]);
   const bounds = useMemo(() => gridBounds(spec), [spec]);
+  const arrival = useRealmArrival({ enabled: !trail, realmId: "number", level, spawn: pose.position, landmark: gridGate(FINALE_DISTRICT).at, bounds });
   const targets = useMemo(() => GRID_DISTRICTS.map((grid, index) => ({ id: grid.id, position: gridGate(index).at, distance: GATE_REACH })), []);
 
   // The lost power-up hunt is just for fun: it lives on this device, per level, and never touches learning progress.
@@ -231,7 +233,8 @@ export default function NumberNexusAdventureWorld({ level, preview }: { level: R
                 initialPitch={-0.16}
                 moveInput={moveInput}
                 lookInput={lookInput}
-                movementEnabled={!pickerDistrict}
+                movementEnabled={!pickerDistrict && !arrival.playing}
+                cameraIntroRef={arrival.cameraIntroRef}
                 bounds={bounds}
                 canStandAt={physics.canStandAt}
                 groundHeightAt={physics.groundHeightAt}
@@ -265,7 +268,7 @@ export default function NumberNexusAdventureWorld({ level, preview }: { level: R
         onQuickStart={link.startNext}
         primaryLabel={link.nextStep.buttonLabel}
       />
-      <RealmGuide realmId="number" level={level} realmName={REALM_NAME} accent={accent} world={worldState} />
+      {arrival.playing ? null : <RealmGuide realmId="number" level={level} realmName={REALM_NAME} accent={accent} world={worldState} />}
 
       {trail ? null : (
         <>

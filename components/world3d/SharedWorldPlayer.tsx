@@ -23,6 +23,12 @@ import { liftArm, type ExplorerArmLift } from "@/lib/world3d/explorer-arms";
 export type WorldMoveInput = { up: boolean; down: boolean; left: boolean; right: boolean; analogX?: number; analogY?: number; magnitude?: number; sprint?: boolean; jumpRequest?: number };
 export type WorldLookInput = { x: number; y: number; magnitude: number };
 export type WorldMovementBounds = { minX: number; maxX: number; minZ: number; maxZ: number };
+/**
+ * Takes over the follow camera for a moment (an arrival flyover). Each frame it gets where the
+ * camera would normally be and what it would look at, and moves both in place to the shot it
+ * wants. Blending into those exact values hands the camera back without a jump.
+ */
+export type WorldCameraIntro = (follow: { position: THREE.Vector3; target: THREE.Vector3 }, delta: number) => void;
 export type WorldRoamEllipse = { centerZ: number; radiusX: number; radiusZ: number };
 export type WorldInteractionTarget = { id: string; position: [number, number, number]; distance: number };
 
@@ -180,6 +186,7 @@ export function SharedThirdPersonPlayer({
   cameraMinY = 0.85,
   cameraMaxPitch,
   cameraEnabled = true,
+  cameraIntroRef,
   movementEnabled = true,
   hidden = false,
   seeThrough = false,
@@ -218,6 +225,8 @@ export function SharedThirdPersonPlayer({
   /** When set, the camera eases down to look at least this steeply (more negative looks further down). */
   cameraMaxPitch?: number;
   cameraEnabled?: boolean;
+  /** While set, an intro shot drives the camera (see WorldCameraIntro). */
+  cameraIntroRef?: React.RefObject<WorldCameraIntro | null>;
   movementEnabled?: boolean;
   hidden?: boolean;
   /** Fades the avatar so the ground right in front of it shows through (while building). */
@@ -464,14 +473,22 @@ export function SharedThirdPersonPlayer({
       const fullReach = head.distanceTo(desiredCamera);
       if (solidHeightAt) keepCameraOutOfGround(head, desiredCamera, solidHeightAt);
       pullCameraIn(head, desiredCamera, boxes);
-      const follow = 1 - Math.pow(0.0001, delta);
-      camera.position.lerp(desiredCamera, follow);
-      pullCameraIn(head, camera.position, boxes);
+      const intro = cameraIntroRef?.current;
+      // An intro shot sets the camera outright; otherwise it eases after the explorer.
+      const follow = intro ? 1 : 1 - Math.pow(0.0001, delta);
+      if (!intro) {
+        camera.position.lerp(desiredCamera, follow);
+        pullCameraIn(head, camera.position, boxes);
+      }
       // Pulled in close, the camera aims at the explorer's head, not over it, so they stay in frame.
       const reach = fullReach > 0 ? head.distanceTo(desiredCamera) / fullReach : 1;
       cameraReach.current = reach < cameraReach.current ? reach : cameraReach.current + (reach - cameraReach.current) * follow;
-      const aim = scratch.aim.set(player.position.x + forward.x * cameraLookAhead, player.position.y + cameraTargetHeight, player.position.z + forward.z * cameraLookAhead);
-      camera.lookAt(aim.lerp(head, 1 - cameraReach.current));
+      const aim = scratch.aim.set(player.position.x + forward.x * cameraLookAhead, player.position.y + cameraTargetHeight, player.position.z + forward.z * cameraLookAhead).lerp(head, 1 - cameraReach.current);
+      if (intro) {
+        intro({ position: desiredCamera, target: aim }, delta);
+        camera.position.copy(desiredCamera);
+      }
+      camera.lookAt(aim);
     }
 
     let nearestId: string | null = null;
