@@ -27,7 +27,7 @@ Runehaven runs two more.
 | 8 | W8: Image sequences | G5: Expanded noun groups |
 | 9 | W9: Texts from their time and place | G6: Modality and softening |
 | 10 | W10: Opinions with evidence, then the **post-test** | S4: Unusual plurals and review |
-| 11 | (Reading Ridge done) | G7: Sentence openers and suffixes |
+| 11 | (Reading Ridge done) | G7: Sentence openers that guide the reader |
 | 12 | | G8: Review, then the **post-test** |
 
 Read first, then spell: S1 (5LY08 spelling half) follows W1, which reads the same letter patterns.
