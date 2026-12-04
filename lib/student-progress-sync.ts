@@ -228,9 +228,25 @@ function buildStudentProgress(row: StudentProgressSnapshotRow): StudentProgress 
   };
 }
 
-export async function restoreStudentStateFromServer(
+export function restoreStudentStateFromServer(studentId: string, realmId: StudentProgressRealmId) {
+  return restoreStudentRealmState(studentId, realmId);
+}
+
+/** Share context only within this batch; later restores always read fresh context. */
+export async function restoreStudentStatesFromServer(studentId: string, realmIds: readonly StudentProgressRealmId[]) {
+  if (!realmIds.length) return [];
+  const demo = isDemoPreviewMode();
+  if (!demo) assertActiveRestoreStudent(studentId);
+  const context = demo ? undefined : getStudentRuntimeContext(studentId);
+  return Promise.all(realmIds.map(async (realmId) =>
+    [realmId, await restoreStudentRealmState(studentId, realmId, context)] as const,
+  ));
+}
+
+async function restoreStudentRealmState(
   studentId: string,
   realmId: StudentProgressRealmId,
+  sharedContext?: Promise<StudentRuntimeContextRow | null>,
 ) {
   if (isDemoPreviewMode()) {
     const progress = {
@@ -252,7 +268,7 @@ export async function restoreStudentStateFromServer(
 
   const [realmRows, studentResponse] = await Promise.all([
     fetchRealmCompatProgressForStudent(realmId, studentId),
-    getStudentRuntimeContext(studentId),
+    sharedContext ?? getStudentRuntimeContext(studentId),
   ]);
 
   const compatRows = realmRows as StudentProgressSnapshotRow[];

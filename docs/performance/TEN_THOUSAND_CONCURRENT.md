@@ -2972,3 +2972,29 @@ no browser or hosted-capacity performance claim is made.
 Validation: mounted placement race/loading tests, all 31 critical checks, QA lint,
 targeted test-file lint, typecheck and diff checks passed. Full `npm run build`
 passed release audits, compilation (30.1 seconds), types and page generation.
+
+## Share runtime context within world startup — 4 December 2026
+
+The six-realm world bootstrap previously called the same secure student runtime
+context RPC six times. A new batch restore shares one context promise within that
+invocation, while each realm still fetches its own complete canonical progress and
+checks active student identity before applying it. Single-realm restores retain
+fresh independent reads, and later batches make a new context request. There is no
+cross-student or persistent runtime cache. Demo and empty batches make no runtime
+request. World readiness still waits for every realm to restore successfully.
+
+The regression first measured six runtime requests against an expected one. It now
+passes with one, then verifies a later batch receives changed context, standalone
+restores make fresh reads, inactive students are rejected before the context RPC,
+and runtime failure or identity replacement prevents progress publication. Existing
+realm merging, unrelated-cache preservation and no-early-readiness checks remain.
+This removes five duplicate RPCs per six-realm startup; it is not a measured
+end-to-end speedup or a 10,000-user capacity claim. No database, permission, migration,
+lesson, visual, score or production-data changes.
+
+Validation: world startup regression, all 31 critical checks, QA lint, targeted
+test-file lint, typecheck and diff checks passed. Targeted lint initially identified
+existing Node/harness globals absent from the QA config; declared those globals in
+the test without disabling rules. Full `npm run build` passed release audits,
+compilation (30.3 seconds), types and page generation. No browser or hosted load
+measurement was performed; the request-count result uses controlled synthetic reads.
