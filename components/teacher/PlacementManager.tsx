@@ -193,7 +193,7 @@ export default function PlacementManager({
       const [results, savedPlacements] = await Promise.all([
         Promise.all(
           ACTIVE_REALM_IDS.map((id) =>
-            fetchRealmCompatProgressForClass(id, classId, ids)
+            fetchRealmCompatProgressForClass(id, classId, ids, isCurrent)
           )
         ),
         fetchTeacherRealmPlacements(ids),

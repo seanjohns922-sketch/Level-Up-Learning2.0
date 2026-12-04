@@ -4,7 +4,7 @@ const reads = [], placements = [];
 const deferred = () => { let resolve, reject; const promise = new Promise((a, b) => { resolve = a; reject = b; }); return { promise, resolve, reject }; };
 const h = domHarness({
   '@/lib/realm-progress-compat': {
-    fetchRealmCompatProgressForClass: (realm, classId, ids) => { const d = deferred(); reads.push({ ...d, realm, classId, ids }); return d.promise; },
+    fetchRealmCompatProgressForClass: (realm, classId, ids, isActive) => { const d = deferred(); reads.push({ ...d, realm, classId, ids, isActive }); return d.promise; },
     fetchTeacherRealmPlacements: ids => { const d = deferred(); placements.push({ ...d, classId: reads.at(-1).classId, ids }); return d.promise; },
   },
   '@/components/teacher/RealmAccessGrid': { __esModule: true, default: () => null },
@@ -20,6 +20,8 @@ try {
   const props = { selectedClass: { id: 'old', name: 'Old class' }, students, onClose() {} };
   await h.render(Page, props);
   await h.render(Page, { ...props, selectedClass: { id: 'new', name: 'New class' } });
+  assert(reads.filter(r => r.classId === 'old').every(r => typeof r.isActive === 'function' && !r.isActive()), 'Class switch must invalidate nested history readers');
+  assert(reads.filter(r => r.classId === 'new').every(r => r.isActive()), 'New class history remains active');
   await complete('old', 'Year 1');
   assert(!h.document.querySelector('[title="Level 1: 1"]'));
   assert(h.document.body.textContent.includes('Loading'), 'Old completion cannot clear current loading');
@@ -36,6 +38,8 @@ try {
   const rosterProps = { ...props, selectedClass: { id: 'roster', name: 'Roster class' } };
   await h.render(Page, rosterProps);
   await h.render(Page, { ...rosterProps, students: [...students, { id: 'b', display_name: 'Ben', school_year_level: 'Year 3' }] });
+  assert(reads.filter(r => r.classId === 'roster' && r.ids.length === 1).every(r => !r.isActive()), 'Membership change must stop obsolete history pagination');
+  assert(reads.filter(r => r.classId === 'roster' && r.ids.length === 2).every(r => r.isActive()));
   await complete('roster', 'Year 3', ['a', 'b']);
   await complete('roster', 'Year 1', ['a']);
   assert(h.document.querySelector('[title="Level 3: 2"]'), 'Older membership cannot overwrite the expanded roster');
@@ -43,11 +47,13 @@ try {
 
   await h.render(Page, { ...props, selectedClass: { id: 'preview-old', name: 'Old live class' } });
   await h.render(Page, { ...props, previewData: { progressByRealm: { number: [{ student_id: 'a', year: 'Year 6', week: 1 }] }, placements: [] } });
+  assert(reads.filter(r => r.classId === 'preview-old').every(r => !r.isActive()), 'Preview replacement must stop live history pagination');
   await complete('preview-old', 'Year 1');
   assert(h.document.querySelector('[title="Level 6: 1"]'), 'Live response cannot overwrite preview');
 
   await h.render(Page, { ...props, selectedClass: { id: 'closed', name: 'Closing class' } });
   await h.render(() => null, {});
+  assert(reads.every(r => !r.isActive()), 'Unmount must invalidate every nested history reader');
   await complete('closed', 'Year 1', undefined, true);
   assert.equal(h.document.body.textContent, '', 'Closed screen stays unmounted');
   console.log('PASS placement races: class/roster changes, stale success/failure/loading, preview and unmount.');

@@ -2952,3 +2952,23 @@ history call. Updated it to require the same scoped assessment read plus `isActi
 field-preservation and scope assertions remain intact. The full `npm run build`
 rerun passed all release audits, compilation (79 seconds), types and page generation.
 No browser navigation or hosted concurrent-load measurement was performed.
+
+## Stop obsolete placement-screen history reads — 4 December 2026
+
+Connected PlacementManager's existing load-scope/version guard to its canonical
+progress loader. Class changes, roster membership changes, preview replacement
+and unmount now invalidate nested history readers rather than only ignoring their
+final results. This reuses the shared cancellation support verified in the preceding
+change; it changes one application call. Placement writes and post-save canonical
+verification retain their existing behaviour and are not cancelled on navigation.
+
+The mounted React regression failed before this connection and now checks old
+readers become inactive on each transition while new class/roster readers remain
+active. Existing stale success/failure/loading, preview, retry, stable-roster and
+complete current-result assertions remain. No database, migration, lesson, visual,
+scoring or saved-data changes. Already-dispatched HTTP requests can still settle;
+no browser or hosted-capacity performance claim is made.
+
+Validation: mounted placement race/loading tests, all 31 critical checks, QA lint,
+targeted test-file lint, typecheck and diff checks passed. Full `npm run build`
+passed release audits, compilation (30.1 seconds), types and page generation.
