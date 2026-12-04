@@ -44,6 +44,12 @@ would be a rule change). Each Runehaven spelling lesson therefore opens with a *
 one screen where Miranda says the sound and shows its letters. It is a reminder, not a lesson,
 and it keeps every realm working on its own.
 
+### Miranda never reads the answer
+
+Miranda reads every instruction aloud in Ground and Level 1. She never reads the word or sound
+being tested, or the item would mark listening instead of reading. In spelling, she says the
+word because hearing it is the task.
+
 ### Shared word bank
 
 There is one list of words, pictures and Miranda recordings for each sound, used by both realms.
@@ -63,7 +69,9 @@ owns stated.
 | LY04 | Reading decodable and authentic texts, fluency, self-correcting, navigating | **Reading Ridge** |
 | LY05 | Comprehension strategies (visualise, predict, connect, summarise, question, monitor, infer) | **Reading Ridge** |
 | LY03 | Text types: imaginative, informative, persuasive; purpose and audience | **Reading Ridge** |
-| LY01 | Texts and their contexts | **Reading Ridge** (Levels 3–8 only, light) |
+| LY01 | Texts and their contexts | **Reading Ridge** (Levels 2–8, light) |
+| 4LA02, 6LA02 | Subjective and objective language, fact and opinion, bias | **Reading Ridge** |
+| 7LA02 | Language used to evaluate texts | **Reading Ridge** |
 | LE01–LE04 (F–6), LE01–LE06 (Year 7), LE01–LE05 (Year 8) | Responding to and examining literature | **Reading Ridge** |
 | LE05 (F–6), LE07 (Year 7), LE06 (Year 8) | Creating literary texts | **Inkwell Wilds** |
 | LA03, LA05 (text structure, navigating texts) | How texts are organised | **Reading Ridge** |
@@ -249,13 +257,13 @@ the real question style.
    language and layers of meaning (6LA02, 6LA08, 8LA02) move to Reading Ridge.
 3. **All our own work.** Every story, passage, word list and picture is RELIQ's own. Nothing is
    copied from Decodables, Twinkl or anyone else; we follow their order of sounds only.
-4. **Ground timing.** Not yet answered. The default is to keep the one-screen sound reminder at
-   the start of each Runehaven spelling lesson.
+4. **Ground timing.** Sean left it to Claude: keep the one-screen sound reminder at the start of
+   each Runehaven spelling lesson in Ground to Level 2. No rule change, and each realm works alone.
 5. **Same rules as maths.** Literacy and maths realms follow one rulebook. Only content, look and
    week count change.
 
 ## 7. Next steps
 
-- Week-by-week tables for Reading Ridge Levels 3–8.
+- Week-by-week plans for both realms, one file per level: [literacy-weeks/](literacy-weeks/).
 - Plan the shared word bank and the list of Miranda recordings (sounds, words, stories).
 - Nothing gets built until Sean approves it.
