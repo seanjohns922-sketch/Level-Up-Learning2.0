@@ -624,6 +624,7 @@ export function Year2LessonEngine({
   lesson,
   onTimedComplete,
   onExit,
+  onFinish,
   renderCompletionCard,
   onPerformanceSummary,
   liveContext,
@@ -640,6 +641,11 @@ export function Year2LessonEngine({
   lesson: Lesson;
   onTimedComplete: () => void;
   onExit: () => void;
+  /**
+   * Leaves the end-of-lesson reflection. Resolves false when the lesson still
+   * is not saved, so the student stays and can try again. Defaults to onExit.
+   */
+  onFinish?: () => boolean | Promise<boolean>;
   renderCompletionCard?: (summary: LessonPerformanceSummary) => ReactNode;
   onPerformanceSummary?: (summary: LessonPerformanceSummary) => void;
   liveContext?: LiveLessonContext;
@@ -1448,9 +1454,14 @@ export function Year2LessonEngine({
           practisedSkills={practisedSkills}
           nextUpLabel={nextUpLabel}
           realmId={realmId}
-          onComplete={() => {
+          onComplete={async () => {
+            if (onFinish) {
+              if (!(await onFinish())) return false;
+            } else {
+              onExit(); // returns to the week page (lesson already finalised)
+            }
             setReflectionDone(true);
-            onExit(); // returns to the week page (lesson already finalised)
+            return true;
           }}
         />
       );

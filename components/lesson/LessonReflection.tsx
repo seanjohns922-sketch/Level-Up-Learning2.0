@@ -52,7 +52,8 @@ type Props = {
     reflectionPrompt?: string;
     reflectionOptions?: string[];
   };
-  onComplete: () => void;
+  /** Resolve false to keep the student here (for example, the lesson has not saved yet). */
+  onComplete: () => void | boolean | Promise<void | boolean>;
 };
 
 function bandFromProps(levelNumber: number | undefined, level: string): "junior" | "senior" {
@@ -285,7 +286,7 @@ export default function LessonReflection({
       accuracy,
       questionsAnswered,
     });
-    onComplete();
+    if ((await onComplete()) === false) setSaving(false);
   }
 
   // ── Junior: visual celebration ──

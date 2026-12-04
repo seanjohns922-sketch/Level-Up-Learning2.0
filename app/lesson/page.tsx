@@ -645,6 +645,16 @@ function LessonPage() {
     // "Back to Week" action (which re-enters this function with the ref set).
   }
 
+  // Leaving the reflection screen. If the end-of-lesson save failed (for
+  // example the Wi-Fi dropped as the timer ran out), retry it first: the
+  // resume snapshot is already cleared, so leaving now would lose the lesson.
+  async function finishLessonAndReturn() {
+    if (!lessonFinalizedRef.current) await completeLesson();
+    if (!lessonFinalizedRef.current) return false;
+    await completeLesson();
+    return true;
+  }
+
   function goBackToProgram() {
     if(isCave7){router.push(!previewMode?getWorld3DReturnPathForLesson({realmId:lessonRealmId,level:year,week,lessonNumber,lessonId:effectiveLessonId})??level7WeekHome:level7WeekHome);return;}
     const realmParam = realmId === "measurement" ? `&realm_id=${encodeURIComponent(realmId)}` : "";
@@ -1191,6 +1201,7 @@ function LessonPage() {
                   isQuestionCompatible={number7QuestionCompatible}
                   onTimedComplete={completeLesson}
                   onExit={goBackToProgram}
+                  onFinish={finishLessonAndReturn}
                   liveContext={liveLessonContext}
                   sessionScopeKey={lessonCompletionActivityKey}
                   realmId={realmId}
