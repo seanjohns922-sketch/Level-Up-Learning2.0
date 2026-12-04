@@ -722,6 +722,15 @@ export default function LoginPage({ searchParams }: { searchParams: LoginSearchP
     // before establishing the student's canonical identity.
     deactivateDemoPreviewMode();
 
+    // An educator or parent still signed in on this browser would be sent instead of
+    // the student's session, and the database would refuse the student's own data.
+    const { error: adultSignOutError } = await supabase.auth.signOut({ scope: "local" });
+    if (!isCurrentAttempt()) return;
+    if (adultSignOutError) {
+      failCurrentAttempt("Another account is signed in on this device. Please refresh and try again.");
+      return;
+    }
+
     // Clear only the incoming student's cache. Other students' scoped records
     // remain isolated and available for their own next login.
     clearScopedProgress(student.student_id);
