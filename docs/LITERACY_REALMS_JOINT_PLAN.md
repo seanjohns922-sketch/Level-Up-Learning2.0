@@ -23,8 +23,8 @@ Companion documents:
 
 | Years | Reading Ridge | Runehaven Peaks | Inkwell Wilds |
 | --- | --- | --- | --- |
-| **Ground to Level 2: learning to read** | Mostly phonics: every new sound is taught here, then blending, reading words and heart words, decodable sentences and stories, and simple story questions. Also Phonics Check practice. | Light grammar and punctuation. Spelling the sounds Reading Ridge has already taught. | Writing |
-| **Level 3 to Level 8: reading to learn** | Fluency, vocabulary in context, comprehension (literal, inferred, evaluative), text types, literature, images in texts. NAPLAN Reading. | Grammar and punctuation get heavier. Spelling through patterns, word parts, Greek and Latin roots. NAPLAN Conventions. | Writing |
+| **Ground to Level 2: learning to read** | Mostly phonics: every new sound is taught here, then blending, reading words and heart words, decodable sentences and stories, and simple story questions. Also Phonics Check practice. | Light grammar and punctuation. Spelling the sounds Reading Ridge has already taught. | A fixed order of weeks: tracing letters as Reading Ridge teaches them, building sentences, retells, recounts, opinions and short reports. No AI. |
+| **Level 3 to Level 8: reading to learn** | Fluency, vocabulary in context, comprehension (literal, inferred, evaluative), text types, literature, images in texts. NAPLAN Reading. | Grammar and punctuation get heavier. Spelling through patterns, word parts, Greek and Latin roots. NAPLAN Conventions. | The child writes one piece (their choice of narrative, persuasive or informative); AI marks it on a rubric; they do only the weeks they need. See [INKWELL_WILDS_PLAN.md](INKWELL_WILDS_PLAN.md). |
 
 ### Rule: teach once, use everywhere
 
@@ -107,16 +107,16 @@ post-tests. For scale, the maths realms run 6 to 12 weeks a level (Number Nexus 
 
 | Level | Reading Ridge | Runehaven Peaks (grammar + spelling) | Inkwell Wilds |
 | --- | --- | --- | --- |
-| Ground | **12** | 8 (4 + 4) | later |
-| Level 1 | **12** | 11 (6 + 5) | later |
-| Level 2 | **12** | 11 (6 + 5) | later |
-| Level 3 | **10** | 12 (8 + 4) | later |
-| Level 4 | **10** | 12 (8 + 4) | later |
-| Level 5 | **10** | 12 (8 + 4) | later |
-| Level 6 | **10** | 11 (8 + 3) | later |
-| Level 7 | **10** | 11 (8 + 3) | later |
-| Level 8 | **10** | 11 (8 + 3) | later |
-| **Total** | **96** | **99** | |
+| Ground | **12** | 8 (4 + 4) | 8 |
+| Level 1 | **12** | 11 (6 + 5) | 9 |
+| Level 2 | **12** | 11 (6 + 5) | 10 |
+| Level 3 | **10** | 12 (8 + 4) | bank of 11 |
+| Level 4 | **10** | 12 (8 + 4) | bank of 11 |
+| Level 5 | **10** | 12 (8 + 4) | bank of 11 |
+| Level 6 | **10** | 11 (8 + 3) | bank of 11 |
+| Level 7 | **10** | 11 (8 + 3) | bank of 11 |
+| Level 8 | **10** | 11 (8 + 3) | bank of 11 |
+| **Total** | **96** | **99** | 27 fixed + 6 banks |
 
 Reading Ridge gets 12 weeks in the early years because that's where the phonics load is. From
 Level 3 it settles at 10.
@@ -268,5 +268,7 @@ the real question style.
 ## 7. Next steps
 
 - Week-by-week plans for both realms, one file per level: [literacy-weeks/](literacy-weeks/).
+- Inkwell Wilds (writing): [INKWELL_WILDS_PLAN.md](INKWELL_WILDS_PLAN.md), with level files in
+  [literacy-weeks/inkwell/](literacy-weeks/inkwell/). Sean approves all three literacy realms together.
 - Plan the shared word bank and the list of Miranda recordings (sounds, words, stories).
 - Nothing gets built until Sean approves it.

@@ -17,6 +17,9 @@ Where a level file and the joint plan disagree, the joint plan wins.
 | [Level 8](level-8.md) | Year 8 | 10 | 11 (8 + 3) | Layers of meaning in Reading Ridge. |
 | **Total** | | **96** | **99** | |
 
+Inkwell Wilds (writing) has its own files, one per level, in [inkwell/](inkwell/). Its rules are
+in [../INKWELL_WILDS_PLAN.md](../INKWELL_WILDS_PLAN.md).
+
 Each file has: running order (both realms side by side), Reading Ridge week by week with the
 passages needed, Runehaven week by week, tests, Miranda recordings, and checks.
 
