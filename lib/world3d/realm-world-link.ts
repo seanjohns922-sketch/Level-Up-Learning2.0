@@ -8,6 +8,16 @@ export type RealmNextStep =
   | { kind: "complete"; buttonLabel: string }
   | { kind: "other"; buttonLabel: string };
 
+/**
+ * Which way an explorer back from a lesson faces on a north–south street: up it (yaw 0, towards -z)
+ * unless the goal lies more than `margin` down it. Facing a goal straight across the city blocks
+ * would put the follow camera behind the explorer inside buildings and gates; along the street it
+ * stays on open ground.
+ */
+export function streetFacing(fromZ: number, goalZ: number | undefined, margin: number) {
+  return goalZ !== undefined && goalZ > fromZ + margin ? Math.PI : 0;
+}
+
 export function describeNextStep(nextActivity: RealmWorldState["nextActivity"], currentWeek: number): RealmNextStep {
   const { label, route } = nextActivity;
   const path = route.split("?")[0];

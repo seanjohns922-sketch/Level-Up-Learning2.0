@@ -9,6 +9,20 @@ export function hash01(i: number, salt = 311.7) {
   return x - Math.floor(x);
 }
 
+/**
+ * Remembers a pure builder's result for the life of the page, keyed by its first argument (any
+ * further arguments must follow from the first), so a world mounted again (back from a lesson, or
+ * a level revisited) reuses its terrain and placements instead of working them out again. A
+ * geometry kept this way may still be disposed on unmount: three uploads it again when next drawn.
+ */
+export function rememberBuilds<K, R extends unknown[], V>(build: (key: K, ...rest: R) => V): (key: K, ...rest: R) => V {
+  const built = new Map<K, V>();
+  return (key, ...rest) => {
+    if (!built.has(key)) built.set(key, build(key, ...rest));
+    return built.get(key) as V;
+  };
+}
+
 /** A texture painted with the 2D canvas API. */
 export function canvasTexture(width: number, height: number, draw: (g: CanvasRenderingContext2D, w: number, h: number) => void, { repeat, anisotropy = 4 }: { repeat?: [number, number]; anisotropy?: number } = {}) {
   const canvas = document.createElement("canvas");

@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 
 // The rebuilt realm worlds open lessons through one shared link. These checks pin
 // what the big start button says and where a student comes back to.
-const { describeNextStep, districtWeekNodes, returnDistrict, weekNodeAction, weeksCleared, worldReturnHref } = await import("../lib/world3d/realm-world-link.ts");
+const { describeNextStep, districtWeekNodes, returnDistrict, streetFacing, weekNodeAction, weeksCleared, worldReturnHref } = await import("../lib/world3d/realm-world-link.ts");
 const { isRealmWorldsV2Enabled } = await import("../lib/world3d/realm-worlds-v2.ts");
 
 const next = (label, route = "/lesson?x=1") => describeNextStep({ label, route, gateId: "g", spawnPointId: "s" }, 4);
@@ -174,5 +174,31 @@ const pulled = pullCameraIn(head, new THREE.Vector3(0, 2, -13), [], posts);
 assert.ok(pulled.z > -4 && pulled.z < -1.5, "The camera stops in front of the tree, not inside it");
 const statWorld = await readFile(new URL("../components/world3d/statistica-v2/StatisticaAdventureWorld.tsx", import.meta.url), "utf8");
 assert.match(statWorld, /cameraPosts=\{plan\.cameraPosts\}/, "Statistica's follow camera stays out of its trees");
+
+// Back from a lesson on a grid city's street, the explorer faces along the street (so the camera stays on it).
+assert.equal(streetFacing(-32, -64, 12), 0, "A goal further up the street: face up it");
+assert.equal(streetFacing(-32, -32, 12), 0, "A goal beside you: face up the street");
+assert.equal(streetFacing(-64, -32, 12), Math.PI, "A goal back down the street: face down it");
+assert.equal(streetFacing(-64, undefined, 12), 0, "No goal: face up the street");
+const [nexusWorld, peaksWorld] = await Promise.all(["nexus-v2/NumberNexusAdventureWorld", "patternpeaks-v2/PatternPeaksAdventureWorld"].map((name) => readFile(new URL(`../components/world3d/${name}.tsx`, import.meta.url), "utf8")));
+assert.match(nexusWorld, /yaw: streetFacing\(position\[2\], wayTarget\(goal\)\?\.at\[2\], P \/ 2\)/, "Number Nexus returns face along the street");
+assert.match(peaksWorld, /progress\.target === index \|\| progress\.target < 0 \? DISTRICTS\[index\]\.entrance : wayOut\(index\)/, "Pattern Peaks returns face the arch or down its route");
+
+// Pure builders are remembered per key (first argument) for the life of the page.
+const { rememberBuilds } = await import("../components/world3d/three-build-utils.ts");
+let builds = 0;
+const remembered = rememberBuilds((key, extra) => { builds += 1; return { key, extra }; });
+const firstBuild = remembered("a", 1);
+assert.equal(remembered("a", 2), firstBuild, "A remembered build is reused for the same key");
+remembered("b", 1);
+assert.equal(builds, 2, "Each key is built once");
+
+// Every realm world warms its shaders behind the loading veil, which waits for that and for smooth frames.
+const [veil, rendering] = await Promise.all(["WorldLoadingVeil", "WorldRendering"].map((name) => readFile(new URL(`../components/world3d/${name}.tsx`, import.meta.url), "utf8")));
+assert.match(rendering, /<WorldAdaptiveResolution \/>\s*<WorldShaderWarmup offscreen \/>/, "WorldPostEffects warms the world's shaders for its offscreen buffer");
+assert.match(rendering, /const release = holdWorldVeil\(\);[^]*?compileAsync\(scene, camera\)[^]*?finally\(release\)/, "The shader warm-up holds the veil until compiled");
+assert.match(veil, /const loaded = !active && progress >= 100 && !held;/, "The veil waits for assets and every hold");
+assert.match(veil, /afterSmoothFrames\(SETTLED_FRAMES, \(\) => setDone\(true\)\)/, "The veil lifts only after smooth frames");
+assert.match(veil, /const cap = window\.setTimeout\(\(\) => setDone\(true\), Math\.max\(0, MAX_MS - elapsed\)\);/, "The veil can never trap a student past MAX_MS");
 
 console.log("Realm world link audit passed.");

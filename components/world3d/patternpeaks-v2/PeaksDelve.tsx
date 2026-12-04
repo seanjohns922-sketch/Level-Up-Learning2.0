@@ -11,32 +11,34 @@
 //   channels, high ledges with doors cut into the walls, and a bridge on a column rising out of the chasm.
 import { useEffect, useMemo } from "react";
 import * as THREE from "three";
-import { hash01 } from "@/components/world3d/three-build-utils";
+import { hash01, rememberBuilds } from "@/components/world3d/three-build-utils";
 import { Bake, Baked, DELVE_U, M4, groundTint, MOODS, makeTerrainMaterial, scaleUV, uvBox, usePeaksMats } from "./PeaksKit";
 import { Sparks } from "./PeaksLife";
 import { addBeam, addBrazier, addCrystalVein, addHangingLantern, addRailing, addScaffold, framer } from "./peaksBuild";
 import { APPROACH, CHASM, HALL, PP, type GateStyle, type Spec, type V3 } from "./peaksLayout";
 import { BEAM_Y, BRAZIER_Z, FACE_Z, GATE_ROOF, LANTERN_X, PILLAR_X, PILLAR_Z, TIER, WALL_FIRE_Z, capGeometry, delveTexture, pillarSize } from "./peaksDelveMap";
 
+/** A level's roof caps, built once per door style, their tops tinted like the mountain round them (grass, ash, alpine meadow) so they blend in. */
+const tintedCaps = rememberBuilds((gate: GateStyle) => {
+  const g = capGeometry(gate), p = g.attributes.position as THREE.BufferAttribute, col = g.attributes.color as THREE.BufferAttribute, c = new THREE.Color();
+  for (let i = 0; i < p.count; i++) { groundTint(p.getX(i), p.getZ(i), p.getY(i), c); col.setXYZ(i, c.r, c.g, c.b); }
+  return g;
+});
+
 export function RoofCaps({ spec }: { spec: Spec }) {
   const m = usePeaksMats();
-  const geo = useMemo(() => {
-    // Tint the tops like the mountain around them (grass, ash, alpine meadow), so they blend in.
-    const g = capGeometry(spec.gate), p = g.attributes.position as THREE.BufferAttribute, col = g.attributes.color as THREE.BufferAttribute, c = new THREE.Color();
-    for (let i = 0; i < p.count; i++) { groundTint(p.getX(i), p.getZ(i), p.getY(i), c); col.setXYZ(i, c.r, c.g, c.b); }
-    return g;
-  }, [spec.gate]);
+  const geo = useMemo(() => tintedCaps(spec.gate), [spec.gate]);
   useEffect(() => () => geo.dispose(), [geo]);
   const mat = useMemo(() => { const t = makeTerrainMaterial(m, MOODS[spec.sky].snowLine); t.side = THREE.DoubleSide; return t; }, [m, spec.sky]);
   useEffect(() => () => mat.dispose(), [mat]);
   return <mesh geometry={geo} material={mat} />;
 }
 
-const DELVE_CACHE = new Map<string, THREE.DataTexture>();
+/** Each level's delve map, painted once. */
+const delveMap = rememberBuilds(delveTexture);
 /** Points every lit material at this level's delve map. */
 export function useDelve(spec: Spec) {
-  const key = `${spec.gate}|${spec.channels}|${spec.finale}`;
-  const tex = useMemo(() => { let t = DELVE_CACHE.get(key); if (!t) { t = delveTexture(spec); DELVE_CACHE.set(key, t); } return t; }, [key, spec]);
+  const tex = useMemo(() => delveMap(spec), [spec]);
   useEffect(() => { DELVE_U.tDelve.value = tex; }, [tex]);
 }
 

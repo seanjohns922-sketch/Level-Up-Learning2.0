@@ -3,7 +3,7 @@
 // - The roof caps' geometry.
 // - The delve map texture the lit materials read (how deep inside, ceiling, floor, fire light).
 import * as THREE from "three";
-import { APPROACH, CARVES, CHASM, FORGE_HEART, carveAt, heightAt, type Carve, type GateStyle, type Spec } from "./peaksLayout";
+import { APPROACH, CARVES, CHASM, FORGE_HEART, carveAt, carveDistanceBound, heightAt, withinCarve, type Carve, type GateStyle, type Spec } from "./peaksLayout";
 
 /** The ground plan the delve map covers (1 texel = 1 m). */
 export const DELVE_BOUNDS = { minX: -112, minZ: -262, w: 224, d: 256 };
@@ -23,9 +23,13 @@ type Spot = { kind: "rock" | "open" | "roofed"; ceil: number; floor: number };
 /** Classifies a spot: open air (a carve open to the sky), inside the mountain (within `margin` of a roofed
  *  carve), or solid rock. */
 function spotAt(x: number, z: number, gate: GateStyle, margin: number): Spot {
-  if (OPEN.some((c) => carveAt(c, x, z).d < 0)) return { kind: "open", ceil: 0, floor: heightAt(x, z) };
+  if (OPEN.some((c) => withinCarve(c, x, z, 0))) return { kind: "open", ceil: 0, floor: heightAt(x, z) };
   let best: Carve | null = null, bd = Infinity, by = 0;
-  for (const c of ROOFED) { const r = carveAt(c, x, z); if (r.d < bd) { bd = r.d; best = c; by = r.y; } }
+  for (const c of ROOFED) {
+    // A carve surely further than the margin can't be the one that counts (beyond the margin it is all rock).
+    if (carveDistanceBound(c, x, z) > margin) continue;
+    const r = carveAt(c, x, z); if (r.d < bd) { bd = r.d; best = c; by = r.y; }
+  }
   if (!best || bd > margin) return { kind: "rock", ceil: 0, floor: 0 };
   const floor = best.id === "gate" ? APPROACH.top : heightAt(x, z);
   return { kind: "roofed", ceil: ceilingOf(best, by, gate), floor };
@@ -36,6 +40,8 @@ function spotAt(x: number, z: number, gate: GateStyle, margin: number): Spot {
 /** Rock plugs closing the cuts the door passage and the cart tunnel make through the mountain face. */
 const PLUG_BACK = -22;
 const PLUGS = [{ id: "gate", x0: -10.2, x1: 10.2, base: 0 }, { id: "cart", x0: -27.8, x1: -20.2, base: 6.5 }];
+/** Past this distance from a roofed space a cap's top sinks its full depth under the surface. */
+const ROOF_BLEND = 1.6;
 const CAP = { minX: -104, maxX: 104, minZ: -256, maxZ: -10, cell: 2, margin: 3.2 };
 /** One mesh of rock ceilings: per 2 m cell a flat underside at the ceiling, a top that follows the mountain's
  *  surface, and walls wherever two ceilings meet or the cap ends. */
@@ -55,7 +61,8 @@ export function capGeometry(gate: GateStyle) {
   const top = (x: number, z: number, min: number) => {
     const k = `${x}|${z}`; let h = surf.get(k);
     if (h === undefined) {
-      const d = Math.min(...ROOFED.map((c) => carveAt(c, x, z).d));
+      // Only how near the nearest roofed space is within ROOF_BLEND matters (further, the top sinks fully).
+      const d = Math.min(ROOF_BLEND, ...ROOFED.filter((c) => carveDistanceBound(c, x, z) < ROOF_BLEND).map((c) => carveAt(c, x, z).d));
       h = heightAt(x, z, "roofed") - 0.3 - 2.4 * Math.min(1, Math.max(0, (d - 0.4) / 1.2));
       surf.set(k, h);
     }

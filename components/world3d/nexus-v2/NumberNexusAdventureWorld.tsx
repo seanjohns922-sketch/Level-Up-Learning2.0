@@ -9,6 +9,7 @@ import * as THREE from "three";
 import RealmGuide from "@/components/world3d/RealmGuide";
 import { RealmWeekPicker } from "@/components/world3d/realm-v2/RealmWeekPicker";
 import { useRealmWorldLink, type RealmWorldLink } from "@/components/world3d/realm-v2/useRealmWorldLink";
+import { streetFacing } from "@/lib/world3d/realm-world-link";
 import { useRealmArrival } from "@/components/world3d/realm-v2/useRealmArrival";
 import {
   EMPTY_WORLD_MOVE_INPUT,
@@ -27,7 +28,7 @@ import { getNumberNexusWorldState } from "@/lib/world3d/number-nexus-level3-stat
 import type { RealmWorldGateState, RealmWorldState } from "@/lib/world3d/realm-world-state";
 import { POWER_UP_TYPES } from "./NexusCityLife";
 import {
-  FINALE_DISTRICT, GRID_DISTRICTS, GRID_SPAWN, LEVEL_SPECS, NEXUS_LEVELS, NexusLevelCity, TRAIL12, WEEKS,
+  FINALE_DISTRICT, GRID_DISTRICTS, GRID_SPAWN, LEVEL_SPECS, NEXUS_LEVELS, NexusLevelCity, P, TRAIL12, WEEKS,
   besideGate, gridBounds, gridCameraColumns, gridGate, makeGridPhysics, powerUpSpots, useGridTowers, wayTarget, weeksBannerLabel,
   type CityProgress, type NexusLevel, type WayGoal,
 } from "./NexusGridCity";
@@ -93,8 +94,9 @@ function cityProgress(link: RealmWorldLink, goal: WayGoal | null, standAt: numbe
 }
 
 /**
- * Where the explorer starts: beside the gate they left from (facing the next goal), or at the
- * plaza's south edge in the lane that leads to the next goal, so the first steps miss the monument.
+ * Where the explorer starts: on the street beside the gate they left from, facing along it towards
+ * the next goal (at the Legend Tower, facing its gate from the boulevard's lane, the camera behind), or
+ * at the plaza's south edge in the lane that leads to the next goal, so the first steps miss the monument.
  */
 function startPose(arrivedFromId: string | null, goal: WayGoal | null) {
   const index = GRID_DISTRICTS.findIndex((grid) => grid.id === arrivedFromId);
@@ -103,8 +105,9 @@ function startPose(arrivedFromId: string | null, goal: WayGoal | null) {
     return { position: [lane, GRID_SPAWN[1], GRID_SPAWN[2]] as V3, yaw: 0 };
   }
   const position = besideGate(index);
-  const look = wayTarget(goal)?.at ?? gridGate(index).at;
-  return { position, yaw: Math.atan2(-(look[0] - position[0]), -(look[2] - position[2])) };
+  // The boulevard's middle has the tower gate's posts: stand in the lane, as at the plaza.
+  if (index === FINALE_DISTRICT) return { position: [SPAWN_LANE_X, position[1], position[2]] as V3, yaw: 0 };
+  return { position, yaw: streetFacing(position[2], wayTarget(goal)?.at[2], P / 2) };
 }
 
 const HUNT_KEY_PREFIX = "reliq:realm-hunt:v1:number:";

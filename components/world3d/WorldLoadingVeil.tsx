@@ -1,22 +1,55 @@
 "use client";
 
 import { useProgress } from "@react-three/drei";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { RELIQ_LETTERS_PATH, RELIQ_Q_PATH } from "@/lib/brand-reliq-logo-paths";
 
 const STUDENT_VIOLET = "#C94DF2";
 // Long enough for the first textures to arrive; never longer, so a slow asset can't trap a student.
 const MIN_MS = 600;
 const MAX_MS = 9000;
+/**
+ * Once loaded, the veil waits for this many smooth frames in a row before it lifts, so the first
+ * draws (and anything still being built) stall behind it rather than in front of the student.
+ * A frame counts as smooth when it follows the last within SMOOTH_FRAME_MS.
+ */
+const SETTLED_FRAMES = 5;
+const SMOOTH_FRAME_MS = 200;
 
 // Whether the world can be seen yet, for moments that should start when it shows (the arrival flyover).
 let veilUp = false;
 /** False while a loading veil still covers the world. */
 export const isWorldVisible = () => !veilUp;
 
-/** Covers a 3D world until its textures and models have loaded, so students never see it half-built. */
+// Work a world still has to finish before it can be shown (such as warming its shaders).
+let holds = 0;
+const holdListeners = new Set<() => void>();
+const setHolds = (next: number) => { holds = next; holdListeners.forEach((listener) => listener()); };
+const subscribeHolds = (listener: () => void) => { holdListeners.add(listener); return () => { holdListeners.delete(listener); }; };
+const readHolds = () => holds;
+/** Keeps any loading veil up until the returned release is called (calling it again does nothing). */
+export function holdWorldVeil() {
+  setHolds(holds + 1);
+  let held = true;
+  return () => { if (held) { held = false; setHolds(holds - 1); } };
+}
+
+/** Calls onSettled once `count` animation frames in a row have each arrived within SMOOTH_FRAME_MS of the last. */
+function afterSmoothFrames(count: number, onSettled: () => void) {
+  let smooth = 0, last = performance.now(), frame = 0;
+  const tick = (now: number) => {
+    smooth = now - last <= SMOOTH_FRAME_MS ? smooth + 1 : 0;
+    last = now;
+    if (smooth >= count) onSettled(); else frame = requestAnimationFrame(tick);
+  };
+  frame = requestAnimationFrame(tick);
+  return () => cancelAnimationFrame(frame);
+}
+
+/** Covers a 3D world until its textures and models have loaded and its first frames run smoothly, so students never see it half-built. */
 export function WorldLoadingVeil({ label = "Loading your world" }: { label?: string }) {
   const { active, progress } = useProgress();
+  const held = useSyncExternalStore(subscribeHolds, readHolds, () => 0) > 0;
   const [start] = useState(() => Date.now());
   const [done, setDone] = useState(false);
   const [gone, setGone] = useState(false);
@@ -24,13 +57,14 @@ export function WorldLoadingVeil({ label = "Loading your world" }: { label?: str
   useEffect(() => {
     if (done) return;
     const elapsed = Date.now() - start;
-    if (!active && progress >= 100 && elapsed >= MIN_MS) {
-      const finish = window.setTimeout(() => setDone(true), 0);
-      return () => window.clearTimeout(finish);
-    }
-    const wait = window.setTimeout(() => setDone(true), Math.max(0, (!active && progress >= 100 ? MIN_MS : MAX_MS) - elapsed));
-    return () => window.clearTimeout(wait);
-  }, [active, progress, done, start]);
+    const loaded = !active && progress >= 100 && !held;
+    // The cap applies to everything, so a slow asset or a stuck world can never trap a student.
+    const cap = window.setTimeout(() => setDone(true), Math.max(0, MAX_MS - elapsed));
+    if (!loaded) return () => window.clearTimeout(cap);
+    let stopFrames = () => {};
+    const settle = window.setTimeout(() => { stopFrames = afterSmoothFrames(SETTLED_FRAMES, () => setDone(true)); }, Math.max(0, MIN_MS - elapsed));
+    return () => { window.clearTimeout(cap); window.clearTimeout(settle); stopFrames(); };
+  }, [active, progress, held, done, start]);
 
   useEffect(() => {
     veilUp = !done;

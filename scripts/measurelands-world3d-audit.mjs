@@ -44,6 +44,10 @@ assert.doesNotMatch(adventure, /searchParams|useSearchParams|get\("(?:weeks|vict
 assert.doesNotMatch(adventure, /final battle|MOCKUP|mockup/i, "Rebuilt Measurelands must not carry mockup or battle wording");
 assert.doesNotMatch(adventure, /saveRealmLessonAttempt|saveRealmAssessment|saveStudentProgressState|markLessonComplete|markQuizComplete|supabase/, "Rebuilt Measurelands must not write learning state");
 assert.match(town, /MEASURELANDS_LEVEL_3_DISTRICTS\.map/, "Rebuilt Measurelands districts must come from the real district definitions");
+// Start views: the follow camera (13 m back) must sit on open ground behind the explorer.
+assert.match(town, /export const SPAWN: V3 = \[0, 0\.75, 1 \* P \+ 13\];/, "New arrivals start just outside the welcome arch, the camera short of the south park");
+assert.match(town, /this\.cameraColumns\.push\(\{ x: cx, z: cz, w: BANDSTAND_ROOF_R \* 2/, "A park bandstand stops the follow camera");
+assert.match(adventure, /yaw: streetFacing\(position\[2\], goal\?\.at\[2\], HALF\)/, "Back from a lesson the explorer faces along the street, so the camera stays on it");
 
 const districts = [
   ["ruler-district", "Ruler District", "weeks: [1, 2]"],

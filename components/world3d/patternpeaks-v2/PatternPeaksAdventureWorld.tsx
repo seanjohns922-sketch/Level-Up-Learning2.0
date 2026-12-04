@@ -29,7 +29,6 @@ import {
   LOST_TILES,
   ROUTE,
   SPAWN,
-  TARGETS,
   progressFromWorld,
   toPeaksLevel,
   type V3,
@@ -55,11 +54,17 @@ function yawTowards(from: V3, to: V3) {
   return Math.atan2(from[0] - to[0], from[2] - to[2]);
 }
 
+/** The point on a district's route just before its arch: the way back out of the district. */
+function wayOut(index: number): V3 {
+  const route = ROUTE[index];
+  const [ax, az] = route[route.length - 2];
+  return [ax, SPAWN[1], az];
+}
+
 /** Where a student returning from one of a district's lessons appears: on the path a few steps before its arch. */
 function besideGate(index: number): V3 {
   const [ex, , ez] = DISTRICTS[index].entrance;
-  const route = ROUTE[index];
-  const [ax, az] = route[route.length - 2];
+  const [ax, , az] = wayOut(index);
   const length = Math.hypot(ax - ex, az - ez) || 1;
   return [ex + ((ax - ex) / length) * 6, SPAWN[1], ez + ((az - ez) / length) * 6];
 }
@@ -106,12 +111,14 @@ export default function PatternPeaksAdventureWorld({ level, preview }: { level: 
     { id: FORGE_ID, position: FORGE_ENTRANCE, distance: GATE_REACH },
   ], []);
 
-  // Chosen once on arrival: beside the gate the student came back through, facing where to go next.
+  // Chosen once on arrival: beside the gate the student came back through, facing its arch when this
+  // district is still the goal, otherwise down its route, the way to every other goal. (Facing another
+  // goal straight on would put the follow camera behind the explorer inside the mountain.)
   const [start] = useState(() => {
     const index = DISTRICTS.findIndex((district) => district.id === arrivedFrom?.id);
     if (index < 0) return { at: SPAWN, yaw: 0 };
     const at = besideGate(index);
-    const goal = progress.target >= 0 ? TARGETS[progress.target].at : DISTRICTS[index].entrance;
+    const goal = progress.target === index || progress.target < 0 ? DISTRICTS[index].entrance : wayOut(index);
     return { at, yaw: yawTowards(at, goal) };
   });
   const playerRef = useRef({ x: start.at[0], z: start.at[2] });

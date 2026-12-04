@@ -41,11 +41,22 @@ export const PP = {
 /* ───────────── Noise ───────────── */
 
 export function smooth(a: number, b: number, x: number) { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }
+/** The noise lattice's corner values (hash01 of a whole number), kept as they are first read. Building a
+ *  world reads millions of them, and a table lookup is far cheaper than hash01's sine. Same numbers. */
+const LATTICE_SIZE = 1 << 19, LATTICE_MID = LATTICE_SIZE >> 1;
+let lattice: Float64Array | null = null;
+function latticeValue(n: number) {
+  const i = n + LATTICE_MID;
+  if (i < 0 || i >= LATTICE_SIZE) return hash01(n, 9.17);
+  const table = lattice ??= new Float64Array(LATTICE_SIZE).fill(NaN);
+  const v = table[i];
+  return v === v ? v : (table[i] = hash01(n, 9.17));
+}
 function vnoise(x: number, z: number) {
   const xi = Math.floor(x), zi = Math.floor(z), xf = x - xi, zf = z - zi;
-  const h = (a: number, b: number) => hash01(a * 157 + b * 311, 9.17);
+  const n = xi * 157 + zi * 311;
   const u = xf * xf * (3 - 2 * xf), v = zf * zf * (3 - 2 * zf);
-  const a = h(xi, zi), b = h(xi + 1, zi), c = h(xi, zi + 1), d = h(xi + 1, zi + 1);
+  const a = latticeValue(n), b = latticeValue(n + 157), c = latticeValue(n + 311), d = latticeValue(n + 468);
   return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
 }
 export function fbm(x: number, z: number, oct = 4) {
@@ -112,13 +123,18 @@ function segT(px: number, pz: number, a: V2, b: V2) {
   return l2 ? Math.max(0, Math.min(1, ((px - a[0]) * dx + (pz - a[1]) * dz) / l2)) : 0;
 }
 
+/** A carve's plain signed distance: its outline before the ragged edge and fluting are added. */
+function outlineDistance(c: Carve, x: number, z: number) {
+  return c.kind === "cap" ? distToSegment(x, z, c.a, c.b) - c.r : sdBox(x, z, c.c, c.hx, c.hz, c.round);
+}
+
 /** Signed distance (negative inside) and floor height of one carve. */
 export function carveAt(c: Carve, x: number, z: number): { d: number; y: number } {
   if (c.kind === "cap") {
     const t = segT(x, z, c.a, c.b);
-    return { d: distToSegment(x, z, c.a, c.b) - c.r, y: c.ya + (c.yb - c.ya) * t };
+    return { d: outlineDistance(c, x, z), y: c.ya + (c.yb - c.ya) * t };
   }
-  let d = sdBox(x, z, c.c, c.hx, c.hz, c.round);
+  let d = outlineDistance(c, x, z);
   if (c.noise) {
     // The valley keeps straight cliffs in the north (homes and gate); only its southern half is ragged.
     const w = c.id === "valley" ? smooth(64, 92, z) : 1;
@@ -140,6 +156,43 @@ function wallProfile(d: number, cliff: number, x: number, z: number, k = 14) {
   return cliff + (d - edge) * (1.25 + fbm(x / 30, z / 30, 2) * 0.9);
 }
 
+/* How low a carve could possibly bring the ground at a point, from its plain outline alone. heightAt
+   skips the costly noise for any carve that cannot undercut the height it already has: the noise only
+   ever nudges a carve within these bounds, so the landscape is exactly the same, just found sooner. */
+/** The most the ragged edge ((fbm - 0.5) * 16 * noise, fbm never below 0) and the valley's fluting can pull a carve's edge outwards. */
+const reach = (c: Carve) => (c.noise ? 0.5 * 16 * c.noise : 0) + (c.id === "valley" ? 2.2 : 0);
+/** The lowest a carve's floor sits (floorShape's ripples are at most 0.35 down, plus the valley's slope). */
+const lowestFloor = (c: Carve) => (c.kind === "cap" ? Math.min(c.ya, c.yb) : c.y) - 0.35;
+/** Each carve's footprint as a box (its outline lies inside it), for a distance bound without square roots. */
+const footprint = (c: Carve) => c.kind === "cap"
+  ? { minX: Math.min(c.a[0], c.b[0]) - c.r, maxX: Math.max(c.a[0], c.b[0]) + c.r, minZ: Math.min(c.a[1], c.b[1]) - c.r, maxZ: Math.max(c.a[1], c.b[1]) + c.r }
+  : { minX: c.c[0] - c.hx, maxX: c.c[0] + c.hx, minZ: c.c[1] - c.hz, maxZ: c.c[1] + c.hz };
+const CARVE_BOUNDS = CARVES.map((c) => ({ reach: reach(c), floor: lowestFloor(c), ...footprint(c) }));
+/** The least wallProfile can be `d` from a carve (its cliff is never under c.cliff; its hillside never gentler than 1.25). */
+function lowestWall(c: Carve, d: number) {
+  if (d <= 0) return 0;
+  if (c.roof) return d * 90;
+  const edge = c.cliff / 14;
+  return d < edge ? d * 14 : c.cliff + (d - edge) * 1.25;
+}
+/** Leaves room for rounding, so a skipped carve is always clearly above the height so far. */
+const BOUND_SLACK = 1e-6;
+
+/** The least carveAt(c, x, z).d can be, from the plain outline alone (cheap: no noise). */
+export const carveDistanceBound = (c: Carve, x: number, z: number) => outlineDistance(c, x, z) - reach(c) - BOUND_SLACK;
+
+/** Whether a point lies less than `margin` from a carve (carveAt(c, x, z).d < margin), working out the
+ *  ragged edge only when the plain outline leaves it in doubt. */
+export function withinCarve(c: Carve, x: number, z: number, margin: number) {
+  const outline = outlineDistance(c, x, z);
+  if (outline - reach(c) >= margin + BOUND_SLACK) return false;
+  // The ragged edge pushes a carve's edge in by at most (0.875 - 0.5) * 16 * noise; the fluting only pulls it out.
+  if (outline + (c.noise ? 6 * c.noise : 0) < margin - BOUND_SLACK) return true;
+  return carveAt(c, x, z).d < margin;
+}
+/** Whether a point lies less than `margin` from any carve. */
+export const withinCarves = (x: number, z: number, margin: number) => CARVES.some((c) => withinCarve(c, x, z, margin));
+
 /** The mountain itself, before anything is carved out of it. */
 export function mountainAt(x: number, z: number) {
   const n = fbm(x / 80 + 11, z / 80 - 4, 4), ridge = 1 - Math.abs(fbm(x / 140 - 7, z / 140 + 3, 4) * 2 - 1);
@@ -160,7 +213,10 @@ export const MOUNDS: [number, number, number, number][] = [[-22, 90, 9, 7.5], [-
 function moundAt(x: number, z: number) {
   let h = 0;
   for (const [mx, mz, r, mh] of MOUNDS) {
-    const d = Math.hypot(x - mx, z - mz) / (r * (0.92 + fbm(x / 6 + mx, z / 6, 2) * 0.16));
+    // The knoll's ragged rim reaches at most 1.04 r (2-octave fbm stays under 0.75): beyond it, nothing.
+    const dx = x - mx, dz = z - mz, rim = r * 1.05;
+    if (dx * dx + dz * dz > rim * rim) continue;
+    const d = Math.hypot(dx, dz) / (r * (0.92 + fbm(x / 6 + mx, z / 6, 2) * 0.16));
     if (d < 1) h = Math.max(h, mh * (1 - smooth(0.72, 1, d)) * (0.85 + 0.15 * (1 - d * d)));
   }
   return h;
@@ -179,8 +235,15 @@ function floorShape(c: Carve, x: number, z: number, y: number) {
 export function heightAt(x: number, z: number, skip?: string) {
   let h = mountainAt(x, z);
   const solid = skip === "roofed";
-  for (const c of CARVES) {
+  for (let k = 0; k < CARVES.length; k++) {
+    const c = CARVES[k];
     if (c.id === skip || (solid && c.roof)) continue;
+    const b = CARVE_BOUNDS[k], floor = b.floor - Math.max(0, z - 62) * 0.045;
+    // Cheapest first: how far outside the carve's footprint box the point is (never more than the true distance).
+    const gap = Math.max(b.minX - x, x - b.maxX, b.minZ - z, z - b.maxZ) - b.reach;
+    if (gap > 60 + BOUND_SLACK || floor + lowestWall(c, gap) - BOUND_SLACK >= h) continue;
+    const near = outlineDistance(c, x, z) - b.reach;
+    if (near > 60 + BOUND_SLACK || floor + lowestWall(c, near) - BOUND_SLACK >= h) continue;
     const { d, y } = carveAt(c, x, z);
     if (d > 60) continue;
     // Spaces inside the mountain have sheer walls right up to the surface (the roof caps close them over).

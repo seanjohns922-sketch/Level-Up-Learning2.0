@@ -11,7 +11,7 @@ import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
-import { canvasTexture, hash01 } from "@/components/world3d/three-build-utils";
+import { canvasTexture, hash01, rememberBuilds } from "@/components/world3d/three-build-utils";
 import { softDotTexture } from "@/components/world3d/VolcanicKit";
 import { DELVE_BOUNDS } from "./peaksDelveMap";
 import { CHASM, HALL, PP, RIVER, RIVER_HALF, distToPolyline, fbm, heightAt, type SkyMood, type V3 } from "./peaksLayout";
@@ -733,12 +733,14 @@ export function makeTerrainMaterial(m: PeaksMats, snowLine: number) {
   return mat;
 }
 
+/** The landscape is the same every year: a detailed core and the coarse ranges round it, each built once. */
+const terrainPatch = rememberBuilds((patch: "core" | "outer") => (patch === "core"
+  ? terrainGeometry(210, 384, -2, -64, 175, 320)
+  : terrainGeometry(1500, 1500, 0, -60, 110, 110, { minX: -105, maxX: 101, minZ: -254, maxZ: 126 })));
+
 export function PeaksTerrain({ mood }: { mood: SkyMood }) {
   const m = usePeaksMats();
-  const geos = useMemo(() => ({
-    core: terrainGeometry(210, 384, -2, -64, 175, 320),
-    outer: terrainGeometry(1500, 1500, 0, -60, 110, 110, { minX: -105, maxX: 101, minZ: -254, maxZ: 126 }),
-  }), []);
+  const geos = useMemo(() => ({ core: terrainPatch("core"), outer: terrainPatch("outer") }), []);
   useEffect(() => () => { geos.core.dispose(); geos.outer.dispose(); }, [geos]);
   const mat = useMemo(() => makeTerrainMaterial(m, MOODS[mood].snowLine), [m, mood]);
   useEffect(() => () => mat.dispose(), [mat]);

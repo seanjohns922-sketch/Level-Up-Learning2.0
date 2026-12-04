@@ -10,7 +10,7 @@ import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import type { CameraColumn } from "@/components/world3d/CameraObstacle";
 import StrongholdSeal from "@/components/world3d/StrongholdSeal";
-import { hash01 } from "@/components/world3d/three-build-utils";
+import { hash01, rememberBuilds } from "@/components/world3d/three-build-utils";
 import { FogGuardian } from "@/components/world3d/nexus-v2/NexusWorlds";
 import { Bake, Baked, Birds, DistantPeaks, M4, MOODS, MistSea, PeaksLights, PeaksSky, PeaksTerrain, Snowfall, scaleUV, uvBox, usePeaksMats, useFlowingTextures } from "./PeaksKit";
 import {
@@ -24,7 +24,7 @@ import { BRAZIER_Z, PILLAR_X, PILLAR_Z, doorObstacles, pillarSize } from "./peak
 import { Dust, Fireflies, FogWisps, GlowRoute, LightShafts, LostTiles, MineCarts, River, Smoke, Sparks, Townsfolk, railDeck } from "./PeaksLife";
 import {
   BRIDGES, CARVES, CHASM, DISTRICTS, FORGE_ENTRANCE, FORGE_HEART, HALL, LEVEL_SPECS, MOUNDS, PP, RAILS, ROADS, TARGETS, WEEKS,
-  carveAt, distToPolyline, heightAt, isSteep, walkHeight, type PeaksLevel, type PeaksProgress, type Spec, type V2, type V3,
+  carveAt, distToPolyline, heightAt, isSteep, walkHeight, withinCarves, type PeaksLevel, type PeaksProgress, type Spec, type V2, type V3,
 } from "./peaksLayout";
 
 /* ───────────── Where the homes go: doors cut into the cliffs ───────────── */
@@ -73,7 +73,9 @@ function homeSlots(spec: Spec): Slot[] {
   }
   return s;
 }
-export function planHomes(spec: Spec): Home[] {
+/** A level's homes, planned once per level (the same array every time, so what is built from it can be remembered too). */
+export const planHomes = rememberBuilds(planLevelHomes);
+function planLevelHomes(spec: Spec): Home[] {
   const homes: Home[] = [];
   homeSlots(spec).forEach((sl, k) => {
     if (homes.length >= spec.homes) return;
@@ -131,7 +133,9 @@ const GALLERY_FRAMES: { a: V2; b: V2; half: number }[] = [
   { a: [-34, -151], b: [-48, -169], half: 5.4 },
 ];
 
-function buildWorld(spec: Spec, homes: Home[]) {
+/** A level's static world, baked once per level (its homes follow from its spec). */
+const buildWorld = rememberBuilds(bakeWorld);
+function bakeWorld(spec: Spec, homes: Home[]) {
   const b = new Bake();
   const glow: V3[] = [], smoke: V3[] = [], sparks: V3[] = [], flags: V3[] = [], braziers: V3[] = [];
   const stone = spec.pillars !== "timber";
@@ -253,31 +257,37 @@ function Instanced({ geo, mat, items }: { geo: THREE.BufferGeometry; mat: THREE.
   }, [items]);
   return items.length ? <instancedMesh ref={ref} args={[geo, mat, items.length]} /> : null;
 }
+
+/** Where a level's pines, boulders, grass and flowers go: placed once per level. */
+const natureFor = rememberBuilds(placeNature);
+function placeNature(spec: Spec) {
+  const pines: Inst[] = [], rocks: Inst[] = [], tufts: Inst[] = [], flowers: Inst[] = [];
+  const roads = ROADS.flatMap((r) => r.pts);
+  for (let k = 0; k < 30000 && pines.length < (spec.sky === "stars" ? 520 : 760); k++) {
+    const x = (hash01(k, 1) - 0.5) * 260, z = 150 - hash01(k, 2) * 420, y = heightAt(x, z);
+    // The cheap tests first: the slope's two extra samples are only needed where a pine could go.
+    if (y < 12 || y > 95 || Math.hypot(x - 34, z + 178) < 16 || withinCarves(x, z, 3)) continue;
+    const dx = heightAt(x + 1, z) - y, dz = heightAt(x, z + 1) - y, slope = Math.hypot(dx, dz);
+    if (slope > 1.9) continue;
+    pines.push({ x, y: y - 0.3 - slope * 0.9, z, s: 0.8 + hash01(k, 3) * 0.9, r: hash01(k, 4) * 6 });
+  }
+  for (let k = 0; k < 6000 && rocks.length < 260; k++) {
+    const x = (hash01(k, 11) - 0.5) * 240, z = 130 - hash01(k, 12) * 380, y = heightAt(x, z);
+    if (y > 100 || withinCarves(x, z, 1.5) || Math.hypot(heightAt(x + 1, z) - y, heightAt(x, z + 1) - y) > 1.2) continue;
+    rocks.push({ x, y: y - 0.2, z, s: 0.6 + hash01(k, 13) * 2.4, r: hash01(k, 14) * 6 });
+  }
+  for (let k = 0; k < 40000 && tufts.length < 2200; k++) {
+    const x = -46 + hash01(k, 21) * 92, z = -10 + hash01(k, 22) * 124, y = heightAt(x, z);
+    if (y < -2.5 || Math.abs(x - 38) < 6 || distToPolyline(x, z, roads) < 4.5 || isSteep(x, z)) continue;
+    (k % 4 ? tufts : flowers).push({ x, y, z, s: 0.7 + hash01(k, 23) * 0.8, r: hash01(k, 24) * 6 });
+  }
+  return { pines, rocks, tufts, flowers };
+}
 function Nature({ spec }: { spec: Spec }) {
   const m = usePeaksMats();
   const geos = useMemo(() => ({ pine: pineGeometry(), rock: new THREE.DodecahedronGeometry(1, 0), tuft: new THREE.ConeGeometry(0.18, 0.6, 4).translate(0, 0.3, 0), flower: new THREE.OctahedronGeometry(0.16, 0).translate(0, 0.35, 0) }), []);
   useEffect(() => () => Object.values(geos).forEach((g) => g.dispose()), [geos]);
-  const items = useMemo(() => {
-    const pines: Inst[] = [], rocks: Inst[] = [], tufts: Inst[] = [], flowers: Inst[] = [];
-    const roads = ROADS.flatMap((r) => r.pts);
-    for (let k = 0; k < 30000 && pines.length < (spec.sky === "stars" ? 520 : 760); k++) {
-      const x = (hash01(k, 1) - 0.5) * 260, z = 150 - hash01(k, 2) * 420, y = heightAt(x, z);
-      const dx = heightAt(x + 1, z) - y, dz = heightAt(x, z + 1) - y, slope = Math.hypot(dx, dz);
-      if (slope > 1.9 || y < 12 || y > 95 || CARVES.some((c) => carveAt(c, x, z).d < 3) || Math.hypot(x - 34, z + 178) < 16) continue;
-      pines.push({ x, y: y - 0.3 - slope * 0.9, z, s: 0.8 + hash01(k, 3) * 0.9, r: hash01(k, 4) * 6 });
-    }
-    for (let k = 0; k < 6000 && rocks.length < 260; k++) {
-      const x = (hash01(k, 11) - 0.5) * 240, z = 130 - hash01(k, 12) * 380, y = heightAt(x, z);
-      if (CARVES.some((c) => carveAt(c, x, z).d < 1.5) || y > 100 || Math.hypot(heightAt(x + 1, z) - y, heightAt(x, z + 1) - y) > 1.2) continue;
-      rocks.push({ x, y: y - 0.2, z, s: 0.6 + hash01(k, 13) * 2.4, r: hash01(k, 14) * 6 });
-    }
-    for (let k = 0; k < 40000 && tufts.length < 2200; k++) {
-      const x = -46 + hash01(k, 21) * 92, z = -10 + hash01(k, 22) * 124, y = heightAt(x, z);
-      if (y < -2.5 || isSteep(x, z) || distToPolyline(x, z, roads) < 4.5 || Math.abs(x - 38) < 6) continue;
-      (k % 4 ? tufts : flowers).push({ x, y, z, s: 0.7 + hash01(k, 23) * 0.8, r: hash01(k, 24) * 6 });
-    }
-    return { pines, rocks, tufts, flowers };
-  }, [spec]);
+  const items = useMemo(() => natureFor(spec), [spec]);
   const grassMat = useMemo(() => new THREE.MeshStandardMaterial({ color: "#6f9a48", roughness: 0.9 }), []);
   const flowerMat = useMemo(() => new THREE.MeshStandardMaterial({ color: "#f7d35a", emissive: "#5a4000", emissiveIntensity: 0.3, roughness: 0.6 }), []);
   useEffect(() => () => { grassMat.dispose(); flowerMat.dispose(); }, [grassMat, flowerMat]);

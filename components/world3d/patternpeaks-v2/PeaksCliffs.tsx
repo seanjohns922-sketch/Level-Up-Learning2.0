@@ -7,7 +7,7 @@
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
-import { hash01 } from "@/components/world3d/three-build-utils";
+import { hash01, rememberBuilds } from "@/components/world3d/three-build-utils";
 import { Bake, Baked, M4, MOODS, uvBox, usePeaksMats } from "./PeaksKit";
 import { addClutter, addHangingLantern, addHome, addLamp, addObelisk, addRailing, addRubble, addBrazier, chimneyBehind, framer, type Home } from "./peaksBuild";
 import { DISTRICTS, MOUNDS, RIVER, RIVER_HALF, ROADS, distToPolyline, heightAt, isSteep, walkHeight, type GateStyle, type Spec, type V2, type V3 } from "./peaksLayout";
@@ -45,12 +45,8 @@ function marchTo(x: number, z: number, fx: number, fz: number, y: number, max = 
 }
 
 type Plan = { geos: Record<string, THREE.BufferGeometry>; smoke: V3[]; sparks: V3[]; keep: V3[]; rects: [number, number, number, number][]; circles: [number, number, number][] };
-const PLANS = new Map<GateStyle, Plan>();
 /** The cliff town for a level, built once and shared by the scene and the walking physics. */
-export function cliffPlan(spec: Spec): Plan {
-  const hit = PLANS.get(spec.gate); if (hit) return hit;
-  const plan = buildCliffTown(spec); PLANS.set(spec.gate, plan); return plan;
-}
+export const cliffPlan = rememberBuilds(buildCliffTown);
 
 function buildCliffTown(spec: Spec): Plan {
   const b = new Bake(), tier = TIER[spec.gate];
@@ -328,6 +324,8 @@ function InstancedSet({ geo, mat, items, tints }: { geo: THREE.BufferGeometry; m
 }
 
 type RockSets = { rocks: THREE.Matrix4[][]; tints: THREE.Color[][]; slabs: THREE.Matrix4[]; cracks: THREE.Matrix4[]; pines: THREE.Matrix4[] };
+/** A level's rocks, scattered once per level (its keep-clear spots and homes follow from its spec). */
+const rockSets = rememberBuilds(scatterRock);
 function scatterRock(spec: Spec, keep: V3[], homes: Home[]): RockSets {
   const tier = TIER[spec.gate], snow = MOODS[spec.sky].snowLine, gateHalf = tier === 0 ? 11.5 : tier === 1 ? 35 : 44;
   const out: RockSets = { rocks: [[], [], []], tints: [[], [], []], slabs: [], cracks: [], pines: [] };
@@ -343,8 +341,10 @@ function scatterRock(spec: Spec, keep: V3[], homes: Home[]): RockSets {
   for (let gx = -124; gx <= 124; gx += 3) for (let gz = -22; gz <= 166; gz += 3) {
     k++;
     const x = gx + (hash01(k, 1) - 0.5) * 2.4, z = gz + (hash01(k, 2) - 0.5) * 2.4, y = heightAt(x, z);
+    // Height first: the slope's four extra samples are only needed where a rock could go.
+    if (y < (z > 108 ? -70 : 1.2) || y > snow - 6) continue;
     const dx = (heightAt(x + 0.5, z) - heightAt(x - 0.5, z)), dz = (heightAt(x, z + 0.5) - heightAt(x, z - 0.5)), slope = Math.hypot(dx, dz);
-    if (slope < 1.0 || y < (z > 108 ? -70 : 1.2) || y > snow - 6 || blocked(x, y, z)) continue;
+    if (slope < 1.0 || blocked(x, y, z)) continue;
     n.set(-dx, 1, -dz).normalize();
     xa.crossVectors(up, n).normalize(); ya.crossVectors(n, xa);
     const roll = (hash01(k, 3) - 0.5) * 0.8, c = Math.cos(roll), s = Math.sin(roll);
@@ -379,7 +379,7 @@ function scatterRock(spec: Spec, keep: V3[], homes: Home[]): RockSets {
   k = 50000;
   for (let gx = -100; gx <= 100; gx += 2.6) for (let gz = -22; gz <= 170; gz += 2.6) {
     const y0 = heightAt(gx, gz);
-    if (isSteep(gx, gz) || y0 < (gz > 108 ? -140 : -3)) continue;
+    if (y0 < (gz > 108 ? -140 : -3) || isSteep(gx, gz)) continue;
     for (const [dx, dz] of dirs) {
       if (heightAt(gx + dx * 4, gz + dz * 4) - y0 < 5) continue;
       k++;
@@ -407,7 +407,7 @@ function CliffRock({ spec, keep, homes }: { spec: Spec; keep: V3[]; homes: Home[
   useEffect(() => () => { geos.rocks.forEach((g) => g.dispose()); geos.slab.dispose(); geos.crack.dispose(); geos.pine.dispose(); }, [geos]);
   const mats = useMemo(() => ({ rock: new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.95 }), crack: new THREE.MeshStandardMaterial({ color: "#2a2420", roughness: 1 }) }), []);
   useEffect(() => () => { mats.rock.dispose(); mats.crack.dispose(); }, [mats]);
-  const sets = useMemo(() => scatterRock(spec, keep, homes), [spec, keep, homes]);
+  const sets = useMemo(() => rockSets(spec, keep, homes), [spec, keep, homes]);
   return (
     <>
       {geos.rocks.map((g, i) => <InstancedSet key={i} geo={g} mat={mats.rock} items={sets.rocks[i]} tints={sets.tints[i]} />)}

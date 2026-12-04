@@ -18,7 +18,7 @@ import { WORLD_AVATAR_SCALE, WORLD_AVATAR_SCALE_OFFSET } from "@/lib/world3d/wor
 import { CAMERA_CLEARANCE, pickNearestDrawn } from "@/lib/world3d/camera-clearance";
 import { Bake, Baked, M4, ribbon, uvBox, usePeaksMats, Spray } from "./PeaksKit";
 import { cubeTexture } from "./PeaksLandmarks";
-import { CARVES, LOST_TILES, RAILS, RIVER, ROUTE, carveAt, heightAt, regionAt, walkHeight, type V2, type V3 } from "./peaksLayout";
+import { LOST_TILES, RAILS, RIVER, ROUTE, heightAt, regionAt, walkHeight, withinCarves, type V2, type V3 } from "./peaksLayout";
 
 /** Rail deck height: the ground, bridged level over the river and the chasm. */
 export const railDeck = (x: number, z: number) => Math.max(heightAt(x, z), -0.15);
@@ -252,7 +252,7 @@ export function Dust({ box, count = 300, colour = "#ffe7b0" }: { box: [number, n
 /* ───────────── The Fog of Forgetfulness, district by district ───────────── */
 
 /** Is this spot somewhere you can walk (inside a carve)? */
-function inCarve(x: number, z: number) { return CARVES.some((c) => carveAt(c, x, z).d < 1); }
+const inCarve = (x: number, z: number) => withinCarves(x, z, 1);
 const FOG_BOX: [number, number, number, number][] = [[-96, 40, -6, 112], [20, 92, -6, 60], [-40, 40, -160, -12], [24, 94, -240, -136], [-96, -14, -240, -140]];
 /** Wisps and low haze over each district. A district's Fog thins while you work on it and is gone once
  *  its weeks are done. Two layers per district: big soft banks and smaller drifting wisps. */
@@ -301,7 +301,8 @@ function routeSamples(seg: V2[], step: number) {
 /** Chevrons of light on the ground from where you are now to the next district, a pulse running ahead. */
 export function GlowRoute({ target, colour }: { target: number; colour: string }) {
   const mesh = useRef<THREE.InstancedMesh>(null);
-  const stones = useMemo(() => (target < 0 ? [] : routeSamples(ROUTE[target], 2.6)), [target]);
+  // Each stone's ground height is worked out once, not every frame.
+  const stones = useMemo(() => (target < 0 ? [] : routeSamples(ROUTE[target], 2.6).map((s) => ({ ...s, y: walkHeight(s.x, s.z) + 0.14 }))), [target]);
   const geo = useMemo(() => {
     const s = new THREE.Shape(); s.moveTo(-0.9, -0.3); s.lineTo(0, 0.5); s.lineTo(0.9, -0.3); s.lineTo(0.9, -0.75); s.lineTo(0, 0.05); s.lineTo(-0.9, -0.75); s.closePath();
     return new THREE.ShapeGeometry(s).rotateX(-Math.PI / 2).rotateY(Math.PI);
@@ -315,7 +316,7 @@ export function GlowRoute({ target, colour }: { target: number; colour: string }
     const head = (clock.elapsedTime * 14) % (stones.length * 2.6 + 30);
     stones.forEach((s, i) => {
       const d = head - i * 2.6, pulse = d > 0 && d < 14 ? 1 - d / 14 : 0;
-      dummy.position.set(s.x, walkHeight(s.x, s.z) + 0.14, s.z); dummy.rotation.set(0, s.ry, 0); dummy.scale.setScalar(0.8 + pulse * 0.7);
+      dummy.position.set(s.x, s.y, s.z); dummy.rotation.set(0, s.ry, 0); dummy.scale.setScalar(0.8 + pulse * 0.7);
       dummy.updateMatrix(); im.setMatrixAt(i, dummy.matrix);
     });
     im.instanceMatrix.needsUpdate = true;

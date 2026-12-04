@@ -109,7 +109,9 @@ export function districtGate(i: number): { at: V3; ry: number } {
 export const landmarkAt = (i: number): V3 => { const [bi, bj] = DISTRICTS[i].block; return [bi * P + Math.sign(bi) * 1.5, SLAB, bj * P]; };
 
 export const FINALE_AT: V3 = [0, SLAB, -4 * P];
-export const SPAWN: V3 = [0, 0.75, 1 * P + 18];
+/** A new arrival: on the road just outside the welcome arch, near enough that the follow camera behind
+ *  stays on the open road, short of the south park's bandstand in the bigger towns (Level 4 up). */
+export const SPAWN: V3 = [0, 0.75, 1 * P + 13];
 
 /** Ground and Level 1: eight stepping stones from the green, over the bridge, up the high street. */
 export const TRAIL: V3[] = [[-2.6, SLAB, 38], [2.6, SLAB, 26], [6.5, SLAB, -6], [-2.6, SLAB, -22], [2.6, SLAB, -42], [-2.6, SLAB, -62], [2.6, SLAB, -82], [0, SLAB, -102]];
@@ -151,6 +153,8 @@ export function blockKind(i: number, j: number, s: Spec): BlockKind {
 export type Rect = { minX: number; maxX: number; minZ: number; maxZ: number };
 /** Rough roof heights above the walls, for the follow camera's stand-in boxes. */
 const HOUSE_ROOF_H = 3, LANDMARK_ROOF_H = 6;
+/** A park bandstand's roof radius and the top of its finial above the slab. */
+const BANDSTAND_ROOF_R = 4.8, BANDSTAND_TOP = 6.8;
 export type Circle = [number, number, number];
 export function bridgeXs(s: Spec) {
   const out = [0];
@@ -415,9 +419,11 @@ class TownBuilder {
     // A round bandstand in the middle.
     this.bk.addW("kerb", cyl(4, 4.2, 0.6, cx, SLAB + 0.3, cz, 16), 2);
     for (let k = 0; k < 8; k++) { const a = (k / 8) * Math.PI * 2; this.bk.add("paint", cyl(0.12, 0.12, 3.4, cx + Math.sin(a) * 3.6, SLAB + 2.3, cz + Math.cos(a) * 3.6, 6)); }
-    this.bk.add("clay", new THREE.ConeGeometry(4.8, 2.4, 16).translate(cx, SLAB + 5.2, cz));
+    this.bk.add("clay", new THREE.ConeGeometry(BANDSTAND_ROOF_R, 2.4, 16).translate(cx, SLAB + 5.2, cz));
     this.bk.add("brass", new THREE.SphereGeometry(0.3, 8, 6).translate(cx, SLAB + 6.5, cz));
     this.circles.push([cx, cz, 4.4]);
+    // Its roof, so the follow camera stops outside the bandstand instead of among its posts.
+    this.cameraColumns.push({ x: cx, z: cz, w: BANDSTAND_ROOF_R * 2, d: BANDSTAND_ROOF_R * 2, h: SLAB + BANDSTAND_TOP });
     [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sz], q) => {
       this.tree(cx + sx * 7.5, SLAB, cz + sz * 7.5, 1 + hash01(n + q, 9.1) * 0.3, n * 7 + q);
       this.tree(cx + sx * 9.8, SLAB, cz + sz * 4, 0.8, n * 11 + q);

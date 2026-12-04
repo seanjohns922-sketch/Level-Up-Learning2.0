@@ -22,6 +22,7 @@ import RealmGuide from "@/components/world3d/RealmGuide";
 import { WorldInteractionPrompt } from "@/components/world3d/WorldInteractionPrompt";
 import { RealmWeekPicker } from "@/components/world3d/realm-v2/RealmWeekPicker";
 import { useRealmWorldLink } from "@/components/world3d/realm-v2/useRealmWorldLink";
+import { streetFacing } from "@/lib/world3d/realm-world-link";
 import { useRealmArrival } from "@/components/world3d/realm-v2/useRealmArrival";
 import { getMeasurelandsLevelTheme } from "@/lib/measurelands-visuals";
 import type { RealmLevelId } from "@/lib/realms/realm-dashboard-config";
@@ -52,19 +53,13 @@ function gateStatus(state: RealmWorldGateState) {
   return "LOCKED";
 }
 
-/** Facing for the player to look from `from` towards `to` (the player walks along -z at yaw 0). */
-function yawTowards(from: V3, to: V3 | undefined) {
-  if (!to || Math.hypot(to[0] - from[0], to[2] - from[2]) < 1) return 0;
-  return Math.atan2(-(to[0] - from[0]), -(to[2] - from[2]));
-}
-
-/** Back from a lesson: on the street beside the district's gate, looking towards the next goal. */
+/** Back from a lesson: on the street beside the district's gate, facing along the street towards the next goal. */
 function arrivalSpawn(districtId: string | undefined, goal: Goal | null): { position: V3; yaw: number } {
   const district = DISTRICTS.find((d) => d.id === districtId);
   if (!district) return { position: SPAWN, yaw: 0 };
   const [bi, bj] = district.block;
   const position: V3 = [Math.sign(bi) * P / 2, SPAWN[1], bj * P];
-  return { position, yaw: yawTowards(position, goal?.at) };
+  return { position, yaw: streetFacing(position[2], goal?.at[2], HALF) };
 }
 
 /** Lost tools found so far, kept per realm and level on this device. */
