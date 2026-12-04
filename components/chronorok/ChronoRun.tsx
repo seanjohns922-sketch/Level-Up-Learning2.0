@@ -1,13 +1,15 @@
 "use client";
 
-import { Canvas, useFrame, useLoader, useThree } from "@react-three/fiber";
-import { Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { useFrame, useLoader, useThree } from "@react-three/fiber";
+import { Suspense, memo, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import * as THREE from "three";
 import { Environment, Lightformer } from "@react-three/drei";
 import { TrialStudentAvatar } from "@/components/world3d/SharedWorldPlayer";
 import { WORLD_AVATAR_SCALE } from "@/lib/world3d/world-scale";
 import { ArrowLeft, ArrowRight, ArrowUp, RotateCcw } from "lucide-react";
+import { GAME_STYLES, GameHeader } from "@/components/chronorok/GameChrome";
+import { GameCanvas, useStableCallback } from "@/components/chronorok/GameCanvas";
 import { cheerCompanion, submitGameBest, useCompanionColour } from "@/lib/chronorok-cards";
 
 /** Chrono Run: a tunnel runner. You run along an eight-sided tunnel floating in
@@ -108,62 +110,50 @@ function Tunnel({ game, row, era }: { game: React.RefObject<Game>; row: (i: numb
   const width = 2 * RADIUS * Math.tan(Math.PI / SIDES) - 0.1;
   const colours = ERAS[era % ERAS.length];
 
+  // The instances only change when the runner crosses into a new row (or a new
+  // tunnel starts), so they are rebuilt then rather than every frame. Only tiles
+  // that exist are drawn: the mesh count is set to the number written.
+  const built = useRef<{ base: number; row: typeof row | null }>({ base: Number.NaN, row: null });
   useFrame(() => {
     const mesh = tiles.current;
     const rim = rims.current;
     const lip = lips.current;
     const side = sideLips.current;
     if (!mesh || !rim || !lip || !side || !game.current) return;
-    const base = Math.floor(game.current.z / ROW) - 3;
+    const base = Math.max(0, Math.floor(game.current.z / ROW) - 3);
+    if (built.current.base === base && built.current.row === row) return;
+    built.current = { base, row };
     let i = 0, l = 0, sl = 0;
-    for (let r = 0; r < VISIBLE_ROWS; r += 1) {
-      const index = Math.max(0, base + r);
+    const place = (radius: number, a: number, x: number, y: number, z: number) => {
+      matrix.position.set(Math.sin(a) * radius + x, -Math.cos(a) * radius + y, z);
+      matrix.rotation.set(0, 0, a);
+      matrix.updateMatrix();
+      return matrix.matrix;
+    };
+    for (let index = base; index < base + VISIBLE_ROWS; index += 1) {
       const present = row(index);
+      const deeperRow = row(index + 1);
+      const nearerRow = index > 0 ? row(index - 1) : null;
       for (let k = 0; k < SIDES; k += 1) {
-        const a = k * FACE;
-        matrix.position.set(Math.sin(a) * (RADIUS + 0.25), -Math.cos(a) * (RADIUS + 0.25), -index * ROW);
-        matrix.rotation.set(0, 0, a);
-        matrix.scale.setScalar(present[k] ? 1 : 0);
-        matrix.updateMatrix();
-        mesh.setMatrixAt(i, matrix.matrix);
-        matrix.position.set(Math.sin(a) * (RADIUS - 0.02), -Math.cos(a) * (RADIUS - 0.02), -index * ROW + ROW / 2 - 0.08);
-        matrix.updateMatrix();
-        rim.setMatrixAt(i, matrix.matrix);
-        i += 1;
         if (!present[k]) continue;
-        const deeper = row(index + 1)[k];
-        const nearer = index > 0 ? row(index - 1)[k] : true;
-        for (const [missing, zEdge] of [[!deeper, -ROW / 2 + 0.1], [!nearer, ROW / 2 - 0.1]] as Array<[boolean, number]>) {
-          if (!missing) continue;
-          matrix.position.set(Math.sin(a) * (RADIUS - 0.05), -Math.cos(a) * (RADIUS - 0.05), -index * ROW + zEdge);
-          matrix.rotation.set(0, 0, a);
-          matrix.scale.setScalar(1);
-          matrix.updateMatrix();
-          lip.setMatrixAt(l, matrix.matrix);
-          l += 1;
-        }
-        for (const dir of [-1, 1]) {
+        const a = k * FACE;
+        mesh.setMatrixAt(i, place(RADIUS + 0.25, a, 0, 0, -index * ROW));
+        rim.setMatrixAt(i, place(RADIUS - 0.02, a, 0, 0, -index * ROW + ROW / 2 - 0.08));
+        i += 1;
+        // A hot lip on every edge that borders a gap.
+        if (!deeperRow[k]) lip.setMatrixAt(l++, place(RADIUS - 0.05, a, 0, 0, -index * ROW - ROW / 2 + 0.1));
+        if (nearerRow && !nearerRow[k]) lip.setMatrixAt(l++, place(RADIUS - 0.05, a, 0, 0, -index * ROW + ROW / 2 - 0.1));
+        const half = width / 2 - 0.08;
+        for (let dir = -1; dir <= 1; dir += 2) {
           if (present[(k + dir + SIDES) % SIDES]) continue;
-          const along = { x: Math.cos(a), y: Math.sin(a) };
-          const half = width / 2 - 0.08;
-          matrix.position.set(Math.sin(a) * (RADIUS - 0.05) + along.x * half * dir, -Math.cos(a) * (RADIUS - 0.05) + along.y * half * dir, -index * ROW);
-          matrix.rotation.set(0, 0, a);
-          matrix.scale.setScalar(1);
-          matrix.updateMatrix();
-          side.setMatrixAt(sl, matrix.matrix);
-          sl += 1;
+          side.setMatrixAt(sl++, place(RADIUS - 0.05, a, Math.cos(a) * half * dir, Math.sin(a) * half * dir, -index * ROW));
         }
       }
     }
-    // hide unused warning lips
-    matrix.scale.setScalar(0);
-    matrix.updateMatrix();
-    for (; l < lip.count; l += 1) lip.setMatrixAt(l, matrix.matrix);
-    for (; sl < side.count; sl += 1) side.setMatrixAt(sl, matrix.matrix);
-    lip.instanceMatrix.needsUpdate = true;
-    side.instanceMatrix.needsUpdate = true;
-    mesh.instanceMatrix.needsUpdate = true;
-    rim.instanceMatrix.needsUpdate = true;
+    mesh.count = rim.count = i;
+    lip.count = l;
+    side.count = sl;
+    for (const instanced of [mesh, rim, lip, side]) instanced.instanceMatrix.needsUpdate = true;
   });
 
   return (
@@ -328,6 +318,29 @@ function Step({ game, row, onHud, onOver }: { game: React.RefObject<Game>; row: 
 }
 /* eslint-enable react-hooks/immutability */
 
+// The 3D scene, memoised so the score readout's updates don't re-render it.
+const RunScene = memo(function RunScene({ game, row, era, onHud, onOver }: { game: React.RefObject<Game>; row: (i: number) => boolean[]; era: number; onHud: (hud: Hud) => void; onOver: (metres: number) => void }) {
+  const colours = ERAS[era % ERAS.length];
+  return (
+    <GameCanvas camera={{ fov: 74, near: 0.1, far: 400, position: [0, -RADIUS + 3.9, 7.5] }} gl={{ antialias: true }}>
+      <color attach="background" args={[colours.fog]} />
+      <fog attach="fog" args={[colours.fog, 70, 210]} />
+      <ambientLight intensity={0.8} />
+      <hemisphereLight args={["#ffe6c8", "#3a2a4e", 1.1]} />
+      {/* reflections for the avatar's outfit (rendered once, no external files) */}
+      <Environment resolution={64} frames={1} background={false} environmentIntensity={0.7}>
+        <Lightformer intensity={1.6} color="#fff2d6" position={[-6, 8, 4]} scale={[10, 10, 1]} />
+        <Lightformer intensity={0.8} color="#cfe6ff" position={[6, 4, -6]} scale={[10, 10, 1]} />
+      </Environment>
+      <Stars />
+      <Nebula colour={colours.edge} />
+      <Suspense fallback={null}><Tunnel game={game} row={row} era={era} /></Suspense>
+      <Runner game={game} />
+      <Step game={game} row={row} onHud={onHud} onOver={onOver} />
+    </GameCanvas>
+  );
+});
+
 export default function ChronoRun({ backHref }: { backHref: string }) {
   const router = useRouter();
   const [phase, setPhase] = useState<Phase>("ready");
@@ -349,7 +362,7 @@ export default function ChronoRun({ backHref }: { backHref: string }) {
     setPhase("playing");
   }
 
-  function over(metres: number) {
+  const over = useStableCallback((metres: number) => {
     setPhase("over");
     setHud((current) => ({ ...current, metres }));
     if (metres > best) {
@@ -359,7 +372,7 @@ export default function ChronoRun({ backHref }: { backHref: string }) {
       void submitGameBest("chrono-run", metres).catch(() => undefined);
       cheerCompanion();
     }
-  }
+  });
 
   useEffect(() => {
     const keys = (down: boolean) => (event: KeyboardEvent) => {
@@ -398,38 +411,14 @@ export default function ChronoRun({ backHref }: { backHref: string }) {
 
   return (
     <main
-      className="chronoRun fixed inset-0 select-none overflow-hidden bg-black font-sans text-white"
+      className="chronoGame fixed inset-0 select-none overflow-hidden bg-black font-sans text-white"
       style={{ touchAction: "none" }}
       onPointerDown={(event) => touch(true, event)}
       onPointerUp={(event) => touch(false, event)}
       onPointerCancel={(event) => touch(false, event)}
     >
-      <Canvas camera={{ fov: 74, near: 0.1, far: 400, position: [0, -RADIUS + 3.9, 7.5] }} dpr={[1, 1.5]} gl={{ antialias: true }}>
-        <color attach="background" args={[era.fog]} />
-        <fog attach="fog" args={[era.fog, 70, 210]} />
-        <ambientLight intensity={0.8} />
-        <hemisphereLight args={["#ffe6c8", "#3a2a4e", 1.1]} />
-        {/* reflections for the avatar's outfit (rendered once, no external files) */}
-        <Environment resolution={64} frames={1} background={false} environmentIntensity={0.7}>
-          <Lightformer intensity={1.6} color="#fff2d6" position={[-6, 8, 4]} scale={[10, 10, 1]} />
-          <Lightformer intensity={0.8} color="#cfe6ff" position={[6, 4, -6]} scale={[10, 10, 1]} />
-        </Environment>
-        <Stars />
-        <Nebula colour={era.edge} />
-        <Suspense fallback={null}><Tunnel game={game} row={row} era={hud.era} /></Suspense>
-        <Runner game={game} />
-        <Step game={game} row={row} onHud={setHud} onOver={over} />
-      </Canvas>
-
-      <header className="pointer-events-none absolute inset-x-4 top-4 z-30 flex items-start justify-between gap-3">
-        <button type="button" onClick={() => router.push(backHref)} className="chronoGlass pointer-events-auto flex h-12 items-center gap-2 rounded-full px-5 font-display text-[13px] font-black tracking-[0.05em]"><ArrowLeft className="h-4 w-4" />CHRONOROK</button>
-        <div className="chronoGlass rounded-2xl px-6 pb-2 pt-1.5 text-center">
-          <p className="font-display text-[11px] font-black tracking-[0.16em]" style={{ color: era.edge }}>CHRONO RUN · {era.name.toUpperCase()}</p>
-          <p className="font-display text-4xl font-black leading-tight">{hud.metres.toLocaleString("en-AU")} m</p>
-          <p className="text-[13px] font-bold text-[#e8dcc8]">Best {best.toLocaleString("en-AU")} m</p>
-        </div>
-        <span className="w-[120px]" />
-      </header>
+      <RunScene game={game} row={row} era={hud.era} onHud={setHud} onOver={over} />
+      <GameHeader backHref={backHref} title={`CHRONO RUN · ${era.name.toUpperCase()}`} accent={era.edge} value={`${hud.metres.toLocaleString("en-AU")} m`} sub={`Best ${best.toLocaleString("en-AU")} m`} />
 
       {phase !== "playing" ? (
         <div className="absolute inset-0 z-20 grid place-items-center bg-black/45 p-6">
@@ -467,12 +456,7 @@ export default function ChronoRun({ backHref }: { backHref: string }) {
         </div>
       ) : null}
 
-      <style>{`
-        .chronoRun .chronoGlass{background:rgba(22,14,8,.55);border:1px solid rgba(255,230,180,.28);box-shadow:0 10px 30px rgba(0,0,0,.35);backdrop-filter:blur(12px)}
-        .chronoRun .chronoTitle{font-family:var(--font-display);font-weight:900;letter-spacing:.08em;color:#ffe2a0;text-shadow:0 2px 14px rgba(245,180,50,.6)}
-        .chronoRun kbd{padding:1px 7px;border-radius:6px;background:rgba(255,255,255,.18);font:800 12px var(--font-sans)}
-        @media (hover:hover) and (pointer:fine){.chronoRun .chronoTouch{display:none}}
-      `}</style>
+      <style>{GAME_STYLES}</style>
     </main>
   );
 }

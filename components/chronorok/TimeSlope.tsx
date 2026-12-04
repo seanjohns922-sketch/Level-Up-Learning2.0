@@ -1,11 +1,12 @@
 "use client";
 
-import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useFrame, useThree } from "@react-three/fiber";
+import { memo, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import * as THREE from "three";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import { GAME_STYLES, GameCard, GameHeader, useBest } from "@/components/chronorok/GameChrome";
+import { GameCanvas, useStableCallback } from "@/components/chronorok/GameCanvas";
 import { useCompanionColour } from "@/lib/chronorok-cards";
 
 /** Time Slope: steer a glowing time orb down an endless neon track that bends
@@ -72,27 +73,36 @@ function Track({ game, row }: { game: React.RefObject<Game>; row: (i: number) =>
   const blocks = useRef<THREE.InstancedMesh>(null);
   const m = useMemo(() => new THREE.Object3D(), []);
   const tilt = -Math.atan(SLOPE); // far end lower
+  // Rows sit still in the world, so the instances are rebuilt only when the orb
+  // reaches a new row (or a new track starts), and only what exists is drawn.
+  const built = useRef<{ base: number; row: typeof row | null }>({ base: Number.NaN, row: null });
   useFrame(() => {
     if (!tiles.current || !lines.current || !blocks.current || !game.current) return;
     const base = Math.max(0, Math.floor(game.current.z / ROW) - 2);
+    if (built.current.base === base && built.current.row === row) return;
+    built.current = { base, row };
     let t = 0, b = 0;
-    for (let r = 0; r < VISIBLE; r += 1) {
-      const i = base + r;
+    m.rotation.set(tilt, 0, 0);
+    for (let i = base; i < base + VISIBLE; i += 1) {
       const data = row(i);
       const z = -i * ROW;
       const y = -i * ROW * SLOPE;
       for (let k = 0; k < LANES; k += 1) {
+        if (!data.tiles[k]) continue;
         const x = laneCentre(data, k);
-        m.position.set(x, y, z); m.rotation.set(tilt, 0, 0); m.scale.setScalar(data.tiles[k] ? 1 : 0); m.updateMatrix();
+        m.position.set(x, y, z); m.updateMatrix();
         tiles.current.setMatrixAt(t, m.matrix);
         m.position.set(x - LANE_W / 2 + 0.04, y + 0.17, z); m.updateMatrix();
         lines.current.setMatrixAt(t, m.matrix);
         t += 1;
-        m.position.set(x, y + 1.0, z); m.scale.setScalar(data.blocks[k] && data.tiles[k] ? 1 : 0); m.rotation.set(tilt, 0, 0); m.updateMatrix();
+        if (!data.blocks[k]) continue;
+        m.position.set(x, y + 1.0, z); m.updateMatrix();
         blocks.current.setMatrixAt(b, m.matrix);
         b += 1;
       }
     }
+    tiles.current.count = lines.current.count = t;
+    blocks.current.count = b;
     tiles.current.instanceMatrix.needsUpdate = true;
     lines.current.instanceMatrix.needsUpdate = true;
     blocks.current.instanceMatrix.needsUpdate = true;
@@ -162,6 +172,8 @@ function Backdrop() {
   );
 }
 
+const NEIGHBOURS = [-1, 1] as const;
+
 function Step({ game, row, onScore, onOver, onNear }: { game: React.RefObject<Game>; row: (i: number) => Row; onScore: (m: number) => void; onOver: (m: number) => void; onNear: () => void }) {
   const { camera } = useThree();
   const last = useRef(0);
@@ -189,7 +201,7 @@ function Step({ game, row, onScore, onOver, onNear }: { game: React.RefObject<Ga
             if (Math.abs(g.z - blockZ) < 1.4) { g.phase = "over"; onOver(Math.floor(g.z)); }
           }
           // near miss: a block in the next lane
-          for (const side of [-1, 1]) if (data.blocks[lane + side] && Math.abs(g.z - index * ROW) < 0.6 && performance.now() - g.nearMiss > 900) { g.nearMiss = performance.now(); onNear(); }
+          for (const side of NEIGHBOURS) if (data.blocks[lane + side] && Math.abs(g.z - index * ROW) < 0.6 && performance.now() - g.nearMiss > 900) { g.nearMiss = performance.now(); onNear(); }
         }
       }
       if (g.falling) {
@@ -206,6 +218,22 @@ function Step({ game, row, onScore, onOver, onNear }: { game: React.RefObject<Ga
   return null;
 }
 
+// The 3D scene, memoised so the score readout's updates don't re-render it.
+const SlopeScene = memo(function SlopeScene({ game, row, onScore, onOver, onNear }: { game: React.RefObject<Game>; row: (i: number) => Row; onScore: (m: number) => void; onOver: (m: number) => void; onNear: () => void }) {
+  return (
+    <GameCanvas camera={{ fov: 66, near: 0.1, far: 900, position: [0, 6, 10] }}>
+      <color attach="background" args={["#0d0622"]} />
+      <fog attach="fog" args={["#1a0a36", 60, 240]} />
+      <ambientLight intensity={0.4} />
+      <hemisphereLight args={["#bfefff", "#3a1a6a", 0.6]} />
+      <Backdrop />
+      <Track game={game} row={row} />
+      <Orb game={game} />
+      <Step game={game} row={row} onScore={onScore} onOver={onOver} onNear={onNear} />
+    </GameCanvas>
+  );
+});
+
 export default function TimeSlope({ backHref }: { backHref: string }) {
   const router = useRouter();
   const [phase, setPhase] = useState<Phase>("ready");
@@ -221,10 +249,11 @@ export default function TimeSlope({ backHref }: { backHref: string }) {
     setRow(() => makeTrack());
     setScore(0); setNewBest(false); setPhase("playing");
   }
-  function over(metres: number) {
+  const over = useStableCallback((metres: number) => {
     setScore(metres); setPhase("over");
     setNewBest(record(metres));
-  }
+  });
+  const nearMiss = useStableCallback(() => setNear((n) => n + 1));
 
   useEffect(() => {
     const handler = (down: boolean) => (event: KeyboardEvent) => {
@@ -249,16 +278,7 @@ export default function TimeSlope({ backHref }: { backHref: string }) {
   return (
     <main className="chronoGame fixed inset-0 select-none overflow-hidden bg-[#090418] font-sans text-white" style={{ touchAction: "none" }}
       onPointerDown={(e) => touch(true, e)} onPointerUp={(e) => touch(false, e)} onPointerCancel={(e) => touch(false, e)}>
-      <Canvas camera={{ fov: 66, near: 0.1, far: 900, position: [0, 6, 10] }} dpr={[1, 1.5]}>
-        <color attach="background" args={["#0d0622"]} />
-        <fog attach="fog" args={["#1a0a36", 60, 240]} />
-        <ambientLight intensity={0.4} />
-        <hemisphereLight args={["#bfefff", "#3a1a6a", 0.6]} />
-        <Backdrop />
-        <Track game={game} row={row} />
-        <Orb game={game} />
-        <Step game={game} row={row} onScore={setScore} onOver={over} onNear={() => setNear((n) => n + 1)} />
-      </Canvas>
+      <SlopeScene game={game} row={row} onScore={setScore} onOver={over} onNear={nearMiss} />
       <GameHeader backHref={backHref} title="TIME SLOPE · THE EMBER CAVE" accent="#7ff0ff" value={score.toLocaleString("en-AU")} sub={`Best ${best.toLocaleString("en-AU")}`} />
       {phase === "playing" && near > 0 ? <p key={near} className="chronoPop pointer-events-none absolute left-1/2 top-[28%] z-10 -translate-x-1/2 font-display text-4xl font-black text-[#7ff0ff]">CLOSE CALL!</p> : null}
       {phase === "ready" ? (

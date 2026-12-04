@@ -64,9 +64,13 @@ export function GameCard({ kicker, kickerColour, title, body, action, onAction, 
   );
 }
 
+/** Set on <html> by GameCanvas when a slow device steps down: the glass panels lose their blur. */
+export const LOW_POWER_ATTRIBUTE = "data-chrono-low-power";
+
 export const GAME_STYLES = `
   .chronoGame .chronoGlass{background:rgba(22,14,8,.55);border:1px solid rgba(255,230,180,.28);box-shadow:0 10px 30px rgba(0,0,0,.35);backdrop-filter:blur(12px)}
   .chronoGame .chronoTitle{font-family:var(--font-display);font-weight:900;letter-spacing:.08em;color:#ffe2a0;text-shadow:0 2px 14px rgba(245,180,50,.6)}
   .chronoGame kbd{padding:1px 7px;border-radius:6px;background:rgba(255,255,255,.18);font:800 12px var(--font-sans)}
+  :root[${LOW_POWER_ATTRIBUTE}] .chronoGame .chronoGlass{backdrop-filter:none;background:rgba(22,14,8,.78)}
   @media (hover:hover) and (pointer:fine){.chronoGame .chronoTouch{display:none}}
 `;

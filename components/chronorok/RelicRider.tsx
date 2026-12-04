@@ -1,11 +1,12 @@
 "use client";
 
-import { Canvas, useFrame, useLoader, useThree } from "@react-three/fiber";
-import { Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { useFrame, useLoader, useThree } from "@react-three/fiber";
+import { Suspense, memo, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import * as THREE from "three";
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Flag, Lock, RotateCcw, Star } from "lucide-react";
 import { GAME_STYLES, GameHeader } from "@/components/chronorok/GameChrome";
+import { GameCanvas, useStableCallback } from "@/components/chronorok/GameCanvas";
 import { RIDER_TRACKS, WHEEL_R, bikeAngle, newBike, riderStars, riderTotalStars, stepBike, trackSegments, type Bike, type Controls, type Track } from "@/lib/chronorok/relic-rider";
 import { cheerCompanion, submitGameBest, useCompanionColour } from "@/lib/chronorok-cards";
 
@@ -42,6 +43,8 @@ function Terrain({ track }: { track: Track }) {
     geometry.translate(0, 0, -3.5);
     return geometry;
   }), [track]);
+  // The canvas outlives a track, so each track's extruded rock is freed when it changes.
+  useEffect(() => () => shapes.forEach((geometry) => geometry.dispose()), [shapes]);
   const tops = useMemo(() => {
     const out: Array<{ x: number; y: number; length: number; angle: number }> = [];
     for (const line of track.polylines) for (let i = 0; i + 1 < line.length; i += 1) {
@@ -152,6 +155,7 @@ function Loop({ bike, track, controls, onTick, onEnd, onFlip }: { bike: React.Re
   const flips = useRef(0);
   const lastTick = useRef(0);
   const cam = useRef(new THREE.Vector3(0, 3, 15));
+  const target = useMemo(() => new THREE.Vector3(), []);
   useFrame((_, raw) => {
     const b = bike.current;
     if (!b) return;
@@ -165,13 +169,33 @@ function Loop({ bike, track, controls, onTick, onEnd, onFlip }: { bike: React.Re
       if (b.crashed || b.finished) { ended.current = true; onEnd(b.finished ? "finish" : "crash", Math.round(time * 10) / 10); }
     }
     const v = b.rear.p.x - b.rear.prev.x;
-    const target = new THREE.Vector3(b.body.p.x + 4 + v * 6, Math.max(b.body.p.y + 1.6, -4), 15.5);
+    target.set(b.body.p.x + 4 + v * 6, Math.max(b.body.p.y + 1.6, -4), 15.5);
     cam.current.lerp(target, Math.min(1, dt * 4));
     camera.position.copy(cam.current);
     camera.lookAt(cam.current.x, cam.current.y - 1.2, 0);
   });
   return null;
 }
+
+// The 3D scene, memoised so the timer readout's updates don't re-render it. The
+// canvas (and its compiled shaders and textures) stays up between runs and tracks:
+// a retry only restarts the ride loop.
+const RiderScene = memo(function RiderScene({ track, runId, bike, controls, onTick, onEnd, onFlip }: { track: Track; runId: number; bike: React.RefObject<Bike>; controls: React.RefObject<Controls>; onTick: (t: number) => void; onEnd: (result: "crash" | "finish", time: number) => void; onFlip: () => void }) {
+  return (
+    <GameCanvas shadows camera={{ fov: 50, near: 0.1, far: 600, position: [4, 3, 15.5] }} gl={{ toneMapping: THREE.ACESFilmicToneMapping }}>
+      <color attach="background" args={["#f2b47a"]} />
+      <fog attach="fog" args={["#f2c6a0", 40, 150]} />
+      <hemisphereLight args={["#ffe2c0", "#5a4060", 0.8]} />
+      <directionalLight position={[-20, 30, 20]} intensity={2.2} color="#ffd29a" castShadow />
+      <Suspense fallback={null}>
+        <Backdrop />
+        <Terrain track={track} />
+      </Suspense>
+      <BikeModel bike={bike} />
+      <Loop key={runId} bike={bike} track={track} controls={controls} onTick={onTick} onEnd={onEnd} onFlip={onFlip} />
+    </GameCanvas>
+  );
+});
 
 export default function RelicRider({ backHref }: { backHref: string }) {
   const router = useRouter();
@@ -192,7 +216,7 @@ export default function RelicRider({ backHref }: { backHref: string }) {
     controls.current = { throttle: false, brake: false, leanBack: false, leanForward: false };
     setIndex(i); setResult(null); setTime(0); setRunId((n) => n + 1);
   }
-  function end(kind: "crash" | "finish", t: number) {
+  const end = useStableCallback((kind: "crash" | "finish", t: number) => {
     if (kind === "finish" && index !== null) {
       const previous = progress.best[index];
       const better = previous === undefined || t < previous;
@@ -202,7 +226,8 @@ export default function RelicRider({ backHref }: { backHref: string }) {
       if (better) { void submitGameBest("relic-rider", riderTotalStars(next.best)).catch(() => undefined); cheerCompanion(); }
       setResult({ kind, time: t, newBest: better });
     } else setResult({ kind, time: t, newBest: false });
-  }
+  });
+  const flipped = useStableCallback(() => setFlipPop((n) => n + 1));
 
   useEffect(() => {
     const handler = (down: boolean) => (event: KeyboardEvent) => {
@@ -228,18 +253,7 @@ export default function RelicRider({ backHref }: { backHref: string }) {
     <main className="chronoGame fixed inset-0 select-none overflow-hidden bg-[#2a1c30] font-sans text-white" style={{ touchAction: "none" }}>
       {track && index !== null ? (
         <>
-          <Canvas key={runId} shadows camera={{ fov: 50, near: 0.1, far: 600, position: [4, 3, 15.5] }} dpr={[1, 1.5]} gl={{ toneMapping: THREE.ACESFilmicToneMapping }}>
-            <color attach="background" args={["#f2b47a"]} />
-            <fog attach="fog" args={["#f2c6a0", 40, 150]} />
-            <hemisphereLight args={["#ffe2c0", "#5a4060", 0.8]} />
-            <directionalLight position={[-20, 30, 20]} intensity={2.2} color="#ffd29a" castShadow />
-            <Suspense fallback={null}>
-              <Backdrop />
-              <Terrain track={track} />
-            </Suspense>
-            <BikeModel bike={bike} />
-            <Loop bike={bike} track={track} controls={controls} onTick={setTime} onEnd={end} onFlip={() => setFlipPop((n) => n + 1)} />
-          </Canvas>
+          <RiderScene track={track} runId={runId} bike={bike} controls={controls} onTick={setTime} onEnd={end} onFlip={flipped} />
           <GameHeader backHref={backHref} title={`RELIC RIDER · ${index + 1}. ${track.name.toUpperCase()}`} accent="#ffc94a" value={`${time.toFixed(1)} s`} sub={`3 stars under ${track.par.toFixed(1)} s${progress.best[index] !== undefined ? ` · best ${progress.best[index].toFixed(1)} s` : ""}`} />
           {flipPop ? <p key={flipPop} className="chronoPop pointer-events-none absolute left-1/2 top-[24%] z-10 -translate-x-1/2 font-display text-5xl font-black text-white">FLIP! −1.0 s</p> : null}
           <div className="chronoTouch absolute inset-x-4 bottom-4 z-10 flex justify-between">

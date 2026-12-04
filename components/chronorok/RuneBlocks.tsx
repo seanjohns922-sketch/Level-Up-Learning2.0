@@ -1,11 +1,12 @@
 "use client";
 
-import { Canvas, useFrame, useLoader } from "@react-three/fiber";
+import { useFrame, useLoader, useThree } from "@react-three/fiber";
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import * as THREE from "three";
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Lock, RotateCcw, Star } from "lucide-react";
 import { GAME_STYLES, GameHeader } from "@/components/chronorok/GameChrome";
+import { GameCanvas } from "@/components/chronorok/GameCanvas";
 import { RUNE_LEVELS, parseLevel, solve, step, solid, type BlockState, type Dir } from "@/lib/chronorok/rune-blocks";
 import { cheerCompanion, submitGameBest, useCompanionColour } from "@/lib/chronorok-cards";
 
@@ -68,6 +69,8 @@ function Board({ rows, bridgesOpen }: { rows: string[]; bridgesOpen: boolean }) 
 }
 
 const DEFAULT_RUNE_GLOW = "#5a3200";
+/** How far the stone sinks (drop units; it falls drop² metres) before frames stop. */
+const FALL_OUT_OF_SIGHT = 20;
 function Stone({ state, falling, won }: { state: BlockState; falling: boolean; won: boolean }) {
   const glow = useCompanionColour(DEFAULT_RUNE_GLOW);
   const group = useRef<THREE.Group>(null);
@@ -82,15 +85,27 @@ function Stone({ state, falling, won }: { state: BlockState; falling: boolean; w
     const t = new THREE.CanvasTexture(canvas); t.colorSpace = THREE.SRGBColorSpace; return t;
   }, []);
   const target = useRef(poseOf(state));
+  const targetQuaternion = useMemo(() => new THREE.Quaternion(), []);
   const drop = useRef(0);
-  useEffect(() => { target.current = poseOf(state); drop.current = 0; }, [state]);
-  useFrame((_, delta) => {
+  const resting = useRef(true);
+  // The board only renders on demand (it is still between rolls): the stone asks
+  // for frames while it rolls, falls or sinks, and stops once it has settled.
+  const invalidate = useThree((three) => three.invalidate);
+  useEffect(() => { target.current = poseOf(state); drop.current = 0; invalidate(); }, [state, invalidate]);
+  useEffect(() => { if (falling || won) invalidate(); }, [falling, won, invalidate]);
+  useFrame((_, rawDelta) => {
     const g = group.current;
     if (!g) return;
+    // The clock runs on while the board is still, so a roll's first frame counts as one frame.
+    const delta = resting.current ? 1 / 60 : Math.min(rawDelta, 1 / 30);
     const k = Math.min(1, delta * 14);
+    targetQuaternion.setFromEuler(target.current.rot);
     g.position.lerp(target.current.pos, k);
-    g.quaternion.slerp(new THREE.Quaternion().setFromEuler(target.current.rot), k);
+    g.quaternion.slerp(targetQuaternion, k);
     if (falling || won) { drop.current += delta * (won ? 3 : 9); g.position.y = target.current.pos.y - drop.current * drop.current; }
+    const moving = falling || won ? drop.current < FALL_OUT_OF_SIGHT : g.position.distanceToSquared(target.current.pos) > 1e-6 || g.quaternion.angleTo(targetQuaternion) > 1e-3;
+    resting.current = !moving;
+    if (moving) invalidate();
   });
   return (
     <group ref={group}>
@@ -175,7 +190,7 @@ export default function RuneBlocks({ backHref }: { backHref: string }) {
     <main className="chronoGame fixed inset-0 select-none overflow-hidden font-sans text-white" style={{ touchAction: "none", background: "linear-gradient(180deg,#3b2a7a 0%,#8a5ac8 55%,#f0a6d8 100%)" }}
       onPointerDown={(e) => { swipe.current = { x: e.clientX, y: e.clientY }; }} onPointerUp={onPointerUp}>
       {parsed ? (
-        <Canvas shadows camera={{ fov: 40, position: [centre.x + size * 0.9, size * 1.25, centre.z + size * 1.35] }} onCreated={({ camera }) => camera.lookAt(centre)} dpr={[1, 1.5]} key={levelIndex}>
+        <GameCanvas frameloop="demand" shadows camera={{ fov: 40, position: [centre.x + size * 0.9, size * 1.25, centre.z + size * 1.35] }} onCreated={({ camera }) => camera.lookAt(centre)} key={levelIndex}>
           <ambientLight intensity={0.55} />
           <hemisphereLight args={["#ffffff", "#5a3a8a", 0.6]} />
           <directionalLight position={[centre.x + 8, 16, centre.z + 6]} intensity={2.2} castShadow shadow-mapSize={[1024, 1024]} shadow-camera-left={-14} shadow-camera-right={14} shadow-camera-top={14} shadow-camera-bottom={-14} />
@@ -183,7 +198,7 @@ export default function RuneBlocks({ backHref }: { backHref: string }) {
             <Board rows={parsed.rows} bridgesOpen={bridgesOpen} />
             <Stone state={state} falling={status === "fall" || status === "crumble"} won={status === "win"} />
           </Suspense>
-        </Canvas>
+        </GameCanvas>
       ) : null}
 
       {level && levelIndex !== null ? (
