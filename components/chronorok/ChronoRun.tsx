@@ -13,6 +13,7 @@ import { GAME_STYLES, GameCard, GameHeader } from "@/components/chronorok/GameCh
 import { GameCanvas, useStableCallback } from "@/components/chronorok/GameCanvas";
 import { FxBursts, FxLayer, useGameFx, type GameFx } from "@/components/chronorok/GameFx";
 import { chronoSounds } from "@/lib/audio/chronorok-sfx";
+import { FACE, ROW, SIDES, advanceRun, makeLevel, newRun, type Run, type RunEvent, type RunInput } from "@/lib/chronorok/chrono-run";
 import { cheerCompanion, submitGameBest, useCompanionColour } from "@/lib/chronorok-cards";
 
 /** Chrono Run: a tunnel runner. You run along an eight-sided tunnel floating in
@@ -21,16 +22,8 @@ import { cheerCompanion, submitGameBest, useCompanionColour } from "@/lib/chrono
  *  The game state lives in refs and is stepped each frame (no React re-renders
  *  while running); React only updates the score readout a few times a second. */
 
-const SIDES = 8;
 const RADIUS = 6.2;
-const ROW = 2.4; // metres per tile row
 const VISIBLE_ROWS = 96;
-const FACE = (Math.PI * 2) / SIDES;
-const START_SPEED = 15;
-const MAX_SPEED = 36;
-const GRAVITY = -40;
-const JUMP = 13.5;
-const TURN = 2.7; // radians per second
 
 const ERAS = [
   { name: "Clockwork City", tile: "#e8c48a", edge: "#ffb02e", fog: "#140a04" },
@@ -45,50 +38,11 @@ const MILESTONE = 250;
 type Phase = "ready" | "playing" | "over";
 type Hud = { metres: number; era: number };
 
-// Rows are generated in order so there is always a way through: a "safe lane"
-// wanders around the tunnel, and every so often a whole row drops away (jump it).
-function makeLevel() {
-  const rows: boolean[][] = [];
-  let safe = 0;
-  let seed = Math.floor(Math.random() * 2147483646) + 1;
-  const rand = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
-  return function row(index: number) {
-    while (rows.length <= index) {
-      const n = rows.length;
-      const tiles = new Array<boolean>(SIDES).fill(true);
-      if (n > 24) {
-        const level = Math.min(1, n / 900);
-        const gapChance = 0.12 + level * 0.38;
-        for (let k = 0; k < SIDES; k += 1) if (rand() < gapChance) tiles[k] = false;
-        if (rand() < 0.18) safe = (safe + (rand() < 0.5 ? 1 : -1) + SIDES) % SIDES;
-        tiles[safe] = true;
-        // A full gap to jump: one row early on, up to two later, never twice in a row.
-        const previousWasGap = rows[n - 1]?.every((t) => !t) ?? false;
-        if (n > 40 && !previousWasGap && rand() < 0.035 + level * 0.05) {
-          tiles.fill(false);
-          rows.push(tiles);
-          if (level > 0.4 && rand() < 0.5) rows.push(new Array<boolean>(SIDES).fill(false));
-          continue;
-        }
-      }
-      rows.push(tiles);
-    }
-    return rows[index];
-  };
-}
-
-type Game = {
+/** The run itself (lib/chronorok/chrono-run, stepped in fixed steps), what the player is pressing,
+ *  and what only the view needs. */
+type Game = Run & RunInput & {
   phase: Phase;
-  airborne: boolean; // off the floor since a jump or a step into a gap (for the landing and fall effects)
-  falling: boolean; // dropped through a gap: the run is about to end
-  z: number; // distance travelled (metres, positive)
-  angle: number; // where around the tunnel the runner is (0 = bottom)
-  height: number; // above the floor, toward the centre
-  vy: number;
-  speed: number;
-  left: boolean;
-  right: boolean;
-  jumpQueued: boolean;
+  viewZ: number; // where the runner is drawn: the run plus the part-step not yet run (smooth at any frame rate)
   cameraAngle: number;
 };
 
@@ -206,7 +160,7 @@ function Runner({ game }: { game: React.RefObject<Game> }) {
     const g = game.current;
     if (!group.current || !body.current || !g) return;
     const r = RADIUS - 0.95 - g.height;
-    group.current.position.set(Math.sin(g.angle) * r, -Math.cos(g.angle) * r, -g.z);
+    group.current.position.set(Math.sin(g.angle) * r, -Math.cos(g.angle) * r, -g.viewZ);
     group.current.rotation.set(0, 0, g.angle);
     moving.current = g.phase === "playing" && g.height === 0;
     body.current.rotation.z = (g.left ? 0.18 : 0) + (g.right ? -0.18 : 0);
@@ -249,7 +203,7 @@ function Stars() {
 // A dim glowing shell outside the tunnel so holes show colour, not black.
 function VoidGlow({ game, colour }: { game: React.RefObject<Game>; colour: string }) {
   const mesh = useRef<THREE.Mesh>(null);
-  useFrame(() => { if (mesh.current && game.current) mesh.current.position.z = -game.current.z - 80; });
+  useFrame(() => { if (mesh.current && game.current) mesh.current.position.z = -game.current.viewZ - 80; });
   return (
     <mesh ref={mesh} rotation={[Math.PI / 2, 0, 0]}>
       <cylinderGeometry args={[16, 16, 260, 24, 1, true]} />
@@ -292,8 +246,6 @@ function Nebula({ colour }: { colour: string }) {
 // The game loop: steps the run state held in a ref and moves the R3F camera each
 // frame. Both are mutable by design (imperative per-frame updates).
 /* eslint-disable react-hooks/immutability */
-/** Things the run did, for the effects (looks and sounds only). */
-type RunEvent = { kind: "jump" } | { kind: "land"; drop: number; close: boolean; big: boolean } | { kind: "fall" };
 
 function Step({ game, row, fx, onHud, onOver, onEvent }: { game: React.RefObject<Game>; row: (i: number) => boolean[]; fx: GameFx; onHud: (hud: Hud) => void; onOver: (metres: number) => void; onEvent: (event: RunEvent) => void }) {
   const { camera } = useThree();
@@ -303,44 +255,24 @@ function Step({ game, row, fx, onHud, onOver, onEvent }: { game: React.RefObject
     if (!g) return;
     const delta = fx.tick(rawDelta);
     if (g.phase === "playing") {
-      g.speed = Math.min(MAX_SPEED, g.speed + delta * 0.32);
-      g.z += g.speed * delta;
-      if (g.left) g.angle -= TURN * delta;
-      if (g.right) g.angle += TURN * delta;
-      const grounded = g.height <= 0 && g.vy <= 0;
-      if (g.jumpQueued && grounded) { g.vy = JUMP; g.airborne = true; onEvent({ kind: "jump" }); }
-      g.jumpQueued = false;
-      g.vy += GRAVITY * delta;
-      g.height += g.vy * delta;
-      if (g.height <= 0) {
-        const face = ((Math.round(g.angle / FACE) % SIDES) + SIDES) % SIDES;
-        const under = row(Math.floor((g.z + ROW / 2) / ROW))[face];
-        if (under && g.height > -0.6) {
-          if (g.airborne) {
-            // A landing: close if it was just past the edge of a hole; big if it cleared a whole missing row.
-            const index = Math.floor((g.z + ROW / 2) / ROW);
-            const intoTile = g.z + ROW / 2 - index * ROW;
-            const behind = index > 0 ? row(index - 1) : null;
-            onEvent({ kind: "land", drop: -g.vy, close: Boolean(behind && !behind[face] && intoTile < 0.6), big: Boolean(behind?.every((t) => !t) || (index > 1 && row(index - 2).every((t) => !t))) });
-          }
-          g.airborne = false; g.height = 0; g.vy = 0;
-        } else if (g.height < -7) { g.phase = "over"; onOver(Math.floor(g.z)); }
-        else if (!g.falling && g.height <= -0.6) { g.falling = g.airborne = true; onEvent({ kind: "fall" }); }
-      }
+      // Fixed steps: a gap is checked every 1/120 s of the run, so it can't be skipped at any speed or frame rate.
+      advanceRun(g, row, g, delta, onEvent);
+      if (g.over) { g.phase = "over"; onOver(Math.floor(g.z)); }
       const now = performance.now();
       if (now - lastHud.current > 120) {
         lastHud.current = now;
         onHud({ metres: Math.floor(g.z), era: Math.floor(g.z / ERA_LENGTH) });
       }
     }
+    g.viewZ = g.phase === "playing" ? g.z + g.speed * g.carry : g.z;
     // The camera turns with the runner, so the side they stand on is always "down".
     g.cameraAngle += (g.angle - g.cameraAngle) * Math.min(1, delta * 8);
     const a = g.cameraAngle;
     const r = RADIUS - 3.9;
-    camera.position.set(Math.sin(a) * r, -Math.cos(a) * r, -g.z + 7.5);
+    camera.position.set(Math.sin(a) * r, -Math.cos(a) * r, -g.viewZ + 7.5);
     camera.up.set(-Math.sin(a), Math.cos(a), 0);
     const lr = RADIUS - 2.2;
-    camera.lookAt(Math.sin(a) * lr, -Math.cos(a) * lr, -g.z - 22);
+    camera.lookAt(Math.sin(a) * lr, -Math.cos(a) * lr, -g.viewZ - 22);
     // No widening with speed here (Time Slope has it): a wider view lets more of the big nebula glows
     // into the frame, which costs fill on older iPads.
     fx.applyCamera(camera);
@@ -373,7 +305,7 @@ const RunScene = memo(function RunScene({ game, row, era, fx, onHud, onOver, onE
   );
 });
 
-const newGame = (phase: Phase): Game => ({ phase, airborne: false, falling: false, z: 0, angle: 0, height: 0, vy: 0, speed: START_SPEED, left: false, right: false, jumpQueued: false, cameraAngle: 0 });
+const newGame = (phase: Phase): Game => ({ ...newRun(), phase, left: false, right: false, jump: false, viewZ: 0, cameraAngle: 0 });
 
 export default function ChronoRun({ backHref }: { backHref: string }) {
   const router = useRouter();
@@ -410,7 +342,7 @@ export default function ChronoRun({ backHref }: { backHref: string }) {
   /** Where the runner's feet are, in the world (for bursts). */
   function feet() {
     const g = game.current, r = RADIUS - 0.1 - g.height;
-    return [Math.sin(g.angle) * r, -Math.cos(g.angle) * r, -g.z] as const;
+    return [Math.sin(g.angle) * r, -Math.cos(g.angle) * r, -g.viewZ] as const;
   }
 
   const hudTick = useStableCallback((next: Hud) => {
@@ -477,7 +409,7 @@ export default function ChronoRun({ backHref }: { backHref: string }) {
       if ([" ", "arrowup", "w"].includes(key)) {
         event.preventDefault();
         if (down) {
-          if (g.phase === "playing") g.jumpQueued = true;
+          if (g.phase === "playing") g.jump = true;
           // Jumping as the run ends shouldn't skip the result: a new run waits until it has landed.
           else if (!event.repeat && fx.settled()) start();
         }
@@ -500,7 +432,7 @@ export default function ChronoRun({ backHref }: { backHref: string }) {
     const x = event.clientX / window.innerWidth;
     if (x < 0.33) g.left = true;
     else if (x > 0.67) g.right = true;
-    else g.jumpQueued = true;
+    else g.jump = true;
   }
 
   const era = ERAS[hud.era % ERAS.length];
