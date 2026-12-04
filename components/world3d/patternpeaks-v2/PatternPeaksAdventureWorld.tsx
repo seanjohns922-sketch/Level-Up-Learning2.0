@@ -11,6 +11,7 @@ import {
   type WorldMoveInput,
 } from "@/components/world3d/SharedWorldPlayer";
 import { WorldTouchControls } from "@/components/world3d/WorldTouchControls";
+import { WorldKeyHints } from "@/components/world3d/WorldKeyHints";
 import { CameraObstacleColumns } from "@/components/world3d/CameraObstacle";
 import { WorldHUD } from "@/components/world3d/WorldHUD";
 import RealmGuide from "@/components/world3d/RealmGuide";
@@ -184,6 +185,7 @@ export default function PatternPeaksAdventureWorld({ level, preview }: { level: 
       />
       {arrival.playing ? null : <RealmGuide realmId="pattern" level={level} realmName={REALM_NAME} accent={visuals.accent} world={worldState} />}
       <WorldTouchControls input={moveInput} onChange={setMoveInput} />
+      <WorldKeyHints />
       {nearDistrict && !pickerDistrict ? (
         <WorldInteractionPrompt location={nearDistrict.label} status={gateStatus(nearDistrict.state)} actionLabel="ENTER DISTRICT" disabled={nearDistrict.state === "locked"} onAction={act} />
       ) : null}

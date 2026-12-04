@@ -22,6 +22,7 @@ import {joinSpeechParts,WorldVoiceButton} from './WorldVoiceButton';
 import NumberSummitPlayer from './NumberSummitPlayer';
 import {KeyboardWorldAction,EMPTY_WORLD_MOVE_INPUT} from './SharedWorldPlayer';
 import {WorldTouchControls} from './WorldTouchControls';
+import { WorldKeyHints } from './WorldKeyHints';
 import ShatteredRealmCavernScene from './ShatteredRealmCavernScene';
 
 const realmWeeks=(realm:ExpeditionRealm)=>Array.from({length:cave7WeekCount(realm)},(_,i)=>i+1);
@@ -69,7 +70,7 @@ export default function ShatteredRealmCavern({realm,week,live=false}:{realm:Expe
   primaryAction={{label:'TRAILS',icon:'map',onClick:()=>router.push(live?`/world/expedition?realm=${realm}`:`/demo-review/number-adventure/3d?realm=${realm}`)}}
   primaryLabel={ready?`CONTINUE · WEEK ${current}`:'LOADING…'} primaryDisabled={!ready||(live&&!playable.includes(current))} onQuickStart={()=>enter(current)}/>
  {restoreError&&<p className="cavern-alert" role="alert">We could not load your saved progress. Reload to try again.</p>}
- {panel===null&&<WorldTouchControls input={move} onChange={setMove}/>}
+ {panel===null&&<><WorldTouchControls input={move} onChange={setMove}/><WorldKeyHints/></>}
  {panel===null&&nearest!==null&&<WorldInteractionPrompt location={`${definition.name} · Week ${nearest}`} status={status(nearest)} actionLabel="ENTER WEEK" disabled={!doorOpen} onAction={()=>enter(nearest)}/>}
  <KeyboardWorldAction enabled={panel===null&&doorOpen} onAction={()=>{if(nearest!==null)enter(nearest);}}/>
  {panel==='weeks'&&<div className="worldTeleportBackdrop" role="dialog" aria-modal="true" aria-label={`${definition.name} weeks`}>

@@ -14,6 +14,7 @@ import {
   type WorldMoveInput,
 } from "@/components/world3d/SharedWorldPlayer";
 import { WorldTouchControls } from "@/components/world3d/WorldTouchControls";
+import { WorldKeyHints } from "@/components/world3d/WorldKeyHints";
 import { CameraObstacleColumns } from "@/components/world3d/CameraObstacle";
 import { WorldHUD } from "@/components/world3d/WorldHUD";
 import RealmGuide from "@/components/world3d/RealmGuide";
@@ -220,6 +221,7 @@ export default function MeasurelandsAdventureWorld({ level, preview }: { level: 
       {walking ? (
         <>
           <WorldTouchControls input={moveInput} onChange={setMoveInput} />
+          <WorldKeyHints />
         </>
       ) : null}
       {walking && !pickerDistrict && nearDistrict ? (

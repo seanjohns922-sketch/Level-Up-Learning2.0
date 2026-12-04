@@ -8,6 +8,7 @@ import {cavernHref,cavernRealm,studentCavernHref} from '@/lib/world3d/shattered-
 import { ArrowUpRight, CircleHelp, Compass, Map as MapIcon, Mountain, RotateCcw, X } from 'lucide-react';
 import { KeyboardWorldAction, EMPTY_WORLD_MOVE_INPUT } from './SharedWorldPlayer';
 import { WorldTouchControls } from './WorldTouchControls';
+import { WorldKeyHints } from './WorldKeyHints';
 import { WorldHUD } from './WorldHUD';
 import { WorldInteractionPrompt } from './WorldInteractionPrompt';
 import NumberSummitEnvironment from './NumberSummitEnvironment';
@@ -64,7 +65,7 @@ export default function NumberAdventure3DWorld({access}:{access?:ExpeditionAcces
   mission={{eyebrow:onVolcano?'LEVEL 8 · THE FINAL BATTLE':'LEVEL 7 · THE SHATTERED REALMS',title:onVolcano?'The Final Battle':trailIndex===null?'Sixfold Outpost':EXPEDITION_TRAILS[trailIndex].name,detail:onVolcano?'Follow the ascent to the six Level 8 strongholds':trailIndex===null?'Choose a Level 7 realm trail':`Reach the ${EXPEDITION_TRAILS[trailIndex].name} cave gate · ${EXPEDITION_TRAILS[trailIndex].description}`}}
   navActions={[{key:'map',label:'Map',icon:<MapIcon size={16}/>,onClick:()=>open('map')},{key:'menu',label:'Menu',icon:<Compass size={16}/>,onClick:()=>open('menu')},{key:'help',label:'Help',icon:<CircleHelp size={16}/>,onClick:()=>open('help')}]}
   primaryAction={{label:preview?'EXIT PREVIEW':'RETURN TO TOWER',icon:'door',onClick:()=>router.push(exitHref)}}/>
- {!dialog&&<WorldTouchControls input={move} onChange={setMove}/>}
+ {!dialog&&<><WorldTouchControls input={move} onChange={setMove}/><WorldKeyHints/></>}
  {!dialog&&(nearVolcano!==null||activeRealm)&&<WorldInteractionPrompt location={nearVolcano===-1?'The Final Battle':nearVolcano!==null?EXPEDITION_TRAILS[nearVolcano].name:activeRealm?.name??''} status={nearVolcano===-1?'The seventh route':nearVolcano!==null?'Level 8 stronghold':'Level 7 cave'} actionLabel={nearVolcano===-1?'INSPECT THE PASS':nearVolcano!==null?'ENTER STRONGHOLD':'ENTER CAVE'} onAction={interact}/>}
  <KeyboardWorldAction enabled={!dialog&&(nearVolcano!==null||Boolean(activeRealm))} onAction={interact}/>
  </>}

@@ -11,6 +11,7 @@ import { getChanceHollow3DVisuals } from "@/components/world3d/ChanceHollowEnvir
 import RealmGuide from "@/components/world3d/RealmGuide";
 import { EMPTY_WORLD_MOVE_INPUT, KeyboardWorldAction, SharedThirdPersonPlayer, type WorldMoveInput } from "@/components/world3d/SharedWorldPlayer";
 import { WorldTouchControls } from "@/components/world3d/WorldTouchControls";
+import { WorldKeyHints } from "@/components/world3d/WorldKeyHints";
 import { CameraObstacleColumns } from "@/components/world3d/CameraObstacle";
 import { WorldHUD } from "@/components/world3d/WorldHUD";
 import { WorldInteractionPrompt } from "@/components/world3d/WorldInteractionPrompt";
@@ -166,6 +167,7 @@ export default function ChanceHollowAdventureWorld({ level, preview }: { level: 
         primaryAction={{ label: "RETURN TO TOWER", icon: "door", onClick: link.goTower }} onQuickStart={link.startNext} primaryLabel={nextStep.buttonLabel} />
       {arrival.playing ? null : <RealmGuide realmId="chance" level={level} realmName={REALM_NAME} accent={visuals.accent} world={worldState} />}
       <WorldTouchControls input={moveInput} onChange={setMoveInput} />
+      <WorldKeyHints />
       {nearDistrict && !pickerDistrict ? (
         <WorldInteractionPrompt location={nearDistrict.label.toUpperCase()} status={`${nearDistrict.weekRangeLabel.replace("-", "–")} · ${GATE_STATUS[nearDistrict.state]}`} actionLabel="ENTER" disabled={nearDistrict.state === "locked"} onAction={act} />
       ) : null}

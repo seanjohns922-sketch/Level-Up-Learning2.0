@@ -84,6 +84,7 @@ import {
   type WorldMoveInput,
 } from "@/components/world3d/SharedWorldPlayer";
 import { WorldTouchControls } from "@/components/world3d/WorldTouchControls";
+import { WorldKeyHints } from "@/components/world3d/WorldKeyHints";
 import { isDemoPreviewMode } from "@/lib/demo-mode";
 import { economyErrorMessage, equipEconomyItem, fetchDemoEconomy, fetchStudentEconomy, purchaseEconomyItem, unequipEconomySlot, type EconomyItem, type EconomyState } from "@/lib/economy";
 import { getActiveStudentProfile } from "@/lib/studentIdentity";
@@ -2221,6 +2222,7 @@ export default function CentralWorld() {
       {/* Laptops use the keyboard and mouse, so nothing is drawn for them. On touch, walking uses a stick
           that appears under the thumb; driving keeps its fixed steering stick. */}
       {!editorOpen && !pickerOpen && touchFirst ? (race || drive || boat ? <WorldDrivingJoystick input={moveInput} onChange={setMoveInput} /> : <WorldTouchControls input={moveInput} onChange={setMoveInput} />) : null}
+      {!editorOpen && !pickerOpen && !touchFirst && !race && !drive && !boat ? <WorldKeyHints /> : null}
       {drive ? <CarHudPanel hud={carHud} name={CAR_SPECS[drive.style].name} lights={drive.lights} canSwap={ownedCars(ownedItemKeys).length > 1}
         onHorn={carSounds.horn}
         onLights={() => setDrive((current) => current ? { ...current, lights: !current.lights } : current)}

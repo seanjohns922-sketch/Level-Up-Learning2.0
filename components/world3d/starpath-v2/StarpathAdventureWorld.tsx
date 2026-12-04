@@ -17,6 +17,7 @@ import {
   type WorldMoveInput,
 } from "@/components/world3d/SharedWorldPlayer";
 import { WorldTouchControls } from "@/components/world3d/WorldTouchControls";
+import { WorldKeyHints } from "@/components/world3d/WorldKeyHints";
 import { WorldHUD } from "@/components/world3d/WorldHUD";
 import { WorldInteractionPrompt } from "@/components/world3d/WorldInteractionPrompt";
 import { getStarpathLevelTheme } from "@/lib/starpath-visuals";
@@ -261,6 +262,7 @@ export default function StarpathAdventureWorld({ level, preview }: { level: Real
       {trail ? null : (
         <>
           <WorldTouchControls input={moveInput} onChange={setMoveInput} />
+          <WorldKeyHints />
         </>
       )}
       {prompt ? <WorldInteractionPrompt location={prompt.location} status={prompt.status} actionLabel={prompt.actionLabel} disabled={prompt.disabled} busy={link.opening} onAction={prompt.onAction} /> : null}

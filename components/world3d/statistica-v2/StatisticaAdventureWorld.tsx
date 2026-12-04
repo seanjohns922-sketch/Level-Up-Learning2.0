@@ -10,6 +10,7 @@ import * as THREE from "three";
 import RealmGuide from "@/components/world3d/RealmGuide";
 import { EMPTY_WORLD_MOVE_INPUT, KeyboardWorldAction, SharedThirdPersonPlayer, type WorldInteractionTarget, type WorldMoveInput } from "@/components/world3d/SharedWorldPlayer";
 import { WorldTouchControls } from "@/components/world3d/WorldTouchControls";
+import { WorldKeyHints } from "@/components/world3d/WorldKeyHints";
 import { CameraObstacleColumns } from "@/components/world3d/CameraObstacle";
 import { WorldHUD } from "@/components/world3d/WorldHUD";
 import { WorldInteractionPrompt } from "@/components/world3d/WorldInteractionPrompt";
@@ -221,6 +222,7 @@ export default function StatisticaAdventureWorld({ level, preview }: { level: Re
       {walking ? (
         <>
           <WorldTouchControls input={moveInput} onChange={setMoveInput} />
+          <WorldKeyHints />
         </>
       ) : null}
       {!pickerDistrict && nearDistrict ? <WorldInteractionPrompt location={nearDistrict.label} status={PROMPT_STATUS[nearDistrict.state]} actionLabel="ENTER DISTRICT" disabled={nearDistrict.state === "locked"} onAction={act} /> : null}

@@ -13,6 +13,7 @@ import { ArrowLeft, Lock, Play, X } from "lucide-react";
 import { ChronorokWorldScene, CHRONOROK_BOUNDS, CHRONOROK_PORTALS, CHRONOROK_ROAM, CHRONOROK_SPAWN, CHRONOROK_SPIRE } from "@/components/world3d/ChronorokWorldScene";
 import { EMPTY_WORLD_MOVE_INPUT, KeyboardWorldAction, SharedThirdPersonPlayer, type WorldMoveInput } from "@/components/world3d/SharedWorldPlayer";
 import { WorldTouchControls } from "@/components/world3d/WorldTouchControls";
+import { WorldKeyHints } from "@/components/world3d/WorldKeyHints";
 import { WorldInteractionPrompt } from "@/components/world3d/WorldInteractionPrompt";
 import { useChronorokProgress } from "@/lib/useChronorokProgress";
 import { CHRONOROK_VIDEOS } from "@/data/chronorok-artwork";
@@ -140,6 +141,7 @@ export default function ChronorokHub() {
       {open && !active ? (
         <>
           <WorldTouchControls input={moveInput} onChange={setMoveInput} />
+          <WorldKeyHints />
           {nearest === "spire" ? <WorldInteractionPrompt location="AWAKENING SPIRE" status={`${next.name} · Chronorok RELIQS`} actionLabel="VIEW CARDS" onAction={cards} /> : nearPortal ? (
             <WorldInteractionPrompt location={PORTALS[nearPortal].place.toUpperCase()} status={PORTALS[nearPortal].game} actionLabel="ENTER" onAction={() => setPortal(nearPortal)} />
           ) : (

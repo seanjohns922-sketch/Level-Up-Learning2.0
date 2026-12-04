@@ -16,6 +16,7 @@ import {
   type WorldMoveInput,
 } from "@/components/world3d/SharedWorldPlayer";
 import { WorldTouchControls } from "@/components/world3d/WorldTouchControls";
+import { WorldKeyHints } from "@/components/world3d/WorldKeyHints";
 import { CameraObstacleColumns } from "@/components/world3d/CameraObstacle";
 import { WorldHUD } from "@/components/world3d/WorldHUD";
 import { WorldInteractionPrompt } from "@/components/world3d/WorldInteractionPrompt";
@@ -267,6 +268,7 @@ export default function NumberNexusAdventureWorld({ level, preview }: { level: R
       {trail ? null : (
         <>
           <WorldTouchControls input={moveInput} onChange={setMoveInput} />
+          <WorldKeyHints />
         </>
       )}
       {nearDistrict && !pickerDistrict ? (

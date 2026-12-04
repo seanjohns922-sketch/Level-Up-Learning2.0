@@ -21,6 +21,7 @@ import {
   type WorldMoveInput,
 } from "@/components/world3d/SharedWorldPlayer";
 import { WorldTouchControls } from "@/components/world3d/WorldTouchControls";
+import { WorldKeyHints } from "@/components/world3d/WorldKeyHints";
 import { WorldHUD } from "@/components/world3d/WorldHUD";
 import RealmGuide from "@/components/world3d/RealmGuide";
 import { WorldInteractionPrompt } from "@/components/world3d/WorldInteractionPrompt";
@@ -317,6 +318,7 @@ function MeasurelandsClassicWorld({ level }: { level: RealmLevelId }) {
       />
       <RealmGuide realmId="measurement" level={level} realmName="Measurelands" accent={theme.accent} world={worldState} />
       <WorldTouchControls input={moveInput} onChange={setMoveInput} />
+      <WorldKeyHints />
       {activeInteraction ? (
         <WorldInteractionPrompt
           location={activeInteraction.label}

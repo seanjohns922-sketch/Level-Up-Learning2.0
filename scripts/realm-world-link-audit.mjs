@@ -129,9 +129,13 @@ const touchWorlds = {
 for (const [file, sharedPlayer] of Object.entries(touchWorlds)) {
   const source = await readFile(new URL(`../components/world3d/${file}`, import.meta.url), "utf8");
   assert.match(source, /<WorldTouchControls\b/, `${file} must use the shared touch controls`);
+  assert.match(source, /<WorldKeyHints\b/, `${file} must show laptop players the keyboard hint`);
   assert.doesNotMatch(source, /WorldLookJoystick|<WorldJoystick\b/, `${file} must not bring back the corner joysticks`);
   if (sharedPlayer) assert.match(source, /touchLookRightHalf/, `${file} must turn the camera from a right-half drag`);
 }
+const keyHints = await readFile(new URL("../components/world3d/WorldKeyHints.tsx", import.meta.url), "utf8");
+assert.match(keyHints, /\(hover: hover\) and \(pointer: fine\)/, "The keyboard hint is for laptops and desktops only, never touch screens");
+assert.match(keyHints, /Tap twice to run/, "The keyboard hint must teach double-tap W to run");
 const summitPlayer = await readFile(new URL("../components/world3d/NumberSummitPlayer.tsx", import.meta.url), "utf8");
 assert.match(summitPlayer, /pointerType==='touch'\)\{const b=canvas\.getBoundingClientRect\(\);if\(e\.clientX<b\.left\+b\.width\/2\)return;/, "Caves and strongholds look from a right-half drag, leaving the left half to walk");
 

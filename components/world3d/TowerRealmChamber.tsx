@@ -14,6 +14,7 @@ import {
   type WorldMoveInput,
 } from "@/components/world3d/SharedWorldPlayer";
 import { WorldTouchControls } from "@/components/world3d/WorldTouchControls";
+import { WorldKeyHints } from "@/components/world3d/WorldKeyHints";
 import { TowerRealmChamberEnvironment } from "@/components/world3d/TowerRealmChamberEnvironment";
 import { WorldHUD } from "@/components/world3d/WorldHUD";
 import { WorldInteractionPrompt } from "@/components/world3d/WorldInteractionPrompt";
@@ -289,6 +290,7 @@ export default function TowerRealmChamber() {
 
       {/* Same controls as the central hub: move stick, look stick, Run and Jump. */}
       <WorldTouchControls input={moveInput} onChange={setMoveInput} />
+      <WorldKeyHints />
       <style>{`@media (pointer:coarse){body:has([data-tower-realm-chamber]) .fullscreen-toggle:not([data-inline="true"]){display:none}}`}</style>
       {atExpedition?<WorldInteractionPrompt location="THE SHATTERED REALMS" status="Six realms · A new challenge" actionLabel="ENTER EXPEDITION" onAction={runActiveAction}/>:null}
       {(activePortal || atExit) ? <WorldInteractionPrompt location={activePortal?.realm.name ?? "CENTRAL WORLD"} status={activePortal ? activePortal.subject : "Return to Tower Valley"} actionLabel={activePortal?.realmId === "time" ? "ENTER CHRONOROK" : activePortal && activePortal.realm.status !== "live" ? "COMING SOON" : atExit ? "EXIT TOWER" : "ENTER REALM"} disabled={Boolean(activePortal && activePortal.realmId !== "time" && activePortal.realm.status !== "live")} busy={Boolean(busyRealmId)} onAction={runActiveAction} /> : null}

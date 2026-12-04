@@ -45,6 +45,7 @@ import type { RealmLevelId } from "@/lib/realms/realm-dashboard-config";
 import WorldAvatarJump from "./WorldAvatarJump";
 import { TrialStudentAvatar, WORLD_FOLLOW_CAMERA, type WorldMoveInput } from "@/components/world3d/SharedWorldPlayer";
 import { WorldTouchControls } from "@/components/world3d/WorldTouchControls";
+import { WorldKeyHints } from "@/components/world3d/WorldKeyHints";
 import { isKeyboardRunning, useHeldKeys } from "@/components/world3d/use-held-keys";
 import { WorldHUD } from "@/components/world3d/WorldHUD";
 import RealmGuide from "@/components/world3d/RealmGuide";
@@ -923,6 +924,8 @@ function ClassicNumberNexusWorld({ level }: { level: RealmLevelId }) {
       <RealmGuide realmId="number" level={level} realmName="Number Nexus" accent={theme.energyAccent} world={worldState} />
 
       <WorldTouchControls input={moveInput} onChange={setMoveInput} />
+
+      <WorldKeyHints />
 
       {nearestGate ? <WorldInteractionPrompt location={nearestGate.fullLabel} status={statusText(nearestGate.state)} actionLabel={nearestGate.kind === "city-return" ? "RETURN TO CITY" : nearestGate.kind === "tower" ? "ENTER TOWER" : nearestGate.kind === "district" ? "ENTER DISTRICT" : nearestGate.kind === "adventure" ? "START ADVENTURE" : "ENTER WEEK"} disabled={nearestGate.state === "locked"} onAction={() => enterGate(nearestGate)} /> : null}
 

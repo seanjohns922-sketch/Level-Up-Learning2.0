@@ -23,6 +23,7 @@ import {SHATTER_SECONDS} from './StrongholdSeal';
 import {DONE_GOLD} from './VolcanicKit';
 import {KeyboardWorldAction,EMPTY_WORLD_MOVE_INPUT} from './SharedWorldPlayer';
 import {WorldTouchControls} from './WorldTouchControls';
+import { WorldKeyHints } from './WorldKeyHints';
 import {STRONGHOLD_LIVE_SUMMIT,STRONGHOLD_REALMS,STRONGHOLD_SUMMIT_RETURN,strongholdFloor,strongholdLayout,strongholdNearest,strongholdPortalSpot,strongholdStory,type StrongholdStory} from '@/lib/world3d/number-stronghold';
 import type {ExpeditionRealm} from '@/lib/world3d/expedition-access';
 import type {SummitPoint} from '@/lib/world3d/number-summit';
@@ -137,7 +138,7 @@ export default function RealmStronghold({realm,live=false,recovered:serverRecove
   primaryAction={{label:'SUMMIT',icon:'map',onClick:()=>router.push(live?STRONGHOLD_LIVE_SUMMIT:STRONGHOLD_SUMMIT_RETURN)}}
   primaryLabel={!ready?'LOADING…':coreOpen?'THE CORE CHAMBER':`CONTINUE · WEEK ${current}`} primaryDisabled={!ready} onQuickStart={()=>coreOpen?goTo(coreId):enter(current)}/>
  {restoreError&&<p className="cavern-alert" role="alert">We could not load your saved progress. Reload to try again.</p>}
- {!paused&&<WorldTouchControls input={move} onChange={setMove}/>}
+ {!paused&&<><WorldTouchControls input={move} onChange={setMove}/><WorldKeyHints/></>}
  {!paused&&nearest!==null&&<WorldInteractionPrompt location={nearest===coreId?`${info.name} · The Core chamber`:`${info.name} · Week ${nearest}`} status={status(nearest)} actionLabel={nearest===coreId?'ENTER THE CORE CHAMBER':'ENTER WEEK'} disabled={!doorOpen} onAction={()=>enter(nearest)}/>}
  <KeyboardWorldAction enabled={!paused&&doorOpen} onAction={()=>{if(nearest!==null)enter(nearest);}}/>
  {panel==='weeks'&&<div className="worldTeleportBackdrop" role="dialog" aria-modal="true" aria-label={`${info.name} weeks`}>
