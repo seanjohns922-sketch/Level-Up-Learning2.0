@@ -14,7 +14,7 @@ import { hash01 } from "@/components/world3d/three-build-utils";
 import { DEFAULT_OUTFIT, type AvatarOutfit } from "@/components/avatar/StudentAvatar";
 import { CHANCE_HOLLOW_DISTRICTS, CHANCE_HOLLOW_LEVEL_4_DISTRICTS, CHANCE_HOLLOW_LEVEL_5_DISTRICTS, CHANCE_HOLLOW_LEVEL_6_DISTRICTS } from "@/lib/world3d/chance-hollow-world-state";
 import { WORLD_AVATAR_SCALE, WORLD_AVATAR_SCALE_OFFSET } from "@/lib/world3d/world-scale";
-import { CAMERA_CLEARANCE, inCameraBand } from "@/lib/world3d/camera-clearance";
+import { personInView } from "@/lib/world3d/camera-clearance";
 import { Baked, Baker, ChanceSky, ChimneySmoke, Fireflies, FloatingDice, FogPuffs, HollowLights, Water, useChanceMaterials, CH, type V3 } from "./ChanceKit";
 import { buildCrystals, buildHouse, type House } from "./ChanceBuildings";
 import { ChanceGate, CliffCitadel, DistanceCull, citadelSize, ChanceWords, CoinFountain, DiceTower, FogGuardian, FortuneWheel, GateSign, LostDie, LuckyTree, Petals, type GateLook } from "./ChanceLandmarks";
@@ -443,7 +443,7 @@ const NPC_DRAW = 22;
 function Person({ n, at, face }: { n: number; at: V3; face: number }) {
   const still = useRef(false), group = useRef<THREE.Group>(null);
   const look = useMemo(() => outfit(n), [n]);
-  useFrame(({ camera }) => { if (group.current) group.current.visible = inCameraBand(camera.position.distanceToSquared(group.current.position), CAMERA_CLEARANCE.person, NPC_DRAW); });
+  useFrame(({ camera }) => { if (group.current) group.current.visible = personInView(camera.position, group.current.position, NPC_DRAW); });
   return (
     <group ref={group} position={[at[0], at[1] + 0.73, at[2]]} rotation={[0, face, 0]}>
       <group scale={WORLD_AVATAR_SCALE} position={[0, WORLD_AVATAR_SCALE_OFFSET, 0]}><ProceduralStudentAvatar avatar={look} movingRef={still} /></group>

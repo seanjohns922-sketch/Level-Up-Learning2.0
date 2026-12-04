@@ -318,7 +318,6 @@ export function routeFrom(a: Arrival, route: [number, number][]): [number, numbe
   return a.lead.length ? [...a.lead, ...route.slice(best + 1)] : [[a.at[0], a.at[2]], ...route.slice(best)];
 }
 
-export const faceToward = (x: number, z: number, tx: number, tz: number) => Math.atan2(tx - x, tz - z);
 const onWall = (side: -1 | 1, z: number, e: number): { x: number; z: number; ry: number } => {
   const [x] = wallPoint(side, z, e);
   return { x, z, ry: side < 0 ? Math.PI / 2 : -Math.PI / 2 };

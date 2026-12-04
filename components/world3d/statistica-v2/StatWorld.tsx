@@ -13,7 +13,7 @@ import { TapAvatar } from "@/components/world3d/nexus-v2/NexusWorlds";
 import { hash01 } from "@/components/world3d/three-build-utils";
 import { DEFAULT_OUTFIT, type AvatarOutfit } from "@/components/avatar/StudentAvatar";
 import { WORLD_AVATAR_SCALE, WORLD_AVATAR_SCALE_OFFSET } from "@/lib/world3d/world-scale";
-import { CAMERA_CLEARANCE, inCameraBand } from "@/lib/world3d/camera-clearance";
+import { personInView } from "@/lib/world3d/camera-clearance";
 import { BakedShadows, Birds, Butterflies, KitClock, KitMeshes, Pennant, ST, Sparkles, StatLights, StatSky, type Kit } from "./StatKit";
 import { archBridge, boulder, cottage, finial, hall, lampPost, lantern, leafArch, ledgePlatform, pavilion, plankBridge, pointOn, polyLength, reeds, shrub, skyBridge, spire, stairway, terraceWall, tree, treeCameraPosts, urn, type TreeKind } from "./StatBuild";
 import { Gorge, GorgeMist, Waterfalls, cliffFlora, riverGeometry } from "./StatTerrain";
@@ -359,8 +359,8 @@ function Citizen({ n, route, speed, offset, lane, idle, height }: { n: number; r
       g.rotation.y = p.ry;
     }
     // Each person is dozens of small meshes: only draw the ones near enough to see (iPad draw-call budget).
-    // Anyone strolling right up against the follow camera steps out of view rather than through it.
-    g.visible = inCameraBand(camera.position.distanceToSquared(g.position), CAMERA_CLEARANCE.person, CITIZEN_DRAW_DIST);
+    // Anyone strolling right up against the follow camera, or standing in front of the explorer, steps out of view.
+    g.visible = personInView(camera.position, g.position, CITIZEN_DRAW_DIST);
   });
   return (
     <group ref={group} position={idle ? [idle.at[0], idle.at[1] + 0.73, idle.at[2]] : [0, -50, 0]} rotation={[0, idle ? idle.face : 0, 0]}>

@@ -12,7 +12,7 @@ import { ProceduralStudentAvatar } from "@/components/world3d/SharedWorldPlayer"
 import { hash01 } from "@/components/world3d/three-build-utils";
 import { DEFAULT_OUTFIT, type AvatarOutfit } from "@/components/avatar/StudentAvatar";
 import { WORLD_AVATAR_SCALE, WORLD_AVATAR_SCALE_OFFSET } from "@/lib/world3d/world-scale";
-import { CAMERA_CLEARANCE, pickNearestDrawn } from "@/lib/world3d/camera-clearance";
+import { CAMERA_CLEARANCE, blocksFollowView, pickNearestDrawn } from "@/lib/world3d/camera-clearance";
 import { getStarpathDistrictDefinitions } from "@/lib/world3d/starpath-world-state";
 import { FogGuardian, TapAvatar } from "@/components/world3d/nexus-v2/NexusWorlds";
 import {
@@ -416,8 +416,8 @@ function Citizen({ p, index, visible, slotsRef }: { p: Person; index: number; vi
   const look = useMemo(() => outfit(p.n), [p.n]);
   useFrame(({ clock, camera }) => {
     const g = group.current, slots = slotsRef.current; if (!g || !slots) return;
-    // Hidden while the Fog still covers their island; otherwise drawn only when among the nearest few.
-    slots.dist[index] = visible ? camera.position.distanceToSquared(g.position) : Infinity;
+    // Hidden while the Fog still covers their island or while in front of the explorer; otherwise drawn only when among the nearest few.
+    slots.dist[index] = visible && !blocksFollowView(camera.position, g.position) ? camera.position.distanceToSquared(g.position) : Infinity;
     g.visible = visible && slots.drawn[index] === 1;
     if (!visible) return; // keep walking while hidden, so the distance stays true
     const t = clock.elapsedTime * p.speed + p.offset;

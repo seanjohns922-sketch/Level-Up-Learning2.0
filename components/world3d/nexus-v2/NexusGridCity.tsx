@@ -14,7 +14,7 @@ import { ProceduralStudentAvatar } from "@/components/world3d/SharedWorldPlayer"
 import { canvasTexture, hash01 } from "@/components/world3d/three-build-utils";
 import { DEFAULT_OUTFIT, type AvatarOutfit } from "@/components/avatar/StudentAvatar";
 import { WORLD_AVATAR_SCALE, WORLD_AVATAR_SCALE_OFFSET } from "@/lib/world3d/world-scale";
-import { CAMERA_CLEARANCE, inCameraBand } from "@/lib/world3d/camera-clearance";
+import { personInView } from "@/lib/world3d/camera-clearance";
 import {
   Drones, GreatSpire, HoloPanel, HoverRings, LightBeams, type PanelSpec, LightBeam, NexusPlaza, NexusSky, NX, TowerField, circuitTexture, ringTowers, type Tower, type TowerKind, type V3,
 } from "./NexusKit";
@@ -434,11 +434,11 @@ function Citizens({ s, player }: { s: Spec; player?: React.MutableRefObject<{ x:
     camera.getWorldDirection(fwd);
     near.length = 0;
     // Only people in front of the camera count, so the few we can afford to draw are ones the player sees
-    // (and not anyone right up against it, who would seem to be walked through).
+    // (and not anyone right up against it, who would seem to be walked through, or in front of the explorer).
     groups.current.forEach((g) => {
       g.visible = false;
       const d = Math.hypot(g.position.x - px, g.position.z - pz), ahead = (g.position.x - camera.position.x) * fwd.x + (g.position.z - camera.position.z) * fwd.z;
-      if (d < lim && ahead > 0 && inCameraBand(camera.position.distanceToSquared(g.position), CAMERA_CLEARANCE.person)) near.push({ g, d });
+      if (d < lim && ahead > 0 && personInView(camera.position, g.position)) near.push({ g, d });
     });
     near.sort((a, b) => a.d - b.d);
     for (let k = 0; k < Math.min(NPC_MAX, near.length); k++) near[k].g.visible = true;

@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 
 // The rebuilt realm worlds open lessons through one shared link. These checks pin
 // what the big start button says and where a student comes back to.
-const { describeNextStep, districtWeekNodes, returnDistrict, streetFacing, weekNodeAction, weeksCleared, worldReturnHref } = await import("../lib/world3d/realm-world-link.ts");
+const { describeNextStep, districtWeekNodes, returnDistrict, returnLookAt, streetFacing, weekNodeAction, weeksCleared, worldReturnHref, yawFacing } = await import("../lib/world3d/realm-world-link.ts");
 const { isRealmWorldsV2Enabled } = await import("../lib/world3d/realm-worlds-v2.ts");
 
 const next = (label, route = "/lesson?x=1") => describeNextStep({ label, route, gateId: "g", spawnPointId: "s" }, 4);
@@ -154,7 +154,8 @@ const signSource = await readFile(new URL("../components/world3d/WorldSignHtml.t
 assert.match(signSource, /signOpacityNearCamera\(/, "Every floating sign hides close to the camera through the shared sign");
 for (const file of ["statistica-v2/StatWorld.tsx", "patternpeaks-v2/PeaksLife.tsx", "starpath-v2/StarpathWorld.tsx", "chancehollow-v2/ChanceTown.tsx", "measurelands-v2/MeasureWorld.tsx", "nexus-v2/NexusGridCity.tsx"]) {
   const source = await readFile(new URL(`../components/world3d/${file}`, import.meta.url), "utf8");
-  assert.match(source, /CAMERA_CLEARANCE\.person/, `${file} hides villagers right beside the camera with the shared clearance`);
+  assert.match(source, /CAMERA_CLEARANCE\.person|personInView\(/, `${file} hides villagers right beside the camera with the shared clearance`);
+  assert.match(source, /personInView\(camera\.position|blocksFollowView\(camera\.position/, `${file} moves villagers out of the explorer's way`);
 }
 for (const file of ["statistica-v2/StatWorld.tsx", "measurelands-v2/MeasureLandmarks.tsx"]) {
   const source = await readFile(new URL(`../components/world3d/${file}`, import.meta.url), "utf8");
@@ -180,9 +181,30 @@ assert.equal(streetFacing(-32, -64, 12), 0, "A goal further up the street: face 
 assert.equal(streetFacing(-32, -32, 12), 0, "A goal beside you: face up the street");
 assert.equal(streetFacing(-64, -32, 12), Math.PI, "A goal back down the street: face down it");
 assert.equal(streetFacing(-64, undefined, 12), 0, "No goal: face up the street");
+assert.equal(yawFacing([0, 0, 0], [0, 0, -5]), 0, "Facing -z is yaw 0");
+assert.ok(Math.abs(yawFacing([0, 0, 0], [5, 0, 0]) + Math.PI / 2) < 1e-12, "Facing +x is yaw -pi/2 (the player walks along -sin, -cos)");
+assert.equal(returnLookAt(true, "gate", "out"), "gate", "While the district is the goal, look at its gate");
+assert.equal(returnLookAt(false, "gate", "out"), "out", "Otherwise look back down the way out");
+
+// Anyone standing between the follow camera and the explorer steps out of view, in every world.
+const clearance = await import("../lib/world3d/camera-clearance.ts");
+const cam = { x: 0, y: 4, z: 13 };
+assert.equal(clearance.blocksFollowView(cam, { x: 0, y: 2, z: 6 }), false, "No explorer yet: nobody is in the way");
+Object.assign(clearance.followFocus, { x: 0, y: 2.5, z: 0 });
+assert.equal(clearance.blocksFollowView(cam, { x: 0.3, y: 2.3, z: 6 }), true, "A person on the camera's line to the explorer is in the way");
+assert.equal(clearance.blocksFollowView(cam, { x: 3, y: 2.3, z: 6 }), false, "A person off to the side is not");
+assert.equal(clearance.blocksFollowView(cam, { x: 0, y: 2.3, z: -4 }), false, "A person beyond the explorer is not");
+assert.equal(clearance.personInView(cam, { x: 0.3, y: 2.3, z: 6 }, 30), false);
+assert.equal(clearance.personInView(cam, { x: 3, y: 2.3, z: 6 }, 30), true);
+assert.equal(clearance.personInView(cam, { x: 0, y: 4, z: 12 }, 30), false, "Right up against the camera stays hidden");
+Object.assign(clearance.followFocus, { x: NaN, y: NaN, z: NaN });
+assert.match(await readFile(new URL("../components/world3d/SharedWorldPlayer.tsx", import.meta.url), "utf8"), /followFocus\.x = head\.x/, "The shared player publishes where the camera looks");
+
 const [nexusWorld, peaksWorld] = await Promise.all(["nexus-v2/NumberNexusAdventureWorld", "patternpeaks-v2/PatternPeaksAdventureWorld"].map((name) => readFile(new URL(`../components/world3d/${name}.tsx`, import.meta.url), "utf8")));
 assert.match(nexusWorld, /yaw: streetFacing\(position\[2\], wayTarget\(goal\)\?\.at\[2\], P \/ 2\)/, "Number Nexus returns face along the street");
-assert.match(peaksWorld, /progress\.target === index \|\| progress\.target < 0 \? DISTRICTS\[index\]\.entrance : wayOut\(index\)/, "Pattern Peaks returns face the arch or down its route");
+assert.match(peaksWorld, /returnLookAt\(progress\.target === index \|\| progress\.target < 0, DISTRICTS\[index\]\.entrance, wayOut\(index\)\)/, "Pattern Peaks returns face the arch or down its route");
+assert.match(await readFile(new URL("../components/world3d/statistica-v2/StatisticaAdventureWorld.tsx", import.meta.url), "utf8"), /returnLookAt\(!finaleOpen && goalIndex === index, gate\.gate, out\(WAY_OUT_LOOK\)\)/, "Statistica returns face the gate or out through its open side");
+assert.match(await readFile(new URL("../components/world3d/starpath-v2/StarpathAdventureWorld.tsx", import.meta.url), "utf8"), /returnLookAt\(goal == null \|\| goal === districtIndex, gate, out\(WAY_OUT_LOOK\)\)/, "Starpath returns face the gate or out along the bridge");
 
 // Pure builders are remembered per key (first argument) for the life of the page.
 const { rememberBuilds } = await import("../components/world3d/three-build-utils.ts");
@@ -199,6 +221,9 @@ assert.match(rendering, /<WorldAdaptiveResolution \/>\s*<WorldShaderWarmup offsc
 assert.match(rendering, /const release = holdWorldVeil\(\);[^]*?compileAsync\(scene, camera\)[^]*?finally\(release\)/, "The shader warm-up holds the veil until compiled");
 assert.match(veil, /const loaded = !active && progress >= 100 && !held;/, "The veil waits for assets and every hold");
 assert.match(veil, /afterSmoothFrames\(SETTLED_FRAMES, \(\) => setDone\(true\)\)/, "The veil lifts only after smooth frames");
+assert.match(veil, /\.worldLoadingBar::after\{[^}]*animation:worldLoadingSweep[^}]*\}/, "The loading bar sweeps, so it never looks stuck");
+assert.match(veil, /@keyframes worldLoadingSweep\{to\{transform:translateX\([^)]*\)\}\}/, "The sweep animates transform only (the compositor keeps it moving while the page is busy)");
+assert.match(veil, /prefers-reduced-motion: reduce\)\{[^@]*\.worldLoadingBar::after\{animation:none/, "The sweep stops for reduced motion");
 assert.match(veil, /const cap = window\.setTimeout\(\(\) => setDone\(true\), Math\.max\(0, MAX_MS - elapsed\)\);/, "The veil can never trap a student past MAX_MS");
 
 console.log("Realm world link audit passed.");

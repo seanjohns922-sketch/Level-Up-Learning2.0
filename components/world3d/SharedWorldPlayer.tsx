@@ -16,6 +16,7 @@ import { ExplorerAvatarHead, ExplorerCharacterGear } from "./ExplorerAvatarDetai
 import { DEFAULT_OUTFIT, type AvatarOutfit } from "@/components/avatar/StudentAvatar";
 import { useCanonicalAvatarAppearance } from "@/lib/avatar-appearance";
 import { NO_CAMERA_POSTS, collectCameraObstacleBoxes, keepCameraOutOfGround, pullCameraIn, type CameraPosts } from "@/lib/world3d/camera-obstacles";
+import { followFocus } from "@/lib/world3d/camera-clearance";
 import { isKeyboardRunning, useHeldKeys } from "./use-held-keys";
 import { glideStep, type GlideSide } from "@/lib/world3d/walk-step";
 import { liftArm, type ExplorerArmLift } from "@/lib/world3d/explorer-arms";
@@ -282,6 +283,8 @@ export function SharedThirdPersonPlayer({
   /** How much of its full distance the camera has (1 unless a wall pulled it in). */
   const cameraReach = useRef(1);
   const cameraObstacles = useRef<{ boxes: THREE.Box3[]; refreshedAt: number }>({ boxes: [], refreshedAt: -Infinity });
+  // Once this explorer is gone, nobody stands in their way.
+  useEffect(() => () => { followFocus.x = followFocus.y = followFocus.z = NaN; }, []);
   // Scratch vectors reused every frame, so walking allocates nothing.
   const scratch = useMemo(() => ({ forward: new THREE.Vector3(), right: new THREE.Vector3(), movement: new THREE.Vector3(), look: new THREE.Vector3(), head: new THREE.Vector3(), camera: new THREE.Vector3(), probe: new THREE.Vector3(), aim: new THREE.Vector3() }), []);
 
@@ -471,6 +474,7 @@ export function SharedThirdPersonPlayer({
       const cosPitch = Math.cos(pitch.current);
       const lookDirection = scratch.look.set(-sinYaw * cosPitch, Math.sin(pitch.current), -cosYaw * cosPitch);
       const head = scratch.head.set(player.position.x, player.position.y + 1.55 * WORLD_AVATAR_SCALE + WORLD_AVATAR_SCALE_OFFSET, player.position.z);
+      followFocus.x = head.x; followFocus.y = head.y; followFocus.z = head.z;
       const desiredCamera = scratch.camera.copy(head).addScaledVector(lookDirection, -cameraDistance);
       // Over water the camera keeps above the surface, never down in a pond with the swimmer.
       const cameraGround = groundHeightAt ? Math.max(groundHeightAt(desiredCamera.x, desiredCamera.z), swimSurfaceAt?.(desiredCamera.x, desiredCamera.z) ?? -Infinity) : 0;

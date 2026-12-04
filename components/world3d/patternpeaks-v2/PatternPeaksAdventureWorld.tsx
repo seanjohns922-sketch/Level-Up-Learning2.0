@@ -35,6 +35,7 @@ import {
 } from "@/components/world3d/patternpeaks-v2/peaksLayout";
 import type { RealmLevelId } from "@/lib/realms/realm-dashboard-config";
 import { getPatternPeaksWorldState } from "@/lib/world3d/pattern-peaks-world-state";
+import { returnLookAt, yawFacing } from "@/lib/world3d/realm-world-link";
 import type { RealmWorldGateState } from "@/lib/world3d/realm-world-state";
 
 const REALM_NAME = "Pattern Peaks";
@@ -47,11 +48,6 @@ function gateStatus(state: RealmWorldGateState) {
   if (state === "current") return "CURRENT";
   if (state === "available") return "OPEN";
   return "LOCKED";
-}
-
-/** Yaw that faces the explorer from `from` towards `to` (yaw 0 looks up the valley, towards -z). */
-function yawTowards(from: V3, to: V3) {
-  return Math.atan2(from[0] - to[0], from[2] - to[2]);
 }
 
 /** The point on a district's route just before its arch: the way back out of the district. */
@@ -111,15 +107,13 @@ export default function PatternPeaksAdventureWorld({ level, preview }: { level: 
     { id: FORGE_ID, position: FORGE_ENTRANCE, distance: GATE_REACH },
   ], []);
 
-  // Chosen once on arrival: beside the gate the student came back through, facing its arch when this
-  // district is still the goal, otherwise down its route, the way to every other goal. (Facing another
-  // goal straight on would put the follow camera behind the explorer inside the mountain.)
+  // Chosen once on arrival: beside the gate the student came back through, facing its arch while this
+  // district is the goal, otherwise down its route out.
   const [start] = useState(() => {
     const index = DISTRICTS.findIndex((district) => district.id === arrivedFrom?.id);
     if (index < 0) return { at: SPAWN, yaw: 0 };
     const at = besideGate(index);
-    const goal = progress.target === index || progress.target < 0 ? DISTRICTS[index].entrance : wayOut(index);
-    return { at, yaw: yawTowards(at, goal) };
+    return { at, yaw: yawFacing(at, returnLookAt(progress.target === index || progress.target < 0, DISTRICTS[index].entrance, wayOut(index))) };
   });
   const playerRef = useRef({ x: start.at[0], z: start.at[2] });
   const arrival = useRealmArrival({ realmId: "pattern", level, spawn: start.at, landmark: FORGE_ENTRANCE, bounds: WALK_BOUNDS });

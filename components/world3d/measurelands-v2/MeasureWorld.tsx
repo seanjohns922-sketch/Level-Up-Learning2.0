@@ -13,7 +13,7 @@ import { canvasTexture, hash01 } from "@/components/world3d/three-build-utils";
 import { TapAvatar } from "@/components/world3d/nexus-v2/NexusWorlds";
 import { DEFAULT_OUTFIT, type AvatarOutfit } from "@/components/avatar/StudentAvatar";
 import { WORLD_AVATAR_SCALE, WORLD_AVATAR_SCALE_OFFSET } from "@/lib/world3d/world-scale";
-import { CAMERA_CLEARANCE, inCameraBand } from "@/lib/world3d/camera-clearance";
+import { personInView } from "@/lib/world3d/camera-clearance";
 import {
   Armillary, Birds, ChimneySmoke, MEASURE_LEVELS, StaticMerge, FogPuffs, Globe, Hourglass, ML, MeasureLights, MeasureSky, Motes, THEMES, WaterSurface,
   ashlarTexture, clayTexture, cobbleTexture, flagstoneTexture, grassTexture, hedgeTexture, rulerTexture, runeRingTexture, slateTexture, stripeTexture, useWindMaterial, wallTextures, woodTexture, worldUV,
@@ -381,11 +381,11 @@ function Townsfolk({ s, built, level, trail }: { s: Spec; built: Built; level: M
   const crowd = useMemo<Crowd>(() => { const groups: (THREE.Group | null)[] = []; return { groups, shown: new Set(), register: (k, g) => { groups[k] = g; } }; }, []);
   const ahead = useMemo(() => new THREE.Vector3(), []);
   // Before the townsfolk update: pick the nearest few to where you are (a little ahead of the camera),
-  // leaving out anyone right up against the camera, who would seem to be walked through.
+  // leaving out anyone right up against the camera (who would seem to be walked through) or in front of the explorer.
   useFrame(({ clock, camera }) => {
     lastClock.t = clock.elapsedTime;
     camera.getWorldDirection(ahead); ahead.y = 0; ahead.normalize().multiplyScalar(8).add(camera.position);
-    const near = crowd.groups.map((g, k) => ({ k, d: g && inCameraBand(camera.position.distanceToSquared(g.position), CAMERA_CLEARANCE.person) ? Math.hypot(g.position.x - ahead.x, g.position.z - ahead.z) : Infinity })).filter((x) => x.d < CROWD_RANGE).sort((a, b) => a.d - b.d).slice(0, CROWD_MAX);
+    const near = crowd.groups.map((g, k) => ({ k, d: g && personInView(camera.position, g.position) ? Math.hypot(g.position.x - ahead.x, g.position.z - ahead.z) : Infinity })).filter((x) => x.d < CROWD_RANGE).sort((a, b) => a.d - b.d).slice(0, CROWD_MAX);
     crowd.shown.clear(); near.forEach((x) => crowd.shown.add(x.k));
   }, -1);
   let slot = 0;

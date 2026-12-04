@@ -25,6 +25,7 @@ import { getStarpathLevelTheme } from "@/lib/starpath-visuals";
 import type { RealmLevelId } from "@/lib/realms/realm-dashboard-config";
 import type { RealmWorldGateState, RealmWorldState } from "@/lib/world3d/realm-world-state";
 import { getStarpathWorldState } from "@/lib/world3d/starpath-world-state";
+import { WAY_OUT_LOOK, returnLookAt, yawFacing } from "@/lib/world3d/realm-world-link";
 import type { GateLook, V3 } from "./StarpathKit";
 import { LOST_NAMES, PAD_RADIUS, type StoneState } from "./StarpathLandmarks";
 import { goalPoint, routeTo } from "./StarpathWayfinding";
@@ -50,15 +51,14 @@ function starProgress(worldState: RealmWorldState, { weeksCleared, victory, post
   };
 }
 
-/** Back from a lesson: just outside the gate of the district it was opened from, facing the next goal. */
+/** Back from a lesson: just outside the gate of the district it was opened from, facing its gate while it is the goal, otherwise out along its bridge. */
 function spawnBeside(layout: Layout, districtIndex: number, goal: StarProgress["goal"]): { position: V3; yaw: number } {
   const gate = layout.gates[districtIndex].at;
   const island = layout.islands.filter((candidate) => candidate.kind === "district")[districtIndex].at;
   const outX = gate[0] - island[0], outZ = gate[2] - island[2], length = Math.hypot(outX, outZ) || 1;
-  const position: V3 = [gate[0] + (outX / length) * 1.5, 0.75, gate[2] + (outZ / length) * 1.5];
-  const look = goal == null ? gate : goalPoint(layout, goal);
-  // The player walks along (-sin yaw, -cos yaw).
-  return { position, yaw: Math.atan2(position[0] - look[0], position[2] - look[2]) };
+  const out = (metres: number): V3 => [gate[0] + (outX / length) * metres, 0.75, gate[2] + (outZ / length) * metres];
+  const position = out(1.5);
+  return { position, yaw: yawFacing(position, returnLookAt(goal == null || goal === districtIndex, gate, out(WAY_OUT_LOOK))) };
 }
 
 /** How far along the star trail a new arrival faces: far enough to point down the trail, not at the plaza's middle. */

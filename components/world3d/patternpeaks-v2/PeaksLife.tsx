@@ -15,7 +15,7 @@ import { ProceduralStudentAvatar } from "@/components/world3d/SharedWorldPlayer"
 import { hash01 } from "@/components/world3d/three-build-utils";
 import { DEFAULT_OUTFIT, type AvatarOutfit } from "@/components/avatar/StudentAvatar";
 import { WORLD_AVATAR_SCALE, WORLD_AVATAR_SCALE_OFFSET } from "@/lib/world3d/world-scale";
-import { CAMERA_CLEARANCE, pickNearestDrawn } from "@/lib/world3d/camera-clearance";
+import { CAMERA_CLEARANCE, blocksFollowView, pickNearestDrawn } from "@/lib/world3d/camera-clearance";
 import { Bake, Baked, M4, ribbon, uvBox, usePeaksMats, Spray } from "./PeaksKit";
 import { cubeTexture } from "./PeaksLandmarks";
 import { LOST_TILES, RAILS, RIVER, ROUTE, heightAt, regionAt, walkHeight, withinCarves, type V2, type V3 } from "./peaksLayout";
@@ -100,12 +100,12 @@ export function Townsfolk({ count, playerRef }: { count: number; playerRef?: Rea
     return out;
   }, [count]);
   // Draw only the nearest few people within range of the camera (runs after each person has moved);
-  // anyone right up against the camera steps out of view rather than being walked through.
+  // anyone right up against the camera, or in front of the explorer, steps out of view.
   const groups = useRef<(THREE.Group | null)[]>([]);
   const slots = useMemo(() => ({ dist: new Float32Array(people.length), drawn: new Uint8Array(people.length) }), [people.length]);
   useFrame(({ camera }) => {
     const { dist, drawn } = slots;
-    for (let k = 0; k < dist.length; k++) { const g = groups.current[k]; dist[k] = g ? camera.position.distanceToSquared(g.position) : Infinity; }
+    for (let k = 0; k < dist.length; k++) { const g = groups.current[k]; dist[k] = g && !blocksFollowView(camera.position, g.position) ? camera.position.distanceToSquared(g.position) : Infinity; }
     pickNearestDrawn(dist, drawn, NPC_VISIBLE, CAMERA_CLEARANCE.person, NPC_DRAW_DISTANCE);
     for (let k = 0; k < dist.length; k++) { const g = groups.current[k]; if (g) g.visible = drawn[k] === 1; }
   });

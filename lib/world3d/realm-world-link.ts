@@ -18,6 +18,24 @@ export function streetFacing(fromZ: number, goalZ: number | undefined, margin: n
   return goalZ !== undefined && goalZ > fromZ + margin ? Math.PI : 0;
 }
 
+/** The yaw that faces an explorer at `from` towards `to` (a world's player walks along -sin yaw, -cos yaw). */
+export function yawFacing(from: readonly number[], to: readonly number[]) {
+  return Math.atan2(from[0] - to[0], from[2] - to[2]);
+}
+
+/**
+ * Where an explorer back from a lesson looks, beside the gate of the district they left: at the
+ * gate while that district is still the goal, otherwise back down the way out of it (the way to
+ * every other goal). Facing another goal straight across the world would put the follow camera
+ * behind the explorer inside the district's walls, rock or gate.
+ */
+/** How far down the way out of a district a returning explorer looks (only the direction matters). */
+export const WAY_OUT_LOOK = 10;
+
+export function returnLookAt<T>(districtIsGoal: boolean, gate: T, wayOut: T) {
+  return districtIsGoal ? gate : wayOut;
+}
+
 export function describeNextStep(nextActivity: RealmWorldState["nextActivity"], currentWeek: number): RealmNextStep {
   const { label, route } = nextActivity;
   const path = route.split("?")[0];

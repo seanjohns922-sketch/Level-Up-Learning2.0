@@ -20,11 +20,11 @@ import { useRealmWorldLink } from "@/components/world3d/realm-v2/useRealmWorldLi
 import { useRealmArrival } from "@/components/world3d/realm-v2/useRealmArrival";
 import type { RealmLevelId } from "@/lib/realms/realm-dashboard-config";
 import { getStatisticaLevelTheme } from "@/lib/statistica-visuals";
-import { weeksCleared as countWeeksCleared } from "@/lib/world3d/realm-world-link";
+import { WAY_OUT_LOOK, returnLookAt, weeksCleared as countWeeksCleared, yawFacing } from "@/lib/world3d/realm-world-link";
 import type { RealmWorldGateState, RealmWorldState } from "@/lib/world3d/realm-world-state";
 import { getStatisticaWorldState } from "@/lib/world3d/statistica-world-state";
 import { LostDataFinder } from "./StatFog";
-import { BOUNDS, DISTRICTS, FINALE_AT, LEVEL_SPECS, LOST_DATA, ROUTES, STAT_LEVELS, TRAIL6, WEEKS, arrivalFor, faceToward, routeFrom, type Arrival, type StatLevel, type StoneLook, type V3, type ValleyProgress } from "./StatLayout";
+import { BOUNDS, DISTRICTS, FINALE_AT, LEVEL_SPECS, LOST_DATA, ROUTES, STAT_LEVELS, TRAIL6, WEEKS, arrivalFor, routeFrom, type Arrival, type StatLevel, type StoneLook, type V3, type ValleyProgress } from "./StatLayout";
 import { BlobShadow, StatisticaValley, planFor, type ValleyGuide } from "./StatWorld";
 
 const FINALE_ID = "statistics-great-hall";
@@ -117,18 +117,19 @@ export default function StatisticaAdventureWorld({ level, preview }: { level: Re
   // Where the student should head next: the district holding the current week, or the Great Hall for the post-test.
   const finaleOpen = nextStep.kind === "posttest";
   const goalIndex = Math.max(0, DISTRICTS.findIndex((place) => place.id === worldState.currentDistrictId));
-  const goalAt: V3 = finaleOpen ? FINALE_AT : DISTRICTS[goalIndex].centre;
 
-  // Back from a lesson: start beside that district's gate, facing the next goal; otherwise the level's own arrival.
+  // Back from a lesson: start beside that district's gate, facing it while it is the goal, otherwise out
+  // through its open side (the way to every other goal); without one, the level's own arrival.
   // Fixed when the world opens, so later progress refreshes never move the player.
   const [arrival] = useState<Arrival>(() => {
-    const gate = DISTRICTS.find((place) => place.id === arrivedFrom?.id);
-    if (!gate) return arrivalFor(spec);
+    const index = DISTRICTS.findIndex((place) => place.id === arrivedFrom?.id);
+    if (index < 0) return arrivalFor(spec);
+    const gate = DISTRICTS[index];
     // The gate's open side faces +z in its own frame, back toward the valley mouth.
-    const x = gate.gate[0] + Math.sin(gate.gateRy) * 5, z = gate.gate[2] + Math.cos(gate.gateRy) * 5;
-    if (!plan.physics.canStandAt(x, z)) return arrivalFor(spec);
-    // Player yaw 0 looks toward -z, so it is the facing direction turned half a circle.
-    return { at: [x, 0.75, z], yaw: faceToward(x, z, goalAt[0], goalAt[2]) + Math.PI, pitch: 0.05, lead: [] };
+    const out = (metres: number): V3 => [gate.gate[0] + Math.sin(gate.gateRy) * metres, 0.75, gate.gate[2] + Math.cos(gate.gateRy) * metres];
+    const at = out(5);
+    if (!plan.physics.canStandAt(at[0], at[2])) return arrivalFor(spec);
+    return { at, yaw: yawFacing(at, returnLookAt(!finaleOpen && goalIndex === index, gate.gate, out(WAY_OUT_LOOK))), pitch: 0.05, lead: [] };
   });
   const spawn = arrival.at;
   const player = useRef({ x: spawn[0], z: spawn[2] });
