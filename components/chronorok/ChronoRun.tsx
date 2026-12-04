@@ -5,11 +5,14 @@ import { Suspense, memo, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import * as THREE from "three";
 import { Environment, Lightformer } from "@react-three/drei";
+import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { TrialStudentAvatar } from "@/components/world3d/SharedWorldPlayer";
 import { WORLD_AVATAR_SCALE } from "@/lib/world3d/world-scale";
-import { ArrowLeft, ArrowRight, ArrowUp, RotateCcw } from "lucide-react";
-import { GAME_STYLES, GameHeader } from "@/components/chronorok/GameChrome";
+import { ArrowLeft, ArrowRight, ArrowUp } from "lucide-react";
+import { GAME_STYLES, GameCard, GameHeader } from "@/components/chronorok/GameChrome";
 import { GameCanvas, useStableCallback } from "@/components/chronorok/GameCanvas";
+import { FxBursts, FxLayer, useGameFx, type GameFx } from "@/components/chronorok/GameFx";
+import { chronoSounds } from "@/lib/audio/chronorok-sfx";
 import { cheerCompanion, submitGameBest, useCompanionColour } from "@/lib/chronorok-cards";
 
 /** Chrono Run: a tunnel runner. You run along an eight-sided tunnel floating in
@@ -36,6 +39,8 @@ const ERAS = [
   { name: "The Void Rift", tile: "#b8a0e0", edge: "#c79bff", fog: "#0a0418" },
 ] as const;
 const ERA_LENGTH = 600; // metres per era
+/** A chime and a pop every this many metres; the score bumps every 100. */
+const MILESTONE = 250;
 
 type Phase = "ready" | "playing" | "over";
 type Hud = { metres: number; era: number };
@@ -74,6 +79,8 @@ function makeLevel() {
 
 type Game = {
   phase: Phase;
+  airborne: boolean; // off the floor since a jump or a step into a gap (for the landing and fall effects)
+  falling: boolean; // dropped through a gap: the run is about to end
   z: number; // distance travelled (metres, positive)
   angle: number; // where around the tunnel the runner is (0 = bottom)
   height: number; // above the floor, toward the centre
@@ -97,6 +104,17 @@ function useTexture(src: string) {
   }, [base]);
 }
 
+/** Writes one tile's matrix straight into an instanced mesh's buffer: turned `a` about the tunnel's
+ *  axis, `radius` out from it, nudged by (x, y), at depth z. The same matrix Object3D.updateMatrix
+ *  makes, without composing a quaternion for each of ~1,700 instances every time a new row arrives. */
+function writeTile(target: Float32Array, n: number, a: number, radius: number, x: number, y: number, z: number) {
+  const c = Math.cos(a), s = Math.sin(a), o = n * 16;
+  target[o] = c; target[o + 1] = s; target[o + 2] = 0; target[o + 3] = 0;
+  target[o + 4] = -s; target[o + 5] = c; target[o + 6] = 0; target[o + 7] = 0;
+  target[o + 8] = 0; target[o + 9] = 0; target[o + 10] = 1; target[o + 11] = 0;
+  target[o + 12] = s * radius + x; target[o + 13] = -c * radius + y; target[o + 14] = z; target[o + 15] = 1;
+}
+
 // Lit stone tiles (they shade differently on every face of the tunnel, which is
 // what gives it depth) plus a glowing rim on each tile's leading edge. Every
 // edge that borders a gap gets a hot warning lip, so holes read from far away.
@@ -106,7 +124,6 @@ function Tunnel({ game, row, era }: { game: React.RefObject<Game>; row: (i: numb
   const lips = useRef<THREE.InstancedMesh>(null);
   const sideLips = useRef<THREE.InstancedMesh>(null);
   const stone = useTexture("/images/chronorok/tex-paving.webp");
-  const matrix = useMemo(() => new THREE.Object3D(), []);
   const width = 2 * RADIUS * Math.tan(Math.PI / SIDES) - 0.1;
   const colours = ERAS[era % ERAS.length];
 
@@ -124,12 +141,8 @@ function Tunnel({ game, row, era }: { game: React.RefObject<Game>; row: (i: numb
     if (built.current.base === base && built.current.row === row) return;
     built.current = { base, row };
     let i = 0, l = 0, sl = 0;
-    const place = (radius: number, a: number, x: number, y: number, z: number) => {
-      matrix.position.set(Math.sin(a) * radius + x, -Math.cos(a) * radius + y, z);
-      matrix.rotation.set(0, 0, a);
-      matrix.updateMatrix();
-      return matrix.matrix;
-    };
+    const tileAt = mesh.instanceMatrix.array as Float32Array, rimAt = rim.instanceMatrix.array as Float32Array;
+    const lipAt = lip.instanceMatrix.array as Float32Array, sideAt = side.instanceMatrix.array as Float32Array;
     for (let index = base; index < base + VISIBLE_ROWS; index += 1) {
       const present = row(index);
       const deeperRow = row(index + 1);
@@ -137,16 +150,16 @@ function Tunnel({ game, row, era }: { game: React.RefObject<Game>; row: (i: numb
       for (let k = 0; k < SIDES; k += 1) {
         if (!present[k]) continue;
         const a = k * FACE;
-        mesh.setMatrixAt(i, place(RADIUS + 0.25, a, 0, 0, -index * ROW));
-        rim.setMatrixAt(i, place(RADIUS - 0.02, a, 0, 0, -index * ROW + ROW / 2 - 0.08));
+        writeTile(tileAt, i, a, RADIUS + 0.25, 0, 0, -index * ROW);
+        writeTile(rimAt, i, a, RADIUS - 0.02, 0, 0, -index * ROW + ROW / 2 - 0.08);
         i += 1;
         // A hot lip on every edge that borders a gap.
-        if (!deeperRow[k]) lip.setMatrixAt(l++, place(RADIUS - 0.05, a, 0, 0, -index * ROW - ROW / 2 + 0.1));
-        if (nearerRow && !nearerRow[k]) lip.setMatrixAt(l++, place(RADIUS - 0.05, a, 0, 0, -index * ROW + ROW / 2 - 0.1));
+        if (!deeperRow[k]) writeTile(lipAt, l++, a, RADIUS - 0.05, 0, 0, -index * ROW - ROW / 2 + 0.1);
+        if (nearerRow && !nearerRow[k]) writeTile(lipAt, l++, a, RADIUS - 0.05, 0, 0, -index * ROW + ROW / 2 - 0.1);
         const half = width / 2 - 0.08;
         for (let dir = -1; dir <= 1; dir += 2) {
           if (present[(k + dir + SIDES) % SIDES]) continue;
-          side.setMatrixAt(sl++, place(RADIUS - 0.05, a, Math.cos(a) * half * dir, Math.sin(a) * half * dir, -index * ROW));
+          writeTile(sideAt, sl++, a, RADIUS - 0.05, Math.cos(a) * half * dir, Math.sin(a) * half * dir, -index * ROW);
         }
       }
     }
@@ -245,7 +258,8 @@ function VoidGlow({ game, colour }: { game: React.RefObject<Game>; colour: strin
   );
 }
 
-// A glowing nebula far outside the tunnel, seen through the gaps.
+// A glowing nebula far outside the tunnel, seen through the gaps: [x, y, z, size] of each glow.
+const NEBULAE = [[-60, 30, -180, 160], [70, -40, -220, 200], [0, 80, -260, 180], [-40, -70, -150, 140]] as const;
 function Nebula({ colour }: { colour: string }) {
   const { camera } = useThree();
   const group = useRef<THREE.Group>(null);
@@ -261,14 +275,16 @@ function Nebula({ colour }: { colour: string }) {
     ctx.fillRect(0, 0, 256, 256);
     return new THREE.CanvasTexture(canvas);
   }, []);
+  // The four glows are drawn as one mesh of flat squares (one draw call, not four sprites). The camera
+  // always looks down the tunnel, and the glow is round, so facing +z looks the same as facing the camera.
+  const geometry = useMemo(() => mergeGeometries(NEBULAE.map(([x, y, z, size]) => new THREE.PlaneGeometry(size, size).translate(x, y, z)))!, []);
+  useEffect(() => () => { geometry.dispose(); texture.dispose(); }, [geometry, texture]);
   useFrame(() => { if (group.current) group.current.position.z = camera.position.z; });
   return (
     <group ref={group}>
-      {[[-60, 30, -180, 160], [70, -40, -220, 200], [0, 80, -260, 180], [-40, -70, -150, 140]].map(([x, y, z, size], index) => (
-        <sprite key={index} position={[x, y, z]} scale={[size, size, 1]}>
-          <spriteMaterial map={texture} color={colour} transparent depthWrite={false} blending={THREE.AdditiveBlending} fog={false} />
-        </sprite>
-      ))}
+      <mesh geometry={geometry} frustumCulled={false}>
+        <meshBasicMaterial map={texture} color={colour} transparent depthWrite={false} blending={THREE.AdditiveBlending} fog={false} />
+      </mesh>
     </group>
   );
 }
@@ -276,28 +292,40 @@ function Nebula({ colour }: { colour: string }) {
 // The game loop: steps the run state held in a ref and moves the R3F camera each
 // frame. Both are mutable by design (imperative per-frame updates).
 /* eslint-disable react-hooks/immutability */
-function Step({ game, row, onHud, onOver }: { game: React.RefObject<Game>; row: (i: number) => boolean[]; onHud: (hud: Hud) => void; onOver: (metres: number) => void }) {
+/** Things the run did, for the effects (looks and sounds only). */
+type RunEvent = { kind: "jump" } | { kind: "land"; drop: number; close: boolean; big: boolean } | { kind: "fall" };
+
+function Step({ game, row, fx, onHud, onOver, onEvent }: { game: React.RefObject<Game>; row: (i: number) => boolean[]; fx: GameFx; onHud: (hud: Hud) => void; onOver: (metres: number) => void; onEvent: (event: RunEvent) => void }) {
   const { camera } = useThree();
   const lastHud = useRef(0);
   useFrame((_, rawDelta) => {
     const g = game.current;
     if (!g) return;
-    const delta = Math.min(rawDelta, 1 / 30);
+    const delta = fx.tick(rawDelta);
     if (g.phase === "playing") {
       g.speed = Math.min(MAX_SPEED, g.speed + delta * 0.32);
       g.z += g.speed * delta;
       if (g.left) g.angle -= TURN * delta;
       if (g.right) g.angle += TURN * delta;
       const grounded = g.height <= 0 && g.vy <= 0;
-      if (g.jumpQueued && grounded) { g.vy = JUMP; }
+      if (g.jumpQueued && grounded) { g.vy = JUMP; g.airborne = true; onEvent({ kind: "jump" }); }
       g.jumpQueued = false;
       g.vy += GRAVITY * delta;
       g.height += g.vy * delta;
       if (g.height <= 0) {
         const face = ((Math.round(g.angle / FACE) % SIDES) + SIDES) % SIDES;
         const under = row(Math.floor((g.z + ROW / 2) / ROW))[face];
-        if (under && g.height > -0.6) { g.height = 0; g.vy = 0; }
-        else if (g.height < -7) { g.phase = "over"; onOver(Math.floor(g.z)); }
+        if (under && g.height > -0.6) {
+          if (g.airborne) {
+            // A landing: close if it was just past the edge of a hole; big if it cleared a whole missing row.
+            const index = Math.floor((g.z + ROW / 2) / ROW);
+            const intoTile = g.z + ROW / 2 - index * ROW;
+            const behind = index > 0 ? row(index - 1) : null;
+            onEvent({ kind: "land", drop: -g.vy, close: Boolean(behind && !behind[face] && intoTile < 0.6), big: Boolean(behind?.every((t) => !t) || (index > 1 && row(index - 2).every((t) => !t))) });
+          }
+          g.airborne = false; g.height = 0; g.vy = 0;
+        } else if (g.height < -7) { g.phase = "over"; onOver(Math.floor(g.z)); }
+        else if (!g.falling && g.height <= -0.6) { g.falling = g.airborne = true; onEvent({ kind: "fall" }); }
       }
       const now = performance.now();
       if (now - lastHud.current > 120) {
@@ -313,13 +341,16 @@ function Step({ game, row, onHud, onOver }: { game: React.RefObject<Game>; row: 
     camera.up.set(-Math.sin(a), Math.cos(a), 0);
     const lr = RADIUS - 2.2;
     camera.lookAt(Math.sin(a) * lr, -Math.cos(a) * lr, -g.z - 22);
+    // No widening with speed here (Time Slope has it): a wider view lets more of the big nebula glows
+    // into the frame, which costs fill on older iPads.
+    fx.applyCamera(camera);
   });
   return null;
 }
 /* eslint-enable react-hooks/immutability */
 
 // The 3D scene, memoised so the score readout's updates don't re-render it.
-const RunScene = memo(function RunScene({ game, row, era, onHud, onOver }: { game: React.RefObject<Game>; row: (i: number) => boolean[]; era: number; onHud: (hud: Hud) => void; onOver: (metres: number) => void }) {
+const RunScene = memo(function RunScene({ game, row, era, fx, onHud, onOver, onEvent }: { game: React.RefObject<Game>; row: (i: number) => boolean[]; era: number; fx: GameFx; onHud: (hud: Hud) => void; onOver: (metres: number) => void; onEvent: (event: RunEvent) => void }) {
   const colours = ERAS[era % ERAS.length];
   return (
     <GameCanvas camera={{ fov: 74, near: 0.1, far: 400, position: [0, -RADIUS + 3.9, 7.5] }} gl={{ antialias: true }}>
@@ -336,36 +367,99 @@ const RunScene = memo(function RunScene({ game, row, era, onHud, onOver }: { gam
       <Nebula colour={colours.edge} />
       <Suspense fallback={null}><Tunnel game={game} row={row} era={era} /></Suspense>
       <Runner game={game} />
-      <Step game={game} row={row} onHud={onHud} onOver={onOver} />
+      <FxBursts fx={fx} size={0.32} />
+      <Step game={game} row={row} fx={fx} onHud={onHud} onOver={onOver} onEvent={onEvent} />
     </GameCanvas>
   );
 });
 
+const newGame = (phase: Phase): Game => ({ phase, airborne: false, falling: false, z: 0, angle: 0, height: 0, vy: 0, speed: START_SPEED, left: false, right: false, jumpQueued: false, cameraAngle: 0 });
+
 export default function ChronoRun({ backHref }: { backHref: string }) {
   const router = useRouter();
+  const fx = useGameFx();
+  const trail = useCompanionColour("#ffd9a0");
   const [phase, setPhase] = useState<Phase>("ready");
   const [hud, setHud] = useState<Hud>({ metres: 0, era: 0 });
   const [best, setBest] = useState(0);
   const [newBest, setNewBest] = useState(false);
+  const [passedBest, setPassedBest] = useState(false);
+  const [oldBest, setOldBest] = useState(0);
   const [row, setRow] = useState(() => makeLevel());
-  const game = useRef<Game>({ phase: "ready", z: 0, angle: 0, height: 0, vy: 0, speed: START_SPEED, left: false, right: false, jumpQueued: false, cameraAngle: 0 });
+  const game = useRef<Game>(newGame("ready"));
+  const run = useRef({ milestone: 0, era: 0, passedBest: false });
 
   useEffect(() => {
     try { queueMicrotask(() => setBest(Number(localStorage.getItem("lul:chronorok:chrono-run:best") ?? 0) || 0)); } catch { /* per device only */ }
   }, []);
 
   function start() {
-    game.current = { phase: "playing", z: 0, angle: 0, height: 0, vy: 0, speed: START_SPEED, left: false, right: false, jumpQueued: false, cameraAngle: 0 };
+    game.current = newGame("playing");
+    run.current = { milestone: 0, era: 0, passedBest: false };
+    fx.reset();
+    fx.punch(-8);
+    chronoSounds.go();
+    fx.pop("RUN!", ERAS[0].edge);
     setRow(() => makeLevel()); // a new tunnel every run
     setHud({ metres: 0, era: 0 });
     setNewBest(false);
+    setPassedBest(false);
     setPhase("playing");
   }
 
+  /** Where the runner's feet are, in the world (for bursts). */
+  function feet() {
+    const g = game.current, r = RADIUS - 0.1 - g.height;
+    return [Math.sin(g.angle) * r, -Math.cos(g.angle) * r, -g.z] as const;
+  }
+
+  const hudTick = useStableCallback((next: Hud) => {
+    setHud(next);
+    const r = run.current;
+    if (game.current.phase !== "playing") return;
+    if (next.era > r.era) {
+      r.era = next.era;
+      const era = ERAS[next.era % ERAS.length];
+      chronoSounds.era();
+      fx.flash(era.edge, 0.35, 600);
+      fx.pop(era.name.toUpperCase(), era.edge, "A NEW ERA");
+    } else if (Math.floor(next.metres / MILESTONE) > r.milestone) {
+      r.milestone = Math.floor(next.metres / MILESTONE);
+      chronoSounds.milestone(r.milestone);
+      fx.pop(`${(r.milestone * MILESTONE).toLocaleString("en-AU")} m`, ERAS[next.era % ERAS.length].edge);
+    }
+    // Running past your best mid-run: once a run, and the score glows gold from then on.
+    if (!r.passedBest && best > 0 && next.metres > best) {
+      r.passedBest = true;
+      setPassedBest(true);
+      chronoSounds.newBest();
+      fx.pop("NEW BEST!", "#ffd76a", "keep going!");
+      fx.burst(...feet(), "#ffd76a", { count: 28, speed: 6, up: 0, gravity: 0, life: 0.9 });
+    }
+  });
+
+  const runEvent = useStableCallback((event: RunEvent) => {
+    // Every jump and landing is heard; only the notable ones throw sparks (runners jump a lot, and
+    // a burst costs a draw call while it flies).
+    if (event.kind === "jump") chronoSounds.jump();
+    else if (event.kind === "land") {
+      chronoSounds.land(Math.min(1, event.drop / 18) * 0.6);
+      if (event.big) { fx.pop("BIG JUMP!", "#ffd76a"); chronoSounds.perfect(); fx.shake(0.15); fx.burst(...feet(), trail, { count: 16, speed: 3, up: 0, gravity: 0, life: 0.5 }); }
+      else if (event.close) { fx.pop("CLOSE ONE!", "#7ff0ff"); chronoSounds.nearMiss(); fx.shake(0.1); fx.burst(...feet(), ERAS[hud.era % ERAS.length].tile, { count: 12, speed: 2.5, up: 0, gravity: 0, life: 0.4 }); }
+    } else {
+      chronoSounds.fall();
+      fx.slowMo(0.4, 0.9);
+    }
+  });
+
   const over = useStableCallback((metres: number) => {
+    fx.markEnd();
+    fx.shake(0.35);
+    fx.flash("#0a0418", 0.55, 520);
     setPhase("over");
     setHud((current) => ({ ...current, metres }));
     if (metres > best) {
+      setOldBest(best);
       setBest(metres);
       setNewBest(true);
       try { localStorage.setItem("lul:chronorok:chrono-run:best", String(metres)); } catch { /* per device only */ }
@@ -384,7 +478,8 @@ export default function ChronoRun({ backHref }: { backHref: string }) {
         event.preventDefault();
         if (down) {
           if (g.phase === "playing") g.jumpQueued = true;
-          else if (!event.repeat) start();
+          // Jumping as the run ends shouldn't skip the result: a new run waits until it has landed.
+          else if (!event.repeat && fx.settled()) start();
         }
       }
       if (down && key === "escape") router.push(backHref);
@@ -393,7 +488,8 @@ export default function ChronoRun({ backHref }: { backHref: string }) {
     window.addEventListener("keydown", onDown);
     window.addEventListener("keyup", onUp);
     return () => { window.removeEventListener("keydown", onDown); window.removeEventListener("keyup", onUp); };
-  }, [backHref, router]);
+    // start() only uses the game ref, setters and the effects, all stable: no need to resubscribe as the score ticks.
+  }, [backHref, router, fx]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Touch: hold the left or right third to move, tap the middle to jump.
   function touch(down: boolean, event: React.PointerEvent) {
@@ -417,35 +513,24 @@ export default function ChronoRun({ backHref }: { backHref: string }) {
       onPointerUp={(event) => touch(false, event)}
       onPointerCancel={(event) => touch(false, event)}
     >
-      <RunScene game={game} row={row} era={hud.era} onHud={setHud} onOver={over} />
-      <GameHeader backHref={backHref} title={`CHRONO RUN · ${era.name.toUpperCase()}`} accent={era.edge} value={`${hud.metres.toLocaleString("en-AU")} m`} sub={`Best ${best.toLocaleString("en-AU")} m`} />
+      <RunScene game={game} row={row} era={hud.era} fx={fx} onHud={hudTick} onOver={over} onEvent={runEvent} />
+      <FxLayer fx={fx} />
+      <GameHeader backHref={backHref} title={`CHRONO RUN · ${era.name.toUpperCase()}`} accent={era.edge} value={`${hud.metres.toLocaleString("en-AU")} m`} sub={passedBest && phase === "playing" ? "New best!" : `Best ${best.toLocaleString("en-AU")} m`} pulse={phase === "playing" ? Math.floor(hud.metres / 100) : undefined} glow={passedBest && phase === "playing" ? "#ffd76a" : undefined} />
 
-      {phase !== "playing" ? (
-        <div className="absolute inset-0 z-20 grid place-items-center bg-black/45 p-6">
-          <div className="chronoGlass w-[min(460px,92vw)] rounded-3xl p-7 text-center">
-            {phase === "ready" ? (
-              <>
-                <p className="font-display text-xs font-black tracking-[0.2em] text-[#7ff0ff]">THE RIFT PORTAL</p>
-                <h1 className="chronoTitle mt-1 text-4xl">Chrono Run</h1>
-                <p className="mt-2 font-bold text-[#f3ead9]">Run onto the walls and the tunnel turns with you. Jump the gaps. It keeps getting faster.</p>
-                <ul className="mt-4 space-y-1 text-sm font-bold text-[#e8dcc8]">
-                  <li><kbd>←</kbd> <kbd>→</kbd> move · <kbd>Space</kbd> jump</li>
-                  <li>Tablet: hold left or right side to move, tap the middle to jump</li>
-                </ul>
-              </>
-            ) : (
-              <>
-                <p className="font-display text-xs font-black tracking-[0.2em] text-[#ffd76a]">{newBest ? "NEW BEST!" : "LOST IN TIME"}</p>
-                <h1 className="chronoTitle mt-1 text-5xl">{hud.metres.toLocaleString("en-AU")} m</h1>
-                <p className="mt-1 font-bold text-[#f3ead9]">Reached {era.name} · Best {best.toLocaleString("en-AU")} m</p>
-              </>
-            )}
-            <button type="button" onClick={start} className="mt-5 inline-flex h-14 items-center gap-2 rounded-full bg-white px-8 font-display text-[15px] font-black text-[#16121f]">
-              {phase === "ready" ? "RUN" : <><RotateCcw className="h-4 w-4" />RUN AGAIN</>}<kbd className="ml-1">Space</kbd>
-            </button>
-            <div className="mt-3"><button type="button" onClick={() => router.push(backHref)} className="chronoGlass h-12 rounded-full px-5 font-display text-sm font-black">BACK TO CHRONOROK</button></div>
-          </div>
-        </div>
+      {phase === "ready" ? (
+        <GameCard tone="ready" kicker="THE RIFT PORTAL" title="Chrono Run" backHref={backHref} actions={[{ label: "RUN", icon: "play", primary: true, hint: "Space", onClick: start }]}
+          body={<>
+            <p>Run onto the walls and the tunnel turns with you. Jump the gaps. It keeps getting faster.</p>
+            <ul className="mt-4 space-y-1 text-sm text-[#e6dcff]">
+              <li><kbd>←</kbd> <kbd>→</kbd> move · <kbd>Space</kbd> jump</li>
+              <li>Tablet: hold left or right side to move, tap the middle to jump</li>
+            </ul>
+          </>} />
+      ) : null}
+      {phase === "over" ? (
+        <GameCard tone={newBest ? "best" : "lose"} kicker={newBest ? "NEW BEST!" : "LOST IN TIME"} title={`${hud.metres.toLocaleString("en-AU")} m`} delay={900} backHref={backHref}
+          body={<p>Reached {era.name} · {newBest ? (oldBest ? `Your old best was ${oldBest.toLocaleString("en-AU")} m` : "Your first run!") : `Best ${best.toLocaleString("en-AU")} m`}</p>}
+          actions={[{ label: "RUN AGAIN", icon: "retry", primary: true, hint: "Space", onClick: start }]} />
       ) : null}
 
       {phase === "playing" ? (

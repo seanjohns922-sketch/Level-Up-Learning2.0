@@ -21,14 +21,22 @@ function context(enabled: () => boolean): AudioContext | null {
 }
 
 /**
+ * The shared audio context when sound is on and the browser has let it start, else null. Browsers hold audio
+ * until the learner has tapped or pressed a key; until then nothing plays (and nothing counts as played, so
+ * the first sound after that isn't skipped). For voices that hold a note (an engine), not one-shot sounds.
+ */
+export function runningAudio(enabled: () => boolean = streakSoundsEnabled): AudioContext | null {
+  const audio = context(enabled);
+  return audio && audio.state === "running" ? audio : null;
+}
+
+/**
  * Plays at most once per `gap` seconds, so a learner standing at a fence doesn't get a wall of noise. True if it played.
  * `enabled` decides whether sound is on: the device sounds setting unless a sound has its own (Rex does).
  */
 export function playSynth(name: string, gap: number, voice: (audio: AudioContext, at: number) => void, enabled: () => boolean = streakSoundsEnabled): boolean {
-  const audio = context(enabled);
-  // Browsers hold audio until the learner has tapped or pressed a key; until then nothing plays (and nothing
-  // counts as played, so the first sound after that isn't skipped).
-  if (!audio || audio.state !== "running") return false;
+  const audio = runningAudio(enabled);
+  if (!audio) return false;
   const now = audio.currentTime;
   if (now - (lastPlayed.get(name) ?? -Infinity) < gap) return false;
   lastPlayed.set(name, now);
@@ -64,4 +72,24 @@ export function noiseSource(audio: AudioContext, at: number, length: number) {
   source.start(at, Math.random());
   source.stop(at + length + 0.05);
   return source;
+}
+
+/** Noise through a filter with a rise and a fall: a crowd, a whoosh, a rumble, a thud. */
+export function filteredNoise(audio: AudioContext, at: number, { type, from, to = from, q = 0.8, rise, hold = 0, fall, volume }: { type: BiquadFilterType; from: number; to?: number; q?: number; rise: number; hold?: number; fall: number; volume: number }) {
+  const length = rise + hold + fall;
+  const filter = audio.createBiquadFilter(), gain = audio.createGain();
+  filter.type = type;
+  filter.Q.value = q;
+  filter.frequency.setValueAtTime(from, at);
+  filter.frequency.exponentialRampToValueAtTime(Math.max(20, to), at + length);
+  gain.gain.setValueAtTime(0.0001, at);
+  gain.gain.exponentialRampToValueAtTime(volume, at + rise);
+  gain.gain.setValueAtTime(volume, at + rise + hold);
+  gain.gain.exponentialRampToValueAtTime(0.0001, at + length);
+  noiseSource(audio, at, length).connect(filter).connect(gain).connect(audio.destination);
+}
+
+/** A run of notes `step` seconds apart (0 for a chord). */
+export function notes(audio: AudioContext, at: number, type: OscillatorType, pitches: readonly number[], step: number, length: number, volume: number) {
+  pitches.forEach((pitch, i) => synthTone(audio, at + i * step, { type, from: pitch, to: pitch, length, volume }));
 }

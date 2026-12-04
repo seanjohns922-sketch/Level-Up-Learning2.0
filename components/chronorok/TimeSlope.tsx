@@ -4,9 +4,12 @@ import { useFrame, useThree } from "@react-three/fiber";
 import { memo, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import * as THREE from "three";
+import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import { GAME_STYLES, GameCard, GameHeader, useBest } from "@/components/chronorok/GameChrome";
 import { GameCanvas, useStableCallback } from "@/components/chronorok/GameCanvas";
+import { FxBursts, FxLayer, useGameFx, type GameFx } from "@/components/chronorok/GameFx";
+import { chronoSounds } from "@/lib/audio/chronorok-sfx";
 import { useCompanionColour } from "@/lib/chronorok-cards";
 
 /** Time Slope: steer a glowing time orb down an endless neon track that bends
@@ -28,7 +31,12 @@ const ORB = 0.8;
 
 type Row = { tiles: boolean[]; blocks: boolean[]; bend: number };
 type Phase = "ready" | "playing" | "over";
-type Game = { phase: Phase; z: number; x: number; vx: number; y: number; vy: number; speed: number; left: boolean; right: boolean; falling: boolean; nearMiss: number };
+type Game = { phase: Phase; z: number; x: number; vx: number; y: number; vy: number; speed: number; left: boolean; right: boolean; falling: boolean; nearMiss: number; hit: boolean };
+const newGame = (phase: Phase): Game => ({ phase, z: 0, x: 0, vx: 0, y: 0, vy: 0, speed: START_SPEED, left: false, right: false, falling: false, nearMiss: 0, hit: false });
+/** The view widens by up to this many degrees as the orb speeds up. */
+const SPEED_FOV = 9;
+/** A chime and a pop every this many metres; the score bumps every 100. */
+const MILESTONE = 500;
 
 // Track is generated row by row: a wandering safe lane always exists; gaps and
 // red blocks get more frequent with distance. `bend` shifts the whole track sideways.
@@ -82,7 +90,9 @@ function Track({ game, row }: { game: React.RefObject<Game>; row: (i: number) =>
     if (built.current.base === base && built.current.row === row) return;
     built.current = { base, row };
     let t = 0, b = 0;
+    // Every tile has the same tilt: make the matrix once, then only move it (no compose per instance).
     m.rotation.set(tilt, 0, 0);
+    m.updateMatrix();
     for (let i = base; i < base + VISIBLE; i += 1) {
       const data = row(i);
       const z = -i * ROW;
@@ -90,13 +100,13 @@ function Track({ game, row }: { game: React.RefObject<Game>; row: (i: number) =>
       for (let k = 0; k < LANES; k += 1) {
         if (!data.tiles[k]) continue;
         const x = laneCentre(data, k);
-        m.position.set(x, y, z); m.updateMatrix();
+        m.matrix.setPosition(x, y, z);
         tiles.current.setMatrixAt(t, m.matrix);
-        m.position.set(x - LANE_W / 2 + 0.04, y + 0.17, z); m.updateMatrix();
+        m.matrix.setPosition(x - LANE_W / 2 + 0.04, y + 0.17, z);
         lines.current.setMatrixAt(t, m.matrix);
         t += 1;
         if (!data.blocks[k]) continue;
-        m.position.set(x, y + 1.0, z); m.updateMatrix();
+        m.matrix.setPosition(x, y + 1.0, z);
         blocks.current.setMatrixAt(b, m.matrix);
         b += 1;
       }
@@ -132,6 +142,8 @@ function Orb({ game }: { game: React.RefObject<Game> }) {
   useFrame((_, delta) => {
     const g = game.current;
     if (!g || !group.current || !ball.current) return;
+    // Smashed on a block: the orb is gone (its pieces are the burst).
+    group.current.visible = !g.hit;
     group.current.position.set(g.x, g.y + ORB, -g.z);
     ball.current.rotation.x -= (g.speed * delta) / ORB;
     ball.current.rotation.z = -g.vx * 0.04;
@@ -161,12 +173,15 @@ function Backdrop() {
     g.setAttribute("position", new THREE.Float32BufferAttribute(p, 3));
     return g;
   }, []);
+  // The sun's six stripes, merged into one mesh (one draw call, not six).
+  const stripes = useMemo(() => mergeGeometries([0, 1, 2, 3, 4, 5].map((i) => new THREE.PlaneGeometry(240, 3 + i).translate(0, -6 + i * 12, -519)))!, []);
+  useEffect(() => () => stripes.dispose(), [stripes]);
   useFrame(() => { if (group.current) group.current.position.set(camera.position.x, camera.position.y, camera.position.z); });
   return (
     <group ref={group}>
       <points geometry={stars}><pointsMaterial color="#ffffff" size={1.5} sizeAttenuation={false} fog={false} /></points>
       <mesh position={[0, 30, -520]}><circleGeometry args={[110, 64]} /><meshBasicMaterial color="#ff5fa8" toneMapped={false} fog={false} /></mesh>
-      {[0, 1, 2, 3, 4, 5].map((i) => <mesh key={i} position={[0, -6 + i * 12, -519]}><planeGeometry args={[240, 3 + i]} /><meshBasicMaterial color="#14082e" fog={false} /></mesh>)}
+      <mesh geometry={stripes}><meshBasicMaterial color="#14082e" fog={false} /></mesh>
       <mesh position={[0, 30, -521]}><circleGeometry args={[140, 64]} /><meshBasicMaterial color="#7a2a8a" transparent opacity={0.45} fog={false} /></mesh>
     </group>
   );
@@ -174,13 +189,13 @@ function Backdrop() {
 
 const NEIGHBOURS = [-1, 1] as const;
 
-function Step({ game, row, onScore, onOver, onNear }: { game: React.RefObject<Game>; row: (i: number) => Row; onScore: (m: number) => void; onOver: (m: number) => void; onNear: () => void }) {
+function Step({ game, row, fx, onScore, onOver, onNear, onFall }: { game: React.RefObject<Game>; row: (i: number) => Row; fx: GameFx; onScore: (m: number) => void; onOver: (m: number) => void; onNear: (side: number) => void; onFall: () => void }) {
   const { camera } = useThree();
   const last = useRef(0);
   useFrame((_, raw) => {
     const g = game.current;
     if (!g) return;
-    const d = Math.min(raw, 1 / 30);
+    const d = fx.tick(raw);
     if (g.phase === "playing") {
       g.speed = Math.min(MAX_SPEED, g.speed + d * 0.55);
       g.z += g.speed * d;
@@ -193,15 +208,15 @@ function Step({ game, row, onScore, onOver, onNear }: { game: React.RefObject<Ga
       if (!g.falling) {
         const lane = Math.round((g.x - data.bend * LANE_W) / LANE_W + (LANES - 1) / 2);
         const onTrack = lane >= 0 && lane < LANES && data.tiles[lane];
-        if (!onTrack) { g.falling = true; g.vy = 0; }
+        if (!onTrack) { g.falling = true; g.vy = 0; onFall(); }
         else {
           g.y = ground;
           if (data.blocks[lane]) {
             const blockZ = index * ROW;
-            if (Math.abs(g.z - blockZ) < 1.4) { g.phase = "over"; onOver(Math.floor(g.z)); }
+            if (Math.abs(g.z - blockZ) < 1.4) { g.phase = "over"; g.hit = true; onOver(Math.floor(g.z)); }
           }
           // near miss: a block in the next lane
-          for (const side of NEIGHBOURS) if (data.blocks[lane + side] && Math.abs(g.z - index * ROW) < 0.6 && performance.now() - g.nearMiss > 900) { g.nearMiss = performance.now(); onNear(); }
+          for (const side of NEIGHBOURS) if (data.blocks[lane + side] && Math.abs(g.z - index * ROW) < 0.6 && performance.now() - g.nearMiss > 900) { g.nearMiss = performance.now(); onNear(side); }
         }
       }
       if (g.falling) {
@@ -214,12 +229,13 @@ function Step({ game, row, onScore, onOver, onNear }: { game: React.RefObject<Ga
     }
     camera.position.set(g.x * 0.85, g.y + 6.2, -g.z + 10);
     camera.lookAt(g.x, g.y - 2, -g.z - 26);
+    fx.applyCamera(camera, ((g.speed - START_SPEED) / (MAX_SPEED - START_SPEED)) * SPEED_FOV);
   });
   return null;
 }
 
 // The 3D scene, memoised so the score readout's updates don't re-render it.
-const SlopeScene = memo(function SlopeScene({ game, row, onScore, onOver, onNear }: { game: React.RefObject<Game>; row: (i: number) => Row; onScore: (m: number) => void; onOver: (m: number) => void; onNear: () => void }) {
+const SlopeScene = memo(function SlopeScene({ game, row, fx, onScore, onOver, onNear, onFall }: { game: React.RefObject<Game>; row: (i: number) => Row; fx: GameFx; onScore: (m: number) => void; onOver: (m: number) => void; onNear: (side: number) => void; onFall: () => void }) {
   return (
     <GameCanvas camera={{ fov: 66, near: 0.1, far: 900, position: [0, 6, 10] }}>
       <color attach="background" args={["#0d0622"]} />
@@ -229,38 +245,91 @@ const SlopeScene = memo(function SlopeScene({ game, row, onScore, onOver, onNear
       <Backdrop />
       <Track game={game} row={row} />
       <Orb game={game} />
-      <Step game={game} row={row} onScore={onScore} onOver={onOver} onNear={onNear} />
+      <FxBursts fx={fx} size={0.45} />
+      <Step game={game} row={row} fx={fx} onScore={onScore} onOver={onOver} onNear={onNear} onFall={onFall} />
     </GameCanvas>
   );
 });
 
 export default function TimeSlope({ backHref }: { backHref: string }) {
   const router = useRouter();
+  const fx = useGameFx();
+  const orbColour = useCompanionColour("#ffa830");
   const [phase, setPhase] = useState<Phase>("ready");
   const [score, setScore] = useState(0);
   const [newBest, setNewBest] = useState(false);
-  const [near, setNear] = useState(0);
+  const [passedBest, setPassedBest] = useState(false);
+  const [oldBest, setOldBest] = useState(0);
   const [row, setRow] = useState(() => makeTrack());
   const { best, record } = useBest("time-slope");
-  const game = useRef<Game>({ phase: "ready", z: 0, x: 0, vx: 0, y: 0, vy: 0, speed: START_SPEED, left: false, right: false, falling: false, nearMiss: 0 });
+  const game = useRef<Game>(newGame("ready"));
+  const run = useRef({ milestone: 0, passedBest: false });
 
   function start() {
-    game.current = { phase: "playing", z: 0, x: 0, vx: 0, y: 0, vy: 0, speed: START_SPEED, left: false, right: false, falling: false, nearMiss: 0 };
+    game.current = newGame("playing");
+    run.current = { milestone: 0, passedBest: false };
+    fx.reset();
+    fx.punch(-6);
+    chronoSounds.go();
+    fx.pop("GO!", "#7ff0ff");
     setRow(() => makeTrack());
-    setScore(0); setNewBest(false); setPhase("playing");
+    setScore(0); setNewBest(false); setPassedBest(false); setPhase("playing");
   }
+  const scored = useStableCallback((metres: number) => {
+    setScore(metres);
+    const g = game.current, r = run.current;
+    if (g.phase !== "playing") return;
+    const mark = Math.floor(metres / MILESTONE);
+    if (mark > r.milestone) {
+      r.milestone = mark;
+      chronoSounds.milestone(mark);
+      fx.pop((mark * MILESTONE).toLocaleString("en-AU"), "#7ff0ff", "KEEP ROLLING");
+    }
+    // Rolling past your best mid-run: once a run, and the score glows gold from then on.
+    if (!r.passedBest && best > 0 && metres > best) {
+      r.passedBest = true;
+      setPassedBest(true);
+      chronoSounds.newBest();
+      fx.pop("NEW BEST!", "#ffd76a", "keep going!");
+      fx.burst(g.x, g.y + ORB, -g.z, "#ffd76a", { count: 28, speed: 7, up: 2, gravity: -6, life: 0.9 });
+    }
+  });
   const over = useStableCallback((metres: number) => {
+    const g = game.current;
+    fx.markEnd();
+    if (g.hit) {
+      chronoSounds.crash();
+      fx.shake(0.8);
+      fx.flash("#ff2a5a", 0.45);
+      fx.slowMo(0.2, 1);
+      fx.burst(g.x, g.y + ORB, -g.z, orbColour, { count: 30, speed: 10, up: 3, gravity: -16, life: 1.1 });
+      fx.burst(g.x, g.y + ORB, -g.z - 0.8, "#ff2a5a", { count: 20, speed: 8, up: 4, gravity: -16, life: 0.9 });
+    } else {
+      fx.shake(0.3);
+      fx.flash("#2a0a4a", 0.4, 500);
+    }
     setScore(metres); setPhase("over");
+    setOldBest(best);
     setNewBest(record(metres));
   });
-  const nearMiss = useStableCallback(() => setNear((n) => n + 1));
+  const nearMiss = useStableCallback((side: number) => {
+    const g = game.current;
+    chronoSounds.nearMiss();
+    fx.pop("CLOSE CALL!", "#7ff0ff");
+    fx.shake(0.12);
+    fx.burst(g.x + side * LANE_W * 0.6, g.y + ORB, -g.z, "#7ff0ff", { count: 16, speed: 6, up: 2, life: 0.5 });
+  });
+  const fell = useStableCallback(() => {
+    chronoSounds.fall();
+    fx.slowMo(0.45, 0.9);
+  });
 
   useEffect(() => {
     const handler = (down: boolean) => (event: KeyboardEvent) => {
       const g = game.current, k = event.key.toLowerCase();
       if (["arrowleft", "a"].includes(k)) { g.left = down; event.preventDefault(); }
       if (["arrowright", "d"].includes(k)) { g.right = down; event.preventDefault(); }
-      if (down && k === " " && g.phase !== "playing" && !event.repeat) { event.preventDefault(); start(); }
+      if (down && k === " " && g.phase !== "playing" && !event.repeat && fx.settled()) { event.preventDefault(); start(); }
       if (down && k === "escape") router.push(backHref);
     };
     const a = handler(true), b = handler(false);
@@ -278,15 +347,16 @@ export default function TimeSlope({ backHref }: { backHref: string }) {
   return (
     <main className="chronoGame fixed inset-0 select-none overflow-hidden bg-[#090418] font-sans text-white" style={{ touchAction: "none" }}
       onPointerDown={(e) => touch(true, e)} onPointerUp={(e) => touch(false, e)} onPointerCancel={(e) => touch(false, e)}>
-      <SlopeScene game={game} row={row} onScore={setScore} onOver={over} onNear={nearMiss} />
-      <GameHeader backHref={backHref} title="TIME SLOPE · THE EMBER CAVE" accent="#7ff0ff" value={score.toLocaleString("en-AU")} sub={`Best ${best.toLocaleString("en-AU")}`} />
-      {phase === "playing" && near > 0 ? <p key={near} className="chronoPop pointer-events-none absolute left-1/2 top-[28%] z-10 -translate-x-1/2 font-display text-4xl font-black text-[#7ff0ff]">CLOSE CALL!</p> : null}
+      <SlopeScene game={game} row={row} fx={fx} onScore={scored} onOver={over} onNear={nearMiss} onFall={fell} />
+      <FxLayer fx={fx} />
+      <GameHeader backHref={backHref} title="TIME SLOPE · THE EMBER CAVE" accent="#7ff0ff" value={score.toLocaleString("en-AU")} sub={passedBest && phase === "playing" ? "New best!" : `Best ${best.toLocaleString("en-AU")}`} pulse={phase === "playing" ? Math.floor(score / 100) : undefined} glow={passedBest && phase === "playing" ? "#ffd76a" : undefined} />
       {phase === "ready" ? (
-        <GameCard backHref={backHref} kicker="THE EMBER CAVE" kickerColour="#ff9a5a" title="Time Slope" action="ROLL" onAction={start}
-          body={<><p>Steer the time orb down the stream. Don&apos;t fall off and dodge the red blocks. It only gets faster.</p><p className="mt-3 text-sm text-[#e8dcc8]"><kbd>←</kbd> <kbd>→</kbd> steer · Tablet: hold the left or right side</p></>} />
+        <GameCard tone="ready" backHref={backHref} kicker="THE EMBER CAVE" title="Time Slope" actions={[{ label: "ROLL", icon: "play", primary: true, hint: "Space", onClick: start }]}
+          body={<><p>Steer the time orb down the stream. Don&apos;t fall off and dodge the red blocks. It only gets faster.</p><p className="mt-3 text-sm text-[#e6dcff]"><kbd>←</kbd> <kbd>→</kbd> steer · Tablet: hold the left or right side</p></>} />
       ) : null}
       {phase === "over" ? (
-        <GameCard backHref={backHref} kicker={newBest ? "NEW BEST!" : "LOST IN TIME"} kickerColour="#ffd76a" title={score.toLocaleString("en-AU")} action="↻ ROLL AGAIN" onAction={start} body={<p>Best {best.toLocaleString("en-AU")}</p>} />
+        <GameCard tone={newBest ? "best" : "lose"} delay={900} backHref={backHref} kicker={newBest ? "NEW BEST!" : "LOST IN TIME"} title={score.toLocaleString("en-AU")}
+          actions={[{ label: "ROLL AGAIN", icon: "retry", primary: true, hint: "Space", onClick: start }]} body={<p>{newBest ? (oldBest ? `Your old best was ${oldBest.toLocaleString("en-AU")}` : "Your first roll!") : `Best ${best.toLocaleString("en-AU")}`}</p>} />
       ) : null}
       {phase === "playing" ? (
         <div className="chronoTouch pointer-events-none absolute inset-x-0 bottom-5 flex justify-between px-6 opacity-70">
@@ -294,7 +364,7 @@ export default function TimeSlope({ backHref }: { backHref: string }) {
           <span className="chronoGlass grid h-14 w-14 place-items-center rounded-full"><ArrowRight /></span>
         </div>
       ) : null}
-      <style>{GAME_STYLES + `.chronoPop{animation:chronoPop .9s ease-out forwards}@keyframes chronoPop{0%{opacity:0;transform:translate(-50%,10px) scale(.8)}20%{opacity:1;transform:translate(-50%,0) scale(1.05)}100%{opacity:0;transform:translate(-50%,-20px)}}`}</style>
+      <style>{GAME_STYLES}</style>
     </main>
   );
 }
