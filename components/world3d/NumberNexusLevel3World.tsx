@@ -45,6 +45,7 @@ import type { RealmLevelId } from "@/lib/realms/realm-dashboard-config";
 import WorldAvatarJump from "./WorldAvatarJump";
 import { TrialStudentAvatar, WORLD_FOLLOW_CAMERA, type WorldMoveInput } from "@/components/world3d/SharedWorldPlayer";
 import { WorldTouchControls } from "@/components/world3d/WorldTouchControls";
+import { isKeyboardRunning, useHeldKeys } from "@/components/world3d/use-held-keys";
 import { WorldHUD } from "@/components/world3d/WorldHUD";
 import RealmGuide from "@/components/world3d/RealmGuide";
 import { WorldInteractionPrompt } from "@/components/world3d/WorldInteractionPrompt";
@@ -308,7 +309,7 @@ function WorldScene({
   experienceMode: NumberNexusExperienceMode;
   theme: NumberNexusLevelTheme;
 }) {
-  const keys = useRef(new Set<string>());
+  const keys = useHeldKeys();
   const playerRef = useRef<THREE.Group | null>(null);
   const movingRef = useRef(false);
   const { camera, gl } = useThree();
@@ -330,17 +331,6 @@ function WorldScene({
       : WORLD_BOUNDS;
   const currentMissionGate = gates.find((gate) => gate.id === currentMissionGateId);
   const firstWeekGateId = gates.find((gate) => gate.kind === "week")?.id;
-
-  useEffect(() => {
-    const down = (event: KeyboardEvent) => keys.current.add(event.key.toLowerCase());
-    const up = (event: KeyboardEvent) => keys.current.delete(event.key.toLowerCase());
-    window.addEventListener("keydown", down);
-    window.addEventListener("keyup", up);
-    return () => {
-      window.removeEventListener("keydown", down);
-      window.removeEventListener("keyup", up);
-    };
-  }, []);
 
   // Drag on the 3D view to look around (touch: the right half; the left half is the move stick).
   useEffect(() => {
@@ -404,7 +394,7 @@ function WorldScene({
     movingRef.current = move.lengthSq() > 0;
     if (move.lengthSq() > 0) {
       const intensity = analog && !(moveInput.up || moveInput.down || moveInput.left || moveInput.right) ? THREE.MathUtils.clamp(moveInput.magnitude ?? Math.hypot(analogX, analogY), 0, 1) : 1;
-      move.normalize().multiplyScalar(4.6 * intensity * (moveInput.sprint ? 1.75 : 1) * delta);
+      move.normalize().multiplyScalar(4.6 * intensity * (moveInput.sprint || isKeyboardRunning(keys.current) ? 1.75 : 1) * delta);
       player.position.add(move);
       player.rotation.y = Math.atan2(move.x, move.z);
     }

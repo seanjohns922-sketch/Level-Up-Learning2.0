@@ -4,6 +4,7 @@ import { useEffect, useRef, type MutableRefObject } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { TrialStudentAvatar, WORLD_FOLLOW_CAMERA, type WorldMoveInput } from './SharedWorldPlayer';
+import { isKeyboardRunning, runTapper } from './use-held-keys';
 import { TRAIL_SAMPLES, nearestTrail } from '@/lib/world3d/expedition-crossroads';
 import { summitFloor, type SummitPoint } from '@/lib/world3d/number-summit';
 
@@ -19,8 +20,9 @@ export default function NumberSummitPlayer({move,unlocked,volcanoOpen,spawn,spaw
  const cameraObstacles=useRef<THREE.Object3D[]>([]),nextObstacleScan=useRef(0);
  useEffect(()=>{const g=group.current;if(g){g.position.set(spawn[0],spawn[1]+.75,spawn[2]);position.current.copy(g.position);}const trail=nearestTrail(spawn[0],spawn[2]);if(trail.distance<6&&trail.progress>.7&&spawn[1]<5){const p=TRAIL_SAMPLES[trail.trail][60];yaw.current=Math.atan2(spawn[0]-p[0],spawn[2]-p[2]);}else yaw.current=0;if(g)g.rotation.y=yaw.current+Math.PI;nearest.current=null;pitch.current=restPitch;keys.current.clear();snapCamera.current=true;},[spawn,spawnKey,position,restPitch]);
  useEffect(()=>{
-  const down=(e:KeyboardEvent)=>{if((e.target as HTMLElement)?.closest('button,input,select,[role="dialog"]'))return;if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key))e.preventDefault();keys.current.add(e.key.toLowerCase());};
-  const up=(e:KeyboardEvent)=>keys.current.delete(e.key.toLowerCase());const clear=()=>keys.current.clear();
+  const tapper=runTapper(keys.current);
+  const down=(e:KeyboardEvent)=>{if((e.target as HTMLElement)?.closest('button,input,select,[role="dialog"]'))return;if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key))e.preventDefault();const key=e.key.toLowerCase();keys.current.add(key);tapper.down(key,e.repeat,e.timeStamp);};
+  const up=(e:KeyboardEvent)=>{const key=e.key.toLowerCase();keys.current.delete(key);tapper.up(key,e.timeStamp);};const clear=()=>keys.current.clear();
   window.addEventListener('keydown',down);window.addEventListener('keyup',up);window.addEventListener('blur',clear);document.addEventListener('visibilitychange',clear);
   return()=>{window.removeEventListener('keydown',down);window.removeEventListener('keyup',up);window.removeEventListener('blur',clear);document.removeEventListener('visibilitychange',clear);};
  },[]);
@@ -40,7 +42,7 @@ export default function NumberSummitPlayer({move,unlocked,volcanoOpen,spawn,spaw
    const f=new THREE.Vector3(-Math.sin(yaw.current),0,-Math.cos(yaw.current)),r=new THREE.Vector3(Math.cos(yaw.current),0,-Math.sin(yaw.current));
    const k=keys.current;let mx=(k.has('d')||k.has('arrowright')||move.right?1:0)-(k.has('a')||k.has('arrowleft')||move.left?1:0)+(move.analogX??0),mz=(k.has('w')||k.has('arrowup')||move.up?1:0)-(k.has('s')||k.has('arrowdown')||move.down?1:0)+(move.analogY??0);
    const amount=Math.min(1,Math.hypot(mx,mz));if(amount){const length=Math.hypot(mx,mz);mx/=length;mz/=length;}
-   const direction=f.multiplyScalar(mz).addScaledVector(r,mx);sprinting.current=Boolean(k.has('shift')||move.sprint);const distance=delta*(sprinting.current?12:5.2)*amount;
+   const direction=f.multiplyScalar(mz).addScaledVector(r,mx);sprinting.current=Boolean(isKeyboardRunning(k)||move.sprint);const distance=delta*(sprinting.current?12:5.2)*amount;
    if(amount>0){
    const next=g.position.clone().addScaledVector(direction,distance);let floor=floorResolver?floorResolver(next.x,next.z):summitFloor(next.x,next.z,unlocked,volcanoOpen,g.position.y-.75);
    if(floor!==null&&Math.abs(floor-(g.position.y-.75))<1.2){g.position.set(next.x,floor+.75,next.z);moving.current=amount>0;if(amount)g.rotation.y=Math.atan2(direction.x,direction.z);}else {moving.current=false;floor=floorResolver?floorResolver(g.position.x,g.position.z):summitFloor(g.position.x,g.position.z,unlocked,volcanoOpen,g.position.y-.75);if(floor!==null)g.position.y=floor+.75;}

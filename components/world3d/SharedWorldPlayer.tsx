@@ -16,7 +16,7 @@ import { ExplorerAvatarHead, ExplorerCharacterGear } from "./ExplorerAvatarDetai
 import { DEFAULT_OUTFIT, type AvatarOutfit } from "@/components/avatar/StudentAvatar";
 import { useCanonicalAvatarAppearance } from "@/lib/avatar-appearance";
 import { collectCameraObstacleBoxes, keepCameraOutOfGround, pullCameraIn } from "@/lib/world3d/camera-obstacles";
-import { useHeldKeys } from "./use-held-keys";
+import { isKeyboardRunning, useHeldKeys } from "./use-held-keys";
 import { glideStep, type GlideSide } from "@/lib/world3d/walk-step";
 import { liftArm, type ExplorerArmLift } from "@/lib/world3d/explorer-arms";
 
@@ -378,7 +378,7 @@ export function SharedThirdPersonPlayer({
     movement.addScaledVector(forward, analogY);
     movement.addScaledVector(right, analogX);
     movingRef.current = movementEnabled && movement.lengthSq() > 0;
-    sprintingRef.current = Boolean(moveInput.sprint || keys.current.has("shift"));
+    sprintingRef.current = Boolean(moveInput.sprint || isKeyboardRunning(keys.current));
     if (movementEnabled && movement.lengthSq() > 0) {
       const keyboardActive = keys.current.has("w") || keys.current.has("arrowup") || keys.current.has("s") || keys.current.has("arrowdown") || keys.current.has("d") || keys.current.has("arrowright") || keys.current.has("a") || keys.current.has("arrowleft") || moveInput.up || moveInput.down || moveInput.left || moveInput.right;
       const intensity = keyboardActive ? 1 : THREE.MathUtils.clamp(moveInput.magnitude ?? Math.hypot(analogX, analogY), 0, 1);

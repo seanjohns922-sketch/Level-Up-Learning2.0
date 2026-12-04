@@ -50,8 +50,35 @@ assert.match(hook, /rememberWorld3DPosttestEntry/, "Opening the post-test must r
 const heldKeys = await readFile(new URL("../components/world3d/use-held-keys.ts", import.meta.url), "utf8");
 assert.match(heldKeys, /event\.metaKey \|\| event\.ctrlKey \|\| event\.altKey/, "Shortcuts such as Cmd+Shift+5 (screen recording) must not hold Shift and make the explorer run");
 assert.match(heldKeys, /"blur", release/, "Leaving the window lets go of every key");
+// Double-tap W (or the up arrow) and hold to run, so one hand walks, runs and jumps while the other looks with the mouse.
+const { RUN_KEY, RUN_TAP_MS, isKeyboardRunning, runTapper } = await import("../components/world3d/use-held-keys.ts");
+{
+  const held = new Set();
+  const tap = runTapper(held);
+  const press = (key, at, repeat = false) => { held.add(key); tap.down(key, repeat, at); };
+  const lift = (key, at) => { held.delete(key); tap.up(key, at); };
+  press("w", 0); lift("w", 80);
+  assert.equal(isKeyboardRunning(held), false, "One tap of W walks");
+  press("w", 80 + RUN_TAP_MS - 1);
+  assert.equal(held.has(RUN_KEY) && isKeyboardRunning(held), true, "A quick second tap of W runs while it is held");
+  press("w", 600, true);
+  assert.equal(isKeyboardRunning(held), true, "Key repeat keeps running");
+  lift("w", 700);
+  assert.equal(isKeyboardRunning(held), false, "Letting go of W stops running");
+  press("w", 700 + RUN_TAP_MS + 50);
+  assert.equal(isKeyboardRunning(held), false, "A slow second tap only walks");
+  lift("w", 1200); press("arrowup", 1250);
+  assert.equal(isKeyboardRunning(held), false, "Tapping W then the up arrow is not a double tap");
+  lift("arrowup", 1300); press("arrowup", 1350);
+  assert.equal(isKeyboardRunning(held), true, "Double-tapping the up arrow runs too");
+  assert.equal(isKeyboardRunning(new Set(["shift"])), true, "Shift still runs");
+}
 const player = await readFile(new URL("../components/world3d/SharedWorldPlayer.tsx", import.meta.url), "utf8");
 assert.match(player, /const keys = useHeldKeys\(\)/, "The walking explorer reads keys through useHeldKeys");
+assert.match(player, /isKeyboardRunning\(keys\.current\)/, "The walking explorer runs on Shift or a double tap of W");
+for (const file of ["NumberSummitPlayer.tsx", "NumberNexusLevel3World.tsx"]) {
+  assert.match(await readFile(new URL(`../components/world3d/${file}`, import.meta.url), "utf8"), /isKeyboardRunning\(/, `${file} must run on Shift or a double tap of W`);
+}
 
 // Walking: the explorer glides round posts and along walls, and stands still (not walking on the spot) when boxed in.
 const { glideStep } = await import("../lib/world3d/walk-step.ts");
