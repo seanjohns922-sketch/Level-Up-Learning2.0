@@ -72,6 +72,30 @@ try {
   const { PATTERN_PEAKS_PROGRAMS } = contract.load('data/programs/patternPeaks.ts');
   const { generatePatternPeaksQuestion, isPatternPeaksQuestion } = contract.load('data/activities/patternPeaks/generator.ts');
   const { buildLessonActivityPool, getLevelForLesson, getLessonQuestionFingerprint } = contract.load('data/activities/year2/lessonEngine.ts');
+  const runtime = contract.load('data/activities/year2/lesson-runtime.ts');
+  assert.strictEqual(runtime.getLevelForLesson, getLevelForLesson, 'Legacy exports delegate to the shared implementation');
+  assert.strictEqual(runtime.getLessonQuestionFingerprint, getLessonQuestionFingerprint);
+  for (const [id, expected] of [['y0-test', 2], ['y1-test', 2], ['y2-test', 2], ['y3-test', 3], ['y4-test', 4], ['y5-test', 5], ['y6-test', 5], ['y7-test', 5], ['y8-test', 5], ['unknown', 2]]) {
+    assert.equal(runtime.getLevelForLesson({ id }), expected, 'Keep the existing Number level contract');
+  }
+  const fingerprint = runtime.getLessonQuestionFingerprint({ activityType: 'multiple_choice', config: { mode: 'check' } }, {
+    kind: 'multiple_choice', prompt: 'Compare 1,200.5 with -3', options: ['0.25', '1,200.5'],
+    visual: { type: 'array', rows: 3, marks: [2, 3] },
+  });
+  assert.deepEqual(fingerprint, {
+    fingerprint: 'multiple_choice::check::multiple_choice::array::compare # with #::-3,0.25,2,3,1200.5',
+    templateFingerprint: 'multiple_choice::check::multiple_choice::array::compare # with #',
+    numberSetFingerprint: '-3,0.25,2,3,1200.5', mode: 'check', contextType: 'array',
+    keyNumbers: ['-3', '0.25', '2', '3', '1200.5'],
+  });
+  const emptyRotation = runtime.validateLessonRotationStructure({ week: 2, title: 'Fixture', activities: [] });
+  assert.deepEqual(emptyRotation, [{ reason: 'alignment', activityType: 'multiple_choice', lessonWeek: 2, lessonTitle: 'Fixture',
+    message: 'Every lesson must define exactly 3 rotating activities, but this lesson has 0.' }]);
+  const runtimeCode = ts.transpileModule(fs.readFileSync('data/activities/year2/lesson-runtime.ts', 'utf8'), {
+    compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
+  }).outputText;
+  assert(!ts.createSourceFile('runtime.js', runtimeCode, ts.ScriptTarget.Latest).statements.some(node => ts.isImportDeclaration(node)),
+    'Runtime helpers must not pull question generators or other runtime dependencies into the client bundle');
   const { pickWeightedIndex } = contract.load('lib/weightedRandom.ts');
   const { isLessonQuestionSafe } = contract.load('lib/task-safety.ts');
   const env = { getLevelForLesson, getLessonQuestionFingerprint, pickWeightedIndex, isLessonQuestionSafe,
@@ -83,6 +107,7 @@ try {
     const level = getLevelForLesson(lesson);
     const pool = buildLessonActivityPool(level, lesson);
     assert.deepEqual(pool.violations, []);
+    assert.deepEqual(runtime.validateLessonRotationStructure(lesson), []);
     assert(pool.activities.length > 0);
     const first = initial(lesson, pool.activities, generate);
     assert(isPatternPeaksQuestion(first.question));

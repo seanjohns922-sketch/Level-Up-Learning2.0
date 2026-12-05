@@ -43,11 +43,10 @@ import { readBestChain, writeBestChain } from "@/lib/best-chain";
 import {
   buildLessonActivityPool,
   generateQuestion,
-  getLessonQuestionFingerprint,
-  getLevelForLesson,
   type SupportedMathLevel,
   type Year2QuestionData,
 } from "@/data/activities/year2/lessonEngine";
+import { getLessonQuestionFingerprint, getLevelForLesson } from "@/data/activities/year2/lesson-runtime";
 import { pickWeightedIndex } from "@/lib/weightedRandom";
 import type { Lesson } from "@/data/programs/year1";
 import type { LessonActivity } from "@/data/programs/types";

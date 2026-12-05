@@ -239,3 +239,32 @@ it has not been implemented or deployed by this investigation.
 Validation: targeted Pattern loading/turn contract, mutation control, all 31
 critical checks, QA lint, targeted test-file lint and diff checks passed. Only
 tests and documentation changed, so the prior production build remains applicable.
+
+## Separate shared lesson-runtime helpers — 6 December 2026
+
+Moved level resolution, rotation validation/violation construction and question
+fingerprinting into `data/activities/year2/lesson-runtime.ts`. It has type-only
+imports; its emitted JavaScript has no runtime imports. The Number generator
+retains its public helper exports, delegates to the extracted functions, and still
+owns Number activity policies and question generation. The lesson engine now reads
+level/fingerprint helpers from the smaller module. No curriculum or generator logic
+was altered; all six moved function bodies match the committed originals exactly.
+
+Tests preserve the existing level mapping (including Year 6+ mapping to shared
+level 5), explicit fingerprint handling of commas/decimals/negatives/visual values,
+rotation error fields/messages, legacy export identity, and zero emitted runtime
+imports. All 96 Pattern lessons still exercise real pools and initial/next/restart
+selection with the default Number generator forbidden. This is the shared-helper
+boundary needed before separating custom and default engine paths; the engine
+still imports the default generator and Number pool builder, so this step alone
+is not a completed bundle reduction. No visual, data, scoring, permission or
+migration changes are intended.
+
+Validation: all 96 Pattern turn contracts, helper fixtures and body-parity check,
+all 31 critical checks, QA lint, targeted test-file lint, typecheck and diff checks
+passed. Release prebuild audits passed. The first compilation failed in Next's
+Google-font loader with a null extension match; its exact upstream cause is not
+established. An unchanged-source `npm --ignore-scripts run build` retry passed
+compilation (29.2 seconds), types and page generation without font/dependency
+changes. Already-passed prebuild audits were not repeated. No browser or hosted
+load measurement was performed.
