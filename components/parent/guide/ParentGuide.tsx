@@ -136,8 +136,7 @@ function Answers({ sectionId, onSection }: { sectionId: GuideSectionId | null; o
       <HelpRow />
     </> : <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
       {GUIDE_SECTIONS.map(({ id, title, hint, questions }) => <button key={id} type="button" onClick={() => openTopic(id)} className={`group flex flex-col overflow-hidden rounded-2xl border-2 border-slate-200 bg-white text-left transition hover:-translate-y-0.5 hover:border-[#121314] hover:shadow-xl ${FOCUS}`}>
-        <span className="relative flex h-32 w-full items-center justify-center bg-[#121314]">
-          <span className="absolute left-3 top-3 grid h-9 w-9 place-items-center rounded-lg bg-white/10 text-[var(--reliq-lime)]">{(() => { const Icon = TOPIC_ICONS[id]; return <Icon className="h-5 w-5" aria-hidden="true" />; })()}</span>
+        <span className="flex h-32 w-full items-center justify-center bg-[#121314]">
           <TopicPreview id={id} />
         </span>
         <span className="flex flex-1 flex-col p-4">
