@@ -179,6 +179,9 @@ type KidsFieldProps = Omit<InputHTMLAttributes<HTMLInputElement>, "id" | "classN
   trailing?: ReactNode;
 };
 
+/** Browsers paint autofilled boxes white or light blue; keep the frosted look instead. */
+const AUTOFILL_CLEAR = "autofill:shadow-[inset_0_0_0_1000px_rgb(43,26,74)] autofill:[-webkit-text-fill-color:#fff] autofill:[caret-color:#fff]";
+
 function KidsField({ id, label, inputRef, inputClassName = "", trailing, ...rest }: KidsFieldProps) {
   return (
     <div className="flex items-center gap-2 rounded-2xl border-2 border-white/30 bg-white/10 px-4 py-2 text-left focus-within:border-white focus-within:bg-white/15">
@@ -190,7 +193,7 @@ function KidsField({ id, label, inputRef, inputClassName = "", trailing, ...rest
           {...rest}
           ref={inputRef}
           id={id}
-          className={`w-full bg-transparent py-0.5 text-[19px] font-semibold text-white placeholder:text-white/55 focus:outline-none disabled:opacity-60 ${inputClassName}`}
+          className={`w-full bg-transparent py-0.5 text-[19px] font-semibold text-white placeholder:text-white/55 focus:outline-none disabled:opacity-60 ${AUTOFILL_CLEAR} ${inputClassName}`}
         />
       </div>
       {trailing}
@@ -245,7 +248,11 @@ function PinField({ id, label, pin, onPinChange, showPin, onToggleShowPin, disab
       placeholder="••••"
       type={showPin ? "text" : "password"}
       inputMode="numeric"
-      autoComplete="off"
+      // "off" is ignored for password boxes; a one-time code stops browsers and password
+      // managers filling a grown-up's saved login on a shared device.
+      autoComplete="one-time-code"
+      data-1p-ignore
+      data-lpignore="true"
       maxLength={4}
       disabled={disabled}
       inputClassName="tracking-[0.4em]"
