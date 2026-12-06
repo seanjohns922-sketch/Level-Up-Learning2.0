@@ -1,7 +1,8 @@
 # RELIQ native app (iPad and iPhone)
 
-A [Capacitor](https://capacitorjs.com) shell that opens the live RELIQ app at
-`https://app.reliq.au` inside a native iOS app. All learning, logins and saving
+A [Capacitor](https://capacitorjs.com) shell that opens the live RELIQ app
+inside a native iOS app. Today that's `https://app.level-uplearning.com.au`;
+it moves to `https://app.reliq.au` with the domain move. All learning, logins and saving
 still happen in the web app, so there is one codebase and one set of rules.
 Android follows about a month after iOS (`@capacitor/android`, `cap add android`).
 
@@ -12,7 +13,7 @@ Vercel never installs or compiles it. The repo's typecheck and lint skip it.
 
 | Path | What it is |
 |---|---|
-| `capacitor.config.json` | App id `au.reliq.app`, name, live URL, splash screen |
+| `capacitor.config.json` | App id `au.reliq.app`, name, live app address (`server.url`), splash screen |
 | `www/offline.html` | Shown when the app can't reach RELIQ (no internet) |
 | `ios/` | The Xcode project (Swift Package Manager, no CocoaPods) |
 
@@ -29,15 +30,20 @@ npm run sync   # copies config and www into the iOS project
 npm run open   # opens Xcode: pick an iPad simulator and press Run
 ```
 
-To try the app against another address (a preview deploy, or the current
-domain before `app.reliq.au` is live), change `server.url` in
-`capacitor.config.json`, run `npm run sync`, and don't commit the change.
+To try the app against another address, such as a preview deploy, change
+`server.url` in `capacitor.config.json`, run `npm run sync`, and don't commit
+the change.
+
+**Domain move:** when the app moves to `app.reliq.au`, change `server.url` in
+`capacitor.config.json` and the "Try again" link in `www/offline.html`, then
+run `npm run sync`.
 
 ## Still to do
 
 - App icon and splash: waiting on Sean's pick. Then put a 1024 px `assets/icon.png`
   here and run `npm run icons`.
-- `app.reliq.au` must be live before the app is useful outside testing.
+- Switch to `app.reliq.au` with the domain move (see above). That must happen
+  before the store release, so the app never ships with the old name.
 - Streak notifications (`@capacitor/push-notifications`) need an APNs key from
   the company Apple developer account.
 - In-app purchase and the shared home-access switch: see

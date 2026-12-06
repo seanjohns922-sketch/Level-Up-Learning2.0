@@ -3,7 +3,7 @@
   "appName": "RELIQ",
   "webDir": "www",
   "server": {
-    "url": "https://app.reliq.au",
+    "url": "https://app.level-uplearning.com.au",
     "errorPath": "offline.html"
   },
   "ios": {

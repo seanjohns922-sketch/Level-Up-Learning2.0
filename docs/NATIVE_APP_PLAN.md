@@ -1,7 +1,9 @@
 # RELIQ native app plan
 
 Agreed with Sean on 6 December 2026. The app sits alongside the website and
-doesn't replace it. The shell lives in `native/` (see `native/README.md`).
+doesn't replace it. The shell lives in `native/` (see `native/README.md`). It
+opens the live app at app.level-uplearning.com.au until the domain move to
+app.reliq.au, which must come before the store release.
 
 ## Order
 
