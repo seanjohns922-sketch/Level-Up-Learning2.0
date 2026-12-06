@@ -170,7 +170,12 @@ export default function BrainBreakStage({
 
   return (
     <div className={styles.stage} style={themeVars(theme) as CSSProperties} role="dialog" aria-modal="true" aria-label={`Brain break: ${def.title}`} data-brain-break={pick.id} data-phase={phase}>
-      {phase !== "howto" && <Game api={api} id={pick.id} outfit={outfit} />}
+      {phase !== "howto" && (
+        // Under the win card the break stays in view but steps back, so its last words don't compete with the card.
+        <div className="absolute inset-0" style={{ opacity: phase === "win" ? 0.3 : 1, transition: "opacity 0.4s ease-out" }}>
+          <Game api={api} id={pick.id} outfit={outfit} />
+        </div>
+      )}
 
       {/* ── Top bar: what this is, progress, Listen and Skip ── */}
       {phase !== "win" && (
