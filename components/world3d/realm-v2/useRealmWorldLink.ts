@@ -6,7 +6,7 @@ import type { RealmLevelId } from "@/lib/realms/realm-dashboard-config";
 import type { CanonicalRealmId } from "@/lib/realms/realm-registry";
 import { WORLD3D_CANONICAL_RESTORED_EVENT } from "@/lib/world3d/canonical-bootstrap";
 import { clearWorld3DReturnContext, rememberWorld3DPosttestEntry, rememberWorld3DWeekEntry } from "@/lib/world3d/return-context";
-import { describeNextStep, returnDistrict, weeksCleared, worldReturnHref } from "@/lib/world3d/realm-world-link";
+import { ARRIVE_WEEK_PARAM, arrivalDistrictId, describeNextStep, returnDistrict, weeksCleared, worldReturnHref } from "@/lib/world3d/realm-world-link";
 import type { RealmWorldState, RealmWorldWeekNode } from "@/lib/world3d/realm-world-state";
 
 export type RealmWorldLinkInput = {
@@ -46,7 +46,11 @@ export function useRealmWorldLink(input: RealmWorldLinkInput) {
   }, [refresh]);
 
   const nextStep = useMemo(() => describeNextStep(worldState.nextActivity, worldState.currentWeek), [worldState]);
-  const arrivedFrom = useMemo(() => returnDistrict(worldState, searchParams.get("district")), [searchParams, worldState]);
+  // Back from a lesson (`district`), or sent straight to a week's gate from a finish screen (`arrive_week`).
+  const arrivedFrom = useMemo(
+    () => returnDistrict(worldState, searchParams.get("district") ?? arrivalDistrictId(worldState, searchParams.get(ARRIVE_WEEK_PARAM))),
+    [searchParams, worldState],
+  );
 
   const rememberReturn = useCallback((node: RealmWorldWeekNode, posttest: boolean) => {
     const entry = { realmId, level, districtId: node.districtId, week: node.week, spawnPointId: node.spawnPointId, returnHref: worldReturnHref(worldHref, node.spawnPointId, node.districtId) };

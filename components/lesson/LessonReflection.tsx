@@ -3,7 +3,7 @@ import NumbotArtwork from "@/components/legends/NumbotArtwork";
 import Level7JourneyLinks from "./Level7JourneyLinks";
 
 import { useEffect, useState, type ComponentType } from "react";
-import { Frown, Meh, Smile, Zap, Star, Flame, Bot, Ruler, Orbit } from "lucide-react";
+import { Frown, Meh, Smile, Zap, Star, Flame, Bot, Ruler, Orbit, BarChart3, Shapes, Dices } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { ACTIVE_STUDENT_KEY } from "@/data/progress";
 import { useBankedXp } from "./useBankedXp";
@@ -67,8 +67,12 @@ function mascotForRealm(realmId?: string): {
   Icon: ComponentType<{ className?: string }>;
   name: string;
 } {
+  // Each realm's own RELIQ creature (data/legends.ts), never another realm's.
   if (realmId === "measurement") return { Icon: Ruler, name: "Meazurex" };
   if (realmId === "space") return { Icon: Orbit, name: "Geospin" };
+  if (realmId === "statistics") return { Icon: BarChart3, name: "Datara" };
+  if (realmId === "pattern") return { Icon: Shapes, name: "Patternox" };
+  if (realmId === "chance") return { Icon: Dices, name: "Chanzia" };
   return { Icon: Bot, name: "Numbot" };
 }
 

@@ -170,6 +170,8 @@ export function WorldHUD({
     }
   }
 
+  // "Mission" is Starpath's word; every other realm's HUD says what is next.
+  const realmEyebrow = realmId === "space" ? "CURRENT MISSION" : "NEXT UP";
   const displayedMission = mission ?? (
     context === "central"
       ? {
@@ -178,12 +180,12 @@ export function WorldHUD({
           detail: `Next up: ${journey.realmName} · ${journey.activityLabel}`,
         }
       : {
-          eyebrow: context === "realm" ? "CURRENT MISSION" : "REALM CHAMBER",
+          eyebrow: context === "realm" ? realmEyebrow : "REALM CHAMBER",
           title: context === "tower" ? "Tower of Knowledge" : journey.realmName,
           detail: context === "tower" ? "Choose a realm or quick start your next activity." : journey.activityLabel,
         }
   );
-  const missionSpeech = joinSpeechParts([displayedMission.eyebrow ?? (context === "realm" ? "Current mission" : "Current journey"), displayedMission.title, displayedMission.detail]);
+  const missionSpeech = joinSpeechParts([displayedMission.eyebrow ?? (context === "realm" ? realmEyebrow : "Current journey"), displayedMission.title, displayedMission.detail]);
   const primaryActionSpeech = primaryAction ? `${primaryAction.label}. Button.` : null;
   const hubLayout = context === "central" || context === "tower";
   // Every world shows the Central Hub's own tabs first, so the top bar is the same everywhere. Away from the
@@ -228,9 +230,9 @@ export function WorldHUD({
         <div className="worldHudRealmTop">
         {/* Real RELIQ logo; in each realm the Q takes the realm's colour. */}
         <svg viewBox="0 0 279 79" className="worldHudLogo" role="img" aria-label="RELIQ"><path fill="#fff" d={RELIQ_LETTERS_PATH} /><path fill={realmId ? reliqRealmColor(realmId) : accent} d={RELIQ_Q_PATH} /></svg>
-        <section className="worldHudMission" aria-label={displayedMission.eyebrow ?? "Current mission"}>
+        <section className="worldHudMission" aria-label={displayedMission.eyebrow ?? realmEyebrow}>
           <div className="worldHudMissionText">
-            <span>{displayedMission.eyebrow ?? (context === "realm" ? "CURRENT MISSION" : "CURRENT JOURNEY")}</span>
+            <span>{displayedMission.eyebrow ?? (context === "realm" ? realmEyebrow : "CURRENT JOURNEY")}</span>
             <strong>{displayedMission.title}</strong>
             <small>{displayedMission.detail}</small>
           </div>

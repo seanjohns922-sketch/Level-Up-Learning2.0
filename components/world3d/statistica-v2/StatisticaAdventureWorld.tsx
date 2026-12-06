@@ -218,7 +218,7 @@ export default function StatisticaAdventureWorld({ level, preview }: { level: Re
         realmId="statistics"
         preview={preview}
         accent={theme.accent}
-        mission={{ eyebrow: "CURRENT MISSION", title: `Statistica · ${level === "Prep" ? "Ground" : level.replace("Year", "Level")}`, detail: worldState.nextActivity.label }}
+        mission={{ eyebrow: "NEXT UP", title: `Statistica · ${level === "Prep" ? "Ground" : level.replace("Year", "Level")}`, detail: worldState.nextActivity.label }}
         primaryAction={{ label: "RETURN TO TOWER", icon: "door", onClick: link.goTower }}
         onQuickStart={link.startNext}
         primaryLabel={nextStep.buttonLabel}

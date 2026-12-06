@@ -4,6 +4,7 @@ import { useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import type { WorldCameraIntro, WorldMovementBounds } from "@/components/world3d/SharedWorldPlayer";
 import { isWorldVisible } from "@/components/world3d/WorldLoadingVeil";
+import { ARRIVE_WEEK_PARAM } from "@/lib/world3d/realm-world-link";
 import { RETURN_TURN, advanceArrival, arrivalOverview, arrivalSeenKey, arrivalShot, returnTurnShot, shouldPlayArrival, shouldPlayReturnTurn, type ArrivalPoint } from "@/lib/world3d/realm-arrival";
 
 function readSeen(key: string) {
@@ -32,9 +33,12 @@ export function useRealmArrival({ enabled = true, realmId, level, spawn, landmar
   // Chosen once for the visit: which intro plays, if any.
   const [shot] = useState<"flyover" | "return" | null>(() => {
     if (!enabled) return null;
-    const returning = searchParams.has("district") || searchParams.has("spawn");
+    // Sent to a week's gate from a finish screen: a first visit still gets the flyover (it lands at the gate),
+    // a later one the turn from the gate, like a return from a lesson.
+    const arriving = searchParams.has(ARRIVE_WEEK_PARAM);
+    const returning = searchParams.has("district") || searchParams.has("spawn") || arriving;
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (shouldPlayArrival({ forced: searchParams.get("arrival") === "1", returning, reducedMotion, seen: readSeen(key) })) return "flyover";
+    if (shouldPlayArrival({ forced: searchParams.get("arrival") === "1", returning: returning && !arriving, reducedMotion, seen: readSeen(key) })) return "flyover";
     return returnFrom && shouldPlayReturnTurn({ returning, reducedMotion }) ? "return" : null;
   });
   const [playing, setPlaying] = useState(shot !== null);

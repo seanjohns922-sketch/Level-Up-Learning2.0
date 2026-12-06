@@ -227,6 +227,8 @@ export function getRealmLessonArtwork(realm: RealmLessonThemeId, levelNumber: nu
   if (realm === "statistics") return getStatisticaBackground(`Year ${levelNumber}` as RealmLevelId);
   if (realm === "pattern") return getPatternPeaksBackground(`Year ${levelNumber}` as RealmLevelId);
   if (realm === "chance") return getChanceHollowBackground(`Year ${levelNumber}` as RealmLevelId);
+  // Starpath's own home art (it fell through to Measurelands before).
+  if (realm === "space") return year === "Prep" ? "/images/starpath-home-bg-ground.png" : `/images/starpath-home-bg-y${Math.min(Math.max(levelNumber, 1), 6)}.png`;
   if (year === "Prep") return "/images/measurelands-home-bg.png";
   return MEASURELANDS_BACKGROUNDS[levelNumber] ?? "/images/measurelands-home-bg.png";
 }

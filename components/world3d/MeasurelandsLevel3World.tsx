@@ -312,7 +312,7 @@ function MeasurelandsClassicWorld({ level }: { level: RealmLevelId }) {
         preview={preview}
         accent={theme.accent}
        
-        mission={{ eyebrow: "CURRENT MISSION", title: `Measurelands · ${level === "Prep" ? "Ground" : level.replace("Year", "Level")}`, detail: worldState.nextActivity.label }}
+        mission={{ eyebrow: "NEXT UP", title: `Measurelands · ${level === "Prep" ? "Ground" : level.replace("Year", "Level")}`, detail: worldState.nextActivity.label }}
         primaryAction={selectedDistrict ? { label: "DISTRICTS", icon: "map", onClick: () => { setSelectedDistrictId(null); setActiveId(null); } } : { label: "RETURN TO TOWER", icon: "door", onClick: () => router.push(towerPath) }}
         onQuickStart={quickStart}
       />

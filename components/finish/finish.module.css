@@ -1,0 +1,259 @@
+/*
+ * RELIQ finish screens: one stage for every "you finished something" moment a child sees.
+ * Cheap on old iPads: only transform and opacity animate; no stacked blurs. Everything steps down
+ * with the app-wide `<html data-fx>` (finishFx.ts): "lite" on slow devices (static rays, no motes,
+ * no shine) and "off" for reduced motion (fades only). Colours come from finishTheme.ts.
+ */
+
+.stage,
+.cardBackdrop {
+  --gold: #ffd76a;
+  --gold-deep: #f5a524;
+  --tone: var(--gold);
+}
+.stage {
+  position: fixed;
+  inset: 0;
+  z-index: 9000;
+  overflow-x: hidden;
+  overflow-y: auto;
+  color: #fff;
+  background:
+    radial-gradient(ellipse 70% 60% at var(--glow-x, 32%) 46%, rgb(var(--realm-rgb) / 0.32), transparent 70%),
+    radial-gradient(ellipse 90% 70% at 50% 110%, rgb(var(--floor-rgb) / 0.45), transparent 70%),
+    linear-gradient(180deg, var(--bg-top) 0%, var(--bg-mid) 55%, var(--bg-bot) 100%);
+}
+.stage[data-tone="notyet"] { --tone: #ffc46b; }
+.stage[data-band="junior"] { --glow-x: 50%; }
+
+/* Slow light rays behind the hero piece (one conic gradient, rotated). */
+.rays {
+  position: absolute;
+  left: var(--glow-x, 32%);
+  top: 46%;
+  width: 1500px;
+  height: 1500px;
+  margin: -750px 0 0 -750px;
+  border-radius: 50%;
+  background: repeating-conic-gradient(from 0deg, rgb(255 255 255 / 0.07) 0deg 7deg, transparent 7deg 22deg);
+  mask-image: radial-gradient(circle, #000 0%, transparent 62%);
+  -webkit-mask-image: radial-gradient(circle, #000 0%, transparent 62%);
+  animation: raysTurn 70s linear infinite;
+  pointer-events: none;
+}
+.stage[data-tone="notyet"] .rays { opacity: 0.55; }
+@keyframes raysTurn { to { transform: rotate(360deg); } }
+
+/* Floor line: a soft horizon the hero piece stands on. */
+.horizon {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 34%;
+  background: linear-gradient(180deg, transparent, rgb(8 3 20 / 0.75));
+  pointer-events: none;
+}
+
+.mote {
+  position: absolute;
+  bottom: -10px;
+  width: var(--s);
+  height: var(--s);
+  border-radius: 50%;
+  background: var(--c);
+  box-shadow: 0 0 10px var(--c);
+  opacity: 0;
+  animation: moteRise var(--d) linear var(--delay) infinite;
+  pointer-events: none;
+}
+@keyframes moteRise {
+  0% { opacity: 0; transform: translate3d(0, 0, 0); }
+  12% { opacity: 0.9; }
+  100% { opacity: 0; transform: translate3d(var(--x), -92vh, 0); }
+}
+
+.confetti {
+  position: absolute;
+  top: -20px;
+  width: 9px;
+  height: 15px;
+  border-radius: 2px;
+  opacity: 0;
+  animation: confettiFall 2.4s cubic-bezier(0.25, 0.6, 0.4, 1) var(--delay) both;
+  pointer-events: none;
+}
+@keyframes confettiFall {
+  0% { opacity: 1; transform: translate3d(0, 0, 0) rotate(0); }
+  100% { opacity: 0; transform: translate3d(var(--x), 70vh, 0) rotate(var(--spin)); }
+}
+
+/* ── Type and entrances ── */
+.kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 16px 7px 12px;
+  border-radius: 999px;
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 900;
+  letter-spacing: 0.2em;
+  color: #1a0b3d;
+  background: linear-gradient(180deg, var(--kicker-from, #fff3c4), var(--kicker-to, var(--tone)));
+  box-shadow: 0 4px 0 rgb(0 0 0 / 0.3), 0 0 24px color-mix(in srgb, var(--tone) 45%, transparent);
+  animation: kickerIn 0.6s cubic-bezier(0.2, 0.9, 0.3, 1) 0.1s both;
+}
+.title {
+  font-family: var(--font-display);
+  font-weight: 900;
+  line-height: 0.95;
+  letter-spacing: -0.01em;
+  background: linear-gradient(180deg, #ffffff 30%, var(--title-to, #ffe7a8) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 4px 0 var(--title-shadow));
+  animation: titleIn 0.6s cubic-bezier(0.2, 1.5, 0.4, 1) 0.2s both;
+}
+.stage[data-tone="notyet"] .title { background: linear-gradient(180deg, #ffffff 30%, #ffe2bd 100%); -webkit-background-clip: text; background-clip: text; }
+.rise { animation: rise 0.5s cubic-bezier(0.2, 0.9, 0.3, 1) both; }
+@keyframes kickerIn { 0% { opacity: 0; transform: translateY(-10px) scale(0.9); } 100% { opacity: 1; transform: none; } }
+@keyframes titleIn { 0% { opacity: 0; transform: scale(0.7); } 100% { opacity: 1; transform: none; } }
+@keyframes rise { 0% { opacity: 0; transform: translateY(14px); } 100% { opacity: 1; transform: none; } }
+
+/* ── Glass (no blur: solid enough to read on any device) ── */
+.glass {
+  background: linear-gradient(180deg, rgb(var(--glass-top-rgb) / 0.78), rgb(var(--glass-bot-rgb) / 0.86));
+  border: 1px solid rgb(var(--line-rgb) / 0.22);
+  box-shadow: 0 14px 36px rgb(0 0 0 / 0.35), inset 0 1px 0 rgb(255 255 255 / 0.1);
+}
+
+/* ── Stars ── */
+.star { animation: starIn 0.55s cubic-bezier(0.2, 1.7, 0.4, 1) both; filter: drop-shadow(0 0 14px rgb(255 215 106 / 0.75)); }
+.starOff { animation: rise 0.4s ease-out both; opacity: 0.9; }
+@keyframes starIn { 0% { opacity: 0; transform: scale(0) rotate(-140deg); } 100% { opacity: 1; transform: none; } }
+
+/* ── Score medal ── */
+.medal { animation: medalIn 0.7s cubic-bezier(0.2, 1.4, 0.4, 1) 0.25s both; }
+@keyframes medalIn { 0% { opacity: 0; transform: scale(0.6) rotate(-12deg); } 100% { opacity: 1; transform: none; } }
+.medalShine { animation: medalShine 3.6s ease-in-out 1.4s infinite; }
+@keyframes medalShine { 0%, 60% { transform: translateX(-140%) rotate(20deg); } 100% { transform: translateX(140%) rotate(20deg); } }
+
+/* ── Reward chip ── */
+.reward {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  border-radius: 999px;
+  padding: 8px 18px 8px 8px;
+  font-family: var(--font-display);
+  font-weight: 900;
+  color: #2a1600;
+  background: linear-gradient(180deg, #fff1b8, var(--gold) 45%, var(--gold-deep));
+  box-shadow: 0 5px 0 #9a5b00, 0 10px 30px rgb(245 165 36 / 0.45), inset 0 2px 0 rgb(255 255 255 / 0.6);
+  animation: rewardIn 0.6s cubic-bezier(0.2, 1.6, 0.4, 1) both;
+}
+@keyframes rewardIn { 0% { opacity: 0; transform: scale(0.4); } 100% { opacity: 1; transform: none; } }
+
+/* ── Buttons: one big way forward, quieter choices beside it ── */
+.primary {
+  position: relative;
+  overflow: hidden;
+  color: var(--btn-ink);
+  background: linear-gradient(180deg, var(--btn-hi) 0%, var(--btn-mid) 42%, var(--btn-lo) 100%);
+  box-shadow: 0 7px 0 var(--btn-edge), 0 16px 34px rgb(var(--btn-glow-rgb) / 0.5), inset 0 2px 0 rgb(255 255 255 / 0.4);
+  text-shadow: 0 2px 0 var(--btn-ink-shadow);
+  transition: transform 0.12s ease, filter 0.12s ease;
+}
+.primary::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, transparent 30%, rgb(255 255 255 / 0.38) 48%, transparent 66%);
+  transform: translateX(-120%);
+  animation: shine 3.4s ease-in-out 1.6s infinite;
+  pointer-events: none;
+}
+@keyframes shine { 0%, 55% { transform: translateX(-120%); } 100% { transform: translateX(120%); } }
+.primary:hover { filter: brightness(1.07); }
+.primary:active { transform: translateY(4px); box-shadow: 0 3px 0 var(--btn-edge), 0 8px 20px rgb(var(--btn-glow-rgb) / 0.45), inset 0 2px 0 rgb(255 255 255 / 0.4); }
+.secondary {
+  color: var(--ink);
+  background: rgb(255 255 255 / 0.07);
+  border: 2px solid rgb(var(--line-rgb) / 0.28);
+  box-shadow: 0 5px 0 rgb(0 0 0 / 0.3);
+  transition: transform 0.12s ease, background 0.12s ease;
+}
+.secondary:hover { background: rgb(255 255 255 / 0.12); }
+.secondary:active { transform: translateY(3px); box-shadow: 0 2px 0 rgb(0 0 0 / 0.3); }
+
+/* Avatar stand: a lit disc under the explorer. */
+.plinth {
+  position: absolute;
+  left: 50%;
+  bottom: -6px;
+  width: 78%;
+  height: 34px;
+  transform: translateX(-50%);
+  border-radius: 50%;
+  background: radial-gradient(ellipse, rgb(var(--realm-rgb) / 0.75), rgb(var(--realm-rgb) / 0.15) 55%, transparent 72%);
+}
+.bounce { animation: cheer 1.8s ease-in-out 0.6s infinite; }
+@keyframes cheer { 0%, 100% { transform: translateY(0); } 40% { transform: translateY(-14px); } 60% { transform: translateY(-2px); } }
+
+/* ── Step-down (stage and card alike) ── */
+:global(html[data-fx="lite"]) .rays,
+:global(html[data-fx="lite"]) .cardRays,
+:global(html[data-fx="off"]) .rays,
+:global(html[data-fx="off"]) .cardRays,
+:global(html[data-fx="off"]) .bounce { animation: none; }
+:global(html[data-fx="lite"]) .mote,
+:global(html[data-fx="lite"]) .primary::after,
+:global(html[data-fx="lite"]) .medalShine,
+:global(html[data-fx="off"]) .mote,
+:global(html[data-fx="off"]) .confetti,
+:global(html[data-fx="off"]) .primary::after,
+:global(html[data-fx="off"]) .medalShine { display: none; }
+:global(html[data-fx="off"]) .kicker,
+:global(html[data-fx="off"]) .title,
+:global(html[data-fx="off"]) .rise,
+:global(html[data-fx="off"]) .star,
+:global(html[data-fx="off"]) .starOff,
+:global(html[data-fx="off"]) .medal,
+:global(html[data-fx="off"]) .reward,
+:global(html[data-fx="off"]) .card { animation: fadeIn 0.25s ease-out both; }
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+/* Realm art veil: the night over the realm's home art, so text always reads. */
+.artVeil {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 60% 55% at var(--glow-x, 32%) 46%, rgb(var(--realm-rgb) / 0.22), transparent 70%),
+    linear-gradient(90deg, rgb(var(--veil-rgb) / 0.35) 0%, rgb(var(--veil-rgb) / 0.72) 55%, rgb(var(--veil-rgb) / 0.86) 100%),
+    linear-gradient(180deg, rgb(var(--veil-rgb) / 0.55) 0%, rgb(var(--veil-mid-rgb) / 0.35) 45%, rgb(var(--veil-bot-rgb) / 0.92) 100%);
+}
+.stage[data-band="junior"] .artVeil {
+  background:
+    radial-gradient(ellipse 60% 55% at 50% 46%, rgb(var(--realm-rgb) / 0.2), transparent 70%),
+    linear-gradient(180deg, rgb(var(--veil-rgb) / 0.6) 0%, rgb(var(--veil-mid-rgb) / 0.55) 45%, rgb(var(--veil-bot-rgb) / 0.92) 100%);
+}
+
+/* ── In-game card ── */
+.cardBackdrop { background: radial-gradient(ellipse at 50% 45%, rgb(var(--veil-mid-rgb) / 0.35), rgb(var(--veil-bot-rgb) / 0.8)); animation: fadeIn 0.35s ease-out both; }
+.card {
+  background: linear-gradient(180deg, rgb(var(--card-top-rgb) / 0.96), rgb(var(--card-bot-rgb) / 0.97));
+  border: 1.5px solid rgb(var(--line-rgb) / 0.3);
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.3), 0 0 60px rgb(var(--floor-rgb) / 0.35), 0 30px 70px rgb(0 0 0 / 0.55), inset 0 1px 0 rgb(255 255 255 / 0.14);
+  animation: cardIn 0.6s cubic-bezier(0.2, 1.25, 0.35, 1) both;
+}
+.cardBackdrop[data-tone="notyet"] .card { --tone: #ffc46b; }
+.cardBest { border-color: #ffd76a; box-shadow: 0 0 0 2px rgb(255 215 106 / 0.5), 0 0 70px rgb(255 215 106 / 0.35), 0 30px 70px rgb(0 0 0 / 0.55), inset 0 1px 0 rgb(255 255 255 / 0.14); }
+.cardRays {
+  position: absolute; left: 50%; top: 32%; width: 900px; height: 900px; margin: -450px 0 0 -450px; border-radius: 50%;
+  background: repeating-conic-gradient(from 0deg, rgb(255 255 255 / 0.06) 0deg 8deg, transparent 8deg 24deg);
+  mask-image: radial-gradient(circle, #000, transparent 55%); -webkit-mask-image: radial-gradient(circle, #000, transparent 55%);
+  animation: raysTurn 60s linear infinite; pointer-events: none;
+}
+@keyframes cardIn { 0% { opacity: 0; transform: translateY(40px) scale(0.86); } 100% { opacity: 1; transform: none; } }

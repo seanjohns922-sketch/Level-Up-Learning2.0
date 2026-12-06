@@ -164,7 +164,7 @@ export default function ChanceHollowAdventureWorld({ level, preview }: { level: 
       </Canvas>
 
       <WorldHUD context="realm" realmId="chance" preview={preview} accent={visuals.accent}
-        mission={{ eyebrow: "CURRENT MISSION", title: `${REALM_NAME} · ${level.replace("Year", "Level")}`, detail: worldState.nextActivity.label }}
+        mission={{ eyebrow: "NEXT UP", title: `${REALM_NAME} · ${level.replace("Year", "Level")}`, detail: worldState.nextActivity.label }}
         primaryAction={{ label: "RETURN TO TOWER", icon: "door", onClick: link.goTower }} onQuickStart={link.startNext} primaryLabel={nextStep.buttonLabel} />
       {arrival.playing ? null : <RealmGuide realmId="chance" level={level} realmName={REALM_NAME} accent={visuals.accent} world={worldState} />}
       <WorldTouchControls input={moveInput} onChange={setMoveInput} />

@@ -262,7 +262,7 @@ export default function NumberNexusAdventureWorld({ level, preview }: { level: R
         preview={preview}
         accent={accent}
         mission={{
-          eyebrow: "CURRENT MISSION",
+          eyebrow: "NEXT UP",
           title: `${REALM_NAME} · ${level === "Prep" ? "Ground" : level.replace("Year", "Level")}`,
           detail: worldState.nextActivity.label,
         }}

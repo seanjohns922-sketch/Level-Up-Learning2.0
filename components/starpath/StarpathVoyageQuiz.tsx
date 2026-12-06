@@ -152,8 +152,11 @@ export default function StarpathVoyageQuiz({
   tasks: fixedTasks,
   buildTasks,
   realm = "space",
+  previewResults,
 }: {
   quiz: StarpathVoyageQuizMeta;
+  /** Review pages only: open straight on the results with these answers (true = right). Nothing is saved. */
+  previewResults?: boolean[];
   tasks?: PracticeTask[];
   /** Builds a fresh quiz for an attempt number; attempt 0 is the fixed quiz. */
   buildTasks?: (attempt: number) => PracticeTask[];
@@ -170,14 +173,15 @@ export default function StarpathVoyageQuiz({
   const isStatistica = realm === "statistics";
   const isPattern = realm === "pattern";
   const isChance = realm === "chance";
-  const isLessonRealm = isStatistica || isPattern || isChance;
+  // Missions and voyages are Starpath words; every other realm (and Levels 7–8 Number and Measurement) has lessons.
+  const isLessonRealm = realm !== "space";
   const unitLabel = isLessonRealm ? "lesson" : "mission";
   const realmTitle = realm === "number" ? "Number Nexus Quiz" : realm === "measurement" ? "Measurelands Quiz" : isStatistica ? "Statistica Data Quiz" : isPattern ? "Pattern Peaks Quiz" : isChance ? "Chance Hollow Quiz" : "Starpath Voyage Quiz";
   const levelNumber = quiz.level === "Prep" ? 0 : Number(quiz.level.replace(/\D/g, "")) || 0;
   const answersAreEditable = true;
   const storageKey = `${realm}-weekly-quiz:${level8?"level8-v2":cave7?"v6":"v2"}:${level8&&demoMode?"demo":getActiveStudentIdentity().studentId ?? "demo"}:${quiz.level}:${quiz.week}`;
 
-  const [phase, setPhase] = useState<QuizPhase>("home");
+  const [phase, setPhase] = useState<QuizPhase>(previewResults ? "results" : "home");
   const quizXp = useBankedXp("quiz");
   // What passing banked: the quiz's XP on a first pass, nothing on a later pass.
   const passXpText = quizXp.banked > 0 ? `earned ${quizXp.banked} XP` : quizXp.label === "XP already earned" ? "already have this quiz's XP" : `earn ${QUIZ_PASS_XP} XP`;
@@ -188,11 +192,11 @@ export default function StarpathVoyageQuiz({
   const wideLevel7Quiz = tasks.some((task) => task.kind === "space7Question" || task.kind === "cave7Question" || task.kind === "level8Question");
   const [order, setOrder] = useState<number[]>(() => tasks.map((_, index) => index));
   const [index, setIndex] = useState(0);
-  const [answers, setAnswers] = useState<Record<string, boolean>>({});
+  const [answers, setAnswers] = useState<Record<string, boolean>>(() => Object.fromEntries((previewResults ?? []).map((ok, i) => [String(i), ok])));
   const [responses, setResponses] = useState<Record<string, string>>({});
   const [nonce, setNonce] = useState(0);
   const [hasResume, setHasResume] = useState(false);
-  const [finalScore, setFinalScore] = useState(0);
+  const [finalScore, setFinalScore] = useState(() => previewResults?.filter(Boolean).length ?? 0);
   const [saving, setSaving] = useState(false);
   const [startedAt, setStartedAt] = useState<number | null>(null);
 
@@ -229,7 +233,9 @@ export default function StarpathVoyageQuiz({
         ? "Peak quiz complete!"
         : isChance
           ? "Chance trial complete!"
-        : "Voyage complete!"
+          : realm === "space"
+            ? "Voyage complete!"
+            : "Quiz complete!"
     : "Keep exploring!";
   const resultsSpeech = [
     resultsTitle,
@@ -259,6 +265,7 @@ export default function StarpathVoyageQuiz({
   }) ?? quiz.weekHref;
 
   useEffect(() => {
+    if (previewResults) return;
     try {
       const raw = localStorage.getItem(storageKey);
       if (!raw) {
@@ -286,7 +293,7 @@ export default function StarpathVoyageQuiz({
       localStorage.removeItem(storageKey);
       setOrder(lessonOrder(tasks.length));
     }
-  }, [storageKey, tasks.length]);
+  }, [previewResults, storageKey, tasks.length]);
 
   useEffect(() => {
     if (phase !== "quiz") return;

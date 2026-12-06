@@ -906,7 +906,7 @@ function ClassicNumberNexusWorld({ level }: { level: RealmLevelId }) {
         accent={theme.energyAccent}
        
         mission={{
-          eyebrow: "CURRENT MISSION",
+          eyebrow: "NEXT UP",
           title: `Number Nexus · ${level === "Prep" ? "Ground" : level.replace("Year", "Level")}`,
           detail: worldState.nextActivity.label,
         }}

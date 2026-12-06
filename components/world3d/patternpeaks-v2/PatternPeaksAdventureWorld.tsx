@@ -193,7 +193,7 @@ export default function PatternPeaksAdventureWorld({ level, preview }: { level: 
         realmId="pattern"
         preview={preview}
         accent={visuals.accent}
-        mission={{ eyebrow: "CURRENT MISSION", title: `${REALM_NAME} · ${level === "Prep" ? "Ground" : level.replace("Year", "Level")}`, detail: worldState.nextActivity.label }}
+        mission={{ eyebrow: "NEXT UP", title: `${REALM_NAME} · ${level === "Prep" ? "Ground" : level.replace("Year", "Level")}`, detail: worldState.nextActivity.label }}
         primaryAction={{ label: "RETURN TO TOWER", icon: "door", onClick: link.goTower }}
         onQuickStart={link.startNext}
         primaryLabel={nextStep.buttonLabel}

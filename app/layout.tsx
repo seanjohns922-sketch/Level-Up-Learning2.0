@@ -13,6 +13,7 @@ import GemRevealHost from "@/components/gems/GemRevealHost";
 import ChronoCrystalReveal from "@/components/chronorok/ChronoCrystalReveal";
 import StreakRewardReveal from "@/components/streak/StreakRewardReveal";
 import { XpRewardReveal } from "@/components/quests/QuestParts";
+import FinishFxAttribute from "@/components/finish/FinishFxAttribute";
 
 export const metadata: Metadata = {
   title: "RELIQ — Explore. Learn. Collect.",
@@ -41,6 +42,7 @@ export default function RootLayout({
       <body className="antialiased">
         <ErrorBoundary>
           <GlobalTapFeedback />
+          <FinishFxAttribute />
           <FullscreenToggle />
           <FullscreenKeeper />
           <Suspense fallback={null}>

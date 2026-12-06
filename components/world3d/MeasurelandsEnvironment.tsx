@@ -160,7 +160,7 @@ export function MeasurelandsAdventurePortal({ accent, active }: { accent: string
       <WorldSignHtml center position={[0, 9.05, 0]} distanceFactor={15} style={{ pointerEvents: "none" }}>
         <div style={{ minWidth: 230, border: `2px solid ${accent}`, borderRadius: 6, background: "rgba(54,38,27,.96)", color: "#fff8e8", padding: "12px 17px", textAlign: "center", fontFamily: "system-ui,sans-serif", boxShadow: active ? `0 0 30px ${accent}88` : "0 10px 24px rgba(0,0,0,.4)" }}>
           <strong style={{ display: "block", fontSize: 18 }}>START YOUR ADVENTURE</strong>
-          <span style={{ display: "block", marginTop: 6, color: accent, fontSize: 11, fontWeight: 950 }}>CURRENT MISSION</span>
+          <span style={{ display: "block", marginTop: 6, color: accent, fontSize: 11, fontWeight: 950 }}>NEXT UP</span>
         </div>
       </WorldSignHtml>
     </group>

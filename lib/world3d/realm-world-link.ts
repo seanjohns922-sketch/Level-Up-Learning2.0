@@ -90,6 +90,16 @@ export function returnDistrict(state: RealmWorldState, districtId: string | null
   return state.districts.find((district) => district.id === districtId) ?? null;
 }
 
+/** A finish screen sends the student into the realm world standing at this week's gate. */
+export const ARRIVE_WEEK_PARAM = "arrive_week";
+
+/** The district whose gate holds `week` (from `?arrive_week=`), or null when it isn't a week of this world. */
+export function arrivalDistrictId(state: RealmWorldState, week: string | null): string | null {
+  const wanted = Number(week);
+  if (!Number.isInteger(wanted)) return null;
+  return state.weekNodes.find((node) => node.week === wanted)?.districtId ?? null;
+}
+
 /** What a week row in the district picker offers. */
 export function weekNodeAction(node: RealmWorldWeekNode) {
   if (node.state === "locked") return "LOCKED";

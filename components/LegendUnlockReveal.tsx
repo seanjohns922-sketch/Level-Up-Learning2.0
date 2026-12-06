@@ -5,10 +5,19 @@ import { ArrowRight, Library } from "lucide-react";
 import LegendCardArtwork from "@/components/legends/LegendCardArtwork";
 import ReliqsWordmark from "@/components/brand/ReliqsWordmark";
 import ReadAloudBtn from "@/components/ReadAloudBtn";
+import { finishButton, hexToRgb, rgbTriple } from "@/components/finish/finishTheme";
 import type { Legend } from "@/data/legends";
 import { markLegendUnlockVideoSeen } from "@/lib/legend-video-state";
 import { getReliqsColor } from "@/lib/reliqs-brand";
+import { tryCanonicalRealmId, REALM_REGISTRY } from "@/lib/realms/realm-registry";
+import { formatStudentLevelLabel } from "@/lib/studentLevelLabel";
 import styles from "./LegendUnlockReveal.module.css";
+
+/** Where a RELIQ comes from, as kids see it everywhere else: "Starpath · Level 4", not "Space · Year 4". */
+function legendPlaceLabel(legend: Legend) {
+  const realmId = tryCanonicalRealmId(legend.realmId);
+  return `${realmId ? REALM_REGISTRY[realmId].name : legend.strand} · ${formatStudentLevelLabel(legend.yearLabel)}`;
+}
 
 /* ── animation stages ── */
 type Stage =
@@ -49,14 +58,6 @@ function makeParticles(count: number, minRadius: number, maxRadius: number, maxD
   });
 }
 
-function hexToRgbTriple(hex: string) {
-  const value = hex.replace("#", "");
-  const full = value.length === 3 ? value.split("").map((c) => c + c).join("") : value;
-  const n = Number.parseInt(full, 16);
-  if (Number.isNaN(n)) return "161 161 170";
-  return `${(n >> 16) & 255} ${(n >> 8) & 255} ${n & 255}`;
-}
-
 function prefersReducedMotion() {
   return typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 }
@@ -90,6 +91,7 @@ export default function LegendUnlockReveal({
   scoreLabel = "Well done",
   onContinue,
   onViewLegends,
+  continueDetail,
 }: {
   legend: Legend;
   scorePercent?: number;
@@ -97,6 +99,8 @@ export default function LegendUnlockReveal({
   scoreLabel?: string;
   onContinue: () => void;
   onViewLegends: () => void;
+  /** Where Continue (the big button) takes the child, e.g. "Week 1 · Lesson 1". The collection is the quiet choice. */
+  continueDetail?: string;
 }) {
   const [stage, setStage] = useState<Stage>("intro");
   const [videoComplete, setVideoComplete] = useState(!legend.unlockVideoUrl);
@@ -106,8 +110,16 @@ export default function LegendUnlockReveal({
   const unlockVideoUrl = legend.unlockVideoUrl;
 
   const realmColor = getReliqsColor(legend.realmId);
-  const realmRgb = hexToRgbTriple(realmColor);
-  const themeVars = { ["--realm" as string]: realmColor, ["--realm-rgb" as string]: realmRgb } as CSSProperties;
+  const realmRgbValue = hexToRgb(realmColor);
+  const realmRgb = rgbTriple(realmRgbValue);
+  // Continue is lit in the realm's colour with whichever ink reads at AA (white on Starpath's violet).
+  const continueButton = finishButton(realmRgbValue);
+  const themeVars = {
+    ["--realm" as string]: realmColor,
+    ["--realm-rgb" as string]: realmRgb,
+    ["--continue-face" as string]: rgbTriple(continueButton.face),
+    ["--continue-ink" as string]: rgbTriple(continueButton.ink),
+  } as CSSProperties;
 
   const converge = useMemo(
     () => makeParticles(46, 150, 320, 0.5, ["rgb(var(--realm-rgb))", "#ffffff", "rgb(var(--realm-rgb))"]),
@@ -141,14 +153,15 @@ export default function LegendUnlockReveal({
   const showInfo = past("info");
   const showButtons = past("ready");
   const hasUnlockVideo = Boolean(unlockVideoUrl);
+  const placeLabel = legendPlaceLabel(legend);
   const revealSpeech = [
     `${headerTitle}. RELIQ card unlocked.`,
     `You unlocked ${legend.name}.`,
-    `${legend.strand}, ${legend.yearLabel}.`,
+    `${placeLabel.replace(" · ", ", ")}.`,
     scorePercent !== undefined ? `Your score was ${scorePercent} percent. ${scoreLabel}.` : "",
     legend.description,
     hasUnlockVideo ? "A RELIQ cinematic is available." : "",
-    "You can choose View My RELIQS or Continue.",
+    `Press Continue${continueDetail ? ` to go to ${continueDetail}` : ""}. You can also look at your RELIQS.`,
   ].filter(Boolean).join(" ");
 
   useEffect(() => {
@@ -254,27 +267,27 @@ export default function LegendUnlockReveal({
                     className="mt-3 inline-flex rounded-full border px-3.5 py-1.5 font-[family-name:var(--font-display)] text-sm font-extrabold text-white"
                     style={{ background: `rgb(${realmRgb} / 0.18)`, borderColor: `rgb(${realmRgb} / 0.45)` }}
                   >
-                    {legend.strand} · {legend.yearLabel}
+                    {placeLabel}
                   </p>
 
                   {scorePercent !== undefined && (
                     <div
-                      className="mt-5 flex items-center gap-4 rounded-3xl p-3 pr-5 sm:inline-flex"
+                      className="ml-2 mt-3 flex items-center gap-3 rounded-3xl p-2 pr-4 align-middle sm:inline-flex"
                       style={{ background: `rgb(${realmRgb} / 0.1)`, border: `1px solid rgb(${realmRgb} / 0.4)` }}
                     >
                       <span
-                        className="grid h-20 w-20 shrink-0 place-items-center rounded-full"
+                        className="grid h-14 w-14 shrink-0 place-items-center rounded-full"
                         style={{ background: `conic-gradient(${realmColor} 0 ${scorePercent}%, rgb(255 255 255 / 0.12) ${scorePercent}% 100%)` }}
                       >
-                        <span className="grid h-16 w-16 place-items-center rounded-full bg-[#0b0d14] font-[family-name:var(--font-display)] text-2xl font-black" style={{ color: realmColor }}>
+                        <span className="grid h-11 w-11 place-items-center rounded-full bg-[#0b0d14] font-[family-name:var(--font-display)] text-base font-black" style={{ color: realmColor }}>
                           {scorePercent}%
                         </span>
                       </span>
-                      <span className="font-[family-name:var(--font-display)] text-2xl font-black text-white">{scoreLabel}</span>
+                      <span className="font-[family-name:var(--font-display)] text-xl font-black text-white">{scoreLabel}</span>
                     </div>
                   )}
 
-                  <p className="mx-auto mt-5 max-w-lg text-lg font-semibold leading-relaxed text-white/80 lg:mx-0">{legend.description}</p>
+                  <p className="mx-auto mt-3 max-w-lg text-base font-semibold leading-relaxed text-white/80 lg:mx-0">{legend.description}</p>
 
                   <ReadAloudBtn
                     text={revealSpeech}
@@ -284,12 +297,13 @@ export default function LegendUnlockReveal({
                   />
 
                   {hasUnlockVideo ? (
-                    <div className="mt-5 w-full rounded-3xl border-2 bg-black/35 p-2.5 shadow-[0_20px_50px_rgba(0,0,0,0.5)] backdrop-blur-sm" style={{ borderColor: `rgb(${realmRgb} / 0.5)` }}>
+                    <div className="mx-auto mt-5 w-fit max-w-full rounded-3xl border-2 bg-black/35 p-2.5 shadow-[0_20px_50px_rgba(0,0,0,0.5)] lg:mx-0" style={{ borderColor: `rgb(${realmRgb} / 0.5)` }}>
                       <div className="mb-2 px-1.5 font-[family-name:var(--font-display)] text-xs font-black tracking-[0.18em]" style={{ color: realmColor }}>
                         RELIQ CINEMATIC
                       </div>
                       <div className="overflow-hidden rounded-2xl bg-black shadow-2xl">
-                        <div className="aspect-video w-full">
+                        {/* Capped so the buttons below always fit on an iPad (1180×820) and a laptop (1440×900). */}
+                        <div className="aspect-video h-[min(28vh,250px)] max-w-full">
                           {videoFailed ? (
                             <div className="flex h-full items-center justify-center px-5 text-center text-sm text-white/75">
                               Video unavailable right now. You can still continue and view your RELIQ.
@@ -316,33 +330,37 @@ export default function LegendUnlockReveal({
                 </div>
 
                 <div
-                  className="mt-5 grid w-full gap-3 transition-all duration-500 sm:grid-cols-2"
+                  className="mt-6 flex w-full flex-col items-stretch gap-3 transition-all duration-500 sm:flex-row sm:items-center"
                   style={{ opacity: showButtons ? 1 : 0, transform: showButtons ? "translateY(0)" : "translateY(16px)" }}
                 >
                   <button
-                    onClick={() => {
-                      if (hasUnlockVideo) finishUnlockVideo();
-                      onViewLegends();
-                    }}
-                    className="flex min-h-16 w-full items-center justify-center gap-2.5 rounded-2xl px-4 py-3 font-[family-name:var(--font-display)] text-lg font-black text-[#0b0d14] transition-all duration-150 hover:brightness-110 active:translate-y-1"
-                    style={{
-                      background: `linear-gradient(180deg, rgb(${realmRgb} / 0.85), rgb(${realmRgb}))`,
-                      boxShadow: `0 6px 0 rgb(0 0 0 / 0.45), 0 14px 32px rgb(${realmRgb} / 0.4)`,
-                    }}
-                  >
-                    <Library className="h-6 w-6" aria-hidden />
-                    View My RELIQS
-                  </button>
-                  <button
+                    type="button"
                     onClick={() => {
                       if (hasUnlockVideo) finishUnlockVideo();
                       onContinue();
                     }}
-                    className="flex min-h-16 w-full items-center justify-center gap-2.5 rounded-2xl border-2 border-white/25 bg-white/10 px-4 py-3 font-[family-name:var(--font-display)] text-lg font-black text-white transition-all duration-150 hover:bg-white/15 active:translate-y-1"
-                    style={{ boxShadow: "0 6px 0 rgb(0 0 0 / 0.35)" }}
+                    className={`${styles.continuePrimary} group relative flex min-h-[76px] flex-1 items-center justify-between gap-4 overflow-hidden rounded-[22px] py-3 pl-6 pr-3 text-left transition-transform duration-150 active:translate-y-1`}
                   >
-                    Continue
-                    <ArrowRight className="h-6 w-6" aria-hidden />
+                    <span className="min-w-0">
+                      <span className="block font-[family-name:var(--font-display)] text-[26px] font-black leading-none">Continue</span>
+                      {continueDetail ? (
+                        <span className="mt-1.5 block truncate text-[15px] font-extrabold leading-tight opacity-75">{continueDetail}</span>
+                      ) : null}
+                    </span>
+                    <span className={`grid h-14 w-14 shrink-0 place-items-center rounded-2xl ${continueButton.darkInk ? "bg-black/15" : "bg-white/20"}`}>
+                      <ArrowRight className="h-8 w-8" strokeWidth={3} aria-hidden />
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (hasUnlockVideo) finishUnlockVideo();
+                      onViewLegends();
+                    }}
+                    className="flex min-h-14 items-center justify-center gap-2 rounded-2xl border-2 border-white/20 bg-white/[0.06] px-5 font-[family-name:var(--font-display)] text-base font-extrabold text-white/85 transition-colors duration-150 hover:bg-white/10 active:translate-y-0.5 sm:min-h-[76px]"
+                  >
+                    <Library className="h-5 w-5" aria-hidden />
+                    My RELIQS
                   </button>
                 </div>
               </div>

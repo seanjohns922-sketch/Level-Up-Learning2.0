@@ -207,7 +207,7 @@ export default function MeasurelandsAdventureWorld({ level, preview }: { level: 
         realmId="measurement"
         preview={preview}
         accent={theme.accent}
-        mission={{ eyebrow: "CURRENT MISSION", title: `Measurelands · ${level === "Prep" ? "Ground" : level.replace("Year", "Level")}`, detail: worldState.nextActivity.label }}
+        mission={{ eyebrow: "NEXT UP", title: `Measurelands · ${level === "Prep" ? "Ground" : level.replace("Year", "Level")}`, detail: worldState.nextActivity.label }}
         primaryAction={{ label: "RETURN TO TOWER", icon: "door", onClick: link.goTower }}
         onQuickStart={startNext}
         primaryLabel={nextStep.buttonLabel}

@@ -187,7 +187,7 @@ export function StatisticaWeekGate({ week, state, accent, active }: { week: numb
 }
 
 export function StatisticaAdventurePortal({ accent, active }: { accent: string; active: boolean }) {
-  return <group><PortalFrame width={7.2} height={7.1} state="current" accent={accent} active={active} /><group position={[0, 10.35, 0]}><PortalLabel accent={accent} active={active} minWidth={230}><strong style={{ display: "block", fontSize: 18 }}>START YOUR ADVENTURE</strong><span style={{ display: "block", marginTop: 5, color: accent, fontSize: 11, fontWeight: 950 }}>CURRENT MISSION</span></PortalLabel></group></group>;
+  return <group><PortalFrame width={7.2} height={7.1} state="current" accent={accent} active={active} /><group position={[0, 10.35, 0]}><PortalLabel accent={accent} active={active} minWidth={230}><strong style={{ display: "block", fontSize: 18 }}>START YOUR ADVENTURE</strong><span style={{ display: "block", marginTop: 5, color: accent, fontSize: 11, fontWeight: 950 }}>NEXT UP</span></PortalLabel></group></group>;
 }
 
 export function StatisticaReturnBeam({ accent, active, label = "RETURN TO STATISTICA" }: { accent: string; active: boolean; label?: string }) {

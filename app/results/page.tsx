@@ -25,7 +25,7 @@ import { loadAssessmentReviewItems } from "@/lib/assessment-review-state";
 import { buildLessonRoute } from "@/lib/lesson-routing";
 import { ASSESSMENT_THRESHOLDS } from "@/lib/assessment-rules";
 import { isDemoPreviewMode } from "@/lib/demo-mode";
-import { getWorld3DReturnPathForPosttest } from "@/lib/world3d/return-context";
+import { getWorld3DReturnPathForPosttest, realmWeekGateHref } from "@/lib/world3d/return-context";
 import ReadAloudBtn from "@/components/ReadAloudBtn";
 const POSTTEST_PASS_THRESHOLD = ASSESSMENT_THRESHOLDS.posttestPassPercent;
 const PRETEST_PASS_THRESHOLD = ASSESSMENT_THRESHOLDS.pretestPassPercent;
@@ -55,9 +55,9 @@ function getAssignedReviewWeek(profile: AssessmentResultProfile | null) {
   return profile?.assignedWeek ?? getLowestRecommendedWeek(profile);
 }
 
-function getRealmHomeRoute(realmId?: string | null): string {
+function getRealmHomeRoute(realmId: string | undefined, year: string): string {
   if (realmId === "measurement") return "/measurelands";
-  if (realmId === "space") return "/starpath?realm_id=space&level=ground";
+  if (realmId === "space") return `/starpath?level=${encodeURIComponent(year)}`;
   if (realmId === "statistics") return "/statistica";
   if (realmId === "pattern") return "/pattern-peaks";
   if (realmId === "chance") return "/chance-hollow";
@@ -440,13 +440,14 @@ function ResultsPage() {
   const posttestReturnPath = isPostTest
     ? getWorld3DReturnPathForPosttest({ realmId: progressRealmId, level: year })
     : null;
-  function goHome() { router.push(posttestReturnPath ?? getRealmHomeRoute(realmId)); }
+  function goHome() { router.push(posttestReturnPath ?? getRealmHomeRoute(realmId, year)); }
   const assignedStartWeek = baselineOnly ? 1 : isPostTest
     ? getAssignedReviewWeek(storedPosttestProfile) ?? 1
     : getAssignedReviewWeek(storedPretestProfile) ?? 1;
 
+  /** Into the realm's 3D world, standing at the gate of the week the pathway starts with, facing it. */
   function goProgram() {
-    router.push(getRealmHomeRoute(realmId));
+    router.push(realmWeekGateHref(progressRealmId, year, assignedStartWeek, previewMode));
   }
   function goNextPretest() {
     if (!nextYear) {
@@ -462,6 +463,17 @@ function ResultsPage() {
     router.push(`/posttest?year=${encodeURIComponent(year)}${realmParam}`);
   }
   function goLegends() { router.push("/legends"); }
+
+  // The RELIQ card's Continue: the next thing to do, never back to this page.
+  const revealContinue = passedByPretest
+    ? nextYear
+      ? { detail: `${formatStudentLevelLabel(nextYear)} pre-test`, go: goNextPretest }
+      : { detail: "Back to your realm", go: goHome }
+    : passedByPosttest
+      ? openedLevelLabel
+        ? { detail: `Start ${openedLevelLabel}`, go: goNextLevel }
+        : { detail: "Back to your realm", go: goHome }
+      : { detail: `Week ${assignedStartWeek} · Lesson 1`, go: goProgram };
 
   // Icon + message based on score (no emojis)
   const getMessage = () => {
@@ -483,9 +495,6 @@ function ResultsPage() {
     const week = assignedReviewWeek ?? 1;
     const qs = new URLSearchParams({ year, week: String(week) }).toString();
     router.push(`/program?${qs}&legacy=1${realmParam}`);
-  }
-  function goContinue() {
-    router.push(posttestReturnPath ?? getRealmHomeRoute(realmId));
   }
 
   const realmSpokenName = progressRealmId === "measurement"
@@ -615,7 +624,7 @@ function ResultsPage() {
           : goAssignedWeek()}
         onReview={assessmentReviewItems.length > 0 ? () => setShowAssessmentReview(true) : undefined}
         onRetry={goRetryPostTest}
-        onBack={goContinue}
+        onBack={goHome}
       />
     );
   }
@@ -790,7 +799,7 @@ function ResultsPage() {
                       <span className="font-bold text-sm" style={{ color: theme.accentText }}>Legends Unlocked</span>
                     </div>
                     <p className="text-xs text-slate-400 leading-relaxed">
-                      All Numbots from{" "}
+                      All {realmSpokenName} RELIQS from{" "}
                       {formatStudentLevelLabel(YEAR_SEQUENCE[0])}{" "}
                       to{" "}
                       {formatStudentLevelLabel(
@@ -1029,8 +1038,9 @@ function ResultsPage() {
           scorePercent={isFailedPretest ? undefined : displayPercent}
           headerTitle={isFailedPretest ? "GREAT EFFORT!" : "LEVEL COMPLETE!"}
           scoreLabel={isFailedPretest ? undefined : "Well done"}
-          onContinue={() => setUnlockDismissed(true)}
+          onContinue={() => { setUnlockDismissed(true); revealContinue.go(); }}
           onViewLegends={goLegends}
+          continueDetail={revealContinue.detail}
         />
       )}
 

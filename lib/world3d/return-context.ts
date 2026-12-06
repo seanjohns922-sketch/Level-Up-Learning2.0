@@ -3,6 +3,7 @@
 import { getRealmDefinition, type CanonicalRealmId } from "@/lib/realms/realm-registry";
 import { LEVEL8_LIVE, level8StrongholdHref } from "@/lib/level8-release";
 import { isLevel8Realm } from "@/lib/level8-config";
+import { ARRIVE_WEEK_PARAM } from "@/lib/world3d/realm-world-link";
 
 const RETURN_CONTEXT_KEY = "lul:world3d:return-context:v2";
 const RETURN_CONTEXT_MAX_AGE_MS = 24 * 60 * 60 * 1000;
@@ -107,6 +108,16 @@ export function realm3DWorldHref(realmId: CanonicalRealmId, level: string | null
   if (preview) params.set("teacher_preview", "1");
   const query = params.toString();
   return `${pathname}${query ? `?${query}` : ""}`;
+}
+
+/**
+ * The realm's 3D world with the explorer standing at `week`'s gate, facing it: where a finish screen's
+ * Continue goes (after a first pre-test, the child's first lesson week). Levels 7 and 8 keep their own entry.
+ */
+export function realmWeekGateHref(realmId: CanonicalRealmId, level: string, week: number, preview = false) {
+  const href = realm3DWorldHref(realmId, level, preview);
+  if (level === "Year 7" || level === "Year 8") return href;
+  return `${href}${href.includes("?") ? "&" : "?"}${ARRIVE_WEEK_PARAM}=${week}`;
 }
 
 /** Where "back" goes for this realm when it isn't the exact activity left from 3D:
