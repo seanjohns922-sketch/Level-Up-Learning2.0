@@ -13,6 +13,7 @@ import GemRevealHost from "@/components/gems/GemRevealHost";
 import ChronoCrystalReveal from "@/components/chronorok/ChronoCrystalReveal";
 import StreakRewardReveal from "@/components/streak/StreakRewardReveal";
 import { XpRewardReveal } from "@/components/quests/QuestParts";
+import SchoolsOutGate from "@/components/student/SchoolsOutGate";
 
 export const metadata: Metadata = {
   title: "RELIQ — Explore. Learn. Collect.",
@@ -51,6 +52,7 @@ export default function RootLayout({
           <ChronoCrystalReveal />
           <StreakRewardReveal />
           <XpRewardReveal />
+          <SchoolsOutGate />
         </ErrorBoundary>
       </body>
     </html>

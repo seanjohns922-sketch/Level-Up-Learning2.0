@@ -33,6 +33,7 @@ import { clearDiagnosticHandoffPause } from "@/lib/diagnostic-handoff";
 import { tryNormalizeStarpathLevel } from "@/lib/starpath-levels";
 import { buildStarpathWorldHref, STARPATH_REALM_ID } from "@/lib/starpath-routes";
 import { SCHOOLS_EMAIL, SUPPORT_EMAIL, supportMailto } from "@/lib/contact";
+import { SCHOOLS_OUT_MESSAGE } from "@/lib/school-hours-gate";
 
 type DemoAccessDebug = {
   featureEnabledRaw?: string | null;
@@ -57,6 +58,7 @@ const PENDING_PARENT_EXPLORER_CODE_KEY = "lul_pending_parent_explorer_code_v1";
 // (migration 20261126110000_student_login_attempt_limits).
 const STUDENT_LOGIN_LOCKED_HINT = "student_login_locked";
 const HOME_LEVELS_NEEDED_HINT = "home_levels_needed";
+const SCHOOL_HOURS_CLOSED_HINT = "school_hours_closed";
 
 function normalizeExplorerCode(code: string) {
   return code.toUpperCase().replace(/[^A-Z0-9-]/g, "").slice(0, 13);
@@ -682,6 +684,10 @@ export default function LoginPage({ searchParams }: { searchParams: LoginSearchP
 
     const student = Array.isArray(studentRows) ? studentRows[0] : studentRows;
     if (!isCurrentAttempt()) return;
+    if (studentErr?.hint === SCHOOL_HOURS_CLOSED_HINT) {
+      failCurrentAttempt(SCHOOLS_OUT_MESSAGE);
+      return;
+    }
     if (studentErr?.hint === HOME_LEVELS_NEEDED_HINT) {
       failCurrentAttempt("You're almost ready! Ask your parent to choose your starting levels in RELIQ, then try again.");
       return;
