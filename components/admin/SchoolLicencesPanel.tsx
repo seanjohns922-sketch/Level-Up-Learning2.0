@@ -2,29 +2,23 @@
 
 import { CalendarPlus } from "lucide-react";
 import { useState } from "react";
+import {
+  ADMIN_ERROR,
+  ADMIN_HINT,
+  ADMIN_INPUT,
+  ADMIN_LABEL,
+  ADMIN_TEXTAREA,
+  AdminCard,
+  AdminNotice,
+  StatusChip,
+  adminButton,
+} from "@/components/admin/AdminPrimitives";
+import { adminCommand } from "@/components/admin/admin-command";
+import { formatDateOnly } from "@/components/admin/admin-format";
 import type { PlatformSchoolLicence } from "@/lib/platform-admin-server";
 
 const money = new Intl.NumberFormat("en-AU", { style: "currency", currency: "AUD", maximumFractionDigits: 2 });
-const day = new Intl.DateTimeFormat("en-AU", { day: "numeric", month: "short", year: "numeric", timeZone: "Australia/Melbourne" });
-const formatDay = (value: string) => day.format(new Date(`${value}T00:00:00`));
-
-const FIELD = "mt-2 h-11 w-full rounded-xl border border-slate-300 px-3 font-normal";
-
-async function command(payload: Record<string, unknown>) {
-  const response = await fetch("/api/admin/command", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(payload),
-  });
-  const result = (await response.json().catch(() => null)) as { error?: string } | null;
-  if (!response.ok) throw new Error(result?.error ?? "Licence change failed");
-  return result;
-}
-
-function statusChip(status: string) {
-  const tone = status === "active" ? "bg-[#EEFBDB] text-[#3D6600]" : status === "trial" ? "bg-[#E8FBFB] text-[#0E7C86]" : "bg-[#F1F2EE] text-[#5A5E63]";
-  return <span className={`rounded-full px-2.5 py-1 text-[10px] font-black uppercase tracking-wide ${tone}`}>{status}</span>;
-}
+const command = (payload: Record<string, unknown>) => adminCommand(payload, "Licence change failed");
 
 /**
  * Every licence a school holds, by year, with renewals for the next year and
@@ -43,10 +37,9 @@ export default function SchoolLicencesPanel({ schoolId, schoolName, archived, li
 
   if (licences == null) {
     return (
-      <section className="rounded-2xl border border-[#F0D98A] bg-[#FFF7DD] p-6 text-sm text-[#3F2E00]">
-        <p className="font-black">Licences by year need a database update</p>
-        <p className="mt-1">Apply the migration <span className="font-mono">20261016100000_platform_admin_licence_renewal.sql</span> in the Supabase SQL editor to add renewals and pricing.</p>
-      </section>
+      <AdminNotice tone="warn" title="Licences by year need a database update">
+        Apply the migration <span className="font-mono">20261016100000_platform_admin_licence_renewal.sql</span> in the Supabase SQL editor to add renewals and pricing.
+      </AdminNotice>
     );
   }
 
@@ -101,69 +94,64 @@ export default function SchoolLicencesPanel({ schoolId, schoolName, archived, li
   }
 
   return (
-    <section className="rounded-2xl border border-slate-200 bg-white p-6">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-        <div>
-          <p className="text-[11px] font-black uppercase tracking-[0.2em] text-[#0E7C86]">Licences</p>
-          <h2 className="mt-2 text-xl font-black">Licences by year</h2>
-          <p className="mt-1 text-sm text-[#5A5E63]">Each year has its own seats, dates and pricing. Next year&apos;s licence takes over automatically on 1 January.</p>
-        </div>
-        {!archived && !renewing ? (
-          <button type="button" onClick={() => setRenewing(true)} className="inline-flex shrink-0 items-center gap-2 rounded-full bg-[#121314] px-5 py-2.5 text-sm font-bold text-white hover:bg-black">
-            <CalendarPlus className="h-4 w-4" aria-hidden="true" /> Add {nextYear} licence
-          </button>
-        ) : null}
-      </div>
-
+    <AdminCard
+      title="Licences by year"
+      detail="Each year has its own seats, dates and pricing. Next year's licence takes over automatically on 1 January."
+      action={!archived && !renewing ? (
+        <button type="button" onClick={() => setRenewing(true)} className={adminButton("primary", "sm")}>
+          <CalendarPlus className="h-4 w-4" aria-hidden="true" /> Add {nextYear} licence
+        </button>
+      ) : null}
+    >
       {renewing ? (
-        <form action={renew} className="mt-5 grid gap-4 rounded-2xl border border-[#9DEBE8] bg-[#E8FBFB] p-5 sm:grid-cols-2">
+        <form action={renew} className="mb-5 grid gap-4 rounded-2xl border-2 border-[#83E300] bg-[#EEFBDB]/40 p-5 sm:grid-cols-2">
           <p className="text-sm font-bold sm:col-span-2">New licence for {schoolName}. Earlier years, classes and history are not changed.</p>
-          <label className="text-sm font-semibold">Academic year<input name="calendarYear" type="number" min="2000" max="2100" defaultValue={nextYear} required className={FIELD} /></label>
-          <label className="text-sm font-semibold">Seats<input name="seatLimit" type="number" min="0" defaultValue={latest?.seatLimit ?? 30} required className={FIELD} /></label>
-          <label className="text-sm font-semibold">Start date<input name="startDate" type="date" defaultValue={`${nextYear - 1}-12-01`} required className={FIELD} /><span className="mt-1 block text-xs font-normal text-[#5A5E63]">Students can&apos;t join classes before this date, so start early enough for the school to set up classes.</span></label>
-          <label className="text-sm font-semibold">End date<input name="endDate" type="date" defaultValue={`${nextYear}-12-31`} required className={FIELD} /></label>
-          <label className="text-sm font-semibold">Status<select name="status" defaultValue="active" className={`${FIELD} bg-white`}><option value="active">Active</option><option value="trial">Trial</option></select></label>
-          <label className="text-sm font-semibold">Billing<select name="billingStatus" defaultValue="paid" className={`${FIELD} bg-white`}><option value="paid">Paid</option><option value="trial">Trial</option><option value="free">Free</option><option value="complimentary">Complimentary</option></select></label>
-          <label className="text-sm font-semibold">Price per seat (AUD, optional)<input name="pricePerSeat" type="number" min="0" step="0.01" className={FIELD} /></label>
-          <label className="text-sm font-semibold">Contract value (AUD, optional)<input name="contractValue" type="number" min="0" step="0.01" className={FIELD} /></label>
-          <label className="text-sm font-semibold sm:col-span-2">Reason<input name="reason" defaultValue={`Signed for ${nextYear}`} className={FIELD} /></label>
-          <label className="text-sm font-semibold sm:col-span-2">Internal notes<textarea name="notes" rows={2} className="mt-2 w-full rounded-xl border border-slate-300 p-3 font-normal" /></label>
+          <label className={ADMIN_LABEL}>Academic year<input name="calendarYear" type="number" min="2000" max="2100" defaultValue={nextYear} required className={ADMIN_INPUT} /></label>
+          <label className={ADMIN_LABEL}>Seats<input name="seatLimit" type="number" min="0" defaultValue={latest?.seatLimit ?? 30} required className={ADMIN_INPUT} /></label>
+          <label className={ADMIN_LABEL}>Start date<input name="startDate" type="date" defaultValue={`${nextYear - 1}-12-01`} required className={ADMIN_INPUT} /><span className={ADMIN_HINT}>Students can&apos;t join classes before this date, so start early enough for the school to set up classes.</span></label>
+          <label className={ADMIN_LABEL}>End date<input name="endDate" type="date" defaultValue={`${nextYear}-12-31`} required className={ADMIN_INPUT} /></label>
+          <label className={ADMIN_LABEL}>Status<select name="status" defaultValue="active" className={ADMIN_INPUT}><option value="active">Active</option><option value="trial">Trial</option></select></label>
+          <label className={ADMIN_LABEL}>Billing<select name="billingStatus" defaultValue="paid" className={ADMIN_INPUT}><option value="paid">Paid</option><option value="trial">Trial</option><option value="free">Free</option><option value="complimentary">Complimentary</option></select></label>
+          <label className={ADMIN_LABEL}>Price per seat (AUD, optional)<input name="pricePerSeat" type="number" min="0" step="0.01" className={ADMIN_INPUT} /></label>
+          <label className={ADMIN_LABEL}>Contract value (AUD, optional)<input name="contractValue" type="number" min="0" step="0.01" className={ADMIN_INPUT} /></label>
+          <label className={`${ADMIN_LABEL} sm:col-span-2`}>Reason<input name="reason" defaultValue={`Signed for ${nextYear}`} className={ADMIN_INPUT} /></label>
+          <label className={`${ADMIN_LABEL} sm:col-span-2`}>Internal notes<textarea name="notes" rows={2} className={ADMIN_TEXTAREA} /></label>
           <div className="flex justify-end gap-3 sm:col-span-2">
-            <button type="button" onClick={() => setRenewing(false)} className="rounded-full border-2 border-[#121314] px-4 py-2 text-sm font-bold">Cancel</button>
-            <button disabled={busy} className="rounded-full bg-[#121314] px-5 py-2 text-sm font-bold text-white disabled:opacity-50">{busy ? "Adding…" : "Add licence"}</button>
+            <button type="button" onClick={() => setRenewing(false)} className={adminButton("secondary")}>Cancel</button>
+            <button disabled={busy} className={adminButton("primary")}>{busy ? "Adding…" : "Add licence"}</button>
           </div>
         </form>
       ) : null}
 
-      <div className="mt-5 divide-y divide-slate-100 overflow-hidden rounded-2xl border border-slate-200">
+      <ul className="divide-y divide-[#F1F2EE] overflow-hidden rounded-xl border border-[#E3E5E0]">
         {licences.map((licence) => (
-          <div key={licence.licenceId} className="p-4">
-            <div className="grid gap-3 text-sm sm:grid-cols-[90px_1fr_1fr_1fr_auto] sm:items-center">
-              <p className="text-lg font-black [font-family:var(--font-display)]">{licence.calendarYear}</p>
-              <div>{statusChip(licence.status)}<p className="mt-1 text-xs text-[#5A5E63]">{formatDay(licence.startDate)} – {formatDay(licence.endDate)}</p></div>
+          <li key={licence.licenceId} className="p-4">
+            <div className="grid gap-3 text-sm sm:grid-cols-[80px_1fr_1fr_1fr_auto] sm:items-center">
+              <p className="font-display text-xl font-black">{licence.calendarYear}</p>
+              <div><StatusChip status={licence.status} /><p className="mt-1 text-xs text-[#5A5E63]">{formatDateOnly(licence.startDate)} – {formatDateOnly(licence.endDate)}</p></div>
               <p><b className="tabular-nums">{licence.used}</b> of <b className="tabular-nums">{licence.seatLimit}</b> seats<span className="block text-xs capitalize text-[#5A5E63]">{licence.billingStatus}</span></p>
               <p className="text-xs text-[#5A5E63]">
                 {licence.pricePerSeat != null ? <><b className="text-sm text-[#121314]">{money.format(licence.pricePerSeat)}</b> per seat</> : "No price per seat"}
                 <span className="block">{licence.contractValue != null ? `Contract ${money.format(licence.contractValue)}` : "No contract value"}</span>
               </p>
-              {!archived ? <button type="button" onClick={() => setPricingFor(pricingFor === licence.licenceId ? null : licence.licenceId)} className="rounded-full border-2 border-[#121314] px-3 py-1.5 text-xs font-bold">Set pricing</button> : null}
+              {!archived ? <button type="button" onClick={() => setPricingFor(pricingFor === licence.licenceId ? null : licence.licenceId)} className={adminButton("secondary", "sm")}>Set pricing</button> : null}
             </div>
             {pricingFor === licence.licenceId ? (
-              <form action={(formData) => savePricing(licence, formData)} className="mt-4 grid gap-3 border-t border-slate-100 pt-4 sm:grid-cols-3">
-                <label className="text-sm font-semibold">Price per seat (AUD)<input name="pricePerSeat" type="number" min="0" step="0.01" defaultValue={licence.pricePerSeat ?? ""} className={FIELD} /></label>
-                <label className="text-sm font-semibold">Contract value (AUD)<input name="contractValue" type="number" min="0" step="0.01" defaultValue={licence.contractValue ?? ""} className={FIELD} /></label>
-                <label className="text-sm font-semibold">Reason<input name="reason" className={FIELD} placeholder="Recorded in audit history" /></label>
+              <form action={(formData) => savePricing(licence, formData)} className="mt-4 grid gap-3 border-t border-[#F1F2EE] pt-4 sm:grid-cols-3">
+                <label className={ADMIN_LABEL}>Price per seat (AUD)<input name="pricePerSeat" type="number" min="0" step="0.01" defaultValue={licence.pricePerSeat ?? ""} className={ADMIN_INPUT} /></label>
+                <label className={ADMIN_LABEL}>Contract value (AUD)<input name="contractValue" type="number" min="0" step="0.01" defaultValue={licence.contractValue ?? ""} className={ADMIN_INPUT} /></label>
+                <label className={ADMIN_LABEL}>Reason<input name="reason" className={ADMIN_INPUT} placeholder="Recorded in audit history" /></label>
                 <div className="flex justify-end gap-3 sm:col-span-3">
-                  <button type="button" onClick={() => setPricingFor(null)} className="rounded-full border-2 border-[#121314] px-4 py-2 text-sm font-bold">Cancel</button>
-                  <button disabled={busy} className="rounded-full bg-[#121314] px-5 py-2 text-sm font-bold text-white disabled:opacity-50">{busy ? "Saving…" : "Save pricing"}</button>
+                  <button type="button" onClick={() => setPricingFor(null)} className={adminButton("secondary")}>Cancel</button>
+                  <button disabled={busy} className={adminButton("primary")}>{busy ? "Saving…" : "Save pricing"}</button>
                 </div>
               </form>
             ) : null}
-          </div>
+          </li>
         ))}
-        {licences.length === 0 ? <p className="p-4 text-sm text-[#5A5E63]">No licences recorded.</p> : null}
-      </div>
-      {error ? <p className="mt-4 rounded-xl bg-red-50 px-4 py-3 text-sm font-bold text-red-700">{error}</p> : null}
-    </section>
+        {licences.length === 0 ? <li className="p-4 text-sm text-[#5A5E63]">No licences recorded.</li> : null}
+      </ul>
+      {error ? <p className={`mt-4 ${ADMIN_ERROR}`}>{error}</p> : null}
+    </AdminCard>
   );
 }

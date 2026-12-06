@@ -1,23 +1,28 @@
 "use client";
 
-import { Archive, Pause, Play, RotateCcw, UserPlus } from "lucide-react";
+import { Archive, Pause, Play, RotateCcw } from "lucide-react";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import {
+  ADMIN_CONTROL,
+  ADMIN_ERROR,
+  ADMIN_INPUT,
+  ADMIN_LABEL,
+  ADMIN_SUCCESS,
+  ADMIN_TEXTAREA,
+  AdminCard,
+  Chip,
+  adminButton,
+} from "@/components/admin/AdminPrimitives";
+import { adminCommand } from "@/components/admin/admin-command";
 import { schoolAdminInviteMailto } from "@/lib/admin/school-admin-invite";
 import type { PlatformSchoolDetail } from "@/lib/platform-admin-server";
 
-async function command(payload: Record<string, unknown>) {
-  const response = await fetch("/api/admin/command", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(payload),
-  });
-  const result = (await response.json().catch(() => null)) as {
-    error?: string;
-    administrator?: { emailDelivery?: string; status?: string };
-  } | null;
-  if (!response.ok) throw new Error(result?.error ?? "Platform Admin command failed");
-  return result;
-}
+type CommandResult = { administrator?: { emailDelivery?: string; status?: string } };
+const command = (payload: Record<string, unknown>) => adminCommand<CommandResult>(payload, "Platform Admin command failed");
+
+const STATES = ["ACT", "NSW", "NT", "QLD", "SA", "TAS", "VIC", "WA", "Other"];
+const SECTORS = ["Government", "Catholic", "Independent", "Other"];
+const ARCHIVE_REASONS = ["School no longer using RELIQ", "Trial ended", "School merged/closed", "Duplicate school record", "Administrative decision", "Other"];
 
 
 // Cache the one-shot storage snapshot for this mount, including Strict Mode's
@@ -140,57 +145,104 @@ export default function SchoolLifecycleManager({ detail }: { detail: PlatformSch
     }, "Administrator record updated");
   }
 
+  const pendingInvitations = detail.adminInvitations.filter((invitation) => invitation.status === "pending");
+
   return (
-    <div className="space-y-7">
+    <div className="space-y-5">
       {!archived ? (
-        <section className="rounded-2xl border border-slate-200 bg-white p-6">
-          <div className="flex items-start justify-between gap-4">
-            <div><p className="text-xs font-bold uppercase tracking-[0.14em] text-emerald-700">School settings</p><h2 className="mt-2 text-xl font-bold">School details</h2></div>
-            {!editing ? <button type="button" onClick={() => setEditing(true)} className="rounded-full border-2 border-[#121314] px-4 py-2 text-sm font-bold">Edit school</button> : null}
-          </div>
+        <AdminCard
+          title="School details"
+          action={!editing ? <button type="button" onClick={() => setEditing(true)} className={adminButton("secondary", "sm")}>Edit school</button> : null}
+        >
           {editing ? (
-            <form action={editSchool} className="mt-5 grid gap-4 border-t border-slate-200 pt-5 sm:grid-cols-2">
-              <label className="text-sm font-semibold sm:col-span-2">School name<input name="name" defaultValue={detail.school.name} required className="mt-2 h-11 w-full rounded-md border border-slate-300 px-3 font-normal" /></label>
-              <label className="text-sm font-semibold">School code<input name="schoolCode" defaultValue={detail.school.code} required minLength={5} maxLength={16} className="mt-2 h-11 w-full rounded-md border border-slate-300 px-3 font-normal uppercase" /></label>
-              <label className="text-sm font-semibold">Reason for code or detail change<input name="reason" className="mt-2 h-11 w-full rounded-md border border-slate-300 px-3 font-normal" /></label>
-              <label className="text-sm font-semibold">State / Territory<select name="state" defaultValue={detail.school.state ?? "VIC"} className="mt-2 h-11 w-full rounded-md border border-slate-300 bg-white px-3 font-normal">{["ACT","NSW","NT","QLD","SA","TAS","VIC","WA","Other"].map((value) => <option key={value}>{value}</option>)}</select></label>
-              <label className="text-sm font-semibold">Sector<select name="sector" defaultValue={detail.school.sector ?? "Government"} className="mt-2 h-11 w-full rounded-md border border-slate-300 bg-white px-3 font-normal">{["Government","Catholic","Independent","Other"].map((value) => <option key={value}>{value}</option>)}</select></label>
-              <div className="flex justify-end gap-3 sm:col-span-2"><button type="button" onClick={() => setEditing(false)} className="rounded-full border-2 border-[#121314] px-4 py-2 text-sm font-bold">Cancel</button><button disabled={busy} className="rounded-full bg-[#121314] px-4 py-2 text-sm font-bold text-white disabled:opacity-50">Save school</button></div>
+            <form action={editSchool} className="grid gap-4 sm:grid-cols-2">
+              <label className={`${ADMIN_LABEL} sm:col-span-2`}>School name<input name="name" defaultValue={detail.school.name} required className={ADMIN_INPUT} /></label>
+              <label className={ADMIN_LABEL}>School code<input name="schoolCode" defaultValue={detail.school.code} required minLength={5} maxLength={16} className={`${ADMIN_INPUT} uppercase`} /></label>
+              <label className={ADMIN_LABEL}>Reason for code or detail change<input name="reason" className={ADMIN_INPUT} /></label>
+              <label className={ADMIN_LABEL}>State / Territory<select name="state" defaultValue={detail.school.state ?? "VIC"} className={ADMIN_INPUT}>{STATES.map((value) => <option key={value}>{value}</option>)}</select></label>
+              <label className={ADMIN_LABEL}>Sector<select name="sector" defaultValue={detail.school.sector ?? "Government"} className={ADMIN_INPUT}>{SECTORS.map((value) => <option key={value}>{value}</option>)}</select></label>
+              <div className="flex justify-end gap-3 sm:col-span-2">
+                <button type="button" onClick={() => setEditing(false)} className={adminButton("secondary")}>Cancel</button>
+                <button disabled={busy} className={adminButton("primary")}>Save school</button>
+              </div>
             </form>
-          ) : <dl className="mt-5 grid gap-4 text-sm sm:grid-cols-4"><div><dt className="text-slate-500">Code</dt><dd className="mt-1 font-bold">{detail.school.code}</dd></div><div><dt className="text-slate-500">State</dt><dd className="mt-1 font-bold">{detail.school.state ?? "Not set"}</dd></div><div><dt className="text-slate-500">Sector</dt><dd className="mt-1 font-bold">{detail.school.sector ?? "Not set"}</dd></div><div><dt className="text-slate-500">Canonical ID</dt><dd className="mt-1 truncate font-mono text-xs">{detail.school.id}</dd></div></dl>}
-        </section>
+          ) : (
+            <dl className="grid gap-4 text-sm sm:grid-cols-4">
+              <div><dt className="text-xs font-bold text-[#5A5E63]">Code</dt><dd className="mt-1 font-bold">{detail.school.code}</dd></div>
+              <div><dt className="text-xs font-bold text-[#5A5E63]">State</dt><dd className="mt-1 font-bold">{detail.school.state ?? "Not set"}</dd></div>
+              <div><dt className="text-xs font-bold text-[#5A5E63]">Sector</dt><dd className="mt-1 font-bold">{detail.school.sector ?? "Not set"}</dd></div>
+              <div><dt className="text-xs font-bold text-[#5A5E63]">Canonical ID</dt><dd className="mt-1 truncate font-mono text-xs">{detail.school.id}</dd></div>
+            </dl>
+          )}
+        </AdminCard>
       ) : null}
 
-      <section className="rounded-2xl border border-slate-200 bg-white p-6">
-        <div className="flex items-center gap-3"><UserPlus className="h-5 w-5 text-emerald-700" /><div><h2 className="text-xl font-bold">School administrators</h2><p className="text-sm text-slate-500">Existing accounts are linked directly. New admins activate with their invited email, their own password and this school code.</p></div></div>
-        {!archived ? <form action={addAdmin} className="mt-5 flex flex-col gap-3 sm:flex-row"><input name="email" type="email" required placeholder="administrator@school.edu.au" className="h-11 flex-1 rounded-md border border-slate-300 px-3" /><button disabled={busy} className="rounded-full bg-[#121314] px-4 py-2 text-sm font-bold text-white disabled:opacity-50">Add administrator</button></form> : null}
-        <div className="mt-5 divide-y divide-slate-100 border border-slate-200">
-          {detail.administrators.map((admin) => <div key={admin.userId} className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between"><div><p className="font-bold">{admin.name}</p><p className="text-sm text-slate-500">{admin.email ?? "No email"} · {admin.role.replace("_", " ")} · <span className="capitalize">{admin.status}</span></p></div>{!archived ? <button type="button" disabled={busy} onClick={() => manageAdmin(admin.status === "active" ? "deactivate" : "restore", admin.userId)} className="rounded-md border border-slate-300 px-3 py-2 text-xs font-bold disabled:opacity-50">{admin.status === "active" ? "Deactivate" : "Restore"}</button> : null}</div>)}
-          {detail.adminInvitations.filter((invitation) => invitation.status === "pending").map((invitation) => <div key={invitation.id} className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between"><div><p className="font-bold">{invitation.email}</p><p className="text-sm text-amber-700">Pending invitation · expires {invitation.expiresAt.slice(0, 10)} · code {detail.school.code}</p></div>{!archived ? <div className="flex flex-wrap gap-2"><a href={schoolAdminInviteMailto(invitation.email, detail.school.name, detail.school.code)} className="rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-xs font-bold text-amber-800">Draft email</a><button type="button" disabled={busy} onClick={() => manageAdmin("resend_invitation", undefined, invitation.id)} className="rounded-md border border-slate-300 px-3 py-2 text-xs font-bold">Resend email</button><button type="button" disabled={busy} onClick={() => manageAdmin("revoke_invitation", undefined, invitation.id)} className="rounded-md border border-red-200 px-3 py-2 text-xs font-bold text-red-700">Revoke</button></div> : null}</div>)}
-          {!detail.administrators.length && !detail.adminInvitations.some((invitation) => invitation.status === "pending") ? <p className="p-4 text-sm font-semibold text-amber-800">No school administrator is assigned.</p> : null}
-        </div>
-      </section>
+      <AdminCard title="School administrators" detail="Existing accounts are linked directly. New admins activate with their invited email, their own password and this school code.">
+        {!archived ? (
+          <form action={addAdmin} className="flex flex-col gap-3 sm:flex-row sm:items-center">
+            <input name="email" type="email" required aria-label="Administrator email" placeholder="administrator@school.edu.au" className={`${ADMIN_CONTROL} flex-1`} />
+            <button disabled={busy} className={adminButton("primary")}>Add administrator</button>
+          </form>
+        ) : null}
+        <ul className="mt-4 divide-y divide-[#F1F2EE] overflow-hidden rounded-xl border border-[#E3E5E0]">
+          {detail.administrators.map((admin) => (
+            <li key={admin.userId} className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <p className="font-bold">{admin.name}</p>
+                <p className="text-sm text-[#5A5E63]">{admin.email ?? "No email"} · {admin.role.replace("_", " ")} · <span className="capitalize">{admin.status}</span></p>
+              </div>
+              {!archived ? <button type="button" disabled={busy} onClick={() => manageAdmin(admin.status === "active" ? "deactivate" : "restore", admin.userId)} className={adminButton(admin.status === "active" ? "dangerOutline" : "secondary", "sm")}>{admin.status === "active" ? "Deactivate" : "Restore"}</button> : null}
+            </li>
+          ))}
+          {pendingInvitations.map((invitation) => (
+            <li key={invitation.id} className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <p className="flex flex-wrap items-center gap-2 font-bold">{invitation.email}<Chip tone="warn">Pending invite</Chip></p>
+                <p className="text-sm text-[#5A5E63]">Expires {invitation.expiresAt.slice(0, 10)} · code {detail.school.code}</p>
+              </div>
+              {!archived ? (
+                <div className="flex flex-wrap gap-2">
+                  <a href={schoolAdminInviteMailto(invitation.email, detail.school.name, detail.school.code)} className={adminButton("secondary", "sm")}>Draft email</a>
+                  <button type="button" disabled={busy} onClick={() => manageAdmin("resend_invitation", undefined, invitation.id)} className={adminButton("secondary", "sm")}>Resend email</button>
+                  <button type="button" disabled={busy} onClick={() => manageAdmin("revoke_invitation", undefined, invitation.id)} className={adminButton("dangerOutline", "sm")}>Revoke</button>
+                </div>
+              ) : null}
+            </li>
+          ))}
+          {!detail.administrators.length && !pendingInvitations.length ? <li className="p-4 text-sm font-bold text-[#B42318]">No school administrator is assigned.</li> : null}
+        </ul>
+      </AdminCard>
 
-      <section className={`border p-6 shadow-sm ${archived ? "border-emerald-200 bg-emerald-50" : "border-red-200 bg-red-50"}`}>
-        <h2 className="text-xl font-bold">{archived ? "Restore school" : "School lifecycle"}</h2>
-        <p className="mt-2 text-sm text-slate-600">Lifecycle commands preserve identities, learning history, parent links, Explorer Codes and Home access.</p>
+      <section className={`rounded-2xl border-2 bg-white p-5 ${archived ? "border-[#83E300]" : "border-[#D92D20]"}`}>
+        <h2 className="font-display text-[15px] font-black uppercase tracking-[0.04em]">{archived ? "Restore school" : "School lifecycle"}</h2>
+        <p className="mt-1 text-sm text-[#5A5E63]">Lifecycle commands preserve identities, learning history, parent links, Explorer Codes and Home access.</p>
         <form action={transition} className="mt-5 grid gap-4 sm:grid-cols-2">
           <input type="hidden" name="transition" value={archived ? "restore" : paused ? "reactivate" : "archive"} />
-          {archived || paused ? <label className="text-sm font-semibold">Access after {archived ? "restoration" : "reactivation"}<select name="restoreStatus" defaultValue={detail.school.previousLicenceStatus === "trial" ? "trial" : "active"} className="mt-2 h-11 w-full rounded-md border border-slate-300 bg-white px-3 font-normal"><option value="active">Active</option><option value="trial">Trial</option></select></label> : null}
-          {archived || paused ? <><label className="text-sm font-semibold">Licence start<input name="startDate" type="date" defaultValue={detail.licence.startDate} required className="mt-2 h-11 w-full rounded-md border border-slate-300 px-3 font-normal" /></label><label className="text-sm font-semibold">Licence end<input name="endDate" type="date" defaultValue={detail.licence.endDate} required className="mt-2 h-11 w-full rounded-md border border-slate-300 px-3 font-normal" /></label></> : null}
-          {!archived && !paused ? <><label className="text-sm font-semibold sm:col-span-2">Archive reason<select name="reasonChoice" required defaultValue="" className="mt-2 h-11 w-full rounded-md border border-slate-300 bg-white px-3 font-normal"><option value="" disabled>Select a reason</option>{["School no longer using RELIQ","Trial ended","School merged/closed","Duplicate school record","Administrative decision","Other"].map((reason) => <option key={reason} value={reason}>{reason}</option>)}</select></label><label className="text-sm font-semibold sm:col-span-2">Notes <span className="font-normal text-slate-500">(required for Other)</span><textarea name="reasonNotes" rows={3} className="mt-2 w-full rounded-md border border-slate-300 p-3 font-normal" /></label></> : <label className="text-sm font-semibold sm:col-span-2">Reason<textarea name="reason" required rows={3} defaultValue={archived ? "Restore operational school access" : "Reactivate operational school access"} className="mt-2 w-full rounded-md border border-slate-300 p-3 font-normal" placeholder={archived ? "Why is this school being restored?" : "Why is this school being reactivated?"} /></label>}
+          {archived || paused ? (
+            <>
+              <label className={ADMIN_LABEL}>Access after {archived ? "restoration" : "reactivation"}<select name="restoreStatus" defaultValue={detail.school.previousLicenceStatus === "trial" ? "trial" : "active"} className={ADMIN_INPUT}><option value="active">Active</option><option value="trial">Trial</option></select></label>
+              <label className={ADMIN_LABEL}>Licence start<input name="startDate" type="date" defaultValue={detail.licence.startDate} required className={ADMIN_INPUT} /></label>
+              <label className={ADMIN_LABEL}>Licence end<input name="endDate" type="date" defaultValue={detail.licence.endDate} required className={ADMIN_INPUT} /></label>
+              <label className={`${ADMIN_LABEL} sm:col-span-2`}>Reason<textarea name="reason" required rows={3} defaultValue={archived ? "Restore operational school access" : "Reactivate operational school access"} className={ADMIN_TEXTAREA} placeholder={archived ? "Why is this school being restored?" : "Why is this school being reactivated?"} /></label>
+            </>
+          ) : (
+            <>
+              <label className={`${ADMIN_LABEL} sm:col-span-2`}>Archive reason<select name="reasonChoice" required defaultValue="" className={ADMIN_INPUT}><option value="" disabled>Select a reason</option>{ARCHIVE_REASONS.map((reason) => <option key={reason} value={reason}>{reason}</option>)}</select></label>
+              <label className={`${ADMIN_LABEL} sm:col-span-2`}>Notes <span className="font-normal text-[#5A5E63]">(required for Other)</span><textarea name="reasonNotes" rows={3} className={ADMIN_TEXTAREA} /></label>
+            </>
+          )}
           <div className="flex flex-wrap justify-end gap-3 sm:col-span-2">
             {!archived && !paused ? <button type="button" disabled={busy} onClick={() => {
               const reason = window.prompt("Reason for pausing this school");
               if (reason) void run({ action: "transitionSchool", schoolId: detail.school.id, transition: "pause", reason }, "School paused");
-            }} className="inline-flex items-center gap-2 rounded-md border border-amber-300 bg-white px-4 py-2.5 text-sm font-bold text-amber-800"><Pause className="h-4 w-4" /> Pause school</button> : null}
-            <button disabled={busy} className={`inline-flex items-center gap-2 rounded-md px-4 py-2.5 text-sm font-bold text-white disabled:opacity-50 ${archived || paused ? "bg-[#121314]" : "bg-red-700"}`}>{archived ? <RotateCcw className="h-4 w-4" /> : paused ? <Play className="h-4 w-4" /> : <Archive className="h-4 w-4" />}{archived ? "Restore school" : paused ? "Reactivate school" : "Archive school"}</button>
+            }} className={adminButton("secondary")}><Pause className="h-4 w-4" aria-hidden="true" /> Pause school</button> : null}
+            <button disabled={busy} className={adminButton(archived || paused ? "primary" : "danger")}>{archived ? <RotateCcw className="h-4 w-4" aria-hidden="true" /> : paused ? <Play className="h-4 w-4" aria-hidden="true" /> : <Archive className="h-4 w-4" aria-hidden="true" />}{archived ? "Restore school" : paused ? "Reactivate school" : "Archive school"}</button>
           </div>
         </form>
       </section>
 
-      {message ? <p className="rounded-md bg-emerald-50 px-4 py-3 text-sm font-bold text-emerald-800">{message}</p> : null}
-      {error ? <p className="rounded-md bg-red-50 px-4 py-3 text-sm font-bold text-red-700">{error}</p> : null}
+      {message ? <p className={ADMIN_SUCCESS}>{message}</p> : null}
+      {error ? <p className={ADMIN_ERROR}>{error}</p> : null}
     </div>
   );
 }

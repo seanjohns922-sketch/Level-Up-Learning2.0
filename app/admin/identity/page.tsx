@@ -9,8 +9,8 @@ export default async function IdentityCentrePage() {
   return (
     <>
       <AdminPageHeading
-        eyebrow="Identity"
-        title="Student identity centre"
+        eyebrow="People"
+        title="Identity centre"
         detail="Link existing students, review duplicate warnings and merge confirmed duplicate identities without losing learning records."
       />
       <IdentityCentreClient initialSnapshot={data.snapshot} />
