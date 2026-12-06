@@ -1,0 +1,20 @@
+{
+  "name": "reliq-native",
+  "version": "1.0.0",
+  "description": "RELIQ iPad and iPhone app: a Capacitor shell that opens the live RELIQ app.",
+  "scripts": {
+    "sync": "cap sync ios",
+    "open": "cap open ios",
+    "icons": "capacitor-assets generate --ios"
+  },
+  "dependencies": {
+    "@capacitor/core": "^9.1.0",
+    "@capacitor/ios": "^9.1.0",
+    "@capacitor/splash-screen": "^9.0.2"
+  },
+  "devDependencies": {
+    "@capacitor/assets": "^4.0.0",
+    "@capacitor/cli": "^9.1.0"
+  },
+  "private": true
+}

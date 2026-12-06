@@ -1,0 +1,20 @@
+{
+  "appId": "au.reliq.app",
+  "appName": "RELIQ",
+  "webDir": "www",
+  "server": {
+    "url": "https://app.reliq.au",
+    "errorPath": "offline.html"
+  },
+  "ios": {
+    "backgroundColor": "#0b0617",
+    "preferredContentMode": "desktop"
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchShowDuration": 1200,
+      "backgroundColor": "#0b0617",
+      "showSpinner": false
+    }
+  }
+}

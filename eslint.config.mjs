@@ -16,6 +16,7 @@ const eslintConfig = defineConfig([
     "dist/**",
     "scripts/**",
     "node_modules/**",
+    "native/**",
   ]),
 ]);
 
