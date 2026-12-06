@@ -16,6 +16,7 @@ import { XpRewardReveal } from "@/components/quests/QuestParts";
 import FinishFxAttribute from "@/components/finish/FinishFxAttribute";
 import OnlinePresence from "@/components/OnlinePresence";
 import UsageHeartbeat from "@/components/UsageHeartbeat";
+import SchoolsOutGate from "@/components/student/SchoolsOutGate";
 
 export const metadata: Metadata = {
   title: "RELIQ — Explore. Learn. Collect.",
@@ -57,6 +58,7 @@ export default function RootLayout({
           <ChronoCrystalReveal />
           <StreakRewardReveal />
           <XpRewardReveal />
+          <SchoolsOutGate />
         </ErrorBoundary>
       </body>
     </html>
