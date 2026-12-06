@@ -316,6 +316,7 @@
     "qa:screen-recording-safety": "node scripts/screen-recording-safety-test.mjs",
     "lint:qa": "eslint --config eslint.qa.config.mjs scripts/qa-runner.mjs scripts/screen-recording-safety-test.mjs scripts/test-support/activity-harness.mjs scripts/activity-marking-test.mjs scripts/lint-interactions-test.mjs scripts/test-support/react-dom-harness.mjs",
     "qa:lint-interactions": "NODE_ENV=test node scripts/lint-interactions-test.mjs",
+    "qa:brain-breaks": "node --no-warnings --experimental-strip-types --experimental-loader ./scripts/typescript-alias-loader.mjs scripts/brain-break-catalogue-test.mjs",
     "qa:world-scale": "node scripts/world-scale-suite.mjs",
     "qa:lesson-save-retry": "node scripts/lesson-save-retry-test.mjs",
     "qa:weekly-quiz-copy": "node scripts/weekly-quiz-copy-test.mjs",

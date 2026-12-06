@@ -40,8 +40,8 @@ import {
 import SurgeAmbience from "@/components/lesson/SurgeAmbience";
 import NexusActivation from "@/components/lesson/NexusActivation";
 import ComboActivation from "@/components/lesson/ComboActivation";
-import BrainBreak from "@/components/lesson/BrainBreak";
-import { pickBreak, type Villain } from "@/lib/brain-break";
+import BrainBreakStage from "@/components/brain-breaks/BrainBreakStage";
+import { pickBrainBreak, type BrainBreakPick, type BreakId } from "@/lib/brain-breaks/catalogue";
 import { getBrainBreakSchedule, type BrainBreakFrequency } from "@/lib/brain-break-settings";
 import { isPracticeTaskSafe } from "@/lib/task-safety";
 import ChanceVisual from "@/components/chance-hollow/ChanceVisual";
@@ -547,16 +547,15 @@ export function PracticeRunner({
   const scoredThisTurnRef = useRef(false);
   const advancingTaskRef = useRef(false);
 
-  // ── Brain breaks (teacher-configurable frequency → 0/1/2 mid-lesson villains) ──
-  const [brainBreakVillain, setBrainBreakVillain] = useState<Villain | null>(null);
+  // ── Brain breaks (teacher-configurable frequency → 0/1/2 mid-lesson breaks) ──
+  const [brainBreak, setBrainBreak] = useState<BrainBreakPick | null>(null);
   const [brainBreakKey, setBrainBreakKey] = useState<string | null>(null);
   const brainBreakSchedule = useMemo(
     () => getBrainBreakSchedule(levelNumber, brainBreakFrequency),
     [levelNumber, brainBreakFrequency]
   );
   const nextBreakIdxRef = useRef(0);
-  const lastVillainIdRef = useRef<string | null>(null);
-  const lastVillainGameRef = useRef<Villain["game"] | null>(null);
+  const lastBreakIdRef = useRef<BreakId | null>(null);
   const brainBreakActiveRef = useRef(false);
 
   const [questionsAnswered, setQuestionsAnswered] = useState(0);
@@ -836,7 +835,7 @@ export function PracticeRunner({
 
   // Brain breaks fire at the scheduled seconds-left thresholds (count + timing
   // come from the teacher-set frequency × level). Each pauses the clock and uses
-  // a different villain than the last.
+  // a different kind of break from the last (a screen game, then moving or breathing).
   useEffect(() => {
     if (finished || brainBreakActiveRef.current) return;
     const idx = nextBreakIdxRef.current;
@@ -845,15 +844,11 @@ export function PracticeRunner({
     if (secondsLeft <= threshold && secondsLeft > 0) {
       nextBreakIdxRef.current = idx + 1;
       brainBreakActiveRef.current = true;
-      const villain = pickBreak(levelNumber ?? 1, {
-        excludeId: lastVillainIdRef.current ?? undefined,
-        excludeGame: lastVillainGameRef.current ?? undefined,
-      });
-      lastVillainIdRef.current = villain.id;
-      lastVillainGameRef.current = villain.game;
+      const pick = pickBrainBreak(levelNumber ?? 1, { after: lastBreakIdRef.current });
+      lastBreakIdRef.current = pick.id;
       const keyBase = resumeLessonKey ?? (lessonTitle ?? "session").toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 48);
       setBrainBreakKey(`bb:${levelNumber ?? 0}:${keyBase}:${idx}`);
-      setBrainBreakVillain(villain);
+      setBrainBreak(pick);
     }
   }, [secondsLeft, finished, levelNumber, brainBreakSchedule, lessonTitle, resumeLessonKey]);
 
@@ -1514,13 +1509,14 @@ export function PracticeRunner({
       {!isStatistics ? <SurgeAmbience comboCount={comboCount} realmId={realmId} dimmed={status !== "correct"} /> : null}
       <ComboActivation comboCount={comboCount} realmId={realmId} />
       <NexusActivation comboCount={comboCount} realmId={realmId} />
-      {brainBreakVillain && (
-        <BrainBreak
-          villain={brainBreakVillain}
+      {brainBreak && (
+        <BrainBreakStage
+          pick={brainBreak}
+          realmId={realmId}
           sourceKey={brainBreakKey ?? undefined}
           onComplete={() => {
             brainBreakActiveRef.current = false;
-            setBrainBreakVillain(null);
+            setBrainBreak(null);
           }}
         />
       )}

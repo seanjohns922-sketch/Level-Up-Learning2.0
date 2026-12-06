@@ -38,8 +38,8 @@ import {
   saveLessonResume,
   startNewLessonSession,
 } from "@/lib/resume-state";
-import BrainBreak from "@/components/lesson/BrainBreak";
-import { pickBreak, type Villain } from "@/lib/brain-break";
+import BrainBreakStage from "@/components/brain-breaks/BrainBreakStage";
+import { pickBrainBreak, type BrainBreakPick, type BreakId } from "@/lib/brain-breaks/catalogue";
 import { getBrainBreakSchedule, type BrainBreakFrequency } from "@/lib/brain-break-settings";
 import { clearIdleLiveEventTimer, scheduleIdleLiveEvent, trackLiveLearningEvent } from "@/lib/live-class-client";
 import { readBestChain, writeBestChain } from "@/lib/best-chain";
@@ -688,15 +688,14 @@ export function Year2LessonEngine({
     [activities, lesson, questionGenerator],
   );
   const [secondsLeft, setSecondsLeft] = useState(totalSeconds);
-  const [brainBreakVillain, setBrainBreakVillain] = useState<Villain | null>(null);
+  const [brainBreak, setBrainBreak] = useState<BrainBreakPick | null>(null);
   const [brainBreakKey, setBrainBreakKey] = useState<string | null>(null);
   const brainBreakSchedule = useMemo(
     () => getBrainBreakSchedule(levelNumber, brainBreakFrequency),
     [levelNumber, brainBreakFrequency]
   );
   const nextBreakIdxRef = useRef(0);
-  const lastVillainIdRef = useRef<string | null>(null);
-  const lastVillainGameRef = useRef<Villain["game"] | null>(null);
+  const lastBreakIdRef = useRef<BreakId | null>(null);
   const brainBreakActiveRef = useRef(false);
   const [turnState, setTurnState] = useState<LessonTurnState>("answering");
   const [questionsAnswered, setQuestionsAnswered] = useState(0);
@@ -1083,7 +1082,7 @@ export function Year2LessonEngine({
 
   // Brain breaks fire at the scheduled seconds-left thresholds (count + timing
   // come from the teacher-set frequency × level). Each pauses the clock and uses
-  // a different villain than the last.
+  // a different kind of break from the last (a screen game, then moving or breathing).
   useEffect(() => {
     if (finished || brainBreakActiveRef.current) return;
     const idx = nextBreakIdxRef.current;
@@ -1092,14 +1091,10 @@ export function Year2LessonEngine({
     if (secondsLeft <= threshold && secondsLeft > 0) {
       nextBreakIdxRef.current = idx + 1;
       brainBreakActiveRef.current = true;
-      const villain = pickBreak(levelNumber ?? 2, {
-        excludeId: lastVillainIdRef.current ?? undefined,
-        excludeGame: lastVillainGameRef.current ?? undefined,
-      });
-      lastVillainIdRef.current = villain.id;
-      lastVillainGameRef.current = villain.game;
+      const pick = pickBrainBreak(levelNumber ?? 2, { after: lastBreakIdRef.current });
+      lastBreakIdRef.current = pick.id;
       setBrainBreakKey(`bb:${levelNumber ?? 0}:${resumeLessonKey}:${idx}`);
-      setBrainBreakVillain(villain);
+      setBrainBreak(pick);
     }
   }, [secondsLeft, finished, levelNumber, brainBreakSchedule, resumeLessonKey]);
 
@@ -1606,13 +1601,14 @@ export function Year2LessonEngine({
       {isLevel8 && realmId && isLevel8Realm(realmId) && skillGuideOpen && <Level8SkillGuideDialog realm={realmId} week={lesson.week} lesson={lesson.lesson} onClose={()=>{skillGuideOpenRef.current=false;setSkillGuideOpen(false);}}/>}
       <ComboActivation comboCount={comboCount} realmId={realmId} cave={isCave7} />
       <NexusActivation comboCount={comboCount} realmId={realmId} cave={isCave7} />
-      {brainBreakVillain && (
-        <BrainBreak
-          villain={brainBreakVillain}
+      {brainBreak && (
+        <BrainBreakStage
+          pick={brainBreak}
+          realmId={realmId}
           sourceKey={brainBreakKey ?? undefined}
           onComplete={() => {
             brainBreakActiveRef.current = false;
-            setBrainBreakVillain(null);
+            setBrainBreak(null);
           }}
         />
       )}

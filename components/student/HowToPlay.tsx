@@ -8,7 +8,8 @@ import ReadAloudBtn from "@/components/ReadAloudBtn";
 import { ChronoCrystal } from "@/components/chronorok/ChronoCrystalReveal";
 import GemIcon from "@/components/gems/GemIcon";
 import { ASSESSMENT_THRESHOLDS as T } from "@/lib/assessment-rules";
-import { VILLAINS } from "@/lib/brain-break";
+import { BREAK_ICONS } from "@/components/brain-breaks/icons";
+import { breakDef, type BreakId } from "@/lib/brain-breaks/catalogue";
 import { CHRONOROK_OPEN_DAYS, CRYSTALS_TO_AWAKEN } from "@/lib/chronorok";
 import { STREAK_REWARDS, STREAK_SHIELD_LIMIT } from "@/lib/learning-streak";
 import { WEEKLY_QUIZ_QUESTION_COUNT } from "@/lib/weekly-quiz-contract";
@@ -23,7 +24,7 @@ const CARDS: readonly Card[] = [
   { title: "Welcome, Explorer!", text: "The Fog of Forgetfulness and its villains have hidden the RELIQS. Learn maths to clear the fog and wake them up!", picture: Welcome },
   { title: "Pick a realm", text: "Each realm is a different kind of maths. Start with any realm that's open.", picture: Realms },
   { title: "Do your week", text: `Do 3 lessons, then the quiz. Get ${QUIZ_PASS} out of ${WEEKLY_QUIZ_QUESTION_COUNT} to open the next week.`, picture: Week },
-  { title: "Beat the villains", text: "The Fog sends villains to distract you. When one sneaks into a lesson, beat it in a quick brain break game!", picture: Villains },
+  { title: "Brain breaks", text: "When the Fog makes your brain foggy, a brain break pops up in your lesson. Play a quick game, move with your explorer or breathe. Then back to the lesson!", picture: BrainBreaks },
   { title: "Wake a RELIQ", text: `At the end of a level, take the post-test. Get ${T.posttestPassPercent}% to wake a RELIQ and go up a level!`, picture: Reliq },
   { title: "Earn XP and gems", text: `Every lesson and quiz earns XP. Big moments earn gems to collect.`, picture: Rewards },
   { title: "Keep your streak", text: `Learn on school days to grow your streak. Weekends don't break it. Every 5 days you get a shield that saves a missed day.`, picture: Streaks },
@@ -132,14 +133,14 @@ function Week() {
   </div>;
 }
 
-const SHOWN_VILLAINS = ["confusion_creeper", "time_snatcher", "worry_wasp", "noise_nibbler", "snooze_sloth", "gamer_gremlin"];
+const SHOWN_BREAKS: BreakId[] = ["firefly-jar", "copy-the-explorer", "freeze-dance", "fog-guard", "comet-hop", "balloon-breathing"];
 
-function Villains() {
-  return <div className="grid w-full max-w-xl grid-cols-3 gap-3">{SHOWN_VILLAINS.map((id, index) => {
-    const villain = VILLAINS.find((candidate) => candidate.id === id)!;
-    return <div key={id} className="flex flex-col items-center gap-2 rounded-2xl border-2 bg-[#141418]/80 p-3 text-center" style={{ borderColor: villain.color, boxShadow: `0 0 24px ${villain.glow}`, transform: `rotate(${(index % 3 - 1) * 3}deg)` }}>
-      <span className="grid h-20 w-20 place-items-center rounded-full text-5xl" style={{ background: `radial-gradient(circle, ${villain.glow}, transparent 70%)` }} aria-hidden="true">{villain.face}</span>
-      <b className="font-display text-sm font-black leading-tight sm:text-base">{villain.name}</b>
+function BrainBreaks() {
+  return <div className="grid w-full max-w-xl grid-cols-3 gap-3">{SHOWN_BREAKS.map((id, index) => {
+    const Icon = BREAK_ICONS[id];
+    return <div key={id} className="flex flex-col items-center gap-2 rounded-2xl border-2 border-[#a78bfa]/60 bg-[#141418]/80 p-3 text-center shadow-[0_0_24px_rgba(124,58,237,0.35)]" style={{ transform: `rotate(${(index % 3 - 1) * 3}deg)` }}>
+      <span className="grid h-20 w-20 place-items-center rounded-full bg-[radial-gradient(circle,rgba(124,58,237,0.55),transparent_70%)] text-[#ffd76a]" aria-hidden="true"><Icon className="h-11 w-11" strokeWidth={2.2} /></span>
+      <b className="font-display text-sm font-black leading-tight sm:text-base">{breakDef(id).title}</b>
     </div>;
   })}</div>;
 }

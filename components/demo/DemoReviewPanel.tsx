@@ -16,17 +16,10 @@ import {
   RotateCcw,
   Route,
   Sparkles,
-  X,
   XCircle,
 } from "lucide-react";
-import BrainBreak from "@/components/lesson/BrainBreak";
-import {
-  GAMES,
-  bandForLevel,
-  pickBreak,
-  type BrainBreakGame,
-  type Villain,
-} from "@/lib/brain-break";
+import BrainBreakStage from "@/components/brain-breaks/BrainBreakStage";
+import { bandForLevel, breaksForBand, pickBrainBreak, type BrainBreakPick, type BreakId } from "@/lib/brain-breaks/catalogue";
 import { ACTIVE_STUDENT_KEY, clearScopedProgress, writeProgress } from "@/data/progress";
 import { getPosttestForYearLabel, getPretestForYearLabel } from "@/data/assessments/api";
 import type { AssessmentResultProfile } from "@/data/assessments/analysis";
@@ -60,22 +53,6 @@ const REALMS: readonly { id: ReviewRealm; label: string; accent: string }[] = [
   { id: "pattern", label: "Pattern Peaks", accent: "#39d9a0" },
   { id: "chance", label: "Chance Hollow", accent: "#f472b6" },
 ];
-
-const BRAIN_BREAK_GAME_LABELS: Record<BrainBreakGame, string> = {
-  whack: "Whack",
-  slash: "Slash (swipe)",
-  keepuppy: "Keep-Uppy",
-  duel: "Duel",
-  dodge: "Dodge",
-  copyme: "Copy Me",
-  trace: "Trace",
-  popwall: "Pop Wall",
-  trickshot: "Trick Shot",
-  brickbuster: "Brick Buster",
-  glowsnake: "Glow Snake",
-  gobbleglow: "Gobble Glow",
-  bumperblast: "Bumper Blast",
-};
 
 const STARPATH_REVIEW_BANKS: Partial<Record<YearLabel, Partial<Record<"pretest" | "posttest", string>>>> = {
   Prep: { posttest: "ground-starpath-rc1" },
@@ -235,8 +212,8 @@ export default function DemoReviewPanel() {
   const [lesson, setLesson] = useState(1);
   const [resetDone, setResetDone] = useState(false);
   const [gemLoading, setGemLoading] = useState(false);
-  const [breakGame, setBreakGame] = useState<BrainBreakGame | "random">("random");
-  const [activeBreak, setActiveBreak] = useState<Villain | null>(null);
+  const [breakGame, setBreakGame] = useState<BreakId | "random">("random");
+  const [activeBreak, setActiveBreak] = useState<(BrainBreakPick & { run: number }) | null>(null);
   const realmDefinition = REALMS.find((item) => item.id === realm) ?? REALMS[0];
   const isLevel8 = year === "Year 8" && isLevel8Realm(realm);
   const maxWeek = isLevel8 ? LEVEL8_WEEK_COUNTS[realm] : year === "Year 7" ? cave7WeekCount(realm) : realm === "number" ? 12 : realm === "statistics" || realm === "chance" ? 6 : 8;
@@ -415,27 +392,11 @@ export default function DemoReviewPanel() {
     return assessmentHref(realm, year, "posttest");
   }
 
-  // Brain breaks: build a (game, villain) pair matching the picker's real
-  // behaviour, but let the reviewer force a specific game to test each one.
-  // No sourceKey → the visual "+N XP" still shows but nothing writes to a wallet.
+  // Brain breaks: the picker's real choice for this level, or a chosen one to test each.
+  // No sourceKey, so nothing is written to a wallet and no XP chip shows.
   function playBrainBreak() {
-    const base = pickBreak(levelNumber);
-    if (breakGame === "random") {
-      setActiveBreak(base);
-      return;
-    }
-    const def = GAMES.find((game) => game.id === breakGame);
-    if (!def) {
-      setActiveBreak(base);
-      return;
-    }
-    const band = bandForLevel(levelNumber);
-    setActiveBreak({
-      ...base,
-      game: def.id,
-      durationSec: def.durationSec,
-      winCount: band === "senior" ? def.win.senior : def.win.junior,
-    });
+    const pick = breakGame === "random" ? pickBrainBreak(levelNumber) : { id: breakGame, band: bandForLevel(levelNumber) };
+    setActiveBreak({ ...pick, run: Date.now() });
   }
 
   return (
@@ -569,12 +530,12 @@ export default function DemoReviewPanel() {
         {levelNumber <= 6 ? <>
         <section className="border-t border-white/10 py-6">
           <div className="mb-4 flex items-center gap-2"><Gamepad2 size={18} className="text-emerald-300" /><h2 className="text-base font-black">Brain Breaks</h2></div>
-          <p className="mb-3 text-xs text-white/50">Plays the real mid-lesson mini-game overlay. Villain matches the selected Level&apos;s age band; pick a game or leave it random. No XP is written in demo.</p>
+          <p className="mb-3 text-xs text-white/50">Plays the real mid-lesson brain break for the selected Level&apos;s age band; pick one or leave it random. No XP is written in demo.</p>
           <div className="grid gap-4 md:grid-cols-[2fr_1fr]">
             <label className="text-xs font-bold text-white/60">Game
-              <select value={breakGame} onChange={(event) => setBreakGame(event.target.value as BrainBreakGame | "random")} className="mt-2 h-11 w-full border border-white/15 bg-[#171a22] px-3 text-sm font-bold text-white">
+              <select value={breakGame} onChange={(event) => setBreakGame(event.target.value as BreakId | "random")} className="mt-2 h-11 w-full border border-white/15 bg-[#171a22] px-3 text-sm font-bold text-white">
                 <option value="random">Random (matches level band)</option>
-                {GAMES.map((game) => <option key={game.id} value={game.id}>{BRAIN_BREAK_GAME_LABELS[game.id]}</option>)}
+                {breaksForBand(bandForLevel(levelNumber)).map((b) => <option key={b.id} value={b.id}>{b.title}</option>)}
               </select>
             </label>
             <button type="button" onClick={playBrainBreak} className={`${actionClass()} md:self-end`}><Gamepad2 size={16} /> Play Brain Break</button>
@@ -608,20 +569,7 @@ export default function DemoReviewPanel() {
         </> : null}
       </div>
 
-      {activeBreak ? (
-        <>
-          <BrainBreak key={activeBreak.id + Date.now()} villain={activeBreak} onComplete={() => setActiveBreak(null)} />
-          <button
-            type="button"
-            onClick={() => setActiveBreak(null)}
-            className="fixed right-4 top-4 z-[80] grid h-11 w-11 place-items-center rounded-full border border-white/25 bg-black/50 text-white backdrop-blur hover:bg-black/70"
-            title="Exit brain break"
-            aria-label="Exit brain break"
-          >
-            <X size={20} />
-          </button>
-        </>
-      ) : null}
+      {activeBreak ? <BrainBreakStage key={`${activeBreak.id}-${activeBreak.run}`} pick={activeBreak} realmId={realm} onComplete={() => setActiveBreak(null)} /> : null}
     </main>
   );
 }
