@@ -30,9 +30,10 @@ type ShellProps = {
   onSwitch?: (audience: LoginAudience) => void;
   /**
    * The new sign-in's grown-up card (NEW_SIGN_IN_ENABLED): one page for both
-   * adults, with a Parent / Educator switch on the card. The two logins stay
-   * separate because they route differently after sign-in. Omitted during a
-   * password reset.
+   * adults, with one Parent / Educator switch on the card. The two logins stay
+   * separate because they route differently after sign-in; creating a parent
+   * account or activating a teacher invite is a link under the form
+   * (AdultModeLink). Omitted during a password reset.
    */
   grownUp?: GrownUpChoices;
   children: ReactNode;
@@ -40,8 +41,6 @@ type ShellProps = {
 
 type GrownUpChoices = {
   onAudienceChange: (audience: AdultAudience) => void;
-  onStartTrial: () => void;
-  onActivateInvite: () => void;
   onStudent: () => void;
 };
 
@@ -90,20 +89,10 @@ export function AdultLoginShell({ audience, title, onSwitch, grownUp, children }
         </div>
 
         {grownUp ? (
-          <div className="flex flex-col items-center gap-2 text-center text-[15px] text-[#555555]">
-            <p>
-              New family?{" "}
-              <button type="button" onClick={grownUp.onStartTrial} className={switchClass}>Start a free trial</button>
-            </p>
-            <p>
-              Teachers: your school sends your invite.{" "}
-              <button type="button" onClick={grownUp.onActivateInvite} className={switchClass}>Activate it here</button>
-            </p>
-            <p>
-              Student?{" "}
-              <button type="button" onClick={grownUp.onStudent} className={switchClass}>Explorer sign-in</button>
-            </p>
-          </div>
+          <p className="text-center text-[15px] text-[#555555]">
+            Student?{" "}
+            <button type="button" onClick={grownUp.onStudent} className={switchClass}>Explorer sign-in</button>
+          </p>
         ) : null}
 
         {onSwitch ? (
@@ -132,7 +121,7 @@ type ModeSwitchProps<Mode extends string> = {
   onChange: (mode: Mode) => void;
 };
 
-/** The two-way switch at the top of the card, such as Log in / Create account. */
+/** The two-way switch at the top of the card, such as Parent / Educator. */
 export function AdultModeSwitch<Mode extends string>({ label, value, options, onChange }: ModeSwitchProps<Mode>) {
   return (
     <div role="group" aria-label={label} className="grid grid-cols-2 gap-1 rounded-xl bg-[#F0F0F0] p-1">
@@ -153,6 +142,22 @@ export function AdultModeSwitch<Mode extends string>({ label, value, options, on
         );
       })}
     </div>
+  );
+}
+
+/**
+ * The new sign-in's way between a login and its sign-up step, under the form:
+ * "New family? Start a free trial", "Teachers: your school sends your invite.
+ * Activate it here", and the way back to signing in.
+ */
+export function AdultModeLink({ prompt, action, onClick }: { prompt: string; action: string; onClick: () => void }) {
+  return (
+    <p className="text-center text-[15px] text-[#555555]">
+      {prompt}{" "}
+      <button type="button" onClick={onClick} className={`inline-flex min-h-11 cursor-pointer items-center rounded font-bold text-black underline underline-offset-2 hover:text-[#4F8A00] ${FOCUS}`}>
+        {action}
+      </button>
+    </p>
   );
 }
 

@@ -171,6 +171,19 @@ function KidsScene({ name, onBack, children, overlay }: { name: string; onBack: 
   );
 }
 
+/**
+ * The valley with nothing on it yet, while the page reads which children this device
+ * remembers (it cannot know on the server). Then Welcome back or the Explorer sign-in
+ * takes its place over the same background, so neither flashes up first.
+ */
+export function KidsSceneLoading({ onBack }: { onBack: () => void }) {
+  return (
+    <KidsScene name="loading" onBack={onBack}>
+      <p role="status" className="sr-only">Loading sign-in…</p>
+    </KidsScene>
+  );
+}
+
 type KidsFieldProps = Omit<InputHTMLAttributes<HTMLInputElement>, "id" | "className"> & {
   id: string;
   label: string;
@@ -345,7 +358,8 @@ export function ExplorerSignIn({
               autoCorrect="off"
               spellCheck={false}
               disabled={busy}
-              inputClassName="uppercase tracking-[0.2em]"
+              // The code is typed in capitals; the "e.g." hint stays as written.
+              inputClassName="uppercase tracking-[0.2em] placeholder:normal-case placeholder:tracking-normal"
             />
           ) : null}
           <KidsField

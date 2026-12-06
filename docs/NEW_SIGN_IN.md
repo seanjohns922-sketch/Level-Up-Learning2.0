@@ -13,7 +13,15 @@ in Vercel needs a redeploy.
 | Who's here? | `/login` with no `?as=`, `?recovery=`, `?code=`, `?error=` or `?demo=1` | Student half (valley, violet) and grown-up half (white, lime). "Start a free trial" opens the parent Create Account form. |
 | Explorer sign-in | Student side, or `/login?as=student`, or a class-code link | School / Home switch, class code, username, 4-digit password. Same `handleStudentLogin` and login RPCs as the Tower screen. The five-tap demo door sits on the logo. |
 | Welcome back | Student side when this device remembers children | Pick a child, type the password, Go. "Someone else" opens the Explorer sign-in. Each child can be removed from the device. |
-| Parent & educator sign in | Right-hand side | One card with a Parent / Educator switch. The two logins stay separate (they route differently after sign-in). Links: free trial, teacher Activate Invite, Explorer sign-in. Password reset screens are unchanged. |
+| Parent & educator sign in | Right-hand side | One card with one switch: Parent / Educator. The two logins stay separate (they route differently after sign-in). Under the Sign in button: parents get "New family? Start a free trial" (Create Account), educators get "Teachers: your school sends your invite. Activate it here" (Activate Invite); each step links back to signing in, and the heading names the step. "Student? Explorer sign-in" sits under the card. `?as=parent`, `?as=educator`, invite (`&invite=1`) and reset links open the same steps as before; password reset screens are unchanged. With the flag off, the old Log In / Create Account and Log In / Activate Invite switches come back. |
+
+### Student side on load
+
+Which children a device remembers is only known in the browser. Until it has
+been read (the server render and the first browser render), the student side
+shows the valley with the Back button and nothing else, then Welcome back or the
+Explorer sign-in. So the Explorer sign-in never flashes up before Welcome back,
+and the server and browser HTML match (no hydration warning).
 
 `/student` QR links without a class code go to `/login?as=student` (past Who's
 here); links with `?code=` still go to `/login?code=...` as before.

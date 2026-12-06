@@ -9,10 +9,11 @@ import {
   AdultInfo,
   AdultLoginShell,
   AdultMessages,
+  AdultModeLink,
   AdultModeSwitch,
   AdultSubmit,
 } from "@/components/login/AdultLogin";
-import { ExplorerSignIn, WelcomeBack, WhosHere } from "@/components/login/KidsLogin";
+import { ExplorerSignIn, KidsSceneLoading, WelcomeBack, WhosHere } from "@/components/login/KidsLogin";
 import { brandFontScope } from "@/lib/brand-fonts";
 import { NEW_SIGN_IN_ENABLED } from "@/lib/new-sign-in";
 import { forgetExplorer, rememberExplorer, rememberedExplorerKey, useRememberedExplorers, type RememberedExplorer } from "@/lib/remembered-explorers";
@@ -191,7 +192,7 @@ export default function LoginPage({ searchParams }: { searchParams: LoginSearchP
   const [teacherLoading, setTeacherLoading] = useState(false);
   const demoAccessEnabled = isDemoAccessFeatureEnabled();
 
-  // The new sign-in (lib/new-sign-in.ts; off by default).
+  // The new sign-in (lib/new-sign-in.ts; on unless the flag is "false").
   const [showWhosHere, setShowWhosHere] = useState(() => NEW_SIGN_IN_ENABLED && !linkSkipsWhosHere(params));
   // A class code link goes straight to the Explorer sign-in, past Welcome back.
   const [kidsScreen, setKidsScreen] = useState<"welcome" | "explorer">(params.code === undefined ? "welcome" : "explorer");
@@ -980,18 +981,21 @@ export default function LoginPage({ searchParams }: { searchParams: LoginSearchP
     setTab(audience);
   }
 
-  function startFreeTrial() {
-    openGrownUpSignIn("parent");
-    setParentMode("signup");
+  function changeParentMode(mode: "login" | "signup") {
+    setParentMode(mode);
     setParentError(null);
     setParentNotice(null);
   }
 
-  function activateTeacherInvite() {
-    openGrownUpSignIn("teacher");
-    setTeacherMode("activate");
+  function changeTeacherMode(mode: "login" | "activate") {
+    setTeacherMode(mode);
     setTeacherError(null);
     setTeacherResetNotice(null);
+  }
+
+  function startFreeTrial() {
+    openGrownUpSignIn("parent");
+    changeParentMode("signup");
   }
 
   function changeStudentLoginMode(mode: "school" | "home") {
@@ -1100,15 +1104,23 @@ export default function LoginPage({ searchParams }: { searchParams: LoginSearchP
 
   // Password reset emails only go to adults, so recovery always has an adult tab.
   if (tab !== "student") {
+    // The new sign-in's card has one switch (Parent / Educator), so the heading says which step this is.
+    const grownUpTitle = !NEW_SIGN_IN_ENABLED
+      ? undefined
+      : tab === "parent" && parentMode === "signup"
+        ? "Start a free trial"
+        : tab === "teacher" && teacherMode === "activate"
+          ? "Activate your invite"
+          : undefined;
     return (
       <AdultLoginShell
         audience={tab}
-        title={passwordRecoveryMode ? "Set a new password" : undefined}
+        title={passwordRecoveryMode ? "Set a new password" : grownUpTitle}
         onSwitch={passwordRecoveryMode || NEW_SIGN_IN_ENABLED ? undefined : setTab}
         grownUp={
           passwordRecoveryMode || !NEW_SIGN_IN_ENABLED
             ? undefined
-            : { onAudienceChange: setTab, onStartTrial: startFreeTrial, onActivateInvite: activateTeacherInvite, onStudent: openStudentSignIn }
+            : { onAudienceChange: setTab, onStudent: openStudentSignIn }
         }
       >
         {passwordRecoveryMode ? (
@@ -1135,16 +1147,14 @@ export default function LoginPage({ searchParams }: { searchParams: LoginSearchP
           </AdultForm>
         ) : tab === "parent" ? (
           <>
-            <AdultModeSwitch
-              label="Parent account"
-              value={parentMode}
-              options={[{ value: "login", label: "Log In" }, { value: "signup", label: "Create Account" }]}
-              onChange={(mode) => {
-                setParentMode(mode);
-                setParentError(null);
-                setParentNotice(null);
-              }}
-            />
+            {NEW_SIGN_IN_ENABLED ? null : (
+              <AdultModeSwitch
+                label="Parent account"
+                value={parentMode}
+                options={[{ value: "login", label: "Log In" }, { value: "signup", label: "Create Account" }]}
+                onChange={changeParentMode}
+              />
+            )}
             <AdultForm onSubmit={handleParentAuthentication}>
               {parentMode === "signup" ? (
                 <div className="grid gap-3.5 sm:grid-cols-2">
@@ -1236,19 +1246,24 @@ export default function LoginPage({ searchParams }: { searchParams: LoginSearchP
               <AdultMessages error={parentError} notice={parentNotice} />
               <AdultSubmit busy={parentLoading}>{parentMode === "signup" ? "Create Parent Account" : "Parent Log In"}</AdultSubmit>
             </AdultForm>
+            {NEW_SIGN_IN_ENABLED ? (
+              parentMode === "signup" ? (
+                <AdultModeLink prompt="Already have an account?" action="Sign in" onClick={() => changeParentMode("login")} />
+              ) : (
+                <AdultModeLink prompt="New family?" action="Start a free trial" onClick={() => changeParentMode("signup")} />
+              )
+            ) : null}
           </>
         ) : (
           <>
-            <AdultModeSwitch
-              label="Educator account"
-              value={teacherMode}
-              options={[{ value: "login", label: "Log In" }, { value: "activate", label: "Activate Invite" }]}
-              onChange={(mode) => {
-                setTeacherMode(mode);
-                setTeacherError(null);
-                setTeacherResetNotice(null);
-              }}
-            />
+            {NEW_SIGN_IN_ENABLED ? null : (
+              <AdultModeSwitch
+                label="Educator account"
+                value={teacherMode}
+                options={[{ value: "login", label: "Log In" }, { value: "activate", label: "Activate Invite" }]}
+                onChange={changeTeacherMode}
+              />
+            )}
             <AdultForm onSubmit={teacherMode === "activate" ? handleTeacherSignup : handleTeacherLogin}>
               <AdultField
                 id="teacher-email"
@@ -1298,6 +1313,13 @@ export default function LoginPage({ searchParams }: { searchParams: LoginSearchP
               <AdultMessages error={teacherError} notice={teacherResetNotice} />
               <AdultSubmit busy={teacherLoading}>{teacherMode === "activate" ? "Activate School Account" : "Log In"}</AdultSubmit>
             </AdultForm>
+            {NEW_SIGN_IN_ENABLED ? (
+              teacherMode === "activate" ? (
+                <AdultModeLink prompt="Already activated?" action="Sign in" onClick={() => changeTeacherMode("login")} />
+              ) : (
+                <AdultModeLink prompt="Teachers: your school sends your invite." action="Activate it here" onClick={() => changeTeacherMode("activate")} />
+              )
+            ) : null}
             <p className="text-center text-sm text-[#555555]">
               New school? Email <a href={`mailto:${SCHOOLS_EMAIL}`} className="font-semibold text-black underline">{SCHOOLS_EMAIL}</a>
               <br />
@@ -1319,7 +1341,13 @@ export default function LoginPage({ searchParams }: { searchParams: LoginSearchP
     };
     const backToWhosHere = () => setShowWhosHere(true);
 
-    if (kidsScreen === "welcome" && rememberedExplorers.length > 0) {
+    // Which children this device remembers is only known in the browser: wait for it
+    // on the valley rather than flash the Explorer sign-in before Welcome back.
+    if (kidsScreen === "welcome" && rememberedExplorers === null) {
+      return <KidsSceneLoading onBack={backToWhosHere} />;
+    }
+
+    if (kidsScreen === "welcome" && rememberedExplorers?.length) {
       return (
         <WelcomeBack
           {...pinProps}
@@ -1350,7 +1378,7 @@ export default function LoginPage({ searchParams }: { searchParams: LoginSearchP
         busy={studentBusy}
         error={studentError}
         onSubmit={() => void handleStudentLogin()}
-        onBack={rememberedExplorers.length > 0 ? () => setKidsScreen("welcome") : backToWhosHere}
+        onBack={rememberedExplorers?.length ? () => setKidsScreen("welcome") : backToWhosHere}
         logoHotspot={
           demoAccessEnabled ? (
             <button

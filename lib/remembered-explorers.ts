@@ -111,8 +111,10 @@ function getSnapshot() {
   return cachedList;
 }
 
+// null: this device's list has not been read yet (the server render, and the browser's
+// first render while it hydrates that HTML), so the page can wait instead of guessing.
 function getServerSnapshot() {
-  return EMPTY;
+  return null;
 }
 
 function subscribe(onChange: () => void) {
@@ -127,7 +129,7 @@ function subscribe(onChange: () => void) {
   };
 }
 
-/** Most recent first, at most six. Empty during server rendering. */
-export function useRememberedExplorers() {
-  return useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
+/** Most recent first, at most six; null until this device's list has been read. */
+export function useRememberedExplorers(): readonly RememberedExplorer[] | null {
+  return useSyncExternalStore<readonly RememberedExplorer[] | null>(subscribe, getSnapshot, getServerSnapshot);
 }

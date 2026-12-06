@@ -37,6 +37,29 @@ assert.equal((login.match(/onSubmit=\{\(\) => void handleStudentLogin\(\)\}/g) ?
 assert.match(login, /if \(NEW_SIGN_IN_ENABLED\) \{\n\s+rememberExplorer\(/, "only the new sign-in remembers children");
 assert.match(readFileSync("app/student/page.tsx", "utf8"), /NEW_SIGN_IN_ENABLED \? "\/login\?as=student" : "\/login"/, "QR links skip Who's here only with the flag on");
 
+// The grown-up card has one switch (Parent / Educator). Creating a parent account and
+// activating a teacher invite are links under the form; the flag-off pages keep their switches.
+assert.equal((adult.match(/<AdultModeSwitch /g) ?? []).length, 1, "the grown-up card draws one switch");
+assert.match(adult, /<AdultModeSwitch label="Who is signing in\?" value=\{audience\} options=\{GROWN_UP_AUDIENCES\}/, "that switch is Parent / Educator");
+assert.equal((login.match(/\{NEW_SIGN_IN_ENABLED \? null : \(\n\s+<AdultModeSwitch/g) ?? []).length, 2, "Log in / Create account and Log in / Activate Invite switches only without the new sign-in");
+const modeLinks = login.split("\n").filter((line) => line.includes("<AdultModeLink "));
+for (const [step, what] of [
+  ['changeParentMode("signup")', "New family? Start a free trial"],
+  ['changeParentMode("login")', "back to parent sign in"],
+  ['changeTeacherMode("activate")', "Teachers: Activate it here"],
+  ['changeTeacherMode("login")', "back to educator sign in"],
+]) {
+  assert.ok(modeLinks.some((line) => line.includes(`onClick={() => ${step}} />`)), `${what} is a link under the form`);
+}
+assert.match(login, /function startFreeTrial\(\) \{\n\s+openGrownUpSignIn\("parent"\);\n\s+changeParentMode\("signup"\);/, "Who's here's free trial opens Create Account");
+
+// No flash before Welcome back: the device list is unknown (null) on the server and while the
+// browser hydrates, and the student side waits on the bare valley until it has been read.
+const remembered = readFileSync("lib/remembered-explorers.ts", "utf8");
+assert.match(remembered, /function getServerSnapshot\(\) \{\n\s+return null;/, "the server render does not guess the device list");
+assert.match(login, /if \(kidsScreen === "welcome" && rememberedExplorers === null\) \{\n\s+return <KidsSceneLoading /, "the student side waits for the device list");
+assert.ok(login.indexOf("<KidsSceneLoading") < login.indexOf("<WelcomeBack") && login.indexOf("<WelcomeBack") < login.indexOf("<ExplorerSignIn"), "then Welcome back, else the Explorer sign-in");
+
 // The device list keeps display data and the non-secret half of a login only.
 const storage = new Map();
 globalThis.window = {
@@ -69,4 +92,4 @@ rememberExplorer(school(9));
 assert.deepEqual(stored().map((e) => e.username), ["kid9"], "a damaged list is replaced, not trusted");
 delete globalThis.window;
 
-console.log("PASS login screens: links, invites and resets open the right screen, every form is wired, each screen links back, and the new sign-in flag and device list keep their rules.");
+console.log("PASS login screens: links, invites and resets open the right screen, every form is wired, each screen links back, the grown-up card has one switch, Welcome back does not flash, and the new sign-in flag and device list keep their rules.");
