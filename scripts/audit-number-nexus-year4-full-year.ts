@@ -123,7 +123,7 @@ assert.equal(blueprint.releaseBlocked, true, "Independent assessment generation 
 assert.equal(blueprint.crossRealmCoverage?.[0]?.implementationStatus, "owned-by-pattern-peaks", "Level 4 Algebra ownership is not finalised.");
 
 const sessionSource = fs.readFileSync(path.join(process.cwd(), "app/session/page.tsx"), "utf8");
-const engineSource = fs.readFileSync(path.join(process.cwd(), "components/lesson/Year2LessonEngine.tsx"), "utf8");
+const engineSource = fs.readFileSync(path.join(process.cwd(), "components/lesson/LessonEngineCore.tsx"), "utf8");
 const globalStyles = fs.readFileSync(path.join(process.cwd(), "app/globals.css"), "utf8");
 assert(sessionSource.includes("buildYear4NumberNexusWeeklyQuiz(Number(week))"), "Level 4 does not use the independent quiz bank.");
 assert(sessionSource.includes("isLevelFourNumberQuiz"), "Level 4 quiz does not use modern presentation.");

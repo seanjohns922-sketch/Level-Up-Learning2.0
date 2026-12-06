@@ -1,7 +1,8 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { derivePlaceValueBuilderAnswer, type PlaceValueBuilderQuestion, type PlaceValueName } from "@/data/activities/year2/lessonEngine";
+import type { PlaceValueBuilderQuestion, PlaceValueName } from "@/data/activities/year2/lessonEngine";
+import { derivePlaceValueBuilderAnswer } from "@/data/activities/year2/place-value-answer";
 import ReadAloudBtn from "@/components/ReadAloudBtn";
 import PlaceValueMABVisual from "@/components/activities/PlaceValueMABVisual";
 

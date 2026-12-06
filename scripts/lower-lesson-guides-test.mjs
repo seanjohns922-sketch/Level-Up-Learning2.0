@@ -119,7 +119,7 @@ assert.match(taskRenderer, /if \(isIntroTask && advanceIntro\)\s*\{\s*advanceInt
 const runner = fs.readFileSync('components/PracticeRunner.tsx', 'utf8');
 assert.match(runner, /helpOpenRef\.current \|\| pauseLessonClockRef\.current \? s : s - 1/);
 assert.match(runner, /markCorrect: closeHelp, markCorrectSoft: \(\) => \{\}, markWrong: \(\) => \{\}/);
-const engine = fs.readFileSync('components/lesson/Year2LessonEngine.tsx', 'utf8');
+const engine = fs.readFileSync('components/lesson/LessonEngineCore.tsx', 'utf8');
 assert.match(engine, /skillGuideOpenRef\.current \? c : c - 1/);
 const guide = fs.readFileSync('components/lesson/LowerLessonGuide.tsx', 'utf8');
 for (const part of ['Read whole guide', 'Read example', 'said.steps[i]', 'said.tip', 'Read instructions']) assert(guide.includes(part), `Missing narration: ${part}`);

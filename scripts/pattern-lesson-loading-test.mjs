@@ -22,7 +22,7 @@ const h = domHarness({
   },
   '@/data/programs/patternPeaks': { getPatternPeaksLessonConceptIntro: () => ({}) },
   '@/data/activities/patternPeaks/generator': { generatePatternPeaksQuestion: () => 'same-generator', isPatternPeaksQuestion: () => true },
-  '@/components/lesson/Year2LessonEngine': { Year2LessonEngine: props => {
+  '@/components/pattern-peaks/PatternLessonEngine': { PatternLessonEngine: props => {
     engineProps = props;
     React.useEffect(() => { mounts++; }, []);
     return React.createElement('div', { 'data-engine': true }, props.lesson.title);
@@ -55,7 +55,7 @@ try {
 
 // Before splitting the large Number dependency, pin the real custom-generator
 // contract through initial, subsequent and restarted lesson turns.
-const engineSource = fs.readFileSync('components/lesson/Year2LessonEngine.tsx', 'utf8');
+const engineSource = fs.readFileSync('components/lesson/LessonEngineCore.tsx', 'utf8');
 const engineAst = ts.createSourceFile('engine.tsx', engineSource, ts.ScriptTarget.Latest, true);
 const names = new Set(['buildInitialTurn', 'chooseNextLessonTurn', 'scoreQuestionCandidate',
   'isOrderedStrategyFluencyLesson', 'isYear6RealWorldModellingLesson']);
@@ -105,7 +105,8 @@ try {
   const generate = (...args) => { generated++; return generatePatternPeaksQuestion(...args); };
   for (const weeks of Object.values(PATTERN_PEAKS_PROGRAMS)) for (const week of weeks) for (const lesson of week.lessons) {
     const level = getLevelForLesson(lesson);
-    const pool = buildLessonActivityPool(level, lesson);
+    const pool = runtime.buildRotatingLessonActivityPool(lesson);
+    assert.deepEqual(pool, buildLessonActivityPool(level, lesson), "Custom and legacy Pattern activity pools must match");
     assert.deepEqual(pool.violations, []);
     assert.deepEqual(runtime.validateLessonRotationStructure(lesson), []);
     assert(pool.activities.length > 0);
@@ -121,3 +122,38 @@ try {
   assert(lessons > 0 && generated >= lessons * 3);
   console.log(`PASS ${lessons} Pattern lessons: real activity pools and turn selection use only the custom generator, including restart.`);
 } finally { await contract.close(); }
+
+// Public wrappers preserve the shared engine's props and the default Number path.
+let delegated;
+const numberGenerator = () => ({ marker: 'number-default' });
+const customGenerator = () => ({ marker: 'custom' });
+const numberPool = () => ({ activities: [], violations: [] });
+const coreMock = { LessonEngineCore: props => { delegated = props; return null; } };
+const wrappers = domHarness({
+  './LessonEngineCore': coreMock,
+  '@/components/lesson/LessonEngineCore': coreMock,
+  '@/data/activities/year2/lessonEngine': { generateQuestion: numberGenerator, buildLessonActivityPool: numberPool },
+});
+try {
+  const { Year2LessonEngine } = wrappers.load('components/lesson/Year2LessonEngine.tsx');
+  const { PatternLessonEngine } = wrappers.load('components/pattern-peaks/PatternLessonEngine.tsx');
+  const props = { lesson: { id: 'y3-algebra-w1-l1', week: 1, lesson: 1, title: 'Fixture', activities: [] },
+    onTimedComplete() {}, onExit() {}, liveContext: { lessonId: 'fixture' } };
+  await wrappers.render(Year2LessonEngine, props);
+  assert.strictEqual(delegated.questionGenerator, numberGenerator);
+  assert.strictEqual(delegated.buildActivityPool, numberPool);
+  await wrappers.render(Year2LessonEngine, { ...props, questionGenerator: customGenerator });
+  assert.strictEqual(delegated.questionGenerator, customGenerator, 'Existing custom callers retain their override');
+  assert.strictEqual(delegated.buildActivityPool, numberPool, 'Existing entry retains Number policy builder');
+  await wrappers.render(PatternLessonEngine, { ...props, questionGenerator: customGenerator });
+  assert.strictEqual(delegated.questionGenerator, customGenerator);
+  for (const key of ['lesson', 'onTimedComplete', 'onExit', 'liveContext']) assert.strictEqual(delegated[key], props[key]);
+  const invalid = delegated.buildActivityPool(3, props.lesson);
+  assert.equal(invalid.activities.length, 0);
+  assert.equal(invalid.violations.length, 1, 'Custom entry must still reject an invalid rotation');
+  for (const file of ['components/lesson/LessonEngineCore.tsx', 'components/pattern-peaks/PatternLessonEngine.tsx', 'components/activities/PlaceValueBuilder.tsx']) {
+    const code = ts.transpileModule(fs.readFileSync(file, 'utf8'), { compilerOptions: { module: ts.ModuleKind.ESNext, jsx: ts.JsxEmit.ReactJSX } }).outputText;
+    assert(!code.includes('from "@/data/activities/year2/lessonEngine"'), `${file} must not directly import Number generation at runtime`);
+  }
+} finally { await wrappers.close(); }
+console.log('PASS engine wrappers: default Number generator/policies, custom override, Pattern rotation and callback identity.');

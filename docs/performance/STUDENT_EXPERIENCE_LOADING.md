@@ -268,3 +268,49 @@ established. An unchanged-source `npm --ignore-scripts run build` retry passed
 compilation (29.2 seconds), types and page generation without font/dependency
 changes. Already-passed prebuild audits were not repeated. No browser or hosted
 load measurement was performed.
+
+## Separate Pattern and default engine entry points — 6 December 2026
+
+Moved the existing timed engine implementation to `LessonEngineCore.tsx` with an
+explicit generator and activity-pool builder. `Year2LessonEngine.tsx` remains the
+compatible default entry point, retaining Number's generator, policies and custom
+generator override. Pattern's deferred entry uses its existing generator and the
+shared three-role rotation pool. Rendering, timers, feedback, saved resume state,
+coach review and completion implementation remain in the same shared core.
+Source audits now inspect that implementation; wrapper behaviour has separate
+mounted tests. Legacy public types remain re-exported from the original entry.
+
+A static dependency scan found one additional path through PlaceValueBuilder's
+answer helper into Number generation. Extracted that helper plus its two pure
+number helpers, preserving all three function bodies and the legacy export.
+The renderer imports the small answer module. Scanning 268 reachable static runtime
+modules then found no path from PatternLessonEngine to Number's generator module.
+This source check excludes dynamic imports; the production bundle comparison below
+is the evidence for the actual build result.
+
+Coverage: all 96 Pattern lessons retain the same pool as the legacy path and use
+their own generator for initial, next and restarted turns. Mounted wrappers preserve
+callback identity, default/custom generator choice and invalid-rotation rejection.
+The existing real React completion-flow test passes through the public Number
+wrapper, with coach review before completion and a single completion notification.
+Number MAB checks passed 10,800 questions (200 MAB cases). All 31 critical checks,
+standalone types, QA lint and targeted test lint passed. Targeted application lint
+has no errors and retains one existing effect-dependency warning from the moved
+engine. No migration, database, permission, curriculum or production-data change.
+
+Full `npm run build` passed release audits, compilation (92 seconds), Next types
+and page generation. Before/after evidence is in
+`pattern-engine-split-2026-12-06.json`, using the successful pre-change `4a501dab`
+build and the completed split build. File lists are deduplicated per boundary.
+
+| Pattern client references | Before | After | Reduction |
+| --- | ---: | ---: | ---: |
+| Shell raw bytes | 1,117,710 | 1,117,718 | effectively unchanged |
+| Shell + engine raw bytes | 3,678,099 | 3,050,362 | 17.1% |
+| Shell + engine estimated gzip bytes | 984,430 | 855,841 | 13.1% |
+| Additional engine estimated gzip bytes | 689,970 | 561,382 | 18.6% |
+
+The additional engine estimate drops from 673.8 to 548.2 KiB. These are manifest
+references, not complete browser transfers; shared cache state, media, CSS and
+later imports are excluded. No browser Start-to-first-question, frame-time or
+hosted concurrency result was measured. Keep the 10,000-user acceptance gate open.

@@ -99,7 +99,7 @@ for(const kind of ['lesson','quiz']){
   for(let w=1;w<=(kind==='quiz'?11:12);w++)assert.equal((await route(request('number',w))).type,kind==='lesson'?'SharedLessonPage':'SharedQuizPage');
  }
 }
-const engine=fs.readFileSync('components/lesson/Year2LessonEngine.tsx','utf8');
+const engine=fs.readFileSync('components/lesson/LessonEngineCore.tsx','utf8');
 assert.ok(!engine.includes('buildInitialTurn(lesson, activities);'),'Restart must not revert to the default generator');
 const lessonPage=fs.readFileSync('app/lesson/page.tsx','utf8');
 assert.ok(lessonPage.includes('isQuestionCompatible={number7QuestionCompatible}'),'Resume must reject older or foreign question snapshots');

@@ -187,7 +187,7 @@ assert.equal(posttest.length, 20, "Level 2 production Post-Test must contain 20 
 assert([...pretest, ...posttest].every((item) => item.strand === "Number and Algebra"), "A Level 2 assessment contains out-of-realm content.");
 assert.equal(ASSESSMENT_THRESHOLDS.posttestPassPercent, 85, "Level 2 Post-Test threshold changed from 85%.");
 
-const engineSource = fs.readFileSync(path.join(process.cwd(), "components/lesson/Year2LessonEngine.tsx"), "utf8");
+const engineSource = fs.readFileSync(path.join(process.cwd(), "components/lesson/LessonEngineCore.tsx"), "utf8");
 const globalStyles = fs.readFileSync(path.join(process.cwd(), "app/globals.css"), "utf8");
 const assessmentSource = fs.readFileSync(path.join(process.cwd(), "components/assessment/NumberNexusYear2AssessmentVisual.tsx"), "utf8");
 const sessionSource = fs.readFileSync(path.join(process.cwd(), "app/session/page.tsx"), "utf8");

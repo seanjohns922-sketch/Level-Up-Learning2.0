@@ -201,3 +201,9 @@ export function getLessonQuestionFingerprint(
     keyNumbers,
   };
 }
+
+/** The shared three-role contract used by custom-generator lesson paths. */
+export function buildRotatingLessonActivityPool(lesson: Lesson) {
+  const violations = validateLessonRotationStructure(lesson);
+  return { activities: violations.length === 0 ? [...(lesson.activities ?? [])] : [], violations };
+}

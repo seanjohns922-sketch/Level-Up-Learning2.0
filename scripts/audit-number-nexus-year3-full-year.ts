@@ -148,7 +148,7 @@ for (const form of ["A", "B"] as const) {
 }
 
 const sessionSource = fs.readFileSync(path.join(process.cwd(), "app/session/page.tsx"), "utf8");
-const engineSource = fs.readFileSync(path.join(process.cwd(), "components/lesson/Year2LessonEngine.tsx"), "utf8");
+const engineSource = fs.readFileSync(path.join(process.cwd(), "components/lesson/LessonEngineCore.tsx"), "utf8");
 const globalStyles = fs.readFileSync(path.join(process.cwd(), "app/globals.css"), "utf8");
 const assessmentShellSource = fs.readFileSync(path.join(process.cwd(), "components/assessment/AssessmentShell.tsx"), "utf8");
 const assessmentQuestionSource = fs.readFileSync(path.join(process.cwd(), "components/assessment/AssessmentQuestionCard.tsx"), "utf8");

@@ -1,4 +1,6 @@
-import { getLevelForLesson, buildViolation, validateLessonRotationStructure } from './lesson-runtime';
+import { digitForPlace, derivePlaceValueBuilderAnswer } from './place-value-answer';
+export { derivePlaceValueBuilderAnswer } from './place-value-answer';
+import { getLevelForLesson, buildViolation, validateLessonRotationStructure, buildRotatingLessonActivityPool } from './lesson-runtime';
 export { getLevelForLesson, getLessonQuestionFingerprint } from './lesson-runtime';
 export type { LessonQuestionFingerprint } from './lesson-runtime';
 import type { Lesson } from "@/data/programs/year1";
@@ -5900,15 +5902,6 @@ function uniqueNumberOptions(answer: number, spread = 12) {
   return shuffle(Array.from(values)).map(String);
 }
 
-function digitForPlace(value: number, place: PlaceValueName) {
-  if (place === "hundred_thousands") return Math.floor(value / 100000) % 10;
-  if (place === "ten_thousands") return Math.floor(value / 10000) % 10;
-  if (place === "thousands") return Math.floor(value / 1000) % 10;
-  if (place === "hundreds") return Math.floor(value / 100) % 10;
-  if (place === "tens") return Math.floor(value / 10) % 10;
-  return value % 10;
-}
-
 function placeLabel(place: PlaceValueName) {
   if (place === "hundred_thousands") return "hundred thousands";
   if (place === "ten_thousands") return "ten thousands";
@@ -5977,46 +5970,6 @@ function formatPartitionComponents(parts: Array<number | undefined>) {
   return parts
     .filter((part): part is number => typeof part === "number" && part > 0)
     .join(" + ");
-}
-
-function placeMultiplier(place: PlaceValueName) {
-  if (place === "hundred_thousands") return 100000;
-  if (place === "ten_thousands") return 10000;
-  if (place === "thousands") return 1000;
-  if (place === "hundreds") return 100;
-  if (place === "tens") return 10;
-  return 1;
-}
-
-export function derivePlaceValueBuilderAnswer(question: Pick<PlaceValueBuilderQuestion, "targetNumber" | "mode" | "place" | "hundredThousands" | "tenThousands" | "thousands" | "hundreds" | "tens" | "ones">) {
-  if (question.mode === "identify_number") {
-    return question.targetNumber;
-  }
-
-  const place = question.place ?? "ones";
-  const visibleCount =
-    place === "hundred_thousands"
-      ? question.hundredThousands
-      : place === "ten_thousands"
-      ? question.tenThousands
-      : place === "thousands"
-      ? question.thousands
-      : place === "hundreds"
-      ? question.hundreds
-      : place === "tens"
-      ? question.tens
-      : question.ones;
-
-  // Missing blocks are null in the visual, not zero in the number.
-  const count = visibleCount ?? (question.mode === "missing_mab_part"
-    ? digitForPlace(question.targetNumber, place)
-    : 0);
-
-  if (question.mode === "identify_place") {
-    return count;
-  }
-
-  return count * placeMultiplier(place);
 }
 
 export function missingMabPrompt(target: number, place: PlaceValueName) {
@@ -26525,17 +26478,16 @@ export function buildLessonActivityPool(
   activities: LessonActivity[];
   violations: Year2PolicyViolation[];
 } {
-  const activities = lesson.activities ?? [];
-  const pool: LessonActivity[] = [];
-  const violations: Year2PolicyViolation[] = validateLessonRotationStructure(lesson);
-
   // Pattern Peaks supplies its own ACARA-aligned generator. Keep the shared
   // three-role rotation contract, but do not apply Number Nexus week policies
   // to algebra lessons that happen to share the same year/week coordinates.
   if (lesson.id.includes("-algebra-") || /^y7-w(?:[1-9]|1[0-2])-l[1-3]$/.test(lesson.id)) {
-    return { activities: violations.length === 0 ? [...activities] : [], violations };
+    return buildRotatingLessonActivityPool(lesson);
   }
 
+  const activities = lesson.activities ?? [];
+  const pool: LessonActivity[] = [];
+  const violations: Year2PolicyViolation[] = validateLessonRotationStructure(lesson);
   for (const activity of activities) {
     const validation = validateLessonActivityIntentForLevel(level, lesson, activity);
     if (validation.valid) {

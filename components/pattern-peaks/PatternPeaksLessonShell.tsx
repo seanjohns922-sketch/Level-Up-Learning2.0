@@ -17,8 +17,8 @@ import { restoreStudentStateFromServer, saveRealmLessonAttempt } from "@/lib/stu
 import type { LessonPerformanceSummary } from "@/components/lesson/Year2LessonEngine";
 
 // The intro and guide do not need the timed lesson engine.
-const Year2LessonEngine = dynamic(
-  () => import("@/components/lesson/Year2LessonEngine").then((module) => module.Year2LessonEngine),
+const PatternLessonEngine = dynamic(
+  () => import("@/components/pattern-peaks/PatternLessonEngine").then((module) => module.PatternLessonEngine),
   { loading: () => <div role="status" className="grid min-h-40 place-items-center p-6">Preparing your lesson…</div> },
 );
 
@@ -132,7 +132,7 @@ export default function PatternPeaksLessonShell({
             demoMode={previewMode}
             onBack={back}
           >
-            <Year2LessonEngine
+            <PatternLessonEngine
               lesson={lesson}
               onTimedComplete={completeLesson}
               onExit={completeLesson}

@@ -1,0 +1,181 @@
+{
+  "baselineCommit": "4a501dab",
+  "before": {
+    "realm": "pattern-peaks",
+    "route": "/pattern-peaks/lesson/[level]/[week]/[lesson]/page",
+    "buildId": "lE1t3ZmeHoxIqHHQLDL3A",
+    "shellReferencedBytes": 1117710,
+    "shellAndEngineBytes": 3678099,
+    "shellReferencedGzipBytes": 294460,
+    "shellAndEngineGzipBytes": 984430,
+    "incrementalEngineBytes": 2560389,
+    "incrementalEngineGzipBytes": 689970,
+    "largestReferencedChunks": [
+      {
+        "file": "static/chunks/3670-805c21db170a13ee.js",
+        "bytes": 742705,
+        "gzipBytes": 151860
+      },
+      {
+        "file": "static/chunks/6185-d61325b6ffbc6a3b.js",
+        "bytes": 403809,
+        "gzipBytes": 118446
+      },
+      {
+        "file": "static/chunks/9127-52a667b0d04e6dff.js",
+        "bytes": 478603,
+        "gzipBytes": 112961
+      },
+      {
+        "file": "static/chunks/7915-1b5244a4619fc2c9.js",
+        "bytes": 197123,
+        "gzipBytes": 64122
+      },
+      {
+        "file": "static/chunks/4345-a7986400a5f14708.js",
+        "bytes": 185351,
+        "gzipBytes": 63254
+      }
+    ],
+    "files": [
+      "static/chunks/6001-f56e64016a941f86.js",
+      "static/chunks/8921-75fa8659d2e2dce7.js",
+      "static/chunks/4078-e544cfccac2b609a.js",
+      "static/chunks/6076-1aacbdfaa3c71fb6.js",
+      "static/chunks/1936-7cdd9431cb537a4e.js",
+      "static/chunks/1566-33c7b2165dda8601.js",
+      "static/chunks/9954-a11d6dcc7dc81017.js",
+      "static/chunks/7530-c151d6b8db928f5f.js",
+      "static/chunks/2193-07af6ed5bd3866d9.js",
+      "static/chunks/2120-45781d8dffc2b8a2.js",
+      "static/chunks/537-7c42fc2f18e89533.js",
+      "static/chunks/2899-d53d9e00285f59e3.js",
+      "static/chunks/3221-7087f4b845c4e358.js",
+      "static/chunks/9127-52a667b0d04e6dff.js",
+      "static/chunks/9967-298dc4bc844f1365.js",
+      "static/chunks/4263-72398e7bafdebfde.js",
+      "static/chunks/app/pattern-peaks/lesson/%5Blevel%5D/%5Bweek%5D/%5Blesson%5D/page-1d6edc6d25499b85.js"
+    ],
+    "deferredEngineFiles": [
+      "static/css/9e9bd08e0c43aedf.css",
+      "static/css/7a3b5b3ff0eb81aa.css",
+      "static/css/e6a044140f151a07.css",
+      "static/chunks/3610-39d72372d1f5c69d.js",
+      "static/chunks/2714.76e01be57bebc690.js",
+      "static/chunks/3487-a8a4f8dce2074775.js",
+      "static/chunks/6014-803539517ab1890b.js",
+      "static/chunks/2865-540b0bbeb399a37d.js",
+      "static/chunks/3968-1b3f75183c97c37d.js",
+      "static/chunks/2869-c418f97286ac7c83.js",
+      "static/chunks/6219-c7ed9d8a675cd8dc.js",
+      "static/chunks/9641-8944b4bc30904aa1.js",
+      "static/chunks/1479-a938dfc3a045afd2.js",
+      "static/chunks/8151-8e910d31e0f4a55d.js",
+      "static/chunks/6373-0c9850acf294bb4d.js",
+      "static/chunks/1909-5f82a1c303cd3f64.js",
+      "static/chunks/5714-8a375b2c4cca215a.js",
+      "static/chunks/5035-2a6df75b41657db2.js",
+      "static/chunks/6311-931d8e01541f3932.js",
+      "static/chunks/8919-074e63b62d9c982f.js",
+      "static/chunks/247-5fc4508b01c3e302.js",
+      "static/chunks/720-791402cb64133d88.js",
+      "static/chunks/7915-1b5244a4619fc2c9.js",
+      "static/chunks/6107.c9d6d5edc52ef026.js",
+      "static/chunks/3670-805c21db170a13ee.js",
+      "static/chunks/6185-d61325b6ffbc6a3b.js",
+      "static/chunks/4345-a7986400a5f14708.js",
+      "static/chunks/7907.b5bbb6a69c6a5b7e.js"
+    ],
+    "note": "Client-boundary manifest JS references, not all route dependencies or measured browser transfers/timings. Gzip is estimated per file; incremental engine sizes exclude shell-shared chunks. Media, CSS, hydration and later imports are excluded."
+  },
+  "after": {
+    "realm": "pattern-peaks",
+    "route": "/pattern-peaks/lesson/[level]/[week]/[lesson]/page",
+    "buildId": "C1Q05TxCSS8PFaCXMqoSF",
+    "shellReferencedBytes": 1117718,
+    "shellAndEngineBytes": 3050362,
+    "shellReferencedGzipBytes": 294459,
+    "shellAndEngineGzipBytes": 855841,
+    "incrementalEngineBytes": 1932644,
+    "incrementalEngineGzipBytes": 561382,
+    "largestReferencedChunks": [
+      {
+        "file": "static/chunks/6185-d61325b6ffbc6a3b.js",
+        "bytes": 403809,
+        "gzipBytes": 118446
+      },
+      {
+        "file": "static/chunks/9127-52a667b0d04e6dff.js",
+        "bytes": 478603,
+        "gzipBytes": 112961
+      },
+      {
+        "file": "static/chunks/7915-1b5244a4619fc2c9.js",
+        "bytes": 197123,
+        "gzipBytes": 64122
+      },
+      {
+        "file": "static/chunks/4345-a7986400a5f14708.js",
+        "bytes": 185351,
+        "gzipBytes": 63254
+      },
+      {
+        "file": "static/chunks/8921-75fa8659d2e2dce7.js",
+        "bytes": 195596,
+        "gzipBytes": 51494
+      }
+    ],
+    "files": [
+      "static/chunks/6001-f56e64016a941f86.js",
+      "static/chunks/8921-75fa8659d2e2dce7.js",
+      "static/chunks/4078-e544cfccac2b609a.js",
+      "static/chunks/6076-1aacbdfaa3c71fb6.js",
+      "static/chunks/1936-7cdd9431cb537a4e.js",
+      "static/chunks/1566-33c7b2165dda8601.js",
+      "static/chunks/9954-a11d6dcc7dc81017.js",
+      "static/chunks/7530-c151d6b8db928f5f.js",
+      "static/chunks/2193-07af6ed5bd3866d9.js",
+      "static/chunks/2120-45781d8dffc2b8a2.js",
+      "static/chunks/537-7c42fc2f18e89533.js",
+      "static/chunks/2899-d53d9e00285f59e3.js",
+      "static/chunks/3221-7087f4b845c4e358.js",
+      "static/chunks/9127-52a667b0d04e6dff.js",
+      "static/chunks/9967-298dc4bc844f1365.js",
+      "static/chunks/4263-72398e7bafdebfde.js",
+      "static/chunks/app/pattern-peaks/lesson/%5Blevel%5D/%5Bweek%5D/%5Blesson%5D/page-c3dbcbd6ca40aafb.js"
+    ],
+    "deferredEngineFiles": [
+      "static/css/9e403c4aa79cc02b.css",
+      "static/css/7a3b5b3ff0eb81aa.css",
+      "static/css/e6a044140f151a07.css",
+      "static/chunks/3610-39d72372d1f5c69d.js",
+      "static/chunks/2714.76e01be57bebc690.js",
+      "static/chunks/3487-a8a4f8dce2074775.js",
+      "static/chunks/6014-803539517ab1890b.js",
+      "static/chunks/2865-540b0bbeb399a37d.js",
+      "static/chunks/3968-1b3f75183c97c37d.js",
+      "static/chunks/2869-c418f97286ac7c83.js",
+      "static/chunks/6219-c7ed9d8a675cd8dc.js",
+      "static/chunks/9641-8944b4bc30904aa1.js",
+      "static/chunks/1479-a938dfc3a045afd2.js",
+      "static/chunks/8151-8e910d31e0f4a55d.js",
+      "static/chunks/6373-0c9850acf294bb4d.js",
+      "static/chunks/1909-5f82a1c303cd3f64.js",
+      "static/chunks/5714-8a375b2c4cca215a.js",
+      "static/chunks/5035-2a6df75b41657db2.js",
+      "static/chunks/6311-931d8e01541f3932.js",
+      "static/chunks/8919-074e63b62d9c982f.js",
+      "static/chunks/247-5fc4508b01c3e302.js",
+      "static/chunks/720-791402cb64133d88.js",
+      "static/chunks/7915-1b5244a4619fc2c9.js",
+      "static/chunks/6107.c9d6d5edc52ef026.js",
+      "static/chunks/6185-d61325b6ffbc6a3b.js",
+      "static/chunks/3861-1d45d65a2cced4ad.js",
+      "static/chunks/4345-a7986400a5f14708.js",
+      "static/chunks/7576.4af8107a026c50f4.js",
+      "static/chunks/4561.16b61b644c8db2e8.js"
+    ],
+    "note": "Client-boundary manifest JS references, not all route dependencies or measured browser transfers/timings. Gzip is estimated per file; incremental engine sizes exclude shell-shared chunks. Media, CSS, hydration and later imports are excluded."
+  },
+  "caveat": "Manifest reference sizes and estimated gzip, not observed browser transfer or timing."
+}
