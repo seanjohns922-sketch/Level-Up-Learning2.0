@@ -88,7 +88,7 @@ export default function PostTestTransition({ year, realmId }: { year: string; re
                 </li>
                 <li className="flex items-center gap-2">
                   <span className="text-primary">•</span>
-                  Score 85% or higher to unlock your Legend
+                  Score 85% or higher to unlock your RELIQ card
                 </li>
                 <li className="flex items-center gap-2">
                   <span className="text-primary">•</span>

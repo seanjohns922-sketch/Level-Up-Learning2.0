@@ -6,7 +6,7 @@ import { PostTestNotYet, postTestNotYetMessage } from "@/components/assessment/P
 import type { RealmLessonThemeId } from "@/components/lesson/RealmLessonHome";
 import { Suspense, useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ArrowLeft } from "lucide-react";
+import { BookOpen, Library, Map as MapIcon } from "lucide-react";
 import { getLegendForYear, normalizeLegendRealmId, type LegendRealmId } from "@/data/legends";
 import { isPlacementComplete, readProgress, ACTIVE_STUDENT_KEY, type ProgressRealmScope, type StudentProgress } from "@/data/progress";
 import { restoreStudentStateFromServer, StudentRestoreSupersededError, type StudentProgressSnapshotRow } from "@/lib/student-progress-sync";
@@ -19,14 +19,14 @@ import { getProgramWeeks, normalizeWeekList } from "@/lib/program-progress";
 import { nextLevelAfter } from "@/lib/next-level";
 import { formatStudentLevelLabel } from "@/lib/studentLevelLabel";
 import { resolveRealmEntryRoute } from "@/lib/realm-entry";
-import { getRealmTheme, type RealmTheme } from "@/lib/useRealmTheme";
 import MistakeReviewPanel from "@/components/review/MistakeReviewPanel";
 import { loadAssessmentReviewItems } from "@/lib/assessment-review-state";
 import { buildLessonRoute } from "@/lib/lesson-routing";
 import { ASSESSMENT_THRESHOLDS } from "@/lib/assessment-rules";
 import { isDemoPreviewMode } from "@/lib/demo-mode";
 import { getWorld3DReturnPathForPosttest, realmWeekGateHref } from "@/lib/world3d/return-context";
-import ReadAloudBtn from "@/components/ReadAloudBtn";
+import AssessmentFinish from "@/components/assessment/AssessmentFinish";
+import type { FinishAction } from "@/components/finish/FinishParts";
 const POSTTEST_PASS_THRESHOLD = ASSESSMENT_THRESHOLDS.posttestPassPercent;
 const PRETEST_PASS_THRESHOLD = ASSESSMENT_THRESHOLDS.pretestPassPercent;
 
@@ -76,42 +76,6 @@ function getLegendIdsBeforeYear(year: string, realmId: LegendRealmId) {
   const yearIndex = YEAR_SEQUENCE.indexOf(year as (typeof YEAR_SEQUENCE)[number]);
   if (yearIndex <= 0) return [];
   return YEAR_SEQUENCE.slice(0, yearIndex).map((label) => getLegendForYear(label, realmId).id);
-}
-
-function getStrandBadgeClass(strand?: string) {
-  switch (strand) {
-    case "Measurement":
-    case "measurement":
-      return "bg-amber-500/15 text-amber-300 border-amber-400/30";
-    case "fractions":
-      return "bg-violet-500/15 text-violet-300 border-violet-400/30";
-    case "patterns":
-      return "bg-sky-500/15 text-sky-300 border-sky-400/30";
-    case "multiplication_division":
-      return "bg-emerald-500/15 text-emerald-300 border-emerald-400/30";
-    case "addition_subtraction":
-      return "bg-amber-500/15 text-amber-300 border-amber-400/30";
-    default:
-      return "bg-teal-500/15 text-teal-300 border-teal-400/30";
-  }
-}
-
-function getStrandLabel(strand?: string) {
-  switch (strand) {
-    case "Measurement":
-    case "measurement":
-      return "Measurement";
-    case "fractions":
-      return "Fractions";
-    case "patterns":
-      return "Patterns";
-    case "multiplication_division":
-      return "Multiplication & Division";
-    case "addition_subtraction":
-      return "Addition & Subtraction";
-    default:
-      return "Number";
-  }
 }
 
 function accuracyForSkill(item: { correctCount: number; total: number }) {
@@ -175,112 +139,6 @@ function ResultsInBrowser() {
   return useInBrowser() ? <ResultsPage /> : RESULTS_LOADING;
 }
 
-/* ── animated circular progress ring ── */
-function ScoreRing({ percent, passed, theme }: { percent: number; passed: boolean; theme: RealmTheme }) {
-  const [animatedPercent, setAnimatedPercent] = useState(0);
-  const radius = 80;
-  const stroke = 10;
-  const circumference = 2 * Math.PI * radius;
-  const offset = circumference - (animatedPercent / 100) * circumference;
-
-  useEffect(() => {
-    const timer = setTimeout(() => setAnimatedPercent(percent), 200);
-    return () => clearTimeout(timer);
-  }, [percent]);
-
-  const ringColor = passed ? theme.passRing : "rgb(251 191 36)";
-  const ringGlow = passed ? theme.passRingGlow : "rgb(245 158 11)";
-
-  return (
-    <div className="relative flex items-center justify-center my-8">
-      <div
-        className="absolute w-56 h-56 rounded-full blur-3xl opacity-40"
-        style={{ background: ringGlow }}
-      />
-      <svg width="220" height="220" className="relative z-10 -rotate-90">
-        <circle
-          cx="110" cy="110" r={radius}
-          fill="none"
-          stroke="rgba(148, 163, 184, 0.15)"
-          strokeWidth={stroke}
-        />
-        <circle
-          cx="110" cy="110" r={radius}
-          fill="none"
-          stroke={ringColor}
-          strokeWidth={stroke}
-          strokeLinecap="round"
-          strokeDasharray={circumference}
-          strokeDashoffset={offset}
-          style={{
-            transition: "stroke-dashoffset 1.4s cubic-bezier(0.4,0,0.2,1)",
-            filter: `drop-shadow(0 0 12px ${ringColor})`,
-          }}
-        />
-      </svg>
-      <div className="absolute z-20 text-center">
-        <div className="text-6xl font-extrabold font-display tracking-tight" style={{ color: ringColor }}>
-          {percent}%
-        </div>
-        <div className="text-[10px] font-bold text-slate-400 uppercase tracking-[0.3em] mt-2">
-          Score
-        </div>
-      </div>
-    </div>
-  );
-}
-
-/* ── decorative floating shapes (deterministic to avoid hydration mismatch) ── */
-const SHAPES = [
-  { w: 32, h: 28, l: 12, t: 15, dur: 4.2, del: 0.3 },
-  { w: 48, h: 44, l: 78, t: 8, dur: 5.1, del: 1.2 },
-  { w: 24, h: 36, l: 45, t: 62, dur: 3.8, del: 0.7 },
-  { w: 40, h: 30, l: 88, t: 35, dur: 6.0, del: 1.6 },
-  { w: 28, h: 42, l: 22, t: 80, dur: 4.5, del: 0.5 },
-  { w: 52, h: 38, l: 60, t: 50, dur: 5.5, del: 1.0 },
-  { w: 36, h: 46, l: 35, t: 25, dur: 3.5, del: 1.4 },
-  { w: 44, h: 34, l: 70, t: 72, dur: 6.5, del: 0.9 },
-];
-
-function FloatingShapes({ theme }: { theme: RealmTheme }) {
-  const shapeColors = theme.isMeasurement
-    ? ["#d6b86c", "#a78bfa"]
-    : ["rgb(45 212 191)", "rgb(16 185 129)"];
-  return (
-    <div className="absolute inset-0 overflow-hidden pointer-events-none">
-      {/* ambient radial glows */}
-      <div className="absolute -top-32 -left-32 w-[28rem] h-[28rem] rounded-full blur-[120px]" style={{ background: theme.haloA }} />
-      <div className="absolute -bottom-32 -right-32 w-[28rem] h-[28rem] rounded-full blur-[120px]" style={{ background: theme.haloB }} />
-      <div className="absolute top-1/3 left-1/2 -translate-x-1/2 w-[22rem] h-[22rem] rounded-full blur-[100px]" style={{ background: theme.haloC }} />
-      {/* grid texture */}
-      <div
-        className="absolute inset-0 opacity-[0.04]"
-        style={{
-          backgroundImage:
-            "linear-gradient(rgba(255,255,255,1) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,1) 1px, transparent 1px)",
-          backgroundSize: "48px 48px",
-        }}
-      />
-      {SHAPES.map((s, i) => (
-        <div
-          key={i}
-          className="absolute rounded-full opacity-20"
-          style={{
-            width: `${s.w}px`,
-            height: `${s.h}px`,
-            background: shapeColors[i % shapeColors.length],
-            filter: "blur(8px)",
-            left: `${s.l}%`,
-            top: `${s.t}%`,
-            animation: `floatShape ${s.dur}s ease-in-out infinite alternate`,
-            animationDelay: `${s.del}s`,
-          }}
-        />
-      ))}
-    </div>
-  );
-}
-
 function ResultsPage() {
   const router = useRouter();
   const sp = useSearchParams();
@@ -290,7 +148,6 @@ function ResultsPage() {
   const progressRealmId =
     (realmId === "measurement" ? "measurement" : realmId === "space" ? "space" : realmId === "statistics" ? "statistics" : realmId === "pattern" ? "pattern" : realmId === "chance" ? "chance" : "number") as ProgressRealmScope;
   const legendRealmId = normalizeLegendRealmId(realmId);
-  const theme = getRealmTheme(realmId);
   const realmParam = realmId ? `&realm_id=${encodeURIComponent(realmId)}` : "";
   const studentLevelLabel = formatStudentLevelLabel(year);
   const queryScore = Number(sp.get("score") ?? "0");
@@ -392,15 +249,6 @@ function ResultsPage() {
     [...skillGrowth]
       .sort((a, b) => a.postAccuracy - b.postAccuracy || a.improvement - b.improvement)
       .find((item) => item.postAccuracy < 100) ?? null;
-  const growthPercentagePoints =
-    storedPretestProfile && storedPosttestProfile
-      ? storedPosttestProfile.percentage - storedPretestProfile.percentage
-      : null;
-  const growthCorrectCount =
-    storedPretestProfile && storedPosttestProfile
-      ? storedPosttestProfile.score - storedPretestProfile.score
-      : null;
-
   const initialProgress = canonicalProgress;
   const [unlockDismissed, setUnlockDismissed] = useState(false);
   const unlockTargets = (() => {
@@ -475,16 +323,16 @@ function ResultsPage() {
         : { detail: "Back to your realm", go: goHome }
       : { detail: `Week ${assignedStartWeek} · Lesson 1`, go: goProgram };
 
-  // Icon + message based on score (no emojis)
+  // The headline and line under it, by result.
   const getMessage = () => {
-    if (baselineOnly) return { icon: "play", title: "Starting Point Recorded", sub: "Your first score is saved. Start your Ground program and see what you learn." };
-    if (passed) return { icon: "star", title: isPostTest ? "Level Mastered" : "Pre-Test Passed", sub: isPostTest ? "You've proven your skills — collect your Legend." : "Strong result — moving to the next level." };
+    if (baselineOnly) return { title: "Starting Point Recorded", sub: "Your first score is saved. Start your Ground program and see what you learn." };
+    if (passed) return { title: isPostTest ? "Level Mastered" : "Pre-Test Passed", sub: isPostTest ? `You've proven your skills. Your RELIQ card is yours${openedLevelLabel ? ` and ${openedLevelLabel} is open` : ""}.` : nextStudentLevelLabel ? `Strong result. You can skip ${studentLevelLabel} and try ${nextStudentLevelLabel}.` : "Strong result. Every RELIQ card is ready to collect." };
     if (isPostTest) {
       const notYet = postTestNotYetMessage(score, total, scorePercent);
-      return { icon: "arrow", title: notYet.title, sub: notYet.sub };
+      return { title: notYet.title, sub: notYet.sub };
     }
-    if (scorePercent >= 70) return { icon: "arrow", title: "Nearly There", sub: "Strong attempt. Your personalised program will close the gap." };
-    return { icon: "play", title: "Program Assigned", sub: "Your learning path is ready — work through it week by week." };
+    if (scorePercent >= 70) return { title: "Nearly There", sub: "Strong attempt. Your personalised program will close the gap." };
+    return { title: "Program Assigned", sub: "Your learning path is ready — work through it week by week." };
   };
   const msg = getMessage();
   const topStrengths = storedPosttestProfile?.strengths?.slice(0, 3) ?? [];
@@ -508,15 +356,30 @@ function ResultsPage() {
           : progressRealmId === "chance"
             ? "Chance Hollow"
         : "Number Nexus";
-  const resultActions = passed
+  const levelNumber = year === "Prep" ? 0 : Number.parseInt(year.replace(/\D/g, ""), 10) || 1;
+  const finishCopy = baselineOnly
+    ? { kicker: "STARTING POINT", title: "Your path is ready!" }
+    : passed
+      ? isPostTest || passedByProgram
+        ? { kicker: isPostTest ? "POST-TEST PASSED" : "PROGRAM COMPLETE", title: `${studentLevelLabel} mastered!` }
+        : { kicker: "PRE-TEST PASSED", title: levelNumber <= 2 ? "You know this!" : `${studentLevelLabel} mastered!` }
+      : { kicker: `${studentLevelLabel.toUpperCase()} PRE-TEST`, title: scorePercent >= 70 ? "Nearly there!" : "Your path is ready!" };
+  const reliqsAction: FinishAction = { label: "My RELIQS", icon: Library, onClick: goLegends };
+  const backAction: FinishAction = { label: "Back to your realm", onClick: goHome };
+  const reviewAction: FinishAction | null = assessmentReviewItems.length > 0 ? { label: "My answers", icon: BookOpen, onClick: () => setShowAssessmentReview(true) } : null;
+  const finishActions: { primary: FinishAction; secondary: FinishAction[] } = passed
     ? isPostTest || passedByProgram
-      ? `You can choose View My RELIQS${openedLevelLabel ? `, Start ${openedLevelLabel},` : ""} or Go to Levels.`
-      : nextYear
-        ? `You can choose Start ${formatStudentLevelLabel(nextYear)} Pre-Test or Go to Levels.`
-        : "You can choose Enter the Tower or Go to Levels."
-    : isPostTest
-      ? `You can choose ${assignedReviewWeek ? `Start Week ${assignedReviewWeek}, ` : ""}Practise weak areas${assessmentReviewItems.length > 0 ? ", Review my answers" : ""}, Retry post-test, or Back to realm.`
-      : `You can choose ${requiresFullPathway ? "Start Full Pathway" : `Start Required Pathway at Week ${assignedStartWeek}`} or Go to Levels.`;
+      ? openedLevelLabel
+        ? { primary: { label: `Start ${openedLevelLabel}`, detail: "Week 1 · Lesson 1", onClick: goNextLevel }, secondary: [reliqsAction, backAction] }
+        : { primary: reliqsAction, secondary: [backAction] }
+      : nextStudentLevelLabel
+        ? { primary: { label: `${nextStudentLevelLabel} pre-test`, detail: "Show what you know", onClick: goNextPretest }, secondary: [reliqsAction, backAction] }
+        : { primary: backAction, secondary: [reliqsAction] }
+    : {
+        primary: { label: requiresFullPathway ? "Start the full pathway" : `Start Week ${assignedStartWeek}`, detail: `Go to the Week ${assignedStartWeek} gate`, icon: MapIcon, onClick: goProgram },
+        secondary: reviewAction ? [reviewAction, backAction] : [backAction],
+      };
+  const resultActions = `You can choose ${[finishActions.primary, ...finishActions.secondary].map((action) => action.label).join(", or ")}.`;
   const nextSteps = isPostTest && !passed
     ? [
         assignedReviewWeek ? `Start with Week ${assignedReviewWeek}.` : "Replay the weeks you found tricky.",
@@ -527,7 +390,7 @@ function ResultsPage() {
     : [
         "Complete 3 lessons every week.",
         "Complete 1 quiz to test your skills.",
-        "Legends unlock with mastery.",
+        "RELIQ cards unlock with mastery.",
       ];
   const resultsSpeech = [
     `${msg.title}. ${msg.sub}`,
@@ -536,11 +399,11 @@ function ResultsPage() {
     passed
       ? isPostTest
         ? openedLevelLabel
-          ? `Post-test passed. Your Legend is ready to collect and ${openedLevelLabel} is now open.`
-          : "Post-test passed. Your Legend is ready to collect."
+          ? `Post-test passed. Your RELIQ card is ready to collect and ${openedLevelLabel} is now open.`
+          : "Post-test passed. Your RELIQ card is ready to collect."
         : nextYear
           ? `Pre-test passed. Up next: ${nextStudentLevelLabel}.`
-          : "Final pre-test passed. All Legends are ready to collect."
+          : "Final pre-test passed. All RELIQS are ready to collect."
       : isPostTest
         ? `${POSTTEST_PASS_THRESHOLD} percent is required to pass. Revisit the recommended weeks and retry when ready.`
         : `Your personalised program for ${studentLevelLabel} is ready. ${requiresFullPathway ? "Complete the full pathway." : requiredWeeks.length > 0 ? `Focus on Weeks ${requiredWeeks.join(", ")}.` : "Work through it week by week."}`,
@@ -601,10 +464,8 @@ function ResultsPage() {
     return (
       <PostTestNotYet
         realmId={progressRealmId as RealmLessonThemeId}
-        realmName={realmSpokenName}
         levelLabel={studentLevelLabel}
-        levelNumber={year === "Prep" ? 0 : Number.parseInt(year.replace(/\D/g, ""), 10) || 1}
-        year={year}
+        levelNumber={levelNumber}
         score={score}
         total={total}
         percent={displayPercent}
@@ -630,406 +491,35 @@ function ResultsPage() {
   }
 
   return (
-    <main className="min-h-screen bg-slate-950 flex items-start justify-center p-4 pt-8 relative overflow-y-auto">
-      {showFogCinematic && (
+    <main className="min-h-screen bg-[#0a0b0d]">
+      {showFogCinematic ? (
         <FogClearCinematic progress={getFogProgress()} onDone={() => setFogCinematicDismissed(true)} />
+      ) : (
+        <AssessmentFinish
+          realmId={progressRealmId}
+          levelLabel={studentLevelLabel}
+          kicker={finishCopy.kicker}
+          title={finishCopy.title}
+          line={msg.sub}
+          passed={passed}
+          junior={levelNumber <= 2}
+          score={score}
+          total={total}
+          percent={displayPercent}
+          path={!passed && !isPostTest ? { weeks: requiredWeeks, start: assignedStartWeek } : null}
+          growth={passedByPosttest && storedPretestProfile && storedPosttestProfile ? {
+            from: storedPretestProfile.percentage,
+            to: storedPosttestProfile.percentage,
+            strongest: strongestGrowth?.skillLabel,
+            keepPractising: keepPractising?.skillLabel,
+            note: growthNote ?? undefined,
+          } : null}
+          primary={finishActions.primary}
+          secondary={finishActions.secondary}
+          speech={resultsSpeech}
+          speechKey={`assessment-results-${progressRealmId}-${year}-${isPostTest ? "posttest" : "pretest"}`}
+        />
       )}
-      <FloatingShapes theme={theme} />
-
-        <div
-        className="relative z-10 w-full max-w-lg lg:max-w-4xl"
-        style={{
-          opacity: 1,
-          transform: "translateY(0)",
-          transition: "all 0.6s cubic-bezier(0.4,0,0.2,1)",
-        }}
-      >
-        {/* Hero card */}
-        <div className="bg-slate-900/70 backdrop-blur-xl rounded-3xl shadow-[0_20px_70px_-20px_rgba(0,0,0,0.6)] overflow-hidden border border-white/10 ring-1 ring-white/5">
-          {/* Top gradient band */}
-          <div
-            className="h-1"
-            style={{
-              background: passed
-                ? "linear-gradient(90deg, rgb(20 184 166), rgb(16 185 129), rgb(45 212 191))"
-                : "linear-gradient(90deg, rgb(251 191 36), rgb(245 158 11), rgb(251 146 60))",
-            }}
-          />
-
-          <div className="p-8 pb-6 text-center relative">
-            {/* Icon badge — SVG, no emoji */}
-            <div
-              className="mx-auto mb-4 flex items-center justify-center rounded-full"
-              style={{
-                width: 56,
-                height: 56,
-                background: passed
-                  ? "radial-gradient(circle, rgba(20,184,166,0.2) 0%, rgba(20,184,166,0.05) 100%)"
-                  : "radial-gradient(circle, rgba(251,191,36,0.2) 0%, rgba(251,191,36,0.05) 100%)",
-                border: passed ? "1px solid rgba(45,212,191,0.3)" : "1px solid rgba(251,191,36,0.3)",
-                animation: "bounceIn 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) 0.3s both",
-              }}
-            >
-              {msg.icon === "star" ? (
-                <svg viewBox="0 0 24 24" width="26" height="26" fill="rgb(45 212 191)" stroke="none">
-                  <polygon points="12,2 15.09,8.26 22,9.27 17,14.14 18.18,21.02 12,17.77 5.82,21.02 7,14.14 2,9.27 8.91,8.26" />
-                </svg>
-              ) : msg.icon === "arrow" ? (
-                <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="rgb(251 191 36)" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M12 19V5M5 12l7-7 7 7" />
-                </svg>
-              ) : (
-                <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="rgb(251 191 36)" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                  <polygon points="5,3 19,12 5,21" />
-                </svg>
-              )}
-            </div>
-
-            <div className="mb-1 flex flex-wrap items-center justify-center gap-2">
-              <h1 className="text-3xl font-extrabold font-display text-white tracking-tight">
-                {msg.title}
-              </h1>
-              <ReadAloudBtn
-                text={resultsSpeech}
-                speechKey={`assessment-results-${progressRealmId}-${year}-${isPostTest ? "posttest" : "pretest"}`}
-                label="Read results"
-                className="border-white/20 bg-white/10 text-white hover:bg-white/15"
-              />
-            </div>
-            <p className="text-sm text-slate-400 mb-3">{msg.sub}</p>
-            <div
-              className="inline-flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.25em] px-3 py-1 rounded-full border"
-              style={{
-                color: theme.accentTextSoft,
-                borderColor: theme.borderRing,
-                background: theme.surfaceTint,
-              }}
-            >
-              {studentLevelLabel} • {isPostTest ? "Post-Test" : source === "program_complete" ? "Program" : "Pre-Test"}
-            </div>
-
-            <ScoreRing percent={displayPercent} passed={passed} theme={theme} />
-
-            {/* Score breakdown */}
-            <div className="flex items-center justify-center gap-6 text-sm mb-2">
-              <div className="text-center">
-                <div className="text-2xl font-extrabold text-white">{score}</div>
-                <div className="text-[10px] uppercase tracking-wider text-slate-500 mt-0.5">Correct</div>
-              </div>
-              <div className="w-px h-8 bg-white/10" />
-              <div className="text-center">
-                <div className="text-2xl font-extrabold text-white">{total}</div>
-                <div className="text-[10px] uppercase tracking-wider text-slate-500 mt-0.5">Total</div>
-              </div>
-              <div className="w-px h-8 bg-white/10" />
-              <div className="text-center">
-                <div className="text-2xl font-extrabold" style={{ color: passed ? "rgb(45 212 191)" : "rgb(251 191 36)" }}>
-                  {baselineOnly ? "BASELINE" : passed ? "PASS" : "GROW"}
-                </div>
-                <div className="text-[10px] uppercase tracking-wider text-slate-500 mt-0.5">Status</div>
-              </div>
-            </div>
-          </div>
-
-          {/* Info section — tiles into 2 columns on iPad landscape to cut height */}
-          <div className="px-8 pb-6 pt-4 space-y-3 lg:grid lg:grid-cols-2 lg:gap-3 lg:space-y-0 lg:items-start [&>*]:lg:min-w-0">
-            {passed ? (
-              <div
-                className="rounded-2xl p-4 border"
-                style={{
-                  borderColor: theme.borderRing,
-                  background: theme.isMeasurement
-                    ? "linear-gradient(135deg, rgba(214,184,108,0.12), rgba(167,139,250,0.06))"
-                    : "linear-gradient(135deg, rgba(20,184,166,0.10), rgba(16,185,129,0.05))",
-                }}
-              >
-                <div className="flex items-center gap-2 mb-1.5">
-                  <svg viewBox="0 0 24 24" width="14" height="14" fill={theme.accentText} stroke="none">
-                    <polygon points="12,2 15.09,8.26 22,9.27 17,14.14 18.18,21.02 12,17.77 5.82,21.02 7,14.14 2,9.27 8.91,8.26" />
-                  </svg>
-                  <span className="font-bold text-sm" style={{ color: theme.accentText }}>Legend Unlocked</span>
-                </div>
-                <p className="text-xs text-slate-400 leading-relaxed">
-                  {isPostTest
-                    ? openedLevelLabel
-                      ? `Post-test passed — your Legend is ready to collect and ${openedLevelLabel} is now open.`
-                      : "Post-test passed — your Legend is ready to collect."
-                    : passedByProgram
-                    ? "You completed the 12-week program — your Legend is waiting."
-                    : nextYear
-                    ? `Pre-test passed. Up next: ${nextStudentLevelLabel}.`
-                    : "Final pre-test passed — all Legends are ready to collect."}
-                </p>
-              </div>
-            ) : (
-              <>
-                <div className="rounded-2xl p-4 border border-amber-400/20 bg-gradient-to-br from-amber-500/10 to-orange-500/5">
-                  <div className="flex items-center gap-2 mb-1.5">
-                    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="rgb(252 211 77)" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                      <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z" />
-                      <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z" />
-                    </svg>
-                    <span className="font-bold text-sm text-amber-200">Learning Path Ready</span>
-                  </div>
-                  <p className="text-xs text-slate-400 leading-relaxed">
-                    You scored {scorePercent}% — your personalised program for {studentLevelLabel} is set up and ready to begin.
-                  </p>
-                  {requiredWeeks.length > 0 ? (
-                    <p className="mt-2 text-xs text-slate-400 leading-relaxed">
-                      {requiresFullPathway
-                        ? `Complete the full ${allProgramWeeks.length}-week pathway.`
-                        : `Focus on Weeks ${requiredWeeks.join(", ")} to reach mastery.`}
-                    </p>
-                  ) : null}
-                </div>
-                {unlockTargets.length > 0 && (
-                  <div
-                    className="rounded-2xl p-4 border"
-                    style={{
-                      borderColor: theme.borderRing,
-                      background: theme.isMeasurement
-                        ? "linear-gradient(135deg, rgba(214,184,108,0.12), rgba(167,139,250,0.06))"
-                        : "linear-gradient(135deg, rgba(20,184,166,0.10), rgba(16,185,129,0.05))",
-                    }}
-                  >
-                    <div className="flex items-center gap-2 mb-1.5">
-                      <svg viewBox="0 0 24 24" width="14" height="14" fill={theme.accentText} stroke="none">
-                        <polygon points="12,2 15.09,8.26 22,9.27 17,14.14 18.18,21.02 12,17.77 5.82,21.02 7,14.14 2,9.27 8.91,8.26" />
-                      </svg>
-                      <span className="font-bold text-sm" style={{ color: theme.accentText }}>Legends Unlocked</span>
-                    </div>
-                    <p className="text-xs text-slate-400 leading-relaxed">
-                      All {realmSpokenName} RELIQS from{" "}
-                      {formatStudentLevelLabel(YEAR_SEQUENCE[0])}{" "}
-                      to{" "}
-                      {formatStudentLevelLabel(
-                        YEAR_SEQUENCE[Math.max(0, YEAR_SEQUENCE.indexOf(year as (typeof YEAR_SEQUENCE)[number]) - 1)]
-                      )}{" "}
-                      are now unlocked and ready to collect.
-                    </p>
-                  </div>
-                )}
-              </>
-            )}
-
-            {isPostTest && storedPosttestProfile ? (
-              <>
-                <div className="rounded-2xl bg-white/5 border border-white/10 p-4">
-                  <div className="font-bold text-sm text-white mb-2">Your Growth</div>
-                  {storedPretestProfile ? (
-                    <div className="space-y-3">
-                      <p className="text-sm text-slate-300">
-                        Your score changed from {storedPretestProfile.percentage}% to {storedPosttestProfile.percentage}%. {growthNote}
-                      </p>
-                      <div className="grid grid-cols-3 gap-3 text-center">
-                        <div className="rounded-xl bg-slate-950/60 border border-white/10 p-3">
-                          <div className="text-[10px] uppercase tracking-wider text-slate-500">Pre-Test</div>
-                          <div className="text-xl font-extrabold text-white mt-1">{storedPretestProfile.percentage}%</div>
-                        </div>
-                        <div className="rounded-xl bg-slate-950/60 border border-white/10 p-3">
-                          <div className="text-[10px] uppercase tracking-wider text-slate-500">Post-Test</div>
-                          <div className="text-xl font-extrabold text-white mt-1">{storedPosttestProfile.percentage}%</div>
-                        </div>
-                        <div className="rounded-xl bg-slate-950/60 border border-white/10 p-3">
-                          <div className="text-[10px] uppercase tracking-wider text-slate-500">Growth</div>
-                          <div className={`text-xl font-extrabold mt-1 ${growthPercentagePoints && growthPercentagePoints >= 0 ? "text-emerald-400" : "text-amber-400"}`}>
-                            {growthPercentagePoints && growthPercentagePoints > 0 ? "+" : ""}
-                            {growthPercentagePoints ?? 0} pp
-                          </div>
-                        </div>
-                      </div>
-                      <div className="flex flex-wrap gap-3 text-xs text-slate-400">
-                        <span>
-                          Pre correct: {storedPretestProfile.score}/{storedPretestProfile.total}
-                        </span>
-                        <span>
-                          Post correct: {storedPosttestProfile.score}/{storedPosttestProfile.total}
-                        </span>
-                        <span>
-                          Improvement: {growthCorrectCount && growthCorrectCount > 0 ? "+" : ""}
-                          {growthCorrectCount ?? 0} questions
-                        </span>
-                      </div>
-                      {strongestGrowth ? (
-                        <div className="text-xs text-slate-400">
-                          Strongest growth: <span className="font-bold text-white">{strongestGrowth.skillLabel}</span>
-                        </div>
-                      ) : null}
-                      {keepPractising ? (
-                        <div className="text-xs text-slate-400">
-                          Keep practising: <span className="font-bold text-white">{keepPractising.skillLabel}</span>
-                        </div>
-                      ) : null}
-                    </div>
-                  ) : (
-                    <p className="text-sm text-slate-400">
-                      {growthNote ?? NO_PRETEST_NOTE}
-                    </p>
-                  )}
-                </div>
-
-                {storedPretestProfile && skillGrowth.length > 0 ? (
-                  <div className="rounded-2xl p-4 border border-white/10 bg-white/5">
-                    <div className="font-bold text-sm text-white mb-3">Skill Growth</div>
-                    <div className="space-y-2">
-                      {skillGrowth.slice(0, 5).map((item) => (
-                        <div key={item.skillId} className="rounded-xl border border-white/10 bg-slate-950/50 p-3">
-                          <div className="flex items-center justify-between gap-2 mb-1">
-                            <div className="text-xs font-bold text-white">{item.skillLabel}</div>
-                            <span className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-bold ${getStrandBadgeClass(item.strand)}`}>
-                              {getStrandLabel(item.strand)}
-                            </span>
-                          </div>
-                          <div className="flex flex-wrap gap-3 text-[11px] text-slate-400">
-                            <span>Pre: {item.preAccuracy}%</span>
-                            <span>Post: {item.postAccuracy}%</span>
-                            <span className={item.improvement >= 0 ? "text-emerald-400 font-bold" : "text-amber-400 font-bold"}>
-                              {item.improvement > 0 ? "+" : ""}
-                              {item.improvement} pp
-                            </span>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                ) : null}
-
-                {topStrengths.length > 0 ? (
-                  <div className="rounded-2xl bg-white/5 border border-white/10 p-4">
-                    <div className="font-bold text-sm text-white mb-2">You did well with</div>
-                    <div className="space-y-2">
-                      {topStrengths.map((item) => (
-                        <div key={item.skillId} className="text-xs text-slate-300">
-                          {item.skillLabel}
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                ) : null}
-
-                {topWeakAreas.length > 0 ? (
-                  <div className="rounded-2xl p-4 border border-amber-400/20 bg-amber-500/5">
-                    <div className="font-bold text-sm text-amber-200 mb-2">Focus on these next</div>
-                    <div className="space-y-2">
-                      {topWeakAreas.map((item) => (
-                        <div key={item.skillId} className="rounded-xl bg-slate-950/50 border border-white/10 p-3">
-                          <div className="flex items-center gap-2 mb-1">
-                            <span className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-bold ${getStrandBadgeClass(item.strand)}`}>
-                              {getStrandLabel(item.strand)}
-                            </span>
-                            <span className="text-[11px] font-semibold text-slate-500">
-                              Week{item.linkedWeeks.length > 1 ? "s" : ""} {item.linkedWeeks.join(", ")}
-                            </span>
-                          </div>
-                          <div className="text-xs text-slate-200">
-                            {item.skillLabel}
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                ) : null}
-
-              </>
-            ) : null}
-
-            {/* What's next */}
-            <div className="rounded-2xl bg-white/5 border border-white/10 p-4">
-              <div className="font-bold text-sm text-white mb-3 flex items-center gap-2">
-                <span
-                  className="inline-block w-1 h-4 rounded-full"
-                  style={{
-                    background: theme.isMeasurement
-                      ? "linear-gradient(180deg, #e8c97e, #b8893a)"
-                      : "linear-gradient(180deg, #2dd4bf, #10b981)",
-                  }}
-                />
-                What&apos;s next?
-              </div>
-              <div className="space-y-2.5">
-                {[
-                  "3 lessons every week",
-                  "1 quiz to test your skills",
-                  "Legends unlock with mastery",
-                ].map((text) => (
-                  <div key={text} className="flex items-center gap-3 text-xs text-slate-300">
-                    <span
-                      className="flex-shrink-0 w-1.5 h-1.5 rounded-full"
-                      style={{ background: theme.isMeasurement ? "rgba(214,184,108,0.65)" : "rgba(20,184,166,0.6)" }}
-                    />
-                    <span>{text}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
-
-          {/* Action buttons */}
-          <div className="px-8 pb-8 space-y-3 lg:mx-auto lg:w-full lg:max-w-md">
-            {assessmentReviewItems.length > 0 ? (
-              <button
-                type="button"
-                onClick={() => setShowAssessmentReview(true)}
-                className="flex w-full items-center justify-center gap-2 rounded-2xl border border-white/10 bg-white/5 py-3 text-sm font-semibold text-slate-200 transition-all hover:bg-white/10 active:scale-[0.98]"
-              >
-                <ArrowLeft className="h-4 w-4" />
-                Back to Incorrect Questions
-              </button>
-            ) : null}
-            {passed ? (
-              <>
-                {isPostTest || passedByProgram ? (
-                  <button
-                    onClick={goLegends}
-                    className="w-full py-4 rounded-2xl text-white font-bold text-base transition-all active:scale-[0.98]"
-                    style={{ background: theme.ctaGradientCss, boxShadow: theme.ctaShadow }}
-                  >
-                    View My RELIQS
-                  </button>
-                ) : (
-                  <button
-                    onClick={nextYear ? goNextPretest : goHome}
-                    className="w-full py-4 rounded-2xl text-white font-bold text-base transition-all active:scale-[0.98]"
-                    style={{ background: theme.ctaGradientCss, boxShadow: theme.ctaShadow }}
-                  >
-                    {nextYear ? `Start ${formatStudentLevelLabel(nextYear)} Pre-Test` : "Enter the Tower"}
-                  </button>
-                )}
-                {openedLevelLabel ? (
-                  <button
-                    onClick={goNextLevel}
-                    className="w-full py-3 rounded-2xl bg-white/5 border border-white/10 text-slate-300 font-semibold text-sm hover:bg-white/10 transition-all active:scale-[0.98]"
-                  >
-                    Start {openedLevelLabel}
-                  </button>
-                ) : null}
-                <button
-                  onClick={goHome}
-                  className="w-full py-3 rounded-2xl bg-white/5 border border-white/10 text-slate-300 font-semibold text-sm hover:bg-white/10 transition-all active:scale-[0.98]"
-                >
-                  Go to Levels
-                </button>
-              </>
-            ) : (
-              <>
-                <button
-                  onClick={goProgram}
-                  className="w-full py-4 rounded-2xl font-bold text-base text-white transition-all active:scale-[0.98]"
-                  style={{ background: theme.ctaGradientCss, boxShadow: theme.ctaShadow }}
-                >
-                  {requiresFullPathway ? "Start Full Pathway" : `Start Required Pathway — Week ${assignedStartWeek}`}
-                </button>
-                <button
-                  onClick={goHome}
-                  className="w-full py-3 rounded-2xl bg-white/5 border border-white/10 text-slate-300 font-semibold text-sm hover:bg-white/10 transition-all active:scale-[0.98]"
-                >
-                  Go to Levels
-                </button>
-              </>
-            )}
-          </div>
-        </div>
-      </div>
 
       {/* Legend Unlock overlay */}
       {shouldShowUnlock && (
@@ -1044,16 +534,6 @@ function ResultsPage() {
         />
       )}
 
-      <style jsx>{`
-        @keyframes floatShape {
-          0% { transform: translateY(0) scale(1); }
-          100% { transform: translateY(-20px) scale(1.1); }
-        }
-        @keyframes bounceIn {
-          0% { transform: scale(0); opacity: 0; }
-          100% { transform: scale(1); opacity: 1; }
-        }
-      `}</style>
     </main>
   );
 }

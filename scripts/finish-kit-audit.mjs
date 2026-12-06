@@ -25,6 +25,7 @@ const REALM_COLOURS = {
   statistics: getRealmTheme("statistics").ctaHoverFrom,
   chance: getRealmTheme("chance").ctaHoverFrom,
   chronorok: "#f5b432",
+  reliq: "#C94DF2", // the kids' violet, for whole-program moments
 };
 for (const [realm, colour] of Object.entries(REALM_COLOURS)) {
   const { ink, face } = finishButton(hexToRgb(colour));

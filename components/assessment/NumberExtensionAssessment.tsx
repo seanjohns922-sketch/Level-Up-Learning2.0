@@ -1,5 +1,6 @@
 "use client";
 import {useEffect,useState} from 'react';
+import ExtensionTestFinish from '@/components/assessment/ExtensionTestFinish';
 import {ExtensionPostTestNotYet,extensionPostTestResult} from './ExtensionPostTestNotYet';
 import {extensionPlanWeeks} from '@/lib/extension-plan-weeks';
 import {ASSESSMENT_THRESHOLDS} from '@/lib/assessment-rules';
@@ -49,7 +50,7 @@ export default function NumberExtensionAssessment({form,level=7}:{form:'pretest'
  const notYet=done&&form==='posttest'&&draft?extensionPostTestResult(questions,draft.answers,level):null;
  if(notYet&&notYet.percentage<ASSESSMENT_THRESHOLDS.posttestPassPercent)return <ExtensionPostTestNotYet realm="number" level={level} result={notYet} plan={extensionPlanWeeks("number",level,questions,draft!.answers)} onRetry={()=>{setDone(false);setDraft({answers:{},index:0,completionId:crypto.randomUUID(),startedAt:new Date().toISOString()});}}/>;
  if(done&&notYet&&level===8)return <Level8BattleVictory realm="number" result={notYet}/>;
- if(done)return <main className="grid min-h-screen place-items-center bg-[#001b18] p-6 text-white"><div className="max-w-lg text-center"><h1 className="text-3xl font-black">Level {level} {form==='pretest'?'pre-test':'post-test'} saved</h1><p className="my-5">Your teacher can review your answers and progress.</p><button className="rounded-xl bg-teal-400 px-5 py-3 font-bold text-teal-950" onClick={()=>router.push('/world')}>Back to my world</button></div></main>;
+ if(done)return <ExtensionTestFinish realm="number" level={level} form={form} result={notYet}/>;
  if(!draft)return <main className="grid min-h-screen place-items-center bg-[#001b18] p-6 text-white"><div>{error||'Loading your assessment…'}{error?<button className="ml-4 underline" onClick={()=>router.push('/world')}>Back</button>:null}</div></main>;
  const q=questions[draft.index],answered=questions.map(q=>Boolean(draft.answers[q.id]));
  function answer(value:string){if(saving)return;setDraft(d=>d?{...d,answers:{...d.answers,[q.id]:value}}:d);}

@@ -1,10 +1,11 @@
 "use client";
 
-import { useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { createPortal } from "react-dom";
 import Image from "next/image";
 import ReliqRealmLogo, { RELIQ_KIDS_VIOLET, reliqRealmColor } from "@/components/brand/ReliqRealmLogo";
 import ReadAloudBtn from "@/components/ReadAloudBtn";
+import { useInBrowser } from "@/lib/use-in-browser";
 import { FinishConfetti } from "./FinishConfetti";
 import styles from "./finish.module.css";
 import { finishThemeVars } from "./finishTheme";
@@ -14,8 +15,6 @@ import { useFinishFx } from "./useFinishFx";
 /** win and best celebrate (confetti); calm is a plain step (Coach Review); notyet is warm amber, never red. */
 export type FinishTone = "win" | "best" | "calm" | "notyet";
 export type FinishBand = "junior" | "senior";
-
-const noSubscription = () => () => {};
 
 const MOTE_COLOURS = ["#ffd76a", "#c4b5fd", "#ffffff", "rgb(var(--realm-rgb))"];
 
@@ -35,7 +34,8 @@ export default function FinishStage({
   backdrop = true,
   children,
 }: {
-  realmId: string;
+  /** The realm the moment belongs to; null for whole-program moments (the maths check), lit in the kids' violet. */
+  realmId: string | null;
   levelLabel?: string;
   tone?: FinishTone;
   band?: FinishBand;
@@ -46,12 +46,12 @@ export default function FinishStage({
   children: ReactNode;
 }) {
   const fx = useFinishFx();
-  const art = backdrop ? realmBackdrop(realmId) : null;
+  const art = backdrop && realmId ? realmBackdrop(realmId) : null;
   // In the browser the stage is portalled to <body>, so a transformed ancestor (a scaled lesson or quiz
   // frame) can't trap the full-screen stage inside itself.
-  const inBrowser = useSyncExternalStore(noSubscription, () => true, () => false);
+  const inBrowser = useInBrowser();
   const stage = (
-    <div className={styles.stage} style={finishThemeVars(reliqRealmColor(realmId))} data-tone={tone} data-band={band} role="dialog" aria-modal="true">
+    <div className={styles.stage} style={finishThemeVars(realmId ? reliqRealmColor(realmId) : RELIQ_KIDS_VIOLET)} data-tone={tone} data-band={band} role="dialog" aria-modal="true">
       <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden>
         {art ? (
           <>
@@ -75,7 +75,7 @@ export default function FinishStage({
 
       <div className="relative z-10 flex min-h-full flex-col px-6 pb-24 pt-5 sm:px-10">
         <header className="flex items-start justify-between gap-4">
-          <ReliqRealmLogo realmId={realmId} levelLabel={levelLabel} align="left" qColor={RELIQ_KIDS_VIOLET} labelColor="var(--ink-dim)" />
+          <ReliqRealmLogo realmId={realmId ?? ""} levelLabel={levelLabel} align="left" qColor={RELIQ_KIDS_VIOLET} labelColor="var(--ink-dim)" />
           {speech ? (
             <ReadAloudBtn
               text={speech}

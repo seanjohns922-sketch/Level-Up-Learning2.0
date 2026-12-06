@@ -334,7 +334,8 @@ for (const required of [
 ]) {
   assert(supervisedMigration.toLowerCase().includes(required), `Supervised diagnostic workflow is missing: ${required}`);
 }
-assert(studentInstrument.includes("Diagnostic session closed"), "The student route needs a school-only locked state.");
+assert(studentInstrument.includes("<DiagnosticFinish closed"), "The student route needs a school-only locked state.");
+assert(read("components/assessment/DiagnosticFinish.tsx").includes("carry on at school when your teacher opens the next session"), "The locked state must say the diagnostic continues only at school.");
 assert(panel.includes("Supervised school session"), "Teachers need controls for the school-only diagnostic access window.");
 assert(
   centralWorldEntry.includes("fetchPendingStudentDiagnostic") && centralWorldEntry.includes('router.replace("/diagnostic")'),

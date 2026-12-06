@@ -22,8 +22,9 @@ const STARPATH_WORDS = [/\bvoyage\b/i, /\bmissions?\b/i];
 const CURRICULUM_TITLES = [/Measurement Missions/gi];
 const ALL_SCREENS = ["reliq-card", "landing", "lesson-coach", "lesson-mistakes", "lesson", "lesson-complete", "speed-round", "quiz", "pretest", "posttest", "chronorok", "battle", "brainbreak", "reward", "extension", "diagnostic"];
 const screens = process.argv[2] ? process.argv[2].split(",") : ALL_SCREENS;
-// Screens that stand in the chosen realm and so must name it (Chronorok is its own world; battles happen in the hub).
-const MUST_NAME = new Set(["lesson-coach", "lesson-mistakes", "lesson-complete", "lesson", "quiz", "pretest", "posttest", "reward", "extension", "diagnostic", "reliq-card"]);
+// Screens that stand in the chosen realm and so must name it (Chronorok is its own world; battles happen in the hub;
+// the maths check covers every strand).
+const MUST_NAME = new Set(["lesson-coach", "lesson-mistakes", "lesson-complete", "lesson", "quiz", "pretest", "posttest", "reward", "extension", "reliq-card"]);
 
 const combos = [];
 for (const screen of screens) for (const realm of Object.keys(REALMS)) for (const band of ["junior", "senior"]) for (const result of ["pass", "notyet"]) for (const v of ["today", "new"]) {

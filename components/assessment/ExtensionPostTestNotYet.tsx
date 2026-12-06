@@ -62,10 +62,8 @@ export function ExtensionPostTestNotYet({
   return (
     <PostTestNotYet
       realmId={realm}
-      realmName={realmName}
       levelLabel={`Level ${level}`}
       levelNumber={level}
-      year={year}
       score={result.score}
       total={result.total}
       percent={result.percentage}

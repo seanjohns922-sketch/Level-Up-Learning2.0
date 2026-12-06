@@ -1,5 +1,6 @@
 "use client";
 import {chanceReleaseVisual,readyReleasedChance} from "@/lib/chance-release-response";
+import DiagnosticFinish from "@/components/assessment/DiagnosticFinish";
 import {patternReleaseVisual,readyReleasedPattern} from "@/lib/pattern-release-response";
 import {statisticaReleaseVisual,readyReleasedStatistica} from "@/lib/statistica-release-response";
 import {starpathReleaseVisual,readyReleasedStarpath} from "@/lib/starpath-release-response";
@@ -258,12 +259,10 @@ export default function WholeMathsDiagnosticPage() {
     return <main className="grid min-h-screen place-items-center bg-slate-950 p-6 text-center text-white"><div><h1 className="text-2xl font-black">Diagnostic unavailable</h1><p className="mt-2 text-slate-300">{error}</p><button type="button" onClick={() => router.push("/world")} className="mt-5 rounded-xl bg-teal-400 px-5 py-3 font-black text-slate-950">Return to my world</button></div></main>;
   }
   if (!pending) {
-    const completionText = "Diagnostic complete. Your six strand results and overall maths level are saved for your teacher.";
-    return <ReadAloudRateProvider><main className="grid min-h-screen place-items-center bg-slate-950 p-6 text-center text-white"><div><h1 className="text-3xl font-black">Diagnostic complete</h1><p className="mt-2 text-slate-300">Your six strand results and overall maths level are saved for your teacher.</p><ReadAloudBtn text={completionText} className="mt-4" /><button type="button" onClick={() => router.push("/world")} className="mt-5 rounded-xl bg-teal-400 px-5 py-3 font-black text-slate-950">Return to my world</button></div></main></ReadAloudRateProvider>;
+    return <ReadAloudRateProvider><DiagnosticFinish onContinue={() => router.push("/world")} /></ReadAloudRateProvider>;
   }
   if (!pending.access_open) {
-    const lockedText = "Your diagnostic is safely saved. It can only be continued at school when your teacher opens a supervised session.";
-    return <ReadAloudRateProvider><main className="grid min-h-screen place-items-center bg-slate-950 p-6 text-center text-white"><div className="max-w-xl"><p className="text-xs font-black uppercase tracking-[0.16em] text-amber-300">School assessment</p><h1 className="mt-2 text-3xl font-black">Diagnostic session closed</h1><p className="mt-3 text-slate-300">Your diagnostic is safely saved. It can only be continued at school when your teacher opens a supervised session.</p><ReadAloudBtn text={lockedText} label="Read this" className="mt-4" /><button type="button" onClick={() => router.push("/world")} className="mt-6 rounded-xl bg-teal-400 px-5 py-3 font-black text-slate-950">Return to my world</button></div></main></ReadAloudRateProvider>;
+    return <ReadAloudRateProvider><DiagnosticFinish closed onContinue={() => router.push("/world")} /></ReadAloudRateProvider>;
   }
   if (!hasBegunStrand) {
     const completedCount = journey.filter((item) => item.status === "completed").length;
