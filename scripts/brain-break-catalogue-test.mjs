@@ -48,6 +48,7 @@ for (let run = 0; run < 200; run++) {
       const segments = plan(id, band);
       const total = segments.reduce((n, s) => n + s.seconds, 0);
       assert(total >= 40 && total <= 90, `${id} (${band}) runs ${total.toFixed(1)} s`);
+      assert(Number.isFinite(poseAt(segments[0], -0.02).hop), `${id} survives a frame stamped just before it started`);
       for (let t = 0; t < total; t += 0.41) {
         let index = 0, into = t;
         while (into >= segments[index].seconds) { into -= segments[index].seconds; index += 1; }

@@ -42,7 +42,8 @@ export default function Breathing({ api, id }: { api: BreakApi; id: BreakId }) {
     const start = performance.now();
     let raf = 0, lastKey = "";
     const loop = (now: number) => {
-      const t = (now - start) / 1000;
+      // The first frame can be stamped a moment before the effect ran, so never let the clock go below zero.
+      const t = Math.max(0, (now - start) / 1000);
       if (t >= total) {
         if (!done.current) {
           done.current = true;

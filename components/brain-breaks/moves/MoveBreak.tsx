@@ -51,7 +51,8 @@ export default function MoveBreak({ api, id, outfit }: { api: BreakApi; id: Brea
     const start = performance.now();
     let raf = 0, lastIndex = -1, lastCount = -1, lastBeat = -1;
     const loop = (now: number) => {
-      const t = (now - start) / 1000;
+      // The first frame can be stamped a moment before the effect ran, so never let the clock go below zero.
+      const t = Math.max(0, (now - start) / 1000);
       if (t >= total) {
         live.current = { pose: STAND, frozen: false };
         if (!done.current) {

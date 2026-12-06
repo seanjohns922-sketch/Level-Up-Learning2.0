@@ -68,9 +68,10 @@ export function useCanvasGame(onFrame: (f: Frame) => void, opts?: { onResize?: (
     const start = performance.now();
     let raf = 0, last = start, slowFor = 0, totalMs = 0;
     const loop = (now: number) => {
-      const ms = now - last;
-      last = now;
-      const elapsed = (now - start) / 1000;
+      // The first frame can be stamped a moment before the effect ran: never step backwards.
+      const ms = Math.max(0, now - last);
+      last = Math.max(last, now);
+      const elapsed = Math.max(0, (now - start) / 1000);
       if (elapsed > 0.8) {
         perf.frames += 1;
         totalMs += ms;

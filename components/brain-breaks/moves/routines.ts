@@ -116,7 +116,7 @@ export function plan(id: BreakId, band: BreakBand): Segment[] {
 export const poseAt = (seg: Segment, t: number): Pose => {
   if (seg.kind === "move") return MOVES[seg.step.move].pose(t);
   if (seg.kind === "freeze") return seg.freeze.pose;
-  const move = seg.moves[Math.floor(t / 2) % seg.moves.length]!;
+  const move = seg.moves[Math.floor(Math.max(0, t) / 2) % seg.moves.length]!;
   return MOVES[move].pose(t);
 };
 
