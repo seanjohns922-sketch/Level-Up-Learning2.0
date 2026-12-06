@@ -126,7 +126,7 @@ export function WhosHere({ onStudent, onGrownUp, onStartTrial }: { onStudent: ()
             onClick={onGrownUp}
             className={`inline-flex cursor-pointer items-center justify-center rounded-full border-[3px] border-[#121314] bg-white text-[#121314] tracking-[0.03em] hover:bg-[#F4F5F2] ${HEADING} ${WHO_BUTTON_SIZE} ${ADULT_FOCUS}`}
           >
-            Grown-up sign in
+            Sign in
           </button>
         }
         note={

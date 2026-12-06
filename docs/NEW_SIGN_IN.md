@@ -13,7 +13,7 @@ in Vercel needs a redeploy.
 | Who's here? | `/login` with no `?as=`, `?recovery=`, `?code=`, `?error=` or `?demo=1` | Student half (valley, violet) and grown-up half (white, lime). "Start a free trial" opens the parent Create Account form. |
 | Explorer sign-in | Student side, or `/login?as=student`, or a class-code link | School / Home switch, class code, username, 4-digit password. Same `handleStudentLogin` and login RPCs as the Tower screen. The five-tap demo door sits on the logo. |
 | Welcome back | Student side when this device remembers children | Pick a child, type the password, Go. "Someone else" opens the Explorer sign-in. Each child can be removed from the device. |
-| Grown-up sign in | Grown-up side | One card with a Parent / Educator switch. The two logins stay separate (they route differently after sign-in). Links: free trial, teacher Activate Invite, Explorer sign-in. Password reset screens are unchanged. |
+| Parent & educator sign in | Right-hand side | One card with a Parent / Educator switch. The two logins stay separate (they route differently after sign-in). Links: free trial, teacher Activate Invite, Explorer sign-in. Password reset screens are unchanged. |
 
 `/student` QR links without a class code go to `/login?as=student` (past Who's
 here); links with `?code=` still go to `/login?code=...` as before.

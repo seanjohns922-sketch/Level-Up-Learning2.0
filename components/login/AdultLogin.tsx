@@ -75,7 +75,7 @@ export function AdultLoginShell({ audience, title, onSwitch, grownUp, children }
             <span aria-hidden="true" className="h-2.5 w-2.5 rounded-full bg-[#83E300]" />
             {name}
           </p>
-          <h1 className={`text-[clamp(34px,4.4vw,48px)] font-black leading-[1.05] ${HEADING}`}>{title ?? (grownUp ? "Grown-up sign in" : `${name} log in`)}</h1>
+          <h1 className={`text-[clamp(34px,4.4vw,48px)] font-black leading-[1.05] ${HEADING}`}>{title ?? (grownUp ? "Sign in" : `${name} log in`)}</h1>
           <p className="text-[#555555]">{intro}</p>
         </div>
 
