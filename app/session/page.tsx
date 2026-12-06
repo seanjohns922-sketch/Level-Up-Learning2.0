@@ -58,7 +58,7 @@ import {
 } from "@/lib/resume-state";
 import { formatStudentLevelLabel } from "@/lib/studentLevelLabel";
 import { prepareSpeechText, speak, useAutoReadSetting, useSpeakState, useSpeechInteractionReady } from "@/lib/speak";
-import { Volume2, Sparkles, Zap, Check, PartyPopper, SkipForward, Gem, Square, ArrowRight } from "lucide-react";
+import { Volume2, Sparkles, Zap, Check, Gem, Square, ArrowRight } from "lucide-react";
 import { getSkillCoaching, resolveCoachingKey } from "@/lib/skill-coaching";
 import { getLastProgramWeek } from "@/lib/program-weeks";
 import type { TeacherAttemptQuestion } from "@/lib/teacher-insights";
@@ -215,6 +215,8 @@ import { buildMeasurelandsWeek7QuizTasks } from "@/data/activities/prepMeasurela
 import { buildMeasurelandsWeek8QuizTasks } from "@/data/activities/prepMeasurelands/week8Quiz";
 import { isLessonQuestionSafe, isPracticeTaskSafe } from "@/lib/task-safety";
 import { buildLessonRoute, isGroundLevelYear, normalizeStudentYearLabel } from "@/lib/lesson-routing";
+import { useBankedXp } from "@/components/lesson/useBankedXp";
+import QuizFinish from "@/components/finish/QuizFinish";
 
 type QuizQuestion = {
   id: string;
@@ -8744,6 +8746,7 @@ function SessionPage({
   const quizSavingRef = useRef(false);
   const [quizMistakeReviewItems, setQuizMistakeReviewItems] = useState<MistakeReviewItem[]>([]);
   const [showQuizMistakeReview, setShowQuizMistakeReview] = useState(false);
+  const quizXp = useBankedXp("quiz");
   const [finalScore, setFinalScore] = useState(0);
   const [quizIndex, setQuizIndex] = useState(0);
   const [quizGroupTaps, setQuizGroupTaps] = useState<Record<string, boolean[]>>(
@@ -8840,54 +8843,6 @@ function SessionPage({
   const quizLevelNumber = year === "Prep" ? 0 : Number(year.replace(/\D/g, "")) || 0;
   const quizChromeTheme = REALM_QUIZ_THEMES[quizRealmId];
 
-  // Realm-consistent theming for the quiz results screen. Measurelands uses the
-  // gold/violet Meazurex palette; everything else keeps Number Nexus teal.
-  const quizTheme = isMeasurementRealm
-    ? {
-        glow: "linear-gradient(135deg, rgba(214,184,108,0.5) 0%, rgba(109,40,217,0.24) 50%, rgba(214,184,108,0.4) 100%)",
-        heroBg: "linear-gradient(135deg, #1b1030 0%, #2a1b52 55%, #3a2470 100%)",
-        heroShadow: "inset 0 1px 0 rgba(214,184,108,0.22), inset 0 -10px 20px rgba(0,0,0,0.45)",
-        heroBorder: "border-amber-300/20",
-        badge: "border-amber-300/35 bg-amber-400/10 text-amber-100/90",
-        scoreAccent: "text-amber-300/70",
-        passRate: "text-amber-100/80",
-        message: "text-amber-50/90",
-        readActive: "border-amber-300/60 bg-amber-400/20 text-amber-50",
-        cardBorder: "border-amber-300/20 bg-amber-400/5",
-        cardInset: "inset 0 1px 0 rgba(214,184,108,0.14)",
-        cardLabel: "text-amber-200/70",
-        cardScore: "text-amber-100",
-        cardPct: "text-amber-200/80",
-        cardFeedback: "text-amber-50/85",
-        cardSkill: "text-amber-200/55",
-        recBorder: "border-violet-300/30 bg-violet-500/12",
-        recLabel: "text-violet-100/90",
-        recText: "text-violet-50",
-        goToWeek: "bg-gradient-to-r from-amber-400 to-amber-500 text-amber-950 hover:brightness-110",
-      }
-    : {
-        glow: "linear-gradient(135deg, rgba(94,234,212,0.4) 0%, rgba(15,118,110,0.2) 50%, rgba(94,234,212,0.3) 100%)",
-        heroBg: "linear-gradient(135deg, #021716 0%, #042925 50%, #053b35 100%)",
-        heroShadow: "inset 0 1px 0 rgba(94,234,212,0.18), inset 0 -10px 20px rgba(0,0,0,0.45)",
-        heroBorder: "border-teal-300/15",
-        badge: "border-teal-300/30 bg-teal-500/10 text-teal-200/90",
-        scoreAccent: "text-teal-300/70",
-        passRate: "text-teal-100/80",
-        message: "text-emerald-200/90",
-        readActive: "border-teal-300/60 bg-teal-400/20 text-teal-100",
-        cardBorder: "border-teal-300/20 bg-teal-500/5",
-        cardInset: "inset 0 1px 0 rgba(94,234,212,0.12)",
-        cardLabel: "text-teal-200/70",
-        cardScore: "text-teal-100",
-        cardPct: "text-teal-200/80",
-        cardFeedback: "text-teal-50/85",
-        cardSkill: "text-teal-200/55",
-        recBorder: "border-emerald-300/25 bg-emerald-500/10",
-        recLabel: "text-emerald-200/85",
-        recText: "text-emerald-50",
-        goToWeek: "bg-trust-blue text-white hover:opacity-90",
-      };
-
   const lessonBreakdown = useMemo(
     () =>
       buildLessonBreakdown(
@@ -8937,6 +8892,17 @@ function SessionPage({
     return getSkillCoaching(resolveCoachingKey({ lessonId: quizLessonId, topicLabels: labels })).tip;
   }, [weakestLessonBreakdown, lessonBreakdown, quizLessonId]);
 
+  const quizRequiredCorrect = Math.ceil(quizQuestions.length * ((quizConfig?.passPercent ?? 80) / 100));
+  const quizPassed = finalScore >= quizRequiredCorrect;
+  /** Where a passed weekly quiz leads: the next week, or the post-test after the last week. */
+  function goAfterQuizPass() {
+    router.push(isNumber7
+      ? isFinalQuizWeek ? (previewMode ? `/posttest?year=Year%207&realm_id=${quizRealmId}&teacher_preview=1` : level7LiveHref(level7Realm, Number(week), "posttest")) : level7WeekHome(Number(week)+1)
+      : isFinalQuizWeek
+      ? `/posttest?year=${encodeURIComponent(year)}${realmParam}`
+      : `/program?year=${encodeURIComponent(year)}&week=${encodeURIComponent(String(Number(week) + 1))}&legacy=1${realmParam}`);
+  }
+
   const quizReviewSpoken = useMemo(() => {
     const total = Math.max(1, quizQuestions.length);
     const pct = Math.round((finalScore / total) * 100);
@@ -8950,7 +8916,7 @@ function SessionPage({
         ? isFinalQuizWeek
           ? "You passed the final weekly quiz. The post-test is next."
           : `You passed. Week ${Number(week) + 1} is unlocked.`
-        : `Keep going. You need ${requiredCorrect} out of ${quizQuestions.length} to pass.`,
+        : `Keep going. You need ${requiredCorrect} out of ${quizQuestions.length} to pass. ${isFinalQuizWeek ? "The post-test" : `Week ${Number(week) + 1}`} is not unlocked yet.`,
     ];
     lessonBreakdown.forEach((b) => parts.push(
       `Lesson ${b.lessonNumber}${b.lessonTitle ? `, ${b.lessonTitle}` : ""}: ${b.correct} out of ${b.total}, ${b.percent} percent. ${getLessonFeedback(b.correct, b.total)}.`
@@ -8964,9 +8930,9 @@ function SessionPage({
     }
     parts.push(`Coach tip: ${quizCoachTip}`);
     parts.push("Available buttons include Back to Week.");
-    if (!passed) parts.push("You can choose Try Quiz Again or practise the recommended lesson.");
-    if (quizHasMistakes) parts.push("You can choose Review My Quiz.");
-    if (passed) parts.push(isFinalQuizWeek ? "You can choose Continue to Post-Test." : `You can choose Go to Week ${Number(week) + 1}.`);
+    if (quizHasMistakes) parts.push("You can choose Review my answers.");
+    if (!passed) parts.push("You can choose Try again, or practise the recommended lesson.");
+    if (passed) parts.push(isFinalQuizWeek ? "You can choose Start the post-test." : `You can choose Go to Week ${Number(week) + 1}.`);
     return parts.join(" ");
   }, [
     finalScore,
@@ -8981,8 +8947,6 @@ function SessionPage({
     weakestLessonBreakdowns,
     week,
   ]);
-  const isReadingQuizReview = speakState.isSpeaking && speakState.currentText === quizReviewSpoken;
-
   function completeWeek(currentWeek: number) {
     const p = readProgress(quizRealmId);
     if (!p || p.status !== "ASSIGNED_PROGRAM") return;
@@ -9408,6 +9372,37 @@ function SessionPage({
         realmId={realmId}
         items={quizMistakeReviewItems}
         onFinish={() => setShowQuizMistakeReview(false)}
+      />
+    );
+  }
+
+  if (!isLesson && quizSubmitted) {
+    const weakestLessonNumber = weakestLessonBreakdown?.lessonNumber ?? 1;
+    return (
+      <QuizFinish
+        realmId={quizRealmId}
+        levelLabel={formatStudentLevelLabel(year)}
+        week={Number(week)}
+        topic={quizWeekPlan?.topic}
+        score={finalScore}
+        total={quizQuestions.length}
+        requiredCorrect={quizRequiredCorrect}
+        passed={quizPassed}
+        junior={quizLevelNumber <= 2}
+        xp={quizXp}
+        lessons={lessonBreakdown.map((item) => ({ title: item.lessonTitle, score: item.correct, total: item.total }))}
+        coachTip={quizHasMistakes ? quizCoachTip : QUIZ_PERFECT_SCORE_TIP}
+        next={isFinalQuizWeek
+          ? { name: "the post-test", label: "Start the post-test", title: "Post-test unlocked!", go: goAfterQuizPass }
+          : { name: `Week ${Number(week) + 1}`, detail: `Week ${Number(week) + 1} · Lesson 1`, go: goAfterQuizPass }}
+        practise={{
+          label: `Practise Lesson ${weakestLessonNumber}`,
+          onClick: () => router.push(buildLessonRoute({ yearLabel: year, week: Number(week), lessonNumber: weakestLessonNumber, realmId })),
+        }}
+        onReview={quizMistakeReviewItems.length > 0 ? () => setShowQuizMistakeReview(true) : undefined}
+        onRetry={() => window.location.reload()}
+        onBack={backToWeek}
+        speech={quizReviewSpoken}
       />
     );
   }
@@ -10394,56 +10389,9 @@ function SessionPage({
                 ← Back
               </button>
 
-              <div className="text-xs font-mono uppercase tracking-[0.18em] text-muted-foreground">
-                {quizSubmitted
-                  ? `Score · ${finalScore}/${quizQuestions.length} (${Math.round(
-                      (finalScore / Math.max(1, quizQuestions.length)) * 100
-                    )}%)`
-                  : ""}
-              </div>
+              <div />
 
-              {quizSubmitted ? (
-                <div className="flex items-center gap-3">
-                  <button
-                    onClick={backToWeek}
-                    className={QUIZ_BUTTON.secondary}
-                  >
-                    Back to Week
-                  </button>
-                  {finalScore < Math.ceil(quizQuestions.length * ((quizConfig?.passPercent ?? 80) / 100)) ? (
-                    <button
-                      type="button"
-                      onClick={() => window.location.reload()}
-                      className={QUIZ_BUTTON.secondary}
-                    >
-                      Try Quiz Again
-                    </button>
-                  ) : null}
-                  {quizMistakeReviewItems.length > 0 ? (
-                    <button
-                      type="button"
-                      onClick={() => setShowQuizMistakeReview(true)}
-                      className={QUIZ_BUTTON.secondary}
-                    >
-                      Review My Quiz
-                    </button>
-                  ) : null}
-                  {finalScore >= Math.ceil(quizQuestions.length * ((quizConfig?.passPercent ?? 80) / 100)) ? (
-                    <button
-                      onClick={() =>
-                        router.push(isNumber7
-                          ? isFinalQuizWeek ? (previewMode ? `/posttest?year=Year%207&realm_id=${quizRealmId}&teacher_preview=1` : level7LiveHref(level7Realm, Number(week), "posttest")) : level7WeekHome(Number(week)+1)
-                          : isFinalQuizWeek
-                          ? `/posttest?year=${encodeURIComponent(year)}${realmParam}`
-                          : `/program?year=${encodeURIComponent(year)}&week=${encodeURIComponent(String(Number(week) + 1))}&legacy=1${realmParam}`)
-                      }
-                      className={QUIZ_BUTTON.primary}
-                    >
-                      {isFinalQuizWeek ? "Continue to Post-Test" : `Go to Week ${Number(week) + 1}`}
-                    </button>
-                  ) : null}
-                </div>
-              ) : quizIndex < quizQuestions.length - 1 ? (
+              {quizIndex < quizQuestions.length - 1 ? (
                 <button
                   onClick={() =>
                     setQuizIndex((i) =>
@@ -10468,217 +10416,6 @@ function SessionPage({
 
             
 
-            {quizSubmitted && finalScore >= Math.ceil(quizQuestions.length * ((quizConfig?.passPercent ?? 80) / 100)) ? (
-              <div className="relative mt-4">
-                <div
-                  aria-hidden
-                  className="absolute -inset-[2px] pointer-events-none"
-                  style={{
-                    clipPath:
-                      "polygon(14px 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%, 0 14px)",
-                    background:
-                      "linear-gradient(135deg, rgba(251,191,36,0.45) 0%, rgba(94,234,212,0.25) 50%, rgba(251,191,36,0.4) 100%)",
-                  }}
-                />
-                <div
-                  className="relative px-4 py-3 text-sm font-bold text-amber-100"
-                  style={{
-                    clipPath:
-                      "polygon(13px 0, 100% 0, 100% calc(100% - 13px), calc(100% - 13px) 100%, 0 100%, 0 13px)",
-                    background: quizTheme.heroBg,
-                    boxShadow:
-                      "inset 0 1px 0 rgba(251,191,36,0.2), inset 0 -10px 20px rgba(0,0,0,0.45)",
-                  }}
-                >
-                  <span className="inline-flex items-center gap-1.5">
-                    <PartyPopper className="h-4 w-4" />
-                    {isFinalQuizWeek ? "You passed the final weekly quiz!" : `You passed! Week ${Number(week) + 1} is unlocked.`}
-                  </span>
-                  <div className="mt-1 inline-flex items-center gap-1.5 font-semibold text-amber-100/80">
-                    <SkipForward className="h-4 w-4" />
-                    {isFinalQuizWeek ? "Next up: the Post-Test." : `Next up: tap “Go to Week ${Number(week) + 1}” below.`}
-                  </div>
-                </div>
-              </div>
-            ) : null}
-
-            {quizSubmitted ? (
-              <div className="relative mt-4">
-                <div
-                  aria-hidden
-                  className="absolute -inset-[2px] pointer-events-none"
-                  style={{
-                    clipPath:
-                      "polygon(14px 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%, 0 14px)",
-                    background: quizTheme.glow,
-                  }}
-                />
-                <div
-                  className="relative overflow-hidden"
-                  style={{
-                    clipPath:
-                      "polygon(13px 0, 100% 0, 100% calc(100% - 13px), calc(100% - 13px) 100%, 0 100%, 0 13px)",
-                    background: quizTheme.heroBg,
-                    boxShadow: quizTheme.heroShadow,
-                  }}
-                >
-                  {/* Hero */}
-                  <div className={`px-6 py-6 text-center border-b ${quizTheme.heroBorder}`}>
-                    <div className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[9px] font-mono font-bold uppercase tracking-[0.2em] ${quizTheme.badge}`}>
-                      {quizCompletionTitle}
-                    </div>
-                    <div className="mt-2 text-4xl font-black tracking-[-0.01em] text-white">
-                      {finalScore}<span className={quizTheme.scoreAccent}>/{quizQuestions.length}</span>
-                    </div>
-                    <div className={`mt-1 text-sm font-semibold ${quizTheme.passRate}`}>
-                      Pass Rate · {Math.round((finalScore / Math.max(1, quizQuestions.length)) * 100)}%
-                    </div>
-                    <div className={`mt-2 text-sm font-semibold ${quizTheme.message}`}>
-                      {quizCompletionMessage}
-                    </div>
-                    <div className="mt-3 flex justify-center">
-                      <button
-                        type="button"
-                        onClick={() => void speak(quizReviewSpoken, undefined, "manual")}
-                        className={[
-                          "inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-bold transition",
-                          isReadingQuizReview
-                            ? quizTheme.readActive
-                            : "border-white/15 bg-white/5 text-white/80 hover:bg-white/10",
-                        ].join(" ")}
-                        aria-label="Read the quiz review aloud"
-                      >
-                        <Volume2 className="h-4 w-4" />
-                        Read Aloud
-                      </button>
-                    </div>
-                  </div>
-
-                  <div className="p-4 space-y-3">
-                    {/* Lesson breakdown */}
-                    <div className="grid gap-2 sm:grid-cols-3">
-                      {lessonBreakdown.map((item) => (
-                        <div
-                          key={item.lessonNumber}
-                          className={`rounded-lg border px-3 py-3 ${quizTheme.cardBorder}`}
-                          style={{ boxShadow: quizTheme.cardInset }}
-                        >
-                          <div className={`text-[9px] font-mono font-bold uppercase tracking-[0.2em] ${quizTheme.cardLabel}`}>
-                            Lesson {item.lessonNumber}
-                          </div>
-                          {item.lessonTitle ? (
-                            <div className="mt-1 text-sm font-bold text-white leading-tight">
-                              {item.lessonTitle}
-                            </div>
-                          ) : null}
-                          <div className={`mt-2 text-2xl font-black ${quizTheme.cardScore}`}>
-                            {item.correct}/{item.total}
-                          </div>
-                          <div className={`text-xs font-semibold ${quizTheme.cardPct}`}>{item.percent}%</div>
-                          <div className={`mt-1 text-xs font-semibold ${quizTheme.cardFeedback}`}>
-                            {getLessonFeedback(item.correct, item.total)}
-                          </div>
-                          {item.skill ? (
-                            <div className={`mt-1 text-[10px] font-mono uppercase tracking-[0.15em] ${quizTheme.cardSkill}`}>
-                              {item.skill.replace(/_/g, " ")}
-                            </div>
-                          ) : null}
-                        </div>
-                      ))}
-                    </div>
-
-                    {/* Recommended Practice / Well Done */}
-                    <div className={`rounded-lg border px-3 py-3 ${quizTheme.recBorder}`}>
-                      <div className={`text-[10px] font-mono font-bold uppercase tracking-[0.2em] ${quizTheme.recLabel}`}>
-                        {quizHasMistakes ? "Recommended Practice" : "Well Done"}
-                      </div>
-                      <div className={`mt-1 text-sm font-semibold ${quizTheme.recText}`}>
-                        {!quizHasMistakes
-                          ? "Full marks — you've mastered every skill this week!"
-                          : weakestLessonBreakdowns.length > 1
-                            ? `Go back and practise ${weakestLessonBreakdowns
-                                .map((item) => `Lesson ${item.lessonNumber}${item.lessonTitle ? `: ${item.lessonTitle}` : ""}`)
-                                .join(" and ")}.`
-                            : weakestLessonBreakdown
-                              ? `Go back and practise Lesson ${weakestLessonBreakdown.lessonNumber}${weakestLessonBreakdown.lessonTitle ? `: ${weakestLessonBreakdown.lessonTitle}` : ""}.`
-                              : "Keep building across all three lessons."}
-                      </div>
-                    </div>
-
-                    {/* Coach Tip */}
-                    <div className="rounded-lg border border-white/12 bg-white/5 px-3 py-3">
-                      <div className="text-[10px] font-mono font-bold uppercase tracking-[0.2em] text-white/55">
-                        Coach Tip
-                      </div>
-                      <div className="mt-1 text-sm font-bold text-white">
-                        {quizHasMistakes ? quizCoachTip : QUIZ_PERFECT_SCORE_TIP}
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            ) : null}
-
-            {quizSubmitted && finalScore < Math.ceil(quizQuestions.length * ((quizConfig?.passPercent ?? 80) / 100)) ? (
-              <div className="relative mt-4">
-                <div
-                  aria-hidden
-                  className="absolute -inset-[2px] pointer-events-none"
-                  style={{
-                    clipPath:
-                      "polygon(14px 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%, 0 14px)",
-                    background:
-                      "linear-gradient(135deg, rgba(251,191,36,0.45) 0%, rgba(94,234,212,0.2) 50%, rgba(251,191,36,0.4) 100%)",
-                  }}
-                />
-                <div
-                  className="relative flex items-center justify-between gap-3 px-4 py-3"
-                  style={{
-                    clipPath:
-                      "polygon(13px 0, 100% 0, 100% calc(100% - 13px), calc(100% - 13px) 100%, 0 100%, 0 13px)",
-                    background: quizTheme.heroBg,
-                    boxShadow:
-                      "inset 0 1px 0 rgba(251,191,36,0.2), inset 0 -10px 20px rgba(0,0,0,0.45)",
-                  }}
-                >
-                  <div className="text-sm font-semibold text-amber-50">
-                    <div className="font-black text-amber-100">
-                      {isFinalQuizWeek ? "The Post-Test is not unlocked yet." : `Week ${Number(week) + 1} is not unlocked yet.`}
-                    </div>
-                    <div className="mt-1">
-                      You scored {finalScore}/{quizQuestions.length}. You need {Math.ceil(quizQuestions.length * ((quizConfig?.passPercent ?? 80) / 100))}/{quizQuestions.length} to pass this quiz.
-                    </div>
-                    {weakestLessonBreakdown ? (
-                      <div className="mt-1 text-amber-50/85">
-                        Review Lesson {weakestLessonBreakdown.lessonNumber}{weakestLessonBreakdown.lessonTitle ? `: ${weakestLessonBreakdown.lessonTitle}` : ""}, then try again.
-                      </div>
-                    ) : null}
-                  </div>
-                  <button
-                    onClick={() => {
-                      const lessonNo = weakestLessonBreakdown?.lessonNumber ?? 1;
-                      router.push(
-                        buildLessonRoute({
-                          yearLabel: year,
-                          week: Number(week),
-                          lessonNumber: lessonNo,
-                          realmId,
-                        })
-                      );
-                    }}
-                    className="shrink-0 rounded-lg px-4 py-2.5 text-sm font-bold text-white transition active:scale-[0.99]"
-                    style={{
-                      background:
-                        "linear-gradient(135deg, #b45309 0%, #f59e0b 50%, #fbbf24 100%)",
-                      boxShadow:
-                        "inset 0 1px 0 rgba(254,243,199,0.35), 0 0 18px rgba(251,191,36,0.25)",
-                    }}
-                  >
-                    Practise Lesson {weakestLessonBreakdown?.lessonNumber ?? 1}
-                  </button>
-                </div>
-              </div>
-            ) : null}
           </>
         )}
           </div>{/* end bg-background px-6 py-8 */}

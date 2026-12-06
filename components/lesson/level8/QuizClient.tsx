@@ -58,7 +58,7 @@ export default function QuizClient({
           string[],
         ],
         weekHref: weekHome(week),
-        nextWeekHref: weekHome(week + 1),
+        nextWeekHref: week < LEVEL8_PROGRAMS[realm].length ? weekHome(week + 1) : undefined,
       }}
     />
   );

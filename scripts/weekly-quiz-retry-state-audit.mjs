@@ -16,6 +16,7 @@ const hydration = read("lib/student-progress-sync.ts");
 const weekPage = read("app/program/page.tsx");
 const sharedQuiz = read("app/session/page.tsx");
 const starpathQuiz = read("components/starpath/StarpathVoyageQuiz.tsx");
+const quizFinish = read("components/finish/QuizFinish.tsx");
 
 requireText(rules, "weeklyQuizPassPercent: 80", "Weekly quizzes no longer use the canonical 80% threshold.");
 requireText(rules, "Math.ceil(totalQuestions", "The exact required-correct count is not derived from the quiz total.");
@@ -26,11 +27,16 @@ requireText(weekPage, "const needsRetry", "The shared week card has no persisten
 requireText(weekPage, 'retry: "Try again"', "The shared week card does not label an unsuccessful quiz clearly.");
 requireText(read("components/program/WeekCard.tsx"), "border-amber-400", "An unsuccessful quiz card is not amber.");
 requireText(weekPage, "previousQuizNeedsRetry", "A locked next week does not explain the previous quiz requirement.");
+// Every weekly quiz ends on the shared finish screen (components/finish/QuizFinish.tsx).
 requireText(sharedQuiz, "is not unlocked yet", "Number Nexus and Measurelands results do not explain the progression block.");
-requireText(sharedQuiz, "Try Quiz Again", "The shared quiz result does not provide a direct retry action.");
-requireText(starpathQuiz, "requiredCorrect", "Starpath results do not show the exact score needed to pass.");
-requireText(starpathQuiz, '${passed ? "var(--quiz-ink)" : "#d97706"}', "Starpath unsuccessful results do not use the amber retry state.");
-requireText(starpathQuiz, 'passed ? "text-[var(--quiz-ink)]" : "text-amber-700"', "Starpath unsuccessful results do not show the score in amber.");
+requireText(sharedQuiz, "<QuizFinish", "Number Nexus and Measurelands results do not use the shared quiz finish.");
+requireText(starpathQuiz, "<QuizFinish", "Starpath results do not use the shared quiz finish.");
+requireText(sharedQuiz, "onRetry=", "The shared quiz result does not provide a direct retry action.");
+requireText(quizFinish, 'label: "Try again"', "The quiz finish does not offer Try again.");
+requireText(quizFinish, "opens ${next.name}", "An unsuccessful quiz does not say what passing opens.");
+requireText(starpathQuiz, "requiredCorrect={requiredCorrect}", "Starpath results do not show the exact score needed to pass.");
+requireText(quizFinish, 'tone: passed ? "win" : "notyet"', "Unsuccessful quiz results do not use the amber not-yet state.");
+requireText(quizFinish, 'tone={passed ? "win" : "notyet"}', "Unsuccessful quiz results do not show the score in amber.");
 
 if (failures.length > 0) {
   console.error(`Weekly quiz retry-state audit failed (${failures.length}):`);

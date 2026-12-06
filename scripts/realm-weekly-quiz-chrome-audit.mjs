@@ -49,6 +49,6 @@ assert.match(starpathVoyage, /Your answer:/);
 assert.match(starpathVoyage, /Correct answer:/);
 // Statistica's colours reach every quiz screen through the shared realm theme variables.
 assert.match(starpathVoyage, /getWeeklyQuizTheme\(realm\)/);
-assert.match(starpathVoyage, /conic-gradient\(\$\{passed \? "var\(--quiz-ink\)"/);
+assert.match(starpathVoyage, /<QuizFinish\s+realmId=\{realm\}/, "Quiz results stand on the finish stage in the quiz's own realm");
 
 console.log("Realm weekly quiz audit passed: shared presentation, Statistica theming, editable answers and mistake review are intact.");

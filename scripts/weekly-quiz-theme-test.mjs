@@ -6,8 +6,21 @@ import { domHarness } from './test-support/react-dom-harness.mjs';
 import { LEVEL8_WEEK_COUNTS } from '../lib/level8-config.ts';
 import { LEVEL8_PROGRAMS } from '../data/activities/level8/program.ts';
 import { getRealmTheme } from '../lib/useRealmTheme.ts';
+import { getReliqsColor } from '../lib/reliqs-brand.ts';
+import { hexToRgb, rgbTriple } from '../components/finish/finishTheme.ts';
 const noWrite = () => { throw Error('Presentation review must not write student progress'); };
+// Stylesheets are not under test here: CSS modules resolve to their class names.
+const cssModules = {};
+(function walk(dir) {
+ for (const f of fs.readdirSync(dir, { withFileTypes: true })) {
+  const p = `${dir}/${f.name}`;
+  if (f.isDirectory()) walk(p);
+  else if (/\.tsx?$/.test(p)) for (const m of fs.readFileSync(p, 'utf8').matchAll(/from ['"]([^'"]+\.module\.css)['"]/g)) cssModules[m[1]] = { __esModule: true, default: new Proxy({}, { get: (_, key) => String(key) }) };
+ }
+})('components');
+const RELIQ_SLUG = { number: 'number-nexus', measurement: 'measurelands', space: 'starpath', pattern: 'pattern-peaks', statistics: 'statistica', chance: 'chance-hollow' };
 const h = domHarness({
+ ...cssModules,
  'next/navigation': { useRouter: () => ({ push() {} }), useSearchParams: () => new URLSearchParams('review=1') },
  '@/lib/demo-mode': { useDemoPreviewMode: () => true },
  '@/lib/program-progress': { markQuizComplete: noWrite },
@@ -47,15 +60,17 @@ try {
     if(i<14) await h.click(button('Next'));
    }
    await h.click(button('Finish Quiz')); verify(realm);
-   assert(h.document.body.textContent.includes('Keep exploring!'));
-   await h.click(button('Review Answers')); verify(realm);
+   assert(h.document.body.textContent.includes('Nearly there!'));
+   const stage = h.document.querySelector('[role=dialog]');
+   assert.equal(stage.style.getPropertyValue('--realm-rgb'), rgbTriple(hexToRgb(getReliqsColor(RELIQ_SLUG[realm]))), `The results stage is lit in ${realm}'s own colour`);
+   await h.click(button('Review my answers')); verify(realm);
    assert(h.document.body.textContent.includes('Questions to revisit'));
    await h.click(button('Back to Results'));
-   await h.click(button('Retry Quiz')); verify(realm);
+   await h.click(button('Try again')); verify(realm);
    for(let i=0;i<15;i++){await h.click(button('Choose A'));if(i<14)await h.click(button('Next'));}
    await h.click(button('Finish Quiz')); verify(realm);
-   assert(h.document.body.textContent.includes('15/15 correctly'));
-   assert(h.document.querySelector('.bg-\\[image\\:var\\(--quiz-action\\)\\]'), 'Passed score uses realm action colour');
+   assert(h.document.body.textContent.includes('15 of 15 right'));
+   assert(h.document.body.textContent.includes('Quiz complete!'), 'The last week of a level offers no Week N+1 (no next-week link here)');
   }
  }
  const choice=fs.readFileSync('components/starpath/Space7ChoiceCard.tsx','utf8');

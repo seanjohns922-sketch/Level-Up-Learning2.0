@@ -51,7 +51,7 @@ export default async function StatisticaQuizPage({
         lessonCurriculumCodes: weekPlan.lessons.map((lesson) => [...lesson.curriculum]) as [string[], string[], string[]],
         lessonSkillIds: weekPlan.lessons.map((lesson) => [lesson.id]) as [string[], string[], string[]],
         weekHref: buildRealmProgramHref({ realmId: "statistics", year, week, preview: teacherPreview }),
-        nextWeekHref: buildRealmProgramHref({ realmId: "statistics", year, week: week + 1, preview: teacherPreview }),
+        nextWeekHref: week < STATISTICA_PROGRAMS[level].length ? buildRealmProgramHref({ realmId: "statistics", year, week: week + 1, preview: teacherPreview }) : undefined,
         }}
         tasks={tasks}
       />

@@ -48,7 +48,7 @@ export default async function PatternPeaksQuizPage({ params, searchParams }: {
           lessonCurriculumCodes: weekPlan.lessons.map((lesson) => [...lesson.curriculum]) as [string[], string[], string[]],
           lessonSkillIds: weekPlan.lessons.map((lesson) => [lesson.id]) as [string[], string[], string[]],
           weekHref: buildRealmProgramHref({ realmId: "pattern", year, week, preview: teacherPreview }),
-          nextWeekHref: buildRealmProgramHref({ realmId: "pattern", year, week: week + 1, preview: teacherPreview }),
+          nextWeekHref: week < PATTERN_PEAKS_PROGRAMS[year].length ? buildRealmProgramHref({ realmId: "pattern", year, week: week + 1, preview: teacherPreview }) : undefined,
         }}
         tasks={tasks}
       />

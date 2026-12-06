@@ -38,6 +38,7 @@ import type { PracticeTask } from "@/data/activities/year1/practice-task";
 import { buildAssessmentQuestionSnapshots, type ReplayQuestionSource } from "@/lib/assessment-replay";
 import { buildIncorrectFeedbackSpeech } from "@/lib/incorrect-feedback";
 import { getWorld3DReturnPathForQuiz } from "@/lib/world3d/return-context";
+import QuizFinish from "@/components/finish/QuizFinish";
 
 export type StarpathVoyageQuizMeta = {
   level: RealmLevelId | "Year 7" | "Year 8";
@@ -226,6 +227,12 @@ export default function StarpathVoyageQuiz({
   const wrongIndexes = orderedTasks
     .map((_, questionIndex) => questionIndex)
     .filter((questionIndex) => answers[String(questionIndex)] === false);
+  const practiseList = weakestLessons.map((result) => `${isLessonRealm ? "Lesson" : "Mission"} ${result.lesson}: ${result.title}`).join(" and ");
+  const coachTip = wrongIndexes.length === 0
+    ? "Outstanding work — you answered every question correctly!"
+    : passed
+      ? `Strong work. For extra practice, look back at ${practiseList}.`
+      : `${practiseList} ${weakestLessons.length > 1 ? "need" : "needs"} another look. Check the answers you missed, then try the quiz again.`;
   const resultsTitle = passed
     ? isStatistica
       ? "Data check complete!"
@@ -242,7 +249,7 @@ export default function StarpathVoyageQuiz({
     `You answered ${finalScore} out of ${total} questions correctly. Your score was ${percent} percent.`,
     passed
       ? `You passed the ${ASSESSMENT_THRESHOLDS.weeklyQuizPassPercent} percent mark and ${passXpText.replace("XP", "X P")}.`
-      : `You need ${requiredCorrect} out of ${total} to pass. Week ${quiz.week + 1} is not unlocked yet.`,
+      : `You need ${requiredCorrect} out of ${total} to pass.${quiz.nextWeekHref ? ` Week ${quiz.week + 1} is not unlocked yet.` : ""}`,
     ...lessonScores.map((result) =>
       `${isLessonRealm ? "Lesson" : "Mission"} ${result.lesson}, ${result.title}: ${result.score} out of 5.`
     ),
@@ -251,11 +258,11 @@ export default function StarpathVoyageQuiz({
           .map((result) => `${isLessonRealm ? "Lesson" : "Mission"} ${result.lesson}, ${result.title}`)
           .join(" and ")}.`
       : "You answered every question correctly.",
-    !passed ? "You can choose Retry Quiz." : "",
-    wrongIndexes.length ? "You can choose Review Answers." : "",
+    wrongIndexes.length ? "You can choose Review my answers." : "",
+    !passed ? "You can choose Try again." : "",
     passed && quiz.nextWeekHref
-      ? `You can continue to Week ${quiz.week + 1}.`
-      : `You can return to Week ${quiz.week}.`,
+      ? `You can go to Week ${quiz.week + 1}.`
+      : `You can go back to Week ${quiz.week}.`,
   ].filter(Boolean).join(" ");
   const quizIntroduction = `${quiz.title}. Great work completing this week's ${unitLabel}s! It is time to show what you discovered across all three ${unitLabel}s. There are 15 questions, with five questions from each ${unitLabel}. The quiz takes approximately 8 to 10 minutes. Work at your own pace. The pass mark is 80 percent. Pass to earn ${QUIZ_PASS_XP} XP, plus chain progress and gems.`;
   const backHref = getWorld3DReturnPathForQuiz({
@@ -610,100 +617,27 @@ export default function StarpathVoyageQuiz({
           ) : null}
 
           {phase === "results" ? (
-            <div className="mx-auto max-w-xl text-center">
-              <div className="font-[family-name:var(--font-display)] text-xs font-black uppercase tracking-[0.16em] text-[var(--quiz-ink)]">
-                {quiz.title}
-              </div>
-              <div
-                className="mx-auto mt-5 grid h-36 w-36 place-items-center rounded-full shadow-[0_18px_40px_rgba(15,23,42,0.18)]"
-                style={{ background: `conic-gradient(${passed ? "var(--quiz-ink)" : "#d97706"} 0 ${percent}%, rgba(15,23,42,0.08) ${percent}% 100%)` }}
-              >
-                <span className="grid h-28 w-28 place-items-center rounded-full bg-white">
-                  <span className={`font-[family-name:var(--font-display)] text-4xl font-black ${passed ? "text-[var(--quiz-ink)]" : "text-amber-700"}`}>{percent}%</span>
-                </span>
-              </div>
-              <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
-                <h2 className="font-[family-name:var(--font-display)] text-3xl font-black text-slate-950 sm:text-4xl">{resultsTitle}</h2>
-                <ReadAloudBtn
-                  text={resultsSpeech}
-                  speechKey={`${realm}-weekly-quiz-results-${quiz.level}-${quiz.week}`}
-                  label="Read results"
-                  className="!border-[var(--quiz-border)] !bg-white !text-[var(--quiz-ink)] hover:!bg-[var(--quiz-tint)]"
-                />
-              </div>
-              <p className="mt-2 text-lg font-semibold text-slate-600">
-                You answered {finalScore}/{total} correctly.
-                {passed
-                  ? ` You passed the ${ASSESSMENT_THRESHOLDS.weeklyQuizPassPercent}% mark and ${passXpText}.`
-                  : ` You need ${requiredCorrect}/${total} to pass and unlock Week ${quiz.week + 1}.`}
-              </p>
-              {!passed ? (
-                <div className="mt-4 rounded-2xl border-2 border-amber-300 bg-amber-50 px-4 py-3 font-bold text-amber-950">
-                  Week {quiz.week + 1} is not unlocked yet. Review a {unitLabel} below, then try the quiz again.
-                </div>
-              ) : null}
-              <div className="mt-6 grid gap-3 text-left sm:grid-cols-3">
-                {lessonScores.map((result) => (
-                  <div
-                    key={result.lesson}
-                    className={[
-                      "rounded-2xl border-2 p-4 shadow-[0_5px_0_rgba(15,23,42,0.06)]",
-                      result.score >= 4
-                        ? "border-emerald-200 bg-emerald-50"
-                        : "border-amber-200 bg-amber-50",
-                    ].join(" ")}
-                  >
-                    <div className="font-[family-name:var(--font-display)] text-xs font-black uppercase tracking-[0.12em] text-[var(--quiz-ink)]">
-                      {isLessonRealm ? "Lesson" : "Mission"} {result.lesson}
-                    </div>
-                    <div className="mt-2 font-[family-name:var(--font-display)] text-3xl font-black text-slate-950">{result.score}/5</div>
-                    <div className="mt-1 text-sm font-bold text-slate-700">{result.title}</div>
-                  </div>
-                ))}
-              </div>
-              {wrongIndexes.length ? (
-                <div className="mt-5 rounded-2xl border-2 p-4 text-left border-[var(--quiz-border)] bg-[var(--quiz-tint)] text-[var(--quiz-ink)]">
-                  <div className="font-[family-name:var(--font-display)] text-xs font-black uppercase tracking-[0.12em] text-[var(--quiz-ink)]">
-                    Where to practise
-                  </div>
-                  <p className="mt-2 font-bold text-slate-900">
-                    Return to {weakestLessons
-                      .map((result) => `${isLessonRealm ? "Lesson" : "Mission"} ${result.lesson}: ${result.title}`)
-                      .join(" and ")} for more practice.
-                  </p>
-                </div>
-              ) : null}
-              <div className="mt-7 flex flex-col justify-center gap-3 sm:flex-row">
-                {!passed ? (
-                  <button
-                    type="button"
-                    onClick={restart}
-                    className={QUIZ_BUTTON.secondary}
-                  >
-                    <RotateCcw className="h-5 w-5" /> Retry Quiz
-                  </button>
-                ) : null}
-                {wrongIndexes.length ? (
-                  <button
-                    type="button"
-                    onClick={() => setPhase("review")}
-                    className={QUIZ_BUTTON.secondary}
-                  >
-                    Review Answers <BookOpen className="h-5 w-5" />
-                  </button>
-                ) : null}
-                <button
-                  type="button"
-                  onClick={() => router.push(passed && quiz.nextWeekHref ? quiz.nextWeekHref : backHref)}
-                  className={QUIZ_BUTTON.primary}
-                >
-                  {passed && quiz.nextWeekHref
-                    ? `Continue to Week ${quiz.week + 1}`
-                    : `Back to Week ${quiz.week}`}
-                  <ArrowRight className="h-5 w-5" />
-                </button>
-              </div>
-            </div>
+            <QuizFinish
+              realmId={realm}
+              levelLabel={quiz.levelLabel}
+              week={quiz.week}
+              topic={quiz.title}
+              score={finalScore}
+              total={total}
+              requiredCorrect={requiredCorrect}
+              passed={passed}
+              junior={levelNumber <= 2}
+              xp={quizXp}
+              unitWord={isLessonRealm ? "Lesson" : "Mission"}
+              lessons={lessonScores.map((result) => ({ title: result.title, score: result.score, total: 5 }))}
+              coachTip={coachTip}
+              next={quiz.nextWeekHref ? { name: `Week ${quiz.week + 1}`, detail: `Week ${quiz.week + 1} · ${isLessonRealm ? "Lesson" : "Mission"} 1`, go: () => router.push(quiz.nextWeekHref!) } : undefined}
+              onReview={wrongIndexes.length ? () => setPhase("review") : undefined}
+              onRetry={restart}
+              onBack={() => router.push(backHref)}
+              speech={resultsSpeech}
+              speechKey={`${realm}-weekly-quiz-results-${quiz.level}-${quiz.week}`}
+            />
           ) : null}
 
           {phase === "review" ? (
