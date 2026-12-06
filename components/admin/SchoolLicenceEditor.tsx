@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import { ADMIN_ERROR, ADMIN_HINT, ADMIN_INPUT, ADMIN_LABEL, ADMIN_TEXTAREA, adminButton } from "@/components/admin/AdminPrimitives";
+import { adminCommand } from "@/components/admin/admin-command";
 import type { PlatformSchoolDetail } from "@/lib/platform-admin-server";
 
 export default function SchoolLicenceEditor({ detail }: { detail: PlatformSchoolDetail }) {
@@ -10,36 +12,39 @@ export default function SchoolLicenceEditor({ detail }: { detail: PlatformSchool
 
   async function save(formData: FormData) {
     setSaving(true); setError(null);
-    const response = await fetch("/api/admin/command", {
-      method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
+    try {
+      await adminCommand({
         action: "updateLicence", schoolId: detail.school.id,
         academicYearId: detail.licence.academicYearId,
         seatLimit: Number(formData.get("seatLimit")),
         startDate: formData.get("startDate"), endDate: formData.get("endDate"),
         billingStatus: formData.get("billingStatus"), notes: formData.get("notes"),
         reason: formData.get("reason"),
-      }),
-    });
-    const result = (await response.json().catch(() => null)) as { error?: string } | null;
-    if (!response.ok) { setError(result?.error ?? "Licence could not be updated"); setSaving(false); return; }
-    window.location.reload();
+      }, "Licence could not be updated");
+      window.location.reload();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Licence could not be updated");
+      setSaving(false);
+    }
   }
 
   if (!editing) {
-    return <button type="button" onClick={() => setEditing(true)} className="rounded-full bg-[#121314] px-4 py-2.5 text-sm font-bold text-white hover:bg-[#121314]">Edit access</button>;
+    return <button type="button" onClick={() => setEditing(true)} className={adminButton("secondary", "sm")}>Edit access</button>;
   }
 
   return (
-    <form action={save} className="mt-5 grid gap-4 border-t border-slate-200 pt-5 sm:grid-cols-2">
-      <label className="text-sm font-semibold">Seat entitlement<input name="seatLimit" type="number" min={detail.licence.used} defaultValue={detail.licence.seatLimit} required className="mt-2 h-11 w-full rounded-md border border-slate-300 px-3 font-normal" /><span className="mt-1 block text-xs font-normal text-slate-500">Cannot be below {detail.licence.used} active students.</span></label>
-      <label className="text-sm font-semibold">Start date<input name="startDate" type="date" defaultValue={detail.licence.startDate} required className="mt-2 h-11 w-full rounded-md border border-slate-300 px-3 font-normal" /></label>
-      <label className="text-sm font-semibold">End date<input name="endDate" type="date" defaultValue={detail.licence.endDate} required className="mt-2 h-11 w-full rounded-md border border-slate-300 px-3 font-normal" /></label>
-      <label className="text-sm font-semibold">Billing classification<select name="billingStatus" defaultValue={detail.licence.billingStatus} className="mt-2 h-11 w-full rounded-md border border-slate-300 bg-white px-3 font-normal"><option value="free">Free</option><option value="trial">Trial</option><option value="complimentary">Complimentary</option><option value="paid">Paid</option><option value="expired">Expired</option></select></label>
-      <label className="text-sm font-semibold">Reason for change<input name="reason" className="mt-2 h-11 w-full rounded-md border border-slate-300 px-3 font-normal" placeholder="Recorded in audit history" /></label>
-      <label className="text-sm font-semibold sm:col-span-2">Internal notes<textarea name="notes" rows={3} defaultValue={detail.licence.notes ?? ""} className="mt-2 w-full rounded-md border border-slate-300 p-3 font-normal" /></label>
-      {error ? <p className="rounded-md bg-red-50 px-4 py-3 text-sm font-semibold text-red-700 sm:col-span-2">{error}</p> : null}
-      <div className="flex justify-end gap-3 sm:col-span-2"><button type="button" onClick={() => setEditing(false)} className="rounded-full border-2 border-[#121314] px-4 py-2.5 text-sm font-bold">Cancel</button><button disabled={saving} className="rounded-full bg-[#121314] px-4 py-2.5 text-sm font-bold text-white disabled:opacity-50">{saving ? "Saving…" : "Save access"}</button></div>
+    <form action={save} className="mt-2 grid w-full gap-4 border-t border-[#F1F2EE] pt-5 sm:grid-cols-2">
+      <label className={ADMIN_LABEL}>Seat entitlement<input name="seatLimit" type="number" min={detail.licence.used} defaultValue={detail.licence.seatLimit} required className={ADMIN_INPUT} /><span className={ADMIN_HINT}>Cannot be below {detail.licence.used} active students.</span></label>
+      <label className={ADMIN_LABEL}>Start date<input name="startDate" type="date" defaultValue={detail.licence.startDate} required className={ADMIN_INPUT} /></label>
+      <label className={ADMIN_LABEL}>End date<input name="endDate" type="date" defaultValue={detail.licence.endDate} required className={ADMIN_INPUT} /></label>
+      <label className={ADMIN_LABEL}>Billing classification<select name="billingStatus" defaultValue={detail.licence.billingStatus} className={ADMIN_INPUT}><option value="free">Free</option><option value="trial">Trial</option><option value="complimentary">Complimentary</option><option value="paid">Paid</option><option value="expired">Expired</option></select></label>
+      <label className={ADMIN_LABEL}>Reason for change<input name="reason" className={ADMIN_INPUT} placeholder="Recorded in audit history" /></label>
+      <label className={`${ADMIN_LABEL} sm:col-span-2`}>Internal notes<textarea name="notes" rows={3} defaultValue={detail.licence.notes ?? ""} className={ADMIN_TEXTAREA} /></label>
+      {error ? <p className={`${ADMIN_ERROR} sm:col-span-2`}>{error}</p> : null}
+      <div className="flex justify-end gap-3 sm:col-span-2">
+        <button type="button" onClick={() => setEditing(false)} className={adminButton("secondary")}>Cancel</button>
+        <button disabled={saving} className={adminButton("primary")}>{saving ? "Saving…" : "Save access"}</button>
+      </div>
     </form>
   );
 }

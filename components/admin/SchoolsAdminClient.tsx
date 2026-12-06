@@ -1,8 +1,23 @@
 "use client";
 
-import { Building2, Plus, Search, X } from "lucide-react";
+import { Plus, Search, X } from "lucide-react";
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { type ReactNode, useMemo, useState } from "react";
+import {
+  ADMIN_ERROR,
+  ADMIN_HINT,
+  ADMIN_INPUT,
+  ADMIN_LABEL,
+  ADMIN_TD,
+  ADMIN_TEXTAREA,
+  AdminTable,
+  Chip,
+  Meter,
+  StatusChip,
+  adminButton,
+} from "@/components/admin/AdminPrimitives";
+import { adminCommand } from "@/components/admin/admin-command";
+import { formatDay } from "@/components/admin/admin-format";
 import { schoolAdminInviteMailto } from "@/lib/admin/school-admin-invite";
 import type { PlatformSchoolSummary } from "@/lib/platform-admin-server";
 
@@ -22,26 +37,18 @@ type CreationResult = {
   similarSchools: Array<{ id: string; name: string; code: string }>;
 };
 
-function statusClass(status: string) {
-  if (status === "active") return "bg-[#EEFBDB] text-[#3D6600]";
-  if (status === "trial") return "bg-[#E8FBFB] text-[#0E7C86]";
-  if (status === "paused") return "bg-[#FFF1C7] text-[#8A5A00]";
-  return "bg-[#F1F2EE] text-[#5A5E63]";
-}
+const FILTERS: Array<[Filter, string]> = [
+  ["current", "All current"], ["active", "Active"], ["trial", "Trial"],
+  ["paused", "Paused"], ["archived", "Archived"],
+];
 
-function formatDate(value: string | null) {
-  if (!value) return "No activity";
-  const date = new Date(value);
-  return Number.isNaN(date.getTime())
-    ? "No activity"
-    : new Intl.DateTimeFormat("en-AU", { day: "numeric", month: "short", year: "numeric" }).format(date);
-}
+const STATES = ["ACT", "NSW", "NT", "QLD", "SA", "TAS", "VIC", "WA", "Other"];
+const SECTORS = ["Government", "Catholic", "Independent", "Other"];
 
-
-export default function SchoolsAdminClient({ schools }: { schools: PlatformSchoolSummary[] }) {
+export default function SchoolsAdminClient({ schools, startCreating = false }: { schools: PlatformSchoolSummary[]; startCreating?: boolean }) {
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<Filter>("current");
-  const [creating, setCreating] = useState(false);
+  const [creating, setCreating] = useState(startCreating);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [created, setCreated] = useState<CreationResult | null>(null);
@@ -83,10 +90,8 @@ export default function SchoolsAdminClient({ schools }: { schools: PlatformSchoo
       setSubmitting(false);
       return;
     }
-    const response = await fetch("/api/admin/command", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
+    try {
+      const result = await adminCommand<CreationResult>({
         action: "createSchool",
         name: formData.get("name"),
         schoolCode: formData.get("schoolCode"),
@@ -101,126 +106,144 @@ export default function SchoolsAdminClient({ schools }: { schools: PlatformSchoo
         initialAdminEmail,
         notes: formData.get("notes"),
         idempotencyKey: crypto.randomUUID(),
-      }),
-    });
-    const result = (await response.json().catch(() => null)) as (CreationResult & { error?: string }) | null;
-    if (!response.ok || !result?.schoolId) {
-      setError(result?.error ?? "School could not be created");
-      setSubmitting(false);
-      return;
+      }, "School could not be created");
+      if (!result.schoolId) throw new Error("School could not be created");
+      setCreated({ ...result, initialAdminEmail: initialAdminEmail || null });
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "School could not be created");
     }
-    setCreated({ ...result, initialAdminEmail: initialAdminEmail || null });
     setSubmitting(false);
   }
+
+  const field = (name: string, label: ReactNode, input: ReactNode, wide = false, hint?: ReactNode) => (
+    <label key={name} className={`${ADMIN_LABEL} ${wide ? "sm:col-span-2" : ""}`}>
+      {label}
+      {input}
+      {hint ? <span className={ADMIN_HINT}>{hint}</span> : null}
+    </label>
+  );
 
   return (
     <>
       <div className="mb-5 flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
-        <label className="relative block w-full xl:max-w-md">
-          <Search className="pointer-events-none absolute left-3 top-3 h-5 w-5 text-slate-400" aria-hidden="true" />
-          <span className="sr-only">Search schools</span>
-          <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search school name or code" className="h-11 w-full rounded-md border border-slate-300 bg-white pl-10 pr-3 text-sm outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-100" />
-        </label>
-        <div className="flex flex-wrap gap-2">
-          {([
-            ["current", "All Current"], ["active", "Active"], ["trial", "Trial"],
-            ["paused", "Paused"], ["archived", "Archived"],
-          ] as Array<[Filter, string]>).map(([value, label]) => (
-            <button key={value} type="button" onClick={() => setFilter(value)} className={`rounded-full border-2 px-3.5 py-1.5 text-xs font-bold ${filter === value ? "border-[#121314] bg-[#121314] text-white" : "border-[#121314] bg-white text-[#121314] hover:bg-[#E8FBFB]"}`}>
-              {label}
-            </button>
-          ))}
+        <div className="flex flex-col gap-3 md:flex-row md:items-center">
+          <label className="relative block w-full md:w-80">
+            <Search className="pointer-events-none absolute left-3.5 top-3 h-4 w-4 text-[#858585]" aria-hidden="true" />
+            <span className="sr-only">Search schools</span>
+            <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search school name or code" className="h-10 w-full rounded-full border border-[#C9CCC6] bg-white pl-10 pr-4 text-sm outline-none focus:border-[#121314] focus:ring-2 focus:ring-[#83E300]/50" />
+          </label>
+          <div className="flex flex-wrap gap-2" role="group" aria-label="Filter schools">
+            {FILTERS.map(([value, label]) => (
+              <button key={value} type="button" aria-pressed={filter === value} onClick={() => setFilter(value)} className={`rounded-full border-2 border-[#121314] px-3.5 py-1.5 text-xs font-black ${filter === value ? "bg-[#121314] text-[#83E300]" : "bg-white text-[#121314] hover:bg-[#EEFBDB]"}`}>
+                {label}
+              </button>
+            ))}
+          </div>
         </div>
+        <button type="button" onClick={() => setCreating(true)} className={adminButton("primary")}>
+          <Plus className="h-4 w-4" aria-hidden="true" /> Create school
+        </button>
       </div>
 
-      <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[1180px] border-collapse text-left text-sm">
-            <thead className="bg-slate-50 text-xs uppercase tracking-[0.1em] text-slate-500">
-              <tr>
-                {['School','Status','Students','Seat limit','Available','Admin','Last active'].map((heading) => <th key={heading} className="border-b border-slate-200 px-4 py-3 font-bold">{heading}</th>)}
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {filtered.map((school) => (
-                <tr key={school.id} className="hover:bg-emerald-50/40">
-                  <td className="px-4 py-4"><Link href={`/admin/schools/${school.id}`} className="font-bold text-slate-950 hover:text-emerald-800">{school.name}</Link><p className="mt-1 text-xs text-slate-400">{school.code}</p>{school.attention.length ? <div className="mt-2 flex flex-wrap gap-1">{school.attention.map((item) => <span key={item} className="rounded-sm bg-amber-50 px-1.5 py-0.5 text-[10px] font-bold text-amber-800">{item}</span>)}</div> : null}</td>
-                  <td className="px-4 py-4"><span className={`rounded-full px-2.5 py-1 text-[11px] font-black uppercase tracking-wide ${statusClass(school.status)}`}>{school.status}</span></td>
-                  <td className="px-4 py-4 tabular-nums">{school.students}</td>
-                  <td className="px-4 py-4 font-semibold tabular-nums">{school.seatLimit}</td>
-                  <td className="px-4 py-4 tabular-nums">{school.available}</td>
-                  <td className="px-4 py-4 tabular-nums">{school.schoolAdmins || <span className="font-bold text-amber-700">None</span>}</td>
-                  <td className="px-4 py-4 whitespace-nowrap text-slate-500">{formatDate(school.lastActive)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-        {filtered.length === 0 ? <div className="px-6 py-16 text-center"><Building2 className="mx-auto h-8 w-8 text-slate-300" /><p className="mt-3 text-sm text-slate-500">No schools match this view.</p></div> : null}
-      </div>
-
-      <button type="button" onClick={() => setCreating(true)} className="fixed bottom-6 right-6 flex h-12 items-center gap-2 rounded-full bg-[#2EE6E0] px-5 text-sm font-black text-[#121314] shadow-lg hover:bg-[#22C9C4]">
-        <Plus className="h-5 w-5" aria-hidden="true" /> Create school
-      </button>
+      <AdminTable
+        columns={["School", "Status", "Students", "Seats", "Available", "Admins", "Last active"]}
+        minWidthClass="min-w-[980px]"
+        isEmpty={filtered.length === 0}
+        empty="No schools match this view."
+      >
+        {filtered.map((school) => (
+          <tr key={school.id} className="hover:bg-[#FAFBF8]">
+            <td className={ADMIN_TD}>
+              <Link href={`/admin/schools/${school.id}`} className="font-bold hover:underline">{school.name}</Link>
+              <p className="mt-0.5 text-xs text-[#858585]">{school.code}</p>
+              {school.attention.length ? <div className="mt-2 flex flex-wrap gap-1">{school.attention.map((item) => <Chip key={item} tone="warn">{item}</Chip>)}</div> : null}
+            </td>
+            <td className={ADMIN_TD}><StatusChip status={school.status} /></td>
+            <td className={`${ADMIN_TD} tabular-nums`}>{school.students}</td>
+            <td className={`${ADMIN_TD} w-44`}>
+              <span className="block text-xs font-semibold tabular-nums">{school.used} / {school.seatLimit}</span>
+              <span className="mt-1 block"><Meter percent={school.utilisationPercent} warnAt={90} /></span>
+            </td>
+            <td className={`${ADMIN_TD} tabular-nums`}>{school.available}</td>
+            <td className={`${ADMIN_TD} tabular-nums`}>{school.schoolAdmins || <Chip tone="alert">None</Chip>}</td>
+            <td className={`${ADMIN_TD} whitespace-nowrap text-[#5A5E63]`}>{formatDay(school.lastActive, "No activity")}</td>
+          </tr>
+        ))}
+      </AdminTable>
 
       {creating ? (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4">
-          <div className="w-full max-w-2xl border border-slate-200 bg-white shadow-2xl">
-            <div className="flex items-center justify-between border-b border-slate-200 px-6 py-5"><div><h2 className="text-xl font-bold">Create school</h2><p className="mt-1 text-sm text-slate-500">Access is free during the 2026 rollout.</p></div><button type="button" onClick={() => setCreating(false)} className="rounded-md p-2 hover:bg-slate-100" aria-label="Close"><X className="h-5 w-5" /></button></div>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#121314]/60 p-4" role="dialog" aria-modal="true" aria-labelledby="create-school-title">
+          <div className="w-full max-w-2xl overflow-hidden rounded-2xl bg-white shadow-2xl">
+            <div className="flex items-center justify-between bg-[#121314] px-6 py-5 text-white">
+              <div>
+                <h2 id="create-school-title" className="font-display text-lg font-black uppercase tracking-wide">Create school</h2>
+                <p className="mt-1 text-sm text-white/60">Access is free during the 2026 rollout.</p>
+              </div>
+              <button type="button" onClick={() => setCreating(false)} className="rounded-full p-2 text-white/70 hover:bg-white/10 hover:text-white" aria-label="Close"><X className="h-5 w-5" /></button>
+            </div>
             {created ? (
               <div className="p-6">
-                <div className="rounded-md border border-emerald-200 bg-emerald-50 p-5">
-                  <h3 className="text-lg font-bold text-emerald-950">School created successfully</h3>
+                <div className="rounded-2xl border border-[#E3E5E0] border-l-4 border-l-[#83E300] p-5">
+                  <h3 className="font-display text-base font-black uppercase">School created</h3>
                   <dl className="mt-4 grid gap-3 text-sm sm:grid-cols-2">
-                    <div><dt className="text-emerald-700">School</dt><dd className="font-bold">{created.name} ({created.schoolCode})</dd></div>
-                    <div><dt className="text-emerald-700">Status</dt><dd className="font-bold capitalize">{created.status}</dd></div>
-                    <div><dt className="text-emerald-700">Academic year</dt><dd className="font-bold">{created.academicYear}</dd></div>
-                    <div><dt className="text-emerald-700">Seats</dt><dd className="font-bold">{created.seatLimit}</dd></div>
-                    <div><dt className="text-emerald-700">Billing</dt><dd className="font-bold capitalize">{created.billingStatus}</dd></div>
-                    <div><dt className="text-emerald-700">Initial administrator</dt><dd className="font-bold">{created.initialAdminStatus.replaceAll("_", " ")}</dd></div>
+                    {([
+                      ["School", `${created.name} (${created.schoolCode})`],
+                      ["Status", created.status],
+                      ["Academic year", created.academicYear],
+                      ["Seats", created.seatLimit],
+                      ["Billing", created.billingStatus],
+                      ["Initial administrator", created.initialAdminStatus.replaceAll("_", " ")],
+                    ] as const).map(([label, value]) => (
+                      <div key={label}><dt className="text-xs font-bold text-[#5A5E63]">{label}</dt><dd className="font-bold capitalize">{value}</dd></div>
+                    ))}
                   </dl>
                   {created.emailDelivery !== "not_required" ? (
-                    <div className="mt-5 rounded-md border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950">
+                    <div className="mt-5 rounded-xl bg-[#F4F5F1] p-4 text-sm">
                       <p className="font-bold">
                         {created.emailDelivery === "sent" ? (created.initialAdminStatus === "membership_added" ? "Access email sent." : "Invite email sent.") : created.emailDelivery === "failed" ? "Email could not be sent." : "Email sending is not configured yet."}
                       </p>
-                      <p className="mt-2">{created.emailDelivery === "sent" ? (created.initialAdminStatus === "membership_added" ? "The existing account has been told to log in with their current password." : "The initial administrator has also received these activation details:") : "Send the initial administrator these details manually:"}</p>
+                      <p className="mt-2 text-[#3F4246]">{created.emailDelivery === "sent" ? (created.initialAdminStatus === "membership_added" ? "The existing account has been told to log in with their current password." : "The initial administrator has also received these activation details:") : "Send the initial administrator these details manually:"}</p>
                       <dl className="mt-3 grid gap-2 sm:grid-cols-2">
-                        <div><dt className="text-xs font-bold uppercase text-amber-700">Email invited</dt><dd className="font-semibold">{created.initialAdminEmail ?? "Not recorded"}</dd></div>
-                        <div><dt className="text-xs font-bold uppercase text-amber-700">School code</dt><dd className="font-semibold tracking-wide">{created.schoolCode}</dd></div>
+                        <div><dt className="text-xs font-bold uppercase text-[#5A5E63]">Email invited</dt><dd className="font-semibold">{created.initialAdminEmail ?? "Not recorded"}</dd></div>
+                        <div><dt className="text-xs font-bold uppercase text-[#5A5E63]">School code</dt><dd className="font-semibold tracking-wide">{created.schoolCode}</dd></div>
                       </dl>
                       <p className="mt-3 font-semibold">They choose Activate Invite, enter that email, create their own password, then enter the school code.</p>
                       {created.initialAdminEmail ? (
-                        <a href={schoolAdminInviteMailto(created.initialAdminEmail, created.name, created.schoolCode)} className="mt-4 inline-flex rounded-md bg-amber-700 px-3 py-2 text-xs font-bold text-white">
+                        <a href={schoolAdminInviteMailto(created.initialAdminEmail, created.name, created.schoolCode)} className={`mt-4 ${adminButton("dark", "sm")}`}>
                           Draft email to admin
                         </a>
                       ) : null}
                     </div>
                   ) : null}
                 </div>
-                {created.similarSchools.length ? <p className="mt-4 text-sm text-amber-800">Review recommended: a similarly named school already exists.</p> : null}
+                {created.similarSchools.length ? <p className="mt-4 text-sm font-bold text-[#7A4D00]">Review recommended: a similarly named school already exists.</p> : null}
                 <div className="mt-6 flex flex-wrap justify-end gap-3">
-                  <button type="button" onClick={() => { setCreated(null); setError(null); }} className="rounded-full border-2 border-[#121314] px-4 py-2.5 text-sm font-bold">Create another</button>
-                  <button type="button" onClick={() => { setCreating(false); setCreated(null); window.location.reload(); }} className="rounded-full border-2 border-[#121314] px-4 py-2.5 text-sm font-bold">Return to schools</button>
-                  <Link href={`/admin/schools/${created.schoolId}`} className="rounded-full bg-[#121314] px-4 py-2.5 text-sm font-bold text-white">Open school</Link>
+                  <button type="button" onClick={() => { setCreated(null); setError(null); }} className={adminButton("secondary")}>Create another</button>
+                  <button type="button" onClick={() => { setCreating(false); setCreated(null); window.location.reload(); }} className={adminButton("secondary")}>Return to schools</button>
+                  <Link href={`/admin/schools/${created.schoolId}`} className={adminButton("primary")}>Open school</Link>
                 </div>
               </div>
-            ) : <form action={createSchool} className="grid max-h-[75vh] gap-5 overflow-y-auto p-6 sm:grid-cols-2">
-              <label className="text-sm font-semibold sm:col-span-2">School name<input name="name" required className="mt-2 h-11 w-full rounded-md border border-slate-300 px-3 font-normal" /></label>
-              <label className="text-sm font-semibold">School code<input name="schoolCode" required minLength={5} maxLength={16} className="mt-2 h-11 w-full rounded-md border border-slate-300 px-3 font-normal uppercase" /></label>
-              <label className="text-sm font-semibold">State / Territory<select name="state" required defaultValue="VIC" className="mt-2 h-11 w-full rounded-md border border-slate-300 bg-white px-3 font-normal">{["ACT","NSW","NT","QLD","SA","TAS","VIC","WA","Other"].map((value) => <option key={value}>{value}</option>)}</select></label>
-              <label className="text-sm font-semibold">Sector<select name="sector" required defaultValue="Government" className="mt-2 h-11 w-full rounded-md border border-slate-300 bg-white px-3 font-normal">{["Government","Catholic","Independent","Other"].map((value) => <option key={value}>{value}</option>)}</select></label>
-              <label className="text-sm font-semibold">Academic year<input name="academicYear" type="number" defaultValue={year} min="2000" max="2100" required className="mt-2 h-11 w-full rounded-md border border-slate-300 px-3 font-normal" /></label>
-              <label className="text-sm font-semibold">Seat entitlement<input name="seatLimit" type="number" defaultValue="30" min="0" required className="mt-2 h-11 w-full rounded-md border border-slate-300 px-3 font-normal" /></label>
-              <label className="text-sm font-semibold">Status<select name="status" defaultValue="trial" className="mt-2 h-11 w-full rounded-md border border-slate-300 bg-white px-3 font-normal"><option value="trial">Trial</option><option value="active">Active</option></select></label>
-              <label className="text-sm font-semibold">Billing classification<select name="billingStatus" defaultValue="free" className="mt-2 h-11 w-full rounded-md border border-slate-300 bg-white px-3 font-normal"><option value="free">Free</option><option value="trial">Trial</option><option value="complimentary">Complimentary</option><option value="paid">Paid</option><option value="expired">Expired</option></select></label>
-              <label className="text-sm font-semibold">Start date<input name="startDate" type="date" defaultValue={`${year}-01-01`} required className="mt-2 h-11 w-full rounded-md border border-slate-300 px-3 font-normal" /><span className="mt-1 block text-xs font-normal text-slate-500">Students can&apos;t join classes before this date. For a school starting next year, set it to when they&apos;ll set up classes (for example 1 December).</span></label>
-              <label className="text-sm font-semibold">End date <span className="font-normal text-slate-500">(optional)</span><input name="endDate" type="date" className="mt-2 h-11 w-full rounded-md border border-slate-300 px-3 font-normal" /></label>
-              <label className="text-sm font-semibold sm:col-span-2">Initial school administrator email <span className="font-normal text-slate-500">(optional)</span><input name="initialAdminEmail" type="email" className="mt-2 h-11 w-full rounded-md border border-slate-300 px-3 font-normal" /><span className="mt-1 block text-xs font-normal text-slate-500">We will create an invitation or link an existing account. Passwords are never created here.</span></label>
-              <label className="text-sm font-semibold sm:col-span-2">Internal notes<textarea name="notes" rows={3} className="mt-2 w-full rounded-md border border-slate-300 p-3 font-normal" /></label>
-              {error ? <p className="sm:col-span-2 rounded-md bg-red-50 px-4 py-3 text-sm font-semibold text-red-700">{error}</p> : null}
-              <div className="flex justify-end gap-3 sm:col-span-2"><button type="button" onClick={() => setCreating(false)} className="rounded-full border-2 border-[#121314] px-4 py-2.5 text-sm font-bold">Cancel</button><button disabled={submitting} className="rounded-full bg-[#121314] px-4 py-2.5 text-sm font-bold text-white disabled:opacity-50">{submitting ? "Creating…" : "Create school"}</button></div>
-            </form>}
+            ) : (
+              <form action={createSchool} className="grid max-h-[75vh] gap-5 overflow-y-auto p-6 sm:grid-cols-2">
+                {field("name", "School name", <input name="name" required className={ADMIN_INPUT} />, true)}
+                {field("schoolCode", "School code", <input name="schoolCode" required minLength={5} maxLength={16} className={`${ADMIN_INPUT} uppercase`} />)}
+                {field("state", "State / Territory", <select name="state" required defaultValue="VIC" className={ADMIN_INPUT}>{STATES.map((value) => <option key={value}>{value}</option>)}</select>)}
+                {field("sector", "Sector", <select name="sector" required defaultValue="Government" className={ADMIN_INPUT}>{SECTORS.map((value) => <option key={value}>{value}</option>)}</select>)}
+                {field("academicYear", "Academic year", <input name="academicYear" type="number" defaultValue={year} min="2000" max="2100" required className={ADMIN_INPUT} />)}
+                {field("seatLimit", "Seat entitlement", <input name="seatLimit" type="number" defaultValue="30" min="0" required className={ADMIN_INPUT} />)}
+                {field("status", "Status", <select name="status" defaultValue="trial" className={ADMIN_INPUT}><option value="trial">Trial</option><option value="active">Active</option></select>)}
+                {field("billingStatus", "Billing classification", <select name="billingStatus" defaultValue="free" className={ADMIN_INPUT}><option value="free">Free</option><option value="trial">Trial</option><option value="complimentary">Complimentary</option><option value="paid">Paid</option><option value="expired">Expired</option></select>)}
+                {field("startDate", "Start date", <input name="startDate" type="date" defaultValue={`${year}-01-01`} required className={ADMIN_INPUT} />, false, <>Students can&apos;t join classes before this date. For a school starting next year, set it to when they&apos;ll set up classes (for example 1 December).</>)}
+                {field("endDate", <>End date <span className="font-normal text-[#5A5E63]">(optional)</span></>, <input name="endDate" type="date" className={ADMIN_INPUT} />)}
+                {field("initialAdminEmail", <>Initial school administrator email <span className="font-normal text-[#5A5E63]">(optional)</span></>, <input name="initialAdminEmail" type="email" className={ADMIN_INPUT} />, true, "We will create an invitation or link an existing account. Passwords are never created here.")}
+                {field("notes", "Internal notes", <textarea name="notes" rows={3} className={ADMIN_TEXTAREA} />, true)}
+                {error ? <p className={`${ADMIN_ERROR} sm:col-span-2`}>{error}</p> : null}
+                <div className="flex justify-end gap-3 sm:col-span-2">
+                  <button type="button" onClick={() => setCreating(false)} className={adminButton("secondary")}>Cancel</button>
+                  <button disabled={submitting} className={adminButton("primary")}>{submitting ? "Creating…" : "Create school"}</button>
+                </div>
+              </form>
+            )}
           </div>
         </div>
       ) : null}

@@ -1,21 +1,31 @@
-import { ArrowRight, ChevronRight, Plus, RefreshCw, Search, UserPlus } from "lucide-react";
+import { ArrowRight, ChevronRight, Plus, Wallet } from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import {
+  ADMIN_KICKER,
+  AdminCard,
+  AdminCardLink,
+  AdminEmpty,
+  AdminTable,
+  ADMIN_TD,
+  Chip,
+  KpiBand,
+  Meter,
+  StatusChip,
+  adminButton,
+} from "@/components/admin/AdminPrimitives";
+import { formatShortDay, humanise } from "@/components/admin/admin-format";
+import { groupHomeFamilies } from "@/components/admin/home-families";
 import { loadPlatformAdminHome } from "@/lib/platform-admin-server";
 import { schoolTerm } from "@/lib/proficiency";
 
-/** Platform admin home: task-first. What needs doing, the numbers, then the schools. */
+/** Platform admin home: how the business is doing, what needs Sean, then the schools. */
 
-const AQUA = "#2EE6E0";
-const AQUA_INK = "#0E7C86";
 const DAY = 86400000;
-
-const SHORT_DATE = new Intl.DateTimeFormat("en-AU", { timeZone: "Australia/Melbourne", day: "numeric", month: "short" });
 const LONG_DATE = new Intl.DateTimeFormat("en-AU", { timeZone: "Australia/Melbourne", weekday: "long", day: "numeric", month: "long" });
 const HOUR = new Intl.DateTimeFormat("en-AU", { timeZone: "Australia/Melbourne", hour: "numeric", hourCycle: "h23" });
 
-type Task = { key: string; tag: string; tone: "red" | "amber"; school: string; detail: string; action: string; href: string };
-const TONE = { red: "bg-[#FDE7E4] text-[#B42318]", amber: "bg-[#FFF3DC] text-[#8A5A00]" } as const;
+type Task = { key: string; tag: string; urgent: boolean; school: string; detail: string; action: string; href: string };
 
 function taskFromAttention(item: { schoolId: string; schoolName: string; severity: string; category: string; detail: string }, index: number): Task {
   const category = item.category.toLowerCase();
@@ -24,7 +34,7 @@ function taskFromAttention(item: { schoolId: string; schoolName: string; severit
   return {
     key: `${item.schoolId}-${item.category}-${index}`,
     tag: setup ? "Setup" : usage ? "Usage" : item.category,
-    tone: item.severity === "critical" ? "red" : "amber",
+    urgent: item.severity === "critical",
     school: item.schoolName,
     detail: item.detail,
     action: setup ? "Invite admin" : usage ? "Review seats" : "Open school",
@@ -32,28 +42,12 @@ function taskFromAttention(item: { schoolId: string; schoolName: string; severit
   };
 }
 
-function Stat({ label, value, sub, bar }: { label: string; value: string | number; sub?: string; bar?: number }) {
+function Figure({ value, label }: { value: number | string; label: string }) {
   return (
-    <div className="px-5 py-4">
-      <p className="text-xs font-bold text-[#5A5E63]">{label}</p>
-      <p className="mt-1 font-display text-3xl font-black tracking-tight text-[#121314] tabular-nums">{value}</p>
-      {bar !== undefined ? (
-        <span className="mt-2 block h-1.5 overflow-hidden rounded-full bg-[#ECEDE9]"><span className="block h-full rounded-full" style={{ width: `${Math.min(100, bar)}%`, background: bar >= 90 ? "#D08A00" : AQUA_INK }} /></span>
-      ) : null}
-      {sub ? <p className="mt-1 text-xs text-[#8F948C]">{sub}</p> : null}
-    </div>
-  );
-}
-
-function Panel({ title, link, children, className = "" }: { title: string; link?: { href: string; label: string }; children: React.ReactNode; className?: string }) {
-  return (
-    <section className={`rounded-2xl border border-[#E3E5E0] bg-white px-5 py-4 ${className}`}>
-      <div className="flex items-baseline justify-between gap-3">
-        <h2 className="font-display text-lg font-black text-[#121314]">{title}</h2>
-        {link ? <Link href={link.href} className="text-xs font-bold hover:underline" style={{ color: AQUA_INK }}>{link.label} →</Link> : null}
-      </div>
-      {children}
-    </section>
+    <p className="min-w-0">
+      <b className="block font-display text-2xl font-black tabular-nums leading-tight text-[#121314]">{value}</b>
+      <span className="block text-xs text-[#5A5E63]">{label}</span>
+    </p>
   );
 }
 
@@ -87,9 +81,9 @@ export default async function PlatformAdminOverviewPage() {
       .map((school) => ({
         key: `${school.id}-renewal`,
         tag: "Renewal",
-        tone: "amber" as const,
+        urgent: false,
         school: school.name,
-        detail: `${school.status === "trial" ? "Trial" : `${now.getFullYear()} licence`} ends ${SHORT_DATE.format(new Date(school.licenceEndDate!))} · no ${nextYear} licence`,
+        detail: `${school.status === "trial" ? "Trial" : `${now.getFullYear()} licence`} ends ${formatShortDay(school.licenceEndDate)} · no ${nextYear} licence`,
         action: `Add ${nextYear} licence`,
         href: `/admin/schools/${school.id}`,
       }))
@@ -97,178 +91,207 @@ export default async function PlatformAdminOverviewPage() {
   const attentionTasks = snapshot.attention
     .filter((item) => item.severity === "critical" || item.severity === "attention")
     .map(taskFromAttention);
-  const tasks = [...attentionTasks.filter((task) => task.tone === "red"), ...renewalTasks, ...attentionTasks.filter((task) => task.tone !== "red")];
+  const tasks = [...attentionTasks.filter((task) => task.urgent), ...renewalTasks, ...attentionTasks.filter((task) => !task.urgent)];
   const signed = licences ? current.filter((school) => renewed(school.id)).length : 0;
 
   const activeBySchool = new Map((engagement?.schools ?? []).map((row) => [row.schoolId, row.active7d]));
   const schoolRows = [...current].sort((a, b) => (b.lastActive ? Date.parse(b.lastActive) : 0) - (a.lastActive ? Date.parse(a.lastActive) : 0));
 
   const homeStudents = homeUsers?.students ?? [];
-  const latestHome = [...homeStudents].filter((student) => student.homeStartedAt).sort((a, b) => Date.parse(b.homeStartedAt!) - Date.parse(a.homeStartedAt!)).slice(0, 3);
+  const households = homeUsers ? groupHomeFamilies(homeStudents) : null;
+  const latestHome = [...homeStudents].filter((student) => student.homeStartedAt).sort((a, b) => Date.parse(b.homeStartedAt!) - Date.parse(a.homeStartedAt!)).slice(0, 4);
   const homeActive7d = homeStudents.filter((student) => student.lastActiveAt && now.getTime() - Date.parse(student.lastActiveAt) <= 7 * DAY).length;
 
   const weekMax = Math.max(1, snapshot.activity.active7d, snapshot.activity.previous7d);
+  const recentChanges = snapshot.recentChanges.slice(0, 5);
 
   return (
     <>
-      {/* Find anything, act fast */}
-      <div className="flex flex-wrap items-center gap-3">
-        <form action="/admin/users" className="flex h-11 min-w-[280px] flex-1 items-center gap-2 rounded-xl border border-[#E3E5E0] bg-white px-4 focus-within:border-[#121314]">
-          <Search className="h-4 w-4 shrink-0 text-[#8F948C]" aria-hidden="true" />
-          <input name="q" type="search" aria-label="Find a teacher, student or parent" placeholder="Find a teacher, student or parent…" className="h-full flex-1 bg-transparent text-sm outline-none placeholder:text-[#8F948C]" />
-        </form>
-        <Link href="/admin/schools" className="inline-flex h-11 items-center gap-1.5 rounded-xl px-4 text-sm font-black text-[#121314]" style={{ background: AQUA }}><Plus className="h-4 w-4" aria-hidden="true" />New school</Link>
-        <Link href="/admin/schools" className="inline-flex h-11 items-center gap-1.5 rounded-xl border border-[#121314] bg-white px-4 text-sm font-bold text-[#121314] hover:bg-[#F4F5F1]"><UserPlus className="h-4 w-4" aria-hidden="true" />Invite admin</Link>
-        <Link href="/admin/schools" className="inline-flex h-11 items-center gap-1.5 rounded-xl border border-[#121314] bg-white px-4 text-sm font-bold text-[#121314] hover:bg-[#F4F5F1]"><RefreshCw className="h-4 w-4" aria-hidden="true" />Renew licence</Link>
+      <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+        <div>
+          <p className={ADMIN_KICKER}>{LONG_DATE.format(now)}{term ? ` · Term ${term.term}` : ""}</p>
+          <h1 className="mt-2 font-display text-3xl font-black uppercase leading-none tracking-tight md:text-[34px]">{greeting}, {firstName}</h1>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Link href="/admin/schools?new=1" className={adminButton("primary")}><Plus className="h-4 w-4" aria-hidden="true" />New school</Link>
+          <Link href="/admin/families" className={adminButton("secondary")}><Wallet className="h-4 w-4" aria-hidden="true" />Families &amp; billing</Link>
+        </div>
       </div>
 
       <div className="mt-6">
-        <p className="text-sm font-semibold text-[#5A5E63]">{LONG_DATE.format(now)}{term ? ` · Term ${term.term}` : ""}</p>
-        <h1 className="font-display text-3xl font-black tracking-tight text-[#121314]">{greeting}, {firstName}</h1>
+        <KpiBand
+          label="How the business is doing"
+          items={[
+            { label: "Schools", value: snapshot.scale.schools, detail: `${activeSchools} active · ${trialSchools} trial` },
+            { label: "Students with access", value: studentsWithAccess, detail: `${snapshot.scale.seatsUsed} of ${snapshot.scale.schoolSeats} school seats (${seatPercent}%)` },
+            {
+              label: "Active this week",
+              value: snapshot.activity.active7d,
+              detail: weekChange === 0 ? "Same as last week" : `${weekChange > 0 ? "▲" : "▼"} ${Math.abs(weekChange)} on last week`,
+              positive: weekChange > 0,
+            },
+            { label: "Home learners", value: homeTotal, detail: `${snapshot.userMix.homeOnly} home only · ${snapshot.userMix.schoolAndHome} with school` },
+            households
+              ? { label: "Home families", value: households.families.length, detail: `${households.unlinked.length} home ${households.unlinked.length === 1 ? "learner" : "learners"} without a parent linked` }
+              : { label: "Home families", value: "—", detail: "Home data didn't load" },
+          ]}
+        />
       </div>
 
-      {/* The numbers in one strip */}
-      <section aria-label="Platform summary" className="mt-5 grid divide-y divide-[#EDEEE9] overflow-hidden rounded-2xl border border-[#E3E5E0] bg-white sm:grid-cols-3 sm:divide-x xl:grid-cols-6 xl:divide-y-0">
-        <Stat label="Schools" value={snapshot.scale.schools} sub={`${activeSchools} active · ${trialSchools} trial`} />
-        <Stat label="Students with access" value={studentsWithAccess} sub={snapshot.userMix.inactive ? `${snapshot.userMix.inactive} older records without access` : undefined} />
-        <Stat label="Seats used" value={`${snapshot.scale.seatsUsed} / ${snapshot.scale.schoolSeats}`} bar={seatPercent} sub={`${seatPercent}% of school seats`} />
-        <Stat label="Active this week" value={snapshot.activity.active7d} sub={weekChange === 0 ? "Same as last week" : `${weekChange > 0 ? "▲" : "▼"} ${Math.abs(weekChange)} on last week`} />
-        <Stat label="Educators" value={snapshot.scale.educators} sub={`across ${current.length} schools`} />
-        <Stat label="Home users" value={homeTotal} sub={`${conversion}% school-to-home`} />
-      </section>
-
-      <div className="mt-5 grid gap-5 xl:grid-cols-[1.25fr_1fr]">
-        <div className="flex flex-col gap-5">
-          {/* To do: every row has its action */}
-          <section className="rounded-2xl border border-[#E3E5E0] bg-white">
-            <div className="flex items-baseline justify-between border-b border-[#EDEEE9] px-5 py-4">
-              <h2 className="font-display text-lg font-black text-[#121314]">To do <span className="ml-1 rounded-full bg-[#121314] px-2 py-0.5 text-xs text-white">{tasks.length}</span></h2>
-              <span className="text-xs font-semibold text-[#8F948C]">Setup · Renewals · Usage</span>
-            </div>
-            {tasks.length === 0 ? <p className="px-5 py-8 text-sm text-[#5A5E63]">Nothing needs doing right now.</p> : null}
-            {tasks.slice(0, 8).map((task) => (
-              <div key={task.key} className="flex items-center gap-4 border-b border-[#F1F2EE] px-5 py-3 last:border-0">
-                <span className={`w-20 shrink-0 truncate rounded-full px-2 py-1 text-center text-[11px] font-black ${TONE[task.tone]}`}>{task.tag}</span>
+      <div className="mt-5 grid gap-5 xl:grid-cols-[1.35fr_1fr]">
+        <AdminCard
+          title={<>Needs your attention <span className="ml-1 rounded-full bg-[#121314] px-2 py-0.5 align-middle text-[11px] text-[#83E300]">{tasks.length}</span></>}
+          detail="Setup, renewals and seat limits, most urgent first."
+          bodyClassName=""
+        >
+          {tasks.length === 0 ? <AdminEmpty>Nothing needs you right now.</AdminEmpty> : null}
+          <ul className="divide-y divide-[#F1F2EE] border-t border-[#F1F2EE]">
+            {tasks.slice(0, 7).map((task) => (
+              <li key={task.key} className="flex items-center gap-4 px-5 py-3">
+                <span className="w-20 shrink-0"><Chip tone={task.urgent ? "alert" : "warn"}>{task.tag}</Chip></span>
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-bold text-[#121314]">{task.school}</p>
+                  <p className="truncate text-sm font-bold">{task.school}</p>
                   <p className="truncate text-xs text-[#5A5E63]">{task.detail}</p>
                 </div>
-                <Link href={task.href} className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-[#121314] px-3 py-1.5 text-xs font-bold text-[#121314] hover:bg-[#121314] hover:text-white">{task.action}<ArrowRight className="h-3.5 w-3.5" aria-hidden="true" /></Link>
+                <Link href={task.href} className={adminButton("secondary", "sm")}>{task.action}<ArrowRight className="h-3.5 w-3.5" aria-hidden="true" /></Link>
+              </li>
+            ))}
+          </ul>
+          {tasks.length > 7 ? <div className="border-t border-[#F1F2EE] px-5 py-3"><AdminCardLink href="/admin/schools">{tasks.length - 7} more in Schools</AdminCardLink></div> : null}
+        </AdminCard>
+
+        <AdminCard title="This week" detail="Students who did any work, against last week." action={<AdminCardLink href="/admin/analytics">Analytics</AdminCardLink>}>
+          <div className="grid gap-2.5">
+            {([["This week", snapshot.activity.active7d, "bg-[#83E300]"], ["Last week", snapshot.activity.previous7d, "bg-[#C9CCC6]"]] as const).map(([label, value, colour]) => (
+              <div key={label} className="grid grid-cols-[76px_1fr_44px] items-center gap-3">
+                <span className="text-xs font-bold text-[#5A5E63]">{label}</span>
+                <span className="block h-3 overflow-hidden rounded-full bg-[#F1F2EE]"><span className={`block h-full rounded-full ${colour}`} style={{ width: `${(value / weekMax) * 100}%` }} /></span>
+                <span className="text-right font-display font-black tabular-nums">{value}</span>
               </div>
             ))}
-            {tasks.length > 8 ? <Link href="/admin/schools" className="block border-t border-[#F1F2EE] px-5 py-3 text-xs font-bold" style={{ color: AQUA_INK }}>{tasks.length - 8} more →</Link> : null}
-          </section>
-
-          {/* Activity: this week against last week */}
-          <Panel title="Student activity" link={{ href: "/admin/analytics", label: "Analytics" }} className="flex flex-1 flex-col">
-            <div className="mt-3 grid gap-2">
-              {[["This week", snapshot.activity.active7d, AQUA_INK], ["Last week", snapshot.activity.previous7d, "#C9CCC6"]].map(([label, value, colour]) => (
-                <div key={label as string} className="grid grid-cols-[80px_1fr_40px] items-center gap-3 text-sm">
-                  <span className="text-xs font-bold text-[#5A5E63]">{label}</span>
-                  <span className="block h-3 overflow-hidden rounded-full bg-[#F1F2EE]"><span className="block h-full rounded-full" style={{ width: `${((value as number) / weekMax) * 100}%`, background: colour as string }} /></span>
-                  <span className="text-right font-black tabular-nums text-[#121314]">{value}</span>
-                </div>
-              ))}
-            </div>
-            <div className="mt-4 grid grid-cols-3 gap-2 border-t border-[#F1F2EE] pt-3 text-sm">
-              <p><b className="font-display text-xl">{snapshot.activity.lessons7d}</b><span className="block text-xs text-[#5A5E63]">lessons this week</span></p>
-              <p><b className="font-display text-xl">{snapshot.activity.quizzes7d}</b><span className="block text-xs text-[#5A5E63]">quizzes this week</span></p>
-              <p><b className="font-display text-xl">{snapshot.activity.assessments30d}</b><span className="block text-xs text-[#5A5E63]">tests in 30 days</span></p>
-            </div>
-            <p className="mt-auto pt-3 text-xs text-[#5A5E63]"><b className="text-[#B42318]">{notActive30d} of {studentsWithAccess}</b> students haven&apos;t done any work in 30 days.</p>
-          </Panel>
-        </div>
-
-        <div className="flex flex-col gap-5">
-          {/* Next year's renewals */}
-          <Panel title={`${nextYear} renewals`} link={{ href: "/admin/schools", label: "Schools & licences" }}>
-            {licences ? (
-              <>
-                <div className="mt-3 flex h-3 overflow-hidden rounded-full bg-[#ECEDE9]">
-                  <span style={{ width: `${current.length ? (signed / current.length) * 100 : 0}%`, background: AQUA_INK }} />
-                </div>
-                <div className="mt-3 grid grid-cols-2 text-sm">
-                  <p><b className="font-display text-xl">{signed}</b><span className="block text-xs text-[#5A5E63]">with a {nextYear} licence</span></p>
-                  <p><b className="font-display text-xl">{current.length - signed}</b><span className="block text-xs text-[#5A5E63]">not yet</span></p>
-                </div>
-              </>
-            ) : (
-              <p className="mt-2 text-sm text-[#5A5E63]">Renewals appear once the licence-renewal database update is applied.</p>
-            )}
-          </Panel>
-
-          {/* Home users */}
-          <Panel title="Home users" link={{ href: "/admin/home", label: "Home families" }} className="flex-1">
-            <div className="mt-3 grid grid-cols-3 gap-2 text-sm">
-              <p><b className="font-display text-2xl">{homeTotal}</b><span className="block text-xs text-[#5A5E63]">home users</span></p>
-              <p><b className="font-display text-2xl">{snapshot.userMix.homeOnly}</b><span className="block text-xs text-[#5A5E63]">home only</span></p>
-              <p><b className="font-display text-2xl">{snapshot.userMix.schoolAndHome}</b><span className="block text-xs text-[#5A5E63]">school + home</span></p>
-            </div>
-            <div className="mt-3">
-              <div className="flex items-baseline justify-between text-xs">
-                <span className="font-bold text-[#3F4246]">School-to-home</span>
-                <span className="text-[#5A5E63]"><b className="text-[#121314]">{conversion}%</b> · {snapshot.growth.homeActivated} of {snapshot.growth.schoolStudents} school students</span>
-              </div>
-              <span className="mt-1 block h-1.5 overflow-hidden rounded-full bg-[#ECEDE9]"><span className="block h-full rounded-full" style={{ width: `${Math.max(conversion, conversion > 0 ? 2 : 0)}%`, background: AQUA_INK }} /></span>
-            </div>
-            {homeUsers ? (
-              <>
-                <div className="mt-3 border-t border-[#F1F2EE] pt-3">
-                  <p className="text-[10px] font-black uppercase tracking-[0.16em] text-[#8F948C]">Latest sign-ups</p>
-                  {latestHome.length === 0 ? <p className="mt-2 text-xs text-[#5A5E63]">No home sign-ups yet.</p> : null}
-                  {latestHome.map((student) => (
-                    <Link key={student.studentId} href={`/admin/users/students/${student.studentId}`} className="mt-2 flex items-center justify-between gap-3 text-sm hover:underline">
-                      <span className="min-w-0 truncate"><b className="text-[#121314]">{student.studentName}</b><span className="ml-2 text-xs text-[#5A5E63]">{student.segment === "home_only" ? "Home only" : `${student.schoolName ?? "School"} · linked`}</span></span>
-                      <span className="shrink-0 text-xs text-[#8F948C]">{SHORT_DATE.format(new Date(student.homeStartedAt!))}</span>
-                    </Link>
-                  ))}
-                </div>
-                <div className="mt-3 border-t border-[#F1F2EE] pt-3">
-                  <div className="flex items-baseline justify-between text-xs">
-                    <span className="font-bold text-[#3F4246]">Active at home this week</span>
-                    <span className="text-[#5A5E63]"><b className="text-[#121314]">{homeActive7d} of {homeStudents.length}</b> home users</span>
-                  </div>
-                  <span className="mt-1 block h-1.5 overflow-hidden rounded-full bg-[#ECEDE9]"><span className="block h-full rounded-full" style={{ width: `${homeStudents.length ? (homeActive7d / homeStudents.length) * 100 : 0}%`, background: AQUA_INK }} /></span>
-                </div>
-              </>
-            ) : null}
-          </Panel>
-        </div>
+          </div>
+          <div className="mt-4 grid grid-cols-3 gap-3 border-t border-[#F1F2EE] pt-4">
+            <Figure value={snapshot.activity.lessons7d} label="lessons" />
+            <Figure value={snapshot.activity.quizzes7d} label="quizzes" />
+            <Figure value={snapshot.activity.assessments30d} label="tests in 30 days" />
+          </div>
+          <div className="mt-4 grid grid-cols-3 gap-3 border-t border-[#F1F2EE] pt-4">
+            <Figure value={snapshot.activity.newStudents7d} label="new students" />
+            <Figure value={snapshot.activity.newParentLinks7d} label="new parent links" />
+            <Figure value={snapshot.activity.newHomeActivations7d} label="new home starts" />
+          </div>
+          <p className="mt-4 rounded-xl bg-[#F4F5F1] px-3 py-2 text-xs text-[#5A5E63]">
+            <b className="text-[#121314]">{notActive30d} of {studentsWithAccess}</b> students haven&apos;t done any work in 30 days.
+          </p>
+        </AdminCard>
       </div>
 
-      {/* Schools at a glance */}
-      <section className="mt-5 overflow-hidden rounded-2xl border border-[#E3E5E0] bg-white">
-        <div className="flex items-baseline justify-between border-b border-[#EDEEE9] px-5 py-4">
-          <h2 className="font-display text-lg font-black text-[#121314]">Schools</h2>
-          <Link href="/admin/schools" className="text-xs font-bold hover:underline" style={{ color: AQUA_INK }}>All schools →</Link>
-        </div>
-        <div className="overflow-x-auto">
-          <div className="min-w-[760px]">
-            <div className="grid grid-cols-[1.6fr_0.7fr_1.2fr_0.8fr_0.8fr_0.8fr_24px] gap-4 border-b border-[#EDEEE9] bg-[#FAFBF8] px-5 py-2.5 text-[10px] font-black uppercase tracking-[0.14em] text-[#8F948C]">
-              <span>School</span><span>Status</span><span>Seats</span><span>Active this week</span><span>Last active</span><span>{nextYear}</span><span />
-            </div>
-            {schoolRows.map((school) => {
-              const pct = school.seatLimit ? school.used / school.seatLimit : 0;
-              const isRenewed = renewed(school.id);
-              return (
-                <Link key={school.id} href={`/admin/schools/${school.id}`} className="grid grid-cols-[1.6fr_0.7fr_1.2fr_0.8fr_0.8fr_0.8fr_24px] items-center gap-4 border-b border-[#F1F2EE] px-5 py-3 last:border-0 hover:bg-[#FAFBF8]">
-                  <span className="truncate text-sm font-bold text-[#121314]">{school.name}</span>
-                  <span className={`w-fit rounded-full px-2.5 py-0.5 text-[11px] font-black capitalize ${school.status === "active" ? "bg-[#E6FAF9] text-[#0E7C86]" : school.status === "paused" ? "bg-[#FFF3DC] text-[#8A5A00]" : "bg-[#F1F2EE] text-[#5A5E63]"}`}>{school.status}</span>
-                  <span>
-                    <span className="block text-xs font-semibold tabular-nums text-[#3F4246]">{school.used} / {school.seatLimit}</span>
-                    <span className="mt-1 block h-1.5 overflow-hidden rounded-full bg-[#ECEDE9]"><span className="block h-full rounded-full" style={{ width: `${Math.min(100, pct * 100)}%`, background: pct > 0.85 ? "#D08A00" : AQUA_INK }} /></span>
-                  </span>
-                  <span className="text-sm font-bold tabular-nums text-[#121314]">{activeBySchool.get(school.id) ?? "—"}</span>
-                  <span className="text-xs text-[#5A5E63]">{school.lastActive ? SHORT_DATE.format(new Date(school.lastActive)) : "—"}</span>
-                  <span className={`w-fit rounded-full px-2.5 py-0.5 text-[11px] font-black ${isRenewed ? "bg-[#E6FAF9] text-[#0E7C86]" : "bg-[#F1F2EE] text-[#5A5E63]"}`}>{isRenewed === null ? "—" : isRenewed ? "Signed" : "Not yet"}</span>
-                  <ChevronRight className="h-4 w-4 text-[#C9CCC6]" aria-hidden="true" />
-                </Link>
-              );
-            })}
-            {schoolRows.length === 0 ? <p className="px-5 py-8 text-sm text-[#5A5E63]">No schools yet.</p> : null}
+      <div className="mt-5 grid gap-5 lg:grid-cols-3">
+        <AdminCard title={`${nextYear} renewals`} action={<AdminCardLink href="/admin/schools">Schools</AdminCardLink>}>
+          {licences ? (
+            <>
+              <Meter percent={current.length ? (signed / current.length) * 100 : 0} label={`${signed} of ${current.length} schools renewed`} />
+              <div className="mt-4 grid grid-cols-2 gap-3">
+                <Figure value={signed} label={`with a ${nextYear} licence`} />
+                <Figure value={current.length - signed} label="not yet" />
+              </div>
+              <ul className="mt-4 divide-y divide-[#F1F2EE] border-t border-[#F1F2EE]">
+                {current.slice(0, 5).map((school) => (
+                  <li key={school.id}>
+                    <Link href={`/admin/schools/${school.id}`} className="flex items-center justify-between gap-3 py-2 text-sm hover:underline">
+                      <span className="min-w-0 truncate font-bold">{school.name}</span>
+                      <Chip tone={renewed(school.id) ? "good" : "neutral"}>{renewed(school.id) ? "Signed" : "Not yet"}</Chip>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </>
+          ) : (
+            <p className="text-sm text-[#5A5E63]">Renewals appear once the licence-renewal database update is applied.</p>
+          )}
+        </AdminCard>
+
+        <AdminCard title="Home learners" action={<AdminCardLink href="/admin/families">Families</AdminCardLink>}>
+          <div className="flex items-baseline justify-between text-xs">
+            <span className="font-bold">School to home</span>
+            <span className="text-[#5A5E63]"><b className="text-[#121314]">{conversion}%</b> · {snapshot.growth.homeActivated} of {snapshot.growth.schoolStudents}</span>
           </div>
-        </div>
-      </section>
+          <div className="mt-1.5"><Meter percent={Math.max(conversion, conversion > 0 ? 2 : 0)} /></div>
+          {homeUsers ? (
+            <>
+              <div className="mt-3 flex items-baseline justify-between text-xs">
+                <span className="font-bold">Active at home this week</span>
+                <span className="text-[#5A5E63]"><b className="text-[#121314]">{homeActive7d} of {homeStudents.length}</b></span>
+              </div>
+              <div className="mt-1.5"><Meter percent={homeStudents.length ? (homeActive7d / homeStudents.length) * 100 : 0} /></div>
+              <p className="mt-4 text-[10px] font-black uppercase tracking-[0.16em] text-[#858585]">Latest home starts</p>
+              {latestHome.length === 0 ? <p className="mt-2 text-xs text-[#5A5E63]">No home sign-ups yet.</p> : null}
+              <ul className="mt-1 divide-y divide-[#F1F2EE]">
+                {latestHome.map((student) => (
+                  <li key={student.studentId}>
+                    <Link href={`/admin/users/students/${student.studentId}`} className="flex items-center justify-between gap-3 py-2 text-sm hover:underline">
+                      <span className="min-w-0 truncate"><b>{student.studentName}</b><span className="ml-2 text-xs text-[#5A5E63]">{student.segment === "home_only" ? "Home only" : student.schoolName ?? "With school"}</span></span>
+                      <span className="shrink-0 text-xs text-[#858585]">{formatShortDay(student.homeStartedAt)}</span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </>
+          ) : (
+            <p className="mt-3 text-sm text-[#5A5E63]">Home learner details didn&apos;t load. The totals above are still current.</p>
+          )}
+        </AdminCard>
+
+        <AdminCard title="Recent changes" action={<AdminCardLink href="/admin/audit">Audit log</AdminCardLink>}>
+          {recentChanges.length === 0 ? <p className="text-sm text-[#5A5E63]">No recent changes recorded.</p> : null}
+          <ul className="divide-y divide-[#F1F2EE]">
+            {recentChanges.map((change, index) => (
+              <li key={`${change.createdAt}-${index}`} className="flex items-start justify-between gap-3 py-2.5">
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-bold">{change.title}</p>
+                  <p className="truncate text-xs text-[#5A5E63]">{change.reason ?? humanise(change.source)}</p>
+                </div>
+                <span className="shrink-0 text-xs text-[#858585]">{formatShortDay(change.createdAt)}</span>
+              </li>
+            ))}
+          </ul>
+        </AdminCard>
+      </div>
+
+      <div className="mt-5">
+        <AdminTable
+          columns={["School", "Status", "Seats", "Active this week", "Last active", String(nextYear), ""]}
+          minWidthClass="min-w-[780px]"
+          isEmpty={schoolRows.length === 0}
+          empty="No schools yet."
+          header={
+            <div className="flex items-center justify-between border-b border-[#E3E5E0] px-5 py-4">
+              <h2 className="font-display text-[15px] font-black uppercase tracking-[0.04em]">Schools</h2>
+              <AdminCardLink href="/admin/schools">All schools</AdminCardLink>
+            </div>
+          }
+        >
+          {schoolRows.map((school) => {
+            const percent = school.seatLimit ? (school.used / school.seatLimit) * 100 : 0;
+            const isRenewed = renewed(school.id);
+            const href = `/admin/schools/${school.id}`;
+            return (
+              <tr key={school.id} className="hover:bg-[#FAFBF8]">
+                <td className={ADMIN_TD}><Link href={href} className="font-bold hover:underline">{school.name}</Link></td>
+                <td className={ADMIN_TD}><StatusChip status={school.status} /></td>
+                <td className={`${ADMIN_TD} w-44`}>
+                  <span className="block text-xs font-semibold tabular-nums text-[#3F4246]">{school.used} / {school.seatLimit}</span>
+                  <span className="mt-1 block"><Meter percent={percent} warnAt={85} /></span>
+                </td>
+                <td className={`${ADMIN_TD} font-bold tabular-nums`}>{activeBySchool.get(school.id) ?? "—"}</td>
+                <td className={`${ADMIN_TD} text-xs text-[#5A5E63]`}>{formatShortDay(school.lastActive)}</td>
+                <td className={ADMIN_TD}>{isRenewed === null ? "—" : <Chip tone={isRenewed ? "good" : "neutral"}>{isRenewed ? "Signed" : "Not yet"}</Chip>}</td>
+                <td className={`${ADMIN_TD} w-8`}><Link href={href} aria-label={`Open ${school.name}`}><ChevronRight className="h-4 w-4 text-[#C9CCC6]" aria-hidden="true" /></Link></td>
+              </tr>
+            );
+          })}
+        </AdminTable>
+      </div>
     </>
   );
 }

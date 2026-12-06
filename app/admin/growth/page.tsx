@@ -1,11 +1,10 @@
-import { Building2, Home, Link2, TrendingUp } from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { AdminPageHeading, Metric } from "@/components/admin/AdminPrimitives";
+import { ADMIN_TD, AdminFilterLinks, AdminPageHeading, AdminTable, AdminTableHeader, KpiBand, Meter, adminButton } from "@/components/admin/AdminPrimitives";
 import { loadPlatformGrowth } from "@/lib/platform-admin-server";
 
 type Sort = "home_high" | "home_low" | "school_only" | "linked_no_home";
-const sorts: Array<[Sort, string]> = [["home_high", "Highest Home Activation"], ["home_low", "Lowest Home Activation"], ["school_only", "Most School Only"], ["linked_no_home", "Most Parent Linked / No Home"]];
+const sorts: ReadonlyArray<readonly [Sort, string]> = [["home_high", "Highest home activation"], ["home_low", "Lowest home activation"], ["school_only", "Most school only"], ["linked_no_home", "Most parent linked / no home"]];
 
 export default async function PlatformGrowthPage({ searchParams }: { searchParams: Promise<{ sort?: Sort }> }) {
   const data = await loadPlatformGrowth();
@@ -14,8 +13,41 @@ export default async function PlatformGrowthPage({ searchParams }: { searchParam
   const sort = (await searchParams).sort ?? "home_high";
   const schools = [...data.snapshot.schools].sort((a, b) => sort === "home_low" ? a.homeActivationRate - b.homeActivationRate : sort === "school_only" ? b.schoolOnly - a.schoolOnly : sort === "linked_no_home" ? b.parentLinkedNoHome - a.parentLinkedNoHome : b.homeActivationRate - a.homeActivationRate);
   return <>
-    <AdminPageHeading eyebrow="Growth" title="School to home growth" detail="Parent linking and home activation are separate outcomes. Free 2026 access is normal and is never presented as paid conversion." action={<Link href="/admin/growth/home-only" className="border border-slate-300 bg-white px-4 py-2 text-sm font-bold text-slate-700">View Home Only</Link>} />
-    <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4"><Metric label="School students" value={funnel.schoolStudents} icon={Building2} /><Metric label="Parent linked" value={funnel.parentLinked} detail={`${funnel.parentLinkRate}% link rate`} icon={Link2} tone="blue" /><Metric label="Home activated" value={funnel.homeActivated} detail={`${funnel.homeActivationRate}% activation rate`} icon={TrendingUp} tone="violet" /><Metric label="Home only" value={funnel.homeOnly} icon={Home} tone="amber" /></section>
-    <div className="mt-7 overflow-hidden rounded-2xl border border-slate-200 bg-white"><div className="flex flex-col justify-between gap-4 border-b border-slate-200 p-5 lg:flex-row lg:items-center"><div><h2 className="font-bold">School growth funnel</h2><p className="text-sm text-slate-500">{funnel.parentLinkedNoHome} parent-linked students have not activated home access.</p></div><div className="flex flex-wrap gap-2">{sorts.map(([value, label]) => <Link key={value} href={`/admin/growth?sort=${value}`} className={`border px-3 py-2 text-xs font-bold ${sort === value ? "border-emerald-700 bg-emerald-50 text-emerald-800" : "border-slate-200 text-slate-600"}`}>{label}</Link>)}</div></div><div className="overflow-x-auto"><table className="w-full min-w-[900px] text-left text-sm"><thead className="bg-slate-50 text-xs uppercase tracking-wider text-slate-500"><tr><th className="p-4">School</th><th className="p-4">Students</th><th className="p-4">Parent linked</th><th className="p-4">Link rate</th><th className="p-4">Home active</th><th className="p-4">Activation rate</th><th className="p-4">School only</th><th className="p-4">Linked / no home</th></tr></thead><tbody className="divide-y divide-slate-100">{schools.map(s => <tr key={s.schoolId}><td className="p-4 font-semibold">{s.schoolName}</td><td className="p-4 tabular-nums">{s.schoolStudents}</td><td className="p-4 tabular-nums">{s.parentLinked}</td><td className="p-4 tabular-nums">{s.parentLinkRate}%</td><td className="p-4 tabular-nums">{s.homeActivated}</td><td className="p-4 tabular-nums">{s.homeActivationRate}%</td><td className="p-4 tabular-nums">{s.schoolOnly}</td><td className="p-4 tabular-nums">{s.parentLinkedNoHome}</td></tr>)}{schools.length === 0 ? <tr><td colSpan={8} className="p-8 text-center text-slate-500">No active or trial schools are available for this funnel.</td></tr> : null}</tbody></table></div></div>
+    <AdminPageHeading eyebrow="Insights" title="School to home growth" detail="Parent linking and home activation are separate outcomes. Free 2026 access is normal and is never presented as paid conversion." action={<Link href="/admin/growth/home-only" className={adminButton("secondary")}>View home only</Link>} />
+    <KpiBand
+      label="School to home funnel"
+      items={[
+        { label: "School students", value: funnel.schoolStudents },
+        { label: "Parent linked", value: funnel.parentLinked, detail: `${funnel.parentLinkRate}% link rate` },
+        { label: "Home activated", value: funnel.homeActivated, detail: `${funnel.homeActivationRate}% activation rate` },
+        { label: "Home only", value: funnel.homeOnly, detail: "Not counted in the funnel" },
+      ]}
+    />
+    <div className="mt-5">
+      <AdminTable
+        columns={["School", "Students", "Parent linked", "Link rate", "Home active", "Activation rate", "School only", "Linked / no home"]}
+        minWidthClass="min-w-[980px]"
+        isEmpty={schools.length === 0}
+        empty="No active or trial schools are available for this funnel."
+        header={
+          <AdminTableHeader title="School growth funnel" detail={`${funnel.parentLinkedNoHome} parent-linked students have not activated home access.`}>
+            <AdminFilterLinks label="Sort schools" options={sorts} current={sort} href={(value) => `/admin/growth?sort=${value}`} />
+          </AdminTableHeader>
+        }
+      >
+        {schools.map((s) => (
+          <tr key={s.schoolId} className="hover:bg-[#FAFBF8]">
+            <td className={ADMIN_TD}><Link href={`/admin/schools/${s.schoolId}`} className="font-bold hover:underline">{s.schoolName}</Link></td>
+            <td className={`${ADMIN_TD} tabular-nums`}>{s.schoolStudents}</td>
+            <td className={`${ADMIN_TD} tabular-nums`}>{s.parentLinked}</td>
+            <td className={`${ADMIN_TD} w-36 tabular-nums`}><span className="block text-xs font-bold">{s.parentLinkRate}%</span><span className="mt-1 block"><Meter percent={s.parentLinkRate} /></span></td>
+            <td className={`${ADMIN_TD} tabular-nums`}>{s.homeActivated}</td>
+            <td className={`${ADMIN_TD} w-36 tabular-nums`}><span className="block text-xs font-bold">{s.homeActivationRate}%</span><span className="mt-1 block"><Meter percent={s.homeActivationRate} /></span></td>
+            <td className={`${ADMIN_TD} tabular-nums`}>{s.schoolOnly}</td>
+            <td className={`${ADMIN_TD} tabular-nums`}>{s.parentLinkedNoHome}</td>
+          </tr>
+        ))}
+      </AdminTable>
+    </div>
   </>;
 }
