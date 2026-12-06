@@ -13,11 +13,14 @@ function* samplePoints() {
   for (let z = -260; z <= 170; z += 2.3) for (let x = -140; x <= 140; x += 2.3) yield [x, z];
   for (let k = 0; k < 6000; k++) yield [(Math.sin(k * 12.9898) * 43758.5453 % 1) * 700, (Math.cos(k * 78.233) * 12345.678 % 1) * 700 - 60];
 }
+// Math.sin and friends may differ in the last bit between CPUs (Vercel builds on x86, Macs are arm64),
+// so every value is rounded to a micrometre before hashing: any real change of shape still fails.
+const micro = (value) => Math.round(value * 1e6);
 const values = [];
 for (const [x, z] of samplePoints()) values.push(heightAt(x, z), heightAt(x, z, "roofed"), walkHeight(x, z), isSteep(x, z) ? 1 : 0, fbm(x / 7, z / 9, 3));
-const fingerprint = createHash("sha1").update(Buffer.from(new Float64Array(values).buffer)).digest("hex");
+const fingerprint = createHash("sha1").update(values.map(micro).join(",")).digest("hex");
 // Taken from the landscape before it was tuned for speed (4 Dec 2026); it must never drift.
-assert.equal(fingerprint, "d8feab2deb638b924070cbc96feeb68680967d36", "Pattern Peaks' landscape changed shape");
+assert.equal(fingerprint, "c43ba6f4f4bcd330ed2da421a245a058c5720392", "Pattern Peaks' landscape changed shape");
 
 // The quick carve test gives exactly the full test's answer, near edges and far from them.
 let k = 0;
