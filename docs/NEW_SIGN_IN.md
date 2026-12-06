@@ -1,8 +1,8 @@
 # New sign-in (feature flag)
 
-`NEXT_PUBLIC_NEW_SIGN_IN=true` switches on the new way in. Any other value, or no
-value, keeps today's screens exactly: the Tower screen for students and the
-separate Educator / Parent pages. The flag is read only in `lib/new-sign-in.ts`.
+The new way in is ON (Sean, 6 Dec 2026). `NEXT_PUBLIC_NEW_SIGN_IN=false` is the
+kill switch: it brings back the old screens exactly (the Tower screen for students
+and the separate Educator / Parent pages). The flag is read only in `lib/new-sign-in.ts`.
 Next.js bakes `NEXT_PUBLIC_*` values in at build time, so turning it on or off
 in Vercel needs a redeploy.
 
@@ -31,5 +31,5 @@ Signing in from Welcome back still needs the password, checked by the same RPCs.
 
 ## Rollback
 
-Unset `NEXT_PUBLIC_NEW_SIGN_IN` (or set it to anything but `true`) and redeploy.
+Set `NEXT_PUBLIC_NEW_SIGN_IN=false` in Vercel and redeploy.
 No database or migration changes are involved.

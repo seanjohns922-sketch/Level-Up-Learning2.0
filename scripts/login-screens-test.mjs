@@ -25,10 +25,10 @@ for (const [name, source] of [["student", login], ["adult", adult]]) {
 }
 assert.ok(existsSync("public/brand/reliq-logo-ink-green.svg"), "the green-Q logo is present");
 
-// The new sign-in (NEXT_PUBLIC_NEW_SIGN_IN): off by default, read in one place,
+// The new sign-in (NEXT_PUBLIC_NEW_SIGN_IN): on by default ("false" turns it off), read in one place,
 // and the flag-off screens stay wired as above.
 const flag = readFileSync("lib/new-sign-in.ts", "utf8");
-assert.match(flag, /process\.env\.NEXT_PUBLIC_NEW_SIGN_IN === "true"/, "the new sign-in is off unless exactly true");
+assert.match(flag, /process\.env\.NEXT_PUBLIC_NEW_SIGN_IN !== "false"/, "the new sign-in is on unless exactly false");
 for (const file of ["app/login/page.tsx", "app/student/page.tsx", "components/login/KidsLogin.tsx", "components/login/AdultLogin.tsx"]) {
   assert.doesNotMatch(readFileSync(file, "utf8"), /NEXT_PUBLIC_NEW_SIGN_IN/, `${file} reads the flag through lib/new-sign-in.ts`);
 }
