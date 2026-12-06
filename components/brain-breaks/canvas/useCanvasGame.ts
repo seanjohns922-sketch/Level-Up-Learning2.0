@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type RefObject } from "react";
 import { usePrefersReducedMotion } from "@/lib/use-prefers-reduced-motion";
 
 /**
@@ -108,4 +108,15 @@ export function useCanvasGame(onFrame: (f: Frame) => void, opts?: { onResize?: (
 export function pointIn(canvas: HTMLCanvasElement, e: { clientX: number; clientY: number }) {
   const r = canvas.getBoundingClientRect();
   return { x: e.clientX - r.left, y: e.clientY - r.top };
+}
+
+/** Development only: a game's live state on window.__bbGame, so the headless play-tests can steer it. */
+export function useQaReadout(state: RefObject<object>) {
+  useEffect(() => {
+    if (process.env.NODE_ENV !== "development") return;
+    const w = window as unknown as { __bbGame?: object };
+    const live = state.current;
+    w.__bbGame = live;
+    return () => { if (w.__bbGame === live) delete w.__bbGame; };
+  }, [state]);
 }

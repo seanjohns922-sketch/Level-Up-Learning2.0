@@ -4,7 +4,7 @@ import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentType, type CSSProperties } from "react";
 import { ArrowRight, SkipForward, Star, Trophy, Volume2, Zap, type LucideIcon } from "lucide-react";
 import { awardBrainBreakXp } from "@/lib/brain-break-xp";
-import { brainBreakXp, breakDef, type BrainBreakPick, type BreakId } from "@/lib/brain-breaks/catalogue";
+import { brainBreakXp, breakDef, isScored, type BrainBreakPick, type BreakId } from "@/lib/brain-breaks/catalogue";
 import { speak, stopSpeaking, useAutoReadSetting, useSpeechInteractionReady } from "@/lib/speak";
 import { getActiveStudentProfile } from "@/lib/studentIdentity";
 import { usePrefersReducedMotion } from "@/lib/use-prefers-reduced-motion";
@@ -27,6 +27,8 @@ const BREAK_COMPONENTS: Record<BreakId, ComponentType<BreakProps>> = {
   "fog-guard": load(() => import("./games/FogGuard")),
   "beat-keeper": load(() => import("./games/BeatKeeper")),
   "comet-hop": load(() => import("./games/CometHop")),
+  "glow-trail": load(() => import("./games/GlowTrail")),
+  "fog-breaker": load(() => import("./games/FogBreaker")),
 };
 
 const HOWTO_SECONDS = 3;
@@ -64,6 +66,7 @@ export default function BrainBreakStage({
 }) {
   const def = breakDef(pick.id);
   const band = pick.band;
+  const scored = isScored(def, band);
   const Icon = BREAK_ICONS[pick.id];
   const reduced = usePrefersReducedMotion();
   const theme = useMemo(() => breakTheme(realmId), [realmId]);
@@ -100,7 +103,7 @@ export default function BrainBreakStage({
     if (finishedRef.current) return;
     finishedRef.current = true;
     const xp = brainBreakXp(r.effort);
-    if (def.scored && typeof r.score === "number") {
+    if (scored && typeof r.score === "number") {
       const before = readBest(studentId, pick.id);
       const isNew = r.score > 0 && (before === null || r.score > before);
       if (isNew) saveBest(studentId, pick.id, r.score);
@@ -113,7 +116,7 @@ export default function BrainBreakStage({
     if (xpPreview !== undefined) setPaid(xpPreview ? xp : 0);
     else if (sourceKey) void awardBrainBreakXp({ xp, sourceKey }).then(setPaid, () => setPaid(0));
     else setPaid(0);
-  }, [def.scored, pick.id, sourceKey, studentId, xpPreview]);
+  }, [scored, pick.id, sourceKey, studentId, xpPreview]);
 
   const api: BreakApi = useMemo(() => ({
     band,
@@ -175,7 +178,7 @@ export default function BrainBreakStage({
               <div className={styles.bar} role="presentation"><div ref={barRef} className={styles.barFill} /></div>
             )}
           </div>
-          {phase === "play" && def.scored && score && (
+          {phase === "play" && scored && score && (
             <div key={score.points} className={`${styles.scorePop} flex items-baseline gap-2 rounded-full px-3 py-1 font-black tabular-nums`} aria-live="polite">
               <span className="text-[28px] leading-none text-white">{score.points.toLocaleString("en-AU")}</span>
               {score.combo > 1 && <span className="text-sm text-[var(--bb-gold)]">x{score.combo}</span>}
@@ -202,7 +205,7 @@ export default function BrainBreakStage({
           result={result}
           junior={band === "junior"}
           paid={paid}
-          scored={def.scored}
+          scored={scored}
           best={best}
           reduced={reduced}
           onBack={leave}

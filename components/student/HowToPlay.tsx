@@ -133,7 +133,7 @@ function Week() {
   </div>;
 }
 
-const SHOWN_BREAKS: BreakId[] = ["firefly-jar", "misty-window", "gem-tidy", "fog-guard", "beat-keeper", "comet-hop"];
+const SHOWN_BREAKS: BreakId[] = ["firefly-jar", "misty-window", "glow-trail", "fog-guard", "comet-hop", "fog-breaker"];
 
 function BrainBreaks() {
   return <div className="grid w-full max-w-xl grid-cols-3 gap-3">{SHOWN_BREAKS.map((id, index) => {

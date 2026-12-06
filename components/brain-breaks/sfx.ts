@@ -47,6 +47,17 @@ export const bbSfx = {
       filteredNoise(a, t, { type: "lowpass", from: 600, to: 200, rise: 0.01, fall: 0.2, volume: 0.08 });
     });
   },
+  /** A trail breaking up (Glow Trail, seniors): a soft crumble falling away, never harsh. */
+  crash() {
+    playSynth("bb-crash", 0.3, (a, t) => {
+      notes(a, t, "triangle", [659.25, 523.25, 392], 0.07, 0.16, 0.07);
+      filteredNoise(a, t, { type: "lowpass", from: 2400, to: 300, rise: 0.01, fall: 0.45, volume: 0.1 });
+    });
+  },
+  /** The light bouncing off the bar (Fog Breaker). */
+  bounce() {
+    playSynth("bb-bounce", 0.03, (a, t) => synthTone(a, t, { type: "sine", from: 520, to: 780, length: 0.08, volume: 0.13 }));
+  },
   perfect(combo = 0) {
     playSynth("bb-perfect", 0.02, (a, t) => {
       const f = step(3 + (combo % 6));

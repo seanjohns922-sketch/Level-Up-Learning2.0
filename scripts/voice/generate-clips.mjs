@@ -9,12 +9,14 @@
 //   npm run voice:clips                                      # every guide
 //   npm run voice:clips -- --dry                             # count lines, generate nothing
 //   npm run voice:clips -- --fixed                           # fixed app text found by voice:crawl
+//   npm run voice:clips -- --brain-breaks                    # brain-break how-to and win lines only
 //   npm run voice:clips -- --prune                           # delete clips nothing uses any more
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
 import { LESSON_GUIDES } from "../../data/lesson-guides/lower-level.ts";
+import { brainBreakVoiceLines } from "../../lib/brain-breaks/catalogue.ts";
 import { lowerGuideSpeech } from "../../data/lesson-guides/guide-speech.ts";
 import { prepareSpeechText } from "../../lib/speak.ts";
 import { voiceClipKey } from "../../lib/voice-clips.ts";
@@ -31,7 +33,7 @@ const FIXED = path.join(process.cwd(), "data/audio/voice-fixed-lines.json"); // 
 
 const args = process.argv.slice(2);
 const opt = (name) => { const i = args.indexOf(`--${name}`); return i >= 0 ? args[i + 1] : undefined; };
-const realmFilter = opt("realm"), levelFilter = opt("level") ? Number(opt("level")) : undefined, dry = args.includes("--dry"), prune = args.includes("--prune"), fixedOnly = args.includes("--fixed");
+const realmFilter = opt("realm"), levelFilter = opt("level") ? Number(opt("level")) : undefined, dry = args.includes("--dry"), prune = args.includes("--prune"), fixedOnly = args.includes("--fixed"), breaksOnly = args.includes("--brain-breaks");
 
 /** Every sentence the selected guides can read aloud, keyed as the app keys them. */
 function collectLines(realmFilter, levelFilter, { guides = true, fixed = true } = {}) {
@@ -51,6 +53,9 @@ function collectLines(realmFilter, levelFilter, { guides = true, fixed = true } 
     const key = voiceClipKey(normalized);
     if (!lines.has(key)) lines.set(key, { normalized, source });
   };
+  // Brain breaks pop up mid-lesson, so the crawl never sees them: their lines come from the catalogue.
+  if (!realmFilter && !levelFilter) for (const line of brainBreakVoiceLines()) add(line, "brain break");
+  if (breaksOnly) return lines;
   for (const [realm, levels] of Object.entries(LESSON_GUIDES)) {
     if (realmFilter && realm !== realmFilter) continue;
     for (const [level, guides] of Object.entries(levels ?? {})) {

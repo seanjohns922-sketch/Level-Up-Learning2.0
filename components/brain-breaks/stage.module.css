@@ -211,8 +211,12 @@
 .ringClose { animation: ringClose 1.2s linear infinite; transform-box: fill-box; transform-origin: center; }
 @keyframes ringClose { 0% { transform: scale(2.4); opacity: 0; } 30% { opacity: 1; } 100% { transform: scale(1); opacity: 1; } }
 .orbitDot { animation: circleHand 2.4s linear infinite; }
+.swipeHand { animation: swipeHand 1.6s ease-in-out infinite; }
+@keyframes swipeHand { 0%, 20% { transform: translate(-20px, 0); opacity: 0; } 35% { opacity: 1; } 75% { transform: translate(44px, 0); opacity: 1; } 100% { transform: translate(44px, 0); opacity: 0; } }
+.slideHand { animation: slideHand 2s ease-in-out infinite; }
+@keyframes slideHand { 0%, 100% { transform: translateX(-58px); } 50% { transform: translateX(58px); } }
 
 @media (prefers-reduced-motion: reduce) {
-  .rays, .primary::after, .tapHand, .rubHand, .dragHand, .circleHand, .pulseSoft, .ringClose, .orbitDot { animation: none; }
+  .rays, .primary::after, .tapHand, .rubHand, .dragHand, .circleHand, .pulseSoft, .ringClose, .orbitDot, .swipeHand, .slideHand { animation: none; }
   .confetti { display: none; }
 }

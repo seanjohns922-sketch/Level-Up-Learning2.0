@@ -129,5 +129,52 @@ function picture(id: BreakId, theme: BreakTheme) {
           <HandOn className={styles.tapHand} x={226} y={110} />
         </>
       );
+    case "glow-trail":
+      return (
+        <>
+          <svg viewBox="0 0 300 190" className="absolute inset-0 h-full w-full">
+            <defs>{glow("ht", T.cyan)}{glow("htc", T.cyan)}</defs>
+            <rect x="20" y="12" width="260" height="166" rx="16" fill="rgba(255,255,255,0.04)" stroke={T.cyan} strokeOpacity="0.45" strokeWidth="3" />
+            {Array.from({ length: 40 }, (_, i) => <circle key={i} cx={42 + (i % 8) * 31} cy={34 + Math.floor(i / 8) * 31} r="2" fill="rgba(255,255,255,0.14)" />)}
+            <polyline points="42,158 42,96 135,96 135,65" fill="none" stroke={T.pink} strokeOpacity="0.3" strokeWidth="26" strokeLinecap="round" strokeLinejoin="round" />
+            <polyline points="42,158 42,96 135,96 135,65" fill="none" stroke={T.pink} strokeWidth="16" strokeLinecap="round" strokeLinejoin="round" />
+            <polyline points="42,158 42,96 135,96 135,65" fill="none" stroke={T.cyan} strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" />
+            <circle cx="135" cy="65" r="22" fill="url(#ht)" />
+            <circle cx="135" cy="65" r="7" fill="#fff" />
+            <g className={styles.pulseSoft}>
+              <circle cx="228" cy="65" r="26" fill="url(#htc)" opacity="0.6" />
+              <path d="M228 45 l11 12 v16 l-11 12 l-11 -12 v-16 z" fill={T.cyan} stroke="#fff" strokeWidth="2" />
+            </g>
+            <path d="M150 65 H200" stroke="rgba(255,255,255,0.5)" strokeWidth="4" strokeDasharray="2 10" strokeLinecap="round" />
+          </svg>
+          <HandOn className={styles.swipeHand} x={168} y={100} />
+        </>
+      );
+    case "fog-breaker":
+      return (
+        <>
+          <svg viewBox="0 0 300 190" className="absolute inset-0 h-full w-full">
+            <defs>
+              {glow("hl", T.light)}
+              <linearGradient id="hfog" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#e4e1ef" /><stop offset="1" stopColor="#9893ad" /></linearGradient>
+              <linearGradient id="hsky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor={theme.accentLo} /><stop offset="1" stopColor={theme.accentGlow} /></linearGradient>
+            </defs>
+            <rect x="24" y="10" width="252" height="74" rx="14" fill="url(#hsky)" />
+            {[0, 1, 2, 3, 4].flatMap((col) => [0, 1].map((row) => (col === 2 && row === 1) || (col === 3 && row === 1) ? null : (
+              <g key={`${col}-${row}`} transform={`translate(${30 + col * 49} ${16 + row * 34})`}>
+                <rect x="0" y="6" width="44" height="24" rx="10" fill="url(#hfog)" />
+                <circle cx="12" cy="10" r="9" fill="url(#hfog)" /><circle cx="26" cy="8" r="10" fill="url(#hfog)" /><circle cx="36" cy="11" r="7" fill="url(#hfog)" />
+              </g>
+            )))}
+            <path d="M185 70 L165 128" stroke="rgba(255,255,255,0.45)" strokeWidth="4" strokeDasharray="2 10" strokeLinecap="round" />
+            <circle cx="190" cy="62" r="22" fill="url(#hl)" className={styles.pulseSoft} />
+            <circle cx="190" cy="62" r="7" fill="#fff" />
+          </svg>
+          <div className={`${styles.slideHand} absolute left-[100px] top-[138px]`}>
+            <div className="h-[16px] w-[100px] rounded-full" style={{ background: `linear-gradient(${theme.accentHi}, ${theme.accentLo})`, boxShadow: `0 0 18px ${theme.accent}` }} />
+            <div className="ml-[30px] mt-[-2px]"><Pointer className="h-12 w-12 drop-shadow-[0_4px_10px_rgba(0,0,0,0.6)]" fill="#fff" color="#17181c" strokeWidth={1.6} /></div>
+          </div>
+        </>
+      );
   }
 }
