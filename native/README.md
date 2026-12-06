@@ -15,7 +15,7 @@ Vercel never installs or compiles it. The repo's typecheck and lint skip it.
 |---|---|
 | `capacitor.config.json` | App id `au.reliq.app`, name, live app address (`server.url`), splash screen |
 | `www/offline.html` | Shown when the app can't reach RELIQ (no internet) |
-| `assets/` | App icon (option D: black castle Q on lime, picked by Sean 6 Dec 2026) and splash sources; run `npm run icons` after changing them |
+| `assets/` | App icon (option D: black castle Q on lime) and splash (all-black RELIQ logo on white) sources, picked by Sean 6 Dec 2026;; run `npm run icons` after changing them |
 | `ios/` | The Xcode project (Swift Package Manager, no CocoaPods) |
 
 ## Run it on a Mac

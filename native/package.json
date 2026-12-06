@@ -5,7 +5,7 @@
   "scripts": {
     "sync": "cap sync ios",
     "open": "cap open ios",
-    "icons": "capacitor-assets generate --ios --iconBackgroundColor '#83E300' --splashBackgroundColor '#83E300'"
+    "icons": "capacitor-assets generate --ios --iconBackgroundColor '#83E300' --splashBackgroundColor '#FFFFFF' --splashBackgroundColorDark '#FFFFFF'"
   },
   "dependencies": {
     "@capacitor/core": "^9.1.0",
