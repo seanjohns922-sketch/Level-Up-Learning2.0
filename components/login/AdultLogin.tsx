@@ -6,15 +6,18 @@ import { WEBSITE_URL } from "@/lib/website";
 /**
  * Building blocks for the educator and parent login screens, from the Reliq
  * Website design canvas. They only draw; app/login/page.tsx owns the state and
- * the sign-in logic. Students keep the Tower screen.
+ * the sign-in logic. Students keep the Tower screen (or, with the new sign-in
+ * flag on, the screens in KidsLogin.tsx).
  */
 
-type AdultAudience = Exclude<LoginAudience, "student">;
+export type AdultAudience = Exclude<LoginAudience, "student">;
 
 const COPY: Record<AdultAudience, { name: string; intro: string }> = {
   teacher: { name: "Educator", intro: "For teachers and school leaders." },
   parent: { name: "Parent", intro: "Follow your child’s learning." },
 };
+
+const GROWN_UP_COPY = { name: "Parent or educator", intro: "Follow learning, manage classes and plans." };
 
 const FOCUS = "focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[#4F8A00]";
 const HEADING = "font-[family-name:var(--font-brand-heading)]";
@@ -25,11 +28,30 @@ type ShellProps = {
   title?: string;
   /** Omitted during a password reset, which belongs to one account. */
   onSwitch?: (audience: LoginAudience) => void;
+  /**
+   * The new sign-in's grown-up card (NEW_SIGN_IN_ENABLED): one page for both
+   * adults, with a Parent / Educator switch on the card. The two logins stay
+   * separate because they route differently after sign-in. Omitted during a
+   * password reset.
+   */
+  grownUp?: GrownUpChoices;
   children: ReactNode;
 };
 
-export function AdultLoginShell({ audience, title, onSwitch, children }: ShellProps) {
-  const { name, intro } = COPY[audience];
+type GrownUpChoices = {
+  onAudienceChange: (audience: AdultAudience) => void;
+  onStartTrial: () => void;
+  onActivateInvite: () => void;
+  onStudent: () => void;
+};
+
+const GROWN_UP_AUDIENCES: ReadonlyArray<{ value: AdultAudience; label: string }> = [
+  { value: "parent", label: COPY.parent.name },
+  { value: "teacher", label: COPY.teacher.name },
+];
+
+export function AdultLoginShell({ audience, title, onSwitch, grownUp, children }: ShellProps) {
+  const { name, intro } = grownUp ? GROWN_UP_COPY : COPY[audience];
   const other: AdultAudience = audience === "teacher" ? "parent" : "teacher";
   const switchClass = `rounded font-bold text-black underline hover:text-[#4F8A00] ${FOCUS}`;
 
@@ -53,14 +75,36 @@ export function AdultLoginShell({ audience, title, onSwitch, children }: ShellPr
             <span aria-hidden="true" className="h-2.5 w-2.5 rounded-full bg-[#83E300]" />
             {name}
           </p>
-          <h1 className={`text-[clamp(34px,4.4vw,48px)] font-black leading-[1.05] ${HEADING}`}>{title ?? `${name} log in`}</h1>
+          <h1 className={`text-[clamp(34px,4.4vw,48px)] font-black leading-[1.05] ${HEADING}`}>{title ?? (grownUp ? "Sign in" : `${name} log in`)}</h1>
           <p className="text-[#555555]">{intro}</p>
         </div>
 
         <div className="w-full max-w-[480px] overflow-hidden rounded-2xl bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_12px_40px_rgba(60,20,80,0.08)]">
           <div className="h-1.5 bg-[#83E300]" />
-          <div className="flex flex-col gap-[18px] px-5 py-8 sm:px-9">{children}</div>
+          <div className="flex flex-col gap-[18px] px-5 py-8 sm:px-9">
+            {grownUp ? (
+              <AdultModeSwitch label="Who is signing in?" value={audience} options={GROWN_UP_AUDIENCES} onChange={grownUp.onAudienceChange} />
+            ) : null}
+            {children}
+          </div>
         </div>
+
+        {grownUp ? (
+          <div className="flex flex-col items-center gap-2 text-center text-[15px] text-[#555555]">
+            <p>
+              New family?{" "}
+              <button type="button" onClick={grownUp.onStartTrial} className={switchClass}>Start a free trial</button>
+            </p>
+            <p>
+              Teachers: your school sends your invite.{" "}
+              <button type="button" onClick={grownUp.onActivateInvite} className={switchClass}>Activate it here</button>
+            </p>
+            <p>
+              Student?{" "}
+              <button type="button" onClick={grownUp.onStudent} className={switchClass}>Explorer sign-in</button>
+            </p>
+          </div>
+        ) : null}
 
         {onSwitch ? (
           <p className="text-center text-[15px] text-[#555555]">
