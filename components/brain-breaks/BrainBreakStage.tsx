@@ -3,8 +3,6 @@
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentType, type CSSProperties } from "react";
 import { ArrowRight, SkipForward, Star, Trophy, Volume2, Zap, type LucideIcon } from "lucide-react";
-import type { AvatarOutfit } from "@/components/avatar/StudentAvatar";
-import { useCanonicalAvatarAppearance } from "@/lib/avatar-appearance";
 import { awardBrainBreakXp } from "@/lib/brain-break-xp";
 import { brainBreakXp, breakDef, type BrainBreakPick, type BreakId } from "@/lib/brain-breaks/catalogue";
 import { speak, stopSpeaking, useAutoReadSetting, useSpeechInteractionReady } from "@/lib/speak";
@@ -19,11 +17,8 @@ import type { BreakApi, BreakResult } from "./types";
 import type { BreakTheme } from "./theme";
 import styles from "./stage.module.css";
 
-type BreakProps = { api: BreakApi; id: BreakId; outfit?: AvatarOutfit };
+type BreakProps = { api: BreakApi };
 const load = (loader: () => Promise<{ default: ComponentType<BreakProps> }>) => dynamic(loader, { ssr: false, loading: () => null });
-
-const MoveBreak = load(() => import("./moves/MoveBreak"));
-const Breathing = load(() => import("./calm/Breathing"));
 
 const BREAK_COMPONENTS: Record<BreakId, ComponentType<BreakProps>> = {
   "firefly-jar": load(() => import("./games/FireflyJar")),
@@ -32,11 +27,6 @@ const BREAK_COMPONENTS: Record<BreakId, ComponentType<BreakProps>> = {
   "fog-guard": load(() => import("./games/FogGuard")),
   "beat-keeper": load(() => import("./games/BeatKeeper")),
   "comet-hop": load(() => import("./games/CometHop")),
-  "balloon-breathing": Breathing,
-  "box-breathing": Breathing,
-  "copy-the-explorer": MoveBreak,
-  "power-moves": MoveBreak,
-  "freeze-dance": MoveBreak,
 };
 
 const HOWTO_SECONDS = 3;
@@ -79,7 +69,6 @@ export default function BrainBreakStage({
   const theme = useMemo(() => breakTheme(realmId), [realmId]);
   const art = realmArt(theme.realmId);
   const studentId = useMemo(() => getActiveStudentProfile()?.studentId ?? null, []);
-  const outfit = useCanonicalAvatarAppearance(studentId) ?? undefined;
   const { autoReadEnabled } = useAutoReadSetting();
   const speechReady = useSpeechInteractionReady();
   // Juniors always hear the voice (they may not read yet); seniors follow the read-aloud setting.
@@ -146,9 +135,6 @@ export default function BrainBreakStage({
 
   useEffect(() => { if (phase === "play") bbSfx.start(); }, [phase]);
 
-  // Moving breaks load the 3D explorer: start fetching it while the how-to card is up.
-  useEffect(() => { if (def.kind === "move") void import("./moves/MoveBreak"); }, [def.kind]);
-
   // Safety: a break never holds the lesson longer than its length plus half a minute.
   useEffect(() => {
     if (phase !== "play") return;
@@ -173,7 +159,7 @@ export default function BrainBreakStage({
       {phase !== "howto" && (
         // Under the win card the break stays in view but steps back, so its last words don't compete with the card.
         <div className="absolute inset-0" style={{ opacity: phase === "win" ? 0.3 : 1, transition: "opacity 0.4s ease-out" }}>
-          <Game api={api} id={pick.id} outfit={outfit} />
+          <Game api={api} />
         </div>
       )}
 
@@ -207,7 +193,7 @@ export default function BrainBreakStage({
       {phase !== "play" && art && <div className={styles.backdrop} style={{ backgroundImage: `url(${art[0]})` }} aria-hidden />}
 
       {phase === "howto" && (
-        <HowToCard theme={theme} title={def.title} line={def.howTo[band]} icon={Icon} id={pick.id} outfit={outfit} onGo={() => setPhase("play")} kind={def.kind} />
+        <HowToCard theme={theme} title={def.title} line={def.howTo[band]} icon={Icon} id={pick.id} onGo={() => setPhase("play")} />
       )}
 
       {phase === "win" && result && (
@@ -227,7 +213,7 @@ export default function BrainBreakStage({
   );
 }
 
-function HowToCard({ theme, title, line, icon: Icon, id, outfit, onGo, kind }: { theme: BreakTheme; title: string; line: string; icon: LucideIcon; id: BreakId; outfit?: AvatarOutfit; onGo: () => void; kind: string }) {
+function HowToCard({ theme, title, line, icon: Icon, id, onGo }: { theme: BreakTheme; title: string; line: string; icon: LucideIcon; id: BreakId; onGo: () => void }) {
   const [left, setLeft] = useState(HOWTO_SECONDS);
   useEffect(() => {
     const t = window.setInterval(() => setLeft((n) => Math.max(0, n - 1)), 1000);
@@ -237,9 +223,9 @@ function HowToCard({ theme, title, line, icon: Icon, id, outfit, onGo, kind }: {
   return (
     <div className="absolute inset-0 z-20 grid place-items-center p-5" onPointerDown={(e) => { if (e.target === e.currentTarget) onGo(); }}>
       <div className={`${styles.glass} ${styles.howto} relative w-[min(560px,94vw)] rounded-[32px] px-7 pb-7 pt-6 text-center`}>
-        <span className={styles.kicker}><Icon className="h-4 w-4" strokeWidth={3} aria-hidden /> {kind === "game" ? "Brain break" : kind === "move" ? "Stand up and move" : "Calm break"}{theme.realmName ? ` · ${theme.realmName}` : ""}</span>
+        <span className={styles.kicker}><Icon className="h-4 w-4" strokeWidth={3} aria-hidden /> Brain break{theme.realmName ? ` · ${theme.realmName}` : ""}</span>
         <h2 className={`${styles.title} mt-3 text-[40px] sm:text-[48px]`}>{title}</h2>
-        <div className="my-3"><HowToPicture id={id} outfit={outfit} theme={theme} /></div>
+        <div className="my-3"><HowToPicture id={id} theme={theme} /></div>
         <p className="mx-auto max-w-[440px] text-xl font-extrabold leading-snug text-[var(--bb-ink)] sm:text-2xl">{line}</p>
         <button type="button" onClick={onGo} className={`${styles.primary} mt-5 inline-flex min-h-[64px] items-center gap-3 rounded-[22px] px-8 text-2xl font-black`}>
           <svg width="40" height="40" viewBox="0 0 60 60" aria-hidden className="-ml-2">

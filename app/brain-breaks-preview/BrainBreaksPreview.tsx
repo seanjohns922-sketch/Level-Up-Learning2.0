@@ -11,8 +11,6 @@ import { breaksForBand, type BreakBand, type BreakId } from "@/lib/brain-breaks/
 
 type Version = "new" | "today";
 
-const KIND_LABEL = { game: "Screen game", move: "Stand up and move", calm: "Breathing" } as const;
-
 /** Today's game dressed with one of its band's villains, exactly as pickBreak does in a lesson. */
 function todayBreak(band: BreakBand, game: BrainBreakGame): Villain {
   const villain = VILLAINS.find((v) => v.band === band)!;
@@ -77,7 +75,7 @@ export default function BrainBreaksPreview() {
                     <span className="grid h-12 w-12 place-items-center rounded-2xl text-[#ffd76a] ring-1 ring-white/20" style={{ background: `${theme.accent}40` }}><Icon className="h-6 w-6" aria-hidden /></span>
                     <div>
                       <div className="text-xl font-black leading-tight">{b.title}</div>
-                      <div className="text-xs font-bold uppercase tracking-[0.14em] text-white/60">{KIND_LABEL[b.kind]} · about {b.seconds} s{b.scored ? " · score + best" : ""}</div>
+                      <div className="text-xs font-bold uppercase tracking-[0.14em] text-white/60">Screen game · about {b.seconds} s{b.scored ? " · score + best" : ""}</div>
                     </div>
                   </div>
                   <p className="mt-3 text-sm font-semibold text-white/85">{b.howTo[band]}</p>

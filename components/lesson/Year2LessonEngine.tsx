@@ -1082,7 +1082,7 @@ export function Year2LessonEngine({
 
   // Brain breaks fire at the scheduled seconds-left thresholds (count + timing
   // come from the teacher-set frequency × level). Each pauses the clock and uses
-  // a different kind of break from the last (a screen game, then moving or breathing).
+  // a different break from the last.
   useEffect(() => {
     if (finished || brainBreakActiveRef.current) return;
     const idx = nextBreakIdxRef.current;

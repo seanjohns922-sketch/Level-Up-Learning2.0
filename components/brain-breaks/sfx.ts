@@ -60,38 +60,6 @@ export const bbSfx = {
   kick() {
     playSynth("bb-kick", 0.05, (a, t) => synthTone(a, t, { type: "sine", from: 140, to: 42, length: 0.22, volume: 0.32 }));
   },
-  hat() {
-    playSynth("bb-hat", 0.05, (a, t) => filteredNoise(a, t, { type: "highpass", from: 7000, rise: 0.002, fall: 0.05, volume: 0.05 }));
-  },
-  /** One bar of a cheerful bass-and-chord groove (Freeze Dance), on the beat it is called. */
-  groove(beat: number) {
-    playSynth("bb-groove", 0.08, (a, t) => {
-      const bass = [130.81, 130.81, 164.81, 196][beat % 4]!;
-      synthTone(a, t, { type: "sine", from: 150, to: 45, length: 0.2, volume: 0.28 });
-      synthTone(a, t, { type: "triangle", from: bass, to: bass, length: 0.28, volume: 0.12 });
-      if (beat % 2 === 1) notes(a, t, "triangle", [523.25, 659.25, 783.99], 0, 0.16, 0.035);
-      filteredNoise(a, t + 0.25, { type: "highpass", from: 7000, rise: 0.002, fall: 0.05, volume: 0.04 });
-    });
-  },
-  freeze() {
-    playSynth("bb-freeze", 0.3, (a, t) => {
-      notes(a, t, "sine", [1567.98, 1318.51, 1046.5, 783.99], 0.05, 0.5, 0.07);
-      filteredNoise(a, t, { type: "highpass", from: 5000, to: 9000, rise: 0.01, fall: 0.5, volume: 0.05 });
-    });
-  },
-  tick() {
-    playSynth("bb-tick", 0.1, (a, t) => synthTone(a, t, { type: "sine", from: 880, to: 880, length: 0.06, volume: 0.07 }));
-  },
-  count(n: number) {
-    playSynth("bb-count", 0.05, (a, t) => synthTone(a, t, { type: "triangle", from: step(n % 10), to: step(n % 10), length: 0.12, volume: 0.1 }));
-  },
-  /** A slow airy swell for breathing in (rising) or out (falling). */
-  breath(direction: "in" | "out", seconds: number) {
-    playSynth(`bb-breath-${direction}`, 1, (a, t) =>
-      filteredNoise(a, t, direction === "in"
-        ? { type: "lowpass", from: 300, to: 1400, rise: seconds * 0.85, fall: seconds * 0.15, volume: 0.05 }
-        : { type: "lowpass", from: 1400, to: 250, rise: 0.15, fall: seconds * 0.85, volume: 0.05 }));
-  },
   start() {
     playSynth("bb-start", 0.5, (a, t) => notes(a, t, "triangle", [659.25, 987.77], 0.09, 0.2, 0.1));
   },

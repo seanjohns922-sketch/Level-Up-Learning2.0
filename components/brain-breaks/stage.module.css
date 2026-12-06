@@ -208,18 +208,11 @@
 @keyframes circleHand { from { transform: rotate(0deg) translateX(62px) rotate(0deg); } to { transform: rotate(360deg) translateX(62px) rotate(-360deg); } }
 .pulseSoft { animation: pulseSoft 1.6s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
 @keyframes pulseSoft { 0%, 100% { opacity: 0.55; transform: scale(0.92); } 50% { opacity: 1; transform: scale(1.06); } }
-.breathe { animation: breathe 4s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
-@keyframes breathe { 0%, 100% { transform: scale(0.62); } 50% { transform: scale(1); } }
 .ringClose { animation: ringClose 1.2s linear infinite; transform-box: fill-box; transform-origin: center; }
 @keyframes ringClose { 0% { transform: scale(2.4); opacity: 0; } 30% { opacity: 1; } 100% { transform: scale(1); opacity: 1; } }
-.standUp { animation: standUp 1.6s cubic-bezier(0.3, 1.5, 0.5, 1) infinite; }
-@keyframes standUp { 0%, 20% { transform: translateY(14px) scale(0.92); } 50%, 100% { transform: none; } }
-.dance { animation: dance 0.9s ease-in-out infinite; transform-origin: 50% 100%; }
-@keyframes dance { 0%, 100% { transform: rotate(-6deg); } 50% { transform: rotate(6deg) translateY(-6px); } }
 .orbitDot { animation: circleHand 2.4s linear infinite; }
 
 @media (prefers-reduced-motion: reduce) {
-  .rays, .primary::after, .tapHand, .rubHand, .dragHand, .circleHand, .pulseSoft, .ringClose, .standUp, .dance, .orbitDot { animation: none; }
-  .breathe { animation-duration: 8s; }
+  .rays, .primary::after, .tapHand, .rubHand, .dragHand, .circleHand, .pulseSoft, .ringClose, .orbitDot { animation: none; }
   .confetti { display: none; }
 }

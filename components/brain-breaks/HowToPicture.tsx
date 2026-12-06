@@ -1,7 +1,6 @@
 "use client";
 
 import { Hand, Pointer } from "lucide-react";
-import StudentAvatar, { type AvatarOutfit } from "@/components/avatar/StudentAvatar";
 import GemIcon from "@/components/gems/GemIcon";
 import type { BreakId } from "@/lib/brain-breaks/catalogue";
 import { BB_THEME, type BreakTheme } from "./theme";
@@ -9,12 +8,12 @@ import styles from "./stage.module.css";
 
 /**
  * The one picture on each break's 3-second "how to play" card: the thing you
- * touch and the gesture, animated. Moving breaks show the child's own explorer.
+ * touch and the gesture, animated.
  */
-export default function HowToPicture({ id, outfit, theme }: { id: BreakId; outfit?: AvatarOutfit; theme: BreakTheme }) {
+export default function HowToPicture({ id, theme }: { id: BreakId; theme: BreakTheme }) {
   return (
     <div className="relative mx-auto grid h-[190px] w-[300px] place-items-center" aria-hidden>
-      {picture(id, theme, outfit)}
+      {picture(id, theme)}
     </div>
   );
 }
@@ -38,8 +37,8 @@ function HandOn({ className, x, y, kind = "tap" }: { className: string; x: numbe
   );
 }
 
-function picture(id: BreakId, theme: BreakTheme, outfit?: AvatarOutfit) {
-  // The realm's colour stands in for the "you" parts (crystal, comet, balloon); gold stays gold.
+function picture(id: BreakId, theme: BreakTheme) {
+  // The realm's colour stands in for the "you" parts (crystal, comet, trail); gold stays gold.
   const T = { ...BB_THEME, cyan: theme.accentGlow, pink: theme.accent };
   switch (id) {
     case "firefly-jar":
@@ -128,43 +127,6 @@ function picture(id: BreakId, theme: BreakTheme, outfit?: AvatarOutfit) {
           </svg>
           <div className="absolute left-[140px] top-[85px]"><div className={styles.orbitDot}><svg width="22" height="22"><circle cx="11" cy="11" r="10" fill="url(#hco)" /></svg></div></div>
           <HandOn className={styles.tapHand} x={226} y={110} />
-        </>
-      );
-    case "balloon-breathing":
-      return (
-        <svg viewBox="0 0 300 190" className="absolute inset-0 h-full w-full">
-          <defs>
-            <radialGradient id="hb" cx="0.35" cy="0.3"><stop offset="0" stopColor="#ffffff" /><stop offset="0.5" stopColor={T.pink} /><stop offset="1" stopColor={theme.accentLo} /></radialGradient>
-          </defs>
-          <g className={styles.breathe}>
-            <ellipse cx="150" cy="84" rx="56" ry="64" fill="url(#hb)" />
-            <path d="M144 146 l6 8 l6 -8 z" fill={theme.accentLo} />
-          </g>
-          <path d="M150 154 q-10 14 4 30" stroke="#f1ebff" strokeWidth="2" fill="none" />
-        </svg>
-      );
-    case "box-breathing":
-      return (
-        <svg viewBox="0 0 300 190" className="absolute inset-0 h-full w-full">
-          <defs>{glow("hx", T.cyan)}</defs>
-          <rect x="85" y="30" width="130" height="130" rx="18" fill={T.cyan} fillOpacity="0.06" stroke={T.cyan} strokeOpacity="0.55" strokeWidth="4" />
-          <circle r="16" fill="url(#hx)">
-            <animateMotion dur="8s" repeatCount="indefinite" path="M85 160 V30 H215 V160 Z" />
-          </circle>
-          <text x="66" y="100" fill={theme.inkDim} fontSize="15" fontWeight="800" textAnchor="middle" transform="rotate(-90 66 100)">IN</text>
-          <text x="150" y="20" fill={theme.inkDim} fontSize="15" fontWeight="800" textAnchor="middle">HOLD</text>
-          <text x="234" y="100" fill={theme.inkDim} fontSize="15" fontWeight="800" textAnchor="middle" transform="rotate(90 234 100)">OUT</text>
-        </svg>
-      );
-    case "copy-the-explorer":
-    case "power-moves":
-    case "freeze-dance":
-      return (
-        <>
-          <div className="absolute inset-x-10 bottom-2 h-6 rounded-[50%] bg-[radial-gradient(closest-side,rgb(var(--bb-accent-rgb)/0.55),transparent)]" />
-          <div className={id === "freeze-dance" ? styles.dance : styles.standUp}>
-            <StudentAvatar height={200} outfit={outfit} alive={false} floatAnimation="none" />
-          </div>
         </>
       );
   }

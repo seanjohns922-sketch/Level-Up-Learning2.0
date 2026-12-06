@@ -24,7 +24,7 @@ const CARDS: readonly Card[] = [
   { title: "Welcome, Explorer!", text: "The Fog of Forgetfulness and its villains have hidden the RELIQS. Learn maths to clear the fog and wake them up!", picture: Welcome },
   { title: "Pick a realm", text: "Each realm is a different kind of maths. Start with any realm that's open.", picture: Realms },
   { title: "Do your week", text: `Do 3 lessons, then the quiz. Get ${QUIZ_PASS} out of ${WEEKLY_QUIZ_QUESTION_COUNT} to open the next week.`, picture: Week },
-  { title: "Brain breaks", text: "When the Fog makes your brain foggy, a brain break pops up in your lesson. Play a quick game, move with your explorer or breathe. Then back to the lesson!", picture: BrainBreaks },
+  { title: "Brain breaks", text: "When the Fog makes your brain foggy, a brain break pops up in your lesson. Play a quick game, then back to the lesson!", picture: BrainBreaks },
   { title: "Wake a RELIQ", text: `At the end of a level, take the post-test. Get ${T.posttestPassPercent}% to wake a RELIQ and go up a level!`, picture: Reliq },
   { title: "Earn XP and gems", text: `Every lesson and quiz earns XP. Big moments earn gems to collect.`, picture: Rewards },
   { title: "Keep your streak", text: `Learn on school days to grow your streak. Weekends don't break it. Every 5 days you get a shield that saves a missed day.`, picture: Streaks },
@@ -133,7 +133,7 @@ function Week() {
   </div>;
 }
 
-const SHOWN_BREAKS: BreakId[] = ["firefly-jar", "copy-the-explorer", "freeze-dance", "fog-guard", "comet-hop", "balloon-breathing"];
+const SHOWN_BREAKS: BreakId[] = ["firefly-jar", "misty-window", "gem-tidy", "fog-guard", "beat-keeper", "comet-hop"];
 
 function BrainBreaks() {
   return <div className="grid w-full max-w-xl grid-cols-3 gap-3">{SHOWN_BREAKS.map((id, index) => {

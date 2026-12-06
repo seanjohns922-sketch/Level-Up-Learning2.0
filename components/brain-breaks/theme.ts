@@ -41,7 +41,6 @@ export const BB_THEME = {
   fog: "#b9b6c8",
   fogDeep: "#4a4756",
   danger: "#ff7a90",
-  freeze: "#a8e6ff",
   /** Text outline on canvas words. */
   outline: "rgba(8,9,11,0.8)",
 } as const;
