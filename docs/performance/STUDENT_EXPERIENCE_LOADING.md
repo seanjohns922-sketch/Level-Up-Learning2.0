@@ -377,3 +377,66 @@ production build passed release audits, compilation (59 seconds), types and page
 generation. The completion test still prints its existing non-boolean `jsx`
 attribute warning. No browser layout, audible speech, hosted load or production
 student data was tested. The renderer dependency split remains pending.
+
+## Statistics renderer entry — 6 December 2026
+
+Statistics Levels 1–6 now defer `StatisticaPracticeRunner`, which imports its
+Statistics renderer synchronously before mounting the timed engine. The shared
+`PracticeRunnerCore` implementation is unchanged except for an explicit renderer
+prop and function name. The public `PracticeRunner` remains a compatible wrapper
+supplying the full renderer for existing Number, Measurement, Space, Chance and
+assessment callers; its public types are re-exported. No additional loading
+boundary is introduced while a question is active.
+
+`TaskRendererCore` shares safety checks, once-only recovery, narration, assessment
+callbacks and the Measurement frame. The full renderer retains its existing
+question dispatch and delegates the 17 Statistics kinds to `renderStatisticaTask`.
+The focused Statistics entry uses that same dispatch with the shared core. A
+comparison with parent commit `619137da` confirmed all 225 task case bodies are
+byte-identical, and the runner source is identical after normalising the explicit
+renderer injection and function name. Source audits now read the moved
+implementations; assertions were not weakened.
+
+`qa:statistica-renderer-split` checks all 108 lesson task sets across Levels 1–6:
+1,296 generated teaching/activity tasks, all 17 card kinds, unchanged task object
+identity and the existing directly rendered MCQ path. Mounted tests compare the
+full and focused renderer's narration, correct/wrong callbacks, unscored teaching
+advancement and assessment-response routing. Wrapper tests verify renderer and
+caller-prop identity. A static runtime-import scan of the focused entry reaches
+150 local modules with no path to the full TaskRenderer, and that boundary now
+has a regression check. This scan excludes dynamic imports.
+
+Existing deferred-shell tests still cover all six Statistics levels: the engine
+does not mount before its module resolves, the loading indicator remains, and
+lesson/generator/completion props are preserved. Real React completion checks now
+also cover all six focused Statistics runner levels, retaining coach review before
+the completion card and a single completion notification. Card artwork is mocked
+in routing tests; browser layout, audible speech and hosted capacity are untested.
+
+The successful production build compiled in 41 seconds and passed release audits,
+types and page generation. Standalone typecheck, QA lint and targeted test lint
+passed. Targeted application lint has zero errors and retains two existing runner
+warnings (the `alwaysSpeak` effect dependency and an `img` element). Completion
+checks retain their existing non-boolean `jsx` warning. No migration, data,
+permission, curriculum, artwork or scoring-policy changes.
+
+Build comparison is saved in `statistica-renderer-split-2026-12-06.json` with both
+build IDs and complete referenced file lists:
+
+| Statistics client references | Before | After | Reduction |
+| --- | ---: | ---: | ---: |
+| Shell raw bytes | 1,174,013 | 1,173,853 | effectively unchanged |
+| Shell + engine raw bytes | 3,324,352 | 1,585,784 | 52.3% |
+| Shell + engine estimated gzip bytes | 793,471 | 417,939 | 47.3% |
+| Additional engine estimated gzip bytes | 485,726 | 110,256 | 77.3% |
+
+The additional engine estimate falls from 474.3 to 107.7 KiB. These figures measure
+manifest JS references, with shell-shared chunks excluded from the additional
+engine count. They exclude CSS, media and later imports and do not establish
+browser transfer size, Start-to-first-question latency or concurrency readiness.
+The 10,000-user acceptance gate remains open. Next candidates are the Chance and
+Space entries; they still use the compatible full renderer.
+
+Final verification: all 33 critical checks passed, including the new Statistics
+routing/dependency contract and the existing recovery check. QA lint, targeted
+test lint and the final diff check also passed on the completed change.

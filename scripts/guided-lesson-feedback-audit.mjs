@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const read = (file) => fs.readFileSync(path.join(repoRoot, file), "utf8");
 const engine = read("components/lesson/LessonEngineCore.tsx");
-const practiceRunner = read("components/PracticeRunner.tsx");
+const practiceRunner = read("components/PracticeRunnerCore.tsx");
 const lessonPage = read("app/lesson/page.tsx");
 const sessionPage = read("app/session/page.tsx");
 const typed = read("components/activities/TypedResponseActivity.tsx");

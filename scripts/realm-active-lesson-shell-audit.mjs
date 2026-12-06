@@ -7,7 +7,7 @@ const read = (file) => fs.readFileSync(path.join(root, file), "utf8");
 
 const route = read("app/lesson/page.tsx");
 const shell = read("components/lesson/RealmActiveLessonShell.tsx");
-const practice = read("components/PracticeRunner.tsx");
+const practice = read("components/PracticeRunnerCore.tsx");
 const engine = read("components/lesson/LessonEngineCore.tsx");
 const hud = read("components/lesson/LessonHUDRail.tsx");
 const graph = read("components/statistica/StatisticaGraphCard.tsx");

@@ -8,7 +8,7 @@ const migration = fs.readFileSync(
 );
 const syncClient = fs.readFileSync(path.join(root, "lib/student-progress-sync.ts"), "utf8");
 const livePanel = fs.readFileSync(path.join(root, "components/teacher/LiveClassPanel.tsx"), "utf8");
-const practiceRunner = fs.readFileSync(path.join(root, "components/PracticeRunner.tsx"), "utf8");
+const practiceRunner = fs.readFileSync(path.join(root, "components/PracticeRunnerCore.tsx"), "utf8");
 const lessonEngine = fs.readFileSync(path.join(root, "components/lesson/LessonEngineCore.tsx"), "utf8");
 const scoreRepair = fs.readFileSync(
   path.join(root, "supabase/migrations/20260720191000_repair_impossible_lesson_totals.sql"),

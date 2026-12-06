@@ -134,7 +134,7 @@ const matchVisualSource = fs.readFileSync(path.join(process.cwd(), "components/g
 const tokenVisualSource = fs.readFileSync(path.join(process.cwd(), "components/ground/GroundObjectToken.tsx"), "utf8");
 const sessionSource = fs.readFileSync(path.join(process.cwd(), "app/session/page.tsx"), "utf8");
 const lessonSource = fs.readFileSync(path.join(process.cwd(), "app/lesson/page.tsx"), "utf8");
-const practiceRunnerSource = fs.readFileSync(path.join(process.cwd(), "components/PracticeRunner.tsx"), "utf8");
+const practiceRunnerSource = fs.readFileSync(path.join(process.cwd(), "components/PracticeRunnerCore.tsx"), "utf8");
 assert(!/activities\/prep|programs\/prep|generatePrepWeek/.test(bankSource), "Ground weekly bank reuses lesson-native content.");
 assert(sessionSource.includes('if (!isMeasurementRealm && year === "Prep")') && sessionSource.includes("buildPrepNumberNexusWeeklyQuiz(Number(week))"), "Ground production quiz routes do not use the independent bank.");
 assert(sessionSource.includes("saveNumberWeeklyQuizAttempt(") && sessionSource.includes("questionResults: replayQuestionResults"), "Ground weekly quizzes do not use canonical attempt saving and replay snapshots.");

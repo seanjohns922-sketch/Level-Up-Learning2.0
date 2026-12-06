@@ -4,8 +4,8 @@ import { fileURLToPath } from "node:url";
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const read = (file) => fs.readFileSync(path.join(repoRoot, file), "utf8");
-const runner = read("components/PracticeRunner.tsx");
-const renderer = read("components/TaskRenderer.tsx");
+const runner = read("components/PracticeRunnerCore.tsx");
+const renderer = read("components/TaskRendererCore.tsx");
 const level3Lesson = read("data/activities/year3Measurelands/week1Lesson1.ts");
 
 const results = [];

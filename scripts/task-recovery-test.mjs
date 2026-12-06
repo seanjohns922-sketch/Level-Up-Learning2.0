@@ -24,10 +24,13 @@ mocks['@/components/QuestionReadAloudBoundary'] = {
   __esModule: true,
   default: ({ text, children }) => React.createElement('section', { 'data-read-aloud': text }, children),
 };
+delete mocks['@/components/TaskRendererCore'];
+mocks['@/components/statistica/StatisticaTaskRenderer'] = { renderStatisticaTask: () => null };
 const h = domHarness(mocks);
 const Empty = () => null;
 try {
-  const { TaskRenderer, TaskRecoveryCard } = h.load('components/TaskRenderer.tsx', ['TaskRecoveryCard']);
+  const { TaskRecoveryCard } = h.load('components/TaskRendererCore.tsx', ['TaskRecoveryCard']);
+  const { TaskRenderer } = h.load('components/TaskRenderer.tsx');
   let recovered = 0;
   await h.render(TaskRecoveryCard, { onRecover: () => recovered++ });
   assert.equal(recovered, 0, 'recovery must wait for its timer');

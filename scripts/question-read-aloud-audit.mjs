@@ -13,7 +13,7 @@ const checks = [
   },
   {
     name: "legacy practice tasks have a prompt fallback",
-    file: "components/TaskRenderer.tsx",
+    file: "components/TaskRendererCore.tsx",
     patterns: ["QuestionReadAloudBoundary", "getTaskReadAloudText(props.task)"],
   },
   {

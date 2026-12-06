@@ -61,7 +61,7 @@ assert.doesNotMatch(lessonShell, /getTaskTransition/);
 assert.doesNotMatch(lessonShell, /StarpathChallengeTransition/);
 assert.doesNotMatch(lessonShell, /activityNoun="Challenge"/);
 
-const practiceRunner = read("components/PracticeRunner.tsx");
+const practiceRunner = read("components/PracticeRunnerCore.tsx");
 assert.match(practiceRunner, /Mission Progress/);
 
 const hudRail = read("components/lesson/LessonHUDRail.tsx");
@@ -99,7 +99,7 @@ const lessonContent = read("data/activities/starpath/ground/week1Lesson1.ts");
 assert.match(lessonContent, /satisfies StarpathLessonContent/);
 assert.doesNotMatch(lessonContent, /brainBreak/i);
 
-const runner = read("components/PracticeRunner.tsx");
+const runner = read("components/PracticeRunnerCore.tsx");
 assert.match(runner, /pendingTaskTransition/);
 assert.match(runner, /showResultsAfterReflection/);
 assert.match(runner, /pauseLessonClockRef\.current[\s\S]*pendingTaskTransition/);

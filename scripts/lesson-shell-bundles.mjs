@@ -6,7 +6,7 @@ import { gzipSync } from 'node:zlib';
 const shells = {
   'pattern-peaks': ['pattern-peaks/PatternPeaksLessonShell', 'pattern-peaks/PatternLessonEngine'],
   starpath: ['starpath/StarpathLessonShell', 'PracticeRunner'],
-  statistica: ['statistica/StatisticaLessonShell', 'PracticeRunner'],
+  statistica: ['statistica/StatisticaLessonShell', 'statistica/StatisticaPracticeRunner'],
   'chance-hollow': ['chance-hollow/ChanceHollowLessonShell', 'PracticeRunner'],
 };
 const realm = process.argv[2] ?? 'pattern-peaks';

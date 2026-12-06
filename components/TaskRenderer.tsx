@@ -1,11 +1,8 @@
 "use client";
 
-import { isNativeLessonIntro } from "@/data/lesson-guides/lower-level";
-import { memo, useEffect, useRef, type ReactNode } from "react";
-import type { PracticeTask } from "@/data/activities/year1/practice-task";
+import { createTaskRenderer, type TaskRenderContext } from "@/components/TaskRendererCore";
+import { renderStatisticaTask } from "@/components/statistica/StatisticaTaskRenderer";
 import { PatternPeaksQuestionCard } from "@/components/pattern-peaks/PatternPeaksQuestionCard";
-import { level1Speech } from "@/lib/level1-answer";
-import QuestionReadAloudBoundary from "@/components/QuestionReadAloudBoundary";
 import MatchThePair from "@/components/MatchThePair";
 import CountObjects from "@/components/CountObjects";
 import FillTheJar from "@/components/FillTheJar";
@@ -224,177 +221,17 @@ import {
   ChanceFormMatchCard,
   ChanceSimulationLabCard,
 } from "@/components/chance-hollow/ChanceLevel6Cards";
-import StatisticaCollectCard from "@/components/statistica/StatisticaCollectCard";
-import StatisticaClassifyCard from "@/components/statistica/StatisticaClassifyCard";
-import StatisticaConceptCard from "@/components/statistica/StatisticaConceptCard";
-import StatisticaDisplayStudioCard from "@/components/statistica/StatisticaDisplayStudioCard";
-import StatisticaMediaAnalysisCard from "@/components/statistica/StatisticaMediaAnalysisCard";
-import StatisticaInferenceCard from "@/components/statistica/StatisticaInferenceCard";
-import StatisticaPictographCard from "@/components/statistica/StatisticaPictographCard";
-import StatisticaShapeCard from "@/components/statistica/StatisticaShapeCard";
-import StatisticaInvestigationCard from "@/components/statistica/StatisticaInvestigationCard";
-import StatisticaLineGraphCard from "@/components/statistica/StatisticaLineGraphCard";
-import StatisticaSortCard from "@/components/statistica/StatisticaSortCard";
-import StatisticaTallyCard from "@/components/statistica/StatisticaTallyCard";
-import StatisticaGraphCard from "@/components/statistica/StatisticaGraphCard";
-import {
-  StatisticaGapCard,
-  StatisticaRankCard,
-  StatisticaTableCard,
-  StatisticaTapGraphCard,
-} from "@/components/statistica/StatisticaActiveCards";
 import StarpathCoordinateCard from "@/components/starpath/StarpathCoordinateCard";
 import StarpathTransformCard from "@/components/starpath/StarpathTransformCard";
 import StarpathLevel6AssessmentCard from "@/components/starpath/StarpathLevel6AssessmentCard";
 import { StarpathGroundAssessmentCard } from "@/components/starpath/StarpathGroundAssessmentCard";
 import Space7ChoiceCard from "@/components/starpath/Space7ChoiceCard";
-import { isPracticeTaskSafe } from "@/lib/task-safety";
 
-type Callbacks = {
-  markCorrect: () => void;
-  markCorrectSoft: () => void;
-  markWrong: (studentAnswer?: string | number | null, correctAnswer?: string | null) => void;
-  advanceIntro?: () => void;
-  markAttempted?: () => void;
-  recordAssessmentAnswer?: (correct: boolean, response: string) => void;
-};
-
-function TaskRecoveryCard({
-  onRecover,
-}: {
-  onRecover: () => void;
-}) {
-  const hasRecoveredRef = useRef(false);
-
-  useEffect(() => {
-    if (hasRecoveredRef.current) return;
-    const timeout = window.setTimeout(() => {
-      hasRecoveredRef.current = true;
-      onRecover();
-    }, 450);
-    return () => window.clearTimeout(timeout);
-  }, [onRecover]);
-
-  return (
-    <div className="rounded-2xl border border-amber-200 bg-amber-50 p-5 text-sm text-amber-900 shadow-sm">
-      <div className="font-bold">Loading the next challenge…</div>
-      <div className="mt-1">This task was not available, so we are moving you on automatically.</div>
-    </div>
-  );
-}
-
-function MeasurelandsTaskFrame({
-  taskKey,
-  taskKind,
-  assessmentMode,
-  children,
-}: {
-  taskKey: string;
-  taskKind: string;
-  assessmentMode: boolean;
-  children: ReactNode;
-}) {
-  const frameRef = useRef<HTMLDivElement | null>(null);
-
-  useEffect(() => {
-    if (process.env.NODE_ENV !== "development") return;
-
-    let animationFrame = 0;
-    const checkOverflow = () => {
-      window.cancelAnimationFrame(animationFrame);
-      animationFrame = window.requestAnimationFrame(() => {
-        const frame = frameRef.current;
-        if (!frame || !document.fullscreenElement) return;
-        const rect = frame.getBoundingClientRect();
-        const viewportHeight = window.innerHeight || document.documentElement.clientHeight;
-        const overflows = rect.bottom > viewportHeight - 8 || frame.scrollHeight > frame.clientHeight + 8;
-        if (overflows) {
-          console.warn("[Measurelands fullscreen overflow]", {
-            taskKind,
-            taskKey,
-            rectBottom: Math.round(rect.bottom),
-            viewportHeight,
-            scrollHeight: frame.scrollHeight,
-            clientHeight: frame.clientHeight,
-          });
-        }
-      });
-    };
-
-    checkOverflow();
-    window.addEventListener("resize", checkOverflow);
-    document.addEventListener("fullscreenchange", checkOverflow);
-    return () => {
-      window.cancelAnimationFrame(animationFrame);
-      window.removeEventListener("resize", checkOverflow);
-      document.removeEventListener("fullscreenchange", checkOverflow);
-    };
-  }, [taskKey, taskKind]);
-
-  return (
-    <div
-      ref={frameRef}
-      className="measurelands-task-frame"
-      data-assessment-mode={assessmentMode ? "true" : "false"}
-      data-measurelands-task-kind={taskKind}
-    >
-      {children}
-    </div>
-  );
-}
-
-/**
- * Renders the active task component using a direct lookup instead of 60+ conditional branches.
- * Only the matched component is instantiated — zero wasted DOM nodes.
- */
-function TaskRendererInner({
-  task,
-  taskNonce,
-  callbacks,
-  assessmentMode = false,
-  editableAssessmentMode = false,
-  assessmentAnswer,
-}: {
-  task: PracticeTask;
-  taskNonce: number;
-  callbacks: Callbacks;
-  assessmentMode?: boolean;
-  editableAssessmentMode?: boolean;
-  assessmentAnswer?: string;
-}) {
-  const { markCorrect, markCorrectSoft, markWrong, advanceIntro, markAttempted, recordAssessmentAnswer } = callbacks;
-  const isIntroTask = isNativeLessonIntro(task);
-  const onC = (response?: unknown) => setTimeout(() => {
-    if (assessmentMode && recordAssessmentAnswer && typeof response === "string") {
-      recordAssessmentAnswer(true, response); return;
-    }
-    if (isIntroTask && advanceIntro) {
-      advanceIntro();
-      return;
-    }
-    markCorrect();
-  }, 0);
-  const onCS = () => setTimeout(() => markCorrectSoft(), 0);
-  const onW = (studentAnswer?: string | number | null, correctAnswer?: string | null) => {
-    if (assessmentMode && recordAssessmentAnswer && studentAnswer != null) { recordAssessmentAnswer(false, String(studentAnswer)); return; }
-    markWrong(studentAnswer, correctAnswer);
-  };
-  // This renderer fans out across many legacy task variants with different payload shapes.
-  // Keep the cast local so the switch stays compact without changing runtime behavior.
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const t = task as any;
-  const k = `${task.kind}-${taskNonce}`;
-
-  if (!isPracticeTaskSafe(task)) {
-    return <TaskRecoveryCard key={k} onRecover={onW} />;
-  }
-
-  const wrapMeasurelands = (children: ReactNode) => (
-    <MeasurelandsTaskFrame taskKey={k} taskKind={task.kind} assessmentMode={assessmentMode}>
-      {children}
-    </MeasurelandsTaskFrame>
-  );
-
+function renderTask(context: TaskRenderContext) {
+  const { task, t, k, onC, onCS, onW, markAttempted, recordAssessmentAnswer,
+    assessmentMode, editableAssessmentMode, assessmentAnswer, wrapMeasurelands } = context;
+  const statistics = renderStatisticaTask(context);
+  if (statistics !== null) return statistics;
   switch (task.kind) {
     case "level8Question":
       return <Space7ChoiceCard key={k} realm={task.realm} question={task.question} selected={assessmentAnswer} onAnswer={(correct,response)=>{if(correct)onC(response);else onW(response);}}/>;
@@ -804,40 +641,6 @@ function TaskRendererInner({
       return <ChanceModelDebuggerCard key={k} task={t} onCorrect={onC} onWrong={onW} />;
     case "chanceMasterTrial":
       return <ChanceMasterTrialCard key={k} task={t} onCorrect={onC} onWrong={onW} />;
-    case "statisticaCollect":
-      return <StatisticaCollectCard key={k} task={t} onCorrect={onC} onWrong={onW} />;
-    case "statisticaClassify":
-      return <StatisticaClassifyCard key={k} task={t} onCorrect={onC} onWrong={onW} />;
-    case "statisticaConcept":
-      return <StatisticaConceptCard key={k} task={t} onContinue={onC} />;
-    case "statisticaDisplayStudio":
-      return <StatisticaDisplayStudioCard key={k} task={t} onCorrect={onC} onWrong={onW} onContinue={onC} />;
-    case "statisticaMediaAnalysis":
-      return <StatisticaMediaAnalysisCard key={k} task={t} onCorrect={onC} onWrong={onW} />;
-    case "statisticaInference":
-      return <StatisticaInferenceCard key={k} task={t} onCorrect={onC} onWrong={onW} />;
-    case "statisticaPictograph":
-      return <StatisticaPictographCard key={k} task={t} onCorrect={onC} onWrong={onW} />;
-    case "statisticaShape":
-      return <StatisticaShapeCard key={k} task={t} onCorrect={onC} onWrong={onW} />;
-    case "statisticaInvestigation":
-      return <StatisticaInvestigationCard key={k} task={t} onCorrect={onC} onWrong={onW} assessmentMode={assessmentMode} onAssessmentAnswer={recordAssessmentAnswer} />;
-    case "statisticaLineGraph":
-      return <StatisticaLineGraphCard key={k} task={t} onCorrect={onC} onWrong={onW} />;
-    case "statisticaSort":
-      return <StatisticaSortCard key={k} task={t} onCorrect={onC} onWrong={onW} />;
-    case "statisticaTally":
-      return <StatisticaTallyCard key={k} task={t} onCorrect={onC} onWrong={onW} />;
-    case "statisticaGraph":
-      return <StatisticaGraphCard key={k} task={t} onCorrect={onC} onWrong={onW} />;
-    case "statisticaRank":
-      return <StatisticaRankCard key={k} task={t} onCorrect={onC} onWrong={onW} />;
-    case "statisticaGap":
-      return <StatisticaGapCard key={k} task={t} onCorrect={onC} onWrong={onW} />;
-    case "statisticaTapGraph":
-      return <StatisticaTapGraphCard key={k} task={t} onCorrect={onC} onWrong={onW} />;
-    case "statisticaTable":
-      return <StatisticaTableCard key={k} task={t} onCorrect={onC} onWrong={onW} />;
     case "starpathCoordinate":
       return <StarpathCoordinateCard key={k} task={t} onCorrect={onC} onWrong={onW} />;
     case "starpathTransform":
@@ -847,34 +650,8 @@ function TaskRendererInner({
     case "starpathObject":
       return <StarpathObjectCard key={k} task={t} onCorrect={onC} onWrong={onW} editableAssessmentMode={editableAssessmentMode} assessmentAnswer={assessmentAnswer} onAssessmentAnswer={recordAssessmentAnswer} />;
     default:
-      return <TaskRecoveryCard key={k} onRecover={onW} />;
+      return null;
   }
 }
 
-function getTaskReadAloudText(task: PracticeTask): string {
-  if ("speakText" in task && typeof task.speakText === "string" && task.speakText.trim()) {
-    return task.speakText;
-  }
-  if ("speechText" in task && typeof task.speechText === "string" && task.speechText.trim()) {
-    return task.speechText;
-  }
-  const spoken = level1Speech(task);
-  if (spoken) return spoken;
-  if ("prompt" in task && typeof task.prompt === "string" && task.prompt.trim()) {
-    return task.prompt.replace(/_{2,}/g, "how many").replace(/\s*\((\w+) → (\w+)\)/, ", $1 to $2");
-  }
-  return "Listen to the question, then complete the activity.";
-}
-
-function AccessibleTaskRenderer(props: Parameters<typeof TaskRendererInner>[0]) {
-  return (
-    <QuestionReadAloudBoundary
-      text={getTaskReadAloudText(props.task)}
-      speechKey={`lesson-question-${props.task.kind}`}
-    >
-      <TaskRendererInner {...props} />
-    </QuestionReadAloudBoundary>
-  );
-}
-
-export const TaskRenderer = memo(AccessibleTaskRenderer);
+export const TaskRenderer = createTaskRenderer(renderTask);

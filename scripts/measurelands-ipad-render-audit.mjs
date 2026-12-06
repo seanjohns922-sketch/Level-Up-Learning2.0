@@ -14,7 +14,7 @@ const check = (label, ok, detail = "") => results.push({ label, ok, detail });
 
 const css = read("app/globals.css");
 const shell = read("components/assessment/AssessmentShell.tsx");
-const renderer = read("components/TaskRenderer.tsx");
+const renderer = read("components/TaskRendererCore.tsx");
 const fullscreen = read("components/FullscreenToggle.tsx");
 const legacyVisual = read("components/assessment/MeasurelandsAssessmentVisual.tsx");
 

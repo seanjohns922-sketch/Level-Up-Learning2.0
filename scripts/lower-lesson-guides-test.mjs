@@ -105,7 +105,7 @@ const { GROUND_GUIDES, getGroundGuide } = await import('../data/lesson-guides/gr
 assert.equal(Object.keys(GROUND_GUIDES).length, 60);
 for (let week = 1; week <= 12; week++) for (let lesson = 1; lesson <= 3; lesson++) assert(getGroundGuide('number', week, lesson)?.say, `Ground Number ${week}:${lesson}`);
 for (let week = 1; week <= 8; week++) for (let lesson = 1; lesson <= 3; lesson++) assert(getGroundGuide('measurement', week, lesson)?.say, `Ground Measurement ${week}:${lesson}`);
-for (const file of ['components/PracticeRunner.tsx', 'components/lesson/RealmLessonHome.tsx']) assert(fs.readFileSync(file, 'utf8').includes('getGroundGuide('), `${file} must use Ground guides`);
+for (const file of ['components/PracticeRunnerCore.tsx', 'components/lesson/RealmLessonHome.tsx']) assert(fs.readFileSync(file, 'utf8').includes('getGroundGuide('), `${file} must use Ground guides`);
 assert.equal(lessonNumberFromId('y6-measurement-w8-l3'), 3);
 assert.equal(isNativeLessonIntro({ kind: 'area', scene: 'formulaIntro' }), true);
 assert.equal(isNativeLessonIntro({ kind: 'area', scene: 'breakIntro' }), true);
@@ -113,10 +113,10 @@ assert.equal(isNativeLessonIntro({ kind: 'protractor', scene: 'learn' }), true);
 assert.equal(isNativeLessonIntro({ kind: 'protractor', scene: 'construct' }), false);
 assert.equal(isNativeLessonIntro({ kind: 'area', scene: 'splitChoose' }), false);
 // Teaching scenes must route to unscored progression; reopening help must pause both engines.
-const taskRenderer = fs.readFileSync('components/TaskRenderer.tsx', 'utf8');
+const taskRenderer = fs.readFileSync('components/TaskRendererCore.tsx', 'utf8');
 assert.match(taskRenderer, /isNativeLessonIntro\(task\)/);
 assert.match(taskRenderer, /if \(isIntroTask && advanceIntro\)\s*\{\s*advanceIntro\(\);\s*return;/);
-const runner = fs.readFileSync('components/PracticeRunner.tsx', 'utf8');
+const runner = fs.readFileSync('components/PracticeRunnerCore.tsx', 'utf8');
 assert.match(runner, /helpOpenRef\.current \|\| pauseLessonClockRef\.current \? s : s - 1/);
 assert.match(runner, /markCorrect: closeHelp, markCorrectSoft: \(\) => \{\}, markWrong: \(\) => \{\}/);
 const engine = fs.readFileSync('components/lesson/LessonEngineCore.tsx', 'utf8');

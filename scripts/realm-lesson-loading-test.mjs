@@ -31,7 +31,7 @@ for (const realm of ['statistics', 'chance']) {
         LessonConceptIntro: () => React.createElement('p', null, 'Concept explanation'),
       },
       '@/data/activities/realm-lesson-blueprint': { createRandomRealmLessonGenerator: () => generator },
-      '@/components/PracticeRunner': { PracticeRunner: props => {
+      [realm === 'statistics' ? '@/components/statistica/StatisticaPracticeRunner' : '@/components/PracticeRunner']: { PracticeRunner: props => {
         engineProps = props;
         React.useEffect(() => { mounts++; }, []);
         return React.createElement('div', { 'data-engine': true }, props.lessonTitle);

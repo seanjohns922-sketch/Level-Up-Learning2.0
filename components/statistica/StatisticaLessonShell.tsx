@@ -22,7 +22,7 @@ import type { LessonPerformanceSummary } from "@/components/lesson/Year2LessonEn
 
 // Load the timed engine only when the student starts the activity.
 const PracticeRunner = dynamic(
-  () => import("@/components/PracticeRunner").then((module) => module.PracticeRunner),
+  () => import("@/components/statistica/StatisticaPracticeRunner").then((module) => module.PracticeRunner),
   { loading: () => <div role="status" className="grid min-h-40 place-items-center p-6">Preparing your lesson…</div> },
 );
 

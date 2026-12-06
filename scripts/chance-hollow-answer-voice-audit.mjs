@@ -2,7 +2,7 @@ import fs from "node:fs";
 
 const checks = [
   {
-    file: "components/PracticeRunner.tsx",
+    file: "components/PracticeRunnerCore.tsx",
     minimumControls: 2,
     patterns: ["isChance", "<OptionReadAloudButton text={opt}"],
   },

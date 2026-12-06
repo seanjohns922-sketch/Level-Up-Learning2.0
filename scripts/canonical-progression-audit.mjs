@@ -2,7 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 
 const root = process.cwd();
-const practice = fs.readFileSync(path.join(root, "components/PracticeRunner.tsx"), "utf8");
+const practice = fs.readFileSync(path.join(root, "components/PracticeRunnerCore.tsx"), "utf8");
 const numberEngine = fs.readFileSync(path.join(root, "components/lesson/LessonEngineCore.tsx"), "utf8");
 const lesson = fs.readFileSync(path.join(root, "app/lesson/page.tsx"), "utf8");
 const session = fs.readFileSync(path.join(root, "app/session/page.tsx"), "utf8");

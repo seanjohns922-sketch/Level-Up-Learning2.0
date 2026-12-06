@@ -12,9 +12,10 @@ function walk(dir){for(const f of fs.readdirSync(dir,{withFileTypes:true})){cons
 walk('components');walk('lib');const h=domHarness(mocks);globalThis.localStorage=h.document.defaultView.localStorage;globalThis.sessionStorage=h.document.defaultView.sessionStorage;const oldInterval=globalThis.setInterval,oldClear=globalThis.clearInterval;const intervals=new Map();let id=0;globalThis.setInterval=fn=>{intervals.set(++id,fn);return id};globalThis.clearInterval=id=>intervals.delete(id);
 try {
  const {PracticeRunner}=h.load('components/PracticeRunner.tsx');const {Year2LessonEngine}=h.load('components/lesson/Year2LessonEngine.tsx');
+ const {PracticeRunner:StatisticaPracticeRunner}=h.load('components/statistica/StatisticaPracticeRunner.tsx');
  const question={kind:'mcq',prompt:'One plus one?',options:['2','3'],answer:'2'};
- for(const level of [0,1,2,3,4,5,6,7,8]){
-  let completed=0;await h.render(PracticeRunner,{minutes:0,getTask:()=>question,onComplete:()=>completed++,levelNumber:level,realmId:'number',liveContext:{level:`Year ${level}`,strand:'Number',week:1,lessonId:`y${level}-w1-l1`},practisedSkills:['Addition'],renderCompletionCard:()=>React.createElement('div',null,'Completion reached')});
+ for(const [Runner,realm,level] of [...[0,1,2,3,4,5,6,7,8].map(level=>[PracticeRunner,'number',level]), ...[1,2,3,4,5,6].map(level=>[StatisticaPracticeRunner,'statistics',level])]){
+  let completed=0;await h.render(Runner,{minutes:0,getTask:()=>question,onComplete:()=>completed++,levelNumber:level,realmId:realm,liveContext:{level:`Year ${level}`,strand:'Number',week:1,lessonId:`y${level}-w1-l1`},practisedSkills:['Addition'],renderCompletionCard:()=>React.createElement('div',null,'Completion reached')});
   assert.match(h.document.body.textContent,/Coach Review/);assert.equal(completed,1);assert.doesNotMatch(h.document.body.textContent,/Completion reached/);
   await h.click([...h.document.querySelectorAll('button')].find(b=>b.textContent.includes('Continue')));assert.match(h.document.body.textContent,/Completion reached/);assert.equal(completed,1);await h.render(empty,{});
  }
@@ -40,6 +41,6 @@ try {
  await h.render(MeasurelandsPathTaskCard,{task:{kind:'measurePath',scene:'compare',prompt:'Which is longer?',paths:[{id:'short',length:5},{id:'long',length:7}],correctPathId:'long'},onCorrect:()=>{},onWrong:()=>{}});
  const rods=[...h.document.querySelectorAll('svg rect')].filter(r=>r.getAttribute('fill')==='url(#rod-front)');assert.equal(rods.length,2);
  assert.ok(Math.abs(Number(rods[0].getAttribute('width'))/5-Number(rods[1].getAttribute('width'))/7)<1e-8,'compared rods must share one unit scale');
- console.log('PASS: real React completion -> coach -> completion card, Prep–8 PracticeRunner and timed Year2LessonEngine; completion fires once. Server persistence and audible speech untested; network effects mocked.');
+ console.log('PASS: real React completion -> coach -> completion card, Prep–8 PracticeRunner, Statistics 1–6 focused runner and timed Year2LessonEngine; completion fires once. Server persistence and audible speech untested; network effects mocked.');
 }finally{globalThis.setInterval=oldInterval;globalThis.clearInterval=oldClear;delete globalThis.localStorage;delete globalThis.sessionStorage;await h.close();}
 process.exit(0);
