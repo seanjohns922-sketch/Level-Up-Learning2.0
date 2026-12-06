@@ -348,3 +348,32 @@ ready before a timed question starts; adding a spinner during an active question
 would not preserve behaviour. Compare Statistica, Chance and Space builds, and
 verify Number/Measurement compatibility before claiming a reduction. No browser
 latency improvement or hosted capacity result is established by this baseline.
+
+## Unavailable-question recovery — 6 December 2026
+
+Renderer inspection exposed a recovery lifecycle defect before the proposed realm
+split. The fallback marked itself recovered when scheduling its 450 ms timeout.
+If an effect cleanup cancelled that timeout (React StrictMode or a changed parent
+callback), the next effect refused to schedule another attempt. It now marks
+recovery only when the callback actually fires. Cleanup still cancels pending
+work when the question unmounts, and a completed recovery still fires once.
+
+The unsafe-task and unsupported-kind fallback cards now use the same task-kind /
+nonce key as question cards. Without this, consecutive unavailable questions
+reuse the first card's completed flag and the second question cannot recover.
+Both failures were reproduced by regression tests before their fixes.
+
+`qa:task-recovery` mounts the real renderer and recovery effects under StrictMode,
+retaining the real safety validator. It checks delayed/once-only recovery, callback
+replacement, unmount cancellation, unsafe and unsupported saved tasks, consecutive
+unavailable questions, preserved read-aloud text and the existing recovery callback.
+Question artwork and speech controls are mocked; this is not a visual/browser or
+production-data test. The check is included in the 32-check critical suite.
+No content, scoring rules, timer duration, database or permission changes.
+
+Validation: all 32 critical checks, QA lint, targeted application/test lint,
+standalone typecheck and the real React lesson-completion flow passed. The full
+production build passed release audits, compilation (59 seconds), types and page
+generation. The completion test still prints its existing non-boolean `jsx`
+attribute warning. No browser layout, audible speech, hosted load or production
+student data was tested. The renderer dependency split remains pending.

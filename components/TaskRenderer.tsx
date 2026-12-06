@@ -268,8 +268,10 @@ function TaskRecoveryCard({
 
   useEffect(() => {
     if (hasRecoveredRef.current) return;
-    hasRecoveredRef.current = true;
-    const timeout = window.setTimeout(() => onRecover(), 450);
+    const timeout = window.setTimeout(() => {
+      hasRecoveredRef.current = true;
+      onRecover();
+    }, 450);
     return () => window.clearTimeout(timeout);
   }, [onRecover]);
 
@@ -384,7 +386,7 @@ function TaskRendererInner({
   const k = `${task.kind}-${taskNonce}`;
 
   if (!isPracticeTaskSafe(task)) {
-    return <TaskRecoveryCard onRecover={onW} />;
+    return <TaskRecoveryCard key={k} onRecover={onW} />;
   }
 
   const wrapMeasurelands = (children: ReactNode) => (
@@ -845,7 +847,7 @@ function TaskRendererInner({
     case "starpathObject":
       return <StarpathObjectCard key={k} task={t} onCorrect={onC} onWrong={onW} editableAssessmentMode={editableAssessmentMode} assessmentAnswer={assessmentAnswer} onAssessmentAnswer={recordAssessmentAnswer} />;
     default:
-      return <TaskRecoveryCard onRecover={onW} />;
+      return <TaskRecoveryCard key={k} onRecover={onW} />;
   }
 }
 

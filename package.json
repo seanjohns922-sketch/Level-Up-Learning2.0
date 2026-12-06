@@ -301,6 +301,7 @@
     "typecheck": "next typegen && tsc --noEmit",
     "qa:diagnostic-history-grouping": "node scripts/diagnostic-history-grouping-test.mjs",
     "qa:diagnostic-refresh": "node scripts/diagnostic-refresh-test.mjs",
+    "qa:task-recovery": "node scripts/task-recovery-test.mjs",
     "qa:realm-lesson-loading": "node scripts/realm-lesson-loading-test.mjs",
     "qa:pattern-lesson-loading": "node scripts/pattern-lesson-loading-test.mjs",
     "qa:teacher-live-drawer": "node scripts/teacher-live-drawer-test.mjs",
