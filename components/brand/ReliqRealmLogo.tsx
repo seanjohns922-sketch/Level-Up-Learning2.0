@@ -32,16 +32,16 @@ export function reliqRealmColor(realmId: string): string {
 
 export default function ReliqRealmLogo({ realmId, levelLabel, className = "", align = "right", qColor, labelColor }: { realmId: string; levelLabel?: string; className?: string; align?: "left" | "right"; /** Overrides the realm-coloured Q, e.g. the kids' violet. */ qColor?: string; labelColor?: string }) {
   const color = reliqRealmColor(realmId);
-  const realmName = REALM_NAME[realmId];
+  const label = [levelLabel, REALM_NAME[realmId]].filter(Boolean).join(" · ");
   return (
     <div className={`${align === "left" ? "text-left" : "text-right"} ${className}`}>
       <svg viewBox="0 0 279 79" role="img" aria-label="RELIQ" className={`${align === "left" ? "" : "ml-auto"} block h-auto w-[132px] drop-shadow-[0_4px_12px_rgba(0,0,0,0.55)] sm:w-[168px]`}>
         <path fill="#FFFFFF" d={RELIQ_LETTERS_PATH} />
         <path fill={qColor ?? color} d={RELIQ_Q_PATH} />
       </svg>
-      {levelLabel ? (
+      {label ? (
         <p className="mt-1.5 text-[10px] font-black uppercase tracking-[0.22em] drop-shadow-[0_2px_6px_rgba(0,0,0,0.6)]" style={{ color: labelColor ?? color }}>
-          {levelLabel}{realmName ? ` · ${realmName}` : ""}
+          {label}
         </p>
       ) : null}
     </div>

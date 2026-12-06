@@ -26,6 +26,7 @@ import NexusActivation from "@/components/lesson/NexusActivation";
 import ComboActivation from "@/components/lesson/ComboActivation";
 import LessonReflection from "@/components/lesson/LessonReflection";
 import LessonCoachReview from "@/components/lesson/LessonCoachReview";
+import LessonMistakesStep from "@/components/lesson/LessonMistakesStep";
 import MistakeReviewPanel, { type MistakeReviewItem } from "@/components/review/MistakeReviewPanel";
 import { buildCoachReview } from "@/lib/lesson-coach";
 import LessonResumeGate from "@/components/lesson/LessonResumeGate";
@@ -1408,35 +1409,14 @@ export function Year2LessonEngine({
     }
     if (lessonMistakes.length > 0 && !lessonMistakeReviewDone) {
       return (
-        <main className="min-h-screen bg-slate-950 px-4 py-8">
-          <div className="mx-auto flex min-h-[70vh] max-w-2xl items-center justify-center">
-            <div className="w-full rounded-3xl border border-white/10 bg-white p-6 text-center shadow-xl">
-              <div className="text-[11px] font-black uppercase tracking-[0.18em] text-slate-500">
-                Lesson Complete
-              </div>
-              <h1 className="mt-2 text-3xl font-black text-slate-950">Review My Mistakes</h1>
-              <p className="mt-2 text-sm font-semibold text-slate-600">
-                You have {lessonMistakes.length} question{lessonMistakes.length === 1 ? "" : "s"} to review. This will not change XP or your score.
-              </p>
-              <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:justify-center">
-                <button
-                  type="button"
-                  onClick={() => setShowLessonMistakeReview(true)}
-                  className="rounded-2xl bg-trust-blue px-5 py-3 font-black text-white transition hover:opacity-90"
-                >
-                  Review My Mistakes
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setLessonMistakeReviewDone(true)}
-                  className="rounded-2xl border border-slate-200 bg-slate-50 px-5 py-3 font-black text-slate-700 transition hover:bg-slate-100"
-                >
-                  Finish Lesson
-                </button>
-              </div>
-            </div>
-          </div>
-        </main>
+        <LessonMistakesStep
+          count={lessonMistakes.length}
+          realmId={realmId}
+          level={liveContext?.level}
+          junior={(levelNumber ?? 0) <= 2}
+          onReview={() => setShowLessonMistakeReview(true)}
+          onFinish={() => setLessonMistakeReviewDone(true)}
+        />
       );
     }
     if (!renderCompletionCard && !reflectionDone) {

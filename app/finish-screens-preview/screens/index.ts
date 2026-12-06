@@ -1,5 +1,5 @@
 import LandingScreen from "./LandingScreen";
-import LessonScreen from "./LessonScreen";
+import LessonScreen, { LessonCoachScreen, LessonCompleteScreen, LessonMistakesScreen, SpeedRoundScreen } from "./LessonScreen";
 import QuizScreen from "./QuizScreen";
 import { PosttestScreen, PretestScreen } from "./AssessmentScreen";
 import { BattleScreen, BrainBreakScreen, ChronorokScreen } from "./GameScreens";
@@ -13,7 +13,11 @@ export type { PreviewOptions } from "./types";
 export const SCREENS: PreviewScreen[] = [
   { id: "reliq-card", label: "RELIQ card (pre-test)", Render: ReliqCardScreen },
   { id: "landing", label: "Where Continue lands", Render: LandingScreen },
+  { id: "lesson-coach", label: "Lesson: Coach Review", Render: LessonCoachScreen },
+  { id: "lesson-mistakes", label: "Lesson: review my mistakes", Render: LessonMistakesScreen },
   { id: "lesson", label: "Lesson end", Render: LessonScreen },
+  { id: "lesson-complete", label: "Lesson complete / Ground finish", Render: LessonCompleteScreen },
+  { id: "speed-round", label: "Speed Round finish", Render: SpeedRoundScreen },
   { id: "quiz", label: "Weekly quiz end", Render: QuizScreen },
   { id: "pretest", label: "Pre-test results", Render: PretestScreen },
   { id: "posttest", label: "Post-test results", Render: PosttestScreen },

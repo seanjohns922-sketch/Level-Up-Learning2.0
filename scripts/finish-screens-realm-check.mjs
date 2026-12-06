@@ -20,10 +20,10 @@ const REALMS = {
 const STARPATH_WORDS = [/\bvoyage\b/i, /\bmissions?\b/i];
 // Real curriculum titles that use the word (Measurelands Level 4, Week 8).
 const CURRICULUM_TITLES = [/Measurement Missions/gi];
-const ALL_SCREENS = ["reliq-card", "landing", "lesson", "quiz", "pretest", "posttest", "chronorok", "battle", "brainbreak", "reward", "extension", "diagnostic"];
+const ALL_SCREENS = ["reliq-card", "landing", "lesson-coach", "lesson-mistakes", "lesson", "lesson-complete", "speed-round", "quiz", "pretest", "posttest", "chronorok", "battle", "brainbreak", "reward", "extension", "diagnostic"];
 const screens = process.argv[2] ? process.argv[2].split(",") : ALL_SCREENS;
 // Screens that stand in the chosen realm and so must name it (Chronorok is its own world; battles happen in the hub).
-const MUST_NAME = new Set(["lesson", "quiz", "pretest", "posttest", "reward", "extension", "diagnostic", "reliq-card"]);
+const MUST_NAME = new Set(["lesson-coach", "lesson-mistakes", "lesson-complete", "lesson", "quiz", "pretest", "posttest", "reward", "extension", "diagnostic", "reliq-card"]);
 
 const combos = [];
 for (const screen of screens) for (const realm of Object.keys(REALMS)) for (const band of ["junior", "senior"]) for (const result of ["pass", "notyet"]) for (const v of ["today", "new"]) {

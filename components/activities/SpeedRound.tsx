@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Zap, Flame } from "lucide-react";
 import ReadAloudBtn from "@/components/ReadAloudBtn";
+import FinishCard from "@/components/finish/FinishCard";
+import { FinishActions, FinishKicker, FinishStats, FinishTitle } from "@/components/finish/FinishParts";
 
 function randInt(min: number, max: number) {
   return Math.floor(Math.random() * (max - min + 1)) + min;
@@ -100,37 +102,21 @@ export default function SpeedRound({
 
   if (finished) {
     return (
-      <div className="rounded-3xl border border-gray-100 bg-white p-6 shadow-sm text-center">
-        <div className="mb-3 flex justify-center"><Zap className="h-12 w-12 text-amber-500" fill="currentColor" /></div>
-        <div className="flex flex-wrap items-center justify-center gap-2">
-          <h2 className="text-2xl font-black text-gray-900">Speed Round Complete!</h2>
-          <ReadAloudBtn
-            text={`Speed Round complete. You got ${score} questions correct. Your best streak was ${bestStreak}. Choose Continue to move on.`}
-            label="Read results"
-          />
+      <FinishCard inline>
+        <FinishKicker icon={Zap}>SPEED ROUND</FinishKicker>
+        <FinishTitle size="md">Speed Round complete!</FinishTitle>
+        <ReadAloudBtn
+          text={`Speed Round complete. You got ${score} questions correct. Your best streak was ${bestStreak}. Choose Continue to move on.`}
+          label="Listen"
+          className="!border-white/25 !bg-white/10 !text-white hover:!bg-white/20"
+        />
+        <div className="w-full">
+          <FinishStats stats={[{ label: "Total correct", value: String(score), accent: true }, { label: "Best streak", value: String(bestStreak) }]} delay={0.4} />
         </div>
-        <div className="mt-4 grid grid-cols-2 gap-3">
-          <div className="rounded-2xl border border-gray-200 bg-gray-50 p-4">
-            <div className="text-xs font-bold uppercase tracking-wide text-gray-500">
-              Total Correct
-            </div>
-            <div className="mt-1 text-3xl font-black text-emerald-600">{score}</div>
-          </div>
-          <div className="rounded-2xl border border-gray-200 bg-gray-50 p-4">
-            <div className="text-xs font-bold uppercase tracking-wide text-gray-500">
-              Best Streak
-            </div>
-            <div className="mt-1 text-3xl font-black text-amber-600">{bestStreak}</div>
-          </div>
+        <div className="w-full">
+          <FinishActions primary={{ label: "Continue", onClick: handleDone }} delay={0.6} />
         </div>
-        <button
-          type="button"
-          onClick={handleDone}
-          className="mt-5 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 px-6 py-3 text-lg font-extrabold text-white hover:opacity-90 transition-all active:scale-[0.98] shadow-lg"
-        >
-          Continue →
-        </button>
-      </div>
+      </FinishCard>
     );
   }
 

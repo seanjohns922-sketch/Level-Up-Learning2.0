@@ -1,7 +1,6 @@
 "use client";
-import NumbotArtwork from "@/components/legends/NumbotArtwork";
+import GroundLessonFinish from "@/components/lesson/GroundLessonFinish";
 
-import { useBankedXp } from "@/components/lesson/useBankedXp";
 import { Suspense } from "react";
 import { useRouter, useSearchParams, usePathname } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -353,7 +352,6 @@ function LessonPage() {
   // Teacher-set brain-break frequency (per-student override → class default →
   // "normal"). Fetched fresh each lesson so teacher changes apply next session.
   const [brainBreakFrequency, setBrainBreakFrequency] = useState<BrainBreakFrequency>("normal");
-  const prepXp = useBankedXp("lesson");
   useEffect(() => {
     const studentId = typeof window !== "undefined" ? localStorage.getItem(ACTIVE_STUDENT_KEY) : null;
     if (!studentId) return;
@@ -827,43 +825,14 @@ function LessonPage() {
               : `Lesson ${lessonNumber + 1} unlocked.`;
 
     return (
-      <div className="rounded-[28px] border border-cyan-200 bg-gradient-to-br from-cyan-50 via-white to-teal-50 p-6 shadow-[0_12px_30px_rgba(13,148,136,0.08)]">
-        <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-gradient-to-br from-cyan-200 to-teal-300 text-3xl shadow-[0_0_20px_rgba(45,212,191,0.25)]">
-          {realmId === "number" ? <NumbotArtwork className="h-16 w-16" /> : "☆"}
-        </div>
-        <div className="text-center">
-          <div className="inline-flex items-center rounded-full bg-teal-100 px-3 py-1 text-[11px] font-black uppercase tracking-[0.18em] text-teal-800">
-            Numbot Bouncer
-          </div>
-          <h2 className="mt-3 text-3xl font-black text-slate-900">{prepSuccessTitle}</h2>
-          <p className="mt-2 text-lg font-semibold text-teal-800">{prepUnlockText}</p>
-          <div className="mt-5 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-center">
-            <div className="text-[11px] font-black uppercase tracking-[0.18em] text-amber-700">{prepXp.label}</div>
-            <div className="mt-1 text-3xl font-black text-amber-900">{prepXp.value}{prepXp.value.startsWith("+") ? " XP" : ""}</div>
-          </div>
-          <div className="mt-5 grid grid-cols-3 gap-3 text-center">
-            <div className="rounded-2xl border border-cyan-100 bg-white px-3 py-3">
-              <div className="text-2xl font-black text-slate-900">{summary.questionsAnswered}</div>
-              <div className="text-[10px] font-black uppercase tracking-[0.16em] text-slate-500">Questions</div>
-            </div>
-            <div className="rounded-2xl border border-cyan-100 bg-white px-3 py-3">
-              <div className="text-2xl font-black text-slate-900">{summary.correctAnswers}</div>
-              <div className="text-[10px] font-black uppercase tracking-[0.16em] text-slate-500">Correct</div>
-            </div>
-            <div className="rounded-2xl border border-cyan-100 bg-white px-3 py-3">
-              <div className="text-2xl font-black text-slate-900">{summary.accuracy}%</div>
-              <div className="text-[10px] font-black uppercase tracking-[0.16em] text-slate-500">Accuracy</div>
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={completeLesson}
-            className="mt-6 w-full rounded-[22px] bg-gradient-to-r from-teal-600 to-cyan-500 px-6 py-4 text-lg font-black text-white shadow-[0_10px_24px_rgba(13,148,136,0.22)] transition hover:brightness-110"
-          >
-            Back to Week →
-          </button>
-        </div>
-      </div>
+      <GroundLessonFinish
+        realmId={realmId}
+        title={prepSuccessTitle}
+        unlockText={prepUnlockText}
+        accuracy={summary.accuracy}
+        week={week}
+        onContinue={completeLesson}
+      />
     );
   }
 

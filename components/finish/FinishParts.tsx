@@ -2,6 +2,7 @@
 
 import type { ReactNode } from "react";
 import { ArrowRight, Star, Zap, type LucideIcon } from "lucide-react";
+import type { BankedXp } from "@/components/lesson/useBankedXp";
 import styles from "./finish.module.css";
 
 /** The ribbon above the title: "LESSON COMPLETE", "WEEK 2 UNLOCKED". */
@@ -78,16 +79,27 @@ export function FinishMedal({ percent, score, total, tone = "win", size = 210 }:
   );
 }
 
-/** The XP (or other reward) chip: a gold coin-pill that pops in after the stars. */
-export function FinishReward({ amount, label = "XP", delay = 1.1, size = "md" }: { amount: number; label?: string; delay?: number; size?: "md" | "lg" }) {
+type ChipSize = "md" | "lg";
+
+function RewardChip({ children, delay, size }: { children: ReactNode; delay: number; size: ChipSize }) {
   return (
     <span className={`${styles.reward} ${size === "lg" ? "text-3xl" : "text-xl"}`} style={{ animationDelay: `${delay}s` }}>
       <span className={`grid place-items-center rounded-full bg-[#2a1600] text-[#ffd76a] ${size === "lg" ? "h-12 w-12" : "h-9 w-9"}`}>
         <Zap className={size === "lg" ? "h-7 w-7" : "h-5 w-5"} fill="currentColor" aria-hidden />
       </span>
-      +{amount.toLocaleString("en-AU")} {label}
+      {children}
     </span>
   );
+}
+
+/** The XP (or other reward) chip: a gold coin-pill that pops in after the stars. */
+export function FinishReward({ amount, label = "XP", delay = 1.1, size = "md" }: { amount: number; label?: string; delay?: number; size?: ChipSize }) {
+  return <RewardChip delay={delay} size={size}>+{amount.toLocaleString("en-AU")} {label}</RewardChip>;
+}
+
+/** The XP chip for what the save really banked (useBankedXp): "+40 XP", or "XP already earned" on a replay. */
+export function FinishXp({ xp, delay = 1.1, size = "md" }: { xp: Pick<BankedXp, "value" | "label">; delay?: number; size?: ChipSize }) {
+  return <RewardChip delay={delay} size={size}>{xp.value.startsWith("+") ? `${xp.value} XP` : xp.label}</RewardChip>;
 }
 
 export type FinishStat = { label: string; value: string; accent?: boolean };
@@ -109,13 +121,23 @@ export function FinishPanel({ children, delay = 0.8, className = "" }: { childre
   return <div className={`${styles.glass} ${styles.rise} rounded-3xl p-5 ${className}`} style={{ animationDelay: `${delay}s` }}>{children}</div>;
 }
 
+/** A gold heading inside a panel ("Coach tip"); written in sentence case, shown in capitals. */
+export function FinishPanelTitle({ children, icon: Icon }: { children: ReactNode; icon?: LucideIcon }) {
+  return (
+    <div className="flex items-center gap-2 font-[family-name:var(--font-display)] text-sm font-black uppercase tracking-[0.14em] text-[#ffd76a]">
+      {Icon ? <Icon className="h-4 w-4" aria-hidden /> : null}
+      {children}
+    </div>
+  );
+}
+
 export type FinishAction = { label: string; detail?: string; onClick: () => void; icon?: LucideIcon };
 
 /**
  * One big way forward lit in the realm colour (it always says where it goes), then quieter choices. Juniors get a
  * taller button and at most one small choice beside it.
  */
-export function FinishActions({ primary, secondary = [], band = "senior", delay = 1.3 }: { primary: FinishAction; secondary?: FinishAction[]; band?: "junior" | "senior"; delay?: number }) {
+export function FinishActions({ primary, secondary = [], band = "senior", delay = 1.3, disabled = false }: { primary: FinishAction; secondary?: FinishAction[]; band?: "junior" | "senior"; delay?: number; /** While a save is in flight. */ disabled?: boolean }) {
   const junior = band === "junior";
   const PrimaryIcon = primary.icon ?? ArrowRight;
   return (
@@ -123,7 +145,8 @@ export function FinishActions({ primary, secondary = [], band = "senior", delay 
       <button
         type="button"
         onClick={primary.onClick}
-        className={`${styles.primary} flex min-w-0 items-center justify-between gap-4 rounded-[24px] text-left ${junior ? "min-h-[96px] w-full max-w-[560px] pl-8 pr-4" : `min-h-[78px] flex-[2] pl-6 pr-3 ${secondary.length > 1 ? "sm:basis-full" : ""}`}`}
+        disabled={disabled}
+        className={`${styles.primary} disabled:opacity-60 flex min-w-0 items-center justify-between gap-4 rounded-[24px] text-left ${junior ? "min-h-[96px] w-full max-w-[560px] pl-8 pr-4" : `min-h-[78px] flex-[2] pl-6 pr-3 ${secondary.length > 1 ? "sm:basis-full" : ""}`}`}
       >
         <span className="min-w-0">
           <span className={`block truncate font-[family-name:var(--font-display)] font-black leading-none ${junior ? "text-[34px]" : "text-[25px]"}`}>{primary.label}</span>
@@ -140,7 +163,8 @@ export function FinishActions({ primary, secondary = [], band = "senior", delay 
             key={action.label}
             type="button"
             onClick={action.onClick}
-            className={`${styles.secondary} flex items-center justify-center gap-2 rounded-2xl px-5 font-[family-name:var(--font-display)] font-extrabold ${junior ? "min-h-[60px] text-lg" : "min-h-[60px] flex-1 text-base sm:min-h-[78px]"}`}
+            disabled={disabled}
+            className={`${styles.secondary} disabled:opacity-60 flex items-center justify-center gap-2 rounded-2xl px-5 font-[family-name:var(--font-display)] font-extrabold ${junior ? "min-h-[60px] text-lg" : "min-h-[60px] flex-1 text-base sm:min-h-[78px]"}`}
           >
             {Icon ? <Icon className="h-5 w-5" aria-hidden /> : null}
             {action.label}

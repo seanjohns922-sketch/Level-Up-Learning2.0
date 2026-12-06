@@ -22,3 +22,5 @@ export function useBankedXp(kind: XpAwardKind) {
   if (fresh?.status === "failed") return { value: "…", label: "XP not saved yet", spoken: "Your X P has not saved yet.", banked: 0 };
   return { value: `+${full}`, label: kind === "lesson" ? "XP for finishing" : "XP for passing", spoken: `Finishing earns ${full} X P.`, banked: 0 };
 }
+
+export type BankedXp = ReturnType<typeof useBankedXp>;

@@ -1,6 +1,7 @@
 "use client";
 
-import type { CSSProperties, ReactNode } from "react";
+import { useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import Image from "next/image";
 import ReliqRealmLogo, { RELIQ_KIDS_VIOLET, reliqRealmColor } from "@/components/brand/ReliqRealmLogo";
 import ReadAloudBtn from "@/components/ReadAloudBtn";
@@ -10,8 +11,11 @@ import { finishThemeVars } from "./finishTheme";
 import { realmBackdrop } from "./realmBackdrop";
 import { useFinishFx } from "./useFinishFx";
 
-export type FinishTone = "win" | "best" | "notyet";
+/** win and best celebrate (confetti); calm is a plain step (Coach Review); notyet is warm amber, never red. */
+export type FinishTone = "win" | "best" | "calm" | "notyet";
 export type FinishBand = "junior" | "senior";
+
+const noSubscription = () => () => {};
 
 const MOTE_COLOURS = ["#ffd76a", "#c4b5fd", "#ffffff", "rgb(var(--realm-rgb))"];
 
@@ -43,12 +47,15 @@ export default function FinishStage({
 }) {
   const fx = useFinishFx();
   const art = backdrop ? realmBackdrop(realmId) : null;
-  return (
+  // In the browser the stage is portalled to <body>, so a transformed ancestor (a scaled lesson or quiz
+  // frame) can't trap the full-screen stage inside itself.
+  const inBrowser = useSyncExternalStore(noSubscription, () => true, () => false);
+  const stage = (
     <div className={styles.stage} style={finishThemeVars(reliqRealmColor(realmId))} data-tone={tone} data-band={band} role="dialog" aria-modal="true">
       <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden>
         {art ? (
           <>
-            <Image src={art} alt="" fill sizes="100vw" quality={55} className="object-cover opacity-[0.42]" priority />
+            <Image src={art} alt="" fill sizes="100vw" className="object-cover opacity-[0.42]" priority />
             <div className={styles.artVeil} />
           </>
         ) : null}
@@ -63,7 +70,7 @@ export default function FinishStage({
               />
             ))
           : null}
-        {tone !== "notyet" ? <FinishConfetti fx={fx} pieces={34} spread={90} /> : null}
+        {tone === "win" || tone === "best" ? <FinishConfetti fx={fx} pieces={34} spread={90} /> : null}
       </div>
 
       <div className="relative z-10 flex min-h-full flex-col px-6 pb-24 pt-5 sm:px-10">
@@ -83,4 +90,5 @@ export default function FinishStage({
       </div>
     </div>
   );
+  return inBrowser ? createPortal(stage, document.body) : stage;
 }

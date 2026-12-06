@@ -1,14 +1,15 @@
 "use client";
-import NumbotArtwork from "@/components/legends/NumbotArtwork";
-import Level7JourneyLinks from "./Level7JourneyLinks";
 
 import { useEffect, useState, type ComponentType } from "react";
-import { Frown, Meh, Smile, Zap, Star, Flame, Bot, Ruler, Orbit, BarChart3, Shapes, Dices } from "lucide-react";
+import { Frown, Lightbulb, Meh, Smile, Zap } from "lucide-react";
+import CanonicalStudentAvatar from "@/components/avatar/CanonicalStudentAvatar";
+import FinishStage from "@/components/finish/FinishStage";
+import { FinishActions, FinishExplorer, FinishKicker, FinishLine, FinishPanel, FinishPanelTitle, FinishStars, FinishStats, FinishTitle, FinishXp } from "@/components/finish/FinishParts";
 import { supabase } from "@/lib/supabase";
 import { ACTIVE_STUDENT_KEY } from "@/data/progress";
+import { formatStudentLevelLabel, normalizeWorkingLevelLabel } from "@/lib/studentLevelLabel";
+import Level7JourneyLinks from "./Level7JourneyLinks";
 import { useBankedXp } from "./useBankedXp";
-import { getRealmTheme } from "@/lib/useRealmTheme";
-import ReadAloudBtn from "@/components/ReadAloudBtn";
 
 type Confidence = 1 | 2 | 3 | 4;
 type ReflectionChoice =
@@ -63,19 +64,6 @@ function bandFromProps(levelNumber: number | undefined, level: string): "junior"
   return n <= 2 ? "junior" : "senior";
 }
 
-function mascotForRealm(realmId?: string): {
-  Icon: ComponentType<{ className?: string }>;
-  name: string;
-} {
-  // Each realm's own RELIQ creature (data/legends.ts), never another realm's.
-  if (realmId === "measurement") return { Icon: Ruler, name: "Meazurex" };
-  if (realmId === "space") return { Icon: Orbit, name: "Geospin" };
-  if (realmId === "statistics") return { Icon: BarChart3, name: "Datara" };
-  if (realmId === "pattern") return { Icon: Shapes, name: "Patternox" };
-  if (realmId === "chance") return { Icon: Dices, name: "Chanzia" };
-  return { Icon: Bot, name: "Numbot" };
-}
-
 async function persistReflection(args: {
   lessonId: string;
   lessonTitle: string;
@@ -120,89 +108,7 @@ async function persistReflection(args: {
   }
 }
 
-/* ── confetti for the celebration ── */
-function Confetti({ colors }: { colors: string[] }) {
-  const pieces = Array.from({ length: 34 });
-  return (
-    <div className="pointer-events-none absolute inset-0 overflow-hidden">
-      {pieces.map((_, i) => {
-        const left = (i * 47) % 100;
-        const delay = (i % 9) * 0.16;
-        const dur = 2.4 + (i % 5) * 0.5;
-        const size = 5 + (i % 4) * 3;
-        return (
-          <span
-            key={i}
-            style={{
-              position: "absolute",
-              top: "-20px",
-              left: `${left}%`,
-              width: `${size}px`,
-              height: `${size}px`,
-              background: colors[i % colors.length],
-              borderRadius: i % 2 === 0 ? "2px" : "50%",
-              animation: `reflectionConfetti ${dur}s linear ${delay}s infinite`,
-            }}
-          />
-        );
-      })}
-      <style jsx>{`
-        @keyframes reflectionConfetti {
-          0% { transform: translateY(0) rotate(0deg); opacity: 1; }
-          100% { transform: translateY(120%) rotate(540deg); opacity: 0.7; }
-        }
-      `}</style>
-    </div>
-  );
-}
-
-function StatChips({
-  xp,
-  chain,
-  accuracy,
-  accuracyBorder,
-  accuracyBg,
-  accuracyValue,
-  accuracyLabel,
-}: {
-  xp: { value: string; label: string };
-  chain: number;
-  accuracy: number;
-  accuracyBorder: string;
-  accuracyBg: string;
-  accuracyValue: string;
-  accuracyLabel: string;
-}) {
-  return (
-    <div className="mt-5 grid grid-cols-3 gap-3">
-      <div className="rounded-2xl border border-amber-300/25 bg-amber-400/10 px-2 py-3">
-        <div className="text-2xl font-black text-amber-200">{xp.value}</div>
-        <div className="text-[10px] font-bold uppercase tracking-wider text-amber-300/70">{xp.label}</div>
-      </div>
-      <div className="rounded-2xl border border-orange-300/25 bg-orange-400/10 px-2 py-3">
-        <div className="flex items-center justify-center gap-1 text-2xl font-black text-orange-200">
-          <Flame className="h-5 w-5" /> {chain}
-        </div>
-        <div className="text-[10px] font-bold uppercase tracking-wider text-orange-300/70">Best Chain</div>
-      </div>
-      <div
-        className="rounded-2xl border px-2 py-3"
-        style={{ borderColor: accuracyBorder, background: accuracyBg }}
-      >
-        <div className="text-2xl font-black" style={{ color: accuracyValue }}>
-          {Math.round(accuracy)}%
-        </div>
-        <div
-          className="text-[10px] font-bold uppercase tracking-wider"
-          style={{ color: accuracyLabel }}
-        >
-          Accuracy
-        </div>
-      </div>
-    </div>
-  );
-}
-
+/** The lesson's finish screen (after Coach Review): stars, XP, how it went, and Continue. */
 export default function LessonReflection({
   lessonId,
   lessonTitle,
@@ -211,41 +117,24 @@ export default function LessonReflection({
   week,
   accuracy,
   questionsAnswered,
+  correctAnswers,
   bestChain = 0,
+  nextUpLabel,
   realmId,
   copy,
   onComplete,
 }: Props) {
-  // practisedSkills / nextUpLabel now live on the Coach Review screen; the
-  // Reflection is celebration + confidence only (no performance recap).
+  // practisedSkills live on the Coach Review screen; this is the celebration and the confidence choice.
   const band = bandFromProps(levelNumber, level);
-  const mascot = mascotForRealm(realmId);
-  const mascotLevel = /^(Prep|Ground)/i.test(level) ? 0 : (levelNumber ?? Number(level.replace(/\D/g, "")));
-  const showNumbot = (!realmId || realmId === "number" || realmId === "number-nexus") && mascotLevel >= 0 && mascotLevel <= 6;
-  const theme = getRealmTheme(realmId);
+  const junior = band === "junior";
   const xp = useBankedXp("lesson");
   const stars = accuracy >= 85 ? 3 : accuracy >= 60 ? 2 : 1;
-  const spokenStats = `${xp.spoken} Your best chain was ${bestChain}. Your accuracy was ${Math.round(accuracy)} percent.`;
-
-  const statChipProps = theme.isMeasurement
-    ? {
-        accuracyBorder: "rgba(214,184,108,0.30)",
-        accuracyBg: "rgba(214,184,108,0.10)",
-        accuracyValue: "#e8c97e",
-        accuracyLabel: "rgba(214,184,108,0.75)",
-      }
-    : {
-        accuracyBorder: "rgba(94,234,212,0.25)",
-        accuracyBg: "rgba(45,212,191,0.10)",
-        accuracyValue: "#99f6e4",
-        accuracyLabel: "rgba(94,234,212,0.70)",
-      };
-
-  const buttonHoverClass = theme.isMeasurement
-    ? "hover:border-[#e8c97e]/60 hover:bg-white/10"
-    : "hover:border-teal-300/50 hover:bg-white/10";
-  const optionBorderColor = theme.isMeasurement ? "rgba(214,184,108,0.25)" : "rgba(94,234,212,0.20)";
-  const optionTextColor = theme.isMeasurement ? "#f5e6c4" : "rgba(204,251,241,0.85)";
+  const roundedAccuracy = Math.round(accuracy);
+  const workingLevel = normalizeWorkingLevelLabel(level);
+  const levelLabel = workingLevel ? formatStudentLevelLabel(workingLevel) : undefined;
+  const title = copy?.reflectionTitle ?? (junior ? "Amazing work!" : "Nice work!");
+  const where = week > 0 ? `${lessonTitle} · Week ${week}` : lessonTitle;
+  const nextDetail = nextUpLabel ? `Next: ${nextUpLabel}` : undefined;
 
   const [saving, setSaving] = useState(false);
 
@@ -293,150 +182,102 @@ export default function LessonReflection({
     if ((await onComplete()) === false) setSaving(false);
   }
 
-  // ── Junior: visual celebration ──
-  if (band === "junior") {
+  const journeyLinks = typeof levelNumber === "number" && levelNumber >= 7 && realmId
+    ? <Level7JourneyLinks level={levelNumber} realm={realmId} week={week} />
+    : null;
+  const stage = { realmId: realmId ?? "number", levelLabel, tone: stars >= 2 ? "win" : "notyet", band } as const;
+
+  // ── Junior: one column, huge stars and XP, one giant button ──
+  if (junior) {
+    const options = copy?.reflectionPrompt ? (copy.reflectionOptions?.length ? copy.reflectionOptions : ["I made a discovery!"]) : null;
+    const speech = [
+      `${title} Lesson complete.`,
+      `${lessonTitle}.`,
+      `You got ${stars} star${stars === 1 ? "" : "s"}.`,
+      xp.spoken,
+      options ? `${copy?.reflectionPrompt} Your choices are: ${options.join(", ")}.` : "Press Continue.",
+    ].join(" ");
     return (
-      <div
-        className="relative overflow-hidden rounded-3xl px-6 py-8 text-center"
-        style={{
-          background: theme.cardSurface,
-          boxShadow: theme.cardInsetShadow,
-        }}
-      >
-        <Confetti colors={theme.confetti} />
-        <div className="relative">
-          <div className="flex animate-bounce justify-center" aria-hidden>
-            {showNumbot ? <NumbotArtwork level={mascotLevel} className="h-16 w-16" /> : <mascot.Icon className="h-16 w-16 text-white" />}
+      <FinishStage {...stage} speech={speech}>
+        <div className="flex w-full max-w-[980px] items-center justify-center gap-10">
+          <div className="hidden md:block">
+            <FinishExplorer><CanonicalStudentAvatar height={330} /></FinishExplorer>
           </div>
-          <div
-            className="mt-1 text-[11px] font-mono font-bold uppercase tracking-[0.22em]"
-            style={{ color: theme.accentTextSoft }}
-          >
-            {mascot.name} is proud of you!
-          </div>
-          <div className="mt-2 flex flex-wrap items-center justify-center gap-2">
-            <div className="text-2xl font-black text-white">{copy?.reflectionTitle ?? "Amazing work!"}</div>
-            <ReadAloudBtn
-              text={`${copy?.reflectionTitle ?? "Amazing work!"}. ${lessonTitle}. ${spokenStats} ${copy?.reflectionPrompt ?? "Choose Continue to finish."} ${(copy?.reflectionOptions?.length ?? 0) > 0 ? `Your choices are: ${copy?.reflectionOptions?.join(", ")}.` : ""}`}
-              label="Read results"
-              className="border-white/20 bg-white/10 text-white"
-            />
-          </div>
-
-          <div className="mt-4 flex justify-center gap-1.5">
-            {[0, 1, 2].map((i) => (
-              <Star
-                key={i}
-                className="h-8 w-8"
-                style={{
-                  opacity: i < stars ? 1 : 0.2,
-                  color: theme.accentText,
-                  fill: i < stars ? theme.accentText : "transparent",
-                }}
+          <div className="flex flex-col items-center gap-5 text-center">
+            <FinishKicker>LESSON COMPLETE</FinishKicker>
+            <FinishTitle size="xl">{title}</FinishTitle>
+            <FinishStars earned={stars} size={84} />
+            <FinishXp xp={xp} size="lg" />
+            {options ? <FinishLine delay={1.2}>{copy?.reflectionPrompt}</FinishLine> : null}
+            <div className="mt-2 w-[460px] max-w-full">
+              <FinishActions
+                band="junior"
+                disabled={saving}
+                primary={{ label: options ? options[0] : "Continue", detail: options ? undefined : nextDetail, onClick: () => finishWith(null, null) }}
+                secondary={(options ?? []).slice(1).map((label) => ({ label, onClick: () => finishWith(null, null) }))}
               />
-            ))}
-          </div>
-
-          <StatChips xp={xp} chain={bestChain} accuracy={accuracy} {...statChipProps} />
-        {typeof levelNumber === "number" && levelNumber >= 7 && realmId && <div className="mt-5 flex justify-center"><Level7JourneyLinks level={levelNumber} realm={realmId} week={week}/></div>}
-
-          {copy?.reflectionPrompt ? (
-            <div className="mt-6">
-              <div className="flex flex-wrap items-center justify-center gap-2">
-                <div className="text-base font-bold text-white">{copy.reflectionPrompt}</div>
-                <ReadAloudBtn text={copy.reflectionPrompt} label="Read" className="border-white/20 bg-white/10 text-white" />
-              </div>
-              <div className="mt-3 grid gap-2 sm:grid-cols-3">
-                {(copy.reflectionOptions ?? ["I made a discovery!"]).map((option) => (
-                  <button
-                    key={option}
-                    type="button"
-                    onClick={() => finishWith(null, null)}
-                    disabled={saving}
-                    className="min-h-12 rounded-xl border border-cyan-200/25 bg-white/10 px-3 py-2 text-sm font-black text-white transition hover:bg-white/15 disabled:opacity-60"
-                  >
-                    {option}
-                  </button>
-                ))}
-              </div>
             </div>
-          ) : (
-            <button
-              onClick={() => finishWith(null, null)}
-              disabled={saving}
-              className="mt-6 w-full rounded-2xl px-6 py-4 text-base font-extrabold text-white transition active:scale-[0.98] disabled:opacity-60"
-              style={{ background: theme.ctaGradientCss, boxShadow: theme.ctaShadow }}
-            >
-              Continue →
-            </button>
-          )}
+            {journeyLinks}
+          </div>
         </div>
-      </div>
+      </FinishStage>
     );
   }
 
-  // ── Senior: deeper reflection ──
+  // ── Senior: the explorer and stars on the left; what happened, confidence and Continue on the right ──
+  const speech = [
+    `Lesson complete. ${title}`,
+    `${where}.`,
+    xp.spoken,
+    `You got ${correctAnswers} of ${questionsAnswered} right. Your accuracy was ${roundedAccuracy} percent. Your best chain was ${bestChain}.`,
+    `How confident do you feel now? Your choices are: ${CONFIDENCE_OPTIONS.map((option) => option.label).join(", ")}. Or press Continue.`,
+  ].join(" ");
   return (
-    <div
-      className="relative overflow-hidden rounded-3xl px-6 py-8 text-center"
-      style={{
-        background: theme.cardSurface,
-        boxShadow: theme.cardInsetShadow,
-      }}
-    >
-      <div className="relative">
-        <div
-          className="text-[11px] font-mono font-bold uppercase tracking-[0.22em]"
-          style={{ color: theme.accentTextSoft }}
-        >
-          Lesson complete
+    <FinishStage {...stage} speech={speech}>
+      <div className="grid w-full max-w-[1120px] items-center gap-8 md:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] md:gap-10">
+        <div className="hidden flex-col items-center gap-4 md:flex">
+          <FinishStars earned={stars} size={66} />
+          <FinishExplorer><CanonicalStudentAvatar height={300} /></FinishExplorer>
         </div>
-        <div className="mt-1 flex flex-wrap items-center justify-center gap-2">
-          <div className="text-2xl font-black text-white">Nice work!</div>
-          <ReadAloudBtn
-            text={`Lesson complete. Nice work. ${lessonTitle}. ${spokenStats} How confident do you feel now? Your choices are: ${CONFIDENCE_OPTIONS.map((option) => option.label).join(", ")}. You can also choose Skip.`}
-            label="Read results"
-            className="border-white/20 bg-white/10 text-white"
+        <div className="flex flex-col gap-4">
+          <div><FinishKicker>LESSON COMPLETE</FinishKicker></div>
+          <div className="flex flex-wrap items-end gap-x-5 gap-y-3">
+            <FinishTitle>{title}</FinishTitle>
+            <FinishXp xp={xp} />
+          </div>
+          <FinishLine>{where}</FinishLine>
+          <FinishStats
+            stats={[
+              { label: "Accuracy", value: `${roundedAccuracy}%`, accent: stars === 3 },
+              { label: "Right", value: `${correctAnswers} of ${questionsAnswered}` },
+              { label: "Best chain", value: String(bestChain) },
+            ]}
           />
+          <FinishPanel delay={0.95} className="!p-4">
+            <FinishPanelTitle icon={Lightbulb}>How confident do you feel now?</FinishPanelTitle>
+            <div className="mt-3 grid grid-cols-4 gap-2">
+              {CONFIDENCE_OPTIONS.map(({ value, Icon, label }) => (
+                <button
+                  key={value}
+                  type="button"
+                  onClick={() => finishWith(value, null)}
+                  disabled={saving}
+                  className="flex flex-col items-center gap-1.5 rounded-2xl border-2 border-white/15 bg-white/5 px-2 py-3 font-[family-name:var(--font-display)] text-sm font-extrabold text-[var(--ink)] transition hover:border-[#ffd76a] hover:bg-[#ffd76a]/15 active:scale-95 disabled:opacity-50"
+                >
+                  <Icon className="h-8 w-8" />
+                  {label}
+                </button>
+              ))}
+            </div>
+          </FinishPanel>
+          <FinishActions
+            delay={1.15}
+            disabled={saving}
+            primary={{ label: "Continue", detail: nextDetail, onClick: () => finishWith(null, null) }}
+          />
+          {journeyLinks}
         </div>
-        <div className="mt-1 text-sm" style={{ color: optionTextColor }}>{lessonTitle}</div>
-
-        <StatChips xp={xp} chain={bestChain} accuracy={accuracy} {...statChipProps} />
-        {typeof levelNumber === "number" && levelNumber >= 7 && realmId && <div className="mt-5 flex justify-center"><Level7JourneyLinks level={levelNumber} realm={realmId} week={week}/></div>}
-
-        <div className="mt-7 text-base font-bold text-white">
-          How confident do you feel now?
-        </div>
-        <div className="mt-4 grid grid-cols-4 gap-3">
-          {CONFIDENCE_OPTIONS.map((opt) => (
-            <button
-              key={opt.value}
-              onClick={() => {
-                if (!saving) finishWith(opt.value, null);
-              }}
-              disabled={saving}
-              className={`flex flex-col items-center gap-2 rounded-2xl border bg-white/5 px-2 py-4 transition-all ${buttonHoverClass} active:scale-95 disabled:opacity-50`}
-              style={{ borderColor: optionBorderColor }}
-            >
-              <opt.Icon className="h-9 w-9" />
-              <span
-                className="text-[11px] font-bold leading-tight"
-                style={{ color: optionTextColor }}
-              >
-                {opt.label}
-              </span>
-            </button>
-          ))}
-        </div>
-
-        <button
-          onClick={() => finishWith(null, null)}
-          disabled={saving}
-          className="mt-5 text-[11px] font-semibold text-white/50 transition hover:text-white/80 disabled:opacity-30"
-        >
-          Skip
-        </button>
       </div>
-    </div>
+    </FinishStage>
   );
 }
