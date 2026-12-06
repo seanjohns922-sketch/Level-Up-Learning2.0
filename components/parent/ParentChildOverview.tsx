@@ -534,13 +534,15 @@ function RewardsEarned({ child, preview }: { child: ParentChild; preview: boolea
 
 function HomeAccessBanner({ child, onActivated, preview }: { child: ParentChild; onActivated: () => Promise<void>; preview: boolean }) {
   const [activating, setActivating] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const [failure, setFailure] = useState<string | null>(null);
 
   async function activate() {
     setActivating(true);
-    setFailed(false);
+    setFailure(null);
+    // Access comes from the family's RELIQ at Home plan; the server checks there's room.
     const { error } = await supabase.rpc("activate_free_home_access", { p_student_id: child.studentId });
-    if (error) setFailed(true);
+    if (error?.hint === "home_plan_required") setFailure("Start a RELIQ at Home plan (or upgrade to Family) on Parent Home first.");
+    else if (error) setFailure("Home access could not be switched on. Please try again.");
     else await onActivated();
     setActivating(false);
   }
@@ -549,8 +551,8 @@ function HomeAccessBanner({ child, onActivated, preview }: { child: ParentChild;
     <section className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-5 py-4">
       <div>
         <p className="font-black text-amber-950">Home access isn&apos;t switched on for {child.firstName}</p>
-        <p className="text-sm text-amber-900">Free Home access is part of the 2026 rollout.</p>
-        {failed ? <p role="alert" className="mt-1 text-sm font-bold text-red-700">Home access could not be switched on. Please try again.</p> : null}
+        <p className="text-sm text-amber-900">Switch it on so {child.firstName} can learn at home too.</p>
+        {failure ? <p role="alert" className="mt-1 text-sm font-bold text-red-700">{failure}</p> : null}
       </div>
       <button type="button" disabled={activating || preview} onClick={activate} className="min-h-11 rounded-lg bg-[#121314] px-4 font-bold text-white disabled:opacity-50">
         {activating ? "Switching on…" : "Switch on Home access"}
