@@ -7,7 +7,7 @@ const shells = {
   'pattern-peaks': ['pattern-peaks/PatternPeaksLessonShell', 'pattern-peaks/PatternLessonEngine'],
   starpath: ['starpath/StarpathLessonShell', 'PracticeRunner'],
   statistica: ['statistica/StatisticaLessonShell', 'statistica/StatisticaPracticeRunner'],
-  'chance-hollow': ['chance-hollow/ChanceHollowLessonShell', 'PracticeRunner'],
+  'chance-hollow': ['chance-hollow/ChanceHollowLessonShell', 'chance-hollow/ChancePracticeRunner'],
 };
 const realm = process.argv[2] ?? 'pattern-peaks';
 if (!Object.hasOwn(shells, realm)) throw new Error('Choose pattern-peaks, statistica, chance-hollow or starpath');

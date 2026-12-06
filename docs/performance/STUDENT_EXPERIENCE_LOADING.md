@@ -440,3 +440,51 @@ Space entries; they still use the compatible full renderer.
 Final verification: all 33 critical checks passed, including the new Statistics
 routing/dependency contract and the existing recovery check. QA lint, targeted
 test lint and the final diff check also passed on the completed change.
+
+## Chance renderer entry — 6 December 2026
+
+Chance Levels 3–6 now defer `ChancePracticeRunner`, loading its question renderer
+before the shared timed engine mounts. `ChanceTaskRenderer` uses the existing
+shared safety, recovery, narration and answer handling. The compatible full
+renderer delegates its 14 Chance kinds to the same dispatch function. A comparison
+with parent `7260c637` confirmed all 208 case bodies previously in the full renderer
+are unchanged after extraction; the separately delegated Statistics cases are
+unchanged. No question generation, content, diagrams or scoring rules were edited.
+
+The new routing test uses the canonical Chance program's 72 lesson IDs and samples
+864 generated teaching/activity tasks across Levels 3–6. All 13 sampled card kinds
+and the directly rendered MCQ path are supported. All 14 dispatch routes, including
+the assessment-only quiz card, have explicit expected-component checks. Tests pin
+task/key identity, answer callbacks, assessment-mode props and Dice Race response
+recording. Mounted tests compare full/focused renderer narration and correct/wrong
+callbacks using a real generated spinner task. Individual card artwork is mocked.
+
+The focused wrapper preserves caller props and supplies the renderer synchronously.
+Existing shell tests retain the home/teaching-guide/loading gate before the timed
+engine mounts. Real React completion coverage includes all four focused Chance
+levels alongside default Number and focused Statistics runners. Both focused
+renderer tests now reuse the same static-import boundary check; it rejects a
+transitive import of the full TaskRenderer. Dynamic imports and browser loading
+are outside that source check.
+
+Validation: all 34 critical checks, standalone typecheck, QA lint, targeted
+application/test lint and completion tests passed. Full `npm run build` passed
+release audits, compilation (32.7 seconds), types and page generation. The existing
+completion-test non-boolean `jsx` warning remains. No migration or production-data
+changes were made. Browser layout, audible speech and hosted load were not tested.
+
+Before/after evidence, including build IDs and referenced files, is saved in
+`chance-renderer-split-2026-12-06.json`:
+
+| Chance client references | Before | After | Reduction |
+| --- | ---: | ---: | ---: |
+| Shell raw bytes | 1,135,198 | 1,135,032 | effectively unchanged |
+| Shell + engine raw bytes | 3,285,395 | 1,558,096 | 52.6% |
+| Shell + engine estimated gzip bytes | 785,911 | 413,852 | 47.3% |
+| Additional engine estimated gzip bytes | 486,842 | 114,845 | 76.4% |
+
+The additional engine estimate falls from 475.4 to 112.2 KiB. This is a manifest
+JS comparison, excluding shell-shared chunks from the additional engine count,
+not a measured browser speed-up. CSS, media and later imports are excluded. The
+10,000-user gate remains open. Space still uses the compatible full renderer and
+is the next candidate for the same measured separation.

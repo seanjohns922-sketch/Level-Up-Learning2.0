@@ -1,6 +1,7 @@
 "use client";
 
 import { createTaskRenderer, type TaskRenderContext } from "@/components/TaskRendererCore";
+import { renderChanceTask } from "@/components/chance-hollow/ChanceTaskRenderer";
 import { renderStatisticaTask } from "@/components/statistica/StatisticaTaskRenderer";
 import { PatternPeaksQuestionCard } from "@/components/pattern-peaks/PatternPeaksQuestionCard";
 import MatchThePair from "@/components/MatchThePair";
@@ -205,22 +206,7 @@ import StarpathNetCard from "@/components/starpath/StarpathNetCard";
 import StarpathCrossSectionCard from "@/components/starpath/StarpathCrossSectionCard";
 import StarpathCartesianCard from "@/components/starpath/StarpathCartesianCard";
 import StarpathTessellationCard from "@/components/starpath/StarpathTessellationCard";
-import ChanceSpinTallyCard from "@/components/chance-hollow/ChanceSpinTallyCard";
-import ChanceAutoTallyCard from "@/components/chance-hollow/ChanceAutoTallyCard";
-import ChanceDependentDrawCard from "@/components/chance-hollow/ChanceDependentDrawCard";
-import ChanceBuildFairCard from "@/components/chance-hollow/ChanceBuildFairCard";
-import ChanceCompareToolsCard from "@/components/chance-hollow/ChanceCompareToolsCard";
-import ChancePredictCountCard from "@/components/chance-hollow/ChancePredictCountCard";
-import ChanceDiceRaceCard from "@/components/chance-hollow/ChanceDiceRaceCard";
-import ChanceQuizQuestionCard from "@/components/chance-hollow/ChanceQuizQuestionCard";
-import {
-  ChanceMasterTrialCard,
-  ChanceModelDebuggerCard,
-  ChanceProbabilityForgeCard,
-  ChanceScalePortalCard,
-  ChanceFormMatchCard,
-  ChanceSimulationLabCard,
-} from "@/components/chance-hollow/ChanceLevel6Cards";
+
 import StarpathCoordinateCard from "@/components/starpath/StarpathCoordinateCard";
 import StarpathTransformCard from "@/components/starpath/StarpathTransformCard";
 import StarpathLevel6AssessmentCard from "@/components/starpath/StarpathLevel6AssessmentCard";
@@ -230,6 +216,8 @@ import Space7ChoiceCard from "@/components/starpath/Space7ChoiceCard";
 function renderTask(context: TaskRenderContext) {
   const { task, t, k, onC, onCS, onW, markAttempted, recordAssessmentAnswer,
     assessmentMode, editableAssessmentMode, assessmentAnswer, wrapMeasurelands } = context;
+  const chance = renderChanceTask(context);
+  if (chance !== null) return chance;
   const statistics = renderStatisticaTask(context);
   if (statistics !== null) return statistics;
   switch (task.kind) {
@@ -239,8 +227,7 @@ function renderTask(context: TaskRenderContext) {
       return <Space7ChoiceCard key={k} realm={task.question.realm} question={task.question} selected={assessmentAnswer} onAnswer={(correct,response)=>{if(correct)onC(response);else onW(response);}}/>;
     case "space7Question":
       return <Space7ChoiceCard key={k} question={task.question} selected={assessmentAnswer} onAnswer={(correct,response)=>{if(correct)onC(response);else onW(response);}}/>;
-    case "chanceQuizQuestion":
-      return <ChanceQuizQuestionCard key={k} task={t} onCorrect={onC} onWrong={onW} />;
+
     case "patternPeaksQuestion":
       return <PatternPeaksQuestionCard key={k} task={t} onCorrect={onC} onWrong={onW} assessmentMode={assessmentMode} />;
     case "matchPairs":
@@ -615,32 +602,7 @@ function renderTask(context: TaskRenderContext) {
       return <StarpathCartesianCard key={k} task={t} onCorrect={onC} onWrong={onW} />;
     case "starpathTessellation":
       return <StarpathTessellationCard key={k} task={t} onCorrect={onC} onWrong={onW} />;
-    case "chanceSpinTally":
-      return <ChanceSpinTallyCard key={k} task={t} onCorrect={onC} onWrong={onW} assessmentMode={assessmentMode} />;
-    case "chanceAutoTally":
-      return <ChanceAutoTallyCard key={k} task={t} onCorrect={onC} onWrong={onW} />;
-    case "chanceBuildFair":
-      return <ChanceBuildFairCard key={k} task={t} onCorrect={onC} onWrong={onW} assessmentMode={assessmentMode} />;
-    case "chanceDependentDraw":
-      return <ChanceDependentDrawCard key={k} task={t} onCorrect={onC} onWrong={onW} />;
-    case "chanceCompare":
-      return <ChanceCompareToolsCard key={k} task={t} onCorrect={onC} onWrong={onW} />;
-    case "chancePredictCount":
-      return <ChancePredictCountCard key={k} task={t} onCorrect={onC} onWrong={onW} assessmentMode={assessmentMode} />;
-    case "chanceDiceRace":
-      return <ChanceDiceRaceCard key={k} task={t} onCorrect={onC} onWrong={onW} assessmentMode={assessmentMode} onAssessmentAnswer={recordAssessmentAnswer} />;
-    case "chanceScalePortal":
-      return <ChanceScalePortalCard key={k} task={t} onCorrect={onC} onWrong={onW} />;
-    case "chanceFormMatch":
-      return <ChanceFormMatchCard key={k} task={t} onCorrect={onC} onWrong={onW} />;
-    case "chanceProbabilityForge":
-      return <ChanceProbabilityForgeCard key={k} task={t} onCorrect={onC} onWrong={onW} assessmentMode={assessmentMode} />;
-    case "chanceSimulationLab":
-      return <ChanceSimulationLabCard key={k} task={t} onCorrect={onC} onWrong={onW} assessmentMode={assessmentMode} />;
-    case "chanceModelDebugger":
-      return <ChanceModelDebuggerCard key={k} task={t} onCorrect={onC} onWrong={onW} />;
-    case "chanceMasterTrial":
-      return <ChanceMasterTrialCard key={k} task={t} onCorrect={onC} onWrong={onW} />;
+
     case "starpathCoordinate":
       return <StarpathCoordinateCard key={k} task={t} onCorrect={onC} onWrong={onW} />;
     case "starpathTransform":

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import path from 'node:path';
+import { assertFocusedRendererImports } from './test-support/renderer-import-boundary.mjs';
 import React from 'react';
 import ts from 'typescript';
 import { domHarness } from './test-support/react-dom-harness.mjs';
@@ -38,6 +38,7 @@ for (const file of ['components/TaskRenderer.tsx', 'components/statistica/Statis
   }
 }
 mocks['@/components/QuestionReadAloudBoundary'] = { __esModule: true, default: ({ text, children }) => React.createElement('section', { 'data-narration': text }, children) };
+mocks['@/components/chance-hollow/ChanceTaskRenderer'] = { renderChanceTask: () => null };
 const h = domHarness(mocks);
 try {
   const { StatisticaTaskRenderer, renderStatisticaTask } = h.load('components/statistica/StatisticaTaskRenderer.tsx');
@@ -119,26 +120,4 @@ try {
   console.log('PASS runner entries: renderer available before core mount, callback and prop identity preserved.');
 } finally { await wrapperHarness.close(); }
 
-// Prevent a static dependency from pulling the full renderer into this entry again.
-const pending = [['components/statistica/StatisticaPracticeRunner.tsx']];
-const visited = new Set();
-while (pending.length) {
-  const chain = pending.shift();
-  const file = chain.at(-1);
-  assert.notEqual(file, 'components/TaskRenderer.tsx', chain.join(' -> '));
-  if (visited.has(file)) continue;
-  visited.add(file);
-  if (!/\.tsx?$/.test(file)) continue;
-  const tree = ts.createSourceFile(file, fs.readFileSync(file, 'utf8'), ts.ScriptTarget.Latest, true);
-  for (const declaration of tree.statements.filter(ts.isImportDeclaration)) {
-    const clause = declaration.importClause;
-    if (clause?.isTypeOnly) continue;
-    if (!clause?.name && clause?.namedBindings?.elements?.length && clause.namedBindings.elements.every(binding => binding.isTypeOnly)) continue;
-    const specifier = declaration.moduleSpecifier.text;
-    if (!specifier.startsWith('@/') && !specifier.startsWith('.')) continue;
-    const base = specifier.startsWith('@/') ? specifier.slice(2) : path.join(path.dirname(file), specifier);
-    const target = ['', '.ts', '.tsx', '.json', '/index.ts', '/index.tsx'].map(extension => base + extension).find(candidate => fs.existsSync(candidate) && fs.statSync(candidate).isFile());
-    if (target) pending.push([...chain, target]);
-  }
-}
-console.log('PASS focused entry static dependency boundary: no full TaskRenderer import. Dynamic imports and transfer size require separate build checks.');
+assertFocusedRendererImports('components/statistica/StatisticaPracticeRunner.tsx');
