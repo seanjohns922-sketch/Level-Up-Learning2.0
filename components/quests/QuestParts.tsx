@@ -64,12 +64,12 @@ export function HubQuestCard() {
   const fold = (next: boolean) => { setChoice({ day: quests.day, folded: next }); writeFolded(quests.day, next); };
 
   return (
-    <section aria-label="Today's quests" className="hubQuests" {...stopHub}>
-      {folded ? (
-        <button type="button" onClick={() => fold(false)} className="hubQuestsPill" aria-expanded="false">
-          <Target size={15} aria-hidden="true" color={all ? GREEN : GOLD} />QUESTS {done}/{quests.quests.length}<ChevronDown size={15} aria-hidden="true" />
-        </button>
-      ) : (
+    <section aria-label="Today's quests" className="hubQuests" data-open={folded ? undefined : true} {...stopHub}>
+      {/* The chip stays in the one-line top bar while the panel is open; narrower screens swap it for the panel. */}
+      <button type="button" onClick={() => fold(!folded)} className="hubQuestsPill" aria-expanded={!folded} aria-label={`Quests, ${done} of ${quests.quests.length} done`}>
+        <Target size={15} aria-hidden="true" color={all ? GREEN : GOLD} /><span className="hubQuestsWord">QUESTS </span>{done}/{quests.quests.length}{folded ? <ChevronDown size={15} aria-hidden="true" /> : <ChevronUp size={15} aria-hidden="true" />}
+      </button>
+      {folded ? null : (
         <div className="hubQuestsCard" style={panelStyle}>
           <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
             <span style={{ fontFamily: HEADING, fontWeight: 900, fontSize: 14, letterSpacing: ".06em", flex: 1 }}>TODAY&apos;S QUESTS</span>
@@ -88,6 +88,9 @@ export function HubQuestCard() {
         .hubQuests{position:fixed;right:max(16px,2vw);top:max(84px,calc(env(safe-area-inset-top) + 72px));z-index:38;pointer-events:auto}
         .hubQuestsCard{width:min(290px,calc(100vw - 32px));box-sizing:border-box;padding:12px;display:flex;flex-direction:column;gap:8px;border-radius:20px !important}
         .hubQuestsPill{display:flex;align-items:center;gap:6px;border:2px solid ${VIOLET}99;border-radius:14px;padding:8px 12px;background:rgba(20,14,40,.92);color:#fff;font:900 13px ${HEADING};letter-spacing:.04em;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,.35)}
+        @media (max-width:999px){.hubQuests[data-open] .hubQuestsPill{display:none}}
+        @media (min-width:1000px){.hubQuests{position:relative;top:auto;right:auto;flex:none;z-index:41}.hubQuestsPill{height:46px;box-sizing:border-box;border-radius:999px;padding:0 14px;white-space:nowrap}.hubQuestsCard{position:absolute;top:calc(100% + 8px);right:0}}
+        @media (min-width:1000px) and (max-width:1099px){.hubQuestsPill{padding:0 11px;gap:5px}.hubQuestsWord{display:none}}
         @media (max-width:860px){.hubQuests{top:auto;bottom:calc(env(safe-area-inset-bottom) + 180px);right:12px;display:flex;flex-direction:column;align-items:flex-end}}
       `}</style>
     </section>

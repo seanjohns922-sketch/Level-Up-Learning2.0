@@ -112,6 +112,8 @@ export function WorldHUD({
   const xp = loadedXp ? loadedXp.balance + paidSinceLoad - loadedXp.paidBefore : null;
   const streak = useLearningStreak();
   const [streakReminderClosed, setStreakReminderClosed] = useState(false);
+  // On the one-line top bar Next Up is a single truncated line; a tap opens the whole text.
+  const [nextUpOpen, setNextUpOpen] = useState(false);
   const crystals = useChronorok().state;
 
   const refreshJourney = useCallback(() => {
@@ -219,9 +221,9 @@ export function WorldHUD({
         {context === "central" || context === "tower" ? (
           <section className="worldHudStart" aria-label="Start learning">
             <svg viewBox="0 0 279 79" className="worldHudLogo" role="img" aria-label="RELIQ"><path fill="#fff" d={RELIQ_LETTERS_PATH} /><path fill={STUDENT_VIOLET} d={RELIQ_Q_PATH} /></svg>
-            <div className="worldHudStartCard">
+            <div className="worldHudStartCard" data-open={nextUpOpen || undefined}>
               <div className="worldHudStartHead">
-                <div><span>NEXT UP</span><strong>{journey.realmName} · {journey.activityLabel}</strong></div>
+                <button type="button" className="worldHudNextText" onClick={() => setNextUpOpen((open) => !open)} aria-expanded={nextUpOpen} title={`${journey.realmName} · ${journey.activityLabel}`}><span>NEXT UP</span><strong>{journey.realmName} · {journey.activityLabel}</strong></button>
                 <WorldVoiceButton text={joinSpeechParts(["Next up", journey.realmName, journey.activityLabel])} compact label="Read next up" />
               </div>
             </div>
@@ -230,12 +232,12 @@ export function WorldHUD({
         <div className="worldHudRealmTop">
         {/* Real RELIQ logo; in each realm the Q takes the realm's colour. */}
         <svg viewBox="0 0 279 79" className="worldHudLogo" role="img" aria-label="RELIQ"><path fill="#fff" d={RELIQ_LETTERS_PATH} /><path fill={realmId ? reliqRealmColor(realmId) : accent} d={RELIQ_Q_PATH} /></svg>
-        <section className="worldHudMission" aria-label={displayedMission.eyebrow ?? realmEyebrow}>
-          <div className="worldHudMissionText">
+        <section className="worldHudMission" aria-label={displayedMission.eyebrow ?? realmEyebrow} data-open={nextUpOpen || undefined}>
+          <button type="button" className="worldHudMissionText" onClick={() => setNextUpOpen((open) => !open)} aria-expanded={nextUpOpen} title={`${displayedMission.title} · ${displayedMission.detail}`}>
             <span>{displayedMission.eyebrow ?? (context === "realm" ? realmEyebrow : "CURRENT JOURNEY")}</span>
             <strong>{displayedMission.title}</strong>
             <small>{displayedMission.detail}</small>
-          </div>
+          </button>
           <WorldVoiceButton text={missionSpeech} compact className="worldHudRead" label="Read current mission" />
         </section>
         </div>
@@ -254,10 +256,12 @@ export function WorldHUD({
           {tabs.length ? (
             <div className="worldHudNavGroup">
               {tabs.map((action) => (
-                <button key={action.key} type="button" className="worldHudGoBtn" onClick={action.onClick} aria-label={action.label}>{action.icon}<span>{action.label}</span></button>
+                <button key={action.key} type="button" className="worldHudGoBtn" onClick={action.onClick} aria-label={action.label} title={action.label}>{action.icon}<span>{action.label}</span></button>
               ))}
             </div>
           ) : null}
+          {/* Today's quests sit in the top bar beside the stats; their panel drops down from the chip. */}
+          {context === "central" && !hideStreakReminder ? <HubQuestCard /> : null}
           <div className="worldHudStats">
           <div className="worldHudXp" title="Experience points"><Zap size={15} aria-hidden="true" />{compactXp(xp)}</div>
           {streak ? (
@@ -282,7 +286,6 @@ export function WorldHUD({
           </div>
         </div>
 
-        {context === "central" && !hideStreakReminder ? <HubQuestCard /> : null}
         {context === "central" && !hideStreakReminder && streak && streak.streak > 0 && !streak.todayDone && !streakReminderClosed ? (
           <div className="worldHudStreakReminder" role="status">
             <span className="worldHudStreakBadge"><StreakFlame className="h-7 w-7" /></span>
@@ -429,6 +432,41 @@ export function WorldHUD({
         .worldHud .worldHudActions .worldHudPrimary:disabled{opacity:.75}
         .worldHud .worldHudActions .worldHudWithLabel{font-size:13px!important;width:auto!important;padding:0 16px!important}
         @media (max-width:900px) and (orientation:portrait){.worldHud .worldHudActions .worldHudWithLabel{font-size:0!important;width:48px!important;padding:0!important}.worldHud .worldHudActions .worldHudPrimary{padding:0 16px!important;font-size:12px!important}.worldHud .worldHudStats .worldHudCrystals{padding:0 8px}}
+
+        /* Next Up text is a button (tap to open the whole line); it keeps the card's look. */
+        .worldHud .worldHudNextText,.worldHud .worldHudMissionText{display:block;min-width:0;flex:1;margin:0;padding:0;border:0;background:none;color:inherit;text-align:left;cursor:pointer}
+        .worldHud .worldHudStartCard[data-open] .worldHudStartHead strong{-webkit-line-clamp:unset;max-width:none}
+
+        /* iPad landscape and laptops: logo, Next Up, tabs, quests and stats on one neat line. The HUD itself becomes the
+           row; its absolutely placed parts (bottom bar, reminders) are out of the flow and unaffected. */
+        @media (min-width:1000px){
+          .worldHud.worldHud{display:flex;align-items:flex-start;gap:10px;box-sizing:border-box;padding:max(14px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) 0 max(16px,env(safe-area-inset-left))}
+          .worldHud.worldHud :is(.worldHudStart,.worldHudRealmTop){position:relative;left:auto;top:auto;width:auto;flex:0 1 auto;min-width:0;display:flex;align-items:flex-start;gap:10px}
+          .worldHud.worldHud .worldHudLogo{flex:none;width:104px;height:46px}
+          .worldHud.worldHud :is(.worldHudStartCard,.worldHudRealmTop .worldHudMission){flex:0 1 auto;min-width:104px;max-width:420px;min-height:46px;box-sizing:border-box;margin:0;display:flex;align-items:center;gap:8px;padding:0 8px 0 16px;border-radius:999px}
+          .worldHud.worldHud .worldHudRealmTop .worldHudMission{border:1px solid color-mix(in srgb,var(--world-accent) 55%,transparent)}
+          .worldHud.worldHud .worldHudStartHead{flex:1;min-width:0;align-items:center;gap:8px;padding:0}
+          .worldHud.worldHud :is(.worldHudNextText,.worldHudMissionText){display:flex;align-items:baseline;gap:8px;white-space:nowrap;overflow:hidden}
+          .worldHud.worldHud :is(.worldHudNextText,.worldHudMissionText) span{flex:none;font-size:9px}
+          .worldHud.worldHud :is(.worldHudNextText,.worldHudMissionText) :is(strong,small){min-width:0;margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.2}
+          .worldHud.worldHud .worldHudNextText strong{display:block;flex:0 1 auto;max-width:none;font-size:13px}
+          .worldHud.worldHud .worldHudMissionText strong{flex:0 1 auto;font-size:14px}
+          .worldHud.worldHud .worldHudMissionText small{flex:0 100 auto;font-size:12px}.worldHud.worldHud .worldHudMissionText small::before{content:"· "}
+          .worldHud.worldHud .worldHudRead{margin:0}
+          /* Tapped open: the whole Next Up shows, wrapping under the bar. */
+          .worldHud.worldHud :is(.worldHudStartCard,.worldHudMission)[data-open]{border-radius:16px;padding-block:8px}
+          .worldHud.worldHud :is(.worldHudStartCard,.worldHudMission)[data-open] :is(.worldHudNextText,.worldHudMissionText){flex-direction:column;align-items:flex-start;gap:2px;white-space:normal}
+          .worldHud.worldHud :is(.worldHudStartCard,.worldHudMission)[data-open] :is(strong,small){white-space:normal}
+          .worldHud.worldHud .worldHudMission[data-open] small::before{content:none}
+          .worldHud.worldHud .worldHudIdentity{position:relative;right:auto;top:auto;flex:1 0 auto;justify-content:flex-end;align-items:center;gap:8px}
+          .worldHud.worldHud .worldHudNavGroup{margin-inline:auto;height:46px;box-sizing:border-box;align-items:center}
+          .worldHud.worldHud .worldHudStats{box-sizing:border-box}
+        }
+        /* Tabs stay icon-only until there is room for their names. */
+        @media (min-width:1000px) and (max-width:1599px){.worldHud.worldHud .worldHudNavGroup .worldHudGoBtn span{display:none}.worldHud.worldHud .worldHudNavGroup .worldHudGoBtn{padding:0 11px}}
+        @media (min-width:1000px) and (max-width:1199px){.worldHud.worldHud .worldHudLogo{width:90px}.worldHud.worldHud .worldHudIdentity{gap:6px}}
+        /* Older 1024px iPads: tighter tabs and stats so everything still fits beside a readable Next Up. */
+        @media (min-width:1000px) and (max-width:1099px){.worldHud.worldHud{gap:8px}.worldHud.worldHud :is(.worldHudStart,.worldHudRealmTop){gap:8px}.worldHud.worldHud .worldHudLogo{width:80px}.worldHud.worldHud .worldHudNavGroup .worldHudGoBtn{padding:0 9px}.worldHud.worldHud .worldHudStats .worldHudXp{padding:0 7px!important}.worldHud.worldHud .worldHudStats :is(.worldHudStreak,.worldHudCrystals){padding:0 8px}.worldHud.worldHud .worldHudStats .worldHudCrystals i{left:8px;right:8px}.worldHud.worldHud :is(.worldHudStartCard,.worldHudRealmTop .worldHudMission){padding-left:12px}}
 
         .worldHud .worldHudRealmTop{position:absolute;left:max(16px,env(safe-area-inset-left));top:max(14px,env(safe-area-inset-top));width:min(340px,calc(100vw - 32px));display:grid;gap:8px;pointer-events:auto}
         .worldHud .worldHudRealmTop .worldHudMission{position:static;width:auto;border-radius:14px;border:1px solid rgba(255,255,255,.16);border-left:3px solid var(--world-accent);background:rgba(16,14,24,.62);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
