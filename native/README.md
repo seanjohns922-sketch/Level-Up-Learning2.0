@@ -15,6 +15,7 @@ Vercel never installs or compiles it. The repo's typecheck and lint skip it.
 |---|---|
 | `capacitor.config.json` | App id `au.reliq.app`, name, live app address (`server.url`), splash screen |
 | `www/offline.html` | Shown when the app can't reach RELIQ (no internet) |
+| `assets/` | App icon (option D: black castle Q on lime, picked by Sean 6 Dec 2026) and splash sources; run `npm run icons` after changing them |
 | `ios/` | The Xcode project (Swift Package Manager, no CocoaPods) |
 
 ## Run it on a Mac
@@ -40,8 +41,6 @@ run `npm run sync`.
 
 ## Still to do
 
-- App icon and splash: waiting on Sean's pick. Then put a 1024 px `assets/icon.png`
-  here and run `npm run icons`.
 - Switch to `app.reliq.au` with the domain move (see above). That must happen
   before the store release, so the app never ships with the old name.
 - Streak notifications (`@capacitor/push-notifications`) need an APNs key from

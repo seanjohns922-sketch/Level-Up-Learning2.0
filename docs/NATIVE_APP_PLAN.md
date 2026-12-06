@@ -88,6 +88,6 @@ before the first submission.
 
 - Run the shell on the iPad simulator and on Sean's iPad. Needs Xcode installed.
 - Test on an old 2018–20 school iPad. iOS 16 is the minimum.
-- App icon (Sean is picking from four castle-Q options) and the splash screen.
+- App icon and splash: done (option D, black castle Q on lime).
 - Store screenshots of the current models only.
 - Streak notification design. Sending them needs the company's APNs key.

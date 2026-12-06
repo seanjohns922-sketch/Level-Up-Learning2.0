@@ -7,13 +7,13 @@
     "errorPath": "offline.html"
   },
   "ios": {
-    "backgroundColor": "#0b0617",
+    "backgroundColor": "#83E300",
     "preferredContentMode": "desktop"
   },
   "plugins": {
     "SplashScreen": {
       "launchShowDuration": 1200,
-      "backgroundColor": "#0b0617",
+      "backgroundColor": "#83E300",
       "showSpinner": false
     }
   }
