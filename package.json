@@ -358,6 +358,8 @@
     "qa:finish-level-db": "node scripts/finish-level-db-test.mjs",
     "qa:rex-home-db": "node scripts/rex-home-db-test.mjs",
     "qa:home-realms-not-yet": "node scripts/home-realms-not-yet-db-test.mjs",
+    "qa:home-billing": "node --no-warnings --experimental-strip-types --experimental-loader ./scripts/typescript-alias-loader.mjs scripts/home-billing-webhook-test.ts",
+    "qa:home-billing-db": "node scripts/home-billing-db-test.mjs",
     "qa:rex": "node --no-warnings --experimental-strip-types --experimental-loader ./scripts/typescript-alias-loader.mjs scripts/rex-test.mjs",
     "qa:boats": "node --no-warnings --experimental-strip-types --experimental-loader ./scripts/typescript-alias-loader.mjs scripts/boats-test.mjs",
     "qa:friends": "node --no-warnings --experimental-strip-types --experimental-loader ./scripts/typescript-alias-loader.mjs scripts/friends-test.mjs",
@@ -380,6 +382,7 @@
     "react": "19.2.3",
     "react-dom": "19.2.3",
     "read-excel-file": "^9.3.2",
+    "stripe": "^23.2.0",
     "three": "^0.184.0"
   },
   "devDependencies": {

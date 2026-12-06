@@ -1,0 +1,315 @@
+// Stripe webhook handling with a stand-in Stripe and database: no key, no network.
+// Signatures are made with a throwaway test secret, the way Stripe signs them.
+import assert from "node:assert/strict";
+import Stripe from "stripe";
+import { HOME_PLAN_PRICES, formatAud, lookupKeyFor, planForLookupKey, planPriceLabel } from "@/lib/billing/plans";
+import { billingStatusLine, parseParentHomeBilling } from "@/lib/billing/parent-billing";
+import { stripeKeyAllowed } from "@/lib/billing/stripe-client";
+import type { BillingStore, EventClaim, AppliedSubscription } from "@/lib/billing/store";
+import type { StripeGateway } from "@/lib/billing/stripe-gateway";
+import { HANDLED_STRIPE_EVENTS, processStripeWebhook, reconcileStripeSubscriptions } from "@/lib/billing/stripe-webhook";
+import { stateFromStripeSubscription } from "@/lib/billing/subscription-state";
+import { isMidActivityPath, parseLearningWindow, schoolHoursGateApplies, SCHOOLS_OUT_MESSAGE } from "@/lib/school-hours-gate";
+
+const SECRET = "whsec_test_only_not_a_real_secret";
+const PARENT = "00000000-0000-4000-8000-000000000001";
+const OTHER_PARENT = "00000000-0000-4000-8000-000000000002";
+const NOW = 1_796_000_000;
+
+let passed = 0;
+async function check(name: string, run: () => Promise<void> | void) {
+  await run();
+  passed += 1;
+  console.log(`PASS ${name}`);
+}
+
+function subscription(overrides: Partial<Stripe.Subscription> & { lookupKey?: string; periodEnd?: number } = {}): Stripe.Subscription {
+  const { lookupKey = "reliq_home_child_monthly", periodEnd = NOW + 30 * 86_400, ...rest } = overrides;
+  return {
+    id: "sub_1",
+    object: "subscription",
+    customer: "cus_1",
+    status: "active",
+    metadata: { parent_user_id: PARENT },
+    cancel_at_period_end: false,
+    cancel_at: null,
+    canceled_at: null,
+    ended_at: null,
+    trial_start: null,
+    trial_end: null,
+    schedule: null,
+    items: { object: "list", data: [{ id: "si_1", current_period_end: periodEnd, price: { id: "price_1", lookup_key: lookupKey } }] },
+    ...rest,
+  } as unknown as Stripe.Subscription;
+}
+
+class MemoryStore implements BillingStore {
+  events = new Map<string, { processed: boolean; error: string | null }>();
+  applied: AppliedSubscription[] = [];
+  revoked: Array<{ customerId: string; reason: string }> = [];
+  customers = new Map<string, string>();
+  failApply = false;
+
+  async claimEvent(_provider: string, eventId: string): Promise<EventClaim> {
+    const existing = this.events.get(eventId);
+    if (!existing) {
+      this.events.set(eventId, { processed: false, error: null });
+      return "new";
+    }
+    return existing.processed ? "duplicate" : "retry";
+  }
+  async finishEvent(_provider: string, eventId: string, error: string | null) {
+    this.events.set(eventId, { processed: error === null, error });
+  }
+  async findParent(_provider: string, customerId: string | null) {
+    return (customerId && this.customers.get(customerId)) || null;
+  }
+  async applySubscription(state: AppliedSubscription) {
+    if (this.failApply) throw new Error("database unavailable");
+    this.applied.push(state);
+  }
+  async revokeSubscription(_provider: string, customerId: string, reason: string) {
+    this.revoked.push({ customerId, reason });
+    return this.customers.has(customerId) ? "sub_1" : null;
+  }
+  async getAccount(): Promise<never> {
+    throw new Error("not used");
+  }
+  async setCustomer() {}
+}
+
+class FakeStripe implements StripeGateway {
+  subscriptions = new Map<string, Stripe.Subscription>();
+  charges = new Map<string, Stripe.Charge>();
+  cancelled: string[] = [];
+  retrieved: string[] = [];
+  async retrieveSubscription(id: string) {
+    this.retrieved.push(id);
+    const found = this.subscriptions.get(id);
+    if (!found) throw new Error(`No such subscription: ${id}`);
+    return found;
+  }
+  async cancelSubscriptionNow(id: string) {
+    this.cancelled.push(id);
+  }
+  async retrieveCharge(id: string) {
+    const found = this.charges.get(id);
+    if (!found) throw new Error(`No such charge: ${id}`);
+    return found;
+  }
+  async *listSubscriptions() {
+    yield* this.subscriptions.values();
+  }
+}
+
+function setup() {
+  const store = new MemoryStore();
+  const stripe = new FakeStripe();
+  return { store, stripe, deps: { store, stripe } };
+}
+
+let eventCounter = 0;
+function signedEvent(type: string, object: Record<string, unknown>, id = `evt_${(eventCounter += 1)}`) {
+  const rawBody = JSON.stringify({ id, object: "event", type, api_version: "2026-11-18.endive", created: NOW, data: { object } });
+  const signature = Stripe.webhooks.generateTestHeaderString({ payload: rawBody, secret: SECRET });
+  return { rawBody, signature, secret: SECRET };
+}
+
+// ---------------------------------------------------------------------------
+
+await check("plans: lookup keys, prices and limits match the agreed plans", () => {
+  assert.equal(lookupKeyFor("child", "month"), "reliq_home_child_monthly");
+  assert.equal(lookupKeyFor("family", "year"), "reliq_home_family_yearly");
+  assert.deepEqual(planForLookupKey("reliq_home_family_monthly"), { plan: "family", interval: "month" });
+  assert.equal(planForLookupKey("someone_elses_price"), null);
+  assert.equal(HOME_PLAN_PRICES.child.month.cents, 1250);
+  assert.equal(HOME_PLAN_PRICES.child.year.cents, 12900);
+  assert.equal(HOME_PLAN_PRICES.family.month.cents, 1500);
+  assert.equal(HOME_PLAN_PRICES.family.year.cents, 14900);
+  assert.equal(planPriceLabel("child", "month"), "$12.50/month");
+  assert.equal(formatAud(14900), "$149");
+});
+
+await check("Stripe keys: test keys allowed, live keys refused unless live billing is switched on", () => {
+  assert.equal(stripeKeyAllowed("sk_test_x", false), true);
+  assert.equal(stripeKeyAllowed("sk_live_x", false), false);
+  assert.equal(stripeKeyAllowed("rk_live_x", false), false);
+  assert.equal(stripeKeyAllowed("sk_live_x", true), true);
+  assert.equal(stripeKeyAllowed("", true), false);
+});
+
+await check("subscription state: Stripe statuses map to access", () => {
+  const status = (value: Stripe.Subscription.Status) => stateFromStripeSubscription(subscription({ status: value }))?.status;
+  assert.equal(status("trialing"), "trialing");
+  assert.equal(status("active"), "active");
+  assert.equal(status("past_due"), "past_due");
+  for (const off of ["unpaid", "canceled", "incomplete", "incomplete_expired", "paused"] as const) assert.equal(status(off), "ended");
+  const state = stateFromStripeSubscription(subscription({ trial_start: NOW, trial_end: NOW + 7 * 86_400, status: "trialing", periodEnd: NOW + 7 * 86_400 }));
+  assert.equal(state?.trialStarted, true);
+  assert.equal(state?.accessUntil, new Date((NOW + 7 * 86_400) * 1000).toISOString());
+  assert.equal(stateFromStripeSubscription(subscription({ lookupKey: "not_ours" })), null);
+  assert.equal(stateFromStripeSubscription(subscription({ cancel_at_period_end: true }))?.cancelAtPeriodEnd, true);
+  assert.equal(stateFromStripeSubscription(subscription({ lookupKey: "reliq_home_family_monthly", metadata: { parent_user_id: PARENT, scheduled_plan: "child" } }))?.scheduledPlan, "child");
+  assert.equal(stateFromStripeSubscription(subscription({ metadata: { parent_user_id: PARENT, scheduled_plan: "child" } }))?.scheduledPlan, null);
+});
+
+await check("signature: a missing or forged signature is refused and nothing is recorded", async () => {
+  const { store, deps } = setup();
+  const event = signedEvent("customer.subscription.updated", { id: "sub_1" });
+  assert.equal((await processStripeWebhook({ ...event, signature: null }, deps)).status, 400);
+  assert.equal((await processStripeWebhook({ ...event, secret: "whsec_wrong" }, deps)).status, 400);
+  const tampered = event.rawBody.replace("sub_1", "sub_2");
+  assert.equal((await processStripeWebhook({ ...event, rawBody: tampered }, deps)).status, 400);
+  assert.equal(store.events.size, 0);
+  assert.equal(store.applied.length, 0);
+});
+
+await check("events we don't handle are acknowledged and not stored", async () => {
+  const { store, deps } = setup();
+  const result = await processStripeWebhook(signedEvent("customer.created", { id: "cus_1" }), deps);
+  assert.equal(result.status, 200);
+  assert.equal(result.body.outcome, "ignored_event_type");
+  assert.equal(store.events.size, 0);
+  assert.ok(HANDLED_STRIPE_EVENTS.includes("invoice.payment_failed"));
+});
+
+await check("duplicate delivery: processed once, the repeat is skipped", async () => {
+  const { store, stripe, deps } = setup();
+  stripe.subscriptions.set("sub_1", subscription());
+  const event = signedEvent("customer.subscription.updated", { id: "sub_1" }, "evt_dup");
+  assert.equal((await processStripeWebhook(event, deps)).body.outcome, "applied_active");
+  const repeat = await processStripeWebhook(event, deps);
+  assert.equal(repeat.status, 200);
+  assert.equal(repeat.body.outcome, "duplicate");
+  assert.equal(store.applied.length, 1);
+});
+
+await check("a failure returns 500 so Stripe retries, and the retry is processed", async () => {
+  const { store, stripe, deps } = setup();
+  stripe.subscriptions.set("sub_1", subscription());
+  const event = signedEvent("customer.subscription.updated", { id: "sub_1" }, "evt_retry");
+  store.failApply = true;
+  assert.equal((await processStripeWebhook(event, deps)).status, 500);
+  assert.equal(store.events.get("evt_retry")?.processed, false);
+  store.failApply = false;
+  assert.equal((await processStripeWebhook(event, deps)).body.outcome, "applied_active");
+  assert.equal(store.events.get("evt_retry")?.processed, true);
+});
+
+await check("the event body is never trusted: the subscription is re-read from Stripe", async () => {
+  const { store, stripe, deps } = setup();
+  stripe.subscriptions.set("sub_1", subscription({ status: "canceled", ended_at: NOW }));
+  // The body claims active; Stripe says cancelled.
+  await processStripeWebhook(signedEvent("customer.subscription.updated", { id: "sub_1", status: "active" }), deps);
+  assert.deepEqual(stripe.retrieved, ["sub_1"]);
+  assert.equal(store.applied[0].status, "ended");
+});
+
+await check("checkout completed: the new subscription is applied for the right parent", async () => {
+  const { store, stripe, deps } = setup();
+  stripe.subscriptions.set("sub_1", subscription({ status: "trialing", trial_start: NOW, trial_end: NOW + 604_800 }));
+  const result = await processStripeWebhook(signedEvent("checkout.session.completed", {
+    id: "cs_1", mode: "subscription", subscription: "sub_1", client_reference_id: PARENT,
+  }), deps);
+  assert.equal(result.body.outcome, "applied_trialing");
+  assert.equal(store.applied[0].parentUserId, PARENT);
+  assert.equal(store.applied[0].trialStarted, true);
+  const payment = await processStripeWebhook(signedEvent("checkout.session.completed", { id: "cs_2", mode: "payment" }), deps);
+  assert.equal(payment.body.outcome, "ignored_not_subscription");
+});
+
+await check("lifecycle: renew, failed payment, cancel at period end, end, resubscribe", async () => {
+  const { store, stripe, deps } = setup();
+  const send = async (type: string, sub: Stripe.Subscription, object: Record<string, unknown> = { id: sub.id }) => {
+    stripe.subscriptions.set(sub.id, sub);
+    return (await processStripeWebhook(signedEvent(type, object), deps)).body.outcome;
+  };
+  const invoice = (sub: string) => ({ id: "in_1", parent: { type: "subscription_details", subscription_details: { subscription: sub } } });
+  assert.equal(await send("invoice.paid", subscription({ periodEnd: NOW + 60 * 86_400 }), invoice("sub_1")), "applied_active");
+  assert.equal(store.applied.at(-1)?.accessUntil, new Date((NOW + 60 * 86_400) * 1000).toISOString());
+  assert.equal(await send("invoice.payment_failed", subscription({ status: "past_due" }), invoice("sub_1")), "applied_past_due");
+  assert.equal(await send("customer.subscription.updated", subscription({ cancel_at_period_end: true })), "applied_active");
+  assert.equal(store.applied.at(-1)?.cancelAtPeriodEnd, true);
+  assert.equal(await send("customer.subscription.deleted", subscription({ status: "canceled", ended_at: NOW })), "applied_ended");
+  assert.equal(await send("customer.subscription.created", subscription({ id: "sub_2" })), "applied_active");
+  assert.equal(store.applied.at(-1)?.subscriptionId, "sub_2");
+  assert.equal((await processStripeWebhook(signedEvent("invoice.paid", { id: "in_2", parent: null }), deps)).body.outcome, "ignored_not_subscription");
+});
+
+await check("refund: a full refund turns access off and stops future charges; a partial one doesn't", async () => {
+  const { store, stripe, deps } = setup();
+  store.customers.set("cus_1", PARENT);
+  const partial = await processStripeWebhook(signedEvent("charge.refunded", { id: "ch_1", customer: "cus_1", refunded: false }), deps);
+  assert.equal(partial.body.outcome, "ignored_partial_refund");
+  const full = await processStripeWebhook(signedEvent("charge.refunded", { id: "ch_1", customer: "cus_1", refunded: true }), deps);
+  assert.equal(full.body.outcome, "revoked_refund");
+  assert.deepEqual(stripe.cancelled, ["sub_1"]);
+  const unknown = await processStripeWebhook(signedEvent("charge.refunded", { id: "ch_2", customer: "cus_unknown", refunded: true }), deps);
+  assert.equal(unknown.body.outcome, "ignored_unknown_customer");
+});
+
+await check("dispute: the charge's customer loses access", async () => {
+  const { store, stripe, deps } = setup();
+  store.customers.set("cus_1", PARENT);
+  stripe.charges.set("ch_9", { id: "ch_9", customer: "cus_1" } as unknown as Stripe.Charge);
+  const result = await processStripeWebhook(signedEvent("charge.dispute.created", { id: "dp_1", charge: "ch_9" }), deps);
+  assert.equal(result.body.outcome, "revoked_dispute");
+  assert.deepEqual(store.revoked, [{ customerId: "cus_1", reason: "dispute" }]);
+  assert.deepEqual(stripe.cancelled, ["sub_1"]);
+});
+
+await check("a subscription claiming another family's customer is refused", async () => {
+  const { store, stripe, deps } = setup();
+  store.customers.set("cus_1", OTHER_PARENT);
+  stripe.subscriptions.set("sub_1", subscription());
+  const result = await processStripeWebhook(signedEvent("customer.subscription.updated", { id: "sub_1" }), deps);
+  assert.equal(result.status, 500);
+  assert.equal(store.applied.length, 0);
+});
+
+await check("subscriptions that aren't RELIQ at Home, or have no known parent, are ignored", async () => {
+  const { store, stripe, deps } = setup();
+  stripe.subscriptions.set("sub_x", subscription({ id: "sub_x", lookupKey: "other_product" }));
+  stripe.subscriptions.set("sub_y", subscription({ id: "sub_y", metadata: {} }));
+  assert.equal((await processStripeWebhook(signedEvent("customer.subscription.updated", { id: "sub_x" }), deps)).body.outcome, "ignored_not_home_plan");
+  assert.equal((await processStripeWebhook(signedEvent("customer.subscription.updated", { id: "sub_y" }), deps)).body.outcome, "ignored_unknown_parent");
+  assert.equal(store.applied.length, 0);
+});
+
+await check("nightly reconciliation re-applies every plan and flags double subscriptions", async () => {
+  const { store, stripe, deps } = setup();
+  stripe.subscriptions.set("sub_1", subscription());
+  stripe.subscriptions.set("sub_2", subscription({ id: "sub_2" }));
+  stripe.subscriptions.set("sub_3", subscription({ id: "sub_3", customer: "cus_3", status: "canceled", ended_at: NOW }));
+  stripe.subscriptions.set("sub_x", subscription({ id: "sub_x", lookupKey: "other_product" }));
+  const totals = await reconcileStripeSubscriptions(deps);
+  assert.deepEqual(totals, { checked: 4, applied: 3, ignored: 1, failed: 0, duplicateCustomers: ["cus_1"] });
+  assert.equal(stripe.retrieved.length, 0, "reconciliation uses the listed objects without re-reading");
+  assert.equal(store.applied.length, 3);
+});
+
+await check("parent billing summary: parsed defensively and described in one line", () => {
+  const empty = parseParentHomeBilling(null);
+  assert.equal(empty.status, "none");
+  assert.equal(billingStatusLine(empty), "No plan yet");
+  const now = new Date("2026-12-06T10:00:00+11:00");
+  const trial = parseParentHomeBilling({ status: "trialing", plan: "child", interval: "month", hasAccess: true, trialEndsAt: "2026-12-13T09:00:00Z", coveredStudentIds: ["a", 7] });
+  assert.deepEqual(trial.coveredStudentIds, ["a"]);
+  assert.equal(billingStatusLine(trial, now), "Free trial until 13 Dec");
+  const downgrade = parseParentHomeBilling({ status: "active", plan: "family", scheduledPlan: "child", accessUntil: "2027-01-06T00:00:00Z" });
+  assert.equal(billingStatusLine(downgrade, now), "Changes to 1 Child on 6 Jan 2027");
+  assert.match(billingStatusLine(parseParentHomeBilling({ status: "past_due" })), /Payment failed/);
+  assert.match(billingStatusLine(parseParentHomeBilling({ status: "ended" })), /progress is saved/);
+});
+
+await check("School's out screen: student screens only, never mid-lesson, and no price", () => {
+  for (const adult of ["/", "/login", "/parent", "/parent/children/x", "/teacher", "/school/abc", "/admin"]) assert.equal(schoolHoursGateApplies(adult), false, adult);
+  for (const student of ["/home-base", "/world", "/number-nexus", "/student"]) assert.equal(schoolHoursGateApplies(student), true, student);
+  for (const busy of ["/lesson/3", "/number-nexus/lesson/2", "/pretest", "/posttest/number", "/diagnostic", "/starpath/weekly-quiz/4"]) assert.equal(isMidActivityPath(busy), true, busy);
+  for (const idle of ["/world", "/home-base", "/lessons-overview-map"]) assert.equal(isMidActivityPath(idle), false, idle);
+  assert.deepEqual(parseLearningWindow({ allowed: false, reason: "school_closed" }), { allowed: false, reason: "school_closed" });
+  assert.equal(parseLearningWindow({ reason: "x" }), null);
+  assert.doesNotMatch(SCHOOLS_OUT_MESSAGE, /\$|price|\d/);
+});
+
+console.log(`${passed} home billing checks passed.`);
