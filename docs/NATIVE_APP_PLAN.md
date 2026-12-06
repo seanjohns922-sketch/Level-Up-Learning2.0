@@ -8,7 +8,7 @@ app.reliq.au, which must come before the store release.
 ## Order
 
 1. January: Stripe on reliq.au for home families.
-2. Apple app (iPad first, iPhone too), with in-app purchase and "Already paid? Sign in".
+2. Apple app, **iPad only** (Sean, 6 Dec: kids shouldn't use RELIQ on phones; parents use the website on iPhones), with in-app purchase and "Already paid? Sign in".
 3. Android about a month later. Until then, Android families use the website.
 
 Nothing is submitted until the Pty Ltd exists, then its D-U-N-S number, then the
