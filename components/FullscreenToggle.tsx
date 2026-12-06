@@ -13,8 +13,14 @@ function subscribeFullscreen(listener: () => void) {
   return () => document.removeEventListener("fullscreenchange", listener);
 }
 
+/** Inside the RELIQ iPad/iPhone app (the Capacitor shell) the page already fills the screen. */
+function isNativeApp() {
+  const capacitor = (globalThis as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor;
+  return Boolean(capacitor?.isNativePlatform?.());
+}
+
 function isFullscreenSupported() {
-  return typeof document !== "undefined" && typeof document.documentElement.requestFullscreen === "function";
+  return typeof document !== "undefined" && typeof document.documentElement.requestFullscreen === "function" && !isNativeApp();
 }
 
 function serverFullscreenSnapshot() { return false; }
@@ -118,17 +124,22 @@ export function FullscreenToggle({ inline = false, icon = false, className, styl
     );
   }
 
+  if (inline) {
+    return (
+      <button type="button" onClick={toggleFullscreen} data-inline="true" aria-label={label} title={label}
+        className={`fullscreen-toggle ${className ?? "rounded-lg border border-white/20 bg-slate-950/80 px-2.5 py-1.5 text-xs font-black text-white shadow-xl backdrop-blur transition hover:bg-slate-900"}`}>
+        {isFullscreen ? "Exit Full Screen" : "Full Screen"}
+      </button>
+    );
+  }
+
+  // The floating copy: a small, quiet round button in the bottom-right corner.
+  const floatingLabel = isFullscreen ? "Exit full screen" : "Enter full screen";
   return (
-    <button
-      type="button"
-      onClick={toggleFullscreen}
-      data-inline={inline ? "true" : undefined}
-      className={className ? `fullscreen-toggle ${className}` : `fullscreen-toggle ${inline ? "rounded-lg px-2.5 py-1.5 text-xs" : "fixed bottom-4 right-4 z-[100] rounded-2xl px-4 py-2 text-sm"} border border-white/20 bg-slate-950/80 font-black text-white shadow-xl backdrop-blur transition hover:bg-slate-900`}
-      style={inline ? undefined : { bottom: "max(1rem, env(safe-area-inset-bottom))" }}
-      aria-label={isFullscreen ? "Exit full screen" : "Enter full screen"}
-      title={isFullscreen ? "Exit full screen" : "Enter full screen"}
-    >
-      {isFullscreen ? "Exit Full Screen" : "Full Screen"}
+    <button type="button" onClick={toggleFullscreen} aria-label={floatingLabel} title={floatingLabel}
+      className={`fullscreen-toggle fixed right-3 z-[100] inline-flex h-9 w-9 items-center justify-center rounded-full border border-white/25 bg-black/35 text-white/90 shadow-md backdrop-blur transition hover:bg-black/60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white ${className ?? ""}`}
+      style={{ bottom: "max(0.75rem, env(safe-area-inset-bottom))" }}>
+      {isFullscreen ? <Minimize2 size={16} aria-hidden="true" /> : <Maximize2 size={16} aria-hidden="true" />}
     </button>
   );
 }
