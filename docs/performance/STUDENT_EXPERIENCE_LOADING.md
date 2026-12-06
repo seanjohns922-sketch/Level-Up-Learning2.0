@@ -314,3 +314,37 @@ The additional engine estimate drops from 673.8 to 548.2 KiB. These are manifest
 references, not complete browser transfers; shared cache state, media, CSS and
 later imports are excluded. No browser Start-to-first-question, frame-time or
 hosted concurrency result was measured. Keep the 10,000-user acceptance gate open.
+
+## Shared question renderer baseline — 6 December 2026
+
+The next measured candidate is PracticeRunner's static TaskRenderer dependency.
+The Statistica build at `4c10366f` references chunk
+`7445-8f061a31d1ec78cf.js`: 1,067,470 raw bytes / 191,738 estimated gzip bytes.
+Its largest webpack module, `67445`, exports TaskRenderer and occupies 1,030,182
+raw bytes. Webpack concatenates dependencies, so this is not the size of the
+TaskRenderer source file alone. The renderer has 178 runtime import declarations,
+including 37 Measurement component modules, 30 Space modules, 14 Statistics
+modules and 9 Chance modules. Counts are declarations, not component or byte counts.
+
+Full route references, build ID, module sizes and import counts are saved in
+`task-renderer-baseline-2026-12-06.json`. Reproduce module attribution with:
+
+```sh
+node scripts/lesson-shell-bundles.mjs statistica
+node scripts/webpack-chunk-modules.mjs .next/static/chunks/<chunk-from-report>.js
+node scripts/webpack-chunk-modules-test.mjs
+```
+
+The inspector parses local build output without executing module factories.
+Tests cover exact UTF-8 byte counts, arrow/function factories, multiple
+registrations and rejection of malformed/non-webpack input. Targeted lint and
+these tests pass. This change adds diagnostics only; the existing successful
+application build is reused, with no application or dependency changes.
+
+Next implementation should separate renderer dependencies by realm while retaining
+the existing task switch, callbacks, read-aloud and fallback behaviour. Establish
+coverage for every supported task kind first. Any asynchronous boundary must be
+ready before a timed question starts; adding a spinner during an active question
+would not preserve behaviour. Compare Statistica, Chance and Space builds, and
+verify Number/Measurement compatibility before claiming a reduction. No browser
+latency improvement or hosted capacity result is established by this baseline.
