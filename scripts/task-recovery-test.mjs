@@ -27,6 +27,7 @@ mocks['@/components/QuestionReadAloudBoundary'] = {
 delete mocks['@/components/TaskRendererCore'];
 mocks['@/components/statistica/StatisticaTaskRenderer'] = { renderStatisticaTask: () => null };
 mocks['@/components/chance-hollow/ChanceTaskRenderer'] = { renderChanceTask: () => null };
+mocks['@/components/starpath/StarpathTaskRenderer'] = { renderStarpathTask: () => null };
 const h = domHarness(mocks);
 const Empty = () => null;
 try {

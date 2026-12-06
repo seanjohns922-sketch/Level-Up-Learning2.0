@@ -91,7 +91,7 @@ for (let level = 0; level <= 6; level++) {
     '@/lib/student-progress-sync': { saveRealmLessonAttempt() { throw Error('Unexpected save while loading'); } },
     '@/components/starpath/StarpathMissionHome': { __esModule: true, default: ({ onStart }) => React.createElement('button', { onClick: onStart }, 'Start mission') },
     '@/data/activities/realm-lesson-blueprint': { createRandomRealmLessonGenerator: () => generator },
-    '@/components/PracticeRunner': { PracticeRunner: props => {
+    '@/components/starpath/StarpathPracticeRunner': { PracticeRunner: props => {
       engineProps = props;
       React.useEffect(() => { mounts++; }, []);
       return React.createElement('div', { 'data-engine': true });

@@ -301,6 +301,7 @@
     "typecheck": "next typegen && tsc --noEmit",
     "qa:diagnostic-history-grouping": "node scripts/diagnostic-history-grouping-test.mjs",
     "qa:diagnostic-refresh": "node scripts/diagnostic-refresh-test.mjs",
+    "qa:starpath-renderer-split": "node scripts/starpath-renderer-split-test.mjs",
     "qa:chance-renderer-split": "node scripts/chance-renderer-split-test.mjs",
     "qa:statistica-renderer-split": "node scripts/statistica-renderer-split-test.mjs",
     "qa:task-recovery": "node scripts/task-recovery-test.mjs",

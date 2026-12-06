@@ -34,6 +34,7 @@ for (const file of ['components/TaskRenderer.tsx', 'components/chance-hollow/Cha
 }
 mocks['@/components/statistica/StatisticaTaskRenderer'] = { renderStatisticaTask: () => null };
 mocks['@/components/QuestionReadAloudBoundary'] = { __esModule: true, default: ({ text, children }) => React.createElement('section', { 'data-narration': text }, children) };
+mocks['@/components/starpath/StarpathTaskRenderer'] = { renderStarpathTask: () => null };
 const h = domHarness(mocks);
 try {
   const { ChanceTaskRenderer, renderChanceTask } = h.load('components/chance-hollow/ChanceTaskRenderer.tsx');

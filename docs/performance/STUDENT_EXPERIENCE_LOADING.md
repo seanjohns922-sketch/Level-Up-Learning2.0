@@ -488,3 +488,59 @@ JS comparison, excluding shell-shared chunks from the additional engine count,
 not a measured browser speed-up. CSS, media and later imports are excluded. The
 10,000-user gate remains open. Space still uses the compatible full renderer and
 is the next candidate for the same measured separation.
+
+## Space renderer entry — 6 December 2026
+
+Prep–Level 6 Space lessons now defer `StarpathPracticeRunner`. Its Space renderer
+is statically imported before the timed core mounts, retaining the mission-home
+and loading gate. The compatible full renderer delegates its 58 Space kinds to
+the same `renderStarpathTask` implementation. The Level 7/8 shared choice-card
+branches remain in the full renderer; their routes and content are unchanged.
+
+Against parent `d7615604`, all 194 dispatch case bodies previously in the full
+renderer are byte-identical after extraction. The 58 Space component/prop
+contracts are pinned separately in `scripts/fixtures/starpath-renderer-contract.json`.
+This includes editable assessment mode, saved answers, callback identity and the
+conditional assessment callback for independent construction. No question,
+artwork, generator, scoring, curriculum, database or permission changes.
+
+`qa:starpath-renderer-split` checks all seven content registries (24 lessons each,
+168 total), every declared teaching/activity kind, and 2,022 generated tasks.
+The samples cover 52 card kinds; the contract fixtures cover all 58. Inline task
+kinds stay in the unchanged runner. Both full and focused renderers pass mounted
+callback checks using a generated shape task, and the focused wrapper preserves
+caller props and supplies its renderer synchronously. The shared static-import
+check rejects any path back to the full TaskRenderer. Card artwork is mocked in
+routing tests; this does not validate browser layout or audible narration.
+
+Existing mission-loading tests cover Prep–6, retaining the guide/loading gate and
+all lesson props. Completion-flow coverage includes all seven focused Space
+levels alongside Number, Statistics, Chance and the timed Number engine, with
+coach review and once-only completion notification before the custom completion
+card. Hosted data persistence and browser latency are outside these tests.
+
+Validation: all 35 critical checks, standalone types, QA lint, targeted
+application/test lint and completion tests passed. The new declared-kind coverage
+assertions also passed. The first build could not start because the Mac ran out
+of disk space while opening its log. Cleared only the disposable npm download
+cache; source files, installed project dependencies and assets were left intact.
+The subsequent full build passed release audits, compilation (30.1 seconds),
+types and page generation. About 2 GiB remained free at completion. The existing
+completion-test non-boolean `jsx` warning remains.
+
+`starpath-renderer-split-2026-12-06.json` records both build IDs and file lists.
+These measurements use the **Ground client boundary** plus the shared Prep–6
+engine; other level wrappers have different content and cache dependencies:
+
+| Space Ground client references | Before | After | Reduction |
+| --- | ---: | ---: | ---: |
+| Shell raw bytes | 661,215 | 661,068 | effectively unchanged |
+| Shell + engine raw bytes | 3,474,595 | 1,928,597 | 44.5% |
+| Shell + engine estimated gzip bytes | 832,062 | 505,463 | 39.3% |
+| Additional engine estimated gzip bytes | 645,557 | 319,054 | 50.6% |
+
+The additional engine estimate falls from 630.4 to 311.6 KiB. This measures
+manifest JS references, not browser transfers or latency. Shell-shared chunks
+are excluded from the additional engine count; media, CSS and later imports are
+excluded throughout. No hosted concurrency measurement was performed; the
+10,000-user gate remains open.

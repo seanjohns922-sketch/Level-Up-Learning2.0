@@ -5,7 +5,7 @@ import { gzipSync } from 'node:zlib';
 
 const shells = {
   'pattern-peaks': ['pattern-peaks/PatternPeaksLessonShell', 'pattern-peaks/PatternLessonEngine'],
-  starpath: ['starpath/StarpathLessonShell', 'PracticeRunner'],
+  starpath: ['starpath/StarpathLessonShell', 'starpath/StarpathPracticeRunner'],
   statistica: ['statistica/StatisticaLessonShell', 'statistica/StatisticaPracticeRunner'],
   'chance-hollow': ['chance-hollow/ChanceHollowLessonShell', 'chance-hollow/ChancePracticeRunner'],
 };

@@ -18,7 +18,7 @@ import ReadAloudBtn from "@/components/ReadAloudBtn";
 
 // Load the timed engine only when the student starts the mission.
 const PracticeRunner = dynamic(
-  () => import("@/components/PracticeRunner").then((module) => module.PracticeRunner),
+  () => import("@/components/starpath/StarpathPracticeRunner").then((module) => module.PracticeRunner),
   { loading: () => <div role="status" className="grid min-h-40 place-items-center p-6">Preparing your lesson…</div> },
 );
 
