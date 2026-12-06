@@ -21,7 +21,7 @@ const VIOLET = "#C94DF2";
 type Card = { title: string; text: string; picture: () => ReactNode };
 
 const CARDS: readonly Card[] = [
-  { title: "Welcome, Explorer!", text: "The Fog of Forgetfulness and its villains have hidden the RELIQS. Learn maths to clear the fog and wake them up!", picture: Welcome },
+  { title: "Welcome, Explorer!", text: "The Fog of Forgetfulness has hidden the RELIQS. Learn maths to clear the fog and wake them up!", picture: Welcome },
   { title: "Pick a realm", text: "Each realm is a different kind of maths. Start with any realm that's open.", picture: Realms },
   { title: "Do your week", text: `Do 3 lessons, then the quiz. Get ${QUIZ_PASS} out of ${WEEKLY_QUIZ_QUESTION_COUNT} to open the next week.`, picture: Week },
   { title: "Brain breaks", text: "When the Fog makes your brain foggy, a brain break pops up in your lesson. Play a quick game, then back to the lesson!", picture: BrainBreaks },

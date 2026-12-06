@@ -1,20 +1,27 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import { createPortal } from "react-dom";
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentType, type CSSProperties } from "react";
-import { ArrowRight, SkipForward, Star, Trophy, Volume2, Zap, type LucideIcon } from "lucide-react";
+import { SkipForward, Volume2, type LucideIcon } from "lucide-react";
+import { FinishKicker, FinishTitle } from "@/components/finish/FinishParts";
+import { finishThemeVars } from "@/components/finish/finishTheme";
+import finishStyles from "@/components/finish/finish.module.css";
 import { awardBrainBreakXp } from "@/lib/brain-break-xp";
 import { brainBreakXp, breakDef, isScored, type BrainBreakPick, type BreakId } from "@/lib/brain-breaks/catalogue";
 import { speak, stopSpeaking, useAutoReadSetting, useSpeechInteractionReady } from "@/lib/speak";
 import { getActiveStudentProfile } from "@/lib/studentIdentity";
+import { useInBrowser } from "@/lib/use-in-browser";
 import { usePrefersReducedMotion } from "@/lib/use-prefers-reduced-motion";
 import HowToPicture from "./HowToPicture";
 import { BREAK_ICONS } from "./icons";
 import { bbSfx } from "./sfx";
 import { readBest, saveBest } from "./personal-best";
-import { breakTheme, realmArt, themeVars } from "./theme";
-import type { BreakApi, BreakResult } from "./types";
+import { BB_CSS_VARS, breakTheme, realmArt } from "./theme";
 import type { BreakTheme } from "./theme";
+import type { BreakApi, BreakResult } from "./types";
+import { useCountdown } from "./useCountdown";
+import BrainBreakWinCard, { breakKicker, type PersonalBest } from "./BrainBreakWinCard";
 import styles from "./stage.module.css";
 
 type BreakProps = { api: BreakApi };
@@ -83,7 +90,7 @@ export default function BrainBreakStage({
   const [result, setResult] = useState<BreakResult | null>(null);
   const [paid, setPaid] = useState<number | null>(null);
   const [score, setScore] = useState<{ points: number; combo: number } | null>(null);
-  const [best, setBest] = useState<{ before: number | null; isNew: boolean }>({ before: null, isNew: false });
+  const [best, setBest] = useState<PersonalBest>({ before: null, isNew: false });
   const barRef = useRef<HTMLDivElement | null>(null);
   const finishedRef = useRef(false);
   const leftRef = useRef(false);
@@ -155,10 +162,12 @@ export default function BrainBreakStage({
   useEffect(() => () => stopSpeaking(), []);
 
   const Game = BREAK_COMPONENTS[pick.id];
-  const listen = () => void speak(phase === "win" && result ? result.title : def.howTo[band], undefined, "manual");
+  const listen = () => void speak(def.howTo[band], undefined, "manual");
+  const vars = useMemo(() => ({ ...finishThemeVars(theme.accent), ...BB_CSS_VARS }) as CSSProperties, [theme]);
+  const inBrowser = useInBrowser();
 
-  return (
-    <div className={styles.stage} style={themeVars(theme) as CSSProperties} role="dialog" aria-modal="true" aria-label={`Brain break: ${def.title}`} data-brain-break={pick.id} data-phase={phase}>
+  const stage = (
+    <div className={styles.stage} style={vars} role="dialog" aria-modal="true" aria-label={`Brain break: ${def.title}`} data-brain-break={pick.id} data-phase={phase}>
       {phase !== "howto" && (
         // Under the win card the break stays in view but steps back, so its last words don't compete with the card.
         <div className="absolute inset-0" style={{ opacity: phase === "win" ? 0.3 : 1, transition: "opacity 0.4s ease-out" }}>
@@ -200,107 +209,43 @@ export default function BrainBreakStage({
       )}
 
       {phase === "win" && result && (
-        <WinCard
+        <BrainBreakWinCard
+          realmId={theme.realmId}
           realmName={theme.realmName}
+          icon={Icon}
+          band={band}
           result={result}
-          junior={band === "junior"}
-          paid={paid}
           scored={scored}
           best={best}
-          reduced={reduced}
+          paid={paid}
+          autoContinueSeconds={holdWin ? null : AUTO_CONTINUE_SECONDS}
           onBack={leave}
-          onListen={listen}
         />
       )}
     </div>
   );
+  // Portalled to <body>, like the finish stage, so the lesson's own styles and transforms can't reach the break.
+  return inBrowser ? createPortal(stage, document.body) : stage;
 }
 
 function HowToCard({ theme, title, line, icon: Icon, id, onGo }: { theme: BreakTheme; title: string; line: string; icon: LucideIcon; id: BreakId; onGo: () => void }) {
-  const [left, setLeft] = useState(HOWTO_SECONDS);
-  useEffect(() => {
-    const t = window.setInterval(() => setLeft((n) => Math.max(0, n - 1)), 1000);
-    return () => window.clearInterval(t);
-  }, []);
+  const left = useCountdown(HOWTO_SECONDS);
   const c = 2 * Math.PI * 26;
   return (
     <div className="absolute inset-0 z-20 grid place-items-center p-5" onPointerDown={(e) => { if (e.target === e.currentTarget) onGo(); }}>
-      <div className={`${styles.glass} ${styles.howto} relative w-[min(560px,94vw)] rounded-[32px] px-7 pb-7 pt-6 text-center`}>
-        <span className={styles.kicker}><Icon className="h-4 w-4" strokeWidth={3} aria-hidden /> Brain break{theme.realmName ? ` · ${theme.realmName}` : ""}</span>
-        <h2 className={`${styles.title} mt-3 text-[40px] sm:text-[48px]`}>{title}</h2>
-        <div className="my-3"><HowToPicture id={id} theme={theme} /></div>
-        <p className="mx-auto max-w-[440px] text-xl font-extrabold leading-snug text-[var(--bb-ink)] sm:text-2xl">{line}</p>
-        <button type="button" onClick={onGo} className={`${styles.primary} mt-5 inline-flex min-h-[64px] items-center gap-3 rounded-[22px] px-8 text-2xl font-black`}>
+      <div className={`${finishStyles.card} relative flex w-[min(560px,94vw)] flex-col items-center gap-3 rounded-[32px] px-7 pb-7 pt-7 text-center`}>
+        <FinishKicker icon={Icon}>{breakKicker(theme.realmName)}</FinishKicker>
+        <FinishTitle size="md">{title}</FinishTitle>
+        <HowToPicture id={id} theme={theme} />
+        <p className="max-w-[440px] text-xl font-extrabold leading-snug text-[var(--ink)] sm:text-2xl">{line}</p>
+        <button type="button" onClick={onGo} className={`${finishStyles.primary} mt-2 inline-flex min-h-[64px] items-center gap-3 rounded-[22px] px-8 font-[family-name:var(--font-display)] text-2xl font-black`}>
           <svg width="40" height="40" viewBox="0 0 60 60" aria-hidden className="-ml-2">
-            <circle cx="30" cy="30" r="26" fill="none" stroke="rgb(255 255 255 / 0.25)" strokeWidth="6" />
-            <circle cx="30" cy="30" r="26" fill="none" stroke="#fff" strokeWidth="6" strokeLinecap="round" strokeDasharray={c} strokeDashoffset={c * (left / HOWTO_SECONDS)} transform="rotate(-90 30 30)" className={styles.countRing} style={{ transition: "stroke-dashoffset 1s linear" }} />
-            <text x="30" y="38" textAnchor="middle" fill="#fff" fontSize="24" fontWeight="900">{Math.max(1, left)}</text>
+            <circle cx="30" cy="30" r="26" fill="none" stroke="currentColor" strokeOpacity="0.25" strokeWidth="6" />
+            <circle cx="30" cy="30" r="26" fill="none" stroke="currentColor" strokeWidth="6" strokeLinecap="round" strokeDasharray={c} strokeDashoffset={c * (left / HOWTO_SECONDS)} transform="rotate(-90 30 30)" style={{ transition: "stroke-dashoffset 1s linear" }} />
+            <text x="30" y="38" textAnchor="middle" fill="currentColor" fontSize="24" fontWeight="900">{Math.max(1, left)}</text>
           </svg>
           Let&apos;s go!
         </button>
-      </div>
-    </div>
-  );
-}
-
-const CONFETTI = ["#ffd76a", "var(--bb-accent-glow)", "#ffffff", "var(--bb-accent)", "#fff3c4"];
-
-function WinCard({ realmName, result, junior, paid, scored, best, reduced, onBack, onListen }: {
-  realmName: string | null; result: BreakResult; junior: boolean; paid: number | null; scored: boolean; best: { before: number | null; isNew: boolean }; reduced: boolean; onBack: () => void; onListen: () => void;
-}) {
-  const stars = junior ? 3 : Math.max(1, Math.min(3, result.stars ?? 3));
-  return (
-    <div className="absolute inset-0 z-20 grid place-items-center bg-[rgb(10_11_13/0.72)] p-5">
-      <div className={`${styles.glass} ${styles.win} relative w-[min(560px,94vw)] overflow-hidden rounded-[32px] px-8 pb-8 pt-8 text-center`}>
-        {!reduced && <div className={styles.rays} aria-hidden />}
-        {!reduced && Array.from({ length: 22 }, (_, i) => (
-          <i key={i} className={styles.confetti} aria-hidden style={{ left: `${(i * 37) % 100}%`, background: CONFETTI[i % CONFETTI.length], ["--delay" as string]: `${0.2 + ((i * 53) % 600) / 1000}s`, ["--x" as string]: `${((i * 29) % 60) - 30}px`, ["--spin" as string]: `${(i % 2 ? 1 : -1) * (240 + i * 20)}deg` } as CSSProperties} />
-        ))}
-        <div className="relative flex flex-col items-center gap-3">
-          <span className={styles.kicker}>Brain break{realmName ? ` · ${realmName}` : ""}</span>
-          <div className="flex items-end justify-center gap-2" role="img" aria-label={`${stars} of 3 stars`}>
-            {[0, 1, 2].map((n) => {
-              const on = n < stars, s = (junior ? 74 : 60) * (n === 1 ? 1.22 : 1);
-              return <Star key={n} className={on ? styles.star : styles.starOff} style={{ width: s, height: s, animationDelay: `${0.15 + n * 0.2}s`, marginBottom: n === 1 ? s * 0.15 : 0 }} fill={on ? "url(#bb-star-gold)" : "rgb(255 255 255 / 0.06)"} color={on ? "#ffe9a6" : "rgb(255 255 255 / 0.28)"} strokeWidth={1.4} />;
-            })}
-            <svg width="0" height="0" className="absolute" aria-hidden>
-              <defs><linearGradient id="bb-star-gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#fff3c4" /><stop offset="45%" stopColor="#ffd76a" /><stop offset="100%" stopColor="#f59e0b" /></linearGradient></defs>
-            </svg>
-          </div>
-          <h2 className={`${styles.title} ${junior ? "text-[44px] sm:text-[54px]" : "text-[38px] sm:text-[46px]"}`}>{result.title}</h2>
-          <p className="text-lg font-bold text-[var(--bb-ink)] sm:text-xl">{result.line}</p>
-          {scored && typeof result.score === "number" && (
-            <div className="flex items-center gap-3">
-              <span className="rounded-2xl bg-white/[0.07] px-4 py-2 text-left ring-1 ring-white/15">
-                <span className="block text-[11px] font-black uppercase tracking-[0.16em] text-[var(--bb-ink-dim)]">Score</span>
-                <span className="text-[28px] font-black leading-tight tabular-nums text-white">{result.score.toLocaleString("en-AU")}</span>
-              </span>
-              {best.isNew ? (
-                <span className={`${styles.best} inline-flex items-center gap-2 rounded-2xl bg-[rgb(255_215_106/0.14)] px-4 py-3 text-lg font-black text-[var(--bb-gold)] ring-1 ring-[rgb(255_215_106/0.45)]`}><Trophy className="h-5 w-5" aria-hidden /> New best!</span>
-              ) : best.before !== null ? (
-                <span className="rounded-2xl bg-white/[0.07] px-4 py-2 text-left ring-1 ring-white/15">
-                  <span className="block text-[11px] font-black uppercase tracking-[0.16em] text-[var(--bb-ink-dim)]">Your best</span>
-                  <span className="text-[28px] font-black leading-tight tabular-nums text-[var(--bb-gold)]">{best.before.toLocaleString("en-AU")}</span>
-                </span>
-              ) : null}
-            </div>
-          )}
-          <div className="flex min-h-[52px] items-center">
-            {paid !== null && paid > 0 && (
-              <span className={`${styles.reward} ${junior ? "text-3xl" : "text-xl"}`}>
-                <span className={`grid place-items-center rounded-full bg-[var(--bb-gold-ink)] text-[var(--bb-gold)] ${junior ? "h-12 w-12" : "h-9 w-9"}`}><Zap className={junior ? "h-7 w-7" : "h-5 w-5"} fill="currentColor" aria-hidden /></span>
-                +{paid} XP
-              </span>
-            )}
-          </div>
-          <div className="mt-1 flex w-full items-center gap-3">
-            <button type="button" onClick={onBack} className={`${styles.primary} relative flex flex-1 items-center justify-center gap-3 overflow-hidden rounded-[22px] font-black ${junior ? "min-h-[84px] text-[28px]" : "min-h-[68px] text-2xl"}`}>
-              Back to the lesson <ArrowRight className="h-7 w-7" strokeWidth={3} aria-hidden />
-              <span className={styles.autofill} style={{ animationDuration: `${AUTO_CONTINUE_SECONDS}s` }} aria-hidden />
-            </button>
-            <button type="button" onClick={onListen} className={`${styles.chip} !h-[60px] !w-[60px] !p-0`} aria-label="Listen"><Volume2 className="h-6 w-6" aria-hidden /></button>
-          </div>
-        </div>
       </div>
     </div>
   );

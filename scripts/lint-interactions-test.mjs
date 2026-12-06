@@ -116,30 +116,31 @@ for (const [file, task, wrongLabel, rightLabel] of [
 }
 
 {
-  const dom = domHarness({ '@/lib/brain-break-xp': { BRAIN_BREAK_XP_CAP: 10, awardBrainBreakXp: () => assert.fail('Sequence test must not call the XP transport') } });
-  const random = Math.random;
+  const dom = domHarness({ './finish.module.css': { default: {} } });
   try {
-    Math.random = () => 0;
-    const { CopyMeGame } = dom.load('components/lesson/BrainBreak.tsx', ['CopyMeGame']);
-    let wins = 0;
-    await dom.render(CopyMeGame, { villain: { glow: '#fff' }, onWin: () => wins++ });
-    const pads = dom.document.querySelectorAll('button');
-    await dom.pointerDown(pads[0]); assert.equal(wins, 0);
-    await dom.flushTimers();
-    await dom.pointerDown(pads[1]);
-    assert(dom.document.body.textContent.includes('Watch the pattern'));
-    await dom.flushTimers();
-    for (const length of [2, 3, 4]) {
-      for (let i = 0; i < length; i++) await dom.pointerDown(pads[0]);
-      if (length < 4) {
-        assert(dom.document.body.textContent.includes('Watch the pattern'));
-        await dom.flushTimers();
-      }
+    const { default: WinCard } = dom.load('components/brain-breaks/BrainBreakWinCard.tsx');
+    const icon = () => null;
+    let back = 0;
+    const base = { realmId: 'space', realmName: 'Starpath', icon, band: 'junior', scored: false, best: { before: null, isNew: false }, result: { effort: 1, title: 'Your jar is glowing!', line: 'You caught all ten fireflies.' }, autoContinueSeconds: 6, onBack: () => back++ };
+    const text = () => dom.document.body.textContent;
+    for (const paid of [null, 0]) {
+      await dom.render(WinCard, { ...base, paid });
+      assert(!text().includes('XP'), `No XP chip when the server paid ${paid}`);
     }
-    assert.equal(wins, 1);
-    await dom.pointerDown(pads[0]); assert.equal(wins, 1);
-    console.log('PASS: memory game replays mistakes, advances three rounds and completes once');
-  } finally { Math.random = random; await dom.close(); }
+    await dom.render(WinCard, { ...base, paid: 8 });
+    assert(text().includes('+8 XP'), 'The chip shows what the server paid');
+    assert(text().includes('BRAIN BREAK · STARPATH'));
+    assert(text().includes('Carries on by itself in 6 s'));
+    await dom.flushTimers();
+    assert(text().includes('Carries on by itself in 5 s'), 'The countdown ticks');
+    await dom.click([...dom.document.querySelectorAll('button')].find((b) => b.textContent.includes('Back to the lesson')));
+    assert.equal(back, 1);
+    await dom.render(WinCard, { ...base, band: 'senior', scored: true, paid: 0, autoContinueSeconds: null, best: { before: 900, isNew: true }, result: { ...base.result, score: 1240, stars: 2 } });
+    assert(text().includes('1,240') && text().includes('New best!'), 'Seniors see the score and a new best');
+    assert(!text().includes('Carries on by itself'), 'A held card waits for the button');
+    assert(dom.document.querySelector('[aria-label="2 of 3 stars"]'));
+    console.log('PASS: brain-break win card shows XP only when paid, counts down and goes back once');
+  } finally { await dom.close(); }
 }
 
 {

@@ -190,7 +190,7 @@ export default function GemTidy({ api }: { api: BreakApi }) {
   return (
     <div ref={wrap} className="absolute inset-0" style={{ touchAction: "none" }} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}>
       {/* Floor light */}
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[55%]" style={{ background: "radial-gradient(70% 80% at 50% 100%, rgb(var(--bb-accent-rgb) / 0.35), transparent 70%)" }} />
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[55%]" style={{ background: "radial-gradient(70% 80% at 50% 100%, rgb(var(--realm-rgb) / 0.35), transparent 70%)" }} />
       <div className="pointer-events-none absolute inset-0" style={{ background: "radial-gradient(40% 50% at 82% 62%, rgb(255 215 106 / 0.12), transparent 70%)" }} />
 
       {/* The chest */}

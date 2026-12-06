@@ -1,11 +1,10 @@
 /**
  * The charcoal night every canvas break sits in: a sky gradient, a soft glow in
- * the realm's colour,
- * twinkling stars and (optionally) rolling hills. The still parts are painted
+ * the realm's colour, twinkling stars and (optionally) rolling hills. The still parts are painted
  * once per size into an offscreen canvas; only the stars twinkle each frame.
  */
 import type { BreakTheme } from "../theme";
-import { drawGlow } from "./juice";
+import { drawGlow, withAlpha } from "./juice";
 
 type Star = { x: number; y: number; r: number; phase: number; speed: number };
 
@@ -24,16 +23,15 @@ export class NightSky {
     const g = canvas.getContext("2d")!;
     g.scale(0.5, 0.5);
     const sky = g.createLinearGradient(0, 0, 0, h);
-    const { night, accentRgb } = this.theme;
-    const rgba = (a: number) => `rgba(${accentRgb.replaceAll(" ", ",")},${a})`;
+    const { night, accent } = this.theme;
     sky.addColorStop(0, night.top);
     sky.addColorStop(0.55, night.mid);
     sky.addColorStop(1, night.bottom);
     g.fillStyle = sky;
     g.fillRect(0, 0, w, h);
     const aurora = g.createRadialGradient(w * 0.5, -h * 0.1, 0, w * 0.5, -h * 0.1, h * 0.9);
-    aurora.addColorStop(0, rgba(0.16 * (this.opts.aurora ?? 1)));
-    aurora.addColorStop(1, rgba(0));
+    aurora.addColorStop(0, withAlpha(accent, 0.16 * (this.opts.aurora ?? 1)));
+    aurora.addColorStop(1, withAlpha(accent, 0));
     g.fillStyle = aurora;
     g.fillRect(0, 0, w, h);
     if (this.opts.hills) {
@@ -47,14 +45,14 @@ export class NightSky {
         g.fill();
       };
       hill(0.74, 0.05, 2.2, "#24262c", 0.6);
-      hill(0.74, 0.05, 2.2, rgba(0.08), 0.6);
+      hill(0.74, 0.05, 2.2, withAlpha(accent, 0.08), 0.6);
       hill(0.84, 0.04, 3.1, "#1a1b20", 2.1);
       hill(0.93, 0.025, 4.3, "#111216", 4);
     }
     if (this.opts.floor) {
       const floor = g.createRadialGradient(w / 2, h * 1.05, 0, w / 2, h * 1.05, w * 0.6);
-      floor.addColorStop(0, rgba(0.2));
-      floor.addColorStop(1, rgba(0));
+      floor.addColorStop(0, withAlpha(accent, 0.2));
+      floor.addColorStop(1, withAlpha(accent, 0));
       g.fillStyle = floor;
       g.fillRect(0, 0, w, h);
     }

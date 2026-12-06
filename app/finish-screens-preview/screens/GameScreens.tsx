@@ -1,11 +1,11 @@
 "use client";
 
 import Image from "next/image";
-import { ArrowRight, Lightbulb, Shield, Sparkles } from "lucide-react";
+import { Lightbulb, Shield, Sparkles } from "lucide-react";
 import { GAME_STYLES, GameCard } from "@/components/chronorok/GameChrome";
 import BattleFinishCard from "@/components/world3d/battle/BattleFinishCard";
-import FinishCard from "@/components/finish/FinishCard";
-import { FinishActions, FinishKicker, FinishReward, FinishTitle } from "@/components/finish/FinishParts";
+import BrainBreakWinCard from "@/components/brain-breaks/BrainBreakWinCard";
+import { breakTheme } from "@/components/brain-breaks/theme";
 import { realmBackdrop } from "@/components/finish/realmBackdrop";
 import { realmFixture } from "./realmFixtures";
 import type { PreviewOptions } from "./types";
@@ -44,11 +44,11 @@ export function BattleScreen({ band, result, realm, replay }: PreviewOptions & {
   );
 }
 
-/** Brain break victory (auto-continues after 2.6 s). Today: a copy of BrainBreak's victory phase. */
+/** Brain break win. Today: a copy of the retired BrainBreak's victory phase. New: the real brain-break win card. */
 export function BrainBreakScreen({ v, band, realm, replay }: PreviewOptions & { replay: () => void }) {
-  const victory = band === "junior" ? "Confusion cleared — your mind is sharp again!" : "Distraction dodged — focus locked in!";
-  const tip = band === "junior" ? "When it feels confusing, take it one step at a time." : "Put away what distracts you before you start.";
   if (v === "today") {
+    const victory = band === "junior" ? "Confusion cleared — your mind is sharp again!" : "Distraction dodged — focus locked in!";
+    const tip = band === "junior" ? "When it feels confusing, take it one step at a time." : "Put away what distracts you before you start.";
     return (
       <div className="fixed inset-0 overflow-hidden bg-[#0b0718] text-white">
         <div className="absolute left-1/2 top-1/2 h-[300px] w-[300px] -translate-x-1/2 -translate-y-1/2 rounded-full" style={{ background: "radial-gradient(circle, rgba(167,139,250,0.6) 0%, transparent 70%)" }} />
@@ -63,16 +63,13 @@ export function BrainBreakScreen({ v, band, realm, replay }: PreviewOptions & { 
       </div>
     );
   }
+  const theme = breakTheme(realm);
+  const result = band === "junior"
+    ? { effort: 1, title: "Your jar is glowing!", line: "You caught all ten fireflies." }
+    : { effort: 1, score: 1240, stars: 3, title: "Fog smashed!", line: "You blocked 42 wisps. Best combo: 5." };
   return (
     <Scene src={realmBackdrop(realm) ?? "/images/number-nexus-home-bg-y4-v2.jpg"} tint="rgba(18,8,39,.6)">
-      <FinishCard tone="win" accent={realm}>
-        <FinishKicker>BRAIN BREAK</FinishKicker>
-        <FinishTitle size="lg">Defeated!</FinishTitle>
-        <p className="text-xl font-bold text-white">{victory}</p>
-        <FinishReward amount={10} delay={0.7} size={band === "junior" ? "lg" : "md"} />
-        <div className="flex items-start gap-2 rounded-2xl border border-white/15 bg-white/5 px-4 py-3 text-left font-bold text-[var(--ink)]"><Lightbulb className="mt-0.5 h-5 w-5 shrink-0 text-[#ffd76a]" />{tip}</div>
-        <FinishActions band={band} delay={0.9} primary={{ label: "Back to the lesson", detail: "Carries on by itself in 3 s", onClick: replay, icon: ArrowRight }} />
-      </FinishCard>
+      <BrainBreakWinCard realmId={theme.realmId} realmName={theme.realmName} icon={band === "junior" ? Sparkles : Shield} band={band} result={result} scored={band === "senior"} best={{ before: 980, isNew: band === "senior" }} paid={10} autoContinueSeconds={null} onBack={replay} />
     </Scene>
   );
 }
