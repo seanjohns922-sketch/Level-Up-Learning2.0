@@ -243,6 +243,7 @@
 /* ── In-game card ── */
 .cardBackdrop { background: radial-gradient(ellipse at 50% 45%, rgb(var(--veil-mid-rgb) / 0.35), rgb(var(--veil-bot-rgb) / 0.8)); animation: fadeIn 0.35s ease-out both; }
 .card {
+  color: #fff;
   background: linear-gradient(180deg, rgb(var(--card-top-rgb) / 0.96), rgb(var(--card-bot-rgb) / 0.97));
   border: 1.5px solid rgb(var(--line-rgb) / 0.3);
   box-shadow: 0 0 0 1px rgb(0 0 0 / 0.3), 0 0 60px rgb(var(--floor-rgb) / 0.35), 0 30px 70px rgb(0 0 0 / 0.55), inset 0 1px 0 rgb(255 255 255 / 0.14);

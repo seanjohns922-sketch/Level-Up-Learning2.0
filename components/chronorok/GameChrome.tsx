@@ -3,6 +3,8 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 import { ArrowLeft, ArrowRight, Flag, LayoutGrid, Lock, Play, RotateCcw, Star, Volume2, VolumeX } from "lucide-react";
+import FinishCard from "@/components/finish/FinishCard";
+import { FinishActions, FinishKicker, FinishStars, FinishTitle, type FinishAction } from "@/components/finish/FinishParts";
 import { cheerCompanion, submitGameBest, type ChronorokGame } from "@/lib/chronorok-cards";
 import { chronoSounds, chronoSoundsOn, setChronoMuted, subscribeChronoMute, unlockChronoSounds } from "@/lib/audio/chronorok-sfx";
 
@@ -70,56 +72,46 @@ const ICONS = { retry: RotateCcw, next: ArrowRight, play: Play, levels: LayoutGr
 
 /** How the card feels: a start card, a win, a new best (gold, confetti, fanfare) or a loss (kind). */
 export type CardTone = "ready" | "win" | "best" | "lose";
-const TONE_COLOUR: Record<CardTone, string> = { ready: "#c4b5fd", win: "#86efac", best: "#ffd76a", lose: "#ffb0c8" };
+const FINISH_TONE = { ready: "calm", win: "win", best: "best", lose: "notyet" } as const;
 
-const CONFETTI = ["#ffd76a", "#c4b5fd", "#7ff0ff", "#ff9ad5", "#86efac", "#ffffff"];
+/** The start and results card, in the shared finish look (Chronorok's gold). `delay` (ms) lets the moment
+ *  before it land (a crash, the finish line): the card can't be seen or tapped until then. `stars` (0–3)
+ *  land one by one with a ping each. */
+export function GameCard({ delay = 0, ...card }: { tone: CardTone; kicker: string; title: string; body?: ReactNode; stars?: number; actions: CardAction[]; delay?: number; backHref?: string }) {
+  const [shown, setShown] = useState(delay === 0);
+  useEffect(() => {
+    if (shown) return;
+    const timer = window.setTimeout(() => setShown(true), delay);
+    return () => window.clearTimeout(timer);
+  }, [delay, shown]);
+  return shown ? <ShownGameCard {...card} /> : null;
+}
 
-/** The start and results card. `delay` (ms) lets the moment before it land (a crash, the finish line):
- *  the card can't be seen or tapped until then. `stars` (0–3) land one by one with a ping each. */
-export function GameCard({ tone, kicker, title, body, stars, actions, delay = 0, backHref }: { tone: CardTone; kicker: string; title: string; body?: ReactNode; stars?: number; actions: CardAction[]; delay?: number; backHref?: string }) {
+function ShownGameCard({ tone, kicker, title, body, stars, actions, backHref }: { tone: CardTone; kicker: string; title: string; body?: ReactNode; stars?: number; actions: CardAction[]; backHref?: string }) {
   const router = useRouter();
-  const colour = TONE_COLOUR[tone];
-  const seconds = delay / 1000;
   // The card's sounds, scheduled on the audio clock to land with its animations.
   useEffect(() => {
-    if (stars) chronoSounds.stars(stars, seconds + 0.45, 0.2);
+    if (stars) chronoSounds.stars(stars, 0.45, 0.2);
     // A new best's fanfare follows the stars, if there are any.
-    if (tone === "best") chronoSounds.newBest(seconds + (stars ? 0.55 + stars * 0.2 : 0.15));
-  }, [tone, stars, seconds]);
-  const all: CardAction[] = backHref ? [...actions, { label: "BACK TO CHRONOROK", onClick: () => router.push(backHref) }] : actions;
+    if (tone === "best") chronoSounds.newBest(stars ? 0.55 + stars * 0.2 : 0.15);
+  }, [tone, stars]);
+  const toFinish = (action: CardAction): FinishAction => ({
+    label: action.label,
+    hint: action.hint,
+    icon: action.icon ? ICONS[action.icon] : undefined,
+    onClick: () => { chronoSounds.tap(); action.onClick(); },
+  });
+  const primary = actions.find((action) => action.primary) ?? actions[0];
+  const rest = actions.filter((action) => action !== primary).map(toFinish);
+  const back: FinishAction[] = backHref ? [{ label: "Back to Chronorok", onClick: () => { chronoSounds.tap(); router.push(backHref); } }] : [];
   return (
-    <div className="chronoCardBackdrop absolute inset-0 z-20 grid place-items-center p-6" style={{ animationDelay: `${delay}ms` }}>
-      <div className={`chronoGlass chronoCard relative w-[min(480px,92vw)] rounded-[28px] px-7 pb-7 pt-8 text-center ${tone === "best" ? "chronoCardBest" : ""}`} style={{ animationDelay: `${delay}ms`, ["--tone" as string]: colour }}>
-        {tone === "best" ? (
-          <div className="pointer-events-none absolute inset-0 overflow-hidden rounded-[28px]" aria-hidden="true">
-            {Array.from({ length: 22 }, (_, i) => (
-              <i key={i} className="chronoConfetti" style={{ left: `${(i * 37) % 100}%`, background: CONFETTI[i % CONFETTI.length], animationDelay: `${delay + 200 + ((i * 53) % 600)}ms`, ["--drift" as string]: `${((i * 29) % 60) - 30}px`, ["--spin" as string]: `${(i % 2 ? 1 : -1) * (240 + i * 20)}deg` }} />
-            ))}
-          </div>
-        ) : null}
-        <p className="chronoKicker font-display text-xs font-black tracking-[0.24em]" style={{ color: colour, animationDelay: `${delay + 80}ms` }}>{kicker}</p>
-        <h1 className="chronoTitle chronoCardTitle mt-1 text-4xl sm:text-5xl" style={{ animationDelay: `${delay + 140}ms` }}>{title}</h1>
-        {stars !== undefined ? (
-          <div className="mt-3 flex justify-center gap-2" role="img" aria-label={`${stars} of 3 stars`}>
-            {[0, 1, 2].map((n) => (
-              <Star key={n} className={`h-11 w-11 ${n < stars ? "chronoStarOn" : "chronoStarOff"}`} style={{ animationDelay: `${delay + 450 + n * 200}ms` }} fill={n < stars ? "#ffd76a" : "transparent"} color={n < stars ? "#ffd76a" : "rgba(255,255,255,.35)"} strokeWidth={1.6} />
-            ))}
-          </div>
-        ) : null}
-        {body ? <div className="chronoRise mt-2 font-bold text-[#f1ebff]" style={{ animationDelay: `${delay + 220}ms` }}>{body}</div> : null}
-        <div className="mt-6 flex flex-wrap justify-center gap-2">
-          {all.map((action, i) => {
-            const Icon = action.icon ? ICONS[action.icon] : null;
-            return (
-              <button key={action.label} type="button" onClick={() => { chronoSounds.tap(); action.onClick(); }} style={{ animationDelay: `${delay + 300 + i * 60}ms` }}
-                className={`chronoRise chronoPress inline-flex items-center gap-2 rounded-full font-display font-black ${action.primary ? "chronoPrimary h-14 px-8 text-[15px]" : "chronoGlass h-12 px-5 text-sm"}`}>
-                {Icon ? <Icon className="h-4 w-4" /> : null}{action.label}{action.hint ? <kbd className="ml-1">{action.hint}</kbd> : null}
-              </button>
-            );
-          })}
-        </div>
-      </div>
-    </div>
+    <FinishCard tone={FINISH_TONE[tone]} accent="chronorok">
+      <FinishKicker>{kicker}</FinishKicker>
+      <FinishTitle size="md">{title}</FinishTitle>
+      {stars !== undefined ? <FinishStars earned={stars} size={52} delay={0.45} /> : null}
+      {body ? <div className="font-bold text-[var(--ink)]">{body}</div> : null}
+      {primary ? <FinishActions delay={0.3} primary={toFinish(primary)} secondary={[...rest, ...back]} /> : null}
+    </FinishCard>
   );
 }
 
@@ -167,25 +159,11 @@ export const GAME_STYLES = `
   .chronoGame .chronoBump{animation:chronoBump .35s cubic-bezier(.3,1.6,.5,1)}
   @keyframes chronoBump{0%{transform:scale(1.28)}100%{transform:scale(1)}}
 
-  .chronoGame .chronoCardBackdrop{background:radial-gradient(ellipse at 50% 45%,rgba(40,16,80,.35),rgba(6,2,16,.72));animation:chronoFadeIn .35s ease-out both}
-  .chronoGame .chronoCard{box-shadow:0 0 0 1px color-mix(in srgb,var(--tone) 45%,transparent),0 0 40px color-mix(in srgb,var(--tone) 22%,transparent),0 24px 60px rgba(0,0,0,.5);animation:chronoCardIn .55s cubic-bezier(.2,1.25,.35,1) both}
-  .chronoGame .chronoCardBest{border-color:#ffd76a}
-  .chronoGame .chronoKicker{animation:chronoKicker .6s cubic-bezier(.2,.9,.3,1) both}
-  .chronoGame .chronoCardTitle{animation:chronoTitleIn .55s cubic-bezier(.2,1.5,.4,1) both}
   .chronoGame .chronoRise{animation:chronoRise .45s cubic-bezier(.2,.9,.3,1) both}
-  .chronoGame .chronoStarOn{animation:chronoStar .5s cubic-bezier(.2,1.7,.4,1) both;filter:drop-shadow(0 0 10px rgba(255,215,106,.8))}
-  .chronoGame .chronoStarOff{animation:chronoRise .4s ease-out both}
-  .chronoGame .chronoConfetti{position:absolute;top:-14px;width:8px;height:14px;border-radius:2px;opacity:0;animation:chronoConfetti 1.9s cubic-bezier(.25,.6,.4,1) both}
   @keyframes chronoFadeIn{from{opacity:0;visibility:hidden}to{opacity:1;visibility:visible}}
-  @keyframes chronoCardIn{0%{opacity:0;visibility:hidden;transform:translateY(40px) scale(.86)}100%{opacity:1;visibility:visible;transform:none}}
-  @keyframes chronoKicker{0%{opacity:0;letter-spacing:.6em}100%{opacity:1;letter-spacing:.24em}}
-  @keyframes chronoTitleIn{0%{opacity:0;transform:scale(.6)}100%{opacity:1;transform:none}}
   @keyframes chronoRise{0%{opacity:0;transform:translateY(12px)}100%{opacity:1;transform:none}}
-  @keyframes chronoStar{0%{opacity:0;transform:scale(0) rotate(-120deg)}100%{opacity:1;transform:none}}
-  @keyframes chronoConfetti{0%{opacity:1;transform:translate(0,0) rotate(0)}100%{opacity:0;transform:translate(var(--drift),380px) rotate(var(--spin))}}
   @media (prefers-reduced-motion:reduce){
-    .chronoGame .chronoCard,.chronoGame .chronoCardTitle,.chronoGame .chronoRise,.chronoGame .chronoStarOn,.chronoGame .chronoStarOff,.chronoGame .chronoKicker{animation-name:chronoFadeIn}
-    .chronoGame .chronoConfetti{display:none}
+    .chronoGame .chronoRise{animation-name:chronoFadeIn}
     .chronoGame .chronoBump{animation:none}
     .chronoGame .chronoPress:not(:disabled):hover,.chronoGame .chronoPress:not(:disabled):active{transform:none}
   }

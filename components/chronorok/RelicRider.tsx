@@ -373,15 +373,15 @@ export default function RelicRider({ backHref }: { backHref: string }) {
             <GameCard key={runId} tone={result.newBest ? "best" : "win"} kicker={result.newBest ? "NEW BEST!" : "FINISHED"} title={`${result.time.toFixed(1)} s`} stars={riderStars(result.time, track.par)} delay={1100} backHref={backHref}
               body={<p>{trackLabel(index)} · 3 stars under {track.par.toFixed(1)} s</p>}
               actions={[
-                ...(index + 1 < RIDER_TRACKS.length ? [{ label: "NEXT TRACK", icon: "next" as const, primary: true, hint: "Space", onClick: () => start(index + 1) }] : []),
-                { label: "RETRY", icon: "retry", hint: "R", primary: index + 1 >= RIDER_TRACKS.length, onClick: () => start(index) },
-                { label: "TRACKS", icon: "levels", onClick: () => setIndex(null) },
+                ...(index + 1 < RIDER_TRACKS.length ? [{ label: "Next track", icon: "next" as const, primary: true, hint: "Space", onClick: () => start(index + 1) }] : []),
+                { label: "Retry", icon: "retry", hint: "R", primary: index + 1 >= RIDER_TRACKS.length, onClick: () => start(index) },
+                { label: "Tracks", icon: "levels", onClick: () => setIndex(null) },
               ]} />
           ) : null}
           {result?.kind === "crash" ? (
             <GameCard key={runId} tone="lose" kicker="WIPEOUT!" title="Land on your wheels!" delay={850} backHref={backHref}
               body={<p>Lean to keep the bike level as you land.</p>}
-              actions={[{ label: "RETRY", icon: "retry", hint: "R", primary: true, onClick: () => start(index) }, { label: "TRACKS", icon: "levels", onClick: () => setIndex(null) }]} />
+              actions={[{ label: "Retry", icon: "retry", hint: "R", primary: true, onClick: () => start(index) }, { label: "Tracks", icon: "levels", onClick: () => setIndex(null) }]} />
           ) : null}
         </>
       ) : (

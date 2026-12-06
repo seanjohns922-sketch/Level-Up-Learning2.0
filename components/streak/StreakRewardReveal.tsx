@@ -2,9 +2,10 @@
 
 import { useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
-import { ShieldCheck } from "lucide-react";
+import { ShieldCheck, ShoppingBag } from "lucide-react";
+import FinishCard from "@/components/finish/FinishCard";
+import { FinishActions, FinishKicker, FinishReward, FinishTitle } from "@/components/finish/FinishParts";
 import { StreakFlame } from "@/components/streak/StreakParts";
-import ReadAloudBtn from "@/components/ReadAloudBtn";
 import { getCrystalReveal, subscribeCrystalReveal } from "@/lib/chrono-crystals";
 import { getRevealQueue, subscribeReveal } from "@/lib/gem-reveal";
 import { dismissStreakReward, getStreakReward, subscribeLearningStreak } from "@/lib/learning-streak";
@@ -24,33 +25,39 @@ export default function StreakRewardReveal() {
   const shieldEarned = award.day % 5 === 0;
   const spoken = `${award.day}-day streak! You earned ${award.xp} X P.${shieldEarned ? " You also earned a streak shield." : ""}${streak.nextDay ? ` Next reward on day ${streak.nextDay}.` : ""}`;
 
+  // The big button keeps the child learning; spending XP is the quiet choice.
   return (
-    <div className="fixed inset-0 z-[2147483000] grid place-items-center bg-black/55 p-4" role="dialog" aria-modal="true" aria-labelledby="streak-reward-title">
-      <div className="w-full max-w-sm rounded-3xl bg-[radial-gradient(90%_60%_at_50%_30%,#6a3410_0%,#2a160a_60%,#140c06_100%)] p-6 text-center text-white shadow-2xl">
-        <div className="flex justify-end"><ReadAloudBtn text={spoken} /></div>
-        <span className="mx-auto grid h-28 w-28 place-items-center rounded-[32px] bg-gradient-to-b from-orange-400 to-orange-600 text-orange-50 shadow-[0_0_0_10px_rgba(255,154,60,.18)]">
+    <div className="fixed inset-0 z-[2147483000]" role="dialog" aria-modal="true" aria-label={`${award.day}-day streak`}>
+      <FinishCard tone="best" accent={null} speech={spoken}>
+        <span className="grid h-28 w-28 place-items-center rounded-[34px] bg-gradient-to-b from-[#ffb057] to-[#f0610a] text-orange-50 shadow-[0_0_0_10px_rgb(255_154_60/0.18),0_0_50px_rgb(255_140_40/0.55),inset_0_3px_0_rgb(255_255_255/0.4)]">
           <StreakFlame className="h-16 w-16" />
         </span>
-        <h2 id="streak-reward-title" className="mt-5 text-4xl font-black leading-none">{award.day}-day streak!</h2>
-        <p className="mt-2 text-5xl font-black text-amber-300">+{award.xp.toLocaleString()} XP</p>
-        <p className="mx-auto mt-3 max-w-xs text-sm font-bold text-white/80">You kept coming back to learn. That’s how explorers get strong at maths.</p>
-        {shieldEarned ? (
-          <p className="mt-4 flex items-center gap-3 rounded-2xl border border-sky-400/40 bg-sky-950/60 px-4 py-3 text-left text-sm font-bold">
-            <ShieldCheck className="h-8 w-8 shrink-0 text-sky-300" aria-hidden="true" />
-            <span>You earned a streak shield. If you miss a day, it saves your streak.</span>
-          </p>
+        <FinishKicker>LEARNING STREAK</FinishKicker>
+        <FinishTitle size="lg">{award.day}-day streak!</FinishTitle>
+        <FinishReward amount={award.xp} size="lg" delay={0.6} />
+        <p className="max-w-xs text-sm font-bold text-[var(--ink)]">You kept coming back to learn. That’s how explorers get strong at maths.</p>
+        {shieldEarned || streak.nextDay ? (
+          <div className={`grid w-full gap-2.5 text-left ${shieldEarned && streak.nextDay ? "grid-cols-2" : ""}`}>
+            {shieldEarned ? (
+              <p className="flex items-center gap-2.5 rounded-2xl border border-sky-300/35 bg-sky-400/10 px-3.5 py-3 text-sm font-bold">
+                <ShieldCheck className="h-7 w-7 shrink-0 text-sky-300" aria-hidden="true" />
+                <span>Streak shield: if you miss a day, it saves your streak.</span>
+              </p>
+            ) : null}
+            {streak.nextDay ? (
+              <p className="rounded-2xl border border-white/15 bg-white/5 px-3.5 py-3 text-sm font-bold">
+                <span className="block text-[var(--ink-dim)]">Next reward</span>
+                Day {streak.nextDay} · +{streak.nextXp.toLocaleString("en-AU")} XP
+              </p>
+            ) : null}
+          </div>
         ) : null}
-        {streak.nextDay ? (
-          <p className="mt-3 flex justify-between rounded-xl bg-black/30 px-4 py-2 text-sm font-bold">
-            <span className="text-white/70">Next reward</span>
-            <span>Day {streak.nextDay} · +{streak.nextXp.toLocaleString()} XP</span>
-          </p>
-        ) : null}
-        <div className="mt-5 grid gap-2">
-          <button type="button" onClick={() => { dismissStreakReward(); router.push("/marketplace"); }} className="min-h-12 rounded-2xl bg-amber-300 font-black text-amber-950">Spend my XP</button>
-          <button type="button" onClick={dismissStreakReward} className="min-h-12 rounded-2xl border border-white/30 font-bold">Keep learning</button>
-        </div>
-      </div>
+        <FinishActions
+          delay={0.9}
+          primary={{ label: "Keep learning", onClick: dismissStreakReward }}
+          secondary={[{ label: "Spend my XP", icon: ShoppingBag, onClick: () => { dismissStreakReward(); router.push("/marketplace"); } }]}
+        />
+      </FinishCard>
     </div>
   );
 }

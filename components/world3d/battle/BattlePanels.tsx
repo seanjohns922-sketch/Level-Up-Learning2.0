@@ -122,7 +122,7 @@ export function BattlesPanel({ studentId, demo, friends, online, start: opening,
       </>}
 
       {waitingOn.length ? <><span style={label}>WAITING FOR FRIENDS</span>{waitingOn.map((b) => <div key={b.id} style={{ fontSize: 14, opacity: .85 }}>{b.friendName} · {realmName(b.realm)} · you got {b.myScore}</div>)}</> : null}
-      {results.length ? <><span style={label}>RECENT BATTLES</span>{results.map((b) => <div key={b.id} style={{ fontSize: 14, fontWeight: 700 }}>{b.won ? "🏆 Won" : b.draw ? "🤝 Draw" : "Lost"} vs {b.friendName} · {b.myScore}–{b.friendScore}</div>)}</> : null}
+      {results.length ? <><span style={label}>RECENT BATTLES</span>{results.map((b) => <div key={b.id} style={{ fontSize: 14, fontWeight: 700 }}>{b.won ? "Won" : b.draw ? "Draw" : "Lost"} vs {b.friendName} · {b.myScore}–{b.friendScore}</div>)}</> : null}
       {message ? <p role="status" style={{ margin: 0, fontSize: 14, fontWeight: 700 }}>{message}</p> : null}
     </div>
   );

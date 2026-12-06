@@ -3,9 +3,11 @@
 // parent's read-only card. The server decides and pays everything (lib/xp-quests.ts).
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
-import { Check, ChevronDown, ChevronUp, Target } from "lucide-react";
+import { Check, ChevronDown, ChevronUp, ShoppingBag, Target } from "lucide-react";
+import FinishCard from "@/components/finish/FinishCard";
+import { FinishActions, FinishKicker, FinishReward, FinishTitle } from "@/components/finish/FinishParts";
 import ReadAloudBtn from "@/components/ReadAloudBtn";
-import { GOLD, GREEN, HEADING, LILAC, VIOLET, panelStyle, pill, stopHub } from "@/components/world3d/friends/FriendBits";
+import { GOLD, GREEN, HEADING, VIOLET, panelStyle, pill, stopHub } from "@/components/world3d/friends/FriendBits";
 import { getCrystalReveal, subscribeCrystalReveal } from "@/lib/chrono-crystals";
 import { getRevealQueue, subscribeReveal } from "@/lib/gem-reveal";
 import { getStreakReward, subscribeLearningStreak } from "@/lib/learning-streak";
@@ -94,11 +96,11 @@ export function HubQuestCard() {
 
 function awardText(award: XpAward): { title: string; line: string; tag?: string } {
   switch (award.kind) {
-    case "quest": return { title: "QUEST DONE!", line: questTitle(award.quest) };
-    case "accuracy": return award.perfect ? { title: "SHARP!", line: "Every answer right first go" } : { title: "GREAT ACCURACY!", line: "80% or more right first go" };
-    case "quests_all": return { title: "ALL QUESTS DONE!", line: "New quests tomorrow." };
-    case "week": return { tag: realmName(award.realm).toUpperCase(), title: `WEEK ${award.week} CLEARED!`, line: `Every lesson in Week ${award.week} done. On to the next week!` };
-    case "level": return { tag: realmName(award.realm).toUpperCase(), title: `${levelName(award.level).toUpperCase()} CLEARED!`, line: "That's a whole level. Time to spend it!" };
+    case "quest": return { title: "Quest done!", line: questTitle(award.quest) };
+    case "accuracy": return award.perfect ? { title: "Sharp!", line: "Every answer right first go" } : { title: "Great accuracy!", line: "80% or more right first go" };
+    case "quests_all": return { title: "All quests done!", line: "New quests tomorrow." };
+    case "week": return { tag: realmName(award.realm).toUpperCase(), title: `Week ${award.week} cleared!`, line: `Every lesson in Week ${award.week} done. On to the next week!` };
+    case "level": return { tag: realmName(award.realm).toUpperCase(), title: `${levelName(award.level)} cleared!`, line: "That's a whole level. Brilliant work!" };
   }
 }
 
@@ -128,7 +130,7 @@ export function XpRewardReveal() {
       <div role="status" aria-live="polite" onClick={dismissXpAward} style={{ ...panelStyle, position: "fixed", left: "50%", transform: "translateX(-50%)", top: "max(16px, env(safe-area-inset-top))", zIndex: 2147482990, width: "min(400px, calc(100vw - 32px))", boxSizing: "border-box", padding: "12px 14px", display: "flex", alignItems: "center", gap: 12, borderColor: GREEN, borderRadius: 20, cursor: "pointer" }}>
         <span aria-hidden="true" style={{ width: 36, height: 36, flex: "none", borderRadius: 99, background: GREEN, color: "#103a17", display: "grid", placeItems: "center" }}><Check size={20} strokeWidth={3.5} /></span>
         <span style={{ flex: 1, minWidth: 0 }}>
-          <span style={{ display: "block", fontFamily: HEADING, fontWeight: 900, fontSize: 15, letterSpacing: ".04em" }}>{text.title}</span>
+          <span style={{ display: "block", fontFamily: HEADING, fontWeight: 900, fontSize: 15, letterSpacing: ".04em", textTransform: "uppercase" }}>{text.title}</span>
           <span style={{ display: "block", fontSize: 13, fontWeight: 700, opacity: .85 }}>{text.line}</span>
         </span>
         <span style={{ fontFamily: HEADING, fontWeight: 900, fontSize: 20, color: GOLD }}>+{award.xp}</span>
@@ -138,28 +140,22 @@ export function XpRewardReveal() {
 
   const big = award.kind === "level";
   const spoken = `${text.tag ? `${text.tag}. ` : ""}${text.title} You earned ${award.xp} X P. ${text.line}`;
+  // The big button always keeps the child learning; spending XP is the quiet choice.
   return (
-    <div role="dialog" aria-modal="true" aria-labelledby="xp-reward-title" style={{ position: "fixed", inset: 0, zIndex: 2147482990, display: "grid", placeItems: "center", background: "rgba(8,5,18,.62)", padding: 16 }}>
-      <div style={{ ...panelStyle, width: "min(380px, 100%)", boxSizing: "border-box", padding: 24, display: "flex", flexDirection: "column", alignItems: "center", gap: 10, textAlign: "center", borderColor: big ? GOLD : award.kind === "week" ? "#4ad7ff" : GOLD, position: "relative", overflow: "hidden" }}>
-        <Confetti />
-        <div style={{ alignSelf: "flex-end" }}><ReadAloudBtn text={spoken} /></div>
-        {text.tag ? <span style={{ fontFamily: HEADING, fontWeight: 900, fontSize: 13, letterSpacing: ".1em", color: big ? GREEN : "#4ad7ff" }}>{text.tag}</span> : null}
-        <h2 id="xp-reward-title" style={{ margin: 0, fontFamily: HEADING, fontWeight: 900, fontSize: big ? 26 : 22, letterSpacing: ".03em" }}>{text.title}</h2>
-        <p style={{ margin: 0, fontFamily: HEADING, fontWeight: 900, fontSize: big ? 56 : 44, color: GOLD, textShadow: "0 4px 0 rgba(0,0,0,.3)", fontVariantNumeric: "tabular-nums" }}>+{award.xp.toLocaleString()}</p>
-        <p style={{ margin: 0, fontSize: 14, fontWeight: 700, opacity: .85 }}>{text.line}</p>
-        <div style={{ display: "grid", gap: 8, width: "100%", marginTop: 8 }}>
-          {big ? <button type="button" onClick={() => { dismissXpAward(); router.push("/marketplace"); }} style={pill(GOLD, "#3a2a00")}>TO THE SHOP</button> : null}
-          <button type="button" onClick={dismissXpAward} style={big ? pill("rgba(255,255,255,.12)") : pill(VIOLET)}>{big ? "KEEP LEARNING" : "NICE!"}</button>
-        </div>
-      </div>
+    <div role="dialog" aria-modal="true" aria-label={text.title} className="fixed inset-0 z-[2147482990]">
+      <FinishCard tone="best" accent={"realm" in award ? award.realm : null} speech={spoken}>
+        {text.tag ? <FinishKicker>{text.tag}</FinishKicker> : null}
+        <FinishTitle size={big ? "lg" : "md"}>{text.title}</FinishTitle>
+        <FinishReward amount={award.xp} size="lg" delay={0.5} />
+        <p className="text-lg font-bold text-[var(--ink)]">{text.line}</p>
+        <FinishActions
+          delay={0.8}
+          primary={{ label: "Keep learning", onClick: dismissXpAward }}
+          secondary={big ? [{ label: "Spend my XP", icon: ShoppingBag, onClick: () => { dismissXpAward(); router.push("/marketplace"); } }] : []}
+        />
+      </FinishCard>
     </div>
   );
-}
-
-// Round the edges only, behind the words.
-const CONFETTI = [[5, 6, GOLD, 20], [78, 3, GREEN, -30], [93, 88, VIOLET, 50], [3, 92, "#4ad7ff", -15], [48, 2, "#ff7ab8", 65], [2, 48, LILAC, 35], [95, 50, GOLD, -40]] as const;
-function Confetti() {
-  return <>{CONFETTI.map(([x, y, colour, turn]) => <span key={`${x}${y}`} aria-hidden="true" style={{ position: "absolute", zIndex: 0, left: `${x}%`, top: `${y}%`, width: 10, height: 16, borderRadius: 3, background: colour, transform: `rotate(${turn}deg)` }} />)}</>;
 }
 
 /** The parent's read-only card: today's quests for their child. Adult styling (black, white, lime). */

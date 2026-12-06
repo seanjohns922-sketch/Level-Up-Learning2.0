@@ -308,10 +308,10 @@ export default function RuneBlocks({ backHref }: { backHref: string }) {
               body={<p>{moves} rolls · best possible {par}</p>}
               actions={[
                 levelIndex + 1 < RUNE_LEVELS.length
-                  ? { label: "NEXT LEVEL", icon: "next", primary: true, hint: "Space", onClick: () => startLevel(levelIndex + 1) }
-                  : { label: "ALL LEVELS DONE!", icon: "levels", primary: true, onClick: () => setLevelIndex(null) },
-                { label: "TRY AGAIN", icon: "retry", hint: "R", onClick: restart },
-                { label: "LEVELS", icon: "levels", onClick: () => setLevelIndex(null) },
+                  ? { label: "Next level", icon: "next", primary: true, hint: "Space", onClick: () => startLevel(levelIndex + 1) }
+                  : { label: "All levels done!", icon: "levels", primary: true, onClick: () => setLevelIndex(null) },
+                { label: "Try again", icon: "retry", hint: "R", onClick: restart },
+                { label: "Levels", icon: "levels", onClick: () => setLevelIndex(null) },
               ]} />
           ) : null}
         </>

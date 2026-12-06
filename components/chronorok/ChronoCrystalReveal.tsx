@@ -3,6 +3,10 @@
 import { useEffect, useId, useState, useSyncExternalStore, type CSSProperties } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
+import ReadAloudBtn from "@/components/ReadAloudBtn";
+import { reliqRealmColor } from "@/components/brand/ReliqRealmLogo";
+import { FinishActions } from "@/components/finish/FinishParts";
+import { finishThemeVars } from "@/components/finish/finishTheme";
 import { CHRONOROKS, CRYSTALS_TO_AWAKEN } from "@/lib/chronorok";
 import { dismissCrystalReveal, getCrystalReveal, subscribeCrystalReveal } from "@/lib/chrono-crystals";
 import { getRevealQueue, subscribeReveal } from "@/lib/gem-reveal";
@@ -134,12 +138,20 @@ function RevealMoment({ showing }: { showing: CrystalReveal }) {
         <div className="chronoCrystalBar"><i style={barStyle} /></div>
         <p className="chronoCrystalLine">{line}</p>
         {big && revealed ? (
-          <div className="chronoCrystalActions">
-            {showing.milestone === "open" || showing.milestone === "awaken" ? (
-              <button type="button" onClick={() => { dismissCrystalReveal(); router.push(awakened ? "/legends/chronorok" : "/world/chronorok"); }}>GO TO CHRONOROK</button>
-            ) : null}
-            <button type="button" className="isQuiet" onClick={() => dismissCrystalReveal()}>NICE!</button>
-          </div>
+          <>
+            <ReadAloudBtn text={`${headline} ${line}`} size="md" label="Listen" className="relative mt-3 !border-white/25 !bg-white/10 !text-white hover:!bg-white/20" />
+            <div className="chronoCrystalActions" style={finishThemeVars(reliqRealmColor("chronorok"))}>
+              <FinishActions
+                delay={0}
+                primary={showing.milestone === "open" || showing.milestone === "awaken"
+                  ? { label: "Go to Chronorok", detail: awakened ? "See your new RELIQ card" : "Play the games", onClick: () => { dismissCrystalReveal(); router.push(awakened ? "/legends/chronorok" : "/world/chronorok"); } }
+                  : { label: "Keep learning", onClick: () => dismissCrystalReveal() }}
+              />
+              {showing.milestone === "open" || showing.milestone === "awaken" ? (
+                <button type="button" onClick={() => dismissCrystalReveal()} className="mt-3 text-[15px] font-bold text-[var(--ink-dim)] underline-offset-4 hover:text-white hover:underline">Not now</button>
+              ) : null}
+            </div>
+          </>
         ) : null}
       </div>
       <style>{`
@@ -182,9 +194,7 @@ function RevealMoment({ showing }: { showing: CrystalReveal }) {
         .isRevealed .chronoCrystalBar i{animation:ccFill .9s .15s ease-out both}
         .isCharging .chronoCrystalBar i{width:var(--from)!important}
         .chronoCrystalLine{position:relative;margin:0;font-weight:700;font-size:15px;color:#f3ead9}
-        .chronoCrystalActions{position:relative;display:flex;gap:10px;justify-content:center;margin-top:16px;animation:ccFade .4s .3s ease-out both}
-        .chronoCrystalActions button{height:48px;padding:0 22px;border-radius:999px;border:0;background:#fff;color:#16121f;font:900 14px var(--font-display);cursor:pointer}
-        .chronoCrystalActions .isQuiet{background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,230,180,.3)}
+        .chronoCrystalActions{position:relative;margin-top:14px;animation:ccFade .4s .3s ease-out both}
         @keyframes ccFade{from{opacity:0}to{opacity:1}}
         @keyframes ccPop{from{opacity:0;transform:translateY(24px) scale(.85)}to{opacity:1;transform:none}}
         @keyframes ccBurst{0%{opacity:0;transform:scale(.3) rotate(-120deg)}60%{opacity:1;transform:scale(1.18) rotate(8deg)}100%{transform:none}}

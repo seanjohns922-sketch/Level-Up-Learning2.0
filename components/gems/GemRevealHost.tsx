@@ -2,6 +2,10 @@
 
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
 import { useRouter } from "next/navigation";
+import { Gem, Home } from "lucide-react";
+import ReadAloudBtn from "@/components/ReadAloudBtn";
+import { FinishActions } from "@/components/finish/FinishParts";
+import { finishThemeVars } from "@/components/finish/finishTheme";
 import GemIcon, { cutForGem, emblemForGem, GEM_RARITY } from "@/components/gems/GemIcon";
 import { stoneForGem, stoneRgb } from "@/lib/gem-stones";
 import { RARITY_LABEL, setFavouriteGem, type GemDefinition, type GemRarity } from "@/lib/gems";
@@ -328,18 +332,23 @@ function GemReveal({ gem, position, total, canDisplay, busy, onDisplay, onVault,
               })}
             </ol>
 
-            <div className={`${styles.rise3} mt-7 flex w-full max-w-md flex-col gap-3`}>
-              {canDisplay ? (
-                <button type="button" onClick={onDisplay} disabled={busy} className="min-h-14 rounded-2xl px-4 font-[family-name:var(--font-display)] text-lg font-black text-slate-950 transition hover:brightness-110 active:translate-y-1 disabled:opacity-60" style={{ background: `linear-gradient(180deg, rgb(${stoneTriple} / 0.85), rgb(${stoneTriple}))`, boxShadow: `0 6px 0 rgb(0 0 0 / 0.4), 0 14px 30px rgb(${stoneTriple} / 0.4)` }}>
-                  Display in My Home
-                </button>
-              ) : null}
-              <div className="flex gap-3">
-                <button type="button" onClick={onVault} className="min-h-16 flex-1 rounded-2xl border-2 border-white/25 bg-white/10 px-4 font-[family-name:var(--font-display)] text-lg font-black text-white transition hover:bg-white/15 active:translate-y-1" style={{ boxShadow: "0 6px 0 rgb(0 0 0 / 0.35)" }}>View Gem Vault</button>
-                <button type="button" onClick={onNext} className="min-h-16 flex-1 rounded-2xl px-4 font-[family-name:var(--font-display)] text-lg font-black text-slate-950 transition hover:brightness-110 active:translate-y-1" style={{ background: `linear-gradient(180deg, ${rarity.light}, ${rarity.mid})`, boxShadow: `0 6px 0 ${rarity.dark}, 0 14px 30px ${rarity.glow}` }}>
-                  {position < total - 1 ? `Next (${total - position - 1})` : "Continue"}
-                </button>
-              </div>
+            <ReadAloudBtn
+              text={`${RARITY_LABEL[gem.rarity]} gem. ${gem.name}.${stone ? ` ${stone.label}.` : ""} Earned for ${earnedFor(gem.description)}.`}
+              size="md"
+              label="Listen"
+              className={`${styles.rise2} mt-4 !border-white/25 !bg-white/10 !text-white hover:!bg-white/20`}
+            />
+            {/* One big way forward (the next gem, or back to what the child was doing); the rest are quiet. */}
+            <div className={`${styles.rise3} mt-6 w-full max-w-lg`} style={finishThemeVars(rarity.mid)}>
+              <FinishActions
+                delay={0}
+                disabled={busy}
+                primary={{ label: position < total - 1 ? "Next gem" : "Continue", detail: position < total - 1 ? `${total - position - 1} more to see` : undefined, onClick: onNext }}
+                secondary={[
+                  ...(canDisplay ? [{ label: "Display in My Home", icon: Home, onClick: onDisplay }] : []),
+                  { label: "Gem Vault", icon: Gem, onClick: onVault },
+                ]}
+              />
             </div>
 
             {total > 1 ? (

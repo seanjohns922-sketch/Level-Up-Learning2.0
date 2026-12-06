@@ -351,12 +351,12 @@ export default function TimeSlope({ backHref }: { backHref: string }) {
       <FxLayer fx={fx} />
       <GameHeader backHref={backHref} title="TIME SLOPE · THE EMBER CAVE" accent="#7ff0ff" value={score.toLocaleString("en-AU")} sub={passedBest && phase === "playing" ? "New best!" : `Best ${best.toLocaleString("en-AU")}`} pulse={phase === "playing" ? Math.floor(score / 100) : undefined} glow={passedBest && phase === "playing" ? "#ffd76a" : undefined} />
       {phase === "ready" ? (
-        <GameCard tone="ready" backHref={backHref} kicker="THE EMBER CAVE" title="Time Slope" actions={[{ label: "ROLL", icon: "play", primary: true, hint: "Space", onClick: start }]}
+        <GameCard tone="ready" backHref={backHref} kicker="THE EMBER CAVE" title="Time Slope" actions={[{ label: "Roll", icon: "play", primary: true, hint: "Space", onClick: start }]}
           body={<><p>Steer the time orb down the stream. Don&apos;t fall off and dodge the red blocks. It only gets faster.</p><p className="mt-3 text-sm text-[#e6dcff]"><kbd>←</kbd> <kbd>→</kbd> steer · Tablet: hold the left or right side</p></>} />
       ) : null}
       {phase === "over" ? (
         <GameCard tone={newBest ? "best" : "lose"} delay={900} backHref={backHref} kicker={newBest ? "NEW BEST!" : "LOST IN TIME"} title={score.toLocaleString("en-AU")}
-          actions={[{ label: "ROLL AGAIN", icon: "retry", primary: true, hint: "Space", onClick: start }]} body={<p>{newBest ? (oldBest ? `Your old best was ${oldBest.toLocaleString("en-AU")}` : "Your first roll!") : `Best ${best.toLocaleString("en-AU")}`}</p>} />
+          actions={[{ label: "Roll again", icon: "retry", primary: true, hint: "Space", onClick: start }]} body={<p>{newBest ? (oldBest ? `Your old best was ${oldBest.toLocaleString("en-AU")}` : "Your first roll!") : `Best ${best.toLocaleString("en-AU")}`}</p>} />
       ) : null}
       {phase === "playing" ? (
         <div className="chronoTouch pointer-events-none absolute inset-x-0 bottom-5 flex justify-between px-6 opacity-70">

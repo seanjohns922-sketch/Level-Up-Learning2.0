@@ -120,7 +120,7 @@ export function FriendPage({ friendId, studentId, demo }: { friendId: string; st
               {profile.recent.length ? <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>{profile.recent.map((battle) => (
                 <div key={battle.id} style={{ display: "flex", alignItems: "center", gap: 10, padding: "7px 2px", borderTop: "1px solid rgba(255,255,255,.07)", fontSize: 14 }}>
                   <span aria-hidden="true" style={{ width: 10, height: 10, borderRadius: 99, background: reliqRealmColor(battle.realm), flex: "none" }} />
-                  <span style={{ flex: 1, minWidth: 0, fontWeight: 700 }}>{battle.won ? "🏆 You won" : battle.draw ? "🤝 Draw" : `${name} won`} · {realmName(battle.realm)}</span>
+                  <span style={{ flex: 1, minWidth: 0, fontWeight: 700 }}>{battle.won ? "You won" : battle.draw ? "Draw" : `${name} won`} · {realmName(battle.realm)}</span>
                   <span style={{ fontFamily: HEADING, fontWeight: 900, fontVariantNumeric: "tabular-nums", opacity: .9 }}>{battle.myScore} – {battle.friendScore}</span>
                 </div>
               ))}</div> : null}

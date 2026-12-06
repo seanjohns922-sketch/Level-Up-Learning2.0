@@ -1,11 +1,11 @@
 "use client";
 
 import Image from "next/image";
-import type { CSSProperties } from "react";
-import { ArrowRight, Home, LayoutGrid, Lightbulb, RotateCcw, Shield, Sparkles, Swords } from "lucide-react";
+import { ArrowRight, Lightbulb, Shield, Sparkles } from "lucide-react";
 import { GAME_STYLES, GameCard } from "@/components/chronorok/GameChrome";
+import BattleFinishCard from "@/components/world3d/battle/BattleFinishCard";
 import FinishCard from "@/components/finish/FinishCard";
-import { FinishActions, FinishKicker, FinishReward, FinishStars, FinishTitle } from "@/components/finish/FinishParts";
+import { FinishActions, FinishKicker, FinishReward, FinishTitle } from "@/components/finish/FinishParts";
 import { realmBackdrop } from "@/components/finish/realmBackdrop";
 import { realmFixture } from "./realmFixtures";
 import type { PreviewOptions } from "./types";
@@ -22,77 +22,24 @@ function Scene({ src, children, tint = "rgba(6,2,16,.35)" }: { src: string; chil
   );
 }
 
-/** Chronorok mini-game results: Rune Blocks level cleared (pass) or Chrono Run lost in time (not yet). */
-export function ChronorokScreen({ v, result, replay }: PreviewOptions & { replay: () => void }) {
-  const won = result === "pass";
-  if (v === "today") {
-    return (
-      <Scene src="/images/chronorok-home-bg.png">
-        {won
-          ? <GameCard tone="best" kicker="NEW BEST!" title="Level 4 cleared!" stars={3} body="All the runes in 9 moves." actions={[{ label: "NEXT LEVEL", onClick: replay, primary: true, icon: "next" }, { label: "LEVELS", onClick: replay, icon: "levels" }]} backHref="/finish-screens-preview" />
-          : <GameCard tone="lose" kicker="CHRONO RUN" title="LOST IN TIME" body="You reached the Stone Age: 412 m." actions={[{ label: "RUN AGAIN", onClick: replay, primary: true, icon: "retry" }]} backHref="/finish-screens-preview" />}
-      </Scene>
-    );
-  }
+/** Chronorok mini-game results, the real card: Rune Blocks level cleared (pass) or Chrono Run lost in time (not yet). */
+export function ChronorokScreen({ result, replay }: PreviewOptions & { replay: () => void }) {
   return (
     <Scene src="/images/chronorok-home-bg.png">
-      <FinishCard tone={won ? "best" : "notyet"} accent="chronorok">
-        <FinishKicker>{won ? "NEW BEST!" : "CHRONO RUN"}</FinishKicker>
-        <FinishTitle size="md">{won ? "Level 4 cleared!" : "Lost in time!"}</FinishTitle>
-        {won ? <FinishStars earned={3} size={58} delay={0.4} /> : null}
-        <p className="text-lg font-bold text-[var(--ink)]">{won ? "All the runes in 9 moves." : "You reached the Stone Age: 412 m. Best: 530 m."}</p>
-        <FinishActions
-          delay={0.9}
-          primary={won ? { label: "Next level", detail: "Level 5 · The Bronze Gate", onClick: replay } : { label: "Run again", detail: "Beat 530 m", onClick: replay, icon: RotateCcw }}
-          secondary={[...(won ? [{ label: "Levels", onClick: replay, icon: LayoutGrid }] : []), { label: "Chronorok", onClick: replay, icon: Home }]}
-        />
-      </FinishCard>
+      {result === "pass"
+        ? <GameCard tone="best" kicker="NEW BEST!" title="Level 4 cleared!" stars={3} body={<p>9 rolls · best possible 9</p>} actions={[{ label: "Next level", onClick: replay, primary: true, icon: "next", hint: "Space" }, { label: "Try again", onClick: replay, icon: "retry", hint: "R" }, { label: "Levels", onClick: replay, icon: "levels" }]} backHref="/finish-screens-preview" />
+        : <GameCard tone="lose" kicker="LOST IN TIME" title="412 m" body={<p>Reached the Stone Age · Best 530 m</p>} actions={[{ label: "Run again", onClick: replay, primary: true, icon: "retry", hint: "Space" }]} backHref="/finish-screens-preview" />}
     </Scene>
   );
 }
 
-const VIOLET = "#a855f7", LIME = "#83e300", GOLD = "#ffcf4a";
-const display = "Montserrat, Inter, system-ui, sans-serif";
-const glass: CSSProperties = { background: "rgba(12,8,28,.78)", border: "1.5px solid rgba(255,255,255,.14)", backdropFilter: "blur(8px)", borderRadius: 18, color: "#fff" };
-const button = (background: string, color = "#fff"): CSSProperties => ({ border: 0, borderRadius: 14, padding: "0 22px", height: 54, background, color, fontFamily: display, fontWeight: 900, fontSize: 17, letterSpacing: ".05em", whiteSpace: "nowrap" });
-
-/** Battle result. Today: a copy of BattleRoom's finish card (it lives inline in the 3D arena). */
-export function BattleScreen({ v, band, result, realm, replay }: PreviewOptions & { replay: () => void }) {
+/** Battle result, the real card over the arena: a win (pass) or so close (not yet). */
+export function BattleScreen({ band, result, realm, replay }: PreviewOptions & { replay: () => void }) {
   const won = result === "pass";
   const fx = realmFixture(realm, band);
-  if (v === "today") {
-    return (
-      <Scene src="/images/central-world-valley-panorama.png" tint="rgba(6,2,16,.55)">
-        <div style={{ position: "absolute", left: 16, right: 16, bottom: 24, display: "flex", justifyContent: "center" }}>
-          <div style={{ ...glass, padding: "20px 22px", width: "min(480px, 100%)", display: "grid", justifyItems: "center", gap: 12, textAlign: "center", borderColor: won ? GOLD : "rgba(255,255,255,.14)" }}>
-            <div style={{ fontFamily: display, fontWeight: 900, fontSize: 72, lineHeight: 1, ...(won ? { background: `linear-gradient(180deg, #fff6c4, ${GOLD} 55%, #ff9a3c)`, WebkitBackgroundClip: "text", backgroundClip: "text", color: "transparent" } : {}) }}>{won ? "VICTORY!" : "SO CLOSE!"}</div>
-            <div style={{ fontWeight: 700, fontSize: 16, opacity: .9 }}>{won ? "You beat Mia!" : "Mia won this one. Rematch?"}</div>
-            <div style={{ display: "flex", alignItems: "center", gap: 12, fontFamily: display, fontWeight: 900, fontSize: 30 }}>
-              <span style={{ color: VIOLET }}>{won ? 9 : 6}</span><span style={{ opacity: .6, fontSize: 18 }}>–</span><span style={{ color: LIME }}>{won ? 7 : 8}</span>
-            </div>
-            <span style={{ ...button(GOLD, "#3a2a00"), height: "auto", padding: "10px 20px", fontSize: 24 }}>+{won ? 30 : 10} XP</span>
-            <div style={{ display: "flex", gap: 10, flexWrap: "wrap", justifyContent: "center", marginTop: 4 }}>
-              <button type="button" onClick={replay} style={{ ...button("#C94DF2"), display: "inline-flex", alignItems: "center", gap: 8 }}><Swords size={18} aria-hidden="true" />REMATCH</button>
-              <button type="button" onClick={replay} style={button("rgba(255,255,255,.14)")}>BACK TO THE HUB</button>
-            </div>
-          </div>
-        </div>
-      </Scene>
-    );
-  }
   return (
     <Scene src="/images/central-world-valley-panorama.png" tint="rgba(6,2,16,.45)">
-      <FinishCard tone={won ? "best" : "notyet"} accent={fx.realm}>
-        <FinishKicker icon={Swords}>{`${fx.name} battle`.toUpperCase()}</FinishKicker>
-        <FinishTitle size="lg">{won ? "Victory!" : "So close!"}</FinishTitle>
-        <div className="flex items-center gap-5 font-[family-name:var(--font-display)] font-black">
-          <div className="text-center"><div className="text-xs tracking-[0.16em] text-[var(--ink-dim)]">YOU</div><div className="text-5xl text-white">{won ? 9 : 6}</div></div>
-          <div className="text-2xl text-white/40">vs</div>
-          <div className="text-center"><div className="text-xs tracking-[0.16em] text-[var(--ink-dim)]">MIA</div><div className="text-5xl text-white/80">{won ? 7 : 8}</div></div>
-        </div>
-        <FinishReward amount={won ? 30 : 10} delay={0.8} />
-        <FinishActions delay={1} primary={{ label: "Rematch", detail: fx.battleTopic, onClick: replay, icon: Swords }} secondary={[{ label: "Hub", onClick: replay, icon: Home }]} />
-      </FinishCard>
+      <BattleFinishCard realm={fx.realm} outcome={won ? "me" : "friend"} result={{ status: "finished", xp: won ? 30 : 10, myScore: won ? 9 : 6, friendScore: won ? 7 : 8, won, draw: false }} friendName="Mia" myScore={won ? 9 : 6} friendScore={won ? 7 : 8} onRematch={replay} onHub={replay} />
     </Scene>
   );
 }

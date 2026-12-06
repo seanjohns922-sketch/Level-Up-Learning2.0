@@ -3,16 +3,17 @@
 // by bank as the players' names are announced, a 3-2-1 countdown and LAUNCH, then the battle from behind your
 // podium: the question in a slim bar at the bottom, the tug of war along the top, beams surging with every
 // right answer (the crowd roaring louder as a streak builds) and a POWER UP for three in a row. At the end the
-// loser's beam snaps and their top is blasted out in slow motion, then VICTORY (or so close), the XP, and
-// REMATCH or back to the hub. Everything here is show: the score is only ever the right answers.
+// loser's beam snaps and their top is blasted out in slow motion, then the finish card: Victory (or So close), the XP, and
+// Rematch or back to the hub. Everything here is show: the score is only ever the right answers.
 import { Canvas, useFrame } from "@react-three/fiber";
-import { Flame, Swords, Volume2, VolumeX, X } from "lucide-react";
+import { Flame, Volume2, VolumeX, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import * as THREE from "three";
 import { DEFAULT_OUTFIT, type AvatarOutfit } from "@/components/avatar/StudentAvatar";
 import { reliqRealmColor } from "@/components/brand/ReliqRealmLogo";
 import { ALL_LIGHTS } from "@/components/world3d/battle/ArenaStadium";
+import BattleFinishCard from "@/components/world3d/battle/BattleFinishCard";
 import { BattleArenaScene, type ArenaOutcome, type ArenaStage } from "@/components/world3d/battle/BattleArena";
 import { POWER_UP_STREAK, useBattleGame } from "@/components/world3d/battle/useBattleGame";
 import { useCanonicalAvatarAppearance } from "@/lib/avatar-appearance";
@@ -22,7 +23,8 @@ import { BATTLE_WIN_XP, clashPoint, fetchBattles, rematchHref, type BattleResult
 import { getRealmDefinition } from "@/lib/realms/realm-registry";
 import { usePrefersReducedMotion } from "@/lib/use-prefers-reduced-motion";
 
-const VIOLET = "#a855f7", LIME = "#83e300", GOLD = "#ffcf4a";
+// You are violet, your friend cyan (the kids' palette; lime is the adults' brand colour).
+const VIOLET = "#a855f7", CYAN = "#38e1ff", GOLD = "#ffcf4a";
 const display = "Montserrat, Inter, system-ui, sans-serif";
 /** How long the intro shows the names, and each beat of the countdown (ms). */
 const INTRO_MS = 3600, BEAT_MS = 900;
@@ -50,8 +52,6 @@ const STYLES = `
 @keyframes ba-banner { 0% { transform: translate(-50%, -20px) scale(.6); opacity: 0 } 15% { transform: translate(-50%, 0) scale(1.08); opacity: 1 } 25% { transform: translate(-50%, 0) scale(1) } 85% { opacity: 1 } 100% { transform: translate(-50%, -10px); opacity: 0 } }
 @keyframes ba-shake { 0%, 100% { transform: none } 20% { transform: translateX(-8px) } 40% { transform: translateX(8px) } 60% { transform: translateX(-5px) } 80% { transform: translateX(5px) } }
 @keyframes ba-plus { 0% { transform: translateY(0) scale(.8); opacity: 0 } 20% { opacity: 1; transform: translateY(-10px) scale(1.1) } 100% { transform: translateY(-46px); opacity: 0 } }
-@keyframes ba-xp { 0% { transform: translateY(40px) scale(.6); opacity: 0 } 60% { transform: translateY(-6px) scale(1.12); opacity: 1 } 100% { transform: none; opacity: 1 } }
-@keyframes ba-fall { 0% { transform: translateY(-10vh) rotate(0) } 100% { transform: translateY(110vh) rotate(720deg) } }
 @keyframes ba-glow { 0%, 100% { filter: drop-shadow(0 0 12px rgba(255,207,74,.6)) } 50% { filter: drop-shadow(0 0 28px rgba(255,207,74,.95)) } }
 @keyframes ba-slam { 0% { transform: scale(2.2); opacity: 0; filter: blur(6px) } 30% { transform: scale(.92); opacity: 1; filter: none } 45% { transform: scale(1.04) } 100% { transform: none; opacity: 1 } }
 @keyframes ba-fade { 0% { opacity: 0 } 100% { opacity: 1 } }
@@ -108,31 +108,10 @@ function TugBar({ clash }: { clash: number }) {
   return (
     <div aria-hidden="true" style={{ position: "relative", flex: 1, minWidth: 60, height: 18, borderRadius: 99, background: "rgba(255,255,255,.1)", overflow: "visible" }}>
       <div style={{ position: "absolute", left: 0, top: 3, height: 12, width: `${at}%`, borderRadius: 99, background: VIOLET, boxShadow: `0 0 16px ${VIOLET}`, transition: "width .35s" }} />
-      <div style={{ position: "absolute", right: 0, top: 3, height: 12, width: `${100 - at}%`, borderRadius: 99, background: LIME, boxShadow: `0 0 16px ${LIME}`, transition: "width .35s" }} />
+      <div style={{ position: "absolute", right: 0, top: 3, height: 12, width: `${100 - at}%`, borderRadius: 99, background: CYAN, boxShadow: `0 0 16px ${CYAN}`, transition: "width .35s" }} />
       <div style={{ position: "absolute", left: `calc(${at}% - 17px)`, top: -8, width: 34, height: 34, borderRadius: 99, background: "radial-gradient(circle, #fff 30%, #fff4c2 55%, transparent 70%)", transition: "left .35s" }} />
     </div>
   );
-}
-
-/** Falling confetti for a win or a draw. */
-function Confetti() {
-  return (
-    <div aria-hidden="true" style={{ position: "absolute", inset: 0, overflow: "hidden", pointerEvents: "none" }}>
-      {Array.from({ length: 48 }, (_, i) => (
-        <span key={i} style={{ position: "absolute", left: `${(i * 37) % 100}%`, top: 0, width: 10, height: 16, borderRadius: 3, background: [VIOLET, LIME, GOLD, "#38e1ff", "#ff7ab6"][i % 5], animation: `ba-fall ${2.4 + (i % 7) * 0.35}s linear ${(i % 12) * 0.18}s infinite` }} />
-      ))}
-    </div>
-  );
-}
-
-/** What the finish card says. */
-function finishWords(outcome: ArenaOutcome, friendName: string, result: BattleResult) {
-  if (outcome === "me") return { title: "VICTORY!", line: `You beat ${friendName}!` };
-  if (outcome === "friend") return { title: "SO CLOSE!", line: `${friendName} won this one. Rematch?` };
-  if (outcome === "draw") return { title: "DRAW!", line: "Dead level. Nobody wins, so go again!" };
-  return result.status === "error"
-    ? { title: "NICE BATTLING!", line: "Your score couldn't be saved just now. Check Battles in the hub." }
-    : { title: "TURN DONE!", line: `${friendName} plays their turn next. You'll see who won in Battles.` };
 }
 
 export function BattleRoom({ battle, level, studentId, myName, demo, friendLook }: { battle: BattleToPlay; level: number; studentId: string | null; myName: string; demo: boolean; friendLook: AvatarOutfit | null }) {
@@ -270,8 +249,6 @@ export function BattleRoom({ battle, level, studentId, myName, demo, friendLook 
   // Once it's over, the clash shows the real scores (in take turns, the friend's was hidden till now).
   const clash = final?.status === "finished" ? clashPoint(myScore, friendScore ?? 0) : game.clash;
   const minutes = Math.floor(game.secondsLeft / 60), seconds = String(game.secondsLeft % 60).padStart(2, "0");
-  const words = outcome && final ? finishWords(outcome, battle.friendName, final) : null;
-  const xp = final?.xp ?? 0;
 
   return (
     <div style={{ position: "fixed", inset: 0, background: "#07050f", overflow: "hidden", fontFamily: "Inter, system-ui, sans-serif", color: "#fff", touchAction: "manipulation" }}>
@@ -290,7 +267,7 @@ export function BattleRoom({ battle, level, studentId, myName, demo, friendLook 
         {stage === "intro" ? <div style={{ flex: 1 }} /> : <>
           <PlayerChip name="You" score={myScore} colour={VIOLET} ink="#fff" />
           <TugBar clash={stage === "finish" && (outcome === "me" || outcome === "friend") ? (outcome === "me" ? 1.19 : -1.19) : clash} />
-          <PlayerChip name={battle.friendName} score={friendScore} colour={LIME} ink="#103a17" right />
+          <PlayerChip name={battle.friendName} score={friendScore} colour={CYAN} ink="#05303a" right />
         </>}
         <MuteButton />
       </div>
@@ -308,7 +285,7 @@ export function BattleRoom({ battle, level, studentId, myName, demo, friendLook 
           <div style={{ display: "flex", alignItems: "center", gap: "clamp(10px, 3vw, 22px)", flexWrap: "wrap", justifyContent: "center" }}>
             <span className="ba-slam" style={{ ...button(VIOLET), height: "auto", padding: "12px 22px", fontSize: "clamp(22px, 5vw, 34px)", boxShadow: `0 0 34px ${VIOLET}`, animationDelay: `${LIGHT_MS[1]}ms` }}>YOU</span>
             <span className="ba-slam" style={{ fontFamily: display, fontWeight: 900, fontSize: "clamp(30px, 7vw, 52px)", textShadow: "0 0 24px rgba(255,255,255,.6)", animationDelay: `${VS_MS}ms` }}>VS</span>
-            <span className="ba-slam" style={{ ...button(LIME, "#103a17"), height: "auto", padding: "12px 22px", fontSize: "clamp(22px, 5vw, 34px)", boxShadow: `0 0 34px ${LIME}`, maxWidth: "80vw", overflow: "hidden", textOverflow: "ellipsis", animationDelay: `${LIGHT_MS[2]}ms` }}>{battle.friendName.toUpperCase()}</span>
+            <span className="ba-slam" style={{ ...button(CYAN, "#05303a"), height: "auto", padding: "12px 22px", fontSize: "clamp(22px, 5vw, 34px)", boxShadow: `0 0 34px ${CYAN}`, maxWidth: "80vw", overflow: "hidden", textOverflow: "ellipsis", animationDelay: `${LIGHT_MS[2]}ms` }}>{battle.friendName.toUpperCase()}</span>
           </div>
           <span className="ba-in" style={{ ...glass, borderRadius: 99, padding: "8px 16px", fontWeight: 800, display: "inline-flex", alignItems: "center", gap: 8, animationDelay: `${REALM_MS}ms` }}>
             <span aria-hidden="true" style={{ width: 12, height: 12, borderRadius: 99, background: reliqRealmColor(battle.realm) }} />{realm.name} · {BATTLE_QUESTIONS} quick questions · most right wins
@@ -351,7 +328,7 @@ export function BattleRoom({ battle, level, studentId, myName, demo, friendLook 
               <div style={{ flex: "1 1 220px", minWidth: 0, fontFamily: display, fontWeight: 900, fontSize: "clamp(22px, 4.6vw, 34px)", lineHeight: 1.15 }}>{game.question.prompt}</div>
               <form onSubmit={(event) => { event.preventDefault(); submit(); }} style={{ display: "flex", gap: 8, flex: "1 1 220px", maxWidth: 320 }}>
                 <input ref={input} value={typed} onChange={(event) => setTyped(event.target.value)} inputMode="decimal" autoComplete="off" aria-label="Your answer" style={{ flex: 1, minWidth: 0, height: 54, borderRadius: 14, border: 0, background: "#fff", color: "#1f2328", fontSize: 28, fontWeight: 900, padding: "0 16px" }} />
-                <button type="submit" style={button("#7dff8a", "#103a17")}>GO</button>
+                <button type="submit" style={button("#7dff8a", "#05303a")}>GO</button>
               </form>
               {feedback && feedback.kind !== "wrong" ? <span key={feedback.at} aria-hidden="true" style={{ position: "absolute", right: 24, top: -8, fontFamily: display, fontWeight: 900, fontSize: Math.min(36, 24 + game.streak * 2), color: feedback.kind === "power" ? GOLD : "#7dff8a", textShadow: "0 0 14px rgba(0,0,0,.5)", animation: "ba-plus .8s both", pointerEvents: "none" }}>+1</span> : null}
             </> : <div style={{ flex: 1, textAlign: "center", fontFamily: display, fontWeight: 900, fontSize: 20, padding: "8px 0" }}>{game.result && battle.mode === "live" ? `Waiting for ${battle.friendName} to finish…` : "Adding up…"}</div>}
@@ -365,7 +342,7 @@ export function BattleRoom({ battle, level, studentId, myName, demo, friendLook 
             <strong style={{ fontFamily: display, fontSize: 20 }}>Leave the battle?</strong>
             <span style={{ opacity: .85 }}>Your {game.correct} right so far will count.</span>
             <div style={{ display: "flex", gap: 10, justifyContent: "center", flexWrap: "wrap" }}>
-              <button type="button" onClick={() => { setLeaving(false); requestAnimationFrame(() => input.current?.focus()); }} style={button("#7dff8a", "#103a17")}>KEEP BATTLING</button>
+              <button type="button" onClick={() => { setLeaving(false); requestAnimationFrame(() => input.current?.focus()); }} style={button("#7dff8a", "#05303a")}>KEEP BATTLING</button>
               <button type="button" onClick={() => { setLeaving(false); game.leave(); }} style={button("rgba(255,255,255,.14)")}>LEAVE</button>
             </div>
           </div>
@@ -373,24 +350,18 @@ export function BattleRoom({ battle, level, studentId, myName, demo, friendLook 
       ) : null}
 
       {/* The result. */}
-      {showResult && words ? <>
-        {outcome === "me" || outcome === "draw" ? <Confetti /> : null}
-        <div className="ba-bottom" style={{ position: "absolute", left: 16, right: 16, display: "flex", justifyContent: "center" }}>
-          <div style={{ ...glass, padding: "20px 22px", width: "min(480px, 100%)", display: "grid", justifyItems: "center", gap: 12, textAlign: "center", animation: "ba-rise .45s both", borderColor: outcome === "me" ? GOLD : "rgba(255,255,255,.14)" }}>
-            <div style={{ fontFamily: display, fontWeight: 900, fontSize: "clamp(42px, 11vw, 72px)", lineHeight: 1, ...(outcome === "me" ? { background: `linear-gradient(180deg, #fff6c4, ${GOLD} 55%, #ff9a3c)`, WebkitBackgroundClip: "text", backgroundClip: "text", color: "transparent", animation: "ba-glow 1.2s infinite" } : {}) }}>{words.title}</div>
-            <div style={{ fontWeight: 700, fontSize: 16, opacity: .9 }}>{words.line}</div>
-            <div style={{ display: "flex", alignItems: "center", gap: 12, fontFamily: display, fontWeight: 900, fontSize: 30, fontVariantNumeric: "tabular-nums" }}>
-              <span style={{ color: VIOLET }}>{myScore}</span><span style={{ opacity: .6, fontSize: 18 }}>{outcome === "turns" ? `of ${BATTLE_QUESTIONS}` : "–"}</span>{outcome === "turns" ? null : <span style={{ color: LIME }}>{friendScore ?? "?"}</span>}
-            </div>
-            {xp ? <span style={{ ...button(GOLD, "#3a2a00"), height: "auto", padding: "10px 20px", fontSize: 24, animation: "ba-xp .7s .2s both" }}>+{xp} XP</span>
-              : final?.status !== "error" ? <span style={{ fontSize: 13, opacity: .75 }}>No XP this time (today&apos;s battle XP is used up), but it still counts!</span> : null}
-            <div style={{ display: "flex", gap: 10, flexWrap: "wrap", justifyContent: "center", marginTop: 4 }}>
-              <button type="button" onClick={() => router.push(rematchHref(battle, demo))} style={{ ...button("#C94DF2"), display: "inline-flex", alignItems: "center", gap: 8 }}><Swords size={18} aria-hidden="true" />REMATCH</button>
-              <button type="button" onClick={() => router.push(hubHref)} style={button("rgba(255,255,255,.14)")}>BACK TO THE HUB</button>
-            </div>
-          </div>
-        </div>
-      </> : null}
+      {showResult && outcome && final ? (
+        <BattleFinishCard
+          realm={battle.realm}
+          outcome={outcome}
+          result={final}
+          friendName={battle.friendName}
+          myScore={myScore}
+          friendScore={friendScore}
+          onRematch={() => router.push(rematchHref(battle, demo))}
+          onHub={() => router.push(hubHref)}
+        />
+      ) : null}
     </div>
   );
 }

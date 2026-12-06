@@ -694,7 +694,7 @@ function FriendsAndBattles({ initial, studentId, demo }: { initial: string; stud
           <p className="mb-2 font-display text-[11px] font-black tracking-[0.14em] text-[#cbb6e6]">RECENT BATTLES</p>
           {battles.length ? battles.map((battle, index) => (
             <div key={battle.id} className={`flex items-center gap-2.5 py-2 ${index ? "border-t border-white/[0.07]" : ""}`}>
-              <span className="flex-1 text-sm font-extrabold">{battle.won ? `🏆 You beat ${battle.friendName}` : battle.draw ? `🤝 Draw with ${battle.friendName}` : `${battle.friendName} won`}</span>
+              <span className="flex-1 text-sm font-extrabold">{battle.won ? `You beat ${battle.friendName}` : battle.draw ? `Draw with ${battle.friendName}` : `${battle.friendName} won`}</span>
               <span className="font-display text-[13px] font-black text-[#d8d2e4]">{battle.myScore} – {battle.friendScore}</span>
             </div>
           )) : <p className="text-[13px] font-semibold text-[#bdb3cc]">No battles yet. Challenge a friend!</p>}

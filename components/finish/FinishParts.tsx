@@ -131,7 +131,8 @@ export function FinishPanelTitle({ children, icon: Icon }: { children: ReactNode
   );
 }
 
-export type FinishAction = { label: string; detail?: string; onClick: () => void; icon?: LucideIcon };
+/** A button: where it goes (`detail`), and `hint`, a keyboard key that does the same (games). */
+export type FinishAction = { label: string; detail?: string; onClick: () => void; icon?: LucideIcon; hint?: string };
 
 /**
  * One big way forward lit in the realm colour (it always says where it goes), then quieter choices. Juniors get a
@@ -149,7 +150,7 @@ export function FinishActions({ primary, secondary = [], band = "senior", delay 
         className={`${styles.primary} disabled:opacity-60 flex min-w-0 items-center justify-between gap-4 rounded-[24px] text-left ${junior ? "min-h-[96px] w-full max-w-[560px] pl-8 pr-4" : `min-h-[78px] flex-[2] pl-6 pr-3 ${secondary.length > 1 ? "sm:basis-full" : ""}`}`}
       >
         <span className="min-w-0">
-          <span className={`block truncate font-[family-name:var(--font-display)] font-black leading-none ${junior ? "text-[34px]" : "text-[25px]"}`}>{primary.label}</span>
+          <span className={`block truncate font-[family-name:var(--font-display)] font-black leading-none ${junior ? "text-[34px]" : "text-[25px]"}`}>{primary.label}{primary.hint ? <kbd className="ml-2 align-middle text-sm opacity-80">{primary.hint}</kbd> : null}</span>
           {primary.detail ? <span className={`mt-1.5 block truncate font-extrabold leading-tight opacity-90 ${junior ? "text-lg" : "text-[15px]"}`}>{primary.detail}</span> : null}
         </span>
         <span className={`grid shrink-0 place-items-center rounded-2xl bg-[var(--btn-tile)] ${junior ? "h-[68px] w-[68px]" : "h-14 w-14"}`}>
@@ -168,6 +169,7 @@ export function FinishActions({ primary, secondary = [], band = "senior", delay 
           >
             {Icon ? <Icon className="h-5 w-5" aria-hidden /> : null}
             {action.label}
+            {action.hint ? <kbd className="text-xs opacity-80">{action.hint}</kbd> : null}
           </button>
         );
       })}

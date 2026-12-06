@@ -450,7 +450,7 @@ export default function ChronoRun({ backHref }: { backHref: string }) {
       <GameHeader backHref={backHref} title={`CHRONO RUN · ${era.name.toUpperCase()}`} accent={era.edge} value={`${hud.metres.toLocaleString("en-AU")} m`} sub={passedBest && phase === "playing" ? "New best!" : `Best ${best.toLocaleString("en-AU")} m`} pulse={phase === "playing" ? Math.floor(hud.metres / 100) : undefined} glow={passedBest && phase === "playing" ? "#ffd76a" : undefined} />
 
       {phase === "ready" ? (
-        <GameCard tone="ready" kicker="THE RIFT PORTAL" title="Chrono Run" backHref={backHref} actions={[{ label: "RUN", icon: "play", primary: true, hint: "Space", onClick: start }]}
+        <GameCard tone="ready" kicker="THE RIFT PORTAL" title="Chrono Run" backHref={backHref} actions={[{ label: "Run", icon: "play", primary: true, hint: "Space", onClick: start }]}
           body={<>
             <p>Run onto the walls and the tunnel turns with you. Jump the gaps. It keeps getting faster.</p>
             <ul className="mt-4 space-y-1 text-sm text-[#e6dcff]">
@@ -462,7 +462,7 @@ export default function ChronoRun({ backHref }: { backHref: string }) {
       {phase === "over" ? (
         <GameCard tone={newBest ? "best" : "lose"} kicker={newBest ? "NEW BEST!" : "LOST IN TIME"} title={`${hud.metres.toLocaleString("en-AU")} m`} delay={900} backHref={backHref}
           body={<p>Reached {era.name} · {newBest ? (oldBest ? `Your old best was ${oldBest.toLocaleString("en-AU")} m` : "Your first run!") : `Best ${best.toLocaleString("en-AU")} m`}</p>}
-          actions={[{ label: "RUN AGAIN", icon: "retry", primary: true, hint: "Space", onClick: start }]} />
+          actions={[{ label: "Run again", icon: "retry", primary: true, hint: "Space", onClick: start }]} />
       ) : null}
 
       {phase === "playing" ? (
