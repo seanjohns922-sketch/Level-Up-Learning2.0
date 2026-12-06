@@ -12,7 +12,10 @@ import {
   AdultModeSwitch,
   AdultSubmit,
 } from "@/components/login/AdultLogin";
+import { ExplorerSignIn, WelcomeBack, WhosHere } from "@/components/login/KidsLogin";
 import { brandFontScope } from "@/lib/brand-fonts";
+import { NEW_SIGN_IN_ENABLED } from "@/lib/new-sign-in";
+import { forgetExplorer, rememberExplorer, rememberedExplorerKey, useRememberedExplorers, type RememberedExplorer } from "@/lib/remembered-explorers";
 import { parseLoginAudience, type LoginAudience } from "@/lib/login-audience";
 import { WEBSITE_URL } from "@/lib/website";
 import ProductTagline from "@/components/brand/ProductTagline";
@@ -122,6 +125,11 @@ const AUDIENCE_TABS: ReadonlyArray<{ value: LoginAudience; label: string }> = [
   { value: "parent", label: "Parent" },
 ];
 
+/** Links that already say who is signing in (or carry a reset, class code, error or demo) skip "Who's here?". */
+function linkSkipsWhosHere(params: Awaited<LoginSearchParams>) {
+  return ["as", "recovery", "code", "error"].some((key) => params[key] !== undefined) || params.demo === "1";
+}
+
 export default function LoginPage({ searchParams }: { searchParams: LoginSearchParams }) {
   const router = useRouter();
   // Website and email links choose the screen (?as=student|educator|parent), and
@@ -182,6 +190,13 @@ export default function LoginPage({ searchParams }: { searchParams: LoginSearchP
   const [teacherError, setTeacherError] = useState<string | null>(null);
   const [teacherLoading, setTeacherLoading] = useState(false);
   const demoAccessEnabled = isDemoAccessFeatureEnabled();
+
+  // The new sign-in (lib/new-sign-in.ts; off by default).
+  const [showWhosHere, setShowWhosHere] = useState(() => NEW_SIGN_IN_ENABLED && !linkSkipsWhosHere(params));
+  // A class code link goes straight to the Explorer sign-in, past Welcome back.
+  const [kidsScreen, setKidsScreen] = useState<"welcome" | "explorer">(params.code === undefined ? "welcome" : "explorer");
+  const [selectedExplorerKey, setSelectedExplorerKey] = useState<string | null>(null);
+  const rememberedExplorers = useRememberedExplorers();
 
   useEffect(() => {
     console.log("[DemoAccess] demo enabled:", demoAccessEnabled);
@@ -745,6 +760,15 @@ export default function LoginPage({ searchParams }: { searchParams: LoginSearchP
       failCurrentAttempt("This device could not save your session. Please allow browser storage, refresh, and try again.", true);
       return;
     }
+    if (NEW_SIGN_IN_ENABLED) {
+      rememberExplorer({
+        firstName: resolveStudentNameParts(student).firstName || displayName,
+        yearLabel: resolvedYearLevel,
+        username: displayName,
+        method: studentLoginMode,
+        classCode: studentLoginMode === "school" ? normalizedCode : null,
+      });
+    }
 
     try {
       clearDiagnosticHandoffPause();
@@ -946,10 +970,147 @@ export default function LoginPage({ searchParams }: { searchParams: LoginSearchP
   const inputCls =
     "w-full px-4 py-3 rounded-xl text-[15px] text-white font-medium placeholder-white/30 bg-transparent border border-white/15 focus:outline-none focus:border-amber-400/50 focus:bg-white/[0.03] transition-all duration-200";
 
+  function openStudentSignIn() {
+    setShowWhosHere(false);
+    setTab("student");
+  }
+
+  function openGrownUpSignIn(audience: "teacher" | "parent" = "parent") {
+    setShowWhosHere(false);
+    setTab(audience);
+  }
+
+  function startFreeTrial() {
+    openGrownUpSignIn("parent");
+    setParentMode("signup");
+    setParentError(null);
+    setParentNotice(null);
+  }
+
+  function activateTeacherInvite() {
+    openGrownUpSignIn("teacher");
+    setTeacherMode("activate");
+    setTeacherError(null);
+    setTeacherResetNotice(null);
+  }
+
+  function changeStudentLoginMode(mode: "school" | "home") {
+    setStudentLoginMode(mode);
+    setStudentError(null);
+  }
+
+  function selectRememberedExplorer(explorer: RememberedExplorer) {
+    setSelectedExplorerKey(rememberedExplorerKey(explorer));
+    setStudentLoginMode(explorer.method);
+    setStudentCode(explorer.classCode ?? "");
+    setStudentName(explorer.username);
+    setStudentPin("");
+    setStudentError(null);
+  }
+
+  function forgetRememberedExplorer(key: string) {
+    forgetExplorer(key);
+    if (key === selectedExplorerKey) {
+      setSelectedExplorerKey(null);
+      setStudentPin("");
+      setStudentError(null);
+    }
+  }
+
+  function signInSomeoneElse() {
+    setSelectedExplorerKey(null);
+    setStudentCode("");
+    setStudentName("");
+    setStudentPin("");
+    setStudentError(null);
+    setKidsScreen("explorer");
+  }
+
+  const demoModal = showDemoModal ? (
+    <div className="absolute inset-0 z-40 flex items-center justify-center bg-black/55 px-6">
+      <div className="w-full max-w-md rounded-[28px] border border-white/12 bg-[#111827]/95 p-6 shadow-[0_24px_80px_rgba(0,0,0,0.45)] backdrop-blur-xl">
+        <div className="mb-5">
+          <div className="text-[11px] font-bold uppercase tracking-[0.24em] text-amber-300/70">Demo Access</div>
+          <h2 className="mt-2 text-2xl font-black text-white">Enter access code</h2>
+        </div>
+
+        <label className="grid gap-1.5">
+          <span className="text-[11px] font-bold text-white/45 uppercase tracking-widest pl-1">Access Code</span>
+          <input
+            value={demoCode}
+            onChange={(event) => setDemoCode(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === "Enter") void handleDemoAccess();
+            }}
+            placeholder="Enter code"
+            className={inputCls}
+          />
+        </label>
+
+        {demoError ? (
+          <div className="mt-4 rounded-xl bg-red-500/10 px-4 py-3 text-center text-sm font-bold text-red-200">
+            <div>{demoError}</div>
+            {demoDebug ? (
+              <div className="mt-2 space-y-1 text-[11px] font-semibold tracking-[0.04em] text-red-100/80">
+                <div>status: {demoDebug.status ?? 0}</div>
+                <div>content type: {demoDebug.contentType ?? "null"}</div>
+                <div>feature enabled: {String(demoDebug.featureEnabledRaw ?? "null")}</div>
+                <div>has expected code: {String(Boolean(demoDebug.hasExpectedCode))}</div>
+                <div>expected length: {demoDebug.expectedCodeLength ?? 0}</div>
+                <div>submitted length: {demoDebug.submittedCodeLength ?? 0}</div>
+                <div>submitted trimmed length: {demoDebug.submittedTrimmedLength ?? 0}</div>
+                <div>trimmed match: {String(Boolean(demoDebug.trimmedComparisonPasses))}</div>
+                {demoDebug.error ? <div>error: {demoDebug.error}</div> : null}
+                {demoDebug.message ? <div>message: {demoDebug.message}</div> : null}
+                {demoDebug.rawText ? <div>raw: {demoDebug.rawText.slice(0, 120)}</div> : null}
+              </div>
+            ) : null}
+          </div>
+        ) : null}
+
+        <div className="mt-5 flex gap-3">
+          <button
+            type="button"
+            onClick={() => {
+              setShowDemoModal(false);
+              setDemoCode("");
+              setDemoError(null);
+              setDemoDebug(null);
+            }}
+            className="flex-1 rounded-2xl border border-white/10 bg-white/5 px-4 py-3 text-sm font-bold text-white/80 transition hover:bg-white/10"
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            onClick={() => void handleDemoAccess()}
+            disabled={demoSubmitting || !demoCode.trim()}
+            className="flex-1 rounded-2xl bg-amber-400 px-4 py-3 text-sm font-black text-slate-950 transition hover:brightness-105 disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            {demoSubmitting ? "Checking..." : "Unlock"}
+          </button>
+        </div>
+      </div>
+    </div>
+  ) : null;
+
+  if (showWhosHere && !passwordRecoveryMode) {
+    return <WhosHere onStudent={openStudentSignIn} onGrownUp={() => openGrownUpSignIn()} onStartTrial={startFreeTrial} />;
+  }
+
   // Password reset emails only go to adults, so recovery always has an adult tab.
   if (tab !== "student") {
     return (
-      <AdultLoginShell audience={tab} title={passwordRecoveryMode ? "Set a new password" : undefined} onSwitch={passwordRecoveryMode ? undefined : setTab}>
+      <AdultLoginShell
+        audience={tab}
+        title={passwordRecoveryMode ? "Set a new password" : undefined}
+        onSwitch={passwordRecoveryMode || NEW_SIGN_IN_ENABLED ? undefined : setTab}
+        grownUp={
+          passwordRecoveryMode || !NEW_SIGN_IN_ENABLED
+            ? undefined
+            : { onAudienceChange: setTab, onStartTrial: startFreeTrial, onActivateInvite: activateTeacherInvite, onStudent: openStudentSignIn }
+        }
+      >
         {passwordRecoveryMode ? (
           <AdultForm onSubmit={handleRecoveredPasswordUpdate}>
             <AdultField
@@ -1148,6 +1309,68 @@ export default function LoginPage({ searchParams }: { searchParams: LoginSearchP
     );
   }
 
+  if (NEW_SIGN_IN_ENABLED) {
+    const studentBusy = studentBootstrapState === "loading";
+    const pinProps = {
+      pin: studentPin,
+      onPinChange: (value: string) => setStudentPin(value.replace(/\D/g, "").slice(0, 4)),
+      showPin,
+      onToggleShowPin: () => setShowPin((shown) => !shown),
+    };
+    const backToWhosHere = () => setShowWhosHere(true);
+
+    if (kidsScreen === "welcome" && rememberedExplorers.length > 0) {
+      return (
+        <WelcomeBack
+          {...pinProps}
+          explorers={rememberedExplorers}
+          selectedKey={selectedExplorerKey}
+          onSelect={selectRememberedExplorer}
+          onForget={forgetRememberedExplorer}
+          onSomeoneElse={signInSomeoneElse}
+          busy={studentBusy}
+          error={selectedExplorerKey ? studentError : null}
+          onSubmit={() => void handleStudentLogin()}
+          onBack={backToWhosHere}
+          onGrownUp={() => openGrownUpSignIn()}
+          overlay={demoModal}
+        />
+      );
+    }
+
+    return (
+      <ExplorerSignIn
+        {...pinProps}
+        mode={studentLoginMode}
+        onModeChange={changeStudentLoginMode}
+        classCode={studentCode}
+        onClassCodeChange={setStudentCode}
+        username={studentName}
+        onUsernameChange={setStudentName}
+        busy={studentBusy}
+        error={studentError}
+        onSubmit={() => void handleStudentLogin()}
+        onBack={rememberedExplorers.length > 0 ? () => setKidsScreen("welcome") : backToWhosHere}
+        logoHotspot={
+          demoAccessEnabled ? (
+            <button
+              type="button"
+              aria-hidden="true"
+              tabIndex={-1}
+              onClick={() => registerSecretDoorTap("click")}
+              onPointerDown={() => registerSecretDoorTap("pointer")}
+              onTouchStart={() => registerSecretDoorTap("touch")}
+              className="absolute inset-0 cursor-default bg-transparent opacity-0 [touch-action:manipulation]"
+            >
+              Hidden demo access hotspot
+            </button>
+          ) : undefined
+        }
+        overlay={demoModal}
+      />
+    );
+  }
+
   return (
     <main className="min-h-screen relative overflow-hidden flex">
       {/* ── Full-screen background ── */}
@@ -1268,7 +1491,7 @@ export default function LoginPage({ searchParams }: { searchParams: LoginSearchP
         {/* ── Student Form ── */}
         <div className="grid gap-4">
           <div className="grid grid-cols-2 gap-1 rounded-xl border border-white/10 bg-black/10 p-1">
-            {(["school", "home"] as const).map((mode) => <button key={mode} type="button" onClick={() => { setStudentLoginMode(mode); setStudentError(null); }} className="rounded-lg py-2 text-xs font-bold uppercase transition" style={{ background: studentLoginMode === mode ? "rgba(255,255,255,0.12)" : "transparent", color: studentLoginMode === mode ? "white" : "rgba(255,255,255,0.45)" }}>{mode}</button>)}
+            {(["school", "home"] as const).map((mode) => <button key={mode} type="button" onClick={() => changeStudentLoginMode(mode)} className="rounded-lg py-2 text-xs font-bold uppercase transition" style={{ background: studentLoginMode === mode ? "rgba(255,255,255,0.12)" : "transparent", color: studentLoginMode === mode ? "white" : "rgba(255,255,255,0.45)" }}>{mode}</button>)}
           </div>
           {studentLoginMode === "school" ? <label className="grid gap-1.5">
             <span className="text-[11px] font-bold text-white/50 uppercase tracking-widest pl-1">Class Code</span>
@@ -1335,73 +1558,7 @@ export default function LoginPage({ searchParams }: { searchParams: LoginSearchP
         </p>
       </div>
 
-      {showDemoModal ? (
-        <div className="absolute inset-0 z-40 flex items-center justify-center bg-black/55 px-6">
-          <div className="w-full max-w-md rounded-[28px] border border-white/12 bg-[#111827]/95 p-6 shadow-[0_24px_80px_rgba(0,0,0,0.45)] backdrop-blur-xl">
-            <div className="mb-5">
-              <div className="text-[11px] font-bold uppercase tracking-[0.24em] text-amber-300/70">Demo Access</div>
-              <h2 className="mt-2 text-2xl font-black text-white">Enter access code</h2>
-            </div>
-
-            <label className="grid gap-1.5">
-              <span className="text-[11px] font-bold text-white/45 uppercase tracking-widest pl-1">Access Code</span>
-              <input
-                value={demoCode}
-                onChange={(event) => setDemoCode(event.target.value)}
-                onKeyDown={(event) => {
-                  if (event.key === "Enter") void handleDemoAccess();
-                }}
-                placeholder="Enter code"
-                className={inputCls}
-              />
-            </label>
-
-            {demoError ? (
-              <div className="mt-4 rounded-xl bg-red-500/10 px-4 py-3 text-center text-sm font-bold text-red-200">
-                <div>{demoError}</div>
-                {demoDebug ? (
-                  <div className="mt-2 space-y-1 text-[11px] font-semibold tracking-[0.04em] text-red-100/80">
-                    <div>status: {demoDebug.status ?? 0}</div>
-                    <div>content type: {demoDebug.contentType ?? "null"}</div>
-                    <div>feature enabled: {String(demoDebug.featureEnabledRaw ?? "null")}</div>
-                    <div>has expected code: {String(Boolean(demoDebug.hasExpectedCode))}</div>
-                    <div>expected length: {demoDebug.expectedCodeLength ?? 0}</div>
-                    <div>submitted length: {demoDebug.submittedCodeLength ?? 0}</div>
-                    <div>submitted trimmed length: {demoDebug.submittedTrimmedLength ?? 0}</div>
-                    <div>trimmed match: {String(Boolean(demoDebug.trimmedComparisonPasses))}</div>
-                    {demoDebug.error ? <div>error: {demoDebug.error}</div> : null}
-                    {demoDebug.message ? <div>message: {demoDebug.message}</div> : null}
-                    {demoDebug.rawText ? <div>raw: {demoDebug.rawText.slice(0, 120)}</div> : null}
-                  </div>
-                ) : null}
-              </div>
-            ) : null}
-
-            <div className="mt-5 flex gap-3">
-              <button
-                type="button"
-                onClick={() => {
-                  setShowDemoModal(false);
-                  setDemoCode("");
-                  setDemoError(null);
-                  setDemoDebug(null);
-                }}
-                className="flex-1 rounded-2xl border border-white/10 bg-white/5 px-4 py-3 text-sm font-bold text-white/80 transition hover:bg-white/10"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                onClick={() => void handleDemoAccess()}
-                disabled={demoSubmitting || !demoCode.trim()}
-                className="flex-1 rounded-2xl bg-amber-400 px-4 py-3 text-sm font-black text-slate-950 transition hover:brightness-105 disabled:cursor-not-allowed disabled:opacity-60"
-              >
-                {demoSubmitting ? "Checking..." : "Unlock"}
-              </button>
-            </div>
-          </div>
-        </div>
-      ) : null}
+      {demoModal}
     </main>
   );
 }

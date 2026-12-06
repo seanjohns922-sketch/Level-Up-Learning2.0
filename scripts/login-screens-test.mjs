@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { parseLoginAudience } from "../lib/login-audience.ts";
+import { forgetExplorer, rememberedExplorerKey, rememberExplorer } from "../lib/remembered-explorers.ts";
 
 for (const [value, expected] of [
   ["student", "student"], ["educator", "teacher"], ["teacher", "teacher"], ["parent", "parent"],
@@ -24,4 +25,48 @@ for (const [name, source] of [["student", login], ["adult", adult]]) {
 }
 assert.ok(existsSync("public/brand/reliq-logo-ink-green.svg"), "the green-Q logo is present");
 
-console.log("PASS login screens: links, invites and resets open the right screen, every form is wired, and each screen links back.");
+// The new sign-in (NEXT_PUBLIC_NEW_SIGN_IN): off by default, read in one place,
+// and the flag-off screens stay wired as above.
+const flag = readFileSync("lib/new-sign-in.ts", "utf8");
+assert.match(flag, /process\.env\.NEXT_PUBLIC_NEW_SIGN_IN === "true"/, "the new sign-in is off unless exactly true");
+for (const file of ["app/login/page.tsx", "app/student/page.tsx", "components/login/KidsLogin.tsx", "components/login/AdultLogin.tsx"]) {
+  assert.doesNotMatch(readFileSync(file, "utf8"), /NEXT_PUBLIC_NEW_SIGN_IN/, `${file} reads the flag through lib/new-sign-in.ts`);
+}
+assert.match(login, /\["as", "recovery", "code", "error"\]\.some\(\(key\) => params\[key\] !== undefined\) \|\| params\.demo === "1"/, "links that choose a screen skip Who's here");
+assert.equal((login.match(/onSubmit=\{\(\) => void handleStudentLogin\(\)\}/g) ?? []).length, 2, "Explorer sign-in and Welcome back use the same student login");
+assert.match(login, /if \(NEW_SIGN_IN_ENABLED\) \{\n\s+rememberExplorer\(/, "only the new sign-in remembers children");
+assert.match(readFileSync("app/student/page.tsx", "utf8"), /NEW_SIGN_IN_ENABLED \? "\/login\?as=student" : "\/login"/, "QR links skip Who's here only with the flag on");
+
+// The device list keeps display data and the non-secret half of a login only.
+const storage = new Map();
+globalThis.window = {
+  localStorage: {
+    getItem: (key) => storage.get(key) ?? null,
+    setItem: (key, value) => storage.set(key, String(value)),
+    removeItem: (key) => storage.delete(key),
+  },
+  dispatchEvent: () => true,
+};
+const STORE = "reliq_remembered_explorers_v1";
+const stored = () => JSON.parse(storage.get(STORE) ?? "[]");
+const school = (n) => ({ firstName: `Kid${n}`, yearLabel: "Year 3", username: `kid${n}`, method: "school", classCode: "K9F2Q" });
+
+rememberExplorer({ ...school(1), pin: "1234", sessionToken: "secret", studentId: "uuid" });
+assert.deepEqual(Object.keys(stored()[0]).sort(), ["classCode", "firstName", "method", "username", "yearLabel"], "no passwords, tokens or ids are stored");
+for (let n = 2; n <= 8; n += 1) rememberExplorer(school(n));
+assert.deepEqual(stored().map((e) => e.username), ["kid8", "kid7", "kid6", "kid5", "kid4", "kid3"], "six most recent, newest first");
+rememberExplorer({ ...school(5), username: "KID5 " });
+assert.equal(stored().length, 6, "one entry per login");
+assert.equal(stored()[0].username, "KID5", "signing in again moves the child to the front");
+rememberExplorer({ firstName: "Ana", yearLabel: "Year 2", username: "ana", method: "home", classCode: "IGNORED" });
+assert.equal(stored()[0].classCode, null, "home logins keep no class code");
+rememberExplorer({ firstName: "X", yearLabel: "", username: "x", method: "school", classCode: "" });
+assert.notEqual(stored()[0].username, "x", "school logins need a class code");
+forgetExplorer(rememberedExplorerKey(stored()[0]));
+assert.ok(!stored().some((e) => e.username === "ana"), "a child can be removed from the device");
+storage.set(STORE, "not json");
+rememberExplorer(school(9));
+assert.deepEqual(stored().map((e) => e.username), ["kid9"], "a damaged list is replaced, not trusted");
+delete globalThis.window;
+
+console.log("PASS login screens: links, invites and resets open the right screen, every form is wired, each screen links back, and the new sign-in flag and device list keep their rules.");
