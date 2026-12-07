@@ -1,11 +1,11 @@
 "use client";
 
-import { useEffect, useRef, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { Check, ChevronRight, Target } from "lucide-react";
 import FinishStage from "@/components/finish/FinishStage";
 import { FinishActions, FinishKicker, FinishPanel, FinishPanelTitle, FinishTitle } from "@/components/finish/FinishParts";
 import type { CoachReview } from "@/lib/lesson-coach";
-import { speak, useAutoReadSetting, useSpeechInteractionReady } from "@/lib/speak";
+import { useJuniorAutoRead } from "@/components/finish/useJuniorAutoRead";
 
 // Post-lesson "coach" screen: performance guidance only (the Reflection screen owns the celebration and
 // confidence). It stands on the finish stage in the lesson's realm, with Listen for non-readers.
@@ -33,16 +33,8 @@ export default function LessonCoachReview({
   onContinue: () => void;
 }) {
   const junior = (levelNumber ?? 1) <= 2;
-  const { autoReadEnabled } = useAutoReadSetting();
-  const speechReady = useSpeechInteractionReady();
   const spoken = buildSpokenSummary(review);
-  const autoReadOnceRef = useRef(false);
-
-  useEffect(() => {
-    if (!junior || !autoReadEnabled || !speechReady || autoReadOnceRef.current) return;
-    autoReadOnceRef.current = true;
-    void speak(spoken, undefined, "auto");
-  }, [junior, autoReadEnabled, speechReady, spoken]);
+  useJuniorAutoRead(junior, spoken);
 
   return (
     <FinishStage realmId={realmId ?? "number"} levelLabel={levelNumber === undefined ? undefined : levelNumber === 0 ? "Ground Level" : `Level ${levelNumber}`} band={junior ? "junior" : "senior"} tone="calm" speech={spoken}>

@@ -26,13 +26,18 @@ const REALM_NAME: Record<string, string> = {
 /** The kids' brand violet Q (the student logo artwork, public/brand/reliq-logo-on-dark.png). */
 export const RELIQ_KIDS_VIOLET = "#C94DF2";
 
+/** "Pattern Peaks" for "pattern"; null for anything that isn't a realm. */
+export function reliqRealmName(realmId: string): string | null {
+  return REALM_NAME[realmId] ?? null;
+}
+
 export function reliqRealmColor(realmId: string): string {
   return getReliqsColor(REALM_SLUG[realmId] ?? realmId);
 }
 
 export default function ReliqRealmLogo({ realmId, levelLabel, className = "", align = "right", qColor, labelColor }: { realmId: string; levelLabel?: string; className?: string; align?: "left" | "right"; /** Overrides the realm-coloured Q, e.g. the kids' violet. */ qColor?: string; labelColor?: string }) {
   const color = reliqRealmColor(realmId);
-  const label = [levelLabel, REALM_NAME[realmId]].filter(Boolean).join(" · ");
+  const label = [levelLabel, reliqRealmName(realmId)].filter(Boolean).join(" · ");
   return (
     <div className={`${align === "left" ? "text-left" : "text-right"} ${className}`}>
       <svg viewBox="0 0 279 79" role="img" aria-label="RELIQ" className={`${align === "left" ? "" : "ml-auto"} block h-auto w-[132px] drop-shadow-[0_4px_12px_rgba(0,0,0,0.55)] sm:w-[168px]`}>

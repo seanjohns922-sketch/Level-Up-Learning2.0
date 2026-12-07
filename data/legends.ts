@@ -588,6 +588,20 @@ export function getLegendIdsBeforeYear(
     .filter((id): id is string => Boolean(id));
 }
 
+/**
+ * The realm's first RELIQ card, when `yearLabel` is the level its cards begin at (Ground in Number Nexus,
+ * Measurelands and Starpath; Level 1 in Statistica; Level 3 in Pattern Peaks and Chance Hollow). Null at
+ * every other level, and at levels with no card (Levels 7 and 8).
+ */
+export function getRealmFirstLegend(
+  yearLabel: string,
+  realmId: LegendRealmId = "number-nexus",
+): Legend | null {
+  if (getLegendIdsBeforeYear(yearLabel, realmId).length > 0) return null;
+  const [first] = getLegendIdsUpToYear(yearLabel, realmId);
+  return first ? getLegendById(first) : null;
+}
+
 export function getEffectiveUnlockedLegendIds(
   yearLabel: string | null | undefined,
   unlockedIds: string[] | null | undefined,

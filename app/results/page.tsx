@@ -26,6 +26,10 @@ import { ASSESSMENT_THRESHOLDS } from "@/lib/assessment-rules";
 import { isDemoPreviewMode } from "@/lib/demo-mode";
 import { getWorld3DReturnPathForPosttest, realmWeekGateHref } from "@/lib/world3d/return-context";
 import AssessmentFinish from "@/components/assessment/AssessmentFinish";
+import RealmOpenFinish from "@/components/assessment/RealmOpenFinish";
+import { reliqRealmName } from "@/components/brand/ReliqRealmLogo";
+import { realmOpenFirstLegend } from "@/lib/realm-open";
+import { hasSeenRealmOpen } from "@/lib/realm-open-state";
 import type { FinishAction } from "@/components/finish/FinishParts";
 const POSTTEST_PASS_THRESHOLD = ASSESSMENT_THRESHOLDS.posttestPassPercent;
 const PRETEST_PASS_THRESHOLD = ASSESSMENT_THRESHOLDS.pretestPassPercent;
@@ -155,6 +159,8 @@ function ResultsPage() {
   const [restoreState, setRestoreState] = useState<"loading" | "ready" | "error">(previewMode ? "ready" : "loading");
   const [restoreError, setRestoreError] = useState("");
   const [growthNote, setGrowthNote] = useState<string | null>(null);
+  // Read once, so the realm opening stays up after it marks itself seen.
+  const [realmOpenUnseen] = useState(() => !hasSeenRealmOpen(progressRealmId, year));
 
   useEffect(() => {
     if (previewMode) return;
@@ -327,17 +333,9 @@ function ResultsPage() {
     router.push(`/program?${qs}&legacy=1${realmParam}`);
   }
 
-  const realmSpokenName = progressRealmId === "measurement"
-    ? "Measurelands"
-    : progressRealmId === "space"
-      ? "Starpath"
-      : progressRealmId === "statistics"
-        ? "Statistica"
-        : progressRealmId === "pattern"
-          ? "Pattern Peaks"
-          : progressRealmId === "chance"
-            ? "Chance Hollow"
-        : "Number Nexus";
+  const realmSpokenName = reliqRealmName(progressRealmId) ?? "Number Nexus";
+  // A first pre-test, not passed, where the realm's cards begin: no earlier card to reveal, so the realm opens.
+  const realmOpenLegend = realmOpenUnseen ? realmOpenFirstLegend({ yearLabel: year, realmId: legendRealmId, isPostTest, passed }) : null;
   const levelNumber = year === "Prep" ? 0 : Number.parseInt(year.replace(/\D/g, ""), 10) || 1;
   const finishCopy = baselineOnly
     ? { kicker: "STARTING POINT", title: "Your path is ready!" }
@@ -469,6 +467,24 @@ function ResultsPage() {
         onRetry={goRetryPostTest}
         onBack={goHome}
       />
+    );
+  }
+
+  if (realmOpenLegend) {
+    return (
+      <main className="min-h-screen bg-[#0a0b0d]">
+        <RealmOpenFinish
+          realmId={progressRealmId}
+          realmName={realmSpokenName}
+          levelLabel={studentLevelLabel}
+          postTestLevel={year === "Prep" ? "Ground" : studentLevelLabel}
+          startWeek={assignedStartWeek}
+          firstLegend={realmOpenLegend}
+          junior={levelNumber <= 2}
+          onStart={goProgram}
+          onHub={() => router.push("/world")}
+        />
+      </main>
     );
   }
 

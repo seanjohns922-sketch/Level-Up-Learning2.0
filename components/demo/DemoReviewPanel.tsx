@@ -26,6 +26,7 @@ import type { AssessmentResultProfile } from "@/data/assessments/analysis";
 import { LEVEL_CATALOG } from "@/lib/level-catalog";
 import { isDemoPreviewMode } from "@/lib/demo-mode";
 import { resetLegendUnlockVideosForCurrentScope } from "@/lib/legend-video-state";
+import { resetRealmOpensForCurrentScope } from "@/lib/realm-open-state";
 import { enqueueReveal } from "@/lib/gem-reveal";
 import { fetchDemoGemVault } from "@/lib/gems";
 import {cave7Realm,cave7WeekCount} from "@/lib/cave7-config";
@@ -182,6 +183,12 @@ function hasPosttest(realm: ReviewRealm, year: YearLabel) {
   return Boolean(getPosttestForYearLabel(year, realm)?.questions.length);
 }
 
+/** The RELIQ card videos and realm openings play again, so a reviewer sees each result as a child first does. */
+function resetOneTimeReveals() {
+  resetLegendUnlockVideosForCurrentScope();
+  resetRealmOpensForCurrentScope();
+}
+
 function resultsHref(realm: ReviewRealm, year: YearLabel, scenario: "pre-pass" | "pre-targeted" | "pre-full" | "post-pass" | "post-fail") {
   const params = new URLSearchParams({ year, realm_id: realm, total: "20", review_preview: "1" });
   if (scenario.startsWith("post")) params.set("posttest", "1");
@@ -295,7 +302,7 @@ export default function DemoReviewPanel() {
 
   function open(href: string, resetReveal = false) {
     preparePreview();
-    if (resetReveal) resetLegendUnlockVideosForCurrentScope();
+    if (resetReveal) resetOneTimeReveals();
     router.push(href);
   }
 
@@ -321,14 +328,14 @@ export default function DemoReviewPanel() {
       generatedAt: new Date().toISOString(),
     };
     preparePreview(profile);
-    resetLegendUnlockVideosForCurrentScope();
+    resetOneTimeReveals();
     router.push(resultsHref(realm, year, scenario));
   }
 
   function resetDemoState() {
     clearScopedProgress("demo-preview");
     clearScopedProgramStore("demo-preview");
-    resetLegendUnlockVideosForCurrentScope();
+    resetOneTimeReveals();
     for (const storage of [localStorage, sessionStorage]) {
       for (let index = storage.length - 1; index >= 0; index -= 1) {
         const key = storage.key(index);
