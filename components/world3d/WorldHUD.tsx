@@ -503,7 +503,7 @@ export function WorldHUD({
           .worldHud.worldHud .worldHudTopBar .worldHudIcon:not(.worldHudAvatar){width:44px;height:44px;border:0!important;border-radius:12px!important;background:transparent!important;box-shadow:none!important;color:#E9B8FA}
           .worldHud.worldHud .worldHudTopBar .worldHudAvatar{width:38px;height:38px;margin:0 3px}
           .worldHud.worldHud .worldHudTopBar .worldVoiceButton{width:44px;height:44px;margin:0;border-color:transparent;border-radius:12px;background:transparent;box-shadow:none;backdrop-filter:none}
-          .worldHud.worldHud .worldHudTopBar .hubQuestsPill{height:44px;border:0;border-radius:12px;padding:0 10px;background:transparent;box-shadow:none}
+          .worldHud.worldHud .worldHudTopBar .hubQuestsPill{height:44px;border:0;border-radius:12px;padding:0 9px 0 8px;background:transparent;box-shadow:none}
           .worldHud.worldHud .worldHudTopBar .hubQuestsCard{top:calc(100% + 16px)}
           .worldHud.worldHud .worldHudTopBar :is(.worldHudGoBtn,.worldHudStreak,.worldHudCrystals,.worldHudIcon:not(.worldHudAvatar),.worldVoiceButton:not(.worldVoiceButtonActive),.hubQuestsPill):is(:hover,:active,[aria-expanded="true"]){background:rgba(255,255,255,.12)!important;filter:none}
           /* Tabs on the left; quests, stats and buttons pushed to the right, with the free space between. */
@@ -515,7 +515,7 @@ export function WorldHUD({
           .worldHud.worldHud .worldHudTopBar:is([data-fit="icons"],[data-fit="tight"]) .worldHudNavGroup .worldHudGoBtn span{display:none}
           .worldHud.worldHud .worldHudTopBar:is([data-fit="icons"],[data-fit="tight"]) .worldHudNavGroup .worldHudGoBtn{padding:0!important}
           .worldHud.worldHud .worldHudTopBar[data-fit="tight"] .hubQuestsWord{display:none}
-          .worldHud.worldHud .worldHudTopBar[data-fit="tight"] .hubQuestsPill{padding:0 8px}
+          .worldHud.worldHud .worldHudTopBar[data-fit="tight"] .hubQuestsPill{gap:5px;padding:0 6px}
           .worldHud.worldHud .worldHudTopBar[data-fit="tight"] :is(.realm-demo-controls + .worldHudNavGroup,.hubQuests + .worldHudStats,.worldHudMe){margin-left:5px;padding-left:6px}
           .worldHud.worldHud .worldHudTopBar[data-fit="tight"] .worldHudStats .worldHudXp{padding:0 6px!important}
           .worldHud.worldHud .worldHudTopBar[data-fit="tight"] .worldHudStats :is(.worldHudStreak,.worldHudCrystals){padding:0 7px}

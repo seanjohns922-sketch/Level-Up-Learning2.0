@@ -110,8 +110,12 @@ export function HubQuestCard({ actions = {} }: { actions?: QuestActions }) {
   return (
     <section aria-label="Today's quests" className="hubQuests" data-open={folded ? undefined : true} {...stopHub}>
       {/* The chip stays in the one-line top bar while the panel is open; narrower screens swap it for the panel. */}
-      <button type="button" onClick={() => fold(!folded)} className="hubQuestsPill" aria-expanded={!folded} aria-label={`Quests, ${done} of ${total} done`}>
-        <Target size={15} aria-hidden="true" color={all ? GREEN : GOLD} /><span className="hubQuestsWord">QUESTS </span>{done}/{total}{folded ? <ChevronDown size={15} aria-hidden="true" /> : <ChevronUp size={15} aria-hidden="true" />}
+      <button type="button" onClick={() => fold(!folded)} className="hubQuestsPill" aria-expanded={!folded} aria-label={`Quests, ${done} of ${total} done`}
+        data-all={all || undefined} data-fresh={done === 0 || undefined}>
+        <span className="hubQuestsChipEmblem" aria-hidden="true">{all ? <Check size={15} strokeWidth={3.5} /> : <ScrollText size={15} strokeWidth={2.5} />}</span>
+        <span className="hubQuestsWord">QUESTS</span>
+        <span className="hubQuestsCount">{done}/{total}</span>
+        {folded ? <ChevronDown size={15} aria-hidden="true" /> : <ChevronUp size={15} aria-hidden="true" />}
       </button>
       {folded ? null : (
         <div className="hubQuestsCard" data-all={all || undefined}>
@@ -141,7 +145,15 @@ export function HubQuestCard({ actions = {} }: { actions?: QuestActions }) {
       )}
       <style>{`
         .hubQuests{position:fixed;right:max(16px,2vw);top:max(84px,calc(env(safe-area-inset-top) + 72px));z-index:38;pointer-events:auto}
-        .hubQuestsPill{display:flex;align-items:center;gap:6px;border:2px solid ${VIOLET}99;border-radius:14px;padding:8px 12px;background:rgba(20,14,40,.92);color:#fff;font:900 13px ${HEADING};letter-spacing:.04em;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,.35)}
+        .hubQuestsPill{display:flex;align-items:center;gap:7px;border:2px solid ${VIOLET}99;border-radius:14px;padding:8px 12px;background:rgba(20,14,40,.92);color:#fff;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,.35)}
+        /* The chip echoes the panel: the gold scroll emblem, a heavy QUESTS label and a gold count pill. Fonts sit on the
+           spans because the HUD resets button fonts. Done: green like the panel's done rows. None done yet: a small dot. */
+        .hubQuestsChipEmblem{position:relative;width:28px;height:28px;flex:none;display:grid;place-items:center;border-radius:9px;color:#3a2600;background:linear-gradient(160deg,#ffe58a,${GOLD} 55%,#f29d1f);box-shadow:0 2px 0 #a8620b}
+        .hubQuestsPill[data-fresh] .hubQuestsChipEmblem::after{content:"";position:absolute;top:-3px;right:-3px;width:9px;height:9px;border-radius:99px;background:#fff;border:2px solid ${VIOLET}}
+        .hubQuestsPill[data-all] .hubQuestsChipEmblem{color:#0f3a18;background:linear-gradient(160deg,#b6ffbf,${GREEN});box-shadow:0 2px 0 #2f9a3c,0 0 12px rgba(125,255,138,.55)}
+        .hubQuestsWord{font:900 13px ${HEADING};letter-spacing:.07em;line-height:1}
+        .hubQuestsCount{padding:3px 7px;border-radius:99px;font:900 12px ${HEADING};line-height:1.1;color:#3a2600;background:linear-gradient(180deg,#ffe58a,${GOLD});box-shadow:0 2px 0 #a8620b}
+        .hubQuestsPill[data-all] .hubQuestsCount{color:${GREEN};background:rgba(125,255,138,.14);box-shadow:inset 0 0 0 1px rgba(125,255,138,.55)}
         .hubQuestsCard{width:min(344px,calc(100vw - 32px));max-height:calc(100dvh - 210px);overflow-y:auto;box-sizing:border-box;padding:12px;display:flex;flex-direction:column;gap:10px;border-radius:22px;color:#fff;font-family:var(--font-sans),Barlow,Inter,sans-serif;
           background:radial-gradient(120% 70% at 50% 0%,rgba(201,77,242,.28),transparent 62%),linear-gradient(180deg,rgba(40,22,78,.96),rgba(18,11,38,.97));
           border:1.5px solid rgba(233,184,250,.38);box-shadow:0 22px 54px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.14),inset 0 0 0 1px rgba(201,77,242,.18);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
