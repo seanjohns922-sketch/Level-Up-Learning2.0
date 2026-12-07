@@ -16,7 +16,7 @@ import { reliqRealmColor } from "@/components/brand/ReliqRealmLogo";
 import { readProgress, type ProgressRealmScope } from "@/data/progress";
 import { formatStudentLevelLabel } from "@/lib/studentLevelLabel";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { fetchStudentEconomy } from "@/lib/economy";
 import { CHRONOROK_OPEN_DAYS, CRYSTALS_TO_AWAKEN } from "@/lib/chronorok";
 import type { CanonicalRealmId } from "@/lib/realms/realm-registry";
@@ -123,6 +123,7 @@ export function WorldHUD({
   const [streakReminderClosed, setStreakReminderClosed] = useState(false);
   // The one-line bar leaves out Full Screen: the iPad app already fills the screen and laptops get the floating button.
   const topBar = useSyncExternalStore(subscribeTopBar, isTopBar, () => false);
+  const topBarRef = useRef<HTMLDivElement>(null);
   const crystals = useChronorok().state;
 
   const refreshJourney = useCallback(() => {
@@ -145,6 +146,27 @@ export function WorldHUD({
     return () => { cancelled = true; };
   }, []);
 
+
+  // Tab names and "QUESTS" show only when the bar has room: try the full bar, then icons, then the tight layout.
+  // Below 1000px the bar is display: contents (no width), so it stays "full" and nothing changes there.
+  useEffect(() => {
+    const bar = topBarRef.current;
+    if (!bar) return;
+    const fit = () => {
+      for (const step of ["full", "icons", "tight"]) {
+        bar.dataset.fit = step;
+        if (bar.scrollWidth <= bar.clientWidth) return;
+      }
+    };
+    fit();
+    const resized = new ResizeObserver(fit);
+    resized.observe(bar);
+    // Content that changes width (XP loading, quests arriving, tabs) re-fits; our own data-fit change is not watched.
+    const changed = new MutationObserver(fit);
+    changed.observe(bar, { childList: true, subtree: true, characterData: true });
+    void document.fonts?.ready.then(fit);
+    return () => { resized.disconnect(); changed.disconnect(); };
+  }, []);
 
   async function quickStart() {
     if (quickStartBusy) return;
@@ -230,7 +252,7 @@ export function WorldHUD({
       <WorldLoadingVeil label={context === "central" ? "Loading your world" : context === "tower" ? "Entering the Tower" : "Entering the realm"} />
       <div className="worldHud" data-world-hud={context} style={{ "--world-accent": realmId ? reliqRealmColor(realmId) : accent } as React.CSSProperties}>
         {/* One bar on iPads and laptops; on narrower screens it steps aside (display: contents) and its parts keep their own places. */}
-        <div className="worldHudTopBar">
+        <div className="worldHudTopBar" ref={topBarRef}>
         {context === "central" || context === "tower" ? (
           <section className="worldHudStart" aria-label="Start learning">
             <svg viewBox="0 0 279 79" className="worldHudLogo" role="img" aria-label="RELIQ"><path fill="#fff" d={RELIQ_LETTERS_PATH} /><path fill={STUDENT_VIOLET} d={RELIQ_Q_PATH} /></svg>
@@ -449,18 +471,18 @@ export function WorldHUD({
         .worldHud .worldHudActions .worldHudWithLabel{font-size:13px!important;width:auto!important;padding:0 16px!important}
         @media (max-width:900px) and (orientation:portrait){.worldHud .worldHudActions .worldHudWithLabel{font-size:0!important;width:48px!important;padding:0!important}.worldHud .worldHudActions .worldHudPrimary{padding:0 16px!important;font-size:12px!important}.worldHud .worldHudStats .worldHudCrystals{padding:0 8px}}
 
-        /* iPads and laptops: the top of the HUD is ONE frosted bar, centred, with thin dividers between its sections:
-           logo | demo controls (teachers only) | tabs | quests | XP, streak, crystals | help, profile, read-aloud.
+        /* iPads and laptops: the big RELIQ logo top left, then ONE frosted bar across the rest of the top, with thin dividers:
+           [demo controls (teachers only) | tabs] ......... [quests | XP, streak, crystals | help, profile, read-aloud].
            Next Up stays off the bar: the bottom bar's main button (and its read-aloud) already says what is next.
            Below 1000px the bar wrapper steps aside and every part keeps its own place, Next Up card included. */
         .worldHudTopBar{display:contents}
         .worldHud{--world-bar-accent:${STUDENT_VIOLET}}.worldHud[data-world-hud="realm"]{--world-bar-accent:var(--world-accent)}
         @media (min-width:1000px){
-          .worldHud.worldHud .worldHudTopBar{position:absolute;z-index:41;top:max(12px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100vw - 32px);box-sizing:border-box;display:flex;align-items:center;height:56px;padding:0 5px 0 16px;border-radius:20px;background:rgba(16,14,24,.66);border:1px solid rgba(255,255,255,.16);box-shadow:0 12px 30px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.12),inset 0 -2px 0 color-mix(in srgb,var(--world-bar-accent) 80%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);pointer-events:auto}
+          .worldHud.worldHud .worldHudTopBar{position:absolute;z-index:41;top:max(12px,env(safe-area-inset-top));left:calc(max(16px,env(safe-area-inset-left)) + 132px);right:max(16px,env(safe-area-inset-right));box-sizing:border-box;display:flex;align-items:center;height:56px;padding:0 5px 0 6px;border-radius:20px;background:rgba(16,14,24,.66);border:1px solid rgba(255,255,255,.16);box-shadow:0 12px 30px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.12),inset 0 -2px 0 color-mix(in srgb,var(--world-bar-accent) 80%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);pointer-events:auto}
           .worldHud.worldHud .worldHudTopBar > .worldHudIdentity{display:contents}
-          .worldHud.worldHud .worldHudTopBar > :is(.worldHudStart,.worldHudRealmTop){position:static;width:auto;flex:none;display:flex;align-items:center}
+          /* The logo keeps its full size and sits just left of the bar, centred on it. */
+          .worldHud.worldHud .worldHudTopBar > :is(.worldHudStart,.worldHudRealmTop){position:absolute;left:auto;right:calc(100% + 14px);top:0;bottom:0;width:auto;display:flex;align-items:center}
           .worldHud.worldHud .worldHudTopBar :is(.worldHudStartCard,.worldHudMission){display:none}
-          .worldHud.worldHud .worldHudTopBar .worldHudLogo{display:block;flex:none;width:96px;height:46px;filter:none}
           /* Flat sections: no nested pills or glass inside the glass. */
           .worldHud.worldHud .worldHudTopBar *{backdrop-filter:none;-webkit-backdrop-filter:none}
           .worldHud.worldHud .worldHudTopBar :is(.worldHudNavGroup,.worldHudStats){height:auto;display:flex;align-items:center;gap:2px;padding:0;border:0!important;border-radius:0!important;background:none!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
@@ -475,14 +497,20 @@ export function WorldHUD({
           .worldHud.worldHud .worldHudTopBar .hubQuestsPill{height:44px;border:0;border-radius:12px;padding:0 10px;background:transparent;box-shadow:none}
           .worldHud.worldHud .worldHudTopBar .hubQuestsCard{top:calc(100% + 16px)}
           .worldHud.worldHud .worldHudTopBar :is(.worldHudGoBtn,.worldHudStreak,.worldHudCrystals,.worldHudIcon:not(.worldHudAvatar),.worldVoiceButton:not(.worldVoiceButtonActive),.hubQuestsPill):is(:hover,:active,[aria-expanded="true"]){background:rgba(255,255,255,.12)!important;filter:none}
+          /* Tabs on the left; quests, stats and buttons pushed to the right, with the free space between. */
+          .worldHud.worldHud .worldHudTopBar .worldHudNavGroup + :is(.hubQuests,.worldHudStats){margin-left:auto}
           /* Thin dividers between sections. */
-          .worldHud.worldHud .worldHudTopBar :is(.realm-demo-controls,.worldHudNavGroup,.hubQuests,.worldHudStats,.worldHudMe){position:relative;margin-left:8px;padding-left:9px}
-          .worldHud.worldHud .worldHudTopBar :is(.realm-demo-controls,.worldHudNavGroup,.hubQuests,.worldHudStats,.worldHudMe)::before{content:"";position:absolute;left:0;top:50%;width:1px;height:26px;margin-top:-13px;background:rgba(255,255,255,.16)}
+          .worldHud.worldHud .worldHudTopBar :is(.realm-demo-controls + .worldHudNavGroup,.hubQuests + .worldHudStats,.worldHudMe){position:relative;margin-left:8px;padding-left:9px}
+          .worldHud.worldHud .worldHudTopBar :is(.realm-demo-controls + .worldHudNavGroup,.hubQuests + .worldHudStats,.worldHudMe)::before{content:"";position:absolute;left:0;top:50%;width:1px;height:26px;margin-top:-13px;background:rgba(255,255,255,.16)}
+          /* Tab names and "QUESTS" show when they fit. The HUD measures the bar (data-fit) and steps down to icons, then to tight. */
+          .worldHud.worldHud .worldHudTopBar:is([data-fit="icons"],[data-fit="tight"]) .worldHudNavGroup .worldHudGoBtn span{display:none}
+          .worldHud.worldHud .worldHudTopBar:is([data-fit="icons"],[data-fit="tight"]) .worldHudNavGroup .worldHudGoBtn{padding:0!important}
+          .worldHud.worldHud .worldHudTopBar[data-fit="tight"] .hubQuestsWord{display:none}
+          .worldHud.worldHud .worldHudTopBar[data-fit="tight"] .hubQuestsPill{padding:0 8px}
+          .worldHud.worldHud .worldHudTopBar[data-fit="tight"] :is(.realm-demo-controls + .worldHudNavGroup,.hubQuests + .worldHudStats,.worldHudMe){margin-left:5px;padding-left:6px}
+          .worldHud.worldHud .worldHudTopBar[data-fit="tight"] .worldHudStats .worldHudXp{padding:0 6px!important}
+          .worldHud.worldHud .worldHudTopBar[data-fit="tight"] .worldHudStats :is(.worldHudStreak,.worldHudCrystals){padding:0 7px}
         }
-        /* Tabs stay icon-only until there is room for their names. */
-        @media (min-width:1000px) and (max-width:1599px){.worldHud.worldHud .worldHudTopBar .worldHudNavGroup .worldHudGoBtn span{display:none}.worldHud.worldHud .worldHudTopBar .worldHudNavGroup .worldHudGoBtn{padding:0!important}}
-        /* Older 1024px iPads: a smaller logo and tighter sections so the demo controls still fit. */
-        @media (min-width:1000px) and (max-width:1099px){.worldHud.worldHud .worldHudTopBar{padding-left:12px}.worldHud.worldHud .worldHudTopBar .worldHudLogo{width:80px}.worldHud.worldHud .worldHudTopBar :is(.realm-demo-controls,.worldHudNavGroup,.hubQuests,.worldHudStats,.worldHudMe){margin-left:5px;padding-left:6px}.worldHud.worldHud .worldHudTopBar .worldHudStats .worldHudXp{padding:0 6px!important}.worldHud.worldHud .worldHudTopBar .worldHudStats :is(.worldHudStreak,.worldHudCrystals){padding:0 7px}.worldHud.worldHud .worldHudTopBar .hubQuestsPill{padding:0 8px}}
 
         .worldHud .worldHudRealmTop{position:absolute;left:max(16px,env(safe-area-inset-left));top:max(14px,env(safe-area-inset-top));width:min(340px,calc(100vw - 32px));display:grid;gap:8px;pointer-events:auto}
         .worldHud .worldHudRealmTop .worldHudMission{position:static;width:auto;border-radius:14px;border:1px solid rgba(255,255,255,.16);border-left:3px solid var(--world-accent);background:rgba(16,14,24,.62);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}

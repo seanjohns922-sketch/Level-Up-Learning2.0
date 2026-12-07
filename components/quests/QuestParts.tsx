@@ -90,7 +90,6 @@ export function HubQuestCard() {
         .hubQuestsPill{display:flex;align-items:center;gap:6px;border:2px solid ${VIOLET}99;border-radius:14px;padding:8px 12px;background:rgba(20,14,40,.92);color:#fff;font:900 13px ${HEADING};letter-spacing:.04em;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,.35)}
         @media (max-width:999px){.hubQuests[data-open] .hubQuestsPill{display:none}}
         @media (min-width:1000px){.hubQuests{position:relative;top:auto;right:auto;flex:none;z-index:41}.hubQuestsPill{height:46px;box-sizing:border-box;border-radius:999px;padding:0 14px;white-space:nowrap}.hubQuestsCard{position:absolute;top:calc(100% + 8px);right:0}}
-        @media (min-width:1000px) and (max-width:1099px){.hubQuestsPill{padding:0 11px;gap:5px}.hubQuestsWord{display:none}}
         @media (max-width:860px){.hubQuests{top:auto;bottom:calc(env(safe-area-inset-bottom) + 180px);right:12px;display:flex;flex-direction:column;align-items:flex-end}}
       `}</style>
     </section>
