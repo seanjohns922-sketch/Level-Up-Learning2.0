@@ -5,6 +5,7 @@ import { DoorOpen, Eye, Hammer, Home } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { KNOCK_CHECK_MS, endVisit, knock, visitStatus, type KnockAnswer, type VisitGuest } from "@/lib/friend-visits";
 import type { FriendOutfit } from "@/lib/friends";
+import { claimXpRewards } from "@/lib/xp-quests";
 import { useWorldNudges } from "@/lib/world-together";
 import { FriendFace, GOLD, GREEN, HEADING, LILAC, VIOLET, panelStyle, pill, stopHub } from "./FriendBits";
 
@@ -30,6 +31,8 @@ export function KnockDoor({ friend, studentId, demo, onIn, onClose }: { friend: 
   const enter = useRef(onIn);
   useEffect(() => { enter.current = onIn; });
   const check = useRef<() => void>(() => undefined);
+  // Being let in can finish today's "Visit a friend's world" quest, so the server is asked to pay it.
+  const goIn = () => { entered.current = true; void claimXpRewards(); enter.current(); };
   const nudge = useWorldNudges(demo ? null : friend.studentId, studentId, door === "knocking", (kind) => { if (kind === "answer") check.current(); });
 
   useEffect(() => {
@@ -38,7 +41,7 @@ export function KnockDoor({ friend, studentId, demo, onIn, onClose }: { friend: 
       if (cancelled) return;
       if (knocked.result === "offline" || knocked.result === "off") { setDoor(knocked.result); return; }
       setVisitId(knocked.visitId ?? null);
-      if (knocked.result === "inside") { entered.current = true; enter.current(); }
+      if (knocked.result === "inside") goIn();
     }).catch(() => { if (!cancelled) setDoor("error"); });
     return () => { cancelled = true; };
     // Knock once when the door opens.
@@ -50,7 +53,7 @@ export function KnockDoor({ friend, studentId, demo, onIn, onClose }: { friend: 
     const ring = window.setTimeout(() => nudge("knock"), 600);
     check.current = () => void visitStatus(studentId, demo, visitId).then((status) => {
       if (entered.current) return;
-      if (status.status === "inside") { entered.current = true; enter.current(); }
+      if (status.status === "inside") goIn();
       else if (status.status === "declined" || status.status === "expired" || status.status === "ended") setDoor(status.status === "declined" ? "declined" : "expired");
     }).catch(() => undefined);
     const poll = window.setInterval(() => check.current(), KNOCK_CHECK_MS);

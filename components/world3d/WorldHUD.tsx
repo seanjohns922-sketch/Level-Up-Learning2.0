@@ -16,7 +16,7 @@ import { reliqRealmColor } from "@/components/brand/ReliqRealmLogo";
 import { readProgress, type ProgressRealmScope } from "@/data/progress";
 import { formatStudentLevelLabel } from "@/lib/studentLevelLabel";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { fetchStudentEconomy } from "@/lib/economy";
 import { CHRONOROK_OPEN_DAYS, CRYSTALS_TO_AWAKEN } from "@/lib/chronorok";
 import type { CanonicalRealmId } from "@/lib/realms/realm-registry";
@@ -28,11 +28,20 @@ import { joinSpeechParts, WorldVoiceButton } from "@/components/world3d/WorldVoi
 import DemoModeNavigationControls from "@/components/demo/DemoModeNavigationControls";
 import { StreakFlame } from "@/components/streak/StreakParts";
 import { streakPrompt, useLearningStreak } from "@/lib/learning-streak";
-import { HubQuestCard } from "@/components/quests/QuestParts";
+import { HubQuestCard, type QuestActions } from "@/components/quests/QuestParts";
 import { getXpPaidSinceLoad, subscribeXpQuests } from "@/lib/xp-quests";
 import { useChronorok } from "@/lib/chronorok-cards";
 
 export type WorldHUDContext = "central" | "tower" | "realm";
+
+// From this width the top of the HUD is one bar (see the style block below).
+const TOP_BAR_QUERY = "(min-width: 1000px)";
+function subscribeTopBar(onChange: () => void) {
+  const query = window.matchMedia(TOP_BAR_QUERY);
+  query.addEventListener("change", onChange);
+  return () => query.removeEventListener("change", onChange);
+}
+const isTopBar = () => window.matchMedia(TOP_BAR_QUERY).matches;
 
 type WorldHUDAction = {
   label: string;
@@ -112,6 +121,9 @@ export function WorldHUD({
   const xp = loadedXp ? loadedXp.balance + paidSinceLoad - loadedXp.paidBefore : null;
   const streak = useLearningStreak();
   const [streakReminderClosed, setStreakReminderClosed] = useState(false);
+  // The one-line bar leaves out Full Screen: the iPad app already fills the screen and laptops get the floating button.
+  const topBar = useSyncExternalStore(subscribeTopBar, isTopBar, () => false);
+  const topBarRef = useRef<HTMLDivElement>(null);
   const crystals = useChronorok().state;
 
   const refreshJourney = useCallback(() => {
@@ -134,6 +146,27 @@ export function WorldHUD({
     return () => { cancelled = true; };
   }, []);
 
+
+  // Tab names and "QUESTS" show only when the bar has room: try the full bar, then icons, then the tight layout.
+  // Below 1000px the bar is display: contents (no width), so it stays "full" and nothing changes there.
+  useEffect(() => {
+    const bar = topBarRef.current;
+    if (!bar) return;
+    const fit = () => {
+      for (const step of ["full", "icons", "tight"]) {
+        bar.dataset.fit = step;
+        if (bar.scrollWidth <= bar.clientWidth) return;
+      }
+    };
+    fit();
+    const resized = new ResizeObserver(fit);
+    resized.observe(bar);
+    // Content that changes width (XP loading, quests arriving, tabs) re-fits; our own data-fit change is not watched.
+    const changed = new MutationObserver(fit);
+    changed.observe(bar, { childList: true, subtree: true, characterData: true });
+    void document.fonts?.ready.then(fit);
+    return () => { resized.disconnect(); changed.disconnect(); };
+  }, []);
 
   async function quickStart() {
     if (quickStartBusy) return;
@@ -200,6 +233,15 @@ export function WorldHUD({
     ] : []),
   ];
   const tabs = [...hubTabs, ...(navActions ?? [])];
+  // Tapping a quest opens what it needs: a lesson, the hub's Battles or Friends panel, or building.
+  const navAction = (key: string) => navActions?.find((action) => action.key === key)?.onClick;
+  const questActions: QuestActions = {
+    lesson: () => void quickStart(),
+    battle: navAction("battles"),
+    visit: navAction("friends"),
+    // Quests only show in the hub, where the main action is BUILD (absent while building or visiting).
+    build: primaryAction?.onClick,
+  };
   // The main button says exactly what happens next.
   const lessonMatch = /lesson\s*(\d+)/i.exec(journey.activityLabel);
   const primaryLabel = primaryLabelOverride ?? (context === "realm"
@@ -207,7 +249,9 @@ export function WorldHUD({
     : "QUICK START");
   const worldActionsSpeech = joinSpeechParts([
     "World actions",
-    hubLayout ? (contextAction ? `${contextAction.label}. Button.` : null) : quickStartBusy ? "Quick Start is opening" : primaryLabelOverride ? `${primaryLabelOverride}. Button.` : `Quick Start. ${journey.activityLabel}`,
+    hubLayout && contextAction ? `${contextAction.label}. Button.` : null,
+    // The main button and what it opens: the top bar no longer shows Next Up on iPads and laptops.
+    quickStartBusy ? "Quick Start is opening" : `${primaryLabel.toLowerCase()}. Button. Next up: ${hubLayout ? `${journey.realmName}. ${journey.activityLabel}` : `${displayedMission.title}. ${displayedMission.detail}`}`.replace(/\s*·\s*/g, ", "),
     "Realms. Opens fast travel to the learning realms.",
     hubLayout ? primaryActionSpeech : null,
   ]);
@@ -216,6 +260,8 @@ export function WorldHUD({
     <>
       <WorldLoadingVeil label={context === "central" ? "Loading your world" : context === "tower" ? "Entering the Tower" : "Entering the realm"} />
       <div className="worldHud" data-world-hud={context} style={{ "--world-accent": realmId ? reliqRealmColor(realmId) : accent } as React.CSSProperties}>
+        {/* One bar on iPads and laptops; on narrower screens it steps aside (display: contents) and its parts keep their own places. */}
+        <div className="worldHudTopBar" ref={topBarRef}>
         {context === "central" || context === "tower" ? (
           <section className="worldHudStart" aria-label="Start learning">
             <svg viewBox="0 0 279 79" className="worldHudLogo" role="img" aria-label="RELIQ"><path fill="#fff" d={RELIQ_LETTERS_PATH} /><path fill={STUDENT_VIOLET} d={RELIQ_Q_PATH} /></svg>
@@ -254,10 +300,12 @@ export function WorldHUD({
           {tabs.length ? (
             <div className="worldHudNavGroup">
               {tabs.map((action) => (
-                <button key={action.key} type="button" className="worldHudGoBtn" onClick={action.onClick} aria-label={action.label}>{action.icon}<span>{action.label}</span></button>
+                <button key={action.key} type="button" className="worldHudGoBtn" onClick={action.onClick} aria-label={action.label} title={action.label}>{action.icon}<span>{action.label}</span></button>
               ))}
             </div>
           ) : null}
+          {/* Today's quests sit in the top bar beside the stats; their panel drops down from the chip. */}
+          {context === "central" && !hideStreakReminder ? <HubQuestCard actions={questActions} /> : null}
           <div className="worldHudStats">
           <div className="worldHudXp" title="Experience points"><Zap size={15} aria-hidden="true" />{compactXp(xp)}</div>
           {streak ? (
@@ -275,14 +323,16 @@ export function WorldHUD({
               <i aria-hidden="true"><b style={{ width: `${(crystals.crystals / CRYSTALS_TO_AWAKEN) * 100}%` }} /></i>
             </button>
           ) : null}
-          <FullscreenToggle icon className="h-9 w-9 rounded-full text-white transition hover:bg-white/10" />
+          {topBar ? null : <FullscreenToggle icon className="h-9 w-9 rounded-full text-white transition hover:bg-white/10" />}
+          <span className="worldHudMe">
           <button type="button" className="worldHudIcon" onClick={() => router.push("/how-to-play")} aria-label="How to play" title="How to play"><CircleHelp size={19} /></button>
           <button type="button" className="worldHudIcon worldHudAvatar" onClick={() => router.push("/profile")} aria-label="Open profile" title="Profile"><UserRound size={19} /></button>
           <WorldVoiceButton text={joinSpeechParts([`Experience points. ${compactXp(xp)}.`, streak ? `Learning streak. ${streak.streak} days.` : null, crystals ? `Chrono Crystals. ${crystals.crystals} of ${CRYSTALS_TO_AWAKEN}.` : null, "How to play button. Profile button."])} compact label="Read my points" />
+          </span>
           </div>
         </div>
+        </div>
 
-        {context === "central" && !hideStreakReminder ? <HubQuestCard /> : null}
         {context === "central" && !hideStreakReminder && streak && streak.streak > 0 && !streak.todayDone && !streakReminderClosed ? (
           <div className="worldHudStreakReminder" role="status">
             <span className="worldHudStreakBadge"><StreakFlame className="h-7 w-7" /></span>
@@ -429,6 +479,47 @@ export function WorldHUD({
         .worldHud .worldHudActions .worldHudPrimary:disabled{opacity:.75}
         .worldHud .worldHudActions .worldHudWithLabel{font-size:13px!important;width:auto!important;padding:0 16px!important}
         @media (max-width:900px) and (orientation:portrait){.worldHud .worldHudActions .worldHudWithLabel{font-size:0!important;width:48px!important;padding:0!important}.worldHud .worldHudActions .worldHudPrimary{padding:0 16px!important;font-size:12px!important}.worldHud .worldHudStats .worldHudCrystals{padding:0 8px}}
+
+        /* iPads and laptops: the big RELIQ logo top left, then ONE frosted bar across the rest of the top, with thin dividers:
+           [demo controls (teachers only) | tabs] ......... [quests | XP, streak, crystals | help, profile, read-aloud].
+           Next Up stays off the bar: the bottom bar's main button (and its read-aloud) already says what is next.
+           Below 1000px the bar wrapper steps aside and every part keeps its own place, Next Up card included. */
+        .worldHudTopBar{display:contents}
+        .worldHud{--world-bar-accent:${STUDENT_VIOLET}}.worldHud[data-world-hud="realm"]{--world-bar-accent:var(--world-accent)}
+        @media (min-width:1000px){
+          .worldHud.worldHud .worldHudTopBar{position:absolute;z-index:41;top:max(12px,env(safe-area-inset-top));left:calc(max(16px,env(safe-area-inset-left)) + 132px);right:max(16px,env(safe-area-inset-right));box-sizing:border-box;display:flex;align-items:center;height:56px;padding:0 5px 0 6px;border-radius:20px;background:rgba(16,14,24,.66);border:1px solid rgba(255,255,255,.16);box-shadow:0 12px 30px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.12),inset 0 -2px 0 color-mix(in srgb,var(--world-bar-accent) 80%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);pointer-events:auto}
+          .worldHud.worldHud .worldHudTopBar > .worldHudIdentity{display:contents}
+          /* The logo keeps its full size and sits just left of the bar, centred on it. */
+          .worldHud.worldHud .worldHudTopBar > :is(.worldHudStart,.worldHudRealmTop){position:absolute;left:auto;right:calc(100% + 14px);top:0;bottom:0;width:auto;display:flex;align-items:center}
+          .worldHud.worldHud .worldHudTopBar :is(.worldHudStartCard,.worldHudMission){display:none}
+          /* Flat sections: no nested pills or glass inside the glass. */
+          .worldHud.worldHud .worldHudTopBar *{backdrop-filter:none;-webkit-backdrop-filter:none}
+          .worldHud.worldHud .worldHudTopBar :is(.worldHudNavGroup,.worldHudStats){height:auto;display:flex;align-items:center;gap:2px;padding:0;border:0!important;border-radius:0!important;background:none!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+          .worldHud.worldHud .worldHudTopBar .worldHudMe{display:flex;align-items:center;gap:2px}
+          .worldHud.worldHud .worldHudTopBar .worldHudNavGroup .worldHudGoBtn{height:44px!important;min-width:44px;justify-content:center;padding:0 12px!important;border-radius:12px!important}
+          .worldHud.worldHud .worldHudTopBar .worldHudStats .worldHudXp{height:44px!important;padding:0 8px!important;white-space:nowrap}
+          .worldHud.worldHud .worldHudTopBar .worldHudStats :is(.worldHudStreak,.worldHudCrystals){height:44px;border:0!important;border-radius:12px;padding:0 9px}
+          .worldHud.worldHud .worldHudTopBar .worldHudStats .worldHudCrystals i{left:9px;right:9px;bottom:6px}
+          .worldHud.worldHud .worldHudTopBar .worldHudIcon:not(.worldHudAvatar){width:44px;height:44px;border:0!important;border-radius:12px!important;background:transparent!important;box-shadow:none!important;color:#E9B8FA}
+          .worldHud.worldHud .worldHudTopBar .worldHudAvatar{width:38px;height:38px;margin:0 3px}
+          .worldHud.worldHud .worldHudTopBar .worldVoiceButton{width:44px;height:44px;margin:0;border-color:transparent;border-radius:12px;background:transparent;box-shadow:none;backdrop-filter:none}
+          .worldHud.worldHud .worldHudTopBar .hubQuestsPill{height:44px;border:0;border-radius:12px;padding:0 9px 0 8px;background:transparent;box-shadow:none}
+          .worldHud.worldHud .worldHudTopBar .hubQuestsCard{top:calc(100% + 16px)}
+          .worldHud.worldHud .worldHudTopBar :is(.worldHudGoBtn,.worldHudStreak,.worldHudCrystals,.worldHudIcon:not(.worldHudAvatar),.worldVoiceButton:not(.worldVoiceButtonActive),.hubQuestsPill):is(:hover,:active,[aria-expanded="true"]){background:rgba(255,255,255,.12)!important;filter:none}
+          /* Tabs on the left; quests, stats and buttons pushed to the right, with the free space between. */
+          .worldHud.worldHud .worldHudTopBar .worldHudNavGroup + :is(.hubQuests,.worldHudStats){margin-left:auto}
+          /* Thin dividers between sections. */
+          .worldHud.worldHud .worldHudTopBar :is(.realm-demo-controls + .worldHudNavGroup,.hubQuests + .worldHudStats,.worldHudMe){position:relative;margin-left:8px;padding-left:9px}
+          .worldHud.worldHud .worldHudTopBar :is(.realm-demo-controls + .worldHudNavGroup,.hubQuests + .worldHudStats,.worldHudMe)::before{content:"";position:absolute;left:0;top:50%;width:1px;height:26px;margin-top:-13px;background:rgba(255,255,255,.16)}
+          /* Tab names and "QUESTS" show when they fit. The HUD measures the bar (data-fit) and steps down to icons, then to tight. */
+          .worldHud.worldHud .worldHudTopBar:is([data-fit="icons"],[data-fit="tight"]) .worldHudNavGroup .worldHudGoBtn span{display:none}
+          .worldHud.worldHud .worldHudTopBar:is([data-fit="icons"],[data-fit="tight"]) .worldHudNavGroup .worldHudGoBtn{padding:0!important}
+          .worldHud.worldHud .worldHudTopBar[data-fit="tight"] .hubQuestsWord{display:none}
+          .worldHud.worldHud .worldHudTopBar[data-fit="tight"] .hubQuestsPill{gap:5px;padding:0 6px}
+          .worldHud.worldHud .worldHudTopBar[data-fit="tight"] :is(.realm-demo-controls + .worldHudNavGroup,.hubQuests + .worldHudStats,.worldHudMe){margin-left:5px;padding-left:6px}
+          .worldHud.worldHud .worldHudTopBar[data-fit="tight"] .worldHudStats .worldHudXp{padding:0 6px!important}
+          .worldHud.worldHud .worldHudTopBar[data-fit="tight"] .worldHudStats :is(.worldHudStreak,.worldHudCrystals){padding:0 7px}
+        }
 
         .worldHud .worldHudRealmTop{position:absolute;left:max(16px,env(safe-area-inset-left));top:max(14px,env(safe-area-inset-top));width:min(340px,calc(100vw - 32px));display:grid;gap:8px;pointer-events:auto}
         .worldHud .worldHudRealmTop .worldHudMission{position:static;width:auto;border-radius:14px;border:1px solid rgba(255,255,255,.16);border-left:3px solid var(--world-accent);background:rgba(16,14,24,.62);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}

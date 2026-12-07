@@ -1,7 +1,7 @@
 "use client";
 
 import { HubQuestCard } from "@/components/quests/QuestParts";
-import { previewXpAward, type XpAward } from "@/lib/xp-quests";
+import { DEMO_QUESTS, previewDailyQuests, previewXpAward, type DailyQuests, type XpAward } from "@/lib/xp-quests";
 
 // Review page: the hub's quest card and each kind of XP reward. Nothing is saved or paid.
 const CASES: Array<{ label: string; award: XpAward }> = [
@@ -13,6 +13,13 @@ const CASES: Array<{ label: string; award: XpAward }> = [
   { label: "Level cleared (+1,000)", award: { kind: "level", xp: 1000, realm: "measurement", level: "Year 5" } },
 ];
 
+// Quest log states: as Demo starts (one done, one under way), none done, and all done.
+const QUEST_STATES: Array<{ label: string; quests: DailyQuests }> = [
+  { label: "Quests: under way", quests: DEMO_QUESTS },
+  { label: "Quests: none done", quests: { ...DEMO_QUESTS, quests: DEMO_QUESTS.quests.map((quest) => ({ ...quest, progress: 0, done: false })) } },
+  { label: "Quests: all done", quests: { ...DEMO_QUESTS, quests: DEMO_QUESTS.quests.map((quest) => ({ ...quest, progress: quest.target, done: true })) } },
+];
+
 export default function Page() {
   return (
     <main className="min-h-screen bg-[#2a1c30] p-8 font-sans text-white">
@@ -20,6 +27,11 @@ export default function Page() {
       <div className="mt-5 flex max-w-3xl flex-wrap gap-3">
         {CASES.map((c) => (
           <button key={c.label} type="button" onClick={() => previewXpAward(c.award)} className="rounded-full bg-white px-5 py-3 font-display text-sm font-black text-[#16121f]">{c.label}</button>
+        ))}
+      </div>
+      <div className="mt-3 flex max-w-3xl flex-wrap gap-3">
+        {QUEST_STATES.map((state) => (
+          <button key={state.label} type="button" onClick={() => previewDailyQuests(state.quests)} className="rounded-full bg-[#C94DF2] px-5 py-3 font-display text-sm font-black text-white">{state.label}</button>
         ))}
       </div>
       <HubQuestCard />

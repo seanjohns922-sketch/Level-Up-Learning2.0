@@ -3,17 +3,20 @@
 // parent's read-only card. The server decides and pays everything (lib/xp-quests.ts).
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
-import { Check, ChevronDown, ChevronUp, ShoppingBag, Target } from "lucide-react";
+import {
+  BookCopy, BookOpen, Check, ChevronDown, ChevronRight, ChevronUp, Crosshair, DoorOpen, Gift, Hammer, Map as MapIcon, Moon, ScrollText, ShoppingBag,
+  Swords, Target, Zap, type LucideIcon,
+} from "lucide-react";
 import FinishCard from "@/components/finish/FinishCard";
 import { FinishActions, FinishKicker, FinishReward, FinishTitle } from "@/components/finish/FinishParts";
 import ReadAloudBtn from "@/components/ReadAloudBtn";
-import { GOLD, GREEN, HEADING, VIOLET, panelStyle, pill, stopHub } from "@/components/world3d/friends/FriendBits";
+import { GOLD, GREEN, HEADING, LILAC, VIOLET, panelStyle, stopHub } from "@/components/world3d/friends/FriendBits";
 import { getCrystalReveal, subscribeCrystalReveal } from "@/lib/chrono-crystals";
 import { getRevealQueue, subscribeReveal } from "@/lib/gem-reveal";
 import { getStreakReward, subscribeLearningStreak } from "@/lib/learning-streak";
 import {
   dismissXpAward, levelName, questTitle, questsDone, realmName, useDailyQuests, useXpAward,
-  type DailyQuests, type Quest, type XpAward,
+  type DailyQuests, type Quest, type QuestId, type XpAward,
 } from "@/lib/xp-quests";
 
 const FOLDED_KEY = "reliq:quests:folded";
@@ -28,67 +31,174 @@ const readFolded = (day: string) => {
 };
 const writeFolded = (day: string, folded: boolean) => { try { localStorage.setItem(FOLDED_KEY, folded ? day : `open:${day}`); } catch { /* per-device, fine to lose */ } };
 
-function QuestRow({ quest }: { quest: Quest }) {
+/** What a quest row opens when tapped. Only rows with a handler are buttons. */
+export type QuestAction = "lesson" | "battle" | "visit" | "build";
+export type QuestActions = Partial<Record<QuestAction, () => void>>;
+
+const QUEST_LOOK: Record<QuestId, { Icon: LucideIcon; action?: QuestAction }> = {
+  lesson: { Icon: BookOpen, action: "lesson" },
+  two_lessons: { Icon: BookCopy, action: "lesson" },
+  sharp_lesson: { Icon: Crosshair, action: "lesson" },
+  two_realms: { Icon: MapIcon, action: "lesson" },
+  battle: { Icon: Swords, action: "battle" },
+  visit: { Icon: DoorOpen, action: "visit" },
+  build: { Icon: Hammer, action: "build" },
+  rex: { Icon: Zap },
+};
+const ACTION_WORD: Record<QuestAction, string> = { lesson: "Start a lesson", battle: "Open Battles", visit: "Open Friends", build: "Start building" };
+
+function QuestRow({ quest, onGo }: { quest: Quest; onGo?: () => void }) {
+  const { Icon, action } = QUEST_LOOK[quest.id];
   const partial = !quest.done && quest.target > 1;
-  return (
-    <li style={{ display: "flex", alignItems: "center", gap: 10, padding: "8px 10px", borderRadius: 12, background: quest.done ? "rgba(125,255,138,.14)" : "rgba(255,255,255,.07)" }}>
-      <span aria-hidden="true" style={{ width: 24, height: 24, flex: "none", borderRadius: 99, display: "grid", placeItems: "center", background: quest.done ? GREEN : "transparent", border: `2px solid ${quest.done ? GREEN : "rgba(255,255,255,.35)"}`, color: "#103a17" }}>
-        {quest.done ? <Check size={14} strokeWidth={3.5} /> : null}
+  const go = quest.done || !action ? undefined : onGo;
+  const body = (
+    <>
+      <span className="hubQuestIcon" aria-hidden="true">
+        <Icon size={20} strokeWidth={2.4} />
+        {quest.done ? <span className="hubQuestTick"><Check size={11} strokeWidth={4} /></span> : null}
       </span>
-      <span style={{ flex: 1, minWidth: 0, fontSize: 13, fontWeight: 700, lineHeight: 1.3 }}>
-        {questTitle(quest.id)}
+      <span className="hubQuestText">
+        <span className="hubQuestTitle">{questTitle(quest.id)}</span>
         {partial ? (
-          <span style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 4 }}>
-            <span style={{ flex: 1, height: 7, borderRadius: 99, background: "rgba(255,255,255,.14)", overflow: "hidden" }}><span style={{ display: "block", height: "100%", width: `${(quest.progress / quest.target) * 100}%`, background: `linear-gradient(90deg, ${GOLD}, #ff9d2e)` }} /></span>
-            <span style={{ fontSize: 11, opacity: .8 }}>{quest.progress}/{quest.target}</span>
+          <span className="hubQuestProgress">
+            <span className="hubQuestBar"><span style={{ width: `${(quest.progress / quest.target) * 100}%` }} /></span>
+            <span>{quest.progress}/{quest.target}</span>
           </span>
-        ) : null}
+        ) : quest.done ? <span className="hubQuestNote">Done!</span> : null}
       </span>
-      <span style={{ fontFamily: HEADING, fontWeight: 900, fontSize: 13, color: GOLD, whiteSpace: "nowrap" }}>+{quest.xp}</span>
+      <span className="hubQuestXp">{quest.done ? <Check size={13} strokeWidth={3.5} aria-hidden="true" /> : null}+{quest.xp} XP</span>
+      {go ? <ChevronRight className="hubQuestGo" size={18} aria-hidden="true" /> : null}
+    </>
+  );
+  return (
+    <li>
+      {go && action ? (
+        <button type="button" className="hubQuestRow" onClick={go}
+          aria-label={`${questTitle(quest.id)}, ${quest.xp} XP${partial ? `, ${quest.progress} of ${quest.target}` : ""}. ${ACTION_WORD[action]}.`}>{body}</button>
+      ) : <div className="hubQuestRow" data-done={quest.done || undefined}>{body}</div>}
     </li>
   );
 }
 
-const questsSpoken = (quests: DailyQuests) =>
-  `Today's quests. ${quests.quests.map((q) => `${questTitle(q.id)}, ${q.xp} X P${q.done ? ", done" : ""}.`).join(" ")} Do all three for a bonus ${quests.bonusXp} X P.`;
+const questsSpoken = (quests: DailyQuests, done: number) => [
+  "Today's quests.",
+  ...quests.quests.map((q) => `${questTitle(q.id)}. ${q.xp} X P.${q.done ? " Done!" : q.target > 1 ? ` ${q.progress} of ${q.target}.` : ""}`),
+  done === quests.quests.length
+    ? `All ${done} done! Bonus plus ${quests.bonusXp} X P banked.`
+    : `All ${quests.quests.length} bonus. ${done} of ${quests.quests.length} done. Plus ${quests.bonusXp} X P.`,
+  "New quests at midnight.",
+].join(" ");
 
-/** The hub's quest card, top right under the points bar. Folds to a small button (remembered for the day). */
-export function HubQuestCard() {
+/** The hub's quest log under the top bar's QUESTS chip. Folds to the chip (remembered for the day). Rows with an
+ *  `actions` handler open what they need (a lesson, Battles, Friends, building). */
+export function HubQuestCard({ actions = {} }: { actions?: QuestActions }) {
   const quests = useDailyQuests();
   // A tap this session wins; otherwise what was remembered for today.
   const [choice, setChoice] = useState<{ day: string; folded: boolean } | null>(null);
   if (!quests || !quests.quests.length) return null;
   const folded = choice?.day === quests.day ? choice.folded : readFolded(quests.day);
+  const total = quests.quests.length;
   const done = questsDone(quests.quests);
-  const all = done === quests.quests.length;
+  const all = done === total;
   const fold = (next: boolean) => { setChoice({ day: quests.day, folded: next }); writeFolded(quests.day, next); };
+  const goFor = (quest: Quest) => {
+    const action = QUEST_LOOK[quest.id].action;
+    const run = action ? actions[action] : undefined;
+    return run ? () => { fold(true); run(); } : undefined;
+  };
 
   return (
-    <section aria-label="Today's quests" className="hubQuests" {...stopHub}>
-      {folded ? (
-        <button type="button" onClick={() => fold(false)} className="hubQuestsPill" aria-expanded="false">
-          <Target size={15} aria-hidden="true" color={all ? GREEN : GOLD} />QUESTS {done}/{quests.quests.length}<ChevronDown size={15} aria-hidden="true" />
-        </button>
-      ) : (
-        <div className="hubQuestsCard" style={panelStyle}>
-          <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-            <span style={{ fontFamily: HEADING, fontWeight: 900, fontSize: 14, letterSpacing: ".06em", flex: 1 }}>TODAY&apos;S QUESTS</span>
-            <ReadAloudBtn text={questsSpoken(quests)} />
-            <button type="button" onClick={() => fold(true)} aria-label="Fold quests away" aria-expanded="true" style={{ ...pill("rgba(255,255,255,.1)"), padding: 6, borderRadius: 10 }}><ChevronUp size={16} /></button>
-          </div>
-          <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "flex", flexDirection: "column", gap: 6 }}>
-            {quests.quests.map((quest) => <QuestRow key={quest.id} quest={quest} />)}
+    <section aria-label="Today's quests" className="hubQuests" data-open={folded ? undefined : true} {...stopHub}>
+      {/* The chip stays in the one-line top bar while the panel is open; narrower screens swap it for the panel. */}
+      <button type="button" onClick={() => fold(!folded)} className="hubQuestsPill" aria-expanded={!folded} aria-label={`Quests, ${done} of ${total} done`}
+        data-all={all || undefined} data-fresh={done === 0 || undefined}>
+        <span className="hubQuestsChipEmblem" aria-hidden="true">{all ? <Check size={15} strokeWidth={3.5} /> : <ScrollText size={15} strokeWidth={2.5} />}</span>
+        <span className="hubQuestsWord">QUESTS</span>
+        <span className="hubQuestsCount">{done}/{total}</span>
+        {folded ? <ChevronDown size={15} aria-hidden="true" /> : <ChevronUp size={15} aria-hidden="true" />}
+      </button>
+      {folded ? null : (
+        <div className="hubQuestsCard" data-all={all || undefined}>
+          <header className="hubQuestsHead">
+            <span className="hubQuestsEmblem" aria-hidden="true"><ScrollText size={20} strokeWidth={2.4} /></span>
+            <span className="hubQuestsHeading">
+              <span>TODAY&apos;S QUESTS</span>
+              <small><Moon size={11} aria-hidden="true" />New quests at midnight</small>
+            </span>
+            <ReadAloudBtn text={questsSpoken(quests, done)} />
+            <button type="button" className="hubQuestsFold" onClick={() => fold(true)} aria-label="Fold quests away" aria-expanded="true"><ChevronUp size={18} /></button>
+          </header>
+          <ul className="hubQuestsList">
+            {quests.quests.map((quest) => <QuestRow key={quest.id} quest={quest} onGo={goFor(quest)} />)}
           </ul>
-          <p style={{ margin: 0, fontSize: 12, fontWeight: 800, color: all ? GREEN : GOLD }}>
-            {all ? `All done! +${quests.bonusXp} bonus banked. New quests tomorrow.` : `Do all ${quests.quests.length} for a bonus +${quests.bonusXp}`}
-          </p>
+          <div className="hubQuestsBonus" data-done={all || undefined}>
+            <span className="hubQuestsChest" aria-hidden="true"><Gift size={22} strokeWidth={2.3} /></span>
+            <span className="hubQuestsBonusText">
+              <span>{all ? "BONUS BANKED!" : `ALL ${total} BONUS`}</span>
+              <span className="hubQuestsSteps" role="img" aria-label={`${done} of ${total} quests done`}>
+                {quests.quests.map((quest, index) => <span key={quest.id} data-on={index < done || undefined} />)}
+              </span>
+            </span>
+            <span className="hubQuestsBonusXp">{all ? <Check size={14} strokeWidth={3.5} aria-hidden="true" /> : null}+{quests.bonusXp} XP<small>{done}/{total}</small></span>
+          </div>
         </div>
       )}
       <style>{`
         .hubQuests{position:fixed;right:max(16px,2vw);top:max(84px,calc(env(safe-area-inset-top) + 72px));z-index:38;pointer-events:auto}
-        .hubQuestsCard{width:min(290px,calc(100vw - 32px));box-sizing:border-box;padding:12px;display:flex;flex-direction:column;gap:8px;border-radius:20px !important}
-        .hubQuestsPill{display:flex;align-items:center;gap:6px;border:2px solid ${VIOLET}99;border-radius:14px;padding:8px 12px;background:rgba(20,14,40,.92);color:#fff;font:900 13px ${HEADING};letter-spacing:.04em;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,.35)}
-        @media (max-width:860px){.hubQuests{top:auto;bottom:calc(env(safe-area-inset-bottom) + 180px);right:12px;display:flex;flex-direction:column;align-items:flex-end}}
+        .hubQuestsPill{display:flex;align-items:center;gap:7px;border:2px solid ${VIOLET}99;border-radius:14px;padding:8px 12px;background:rgba(20,14,40,.92);color:#fff;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,.35)}
+        /* The chip echoes the panel: the gold scroll emblem, a heavy QUESTS label and a gold count pill. Fonts sit on the
+           spans because the HUD resets button fonts. Done: green like the panel's done rows. None done yet: a small dot. */
+        .hubQuestsChipEmblem{position:relative;width:28px;height:28px;flex:none;display:grid;place-items:center;border-radius:9px;color:#3a2600;background:linear-gradient(160deg,#ffe58a,${GOLD} 55%,#f29d1f);box-shadow:0 2px 0 #a8620b}
+        .hubQuestsPill[data-fresh] .hubQuestsChipEmblem::after{content:"";position:absolute;top:-3px;right:-3px;width:9px;height:9px;border-radius:99px;background:#fff;border:2px solid ${VIOLET}}
+        .hubQuestsPill[data-all] .hubQuestsChipEmblem{color:#0f3a18;background:linear-gradient(160deg,#b6ffbf,${GREEN});box-shadow:0 2px 0 #2f9a3c,0 0 12px rgba(125,255,138,.55)}
+        .hubQuestsWord{font:900 13px ${HEADING};letter-spacing:.07em;line-height:1}
+        .hubQuestsCount{padding:3px 7px;border-radius:99px;font:900 12px ${HEADING};line-height:1.1;color:#3a2600;background:linear-gradient(180deg,#ffe58a,${GOLD});box-shadow:0 2px 0 #a8620b}
+        .hubQuestsPill[data-all] .hubQuestsCount{color:${GREEN};background:rgba(125,255,138,.14);box-shadow:inset 0 0 0 1px rgba(125,255,138,.55)}
+        .hubQuestsCard{width:min(344px,calc(100vw - 32px));max-height:calc(100dvh - 210px);overflow-y:auto;box-sizing:border-box;padding:12px;display:flex;flex-direction:column;gap:10px;border-radius:22px;color:#fff;font-family:var(--font-sans),Barlow,Inter,sans-serif;
+          background:radial-gradient(120% 70% at 50% 0%,rgba(201,77,242,.28),transparent 62%),linear-gradient(180deg,rgba(40,22,78,.96),rgba(18,11,38,.97));
+          border:1.5px solid rgba(233,184,250,.38);box-shadow:0 22px 54px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.14),inset 0 0 0 1px rgba(201,77,242,.18);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+        .hubQuestsHead{display:flex;align-items:center;gap:9px}
+        .hubQuestsEmblem{width:38px;height:38px;flex:none;display:grid;place-items:center;border-radius:12px;color:#3a2600;background:linear-gradient(160deg,#ffe58a,${GOLD} 55%,#f29d1f);box-shadow:0 3px 0 #a8620b,0 0 18px rgba(255,207,74,.35)}
+        .hubQuestsHeading{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+        .hubQuestsHeading>span{font:900 15px ${HEADING};letter-spacing:.07em;line-height:1.1}
+        .hubQuestsHeading small{display:flex;align-items:center;gap:4px;font-size:12px;font-weight:600;color:${LILAC};opacity:.85}
+        .hubQuestsFold{width:44px;height:44px;flex:none;display:grid;place-items:center;border:0;border-radius:12px;background:rgba(255,255,255,.09);color:#fff;cursor:pointer}
+        .hubQuestsList{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:7px}
+        .hubQuestRow{width:100%;min-height:56px;box-sizing:border-box;display:flex;align-items:center;gap:10px;padding:8px 10px 8px 8px;border-radius:15px;border:1px solid rgba(255,255,255,.1);background:linear-gradient(180deg,rgba(255,255,255,.08),rgba(255,255,255,.04));color:#fff;font:inherit;text-align:left}
+        button.hubQuestRow{cursor:pointer;transition:background .15s,border-color .15s,transform .1s}
+        button.hubQuestRow:hover{border-color:rgba(233,184,250,.5);background:linear-gradient(180deg,rgba(201,77,242,.2),rgba(201,77,242,.08))}
+        button.hubQuestRow:active{transform:scale(.985)}
+        .hubQuestRow[data-done]{border-color:rgba(125,255,138,.42);background:linear-gradient(90deg,rgba(125,255,138,.2),rgba(125,255,138,.05));box-shadow:0 0 16px rgba(125,255,138,.12) inset}
+        .hubQuestIcon{position:relative;width:40px;height:40px;flex:none;display:grid;place-items:center;border-radius:12px;color:#fff;background:linear-gradient(160deg,#a65bf0,#6a2cc4);box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 3px 0 rgba(0,0,0,.28)}
+        .hubQuestRow[data-done] .hubQuestIcon{color:#0f3a18;background:linear-gradient(160deg,#b6ffbf,${GREEN})}
+        .hubQuestTick{position:absolute;right:-5px;bottom:-5px;width:19px;height:19px;display:grid;place-items:center;border-radius:99px;background:${GREEN};color:#0f3a18;border:2px solid #1d1240}
+        .hubQuestText{flex:1;min-width:0;display:flex;flex-direction:column;gap:5px}
+        .hubQuestTitle{font-size:15px;font-weight:700;line-height:1.2}
+        .hubQuestNote{font:900 11px ${HEADING};letter-spacing:.08em;color:${GREEN};text-transform:uppercase}
+        .hubQuestProgress{display:flex;align-items:center;gap:7px;font-size:12px;font-weight:800;color:${GOLD}}
+        .hubQuestBar{flex:1;height:8px;border-radius:99px;background:rgba(255,255,255,.13);overflow:hidden;box-shadow:inset 0 1px 2px rgba(0,0,0,.4)}
+        .hubQuestBar>span{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,${GOLD},#ff9d2e);box-shadow:0 0 8px rgba(255,190,60,.6)}
+        .hubQuestXp{flex:none;display:inline-flex;align-items:center;gap:3px;padding:5px 9px;border-radius:99px;font:900 12px ${HEADING};color:#3a2600;background:linear-gradient(180deg,#ffe58a,${GOLD});box-shadow:0 2px 0 #a8620b;white-space:nowrap}
+        .hubQuestRow[data-done] .hubQuestXp{color:${GREEN};background:rgba(125,255,138,.14);box-shadow:inset 0 0 0 1px rgba(125,255,138,.5)}
+        .hubQuestGo{flex:none;margin-left:-4px;opacity:.7}
+        .hubQuestsBonus{display:flex;align-items:center;gap:10px;padding:9px 10px 9px 9px;border-radius:15px;border:1px dashed rgba(255,207,74,.45);background:rgba(255,207,74,.07)}
+        .hubQuestsBonus[data-done]{border-style:solid;border-color:rgba(255,207,74,.8);background:linear-gradient(90deg,rgba(255,207,74,.26),rgba(255,157,46,.1));box-shadow:0 0 22px rgba(255,207,74,.25)}
+        .hubQuestsChest{width:40px;height:40px;flex:none;display:grid;place-items:center;border-radius:12px;color:rgba(255,255,255,.55);background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14)}
+        .hubQuestsBonus[data-done] .hubQuestsChest{color:#3a2600;border-color:transparent;background:linear-gradient(160deg,#ffe58a,${GOLD} 55%,#f29d1f);box-shadow:0 3px 0 #a8620b,0 0 20px rgba(255,207,74,.6);animation:hubQuestsGlow 1.8s ease-in-out infinite}
+        .hubQuestsBonusText{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}
+        .hubQuestsBonusText>span:first-child{font:900 12px ${HEADING};letter-spacing:.08em;color:${GOLD}}
+        .hubQuestsSteps{display:flex;gap:4px}
+        .hubQuestsSteps>span{flex:1;height:8px;border-radius:99px;background:rgba(255,255,255,.14)}
+        .hubQuestsSteps>span[data-on]{background:linear-gradient(90deg,${GOLD},#ff9d2e);box-shadow:0 0 8px rgba(255,190,60,.55)}
+        .hubQuestsBonusXp{flex:none;display:flex;flex-direction:column;align-items:flex-end;font:900 15px ${HEADING};color:${GOLD};line-height:1.1}
+        .hubQuestsBonusXp small{font:800 11px var(--font-sans),Barlow,sans-serif;color:rgba(255,255,255,.65)}
+        .hubQuestsBonus[data-done] .hubQuestsBonusXp{flex-direction:row;align-items:center;gap:3px}
+        .hubQuestsBonus[data-done] .hubQuestsBonusXp small{display:none}
+        @keyframes hubQuestsGlow{50%{box-shadow:0 3px 0 #a8620b,0 0 30px rgba(255,207,74,.9)}}
+        @media (prefers-reduced-motion:reduce){.hubQuestsBonus[data-done] .hubQuestsChest{animation:none}}
+        @media (max-width:999px){.hubQuests[data-open] .hubQuestsPill{display:none}}
+        @media (min-width:1000px){.hubQuests{position:relative;top:auto;right:auto;flex:none;z-index:41}.hubQuestsPill{height:46px;box-sizing:border-box;border-radius:999px;padding:0 14px;white-space:nowrap}.hubQuestsCard{position:absolute;top:calc(100% + 8px);right:0}}
+        @media (max-width:860px){.hubQuests{top:auto;bottom:calc(env(safe-area-inset-bottom) + 180px);right:12px;display:flex;flex-direction:column;align-items:flex-end}.hubQuestsCard{max-height:calc(100dvh - 280px)}}
       `}</style>
     </section>
   );
