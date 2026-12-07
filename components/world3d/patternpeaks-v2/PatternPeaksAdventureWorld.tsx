@@ -129,7 +129,7 @@ export default function PatternPeaksAdventureWorld({ level, preview }: { level: 
     return { at, from: DISTRICTS[index].entrance, yaw: yawFacing(at, returnLookAt(facingArch, besideGate(index, 0, side), besideGate(index, step + WAY_OUT_LOOK, side))) };
   });
   const playerRef = useRef({ x: start.at[0], z: start.at[2] });
-  const arrival = useRealmArrival({ realmId: "pattern", level, spawn: start.at, landmark: FORGE_ENTRANCE, bounds: WALK_BOUNDS, returnFrom: start.from });
+  const arrival = useRealmArrival({ spawn: start.at, landmark: FORGE_ENTRANCE, bounds: WALK_BOUNDS, returnFrom: start.from });
 
   const [moveInput, setMoveInput] = useState<WorldMoveInput>(EMPTY_WORLD_MOVE_INPUT);
   const [nearestId, setNearestId] = useState<string | null>(null);

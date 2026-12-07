@@ -168,7 +168,7 @@ export default function StarpathAdventureWorld({ level, preview }: { level: Real
     if (trail) return { position: layout.spawn, yaw: 0, from: null };
     return index >= 0 ? spawnBeside(layout, index, progress.goal, physics.canStandAt) : { position: layout.spawn, yaw: spawnYaw(layout, progress.goal), from: null };
   });
-  const arrival = useRealmArrival({ enabled: !trail, realmId: "space", level, spawn: start.position, landmark: layout.finale.at, bounds: layout.bounds, returnFrom: start.from });
+  const arrival = useRealmArrival({ enabled: !trail, spawn: start.position, landmark: layout.finale.at, bounds: layout.bounds, returnFrom: start.from });
 
   const [moveInput, setMoveInput] = useState<WorldMoveInput>(EMPTY_WORLD_MOVE_INPUT);
   const [nearestId, setNearestId] = useState<string | null>(null);

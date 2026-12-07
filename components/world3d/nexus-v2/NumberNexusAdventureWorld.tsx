@@ -171,7 +171,7 @@ export default function NumberNexusAdventureWorld({ level, preview }: { level: R
   const physics = useMemo(() => makeGridPhysics(nexusLevel, towers), [nexusLevel, towers]);
   const cameraColumns = useMemo(() => gridCameraColumns(towers), [towers]);
   const bounds = useMemo(() => gridBounds(spec), [spec]);
-  const arrival = useRealmArrival({ enabled: !trail, realmId: "number", level, spawn: pose.position, landmark: gridGate(FINALE_DISTRICT).at, bounds, returnFrom: pose.from });
+  const arrival = useRealmArrival({ enabled: !trail, spawn: pose.position, landmark: gridGate(FINALE_DISTRICT).at, bounds, returnFrom: pose.from });
   const targets = useMemo(() => GRID_DISTRICTS.map((grid, index) => ({ id: grid.id, position: gridGate(index).at, distance: GATE_REACH })), []);
 
   // The lost power-up hunt is just for fun: it lives on this device, per level, and never touches learning progress.

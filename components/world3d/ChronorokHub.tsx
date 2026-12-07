@@ -57,7 +57,7 @@ function HallWorld({ open, paused, moveInput, onNearest, onSelectPortal, onFlyin
   onSelectPortal: (id: PortalKey) => void;
   onFlyingChange: (flying: boolean) => void;
 }) {
-  const arrival = useRealmArrival({ enabled: open, realmId: "chronorok", level: "hall", spawn: CHRONOROK_SPAWN, landmark: CHRONOROK_SPIRE, bounds: CHRONOROK_BOUNDS });
+  const arrival = useRealmArrival({ enabled: open, spawn: CHRONOROK_SPAWN, landmark: CHRONOROK_SPIRE, bounds: CHRONOROK_BOUNDS });
   const flying = arrival.playing;
   useEffect(() => { onFlyingChange(flying); }, [flying, onFlyingChange]);
 

@@ -137,7 +137,7 @@ export default function StatisticaAdventureWorld({ level, preview }: { level: Re
   });
   const spawn = arrival.at;
   const player = useRef({ x: spawn[0], z: spawn[2] });
-  const flyover = useRealmArrival({ enabled: !spec.trail, realmId: "statistics", level, spawn, landmark: FINALE_AT, bounds: BOUNDS, returnFrom: from });
+  const flyover = useRealmArrival({ enabled: !spec.trail, spawn, landmark: FINALE_AT, bounds: BOUNDS, returnFrom: from });
 
   const progress = useMemo(() => valleyProgress(worldState, victory), [worldState, victory]);
   const guide = useMemo<ValleyGuide | null>(() => {

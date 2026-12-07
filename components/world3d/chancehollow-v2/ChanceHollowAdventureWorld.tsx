@@ -115,7 +115,7 @@ export default function ChanceHollowAdventureWorld({ level, preview }: { level: 
     return { at, from, yaw: yawTowards(at, goal?.at ?? from) };
   });
   const playerRef = useRef({ x: start.at[0], z: start.at[2] });
-  const arrival = useRealmArrival({ realmId: "chance", level, spawn: start.at, landmark: SEAL_GOAL.at, bounds: boundsFor(), returnFrom: start.from });
+  const arrival = useRealmArrival({ spawn: start.at, landmark: SEAL_GOAL.at, bounds: boundsFor(), returnFrom: start.from });
 
   const targets = useMemo(() => [
     ...districts.map((d, i) => ({ id: d.id, position: gateTarget(i), distance: 7 })),

@@ -5,11 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import type { WorldCameraIntro, WorldMovementBounds } from "@/components/world3d/SharedWorldPlayer";
 import { isWorldVisible } from "@/components/world3d/WorldLoadingVeil";
 import { ARRIVE_WEEK_PARAM } from "@/lib/world3d/realm-world-link";
-import { RETURN_TURN, advanceArrival, arrivalOverview, arrivalSeenKey, arrivalShot, returnTurnShot, shouldPlayArrival, shouldPlayReturnTurn, type ArrivalPoint } from "@/lib/world3d/realm-arrival";
-
-function readSeen(key: string) {
-  try { return window.localStorage.getItem(key) === "1"; } catch { return false; }
-}
+import { RETURN_TURN, advanceArrival, arrivalOverview, arrivalShot, returnTurnShot, shouldPlayArrival, shouldPlayReturnTurn, type ArrivalPoint } from "@/lib/world3d/realm-arrival";
 
 /**
  * The camera intro for a walkable realm world: the arrival flyover on a first visit, or, back from
@@ -17,11 +13,9 @@ function readSeen(key: string) {
  * `playing`, pass `cameraIntroRef` to the player and keep movement off; any tap, key or scroll
  * rushes it. Only remembers that the flyover was seen on this device; it never touches learning progress.
  */
-export function useRealmArrival({ enabled = true, realmId, level, spawn, landmark, bounds, returnFrom = null }: {
+export function useRealmArrival({ enabled = true, spawn, landmark, bounds, returnFrom = null }: {
   /** Off for worlds the student doesn't walk (the Ground and Level 1 stone trails). */
   enabled?: boolean;
-  realmId: string;
-  level: string;
   spawn: ArrivalPoint;
   landmark: ArrivalPoint;
   bounds: WorldMovementBounds;
@@ -29,7 +23,6 @@ export function useRealmArrival({ enabled = true, realmId, level, spawn, landmar
   returnFrom?: ArrivalPoint | null;
 }) {
   const searchParams = useSearchParams();
-  const key = arrivalSeenKey(realmId, level);
   // Chosen once for the visit: which intro plays, if any.
   const [shot] = useState<"flyover" | "return" | null>(() => {
     if (!enabled) return null;
@@ -38,7 +31,7 @@ export function useRealmArrival({ enabled = true, realmId, level, spawn, landmar
     const arriving = searchParams.has(ARRIVE_WEEK_PARAM);
     const returning = searchParams.has("district") || searchParams.has("spawn") || arriving;
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (shouldPlayArrival({ forced: searchParams.get("arrival") === "1", returning: returning && !arriving, reducedMotion, seen: readSeen(key) })) return "flyover";
+    if (shouldPlayArrival({ forced: searchParams.get("arrival") === "1", returning: returning && !arriving, reducedMotion })) return "flyover";
     return returnFrom && shouldPlayReturnTurn({ returning, reducedMotion }) ? "return" : null;
   });
   const [playing, setPlaying] = useState(shot !== null);
@@ -63,7 +56,6 @@ export function useRealmArrival({ enabled = true, realmId, level, spawn, landmar
         setPlaying(false);
       }
     };
-    if (!turn) try { window.localStorage.setItem(key, "1"); } catch { /* storage blocked: it may play again next visit */ }
     const skip = () => { rushed = true; };
     window.addEventListener("pointerdown", skip, true);
     window.addEventListener("keydown", skip, true);
@@ -73,7 +65,7 @@ export function useRealmArrival({ enabled = true, realmId, level, spawn, landmar
       window.removeEventListener("keydown", skip, true);
       window.removeEventListener("wheel", skip, true);
     };
-  }, [key, overview, playing, returnGate, shot]);
+  }, [overview, playing, returnGate, shot]);
 
   return { playing, cameraIntroRef };
 }

@@ -36,15 +36,14 @@ export function shouldPlayReturnTurn({ returning, reducedMotion }: { returning: 
 /** How far the high shot turns about its target while it drifts (radians). */
 const ARRIVAL_DRIFT = 0.18;
 
-export const arrivalSeenKey = (realmId: string, level: string) => `reliq:realm-arrival:v1:${realmId}:${level}`;
-
 /**
- * Whether the flyover plays on this visit: once per realm and level on a device, never on the
- * way back from a lesson, never for students who ask for less motion. `?arrival=1` forces it.
+ * Whether the flyover plays on this visit: every time a student walks into a realm (Sean, 8 Dec 2026),
+ * never on the way back from a lesson, never for students who ask for less motion. Any tap rushes it.
+ * `?arrival=1` forces it.
  */
-export function shouldPlayArrival({ forced, returning, reducedMotion, seen }: { forced: boolean; returning: boolean; reducedMotion: boolean; seen: boolean }) {
+export function shouldPlayArrival({ forced, returning, reducedMotion }: { forced: boolean; returning: boolean; reducedMotion: boolean }) {
   if (forced) return true;
-  return !returning && !reducedMotion && !seen;
+  return !returning && !reducedMotion;
 }
 
 /**

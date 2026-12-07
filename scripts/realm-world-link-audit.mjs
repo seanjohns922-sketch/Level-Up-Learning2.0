@@ -93,12 +93,11 @@ assert.equal(glideStep(0, 0.1, 0, 0.1, (x, z) => Math.hypot(x, z - 0.1) < 0.01),
 assert.deepEqual(glideStep(0, 0, 0, -0.1, (x, z) => z < -5), { x: 0, z: -0.1, side: null }, "An explorer already inside something can walk out");
 
 const { ARRIVAL_HOLD_S, ARRIVAL_RUSH_S, ARRIVAL_SWOOP_S, RETURN_TURN, advanceArrival, arrivalOverview, arrivalShot, returnTurnShot, shouldPlayArrival, shouldPlayReturnTurn } = await import("../lib/world3d/realm-arrival.ts");
-const play = (over) => shouldPlayArrival({ forced: false, returning: false, reducedMotion: false, seen: false, ...over });
-assert.equal(play({}), true, "The flyover plays on a first visit");
-assert.equal(play({ seen: true }), false, "It plays once per realm and level on a device");
+const play = (over) => shouldPlayArrival({ forced: false, returning: false, reducedMotion: false, ...over });
+assert.equal(play({}), true, "The flyover plays every time a student walks into a realm");
 assert.equal(play({ returning: true }), false, "Never on the way back from a lesson");
 assert.equal(play({ reducedMotion: true }), false, "Never when the device asks for less motion");
-assert.equal(play({ seen: true, returning: true, forced: true }), true, "?arrival=1 replays it");
+assert.equal(play({ returning: true, forced: true }), true, "?arrival=1 replays it");
 const overview = arrivalOverview([0, 0, 0], [0, 0, -100], { minX: -50, maxX: 50, minZ: -150, maxZ: 50 });
 assert.ok(overview.position[1] >= 30 && overview.position[2] > 0, "The high shot sits above and behind the spawn");
 const shotAt = (t) => {

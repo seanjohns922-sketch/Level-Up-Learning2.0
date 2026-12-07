@@ -117,7 +117,7 @@ export default function MeasurelandsAdventureWorld({ level, preview }: { level: 
   // Only where the student first appears; later progress changes don't move them.
   const [spawn] = useState(() => arrivalSpawn(link.arrivedFrom?.id, goal));
   const playerRef = useRef({ x: spawn.position[0], z: spawn.position[2] });
-  const arrival = useRealmArrival({ enabled: walking, realmId: "measurement", level, spawn: spawn.position, landmark: FINALE_DOOR, bounds: townBounds(spec), returnFrom: spawn.from });
+  const arrival = useRealmArrival({ enabled: walking, spawn: spawn.position, landmark: FINALE_DOOR, bounds: townBounds(spec), returnFrom: spawn.from });
   const hunt = useLostToolHunt(level);
 
   const [standAt, setStandAt] = useState(() => {
