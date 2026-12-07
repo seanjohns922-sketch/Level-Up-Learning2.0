@@ -51,6 +51,7 @@ import { buildWaterAreas, placedLakes, swimSurfaceAt, SWIM_SPEED, waterReach, wi
 import { BOAT_SPECS, boatToRide, boatWaterAt, nearestBank, openWaterHeading, ownedBoats, type BoatStyle } from "@/lib/world3d/boats";
 import { BoatRider } from "@/components/world3d/premium-items/BoatRider";
 import { hubCanStand, hubGroundHeight, hubSpeedFactor, hubSwimSurfaceAt, hubV2Spot, hubWaterDepth, HUB_V2_WATER_Y, HUB_V2_BUILD_RULES, HUB_V2_HOME_CARPORT, HUB_V2_PLAY_RADIUS, HUB_V2_TREEHOUSE_ANCHORS, isCentralWorldV2Enabled } from "@/lib/world3d/central-world-v2";
+import { isPlaceableWorldItem, ownedWorldUse } from "@/lib/marketplace-categories";
 import { fetchServerWorldLayout, hasPendingWorldLayoutSave, isSyncedWorldScope, onWorldSaved } from "@/lib/world3d/central-world-sync";
 import { WorldHUD } from "@/components/world3d/WorldHUD";
 import { FriendRequestToast, FriendsPanel } from "@/components/world3d/friends/FriendsPanel";
@@ -1334,8 +1335,8 @@ export default function CentralWorld() {
   } : null;
   const ownedWorldItems = useMemo(() => Array.from(ownedItemKeys)
     .map((itemKey) => itemsById.get(itemKey))
-    // The Tower Shield is never placed (it stands round the Tower), and boats are ridden, not placed.
-    .filter((item): item is EconomyItem => Boolean(item && ["buildings", "animals", "pools_play", "special", "trains", "defence", "city_life", "main_street", "sports", "water"].includes(String(item.metadata.marketplaceCategory)) && item.metadata.premiumFixed !== true && !item.metadata.boatStyle))
+    // Only items with a model to put down: not cars, boats, kits or the Tower Shield.
+    .filter((item): item is EconomyItem => Boolean(item && isPlaceableWorldItem(item)))
     .sort((a, b) => a.sort_order - b.sort_order), [itemsById, ownedItemKeys]);
 
   // The walk-build hotbar: free scenery the learner's kits allow, their owned items, and ground brushes.
@@ -1380,7 +1381,17 @@ export default function CentralWorld() {
         if (cancelled) return;
         const merged = mergeCentralWorldCatalogue(next);
         const nextItemsById = new Map([...merged.items, CENTRAL_WORLD_HOME_ITEM, ...CENTRAL_WORLD_STARTER_SCENERY].map((item) => [item.item_key, item]));
-        const nextPlacements = readCentralWorldPlacements(placementScope);
+        const savedPlacements = readCentralWorldPlacements(placementScope);
+        // The Marketplace once let cars, boats and kits be "placed": they saved with no model, invisible
+        // but still taking up squares. Clear them out; the item itself stays owned.
+        const nextPlacements = savedPlacements.filter((placement) => {
+          const item = nextItemsById.get(placement.itemId);
+          return !item || ownedWorldUse(item)?.kind !== "go";
+        });
+        if (nextPlacements.length !== savedPlacements.length && !visitId) {
+          writeCentralWorldPlacements(placementScope, nextPlacements);
+          setPlacedCustomisations(nextPlacements);
+        }
         const ownedKeys = new Set(merged.inventory.map((entry) => entry.item_key));
         setItemsById(nextItemsById);
         // Visiting a friend, their items count (set when their world loads), not yours.
@@ -1388,8 +1399,11 @@ export default function CentralWorld() {
         setEquipped(merged.equipped);
         setXpBalance(merged.wallet.xp_balance);
 
-        if (requestedBuildItemKey && nextItemsById.has(requestedBuildItemKey) && ownedKeys.has(requestedBuildItemKey)) {
-          const requestedItem = nextItemsById.get(requestedBuildItemKey)!;
+        const requestedItem = requestedBuildItemKey ? nextItemsById.get(requestedBuildItemKey) : undefined;
+        const requestedUse = requestedItem ? ownedWorldUse(requestedItem) : null;
+        if (requestedItem && requestedUse?.kind === "go") {
+          setEconomyMessage(requestedUse.hint);
+        } else if (requestedBuildItemKey && requestedItem && ownedKeys.has(requestedBuildItemKey)) {
           const nextBuildPlacement = selectCentralWorldInventoryPlacement(requestedItem, nextPlacements, { gridX: -5, gridZ: 5 });
           const size = itemGroundSize(requestedItem);
           const cell = { gridX: nextBuildPlacement.gridX, gridZ: nextBuildPlacement.gridZ };

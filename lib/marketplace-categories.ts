@@ -27,3 +27,16 @@ export function worldCategoryLabel(item: EconomyItem): string | null {
  const id=centralWorldCategory(item);
  return id?MARKETPLACE_CATEGORIES.world.find(category=>category.id===id)?.label??null:null;
 }
+/** What an owned world item does once bought. Most are placed with Build. Cars, boats, build kits and the
+ * Tower Shield have no model to place: they're driven, sailed, built with or already standing. */
+export type OwnedWorldUse = { kind: "place" } | { kind: "go"; label: string; hint: string };
+export function ownedWorldUse(item: EconomyItem): OwnedWorldUse | null {
+ const category=centralWorldCategory(item);
+ if(!category)return null;
+ if(category==="cars")return {kind:"go",label:"Drive it",hint:"It's parked at the carport by your treehouse. Walk up to it and press Drive."};
+ if(item.metadata.boatStyle)return {kind:"go",label:"Sail it",hint:"Walk to the water and press Boat to sail it."};
+ if(category==="kits")return {kind:"go",label:"Build with it",hint:"Press Build in your world. The kit's pieces are in your build bar."};
+ if(!item.metadata.worldAssetKey||item.metadata.premiumFixed===true)return {kind:"go",label:"See it in your world",hint:"It's already in your world, so there's nothing to place."};
+ return {kind:"place"};
+}
+export const isPlaceableWorldItem=(item:EconomyItem)=>ownedWorldUse(item)?.kind==="place";

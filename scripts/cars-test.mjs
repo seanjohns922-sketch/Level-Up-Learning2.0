@@ -9,7 +9,7 @@ import { roadPieces } from "../lib/world3d/roads.ts";
 import { newKart, stepKart } from "../lib/world3d/race-driving.ts";
 import { CENTRAL_WORLD_STARTER_SCENERY } from "../lib/world3d/central-world-editor-catalog.ts";
 import { CENTRAL_WORLD_SHOP_ROWS } from "../lib/world3d/central-world-customisation-catalog.ts";
-import { centralWorldCategory, MARKETPLACE_CATEGORIES } from "../lib/marketplace-categories.ts";
+import { centralWorldCategory, isPlaceableWorldItem, MARKETPLACE_CATEGORIES, ownedWorldUse } from "../lib/marketplace-categories.ts";
 
 const tile = (gridX, gridZ, tileType = "road") => ({ gridX, gridZ, tileType });
 const CELL = 2;
@@ -92,3 +92,18 @@ assert.equal(migration.split("\n").filter((line) => line.startsWith("('")).lengt
 assert.ok(migration.includes("on conflict (item_key) do nothing") && !/create\s+(or\s+replace\s+)?function|update\s+public|delete\s+from/i.test(migration.replace(/^--.*$/gm, "")), "additive only");
 
 console.log("cars: roads, handling, blocking, car choice and shop rows all check out");
+
+// Bought cars, boats, kits and the Tower Shield have no model to place, so the Marketplace never offers
+// "Place in world" for them (a placed car saved invisible). Every other world item has a model to put down.
+{
+  for (const item of CAR_SHOP_ITEMS) {
+    const use = ownedWorldUse(item);
+    assert.equal(use?.kind, "go", `${item.name} is driven, not placed`);
+    assert.match(use.hint, /carport/);
+  }
+  for (const item of CENTRAL_WORLD_SHOP_ROWS.filter((row) => centralWorldCategory(row))) {
+    const placeable = isPlaceableWorldItem(item);
+    assert.equal(placeable, Boolean(item.metadata.worldAssetKey) && item.metadata.premiumFixed !== true, `${item.item_key}: placeable only with a model`);
+    if (item.metadata.boatStyle || centralWorldCategory(item) === "kits") assert.equal(placeable, false, `${item.item_key} is not placed`);
+  }
+}

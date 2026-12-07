@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { BOAT_SHOP_ITEMS, BOAT_SPECS, BOAT_STYLES, boatItemKey, boatToRide, boatWaterAt, nearestBank, openWaterHeading, ownedBoats } from "../lib/world3d/boats.ts";
 import { buildWaterAreas, SWIM_SURFACE_Y } from "../lib/world3d/swimming.ts";
-import { centralWorldCategory, MARKETPLACE_CATEGORIES } from "../lib/marketplace-categories.ts";
+import { centralWorldCategory, isPlaceableWorldItem, MARKETPLACE_CATEGORIES } from "../lib/marketplace-categories.ts";
 import { CENTRAL_WORLD_SHOP_ROWS } from "../lib/world3d/central-world-customisation-catalog.ts";
 
 // Choosing a boat.
@@ -47,5 +47,6 @@ assert.ok(!/delete\s+from|update\s+public|create\s+(or\s+replace\s+)?function/i.
 // Hub wiring: BOAT on the water, a rider, EXIT BOAT to the bank, and boats kept out of the build tray.
 const hub = readFileSync(new URL("../components/world3d/CentralWorld.tsx", import.meta.url), "utf8");
 assert.ok(hub.includes('{ label: "BOAT", icon: "car", onClick: runActiveAction }') && hub.includes("<BoatRider ") && hub.includes('exitLabel="EXIT BOAT"') && hub.includes("nearestBank(dry, x, z)"), "the hub launches, rides and lands boats");
-assert.ok(hub.includes("!item.metadata.boatStyle"), "boats are ridden, not placed");
+assert.ok(hub.includes("isPlaceableWorldItem(item)"), "the build tray only lists placeable items");
+for (const item of BOAT_SHOP_ITEMS) assert.equal(isPlaceableWorldItem(item), false, `${item.name} is ridden, not placed`);
 console.log("boats: choosing, floating, launching, landing, shop rows and hub wiring all check out");

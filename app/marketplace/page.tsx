@@ -6,7 +6,7 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import * as Icons from "lucide-react";
-import { centralWorldCategory, marketplaceDepartment, worldCategoryLabel, marketplaceCategory, MARKETPLACE_CATEGORIES, type MarketplaceDepartment } from "@/lib/marketplace-categories";
+import { centralWorldCategory, ownedWorldUse, marketplaceDepartment, worldCategoryLabel, marketplaceCategory, MARKETPLACE_CATEGORIES, type MarketplaceDepartment } from "@/lib/marketplace-categories";
 import EconomyHeader from "@/components/economy/EconomyHeader";
 import TreehouseBackLink from "@/components/world3d/treehouse/TreehouseBackLink";
 import MarketplaceItemImage from "@/components/economy/MarketplaceItemImage";
@@ -59,6 +59,7 @@ export default function MarketplacePage() {
   const selectedOwned = selected ? owned.has(selected.item_key) : false;
   const selectedEquipped = selected ? equipped.has(selected.item_key) : false;
   const selectedIsWorldReward = selected ? centralWorldCategory(selected) !== null : false;
+  const selectedWorldUse = selected && selectedOwned ? ownedWorldUse(selected) : null;
   const selectedUnavailable = selected
     ? !isMarketplaceItemAvailable(selected) || brokenArtworkIds.has(selected.item_key)
     : true;
@@ -75,8 +76,9 @@ export default function MarketplacePage() {
     if (!studentId || !selected || busy || selectedUnavailable) return;
     setBusy(true); setMessage(null); setOutfitDestination(null);
     try {
-      if (selectedOwned && selectedIsWorldReward) {
-        router.push(`/world?${preview ? "teacher_preview=1&" : ""}build=${encodeURIComponent(selected.item_key)}`);
+      if (selectedWorldUse) {
+        const query = [preview ? "teacher_preview=1" : null, selectedWorldUse.kind === "place" ? `build=${encodeURIComponent(selected.item_key)}` : null].filter(Boolean).join("&");
+        router.push(query ? `/world?${query}` : "/world");
         return;
       }
       const next = selectedOwned
@@ -141,8 +143,9 @@ export default function MarketplacePage() {
               {selected.metadata?.slot === "avatar_outfit" && ["top", "bottom", "footwear"].some(slot => state?.equipped[slot]) ? <p className="mt-2 text-sm text-slate-600">Your separately equipped clothing overrides parts of this outfit. Remove those pieces in the wardrobe to wear the full set.</p> : null}
               {typeof selected.metadata?.gridSize === "string" ? <p className="mt-3 inline-flex items-center gap-2 rounded bg-slate-100 px-2 py-1 text-[11px] font-black uppercase text-slate-600"><Icons.Grid3X3 className="h-3.5 w-3.5" /> {selected.metadata.gridSize}</p> : null}
               <button type="button" disabled={busy || selectedUnavailable || (!selectedIsWorldReward && selectedEquipped) || (!selectedOwned && (state?.wallet.xp_balance ?? 0) < (selected.price ?? 0))} onClick={act} className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl bg-amber-400 px-4 py-3 text-sm font-black text-slate-950 hover:bg-amber-300 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-500">
-                {selectedUnavailable ? "Artwork unavailable" : selectedOwned && selectedIsWorldReward ? <><Icons.Move3D className="h-4 w-4" /> Place in world</> : selectedEquipped ? <><Icons.Check className="h-4 w-4" /> Equipped</> : selectedOwned ? "Equip item" : <><Icons.Zap className="h-4 w-4" /> Buy for {selected.price} XP</>}
+                {selectedUnavailable ? "Artwork unavailable" : selectedWorldUse ? selectedWorldUse.kind === "place" ? <><Icons.Move3D className="h-4 w-4" /> Place in world</> : selectedWorldUse.label : selectedEquipped ? <><Icons.Check className="h-4 w-4" /> Equipped</> : selectedOwned ? "Equip item" : <><Icons.Zap className="h-4 w-4" /> Buy for {selected.price} XP</>}
               </button>
+              {selectedWorldUse?.kind === "go" ? <p className="mt-2 text-sm text-slate-600">{selectedWorldUse.hint}</p> : null}
             </> : <div className="py-16 text-center text-sm font-bold text-slate-500">Select an item to preview it.</div>}
           </aside>
         </div>
