@@ -44,7 +44,9 @@ export const LEVEL_SPECS: Record<NexusLevel, Spec> = {
 /* ───────────── Grid and districts (the realm's five districts, 12 weeks) ───────────── */
 
 export const P = 36;
-const B = 26, HALF = B / 2, SLAB = 0.3;
+const B = 26, HALF = B / 2;
+/** The city blocks' top (footpaths and the plaza stand this high). */
+export const SLAB = 0.3;
 const key = (i: number, j: number) => `${i},${j}`;
 const PLAZA = key(0, 0);
 const BOULEVARD = new Set([key(0, -1), key(0, -2), key(0, -3)]);
@@ -397,7 +399,8 @@ const BOTTOMS = ["joggers", "shorts", "jeans", "trackpants", "leggings"] as cons
 const HAIR_STYLES = ["short", "tuft", "swept"] as const;
 const SHIRTS = ["#ef4444", "#22c55e", "#f59e0b", "#8b5cf6", "#0ea5e9", "#ec4899", "#14b8a6", "#f97316"];
 
-function outfit(n: number): Required<AvatarOutfit> {
+/** A citizen's look, from their number (also Rivet, the villager in the realm quests). */
+export function citizenOutfit(n: number): Required<AvatarOutfit> {
   const [skin, skinShade] = SKINS[n % SKINS.length], [hair, hairShade] = HAIRS[(n * 3) % HAIRS.length];
   return { ...DEFAULT_OUTFIT, skin, skinShade, hair, hairShade, hairStyle: HAIR_STYLES[n % 3], top: TOPS[n % TOPS.length], bottom: BOTTOMS[(n * 2) % BOTTOMS.length], shirt: SHIRTS[n % SHIRTS.length], shirtTrim: "#ffffff", pants: ["#111827", "#1e3a8a", "#374151", "#78350f"][n % 4], hat: n % 5 === 0 ? "cap" : n % 7 === 0 ? "beanie" : "none", hatColor: SHIRTS[(n + 3) % SHIRTS.length] };
 }
@@ -405,7 +408,7 @@ function outfit(n: number): Required<AvatarOutfit> {
 function Citizen({ n, block, speed, offset, idle, face, onRef }: { n: number; block: [number, number]; speed: number; offset: number; idle?: V3; face?: number; onRef: (n: number, g: THREE.Group | null) => void }) {
   const group = useRef<THREE.Group | null>(null);
   const moving = useRef(!idle);
-  const look = useMemo(() => outfit(n), [n]);
+  const look = useMemo(() => citizenOutfit(n), [n]);
   useFrame(({ clock }) => {
     const g = group.current; if (!g || idle) return;
     const R = HALF - 1.6, L = R * 8, s = (((clock.elapsedTime * speed + offset) % L) + L) % L, side = Math.floor(s / (2 * R)), t = (s % (2 * R)) - R;

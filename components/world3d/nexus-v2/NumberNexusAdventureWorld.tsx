@@ -27,6 +27,7 @@ import type { RealmLevelId } from "@/lib/realms/realm-dashboard-config";
 import { getNumberNexusWorldState } from "@/lib/world3d/number-nexus-level3-state";
 import type { RealmWorldGateState, RealmWorldState } from "@/lib/world3d/realm-world-state";
 import { POWER_UP_TYPES } from "./NexusCityLife";
+import { useNexusRealmQuests } from "./NexusRealmQuests";
 import {
   FINALE_DISTRICT, GRID_DISTRICTS, GRID_SPAWN, LEVEL_SPECS, NEXUS_LEVELS, NexusLevelCity, P, TRAIL12, WEEKS,
   besideGate, gridBounds, gridCameraColumns, gridGate, makeGridPhysics, powerUpSpots, useGridTowers, wayTarget, weeksBannerLabel,
@@ -192,6 +193,9 @@ export default function NumberNexusAdventureWorld({ level, preview }: { level: R
     try { window.localStorage.setItem(huntKey, JSON.stringify(next.flatMap((done, k) => (done ? [k] : [])))); } catch { /* storage unavailable: the find still counts this visit */ }
   };
 
+  // Today's realm quests (Crystal Hunt, Banish the Fog, Help a villager), played here once a lesson opens them.
+  const realmQuests = useNexusRealmQuests({ level: nexusLevel, trail, canStandAt: physics.canStandAt, player, fallbackLesson: { level, week: Math.max(1, worldState.currentWeek) } });
+
   const tapStone = (index: number) => {
     const node = worldState.weekNodes.find((candidate) => candidate.week === index + 1);
     if (!node || node.state === "locked") return;
@@ -225,6 +229,7 @@ export default function NumberNexusAdventureWorld({ level, preview }: { level: R
       >
         <Suspense fallback={null}>
           <Reflections />
+          {realmQuests.scene}
           <NexusLevelCity level={nexusLevel} towers={towers} progress={progress} found={found} onFind={findPowerUp} onTapStone={tapStone} player={trail ? undefined : player} />
           {trail ? (
             <OrbitControls target={camera.target ?? undefined} maxPolarAngle={1.5} minDistance={2} maxDistance={360} enablePan={false} />
@@ -269,8 +274,10 @@ export default function NumberNexusAdventureWorld({ level, preview }: { level: R
         primaryAction={{ label: "RETURN TO TOWER", icon: "door", onClick: link.goTower }}
         onQuickStart={link.startNext}
         primaryLabel={link.nextStep.buttonLabel}
+        holdRealmQuestCard={arrival.playing}
       />
-      {arrival.playing ? null : <RealmGuide realmId="number" level={level} realmName={REALM_NAME} accent={accent} world={worldState} />}
+      {realmQuests.overlay}
+      {arrival.playing || realmQuests.playing ? null : <RealmGuide realmId="number" level={level} realmName={REALM_NAME} accent={accent} world={worldState} />}
 
       {trail ? null : (
         <>
@@ -278,7 +285,7 @@ export default function NumberNexusAdventureWorld({ level, preview }: { level: R
           <WorldKeyHints />
         </>
       )}
-      {nearDistrict && !pickerDistrict ? (
+      {nearDistrict && !pickerDistrict && !realmQuests.nearVillager ? (
         <WorldInteractionPrompt
           location={nearDistrict.label}
           status={`${nearDistrict.weekRangeLabel.replace("-", "–")} · ${STATUS_TEXT[nearDistrict.state]}`}
@@ -288,7 +295,7 @@ export default function NumberNexusAdventureWorld({ level, preview }: { level: R
           onAction={enterGate}
         />
       ) : null}
-      <KeyboardWorldAction enabled={nearDistrict != null && nearDistrict.state !== "locked" && !pickerDistrict} onAction={enterGate} />
+      <KeyboardWorldAction enabled={nearDistrict != null && nearDistrict.state !== "locked" && !pickerDistrict && !realmQuests.nearVillager} onAction={enterGate} />
 
       {pickerDistrict ? (
         <RealmWeekPicker district={pickerDistrict} worldState={worldState} accent={pickerDistrict.accent} opening={link.opening} onPick={link.enterWeek} onClose={closePicker} />
