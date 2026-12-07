@@ -7,7 +7,7 @@ import type { RealmLessonThemeId } from "@/components/lesson/RealmLessonHome";
 import { Suspense, useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { BookOpen, Library, Map as MapIcon } from "lucide-react";
-import { getLegendForYear, normalizeLegendRealmId, type LegendRealmId } from "@/data/legends";
+import { getLegendById, getLegendForYear, getLegendIdsBeforeYear, getLegendIdsUpToYear, normalizeLegendRealmId } from "@/data/legends";
 import { isPlacementComplete, readProgress, ACTIVE_STUDENT_KEY, type ProgressRealmScope, type StudentProgress } from "@/data/progress";
 import { restoreStudentStateFromServer, StudentRestoreSupersededError, type StudentProgressSnapshotRow } from "@/lib/student-progress-sync";
 import LegendUnlockReveal from "@/components/LegendUnlockReveal";
@@ -33,7 +33,6 @@ const PRETEST_PASS_THRESHOLD = ASSESSMENT_THRESHOLDS.pretestPassPercent;
 /** Only a student's starting level has a pre-test. */
 const NO_PRETEST_NOTE = "You didn't need a pre-test for this level, so there's no earlier score to compare.";
 
-const YEAR_SEQUENCE = ["Prep", "Year 1", "Year 2", "Year 3", "Year 4", "Year 5", "Year 6"] as const;
 
 type SkillGrowthRow = {
   skillId: string;
@@ -64,18 +63,6 @@ function getRealmHomeRoute(realmId: string | undefined, year: string): string {
   // Number Nexus is the first realm students meet, straight from the welcome page: send them
   // into the hub to explore, not into the Tower.
   return "/world";
-}
-
-function getLegendIdsUpToYear(year: string, realmId: LegendRealmId) {
-  const yearIndex = YEAR_SEQUENCE.indexOf(year as (typeof YEAR_SEQUENCE)[number]);
-  if (yearIndex === -1) return [getLegendForYear(year, realmId).id];
-  return YEAR_SEQUENCE.slice(0, yearIndex + 1).map((label) => getLegendForYear(label, realmId).id);
-}
-
-function getLegendIdsBeforeYear(year: string, realmId: LegendRealmId) {
-  const yearIndex = YEAR_SEQUENCE.indexOf(year as (typeof YEAR_SEQUENCE)[number]);
-  if (yearIndex <= 0) return [];
-  return YEAR_SEQUENCE.slice(0, yearIndex).map((label) => getLegendForYear(label, realmId).id);
 }
 
 function accuracyForSkill(item: { correctCount: number; total: number }) {
@@ -257,17 +244,12 @@ function ResultsPage() {
     return passedByPosttest ? [legend.id] : [];
   })();
 
-  // For a failed pretest we unlock prior-year legends — show the highest one in the overlay
-  const unlockDisplayLegend = (() => {
-    if (!isPostTest && !passedByPretest && unlockTargets.length > 0) {
-      const yearIndex = YEAR_SEQUENCE.indexOf(year as (typeof YEAR_SEQUENCE)[number]);
-      if (yearIndex > 0) return getLegendForYear(YEAR_SEQUENCE[yearIndex - 1], legendRealmId);
-    }
-    return legend;
-  })();
+  // The card shown is the highest one unlocked. Realms that start later (Pattern Peaks and Chance Hollow
+  // start at Level 3) have no earlier card, so a failed first pre-test there unlocks nothing and shows no card.
+  const unlockDisplayLegend = unlockTargets.length ? getLegendById(unlockTargets[unlockTargets.length - 1]) : null;
 
   const shouldShowUnlock =
-    unlockTargets.length > 0 &&
+    unlockDisplayLegend !== null &&
     unlockTargets.some((id) => !(initialProgress?.unlockedLegends ?? []).includes(id)) &&
     !hasSeenLegendUnlockVideo(unlockDisplayLegend.id) &&
     !unlockDismissed;

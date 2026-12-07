@@ -521,6 +521,11 @@ export function getLegendGuideImage(legend: Legend): string | null {
   return legend.images.avatar;
 }
 
+/** A real card by id; levels with no card in a realm (e.g. Pattern Peaks before Level 3) have none. */
+export function getLegendById(id: string): Legend | null {
+  return LEGENDS.find((legend) => legend.id === id) ?? null;
+}
+
 export function getAllLegends(realmId?: LegendRealmId): Legend[] {
   return realmId ? LEGENDS.filter((legend) => legend.realmId === realmId) : LEGENDS;
 }
@@ -566,7 +571,7 @@ export function getLegendIdsUpToYear(
   realmId: LegendRealmId = "number-nexus",
 ) {
   const yearIndex = YEAR_LABELS.indexOf(yearLabel as (typeof YEAR_LABELS)[number]);
-  if (yearIndex === -1) return [getLegendForYear(yearLabel, realmId).id];
+  if (yearIndex === -1) return [];
   return YEAR_LABELS.slice(0, yearIndex + 1)
     .map((label) => LEGENDS.find((legend) => legend.realmId === realmId && legend.yearLabel === label)?.id)
     .filter((id): id is string => Boolean(id));
