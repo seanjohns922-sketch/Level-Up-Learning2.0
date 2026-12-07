@@ -20,7 +20,7 @@ import {
 } from "@/lib/realm-quests";
 import { FOG_QUESTIONS, fogHelp, fogQuestions, padAnswer, type FogQuestion } from "@/lib/realm-quest-questions";
 import { nearestSpot, pickQuestSpots, type QuestSpot } from "@/lib/world3d/realm-quest-spots";
-import { Gear, LightBeams, type V3 } from "./NexusKit";
+import { Gear, LightBeam, LightBeams, type V3 } from "./NexusKit";
 import { Beacon } from "./NexusCityLife";
 import { FogCloud } from "./NexusWorlds";
 import { SLAB, citizenOutfit, powerUpSpots, type NexusLevel } from "./NexusGridCity";
@@ -370,7 +370,8 @@ export function useNexusRealmQuests({ level, trail, canStandAt, player, fallback
               <NearWatch player={walker} at={gearSpot} reach={COLLECT_REACH} onChange={(near) => { if (near) tapGear(); }} />
             </>
           ) : null}
-          {step === "search" && hint ? <Beacon at={[gearSpot[0], SLAB, gearSpot[1]]} colour={GOLD} /> : null}
+          {step === "search" ? <LightBeam at={[gearSpot[0], SLAB, gearSpot[1]]} colour={GOLD} width={0.3} height={36} /> : null}
+          {step === "search" && hint ? <><Beacon at={[gearSpot[0], SLAB, gearSpot[1]]} colour={GOLD} />{walker ? <HintArrow player={walker} target={gearSpot} /> : null}</> : null}
         </>
       ) : null}
     </>
