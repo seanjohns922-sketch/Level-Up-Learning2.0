@@ -177,9 +177,11 @@ function ProgramPage() {
   const [studentProgress, setStudentProgress] = useState(() =>
     typeof window !== "undefined" ? readProgress(canonicalRealmId) : null
   );
-  const [canonicalStatus, setCanonicalStatus] = useState<"loading" | "ready" | "error">(
+  const [progressLoadStatus, setCanonicalStatus] = useState<"loading" | "ready" | "error">(
     DEMO_MODE || previewMode ? "ready" : "loading",
   );
+  // Derived so a teacher preview, known a moment after the first draw, never sticks on the load error.
+  const canonicalStatus = DEMO_MODE || previewMode ? "ready" : progressLoadStatus;
   const [weekMenuOpen, setWeekMenuOpen] = useState(false);
   const weekMenuRef = useRef<HTMLDivElement | null>(null);
   const pathwayJournalStorageKey = `${PATHWAY_JOURNAL_KEY_PREFIX}:${realmId}:${curriculumYear}`;

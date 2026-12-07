@@ -322,9 +322,13 @@ function LessonPage() {
     lessonNumber,
     lessonId: effectiveLessonId,
   });
-  const [canonicalStatus, setCanonicalStatus] = useState<"loading" | "ready" | "error">(
+  const [progressLoadStatus, setCanonicalStatus] = useState<"loading" | "ready" | "error">(
     previewMode || DEMO_MODE ? "ready" : "loading",
   );
+  // A teacher preview is only known once the page has read its link, a moment after it first draws.
+  // Deriving this (rather than storing it) means that first moment can never leave a preview stuck
+  // on "Saved progress could not be loaded".
+  const canonicalStatus = previewMode || DEMO_MODE ? "ready" : progressLoadStatus;
 
   const lessonProgram = useMemo(
     () => (realmId !== "number" ? getCurriculumPlan(year, realmId) : getProgramForYear(year)),
