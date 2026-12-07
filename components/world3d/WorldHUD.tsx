@@ -28,7 +28,7 @@ import { joinSpeechParts, WorldVoiceButton } from "@/components/world3d/WorldVoi
 import DemoModeNavigationControls from "@/components/demo/DemoModeNavigationControls";
 import { StreakFlame } from "@/components/streak/StreakParts";
 import { streakPrompt, useLearningStreak } from "@/lib/learning-streak";
-import { HubQuestCard } from "@/components/quests/QuestParts";
+import { HubQuestCard, type QuestActions } from "@/components/quests/QuestParts";
 import { getXpPaidSinceLoad, subscribeXpQuests } from "@/lib/xp-quests";
 import { useChronorok } from "@/lib/chronorok-cards";
 
@@ -233,6 +233,15 @@ export function WorldHUD({
     ] : []),
   ];
   const tabs = [...hubTabs, ...(navActions ?? [])];
+  // Tapping a quest opens what it needs: a lesson, the hub's Battles or Friends panel, or building.
+  const navAction = (key: string) => navActions?.find((action) => action.key === key)?.onClick;
+  const questActions: QuestActions = {
+    lesson: () => void quickStart(),
+    battle: navAction("battles"),
+    visit: navAction("friends"),
+    // Quests only show in the hub, where the main action is BUILD (absent while building or visiting).
+    build: primaryAction?.onClick,
+  };
   // The main button says exactly what happens next.
   const lessonMatch = /lesson\s*(\d+)/i.exec(journey.activityLabel);
   const primaryLabel = primaryLabelOverride ?? (context === "realm"
@@ -296,7 +305,7 @@ export function WorldHUD({
             </div>
           ) : null}
           {/* Today's quests sit in the top bar beside the stats; their panel drops down from the chip. */}
-          {context === "central" && !hideStreakReminder ? <HubQuestCard /> : null}
+          {context === "central" && !hideStreakReminder ? <HubQuestCard actions={questActions} /> : null}
           <div className="worldHudStats">
           <div className="worldHudXp" title="Experience points"><Zap size={15} aria-hidden="true" />{compactXp(xp)}</div>
           {streak ? (
