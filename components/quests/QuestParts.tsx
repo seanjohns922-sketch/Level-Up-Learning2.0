@@ -8,6 +8,10 @@ import {
   Swords, Target, Zap, type LucideIcon,
 } from "lucide-react";
 import FinishCard from "@/components/finish/FinishCard";
+import { RealmBadge } from "@/components/quests/RealmBadge";
+import {
+  REALM_QUEST_PANEL_CSS, RealmBadgeStrip, RealmQuestSection, RealmQuestsOverview, questsDoneIn, realmSectionSpoken,
+} from "@/components/quests/RealmQuestParts";
 import { FinishActions, FinishKicker, FinishReward, FinishTitle } from "@/components/finish/FinishParts";
 import ReadAloudBtn from "@/components/ReadAloudBtn";
 import { HUD_BELOW_TOP_BAR_MEDIA, HUD_TOP_BAR_MEDIA } from "@/lib/world3d/hud-layout";
@@ -16,21 +20,24 @@ import { getCrystalReveal, subscribeCrystalReveal } from "@/lib/chrono-crystals"
 import { getRevealQueue, subscribeReveal } from "@/lib/gem-reveal";
 import { getStreakReward, subscribeLearningStreak } from "@/lib/learning-streak";
 import {
+  REALM_BADGES, isQuestRealm, realmQuestsComingSoon, startRealmQuest, useHunt, useRealmQuests, type QuestRealm,
+} from "@/lib/realm-quests";
+import {
   dismissXpAward, levelName, questTitle, questsDone, realmName, useDailyQuests, useXpAward,
   type DailyQuests, type Quest, type QuestId, type XpAward,
 } from "@/lib/xp-quests";
 
 const FOLDED_KEY = "reliq:quests:folded";
-/** Folded unless opened today; on smaller screens it starts folded so the hub stays clear. */
-const readFolded = (day: string) => {
+/** Folded unless opened today; on smaller screens it starts folded so the hub stays clear. Realms remember their own. */
+const readFolded = (key: string, day: string) => {
   try {
-    const saved = localStorage.getItem(FOLDED_KEY);
+    const saved = localStorage.getItem(key);
     if (saved === day) return true;
     if (saved === `open:${day}`) return false;
   } catch { /* fall through */ }
   return typeof window !== "undefined" && window.matchMedia("(max-width: 1180px)").matches;
 };
-const writeFolded = (day: string, folded: boolean) => { try { localStorage.setItem(FOLDED_KEY, folded ? day : `open:${day}`); } catch { /* per-device, fine to lose */ } };
+const writeFolded = (key: string, day: string, folded: boolean) => { try { localStorage.setItem(key, folded ? day : `open:${day}`); } catch { /* per-device, fine to lose */ } };
 
 /** What a quest row opens when tapped. Only rows with a handler are buttons. */
 export type QuestAction = "lesson" | "battle" | "visit" | "build";
@@ -90,58 +97,140 @@ const questsSpoken = (quests: DailyQuests, done: number) => [
   "New quests at midnight.",
 ].join(" ");
 
-/** The hub's quest log under the top bar's QUESTS chip. Folds to the chip (remembered for the day). Rows with an
- *  `actions` handler open what they need (a lesson, Battles, Friends, building). */
-export function HubQuestCard({ actions = {} }: { actions?: QuestActions }) {
-  const quests = useDailyQuests();
-  // A tap this session wins; otherwise what was remembered for today.
-  const [choice, setChoice] = useState<{ day: string; folded: boolean } | null>(null);
-  if (!quests || !quests.quests.length) return null;
-  const folded = choice?.day === quests.day ? choice.folded : readFolded(quests.day);
+/** The daily quest rows and the all-three bonus. */
+function DailyQuestList({ quests, goFor }: { quests: DailyQuests; goFor: (quest: Quest) => (() => void) | undefined }) {
   const total = quests.quests.length;
   const done = questsDone(quests.quests);
   const all = done === total;
-  const fold = (next: boolean) => { setChoice({ day: quests.day, folded: next }); writeFolded(quests.day, next); };
+  return (
+    <>
+      <ul className="hubQuestsList">
+        {quests.quests.map((quest) => <QuestRow key={quest.id} quest={quest} onGo={goFor(quest)} />)}
+      </ul>
+      <div className="hubQuestsBonus" data-done={all || undefined}>
+        <span className="hubQuestsChest" aria-hidden="true"><Gift size={22} strokeWidth={2.3} /></span>
+        <span className="hubQuestsBonusText">
+          <span>{all ? "BONUS BANKED!" : `ALL ${total} BONUS`}</span>
+          <span className="hubQuestsSteps" role="img" aria-label={`${done} of ${total} quests done`}>
+            {quests.quests.map((quest, index) => <span key={quest.id} data-on={index < done || undefined} />)}
+          </span>
+        </span>
+        <span className="hubQuestsBonusXp">{all ? <Check size={14} strokeWidth={3.5} aria-hidden="true" /> : null}+{quests.bonusXp} XP<small>{done}/{total}</small></span>
+      </div>
+    </>
+  );
+}
+
+/** A folded section inside the panel ("Daily quests 1/3", "Realm quests"), opened with a tap. */
+function FoldSection({ label, count, children, spoken }: { label: string; count?: string; children: React.ReactNode; spoken: string }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <div className="rqFoldWrap" style={{ display: "flex", alignItems: "center", gap: 6 }}>
+        <button type="button" className="rqFoldRow" aria-expanded={open} onClick={() => setOpen(!open)}>
+          <span>{label}</span>{count ? <small>{count}</small> : null}{open ? <ChevronUp size={16} aria-hidden="true" /> : <ChevronDown size={16} aria-hidden="true" />}
+        </button>
+        <ReadAloudBtn text={spoken} />
+      </div>
+      {open ? children : null}
+    </>
+  );
+}
+
+/**
+ * The quest log under the top bar's QUESTS chip. Folds to the chip (remembered for the day). Rows with an `actions`
+ * handler open what they need (a lesson, Battles, Friends, building).
+ * In a realm with realm quests (`realmId`), the chip shows that realm's quests ("NEXUS 1/3") and the panel opens on
+ * them, with the daily quests folded below. In the hub it opens on the daily quests, with the six realms folded below
+ * (`onGoRealm` goes to one). Before the realm quests migration runs, only the daily quests show, as before.
+ */
+export function HubQuestCard({ actions = {}, realmId, onGoRealm }: { actions?: QuestActions; realmId?: string | null; onGoRealm?: (realm: QuestRealm) => void }) {
+  const quests = useDailyQuests();
+  const realmQuests = useRealmQuests();
+  const hunt = useHunt();
+  const realm = isQuestRealm(realmId) ? realmId : null;
+  const realmEntry = realm && realmQuests ? realmQuests.realms[realm] : null;
+  // The realm's own quests lead in a realm that has them; elsewhere the daily quests lead.
+  const realmFirst = Boolean(realm && realmEntry && !realmQuestsComingSoon(realm));
+  const day = quests?.day ?? realmQuests?.day ?? "";
+  const foldKey = realm ? `${FOLDED_KEY}:realm` : FOLDED_KEY;
+  // A tap this session wins; otherwise what was remembered for today.
+  const [choice, setChoice] = useState<{ day: string; folded: boolean } | null>(null);
+  const hasDaily = Boolean(quests && quests.quests.length);
+  if (!hasDaily && !realmFirst) return null;
+  const folded = choice?.day === day ? choice.folded : readFolded(foldKey, day);
+  const total = quests?.quests.length ?? 0;
+  const done = quests ? questsDone(quests.quests) : 0;
+  const all = hasDaily && done === total;
+  const fold = (next: boolean) => { setChoice({ day, folded: next }); writeFolded(foldKey, day, next); };
   const goFor = (quest: Quest) => {
     const action = QUEST_LOOK[quest.id].action;
     const run = action ? actions[action] : undefined;
     return run ? () => { fold(true); run(); } : undefined;
   };
 
+  const realmDone = realmEntry ? questsDoneIn(realmEntry) : 0;
+  const realmTotal = realmEntry?.quests.length ?? 0;
+  const realmColour = realm ? REALM_BADGES[realm].colour : undefined;
+  const found = hunt.day === realmQuests?.day ? hunt.found.length : 0;
+  const chip = realmFirst && realm
+    ? { word: REALM_BADGES[realm].short.toUpperCase(), count: `${realmDone}/${realmTotal}`, all: realmTotal > 0 && realmDone === realmTotal, fresh: realmDone === 0, label: `${REALM_BADGES[realm].name} quests, ${realmDone} of ${realmTotal} done` }
+    : { word: "QUESTS", count: `${done}/${total}`, all, fresh: done === 0, label: `Quests, ${done} of ${total} done` };
+  const dailySpoken = quests ? questsSpoken(quests, done) : "";
+
   return (
-    <section aria-label="Today's quests" className="hubQuests" data-open={folded ? undefined : true} {...stopHub}>
+    <section aria-label={realmFirst ? "Realm quests" : "Today's quests"} className="hubQuests" data-open={folded ? undefined : true} data-realm={realmFirst || undefined}
+      style={realmColour ? ({ "--rq-colour": realmColour } as React.CSSProperties) : undefined} {...stopHub}>
       {/* The chip stays in the one-line top bar while the panel is open; narrower screens swap it for the panel. */}
-      <button type="button" onClick={() => fold(!folded)} className="hubQuestsPill" aria-expanded={!folded} aria-label={`Quests, ${done} of ${total} done`}
-        data-all={all || undefined} data-fresh={done === 0 || undefined}>
-        <span className="hubQuestsChipEmblem" aria-hidden="true">{all ? <Check size={15} strokeWidth={3.5} /> : <ScrollText size={15} strokeWidth={2.5} />}</span>
-        <span className="hubQuestsWord">QUESTS</span>
-        <span className="hubQuestsCount">{done}/{total}</span>
+      <button type="button" onClick={() => fold(!folded)} className="hubQuestsPill" aria-expanded={!folded} aria-label={chip.label}
+        data-all={chip.all || undefined} data-fresh={chip.fresh || undefined}>
+        <span className="hubQuestsChipEmblem" aria-hidden="true">{chip.all ? <Check size={15} strokeWidth={3.5} /> : <ScrollText size={15} strokeWidth={2.5} />}</span>
+        <span className="hubQuestsWord">{chip.word}</span>
+        <span className="hubQuestsCount">{chip.count}</span>
         {folded ? <ChevronDown size={15} aria-hidden="true" /> : <ChevronUp size={15} aria-hidden="true" />}
       </button>
       {folded ? null : (
         <div className="hubQuestsCard" data-all={all || undefined}>
-          <header className="hubQuestsHead">
-            <span className="hubQuestsEmblem" aria-hidden="true"><ScrollText size={20} strokeWidth={2.4} /></span>
-            <span className="hubQuestsHeading">
-              <span>TODAY&apos;S QUESTS</span>
-              <small><Moon size={11} aria-hidden="true" />New quests at midnight</small>
-            </span>
-            <ReadAloudBtn text={questsSpoken(quests, done)} />
-            <button type="button" className="hubQuestsFold" onClick={() => fold(true)} aria-label="Fold quests away" aria-expanded="true"><ChevronUp size={18} /></button>
-          </header>
-          <ul className="hubQuestsList">
-            {quests.quests.map((quest) => <QuestRow key={quest.id} quest={quest} onGo={goFor(quest)} />)}
-          </ul>
-          <div className="hubQuestsBonus" data-done={all || undefined}>
-            <span className="hubQuestsChest" aria-hidden="true"><Gift size={22} strokeWidth={2.3} /></span>
-            <span className="hubQuestsBonusText">
-              <span>{all ? "BONUS BANKED!" : `ALL ${total} BONUS`}</span>
-              <span className="hubQuestsSteps" role="img" aria-label={`${done} of ${total} quests done`}>
-                {quests.quests.map((quest, index) => <span key={quest.id} data-on={index < done || undefined} />)}
-              </span>
-            </span>
-            <span className="hubQuestsBonusXp">{all ? <Check size={14} strokeWidth={3.5} aria-hidden="true" /> : null}+{quests.bonusXp} XP<small>{done}/{total}</small></span>
-          </div>
+          {realmFirst && realm && realmEntry && realmQuests ? (
+            <>
+              <header className="hubQuestsHead">
+                <RealmBadge realm={realm} total={realmEntry.total} size={40} />
+                <span className="hubQuestsHeading">
+                  <span style={{ color: realmColour }}>{REALM_BADGES[realm].name.toUpperCase()} QUESTS</span>
+                  <small><Moon size={11} aria-hidden="true" />New quests at midnight</small>
+                </span>
+                <ReadAloudBtn text={`${realmSectionSpoken(realm, realmEntry, found)} New quests at midnight.`} />
+                <button type="button" className="hubQuestsFold" onClick={() => fold(true)} aria-label="Fold quests away" aria-expanded="true"><ChevronUp size={18} /></button>
+              </header>
+              <RealmQuestSection realm={realm} entry={realmEntry} day={realmQuests.day} onStart={(quest) => { fold(true); startRealmQuest(realm, quest.id); }} />
+              <RealmBadgeStrip realm={realm} total={realmEntry.total} />
+              {quests && hasDaily ? (
+                <FoldSection label="Daily quests" count={`${done}/${total}`} spoken={dailySpoken}>
+                  <DailyQuestList quests={quests} goFor={goFor} />
+                </FoldSection>
+              ) : null}
+            </>
+          ) : quests ? (
+            <>
+              <header className="hubQuestsHead">
+                <span className="hubQuestsEmblem" aria-hidden="true"><ScrollText size={20} strokeWidth={2.4} /></span>
+                <span className="hubQuestsHeading">
+                  <span>TODAY&apos;S QUESTS</span>
+                  <small><Moon size={11} aria-hidden="true" />New quests at midnight</small>
+                </span>
+                <ReadAloudBtn text={dailySpoken} />
+                <button type="button" className="hubQuestsFold" onClick={() => fold(true)} aria-label="Fold quests away" aria-expanded="true"><ChevronUp size={18} /></button>
+              </header>
+              <DailyQuestList quests={quests} goFor={goFor} />
+              {realm && realmQuests ? (
+                <div className="rqSoon"><span>{REALM_BADGES[realm].name}: realm quests coming soon</span><ReadAloudBtn text={`${REALM_BADGES[realm].name}. Realm quests coming soon.`} /></div>
+              ) : realmQuests ? (
+                <FoldSection label="Realm quests" spoken="Realm quests. Tap to see each realm's quests.">
+                  <RealmQuestsOverview state={realmQuests} onGoRealm={onGoRealm ? (target) => { fold(true); onGoRealm(target); } : undefined} />
+                </FoldSection>
+              ) : null}
+            </>
+          ) : null}
         </div>
       )}
       <style>{`
@@ -196,6 +285,10 @@ export function HubQuestCard({ actions = {} }: { actions?: QuestActions }) {
         .hubQuestsBonus[data-done] .hubQuestsBonusXp{flex-direction:row;align-items:center;gap:3px}
         .hubQuestsBonus[data-done] .hubQuestsBonusXp small{display:none}
         @keyframes hubQuestsGlow{50%{box-shadow:0 3px 0 #a8620b,0 0 30px rgba(255,207,74,.9)}}
+        .hubQuests[data-realm] .hubQuestsChipEmblem{color:#062c28;background:linear-gradient(160deg,#ffffff,var(--rq-colour) 60%);box-shadow:0 2px 0 rgba(0,0,0,.35),0 0 12px color-mix(in srgb,var(--rq-colour) 60%,transparent)}
+        .hubQuests[data-realm] .hubQuestsWord{color:var(--rq-colour)}
+        .hubQuests[data-realm] .hubQuestsCard{border-color:color-mix(in srgb,var(--rq-colour) 55%,transparent)}
+        ${REALM_QUEST_PANEL_CSS}
         @media (prefers-reduced-motion:reduce){.hubQuestsBonus[data-done] .hubQuestsChest{animation:none}}
         @media ${HUD_BELOW_TOP_BAR_MEDIA}{.hubQuests[data-open] .hubQuestsPill{display:none}}
         @media ${HUD_TOP_BAR_MEDIA}{.hubQuests{position:relative;top:auto;right:auto;flex:none;z-index:41}.hubQuestsPill{height:46px;box-sizing:border-box;border-radius:999px;padding:0 14px;white-space:nowrap}.hubQuestsCard{position:absolute;top:calc(100% + 8px);right:0}}

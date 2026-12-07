@@ -103,6 +103,8 @@ export function subscribeXpQuests(listener: () => void) {
 export const getDailyQuests = () => current;
 export const getXpAwards = () => waiting;
 export const getXpPaidSinceLoad = () => paidSinceLoad;
+/** XP the server paid somewhere else (realm quests), so the points display catches up too. */
+export function notePaidXp(xp: number) { if (xp > 0) { paidSinceLoad += xp; emit(); } }
 /** Removes the reward on screen; the next one (if any) shows after it. */
 export function dismissXpAward() { waiting = waiting.slice(1); emit(); }
 /** Demo review only: shows a set of quests without asking the server. */

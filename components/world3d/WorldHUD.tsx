@@ -6,7 +6,7 @@ import StatisticsExtensionLinks from "@/components/assessment/StatisticsExtensio
 import SpaceExtensionLinks from "@/components/assessment/SpaceExtensionLinks";
 import MeasurementExtensionLinks from "@/components/assessment/MeasurementExtensionLinks";
 import NumberExtensionLinks from "@/components/assessment/NumberExtensionLinks";
-import { Car, Castle, CircleHelp, DoorOpen, Dribbble, Flag, Hammer, Home, Map, Play, Sparkles, Swords, UserRound, Users, X, Zap } from "lucide-react";
+import { Car, Castle, CircleHelp, DoorOpen, Dribbble, Flag, Hammer, Home, Lock, Map, Play, Sparkles, Swords, UserRound, Users, X, Zap } from "lucide-react";
 import { isCentralWorldV2Enabled } from "@/lib/world3d/central-world-v2";
 import { CENTRAL_WORLD_ANCHORS } from "@/lib/world3d/central-world-config";
 import { RELIQ_LETTERS_PATH, RELIQ_Q_PATH } from "@/lib/brand-reliq-logo-paths";
@@ -29,6 +29,8 @@ import DemoModeNavigationControls from "@/components/demo/DemoModeNavigationCont
 import { StreakFlame } from "@/components/streak/StreakParts";
 import { streakPrompt, useLearningStreak } from "@/lib/learning-streak";
 import { HubQuestCard, type QuestActions } from "@/components/quests/QuestParts";
+import { RealmQuestOverlays } from "@/components/quests/RealmQuestParts";
+import { isQuestRealm, realmQuestsComingSoon, useRealmQuests } from "@/lib/realm-quests";
 import { HUD_BELOW_TOP_BAR_MEDIA, HUD_TOP_BAR_MEDIA } from "@/lib/world3d/hud-layout";
 import { getXpPaidSinceLoad, subscribeXpQuests } from "@/lib/xp-quests";
 import { useChronorok } from "@/lib/chronorok-cards";
@@ -119,6 +121,7 @@ export function WorldHUD({
   hideStreakReminder = false,
   primaryLabel: primaryLabelOverride,
   primaryDisabled = false,
+  holdRealmQuestCard = false,
 }: {
   context: WorldHUDContext;
   preview?: boolean;
@@ -137,6 +140,8 @@ export function WorldHUD({
   primaryLabel?: string;
   /** Holds the main button while the world is still loading what it will open. */
   primaryDisabled?: boolean;
+  /** Realm worlds: keeps the "realm quests unlocked" card back (while the arrival flyover plays). */
+  holdRealmQuestCard?: boolean;
 }) {
   const router = useRouter();
   const [journey, setJourney] = useState<WorldJourney>(fallbackJourney);
@@ -155,6 +160,8 @@ export function WorldHUD({
   const topBarRef = useRef<HTMLDivElement>(null);
   const actionsRef = useRef<HTMLElement>(null);
   const crystals = useChronorok().state;
+  const realmQuests = useRealmQuests();
+  const questRealm = context === "realm" && isQuestRealm(realmId) ? realmId : null;
 
   const refreshJourney = useCallback(() => {
     void resolveWorldJourney().then(setJourney).catch(() => setJourney(fallbackJourney));
@@ -253,21 +260,25 @@ export function WorldHUD({
   const navAction = (key: string) => navActions?.find((action) => action.key === key)?.onClick;
   const questActions: QuestActions = {
     lesson: () => void quickStart(),
-    battle: navAction("battles"),
-    visit: navAction("friends"),
-    // Quests only show in the hub, where the main action is BUILD (absent while building or visiting).
-    build: primaryAction?.onClick,
+    // In a realm these go back to the hub's Battles or Friends panel.
+    battle: navAction("battles") ?? (context === "realm" ? () => router.push(hubHref("battles=1")) : undefined),
+    visit: navAction("friends") ?? (context === "realm" ? () => router.push(hubHref("friends=1")) : undefined),
+    // In the hub the main action is BUILD (absent while building or visiting); elsewhere it is not building.
+    build: context === "central" ? primaryAction?.onClick : undefined,
   };
   // The main button says exactly what happens next.
   const lessonMatch = /lesson\s*(\d+)/i.exec(journey.activityLabel);
   const primaryLabel = primaryLabelOverride ?? (context === "realm"
     ? (/post-?test/i.test(journey.activityLabel) ? "TAKE THE POST-TEST" : /pre-?test/i.test(journey.activityLabel) ? "TAKE THE PRE-TEST" : /quiz/i.test(journey.activityLabel) ? "TAKE THE QUIZ" : lessonMatch ? `START LESSON ${lessonMatch[1]}` : "QUICK START")
     : "QUICK START");
+  // While a realm's quests are locked, the lesson button says a lesson here opens them.
+  const questRealmEntry = questRealm && realmQuests ? realmQuests.realms[questRealm] : null;
+  const unlocksRealmQuests = Boolean(questRealm && questRealmEntry && !questRealmEntry.unlocked && !realmQuestsComingSoon(questRealm) && /lesson/i.test(primaryLabel));
   const worldActionsSpeech = joinSpeechParts([
     "World actions",
     hubLayout && contextAction ? `${contextAction.label}. Button.` : null,
     // The main button and what it opens: the top bar no longer shows Next Up on iPads and laptops.
-    quickStartBusy ? "Quick Start is opening" : `${primaryLabel.toLowerCase()}. Button. Next up: ${hubLayout ? `${journey.realmName}. ${journey.activityLabel}` : `${displayedMission.title}. ${displayedMission.detail}`}`.replace(/\s*·\s*/g, ", "),
+    quickStartBusy ? "Quick Start is opening" : `${primaryLabel.toLowerCase()}. Button.${unlocksRealmQuests ? " Unlocks the realm quests." : ""} Next up: ${hubLayout ? `${journey.realmName}. ${journey.activityLabel}` : `${displayedMission.title}. ${displayedMission.detail}`}`.replace(/\s*·\s*/g, ", "),
     "Realms. Opens fast travel to the learning realms.",
     hubLayout ? primaryActionSpeech : null,
   ]);
@@ -321,7 +332,9 @@ export function WorldHUD({
             </div>
           ) : null}
           {/* Today's quests sit in the top bar beside the stats; their panel drops down from the chip. */}
-          {context === "central" && !hideStreakReminder ? <HubQuestCard actions={questActions} /> : null}
+          {(context === "central" && !hideStreakReminder) || context === "realm" ? (
+            <HubQuestCard actions={questActions} realmId={context === "realm" ? realmId : null} onGoRealm={context === "central" ? (target) => void enterRealm(target) : undefined} />
+          ) : null}
           <div className="worldHudStats">
           <div className="worldHudXp" title="Experience points"><Zap size={15} aria-hidden="true" />{compactXp(xp)}</div>
           {streak ? (
@@ -374,7 +387,10 @@ export function WorldHUD({
             </button>
           ) : null}
           <button type="button" className="worldHudSecondary worldHudWithLabel" onClick={() => setTeleportOpen(true)}><Sparkles size={17} />REALMS</button>
-          <button type="button" className="worldHudPrimary" disabled={quickStartBusy || primaryDisabled} onClick={() => void quickStart()}><Play size={16} fill="currentColor" />{quickStartBusy ? "OPENING..." : primaryLabel}</button>
+          <button type="button" className="worldHudPrimary" disabled={quickStartBusy || primaryDisabled} onClick={() => void quickStart()}>
+            {unlocksRealmQuests ? <span className="worldHudQuestTag"><Lock size={12} strokeWidth={3} aria-hidden="true" />UNLOCKS THE REALM QUESTS</span> : null}
+            <Play size={16} fill="currentColor" />{quickStartBusy ? "OPENING..." : primaryLabel}
+          </button>
           {hubLayout && primaryAction ? <button type="button" className="worldHudSecondary worldHudWithLabel" onClick={primaryAction.onClick}>{primaryAction.icon === "door" ? <DoorOpen size={17} /> : <Hammer size={17} />}{primaryAction.label}</button> : null}
         </nav>
 
@@ -407,6 +423,8 @@ export function WorldHUD({
           </section>
         </div>
       ) : null}
+
+      <RealmQuestOverlays realm={questRealm} hold={holdRealmQuestCard} />
 
       <style>{`
         .worldHud{position:absolute;inset:0;z-index:18;pointer-events:none;color:#fff8e8;font-family:var(--font-sans)}.worldHud button{font:inherit}
@@ -493,6 +511,9 @@ export function WorldHUD({
         .worldHud .worldHudActions .worldHudPrimary{min-height:50px!important;padding:0 22px!important;border:0!important;border-radius:14px!important;font-size:13px!important;font-weight:950!important;letter-spacing:.07em!important;color:#120f18!important;background:linear-gradient(135deg,var(--world-accent),color-mix(in srgb,var(--world-accent),#000 22%))!important;box-shadow:0 10px 24px color-mix(in srgb,var(--world-accent) 45%,transparent),inset 0 1px 0 rgba(255,255,255,.4)!important}
         .worldHud[data-world-hud="central"] .worldHudActions .worldHudPrimary,.worldHud[data-world-hud="tower"] .worldHudActions .worldHudPrimary{background:linear-gradient(135deg,#D86BF7,#8C2EAC)!important;color:#fff!important;box-shadow:0 10px 24px rgba(140,46,172,.45),inset 0 1px 0 rgba(255,255,255,.35)!important}
         .worldHud .worldHudActions .worldHudPrimary:disabled{opacity:.75}
+        .worldHud .worldHudActions .worldHudPrimary{position:relative;overflow:visible}
+        .worldHudQuestTag{position:absolute;left:50%;top:-15px;transform:translateX(-50%);display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:99px;white-space:nowrap;
+          font:900 10.5px var(--font-display);letter-spacing:.07em;color:#3a2600;background:linear-gradient(180deg,#ffe58a,#ffcf4a);box-shadow:0 3px 0 #a8620b,0 6px 14px rgba(0,0,0,.35);pointer-events:none}
         .worldHud .worldHudActions .worldHudWithLabel{font-size:13px!important;width:auto!important;padding:0 16px!important}
         @media (max-width:900px) and (orientation:portrait){.worldHud .worldHudActions .worldHudWithLabel{font-size:0!important;width:48px!important;padding:0!important}.worldHud .worldHudActions .worldHudPrimary{padding:0 16px!important;font-size:12px!important}.worldHud .worldHudStats .worldHudCrystals{padding:0 8px}}
 

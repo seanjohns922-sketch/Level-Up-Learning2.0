@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { WorldVoiceButton } from "@/components/world3d/WorldVoiceButton";
+import { BadgeWallLauncher } from "@/components/quests/RealmQuestParts";
 import { FullscreenToggle } from "@/components/FullscreenToggle";
 import { buildGemCave, buildHallOfLegends, buildMainRoom, type MainTreehouseRoom, type TreehouseRoom } from "@/components/world3d/treehouse/treehouseRooms";
 import { persistCanonicalAvatarAppearance } from "@/lib/avatar-appearance";
@@ -250,6 +251,7 @@ export default function TreehouseInterior({ initialRoom, preview }: { initialRoo
               <a href={pageFromTreehouseHref("/marketplace", "main", preview)} className="flex items-center gap-2 rounded-xl bg-[#F5C04A] px-3 py-2 text-sm font-black text-[#1c1406]">
                 <ShoppingBag size={16} aria-hidden="true" />Shop
               </a>
+              <BadgeWallLauncher className="flex items-center gap-2 rounded-xl bg-[#F5C04A] px-3 py-2 text-sm font-black text-[#1c1406]" />
             </>
           ) : null}
           {collection ? (
