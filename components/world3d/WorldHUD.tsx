@@ -29,13 +29,14 @@ import DemoModeNavigationControls from "@/components/demo/DemoModeNavigationCont
 import { StreakFlame } from "@/components/streak/StreakParts";
 import { streakPrompt, useLearningStreak } from "@/lib/learning-streak";
 import { HubQuestCard, type QuestActions } from "@/components/quests/QuestParts";
+import { HUD_BELOW_TOP_BAR_MEDIA, HUD_TOP_BAR_MEDIA } from "@/lib/world3d/hud-layout";
 import { getXpPaidSinceLoad, subscribeXpQuests } from "@/lib/xp-quests";
 import { useChronorok } from "@/lib/chronorok-cards";
 
 export type WorldHUDContext = "central" | "tower" | "realm";
 
 // From this width the top of the HUD is one bar (see the style block below).
-const TOP_BAR_QUERY = "(min-width: 1000px)";
+const TOP_BAR_QUERY = HUD_TOP_BAR_MEDIA;
 function subscribeTopBar(onChange: () => void) {
   const query = window.matchMedia(TOP_BAR_QUERY);
   query.addEventListener("change", onChange);
@@ -69,15 +70,17 @@ function realmProgressLabel(realmId: CanonicalRealmId): string | null {
  * Fits a one-row bar to its width: tries each layout step (written to data-fit, which the CSS reads)
  * until nothing overflows, and fits again whenever its size or content changes.
  */
-const FIT_STEPS = ["full", "icons", "tight"] as const;
+// Each step keeps the ones before it: data-fit lists every step taken ("icons tight"), read with [data-fit~=…].
+// "narrow" and "wrap" are the top bar's last resorts on upright iPads; "wrap" lets it take a second row.
+const FIT_STEPS = ["icons", "tight", "narrow", "wrap"] as const;
 function useFitSteps(ref: React.RefObject<HTMLElement | null>) {
   useEffect(() => {
     const bar = ref.current;
     if (!bar) return;
     const fit = () => {
-      for (const step of FIT_STEPS) {
-        bar.dataset.fit = step;
-        if (bar.scrollWidth <= bar.clientWidth) return;
+      bar.dataset.fit = "full";
+      for (let taken = 1; taken <= FIT_STEPS.length && bar.scrollWidth > bar.clientWidth; taken++) {
+        bar.dataset.fit = FIT_STEPS.slice(0, taken).join(" ");
       }
     };
     fit();
@@ -175,10 +178,10 @@ export function WorldHUD({
 
 
   // Tab names and "QUESTS" show only when the bar has room: try the full bar, then icons, then the tight layout.
-  // Below 1000px the bar is display: contents (no width), so it stays "full" and nothing changes there.
+  // Below the top-bar width the bar is display: contents (no width), so it stays "full" and nothing changes there.
   useFitSteps(topBarRef);
   // The bottom action bar does the same: on iPads and laptops it stays one centred row, so its extra buttons
-  // drop their words before anything wraps or runs off the screen. Below 1000px no rule reads data-fit.
+  // drop their words before anything wraps or runs off the screen. Below the top-bar width no rule reads data-fit.
   useFitSteps(actionsRef);
 
   async function quickStart() {
@@ -420,8 +423,8 @@ export function WorldHUD({
         .worldHudActions{position:absolute;right:max(16px,env(safe-area-inset-right));bottom:max(20px,calc(env(safe-area-inset-bottom) + 12px));display:flex;align-items:center;justify-content:flex-end;gap:7px;pointer-events:auto}.worldHudActions button:not(.worldVoiceButton){min-height:42px;display:inline-flex;align-items:center;justify-content:center;gap:7px;border-radius:5px;padding:9px 12px;font-size:12px;font-weight:950;cursor:pointer;white-space:nowrap}.worldHudSecondary,.worldHudFallback{border:1px solid rgba(255,235,195,.3);background:rgba(24,22,21,.88);color:#fff5df}.worldHudQuick{border:1px solid color-mix(in srgb,var(--world-accent),#fff 20%);background:var(--world-accent);color:#1d2422}.worldHudFallback{padding-inline:10px!important}.worldHudActions button:disabled{opacity:.65;cursor:default}
         .worldHud:is([data-world-hud="central"],[data-world-hud="tower"],[data-world-hud="realm"]) .worldHudActions{left:50%;right:auto;transform:translateX(-50%);max-width:calc(100vw - 340px);flex-wrap:wrap;justify-content:center}
         .worldHudEditInline{margin-left:8px;background:rgba(24,22,21,.66)!important}
-        /* Near a door the Enter button joins the bar; labelled extras shrink to icons so it stays one row below the explorer. From 1000px the bar measures itself instead (below). */
-        @media(max-width:999px){.worldHud.worldHud.worldHud .worldHudActions.worldHudActionsWithContext{flex-wrap:nowrap;max-width:calc(100vw - 32px)}.worldHud.worldHud .worldHudActions.worldHudActionsWithContext button.worldHudWithLabel{font-size:0!important;width:48px!important;padding:0!important;justify-content:center}.worldHud.worldHud .worldHudActions.worldHudActionsWithContext button.worldHudWithLabel svg{width:19px;height:19px}}
+        /* Near a door the Enter button joins the bar; labelled extras shrink to icons so it stays one row below the explorer. From the top-bar width the bar measures itself instead (below). */
+        @media${HUD_BELOW_TOP_BAR_MEDIA}{.worldHud.worldHud.worldHud .worldHudActions.worldHudActionsWithContext{flex-wrap:nowrap;max-width:calc(100vw - 32px)}.worldHud.worldHud .worldHudActions.worldHudActionsWithContext button.worldHudWithLabel{font-size:0!important;width:48px!important;padding:0!important;justify-content:center}.worldHud.worldHud .worldHudActions.worldHudActionsWithContext button.worldHudWithLabel svg{width:19px;height:19px}}
         .worldHudGoBtn{height:40px;display:inline-flex;align-items:center;gap:5px;border:1px solid rgba(255,235,195,.28);border-radius:5px;padding:0 11px;background:rgba(24,22,21,.82);color:#fff4dd;font-size:11px;font-weight:900;letter-spacing:.03em;cursor:pointer;box-shadow:0 8px 22px rgba(0,0,0,.22);backdrop-filter:blur(9px)}.worldHudGoBtn svg{color:var(--world-accent)}
         .worldHudActionRead{border-radius:5px!important}.worldTeleportBackdrop{position:absolute;inset:0;z-index:50;display:grid;place-items:center;padding:18px;background:rgba(10,10,12,.72);backdrop-filter:blur(8px)}.worldTeleportPanel{width:min(760px,100%);max-height:min(760px,calc(100dvh - 36px));overflow:auto;border:1px solid rgba(238,206,148,.35);border-radius:7px;padding:18px;background:#241d1a;color:#fff3dc;box-shadow:0 28px 70px rgba(0,0,0,.5)}.worldTeleportPanel header{display:flex;align-items:center;justify-content:space-between;gap:14px}.worldTeleportPanel header span{color:#efc677;font-size:10px;font-weight:950;letter-spacing:.16em}.worldTeleportPanel h2{margin:3px 0 0;font-size:24px}.worldTeleportHeaderActions{display:flex;align-items:center;gap:8px}.worldTeleportPanel header button:not(.worldVoiceButton){width:42px;height:42px;display:grid;place-items:center;border:1px solid rgba(255,235,195,.28);border-radius:5px;background:#332722;color:#fff;cursor:pointer}.worldTeleportGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:9px;margin-top:16px}.worldTeleportTile{position:relative;min-height:118px;border:1px solid;border-radius:5px;padding:13px 48px 46px 13px;background:rgba(12,14,15,.5);color:#fff;text-align:left}.worldTeleportTileRead{position:absolute;right:10px;top:10px}.worldTeleportTileDisabled{opacity:.56}.worldTeleportTile>button:not(.worldVoiceButton){position:absolute;left:13px;right:13px;bottom:10px;height:30px;border:1px solid rgba(255,235,195,.22);border-radius:5px;background:rgba(255,244,221,.1);color:#fff4dd;font-size:11px;font-weight:950;cursor:pointer}.worldTeleportTile>button:disabled{cursor:default}.worldTeleportGrid strong,.worldTeleportGrid span,.worldTeleportGrid small{display:block}.worldTeleportGrid strong{font-size:16px}.worldTeleportGrid span{margin-top:4px;font-size:10px;font-weight:900;letter-spacing:.08em}.worldTeleportGrid small{margin-top:13px;font-size:11px;font-weight:900}.worldTeleportPanel p{margin:12px 0 0;color:#ffdca0;font-weight:800}
         .worldHudStart{position:absolute;left:max(16px,env(safe-area-inset-left));top:max(14px,env(safe-area-inset-top));width:min(300px,calc(100vw - 32px));pointer-events:auto}
@@ -496,10 +499,10 @@ export function WorldHUD({
         /* iPads and laptops: the big RELIQ logo top left, then ONE frosted bar across the rest of the top, with thin dividers:
            [demo controls (teachers only) | tabs] ......... [quests | XP, streak, crystals | help, profile, read-aloud].
            Next Up stays off the bar: the bottom bar's main button (and its read-aloud) already says what is next.
-           Below 1000px the bar wrapper steps aside and every part keeps its own place, Next Up card included. */
+           Upright iPads keep the bar too (it tightens to icons). Below the top-bar width (phones) the bar wrapper steps aside and every part keeps its own place, Next Up card included. */
         .worldHudTopBar{display:contents}
         .worldHud{--world-bar-accent:${STUDENT_VIOLET}}.worldHud[data-world-hud="realm"]{--world-bar-accent:var(--world-accent)}
-        @media (min-width:1000px){
+        @media ${HUD_TOP_BAR_MEDIA}{
           .worldHud.worldHud .worldHudTopBar{position:absolute;z-index:41;top:max(12px,env(safe-area-inset-top));left:calc(max(16px,env(safe-area-inset-left)) + 132px);right:max(16px,env(safe-area-inset-right));box-sizing:border-box;display:flex;align-items:center;height:56px;padding:0 5px 0 6px;border-radius:20px;background:rgba(16,14,24,.66);border:1px solid rgba(255,255,255,.16);box-shadow:0 12px 30px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.12),inset 0 -2px 0 color-mix(in srgb,var(--world-bar-accent) 80%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);pointer-events:auto}
           .worldHud.worldHud .worldHudTopBar > .worldHudIdentity{display:contents}
           /* The logo keeps its full size and sits just left of the bar, centred on it. */
@@ -525,13 +528,17 @@ export function WorldHUD({
           .worldHud.worldHud .worldHudTopBar :is(.realm-demo-controls + .worldHudNavGroup,.hubQuests + .worldHudStats,.worldHudMe){position:relative;margin-left:8px;padding-left:9px}
           .worldHud.worldHud .worldHudTopBar :is(.realm-demo-controls + .worldHudNavGroup,.hubQuests + .worldHudStats,.worldHudMe)::before{content:"";position:absolute;left:0;top:50%;width:1px;height:26px;margin-top:-13px;background:rgba(255,255,255,.16)}
           /* Tab names and "QUESTS" show when they fit. The HUD measures the bar (data-fit) and steps down to icons, then to tight. */
-          .worldHud.worldHud .worldHudTopBar:is([data-fit="icons"],[data-fit="tight"]) .worldHudNavGroup .worldHudGoBtn span{display:none}
-          .worldHud.worldHud .worldHudTopBar:is([data-fit="icons"],[data-fit="tight"]) .worldHudNavGroup .worldHudGoBtn{padding:0!important}
-          .worldHud.worldHud .worldHudTopBar[data-fit="tight"] .hubQuestsWord{display:none}
-          .worldHud.worldHud .worldHudTopBar[data-fit="tight"] .hubQuestsPill{gap:5px;padding:0 6px}
-          .worldHud.worldHud .worldHudTopBar[data-fit="tight"] :is(.realm-demo-controls + .worldHudNavGroup,.hubQuests + .worldHudStats,.worldHudMe){margin-left:5px;padding-left:6px}
-          .worldHud.worldHud .worldHudTopBar[data-fit="tight"] .worldHudStats .worldHudXp{padding:0 6px!important}
-          .worldHud.worldHud .worldHudTopBar[data-fit="tight"] .worldHudStats :is(.worldHudStreak,.worldHudCrystals){padding:0 7px}
+          .worldHud.worldHud .worldHudTopBar[data-fit~="icons"] .worldHudNavGroup .worldHudGoBtn span{display:none}
+          .worldHud.worldHud .worldHudTopBar[data-fit~="icons"] .worldHudNavGroup .worldHudGoBtn{padding:0!important}
+          .worldHud.worldHud .worldHudTopBar[data-fit~="tight"] .hubQuestsWord{display:none}
+          .worldHud.worldHud .worldHudTopBar[data-fit~="tight"] .hubQuestsPill{gap:5px;padding:0 6px}
+          .worldHud.worldHud .worldHudTopBar[data-fit~="tight"] :is(.realm-demo-controls + .worldHudNavGroup,.hubQuests + .worldHudStats,.worldHudMe){margin-left:5px;padding-left:6px}
+          .worldHud.worldHud .worldHudTopBar[data-fit~="tight"] .worldHudStats .worldHudXp{padding:0 6px!important}
+          .worldHud.worldHud .worldHudTopBar[data-fit~="tight"] .worldHudStats :is(.worldHudStreak,.worldHudCrystals){padding:0 7px}
+          /* Upright iPads: smaller buttons, no crystal goal or quests arrow; then, only if still too wide, a second row. */
+          .worldHud.worldHud .worldHudTopBar[data-fit~="narrow"] :is(.worldHudNavGroup .worldHudGoBtn,.worldHudIcon:not(.worldHudAvatar),.worldVoiceButton){width:38px!important;min-width:38px}
+          .worldHud.worldHud .worldHudTopBar[data-fit~="narrow"] .worldHudCrystals :is(small,i),.worldHud.worldHud .worldHudTopBar[data-fit~="narrow"] .hubQuestsPill > svg:last-child{display:none}
+          .worldHud.worldHud .worldHudTopBar[data-fit~="wrap"]{flex-wrap:wrap;height:auto;row-gap:2px;padding-block:4px}
 
           /* The bottom action bar: one centred row in the same glass as the top bar, flat 48px buttons, evenly spaced.
              It sits between the screen-edge margins (clear of the driving joystick) and is never wider than that gap;
@@ -544,11 +551,11 @@ export function WorldHUD({
           .worldHud.worldHud.worldHud .worldHudActions .worldHudActionRead{width:48px;height:48px;flex-shrink:0;border:0;border-radius:14px!important;background:rgba(255,255,255,.1);box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
           .worldHud.worldHud.worldHud .worldHudActions .worldHudActionRead:is(:hover,.worldVoiceButtonActive){background:var(--world-accent,#efbd61)}
           /* Too wide: the extra buttons keep their icon (their words stay for screen readers), then everything tightens. */
-          .worldHud.worldHud.worldHud .worldHudActions:is([data-fit="icons"],[data-fit="tight"]) button.worldHudWithLabel{font-size:0!important;width:48px!important;padding:0!important;gap:0}
-          .worldHud.worldHud.worldHud .worldHudActions:is([data-fit="icons"],[data-fit="tight"]) button.worldHudWithLabel svg{width:19px;height:19px}
-          .worldHud.worldHud.worldHud .worldHudActions[data-fit="tight"]{gap:4px}
-          .worldHud.worldHud.worldHud .worldHudActions[data-fit="tight"] :is(.worldHudPrimary,.worldHudContext){padding:0 12px!important;letter-spacing:.03em!important}
-          .worldHud.worldHud.worldHud .worldHudActions[data-fit="tight"] .worldHudContext kbd{display:none}
+          .worldHud.worldHud.worldHud .worldHudActions[data-fit~="icons"] button.worldHudWithLabel{font-size:0!important;width:48px!important;padding:0!important;gap:0}
+          .worldHud.worldHud.worldHud .worldHudActions[data-fit~="icons"] button.worldHudWithLabel svg{width:19px;height:19px}
+          .worldHud.worldHud.worldHud .worldHudActions[data-fit~="tight"]{gap:4px}
+          .worldHud.worldHud.worldHud .worldHudActions[data-fit~="tight"] :is(.worldHudPrimary,.worldHudContext){padding:0 12px!important;letter-spacing:.03em!important}
+          .worldHud.worldHud.worldHud .worldHudActions[data-fit~="tight"] .worldHudContext kbd{display:none}
         }
 
         .worldHud .worldHudRealmTop{position:absolute;left:max(16px,env(safe-area-inset-left));top:max(14px,env(safe-area-inset-top));width:min(340px,calc(100vw - 32px));display:grid;gap:8px;pointer-events:auto}

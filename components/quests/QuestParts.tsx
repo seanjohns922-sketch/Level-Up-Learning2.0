@@ -10,6 +10,7 @@ import {
 import FinishCard from "@/components/finish/FinishCard";
 import { FinishActions, FinishKicker, FinishReward, FinishTitle } from "@/components/finish/FinishParts";
 import ReadAloudBtn from "@/components/ReadAloudBtn";
+import { HUD_BELOW_TOP_BAR_MEDIA, HUD_TOP_BAR_MEDIA } from "@/lib/world3d/hud-layout";
 import { GOLD, GREEN, HEADING, LILAC, VIOLET, panelStyle, stopHub } from "@/components/world3d/friends/FriendBits";
 import { getCrystalReveal, subscribeCrystalReveal } from "@/lib/chrono-crystals";
 import { getRevealQueue, subscribeReveal } from "@/lib/gem-reveal";
@@ -196,9 +197,9 @@ export function HubQuestCard({ actions = {} }: { actions?: QuestActions }) {
         .hubQuestsBonus[data-done] .hubQuestsBonusXp small{display:none}
         @keyframes hubQuestsGlow{50%{box-shadow:0 3px 0 #a8620b,0 0 30px rgba(255,207,74,.9)}}
         @media (prefers-reduced-motion:reduce){.hubQuestsBonus[data-done] .hubQuestsChest{animation:none}}
-        @media (max-width:999px){.hubQuests[data-open] .hubQuestsPill{display:none}}
-        @media (min-width:1000px){.hubQuests{position:relative;top:auto;right:auto;flex:none;z-index:41}.hubQuestsPill{height:46px;box-sizing:border-box;border-radius:999px;padding:0 14px;white-space:nowrap}.hubQuestsCard{position:absolute;top:calc(100% + 8px);right:0}}
-        @media (max-width:860px){.hubQuests{top:auto;bottom:calc(env(safe-area-inset-bottom) + 180px);right:12px;display:flex;flex-direction:column;align-items:flex-end}.hubQuestsCard{max-height:calc(100dvh - 280px)}}
+        @media ${HUD_BELOW_TOP_BAR_MEDIA}{.hubQuests[data-open] .hubQuestsPill{display:none}}
+        @media ${HUD_TOP_BAR_MEDIA}{.hubQuests{position:relative;top:auto;right:auto;flex:none;z-index:41}.hubQuestsPill{height:46px;box-sizing:border-box;border-radius:999px;padding:0 14px;white-space:nowrap}.hubQuestsCard{position:absolute;top:calc(100% + 8px);right:0}}
+        @media ${HUD_BELOW_TOP_BAR_MEDIA}{.hubQuests{top:auto;bottom:calc(env(safe-area-inset-bottom) + 180px);right:12px;display:flex;flex-direction:column;align-items:flex-end}.hubQuestsCard{max-height:calc(100dvh - 280px)}}
       `}</style>
     </section>
   );
