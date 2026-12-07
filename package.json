@@ -335,6 +335,7 @@
     "qa:website-signups-db": "node scripts/website-signups-db-test.mjs",
     "qa:learning-streak-db": "node scripts/learning-streak-db-test.mjs",
     "qa:xp-quests-db": "node scripts/xp-quests-db-test.mjs",
+    "qa:realm-quests-db": "node scripts/realm-quests-db-test.mjs",
     "qa:battle-switch-db": "node scripts/battle-switch-db-test.mjs",
     "qa:chronorok-cards-db": "node scripts/chronorok-cards-db-test.mjs",
     "qa:chronorok-hall": "node --no-warnings --experimental-strip-types --experimental-loader ./scripts/typescript-alias-loader.mjs scripts/chronorok-hall-test.mjs",
