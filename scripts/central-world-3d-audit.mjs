@@ -11,10 +11,14 @@ const world = read("components/world3d/CentralWorld.tsx");
 const environment = read("components/world3d/CentralWorldEnvironment.tsx");
 const config = read("lib/world3d/central-world-config.ts");
 const sharedPlayer = read("components/world3d/SharedWorldPlayer.tsx");
+const touchControls = read("components/world3d/WorldTouchControls.tsx");
 const numberNexus = read("components/world3d/NumberNexusLevel3World.tsx");
 const hud = read("components/world3d/WorldHUD.tsx");
 const navigation = read("lib/world3d/world-navigation-context.ts");
-const home = read("app/home-base/page.tsx");
+// /home-base (the 2D classic home) was retired in 860bcffa; My Home is the walk-in treehouse at /world/treehouse.
+const nextConfig = read("next.config.ts");
+const treehouseNavigation = read("lib/world3d/treehouse-navigation.ts");
+const treehouseInterior = read("components/world3d/treehouse/TreehouseInterior.tsx");
 const marketplace = read("app/marketplace/page.tsx");
 const catalogue = read("lib/world3d/central-world-customisation-catalog.ts");
 const layout = read("lib/world3d/central-world-layout.ts");
@@ -29,7 +33,7 @@ check(world.includes('<WorldHUD context="central"'), "Central World must use the
 check(hud.includes("resolveWorldJourney"), "Quick Start and Current Journey must use the shared canonical journey resolver");
 check(world.includes("rememberCentralWorldHomeEntry"), "Physical My Home entry must preserve transient return context");
 check(world.includes('"/world/tower?teacher_preview=1"'), "3D Tower destination is missing");
-check(world.includes('window.location.assign("/home-base")') && world.includes("window.location.assign(preview ?"), "Hub boundary navigation must use reliable full-page transitions");
+check(world.includes('window.location.assign(treehouseHref("main", preview))') && world.includes("window.location.assign(preview ?"), "Hub boundary navigation must use reliable full-page transitions");
 check(environment.includes("onEnterTower") && environment.includes("onEnterHome") && environment.includes("onClick"), "Tower and My Home models must be directly clickable");
 check(world.includes("KeyboardWorldAction"), "Keyboard Tower interaction is missing");
 check(world.includes("<WorldDrivingJoystick"), "Driving in the hub must use the 360-degree touch joystick");
@@ -40,11 +44,10 @@ check(
   !sharedPlayer.includes('addEventListener("dblclick"') && !/sprint: !/.test(sharedPlayer),
   "Nothing may toggle running on its own: a mouse double-click (e.g. picking a window to screen-record) must not switch on running",
 );
+// The RUN button was retired with the corner joysticks in 7ce8b3d8: on touch screens, pushing the move stick far runs.
 check(
-  sharedPlayer.includes('aria-pressed={active}')
-    && sharedPlayer.includes("onChange(!active)")
-    && sharedPlayer.includes("Tap to toggle running"),
-  "RUN must be an accessible tap-to-toggle control",
+  /const RUN_AT = 0\.\d+;/.test(touchControls) && touchControls.includes("sprint: reach >= RUN_AT") && !sharedPlayer.includes("data-world-sprint"),
+  "Touch running must come from pushing the move stick far, with no separate Run button",
 );
 check(
   sharedPlayer.includes("onChangeRef.current = onChange")
@@ -66,10 +69,20 @@ check(environment.includes("CentralValleyPanorama") && environment.includes("Cen
 check(sharedPlayer.includes("SharedThirdPersonPlayer") && numberNexus.includes("TrialStudentAvatar") && numberNexus.includes("WorldTouchControls"), "Central World and Number Nexus must share player infrastructure");
 check(!world.includes("NumberNexus") && !environment.includes("number-nexus"), "Central World must not import Number Nexus art");
 check(navigation.includes('destination: "my-home"') && navigation.includes('spawn=my-home-exit-spawn'), "My Home navigation context is incomplete");
-check(home.includes("Return to World") && home.includes("clearWorldNavigationContext"), "Home must offer a conditional semantic return to Central World");
+check(
+  treehouseInterior.includes("href={treehouseExitHref(preview)}")
+    && /export function treehouseExitHref[\s\S]*?params\.set\("spawn", CENTRAL_WORLD_ANCHORS\.myHomeExitSpawn\);[\s\S]*?return `\/world\?/.test(treehouseNavigation),
+  "My Home (the treehouse) must offer a semantic return to the hub's My Home exit spawn",
+);
+check(/"\/home-base": "\/world\/treehouse"/.test(nextConfig), "Old /home-base links must redirect to the walk-in treehouse");
 check(!world.includes('>MY HOME<') && !world.includes('>TOWER<') && !world.includes("CLASS BEST"), "Obsolete 3D navigation widgets remain in Central World");
 check(!world.includes("CENTRAL_WORLD_CUSTOMISATION_PLOTS") && !world.includes("OPEN MARKETPLACE"), "Legacy fixed-slot interactions must not remain in the free-placement hub");
-check(world.includes('searchParams.get("build")') && world.includes("confirmBuildPlacement"), "Marketplace rewards must open the hub placement flow");
+// Since the one-builder change (04140913) a Marketplace item opens the walk-and-place builder holding that item.
+check(
+  world.includes('searchParams.get("build")')
+    && /ownedKeys\.has\(requestedBuildItemKey\)\) \{[\s\S]*?setSelectedInventoryItemKey\(requestedBuildItemKey\);[\s\S]*?setWalkBuild\(true\);/.test(world),
+  "Marketplace rewards must open the hub placement flow",
+);
 check(world.includes("<WalkBuildBar") && world.includes("planning={editorOpen}") && world.includes("walkFromPlanner") && world.includes("planFromWalk") && world.includes("RotateCw"), "Building must use one bar on foot and from above, with turning and a switch between the two views");
 check(world.includes("nearestFit") && world.includes("placeOrSlide") && world.includes("walkFitReach"), "Held items must sit on the nearest spot that fits, and Place must slide to a close spot that fits");
 check(marketplace.includes("Place in world") && marketplace.includes("build=${encodeURIComponent(selected.item_key)}"), "Owned world rewards must launch Build Mode");

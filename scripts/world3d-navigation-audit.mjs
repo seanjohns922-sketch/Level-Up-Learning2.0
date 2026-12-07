@@ -23,7 +23,12 @@ check(number.includes("<WorldHUD") && number.includes('context="realm"'), "Numbe
 check(hud.includes("fetchStudentEconomy") && hud.includes('router.push("/profile")'), "Compact canonical XP/profile controls are incomplete");
 check(hud.includes("resolveWorldJourney") && journey.includes("resolveContinueLearningRoute"), "Current Mission and Quick Start do not share canonical journey resolution");
 check(hud.includes("resolveTowerRealmEntry") && hud.includes("TOWER_REALM_PORTALS"), "Realm Teleport does not share Tower realm resolution");
-check(hud.includes("router.push(fallbackHref)") && hud.includes("REALMS") && hud.includes("QUICK START") && hud.includes("primaryLabel"), "Required fast and main actions, and the quiet 2D fallback when Quick Start fails, are missing");
+// When Quick Start cannot resolve the next activity it quietly opens the 3D Tower (the 2D fallbackHref was retired in 860bcffa).
+check(
+  /catch \{\s*router\.push\(preview \? "\/world\/tower\?teacher_preview=1" : "\/world\/tower"\);\s*\}/.test(hud)
+    && hud.includes("REALMS") && hud.includes("QUICK START") && hud.includes("primaryLabel"),
+  "Required fast and main actions, and the quiet 3D Tower fallback when Quick Start fails, are missing",
+);
 // Students stay in the 3D worlds: no button back to the old 2D map.
 check(!hud.includes("2D map view"), "The 3D HUD must not offer a button to the old 2D map");
 check(interaction.includes("location") && interaction.includes("action"), "Shared environmental interaction presentation is missing");

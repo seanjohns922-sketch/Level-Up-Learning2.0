@@ -18,8 +18,12 @@ for (const level of ["Year 3", "Year 4", "Year 5", "Year 6"]) {
   assert.match(block, /experienceMode: "district-exploration"/, `${level} must use the shared district city`);
 }
 
-assert.match(world, /if \(guidedAdventure\) \{\s*return \[\{/, "Guided mode must build one portal gate directly");
-assert.match(world, /kind: "adventure"/, "Guided mode must expose the adventure portal gate kind");
+// Guided mode first finds the week page for the next activity (d48bef60), then returns exactly one gate.
+const guidedGates = /function buildGates\([^)]*\): GateDefinition\[\] \{\s*if \(guidedAdventure\) \{([\s\S]*?)\n  \}\n  const districtGates/.exec(world)?.[1] ?? "";
+assert.match(guidedGates, /\breturn \[\{[\s\S]*?kind: "adventure",[\s\S]*?\}\];\s*$/, "Guided mode must build one portal gate directly");
+assert.equal((guidedGates.match(/\bkind: /g) ?? []).length, 1, "Guided mode must build exactly one gate");
+assert.equal((guidedGates.match(/\breturn\b/g) ?? []).length, 1, "Guided mode must have a single way out: the one portal gate");
+assert.match(guidedGates, /route: weekNode\?\.route \?\? worldState\.nextActivity\.route/, "The guided portal must open the next activity's week page");
 assert.match(world, /guidedAdventure \? \[\] : buildDistricts/, "Guided mode must render no districts");
 assert.match(world, /<WorldHUD/, "All level modes must use the shared world HUD");
 assert.match(world, /context="realm"/, "All level modes must retain fast Realm Teleport navigation");
