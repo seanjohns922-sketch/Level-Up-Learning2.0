@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 
 // The shared finish-screen kit (components/finish) and the RELIQ card's Continue link. These checks pin
 // the button contrast in every realm, the old-iPad step-down, and where Continue sends a child.
@@ -64,5 +65,19 @@ assert.equal(arrivalDistrictId(state, "13"), null, "A week this world doesn't ha
 assert.equal(arrivalDistrictId(state, "2.5"), null);
 assert.equal(arrivalDistrictId(state, null), null);
 assert.equal(arrivalDistrictId(state, "abc"), null);
+
+// Reveals that land after a lesson or quiz (gem, Chrono Crystal, streak, XP) open over the finish stage. A
+// reveal layered under it shows, vanishes behind the stage and comes back once the child leaves (7 Dec 2026).
+const read = (file) => readFileSync(new URL(`../${file}`, import.meta.url), "utf8");
+const cssZ = (css, selector) => Number(css.match(new RegExp(`\\${selector}\\s*\\{[^}]*?z-index:\\s*(\\d+)`))?.[1]);
+const stageZ = cssZ(read("components/finish/finish.module.css"), ".stage");
+assert.ok(stageZ > 0, "The finish stage has a z-index");
+const revealZ = {
+  gem: cssZ(read("components/gems/GemReveal.module.css"), ".root"),
+  crystal: cssZ(read("components/chronorok/ChronoCrystalReveal.tsx"), ".chronoCrystal"),
+  streak: Number(read("components/streak/StreakRewardReveal.tsx").match(/fixed inset-0 z-\[(\d+)\]/)?.[1]),
+  xp: Number(read("components/quests/QuestParts.tsx").match(/role="dialog"[^>]*z-\[(\d+)\]/)?.[1]),
+};
+for (const [reveal, z] of Object.entries(revealZ)) assert.ok(z > stageZ, `The ${reveal} reveal (z ${z}) opens over the finish stage (z ${stageZ})`);
 
 console.log("finish kit audit passed");

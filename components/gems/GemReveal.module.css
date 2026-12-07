@@ -3,7 +3,9 @@
 .root {
   position: fixed;
   inset: 0;
-  z-index: 100;
+  /* The app-wide reveal layer, shared with the Chrono Crystal and streak reveals: above the finish
+     stage (9000), so a gem earned at the end of a lesson is never hidden behind it and shown again later. */
+  z-index: 2147483000;
   overflow-y: auto;
   overflow-x: hidden;
 }
