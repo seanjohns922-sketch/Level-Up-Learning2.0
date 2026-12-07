@@ -14,6 +14,7 @@ import ChronoCrystalReveal from "@/components/chronorok/ChronoCrystalReveal";
 import StreakRewardReveal from "@/components/streak/StreakRewardReveal";
 import { XpRewardReveal } from "@/components/quests/QuestParts";
 import FinishFxAttribute from "@/components/finish/FinishFxAttribute";
+import OnlinePresence from "@/components/OnlinePresence";
 
 export const metadata: Metadata = {
   title: "RELIQ — Explore. Learn. Collect.",
@@ -43,6 +44,7 @@ export default function RootLayout({
         <ErrorBoundary>
           <GlobalTapFeedback />
           <FinishFxAttribute />
+          <OnlinePresence />
           <FullscreenToggle />
           <FullscreenKeeper />
           <Suspense fallback={null}>

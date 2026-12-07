@@ -100,19 +100,31 @@ export function clashPoint(myCorrect: number, friendCorrect: number) {
   return Math.max(-1, Math.min(1, lead / 6));
 }
 
+/** An explorer's presence channel, named by student id, which only friends know. */
+const onlineChannel = (studentId: string) => `online:${studentId}`;
+
 /**
- * Who's online: each explorer in the hub is present on their own channel; we look in on our friends'
- * channels to see if they're there. Channels are named by student id, which only friends know.
+ * Marks this explorer as online for as long as they have RELIQ open, on any page (hub, Tower, realms,
+ * lessons), not just in the hub. Mounted once for the whole app (components/OnlinePresence.tsx), so no
+ * page opens a second copy of the same channel.
  */
+export function useAnnounceOnline(studentId: string | null) {
+  useEffect(() => {
+    if (!studentId) return;
+    const mine = supabase.channel(onlineChannel(studentId), { config: { presence: { key: studentId } } });
+    mine.subscribe((status) => { if (status === "SUBSCRIBED") void mine.track({ at: Date.now() }); });
+    return () => { void supabase.removeChannel(mine); };
+  }, [studentId]);
+}
+
+/** Who's online: we look in on our friends' presence channels to see if they're there. */
 export function useOnlineFriends(studentId: string | null, friendIds: readonly string[], enabled: boolean) {
   const [online, setOnline] = useState<ReadonlySet<string>>(() => new Set());
   const key = friendIds.join(",");
   useEffect(() => {
     if (!enabled || !studentId) return;
-    const mine = supabase.channel(`online:${studentId}`, { config: { presence: { key: studentId } } });
-    mine.subscribe((status) => { if (status === "SUBSCRIBED") void mine.track({ at: Date.now() }); });
     const theirs = friendIds.map((friendId) => {
-      const channel = supabase.channel(`online:${friendId}`, { config: { presence: { key: studentId } } });
+      const channel = supabase.channel(onlineChannel(friendId), { config: { presence: { key: studentId } } });
       channel.on("presence", { event: "sync" }, () => {
         const here = Object.keys(channel.presenceState()).includes(friendId);
         setOnline((current) => { const next = new Set(current); if (here) next.add(friendId); else next.delete(friendId); return next; });
@@ -120,7 +132,7 @@ export function useOnlineFriends(studentId: string | null, friendIds: readonly s
       channel.subscribe();
       return channel;
     });
-    return () => { void supabase.removeChannel(mine); theirs.forEach((channel) => void supabase.removeChannel(channel)); };
+    return () => { theirs.forEach((channel) => void supabase.removeChannel(channel)); };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `key` stands for the friend list
   }, [studentId, key, enabled]);
   return online;
