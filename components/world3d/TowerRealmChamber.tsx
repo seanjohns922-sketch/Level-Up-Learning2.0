@@ -76,6 +76,9 @@ function TowerMetricsReporter({ quality, activeVideoRealmId }: { quality: TowerW
   return null;
 }
 
+/** The Tower room's own follow camera: close enough to stay inside its round wall. */
+const TOWER_FOLLOW_CAMERA = { distance: 9.5, targetHeight: 2.4 } as const;
+
 function TowerScene({
   expeditionUnlocked,
   quality,
@@ -138,6 +141,11 @@ function TowerScene({
         onNearestTargetId={onNearestTarget}
         initialYaw={0}
         initialPitch={-0.1}
+        // The Tower is one round room (walls at ~23 m). The hub's 13 m follow camera ends up outside
+        // the wall when the explorer starts at the door or walks near the edge, so the room keeps its
+        // own closer camera.
+        cameraDistance={TOWER_FOLLOW_CAMERA.distance}
+        cameraTargetHeight={TOWER_FOLLOW_CAMERA.targetHeight}
         speed={4.4}
       />
       <TowerMetricsReporter quality={quality} activeVideoRealmId={activePortal?.realmId ?? null} />
