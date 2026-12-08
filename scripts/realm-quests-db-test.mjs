@@ -1,8 +1,10 @@
 // Disposable PostgreSQL only: no production connection, credentials or students.
-// Checks 20261208120000_realm_quests.sql under the real student login path: anon with an x-student-session
-// header, checked by the real can_write_student / can_access_student_read bodies (copied from their migrations).
+// Checks 20261208120000_realm_quests.sql (Number Nexus) and then 20261208150000_realm_quests_all_realms.sql (the
+// other five realms) under the real student login path: anon with an x-student-session header, checked by the
+// real can_write_student / can_access_student_read bodies (copied from their migrations).
 // Covers: locked until a lesson in that realm today, each quest paid once, a quest from another day refused,
-// another student's session or no session refused, parents read but never write, Realm Master paid once.
+// another student's session or no session refused, parents read but never write, Realm Master paid once; then,
+// for every realm, its own three quests only, each opened only by a lesson in that realm and paid once.
 //
 // Runs in Docker (postgres:17-alpine). Where Docker does not answer, set PGLITE_MODULE to an installed
 // @electric-sql/pglite (its dist/index.js) to run the same SQL in-process instead.
@@ -213,12 +215,113 @@ DO $$BEGIN
 END$$;
 `;
 
+// After 20261208150000: every realm lists its own three quests, opened only by a lesson in that realm today.
+const allRealmTests = `
+-- Students 5 and 6 in class 1, with their own sessions.
+INSERT INTO students(id, class_id) VALUES (kid(5), '00000000-0000-4000-9000-000000000001'), (kid(6), '00000000-0000-4000-9000-000000000001');
+INSERT INTO student_access_sessions(student_id, token_hash, expires_at) VALUES
+  (kid(5), encode(sha256(convert_to('tok-5', 'UTF8')), 'hex'), now() + interval '1 day'),
+  (kid(6), encode(sha256(convert_to('tok-6', 'UTF8')), 'hex'), now() + interval '1 day');
+-- Student 6: yesterday's Pattern Peaks lesson and an unfinished Starpath lesson today open nothing.
+INSERT INTO student_lesson_attempts(student_id, realm_id, working_level, week, lesson, created_at) VALUES (kid(6), 'pattern', 'Year 4', 2, 1, mel_yesterday_at());
+INSERT INTO student_lesson_attempts(student_id, realm_id, working_level, week, lesson, completed) VALUES (kid(6), 'space', 'Year 2', 3, 1, false);
+CREATE TABLE expected_quests(realm text PRIMARY KEY, n integer, ids text);
+INSERT INTO expected_quests VALUES
+  ('number', 1, 'crystal_hunt,banish_fog,help_villager'), ('measurement', 2, 'beat_the_clock,banish_fog,help_villager'),
+  ('pattern', 3, 'sealed_gate,banish_fog,help_villager'), ('statistics', 4, 'explorer_map,banish_fog,help_villager'),
+  ('chance', 5, 'clover_hunt,banish_fog,help_villager'), ('space', 6, 'star_hunt,banish_fog,help_villager');
+GRANT SELECT ON expected_quests TO anon;
+
+SELECT set_config('request.headers', '{"x-student-session":"tok-6"}', false);
+SET ROLE anon;
+DO $$DECLARE s jsonb; BEGIN
+  s := get_realm_quests_secure(kid(6));
+  IF EXISTS (SELECT 1 FROM jsonb_array_elements(s->'realms') r WHERE r->'lesson' <> 'null'::jsonb) THEN RAISE EXCEPTION 'a realm opened without a finished lesson today: %', s; END IF;
+  BEGIN PERFORM complete_realm_quest_secure(kid(6), 'pattern', 'sealed_gate', mel_today()); RAISE EXCEPTION 'yesterday''s lesson opened Pattern Peaks'; EXCEPTION WHEN invalid_parameter_value THEN NULL; END;
+  BEGIN PERFORM complete_realm_quest_secure(kid(6), 'space', 'star_hunt', mel_today()); RAISE EXCEPTION 'an unfinished lesson opened Starpath'; EXCEPTION WHEN invalid_parameter_value THEN NULL; END;
+END$$;
+RESET ROLE;
+
+-- Student 5: every realm lists its own three quests, in order, all locked.
+SELECT set_config('request.headers', '{"x-student-session":"tok-5"}', false);
+SET ROLE anon;
+DO $$DECLARE s jsonb; e record; r jsonb; BEGIN
+  s := get_realm_quests_secure(kid(5));
+  FOR e IN SELECT * FROM expected_quests LOOP
+    r := s->'realms'->(e.n - 1);
+    IF r->>'realm' <> e.realm THEN RAISE EXCEPTION 'realm order %', r->>'realm'; END IF;
+    IF (SELECT string_agg(q->>'id', ',' ORDER BY k) FROM jsonb_array_elements(r->'quests') WITH ORDINALITY AS x(q, k)) <> e.ids THEN RAISE EXCEPTION '% quests %', e.realm, r->'quests'; END IF;
+    IF r->'lesson' <> 'null'::jsonb THEN RAISE EXCEPTION '% open without a lesson', e.realm; END IF;
+    BEGIN PERFORM complete_realm_quest_secure(kid(5), e.realm, split_part(e.ids, ',', 1), mel_today()); RAISE EXCEPTION '% paid while locked', e.realm; EXCEPTION WHEN invalid_parameter_value THEN NULL; END;
+  END LOOP;
+END$$;
+RESET ROLE;
+
+-- A Measurelands lesson today opens Measurelands only.
+INSERT INTO student_lesson_attempts(student_id, realm_id, working_level, week, lesson) VALUES (kid(5), 'measurement', 'Year 2', 3, 2);
+SET ROLE anon;
+DO $$DECLARE s jsonb; r jsonb; BEGIN
+  s := get_realm_quests_secure(kid(5));
+  IF s->'realms'->1->'lesson' <> '{"level":"Year 2","week":3,"lesson":2}'::jsonb THEN RAISE EXCEPTION 'measurement lesson %', s->'realms'->1; END IF;
+  IF EXISTS (SELECT 1 FROM jsonb_array_elements(s->'realms') x WHERE x->>'realm' <> 'measurement' AND x->'lesson' <> 'null'::jsonb) THEN RAISE EXCEPTION 'another realm opened'; END IF;
+  -- Another realm's quest, or another realm's explore quest asked for here, is refused.
+  BEGIN PERFORM complete_realm_quest_secure(kid(5), 'pattern', 'sealed_gate', mel_today()); RAISE EXCEPTION 'a Measurelands lesson opened Pattern Peaks'; EXCEPTION WHEN invalid_parameter_value THEN NULL; END;
+  BEGIN PERFORM complete_realm_quest_secure(kid(5), 'measurement', 'crystal_hunt', mel_today()); RAISE EXCEPTION 'Number Nexus quest paid in Measurelands'; EXCEPTION WHEN invalid_parameter_value THEN NULL; END;
+  BEGIN PERFORM complete_realm_quest_secure(kid(5), 'measurement', 'beat_the_clock', mel_today() - 1); RAISE EXCEPTION 'yesterday''s quest paid'; EXCEPTION WHEN invalid_parameter_value THEN NULL; END;
+  -- Another student's quests with student 5's session.
+  BEGIN PERFORM complete_realm_quest_secure(kid(6), 'measurement', 'beat_the_clock', mel_today()); RAISE EXCEPTION 'cross-student write'; EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+  r := complete_realm_quest_secure(kid(5), 'measurement', 'beat_the_clock', mel_today());
+  IF (r->'awarded'->>'xp')::int <> 25 OR (r->'state'->'realms'->1->>'total')::int <> 1 THEN RAISE EXCEPTION 'measurement claim %', r; END IF;
+  IF (complete_realm_quest_secure(kid(5), 'measurement', 'beat_the_clock', mel_today())->'awarded'->>'xp')::int <> 0 THEN RAISE EXCEPTION 'paid twice'; END IF;
+END$$;
+RESET ROLE;
+
+-- A lesson in each of the other realms, then every quest there: +25 once each. Five badges: no Realm Master yet.
+INSERT INTO student_lesson_attempts(student_id, realm_id, working_level, week, lesson) VALUES
+  (kid(5), 'pattern', 'Year 3', 1, 1), (kid(5), 'statistics', 'Year 4', 2, 3), (kid(5), 'chance', 'Year 5', 4, 1), (kid(5), 'space', 'Year 1', 5, 2);
+SET ROLE anon;
+DO $$DECLARE e record; quest text; r jsonb; BEGIN
+  FOR e IN SELECT * FROM expected_quests WHERE realm <> 'number' LOOP
+    FOREACH quest IN ARRAY string_to_array(e.ids, ',') LOOP
+      r := complete_realm_quest_secure(kid(5), e.realm, quest, mel_today());
+      IF (r->'awarded'->>'xp')::int <> (CASE WHEN e.realm = 'measurement' AND quest = 'beat_the_clock' THEN 0 ELSE 25 END) THEN RAISE EXCEPTION '% % paid %', e.realm, quest, r->'awarded'; END IF;
+      IF (r->'awarded'->>'realmMaster')::boolean THEN RAISE EXCEPTION 'realm master with five badges'; END IF;
+      IF (complete_realm_quest_secure(kid(5), e.realm, quest, mel_today())->'awarded'->>'xp')::int <> 0 THEN RAISE EXCEPTION '% % paid twice', e.realm, quest; END IF;
+    END LOOP;
+    r := get_realm_quests_secure(kid(5))->'realms'->(e.n - 1);
+    IF (r->>'total')::int <> 3 OR EXISTS (SELECT 1 FROM jsonb_array_elements(r->'quests') q WHERE NOT (q->>'done')::boolean) THEN RAISE EXCEPTION '% after its quests %', e.realm, r; END IF;
+  END LOOP;
+  -- Number Nexus is still locked for student 5.
+  BEGIN PERFORM complete_realm_quest_secure(kid(5), 'number', 'crystal_hunt', mel_today()); RAISE EXCEPTION 'Number Nexus opened by other realms'; EXCEPTION WHEN invalid_parameter_value THEN NULL; END;
+END$$;
+RESET ROLE;
+-- The sixth badge (Number Nexus) makes student 5 a Realm Master.
+INSERT INTO student_lesson_attempts(student_id, realm_id, working_level, week, lesson) VALUES (kid(5), 'number', 'Year 2', 1, 1);
+SET ROLE anon;
+DO $$DECLARE r jsonb; BEGIN
+  r := complete_realm_quest_secure(kid(5), 'number', 'crystal_hunt', mel_today());
+  IF NOT (r->'awarded'->>'realmMaster')::boolean OR (r->'awarded'->>'masterXp')::int <> 500 THEN RAISE EXCEPTION 'realm master %', r->'awarded'; END IF;
+END$$;
+RESET ROLE;
+DO $$BEGIN
+  -- 5 realms × 3 quests × 25, the Number Nexus hunt 25 and Realm Master 500.
+  IF (SELECT xp_earned FROM student_economy_wallets WHERE student_id = kid(5)) <> 900 THEN RAISE EXCEPTION 'student 5 wallet %', (SELECT xp_earned FROM student_economy_wallets WHERE student_id = kid(5)); END IF;
+  IF (SELECT count(*) FROM student_economy_transactions WHERE student_id = kid(5) AND source_type = 'realm_quest') <> 16 THEN RAISE EXCEPTION 'student 5 ledger rows'; END IF;
+  IF EXISTS (SELECT 1 FROM student_realm_quest_completions WHERE student_id = kid(6)) THEN RAISE EXCEPTION 'student 6 rows'; END IF;
+  -- realm_quest_list stays off limits to the app roles.
+  IF has_function_privilege('anon', 'public.realm_quest_list(text)', 'execute') OR has_function_privilege('authenticated', 'public.realm_quest_list(text)', 'execute') THEN RAISE EXCEPTION 'realm_quest_list granted'; END IF;
+END$$;
+`;
+
 const steps = [
   ['fixture', fixture],
   ['migration', migration('20261208120000_realm_quests')],
   // A re-run must be harmless.
   ['migration again', migration('20261208120000_realm_quests')],
   ['tests', tests],
+  ['all realms migration', migration('20261208150000_realm_quests_all_realms')],
+  ['all realms migration again', migration('20261208150000_realm_quests_all_realms')],
+  ['all realms tests', allRealmTests],
 ];
 
 function dockerUp() {
@@ -262,4 +365,4 @@ async function runPglite(modulePath) {
 if (dockerUp()) await runDocker();
 else if (process.env.PGLITE_MODULE) await runPglite(process.env.PGLITE_MODULE);
 else throw Error('Docker is not answering. Set PGLITE_MODULE to @electric-sql/pglite/dist/index.js to run in-process.');
-console.log('PASS realm quests: locked until a lesson in that realm today (not yesterday, not another realm, not unfinished), each quest paid +25 once, another day refused, unknown and coming-soon quests refused, no session / expired / revoked / archived / another student refused, parents read only, no direct table or helper access, Realm Master +500 once, teachers can complete.');
+console.log('PASS realm quests: locked until a lesson in that realm today (not yesterday, not another realm, not unfinished), each quest paid +25 once, another day refused, unknown and coming-soon quests refused, no session / expired / revoked / archived / another student refused, parents read only, no direct table or helper access, Realm Master +500 once, teachers can complete; then all six realms: each its own three quests, opened only by a lesson in that realm today, each paid once.');
