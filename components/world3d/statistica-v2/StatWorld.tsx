@@ -316,7 +316,8 @@ const TOPS = ["hoodie", "tshirt", "jumper", "polo", "jacket"] as const;
 const BOTTOMS = ["joggers", "shorts", "jeans", "trackpants", "leggings"] as const;
 const HAIR_STYLES = ["short", "tuft", "swept"] as const;
 const SHIRTS = ["#e85d63", "#79b85a", "#f2bc45", "#8b5cf6", "#59add1", "#ec4899", "#14b8a6", "#f97316"];
-function outfit(n: number): Required<AvatarOutfit> {
+/** A citizen's look, from their number (also Dot, the villager in the realm quests). */
+export function citizenOutfit(n: number): Required<AvatarOutfit> {
   const [skin, skinShade] = SKINS[n % SKINS.length], [hair, hairShade] = HAIRS[(n * 3) % HAIRS.length];
   return { ...DEFAULT_OUTFIT, skin, skinShade, hair, hairShade, hairStyle: HAIR_STYLES[n % 3], top: TOPS[n % TOPS.length], bottom: BOTTOMS[(n * 2) % BOTTOMS.length], shirt: SHIRTS[n % SHIRTS.length], shirtTrim: "#ffffff", pants: ["#111827", "#1e3a8a", "#374151", "#78350f"][n % 4], hat: n % 5 === 0 ? "cap" : n % 7 === 0 ? "beanie" : "none", hatColor: SHIRTS[(n + 3) % SHIRTS.length] };
 }
@@ -348,7 +349,7 @@ export function BlobShadow({ at }: { at?: V3 }) {
 function Citizen({ n, route, speed, offset, lane, idle, height }: { n: number; route?: Route; speed: number; offset: number; lane: number; idle?: { at: V3; face: number }; height: (x: number, z: number) => number }) {
   const group = useRef<THREE.Group>(null);
   const moving = useRef(!idle);
-  const look = useMemo(() => outfit(n), [n]);
+  const look = useMemo(() => citizenOutfit(n), [n]);
   useFrame(({ clock, camera }) => {
     const g = group.current; if (!g) return;
     if (route) {

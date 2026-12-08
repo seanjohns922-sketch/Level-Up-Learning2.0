@@ -26,6 +26,7 @@ import { getStatisticaWorldState } from "@/lib/world3d/statistica-world-state";
 import { LostDataFinder } from "./StatFog";
 import { BOUNDS, DISTRICTS, FINALE_AT, LEVEL_SPECS, LOST_DATA, ROUTES, STAT_LEVELS, TRAIL6, WEEKS, arrivalFor, routeFrom, type Arrival, type StatLevel, type StoneLook, type V3, type ValleyProgress } from "./StatLayout";
 import { BlobShadow, StatisticaValley, planFor, type ValleyGuide } from "./StatWorld";
+import { useStatRealmQuests } from "./StatRealmQuests";
 
 const FINALE_ID = "statistics-great-hall";
 const FINALE_ROUTE = ROUTES[3];
@@ -187,6 +188,11 @@ export default function StatisticaAdventureWorld({ level, preview }: { level: Re
   const walking = !spec.trail;
   const standAt = Math.min(WEEKS - 1, Math.max(0, worldState.currentWeek - 1));
   const stone = TRAIL6[standAt];
+  // Today's realm quests (the Explorer's Map, Banish the Fog, Help Dot), played here once a lesson opens them.
+  const realmQuests = useStatRealmQuests({
+    level: statLevel, trail: !walking, standAt, canStandAt: plan.physics.canStandAt, groundAt: plan.physics.groundHeightAt, player,
+    fallbackLesson: { level, week: Math.max(1, worldState.currentWeek) },
+  });
   const camera: V3 = walking ? [spawn[0] + Math.sin(arrival.yaw) * 12, 6, spawn[2] + Math.cos(arrival.yaw) * 12] : [stone[0] * 0.5, 24, stone[2] + 26];
 
   return (
@@ -206,6 +212,7 @@ export default function StatisticaAdventureWorld({ level, preview }: { level: Re
           ) : (
             <OrbitControls target={[stone[0], 1, stone[2] - 10]} maxPolarAngle={1.45} minDistance={6} maxDistance={520} enablePan={false} />
           )}
+          {realmQuests.scene}
           <WorldPostEffects>
             <Bloom intensity={0.7} luminanceThreshold={0.95} luminanceSmoothing={0.15} mipmapBlur radius={0.6} />
             <Vignette eskil={false} offset={0.25} darkness={0.42} />
@@ -223,17 +230,19 @@ export default function StatisticaAdventureWorld({ level, preview }: { level: Re
         onQuickStart={link.startNext}
         primaryLabel={nextStep.buttonLabel}
         primaryDisabled={link.opening}
+        holdRealmQuestCard={flyover.playing}
       />
-      {flyover.playing ? null : <RealmGuide realmId="statistics" level={level} realmName="Statistica" accent={theme.accent} world={worldState} />}
+      {realmQuests.overlay}
+      {flyover.playing || realmQuests.playing ? null : <RealmGuide realmId="statistics" level={level} realmName="Statistica" accent={theme.accent} world={worldState} />}
       {walking ? (
         <>
           <WorldTouchControls input={moveInput} onChange={setMoveInput} />
           <WorldKeyHints />
         </>
       ) : null}
-      {!pickerDistrict && nearDistrict ? <WorldInteractionPrompt location={nearDistrict.label} status={PROMPT_STATUS[nearDistrict.state]} actionLabel="ENTER DISTRICT" disabled={nearDistrict.state === "locked"} onAction={act} /> : null}
-      {!pickerDistrict && nearFinale ? <WorldInteractionPrompt location="The Great Hall" status="POST-TEST" actionLabel="START THE POST-TEST" busy={link.opening} onAction={act} /> : null}
-      <KeyboardWorldAction enabled={!pickerDistrict && (nearFinale || Boolean(nearDistrict))} onAction={act} />
+      {!pickerDistrict && nearDistrict && !realmQuests.prompting ? <WorldInteractionPrompt location={nearDistrict.label} status={PROMPT_STATUS[nearDistrict.state]} actionLabel="ENTER DISTRICT" disabled={nearDistrict.state === "locked"} onAction={act} /> : null}
+      {!pickerDistrict && nearFinale && !realmQuests.prompting ? <WorldInteractionPrompt location="The Great Hall" status="POST-TEST" actionLabel="START THE POST-TEST" busy={link.opening} onAction={act} /> : null}
+      <KeyboardWorldAction enabled={!pickerDistrict && !realmQuests.prompting && (nearFinale || Boolean(nearDistrict))} onAction={act} />
       {pickerDistrict ? <RealmWeekPicker district={pickerDistrict} worldState={worldState} accent={theme.accent} opening={link.opening} onPick={link.enterWeek} onClose={closePicker} /> : null}
       {toast ? <div role="status" style={{ position: "absolute", top: "24%", left: "50%", transform: "translateX(-50%)", zIndex: 30, pointerEvents: "none", borderRadius: 999, padding: "9px 18px", background: "rgba(19,24,23,.86)", color: "#fff4dd", fontSize: 15, fontWeight: 900, whiteSpace: "nowrap", boxShadow: "0 10px 26px rgba(0,0,0,.28)" }}>{toast}</div> : null}
     </main>
