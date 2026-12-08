@@ -1098,8 +1098,23 @@ export default function LoginPage({ searchParams }: { searchParams: LoginSearchP
     </div>
   ) : null;
 
+  // The hidden five-tap demo door sits on the kids' RELIQ logo on every kids' screen.
+  const demoLogoHotspot = demoAccessEnabled ? (
+    <button
+      type="button"
+      aria-hidden="true"
+      tabIndex={-1}
+      onClick={() => registerSecretDoorTap("click")}
+      onPointerDown={() => registerSecretDoorTap("pointer")}
+      onTouchStart={() => registerSecretDoorTap("touch")}
+      className="absolute inset-0 cursor-default bg-transparent opacity-0 [touch-action:manipulation]"
+    >
+      Hidden demo access hotspot
+    </button>
+  ) : undefined;
+
   if (showWhosHere && !passwordRecoveryMode) {
-    return <WhosHere onStudent={openStudentSignIn} onGrownUp={() => openGrownUpSignIn()} onStartTrial={startFreeTrial} />;
+    return <WhosHere onStudent={openStudentSignIn} onGrownUp={() => openGrownUpSignIn()} onStartTrial={startFreeTrial} logoHotspot={demoLogoHotspot} overlay={demoModal} />;
   }
 
   // Password reset emails only go to adults, so recovery always has an adult tab.
@@ -1361,6 +1376,7 @@ export default function LoginPage({ searchParams }: { searchParams: LoginSearchP
           onSubmit={() => void handleStudentLogin()}
           onBack={backToWhosHere}
           onGrownUp={() => openGrownUpSignIn()}
+          logoHotspot={demoLogoHotspot}
           overlay={demoModal}
         />
       );
@@ -1379,21 +1395,7 @@ export default function LoginPage({ searchParams }: { searchParams: LoginSearchP
         error={studentError}
         onSubmit={() => void handleStudentLogin()}
         onBack={rememberedExplorers?.length ? () => setKidsScreen("welcome") : backToWhosHere}
-        logoHotspot={
-          demoAccessEnabled ? (
-            <button
-              type="button"
-              aria-hidden="true"
-              tabIndex={-1}
-              onClick={() => registerSecretDoorTap("click")}
-              onPointerDown={() => registerSecretDoorTap("pointer")}
-              onTouchStart={() => registerSecretDoorTap("touch")}
-              className="absolute inset-0 cursor-default bg-transparent opacity-0 [touch-action:manipulation]"
-            >
-              Hidden demo access hotspot
-            </button>
-          ) : undefined
-        }
+        logoHotspot={demoLogoHotspot}
         overlay={demoModal}
       />
     );

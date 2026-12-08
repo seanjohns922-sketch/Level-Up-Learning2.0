@@ -93,7 +93,14 @@ function WhoHalf({ id, background, logo, heading, intro, action, note, className
 
 const WHO_BUTTON_SIZE = "h-[max(48px,calc(var(--u)*6.2))] w-[max(220px,calc(var(--u)*28))] text-[max(15px,calc(var(--u)*2))]";
 
-export function WhosHere({ onStudent, onGrownUp, onStartTrial }: { onStudent: () => void; onGrownUp: () => void; onStartTrial: () => void }) {
+export function WhosHere({ onStudent, onGrownUp, onStartTrial, logoHotspot, overlay }: {
+  onStudent: () => void;
+  onGrownUp: () => void;
+  onStartTrial: () => void;
+  /** The hidden five-tap demo door, when demo access is switched on. */
+  logoHotspot?: ReactNode;
+  overlay?: ReactNode;
+}) {
   return (
     <main
       data-new-sign-in="whos-here"
@@ -104,7 +111,7 @@ export function WhosHere({ onStudent, onGrownUp, onStartTrial }: { onStudent: ()
         id="whos-here-student"
         className={`text-white ${TEXT_SHADOW}`}
         background={<Valley sizes="(orientation: portrait) 100vw, 200vh" />}
-        logo={<KidsLogo priority className="w-[max(160px,calc(var(--u)*24))]" />}
+        logo={<span className="relative block"><KidsLogo priority className="w-[max(160px,calc(var(--u)*24))]" />{logoHotspot}</span>}
         heading="I’m a student"
         intro="Sign in to your world"
         action={
@@ -138,6 +145,7 @@ export function WhosHere({ onStudent, onGrownUp, onStartTrial }: { onStudent: ()
           </span>
         }
       />
+      {overlay}
     </main>
   );
 }
@@ -424,6 +432,8 @@ type WelcomeBackProps = PinProps & {
   onSubmit: () => void;
   onBack: () => void;
   onGrownUp: () => void;
+  /** The hidden five-tap demo door, when demo access is switched on. */
+  logoHotspot?: ReactNode;
   overlay?: ReactNode;
 };
 
@@ -442,6 +452,7 @@ export function WelcomeBack({
   onSubmit,
   onBack,
   onGrownUp,
+  logoHotspot,
   overlay,
 }: WelcomeBackProps) {
   const selected = explorers.find((explorer) => rememberedExplorerKey(explorer) === selectedKey) ?? null;
@@ -454,7 +465,10 @@ export function WelcomeBack({
   return (
     <KidsScene name="welcome-back" onBack={onBack} overlay={overlay}>
       <div className={`flex w-full max-w-[920px] flex-col items-center text-center ${TEXT_SHADOW}`}>
-        <KidsLogo priority className="mb-6 w-[min(260px,60vw)]" />
+        <div className="relative mb-6 w-[min(260px,60vw)]">
+          <KidsLogo priority className="w-full" />
+          {logoHotspot}
+        </div>
         <h1 className={`text-[clamp(32px,4.6vw,54px)] leading-[1.05] ${HEADING}`}>Welcome back!</h1>
         <p className="mb-7 mt-2 text-[clamp(18px,1.9vw,22px)]">Who&rsquo;s exploring today?</p>
 
