@@ -35,6 +35,7 @@ import {
 } from "./MeasureTown";
 import { FINALE_DOOR, LostToolPickup, currentGoal, type Goal } from "./MeasureWayfinding";
 import { MeasureTownWorld } from "./MeasureWorld";
+import { useMeasureRealmQuests } from "./MeasureRealmQuests";
 
 const FINALE_ID = "measurelands-grand-clock";
 const TOAST_MS = 2500;
@@ -148,6 +149,12 @@ export default function MeasurelandsAdventureWorld({ level, preview }: { level: 
     else if (nearDistrict && nearDistrict.state !== "locked") setPickerId(nearDistrict.id);
   }, [nearDistrict, nearFinale, startNext]);
 
+  // Today's realm quests (Beat the Clock, Banish the Fog, Help Tilly), played here once a lesson opens them.
+  const realmQuests = useMeasureRealmQuests({
+    level: town, trail: !walking, standAt, canStandAt: physics.canStandAt, groundAt: physics.groundHeightAt, player: playerRef,
+    fallbackLesson: { level, week: Math.max(1, worldState.currentWeek) },
+  });
+
   const trailStone = TRAIL[standAt];
   return (
     <main
@@ -199,6 +206,7 @@ export default function MeasurelandsAdventureWorld({ level, preview }: { level: 
           ) : (
             <OrbitControls target={[trailStone[0], 3, trailStone[2] - 6]} maxPolarAngle={1.4} minDistance={8} maxDistance={420} enablePan={false} />
           )}
+          {realmQuests.scene}
           <MeasureGlow night={look.night} />
         </Suspense>
       </Canvas>
@@ -212,15 +220,17 @@ export default function MeasurelandsAdventureWorld({ level, preview }: { level: 
         onQuickStart={startNext}
         primaryLabel={nextStep.buttonLabel}
         primaryDisabled={link.opening}
+        holdRealmQuestCard={arrival.playing}
       />
-      {arrival.playing ? null : <RealmGuide realmId="measurement" level={level} realmName="Measurelands" accent={theme.accent} world={worldState} />}
+      {realmQuests.overlay}
+      {arrival.playing || realmQuests.playing ? null : <RealmGuide realmId="measurement" level={level} realmName="Measurelands" accent={theme.accent} world={worldState} />}
       {walking ? (
         <>
           <WorldTouchControls input={moveInput} onChange={setMoveInput} />
           <WorldKeyHints />
         </>
       ) : null}
-      {walking && !pickerDistrict && nearDistrict ? (
+      {walking && !pickerDistrict && nearDistrict && !realmQuests.prompting ? (
         <WorldInteractionPrompt
           location={nearDistrict.label}
           status={gateStatus(nearDistrict.state)}
@@ -229,10 +239,10 @@ export default function MeasurelandsAdventureWorld({ level, preview }: { level: 
           onAction={act}
         />
       ) : null}
-      {walking && nearFinale ? (
+      {walking && nearFinale && !realmQuests.prompting ? (
         <WorldInteractionPrompt location="Grand Clock Tower" status="POST-TEST" actionLabel="START THE POST-TEST" busy={link.opening} onAction={act} />
       ) : null}
-      <KeyboardWorldAction enabled={walking && !pickerDistrict && (nearFinale || Boolean(nearDistrict))} onAction={act} />
+      <KeyboardWorldAction enabled={walking && !pickerDistrict && !realmQuests.prompting && (nearFinale || Boolean(nearDistrict))} onAction={act} />
       {pickerDistrict ? (
         <RealmWeekPicker district={pickerDistrict} worldState={worldState} accent={pickerDistrict.accent} opening={link.opening} onPick={enterWeek} onClose={closePicker} />
       ) : null}

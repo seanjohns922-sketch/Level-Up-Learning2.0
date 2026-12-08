@@ -293,7 +293,8 @@ const BOTTOMS = ["jeans", "skirt", "trackpants", "shorts", "joggers", "leggings"
 const HAIR_STYLES = ["short", "tuft", "swept"] as const;
 const CLOTH = ["#7c3aed", "#b45309", "#0f766e", "#be123c", "#1d4ed8", "#a16207", "#4d7c0f", "#9d174d"];
 
-function outfit(n: number, level: MeasureLevel): Required<AvatarOutfit> {
+/** A townsperson's look, from their number (also Tilly, the villager in the realm quests). */
+export function townsfolkOutfit(n: number, level: MeasureLevel): Required<AvatarOutfit> {
   const [skin, skinShade] = SKINS[n % SKINS.length], [hair, hairShade] = HAIRS[(n * 3) % HAIRS.length];
   const scholar = level === "Year 4" || level === "Year 5" || level === "Year 6";
   const hat = scholar && n % 4 === 0 ? "wizard" : n % 5 === 0 ? "explorer" : n % 7 === 0 ? "cap" : "none";
@@ -317,7 +318,7 @@ const FACTS = [
 function Townsperson({ w, level, fact, slot, index, crowd }: { w: Walker; level: MeasureLevel; fact?: string; slot?: number; index: number; crowd: Crowd }) {
   const group = useRef<THREE.Group>(null), bubble = useRef<HTMLDivElement>(null), tapped = useRef(-100);
   const moving = useRef(w.kind !== "idle");
-  const look = useMemo(() => outfit(w.n, level), [w.n, level]);
+  const look = useMemo(() => townsfolkOutfit(w.n, level), [w.n, level]);
   const here = useMemo(() => new THREE.Vector3(), []);
   useFrame(({ clock, camera }) => {
     const now = clock.elapsedTime;
