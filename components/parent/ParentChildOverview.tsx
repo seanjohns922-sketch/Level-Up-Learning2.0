@@ -57,7 +57,8 @@ export type ParentChildPreview = {
 };
 
 /** Realm table columns on wide screens: realm, level & week, recent scores, tests, weeks. */
-const REALM_GRID = "lg:grid-cols-[210px_150px_minmax(0,1fr)_250px_140px]";
+// The table needs a wide laptop screen (1400px+); iPads either way up and smaller laptops get the stacked cards.
+const REALM_GRID = "min-[1400px]:grid-cols-[minmax(170px,1.15fr)_minmax(140px,1fr)_minmax(150px,1.2fr)_minmax(190px,1.35fr)_minmax(120px,auto)]";
 
 const BAND_STYLE: Record<ScoreBand, string> = {
   "going-well": "bg-lime-100 text-lime-900",
@@ -207,10 +208,10 @@ export default function ParentChildOverview({
           </div>
           <ParentReportButton studentId={child.studentId} previewReport={preview?.report} previewActivity={preview?.activity} />
         </div>
-        <div className={`hidden gap-5 ${REALM_GRID} border-y border-slate-100 bg-[#FAFAF8] px-7 py-2.5 text-xs font-bold uppercase tracking-[0.08em] text-slate-600 lg:grid`}>
+        <div className={`hidden gap-5 ${REALM_GRID} border-y border-slate-100 bg-[#FAFAF8] px-7 py-2.5 text-xs font-bold uppercase tracking-[0.08em] text-slate-600 min-[1400px]:grid`}>
           <span>Realm</span><span>Level &amp; week</span><span>Recent scores</span><span>Tests</span><span className="text-right">Weeks</span>
         </div>
-        <ul className="divide-y divide-slate-100 border-t border-slate-100 lg:border-t-0">
+        <ul className="divide-y divide-slate-100 border-t border-slate-100 min-[1400px]:border-t-0">
           {realms.map((realm) => (
             <RealmRow key={realm.realmId} realm={realm} studentId={child.studentId} preview={isPreview} onSkip={() => requestSkip(realm)} />
           ))}
@@ -220,7 +221,7 @@ export default function ParentChildOverview({
         </p>
       </section>
 
-      <div className="grid items-stretch gap-5 lg:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_340px]">
+      <div className="grid items-stretch gap-5 lg:grid-cols-2 min-[1400px]:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_340px]">
         <WeekChart activity={activity} />
         <RecentWork child={child} activity={activity} />
         <RewardsEarned child={child} preview={isPreview} />
@@ -339,32 +340,32 @@ function RealmRow({ realm, studentId, preview, onSkip }: { realm: RealmView; stu
       <span className={`h-12 w-16 shrink-0 rounded-lg bg-cover bg-center ${realm.progress ? "" : "opacity-60"}`} style={{ backgroundImage: `url('${realm.image}')` }} aria-hidden="true" />
       <span className="min-w-0">
         <span className="block truncate font-black">{realm.name}</span>
-        <span className="block truncate text-sm text-slate-600 lg:hidden">{levelLine(realm)}</span>
+        <span className="block truncate text-sm text-slate-600 min-[1400px]:hidden">{levelLine(realm)}</span>
       </span>
     </span>
   );
 
   return (
-    <li className={`grid gap-3 px-5 py-4 sm:px-7 ${REALM_GRID} lg:items-center lg:gap-5`}>
+    <li className={`grid gap-3 px-5 py-4 sm:px-7 ${REALM_GRID} min-[1400px]:items-center min-[1400px]:gap-5`}>
       <div className="flex items-center justify-between gap-3">
         {preview || !realm.progress ? title : <Link href={href} className="min-w-0 rounded-md hover:underline">{title}</Link>}
-        {realm.scores.band ? <BandChip band={realm.scores.band} className="inline-flex lg:hidden" /> : null}
+        {realm.scores.band ? <BandChip band={realm.scores.band} className="inline-flex min-[1400px]:hidden" /> : null}
       </div>
 
-      <div className="hidden lg:block">
+      <div className="hidden min-[1400px]:block">
         <p className="font-bold">{levelLine(realm)}</p>
         {realm.placed ? <ProgressBar percent={percent} label={`${realm.completedLessons} of ${realm.totalLessons} lessons`} /> : null}
       </div>
-      {realm.placed ? <div className="lg:hidden"><ProgressBar percent={percent} label={`${realm.completedLessons} of ${realm.totalLessons} lessons`} /></div> : null}
+      {realm.placed ? <div className="min-[1400px]:hidden"><ProgressBar percent={percent} label={`${realm.completedLessons} of ${realm.totalLessons} lessons`} /></div> : null}
 
       <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-sm text-slate-700">
-        {realm.scores.band ? <BandChip band={realm.scores.band} className="hidden lg:inline-flex" /> : null}
+        {realm.scores.band ? <BandChip band={realm.scores.band} className="hidden min-[1400px]:inline-flex" /> : null}
         <span>{scoresLine(realm)}</span>
       </div>
 
       <TestsCell tests={realm.tests} realm={realm} />
 
-      <div className="flex items-center justify-between gap-3 lg:flex-col lg:items-end lg:gap-1">
+      <div className="flex items-center justify-between gap-3 min-[1400px]:flex-col min-[1400px]:items-end min-[1400px]:gap-1">
         <SkipCell realm={realm} onSkip={onSkip} />
       </div>
     </li>
@@ -403,13 +404,13 @@ function ProgressBar({ percent, label }: { percent: number; label: string }) {
 }
 
 function TestsCell({ tests, realm }: { tests: RealmTests; realm: RealmView }) {
-  if (!realm.progress) return <p className="hidden text-sm text-slate-600 lg:block">Pre-test not done yet</p>;
+  if (!realm.progress) return <p className="hidden text-sm text-slate-600 min-[1400px]:block">Pre-test not done yet</p>;
   return (
     <div className="text-sm text-slate-700">
       <p>
         {tests.pretestScore !== null ? <>Pre-test <strong>{tests.pretestScore}%</strong></> : realm.placed ? "No pre-test" : "Pre-test not done yet"}
-        <span className="lg:hidden"> · </span>
-        <span className="text-slate-600 lg:block">
+        <span className="min-[1400px]:hidden"> · </span>
+        <span className="text-slate-600 min-[1400px]:block">
           {tests.posttestScore !== null ? <>Post-test <strong>{tests.posttestScore}%</strong></> : `Post-test when ${realm.levelLabel} is finished`}
         </span>
       </p>
@@ -505,7 +506,7 @@ function RecentWork({ child, activity }: { child: ParentChild; activity: ParentA
 
 function RewardsEarned({ child, preview }: { child: ParentChild; preview: boolean }) {
   return (
-    <section className="flex flex-col rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 lg:col-span-2 xl:col-span-1">
+    <section className="flex flex-col rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 lg:col-span-2 min-[1400px]:col-span-1">
       <div className="flex items-baseline justify-between gap-3 pb-2">
         <h3 className="font-display text-lg font-black">Rewards earned</h3>
         {preview ? null : <Link href="/parent/rewards" className="shrink-0 text-sm font-bold text-[#3F7A00] hover:underline">View all</Link>}
