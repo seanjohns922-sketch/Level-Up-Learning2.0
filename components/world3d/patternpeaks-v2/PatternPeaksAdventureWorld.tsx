@@ -36,6 +36,7 @@ import {
 } from "@/components/world3d/patternpeaks-v2/peaksLayout";
 import type { RealmLevelId } from "@/lib/realms/realm-dashboard-config";
 import { PILLAR_X } from "@/components/world3d/patternpeaks-v2/peaksDelveMap";
+import { usePeaksRealmQuests } from "@/components/world3d/patternpeaks-v2/PeaksRealmQuests";
 import { getPatternPeaksWorldState } from "@/lib/world3d/pattern-peaks-world-state";
 import { WAY_OUT_LOOK, returnDistance, returnLookAt, yawFacing } from "@/lib/world3d/realm-world-link";
 import type { RealmWorldGateState } from "@/lib/world3d/realm-world-state";
@@ -150,6 +151,12 @@ export default function PatternPeaksAdventureWorld({ level, preview }: { level: 
     setToast(`Lost ${LOST_TILES[index].name} tile found · ${next.filter(Boolean).length} of ${LOST_TILES.length}`);
   }, [found, level]);
 
+  // Today's realm quests (the Sealed Gate, Banish the Fog, Help Flint), played here once a lesson opens them.
+  const realmQuests = usePeaksRealmQuests({
+    level: peaksLevel, canStandAt: physics.canStandAt, groundAt: physics.groundHeightAt, player: playerRef,
+    fallbackLesson: { level, week: Math.max(1, worldState.currentWeek) },
+  });
+
   const nearDistrict = worldState.districts.find((district) => district.id === nearestId) ?? null;
   const nearForge = nearestId === FORGE_ID && !progress.victory;
   const pickerDistrict = worldState.districts.find((district) => district.id === pickerId) ?? null;
@@ -165,6 +172,7 @@ export default function PatternPeaksAdventureWorld({ level, preview }: { level: 
         <Suspense fallback={null}>
           <PeaksLevelWorld level={peaksLevel} homes={homes} progress={progress} found={found} onFind={onFind} playerRef={playerRef} cull />
           <CameraObstacleColumns columns={cameraColumns} />
+          {realmQuests.scene}
           <SharedThirdPersonPlayer
             initialPosition={start.at}
             initialYaw={start.yaw}
@@ -197,17 +205,19 @@ export default function PatternPeaksAdventureWorld({ level, preview }: { level: 
         primaryAction={{ label: "RETURN TO TOWER", icon: "door", onClick: link.goTower }}
         onQuickStart={link.startNext}
         primaryLabel={nextStep.buttonLabel}
+        holdRealmQuestCard={arrival.playing}
       />
-      {arrival.playing ? null : <RealmGuide realmId="pattern" level={level} realmName={REALM_NAME} accent={visuals.accent} world={worldState} />}
+      {realmQuests.overlay}
+      {arrival.playing || realmQuests.playing ? null : <RealmGuide realmId="pattern" level={level} realmName={REALM_NAME} accent={visuals.accent} world={worldState} />}
       <WorldTouchControls input={moveInput} onChange={setMoveInput} />
       <WorldKeyHints />
-      {nearDistrict && !pickerDistrict ? (
+      {nearDistrict && !pickerDistrict && !realmQuests.prompting ? (
         <WorldInteractionPrompt location={nearDistrict.label} status={gateStatus(nearDistrict.state)} actionLabel="ENTER DISTRICT" disabled={nearDistrict.state === "locked"} onAction={act} />
       ) : null}
-      {nearForge ? (
+      {nearForge && !realmQuests.prompting ? (
         <WorldInteractionPrompt location="The Great Forge" status={progress.finale === "current" ? "POST-TEST" : "LOCKED"} actionLabel={nextStep.kind === "posttest" ? nextStep.buttonLabel : "START THE POST-TEST"} disabled={progress.finale !== "current"} busy={link.opening} onAction={act} />
       ) : null}
-      <KeyboardWorldAction enabled={(Boolean(nearDistrict) || nearForge) && !pickerDistrict} onAction={act} />
+      <KeyboardWorldAction enabled={(Boolean(nearDistrict) || nearForge) && !pickerDistrict && !realmQuests.prompting} onAction={act} />
       {pickerDistrict ? <RealmWeekPicker district={pickerDistrict} worldState={worldState} accent={pickerDistrict.accent} opening={link.opening} onPick={link.enterWeek} onClose={closePicker} /> : null}
       {toast ? <div role="status" className="peaksHuntToast">{toast}</div> : null}
       <style>{`

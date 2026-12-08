@@ -31,7 +31,8 @@ const TOPS = ["jacket", "jumper", "hoodie", "jacket", "jumper"] as const;
 const BOTTOMS = ["jeans", "trackpants", "joggers", "jeans", "leggings"] as const;
 const HAIR_STYLES = ["short", "tuft", "swept"] as const;
 const SHIRTS = ["#9a3412", "#065f46", "#b45309", "#5b21b6", "#1e3a8a", "#7f1d1d", "#166534", "#78350f"];
-function outfit(n: number): Required<AvatarOutfit> {
+/** A townsperson's look, from their number (also Flint, the villager in the realm quests). */
+export function townsfolkOutfit(n: number): Required<AvatarOutfit> {
   const [skin, skinShade] = SKINS[n % SKINS.length], [hair, hairShade] = HAIRS[(n * 3) % HAIRS.length];
   return { ...DEFAULT_OUTFIT, skin, skinShade, hair, hairShade, hairStyle: HAIR_STYLES[n % 3], top: TOPS[n % TOPS.length], bottom: BOTTOMS[(n * 2) % BOTTOMS.length], shirt: SHIRTS[n % SHIRTS.length], shirtTrim: "#facc15", pants: ["#3f2a1a", "#1f2937", "#374151", "#4a3426"][n % 4], hat: n % 3 === 0 ? "beanie" : n % 5 === 0 ? "cap" : "none", hatColor: SHIRTS[(n + 3) % SHIRTS.length] };
 }
@@ -45,7 +46,7 @@ type Walker = { n: number; path: V2[]; speed: number; offset: number; idle?: { a
 function Townsperson({ n, path, speed, offset, idle, playerRef, register }: Walker & { playerRef?: React.RefObject<{ x: number; z: number }>; register: (g: THREE.Group | null) => void }) {
   const group = useRef<THREE.Group>(null);
   const moving = useRef(!idle);
-  const look = useMemo(() => outfit(n), [n]);
+  const look = useMemo(() => townsfolkOutfit(n), [n]);
   const segs = useMemo(() => { let acc = 0; return path.slice(0, -1).map((a, i) => { const b = path[i + 1], len = Math.hypot(b[0] - a[0], b[1] - a[1]); const s = { a, b, len, from: acc }; acc += len; return s; }); }, [path]);
   const total = segs.reduce((t, s) => t + s.len, 0);
   const at = (d: number): V2 => {
