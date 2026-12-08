@@ -399,7 +399,8 @@ const BOTTOMS = ["joggers", "shorts", "jeans", "trackpants", "leggings"] as cons
 const HAIR_STYLES = ["short", "tuft", "swept"] as const;
 const SHIRTS = ["#8b5cf6", "#38bdf8", "#f472b6", "#fbbf24", "#34d399", "#6366f1", "#fb7185", "#f97316"];
 
-function outfit(n: number): Required<AvatarOutfit> {
+/** A citizen's look, from their number (also Nova, the villager in the realm quests). */
+export function citizenOutfit(n: number): Required<AvatarOutfit> {
   const [skin, skinShade] = SKINS[n % SKINS.length], [hair, hairShade] = HAIRS[(n * 3) % HAIRS.length];
   return { ...DEFAULT_OUTFIT, skin, skinShade, hair, hairShade, hairStyle: HAIR_STYLES[n % 3], top: TOPS[n % TOPS.length], bottom: BOTTOMS[(n * 2) % BOTTOMS.length], shirt: SHIRTS[n % SHIRTS.length], shirtTrim: "#ffffff", pants: ["#1e1b4b", "#1e3a8a", "#374151", "#4c1d95"][n % 4], hat: n % 5 === 0 ? "cap" : n % 7 === 0 ? "beanie" : "none", hatColor: SHIRTS[(n + 3) % SHIRTS.length] };
 }
@@ -413,7 +414,7 @@ type CitizenSlots = { dist: Float32Array; drawn: Uint8Array };
 function Citizen({ p, index, visible, slotsRef }: { p: Person; index: number; visible: boolean; slotsRef: React.RefObject<CitizenSlots | null> }) {
   const group = useRef<THREE.Group>(null);
   const moving = useRef(p.mode !== "idle");
-  const look = useMemo(() => outfit(p.n), [p.n]);
+  const look = useMemo(() => citizenOutfit(p.n), [p.n]);
   useFrame(({ clock, camera }) => {
     const g = group.current, slots = slotsRef.current; if (!g || !slots) return;
     // Hidden while the Fog still covers their island or while in front of the explorer; otherwise drawn only when among the nearest few.

@@ -30,6 +30,7 @@ import type { GateLook, V3 } from "./StarpathKit";
 import { LOST_NAMES, PAD_RADIUS, type StoneState } from "./StarpathLandmarks";
 import { goalPoint, routeTo } from "./StarpathWayfinding";
 import { LEVEL_SPECS, StarpathLevel, WEEKS, makePhysics, useLevel, type Layout, type StarProgress } from "./StarpathWorld";
+import { useStarpathRealmQuests } from "./StarpathRealmQuests";
 
 const REALM_NAME = "Starpath";
 const FINALE_TARGET = "starpath-finale";
@@ -181,10 +182,17 @@ export default function StarpathAdventureWorld({ level, preview }: { level: Real
     { id: FINALE_TARGET, position: goalPoint(layout, "finale"), distance: 7 },
   ]), [layout, trail, worldState.districts]);
 
+  const standAt = Math.min(WEEKS, Math.max(1, progress.currentWeek)) - 1;
+  // Today's realm quests (the Star Fragment Hunt, Banish the Fog, Help Nova), played here once a lesson opens them.
+  const realmQuests = useStarpathRealmQuests({
+    level, trail, stones: layout.stones, standAt, pickups: layout.pickups, canStandAt: physics.canStandAt, groundAt: physics.groundHeightAt, player: playerRef,
+    fallbackLesson: { level, week: Math.max(1, progress.currentWeek) },
+  });
+
   const nearDistrict = worldState.districts.find((district) => district.id === nearestId) ?? null;
   const nearFinale = nearestId === FINALE_TARGET;
   const pickerDistrict = worldState.districts.find((district) => district.id === pickerDistrictId) ?? null;
-  const prompt = pickerDistrict ? null : nearDistrict ? {
+  const prompt = pickerDistrict || realmQuests.prompting ? null : nearDistrict ? {
     location: nearDistrict.label,
     status: `${nearDistrict.weekRangeLabel.replace("-", "–")} · ${PROMPT_STATUS[nearDistrict.state]}`,
     actionLabel: "ENTER DISTRICT",
@@ -203,7 +211,6 @@ export default function StarpathAdventureWorld({ level, preview }: { level: Real
     if (node && state !== "locked") enterWeek(node);
   }, [enterWeek, worldState.weekNodes]);
 
-  const standAt = Math.min(WEEKS, Math.max(1, progress.currentWeek)) - 1;
   const stone = layout.stones[standAt];
   const finaleZ = layout.finale.at[2];
   const cameraPosition: V3 = trail ? [stone[0] + 4, stone[1] + 10, stone[2] + 19] : [0, 78 * spec.k, 105 * spec.k];
@@ -226,6 +233,7 @@ export default function StarpathAdventureWorld({ level, preview }: { level: Real
             onTapStone={tapStone}
             playerRef={trail ? undefined : playerRef}
           />
+          {realmQuests.scene}
           {trail ? (
             <OrbitControls target={orbitTarget} maxPolarAngle={1.4} minDistance={10} maxDistance={420} enablePan={false} />
           ) : (
@@ -263,8 +271,10 @@ export default function StarpathAdventureWorld({ level, preview }: { level: Real
         primaryAction={{ label: "RETURN TO TOWER", icon: "door", onClick: link.goTower }}
         onQuickStart={startNext}
         primaryLabel={nextStep.buttonLabel}
+        holdRealmQuestCard={arrival.playing}
       />
-      {arrival.playing ? null : <RealmGuide realmId="space" level={level} realmName={REALM_NAME} accent={theme.accent} world={worldState} />}
+      {realmQuests.overlay}
+      {arrival.playing || realmQuests.playing ? null : <RealmGuide realmId="space" level={level} realmName={REALM_NAME} accent={theme.accent} world={worldState} />}
       {trail ? null : (
         <>
           <WorldTouchControls input={moveInput} onChange={setMoveInput} />
