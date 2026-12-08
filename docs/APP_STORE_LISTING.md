@@ -1,0 +1,150 @@
+# RELIQ App Store listing (draft)
+
+Draft for App Store Connect, 8 December 2026. Fill it in once the company developer account exists
+(see `docs/NATIVE_APP_PLAN.md`). Character counts are against Apple's limits.
+
+Rules followed: listed under **Education**, not Kids, so never write "for kids" or "for children"
+(Apple reserves them for the Kids section). Maths only until literacy launches. No web prices and no
+mention that the website is cheaper (Apple's anti-steering rules). iPad only.
+
+## App information
+
+| Field | Value | Limit |
+|---|---|---|
+| Name | RELIQ: Maths Adventures | 23 / 30 |
+| Subtitle | Learn maths. Explore worlds. | 28 / 30 |
+| Bundle ID | au.reliq.app | |
+| Primary category | Education | |
+| Secondary category | Games › Educational | |
+| Age rating | 4+ (answers below) | |
+| Devices | iPad only | |
+| Support URL | https://reliq.au/contact | |
+| Marketing URL | https://reliq.au | |
+| Privacy Policy URL | https://reliq.au/privacy | |
+| Terms (EULA) | https://reliq.au/terms (link it in the description and in the app's plan screen) | |
+| Copyright | © 2026 [Pty Ltd name] | |
+
+## Promotional text (170)
+
+> Six 3D maths realms, lessons at your own level, daily realm quests and collectable RELIQ cards. Prep to Year 8, built on the Australian Curriculum.
+
+147 / 170. This can be changed any time without a new review, so use it for news (e.g. new realms).
+
+## Keywords (100)
+
+```
+math,numeracy,times tables,fractions,geometry,curriculum,australia,primary,year 8,homework,algebra
+```
+
+98 / 100. "Maths", "RELIQ", "learn" and "explore" are left out because the name and subtitle already
+count for search.
+
+## Description (4000)
+
+> Maths that feels like an adventure.
+>
+> RELIQ turns maths into a world to explore. Students walk through six 3D realms, learn new skills in short lessons, and earn rewards that make them want to come back tomorrow.
+>
+> SIX MATHS REALMS
+> • Number Nexus: place value, operations and number sense
+> • Measurelands: length, mass, time, area and more
+> • Pattern Peaks: patterns, sequences and early algebra
+> • Statistica: data, graphs and statistics
+> • Chance Hollow: chance and probability
+> • Starpath: shape, space and geometry
+>
+> LEARNING AT THE RIGHT LEVEL
+> A short pre-test finds where each student is ready to start, from Prep to Year 8. Every week has clear lessons and a quiz, built on the Australian Curriculum (Version 9). Most answers are typed rather than picked from a list, and every question has a read-aloud button, so younger students and those still learning to read can play on their own.
+>
+> REWARDS THAT KEEP THEM COMING BACK
+> • Daily quests and realm quests: finish a lesson to unlock hunts, puzzles and the Fog to banish
+> • Realm badges that evolve from Explorer to Legendary
+> • Collectable RELIQ cards, gems, XP and learning streaks
+> • A treehouse home to build and decorate
+> • Friendly maths battles with classmates, at each student's own level
+>
+> FOR PARENTS
+> See which realms and weeks your child is working on and how they're going, all from the parent dashboard. Grown-up areas sit behind a separate parent sign-in.
+>
+> FOR SCHOOLS
+> RELIQ is used in Australian primary schools. School students sign in with their class code. Teachers see live class progress, placement and results from the teacher dashboard.
+>
+> SUBSCRIPTIONS
+> Home access is a subscription with a 7-day free trial: 1 Child, or Family for 2 to 5 children in one household, billed monthly or yearly. Payment is charged to your Apple Account when the trial ends. Subscriptions renew automatically unless cancelled at least 24 hours before the end of the current period, and can be managed or cancelled in your Apple Account settings. Families and schools who already have RELIQ can simply sign in.
+>
+> Terms of Use: https://reliq.au/terms
+> Privacy Policy: https://reliq.au/privacy
+
+About 2,130 / 4,000. Check every feature claim against the live app before submitting.
+
+## In-app purchases (auto-renewing subscriptions, one group "RELIQ Home")
+
+| Reference name | Product ID | Price (AUD) | Display name |
+|---|---|---|---|
+| Home 1 Child monthly | au.reliq.home.child.monthly | 14.99 | RELIQ Home: 1 Child |
+| Home 1 Child yearly | au.reliq.home.child.yearly | 149.99 | RELIQ Home: 1 Child (yearly) |
+| Home Family monthly | au.reliq.home.family.monthly | 17.99 | RELIQ Home: Family |
+| Home Family yearly | au.reliq.home.family.yearly | 174.99 | RELIQ Home: Family (yearly) |
+
+Introductory offer: 7-day free trial on each, new subscribers only. Product IDs are suggestions and can't
+be changed once created.
+
+## App Privacy ("nutrition label")
+
+Tracking: **No**. Nothing is used to track people across other companies' apps or websites, and there
+are no third-party ads or analytics.
+
+| Data type | Collected | Linked to the user | Used for |
+|---|---|---|---|
+| Contact info: name | Yes (parent/teacher name, child's first name) | Yes | App functionality |
+| Contact info: email address | Yes (parents and teachers) | Yes | App functionality |
+| User content: other | Yes (answers, lesson progress, treehouse builds) | Yes | App functionality |
+| Identifiers: user ID | Yes | Yes | App functionality |
+| Purchases: purchase history | Yes (subscription status) | Yes | App functionality |
+| Usage data: product interaction | Yes (lessons, quizzes, quests, XP) | Yes | App functionality, analytics (first-party only) |
+| Everything else (location, contacts, photos, audio, health, browsing, diagnostics, financial info) | No | | |
+
+Recheck before submitting: Apple Pay or payment details are handled by Apple, not RELIQ; check whether
+crash or diagnostic data is collected by then.
+
+## Age rating answers
+
+Cartoon or fantasy violence: None (battles are quiz contests; the Fog is "banished" with answers).
+Realistic violence, sexual content, profanity, horror, drugs, alcohol, gambling, contests: None.
+Unrestricted web access: No. User-generated content shared with others: No (friends can visit each
+other's treehouse worlds and see builds, but there's no chat, messaging or free text).
+Parental controls: Yes (teachers and parents can switch friends and battles off).
+Expected result: **4+**.
+
+## App Review notes (draft)
+
+> RELIQ is a maths learning app for Australian students from Prep to Year 8, used by schools and families.
+>
+> Demo accounts:
+> • Student: [class code] / [username] / [4-digit password]
+> • Parent: [email] / [password]
+>
+> School students can only sign in Monday to Friday, 8am to 4pm in their school's time zone; at other times they need a home subscription. The student demo account above has home access so it works at any time.
+>
+> Grown-up features (parent dashboard, subscriptions) are behind the separate "Parent or educator" sign-in on the first screen.
+>
+> Families who subscribed on our website sign in with the same account ("Already paid? Sign in"). In-app purchase is offered to everyone who hasn't subscribed.
+
+The demo accounts need creating on the live system shortly before submission.
+
+## Screenshots (iPad only)
+
+Required: 13-inch iPad (2064 × 2752 portrait or 2752 × 2064 landscape). Apple scales these for smaller
+iPads. Up to 10; the first 3 matter most. Use landscape. Show current models only, no retired village
+homes or Realmies.
+
+1. A realm world with an explorer: "Explore six maths realms"
+2. A lesson question with read-aloud: "Lessons at your level"
+3. Realm quests (Banish the Fog or a hunt): "Unlock quests by learning"
+4. Badge wall: "Badges that evolve"
+5. RELIQ cards: "Collect RELIQ cards"
+6. Treehouse: "Build your treehouse"
+7. Friend battle: "Battle a friend"
+8. Parent dashboard: "Parents see the progress"
+
+An App Preview video (15–30 s) is optional but worth it later; the intro film footage could be cut down.

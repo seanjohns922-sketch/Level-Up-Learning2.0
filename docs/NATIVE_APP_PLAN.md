@@ -51,6 +51,8 @@ Apple in-app purchase:
 
 ## App Store listing
 
+The full draft (name, subtitle, keywords, description, subscriptions, privacy, age rating, review notes, screenshots) is in `docs/APP_STORE_LISTING.md`.
+
 - Category: Education. Age rating: 4+.
 - Don't use "for kids" or "for children" anywhere in the listing. Apple keeps
   those for its Kids section. "Students", "learners", "explorers", "Prep to Year 8"
