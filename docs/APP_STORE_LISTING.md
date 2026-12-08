@@ -4,15 +4,17 @@ Draft for App Store Connect, 8 December 2026. Fill it in once the company develo
 (see `docs/NATIVE_APP_PLAN.md`). Character counts are against Apple's limits.
 
 Rules followed: listed under **Education**, not Kids, so never write "for kids" or "for children"
-(Apple reserves them for the Kids section). Maths only until literacy launches. No web prices and no
+(Apple reserves them for the Kids section). RELIQ is maths AND literacy (Sean, 8 Dec): the app is planned to
+launch after the literacy realms, so this draft includes them. Apple requires the listing to match the app
+at submission, so trim any literacy realm that isn't live yet. No web prices and no
 mention that the website is cheaper (Apple's anti-steering rules). iPad only.
 
 ## App information
 
 | Field | Value | Limit |
 |---|---|---|
-| Name | RELIQ: Maths Adventures | 23 / 30 |
-| Subtitle | Learn maths. Explore worlds. | 28 / 30 |
+| Name | RELIQ: Learning Adventures | 26 / 30 |
+| Subtitle | Maths & literacy adventures | 27 / 30 |
 | Bundle ID | au.reliq.app | |
 | Primary category | Education | |
 | Secondary category | Games › Educational | |
@@ -26,32 +28,37 @@ mention that the website is cheaper (Apple's anti-steering rules). iPad only.
 
 ## Promotional text (170)
 
-> Six 3D maths realms, lessons at your own level, daily realm quests and collectable RELIQ cards. Prep to Year 8, built on the Australian Curriculum.
+> Maths and literacy realms in 3D, lessons at your own level, daily realm quests and collectable RELIQ cards. Prep to Year 8, built on the Australian Curriculum.
 
-147 / 170. This can be changed any time without a new review, so use it for news (e.g. new realms).
+159 / 170. This can be changed any time without a new review, so use it for news (e.g. new realms).
 
 ## Keywords (100)
 
 ```
-math,numeracy,times tables,fractions,geometry,curriculum,australia,primary,year 8,homework,algebra
+math,numeracy,reading,spelling,grammar,writing,phonics,times tables,curriculum,australia,primary
 ```
 
-98 / 100. "Maths", "RELIQ", "learn" and "explore" are left out because the name and subtitle already
-count for search.
+96 / 100. "Maths", "literacy", "RELIQ", "learning" and "adventures" are left out because the name and
+subtitle already count for search.
 
 ## Description (4000)
 
-> Maths that feels like an adventure.
+> Maths and literacy that feel like an adventure.
 >
-> RELIQ turns maths into a world to explore. Students walk through six 3D realms, learn new skills in short lessons, and earn rewards that make them want to come back tomorrow.
+> RELIQ turns learning into a world to explore. Students walk through 3D realms, learn new skills in short lessons, and earn rewards that make them want to come back tomorrow.
 >
-> SIX MATHS REALMS
+> MATHS REALMS
 > • Number Nexus: place value, operations and number sense
 > • Measurelands: length, mass, time, area and more
 > • Pattern Peaks: patterns, sequences and early algebra
 > • Statistica: data, graphs and statistics
 > • Chance Hollow: chance and probability
 > • Starpath: shape, space and geometry
+>
+> LITERACY REALMS
+> • Reading Ridge: phonics, reading and understanding what you read
+> • Runehaven Peaks: grammar, punctuation and spelling
+> • Inkwell Wilds: writing stories, persuasive and informative texts
 >
 > LEARNING AT THE RIGHT LEVEL
 > A short pre-test finds where each student is ready to start, from Prep to Year 8. Every week has clear lessons and a quiz, built on the Australian Curriculum (Version 9). Most answers are typed rather than picked from a list, and every question has a read-aloud button, so younger students and those still learning to read can play on their own.
@@ -75,7 +82,7 @@ count for search.
 > Terms of Use: https://reliq.au/terms
 > Privacy Policy: https://reliq.au/privacy
 
-About 2,130 / 4,000. Check every feature claim against the live app before submitting.
+About 2,340 / 4,000. Check every feature claim against the live app before submitting.
 
 ## In-app purchases (auto-renewing subscriptions, one group "RELIQ Home")
 
