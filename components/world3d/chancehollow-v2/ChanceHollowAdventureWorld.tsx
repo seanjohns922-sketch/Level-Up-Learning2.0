@@ -27,6 +27,7 @@ import {
   CH_LEVELS, CLEARINGS, ChanceHollowLevel, LEDGE, LEVEL_SPECS, LOST_DICE_SPOTS, SEAL_GOAL, SPAWN, SPAWN_YAW, boundsFor, chanceCameraColumns, districtGoal, gateTarget, makePhysics, returnSpot, toDistricts, usePlan, yawTowards,
   type ChanceLevel, type DistrictView, type Goal,
 } from "./ChanceTown";
+import { useChanceRealmQuests } from "./ChanceRealmQuests";
 
 const REALM_NAME = "Chance Hollow";
 const SEAL_ID = "chance-fog-seal";
@@ -142,6 +143,12 @@ export default function ChanceHollowAdventureWorld({ level, preview }: { level: 
     setToast(`Lost die found · ${hunt.found.filter(Boolean).length + 1} of ${LOST_DICE_SPOTS.length}`);
   }, [hunt]);
 
+  // Today's realm quests (the Lucky Clover Hunt, Banish the Fog, Help Pip), played here once a lesson opens them.
+  const realmQuests = useChanceRealmQuests({
+    level: chanceLevel, canStandAt, groundAt: physics.groundHeightAt, player: playerRef,
+    fallbackLesson: { level, week: Math.max(1, link.currentWeek) },
+  });
+
   const [moveInput, setMoveInput] = useState<WorldMoveInput>(EMPTY_WORLD_MOVE_INPUT);
   const camera: V3 = [start.at[0] + Math.sin(start.yaw) * 12, 5, start.at[2] + Math.cos(start.yaw) * 12];
   const sky = LEVEL_SPECS[chanceLevel].sky.top;
@@ -153,6 +160,7 @@ export default function ChanceHollowAdventureWorld({ level, preview }: { level: 
           <Reflections />
           <ChanceHollowLevel level={chanceLevel} plan={plan} weeks={link.weeksCleared} districts={districts} goal={goal} victory={victory} found={hunt.found} playerRef={playerRef} onFind={onFind} />
           <CameraObstacleColumns columns={cameraColumns} />
+          {realmQuests.scene}
           <SharedThirdPersonPlayer initialPosition={start.at} initialYaw={start.yaw} initialPitch={0.14} moveInput={moveInput} touchLookRightHalf movementEnabled={!pickerDistrict && !arrival.playing} cameraIntroRef={arrival.cameraIntroRef}
             bounds={boundsFor()} canStandAt={canStandAt} groundHeightAt={physics.groundHeightAt} interactionTargets={targets} onNearestTargetId={setNearestId}
             positionRef={playerRef} speed={8} />
@@ -165,17 +173,18 @@ export default function ChanceHollowAdventureWorld({ level, preview }: { level: 
 
       <WorldHUD context="realm" realmId="chance" preview={preview} accent={visuals.accent}
         mission={{ eyebrow: "NEXT UP", title: `${REALM_NAME} · ${level.replace("Year", "Level")}`, detail: worldState.nextActivity.label }}
-        primaryAction={{ label: "RETURN TO TOWER", icon: "door", onClick: link.goTower }} onQuickStart={link.startNext} primaryLabel={nextStep.buttonLabel} />
-      {arrival.playing ? null : <RealmGuide realmId="chance" level={level} realmName={REALM_NAME} accent={visuals.accent} world={worldState} />}
+        primaryAction={{ label: "RETURN TO TOWER", icon: "door", onClick: link.goTower }} onQuickStart={link.startNext} primaryLabel={nextStep.buttonLabel} holdRealmQuestCard={arrival.playing} />
+      {realmQuests.overlay}
+      {arrival.playing || realmQuests.playing ? null : <RealmGuide realmId="chance" level={level} realmName={REALM_NAME} accent={visuals.accent} world={worldState} />}
       <WorldTouchControls input={moveInput} onChange={setMoveInput} />
       <WorldKeyHints />
-      {nearDistrict && !pickerDistrict ? (
+      {nearDistrict && !pickerDistrict && !realmQuests.prompting ? (
         <WorldInteractionPrompt location={nearDistrict.label.toUpperCase()} status={`${nearDistrict.weekRangeLabel.replace("-", "–")} · ${GATE_STATUS[nearDistrict.state]}`} actionLabel="ENTER" disabled={nearDistrict.state === "locked"} onAction={act} />
       ) : null}
-      {nearSeal ? (
+      {nearSeal && !realmQuests.prompting ? (
         <WorldInteractionPrompt location="THE FOG'S SEAL" status={victory ? "The Fog is gone!" : sealOpen ? "Clear the last of the Fog: take the post-test!" : "Opens after every week is done"} actionLabel={victory ? "RESTORED" : "START THE POST-TEST"} disabled={!sealOpen} busy={link.opening} onAction={act} />
       ) : null}
-      <KeyboardWorldAction enabled={!pickerDistrict && ((nearDistrict?.state ?? "locked") !== "locked" || (nearSeal && sealOpen))} onAction={act} />
+      <KeyboardWorldAction enabled={!pickerDistrict && !realmQuests.prompting && ((nearDistrict?.state ?? "locked") !== "locked" || (nearSeal && sealOpen))} onAction={act} />
       {pickerDistrict ? <RealmWeekPicker district={pickerDistrict} worldState={worldState} accent={pickerDistrict.accent} opening={link.opening} onPick={link.enterWeek} onClose={closePicker} /> : null}
       {toast ? <div role="status" className="chanceHuntToast">{toast}</div> : null}
       <style>{`

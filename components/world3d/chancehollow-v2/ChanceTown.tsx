@@ -433,7 +433,8 @@ const TOPS = ["hoodie", "tshirt", "jumper", "polo", "jacket"] as const;
 const BOTTOMS = ["joggers", "shorts", "jeans", "trackpants", "leggings"] as const;
 const HAIR_STYLES = ["short", "tuft", "swept"] as const;
 const SHIRTS = ["#e8417a", "#22b8c9", "#f5a524", "#8b3fd1", "#3da35d", "#fb7185", "#14b8a6", "#f97316"];
-function outfit(n: number): Required<AvatarOutfit> {
+/** A villager's look, from their number (also Pip, the villager in the realm quests). */
+export function villagerOutfit(n: number): Required<AvatarOutfit> {
   const [skin, skinShade] = SKINS[n % SKINS.length], [hair, hairShade] = HAIRS[(n * 3) % HAIRS.length];
   return { ...DEFAULT_OUTFIT, skin, skinShade, hair, hairShade, hairStyle: HAIR_STYLES[n % 3], top: TOPS[n % TOPS.length], bottom: BOTTOMS[(n * 2) % BOTTOMS.length], shirt: SHIRTS[n % SHIRTS.length], shirtTrim: "#ffffff", pants: ["#1f2937", "#1e3a8a", "#374151", "#78350f"][n % 4], hat: n % 5 === 0 ? "cap" : n % 7 === 0 ? "beanie" : "none", hatColor: SHIRTS[(n + 3) % SHIRTS.length] };
 }
@@ -442,7 +443,7 @@ function outfit(n: number): Required<AvatarOutfit> {
 const NPC_DRAW = 22;
 function Person({ n, at, face }: { n: number; at: V3; face: number }) {
   const still = useRef(false), group = useRef<THREE.Group>(null);
-  const look = useMemo(() => outfit(n), [n]);
+  const look = useMemo(() => villagerOutfit(n), [n]);
   useFrame(({ camera }) => { if (group.current) group.current.visible = personInView(camera.position, group.current.position, NPC_DRAW); });
   return (
     <group ref={group} position={[at[0], at[1] + 0.73, at[2]]} rotation={[0, face, 0]}>
