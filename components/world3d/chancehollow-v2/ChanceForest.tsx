@@ -9,152 +9,14 @@ import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { canvasTexture, hash01 } from "@/components/world3d/three-build-utils";
 import { Baker, grassTexture, waterTex, type MatKey, type V3 } from "./ChanceKit";
+import {
+  BRIDGE_S, CLEARINGS, CLIMB, NORTH_BRIDGE, PATH, PATH_HALF, RIVER, SOUTH_BRIDGE, SPUR_HALF, bridgeHeight, cliffFace, inClimbCut, inVista, pathDist, pathLength, pointAt, riverDist, segDist, terrainHeight, walkDist, type V2,
+} from "./chance-layout";
+import { JETTY, TRAIL_HALF, alongLine, forestDist, lineLength, lockedStubs, openCreeks, openPools, openTrails } from "./chance-forest-network";
 
-export type V2 = [number, number];
+export * from "./chance-layout";
 type Mats = Record<MatKey, THREE.Material>;
-const smooth = THREE.MathUtils.smoothstep, lerp = THREE.MathUtils.lerp;
-
-/* ───────────── Layout: the moat river, the path, the clearings and the cliff ───────────── */
-
-/** The river loops right round the hollow: an ellipse centred north of spawn. */
-export const RIVER = { cz: -62, rx: 84, rz: 92, half: 6 };
-/** Signed distance (roughly, measured along the radius) from the river's centre line: negative inside the hollow. */
-export function riverDist(x: number, z: number) {
-  const dx = x / RIVER.rx, dz = (z - RIVER.cz) / RIVER.rz, e = Math.max(1e-4, Math.hypot(dx, dz));
-  return Math.hypot(x, z - RIVER.cz) * (1 - 1 / e);
-}
-/** The river's outer bank on the north side, at x. */
-const riverNorthOuter = (x: number) => RIVER.cz - RIVER.rz * Math.sqrt(Math.max(0, 1 - (x / RIVER.rx) ** 2)) - RIVER.half - 2;
-
-/** A point on the inside bank, `inset` metres in from the river's centre line, `a` radians round the loop (0 south, π/2 east, π north). */
-export function bankPoint(a: number, inset: number): V2 {
-  const cx = Math.sin(a) * RIVER.rx, cz = Math.cos(a) * RIVER.rz, f = 1 - inset / Math.hypot(cx, cz);
-  return [cx * f, RIVER.cz + cz * f];
-}
-
-/**
- * The riverside trail: one path that follows the inside bank of the river up the east side of the
- * hollow, bends west round the top of the loop and crosses the north bridge to the ledge under the
- * cliff tower. The river is always on your right and the tower is always ahead.
- */
-export const PATH: V2[] = [
-  ...Array.from({ length: 22 }, (_, k) => bankPoint(Math.PI * (0.36 + (k / 21) * 0.5), 13)),
-  [12, -137.5], [3.5, -140.5], [0, -145], [0, -166],
-];
-export const PATH_HALF = 3;
-export const SPUR_HALF = 2.6;
-export const NORTH_BRIDGE = { z0: -145, z1: -163 };
-export const SOUTH_BRIDGE = { z0: 21, z1: 39 };
-export const LEDGE = { x: 0, z: -171, r: 9 };
-
-/** The path's direction at arc length s, and the unit normal pointing away from the river (into the hollow). */
-function inward(s: number) {
-  const { p, dir } = pointAt(PATH, s);
-  const n: V2 = [dir[1], -dir[0]];
-  return riverDist(p[0] + n[0], p[1] + n[1]) < riverDist(p[0] - n[0], p[1] - n[1]) ? { p, dir, n } : { p, dir, n: [-n[0], -n[1]] as V2 };
-}
-/** Arc length along the path where the explorer starts, and where the north bridge begins. */
-export const SPAWN_S = 8;
-export const BRIDGE_S = pathLength(PATH.slice(0, -1));
-const spawnAt = pointAt(PATH, SPAWN_S).p;
-export const SPAWN: V3 = [spawnAt[0], 0.75, spawnAt[1]];
-
-/** The start green with the Lucky Tree and a small hamlet: just inland from the spawn, behind and left of the view up the river. */
-export const VILLAGE = (() => { const { p, n } = inward(SPAWN_S - 4); return { x: p[0] + n[0] * 17, z: p[1] + n[1] * 17, r: 12 }; })();
-
-/** The open riverside meadow: everything between the trail and the line from the spawn to the tower stays clear of trees. */
-const VISTA_A: V2 = [SPAWN[0], SPAWN[2] + 6], VISTA_B: V2 = [0, -152];
-export function inVista(x: number, z: number) {
-  if (riverDist(x, z) > -RIVER.half - 2 || z > VISTA_A[1] + 4) return false;
-  const dx = VISTA_B[0] - VISTA_A[0], dz = VISTA_B[1] - VISTA_A[1];
-  return ((z - VISTA_A[1]) * dx - (x - VISTA_A[0]) * dz) / Math.hypot(dx, dz) > -12;
-}
-
-export type Clearing = { x: number; z: number; r: number; gate: V2; ry: number; junction: V2; seg: number };
-/** The three week stops sit in path order, a quarter, a half and spread evenly up the trail to the bridge. */
-const STOP_FRACTIONS = [0.27, 0.56, 0.85];
-
-/** Nearest point on the path polyline (and which segment it lies on). */
-export function nearestOnPath(x: number, z: number) {
-  let best = { d: Infinity, p: [0, 0] as V2, seg: 0, t: 0 };
-  for (let i = 0; i < PATH.length - 1; i++) {
-    const [ax, az] = PATH[i], [bx, bz] = PATH[i + 1], vx = bx - ax, vz = bz - az;
-    const t = THREE.MathUtils.clamp(((x - ax) * vx + (z - az) * vz) / (vx * vx + vz * vz), 0, 1);
-    const px = ax + vx * t, pz = az + vz * t, d = Math.hypot(x - px, z - pz);
-    if (d < best.d) best = { d, p: [px, pz], seg: i, t };
-  }
-  return best;
-}
-/**
- * Each week stop is a small walled plaza right beside the trail on the meadow side: its gate faces
- * the path a few steps off the edge, so you walk straight past it and never into it.
- */
-export const CLEARINGS: Clearing[] = STOP_FRACTIONS.map((f) => {
-  const { p, n } = inward(SPAWN_S + (BRIDGE_S - SPAWN_S) * f), r = 11, off = PATH_HALF + 5;
-  const gate: V2 = [p[0] + n[0] * off, p[1] + n[1] * off];
-  return { x: gate[0] + n[0] * r, z: gate[1] + n[1] * r, r, gate, ry: Math.atan2(-n[0], -n[1]), junction: p, seg: nearestOnPath(p[0], p[1]).seg };
-});
-
-/** Distance from the trail's centre line. */
-export const pathDist = (x: number, z: number) => nearestOnPath(x, z).d;
-
-function segDist(x: number, z: number, a: V2, b: V2) {
-  const vx = b[0] - a[0], vz = b[1] - a[1];
-  const t = THREE.MathUtils.clamp(((x - a[0]) * vx + (z - a[1]) * vz) / (vx * vx + vz * vz), 0, 1);
-  return Math.hypot(x - (a[0] + vx * t), z - (a[1] + vz * t));
-}
-/** How far outside the walkable ground a point is (negative = inside): paths, spurs, village, clearings, ledge. */
-export function walkDist(x: number, z: number) {
-  let d = Math.hypot(x - VILLAGE.x, z - VILLAGE.z) - VILLAGE.r;
-  d = Math.min(d, Math.hypot(x - LEDGE.x, z - LEDGE.z) - LEDGE.r);
-  for (let i = 0; i < PATH.length - 1; i++) d = Math.min(d, segDist(x, z, PATH[i], PATH[i + 1]) - PATH_HALF);
-  for (const c of CLEARINGS) { d = Math.min(d, Math.hypot(x - c.x, z - c.z) - c.r, segDist(x, z, c.junction, c.gate) - SPUR_HALF); }
-  return d;
-}
-
-/** Distance outside the open ground (path, village, ledge) and, separately, outside the gated clearings and their spurs. */
-export function walkParts(x: number, z: number) {
-  let open = Math.min(Math.hypot(x - VILLAGE.x, z - VILLAGE.z) - VILLAGE.r, Math.hypot(x - LEDGE.x, z - LEDGE.z) - LEDGE.r);
-  for (let i = 0; i < PATH.length - 1; i++) open = Math.min(open, segDist(x, z, PATH[i], PATH[i + 1]) - PATH_HALF);
-  let gated = Infinity;
-  for (const c of CLEARINGS) gated = Math.min(gated, Math.hypot(x - c.x, z - c.z) - c.r, segDist(x, z, c.junction, c.gate) - SPUR_HALF);
-  return { open, gated };
-}
-
-/** The cliff face line: a deep alcove behind the ledge, hugging the river's far bank either side. */
-export function cliffFace(x: number) {
-  const a = Math.abs(x), side = Math.min(-150, riverNorthOuter(x));
-  return lerp(-182, side, smooth(a, 13, 30)) + Math.sin(x * 0.31) * 1.4 + Math.sin(x * 0.83 + 1) * 0.7;
-}
-
-/** Ground height: gentle forest floor, the river channel, slopes rising beyond the moat, and the cliff. */
-export function terrainHeight(H: number, x: number, z: number) {
-  const d = riverDist(x, z);
-  let h = (Math.sin(x * 0.07) + Math.cos(z * 0.06 + x * 0.02)) * 0.3 + Math.sin(x * 0.19 + z * 0.13) * 0.12;
-  const bank = RIVER.half + 2.5, rd = Math.abs(d);
-  if (rd < bank) h = lerp(-2.6, h, smooth(rd, RIVER.half - 1.5, bank));
-  if (d > bank) {
-    const ledge = z < -146 && z > -186 && Math.abs(x) < 24 ? 0 : 1;
-    h += Math.min(34, Math.pow(d - bank, 1.3) * 0.28) * ledge + Math.sin(x * 0.11 + z * 0.07) * Math.min(3, (d - bank) * 0.1);
-  }
-  const f = cliffFace(x);
-  if (z < f + 1.5) {
-    const t = smooth(-z, -(f + 1.5), -(f - 3.5));
-    h = Math.max(h, lerp(h, H + Math.sin(x * 0.13) * 1.5 + Math.cos(z * 0.1) * 1.2, t));
-  }
-  return h;
-}
-
-/** A point along the path polyline by arc length, and the total length. */
-export function pathLength(pts: V2[]) { let s = 0; for (let i = 0; i < pts.length - 1; i++) s += Math.hypot(pts[i + 1][0] - pts[i][0], pts[i + 1][1] - pts[i][1]); return s; }
-export function pointAt(pts: V2[], s: number): { p: V2; dir: V2 } {
-  for (let i = 0; i < pts.length - 1; i++) {
-    const [ax, az] = pts[i], [bx, bz] = pts[i + 1], l = Math.hypot(bx - ax, bz - az);
-    if (s <= l || i === pts.length - 2) { const t = THREE.MathUtils.clamp(s / l, 0, 1); return { p: [ax + (bx - ax) * t, az + (bz - az) * t], dir: [(bx - ax) / l, (bz - az) / l] }; }
-    s -= l;
-  }
-  return { p: pts[pts.length - 1], dir: [0, -1] };
-}
+const smooth = THREE.MathUtils.smoothstep;
 
 /* ───────────── Textures ───────────── */
 
@@ -371,9 +233,24 @@ const tint = (n: number, magic = 0.09) => new THREE.Color(hash01(n, 51) < magic 
 export type Giant = { x: number; z: number; s: number; ry: number; n: number; house?: boolean };
 
 /** All the instanced forest: giants by the path, forest trees everywhere, pines on the slopes and cliff, and the undergrowth. */
-export function Forest({ H, giants, mats, blocked, growth }: { H: number; giants: Giant[]; mats: Mats; blocked: (x: number, z: number, r: number) => boolean; growth: number }) {
+/**
+ * How far a point is from this level's forest network (open trails and glades, and the overgrown
+ * starts of the trails still to come), and from its running creeks and pools: trees stand back from both.
+ */
+export function forestClearance(L: number) {
+  const stubs = lockedStubs(L).map((st) => st.pts), creeks = openCreeks(L).map((c) => c.path), pools = openPools(L);
+  const near = (x: number, z: number, lines: V2[][]) => lines.reduce((d, pts) => { for (let i = 0; i < pts.length - 1; i++) d = Math.min(d, segDist(x, z, pts[i], pts[i + 1])); return d; }, Infinity);
+  return {
+    trails: (x: number, z: number) => Math.min(forestDist(L, x, z), near(x, z, stubs) - TRAIL_HALF),
+    water: (x: number, z: number) => Math.min(near(x, z, creeks) - 1, ...pools.map((p) => Math.hypot(x - p.at[0], z - p.at[1]) - p.r)),
+    stubs,
+  };
+}
+
+export function Forest({ H, L, giants, mats, blocked, growth }: { H: number; L: number; giants: Giant[]; mats: Mats; blocked: (x: number, z: number, r: number) => boolean; growth: number }) {
   const models = useMemo(() => ({ giantA: giantModel(1), giantB: giantModel(4), tree: [forestModel(2), oakModel(3), birchModel()], pine: pineModel(), fern: fernModel(), mush: mushroomModel(), rock: rockModel(), log: logModel(), lily: lilyModel(), reed: reedModel() }), []);
   const sets = useMemo(() => {
+    const clear = forestClearance(L);
     const g: THREE.Matrix4[][] = [[], []], gt: THREE.Color[][] = [[], []];
     giants.forEach((t) => { g[t.n % 2].push(place(t.x, terrainHeight(H, t.x, t.z) - 0.3, t.z, t.ry, t.s)); gt[t.n % 2].push(tint(t.n, 0.14)); });
     const tree: THREE.Matrix4[][] = [[], [], []], tt: THREE.Color[][] = [[], [], []], pine: THREE.Matrix4[] = [], pt: THREE.Color[] = [];
@@ -388,6 +265,8 @@ export function Forest({ H, giants, mats, blocked, growth }: { H: number; giants
       const wd = walkDist(x, z), rd = riverDist(x, z);
       // Inside the hollow the trees stand well back from the trail, behind the open riverside meadow.
       if (wd < 5 || Math.abs(rd) < RIVER.half + 3 || blocked(x, z, 4) || inVista(x, z) || pathDist(x, z) < (rd < 0 ? 20 : 17)) continue;
+      // Trails and glades only take trees away (never add them): a narrow corridor under the canopy.
+      if (rd < 0 && (clear.trails(x, z) < 3.6 || clear.water(x, z) < 2.5)) continue;
       if (z < -176 && z > -250 && Math.abs(x) < 40) continue; // castle grounds
       const y = terrainHeight(H, x, z);
       const onCliff = y > H - 4 && z < -150, slope = rd > 22;
@@ -397,22 +276,31 @@ export function Forest({ H, giants, mats, blocked, growth }: { H: number; giants
     }
     // Undergrowth at the foot of the forest wall and round the start green; the meadow and the trail edges stay clean.
     for (let k = 0; k < 2400; k++) {
-      const x = -95 + hash01(k, 11) * 190, z = -190 + hash01(k, 12) * 235, wd = walkDist(x, z), rd = riverDist(x, z);
-      if (wd < 2.5 || wd > 14 || Math.abs(rd) < RIVER.half + 1.5 || blocked(x, z, 1.2) || inVista(x, z) || pathDist(x, z) < 9) continue;
+      const x = -95 + hash01(k, 11) * 190, z = -190 + hash01(k, 12) * 235, rd = riverDist(x, z), wd = Math.min(walkDist(x, z), rd < 0 ? clear.trails(x, z) : Infinity);
+      // Along the forest trails the undergrowth stands a step further back, so the follow camera stays clear of it.
+      if (wd < 2.5 || wd > 14 || Math.abs(rd) < RIVER.half + 1.5 || blocked(x, z, 1.2) || inVista(x, z) || pathDist(x, z) < 9 || clear.water(x, z) < 1 || (rd < 0 && clear.trails(x, z) < 3.4)) continue;
       const y = terrainHeight(H, x, z), r = hash01(k, 13);
       if (r < 0.5) { ferns.push(place(x, y, z, hash01(k, 14) * 6, 0.8 + hash01(k, 15) * 0.9)); ft.push(new THREE.Color(hash01(k, 16) < 0.12 ? "#c084fc" : "#ffffff").multiplyScalar(0.75 + hash01(k, 17) * 0.4)); }
       else if (r < 0.78) { mush.push(place(x, y, z, hash01(k, 14) * 6, 0.8 + hash01(k, 15) * 0.8)); mt.push(new THREE.Color(["#ff6fb5", "#55e6d9", "#ffd36a", "#c084fc"][k % 4])); }
       else if (r < 0.96) rocks.push(place(x, y - 0.15, z, hash01(k, 14) * 6, 0.6 + hash01(k, 15) * 1.2));
       else logs.push(place(x, y, z, hash01(k, 14) * 6, 0.8 + hash01(k, 15) * 0.4));
     }
-    // Low stone edging along both sides of the trail (flat, never in the way).
+    // The trails still to come look closed: ferns grown over their first stretch and a fallen branch across.
+    clear.stubs.forEach((pts, k) => {
+      pts.forEach(([x, z], i) => { if (i < 1) return; [-0.8, 0.7].forEach((o, q) => { const n = k * 40 + i * 2 + q, { dir } = alongLine(pts, i); const px = x - dir[1] * o, pz = z + dir[0] * o; ferns.push(place(px, terrainHeight(H, px, pz), pz, hash01(n, 14) * 6, 1.1 + hash01(n, 15) * 0.8)); ft.push(new THREE.Color("#ffffff").multiplyScalar(0.7 + hash01(n, 17) * 0.4)); }); });
+      [1.6, 4.5].forEach((s3, q) => { const { p, dir } = alongLine(pts, s3); logs.push(place(p[0], terrainHeight(H, p[0], p[1]) + 0.05, p[1], Math.atan2(dir[0], dir[1]) + (q ? 0.25 : -0.2), 0.75, 0.85)); });
+    });
+    // Reeds and stones along the creeks.
+    openCreeks(L).forEach((c, ci) => { for (let s3 = 6, end = lineLength(c.path) - 2; s3 < end; s3 += 2.6) { const { p, dir } = alongLine(c.path, s3), side = (Math.floor(s3 / 2.6) % 2) * 2 - 1, x = p[0] - dir[1] * 1.6 * side, z = p[1] + dir[0] * 1.6 * side; if (forestDist(L, x, z) < 0.5) continue; if ((ci + Math.floor(s3)) % 3) rocks.push(place(x, terrainHeight(H, x, z) - 0.2, z, s3, 0.35 + hash01(s3, ci) * 0.25, 0.4)); } });
+    // Low stone edging along both sides of the trail (flat, never in the way); gaps where the forest trails leave it.
+    const entrances = openTrails(L).flatMap((t) => [t.path[0], t.path[t.path.length - 1]]);
     for (let s2 = 0; s2 < BRIDGE_S; s2 += 2.6) [-1, 1].forEach((side) => {
       const { p, dir } = pointAt(PATH, s2), off = PATH_HALF + 0.45, x = p[0] - dir[1] * off * side, z = p[1] + dir[0] * off * side;
-      if (Math.abs(riverDist(x, z)) < RIVER.half + 2 || walkDist(x, z) < -0.8 || CLEARINGS.some((c) => Math.hypot(x - c.gate[0], z - c.gate[1]) < 4.5)) return;
+      if (Math.abs(riverDist(x, z)) < RIVER.half + 2 || walkDist(x, z) < -0.8 || CLEARINGS.some((c) => Math.hypot(x - c.gate[0], z - c.gate[1]) < 4.5) || entrances.some(([ex, ez]) => Math.hypot(x - ex, z - ez) < 5)) return;
       rocks.push(place(x, terrainHeight(H, x, z) - 0.25, z, s2 * 3 + side, 0.42 + hash01(s2 * 7 + side, 2) * 0.12, 0.3));
     });
     return { g, gt, tree, tt, pine, pt, ferns, ft, mush, mt, rocks, logs };
-  }, [H, giants, blocked, growth]);
+  }, [H, L, giants, blocked, growth]);
   // Along the water: lily pads on the river and reeds on its banks.
   const water = useMemo(() => {
     const lilies: THREE.Matrix4[] = [], reeds: THREE.Matrix4[] = [];
@@ -421,6 +309,7 @@ export function Forest({ H, giants, mats, blocked, growth }: { H: number; giants
       const cx = Math.sin(a) * RIVER.rx, cz = RIVER.cz + Math.cos(a) * RIVER.rz, l = Math.hypot(cx, cz - RIVER.cz);
       const x = cx + (cx / l) * off, z = cz + ((cz - RIVER.cz) / l) * off;
       if (Math.abs(x) < 13 && (z < -138 || z > 14)) continue; // keep the bridges clear
+      if (segDist(x, z, JETTY.a, JETTY.b) < JETTY.half + 2.5) continue; // and the jetty
       if (k % 3 === 0) { const ro = side * (RIVER.half + 0.8); reeds.push(place(cx + (cx / l) * ro, terrainHeight(0, cx + (cx / l) * ro, cz + ((cz - RIVER.cz) / l) * ro) - 0.2, cz + ((cz - RIVER.cz) / l) * ro, k, 0.9 + hash01(k, 4) * 0.5)); }
       else if (k % 3 === 1) lilies.push(place(x, -0.86, z, k, 0.8 + hash01(k, 5) * 0.6));
     }
@@ -446,22 +335,25 @@ export function Forest({ H, giants, mats, blocked, growth }: { H: number; giants
 
 /* ───────────── Ground: one heightfield with painted vertex colours, plus the lantern path ───────────── */
 
-export function Terrain({ H }: { H: number }) {
+/** The ground. `L` paints this level's glades and trails; with `stairs` the climb is cut out of the cliff (its stone blocks fill the cut). */
+export function Terrain({ H, L, stairs }: { H: number; L: number; stairs: boolean }) {
   const grass = useMemo(() => grassTexture(), []);
   const geo = useMemo(() => {
+    const clear = forestClearance(L), glade = new THREE.Color("#5d8a4f");
     const W = 620, D = 560, g = new THREE.PlaneGeometry(W, D, 168, 152);
     g.rotateX(-Math.PI / 2); g.translate(0, 0, -80);
     const pos = g.attributes.position as THREE.BufferAttribute, uv = g.attributes.uv as THREE.BufferAttribute;
     const col = new Float32Array(pos.count * 3), c = new THREE.Color();
     const moss = new THREE.Color("#3f6b47"), floor = new THREE.Color("#2b4a35"), lawn = new THREE.Color("#6f9a5c"), rock = new THREE.Color("#7c7a8c"), bed = new THREE.Color("#30443f"), top = new THREE.Color("#4f7550");
     for (let i = 0; i < pos.count; i++) {
-      const x = pos.getX(i), z = pos.getZ(i), y = terrainHeight(H, x, z);
+      const x = pos.getX(i), z = pos.getZ(i), y = stairs && inClimbCut(x, z) ? -1.2 : terrainHeight(H, x, z);
       pos.setY(i, y);
       uv.setXY(i, x / 8, z / 8);
       const wd = walkDist(x, z), rd = Math.abs(riverDist(x, z));
       const steep = Math.abs(terrainHeight(H, x, z - 2) - y) + Math.abs(terrainHeight(H, x + 2, z) - y);
       c.copy(floor).lerp(moss, hash01(Math.round(x * 3) * 7 + Math.round(z * 3), 1) * 0.5).lerp(lawn, Math.max(1 - smooth(wd, -2, 6), inVista(x, z) ? 0.6 : 0));
       if (rd < RIVER.half + 2.5) c.lerp(bed, 1 - smooth(rd, RIVER.half - 1, RIVER.half + 2.5));
+      if (riverDist(x, z) < 0) { c.lerp(glade, 1 - smooth(clear.trails(x, z), -1, 4)); c.lerp(bed, 0.8 * (1 - smooth(clear.water(x, z), -0.5, 1.5))); }
       if (y > H - 6 && z < -146) c.lerp(top, 0.6);
       c.lerp(rock, smooth(steep, 1.6, 4));
       col.set([c.r, c.g, c.b], i * 3);
@@ -469,13 +361,13 @@ export function Terrain({ H }: { H: number }) {
     g.setAttribute("color", new THREE.BufferAttribute(col, 3));
     g.computeVertexNormals();
     return g;
-  }, [H]);
+  }, [H, L, stairs]);
   useEffect(() => () => geo.dispose(), [geo]);
   return <mesh geometry={geo}><meshStandardMaterial map={grass} vertexColors roughness={0.95} /></mesh>;
 }
 
 /** A ribbon laid on the ground along a polyline (path, spurs, the glowing trail). */
-export function ribbon(H: number, pts: V2[], width: number, lift: number, step = 1) {
+export function ribbon(H: number, pts: V2[], width: number, lift: number, step = 1, ground: (x: number, z: number) => number = (x, z) => terrainHeight(H, x, z)) {
   const total = pathLength(pts), n = Math.max(2, Math.ceil(total / step) + 1);
   const pos = new Float32Array(n * 2 * 3), uv = new Float32Array(n * 2 * 2), idx: number[] = [];
   for (let i = 0; i < n; i++) {
@@ -483,7 +375,7 @@ export function ribbon(H: number, pts: V2[], width: number, lift: number, step =
     [-1, 1].forEach((side, k) => {
       const x = p[0] + nx * side * width / 2, z = p[1] + nz * side * width / 2;
       const onBridge = Math.abs(x) < 4 && ((z < NORTH_BRIDGE.z0 && z > NORTH_BRIDGE.z1) || (z > SOUTH_BRIDGE.z0 && z < SOUTH_BRIDGE.z1));
-      pos.set([x, (onBridge ? bridgeHeight(z) : terrainHeight(H, x, z)) + lift, z], (i * 2 + k) * 3);
+      pos.set([x, (onBridge ? bridgeHeight(z) : ground(x, z)) + lift, z], (i * 2 + k) * 3);
       uv.set([k, s / width], (i * 2 + k) * 2);
     });
     // Wound counter-clockwise seen from above, so the ribbon faces up (front side) and takes the light.
@@ -493,21 +385,19 @@ export function ribbon(H: number, pts: V2[], width: number, lift: number, step =
   g.setAttribute("position", new THREE.BufferAttribute(pos, 3)); g.setAttribute("uv", new THREE.BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals();
   return g;
 }
-/** The arched wooden bridges' walking height. */
-export function bridgeHeight(z: number) {
-  const [a, b] = z < 0 ? [NORTH_BRIDGE.z1, NORTH_BRIDGE.z0] : [SOUTH_BRIDGE.z0, SOUTH_BRIDGE.z1];
-  const t = THREE.MathUtils.clamp((z - a) / (b - a), 0, 1);
-  return 0.2 + Math.sin(t * Math.PI) * 1.8;
-}
-
-export function Paths({ H }: { H: number }) {
+/** The riverside path, the clearing spurs, this level's forest trails and the overgrown starts of the trails still to come: one mesh. */
+export function Paths({ H, L }: { H: number; L: number }) {
   const tex = useMemo(() => pathTexture(), []);
   const geo = useMemo(() => {
-    const parts = [ribbon(H, PATH, PATH_HALF * 2 + 1.2, 0.06), ...CLEARINGS.map((c) => ribbon(H, [c.junction, c.gate, [c.x, c.z]], SPUR_HALF * 2 + 1, 0.07))];
+    const parts = [
+      ribbon(H, PATH, PATH_HALF * 2 + 1.2, 0.06), ...CLEARINGS.map((c) => ribbon(H, [c.junction, c.gate, [c.x, c.z]], SPUR_HALF * 2 + 1, 0.07)),
+      ...openTrails(L).map((t) => ribbon(H, t.path, TRAIL_HALF * 2 + 0.8, 0.065)),
+      ...lockedStubs(L).map((st) => ribbon(H, st.pts, TRAIL_HALF * 2, 0.065)),
+    ];
     const merged = mergeIndexed(parts);
     parts.forEach((p) => p.dispose());
     return merged;
-  }, [H]);
+  }, [H, L]);
   useEffect(() => () => geo.dispose(), [geo]);
   return <mesh geometry={geo}><meshStandardMaterial map={tex} transparent depthWrite={false} roughness={0.9} polygonOffset polygonOffsetFactor={-2} /></mesh>;
 }
@@ -529,8 +419,8 @@ const TRAIL_VERTEX = `varying vec2 vUv;void main(){vUv=uv;gl_Position=projection
 const TRAIL_FRAGMENT = `uniform float uTime;uniform vec3 uColour;varying vec2 vUv;
 void main(){float x=abs(vUv.x-.5)*2.;float s=fract(vUv.y*.5-uTime*.55);float chev=smoothstep(.16,.02,abs(s-.5-x*.22));float edge=smoothstep(1.,.7,x);
 float a=(chev*.85+.18*edge)*edge;gl_FragColor=vec4(uColour*(1.3+chev*1.8),a);}`;
-export function GlowTrail({ H, pts, colour }: { H: number; pts: V2[]; colour: string }) {
-  const geo = useMemo(() => ribbon(H, pts, 1.6, 0.14, 0.8), [H, pts]);
+export function GlowTrail({ H, pts, colour, ground }: { H: number; pts: V2[]; colour: string; ground?: (x: number, z: number) => number }) {
+  const geo = useMemo(() => ribbon(H, pts, 1.6, 0.14, 0.8, ground), [H, pts, ground]);
   const uniforms = useMemo(() => ({ uTime: { value: 0 }, uColour: { value: new THREE.Color(colour) } }), []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { uniforms.uColour.value.set(colour); }, [colour, uniforms]);
   useEffect(() => () => geo.dispose(), [geo]);
@@ -652,7 +542,8 @@ export function useRockMaterial() {
   return mat;
 }
 
-export function CliffWall({ H }: { H: number }) {
+/** The cliff face. With `cut`, it leaves a gap where the climb is cut into the rock (the stair's own walls close it). */
+export function CliffWall({ H, cut = false }: { H: number; cut?: boolean }) {
   const mat = useRockMaterial();
   const geo = useMemo(() => {
     const cols = 190, rows = 16, pos: number[] = [], col: number[] = [], uv: number[] = [], idx: number[] = [];
@@ -670,13 +561,14 @@ export function CliffWall({ H }: { H: number }) {
         c.copy(a).multiplyScalar(1.25).lerp(b2, strata * 0.5 + 0.5).lerp(warm, hash01(i, j + 3) * 0.25).lerp(dark, 1 - smooth(y, -3, 4));
         if (ledge > 0.8 || j >= rows - 1) c.lerp(moss, j >= rows - 1 ? 0.85 : 0.55);
         col.push(c.r, c.g, c.b); uv.push(x / 9, y / 9);
-        if (i < cols && j < rows) { const k = i * (rows + 1) + j, n = k + rows + 1; idx.push(k, n, k + 1, k + 1, n, n + 1); }
+        const gap = cut && Math.abs(x) < CLIMB.half + 1 && Math.abs(-150 + ((i + 1) / cols) * 300) < CLIMB.half + 1;
+        if (i < cols && j < rows && !gap) { const k = i * (rows + 1) + j, n = k + rows + 1; idx.push(k, n, k + 1, k + 1, n, n + 1); }
       }
     }
     const g = new THREE.BufferGeometry();
     g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute("color", new THREE.Float32BufferAttribute(col, 3)); g.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals();
     return g;
-  }, [H]);
+  }, [H, cut]);
   useEffect(() => () => geo.dispose(), [geo]);
   return <mesh geometry={geo} material={mat} />;
 }

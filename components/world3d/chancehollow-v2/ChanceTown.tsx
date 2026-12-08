@@ -17,11 +17,16 @@ import { WORLD_AVATAR_SCALE, WORLD_AVATAR_SCALE_OFFSET } from "@/lib/world3d/wor
 import { personInView } from "@/lib/world3d/camera-clearance";
 import { Baked, Baker, ChanceSky, ChimneySmoke, Fireflies, FloatingDice, FogPuffs, HollowLights, Water, useChanceMaterials, CH, type V3 } from "./ChanceKit";
 import { buildCrystals, buildHouse, type House } from "./ChanceBuildings";
-import { ChanceGate, CliffCitadel, DistanceCull, citadelSize, ChanceWords, CoinFountain, DiceTower, FogGuardian, FortuneWheel, GateSign, LostDie, LuckyTree, Petals, type GateLook } from "./ChanceLandmarks";
+import { ChanceGate, DistanceCull, ChanceWords, CoinFountain, DiceTower, Fireworks, FogGuardian, FortuneWheel, GateSign, LostDie, LuckyTree, Petals, type GateLook } from "./ChanceLandmarks";
 import {
-  BRIDGE_S, Beacon, CLEARINGS, CliffWall, useRockMaterial, EllipseBoat, Forest, GlowTrail, LEDGE, LightShafts, NORTH_BRIDGE, PATH, PATH_HALF, Paths, RIVER, RiverRing, SOUTH_BRIDGE, SPAWN, SPAWN_S, Terrain, VILLAGE, Waterwheel,
-  bankPoint, bannerTexture, bridgeHeight, cliffFace, inVista, walkParts, pathDist, pointAt, riverDist, terrainHeight, walkDist, type Giant, type V2,
+  BRIDGE_S, Beacon, CLEARINGS, CliffWall, useRockMaterial, EllipseBoat, Forest, GlowTrail, LEDGE, LightShafts, NORTH_BRIDGE, PATH, PATH_HALF, Paths, RIVER, RiverRing, SPAWN, SPAWN_S, Terrain, VILLAGE, Waterwheel,
+  bankPoint, bannerTexture, bridgeHeight, cliffFace, forestClearance, inVista, pathDist, pointAt, riverDist, terrainHeight, walkDist, type Giant, type V2,
 } from "./ChanceForest";
+import { CLIMB, CLIMB_BACK, CLIMB_FLIGHTS, CLIMB_FOOT, TOWER, TOWER_DOOR, flightBand, inClimbCut } from "./chance-layout";
+import { FROG_POND, creekCrossings, forestDist, lockedStubs, onJetty, openCreeks, openGlades, openPools, trailEntrances, type Glade } from "./chance-forest-network";
+import { ChanceTowerLife, TOWER_PARTS, TOWER_TOP, buildChanceTower, buildClimb, buildClimbGate } from "./ChanceTower";
+import { FireflyClusters, ForestWater, PlaceSign, buildCrossing, buildGlade, buildPoolEdge } from "./ChanceGlades";
+import { STAIRS_LEVEL, TOWER_LEVEL, WALK_MARGIN, onBridgeDeck, walkHeight, walkableGround } from "./chance-walk";
 
 export { CLEARINGS, LEDGE, SPAWN };
 /** Facing at the spawn: up the river, with the trail ahead-right and the tower ahead-left. */
@@ -34,7 +39,8 @@ export const WEEKS = 6;
 export const CH_LEVELS = ["Year 3", "Year 4", "Year 5", "Year 6"] as const;
 export type ChanceLevel = (typeof CH_LEVELS)[number];
 export const levelLabel = (l: ChanceLevel) => `Level ${l.slice(5)}`;
-const levelNum = (l: ChanceLevel) => Number(l.slice(5));
+export const levelNum = (l: ChanceLevel) => Number(l.slice(5));
+export { STAIRS_LEVEL, TOWER_LEVEL };
 
 type Spec = {
   title: string; cottages: number; treehouses: number; walkways: boolean; cliff: number; falls: number[]; mill: boolean;
@@ -82,14 +88,28 @@ export function districtGoal(d: District): Goal {
   const c = CLEARINGS[d.index];
   return { label: d.name, colour: d.colour, at: gateTarget(d.index), trail: [...PATH.slice(0, c.seg + 1), c.junction, c.gate], beacon: [c.x, 0, c.z] };
 }
-/** The Fog's seal on the ledge under the cliff: the post-test. */
+/** The Fog's seal on the ledge under the cliff: the post-test (Levels 3 to 5). */
 export const SEAL_GOAL: Goal = { label: "The Fog's seal", colour: "#c084fc", at: [LEDGE.x, 0, LEDGE.z], trail: [...PATH, [LEDGE.x, LEDGE.z]], beacon: [LEDGE.x, 0, LEDGE.z - 3] };
+/** The walk up the climb: along each flight's middle, round the landings, out at the top to the tower door. */
+const CLIMB_ROUTE: V2[] = (() => {
+  const out: V2[] = [CLIMB_FOOT];
+  CLIMB_FLIGHTS.forEach(([x0, x1], k) => {
+    const { zf, zb } = flightBand(k), mid = (zf + zb) / 2 - 0.2, turn = (x: number) => (Math.abs(x) >= CLIMB.landing ? Math.sign(x) * (CLIMB.landing + 1.1) : x);
+    out.push([turn(x0), mid], [turn(x1), mid]);
+  });
+  out.push([CLIMB_FLIGHTS[CLIMB_FLIGHTS.length - 1][1] - 0.6, CLIMB_BACK - 1], TOWER_DOOR);
+  return out;
+})();
+/** At Level 6 the seal (the post-test) waits at the Chance Tower's door, up the climb. */
+export const TOWER_SEAL_GOAL: Goal = { label: "The Chance Tower", colour: "#ffd36a", at: [TOWER_DOOR[0], 0, TOWER_DOOR[1]], trail: [...PATH, [LEDGE.x, LEDGE.z], ...CLIMB_ROUTE], beacon: [TOWER_DOOR[0], 0, TOWER_DOOR[1]] };
+/** The post-test's place for a level: the ledge seal, or the tower at Level 6. */
+export const sealGoalFor = (level: ChanceLevel): Goal => (levelNum(level) >= TOWER_LEVEL ? TOWER_SEAL_GOAL : SEAL_GOAL);
 
-/** Where to go next: this week's district gate, or the seal under the cliff once every week is done. */
+/** Where to go next: this week's district gate, or the seal (ledge or tower) once every week is done. */
 export function nextGoal(level: ChanceLevel, weeks: number, victory: boolean): Goal | null {
   if (victory) return null;
   const d = districtsFor(level).find((candidate) => districtState(candidate, weeks, false) === "current");
-  return d ? districtGoal(d) : SEAL_GOAL;
+  return d ? districtGoal(d) : sealGoalFor(level);
 }
 
 /** Five golden dice dropped along the trail (alternating edges, never in the middle), the last one on the ledge. */
@@ -104,7 +124,8 @@ export function lostDice(level: ChanceLevel): V3[] {
 
 /** The Lucky Tree stands at the back of the start green, away from the view up the river. */
 export const LUCKY_TREE: V2 = (() => { const dx = VILLAGE.x - SPAWN[0], dz = VILLAGE.z - SPAWN[2], l = Math.hypot(dx, dz); return [VILLAGE.x + (dx / l) * 2, VILLAGE.z + (dz / l) * 2]; })();
-export const boundsFor = () => ({ minX: -70, maxX: 80, minZ: -182, maxZ: 44 });
+/** Where the explorer may go: the hollow, the jetty and (Level 6) up to the tower plaza. */
+export const boundsFor = (level?: ChanceLevel) => ({ minX: -70, maxX: 84, minZ: level && levelNum(level) >= TOWER_LEVEL ? TOWER.z - TOWER.plaza - 1 : -182, maxZ: 44 });
 
 /* ───────────── The plan: cottages, giant trees and treehouses, decided once per level ───────────── */
 
@@ -164,7 +185,7 @@ const LANTERN_MOVES = [
 function lanternPosts(level: ChanceLevel): Lantern[] {
   const gap = LEVEL_SPECS[level].lanternGap, L = levelNum(level), out: Lantern[] = [];
   const postAt = (st: number, side: number) => { const { p, dir } = pointAt(PATH, st); return { x: p[0] - dir[1] * (PATH_HALF + 1.2) * side, z: p[1] + dir[0] * (PATH_HALF + 1.2) * side, dir, side }; };
-  const clearSpot = (x: number, z: number) => Math.abs(riverDist(x, z)) >= RIVER.half + 1.5 && !CLEARINGS.some((c) => Math.hypot(x - c.gate[0], z - c.gate[1]) < 7) && Math.hypot(x - SPAWN[0], z - SPAWN[2]) >= LANTERN_SPAWN_CLEAR;
+  const clearSpot = (x: number, z: number) => Math.abs(riverDist(x, z)) >= RIVER.half + 1.5 && !CLEARINGS.some((c) => Math.hypot(x - c.gate[0], z - c.gate[1]) < 7) && Math.hypot(x - SPAWN[0], z - SPAWN[2]) >= LANTERN_SPAWN_CLEAR && forestDist(L, x, z) > 1.5;
   for (let st = 2, k = 0; st < BRIDGE_S - 2; st += gap, k++) {
     const side = k % 2 ? 1 : -1, home = postAt(st, side);
     if (!clearSpot(home.x, home.z)) continue;
@@ -202,9 +223,11 @@ export function makePlan(level: ChanceLevel): Plan {
   // and a few round the start green. None stand near the trail.
   const giants: Giant[] = [];
   const grow = 1 + s.growth * 0.07;
+  // Giants keep clear of every forest trail and creek, so they never stand on one that opens later.
+  const network = forestClearance(TOWER_LEVEL);
   const tryGiant = (x: number, z: number, sc: number, n: number) => {
     const r = 3.6 * sc;
-    if (walkDist(x, z) < r + 6 || pathDist(x, z) < 16 || !free(x, z, r) || inVista(x, z) || giants.some((g) => Math.hypot(g.x - x, g.z - z) < (g.s + sc) * 4.5)) return;
+    if (walkDist(x, z) < r + 6 || pathDist(x, z) < 16 || !free(x, z, r) || inVista(x, z) || giants.some((g) => Math.hypot(g.x - x, g.z - z) < (g.s + sc) * 4.5) || network.trails(x, z) < r + 2 || network.water(x, z) < r + 1) return;
     giants.push({ x, z, s: sc, ry: hash01(n, 3) * 6, n });
   };
   for (let st = SPAWN_S + 24, k = 0; st < BRIDGE_S - 6; st += 13, k++) {
@@ -226,9 +249,6 @@ export function makePlan(level: ChanceLevel): Plan {
 }
 export function usePlan(level: ChanceLevel) { return useMemo(() => makePlan(level), [level]); }
 
-/** How far past the path, village and ledge edges you can wander onto the grass under the trees (clearings stay gated). */
-const WALK_MARGIN = 1.4;
-
 /** Rough heights for the follow camera's stand-in boxes: a storey, a roof and a giant's trunk at scale 1. */
 const STOREY_H = 3.6, ROOF_H = 4, GIANT_TRUNK_H = 14;
 
@@ -237,10 +257,15 @@ const STOREY_H = 3.6, ROOF_H = 4, GIANT_TRUNK_H = 14;
  * into a few big meshes and the forest is instanced, so neither can stop the camera itself).
  */
 export function chanceCameraColumns(level: ChanceLevel, plan: Plan): CameraColumn[] {
-  const H = LEVEL_SPECS[level].cliff;
+  const H = LEVEL_SPECS[level].cliff, L = levelNum(level);
   const houses = [...plan.houses, ...(plan.mill ? [plan.mill.house] : [])].map((h) => ({ x: h.x, z: h.z, w: h.w, d: h.d, ry: h.ry, h: h.floors * STOREY_H + ROOF_H, y: terrainHeight(H, h.x, h.z) }));
   const trunks = plan.giants.map((g) => ({ x: g.x, z: g.z, w: 3.4 * g.s, d: 3.4 * g.s, h: GIANT_TRUNK_H * g.s, y: terrainHeight(H, g.x, g.z) }));
-  return [...houses, ...trunks];
+  const tower = { x: TOWER.x, z: TOWER.z, w: TOWER.r * 2, d: TOWER.r * 2, h: TOWER_TOP, y: H };
+  // On the climb: the rock walls either side of the cut (the flights themselves lift the camera over their rock).
+  const climb: CameraColumn[] = L < TOWER_LEVEL ? [] : [-1, 1].map((side) => ({ x: side * (CLIMB.half + CLIMB.walls) / 2, z: (CLIMB.front + CLIMB_BACK) / 2, w: CLIMB.walls - CLIMB.half, d: CLIMB.front - CLIMB_BACK + 2, h: H + 2, y: -1.2 }));
+  // The big glade trees.
+  const gladeTrees = openGlades(L).filter((g) => g.landmark === "owl-tree" || g.landmark === "old-oak").map((g) => ({ x: g.at[0], z: g.at[1], w: 3.6, d: 3.6, h: 12, y: terrainHeight(H, g.at[0], g.at[1]) }));
+  return [...houses, ...trunks, tower, ...climb, ...gladeTrees];
 }
 
 /**
@@ -249,7 +274,7 @@ export function chanceCameraColumns(level: ChanceLevel, plan: Plan): CameraColum
  * flower beds and crates never block. The shared player glides round whatever is in the way.
  */
 export function makePhysics(level: ChanceLevel, plan: Plan) {
-  const H = LEVEL_SPECS[level].cliff;
+  const H = LEVEL_SPECS[level].cliff, L = levelNum(level);
   const houses = [...plan.houses, ...(plan.mill ? [plan.mill.house] : [])].map((h) => ({ x: h.x, z: h.z, c: Math.cos(h.ry), s: Math.sin(h.ry), hw: h.w / 2 + 0.25, hd: h.d / 2 + 0.25, r: Math.hypot(h.w, h.d) / 2 + 0.3 }));
   const circles: [number, number, number][] = [
     [LUCKY_TREE[0], LUCKY_TREE[1], 4.8],
@@ -259,21 +284,35 @@ export function makePhysics(level: ChanceLevel, plan: Plan) {
     // Lantern posts: slim, but solid, so the explorer walks round them rather than through them.
     ...plan.lanterns.map((lantern): [number, number, number] => [lantern.x, lantern.z, 0.5]),
     // Giant trunks near enough to the walkable ground to matter: trunk only, not the canopy.
-    ...plan.giants.filter((g) => walkDist(g.x, g.z) < WALK_MARGIN + 3 * g.s).map((g): [number, number, number] => [g.x, g.z, 2.1 * g.s]),
+    ...plan.giants.filter((g) => Math.min(walkDist(g.x, g.z), forestDist(L, g.x, g.z)) < WALK_MARGIN + 3 * g.s).map((g): [number, number, number] => [g.x, g.z, 2.1 * g.s]),
+    // The solid parts of the open glades' landmarks (the hollow log and the mushroom ring are walk-through).
+    ...openGlades(L).flatMap(gladeSolids),
   ];
-  const onBridge = (x: number, z: number) => Math.abs(x) < 2.8 && ((z < NORTH_BRIDGE.z0 + 1 && z > NORTH_BRIDGE.z1 - 1) || (z > SOUTH_BRIDGE.z0 - 1 && z < SOUTH_BRIDGE.z1 + 1));
   /** `gateLocked(i)` says whether district i's gate is still shut (a locked gateway is solid). */
   const canStandAt = (x: number, z: number, gateLocked: (i: number) => boolean = () => false) => {
-    if (onBridge(x, z)) return true;
-    const w = walkParts(x, z);
-    if (w.open > WALK_MARGIN && w.gated > 0) return false;
-    if (Math.abs(riverDist(x, z)) < RIVER.half + 1.2) return false;
+    if (!walkableGround(L, x, z)) return false;
+    // Bridges, the climb and the jetty have nothing solid on them.
+    if (onBridgeDeck(x, z) || (L >= STAIRS_LEVEL && inClimbCut(x, z)) || onJetty(x, z)) return true;
     if (circles.some(([cx, cz, r]) => Math.abs(x - cx) < r && Math.abs(z - cz) < r && Math.hypot(x - cx, z - cz) < r)) return false;
     if (houses.some((h) => { const dx = x - h.x, dz = z - h.z; if (Math.abs(dx) > h.r || Math.abs(dz) > h.r) return false; return Math.abs(dx * h.c - dz * h.s) < h.hw && Math.abs(dx * h.s + dz * h.c) < h.hd; })) return false;
     return !CLEARINGS.some((c, i) => gateLocked(i) && Math.hypot(x - c.gate[0], z - c.gate[1]) < 3.4);
   };
-  const groundHeightAt = (x: number, z: number) => (onBridge(x, z) ? Math.max(bridgeHeight(z), terrainHeight(H, x, z)) : terrainHeight(H, x, z));
+  const groundHeightAt = (x: number, z: number) => walkHeight(L, H, x, z);
   return { canStandAt, groundHeightAt };
+}
+
+/** The solid parts of a glade's landmark: trunks, the well, the den mound and the standing stones. */
+function gladeSolids(g: Glade): [number, number, number][] {
+  const [x, z] = g.at;
+  switch (g.landmark) {
+    case "wishing-well": return [[x, z, 1.9]];
+    case "spinner-stones": return [[x, z, 1.4], ...Array.from({ length: 6 }, (_, k): [number, number, number] => { const a = (k / 6) * Math.PI * 2 + 0.3; return [x + Math.sin(a) * 4.4, z + Math.cos(a) * 4.4, 0.75]; })];
+    case "fox-den": return [[x, z - 1, 2.6]];
+    case "owl-tree": return [[x, z, 2.1]];
+    case "old-oak": return [[x, z, 2.5]];
+    case "mushrooms": return [[x, z, 0.7]];
+    default: return [];
+  }
 }
 
 /* ───────────── Builders for the static village ───────────── */
@@ -390,18 +429,17 @@ function StaticVillage({ level, plan, colours }: { level: ChanceLevel; plan: Pla
       b.sphere("gold", 0.3, [0, 11.2, 0]);
       b.cyl("timber", 0.06, 0.06, 2.6, 5, [0, 10.4, 0], { r: [0, 0, Math.PI / 2], c: "#3a2516" });
     })));
-    // The ledge under the cliff: flagstones, braziers and a stair cut into the rock up to the castle.
+    // The ledge under the cliff: flagstones and a stone kerb.
     b.cyl("flag", LEDGE.r + 0.6, LEDGE.r + 0.6, 0.2, 32, [LEDGE.x, th(LEDGE.x, LEDGE.z) + 0.05, LEDGE.z], { tile: 2.5 });
     b.torus("stone", LEDGE.r + 0.6, 0.25, [LEDGE.x, th(LEDGE.x, LEDGE.z) + 0.12, LEDGE.z], { r: [Math.PI / 2, 0, 0], seg: 40, c: "#a6a2b8" });
-    const flights = Math.max(4, Math.round(H / 11)), rise = H / flights;
-    // The stair hugs the alcove's back wall.
-    for (let f = 0; f < flights; f++) {
-      const dir = f % 2 ? -1 : 1, z = cliffFace(0) + 3.4 - f * 0.1;
-      for (let k = 0; k < 18; k++) { const t = k / 18; r2.box("darkStone", [1.6, 0.5, 2.2], [dir * (-11 + t * 22), f * rise + t * rise + 0.25, z], { c: "#8f8aa4" }); }
-      r2.box("darkStone", [3.2, 0.6, 2.6], [dir * 12.4, (f + 1) * rise, z], { c: "#b4b0c8" });
-      b.box("glow", [0.4, 0.55, 0.4], [dir * 12.4, (f + 1) * rise + 1.4, z + 0.8], { c: "#ffc46b" });
-      b.box("metal", [0.08, 1.2, 0.08], [dir * 12.4, (f + 1) * rise + 0.7, z + 0.8], { c: "#26262e" });
-    }
+    // The climb cut into the cliff above the ledge (Level 5 closed behind a gate, Level 6 open), and the Chance Tower on the clifftop.
+    if (L >= STAIRS_LEVEL) buildClimb(b, r2, H, L >= TOWER_LEVEL, (x, z) => terrainHeight(H, x, z, true));
+    if (L === STAIRS_LEVEL) buildClimbGate(b);
+    buildChanceTower(b, H, L >= TOWER_LEVEL);
+    // The glades open at this level, the pools, and the crossings where trails meet creeks.
+    openGlades(L).forEach((g) => buildGlade(b, g, th));
+    openPools(L).forEach((pool, k) => buildPoolEdge(b, pool, th, 70 + k, pool === FROG_POND));
+    creekCrossings(L).forEach((c) => buildCrossing(b, c.at, c.trailDir, c.bridge, th));
     // Basalt columns standing proud of the cliff face, capped with moss, with glowing crystals in the rock.
     for (let x = -140; x <= 140; x += 6.5) {
       const n = Math.round(x * 10), f = cliffFace(x), hgt = H * (0.14 + hash01(n, 1) * 0.3), r = 3 + hash01(n, 2) * 2.4, z = f + 3 + hash01(n, 3) * 1.4;
@@ -412,7 +450,7 @@ function StaticVillage({ level, plan, colours }: { level: ChanceLevel; plan: Pla
       if (Math.abs(x) > 16) r2.blob("darkStone", 2.2 + hash01(n, 12) * 2, [x + 2, 0.2, f + 4.5], { c: "#a09cb6", detail: 0, s: [1.2, 0.7, 1] });
     }
     // Moss and flowering ivy draped over the cliff lip.
-    for (let x = -120; x <= 120; x += 2.4) { const f = cliffFace(x), n = Math.round(x * 7); if (hash01(n, 1) < 0.4 || s.falls.some((fx) => Math.abs(x - fx) < 12)) continue; b.blob("moss", 1.2 + hash01(n, 2), [x, H - 0.4 - hash01(n, 3) * 2, f + 2], { c: hash01(n, 4) < 0.15 ? "#b45a8c" : "#3f7a49", detail: 0, s: [1.1, 1.6 + hash01(n, 5) * 2, 0.5] }); }
+    for (let x = -120; x <= 120; x += 2.4) { const f = cliffFace(x), n = Math.round(x * 7); if (hash01(n, 1) < 0.4 || s.falls.some((fx) => Math.abs(x - fx) < 12) || (L >= STAIRS_LEVEL && Math.abs(x) < CLIMB.walls)) continue; b.blob("moss", 1.2 + hash01(n, 2), [x, H - 0.4 - hash01(n, 3) * 2, f + 2], { c: hash01(n, 4) < 0.15 ? "#b45a8c" : "#3f7a49", detail: 0, s: [1.1, 1.6 + hash01(n, 5) * 2, 0.5] }); }
     return { geos: b.build(), rocks: r2.build(), smoke };
   }, [plan, s, L, H, colours]);
   return (
@@ -550,8 +588,10 @@ export function ChanceHollowLevel({ level, plan, weeks, districts, goal, victory
   const shafts = useMemo((): V3[] => {
     const out: V3[] = CLEARINGS.flatMap((c) => [[c.x + 4, 0, c.z + 3], [c.x - 5, 0, c.z - 2]] as V3[]);
     out.push([LUCKY_TREE[0] + 3, 0, LUCKY_TREE[1] + 2]);
+    // A moonbeam into every open glade.
+    openGlades(L).forEach((g) => { if (g.landmark !== "jetty") out.push([g.at[0] + 1.5, 0, g.at[1] + 1]); });
     return out.map(([x, , z]) => [x, terrainHeight(H, x, z), z]);
-  }, [H]);
+  }, [H, L]);
   const lost = useMemo(() => lostDice(level), [level]);
   // How thick each Fog band is: thinner where you are now, gone once a district is cleared.
   const bandState = (k: number) => {
@@ -560,15 +600,26 @@ export function ChanceHollowLevel({ level, plan, weeks, districts, goal, victory
     if (!d) return 0.55;
     return d.look === "completed" ? 0 : d.look === "current" ? 0.4 - d.progress * 0.3 : 0.55;
   };
-  const tower = citadelSize(L), castleAt: V3 = [0, H - 0.3, cliffFace(0) - tower.r + 1.2];
+  const stairs = L >= STAIRS_LEVEL, towerOpen = L >= TOWER_LEVEL;
+  // The seal hovers over the tower door at Level 6; at Level 5 it stands to one side of the ledge, so the locked stair gate shows behind it.
+  const sealSpot: { at: V3; scale: number } = towerOpen ? { at: [TOWER.x, H + 11.5, TOWER.z + TOWER.r + 1.4], scale: 0.8 }
+    : stairs ? { at: [LEDGE.x - 6.5, terrainHeight(H, LEDGE.x - 6.5, LEDGE.z + 0.5) + 4.6, LEDGE.z + 0.5], scale: 1.6 }
+    : { at: [LEDGE.x, terrainHeight(H, LEDGE.x, LEDGE.z) + 5.5, LEDGE.z - 2], scale: 2 };
+  const ground = useMemo(() => (x: number, z: number) => terrainHeight(H, x, z, stairs), [H, stairs]);
+  const forest = useMemo(() => ({
+    creeks: openCreeks(L).map((c) => c.path), pools: openPools(L), entrances: trailEntrances(L).map((e) => e.at),
+    stubs: lockedStubs(L).map((st) => ({ at: st.pts[Math.min(3, st.pts.length - 1)], opensAt: st.opensAt })),
+  }), [L]);
   return (
     <>
       <ChanceSky fog={1 - cleared} aurora={s.aurora} top={s.sky.top} horizon={s.sky.horizon} />
       <HollowLights cleared={cleared} haze={s.haze} near={overview ? 120 : 90} far={overview ? 1100 : 660} />
-      <Terrain H={H} />
-      <Paths H={H} />
+      <Terrain H={H} L={L} stairs={stairs} />
+      <Paths H={H} L={L} />
       <RiverRing />
-      <Forest H={H} giants={plan.giants} mats={mats} blocked={blocked} growth={s.growth} />
+      <ForestWater creeks={forest.creeks} pools={forest.pools} ground={ground} />
+      <FireflyClusters spots={forest.entrances} ground={ground} />
+      <Forest H={H} L={L} giants={plan.giants} mats={mats} blocked={blocked} growth={s.growth} />
       <StaticVillage level={level} plan={plan} colours={colours} />
       <People level={level} plan={plan} />
       <LightShafts spots={shafts} />
@@ -609,17 +660,23 @@ export function ChanceHollowLevel({ level, plan, weeks, districts, goal, victory
           </group>
         );
       })}
-      {goal ? <Beacon at={[goal.beacon[0], terrainHeight(H, goal.beacon[0], goal.beacon[2]), goal.beacon[2]]} colour={goal.colour} /> : null}
-      {goal ? <GlowTrail H={H} pts={goal.trail} colour={goal.colour} /> : null}
+      {goal ? <Beacon at={[goal.beacon[0], ground(goal.beacon[0], goal.beacon[2]), goal.beacon[2]]} colour={goal.colour} /> : null}
+      {goal ? <GlowTrail H={H} pts={goal.trail} colour={goal.colour} ground={ground} /> : null}
       {lost.map((p, i) => <DistanceCull key={i} at={p} range={36}><LostDie at={p} collected={found[i]} onCollect={() => onFind(i)} playerRef={playerRef} /></DistanceCull>)}
 
-      <group position={castleAt}><CliffCitadel level={L} lit={victory} mats={mats} /></group>
-      <CliffWall H={H} />
-      <CastleCrystal at={[castleAt[0], castleAt[1] + tower.top + 7, castleAt[2]]} size={2.6} lit={victory} />
-      <group position={[LEDGE.x, terrainHeight(H, LEDGE.x, LEDGE.z) + 5.5, LEDGE.z - 2]} scale={2}>
+      {openGlades(L).map((g) => <PlaceSign key={g.id} at={[g.at[0], ground(g.at[0], g.at[1]) + (g.landmark === "old-oak" || g.landmark === "owl-tree" ? 4.5 : 3.6), g.at[1]]} title={g.name} />)}
+      {forest.stubs.map((st, k) => <PlaceSign key={k} at={[st.at[0], ground(st.at[0], st.at[1]) + 2.2, st.at[1]]} title="Trail closed" note={`Opens at Level ${st.opensAt}`} colour="#a8a29e" range={16} />)}
+      {L === STAIRS_LEVEL ? <PlaceSign at={[CLIMB_FOOT[0], 3.4, CLIMB.front + 1]} title="Cliff stair" note={`Opens at Level ${TOWER_LEVEL}`} colour="#a8a29e" range={34} /> : null}
+      {towerOpen ? <PlaceSign at={[CLIMB_FOOT[0], 3.6, CLIMB.front + 1]} title="The Chance Tower" note="Climb the cliff stair" colour="#ffd36a" range={34} /> : null}
+
+      <ChanceTowerLife base={H} lit={towerOpen} mats={mats} />
+      {victory && towerOpen ? <Fireworks at={[TOWER.x, H + TOWER_TOP + 18, TOWER.z]} /> : null}
+      <CliffWall H={H} cut={stairs} />
+      <CastleCrystal at={[TOWER.x, H + TOWER_TOP + 7, TOWER.z]} size={2.6} lit={victory} />
+      <group position={sealSpot.at} scale={sealSpot.scale}>
         <StrongholdSeal at={[0, 0, 0]} strength={1 - (Math.min(weeks, WEEKS) / WEEKS) * 0.8} shattering={shattering} recovered={victory && !shattering} colour="#a463ff" />
       </group>
-      <group position={[castleAt[0], castleAt[1] + tower.h * 0.75, castleAt[2] - 16]} scale={0.6}><FogGuardian at={[0, 0, 0]} strength={1 - Math.min(weeks, WEEKS) / WEEKS} defeated={victory} /></group>
+      <group position={[TOWER.x, H + TOWER_PARTS.gallery, TOWER.z - 20]} scale={0.6}><FogGuardian at={[0, 0, 0]} strength={1 - Math.min(weeks, WEEKS) / WEEKS} defeated={victory} /></group>
       {FOG_BANDS.map(([z0, z1], k) => <FogPuffs key={k} centre={[0, terrainHeight(H, 0, (z0 + z1) / 2) * (k === 3 ? 0.4 : 0), (z0 + z1) / 2]} size={[220, z0 - z1]} density={bandState(k)} count={k === 3 ? 360 : 300} height={k === 3 ? 30 : 11} seed={k + 3} puff={k === 3 ? 26 : 18} />)}
     </>
   );

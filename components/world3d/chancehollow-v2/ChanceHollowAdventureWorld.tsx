@@ -24,7 +24,7 @@ import { getChanceHollowWorldState } from "@/lib/world3d/chance-hollow-world-sta
 import type { RealmWorldGateState, RealmWorldState } from "@/lib/world3d/realm-world-state";
 import type { V3 } from "./ChanceKit";
 import {
-  CH_LEVELS, CLEARINGS, ChanceHollowLevel, LEDGE, LEVEL_SPECS, LOST_DICE_SPOTS, SEAL_GOAL, SPAWN, SPAWN_YAW, boundsFor, chanceCameraColumns, districtGoal, gateTarget, makePhysics, returnSpot, toDistricts, usePlan, yawTowards,
+  CH_LEVELS, CLEARINGS, ChanceHollowLevel, LEDGE, LEVEL_SPECS, LOST_DICE_SPOTS, SPAWN, SPAWN_YAW, TOWER_LEVEL, boundsFor, chanceCameraColumns, districtGoal, gateTarget, levelNum, makePhysics, returnSpot, sealGoalFor, toDistricts, usePlan, yawTowards,
   type ChanceLevel, type DistrictView, type Goal,
 } from "./ChanceTown";
 import { useChanceRealmQuests } from "./ChanceRealmQuests";
@@ -101,12 +101,14 @@ export default function ChanceHollowAdventureWorld({ level, preview }: { level: 
   useEffect(() => { lockedRef.current = districts.map((d) => d.look === "locked"); }, [districts]);
   const canStandAt = useCallback((x: number, z: number) => physics.canStandAt(x, z, (i) => lockedRef.current[i] ?? false), [physics]);
 
+  // The post-test waits at the Fog's seal on the ledge, or (Level 6) at the Chance Tower up the climb.
+  const sealGoal = sealGoalFor(chanceLevel), atTower = levelNum(chanceLevel) >= TOWER_LEVEL;
   const goal = useMemo((): Goal | null => {
     if (victory) return null;
-    if (nextStep.kind === "posttest") return SEAL_GOAL;
+    if (nextStep.kind === "posttest") return sealGoal;
     const current = districts.find((d) => link.currentWeek >= d.weeks[0] && link.currentWeek <= d.weeks[1]);
     return current ? districtGoal(current) : null;
-  }, [districts, link.currentWeek, nextStep.kind, victory]);
+  }, [districts, link.currentWeek, nextStep.kind, sealGoal, victory]);
 
   // Back from a lesson: start on the spur just outside that district's gate, facing the next goal.
   const [start] = useState(() => {
@@ -116,12 +118,13 @@ export default function ChanceHollowAdventureWorld({ level, preview }: { level: 
     return { at, from, yaw: yawTowards(at, goal?.at ?? from) };
   });
   const playerRef = useRef({ x: start.at[0], z: start.at[2] });
-  const arrival = useRealmArrival({ spawn: start.at, landmark: SEAL_GOAL.at, bounds: boundsFor(), returnFrom: start.from });
+  const bounds = useMemo(() => boundsFor(chanceLevel), [chanceLevel]);
+  const arrival = useRealmArrival({ spawn: start.at, landmark: sealGoal.at, bounds, returnFrom: start.from });
 
   const targets = useMemo(() => [
     ...districts.map((d, i) => ({ id: d.id, position: gateTarget(i), distance: 7 })),
-    { id: SEAL_ID, position: [LEDGE.x, 0, LEDGE.z] as V3, distance: LEDGE.r },
-  ], [districts]);
+    atTower ? { id: SEAL_ID, position: sealGoal.at, distance: 4 } : { id: SEAL_ID, position: [LEDGE.x, 0, LEDGE.z] as V3, distance: LEDGE.r },
+  ], [atTower, districts, sealGoal]);
   const [nearestId, setNearestId] = useState<string | null>(null);
   const [pickerId, setPickerId] = useState<string | null>(null);
   const nearDistrict = worldState.districts.find((d) => d.id === nearestId) ?? null;
@@ -162,7 +165,8 @@ export default function ChanceHollowAdventureWorld({ level, preview }: { level: 
           <CameraObstacleColumns columns={cameraColumns} />
           {realmQuests.scene}
           <SharedThirdPersonPlayer initialPosition={start.at} initialYaw={start.yaw} initialPitch={0.14} moveInput={moveInput} touchLookRightHalf movementEnabled={!pickerDistrict && !arrival.playing} cameraIntroRef={arrival.cameraIntroRef}
-            bounds={boundsFor()} canStandAt={canStandAt} groundHeightAt={physics.groundHeightAt} interactionTargets={targets} onNearestTargetId={setNearestId}
+            bounds={bounds} canStandAt={canStandAt} groundHeightAt={physics.groundHeightAt}
+            solidHeightAt={atTower ? physics.groundHeightAt : undefined} interactionTargets={targets} onNearestTargetId={setNearestId}
             positionRef={playerRef} speed={8} />
           <WorldPostEffects>
             <Bloom intensity={0.85} luminanceThreshold={0.62} luminanceSmoothing={0.3} mipmapBlur radius={0.65} />
@@ -182,7 +186,7 @@ export default function ChanceHollowAdventureWorld({ level, preview }: { level: 
         <WorldInteractionPrompt location={nearDistrict.label.toUpperCase()} status={`${nearDistrict.weekRangeLabel.replace("-", "–")} · ${GATE_STATUS[nearDistrict.state]}`} actionLabel="ENTER" disabled={nearDistrict.state === "locked"} onAction={act} />
       ) : null}
       {nearSeal && !realmQuests.prompting ? (
-        <WorldInteractionPrompt location="THE FOG'S SEAL" status={victory ? "The Fog is gone!" : sealOpen ? "Clear the last of the Fog: take the post-test!" : "Opens after every week is done"} actionLabel={victory ? "RESTORED" : "START THE POST-TEST"} disabled={!sealOpen} busy={link.opening} onAction={act} />
+        <WorldInteractionPrompt location={atTower ? "THE CHANCE TOWER" : "THE FOG'S SEAL"} status={victory ? "The Fog is gone!" : sealOpen ? "Clear the last of the Fog: take the post-test!" : "Opens after every week is done"} actionLabel={victory ? "RESTORED" : "START THE POST-TEST"} disabled={!sealOpen} busy={link.opening} onAction={act} />
       ) : null}
       <KeyboardWorldAction enabled={!pickerDistrict && !realmQuests.prompting && ((nearDistrict?.state ?? "locked") !== "locked" || (nearSeal && sealOpen))} onAction={act} />
       {pickerDistrict ? <RealmWeekPicker district={pickerDistrict} worldState={worldState} accent={pickerDistrict.accent} opening={link.opening} onPick={link.enterWeek} onClose={closePicker} /> : null}

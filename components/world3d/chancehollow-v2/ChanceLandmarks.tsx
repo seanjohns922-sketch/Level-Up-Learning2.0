@@ -537,7 +537,7 @@ vec3 centre=vec3(sin(aBurst*12.9+k*3.1)*26.,sin(aBurst*7.3+k*1.7)*8.,cos(aBurst*
 vec3 p=position+centre+aDir*(1.-pow(1.-t,3.))*14.-vec3(0.,t*t*6.,0.);
 vec4 mv=modelViewMatrix*vec4(p,1.);vA=(1.-t)*smoothstep(0.,.05,t);gl_PointSize=mv.z<-.5?min(30.,2.6*(260./-mv.z)):0.;gl_Position=projectionMatrix*mv;vC=color;}`;
 const FW_FRAGMENT = `varying vec3 vC;varying float vA;void main(){float d=length(gl_PointCoord-.5);if(d>.5)discard;gl_FragColor=vec4(vC*2.2,vA*smoothstep(.5,.1,d));}`;
-function Fireworks({ at }: { at: V3 }) {
+export function Fireworks({ at }: { at: V3 }) {
   const geo = useMemo(() => {
     const bursts = 6, per = 70, n = bursts * per;
     const pos = new Float32Array(n * 3), dir = new Float32Array(n * 3), burst = new Float32Array(n), col = new Float32Array(n * 3);
@@ -678,97 +678,6 @@ export function FogGuardian({ at, strength, defeated }: { at: V3; strength: numb
       <group ref={eyes} position={[0, 6, 17]}>
         {[-1, 1].map((s) => <sprite key={s} position={[s * 3.4, 0, 0]} scale={[4.6, 2.3, 1]}><spriteMaterial map={dot} color="#fde047" transparent depthWrite={false} toneMapped={false} /></sprite>)}
       </group>
-    </group>
-  );
-}
-
-/* ───────────── The cliff citadel (finale): a tall, slender tower perched on the cliff edge ───────────── */
-
-/** Size of the main tower for a level (3..6): it grows taller and gathers more spires every year. */
-export function citadelSize(level: number) {
-  const k = level - 3, r = 5 + k * 0.6, h = 32 + k * 9;
-  return { r, h, top: h + r * 3.4 + 2 };
-}
-
-/**
- * The castle at the end of the hollow. Its origin sits on the cliff top, with the tower's front
- * right at the edge (+z is out over the drop): a balcony and a bartizan hang out over the face
- * on carved corbels, and a long banner falls down the rock.
- */
-export function CliffCitadel({ level, lit, mats }: { level: number; lit: boolean; mats: Mats }) {
-  const k = level - 3, { r, h } = citadelSize(level);
-  const banners = useRef<(THREE.Group | null)[]>([]);
-  const rose = useMemo(() => wheelFace(false), []);
-  useEffect(() => () => rose.dispose(), [rose]);
-  const geos = useMemo(() => {
-    const b = new Baker();
-    const wall = "#a9a4c2", trim = "#8f8aa8", slate = "#6c5f9a";
-    const tower = (x: number, z: number, tr: number, th: number, n: number, spire = true) => {
-      b.cyl("darkStone", tr + 1.2, tr + 1.6, 5, 14, [x, 2.5, z], { c: trim, tile: 2.6 });
-      b.cyl("darkStone", tr * 0.92, tr, th, 14, [x, th / 2, z], { c: wall, tile: 2.6 });
-      for (let y = 9; y < th - 2; y += 9) b.cyl("darkStone", tr + 0.35, tr + 0.35, 0.6, 14, [x, y, z], { c: trim });
-      for (let y = 6, f = 0; y < th - 3; y += 4.6, f++) for (let q = 0; q < 5; q++) {
-        const a = -Math.PI * 0.55 + (q / 4) * Math.PI * 1.1 + (f % 2) * 0.3;
-        windowAt(b, x + Math.sin(a) * tr * 0.95, y, z + Math.cos(a) * tr * 0.95, 0.75, 1.7, n * 50 + f * 7 + q, { lit: (f + q + n) % 4 === 0 ? null : (f + q) % 3 ? "#e879f9" : (f + q) % 2 ? "#ffc46b" : "#5eead4", cottage: false, arched: true, side: a, frame: "#2a2838" });
-      }
-      b.cyl("darkStone", tr + 0.9, tr + 0.6, 1.4, 16, [x, th + 0.7, z], { c: trim });
-      for (let q = 0; q < 12; q++) { const a = (q / 12) * Math.PI * 2; b.box("darkStone", [0.9, 1.2, 0.8], [x + Math.sin(a) * (tr + 0.55), th + 1.9, z + Math.cos(a) * (tr + 0.55)], { r: [0, a, 0], c: trim }); }
-      if (!spire) return;
-      b.cone("roof", tr + 0.6, tr * 3.4, 16, [x, th + 1.4 + tr * 1.7, z], { c: slate, tile: 2 });
-      b.cyl("gold", 0.1, 0.1, 3, 6, [x, th + 1.4 + tr * 3.4 + 1.3, z]);
-      b.sphere("glow", 0.4, [x, th + 1.4 + tr * 3.4 + 3, z], { c: "#e879f9" });
-    };
-    // Behind the main tower: more towers each year, joined by walls and (Level 6) a sky bridge.
-    const back: [number, number, number, number][] = [[-11, -9, 3.2, h * 0.62], [11, -12, 3.4, h * 0.72], [0, -20, 4, h * 0.85], [-18, -22, 2.8, h * 0.55]].slice(0, k + 1) as [number, number, number, number][];
-    back.forEach(([x, z, tr, th], i) => {
-      tower(x, z, tr, th, 10 + i);
-      const d = Math.hypot(x, z), ry = Math.atan2(x, z);
-      b.at([x / 2, 0, z / 2], ry, () => { b.box("darkStone", [3, Math.min(th, h) * 0.45, d], [0, Math.min(th, h) * 0.225, 0], { c: wall, tile: 2.6 }); for (let q = -d / 2 + 1; q < d / 2; q += 1.6) b.box("darkStone", [3.2, 0.9, 0.8], [0, Math.min(th, h) * 0.45 + 0.45, q], { c: trim }); });
-    });
-    if (k >= 3) {
-      b.box("darkStone", [2.6, 1, 20], [0, h * 0.7, -10], { c: trim });
-      b.torus("darkStone", 9.5, 0.45, [0, h * 0.7 - 0.2, -10], { arc: Math.PI, seg: 14, r: [Math.PI, Math.PI / 2, 0], s: [1, 0.35, 1], c: trim });
-      b.box("glow", [0.12, 0.12, 20], [1.3, h * 0.7 + 0.6, -10], { c: "#5eead4" });
-    }
-    tower(0, 0, r, h, 1);
-    // Bartizans: little turrets hung on the main tower near the top, on corbels.
-    for (let q = 0; q < 2 + k; q++) {
-      const a = (q / (2 + k)) * Math.PI * 2 + Math.PI / 4, x = Math.sin(a) * (r + 1), z = Math.cos(a) * (r + 1), y = h - 7 - (q % 2) * 6;
-      b.cone("darkStone", 1.5, 3, 10, [x, y - 1.5, z], { r: [Math.PI, 0, 0], c: trim });
-      b.cyl("darkStone", 1.5, 1.5, 4.5, 10, [x, y + 2.2, z], { c: wall });
-      windowAt(b, x + Math.sin(a) * 1.45, y + 2.4, z + Math.cos(a) * 1.45, 0.5, 1, 900 + q, { lit: "#ffc46b", cottage: false, arched: true, side: a, frame: "#2a2838" });
-      b.cone("roof", 1.9, 4.2, 10, [x, y + 6.5, z], { c: slate });
-      b.sphere("glow", 0.22, [x, y + 8.8, z], { c: "#5eead4" });
-    }
-    // The balcony that hangs out over the drop, on stepped corbels, with a rose window above it.
-    const by = 11;
-    b.cyl("darkStone", 4.6, 4.6, 0.8, 18, [0, by, r + 2.2], { c: trim });
-    for (let q = 0; q < 4; q++) b.cone("darkStone", 4.2 - q * 0.9, 2.2, 14, [0, by - 1.5 - q * 1.6, r + 2.2 - q * 0.25], { r: [Math.PI, 0, 0], c: q % 2 ? trim : wall });
-    for (let q = 0; q < 15; q++) { const a = -Math.PI * 0.5 + (q / 14) * Math.PI; b.box("darkStone", [0.25, 1.1, 0.25], [Math.sin(a) * 4.3, by + 0.95, r + 2.2 + Math.cos(a) * 4.3], { c: trim }); }
-    b.torus("darkStone", 4.3, 0.16, [0, by + 1.55, r + 2.2], { arc: Math.PI, seg: 16, r: [Math.PI / 2, 0, Math.PI], c: trim });
-    b.box("darkStone", [3, 4.6, 0.6], [0, by + 2.7, r - 0.1], { c: "#2a2838" });
-    b.torus("gold", 1.5, 0.12, [0, by + 5, r - 0.15], { arc: Math.PI, seg: 14 });
-    b.box("glow", [2.4, 3.6, 0.1], [0, by + 2.4, r + 0.02], { c: "#b48cff" });
-    b.torus("darkStone", 2.9, 0.35, [0, by + 10, r - 0.1], { seg: 32, c: trim });
-    // Corbel ribs running down the cliff face under the tower, and roots of ivy.
-    for (let q = -2; q <= 2; q++) { b.box("darkStone", [0.9, 9, 1.6], [q * 2.2, -3.5, r - 0.2], { c: trim }); }
-    for (let q = 0; q < 10; q++) b.blob("moss", 1 + hash01(q, 3), [(hash01(q, 4) - 0.5) * 12, -2 - hash01(q, 5) * 12, r + 0.6], { c: "#3f7a49", detail: 0, s: [1, 1.8, 0.5] });
-    return b.build();
-  }, [k, r, h]);
-  useFrame(({ clock }) => banners.current.forEach((m, i) => { if (m) { m.rotation.y = Math.sin(clock.elapsedTime * 1.2 + i) * 0.12; m.rotation.x = Math.sin(clock.elapsedTime * 0.9 + i * 2) * 0.04; } }));
-  return (
-    <group>
-      <Baked geos={geos} mats={mats} />
-      <mesh position={[0, 21, r - 0.05]}><circleGeometry args={[2.6, 40]} /><meshStandardMaterial map={rose} emissiveMap={rose} emissive="#ffffff" emissiveIntensity={lit ? 1.2 : 0.5} roughness={0.4} /></mesh>
-      <group position={[0, 12.6, r + 3.6]}><DistanceCull range={100}>{[-1, 1].map((sx) => <Flame key={sx} at={[sx * 3.4, 0, 0]} colour={lit ? "#ffb347" : "#c084fc"} />)}</DistanceCull></group>
-      {[-1, 1].map((sx, i) => (
-        <group key={sx} ref={(m) => { banners.current[i] = m; }} position={[sx * 3.2, 10, r + 0.4]}>
-          <mesh position={[0, -9, 0]}><planeGeometry args={[2.2, 18]} /><meshStandardMaterial color={lit ? "#fb7185" : "#5b3b7a"} emissive={lit ? "#7a1030" : "#1a0b2a"} roughness={0.9} side={THREE.DoubleSide} /></mesh>
-          <mesh position={[0, -9, 0.02]}><planeGeometry args={[1.4, 1.4]} /><meshBasicMaterial color={lit ? "#ffd36a" : "#a78bfa"} toneMapped={false} side={THREE.DoubleSide} /></mesh>
-        </group>
-      ))}
-      {lit ? <Fireworks at={[0, h + 26, 0]} /> : null}
-      <pointLight position={[0, 14, r + 6]} color={lit ? "#ffd27a" : "#b07cff"} intensity={90} distance={45} decay={1.4} />
     </group>
   );
 }

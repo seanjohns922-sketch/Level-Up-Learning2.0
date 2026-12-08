@@ -73,6 +73,12 @@ assert.match(adventure, /<WorldTouchControls[\s\S]*KeyboardWorldAction/, "The re
 assert.doesNotMatch(adventure, /searchParams|useSearchParams|[?&]weeks=|\?stats|OrbitControls|MOCKUP|final battle/i, "The live hollow must carry no mockup controls, params or battle wording");
 assert.doesNotMatch(adventure, /saveRealmLessonAttempt|saveRealmAssessment|markLessonComplete|markQuizComplete|supabase/, "The rebuilt hollow must not write learning state");
 
+assert.match(adventure, /if \(nextStep\.kind === "posttest"\) return sealGoal;/, "The post-test goal must follow the level's seal (the ledge, or the Chance Tower at Level 6)");
+assert.match(adventure, /atTower \? \{ id: SEAL_ID, position: sealGoal\.at/, "At Level 6 the post-test opens at the Chance Tower's door");
+assert.match(adventure, /useRealmArrival\(\{ spawn: start\.at, landmark: sealGoal\.at, bounds,/, "The arrival flyover must finish on the level's seal");
+const town = await read("components/world3d/chancehollow-v2/ChanceTown.tsx");
+assert.match(town, /export const sealGoalFor = \(level: ChanceLevel\): Goal => \(levelNum\(level\) >= TOWER_LEVEL \? TOWER_SEAL_GOAL : SEAL_GOAL\)/, "Levels 3 to 5 keep the seal on the ledge; Level 6 moves it to the tower");
+
 console.log("Chance Hollow Levels 3-6 world audit passed.");
 
 assert.match(environment, /WorldPanoramaRing asset=\{visuals\.front\} rearAsset=\{visuals\.rear\}/, "Both Chance Hollow hemispheres must share one opaque panorama surface");
