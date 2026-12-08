@@ -20,7 +20,7 @@ import { getCrystalReveal, subscribeCrystalReveal } from "@/lib/chrono-crystals"
 import { getRevealQueue, subscribeReveal } from "@/lib/gem-reveal";
 import { getStreakReward, subscribeLearningStreak } from "@/lib/learning-streak";
 import {
-  REALM_BADGES, isQuestRealm, realmQuestsComingSoon, startRealmQuest, useHunt, useRealmQuests, type QuestRealm,
+  REALM_BADGES, huntFoundIn, isQuestRealm, realmQuestsComingSoon, startRealmQuest, useHunt, useRealmQuests, type QuestRealm,
 } from "@/lib/realm-quests";
 import {
   dismissXpAward, levelName, questTitle, questsDone, realmName, useDailyQuests, useXpAward,
@@ -151,7 +151,7 @@ export function HubQuestCard({ actions = {}, realmId, onGoRealm }: { actions?: Q
   const realm = isQuestRealm(realmId) ? realmId : null;
   const realmEntry = realm && realmQuests ? realmQuests.realms[realm] : null;
   // The realm's own quests lead in a realm that has them; elsewhere the daily quests lead.
-  const realmFirst = Boolean(realm && realmEntry && !realmQuestsComingSoon(realm));
+  const realmFirst = Boolean(realm && realmEntry && !realmQuestsComingSoon(realmEntry));
   const day = quests?.day ?? realmQuests?.day ?? "";
   const foldKey = realm ? `${FOLDED_KEY}:realm` : FOLDED_KEY;
   // A tap this session wins; otherwise what was remembered for today.
@@ -172,7 +172,7 @@ export function HubQuestCard({ actions = {}, realmId, onGoRealm }: { actions?: Q
   const realmDone = realmEntry ? questsDoneIn(realmEntry) : 0;
   const realmTotal = realmEntry?.quests.length ?? 0;
   const realmColour = realm ? REALM_BADGES[realm].colour : undefined;
-  const found = hunt.day === realmQuests?.day ? hunt.found.length : 0;
+  const found = realm && realmQuests ? huntFoundIn(hunt, realm, realmQuests.day) : 0;
   const chip = realmFirst && realm
     ? { word: REALM_BADGES[realm].short.toUpperCase(), count: `${realmDone}/${realmTotal}`, all: realmTotal > 0 && realmDone === realmTotal, fresh: realmDone === 0, label: `${REALM_BADGES[realm].name} quests, ${realmDone} of ${realmTotal} done` }
     : { word: "QUESTS", count: `${done}/${total}`, all, fresh: done === 0, label: `Quests, ${done} of ${total} done` };

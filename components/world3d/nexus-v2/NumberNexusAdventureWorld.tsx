@@ -285,7 +285,7 @@ export default function NumberNexusAdventureWorld({ level, preview }: { level: R
           <WorldKeyHints />
         </>
       )}
-      {nearDistrict && !pickerDistrict && !realmQuests.nearVillager ? (
+      {nearDistrict && !pickerDistrict && !realmQuests.prompting ? (
         <WorldInteractionPrompt
           location={nearDistrict.label}
           status={`${nearDistrict.weekRangeLabel.replace("-", "–")} · ${STATUS_TEXT[nearDistrict.state]}`}
@@ -295,7 +295,7 @@ export default function NumberNexusAdventureWorld({ level, preview }: { level: R
           onAction={enterGate}
         />
       ) : null}
-      <KeyboardWorldAction enabled={nearDistrict != null && nearDistrict.state !== "locked" && !pickerDistrict && !realmQuests.nearVillager} onAction={enterGate} />
+      <KeyboardWorldAction enabled={nearDistrict != null && nearDistrict.state !== "locked" && !pickerDistrict && !realmQuests.prompting} onAction={enterGate} />
 
       {pickerDistrict ? (
         <RealmWeekPicker district={pickerDistrict} worldState={worldState} accent={pickerDistrict.accent} opening={link.opening} onPick={link.enterWeek} onClose={closePicker} />

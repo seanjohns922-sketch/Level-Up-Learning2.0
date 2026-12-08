@@ -200,37 +200,40 @@ const NO_AWARDS: readonly RealmQuestAward[] = [];
 export const useRealmQuestAward = () => useSyncExternalStore(subscribeRealmQuests, getRealmQuestAwards, () => NO_AWARDS)[0] ?? null;
 export const useBadgeWallOpen = () => useSyncExternalStore(subscribeRealmQuests, getBadgeWallOpen, () => false);
 
-/* ───────────── Crystal Hunt progress: per student and day on this device ───────────── */
+/* ───────────── Hunt and map progress: per student, realm and day on this device ───────────── */
 
-const huntKey = (day: string) => `reliq:realm-quest:hunt:v1:${getActiveStudentProfile()?.studentId ?? "demo"}:${day}`;
-function readHuntFound(day: string): number[] {
+// Number Nexus keeps the key it shipped with, so a hunt part-done on the day this ships carries on.
+const huntKey = (realm: QuestRealm, day: string) => `reliq:realm-quest:hunt:v1:${realm === "number" ? "" : `${realm}:`}${getActiveStudentProfile()?.studentId ?? "demo"}:${day}`;
+function readHuntFound(realm: QuestRealm, day: string): number[] {
   try {
-    const saved: unknown = JSON.parse(window.localStorage.getItem(huntKey(day)) ?? "[]");
+    const saved: unknown = JSON.parse(window.localStorage.getItem(huntKey(realm, day)) ?? "[]");
     return Array.isArray(saved) ? saved.filter((index): index is number => Number.isInteger(index) && index >= 0 && index < 16) : [];
   } catch { return []; }
 }
-export type HuntProgress = { day: string; found: readonly number[] };
-let hunt: HuntProgress = { day: "", found: [] };
+export type HuntProgress = { realm: QuestRealm | null; day: string; found: readonly number[] };
+let hunt: HuntProgress = { realm: null, day: "", found: [] };
 export const getHunt = () => hunt;
-/** Crystals found today (indexes into the day's spots). Only the finished hunt is saved on the server. */
-export function ensureHunt(day: string) {
-  if (hunt.day === day) return;
-  hunt = { day, found: isDemoPreviewMode() ? [] : readHuntFound(day) };
+/** What the realm's explore quest has found today (indexes into the day's spots). Only the finished quest is saved on the server. */
+export function ensureHunt(realm: QuestRealm, day: string) {
+  if (hunt.realm === realm && hunt.day === day) return;
+  hunt = { realm, day, found: isDemoPreviewMode() ? [] : readHuntFound(realm, day) };
   emit();
 }
-/** Marks a crystal found; returns how many are found now. */
-export function findHuntCrystal(day: string, index: number): number {
-  ensureHunt(day);
+/** Marks a spot found; returns how many are found now. */
+export function findHuntSpot(realm: QuestRealm, day: string, index: number): number {
+  ensureHunt(realm, day);
   if (!hunt.found.includes(index)) {
-    hunt = { day, found: [...hunt.found, index] };
+    hunt = { realm, day, found: [...hunt.found, index] };
     if (!isDemoPreviewMode()) {
-      try { window.localStorage.setItem(huntKey(day), JSON.stringify(hunt.found)); } catch { /* the finds still count this visit */ }
+      try { window.localStorage.setItem(huntKey(realm, day), JSON.stringify(hunt.found)); } catch { /* the finds still count this visit */ }
     }
     emit();
   }
   return hunt.found.length;
 }
-const NO_HUNT: HuntProgress = { day: "", found: [] };
+/** How many the realm's explore quest has found today (0 when the progress on hand is another realm's or day's). */
+export const huntFoundIn = (progress: HuntProgress, realm: QuestRealm, day: string) => (progress.realm === realm && progress.day === day ? progress.found.length : 0);
+const NO_HUNT: HuntProgress = { realm: null, day: "", found: [] };
 export const useHunt = () => useSyncExternalStore(subscribeRealmQuests, getHunt, () => NO_HUNT);
 
 /** A seed for the day's spots and questions: the same all day for a student, different tomorrow. */

@@ -79,16 +79,18 @@ function statistics(level: number, rnd: Rnd): BattleQuestion {
 }
 
 const SHAPES: Array<[string, number]> = [["triangle", 3], ["square", 4], ["rectangle", 4], ["pentagon", 5], ["hexagon", 6], ["octagon", 8]];
+/** "a square", "an octagon". */
+const aShape = (name: string) => `${/^[aeiou]/.test(name) ? "an" : "a"} ${name}`;
 function space(level: number, rnd: Rnd): BattleQuestion {
   switch (level) {
-    case 0: { const [name, sides] = pick(rnd, SHAPES.slice(0, 3)); return q(`How many corners does a ${name} have?`, sides); }
-    case 1: { const [name, sides] = pick(rnd, SHAPES); return q(`How many sides does a ${name} have?`, sides); }
+    case 0: { const [name, sides] = pick(rnd, SHAPES.slice(0, 3)); return q(`How many corners does ${aShape(name)} have?`, sides); }
+    case 1: { const [name, sides] = pick(rnd, SHAPES); return q(`How many sides does ${aShape(name)} have?`, sides); }
     case 2: return pick(rnd, [q("How many faces does a cube have?", 6), q("How many corners does a cube have?", 8), q("How many edges does a cube have?", 12), q("How many faces does a square pyramid have?", 5)]);
     case 3: return pick(rnd, [q("How many quarter turns make a full turn?", 4), q("How many lines of symmetry does a square have?", 4), q("How many half turns make a full turn?", 2), q("How many lines of symmetry does a rectangle have?", 2)]);
     case 4: { const a = int(rnd, 20, 160); return int(rnd, 0, 1) ? q(`Angles on a straight line add to 180°. One is ${a}°. The other = ?°`, 180 - a) : q("How many degrees in a right angle?", 90); }
     case 5: { const a = int(rnd, 30, 90), b = int(rnd, 20, 150 - a); return q(`A triangle has angles of ${a}° and ${b}°. The third angle = ?°`, 180 - a - b); }
     case 6: { const a = int(rnd, 60, 150), b = int(rnd, 40, 300 - a - 20); return int(rnd, 0, 1) ? q(`Angles round a point: ${a}°, ${b}° and ?°`, 360 - a - b) : q(`A quadrilateral has angles 90°, 90°, ${a}° and ?°`, 180 - a); }
-    case 7: { const [name, n] = pick(rnd, SHAPES.slice(3)); return q(`The angles inside a ${name} add up to ?°`, (n - 2) * 180); }
+    case 7: { const [name, n] = pick(rnd, SHAPES.slice(3)); return q(`The angles inside ${aShape(name)} add up to ?°`, (n - 2) * 180); }
     default: { const n = pick(rnd, [5, 6, 8, 10, 12]); return int(rnd, 0, 1) ? q(`A regular polygon has ${n} sides. Each exterior angle = ?°`, 360 / n) : q(`A regular polygon has ${n} sides. Each interior angle = ?°`, 180 - 360 / n); }
   }
 }

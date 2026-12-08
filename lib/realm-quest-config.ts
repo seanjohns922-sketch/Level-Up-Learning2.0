@@ -1,7 +1,7 @@
 /**
- * Realm quests: what each realm offers. Adding a realm's quests is configuration: list them here, give the
- * realm world its spots and villager, and add the same quest ids to realm_quest_list() in a migration
- * (the server pays only the ids it lists). Pure data, so it can be tested without the app.
+ * Realm quests: what each realm offers. Each realm has one explore quest of its own, Banish the Fog and a villager
+ * to help. The realm world places them (components/world3d/realm-quests); the server pays only the quest ids its
+ * realm_quest_list() lists. Pure data, so it can be tested without the app.
  */
 
 export const REALM_QUEST_XP = 25;
@@ -47,7 +47,12 @@ export function stageReached(total: number): BadgeStageName | null {
 }
 
 export type RealmQuestKind = "explore" | "learn" | "helper";
-export type RealmQuestId = "crystal_hunt" | "banish_fog" | "help_villager";
+/** Each realm's explore quest (one of the approved kinds), then the Fog and the villager, the same everywhere. */
+export const EXPLORE_QUEST_IDS = ["crystal_hunt", "beat_the_clock", "sealed_gate", "explorer_map", "clover_hunt", "star_hunt"] as const;
+export type ExploreQuestId = (typeof EXPLORE_QUEST_IDS)[number];
+export type RealmQuestId = ExploreQuestId | "banish_fog" | "help_villager";
+/** The picture on a quest's icon (drawn by the quest panel). */
+export type RealmQuestIcon = "gem" | "fog" | "cog" | "clock" | "gate" | "map" | "clover" | "star" | "ruler" | "hammer" | "clipboard" | "coin" | "telescope";
 export type RealmQuestDef = {
   id: RealmQuestId;
   kind: RealmQuestKind;
@@ -56,42 +61,66 @@ export type RealmQuestDef = {
   line: string;
   /** The panel row's title, when it differs from the card's ("Help Rivet find his gear"). */
   rowTitle?: string;
+  icon: RealmQuestIcon;
+  /** Things to find, when the quest's progress is kept through the day (a hunt or a map): how many, and what. */
+  count?: number;
+  unit?: string;
 };
 
 /** The villager who needs help in each realm, and what they lost. */
-export type RealmVillager = { name: string; item: string; lost: string; thanks: string };
+export type RealmVillager = { name: string; item: string; lost: string; thanks: string; /** "his" or "her". */ their: string };
 
-type RealmQuestConfig = { quests: RealmQuestDef[]; villager?: RealmVillager; crystals?: number };
+type RealmQuestConfig = { quests: RealmQuestDef[]; villager?: RealmVillager };
 
-const NUMBER_NEXUS: RealmQuestConfig = {
-  crystals: 5,
-  villager: {
-    name: "Rivet",
-    item: "gear",
-    lost: "Oh no! I dropped my lucky gear somewhere in the city. Can you find it for me?",
-    thanks: "My gear! Thank you, explorer. The city's machines can spin again!",
-  },
-  quests: [
-    { id: "crystal_hunt", kind: "explore", title: "Crystal Hunt", line: "Find the 5 number crystals hidden in the city" },
-    { id: "banish_fog", kind: "learn", title: "Banish the Fog", line: "Answer 3 questions from today's lesson" },
-    { id: "help_villager", kind: "helper", title: "Help a villager", line: "Rivet lost his gear. Find it!", rowTitle: "Help Rivet find his gear" },
-  ],
-};
+const fog: RealmQuestDef = { id: "banish_fog", kind: "learn", title: "Banish the Fog", line: "Answer 3 questions from today's lesson", icon: "fog" };
+const helper = (villager: RealmVillager, icon: RealmQuestIcon): RealmQuestDef => ({
+  id: "help_villager", kind: "helper", title: "Help a villager", icon,
+  line: `${villager.name} lost ${villager.their} ${villager.item}. Find it!`, rowTitle: `Help ${villager.name} find ${villager.their} ${villager.item}`,
+});
+const realmQuests = (explore: RealmQuestDef, villager: RealmVillager, helperIcon: RealmQuestIcon): RealmQuestConfig => ({ villager, quests: [explore, fog, helper(villager, helperIcon)] });
 
 const REALM_QUEST_CONFIG: Record<QuestRealm, RealmQuestConfig> = {
-  number: NUMBER_NEXUS,
-  measurement: { quests: [] },
-  pattern: { quests: [] },
-  statistics: { quests: [] },
-  chance: { quests: [] },
-  space: { quests: [] },
+  number: realmQuests(
+    { id: "crystal_hunt", kind: "explore", title: "Crystal Hunt", line: "Find the 5 number crystals hidden in the city", icon: "gem", count: 5, unit: "crystals" },
+    { name: "Rivet", item: "gear", their: "his", lost: "Oh no! I dropped my lucky gear somewhere in the city. Can you find it for me?", thanks: "My gear! Thank you, explorer. The city's machines can spin again!" },
+    "cog",
+  ),
+  measurement: realmQuests(
+    { id: "beat_the_clock", kind: "explore", title: "Beat the Clock", line: "Collect the 8 time orbs before the clock runs out", icon: "clock", count: 8, unit: "time orbs" },
+    { name: "Tilly", item: "ruler", their: "her", lost: "Oh dear! I put my measuring ruler down somewhere in town and now it's gone. Can you find it?", thanks: "My ruler! Thank you, explorer. Now I can measure the new market stalls!" },
+    "ruler",
+  ),
+  pattern: realmQuests(
+    { id: "sealed_gate", kind: "explore", title: "The Sealed Gate", line: "Find the rune gate and finish its patterns to open it", icon: "gate" },
+    { name: "Flint", item: "rune hammer", their: "his", lost: "My rune hammer! It slipped out of my bag somewhere in the valley. Could you find it for me?", thanks: "My hammer! Thank you, explorer. Back to carving patterns!" },
+    "hammer",
+  ),
+  statistics: realmQuests(
+    { id: "explorer_map", kind: "explore", title: "Explorer's Map", line: "Visit the 3 survey points marked on your map", icon: "map", count: 3, unit: "survey points" },
+    { name: "Dot", item: "survey clipboard", their: "her", lost: "Help! My survey clipboard blew away with all my tally marks on it. Can you find it?", thanks: "My clipboard, and every tally mark is still there! Thank you, explorer!" },
+    "clipboard",
+  ),
+  chance: realmQuests(
+    { id: "clover_hunt", kind: "explore", title: "Lucky Clover Hunt", line: "Find the 5 lucky clovers hidden in the hollow", icon: "clover", count: 5, unit: "clovers" },
+    { name: "Pip", item: "lucky coin", their: "his", lost: "Oh no, my lucky coin! I flipped it too high and it landed somewhere in the hollow. Can you find it?", thanks: "My lucky coin! Thank you, explorer. Heads or tails, today is my lucky day!" },
+    "coin",
+  ),
+  space: realmQuests(
+    { id: "star_hunt", kind: "explore", title: "Star Fragment Hunt", line: "Find the 5 fallen star fragments and light the star", icon: "star", count: 5, unit: "star fragments" },
+    { name: "Nova", item: "telescope", their: "her", lost: "My telescope rolled away while I was stargazing! Can you find it for me?", thanks: "My telescope! Thank you, explorer. Now I can map the stars again!" },
+    "telescope",
+  ),
 };
 
 export const realmQuestsFor = (realm: QuestRealm): readonly RealmQuestDef[] => REALM_QUEST_CONFIG[realm].quests;
 export const realmVillager = (realm: QuestRealm): RealmVillager | null => REALM_QUEST_CONFIG[realm].villager ?? null;
-export const realmCrystalCount = (realm: QuestRealm) => REALM_QUEST_CONFIG[realm].crystals ?? 5;
-/** A realm whose quests are not built yet shows "Realm quests coming soon". */
-export const realmQuestsComingSoon = (realm: QuestRealm) => realmQuestsFor(realm).length === 0;
+/** The realm's explore quest. */
+export const realmExploreQuest = (realm: QuestRealm): RealmQuestDef => REALM_QUEST_CONFIG[realm].quests[0];
+/**
+ * A realm whose quests are not on today's list shows "Realm quests coming soon": the server lists only the quests it
+ * pays (realm_quest_list), so a realm stays "coming soon" until the migration that adds its quests has run.
+ */
+export const realmQuestsComingSoon = (entry: { quests: readonly unknown[] } | null | undefined) => !entry || entry.quests.length === 0;
 export function realmQuestDef(realm: QuestRealm, quest: RealmQuestId) {
   return realmQuestsFor(realm).find((def) => def.id === quest) ?? null;
 }

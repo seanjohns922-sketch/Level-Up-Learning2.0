@@ -273,7 +273,7 @@ export function WorldHUD({
     : "QUICK START");
   // While a realm's quests are locked, the lesson button says a lesson here opens them.
   const questRealmEntry = questRealm && realmQuests ? realmQuests.realms[questRealm] : null;
-  const unlocksRealmQuests = Boolean(questRealm && questRealmEntry && !questRealmEntry.unlocked && !realmQuestsComingSoon(questRealm) && /lesson/i.test(primaryLabel));
+  const unlocksRealmQuests = Boolean(questRealm && questRealmEntry && !questRealmEntry.unlocked && !realmQuestsComingSoon(questRealmEntry) && /lesson/i.test(primaryLabel));
   const worldActionsSpeech = joinSpeechParts([
     "World actions",
     hubLayout && contextAction ? `${contextAction.label}. Button.` : null,

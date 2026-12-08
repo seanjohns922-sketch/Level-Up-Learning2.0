@@ -3,7 +3,9 @@
 // open over a realm (quests unlocked, quest complete, Realm Master) and the badge wall. The server decides and
 // pays everything (lib/realm-quests.ts). Kids' style: violet glass, gold accents, each realm's own colour.
 import { useState } from "react";
-import { Check, ChevronRight, CloudFog, Cog, Crown, Gem, Lock, Medal, Play, X, type LucideIcon } from "lucide-react";
+import {
+  Check, ChevronRight, ClipboardList, Clover, CloudFog, Cog, Coins, Crown, DoorClosed, Gem, Hammer, Lock, MapPinned, Medal, Play, Ruler, Star, Telescope, Timer, X, type LucideIcon,
+} from "lucide-react";
 import FinishCard from "@/components/finish/FinishCard";
 import { FinishActions, FinishKicker, FinishReward, FinishTitle } from "@/components/finish/FinishParts";
 import ReadAloudBtn from "@/components/ReadAloudBtn";
@@ -11,21 +13,27 @@ import { GOLD, HEADING, LILAC } from "@/components/world3d/friends/FriendBits";
 import { RealmBadge } from "@/components/quests/RealmBadge";
 import {
   QUEST_REALMS, REALM_BADGES, REALM_MASTER_XP, REALM_QUEST_XP, badgeStage, closeBadgeWall, dismissRealmQuestAward, markUnlockedCardSeen, openBadgeWall,
-  realmCrystalCount, realmQuestDef, realmQuestsComingSoon, realmQuestsFor, stageReached, startRealmQuest, unlockedCardSeen, useActiveRealmQuest, useBadgeWallOpen,
-  useHunt, useRealmQuestAward, useRealmQuests, type QuestRealm, type RealmQuestDef, type RealmQuestKind, type RealmQuestRealm, type RealmQuestState,
+  huntFoundIn, realmQuestDef, realmQuestsComingSoon, realmQuestsFor, stageReached, startRealmQuest, unlockedCardSeen, useActiveRealmQuest, useBadgeWallOpen,
+  useHunt, useRealmQuestAward, useRealmQuests, type QuestRealm, type RealmQuestDef, type RealmQuestIcon, type RealmQuestKind, type RealmQuestRealm, type RealmQuestState,
 } from "@/lib/realm-quests";
 
-const KIND_LOOK: Record<RealmQuestKind, { Icon: LucideIcon; from: string; to: string }> = {
-  explore: { Icon: Gem, from: "#5eead4", to: "#0f9f8f" },
-  learn: { Icon: CloudFog, from: "#c084fc", to: "#7c3aed" },
-  helper: { Icon: Cog, from: "#f9a8d4", to: "#db2777" },
+/** The Fog and the villagers look the same everywhere; each realm's explore quest wears the realm's colour. */
+const KIND_LOOK: Record<Exclude<RealmQuestKind, "explore">, { from: string; to: string }> = {
+  learn: { from: "#c084fc", to: "#7c3aed" },
+  helper: { from: "#f9a8d4", to: "#db2777" },
+};
+export const QUEST_ICONS: Record<RealmQuestIcon, LucideIcon> = {
+  gem: Gem, fog: CloudFog, cog: Cog, clock: Timer, gate: DoorClosed, map: MapPinned, clover: Clover, star: Star,
+  ruler: Ruler, hammer: Hammer, clipboard: ClipboardList, coin: Coins, telescope: Telescope,
 };
 
 export const questsDoneIn = (entry: RealmQuestRealm) => entry.quests.filter((quest) => quest.done).length;
 const badgeCount = (state: RealmQuestState) => QUEST_REALMS.filter((realm) => state.realms[realm].total > 0).length;
 
-function QuestIcon({ kind, done, size = 40 }: { kind: RealmQuestKind; done?: boolean; size?: number }) {
-  const { Icon, from, to } = KIND_LOOK[kind];
+function QuestIcon({ realm, quest, done, size = 40 }: { realm: QuestRealm; quest: RealmQuestDef; done?: boolean; size?: number }) {
+  const colour = REALM_BADGES[realm].colour;
+  const { from, to } = quest.kind === "explore" ? { from: `color-mix(in srgb, ${colour} 55%, white)`, to: `color-mix(in srgb, ${colour} 80%, black)` } : KIND_LOOK[quest.kind];
+  const Icon = QUEST_ICONS[quest.icon];
   return (
     <span className="hubQuestIcon" aria-hidden="true" style={{ width: size, height: size, background: `linear-gradient(160deg,${from},${to})` }}>
       <Icon size={size * 0.5} strokeWidth={2.4} />
@@ -50,7 +58,7 @@ export function realmSectionSpoken(realm: QuestRealm, entry: RealmQuestRealm, fo
   }
   return `${name} quests. ${questsDoneIn(entry)} of ${quests.length} done. ${entry.quests.map((row) => {
     const def = realmQuestDef(realm, row.id);
-    const progress = row.id === "crystal_hunt" && !row.done && found > 0 ? ` ${found} of ${realmCrystalCount(realm)} crystals found.` : "";
+    const progress = def?.count && !row.done && found > 0 ? ` ${found} of ${def.count} ${def.unit} found.` : "";
     return `${def?.rowTitle ?? def?.title}. ${REALM_QUEST_XP} X P.${row.done ? " Done!" : progress}`;
   }).join(" ")} ${badgeLine(realm, entry.total)}`;
 }
@@ -60,7 +68,7 @@ export function RealmQuestSection({ realm, entry, day, onStart }: { realm: Quest
   const hunt = useHunt();
   const active = useActiveRealmQuest();
   const quests = realmQuestsFor(realm);
-  const found = hunt.day === day ? hunt.found.length : 0;
+  const found = huntFoundIn(hunt, realm, day);
   if (!entry.unlocked) {
     const spoken = `Finish a lesson here to unlock today's ${quests.length} realm quests. ${quests.map((q) => `${q.title}: ${q.line}.`).join(" ")} Plus ${REALM_QUEST_XP} X P each. ${entry.total ? badgeLine(realm, entry.total) : "The first one wins the badge."}`;
     return (
@@ -72,7 +80,7 @@ export function RealmQuestSection({ realm, entry, day, onStart }: { realm: Quest
         </div>
         <ul className="rqPreview">
           {quests.map((quest) => (
-            <li key={quest.id}><QuestIcon kind={quest.kind} size={28} /><span><b>{quest.title}:</b> {quest.line}</span></li>
+            <li key={quest.id}><QuestIcon realm={realm} quest={quest} size={28} /><span><b>{quest.title}:</b> {quest.line}</span></li>
           ))}
         </ul>
         <div className="rqChips"><span>+{REALM_QUEST_XP} XP each</span><span>{entry.total ? `Badge: ${badgeStage(entry.total).stage}` : "First one wins the badge"}</span></div>
@@ -85,16 +93,16 @@ export function RealmQuestSection({ realm, entry, day, onStart }: { realm: Quest
         const def = realmQuestDef(realm, row.id);
         if (!def) return null;
         const playing = active?.realm === realm && active.quest === row.id;
-        const hunting = row.id === "crystal_hunt" && !row.done && found > 0;
+        const count = def.count ?? 0, hunting = count > 0 && !row.done && found > 0;
         const body = (
           <>
-            <QuestIcon kind={def.kind} done={row.done} />
+            <QuestIcon realm={realm} quest={def} done={row.done} />
             <span className="hubQuestText">
               <span className="hubQuestTitle">{def.rowTitle ?? def.title}</span>
               {row.done ? <span className="hubQuestNote">Done!</span> : hunting ? (
                 <span className="hubQuestProgress">
-                  <span className="hubQuestBar"><span style={{ width: `${(found / realmCrystalCount(realm)) * 100}%` }} /></span>
-                  <span>{found}/{realmCrystalCount(realm)}</span>
+                  <span className="hubQuestBar"><span style={{ width: `${(found / count) * 100}%` }} /></span>
+                  <span>{found}/{count}</span>
                 </span>
               ) : <span className="hubQuestNote rqNote">{playing ? "Playing now" : "Not started"}</span>}
             </span>
@@ -129,7 +137,7 @@ export function RealmBadgeStrip({ realm, total }: { realm: QuestRealm; total: nu
 
 function overviewStatus(state: RealmQuestState, realm: QuestRealm) {
   const entry = state.realms[realm];
-  if (realmQuestsComingSoon(realm)) return { text: "Coming soon", spoken: "Coming soon" };
+  if (realmQuestsComingSoon(entry)) return { text: "Coming soon", spoken: "Coming soon" };
   if (!entry.unlocked) return { text: "Locked · do a lesson", spoken: "Locked. Do a lesson there to unlock." };
   const done = questsDoneIn(entry), total = entry.quests.length;
   return { text: `${done}/${total}${done === total ? " ✓" : ""}`, spoken: `${done} of ${total} done` };
@@ -143,7 +151,7 @@ export function RealmQuestsOverview({ state, onGoRealm }: { state: RealmQuestSta
       <div className="rqOverviewHead"><span>Do a lesson in a realm to unlock its 3 quests.</span><ReadAloudBtn text={spoken} /></div>
       <ul className="rqOverviewList">
         {QUEST_REALMS.map((realm) => {
-          const entry = state.realms[realm], soon = realmQuestsComingSoon(realm), status = overviewStatus(state, realm);
+          const entry = state.realms[realm], soon = realmQuestsComingSoon(entry), status = overviewStatus(state, realm);
           const go = !soon && onGoRealm ? () => onGoRealm(realm) : undefined;
           const body = (
             <>
@@ -212,13 +220,13 @@ function UnlockedCard({ realm, entry, onClose }: { realm: QuestRealm; entry: Rea
         <ul className="flex w-full flex-col gap-2 text-left">
           {quests.map((quest) => (
             <li key={quest.id} className="flex items-center gap-3 rounded-2xl border border-white/15 bg-white/[.07] p-2.5">
-              <QuestIcon kind={quest.kind} size={44} />
+              <QuestIcon realm={realm} quest={quest} size={44} />
               <span className="min-w-0 flex-1">
                 <span className="block font-[family-name:var(--font-display)] text-[15px] font-black uppercase tracking-wide text-white">{quest.title}</span>
                 <span className="block text-sm font-semibold leading-snug text-white/80">{quest.line}</span>
               </span>
               <ReadAloudBtn text={`${quest.title}. ${quest.line}`} />
-              <button type="button" onClick={() => start(quest)} className="flex min-h-[48px] items-center gap-1.5 rounded-xl px-4 font-[family-name:var(--font-display)] text-sm font-black uppercase tracking-wide text-[#062c28]" style={{ background: `linear-gradient(180deg,#7ff5e4,${REALM_BADGES[realm].colour})`, boxShadow: "0 3px 0 rgba(0,0,0,.3)" }}>
+              <button type="button" onClick={() => start(quest)} className="flex min-h-[48px] items-center gap-1.5 rounded-xl px-4 font-[family-name:var(--font-display)] text-sm font-black uppercase tracking-wide text-[#062c28]" style={{ background: `linear-gradient(180deg,color-mix(in srgb, ${REALM_BADGES[realm].colour} 50%, white),${REALM_BADGES[realm].colour})`, boxShadow: "0 3px 0 rgba(0,0,0,.3)" }}>
                 <Play size={14} fill="currentColor" aria-hidden="true" />Start
               </button>
             </li>
@@ -233,7 +241,7 @@ function UnlockedCard({ realm, entry, onClose }: { realm: QuestRealm; entry: Rea
 function BadgeRow({ state }: { state: RealmQuestState }) {
   return (
     <div className="flex flex-wrap items-center justify-center gap-1.5">
-      {QUEST_REALMS.map((realm) => <RealmBadge key={realm} realm={realm} total={state.realms[realm].total} size={30} comingSoon={realmQuestsComingSoon(realm)} />)}
+      {QUEST_REALMS.map((realm) => <RealmBadge key={realm} realm={realm} total={state.realms[realm].total} size={30} comingSoon={realmQuestsComingSoon(state.realms[realm])} />)}
       <span className="ml-2 text-sm font-extrabold text-white/85">{badgeCount(state)} of 6 realm badges</span>
     </div>
   );
@@ -289,7 +297,7 @@ export function BadgeWall({ state, onClose }: { state: RealmQuestState; onClose:
   const count = badgeCount(state);
   const lineFor = (realm: QuestRealm) => {
     const total = state.realms[realm].total, { stage, next, toNext } = badgeStage(total);
-    if (realmQuestsComingSoon(realm) && !stage) return "Realm quests coming soon";
+    if (realmQuestsComingSoon(state.realms[realm]) && !stage) return "Realm quests coming soon";
     if (!stage) return `Finish one ${REALM_BADGES[realm].name} quest`;
     return next ? `${stage} · ${toNext} more to ${next.name}` : `${stage} · the highest stage!`;
   };
@@ -309,7 +317,7 @@ export function BadgeWall({ state, onClose }: { state: RealmQuestState; onClose:
             const total = state.realms[realm].total, colour = REALM_BADGES[realm].colour, { stage, next } = badgeStage(total);
             return (
               <li key={realm}>
-                <RealmBadge realm={realm} total={total} size={112} comingSoon={realmQuestsComingSoon(realm) && !stage} />
+                <RealmBadge realm={realm} total={total} size={112} comingSoon={realmQuestsComingSoon(state.realms[realm]) && !stage} />
                 <span className="rqWallPlate">
                   <b style={{ color: colour }}>{REALM_BADGES[realm].name}</b>
                   <ReadAloudBtn text={`${REALM_BADGES[realm].name}. ${lineFor(realm)}.`} />
