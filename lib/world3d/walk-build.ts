@@ -113,8 +113,12 @@ export function writeHotbar(scope: string, hotbar: Hotbar) {
   try { localStorage.setItem(`${HOTBAR_KEY}:${scope}`, JSON.stringify(hotbar)); } catch { /* the hotbar just isn't remembered */ }
 }
 
-/** The newest pick goes first; pinned entries keep their own slots. */
-export function rememberHotbarEntry(hotbar: Hotbar, entry: HotbarEntry): Hotbar {
+/**
+ * The newest pick goes first; pinned entries keep their own slots. Something already on the bar
+ * stays where it is, so the slots never shuffle under a finger.
+ */
+export function rememberHotbarEntry(hotbar: Hotbar, entry: HotbarEntry, shown: readonly HotbarEntry[] = []): Hotbar {
+  if (shown.includes(entry)) return hotbar;
   return { pins: hotbar.pins, recent: [entry, ...hotbar.recent.filter((other) => other !== entry)].slice(0, HOTBAR_SLOTS) };
 }
 

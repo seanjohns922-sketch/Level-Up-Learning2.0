@@ -1457,7 +1457,8 @@ export function CentralWorldEnvironment({ hubV2 = false, night = false, reserved
       <TowerShieldAtTower position={CENTRAL_WORLD_CONFIG.towerPosition} />
       {hubV2 ? <group position={[HUB_V2_HOME_CARPORT.x, 0, HUB_V2_HOME_CARPORT.z]}><PlacedCarport /></group> : null}
       {hubV2 ? <NightLit><ExplorerTreehouse position={HUB_V2_TREEHOUSE_ANCHORS.position} rotationY={0} active={homeActive} animate={!reducedMotion} onEnter={editing || buildPreview ? undefined : onEnterHome} /></NightLit> : <PlaceholderMyHome placement={buildPreview?.placement.itemId === CENTRAL_WORLD_HOME_KEY ? buildPreview.placement : homePlacement} preview={buildPreview?.placement.itemId === CENTRAL_WORLD_HOME_KEY} valid={buildPreview?.valid} quality={quality} active={homeActive} onEnter={editing || buildPreview ? undefined : onEnterHome} />}
-      {editing || buildPreview ? <BuildModeGrid cursor={editCursor} cells={buildGridCells} ring={!buildPreview} reservedCell={reservedCell} /> : null}
+      {/* The grid shows round what's in hand, or the brush or eraser; with empty hands the world stays clear. */}
+      {buildPreview || groundPreview ? <BuildModeGrid cursor={editCursor} cells={buildGridCells} ring={!buildPreview} reservedCell={reservedCell} /> : null}
       <NightLit><WorldRailway placements={placedCustomisations} items={itemsById} editing={editing}/></NightLit>
       {builds.map((placement, index) => {
         const item = itemsById.get(placement.itemId);

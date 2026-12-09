@@ -70,6 +70,7 @@ import { RexHud } from "@/components/world3d/rex/RexHud";
 import { useRexVisit, type RexPhase } from "@/lib/rex-client";
 import { rexLevelFrom } from "@/lib/rex";
 import { resolveWorldJourney } from "@/lib/world3d/world-journey";
+import { HeldItemButtons } from "@/components/world3d/HeldItemButtons";
 import { WalkBuildBar, type WalkBuildHint, type WalkBuildMode, type WalkBuildSlot } from "@/components/world3d/WalkBuildBar";
 import { footCell, frontCell, HOTBAR_STARTERS, hotbarSlots, hotbarTool, hotbarToolOf, itemSize, nearestFit, readHotbar, rememberHotbarEntry, standBehind, togglePin, writeHotbar, type HotbarEntry } from "@/lib/world3d/walk-build";
 import {
@@ -97,12 +98,14 @@ import {
   CENTRAL_WORLD_CUSTOMISATION_CATALOG,
   CENTRAL_WORLD_SHOP_ROWS,
   mergeCentralWorldCatalogue,
+  RETIRED_FROM_SALE,
 } from "@/lib/world3d/central-world-customisation-catalog";
 import { rememberCentralWorldHomeEntry } from "@/lib/world3d/world-navigation-context";
 import { treehouseHref } from "@/lib/world3d/treehouse-navigation";
 import { joinSpeechParts, WorldVoiceButton } from "@/components/world3d/WorldVoiceButton";
 import { speak } from "@/lib/speak";
 import { CENTRAL_WORLD_STARTER_SCENERY, type WorldSceneryGroup } from "@/lib/world3d/central-world-editor-catalog";
+import { faceThePath, facesThePath, pathCells } from "@/lib/world3d/face-the-path";
 import {
   selectCentralWorldInventoryPlacement,
   centralWorldPlacementProblem,
@@ -115,6 +118,7 @@ import {
   gridToWorld,
   itemGroundSize,
   placementCentre,
+  placementGroundCells,
   placementOccupiesCell,
   readCentralWorldGroundTiles,
   readCentralWorldPlacements,
@@ -142,7 +146,7 @@ const EDIT_TOOL_NAMES: Record<WorldEditTool, string> = { move: "Move", path: "Pa
 type BuildView = "close" | "normal" | "above";
 const BUILD_VIEWS: Record<BuildView, { label: string; pitch: number; zoom: number; Icon: LucideIcon }> = {
   close: { label: "Close", pitch: 0.4, zoom: 18, Icon: PersonStanding },
-  normal: { label: "Normal", pitch: 0.82, zoom: 28, Icon: ScanEye },
+  normal: { label: "Normal", pitch: 0.82, zoom: 22, Icon: ScanEye },
   above: { label: "Bird's-eye", pitch: 1.45, zoom: 38, Icon: Grid2x2 },
 };
 const BUILD_VIEW_ORDER: BuildView[] = ["close", "normal", "above"];
@@ -184,14 +188,23 @@ const WALK_TAP_REACH = 5;
 /** How far (in squares) a held item looks for a spot that fits: on foot (by its size), planning, and on Place. */
 const walkFitReach = (size: [number, number]) => 3 + Math.ceil(Math.max(size[0], size[1]) / 2);
 const PLAN_FIT_REACH = 12;
+/** How many squares round the held item a press still grabs it (small things are hard to hit). */
+const GRAB_MARGIN = 1;
+/** How far towards the camera (in squares) the view settles from a picked item, leaving room for its menu. */
+const MENU_ROOM_SQUARES = 3;
+type BuildCell = { gridX: number; gridZ: number };
+/** What a card dragged out of the bar does as it comes out, moves, lands, or goes back. */
+type CardDragActions = { start: (entry: HotbarEntry, cell: BuildCell) => void; move: (cell: BuildCell) => void; drop: () => void; cancel: () => void };
+/** How far (in pixels) a card has to be dragged before it comes out of the bar. */
+const CARD_DRAG_START_PX = 14;
 const SLIDE_REACH = 3;
 /** Where the camera aims while building on foot (lower than usual, so the explorer sits higher on screen). */
 const WALK_BUILD_CAMERA_TARGET = 0.6;
 /** How much faster the avatar rolls on skate pieces. */
 const SKATE_SPEED_BOOST = 1.35;
-const TRAY_TABS: Array<{ key: TrayTab; label: string }> = [
-  { key: "owned", label: "My items" },
-  ...PALETTE_TABS.map(({ key, label }) => ({ key, label })),
+const TRAY_TABS: Array<{ key: TrayTab; label: string; Icon: LucideIcon }> = [
+  { key: "owned", label: "My items", Icon: PackageOpen },
+  ...PALETTE_TABS,
 ];
 // Little pictures of each ground type for the tray.
 function GroundSwatch({ tool }: { tool: WorldEditTool }) {
@@ -306,18 +319,58 @@ function BuildModeCamera({ active, cursor, zoom, yaw, pitch }: { active: boolean
   return null;
 }
 
+/** The invisible ground the build surface catches presses on. */
+const BUILD_SURFACE_Y = 0.34;
+
+type GroundPoint = (clientX: number, clientY: number) => BuildCell | null;
+/** Turns a point on the screen into the build square under it, for cards dragged out of the bar. */
+function GroundPointer({ grid, pointRef }: { grid: CentralWorldGrid; pointRef: React.MutableRefObject<GroundPoint | null> }) {
+  const { camera, gl } = useThree();
+  useEffect(() => {
+    const ray = new THREE.Raycaster();
+    const ground = new THREE.Plane(new THREE.Vector3(0, 1, 0), -BUILD_SURFACE_Y);
+    const screen = new THREE.Vector2();
+    const hit = new THREE.Vector3();
+    pointRef.current = (clientX, clientY) => {
+      const rect = gl.domElement.getBoundingClientRect();
+      screen.set(((clientX - rect.left) / rect.width) * 2 - 1, -((clientY - rect.top) / rect.height) * 2 + 1);
+      ray.setFromCamera(screen, camera);
+      if (!ray.ray.intersectPlane(ground, hit)) return null;
+      const gridX = Math.round(hit.x / grid.cellSize), gridZ = Math.round(hit.z / grid.cellSize);
+      return gridX < grid.minX || gridX > grid.maxX || gridZ < grid.minZ || gridZ > grid.maxZ ? null : { gridX, gridZ };
+    };
+    return () => { pointRef.current = null; };
+  }, [camera, gl, grid, pointRef]);
+  return null;
+}
+
+/** The ground just in front of an item, on the camera's side, so buttons there never hide it. */
+function nearSideOf(placement: CentralWorldPlacement, item: EconomyItem, cameraYaw: number, cellSize: number): [number, number, number] {
+  const [x, , z] = placementCentre(placement, item);
+  const reach = (Math.max(...itemGroundSize(item, placement.rotation)) / 2 + 0.5) * cellSize;
+  return [x + Math.sin(cameraYaw) * reach, 0, z + Math.cos(cameraYaw) * reach];
+}
+
 // What a press on the build surface turned into: painting (handled as it
-// happens), or a drag that moves around the world, which becomes a tap if the
-// finger lifts without travelling.
+// happens), dragging the held item (a press on or right by it), or a drag that
+// moves around the world, which becomes a tap if the finger lifts without travelling.
 type BuildCellResult = "pan" | void;
 type BuildSurfaceHandlers = {
   onCell: (gridX: number, gridZ: number, paint: boolean) => BuildCellResult;
   onTap: (gridX: number, gridZ: number) => void;
   onHover: (gridX: number, gridZ: number) => void;
+  /** A press on the held item picks it up to drag; false leaves the press to the other gestures. */
+  onGrab: (gridX: number, gridZ: number) => boolean;
+  onDrag: (gridX: number, gridZ: number) => void;
+  /** The finger lifted (after a drag, or a tap on the item). */
+  onDrop: () => void;
+  /** A second finger joined: the item goes back to where the drag started. */
+  onDragCancel: () => void;
 };
 
 function BuildModeSurface({ grid, active, paint, continuous, onStrokeState, gestureRef, handlers }: { grid: CentralWorldGrid; active: boolean; paint: boolean; continuous: boolean; onStrokeState:(active:boolean)=>void; gestureRef: React.RefObject<BuildGestureState>; handlers: BuildSurfaceHandlers }) {
   const painting = useRef(false);
+  const dragging = useRef(false);
   const pendingTap = useRef<{ gridX: number; gridZ: number } | null>(null);
   const lastCell = useRef("");
   const hoverCell = useRef("");
@@ -347,7 +400,19 @@ function BuildModeSurface({ grid, active, paint, continuous, onStrokeState, gest
     return handlers.onCell(gridX, gridZ, shouldPaint);
   }
 
+  function releaseCapture(event: ThreeEvent<PointerEvent>) {
+    const target = event.nativeEvent.target as HTMLElement | null;
+    if (target?.hasPointerCapture?.(event.pointerId)) target.releasePointerCapture(event.pointerId);
+  }
+
   function endPress(event: ThreeEvent<PointerEvent>) {
+    if (dragging.current) {
+      dragging.current = false;
+      lastCell.current = "";
+      handlers.onDrop();
+      releaseCapture(event);
+      return;
+    }
     onStrokeState(false);
     painting.current = false;
     lastCell.current = "";
@@ -355,18 +420,24 @@ function BuildModeSurface({ grid, active, paint, continuous, onStrokeState, gest
     pendingTap.current = null;
     const gesture = gestureRef.current;
     if (tap && gesture && gesture.travel < TAP_TRAVEL_PX && !gesture.multi) handlers.onTap(tap.gridX, tap.gridZ);
-    const target = event.nativeEvent.target as HTMLElement | null;
-    if (target?.hasPointerCapture?.(event.pointerId)) target.releasePointerCapture(event.pointerId);
+    releaseCapture(event);
   }
 
   if (!active) return null;
   return (
     <mesh
-      position={[centreX, 0.34, centreZ]}
+      position={[centreX, BUILD_SURFACE_Y, centreZ]}
       rotation={[-Math.PI / 2, 0, 0]}
       onPointerDown={(event) => {
         if (gestureRef.current?.block || event.nativeEvent.button === 2) return;
         event.stopPropagation();
+        const pressed = cellOf(event);
+        if (!paint && handlers.onGrab(pressed.gridX, pressed.gridZ)) {
+          dragging.current = true;
+          lastCell.current = `${pressed.gridX}:${pressed.gridZ}`;
+          (event.nativeEvent.target as HTMLElement | null)?.setPointerCapture?.(event.pointerId);
+          return;
+        }
         onStrokeState(true);
         painting.current = paint;
         (event.nativeEvent.target as HTMLElement | null)?.setPointerCapture?.(event.pointerId);
@@ -375,6 +446,16 @@ function BuildModeSurface({ grid, active, paint, continuous, onStrokeState, gest
         if (result === "pan" && gestureRef.current) gestureRef.current.mode = "pan";
       }}
       onPointerMove={(event) => {
+        if (dragging.current) {
+          if (gestureRef.current?.block) { dragging.current = false; lastCell.current = ""; handlers.onDragCancel(); return; }
+          event.stopPropagation();
+          const { gridX, gridZ } = cellOf(event);
+          const key = `${gridX}:${gridZ}`;
+          if (key === lastCell.current) return;
+          lastCell.current = key;
+          handlers.onDrag(gridX, gridZ);
+          return;
+        }
         if (gestureRef.current?.block) { painting.current = false; pendingTap.current = null; return; }
         if (painting.current && paint) {
           event.stopPropagation();
@@ -391,7 +472,10 @@ function BuildModeSurface({ grid, active, paint, continuous, onStrokeState, gest
         }
       }}
       onPointerUp={endPress}
-      onPointerCancel={() => { onStrokeState(false); painting.current = false; pendingTap.current = null; lastCell.current = ""; }}
+      onPointerCancel={() => {
+        if (dragging.current) { dragging.current = false; handlers.onDragCancel(); }
+        onStrokeState(false); painting.current = false; pendingTap.current = null; lastCell.current = "";
+      }}
     >
       <planeGeometry args={[width, depth]} />
       <meshBasicMaterial transparent opacity={0} depthWrite={false} />
@@ -402,7 +486,7 @@ function BuildModeSurface({ grid, active, paint, continuous, onStrokeState, gest
 /** A placed item the builder tapped: outlined, with its menu floating beside it. */
 type BuildSelection = { placement: CentralWorldPlacement; item: EconomyItem; menu: React.ReactNode };
 
-function CentralWorldScene({ night, selection, onStrokeState, homePlacement, quality, moveInput, moveInputRef, lookInputRef, spawnTarget, spawnNonce, spawnYaw, placedCustomisations, groundTiles, itemsById, buildPreview, groundPreview, editing, buildZoom, paintMode, surfaceHandlers, gestureRef, onEnterTower, onEnterHome, onActiveTarget, onToggleDrawbridge, cameraFocus, cameraYaw, cameraPitch, avatarPosRef, hubV2 = false, homeAnchors, buildRules, raceItems, raceStarts, race, raceHud, onBestLap, kart, racePaused, courts, shot, onShotDone, walking, walkCursor, walkGridCells, walkFar, eraseTarget, aimRef, justPlacedId, onWalkTap, carports, drive, carHud, carPose, rexPhase, waterAreas, boat, boatWaterAt, poseRef, mates, matePoses }: { poseRef: React.MutableRefObject<ExplorerPose>; mates: readonly WorldMate[]; matePoses: React.RefObject<Map<string, ExplorerPose>>; waterAreas: WaterAreas; boat: BoatRide | null; boatWaterAt: (x: number, z: number) => number | null; rexPhase: RexPhase; carports: CarportTarget[]; drive: DriveSession | null; carHud: React.MutableRefObject<CarHud>; carPose: React.MutableRefObject<CarPose>; onWalkTap: (gridX: number, gridZ: number) => void; justPlacedId: string | null; walking: boolean; walkCursor: { gridX: number; gridZ: number } | null; walkGridCells: number; walkFar: boolean; eraseTarget: { placement: CentralWorldPlacement; item: EconomyItem } | null; aimRef: React.MutableRefObject<number>; courts: CourtTarget[]; shot: ShotInFlight | null; onShotDone: (shot: Shot | SportShot) => void; kart: { style: KartStyle; parts: KartParts }; racePaused: boolean; raceItems: PlacedRaceItem[]; raceStarts: RaceStartTarget[]; race: RaceSession | null; raceHud: React.MutableRefObject<RaceHudState>; onBestLap: (seconds: number) => void; night: boolean; selection: BuildSelection | null; hubV2?: boolean; buildRules: CentralWorldBuildRules; homeAnchors: ReturnType<typeof getCentralWorldHomeAnchors>; onStrokeState:(active:boolean)=>void; homePlacement: CentralWorldPlacement; quality: CentralWorldQuality; moveInput: WorldMoveInput; moveInputRef: React.RefObject<WorldMoveInput>; lookInputRef: React.RefObject<WorldLookInput>; spawnTarget: [number, number, number] | null; spawnNonce: number; spawnYaw: number; placedCustomisations: CentralWorldPlacement[]; groundTiles: CentralWorldGroundTile[]; itemsById: Map<string, EconomyItem>; buildPreview: { placement: CentralWorldPlacement; item: EconomyItem; valid: boolean } | null; groundPreview: { tile: CentralWorldGroundTile; valid: boolean; cells?: {gridX:number;gridZ:number;valid:boolean}[] } | null; editing: boolean; buildZoom: number; paintMode: boolean; surfaceHandlers: BuildSurfaceHandlers; gestureRef: React.RefObject<BuildGestureState>; onEnterTower: () => void; onEnterHome: () => void; onActiveTarget: (id: string | null) => void; onToggleDrawbridge: (placementId: string) => void; cameraFocus: { gridX: number; gridZ: number }; cameraYaw: number; cameraPitch: number; avatarPosRef: React.MutableRefObject<{ x: number; z: number }> }) {
+function CentralWorldScene({ night, selection, heldMenu, groundPointRef, onStrokeState, homePlacement, quality, moveInput, moveInputRef, lookInputRef, spawnTarget, spawnNonce, spawnYaw, placedCustomisations, groundTiles, itemsById, buildPreview, groundPreview, editing, buildZoom, paintMode, surfaceHandlers, gestureRef, onEnterTower, onEnterHome, onActiveTarget, onToggleDrawbridge, cameraFocus, cameraYaw, cameraPitch, avatarPosRef, hubV2 = false, homeAnchors, buildRules, raceItems, raceStarts, race, raceHud, onBestLap, kart, racePaused, courts, shot, onShotDone, walking, walkCursor, walkGridCells, walkFar, eraseTarget, aimRef, justPlacedId, onWalkTap, carports, drive, carHud, carPose, rexPhase, waterAreas, boat, boatWaterAt, poseRef, mates, matePoses }: { poseRef: React.MutableRefObject<ExplorerPose>; mates: readonly WorldMate[]; matePoses: React.RefObject<Map<string, ExplorerPose>>; waterAreas: WaterAreas; boat: BoatRide | null; boatWaterAt: (x: number, z: number) => number | null; rexPhase: RexPhase; carports: CarportTarget[]; drive: DriveSession | null; carHud: React.MutableRefObject<CarHud>; carPose: React.MutableRefObject<CarPose>; onWalkTap: (gridX: number, gridZ: number) => void; justPlacedId: string | null; walking: boolean; walkCursor: { gridX: number; gridZ: number } | null; walkGridCells: number; walkFar: boolean; eraseTarget: { placement: CentralWorldPlacement; item: EconomyItem } | null; aimRef: React.MutableRefObject<number>; courts: CourtTarget[]; shot: ShotInFlight | null; onShotDone: (shot: Shot | SportShot) => void; kart: { style: KartStyle; parts: KartParts }; racePaused: boolean; raceItems: PlacedRaceItem[]; raceStarts: RaceStartTarget[]; race: RaceSession | null; raceHud: React.MutableRefObject<RaceHudState>; onBestLap: (seconds: number) => void; night: boolean; selection: BuildSelection | null; heldMenu: React.ReactNode; groundPointRef: React.MutableRefObject<GroundPoint | null>; hubV2?: boolean; buildRules: CentralWorldBuildRules; homeAnchors: ReturnType<typeof getCentralWorldHomeAnchors>; onStrokeState:(active:boolean)=>void; homePlacement: CentralWorldPlacement; quality: CentralWorldQuality; moveInput: WorldMoveInput; moveInputRef: React.RefObject<WorldMoveInput>; lookInputRef: React.RefObject<WorldLookInput>; spawnTarget: [number, number, number] | null; spawnNonce: number; spawnYaw: number; placedCustomisations: CentralWorldPlacement[]; groundTiles: CentralWorldGroundTile[]; itemsById: Map<string, EconomyItem>; buildPreview: { placement: CentralWorldPlacement; item: EconomyItem; valid: boolean } | null; groundPreview: { tile: CentralWorldGroundTile; valid: boolean; cells?: {gridX:number;gridZ:number;valid:boolean}[] } | null; editing: boolean; buildZoom: number; paintMode: boolean; surfaceHandlers: BuildSurfaceHandlers; gestureRef: React.RefObject<BuildGestureState>; onEnterTower: () => void; onEnterHome: () => void; onActiveTarget: (id: string | null) => void; onToggleDrawbridge: (placementId: string) => void; cameraFocus: { gridX: number; gridZ: number }; cameraYaw: number; cameraPitch: number; avatarPosRef: React.MutableRefObject<{ x: number; z: number }> }) {
   // Where placed items react to: the explorer on foot, or their car or boat while driving (the car wash, the servo).
   const reactorRef = useRef({ x: 0, z: 0 });
   useFrame(() => {
@@ -543,7 +627,7 @@ function CentralWorldScene({ night, selection, onStrokeState, homePlacement, qua
         buildPreview={buildPreview}
         groundPreview={groundPreview}
         editing={editing}
-        editCursor={walkCursor ?? focusCell}
+        editCursor={walkCursor ?? (buildPreview ? { gridX: buildPreview.placement.gridX, gridZ: buildPreview.placement.gridZ } : focusCell)}
         buildGridCells={walkCursor ? walkGridCells : 16}
         justPlacedId={justPlacedId}
         onEnterTower={onEnterTower}
@@ -593,11 +677,13 @@ function CentralWorldScene({ night, selection, onStrokeState, homePlacement, qua
       {drive && driveCourse ? <CarDriver key={drive.nonce} start={drive.start} style={drive.style} colour={drive.colour} course={driveCourse} world={carWorld} moveInputRef={moveInputRef} hudRef={carHud} poseRef={carPose} night={night} lights={drive.lights} /> : null}
       {race && raceCourse && raceStart ? <RaceKartDriver key={race.nonce} course={raceCourse} start={raceStart} world={kartWorld} moveInputRef={moveInputRef} hud={raceHud} kart={kart} paused={racePaused} night={night} onBestLap={onBestLap} /> : null}
       <BuildModeCamera active={frozen} cursor={cameraFocus} zoom={buildZoom} yaw={cameraYaw} pitch={cameraPitch} />
+      {frozen ? <GroundPointer grid={buildRules.grid} pointRef={groundPointRef} /> : null}
       <BuildModeSurface grid={buildRules.grid} active={frozen} paint={paintMode} onStrokeState={onStrokeState} continuous={!buildPreview || CONNECTED_BOUNDARY_KEYS.has(String(buildPreview.item.metadata.worldAssetKey))} gestureRef={gestureRef} handlers={surfaceHandlers} />
       {selection ? <>
         <BuildFootprint placement={selection.placement} item={selection.item} tone="selected" />
-        <Html position={placementCentre(selection.placement, selection.item)} zIndexRange={[37, 37]}>{selection.menu}</Html>
+        <Html position={nearSideOf(selection.placement, selection.item, cameraYaw, buildRules.grid.cellSize)} zIndexRange={[37, 37]}>{selection.menu}</Html>
       </> : null}
+      {heldMenu && buildPreview ? <Html position={nearSideOf(buildPreview.placement, buildPreview.item, cameraYaw, buildRules.grid.cellSize)} zIndexRange={[37, 37]}>{heldMenu}</Html> : null}
       {walking ? <WalkTapSurface cellSize={buildRules.grid.cellSize} onTap={onWalkTap} /> : null}
       {eraseTarget ? <BuildFootprint placement={eraseTarget.placement} item={eraseTarget.item} tone="blocked" /> : null}
       {hubV2 && !frozen ? <HubWadingRipples positionRef={avatarPosRef} /> : null}
@@ -790,6 +876,7 @@ export default function CentralWorld() {
   const [itemsById, setItemsById] = useState<Map<string, EconomyItem>>(() => new Map([...CENTRAL_WORLD_CUSTOMISATION_CATALOG, CENTRAL_WORLD_HOME_ITEM, ...CENTRAL_WORLD_STARTER_SCENERY].map((item) => [item.item_key, item])));
   const [ownedItemKeys, setOwnedItemKeys] = useState<Set<string>>(() => new Set());
   const [groundTiles, setGroundTiles] = useState<CentralWorldGroundTile[]>(() => readCentralWorldGroundTiles(placementScope));
+  const pathSquares = useMemo(() => pathCells(groundTiles), [groundTiles]);
   const [buildPlacement, setBuildPlacement] = useState<CentralWorldPlacement | null>(null);
 
   // The learner's world lives on their account: load it here (so it follows them
@@ -1038,16 +1125,22 @@ export default function CentralWorld() {
   // Whether an item is in hand, mirrored to a ref so stable handlers can branch
   // without re-binding every render.
   const heldRef = useRef(false);
-  // The held item sits in the middle of the view, so moving the view moves it.
+  // The held item being dragged: where it started (a second finger puts it back) and where the finger holds it.
+  const heldDrag = useRef<{ from: CentralWorldPlacement; offset: BuildCell } | null>(null);
+  // Placements the kid has turned by hand keep their turn instead of facing the path.
+  const turnedByHand = useRef(new Set<string>());
+  // From above: the ground square under a point on the screen, and a card being dragged out of the bar.
+  const groundPoint = useRef<GroundPoint | null>(null);
+  const cardDrag = useRef<{ pointerId: number; entry: string; x: number; y: number; live: boolean } | null>(null);
+  const cardDragActions = useRef<CardDragActions>({ start: () => {}, move: () => {}, drop: () => {}, cancel: () => {} });
+  // A drag that has just ended must not also count as a tap on the card (when it ended).
+  const cardDragEndedAt = useRef(-Infinity);
+  // Moving the view leaves the held item where it is: a finger on the item drags it instead.
   const focusRef = useRef(cameraFocus);
   useEffect(() => { focusRef.current = cameraFocus; }, [cameraFocus]);
   const moveFocus = useCallback((next: { gridX: number; gridZ: number }) => {
     focusRef.current = next;
     setCameraFocus(next);
-    if (!heldRef.current) return;
-    const cell = { gridX: Math.round(next.gridX), gridZ: Math.round(next.gridZ) };
-    setEditCursor(cell);
-    setBuildPlacement((held) => (held && (held.gridX !== cell.gridX || held.gridZ !== cell.gridZ) ? { ...held, ...cell } : held));
   }, []);
   // Drag the ground and it follows your finger: turn screen pixels into grid
   // cells along the camera's current heading.
@@ -1327,7 +1420,8 @@ export default function CentralWorld() {
   const [selectedPlacementId, setSelectedPlacementId] = useState<string | null>(null);
   const selectedPlacement = editorOpen && !buildPlacement && selectedPlacementId ? placedCustomisations.find((placement) => placement.placementId === selectedPlacementId) ?? null : null;
   const selectedItem = selectedPlacement ? itemsById.get(selectedPlacement.itemId) ?? null : null;
-  const [buildNotice, setBuildNotice] = useState<string | null>(null);
+  // A line for the hint bar that outranks the usual one: why something won't go, or that it's built.
+  const [buildNotice, setBuildNotice] = useState<WalkBuildHint | null>(null);
   const groundPreview: { tile: CentralWorldGroundTile; valid: boolean; cells?: {gridX:number;gridZ:number;valid:boolean}[] } | null = (editorOpen || walking) && (isGroundTool || isEraseTool) ? {
     cells: isGroundTool && editTool === "water" ? waterBrushCells(editCursor.gridX, editCursor.gridZ, waterBrushWidth).map(cell => ({...cell, valid: validateCentralWorldGroundCell(cell.gridX, cell.gridZ, placedCustomisations, "water", buildRules)})) : undefined,
     tile: { ...editCursor, tileType: isGroundTool ? editTool : groundTiles.find((tile) => tile.gridX === editCursor.gridX && tile.gridZ === editCursor.gridZ)?.tileType ?? "stone" },
@@ -1335,9 +1429,10 @@ export default function CentralWorld() {
   } : null;
   const ownedWorldItems = useMemo(() => Array.from(ownedItemKeys)
     .map((itemKey) => itemsById.get(itemKey))
-    // Only items with a model to put down: not cars, boats, kits or the Tower Shield.
-    .filter((item): item is EconomyItem => Boolean(item && isPlaceableWorldItem(item)))
-    .sort((a, b) => a.sort_order - b.sort_order), [itemsById, ownedItemKeys]);
+    // Only items with a model to put down: not cars, boats, kits or the Tower Shield. Real owners keep
+    // retired items; the demo owns everything, so it leaves out what's no longer sold.
+    .filter((item): item is EconomyItem => Boolean(item && isPlaceableWorldItem(item) && !(preview && RETIRED_FROM_SALE.has(String(item.metadata.worldAssetKey)))))
+    .sort((a, b) => a.sort_order - b.sort_order), [itemsById, ownedItemKeys, preview]);
 
   // The walk-build hotbar: free scenery the learner's kits allow, their owned items, and ground brushes.
   const sceneryByKey = useMemo(() => new Map(CENTRAL_WORLD_STARTER_SCENERY.map((item) => [item.item_key, item])), []);
@@ -1452,7 +1547,12 @@ export default function CentralWorld() {
 
 
   const rotateHeld = useCallback(() => {
-    setBuildPlacement((current) => (current ? { ...current, rotation: ((current.rotation + 90) % 360) as CentralWorldPlacement["rotation"] } : current));
+    setBuildNotice(null);
+    setBuildPlacement((current) => {
+      if (!current) return current;
+      if (current.placementId) turnedByHand.current.add(current.placementId);
+      return { ...current, rotation: ((current.rotation + 90) % 360) as CentralWorldPlacement["rotation"] };
+    });
   }, [setBuildPlacement]);
 
   // Laptop keys while building. Arrows / WASD move the held item, or the view
@@ -1521,7 +1621,7 @@ export default function CentralWorld() {
 
   // ---- Building: on foot, or planning from above, with the same bar ----
   function rememberPick(entry: HotbarEntry) {
-    const next = rememberHotbarEntry(hotbar, entry);
+    const next = rememberHotbarEntry(hotbar, entry, walkSlots.map((slot) => slot.entry));
     setHotbar(next);
     writeHotbar(placementScope, next);
   }
@@ -1535,7 +1635,7 @@ export default function CentralWorld() {
   function speakPick(item: EconomyItem) {
     const line = CONNECTED_BOUNDARY_KEYS.has(String(item.metadata.worldAssetKey));
     void speak(editorOpen
-      ? line ? `${item.name}. Drag along the ground to build a line.` : `${item.name}. Drag the ground to move it, then press Place.`
+      ? line ? `${item.name}. Drag along the ground to build a line.` : `${item.name}. Put your finger on it and drag it where you want, then let go.`
       : line ? `${item.name}. Press Place at each step and it joins up as you walk.` : `${item.name}. Walk to where it should go, then press Place.`, undefined, "manual", { rate: 0.9 });
   }
   function stopBrush() {
@@ -1554,11 +1654,11 @@ export default function CentralWorld() {
     return cell ? { ...placement, ...cell } : null;
   }
 
-  function startWalkBuild() {
-    setSelectedPlacementId(null);
+  /** BUILD opens the view from above, where things are dragged into place; Walk builds on foot. */
+  function startBuilding() {
     setBuildNotice(null);
     setWalkBuild(true);
-    void speak("Build. Pick something from the bar, walk to where it should go, then press Place.", undefined, "manual", { rate: 0.9 });
+    planFromWalk();
   }
   function stopWalkBuild() {
     stopBrush();
@@ -1584,7 +1684,7 @@ export default function CentralWorld() {
     setBuildView("normal");
     setMenuOpen(false);
     setEditorOpen(true);
-    void speak("Plan view. Drag the ground to look around. Tap something you've built to move or turn it. Press Walk to build on foot again.", undefined, "manual", { rate: 0.9 });
+    void speak("Build. Drag a picture from the bar onto your world. Drag the ground to look around. Tap something you've built to move or turn it. Walk lets you build on foot.", undefined, "manual", { rate: 0.9 });
   }
   // Back to walking with whatever is in hand, standing just behind it.
   function walkFromPlanner() {
@@ -1608,16 +1708,17 @@ export default function CentralWorld() {
     setPickerOpen(false);
     choose();
   }
-  function holdItem(item: EconomyItem) {
+  /** Takes an item in hand: in the middle of the view (or at `startAt`, where a dragged card is), or in front of the explorer. */
+  function holdItem(item: EconomyItem, startAt?: BuildCell) {
     buildSounds.pick();
     const size = itemGroundSize(item);
-    const start = editorOpen ? focusCell() : facingCell(size);
+    const start = startAt ?? (editorOpen ? focusCell() : facingCell(size));
     // Start where it fits (lines start right there, since they're laid square by square).
     const draft: CentralWorldPlacement = { placementId: newWorldPlacementId(item.item_key), itemId: item.item_key, ...start, rotation: 0 };
     const fitted = CONNECTED_BOUNDARY_KEYS.has(String(item.metadata.worldAssetKey)) ? null : fitNear(draft, item, editorOpen ? PLAN_FIT_REACH : walkFitReach(size), placedCustomisations);
     const at = fitted ? { gridX: fitted.gridX, gridZ: fitted.gridZ } : start;
     if (sceneryByKey.has(item.item_key)) chooseSceneryItem(item, at);
-    else chooseInventoryItem(item, at);
+    else chooseInventoryItem(item, at, !startAt);
   }
   function holdBrush(tool: WorldEditTool) {
     chooseEditTool(tool, true);
@@ -1666,7 +1767,11 @@ export default function CentralWorld() {
   function walkTap(gridX: number, gridZ: number) {
     const foot = avatarCell();
     if (Math.max(Math.abs(gridX - foot.gridX), Math.abs(gridZ - foot.gridZ)) > WALK_TAP_REACH) {
-      if (buildPlacement || isGroundTool || isEraseTool) { buildSounds.blocked(); void speak("Walk closer to build there.", undefined, "manual", { rate: 0.9 }); }
+      if (buildPlacement || isGroundTool || isEraseTool) {
+        buildSounds.blocked();
+        setBuildNotice({ text: "Too far away · walk closer to build there", tone: "bad" });
+        void speak("Walk closer to build there.", undefined, "manual", { rate: 0.9 });
+      }
       return;
     }
     if (buildPlacement && buildItem) { placeOrSlide({ ...buildPlacement, gridX, gridZ }); return; }
@@ -1729,7 +1834,7 @@ export default function CentralWorld() {
     setBuildPlacement((current) => (current ? { ...current, tint } : current));
   }
 
-  function chooseInventoryItem(item: EconomyItem, at: { gridX: number; gridZ: number }) {
+  function chooseInventoryItem(item: EconomyItem, at: { gridX: number; gridZ: number }, bringViewToIt = true) {
     stopBrush();
     rememberPick(item.item_key);
     setSelectedSceneryItemKey(null);
@@ -1737,9 +1842,10 @@ export default function CentralWorld() {
     setSelectedPlacementId(null);
     setBuildNotice(null);
     const held = selectCentralWorldInventoryPlacement(item, placedCustomisations, at);
-    setBuildPlacement(held);
-    // An item already in the world is picked up where it stands; bring the view to it.
-    moveFocus({ gridX: held.gridX, gridZ: held.gridZ });
+    const alreadyPlaced = placedCustomisations.some((placement) => placement.placementId === held.placementId);
+    // A new building turns to the nearest path; one already in the world is picked up where it stands.
+    setBuildPlacement(alreadyPlaced ? held : heldAt(held, item, { gridX: held.gridX, gridZ: held.gridZ }));
+    if (alreadyPlaced && bringViewToIt) moveFocus({ gridX: held.gridX, gridZ: held.gridZ });
     liftViewForPlacing();
     if (isTrainAsset(item.metadata.worldAssetKey)) void speak(`${item.name}. Move it onto an empty railway track, then press Place. The train follows the track direction.`, undefined, "manual", { rate: 0.9 });
     else speakPick(item);
@@ -1766,6 +1872,7 @@ export default function CentralWorld() {
     setBuildNotice(null);
     if (!hit || (hubV2 && hit.itemId === CENTRAL_WORLD_HOME_KEY)) { setSelectedPlacementId(null); return; }
     setSelectedPlacementId(hit.placementId ?? null);
+    showWithMenu(hit);
     void speak(`${itemsById.get(hit.itemId)?.name ?? "Item"}. Move it, turn it or put it away.`, undefined, "manual", { rate: 0.9 });
   }
 
@@ -1778,7 +1885,7 @@ export default function CentralWorld() {
     setEditCursor({ gridX: hit.gridX, gridZ: hit.gridZ });
     moveFocus({ gridX: hit.gridX, gridZ: hit.gridZ });
     liftViewForPlacing();
-    void speak(`${itemsById.get(hit.itemId)?.name ?? "Item"} picked up. Drag the ground to move it, then press Place.`, undefined, "manual", { rate: 0.9 });
+    void speak(`${itemsById.get(hit.itemId)?.name ?? "Item"} picked up. Drag it where you want and let go, or tap a clear spot.`, undefined, "manual", { rate: 0.9 });
   }
 
   function savePlacements(next: CentralWorldPlacement[]) {
@@ -1793,11 +1900,12 @@ export default function CentralWorld() {
     const problem = centralWorldPlacementProblem(turned, item, others, itemsById, groundTiles, buildRules);
     if (problem) {
       const text = `There isn't room to turn it here. ${PLACEMENT_PROBLEM_TEXT[problem]}`;
-      setBuildNotice(text);
+      setBuildNotice({ text, tone: "bad" });
       void speak(text, undefined, "manual", { rate: 0.9 });
       return;
     }
     setBuildNotice(null);
+    if (placement.placementId) turnedByHand.current.add(placement.placementId);
     savePlacements(placedCustomisations.map((other) => (other === placement ? turned : other)));
   }
 
@@ -1815,7 +1923,7 @@ export default function CentralWorld() {
     setEditCursor({ gridX: homePlacement.gridX, gridZ: homePlacement.gridZ });
     setCameraFocus({ gridX: homePlacement.gridX, gridZ: homePlacement.gridZ });
     setMenuOpen(false);
-    void speak("Move My Home. Drag the ground to move your house, or tap a clear space. Turn rotates the house. Green means the house and doorway fit. Place saves it. Cancel keeps your home where it was. Existing paths stay where they are; use Ground and Erase to redesign them.", undefined, "manual", { rate: 0.9 });
+    void speak("Move My Home. Drag your house where you want it, or tap a clear space. Turn rotates the house. Green means the house and doorway fit. Place saves it. Cancel keeps your home where it was. Existing paths stay where they are; use Ground and Erase to redesign them.", undefined, "manual", { rate: 0.9 });
   }
 
   function commitHomePlacement(candidate: CentralWorldPlacement) {
@@ -1851,6 +1959,7 @@ export default function CentralWorld() {
   /** Puts the held item down at `placement` (already checked to fit). */
   function commitPlacement(placement: CentralWorldPlacement) {
     if (!buildItem) return;
+    setBuildNotice(null);
     if (placement.itemId === CENTRAL_WORLD_HOME_KEY) { commitHomePlacement(placement); return; }
     recordWorldEdit();
     const next = [...placementsWithoutBuildItem, placement];
@@ -1868,7 +1977,6 @@ export default function CentralWorld() {
       const following = { ...placement, placementId: newWorldPlacementId(placement.itemId) };
       const nextSpot = editorOpen ? fitNear(following, buildItem, SLIDE_REACH, next) : null;
       setBuildPlacement(nextSpot ?? following);
-      if (nextSpot) moveFocus({ gridX: nextSpot.gridX, gridZ: nextSpot.gridZ });
     } else {
       setBuildPlacement(null); setSelectedInventoryItemKey(null); setSelectedSceneryItemKey(null); setEditTool("move");
     }
@@ -1960,21 +2068,147 @@ export default function CentralWorld() {
     return "pan";
   }
 
-  // A tap (a press that didn't travel). Holding something: tap the item to place
-  // it, or tap somewhere else and the view glides there, carrying the item.
+  // A tap (a press that didn't travel). Holding something: tap another spot and it
+  // jumps there (taps on the item itself are its grab, which places it).
   // Nothing held: tap a placed item to pick it.
   function tapBuildCell(gridX: number, gridZ: number) {
     if (buildPlacement && buildItem) {
-      if (!placementOccupiesCell(buildPlacement, buildItem, gridX, gridZ)) { moveFocus({ gridX, gridZ }); return; }
-      placeOrSlide();
+      setBuildNotice(null);
+      setBuildPlacement(heldAt(buildPlacement, buildItem, { gridX, gridZ }));
       return;
     }
     if (editorOpen && isMoveTool) selectPlacedAt(gridX, gridZ);
   }
+
+  // ---- Dragging a card out of the bar onto the world (from above) ----
+  function pressSlot(entry: HotbarEntry, event: React.PointerEvent<HTMLButtonElement>) {
+    if (!editorOpen || event.button !== 0 || hotbarToolOf(entry) || !hotbarItem(entry)) return;
+    cardDrag.current = { pointerId: event.pointerId, entry, x: event.clientX, y: event.clientY, live: false };
+  }
+  function pickSlot(entry: HotbarEntry) {
+    if (performance.now() - cardDragEndedAt.current < 500) return;
+    pickHotbar(entry);
+  }
+  useEffect(() => {
+    cardDragActions.current = {
+      start: (entry, cell) => {
+        const item = hotbarItem(entry);
+        if (!item) return;
+        setSelectedPlacementId(null);
+        holdItem(item, cell);
+      },
+      move: (cell) => {
+        if (!buildItem) return;
+        setEditCursor(cell);
+        setBuildPlacement((held) => (held ? heldAt(held, buildItem, cell) : held));
+      },
+      drop: () => putDownHeld(),
+      cancel: () => chooseEditTool("move", true),
+    };
+  });
+  useEffect(() => {
+    if (!editorOpen) return;
+    const under = (event: PointerEvent) => groundPoint.current?.(event.clientX, event.clientY) ?? null;
+    const move = (event: PointerEvent) => {
+      const drag = cardDrag.current;
+      if (!drag || drag.pointerId !== event.pointerId) return;
+      const cell = under(event);
+      if (!cell) return;
+      if (drag.live) { cardDragActions.current.move(cell); return; }
+      if (Math.hypot(event.clientX - drag.x, event.clientY - drag.y) < CARD_DRAG_START_PX) return;
+      drag.live = true;
+      cardDragActions.current.start(drag.entry, cell);
+    };
+    const end = (event: PointerEvent) => {
+      const drag = cardDrag.current;
+      if (!drag || drag.pointerId !== event.pointerId) return;
+      cardDrag.current = null;
+      if (!drag.live) return;
+      // Touches stay with the card they started on, so look at what's under the finger instead.
+      const backOnTheBar = event.type === "pointercancel" || document.elementFromPoint(event.clientX, event.clientY)?.closest(".walkBuild :is(.walkBuildBar, .walkBuildTools, .walkBuildHint)");
+      cardDragEndedAt.current = performance.now();
+      if (backOnTheBar) cardDragActions.current.cancel();
+      else cardDragActions.current.drop();
+    };
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", end);
+    window.addEventListener("pointercancel", end);
+    return () => {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", end);
+      window.removeEventListener("pointercancel", end);
+      cardDrag.current = null;
+    };
+  }, [editorOpen]);
+
+  /** Glides the view so a picked item sits a little above the middle, with room for its menu below. */
+  function showWithMenu(placement: CentralWorldPlacement) {
+    const { yaw } = viewRef.current;
+    moveFocus({ gridX: placement.gridX + Math.sin(yaw) * MENU_ROOM_SQUARES, gridZ: placement.gridZ + Math.cos(yaw) * MENU_ROOM_SQUARES });
+  }
+
+  // ---- Dragging the held item with a finger (or the mouse) ----
+  // Where the held item goes for a square: buildings turn to the nearest path and slide up to it,
+  // unless the kid has turned this one themselves.
+  function heldAt(held: CentralWorldPlacement, item: EconomyItem, cell: BuildCell): CentralWorldPlacement {
+    const moved = { ...held, ...cell };
+    if (!facesThePath(item) || (held.placementId && turnedByHand.current.has(held.placementId))) return moved;
+    const facing = faceThePath(item, cell, pathSquares, (placement) => fitsAt({ ...moved, ...placement }, item, placementsWithoutBuildItem));
+    return facing ? { ...moved, ...facing } : moved;
+  }
+  function grabHeld(gridX: number, gridZ: number) {
+    if (!editorOpen || !buildPlacement || !buildItem || heldLaysLine) return false;
+    // Small things are hard to hit, so a press a square away still picks them up.
+    const onIt = placementGroundCells(buildPlacement, buildItem).some((cell) => Math.max(Math.abs(cell.gridX - gridX), Math.abs(cell.gridZ - gridZ)) <= GRAB_MARGIN);
+    if (!onIt) return false;
+    heldDrag.current = { from: buildPlacement, offset: { gridX: buildPlacement.gridX - gridX, gridZ: buildPlacement.gridZ - gridZ } };
+    setBuildNotice(null);
+    return true;
+  }
+  function dragHeld(gridX: number, gridZ: number) {
+    const drag = heldDrag.current;
+    if (!drag || !buildItem) return;
+    const cell = { gridX: gridX + drag.offset.gridX, gridZ: gridZ + drag.offset.gridZ };
+    setEditCursor(cell);
+    setBuildPlacement((held) => (held ? heldAt(held, buildItem, cell) : held));
+  }
+  /** Letting go of the held item (or tapping it) puts it down. */
+  function dropHeld() {
+    if (!heldDrag.current) return;
+    heldDrag.current = null;
+    putDownHeld();
+  }
+  function cancelHeldDrag() {
+    const drag = heldDrag.current;
+    heldDrag.current = null;
+    if (drag) setBuildPlacement(drag.from);
+  }
+  /** Puts the held item down exactly where it is. If it doesn't fit, it stays in hand and says why. */
+  function putDownHeld() {
+    const placement = buildPlacement;
+    if (!placement || !buildItem) return;
+    const problem = centralWorldPlacementProblem(placement, buildItem, placementsWithoutBuildItem, itemsById, groundTiles, buildRules);
+    if (problem) {
+      buildSounds.blocked();
+      setBuildNotice({ text: PLACEMENT_PROBLEM_TEXT[problem], tone: "bad" });
+      void speak(PLACEMENT_PROBLEM_TEXT[problem], undefined, "manual", { rate: 0.9 });
+      return;
+    }
+    const another = Boolean(selectedSceneryItemKey);
+    const name = buildItem.name;
+    const moved = placedCustomisations.some((other) => other.placementId === placement.placementId);
+    commitPlacement(placement);
+    if (!editorOpen || placement.itemId === CENTRAL_WORLD_HOME_KEY) return;
+    // Free scenery hands over the next one; something placed once shows its Turn, Move and Put away for a quick fix.
+    setBuildNotice({ text: another ? `${name} built! Drag the next one, or tap the cross when you're done` : `${name} ${moved ? "moved" : "built"}! Move it, turn it or put it away`, tone: "ok" });
+    if (another || !placement.placementId) return;
+    setSelectedPlacementId(placement.placementId);
+    showWithMenu(placement);
+  }
   // Mouse hover: the held item (or the paint brush) previews where a click lands.
   function hoverAt(gridX: number, gridZ: number) {
     if (!editorOpen) return;
-    if (buildPlacement) setBuildPlacement({ ...buildPlacement, gridX, gridZ });
+    if (buildPlacement && buildItem) setBuildPlacement(heldAt(buildPlacement, buildItem, { gridX, gridZ }));
     else if (isGroundTool || isEraseTool) setEditCursor({ gridX, gridZ });
   }
   // A second finger arriving means a pinch, not a tap: take back whatever the
@@ -1992,7 +2226,7 @@ export default function CentralWorld() {
     }
     setStrokeActive(false);
   }
-  const surfaceHandlers: BuildSurfaceHandlers = { onCell: selectBuildCell, onTap: tapBuildCell, onHover: hoverAt };
+  const surfaceHandlers: BuildSurfaceHandlers = { onCell: selectBuildCell, onTap: tapBuildCell, onHover: hoverAt, onGrab: grabHeld, onDrag: dragHeld, onDrop: dropHeld, onDragCancel: cancelHeldDrag };
   const gestureRef = useBuildGestures(canvasWrapRef, editorOpen, {
     // One finger is busy painting, so two fingers move around; otherwise they tilt.
     twoFingerSlide: paintMode ? "pan" : "tilt",
@@ -2172,7 +2406,9 @@ export default function CentralWorld() {
         <RaceKitWorldContext.Provider value={raceKitWorld}>
         <BasketballScoreContext.Provider value={hoopScore}>
         <CarWorldContext.Provider value={carWorld}>
-        <CentralWorldScene night={night} selection={selectedPlacement && selectedItem ? { placement: selectedPlacement, item: selectedItem, menu: (
+        <CentralWorldScene night={night} groundPointRef={groundPoint} heldMenu={editorOpen && buildPreview && !pickerOpen ? (
+          <HeldItemButtons name={buildPreview.item.name} fits={buildPreview.valid} laysLine={heldLaysLine} onPlace={() => putDownHeld()} onTurn={rotateHeld} onCancel={() => chooseEditTool("move", true)} />
+        ) : null} selection={selectedPlacement && selectedItem ? { placement: selectedPlacement, item: selectedItem, menu: (
           <div className="worldEditPicked" onPointerDown={(event) => event.stopPropagation()} onPointerUp={(event) => event.stopPropagation()}>
             <b>{selectedItem.name}</b>
             {visiting ? null : <PremiumHomeUpgradeRows assetKey={selectedItem.metadata.worldAssetKey} ownedItemKeys={ownedItemKeys} upgrading={upgradingHome} onUpgrade={upgradeHome} />}
@@ -2194,7 +2430,7 @@ export default function CentralWorld() {
       {visiting && friendWorld && !editorOpen && !race && !drive && !boat ? <VisitBanner name={friendWorld.name} canBuild={friendWorld.canBuild} onGoHome={goHome} /> : null}
       {friendsOpen && !visiting ? <FriendsPanel studentId={student?.studentId ?? null} demo={preview} online={onlineFriends} onKnock={(friend) => { setFriendsOpen(false); setKnockingFriend(friend); }} onChallenge={(friend) => { setFriendsOpen(false); setBattlesOpen({ friendId: friend.studentId }); }} onOpenFriend={(friend) => router.push(friendPageHref(friend.studentId, preview))} onClose={() => setFriendsOpen(false)} /> : null}
       {knockingFriend ? <KnockDoor friend={knockingFriend} studentId={studentId} demo={preview} onIn={() => { setKnockingFriend(null); router.push(visitHref(knockingFriend.studentId, preview)); }} onClose={() => setKnockingFriend(null)} /> : null}
-      {!visiting && host.knocks[0] ? <KnockToast guest={host.knocks[0]} buildingEnabled={host.buildingEnabled} busy={hostBusy} onAnswer={(answer) => answerDoor(host.knocks[0], answer)} /> : null}
+      {!visiting && host.knocks[0] ? <KnockToast key={host.knocks[0].visitId} guest={host.knocks[0]} buildingEnabled={host.buildingEnabled} busy={hostBusy} waiting={walkBuild} onAnswer={(answer) => answerDoor(host.knocks[0], answer)} /> : null}
       {!visiting && host.visitors.length && !editorOpen ? <VisitorsCard visitors={host.visitors} buildingEnabled={host.buildingEnabled} busy={hostBusy} onSetBuild={(guest, canBuild) => hostAct(() => setVisitBuild(studentId, preview, guest.visitId, canBuild))} onSendHome={(guest) => hostAct(() => endVisit(studentId, preview, guest.visitId))} /> : null}
       {visitOver ? <VisitOverCard message={visitOver} onGoHome={goHome} /> : null}
       {friendRequest && !friendsOpen && !battlesOpen && !battleInvite && !visiting && !host.knocks.length && !walkBuild ? <FriendRequestToast friend={friendRequest} busy={answeringRequest} onYes={() => answerRequest(friendRequest, true)} onLater={() => setDismissedRequests((list) => [...list, friendRequest.friendshipId])} /> : null}
@@ -2202,7 +2438,7 @@ export default function CentralWorld() {
       {battleInvite && !battlesOpen && !visiting && !host.knocks.length && !walkBuild ? <BattleInviteToast invite={battleInvite} onOpen={() => { setBattleInvite(null); setBattlesOpen({}); }} onDismiss={() => setBattleInvite(null)} /> : null}
       {!visiting && visitorChanges[0] && !host.visitors.length && !host.knocks.length && !editorOpen && !race && !drive && !boat ? <VisitorChangesCard change={visitorChanges[0]} busy={resolvingChange} onKeep={() => void resolveChange(false)} onUndo={() => void resolveChange(true)} /> : null}
       {!editorOpen && !race && !drive && !boat && hubV2 && !visiting ? <RexHud rex={rex} level={rexLevelFrom(lessonRoute, student?.yearLevel)} /> : null}
-      {!editorOpen && !race && !drive && !boat ? <WorldHUD context="central" preview={preview} accent="#efbd61" hideStreakReminder={visiting || walkBuild} primaryAction={walkBuild || !canBuildHere ? undefined : { label: "BUILD", icon: "edit", onClick: startWalkBuild }} contextAction={hasAvailableAction && !walkBuild ? (activeTargetId === CENTRAL_WORLD_ANCHORS.myHomeEntrance ? { label: "ENTER MY HOME", icon: "home", onClick: runActiveAction } : nearRaceStart ? { label: "RACE", icon: "flag", onClick: runActiveAction } : nearCourt ? { label: nearCourt.kind === "basketball" ? "SHOOT" : SPORT_ACTION[nearCourt.kind], icon: "ball", onClick: runActiveAction } : nearCarport ? { label: "DRIVE", icon: "car", onClick: runActiveAction } : activeTargetId === CENTRAL_WORLD_ANCHORS.towerMainEntrance ? { label: "ENTER TOWER", icon: "door", onClick: runActiveAction } : { label: "BOAT", icon: "car", onClick: runActiveAction }) : undefined} navActions={[
+      {!editorOpen && !race && !drive && !boat ? <WorldHUD context="central" preview={preview} accent="#efbd61" hideStreakReminder={visiting || walkBuild} primaryAction={walkBuild || !canBuildHere ? undefined : { label: "BUILD", icon: "edit", onClick: startBuilding }} contextAction={hasAvailableAction && !walkBuild ? (activeTargetId === CENTRAL_WORLD_ANCHORS.myHomeEntrance ? { label: "ENTER MY HOME", icon: "home", onClick: runActiveAction } : nearRaceStart ? { label: "RACE", icon: "flag", onClick: runActiveAction } : nearCourt ? { label: nearCourt.kind === "basketball" ? "SHOOT" : SPORT_ACTION[nearCourt.kind], icon: "ball", onClick: runActiveAction } : nearCarport ? { label: "DRIVE", icon: "car", onClick: runActiveAction } : activeTargetId === CENTRAL_WORLD_ANCHORS.towerMainEntrance ? { label: "ENTER TOWER", icon: "door", onClick: runActiveAction } : { label: "BOAT", icon: "car", onClick: runActiveAction }) : undefined} navActions={[
         { key: "home", label: "Home", icon: <Home size={15} />, onClick: () => teleport(homeAnchors.exit, homeAnchors.rotationY) },
         { key: "tower", label: "Tower", icon: <Castle size={15} />, onClick: () => teleport(CENTRAL_WORLD_CONFIG.towerPlaza) },
         ...(hubV2 ? [{ key: "night", label: night ? "Day" : "Night", icon: night ? <Sun size={15} /> : <Moon size={15} />, onClick: toggleNight }] : []),
@@ -2232,7 +2468,8 @@ export default function CentralWorld() {
         const isHome = buildPlacement?.itemId === CENTRAL_WORLD_HOME_KEY;
         const tintable = buildPreview && (buildItem?.metadata.marketplaceCategory === "world_basic" || isVillageBuilding(buildItem?.metadata.worldAssetKey) || isRealmBuilding(buildItem?.metadata.worldAssetKey));
         const styled = buildPreview && isVillageBuilding(buildItem?.metadata.worldAssetKey) && buildItem?.metadata.worldAssetKey !== "village_apartments";
-        const canPutAway = Boolean(buildPreview && selectedInventoryItemKey && !isHome);
+        // From above, the cross by the item lets it go and Put away lives in a built item's own menu.
+        const canPutAway = Boolean(!editorOpen && buildPreview && selectedInventoryItemKey && !isHome);
         const waterBrush = isGroundTool && editTool === "water";
         // Colour, style, put away, or the water brush size: a row over the build buttons.
         const extras = tintable || styled || canPutAway || waterBrush ? (
@@ -2258,7 +2495,7 @@ export default function CentralWorld() {
         ) : null;
         const tap = touchFirst ? "tap" : "click";
         const hint: WalkBuildHint = buildNotice
-          ? { text: buildNotice, tone: "bad" }
+          ? buildNotice
           : buildPreview && buildItem
             ? restingOnPlaced
               ? { text: `${buildItem.name} placed · walk on to place another`, tone: "ok" }
@@ -2266,7 +2503,7 @@ export default function CentralWorld() {
                 ? { text: PLACEMENT_PROBLEM_TEXT[buildProblem], tone: "bad" }
                 : heldLaysLine
                   ? { text: editorOpen ? `${buildItem.name} · drag along the ground to build a line` : `${buildItem.name} · Place at each step and it joins up`, tone: "ok" }
-                  : { text: editorOpen ? `${buildItem.name} fits · press Place, or drag the ground to move it` : `${buildItem.name} fits · press Place or ${tap} a nearby square`, tone: "ok" }
+                  : { text: editorOpen ? `${buildItem.name} fits here · tap the tick, or drag it somewhere else` : `${buildItem.name} fits · press Place or ${tap} a nearby square`, tone: "ok" }
             : isGroundTool
               ? editorOpen ? { text: `${EDIT_TOOL_NAMES[editTool]} · ${tap} or drag the ground to paint`, tone: "info" }
                 : { text: brushOn ? `Painting ${EDIT_TOOL_NAMES[editTool].toLowerCase()} as you walk` : `${EDIT_TOOL_NAMES[editTool]} brush · press Paint, then walk`, tone: brushOn ? "ok" : "info" }
@@ -2276,7 +2513,7 @@ export default function CentralWorld() {
                 : selectedPlacement
                   ? { text: `${selectedItem?.name ?? "Item"} · move it, turn it or put it away`, tone: "info" }
                   : editorOpen
-                    ? { text: `Pick something from the bar · ${tap} something you've built to move it`, tone: "info" }
+                    ? { text: `Drag something from the bar onto your world`, tone: "info" }
                     : { text: "Pick something from the bar, then walk to where it goes", tone: "info" };
         return (
           <WalkBuildBar
@@ -2291,7 +2528,8 @@ export default function CentralWorld() {
             hint={hint}
             extras={extras}
             canUndo={editHistory.length > 0}
-            onPick={pickHotbar}
+            onPick={pickSlot}
+            onSlotPress={pressSlot}
             onPin={pinEntry}
             onMore={openPicker}
             onPlace={walkMain}
@@ -2329,9 +2567,9 @@ export default function CentralWorld() {
           <section className="worldEditTray worldPicker" data-open="true" aria-label="Choose something to build">
             <div className="worldEditTrayTop">
               <div className="worldEditTabs" role="tablist" aria-label="Build categories">
-                {TRAY_TABS.map(({ key, label }) => (
+                {TRAY_TABS.map(({ key, label, Icon }) => (
                   <button key={key} type="button" role="tab" aria-selected={trayTab === key} onClick={() => chooseTab(key)}>
-                    {label}{key === "owned" ? <em>{ownedWorldItems.length}</em> : null}
+                    <Icon size={17} aria-hidden="true" />{label}{key === "owned" ? <em>{ownedWorldItems.length}</em> : null}
                   </button>
                 ))}
               </div>
@@ -2406,11 +2644,11 @@ export default function CentralWorld() {
         const currentView = activeBuildView(buildOrbit.pitch);
         return (
         <>
-        <header className="worldEditBar" aria-label="Plan view">
+        <header className="worldEditBar" aria-label="Building from above">
           <div className="worldEditTitle">
-            <b>PLAN</b>
+            <b>BUILD</b>
             <span className="worldEditSaved"><Check size={15} aria-hidden="true" />{preview ? "Preview · this browser only" : "Saved to your account"}</span>
-            <WorldVoiceButton compact label="Read plan view instructions" text="Plan view shows your world from above. Pick something from the bar and it goes on the nearest spot where it fits. Drag the ground to move it, then press Place. Tap something you have built to move it, turn it or put it away. Pinch to zoom, twist two fingers to turn, and slide two fingers to look up or down. Walk takes you back to building on foot. Your world saves by itself." />
+            <WorldVoiceButton compact label="Read building instructions" text="Building shows your world from above. Drag a picture from the bar onto your world and let go to build it. Put your finger on something you're holding to move it. The tick builds it, the arrow turns it, and the cross puts it back. Tap something you have built to move it, turn it or put it away. Drag the ground to look around, pinch to zoom, and twist two fingers to turn. Walk lets you build on foot. Your world saves by itself." />
           </div>
           <div className="worldEditActions">
             <div className="worldEditMenuWrap">
@@ -2432,13 +2670,8 @@ export default function CentralWorld() {
         </header>
 
         <div className="worldEditView" role="group" aria-label="View">
-          <span className="worldEditViewLabel">VIEW</span>
-          {BUILD_VIEW_ORDER.map((view) => {
-            const { label, Icon } = BUILD_VIEWS[view];
-            return <button key={view} type="button" className="worldEditViewPreset" aria-pressed={currentView === view} aria-label={`${label} view`} onClick={() => setBuildView(view)}><Icon size={20} aria-hidden="true" /><span>{label}</span></button>;
-          })}
           {(() => {
-            // Phones have room for one button that steps through the three views.
+            // One button steps through the three views, so the town stays in sight.
             const next = BUILD_VIEW_ORDER[(BUILD_VIEW_ORDER.indexOf(currentView ?? "above") + 1) % BUILD_VIEW_ORDER.length];
             const shown = BUILD_VIEWS[currentView ?? "normal"];
             return <button type="button" className="worldEditViewCycle" aria-label={`View: ${shown.label}. Change to ${BUILD_VIEWS[next].label}`} onClick={() => setBuildView(next)}><shown.Icon size={20} aria-hidden="true" /><span>{shown.label}</span></button>;

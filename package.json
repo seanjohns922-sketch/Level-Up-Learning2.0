@@ -352,6 +352,7 @@
     "qa:skate-kit": "node --no-warnings --experimental-strip-types --experimental-loader ./scripts/typescript-alias-loader.mjs scripts/skate-kit-audit.mjs",
     "qa:premium-homes": "node --no-warnings --experimental-strip-types --experimental-loader ./scripts/typescript-alias-loader.mjs scripts/premium-homes-audit.mjs",
     "qa:lesson-statements": "node --no-warnings --experimental-strip-types --experimental-loader ./scripts/typescript-alias-loader.mjs scripts/lesson-statements-audit.mjs --check",
+    "qa:face-the-path": "node --no-warnings --experimental-strip-types --experimental-loader ./scripts/typescript-alias-loader.mjs scripts/face-the-path-test.mjs",
     "qa:walk-build": "node --no-warnings --experimental-strip-types --experimental-loader ./scripts/typescript-alias-loader.mjs scripts/walk-build-test.mjs",
     "qa:city-life": "node --no-warnings --experimental-strip-types --experimental-loader ./scripts/typescript-alias-loader.mjs scripts/city-life-audit.mjs",
     "qa:city-life-set2": "node --no-warnings --experimental-strip-types --experimental-loader ./scripts/typescript-alias-loader.mjs scripts/city-life-set2-audit.mjs",

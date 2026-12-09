@@ -1,7 +1,8 @@
 "use client";
-// The builder's one bar, on foot and planning from above: a hotbar of favourites and recent
-// picks, More (every category), and the buttons to place, turn, erase, switch view and undo.
-import { Check, Eraser, Hand, Map as MapIcon, PaintRoller, PersonStanding, Plus, RotateCw, Star, Undo2, X } from "lucide-react";
+// The builder's one bar, on foot and from above: a hotbar of favourites and recent picks, More
+// (every category), and the buttons to erase, switch view and undo. On foot it also has Place and
+// Turn; from above those float beside the item in hand, and a card can be dragged onto the world.
+import { Check, Eraser, Map as MapIcon, PaintRoller, PersonStanding, Plus, RotateCw, Star, Undo2, X } from "lucide-react";
 import type { ReactNode } from "react";
 import { WorldVoiceButton } from "./WorldVoiceButton";
 
@@ -11,7 +12,7 @@ export type WalkBuildHint = { text: string; tone: "ok" | "bad" | "info" };
 
 export function WalkBuildBar({
   planning, slots, active, pinned, mode, heldName, valid, brushOn, hint, extras, canUndo,
-  onPick, onPin, onMore, onPlace, onTurn, onErase, onPlan, onUndo, onDone,
+  onPick, onSlotPress, onPin, onMore, onPlace, onTurn, onErase, onPlan, onUndo, onDone,
 }: {
   /** Planning from above: painting and erasing are done by tapping the ground, and Plan becomes Walk. */
   planning: boolean;
@@ -27,6 +28,8 @@ export function WalkBuildBar({
   extras?: ReactNode;
   canUndo: boolean;
   onPick: (entry: string) => void;
+  /** A finger (or mouse) down on a card: from above, dragging it onto the world builds it there. */
+  onSlotPress?: (entry: string, event: React.PointerEvent<HTMLButtonElement>) => void;
   onPin: (entry: string) => void;
   onMore: () => void;
   onPlace: () => void;
@@ -36,13 +39,7 @@ export function WalkBuildBar({
   onUndo: () => void;
   onDone: () => void;
 }) {
-  const main = planning && mode === "brush"
-    ? { label: "Drag to paint", icon: <PaintRoller size={24} />, on: false, disabled: true }
-    : planning && mode === "erase"
-      ? { label: "Tap to remove", icon: <Eraser size={24} />, on: false, disabled: true }
-      : planning && mode === "none"
-        ? { label: "Tap to move", icon: <Hand size={24} />, on: false, disabled: true }
-        : mode === "brush"
+  const main = mode === "brush"
           ? { label: brushOn ? "Stop painting" : "Paint", icon: <PaintRoller size={24} />, on: brushOn, disabled: false }
           : mode === "erase"
             ? { label: "Remove", icon: <Eraser size={24} />, on: false, disabled: !valid }
@@ -52,8 +49,8 @@ export function WalkBuildBar({
       <div className="walkBuildHint" role="status" data-tone={hint.tone}>
         <span>{hint.text}</span>
         <WorldVoiceButton compact label="Read building help" text={planning
-          ? `${hint.text}. Pick something from the bar at the bottom or press More. It goes on the nearest spot where it fits. Drag the ground to move it, then press Place. Tap something you have built to move it. Walk takes you back to building on foot.`
-          : `${hint.text}. Pick something from the bar at the bottom or press More. It goes on the nearest spot in front of you where it fits. Press Place, or tap a nearby square. Turn spins it. Plan shows your world from above.`} />
+          ? `${hint.text}. Drag a picture from the bar onto your world and let go to build it. Or tap a picture, then put your finger on it and drag it where you want. The tick builds it, the arrow turns it, and the cross puts it back. Tap something you have built to move it, turn it or put it away. Walk takes you back to building on foot.`
+          : `${hint.text}. Pick something from the bar at the bottom or press More. It goes on the nearest spot in front of you where it fits. Press Place, or tap a nearby square. Turn spins it. Above shows your world from above, where you can drag things into place.`} />
         <button type="button" className="walkBuildDone" onClick={onDone} aria-label="Stop building"><X size={18} />Done</button>
       </div>
 
@@ -62,7 +59,7 @@ export function WalkBuildBar({
           const favourite = pinned.has(slot.entry);
           return (
             <div key={slot.entry} className="walkBuildSlotWrap">
-              <button type="button" className="walkBuildSlot" aria-pressed={active === slot.entry} aria-label={`Hold ${slot.name}${favourite ? " (favourite)" : ""}`} title={index < 10 ? `${slot.name} (${(index + 1) % 10})` : slot.name} onClick={() => onPick(slot.entry)}>
+              <button type="button" className="walkBuildSlot" aria-pressed={active === slot.entry} aria-label={`Hold ${slot.name}${favourite ? " (favourite)" : ""}`} title={index < 10 ? `${slot.name} (${(index + 1) % 10})` : slot.name} onClick={() => onPick(slot.entry)} onPointerDown={onSlotPress ? (event) => onSlotPress(slot.entry, event) : undefined}>
                 <span className="walkBuildArt" aria-hidden="true">{slot.art}</span>
                 <b>{slot.name}</b>
                 {index < 10 ? <kbd>{(index + 1) % 10}</kbd> : null}
@@ -78,13 +75,13 @@ export function WalkBuildBar({
 
       <div className="walkBuildTools" aria-label={heldName ? `Building with ${heldName}` : "Build tools"}>
         {extras ? <div className="walkBuildExtras">{extras}</div> : null}
-        <button type="button" className="walkBuildMain" data-on={main.on ? "true" : "false"} disabled={main.disabled} onClick={onPlace}>{main.icon}{main.label}<kbd>E</kbd></button>
+        {planning ? null : <button type="button" className="walkBuildMain" data-on={main.on ? "true" : "false"} disabled={main.disabled} onClick={onPlace}>{main.icon}{main.label}<kbd>E</kbd></button>}
         <div className="walkBuildRow">
-          <button type="button" onClick={onTurn} disabled={mode !== "item"} aria-label="Turn it" title="Turn (R)"><RotateCw size={19} />Turn</button>
+          {planning ? null : <button type="button" onClick={onTurn} disabled={mode !== "item"} aria-label="Turn it" title="Turn (R)"><RotateCw size={19} />Turn</button>}
           <button type="button" onClick={onErase} aria-pressed={mode === "erase"} data-tone="erase" aria-label={planning ? "Erase: tap what to remove" : "Erase what you face"} title="Erase (X)"><Eraser size={19} />Erase</button>
           {planning
             ? <button type="button" onClick={onPlan} aria-label="Walk: build on foot" title="Walk"><PersonStanding size={19} />Walk</button>
-            : <button type="button" onClick={onPlan} aria-label="Plan from above" title="Plan from above (P)"><MapIcon size={19} />Plan</button>}
+            : <button type="button" onClick={onPlan} aria-label="Build from above" title="Build from above (P)"><MapIcon size={19} />Above</button>}
           <button type="button" onClick={onUndo} disabled={!canUndo} aria-label="Undo" title="Undo"><Undo2 size={19} />Undo</button>
         </div>
       </div>
@@ -121,9 +118,9 @@ export function WalkBuildBar({
         .walkBuildChip{display:inline-flex;align-items:center;gap:5px;min-height:40px;padding:0 12px;border-radius:999px;border:1px solid rgba(255,255,255,.2);background:rgba(18,22,30,.86);color:#fff;font-size:12px!important;font-weight:900!important}
         .walkBuildChip[aria-pressed="true"]{background:#7c3aed;border-color:#c4b5fd}
         .walkBuildChipDanger{background:rgba(229,72,77,.9)}
-        .walkBuild[data-planning="true"] .walkBuildMain:disabled{background:rgba(18,22,30,.86);opacity:1;font-size:16px!important;color:#e2e8f0}
         .walkBuild[data-planning="true"] .walkBuildHint{top:max(84px,calc(env(safe-area-inset-top) + 76px))}
         .walkBuildRow{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+        .walkBuild[data-planning="true"] .walkBuildRow{grid-template-columns:repeat(3,1fr)}
         .walkBuildRow button{display:grid;justify-items:center;gap:2px;min-height:52px;padding:6px 0;border-radius:12px;border:1px solid rgba(255,255,255,.16);background:rgba(18,22,30,.86);color:#fff;font-size:11px!important;font-weight:850!important}
         .walkBuildRow button:disabled{opacity:.45;cursor:default}
         .walkBuildRow button[aria-pressed="true"]{background:#e5484d;border-color:#fecaca}

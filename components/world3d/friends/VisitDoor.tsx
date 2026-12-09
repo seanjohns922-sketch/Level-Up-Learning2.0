@@ -78,8 +78,20 @@ export function KnockDoor({ friend, studentId, demo, onIn, onClose }: { friend: 
   );
 }
 
-/** The owner's door: a friend knocking. BUILD only shows where building together is allowed for both. */
-export function KnockToast({ guest, buildingEnabled, busy, onAnswer }: { guest: VisitGuest; buildingEnabled: boolean; busy: boolean; onAnswer: (answer: KnockAnswer) => void }) {
+/**
+ * The owner's door: a friend knocking. BUILD only shows where building together is allowed for both.
+ * While the owner is building it waits as a small chip, so it never lands on top of their work.
+ */
+export function KnockToast({ guest, buildingEnabled, busy, waiting = false, onAnswer }: { guest: VisitGuest; buildingEnabled: boolean; busy: boolean; waiting?: boolean; onAnswer: (answer: KnockAnswer) => void }) {
+  const [opened, setOpened] = useState(false);
+  if (waiting && !opened) {
+    return (
+      <button type="button" {...stopHub} onClick={() => setOpened(true)} aria-label={`${guest.name} is knocking. Answer the door`} style={{ ...pill("rgba(20,18,28,.92)"), position: "absolute", right: "max(16px, env(safe-area-inset-right))", top: "max(124px, calc(env(safe-area-inset-top) + 116px))", zIndex: 72, gap: 8, padding: "6px 14px 6px 6px", border: `2px solid ${GOLD}` }}>
+        <FriendFace outfit={guest.outfit} size={32} online />
+        <DoorOpen size={16} color={GOLD} aria-hidden="true" />{guest.name} is knocking
+      </button>
+    );
+  }
   return (
     <div role="dialog" aria-label={`${guest.name} is knocking`} {...stopHub} style={{ ...panelStyle, position: "absolute", left: "50%", transform: "translateX(-50%)", top: toastTop, width: "min(400px, calc(100vw - 32px))", padding: 16, display: "flex", flexDirection: "column", gap: 10, zIndex: 72, borderColor: GOLD }}>
       <div style={{ display: "flex", alignItems: "center", gap: 12 }}>

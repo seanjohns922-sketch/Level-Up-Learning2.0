@@ -52,6 +52,9 @@ bar = rememberHotbarEntry(bar, "a");
 bar = rememberHotbarEntry(bar, "b");
 bar = rememberHotbarEntry(bar, "a");
 assert.deepEqual(bar.recent, ["a", "b"]);
+// Picking something already on the bar leaves the bar alone: nothing shifts under a finger.
+assert.equal(rememberHotbarEntry(bar, "b", ["a", "b", "s1"]), bar);
+assert.deepEqual(rememberHotbarEntry(bar, "c", ["a", "b"]).recent, ["c", "a", "b"]);
 bar = togglePin(bar, "b");
 const starters = ["s1", "a", "gone", ...Array.from({ length: 20 }, (_, i) => `s${i + 2}`)];
 const slots = hotbarSlots(bar, starters, (entry) => entry !== "gone");
