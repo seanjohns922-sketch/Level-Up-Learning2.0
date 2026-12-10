@@ -10,7 +10,7 @@ import { CENTRAL_MEADOW_MAP_FRAGMENT, CENTRAL_MEADOW_SHADER_COMMON } from "@/lib
 
 import { Edges, Html, RoundedBox, useTexture } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
-import { Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import {
@@ -1436,26 +1436,29 @@ function PlaceholderMyHome(props: React.ComponentProps<typeof ExplorerLodge>) {
   return <ExplorerLodge {...props} />;
 }
 
-export function CentralWorldEnvironment({ hubV2 = false, night = false, reservedCell, quality, entranceActive, homeActive, homePlacement = DEFAULT_HOME_PLACEMENT, placedCustomisations = [], groundTiles = [], itemsById = new Map(), buildPreview = null, groundPreview = null, editing = false, editCursor = { gridX: 0, gridZ: 0 }, buildGridCells = 16, justPlacedId = null, onEnterTower, onEnterHome, onToggleDrawbridge }: { hubV2?: boolean; night?: boolean; reservedCell?: (gridX: number, gridZ: number) => boolean; quality: CentralWorldQuality; entranceActive: boolean; homeActive: boolean; homePlacement?: CentralWorldPlacement; placedCustomisations?: CentralWorldPlacement[]; groundTiles?: CentralWorldGroundTile[]; itemsById?: Map<string, EconomyItem>; buildPreview?: { placement: CentralWorldPlacement; item: EconomyItem; valid: boolean } | null; groundPreview?: { tile: CentralWorldGroundTile; valid: boolean; cells?: {gridX:number;gridZ:number;valid:boolean}[] } | null; editing?: boolean; editCursor?: { gridX: number; gridZ: number }; /** How many squares across the build grid shows round the cursor. */ buildGridCells?: number; /** The item just put down, which lands with a bounce. */ justPlacedId?: string | null; onEnterTower?: () => void; onEnterHome?: () => void; onToggleDrawbridge?: (placementId: string) => void }) {
+export function CentralWorldEnvironment({ hubV2 = false, night = false, reservedCell, quality, entranceActive, homeActive, homePlacement = DEFAULT_HOME_PLACEMENT, placedCustomisations = [], groundTiles = [], itemsById = new Map(), buildPreview = null, groundPreview = null, editing = false, editCursor = { gridX: 0, gridZ: 0 }, buildGridCells = 16, justPlacedId = null, onEnterTower, onEnterHome, onToggleDrawbridge, streets = null }: { /** Smart streets (mockup): drawn instead of the square road tiles; `cover` squares clear the meadow decor. */ streets?: { node: ReactNode; cover: readonly CentralWorldGroundTile[]; /** Road squares the streets draw; any others still show as tiles. */ drawn: ReadonlySet<string> } | null; hubV2?: boolean; night?: boolean; reservedCell?: (gridX: number, gridZ: number) => boolean; quality: CentralWorldQuality; entranceActive: boolean; homeActive: boolean; homePlacement?: CentralWorldPlacement; placedCustomisations?: CentralWorldPlacement[]; groundTiles?: CentralWorldGroundTile[]; itemsById?: Map<string, EconomyItem>; buildPreview?: { placement: CentralWorldPlacement; item: EconomyItem; valid: boolean } | null; groundPreview?: { tile: CentralWorldGroundTile; valid: boolean; cells?: {gridX:number;gridZ:number;valid:boolean}[] } | null; editing?: boolean; editCursor?: { gridX: number; gridZ: number }; /** How many squares across the build grid shows round the cursor. */ buildGridCells?: number; /** The item just put down, which lands with a bounce. */ justPlacedId?: string | null; onEnterTower?: () => void; onEnterHome?: () => void; onToggleDrawbridge?: (placementId: string) => void }) {
   const reducedMotion = usePrefersReducedMotion();
   // Placed Swimming Lakes need their holes in the grass, like painted water.
   const lakes = useMemo(() => placedLakes(placedCustomisations, itemsById).map(lakeOval), [placedCustomisations, itemsById]);
   // One array per change of placements, so the scenery below doesn't rebuild on unrelated re-renders.
   const builds = useMemo(() => placedCustomisations.filter((p) => p.itemId !== CENTRAL_WORLD_HOME_KEY), [placedCustomisations]);
+  const paintedTiles = useMemo(() => streets ? groundTiles.filter((t) => t.tileType !== "road" || !streets.drawn.has(`${t.gridX}:${t.gridZ}`)) : groundTiles, [streets, groundTiles]);
+  const sceneryTiles = useMemo(() => streets ? [...groundTiles, ...streets.cover] : groundTiles, [streets, groundTiles]);
   return (
     <HubNightContext.Provider value={night}>
     <group>
       <Suspense fallback={null}>
         <CentralValleyPanorama quality={quality} night={night} />
       </Suspense>
-      {hubV2 ? <NightLit><CentralWorldV2Scenery quality={quality} animate={quality !== "low" && !reducedMotion} placements={builds} groundTiles={groundTiles} itemsById={itemsById} /></NightLit> : <>
+      {hubV2 ? <NightLit><CentralWorldV2Scenery quality={quality} animate={quality !== "low" && !reducedMotion} placements={builds} groundTiles={sceneryTiles} itemsById={itemsById} /></NightLit> : <>
         <Suspense fallback={<mesh rotation={[-Math.PI / 2, 0, 0]}><circleGeometry args={[CENTRAL_WORLD_CONFIG.meadow.radius, 64]} /><meshStandardMaterial color="#718f42" roughness={1} /></mesh>}>
           <MeadowGround />
           <CentralMeadowRim />
         </Suspense>
         <GrassTufts quality={quality} groundTiles={groundTiles} />
       </>}
-      <PaintedGround tiles={groundTiles} night={night} dug={hubV2} lakes={lakes} />
+      <PaintedGround tiles={paintedTiles} night={night} dug={hubV2} lakes={lakes} />
+      {streets?.node}
       <NightLit><PlaceholderKnowledgeTower active={entranceActive} onEnter={editing || buildPreview ? undefined : onEnterTower} quality={quality} /></NightLit>
       <TowerShieldAtTower position={CENTRAL_WORLD_CONFIG.towerPosition} />
       {hubV2 ? <group position={[HUB_V2_HOME_CARPORT.x, 0, HUB_V2_HOME_CARPORT.z]}><PlacedCarport /></group> : null}

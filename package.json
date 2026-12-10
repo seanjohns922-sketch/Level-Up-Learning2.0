@@ -358,6 +358,7 @@
     "qa:premium-homes": "node --no-warnings --experimental-strip-types --experimental-loader ./scripts/typescript-alias-loader.mjs scripts/premium-homes-audit.mjs",
     "qa:lesson-statements": "node --no-warnings --experimental-strip-types --experimental-loader ./scripts/typescript-alias-loader.mjs scripts/lesson-statements-audit.mjs --check",
     "qa:face-the-path": "node --no-warnings --experimental-strip-types --experimental-loader ./scripts/typescript-alias-loader.mjs scripts/face-the-path-test.mjs",
+    "qa:smart-streets": "node --no-warnings --experimental-strip-types --experimental-loader ./scripts/typescript-alias-loader.mjs scripts/smart-streets-test.mjs",
     "qa:bake-meshes": "node --no-warnings --experimental-strip-types --experimental-loader ./scripts/typescript-alias-loader.mjs scripts/bake-meshes-test.mjs",
     "qa:walk-build": "node --no-warnings --experimental-strip-types --experimental-loader ./scripts/typescript-alias-loader.mjs scripts/walk-build-test.mjs",
     "qa:city-life": "node --no-warnings --experimental-strip-types --experimental-loader ./scripts/typescript-alias-loader.mjs scripts/city-life-audit.mjs",
