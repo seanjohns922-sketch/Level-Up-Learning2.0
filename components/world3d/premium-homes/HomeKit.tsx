@@ -2,7 +2,8 @@
 // Shared parts for the premium homes: walls, roofs, windows, doors, lights and garden details.
 // Units: one door is about 0.86 tall; PremiumHome scales the finished model to world metres.
 import { useFrame } from "@react-three/fiber";
-import { RoundedBox, Sparkles } from "@react-three/drei";
+import { Sparkles } from "@react-three/drei";
+import { roundedBoxGeometry } from "@/components/world3d/rounded-box-geometry";
 import { useMemo, useRef, type ReactNode } from "react";
 import { ExtrudeGeometry, Shape, type Mesh, type MeshStandardMaterial } from "three";
 
@@ -22,9 +23,9 @@ export function Mat({ color, glow = 0, rough = 0.62, metal = 0.02, opacity }: { 
 }
 export function Block({ size, pos, color, r = 0.06, glow = 0, rot, rough, metal }: { size: V3; pos: V3; color: string; r?: number; glow?: number; rot?: V3; rough?: number; metal?: number }) {
   return (
-    <RoundedBox args={size} radius={Math.min(r, ...size.map((s) => s / 2 - 0.001))} smoothness={3} position={pos} rotation={rot} castShadow receiveShadow>
+    <mesh geometry={roundedBoxGeometry(size[0], size[1], size[2], Math.min(r, ...size.map((s) => s / 2 - 0.001)), 3)} position={pos} rotation={rot} castShadow receiveShadow>
       <Mat color={color} glow={glow} rough={rough} metal={metal} />
-    </RoundedBox>
+    </mesh>
   );
 }
 export function Ball({ pos, r, color, glow = 0, scale }: { pos: V3; r: number; color: string; glow?: number; scale?: V3 }) {

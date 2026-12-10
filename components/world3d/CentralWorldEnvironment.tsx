@@ -828,8 +828,8 @@ export function PlacedWorldObject({ item, placement, items, neighbours = [], pre
 }
 
 const FOOTPRINT_TONES = {
-  fits: { fill: "#22c55e", edge: "#ecfdf3", opacity: 0.55 },
-  blocked: { fill: "#ef4444", edge: "#fee2e2", opacity: 0.55 },
+  fits: { fill: "#22c55e", edge: "#ecfdf3", opacity: 0.22 },
+  blocked: { fill: "#ef4444", edge: "#fee2e2", opacity: 0.22 },
   selected: { fill: "#ffffff", edge: "#ffffff", opacity: 0.18 },
 } as const;
 
@@ -940,7 +940,7 @@ uniform vec3 uColour;
 varying vec2 vLocal;
 void main() {
   float outside = length(max(abs(vLocal) - uHalf, 0.0));
-  float glow = outside > 0.0 ? pow(1.0 - clamp(outside / uPad, 0.0, 1.0), 2.0) * 0.7 : 0.35;
+  float glow = outside > 0.0 ? pow(1.0 - clamp(outside / uPad, 0.0, 1.0), 2.0) * 0.7 : 0.0;
   if (glow < 0.01) discard;
   gl_FragColor = vec4(uColour, glow);
 }`;

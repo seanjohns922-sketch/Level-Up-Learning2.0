@@ -119,6 +119,7 @@ export function WorldHUD({
   contextAction,
   realmId,
   hideStreakReminder = false,
+  loadingVeil = true,
   primaryLabel: primaryLabelOverride,
   primaryDisabled = false,
   holdRealmQuestCard = false,
@@ -136,6 +137,8 @@ export function WorldHUD({
   realmId?: CanonicalRealmId;
   /** Central hub: no streak reminder (while visiting a friend, where the visit banner sits there). */
   hideStreakReminder?: boolean;
+  /** False where the world shows its own loading veil, so hiding and showing the bar doesn't bring the veil back. */
+  loadingVeil?: boolean;
   /** Worlds whose main button does something specific ("CONTINUE · WEEK 3") instead of the journey's next activity. */
   primaryLabel?: string;
   /** Holds the main button while the world is still loading what it will open. */
@@ -285,7 +288,7 @@ export function WorldHUD({
 
   return (
     <>
-      <WorldLoadingVeil label={context === "central" ? "Loading your world" : context === "tower" ? "Entering the Tower" : "Entering the realm"} />
+      {loadingVeil ? <WorldLoadingVeil label={context === "central" ? "Loading your world" : context === "tower" ? "Entering the Tower" : "Entering the realm"} /> : null}
       <div className="worldHud" data-world-hud={context} style={{ "--world-accent": realmId ? reliqRealmColor(realmId) : accent } as React.CSSProperties}>
         {/* One bar on iPads and laptops; on narrower screens it steps aside (display: contents) and its parts keep their own places. */}
         <div className="worldHudTopBar" ref={topBarRef}>
