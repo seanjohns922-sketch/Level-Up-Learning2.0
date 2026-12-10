@@ -430,14 +430,14 @@ export type StreetSurroundings = ReturnType<typeof streetDressing> & {
  * benches (3+), traffic lights on crossroads, lawn on empty lots inside blocks and a fence along their
  * frontage. Nothing is placed on a square in `occupied`, in water or within 2.4 m of a doorway.
  */
-export function streetSurroundings(plan: StreetPlan, occupied: ReadonlySet<string>, water: ReadonlySet<string>, bounds: { minX: number; maxX: number; minZ: number; maxZ: number }, options: { level?: number; doors?: ReadonlyArray<{ x: number; z: number }>; lots?: boolean } = {}): StreetSurroundings {
-  const level = options.level ?? 2, doors = options.doors ?? [];
+export function streetSurroundings(plan: StreetPlan, occupied: ReadonlySet<string>, water: ReadonlySet<string>, bounds: { minX: number; maxX: number; minZ: number; maxZ: number }, options: { level?: number; doors?: ReadonlyArray<{ x: number; z: number }>; lots?: boolean; lampEvery?: number } = {}): StreetSurroundings {
+  const level = options.level ?? 2, doors = options.doors ?? [], lampEvery = options.lampEvery;
   const square = (x: number, z: number) => cellKey(Math.round(x / STREET_CELL), Math.round(z / STREET_CELL));
   const clear = (x: number, z: number) => !occupied.has(square(x, z)) && doors.every((d) => Math.hypot(d.x - x, d.z - z) > 2.4);
   // Lamps light bridges too; trees and benches keep to dry land.
   const dry = (x: number, z: number) => clear(x, z) && !water.has(square(x, z));
-  const lit = streetDressing(plan, clear, { trees: false });
-  const dressing = { ...streetDressing(plan, dry, { trees: level >= 2, benches: level >= 3, lamps: false }), lamps: lit.lamps };
+  const lit = streetDressing(plan, clear, { trees: false, lampEvery });
+  const dressing = { ...streetDressing(plan, dry, { trees: level >= 2, benches: level >= 3, lamps: false, lampEvery }), lamps: lit.lamps };
   const lawns: GridCell[] = [], fences: StreetSurroundings["fences"] = [];
   if (options.lots === false) return { ...dressing, lawns, fences };
   const inBlocks = new Set(enclosedLots(plan, bounds).map((c) => cellKey(c.gridX, c.gridZ)));

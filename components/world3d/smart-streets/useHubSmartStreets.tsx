@@ -11,6 +11,8 @@ import { cellClass, cellKey, planStreets, streetSurroundings } from "@/lib/world
 import { SmartStreets } from "./SmartStreets";
 
 const SETTLE_MS = 300;
+/** Metres between street lamps on one side (a street tree halfway between): twice the mockup's spacing. */
+const LAMP_EVERY = 32;
 
 /** The streets drawn over the painted roads: the scene node, and which squares they cover. */
 export type HubStreets = { cover: CentralWorldGroundTile[]; drawn: ReadonlySet<string>; node: React.ReactNode };
@@ -34,9 +36,10 @@ export function useHubSmartStreets({ enabled, tiles, placements, itemsById, nigh
     const water = new Set(settled.filter((t) => t.tileType === "water").map((t) => cellKey(t.gridX, t.gridZ)));
     const plan = planStreets(settled, { blocked: occupied });
     if (!plan.field) return null;
-    // Slow devices keep the streets and lamps but skip the fences and benches (the heaviest extras).
+    // Just the road and a light touch: lamps and street trees every LAMP_EVERY metres, no lot fences or
+    // lawns. Kids add more of their own if they want them.
     const low = quality === "low";
-    const around = streetSurroundings(plan, occupied, water, HUB_V2_GRID, { level: low ? Math.min(level, 2) : level, lots: !low });
+    const around = streetSurroundings(plan, occupied, water, HUB_V2_GRID, { level: low ? Math.min(level, 2) : level, lots: false, lampEvery: LAMP_EVERY });
     const cover: CentralWorldGroundTile[] = [];
     const c = plan.classes!;
     for (let z = 0; z < c.h; z++) for (let x = 0; x < c.w; x++) {
