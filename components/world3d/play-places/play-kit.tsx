@@ -13,6 +13,9 @@ import { useHeldKeys } from "../use-held-keys";
 
 export type PlayLevel = CatalogueProps["level"];
 
+/** What a place's Model is drawn with: the catalogue props, and whether the explorer is playing it now. */
+export type PlayModelProps = CatalogueProps & { playing?: boolean };
+
 /** What the screen shows while playing; the Play scene writes it, the page reads it a few times a second. */
 export type PlayHud = {
   /** One short line: what to do now, or how it went ("Hole 3 · 2 shots"). */
@@ -46,8 +49,8 @@ export type PlayPlace = {
   plot: readonly [number, number];
   /** One line for the preview: what the explorer does here. */
   play: string;
-  /** The place as it stands in the world (and in the preview while nobody is playing). */
-  Model: ComponentType<CatalogueProps>;
+  /** The place as it stands in the world (and in the preview); `playing` lets it put away show pieces that would get in the way. */
+  Model: ComponentType<PlayModelProps>;
   /** Drawn instead of nothing while playing, alongside the Model (it owns the camera and the explorer). */
   Play: ComponentType<PlayProps>;
 };

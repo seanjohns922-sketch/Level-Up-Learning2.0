@@ -1,18 +1,18 @@
 "use client";
-// BMX Track play (mockup): what the play adds to the catalogue track: level 1's dirt loop back round,
-// the tabletop jumps (built from the same heights the bike rides), a start and finish arch, and the
-// start lights (its own on levels 1 and 2; on levels 3 and 4 drawn over the model's start tower).
+// BMX Track play (mockup): the tabletop jumps (built from the same heights the bike rides; the model
+// draws them), and what the ride adds to the track: a start and finish arch, and the start lights
+// (hanging from the arch on levels 1 and 2; on levels 3 and 4 lit in the box beside the start gate).
 import { useLayoutEffect, useMemo, useRef, type MutableRefObject } from "react";
 import * as THREE from "three";
 import { Block } from "@/components/world3d/premium-homes/HomeKit";
-import { RibbonTrack } from "@/components/world3d/premium-items/CatalogueKit";
-import { HILL, JUMP_LINE_HEIGHT, surface, type Course } from "./bmx-track-course";
+import { startLampsAt, surface, type Course } from "./bmx-track-course";
 
-const DIRT_DARK = "#a8653a", DIRT_TOP = "#dd9a62", JUMP_TOP = "#e7aa72", JUMP_SIDE = "#b8743f";
+export const DIRT_DARK = "#a8653a", DIRT_TOP = "#dd9a62";
+const JUMP_TOP = "#e7aa72", JUMP_SIDE = "#b8743f";
 export const LIGHT_COLOURS = ["#ff3b4e", "#ffb02e", "#4dff8a"] as const;
 
 /** A point, side and height along the loop at fraction u (between the course's samples). */
-function sampleAt(course: Course, u: number) {
+export function sampleAt(course: Course, u: number) {
   const n = course.points.length - 1, f = (((u % 1) + 1) % 1) * n, i = Math.min(n - 1, Math.floor(f)), t = f - i;
   const lerp = (a: number, b: number) => a + (b - a) * t;
   return {
@@ -25,7 +25,7 @@ function sampleAt(course: Course, u: number) {
 }
 
 /** The tabletops: a raised strip over the riding line whose top is exactly the height the bike rides. */
-function Jumps({ course }: { course: Course }) {
+export function Jumps({ course }: { course: Course }) {
   const geometry = useMemo(() => {
     const positions: number[] = [], index: number[] = [], colours: number[] = [];
     const top = new THREE.Color(JUMP_TOP), wall = new THREE.Color(JUMP_SIDE);
@@ -87,7 +87,12 @@ function Squares({ size, spots }: { size: [number, number, number]; spots: [numb
   return <instancedMesh ref={ref} args={[undefined, undefined, spots.length]} receiveShadow><boxGeometry args={size} /><meshStandardMaterial roughness={0.7} /></instancedMesh>;
 }
 
-/** The start and finish arch over the lap line: chequered banner, and the lights hanging from it on the small tracks. */
+/** Height of the arch's banner above the dirt: over the chase camera's line (it rides about 4 m up). */
+const ARCH_TOP = 5;
+/**
+ * The start and finish arch over the lap line: a chequered banner, high enough for the chase camera to
+ * pass under, and on the small tracks the start lights on its left post, clear of the riding line.
+ */
 function Arch({ course, lampRefs, lit }: { course: Course; lampRefs: MutableRefObject<(THREE.MeshStandardMaterial | null)[]>; lit: boolean }) {
   const { p, tangent } = sampleAt(course, course.lapAt);
   const ground = surface(course, p.x, p.z).y, span = course.outer + 0.5;
@@ -95,32 +100,26 @@ function Arch({ course, lampRefs, lit }: { course: Course; lampRefs: MutableRefO
   const squares = 10, size = (span * 2) / squares;
   return (
     <group position={[p.x, 0, p.z]} rotation={[0, heading, 0]}>
-      {[-1, 1].map((s) => <Block key={s} size={[0.22, 3.4, 0.22]} pos={[s * span, ground + 1.7, 0]} color="#2b313b" r={0.05} />)}
-      <Block size={[span * 2 + 0.4, 0.62, 0.16]} pos={[0, ground + 3.25, 0]} color="#ffffff" r={0.06} />
-      <Squares size={[size, 0.27, 0.18]} spots={Array.from({ length: squares }, (_, i) => [-span + size * (i + 0.5), ground + 3.25 + (i % 2 ? 0.14 : -0.14), 0, 1])} />
+      {[-1, 1].map((s) => <Block key={s} size={[0.22, ARCH_TOP + 0.15, 0.22]} pos={[s * span, ground + (ARCH_TOP + 0.15) / 2, 0]} color="#2b313b" r={0.05} />)}
+      <Block size={[span * 2 + 0.4, 0.62, 0.16]} pos={[0, ground + ARCH_TOP, 0]} color="#ffffff" r={0.06} />
+      <Squares size={[size, 0.27, 0.18]} spots={Array.from({ length: squares }, (_, i) => [-span + size * (i + 0.5), ground + ARCH_TOP + (i % 2 ? 0.14 : -0.14), 0, 1])} />
       {/* A chequered line across the dirt, following its shape. */}
       <Squares size={[size, 0.03, 0.3]} spots={Array.from({ length: squares }, (_, i) => {
         const x = -span + size * (i + 0.5), y = surface(course, p.x + Math.cos(heading) * x, p.z - Math.sin(heading) * x).y;
         return [x, y + 0.02, 0, i % 2];
       })} />
-      {lit ? <group position={[0, ground + 2.35, -0.05]}><Block size={[0.5, 1.5, 0.3]} pos={[0, 0, 0.05]} color="#1d1f22" r={0.08} /><group position={[0, 0, -0.14]}><Lamps lampRefs={lampRefs} /></group></group> : null}
+      {lit ? <group position={[-span + 0.36, ground + 2.1, -0.05]}><Block size={[0.5, 1.5, 0.3]} pos={[0, 0, 0.05]} color="#1d1f22" r={0.08} /><group position={[0, 0, -0.14]}><Lamps lampRefs={lampRefs} /></group></group> : null}
     </group>
   );
 }
 
 export function TrackExtras({ course, lampRefs }: { course: Course; lampRefs: MutableRefObject<(THREE.MeshStandardMaterial | null)[]> }) {
-  const dirt = useMemo(() => () => JUMP_LINE_HEIGHT, []), line = useMemo(() => () => JUMP_LINE_HEIGHT + 0.03, []);
-  const gateY = course.level === 4 ? 3.9 : 2.9;
+  const [x, y, z] = startLampsAt(course);
   return (
     <group>
-      {course.level === 1 ? <group>
-        <RibbonTrack curve={course.curve} width={course.outer * 2} height={dirt} color={DIRT_DARK} samples={course.points.length - 1} />
-        <RibbonTrack curve={course.curve} width={course.ride * 2} height={line} color={DIRT_TOP} samples={course.points.length - 1} />
-      </group> : null}
-      {course.jumps.length ? <Jumps course={course} /> : null}
       <Arch course={course} lampRefs={lampRefs} lit={!course.hill} />
-      {/* Levels 3 and 4: lamps drawn just over the model's own, on its start tower. */}
-      {course.hill ? <group position={[HILL.x + 3.2 / 2 + 0.4, gateY + 1.2, HILL.z - HILL.run / 2 - 0.2 + 0.16]}><Lamps lampRefs={lampRefs} r={0.18} /></group> : null}
+      {/* Levels 3 and 4: lamps drawn just over the model's own, in its box beside the start gate. */}
+      {course.hill ? <group position={[x, y, z + 0.16]}><Lamps lampRefs={lampRefs} r={0.18} /></group> : null}
     </group>
   );
 }

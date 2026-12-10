@@ -8,7 +8,7 @@ import { memo, useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import type { ExplorerArmLift } from "@/lib/world3d/explorer-arms";
 import { useActionPresses, useSteadyFrame, type PlayPlace, type PlayProps } from "./play-kit";
-import { COASTER_STYLE, RollerCoasterModel, STATION, STATION_WIDTH, TrainCars, coasterLayout, coasterRideState, placeCar, platformTop } from "./roller-coaster-model";
+import { COASTER_STYLE, RollerCoasterModel, STATION, STATION_WIDTH, TrainCars, coasterLayout, placeCar, platformTop } from "./roller-coaster-model";
 import { RideExplorer, faceAlong, newFrame, walkPath } from "./roller-coaster-ride-kit";
 
 type Phase = "walk" | "board" | "ready" | "ride" | "done";
@@ -67,13 +67,12 @@ function PlayScene({ level, night, actionRef, actionHeldRef, hudRef }: PlayProps
   const state = useRef({ phase: "walk" as Phase, time: 0, walk: { leg: 0, at: plan.start.clone() }, heading: Math.PI, s: 0, v: 0, top: 0, clackAt: 0, hop: new THREE.Vector3(), fov: 50 });
   const scratch = useMemo(() => ({ look: new THREE.Vector3(), aim: new THREE.Vector3(), goal: new THREE.Vector3(), up: new THREE.Vector3(0, 1, 0), seat: new THREE.Vector3(), before: new THREE.Vector3(), m: new THREE.Matrix4(), q: new THREE.Quaternion() }), []);
 
-  // While riding, this scene draws the train, so the model hides its own; the view widens for speed.
+  // While riding, this scene draws the train (the model puts its own away while playing); the view widens for speed.
   const lens = useThree((three) => three.camera) as THREE.PerspectiveCamera;
   useEffect(() => {
-    coasterRideState.riding = true;
     const view = lens, st = state.current, fov = view.fov;
     st.fov = fov;
-    return () => { coasterRideState.riding = false; view.fov = fov; view.updateProjectionMatrix(); };
+    return () => { view.fov = fov; view.updateProjectionMatrix(); };
   }, [lens]);
 
   /** The explorer's feet in the front car `s` metres along the ride (legs tucked out of sight); leaves `f` at that spot. */
@@ -94,12 +93,14 @@ function PlayScene({ level, night, actionRef, actionHeldRef, hudRef }: PlayProps
   const rideCamera = (camera: THREE.Camera, s: number, delta: number, blend: number) => {
     const { goal, look, up, m, q } = scratch;
     frames.at(stopS + s, f);
-    goal.copy(f.p).addScaledVector(f.up, 1.23 * style.carScale + 1.85).addScaledVector(f.t, -1.6);
+    // High, a little back and just off to the right, so the explorer's head sits low and to the left of
+    // the picture and the track ahead is clear (under the station roof, where it can't go so high, too).
+    goal.copy(f.p).addScaledVector(f.up, 1.23 * style.carScale + 2.6).addScaledVector(f.t, -2).addScaledVector(f.right, 0.7);
     // Keep out of the station roof.
     goal.setY(THREE.MathUtils.lerp(goal.y, Math.min(goal.y, layout.roofCap), underRoof(goal)));
     // Not too far ahead, or the explorer slips out of view on the tighter turns.
     frames.at(stopS + s + (level === 1 ? 4.5 : 7), ahead);
-    look.copy(ahead.p).addScaledVector(ahead.up, 0.9);
+    look.copy(ahead.p).addScaledVector(ahead.up, 3).addScaledVector(ahead.right, 0.7);
     up.lerp(f.up, 1 - Math.exp(-6 * delta)).normalize();
     // Once settled the camera stays in its seat (the track is smooth); only the turning of the head is eased.
     if (blend >= 1) camera.position.copy(goal); else camera.position.lerp(goal, Math.max(blend, 1 - Math.exp(-5 * delta)));

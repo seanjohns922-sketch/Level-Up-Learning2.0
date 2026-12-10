@@ -9,6 +9,8 @@ import type { V3 } from "@/components/world3d/premium-items/CatalogueKit";
 import { PlayExplorer } from "./play-kit";
 
 const WHEEL = 0.44, BASE = 0.74;
+/** How far the rider leans forward over the bars (radians). */
+const RIDING_LEAN = 0.32;
 
 function Wheel({ z, spinRef }: { z: number; spinRef: MutableRefObject<number> }) {
   const ref = useRef<THREE.Group>(null);
@@ -48,8 +50,12 @@ export function RiderBike({ colour, spinRef, pedallingRef }: { colour: string; s
         <mesh rotation={[0, 0, Math.PI / 2]}><cylinderGeometry args={[0.13, 0.13, 0.06, 14]} /><Mat color="#ffcc33" metal={0.3} /></mesh>
         {[-1, 1].map((s) => <group key={s}><Block size={[0.05, 0.36, 0.06]} pos={[s * 0.12, s * 0.15, 0]} color="#c9ced6" r={0.02} /><Block size={[0.22, 0.05, 0.12]} pos={[s * 0.2, s * 0.32, 0]} color="#2b313b" r={0.02} /></group>)}
       </group>
-      {/* The explorer stands on the pedals, a little back over the cranks. */}
-      <PlayExplorer position={[0, 0.5, -0.12]} movingRef={pedallingRef} />
+      {/* The explorer stands on the pedals in a riding stance: crouched a little lower, and leaning
+          forward from the feet so the shoulders come over the bars (the avatar has no poses, so the
+          whole body tilts). */}
+      <group position={[0, 0.4, -0.22]} rotation={[RIDING_LEAN, 0, 0]}>
+        <PlayExplorer movingRef={pedallingRef} />
+      </group>
     </group>
   );
 }

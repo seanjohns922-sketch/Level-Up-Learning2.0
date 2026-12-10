@@ -82,7 +82,7 @@ export default function PlayPlacesPreview() {
         <fog attach="fog" args={[night ? "#0b1430" : "#9fd0f0", span * 4, span * 14]} />
         <Lights night={night} span={span + 20} />
         <Street w={w} d={d} night={night} />
-        <Suspense fallback={null}><Model level={level} night={night} /></Suspense>
+        <Suspense fallback={null}><Model level={level} night={night} playing={playing} /></Suspense>
         {playing
           ? <Suspense fallback={null}><Play level={level} night={night} moveInputRef={moveInputRef} actionRef={actionRef} actionHeldRef={actionHeldRef} hudRef={hudRef} onDone={stop} /></Suspense>
           : <>

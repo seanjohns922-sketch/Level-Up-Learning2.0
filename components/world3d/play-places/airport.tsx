@@ -7,8 +7,8 @@
 import { useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
-import { CATALOGUE_CITY_NATURE_MODELS } from "@/components/world3d/premium-items/CatalogueCityNatureItems";
 import { Confetti, newCheer } from "./airport-cheer";
+import { AirportModel } from "./airport-model";
 import { PLANE_SPECS, PlayPlane, type PlaneSpec } from "./airport-planes";
 import { FlightWorld, RING_RADIUS, makeRings, makeTerrain, type Runway } from "./airport-world";
 import { useActionPresses, useChaseCamera, useStick, useSteadyFrame, type PlayLevel, type PlayPlace, type PlayProps } from "./play-kit";
@@ -282,6 +282,6 @@ export const AIRPORT_PLACE: PlayPlace = {
   levels: ["Grass Airstrip", "Country Airport", "City Airport", "International Airport"],
   plot: [48, 28],
   play: "Take off, fly the plane yourself and land it back on the runway.",
-  Model: CATALOGUE_CITY_NATURE_MODELS.airport,
+  Model: AirportModel,
   Play,
 };

@@ -227,9 +227,11 @@ function Play({ level, night, moveInputRef, actionRef, hudRef, onDone }: PlayPro
       }
     }
 
-    /* ── The camera: behind the bowler, then down the lane with the ball, then watching the pins ── */
+    /* ── The camera: over the bowler's right shoulder, then down the lane with the ball, then watching the pins ── */
+    // Aiming, it sits high and out over the ball hand, so the bowler's head stays off to the left
+    // and low in the view, and the lane, the arrow and the pins are clear.
     let pos: [number, number, number], at: [number, number, number];
-    if (g.phase === "aim" || g.phase === "intro" || g.phase === "runup") { pos = [g.slide + 0.55, 2.5, 5.4]; at = [g.slide * 0.4, 0.3, -9]; }
+    if (g.phase === "aim" || g.phase === "intro" || g.phase === "runup") { pos = [g.slide + 0.95, 3.5, 5]; at = [g.slide * 0.6 + 0.25, 0, -9]; }
     else if (g.phase === "roll" && !g.ball.gone) { pos = [g.ball.x * 0.5, 1.4, Math.max(g.ball.z + 3.8, -9.2)]; at = [g.ball.x * 0.3, 0.4, Math.min(g.ball.z - 4, HEAD_PIN_Z - 0.6)]; }
     else if (g.phase === "done") { pos = [0, 2.6, 6.4]; at = [0, 1.4, -4]; }
     else { pos = [0, 1.25, -9.2]; at = [0, 0.35, HEAD_PIN_Z - 0.6]; }

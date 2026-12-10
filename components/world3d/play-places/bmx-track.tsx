@@ -6,10 +6,10 @@
 import { useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
-import { CATALOGUE_SPORT_SHOP_MODELS } from "@/components/world3d/premium-items/CatalogueSportShopItems";
 import { Confetti, newCheer } from "./airport-cheer";
 import { RiderBike } from "./bmx-track-bike";
-import { buildCourse, inHillBlock, surface, type Course } from "./bmx-track-course";
+import { EDGE, buildCourse, inHillBlock, surface, type Course } from "./bmx-track-course";
+import { BmxTrackModel } from "./bmx-track-model";
 import { TrackExtras } from "./bmx-track-scenery";
 import { useActionPresses, useChaseCamera, useStick, useSteadyFrame, type PlayLevel, type PlayPlace, type PlayProps } from "./play-kit";
 
@@ -161,7 +161,7 @@ function Play({ level, moveInputRef, actionRef, actionHeldRef, hudRef }: PlayPro
       // The start hill is a block to ride round, and the plot has soft edges that turn the bike back in.
       if (inHillBlock(course, nx, nz)) r.speed = Math.max(1.6, r.speed * (1 - 3 * delta));
       else { r.x = nx; r.z = nz; }
-      if (Math.abs(r.x) > 13 || Math.abs(r.z) > 10.5) r.heading += wrap(Math.atan2(-r.x, -r.z) - r.heading) * Math.min(1, delta * 2.5);
+      if (Math.abs(r.x) > EDGE.x || Math.abs(r.z) > EDGE.z) r.heading += wrap(Math.atan2(-r.x, -r.z) - r.heading) * Math.min(1, delta * 2.5);
       const ground = rollOver(course, r, delta);
 
       // Laps: count progress round the loop while near the dirt.
@@ -235,8 +235,8 @@ export const BMX_TRACK_PLACE: PlayPlace = {
   key: "bmx_track",
   name: "BMX Track",
   levels: ["Dirt Jumps", "Pump Track", "BMX Track", "Floodlit BMX Arena"],
-  plot: [20, 18],
+  plot: [40, 32],
   play: "Ride the track on a BMX and hit the jumps.",
-  Model: CATALOGUE_SPORT_SHOP_MODELS.bmx_track,
+  Model: BmxTrackModel,
   Play,
 };

@@ -1,23 +1,37 @@
-// BMX Track play (mockup): the course the bike rides, built from the same loop, roller heights and
-// banking the catalogue model draws its dirt with, so the ride follows exactly the track you see.
-// Level 1 (Dirt Jumps) is a straight line of jumps in the model; the play adds a dirt loop back round.
-// Levels 3 and 4 add tabletop jumps on the straightest stretches, and a start hill with a lane down it.
+// BMX Track play (mockup): the course the bike rides. The place's own model (bmx-track-model) draws its
+// dirt from this very course, so the ride follows exactly the track you see. The loops are the
+// catalogue track's, about twice the size, for laps of 12 to 15 seconds at a normal ride.
+// Level 1 (Dirt Jumps) is a long line of dirt jumps with a loop back round; level 2 a pump track of
+// rollers; levels 3 and 4 add tabletop jumps on the straightest stretches, and a start hill with a lane down it.
 import * as THREE from "three";
 import { curveSides, type V3 } from "@/components/world3d/premium-items/CatalogueKit";
 import type { PlayLevel } from "./play-kit";
 
-/** The model's loops (CatalogueSportShopItems BMX_LOOPS), copied so the ride matches them. */
-const MODEL_LOOPS: Record<2 | 3 | 4, readonly V3[]> = {
+/** The catalogue track's loops (CatalogueSportShopItems BMX_LOOPS), and how much bigger each is drawn here. */
+const CATALOGUE_LOOPS: Record<2 | 3 | 4, readonly V3[]> = {
   2: [[-5, 0, -3.6], [0, 0, -4.4], [5, 0, -3.6], [6.6, 0, 0], [5, 0, 3.6], [0, 0, 4.4], [-5, 0, 3.6], [-6.6, 0, 0]],
   3: [[-4, 0, -3.6], [2, 0, -3.8], [6.6, 0, -3.0], [8.2, 0, 0.6], [6.8, 0, 4.6], [2.0, 0, 5.4], [-1.0, 0, 3.8], [-4.4, 0, 5.4], [-7.6, 0, 4.2], [-8.2, 0, 0.4], [-7.0, 0, -2.8]],
   4: [[-4, 0, -3.6], [2, 0, -3.9], [6.8, 0, -3.2], [8.6, 0, 0.6], [7.2, 0, 4.9], [2.2, 0, 5.8], [-1.0, 0, 4.0], [-4.4, 0, 5.8], [-8.0, 0, 4.5], [-8.7, 0, 0.4], [-7.2, 0, -3.0]],
 };
-/** Level 1: down the model's line of three jumps, then round the back on a dirt loop of its own. */
-const JUMP_LINE_LOOP: readonly V3[] = [[-7.5, 0, 0], [-5, 0, 0], [-2.5, 0, 0], [0, 0, 0], [2.5, 0, 0], [5, 0, 0], [7.5, 0, 0], [10.4, 0, -2.6], [7.5, 0, -5.4], [0, 0, -5.8], [-7.5, 0, -5.4], [-10.4, 0, -2.6]];
-/** The model's three dirt jumps on level 1: centre x, height (half-ellipsoids 1.8 long and 1.4 wide). */
-const DOMES = [[-4.5, 0.7], [0, 0.95], [4.5, 1.2]] as const;
-/** The model's start hill (levels 3 and 4): where it stands and how long its slope runs. */
-export const HILL = { x: -1, z: -5.8, run: 2.8, w: 3.4 } as const;
+const PUMP_SCALE = 2.2, BIG_SCALE = 1.75;
+const grow = (loop: readonly V3[], k: number) => loop.map(([x, y, z]): V3 => [x * k, y, z * k]);
+const LOOPS: Record<2 | 3 | 4, readonly V3[]> = { 2: grow(CATALOGUE_LOOPS[2], PUMP_SCALE), 3: grow(CATALOGUE_LOOPS[3], BIG_SCALE), 4: grow(CATALOGUE_LOOPS[4], BIG_SCALE) };
+/** Level 1's line of jumps runs along this z, from x = -16 to 16. */
+export const LINE_Z = 3;
+/** Level 1: down the line of jumps, then round the back on a dirt loop. */
+const JUMP_LINE_LOOP: readonly V3[] = [[-15, 0, LINE_Z], [-10, 0, LINE_Z], [-5, 0, LINE_Z], [0, 0, LINE_Z], [5, 0, LINE_Z], [10, 0, LINE_Z], [15, 0, LINE_Z], [18, 0, -0.8], [15, 0, -4.6], [7.5, 0, -5.6], [0, 0, -5.8], [-7.5, 0, -5.6], [-15, 0, -4.6], [-18, 0, -0.8]];
+/** Level 1's dirt jumps, growing along the line: centre x, height (half-ellipsoids 1.8 long and 1.4 wide). */
+export const DOMES = [[-10, 0.7], [-5, 0.8], [0, 0.95], [5, 1.05], [10, 1.2]] as const;
+/** Level 1's packed strip under the jumps: half its length and half its width. */
+export const JUMP_STRIP = { half: 16, w: 1.2 } as const;
+/** The back straight's line where the start hill meets it (levels 3 and 4). */
+const BACK_Z = -3.65 * BIG_SCALE;
+/** The start hill (levels 3 and 4): where it stands, just behind the back straight, how long its slope runs and how wide it is. */
+export const HILL = { x: -BIG_SCALE, z: BACK_Z - 2.15, run: 2.8, w: 3.4 } as const;
+/** The grass each level lays: half its width, and its depth from front to back (level 1's is a strip). */
+export const LAWN = { 1: { half: 20, front: 5, back: -9 }, big: { half: 20, front: 16, back: -16 } } as const;
+/** The plot's soft edges, where the bike is turned back in. */
+export const EDGE = { x: 19.5, z: 15.5 } as const;
 const SAMPLES = 320;
 /** Level 1's own dirt loop: raised clear of the model's lawn and jump strip, so the surfaces never fight. */
 export const JUMP_LINE_HEIGHT = 0.14;
@@ -60,10 +74,11 @@ function jumpLift(jumps: Jump[], s: number, length: number) {
 }
 
 export function buildCourse(level: PlayLevel): Course {
-  const loop = level === 1 ? JUMP_LINE_LOOP : MODEL_LOOPS[level];
+  const loop = level === 1 ? JUMP_LINE_LOOP : LOOPS[level];
   const curve = new THREE.CatmullRomCurve3(loop.map((p) => new THREE.Vector3(...p)), true, "catmullrom", 0.5);
   const big = level >= 3;
-  const height = level === 1 ? () => JUMP_LINE_HEIGHT : level === 2 ? rollers(6, 0.4) : rollers(5, 0.5);
+  // Twice the rollers of the catalogue track, so they stay as far apart on a loop twice as long.
+  const height = level === 1 ? () => JUMP_LINE_HEIGHT : level === 2 ? rollers(12, 0.4) : rollers(10, 0.5);
   // Level 1's loop is flat dirt (no berms); the bigger tracks bank like the model.
   const bank = level === 1 ? 0 : big ? 0.35 : 0.2;
   const { sides, points, tangents } = curveSides(curve, SAMPLES);
@@ -84,20 +99,20 @@ export function buildCourse(level: PlayLevel): Course {
   const nearestU = (x: number, z: number) => surface(course, x, z).u;
   if (big) {
     // The lane: down the slope, a sweep left across the infield edge and onto the back straight.
-    const joinU = nearestU(5, -3.5);
+    const back = BACK_Z, joinU = nearestU(5 * BIG_SCALE, back);
     const join = curve.getPointAt(joinU), dir = curve.getTangentAt(joinU);
     course.start = {
       x: HILL.x, z: HILL.z - HILL.run / 2 + 0.75, heading: 0,
       lane: new THREE.CatmullRomCurve3([
         new THREE.Vector3(HILL.x, 0, HILL.z - HILL.run / 2 + 0.75), new THREE.Vector3(HILL.x, 0, HILL.z + 0.6),
-        new THREE.Vector3(HILL.x + 0.5, 0, -3.1), new THREE.Vector3(HILL.x + 2.0, 0, -2.75),
+        new THREE.Vector3(HILL.x + 0.5, 0, back + 0.55), new THREE.Vector3(HILL.x + 2.0, 0, back + 0.9),
         join.clone().addScaledVector(dir, -1.6), join,
       ], false, "catmullrom", 0.5),
     };
     course.lapAt = (joinU + 1.5 / length) % 1;
-    course.jumps = placeJumps(course, level === 3 ? 2 : 3, joinU);
+    course.jumps = placeJumps(course, level === 3 ? 4 : 5, joinU);
   } else {
-    const lapU = level === 1 ? nearestU(-7, 0) : 0;
+    const lapU = level === 1 ? nearestU(-14, LINE_Z) : 0;
     course.lapAt = lapU;
     const back = (lapU - 1.8 / length + 1) % 1, p = curve.getPointAt(back), t = curve.getTangentAt(back);
     course.start = { x: p.x, z: p.z, heading: Math.atan2(t.x, t.z), lane: null };
@@ -160,18 +175,24 @@ export function surface(course: Course, x: number, z: number): Surface {
     y = ad >= foot ? 0.02 : THREE.MathUtils.lerp(h + 0.04 + tilt * sign, 0.02, (ad - outer) / (foot - outer));
   }
   if (ad <= ride + 0.15 && course.jumps.length) y += jumpLift(course.jumps, u * course.length, course.length);
-  // The lawn the model lays (level 1's is smaller), and the plain grass beyond it.
-  const lawn = course.level === 1 ? Math.abs(x) < 9 && Math.abs(z) < 3.5 : Math.abs(x) < 9.8 && Math.abs(z) < 7.8;
-  y = Math.max(y, lawn ? 0.06 : 0);
+  // The lawn the model lays, and the plain grass beyond it.
+  const lawn = course.level === 1 ? LAWN[1] : LAWN.big;
+  y = Math.max(y, Math.abs(x) < lawn.half && z < lawn.front && z > lawn.back ? 0.06 : 0);
+  const onStrip = course.level === 1 && Math.abs(z - LINE_Z) < JUMP_STRIP.w && Math.abs(x) < JUMP_STRIP.half;
   if (course.level === 1) {
-    if (Math.abs(z) < 1.2 && Math.abs(x) < 8) y = Math.max(y, 0.09);
+    if (onStrip) y = Math.max(y, 0.09);
     for (const [cx, hy] of DOMES) {
-      const k = 1 - ((x - cx) / 1.8) ** 2 - (z / 1.4) ** 2;
+      const k = 1 - ((x - cx) / 1.8) ** 2 - ((z - LINE_Z) / 1.4) ** 2;
       if (k > 0) y = Math.max(y, hy * Math.sqrt(k));
     }
   }
   if (course.hill) y = Math.max(y, hillHeight(course.hill, x, z));
-  return { y, u, d, onDirt: ad <= outer + 0.3 || (course.level === 1 && Math.abs(z) < 1.2 && Math.abs(x) < 8) };
+  return { y, u, d, onDirt: ad <= outer + 0.3 || onStrip };
+}
+
+/** Where the start lights stand: beside the gate on the start hill's deck, clear of the tower's posts. */
+export function startLampsAt(course: Course): V3 {
+  return [HILL.x + HILL.w / 2 + 0.75, course.hill + 0.16 + 1.2, HILL.z - HILL.run / 2 - 0.2];
 }
 
 /** The start hill's slope and deck (as the model's StartHill draws them), or 0 off it. */

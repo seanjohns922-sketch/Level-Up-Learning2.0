@@ -97,13 +97,16 @@ function PlayScene({ level, moveInputRef, actionRef, hudRef }: PlayProps) {
       return;
     }
     st.swoop = Math.min(1, st.swoop + delta * 1.6);
-    const { frames } = slides[i], back = s - 2.8, fore = s + 4.5;
+    // High enough to look down over the rider's head at the slide ahead (lower, the view is all hair).
+    const { frames } = slides[i], back = s - 3, fore = s + 5.5;
     frames.at(back, f);
-    tmp.goal.copy(f.p).add(tmp.out.set(0, 1.6, 0));
+    tmp.goal.copy(f.p).add(tmp.out.set(0, 3, 0));
     frames.at(Math.min(frames.length, fore), f);
     tmp.look.copy(f.p).addScaledVector(f.t, Math.max(0, fore - frames.length));
-    // Look between the rider and the slide ahead, so the rider stays in view through tight turns.
-    if (rider.current) tmp.look.lerp(rider.current.position, 0.55);
+    // Look between the rider and the slide ahead (nearer the slide), so the rider stays in view through
+    // tight turns but sits low in the picture with the way ahead open above.
+    if (rider.current) tmp.look.lerp(rider.current.position, 0.25);
+    tmp.look.setY(tmp.look.y + 0.6);
     camera.position.lerp(tmp.goal, 1 - Math.exp(-(3 + 11 * st.swoop) * delta));
     tmp.aim.lerp(tmp.look, 1 - Math.exp(-(4 + 6 * st.swoop) * delta));
     camera.lookAt(tmp.aim);

@@ -10,6 +10,7 @@ import { Post } from "@/components/world3d/premium-items/CityLifeItems";
 import { Glow, StringLights, WARM } from "@/components/world3d/premium-items/ItemKit";
 import { Pavement, Tree } from "@/components/world3d/premium-items/MainStreetItems";
 import { Baked, ChaseBulbs, CoasterTrack, Floodlight, GroundGlow, Lawn, Live, Rigid, TrackSupports, rectangleBulbs, type CatalogueProps } from "@/components/world3d/premium-items/CatalogueKit";
+import type { PlayModelProps } from "./play-kit";
 import { buildFrames, faceAlong, newFrame, type TrackFrame, type TrackFrames, type V3 } from "./roller-coaster-ride-kit";
 
 type Level = CatalogueProps["level"];
@@ -75,9 +76,6 @@ function crossingSkip(frames: TrackFrames) {
   return (p: Vector3) => low.some((q) => q.y < p.y - 1.2 && Math.hypot(q.x - p.x, q.z - p.z) < 1.6);
 }
 
-/** Whether the ride has the train (the model then hides its own). One ride at a time in the preview. */
-export const coasterRideState = { riding: false };
-
 /** Puts a car on the track `s` metres along, wheels on the rails, nose along the track. */
 export function placeCar(car: Group, frames: TrackFrames, s: number, scratch: TrackFrame) {
   frames.at(s, scratch);
@@ -112,7 +110,6 @@ export function TrainCars({ level, night, cars }: { level: Level; night: boolean
 
 /** The train going round on its own while nobody is riding. */
 function IdleTrain({ level, night, layout }: { level: Level; night: boolean; layout: CoasterLayout }) {
-  const holder = useRef<Group>(null);
   const cars = useRef<(Group | null)[]>([]);
   const lead = useRef(layout.stopS);
   const scratch = useMemo(() => newFrame(), []);
@@ -120,15 +117,13 @@ function IdleTrain({ level, night, layout }: { level: Level; night: boolean; lay
   const gap = COASTER_STYLE[level].gap;
   useFrame((_, raw) => {
     const delta = Math.min(raw, 1 / 20);
-    if (holder.current) holder.current.visible = !coasterRideState.riding;
-    if (coasterRideState.riding) return;
     const along = (lead.current - stopS + frames.length) % frames.length;
     const y = frames.at(lead.current, scratch).p.y;
     const speed = level === 1 ? 3.2 : along < liftS ? 3.4 : Math.max(4, Math.sqrt(2 * 9.8 * Math.max(0, topY + 0.6 - y)) * 0.8);
     lead.current = (lead.current + speed * delta) % frames.length;
     cars.current.forEach((car, i) => { if (car) placeCar(car, frames, lead.current - i * gap, scratch); });
   });
-  return <group ref={holder}><TrainCars level={level} night={night} cars={cars} /></group>;
+  return <TrainCars level={level} night={night} cars={cars} />;
 }
 
 function CoasterStation({ level, night, w = 9 }: { level: Level; night: boolean; w?: number }) {
@@ -162,8 +157,8 @@ function EntryArch({ night, w = 6, h = 5.5 }: { night: boolean; w?: number; h?: 
   );
 }
 
-/** The roller coaster as it stands: track, station and scenery, with the train going round. */
-function RollerCoasterModelScene({ level, night }: CatalogueProps) {
+/** The roller coaster as it stands: track, station and scenery, with the train going round (except while someone rides it: the ride brings its own). */
+function RollerCoasterModelScene({ level, night, playing = false }: PlayModelProps) {
   const layout = useMemo(() => coasterLayout(level), [level]);
   const skip = useMemo(() => crossingSkip(layout.frames), [layout]);
   const style = COASTER_STYLE[level];
@@ -187,7 +182,7 @@ function RollerCoasterModelScene({ level, night }: CatalogueProps) {
         </group> : null}
         {level === 4 ? [[-17, -11], [17, -11], [-17, 11]].map(([x, z], i) => <Floodlight key={i} pos={[x, 0, z]} h={10} aim={Math.atan2(-x, -z)} night={night} />) : null}
       </Baked>
-      <Live><IdleTrain level={level} night={night} layout={layout} /></Live>
+      {playing ? null : <Live><IdleTrain level={level} night={night} layout={layout} /></Live>}
       {level === 4 ? <Rigid><StringLights from={[-17.5, 6, 11]} to={[17.5, 6, 11]} night={night} n={30} sag={1.2} colors={[NEON_PINK, NEON_CYAN, SUN]} r={0.08} /></Rigid> : null}
       <GroundGlow r={level === 4 ? 14 : 8} color={level === 4 ? NEON_PINK : WARM} night={night} />
     </group>
