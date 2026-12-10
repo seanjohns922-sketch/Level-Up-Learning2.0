@@ -345,7 +345,6 @@ function GroundPointer({ grid, pointRef }: { grid: CentralWorldGrid; pointRef: R
   return null;
 }
 
-/** The ground just in front of an item, on the camera's side, so buttons there never hide it. */
 /** Gap kept between the held item's buttons and the build bar below them. */
 const BAR_GAP_PX = 10;
 const barCache = { at: 0, bar: null as DOMRect | null, menu: { width: 0, height: 0 }, canvasTop: 0, canvasLeft: 0 };
@@ -373,6 +372,7 @@ function heldMenuPosition(el: THREE.Object3D, camera: THREE.Camera, size: { widt
   const lowest = bar.top - barCache.canvasTop - BAR_GAP_PX - menu.height - 14;
   return [x, Math.min(y, lowest)];
 }
+/** The ground just in front of an item, on the camera's side, so buttons there never hide it. */
 function nearSideOf(placement: CentralWorldPlacement, item: EconomyItem, cameraYaw: number, cellSize: number): [number, number, number] {
   const [x, , z] = placementCentre(placement, item);
   const reach = (Math.max(...itemGroundSize(item, placement.rotation)) / 2 + 0.5) * cellSize;

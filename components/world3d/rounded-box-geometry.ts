@@ -1,5 +1,5 @@
 // drei's <RoundedBox> works out its smooth-edged shape again for every copy, which is slow when a
-// street has hundreds of lamps and fences. This builds the same shape once per size and shares it.
+// town has hundreds of rounded blocks. This builds the same shape once per size and shares it.
 import { ExtrudeGeometry, Shape, type BufferGeometry } from "three";
 import { toCreasedNormals } from "three-stdlib";
 
