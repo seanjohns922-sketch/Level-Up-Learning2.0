@@ -346,6 +346,33 @@ function GroundPointer({ grid, pointRef }: { grid: CentralWorldGrid; pointRef: R
 }
 
 /** The ground just in front of an item, on the camera's side, so buttons there never hide it. */
+/** Gap kept between the held item's buttons and the build bar below them. */
+const BAR_GAP_PX = 10;
+const barCache = { at: 0, bar: null as DOMRect | null, menu: { width: 0, height: 0 }, canvasTop: 0, canvasLeft: 0 };
+const heldMenuPoint = new THREE.Vector3();
+/** Where the held item's buttons float: just in front of it, but never down over the build bar. */
+function heldMenuPosition(el: THREE.Object3D, camera: THREE.Camera, size: { width: number; height: number }): [number, number] {
+  heldMenuPoint.setFromMatrixPosition(el.matrixWorld).project(camera);
+  const x = (heldMenuPoint.x + 1) * size.width / 2, y = (1 - heldMenuPoint.y) * size.height / 2;
+  const now = performance.now();
+  // Measuring the page every frame would cost layout work, so look again a few times a second.
+  if (now - barCache.at > 250) {
+    barCache.at = now;
+    barCache.bar = document.querySelector(".walkBuildBar")?.getBoundingClientRect() ?? null;
+    const menu = document.querySelector(".worldHeldButtons") as HTMLElement | null;
+    barCache.menu = { width: menu?.offsetWidth ?? 0, height: menu?.offsetHeight ?? 0 };
+    const canvas = document.querySelector("canvas")?.getBoundingClientRect();
+    barCache.canvasTop = canvas?.top ?? 0;
+    barCache.canvasLeft = canvas?.left ?? 0;
+  }
+  const { bar, menu } = barCache;
+  if (!bar || !menu.height) return [x, y];
+  const left = barCache.canvasLeft + x - menu.width / 2, right = left + menu.width;
+  if (right < bar.left || left > bar.right) return [x, y];
+  // The buttons hang 14px below their point (see .worldHeldButtons).
+  const lowest = bar.top - barCache.canvasTop - BAR_GAP_PX - menu.height - 14;
+  return [x, Math.min(y, lowest)];
+}
 function nearSideOf(placement: CentralWorldPlacement, item: EconomyItem, cameraYaw: number, cellSize: number): [number, number, number] {
   const [x, , z] = placementCentre(placement, item);
   const reach = (Math.max(...itemGroundSize(item, placement.rotation)) / 2 + 0.5) * cellSize;
@@ -684,7 +711,7 @@ function CentralWorldScene({ night, selection, heldMenu, groundPointRef, onStrok
         <BuildFootprint placement={selection.placement} item={selection.item} tone="selected" />
         <Html position={nearSideOf(selection.placement, selection.item, cameraYaw, buildRules.grid.cellSize)} zIndexRange={[37, 37]}>{selection.menu}</Html>
       </> : null}
-      {heldMenu && buildPreview ? <Html position={nearSideOf(buildPreview.placement, buildPreview.item, cameraYaw, buildRules.grid.cellSize)} zIndexRange={[37, 37]}>{heldMenu}</Html> : null}
+      {heldMenu && buildPreview ? <Html position={nearSideOf(buildPreview.placement, buildPreview.item, cameraYaw, buildRules.grid.cellSize)} calculatePosition={heldMenuPosition} zIndexRange={[37, 37]}>{heldMenu}</Html> : null}
       {walking ? <WalkTapSurface cellSize={buildRules.grid.cellSize} onTap={onWalkTap} /> : null}
       {eraseTarget ? <BuildFootprint placement={eraseTarget.placement} item={eraseTarget.item} tone="blocked" /> : null}
       {hubV2 && !frozen ? <HubWadingRipples positionRef={avatarPosRef} /> : null}
