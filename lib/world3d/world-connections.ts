@@ -23,4 +23,10 @@ export function gridStroke(from:{gridX:number;gridZ:number},to:{gridX:number;gri
 }
 
 /** Session-independent IDs prevent a newly placed copy replacing a saved one. */
-export function newWorldPlacementId(itemId:string){return itemId+"-"+crypto.randomUUID();}
+export function newWorldPlacementId(itemId:string){return itemId+"-"+randomId();}
+
+/** crypto.randomUUID needs a secure page (https or localhost) and iOS 15.4+; getRandomValues works everywhere. */
+function randomId(){
+  if(typeof crypto.randomUUID==="function")return crypto.randomUUID();
+  return Array.from(crypto.getRandomValues(new Uint8Array(16)),(byte)=>byte.toString(16).padStart(2,"0")).join("");
+}

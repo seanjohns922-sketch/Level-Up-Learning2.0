@@ -462,7 +462,7 @@ function BuildModeSurface({ grid, active, paint, continuous, onStrokeState, gest
           selectCell(event, true);
           return;
         }
-        // A mouse hovering with nothing pressed: show where the item would land.
+        // A mouse hovering with nothing pressed: show where a brush or the eraser would land.
         if (event.nativeEvent.pointerType === "mouse" && event.nativeEvent.buttons === 0) {
           const { gridX, gridZ } = cellOf(event);
           const key = `${gridX}:${gridZ}`;
@@ -2215,10 +2215,10 @@ export default function CentralWorld() {
     showWithMenu(placement);
   }
   // Mouse hover: the held item (or the paint brush) previews where a click lands.
+  // A held item moves only while pressed and dragged, so the mouse can reach its buttons without dragging it along.
   function hoverAt(gridX: number, gridZ: number) {
-    if (!editorOpen) return;
-    if (buildPlacement && buildItem) setBuildPlacement(heldAt(buildPlacement, buildItem, { gridX, gridZ }));
-    else if (isGroundTool || isEraseTool) setEditCursor({ gridX, gridZ });
+    if (!editorOpen || buildPlacement) return;
+    if (isGroundTool || isEraseTool) setEditCursor({ gridX, gridZ });
   }
   // A second finger arriving means a pinch, not a tap: take back whatever the
   // first finger just placed or painted.
