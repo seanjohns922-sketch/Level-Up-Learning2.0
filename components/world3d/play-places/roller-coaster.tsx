@@ -1,12 +1,215 @@
 "use client";
-// Roller Coaster (play places mockup): STUB, replaced by the real play.
-import { useEffect } from "react";
-import { CATALOGUE_FUN_MODELS } from "@/components/world3d/premium-items/CatalogueFunItems";
-import type { PlayPlace, PlayProps } from "./play-kit";
+// Roller Coaster (play places mockup): walk up to the station, hop in the front car and press GO.
+// The chain lift clacks the train up the first hill, then gravity takes over: fast on the drops,
+// slower on the climbs (and upside down through the loop at Level 4). Hold the big button for hands
+// up. The train brakes back into the station; ride again or exit.
+import { useThree } from "@react-three/fiber";
+import { memo, useEffect, useMemo, useRef } from "react";
+import * as THREE from "three";
+import type { ExplorerArmLift } from "@/lib/world3d/explorer-arms";
+import { useActionPresses, useSteadyFrame, type PlayPlace, type PlayProps } from "./play-kit";
+import { COASTER_STYLE, RollerCoasterModel, STATION, STATION_WIDTH, TrainCars, coasterLayout, coasterRideState, placeCar, platformTop } from "./roller-coaster-model";
+import { RideExplorer, faceAlong, newFrame, walkPath } from "./roller-coaster-ride-kit";
 
-function Play({ hudRef }: PlayProps) {
-  useEffect(() => { hudRef.current = { line: "Roller Coaster: play coming soon.", action: null }; }, [hudRef]);
-  return null;
+type Phase = "walk" | "board" | "ready" | "ride" | "done";
+const G = 9.8;
+const ARMS_UP = 2.7;
+
+/** A short wooden "clack" for the chain lift, made on the spot (no sound files). */
+function useClack() {
+  const audio = useRef<{ context: AudioContext; noise: AudioBuffer } | null>(null);
+  useEffect(() => () => { void audio.current?.context.close(); audio.current = null; }, []);
+  return () => {
+    if (typeof window === "undefined" || !("AudioContext" in window)) return;
+    if (!audio.current) {
+      const context = new AudioContext();
+      const noise = context.createBuffer(1, Math.round(context.sampleRate * 0.04), context.sampleRate);
+      const data = noise.getChannelData(0);
+      for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / data.length, 3);
+      audio.current = { context, noise };
+    }
+    const { context, noise } = audio.current;
+    if (context.state === "suspended") void context.resume();
+    const source = context.createBufferSource(), filter = context.createBiquadFilter(), gain = context.createGain();
+    source.buffer = noise;
+    filter.type = "bandpass"; filter.frequency.value = 1400; filter.Q.value = 3;
+    gain.gain.value = 0.35;
+    source.connect(filter).connect(gain).connect(context.destination);
+    source.start();
+  };
+}
+
+function PlayScene({ level, night, actionRef, actionHeldRef, hudRef }: PlayProps) {
+  const layout = useMemo(() => coasterLayout(level), [level]);
+  const { frames, stopS, liftS } = layout;
+  const style = COASTER_STYLE[level];
+  const length = frames.length;
+  const cars = useRef<(THREE.Group | null)[]>([]);
+  const explorer = useRef<THREE.Group>(null);
+  const moving = useRef(true);
+  const seated = useRef(false);
+  const arms = useRef<ExplorerArmLift>({ left: 0, right: 0 });
+  const pressed = useActionPresses(actionRef);
+  const clack = useClack();
+  const f = useMemo(() => newFrame(), []), ahead = useMemo(() => newFrame(), []);
+
+  // Where to walk: from the front of the station, up its steps, along the platform to the front car.
+  const plan = useMemo(() => {
+    const [sx, , sz] = STATION[level], w = STATION_WIDTH[level], top = platformTop(level);
+    const steps = sx + w / 2 - 1.6;
+    const car = frames.at(stopS, newFrame()).p;
+    return {
+      start: new THREE.Vector3(steps + 0.6, 0.08, sz + 6.5),
+      path: [new THREE.Vector3(steps, 0.08, sz + 2.6), new THREE.Vector3(steps, top, sz + 1.0), new THREE.Vector3(car.x + 0.4, top, sz + 1.1)],
+    };
+  }, [level, frames, stopS]);
+
+  const state = useRef({ phase: "walk" as Phase, time: 0, walk: { leg: 0, at: plan.start.clone() }, heading: Math.PI, s: 0, v: 0, top: 0, clackAt: 0, hop: new THREE.Vector3(), fov: 50 });
+  const scratch = useMemo(() => ({ look: new THREE.Vector3(), aim: new THREE.Vector3(), goal: new THREE.Vector3(), up: new THREE.Vector3(0, 1, 0), seat: new THREE.Vector3(), before: new THREE.Vector3(), m: new THREE.Matrix4(), q: new THREE.Quaternion() }), []);
+
+  // While riding, this scene draws the train, so the model hides its own; the view widens for speed.
+  const lens = useThree((three) => three.camera) as THREE.PerspectiveCamera;
+  useEffect(() => {
+    coasterRideState.riding = true;
+    const view = lens, st = state.current, fov = view.fov;
+    st.fov = fov;
+    return () => { coasterRideState.riding = false; view.fov = fov; view.updateProjectionMatrix(); };
+  }, [lens]);
+
+  /** The explorer's feet in the front car `s` metres along the ride (legs tucked out of sight); leaves `f` at that spot. */
+  const seatAt = (s: number) => {
+    frames.at(stopS + s, f);
+    const k = style.carScale;
+    return scratch.seat.copy(f.p).addScaledVector(f.up, 1.23 * k - 0.95).addScaledVector(f.t, 0.25 * k);
+  };
+
+  /** How far (0..1) a point is under the station roof, fading out over a couple of metres past its edges. */
+  const underRoof = (p: THREE.Vector3) => {
+    const [sx, , sz] = STATION[level], w = STATION_WIDTH[level];
+    const out = Math.max(Math.abs(p.x - sx) - w / 2 - 0.3, Math.abs(p.z - sz) - 1.9, 0);
+    return 1 - Math.min(1, out / 2.5);
+  };
+
+  /** Front-seat view: just above and behind the explorer's head, looking along the track ahead. */
+  const rideCamera = (camera: THREE.Camera, s: number, delta: number, blend: number) => {
+    const { goal, look, up, m, q } = scratch;
+    frames.at(stopS + s, f);
+    goal.copy(f.p).addScaledVector(f.up, 1.23 * style.carScale + 1.85).addScaledVector(f.t, -1.6);
+    // Keep out of the station roof.
+    goal.setY(THREE.MathUtils.lerp(goal.y, Math.min(goal.y, layout.roofCap), underRoof(goal)));
+    // Not too far ahead, or the explorer slips out of view on the tighter turns.
+    frames.at(stopS + s + (level === 1 ? 4.5 : 7), ahead);
+    look.copy(ahead.p).addScaledVector(ahead.up, 0.9);
+    up.lerp(f.up, 1 - Math.exp(-6 * delta)).normalize();
+    // Once settled the camera stays in its seat (the track is smooth); only the turning of the head is eased.
+    if (blend >= 1) camera.position.copy(goal); else camera.position.lerp(goal, Math.max(blend, 1 - Math.exp(-5 * delta)));
+    m.lookAt(camera.position, look, up);
+    q.setFromRotationMatrix(m);
+    camera.quaternion.slerp(q, 1 - Math.exp(-10 * delta));
+  };
+
+  /** Waiting in the station: watch the explorer in the front car from out the front of the platform. */
+  const stationCamera = (camera: THREE.Camera, delta: number) => {
+    const { goal, look } = scratch;
+    frames.at(stopS, f);
+    goal.copy(f.p).add(look.set(3.2, 1.3, 5.2));
+    camera.position.lerp(goal, 1 - Math.exp(-3 * delta));
+    scratch.aim.lerp(look.copy(f.p).setY(f.p.y + 1.6), 1 - Math.exp(-4 * delta));
+    camera.lookAt(scratch.aim);
+    scratch.up.set(0, 1, 0);
+  };
+
+  /** Walking in: watch from out the front of the station so its roof never gets in the way. */
+  const walkCamera = (camera: THREE.Camera, at: THREE.Vector3, delta: number) => {
+    const { goal, look } = scratch;
+    if (scratch.aim.lengthSq() === 0) scratch.aim.copy(at);
+    goal.set(at.x + 2.2, at.y + 2.4, STATION[level][2] + 7.5);
+    camera.position.lerp(goal, 1 - Math.exp(-3 * delta));
+    scratch.aim.lerp(look.copy(at).setY(at.y + 1.2), 1 - Math.exp(-5 * delta));
+    camera.lookAt(scratch.aim);
+  };
+
+  useSteadyFrame((delta, _elapsed, camera) => {
+    const st = state.current;
+    const body = explorer.current;
+    st.time += delta;
+    const press = pressed();
+    const handsUp = st.phase === "ride" && actionHeldRef.current;
+    arms.current.left = arms.current.right = handsUp ? ARMS_UP : 0;
+    const view = camera as THREE.PerspectiveCamera, fov = st.phase === "ride" ? 64 : st.fov;
+    if (view.isPerspectiveCamera && Math.abs(view.fov - fov) > 0.05) { view.fov += (fov - view.fov) * (1 - Math.exp(-2 * delta)); view.updateProjectionMatrix(); }
+
+    if (st.phase === "walk") {
+      scratch.before.copy(st.walk.at);
+      const arrived = walkPath(plan.path, st.walk, 2.6, delta);
+      const dx = st.walk.at.x - scratch.before.x, dz = st.walk.at.z - scratch.before.z;
+      if (Math.hypot(dx, dz) > 1e-4) st.heading = Math.atan2(dx, dz);
+      if (body) { body.position.copy(st.walk.at); body.quaternion.setFromAxisAngle(THREE.Object3D.DEFAULT_UP, st.heading); }
+      walkCamera(camera, st.walk.at, delta);
+      hudRef.current = { line: "Off to the station: the front car is yours!", action: null };
+      if (arrived) { st.phase = "board"; st.time = 0; st.hop.copy(st.walk.at); moving.current = false; }
+    } else if (st.phase === "board") {
+      // A little hop up and over into the front seat.
+      const t = Math.min(1, st.time / 0.7);
+      const seat = seatAt(0);
+      if (body) {
+        body.position.lerpVectors(st.hop, seat, t);
+        body.position.y += Math.sin(t * Math.PI) * 0.8;
+        if (t > 0.5) faceAlong(body, f.t, f.up);
+      }
+      seated.current = t > 0.6;
+      stationCamera(camera, delta);
+      hudRef.current = { line: "Hop in!", action: null };
+      if (t >= 1) { st.phase = "ready"; st.time = 0; }
+    } else if (st.phase === "ready" || st.phase === "done") {
+      if (body) { body.position.copy(seatAt(st.s)); faceAlong(body, f.t, f.up); }
+      stationCamera(camera, delta);
+      const top = `${Math.round(st.top * 3.6)} km/h`;
+      hudRef.current = st.phase === "ready"
+        ? { line: "Lap bar down. Press GO to ride!", action: "GO" }
+        : { line: `What a ride! Top speed ${top}. RIDE AGAIN, or EXIT to finish.`, action: "RIDE AGAIN", score: top };
+      if (press) { st.phase = "ride"; st.s = 0; st.v = 0; st.top = 0; st.clackAt = 0; st.time = 0; }
+    } else {
+      // A few small steps a frame keep the speed honest on fast drops.
+      const steps = 4, dt = delta / steps;
+      for (let i = 0; i < steps; i++) {
+        const left = length - st.s;
+        if (st.s < liftS) {
+          // The chain lift: a steady pull to the top of the first hill.
+          const lift = level === 1 ? 2.2 : 2.8;
+          st.v += (lift - st.v) * Math.min(1, dt * 1.5);
+          if (st.s >= st.clackAt) { clack(); st.clackAt = st.s + 0.55; }
+        } else {
+          frames.at(stopS + st.s, f);
+          // Gravity along the track, a little rolling and air drag; booster tyres never let it stall.
+          st.v = Math.max(level === 1 ? 2.4 : 3, st.v + (-G * f.t.y - 0.25 - 0.012 * st.v * st.v) * dt);
+          // Brakes: ease to a stop right at the station.
+          const brake = Math.sqrt(2 * 3.2 * Math.max(0, left));
+          if (st.v > brake) st.v = Math.max(brake, left > 0.05 ? 0.5 : 0);
+        }
+        st.s = Math.min(length, st.s + st.v * dt);
+      }
+      st.top = Math.max(st.top, st.v);
+      if (body) { body.position.copy(seatAt(st.s)); faceAlong(body, f.t, f.up); }
+      rideCamera(camera, st.s, delta, Math.min(1, st.time / 1.5) ** 2);
+      const line = st.s < liftS ? "Click, clack, click... up the chain lift!"
+        : length - st.s < 12 ? "Brakes on: back into the station."
+          : handsUp ? "Hands up! Wheeee!" : "Hold the button for hands up!";
+      hudRef.current = { line, action: "HANDS UP", score: `${Math.round(st.v * 3.6)} km/h` };
+      if (length - st.s < 0.02) { st.s = 0; st.v = 0; st.phase = "done"; }
+    }
+
+    // The train: the front car is wherever the ride is, the rest follow behind.
+    const lead = stopS + st.s;
+    cars.current.forEach((car, i) => { if (car) placeCar(car, frames, lead - i * style.gap, ahead); });
+  });
+
+  return (
+    <group>
+      <TrainCars level={level} night={night} cars={cars} />
+      <RideExplorer groupRef={explorer} movingRef={moving} seatedRef={seated} armsRef={arms} />
+    </group>
+  );
 }
 
 export const ROLLER_COASTER_PLACE: PlayPlace = {
@@ -14,7 +217,9 @@ export const ROLLER_COASTER_PLACE: PlayPlace = {
   name: "Roller Coaster",
   levels: ["Kiddie Coaster", "Timber Hills", "Steel Coaster", "Neon Loop Coaster"],
   plot: [36, 24],
-  play: "Hop in and ride a lap of the track.",
-  Model: CATALOGUE_FUN_MODELS.roller_coaster,
-  Play,
+  play: "Hop in the front car, press GO and ride a lap of the track.",
+  Model: RollerCoasterModel,
+  // Memoised: the page re-renders a few times a second to show the hud, and nothing here needs to.
+  Play: memo(PlayScene),
 };
+
