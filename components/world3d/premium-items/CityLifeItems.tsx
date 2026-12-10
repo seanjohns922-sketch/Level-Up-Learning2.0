@@ -17,11 +17,11 @@ const TIMBER = "#c98a52", TIMBER_DARK = "#8f5a2e";
 const BRICK = "#b5553c", CONCRETE = "#cfccc4";
 
 /* ───────── Shared bits ───────── */
-function Post({ pos, h, r = 0.07, color = STEEL, top = 0 }: { pos: [number, number]; h: number; r?: number; color?: string; top?: number }) {
+export function Post({ pos, h, r = 0.07, color = STEEL, top = 0 }: { pos: [number, number]; h: number; r?: number; color?: string; top?: number }) {
   return <mesh position={[pos[0], top + h / 2, pos[1]]} castShadow><cylinderGeometry args={[r, r, h, 12]} /><Mat color={color} metal={0.3} rough={0.45} /></mesh>;
 }
 /** A thin rod between two points (chains, rails, ropes). */
-function Rod({ from, to, r = 0.025, color = STEEL_DARK }: { from: V3; to: V3; r?: number; color?: string }) {
+export function Rod({ from, to, r = 0.025, color = STEEL_DARK }: { from: V3; to: V3; r?: number; color?: string }) {
   const dx = to[0] - from[0], dy = to[1] - from[1], dz = to[2] - from[2];
   const length = Math.hypot(dx, dy, dz);
   const mid: V3 = [(from[0] + to[0]) / 2, (from[1] + to[1]) / 2, (from[2] + to[2]) / 2];
@@ -30,12 +30,12 @@ function Rod({ from, to, r = 0.025, color = STEEL_DARK }: { from: V3; to: V3; r?
   return <group position={mid} rotation={[0, yaw, 0]}><mesh rotation={[pitch, 0, 0]}><cylinderGeometry args={[r, r, length, 8]} /><Mat color={color} metal={0.4} /></mesh></group>;
 }
 /** A flat pad on the ground: soft-fall rubber, a concrete slab, a deck. */
-function Pad({ size, color, y = 0.04, round = false }: { size: [number, number]; color: string; y?: number; round?: boolean }) {
+export function Pad({ size, color, y = 0.04, round = false }: { size: [number, number]; color: string; y?: number; round?: boolean }) {
   return round
     ? <mesh position={[0, y / 2, 0]} receiveShadow><cylinderGeometry args={[size[0] / 2, size[0] / 2, y, 40]} /><Mat color={color} rough={0.95} /></mesh>
     : <Block size={[size[0], y, size[1]]} pos={[0, y / 2, 0]} color={color} r={Math.min(0.02, y / 2)} rough={0.95} />;
 }
-function PicnicTable({ pos = [0, 0, 0], rot = 0, color = TIMBER, length = 1.9 }: { pos?: V3; rot?: number; color?: string; length?: number }) {
+export function PicnicTable({ pos = [0, 0, 0], rot = 0, color = TIMBER, length = 1.9 }: { pos?: V3; rot?: number; color?: string; length?: number }) {
   return (
     <group position={pos} rotation={[0, rot, 0]}>
       <Block size={[length, 0.08, 0.8]} pos={[0, 1.0, 0]} color={color} r={0.03} />
@@ -48,7 +48,7 @@ function PicnicTable({ pos = [0, 0, 0], rot = 0, color = TIMBER, length = 1.9 }:
     </group>
   );
 }
-function Umbrella({ pos = [0, 0, 0], color = C.red, alt = "#fff6e6", r = 1.3, h = 2.7 }: { pos?: V3; color?: string; alt?: string; r?: number; h?: number }) {
+export function Umbrella({ pos = [0, 0, 0], color = C.red, alt = "#fff6e6", r = 1.3, h = 2.7 }: { pos?: V3; color?: string; alt?: string; r?: number; h?: number }) {
   return (
     <group position={pos}>
       <Post pos={[0, 0]} h={h} r={0.04} color="#ececec" />
@@ -62,7 +62,7 @@ function Umbrella({ pos = [0, 0, 0], color = C.red, alt = "#fff6e6", r = 1.3, h 
     </group>
   );
 }
-function Chair({ pos, rot = 0, color = "#3a3f4a", seat = 0.55 }: { pos: V3; rot?: number; color?: string; seat?: number }) {
+export function Chair({ pos, rot = 0, color = "#3a3f4a", seat = 0.55 }: { pos: V3; rot?: number; color?: string; seat?: number }) {
   return (
     <group position={pos} rotation={[0, rot, 0]}>
       <Block size={[0.5, 0.06, 0.5]} pos={[0, seat, 0]} color={color} r={0.03} />
@@ -443,7 +443,7 @@ function DeckChair({ pos, rot = 0, stripe = C.blue }: { pos: V3; rot?: number; s
     </group>
   );
 }
-function RoundTable({ pos = [0, 0, 0], r = 0.55, color = "#f2f2f2" }: { pos?: V3; r?: number; color?: string }) {
+export function RoundTable({ pos = [0, 0, 0], r = 0.55, color = "#f2f2f2" }: { pos?: V3; r?: number; color?: string }) {
   return <group position={pos}><Post pos={[0, 0]} h={0.95} r={0.04} color={STEEL_DARK} /><mesh position={[0, 0.98, 0]} castShadow><cylinderGeometry args={[r, r, 0.05, 28]} /><Mat color={color} /></mesh></group>;
 }
 function OutdoorSetting({ level, night }: Props) {
