@@ -46,6 +46,7 @@ import { OrganicPaths } from "@/components/world3d/OrganicPaths";
 import { ExplorerLodge } from "@/components/world3d/ExplorerLodge";
 import { CentralWorldV2Scenery } from "@/components/world3d/CentralWorldV2Scenery";
 import { KEEP_LIVE, MergeStatic } from "@/components/world3d/MergeStatic";
+import { BakeWhenStill } from "@/components/world3d/BakeWhenStill";
 import { ExplorerTreehouse } from "@/components/world3d/ExplorerTreehouse";
 import { CameraObstacleBox } from "@/components/world3d/CameraObstacle";
 import { HUB_V2_HOME_CARPORT, HUB_V2_TREEHOUSE_ANCHORS } from "@/lib/world3d/central-world-v2";
@@ -1468,7 +1469,10 @@ export function CentralWorldEnvironment({ hubV2 = false, night = false, reserved
           <PlaceLanding key={placement.placementId ?? `${placement.itemId}-${index}`} placement={placement} item={item} pop={Boolean(justPlacedId) && placement.placementId === justPlacedId}>
             {/* Builds keep the follow camera out: walking behind a house never hides the explorer. */}
             <group userData={{ cameraObstacle: true }}>
-              <PlacedWorldObject item={item} placement={placement} items={itemsById} neighbours={placedCustomisations} animate={!editing} onToggle={onToggleDrawbridge} />
+              {/* Drawn as a few merged meshes once it's still, so a whole town stays quick on old iPads. */}
+              <BakeWhenStill>
+                <PlacedWorldObject item={item} placement={placement} items={itemsById} neighbours={placedCustomisations} animate={!editing} onToggle={onToggleDrawbridge} />
+              </BakeWhenStill>
             </group>
           </PlaceLanding>
         ) : null;

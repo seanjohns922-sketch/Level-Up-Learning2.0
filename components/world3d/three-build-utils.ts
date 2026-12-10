@@ -67,41 +67,135 @@ function vertexColourMaterial(material: THREE.Material) {
 }
 
 /**
- * Bakes meshes into one mesh per bucket (by default, per material). Geometry is
- * moved into `toLocal` space when given. Each baked mesh keeps the material and
- * shadow flags of the first mesh in its bucket. Sources are left untouched.
- * With `colourOf`, a mesh's colour can be baked into its vertices instead, so meshes
- * that differ only in colour share one draw (keyOf must then bucket them together,
- * apart from meshes without a baked colour).
+ * A copy of a geometry ready to merge: just position, normal and uv, always indexed. Keeping the index
+ * (rather than spreading every triangle out) keeps baked models about a third of the size in memory.
+ * A geometry without normals gets them per face first, so it shades exactly as it did.
  */
-export function bakeMeshes(meshes: THREE.Mesh[], { toLocal, keyOf = (mesh) => mesh.material as THREE.Material, colourOf }: { toLocal?: THREE.Matrix4; keyOf?: (mesh: THREE.Mesh) => unknown; colourOf?: (mesh: THREE.Mesh) => THREE.Color | null } = {}) {
-  const buckets = new Map<unknown, { first: THREE.Mesh; coloured: boolean; geometries: THREE.BufferGeometry[] }>();
+function indexedCopy(source: THREE.BufferGeometry) {
+  let geometry = source.clone();
+  for (const name of Object.keys(geometry.attributes)) if (!["position", "normal", "uv"].includes(name)) geometry.deleteAttribute(name);
+  geometry.morphAttributes = {};
+  geometry.clearGroups();
+  if (!geometry.attributes.normal) {
+    const flat = geometry.index ? geometry.toNonIndexed() : geometry;
+    if (flat !== geometry) geometry.dispose();
+    geometry = flat;
+    geometry.computeVertexNormals();
+  }
+  if (!geometry.attributes.uv) geometry.setAttribute("uv", new THREE.Float32BufferAttribute(new Float32Array(geometry.attributes.position.count * 2), 2));
+  if (!geometry.index) geometry.setIndex(Array.from({ length: geometry.attributes.position.count }, (_, i) => i));
+  return geometry;
+}
+
+const TEXTURE_SLOTS = ["map", "alphaMap", "aoMap", "bumpMap", "normalMap", "roughnessMap", "metalnessMap", "emissiveMap", "lightMap", "displacementMap", "specularMap"] as const;
+function usesTextures(material: THREE.Material) {
+  return TEXTURE_SLOTS.some((slot) => Boolean((material as unknown as Record<string, unknown>)[slot]));
+}
+
+/** Cut-out materials (leaves, fences) need their own shadow shapes, so they keep casting themselves. */
+const hasCutOutShadow = (material: THREE.Material) => material.alphaTest > 0 || Boolean((material as THREE.MeshStandardMaterial).alphaMap);
+
+/**
+ * A merged geometry in less memory, drawn the same: normals in bytes, colours in 16 bits, texture
+ * coordinates in half floats (or none without a texture), and a 16-bit index when it fits. Baked copies
+ * belong to one placed thing each, so on a 2 GB school iPad their size adds up across a town.
+ */
+function compact(geometry: THREE.BufferGeometry, textured: boolean) {
+  const normal = geometry.getAttribute("normal") as THREE.BufferAttribute;
+  const normals = new Int8Array(normal.array.length);
+  for (let i = 0; i < normals.length; i += 1) normals[i] = Math.round(Math.max(-1, Math.min(1, normal.array[i])) * 127);
+  geometry.setAttribute("normal", new THREE.BufferAttribute(normals, 3, true));
+  const colour = geometry.getAttribute("color") as THREE.BufferAttribute;
+  const colours = new Uint16Array(colour.array.length);
+  for (let i = 0; i < colours.length; i += 1) colours[i] = Math.round(Math.max(0, Math.min(1, colour.array[i])) * 65535);
+  geometry.setAttribute("color", new THREE.BufferAttribute(colours, 3, true));
+  const uv = geometry.getAttribute("uv") as THREE.BufferAttribute;
+  if (textured) {
+    const halves = new Uint16Array(uv.array.length);
+    for (let i = 0; i < halves.length; i += 1) halves[i] = THREE.DataUtils.toHalfFloat(uv.array[i]);
+    geometry.setAttribute("uv", new THREE.Float16BufferAttribute(halves, 2));
+  } else geometry.deleteAttribute("uv");
+  const index = geometry.index!;
+  if (!(index.array instanceof Uint16Array) && geometry.attributes.position.count <= 65535) geometry.setIndex(new THREE.BufferAttribute(Uint16Array.from(index.array), 1));
+  return geometry;
+}
+
+const WHITE = new THREE.Color(1, 1, 1);
+
+function materialKey(material: THREE.Material, castShadow: boolean, receiveShadow: boolean) {
+  const m = material as THREE.MeshStandardMaterial;
+  return [
+    m.type, m.color?.getHexString(), m.emissive?.getHexString(), m.emissiveIntensity, m.roughness, m.metalness,
+    m.map?.uuid, m.transparent, m.opacity, m.side, m.flatShading, m.vertexColors, castShadow, receiveShadow,
+  ].join("|");
+}
+
+/** Finish steps for sharing a draw: a roughness or metalness 0.05 apart looks the same. */
+const FINISH_STEP = 0.05;
+const step = (value: number) => Math.round(value / FINISH_STEP) * FINISH_STEP;
+
+/** A plain painted look (no texture, glow or see-through), whose colour can move into the vertices. */
+export function plainColour(mesh: THREE.Mesh) {
+  const m = mesh.material as THREE.MeshStandardMaterial;
+  if (m.type !== "MeshStandardMaterial" || m.map || m.vertexColors || m.transparent || m.emissive.getHex() !== 0) return null;
+  return m.color;
+}
+
+/** Which draw a mesh shares when baked: plain painted meshes share one per finish, anything else one per look. */
+export function lookKey(mesh: THREE.Mesh) {
+  const m = mesh.material as THREE.MeshStandardMaterial;
+  if (!plainColour(mesh)) return materialKey(m, mesh.castShadow, mesh.receiveShadow);
+  return ["painted", step(m.roughness).toFixed(2), step(m.metalness).toFixed(2), m.side, m.flatShading, mesh.castShadow, mesh.receiveShadow].join("|");
+}
+
+/**
+ * Bakes meshes into one draw per bucket of looks (by default, per material). Geometry is moved into
+ * `toLocal` space when given. Each look keeps the material of the first mesh in its bucket. Sources
+ * are left untouched.
+ * With `colourOf`, a mesh's colour can be baked into its vertices instead, so meshes that differ only in
+ * colour share one draw (keyOf must then bucket them together, apart from meshes without a baked colour).
+ * With `shareGeometry`, buckets that cast and catch shadows alike share one geometry, drawn a part per
+ * look: less memory, and a shadow caster that copies nothing, but the looks are culled together. That
+ * suits one compact thing (a building); scenery spread round the camera is better left a mesh per look.
+ */
+export function bakeMeshes(meshes: THREE.Mesh[], { toLocal, keyOf = (mesh) => mesh.material as THREE.Material, colourOf, shareGeometry = false }: { toLocal?: THREE.Matrix4; keyOf?: (mesh: THREE.Mesh) => unknown; colourOf?: (mesh: THREE.Mesh) => THREE.Color | null; shareGeometry?: boolean } = {}) {
+  type Bucket = { first: THREE.Mesh; coloured: boolean; geometries: THREE.BufferGeometry[] };
+  const buckets = new Map<unknown, Bucket>();
   const transform = new THREE.Matrix4();
   for (const mesh of meshes) {
     transform.copy(mesh.matrixWorld);
     if (toLocal) transform.premultiply(toLocal);
-    const geometry = (mesh.geometry.index ? mesh.geometry.toNonIndexed() : mesh.geometry.clone()).applyMatrix4(transform);
-    for (const name of Object.keys(geometry.attributes)) if (!["position", "normal", "uv"].includes(name)) geometry.deleteAttribute(name);
-    if (!geometry.attributes.normal) geometry.computeVertexNormals();
-    if (!geometry.attributes.uv) geometry.setAttribute("uv", new THREE.Float32BufferAttribute(new Float32Array(geometry.attributes.position.count * 2), 2));
+    const geometry = indexedCopy(mesh.geometry).applyMatrix4(transform);
+    // Every part carries a colour so the looks can share a geometry; only vertex-colour looks read it.
     const colour = colourOf?.(mesh) ?? null;
-    if (colour) {
-      const colours = new Float32Array(geometry.attributes.position.count * 3);
-      for (let i = 0; i < colours.length; i += 3) { colours[i] = colour.r; colours[i + 1] = colour.g; colours[i + 2] = colour.b; }
-      geometry.setAttribute("color", new THREE.Float32BufferAttribute(colours, 3));
-    }
+    const paint = colour ?? WHITE;
+    const colours = new Float32Array(geometry.attributes.position.count * 3);
+    for (let i = 0; i < colours.length; i += 3) { colours[i] = paint.r; colours[i + 1] = paint.g; colours[i + 2] = paint.b; }
+    geometry.setAttribute("color", new THREE.Float32BufferAttribute(colours, 3));
     const key = keyOf(mesh);
     if (!buckets.has(key)) buckets.set(key, { first: mesh, coloured: Boolean(colour), geometries: [] });
     buckets.get(key)!.geometries.push(geometry);
   }
+  // Sharing, looks that treat shadows the same way share a geometry (cut-out looks cast their own shapes).
+  const sets = new Map<unknown, Bucket[]>();
+  buckets.forEach((bucket, bucketKey) => {
+    const { castShadow, receiveShadow } = bucket.first;
+    const key = shareGeometry ? `${castShadow}|${receiveShadow}|${hasCutOutShadow(bucket.first.material as THREE.Material)}` : bucketKey;
+    sets.set(key, [...(sets.get(key) ?? []), bucket]);
+  });
   const out = new THREE.Group();
-  buckets.forEach(({ first, coloured, geometries }) => {
-    const merged = mergeGeometries(geometries, false);
-    geometries.forEach((geometry) => geometry.dispose());
-    if (!merged) return;
-    const mesh = new THREE.Mesh(merged, coloured ? vertexColourMaterial(first.material as THREE.Material) : first.material);
-    mesh.castShadow = first.castShadow;
-    mesh.receiveShadow = first.receiveShadow;
+  sets.forEach((set) => {
+    const parts = set.map((bucket) => mergeGeometries(bucket.geometries, false));
+    set.forEach((bucket) => bucket.geometries.forEach((geometry) => geometry.dispose()));
+    if (parts.some((part) => !part)) { parts.forEach((part) => part?.dispose()); return; }
+    const joined = parts.length === 1 ? parts[0]! : mergeGeometries(parts as THREE.BufferGeometry[], true);
+    if (parts.length > 1) parts.forEach((part) => part!.dispose());
+    if (!joined) return;
+    const materials = set.map((bucket) => bucket.coloured ? vertexColourMaterial(bucket.first.material as THREE.Material) : bucket.first.material as THREE.Material);
+    const geometry = compact(joined, materials.some(usesTextures));
+    const mesh = new THREE.Mesh(geometry, materials.length === 1 ? materials[0] : materials);
+    mesh.castShadow = set[0].first.castShadow;
+    mesh.receiveShadow = set[0].first.receiveShadow;
     out.add(mesh);
   });
   return out;
@@ -110,26 +204,48 @@ export function bakeMeshes(meshes: THREE.Mesh[], { toLocal, keyOf = (mesh) => me
 /** Draws nothing on screen; the shadow caster below uses it so a baked structure casts in one call. */
 const SHADOW_ONLY_MATERIAL = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false });
 
-/** Cut-out materials (leaves, fences) need their own shadow shapes, so they keep casting themselves. */
-const hasCutOutShadow = (material: THREE.Material) => material.alphaTest > 0 || Boolean((material as THREE.MeshStandardMaterial).alphaMap);
+/**
+ * The picture skips a shadow caster: it's drawn in the shadow pass only. Three runs a mesh's
+ * onBeforeShadow just before each shadow draw and onBeforeRender just before each picture draw, and
+ * skips any draw whose range is negative, so the caster opens its range for shadows and shuts it again.
+ */
+function shadowOnly(caster: THREE.Mesh) {
+  const range = caster.geometry.drawRange;
+  caster.onBeforeShadow = () => { range.count = Infinity; };
+  caster.onBeforeRender = () => { range.count = -1; };
+}
 
 /**
- * Hands the shadows of baked meshes to one invisible mesh. The shadow pass draws per mesh, whatever the
- * material, so a structure baked into 30 looks would cost 30 shadow draws; this makes it one, with the
- * same shapes, so shadows look exactly the same. Does nothing when fewer than two meshes cast.
+ * The shadow pass draws a mesh once per look, so a baked structure with 30 looks would cost 30 shadow
+ * draws. This gives it one invisible caster that casts all its shadows in one draw, with the same
+ * shapes, so shadows look exactly the same. A single baked mesh shares its shape data with the caster
+ * (nothing copied); several are copied into one. Does nothing when there's only one draw to save.
  */
 export function addShadowCaster(baked: THREE.Group) {
-  const casters = baked.children.filter((child): child is THREE.Mesh => (child as THREE.Mesh).isMesh && child.castShadow && !hasCutOutShadow((child as THREE.Mesh).material as THREE.Material));
-  if (casters.length < 2) return;
-  const merged = mergeGeometries(casters.map((mesh) => {
+  const casters = baked.children.filter((child): child is THREE.Mesh => {
+    const mesh = child as THREE.Mesh;
+    const looks = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+    return Boolean(mesh.isMesh) && mesh.castShadow && !looks.some(hasCutOutShadow);
+  });
+  const draws = casters.reduce((total, mesh) => total + (Array.isArray(mesh.material) ? mesh.material.length : 1), 0);
+  if (draws < 2) return;
+  for (const mesh of casters) {
+    if (!mesh.geometry.boundingSphere) mesh.geometry.computeBoundingSphere();
+    if (!mesh.geometry.boundingBox) mesh.geometry.computeBoundingBox();
+  }
+  const outline = (mesh: THREE.Mesh) => {
     const shape = new THREE.BufferGeometry();
     shape.setAttribute("position", mesh.geometry.attributes.position);
+    shape.setIndex(mesh.geometry.index);
     return shape;
-  }), false);
-  if (!merged) return;
+  };
+  const shape = casters.length === 1 ? outline(casters[0]) : mergeGeometries(casters.map(outline), false);
+  if (!shape) return;
+  if (casters.length === 1) { shape.boundingSphere = casters[0].geometry.boundingSphere; shape.boundingBox = casters[0].geometry.boundingBox; }
   casters.forEach((mesh) => { mesh.castShadow = false; });
-  const caster = new THREE.Mesh(merged, SHADOW_ONLY_MATERIAL);
+  const caster = new THREE.Mesh(shape, SHADOW_ONLY_MATERIAL);
   caster.castShadow = true;
+  shadowOnly(caster);
   caster.raycast = () => {};
   baked.add(caster);
 }
@@ -156,8 +272,7 @@ export function disposeBaked(root: THREE.Object3D) {
     const mesh = object as THREE.Mesh;
     if (!mesh.isMesh) return;
     mesh.geometry.dispose();
-    const material = mesh.material as THREE.Material;
-    if (material.userData.baked) material.dispose();
+    for (const material of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) if (material.userData.baked) material.dispose();
   });
 }
 
