@@ -1,8 +1,7 @@
 "use client";
 // Smart streets in the real hub (MOCKUP, opt-in with ?streets=smart): the learner's own painted road
-// squares drawn as rounded streets with footpaths, lamps and street trees. Nothing saved changes. The
-// layout is worked out a moment after painting stops, so painting stays smooth; squares painted since
-// then show as today's road tiles until it catches up.
+// squares drawn as rounded streets with footpaths, lamps and street trees. Nothing saved changes. While
+// building, roads stay plain squares; the layout is worked out a moment after building finishes.
 import { useEffect, useMemo, useState } from "react";
 import type { EconomyItem } from "@/lib/economy";
 import { CENTRAL_WORLD_HOME_ITEM, CENTRAL_WORLD_HOME_KEY, placementGroundCells, type CentralWorldGroundTile, type CentralWorldPlacement } from "@/lib/world3d/central-world-layout";
@@ -25,7 +24,8 @@ export function useHubSmartStreets({ enabled, tiles, placements, itemsById, nigh
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only a change of tiles restarts the wait
   }, [enabled, tiles]);
   return useMemo((): HubStreets | null => {
-    if (!enabled || !settled) return null;
+    // A layout from before the last build would draw over squares that have since changed.
+    if (!enabled || settled !== tiles) return null;
     const occupied = new Set<string>();
     for (const p of placements) {
       const item = p.itemId === CENTRAL_WORLD_HOME_KEY ? CENTRAL_WORLD_HOME_ITEM : itemsById.get(p.itemId);
@@ -48,5 +48,5 @@ export function useHubSmartStreets({ enabled, tiles, placements, itemsById, nigh
       drawn: plan.roads,
       node: <SmartStreets plan={plan} water={water} lamps={around.lamps} trees={around.trees} lampLevel={level as 1 | 2 | 3 | 4} night={night} extras={{ lawns: around.lawns, fences: around.fences, benches: around.benches, signals: around.signals }} lite={low} />,
     };
-  }, [enabled, settled, placements, itemsById, night, quality, level]);
+  }, [enabled, settled, tiles, placements, itemsById, night, quality, level]);
 }

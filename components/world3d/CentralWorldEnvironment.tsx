@@ -836,6 +836,24 @@ const FOOTPRINT_TONES = {
   selected: { fill: "#ffffff", edge: "#ffffff", opacity: 0.18 },
 } as const;
 
+const GROW_IN_SECONDS = 0.9;
+/** Rises out of the ground when it first appears: the streets growing in once building is done. */
+function GrowIn({ children, onGrown }: { children: ReactNode; onGrown?: () => void }) {
+  const group = useRef<THREE.Group>(null);
+  const start = useRef<number | null>(null);
+  const reducedMotion = usePrefersReducedMotion();
+  useFrame(({ clock }) => {
+    const node = group.current;
+    if (!node || start.current === -1) return;
+    start.current ??= clock.elapsedTime;
+    const t = reducedMotion ? 1 : Math.min(1, (clock.elapsedTime - start.current) / GROW_IN_SECONDS);
+    const eased = 1 + 2.2 * Math.pow(t - 1, 3) + 1.2 * Math.pow(t - 1, 2);
+    node.scale.y = Math.max(0.001, eased);
+    if (t >= 1) { node.scale.y = 1; start.current = -1; onGrown?.(); }
+  });
+  return <group ref={group} scale={[1, 0.001, 1]}>{children}</group>;
+}
+
 /** Moves its children smoothly to wherever they are drawn: a held item glides from square to square, spins when turned, and hovers as if carried. */
 const GLIDE_RATE = 16;
 const GLIDE_SNAP_METRES = 14;
@@ -1436,7 +1454,7 @@ function PlaceholderMyHome(props: React.ComponentProps<typeof ExplorerLodge>) {
   return <ExplorerLodge {...props} />;
 }
 
-export function CentralWorldEnvironment({ hubV2 = false, night = false, reservedCell, quality, entranceActive, homeActive, homePlacement = DEFAULT_HOME_PLACEMENT, placedCustomisations = [], groundTiles = [], itemsById = new Map(), buildPreview = null, groundPreview = null, editing = false, editCursor = { gridX: 0, gridZ: 0 }, buildGridCells = 16, justPlacedId = null, onEnterTower, onEnterHome, onToggleDrawbridge, streets = null }: { /** Smart streets (mockup): drawn instead of the square road tiles; `cover` squares clear the meadow decor. */ streets?: { node: ReactNode; cover: readonly CentralWorldGroundTile[]; /** Road squares the streets draw; any others still show as tiles. */ drawn: ReadonlySet<string> } | null; hubV2?: boolean; night?: boolean; reservedCell?: (gridX: number, gridZ: number) => boolean; quality: CentralWorldQuality; entranceActive: boolean; homeActive: boolean; homePlacement?: CentralWorldPlacement; placedCustomisations?: CentralWorldPlacement[]; groundTiles?: CentralWorldGroundTile[]; itemsById?: Map<string, EconomyItem>; buildPreview?: { placement: CentralWorldPlacement; item: EconomyItem; valid: boolean } | null; groundPreview?: { tile: CentralWorldGroundTile; valid: boolean; cells?: {gridX:number;gridZ:number;valid:boolean}[] } | null; editing?: boolean; editCursor?: { gridX: number; gridZ: number }; /** How many squares across the build grid shows round the cursor. */ buildGridCells?: number; /** The item just put down, which lands with a bounce. */ justPlacedId?: string | null; onEnterTower?: () => void; onEnterHome?: () => void; onToggleDrawbridge?: (placementId: string) => void }) {
+export function CentralWorldEnvironment({ hubV2 = false, night = false, reservedCell, quality, entranceActive, homeActive, homePlacement = DEFAULT_HOME_PLACEMENT, placedCustomisations = [], groundTiles = [], itemsById = new Map(), buildPreview = null, groundPreview = null, editing = false, editCursor = { gridX: 0, gridZ: 0 }, buildGridCells = 16, justPlacedId = null, onEnterTower, onEnterHome, onToggleDrawbridge, streets = null, onStreetsGrown }: { /** Called once the streets have grown in. */ onStreetsGrown?: () => void; /** Smart streets (mockup): drawn instead of the square road tiles; `cover` squares clear the meadow decor. */ streets?: { node: ReactNode; cover: readonly CentralWorldGroundTile[]; /** Road squares the streets draw; any others still show as tiles. */ drawn: ReadonlySet<string> } | null; hubV2?: boolean; night?: boolean; reservedCell?: (gridX: number, gridZ: number) => boolean; quality: CentralWorldQuality; entranceActive: boolean; homeActive: boolean; homePlacement?: CentralWorldPlacement; placedCustomisations?: CentralWorldPlacement[]; groundTiles?: CentralWorldGroundTile[]; itemsById?: Map<string, EconomyItem>; buildPreview?: { placement: CentralWorldPlacement; item: EconomyItem; valid: boolean } | null; groundPreview?: { tile: CentralWorldGroundTile; valid: boolean; cells?: {gridX:number;gridZ:number;valid:boolean}[] } | null; editing?: boolean; editCursor?: { gridX: number; gridZ: number }; /** How many squares across the build grid shows round the cursor. */ buildGridCells?: number; /** The item just put down, which lands with a bounce. */ justPlacedId?: string | null; onEnterTower?: () => void; onEnterHome?: () => void; onToggleDrawbridge?: (placementId: string) => void }) {
   const reducedMotion = usePrefersReducedMotion();
   // Placed Swimming Lakes need their holes in the grass, like painted water.
   const lakes = useMemo(() => placedLakes(placedCustomisations, itemsById).map(lakeOval), [placedCustomisations, itemsById]);
@@ -1458,7 +1476,7 @@ export function CentralWorldEnvironment({ hubV2 = false, night = false, reserved
         <GrassTufts quality={quality} groundTiles={groundTiles} />
       </>}
       <PaintedGround tiles={paintedTiles} night={night} dug={hubV2} lakes={lakes} />
-      {streets?.node}
+      {streets ? <Suspense fallback={null}><GrowIn onGrown={onStreetsGrown}>{streets.node}</GrowIn></Suspense> : null}
       <NightLit><PlaceholderKnowledgeTower active={entranceActive} onEnter={editing || buildPreview ? undefined : onEnterTower} quality={quality} /></NightLit>
       <TowerShieldAtTower position={CENTRAL_WORLD_CONFIG.towerPosition} />
       {hubV2 ? <group position={[HUB_V2_HOME_CARPORT.x, 0, HUB_V2_HOME_CARPORT.z]}><PlacedCarport /></group> : null}
