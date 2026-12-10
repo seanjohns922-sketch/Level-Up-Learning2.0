@@ -14,6 +14,8 @@ import { TrackExtras } from "./bmx-track-scenery";
 import { useActionPresses, useChaseCamera, useStick, useSteadyFrame, type PlayLevel, type PlayPlace, type PlayProps } from "./play-kit";
 
 const LAPS = 3, GRAVITY = 11, WHEEL = 0.44;
+/** On a start hill: watch the lights from high and to the side, so the rider never rolls into the camera. */
+const START_VIEW = { turn: -Math.PI * 0.55, distance: 7, height: 3.6 } as const;
 /** Metres a second: cruising and pedalling, on the dirt and on the grass. */
 const SPEED = { dirt: 6, pedal: 8.6, grass: 3, grassPedal: 4.2 } as const;
 const BIKE_COLOURS: Record<PlayLevel, string> = { 1: "#ff5e57", 2: "#4c8dff", 3: "#9a63ff", 4: "#22c3b3" };
@@ -104,7 +106,7 @@ function Play({ level, moveInputRef, actionRef, actionHeldRef, hudRef }: PlayPro
   useEffect(() => {
     // Start the camera where it will settle, rather than sweeping in from the preview's view.
     const { x, z } = course.start, y = surface(course, x, z).y;
-    const view = course.hill ? [-Math.PI * 0.8, 5.2, 1.4] : [0, 6.8, 3.4];
+    const view = course.hill ? [START_VIEW.turn, START_VIEW.distance, START_VIEW.height] : [0, 6.8, 3.4];
     const heading = course.start.heading + view[0];
     camera.position.set(x - Math.sin(heading) * view[1], y + view[2], z - Math.cos(heading) * view[1]);
     camera.lookAt(x, y + 1.6, z);
@@ -201,8 +203,8 @@ function Play({ level, moveInputRef, actionRef, actionHeldRef, hudRef }: PlayPro
     camHeading.current += wrap(r.heading - camHeading.current) * Math.min(1, delta * 5);
     camY.current += (r.y - camY.current) * Math.min(1, delta * 4);
     focus.set(r.x, camY.current + 0.4, r.z);
-    if (r.phase === "count" && course.hill) chase(view, focus, r.heading - Math.PI * 0.8, delta, 5.2, 1.4, 5);
-    else chase(view, focus, camHeading.current, delta, 6.8, 3.4, r.phase === "lane" ? 3 : 5);
+    if (r.phase === "count" && course.hill) chase(view, focus, r.heading + START_VIEW.turn, delta, START_VIEW.distance, START_VIEW.height, 5);
+    else chase(view, focus, camHeading.current, delta, 6.8, 3.4, r.phase === "lane" ? 6 : 5);
 
     // The screen.
     const lapClock = r.phase === "race" ? elapsed - r.lapStart : 0;
