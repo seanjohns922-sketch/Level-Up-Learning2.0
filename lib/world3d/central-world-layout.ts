@@ -22,6 +22,8 @@ export type CentralWorldPlacement = {
   // Interactive open/closed state (e.g. a drawbridge). Persisted; undefined
   // means the item's default (down/closed).
   state?: "up" | "down";
+  /** Metres off the middle of its square: street lamps and trees stand just behind the kerb. Dropped once the item is moved. */
+  nudge?: { x: number; z: number };
 };
 
 /** Inventory picks create new village copies; the Move tool still selects by placement ID. */
@@ -32,7 +34,8 @@ export function selectCentralWorldInventoryPlacement(item: EconomyItem, placemen
 
 /** "track" is Race Kit tarmac, painted like the others once the kit is unlocked. */
 export type CentralWorldGroundType = "path" | "road" | "stone" | "water" | "track";
-export type CentralWorldGroundTile = { gridX: number; gridZ: number; tileType: CentralWorldGroundType };
+/** `dressed`: smart streets have already planted this road square's lamps and trees, so they don't come back once removed. */
+export type CentralWorldGroundTile = { gridX: number; gridZ: number; tileType: CentralWorldGroundType; dressed?: true };
 
 // Expand around the existing landmarks without shifting any saved coordinates.
 // The complete grid, including its corners, fits inside the walkable meadow.
@@ -167,7 +170,16 @@ function occupiedCells(placement: CentralWorldPlacement, item: EconomyItem) {
 export function placementCentre(placement: CentralWorldPlacement, item: EconomyItem): [number, number, number] {
   const [width, depth] = itemGroundSize(item, placement.rotation);
   const middle = (at: number, span: number) => (at - Math.floor(span / 2) + (span - 1) / 2) * CENTRAL_WORLD_GRID.cellSize;
-  return [middle(placement.gridX, width), 0, middle(placement.gridZ, depth)];
+  return [middle(placement.gridX, width) + (placement.nudge?.x ?? 0), 0, middle(placement.gridZ, depth) + (placement.nudge?.z ?? 0)];
+}
+
+/** A placement being put down: it keeps its kerb nudge only if it is the same item back on the same square. */
+export function settledPlacement(placement: CentralWorldPlacement, before: CentralWorldPlacement | undefined): CentralWorldPlacement {
+  if (!placement.nudge) return placement;
+  if (before && before.gridX === placement.gridX && before.gridZ === placement.gridZ) return placement;
+  const moved = { ...placement };
+  delete moved.nudge;
+  return moved;
 }
 
 /** The squares a placement stands on and needs clear: what the build preview colours in. */

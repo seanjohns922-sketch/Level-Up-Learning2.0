@@ -329,6 +329,44 @@ function DrivewayHoop({ level, night }: Props) {
 }
 
 /** Each street piece's model by level, in world metres. Names, prices and plots live in lib/world3d/premium-homes.ts. */
+/* ───────── Street Tree (1 × 1, on the footpath) ───────── */
+const STREET_LEAVES = ["#6f9e45", "#7fae4f", "#5f8f3d"] as const;
+const BLOSSOM = ["#ffc2d9", "#ff9fc4"] as const;
+/** The crown: four leafy lumps, as the smart streets drew them, scaled by `k`. */
+const CROWN: ReadonlyArray<readonly [number, number, number, number]> = [[0, 4.9, 0, 1.9], [-0.95, 4.2, 0.35, 1.35], [0.95, 4.3, -0.3, 1.4], [0.2, 5.8, -0.4, 1.2]];
+const FAIRY_LIGHTS: ReadonlyArray<V3> = [[-1.3, 4.0, 0.9], [1.2, 4.6, 0.8], [0.4, 5.6, 1.1], [-0.6, 5.2, -1.2], [1.4, 3.9, -0.9], [-1.5, 4.7, -0.3], [0.9, 6.3, -0.2]];
+function StreetTree({ level, night }: Props) {
+  // A young tree is smaller and staked; from level 2 it's full grown.
+  const k = level === 1 ? 0.62 : 1;
+  return (
+    <group>
+      <Block size={[1.25, 0.06, 1.25]} pos={[0, 0.03, 0]} color="#6b4a33" r={0.02} rough={1} />
+      <mesh position={[0, 1.6 * k, 0]} castShadow><cylinderGeometry args={[0.16 * k, 0.26 * k, 3.2 * k, 8]} /><Mat color="#8a7a66" rough={0.85} /></mesh>
+      {CROWN.map(([x, y, z, r], i) => (
+        <mesh key={i} position={[x * k, y * k, z * k]} scale={[r * k * 1.05, r * k * 0.88, r * k]} castShadow>
+          <icosahedronGeometry args={[1, 1]} />
+          <meshStandardMaterial color={level >= 3 && i % 2 === 1 ? BLOSSOM[i % 2] : STREET_LEAVES[i % 3]} flatShading roughness={0.78} />
+        </mesh>
+      ))}
+      {level === 1 ? <group>
+        {/* Two stakes and a tie hold the young tree straight. */}
+        <Block size={[0.07, 1.7, 0.07]} pos={[-0.32, 0.85, 0]} color="#c98a52" r={0.02} />
+        <Block size={[0.07, 1.7, 0.07]} pos={[0.32, 0.85, 0]} color="#c98a52" r={0.02} />
+        <Block size={[0.7, 0.05, 0.05]} pos={[0, 1.35, 0]} color="#3a3f4a" r={0.015} />
+      </group> : null}
+      {level >= 3 ? <group>
+        {/* A tree guard: four black rails round the trunk, lit at the top at level 4. */}
+        {([[-0.42, -0.42], [0.42, -0.42], [-0.42, 0.42], [0.42, 0.42]] as const).map(([x, z], i) => <Block key={i} size={[0.06, 1.1, 0.06]} pos={[x, 0.55, z]} color="#2b313b" r={0.02} metal={0.4} />)}
+        <Block size={[0.92, 0.06, 0.92]} pos={[0, 1.1, 0]} color="#2b313b" r={0.02} metal={0.4} />
+      </group> : null}
+      {level >= 4 ? <group>
+        {FAIRY_LIGHTS.map((pos, i) => <Glow key={i} size={[0.09, 0.09, 0.09]} pos={pos} color={i % 2 ? "#fff1b8" : WARM} night={night} round />)}
+        <LightPool r={2.4} color={WARM} night={night} />
+      </group> : null}
+    </group>
+  );
+}
+
 export const STREET_MODELS = {
   traffic_lights: TrafficLights,
   zebra_crossing: ZebraCrossing,
@@ -338,4 +376,5 @@ export const STREET_MODELS = {
   water_tank: WaterTank,
   shade_sail: ShadeSail,
   driveway_hoop: DrivewayHoop,
+  street_tree: StreetTree,
 } as const satisfies Record<(typeof STREET_STYLES)[number], (props: Props) => ReactNode>;

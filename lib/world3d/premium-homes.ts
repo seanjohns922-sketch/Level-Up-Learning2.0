@@ -12,12 +12,12 @@ export const EVERYDAY_STYLES = ["lamp_post", "bench", "fence", "mailbox", "campf
 export const CITY_LIFE_STYLES = ["playground", "cricket_nets", "park_bbq", "cubby_house", "outdoor_setting", "bus_stop", "food_truck", "vending_kiosk"] as const;
 /** City Life, set 2: bigger places to save up for, unlocked with XP (same City Life tab). */
 export const CITY_PLACES_STYLES = ["servo", "car_wash", "pizza_shop", "supermarket", "police_station", "hospital", "vet_pet_shop", "dog_park"] as const;
-/** Street pieces: free at Level 1 in the build picker's Street tab, upgraded with XP. */
 /** Play places: big places the explorer walks up to and plays (putts, slides, rides, flies, races, bowls). */
 export const PLAY_PLACE_STYLES = ["mini_golf", "water_park", "roller_coaster", "airport", "bmx_track", "bowling"] as const;
 export type PlayPlaceStyle = (typeof PLAY_PLACE_STYLES)[number];
 export const isPlayPlaceStyle = (style: string): style is PlayPlaceStyle => (PLAY_PLACE_STYLES as readonly string[]).includes(style);
-export const STREET_STYLES = ["traffic_lights", "zebra_crossing", "wheelie_bins", "bike_rack", "hills_hoist", "water_tank", "shade_sail", "driveway_hoop"] as const;
+/** Street pieces: free at Level 1 in the build picker's Street tab, upgraded with XP. */
+export const STREET_STYLES = ["traffic_lights", "zebra_crossing", "wheelie_bins", "bike_rack", "hills_hoist", "water_tank", "shade_sail", "driveway_hoop", "street_tree"] as const;
 /** Main Street: the town's buildings, unlocked with XP. */
 export const MAIN_STREET_STYLES = ["corner_shop", "cafe", "library", "town_hall", "school", "fire_station"] as const;
 /** Sports: playable courts and goals, unlocked with XP (the basketball court lives in the same tab). */
@@ -629,6 +629,19 @@ export const PREMIUM_HOME_SPECS: Record<PremiumHomeStyle, StyleSpec> = {
     icon: "dribbble",
     assetKey: "street_driveway_hoop",
     height: 4.6,
+    ...STREET,
+  },
+  // Smart streets plant these along new roads; kids can move, add or remove them like any item.
+  street_tree: {
+    name: "Street Tree",
+    description: "A shady tree for the footpath, up to blossom, a lit tree guard and fairy lights after dark.",
+    levels: ["Young Tree", "Shady Tree", "Blossom & Guard", "Fairy Lights"],
+    prices: STREET_PRICES,
+    gridSize: "1x1",
+    accent: "#6f9e45",
+    icon: "trees",
+    assetKey: "street_street_tree",
+    height: 7,
     ...STREET,
   },
   // Main Street models live in components/world3d/premium-items/MainStreetItems.tsx.

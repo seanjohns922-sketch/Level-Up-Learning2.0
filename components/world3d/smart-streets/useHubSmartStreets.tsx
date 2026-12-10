@@ -4,15 +4,15 @@
 // building, roads stay plain squares; the layout is worked out a moment after building finishes.
 import { useEffect, useMemo, useState } from "react";
 import type { EconomyItem } from "@/lib/economy";
-import { CENTRAL_WORLD_HOME_ITEM, CENTRAL_WORLD_HOME_KEY, placementGroundCells, type CentralWorldGroundTile, type CentralWorldPlacement } from "@/lib/world3d/central-world-layout";
+import type { CentralWorldGroundTile, CentralWorldPlacement } from "@/lib/world3d/central-world-layout";
 import type { CentralWorldQuality } from "@/lib/world3d/central-world-config";
 import { HUB_V2_GRID } from "@/lib/world3d/central-world-v2";
-import { cellClass, cellKey, planStreets, streetSurroundings } from "@/lib/world3d/smart-streets";
+import { cellClass, cellKey, planStreets, streetSurroundings, type StreetSpot } from "@/lib/world3d/smart-streets";
+import { standingCells } from "@/lib/world3d/street-planting";
 import { SmartStreets } from "./SmartStreets";
 
 const SETTLE_MS = 300;
-/** Metres between street lamps on one side (a street tree halfway between): twice the mockup's spacing. */
-const LAMP_EVERY = 32;
+const NONE: StreetSpot[] = [];
 
 /** The streets drawn over the painted roads: the scene node, and which squares they cover. */
 export type HubStreets = { cover: CentralWorldGroundTile[]; drawn: ReadonlySet<string>; node: React.ReactNode };
@@ -28,18 +28,14 @@ export function useHubSmartStreets({ enabled, tiles, placements, itemsById, nigh
   return useMemo((): HubStreets | null => {
     // A layout from before the last build would draw over squares that have since changed.
     if (!enabled || settled !== tiles) return null;
-    const occupied = new Set<string>();
-    for (const p of placements) {
-      const item = p.itemId === CENTRAL_WORLD_HOME_KEY ? CENTRAL_WORLD_HOME_ITEM : itemsById.get(p.itemId);
-      if (item) for (const c of placementGroundCells(p, item)) occupied.add(cellKey(c.gridX, c.gridZ));
-    }
+    // Lamps and street trees are placed items now (see street-planting.ts): they stand on the footpath, not in its way.
+    const occupied = standingCells(placements, itemsById, true);
     const water = new Set(settled.filter((t) => t.tileType === "water").map((t) => cellKey(t.gridX, t.gridZ)));
     const plan = planStreets(settled, { blocked: occupied });
     if (!plan.field) return null;
-    // Just the road and a light touch: lamps and street trees every LAMP_EVERY metres, no lot fences or
-    // lawns. Kids add more of their own if they want them.
+    // Just the road: kerbs, footpaths, crossings and traffic lights. No lot fences or lawns.
     const low = quality === "low";
-    const around = streetSurroundings(plan, occupied, water, HUB_V2_GRID, { level: low ? Math.min(level, 2) : level, lots: false, lampEvery: LAMP_EVERY });
+    const around = streetSurroundings(plan, occupied, water, HUB_V2_GRID, { level: low ? Math.min(level, 2) : level, lots: false });
     const cover: CentralWorldGroundTile[] = [];
     const c = plan.classes!;
     for (let z = 0; z < c.h; z++) for (let x = 0; x < c.w; x++) {
@@ -49,7 +45,7 @@ export function useHubSmartStreets({ enabled, tiles, placements, itemsById, nigh
     return {
       cover,
       drawn: plan.roads,
-      node: <SmartStreets plan={plan} water={water} lamps={around.lamps} trees={around.trees} lampLevel={level as 1 | 2 | 3 | 4} night={night} extras={{ lawns: around.lawns, fences: around.fences, benches: around.benches, signals: around.signals }} lite={low} />,
+      node: <SmartStreets plan={plan} water={water} lamps={NONE} trees={NONE} lampLevel={level as 1 | 2 | 3 | 4} night={night} extras={{ lawns: around.lawns, fences: around.fences, benches: around.benches, signals: around.signals }} lite={low} />,
     };
   }, [enabled, settled, tiles, placements, itemsById, night, quality, level]);
 }

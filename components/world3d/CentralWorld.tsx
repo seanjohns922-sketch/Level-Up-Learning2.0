@@ -115,7 +115,9 @@ import { speak } from "@/lib/speak";
 import { CENTRAL_WORLD_STARTER_SCENERY, type WorldSceneryGroup } from "@/lib/world3d/central-world-editor-catalog";
 import { faceThePath, facesThePath, pathCells } from "@/lib/world3d/face-the-path";
 import { WorldLoadingVeil } from "@/components/world3d/WorldLoadingVeil";
+import { plantNewStreets } from "@/lib/world3d/street-planting";
 import {
+  settledPlacement,
   selectCentralWorldInventoryPlacement,
   centralWorldPlacementProblem,
   CENTRAL_WORLD_BUILD_RULES,
@@ -1724,7 +1726,18 @@ export default function CentralWorld() {
     setEditTool("move");
     if (requestedBuildItemKey) router.replace(preview ? "/world?teacher_preview=1" : "/world");
   }
+  // Smart streets: new road squares get lamps and street trees as real items, once each.
+  function plantStreets() {
+    if (!smartStreets || visiting) return;
+    const planting = plantNewStreets({ tiles: groundTiles, placements: placedCustomisations, itemsById, newId: newWorldPlacementId });
+    if (!planting.changed) return;
+    writeCentralWorldPlacements(placementScope, planting.placements);
+    setPlacedCustomisations(planting.placements);
+    writeCentralWorldGroundTiles(placementScope, planting.tiles);
+    setGroundTiles(planting.tiles);
+  }
   function finishBuilding() {
+    plantStreets();
     if (smartStreets && editorOpen && !tidying) {
       stopBrush();
       setPickerOpen(false);
@@ -2038,7 +2051,7 @@ export default function CentralWorld() {
     setBuildNotice(null);
     if (placement.itemId === CENTRAL_WORLD_HOME_KEY) { commitHomePlacement(placement); return; }
     recordWorldEdit();
-    const next = [...placementsWithoutBuildItem, placement];
+    const next = [...placementsWithoutBuildItem, settledPlacement(placement, placedCustomisations.find((p) => p.placementId === placement.placementId))];
     writeCentralWorldPlacements(placementScope, next);
     setPlacedCustomisations(next);
     setJustPlacedId(placement.placementId ?? null);
@@ -2110,7 +2123,8 @@ export default function CentralWorld() {
     if (!buildItem || !buildPlacement || buildPlacement.itemId === CENTRAL_WORLD_HOME_KEY) return;
     const repeat = Boolean(selectedSceneryItemKey);
 
-    const candidate = { ...buildPlacement, gridX, gridZ, placementId: repeat ? newWorldPlacementId(buildPlacement.itemId) : buildPlacement.placementId };
+    const laid = { ...buildPlacement, gridX, gridZ, placementId: repeat ? newWorldPlacementId(buildPlacement.itemId) : buildPlacement.placementId };
+    const candidate = settledPlacement(laid, placedCustomisations.find((p) => p.placementId === laid.placementId));
     setEditCursor({ gridX, gridZ });
     if (!validateCentralWorldPlacement(candidate, buildItem, placementsWithoutBuildItem, itemsById, groundTiles, buildRules)) {
       setBuildPlacement({...buildPlacement,gridX,gridZ});

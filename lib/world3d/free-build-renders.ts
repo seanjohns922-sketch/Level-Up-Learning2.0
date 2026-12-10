@@ -120,6 +120,7 @@ const FREE_BUILD_RENDER_KEYS = new Set<string>([
   "street_hills_hoist",
   "street_shade_sail",
   "street_traffic_lights",
+  "street_street_tree",
   "street_water_tank",
   "street_wheelie_bins",
   "street_zebra_crossing",

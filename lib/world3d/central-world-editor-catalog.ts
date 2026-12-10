@@ -133,6 +133,7 @@ export const CENTRAL_WORLD_STARTER_SCENERY: EconomyItem[] = [
   starter("central_world_starter_street_water_tank", "Water Tank", "street_water_tank", "#6f8f6a", "street", "2x2", 1),
   starter("central_world_starter_street_shade_sail", "Shade Sail", "street_shade_sail", "#ff7a1a", "street", "3x3", 1),
   starter("central_world_starter_street_driveway_hoop", "Driveway Hoop", "street_driveway_hoop", "#ff7a1a", "street", "1x2", 1),
+  starter("central_world_starter_street_street_tree", "Street Tree", "street_street_tree", "#6f9e45", "street", "1x1", 1),
   // Build kit pieces: free to place once the learner's kit level reaches the piece's level.
   ...SKATE_PIECES.map(piece => kitPiece(starter("central_world_starter_"+piece.assetKey, piece.name, piece.assetKey, "#ff4fd8", "skate", piece.gridSize), piece.level)),
   ...RACE_PIECES.map(piece => kitPiece(starter("central_world_starter_"+piece.assetKey, piece.name, piece.assetKey, "#3fd0ff", "race", piece.gridSize), piece.level)),

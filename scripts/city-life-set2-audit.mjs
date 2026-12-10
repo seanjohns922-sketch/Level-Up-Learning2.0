@@ -12,7 +12,7 @@ const { centralWorldCategory } = await load("lib/marketplace-categories.ts");
 const { freeBuildRender } = await load("lib/world3d/free-build-renders.ts");
 
 assert.deepEqual([...CITY_PLACES_STYLES], ["servo", "car_wash", "pizza_shop", "supermarket", "police_station", "hospital", "vet_pet_shop", "dog_park"]);
-assert.deepEqual([...STREET_STYLES], ["traffic_lights", "zebra_crossing", "wheelie_bins", "bike_rack", "hills_hoist", "water_tank", "shade_sail", "driveway_hoop"]);
+assert.deepEqual([...STREET_STYLES], ["traffic_lights", "zebra_crossing", "wheelie_bins", "bike_rack", "hills_hoist", "water_tank", "shade_sail", "driveway_hoop", "street_tree"]);
 for (const style of [...CITY_PLACES_STYLES, ...STREET_STYLES]) {
   const spec = PREMIUM_HOME_SPECS[style];
   assert.equal(spec.levels.length, 4, `${style} level names`);
@@ -41,12 +41,14 @@ for (const style of STREET_STYLES) {
 
 // The migration inserts exactly these rows at these prices, additively.
 const rows = [...PREMIUM_HOME_SHOP_ITEMS, ...PREMIUM_HOME_UPGRADE_ITEMS].filter((row) => [...CITY_PLACES_STYLES, ...STREET_STYLES].includes(row.metadata.premiumHome));
-assert.equal(rows.length, 8 + 8 * 3 + 8 * 3, "8 unlocks + 24 place upgrades + 24 street upgrades");
+assert.equal(rows.length, 8 + 8 * 3 + 9 * 3, "8 unlocks + 24 place upgrades + 27 street upgrades");
 for (const style of [...CITY_PLACES_STYLES, ...STREET_STYLES]) for (const level of [2, 3, 4]) assert.ok(rows.find((row) => row.item_key === premiumHomeUpgradeKey(style, level))?.metadata.marketplaceHidden === true, `${style} level ${level} upgrade is hidden from the grid`);
-const migration = read("supabase/migrations/20261128090000_city_life_set_2.sql");
-for (const row of rows) assert.ok(migration.split("\n").some((line) => line.startsWith(`('${row.item_key}'`) && line.includes(`, ${row.price}, `)), `migration row for ${row.item_key}`);
-assert.equal(migration.split("\n").filter((line) => line.startsWith("('")).length, rows.length, "the migration has exactly these rows");
-assert.ok(migration.includes("on conflict (item_key) do nothing") && !/create\s+(or\s+replace\s+)?function|update\s+public|delete\s+from/i.test(migration.replace(/^--.*$/gm, "")), "additive only");
+// Street Tree came later, in its own migration.
+const migrations = ["20261128090000_city_life_set_2.sql", "20261210120000_street_tree_upgrades.sql"].map((name) => read(`supabase/migrations/${name}`));
+const migrationLines = migrations.flatMap((migration) => migration.split("\n"));
+for (const row of rows) assert.ok(migrationLines.some((line) => line.startsWith(`('${row.item_key}'`) && line.includes(`, ${row.price}, `)), `migration row for ${row.item_key}`);
+assert.equal(migrationLines.filter((line) => line.startsWith("('")).length, rows.length, "the migrations have exactly these rows");
+for (const migration of migrations) assert.ok(migration.includes("on conflict (item_key) do nothing") && !/create\s+(or\s+replace\s+)?function|update\s+public|delete\s+from/i.test(migration.replace(/^--.*$/gm, "")), "additive only");
 
 // Registered with the premium renderer, and the picker has a Street tab.
 const models = read("components/world3d/premium-homes/PremiumHomeModels.tsx");
