@@ -1717,7 +1717,7 @@ export default function CentralWorld() {
     const draft: CentralWorldPlacement = { placementId: newWorldPlacementId(item.item_key), itemId: item.item_key, ...start, rotation: 0 };
     const fitted = CONNECTED_BOUNDARY_KEYS.has(String(item.metadata.worldAssetKey)) ? null : fitNear(draft, item, editorOpen ? PLAN_FIT_REACH : walkFitReach(size), placedCustomisations);
     const at = fitted ? { gridX: fitted.gridX, gridZ: fitted.gridZ } : start;
-    if (sceneryByKey.has(item.item_key)) chooseSceneryItem(item, at);
+    if (sceneryByKey.has(item.item_key)) chooseSceneryItem(item, at, !startAt);
     else chooseInventoryItem(item, at, !startAt);
   }
   function holdBrush(tool: WorldEditTool) {
@@ -1816,7 +1816,7 @@ export default function CentralWorld() {
     );
   }
 
-  function chooseSceneryItem(item: EconomyItem, at: { gridX: number; gridZ: number }) {
+  function chooseSceneryItem(item: EconomyItem, at: { gridX: number; gridZ: number }, bringViewToIt = true) {
     stopBrush();
     rememberPick(item.item_key);
     setSelectedInventoryItemKey(null);
@@ -1826,6 +1826,7 @@ export default function CentralWorld() {
     setSelectedPlacementId(null);
     setBuildNotice(null);
     setBuildPlacement({ placementId: newWorldPlacementId(item.item_key), itemId: item.item_key, ...at, rotation: 0 });
+    if (bringViewToIt) keepInView(at);
     liftViewForPlacing();
     speakPick(item);
   }
@@ -1844,8 +1845,10 @@ export default function CentralWorld() {
     const held = selectCentralWorldInventoryPlacement(item, placedCustomisations, at);
     const alreadyPlaced = placedCustomisations.some((placement) => placement.placementId === held.placementId);
     // A new building turns to the nearest path; one already in the world is picked up where it stands.
-    setBuildPlacement(alreadyPlaced ? held : heldAt(held, item, { gridX: held.gridX, gridZ: held.gridZ }));
+    const inHand = alreadyPlaced ? held : heldAt(held, item, { gridX: held.gridX, gridZ: held.gridZ });
+    setBuildPlacement(inHand);
     if (alreadyPlaced && bringViewToIt) moveFocus({ gridX: held.gridX, gridZ: held.gridZ });
+    else if (bringViewToIt) keepInView(inHand);
     liftViewForPlacing();
     if (isTrainAsset(item.metadata.worldAssetKey)) void speak(`${item.name}. Move it onto an empty railway track, then press Place. The train follows the track direction.`, undefined, "manual", { rate: 0.9 });
     else speakPick(item);
@@ -2141,8 +2144,14 @@ export default function CentralWorld() {
     };
   }, [editorOpen]);
 
+  /** From above, a new item can land well off the middle (the nearest clear spot in a busy town), so the view follows it. */
+  function keepInView(cell: BuildCell) {
+    if (!editorOpen) return;
+    const middle = focusCell();
+    if (Math.max(Math.abs(cell.gridX - middle.gridX), Math.abs(cell.gridZ - middle.gridZ)) > MENU_ROOM_SQUARES) showWithMenu(cell);
+  }
   /** Glides the view so a picked item sits a little above the middle, with room for its menu below. */
-  function showWithMenu(placement: CentralWorldPlacement) {
+  function showWithMenu(placement: BuildCell) {
     const { yaw } = viewRef.current;
     moveFocus({ gridX: placement.gridX + Math.sin(yaw) * MENU_ROOM_SQUARES, gridZ: placement.gridZ + Math.cos(yaw) * MENU_ROOM_SQUARES });
   }
