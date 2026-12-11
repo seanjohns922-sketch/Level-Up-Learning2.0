@@ -11,82 +11,14 @@ import { Post, Umbrella } from "@/components/world3d/premium-items/CityLifeItems
 import { Spin, StringLights } from "@/components/world3d/premium-items/ItemKit";
 import { Pavement } from "@/components/world3d/premium-items/MainStreetItems";
 import { Baked, GroundGlow, Live, Rigid, WaterSheet, type CatalogueProps } from "@/components/world3d/premium-items/CatalogueKit";
+import type { PlayModelProps } from "./play-kit";
 import { buildFrames, newFrame, type TrackFrames, type V3 } from "./roller-coaster-ride-kit";
+import { NEON_CYAN, NEON_PINK, PARK_PLANS, PLAY, SUN, liftPlan, type ParkPlan, type Pool, type SlidePlan, type Tower } from "./water-park-plans";
+
+export { PARK_PLANS, liftPlan };
 
 type Level = CatalogueProps["level"];
-const NEON_PINK = "#ff4fd8", NEON_CYAN = "#3fe6ff", SUN = "#ffcc33", SLATE = "#3d4654", TIMBER = "#c98a52";
-const PLAY = { teal: "#22c3b3", yellow: "#ffcc33", red: "#ff5e57", blue: "#4c8dff", purple: "#9a63ff", orange: "#ff9f45" };
-const WATER = "#5fe0ff";
-
-/* ───────── The plan of each level: tower, pool, slides and the walk back ───────── */
-export type SlidePlan = { name: string; colour: string; r: number; points: V3[] };
-export type Tower = { x: number; z: number; w: number; h: number; colour: string; roof: string };
-export type Pool = { x: number; z: number; w: number; d: number; wall: number };
-export type ParkPlan = {
-  tower: Tower;
-  pool: Pool;
-  /** Largest x first (left to right as seen from the street). */
-  slides: SlidePlan[];
-  /** Where the explorer arrives, and the way round to the foot of the stairs. */
-  walkIn: V3[];
-  /** The spot in the water by the ladder, and where the explorer stands after climbing out. */
-  ladder: { swim: V3; out: V3 };
-  /** The way from the ladder back round to the foot of the stairs. */
-  walkBack: V3[];
-};
-
-/** A spiral down round a centre: `turns` from `start` (radians), `top` to `bottom`. */
-function helix(cx: number, cz: number, r: number, top: number, bottom: number, start: number, end: number): V3[] {
-  const n = Math.max(6, Math.round(Math.abs(end - start) / 0.4));
-  return Array.from({ length: n + 1 }, (_, i) => { const t = i / n, a = start + (end - start) * t; return [cx + Math.cos(a) * r, top - (top - bottom) * t, cz + Math.sin(a) * r]; });
-}
-
-export const PARK_PLANS: Record<Level, ParkPlan> = {
-  1: {
-    tower: { x: 4.4, z: -3.4, w: 1.8, h: 1.6, colour: PLAY.teal, roof: PLAY.red },
-    pool: { x: 5.7, z: 2.7, w: 3.4, d: 3.0, wall: 0.42 },
-    slides: [{ name: "Wiggle Slide", colour: SUN, r: 0.45, points: [[4.4, 1.95, -2.45], [4.5, 1.65, -1.5], [5.2, 1.22, -0.4], [5.7, 0.98, 0.6], [5.7, 0.84, 1.6]] }],
-    walkIn: [[1.2, 0.08, 6.2], [2.6, 0.08, -1.6], [2.6, 0.08, -4.75]],
-    ladder: { swim: [6.9, 0, 3.7], out: [7.9, 0.08, 3.7] },
-    walkBack: [[7.9, 0.08, -1.0], [7.0, 0.08, -5.8], [2.8, 0.08, -5.8]],
-  },
-  2: {
-    tower: { x: 4.4, z: -3.6, w: 3, h: 4.4, colour: PLAY.teal, roof: PLAY.red },
-    pool: { x: 4.2, z: 4.0, w: 7, d: 5, wall: 0.5 },
-    slides: [
-      { name: "Yellow Wave", colour: SUN, r: 0.55, points: [[4.4, 4.85, -2.0], [4.6, 4.0, -0.5], [5.9, 2.8, 0.5], [5.4, 1.6, 1.7], [4.9, 1.05, 2.9]] },
-      { name: "Blue Twist", colour: PLAY.blue, r: 0.55, points: [[2.8, 4.85, -3.6], [1.3, 4.3, -3.9], [-0.1, 3.4, -2.8], [-0.1, 2.5, -1.0], [1.1, 1.7, 0.5], [2.2, 1.05, 2.4]] },
-    ],
-    walkIn: [[-1.6, 0.08, 7.0], [-1.6, 0.08, -0.2], [1.5, 0.08, -5.0], [2.0, 0.08, -5.75]],
-    ladder: { swim: [7.1, 0, 5.9], out: [8.3, 0.08, 5.9] },
-    walkBack: [[8.6, 0.08, -1.0], [8.6, 0.08, -7.9], [1.6, 0.08, -7.9], [1.6, 0.08, -5.75]],
-  },
-  3: {
-    tower: { x: 4.6, z: -4.4, w: 3.2, h: 6.6, colour: PLAY.teal, roof: PLAY.red },
-    pool: { x: 5.2, z: 4.6, w: 10, d: 6, wall: 0.5 },
-    slides: [
-      { name: "Sunny Spiral", colour: SUN, r: 0.55, points: [...helix(8.5, -3.6, 2.2, 7.05, 2.5, Math.atan2(-0.8, -2.1), Math.PI * 2), [10.2, 1.6, -0.2], [9.5, 1.05, 2.8]] },
-      { name: "Red Racer", colour: PLAY.red, r: 0.55, points: [[4.6, 7.05, -2.7], [4.6, 6.6, -1.9], [4.7, 4.1, -0.4], [4.8, 3.0, 0.3], [4.9, 2.8, 0.8], [5.0, 1.6, 1.9], [5.0, 1.05, 3.2]] },
-      { name: "Blue Twist", colour: PLAY.blue, r: 0.55, points: [[2.9, 7.05, -4.4], [1.2, 6.4, -4.9], [-0.8, 5.4, -3.9], [-1.2, 4.3, -2.0], [0.2, 3.4, -1.0], [1.6, 2.5, -0.6], [2.0, 1.6, 0.9], [1.6, 1.05, 2.9]] },
-    ],
-    walkIn: [[-0.3, 0.08, 8.4], [-0.3, 0.08, 0.4], [-2.4, 0.08, -2.0], [-1.0, 0.08, -6.65], [2.3, 0.08, -6.65]],
-    ladder: { swim: [9.6, 0, 7.0], out: [10.9, 0.08, 7.0] },
-    walkBack: [[11.6, 0.08, 0.4], [11.6, 0.08, -9.2], [2.0, 0.08, -9.2], [2.0, 0.08, -6.65]],
-  },
-  4: {
-    tower: { x: 4.6, z: -4.4, w: 4, h: 8.8, colour: PLAY.purple, roof: NEON_PINK },
-    pool: { x: 5.4, z: 4.7, w: 11, d: 6.2, wall: 0.5 },
-    slides: [
-      { name: "Sunny Spiral", colour: SUN, r: 0.55, points: [...helix(9.0, -4.2, 2.3, 9.25, 2.7, Math.atan2(-0.2, -2.3), Math.PI * 2), [11.0, 1.7, 0.4], [10.2, 1.05, 3.4]] },
-      { name: "Red Racer", colour: PLAY.red, r: 0.6, points: [[5.6, 9.3, -2.3], [5.8, 8.6, -1.2], [7.0, 6.6, -0.2], [8.6, 5.0, -0.6], [9.2, 3.6, 0.6], [8.6, 2.2, 1.9], [7.6, 1.1, 3.6]] },
-      { name: "Mega Drop", colour: NEON_PINK, r: 0.6, points: [[3.6, 9.3, -2.3], [3.6, 8.95, -1.8], [3.6, 5.2, -0.4], [3.6, 2.4, 0.9], [3.6, 1.3, 2.3], [3.6, 1.1, 3.8]] },
-      { name: "Blue Twist", colour: NEON_CYAN, r: 0.55, points: [[2.5, 9.25, -4.4], [0.8, 8.6, -4.9], [-1.4, 7.4, -4.2], [-2.4, 6.0, -2.4], [-1.6, 4.8, -0.9], [-0.2, 3.8, -0.6], [1.0, 2.8, -0.9], [1.6, 1.9, 0.4], [1.4, 1.05, 2.9]] },
-    ],
-    walkIn: [[-0.9, 0.08, 9.2], [-0.9, 0.08, 0.6], [-3.6, 0.08, -1.6], [-1.6, 0.08, -7.05], [1.9, 0.08, -7.05]],
-    ladder: { swim: [10.4, 0, 7.3], out: [11.7, 0.08, 7.3] },
-    walkBack: [[12.4, 0.08, 0.4], [12.4, 0.08, -9.9], [1.6, 0.08, -9.9], [1.6, 0.08, -7.05]],
-  },
-};
+const SLATE = "#3d4654", TIMBER = "#c98a52", WATER = "#5fe0ff";
 
 /* ───────── Slides ───────── */
 export type BuiltSlide = SlidePlan & { curve: CatmullRomCurve3; frames: TrackFrames };
@@ -208,28 +140,63 @@ export function stairPlan({ x, z, w, h }: Tower): StairPlan {
   return { foot, climb, steps, beams, landings };
 }
 
-function SlideTower({ tower, stairs, night }: { tower: Tower; stairs: StairPlan; night: boolean }) {
+function SlideTower({ tower, stairs, night }: { tower: Tower; stairs: StairPlan | null; night: boolean }) {
   const { w, h, colour, roof } = tower;
-  const floors = Array.from({ length: Math.floor((h - 0.1) / 2.2) }, (_, i) => (i + 1) * 2.2).filter((y) => y < h - 0.5);
+  // Tall towers get a deck every 4.4 m (they have a lift); short ones a floor at every stair landing.
+  const every = tower.lift ? 4.4 : 2.2;
+  const floors = Array.from({ length: Math.floor((h - 0.1) / every) }, (_, i) => (i + 1) * every).filter((y) => y < h - 0.5);
+  const legs = tower.lift ? 0.4 : 0.26;
   return (
     <group>
       <group position={[tower.x, 0, tower.z]}>
-        {[-1, 1].flatMap((sx) => [-1, 1].map((sz) => <Block key={`${sx}${sz}`} size={[0.26, h + 2.2, 0.26]} pos={[sx * w / 2, (h + 2.2) / 2, sz * w / 2]} color={colour} r={0.06} />))}
+        {[-1, 1].flatMap((sx) => [-1, 1].map((sz) => <Block key={`${sx}${sz}`} size={[legs, h + 2.2, legs]} pos={[sx * w / 2, (h + 2.2) / 2, sz * w / 2]} color={colour} r={0.06} />))}
         {floors.map((y) => <Block key={y} size={[w + 0.2, 0.18, w + 0.2]} pos={[0, y, 0]} color={TIMBER} r={0.04} />)}
+        {/* Cross braces on the sides of a tall tower, between its decks. */}
+        {tower.lift ? [0, ...floors].flatMap((y) => [-1, 1].map((sx) => <mesh key={`${y}${sx}`} position={[sx * w / 2, y + every / 2, 0]} rotation={[sx * Math.atan2(every, w), 0, 0]}><boxGeometry args={[0.12, Math.hypot(every, w), 0.12]} /><Mat color={colour} /></mesh>)) : null}
         <Block size={[w + 0.3, 0.22, w + 0.3]} pos={[0, h - 0.11, 0]} color={TIMBER} r={0.05} />
-        {/* A rail along the back, with posts at the corners. */}
-        <Block size={[w, 0.1, 0.1]} pos={[0, h + 0.95, -w / 2]} color={colour} r={0.03} />
+        {/* A rail along the back (with a gap for the lift door), with posts at the corners. */}
+        {tower.lift
+          ? [-1, 1].map((s) => <Block key={s} size={[w / 2 - 1.1, 0.1, 0.1]} pos={[s * (w / 4 + 0.55), h + 0.95, -w / 2]} color={colour} r={0.03} />)
+          : <Block size={[w, 0.1, 0.1]} pos={[0, h + 0.95, -w / 2]} color={colour} r={0.03} />}
         {[-1, 1].map((s) => <Block key={s} size={[0.1, 0.1, w * 0.45]} pos={[s * w / 2, h + 0.95, -w * 0.28]} color={colour} r={0.03} />)}
-        <mesh position={[0, h + 2.9, 0]} rotation={[0, Math.PI / 4, 0]} castShadow><coneGeometry args={[w * 0.92, 1.5, 4]} /><Mat color={roof} glow={night && roof === NEON_PINK ? 0.8 : 0} /></mesh>
-        <Ball pos={[0, h + 3.75, 0]} r={0.22} color={SUN} glow={night ? 2 : 0.3} />
+        <mesh position={[0, h + 2.9, 0]} rotation={[0, Math.PI / 4, 0]} castShadow><coneGeometry args={[w * 0.92, 1.5 + w * 0.15, 4]} /><Mat color={roof} glow={night && roof === NEON_PINK ? 0.8 : 0} /></mesh>
+        <Ball pos={[0, h + 3.75 + w * 0.08, 0]} r={0.22 + w * 0.04} color={SUN} glow={night ? 2 : 0.3} />
       </group>
+      {tower.lift ? <LiftShaft tower={tower} night={night} /> : null}
       {/* Plain boxes for the many small stair parts: far fewer triangles than rounded blocks. */}
-      {stairs.steps.map((step, i) => <mesh key={`s${i}`} position={step.pos} castShadow receiveShadow><boxGeometry args={step.size} /><Mat color="#eef2f6" /></mesh>)}
-      {stairs.beams.map((beam, i) => <mesh key={`b${i}`} position={beam.pos} rotation={[0, 0, beam.tilt]} castShadow><boxGeometry args={[beam.len, 0.14, 0.08]} /><Mat color={colour} /></mesh>)}
-      {stairs.landings.map((landing, i) => <group key={`l${i}`}>
-        <Block size={landing.size} pos={landing.pos} color={TIMBER} r={0.04} />
-        {[-1, 1].flatMap((sx) => [-1, 1].map((sz) => { const px = landing.pos[0] + sx * (landing.size[0] / 2 - 0.1), pz = landing.pos[2] + sz * (landing.size[2] / 2 - 0.1); return <mesh key={`${sx}${sz}`} position={[px, landing.pos[1] / 2, pz]} castShadow><boxGeometry args={[0.16, landing.pos[1], 0.16]} /><Mat color={colour} /></mesh>; }))}
-      </group>)}
+      {stairs ? <>
+        {stairs.steps.map((step, i) => <mesh key={`s${i}`} position={step.pos} castShadow receiveShadow><boxGeometry args={step.size} /><Mat color="#eef2f6" /></mesh>)}
+        {stairs.beams.map((beam, i) => <mesh key={`b${i}`} position={beam.pos} rotation={[0, 0, beam.tilt]} castShadow><boxGeometry args={[beam.len, 0.14, 0.08]} /><Mat color={colour} /></mesh>)}
+        {stairs.landings.map((landing, i) => <group key={`l${i}`}>
+          <Block size={landing.size} pos={landing.pos} color={TIMBER} r={0.04} />
+          {[-1, 1].flatMap((sx) => [-1, 1].map((sz) => { const px = landing.pos[0] + sx * (landing.size[0] / 2 - 0.1), pz = landing.pos[2] + sz * (landing.size[2] / 2 - 0.1); return <mesh key={`${sx}${sz}`} position={[px, landing.pos[1] / 2, pz]} castShadow><boxGeometry args={[0.16, landing.pos[1], 0.16]} /><Mat color={colour} /></mesh>; }))}
+        </group>)}
+      </> : null}
+    </group>
+  );
+}
+
+/** The open lift shaft up the back of a tall tower: four posts, a ring every deck and a sign on top. */
+function LiftShaft({ tower, night }: { tower: Tower; night: boolean }) {
+  const lift = liftPlan(tower), half = lift.size / 2, top = tower.h + 1.4;
+  const rings = Array.from({ length: Math.floor(top / 2.2) }, (_, i) => (i + 1) * 2.2);
+  return (
+    <group position={[lift.x, 0, lift.z]}>
+      {[-1, 1].flatMap((sx) => [-1, 1].map((sz) => <mesh key={`${sx}${sz}`} position={[sx * half, top / 2, sz * half]} castShadow><boxGeometry args={[0.16, top, 0.16]} /><Mat color="#e9eef3" metal={0.4} rough={0.35} /></mesh>))}
+      {rings.flatMap((y) => [[0, -half, lift.size, 0.08], [0, half, lift.size, 0.08], [-half, 0, 0.08, lift.size], [half, 0, 0.08, lift.size]].map(([px, pz, sx, sz], k) => <mesh key={`${y}${k}`} position={[px, y, pz]}><boxGeometry args={[sx, 0.08, sz]} /><Mat color={tower.colour} /></mesh>))}
+      <Block size={[lift.size + 0.3, 0.3, lift.size + 0.3]} pos={[0, top + 0.15, 0]} color={tower.colour} r={0.05} />
+      <Block size={[1.4, 0.5, 0.08]} pos={[0, top - 0.5, -half - 0.05]} color={SUN} r={0.04} glow={night ? 1.2 : 0.2} />
+    </group>
+  );
+}
+
+/** The lift car: a floor with a rail round three sides (open towards the tower and the door). */
+export function LiftCar({ colour }: { colour: string }) {
+  return (
+    <group>
+      <Block size={[1.8, 0.16, 1.8]} pos={[0, -0.08, 0]} color="#dfe5ee" r={0.03} />
+      {[-1, 1].map((s) => <Block key={s} size={[0.08, 0.08, 1.8]} pos={[s * 0.88, 1.0, 0]} color={colour} r={0.02} />)}
+      {[-1, 1].flatMap((sx) => [-1, 1].map((sz) => <Block key={`${sx}${sz}`} size={[0.08, 1.0, 0.08]} pos={[sx * 0.88, 0.5, sz * 0.88]} color={colour} r={0.02} />))}
     </group>
   );
 }
@@ -346,46 +313,139 @@ function LifeguardChair({ pos }: { pos: V3 }) {
   return <group position={pos}><Block size={[1.2, 0.12, 1.0]} pos={[0, 2.2, 0]} color={PLAY.red} r={0.04} />{[-1, 1].flatMap((x) => [-1, 1].map((z) => <Block key={`${x}${z}`} size={[0.1, 2.2, 0.1]} pos={[x * 0.5, 1.1, z * 0.4]} color="#ffffff" r={0.02} />))}<Umbrella pos={[0, 2.2, 0]} color={SUN} alt={PLAY.red} r={0.9} h={1.6} /></group>;
 }
 
-/** Everything round the slides that changes by level: splash pads, the lazy river, loungers. */
+/** A snack hut with a striped awning. */
+function SnackHut({ pos, rot = 0, colour }: { pos: V3; rot?: number; colour: string }) {
+  return (
+    <group position={pos} rotation={[0, rot, 0]}>
+      <Block size={[3.2, 2.4, 2.2]} pos={[0, 1.2, 0]} color="#fff6e6" r={0.08} />
+      <Block size={[2.6, 0.9, 0.1]} pos={[0, 1.55, 1.11]} color="#2a2f3a" r={0.03} />
+      <Block size={[3.4, 0.14, 0.6]} pos={[0, 1.05, 1.3]} color={TIMBER} r={0.03} />
+      {Array.from({ length: 6 }, (_, i) => <Block key={i} size={[0.58, 0.1, 1.2]} pos={[-1.45 + i * 0.58, 2.55, 1.55]} rot={[0.35, 0, 0]} color={i % 2 ? "#ffffff" : colour} r={0.02} />)}
+      <Ball pos={[0, 3.1, 0]} r={0.45} color={PLAY.orange} />
+    </group>
+  );
+}
+/** A row of loungers, every other one with an umbrella. */
+function LoungerRow({ from, n, rot = 0, step = 1.6 }: { from: V3; n: number; rot?: number; step?: number }) {
+  const colours = [PLAY.red, SUN, PLAY.teal, PLAY.purple, PLAY.orange, PLAY.blue];
+  return (
+    <group position={from} rotation={[0, rot, 0]}>
+      {Array.from({ length: n }, (_, i) => <Lounger key={i} pos={[i * step, 0, 0]} colour={colours[i % colours.length]} />)}
+      {Array.from({ length: Math.floor(n / 2) }, (_, i) => <Umbrella key={`u${i}`} pos={[(i * 2 + 0.5) * step, 0, -1.4]} color={colours[(i + 2) % colours.length]} r={1.2} h={2.4} />)}
+    </group>
+  );
+}
+/** A kids' splash fort: two decks, a little slide, water cannons and the tipping bucket on top. */
+function SplashFort({ night }: { night: boolean }) {
+  return (
+    <group>
+      <SplashPad r={5.2} colours={[PLAY.teal, SUN, PLAY.blue, PLAY.red]} />
+      {[-1, 1].flatMap((sx) => [-1, 1].map((sz) => <Block key={`${sx}${sz}`} size={[0.3, 6.2, 0.3]} pos={[sx * 1.8, 3.1, sz * 1.8]} color={PLAY.red} r={0.06} />))}
+      {[2.2, 4.4].map((y) => <Block key={y} size={[4, 0.2, 4]} pos={[0, y, 0]} color={TIMBER} r={0.04} />)}
+      {[-1, 1].map((s) => <Block key={s} size={[4, 0.12, 0.12]} pos={[0, 5.3, s * 2]} color={SUN} r={0.03} />)}
+      {/* Two tall posts carry the tipping bucket's axle over the top deck. */}
+      {[-1, 1].map((s) => <Block key={`a${s}`} size={[0.26, 8.8, 0.26]} pos={[s * 1.8, 4.4, 0]} color={PLAY.blue} r={0.06} />)}
+      {/* A short slide off the lower deck. */}
+      <Block size={[1.0, 0.12, 3.6]} pos={[0, 1.25, 3.3]} rot={[0.6, 0, 0]} color={SUN} r={0.05} />
+      {[[-2.6, 1.6, 1.0], [2.6, 1.6, -1.0]].map(([x, y, z], i) => <group key={i} position={[x, y, z]} rotation={[0, x < 0 ? -Math.PI / 2 : Math.PI / 2, 0]}><mesh rotation={[Math.PI / 2 - 0.3, 0, 0]}><cylinderGeometry args={[0.12, 0.16, 0.9, 10]} /><Mat color={PLAY.orange} /></mesh></group>)}
+      <WaterArch from={[-2.9, 1.7, 1.0]} to={[-5.2, 0.1, 1.6]} h={0.9} night={night} />
+    </group>
+  );
+}
+/** A wave pool with a sandy beach end; bands of foam roll up it (live). */
+function WavePool({ w, d, night }: { w: number; d: number; night: boolean }) {
+  return (
+    <group>
+      <Block size={[w + 0.6, 0.5, d + 0.6]} pos={[0, 0.25, 0]} color="#f4efe6" r={0.1} />
+      <WaterSheet size={[w, d * 0.78]} pos={[0, 0.52, -d * 0.11]} night={night} />
+      <Block size={[w, 0.1, d * 0.24]} pos={[0, 0.5, d * 0.38]} color="#f3d99a" r={0.03} />
+      <Block size={[w * 0.6, 0.9, 0.5]} pos={[0, 0.7, -d / 2 - 0.05]} color={SLATE} r={0.05} />
+    </group>
+  );
+}
+function WaveFoam({ w, d, night }: { w: number; d: number; night: boolean }) {
+  const ref = useRef<Group>(null);
+  useFrame(({ clock }) => {
+    ref.current?.children.forEach((band, i) => {
+      const t = (clock.elapsedTime * 0.22 + i / 3) % 1;
+      band.position.z = -d / 2 + 0.4 + t * d * 0.74;
+      band.scale.set(1, 1, 0.6 + Math.sin(t * Math.PI) * 0.8);
+      ((band as Mesh).material as MeshBasicMaterial).opacity = 0.55 * Math.sin(t * Math.PI);
+    });
+  });
+  return <group ref={ref} position={[0, 0.56, 0]}>{Array.from({ length: 3 }, (_, i) => <mesh key={i} rotation={[-Math.PI / 2, 0, 0]}><planeGeometry args={[w - 0.4, 0.6]} /><meshBasicMaterial color={night ? "#bfefff" : "#ffffff"} transparent opacity={0.4} depthWrite={false} /></mesh>)}</group>;
+}
+
+/** A round paddling pool for little ones, with rubber ducks. */
+function PaddlePool({ r, night }: { r: number; night: boolean }) {
+  return (
+    <group>
+      <mesh position={[0, 0.2, 0]} rotation={[-Math.PI / 2, 0, 0]}><torusGeometry args={[r, 0.2, 8, 40]} /><Mat color="#f4efe6" /></mesh>
+      <WaterSheet size={[r * 2, r * 2]} pos={[0, 0.22, 0]} round night={night} />
+      {[[0.8, 0.4], [-1.0, -0.6], [0.2, -1.4]].map(([x, z], i) => <group key={i} position={[x * r * 0.4, 0.3, z * r * 0.4]}><Ball pos={[0, 0, 0]} r={0.2} color={SUN} /><Ball pos={[0.14, 0.2, 0]} r={0.12} color={SUN} /><Ball pos={[0.27, 0.2, 0]} r={0.05} color={PLAY.orange} /></group>)}
+    </group>
+  );
+}
+
+type Spot = [number, number];
+/** Where each level's extras stand (in park space). */
+const EXTRAS: Record<Level, { pave: [number, number]; pad?: { at: Spot; r: number }; river?: { at: Spot; r: number }; fort?: Spot; wave?: { at: Spot; w: number; d: number }; paddle?: { at: Spot; r: number }; funnel?: Spot; mushroom?: Spot; palms: Spot[]; loungers: { from: V3; n: number; rot?: number }[]; huts: { at: Spot; rot: number; colour: string }[]; chairs: Spot[] }> = {
+  1: {
+    pave: [26, 22], pad: { at: [-4.5, 1], r: 5 }, mushroom: [-9.6, -5.6],
+    palms: [[-11.5, -9.4], [11.6, -9.6], [-11.6, 9.4]],
+    loungers: [{ from: [-8.6, 0, 8.4], n: 3 }, { from: [4.6, 0, 9.4], n: 3 }],
+    huts: [], chairs: [],
+  },
+  2: {
+    pave: [36, 30], pad: { at: [-9.5, 4], r: 4.6 }, paddle: { at: [8.4, 11.4], r: 2.8 }, mushroom: [-13.6, -6.4],
+    palms: [[-16.4, -13.4], [-16.4, 13.4], [16.6, -13.6], [-4.4, -13.4], [16.4, 13.6], [2.6, 13.6]],
+    loungers: [{ from: [-5.4, 0, 12.4], n: 5 }, { from: [-15.4, 0, 9.2], n: 2, rot: Math.PI / 2 }],
+    huts: [{ at: [-11.6, -12.2], rot: 0, colour: PLAY.red }], chairs: [[11.8, 2.6]],
+  },
+  3: {
+    pave: [48, 40], paddle: { at: [-15, -4.6], r: 3 }, river: { at: [-15, 10.5], r: 5.6 }, pad: { at: [-15, 10.5], r: 2.6 }, mushroom: [-18.5, -11],
+    palms: [[-22, -18], [22, -18], [-22, 18], [-6.5, 18.2], [23, 4], [-23, 0], [10, -18.6]],
+    loungers: [{ from: [-3.6, 0, 15.6], n: 9 }, { from: [9.6, 0, 18.2], n: 4 }],
+    huts: [{ at: [-12, -16.5], rot: 0, colour: PLAY.blue }, { at: [20.2, 16.8], rot: -Math.PI / 2, colour: PLAY.red }], chairs: [[4, 13.2], [-6.6, 4.4]],
+  },
+  4: {
+    pave: [60, 50], river: { at: [-20.6, -12.4], r: 6.4 }, pad: { at: [-20.6, -12.4], r: 3.0 }, fort: [21.8, 18.4], wave: { at: [-19, 18.2], w: 17, d: 10 }, funnel: [22, -16.6],
+    palms: [[-28, -23], [28, -23], [-28, 6], [28, 4], [-8, 23], [8, 23.2], [28.2, 11], [-28.4, -3], [13, -23], [-12, -23.4], [-6.6, -18.6]],
+    loungers: [{ from: [-6.6, 0, 17.4], n: 9 }, { from: [-6.6, 0, 20.6], n: 9 }],
+    huts: [{ at: [11.2, 21.4], rot: Math.PI, colour: PLAY.purple }, { at: [-9.6, -21.6], rot: 0, colour: PLAY.red }], chairs: [[-3.4, 15.6], [12.4, 15.8]],
+  },
+};
+
+/** Everything round the slides that changes by level: pavement, splash pads, the lazy river, the fort. */
 function Scenery({ level, night }: { level: Level; night: boolean }) {
-  if (level === 1) return (
-    <>
-      <Pavement w={17} d={13} color="#e8e2d4" />
-      <group position={[-1.6, 0, 0.6]}><SplashPad r={4.4} colours={[PLAY.teal, SUN, PLAY.blue, PLAY.red]} /></group>
-      <group position={[-5.0, 0, -3.4]}><Post pos={[0, 0]} h={2.4} r={0.12} color={PLAY.red} /><mesh position={[0, 2.5, 0]} castShadow><sphereGeometry args={[1.2, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2]} /><Mat color={PLAY.red} /></mesh>{Array.from({ length: 8 }, (_, i) => <Ball key={i} pos={[Math.cos(i) * 0.9, 2.45, Math.sin(i) * 0.9]} r={0.12} color="#ffffff" />)}</group>
-      <group position={[-5.6, 0, 4.4]}><Lounger pos={[0, 0, 0]} colour={SUN} /><Lounger pos={[-1.1, 0, 0]} colour={PLAY.teal} /><Umbrella pos={[-0.5, 0, -1.4]} color={PLAY.orange} r={1.2} h={2.4} /></group>
-    </>
-  );
-  if (level === 2) return (
-    <>
-      <Pavement w={19} d={15.6} color="#e8e2d4" />
-      <group position={[-5.0, 0, 2.2]}><SplashPad r={3.3} colours={[PLAY.teal, SUN, PLAY.blue]} /></group>
-      <group position={[-7.0, 0, -5.0]}><Lounger pos={[0, 0, 0]} colour={PLAY.red} /><Lounger pos={[1.1, 0, 0]} colour={SUN} /><Umbrella pos={[0.55, 0, -1.4]} color={PLAY.teal} r={1.2} h={2.4} /></group>
-    </>
-  );
-  const big = level === 4;
+  const e = EXTRAS[level], big = level === 4;
   return (
     <>
-      <Pavement w={big ? 23.6 : 21} d={big ? 19.6 : 17.5} color={big ? "#e4dccb" : "#e8e2d4"} />
-      <group position={[-5.6, 0, 3.6]}><LazyRiver r={big ? 4.2 : 3.6} w={1.6} night={night} /><SplashPad r={big ? 2.6 : 2.1} colours={[SUN, PLAY.red, PLAY.teal]} /></group>
-      {big ? <>
-        <group position={[-6.4, 0, -5.8]}><Funnel /></group>
-        {[[-11, -9], [11, -9.2], [-11, 9]].map(([x, z], i) => <Palm key={i} pos={[x, 0, z]} />)}
-        <LifeguardChair pos={[-0.9, 0, 9.0]} />
-      </> : <LifeguardChair pos={[-3.8, 0, -7.4]} />}
-      {[-9.8, -8.6].map((x, i) => <Lounger key={x} pos={[x, 0, big ? 9.0 : -7.6]} rot={big ? Math.PI : 0} colour={[PLAY.red, SUN][i]} />)}
-      <Umbrella pos={[-9.2, 0, big ? 7.6 : -6.0]} color={PLAY.orange} r={1.3} h={2.5} />
+      <Pavement w={e.pave[0]} d={e.pave[1]} color={big ? "#e4dccb" : "#e8e2d4"} />
+      {e.river ? <group position={[e.river.at[0], 0, e.river.at[1]]}><LazyRiver r={e.river.r} w={2.0} night={night} /></group> : null}
+      {e.pad ? <group position={[e.pad.at[0], 0, e.pad.at[1]]}><SplashPad r={e.pad.r} colours={[PLAY.teal, SUN, PLAY.blue, PLAY.red].slice(0, e.pad.r > 4 ? 4 : 3)} /></group> : null}
+      {e.mushroom ? <group position={[e.mushroom[0], 0, e.mushroom[1]]}><Post pos={[0, 0]} h={2.4} r={0.12} color={PLAY.red} /><mesh position={[0, 2.5, 0]} castShadow><sphereGeometry args={[1.2, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2]} /><Mat color={PLAY.red} /></mesh>{Array.from({ length: 8 }, (_, i) => <Ball key={i} pos={[Math.cos(i) * 0.9, 2.45, Math.sin(i) * 0.9]} r={0.12} color="#ffffff" />)}</group> : null}
+      {e.fort ? <group position={[e.fort[0], 0, e.fort[1]]}><SplashFort night={night} /></group> : null}
+      {e.wave ? <group position={[e.wave.at[0], 0, e.wave.at[1]]}><WavePool w={e.wave.w} d={e.wave.d} night={night} /></group> : null}
+      {e.paddle ? <group position={[e.paddle.at[0], 0, e.paddle.at[1]]}><PaddlePool r={e.paddle.r} night={night} /></group> : null}
+      {e.funnel ? <group position={[e.funnel[0], 0, e.funnel[1]]} rotation={[0, -Math.PI / 2, 0]}><Funnel /></group> : null}
+      {e.palms.map(([x, z], i) => <Palm key={i} pos={[x, 0, z]} />)}
+      {e.loungers.map((row, i) => <LoungerRow key={i} from={row.from} n={row.n} rot={row.rot} />)}
+      {e.huts.map((hut, i) => <SnackHut key={i} pos={[hut.at[0], 0, hut.at[1]]} rot={hut.rot} colour={hut.colour} />)}
+      {e.chairs.map(([x, z], i) => <LifeguardChair key={i} pos={[x, 0, z]} />)}
     </>
   );
 }
 
-/** The water park as it stands: tower, stairs, slides, pool and the rest. */
-function WaterParkModelScene({ level, night }: CatalogueProps) {
+/** The water park as it stands: tower, stairs (or lift), slides, pool and the rest. */
+function WaterParkModelScene({ level, night, playing = false }: PlayModelProps) {
   const plan = PARK_PLANS[level];
   const slides = useMemo(() => buildSlides(plan), [plan]);
   const points = useMemo(() => slidePoints(slides), [slides]);
-  const stairs = useMemo(() => stairPlan(plan.tower), [plan]);
-  const big = level === 4;
+  const stairs = useMemo(() => (plan.tower.lift ? null : stairPlan(plan.tower)), [plan]);
+  const lift = plan.tower.lift ? liftPlan(plan.tower) : null;
+  const e = EXTRAS[level], big = level === 4;
+  const [w, d] = e.pave;
   return (
     <group>
       <Baked level={level} night={night}>
@@ -394,17 +454,26 @@ function WaterParkModelScene({ level, night }: CatalogueProps) {
         <SplashPool pool={plan.pool} night={night} />
         <Ladder at={plan.ladder.swim} pool={plan.pool} />
         {slides.map((slide, i) => <Slide key={slide.name} slides={slides} index={i} points={points} night={night} />)}
-        {big ? <group>{Array.from({ length: 4 }, (_, i) => <Block key={i} size={[plan.tower.w + 0.1, 0.05, 0.05]} pos={[plan.tower.x, 2.2 * (i + 1), plan.tower.z + plan.tower.w / 2 + 0.05]} color={NEON_CYAN} r={0.02} glow={night ? 3 : 0.6} />)}</group> : null}
+        {big ? <group>{Array.from({ length: 5 }, (_, i) => <Block key={i} size={[plan.tower.w + 0.1, 0.05, 0.05]} pos={[plan.tower.x, 4.4 * (i + 1) - 0.3, plan.tower.z + plan.tower.w / 2 + 0.05]} color={NEON_CYAN} r={0.02} glow={night ? 3 : 0.6} />)}</group> : null}
       </Baked>
-      {level === 1 ? <Live>
-        <group position={[-1.6, 0, 0.6]}><Jets spots={[[0, 0], [1.6, 0.4], [-1.4, 1.2], [0.6, -1.8], [-1.0, -1.2], [2.2, -1.6], [-2.4, 0.2], [1.2, 2.2]]} night={night} /></group>
-        <WaterArch from={[-4.6, 1.0, -2.2]} to={[-2.0, 0.1, -0.2]} h={1.8} night={night} />
-      </Live> : null}
-      {level === 2 ? <Live><group position={[-5.0, 0, 2.2]}><Jets spots={[[0, 0], [1.4, 0.4], [-1.2, 1.0], [0.5, -1.6], [-1.0, -1.0], [1.8, -1.2]]} night={night} /></group></Live> : null}
-      {level >= 3 ? <Live><group position={[-5.6, 0, 3.6]}><Floaties r={big ? 4.2 : 3.6} /><Jets spots={[[0, 0], [1.0, 0.6], [-0.9, 0.8], [0.4, -1.2], [-1.0, -0.6]]} night={night} /></group></Live> : null}
-      {big ? <Live><TippingBucket pos={[plan.tower.x, plan.tower.h + 4.9, plan.tower.z]} night={night} /></Live> : null}
-      {big ? <Rigid><StringLights from={[-11.5, 4.6, 9.6]} to={[11.5, 4.6, 9.6]} night={night} n={24} sag={0.9} colors={[NEON_CYAN, NEON_PINK, SUN]} r={0.07} /></Rigid> : null}
-      <GroundGlow r={big ? 12 : 9} color={NEON_CYAN} night={night} />
+      {/* The lift car waits at the bottom; while playing, the ride draws its own. */}
+      {lift && !playing ? <group position={lift.car}><LiftCar colour={plan.tower.colour} /></group> : null}
+      <Live>
+        {level === 1 ? <>
+          <group position={[-4.5, 0, 1]}><Jets spots={[[0, 0], [1.8, 0.4], [-1.6, 1.4], [0.6, -2.0], [-1.2, -1.4], [2.6, -1.8], [-2.8, 0.2], [1.4, 2.6], [-3.4, -2.2], [3.4, 1.0]]} night={night} /></group>
+          <WaterArch from={[-9.0, 1.0, -4.6]} to={[-6.0, 0.1, -2.0]} h={1.8} night={night} />
+        </> : null}
+        {level === 2 ? <group position={[-9.5, 0, 4]}><Jets spots={[[0, 0], [1.6, 0.4], [-1.4, 1.2], [0.5, -1.8], [-1.2, -1.2], [2.2, -1.4], [-2.4, -0.2], [1.0, 2.4]]} night={night} /></group> : null}
+        {level === 2 ? <WaterArch from={[-13.0, 1.0, -5.6]} to={[-10.6, 0.1, -1.8]} h={1.8} night={night} /> : null}
+        {e.river ? <group position={[e.river.at[0], 0, e.river.at[1]]}><Floaties r={e.river.r} n={big ? 8 : 6} /><Jets spots={[[0, 0], [1.0, 0.6], [-0.9, 0.8], [0.4, -1.2], [-1.0, -0.6]]} night={night} /></group> : null}
+        {e.fort ? <group position={[e.fort[0], 0, e.fort[1]]}>
+          <TippingBucket pos={[0, 8.6, 0]} night={night} />
+          <Jets spots={[[3.4, 2.6], [-3.6, 2.2], [3.0, -3.4], [-2.8, -3.6], [0, 4.4]]} night={night} />
+        </group> : null}
+        {e.wave ? <group position={[e.wave.at[0], 0, e.wave.at[1]]}><WaveFoam w={e.wave.w} d={e.wave.d} night={night} /></group> : null}
+      </Live>
+      {big ? <Rigid><StringLights from={[-w / 2 + 1, 4.6, d / 2 - 0.6]} to={[w / 2 - 1, 4.6, d / 2 - 0.6]} night={night} n={30} sag={1.2} colors={[NEON_CYAN, NEON_PINK, SUN]} r={0.07} /></Rigid> : null}
+      <GroundGlow r={Math.max(w, d) / 2} color={NEON_CYAN} night={night} />
     </group>
   );
 }

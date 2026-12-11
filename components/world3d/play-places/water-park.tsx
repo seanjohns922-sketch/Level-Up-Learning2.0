@@ -7,10 +7,18 @@ import { memo, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { useActionPresses, useChaseCamera, useSteadyFrame, useStick, type PlayPlace, type PlayProps } from "./play-kit";
 import { RideExplorer, WaterDrops, easeAngle, faceAlong, newFrame, walkPath, type DropsHandle } from "./roller-coaster-ride-kit";
-import { PARK_PLANS, WaterParkModel, buildSlides, poolWater, stairPlan } from "./water-park-model";
+import { LiftCar, WaterParkModel, buildSlides, poolWater, stairPlan } from "./water-park-model";
+import { PARK_PLANS, liftPlan } from "./water-park-plans";
 
-type Phase = "walk" | "climb" | "choose" | "sit" | "slide" | "fly" | "splash" | "swim" | "out" | "done";
+type Phase = "walk" | "climb" | "liftIn" | "liftUp" | "liftOut" | "choose" | "sit" | "slide" | "fly" | "splash" | "swim" | "out" | "done";
 const G = 9.8;
+/** Top speed on a slide (m/s, about 68 km/h on the Mega Drop) and the water's drag on the rider. */
+const TOP_SPEED = 19, DRAG = 0.012;
+/** The lift runs at about 5 m/s, but takes at least 2.5 s so the ride up is something to watch. */
+const liftSeconds = (h: number) => THREE.MathUtils.clamp(h / 5, 2.5, 4.5);
+/** Walks and swims take about this long however big the park, so the big levels never drag. */
+const pace = (metres: number, seconds: number, min: number, max: number) => THREE.MathUtils.clamp(metres / seconds, min, max);
+const pathLength = (path: readonly THREE.Vector3[], from: THREE.Vector3) => path.reduce((sum, p, i) => sum + p.distanceTo(i ? path[i - 1] : from), 0);
 /** How far the explorer lies back on a slide (radians), and how high the hips sit above its floor. */
 const LIE_BACK = 1.25, HIPS = 0.9, HIPS_LYING = 0.32;
 /** Feet below the water while swimming, so just the head and shoulders show. */
@@ -20,12 +28,15 @@ const v3 = (p: readonly number[]) => new THREE.Vector3(p[0], p[1], p[2]);
 function PlayScene({ level, moveInputRef, actionRef, hudRef }: PlayProps) {
   const plan = PARK_PLANS[level];
   const slides = useMemo(() => buildSlides(plan), [plan]);
-  const stairs = useMemo(() => stairPlan(plan.tower), [plan]);
+  const stairs = useMemo(() => (plan.tower.lift ? null : stairPlan(plan.tower)), [plan]);
+  const lift = useMemo(() => (plan.tower.lift ? liftPlan(plan.tower) : null), [plan]);
+  /** Where the climb starts: the foot of the stairs, or in front of the lift door. */
+  const foot = useMemo(() => stairs?.foot.clone() ?? v3(lift?.foot ?? plan.walkIn[0]), [lift, stairs, plan]);
   const water = poolWater(plan.pool);
   const { tower, pool } = plan;
 
   const rider = useRef<THREE.Group>(null), lean = useRef<THREE.Group>(null), body = useRef<THREE.Group>(null);
-  const arrow = useRef<THREE.Group>(null), ring = useRef<THREE.Mesh>(null);
+  const arrow = useRef<THREE.Group>(null), ring = useRef<THREE.Mesh>(null), car = useRef<THREE.Group>(null);
   const moving = useRef(true), sprinting = useRef(true);
   const drops = useRef<DropsHandle | null>(null);
   const stick = useStick(moveInputRef);
@@ -40,15 +51,15 @@ function PlayScene({ level, moveInputRef, actionRef, hudRef }: PlayProps) {
     return { stand: start.p.clone().addScaledVector(ahead, -0.75).setY(tower.h + 0.08), mark: start.p.clone().addScaledVector(ahead, 0.5).setY(tower.h + 1.6), heading: Math.atan2(ahead.x, ahead.z) };
   }), [slides, tower.h]);
   const paths = useMemo(() => ({
-    first: [...plan.walkIn.slice(1).map(v3), stairs.foot.clone()],
-    back: [...plan.walkBack.map(v3), stairs.foot.clone()],
-    climbSpeed: THREE.MathUtils.clamp(stairs.climb.reduce((sum, p, i, all) => sum + (i ? p.distanceTo(all[i - 1]) : 0), 0) / 4.2, 2.5, 6.5),
-  }), [plan, stairs]);
+    first: [...plan.walkIn.slice(1).map(v3), foot.clone()],
+    back: [...plan.walkBack.map(v3), foot.clone()],
+    climbSpeed: stairs ? THREE.MathUtils.clamp(stairs.climb.reduce((sum, p, i, all) => sum + (i ? p.distanceTo(all[i - 1]) : 0), 0) / 4.2, 2.5, 6.5) : 0,
+  }), [plan, stairs, foot]);
 
   const state = useRef({
     phase: "walk" as Phase, time: 0, path: paths.first, walk: { leg: 0, at: v3(plan.walkIn[0]) }, heading: Math.PI,
     pick: Math.floor((slides.length - 1) / 2), stickX: 0, s: 0, v: 0, top: 0, side: 0, pose: 0,
-    vel: new THREE.Vector3(), splashAt: -10, swoop: 0,
+    vel: new THREE.Vector3(), splashAt: -10, swoop: 0, walkSpeed: 5.5, swimSpeed: 1.9, carY: 0,
   });
   const tmp = useMemo(() => ({ before: new THREE.Vector3(), goal: new THREE.Vector3(), look: new THREE.Vector3(), aim: new THREE.Vector3(), dir: new THREE.Vector3(), lift: new THREE.Vector3(), out: new THREE.Vector3() }), []);
 
@@ -124,11 +135,32 @@ function PlayScene({ level, moveInputRef, actionRef, hudRef }: PlayProps) {
 
     if (st.phase === "walk") {
       moving.current = sprinting.current = true;
-      const there = follow(st.path, 5.5, delta);
+      if (st.time === delta) st.walkSpeed = pace(pathLength(st.path, st.walk.at), 6, 5.5, 9);
+      const there = follow(st.path, st.walkSpeed, delta);
       chase(camera, st.walk.at, st.heading, delta, 6.5, 3.4, 3);
       hudRef.current = { line: "Off to the slide tower!", action: null };
-      if (there) { st.walk = { leg: 0, at: stairs.foot.clone() }; go("climb"); }
-    } else if (st.phase === "climb") {
+      if (there) { st.walk = { leg: 0, at: foot.clone() }; go(lift ? "liftIn" : "climb"); }
+    } else if (lift && (st.phase === "liftIn" || st.phase === "liftUp" || st.phase === "liftOut")) {
+      // Into the lift, up the back of the tower, and out onto the deck.
+      const h = tower.h;
+      if (st.phase === "liftIn") {
+        moving.current = true;
+        if (follow([v3(lift.car)], 2.6, delta)) go("liftUp");
+      } else if (st.phase === "liftUp") {
+        const t = Math.min(1, st.time / liftSeconds(h)), k = t * t * (3 - 2 * t);
+        st.carY = k * h;
+        st.heading = easeAngle(st.heading, 0, 1 - Math.exp(-6 * delta));
+        standAt(st.walk.at.set(lift.car[0], lift.car[1] + st.carY, lift.car[2]), st.heading);
+        if (t >= 1) { st.path = lift.exit.slice(1).map(v3); st.walk = { leg: 0, at: st.walk.at.clone() }; go("liftOut"); }
+      } else {
+        moving.current = true;
+        if (follow(st.path, 2.6, delta)) { st.walk = { leg: 0, at: st.walk.at.clone() }; go("choose"); }
+      }
+      // Watch from out the back corner, rising with the lift, the tower and the view opening up behind.
+      tmp.goal.set(lift.x + 8.5, st.walk.at.y + 3.6, lift.z - 9.5);
+      easeCamera(camera, tmp.goal, tmp.look.copy(st.walk.at).setY(st.walk.at.y + 1.1), delta, 4);
+      hudRef.current = { line: st.phase === "liftUp" ? `Going up... ${Math.round(st.walk.at.y)} m!` : "Into the lift!", action: null };
+    } else if (st.phase === "climb" && stairs) {
       moving.current = true;
       const there = follow(stairs.climb, paths.climbSpeed, delta);
       // Watch from behind the stairs (they zig-zag, so a chase camera would swing about).
@@ -145,7 +177,10 @@ function PlayScene({ level, moveInputRef, actionRef, hudRef }: PlayProps) {
       if (moving.current) follow([top.stand], 3, delta);
       else { st.heading = easeAngle(st.heading, top.heading, 1 - Math.exp(-8 * delta)); standAt(st.walk.at, st.heading); }
       tmp.goal.set(tower.x, tower.h + 1.5, tower.z + tower.w / 2 + 7);
-      easeCamera(camera, tmp.goal, tmp.look.set(tower.x, tower.h + 0.6, tower.z), delta);
+      tmp.look.set(tower.x, tower.h + 0.6, tower.z);
+      // The climb is watched from round the back: cut to the front rather than sweep through the tower.
+      if (st.time === delta) { camera.position.copy(tmp.goal); tmp.aim.copy(tmp.look); }
+      easeCamera(camera, tmp.goal, tmp.look, delta);
       const name = slides[st.pick].name;
       hudRef.current = { line: slides.length > 1 ? `${name}: press SLIDE! (Left and right pick another slide.)` : `${name}: sit down and press SLIDE!`, action: "SLIDE" };
       if (press) { st.s = 0; st.v = 1.2; st.side = 0; st.top = 0; go("sit"); }
@@ -169,7 +204,7 @@ function PlayScene({ level, moveInputRef, actionRef, hudRef }: PlayProps) {
       for (let i = 0; i < steps; i++) {
         frames.at(st.s, f);
         // Gravity down the slope, a little friction and splashy drag.
-        st.v = THREE.MathUtils.clamp(st.v + (-G * f.t.y - 0.7 - 0.018 * st.v * st.v) * dt, 1.2, 15);
+        st.v = THREE.MathUtils.clamp(st.v + (-G * f.t.y - 0.7 - DRAG * st.v * st.v) * dt, 1.2, TOP_SPEED);
         st.s = Math.min(frames.length, st.s + st.v * dt);
       }
       st.top = Math.max(st.top, st.v);
@@ -201,7 +236,8 @@ function PlayScene({ level, moveInputRef, actionRef, hudRef }: PlayProps) {
         st.vel.y = 0;
         go("splash");
       }
-      tmp.goal.copy(st.walk.at).add(tmp.out.set(-Math.sin(st.heading) * 4.5, 2.6, -Math.cos(st.heading) * 4.5));
+      // Behind and off to one side, so the slide's own walls never hide the splash.
+      tmp.goal.copy(st.walk.at).add(tmp.out.set(-Math.sin(st.heading) * 4.5 + Math.cos(st.heading) * 2.4, 3.0, -Math.cos(st.heading) * 4.5 - Math.sin(st.heading) * 2.4));
       easeCamera(camera, tmp.goal, tmp.look.copy(st.walk.at), delta, 5);
       hudRef.current = { line: "Here comes the pool...", action: null, score: `${Math.round(st.vel.length() * 3.6)} km/h` };
     } else if (st.phase === "splash" || st.phase === "swim") {
@@ -211,12 +247,16 @@ function PlayScene({ level, moveInputRef, actionRef, hudRef }: PlayProps) {
         // Glide on, slowing in the water, and dip under before bobbing up.
         st.vel.multiplyScalar(Math.exp(-2.6 * delta));
         st.walk.at.addScaledVector(st.vel, delta);
-        if (st.time > 1.4) { st.walk.leg = 0; go("swim"); }
+        if (st.time > 1.4) {
+          st.walk.leg = 0;
+          st.swimSpeed = pace(Math.hypot(plan.ladder.swim[0] - st.walk.at.x, plan.ladder.swim[2] - st.walk.at.z), 4, 1.9, 3.6);
+          go("swim");
+        }
       } else {
         moving.current = true;
         const to = tmp.lift.set(plan.ladder.swim[0], st.walk.at.y, plan.ladder.swim[2]);
         st.heading = easeAngle(st.heading, Math.atan2(to.x - st.walk.at.x, to.z - st.walk.at.z), 1 - Math.exp(-5 * delta));
-        if (walkPath([to], st.walk, 1.9, delta)) {
+        if (walkPath([to], st.walk, st.swimSpeed, delta)) {
           // Up the ladder onto the edge, then step down beside the pool.
           const out = v3(plan.ladder.out);
           st.path = [st.walk.at.clone().lerp(out, 0.45).setY(pool.wall + 0.1), out];
@@ -247,6 +287,13 @@ function PlayScene({ level, moveInputRef, actionRef, hudRef }: PlayProps) {
     // Lying back pivots at the hips; standing, the feet are at the rider's origin.
     st.pose += (pose - st.pose) * (1 - Math.exp(-14 * delta));
     if (lean.current) { lean.current.position.y = THREE.MathUtils.lerp(HIPS, HIPS_LYING, st.pose); lean.current.rotation.x = -LIE_BACK * st.pose; }
+
+    // The lift car: carried up with the explorer, waits at the top, then goes back down for the next ride.
+    if (lift && st.phase !== "liftUp") {
+      const waiting = st.phase === "liftOut" || st.phase === "choose" || st.phase === "sit";
+      st.carY = THREE.MathUtils.clamp(st.carY + (waiting ? 1 : -1) * 6 * delta, 0, tower.h);
+    }
+    if (car.current && lift) car.current.position.set(lift.car[0], lift.car[1] + st.carY, lift.car[2]);
 
     // The bouncing arrow over the top of the chosen slide.
     if (arrow.current) {
@@ -281,6 +328,7 @@ function PlayScene({ level, moveInputRef, actionRef, hudRef }: PlayProps) {
         <meshBasicMaterial color="#f2fdff" transparent opacity={0.7} depthWrite={false} />
       </mesh>
       <WaterDrops handle={drops} count={110} floor={-0.5} />
+      {lift ? <group ref={car}><LiftCar colour={tower.colour} /></group> : null}
     </group>
   );
 }
@@ -289,7 +337,8 @@ export const WATER_PARK_PLACE: PlayPlace = {
   key: "water_park",
   name: "Water Park",
   levels: ["Splash Pad", "Slide & Splash", "Twister Slides", "Mega Splash Park"],
-  plot: [24, 20],
+  plot: PARK_PLANS[4].area.size,
+  area: (level) => PARK_PLANS[level].area,
   play: "Climb the tower, pick a slide and splash down into the pool.",
   Model: WaterParkModel,
   // Memoised: the page re-renders a few times a second to show the hud, and nothing here needs to.
