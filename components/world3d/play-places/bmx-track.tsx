@@ -9,7 +9,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { Confetti, newCheer } from "./airport-cheer";
 import { RiderBike } from "./bmx-track-bike";
-import { buildCourse, surface, wrapHalf, type Course } from "./bmx-track-course";
+import { bmxParkSize, buildCourse, surface, wrapHalf, type Course } from "./bmx-track-course";
 import { BmxTrackModel } from "./bmx-track-model";
 import { AIR, advance, slopes, startRide, time, type Ride } from "./bmx-track-ride";
 import { StartGate, StartLamps } from "./bmx-track-scenery";
@@ -153,6 +153,7 @@ export const BMX_TRACK_PLACE: PlayPlace = {
   levels: ["Dirt Jumps", "Pump Track", "BMX Track", "Floodlit BMX Arena"],
   // The biggest level's ground (90 x 70 m); smaller levels sit in the middle of it.
   plot: [90, 70],
+  area: (level) => ({ centre: [0, 0], size: bmxParkSize(level) }),
   play: "Ride a big BMX park: hit the jumps, carve the berms, and tap PEDAL in the air for tricks.",
   Model: BmxTrackModel,
   Play,

@@ -381,6 +381,9 @@ function edgeY(path: Path, i: number, side: number) {
 const courses = new Map<PlayLevel, Course>();
 
 /** The course for a level (built once, then shared by the model and the ride). */
+/** The ground a level's park covers, centred on the plot. */
+export const bmxParkSize = (level: PlayLevel) => LAYOUTS[level].size;
+
 export function buildCourse(level: PlayLevel): Course {
   const cached = courses.get(level);
   if (cached) return cached;

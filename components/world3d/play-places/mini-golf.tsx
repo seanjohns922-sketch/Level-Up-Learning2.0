@@ -9,7 +9,7 @@ import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { CUP_R, ballPosition, feltY, holeSolids, newBall, onFelt, stepBall, type BallEvent, type GolfBall, type GolfHole, type Vec2 } from "./mini-golf-course";
 import { Confetti, type ConfettiBurst } from "./mini-golf-confetti";
-import { holesAt } from "./mini-golf-holes";
+import { PLOTS, holesAt, plotSize } from "./mini-golf-holes";
 import { BigMiniGolf, GOLF_PLOT, GOLF_START, NEON, holeStyle } from "./mini-golf-model";
 import { PlayExplorer, useStick, useSteadyFrame, type PlayPlace, type PlayProps } from "./play-kit";
 
@@ -355,6 +355,7 @@ export const MINI_GOLF_PLACE: PlayPlace = {
   name: "Mini Golf",
   levels: ["Windmill Farm", "Pirate Cove", "Dino Jungle", "Glow Golf"],
   plot: GOLF_PLOT,
+  area: (level) => ({ centre: [(PLOTS[level].min[0] + PLOTS[level].max[0]) / 2, (PLOTS[level].min[1] + PLOTS[level].max[1]) / 2], size: plotSize(level) }),
   play: "Aim with the stick, hold PUTT for power, let go to putt. Sink every hole in as few shots as you can. Stuck? Hold the stick back to skip a hole.",
   Model: BigMiniGolf,
   Play,

@@ -51,7 +51,11 @@ export default function PlayPlacesPreview() {
   const [hud, setHud] = useState<PlayHud>(IDLE_HUD);
   const place = PLAY_PLACES[index];
   const [w, d] = place.plot;
-  const span = Math.max(w, d);
+  const area = place.area?.(level) ?? { centre: [0, 0] as const, size: place.plot };
+  const [cx, cz] = area.centre;
+  const span = Math.max(area.size[0], area.size[1]);
+  // Shadows cover what is in use at this level (centred on the origin, where the light points).
+  const shadowSpan = Math.max(Math.abs(cx) + area.size[0] / 2, Math.abs(cz) + area.size[1] / 2) * 2;
 
   useEffect(() => { moveInputRef.current = move; }, [move]);
   // The Play scene writes the screen text into a ref every frame; show it a few times a second.
@@ -77,17 +81,17 @@ export default function PlayPlacesPreview() {
 
   return (
     <main data-world3d-root style={{ position: "fixed", inset: 0, background: night ? "#0b1430" : "#8fc7ee", fontFamily: "Montserrat, system-ui, sans-serif", userSelect: "none", WebkitUserSelect: "none", touchAction: "none" }}>
-      <Canvas key={`${place.key}-${level}-${night}`} shadows="percentage" dpr={[1, 2]} camera={{ fov: 50, near: 0.1, far: 3000, position: [span * 0.9, span * 0.75, span * 1.1] }} gl={{ antialias: true, toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 1.06 }} style={{ position: "absolute", inset: 0 }}>
+      <Canvas key={`${place.key}-${level}-${night}`} shadows="percentage" dpr={[1, 2]} camera={{ fov: 50, near: 0.1, far: 3000, position: [cx + span * 0.9, span * 0.75, cz + span * 1.1] }} gl={{ antialias: true, toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 1.06 }} style={{ position: "absolute", inset: 0 }}>
         <color attach="background" args={[night ? "#0b1430" : "#9fd0f0"]} />
         <fog attach="fog" args={[night ? "#0b1430" : "#9fd0f0", span * 4, span * 14]} />
-        <Lights night={night} span={span + 20} />
+        <Lights night={night} span={shadowSpan / 2 + 20} />
         <Street w={w} d={d} night={night} />
         <Suspense fallback={null}><Model level={level} night={night} playing={playing} /></Suspense>
         {playing
           ? <Suspense fallback={null}><Play level={level} night={night} moveInputRef={moveInputRef} actionRef={actionRef} actionHeldRef={actionHeldRef} hudRef={hudRef} onDone={stop} /></Suspense>
           : <>
             <PlayExplorer position={[-w / 2 - 1.6, 0, d / 2 + 0.6]} rotationY={Math.PI * 0.8} />
-            <OrbitControls target={[0, 2, 0]} maxPolarAngle={Math.PI / 2.05} />
+            <OrbitControls target={[cx, 2, cz]} maxPolarAngle={Math.PI / 2.05} />
           </>}
       </Canvas>
 

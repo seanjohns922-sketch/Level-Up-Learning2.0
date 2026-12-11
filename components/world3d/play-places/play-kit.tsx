@@ -47,6 +47,8 @@ export type PlayPlace = {
   levels: readonly [string, string, string, string];
   /** Plot in metres (width along the street, depth back from it). One hub square is 2 m. */
   plot: readonly [number, number];
+  /** The part of the plot in use at a level (smaller levels fill less of it), for framing the view and shadows. Defaults to the whole plot. */
+  area?: (level: PlayLevel) => { centre: readonly [number, number]; size: readonly [number, number] };
   /** One line for the preview: what the explorer does here. */
   play: string;
   /** The place as it stands in the world (and in the preview); `playing` lets it put away show pieces that would get in the way. */
