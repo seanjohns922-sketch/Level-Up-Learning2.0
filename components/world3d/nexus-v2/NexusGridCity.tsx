@@ -10,7 +10,7 @@ import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import type { CameraColumn } from "@/components/world3d/CameraObstacle";
 import StrongholdSeal from "@/components/world3d/StrongholdSeal";
-import { ProceduralStudentAvatar } from "@/components/world3d/SharedWorldPlayer";
+import { ExplorerAvatar } from "@/components/world3d/ExplorerAvatar";
 import { canvasTexture, hash01 } from "@/components/world3d/three-build-utils";
 import { DEFAULT_OUTFIT, type AvatarOutfit } from "@/components/avatar/StudentAvatar";
 import { WORLD_AVATAR_SCALE, WORLD_AVATAR_SCALE_OFFSET } from "@/lib/world3d/world-scale";
@@ -420,7 +420,7 @@ function Citizen({ n, block, speed, offset, idle, face, onRef }: { n: number; bl
   });
   return (
     <group ref={(g) => { group.current = g; onRef(n, g); }} visible={false} position={idle ? [idle[0], SLAB + 0.73, idle[2]] : [0, -50, 0]} rotation={[0, idle ? face ?? Math.atan2(-idle[0], -idle[2]) : 0, 0]}>
-      <group scale={WORLD_AVATAR_SCALE} position={[0, WORLD_AVATAR_SCALE_OFFSET, 0]}><ProceduralStudentAvatar avatar={look} movingRef={moving} /></group>
+      <group scale={WORLD_AVATAR_SCALE} position={[0, WORLD_AVATAR_SCALE_OFFSET, 0]}><ExplorerAvatar avatar={look} movingRef={moving} /></group>
     </group>
   );
 }

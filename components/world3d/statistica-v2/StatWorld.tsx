@@ -8,7 +8,7 @@ import { WorldSignHtml } from "@/components/world3d/WorldSignHtml";
 import type { CameraColumn } from "@/components/world3d/CameraObstacle";
 import { packCameraPosts, type CameraPosts } from "@/lib/world3d/camera-obstacles";
 import StrongholdSeal from "@/components/world3d/StrongholdSeal";
-import { ProceduralStudentAvatar } from "@/components/world3d/SharedWorldPlayer";
+import { ExplorerAvatar } from "@/components/world3d/ExplorerAvatar";
 import { TapAvatar } from "@/components/world3d/nexus-v2/NexusWorlds";
 import { hash01 } from "@/components/world3d/three-build-utils";
 import { DEFAULT_OUTFIT, type AvatarOutfit } from "@/components/avatar/StudentAvatar";
@@ -365,7 +365,7 @@ function Citizen({ n, route, speed, offset, lane, idle, height }: { n: number; r
   });
   return (
     <group ref={group} position={idle ? [idle.at[0], idle.at[1] + 0.73, idle.at[2]] : [0, -50, 0]} rotation={[0, idle ? idle.face : 0, 0]}>
-      <group scale={WORLD_AVATAR_SCALE} position={[0, WORLD_AVATAR_SCALE_OFFSET, 0]}><ProceduralStudentAvatar avatar={look} movingRef={moving} /></group>
+      <group scale={WORLD_AVATAR_SCALE} position={[0, WORLD_AVATAR_SCALE_OFFSET, 0]}><ExplorerAvatar avatar={look} movingRef={moving} /></group>
       <BlobShadow />
     </group>
   );

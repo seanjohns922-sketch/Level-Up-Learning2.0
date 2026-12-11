@@ -9,7 +9,8 @@ import { useMemo, useRef } from "react";
 import * as THREE from "three";
 import type { CameraColumn } from "@/components/world3d/CameraObstacle";
 import StrongholdSeal from "@/components/world3d/StrongholdSeal";
-import { ProceduralStudentAvatar, WORLD_FOLLOW_CAMERA } from "@/components/world3d/SharedWorldPlayer";
+import { WORLD_FOLLOW_CAMERA } from "@/components/world3d/SharedWorldPlayer";
+import { ExplorerAvatar } from "@/components/world3d/ExplorerAvatar";
 import { hash01 } from "@/components/world3d/three-build-utils";
 import { DEFAULT_OUTFIT, type AvatarOutfit } from "@/components/avatar/StudentAvatar";
 import { CHANCE_HOLLOW_DISTRICTS, CHANCE_HOLLOW_LEVEL_4_DISTRICTS, CHANCE_HOLLOW_LEVEL_5_DISTRICTS, CHANCE_HOLLOW_LEVEL_6_DISTRICTS } from "@/lib/world3d/chance-hollow-world-state";
@@ -485,7 +486,7 @@ function Person({ n, at, face }: { n: number; at: V3; face: number }) {
   useFrame(({ camera }) => { if (group.current) group.current.visible = personInView(camera.position, group.current.position, NPC_DRAW); });
   return (
     <group ref={group} position={[at[0], at[1] + 0.73, at[2]]} rotation={[0, face, 0]}>
-      <group scale={WORLD_AVATAR_SCALE} position={[0, WORLD_AVATAR_SCALE_OFFSET, 0]}><ProceduralStudentAvatar avatar={look} movingRef={still} /></group>
+      <group scale={WORLD_AVATAR_SCALE} position={[0, WORLD_AVATAR_SCALE_OFFSET, 0]}><ExplorerAvatar avatar={look} movingRef={still} /></group>
     </group>
   );
 }

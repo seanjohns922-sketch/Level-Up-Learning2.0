@@ -8,7 +8,7 @@ import { useFrame } from "@react-three/fiber";
 import { useRef } from "react";
 import * as THREE from "three";
 import { DEFAULT_OUTFIT, type AvatarOutfit } from "@/components/avatar/StudentAvatar";
-import { ExplorerAvatarModel } from "@/components/world3d/SharedWorldPlayer";
+import { ExplorerAvatar } from "@/components/world3d/ExplorerAvatar";
 import { LIME, PODIUM_X, VIOLET } from "@/components/world3d/battle/arena-layout";
 import type { ArenaOutcome, ArenaStage } from "@/components/world3d/battle/BattleArena";
 import type { ExplorerArmLift } from "@/lib/world3d/explorer-arms";
@@ -118,7 +118,7 @@ function PodiumExplorer({ side, look, name, colour, ink, stage, rights, wrongs, 
     <group position={[side * STAND_X, PAD_Y, 0]} rotation={[0, -side * Math.PI / 2, 0]}>
       <group ref={body}>
         <group scale={SCALE} position={[0, FOOT_Y * SCALE, 0]}>
-          <ExplorerAvatarModel avatar={look} movingRef={still} armsRef={arms} />
+          <ExplorerAvatar avatar={look} movingRef={still} armsRef={arms} />
         </group>
       </group>
       <Html position={[0, 2.95 * SCALE, 0]} center zIndexRange={[0, 0]} style={{ pointerEvents: "none" }}>

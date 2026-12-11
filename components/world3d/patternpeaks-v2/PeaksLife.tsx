@@ -11,7 +11,7 @@
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
-import { ProceduralStudentAvatar } from "@/components/world3d/SharedWorldPlayer";
+import { ExplorerAvatar } from "@/components/world3d/ExplorerAvatar";
 import { hash01 } from "@/components/world3d/three-build-utils";
 import { DEFAULT_OUTFIT, type AvatarOutfit } from "@/components/avatar/StudentAvatar";
 import { WORLD_AVATAR_SCALE, WORLD_AVATAR_SCALE_OFFSET } from "@/lib/world3d/world-scale";
@@ -74,7 +74,7 @@ function Townsperson({ n, path, speed, offset, idle, playerRef, register }: Walk
   });
   return (
     <group ref={(g) => { group.current = g; register(g); }} position={idle ? [idle.at[0], idle.at[1] + 0.81, idle.at[2]] : [0, -50, 0]} rotation={[0, idle ? idle.face : 0, 0]}>
-      <group scale={WORLD_AVATAR_SCALE} position={[0, WORLD_AVATAR_SCALE_OFFSET, 0]}><ProceduralStudentAvatar avatar={look} movingRef={moving} /></group>
+      <group scale={WORLD_AVATAR_SCALE} position={[0, WORLD_AVATAR_SCALE_OFFSET, 0]}><ExplorerAvatar avatar={look} movingRef={moving} /></group>
     </group>
   );
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useMemo, useRef } from "react";
+import { useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import { RoundedBox } from "@react-three/drei";
 import * as THREE from "three";
@@ -9,18 +9,25 @@ import { adventureOutfit } from "@/lib/avatar/adventure-outfits";
 import { AdventureOutfitDetails } from "./AdventureOutfitDetails";
 import { realmOutfit } from "@/lib/avatar/realm-outfits";
 import { RealmOutfitDetails } from "./RealmOutfitDetails";
-import { ExplorerAvatarHead, ExplorerCharacterGear } from "./ExplorerAvatarDetails";
-import { PremiumExplorerHead } from "./PremiumExplorerAvatar";
+import { ExplorerCharacterGear } from "./ExplorerAvatarDetails";
+import { ExplorerHead } from "./ExplorerHead";
 import type { AvatarOutfit } from "@/components/avatar/StudentAvatar";
+import { liftArm, type ExplorerArmLift } from "@/lib/world3d/explorer-arms";
 
-/** The upgraded everyday avatar body: a shaped hoodie with hood, pocket and
- *  drawstrings, shoulders, cuffed sleeves, mitten hands, tapered trousers and
- *  soled shoes. Same frame as the old procedural body (ground at -0.73, hand
- *  anchor at -0.85 on each arm), so heads, outfits, capes, backpacks and held
- *  gear still fit. */
+/** The explorer every student, friend and townsperson wears: a shaped hoodie with hood, pocket and
+ *  drawstrings, shoulders, cuffed sleeves, mitten hands, tapered trousers and soled shoes, under a
+ *  drawn-face head with chunky hair. Ground at -0.73; each hand's anchor is -0.85 down its arm, so
+ *  outfits, capes, backpacks and held gear fit. */
 
 type Outfit = Required<AvatarOutfit>;
-type MotionProps = { movingRef: React.MutableRefObject<boolean>; sprintingRef?: React.MutableRefObject<boolean> };
+export type ExplorerMotionProps = {
+  movingRef: React.MutableRefObject<boolean>;
+  sprintingRef?: React.MutableRefObject<boolean>;
+  /** Optional: lifts the arms out to the sides (a cheer, a fist pump). */
+  armsRef?: React.RefObject<ExplorerArmLift | null>;
+  /** Face texture size: 1024 for close-ups (outfit page, portraits), else 512. */
+  faceSize?: 512 | 1024;
+};
 
 const TORSO_DEPTH = 0.58;
 const tone = (hex: string, amount: number) => {
@@ -135,7 +142,7 @@ function Torso({ o }: { o: Outfit }) {
   );
 }
 
-export function StylisedStudentAvatar({ avatar, movingRef, sprintingRef }: MotionProps & { avatar: Outfit }) {
+export function ExplorerAvatar({ avatar, movingRef, sprintingRef, armsRef, faceSize }: ExplorerMotionProps & { avatar: Outfit }) {
   const body = useRef<THREE.Group>(null);
   const chest = useRef<THREE.Group>(null);
   const legs = [useRef<THREE.Group>(null), useRef<THREE.Group>(null)];
@@ -159,7 +166,9 @@ export function StylisedStudentAvatar({ avatar, movingRef, sprintingRef }: Motio
       if (!arm.current) return;
       const swing = i === 0 ? -stride * 0.72 : stride * (avatar.held !== "none" ? 0.3 : 0.72);
       arm.current.rotation.x = lerp(arm.current.rotation.x, swing);
-      arm.current.rotation.z = lerp(arm.current.rotation.z, (i === 0 ? -1 : 1) * (0.07 + (moving ? 0 : sway * 0.4)));
+      const lift = armsRef?.current;
+      if (lift) liftArm(arm.current, i === 0 ? -1 : 1, i === 0 ? lift.left : lift.right, ease);
+      else arm.current.rotation.z = lerp(arm.current.rotation.z, (i === 0 ? -1 : 1) * (0.07 + (moving ? 0 : sway * 0.4)));
     });
     if (chest.current) chest.current.scale.set(1 + breathe * 0.6, 1 + breathe, 1 + breathe * 0.8);
     if (head.current) {
@@ -197,9 +206,7 @@ export function StylisedStudentAvatar({ avatar, movingRef, sprintingRef }: Motio
         <AdventureOutfitDetails top={avatar.top} />
         <ExplorerBodyAccessories o={avatar} movingRef={movingRef} />
         <group ref={head} scale={[1.1, 1.1, 1.1]} position={[0, -0.078, 0]}>
-          {avatar.hairStyle === "swept" && avatar.face === "smile"
-            ? <Suspense fallback={<ExplorerAvatarHead o={avatar} />}><PremiumExplorerHead avatar={avatar} /></Suspense>
-            : <ExplorerAvatarHead o={avatar} />}
+          <ExplorerHead avatar={avatar} faceSize={faceSize} />
         </group>
       </group>
     </group>

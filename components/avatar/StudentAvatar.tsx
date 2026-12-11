@@ -50,6 +50,11 @@ export type HairStyle = AdvancedHairStyle
   | "pigtails"
   | "bob"
   | "spiky"
+  | "fluffy"
+  | "mohawk"
+  | "longCurls"
+  | "messy"
+  | "halfUp"
   | "bald";
 export type HatStyle = "none" | "beanie" | "cap" | "explorer" | "crown" | "wizard" | "knight" | "astronaut";
 export type GlassesStyle = "none" | "round" | "shades" | "visor";
@@ -58,7 +63,8 @@ export type BackpackStyle = "none" | "explorer" | "rocket";
 /** Base body silhouette. "neutral" = trousers look, "dress" = flared skirt look. */
 export type BodyType = "neutral" | "dress";
 /** Free face expression (eyes + mouth, plus freckles / rosy cheeks add-ons). */
-export type FaceType = "smile" | "bigSmile" | "happy" | "determined" | "freckles" | "rosy" | "wink" | "calm" | "confident";
+export type FaceType = "smile" | "bigSmile" | "happy" | "determined" | "freckles" | "rosy" | "wink" | "calm" | "confident"
+  | "cute" | "surprised" | "cheeky" | "sleepy" | "starry" | "braces" | "laugh" | "shy" | "focused" | "hearts" | "kind" | "gappy";
 /** Clothing garment shapes (each occupies one equipment slot). */
 export type TopStyle = AdventureTopStyle | RealmTopStyle | "hoodie" | "tshirt" | "jumper" | "polo" | "jacket" | "dress";
 export type BottomStyle = "joggers" | "shorts" | "jeans" | "trackpants" | "skirt" | "leggings";

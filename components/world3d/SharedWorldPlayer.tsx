@@ -4,24 +4,17 @@ import WorldAvatarJump from "./WorldAvatarJump";
 import { WORLD_AVATAR_FOOT_Y, WORLD_AVATAR_SCALE, WORLD_AVATAR_SCALE_OFFSET } from "@/lib/world3d/world-scale";
 import type { ExplorerPose } from "@/lib/world-together";
 import { useFrame, useThree } from "@react-three/fiber";
-import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
-import { PremiumExplorerAvatar, PremiumExplorerHead, supportsPremiumExplorer } from "./PremiumExplorerAvatar";
-import { ExplorerBodyAccessories } from "./ExplorerWearables";
-import { adventureOutfit } from "@/lib/avatar/adventure-outfits";
-import { AdventureOutfitDetails } from "./AdventureOutfitDetails";
-import { realmOutfit } from "@/lib/avatar/realm-outfits";
-import { RealmOutfitDetails } from "./RealmOutfitDetails";
-import { ExplorerAvatarHead, ExplorerCharacterGear } from "./ExplorerAvatarDetails";
-import { DEFAULT_OUTFIT, type AvatarOutfit } from "@/components/avatar/StudentAvatar";
+import { DEFAULT_OUTFIT } from "@/components/avatar/StudentAvatar";
+import { ExplorerAvatar, type ExplorerMotionProps } from "./ExplorerAvatar";
 import { useCanonicalAvatarAppearance } from "@/lib/avatar-appearance";
 import { NO_CAMERA_POSTS, collectCameraObstacleBoxes, keepCameraOutOfGround, pullCameraIn, type CameraPosts } from "@/lib/world3d/camera-obstacles";
 import { followFocus } from "@/lib/world3d/camera-clearance";
 import type { ArrivalFollow } from "@/lib/world3d/realm-arrival";
 import { isKeyboardRunning, useHeldKeys } from "./use-held-keys";
 import { glideStep, type GlideSide } from "@/lib/world3d/walk-step";
-import { liftArm, type ExplorerArmLift } from "@/lib/world3d/explorer-arms";
-import { poseStance, stanceLimbs, stancePace, type ExplorerStance } from "@/lib/world3d/explorer-stance";
+import { stancePace, type ExplorerStance } from "@/lib/world3d/explorer-stance";
 import { railContact, railLength, railPoint, skateLipAt, skatePiece, skateRails, type PlacedSkatePiece, type SkateLipKind, type SkateRail } from "@/lib/world3d/skate-kit";
 import { makeSkateVoices, skateSounds, swimSounds } from "@/lib/audio/skate-sfx";
 import { PlayerParticles, PlayerTrickCallout, type PlayCalloutShow, type PlayParticles } from "./PlayerPlayFx";
@@ -48,114 +41,10 @@ export const WORLD_FOLLOW_CAMERA = { distance: 13, targetHeight: 3.3, pitch: -0.
 
 export const EMPTY_WORLD_LOOK_INPUT: WorldLookInput = { x: 0, y: 0, magnitude: 0 };
 
-type AvatarMotionProps = {
-  movingRef: React.MutableRefObject<boolean>; sprintingRef?: React.MutableRefObject<boolean>;
-  /** Optional: lifts the arms out to the sides (a cheer, a fist pump). */
-  armsRef?: React.RefObject<ExplorerArmLift | null>;
-  /** Optional: riding a board or swimming instead of walking (walking when unset). */
-  stanceRef?: React.RefObject<ExplorerStance | null>;
-};
-/** Arms hanging straight down. */
-const ARMS_DOWN: ExplorerArmLift = { left: 0, right: 0 };
-
-export function TrialStudentAvatar(props: AvatarMotionProps) {
+export function TrialStudentAvatar(props: ExplorerMotionProps) {
   const appearance = useCanonicalAvatarAppearance();
   const avatar = appearance ?? DEFAULT_OUTFIT;
-  return <ExplorerAvatarModel avatar={avatar} {...props}/>;
-}
-
-export function ExplorerAvatarModel({avatar,...props}:AvatarMotionProps & {avatar:Required<AvatarOutfit>}) {
-  const fallback = <ProceduralStudentAvatar avatar={avatar} {...props} />;
-  return supportsPremiumExplorer(avatar)
-    ? <Suspense fallback={fallback}><PremiumExplorerAvatar avatar={avatar} {...props} /></Suspense>
-    : fallback;
-}
-
-export function ProceduralStudentAvatar({ avatar, movingRef, sprintingRef, armsRef, stanceRef }: AvatarMotionProps & {avatar:Required<AvatarOutfit>}) {
-  const bodyRef = useRef<THREE.Group>(null);
-  const leftLegRef = useRef<THREE.Group>(null);
-  const rightLegRef = useRef<THREE.Group>(null);
-  const leftArmRef = useRef<THREE.Group>(null);
-  const rightArmRef = useRef<THREE.Group>(null);
-
-  const skin = avatar.skin;
-  const top = avatar.shirt;
-  const topTrim = avatar.shirtTrim;
-  const pants = avatar.pants;
-  const shoes = avatar.shoes;
-  const gaitPhase = useRef(0);
-  /** How far the arms have eased back down since the last ride or swim (1 once settled). */
-  const unposed = useRef(1);
-
-  useFrame((_, delta) => {
-    const stance = stanceRef?.current ?? "walk";
-    if (stance !== "walk") {
-      const limbs = [leftLegRef.current, rightLegRef.current, leftArmRef.current, rightArmRef.current] as const;
-      if (!limbs[0] || !limbs[1] || !limbs[2] || !limbs[3]) return;
-      gaitPhase.current += delta * stancePace(stance, movingRef.current);
-      unposed.current = 0;
-      poseStance([limbs[0], limbs[1], limbs[2], limbs[3]], bodyRef.current, stanceLimbs(stance, gaitPhase.current, movingRef.current), [-1, 1], 1 - Math.exp(-delta * 14));
-      return;
-    }
-    const sprinting = Boolean(sprintingRef?.current);
-    gaitPhase.current += delta * (sprinting ? 13.5 : 8.5);
-    const strideStrength = sprinting ? 0.78 : 0.62;
-    const stride = movingRef.current ? Math.sin(gaitPhase.current) * strideStrength : 0;
-    const smoothing = 1 - Math.exp(-delta * 14);
-    if (leftLegRef.current) leftLegRef.current.rotation.x = THREE.MathUtils.lerp(leftLegRef.current.rotation.x, stride, smoothing);
-    if (rightLegRef.current) rightLegRef.current.rotation.x = THREE.MathUtils.lerp(rightLegRef.current.rotation.x, -stride, smoothing);
-    if (leftArmRef.current) leftArmRef.current.rotation.x = THREE.MathUtils.lerp(leftArmRef.current.rotation.x, -stride * 0.72, smoothing);
-    if (rightArmRef.current) rightArmRef.current.rotation.x = THREE.MathUtils.lerp(rightArmRef.current.rotation.x, stride * (avatar.held!=="none"?.3:.72), smoothing);
-    // Back on foot after riding or swimming, the arms ease down again; walking alone never moves them sideways.
-    const arms = armsRef?.current ?? (unposed.current < 1 ? ARMS_DOWN : null);
-    if (!armsRef?.current && unposed.current < 1) unposed.current = Math.min(1, unposed.current + delta * 2);
-    if (arms && leftArmRef.current) liftArm(leftArmRef.current, -1, arms.left, smoothing);
-    if (arms && rightArmRef.current) liftArm(rightArmRef.current, 1, arms.right, smoothing);
-    if (bodyRef.current) {
-      const targetY = movingRef.current ? Math.abs(Math.sin(gaitPhase.current * 2)) * (sprinting ? 0.05 : 0.035) : 0;
-      bodyRef.current.position.y = THREE.MathUtils.lerp(bodyRef.current.position.y, targetY, smoothing);
-    }
-  });
-
-  return (
-    <group>
-      <mesh position={[0, -0.73, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-        <circleGeometry args={[0.56, 24]} />
-        <meshBasicMaterial color="#02090c" transparent opacity={0.42} depthWrite={false} />
-      </mesh>
-      <group ref={bodyRef}>
-        {[-1, 1].map((side) => (
-          <group key={`leg-${side}`} ref={side === -1 ? leftLegRef : rightLegRef} position={[side * 0.18, 0.02, 0]}>
-            <mesh position={[0, -0.32, 0]}><capsuleGeometry args={[.135,.35,6,12]} /><meshStandardMaterial color={pants} roughness={0.74} /></mesh>
-            {avatar.top==='adventure_champion'&&<mesh position={[side*.127,-.33,.01]}><boxGeometry args={[.025,.48,.06]}/><meshStandardMaterial color={topTrim}/></mesh>}
-            {avatar.top==='adventure_guardian'&&<mesh position={[0,-.22,.14]} scale={[.13,.14,.045]}><sphereGeometry args={[1,16,12]}/><meshStandardMaterial color="#b9cad7" metalness={.5} roughness={.4}/></mesh>}
-            {avatar.shoeStyle==='boots'&&<group name="boot-shaft"><mesh position={[0,-.48,.025]}><cylinderGeometry args={[.16,.17,.3,12]}/><meshStandardMaterial color={shoes}/></mesh>{[-.46,-.53].map(y=><mesh key={y} position={[0,y,.185]} rotation={[0,0,-.1]}><boxGeometry args={[.18,.016,.018]}/><meshStandardMaterial color={new THREE.Color(shoes).lerp(new THREE.Color('#ffffff'),.3)}/></mesh>)}<mesh position={[0,-.72,.08]}><boxGeometry args={[.33,.035,.44]}/><meshStandardMaterial color="#35291f"/></mesh></group>}
-            <mesh position={[0, -0.66, 0.08]} scale={[.16,.09,.24]}><sphereGeometry args={[1,16,12]} /><meshStandardMaterial color={shoes} roughness={0.62} /></mesh>
-          </group>
-        ))}
-        <mesh position={[0, 0.4, 0]} scale={[1,1,.55]}><capsuleGeometry args={[.38,.12,8,20]} /><meshStandardMaterial color={top} roughness={0.66} /></mesh>
-        {!realmOutfit(avatar.top)&&!adventureOutfit(avatar.top)&&<><mesh position={[0, 0.43, -0.215]}><boxGeometry args={[0.5, 0.52, 0.08]} /><meshStandardMaterial color={topTrim} roughness={0.64} /></mesh>
-        <mesh position={[0, 0.52, 0.215]}><boxGeometry args={[0.12, 0.54, 0.045]} /><meshStandardMaterial color={topTrim} emissive={topTrim} emissiveIntensity={0.16} /></mesh></>}
-        {[-1, 1].map((side) => (
-          <group key={`arm-${side}`} ref={side === -1 ? leftArmRef : rightArmRef} position={[side * 0.47, 0.72, 0]}>
-            <mesh position={[0, -0.38, 0]}><capsuleGeometry args={[.12,.5,6,12]} /><meshStandardMaterial color={top} roughness={0.68} /></mesh>
-            <mesh position={[0, -0.85, 0]}><sphereGeometry args={[.105,16,12]} /><meshStandardMaterial color={skin} roughness={0.78} /></mesh>
-            {side===1&&<group position={[0,-.85,avatar.held==="patternox_codemaster_gauntlet"?0:.08]} rotation={avatar.held==="patternox_codemaster_gauntlet"?[0,0,0]:[.25,0,-.17]}><ExplorerCharacterGear held={avatar.held} colour={avatar.heldColor||undefined}/></group>}
-          </group>
-        ))}
-        {/* Rounded shoulders join the arms to the body, and a short neck carries the head. */}
-        {[-1, 1].map((side) => <mesh key={`shoulder-${side}`} position={[side * 0.4, 0.66, 0]} scale={[1, .78, .78]}><sphereGeometry args={[.13,20,14]} /><meshStandardMaterial color={top} roughness={0.68} /></mesh>)}
-        <mesh position={[0, 0.9, 0]}><cylinderGeometry args={[.11,.13,.14,16]} /><meshStandardMaterial color={skin} roughness={0.85} /></mesh>
-        {avatar.bottom==="skirt"||avatar.top==="dress"?<mesh position={[0,-.05,0]}><cylinderGeometry args={[.33,.48,.4,24]}/><meshStandardMaterial color={avatar.top==="dress"?top:pants}/></mesh>:null}
-        <RealmOutfitDetails top={avatar.top}/><AdventureOutfitDetails top={avatar.top}/>
-        <ExplorerBodyAccessories o={avatar} movingRef={movingRef}/>
-        <group scale={[1.1,1.1,1.1]} position={[0,-.078,0]}>{avatar.hairStyle === 'swept' && avatar.face === 'smile'
-          ? <Suspense fallback={<ExplorerAvatarHead o={avatar}/>}><PremiumExplorerHead avatar={avatar}/></Suspense>
-          : <ExplorerAvatarHead o={avatar}/>}</group>
-
-      </group>
-    </group>
-  );
+  return <ExplorerAvatar avatar={avatar} {...props}/>;
 }
 
 // Explorers can step up onto low, flat surfaces (a dais, a stage, a step) instead

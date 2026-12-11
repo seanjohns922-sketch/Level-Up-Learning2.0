@@ -11,7 +11,7 @@ import type { CentralWorldPlacement } from "@/lib/world3d/central-world-layout";
 import { RewardPlotObject, PlacedWorldObject } from "./CentralWorldEnvironment";
 import { SizedWorldModel, type ModelMeasurement } from "./SizedWorldModel";
 import { DEFAULT_OUTFIT } from "@/components/avatar/StudentAvatar";
-import { ExplorerAvatarModel } from "./SharedWorldPlayer";
+import { ExplorerAvatar } from "./ExplorerAvatar";
 import { WORLD_AVATAR_SCALE, WORLD_AVATAR_SCALE_OFFSET } from "@/lib/world3d/world-scale";
 import { SceneryFinish } from "./DetailedScenery";
 import { WorldWater } from "./WorldWater";
@@ -28,7 +28,7 @@ const waterExamples = [
 ];
 function ScaleAvatar({position}:{position:[number,number,number]}) {
  const moving=useRef(false);
- return <group position={[position[0],position[1]+.73+WORLD_AVATAR_SCALE_OFFSET,position[2]]} scale={WORLD_AVATAR_SCALE}><Suspense fallback={null}><ExplorerAvatarModel avatar={DEFAULT_OUTFIT} movingRef={moving}/></Suspense></group>;
+ return <group position={[position[0],position[1]+.73+WORLD_AVATAR_SCALE_OFFSET,position[2]]} scale={WORLD_AVATAR_SCALE}><Suspense fallback={null}><ExplorerAvatar avatar={DEFAULT_OUTFIT} movingRef={moving}/></Suspense></group>;
 }
 export default function WorldArtReview() {
  const [audit,setAudit]=useState(false),[measurements,setMeasurements]=useState<ModelMeasurement[]>([]);

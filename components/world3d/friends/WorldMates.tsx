@@ -6,7 +6,7 @@ import { useFrame } from "@react-three/fiber";
 import { useRef } from "react";
 import * as THREE from "three";
 import { DEFAULT_OUTFIT } from "@/components/avatar/StudentAvatar";
-import { ExplorerAvatarModel } from "@/components/world3d/SharedWorldPlayer";
+import { ExplorerAvatar } from "@/components/world3d/ExplorerAvatar";
 import type { ExplorerPose, WorldMate } from "@/lib/world-together";
 import { WORLD_AVATAR_SCALE, WORLD_AVATAR_SCALE_OFFSET } from "@/lib/world3d/world-scale";
 
@@ -32,7 +32,7 @@ function Mate({ mate, poses }: { mate: WorldMate; poses: React.RefObject<Map<str
   return (
     <group ref={group} visible={false}>
       <group scale={WORLD_AVATAR_SCALE} position={[0, WORLD_AVATAR_SCALE_OFFSET, 0]}>
-        <ExplorerAvatarModel avatar={{ ...DEFAULT_OUTFIT, ...mate.outfit }} movingRef={moving} />
+        <ExplorerAvatar avatar={{ ...DEFAULT_OUTFIT, ...mate.outfit }} movingRef={moving} />
       </group>
       <Html position={[0, 2.9 * WORLD_AVATAR_SCALE + WORLD_AVATAR_SCALE_OFFSET, 0]} center zIndexRange={[20, 0]} style={{ pointerEvents: "none" }}>
         <span style={{ fontFamily: "Montserrat, Inter, sans-serif", fontWeight: 900, fontSize: 13, color: "#fff", background: "rgba(20,14,40,.85)", padding: "3px 10px", borderRadius: 99, whiteSpace: "nowrap", letterSpacing: ".04em", border: "1.5px solid #C94DF2" }}>{mate.name}</span>

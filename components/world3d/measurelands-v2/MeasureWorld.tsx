@@ -7,7 +7,7 @@ import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import StrongholdSeal from "@/components/world3d/StrongholdSeal";
 import { WorldSignHtml } from "@/components/world3d/WorldSignHtml";
-import { ProceduralStudentAvatar } from "@/components/world3d/SharedWorldPlayer";
+import { ExplorerAvatar } from "@/components/world3d/ExplorerAvatar";
 import { softDotTexture } from "@/components/world3d/VolcanicKit";
 import { canvasTexture, hash01 } from "@/components/world3d/three-build-utils";
 import { TapAvatar } from "@/components/world3d/nexus-v2/NexusWorlds";
@@ -354,7 +354,7 @@ function Townsperson({ w, level, fact, slot, index, crowd }: { w: Walker; level:
   return (
     <group ref={group} position={init} rotation={[0, w.kind === "idle" ? w.ry : 0, 0]}
       onClick={fact ? (e) => { e.stopPropagation(); tapped.current = lastClock.t; } : undefined}>
-      <StaticMerge mergeKey="explorer"><group scale={WORLD_AVATAR_SCALE} position={[0, WORLD_AVATAR_SCALE_OFFSET, 0]}><ProceduralStudentAvatar avatar={look} movingRef={moving} /></group></StaticMerge>
+      <StaticMerge mergeKey="explorer"><group scale={WORLD_AVATAR_SCALE} position={[0, WORLD_AVATAR_SCALE_OFFSET, 0]}><ExplorerAvatar avatar={look} movingRef={moving} /></group></StaticMerge>
       {fact ? (
         <WorldSignHtml center position={[0, 2.3, 0]} distanceFactor={10}>
           <div ref={bubble} style={{ opacity: 0, transition: "opacity 300ms", background: "#fff8e6", color: "#3a2410", border: "3px solid #e8b54a", borderRadius: 16, padding: "6px 12px", fontFamily: "ui-rounded, system-ui, sans-serif", fontWeight: 900, fontSize: 15, whiteSpace: "nowrap", boxShadow: "0 4px 12px rgba(0,0,0,0.3)", pointerEvents: "none" }}>💬 {fact}</div>

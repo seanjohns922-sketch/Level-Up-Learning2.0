@@ -8,7 +8,7 @@ import { useEffect, useMemo, useRef, type MutableRefObject } from "react";
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import type { AvatarOutfit } from "@/components/avatar/StudentAvatar";
-import { ProceduralStudentAvatar } from "@/components/world3d/SharedWorldPlayer";
+import { ExplorerAvatar } from "@/components/world3d/ExplorerAvatar";
 import { GOLD } from "@/components/world3d/friends/FriendBits";
 import { LightBeams } from "@/components/world3d/nexus-v2/NexusKit";
 import { WORLD_AVATAR_SCALE, WORLD_AVATAR_SCALE_OFFSET } from "@/lib/world3d/world-scale";
@@ -130,7 +130,7 @@ export function StandingVillager({ at, y, face = 0, look, marker, onTap }: { at:
   useFrame(({ clock }) => { if (mark.current) { mark.current.rotation.y = clock.elapsedTime * 2; mark.current.position.y = 3.3 + Math.sin(clock.elapsedTime * 3) * 0.15; } });
   return (
     <group position={[at[0], y + 0.73, at[1]]} rotation={[0, face, 0]} onClick={(event) => { event.stopPropagation(); onTap(); }}>
-      <group scale={WORLD_AVATAR_SCALE} position={[0, WORLD_AVATAR_SCALE_OFFSET, 0]}><ProceduralStudentAvatar avatar={look} movingRef={still} /></group>
+      <group scale={WORLD_AVATAR_SCALE} position={[0, WORLD_AVATAR_SCALE_OFFSET, 0]}><ExplorerAvatar avatar={look} movingRef={still} /></group>
       {marker ? <mesh ref={mark} scale={[0.32, 0.5, 0.32]}><octahedronGeometry args={[1, 0]} /><meshStandardMaterial color={GOLD} emissive={GOLD} emissiveIntensity={1.6} flatShading toneMapped={false} /></mesh> : null}
     </group>
   );
