@@ -8,11 +8,11 @@ import { memo, useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import type { ExplorerArmLift } from "@/lib/world3d/explorer-arms";
 import { useActionPresses, useSteadyFrame, type PlayPlace, type PlayProps } from "./play-kit";
-import { COASTER_STYLE, RollerCoasterModel, STATION, STATION_WIDTH, TrainCars, coasterLayout, placeCar, platformTop } from "./roller-coaster-model";
+import { COASTER_STYLE, RollerCoasterModel, TrainCars, coasterLayout, placeCar, platformTop } from "./roller-coaster-model";
 import { RideExplorer, faceAlong, newFrame, walkPath } from "./roller-coaster-ride-kit";
+import { STATION, STATION_WIDTH, coast, coasterSize, liftSpeed } from "./roller-coaster-tracks";
 
 type Phase = "walk" | "board" | "ready" | "ride" | "done";
-const G = 9.8;
 const ARMS_UP = 2.7;
 
 /** A short wooden "clack" for the chain lift, made on the spot (no sound files). */
@@ -176,17 +176,14 @@ function PlayScene({ level, night, actionRef, actionHeldRef, hudRef }: PlayProps
       for (let i = 0; i < steps; i++) {
         const left = length - st.s;
         if (st.s < liftS) {
-          // The chain lift: a steady pull to the top of the first hill.
-          const lift = level === 1 ? 2.2 : 2.8;
+          // The chain lift: a steady pull to the top of the first hill, clacking about five times a second.
+          const lift = liftSpeed(level, liftS);
           st.v += (lift - st.v) * Math.min(1, dt * 1.5);
-          if (st.s >= st.clackAt) { clack(); st.clackAt = st.s + 0.55; }
+          if (st.s >= st.clackAt) { clack(); st.clackAt = st.s + lift * 0.2; }
         } else {
+          // Gravity along the track, rolling and air drag, booster tyres and the brakes into the station.
           frames.at(stopS + st.s, f);
-          // Gravity along the track, a little rolling and air drag; booster tyres never let it stall.
-          st.v = Math.max(level === 1 ? 2.4 : 3, st.v + (-G * f.t.y - 0.25 - 0.012 * st.v * st.v) * dt);
-          // Brakes: ease to a stop right at the station.
-          const brake = Math.sqrt(2 * 3.2 * Math.max(0, left));
-          if (st.v > brake) st.v = Math.max(brake, left > 0.05 ? 0.5 : 0);
+          st.v = coast(level, st.v, f.t.y, left, dt);
         }
         st.s = Math.min(length, st.s + st.v * dt);
       }
@@ -217,7 +214,9 @@ export const ROLLER_COASTER_PLACE: PlayPlace = {
   key: "roller_coaster",
   name: "Roller Coaster",
   levels: ["Kiddie Coaster", "Timber Hills", "Steel Coaster", "Neon Loop Coaster"],
-  plot: [36, 24],
+  plot: coasterSize(4),
+  // Each level is centred on the plot and uses more of it as it grows.
+  area: (level) => ({ centre: [0, 0], size: coasterSize(level) }),
   play: "Hop in the front car, press GO and ride a lap of the track.",
   Model: RollerCoasterModel,
   // Memoised: the page re-renders a few times a second to show the hud, and nothing here needs to.

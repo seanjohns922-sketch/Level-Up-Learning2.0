@@ -8,34 +8,22 @@ import { CatmullRomCurve3, Vector3, type Group } from "three";
 import { Ball, Block, Mat } from "@/components/world3d/premium-homes/HomeKit";
 import { Post } from "@/components/world3d/premium-items/CityLifeItems";
 import { Glow, StringLights, WARM } from "@/components/world3d/premium-items/ItemKit";
-import { Pavement, Tree } from "@/components/world3d/premium-items/MainStreetItems";
+import { Pavement } from "@/components/world3d/premium-items/MainStreetItems";
 import { Baked, ChaseBulbs, CoasterTrack, Floodlight, GroundGlow, Lawn, Live, Rigid, TrackSupports, rectangleBulbs, type CatalogueProps } from "@/components/world3d/premium-items/CatalogueKit";
 import type { PlayModelProps } from "./play-kit";
 import { buildFrames, faceAlong, newFrame, type TrackFrame, type TrackFrames, type V3 } from "./roller-coaster-ride-kit";
+import { STATION, STATION_WIDTH, TRACKS, coasterSize, coasterTunnel, liftSpeed } from "./roller-coaster-tracks";
 
 type Level = CatalogueProps["level"];
 const NEON_PINK = "#ff4fd8", NEON_CYAN = "#3fe6ff", SUN = "#ffcc33", TIMBER = "#c98a52";
 const PLAY = { teal: "#22c3b3", yellow: "#ffcc33", red: "#ff5e57", blue: "#4c8dff" };
 
-/** The catalogue coaster's four tracks, point for point, so the ride and the drawn rails agree. */
-const TRACKS: Record<Level, readonly V3[]> = {
-  // A kiddie oval with one little hill.
-  1: [[-6, 1.0, 3.6], [0, 1.0, 4.2], [5.5, 1.4, 3.4], [8, 2.8, 0], [5.5, 2.0, -3.4], [0, 1.1, -4.2], [-5.5, 1.8, -3.4], [-8.2, 2.6, 0]],
-  // Timber hills round the plot.
-  2: [[-9, 1.6, 6], [-2, 1.6, 6.4], [4, 3.5, 6], [9, 7.2, 4.5], [11.5, 6.6, 0], [9, 2.2, -4.5], [3, 5.2, -6], [-3, 2.0, -6], [-9, 4.8, -5], [-12, 3.0, -1], [-12, 2.0, 3.5]],
-  // Steel: a tall lift hill, a big drop and a banked turn back.
-  3: [[-11, 2.0, 8], [-3, 2.0, 8.4], [4, 5, 8], [9, 11.5, 6.5], [12.5, 12.2, 2.5], [12, 6, -3], [8, 1.8, -7], [0, 6.5, -8.2], [-7, 2.4, -7.8], [-13, 6, -4.5], [-14.5, 4.0, 1], [-14, 2.4, 5.5]],
-  // Neon: lift hill, a huge drop, a full vertical loop, a camelback and home.
-  4: [[-13, 2.2, 8.6], [-5, 2.2, 8.8], [2, 3.6, 8.6], [8, 10, 8.2], [12.5, 17.4, 6.6], [15.4, 16.6, 2.6], [15.6, 9, -2.4], [13, 2.4, -6.6], [8.5, 1.8, -7.4], [4.5, 2.0, -7.4], [0.2, 6.8, -7.0], [4.5, 11.6, -6.6], [8.6, 6.8, -6.2], [4.5, 2.0, -5.8], [-1.5, 2.6, -5.6], [-8, 9.0, -6.2], [-13.4, 5.2, -4.8], [-16, 2.8, -0.6], [-16, 2.4, 5.2]],
-};
 export const COASTER_STYLE = {
   1: { rail: "#ffffff", spine: PLAY.teal, posts: PLAY.yellow, cars: [PLAY.red, PLAY.yellow, PLAY.blue], gauge: 0.8, carScale: 0.8, gap: 1.5 },
   2: { rail: "#d9d4c8", spine: "#a0522d", posts: TIMBER, cars: [PLAY.red, PLAY.red, PLAY.red, PLAY.red], gauge: 1.0, carScale: 1, gap: 1.9 },
   3: { rail: "#eef3f7", spine: PLAY.blue, posts: "#e9eef3", cars: [PLAY.yellow, PLAY.blue, PLAY.yellow, PLAY.blue], gauge: 1.1, carScale: 1, gap: 1.9 },
   4: { rail: "#f4f6ff", spine: NEON_PINK, posts: "#dfe5ee", cars: [NEON_CYAN, NEON_PINK, NEON_CYAN, NEON_PINK, NEON_CYAN], gauge: 1.1, carScale: 1, gap: 1.9 },
 } as const;
-export const STATION: Record<Level, V3> = { 1: [0, 0, 4.2], 2: [-5.5, 0, 6.2], 3: [-7, 0, 8.2], 4: [-9, 0, 8.7] };
-export const STATION_WIDTH: Record<Level, number> = { 1: 6, 2: 9, 3: 9, 4: 9 };
 /** Height of the station platform's top above the ground. */
 export const platformTop = (level: Level) => 0.08 + (level === 1 ? 0.7 : 1.5);
 
@@ -67,13 +55,18 @@ export function coasterLayout(level: Level): CoasterLayout {
 }
 
 /**
- * Leaves out a support post that would stand in the way of the track lower down (under the loop, under
- * a crossing), so the train never runs through a post.
+ * Leaves out a support post that would stand in the way of the track lower down (under a crossing,
+ * under a helix), and any post under the loop once it tips past upright (a loop holds itself up from
+ * the bottom), so the train never runs through a post.
  */
 function crossingSkip(frames: TrackFrames) {
-  const f = newFrame(), low: Vector3[] = [];
-  for (let s = 0; s < frames.length; s += 0.5) low.push(frames.at(s, f).p.clone());
-  return (p: Vector3) => low.some((q) => q.y < p.y - 1.2 && Math.hypot(q.x - p.x, q.z - p.z) < 1.6);
+  const f = newFrame(), low: Vector3[] = [], tipped: Vector3[] = [];
+  for (let s = 0; s < frames.length; s += 0.5) {
+    frames.at(s, f);
+    low.push(f.p.clone());
+    if (f.up.y < 0.4) tipped.push(f.p.clone());
+  }
+  return (p: Vector3) => tipped.some((q) => q.distanceTo(p) < 0.8) || low.some((q) => q.y < p.y - 1.2 && Math.hypot(q.x - p.x, q.z - p.z) < 1.6);
 }
 
 /** Puts a car on the track `s` metres along, wheels on the rails, nose along the track. */
@@ -119,7 +112,7 @@ function IdleTrain({ level, night, layout }: { level: Level; night: boolean; lay
     const delta = Math.min(raw, 1 / 20);
     const along = (lead.current - stopS + frames.length) % frames.length;
     const y = frames.at(lead.current, scratch).p.y;
-    const speed = level === 1 ? 3.2 : along < liftS ? 3.4 : Math.max(4, Math.sqrt(2 * 9.8 * Math.max(0, topY + 0.6 - y)) * 0.8);
+    const speed = along < liftS ? liftSpeed(level, liftS) : Math.max(level === 1 ? 3.2 : 4, Math.sqrt(2 * 9.8 * Math.max(0, topY + 0.6 - y)) * 0.8);
     lead.current = (lead.current + speed * delta) % frames.length;
     cars.current.forEach((car, i) => { if (car) placeCar(car, frames, lead.current - i * gap, scratch); });
   });
@@ -157,34 +150,121 @@ function EntryArch({ night, w = 6, h = 5.5 }: { night: boolean; w?: number; h?: 
   );
 }
 
-/** The roller coaster as it stands: track, station and scenery, with the train going round (except while someone rides it: the ride brings its own). */
+/* ───────── The grounds: lawn, a lake, trees, a queue, lights ───────── */
+type Grounds = { lake: { x: number; z: number; rx: number; rz: number } | null; trees: { x: number; z: number; s: number; tint: number }[] };
+
+/** A small seeded random, so the trees stand in the same places every time. */
+function seeded(seed: number) {
+  let n = seed;
+  return () => { n = (n * 16807) % 2147483647; return (n - 1) / 2147483646; };
+}
+/**
+ * Lays out the grounds round the track: a lake where there is the most open ground inside the track,
+ * and trees on a jittered grid wherever they are well clear of the track, the lake and the front plaza.
+ */
+function planGrounds(level: Level, frames: TrackFrames): Grounds {
+  const [w, d] = coasterSize(level), f = newFrame(), track: [number, number][] = [];
+  for (let s = 0; s < frames.length; s += 1.5) { frames.at(s, f); track.push([f.p.x, f.p.z]); }
+  const clearance = (x: number, z: number) => track.reduce((best, [tx, tz]) => Math.min(best, Math.hypot(tx - x, tz - z)), Infinity);
+  const plaza = d / 2 - 9;
+  // The lake: the most open spot behind the plaza, as a circle, then stretched along x while it stays clear.
+  let lake: Grounds["lake"] = null, best = 0;
+  for (let x = -w / 2 + 6; x <= w / 2 - 6; x += 1) for (let z = -d / 2 + 6; z <= plaza - 4; z += 1) {
+    const c = clearance(x, z);
+    if (c > best) { best = c; lake = { x, z, rx: 0, rz: 0 }; }
+  }
+  if (lake && best >= 6) {
+    const r = Math.min(best - 2.5, 9), fits = (rx: number) => Array.from({ length: 24 }, (_, i) => (i / 24) * Math.PI * 2).every((a) => clearance(lake!.x + Math.cos(a) * rx, lake!.z + Math.sin(a) * r) > 2.5);
+    let rx = r;
+    while (rx < r * 2.2 && fits(rx + 1)) rx += 1;
+    lake = { ...lake, rx, rz: r };
+  } else lake = null;
+  const random = seeded(level * 7919), trees: Grounds["trees"] = [];
+  for (let x = -w / 2 + 3; x <= w / 2 - 3; x += 7) for (let z = -d / 2 + 3; z <= plaza; z += 7) {
+    const tx = x + (random() - 0.5) * 4, tz = z + (random() - 0.5) * 4, s = 1.4 + random() * 0.8, tint = random();
+    const inLake = lake && Math.hypot((tx - lake.x) / (lake.rx + 2), (tz - lake.z) / (lake.rz + 2)) < 1;
+    if (!inLake && clearance(tx, tz) > 4.5 && Math.abs(tx) < w / 2 - 1.5 && Math.abs(tz) < d / 2 - 1.5) trees.push({ x: tx, z: tz, s, tint });
+  }
+  return { lake, trees };
+}
+
+/** A low-poly tree (few triangles, so a park full of them stays smooth on old iPads). */
+function ParkTree({ x, z, s, tint }: { x: number; z: number; s: number; tint: number }) {
+  const leaf = tint < 0.33 ? "#4fa64a" : tint < 0.66 ? "#5cb855" : "#3f9a57";
+  return (
+    <group position={[x, 0.08, z]} scale={s}>
+      <mesh position={[0, 0.9, 0]} castShadow><cylinderGeometry args={[0.12, 0.17, 1.8, 6]} /><Mat color="#7a5230" /></mesh>
+      <mesh position={[0, 2.25, 0]} castShadow><icosahedronGeometry args={[1, 0]} /><Mat color={leaf} rough={0.9} /></mesh>
+      <mesh position={[0.35, 2.75, 0.15]} castShadow><icosahedronGeometry args={[0.65, 0]} /><Mat color={leaf} rough={0.9} /></mesh>
+    </group>
+  );
+}
+function Lake({ lake, night }: { lake: NonNullable<Grounds["lake"]>; night: boolean }) {
+  return (
+    <group position={[lake.x, 0, lake.z]} scale={[lake.rx, 1, lake.rz]}>
+      {/* A sandy rim and the water, just above the lawn. */}
+      <mesh position={[0, 0.12, 0]} receiveShadow><cylinderGeometry args={[1.08, 1.12, 0.1, 40]} /><Mat color="#d9c9a3" rough={1} /></mesh>
+      <mesh position={[0, 0.18, 0]} rotation={[-Math.PI / 2, 0, 0]}><circleGeometry args={[1, 40]} /><meshStandardMaterial color="#3fb4e8" emissive="#1a8fd0" emissiveIntensity={night ? 0.5 : 0.1} roughness={0.08} metalness={0.1} /></mesh>
+    </group>
+  );
+}
+/** Queue rails zig-zagging in front of the station, left of the steps. */
+function QueueLine({ station, w, neon, night }: { station: V3; w: number; neon: boolean; night: boolean }) {
+  const left = station[0] - w / 2 + 0.4, right = station[0] + w / 2 - 2.8, rows = [2.4, 3.6, 4.8];
+  const colour = neon ? NEON_CYAN : "#c8ccd2";
+  return (
+    <group>
+      {rows.map((dz) => <mesh key={dz} position={[(left + right) / 2, 1.0, station[2] + dz]}><boxGeometry args={[right - left, 0.07, 0.07]} /><Mat color={colour} glow={neon && night ? 2 : 0} /></mesh>)}
+      {rows.flatMap((dz) => Array.from({ length: 4 }, (_, i) => <mesh key={`${dz}${i}`} position={[left + (i * (right - left)) / 3, 0.55, station[2] + dz]}><cylinderGeometry args={[0.05, 0.05, 1.0, 6]} /><Mat color="#8a96a3" metal={0.3} /></mesh>))}
+    </group>
+  );
+}
+/** Glowing hoops the Neon train swoops through on the way home. */
+function LightTunnel({ from, to, night }: { from: V3; to: V3; night: boolean }) {
+  const n = Math.max(2, Math.round(Math.abs(to[0] - from[0]) / 2.6));
+  return (
+    <group>
+      {Array.from({ length: n + 1 }, (_, i) => {
+        const t = i / n, x = from[0] + (to[0] - from[0]) * t, y = from[1] + (to[1] - from[1]) * t, colour = i % 2 ? NEON_PINK : NEON_CYAN;
+        return <mesh key={i} position={[x, y + 1.2, from[2]]} rotation={[0, Math.PI / 2, 0]}><torusGeometry args={[4.2, 0.16, 6, 28, Math.PI * 1.25]} /><meshStandardMaterial color={colour} emissive={colour} emissiveIntensity={night ? 3 : 1} /></mesh>;
+      })}
+    </group>
+  );
+}
+
+/** The roller coaster as it stands: track, station and grounds, with the train going round (except while someone rides it: the ride brings its own). */
 function RollerCoasterModelScene({ level, night, playing = false }: PlayModelProps) {
   const layout = useMemo(() => coasterLayout(level), [level]);
   const skip = useMemo(() => crossingSkip(layout.frames), [layout]);
+  const grounds = useMemo(() => planGrounds(level, layout.frames), [level, layout]);
   const style = COASTER_STYLE[level];
-  const station = STATION[level];
-  const plaza: [number, number] = level === 1 ? [20, 13] : level === 2 ? [28, 18] : level === 3 ? [33, 22] : [35.6, 23.6];
+  const station = STATION[level], stationW = STATION_WIDTH[level];
+  const [w, d] = coasterSize(level), front = d / 2, neon = level === 4, tunnel = coasterTunnel(level);
+  const booth: V3 = [station[0] + stationW / 2 + 2.6, 0.08, front - 2.6];
   return (
     <group>
       <Baked level={level} night={night}>
-        <Pavement w={plaza[0]} d={plaza[1]} color={level === 4 ? "#3b3f52" : "#d8d2c4"} />
-        <Lawn w={plaza[0] - 4} d={plaza[1] - 6} pos={[0, 0.08, -1.2]} color={level === 4 ? "#4fae5c" : "#74c95a"} />
-        <CoasterTrack curve={layout.curve} gauge={style.gauge} rail={style.rail} spine={style.spine} glow={level === 4 && night ? 1.2 : 0} />
-        <TrackSupports curve={layout.curve} color={style.posts} r={level === 2 ? 0.2 : 0.13} every={level === 2 ? 2.2 : 3.6} minHeight={level === 1 ? 0.9 : 1.6} skip={skip} />
-        <group position={[station[0], 0.08, station[2] + 2.3]}><CoasterStation level={level} night={night} w={STATION_WIDTH[level]} /></group>
-        {level >= 3 ? [[-14, 9.5], [14, 9.5], [15.5, -10]].map(([x, z], i) => <Tree key={i} pos={[x, 0.08, z]} s={1.2} />) : null}
-        {level === 4 ? <group position={[7.5, 0.08, 10.6]}><EntryArch night={night} /></group> : null}
-        {level >= 2 ? <group position={[level === 4 ? 1.5 : 4, 0.08, plaza[1] / 2 - 1.6]}>
+        <Pavement w={w} d={d} color={neon ? "#3b3f52" : "#d8d2c4"} />
+        <Lawn w={w - 4} d={d - 11} pos={[0, 0.08, -4.5]} color={neon ? "#4fae5c" : "#74c95a"} />
+        {grounds.lake ? <Lake lake={grounds.lake} night={night} /> : null}
+        {grounds.trees.map((tree, i) => <ParkTree key={i} {...tree} />)}
+        <CoasterTrack curve={layout.curve} samples={Math.round(layout.frames.length / 1.5)} gauge={style.gauge} rail={style.rail} spine={style.spine} glow={neon && night ? 1.2 : 0} />
+        <TrackSupports curve={layout.curve} color={style.posts} r={level === 2 ? 0.2 : level === 4 ? 0.16 : 0.13} every={level === 2 ? 2.2 : 3.6} minHeight={level === 1 ? 0.9 : 1.6} skip={skip} />
+        <group position={[station[0], 0.08, station[2] + 2.3]}><CoasterStation level={level} night={night} w={stationW} /></group>
+        {level > 1 ? <QueueLine station={station} w={stationW} neon={neon} night={night} /> : null}
+        {neon ? <group position={[station[0] - 1.2, 0.08, front - 1.2]}><EntryArch night={night} /></group> : null}
+        {level >= 2 ? <group position={booth}>
           {/* A ticket booth with a striped roof. */}
-          <Block size={[1.6, 2.2, 1.4]} pos={[0, 1.1, 0]} color={level === 4 ? "#2a2f45" : "#fff1d9"} r={0.08} />
+          <Block size={[1.6, 2.2, 1.4]} pos={[0, 1.1, 0]} color={neon ? "#2a2f45" : "#fff1d9"} r={0.08} />
           <Glow size={[1.0, 0.6, 0.04]} pos={[0, 1.4, 0.71]} color={night ? WARM : "#ffe6b8"} night={night} />
-          <mesh position={[0, 2.55, 0]} rotation={[0, Math.PI / 4, 0]}><coneGeometry args={[1.35, 0.8, 4]} /><Mat color={level === 4 ? NEON_PINK : PLAY.red} glow={level === 4 && night ? 1.2 : 0} /></mesh>
+          <mesh position={[0, 2.55, 0]} rotation={[0, Math.PI / 4, 0]}><coneGeometry args={[1.35, 0.8, 4]} /><Mat color={neon ? NEON_PINK : PLAY.red} glow={neon && night ? 1.2 : 0} /></mesh>
         </group> : null}
-        {level === 4 ? [[-17, -11], [17, -11], [-17, 11]].map(([x, z], i) => <Floodlight key={i} pos={[x, 0, z]} h={10} aim={Math.atan2(-x, -z)} night={night} />) : null}
+        {level >= 3 ? [[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([sx, sz], i) => { const x = sx * (w / 2 - 2), z = sz * (d / 2 - 2); return <Floodlight key={i} pos={[x, 0, z]} h={neon ? 14 : 11} aim={Math.atan2(-x, -z)} night={night} />; }) : null}
       </Baked>
+      {tunnel ? <Rigid><LightTunnel from={tunnel.from} to={tunnel.to} night={night} /></Rigid> : null}
       {playing ? null : <Live><IdleTrain level={level} night={night} layout={layout} /></Live>}
-      {level === 4 ? <Rigid><StringLights from={[-17.5, 6, 11]} to={[17.5, 6, 11]} night={night} n={30} sag={1.2} colors={[NEON_PINK, NEON_CYAN, SUN]} r={0.08} /></Rigid> : null}
-      <GroundGlow r={level === 4 ? 14 : 8} color={level === 4 ? NEON_PINK : WARM} night={night} />
+      {level >= 3 ? <Rigid><StringLights from={[-w / 2 + 2, 6, front - 0.6]} to={[w / 2 - 2, 6, front - 0.6]} night={night} n={Math.round(w / 1.6)} sag={1.4} colors={neon ? [NEON_PINK, NEON_CYAN, SUN] : [WARM, SUN]} r={0.08} /></Rigid> : null}
+      <GroundGlow r={Math.max(8, Math.min(w, d) * 0.45)} color={neon ? NEON_PINK : WARM} night={night} />
     </group>
   );
 }
