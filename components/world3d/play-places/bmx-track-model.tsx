@@ -1,141 +1,216 @@
 "use client";
-// BMX Track (play places mockup): the track as it stands, drawn from the very course the bike rides
-// (bmx-track-course), so the dirt you see is exactly the dirt you ride. About twice the size of the
-// catalogue track: level 1 a long line of dirt jumps with a loop back round, level 2 a pump track of
-// rollers, level 3 a BMX track with berms, tabletops and a start hill, level 4 the same as a floodlit
-// arena with a grandstand and a finish gantry.
+// BMX Track (play places mockup): the park as it stands, its dirt drawn from the very course the bike
+// rides (bmx-track-course), so the dirt you see is exactly the dirt you ride. All the dirt of a level
+// (every path, the start hill's walls and the bridge) is one mesh, and repeated props are instanced, so
+// even the floodlit arena draws in a few dozen calls on an old school iPad.
+//   Level 1 Dirt Jumps · Level 2 Pump Track · Level 3 BMX Track · Level 4 Floodlit BMX Arena.
 import { memo, useLayoutEffect, useMemo } from "react";
 import * as THREE from "three";
 import { Block } from "@/components/world3d/premium-homes/HomeKit";
-import { Baked, ChaseBulbs, Floodlight, GroundGlow, Lawn, Live, Rigid, rectangleBulbs } from "@/components/world3d/premium-items/CatalogueKit";
+import { Baked, GroundGlow, Lawn } from "@/components/world3d/premium-items/CatalogueKit";
 import { Bmx } from "@/components/world3d/premium-items/CatalogueSportShopItems";
-import { Glow, StringLights, WARM } from "@/components/world3d/premium-items/ItemKit";
-import { Tree } from "@/components/world3d/premium-items/MainStreetItems";
-import { DOMES, HILL, JUMP_STRIP, LAWN, LINE_Z, buildCourse, startLampsAt, type Course } from "./bmx-track-course";
-import { DIRT_DARK, DIRT_TOP, Jumps, LIGHT_COLOURS, sampleAt } from "./bmx-track-scenery";
+import { WARM } from "@/components/world3d/premium-items/ItemKit";
+import { LAWN_TOP, buildCourse, clearOfDirt, crossY, footAt, surface, type Course, type Path } from "./bmx-track-course";
+import { Arch, BulbLines, Flags, Floodlights, Grandstand, LampBox, Many, NEON_CYAN, PLAY, StartGate, SUN, Trees, type Copy } from "./bmx-track-scenery";
 import type { PlayModelProps } from "./play-kit";
 
-const DIRT = "#c9834f", TIMBER = "#c98a52", NEON_PINK = "#ff4fd8", NEON_CYAN = "#3fe6ff", SUN = "#ffcc33";
-const PLAY = { red: "#ff5e57", blue: "#4c8dff", purple: "#9a63ff", teal: "#22c3b3" };
+const DIRT_DARK = "#a8653a", DIRT_MID = "#c27a48", DIRT_TOP = "#dd9a62", JUMP_TOP = "#ecb27c";
+const TIMBER = "#c98a52", TIMBER_DARK = "#9c6a3c";
 
-/** A strip of triangles from rows of `across` points each. */
-function strip(positions: number[], across: number) {
-  const rows = positions.length / 3 / across, index: number[] = [];
-  for (let i = 0; i < rows - 1; i++) {
-    const a = i * across, b = a + across;
-    for (let k = 0; k < across - 1; k++) index.push(a + k, b + k, a + k + 1, a + k + 1, b + k, b + k + 1);
+/** Colours for the cross-sections: earth, the start hill (dirt on timber walls), the bridge (planks, bright sides). */
+function looks(arena: boolean) {
+  const c = (hex: string) => new THREE.Color(hex);
+  return {
+    side: c(DIRT_DARK), shoulder: c(DIRT_MID), top: c(DIRT_TOP), jump: c(JUMP_TOP),
+    plank: c(TIMBER), plankEdge: c(TIMBER_DARK), wall: c(TIMBER_DARK), fascia: c(arena ? PLAY.purple : TIMBER_DARK), under: c("#5b4636"),
+  };
+}
+
+/** Every path's dirt in one mesh: eight points across each cross-section, at exactly the heights `crossY` gives the ride. */
+function dirtGeometry(course: Course, arena: boolean) {
+  const positions: number[] = [], colours: number[] = [], index: number[] = [];
+  const look = looks(arena), tint = new THREE.Color();
+  const vertex = (x: number, y: number, z: number, c: THREE.Color) => { positions.push(x, y, z); colours.push(c.r, c.g, c.b); return positions.length / 3 - 1; };
+  const quad = (a: number, b: number, c: number, d: number) => index.push(a, c, b, c, d, b);
+  for (const path of course.paths) {
+    const rows: number[] = [];
+    for (let i = 0; i < path.n; i++) {
+      const w = path.wide[i], ride = course.ride * w, outer = course.outer * w, bridge = path.deck[i] === 1;
+      // Jumps' packed tops are paler the higher they stand.
+      const lift = Math.min(1, Math.max(0, (path.h[i] - 0.3) / 1.6));
+      const top = bridge ? look.plank : tint.copy(look.top).lerp(look.jump, lift).clone();
+      const shoulder = bridge ? look.plankEdge : look.shoulder;
+      const offsets = [-footAt(course, path, i, -1), -outer, -ride, -ride, ride, ride, outer, footAt(course, path, i, 1)];
+      const cols = [look.side, shoulder, shoulder, top, top, shoulder, shoulder, look.side];
+      rows.push(positions.length / 3);
+      offsets.forEach((d, k) => {
+        const foot = (k === 0 || k === 7) && !path.deck[i];
+        const y = foot ? 0.02 : crossY(course, path, i, Math.max(-outer, Math.min(outer, d)));
+        vertex(path.px[i] + path.sx[i] * d, y, path.pz[i] + path.sz[i] * d, cols[k]);
+      });
+    }
+    for (let i = 0; i < path.n - 1; i++) for (const k of [0, 1, 3, 5, 6]) quad(rows[i] + k, rows[i + 1] + k, rows[i] + k + 1, rows[i + 1] + k + 1);
+    deckSides(course, path, look, vertex, quad);
   }
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+  geometry.setAttribute("color", new THREE.Float32BufferAttribute(colours, 3));
   geometry.setIndex(index);
   geometry.computeVertexNormals();
   return geometry;
 }
 
-/** The dirt round the loop and the packed riding line on top, at the very heights `surface` gives the bike. */
-function Dirt({ course }: { course: Course }) {
-  const { dirt, line } = useMemo(() => {
-    const { points, sides, heights, tilts, ride, outer } = course;
-    const dirtRows: number[] = [], lineRows: number[] = [];
-    points.forEach((p, i) => {
-      const side = sides[i], h = heights[i], tilt = tilts[i], foot = outer + 0.6 + h * 0.8;
-      const add = (rows: number[], offset: number, y: number) => rows.push(p.x + side.x * offset, y, p.z + side.z * offset);
-      add(dirtRows, -foot, 0.02); add(dirtRows, -outer, h + 0.04 - tilt); add(dirtRows, outer, h + 0.04 + tilt); add(dirtRows, foot, 0.02);
-      add(lineRows, -ride, h + 0.07 - tilt); add(lineRows, ride, h + 0.07 + tilt);
-    });
-    return { dirt: strip(dirtRows, 4), line: strip(lineRows, 2) };
+/** The sides of decks: timber walls down to the ground under the start hill; a bright fascia and an underside on a bridge. */
+function deckSides(course: Course, path: Path, look: ReturnType<typeof looks>,
+  vertex: (x: number, y: number, z: number, c: THREE.Color) => number, quad: (a: number, b: number, c: number, d: number) => void) {
+  const edge = (i: number, side: number, drop: number) => {
+    const outer = course.outer * path.wide[i], d = side * outer, y = crossY(course, path, i, d);
+    return [path.px[i] + path.sx[i] * d, y, path.pz[i] + path.sz[i] * d, path.deck[i] === 2 ? 0 : y - drop] as const;
+  };
+  for (let i = 0; i < path.n - 1; i++) {
+    if (!path.deck[i] || !path.deck[i + 1]) continue;
+    const bridge = path.deck[i] === 1, colour = bridge ? look.fascia : look.wall;
+    for (const side of [-1, 1]) {
+      const a = edge(i, side, 0.55), b = edge(i + 1, side, 0.55);
+      quad(vertex(a[0], a[1], a[2], colour), vertex(b[0], b[1], b[2], colour), vertex(a[0], a[3], a[2], colour), vertex(b[0], b[3], b[2], colour));
+    }
+    if (bridge) {
+      const l0 = edge(i, -1, 0.55), r0 = edge(i, 1, 0.55), l1 = edge(i + 1, -1, 0.55), r1 = edge(i + 1, 1, 0.55);
+      quad(vertex(l0[0], l0[3], l0[2], look.under), vertex(l1[0], l1[3], l1[2], look.under), vertex(r0[0], r0[3], r0[2], look.under), vertex(r1[0], r1[3], r1[2], look.under));
+    }
+  }
+}
+
+function Dirt({ course, arena }: { course: Course; arena: boolean }) {
+  const geometry = useMemo(() => dirtGeometry(course, arena), [course, arena]);
+  useLayoutEffect(() => () => geometry.dispose(), [geometry]);
+  return <mesh geometry={geometry} castShadow receiveShadow><meshStandardMaterial vertexColors roughness={0.95} side={THREE.DoubleSide} /></mesh>;
+}
+
+/** Spots along the deck edges every `every` metres (for rail posts and the bridge's pillars). */
+function deckSpots(course: Course, type: 1 | 2, every: number, inset: number) {
+  const out: { x: number; z: number; y: number }[] = [];
+  for (const path of course.paths) {
+    const step = path.length / (path.n - 1);
+    let last = -Infinity;
+    for (let i = 0; i < path.n; i++) {
+      if (path.deck[i] !== type || i * step - last < every) continue;
+      last = i * step;
+      for (const side of [-1, 1]) {
+        const d = side * (course.outer * path.wide[i] - inset);
+        out.push({ x: path.px[i] + path.sx[i] * d, z: path.pz[i] + path.sz[i] * d, y: crossY(course, path, i, d) });
+      }
+    }
+  }
+  return out;
+}
+
+/** Rails along every deck's edges (posts instanced, a top rail between each pair), and the bridge's pillars where they stand on grass. */
+function DeckRails({ course, arena }: { course: Course; arena: boolean }) {
+  const { posts, rails, pillars } = useMemo(() => {
+    const posts: Copy[] = [], rails: Copy[] = [], pillars: Copy[] = [];
+    for (const type of [1, 2] as const) {
+      const spots = deckSpots(course, type, 1.5, 0.12);
+      spots.forEach((s, k) => {
+        posts.push({ pos: [s.x, s.y + 0.45, s.z] });
+        const next = spots[k + 2];
+        if (next && Math.hypot(next.x - s.x, next.z - s.z) < 2.5) {
+          const len = Math.hypot(next.x - s.x, next.z - s.z), dy = next.y - s.y;
+          rails.push({ pos: [(s.x + next.x) / 2, (s.y + next.y) / 2 + 0.9, (s.z + next.z) / 2], rotY: Math.atan2(next.x - s.x, next.z - s.z), tilt: -Math.atan2(dy, len), scale: [1, 1, Math.hypot(len, dy)] });
+        }
+      });
+    }
+    for (const s of deckSpots(course, 1, 6, 0.35)) {
+      // A pillar wherever the ground below is grass (never on the track passing underneath).
+      if (surface(course, s.x, s.z, 1).path >= 0) continue;
+      const h = s.y - 0.55;
+      pillars.push({ pos: [s.x, h / 2, s.z], scale: [1, h, 1] });
+    }
+    return { posts, rails, pillars };
   }, [course]);
-  useLayoutEffect(() => () => { dirt.dispose(); line.dispose(); }, [dirt, line]);
+  const rail = arena ? "#e8edf3" : TIMBER;
   return (
     <group>
-      <mesh geometry={dirt} castShadow receiveShadow><meshStandardMaterial color={DIRT_DARK} roughness={0.95} side={THREE.DoubleSide} /></mesh>
-      <mesh geometry={line} receiveShadow><meshStandardMaterial color={DIRT_TOP} roughness={0.95} side={THREE.DoubleSide} /></mesh>
+      <Many copies={posts}><boxGeometry args={[0.1, 0.9, 0.1]} /><meshStandardMaterial color={rail} roughness={0.6} /></Many>
+      <Many copies={rails}><boxGeometry args={[0.08, 0.1, 1]} /><meshStandardMaterial color={arena ? NEON_CYAN : TIMBER} roughness={0.5} /></Many>
+      <Many copies={pillars}><boxGeometry args={[0.5, 1, 0.5]} /><meshStandardMaterial color={arena ? "#3a4250" : "#8b929c"} roughness={0.8} /></Many>
     </group>
   );
 }
 
-/** Level 1's packed strip with its line of dirt jumps (the shapes `surface` rides). */
-function JumpLine() {
+/** The start hill's tower: posts and a roof over the back of its deck (the arena's with a neon edge), leaving the gate open to the sky. */
+function StartTower({ course, arena }: { course: Course; arena: boolean }) {
+  const hill = course.hill!, width = course.outer * 2, front = -1.9, back = -hill.top - 0.3;
+  // Local +z runs down the ramp; local +x is the rider's left.
   return (
-    <group>
-      <Block size={[JUMP_STRIP.half * 2, 0.06, JUMP_STRIP.w * 2]} pos={[0, 0.06, LINE_Z]} color={DIRT} r={0.03} rough={1} />
-      {DOMES.map(([x, h]) => (
-        <mesh key={x} position={[x, 0, LINE_Z]} scale={[1.8, h, 1.4]} castShadow receiveShadow>
-          <sphereGeometry args={[1, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2]} />
-          <meshStandardMaterial color={DIRT_DARK} roughness={1} />
-        </mesh>
-      ))}
+    <group position={[hill.x, hill.h, hill.z]} rotation={[0, hill.heading, 0]}>
+      {[-1, 1].map((s) => <Block key={s} size={[0.16, 0.9, 0.16]} pos={[s * (width / 2 - 0.1), 0.45, 0.1]} color="#2b313b" r={0.03} />)}
+      {[-1, 1].flatMap((x) => [front, back].map((z) => <Block key={`${x}${z}`} size={[0.18, 3.6, 0.18]} pos={[x * (width / 2 + 0.25), 1.8, z]} color={arena ? "#22202e" : TIMBER_DARK} r={0.03} />))}
+      <Block size={[width + 1.1, 0.24, front - back + 0.6]} pos={[0, 3.65, (front + back) / 2]} color={arena ? PLAY.purple : PLAY.red} r={0.06} />
+      {arena ? <Block size={[width + 1.1, 0.08, 0.08]} pos={[0, 3.52, front + 0.32]} color={NEON_CYAN} r={0.03} glow={1.5} /> : null}
     </group>
   );
 }
 
-/** The start hill (slope and deck, as `hillHeight` rides them), its gate, the start lights' box, and the arena's tower roof. */
-function StartHill({ course, arena, night }: { course: Course; arena: boolean; night: boolean }) {
-  const h = course.hill, { run, w } = HILL, slope = Math.hypot(run, h), angle = Math.atan2(h, run);
-  const deck = arena ? "#2b313b" : TIMBER;
-  const lamps = startLampsAt(course);
-  return (
-    <group>
-      <group position={[HILL.x, 0, HILL.z]}>
-        <Block size={[w + 0.6, h, 1.8]} pos={[0, h / 2, -run / 2 - 0.9]} color={DIRT_DARK} r={0.1} />
-        <Block size={[w + 0.6, 0.16, 2.0]} pos={[0, h + 0.08, -run / 2 - 0.9]} color={deck} r={0.03} />
-        <Block size={[w, 0.3, slope]} pos={[0, h / 2, 0]} rot={[angle, 0, 0]} color={DIRT_DARK} r={0.06} />
-        {[-1, 1].map((s) => <Block key={s} size={[0.12, 1.0, 3.0]} pos={[s * (w / 2 + 0.3), h + 0.5, -run / 2 - 0.9]} color={deck} r={0.02} />)}
-        {/* The gate, behind the riders waiting at the top of the slope. */}
-        <Block size={[w - 0.2, 0.6, 0.08]} pos={[0, h + 0.46, -run / 2 - 0.2]} color={SUN} r={0.03} />
-        {arena ? <group position={[0, h + 0.16, -run / 2 - 0.9]}>
-          {[-1, 1].flatMap((x) => [-1, 1].map((z) => <Block key={`${x}${z}`} size={[0.14, 2.8, 0.14]} pos={[x * 1.9, 1.4, z * 0.85]} color="#2b313b" r={0.03} />))}
-          <Block size={[4.4, 0.2, 2.2]} pos={[0, 2.9, 0]} color={PLAY.purple} r={0.05} />
-          <Glow size={[4.4, 0.06, 0.06]} pos={[0, 2.78, 1.1]} color={NEON_CYAN} night={night} />
-        </group> : null}
-      </group>
-      {/* The start lights' box (the ride lights the lamps). */}
-      <group position={lamps}>
-        <Block size={[0.5, 1.5, 0.3]} pos={[0, 0, 0]} color="#1d1f22" r={0.08} />
-        {LIGHT_COLOURS.map((c, i) => <mesh key={c} position={[0, 0.45 - i * 0.45, 0.16]}><sphereGeometry args={[0.15, 14, 10]} /><meshStandardMaterial color={c} emissive={c} emissiveIntensity={0.15} /></mesh>)}
-      </group>
-    </group>
-  );
+/** Grass for the plot, sized to the level. */
+function Ground({ course, arena }: { course: Course; arena: boolean }) {
+  const [w, d] = course.size;
+  return <Lawn w={w} d={d} pos={[0, LAWN_TOP - 0.06, 0]} color={arena ? "#55b35a" : "#74c95a"} />;
 }
 
-/** The arena's finish gantry, straddling the track halfway round with its posts well clear of the dirt. */
-function FinishGantry({ course, night }: { course: Course; night: boolean }) {
-  const { p, tangent } = sampleAt(course, course.lapAt + 0.5);
-  const half = course.outer + 1.7;
-  return (
-    <Live position={[p.x, 0, p.z]} rotation={[0, Math.atan2(tangent.x, tangent.z), 0]}>
-      {[-1, 1].map((s) => <Block key={s} size={[0.4, 4.6, 0.4]} pos={[s * half, 2.3, 0]} color="#22202e" r={0.08} />)}
-      <Block size={[half * 2 + 0.6, 0.6, 0.4]} pos={[0, 4.6, 0]} color="#22202e" r={0.1} />
-      <group position={[0, 4.6, 0.22]}><ChaseBulbs points={rectangleBulbs(half * 2, 0.4, 0.3)} night={night} colours={[NEON_CYAN, NEON_PINK]} r={0.06} /></group>
-    </Live>
-  );
+/** Bikes parked on clear grass near the start. */
+function ParkedBikes({ course, colours }: { course: Course; colours: string[] }) {
+  const spots = useMemo(() => {
+    const out: [number, number, number][] = [];
+    const [w, d] = course.size;
+    for (let x = -w / 2 + 3; x < w / 2 - 3 && out.length < colours.length; x += 2.3) {
+      const z = d / 2 - 2.5;
+      if (clearOfDirt(course, x, z, 1.5)) out.push([x, 0.06, z]);
+    }
+    return out;
+  }, [course, colours.length]);
+  return <group>{spots.map((p, i) => <Bmx key={i} pos={p} rot={0.5 + i * 0.4} colour={colours[i]} lean={0.18} />)}</group>;
 }
 
-function BmxTrackModelScene({ level, night }: PlayModelProps) {
+/** The arena's floodlights: in the corners and along the sides, all on clear grass. */
+function arenaLights(course: Course): [number, number][] {
+  const [w, d] = course.size, hx = w / 2 - 1.5, hz = d / 2 - 1.5;
+  return ([[-hx, -hz], [hx, -hz], [-hx, hz], [hx, hz], [0, -hz], [-hx, 0], [hx, 0], [12, hz]] as [number, number][]).filter(([x, z]) => clearOfDirt(course, x, z, 1));
+}
+
+function BmxTrackModelScene({ level, night, playing }: PlayModelProps) {
   const course = useMemo(() => buildCourse(level), [level]);
-  const big = level >= 3, arena = level === 4;
-  const lawn = level === 1 ? LAWN[1] : LAWN.big;
+  const arena = level === 4;
+  const [w, d] = course.size;
+  const lights = useMemo(() => (arena ? arenaLights(course) : []), [arena, course]);
+  const bulbs = useMemo(() => {
+    if (!arena) return [];
+    // String lights from floodlight to floodlight along the back (clear of the start hill) and the street side.
+    const top = 9;
+    return [[[0, top, -d / 2 + 1.5], [w / 2 - 1.5, top, -d / 2 + 1.5]], [[12, top, d / 2 - 1.5], [w / 2 - 1.5, top, d / 2 - 1.5]]] as [[number, number, number], [number, number, number]][];
+  }, [arena, w, d]);
   return (
     <group>
       <Baked level={level} night={night}>
-        <Lawn w={lawn.half * 2} d={lawn.front - lawn.back} pos={[0, 0, (lawn.front + lawn.back) / 2]} color={arena ? "#55b35a" : "#74c95a"} />
-        <Dirt course={course} />
-        {level === 1 ? <JumpLine /> : null}
-        {big ? <StartHill course={course} arena={arena} night={night} /> : null}
-        {/* Bikes parked on the grass, and a few trees. */}
-        {level === 1 ? <group><Bmx pos={[-17.4, 0, 4.4]} rot={0.4} colour={PLAY.red} lean={0.2} /><Bmx pos={[17, 0, 4.2]} rot={-2.6} colour={PLAY.blue} lean={-0.2} /></group> : null}
-        {level === 2 ? <group><Bmx pos={[-17.6, 0, 12.6]} rot={0.6} colour={PLAY.blue} lean={0.15} /><Bmx pos={[17.4, 0, -12.8]} rot={-0.4} colour={SUN} lean={-0.15} /><Tree pos={[-17, 0.06, -13]} s={1.1} /><Tree pos={[17.2, 0.06, 12.6]} s={1} /></group> : null}
-        {level === 3 ? <group><Bmx pos={[5.2, 0, 1.6]} rot={0.5} lean={0.15} /><Tree pos={[16.8, 0.06, -12.8]} s={1.1} /><Tree pos={[-17, 0.06, -12.8]} s={1} /><Tree pos={[-17.4, 0.06, 13.4]} s={1.2} /></group> : null}
-        {arena ? <group>
-          {/* Bleachers in the infield, facing the front straight, and floodlights in the corners. */}
-          <group position={[4.8, 0, 2.6]}>{[0, 1, 2].map((r) => <Block key={r} size={[6.4, 0.4 + r * 0.4, 0.8]} pos={[0, 0.2 + r * 0.2, -r * 0.8]} color={[PLAY.blue, PLAY.purple, PLAY.teal][r]} r={0.06} />)}</group>
-          {[[-19, -15], [19, -15], [-19, 15], [19, 15]].map(([x, z], i) => <Floodlight key={i} pos={[x, 0, z]} h={11} aim={Math.atan2(-x, -z)} night={night} />)}
-        </group> : null}
+        <Ground course={course} arena={arena} />
+        {course.hill ? <StartTower course={course} arena={arena} /> : null}
+        <LampBox course={course} />
+        {level <= 2 ? <ParkedBikes course={course} colours={level === 1 ? [PLAY.red, PLAY.blue] : [PLAY.blue, SUN, PLAY.teal]} /> : null}
+        {/* The arena's grandstand, front left, facing the track and the bridge. */}
+        {arena ? <Grandstand pos={[-25, 0.06, 15]} rotY={Math.PI} w={26} rows={6} /> : null}
+        {level === 3 ? <Grandstand pos={[4, 0.06, -8]} rotY={0} w={10} rows={3} /> : null}
       </Baked>
-      {arena ? <FinishGantry course={course} night={night} /> : null}
-      {arena ? <Rigid><StringLights from={[-19.4, 4.6, -15.4]} to={[19.4, 4.6, -15.4]} night={night} n={36} sag={1.2} colors={[NEON_PINK, NEON_CYAN, SUN]} /></Rigid> : null}
-      {course.jumps.length ? <Jumps course={course} /> : null}
-      <GroundGlow r={level === 1 ? 10 : 18} color={arena ? NEON_CYAN : WARM} night={night} />
+      {/* Already one mesh (with its own vertex colours, which baking would drop). */}
+      <Dirt course={course} arena={arena} />
+      {/* The ride draws its own gate, which drops as the race starts. */}
+      {course.hill && !playing ? <StartGate course={course} /> : null}
+      <Arch course={course} night={night} arena={arena} />
+      <DeckRails course={course} arena={arena} />
+      {level >= 2 ? <Flags course={course} every={arena ? 6 : 8} straights={arena} /> : null}
+      {level <= 3 ? <Trees course={course} count={[0, 10, 12, 14][level]} /> : null}
+      {arena ? <Floodlights spots={lights} night={night} /> : null}
+      {arena ? <BulbLines lines={bulbs} night={night} /> : null}
+      <GroundGlow r={Math.max(w, d) * 0.55} color={arena ? NEON_CYAN : WARM} night={night} />
     </group>
   );
 }
