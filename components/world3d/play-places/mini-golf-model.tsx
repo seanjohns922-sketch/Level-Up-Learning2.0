@@ -1,38 +1,45 @@
 "use client";
-// Mini Golf (play places mockup): the big course as it stands in the world, 16 × 14 squares (32 × 28 m).
-// Level 1 Putting Green opens three holes, Level 2 Three Holes grows to five with ramps and blocks,
-// Level 3 Adventure Golf to seven with the windmill and the pond bridge, and Level 4 Glow Golf to nine
-// with the loop-the-loop and the long tunnel, all in neon. The felt and walls are built from the same
-// course data the ball bounces off (mini-golf-course), and still parts bake into a few draws.
-import { useFrame } from "@react-three/fiber";
-import { useMemo, useRef } from "react";
-import { BufferGeometry, CatmullRomCurve3, DoubleSide, Float32BufferAttribute, ShapeUtils, TubeGeometry, Vector2, Vector3, type Group } from "three";
+// Mini Golf (play places mockup): the big course as it stands in the world. The plot grows with the
+// level (up to 70 × 56 m at Level 4) and is laid out in themed zones you can pick out from above:
+// the Windmill Farm and the City by the gate, Pirate Cove round its lagoon, the Dino Jungle, Glow Golf
+// in space and the Volcano at the back. Felt and walls are built from the same course data the ball
+// bounces off (mini-golf-course), and every still part bakes into a few draws per zone; trees, posts,
+// rocks and bulbs are instanced; only the moving obstacles animate.
+import { useEffect, useMemo } from "react";
+import { BufferGeometry, CatmullRomCurve3, CylinderGeometry, Float32BufferAttribute, ShapeUtils, TubeGeometry, Vector2, Vector3 } from "three";
 import { mergeVertices } from "three/examples/jsm/utils/BufferGeometryUtils.js";
-import { Ball, Block, Mat } from "@/components/world3d/premium-homes/HomeKit";
-import { Glow, WARM } from "@/components/world3d/premium-items/ItemKit";
-import { Lighthouse } from "@/components/world3d/premium-items/CatalogueSportShopItems";
-import { Baked, Bead, GroundGlow, Lawn, Live, Rigid, WaterSheet, type CatalogueProps, type V3 } from "@/components/world3d/premium-items/CatalogueKit";
+import { Mat } from "@/components/world3d/premium-homes/HomeKit";
+import { Bead } from "@/components/world3d/premium-items/CatalogueKit";
+import { Baker, BakedLooks, Instances, Scatter, type Kind, type V3 } from "./mini-golf-bake";
 import {
-  BALL_R, COURSE, CUP_R, FELT_TOP, HOLES_AT_LEVEL, LOOP_R, WALL_HALF, WALL_HIGH, WINDMILL_TOWER, feltY, loopSide, windmillAngle, windmillWalls,
-  type GolfHole, type Vec2,
+  BALL_R, CUP_R, FELT_TOP, LOOP_R, PIPE_R, WALL_HALF, WALL_HIGH, WINDMILL_TOWER, feltShapes, feltY, inBox, insideOutline, loopSide, onFelt, wallRuns,
+  type Box2, type GolfHole, type Vec2, type ZoneKey,
 } from "./mini-golf-course";
+import { FULL_PLOT, PLOTS, holesAt, type GolfLevel } from "./mini-golf-holes";
+import { Movers } from "./mini-golf-movers";
+import type { PlayModelProps } from "./play-kit";
+import { NEON, WARM, ZONES, ZONE_GROUND, ZONE_OPENS, plant, type Ctx, type DecorKey } from "./mini-golf-zones";
 
-export const GOLF_PLOT = [32, 28] as const;
-export const NEON = { pink: "#ff4fd8", cyan: "#3fe6ff", sun: "#ffcc33", lime: "#83e300" } as const;
-const NEONS = [NEON.cyan, NEON.pink, NEON.sun, NEON.lime];
-const TIMBER = "#c98a52", TIMBER_DARK = "#8f5a2e", FELT = "#2fa84f";
-const GLOW_FELTS = ["#2457c9", "#6a35c9", "#11968f"];
-const FLAGS = ["#ff5e57", "#ffcc33", "#4c8dff", "#9a63ff", "#ff9f45", "#22c3b3", "#ff86b8", "#36c26a", "#ff5e57"];
+export { NEON };
+/** The place's footprint: the Level 4 plot (smaller levels fence off part of it, from the front). */
+export const GOLF_PLOT = FULL_PLOT;
+/** Where the explorer comes in: just outside the gate. */
+export const GOLF_START: Vec2 = [0, PLOTS[4].max[1] + 1.5];
 
-/** The look of each hole at a level: felt, walls and (at Glow Golf) its neon colour. */
-export function holeLook(index: number, level: CatalogueProps["level"]) {
-  const glow = level === 4;
-  return {
-    felt: glow ? GLOW_FELTS[index % GLOW_FELTS.length] : FELT,
-    wall: glow ? "#1d1f2e" : TIMBER,
-    neon: glow ? NEONS[index % NEONS.length] : null,
-    flag: glow ? NEONS[(index + 1) % NEONS.length] : FLAGS[index % FLAGS.length],
-  };
+/* ───────── How each zone's holes look ───────── */
+type Style = { felts: readonly string[]; wall: string; neon: readonly string[] | null; flags: readonly string[]; tee: string; post: "post" | "hydrant" | "egg" | "rock" | "basalt"; block: string };
+const STYLES: Record<ZoneKey, Style> = {
+  farm: { felts: ["#43b14f", "#3aa548"], wall: "#c98a52", neon: null, flags: ["#ff5e57", "#ffcc33", "#4c8dff"], tee: "#1e6b34", post: "post", block: "#e8c35a" },
+  city: { felts: ["#3f86d9", "#3a7bd0"], wall: "#f2efe8", neon: null, flags: ["#ffcc33", "#ff5e57", "#22c3b3"], tee: "#24538f", post: "hydrant", block: "#ff9f45" },
+  pirate: { felts: ["#1fa58f", "#1a9a86"], wall: "#8a5a33", neon: null, flags: ["#14161c", "#ff5e57", "#ffcc33"], tee: "#136b5d", post: "rock", block: "#8d8f94" },
+  jungle: { felts: ["#2f8f3a", "#3a9a3c"], wall: "#6b4a2b", neon: null, flags: ["#ff9f45", "#ffcc33", "#ff5e57", "#9a63ff"], tee: "#1e5a26", post: "egg", block: "#8d8a72" },
+  space: { felts: ["#2b2f86", "#4a2a8a", "#1f5f8a", "#5a2a7a"], wall: "#1d1f2e", neon: [NEON.cyan, NEON.pink, NEON.sun, NEON.lime], flags: [NEON.pink, NEON.cyan, NEON.lime, NEON.sun], tee: "#14182a", post: "rock", block: "#3a3f6a" },
+  volcano: { felts: ["#7b4a3a"], wall: "#2b2522", neon: [NEON.orange], flags: ["#ffcc33"], tee: "#4a2a20", post: "basalt", block: "#2b2522" },
+};
+/** A hole's felt, walls, neon trim and flag colour. */
+export function holeStyle(hole: GolfHole, index: number) {
+  const style = STYLES[hole.zone ?? "farm"];
+  return { ...style, felt: style.felts[index % style.felts.length], neonColour: style.neon ? style.neon[index % style.neon.length] : null, flag: style.flags[index % style.flags.length] };
 }
 
 /* ───────── Geometry built from the course data ───────── */
@@ -58,13 +65,13 @@ function clipToCell(outline: readonly Vec2[], x0: number, z0: number, x1: number
   return poly;
 }
 
-/** The felt: the outline cut into small cells so ramps, humps and the bridge arch can bend it. */
-function feltGeometry(hole: GolfHole, cell = 0.45) {
-  const xs = hole.outline.map((p) => p[0]), zs = hole.outline.map((p) => p[1]);
+/** The felt of one shape: cut into small cells so ramps, humps, dips and the bridge arch can bend it. */
+function feltGeometry(hole: GolfHole, shape: readonly Vec2[], cell = 0.45) {
+  const xs = shape.map((p) => p[0]), zs = shape.map((p) => p[1]);
   const positions: number[] = [];
   for (let x = Math.min(...xs); x < Math.max(...xs) - 1e-6; x += cell) {
     for (let z = Math.min(...zs); z < Math.max(...zs) - 1e-6; z += cell) {
-      const poly = clipToCell(hole.outline, x, z, x + cell, z + cell);
+      const poly = clipToCell(shape, x, z, x + cell, z + cell);
       if (poly.length < 3) continue;
       const contour = poly.map((p) => new Vector2(p[0], p[1]));
       for (const tri of ShapeUtils.triangulateShape(contour, [])) {
@@ -98,7 +105,7 @@ function wallGeometry(hole: GolfHole, runs: readonly [Vec2, Vec2][], half: numbe
     // Run a little past each end so corners close up.
     const start = -half, end = len + half, n = Math.max(1, Math.ceil((end - start) / 0.35));
     const at = (s: number) => [p[0] + ux * s, p[1] + uz * s] as const;
-    const topAt = (s: number) => { const [x, z] = at(s); return feltY(hole, x, z) + high; };
+    const topAt = (s: number) => { const [x, z] = at(Math.max(0, Math.min(len, s))); return feltY(hole, x, z) + high; };
     for (let i = 0; i < n; i++) {
       const s0 = start + ((end - start) * i) / n, s1 = start + ((end - start) * (i + 1)) / n;
       const [x0, z0] = at(s0), [x1, z1] = at(s1), t0 = topAt(s0), t1 = topAt(s1), b0 = from(t0), b1 = from(t1);
@@ -117,12 +124,275 @@ function wallGeometry(hole: GolfHole, runs: readonly [Vec2, Vec2][], half: numbe
   return geometry;
 }
 
-export function holeWallRuns(hole: GolfHole): [Vec2, Vec2][] {
-  return [...hole.outline.map((p, i): [Vec2, Vec2] => [p, hole.outline[(i + 1) % hole.outline.length]]), ...(hole.walls ?? []), ...windmillWalls(hole)];
+/** The edges left open (a jump's lip): a skirt from the felt down to the ground. */
+function openRuns(hole: GolfHole): [Vec2, Vec2][] {
+  const walled = wallRuns(hole);
+  const runs: [Vec2, Vec2][] = [];
+  for (const shape of feltShapes(hole)) shape.forEach((a, i) => {
+    const b = shape[(i + 1) % shape.length];
+    if (!walled.some(([p, q]) => (p === a && q === b))) runs.push([a, b]);
+  });
+  return runs;
 }
 
-/* ───────── Light parts (a big course has a lot of them, so they stay low in triangles) ───────── */
-/** A plain box: 12 triangles, for posts, rails and small trim (a rounded Block is about 600). */
+/** A half tube over the felt between two points, inside and out (a tunnel, a log, a cave). */
+function archGeometry(a: Vec2, b: Vec2, r: number, y: number) {
+  const len = Math.hypot(b[0] - a[0], b[1] - a[1]), yaw = Math.atan2(b[1] - a[1], b[0] - a[0]);
+  const outer = new CylinderGeometry(r, r, len, 18, 1, true, 0, Math.PI).toNonIndexed();
+  const inner = new CylinderGeometry(r - 0.06, r - 0.06, len, 18, 1, true, 0, Math.PI).toNonIndexed();
+  // Turn the inner skin inside out so it shows from within.
+  const pos = inner.attributes.position.array as Float32Array, nor = inner.attributes.normal.array as Float32Array;
+  for (let i = 0; i < pos.length; i += 9) for (let k = 0; k < 3; k++) { const t = pos[i + 3 + k]; pos[i + 3 + k] = pos[i + 6 + k]; pos[i + 6 + k] = t; const u = nor[i + 3 + k]; nor[i + 3 + k] = nor[i + 6 + k]; nor[i + 6 + k] = u; }
+  for (let i = 0; i < nor.length; i++) nor[i] = -nor[i];
+  for (const g of [outer, inner]) { g.rotateZ(Math.PI / 2); g.rotateX(-Math.PI / 2); g.rotateY(-yaw); g.translate((a[0] + b[0]) / 2, y, (a[1] + b[1]) / 2); g.deleteAttribute("uv"); }
+  return [outer, inner];
+}
+
+/* ───────── Hole numbers ───────── */
+const DIGITS: Record<number, string> = { 0: "abcdef", 1: "bc", 2: "abged", 3: "abgcd", 4: "fgbc", 5: "afgcd", 6: "afgedc", 7: "abc", 8: "abcdefg", 9: "abcfgd" };
+const ACROSS: V3 = [0.3, 0.07, 0.04], UPRIGHT: V3 = [0.07, 0.3, 0.04];
+const SEGMENTS: Record<string, [V3, V3]> = {
+  a: [ACROSS, [0, 0.32, 0]], g: [ACROSS, [0, 0, 0]], d: [ACROSS, [0, -0.32, 0]],
+  f: [UPRIGHT, [-0.15, 0.16, 0]], b: [UPRIGHT, [0.15, 0.16, 0]], e: [UPRIGHT, [-0.15, -0.16, 0]], c: [UPRIGHT, [0.15, -0.16, 0]],
+};
+/** A sign on a post with the hole's number in chunky segments, facing the tee. */
+function holeSign(b: Baker, n: number, x: number, z: number, face: number, colour: string, glow: boolean, night: boolean) {
+  const c = Math.cos(face), s = Math.sin(face), digits = String(n).split("").map(Number), w = 0.5 + digits.length * 0.42;
+  b.box("paint", [0.12, 1.3, 0.12], [x, 0.65, z], glow ? "#2a2f45" : "#8f5a2e");
+  b.box(glow && night ? "glow" : "paint", [w, 1.0, 0.1], [x, 1.55, z], colour, [0, face, 0]);
+  digits.forEach((digit, k) => {
+    const dx = (k - (digits.length - 1) / 2) * 0.42;
+    for (const seg of DIGITS[digit]) {
+      const [size, [sx, sy]] = SEGMENTS[seg], ox = dx + sx, oz = 0.07;
+      b.box(glow ? "glow" : "paint", size, [x + ox * c + oz * s, 1.55 + sy, z - ox * s + oz * c], "#ffffff", [0, face, 0]);
+    }
+  });
+}
+
+/* ───────── One hole ───────── */
+type HoleCtx = { night: boolean; sign: (hole: GolfHole) => [number, number, number] };
+function buildHole(b: Baker, hole: GolfHole, index: number, number: number, ctx: HoleCtx) {
+  const look = holeStyle(hole, index), { night } = ctx;
+  const glowing = look.neonColour !== null;
+  const runs = wallRuns(hole);
+  for (const shape of feltShapes(hole)) b.raw("felt", feltGeometry(hole, shape), look.felt);
+  b.raw("paint", wallGeometry(hole, runs, WALL_HALF, WALL_HIGH), look.wall);
+  if (look.neonColour) b.raw("glow", wallGeometry(hole, runs, 0.035, WALL_HIGH + 0.02, (top) => top - 0.02), look.neonColour);
+  const open = openRuns(hole);
+  if (open.length) b.raw("paint", wallGeometry(hole, open, 0.03, 0), look.wall);
+  // Tee mat, cup, flag.
+  const [tx, tz] = hole.tee, aim = Math.atan2(hole.cup[0] - tx, hole.cup[1] - tz);
+  b.box("felt", [0.8, 0.02, 0.6], [tx, feltY(hole, tx, tz) + 0.012, tz], look.tee, [0, aim, 0]);
+  const [cx, cz] = hole.cup, cy = feltY(hole, cx, cz);
+  b.cyl("felt", CUP_R + 0.05, 0.01, [cx, cy + 0.02, cz], "#ffffff", { seg: 18 });
+  b.cyl("felt", CUP_R, 0.01, [cx, cy + 0.026, cz], "#0d1014", { seg: 18 });
+  b.cyl("paint", 0.025, 1.6, [cx, cy + 0.8, cz], "#ffffff", { seg: 6 });
+  b.box(glowing ? "glow" : "paint", [0.03, 0.36, 0.56], [cx, cy + 1.42, cz + 0.28], look.flag);
+  const [sx, sz, face] = ctx.sign(hole);
+  holeSign(b, number, sx, sz, face, look.flag, glowing, night);
+  // Blocks and posts, in the zone's style.
+  for (const { min, max } of hole.blocks ?? []) {
+    const x = (min[0] + max[0]) / 2, z = (min[1] + max[1]) / 2, w = max[0] - min[0], d = max[1] - min[1], y = feltY(hole, x, z);
+    b.box("paint", [w, 0.42, d], [x, y + 0.21, z], look.block);
+    if (hole.zone === "farm") for (const t of [-0.25, 0.25]) b.box("paint", w > d ? [0.04, 0.43, d + 0.01] : [w + 0.01, 0.43, 0.04], w > d ? [x + t * w, y + 0.21, z] : [x, y + 0.21, z + t * d], "#b8913a");
+  }
+  for (const { at, r } of hole.posts ?? []) {
+    const [x, z] = at, y = feltY(hole, x, z);
+    if (look.post === "egg") { b.ball("paint", r, [x, y + r * 1.25, z], "#f1e6c8", [1, 1.35, 1]); b.ball("paint", r * 0.25, [x + r * 0.7, y + r * 1.5, z + r * 0.4], "#9a7048"); }
+    else if (look.post === "rock" || look.post === "basalt") b.rock(r * 1.15, [x, y + r * 0.55, z], hole.zone === "space" ? "#7a6aa8" : look.post === "basalt" ? "#2b2522" : "#8d8f94", [1, 0.9, 1], [0, x, 0]);
+    else if (look.post === "hydrant") { b.cyl("paint", r, 0.5, [x, y + 0.25, z], "#e8402f", { seg: 12 }); b.ball("paint", r * 0.9, [x, y + 0.52, z], "#e8402f"); b.cyl("paint", r * 0.4, r * 2.6, [x, y + 0.32, z], "#c8cdd4", { seg: 8, rot: [0, 0, Math.PI / 2] }); }
+    else { b.cyl("paint", r, 0.5, [x, y + 0.25, z], "#ff5e57", { seg: 12 }); b.ball("paint", r * 0.75, [x, y + 0.56, z], "#ffffff"); }
+  }
+  // Water (over the felt for a pond, down in the gap for a jump), lava, a bridge.
+  for (const box of hole.water ?? []) {
+    const { min, max } = box, x = (min[0] + max[0]) / 2, z = (min[1] + max[1]) / 2, onTop = onFelt(hole, x, z);
+    b.box("water", [max[0] - min[0] - 0.04, 0.02, max[1] - min[1] - 0.04], [x, onTop ? FELT_TOP + 0.02 : 0.08, z], "#ffffff");
+    if (!onTop) b.pad(min[0], min[1], max[0], max[1], 0.05, "#1d6f8f");
+    b.cyl("paint", 0.25, 0.01, [min[0] + (max[0] - min[0]) * 0.3, (onTop ? FELT_TOP : 0.06) + 0.035, min[1] + (max[1] - min[1]) * 0.35], "#3f9a3a", { seg: 9 });
+  }
+  for (const { min, max } of hole.lava ?? []) {
+    const x = (min[0] + max[0]) / 2, z = (min[1] + max[1]) / 2;
+    b.box("glow", [max[0] - min[0] - 0.04, 0.02, max[1] - min[1] - 0.04], [x, FELT_TOP + 0.02, z], NEON.orange);
+    b.box("glow", [(max[0] - min[0]) * 0.5, 0.025, (max[1] - min[1]) * 0.4], [x - (max[0] - min[0]) * 0.1, FELT_TOP + 0.025, z], "#ffd23a");
+    for (let i = 0; i < 2; i++) b.rock(0.12, [min[0] + (max[0] - min[0]) * (0.25 + i * 0.5), FELT_TOP + 0.035, min[1] + (max[1] - min[1]) * (0.3 + i * 0.4)], "#6a3a24", [1.6, 0.3, 1.2]);
+  }
+  if (hole.bridge) {
+    const { min, max } = hole.bridge, n = Math.round((max[1] - min[1]) / 0.3), x = (min[0] + max[0]) / 2;
+    for (let i = 0; i < n; i++) {
+      const z = min[1] + ((i + 0.5) * (max[1] - min[1])) / n, y = feltY(hole, x, z), tilt = Math.atan2(feltY(hole, x, z + 0.1) - feltY(hole, x, z - 0.1), 0.2);
+      b.box("paint", [max[0] - min[0], 0.04, 0.26], [x, y + 0.005, z], i % 2 ? "#c98a52" : "#d49a62", [-tilt, 0, 0]);
+    }
+  }
+  // The windmill's tower (its sails are in the movers).
+  if (hole.windmill) {
+    const [x, z] = hole.windmill, y = feltY(hole, x, z);
+    b.cyl("paint", WINDMILL_TOWER, 2.7, [x, y + 1.35, z], "#f4efe6", { seg: 8, top: 0.78 });
+    b.cone("paint", WINDMILL_TOWER * 1.02, 1.1, [x, y + 3.25, z], "#ff5e57", 8);
+    for (const s of [1, -1]) b.box("paint", [0.76, 0.46, 0.2], [x, y + 0.23, z + s * (WINDMILL_TOWER - 0.02)], "#14181c");
+    b.box(lit(night), [0.42, 0.42, 0.05], [x, y + 1.6, z + WINDMILL_TOWER * 0.86], night ? WARM : "#bfe4ff");
+    b.box("paint", [0.3, 0.3, 0.3], [x, y + 1.95, z + WINDMILL_TOWER + 0.05], "#8f5a2e");
+  }
+  if (hole.loop) buildLoop(b, hole, night);
+  if (hole.tunnel) {
+    const [a, c] = hole.tunnel, log = hole.zone === "jungle";
+    const [outer, inner] = archGeometry(a, c, 1.15, FELT_TOP);
+    b.raw("paint", outer, log ? "#7a5230" : "#9aa0a6");
+    b.raw("paint", inner, log ? "#c9a06a" : "#6a6f78");
+    for (const p of [a, c]) b.ring("paint", 1.16, 0.08, [p[0], FELT_TOP, p[1]], log ? "#e0b884" : "#c98a52", [0, Math.PI / 2, 0], Math.PI);
+    if (log) for (let i = 0; i < 3; i++) b.blob(0.3, [a[0] + (c[0] - a[0]) * (0.25 + i * 0.25), FELT_TOP + 1.15, a[1] + (c[1] - a[1]) * (0.25 + i * 0.25) + 0.3], "#4fb446", [1.4, 0.5, 1]);
+  }
+  for (const jump of hole.jumps ?? []) {
+    // Warning posts at the lip and a striped kicker face.
+    const [lx, lz] = jump.lip, [dx, dz] = jump.dir, side = jump.half + 0.05, y = feltY(hole, lx - dx * 0.01, lz - dz * 0.01);
+    for (const s of [-1, 1]) for (let k = 0; k < 3; k++) b.box("paint", [0.16, 0.16, 0.16], [lx - dz * side * s - dx * 0.1, y + 0.1 + k * 0.17, lz + dx * side * s - dz * 0.1], k % 2 ? "#14161c" : "#ffcc33");
+    for (let k = 0; k < 3; k++) {
+      const back = 0.3 + k * 0.6, px = lx - dx * back, pz = lz - dz * back, py = feltY(hole, px, pz);
+      b.box("felt", [dz ? jump.half * 1.6 : 0.18, 0.01, dz ? 0.18 : jump.half * 1.6], [px, py + 0.012, pz], "#ffffff");
+    }
+  }
+  for (const pipe of hole.pipes ?? []) {
+    const space = hole.zone === "space";
+    for (const [p, glow] of [[pipe.from, true], [pipe.to, false]] as const) {
+      const y = feltY(hole, p[0], p[1]);
+      if (glow) b.cyl("felt", PIPE_R, 0.01, [p[0], y + 0.012, p[1]], "#05060a", { seg: 16 });
+      if (space) { b.ring("glow", PIPE_R + 0.06, 0.035, [p[0], y + 0.03, p[1]], glow ? NEON.pink : NEON.cyan, [Math.PI / 2, 0, 0]); b.ring("glow", PIPE_R + 0.2, 0.025, [p[0], y + 0.03, p[1]], NEON.cyan, [Math.PI / 2, 0, 0]); }
+      else if (glow) b.ring("paint", PIPE_R + 0.05, 0.05, [p[0], y + 0.02, p[1]], "#3a2f2a", [Math.PI / 2, 0, 0]);
+    }
+  }
+  for (const mover of hole.movers ?? []) {
+    if (mover.kind === "slider") {
+      // A booth at each end of the gate's run.
+      const z = (mover.box.min[1] + mover.box.max[1]) / 2, xs = hole.outline.map((p) => p[0]), y = feltY(hole, (Math.min(...xs) + Math.max(...xs)) / 2, z);
+      for (const x of [Math.min(...xs) - 0.35, Math.max(...xs) + 0.35]) { b.box("paint", [0.5, 0.9, 0.7], [x, y + 0.45, z], "#ffcc33"); b.box("paint", [0.54, 0.12, 0.74], [x, y + 0.95, z], "#14161c"); }
+    } else {
+      // A frame of two trunks and a branch to hang the coconut from.
+      const [x, z] = mover.at, top = feltY(hole, x, z) + 0.26 + mover.len, w = 1.6;
+      for (const s of [-1, 1]) b.cyl("paint", 0.14, top + 0.2, mover.axis === "z" ? [x, (top + 0.2) / 2, z + s * w] : [x + s * w, (top + 0.2) / 2, z], "#7a5230", { seg: 7 });
+      b.cyl("paint", 0.12, w * 2 + 0.4, [x, top, z], "#7a5230", { seg: 7, rot: mover.axis === "z" ? [Math.PI / 2, 0, 0] : [0, 0, Math.PI / 2] });
+      for (const s of [-1, 1]) b.blob(0.6, mover.axis === "z" ? [x, top + 0.4, z + s * w] : [x + s * w, top + 0.4, z], "#3c9a3c", [1.2, 0.8, 1.2]);
+    }
+  }
+}
+
+const lit = (night: boolean) => (night ? "glow" : "paint") as "glow" | "paint";
+
+/** Two glowing rails round the loop-the-loop, just outside the ball's path, with ties and a frame. */
+function buildLoop(b: Baker, hole: GolfHole, night: boolean) {
+  const [lx, lz] = hole.loop!, base = feltY(hole, lx, lz) + BALL_R, R = LOOP_R + BALL_R + 0.03;
+  const point = (u: number, side: number) => { const a = u * Math.PI * 2; return new Vector3(lx + loopSide(u) + side, base + LOOP_R - R * Math.cos(a), lz - R * Math.sin(a)); };
+  for (const [side, colour] of [[-0.11, NEON.pink], [0.11, NEON.cyan]] as const) {
+    b.raw(night ? "glow" : "paint", new TubeGeometry(new CatmullRomCurve3(Array.from({ length: 33 }, (_, i) => point(-0.06 + (1.12 * i) / 32, side))), 64, 0.035, 5, false), colour);
+  }
+  for (let i = 0; i < 16; i++) { const u = 0.05 + (0.9 * i) / 15, p = point(u, 0); b.box("paint", [0.3, 0.04, 0.06], [p.x, p.y, p.z], "#2a2f45", [-u * Math.PI * 2, 0, 0]); }
+  for (const s of [-1, 1]) b.box("paint", [0.1, base + LOOP_R, 0.1], [lx + s * 0.5, (base + LOOP_R) / 2, lz], "#2a2f45");
+  b.box("paint", [1.1, 0.1, 0.12], [lx, base + LOOP_R, lz], "#2a2f45");
+}
+
+/* ───────── Where things can stand ───────── */
+function distanceToSegment(x: number, z: number, a: Vec2, b: Vec2) {
+  const dx = b[0] - a[0], dz = b[1] - a[1], len2 = dx * dx + dz * dz || 1;
+  const t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / len2));
+  return Math.hypot(x - a[0] - dx * t, z - a[1] - dz * t);
+}
+function distanceToFelt(holes: readonly GolfHole[], x: number, z: number) {
+  let best = Infinity;
+  for (const hole of holes) for (const shape of feltShapes(hole)) {
+    if (insideOutline(shape, x, z)) return 0;
+    shape.forEach((a, i) => { best = Math.min(best, distanceToSegment(x, z, a, shape[(i + 1) % shape.length])); });
+  }
+  return best;
+}
+/** Hash noise in 0..1, the same every time for the same spot. */
+const noise = (x: number, z: number, k = 0) => { const s = Math.sin(x * 12.9898 + z * 78.233 + k * 37.719) * 43758.5453; return s - Math.floor(s); };
+
+/* ───────── The whole course ───────── */
+type Built = { zones: { key: DecorKey; looks: ReturnType<Baker["build"]> }[]; scatter: Scatter };
+
+function buildCourse(level: GolfLevel, night: boolean): Built {
+  const plot = PLOTS[level], holes = holesAt(level), glowLevel = level === 4;
+  const keys: DecorKey[] = ["entrance", "farm", "city", "pirate", "jungle", "space", "volcano"];
+  const bakers = Object.fromEntries(keys.map((key) => [key, new Baker()])) as Record<DecorKey, Baker>;
+  const scatter = new Scatter();
+  const claimed: Box2[] = [];
+  // The explorer's walks: in through the gate, then from each cup to the next tee.
+  const walks: [Vec2, Vec2][] = holes.map((hole, i) => [i === 0 ? GOLF_START : holes[i - 1].cup, hole.tee]);
+  const inPlot = (x: number, z: number, margin = 0) => x >= plot.min[0] + margin && x <= plot.max[0] - margin && z >= plot.min[1] + margin && z <= plot.max[1] - margin;
+  const ctx: Ctx = {
+    level, night, inPlot,
+    claim: (box) => { claimed.push(box); },
+    free: (x, z, r, tall = false) =>
+      inPlot(x, z, r + 0.5) && distanceToFelt(holes, x, z) > r + 0.45 &&
+      !claimed.some((box) => inBox({ min: [box.min[0] - r, box.min[1] - r], max: [box.max[0] + r, box.max[1] + r] }, x, z)) &&
+      !(tall && walks.some(([a, c]) => distanceToSegment(x, z, a, c) < r + 0.5)),
+  };
+
+  // Ground: the plot's lawn, each zone's ground over it.
+  bakers.entrance.pad(plot.min[0], plot.min[1], plot.max[0], plot.max[1], 0.03, glowLevel && night ? "#3a6a3a" : "#74c95a");
+  for (const { zone, box, colour } of ZONE_GROUND) {
+    const x0 = Math.max(box.min[0], plot.min[0]), z0 = Math.max(box.min[1], plot.min[1]), x1 = Math.min(box.max[0], plot.max[0]), z1 = Math.min(box.max[1], plot.max[1]);
+    bakers[zone].pad(x0 + 0.05, z0 + 0.05, x1 - 0.05, z1 - 0.05, 0.045, colour);
+  }
+
+  // The holes, numbered in playing order at this level.
+  const signSpot = (hole: GolfHole): [number, number, number] => {
+    const [tx, tz] = hole.tee, aim = Math.atan2(hole.cup[0] - tx, hole.cup[1] - tz), ax = Math.sin(aim), az = Math.cos(aim);
+    for (const [side, back] of [[1.45, 0.3], [-1.45, 0.3], [1.9, -0.6], [-1.9, -0.6], [0, -1.6]] as const) {
+      const x = tx + az * side - ax * back, z = tz - ax * side - az * back;
+      if (distanceToFelt(holes, x, z) > 0.35 && inPlot(x, z, 0.4)) { claimed.push({ min: [x - 0.5, z - 0.3], max: [x + 0.5, z + 0.3] }); return [x, z, aim + Math.PI]; }
+    }
+    return [tx + az * 1.45, tz - ax * 1.45, aim + Math.PI];
+  };
+  holes.forEach((hole) => buildHole(bakers[hole.zone ?? "farm"], hole, COURSE_INDEX.get(hole) ?? 0, holes.indexOf(hole) + 1, { night, sign: signSpot }));
+
+  // Each zone's scenery (big pieces first, so planting can keep clear of them).
+  for (const key of keys) if (ZONE_OPENS[key] <= level) ZONES[key](bakers[key], scatter, ctx);
+
+  // The fence, with a gap for the gate.
+  const fence = glowLevel ? "#2a2f45" : "#f4efe6";
+  const posts = (x0: number, z0: number, x1: number, z1: number) => {
+    const n = Math.max(1, Math.round(Math.hypot(x1 - x0, z1 - z0) / 2.4));
+    for (let i = 0; i <= n; i++) scatter.add("post", [x0 + ((x1 - x0) * i) / n, 0.5, z0 + ((z1 - z0) * i) / n], [0.14, 1.0, 0.14], [0, 0, 0], fence);
+    for (const y of [0.78, 0.4]) bakers.entrance.box("paint", [Math.abs(x1 - x0) + 0.07, 0.08, Math.abs(z1 - z0) + 0.07], [(x0 + x1) / 2, y, (z0 + z1) / 2], fence);
+  };
+  posts(plot.min[0], plot.min[1], plot.max[0], plot.min[1]);
+  posts(plot.min[0], plot.min[1], plot.min[0], plot.max[1]);
+  posts(plot.max[0], plot.min[1], plot.max[0], plot.max[1]);
+  posts(plot.min[0], plot.max[1], -2.4, plot.max[1]);
+  posts(2.4, plot.max[1], plot.max[0], plot.max[1]);
+
+  // Planting in the spare ground of each zone.
+  for (const { zone, box } of ZONE_GROUND) {
+    for (let x = box.min[0] + 1.2; x < box.max[0]; x += 2.3) for (let z = box.min[1] + 1.2; z < box.max[1]; z += 2.3) {
+      const px = x + (noise(x, z) - 0.5) * 1.4, pz = z + (noise(x, z, 1) - 0.5) * 1.4;
+      if (!inBox(box, px, pz) || !ctx.free(px, pz, 1.0, true)) continue;
+      plant(scatter, zone, px, pz, noise(px, pz, 2));
+    }
+  }
+  // Bulbs strung round the fence after dark (always at Glow Golf).
+  if (night || glowLevel) {
+    const colours = glowLevel ? [NEON.cyan, NEON.pink, NEON.sun, NEON.lime] : [WARM];
+    let k = 0;
+    for (let x = plot.min[0] + 0.6; x < plot.max[0]; x += 1.2) if (Math.abs(x) > 2.6) scatter.add("bulb", [x, 1.12, plot.max[1]], [0.07, 0.07, 0.07], [0, 0, 0], colours[k++ % colours.length]);
+  }
+  return { zones: keys.map((key) => ({ key, looks: bakers[key].build() })), scatter };
+}
+const COURSE_INDEX = new Map<GolfHole, number>(holesAt(4).map((hole, i) => [hole, i]));
+
+export function BigMiniGolf({ level, night }: PlayModelProps) {
+  const built = useMemo(() => buildCourse(level, night), [level, night]);
+  useEffect(() => () => built.zones.forEach(({ looks }) => Object.values(looks).forEach((g) => g?.dispose())), [built]);
+  const holes = useMemo(() => holesAt(level), [level]);
+  return (
+    <group>
+      {built.zones.map(({ key, looks }) => <BakedLooks key={key} looks={looks} night={night} />)}
+      {[...built.scatter.items].map(([kind, items]) => <Instances key={kind} kind={kind as Kind} items={items} shadows={kind !== "post"} />)}
+      <Movers holes={holes} glow={level === 4} night={night} />
+    </group>
+  );
+}
+
+/* ───────── Light parts other places borrow (Bowling) ───────── */
+/** A plain box: 12 triangles, for posts, rails and small trim. */
 export function Box({ size, pos, color, glow = 0, rot }: { size: V3; pos: V3; color: string; glow?: number; rot?: V3 }) {
   return <mesh position={pos} rotation={rot} castShadow receiveShadow><boxGeometry args={size} /><Mat color={color} glow={glow} /></mesh>;
 }
@@ -133,255 +403,4 @@ export function BulbString({ from, to, n, sag, colours, night, r = 0.06 }: { fro
     const t = (i + 0.5) / n;
     return <Bead key={i} pos={[from[0] + (to[0] - from[0]) * t, from[1] + (to[1] - from[1]) * t - Math.sin(t * Math.PI) * sag, from[2] + (to[2] - from[2]) * t]} r={r} color={colours[i % colours.length]} glow={night ? 3 : 0.6} />;
   })}</group>;
-}
-
-/** A chunky low-poly tree. */
-function Tree({ pos, s = 1, night }: { pos: V3; s?: number; night: boolean }) {
-  return (
-    <group position={pos} scale={s}>
-      <mesh position={[0, 0.9, 0]} castShadow><cylinderGeometry args={[0.13, 0.18, 1.8, 7]} /><Mat color="#7a5230" /></mesh>
-      <mesh position={[0, 2.25, 0]} castShadow><icosahedronGeometry args={[0.95, 1]} /><meshStandardMaterial color={night ? "#3f8a3c" : "#4fa64a"} roughness={0.8} flatShading /></mesh>
-      <mesh position={[0.45, 2.7, 0.2]} castShadow><icosahedronGeometry args={[0.6, 1]} /><meshStandardMaterial color={night ? "#4a9a45" : "#5cb855"} roughness={0.8} flatShading /></mesh>
-    </group>
-  );
-}
-
-function Rock({ pos, s }: { pos: V3; s: number }) {
-  return <mesh position={pos} scale={[s * 1.3, s * 0.7, s]} castShadow receiveShadow><icosahedronGeometry args={[1, 0]} /><meshStandardMaterial color="#9aa0a6" roughness={0.9} flatShading /></mesh>;
-}
-
-/** A low fence round the plot with a gap at the front for the gate. */
-function Fence({ w, d, gate, colour }: { w: number; d: number; gate: number; colour: string }) {
-  const h = 0.9, posts: V3[] = [];
-  for (let x = -w / 2; x <= w / 2 + 1e-6; x += w / 13) { posts.push([x, h / 2, -d / 2]); if (Math.abs(x) > gate / 2) posts.push([x, h / 2, d / 2]); }
-  for (let z = -d / 2 + d / 12; z < d / 2 - 1e-6; z += d / 12) posts.push([-w / 2, h / 2, z], [w / 2, h / 2, z]);
-  const side = (w - gate) / 2;
-  return (
-    <group>
-      {posts.map((p, i) => <Box key={i} size={[0.14, h + 0.15, 0.14]} pos={p} color={colour} />)}
-      {[h * 0.85, h * 0.45].map((y) => <group key={y}>
-        <Box size={[w, 0.09, 0.07]} pos={[0, y, -d / 2]} color={colour} />
-        {[-1, 1].map((s) => <group key={s}>
-          <Box size={[0.07, 0.09, d]} pos={[(s * w) / 2, y, 0]} color={colour} />
-          <Box size={[side, 0.09, 0.07]} pos={[s * (w / 2 - side / 2), y, d / 2]} color={colour} />
-        </group>)}
-      </group>)}
-    </group>
-  );
-}
-
-/* ───────── Pieces ───────── */
-/** A chunky seven-segment number on a little sign, so kids can see which hole is which. */
-const DIGITS: Record<number, string> = { 1: "bc", 2: "abged", 3: "abgcd", 4: "fgbc", 5: "afgcd", 6: "afgedc", 7: "abc", 8: "abcdefg", 9: "abcfgd" };
-const ACROSS: V3 = [0.34, 0.08, 0.04], UPRIGHT: V3 = [0.08, 0.34, 0.04];
-const SEGMENTS: Record<string, [V3, V3]> = {
-  a: [ACROSS, [0, 0.36, 0]], g: [ACROSS, [0, 0, 0]], d: [ACROSS, [0, -0.36, 0]],
-  f: [UPRIGHT, [-0.17, 0.18, 0]], b: [UPRIGHT, [0.17, 0.18, 0]], e: [UPRIGHT, [-0.17, -0.18, 0]], c: [UPRIGHT, [0.17, -0.18, 0]],
-};
-function HoleSign({ n, pos, rot, colour, night, neon }: { n: number; pos: V3; rot: number; colour: string; night: boolean; neon: string | null }) {
-  return (
-    <group position={pos} rotation={[0, rot, 0]}>
-      <Box size={[0.12, 1.3, 0.12]} pos={[0, 0.65, 0]} color={neon ? "#2a2f45" : TIMBER_DARK} />
-      <Block size={[0.78, 1.0, 0.1]} pos={[0, 1.55, 0]} color={colour} r={0.08} glow={neon && night ? 0.5 : 0} />
-      <group position={[0, 1.55, 0.07]}>{DIGITS[n].split("").map((k) => <Box key={k} size={SEGMENTS[k][0]} pos={SEGMENTS[k][1]} color="#ffffff" glow={neon ? (night ? 2 : 0.6) : 0} />)}</group>
-    </group>
-  );
-}
-
-function Flag({ at, y, colour, neon, night }: { at: Vec2; y: number; colour: string; neon: boolean; night: boolean }) {
-  return (
-    <group position={[at[0], y, at[1]]}>
-      <mesh position={[0, 0.003, 0]} rotation={[-Math.PI / 2, 0, 0]}><circleGeometry args={[CUP_R, 20]} /><Mat color="#0d1014" /></mesh>
-      <mesh position={[0, 0.006, 0]} rotation={[-Math.PI / 2, 0, 0]}><ringGeometry args={[CUP_R, CUP_R + 0.05, 20]} /><Mat color="#ffffff" glow={neon ? (night ? 2 : 0.5) : 0} /></mesh>
-      <mesh position={[0, 0.8, 0]}><cylinderGeometry args={[0.025, 0.025, 1.6, 6]} /><Mat color="#ffffff" /></mesh>
-      <Box size={[0.03, 0.36, 0.56]} pos={[0, 1.42, 0.28]} color={colour} glow={neon ? (night ? 2 : 0.7) : 0} />
-    </group>
-  );
-}
-
-/** The windmill straddling hole 6: a tower over the door, with sails that turn in time with the physics. */
-function Windmill({ hole, neon, night }: { hole: GolfHole; neon: string | null; night: boolean }) {
-  const sails = useRef<Group>(null);
-  useFrame(({ clock }) => { if (sails.current) sails.current.rotation.z = windmillAngle(clock.elapsedTime); });
-  const [x, z] = hole.windmill!, base = feltY(hole, x, z);
-  return (
-    <group position={[x, base, z]}>
-      <mesh position={[0, 1.35, 0]} castShadow><cylinderGeometry args={[WINDMILL_TOWER * 0.78, WINDMILL_TOWER, 2.7, 8]} /><Mat color={neon ? "#2a2f45" : "#f4efe6"} /></mesh>
-      <mesh position={[0, 3.15, 0]} castShadow><coneGeometry args={[WINDMILL_TOWER * 1.02, 1.1, 8]} /><Mat color={neon ? NEON.pink : "#ff5e57"} glow={neon && night ? 0.8 : 0} /></mesh>
-      <Block size={[0.76, 0.46, 0.2]} pos={[0, 0.23, WINDMILL_TOWER - 0.02]} color="#14181c" r={0.04} />
-      <Block size={[0.76, 0.46, 0.2]} pos={[0, 0.23, -WINDMILL_TOWER + 0.02]} color="#14181c" r={0.04} />
-      <Glow size={[0.42, 0.42, 0.05]} pos={[0, 1.6, WINDMILL_TOWER * 0.86]} color={night ? WARM : "#bfe4ff"} night={night} />
-      <Block size={[0.3, 0.3, 0.3]} pos={[0, 1.95, WINDMILL_TOWER + 0.05]} color={TIMBER_DARK} r={0.06} />
-      <Live position={[0, 1.95, WINDMILL_TOWER + 0.14]}>
-        <group ref={sails}>
-          <Rigid>{[0, 1, 2, 3].map((i) => <group key={i} rotation={[0, 0, (i * Math.PI) / 2]}>
-            <Block size={[0.44, 1.55, 0.05]} pos={[0, -1.05, 0]} color={neon ? NEONS[i] : "#f4efe6"} r={0.02} glow={neon ? (night ? 1.6 : 0.5) : 0} />
-            <Box size={[0.08, 1.85, 0.08]} pos={[-0.2, -0.95, 0.04]} color={TIMBER_DARK} />
-          </group>)}</Rigid>
-        </group>
-      </Live>
-    </group>
-  );
-}
-
-/** Two rails round a loop-the-loop, sitting just outside the ball's path, with ties between them. */
-function LoopTrack({ hole, night }: { hole: GolfHole; night: boolean }) {
-  const [lx, lz] = hole.loop!, base = feltY(hole, lx, lz) + BALL_R;
-  const { rails, ties } = useMemo(() => {
-    const R = LOOP_R + BALL_R + 0.03;
-    const point = (u: number, side: number) => {
-      const a = u * Math.PI * 2;
-      return new Vector3(lx + loopSide(u) + side, base + LOOP_R - R * Math.cos(a), lz - R * Math.sin(a));
-    };
-    const rail = (side: number) => new TubeGeometry(new CatmullRomCurve3(Array.from({ length: 41 }, (_, i) => point(-0.06 + (1.12 * i) / 40, side))), 80, 0.035, 6, false);
-    const tieList = Array.from({ length: 22 }, (_, i) => { const u = 0.04 + (0.92 * i) / 21; return { at: point(u, 0), a: u * Math.PI * 2 }; });
-    return { rails: [rail(-0.11), rail(0.11)], ties: tieList };
-  }, [lx, lz, base]);
-  return (
-    <group>
-      {rails.map((g, i) => <mesh key={i} geometry={g} castShadow><Mat color={i ? NEON.cyan : NEON.pink} glow={night ? 2 : 0.7} metal={0.3} rough={0.3} /></mesh>)}
-      {ties.map(({ at, a }, i) => <Box key={i} size={[0.3, 0.04, 0.06]} pos={[at.x, at.y, at.z]} rot={[-a, 0, 0]} color="#2a2f45" />)}
-      {[-1, 1].map((s) => <Box key={s} size={[0.1, base + LOOP_R, 0.1]} pos={[lx + s * 0.5, (base + LOOP_R) / 2, lz]} color="#2a2f45" />)}
-      <Box size={[1.1, 0.1, 0.12]} pos={[lx, base + LOOP_R, lz]} color="#2a2f45" />
-    </group>
-  );
-}
-
-/** A tunnel arched over the felt between two points, with glowing rings at Glow Golf. */
-function Tunnel({ hole, neon, night }: { hole: GolfHole; neon: string | null; night: boolean }) {
-  const [[ax, az], [bx, bz]] = hole.tunnel!;
-  const len = Math.hypot(bx - ax, bz - az), yaw = Math.atan2(bz - az, bx - ax), r = 1.25;
-  return (
-    <group position={[(ax + bx) / 2, FELT_TOP, (az + bz) / 2]} rotation={[0, -yaw, 0]}>
-      <mesh rotation={[0, 0, Math.PI / 2]} castShadow><cylinderGeometry args={[r, r, len, 20, 1, true, 0, Math.PI]} /><meshStandardMaterial color={neon ? "#2a2347" : "#9aa0a6"} roughness={0.8} side={DoubleSide} /></mesh>
-      {[-1, 1].map((s) => <mesh key={s} position={[(s * len) / 2, 0, 0]} rotation={[0, Math.PI / 2, 0]}><torusGeometry args={[r + 0.06, 0.1, 6, 20, Math.PI]} /><Mat color={neon ?? "#c98a52"} glow={neon ? (night ? 2.4 : 0.8) : 0} /></mesh>)}
-      {[-0.25, 0.25].map((s) => <mesh key={`m${s}`} position={[s * len, 0, 0]} rotation={[0, Math.PI / 2, 0]}><torusGeometry args={[r + 0.03, 0.05, 6, 20, Math.PI]} /><Mat color={NEON.pink} glow={neon ? (night ? 2 : 0.6) : 0} /></mesh>)}
-    </group>
-  );
-}
-
-function Bridge({ hole }: { hole: GolfHole }) {
-  const { min, max } = hole.bridge!;
-  const n = Math.round((max[1] - min[1]) / 0.3), cx = (min[0] + max[0]) / 2;
-  return (
-    <group>
-      {Array.from({ length: n }, (_, i) => {
-        const z = min[1] + ((i + 0.5) * (max[1] - min[1])) / n;
-        const y = feltY(hole, cx, z), tilt = Math.atan2(feltY(hole, cx, z + 0.1) - feltY(hole, cx, z - 0.1), 0.2);
-        return <Box key={i} size={[max[0] - min[0], 0.04, 0.26]} pos={[cx, y + 0.005, z]} rot={[tilt, 0, 0]} color={i % 2 ? TIMBER : "#d49a62"} />;
-      })}
-    </group>
-  );
-}
-
-/** One hole: felt, walls, tee mat, cup and flag, its number, and whatever is on it. */
-function HoleModel({ hole, index, level, night }: { hole: GolfHole; index: number; level: CatalogueProps["level"]; night: boolean }) {
-  const look = holeLook(index, level);
-  const geometry = useMemo(() => {
-    const runs = holeWallRuns(hole);
-    return {
-      felt: feltGeometry(hole),
-      walls: wallGeometry(hole, runs, WALL_HALF, WALL_HIGH),
-      neon: look.neon ? wallGeometry(hole, runs, 0.035, WALL_HIGH + 0.02, (top) => top - 0.02) : null,
-    };
-  }, [hole, look.neon]);
-  const [tx, tz] = hole.tee, teeY = feltY(hole, tx, tz);
-  const signSide = hole.outline.some(([x]) => x < tx - 1.4) ? 1 : -1;
-  return (
-    <group>
-      <mesh geometry={geometry.felt} receiveShadow><Mat color={look.felt} rough={0.95} /></mesh>
-      <mesh geometry={geometry.walls} castShadow receiveShadow><Mat color={look.wall} rough={0.7} /></mesh>
-      {geometry.neon && look.neon ? <mesh geometry={geometry.neon}><Mat color={look.neon} glow={night ? 2.6 : 0.9} /></mesh> : null}
-      <Box size={[0.8, 0.02, 0.6]} pos={[tx, teeY + 0.005, tz]} color={look.neon ? "#14182a" : "#1e6b34"} />
-      <Flag at={hole.cup} y={feltY(hole, hole.cup[0], hole.cup[1])} colour={look.flag} neon={Boolean(look.neon)} night={night} />
-      <HoleSign n={index + 1} pos={[tx + signSide * 1.45, 0, tz + 0.4]} rot={0} colour={look.flag} night={night} neon={look.neon} />
-      {(hole.blocks ?? []).map(({ min, max }, i) => <Block key={`b${i}`} size={[max[0] - min[0], 0.42, max[1] - min[1]]} pos={[(min[0] + max[0]) / 2, feltY(hole, (min[0] + max[0]) / 2, (min[1] + max[1]) / 2) + 0.2, (min[1] + max[1]) / 2]} color={look.neon ?? ["#ff9f45", "#4c8dff"][i % 2]} r={0.08} glow={look.neon ? (night ? 1.2 : 0.4) : 0} />)}
-      {(hole.posts ?? []).map(({ at, r }, i) => <group key={`p${i}`} position={[at[0], feltY(hole, at[0], at[1]), at[1]]}>
-        <mesh position={[0, 0.25, 0]} castShadow><cylinderGeometry args={[r, r, 0.5, 14]} /><Mat color={look.neon ?? "#ff5e57"} glow={look.neon ? (night ? 1.4 : 0.4) : 0} /></mesh>
-        <Bead pos={[0, 0.56, 0]} r={r * 0.75} color="#ffffff" />
-      </group>)}
-      {(hole.water ?? []).map(({ min, max }, i) => <WaterSheet key={`w${i}`} size={[max[0] - min[0] - 0.05, max[1] - min[1] - 0.05]} pos={[(min[0] + max[0]) / 2, FELT_TOP + 0.02, (min[1] + max[1]) / 2]} night={night} />)}
-      {(hole.water ?? []).map(({ min, max }, i) => <mesh key={`l${i}`} position={[min[0] + (max[0] - min[0]) * 0.3, FELT_TOP + 0.03, min[1] + (max[1] - min[1]) * (0.3 + 0.4 * i)]} rotation={[-Math.PI / 2, 0, 0]}><circleGeometry args={[0.28, 10, 0.4, Math.PI * 1.75]} /><Mat color="#3f9a3a" /></mesh>)}
-      {hole.bridge ? <Bridge hole={hole} /> : null}
-      {hole.loop ? <LoopTrack hole={hole} night={night} /> : null}
-      {hole.tunnel ? <Tunnel hole={hole} neon={look.neon} night={night} /> : null}
-    </group>
-  );
-}
-
-/** The front gate: two posts and a beam with a giant golf ball and flag. */
-function Gate({ level, night }: CatalogueProps) {
-  const glow = level === 4, colour = glow ? NEON.pink : level >= 3 ? "#ff5e57" : "#22c3b3";
-  return (
-    <group position={[0, 0, GOLF_PLOT[1] / 2 - 0.1]}>
-      {[-1.3, 1.3].map((x) => <Block key={x} size={[0.36, 3.0, 0.36]} pos={[x, 1.5, 0]} color={glow ? "#2a2f45" : "#f4efe6"} r={0.08} />)}
-      <Block size={[3.4, 0.6, 0.4]} pos={[0, 3.1, 0]} color={colour} r={0.12} glow={glow && night ? 0.9 : 0} />
-      <Ball pos={[-0.5, 3.85, 0]} r={0.5} color="#ffffff" glow={glow ? (night ? 0.6 : 0.15) : 0} />
-      <mesh position={[0.45, 4.0, 0]}><cylinderGeometry args={[0.04, 0.04, 1.2, 6]} /><Mat color="#ffffff" /></mesh>
-      <Block size={[0.04, 0.34, 0.5]} pos={[0.45, 4.42, 0.25]} color={glow ? NEON.cyan : "#ffcc33"} r={0.02} glow={glow ? (night ? 2 : 0.6) : 0} />
-    </group>
-  );
-}
-
-/** A little clubhouse with a putter window and a striped awning (Level 2 up); a putter stand at Level 1. */
-function Clubhouse({ level, night }: CatalogueProps) {
-  const glow = level === 4;
-  if (level === 1) return (
-    <group position={[12.4, 0, 11.4]}>
-      <Block size={[1.2, 0.8, 0.5]} pos={[0, 0.4, 0]} color={TIMBER} r={0.05} />
-      {[-0.4, -0.2, 0, 0.2, 0.4].map((x, i) => <group key={x}><mesh position={[x, 1.15, 0]} rotation={[0, 0, 0.08]}><cylinderGeometry args={[0.02, 0.02, 0.8, 5]} /><Mat color="#c8cdd4" metal={0.5} /></mesh><Block size={[0.16, 0.06, 0.05]} pos={[x + 0.04, 0.78, 0.05]} color={FLAGS[i]} r={0.02} /></group>)}
-      <mesh position={[0.9, 0.3, 0.3]}><cylinderGeometry args={[0.25, 0.2, 0.6, 12]} /><Mat color="#4c8dff" /></mesh>
-      {[0, 1, 2].map((i) => <Bead key={i} pos={[0.85 + (i - 1) * 0.1, 0.65, 0.3 + (i % 2) * 0.06]} r={0.07} color="#ffffff" />)}
-    </group>
-  );
-  const body = glow ? "#22202e" : "#fff6e6", accent = glow ? NEON.cyan : level === 3 ? "#ff5e57" : "#22c3b3";
-  return (
-    <group position={[13.2, 0, 10.6]}>
-      <Block size={[4.6, 0.2, 3.6]} pos={[0, 0.1, 0]} color="#a7a39a" r={0.04} />
-      <Block size={[4.2, 2.6, 3.0]} pos={[0, 1.5, -0.2]} color={body} r={0.1} />
-      <Block size={[4.6, 0.3, 3.5]} pos={[0, 2.95, -0.1]} color={glow ? NEON.pink : TIMBER_DARK} r={0.08} glow={glow && night ? 0.9 : 0} />
-      <Block size={[2.6, 1.0, 0.08]} pos={[-0.4, 1.6, 1.32]} color={night ? "#ffe0a0" : "#bfe4ff"} r={0.04} glow={night ? 0.8 : 0.1} />
-      <Block size={[2.8, 0.12, 0.5]} pos={[-0.4, 1.05, 1.5]} color={TIMBER} r={0.04} />
-      {Array.from({ length: 6 }, (_, i) => <Block key={i} size={[0.5, 0.06, 0.8]} pos={[-1.65 + i * 0.5, 2.35, 1.6]} rot={[0.35, 0, 0]} color={i % 2 ? "#ffffff" : accent} r={0.02} />)}
-      <Block size={[0.9, 1.9, 0.08]} pos={[1.5, 1.15, 1.32]} color={glow ? "#3a2f58" : "#8f5a32"} r={0.04} />
-      <Ball pos={[0, 3.7, 0.4]} r={0.55} color="#ffffff" glow={glow ? (night ? 0.6 : 0.15) : 0} />
-    </group>
-  );
-}
-
-function Lamp({ pos, colour, night }: { pos: V3; colour: string; night: boolean }) {
-  return (
-    <group position={pos}>
-      <mesh position={[0, 1.2, 0]}><cylinderGeometry args={[0.06, 0.08, 2.4, 8]} /><Mat color="#2b313b" /></mesh>
-      <Glow size={[0.22, 0.22, 0.22]} pos={[0, 2.5, 0]} color={colour} night={night} round />
-    </group>
-  );
-}
-
-export function BigMiniGolf({ level, night }: CatalogueProps) {
-  const [w, d] = GOLF_PLOT, glow = level === 4, count = HOLES_AT_LEVEL[level];
-  const holes = COURSE.slice(0, count);
-  const lampColour = glow ? NEON.cyan : WARM;
-  return (
-    <group>
-      <Baked level={level} night={night}>
-        <Lawn w={w} d={d} color={glow ? "#2f4a3a" : "#74c95a"} />
-        <Fence w={w} d={d} gate={2.6} colour={glow ? "#2a2f45" : "#f4efe6"} />
-        <Block size={[22, 0.06, 1.2]} pos={[0, 0.07, d / 2 - 0.7]} color={glow ? "#3b3f52" : "#e3d7c3"} r={0.02} rough={0.95} />
-        {holes.map((hole, i) => <HoleModel key={i} hole={hole} index={i} level={level} night={night} />)}
-        <Gate level={level} night={night} />
-        <Clubhouse level={level} night={night} />
-        {/* Trees round the edge; more garden where later levels put holes. */}
-        {([[-15, 12.6], [15.2, 6.2], [-15.2, 4.5], [15, -12.8], [-15.2, -13.2], [6.2, 12.8]] as const).map(([x, z], i) => <Tree key={i} pos={[x, 0, z]} s={1 + (i % 3) * 0.12} night={night} />)}
-        {level <= 2 ? ([[-4, -4], [2.5, -7], [-10, -6], [-6.5, -11.5], [5, -12]] as const).map(([x, z], i) => <Tree key={`g${i}`} pos={[x, 0, z]} s={1.2} night={night} />) : null}
-        {level <= 3 ? ([[-10, -8], [-13.5, -10], [-1, -12.8], [-8.5, -1.5]] as const).map(([x, z], i) => <Rock key={`r${i}`} pos={[x, 0.2, z]} s={0.55 - (i % 2) * 0.12} />) : null}
-        {level === 1 ? <Lawn w={12} d={10} pos={[2, 0, -6]} color="#8bd16f" /> : null}
-        {([[-5, 13.3], [5, 13.3], [-11, 1.8], [0.9, 1.8], [11, 1.8], [-1, -12.8], [10, -12.2]] as const).slice(0, level === 1 ? 2 : 7).map(([x, z], i) => <Lamp key={`lamp${i}`} pos={[x, 0, z]} colour={lampColour} night={night} />)}
-        {glow ? <Lighthouse pos={[14.6, 0, -12.2]} night={night} /> : null}
-        {holes.map((hole, i) => hole.windmill ? <Windmill key={`m${i}`} hole={hole} neon={holeLook(i, level).neon} night={night} /> : null)}
-      </Baked>
-      {glow || night ? <Rigid><BulbString from={[-12, 2.8, d / 2 - 0.1]} to={[12, 2.8, d / 2 - 0.1]} n={22} sag={0.5} colours={glow ? NEONS : [WARM]} night={night} /></Rigid> : null}
-      <GroundGlow r={14} color={glow ? NEON.cyan : WARM} night={night} />
-    </group>
-  );
 }
