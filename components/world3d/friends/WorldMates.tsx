@@ -5,7 +5,7 @@ import { Html } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
 import { useRef } from "react";
 import * as THREE from "three";
-import { DEFAULT_OUTFIT } from "@/components/avatar/StudentAvatar";
+import { DEFAULT_OUTFIT } from "@/lib/avatar/outfit";
 import { ExplorerAvatar } from "@/components/world3d/ExplorerAvatar";
 import type { ExplorerPose, WorldMate } from "@/lib/world-together";
 import { WORLD_AVATAR_SCALE, WORLD_AVATAR_SCALE_OFFSET } from "@/lib/world3d/world-scale";

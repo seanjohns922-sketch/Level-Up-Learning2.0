@@ -1,14 +1,15 @@
 "use client";
 
-import { realmOutfit } from "@/lib/avatar/realm-outfits";
 import Image from "next/image";
 import { useState } from "react";
 import { ImageOff } from "lucide-react";
-import StudentAvatar, { type AvatarOutfit } from "@/components/avatar/StudentAvatar";
+import StudentAvatar from "@/components/avatar/StudentAvatar";
+import { type AvatarOutfit } from "@/lib/avatar/outfit";
 import PetArt, { petSpeciesForItem } from "@/components/pets/PetArt";
-import MarketplaceAvatarItemArt from "@/components/economy/MarketplaceAvatarItemArt";
 import type { EconomyItem } from "@/lib/economy";
 import { resolveMarketplaceVisual, type MarketplaceVisual } from "@/lib/marketplace-visuals";
+
+const HEAD_SLOTS = new Set(["avatar_hat", "avatar_glasses"]);
 
 type Props = {
   item: EconomyItem;
@@ -67,13 +68,14 @@ export default function MarketplaceItemImage({ item, context, avatarOutfit, onAr
   if (visual.type === "unavailable" || imageFailed) return <UnavailableArtwork />;
 
   if (visual.type === "avatar-layer") {
-    if (!large && !realmOutfit(String(item.metadata?.top ?? ""))) return <MarketplaceAvatarItemArt item={item} />;
     const metadata = { ...item.metadata };
     delete metadata.slot;
     const outfit = avatarOutfit ?? (metadata as AvatarOutfit);
+    // Hats and glasses are small on a whole explorer, so their shop tiles show a head-and-shoulders close-up.
+    const closeUp = !large && HEAD_SLOTS.has(String(item.metadata?.slot ?? ""));
     return (
       <div role="img" aria-label={visual.alt}>
-        <StudentAvatar height={large ? 220 : 140} outfit={outfit} alive={large} floatAnimation={large ? undefined : "none"} glowColor={large ? item.accent : "transparent"} />
+        <StudentAvatar height={large ? 220 : closeUp ? 110 : 140} framing={closeUp ? "head" : "full"} outfit={outfit} floatAnimation={large ? undefined : "none"} glowColor={large ? item.accent : "transparent"} />
       </div>
     );
   }
@@ -84,7 +86,7 @@ export default function MarketplaceItemImage({ item, context, avatarOutfit, onAr
     if (!large) return <PetArt species={species} size={88} alt={visual.alt} />;
     return (
       <div className="flex h-full w-full items-end justify-center gap-2 pb-2" role="img" aria-label={`${visual.alt} beside the student avatar`}>
-        <StudentAvatar height={190} outfit={avatarOutfit} alive glowColor="rgba(45,212,191,0.22)" />
+        <StudentAvatar height={190} outfit={avatarOutfit} glowColor="rgba(45,212,191,0.22)" />
         <div className="mb-2"><PetArt species={species} size={112} /></div>
       </div>
     );

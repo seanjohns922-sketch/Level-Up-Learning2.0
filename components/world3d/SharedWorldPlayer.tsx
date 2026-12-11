@@ -6,7 +6,7 @@ import type { ExplorerPose } from "@/lib/world-together";
 import { useFrame, useThree } from "@react-three/fiber";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
-import { DEFAULT_OUTFIT } from "@/components/avatar/StudentAvatar";
+import { DEFAULT_OUTFIT } from "@/lib/avatar/outfit";
 import { ExplorerAvatar, type ExplorerMotionProps } from "./ExplorerAvatar";
 import { useCanonicalAvatarAppearance } from "@/lib/avatar-appearance";
 import { NO_CAMERA_POSTS, collectCameraObstacleBoxes, keepCameraOutOfGround, pullCameraIn, type CameraPosts } from "@/lib/world3d/camera-obstacles";

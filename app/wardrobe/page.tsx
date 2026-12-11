@@ -7,7 +7,8 @@ import { Check, Lock, Plus, Shuffle, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import EconomyHeader from "@/components/economy/EconomyHeader";
 import TreehouseBackLink from "@/components/world3d/treehouse/TreehouseBackLink";
-import StudentAvatar, { type AvatarOutfit, type BodyType, type BottomStyle, type FaceType, type HairStyle, type ShoeStyle, type TopStyle } from "@/components/avatar/StudentAvatar";
+import StudentAvatar from "@/components/avatar/StudentAvatar";
+import { type AvatarOutfit, type BodyType, type BottomStyle, type ShoeStyle, type TopStyle } from "@/lib/avatar/outfit";
 import {
   AVATAR_BASE_KEYS,
   AVATAR_LAYER_SLOTS,
@@ -23,6 +24,8 @@ import {
   type EconomyState,
 } from "@/lib/economy";
 import { persistCanonicalAvatarAppearance } from "@/lib/avatar-appearance";
+import { FACE_OPTIONS, HAIR_STYLE_OPTIONS } from "@/lib/avatar/explorer-looks";
+import { ExplorerStage } from "@/components/avatar/ExplorerStage";
 import { getActiveStudentProfile } from "@/lib/studentIdentity";
 
 // ── Every option on this page is FREE. No XP, no unlocking. ─────────────────
@@ -41,22 +44,12 @@ const BOTTOM_STYLES: Array<[BottomStyle, string]> = [
 const SHOE_STYLES: Array<[ShoeStyle, string]> = [
   ["sneakers", "Sneakers"], ["boots", "Boots"], ["hightops", "High-Tops"], ["sandals", "Sandals"],
 ];
-const FACES: Array<[FaceType, string]> = [
-  ["smile", "Smile"], ["bigSmile", "Big Smile"], ["happy", "Happy Eyes"],
-  ["determined", "Determined"], ["freckles", "Freckles"], ["rosy", "Rosy Cheeks"], ["wink", "Wink"], ["calm", "Calm"], ["confident", "Confident"],
-];
 const SKINS: Array<[string, string]> = [
   ["#ffe0bd", "#eec39a"], ["#f7d9bf", "#e2b58f"], ["#f4c2c2", "#dd9a9a"], ["#f1c8a6", "#d6a07a"],
   ["#e8b48a", "#c98d5f"], ["#d99e6f", "#b57544"], ["#c68642", "#a3652c"], ["#c1854f", "#9c6432"],
   ["#a86a3c", "#834d26"], ["#8a5228", "#63381a"], ["#6b3d1d", "#4a2812"], ["#5c3317", "#3f2110"],
-  ["#7a4a24", "#54331a"], ["#3f2412", "#2a170b"],
-];
-const HAIRSTYLES: Array<[HairStyle, string]> = [
-  ["short", "Short"], ["swept", "Swept"], ["sidepart", "Side Part"], ["tuft", "Tuft"],
-  ["spiky", "Spiky"], ["curls", "Curly"], ["afro", "Afro"], ["buzz", "Buzz"],
-  ["long", "Long"], ["bob", "Bob"], ["ponytail", "Ponytail"], ["pigtails", "Pigtails"],
-  ["fade", "Textured Fade"], ["locs", "Locs"], ["twists", "Twists"], ["waves", "Waves"], ["curlyPony", "Curly Ponytail"], ["spaceBuns", "Double Buns"],
-  ["bun", "Top Knot"], ["braids", "Braids"], ["bald", "Bald"],
+  ["#7a4a24", "#54331a"], ["#3f2412", "#2a170b"], ["#e9c39b", "#c99d6f"], ["#b98552", "#946235"],
+  ["#93623a", "#6e4524"], ["#2e1a0e", "#1c0f07"],
 ];
 const HAIRCOLORS: Array<[string, string, string]> = [
   ["#2e2422", "#161010", "Black"], ["#4a2e1c", "#2e1a0e", "Brown"], ["#6b4423", "#432a13", "Chestnut"],
@@ -65,6 +58,9 @@ const HAIRCOLORS: Array<[string, string, string]> = [
   ["#9aa3ad", "#6b737c", "Grey"], ["#e8ecef", "#c3c9cf", "White"],
   ["#4f6d9c", "#334b73", "Blue"], ["#7c5cc4", "#553a91", "Purple"], ["#c76aa6", "#98457a", "Pink"],
   ["#3d8f7a", "#276055", "Green"], ["#3aa5b8", "#26788a", "Teal"], ["#c94f6d", "#932c47", "Cherry"],
+  ["#2f6fe0", "#1d4aa3", "Electric Blue"], ["#8fd4c4", "#5ea996", "Mint"], ["#b9a3e8", "#8a72c2", "Lavender"],
+  ["#f28dc0", "#cc5f97", "Bubblegum"], ["#f2702b", "#c24f14", "Fire Orange"], ["#7fc943", "#5a9b25", "Lime"],
+  ["#c6ccd4", "#99a1ab", "Silver"], ["#1f2f5c", "#121c3a", "Midnight"],
 ];
 // Clothing — top (with trim), bottoms and shoes are all free colours.
 const TOPS: Array<[string, string, string]> = [
@@ -74,28 +70,32 @@ const TOPS: Array<[string, string, string]> = [
   ["#ea580c", "#fdba74", "Orange"], ["#7c3aed", "#ddd6fe", "Purple"], ["#9333ea", "#e9d5ff", "Violet"],
   ["#db2777", "#fbcfe8", "Pink"], ["#4f46e5", "#c7d2fe", "Indigo"], ["#334155", "#cbd5e1", "Slate"],
   ["#111827", "#6b7280", "Black"], ["#f1f5f9", "#cbd5e1", "White"], ["#7c5b21", "#e7c98a", "Brown"],
+  ["#facc15", "#fef08a", "Yellow"], ["#84cc16", "#d9f99d", "Lime"], ["#34d399", "#a7f3d0", "Mint"],
+  ["#fb7185", "#fecdd3", "Coral"], ["#a78bfa", "#ede9fe", "Lavender"], ["#38bdf8", "#e0f2fe", "Sky"],
 ];
 const BOTTOMS: Array<[string, string]> = [
   ["#111827", "Black"], ["#1e293b", "Charcoal"], ["#334155", "Slate"], ["#3f3f46", "Grey"],
   ["#1e3a8a", "Navy"], ["#2563eb", "Denim"], ["#4d7c0f", "Olive"], ["#7c5b21", "Khaki"],
   ["#6b3f2a", "Brown"], ["#7f1d1d", "Maroon"], ["#5b21b6", "Purple"], ["#0f766e", "Teal"],
-  ["#be185d", "Pink"], ["#e2e8f0", "White"],
+  ["#be185d", "Pink"], ["#e2e8f0", "White"], ["#dc2626", "Red"], ["#d97706", "Mustard"],
+  ["#a3a3a3", "Stone"], ["#c4b5fd", "Lilac"],
 ];
 const SHOES: Array<[string, string]> = [
   ["#f8fafc", "White"], ["#111827", "Black"], ["#dc2626", "Red"], ["#2563eb", "Blue"],
   ["#16a34a", "Green"], ["#db2777", "Pink"], ["#d97706", "Gold"], ["#7c3aed", "Purple"],
   ["#0891b2", "Cyan"], ["#ea580c", "Orange"], ["#64748b", "Grey"], ["#7c5b21", "Brown"],
-  ["#0f766e", "Teal"], ["#e11d48", "Rose"],
+  ["#0f766e", "Teal"], ["#e11d48", "Rose"], ["#facc15", "Yellow"], ["#84cc16", "Lime"],
+  ["#f472b6", "Bubblegum"], ["#38bdf8", "Sky"],
 ];
 
-function pick<T>(a: T[]): T {
+function pick<T>(a: readonly T[]): T {
   return a[Math.floor(Math.random() * a.length)];
 }
 function Thumb({ outfit, height = 58 }: { outfit: AvatarOutfit; height?: number }) {
-  return <StudentAvatar height={height} outfit={outfit} floatAnimation="none" alive={false} glowColor="rgba(15,23,42,0.10)" />;
+  return <StudentAvatar height={height} outfit={outfit} floatAnimation="none" glowColor="rgba(15,23,42,0.10)" />;
 }
 function HeadThumb({ outfit }: { outfit: AvatarOutfit }) {
-  return <StudentAvatar height={67} framing="head" outfit={outfit} floatAnimation="none" alive={false} glowColor="rgba(15,23,42,0.08)" />;
+  return <StudentAvatar height={67} framing="head" outfit={outfit} floatAnimation="none" glowColor="rgba(15,23,42,0.08)" />;
 }
 /** Preview a single earnable garment over the free base look. */
 function layerPreview(base: AvatarOutfit, item: EconomyItem): AvatarOutfit {
@@ -350,7 +350,7 @@ export default function ExplorerOutfitPage() {
   }
 
   function surprise() {
-    const s = pick(SKINS), c = pick(HAIRCOLORS), h = pick(HAIRSTYLES), f = pick(FACES),
+    const s = pick(SKINS), c = pick(HAIRCOLORS), h = pick(HAIR_STYLE_OPTIONS), f = pick(FACE_OPTIONS),
       t = pick(TOPS), bo = pick(BOTTOMS), sh = pick(SHOES),
       topStyle = pick(TOP_STYLES)[0], bottomStyle = pick(BOTTOM_STYLES)[0], shoeStyle = pick(SHOE_STYLES)[0];
     void updateBase({
@@ -422,8 +422,8 @@ export default function ExplorerOutfitPage() {
           {/* Live preview */}
           <aside className="h-fit lg:sticky lg:top-20">
             <div className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm">
-              <div className="flex min-h-[360px] items-center justify-center bg-[radial-gradient(ellipse_70%_60%_at_50%_38%,#eef2f6,#d3dce6)] p-6">
-                <StudentAvatar height={300} outfit={merged} celebrateSignal={celebrate} glowColor="rgba(15,23,42,0.16)" />
+              <div className="flex min-h-[360px] items-center justify-center bg-[radial-gradient(ellipse_70%_60%_at_50%_38%,#eef2f6,#d3dce6)] p-4">
+                <ExplorerStage height={320} outfit={merged} celebrateSignal={celebrate} />
               </div>
               <div className="border-t border-slate-200 px-4 pt-3">
                 <p className="text-lg font-black leading-tight">{firstName}</p>
@@ -486,11 +486,11 @@ export default function ExplorerOutfitPage() {
             <section className={PANEL}>
               <Heading title="Face" />
               <div className="flex flex-wrap gap-2.5">
-                {FACES.map(([value, label]) => {
+                {FACE_OPTIONS.map(([value, label]) => {
                   const on = (base.face ?? "smile") === value;
                   return (
-                    <button key={value} type="button" aria-label={label} title={label} onClick={() => updateBase({ face: value }, true)} className={`${optBase} flex h-[84px] w-16 flex-col items-center overflow-hidden pt-1 ${ring(on)}`}>
-                      <Thumb outfit={{ ...merged, face: value }} />
+                    <button key={value} type="button" aria-label={label} title={label} onClick={() => updateBase({ face: value }, true)} className={`${optBase} flex h-[94px] w-[78px] flex-col items-center overflow-hidden pt-1 ${ring(on)}`}>
+                      <HeadThumb outfit={{ ...merged, face: value, glasses: "none" }} />
                       <span className="mt-auto w-full truncate px-1 pb-1 text-center text-[9px] font-bold text-slate-500">{label}</span>
                     </button>
                   );
@@ -512,7 +512,7 @@ export default function ExplorerOutfitPage() {
             <section className={PANEL}>
               <Heading title="Hairstyle" />
               <div className="flex flex-wrap gap-2.5">
-                {HAIRSTYLES.map(([value, label]) => {
+                {HAIR_STYLE_OPTIONS.map(([value, label]) => {
                   const on = (base.hairStyle ?? "swept") === value;
                   return (
                     <button key={value} type="button" aria-label={label} title={label} onClick={() => updateBase({ hairStyle: value }, true)} className={`${optBase} flex h-[94px] w-[78px] flex-col items-center overflow-hidden pt-1 ${ring(on)}`}>

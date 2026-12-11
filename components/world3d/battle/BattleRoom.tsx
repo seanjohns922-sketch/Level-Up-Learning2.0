@@ -10,7 +10,7 @@ import { Flame, Volume2, VolumeX, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import * as THREE from "three";
-import { DEFAULT_OUTFIT, type AvatarOutfit } from "@/components/avatar/StudentAvatar";
+import { DEFAULT_OUTFIT, type AvatarOutfit } from "@/lib/avatar/outfit";
 import { reliqRealmColor } from "@/components/brand/ReliqRealmLogo";
 import { ALL_LIGHTS } from "@/components/world3d/battle/ArenaStadium";
 import BattleFinishCard from "@/components/world3d/battle/BattleFinishCard";

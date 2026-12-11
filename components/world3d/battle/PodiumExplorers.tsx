@@ -7,7 +7,7 @@ import { Html } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
 import { useRef } from "react";
 import * as THREE from "three";
-import { DEFAULT_OUTFIT, type AvatarOutfit } from "@/components/avatar/StudentAvatar";
+import { DEFAULT_OUTFIT, type AvatarOutfit } from "@/lib/avatar/outfit";
 import { ExplorerAvatar } from "@/components/world3d/ExplorerAvatar";
 import { LIME, PODIUM_X, VIOLET } from "@/components/world3d/battle/arena-layout";
 import type { ArenaOutcome, ArenaStage } from "@/components/world3d/battle/BattleArena";

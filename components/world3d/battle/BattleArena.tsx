@@ -8,7 +8,7 @@
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
-import type { AvatarOutfit } from "@/components/avatar/StudentAvatar";
+import type { AvatarOutfit } from "@/lib/avatar/outfit";
 import { ArenaStadium, glowTexture, useTexture, type CrowdSide } from "@/components/world3d/battle/ArenaStadium";
 import { BOWL_R, CYAN, DEPTH, GOLD, LIME, RIM_H, VIOLET } from "@/components/world3d/battle/arena-layout";
 import { PodiumExplorers } from "@/components/world3d/battle/PodiumExplorers";

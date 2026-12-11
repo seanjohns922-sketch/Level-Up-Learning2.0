@@ -1,4 +1,4 @@
-import type { FaceType, HairStyle } from "@/components/avatar/StudentAvatar";
+import type { FaceType, HairStyle } from "@/lib/avatar/outfit";
 
 /** Every free hairstyle, in the order the outfit page shows them, with the name kids see. */
 export const HAIR_STYLE_OPTIONS: ReadonlyArray<readonly [HairStyle, string]> = [

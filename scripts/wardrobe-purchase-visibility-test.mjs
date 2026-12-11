@@ -19,6 +19,7 @@ function compile(file){file=path.resolve(file);if(cache.has(file))return cache.g
  if(name==='unequip_economy_slot_secure'){const equipped={...server.equipped};delete equipped[args.p_slot];server={...server,equipped};}
  return {data:server,error:null};}}};
  if(name==='@/components/avatar/StudentAvatar')return {default:({outfit})=>React.createElement('span',{'data-preview':JSON.stringify(outfit)})};
+ if(name==='@/components/avatar/ExplorerStage')return {ExplorerStage:({outfit})=>React.createElement('span',{'data-stage':JSON.stringify(outfit)})};
  if(name==='@/components/economy/EconomyHeader'||name==='@/components/economy/RealmItemFilter')return {default:()=>null};
  if(name.startsWith('.')||name.startsWith('@/')){const base=name.startsWith('@/')?path.resolve(name.slice(2)):path.resolve(path.dirname(file),name);return compile([base,base+'.tsx',base+'.ts'].find(p=>fs.existsSync(p)&&fs.statSync(p).isFile()));}
  return require(name);

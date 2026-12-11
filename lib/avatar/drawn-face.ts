@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import type { FaceType } from "@/components/avatar/StudentAvatar";
+import type { FaceType } from "@/lib/avatar/outfit";
 
 /**
  * Flat drawn explorer faces. Each face is painted on a transparent square canvas that the 3D head

@@ -155,6 +155,7 @@
     "qa:class-creation-pgcrypto": "node scripts/class-creation-pgcrypto-audit.mjs",
     "qa:marketplace-artwork": "node scripts/audit-marketplace-artwork.mjs",
     "qa:wardrobe-visuals": "node scripts/wardrobe-visual-audit.mjs",
+    "qa:explorer-look": "node scripts/explorer-look-test.mjs && node scripts/avatar-accessories-test.mjs",
     "qa:teacher-week-tally": "node scripts/teacher-week-tally-audit.mjs",
     "qa:live-quiz-score": "node scripts/live-quiz-score-audit.mjs",
     "qa:live-class-assessments": "node scripts/live-class-assessment-visibility-audit.mjs",

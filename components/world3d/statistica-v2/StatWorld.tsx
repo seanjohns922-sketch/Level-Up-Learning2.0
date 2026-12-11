@@ -11,7 +11,7 @@ import StrongholdSeal from "@/components/world3d/StrongholdSeal";
 import { ExplorerAvatar } from "@/components/world3d/ExplorerAvatar";
 import { TapAvatar } from "@/components/world3d/nexus-v2/NexusWorlds";
 import { hash01 } from "@/components/world3d/three-build-utils";
-import { DEFAULT_OUTFIT, type AvatarOutfit } from "@/components/avatar/StudentAvatar";
+import { DEFAULT_OUTFIT, type AvatarOutfit } from "@/lib/avatar/outfit";
 import { WORLD_AVATAR_SCALE, WORLD_AVATAR_SCALE_OFFSET } from "@/lib/world3d/world-scale";
 import { personInView } from "@/lib/world3d/camera-clearance";
 import { BakedShadows, Birds, Butterflies, KitClock, KitMeshes, Pennant, ST, Sparkles, StatLights, StatSky, type Kit } from "./StatKit";

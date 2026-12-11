@@ -2,8 +2,8 @@
 import {Suspense,useEffect,useRef,useState} from 'react';
 import {Canvas} from '@react-three/fiber';
 import {OrbitControls} from '@react-three/drei';
-import {DEFAULT_OUTFIT,type AvatarOutfit} from '@/components/avatar/StudentAvatar';
-import {WEAPONS} from '@/components/avatar/WeaponArt';
+import {DEFAULT_OUTFIT,type AvatarOutfit} from '@/lib/avatar/outfit';
+import {WEAPONS} from '@/lib/avatar/weapons';
 import {FACE_OPTIONS,HAIR_STYLE_OPTIONS} from '@/lib/avatar/explorer-looks';
 import {ExplorerAvatar} from '@/components/world3d/ExplorerAvatar';
 const INITIAL:Required<AvatarOutfit>={...DEFAULT_OUTFIT,top:'realm_codemaster',shirt:'#30263f',shirtTrim:'#b79860',pants:'#292536',shoes:'#494052',shoeStyle:'boots',hairStyle:'sidepart',hat:'explorer',hatColor:'#bd9556',glasses:'round',backpack:'explorer',backpackColor:'#526d50',cape:'royal',capeColor:'#68498c',held:'explorers_spear'};

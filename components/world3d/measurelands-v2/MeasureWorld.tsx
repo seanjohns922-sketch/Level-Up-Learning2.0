@@ -11,7 +11,7 @@ import { ExplorerAvatar } from "@/components/world3d/ExplorerAvatar";
 import { softDotTexture } from "@/components/world3d/VolcanicKit";
 import { canvasTexture, hash01 } from "@/components/world3d/three-build-utils";
 import { TapAvatar } from "@/components/world3d/nexus-v2/NexusWorlds";
-import { DEFAULT_OUTFIT, type AvatarOutfit } from "@/components/avatar/StudentAvatar";
+import { DEFAULT_OUTFIT, type AvatarOutfit } from "@/lib/avatar/outfit";
 import { WORLD_AVATAR_SCALE, WORLD_AVATAR_SCALE_OFFSET } from "@/lib/world3d/world-scale";
 import { personInView } from "@/lib/world3d/camera-clearance";
 import {

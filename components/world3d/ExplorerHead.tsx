@@ -3,7 +3,7 @@
 import { Suspense, useEffect, useMemo } from "react";
 import { useGLTF } from "@react-three/drei";
 import * as THREE from "three";
-import type { AvatarOutfit, FaceType } from "@/components/avatar/StudentAvatar";
+import type { AvatarOutfit, FaceType } from "@/lib/avatar/outfit";
 import { createDrawnFaceHead } from "@/lib/avatar/drawn-face-head";
 import { chunkyHairGeometry } from "@/lib/avatar/chunky-hair-geometry";
 import { ExplorerHeadAccessories } from "./ExplorerWearables";

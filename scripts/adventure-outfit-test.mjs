@@ -5,10 +5,8 @@ function compile(file){file=path.resolve(file);if(cache.has(file))return cache.g
  if(name==='@/lib/supabase')return {supabase:{rpc:async(name,args)=>{calls.push({name,args});return {error:new Error('test session rejected'),data:null};}}};
  if(name==='@/lib/demo-mode')return {isDemoPreviewMode:()=>false};
  if(name.startsWith('.')||name.startsWith('@/')){const base=name.startsWith('@/')?path.resolve(name.slice(2)):path.resolve(path.dirname(file),name);return compile([base,base+'.ts',base+'.tsx'].find(p=>fs.existsSync(p)&&fs.statSync(p).isFile()));}return require(name);};module._compile(ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX,target:ts.ScriptTarget.ES2020}}).outputText,file);return module.exports;}
-const {ADVENTURE_OUTFIT_CATALOGUE:items}=compile('lib/avatar/adventure-outfits.ts');
+const {ADVENTURE_OUTFIT_CATALOGUE:items,adventureOutfit}=compile('lib/avatar/adventure-outfits.ts');
 const {mergeAvatarOutfit,EMPTY_ECONOMY,purchaseEconomyItem,equipEconomyItem,fetchDemoEconomy}=compile('lib/economy.ts');
-const {default:Avatar}=compile('components/avatar/StudentAvatar.tsx');
-const React=require('react'),{renderToStaticMarkup}=require('react-dom/server');
 const sql=fs.readFileSync('supabase/migrations/20261006200000_adventure_outfit_collection.sql','utf8');
 assert.equal(items.length,5);assert.deepEqual(items.map(i=>i.price),[400,450,650,750,900]);
 const base={hairStyle:'locs',skin:'#87634a',face:'freckles',body:'neutral'};
@@ -17,8 +15,8 @@ for(const item of items){
  const state={...EMPTY_ECONOMY,avatarBase:base,items:[item],equipped:{avatar_outfit:item.item_key}};
  const outfit=mergeAvatarOutfit(state);for(const [key,value] of Object.entries(base))assert.equal(outfit[key],value,'Personal features remain unchanged');
  for(const key of ['hat','cape','backpack','held','top'])assert.equal(outfit[key],item.metadata[key],'Bundle includes '+key);
- const html=renderToStaticMarkup(React.createElement(Avatar,{outfit,alive:false,floatAnimation:'none'}));assert.ok(html.includes('data-adventure-outfit="'+item.metadata.top.replace('adventure_','')+'"'),'Custom clothing renders in shop');
- assert.ok(!html.includes('NaN')&&!html.includes('undefined'),'No invalid SVG values');
+ assert.equal(adventureOutfit(outfit.top)?.key,item.metadata.top.replace('adventure_',''),'The 3D explorer draws the costume');
+ for(const colour of ['shirt','shirtTrim','pants','shoes','hatColor','capeColor','backpackColor'])assert.match(String(outfit[colour]),/^#[0-9a-f]{6}$/i,'Costume colours are valid');
  state.items.push({item_key:'custom_hat',metadata:{slot:'avatar_hat',hat:'crown'}});state.equipped.avatar_hat='custom_hat';assert.equal(mergeAvatarOutfit(state).hat,'crown','Separately equipped items override included accessories');
  delete state.equipped.avatar_outfit;assert.equal(mergeAvatarOutfit(state).top,undefined,'Unequipping removes costume');assert.equal(mergeAvatarOutfit(state).hat,'crown','Independent headwear retained');
  assert.equal(mergeAvatarOutfit({...EMPTY_ECONOMY,avatarBase:{top:item.metadata.top}}).top,'hoodie','Free base cannot grant paid garment');

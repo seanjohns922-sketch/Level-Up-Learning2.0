@@ -1,21 +1,6 @@
 "use client";
-import { ExplorerSweptHair, ExplorerBuzzHair, hasReferenceHair } from "./ExplorerSweptHair";
 import { ExplorerShopGear } from "./ExplorerShopGear";
-import { ExplorerHeadAccessories } from "./ExplorerWearables";
-import type { AvatarOutfit } from "@/components/avatar/StudentAvatar";
 function Ball({p,s,c}:{p:[number,number,number];s:[number,number,number];c:string}){return <mesh position={p} scale={s} castShadow><sphereGeometry args={[1,20,14]}/><meshStandardMaterial color={c} roughness={.72}/></mesh>;}
-export function ExplorerAvatarHead({o}:{o:Required<AvatarOutfit>}){
- const style=o.hairStyle;
- return <group>
-  <Ball p={[0,1.12,0]} s={[.35,.37,.31]} c={o.skin}/>{[-1,1].map(side=><Ball key={side} p={[side*.32,1.1,0]} s={[.055,.09,.055]} c={o.skin}/>)}
-  {hasReferenceHair(style)?<ExplorerSweptHair colour={o.hair} style={style} hat={o.hat}/>:style==='buzz'?<ExplorerBuzzHair colour={o.hair}/>:null}
-  {[-1,1].map(side=><group key={side}><Ball p={[side*.115,1.16,.3]} s={[.048,.063,.02]} c="#fffaf3"/>{o.face==="wink"&&side===1?<mesh position={[side*.115,1.16,.324]}><boxGeometry args={[.08,.014,.008]}/><meshStandardMaterial color={o.hairShade}/></mesh>:<group><Ball p={[side*.115,1.156,.321]} s={[.029,.042,.01]} c="#51422d"/><Ball p={[side*.115,1.156,.332]} s={[.015,.028,.005]} c="#15202c"/><Ball p={[side*.115+.01,1.175,.34]} s={[.008,.009,.004]} c="#ffffff"/></group>}<mesh position={[side*.11,1.25,.307]} rotation={[0,0,side*(o.face==="determined"?.2:-.08)]}><boxGeometry args={[.09,.013,.01]}/><meshStandardMaterial color={o.hairShade}/></mesh></group>)}
-  <Ball p={[0,1.075,.32]} s={[.035,.044,.035]} c={o.skin}/><mesh position={[0,1.005,.306]} rotation={[0,0,Math.PI]}><torusGeometry args={[.065,.008,6,16,Math.PI]}/><meshStandardMaterial color={o.hairShade}/></mesh>
-  {[-1,1].map(side=><Ball key={`cheek-${side}`} p={[side*.205,1.06,.265]} s={[.052,.028,.012]} c="#eeb2a4"/>)}
-  {o.face==="freckles"&&[-1,1].flatMap(side=>[0,1,2].map(i=><Ball key={`${side}:${i}`} p={[side*(.17+i*.025),1.08+(i%2)*.02,.257]} s={[.006,.006,.004]} c={o.skinShade}/>))}
- <ExplorerHeadAccessories o={o}/>
- </group>;
-}
 export function ExplorerCharacterGear({held,colour}:{held:string;colour?:string}){
  if(held==='flame_blade')return <group name="flame_blade"><mesh position={[0,.64,0]}><boxGeometry args={[.1,.94,.035]}/><meshStandardMaterial color={colour||"#fb7185"} emissive="#f43f5e" emissiveIntensity={.5}/></mesh><mesh position={[0,1.16,0]}><coneGeometry args={[.07,.18,4]}/><meshStandardMaterial color="#ff9955" emissive="#ff7d26" emissiveIntensity={.6}/></mesh><mesh position={[0,.12,0]}><boxGeometry args={[.38,.065,.075]}/><meshStandardMaterial color="#e74771"/></mesh><mesh position={[0,-.045,0]}><cylinderGeometry args={[.025,.025,.27,10]}/><meshStandardMaterial color="#a36c38"/></mesh><Ball p={[0,-.2,0]} s={[.07,.07,.05]} c="#ef5f8b"/>{Array.from({length:7},(_,i)=><group key={i} position={[(i%2?1:-1)*.075,.3+i*.125,0]} rotation={[0,0,i%2?-.15:.15]}><mesh scale={[1,1.8,.5]}><octahedronGeometry args={[.085]}/><meshStandardMaterial color="#ff9b28" emissive="#ff8122" emissiveIntensity={.7}/></mesh><mesh position={[0,-.02,.035]} scale={[.5,1,.3]}><octahedronGeometry args={[.07]}/><meshStandardMaterial color="#ffe268" emissive="#ffc13a" emissiveIntensity={.7}/></mesh></group>)}</group>;
 

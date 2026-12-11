@@ -1,5 +1,5 @@
 "use client";
-import {WEAPONS} from '@/components/avatar/WeaponArt';
+import {WEAPONS} from '@/lib/avatar/weapons';
 import {AccessoryTube,AccessoryPlate,AccessoryBox,AccessoryGem} from './ExplorerAccessoryParts';
 
 /** All catalogue weapons share the same grip origin as the articulated hand. */

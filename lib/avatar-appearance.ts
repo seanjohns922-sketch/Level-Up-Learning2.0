@@ -1,10 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import {
-  DEFAULT_OUTFIT,
-  type AvatarOutfit,
-} from "@/components/avatar/StudentAvatar";
+import { completeOutfit, type AvatarOutfit } from "@/lib/avatar/outfit";
 import {
   fetchStudentEconomy,
   mergeAvatarOutfit,
@@ -45,8 +42,7 @@ function normalizeAppearance(
   equipped: Record<string, string> = {},
 ): CanonicalAvatarAppearance {
   return {
-    ...DEFAULT_OUTFIT,
-    ...outfit,
+    ...completeOutfit(outfit),
     petItemKey: equipped.pet ?? null,
     titleItemKey: equipped.title ?? null,
     backgroundItemKey: equipped.background ?? null,

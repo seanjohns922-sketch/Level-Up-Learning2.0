@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { DecalGeometry } from "three/examples/jsm/geometries/DecalGeometry.js";
-import type { FaceType } from "@/components/avatar/StudentAvatar";
+import type { FaceType } from "@/lib/avatar/outfit";
 import { acquireFaceTexture } from "./drawn-face";
 
 /** What the head itself shows: skin colour, which face, and the brow colour (the hair's shade). */
@@ -35,8 +35,9 @@ export function createDrawnFaceHead(scene: THREE.Object3D, look: HeadLook, faceS
     if (name === "Eye white") eyes = node;
     if (name === "Skin" && node.name.startsWith("Head_")) skin = node;
     if (SCULPTED_FACE.has(name ?? "")) node.visible = false;
+    // The head casts a shadow but takes none: a hat brim's shadow smudges across a drawn face.
     node.castShadow = node.visible;
-    node.receiveShadow = true;
+    node.receiveShadow = false;
   });
   if (!skin || !eyes) throw new Error("Explorer head asset is missing its skin or eyes");
 

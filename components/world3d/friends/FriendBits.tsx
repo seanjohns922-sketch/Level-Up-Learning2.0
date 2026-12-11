@@ -35,7 +35,7 @@ export function FriendFace({ outfit, size = 52, online = false }: { outfit?: Fri
       background: "radial-gradient(circle at 50% 35%, #5b3c9e, #2a1a52)",
       border: `3px solid ${online ? GREEN : "rgba(255,255,255,.22)"}`, boxShadow: online ? `0 0 14px ${GREEN}99` : "none",
     }}>
-      <StudentAvatar outfit={friendLook(outfit)} framing="head" height={Math.round(size * 1.02)} alive={false} glowColor="transparent" floatAnimation="none" />
+      <StudentAvatar outfit={friendLook(outfit)} framing="head" height={Math.round(size * 1.02)} glowColor="transparent" floatAnimation="none" />
     </span>
   );
 }

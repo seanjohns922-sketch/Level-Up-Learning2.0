@@ -7,7 +7,7 @@ import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef, type MutableRefObject } from "react";
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
-import type { AvatarOutfit } from "@/components/avatar/StudentAvatar";
+import type { AvatarOutfit } from "@/lib/avatar/outfit";
 import { ExplorerAvatar } from "@/components/world3d/ExplorerAvatar";
 import { GOLD } from "@/components/world3d/friends/FriendBits";
 import { LightBeams } from "@/components/world3d/nexus-v2/NexusKit";

@@ -1,4 +1,3 @@
-import type { AvatarOutfit } from '@/components/avatar/StudentAvatar';
 import type { EconomyItem } from '@/lib/economy';
 export const ADVENTURE_OUTFITS = [
  {key:'trailblazer',name:'Trailblazer Explorer',price:400,colour:'#b99b64',trim:'#496b54',pants:'#596442',shoes:'#624535',hat:'explorer',hatColor:'#af8b50',cape:'none',capeColor:'#496b54',backpack:'explorer',backpackColor:'#496b54',held:'none',detail:'A pocketed field vest, compass badge, hiking boots, explorer hat and trail backpack.'},
@@ -13,4 +12,3 @@ export const ADVENTURE_OUTFIT_CATALOGUE:EconomyItem[]=ADVENTURE_OUTFITS.map((d,i
  item_key:`avatar_outfit_${d.key}`,name:d.name,description:d.detail+' Matching accessories are included. Separately equipped accessories can be worn over this look.',category:'avatar',realm_id:null,rarity:d.price>=650?'rare':'common',price:d.price,icon:'Shirt',accent:d.trim,active:true,purchasable:true,discoverable:false,sort_order:650+i,
  metadata:{slot:'avatar_outfit',realmCollection:'general',top:`adventure_${d.key}`,bottom:d.key==='champion'?'trackpants':'joggers',shoeStyle:d.key==='champion'?'sneakers':'boots',shirt:d.colour,shirtTrim:d.trim,pants:d.pants,shoes:d.shoes,hat:d.hat,hatColor:d.hatColor,cape:d.cape,capeColor:d.capeColor,backpack:d.backpack,backpackColor:d.backpackColor,held:d.held,glasses:'none'},
 }));
-export function adventurePreview(key:string):AvatarOutfit{return ADVENTURE_OUTFIT_CATALOGUE.find(d=>d.item_key===`avatar_outfit_${key}`)?.metadata as AvatarOutfit??{};}

@@ -7,7 +7,7 @@ import { supabase } from "@/lib/supabase";
 import { EXPLORER_XP_LEVEL_BASE, getExplorerRankTitle } from "@/data/explorer-ranks";
 import { isDemoPreviewMode } from "@/lib/demo-mode";
 import { claimXpRewards } from "@/lib/xp-quests";
-import type { AvatarOutfit } from "@/components/avatar/StudentAvatar";
+import type { AvatarOutfit } from "@/lib/avatar/outfit";
 
 /** Equip slots that make up a layered avatar (base look + these stack on top). */
 export const AVATAR_LAYER_SLOTS = [

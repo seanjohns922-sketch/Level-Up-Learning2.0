@@ -4,7 +4,7 @@
 // carries quick nudges: someone knocked, the owner answered or switched LOOK/BUILD, the world was built on.
 // Only positions and first names travel here; who may enter or build is always checked by the server.
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { AvatarOutfit } from "@/components/avatar/StudentAvatar";
+import type { AvatarOutfit } from "@/lib/avatar/outfit";
 import { supabase } from "@/lib/supabase";
 
 /** Where an explorer is and which way they face (written by the player each frame). */

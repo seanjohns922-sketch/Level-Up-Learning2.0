@@ -9,9 +9,9 @@ import { adventureOutfit } from "@/lib/avatar/adventure-outfits";
 import { AdventureOutfitDetails } from "./AdventureOutfitDetails";
 import { realmOutfit } from "@/lib/avatar/realm-outfits";
 import { RealmOutfitDetails } from "./RealmOutfitDetails";
-import { ExplorerCharacterGear } from "./ExplorerAvatarDetails";
+import { ExplorerCharacterGear } from "./ExplorerCharacterGear";
 import { ExplorerHead } from "./ExplorerHead";
-import type { AvatarOutfit } from "@/components/avatar/StudentAvatar";
+import type { AvatarOutfit } from "@/lib/avatar/outfit";
 import { liftArm, type ExplorerArmLift } from "@/lib/world3d/explorer-arms";
 
 /** The explorer every student, friend and townsperson wears: a shaped hoodie with hood, pocket and

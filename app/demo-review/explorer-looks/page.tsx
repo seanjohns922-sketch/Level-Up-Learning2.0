@@ -3,7 +3,7 @@
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { Canvas } from "@react-three/fiber";
 import { ExplorerAvatar } from "@/components/world3d/ExplorerAvatar";
-import { DEFAULT_OUTFIT, type AvatarOutfit, type FaceType, type HairStyle } from "@/components/avatar/StudentAvatar";
+import { DEFAULT_OUTFIT, type AvatarOutfit, type FaceType, type HairStyle } from "@/lib/avatar/outfit";
 
 type Outfit = Required<AvatarOutfit>;
 type Look = { face: FaceType; hair: HairStyle; o: Partial<Outfit> };

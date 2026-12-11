@@ -5,7 +5,7 @@
 import dynamic from "next/dynamic";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
-import type { AvatarOutfit } from "@/components/avatar/StudentAvatar";
+import type { AvatarOutfit } from "@/lib/avatar/outfit";
 import { isDemoPreviewMode } from "@/lib/demo-mode";
 import { readBattleToPlay } from "@/lib/battles";
 import { fetchFriends, friendLook } from "@/lib/friends";

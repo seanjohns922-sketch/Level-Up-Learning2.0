@@ -12,7 +12,7 @@ import StrongholdSeal from "@/components/world3d/StrongholdSeal";
 import { WORLD_FOLLOW_CAMERA } from "@/components/world3d/SharedWorldPlayer";
 import { ExplorerAvatar } from "@/components/world3d/ExplorerAvatar";
 import { hash01 } from "@/components/world3d/three-build-utils";
-import { DEFAULT_OUTFIT, type AvatarOutfit } from "@/components/avatar/StudentAvatar";
+import { DEFAULT_OUTFIT, type AvatarOutfit } from "@/lib/avatar/outfit";
 import { CHANCE_HOLLOW_DISTRICTS, CHANCE_HOLLOW_LEVEL_4_DISTRICTS, CHANCE_HOLLOW_LEVEL_5_DISTRICTS, CHANCE_HOLLOW_LEVEL_6_DISTRICTS } from "@/lib/world3d/chance-hollow-world-state";
 import { WORLD_AVATAR_SCALE, WORLD_AVATAR_SCALE_OFFSET } from "@/lib/world3d/world-scale";
 import { personInView } from "@/lib/world3d/camera-clearance";

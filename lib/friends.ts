@@ -2,7 +2,7 @@
 // Friends: add each other (MY CLASS or a friend code, never the explorer code), visit worlds when they let
 // you in (lib/friend-visits.ts), and battle. The server checks everything (see the friends migrations);
 // demo and teacher-preview sessions get a pretend friends list that lives in this tab.
-import type { AvatarOutfit } from "@/components/avatar/StudentAvatar";
+import type { AvatarOutfit } from "@/lib/avatar/outfit";
 import type { BattleRealm } from "@/lib/battle-questions";
 import { outfitFromLayers } from "@/lib/economy";
 import { demoLetsBuild, demoVisitId } from "@/lib/friend-visits";

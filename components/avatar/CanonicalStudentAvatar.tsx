@@ -1,8 +1,6 @@
 "use client";
 
-import StudentAvatar, {
-  type StudentAvatarProps,
-} from "@/components/avatar/StudentAvatar";
+import StudentAvatar, { type StudentAvatarProps } from "@/components/avatar/StudentAvatar";
 import { useCanonicalAvatarAppearance } from "@/lib/avatar-appearance";
 
 type CanonicalStudentAvatarProps = Omit<StudentAvatarProps, "outfit"> & {

@@ -10,7 +10,7 @@ import { WorldRailway } from "./Railway";
 import type { CentralWorldPlacement } from "@/lib/world3d/central-world-layout";
 import { RewardPlotObject, PlacedWorldObject } from "./CentralWorldEnvironment";
 import { SizedWorldModel, type ModelMeasurement } from "./SizedWorldModel";
-import { DEFAULT_OUTFIT } from "@/components/avatar/StudentAvatar";
+import { DEFAULT_OUTFIT } from "@/lib/avatar/outfit";
 import { ExplorerAvatar } from "./ExplorerAvatar";
 import { WORLD_AVATAR_SCALE, WORLD_AVATAR_SCALE_OFFSET } from "@/lib/world3d/world-scale";
 import { SceneryFinish } from "./DetailedScenery";

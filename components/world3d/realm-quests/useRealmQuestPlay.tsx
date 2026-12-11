@@ -6,7 +6,7 @@
 // checks and pays each finished quest (completeRealmQuest); everything here is the play.
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Check, MapPinned, Timer } from "lucide-react";
-import type { AvatarOutfit } from "@/components/avatar/StudentAvatar";
+import type { AvatarOutfit } from "@/lib/avatar/outfit";
 import StrongholdSeal from "@/components/world3d/StrongholdSeal";
 import { KeyboardWorldAction } from "@/components/world3d/SharedWorldPlayer";
 import { WorldInteractionPrompt } from "@/components/world3d/WorldInteractionPrompt";

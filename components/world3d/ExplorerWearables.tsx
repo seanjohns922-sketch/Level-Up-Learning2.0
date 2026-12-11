@@ -2,7 +2,7 @@
 import {useRef} from 'react';
 import {useFrame} from '@react-three/fiber';
 import * as THREE from 'three';
-import type {AvatarOutfit} from '@/components/avatar/StudentAvatar';
+import type {AvatarOutfit} from '@/lib/avatar/outfit';
 import {AccessoryBox,AccessoryTube,AccessoryGem,AccessoryPlate} from './ExplorerAccessoryParts';
 type Outfit=Required<AvatarOutfit>;
 function makeVisorLens(){

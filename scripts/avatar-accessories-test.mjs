@@ -17,12 +17,12 @@ function compile(file){file=path.resolve(file);if(file.endsWith('.json'))return 
 }
 function attach(e,parent){if(!e||typeof e==='boolean')return;if(Array.isArray(e)){e.forEach(c=>attach(c,parent));return;}const {type,props}=e;if(type===React.Fragment||type===React.Suspense){attach(props.children,parent);return;}if(typeof type==='function'){attach(type(props),parent);return;}if(type.endsWith('Geometry')){parent.geometry=new THREE[type[0].toUpperCase()+type.slice(1)](...(props.args??[]));return;}if(type==='meshStandardMaterial'){parent.material=new THREE.MeshStandardMaterial(props);return;}assert.ok(type==='mesh'||type==='group',type);const o=type==='mesh'?new THREE.Mesh():new THREE.Group();for(const key of ['position','rotation','scale'])if(props[key])o[key].set(...props[key]);if(props.geometry)o.geometry=props.geometry;if(props.name)o.name=props.name;if(props.ref)props.ref.current=o;parent.add(o);attach(props.children,o);}
 const render=e=>{const root=new THREE.Group();attach(e,root);root.updateMatrixWorld(true);return root;};
-const {DEFAULT_OUTFIT}=compile('components/avatar/StudentAvatar.tsx');
-const {WEAPONS}=compile('components/avatar/WeaponArt.tsx');
+const {DEFAULT_OUTFIT}=compile('lib/avatar/outfit.ts');
+const {WEAPONS}=compile('lib/avatar/weapons.ts');
 const {ExplorerHeadAccessories,ExplorerBodyAccessories}=compile('components/world3d/ExplorerWearables.tsx');
-const {ExplorerCharacterGear}=compile('components/world3d/ExplorerAvatarDetails.tsx');
-const {ExplorerSweptHair,ExplorerBuzzHair}=compile('components/world3d/ExplorerSweptHair.tsx');
-const {REFERENCE_HAIR_STYLES}=compile('lib/avatar/explorer-hair-geometry.ts');
+const {ExplorerCharacterGear}=compile('components/world3d/ExplorerCharacterGear.tsx');
+const {chunkyHairGeometry}=compile('lib/avatar/chunky-hair-geometry.ts');
+const {HAIR_STYLE_OPTIONS}=compile('lib/avatar/explorer-looks.ts');
 const bounds=r=>new THREE.Box3().setFromObject(r);
 const o={...DEFAULT_OUTFIT,hatColor:'#ed3298',glassesColor:'#235fa7',backpackColor:'#43a165',capeColor:'#736ac4'};
 for(const held of Object.keys(WEAPONS)){
@@ -44,19 +44,32 @@ for(const cape of ['none','hero','royal'])for(const backpack of ['none','explore
  frames.forEach(fn=>fn({clock:{elapsedTime:1}},1/30));
  if(cape!=='none')assert.notEqual(r.getObjectByName(`cape-${cape}`).rotation.x,0,'Cape moves while walking');
 }
-for(const style of REFERENCE_HAIR_STYLES){
- const loose=render(React.createElement(ExplorerSweptHair,{style,colour:o.hair}));const before=bounds(loose).clone();
- const crownRay=new THREE.Raycaster(new THREE.Vector3(0,2,0),new THREE.Vector3(0,-1,0));
- const crownHit=crownRay.intersectObject(loose,true)[0];assert.ok(crownHit&&crownHit.point.y>=1.49,`${style}: uncovered crown is still hair, not scalp`);
- for(const hat of ['beanie','cap','explorer','wizard','crown','knight','astronaut']){
-  const fitted=render(React.createElement(ExplorerSweptHair,{style,colour:o.hair,hat}));
-  if(hat==='crown'||hat==='astronaut')assert.deepEqual(bounds(fitted).getSize(new THREE.Vector3()).toArray(),before.getSize(new THREE.Vector3()).toArray(),'Open crown never flattens hair');
-  else {const ray=new THREE.Raycaster(new THREE.Vector3(0,2,0),new THREE.Vector3(0,-1,0));const hit=ray.intersectObject(fitted,true)[0];assert.ok(hit&&hit.point.y>=1.495,`${style}/${hat}: hair covers the skin dome`);}
+// Chunky hair: every hairstyle covers the scalp, keeps clear of the eyes and mouth, stays light enough
+// for old iPads, and tucks inside every hat that sits over the hair.
+const hairMesh=geometry=>{const m=new THREE.Mesh(geometry,new THREE.MeshBasicMaterial({side:THREE.DoubleSide}));m.updateMatrixWorld(true);return m;};
+const down=new THREE.Raycaster(new THREE.Vector3(0,2.5,0),new THREE.Vector3(0,-1,0));
+const COVERING_HATS=['beanie','cap','explorer','wizard','knight'];
+let fits=0;
+for(const [style] of HAIR_STYLE_OPTIONS){
+ const loose=chunkyHairGeometry(style);
+ if(style==='bald'){assert.equal(loose,null,'Bald has no hair');continue;}
+ const triangles=(loose.index?loose.index.count:loose.getAttribute('position').count)/3;
+ assert.ok(triangles<=16000,`${style}: ${triangles} triangles is too heavy for old iPads`);
+ const crown=down.intersectObject(hairMesh(loose))[0];assert.ok(crown&&crown.point.y>=1.49,`${style}: the crown is hair, not scalp`);
+ for(const [x,y,part] of [[-.115,1.16,'left eye'],[.115,1.16,'right eye'],[0,1.0,'mouth']]){
+  const front=new THREE.Raycaster(new THREE.Vector3(x,y,2),new THREE.Vector3(0,0,-1)).intersectObject(hairMesh(loose))[0];
+  assert.ok(!front||front.point.z<.2,`${style}: hair covers the ${part}`);
  }
- assert.deepEqual(bounds(loose).getSize(new THREE.Vector3()).toArray(),before.getSize(new THREE.Vector3()).toArray(),'Hat fitting does not mutate loose hair');
+ const looseSize=new THREE.Box3().setFromBufferAttribute(loose.getAttribute('position')).getSize(new THREE.Vector3()).toArray();
+ for(const hat of [...COVERING_HATS,'crown','astronaut']){
+  const fitted=chunkyHairGeometry(style,hat),box=new THREE.Box3().setFromBufferAttribute(fitted.getAttribute('position'));
+  if(hat==='crown'||hat==='astronaut')assert.equal(fitted,loose,'Open crowns and helmets leave the hairstyle as it is');
+  else assert.ok(box.max.y<1.56,`${style}/${hat}: hair pokes out of the hat top (${box.max.y.toFixed(2)})`);
+  fits++;
+ }
+ assert.deepEqual(new THREE.Box3().setFromBufferAttribute(loose.getAttribute('position')).getSize(new THREE.Vector3()).toArray(),looseSize,'Fitting under a hat never changes the shared loose hair');
 }
-const buzz=render(React.createElement(ExplorerBuzzHair,{colour:o.hair}));assert.ok(new THREE.Raycaster(new THREE.Vector3(0,2,0),new THREE.Vector3(0,-1,0)).intersectObject(buzz,true)[0].point.y>=1.49,'Buzz cut covers the crown');
-console.log(`PASS: ${Object.keys(WEAPONS).length} held items, 7 hats, 3 glasses, all cape/backpack combinations, colours, walking motion and 133 hair/hat fits.`);
+console.log(`PASS: ${Object.keys(WEAPONS).length} held items, 7 hats, 3 glasses, all cape/backpack combinations, colours, walking motion and ${fits} hair/hat fits.`);
 
 for(const hat of ['knight','astronaut']){
  const root=render(React.createElement(ExplorerHeadAccessories,{o:{...o,hat}})),box=bounds(root);
@@ -67,4 +80,4 @@ for(const hat of ['knight','astronaut']){
   else assert.ok(hits.every(h=>h.point.z<0),'Knight eye opening is unobstructed');
  }
 }
-console.log('PASS: new helmet fit and unobstructed eyes; clear space helmet preserves full hairstyle.');
+console.log('PASS: helmet fit and unobstructed eyes.');

@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
-import type { HairStyle, HatStyle } from "@/components/avatar/StudentAvatar";
+import type { HairStyle, HatStyle } from "@/lib/avatar/outfit";
 
 /**
  * Chunky sculpted explorer hair: big smooth clumps that read clearly at a distance. Every style is a
@@ -13,38 +13,43 @@ import type { HairStyle, HatStyle } from "@/components/avatar/StudentAvatar";
 
 const C = new THREE.Vector3(0, 1.12, -0.012);
 const R = new THREE.Vector3(0.36, 0.385, 0.325);
-export const surface = (theta: number, phi: number, k = 1) => new THREE.Vector3(
+const surface = (theta: number, phi: number, k = 1) => new THREE.Vector3(
   C.x + R.x * k * Math.sin(theta) * Math.cos(phi),
   C.y + R.y * k * Math.cos(theta),
   C.z + R.z * k * Math.sin(theta) * Math.sin(phi),
 );
-export const FRONT = Math.PI / 2;
-export const BACK = -Math.PI / 2;
+const FRONT = Math.PI / 2;
+const BACK = -Math.PI / 2;
 
-export type Lock = { from: readonly number[]; to: readonly number[]; width: number; lift?: number; curl?: number; thick?: number; base?: number };
+type Taper = (t: number) => number;
+type Lock = { from: readonly number[]; to: readonly number[]; width: number; lift?: number; curl?: number; thick?: number; base?: number };
 
-/** A rounded tube lying along the head from `from` to `to` ([theta, phi]), fat in the middle with a soft tip. */
-export function lock({ from, to, width, lift = 0.07, curl = 0.05, thick = 0.07, base = 1.03 }: Lock) {
-  const steps = 16, sides = 12, centres: THREE.Vector3[] = [];
-  for (let i = 0; i <= steps; i++) {
+/** Lengthwise thickness of a lock: fat in the middle with a soft tip. */
+const lockTaper: Taper = t => Math.sin(Math.PI * 0.5 * Math.min(1, t * 3 + 0.35)) * Math.sqrt(Math.max(0, 1 - t ** 2.4)) + 0.01;
+/** Lengthwise thickness of hanging hair: full right down to a rounded tip. */
+const hangTaper: Taper = t => 0.8 + 0.2 * Math.min(1, t * 4) - 0.8 * t ** 8 + 0.02;
+const fromCentre = (p: THREE.Vector3) => p.clone().sub(C).normalize();
+/** Away from the head; below its centre, straight out sideways so hanging hair lies flat down the back. */
+const awayFromHead = (p: THREE.Vector3) => new THREE.Vector3(p.x - C.x, Math.max(0, p.y - C.y), p.z - C.z).normalize();
+
+/**
+ * A flattened tube through `centres`: `width` across the hair and `thick` off the head (along
+ * `normalOf`), both scaled lengthwise by `taper`.
+ */
+function ribbon(centres: THREE.Vector3[], width: number, thick: number, taper: Taper, normalOf = fromCentre, sides = 12) {
+  const steps = centres.length - 1, positions: number[] = [];
+  centres.forEach((p, i) => {
     const t = i / steps;
-    const k = base + lift * Math.sin(Math.PI * Math.min(1, t * 1.25)) + curl * t ** 3;
-    centres.push(surface(THREE.MathUtils.lerp(from[0], to[0], t), THREE.MathUtils.lerp(from[1], to[1], t), k));
-  }
-  const positions: number[] = [];
-  for (let i = 0; i <= steps; i++) {
-    const t = i / steps, p = centres[i];
     const tangent = centres[Math.min(steps, i + 1)].clone().sub(centres[Math.max(0, i - 1)]).normalize();
-    const normal = p.clone().sub(C).normalize();
+    const normal = normalOf(p);
     const side = new THREE.Vector3().crossVectors(tangent, normal).normalize();
     normal.crossVectors(side, tangent).normalize();
-    const taper = Math.sin(Math.PI * 0.5 * Math.min(1, t * 3 + 0.35)) * Math.sqrt(Math.max(0, 1 - t ** 2.4)) + 0.01;
     for (let a = 0; a <= sides; a++) {
       const ang = (a / sides) * Math.PI * 2;
-      const q = p.clone().addScaledVector(side, Math.cos(ang) * width * taper).addScaledVector(normal, Math.sin(ang) * thick * taper);
+      const q = p.clone().addScaledVector(side, Math.cos(ang) * width * taper(t)).addScaledVector(normal, Math.sin(ang) * thick * taper(t));
       positions.push(q.x, q.y, q.z);
     }
-  }
+  });
   const indices: number[] = [], row = sides + 1;
   for (let i = 0; i < steps; i++) for (let a = 0; a < sides; a++) {
     const v = i * row + a;
@@ -53,23 +58,44 @@ export function lock({ from, to, width, lift = 0.07, curl = 0.05, thick = 0.07, 
   return build(positions, indices);
 }
 
-/** A squashed ball sitting on the head, flattened along the head's surface normal. */
-export function blob(theta: number, phi: number, radius: number, k = 1.0, squash = 0.75) {
-  const g = new THREE.SphereGeometry(1, 14, 10);
-  const p = surface(theta, phi, k);
-  const normal = p.clone().sub(C).normalize();
+/** A rounded tube lying along the head from `from` to `to` ([theta, phi]), fat in the middle with a soft tip. */
+function lock({ from, to, width, lift = 0.07, curl = 0.05, thick = 0.07, base = 1.03 }: Lock) {
+  const steps = 16, centres: THREE.Vector3[] = [];
+  for (let i = 0; i <= steps; i++) {
+    const t = i / steps;
+    const k = base + lift * Math.sin(Math.PI * Math.min(1, t * 1.25)) + curl * t ** 3;
+    centres.push(surface(THREE.MathUtils.lerp(from[0], to[0], t), THREE.MathUtils.lerp(from[1], to[1], t), k));
+  }
+  return ribbon(centres, width, thick, lockTaper);
+}
+
+/** A broad clump of hair hanging through `points` (head space), lying flat against the head and back. */
+function strand(points: THREE.Vector3[], width: number, thick: number) {
+  return ribbon(new THREE.CatmullRomCurve3(points).getSpacedPoints(18), width, thick, hangTaper, awayFromHead, 10);
+}
+
+/** A ball (a bun or a curl) centred at `at`, squashed by `squash` along `axis`. */
+function ball(at: THREE.Vector3, radius: number, squash = 1, axis = new THREE.Vector3(0, 1, 0)) {
+  const g = new THREE.SphereGeometry(1, 12, 9);
   g.scale(radius, radius, radius * squash);
-  g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), normal));
-  g.translate(p.x, p.y, p.z);
+  g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), axis.clone().normalize()));
+  g.translate(at.x, at.y, at.z);
   return g;
+}
+
+/** A squashed ball sitting on the head, flattened along the head's surface normal. */
+function blob(theta: number, phi: number, radius: number, k = 1.0, squash = 0.75) {
+  const p = surface(theta, phi, k);
+  return ball(p, radius, squash, fromCentre(p));
 }
 
 /**
  * A close cap so no scalp shows between clumps. lowFront / lowSide / lowBack are the hairline heights;
  * `flare` pushes the lower edge out (a bob); a smaller `frontCurve` lifts the hairline sooner towards
- * the face. The edge rolls under so it reads as thick hair, not a paper shell.
+ * the face; `puff` swells the crown into a round mass that tucks back in at the hairline. The edge
+ * rolls under so it reads as thick hair, not a paper shell.
  */
-export function cap(lowFront: number, lowSide: number, lowBack: number, k = 1.03, flare = 0, frontCurve = 1.2) {
+function cap(lowFront: number, lowSide: number, lowBack: number, k = 1.03, flare = 0, frontCurve = 1.2, puff = 0) {
   const body = 22, rim = 5, rings = body + rim, segments = 64, positions: number[] = [], indices: number[] = [];
   for (let r = 0; r <= rings; r++) for (let s = 0; s <= segments; s++) {
     const phi = (s / segments) * Math.PI * 2;
@@ -79,7 +105,7 @@ export function cap(lowFront: number, lowSide: number, lowBack: number, k = 1.03
     let p: THREE.Vector3;
     if (r <= body) {
       const t = r / body;
-      p = surface(thetaMax * t, phi, k + flare * t ** 4);
+      p = surface(thetaMax * t, phi, k + flare * t ** 4 + puff * (1 - t ** 4));
     } else {
       const u = (r - body) / rim;
       p = surface(thetaMax + 0.04 * Math.sin(Math.PI * u), phi, k + flare - 0.055 * (1 - Math.cos(Math.PI * u)) / 2);
@@ -94,7 +120,7 @@ export function cap(lowFront: number, lowSide: number, lowBack: number, k = 1.03
 }
 
 /** A soft cone standing off the scalp, leaning down the head (and round it by `twist`) so it sweeps. */
-export function spike(theta: number, phi: number, length: number, radius: number, lean = 0.35, twist = 0) {
+function spike(theta: number, phi: number, length: number, radius: number, lean = 0.35, twist = 0) {
   const profile = Array.from({ length: 10 }, (_, i) => {
     const t = i / 9;
     return new THREE.Vector2(radius * Math.sqrt(Math.max(0, 1 - t)) * (1 - 0.15 * t) + 0.004, t * length);
@@ -109,9 +135,8 @@ export function spike(theta: number, phi: number, length: number, radius: number
 }
 
 /** A tapered tube along `points` (head space); `radius(t)` sets its thickness from root (0) to tip (1). */
-export function tail(points: THREE.Vector3[], radius: (t: number) => number, segments = 32) {
+function tail(points: THREE.Vector3[], radius: (t: number) => number, segments = 32, radial = 14) {
   const path = new THREE.CatmullRomCurve3(points);
-  const radial = 14;
   const geometry = new THREE.TubeGeometry(path, segments, 1, radial, false);
   const pos = geometry.getAttribute("position");
   for (let i = 0; i < pos.count; i++) {
@@ -123,7 +148,7 @@ export function tail(points: THREE.Vector3[], radius: (t: number) => number, seg
 }
 
 /** A hair tie (or bead) ring around `path` at `t`. */
-export function band(path: THREE.Curve<THREE.Vector3>, t: number, radius: number, thickness = 0.02) {
+function band(path: THREE.Curve<THREE.Vector3>, t: number, radius: number, thickness = 0.02) {
   const g = new THREE.TorusGeometry(radius, thickness, 10, 22);
   g.lookAt(path.getTangentAt(t));
   const at = path.getPointAt(t);
@@ -139,8 +164,92 @@ function build(positions: number[], indices: number[]) {
 }
 
 /** Evenly spaced angles from start to end inclusive. */
-export const around = (count: number, start: number, end: number) =>
+const around = (count: number, start: number, end: number) =>
   Array.from({ length: count }, (_, i) => start + ((end - start) * i) / Math.max(1, count - 1));
+
+/** A point at height `y`, `k` head radii out in direction `phi`: where hair hangs below the head. */
+const beside = (phi: number, y: number, k: number) =>
+  new THREE.Vector3(C.x + R.x * k * Math.cos(phi), y, C.z + R.z * k * Math.sin(phi));
+
+/** The point `k` head radii out from the centre, in the direction `v` (measured from the centre). */
+const onHead = (v: THREE.Vector3, k: number) => {
+  const u = new THREE.Vector3(v.x / R.x, v.y / R.y, v.z / R.z).normalize();
+  return new THREE.Vector3(C.x + R.x * k * u.x, C.y + R.y * k * u.y, C.z + R.z * k * u.z);
+};
+
+/** A lock combed straight across the scalp between two points on it, the shortest way over the head. */
+function combed(from: THREE.Vector3, to: THREE.Vector3, width: number, lift = 0.04, thick = 0.055) {
+  const a = from.clone().sub(C), b = to.clone().sub(C);
+  const centres = Array.from({ length: 17 }, (_, i) => {
+    const t = i / 16;
+    return onHead(a.clone().lerp(b, t), 1.03 + lift * Math.sin(Math.PI * Math.min(1, t * 1.25)));
+  });
+  return ribbon(centres, width, thick, lockTaper);
+}
+
+/** The left/right mirror of a direction round the head. */
+const mirror = (phi: number) => Math.PI - phi;
+
+/** Locks combed flat from where they start to a tie at `to` ([theta, phi]), taking the short way round. */
+const combTo = (to: readonly number[]) => (theta: number, phi: number, width: number) => {
+  const turn = Math.PI * 2;
+  return lock({ from: [theta, phi], to: [to[0], to[1] + turn * Math.round((phi - to[1]) / turn)], width, lift: 0.035, curl: -0.02, thick: 0.05 });
+};
+
+/** A hanging clump's path: from `from` on the scalp, over the head at direction `phi`, down to height `bottom`. */
+const fall = (phi: number, from: number, bottom: number, out = 1.12) => [
+  surface(from, phi, 1.0), surface((from + 1.6) / 2, phi, 1.08), surface(1.6, phi, out), beside(phi, (1.04 + bottom) / 2, out + 0.01), beside(phi, bottom, out),
+];
+
+/** A plait: squashed links tilting left then right down `points`, finished with a tie and a short tuft. */
+function braid(points: THREE.Vector3[], links: number, size: number) {
+  const path = new THREE.CatmullRomCurve3(points);
+  const parts = Array.from({ length: links }, (_, i) => {
+    const t = ((i + 0.5) / links) * 0.84, s = size * (1 - 0.3 * t), lean = i % 2 ? 0.55 : -0.55;
+    const at = path.getPointAt(t), along = path.getTangentAt(t), out = awayFromHead(at);
+    const across = new THREE.Vector3().crossVectors(along, out).normalize();
+    const g = new THREE.SphereGeometry(1, 12, 8);
+    g.scale(s * 0.8, s * 1.2, s * 0.7);
+    g.rotateZ(lean);
+    g.applyMatrix4(new THREE.Matrix4().makeBasis(across, along, out.crossVectors(across, along)));
+    at.addScaledVector(across, s * 0.3 * Math.sign(lean));
+    g.translate(at.x, at.y, at.z);
+    return g;
+  });
+  const end = Array.from({ length: 6 }, (_, i) => path.getPointAt(0.86 + (0.14 * i) / 5));
+  return [...parts, band(path, 0.86, size * 0.55, size * 0.25), ribbon(end, size * 0.7, size * 0.55, t => Math.sqrt(Math.max(0, 1 - t ** 1.5)) + 0.02, awayFromHead, 10)];
+}
+
+/** A bun of hair at `at`, with a tie round its base where it meets the head. */
+function bun(at: THREE.Vector3, radius: number) {
+  const up = fromCentre(at), base = at.clone().addScaledVector(up, -radius * 0.7);
+  const tie = new THREE.TorusGeometry(radius * 0.62, radius * 0.16, 10, 22);
+  tie.lookAt(up);
+  tie.translate(base.x, base.y, base.z);
+  return [ball(at, radius, 0.85, up), tie];
+}
+
+/** A two-strand twist: two thin ropes wound round each other, standing out from the scalp. */
+function twist(theta: number, phi: number, length: number, radius: number, lean: number) {
+  const root = surface(theta, phi, 0.98), up = fromCentre(root);
+  const down = surface(theta + 0.3, phi, 1).sub(surface(theta, phi, 1)).normalize();
+  const along = up.clone().lerp(down, lean).normalize();
+  const across = new THREE.Vector3().crossVectors(along, up).normalize(), over = new THREE.Vector3().crossVectors(across, along);
+  return [0, Math.PI].map(start => tail(Array.from({ length: 11 }, (_, i) => {
+    const t = i / 10, turn = start + t * Math.PI * 3, r = radius * 0.4 * (1 - 0.3 * t);
+    return root.clone().addScaledVector(along, length * t).addScaledVector(across, Math.cos(turn) * r).addScaledVector(over, Math.sin(turn) * r);
+  }), t => radius * 0.6 * Math.sqrt(Math.max(0, 1 - t ** 6)) + 0.004, 12, 7).geometry);
+}
+
+/** A corkscrew ringlet hanging from `top` down to `foot`, coiling round the line between them. */
+function ringlet(top: THREE.Vector3, foot: THREE.Vector3, radius: number, turns: number) {
+  const out = awayFromHead(foot), across = new THREE.Vector3().crossVectors(foot.clone().sub(top), out).normalize();
+  const points = Array.from({ length: 25 }, (_, i) => {
+    const t = i / 24, r = radius * Math.min(1, t * 3), turn = t * turns * Math.PI * 2;
+    return top.clone().lerp(foot, t).addScaledVector(across, Math.cos(turn) * r).addScaledVector(out, Math.sin(turn) * r * 0.8);
+  });
+  return tail(points, t => radius * (0.95 - 0.35 * t) * Math.sqrt(Math.max(0, 1 - t ** 6)) + 0.006, 30, 8).geometry;
+}
 
 type Builder = () => THREE.BufferGeometry[];
 
@@ -204,9 +313,7 @@ function ponytail(): THREE.BufferGeometry[] {
     new THREE.Vector3(0, 1.0, tie.z - 0.26), new THREE.Vector3(0, 0.84, tie.z - 0.17),
   ], t => 0.03 + 0.1 * Math.sin(Math.PI * Math.min(1, t * 1.05 + 0.12)) ** 0.8);
   // Every section sweeps from the hairline back to the tie, so the head reads as pulled-back hair.
-  const toTie = (theta: number, phi: number, width: number) => lock({
-    from: [theta, phi], to: [0.95, phi > FRONT || phi < BACK ? BACK + Math.PI * 2 : BACK], width, lift: 0.035, curl: -0.02, thick: 0.05,
-  });
+  const toTie = combTo([0.95, BACK]);
   return [
     cap(1.4, 1.14, 1.0, 1.035),
     geometry,
@@ -220,21 +327,243 @@ function ponytail(): THREE.BufferGeometry[] {
 /** A close crop: just the cap. */
 const buzz: Builder = () => [cap(1.4, 1.16, 1.0, 1.015)];
 
-/**
- * Every hairstyle's builder. Styles not yet sculpted borrow the nearest finished shape (STAND_INS)
- * until their own is built, so no explorer is ever bald by accident.
- */
-const BUILDERS: Partial<Record<HairStyle, Builder>> = { swept, spiky, fluffy, curls, bob, ponytail, buzz };
-const STAND_INS: Partial<Record<HairStyle, HairStyle>> = {
-  short: "swept", tuft: "spiky", sidepart: "swept", afro: "curls", long: "bob", pigtails: "ponytail", bun: "ponytail",
-  braids: "ponytail", fade: "buzz", locs: "curls", twists: "curls", waves: "swept", curlyPony: "ponytail", spaceBuns: "ponytail",
-  mohawk: "spiky", longCurls: "curls", messy: "fluffy", halfUp: "bob",
+/** A neat short cut: soft locks combed down from the crown over a short straight fringe. */
+function short(): THREE.BufferGeometry[] {
+  return [
+    cap(1.4, 1.16, 1.0, 1.04),
+    ...around(5, 1.18, 1.96).map(phi => lock({ from: [0.3, phi], to: [0.98, phi], width: 0.13, lift: 0.05, curl: 0, thick: 0.05 })),
+    ...around(11, 2.45, 0.69 + Math.PI * 2).map(phi => lock({
+      from: [0.28, phi], to: [1.3 + 0.4 * Math.max(0, -Math.sin(phi)), phi], width: 0.17, lift: 0.045, curl: 0, thick: 0.055,
+    })),
+  ];
+}
+
+/** Short and tidy with one chunky tuft flicking up off the front. */
+function tuft(): THREE.BufferGeometry[] {
+  const root = surface(0.7, FRONT, 0.98), rise = (y: number, z: number) => root.clone().add(new THREE.Vector3(0, y, z));
+  // A round tube curling up and back, then widened side to side into a flat quiff.
+  const flick = tail([root, rise(0.07, 0.07), rise(0.15, 0.05), rise(0.18, -0.03)], t => 0.085 * (1 - t ** 1.4) + 0.01, 16, 12).geometry.scale(1.6, 1, 1);
+  return [
+    cap(1.4, 1.16, 1.0, 1.035),
+    flick,
+    ...around(4, 0.5, 1.2).flatMap(d => [FRONT - d, FRONT + d]).map(phi => lock({ from: [0.25, phi], to: [0.95, phi], width: 0.13, lift: 0.04, curl: 0, thick: 0.05 })),
+    ...around(9, 2.9, 0.24 + Math.PI * 2).map(phi => lock({ from: [0.25, phi], to: [1.35 + 0.35 * Math.max(0, -Math.sin(phi)), phi], width: 0.18, lift: 0.03, curl: 0, thick: 0.05 })),
+  ];
+}
+
+
+/** A neat side parting on the explorer's left: the top combed over to the right, the left side combed down. */
+function sidepart(): THREE.BufferGeometry[] {
+  const part = (z: number) => onHead(new THREE.Vector3(0.42, 1, z), 1.0);
+  const over = [0.85, 0.45, 0.0, -0.45, -0.9].map((z, i) => combed(part(z), onHead(new THREE.Vector3(-1, i === 0 ? 1.3 : 0.2, z * 1.1), 1.0), 0.17, 0.03));
+  const down = [0.6, 0.15, -0.35, -0.9].map(z => combed(part(z), onHead(new THREE.Vector3(1, 0.1, z), 1.0), 0.12));
+  return [cap(1.4, 1.16, 1.0, 1.035), ...over, ...down];
+}
+
+/** A big round afro: one soft swollen mass with gentle lumps, tucked in at the hairline round the face. */
+function afro(): THREE.BufferGeometry[] {
+  return [
+    cap(1.38, 1.05, 0.95, 1.12, 0, 0.8, 0.5),
+    // Big round volume made of rounded curls, mirrored about the face and kept off the forehead.
+    ...[0.12, 0.48, 0.84, 1.2, 1.52].flatMap((theta, r) => {
+      const count = Math.max(1, Math.round(13 * Math.sin(theta) + 2));
+      const offset = FRONT + (r % 2) * (Math.PI / count);
+      return around(count, offset, offset + Math.PI * 2 * ((count - 1) / count))
+        .filter(phi => !(theta > 0.95 && Math.sin(phi) > 0.4))
+        .map((phi, i) => blob(theta, phi, 0.13 + 0.012 * ((i + r) % 3), 1.36 - 0.04 * Math.max(0, r - 2), 0.85));
+    }),
+  ];
+}
+
+/** Long straight hair: a full curtain down the back past the shoulders and a section either side of the face. */
+function long(): THREE.BufferGeometry[] {
+  return [
+    cap(1.39, 1.12, 0.98, 1.04),
+    ...[0.3, 0.75].flatMap(phi => [phi, mirror(phi)]).map(phi => lock({ from: [0.12, phi], to: [1.45, phi], width: 0.15, lift: 0.05, curl: 0.08, thick: 0.06 })),
+    // Curtain bangs: from a centre parting, swept off the forehead out to the temples.
+    ...[1.42, mirror(1.42)].map(phi => lock({ from: [0.25, phi], to: [1.05, phi + (Math.cos(phi) > 0 ? -0.75 : 0.75)], width: 0.16, lift: 0.06, curl: 0.04, thick: 0.06 })),
+    ...around(9, 3.45, 5.97).map(phi => strand(fall(phi, 0.3, 0.6), 0.16, 0.055)),
+    ...[0.3, mirror(0.3)].map(phi => strand(fall(phi, 0.6, 0.78, 1.14), 0.14, 0.055)),
+  ];
+}
+
+/** Two smooth bunches tied high on the sides and hanging down past the ears, from a centre parting. */
+function pigtails(): THREE.BufferGeometry[] {
+  return [-0.15, mirror(-0.15)].flatMap(phi => {
+    const tie = surface(1.2, phi, 1.04), out = new THREE.Vector3(Math.cos(phi), 0, Math.sin(phi) * 0.5);
+    const at = (o: number, drop: number) => tie.clone().addScaledVector(out, o).add(new THREE.Vector3(0, -drop, 0));
+    const { geometry, path } = tail([tie, at(0.09, -0.01), at(0.16, 0.14), at(0.15, 0.3), at(0.12, 0.4)],
+      t => 0.035 + 0.085 * Math.sin(Math.PI * Math.min(1, t * 1.05 + 0.12)) ** 0.8, 28);
+    const toTie = combTo([1.2, phi]), side = Math.cos(phi) > 0 ? 1 : -1;
+    return [
+      geometry, band(path, 0.05, 0.06, 0.022),
+      ...[0.2, 0.55, 0.9, 1.25].map(d => toTie(0.3 + 0.35 * Math.abs(Math.cos(d)), FRONT - side * (0.1 + d), 0.15)),
+      ...[0.3, 0.75, 1.2].map(d => toTie(0.35 + 0.9 * d / 1.2, BACK + side * (0.1 + d), 0.15)),
+    ];
+  }).concat(cap(1.4, 1.14, 1.0, 1.035));
+}
+
+/** A single top knot: everything combed up to one round bun on the crown. */
+function topKnot(): THREE.BufferGeometry[] {
+  return [
+    cap(1.4, 1.15, 1.0, 1.035),
+    ...bun(surface(0, 0, 1.28), 0.15),
+    ...around(12, 0, Math.PI * 2 * (11 / 12)).map(phi => lock({ from: [Math.sin(phi) > 0.5 ? 0.85 : 1.45 + 0.3 * Math.max(0, -Math.sin(phi)), phi], to: [0.12, phi], width: 0.15, lift: 0.035, curl: -0.02, thick: 0.05 })),
+  ];
+}
+
+/** Two long plaits from low ties behind the ears, hanging down the back past the shoulders. */
+function braids(): THREE.BufferGeometry[] {
+  return [-0.95, mirror(-0.95)].flatMap(phi => {
+    const tie = surface(1.7, phi, 1.06), side = Math.cos(phi) > 0 ? 1 : -1;
+    const toTie = combTo([1.7, phi]);
+    return [
+      ...braid([tie, new THREE.Vector3(tie.x + side * 0.03, tie.y - 0.15, tie.z - 0.04), new THREE.Vector3(tie.x + side * 0.05, 0.7, tie.z - 0.05), new THREE.Vector3(tie.x + side * 0.05, 0.5, tie.z - 0.03)], 7, 0.075),
+      ...[0.15, 0.5, 0.85, 1.2].map(d => toTie(0.3 + 0.4 * Math.abs(Math.cos(d)), FRONT - side * (0.1 + d), 0.15)),
+      ...[0.15, 0.5].map(d => toTie(0.3 + 0.6 * d, BACK + side * (0.1 + d), 0.15)),
+    ];
+  }).concat(cap(1.4, 1.14, 1.0, 1.035));
+}
+
+/** A textured fade: small tight clumps on top over a close-clipped back and sides. */
+function fade(): THREE.BufferGeometry[] {
+  return [
+    cap(1.4, 1.16, 1.0, 1.015),
+    blob(0, 0, 0.085, 1.06, 0.6),
+    ...[0.25, 0.48, 0.7].flatMap((theta, r) => {
+      const count = [6, 10, 13][r];
+      return around(count, 0, Math.PI * 2 * ((count - 1) / count)).map((phi, i) => blob(theta + 0.04 * (i % 2), phi + r * 0.25, 0.075 + 0.02 * (i % 3) / 2, 1.05, 0.6));
+    }),
+  ];
+}
+
+/** Locs: round rope-like locks falling from all over the head to the shoulders. */
+function locs(): THREE.BufferGeometry[] {
+  const rope = (points: THREE.Vector3[]) => tail(points, t => 0.045 * Math.sqrt(Math.max(0, 1 - t ** 8)) + 0.006, 20, 8).geometry;
+  return [
+    cap(1.39, 1.12, 0.98, 1.04),
+    ...around(11, 3.3, 6.12).map((phi, i) => rope(fall(phi, 0.2 + (i % 3) * 0.2, 0.66 + (i % 2) * 0.05, 1.14))),
+    ...around(3, 0.1, 0.6).flatMap(phi => [phi, mirror(phi)].map(side => rope(fall(side, 0.3 + phi * 0.4, 0.78, 1.16)))),
+  ];
+}
+
+/** Two-strand twists: short twisted clumps standing up and out all over the head. */
+function twists(): THREE.BufferGeometry[] {
+  return [
+    cap(1.39, 1.15, 1.0, 1.03),
+    ...[0.1, 0.45, 0.82, 1.2].flatMap((theta, r) => {
+      const count = [3, 8, 10, 8][r];
+      return around(count, 0, Math.PI * 2 * ((count - 1) / count))
+        .map(phi => phi + r * 0.35)
+        .filter(phi => theta < 1 || Math.sin(phi) < 0.35)
+        .map(phi => twist(theta, phi, 0.19 - 0.015 * r, 0.075, 0.1 + 0.2 * r));
+    }).flat(),
+  ];
+}
+
+/** Short waves: a close crop with rippling ridges circling out from the crown. */
+function waves(): THREE.BufferGeometry[] {
+  const ridge = (theta: number, from: number, to: number) => ribbon(Array.from({ length: 41 }, (_, i) => {
+    const phi = from + ((to - from) * i) / 40;
+    return surface(theta + 0.05 * Math.sin(phi * 7), phi, 1.035);
+  }), 0.035, 0.025, t => Math.min(1, t * 12, (1 - t) * 12) + 0.05, fromCentre, 8);
+  return [
+    cap(1.4, 1.16, 1.0, 1.03),
+    ridge(0.25, 0, Math.PI * 2), ridge(0.5, 0, Math.PI * 2),
+    ...[0.75, 1.0, 1.25, 1.5].map((theta, i) => ridge(theta, 2.3 + i * 0.1, 0.84 - i * 0.1 + Math.PI * 2)),
+  ];
+}
+
+/** A curly ponytail: hair pulled back to a high tie and a big round puff of curls bursting out behind it. */
+function curlyPony(): THREE.BufferGeometry[] {
+  const tie = surface(0.85, BACK, 1.02), centre = tie.clone().add(new THREE.Vector3(0, -0.06, -0.19));
+  const toTie = combTo([0.85, BACK]);
+  // Soft lumps round a core ball, facing every way but back into the head.
+  const lumps = [0.5, 1.3, 2.1].flatMap((tilt, r) => around(6 - r, 0, Math.PI * 2 * ((5 - r) / (6 - r))).map(spin => {
+    const out = new THREE.Vector3(Math.sin(tilt) * Math.cos(spin + r), Math.sin(tilt) * Math.sin(spin + r), -Math.cos(tilt));
+    return ball(centre.clone().addScaledVector(out, 0.14), 0.095, 0.7, out);
+  }));
+  return [
+    cap(1.4, 1.14, 1.0, 1.035),
+    ball(centre, 0.16),
+    ...lumps,
+    band(new THREE.LineCurve3(tie, centre), 0.25, 0.055, 0.022),
+    ...around(8, 0.6, 2.55).map(phi => toTie(0.78 + 0.4 * Math.abs(Math.cos(phi)), phi, 0.14)),
+    ...around(5, 3.6, 5.8).map(phi => toTie(1.6, phi, 0.15)),
+  ];
+}
+
+/** Double buns: a centre parting and a round bun on top at each side. */
+function spaceBuns(): THREE.BufferGeometry[] {
+  return [0.05, mirror(0.05)].flatMap(phi => {
+    const toBun = combTo([0.55, phi]), side = Math.cos(phi) > 0 ? 1 : -1;
+    return [
+      ...bun(surface(0.55, phi, 1.3), 0.13),
+      ...[0.15, 0.55, 0.95, 1.35].map(d => toBun(0.3 + 0.5 * Math.abs(Math.cos(d)), FRONT - side * (0.1 + d), 0.15)),
+      ...[0.15, 0.55, 0.95].map(d => toBun(0.4 + 1.1 * (1 - d / 1.4), BACK + side * (0.1 + d), 0.15)),
+    ];
+  }).concat(cap(1.4, 1.14, 1.0, 1.035));
+}
+
+/** A mohawk: a crest of spikes from the forehead over to the back, the sides clipped close. */
+function mohawk(): THREE.BufferGeometry[] {
+  return [
+    cap(1.4, 1.16, 1.0, 1.015),
+    lock({ from: [0.75, FRONT], to: [-1.25, FRONT], width: 0.1, lift: 0.07, curl: 0, thick: 0.07 }),
+    ...around(7, -0.7, 1.1).map((s, i) => spike(Math.abs(s), s < 0 ? FRONT : BACK, 0.26 - 0.015 * i, 0.1, s < 0 ? -0.15 : 0.15 + 0.3 * s)),
+  ];
+}
+
+/** Long curls: a curly crown with corkscrew ringlets falling round the back and sides to the shoulders. */
+function longCurls(): THREE.BufferGeometry[] {
+  return [
+    cap(1.38, 1.12, 0.98, 1.06),
+    ...[0.2, 0.6, 1.0].flatMap((theta, r) => {
+      const count = [4, 9, 10][r];
+      return around(count, 0, Math.PI * 2 * ((count - 1) / count)).map(phi => phi + r * 0.3)
+        .filter(phi => theta < 0.9 || Math.sin(phi) < 0.6)
+        .map(phi => blob(theta, phi, 0.13, 1.14, 0.85));
+    }),
+    ...around(9, 3.25, 6.17).map((phi, i) => ringlet(surface(1.35, phi, 1.06), beside(phi, 0.62 + (i % 2) * 0.06, 1.16), 0.05, 3.5)),
+    ...[0.45, mirror(0.45)].map(phi => ringlet(surface(1.1, phi, 1.06), beside(phi, 0.8, 1.16), 0.045, 2.5)),
+  ];
+}
+
+/** Messy: tousled clumps flicking every which way. */
+function messy(): THREE.BufferGeometry[] {
+  const veer = [0.5, -0.4, 0.2, -0.6, 0.35];
+  return [
+    cap(1.4, 1.15, 1.0, 1.04),
+    ...around(9, 0, Math.PI * 2 * (8 / 9)).map((phi, i) => lock({
+      from: [0.15, phi], to: [Math.sin(phi) > 0.5 ? 0.95 : 1.3, phi + veer[i % 5]],
+      width: 0.15, lift: 0.08 + 0.03 * (i % 3), curl: 0.1, thick: 0.065,
+    })),
+    ...around(6, 3.5, 5.9).map((phi, i) => lock({ from: [0.9, phi], to: [1.75, phi - veer[i % 5]], width: 0.13, lift: 0.04, curl: 0.16, thick: 0.055 })),
+    ...[[0.3, 1.0, 0.4], [0.35, 3.2, -0.5], [0.45, 4.6, 0.6], [0.2, 2.3, 0.3], [0.85, 4.1, -0.4], [0.8, 5.4, 0.5]].map(([theta, phi, twist]) => spike(theta, phi, 0.16, 0.09, 0.55, twist)),
+  ];
+}
+
+/** Half up: the top section tied back in a small bun, the rest hanging loose to the shoulders. */
+function halfUp(): THREE.BufferGeometry[] {
+  const toBun = combTo([0.75, BACK]);
+  return [
+    cap(1.39, 1.12, 0.98, 1.04),
+    ...bun(surface(0.75, BACK, 1.25), 0.1),
+    ...around(7, 0.75, 2.4).map(phi => toBun(0.82 + 0.35 * Math.abs(Math.cos(phi)), phi, 0.14)),
+    ...around(8, 3.5, 5.92).map(phi => strand(fall(phi, 0.9, 0.72), 0.16, 0.055)),
+    ...[0.2, mirror(0.2)].map(phi => strand(fall(phi, 0.9, 0.82, 1.14), 0.14, 0.055)),
+  ];
+}
+
+
+/** Every hairstyle's builder (bald has none). */
+const BUILDERS: Record<Exclude<HairStyle, "bald">, Builder> = {
+  swept, spiky, fluffy, curls, bob, ponytail, buzz, short, tuft, sidepart, afro, long, pigtails, bun: topKnot, braids, fade,
+  locs, twists, waves, curlyPony, spaceBuns, mohawk, longCurls, messy, halfUp,
 };
-/** Hairstyles still wearing a stand-in shape. */
-export const PENDING_STYLES = Object.keys(STAND_INS) as HairStyle[];
 
 /** Hats that sit down over the hair; crowns and helmets leave the hairstyle as it is. */
-export const hatCoversHair = (hat: HatStyle) => hat !== "none" && hat !== "crown" && hat !== "astronaut";
+const hatCoversHair = (hat: HatStyle) => hat !== "none" && hat !== "crown" && hat !== "astronaut";
 
 const cache = new Map<string, THREE.BufferGeometry | null>();
 
@@ -248,10 +577,13 @@ export function chunkyHairGeometry(style: HairStyle, hat: HatStyle = "none") {
   const key = `${style}:${covered ? "hat" : "open"}`;
   const cached = cache.get(key);
   if (cached !== undefined) return cached;
-  const builder = BUILDERS[style] ?? BUILDERS[STAND_INS[style] ?? "swept"]!;
   let geometry: THREE.BufferGeometry | null = null;
   if (style !== "bald") {
-    const parts = builder();
+    const built = BUILDERS[style]();
+    // Under a hat, the top of the hair becomes a close crop; only what hangs below the ears (long hair,
+    // tails, braids) stays, tucked up under the brim.
+    const parts = covered ? [...buzz(), ...built.filter(hangsBelowEars)] : built;
+    built.forEach(p => { if (!parts.includes(p)) p.dispose(); });
     parts.forEach(p => { p.deleteAttribute("uv"); p.deleteAttribute("normal"); });
     geometry = mergeGeometries(parts, false);
     parts.forEach(p => p.dispose());
@@ -261,6 +593,12 @@ export function chunkyHairGeometry(style: HairStyle, hat: HatStyle = "none") {
   }
   cache.set(key, geometry);
   return geometry;
+}
+
+/** True for hair that reaches below the ears, which shows under a hat. */
+function hangsBelowEars(part: THREE.BufferGeometry) {
+  part.computeBoundingBox();
+  return part.boundingBox!.min.y < 1.0;
 }
 
 /** Squashes everything above the hat brim down into the hat's crown. */

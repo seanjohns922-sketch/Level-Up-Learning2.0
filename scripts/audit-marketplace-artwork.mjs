@@ -10,7 +10,6 @@ const fail = (message) => {
 
 const marketplace = read("app/marketplace/page.tsx");
 const renderer = read("components/economy/MarketplaceItemImage.tsx");
-const avatarProductArt = read("components/economy/MarketplaceAvatarItemArt.tsx");
 const petArt = read("components/pets/PetArt.tsx");
 const resolver = read("lib/marketplace-visuals.ts");
 const guardMigration = read("supabase/migrations/20260720170000_marketplace_artwork_integrity.sql");
@@ -38,8 +37,8 @@ if (!/AVATAR_EQUIP_SLOTS\.has\(slot\)/.test(resolver)) fail("wearable visuals do
 if (!/alt:/.test(resolver) || !/alt=\{visual\.alt\}/.test(renderer) || !/aria-label=\{visual\.alt\}/.test(renderer)) fail("marketplace artwork alt text is not enforced");
 if (!/priority=\{priority\}/.test(renderer)) fail("asset preload priority is not controlled by card/preview context");
 
-if (!/if \(!large\) return <MarketplaceAvatarItemArt item=\{item\} \/>/.test(renderer)) fail("wearable cards do not show the isolated product");
-if (!/product artwork/.test(avatarProductArt) || !/slot === "top"/.test(avatarProductArt)) fail("isolated wearable artwork does not resolve item slots");
+if (!/visual\.type === "avatar-layer"[\s\S]*?<StudentAvatar/.test(renderer)) fail("wearable cards do not show the explorer wearing the item");
+if (!/HEAD_SLOTS = new Set\(\["avatar_hat", "avatar_glasses"\]\)/.test(renderer) || !/framing=\{closeUp \? "head" : "full"\}/.test(renderer)) fail("hat and glasses cards are not head-and-shoulders close-ups");
 if (!/if \(!large\) return <PetArt/.test(renderer) || !/beside the student avatar/.test(renderer)) fail("pet card or contextual pet preview is missing");
 if (!/explorer-study\.png/.test(renderer) || !/previewMode === "room"/.test(renderer)) fail("room items are not previewed in a room");
 if (!/around the student avatar/.test(renderer) || !/previewMode === "effect"/.test(renderer)) fail("effect items are not previewed with the avatar");
