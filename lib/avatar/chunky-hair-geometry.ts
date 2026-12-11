@@ -92,30 +92,31 @@ function blob(theta: number, phi: number, radius: number, k = 1.0, squash = 0.75
 /**
  * A close cap so no scalp shows between clumps. lowFront / lowSide / lowBack are the hairline heights;
  * `flare` pushes the lower edge out (a bob); a smaller `frontCurve` lifts the hairline sooner towards
- * the face; `puff` swells the crown (an afro). The edge rolls under so it reads as thick hair.
+ * the face; `puff` swells the crown (an afro). The edge tucks in softly so it never reads as a helmet rim.
  */
 function cap(lowFront: number, lowSide: number, lowBack: number, k = 1.03, flare = 0, frontCurve = 1.2, puff = 0) {
   const hairline = (phi: number) => {
     const front = Math.max(0, Math.sin(phi)), back = Math.max(0, -Math.sin(phi));
     return front > 0 ? THREE.MathUtils.lerp(lowSide, lowFront, front ** frontCurve) : THREE.MathUtils.lerp(lowSide, lowBack, back ** 1.1);
   };
-  return shell(hairline, k, { flare, puff, edge: 0.055 });
+  return shell(hairline, k, { flare, puff, edge: 0.025 });
 }
 
 /**
  * A close crop with a natural hairline: straight across the forehead, down at the temple into a
- * sideburn, up and over the ear, then down to a tidy nape, with a thin soft edge (not a rolled rim).
+ * sideburn, up and over the ear, then down to a tidy nape. It hugs the scalp like a close shave, so it
+ * reads as short hair, not a cap.
  */
-function crop(k = 1.014) {
+function crop(k = 1.006) {
   // Hairline heights going round from the middle of the forehead (0) to the back of the neck (pi).
-  const points: [number, number][] = [[0, 1.385], [0.72, 1.375], [0.95, 1.13], [1.25, 1.1], [1.57, 1.24], [1.9, 1.16], [Math.PI, 0.99]];
+  const points: [number, number][] = [[0, 1.385], [0.72, 1.375], [0.95, 1.13], [1.25, 1.1], [1.57, 1.22], [1.85, 1.02], [Math.PI, 0.97]];
   const hairline = (phi: number) => {
     const away = Math.abs(Math.atan2(Math.sin(phi - FRONT), Math.cos(phi - FRONT)));
     const i = Math.max(0, points.findIndex(([at]) => at >= away) - 1);
     const [a0, h0] = points[i], [a1, h1] = points[i + 1];
     return THREE.MathUtils.lerp(h0, h1, THREE.MathUtils.smoothstep(away, a0, a1));
   };
-  return shell(hairline, k, { edge: 0.012 });
+  return shell(hairline, k, { edge: 0.006 });
 }
 
 /** A shell over the scalp down to `hairline(phi)` (a height), its edge tucked in by `edge`. */
@@ -526,11 +527,10 @@ function spaceBuns(): THREE.BufferGeometry[] {
   }).concat(cap(1.4, 1.14, 1.0, 1.035));
 }
 
-/** A mohawk: a crest of spikes from the forehead over to the back, the sides clipped close. */
+/** A crest of spikes from the forehead over to the back; the sides are shaved. */
 function mohawk(): THREE.BufferGeometry[] {
   return [
-    crop(),
-    lock({ from: [0.75, FRONT], to: [-1.25, FRONT], width: 0.1, lift: 0.07, curl: 0, thick: 0.07 }),
+    lock({ from: [0.8, FRONT], to: [-1.3, FRONT], width: 0.13, lift: 0.05, curl: 0, thick: 0.06, base: 1.0 }),
     ...around(7, -0.7, 1.1).map((s, i) => spike(Math.abs(s), s < 0 ? FRONT : BACK, 0.26 - 0.015 * i, 0.1, s < 0 ? -0.15 : 0.15 + 0.3 * s)),
   ];
 }
