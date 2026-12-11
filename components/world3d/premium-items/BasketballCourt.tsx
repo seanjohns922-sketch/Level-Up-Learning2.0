@@ -2,16 +2,17 @@
 // The basketball court set piece, four levels: a driveway hoop, a half court, a floodlit full court
 // with stands and a scoreboard, then a neon arena. Units are world metres; hoops face the court centre.
 import { Html, Sparkles } from "@react-three/drei";
-import { createContext, useContext } from "react";
-import { DoubleSide } from "three";
+import { useFrame } from "@react-three/fiber";
+import { createContext, useContext, useRef } from "react";
+import { DoubleSide, Vector3, type Group } from "three";
 import { Ball, Block } from "@/components/world3d/premium-homes/HomeKit";
 import { COURT_AREA, HOOPS, RIM_HEIGHT, THREE_POINT_RADIUS } from "@/lib/world3d/basketball";
 import type { PremiumHomeLevel } from "@/lib/world3d/premium-homes";
 
 const ORANGE = "#ff7a1a", NEON_BLUE = "#3fd0ff", NEON_PINK = "#ff4fd8", STEEL = "#3a3f4a", WHITE = "#f7f6f2";
 
-/** The learner's points this visit, shown on the scoreboards (absent in shop pictures). */
-export const BasketballScoreContext = createContext<number>(0);
+/** Each placed court's centre (world space) and the learner's points on it this visit; empty in shop pictures. */
+export const BasketballScoreContext = createContext<readonly { x: number; z: number; score: number }[]>([]);
 
 function Line({ w, d, x = 0, z = 0, color }: { w: number; d: number; x?: number; z?: number; color: string }) {
   return <mesh position={[x, 0.072, z]} rotation={[-Math.PI / 2, 0, 0]}><planeGeometry args={[w, d]} /><meshStandardMaterial color={color} emissive={color} emissiveIntensity={color === NEON_BLUE || color === NEON_PINK ? 1.4 : 0} /></mesh>;
@@ -46,10 +47,20 @@ function CourtFloor({ w, d, z = 0, colour, line, paint, ends }: { w: number; d: 
     </group>
   );
 }
+/** The space round a backboard (hoop space) where a camera would see only the board: the hoop hides then. */
+const BOARD_CLEARANCE = { halfWidth: 1.4, below: RIM_HEIGHT - 1.2, above: RIM_HEIGHT + 1.6, behind: -2.2, front: 0.6 };
 /** A hoop: pole and arm behind a backboard, an orange rim with a net. Faces +z (rotate for the far end). */
 function Hoop({ x, z, facing, glow }: { x: number; z: number; facing: 1 | -1; glow?: string }) {
+  const hoop = useRef<Group>(null), camera = useRef(new Vector3());
+  // Shooting at the far hoop puts the camera behind the near one; hide it rather than fill the screen with it.
+  useFrame((state) => {
+    if (!hoop.current) return;
+    const at = hoop.current.worldToLocal(camera.current.copy(state.camera.position)), box = BOARD_CLEARANCE;
+    const inside = Math.abs(at.x) < box.halfWidth && at.y > box.below && at.y < box.above && at.z > box.behind && at.z < box.front;
+    if (hoop.current.visible === inside) hoop.current.visible = !inside;
+  });
   return (
-    <group position={[x, 0, z]} rotation={[0, facing === 1 ? 0 : Math.PI, 0]}>
+    <group ref={hoop} position={[x, 0, z]} rotation={[0, facing === 1 ? 0 : Math.PI, 0]}>
       <Block size={[0.22, RIM_HEIGHT + 0.6, 0.22]} pos={[0, (RIM_HEIGHT + 0.6) / 2, -1.25]} color={glow ? "#1d1f2b" : STEEL} r={0.06} metal={0.4} />
       <Block size={[0.14, 0.14, 0.9]} pos={[0, RIM_HEIGHT + 0.45, -0.85]} color={glow ? "#1d1f2b" : STEEL} r={0.04} />
       <Block size={[1.8, 1.05, 0.06]} pos={[0, RIM_HEIGHT + 0.4, -0.4]} color={WHITE} r={0.03} />
@@ -86,14 +97,27 @@ function Stands({ x, rows, length, neon }: { x: number; rows: number; length: nu
   );
 }
 function Scoreboard({ x, z, neon, facing }: { x: number; z: number; neon: boolean; facing: number }) {
-  const score = useContext(BasketballScoreContext);
+  const courts = useContext(BasketballScoreContext);
+  const board = useRef<Group>(null), digits = useRef<HTMLDivElement>(null), at = useRef(new Vector3());
+  // A scoreboard shows the court it stands beside: the nearest court centre to it in the world.
+  useFrame(() => {
+    if (!board.current || !digits.current) return;
+    board.current.getWorldPosition(at.current);
+    let score = 0, nearest = Infinity;
+    for (const court of courts) {
+      const distance = Math.hypot(court.x - at.current.x, court.z - at.current.z);
+      if (distance < nearest) { nearest = distance; score = court.score; }
+    }
+    const text = String(score).padStart(3, "0");
+    if (digits.current.textContent !== text) digits.current.textContent = text;
+  });
   return (
-    <group position={[x, 0, z]} rotation={[0, facing, 0]}>
+    <group ref={board} position={[x, 0, z]} rotation={[0, facing, 0]}>
       {[-0.8, 0.8].map((sx) => <Block key={sx} size={[0.14, 3.2, 0.14]} pos={[sx, 1.6, 0]} color={STEEL} r={0.04} />)}
       <Block size={[2.4, 1.3, 0.25]} pos={[0, 3.6, 0]} color="#14161c" r={0.08} />
       <Block size={[2.5, 0.12, 0.3]} pos={[0, 4.28, 0]} color={neon ? NEON_PINK : ORANGE} r={0.03} glow={neon ? 2 : 0.4} />
       <Html transform position={[0, 3.6, 0.14]} scale={0.32} zIndexRange={[5, 0]} style={{ pointerEvents: "none" }}>
-        <div style={{ font: "900 64px ui-monospace, monospace", color: neon ? NEON_BLUE : "#ffcf3a", textShadow: `0 0 18px ${neon ? NEON_BLUE : "#ff9d00"}`, letterSpacing: "0.08em", minWidth: 200, textAlign: "center" }}>{String(score).padStart(3, "0")}</div>
+        <div style={{ font: "900 64px ui-monospace, monospace", color: neon ? NEON_BLUE : "#ffcf3a", textShadow: `0 0 18px ${neon ? NEON_BLUE : "#ff9d00"}`, letterSpacing: "0.08em", minWidth: 200, textAlign: "center" }} ref={digits}>000</div>
       </Html>
     </group>
   );

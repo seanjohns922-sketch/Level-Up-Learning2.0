@@ -15,6 +15,7 @@ import { RACE_KIT, RACE_PIECE_KEYS } from "@/lib/world3d/race-kit";
 import { buildRaceCourse, raceExitPosition, raceStartLine, type KartWorld, type PlacedRaceItem } from "@/lib/world3d/race-driving";
 import { newRaceHud, RaceKartDriver, type RaceHud as RaceHudState } from "@/components/world3d/premium-items/RaceKartDriver";
 import { RaceHud } from "@/components/world3d/premium-items/RaceHud";
+import { raceTrackHash, readRaceRecords, saveRaceRecord, type RaceRecord, type RaceRecords } from "@/lib/world3d/race-ghost";
 import { ExplorerPositionContext } from "@/components/world3d/premium-items/TowerDefenceModels";
 import { laserFenceBeams, laserFenceHit } from "@/lib/world3d/tower-defence";
 import { defenceSounds } from "@/lib/audio/defence-sfx";
@@ -24,8 +25,11 @@ import { CarDriver, CarHudPanel, type CarHud, type CarPose } from "@/components/
 import { CarWorldContext } from "@/components/world3d/premium-items/RoadsAndCars";
 import { buildDriveCourse, CAR_COLOURS, CAR_SPECS, CARPORT_ASSET_KEY, carBlockedCells, carToDrive, cellAt, nextOf, ownedCars, readCarChoice, writeCarChoice, type CarStyle } from "@/lib/world3d/cars";
 import { BasketballScoreContext } from "@/components/world3d/premium-items/BasketballCourt";
-import { ballAt, COURT_SCALE, courtInWorld, nearestHoop, planShot, RIM_HEIGHT, type Shot } from "@/lib/world3d/basketball";
-import { chooseTarget, planSportShot, SPORT_ACTION, SPORT_KINDS, sportBallAt, sportInWorld, type SportKind, type SportShot } from "@/lib/world3d/sports";
+import { COURT_SCALE, courtInWorld, DRIVEWAY_HOOP, drivewayHoopInWorld, RIM_HEIGHT } from "@/lib/world3d/basketball";
+import { SPORT_ACTION, SPORT_KINDS, sportInWorld, type SportKind } from "@/lib/world3d/sports";
+import { CourtPlayHud, CourtPlayScene } from "@/components/world3d/premium-items/ShotPlay";
+import { FairRideHud, FairRideRider, type FairRideSession } from "@/components/world3d/premium-items/FairRideRider";
+import { useCourtPlay, type CourtPlay, type CourtTarget } from "@/components/world3d/premium-items/use-court-play";
 import { KartGarage, type KartGarageActions } from "@/components/world3d/premium-items/KartGarage";
 import { kartSetup, type KartParts, type KartStyle } from "@/lib/world3d/kart-garage";
 import { fetchFinishedRealms } from "@/lib/world3d/kart-garage-client";
@@ -189,6 +193,8 @@ const WALK_TAP_REACH = 5;
 /** How far (in squares) a held item looks for a spot that fits: on foot (by its size), planning, and on Place. */
 const walkFitReach = (size: [number, number]) => 3 + Math.ceil(Math.max(size[0], size[1]) / 2);
 const PLAN_FIT_REACH = 12;
+/** Walking speed over a trampoline, so tricks stay on the mat. */
+const TRAMPOLINE_DRIFT = 0.3;
 /** How many squares round the held item a press still grabs it (small things are hard to hit). */
 const GRAB_MARGIN = 1;
 /** How far towards the camera (in squares) the view settles from a picked item, leaving room for its menu. */
@@ -514,7 +520,7 @@ function BuildModeSurface({ grid, active, paint, continuous, onStrokeState, gest
 /** A placed item the builder tapped: outlined, with its menu floating beside it. */
 type BuildSelection = { placement: CentralWorldPlacement; item: EconomyItem; menu: React.ReactNode };
 
-function CentralWorldScene({ night, selection, heldMenu, groundPointRef, onStrokeState, homePlacement, quality, moveInput, moveInputRef, lookInputRef, spawnTarget, spawnNonce, spawnYaw, placedCustomisations, groundTiles, itemsById, buildPreview, groundPreview, editing, buildZoom, paintMode, surfaceHandlers, gestureRef, onEnterTower, onEnterHome, onActiveTarget, onToggleDrawbridge, cameraFocus, cameraYaw, cameraPitch, avatarPosRef, hubV2 = false, homeAnchors, buildRules, raceItems, raceStarts, race, raceHud, onBestLap, kart, racePaused, courts, shot, onShotDone, walking, walkCursor, walkGridCells, walkFar, eraseTarget, aimRef, justPlacedId, onWalkTap, carports, drive, carHud, carPose, rexPhase, waterAreas, boat, boatWaterAt, poseRef, mates, matePoses }: { poseRef: React.MutableRefObject<ExplorerPose>; mates: readonly WorldMate[]; matePoses: React.RefObject<Map<string, ExplorerPose>>; waterAreas: WaterAreas; boat: BoatRide | null; boatWaterAt: (x: number, z: number) => number | null; rexPhase: RexPhase; carports: CarportTarget[]; drive: DriveSession | null; carHud: React.MutableRefObject<CarHud>; carPose: React.MutableRefObject<CarPose>; onWalkTap: (gridX: number, gridZ: number) => void; justPlacedId: string | null; walking: boolean; walkCursor: { gridX: number; gridZ: number } | null; walkGridCells: number; walkFar: boolean; eraseTarget: { placement: CentralWorldPlacement; item: EconomyItem } | null; aimRef: React.MutableRefObject<number>; courts: CourtTarget[]; shot: ShotInFlight | null; onShotDone: (shot: Shot | SportShot) => void; kart: { style: KartStyle; parts: KartParts }; racePaused: boolean; raceItems: PlacedRaceItem[]; raceStarts: RaceStartTarget[]; race: RaceSession | null; raceHud: React.MutableRefObject<RaceHudState>; onBestLap: (seconds: number) => void; night: boolean; selection: BuildSelection | null; heldMenu: React.ReactNode; groundPointRef: React.MutableRefObject<GroundPoint | null>; hubV2?: boolean; buildRules: CentralWorldBuildRules; homeAnchors: ReturnType<typeof getCentralWorldHomeAnchors>; onStrokeState:(active:boolean)=>void; homePlacement: CentralWorldPlacement; quality: CentralWorldQuality; moveInput: WorldMoveInput; moveInputRef: React.RefObject<WorldMoveInput>; lookInputRef: React.RefObject<WorldLookInput>; spawnTarget: [number, number, number] | null; spawnNonce: number; spawnYaw: number; placedCustomisations: CentralWorldPlacement[]; groundTiles: CentralWorldGroundTile[]; itemsById: Map<string, EconomyItem>; buildPreview: { placement: CentralWorldPlacement; item: EconomyItem; valid: boolean } | null; groundPreview: { tile: CentralWorldGroundTile; valid: boolean; cells?: {gridX:number;gridZ:number;valid:boolean}[] } | null; editing: boolean; buildZoom: number; paintMode: boolean; surfaceHandlers: BuildSurfaceHandlers; gestureRef: React.RefObject<BuildGestureState>; onEnterTower: () => void; onEnterHome: () => void; onActiveTarget: (id: string | null) => void; onToggleDrawbridge: (placementId: string) => void; cameraFocus: { gridX: number; gridZ: number }; cameraYaw: number; cameraPitch: number; avatarPosRef: React.MutableRefObject<{ x: number; z: number }> }) {
+function CentralWorldScene({ night, selection, heldMenu, groundPointRef, onStrokeState, homePlacement, quality, moveInput, moveInputRef, lookInputRef, spawnTarget, spawnNonce, spawnYaw, placedCustomisations, groundTiles, itemsById, buildPreview, groundPreview, editing, buildZoom, paintMode, surfaceHandlers, gestureRef, onEnterTower, onEnterHome, onActiveTarget, onToggleDrawbridge, cameraFocus, cameraYaw, cameraPitch, avatarPosRef, hubV2 = false, homeAnchors, buildRules, raceItems, raceStarts, race, raceHud, onRaceRecord, kart, racePaused, courts, courtPlay, fairRides, fairRide, onFairRideDone, walking, walkCursor, walkGridCells, walkFar, eraseTarget, aimRef, justPlacedId, onWalkTap, carports, drive, carHud, carPose, rexPhase, waterAreas, boat, boatWaterAt, poseRef, mates, matePoses }: { poseRef: React.MutableRefObject<ExplorerPose>; mates: readonly WorldMate[]; matePoses: React.RefObject<Map<string, ExplorerPose>>; waterAreas: WaterAreas; boat: BoatRide | null; boatWaterAt: (x: number, z: number) => number | null; rexPhase: RexPhase; carports: CarportTarget[]; drive: DriveSession | null; carHud: React.MutableRefObject<CarHud>; carPose: React.MutableRefObject<CarPose>; onWalkTap: (gridX: number, gridZ: number) => void; justPlacedId: string | null; walking: boolean; walkCursor: { gridX: number; gridZ: number } | null; walkGridCells: number; walkFar: boolean; eraseTarget: { placement: CentralWorldPlacement; item: EconomyItem } | null; aimRef: React.MutableRefObject<number>; courts: CourtTarget[]; courtPlay: CourtPlay; fairRides: FairRideTarget[]; fairRide: FairRideSession | null; onFairRideDone: () => void; kart: { style: KartStyle; parts: KartParts }; racePaused: boolean; raceItems: PlacedRaceItem[]; raceStarts: RaceStartTarget[]; race: RaceSession | null; raceHud: React.MutableRefObject<RaceHudState>; onRaceRecord: (record: RaceRecord) => void; night: boolean; selection: BuildSelection | null; heldMenu: React.ReactNode; groundPointRef: React.MutableRefObject<GroundPoint | null>; hubV2?: boolean; buildRules: CentralWorldBuildRules; homeAnchors: ReturnType<typeof getCentralWorldHomeAnchors>; onStrokeState:(active:boolean)=>void; homePlacement: CentralWorldPlacement; quality: CentralWorldQuality; moveInput: WorldMoveInput; moveInputRef: React.RefObject<WorldMoveInput>; lookInputRef: React.RefObject<WorldLookInput>; spawnTarget: [number, number, number] | null; spawnNonce: number; spawnYaw: number; placedCustomisations: CentralWorldPlacement[]; groundTiles: CentralWorldGroundTile[]; itemsById: Map<string, EconomyItem>; buildPreview: { placement: CentralWorldPlacement; item: EconomyItem; valid: boolean } | null; groundPreview: { tile: CentralWorldGroundTile; valid: boolean; cells?: {gridX:number;gridZ:number;valid:boolean}[] } | null; editing: boolean; buildZoom: number; paintMode: boolean; surfaceHandlers: BuildSurfaceHandlers; gestureRef: React.RefObject<BuildGestureState>; onEnterTower: () => void; onEnterHome: () => void; onActiveTarget: (id: string | null) => void; onToggleDrawbridge: (placementId: string) => void; cameraFocus: { gridX: number; gridZ: number }; cameraYaw: number; cameraPitch: number; avatarPosRef: React.MutableRefObject<{ x: number; z: number }> }) {
   // Where placed items react to: the explorer on foot, or their car or boat while driving (the car wash, the servo).
   const reactorRef = useRef({ x: 0, z: 0 });
   useFrame(() => {
@@ -553,9 +559,12 @@ function CentralWorldScene({ night, selection, heldMenu, groundPointRef, onStrok
   const swimmingAt = useMemo(() => hubV2 ? (x: number, z: number) => swimSurfaceAt(waterAreas, x, z) ?? hubSwimSurfaceAt(x, z) : undefined, [hubV2, waterAreas]);
   const speedAt = useMemo(() => {
     const terrain = hubV2 ? (x: number, z: number) => swimSurfaceAt(waterAreas, x, z) !== null ? SWIM_SPEED : hubSpeedFactor(x, z) : undefined;
-    if (!rideHeightAt) return terrain;
-    return (x: number, z: number) => (terrain ? terrain(x, z) : 1) * (rideHeightAt(x, z) === null ? 1 : SKATE_SPEED_BOOST);
-  }, [hubV2, rideHeightAt, waterAreas]);
+    if (!rideHeightAt && !bounceAt) return terrain;
+    // On a trampoline the explorer drifts slowly, so a spin in the air doesn't carry them off it.
+    return (x: number, z: number) => (terrain ? terrain(x, z) : 1)
+      * (rideHeightAt && rideHeightAt(x, z) !== null ? SKATE_SPEED_BOOST : 1)
+      * (bounceAt?.(x, z) ? TRAMPOLINE_DRIFT : 1);
+  }, [hubV2, rideHeightAt, bounceAt, waterAreas]);
   // The laser fence stops the explorer (and karts) with a zap.
   const fenceBeams = useMemo(() => laserFenceBeams(placedCustomisations.filter((placement) => itemsById.get(placement.itemId)?.metadata.worldAssetKey === "defence_laser_fence")), [placedCustomisations, itemsById]);
   const zap = useRef<{ x: number; z: number; at: number } | null>(null);
@@ -592,7 +601,7 @@ function CentralWorldScene({ night, selection, heldMenu, groundPointRef, onStrok
     groundHeightAt: kartWorld.groundHeightAt,
     canDriveAt: (x, z) => kartWorld.canDriveAt(x, z) && !carBlocked?.has(cellAt(x, z)),
   }), [kartWorld, carBlocked]);
-  const racing = Boolean(raceCourse && raceStart) || Boolean(drive) || Boolean(boat);
+  const racing = Boolean(raceCourse && raceStart) || Boolean(drive) || Boolean(boat) || Boolean(fairRide);
   // The build camera takes over in the planner; walking builders keep their own view.
   const frozen = editing || (Boolean(buildPreview) && !walking);
   const roaming = !frozen && !racing;
@@ -686,6 +695,7 @@ function CentralWorldScene({ night, selection, heldMenu, groundPointRef, onStrok
           ...raceStarts.map(({ id, item }) => ({ id, position: gridToWorld(item.gridX, item.gridZ), distance: 6 })),
           ...courts.map(({ id, court }) => ({ id, position: [court.x, 0, court.z] as [number, number, number], distance: court.reach })),
           ...carports.map(({ id, pose }) => ({ id, position: [pose.x, 0, pose.z] as [number, number, number], distance: 4.6 })),
+          ...fairRides.map(({ id, centre, reach }) => ({ id, position: [centre[0], 0, centre[1]] as [number, number, number], distance: reach })),
         ]}
         onNearestTargetId={handleNearestTarget}
         cameraDistance={walking && walkFar ? 20 : WORLD_FOLLOW_CAMERA.distance}
@@ -693,7 +703,7 @@ function CentralWorldScene({ night, selection, heldMenu, groundPointRef, onStrok
         // build buttons), and the explorer fades so the square in front of them always shows.
         cameraMaxPitch={walking ? WALK_BUILD_CAMERA_PITCH : undefined}
         cameraTargetHeight={walking ? WALK_BUILD_CAMERA_TARGET : WORLD_FOLLOW_CAMERA.targetHeight}
-        cameraEnabled={roaming}
+        cameraEnabled={roaming && !courtPlay.busy}
         movementEnabled={roaming}
         hidden={!roaming}
         speed={hubV2 ? 5.6 : 4.2}
@@ -701,9 +711,10 @@ function CentralWorldScene({ night, selection, heldMenu, groundPointRef, onStrok
         poseRef={poseRef}
         aimRef={aimRef}
       />
+      {fairRide ? <FairRideRider key={fairRide.nonce} ride={fairRide} onDone={onFairRideDone} /> : null}
       {boat ? <BoatRider key={boat.nonce} start={boat.start} style={boat.style} waterAt={boatWaterAt} moveInputRef={moveInputRef} hudRef={carHud} poseRef={carPose} night={night} /> : null}
       {drive && driveCourse ? <CarDriver key={drive.nonce} start={drive.start} style={drive.style} colour={drive.colour} course={driveCourse} world={carWorld} moveInputRef={moveInputRef} hudRef={carHud} poseRef={carPose} night={night} lights={drive.lights} /> : null}
-      {race && raceCourse && raceStart ? <RaceKartDriver key={race.nonce} course={raceCourse} start={raceStart} world={kartWorld} moveInputRef={moveInputRef} hud={raceHud} kart={kart} paused={racePaused} night={night} onBestLap={onBestLap} /> : null}
+      {race && raceCourse && raceStart ? <RaceKartDriver key={race.nonce} course={raceCourse} start={raceStart} world={kartWorld} moveInputRef={moveInputRef} hud={raceHud} kart={kart} paused={racePaused} night={night} records={race.records} onRecord={onRaceRecord} /> : null}
       <BuildModeCamera active={frozen} cursor={cameraFocus} zoom={buildZoom} yaw={cameraYaw} pitch={cameraPitch} />
       {frozen ? <GroundPointer grid={buildRules.grid} pointRef={groundPointRef} /> : null}
       <BuildModeSurface grid={buildRules.grid} active={frozen} paint={paintMode} onStrokeState={onStrokeState} continuous={!buildPreview || CONNECTED_BOUNDARY_KEYS.has(String(buildPreview.item.metadata.worldAssetKey))} gestureRef={gestureRef} handlers={surfaceHandlers} />
@@ -720,7 +731,7 @@ function CentralWorldScene({ night, selection, heldMenu, groundPointRef, onStrok
       {hubV2 ? <WorldAdaptiveResolution /> : null}
       <CentralWorldMetricsReporter quality={quality} />
       {fenceBeams.length ? <ZapSpark zap={zap} /> : null}
-      {shot ? <ShotBall key={shot.id} shot={shot.plan} onDone={onShotDone} /> : null}
+      <CourtPlayScene play={courtPlay} poseRef={poseRef} avatarPosRef={avatarPosRef} />
     </ExplorerPositionContext.Provider>
   );
 }
@@ -753,39 +764,6 @@ function WalkTapSurface({ cellSize, onTap }: { cellSize: number; onTap: (gridX: 
   return null;
 }
 
-/** The ball in flight: up in an arc to the rim, then through the net or off the rim to the ground. */
-/** What each game's ball looks like: radius, colour, and a squash for the oval footy. */
-const BALLS: Record<"basketball" | SportKind, { r: number; color: string; stretch?: number }> = {
-  basketball: { r: 0.13, color: "#ff7a1a" }, netball: { r: 0.12, color: "#ffcc33" }, soccer: { r: 0.22, color: "#f4f4f4" }, footy: { r: 0.18, color: "#c0392b", stretch: 1.6 }, tennis: { r: 0.11, color: "#d7f04a" },
-};
-function ShotBall({ shot, onDone }: { shot: Shot | SportShot; onDone: (shot: Shot | SportShot) => void }) {
-  const kind = "sport" in shot ? shot.sport : "basketball";
-  const look = BALLS[kind];
-  const ref = useRef<THREE.Group>(null);
-  const started = useRef<number | null>(null), done = useRef(false);
-  useFrame(({ clock }) => {
-    const ball = ref.current;
-    if (!ball) return;
-    started.current ??= clock.elapsedTime;
-    const t = (clock.elapsedTime - started.current) / shot.duration;
-    if (t <= 1) ball.position.set(...("sport" in shot ? sportBallAt(shot, t) : ballAt(shot, t)));
-    else {
-      // After the rim: drop through the net, or bounce off to one side.
-      const k = Math.min(1, (t - 1) * shot.duration / 0.5);
-      const [x, y, z] = shot.to;
-      ball.position.set(shot.makes ? x : x + k * 1.4, Math.max(0.12, y - k * k * (y - 0.12)), shot.makes ? z : z + k * 0.9);
-      if (k >= 1 && !done.current) { done.current = true; onDone(shot); }
-    }
-    ball.rotation.x += 0.25;
-  });
-  return (
-    <group ref={ref} position={[...shot.from]}>
-      <mesh castShadow scale={[1, 1, look.stretch ?? 1]}><sphereGeometry args={[look.r, 20, 14]} /><meshStandardMaterial color={look.color} roughness={0.6} /></mesh>
-      {kind === "basketball" ? [0, Math.PI / 2].map((r) => <mesh key={r} rotation={[0, r, 0]}><torusGeometry args={[0.131, 0.007, 6, 24]} /><meshStandardMaterial color="#2a1a10" /></mesh>) : null}
-    </group>
-  );
-}
-
 /** A quick crackle of light where the explorer bumped the laser fence. */
 function ZapSpark({ zap }: { zap: React.MutableRefObject<{ x: number; z: number; at: number } | null> }) {
   const ref = useRef<THREE.Group>(null);
@@ -813,24 +791,17 @@ const HUB_V2_ROAM = { centerZ: 0, radiusX: HUB_V2_PLAY_RADIUS, radiusZ: HUB_V2_P
 
 /** A start line the explorer can walk up to and race from. */
 type RaceStartTarget = { id: string; item: PlacedRaceItem };
-/** A court or pitch the explorer can play on: basketball or one of the Sports set, its targets in world space. */
-type CourtTarget = { id: string; kind: "basketball" | SportKind; court: { x: number; z: number; reach: number; targets: Array<readonly [number, number, number]> } };
 const CARPORT_TARGET_PREFIX = "carport:";
+/** A placed Fair Ride: walk up and tap RIDE. */
+type FairRideTarget = { id: string; centre: readonly [number, number]; rotation: number; reach: number };
+const FAIR_TARGET_PREFIX = "fair:";
 type CarportTarget = { id: string; pose: CarPose };
 type DriveSession = { start: CarPose; style: CarStyle; colour: string; lights: boolean; nonce: number };
 type BoatRide = { start: CarPose; style: BoatStyle; nonce: number };
-type ShotInFlight = { id: number; plan: Shot | SportShot };
 const COURT_TARGET_PREFIX = "court:";
-/** A race in progress; the nonce restarts it. */
-type RaceSession = { start: PlacedRaceItem; nonce: number };
+/** A race in progress, with the track's records when it began; the nonce restarts it. */
+type RaceSession = { start: PlacedRaceItem; nonce: number; records: RaceRecords };
 const RACE_TARGET_PREFIX = "race-start:";
-const raceBestKey = (scope: string) => `lul:central-world:race-best:v1:${scope}`;
-function readRaceBest(scope: string): number | null {
-  try {
-    const value = Number(window.localStorage.getItem(raceBestKey(scope)));
-    return Number.isFinite(value) && value > 0 ? value : null;
-  } catch { return null; }
-}
 
 /** The little picture of the held item in the placing bar. */
 function HeldItemArt({ item }: { item: EconomyItem }) {
@@ -1234,8 +1205,9 @@ export default function CentralWorld() {
   const raceHud = useRef<RaceHudState>(newRaceHud(null));
   const nearRaceStart = raceStarts.find((start) => start.id === activeTargetId) ?? null;
   function startRace(start: PlacedRaceItem) {
-    raceHud.current = newRaceHud(readRaceBest(placementScope));
-    setRace((current) => ({ start, nonce: (current?.nonce ?? 0) + 1 }));
+    const records = readRaceRecords(placementScope, raceTrackHash(start, raceItems, groundTiles));
+    raceHud.current = newRaceHud(records);
+    setRace((current) => ({ start, nonce: (current?.nonce ?? 0) + 1, records }));
     void speak("Get ready. Three, two, one, go!", undefined, "manual", { rate: 1 });
   }
   function exitRace() {
@@ -1244,11 +1216,7 @@ export default function CentralWorld() {
     setRace(null);
     teleport([x, CENTRAL_WORLD_CONFIG.spawnPoint[1], z]);
   }
-  const saveRaceBest = useCallback((seconds: number) => {
-    const best = readRaceBest(placementScope);
-    if (best !== null && best <= seconds) return;
-    try { window.localStorage.setItem(raceBestKey(placementScope), String(seconds)); } catch { /* the best lap just isn't kept */ }
-  }, [placementScope]);
+  const keepRaceRecord = useCallback((record: RaceRecord) => { saveRaceRecord(placementScope, record); }, [placementScope]);
   // The kart garage: the kart and parts in use are equipped slots; realm karts need a finished level there.
   const [equipped, setEquipped] = useState<Record<string, string>>({});
   const [xpBalance, setXpBalance] = useState<number | null>(null);
@@ -1262,9 +1230,9 @@ export default function CentralWorld() {
     setGarageOpen(true);
     void fetchFinishedRealms(student?.studentId ?? null, preview).then(setFinishedRealms).catch(() => setFinishedRealms(new Set()));
   }
+  /** Back to the race where it was paused, in the newly fitted kart. */
   function closeGarage() {
     setGarageOpen(false);
-    if (race) startRace(race.start);
   }
   async function garageStep(run: (studentId: string) => Promise<EconomyState>, success: string) {
     if (garageBusy || (!preview && !student?.studentId)) return;
@@ -1295,7 +1263,7 @@ export default function CentralWorld() {
       return preview ? { ...state, inventory: Array.from(ownedItemKeys, (item_key) => ({ item_key, acquired_at: "", acquisition_type: "demo" })) } : state;
     }, "Done."),
   };
-  // Basketball and the Sports set: stand on a court and tap Shoot, Kick or Serve; points add up for this visit.
+  // Basketball, the Driveway Hoop and the Sports set: stand on one and hold Shoot, Kick or Serve (use-court-play.ts).
   const courts = useMemo(() => placedCustomisations.flatMap((placement): CourtTarget[] => {
     const item = itemsById.get(placement.itemId);
     const style = premiumHomeStyle(item?.metadata.worldAssetKey);
@@ -1303,13 +1271,17 @@ export default function CentralWorld() {
     const id = `${COURT_TARGET_PREFIX}${placement.placementId ?? `${placement.gridX}:${placement.gridZ}`}`;
     if (style === "basketball") {
       const court = courtInWorld(placement, homeWorld.levels.basketball, buildGrid.cellSize);
-      return [{ id, kind: "basketball", court: { x: court.x, z: court.z, reach: court.reach, targets: court.hoops.map(([hx, hz]) => [hx, RIM_HEIGHT * COURT_SCALE, hz] as const) } }];
+      return [{ id, kind: "basketball", game: style, court: { x: court.x, z: court.z, reach: court.reach, spots: court.spots, targets: court.hoops.map(([hx, hz]) => [hx, RIM_HEIGHT * COURT_SCALE, hz] as const) } }];
+    }
+    if (style === "driveway_hoop") {
+      const [x, , z] = placementCentre(placement, item);
+      return [{ id, kind: "basketball", game: style, court: { x, z, reach: DRIVEWAY_HOOP.reach, targets: [drivewayHoopInWorld([x, z], placement.rotation)] } }];
     }
     if (!(SPORT_KINDS as readonly string[]).includes(style)) return [];
     const kind = style as SportKind;
     const [x, , z] = placementCentre(placement, item);
     const plot = PREMIUM_HOME_SPECS[style].gridSize.split("x").map((n) => Number(n) * buildGrid.cellSize) as [number, number];
-    return [{ id, kind, court: sportInWorld(kind, homeWorld.levels[style], [x, z], placement.rotation, plot) }];
+    return [{ id, kind, game: style, court: sportInWorld(kind, homeWorld.levels[style], [x, z], placement.rotation, plot) }];
   }), [placedCustomisations, itemsById, homeWorld.levels, buildGrid.cellSize]);
   const nearCourt = courts.find((court) => court.id === activeTargetId) ?? null;
   // Roads & Cars: every carport is somewhere to get in; the car parked there is the one you drive.
@@ -1321,6 +1293,26 @@ export default function CentralWorld() {
     return [{ id: `${CARPORT_TARGET_PREFIX}${placement.placementId ?? `${placement.gridX}:${placement.gridZ}`}`, pose: { x, z, heading: Math.PI / 2 - (placement.rotation * Math.PI) / 180 } }];
   }).concat(hubV2 ? [{ id: `${CARPORT_TARGET_PREFIX}home`, pose: { x: HUB_V2_HOME_CARPORT.x, z: HUB_V2_HOME_CARPORT.z, heading: Math.PI / 2 } }] : []), [placedCustomisations, itemsById, hubV2]);
   const nearCarport = carports.find((carport) => carport.id === activeTargetId) ?? null;
+  // The Fair Ride: RIDE sits the explorer on a carousel horse, or in a Ferris wheel gondola where the fair has one.
+  const fairRides = useMemo(() => placedCustomisations.flatMap((placement): FairRideTarget[] => {
+    const item = itemsById.get(placement.itemId);
+    if (!item || premiumHomeStyle(item.metadata.worldAssetKey) !== "fair") return [];
+    const [x, , z] = placementCentre(placement, item);
+    return [{ id: `${FAIR_TARGET_PREFIX}${placement.placementId ?? `${placement.gridX}:${placement.gridZ}`}`, centre: [x, z], rotation: placement.rotation, reach: 12 + homeWorld.levels.fair * 2.5 }];
+  }), [placedCustomisations, itemsById, homeWorld.levels.fair]);
+  const nearFair = fairRides.find((fair) => fair.id === activeTargetId) ?? null;
+  const [fairRide, setFairRide] = useState<FairRideSession | null>(null);
+  function startFairRide(fair: FairRideTarget) {
+    const { x, z } = avatarPosRef.current;
+    setFairRide((current) => ({ centre: fair.centre, rotation: fair.rotation, level: homeWorld.levels.fair, boardAt: [x, z], nonce: (current?.nonce ?? 0) + 1 }));
+  }
+  // Off the ride: back where they got on, facing the ride.
+  function endFairRide() {
+    if (!fairRide) return;
+    const [x, z] = fairRide.boardAt;
+    setFairRide(null);
+    teleport([x, CENTRAL_WORLD_CONFIG.spawnPoint[1], z], Math.atan2(fairRide.centre[0] - x, fairRide.centre[1] - z) + Math.PI);
+  }
   const [carChoice, setCarChoice] = useState(() => readCarChoice(placementScope));
   const carStyle = carToDrive(carChoice, ownedItemKeys);
   const [drive, setDrive] = useState<DriveSession | null>(null);
@@ -1396,33 +1388,14 @@ export default function CentralWorld() {
     setBoat(null);
     teleport([bank.x, CENTRAL_WORLD_CONFIG.spawnPoint[1], bank.z], heading + Math.PI);
   }
-  const [shot, setShot] = useState<ShotInFlight | null>(null);
-  const [hoopScore, setHoopScore] = useState(0);
-  const [shotMessage, setShotMessage] = useState<{ text: string; good: boolean } | null>(null);
-  function shoot(court: CourtTarget) {
-    if (shot) return;
-    const { x, z } = avatarPosRef.current;
-    const from = [x, court.kind === "soccer" || court.kind === "footy" ? 0.3 : 1.9, z] as const;
-    if (court.kind === "basketball") {
-      const hoop = nearestHoop(x, z, court.court.targets.map(([hx, , hz]) => [hx, hz] as const));
-      if (hoop) setShot((current) => ({ id: (current?.id ?? 0) + 1, plan: planShot(from, hoop, Math.random()) }));
-      return;
-    }
-    const target = chooseTarget(court.kind, x, z, court.court.targets);
-    if (target) setShot((current) => ({ id: (current?.id ?? 0) + 1, plan: planSportShot(court.kind as SportKind, from, target, Math.random(), Math.random()) }));
-  }
-  const finishShot = useCallback((done: Shot | SportShot) => {
-    setShot(null);
-    if (done.makes) setHoopScore((score) => score + done.points);
-    if ("sport" in done) { setShotMessage({ text: done.label, good: done.points > 0 }); return; }
-    setShotMessage(done.makes ? { text: done.points === 3 ? "THREE! +3" : "SWISH! +2", good: true } : { text: "So close!", good: false });
-  }, []);
-  useEffect(() => {
-    if (!shotMessage) return;
-    const timer = window.setTimeout(() => setShotMessage(null), 1400);
-    return () => window.clearTimeout(timer);
-  }, [shotMessage]);
-  const hasAvailableAction = !race && !drive && !boat && (onBoatWater || activeTargetId === CENTRAL_WORLD_ANCHORS.towerMainEntrance || activeTargetId === CENTRAL_WORLD_ANCHORS.myHomeEntrance || nearRaceStart !== null || nearCourt !== null || nearCarport !== null);
+  // Lining up a shot turns the explorer to the target (the camera swings round behind them).
+  const faceHeading = (heading: number) => teleport([avatarPosRef.current.x, CENTRAL_WORLD_CONFIG.spawnPoint[1], avatarPosRef.current.z], heading + Math.PI);
+  const courtPlay = useCourtPlay({ scope: placementScope, avatarPosRef, face: faceHeading });
+  // Friend requests, knocks and battle invites wait while the explorer is racing, driving, boating, shooting or riding.
+  const playBusy = Boolean(race || drive || boat || fairRide) || courtPlay.busy;
+  // Each basketball court's scoreboard shows its own score.
+  const courtScores = useMemo(() => courts.filter((court) => court.game === "basketball").map((court) => ({ x: court.court.x, z: court.court.z, score: courtPlay.scores[court.id] ?? 0 })), [courts, courtPlay.scores]);
+  const hasAvailableAction = !race && !drive && !boat && !fairRide && (onBoatWater || nearFair !== null || activeTargetId === CENTRAL_WORLD_ANCHORS.towerMainEntrance || activeTargetId === CENTRAL_WORLD_ANCHORS.myHomeEntrance || nearRaceStart !== null || nearCourt !== null || nearCarport !== null);
   const activeBuildItemKey = editorOpen || walkBuild ? selectedInventoryItemKey ?? selectedSceneryItemKey ?? null : null;
   const buildItem = activeBuildItemKey ? itemsById.get(activeBuildItemKey) ?? null : null;
   // Exclude the item currently in hand by its unique placementId (not itemId),
@@ -2424,8 +2397,9 @@ export default function CentralWorld() {
     if (activeTargetId === CENTRAL_WORLD_ANCHORS.myHomeEntrance) enterMyHome();
     if (activeTargetId === CENTRAL_WORLD_ANCHORS.towerMainEntrance) enterTower();
     if (nearRaceStart) startRace(nearRaceStart.item);
-    if (nearCourt) shoot(nearCourt);
+    if (nearCourt) courtPlay.tap(nearCourt);
     if (nearCarport) startDrive(nearCarport);
+    if (nearFair) startFairRide(nearFair);
   }
 
   function teleport(position: [number, number, number], yaw = 0) {
@@ -2441,7 +2415,7 @@ export default function CentralWorld() {
         <PremiumHomeWorldContext.Provider value={homeWorld}>
         <SkateKitWorldContext.Provider value={skateKitWorld}>
         <RaceKitWorldContext.Provider value={raceKitWorld}>
-        <BasketballScoreContext.Provider value={hoopScore}>
+        <BasketballScoreContext.Provider value={courtScores}>
         <CarWorldContext.Provider value={carWorld}>
         <CentralWorldScene night={night} groundPointRef={groundPoint} heldMenu={editorOpen && buildPreview && !pickerOpen ? (
           <HeldItemButtons name={buildPreview.item.name} fits={buildPreview.valid} laysLine={heldLaysLine} onPlace={() => putDownHeld()} onTurn={rotateHeld} onCancel={() => chooseEditTool("move", true)} />
@@ -2455,7 +2429,7 @@ export default function CentralWorld() {
               <button type="button" className="worldEditPickedRemove" onClick={() => putAwayPlaced(selectedPlacement, selectedItem)}><Trash2 size={20} aria-hidden="true" />Put away</button>
             </> : null}
           </div>
-        ) } : null} onStrokeState={setStrokeActive} homePlacement={homePlacement} quality={quality} moveInput={editorOpen ? EMPTY_WORLD_MOVE_INPUT : moveInput} moveInputRef={editorOpen ? IDLE_MOVE_INPUT : moveInputRef} lookInputRef={editorOpen ? IDLE_LOOK_INPUT : lookInputRef} spawnTarget={spawnTarget} spawnNonce={spawnNonce} spawnYaw={spawnYaw} placedCustomisations={placementsWithoutBuildItem} groundTiles={groundTiles} itemsById={itemsById} buildPreview={restingOnPlaced ? null : buildPreview} groundPreview={groundPreview} editing={editorOpen} buildZoom={buildZoom} paintMode={paintMode} surfaceHandlers={surfaceHandlers} gestureRef={gestureRef} onEnterTower={enterTower} onEnterHome={enterMyHome} onActiveTarget={setActiveTargetId} onToggleDrawbridge={toggleDrawbridge} cameraFocus={cameraFocus} cameraYaw={buildOrbit.yaw} cameraPitch={buildOrbit.pitch} avatarPosRef={avatarPosRef} hubV2={hubV2} homeAnchors={homeAnchors} buildRules={buildRules} raceItems={raceItems} raceStarts={raceStarts} race={race} raceHud={raceHud} onBestLap={saveRaceBest} kart={kart} racePaused={garageOpen} courts={courts} shot={shot} onShotDone={finishShot} walking={walking} walkCursor={walking && buildPlacement ? { gridX: buildPlacement.gridX, gridZ: buildPlacement.gridZ } : null} walkGridCells={buildItem && buildPlacement ? Math.max(6, ...itemGroundSize(buildItem, buildPlacement.rotation).map((side) => side + 4)) : 6} walkFar={Boolean(buildItem && buildPlacement && itemSize(buildItem, itemGroundSize(buildItem)) === "big")} eraseTarget={eraseTarget && eraseItem ? { placement: eraseTarget, item: eraseItem } : null} aimRef={aimRef} justPlacedId={justPlacedId} onWalkTap={walkTap} carports={carports} drive={drive} carHud={carHud} carPose={carPose} rexPhase={race || drive || boat ? "away" : rex.phase} waterAreas={waterAreas} boat={boat} boatWaterAt={findBoatWater} poseRef={poseRef} mates={worldMates} matePoses={together.poses} />
+        ) } : null} onStrokeState={setStrokeActive} homePlacement={homePlacement} quality={quality} moveInput={editorOpen ? EMPTY_WORLD_MOVE_INPUT : moveInput} moveInputRef={editorOpen ? IDLE_MOVE_INPUT : moveInputRef} lookInputRef={editorOpen ? IDLE_LOOK_INPUT : lookInputRef} spawnTarget={spawnTarget} spawnNonce={spawnNonce} spawnYaw={spawnYaw} placedCustomisations={placementsWithoutBuildItem} groundTiles={groundTiles} itemsById={itemsById} buildPreview={restingOnPlaced ? null : buildPreview} groundPreview={groundPreview} editing={editorOpen} buildZoom={buildZoom} paintMode={paintMode} surfaceHandlers={surfaceHandlers} gestureRef={gestureRef} onEnterTower={enterTower} onEnterHome={enterMyHome} onActiveTarget={setActiveTargetId} onToggleDrawbridge={toggleDrawbridge} cameraFocus={cameraFocus} cameraYaw={buildOrbit.yaw} cameraPitch={buildOrbit.pitch} avatarPosRef={avatarPosRef} hubV2={hubV2} homeAnchors={homeAnchors} buildRules={buildRules} raceItems={raceItems} raceStarts={raceStarts} race={race} raceHud={raceHud} onRaceRecord={keepRaceRecord} kart={kart} racePaused={garageOpen} courts={courts} courtPlay={courtPlay} fairRides={fairRides} fairRide={fairRide} onFairRideDone={endFairRide} walking={walking} walkCursor={walking && buildPlacement ? { gridX: buildPlacement.gridX, gridZ: buildPlacement.gridZ } : null} walkGridCells={buildItem && buildPlacement ? Math.max(6, ...itemGroundSize(buildItem, buildPlacement.rotation).map((side) => side + 4)) : 6} walkFar={Boolean(buildItem && buildPlacement && itemSize(buildItem, itemGroundSize(buildItem)) === "big")} eraseTarget={eraseTarget && eraseItem ? { placement: eraseTarget, item: eraseItem } : null} aimRef={aimRef} justPlacedId={justPlacedId} onWalkTap={walkTap} carports={carports} drive={drive} carHud={carHud} carPose={carPose} rexPhase={race || drive || boat ? "away" : rex.phase} waterAreas={waterAreas} boat={boat} boatWaterAt={findBoatWater} poseRef={poseRef} mates={worldMates} matePoses={together.poses} />
         </CarWorldContext.Provider>
         </BasketballScoreContext.Provider>
         </RaceKitWorldContext.Provider>
@@ -2467,17 +2441,17 @@ export default function CentralWorld() {
       {visiting && friendWorld && !editorOpen && !race && !drive && !boat ? <VisitBanner name={friendWorld.name} canBuild={friendWorld.canBuild} onGoHome={goHome} /> : null}
       {friendsOpen && !visiting ? <FriendsPanel studentId={student?.studentId ?? null} demo={preview} online={onlineFriends} onKnock={(friend) => { setFriendsOpen(false); setKnockingFriend(friend); }} onChallenge={(friend) => { setFriendsOpen(false); setBattlesOpen({ friendId: friend.studentId }); }} onOpenFriend={(friend) => router.push(friendPageHref(friend.studentId, preview))} onClose={() => setFriendsOpen(false)} /> : null}
       {knockingFriend ? <KnockDoor friend={knockingFriend} studentId={studentId} demo={preview} onIn={() => { setKnockingFriend(null); router.push(visitHref(knockingFriend.studentId, preview)); }} onClose={() => setKnockingFriend(null)} /> : null}
-      {!visiting && host.knocks[0] ? <KnockToast key={host.knocks[0].visitId} guest={host.knocks[0]} buildingEnabled={host.buildingEnabled} busy={hostBusy} waiting={walkBuild} onAnswer={(answer) => answerDoor(host.knocks[0], answer)} /> : null}
+      {!visiting && !playBusy && host.knocks[0] ? <KnockToast key={host.knocks[0].visitId} guest={host.knocks[0]} buildingEnabled={host.buildingEnabled} busy={hostBusy} waiting={walkBuild} onAnswer={(answer) => answerDoor(host.knocks[0], answer)} /> : null}
       {!visiting && host.visitors.length && !editorOpen ? <VisitorsCard visitors={host.visitors} buildingEnabled={host.buildingEnabled} busy={hostBusy} onSetBuild={(guest, canBuild) => hostAct(() => setVisitBuild(studentId, preview, guest.visitId, canBuild))} onSendHome={(guest) => hostAct(() => endVisit(studentId, preview, guest.visitId))} /> : null}
       {visitOver ? <VisitOverCard message={visitOver} onGoHome={goHome} /> : null}
-      {friendRequest && !friendsOpen && !battlesOpen && !battleInvite && !visiting && !host.knocks.length && !walkBuild ? <FriendRequestToast friend={friendRequest} busy={answeringRequest} onYes={() => answerRequest(friendRequest, true)} onLater={() => setDismissedRequests((list) => [...list, friendRequest.friendshipId])} /> : null}
+      {friendRequest && !friendsOpen && !battlesOpen && !battleInvite && !visiting && !host.knocks.length && !walkBuild && !playBusy ? <FriendRequestToast friend={friendRequest} busy={answeringRequest} onYes={() => answerRequest(friendRequest, true)} onLater={() => setDismissedRequests((list) => [...list, friendRequest.friendshipId])} /> : null}
       {battlesOpen && !visiting ? <BattlesPanel studentId={student?.studentId ?? null} demo={preview} friends={friendsList} online={onlineFriends} start={battlesOpen} onPlay={startBattle} onClose={() => setBattlesOpen(null)} /> : null}
-      {battleInvite && !battlesOpen && !visiting && !host.knocks.length && !walkBuild ? <BattleInviteToast invite={battleInvite} onOpen={() => { setBattleInvite(null); setBattlesOpen({}); }} onDismiss={() => setBattleInvite(null)} /> : null}
+      {battleInvite && !battlesOpen && !visiting && !host.knocks.length && !walkBuild && !playBusy ? <BattleInviteToast invite={battleInvite} onOpen={() => { setBattleInvite(null); setBattlesOpen({}); }} onDismiss={() => setBattleInvite(null)} /> : null}
       {!visiting && visitorChanges[0] && !host.visitors.length && !host.knocks.length && !editorOpen && !race && !drive && !boat ? <VisitorChangesCard change={visitorChanges[0]} busy={resolvingChange} onKeep={() => void resolveChange(false)} onUndo={() => void resolveChange(true)} /> : null}
       {!editorOpen && !race && !drive && !boat && hubV2 && !visiting ? <RexHud rex={rex} level={rexLevelFrom(lessonRoute, student?.yearLevel)} /> : null}
       {/* The veil lives here, not in the bar, so leaving build mode, a race or a drive doesn't show it again. */}
       <WorldLoadingVeil />
-      {!editorOpen && !race && !drive && !boat ? <WorldHUD context="central" loadingVeil={false} preview={preview} accent="#efbd61" hideStreakReminder={visiting || walkBuild} primaryAction={walkBuild || !canBuildHere ? undefined : { label: "BUILD", icon: "edit", onClick: startBuilding }} contextAction={hasAvailableAction && !walkBuild ? (activeTargetId === CENTRAL_WORLD_ANCHORS.myHomeEntrance ? { label: "ENTER MY HOME", icon: "home", onClick: runActiveAction } : nearRaceStart ? { label: "RACE", icon: "flag", onClick: runActiveAction } : nearCourt ? { label: nearCourt.kind === "basketball" ? "SHOOT" : SPORT_ACTION[nearCourt.kind], icon: "ball", onClick: runActiveAction } : nearCarport ? { label: "DRIVE", icon: "car", onClick: runActiveAction } : activeTargetId === CENTRAL_WORLD_ANCHORS.towerMainEntrance ? { label: "ENTER TOWER", icon: "door", onClick: runActiveAction } : { label: "BOAT", icon: "car", onClick: runActiveAction }) : undefined} navActions={[
+      {!editorOpen && !race && !drive && !boat && !fairRide ? <WorldHUD context="central" loadingVeil={false} preview={preview} accent="#efbd61" hideStreakReminder={visiting || walkBuild} primaryAction={walkBuild || !canBuildHere ? undefined : { label: "BUILD", icon: "edit", onClick: startBuilding }} contextAction={hasAvailableAction && !walkBuild ? (activeTargetId === CENTRAL_WORLD_ANCHORS.myHomeEntrance ? { label: "ENTER MY HOME", icon: "home", onClick: runActiveAction } : nearRaceStart ? { label: "RACE", icon: "flag", onClick: runActiveAction } : nearCourt ? { label: courtPlay.aim?.held ? "LET GO!" : nearCourt.kind === "basketball" ? "SHOOT" : SPORT_ACTION[nearCourt.kind], icon: "ball", onClick: runActiveAction, onHold: { press: () => courtPlay.press(nearCourt), release: courtPlay.letGo } } : nearCarport ? { label: "DRIVE", icon: "car", onClick: runActiveAction } : nearFair ? { label: "RIDE", icon: "ride", onClick: runActiveAction } : activeTargetId === CENTRAL_WORLD_ANCHORS.towerMainEntrance ? { label: "ENTER TOWER", icon: "door", onClick: runActiveAction } : { label: "BOAT", icon: "car", onClick: runActiveAction }) : undefined} navActions={[
         { key: "home", label: "Home", icon: <Home size={15} />, onClick: () => teleport(homeAnchors.exit, homeAnchors.rotationY) },
         { key: "tower", label: "Tower", icon: <Castle size={15} />, onClick: () => teleport(CENTRAL_WORLD_CONFIG.towerPlaza) },
         ...(hubV2 ? [{ key: "night", label: night ? "Day" : "Night", icon: night ? <Sun size={15} /> : <Moon size={15} />, onClick: toggleNight }] : []),
@@ -2750,9 +2724,10 @@ export default function CentralWorld() {
         </>
         );
       })() : null}
-      <KeyboardWorldAction enabled={hasAvailableAction && !editorOpen && !walkBuild} onAction={runActiveAction} />
+      <KeyboardWorldAction enabled={hasAvailableAction && !editorOpen && !walkBuild && !nearCourt} onAction={runActiveAction} />
 
-      {shotMessage ? <div role="status" style={{ position: "absolute", top: "26%", left: 0, right: 0, zIndex: 32, textAlign: "center", pointerEvents: "none", fontSize: 44, fontWeight: 950, color: shotMessage.good ? "#ffcf3a" : "#ffffff", textShadow: shotMessage.good ? "0 0 24px #ff7a1a, 0 4px 0 rgba(0,0,0,.35)" : "0 4px 0 rgba(0,0,0,.35)" }}>{shotMessage.text}{hoopScore ? <div style={{ fontSize: 18, marginTop: 4 }}>{hoopScore} points</div> : null}</div> : null}
+      {fairRide ? <FairRideHud level={fairRide.level} onHopOff={endFairRide} /> : null}
+      <CourtPlayHud play={courtPlay} near={nearCourt} keysEnabled={Boolean(nearCourt) && hasAvailableAction && !editorOpen && !walkBuild} />
       {economyMessage ? <div style={{ position: "absolute", left: 16, bottom: 126, maxWidth: 360, zIndex: 30, border: "1px solid rgba(146,64,14,.28)", borderRadius: 6, background: "rgba(255,251,235,.94)", color: "#78350f", padding: "10px 12px", fontSize: 12, fontWeight: 800, display: "flex", alignItems: "center", gap: 8 }}><span>{economyMessage}</span><WorldVoiceButton text={economyMessage} compact label="Read message" /></div> : null}
       {showIntro ? <div style={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", background: "rgba(24,31,25,.22)", color: "#fff8e8", pointerEvents: "none", animation: "centralWorldReveal 2.3s ease both" }}><div style={{ textAlign: "center", textShadow: "0 3px 18px rgba(0,0,0,.4)", pointerEvents: "auto" }}><div style={{ fontSize: 13, fontWeight: 900, letterSpacing: "0.24em" }}>THE RELIQ WORLD</div><div style={{ marginTop: 8, fontSize: 30, fontWeight: 900 }}>Tower of Knowledge</div><div style={{ marginTop: 12 }}><WorldVoiceButton text="The RELIQ World. Tower of Knowledge." label="Read world title" /></div></div><style>{`@keyframes centralWorldReveal{0%{opacity:1;background:rgba(10,15,11,1)}25%,70%{opacity:1}100%{opacity:0}}`}</style></div> : null}
       <style>{`

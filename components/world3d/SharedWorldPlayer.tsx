@@ -1,7 +1,7 @@
 "use client";
 
 import WorldAvatarJump from "./WorldAvatarJump";
-import { WORLD_AVATAR_SCALE, WORLD_AVATAR_SCALE_OFFSET } from "@/lib/world3d/world-scale";
+import { WORLD_AVATAR_FOOT_Y, WORLD_AVATAR_SCALE, WORLD_AVATAR_SCALE_OFFSET } from "@/lib/world3d/world-scale";
 import type { ExplorerPose } from "@/lib/world-together";
 import { useFrame, useThree } from "@react-three/fiber";
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -21,6 +21,10 @@ import type { ArrivalFollow } from "@/lib/world3d/realm-arrival";
 import { isKeyboardRunning, useHeldKeys } from "./use-held-keys";
 import { glideStep, type GlideSide } from "@/lib/world3d/walk-step";
 import { liftArm, type ExplorerArmLift } from "@/lib/world3d/explorer-arms";
+import { poseStance, stanceLimbs, stancePace, type ExplorerStance } from "@/lib/world3d/explorer-stance";
+import { railContact, railLength, railPoint, skateLipAt, skatePiece, skateRails, type PlacedSkatePiece, type SkateLipKind, type SkateRail } from "@/lib/world3d/skate-kit";
+import { makeSkateVoices, skateSounds, swimSounds } from "@/lib/audio/skate-sfx";
+import { PlayerParticles, PlayerTrickCallout, type PlayCalloutShow, type PlayParticles } from "./PlayerPlayFx";
 
 export type WorldMoveInput = { up: boolean; down: boolean; left: boolean; right: boolean; analogX?: number; analogY?: number; magnitude?: number; sprint?: boolean; jumpRequest?: number };
 export type WorldLookInput = { x: number; y: number; magnitude: number };
@@ -48,7 +52,12 @@ type AvatarMotionProps = {
   movingRef: React.MutableRefObject<boolean>; sprintingRef?: React.MutableRefObject<boolean>;
   /** Optional: lifts the arms out to the sides (a cheer, a fist pump). */
   armsRef?: React.RefObject<ExplorerArmLift | null>;
+  /** Optional: riding a board or swimming instead of walking (walking when unset). */
+  stanceRef?: React.RefObject<ExplorerStance | null>;
 };
+/** Arms hanging straight down. */
+const ARMS_DOWN: ExplorerArmLift = { left: 0, right: 0 };
+
 export function TrialStudentAvatar(props: AvatarMotionProps) {
   const appearance = useCanonicalAvatarAppearance();
   const avatar = appearance ?? DEFAULT_OUTFIT;
@@ -62,7 +71,7 @@ export function ExplorerAvatarModel({avatar,...props}:AvatarMotionProps & {avata
     : fallback;
 }
 
-export function ProceduralStudentAvatar({ avatar, movingRef, sprintingRef, armsRef }: AvatarMotionProps & {avatar:Required<AvatarOutfit>}) {
+export function ProceduralStudentAvatar({ avatar, movingRef, sprintingRef, armsRef, stanceRef }: AvatarMotionProps & {avatar:Required<AvatarOutfit>}) {
   const bodyRef = useRef<THREE.Group>(null);
   const leftLegRef = useRef<THREE.Group>(null);
   const rightLegRef = useRef<THREE.Group>(null);
@@ -75,8 +84,19 @@ export function ProceduralStudentAvatar({ avatar, movingRef, sprintingRef, armsR
   const pants = avatar.pants;
   const shoes = avatar.shoes;
   const gaitPhase = useRef(0);
+  /** How far the arms have eased back down since the last ride or swim (1 once settled). */
+  const unposed = useRef(1);
 
   useFrame((_, delta) => {
+    const stance = stanceRef?.current ?? "walk";
+    if (stance !== "walk") {
+      const limbs = [leftLegRef.current, rightLegRef.current, leftArmRef.current, rightArmRef.current] as const;
+      if (!limbs[0] || !limbs[1] || !limbs[2] || !limbs[3]) return;
+      gaitPhase.current += delta * stancePace(stance, movingRef.current);
+      unposed.current = 0;
+      poseStance([limbs[0], limbs[1], limbs[2], limbs[3]], bodyRef.current, stanceLimbs(stance, gaitPhase.current, movingRef.current), [-1, 1], 1 - Math.exp(-delta * 14));
+      return;
+    }
     const sprinting = Boolean(sprintingRef?.current);
     gaitPhase.current += delta * (sprinting ? 13.5 : 8.5);
     const strideStrength = sprinting ? 0.78 : 0.62;
@@ -86,7 +106,9 @@ export function ProceduralStudentAvatar({ avatar, movingRef, sprintingRef, armsR
     if (rightLegRef.current) rightLegRef.current.rotation.x = THREE.MathUtils.lerp(rightLegRef.current.rotation.x, -stride, smoothing);
     if (leftArmRef.current) leftArmRef.current.rotation.x = THREE.MathUtils.lerp(leftArmRef.current.rotation.x, -stride * 0.72, smoothing);
     if (rightArmRef.current) rightArmRef.current.rotation.x = THREE.MathUtils.lerp(rightArmRef.current.rotation.x, stride * (avatar.held!=="none"?.3:.72), smoothing);
-    const arms = armsRef?.current;
+    // Back on foot after riding or swimming, the arms ease down again; walking alone never moves them sideways.
+    const arms = armsRef?.current ?? (unposed.current < 1 ? ARMS_DOWN : null);
+    if (!armsRef?.current && unposed.current < 1) unposed.current = Math.min(1, unposed.current + delta * 2);
     if (arms && leftArmRef.current) liftArm(leftArmRef.current, -1, arms.left, smoothing);
     if (arms && rightArmRef.current) liftArm(rightArmRef.current, 1, arms.right, smoothing);
     if (bodyRef.current) {
@@ -161,12 +183,63 @@ function collectStandableMeshes(scene: THREE.Object3D, player: THREE.Object3D) {
   return meshes;
 }
 
+/* ───────── Skating and swimming ───────── */
+
+/** The pull back down in the air (metres a second squared): a little floatier than real, so airs read clearly. */
+const SKATE_GRAVITY = 16;
+/** The slowest speed (metres a second) up a ramp that still launches off its lip. */
+const LAUNCH_SPEED = 3;
+/** The slowest speed that locks onto a rail. */
+const GRIND_SPEED = 2.2;
+/** How far the rider stands above the ground on the board's deck. */
+const BOARD_DECK = 0.145;
+/** Seconds the board stays out after rolling off a piece, so small gaps between pieces don't flicker it. */
+const BOARD_HOLD = 0.3;
+/** How far a swimmer leans forward (radians) swimming along and floating still. They turn about the chest, lifted a touch, so the head stays up. */
+const SWIM_LEAN = 0.85;
+const SWIM_TREAD_LEAN = 0.3;
+const SWIM_PIVOT = 0.6;
+const SWIM_LIFT = 0.38;
+
+/** A ride through the air: height and speeds, any turn still to make, and where it started and topped out. */
+type SkateAir = { y: number; vy: number; vx: number; vz: number; spin: number; spinRate: number; turned: number; from: number; peak: number; kind: SkateLipKind | "hop" };
+type SkateGrind = { rail: SkateRail; dir: 1 | -1; t: number; speed: number; time: number; sparkAt: number };
+/** Everything a skating explorer carries from frame to frame. The pose numbers ease towards their targets. */
+type SkateRide = {
+  speed: number; lastX: number; lastZ: number;
+  air: SkateAir | null; grind: SkateGrind | null;
+  /** Seconds before the rider may lock onto a rail again after leaving one. */
+  railCooldown: number;
+  onLip: boolean; hop: number; offBoard: number;
+  pitch: number; roll: number; pivot: number; lift: number;
+};
+const newSkateRide = (x: number, z: number): SkateRide => ({ speed: 0, lastX: x, lastZ: z, air: null, grind: null, railCooldown: 0, onLip: false, hop: 0, offBoard: BOARD_HOLD, pitch: 0, roll: 0, pivot: 0, lift: 0 });
+/** Takes off at height `y`; any `spin` (radians) is spread over most of the time in the air. */
+function takeOff(y: number, vy: number, vx: number, vz: number, spin: number, kind: SkateAir["kind"]): SkateAir {
+  return { y, vy, vx, vz, spin, spinRate: spin / Math.max(0.2, ((2 * vy) / SKATE_GRAVITY) * 0.8), turned: 0, from: y, peak: y, kind };
+}
+/** The shortest way round from one heading to another, in radians. */
+const turnTowards = (from: number, to: number) => THREE.MathUtils.euclideanModulo(to - from + Math.PI, Math.PI * 2) - Math.PI;
+
+/** Placed skate pieces, read off the scene: each model is tagged with its asset key and placed by its group. */
+function collectSkatePieces(scene: THREE.Object3D): PlacedSkatePiece[] {
+  const pieces: PlacedSkatePiece[] = [];
+  scene.traverse((object) => {
+    const piece = skatePiece(object.userData.skatePiece);
+    if (!piece) return;
+    const e = object.matrixWorld.elements;
+    // The model's own x axis, out in the world, gives its turn about y.
+    pieces.push({ x: e[12], z: e[14], rotation: (Math.atan2(-e[2], e[0]) * 180) / Math.PI, piece });
+  });
+  return pieces;
+}
+
 /** The board the avatar rides on skate pieces. */
 function SkateboardUnderfoot() {
   return (
     <group position={[0, 0.06, 0]}>
-      <mesh castShadow><boxGeometry args={[0.42, 0.05, 1.15]} /><meshStandardMaterial color="#ff4fd8" roughness={0.5} /></mesh>
-      {[-0.4, 0.4].flatMap((z) => [-0.15, 0.15].map((x) => <mesh key={`${x}${z}`} position={[x, -0.06, z]} rotation={[0, 0, Math.PI / 2]}><cylinderGeometry args={[0.06, 0.06, 0.06, 12]} /><meshStandardMaterial color="#ffe14d" /></mesh>))}
+      <mesh castShadow><boxGeometry args={[0.5, 0.05, 1.3]} /><meshStandardMaterial color="#ff4fd8" roughness={0.5} /></mesh>
+      {[-0.45, 0.45].flatMap((z) => [-0.18, 0.18].map((x) => <mesh key={`${x}${z}`} position={[x, -0.06, z]} rotation={[0, 0, Math.PI / 2]}><cylinderGeometry args={[0.06, 0.06, 0.06, 12]} /><meshStandardMaterial color="#ffe14d" /></mesh>))}
     </group>
   );
 }
@@ -282,6 +355,16 @@ export function SharedThirdPersonPlayer({
   const standable = useRef<{ meshes: THREE.Mesh[]; refreshedAt: number }>({ meshes: [], refreshedAt: -Infinity });
   const surfaceY = useRef(0);
   const ripple = useRef<THREE.Mesh | null>(null);
+  /** Leans and lifts the explorer (and board) for riding and swimming; untouched while walking. */
+  const tilt = useRef<THREE.Group | null>(null);
+  const stanceRef = useRef<ExplorerStance>("walk");
+  const skate = useRef(newSkateRide(initialPosition[0], initialPosition[2]));
+  const park = useRef<{ pieces: PlacedSkatePiece[]; rails: SkateRail[]; refreshedAt: number }>({ pieces: [], rails: [], refreshedAt: -Infinity });
+  const swim = useRef({ in: false, phase: 0 });
+  const particles = useRef<PlayParticles | null>(null);
+  const callout = useRef<PlayCalloutShow | null>(null);
+  const [skateVoices] = useState(makeSkateVoices);
+  useEffect(() => () => skateVoices.stop(), [skateVoices]);
   /** How much of its full distance the camera has (1 unless a wall pulled it in). */
   const cameraReach = useRef(1);
   const cameraObstacles = useRef<{ boxes: THREE.Box3[]; refreshedAt: number }>({ boxes: [], refreshedAt: -Infinity });
@@ -335,6 +418,7 @@ export function SharedThirdPersonPlayer({
     playerRef.current.position.set(...spawnTarget);
     baseY.current = spawnTarget[1];
     surfaceY.current = 0;
+    skate.current = newSkateRide(spawnTarget[0], spawnTarget[2]);
     yaw.current = initialYaw;
     pitch.current = initialPitch;
     // Arrive facing the way the camera looks.
@@ -359,6 +443,115 @@ export function SharedThirdPersonPlayer({
       }
     });
   }, [seeThrough]);
+
+  /** Skating, after the heights: flight and landings, launches off lips, locking onto rails, ollies, sparks and sound. */
+  const skateFrame = (player: THREE.Group, sk: SkateRide, onBoard: boolean, delta: number) => {
+    const { x, z } = player.position, moved = Math.hypot(x - sk.lastX, z - sk.lastZ);
+    // Which way the rider is really travelling (they carve, so it can differ from where they face).
+    const dirX = moved > 1e-4 ? (x - sk.lastX) / moved : Math.sin(player.rotation.y), dirZ = moved > 1e-4 ? (z - sk.lastZ) / moved : Math.cos(player.rotation.y);
+    sk.speed += (Math.min(20, moved / Math.max(delta, 1e-3)) - sk.speed) * Math.min(1, delta * 8);
+    sk.lastX = x; sk.lastZ = z;
+    sk.railCooldown = Math.max(0, sk.railCooldown - delta);
+    if (sk.air) {
+      const air = sk.air;
+      air.vy -= SKATE_GRAVITY * delta;
+      air.y += air.vy * delta;
+      air.peak = Math.max(air.peak, air.y);
+      if (air.vy < 0 && air.y <= surfaceY.current) {
+        sk.air = null;
+        skateSounds.land(air.peak - surfaceY.current);
+        particles.current?.burst({ x, y: player.position.y + WORLD_AVATAR_FOOT_Y + 0.05, z, count: 6, colour: "#e4ded0", speed: 1.8, up: 0.8, life: 0.4, size: 0.07, gravity: 4 });
+        const height = air.peak - air.from, metres = `${height.toFixed(1)} m`;
+        if (air.kind === "vert") callout.current?.(`${air.spin ? "180 " : ""}Air! ${metres}`, 30 + Math.round(height * 40) + (air.spin ? 40 : 0));
+        else if (air.kind === "kicker") callout.current?.(`Air! ${metres}`, 20 + Math.round(height * 40));
+        else if (air.kind === "spine") callout.current?.("Spine transfer!", 60 + Math.round(height * 30));
+      } else player.position.y = baseY.current + air.y;
+    } else if (onBoard && groundHeightAt && movementEnabled) {
+      // Up a quarter pipe, spine or kicker at speed, the lip throws the rider into the air: harder in, higher out.
+      const lip = sk.speed > LAUNCH_SPEED ? skateLipAt(x, z, dirX, dirZ, park.current.pieces) : null;
+      if (lip && !sk.onLip && !sk.grind) {
+        const into = sk.speed * Math.max(0, dirX * lip.intoX + dirZ * lip.intoZ);
+        // A quarter pipe sends them straight up, drifting back over the ramp, to turn round and drop back in.
+        if (lip.kind === "vert") sk.air = takeOff(surfaceY.current, THREE.MathUtils.clamp(into * 1.05, 4.5, 9), -lip.intoX * 1.3, -lip.intoZ * 1.3, Math.PI, "vert");
+        else if (lip.kind === "spine") sk.air = takeOff(surfaceY.current, THREE.MathUtils.clamp(into * 0.8, 4, 7.5), lip.intoX * sk.speed * 0.5, lip.intoZ * sk.speed * 0.5, 0, "spine");
+        else sk.air = takeOff(surfaceY.current, THREE.MathUtils.clamp(2 + into * 0.45, 3.5, 6.5), dirX * sk.speed, dirZ * sk.speed, 0, "kicker");
+        skateSounds.pop();
+      }
+      sk.onLip = lip !== null;
+      // Rolling along a rail or a box edge, lined up with it, locks the board on.
+      const contact = !sk.air && !sk.grind && sk.speed > GRIND_SPEED && sk.railCooldown === 0 ? railContact(x, z, dirX, dirZ, park.current.rails) : null;
+      if (contact) {
+        sk.grind = { ...contact, speed: Math.max(4, sk.speed), time: 0, sparkAt: 0 };
+        skateSounds.lock();
+        callout.current?.("Grind!", 25);
+      }
+    }
+    if (sk.grind && (sk.grind.sparkAt -= delta) <= 0) {
+      sk.grind.sparkAt = 0.05;
+      particles.current?.burst({ x, y: player.position.y + WORLD_AVATAR_FOOT_Y + 0.04, z, count: 4, colour: Math.random() < 0.5 ? "#ffd34d" : "#ff8a3d", speed: 2.6, up: 2.6, life: 0.4, size: 0.06, gravity: 14 });
+    }
+    // The jump button is an ollie on the board: whatever lifts the avatar under the player (the hop) is the pop.
+    let lifter: THREE.Object3D | null = tilt.current;
+    while (lifter && lifter.parent !== player) lifter = lifter.parent;
+    const hop = lifter?.position.y ?? 0;
+    if (onBoard && !sk.air && !sk.grind && hop > 0.05 && sk.hop <= 0.05) {
+      skateSounds.pop();
+      callout.current?.("Ollie!", 10);
+    }
+    sk.hop = hop;
+    skateVoices.set(onBoard && !sk.air && movementEnabled && !hidden ? sk.speed : 0, sk.grind !== null);
+  };
+
+  /** Swimming: a splash going in, and a little spray and a swish with each stroke. */
+  const swimFrame = (player: THREE.Group, surface: number | null, swimming: boolean, delta: number) => {
+    const state = swim.current, { x, z } = player.position;
+    if (swimming && surface !== null && !state.in && !hidden) {
+      particles.current?.burst({ x, y: baseY.current + surface + 0.05, z, count: 14, colour: "#ffffff", speed: 2.4, up: 3.6, life: 0.7, size: 0.09, gravity: 9 });
+      swimSounds.splash();
+    }
+    if (swimming && surface !== null && movingRef.current) {
+      const stroke = Math.floor(state.phase / Math.PI);
+      state.phase += delta * stancePace("swim", true);
+      if (Math.floor(state.phase / Math.PI) !== stroke) {
+        // Spray where the reaching hand goes in: ahead of the shoulders, on alternate sides.
+        const side = stroke % 2 ? 0.35 : -0.35, hx = Math.sin(player.rotation.y), hz = Math.cos(player.rotation.y);
+        particles.current?.burst({ x: x + hx * 0.75 + hz * side, y: baseY.current + surface + 0.04, z: z + hz * 0.75 - hx * side, count: 3, colour: "#e8f7ff", speed: 0.9, up: 1.6, life: 0.45, size: 0.06, gravity: 8 });
+        swimSounds.stroke();
+      }
+    }
+    state.in = swimming;
+  };
+
+  /** Leans the explorer: on a board with the slope under it (and through the air), or forward to swim. Walking leaves them upright. */
+  const poseTilt = (onBoard: boolean, swimming: boolean, ride: number | null, player: THREE.Group, delta: number) => {
+    const group = tilt.current, sk = skate.current;
+    if (!group) return;
+    let pitch = 0, roll = 0, lift = 0;
+    if (onBoard) {
+      sk.pivot = WORLD_AVATAR_FOOT_Y;
+      lift = BOARD_DECK;
+      if (sk.air?.kind === "kicker") { pitch = -0.2; roll = 0.35; }
+      else if (!sk.air && !sk.grind && ride !== null && rideHeightAt) {
+        const reach = 0.35, hx = Math.sin(player.rotation.y) * reach, hz = Math.cos(player.rotation.y) * reach, { x, z } = player.position;
+        const ahead = rideHeightAt(x + hx, z + hz) ?? ride, behind = rideHeightAt(x - hx, z - hz) ?? ride;
+        pitch = THREE.MathUtils.clamp(-Math.atan((ahead - behind) / (2 * reach)), -0.9, 0.9);
+      }
+      if (sk.hop > 0.05) pitch -= 0.25;
+    } else if (swimming) {
+      sk.pivot = SWIM_PIVOT;
+      lift = SWIM_LIFT;
+      pitch = movingRef.current ? SWIM_LEAN : SWIM_TREAD_LEAN;
+    }
+    const share = Math.min(1, delta * 10);
+    sk.pitch += (pitch - sk.pitch) * share;
+    sk.roll += (roll - sk.roll) * share;
+    sk.lift += (lift - sk.lift) * share;
+    if (!onBoard && !swimming && Math.abs(sk.pitch) + Math.abs(sk.roll) + Math.abs(sk.lift) < 1e-3) sk.pitch = sk.roll = sk.lift = 0;
+    // Turn about the pivot (the feet on a board, the chest swimming), not the explorer's middle.
+    const pivot = sk.pivot;
+    group.rotation.set(sk.pitch, 0, sk.roll);
+    group.position.set(pivot * Math.sin(sk.roll), sk.lift + pivot * (2 - Math.cos(sk.pitch) - Math.cos(sk.roll)), -pivot * Math.sin(sk.pitch));
+  };
 
   useFrame((_, rawDelta) => {
     const player = playerRef.current;
@@ -389,11 +582,51 @@ export function SharedThirdPersonPlayer({
     movement.addScaledVector(right, analogX);
     movingRef.current = movementEnabled && movement.lengthSq() > 0;
     sprintingRef.current = Boolean(moveInput.sprint || isKeyboardRunning(keys.current));
-    if (movementEnabled && movement.lengthSq() > 0) {
+    const sk = skate.current;
+    // Tricks need ride-on pieces and terrain heights (the hub); everywhere else this stays idle.
+    const tricks = Boolean(rideHeightAt && groundHeightAt);
+    if (tricks && performance.now() - park.current.refreshedAt > 1000) {
+      const pieces = collectSkatePieces(scene);
+      park.current = { pieces, rails: skateRails(pieces), refreshedAt: performance.now() };
+    }
+    if (sk.grind && !movementEnabled) sk.grind = null;
+    if (sk.grind) {
+      // Grinding: the rail carries the rider along it; steering hard away (or back) jumps off to that side.
+      const grind = sk.grind, length = railLength(grind.rail);
+      const ux = ((grind.rail.bx - grind.rail.ax) / length) * grind.dir, uz = ((grind.rail.bz - grind.rail.az) / length) * grind.dir;
+      grind.t += (grind.dir * grind.speed * delta) / length;
+      grind.time += delta;
+      const steering = movingRef.current ? (movement.x * ux + movement.z * uz) / movement.length() : 1;
+      if (grind.t < 0 || grind.t > 1 || steering < 0.35) {
+        const away = grind.t >= 0 && grind.t <= 1 ? 2.5 / movement.length() : 0;
+        sk.air = takeOff(surfaceY.current, 2.6, ux * grind.speed * 0.8 + movement.x * away, uz * grind.speed * 0.8 + movement.z * away, 0, "hop");
+        if (grind.time > 0.6) callout.current?.(`${grind.time.toFixed(1)} s grind!`, Math.round(grind.time * 40));
+        sk.grind = null;
+        sk.railCooldown = 0.5;
+      } else {
+        const [x, z] = railPoint(grind.rail, grind.t);
+        player.position.set(x, player.position.y, z);
+        player.rotation.y = Math.atan2(ux, uz);
+      }
+      movingRef.current = true;
+    } else if (sk.air) {
+      // In the air: carried by the take-off, turning any spin still to come. Walls stop the drift.
+      const air = sk.air, x = player.position.x + air.vx * delta, z = player.position.z + air.vz * delta;
+      if (!canStandAt || canStandAt(x, z)) player.position.set(x, player.position.y, z);
+      else air.vx = air.vz = 0;
+      if (air.spin) {
+        const step = Math.sign(air.spin) * Math.min(Math.abs(air.spin) - Math.abs(air.turned), Math.abs(air.spinRate) * delta);
+        air.turned += step;
+        player.rotation.y += step;
+      }
+      movingRef.current = false;
+    } else if (movementEnabled && movement.lengthSq() > 0) {
       const keyboardActive = keys.current.has("w") || keys.current.has("arrowup") || keys.current.has("s") || keys.current.has("arrowdown") || keys.current.has("d") || keys.current.has("arrowright") || keys.current.has("a") || keys.current.has("arrowleft") || moveInput.up || moveInput.down || moveInput.left || moveInput.right;
       const intensity = keyboardActive ? 1 : THREE.MathUtils.clamp(moveInput.magnitude ?? Math.hypot(analogX, analogY), 0, 1);
       movement.normalize();
-      player.rotation.y = Math.atan2(movement.x, movement.z);
+      const facing = Math.atan2(movement.x, movement.z);
+      // On a board the rider carves round to face the new way instead of snapping.
+      player.rotation.y = sk.offBoard < BOARD_HOLD ? player.rotation.y + turnTowards(player.rotation.y, facing) * Math.min(1, delta * 9) : facing;
       const movementSpeed = speed * (sprintingRef.current ? 1.75 : 1) * (speedFactorAt ? speedFactorAt(player.position.x, player.position.z) : 1);
       movement.multiplyScalar(movementSpeed * intensity * delta);
       if (!canStandAt) player.position.add(movement);
@@ -430,10 +663,12 @@ export function SharedThirdPersonPlayer({
     }
 
     const ride = rideHeightAt?.(player.position.x, player.position.z) ?? null;
-    if (board.current) board.current.visible = ride !== null;
+    sk.offBoard = ride !== null || sk.grind || sk.air ? 0 : sk.offBoard + delta;
+    const onBoard = Boolean(rideHeightAt) && sk.offBoard < BOARD_HOLD;
+    if (board.current) board.current.visible = onBoard;
     if (groundHeightAt) {
-      // Terrain alone stays exact; with ride-on pieces the climb is eased so ramps never jolt.
-      const target = groundHeightAt(player.position.x, player.position.z) + (ride ?? 0);
+      // Terrain alone stays exact; with ride-on pieces the climb is eased so ramps never jolt (and a grind pops up onto its rail).
+      const target = groundHeightAt(player.position.x, player.position.z) + (sk.grind ? sk.grind.rail.y : ride ?? 0);
       surfaceY.current = rideHeightAt ? surfaceY.current + (target - surfaceY.current) * Math.min(1, delta * 14) : target;
       player.position.y = baseY.current + surfaceY.current;
     } else {
@@ -453,7 +688,12 @@ export function SharedThirdPersonPlayer({
       player.position.y = baseY.current + surfaceY.current;
     }
 
+    if (rideHeightAt) skateFrame(player, sk, onBoard, delta);
     const swimSurface = swimSurfaceAt?.(player.position.x, player.position.z) ?? null;
+    const swimming = swimSurface !== null && !onBoard;
+    stanceRef.current = onBoard ? "ride" : swimming ? "swim" : "walk";
+    if (swimSurfaceAt) swimFrame(player, swimSurface, swimming, delta);
+    poseTilt(onBoard, swimming, ride, player, delta);
     if (ripple.current) {
       ripple.current.visible = swimSurface !== null && !hidden;
       if (swimSurface !== null) {
@@ -530,7 +770,22 @@ export function SharedThirdPersonPlayer({
     }
   });
 
-  return <>{swimSurfaceAt ? <SwimRipple meshRef={ripple} /> : null}<group ref={playerRef} position={initialPosition} rotation={initialRotation} visible={!hidden}><WorldAvatarJump request={moveInputProp.jumpRequest} enabled={movementEnabled && !hidden} resetKey={spawnNonce} bounce={bounceAt ? () => bounceAt(playerRef.current?.position.x ?? 0, playerRef.current?.position.z ?? 0) : undefined}><group scale={WORLD_AVATAR_SCALE} position={[0, WORLD_AVATAR_SCALE_OFFSET, 0]}><TrialStudentAvatar movingRef={movingRef} sprintingRef={sprintingRef} /></group><group ref={board} visible={false}><SkateboardUnderfoot /></group></WorldAvatarJump></group></>;
+  return (
+    <>
+      {swimSurfaceAt ? <SwimRipple meshRef={ripple} /> : null}
+      {rideHeightAt || swimSurfaceAt ? <PlayerParticles handleRef={particles} /> : null}
+      <group ref={playerRef} position={initialPosition} rotation={initialRotation} visible={!hidden}>
+        <WorldAvatarJump request={moveInputProp.jumpRequest} enabled={movementEnabled && !hidden} resetKey={spawnNonce} bounce={bounceAt ? () => bounceAt(playerRef.current?.position.x ?? 0, playerRef.current?.position.z ?? 0) : undefined}>
+          <group ref={tilt}>
+            <group scale={WORLD_AVATAR_SCALE} position={[0, WORLD_AVATAR_SCALE_OFFSET, 0]}><TrialStudentAvatar movingRef={movingRef} sprintingRef={sprintingRef} stanceRef={stanceRef} /></group>
+            {/* The board sits on the ground under the feet; the rider stands up on its deck. */}
+            <group ref={board} visible={false} position={[0, WORLD_AVATAR_FOOT_Y, 0]}><SkateboardUnderfoot /></group>
+          </group>
+        </WorldAvatarJump>
+        {rideHeightAt ? <PlayerTrickCallout showRef={callout} height={2.4} /> : null}
+      </group>
+    </>
+  );
 }
 
 /** The ring of white water round a swimmer's shoulders. */

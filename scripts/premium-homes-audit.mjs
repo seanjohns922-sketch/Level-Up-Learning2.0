@@ -60,21 +60,21 @@ const world = read("components/world3d/CentralWorld.tsx");
 assert.ok(world.includes("<PremiumHomeWorldContext.Provider value={homeWorld}>") && world.includes("<PremiumHomeUpgradeRows"), "the hub must pass home levels and offer the upgrade");
 assert.ok(world.includes("bounceAt={bounceAt}") && read("components/world3d/SharedWorldPlayer.tsx").includes("bounce={bounceAt ?"), "placed trampolines must reach the avatar jump");
 
-// Basketball: lay-ups always go in, long shots are harder (never hopeless), threes count from outside the
-// line, and the ball's arc starts in the explorer's hands, rises above the rim and ends there.
+// Basketball: threes count from outside the line, a judged make goes through the rim and a miss doesn't,
+// and the ball's arc starts in the explorer's hands, rises above the rim and ends there.
 const ball = await import(new URL("../lib/world3d/basketball.ts", import.meta.url).href);
-assert.equal(ball.shotChance(1.5), 1);
-assert.ok(ball.shotChance(4) > ball.shotChance(7) && ball.shotChance(30) === 0.15);
 assert.deepEqual([ball.shotPoints(3), ball.shotPoints(ball.THREE_POINT_RADIUS + 0.1)], [2, 3]);
-const hoop = [0, -5.6];
-const make = ball.planShot([0, 1.9, 0], hoop, 0), miss = ball.planShot([0, 1.9, 0], hoop, 0.999);
-assert.ok(make.makes && make.points === 3 && !miss.makes && miss.points === 0);
+// From just outside the three-point line on the court as drawn in the hub.
+const hoop = [0, ball.RIM_HEIGHT * ball.COURT_SCALE, -(ball.THREE_POINT_RADIUS + 1) * ball.COURT_SCALE];
+const make = ball.planShot([0, 1.9, 0], hoop, "make", ball.COURT_SCALE), miss = ball.planShot([0, 1.9, 0], hoop, "near", ball.COURT_SCALE);
+assert.ok(make.makes && make.points === 3 && make.label === "THREE!" && !miss.makes && miss.points === 0);
+assert.ok(ball.planShot([0, 1.9, 0], hoop, "short", ball.COURT_SCALE).to[2] > hoop[2], "a short shot drops in front of the hoop");
 assert.deepEqual(ball.ballAt(make, 0), [0, 1.9, 0]);
-assert.deepEqual(ball.ballAt(make, 1).map((n) => Math.round(n * 100) / 100), [0, Math.round(ball.RIM_HEIGHT * ball.COURT_SCALE * 100) / 100, -5.6]);
+assert.deepEqual(ball.ballAt(make, 1).map((n) => Math.round(n * 100) / 100), [0, Math.round(ball.RIM_HEIGHT * ball.COURT_SCALE * 100) / 100, Math.round(hoop[2] * 100) / 100]);
 assert.ok(ball.ballAt(make, 0.5)[1] > ball.RIM_HEIGHT * ball.COURT_SCALE + 1, "the ball arcs above the rim");
 const turned = ball.courtInWorld({ gridX: 5, gridZ: 0, rotation: 90 }, 3, 2);
 assert.deepEqual(turned.hoops.map(([x, z]) => [Math.round(x * 100) / 100 + 0, Math.round(z * 100) / 100 + 0]), [[10 - 5.6 * ball.COURT_SCALE, 0], [10 + 5.6 * ball.COURT_SCALE, 0]].map(([x, z]) => [Math.round(x * 100) / 100, z]), "hoops turn and scale with the court");
-assert.deepEqual(ball.nearestHoop(14, 0, turned.hoops), turned.hoops[1]);
+assert.equal(turned.spots.length, 5, "Around the World has five spots");
 // Court markings stay on the playing surface at every level (the three-point arc and key included).
 for (const level of [1, 2, 3, 4]) {
   const area = ball.COURT_AREA[level];
@@ -83,6 +83,11 @@ for (const level of [1, 2, 3, 4]) {
     assert.ok(ball.THREE_POINT_RADIUS <= area.w / 2 && Math.abs(arcEnd - area.z) <= area.d / 2 && Math.abs(hz - area.z) <= area.d / 2, `level ${level} markings fit the court`);
   }
   assert.ok(ball.courtReach(level) > Math.hypot(area.w, area.d) / 2, `level ${level}: Shoot works anywhere on the court`);
+  // Around the World's rings sit wholly on the surface (an unturned court at the origin is in court space x scale).
+  for (const [x, z] of ball.courtInWorld({ gridX: 0, gridZ: 0, rotation: 0 }, level, 2).spots) {
+    const r = ball.AROUND_THE_WORLD.ring, cx = x / ball.COURT_SCALE, cz = z / ball.COURT_SCALE;
+    assert.ok(Math.abs(cx) + r <= area.w / 2 && Math.abs(cz - area.z) + r <= area.d / 2, `level ${level}: Around the World spot inside the court`);
+  }
 }
 
 // Every placeable premium item, at every level, stays inside its plot. Measured from the real models
@@ -98,5 +103,5 @@ for (const style of ALL_STYLES.filter((s) => !PREMIUM_HOME_SPECS[s].fixed)) {
   }
 }
 const hub = read("components/world3d/CentralWorld.tsx");
-assert.ok(hub.includes('nearCourt ? { label: nearCourt.kind === "basketball" ? "SHOOT"') && hub.includes("<ShotBall key={shot.id}") && hub.includes("<BasketballScoreContext.Provider value={hoopScore}>"), "courts offer Shoot, fly the ball and score");
+assert.ok(hub.includes('nearCourt.kind === "basketball" ? "SHOOT"') && hub.includes("<CourtPlayScene") && hub.includes("<BasketballScoreContext.Provider value={courtScores}"), "courts offer Shoot, fly the ball and score");
 console.log(`PASS premium items: ${PREMIUM_HOME_STYLES.length} styles x 4 levels (homes, Fair Ride, trampoline, basketball), ${rows.length} shop rows match the migrations, trampoline bounce, hoop shooting, every level inside its plot and world wiring in place`);

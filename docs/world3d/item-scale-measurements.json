@@ -199,7 +199,7 @@
   {"key":"defence_guard_dog","name":"Robo Guard Dog","native":[5.399907,2.205363,6.737199],"size":[5.399907,2.205363,6.737199],"footprint":[8,8]},
   {"key":"defence_patrol_drone","name":"Patrol Drone","native":[1.00002,0.24002,1],"size":[1.00002,0.24002,1],"footprint":[6,6]},
   {"key":"defence_sentry_bot","name":"Sentry Bot","native":[2.279825,3.150722,1.147712],"size":[2.279825,3.150722,1.147712],"footprint":[6,6]},
-  {"key":"play_basketball","name":"Basketball Court","native":[9.600012,4.770012,8.16],"size":[9.600012,4.770012,8.16],"footprint":[18,18]},
+  {"key":"play_basketball","name":"Basketball Court","native":[12.800016,6.360016,10.88],"size":[12.800016,6.360016,10.88],"footprint":[24,24]},
   {"key":"campfire","name":"Campfire","native":[1.104,0.623559,1.018888],"size":[1.104,0.623559,1.018888],"footprint":[4,4]},
   {"key":"city_playground","name":"Playground","native":[5.40001,3.151057,4],"size":[5.40001,3.151057,4],"footprint":[10,10]},
   {"key":"city_cricket_nets","name":"Cricket Nets","native":[3.40001,0.923962,8],"size":[3.40001,0.923962,8],"footprint":[8,12]},

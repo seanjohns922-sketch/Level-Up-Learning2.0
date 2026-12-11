@@ -140,7 +140,7 @@ export const PREMIUM_HOME_SPECS: Record<PremiumHomeStyle, StyleSpec> = {
     description: "Shoot hoops! Walk on, tap Shoot and score. Grows from a driveway hoop to a neon arena with a scoreboard.",
     levels: ["Driveway Hoop", "Half Court", "Floodlit Full Court", "Neon Arena"],
     prices: [300, 300, 600, 1200],
-    gridSize: "9x9",
+    gridSize: "12x12",
     accent: "#ff7a1a",
     icon: "dribbble",
     assetKey: "play_basketball",
@@ -149,7 +149,7 @@ export const PREMIUM_HOME_SPECS: Record<PremiumHomeStyle, StyleSpec> = {
     marketplaceCategory: "sports",
     height: 9,
     metres: true,
-    scale: 1.2,
+    scale: 1.6,
   },
   laser_fence: {
     name: "Laser Fence",

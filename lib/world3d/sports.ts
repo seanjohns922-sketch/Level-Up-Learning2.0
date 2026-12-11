@@ -1,7 +1,8 @@
-// The Sports set's games: where each court's goal, ring or target is at each level, how likely a shot
-// is to score from a distance, what it's worth, and the button that plays it. Pure, so it can be
+// The Sports set's games: where each court's goal, ring or target is at each level, where a judged shot
+// lands, what it's worth, and the button that plays it. Pure, so it can be
 // tested. Units are world metres; targets are in the model's own space (front of the plot is +z).
-import { ballAt, type Shot } from "./basketball";
+import { ballAt, flatDirection, type Shot, type Vec3 } from "./basketball";
+import type { ShotOutcome } from "./shot-skill";
 import type { PremiumHomeLevel } from "./premium-homes";
 
 export const SPORT_KINDS = ["tennis", "soccer", "footy", "netball"] as const;
@@ -18,33 +19,29 @@ export const SPORT_TARGETS: Record<SportKind, Record<PremiumHomeLevel, readonly 
 /** The button each sport shows when you're on it. */
 export const SPORT_ACTION: Record<SportKind, string> = { tennis: "SERVE", soccer: "KICK", footy: "KICK", netball: "SHOOT" };
 
-/** The chance a shot scores from a distance (metres): close is easy, long is a long shot, never hopeless. */
-export function sportChance(kind: SportKind, distance: number) {
-  switch (kind) {
-    case "netball": return distance <= 2 ? 1 : Math.max(0.15, 1 - (distance - 2) * 0.12);
-    case "soccer": return Math.max(0.2, 1 - Math.max(0, distance - 5) * 0.05);
-    case "footy": return Math.max(0.2, 1 - Math.max(0, distance - 8) * 0.06);
-    case "tennis": return 0.8;
-  }
-}
-
-export type SportShot = Shot & { sport: SportKind; label: string };
+export type SportShot = Shot & { sport: SportKind };
+/** What each sport calls an only-just miss, falling short and flying long. */
+const MISS_LABELS: Record<SportKind, Record<Exclude<ShotOutcome, "make">, string>> = {
+  tennis: { near: "Just out!", short: "Into the net!", long: "Out!" },
+  soccer: { near: "Off the post!", short: "Too short!", long: "Over the bar!" },
+  footy: { near: "Behind!", short: "Too short!", long: "Out on the full!" },
+  netball: { near: "Off the ring!", short: "Too short!", long: "Too long!" },
+};
 /**
- * Plans a shot from where the explorer stands to a target. `roll` and `roll2` are random numbers in
- * [0, 1): the first decides if it scores, the second whether a missed footy kick is still a behind.
+ * Plans a shot from where the explorer stands to a target once the release is judged. In footy an
+ * only-just miss is still a behind (one point), wide of the big posts.
  */
-export function planSportShot(kind: SportKind, from: readonly [number, number, number], target: Target, roll: number, roll2 = 1): SportShot {
-  const distance = Math.hypot(target[0] - from[0], target[2] - from[2]);
-  const makes = roll < sportChance(kind, distance);
-  const behind = kind === "footy" && !makes && roll2 < 0.5;
-  // A miss goes wide (a behind just wide of the big posts), long, or into the net.
-  const wide = behind ? 2.4 : 3.2;
-  const to: [number, number, number] = makes ? [target[0], target[1], target[2]] : [target[0] + wide, Math.max(0.12, target[1] - 0.4), target[2] + 0.6];
-  const points = makes ? (kind === "footy" ? 6 : 1) : behind ? 1 : 0;
-  const label = makes
-    ? kind === "tennis" ? "ACE! +1" : kind === "footy" ? "GOAL! +6" : "GOAL! +1"
-    : behind ? "Behind! +1" : kind === "tennis" ? "Out!" : "So close!";
-  return { from, to, makes: makes || behind, points, duration: 0.6 + distance * 0.045, sport: kind, label };
+export function planSportShot(kind: SportKind, from: Vec3, target: Vec3, outcome: ShotOutcome): SportShot {
+  const dir = flatDirection(from, target);
+  const behind = kind === "footy" && outcome === "near";
+  const at = (along: number, side: number, up: number): Vec3 => [target[0] + dir.x * along + dir.sideX * side, Math.max(0.12, target[1] + up), target[2] + dir.z * along + dir.sideZ * side];
+  // Where the ball ends up: in, just wide (a post, the ring, a behind), short of it, or long past it.
+  const near = kind === "netball" ? at(0, 0.3, 0.05) : kind === "tennis" ? at(1.2, 0.6, 0) : at(0, behind ? 2.4 : 1.6, kind === "soccer" ? 0 : -0.4);
+  const to = outcome === "make" ? at(0, 0, 0) : outcome === "near" ? near : outcome === "short" ? at(-Math.min(3, dir.distance * 0.3), 0, -target[1]) : at(2.5, 0, 0.8);
+  const bounce: readonly [number, number] = outcome === "make" ? [dir.x * 0.6, dir.z * 0.6] : outcome === "near" ? [dir.sideX * 1.2, dir.sideZ * 1.2] : outcome === "short" ? [dir.x * 1.2, dir.z * 1.2] : [dir.x * 2, dir.z * 2];
+  const points = outcome === "make" ? (kind === "footy" ? 6 : 1) : behind ? 1 : 0;
+  const label = outcome === "make" ? (kind === "tennis" ? "ACE!" : "GOAL!") : MISS_LABELS[kind][outcome];
+  return { from, to, outcome, makes: outcome === "make" || behind, points, label, bounce, duration: 0.6 + dir.distance * 0.045, sport: kind };
 }
 /** Where the ball is part-way through a sport shot: kicks fly lower than lobs. */
 export function sportBallAt(shot: SportShot, t: number): [number, number, number] {

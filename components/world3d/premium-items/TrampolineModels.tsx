@@ -1,10 +1,12 @@
 "use client";
-// Trampoline: four levels, from a mini trampoline to a glowing trampoline park. The avatar bounces on it.
+// Trampoline: four levels, from a mini trampoline to a glowing trampoline park. The avatar bounces on it,
+// and the mat dips under each landing and springs back.
 import { useFrame } from "@react-three/fiber";
 import { Sparkles } from "@react-three/drei";
-import { useRef, type ReactNode } from "react";
-import type { Group } from "three";
+import { useMemo, useRef, type ReactNode } from "react";
+import { Vector3, type Group } from "three";
 import { Ball, Block, C, M, Mat, type V3 } from "@/components/world3d/premium-homes/HomeKit";
+import { trampolineLanding } from "@/lib/world3d/avatar-jump";
 
 type Props = { night: boolean };
 const NEON_PINK = "#ff4fd8";
@@ -30,6 +32,33 @@ function Bob({ children, amount = 0.08, speed = 1.5 }: { children: ReactNode; am
   useFrame(({ clock }) => { if (ref.current) ref.current.position.y = Math.sin(clock.elapsedTime * speed) * amount; });
   return <group ref={ref}>{children}</group>;
 }
+/** A landing this close (world metres) to a trampoline flexes its mat. */
+const FLEX_REACH = 6;
+/** How long the mat keeps wobbling after a landing (seconds). */
+const FLEX_SECONDS = 0.9;
+/**
+ * A bouncy surface: dips by up to `depth` under a landing nearby, then springs back with a little overshoot
+ * that dies away. Idle (no recent landing), it costs one time check a frame.
+ */
+function Flex({ children, depth }: { children: ReactNode; depth: number }) {
+  const ref = useRef<Group>(null);
+  const spot = useMemo(() => new Vector3(), []);
+  useFrame(() => {
+    const surface = ref.current;
+    if (!surface) return;
+    const age = (performance.now() - trampolineLanding.at) / 1000;
+    if (!(age >= 0 && age < FLEX_SECONDS)) {
+      if (surface.position.y !== 0) { surface.position.y = 0; surface.scale.set(1, 1, 1); }
+      return;
+    }
+    surface.getWorldPosition(spot);
+    if ((spot.x - trampolineLanding.x) ** 2 + (spot.z - trampolineLanding.z) ** 2 > FLEX_REACH ** 2) return;
+    const dip = trampolineLanding.strength * Math.exp(-age * 6) * Math.cos(age * 22);
+    surface.position.y = -depth * dip;
+    surface.scale.set(1 - 0.05 * dip, 1, 1 - 0.05 * dip);
+  });
+  return <group ref={ref}>{children}</group>;
+}
 function Kid({ pos, shirt, rot = 0 }: { pos: V3; shirt: string; rot?: number }) {
   return <group position={pos} rotation={[0, rot, 0]}><Block size={[0.2, 0.3, 0.14]} pos={[0, 0.42, 0]} color={shirt} r={0.06} />{[-0.05, 0.05].map((x) => <Block key={x} size={[0.07, 0.26, 0.08]} pos={[x, 0.14, 0]} color="#2d3a5a" r={0.03} />)}<Ball pos={[0, 0.7, 0]} r={0.12} color="#f2c49a" /><Ball pos={[0, 0.76, -0.02]} r={0.12} color="#4a2f1a" scale={[1, 0.6, 1]} /></group>;
 }
@@ -37,7 +66,7 @@ function Tramp({ r, pos = [0, 0, 0] as V3, net = false, pad = C.blue, mat = "#26
   return (
     <group position={pos}>
       {Array.from({ length: 6 }, (_, i) => { const a = (i / 6) * Math.PI * 2; return <Block key={i} size={[0.06, 0.55, 0.06]} pos={[Math.cos(a) * r * 0.92, 0.27, Math.sin(a) * r * 0.92]} color="#9aa0aa" r={0.02} />; })}
-      <mesh position={[0, 0.55, 0]}><cylinderGeometry args={[r * 0.88, r * 0.88, 0.04, 32]} /><Mat color={mat} /></mesh>
+      <Flex depth={0.22}><mesh position={[0, 0.55, 0]}><cylinderGeometry args={[r * 0.88, r * 0.88, 0.04, 32]} /><Mat color={mat} /></mesh></Flex>
       <mesh position={[0, 0.57, 0]} rotation={[Math.PI / 2, 0, 0]}><torusGeometry args={[r * 0.94, 0.08, 10, 36]} /><Mat color={pad} /></mesh>
       {net ? <>{Array.from({ length: 8 }, (_, i) => { const a = (i / 8) * Math.PI * 2; return <Block key={i} size={[0.04, 1.3, 0.04]} pos={[Math.cos(a) * r, 1.2, Math.sin(a) * r]} color={pad} r={0.015} />; })}<mesh position={[0, 1.2, 0]}><cylinderGeometry args={[r, r, 1.2, 32, 1, true]} /><meshStandardMaterial color="#20232c" transparent opacity={0.25} side={2} /></mesh><mesh position={[0, 1.85, 0]} rotation={[Math.PI / 2, 0, 0]}><torusGeometry args={[r, 0.03, 6, 36]} /><Mat color={pad} /></mesh></> : null}
     </group>
@@ -62,7 +91,7 @@ function Trampoline4({ night }: Props) {
       {[[-1.1, -0.65], [0, -0.65], [1.1, -0.65], [-1.1, 0.65], [0, 0.65], [1.1, 0.65]].map(([x, z], i) => (
         <group key={i} position={[x, 0.16, z]}>
           <Block size={[1.0, 0.14, 1.0]} pos={[0, 0.07, 0]} color={[NEON_BLUE, NEON_PINK, C.yellow][i % 3]} r={0.05} glow={night ? 1.2 : 0.3} />
-          <Block size={[0.82, 0.04, 0.82]} pos={[0, 0.15, 0]} color="#1f2230" r={0.02} />
+          <Flex depth={0.09}><Block size={[0.82, 0.04, 0.82]} pos={[0, 0.15, 0]} color="#1f2230" r={0.02} /></Flex>
         </group>
       ))}
       {[0, 1].map((i) => <Bob key={i} amount={0.35} speed={2.6 + i}><Kid pos={[i ? 1.1 : -1.1, 0.5 + i * 0.2, i ? 0.65 : -0.65]} shirt={i ? C.gold : C.purple} /></Bob>)}

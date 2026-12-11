@@ -1,8 +1,10 @@
-// Sports: each court's targets, the odds and scoring of a shot (goals, behinds, aces), the button it shows,
+// Sports: each court's targets, judging a release and scoring a shot (goals, behinds, aces), the button it shows,
 // and the four sports' shop rows (plus basketball moving into the Sports tab) matching the migration.
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
-import { chooseTarget, planSportShot, SPORT_ACTION, SPORT_KINDS, SPORT_TARGETS, sportBallAt, sportChance, sportInWorld } from "../lib/world3d/sports.ts";
+import { chooseTarget, planSportShot, SPORT_ACTION, SPORT_KINDS, SPORT_TARGETS, sportBallAt, sportInWorld } from "../lib/world3d/sports.ts";
+import { judgeRelease, powerAt, streakMultiplier, sweetZone } from "../lib/world3d/shot-skill.ts";
+import { withCourtBest } from "../lib/world3d/court-bests.ts";
 import { PREMIUM_HOME_SHOP_ITEMS, PREMIUM_HOME_SPECS, PREMIUM_HOME_UPGRADE_ITEMS, SPORTS_STYLES, premiumHomeItemKey } from "../lib/world3d/premium-homes.ts";
 import { centralWorldCategory, MARKETPLACE_CATEGORIES } from "../lib/marketplace-categories.ts";
 
@@ -17,27 +19,45 @@ for (const kind of SPORT_KINDS) {
   }
 }
 
-// Close is easy, far is harder, never hopeless; tennis serves are steady.
-for (const kind of ["netball", "soccer", "footy"]) {
-  assert.ok(sportChance(kind, 1) >= sportChance(kind, 12) && sportChance(kind, 40) >= 0.15, `${kind} odds fall with distance but never to zero`);
+// Skill: the meter rises and falls; the green zone needs more power and a closer release further out,
+// stays generous up close (lay-ups nearly free) and always fits on the meter. Tennis serves stay steady.
+assert.deepEqual([powerAt(0), powerAt(0.5), powerAt(1), powerAt(1.5), powerAt(2)], [0, 0.5, 1, 0.5, 0]);
+for (const game of ["basketball", "netball", "soccer", "footy"]) {
+  const close = sweetZone(game, 1), far = sweetZone(game, 30);
+  assert.ok(close.half > far.half && far.half >= 0.085 && far.spot > close.spot, `${game}: far is harder but never hopeless`);
+  for (const metres of [0, 3, 8, 15, 40]) {
+    const { spot, half } = sweetZone(game, metres);
+    assert.ok(spot - half >= 0 && spot + half <= 1, `${game} at ${metres} m: the green zone fits on the meter`);
+  }
 }
-assert.equal(sportChance("netball", 1.5), 1, "a netball shot from under the ring goes in");
-assert.equal(sportChance("tennis", 3), sportChance("tennis", 20));
+assert.deepEqual(sweetZone("tennis", 3), sweetZone("tennis", 20));
+const zone = sweetZone("basketball", 5);
+assert.deepEqual([judgeRelease("basketball", 5, zone.spot), judgeRelease("basketball", 5, zone.spot + zone.half * 1.5), judgeRelease("basketball", 5, 0), judgeRelease("basketball", 5, 1)], ["make", "near", "short", "long"]);
+assert.ok([0.3, 0.5, 0.7].every((power) => judgeRelease("basketball", 1.5, power) === "make"), "a lay-up goes in from most of the meter");
+assert.deepEqual([1, 2, 3, 4, 5, 9].map(streakMultiplier), [1, 1, 2, 2, 3, 3]);
+// Bests per kind of court: more points or a faster Around the World replace them; nothing else changes them.
+const bests = withCourtBest({}, "basketball", { points: 12 });
+assert.deepEqual(withCourtBest(bests, "basketball", { aroundSeconds: 40 }), { basketball: { points: 12, aroundSeconds: 40 } });
+assert.equal(withCourtBest(bests, "basketball", { points: 9 }), bests, "a lower score keeps the same bests");
+assert.deepEqual(withCourtBest(bests, "soccer", { points: 3 }).soccer, { points: 3, aroundSeconds: undefined });
 
 // Scoring: a footy goal is 6, a behind 1; soccer and netball goals 1; tennis aces 1; misses 0.
 const from = [0, 0.3, 0];
-assert.deepEqual([planSportShot("footy", from, [0, 3.5, -7], 0).points, planSportShot("footy", from, [0, 3.5, -7], 0).label], [6, "GOAL! +6"]);
-const behind = planSportShot("footy", from, [0, 3.5, -40], 0.99, 0.1);
-assert.deepEqual([behind.points, behind.label, behind.makes], [1, "Behind! +1", true]);
-const missed = planSportShot("footy", from, [0, 3.5, -40], 0.99, 0.9);
+const goal = planSportShot("footy", from, [0, 3.5, -7], "make");
+assert.deepEqual([goal.points, goal.label, goal.makes], [6, "GOAL!", true]);
+const behind = planSportShot("footy", from, [0, 3.5, -40], "near");
+assert.deepEqual([behind.points, behind.label, behind.makes], [1, "Behind!", true]);
+const missed = planSportShot("footy", from, [0, 3.5, -40], "short");
 assert.deepEqual([missed.points, missed.makes], [0, false]);
-assert.equal(planSportShot("soccer", from, [0, 1, -6], 0).label, "GOAL! +1");
-assert.equal(planSportShot("tennis", [0, 1.9, 0], [5, 0.12, 0], 0).label, "ACE! +1");
-assert.equal(planSportShot("tennis", [0, 1.9, 0], [5, 0.12, 0], 0.95).label, "Out!");
+assert.ok(Math.hypot(missed.to[0], missed.to[2]) < 40, "a short kick lands before the posts");
+assert.equal(planSportShot("soccer", from, [0, 1, -6], "make").label, "GOAL!");
+assert.equal(planSportShot("soccer", from, [0, 1, -6], "long").label, "Over the bar!");
+assert.equal(planSportShot("tennis", [0, 1.9, 0], [5, 0.12, 0], "make").label, "ACE!");
+assert.equal(planSportShot("tennis", [0, 1.9, 0], [5, 0.12, 0], "long").label, "Out!");
 // A kick flies lower than a netball lob over the same distance, and lands where it was aimed.
-const kick = planSportShot("soccer", from, [0, 1, -10], 0), lob = planSportShot("netball", from, [0, 1, -10], 0);
+const kick = planSportShot("soccer", from, [0, 1, -10], "make"), lob = planSportShot("netball", from, [0, 1, -10], "make");
 assert.ok(sportBallAt(kick, 0.5)[1] < sportBallAt(lob, 0.5)[1], "kicks fly lower than lobs");
-assert.deepEqual(sportBallAt(kick, 1).map((v) => Math.round(v * 100) / 100), [0, 1, -10]);
+assert.deepEqual(sportBallAt(kick, 1).map((v) => Math.round(v * 100) / 100 + 0), [0, 1, -10]);
 
 // Aiming: the nearest goal or ring, but in tennis the far side of the net; targets follow rotation.
 assert.deepEqual(chooseTarget("soccer", 9, 0, [[-12, 1, 0], [12, 1, 0]]), [12, 1, 0]);
@@ -64,4 +84,4 @@ assert.ok(migration.includes(`where item_key = '${premiumHomeItemKey("basketball
 assert.ok(!/delete\s+from|create\s+(or\s+replace\s+)?function/i.test(migration.replace(/^--.*$/gm, "")), "additive plus one metadata update");
 const models = readFileSync(new URL("../components/world3d/premium-homes/PremiumHomeModels.tsx", import.meta.url), "utf8");
 assert.ok(models.includes("...SPORTS_LEVEL_MODELS"), "sports models are registered");
-console.log("sports: targets, odds, goals/behinds/aces, aiming, shop rows and the Sports tab all check out");
+console.log("sports: targets, skill release, goals/behinds/aces, aiming, shop rows and the Sports tab all check out");

@@ -84,10 +84,13 @@ function PieceModel({ piece, neon, night }: { piece: SkatePiece; neon: boolean; 
   }
 }
 
-/** A placed skate piece at world scale; neon once the Skate Kit reaches Level 4. */
+/**
+ * A placed skate piece at world scale; neon once the Skate Kit reaches Level 4. Its group is tagged with the
+ * asset key, so the rider can find where it stands and how it's turned (for its lips and grind rails).
+ */
 export function PlacedSkatePiece({ assetKey }: { assetKey: string }) {
   const { level, night } = useContext(SkateKitWorldContext);
   const piece = skatePiece(assetKey);
   if (!piece) return null;
-  return <group scale={SKATE_SCALE}><PieceModel piece={piece} neon={level >= 4} night={night} /></group>;
+  return <group scale={SKATE_SCALE} userData={{ skatePiece: assetKey }}><PieceModel piece={piece} neon={level >= 4} night={night} /></group>;
 }

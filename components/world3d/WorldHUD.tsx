@@ -6,7 +6,7 @@ import StatisticsExtensionLinks from "@/components/assessment/StatisticsExtensio
 import SpaceExtensionLinks from "@/components/assessment/SpaceExtensionLinks";
 import MeasurementExtensionLinks from "@/components/assessment/MeasurementExtensionLinks";
 import NumberExtensionLinks from "@/components/assessment/NumberExtensionLinks";
-import { Car, Castle, CircleHelp, DoorOpen, Dribbble, Flag, Hammer, Home, Lock, Map, Play, Sparkles, Swords, UserRound, Users, X, Zap } from "lucide-react";
+import { Car, Castle, CircleHelp, DoorOpen, Dribbble, FerrisWheel, Flag, Hammer, Home, Lock, Map, Play, Sparkles, Swords, UserRound, Users, X, Zap } from "lucide-react";
 import { isCentralWorldV2Enabled } from "@/lib/world3d/central-world-v2";
 import { CENTRAL_WORLD_ANCHORS } from "@/lib/world3d/central-world-config";
 import { RELIQ_LETTERS_PATH, RELIQ_Q_PATH } from "@/lib/brand-reliq-logo-paths";
@@ -48,8 +48,10 @@ const isTopBar = () => window.matchMedia(TOP_BAR_QUERY).matches;
 
 type WorldHUDAction = {
   label: string;
-  icon?: "door" | "map" | "edit" | "home" | "flag" | "ball" | "car";
+  icon?: "door" | "map" | "edit" | "home" | "flag" | "ball" | "car" | "ride";
   onClick: () => void;
+  /** For hold-to-charge actions (shooting): called as the button goes down and comes up. A keyboard click still calls onClick. */
+  onHold?: { press: () => void; release: () => void };
 };
 
 // Students always see the RELIQ logo with the violet Q.
@@ -380,8 +382,16 @@ export function WorldHUD({
         <nav ref={actionsRef} className={`worldHudActions${contextAction ? " worldHudActionsWithContext" : ""}`} aria-label="World actions">
           <WorldVoiceButton text={worldActionsSpeech} className="worldHudActionRead" label="Read world actions" />
           {contextAction ? (
-            <button type="button" className="worldHudContext" onClick={contextAction.onClick}>
-              {contextAction.icon === "home" ? <Home size={17} /> : contextAction.icon === "flag" ? <Flag size={17} /> : contextAction.icon === "ball" ? <Dribbble size={17} /> : contextAction.icon === "car" ? <Car size={17} /> : <DoorOpen size={17} />}{contextAction.label}<kbd aria-hidden="true">E</kbd>
+            <button
+              type="button"
+              className="worldHudContext"
+              onClick={contextAction.onHold ? (event) => { if (event.detail === 0) contextAction.onClick(); } : contextAction.onClick}
+              onPointerDown={contextAction.onHold ? (event) => { try { event.currentTarget.setPointerCapture(event.pointerId); } catch { /* a pointer that has already gone */ } contextAction.onHold?.press(); } : undefined}
+              onPointerUp={contextAction.onHold?.release}
+              onPointerCancel={contextAction.onHold?.release}
+              onContextMenu={contextAction.onHold ? (event) => event.preventDefault() : undefined}
+            >
+              {contextAction.icon === "home" ? <Home size={17} /> : contextAction.icon === "flag" ? <Flag size={17} /> : contextAction.icon === "ball" ? <Dribbble size={17} /> : contextAction.icon === "car" ? <Car size={17} /> : contextAction.icon === "ride" ? <FerrisWheel size={17} /> : <DoorOpen size={17} />}{contextAction.label}<kbd aria-hidden="true">E</kbd>
             </button>
           ) : null}
           {!hubLayout && primaryAction ? (
