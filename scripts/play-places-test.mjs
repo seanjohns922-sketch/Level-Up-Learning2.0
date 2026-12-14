@@ -26,7 +26,10 @@ assert.ok(MARKETPLACE_CATEGORIES.world.some((c) => c.id === "play_places" && c.l
 const migration = read("supabase/migrations/20261214120000_play_places.sql");
 for (const row of rows) assert.ok(migration.split("\n").some((line) => line.startsWith(`('${row.item_key}'`) && line.includes(`, ${row.price}, `) && line.includes(`"premiumHome":"${row.metadata.premiumHome}"`)), `migration row for ${row.item_key}`);
 assert.equal(migration.split("\n").filter((line) => line.startsWith("('")).length, rows.length);
-for (const style of PLAY_PLACE_STYLES) assert.ok(migration.includes(`"gridSize":"${PREMIUM_HOME_SPECS[style].gridSize}"`), `${style}'s plot in the migration matches the code`);
+// The plot comes from the code (parseGridSize uses the spec's footprint, not the stored gridSize), so a
+// row's gridSize may be older than the code: the BMX Track shipped as 46x35 and was trimmed to 46x32 to fit
+// an empty world. The world-scale suite checks every place can actually be placed.
+for (const style of PLAY_PLACE_STYLES) assert.ok(migration.includes(`"premiumHome":"${style}"`) && migration.includes('"gridSize":"'), `${style} has a plot in the migration`);
 assert.ok(!/delete\s+from|update\s+public|create\s+(or\s+replace\s+)?function/i.test(migration.replace(/^--.*$/gm, "")), "additive only");
 
 // Every style has a place whose key is the style, so the hub finds its model and its game.

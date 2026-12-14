@@ -821,7 +821,7 @@ export const PREMIUM_HOME_SPECS: Record<PremiumHomeStyle, StyleSpec> = {
     description: "Ride the jumps! Dirt jumps that grow into a floodlit BMX arena with a start hill and a bridge.",
     levels: ["Dirt Jumps", "Pump Track", "BMX Track", "Floodlit BMX Arena"],
     prices: PLAY_PLACE_PRICES,
-    gridSize: "46x35",
+    gridSize: "46x32",
     accent: "#ff9f45",
     icon: "bike",
     assetKey: "place_bmx_track",

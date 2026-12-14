@@ -115,7 +115,7 @@ const LAYOUTS: Record<PlayLevel, Layout> = {
     ],
   },
   4: {
-    size: [90, 70], ride: 1.5, outer: 2.3, bank: 1.1, from: [6, -23, deg(90)], lapAt: 18,
+    size: [90, 64], ride: 1.5, outer: 2.3, bank: 1.1, from: [6, -23, deg(90)], lapAt: 18,
     lane: {
       points: [[-25.6, -29], [-19, -29], [-12, -29], [-6, -29], [0, -29], [5, -28.5], [10, -26], [14, -23.6], [18, -23.04], [23, -23]],
       feats: [{ kind: "hill", at: 0, back: 0.6, top: 4, run: 12, h: 4.2 }],

@@ -150,8 +150,8 @@ export const BMX_TRACK_PLACE: PlayPlace = {
   key: "bmx_track",
   name: "BMX Track",
   levels: ["Dirt Jumps", "Pump Track", "BMX Track", "Floodlit BMX Arena"],
-  // The biggest level's ground (90 x 70 m); smaller levels sit in the middle of it.
-  plot: [90, 70],
+  // The biggest level's ground (90 x 64 m); smaller levels sit in the middle of it.
+  plot: [90, 64],
   area: (level) => ({ centre: [0, 0], size: bmxParkSize(level) }),
   play: "Ride a big BMX park: hit the jumps, carve the berms, and tap PEDAL in the air for tricks.",
   Model: BmxTrackModel,
