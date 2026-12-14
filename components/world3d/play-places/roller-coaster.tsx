@@ -1,14 +1,13 @@
 "use client";
-// Roller Coaster (play places mockup): walk up to the station, hop in the front car and press GO.
+// Roller Coaster: walk up to the station, hop in the front car and press GO.
 // The chain lift clacks the train up the first hill, then gravity takes over: fast on the drops,
 // slower on the climbs (and upside down through the loop at Level 4). Hold the big button for hands
 // up. The train brakes back into the station; ride again or exit. While riding, drag to look round and
 // tap to change view: behind the train (to start), the front seat, or the sky camera.
-import { useThree } from "@react-three/fiber";
 import { memo, useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import type { ExplorerArmLift } from "@/lib/world3d/explorer-arms";
-import { useActionPresses, useSteadyFrame, useStick, type PlayPlace, type PlayProps } from "./play-kit";
+import { useActionPresses, usePlayCamera, useSteadyFrame, useStick, type PlayPlace, type PlayProps } from "./play-kit";
 import { COASTER_STYLE, RollerCoasterModel, TrainCars, coasterLayout, placeCar, platformTop } from "./roller-coaster-model";
 import { RideExplorer, faceAlong, newFrame, walkPath } from "./roller-coaster-ride-kit";
 import { useRideLook, type RideLook } from "./ride-look";
@@ -76,7 +75,7 @@ function PlayScene({ level, night, moveInputRef, actionRef, actionHeldRef, hudRe
   const scratch = useMemo(() => ({ look: new THREE.Vector3(), aim: new THREE.Vector3(), goal: new THREE.Vector3(), up: new THREE.Vector3(0, 1, 0), seat: new THREE.Vector3(), before: new THREE.Vector3(), side: new THREE.Vector3(), m: new THREE.Matrix4(), q: new THREE.Quaternion() }), []);
 
   // While riding, this scene draws the train (the model puts its own away while playing); the view widens for speed.
-  const lens = useThree((three) => three.camera) as THREE.PerspectiveCamera;
+  const lens = usePlayCamera();
   useEffect(() => {
     const view = lens, st = state.current, fov = view.fov;
     st.fov = fov;

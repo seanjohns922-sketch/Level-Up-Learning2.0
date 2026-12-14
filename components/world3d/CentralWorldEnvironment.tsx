@@ -25,7 +25,7 @@ import { isVillageBuilding, type VillageStyle } from "@/lib/world3d/village-buil
 import { premiumHomeStyle } from "@/lib/world3d/premium-homes";
 import { HubNightContext, NightLit } from "@/components/world3d/HubNight";
 import { lakeOval, placedLakes, type WaterOval } from "@/lib/world3d/swimming";
-import { PlacedPremiumHome, TowerShieldAtTower } from "@/components/world3d/premium-homes/PremiumHomeContext";
+import { PlacedPremiumHome, PlacementIdContext, TowerShieldAtTower } from "@/components/world3d/premium-homes/PremiumHomeContext";
 import { PlacedSkatePiece } from "@/components/world3d/premium-items/SkatePieces";
 import { PlacedCarport, RoadNetwork } from "@/components/world3d/premium-items/RoadsAndCars";
 import { CARPORT_ASSET_KEY } from "@/lib/world3d/cars";
@@ -806,6 +806,7 @@ export function PlacedWorldObject({ item, placement, items, neighbours = [], pre
   // The item in hand is drawn solid, exactly as it will stand; its glowing footprint says whether it fits.
 
   return (
+    <PlacementIdContext.Provider value={placement.placementId ?? null}>
     <group position={position} rotation={[0, (placement.rotation * Math.PI) / 180, 0]}>
       {RAIL_KEYS.has(assetKey) ? <group ref={groupRef}><NightLit>{(!isTrainAsset(assetKey) || (assetKey === "rail_train" && !trainSupport)) && <RailTrack asset={assetKey}/>} {preview && isTrainAsset(assetKey) && <ParkedTrain start={placement} placements={neighbours} items={items}/>}</NightLit></group> : CONNECTED_BOUNDARY_KEYS.has(assetKey) ? <group ref={groupRef}><SceneryFinish assetKey={assetKey}><ConnectedBoundary assetKey={assetKey} placement={placement} neighbours={neighbours}/></SceneryFinish></group> : interactiveBridge ? (
         <group ref={groupRef}><SizedWorldModel key={placement.buildingStyle ?? "castle"} item={item}>
@@ -824,6 +825,7 @@ export function PlacedWorldObject({ item, placement, items, neighbours = [], pre
       )}
       {!preview && item.metadata.marketplaceCategory !== "world_basic" ? <Html center position={[0, getItemPresentation(item).height + .5, 0]} distanceFactor={18} zIndexRange={[4, 0]} style={{ pointerEvents: "none" }}><div style={{ padding: "6px 10px", border: "1px solid rgba(255,232,185,.62)", borderRadius: 4, background: "rgba(28,33,30,.84)", color: "#fff8df", fontFamily: "ui-monospace,monospace", fontSize: 10, fontWeight: 900, letterSpacing: ".1em", whiteSpace: "nowrap" }}>{item.name.toUpperCase()}</div></Html> : null}
     </group>
+    </PlacementIdContext.Provider>
   );
 }
 

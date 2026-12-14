@@ -1,4 +1,4 @@
-// Mini Golf (play places mockup): the scenery of each themed zone, built from plain shapes into the
+// Mini Golf: the scenery of each themed zone, built from plain shapes into the
 // zone's Baker (so it all draws in a few calls) and Scatter (trees, rocks and bulbs, instanced). Big
 // pieces stand where the course leaves room; smaller planting fills whatever space is left, kept off
 // the felt and off the explorer's walk from hole to hole. Simple chunky shapes only.

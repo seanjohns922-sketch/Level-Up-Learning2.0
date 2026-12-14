@@ -1,5 +1,5 @@
 "use client";
-// Water Park (play places mockup): run to the slide tower and up its stairs, pick a slide at the top
+// Water Park: run to the slide tower and up its stairs, pick a slide at the top
 // (left and right, when there is more than one) and press SLIDE. The explorer lies back and slides the
 // very curve of the slide: faster on the drops, riding up the wall in the turns (lean with left and
 // right), spray flying, then a big splash into the pool, a swim to the ladder, and out. Slide again or exit.
@@ -59,7 +59,7 @@ function PlayScene({ level, moveInputRef, actionRef, hudRef }: PlayProps) {
   const state = useRef({
     phase: "walk" as Phase, time: 0, path: paths.first, walk: { leg: 0, at: v3(plan.walkIn[0]) }, heading: Math.PI,
     pick: Math.floor((slides.length - 1) / 2), stickX: 0, s: 0, v: 0, top: 0, side: 0, pose: 0,
-    vel: new THREE.Vector3(), splashAt: -10, swoop: 0, walkSpeed: 5.5, swimSpeed: 1.9, carY: 0,
+    vel: new THREE.Vector3(), splashAt: -10, swoop: 0, framed: false, walkSpeed: 5.5, swimSpeed: 1.9, carY: 0,
   });
   const tmp = useMemo(() => ({ before: new THREE.Vector3(), goal: new THREE.Vector3(), look: new THREE.Vector3(), aim: new THREE.Vector3(), dir: new THREE.Vector3(), lift: new THREE.Vector3(), out: new THREE.Vector3() }), []);
 
@@ -137,7 +137,9 @@ function PlayScene({ level, moveInputRef, actionRef, hudRef }: PlayProps) {
       moving.current = sprinting.current = true;
       if (st.time === delta) st.walkSpeed = pace(pathLength(st.path, st.walk.at), 6, 5.5, 9);
       const there = follow(st.path, st.walkSpeed, delta);
-      chase(camera, st.walk.at, st.heading, delta, 6.5, 3.4, 3);
+      // The first frame puts the camera straight behind the explorer, not sweeping in from where it was.
+      chase(camera, st.walk.at, st.heading, delta, 6.5, 3.4, 3, !st.framed);
+      st.framed = true;
       hudRef.current = { line: "Off to the slide tower!", action: null };
       if (there) { st.walk = { leg: 0, at: foot.clone() }; go(lift ? "liftIn" : "climb"); }
     } else if (lift && (st.phase === "liftIn" || st.phase === "liftUp" || st.phase === "liftOut")) {

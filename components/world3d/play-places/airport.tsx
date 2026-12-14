@@ -1,17 +1,16 @@
 "use client";
-// Airport (play places mockup): fly a plane. Hold GO to roll down the runway and lift off; the stick
+// Airport: fly a plane. Hold GO to roll down the runway and lift off; the stick
 // banks and turns (left/right) and climbs and dives (up/down). The plane always levels itself, never
 // stalls and never crashes: a soft ceiling, a soft edge that turns it home, and a gentle bounce if it
 // touches down off the runway or too fast. Let go of GO to slow down and glide in; touch down on the
 // runway and it rolls to a stop with a cheer. Struggling? After a while LAND flies it home by itself.
-import { useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { Confetti, newCheer } from "./airport-cheer";
 import { AirportModel } from "./airport-model";
 import { PLANE_SPECS, PlayPlane, type PlaneSpec } from "./airport-planes";
 import { FlightWorld, RING_RADIUS, makeRings, makeTerrain, type Runway } from "./airport-world";
-import { useActionPresses, useChaseCamera, useStick, useSteadyFrame, type PlayLevel, type PlayPlace, type PlayProps } from "./play-kit";
+import { useActionPresses, usePlayCamera, useChaseCamera, useStick, useSteadyFrame, type PlayLevel, type PlayPlace, type PlayProps } from "./play-kit";
 
 /** Each level's runway, as the catalogue model draws it. */
 const RUNWAYS: Record<PlayLevel, Runway> = {
@@ -175,7 +174,7 @@ function Play({ level, night, moveInputRef, actionRef, actionHeldRef, hudRef }: 
   const stick = useStick(moveInputRef);
   const pressed = useActionPresses(actionRef);
   const chase = useChaseCamera();
-  const { camera } = useThree();
+  const camera = usePlayCamera();
 
   useEffect(() => {
     // Start the chase camera behind the plane rather than sweeping in from the preview's view.

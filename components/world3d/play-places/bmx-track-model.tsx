@@ -1,5 +1,5 @@
 "use client";
-// BMX Track (play places mockup): the park as it stands, its dirt drawn from the very course the bike
+// BMX Track: the park as it stands, its dirt drawn from the very course the bike
 // rides (bmx-track-course), so the dirt you see is exactly the dirt you ride. All the dirt of a level
 // (every path, the start hill's walls and the bridge) is one mesh, and repeated props are instanced, so
 // even the floodlit arena draws in a few dozen calls on an old school iPad.

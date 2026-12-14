@@ -1,12 +1,12 @@
 "use client";
-// Play places (mockup): what every playable city place shares. A place has a model that stands in the
-// world and a Play scene that takes over while the explorer is playing it: the stick, the one big
-// action button, a line of text for the screen, and a chase camera.
-import { useFrame } from "@react-three/fiber";
-import { Suspense, useRef, type ComponentType, type MutableRefObject, type RefObject } from "react";
+// Play places: what every playable city place shares. A place has a model that stands in the world and
+// a Play scene that takes over while the explorer is playing it: the stick, the one big action button,
+// a line of text for the screen, and a chase camera. Play scenes work in the place's own space (plot
+// centre at the origin, street side +z); in the hub, PlayStage stands them on their plot.
+import { useFrame, useThree } from "@react-three/fiber";
+import { createContext, Suspense, useContext, useLayoutEffect, useMemo, useRef, type ComponentType, type MutableRefObject, type ReactNode, type RefObject } from "react";
 import * as THREE from "three";
-import { DEFAULT_OUTFIT } from "@/components/avatar/StudentAvatar";
-import { ExplorerAvatarModel, type WorldMoveInput } from "@/components/world3d/SharedWorldPlayer";
+import { TrialStudentAvatar, type WorldMoveInput } from "@/components/world3d/SharedWorldPlayer";
 import type { CatalogueProps } from "@/components/world3d/premium-items/CatalogueKit";
 import { WORLD_AVATAR_SCALE, WORLD_AVATAR_SCALE_OFFSET } from "@/lib/world3d/world-scale";
 import { useHeldKeys } from "../use-held-keys";
@@ -68,7 +68,7 @@ export function PlayExplorer({ movingRef, groupRef, position = [0, 0, 0], rotati
   return (
     <group ref={groupRef} position={position as [number, number, number]} rotation={[0, rotationY, 0]}>
       <group position={[0, 0.73 + WORLD_AVATAR_SCALE_OFFSET, 0]} scale={WORLD_AVATAR_SCALE}>
-        <Suspense fallback={null}><ExplorerAvatarModel avatar={DEFAULT_OUTFIT} movingRef={movingRef ?? still} /></Suspense>
+        <Suspense fallback={null}><TrialStudentAvatar movingRef={movingRef ?? still} /></Suspense>
       </group>
     </group>
   );
@@ -102,20 +102,80 @@ export function useActionPresses(actionRef: MutableRefObject<number>) {
 
 const camGoal = new THREE.Vector3();
 const camLook = new THREE.Vector3();
-/** A chase camera: eases to `distance` behind `heading` and `height` above the target, looking at it. */
+/**
+ * A chase camera: eases to `distance` behind `heading` and `height` above the target, looking at it.
+ * `snap` puts it there at once (the first frame of play, so it never sweeps in through the scenery).
+ */
 export function useChaseCamera() {
   const look = useRef(new THREE.Vector3());
-  return (camera: THREE.Camera, target: THREE.Vector3, heading: number, delta: number, distance = 8, height = 3.5, ease = 4) => {
+  return (camera: THREE.Camera, target: THREE.Vector3, heading: number, delta: number, distance = 8, height = 3.5, ease = 4, snap = false) => {
     camGoal.set(target.x - Math.sin(heading) * distance, target.y + height, target.z - Math.cos(heading) * distance);
-    const k = 1 - Math.exp(-ease * delta);
+    const k = snap ? 1 : 1 - Math.exp(-ease * delta);
     camera.position.lerp(camGoal, k);
     camLook.copy(target).setY(target.y + 1.2);
-    look.current.lerp(camLook, k * 1.5);
+    look.current.lerp(camLook, Math.min(1, k * 1.5));
     camera.lookAt(look.current);
   };
 }
 
+/** Where a place stands in the world: its plot centre (ground height in y) and its turn about straight up, in radians. */
+export type PlaySpot = { x: number; y: number; z: number; turn: number };
+type Stage = { camera: THREE.PerspectiveCamera; spot: PlaySpot; turn: THREE.Quaternion };
+const StageContext = createContext<Stage | null>(null);
+const UP = new THREE.Vector3(0, 1, 0);
+
+/**
+ * Stands a Play scene on its plot in the world. The scene moves a camera of its own in the place's
+ * space; each frame useSteadyFrame copies it onto the real camera, placed and turned with the plot.
+ * Without a stage (the preview, where the place stands at the origin) scenes move the real camera.
+ */
+export function PlayStage({ spot, children }: { spot: PlaySpot; children: ReactNode }) {
+  const real = useThree((three) => three.camera) as THREE.PerspectiveCamera;
+  const stage = useMemo<Stage>(() => ({ camera: new THREE.PerspectiveCamera(), spot, turn: new THREE.Quaternion().setFromAxisAngle(UP, spot.turn) }), [spot]);
+  // Before the scene's own effects run: start from where the real camera is, so the first ease is from the
+  // explorer's view, and hand the real camera its lens back afterwards.
+  useLayoutEffect(() => {
+    const fov = real.fov;
+    startStage(stage, real);
+    return () => { real.fov = fov; real.updateProjectionMatrix(); };
+  }, [stage, real]);
+  return (
+    <StageContext.Provider value={stage}>
+      <group position={[spot.x, spot.y, spot.z]} rotation={[0, spot.turn, 0]}>{children}</group>
+    </StageContext.Provider>
+  );
+}
+
+/** The camera a Play scene moves: its stage's camera in the hub, the real one in the preview. */
+export function usePlayCamera() {
+  const real = useThree((three) => three.camera);
+  return (useContext(StageContext)?.camera ?? real) as THREE.PerspectiveCamera;
+}
+
+/** Puts a stage's camera where the real one is (in the place's space), with the same lens. */
+function startStage({ camera, spot, turn }: Stage, real: THREE.PerspectiveCamera) {
+  camera.fov = real.fov; camera.aspect = real.aspect; camera.near = real.near; camera.far = real.far;
+  camera.updateProjectionMatrix();
+  const back = turn.clone().invert();
+  camera.position.copy(real.position).sub(new THREE.Vector3(spot.x, spot.y, spot.z)).applyQuaternion(back);
+  camera.quaternion.copy(back).multiply(real.quaternion);
+}
+
+/** Copies a stage's camera onto the real one: placed and turned with the plot, lens included. */
+function showStage(stage: Stage, real: THREE.Camera) {
+  const { camera, spot, turn } = stage;
+  real.position.copy(camera.position).applyQuaternion(turn);
+  real.position.x += spot.x; real.position.y += spot.y; real.position.z += spot.z;
+  real.quaternion.copy(turn).multiply(camera.quaternion);
+  const lens = real as THREE.PerspectiveCamera;
+  if (lens.isPerspectiveCamera && Math.abs(lens.fov - camera.fov) > 0.01) { lens.fov = camera.fov; lens.updateProjectionMatrix(); }
+}
+
 /** Runs a callback every frame with a delta capped for slow devices (old school iPads drop frames). */
 export function useSteadyFrame(step: (delta: number, elapsed: number, camera: THREE.Camera) => void) {
-  useFrame(({ camera, clock }, raw) => step(Math.min(raw, 1 / 20), clock.elapsedTime, camera));
+  const stage = useContext(StageContext);
+  useFrame(({ camera, clock }, raw) => {
+    step(Math.min(raw, 1 / 20), clock.elapsedTime, stage?.camera ?? camera);
+    if (stage) showStage(stage, camera);
+  });
 }

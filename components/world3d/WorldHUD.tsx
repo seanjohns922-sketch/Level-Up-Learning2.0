@@ -48,7 +48,7 @@ const isTopBar = () => window.matchMedia(TOP_BAR_QUERY).matches;
 
 type WorldHUDAction = {
   label: string;
-  icon?: "door" | "map" | "edit" | "home" | "flag" | "ball" | "car" | "ride";
+  icon?: "door" | "map" | "edit" | "home" | "flag" | "ball" | "car" | "ride" | "play";
   onClick: () => void;
   /** For hold-to-charge actions (shooting): called as the button goes down and comes up. A keyboard click still calls onClick. */
   onHold?: { press: () => void; release: () => void };
@@ -391,7 +391,7 @@ export function WorldHUD({
               onPointerCancel={contextAction.onHold?.release}
               onContextMenu={contextAction.onHold ? (event) => event.preventDefault() : undefined}
             >
-              {contextAction.icon === "home" ? <Home size={17} /> : contextAction.icon === "flag" ? <Flag size={17} /> : contextAction.icon === "ball" ? <Dribbble size={17} /> : contextAction.icon === "car" ? <Car size={17} /> : contextAction.icon === "ride" ? <FerrisWheel size={17} /> : <DoorOpen size={17} />}{contextAction.label}<kbd aria-hidden="true">E</kbd>
+              {contextAction.icon === "home" ? <Home size={17} /> : contextAction.icon === "flag" ? <Flag size={17} /> : contextAction.icon === "ball" ? <Dribbble size={17} /> : contextAction.icon === "car" ? <Car size={17} /> : contextAction.icon === "ride" ? <FerrisWheel size={17} /> : contextAction.icon === "play" ? <Play size={17} /> : <DoorOpen size={17} />}{contextAction.label}<kbd aria-hidden="true">E</kbd>
             </button>
           ) : null}
           {!hubLayout && primaryAction ? (

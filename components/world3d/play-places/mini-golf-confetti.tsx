@@ -1,5 +1,5 @@
 "use client";
-// Play places (mockup): a burst of confetti for a hole in one or a strike. One instanced draw; it only
+// Play places: a burst of confetti for a hole in one or a strike. One instanced draw; it only
 // does any work for the few seconds after a burst. (Mini Golf and Bowling share it; it would sit well
 // in the play kit.)
 import { useFrame } from "@react-three/fiber";

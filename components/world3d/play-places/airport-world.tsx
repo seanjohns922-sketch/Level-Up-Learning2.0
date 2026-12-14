@@ -1,5 +1,5 @@
 "use client";
-// Airport play (mockup): the country the plane flies over. Rolling hills in one low-poly mesh, a lake,
+// Airport play: the country the plane flies over. Rolling hills in one low-poly mesh, a lake,
 // villages and woods drawn as a handful of instanced meshes, clouds, rings to fly through, and light
 // beams over the runway ends so the airport is easy to find again. Everything far away hides in the
 // page's fog. The ground's height comes from one function, so what the plane touches is what it sees.
@@ -227,14 +227,18 @@ function Rings({ rings, collectedRef }: { rings: SkyRing[]; collectedRef: Mutabl
 function Beacons({ runway, night }: { runway: Runway; night: boolean }) {
   const beams = useRef<(THREE.MeshBasicMaterial | null)[]>([]);
   const ends = useMemo(() => [-1, 1].map((s) => new THREE.Vector3(s * (runway.len / 2 + 34), 45, runway.z)), [runway]);
+  const group = useRef<THREE.Group>(null), seen = useMemo(() => new THREE.Vector3(), []);
   useFrame(({ camera }) => {
+    // The camera in the airport's own space (it may stand anywhere in the hub, turned).
+    if (!group.current) return;
+    group.current.worldToLocal(seen.copy(camera.position));
     ends.forEach((end, i) => {
       const material = beams.current[i];
-      if (material) material.opacity = (night ? 0.3 : 0.18) * smooth(70, 170, Math.hypot(camera.position.x - end.x, camera.position.z - end.z));
+      if (material) material.opacity = (night ? 0.3 : 0.18) * smooth(70, 170, Math.hypot(seen.x - end.x, seen.z - end.z));
     });
   });
   return (
-    <group>
+    <group ref={group}>
       {ends.map((end, i) => (
         <mesh key={i} position={end}>
           <cylinderGeometry args={[1.2, 2.2, 90, 10, 1, true]} />

@@ -1,5 +1,5 @@
 "use client";
-// Mini Golf (play places mockup): the big course as it stands in the world. The plot grows with the
+// Mini Golf: the big course as it stands in the world. The plot grows with the
 // level (up to 70 × 56 m at Level 4) and is laid out in themed zones you can pick out from above:
 // the Windmill Farm and the City by the gate, Pirate Cove round its lagoon, the Dino Jungle, Glow Golf
 // in space and the Volcano at the back. Felt and walls are built from the same course data the ball

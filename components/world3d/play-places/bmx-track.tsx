@@ -1,10 +1,9 @@
 "use client";
-// BMX Track (play places mockup): ride a big BMX park. The lights count down red, amber, green (on levels
+// BMX Track: ride a big BMX park. The lights count down red, amber, green (on levels
 // 3 and 4 from the top of a tall start hill); the bike pedals itself, the stick steers (a helping hand keeps
 // it on the dirt, and chooses the line at a fork), and holding PEDAL goes faster. Big jumps give real air,
 // and a tap of PEDAL in the air spins the bike for a trick. Grass is slow but never a fail. A few laps,
 // then a cheer. The ride itself is in bmx-track-ride; this draws it and follows it with the camera.
-import { useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { Confetti, newCheer } from "./airport-cheer";
@@ -13,7 +12,7 @@ import { bmxParkSize, buildCourse, surface, wrapHalf, type Course } from "./bmx-
 import { BmxTrackModel } from "./bmx-track-model";
 import { AIR, advance, slopes, startRide, time, type Ride } from "./bmx-track-ride";
 import { StartGate, StartLamps } from "./bmx-track-scenery";
-import { useActionPresses, useChaseCamera, useStick, useSteadyFrame, type PlayLevel, type PlayPlace, type PlayProps } from "./play-kit";
+import { useActionPresses, usePlayCamera, useChaseCamera, useStick, useSteadyFrame, type PlayLevel, type PlayPlace, type PlayProps } from "./play-kit";
 
 const WHEEL = 0.44;
 /** Laps a race lasts: more on the small tracks, fewer on the big ones. */
@@ -52,7 +51,7 @@ function Play({ level, moveInputRef, actionRef, actionHeldRef, hudRef }: PlayPro
   const stick = useStick(moveInputRef);
   const pressed = useActionPresses(actionRef);
   const chase = useChaseCamera();
-  const { camera } = useThree();
+  const camera = usePlayCamera();
 
   useEffect(() => {
     // Start the camera where it will settle, rather than sweeping in from the preview's view.

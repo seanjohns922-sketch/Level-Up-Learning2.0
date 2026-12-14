@@ -1,5 +1,5 @@
 "use client";
-// Bowling (play places mockup): step inside and bowl five frames. The stick slides the explorer along
+// Bowling: step inside and bowl five frames. The stick slides the explorer along
 // the foul line; the aim arrow on the lane sways gently side to side, and pressing BOWL sends the ball
 // the way it points. Pins topple and knock their neighbours; two balls a frame (bonus balls after a
 // strike or spare in the last frame), a sweep clears the fallen pins, and a strike gets a big cheer.
@@ -7,7 +7,7 @@ import { useEffect, useMemo, useRef, type RefObject } from "react";
 import * as THREE from "three";
 import { CATALOGUE_FUN_MODELS } from "@/components/world3d/premium-items/CatalogueFunItems";
 import { BALL_R, DECK_END_Z, HEAD_PIN_Z, LANE_W, laneSettled, nextTurn, rackPins, scoreCard, standing, stepLane, type LaneBall, type Pin } from "./bowling-physics";
-import { BowlingHall, HALL_AT, LANE_TOP, hallStyle, pinShape } from "./bowling-hall";
+import { BowlingHall, HALL_AT, HALL_DEPTH, LANE_TOP, hallStyle, pinShape } from "./bowling-hall";
 import { Confetti, type ConfettiBurst } from "./mini-golf-confetti";
 import { PlayExplorer, useActionPresses, useStick, useSteadyFrame, type PlayPlace, type PlayProps } from "./play-kit";
 
@@ -81,9 +81,10 @@ function Play({ level, night, moveInputRef, actionRef, hudRef, onDone }: PlayPro
     const [ox, , oz] = HALL_AT;
     if (!game.current) {
       game.current = { phase: "intro", time: 0, slide: 0, angle: 0, rolls: [], pins: rackPins(style.rows), ball: waitingBall(), upBefore: full, note: "", noteTime: 0, freshRack: false, racked: false, pause: 0 };
-      // Start at the hall's door, so the camera doesn't sweep across the town to get here.
-      camera.position.set(ox, 3.4, oz + 9);
-      look.current.set(ox, 0.8, oz - 6);
+      // Start where the camera settles for the first ball (over the bowler's shoulder), so it never sweeps
+      // in through the hall's walls from wherever the explorer was.
+      camera.position.set(ox + 0.95, HALL_DEPTH + 3.5, oz + 5);
+      look.current.set(ox + 0.25, HALL_DEPTH, oz - 9);
     }
     const g = game.current;
     g.time += delta;
@@ -236,14 +237,14 @@ function Play({ level, night, moveInputRef, actionRef, hudRef, onDone }: PlayPro
     else if (g.phase === "done") { pos = [0, 2.6, 6.4]; at = [0, 1.4, -4]; }
     else { pos = [0, 1.25, -9.2]; at = [0, 0.35, HEAD_PIN_Z - 0.6]; }
     const k = 1 - Math.exp(-(g.phase === "roll" ? 4.5 : 3) * delta);
-    camera.position.lerp(tmp.goal.set(ox + pos[0], pos[1], oz + pos[2]), k);
-    look.current.lerp(tmp.look.set(ox + at[0], at[1], oz + at[2]), Math.min(1, k * 1.5));
+    camera.position.lerp(tmp.goal.set(ox + pos[0], HALL_DEPTH + pos[1], oz + pos[2]), k);
+    look.current.lerp(tmp.look.set(ox + at[0], HALL_DEPTH + at[1], oz + at[2]), Math.min(1, k * 1.5));
     camera.lookAt(look.current);
   });
 
   const glow = style.neon;
   return (
-    <group>
+    <group position={[0, HALL_DEPTH, 0]}>
       <BowlingHall level={level} night={night} />
       <PlayExplorer groupRef={explorer} movingRef={moving} position={[HALL_AT[0] - HAND, LANE_TOP, HALL_AT[2] + STAND_Z]} rotationY={Math.PI} />
       <group ref={ballGroup}>

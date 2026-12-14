@@ -1,5 +1,5 @@
 "use client";
-// Mini Golf (play places mockup): building a big course cheaply. Still parts are added to a Baker as
+// Mini Golf: building a big course cheaply. Still parts are added to a Baker as
 // plain shapes with a colour each, and come out as one merged geometry per look (painted, flat felt,
 // glowing, water), so a whole zone draws in a handful of calls with no extra objects in the scene.
 // Things repeated many times (trees, fence posts, rocks, bulbs) are instanced instead: one draw a kind.

@@ -1,4 +1,4 @@
-// BMX Track play (mockup): the ride itself, without any drawing, so it can be tried out quickly. The bike
+// BMX Track play: the ride itself, without any drawing, so it can be tried out quickly. The bike
 // pedals itself; the stick steers, with a helping hand that keeps it on the dirt; holding PEDAL goes
 // faster. It follows the dirt's real shape and flies off the lips. A tap of PEDAL in the air spins the
 // bike round, and it always lands tidily. The grass is slow, and the plot's edges turn the bike back in,

@@ -1,5 +1,5 @@
 "use client";
-// BMX Track play (mockup): the explorer's BMX, a chunkier copy of the catalogue bike sized for the
+// BMX Track play: the explorer's BMX, a chunkier copy of the catalogue bike sized for the
 // explorer, with wheels and cranks that turn as it rolls. Front to +z, tyres on y = 0. The rider leans
 // forward over the bars, but the body's total tilt is limited, so down a steep slope the rider sits back
 // on the bike rather than lying flat.

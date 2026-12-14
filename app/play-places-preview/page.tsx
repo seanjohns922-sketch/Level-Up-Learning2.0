@@ -1,5 +1,5 @@
 "use client";
-// Play places (mockup, review only): try each playable city place on its own before it goes in the hub.
+// Play places preview (review only): try each playable city place on its own, outside the hub.
 // Pick a place and a level, look around, then PLAY: the place takes over the camera until it's done.
 import { Canvas } from "@react-three/fiber";
 import { OrbitControls } from "@react-three/drei";
@@ -8,10 +8,10 @@ import * as THREE from "three";
 import { WorldTouchControls } from "@/components/world3d/WorldTouchControls";
 import { EMPTY_WORLD_MOVE_INPUT, type WorldMoveInput } from "@/components/world3d/SharedWorldPlayer";
 import { PLAY_PLACES } from "@/components/world3d/play-places";
-import { PlayExplorer, type PlayHud, type PlayLevel } from "@/components/world3d/play-places/play-kit";
+import { PlayExplorer, type PlayLevel } from "@/components/world3d/play-places/play-kit";
+import { PlayHudPanel, usePlayInput } from "@/components/world3d/play-places/play-hud";
 
 const LEVELS: readonly PlayLevel[] = [1, 2, 3, 4];
-const IDLE_HUD: PlayHud = { line: "", action: null };
 
 function Lights({ night, span }: { night: boolean; span: number }) {
   const half = Math.max(30, span);
@@ -45,10 +45,7 @@ export default function PlayPlacesPreview() {
   const [playing, setPlaying] = useState(false);
   const [move, setMove] = useState<WorldMoveInput>(EMPTY_WORLD_MOVE_INPUT);
   const moveInputRef = useRef<WorldMoveInput>(EMPTY_WORLD_MOVE_INPUT);
-  const actionRef = useRef(0);
-  const actionHeldRef = useRef(false);
-  const hudRef = useRef<PlayHud>(IDLE_HUD);
-  const [hud, setHud] = useState<PlayHud>(IDLE_HUD);
+  const { actionRef, actionHeldRef, hudRef } = usePlayInput(playing);
   const place = PLAY_PLACES[index];
   const [w, d] = place.plot;
   const area = place.area?.(level) ?? { centre: [0, 0] as const, size: place.plot };
@@ -58,24 +55,8 @@ export default function PlayPlacesPreview() {
   const shadowSpan = Math.max(Math.abs(cx) + area.size[0] / 2, Math.abs(cz) + area.size[1] / 2) * 2;
 
   useEffect(() => { moveInputRef.current = move; }, [move]);
-  // The Play scene writes the screen text into a ref every frame; show it a few times a second.
-  useEffect(() => {
-    if (!playing) return;
-    const id = window.setInterval(() => setHud({ ...hudRef.current }), 150);
-    return () => window.clearInterval(id);
-  }, [playing]);
-  // Space is the big button on a laptop.
-  useEffect(() => {
-    if (!playing) return;
-    const down = (event: KeyboardEvent) => { if (event.code === "Space") { event.preventDefault(); if (!event.repeat) actionRef.current += 1; actionHeldRef.current = true; } };
-    const up = (event: KeyboardEvent) => { if (event.code === "Space") actionHeldRef.current = false; };
-    window.addEventListener("keydown", down);
-    window.addEventListener("keyup", up);
-    return () => { window.removeEventListener("keydown", down); window.removeEventListener("keyup", up); };
-  }, [playing]);
 
-  function start() { hudRef.current = IDLE_HUD; setHud(IDLE_HUD); actionHeldRef.current = false; setPlaying(true); }
-  function stop() { setPlaying(false); setMove(EMPTY_WORLD_MOVE_INPUT); actionHeldRef.current = false; }
+  function stop() { setPlaying(false); setMove(EMPTY_WORLD_MOVE_INPUT); }
   const Play = place.Play;
   const Model = place.Model;
 
@@ -96,28 +77,22 @@ export default function PlayPlacesPreview() {
       </Canvas>
 
       <div style={{ position: "absolute", left: 12, right: 12, top: 12, display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center", zIndex: 3 }}>
-        <span style={{ color: "#fff", fontWeight: 900, letterSpacing: 1, marginRight: 6, textShadow: "0 1px 4px rgba(0,0,0,.5)" }}>PLAY PLACES <span style={{ color: "#83E300" }}>MOCKUP</span></span>
+        <span style={{ color: "#fff", fontWeight: 900, letterSpacing: 1, marginRight: 6, textShadow: "0 1px 4px rgba(0,0,0,.5)" }}>PLAY PLACES <span style={{ color: "#83E300" }}>PREVIEW</span></span>
         {PLAY_PLACES.map((p, i) => <button key={p.key} type="button" style={button(i === index)} onClick={() => { stop(); setIndex(i); }}>{p.name}</button>)}
       </div>
       <div style={{ position: "absolute", left: 12, top: 58, display: "flex", gap: 8, zIndex: 3 }}>
         {LEVELS.map((l) => <button key={l} type="button" style={button(l === level)} onClick={() => { stop(); setLevel(l); }}>L{l}</button>)}
         <button type="button" style={button(night)} onClick={() => { stop(); setNight(!night); }}>{night ? "Night" : "Day"}</button>
       </div>
-      <div style={{ position: "absolute", left: 12, top: 104, maxWidth: 520, background: "rgba(13,13,13,.78)", color: "#fff", borderRadius: 12, padding: "8px 12px", zIndex: 3 }}>
-        <div style={{ fontWeight: 900, fontSize: 18 }}>{place.name} <span style={{ fontWeight: 600, fontSize: 13, opacity: 0.8 }}>· Level {level}: {place.levels[level - 1]}</span></div>
-        <div style={{ fontSize: 13, marginTop: 2 }}>{playing && hud.line ? hud.line : place.play}</div>
-      </div>
-      {playing && hud.score ? <div style={{ position: "absolute", right: 16, top: 104, background: "rgba(13,13,13,.78)", color: "#83E300", borderRadius: 12, padding: "8px 14px", fontWeight: 900, fontSize: 20, zIndex: 3 }}>{hud.score}</div> : null}
-
-      <div style={{ position: "absolute", right: 20, bottom: 24, display: "flex", flexDirection: "column", gap: 12, alignItems: "flex-end", zIndex: 4 }}>
-        {playing && hud.action ? (
-          <button type="button" aria-label={hud.action}
-            onPointerDown={(event) => { event.preventDefault(); actionRef.current += 1; actionHeldRef.current = true; }}
-            onPointerUp={() => { actionHeldRef.current = false; }} onPointerLeave={() => { actionHeldRef.current = false; }} onPointerCancel={() => { actionHeldRef.current = false; }}
-            style={{ width: 112, height: 112, borderRadius: "50%", border: "4px solid #fff", background: "#83E300", color: "#111", fontWeight: 900, fontSize: 18, boxShadow: "0 6px 18px rgba(0,0,0,.35)", touchAction: "none" }}>{hud.action}</button>
-        ) : null}
-        <button type="button" onClick={playing ? stop : start} style={{ ...button(!playing), padding: "14px 26px", fontSize: 18, background: playing ? "rgba(13,13,13,.78)" : "#83E300" }}>{playing ? "EXIT" : "PLAY"}</button>
-      </div>
+      {playing
+        ? <PlayHudPanel title={place.name} subtitle={`Level ${level}: ${place.levels[level - 1]}`} hudRef={hudRef} actionRef={actionRef} actionHeldRef={actionHeldRef} onExit={stop} top={104} />
+        : <>
+          <div style={{ position: "absolute", left: 12, top: 104, maxWidth: 520, background: "rgba(13,13,13,.78)", color: "#fff", borderRadius: 12, padding: "8px 12px", zIndex: 3 }}>
+            <div style={{ fontWeight: 900, fontSize: 18 }}>{place.name} <span style={{ fontWeight: 600, fontSize: 13, opacity: 0.8 }}>· Level {level}: {place.levels[level - 1]}</span></div>
+            <div style={{ fontSize: 13, marginTop: 2 }}>{place.play}</div>
+          </div>
+          <button type="button" onClick={() => setPlaying(true)} style={{ ...button(true), position: "absolute", right: 20, bottom: 24, padding: "14px 26px", fontSize: 18, zIndex: 4 }}>PLAY</button>
+        </>}
       {playing ? <WorldTouchControls input={move} onChange={setMove} /> : null}
     </main>
   );

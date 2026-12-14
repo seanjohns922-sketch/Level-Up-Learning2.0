@@ -1,4 +1,4 @@
-// BMX Track play (mockup): the course the bike rides. The place's model (bmx-track-model) draws its dirt
+// BMX Track play: the course the bike rides. The place's model (bmx-track-model) draws its dirt
 // from this very data, so the ride follows exactly the track you see.
 //
 // Each level is a closed loop built from straights and berms (turns), with features along the straights:

@@ -1,4 +1,4 @@
-// Mini Golf (play places mockup): what a hole is made of, and the ball's physics. Each hole is a felt
+// Mini Golf: what a hole is made of, and the ball's physics. Each hole is a felt
 // outline (plus any felt islands) with walls round every edge but the open ones, and whatever makes it
 // different: humps, ramps and dips, banks, blocks and posts, ponds, lava and a road to stay out of, a
 // windmill, a loop, jump ramps, pipes that carry the ball somewhere else, and moving obstacles (a

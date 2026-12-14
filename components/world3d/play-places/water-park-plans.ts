@@ -1,4 +1,4 @@
-// Water Park plans (play places mockup): where each level's tower, pool and slides stand, and the ways
+// Water Park plans: where each level's tower, pool and slides stand, and the ways
 // the explorer walks. Pure numbers, so the ride and the model share them and a script can check them.
 // Units are metres; +z is the street side, the explorer arrives from the front right.
 import type { V3 } from "./roller-coaster-ride-kit";

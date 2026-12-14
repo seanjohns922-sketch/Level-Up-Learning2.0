@@ -1,5 +1,5 @@
 "use client";
-// BMX Track (play places mockup): what stands round the dirt. Repeated props (flags, floodlights, trees,
+// BMX Track: what stands round the dirt. Repeated props (flags, floodlights, trees,
 // seats and the crowd) are instanced, so each kind is one draw however many there are. Also the start
 // and finish arch, and the start lights (on the arch on levels 1 and 2, beside the start gate on 3 and 4).
 import { useFrame } from "@react-three/fiber";

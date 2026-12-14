@@ -1,5 +1,5 @@
 "use client";
-// Roller Coaster model for the play place (mockup). Built like the City Catalogue coaster (same four
+// Roller Coaster model for the play place. Built like the City Catalogue coaster (same four
 // tracks, station and scenery), but its train hands over to the ride: while the explorer is riding,
 // the ride draws the train itself so the explorer and the cars move in the very same frame.
 import { useFrame } from "@react-three/fiber";

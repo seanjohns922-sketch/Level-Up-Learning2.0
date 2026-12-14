@@ -1,4 +1,4 @@
-// Bowling (play places mockup): the lane's physics and the scoring, as plain code. The lane runs along
+// Bowling: the lane's physics and the scoring, as plain code. The lane runs along
 // -z from the foul line at z = 0; pins are discs on the deck that topple when hit hard enough, and a
 // toppling pin reaches out and knocks its neighbours. Simple, quick, and believable enough for a game.
 

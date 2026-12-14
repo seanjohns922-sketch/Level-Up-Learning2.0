@@ -1,5 +1,5 @@
 "use client";
-// Airport play (mockup): the planes the explorer flies, one per level. Chunky and bright: a little
+// Airport play: the planes the explorer flies, one per level. Chunky and bright: a little
 // red propeller plane on the grass strip, a shiny blue sport plane, a twin-engine purple plane and a
 // small teal jet. Nose to +z, wheels on y = 0. The explorer sits in the cockpit, head and shoulders out.
 import { useFrame } from "@react-three/fiber";

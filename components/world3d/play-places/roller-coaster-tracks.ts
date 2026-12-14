@@ -1,4 +1,4 @@
-// Roller Coaster tracks (play places mockup): each level's track drawn with a pen that runs straights,
+// Roller Coaster tracks: each level's track drawn with a pen that runs straights,
 // turns, hills, a helix and a vertical loop, so curves are true arcs and the track closes on itself.
 // Also the ride's physics, shared by the ride and the checks. Pure, so it can be tested. Units are metres.
 import type { V3 } from "./roller-coaster-ride-kit";

@@ -1,5 +1,5 @@
 "use client";
-// Bowling (play places mockup): the lane you play on, drawn on its own spot away from the street so the
+// Bowling: the lane you play on, drawn on its own spot (behind and well below the plot) so the
 // camera can be "inside". Level 1 is a backyard skittles lane on the lawn; Levels 2 to 4 are a hall with
 // neighbouring lanes, a masking panel over the pins, a monitor and lights, ending in Cosmic Bowl neon.
 // Still parts bake into a few draws; the pins, ball and sweep are drawn by the play.
@@ -10,8 +10,13 @@ import { Baked, Bead, type CatalogueProps, type V3 } from "@/components/world3d/
 import { Box, BulbString } from "./mini-golf-model";
 import { DECK_END_Z, GUTTER_W, HEAD_PIN_Z, LANE_W, PIN_H, PIT_Z, pinSpots } from "./bowling-physics";
 
-/** Where the lane's foul line sits in the world: well behind the plot, out of sight of the street. */
+/** Where the lane's foul line sits: well behind the plot, out of sight of the street. */
 export const HALL_AT: V3 = [0, 0, -70];
+/**
+ * The lanes are played well below the plot (the whole Play scene and its camera drop this far), so in
+ * the hub nothing that stands round the place can ever show inside the hall.
+ */
+export const HALL_DEPTH = -60;
 /** Top of the lane boards (the pins and ball stand on it). */
 export const LANE_TOP = 0.06;
 /** Lane centres, side to side; the middle one is yours. */
@@ -129,6 +134,8 @@ function Backyard({ night }: { night: boolean }) {
   const len = -PIT_Z + 6;
   return (
     <group>
+      {/* A lawn of its own: the backyard is played below the plot, away from the hub's ground. */}
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.05, PIT_Z / 2]} receiveShadow><circleGeometry args={[90, 48]} /><meshStandardMaterial color={night ? "#3d5e38" : "#6aa84f"} roughness={1} /></mesh>
       {[-1, 1].map((s) => <group key={s}>
         <Box size={[0.1, 1.5, len + 2]} pos={[s * 2.6, 0.75, PIT_Z / 2 + 1.4]} color="#d9a36a" />
         {Array.from({ length: 9 }, (_, i) => <Box key={i} size={[0.16, 1.8, 0.16]} pos={[s * 2.55, 0.9, 6 - i * 2.6]} color="#8f5a2e" />)}

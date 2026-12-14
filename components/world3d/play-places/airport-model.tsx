@@ -1,5 +1,5 @@
 "use client";
-// Airport (play places mockup): the catalogue Airport as it stands in the world, with its show planes
+// Airport: the catalogue Airport as it stands in the world, with its show planes
 // (the little plane hopping along the strip, the airliner's trip round the sky, the big airport's
 // approach strobe) put away while the explorer is flying, so nothing taxis through the player's plane.
 // The flight draws its own runway beacons, so the strobe isn't missed.

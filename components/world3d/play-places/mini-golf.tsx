@@ -1,5 +1,5 @@
 "use client";
-// Mini Golf (play places mockup): a big themed course to putt round, 6 to 18 holes by level. The
+// Mini Golf: a big themed course to putt round, 6 to 18 holes by level. The
 // explorer strolls to each tee (never more than about three seconds, with the camera swooping up for
 // the longer walks); the stick turns the aim (dotted arrow on the felt); hold the big button to build
 // power, let go to putt. The ball rolls with simple physics: slopes, walls, posts, the windmill's sails,

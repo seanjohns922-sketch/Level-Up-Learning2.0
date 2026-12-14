@@ -2,7 +2,7 @@
 // The sixteen premium home models: four styles, four levels each.
 import { Sparkles } from "@react-three/drei";
 import type { ReactElement } from "react";
-import { CITY_LIFE_STYLES, CITY_PLACES_STYLES, STREET_STYLES, DEFENCE_STYLES, MAIN_STREET_STYLES, SPORTS_STYLES, WATER_STYLES, EVERYDAY_STYLES, PREMIUM_HOME_SPECS, type PremiumHomeLevel, type PremiumHomeStyle } from "@/lib/world3d/premium-homes";
+import { CITY_LIFE_STYLES, CITY_PLACES_STYLES, STREET_STYLES, DEFENCE_STYLES, MAIN_STREET_STYLES, SPORTS_STYLES, WATER_STYLES, EVERYDAY_STYLES, PLAY_PLACE_STYLES, PREMIUM_HOME_SPECS, type PremiumHomeLevel, type PremiumHomeStyle } from "@/lib/world3d/premium-homes";
 import { FAIR_RIDE_MODELS } from "@/components/world3d/premium-items/FairRide";
 import { TRAMPOLINE_MODELS } from "@/components/world3d/premium-items/TrampolineModels";
 import { DEFENCE_MODELS, type TechLevel } from "@/components/world3d/premium-items/TowerDefenceModels";
@@ -14,9 +14,11 @@ import { STREET_MODELS } from "@/components/world3d/premium-items/StreetItems";
 import { MAIN_STREET_MODELS } from "@/components/world3d/premium-items/MainStreetItems";
 import { SPORTS_MODELS } from "@/components/world3d/premium-items/SportsItems";
 import { WATER_MODELS } from "@/components/world3d/premium-items/WaterItems";
+import { playPlace } from "@/components/world3d/play-places";
 import { C, M, Apartment, Ball, BigTrunk, Block, Bush, Chimney, Deck, Door, FairyLights, FlatRoof, GableRoof, GlassRail, GlassWall, GoldSparkle, Lantern, LeafCloud, LedStrip, Mat, Picket, Planter, Pod, Pool, RopeLadder, Slats, Slide, Solar, Stones, Walls, Window , type V3 } from "./HomeKit";
 
-type Night = { night: boolean };
+/** The time of day, and (play places only) whether the explorer is playing this one now. */
+type Night = { night: boolean; playing?: boolean };
 
 function HomeL1({ night }: Night) {
   return (
@@ -319,6 +321,15 @@ const STREET_LEVEL_MODELS = Object.fromEntries(STREET_STYLES.map((style) => [sty
 const MAIN_STREET_LEVEL_MODELS = Object.fromEntries(MAIN_STREET_STYLES.map((style) => [style, byLevelAndNight(MAIN_STREET_MODELS[style])])) as Record<(typeof MAIN_STREET_STYLES)[number], LevelModels>;
 const SPORTS_LEVEL_MODELS = Object.fromEntries(SPORTS_STYLES.map((style) => [style, byLevelAndNight(SPORTS_MODELS[style])])) as Record<(typeof SPORTS_STYLES)[number], LevelModels>;
 const WATER_LEVEL_MODELS = Object.fromEntries(WATER_STYLES.map((style) => [style, byLevelAndNight(WATER_MODELS[style])])) as Record<(typeof WATER_STYLES)[number], LevelModels>;
+/** Play places put away show pieces (a parked plane, the coaster's train) while they are being played. */
+const PLAY_PLACE_LEVEL_MODELS = Object.fromEntries(PLAY_PLACE_STYLES.map((style) => {
+  const { Model } = playPlace(style);
+  return [style, ([1, 2, 3, 4] as const).map((level) => {
+    const AtLevel = ({ night, playing }: Night) => <Model level={level} night={night} playing={playing} />;
+    AtLevel.displayName = `${style}Level${level}`;
+    return AtLevel;
+  }) as unknown as LevelModels];
+})) as Record<(typeof PLAY_PLACE_STYLES)[number], LevelModels>;
 
 const MODELS: Record<PremiumHomeStyle, LevelModels> = {
   cottage: [HomeL1, HomeL2, HomeL3, HomeL4],
@@ -340,6 +351,7 @@ const MODELS: Record<PremiumHomeStyle, LevelModels> = {
   ...WATER_LEVEL_MODELS,
   ...CITY_PLACES_LEVEL_MODELS,
   ...STREET_LEVEL_MODELS,
+  ...PLAY_PLACE_LEVEL_MODELS,
 };
 /** World metres: decks, paths and slides sit in front, so each style shifts back to centre on its plot. */
 const STYLE_DEPTH_OFFSET: Partial<Record<PremiumHomeStyle, number>> = { cottage: -1.63, modern: -0.94, treehouse: -1.44, apartment: -0.75 };
@@ -350,12 +362,12 @@ const CENTRE_OFFSET: Partial<Record<`${PremiumHomeStyle}-${PremiumHomeLevel}`, n
   "treehouse-3": -0.8,
 };
 
-export function PremiumHome({ style, level, night }: { style: PremiumHomeStyle; level: PremiumHomeLevel; night: boolean }) {
+export function PremiumHome({ style, level, night, playing = false }: { style: PremiumHomeStyle; level: PremiumHomeLevel; night: boolean; playing?: boolean }) {
   const Model = MODELS[style][level - 1];
   return (
     <group position={[0, 0, STYLE_DEPTH_OFFSET[style] ?? 0]} scale={PREMIUM_HOME_SPECS[style].metres ? PREMIUM_HOME_SPECS[style].scale ?? 1 : [PREMIUM_HOME_SCALE, PREMIUM_HOME_SCALE * (STYLE_STRETCH[style] ?? 1), PREMIUM_HOME_SCALE]}>
       <group position={[CENTRE_OFFSET[`${style}-${level}`] ?? 0, 0, 0]}>
-        <Model night={night} />
+        <Model night={night} playing={playing} />
       </group>
     </group>
   );

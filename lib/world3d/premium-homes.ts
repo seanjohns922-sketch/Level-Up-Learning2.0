@@ -13,6 +13,10 @@ export const CITY_LIFE_STYLES = ["playground", "cricket_nets", "park_bbq", "cubb
 /** City Life, set 2: bigger places to save up for, unlocked with XP (same City Life tab). */
 export const CITY_PLACES_STYLES = ["servo", "car_wash", "pizza_shop", "supermarket", "police_station", "hospital", "vet_pet_shop", "dog_park"] as const;
 /** Street pieces: free at Level 1 in the build picker's Street tab, upgraded with XP. */
+/** Play places: big places the explorer walks up to and plays (putts, slides, rides, flies, races, bowls). */
+export const PLAY_PLACE_STYLES = ["mini_golf", "water_park", "roller_coaster", "airport", "bmx_track", "bowling"] as const;
+export type PlayPlaceStyle = (typeof PLAY_PLACE_STYLES)[number];
+export const isPlayPlaceStyle = (style: string): style is PlayPlaceStyle => (PLAY_PLACE_STYLES as readonly string[]).includes(style);
 export const STREET_STYLES = ["traffic_lights", "zebra_crossing", "wheelie_bins", "bike_rack", "hills_hoist", "water_tank", "shade_sail", "driveway_hoop"] as const;
 /** Main Street: the town's buildings, unlocked with XP. */
 export const MAIN_STREET_STYLES = ["corner_shop", "cafe", "library", "town_hall", "school", "fire_station"] as const;
@@ -20,7 +24,7 @@ export const MAIN_STREET_STYLES = ["corner_shop", "cafe", "library", "town_hall"
 export const SPORTS_STYLES = ["tennis", "soccer", "footy", "netball"] as const;
 /** Water: a lake explorers swim in, unlocked with XP. */
 export const WATER_STYLES = ["swimming_lake"] as const;
-export const PREMIUM_HOME_STYLES = ["cottage", "modern", "treehouse", "apartment", "fair", "trampoline", "basketball", ...DEFENCE_STYLES, ...EVERYDAY_STYLES, ...CITY_LIFE_STYLES, ...MAIN_STREET_STYLES, ...SPORTS_STYLES, ...WATER_STYLES, ...CITY_PLACES_STYLES, ...STREET_STYLES] as const;
+export const PREMIUM_HOME_STYLES = ["cottage", "modern", "treehouse", "apartment", "fair", "trampoline", "basketball", ...DEFENCE_STYLES, ...EVERYDAY_STYLES, ...CITY_LIFE_STYLES, ...MAIN_STREET_STYLES, ...SPORTS_STYLES, ...WATER_STYLES, ...CITY_PLACES_STYLES, ...STREET_STYLES, ...PLAY_PLACE_STYLES] as const;
 export type PremiumHomeStyle = (typeof PREMIUM_HOME_STYLES)[number];
 export type PremiumHomeLevel = 1 | 2 | 3 | 4;
 export const PREMIUM_HOME_MAX_LEVEL: PremiumHomeLevel = 4;
@@ -36,7 +40,7 @@ type StyleSpec = {
   icon: string;
   /** World model key; the shop row is central_world_plot_1_<assetKey>. */
   assetKey: string;
-  marketplaceCategory: "buildings" | "pools_play" | "defence" | "city_life" | "main_street" | "sports" | "water";
+  marketplaceCategory: "buildings" | "pools_play" | "defence" | "city_life" | "main_street" | "sports" | "water" | "play_places";
   upgradePrefix: string;
   /** Level 1 is free in the editor's Defence tab (it replaced a free castle piece); only upgrades cost XP. */
   free?: boolean;
@@ -66,6 +70,8 @@ const MAIN_SHOP_PRICES = [400, 400, 800, 1600] as const;
 const MAIN_CIVIC_PRICES = [500, 500, 1000, 2000] as const;
 const SPORT = { marketplaceCategory: "sports", upgradePrefix: "central_world_sports_upgrade_", metres: true } as const;
 const SPORT_PRICES = [400, 400, 800, 1600] as const;
+const PLAY_PLACE = { marketplaceCategory: "play_places", upgradePrefix: "central_world_play_upgrade_", metres: true } as const;
+const PLAY_PLACE_PRICES = [1000, 800, 1600, 3200] as const;
 const WATER = { marketplaceCategory: "water", upgradePrefix: "central_world_water_upgrade_", metres: true } as const;
 
 export const PREMIUM_HOME_SPECS: Record<PremiumHomeStyle, StyleSpec> = {
@@ -759,6 +765,80 @@ export const PREMIUM_HOME_SPECS: Record<PremiumHomeStyle, StyleSpec> = {
     assetKey: "water_swimming_lake",
     height: 6,
     ...WATER,
+  },
+  // Play places live in components/world3d/play-places/ (a model and a Play scene each). Plots fit the
+  // Level 4 model (measured, with a little edging): every level fits, centred, the smaller ones use less of it.
+  mini_golf: {
+    name: "Mini Golf",
+    description: "Putt your way round! A windmill course that grows to 18 holes across six themed zones.",
+    levels: ["Windmill Farm", "Pirate Cove", "Dino Jungle", "Glow Golf"],
+    prices: PLAY_PLACE_PRICES,
+    gridSize: "36x29",
+    accent: "#3fbf5a",
+    icon: "flag",
+    assetKey: "place_mini_golf",
+    height: 12,
+    ...PLAY_PLACE,
+  },
+  water_park: {
+    name: "Water Park",
+    description: "Climb the tower and slide! A splash pad that grows into a mega park with a 22 m drop.",
+    levels: ["Splash Pad", "Slide & Splash", "Twister Slides", "Mega Splash Park"],
+    prices: PLAY_PLACE_PRICES,
+    gridSize: "31x26",
+    accent: "#2fb7e8",
+    icon: "waves",
+    assetKey: "place_water_park",
+    height: 28,
+    ...PLAY_PLACE,
+  },
+  roller_coaster: {
+    name: "Roller Coaster",
+    description: "Hop in the front car! A kiddie coaster that grows into a neon coaster with a 41 m drop and a loop.",
+    levels: ["Kiddie Coaster", "Timber Hills", "Steel Coaster", "Neon Loop Coaster"],
+    prices: PLAY_PLACE_PRICES,
+    gridSize: "44x31",
+    accent: "#ff4fd8",
+    icon: "ride",
+    assetKey: "place_roller_coaster",
+    height: 44,
+    ...PLAY_PLACE,
+  },
+  airport: {
+    name: "Airport",
+    description: "Take off and fly! A grass airstrip that grows into an international airport.",
+    levels: ["Grass Airstrip", "Country Airport", "City Airport", "International Airport"],
+    prices: PLAY_PLACE_PRICES,
+    gridSize: "24x16",
+    accent: "#4c8dff",
+    icon: "plane",
+    assetKey: "place_airport",
+    height: 16,
+    ...PLAY_PLACE,
+  },
+  bmx_track: {
+    name: "BMX Track",
+    description: "Ride the jumps! Dirt jumps that grow into a floodlit BMX arena with a start hill and a bridge.",
+    levels: ["Dirt Jumps", "Pump Track", "BMX Track", "Floodlit BMX Arena"],
+    prices: PLAY_PLACE_PRICES,
+    gridSize: "46x35",
+    accent: "#ff9f45",
+    icon: "bike",
+    assetKey: "place_bmx_track",
+    height: 14,
+    ...PLAY_PLACE,
+  },
+  bowling: {
+    name: "Bowling",
+    description: "Knock the pins down! Backyard skittles that grow into a glowing cosmic bowl.",
+    levels: ["Backyard Skittles", "Bowling Lanes", "Tenpin Centre", "Cosmic Bowl"],
+    prices: [500, 400, 800, 1600],
+    gridSize: "8x5",
+    accent: "#9a63ff",
+    icon: "ball",
+    assetKey: "place_bowling",
+    height: 8,
+    ...PLAY_PLACE,
   },
 };
 

@@ -1,5 +1,5 @@
 "use client";
-// Mini Golf (play places mockup): the only parts of the course that move, each drawn as one merged
+// Mini Golf: the only parts of the course that move, each drawn as one merged
 // mesh and set from the same clock the physics reads: the windmill's sails, the sliding boom gates
 // and the swinging coconuts. Everything else on the course stands still.
 import { useFrame } from "@react-three/fiber";

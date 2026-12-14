@@ -1,5 +1,5 @@
 "use client";
-// Play places (mockup): a burst of confetti for a cheer (a landing, a finished race). One instanced
+// Play places: a burst of confetti for a cheer (a landing, a finished race). One instanced
 // mesh, hidden when not bursting. Shared by the airport and the BMX track; it could move to play-kit.
 import { useFrame } from "@react-three/fiber";
 import { useMemo, useRef, type MutableRefObject } from "react";

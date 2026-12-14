@@ -1,5 +1,5 @@
 "use client";
-// Water Park model for the play place (mockup). Looks like the City Catalogue water park, but every
+// Water Park model for the play place. Looks like the City Catalogue water park, but every
 // slide is an open channel built from a spline, and the ride follows that same spline, so the explorer
 // slides exactly where the slide is drawn. The tower has proper switchback stairs to climb, and each
 // slide ends in a pool deep enough to splash into. Level 1 gets a small kids' slide.

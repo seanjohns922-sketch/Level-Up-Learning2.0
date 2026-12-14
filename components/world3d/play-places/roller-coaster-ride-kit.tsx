@@ -1,12 +1,11 @@
 "use client";
-// Ride kit for the coaster and the water park (play places mockup): frames along a track or slide
+// Ride kit for the coaster and the water park: frames along a track or slide
 // that never flip (even through a loop), an explorer that can sit (legs tucked away) and throw its
 // arms up, and a little pool of water drops for spray and splashes. Units are metres.
 import { useFrame } from "@react-three/fiber";
 import { Suspense, useImperativeHandle, useMemo, useRef, type MutableRefObject, type Ref, type RefObject } from "react";
 import * as THREE from "three";
-import { DEFAULT_OUTFIT } from "@/components/avatar/StudentAvatar";
-import { ExplorerAvatarModel } from "@/components/world3d/SharedWorldPlayer";
+import { TrialStudentAvatar } from "@/components/world3d/SharedWorldPlayer";
 import type { ExplorerArmLift } from "@/lib/world3d/explorer-arms";
 import { WORLD_AVATAR_SCALE, WORLD_AVATAR_SCALE_OFFSET } from "@/lib/world3d/world-scale";
 
@@ -129,7 +128,7 @@ export function RideExplorer({ groupRef, movingRef, sprintingRef, seatedRef, arm
   return (
     <group ref={groupRef}>
       <group ref={inner} position={[0, 0.73 + WORLD_AVATAR_SCALE_OFFSET, 0]} scale={WORLD_AVATAR_SCALE}>
-        <Suspense fallback={null}><ExplorerAvatarModel avatar={DEFAULT_OUTFIT} movingRef={movingRef} sprintingRef={sprintingRef} armsRef={armsRef} /></Suspense>
+        <Suspense fallback={null}><TrialStudentAvatar movingRef={movingRef} sprintingRef={sprintingRef} armsRef={armsRef} /></Suspense>
       </group>
     </group>
   );

@@ -1,4 +1,4 @@
-// Mini Golf (play places mockup): the big course, as plain data. Eighteen holes in six themed zones on
+// Mini Golf: the big course, as plain data. Eighteen holes in six themed zones on
 // a plot that grows with each level (x along the street, +z towards it; the gate is at the front
 // middle). Level 1 opens the Windmill Farm and the City either side of the gate (6 holes), Level 2 adds Pirate Cove (9),
 // Level 3 the Dino Jungle (12), and Level 4, Glow Golf, the space zone, a dino stampede and the
