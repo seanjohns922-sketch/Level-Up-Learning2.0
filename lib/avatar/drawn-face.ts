@@ -37,10 +37,6 @@ function brow(ctx: Ctx, x: number, y: number, tilt: number, colour: string) {
 }
 const brows = (ctx: Ctx, colour: string, y = 158, tilt = 0.08) => { brow(ctx, L, y, -tilt, colour); brow(ctx, R, y, tilt, colour); };
 
-function blush(ctx: Ctx, alpha = 0.35) {
-  ctx.fillStyle = `rgba(255,120,130,${alpha})`;
-  for (const x of [118, 394]) { ctx.beginPath(); ctx.ellipse(x, 318, 46, 26, 0, 0, Math.PI * 2); ctx.fill(); }
-}
 function freckles(ctx: Ctx) {
   ctx.fillStyle = "rgba(150,80,50,0.55)";
   for (const [x, y] of [[110, 290], [132, 304], [104, 312], [126, 326], [380, 290], [402, 304], [386, 316], [408, 326]]) {
@@ -94,17 +90,17 @@ function lashes(ctx: Ctx, dy = 0) {
 const FACES: Record<FaceType, (ctx: Ctx, brow: string) => void> = {
   smile: ctx => { eyes(ctx); arc(ctx, 256, 280, 74, 0.2, 0.8); },
   bigSmile: (ctx, b) => { brows(ctx, b); eyes(ctx, 24, 34); openMouth(ctx, 256, 318, 82, 44); },
-  happy: ctx => { eyes(ctx, 25, 34); openMouth(ctx, 256, 312, 66, 40); blush(ctx, 0.45); },
+  happy: ctx => { eyes(ctx, 25, 34); openMouth(ctx, 256, 312, 66, 40); },
   determined: (ctx, b) => {
     brow(ctx, L, 168, 0.32, b); brow(ctx, R, 168, -0.32, b);
     eyes(ctx, 22, 28, 6); curve(ctx, 206, 334, 262, 352, 312, 322);
   },
   freckles: ctx => { eyes(ctx); openMouth(ctx, 256, 316, 62, 34); freckles(ctx); },
-  rosy: ctx => { eyes(ctx, 26, 36); arc(ctx, 256, 286, 56, 0.22, 0.78); blush(ctx, 0.5); },
+  rosy: ctx => { eyes(ctx, 26, 36); arc(ctx, 256, 286, 56, 0.22, 0.78); },
   wink: (ctx, b) => {
     brow(ctx, L, 162, -0.05, b); brow(ctx, R, 146, 0.16, b);
     eyes(ctx);
-    curve(ctx, 214, 318, 272, 346, 318, 300); blush(ctx, 0.3);
+    curve(ctx, 214, 318, 272, 346, 318, 300);
   },
   calm: (ctx, b) => {
     brows(ctx, b, 166, 0.04); eyes(ctx, 21, 30, 4);
@@ -115,7 +111,7 @@ const FACES: Record<FaceType, (ctx: Ctx, brow: string) => void> = {
     heavyLidded(ctx);
     curve(ctx, 214, 330, 270, 350, 312, 312);
   },
-  cute: ctx => { eyes(ctx, 34, 44); lashes(ctx); arc(ctx, 256, 300, 34, 0.2, 0.8, 12); blush(ctx, 0.45); },
+  cute: ctx => { eyes(ctx, 34, 44); lashes(ctx); arc(ctx, 256, 300, 34, 0.2, 0.8, 12); },
   surprised: (ctx, b) => {
     brows(ctx, b, 140, 0.05); eyes(ctx, 26, 40);
     ctx.fillStyle = "#3a1220"; ctx.beginPath(); ctx.ellipse(256, 330, 26, 32, 0, 0, Math.PI * 2); ctx.fill();
@@ -135,17 +131,17 @@ const FACES: Record<FaceType, (ctx: Ctx, brow: string) => void> = {
     ctx.fillStyle = "#c3ccd8";
     for (const x of [206, 234, 262, 290, 312]) ctx.fillRect(x - 5, 316, 10, 10);
   },
-  laugh: (ctx, b) => { brows(ctx, b, 150, 0.1); eyes(ctx, 24, 32, 4); openMouth(ctx, 256, 300, 88, 52); blush(ctx, 0.4); },
+  laugh: (ctx, b) => { brows(ctx, b, 150, 0.1); eyes(ctx, 24, 32, 4); openMouth(ctx, 256, 300, 88, 52); },
   shy: ctx => {
     eye(ctx, L + 8, EY + 8, 22, 32); eye(ctx, R + 8, EY + 8, 22, 32);
-    arc(ctx, 266, 300, 28, 0.22, 0.78, 11); blush(ctx, 0.6);
+    arc(ctx, 266, 300, 28, 0.22, 0.78, 11);
   },
   focused: (ctx, b) => {
     brow(ctx, L, 172, 0.2, b); brow(ctx, R, 172, -0.2, b);
     eyes(ctx, 22, 30, 6);
     line(ctx, 13, () => { ctx.moveTo(222, 330); ctx.lineTo(290, 330); });
   },
-  hearts: ctx => { heart(ctx, L, EY, 38); heart(ctx, R, EY, 38); arc(ctx, 256, 282, 64, 0.2, 0.8); blush(ctx, 0.4); },
+  hearts: ctx => { heart(ctx, L, EY, 38); heart(ctx, R, EY, 38); arc(ctx, 256, 282, 64, 0.2, 0.8); },
   kind: (ctx, b) => {
     brows(ctx, b, 162, 0.12); eyes(ctx, 24, 32); lashes(ctx, 4);
     arc(ctx, 256, 288, 54, 0.2, 0.8, 12);
