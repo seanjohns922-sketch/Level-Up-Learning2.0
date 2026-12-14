@@ -13,6 +13,7 @@ import { ExplorerCharacterGear } from "./ExplorerCharacterGear";
 import { ExplorerHead } from "./ExplorerHead";
 import type { AvatarOutfit } from "@/lib/avatar/outfit";
 import { liftArm, type ExplorerArmLift } from "@/lib/world3d/explorer-arms";
+import { poseStance, stanceLimbs, stancePace, type ExplorerStance } from "@/lib/world3d/explorer-stance";
 
 /** The explorer every student, friend and townsperson wears: a shaped hoodie with hood, pocket and
  *  drawstrings, shoulders, cuffed sleeves, mitten hands, tapered trousers and soled shoes, under a
@@ -25,6 +26,8 @@ export type ExplorerMotionProps = {
   sprintingRef?: React.MutableRefObject<boolean>;
   /** Optional: lifts the arms out to the sides (a cheer, a fist pump). */
   armsRef?: React.RefObject<ExplorerArmLift | null>;
+  /** Optional: riding a board or swimming instead of walking (walking when unset). */
+  stanceRef?: React.RefObject<ExplorerStance | null>;
   /** Face texture size: 1024 for close-ups (outfit page, portraits), else 512. */
   faceSize?: 512 | 1024;
 };
@@ -142,7 +145,7 @@ function Torso({ o }: { o: Outfit }) {
   );
 }
 
-export function ExplorerAvatar({ avatar, movingRef, sprintingRef, armsRef, faceSize }: ExplorerMotionProps & { avatar: Outfit }) {
+export function ExplorerAvatar({ avatar, movingRef, sprintingRef, armsRef, stanceRef, faceSize }: ExplorerMotionProps & { avatar: Outfit }) {
   const body = useRef<THREE.Group>(null);
   const chest = useRef<THREE.Group>(null);
   const legs = [useRef<THREE.Group>(null), useRef<THREE.Group>(null)];
@@ -155,6 +158,14 @@ export function ExplorerAvatar({ avatar, movingRef, sprintingRef, armsRef, faceS
 
   useFrame(({ clock }, delta) => {
     const moving = movingRef.current, sprinting = Boolean(sprintingRef?.current);
+    const stance = stanceRef?.current ?? "walk";
+    if (stance !== "walk") {
+      const [legL, legR, armL, armR] = [legs[0].current, legs[1].current, arms[0].current, arms[1].current];
+      if (!legL || !legR || !armL || !armR) return;
+      phase.current += Math.min(delta, 0.05) * stancePace(stance, moving);
+      poseStance([legL, legR, armL, armR], body.current, stanceLimbs(stance, phase.current, moving), [-1, 1], 1 - Math.exp(-delta * 14));
+      return;
+    }
     phase.current += Math.min(delta, 0.05) * (sprinting ? 13.5 : 8.5);
     const t = clock.elapsedTime, ease = 1 - Math.exp(-delta * 14);
     const stride = moving ? Math.sin(phase.current) * (sprinting ? 0.78 : 0.62) : 0;
