@@ -262,8 +262,11 @@ export async function restoreStudentStateFromServer(
   assertActiveRestoreStudent(studentId);
   const introSeenFromStudentFlag =
     contextRow?.has_seen_intro === true || compatRows.some((row) => row.has_seen_intro === true);
+  // Learners from before the flag existed count as having seen the welcome if they sat a pre-test or
+  // passed a level. Being placed is not enough: "Skip pre-test" places a new learner straight away,
+  // and they must still see the welcome on their first sign-in.
   const introSeenFromHistoricalProgress = compatRows.some(
-    (row) => row.pretest_score != null || row.placement_complete === true || row.status === "PASSED"
+    (row) => row.pretest_score != null || row.status === "PASSED"
   );
   const introSeen = introSeenFromStudentFlag || introSeenFromHistoricalProgress;
   if (introSeen) {
