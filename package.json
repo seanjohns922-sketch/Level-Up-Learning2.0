@@ -229,6 +229,8 @@
     "qa:ground-baselines": "node --no-warnings --experimental-strip-types --experimental-loader ./scripts/typescript-alias-loader.mjs scripts/audit-ground-baselines.ts",
     "qa:ground-number-quiz-integrity": "node --no-warnings --experimental-strip-types --experimental-loader ./scripts/typescript-alias-loader.mjs scripts/audit-ground-weekly-quiz-integrity.ts",
     "qa:ground-number-generated-lessons": "node --no-warnings --experimental-strip-types --experimental-loader ./scripts/typescript-alias-loader.mjs scripts/audit-ground-number-generated-lessons.ts",
+    "qa:ground-measurement-generated-lessons": "node --no-warnings --experimental-strip-types --experimental-loader ./scripts/typescript-alias-loader.mjs scripts/audit-ground-measurement-generated-lessons.ts",
+    "qa:starpath-ground-generated-tasks": "node --no-warnings --experimental-strip-types --experimental-loader ./scripts/typescript-alias-loader.mjs scripts/audit-starpath-ground-generated-tasks.ts",
     "qa:starpath-rebuild": "node --no-warnings --experimental-strip-types --experimental-loader ./scripts/typescript-alias-loader.mjs scripts/audit-starpath-rebuild.ts",
     "qa:assessment-repairs": "node --no-warnings --experimental-strip-types --experimental-loader ./scripts/typescript-alias-loader.mjs scripts/audit-assessment-repairs.ts",
     "qa:assessment-design": "node --no-warnings --experimental-strip-types --experimental-loader ./scripts/typescript-alias-loader.mjs scripts/audit-program-assessment-design.ts",
