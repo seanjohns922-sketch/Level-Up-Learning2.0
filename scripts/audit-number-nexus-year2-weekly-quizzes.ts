@@ -45,6 +45,7 @@ for (let week = 1; week <= 12; week += 1) {
     allIds.add(item.id);
     assert(item.prompt.trim());
     assert.doesNotMatch(item.prompt, /\bparity\b/i, `${item.id} uses vocabulary beyond Year 2.`);
+    assert.doesNotMatch(item.prompt, /\b1 (ones|tens|hundreds)\b/, `${item.id} says "1 ones" instead of "1 one".`);
     if (item.visual?.type === "number_line" && /closest/i.test(item.prompt)) {
       const { marker } = item.visual;
       assert.notEqual(marker % 10, 5, `${item.id} puts the marker exactly halfway between two tens.`);

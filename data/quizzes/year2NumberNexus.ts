@@ -92,6 +92,11 @@ function audio(questionId: string, lessonTag: Lesson, answer: number, distractor
   return { ...choice(questionId, lessonTag, "Listen. Which numeral did you hear?", answer, distractors), kind: "audio", audioText: String(answer) };
 }
 
+/** "1 one", "3 ones", "0 tens". */
+function count(value: number, unit: string) {
+  return `${value} ${unit}${value === 1 ? "" : "s"}`;
+}
+
 function rows(groupCount: number, groupSize: number): Year2NumberNexusQuizQuestion["visual"] {
   return { type: "rows", rows: Array.from({ length: groupCount }, () => groupSize), dotSize: 18, gap: 6, rowGap: 9 };
 }
@@ -146,7 +151,7 @@ function buildLesson(week: number, lesson: Lesson): DraftQuestion[] {
       const hundreds = Math.floor(target / 100);
       const tens = Math.floor((target % 100) / 10);
       const ones = target % 10;
-      return typed(questionId, lesson, `What number do ${hundreds} hundreds, ${tens} tens and ${ones} ones make?`, target);
+      return typed(questionId, lesson, `What number do ${count(hundreds, "hundred")}, ${count(tens, "ten")} and ${count(ones, "one")} make?`, target);
     }
     if (week === 1 && lesson === 3) {
       const start = [104, 237, 415, 608, 752][index]!;
