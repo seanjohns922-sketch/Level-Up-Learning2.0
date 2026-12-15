@@ -138,7 +138,7 @@ function buildSortTask(memory: LessonMemory): CompareTask {
   let guard = 0;
   while (thing.id === memory.lastSetId && guard++ < 20) thing = choose(pool);
   memory.lastSetId = thing.id;
-  const correctBin = thing.weight >= 5 ? "heavy" : "light";
+  const correctBin = fromHeavy ? "heavy" : "light";
 
   return {
     kind: "measurementCompare", scene: "sort",

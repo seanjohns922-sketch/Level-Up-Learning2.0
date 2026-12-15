@@ -20,19 +20,22 @@ export type Week2MassSet = {
   items: Week2MassThing[];
 };
 
+// Every object has its own hidden weight, ordered like real life. Two different objects
+// must never tie: the scale would sit level for a pair the lesson calls unbalanced, and
+// an order task would expect one of two equal objects first.
 export const WEEK2_MASS_OBJECTS = {
   feather: { id: "feather", label: "Feather", icon: "🪶", imageSrc: `${BASE}/feather-v2.png`, weight: 1 },
-  leaf: { id: "leaf", label: "Leaf", icon: "🍃", imageSrc: `${BASE}/leaf.png`, weight: 1 },
-  coin: { id: "coin", label: "Coin", icon: "🪙", imageSrc: `${BASE}/coin.png`, weight: 1 },
-  pencil: { id: "pencil", label: "Pencil", icon: "✏️", imageSrc: `${BASE}/pencil.png`, weight: 2 },
-  spoon: { id: "spoon", label: "Spoon", icon: "🥄", imageSrc: `${BASE}/spoon.png`, weight: 2 },
-  apple: { id: "apple", label: "Apple", icon: "🍎", imageSrc: `${BASE}/apple.png`, weight: 3 },
+  leaf: { id: "leaf", label: "Leaf", icon: "🍃", imageSrc: `${BASE}/leaf.png`, weight: 2 },
+  coin: { id: "coin", label: "Coin", icon: "🪙", imageSrc: `${BASE}/coin.png`, weight: 3 },
+  pencil: { id: "pencil", label: "Pencil", icon: "✏️", imageSrc: `${BASE}/pencil.png`, weight: 4 },
+  spoon: { id: "spoon", label: "Spoon", icon: "🥄", imageSrc: `${BASE}/spoon.png`, weight: 5 },
+  apple: { id: "apple", label: "Apple", icon: "🍎", imageSrc: `${BASE}/apple.png`, weight: 6 },
   backpack: { id: "backpack", label: "Backpack", icon: "🎒", imageSrc: `${BASE}/backpack.png`, weight: 7 },
-  boot: { id: "boot", label: "Boot", icon: "🥾", imageSrc: `${BASE}/boot.png`, weight: 7 },
-  bucket: { id: "bucket", label: "Bucket", icon: "🪣", imageSrc: `${BASE}/bucket.png`, weight: 7 },
-  chair: { id: "chair", label: "Chair", icon: "🪑", imageSrc: `${BASE}/chair.png`, weight: 8 },
-  rock: { id: "rock", label: "Rock", icon: "🪨", imageSrc: `${BASE}/rock.png`, weight: 8 },
-  watermelon: { id: "watermelon", label: "Watermelon", icon: "🍉", imageSrc: `${BASE}/watermelon.png`, weight: 9 },
+  boot: { id: "boot", label: "Boot", icon: "🥾", imageSrc: `${BASE}/boot.png`, weight: 8 },
+  bucket: { id: "bucket", label: "Bucket", icon: "🪣", imageSrc: `${BASE}/bucket.png`, weight: 9 },
+  chair: { id: "chair", label: "Chair", icon: "🪑", imageSrc: `${BASE}/chair.png`, weight: 10 },
+  rock: { id: "rock", label: "Rock", icon: "🪨", imageSrc: `${BASE}/rock.png`, weight: 11 },
+  watermelon: { id: "watermelon", label: "Watermelon", icon: "🍉", imageSrc: `${BASE}/watermelon.png`, weight: 12 },
 } as const satisfies Record<string, Week2MassThing>;
 
 export const WEEK2_LIGHT_OBJECTS: Week2MassThing[] = [
@@ -86,8 +89,8 @@ export const WEEK2_QUAD_SETS: Week2MassSet[] = [
     items: [WEEK2_MASS_OBJECTS.leaf, WEEK2_MASS_OBJECTS.spoon, WEEK2_MASS_OBJECTS.boot, WEEK2_MASS_OBJECTS.rock],
   },
   {
-    setId: "coin-pencil-bucket-chair",
-    items: [WEEK2_MASS_OBJECTS.coin, WEEK2_MASS_OBJECTS.pencil, WEEK2_MASS_OBJECTS.bucket, WEEK2_MASS_OBJECTS.chair],
+    setId: "coin-apple-bucket-chair",
+    items: [WEEK2_MASS_OBJECTS.coin, WEEK2_MASS_OBJECTS.apple, WEEK2_MASS_OBJECTS.bucket, WEEK2_MASS_OBJECTS.chair],
   },
   {
     setId: "feather-coin-apple-watermelon",

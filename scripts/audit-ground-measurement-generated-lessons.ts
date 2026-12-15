@@ -1,0 +1,93 @@
+// Ground Measurelands lessons and weekly quizzes, sampled across many seeds: every comparison has one
+// clear answer, orders and "what comes next" sequences are unambiguous, and the balance scale never sits
+// level for two different objects.
+import assert from "node:assert/strict";
+import type { PracticeTask } from "../data/activities/year1/practice-task";
+import { resolvePrepMeasurelandsLessonTask } from "../data/activities/prepMeasurelands/registry";
+import { WEEK2_MASS_OBJECTS } from "../data/activities/prepMeasurelands/week2MassObjects";
+import { buildMeasurelandsWeek1QuizTasks } from "../data/activities/prepMeasurelands/week1Quiz";
+import { buildMeasurelandsWeek2QuizTasks } from "../data/activities/prepMeasurelands/week2Quiz";
+import { buildMeasurelandsWeek3QuizTasks } from "../data/activities/prepMeasurelands/week3Quiz";
+import { buildMeasurelandsWeek4QuizTasks } from "../data/activities/prepMeasurelands/week4Quiz";
+import { buildMeasurelandsWeek5QuizTasks } from "../data/activities/prepMeasurelands/week5Quiz";
+import { buildMeasurelandsWeek6QuizTasks } from "../data/activities/prepMeasurelands/week6Quiz";
+import { buildMeasurelandsWeek7QuizTasks } from "../data/activities/prepMeasurelands/week7Quiz";
+import { buildMeasurelandsWeek8QuizTasks } from "../data/activities/prepMeasurelands/week8Quiz";
+import { groundAnswer } from "../lib/ground-answer";
+
+type Compare = Extract<PracticeTask, { kind: "measurementCompare" }>;
+type Balance = Extract<PracticeTask, { kind: "balanceScale" }>;
+type Item = Balance["leftItems"][number];
+const SAMPLES = 1500;
+const QUIZZES = [
+  buildMeasurelandsWeek1QuizTasks, buildMeasurelandsWeek2QuizTasks, buildMeasurelandsWeek3QuizTasks, buildMeasurelandsWeek4QuizTasks,
+  buildMeasurelandsWeek5QuizTasks, buildMeasurelandsWeek6QuizTasks, buildMeasurelandsWeek7QuizTasks, buildMeasurelandsWeek8QuizTasks,
+];
+const weight = (items: Item[]) => items.reduce((sum, item) => sum + item.weight, 0);
+const value = (object: Compare["objects"][number], fill?: boolean) => (fill ? object.waterLevel ?? 0 : object.compareValue);
+const MAX_MODES = new Set(["longer", "taller", "longest", "heavier", "heaviest"]);
+
+const weights = Object.values(WEEK2_MASS_OBJECTS).map((thing) => thing.weight);
+assert.equal(new Set(weights).size, weights.length, "Two Week 2 objects share a weight, so a scale could balance two different objects.");
+
+let checks = 0;
+function check(task: PracticeTask, label: string) {
+  if (task.kind === "measurementCompare" && task.scene !== "intro") {
+    const objects = task.objects;
+    assert.equal(new Set(objects.map((object) => object.id)).size, objects.length, `${label} repeats an object id.`);
+    const values = objects.map((object) => value(object, task.fillState));
+    const correct = objects.find((object) => object.id === task.correctOptionId);
+    if ((task.scene === "pair" || task.scene === "trio") && task.targetMode && correct && /^(Which|Tap|Find) /.test(task.prompt) && !/same|different/i.test(task.prompt)) {
+      const wantsMax = MAX_MODES.has(task.targetMode) && !/short|light|less/i.test(task.prompt);
+      const extreme = wantsMax ? Math.max(...values) : Math.min(...values);
+      assert.equal(value(correct, task.fillState), extreme, `${label} marks a non-extreme object correct.`);
+      assert.equal(values.filter((entry) => entry === extreme).length, 1, `${label} has two objects tied for the answer.`);
+    }
+    if (task.scene === "order" && task.orderedIds) {
+      const ordered = task.orderedIds.map((id) => value(objects.find((object) => object.id === id)!, task.fillState));
+      const rising = ordered.every((entry, index) => index === 0 || entry > ordered[index - 1]!);
+      const falling = ordered.every((entry, index) => index === 0 || entry < ordered[index - 1]!);
+      assert(rising || falling, `${label} expects one order for objects that tie: ${ordered.join(", ")}.`);
+    }
+    if (task.scene === "sequence" && task.sequencePrefix && correct) {
+      const prefix = task.sequencePrefix.map((object) => value(object, task.fillState));
+      const last = prefix[prefix.length - 1]!;
+      const continues = (entry: number) => (last > prefix[0]! ? entry > last : entry < last);
+      assert(continues(value(correct, task.fillState)), `${label} answer does not continue the sequence.`);
+      const alsoContinue = objects.filter((object) => object.id !== correct.id && continues(value(object, task.fillState)));
+      assert.equal(alsoContinue.length, 0, `${label} has another option that also continues the sequence: ${alsoContinue.map((object) => object.label).join(", ")}.`);
+    }
+    if (task.scene === "order" && task.orderLabels?.includes("First")) {
+      assert(!objects.some((object) => object.axis === "duration"), `${label} asks what happens first but is marked by how long things take.`);
+    }
+  }
+  if (task.kind === "balanceScale" && !task.demo) {
+    if (task.scales) {
+      const balanced = task.scales.filter((scale) => weight(scale.left) === weight(scale.right));
+      assert.deepEqual(balanced.map((scale) => scale.id), [task.correctScaleId], `${label} shows ${balanced.length} balanced scales.`);
+    } else if (!task.judge && !task.fixActions && task.supply.mode === "shelf") {
+      const need = weight(task.target === "right" ? task.leftItems : task.rightItems) - weight(task.target === "right" ? task.rightItems : task.leftItems);
+      const fits = task.supply.items.filter((item) => item.weight === need);
+      assert.equal(fits.length, 1, `${label} has ${fits.length} shelf objects that balance the scale.`);
+    }
+  }
+  if (!(task.kind === "measurementCompare" && task.scene === "intro") && !(task.kind === "balanceScale" && task.demo) && !(task.kind === "measurePath" && task.scene === "intro")) {
+    assert(groundAnswer(task), `${label} has no wrong-answer explanation.`);
+  }
+  checks += 1;
+}
+
+for (let week = 1; week <= 8; week += 1) {
+  for (let lesson = 1; lesson <= 3; lesson += 1) {
+    for (let sample = 0; sample < SAMPLES; sample += 1) {
+      const task = resolvePrepMeasurelandsLessonTask(`y0-measurement-w${week}-l${lesson}`, sample % 2 ? "easy" : "hard");
+      assert(task, `Week ${week} Lesson ${lesson} has no generator.`);
+      check(task, `Week ${week} Lesson ${lesson} ${task.kind}: ${"prompt" in task ? task.prompt : ""}`);
+    }
+  }
+  for (let sample = 0; sample < 40; sample += 1) {
+    QUIZZES[week - 1]!().forEach((task, index) => check(task, `Week ${week} quiz Q${index + 1} ${task.kind}: ${"prompt" in task ? task.prompt : ""}`));
+  }
+}
+
+console.log(`Ground Measurelands generated lessons and quizzes: ${checks} sampled questions pass (ties, orders, sequences, balance scales).`);

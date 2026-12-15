@@ -14,7 +14,7 @@ type LessonMemory = {
   lastSetId: string | null;
 };
 
-type RoutineSet = {
+type DurationOrderSet = {
   setId: string;
   items: DurationActivity[];
 };
@@ -42,18 +42,20 @@ const QUICK_SLOW_POOL: DurationActivity[] = [
   A.sleeping,
 ];
 
-const ROUTINE_SETS: RoutineSet[] = [
+// Ordered by how long each takes, never by when it happens in the day. Neighbours
+// differ by at least 3 ranks so the order is obvious to a Foundation child.
+const DURATION_ORDER_SETS: DurationOrderSet[] = [
   {
-    setId: "brush-shoes-travel",
-    items: [A.brushTeeth, A.shoes, A.travel],
+    setId: "wash-lunch-sleep",
+    items: [A.washHands, A.lunch, A.sleeping],
   },
   {
-    setId: "wash-lunch-movie",
-    items: [A.washHands, A.lunch, A.movie],
+    setId: "shoes-drawing-movie",
+    items: [A.shoes, A.drawing, A.movie],
   },
   {
-    setId: "drawing-lunch-sleep",
-    items: [A.drawing, A.lunch, A.sleeping],
+    setId: "brush-travel-sleep",
+    items: [A.brushTeeth, A.travel, A.sleeping],
   },
 ];
 
@@ -214,26 +216,26 @@ function buildQuickSlowTask(memory: LessonMemory): CompareTask {
   };
 }
 
-function buildRoutineOrderTask(memory: LessonMemory): CompareTask {
-  const set = chooseWithoutRepeat(ROUTINE_SETS, memory);
+function buildDurationOrderTask(memory: LessonMemory): CompareTask {
+  const set = chooseWithoutRepeat(DURATION_ORDER_SETS, memory);
   const accents = shuffle(ACCENTS).slice(0, set.items.length);
   const ordered = set.items
     .slice()
     .sort((a, b) => a.durationValue - b.durationValue)
-    .map((item, index) => toActObj(item, accents[index]!, `-routine-${index}`));
+    .map((item, index) => toActObj(item, accents[index]!, `-order-${index}`));
   return {
     kind: "measurementCompare",
     scene: "order",
-    prompt: "Put the routine in order.",
-    speakText: "Put the routine in order. What happens first, next, and last?",
-    badgeLabel: "What Happens First?",
+    prompt: "Put them in order: quickest to longest.",
+    speakText: "Put the activities in order, from the quickest to the one that takes the longest.",
+    badgeLabel: "Quickest to Longest",
     objects: shuffle(ordered),
     orderedIds: ordered.map((item) => item.id),
-    orderLabels: ["First", "Next", "Last"],
+    orderLabels: ["Quickest", "Next", "Longest"],
     correctOptionId: ordered[ordered.length - 1]!.id,
     feedback: {
       correct: "Great ordering!",
-      wrong: "Think about what would happen first, then next, then last.",
+      wrong: "Start with the activity that takes the least time.",
     },
   };
 }
@@ -270,9 +272,9 @@ export function buildMeasurelandsWeek4Lesson3QuizTasks(): PracticeTask[] {
     toActObj(A.sleeping, "gold", "-q2c"),
   ];
   const q3 = [
-    toActObj(A.brushTeeth, "leaf", "-q3a"),
+    toActObj(A.sandcastle, "leaf", "-q3a"),
     toActObj(A.shoes, "sky", "-q3b"),
-    toActObj(A.travel, "violet", "-q3c"),
+    toActObj(A.sleeping, "violet", "-q3c"),
   ];
   const q4 = [
     toActObj(A.washHands, "sky", "-q4a"),
@@ -309,22 +311,22 @@ export function buildMeasurelandsWeek4Lesson3QuizTasks(): PracticeTask[] {
     {
       kind: "measurementCompare",
       scene: "trio",
-      prompt: "What happens first?",
-      speakText: "What happens first?",
+      prompt: "Which takes the shortest time?",
+      speakText: "Which activity takes the shortest time?",
       badgeLabel: "Duration Quiz",
       objects: shuffle(q3),
       correctOptionId: "shoes-q3b",
-      feedback: { correct: "Yes!", wrong: "Look for the activity that would happen first." },
+      feedback: { correct: "Yes!", wrong: "Look for the activity that is over the quickest." },
     },
     {
       kind: "measurementCompare",
       scene: "trio",
-      prompt: "What happens last?",
-      speakText: "What happens last?",
+      prompt: "Which takes the longest time?",
+      speakText: "Which activity takes the longest time?",
       badgeLabel: "Duration Quiz",
       objects: shuffle(q4),
       correctOptionId: "movie-q4c",
-      feedback: { correct: "Yes!", wrong: "Look for the activity that would happen last." },
+      feedback: { correct: "Yes!", wrong: "Look for the activity that goes on the longest." },
     },
     {
       kind: "measurementCompare",
@@ -353,7 +355,7 @@ export function generatePrepMeasurelandsWeek4Lesson3Task(
   memory.cursor += 1;
 
   if (rotation === "A") return buildQuickSlowTask(memory);
-  if (rotation === "B") return buildRoutineOrderTask(memory);
+  if (rotation === "B") return buildDurationOrderTask(memory);
   return buildBestActivityTask(memory);
 }
 

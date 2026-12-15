@@ -80,24 +80,26 @@ const ORDER4_SETS: ActivitySet[] = [
   },
 ];
 
+// Each prefix takes longer and longer, so only the correct option may take longer
+// than the last prefix activity; both distractors are quicker.
 const SEQUENCE_SETS: SequenceSet[] = [
   {
     setId: "wash-lunch-movie",
     prefix: [A.washHands, A.lunch],
     correct: A.movie,
-    distractors: [A.brushTeeth, A.sleeping],
+    distractors: [A.brushTeeth, A.shoes],
   },
   {
     setId: "shoes-drawing-travel",
     prefix: [A.shoes, A.drawing],
     correct: A.travel,
-    distractors: [A.washHands, A.sleeping],
+    distractors: [A.washHands, A.brushTeeth],
   },
   {
     setId: "brush-sandcastle-sleep",
     prefix: [A.brushTeeth, A.sandcastle],
     correct: A.sleeping,
-    distractors: [A.shoes, A.movie],
+    distractors: [A.shoes, A.washHands],
   },
 ];
 
@@ -255,7 +257,7 @@ function buildWhatComesNextTask(memory: LessonMemory): CompareTask {
     kind: "measurementCompare",
     scene: "sequence",
     prompt: "Which activity comes next?",
-    speakText: "Look at the order. Which activity comes next?",
+    speakText: "Each activity takes longer than the one before. Which activity comes next?",
     badgeLabel: "What Comes Next?",
     sequencePrefix: prefix,
     objects: shuffle([correct, distractorA, distractorB]),
@@ -330,7 +332,7 @@ export function buildMeasurelandsWeek4Lesson2QuizTasks(): PracticeTask[] {
       kind: "measurementCompare",
       scene: "sequence",
       prompt: "Which activity comes next?",
-      speakText: "Which activity comes next?",
+      speakText: "Each activity takes longer than the one before. Which activity comes next?",
       badgeLabel: "Duration Quiz",
       sequencePrefix: q4Prefix,
       objects: shuffle([q4Correct, q4DistractorA, q4DistractorB]),
