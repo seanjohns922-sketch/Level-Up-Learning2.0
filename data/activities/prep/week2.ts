@@ -1062,7 +1062,7 @@ function createLesson3CountAndMatchTask(lessonId: string): GroundMatchTask {
   return {
     kind: "groundMatch",
     prompt: "Count and match.",
-    speakText: `Count the ${objectLabel(objectType)}, then tap ${numberWord(target)}.`,
+    speakText: `Count the ${objectLabel(objectType)}, then tap the number.`,
     targetNumber: target,
     targetNumberName: numberWord(target),
     visualType: "ground-quantity-card",

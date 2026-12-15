@@ -464,7 +464,9 @@ function makeEqualOptions(memory: Week5Memory, difficulty: Difficulty, target: n
     }
     const deltaOptions = difficulty === "easy" ? [1, 2] : [1];
     const delta = deltaOptions[randInt(0, deltaOptions.length - 1)]!;
-    const quantity = Math.random() < 0.5 ? Math.max(1, target - delta) : Math.min(10, target + delta);
+    const below = target - delta;
+    const above = target + delta;
+    const quantity = below < 1 ? above : above > 10 ? below : Math.random() < 0.5 ? below : above;
     groups.push(makeGroup(memory, quantity, pickObject(memory), pickLayout(memory, quantity)));
   }
   return { groups: shuffle(groups), correctQuantity: target };
@@ -592,11 +594,8 @@ function createTenFrameMatchTask(lessonId: string, difficulty: Difficulty): Prac
   const memory = getMemory(lessonId);
   const target = pickTarget(memory, difficulty);
   const referenceGroup = { quantity: target, objectType: "dots" as GroundObjectType, patternLayout: "ten_frame" as GroundPatternLayout };
-  const groups = [
-    makeGroup(memory, target, "dots", "ten_frame"),
-    makeGroup(memory, Math.max(1, Math.min(10, target + 1)), "dots", "ten_frame"),
-    makeGroup(memory, Math.max(1, target - 1), "dots", "ten_frame"),
-  ];
+  const neighbours = [target + 1, target - 1, target + 2, target - 2].filter((value) => value >= 1 && value <= 10).slice(0, 2);
+  const groups = [target, ...neighbours].map((quantity) => makeGroup(memory, quantity, "dots", "ten_frame"));
   const shuffled = shuffle(groups);
   const correctGroup = shuffled.find((group) => group.quantity === target)!;
   return makeCompareTask({
@@ -774,11 +773,11 @@ function createNumeralOrderTask(lessonId: string, difficulty: Difficulty, direct
 
 function createMiddleChoiceTask(lessonId: string, difficulty: Difficulty): PracticeTask {
   const memory = getMemory(lessonId);
-  const low = Math.max(1, pickTarget(memory, difficulty) - 1);
-  const middle = Math.min(9, low + 2);
-  const high = Math.min(10, middle + 2);
-  const correct = middle;
-  const options = shuffle([correct, Math.max(1, correct - 1), Math.min(10, correct + 3)]).slice(0, 3);
+  const low = Math.min(8, Math.max(1, pickTarget(memory, difficulty) - 1));
+  const correct = low + 1;
+  const high = low + 2;
+  const distractors = [correct + 2, correct - 2, correct + 3, correct - 3].filter((value) => value >= 1 && value <= 10).slice(0, 2);
+  const options = shuffle([correct, ...distractors]);
   return {
     kind: "groundSequence",
     prompt: "Which number goes in the middle?",
@@ -786,7 +785,7 @@ function createMiddleChoiceTask(lessonId: string, difficulty: Difficulty): Pract
     targetNumber: correct,
     sequence: [low, "__", high],
     options: options.map((numeral, index) => ({ id: `mid-${index}-${numeral}`, numeral })),
-    correctOptionId: options.findIndex((value) => value === correct) >= 0 ? `mid-${options.findIndex((value) => value === correct)}-${correct}` : `mid-0-${correct}`,
+    correctOptionId: `mid-${options.indexOf(correct)}-${correct}`,
     feedback: { correct: "You found the middle number!", wrong: "Look for the number between the smallest and largest." },
   };
 }

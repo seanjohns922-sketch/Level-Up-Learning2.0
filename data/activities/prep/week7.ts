@@ -359,7 +359,7 @@ function createTapToCountTask(lessonId: string, difficulty: Difficulty): Practic
   const options = closeNumeralOptions(target, memory);
   return makeTapCountTask({
     prompt: `Tap to count the ${objectLabel(objectType)}.`,
-    speakText: `Tap each ${objectLabel(objectType)} to count. Then tap the number.`,
+    speakText: `Tap each ${objectLabel(objectType).replace(/s$/, "")} to count. Then tap the number.`,
     targetNumber: target,
     objectType,
     options,
@@ -628,7 +628,8 @@ function createHowManyMoreTask(lessonId: string): PracticeTask {
   const shownPart = chooseRecentSafe([11, 12, 13, 14, 15, 16, 17, 18, 19], memory.recentTargets);
   pushRecent(memory.recentTargets, shownPart, 6);
   const missing = 20 - shownPart;
-  const options = shuffle([missing, Math.max(1, missing - 1), Math.min(9, missing + 1)]).map((numeral, index) => ({
+  const distractors = [missing - 1, missing + 1, missing - 2, missing + 2].filter((value) => value >= 1 && value <= 9).slice(0, 2);
+  const options = shuffle([missing, ...distractors]).map((numeral, index) => ({
     id: `more-${shownPart}-${index}-${numeral}`,
     kind: "numeral" as const,
     numeral,

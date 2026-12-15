@@ -384,8 +384,8 @@ function createMissingNumberTask(lessonId: string, difficulty: Difficulty): Grou
 
 function createNextNumberTask(lessonId: string, difficulty: Difficulty): GroundSequenceTask {
   const memory = getMemory(lessonId);
-  const previous = pickTarget(memory, difficulty, 5);
-  const target = Math.min(10, previous + 1);
+  const previous = Math.min(9, pickTarget(memory, difficulty, 5));
+  const target = previous + 1;
   pushRecent(memory.recentTargets, target, 4);
   pushRecent(memory.recentKinds, "next_number", 4);
   return sequenceTask(lessonId, "What comes after?", `What comes after ${numberWord(previous)}?`, [previous, "__"], target, Math.max(6, difficultyMaxTarget(difficulty)));

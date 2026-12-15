@@ -371,15 +371,16 @@ function createTenPathTask(lessonId: string, difficulty: Difficulty): PracticeTa
   const memory = getMemory(lessonId);
   const extras = chooseRecentSafe(difficulty === "hard" ? [4, 5, 6, 7, 8, 9] : [1, 2, 3, 4, 5, 6, 7, 8], memory.recentStarts);
   pushRecent(memory.recentStarts, extras, 6);
-  const target = 10 + extras;
-  const options = numeralOptions(target - 1, memory);
+  const missing = 10 + extras;
+  const pathStart = Math.min(16, Math.max(10, missing - 3));
+  const options = numeralOptions(missing, memory);
   return makeSequenceTask({
     prompt: "Fill the ten path.",
     speakText: "Fill the ten path.",
-    targetNumber: target - 1,
-    sequence: [10, 11, 12, "__", target],
+    targetNumber: missing,
+    sequence: Array.from({ length: 5 }, (_, index) => (pathStart + index === missing ? "__" : pathStart + index)),
     options,
-    correctOptionId: options.find((option) => option.numeral === target - 1)!.id,
+    correctOptionId: options.find((option) => option.numeral === missing)!.id,
     feedback: { correct: "You completed the teen path!", wrong: "Count on after ten." },
   });
 }
@@ -516,6 +517,10 @@ function buildMovementOptions(
     direction === "ASC" ? startNumber + steps + 1 : startNumber - (steps + 1),
     direction === "ASC" ? target + 1 : target - 1,
     direction === "ASC" ? target - 1 : target + 1,
+    target + 2,
+    target - 2,
+    target + 3,
+    target - 3,
   ].filter((value, index, list) => value >= 0 && value <= 20 && list.indexOf(value) === index);
 
   const distractors = candidates.filter((value) => value !== target).slice(0, optionCount - 1);
@@ -854,7 +859,7 @@ function createQuickPathFlashTask(lessonId: string, difficulty: Difficulty): Pra
     prompt: "Fast path challenge.",
     speakText: moveBackward ? `Start at ${numberWord(startNumber)}. Back one.` : `Start at ${numberWord(startNumber)}. Forward one.`,
     targetNumber: target,
-    displayNumber: target,
+    displayNumber: startNumber,
     objectType: pickObject(memory),
     patternLayout: pickLayout(memory, ["symmetry", "domino"] as GroundPatternLayout[]),
     revealType: "numeral",
