@@ -1,4 +1,6 @@
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
+import { getBuildObject } from "@/data/activities/starpath/ground/shape-builds";
+import { RELATION_PHRASE, theObject, type PositionRelation } from "@/data/activities/starpath/ground/position-objects";
 
 export type GroundAnswer = {
   /** What the child reads and hears after a wrong attempt. */
@@ -8,6 +10,10 @@ export type GroundAnswer = {
 };
 
 const then = (items: unknown[]) => items.join(", then ");
+const buildName = (objectId: string) => getBuildObject(objectId).label.toLowerCase();
+/** "The moon is in front of the star." / "Geospin is above the explorer." */
+const where = (subject: string, relation: string, anchor: string) =>
+  `${theObject(subject, { capital: true })} is ${RELATION_PHRASE[relation as PositionRelation]} ${theObject(anchor)}.`;
 const each = (n: number, word: string) => `${n} ${n === 1 ? word.replace(/s$/, "") : word}`;
 
 /** Every Ground question must return a full, true answer. Only teaching screens return null. */
@@ -93,17 +99,17 @@ export function groundAnswer(task: PracticeTask): GroundAnswer | null {
     case "starpathOddOneOut": return { say: `The odd one out is the ${t.options.find((o: { id: string }) => o.id === t.oddOptionId).shape}.` };
     case "starpathCollectMission": return { say: `Collect ${t.requests.map((r: { count: number; shape: string }) => `${r.count} ${r.shape}${r.count === 1 ? "" : "s"}`).join(", ")}.` };
     case "starpathFinishPicture": return { say: `The missing shape is the ${option.shape}.` };
-    case "starpathShapeBuilder": return { say: `Put every piece in place to build the ${t.objectId}.` };
+    case "starpathShapeBuilder": return { say: `Put every piece in place to build the ${buildName(t.objectId)}.` };
     case "starpathBuildShapeIdentify": return { say: `You can see a ${t.targetShapes.join(", a ")}.` };
-    case "starpathBuildMatch": case "starpathSpaceMuseum": return { say: `The answer is the ${option.objectId}.` };
+    case "starpathBuildMatch": case "starpathSpaceMuseum": return { say: `The answer is the ${buildName(option.objectId)}.` };
     case "starpathFamilySort": return { say: "Put each shape with its own family." };
     case "starpathShapeCompare": return { say: t.answer === "same" ? "The answer is the same shape." : "The answer is different shapes." };
     case "starpathWhatChanged": return { say: `The ${t.answer} changed.` };
-    case "starpathPositionFind": { const p = t.placements.find((x: { id: string }) => /correct/.test(x.id)); return { say: `The ${p.object} is ${p.relation} the ${t.anchorObject}.` }; }
-    case "starpathPositionPlace": return { say: `Put the ${t.moverObject} ${t.relation} the ${t.anchorObject}.`.replace(/the geospin/g, "Geospin").replace(/the explorer/g, "the explorer") };
-    case "starpathPositionPicture": { const p = t.options.find((x: { id: string }) => x.id === t.correctOptionId); return { say: `The ${p.subjectObject} is ${p.relation} the ${p.anchorObject}.` }; }
-    case "starpathPositionWord": return { say: `The ${t.subjectObject} is ${t.relation} the ${t.anchorObject}.` };
-    case "starpathPositionSequence": { const steps = t.placements.filter((x: { id: string }) => !/decoy/.test(x.id)); return { say: steps.map((p: { object: string; relation: string }) => `The ${p.object} is ${p.relation} the ${t.anchorObject}.`).join(" ") }; }
+    case "starpathPositionFind": { const p = t.placements.find((x: { id: string }) => x.id === t.correctId); return { say: where(p.object, p.relation, t.anchorObject) }; }
+    case "starpathPositionPlace": return { say: `Put ${theObject(t.moverObject)} ${RELATION_PHRASE[t.relation as PositionRelation]} ${theObject(t.anchorObject)}.` };
+    case "starpathPositionPicture": { const p = t.options.find((x: { id: string }) => x.id === t.correctOptionId); return { say: where(p.subjectObject, p.relation, p.anchorObject) }; }
+    case "starpathPositionWord": return { say: where(t.subjectObject, t.relation, t.anchorObject) };
+    case "starpathPositionSequence": { const steps = t.placements.filter((x: { id: string }) => !/decoy/.test(x.id)); return { say: steps.map((p: { object: string; relation: string }) => where(p.object, p.relation, t.anchorObject)).join(" ") }; }
     default: return null;
   }
 }

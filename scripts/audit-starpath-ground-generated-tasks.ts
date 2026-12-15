@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import type { PracticeTask } from "../data/activities/year1/practice-task";
 import { GROUND_LESSON_CONTENT } from "../data/activities/starpath/ground/index";
 import { getStarpathQuizTasks } from "../data/activities/starpath/ground/week1Quiz";
+import { groundAnswer } from "../lib/ground-answer";
 
 const RELATION_WORDS: Record<string, RegExp> = {
   above: /\babove\b/i, below: /\bbelow\b/i, beside: /\bbeside\b|\bnext to\b/i, behind: /\bbehind\b/i,
@@ -24,7 +25,9 @@ function check(task: PracticeTask, label: string) {
   }
   const speech = t.speakText ?? "";
   const feedback = (t.feedback ?? {}) as { correct?: string; wrong?: string };
-  for (const text of [t.prompt ?? "", speech, feedback.correct ?? "", feedback.wrong ?? ""]) {
+  const answer = groundAnswer(task)?.say ?? "";
+  assert(!/\bgeospin\b|\bin-front\b|\b[a-z]+-[a-z]+\b/.test(answer), `${label} wrong-answer explanation is not plain English: "${answer}".`);
+  for (const text of [t.prompt ?? "", speech, feedback.correct ?? "", feedback.wrong ?? "", answer]) {
     assert(!/\bthe Geospin\b/i.test(text), `${label} says "the Geospin"; Geospin is a name: "${text}".`);
     assert(!/\bwith (round|is|has)\b|\b(of|with|the)\.$/i.test(text), `${label} has a broken sentence: "${text}".`);
   }
