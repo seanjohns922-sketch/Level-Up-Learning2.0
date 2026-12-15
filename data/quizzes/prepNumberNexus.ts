@@ -1,5 +1,5 @@
 export type PrepNumberNexusQuizVisual =
-  | { type: "ground_quiz_collection"; groups: number[]; labels?: string[]; structured?: boolean }
+  | { type: "ground_quiz_collection"; groups: number[]; labels?: string[]; structured?: boolean; columns?: number[] }
   | { type: "ground_quiz_sequence"; values: Array<number | null>; direction?: "forward" | "backward" }
   | { type: "ground_quiz_part_whole"; whole: number; parts: Array<number | null> }
   | { type: "ground_quiz_change"; start: number; change: number; action: "add" | "remove" }
@@ -35,6 +35,18 @@ function choice(questionId: string, lessonTag: Lesson, prompt: string, answer: s
   const rotation = Number(questionId.slice(-1)) % unique.length;
   const options = [...unique.slice(rotation), ...unique.slice(0, rotation)];
   return { id: questionId, lessonTag, kind: "mcq", prompt, options, correctIndex: options.indexOf(correct), ...(visual ? { visual } : {}) };
+}
+
+/** Two distinct neighbours of `target` inside [min, max], closest first, so every choice has three options. */
+function near(target: number, min: number, max: number): number[] {
+  return [target - 1, target + 1, target - 2, target + 2].filter((value) => value >= min && value <= max).slice(0, 2);
+}
+
+/** An order of `values` that is neither least-to-most nor most-to-least. */
+function scrambled(values: readonly number[]): string {
+  const ascending = [...values].sort((a, b) => a - b);
+  const [low, middle, high] = ascending;
+  return [middle, high, low].join(", ");
 }
 
 function typed(questionId: string, lessonTag: Lesson, prompt: string, answer: number, visual?: PrepNumberNexusQuizVisual): Draft {
@@ -76,7 +88,7 @@ function buildLesson(week: number, lesson: Lesson): Draft[] {
     }
     if (week === 1 && lesson === 3) {
       const target = [2, 4, 1, 5, 3][index]!;
-      return choice(questionId, lesson, `Which numeral matches the word ${word(target)}?`, target, [target === 1 ? 2 : target - 1, target === 5 ? 4 : target + 1]);
+      return choice(questionId, lesson, `Which numeral matches the word ${word(target)}?`, target, near(target, 1, 5));
     }
 
     if (week === 2 && lesson === 1) return audio(questionId, lesson, [6, 8, 10, 7, 9][index]!, [6, 7, 8, 9, 10]);
@@ -86,7 +98,7 @@ function buildLesson(week: number, lesson: Lesson): Draft[] {
     }
     if (week === 2 && lesson === 3) {
       const target = [8, 6, 9, 7, 10][index]!;
-      return choice(questionId, lesson, `Which number word matches ${target}?`, word(target), [word(target === 6 ? 7 : target - 1), word(target === 10 ? 9 : target + 1)]);
+      return choice(questionId, lesson, `Which number word matches ${target}?`, word(target), near(target, 6, 10).map(word));
     }
 
     if (week === 3 && lesson === 1) {
@@ -104,15 +116,15 @@ function buildLesson(week: number, lesson: Lesson): Draft[] {
 
     if (week === 4 && lesson === 1) {
       const target = [4, 2, 5, 3, 1][index]!;
-      return choice(questionId, lesson, "Look quickly. How many dots?", target, [target === 1 ? 2 : target - 1, target === 5 ? 4 : target + 1], { type: "ground_quiz_collection", groups: [target], structured: true });
+      return choice(questionId, lesson, "How many gems? Try not to count one by one.", target, near(target, 1, 5), { type: "ground_quiz_collection", groups: [target], structured: true });
     }
     if (week === 4 && lesson === 2) {
       const target = [3, 5, 2, 4, 1][index]!;
-      return choice(questionId, lesson, "How many objects did you see?", target, [target === 1 ? 2 : target - 1, target === 5 ? 4 : target + 1], { type: "ground_quiz_collection", groups: [target], structured: true });
+      return choice(questionId, lesson, "How many gems can you see?", target, near(target, 1, 5), { type: "ground_quiz_collection", groups: [target], structured: true });
     }
     if (week === 4 && lesson === 3) {
       const target = [5, 1, 4, 2, 3][index]!;
-      return choice(questionId, lesson, "Which numeral matches this pattern?", target, [target === 1 ? 2 : target - 1, target === 5 ? 4 : target + 1], { type: "ground_quiz_collection", groups: [target], structured: true });
+      return choice(questionId, lesson, "Which numeral matches this pattern?", target, near(target, 1, 5), { type: "ground_quiz_collection", groups: [target], structured: true });
     }
 
     if (week === 5 && lesson === 1) {
@@ -124,11 +136,11 @@ function buildLesson(week: number, lesson: Lesson): Draft[] {
     if (week === 5 && lesson === 2) {
       const target = [6, 8, 5, 9, 7][index]!;
       const same = index % 2 === 0;
-      return choice(questionId, lesson, "Do both groups show the same amount?", same ? "Yes" : "No", [same ? "No" : "Yes"], { type: "ground_quiz_collection", groups: [target, same ? target : target - 1], labels: ["Group A", "Group B"], structured: index % 2 === 0 });
+      return choice(questionId, lesson, "Do both groups show the same amount?", same ? "Yes" : "No", [same ? "No" : "Yes"], { type: "ground_quiz_collection", groups: [target, same ? target : target - 1], labels: ["Group A", "Group B"], columns: index % 2 === 0 ? [5, 3] : [3, 5] });
     }
     if (week === 5 && lesson === 3) {
       const values = [[2, 6, 4], [7, 3, 5], [1, 8, 4], [9, 2, 6], [3, 10, 7]][index]!;
-      return choice(questionId, lesson, "Which list is ordered from least to most?", [...values].sort((a, b) => a - b).join(", "), [[...values].sort((a, b) => b - a).join(", "), `${values[1]}, ${values[0]}, ${values[2]}`]);
+      return choice(questionId, lesson, "Which list is ordered from least to most?", [...values].sort((a, b) => a - b).join(", "), [[...values].sort((a, b) => b - a).join(", "), scrambled(values)]);
     }
 
     if (week === 6 && lesson === 1) {
@@ -152,11 +164,11 @@ function buildLesson(week: number, lesson: Lesson): Draft[] {
     }
     if (week === 7 && lesson === 2) {
       const target = [13, 17, 11, 19, 16][index]!;
-      return choice(questionId, lesson, "Ten and how many more make this teen number?", target - 10, [Math.max(1, target - 11), Math.min(9, target - 9)], { type: "ground_quiz_collection", groups: [10, target - 10], labels: ["Ten", "More"], structured: true });
+      return choice(questionId, lesson, `Ten and how many more make ${target}?`, target - 10, near(target - 10, 1, 9), { type: "ground_quiz_collection", groups: [10, target - 10], labels: ["Ten", "More"], structured: true });
     }
     if (week === 7 && lesson === 3) {
       const target = [14, 18, 12, 16, 19][index]!;
-      return choice(questionId, lesson, "Which numeral matches the collection?", target, [target - 1, target === 20 ? 18 : target + 1], { type: "ground_quiz_collection", groups: [10, target - 10], structured: index % 2 === 0 });
+      return choice(questionId, lesson, "Which numeral matches the collection?", target, near(target, 11, 20), { type: "ground_quiz_collection", groups: [10, target - 10], structured: index % 2 === 0 });
     }
 
     if (week === 8 && lesson === 1) {
@@ -166,11 +178,11 @@ function buildLesson(week: number, lesson: Lesson): Draft[] {
     if (week === 8 && lesson === 2) {
       const start = [5, 9, 12, 16, 19][index]!;
       const backward = index % 2 === 1;
-      return typed(questionId, lesson, backward ? "Move back one step." : "Move forward one step.", backward ? start - 1 : start + 1, { type: "ground_quiz_sequence", values: backward ? [start - 2, start - 1, start] : [start, start + 1, start + 2], direction: backward ? "backward" : "forward" });
+      return typed(questionId, lesson, `Start at ${start}. Move ${backward ? "back" : "forward"} one step.`, backward ? start - 1 : start + 1, { type: "ground_quiz_sequence", values: backward ? [null, start] : [start, null], direction: backward ? "backward" : "forward" });
     }
     if (week === 8 && lesson === 3) {
       const values = [[12, 18, 15], [20, 11, 16], [14, 19, 13], [17, 10, 15], [16, 12, 20]][index]!;
-      return choice(questionId, lesson, "Which list is ordered from greatest to least?", [...values].sort((a, b) => b - a).join(", "), [[...values].sort((a, b) => a - b).join(", "), `${values[1]}, ${values[0]}, ${values[2]}`]);
+      return choice(questionId, lesson, "Which list is ordered from greatest to least?", [...values].sort((a, b) => b - a).join(", "), [[...values].sort((a, b) => a - b).join(", "), scrambled(values)]);
     }
 
     if (week === 9 && lesson === 1) {
@@ -198,13 +210,13 @@ function buildLesson(week: number, lesson: Lesson): Draft[] {
     if (week === 10 && lesson === 2) {
       const groupSize = [2, 3, 2, 4, 3][index]!;
       const groupCount = [4, 3, 5, 2, 4][index]!;
-      return typed(questionId, lesson, "Make equal groups. How many groups are made?", groupCount, { type: "ground_quiz_share", total: groupSize * groupCount, groupSize });
+      return typed(questionId, lesson, `Make groups of ${groupSize}. How many groups can you make?`, groupCount, { type: "ground_quiz_share", total: groupSize * groupCount, groupSize });
     }
     if (week === 10 && lesson === 3) {
       const groups = [2, 3, 2, 4, 3][index]!;
       const each = [4, 2, 5, 2, 3][index]!;
       const sharing = index % 2 === 0;
-      return typed(questionId, lesson, sharing ? "Share between the shown teams. How many does each get?" : "Use the shown group size. How many groups are made?", sharing ? each : groups, { type: "ground_quiz_share", total: groups * each, ...(sharing ? { groups } : { groupSize: each }) });
+      return typed(questionId, lesson, sharing ? "Share between the shown teams. How many does each get?" : `Make groups of ${each}. How many groups can you make?`, sharing ? each : groups, { type: "ground_quiz_share", total: groups * each, ...(sharing ? { groups } : { groupSize: each }) });
     }
 
     const units = [["star", "crystal"], ["robot", "star"], ["star", "star", "crystal"], ["robot", "crystal", "crystal"], ["star", "robot", "crystal"]];

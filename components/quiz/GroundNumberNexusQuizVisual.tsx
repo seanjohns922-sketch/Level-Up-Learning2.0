@@ -12,8 +12,11 @@ function Token({ token = "crystal", muted = false }: { token?: string; muted?: b
   return <GroundObjectToken objectType={token} size="sm" muted={muted} />;
 }
 
-function Tokens({ count, structured = false }: { count: number; structured?: boolean }) {
-  return <div className={`grid w-fit justify-center gap-2 ${structured ? "grid-cols-5" : "grid-cols-4 sm:grid-cols-5"}`}>{Array.from({ length: count }, (_, index) => <Token key={index} />)}</div>;
+const COLUMN_CLASSES: Record<number, string> = { 2: "grid-cols-2", 3: "grid-cols-3", 4: "grid-cols-4", 5: "grid-cols-5" };
+
+function Tokens({ count, structured = false, columns }: { count: number; structured?: boolean; columns?: number }) {
+  const layout = (columns && COLUMN_CLASSES[columns]) ?? (structured ? "grid-cols-5" : "grid-cols-4 sm:grid-cols-5");
+  return <div className={`grid w-fit justify-center gap-2 ${layout}`}>{Array.from({ length: count }, (_, index) => <Token key={index} />)}</div>;
 }
 
 function PatternToken({ token }: { token: string }) {
@@ -23,7 +26,7 @@ function PatternToken({ token }: { token: string }) {
 
 export default function GroundNumberNexusQuizVisual({ visual }: { visual: PrepNumberNexusQuizVisual }) {
   if (visual.type === "ground_quiz_collection") {
-    return <Surface><div className="flex flex-wrap items-start justify-center gap-5">{visual.groups.map((count, index) => <div key={index} className="flex min-w-32 flex-col items-center gap-3 rounded-lg border border-cyan-800/20 bg-white p-4">{visual.labels?.[index] ? <div className="text-sm font-black text-slate-700">{visual.labels[index]}</div> : null}<Tokens count={count} structured={visual.structured} /></div>)}</div></Surface>;
+    return <Surface><div className="flex flex-wrap items-start justify-center gap-5">{visual.groups.map((count, index) => <div key={index} className="flex min-w-32 flex-col items-center gap-3 rounded-lg border border-cyan-800/20 bg-white p-4">{visual.labels?.[index] ? <div className="text-sm font-black text-slate-700">{visual.labels[index]}</div> : null}<Tokens count={count} structured={visual.structured} columns={visual.columns?.[index]} /></div>)}</div></Surface>;
   }
 
   if (visual.type === "ground_quiz_sequence") {
@@ -40,8 +43,10 @@ export default function GroundNumberNexusQuizVisual({ visual }: { visual: PrepNu
   }
 
   if (visual.type === "ground_quiz_share") {
-    const trayCount = visual.groups ?? Math.ceil(visual.total / Math.max(1, visual.groupSize ?? 1));
-    return <Surface><div className="space-y-5"><div className="flex justify-center"><Tokens count={visual.total} structured /></div><div className="grid gap-3 sm:grid-cols-2 md:grid-cols-3">{Array.from({ length: trayCount }, (_, index) => <div key={index} className="min-h-20 rounded-lg border-2 border-dashed border-cyan-800/25 bg-white p-3">{visual.groupSize ? <div className="flex justify-center"><Tokens count={visual.groupSize} /></div> : null}</div>)}</div></div></Surface>;
+    // Sharing shows the empty groups to share into. Grouping shows one example group only:
+    // drawing every finished group would show the answer.
+    const trayCount = visual.groupSize ? 1 : visual.groups ?? 1;
+    return <Surface><div className="space-y-5"><div className="flex justify-center"><Tokens count={visual.total} structured /></div><div className={trayCount > 1 ? "grid gap-3 sm:grid-cols-2 md:grid-cols-3" : "flex justify-center"}>{Array.from({ length: trayCount }, (_, index) => <div key={index} className="min-h-20 min-w-40 rounded-lg border-2 border-dashed border-cyan-800/25 bg-white p-3">{visual.groupSize ? <div className="flex justify-center"><Tokens count={visual.groupSize} /></div> : null}</div>)}</div></div></Surface>;
   }
 
   return <Surface><div className="space-y-4"><div className="flex flex-wrap justify-center gap-3">{visual.sequence.map((token, index) => <PatternToken key={index} token={token} />)}</div>{visual.choices ? <div className="grid gap-3 sm:grid-cols-3">{visual.choices.map((choice, choiceIndex) => <div key={choiceIndex} className="rounded-lg border border-cyan-800/20 bg-white p-3"><div className="mb-2 text-center text-sm font-black">Pattern {String.fromCharCode(65 + choiceIndex)}</div><div className="flex flex-wrap justify-center gap-2">{choice.map((token, index) => <PatternToken key={index} token={token} />)}</div></div>)}</div> : null}</div></Surface>;
