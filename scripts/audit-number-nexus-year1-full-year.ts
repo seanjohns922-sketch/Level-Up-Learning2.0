@@ -75,6 +75,8 @@ for (const week of YEAR1_PROGRAM) {
     if (!week.curriculum.includes("ALL")) {
       assert(lesson.curriculum.every((code) => week.curriculum.includes(code)), `Week ${week.week} Lesson ${lesson.lesson} is outside its week curriculum.`);
     }
+    // Titles are read to children as "I am learning to ..."; a title must not stop mid-phrase.
+    assert(!/\b(to|of|with|and|real-life)$/i.test(lesson.title.trim()), `Week ${week.week} Lesson ${lesson.lesson} title stops mid-phrase: "${lesson.title}"`);
     curriculumChecks += 1;
   }
 }

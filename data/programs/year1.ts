@@ -425,8 +425,8 @@ const YEAR1_PROGRAM_RAW: WeekPlan[] = [
       {
         id: "y1-w7-l2",
         week: 7, lesson: 2,
-        title: "Apply addition and subtraction to real-life",
-        focus: "Apply addition and subtraction to real-life",
+        title: "Apply addition and subtraction to real-life problems",
+        focus: "Apply addition and subtraction to real-life problems",
         activityIdeas: ["Play shops", "Roleplay money exchange"],
         curriculum: ["AC9M1N04", "AC9M1N05"],
         activities: [wp("shop_transactions"), mc({ min: 1, max: 20, mode: "word_problem" }), tr({ min: 1, max: 20 })],
