@@ -12,7 +12,7 @@ import {
 } from "@/data/activities/starpath/ground/shape-objects";
 import {
   RELATION_PHRASE,
-  positionObjectLabel,
+  theObject,
   type PositionObjectId,
   type PositionRelation,
 } from "@/data/activities/starpath/ground/position-objects";
@@ -46,16 +46,16 @@ function quizShapeOptions(shape: FoundationShape, round: number, target: number)
 export function quizShapeFeatureTask(round: number, target: number): PracticeTask {
   const shape = SHAPES[round % SHAPES.length]!;
   const clues: Record<FoundationShape, string> = {
-    circle: "round with no straight sides",
-    triangle: "3 straight sides",
-    square: "4 equal sides",
-    rectangle: "4 sides, with 2 longer sides",
+    circle: "is round with no straight sides",
+    triangle: "has 3 straight sides",
+    square: "has 4 equal sides",
+    rectangle: "has 4 sides, with 2 longer sides",
   };
   const options = quizShapeOptions(shape, round + 1, target);
   return {
     kind: "starpathShapeMatch",
-    prompt: `Tap the shape with ${clues[shape]}.`,
-    speakText: `Tap the shape with ${clues[shape]}.`,
+    prompt: `Tap the shape that ${clues[shape]}.`,
+    speakText: `Tap the shape that ${clues[shape]}.`,
     target,
     targetShape: shape,
     options,
@@ -260,7 +260,7 @@ export function quizPositionFindTask(round: number, target: number, relations: r
     { id: `quiz-position-${target}-no`, object: subject, relation: relationDecoy(relation) },
     { id: `quiz-position-${target}-other`, object: POSITION_OBJECTS[(round + 6) % POSITION_OBJECTS.length]!, relation: "beside" as const, side: "right" as const },
   ];
-  const clue = `the ${positionObjectLabel(subject)} ${RELATION_PHRASE[relation]} the ${positionObjectLabel(anchor)}`;
+  const clue = `${theObject(subject)} ${RELATION_PHRASE[relation]} ${theObject(anchor)}`;
   return {
     kind: "starpathPositionFind",
     prompt: `Tap ${clue}.`,
@@ -282,8 +282,8 @@ export function quizPositionWordTask(round: number, target: number, relations: r
   const options = choices.map((candidate, index) => ({ id: `quiz-word-${target}-${index}`, relation: candidate }));
   return {
     kind: "starpathPositionWord",
-    prompt: `Choose the word that describes the ${positionObjectLabel(subject)}.`,
-    speakText: `Choose where the ${positionObjectLabel(subject)} is compared with the ${positionObjectLabel(anchor)}.`,
+    prompt: `Choose the word that describes ${theObject(subject)}.`,
+    speakText: `Choose where ${theObject(subject)} is compared with ${theObject(anchor)}.`,
     target,
     anchorObject: anchor,
     subjectObject: subject,
@@ -291,7 +291,10 @@ export function quizPositionWordTask(round: number, target: number, relations: r
     side: relation === "beside" ? "right" : undefined,
     options,
     correctOptionId: options.find((option) => option.relation === relation)!.id,
-    feedback: { correct: `Correct. It is ${RELATION_PHRASE[relation]}.`, wrong: `It is ${RELATION_PHRASE[relation]}.` },
+    feedback: {
+      correct: `Correct. ${theObject(subject, { capital: true })} is ${RELATION_PHRASE[relation]} ${theObject(anchor)}.`,
+      wrong: `${theObject(subject, { capital: true })} is ${RELATION_PHRASE[relation]} ${theObject(anchor)}.`,
+    },
   };
 }
 
@@ -309,7 +312,7 @@ export function quizPositionPictureTask(round: number, target: number, relations
       relation: candidate,
       side: candidate === "beside" ? "left" as const : undefined,
     }));
-  const clue = `the ${positionObjectLabel(subject)} ${RELATION_PHRASE[relation]} the ${positionObjectLabel(anchor)}`;
+  const clue = `${theObject(subject)} ${RELATION_PHRASE[relation]} ${theObject(anchor)}`;
   return {
     kind: "starpathPositionPicture",
     prompt: `Which scene has ${clue}?`,

@@ -54,3 +54,9 @@ export const RELATION_WORD: Record<PositionRelation, string> = {
 export function positionObjectLabel(object: string): string {
   return POSITION_OBJECTS[object as PositionObjectId]?.label ?? object;
 }
+
+// Objects are "the moon", "the rocket"; Geospin is a name, so never "the Geospin".
+export function theObject(object: string, { capital = false } = {}): string {
+  if (object === "geospin") return positionObjectLabel(object);
+  return `${capital ? "The" : "the"} ${positionObjectLabel(object)}`;
+}

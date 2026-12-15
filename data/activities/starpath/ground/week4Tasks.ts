@@ -1,7 +1,7 @@
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
 import {
   RELATION_PHRASE,
-  positionObjectLabel,
+  theObject,
   type PositionObjectId,
   type PositionRelation,
 } from "./position-objects";
@@ -88,7 +88,7 @@ export function findItTask(round: number, target: number, relations: PositionRel
     { id: `find-${target}-fb`, object: fillers[1]!, relation: fillerSpots[1]!.relation, side: fillerSpots[1]!.side },
   ];
 
-  const clueText = `the ${positionObjectLabel(clueObject)} ${RELATION_PHRASE[relation]} the ${positionObjectLabel(anchor)}`;
+  const clueText = `${theObject(clueObject)} ${RELATION_PHRASE[relation]} ${theObject(anchor)}`;
   return {
     kind: "starpathPositionFind",
     prompt: `Tap ${clueText}.`,
@@ -99,7 +99,7 @@ export function findItTask(round: number, target: number, relations: PositionRel
     correctId: `find-${target}-correct`,
     feedback: {
       correct: `Yes! That is ${clueText}.`,
-      wrong: `Look again for the ${positionObjectLabel(clueObject)} that is ${RELATION_PHRASE[relation]} the ${positionObjectLabel(anchor)}.`,
+      wrong: `Look again for ${theObject(clueObject)} that is ${RELATION_PHRASE[relation]} ${theObject(anchor)}.`,
     },
   };
 }
@@ -138,8 +138,8 @@ export function sayWhereTask(
 
   return {
     kind: "starpathPositionWord",
-    prompt: `Where is the ${positionObjectLabel(subject)}?`,
-    speakText: `Where is the ${positionObjectLabel(subject)}? Look at where it is compared with the ${positionObjectLabel(anchor)}.`,
+    prompt: `Where is ${theObject(subject)}?`,
+    speakText: `Where is ${theObject(subject)}? Look at where it is compared with ${theObject(anchor)}.`,
     target,
     anchorObject: anchor,
     subjectObject: subject,
@@ -148,8 +148,8 @@ export function sayWhereTask(
     options,
     correctOptionId: correct.id,
     feedback: {
-      correct: `Yes! The ${positionObjectLabel(subject)} is ${RELATION_PHRASE[relation]} the ${positionObjectLabel(anchor)}.`,
-      wrong: `Look again. The ${positionObjectLabel(subject)} is ${RELATION_PHRASE[relation]} the ${positionObjectLabel(anchor)}.`,
+      correct: `Yes! ${theObject(subject, { capital: true })} is ${RELATION_PHRASE[relation]} ${theObject(anchor)}.`,
+      wrong: `Look again. ${theObject(subject, { capital: true })} is ${RELATION_PHRASE[relation]} ${theObject(anchor)}.`,
     },
   };
 }
@@ -163,19 +163,19 @@ export function placeItTask(round: number, target: number, objectOptions?: Posit
   const mover = moverPool.find((candidate, index) => candidate !== anchor && index >= round % moverPool.length)
     ?? moverPool.find((candidate) => candidate !== anchor)
     ?? pickDistinct(round + 4, 1, [anchor])[0]!;
-  const phrase = `${positionObjectLabel(mover)} ${RELATION_PHRASE[relation]} the ${positionObjectLabel(anchor)}`;
+  const phrase = `${theObject(mover)} ${RELATION_PHRASE[relation]} ${theObject(anchor)}`;
   return {
     kind: "starpathPositionPlace",
-    prompt: `Move the ${phrase}.`,
-    speakText: `Move the ${phrase}. Drag it to the right spot.`,
+    prompt: `Move ${phrase}.`,
+    speakText: `Move ${phrase}. Drag it to the right spot.`,
     target,
     anchorObject: anchor,
     moverObject: mover,
     relation,
     slots: ["above", "below", "beside"],
     feedback: {
-      correct: `Perfect! The ${positionObjectLabel(mover)} is now ${RELATION_PHRASE[relation]} the ${positionObjectLabel(anchor)}.`,
-      wrong: `Try again — put it ${RELATION_PHRASE[relation]} the ${positionObjectLabel(anchor)}.`,
+      correct: `Perfect! ${theObject(mover, { capital: true })} is now ${RELATION_PHRASE[relation]} ${theObject(anchor)}.`,
+      wrong: `Try again — put it ${RELATION_PHRASE[relation]} ${theObject(anchor)}.`,
     },
   };
 }
@@ -213,11 +213,11 @@ export function whichPictureTask(
     }))
     .sort((left, right) => left.order - right.order);
   const correct = scenes.find((scene) => scene.isCorrect)!;
-  const clueText = `the ${positionObjectLabel(subject)} ${RELATION_PHRASE[relation]} the ${positionObjectLabel(anchor)}`;
+  const clueText = `${theObject(subject)} ${RELATION_PHRASE[relation]} ${theObject(anchor)}`;
   return {
     kind: "starpathPositionPicture",
     prompt: `Which picture shows ${clueText}?`,
-    speakText: `Which picture shows ${clueText}? Look at where the ${positionObjectLabel(subject)} is in each picture.`,
+    speakText: `Which picture shows ${clueText}? Look at where ${theObject(subject)} is in each picture.`,
     target,
     options: scenes.map(({ isCorrect: _isCorrect, order: _order, ...scene }) => scene),
     correctOptionId: correct.id,
@@ -257,7 +257,7 @@ export function followCluesTask(round: number, target: number, variant: "clues" 
     },
   ];
   const steps = layout.map((spot, index) => {
-    const clue = `the ${positionObjectLabel(objects[index]!)} ${RELATION_PHRASE[spot.relation]} the ${positionObjectLabel(anchor)}`;
+    const clue = `${theObject(objects[index]!)} ${RELATION_PHRASE[spot.relation]} ${theObject(anchor)}`;
     return {
       instruction: `Tap ${clue}.`,
       speakText: `Tap ${clue}.`,

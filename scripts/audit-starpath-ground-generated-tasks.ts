@@ -23,6 +23,11 @@ function check(task: PracticeTask, label: string) {
     assert.equal(new Set(looks).size, looks.length, `${label} offers two equivalent choices.`);
   }
   const speech = t.speakText ?? "";
+  const feedback = (t.feedback ?? {}) as { correct?: string; wrong?: string };
+  for (const text of [t.prompt ?? "", speech, feedback.correct ?? "", feedback.wrong ?? ""]) {
+    assert(!/\bthe Geospin\b/i.test(text), `${label} says "the Geospin"; Geospin is a name: "${text}".`);
+    assert(!/\bwith (round|is|has)\b|\b(of|with|the)\.$/i.test(text), `${label} has a broken sentence: "${text}".`);
+  }
   if (t.kind === "starpathShapeName") assert(!new RegExp(`\\b${t.shape}`, "i").test(speech), `${label} reads the shape name aloud: "${speech}".`);
   if (t.kind === "starpathObjectShape") assert(!new RegExp(`\\b${t.targetShape}`, "i").test(speech), `${label} reads the answer aloud: "${speech}".`);
   if (t.kind === "starpathPositionWord") assert(!RELATION_WORDS[t.relation as string]?.test(speech), `${label} reads the position word aloud: "${speech}".`);
