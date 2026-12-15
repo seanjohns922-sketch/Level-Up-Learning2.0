@@ -1112,6 +1112,11 @@ function generateLesson3Task(lessonId: string, _difficulty: Difficulty, kind: Le
   }
 }
 
+/** "1 star is here." / "3 stars are here." */
+function here(count: number, object: "crystals" | "robots" | "stars") {
+  return count === 1 ? `1 ${object.replace(/s$/, "")} is here.` : `${count} ${object} are here.`;
+}
+
 export function generatePrepWeek9Task(lessonId: string, difficulty: Difficulty): PracticeTask {
   const memory = getMemory(lessonId);
   if (lessonId === "y0-w9-l3") nextLesson3Kind(memory);
@@ -1124,12 +1129,12 @@ export function generatePrepWeek9Task(lessonId: string, difficulty: Difficulty):
   if (useAddition) {
     const start = randInt(1, Math.max(2, limit - 3));
     const change = randInt(1, Math.max(1, limit - start));
-    const label = object === "robots" ? "robots" : object;
+    const sentence = `${here(start, object)} ${change} more ${change === 1 ? "arrives" : "arrive"}. Show what happens.`;
     return {
       kind: "groundFoundation",
       mode: "add_to",
-      prompt: `${start} ${label} are here. ${change} more ${change === 1 ? "arrives" : "arrive"}. Show what happens.`,
-      speakText: `${start} ${label} are here. ${change} more ${change === 1 ? "arrives" : "arrive"}. Show what happens.`,
+      prompt: sentence,
+      speakText: sentence,
       start,
       change,
       object,
@@ -1138,12 +1143,12 @@ export function generatePrepWeek9Task(lessonId: string, difficulty: Difficulty):
 
   const total = randInt(3, limit);
   const change = randInt(1, total - 1);
-  const label = object === "robots" ? "robots" : object;
+  const sentence = `${here(total, object)} ${change} ${change === 1 ? "leaves" : "leave"}. Show what happens.`;
   return {
     kind: "groundFoundation",
     mode: "take_away",
-    prompt: `${total} ${label} are here. ${change} ${change === 1 ? "leaves" : "leave"}. Show what happens.`,
-    speakText: `${total} ${label} are here. ${change} ${change === 1 ? "leaves" : "leave"}. Show what happens.`,
+    prompt: sentence,
+    speakText: sentence,
     total,
     change,
     object,
