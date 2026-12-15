@@ -259,6 +259,8 @@ function createSplitBuildTask({
     maxBuild: 10,
     buildMode: "split",
     exampleParts,
+    // Show "one way" only when the child must find a different way; otherwise it is the answer.
+    showExample: requireDifferentFromExample,
     exampleObjectTypes,
     examplePartLayouts,
     splitObjectTypes,

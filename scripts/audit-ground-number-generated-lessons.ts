@@ -78,6 +78,9 @@ for (let week = 1; week <= 12; week += 1) {
         const answer = t.mode === "equal_share" ? Number(t.total) / Number(t.groups) : Number(t.total) / Number(t.groupSize);
         assert(answer >= 2, `${label} has only one in each share or one group.`);
       }
+      if (t.kind === "groundBuild" && t.buildMode === "split" && Array.isArray(t.exampleParts) && t.showExample !== false) {
+        assert(t.requireDifferentFromExample, `${label} shows "one way" and accepts that same way: the example is the answer.`);
+      }
       assert(!/(^|[^0-9])1 (gems|stars|crystals|robots|cubes|dots) (are|is)\b/i.test(`${t.prompt} ${t.speakText ?? ""}`), `${label} uses a plural after 1: "${t.prompt}".`);
       assert(!/\beach (gems|stars|blocks|cubes|dots|glowing dots|bolts|crystals|planets|rockets|robots|robot tokens|energy orbs|energy cells)\b/i.test(`${t.prompt} ${t.speakText ?? ""}`), `${label} says "each" with a plural: "${t.speakText}".`);
       checks += 1;
