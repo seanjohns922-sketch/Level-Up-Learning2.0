@@ -66,16 +66,17 @@ export function buildGroundWeek1VoyageQuiz(): PracticeTask[] {
   const tasks: PracticeTask[] = [];
   let n = 0;
 
-  // Lesson 1 — 5 questions (alternating recognise / name)
+  // Lesson 1 — 5 questions (alternating recognise / name). Each kind counts its own
+  // rounds so the same shape is never asked twice.
   for (let i = 0; i < 5; i += 1) {
     n += 1;
-    tasks.push(i % 2 === 0 ? quizShapeFeatureTask(i, n) : quizShapeNameTask(i, n));
+    tasks.push(i % 2 === 0 ? quizShapeFeatureTask(i / 2, n) : quizShapeNameTask((i - 1) / 2, n));
   }
 
   // Lesson 2 — 5 questions (alternating object-shape / find-in-scene)
   for (let i = 0; i < 5; i += 1) {
     n += 1;
-    tasks.push(i % 2 === 0 ? quizObjectShapeTask(i, n) : quizShapeSceneTask(i, n));
+    tasks.push(i % 2 === 0 ? quizObjectShapeTask(i / 2, n) : quizShapeSceneTask((i - 1) / 2, n));
   }
 
   // Lesson 3 — 5 questions (which one doesn't belong)
