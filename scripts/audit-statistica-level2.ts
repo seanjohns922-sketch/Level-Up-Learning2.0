@@ -29,6 +29,9 @@ function auditTask(lessonId: string, task: PracticeTask) {
     case "statisticaSort": {
       const ids = new Set(task.categories.map((c) => c.id));
       check(task.categories.length >= 2 && task.items.length >= 2 && task.items.every((it) => ids.has(it.category)), `${lessonId}: sort malformed`);
+      // Groups must not overlap: fruit and vegetables are food too.
+      const labels = task.categories.map((c) => c.label.toLowerCase());
+      check(!(labels.includes("food") && labels.some((label) => label === "fruit" || label === "vegetable")), `${lessonId}: sort groups overlap (${labels.join(", ")})`);
       break;
     }
     case "statisticaTally": {
