@@ -27,6 +27,11 @@ export function capitalise(value: string): string {
   return value.charAt(0).toUpperCase() + value.slice(1);
 }
 
+/** "a square", "an oval". */
+export function aShape(shape: string): string {
+  return `${/^[aeiou]/i.test(shape) ? "an" : "a"} ${shape}`;
+}
+
 export function colourFor(index: number): string {
   return COLOURS[((index % COLOURS.length) + COLOURS.length) % COLOURS.length]!;
 }

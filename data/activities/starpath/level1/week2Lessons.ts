@@ -1,7 +1,7 @@
 import type { RealmLessonTaskSet } from "@/data/activities/realm-lesson-blueprint";
 import type { StarpathLessonContent } from "@/data/activities/starpath/lesson-blueprint";
 import type { PracticeTask, StarpathShape } from "@/data/activities/year1/practice-task";
-import { LEVEL_ONE_ARTWORK, SHAPES, SIDES, colourFor } from "./shared";
+import { LEVEL_ONE_ARTWORK, SHAPES, SIDES, aShape, capitalise, colourFor } from "./shared";
 
 // Level 1 · Week 2 — Shape Families. Students classify familiar shapes by a
 // shared feature (number of straight sides), infer a sorting rule, then find a
@@ -28,8 +28,8 @@ export function belongsTask(round: number, target: number): PracticeTask {
     options: [SIDE_FAMILY[0], SIDE_FAMILY[3], SIDE_FAMILY[4]],
     correctOptionId: family.id,
     feedback: {
-      correct: `Yes — a ${shape} belongs in the "${family.label}" family.`,
-      wrong: `Count the straight sides again. A ${shape} has ${SIDES[shape]}.`,
+      correct: `Yes — ${aShape(shape)} belongs in the "${family.label}" family.`,
+      wrong: `Count the straight sides again. ${capitalise(aShape(shape))} has ${SIDES[shape] === 0 ? "no straight sides" : `${SIDES[shape]} straight sides`}.`,
     },
   };
 }

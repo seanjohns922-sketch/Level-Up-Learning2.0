@@ -7,7 +7,7 @@ import {
   getWorldObject,
   worldObjectShape,
 } from "./world-objects";
-import { COLOURS, SHAPES, SIDES, capitalise, colourFor, rotate } from "./shared";
+import { COLOURS, SHAPES, SIDES, aShape, capitalise, colourFor, rotate } from "./shared";
 
 // Weekly quizzes use an independently authored bank. They share proven
 // renderers and static artwork with lessons, but never call lesson task-set
@@ -37,7 +37,7 @@ function shapeDisguiseQuestion(round: number, target: number): PracticeTask {
   return {
     kind: "starpathShapeDisguise",
     mode: "match",
-    prompt: `Which scanner tile is still a ${shape}?`,
+    prompt: `Which scanner tile is still ${aShape(shape)}?`,
     speakText: `Find the ${shape}. Its colour, size and direction may be different.`,
     target,
     shape,
@@ -72,7 +72,7 @@ function shapeDisguiseQuestion(round: number, target: number): PracticeTask {
     ),
     correctOptionId,
     feedback: {
-      correct: `Correct. It is still a ${shape}.`,
+      correct: `Correct. It is still ${aShape(shape)}.`,
       wrong: `Compare the outlines and find the ${shape}.`,
     },
   };
@@ -138,7 +138,7 @@ function mysteryShapeQuestion(round: number, target: number): PracticeTask {
     })),
     correctOptionId,
     feedback: {
-      correct: `Every clue matches a ${answer}.`,
+      correct: `Every clue matches ${aShape(answer)}.`,
       wrong: "Check the choice against every clue.",
     },
   };
@@ -169,11 +169,9 @@ function classifyQuestion(
     };
   }
 
-  const roundGroup = round % 2 === 0;
-  const shapes: StarpathShape[] = roundGroup
-    ? ["circle", "oval"]
-    : ["triangle", "square", "rectangle"];
   if (mode === "rule") {
+    const shapes = RULE_SETS[round % RULE_SETS.length]!;
+    const roundGroup = shapes.every((shape) => SIDES[shape] === 0);
     return {
       kind: "starpathShapeClassify",
       mode,
@@ -186,7 +184,8 @@ function classifyQuestion(
         colour: colourFor(round + index),
         scale: 0.86,
       })),
-      options: roundGroup
+      // Rotated so the true rule is not always the first choice.
+      options: rotate(roundGroup
         ? [
             { id: "round", label: "They are round" },
             { id: "corners", label: "They have corners" },
@@ -196,33 +195,63 @@ function classifyQuestion(
             { id: "corners", label: "They have corners" },
             { id: "round", label: "They are round" },
             { id: "three", label: "They all have 3 sides" },
-          ],
+          ], round),
       correctOptionId: roundGroup ? "round" : "corners",
       feedback: { correct: "The rule fits every shape.", wrong: "Test the rule on every shape." },
     };
   }
 
+  // Each round shows a different set; the sensible rule alternates between
+  // round/corners and number of sides, and the non-features rotate.
+  const set = RECLASSIFY_SETS[round % RECLASSIFY_SETS.length]!;
+  const bySides = round % 2 === 1;
+  const nonFeatures = rotate(NON_FEATURE_RULES, round).slice(0, 2);
   return {
     kind: "starpathShapeClassify",
     mode,
     prompt: "Choose another sensible way to sort this set.",
     speakText: "The shapes were sorted by colour. Choose another rule about their shape features.",
     target,
-    specimens: ["circle", "oval", "triangle", "square"].map((shape, index) => ({
+    specimens: set.map((shape, index) => ({
       id: `quiz-sort-${target}-${index}`,
-      shape: shape as StarpathShape,
+      shape,
       colour: COLOURS[index % 2]!,
       scale: 0.84,
     })),
-    options: [
-      { id: "round-corners", label: "Round shapes and shapes with corners" },
-      { id: "sound", label: "Quiet shapes and loud shapes" },
-      { id: "taste", label: "Sweet shapes and salty shapes" },
-    ],
-    correctOptionId: "round-corners",
+    options: rotate([
+      bySides
+        ? { id: "sides", label: "By number of straight sides" }
+        : { id: "round-corners", label: "Round shapes and shapes with corners" },
+      ...nonFeatures,
+    ], round),
+    correctOptionId: bySides ? "sides" : "round-corners",
     feedback: { correct: "That is a feature-based sorting rule.", wrong: "Choose a rule you can see in the shapes." },
   };
 }
+
+// Each "rule" question shows a different group: all round, or all with corners.
+const RULE_SETS: StarpathShape[][] = [
+  ["circle", "oval"],
+  ["triangle", "square", "rectangle"],
+  ["oval", "circle", "oval"],
+  ["rectangle", "triangle"],
+  ["circle", "circle", "oval"],
+];
+
+const RECLASSIFY_SETS: StarpathShape[][] = [
+  ["circle", "oval", "triangle", "square"],
+  ["triangle", "square", "rectangle", "triangle"],
+  ["oval", "rectangle", "circle", "triangle"],
+  ["square", "triangle", "rectangle", "oval"],
+  ["triangle", "circle", "square", "oval"],
+];
+
+const NON_FEATURE_RULES = [
+  { id: "sound", label: "Quiet shapes and loud shapes" },
+  { id: "taste", label: "Sweet shapes and salty shapes" },
+  { id: "smell", label: "By how they smell" },
+  { id: "age", label: "By how old they are" },
+];
 
 function shapeHuntQuestion(sceneId: string, target: number): PracticeTask {
   const scene = getHuntScene(sceneId);
@@ -237,10 +266,13 @@ function shapeHuntQuestion(sceneId: string, target: number): PracticeTask {
   };
 }
 
+// One set per quiz question, so no two spotter questions show the same objects.
 const OBJECT_SETS = [
   ["clock", "door", "ball", "window", "flag", "book", "hat", "present"],
   ["wheel", "tv", "pizza", "frame", "clock", "door", "flag", "window"],
   ["ball", "book", "hat", "present", "wheel", "tv", "pizza", "frame"],
+  ["tv", "hat", "clock", "frame", "pizza", "door", "wheel", "window"],
+  ["present", "flag", "book", "ball", "window", "pizza", "door", "wheel"],
 ];
 
 function objectSpotterQuestion(round: number, target: number): PracticeTask {
@@ -355,6 +387,10 @@ const QUIZ_ROUTE_CASES: Array<{ start: Cell; goal: Cell; preset: Direction[] }> 
   { start: { r: 3, c: 3 }, goal: { r: 1, c: 0 }, preset: ["left"] },
   { start: { r: 1, c: 0 }, goal: { r: 3, c: 3 }, preset: ["down"] },
   { start: { r: 3, c: 1 }, goal: { r: 0, c: 3 }, preset: ["up"] },
+  // Extra cases so the mixed Week 7 lesson never repeats a Lesson 2 route.
+  { start: { r: 0, c: 3 }, goal: { r: 3, c: 1 }, preset: ["down"] },
+  { start: { r: 2, c: 0 }, goal: { r: 0, c: 3 }, preset: ["right"] },
+  { start: { r: 0, c: 1 }, goal: { r: 3, c: 2 }, preset: ["down"] },
 ];
 
 const QUIZ_RECORDED_ROUTES: Array<{ start: Cell; route: Direction[] }> = [
@@ -558,9 +594,10 @@ export function buildLevelOneWeek7QuizBank(): PracticeTask[] {
     ...five((index, target) => quizRouteDebugQuestion(index + 1, target), 700),
     ...five((index, target) => quizRouteBuildQuestion(index + 2, target, "improve"), 710),
     ...five(
+      // Offsets chosen so no question repeats one from Lessons 1 and 2.
       (index, target) => index % 2 === 0
-        ? quizRouteDebugQuestion(index + 2, target)
-        : quizRouteBuildQuestion(index + 3, target, "improve"),
+        ? quizRouteDebugQuestion(index + 7, target)
+        : quizRouteBuildQuestion(index + 6, target, "improve"),
       720
     ),
   ];

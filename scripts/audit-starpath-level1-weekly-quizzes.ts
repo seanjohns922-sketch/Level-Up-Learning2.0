@@ -8,6 +8,7 @@ import { buildLevelOneWeek4VoyageQuiz } from "../data/activities/starpath/level1
 import { buildLevelOneWeek5VoyageQuiz } from "../data/activities/starpath/level1/week5Quiz";
 import { buildLevelOneWeek6VoyageQuiz } from "../data/activities/starpath/level1/week6Quiz";
 import { buildLevelOneWeek7VoyageQuiz } from "../data/activities/starpath/level1/week7Quiz";
+import { LEVEL_ONE_LESSON_CONTENT } from "../data/activities/starpath/level1";
 import { isPracticeTaskSafe } from "../lib/task-safety";
 
 type Builder = () => PracticeTask[];
@@ -28,6 +29,8 @@ const builders: Array<{
 ];
 
 const failures: string[] = [];
+// "a oval", "A oval" or "a orange" (but not the label "Shape A and B").
+const ARTICLE_ERROR = /.{0,40}(?:\b[Aa] oval|\ba [aeiou]\w*)\b.{0,40}/;
 let passed = 0;
 
 function check(condition: boolean, message: string): void {
@@ -55,8 +58,16 @@ for (const { week, descriptor, build, lessonKinds } of builders) {
     check(slice.every((task) => lessonKinds[lesson]!.includes(task.kind)), `Level 1 Week ${week} Lesson ${lesson + 1} contains a task outside its taught interaction set.`);
   }
 
+  // The same question twice in one quiz (ids and targets aside). Week 3 has only
+  // seven drawn shape-hunt scenes, so its repeats wait on new scene artwork.
+  if (week !== 3) {
+    const bodies = quiz.map((task) => JSON.stringify(task, (key, value) => (key === "target" || key === "id" ? undefined : value)));
+    check(new Set(bodies).size === bodies.length, `Level 1 Week ${week} repeats an identical question.`);
+  }
+
   for (const [index, task] of quiz.entries()) {
     const label = `Level 1 Week ${week} Question ${index + 1}`;
+    check(!ARTICLE_ERROR.test(JSON.stringify(task)), `${label} says "a" before a vowel: ${JSON.stringify(task).match(ARTICLE_ERROR)?.[0]}`);
     const ids = optionIds(task);
     check(isPracticeTaskSafe(task), `${label} is blocked by the task-safety gate.`);
     check("prompt" in task && Boolean(task.prompt.trim()), `${label} has no prompt.`);
@@ -69,6 +80,17 @@ for (const { week, descriptor, build, lessonKinds } of builders) {
       check(task.kind.toLowerCase().includes("route"), `${label} does not assess AC9M1SP02 direction work.`);
       if ("cols" in task && typeof task.cols === "number") check(task.cols <= 4, `${label} uses a grid wider than the Year 1 interaction.`);
       if ("rows" in task && typeof task.rows === "number") check(task.rows <= 4, `${label} uses a grid taller than the Year 1 interaction.`);
+    }
+  }
+}
+
+// Lesson tasks read correctly too: "an oval", never "a oval".
+for (const [lessonId, content] of Object.entries(LEVEL_ONE_LESSON_CONTENT)) {
+  const taskSet = (content as { createTaskSet?: () => { activities: readonly (() => PracticeTask)[] } }).createTaskSet?.();
+  for (const activity of taskSet?.activities ?? []) {
+    for (let sample = 0; sample < 30; sample += 1) {
+      const text = JSON.stringify(activity());
+      check(!ARTICLE_ERROR.test(text), `${lessonId} says "a" before a vowel: ${text.match(ARTICLE_ERROR)?.[0]}`);
     }
   }
 }

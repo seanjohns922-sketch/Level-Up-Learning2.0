@@ -4,6 +4,7 @@ import type {
   PracticeTask,
   StarpathShape,
 } from "@/data/activities/year1/practice-task";
+import { aShape } from "./shared";
 
 const LEVEL_ONE_ARTWORK = "/images/starpath-home-bg-y1.png";
 const SHAPES: StarpathShape[] = [
@@ -188,10 +189,10 @@ function faceOffTask(
     feedback: {
       correct: isSimilarity
         ? `Correct. Both outlines are ${shape}s.`
-        : `Correct. The ${shape} changed into a ${changedShape}.`,
+        : `Correct. The ${shape} changed into ${aShape(changedShape)}.`,
       wrong: isSimilarity
         ? "The colour, size and direction changed, but the outline stayed the same."
-        : `The colour and size stayed the same. The ${shape} became a ${changedShape}.`,
+        : `The colour and size stayed the same. The ${shape} became ${aShape(changedShape)}.`,
     },
   };
 }
@@ -265,7 +266,7 @@ function mysteryTask(
     options,
     correctOptionId: answerId,
     feedback: {
-      correct: `Mystery solved. The clues describe a ${answerShape}.`,
+      correct: `Mystery solved. The clues describe ${aShape(answerShape)}.`,
       wrong: `That shape does not match every clue. Check the clues again.`,
     },
   };
