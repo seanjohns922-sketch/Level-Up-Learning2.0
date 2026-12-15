@@ -52,8 +52,8 @@ function shapeSortTask(round: number, target: number): PracticeTask {
   const shape = SHAPES[round % SHAPES.length]!;
   return {
     kind: "starpathShapeSort",
-    prompt: `Drag the ${shape} to its planet.`,
-    speakText: `Drag this ${shape} to ${shape} planet. ${SHAPE_FACTS[shape]}`,
+    prompt: "Drag this shape to its planet.",
+    speakText: "Drag this shape to the planet with the same shape.",
     target,
     shape,
     colour: SHAPE_COLOURS[(round * 2 + 1) % SHAPE_COLOURS.length]!,

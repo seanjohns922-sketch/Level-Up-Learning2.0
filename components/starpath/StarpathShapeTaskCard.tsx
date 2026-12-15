@@ -868,7 +868,9 @@ export function StarpathShapeSortCard({
             onClick={() => shape === task.shape ? onCorrect(String(shape)) : onWrong(String(shape))}
             className="flex min-h-32 flex-col items-center justify-center rounded-2xl border-2 border-indigo-200 bg-gradient-to-b from-indigo-50 to-violet-100 p-3 shadow-sm transition hover:border-cyan-400 hover:shadow-md"
           >
-            <span className="h-12 w-12 rounded-full border-4 border-violet-300 bg-indigo-950 shadow-[inset_0_0_18px_rgba(103,232,249,0.45)]" />
+            <span className="flex h-12 w-12 items-center justify-center rounded-full border-4 border-violet-300 bg-indigo-950 shadow-[inset_0_0_18px_rgba(103,232,249,0.45)]">
+              <ShapeVisual shape={shape} colour="#a5f3fc" className="h-6 w-6" />
+            </span>
             <span className="mt-2 text-sm font-black capitalize text-indigo-950">{shape} planet</span>
           </button>
         ))}
