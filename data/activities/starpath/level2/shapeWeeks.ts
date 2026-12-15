@@ -190,11 +190,13 @@ type CompareCase = {
   same: { correct: string; wrong: [string, string] };
   diff: { correct: string; wrong: [string, string] };
 };
+// Shapes are drawn in their own colours, so a colour difference is always true
+// and can never be a wrong option.
 const COMPARE_CASES: CompareCase[] = [
   { a: "triangle", b: "square", same: { correct: "Both have straight sides", wrong: ["Both are round", "Both have 4 sides"] }, diff: { correct: "The number of sides", wrong: ["One is round", "One has curved edges"] } },
   { a: "circle", b: "oval", same: { correct: "Both are round", wrong: ["Both have straight sides", "Both have 4 sides"] }, diff: { correct: "One is longer than it is tall", wrong: ["The number of sides", "One has corners"] } },
   { a: "square", b: "hexagon", same: { correct: "Both have parallel sides", wrong: ["Both are round", "Both have 3 sides"] }, diff: { correct: "The number of sides", wrong: ["One is round", "One has curved edges"] } },
-  { a: "rectangle", b: "triangle", same: { correct: "Both have straight sides", wrong: ["Both are round", "Both have 4 sides"] }, diff: { correct: "The number of sides", wrong: ["One is round", "The colour"] } },
+  { a: "rectangle", b: "triangle", same: { correct: "Both have straight sides", wrong: ["Both are round", "Both have 4 sides"] }, diff: { correct: "The number of sides", wrong: ["One is round", "One has curved edges"] } },
 ];
 
 export function compareTask(round: number, target: number, kind: "same" | "diff"): PracticeTask {

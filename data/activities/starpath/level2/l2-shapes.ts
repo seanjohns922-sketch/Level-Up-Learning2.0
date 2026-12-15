@@ -39,7 +39,7 @@ export const L2_SHAPES: Record<L2ShapeId, L2Shape> = {
   rectangle: { id: "rectangle", label: "rectangle", sides: 4, curved: false, parallelPairs: 2, colour: "#f9a8d4", render: { kind: "rect", x: 4, y: 14, w: 40, h: 20 } },
   pentagon: { id: "pentagon", label: "pentagon", sides: 5, curved: false, parallelPairs: 0, colour: "#fca5a5", render: { kind: "poly", n: 5, rot: -90, r: 21 } },
   hexagon: { id: "hexagon", label: "hexagon", sides: 6, curved: false, parallelPairs: 3, colour: "#93c5fd", render: { kind: "poly", n: 6, rot: 0, r: 22 } },
-  trapezoid: { id: "trapezoid", label: "trapezoid", sides: 4, curved: false, parallelPairs: 1, colour: "#fbbf24", render: { kind: "points", points: "16,12 32,12 42,36 6,36" } },
+  trapezoid: { id: "trapezoid", label: "trapezium", sides: 4, curved: false, parallelPairs: 1, colour: "#fbbf24", render: { kind: "points", points: "16,12 32,12 42,36 6,36" } },
 };
 
 export function getL2Shape(id: string): L2Shape {
