@@ -66,7 +66,7 @@ function genNumberHunt(d: Difficulty, min = 0, max = 120, tilesCount = 24): Prac
 
 function genMatchPairs(d: Difficulty, min = 0, max = 120): PracticeTask {
   const [lo, hi] = diffRange(d, [0, 50], [0, 80], [min, max]);
-  return { kind: "matchPairs", prompt: "Match the pairs.", config: { min: lo, max: hi, pairsCount: d === "easy" ? 4 : 6, rounds: 1, mode: "number-number" as const }, difficulty: d };
+  return { kind: "matchPairs", prompt: "Match the pairs.", config: { min: lo, max: hi, pairsCount: d === "easy" ? 4 : 6, rounds: 1, mode: "number-word" as const }, difficulty: d };
 }
 
 function genOrderCompare(d: Difficulty, min = 0, max = 120): PracticeTask {
@@ -82,7 +82,10 @@ function genBeforeAfter(d: Difficulty, min = 0, max = 120): PracticeTask {
   const target = randInt(lo + 1, hi - 1);
   const askAfter = Math.random() < 0.5;
   const answer = askAfter ? target + 1 : target - 1;
-  const distractors = uniqueInts(3, lo, hi, [answer]);
+  // Near misses only: the number itself, its other neighbour, then ten away.
+  // Random far-off numbers let a child spot the answer without knowing it.
+  const nearMisses = [target, askAfter ? target - 1 : target + 1, answer + 10, answer - 10, answer + 2, answer - 2];
+  const distractors = [...new Set(nearMisses.filter((n) => n >= 0 && n !== answer))].slice(0, 3);
   const options = shuffle([answer, ...distractors]);
   return makeMcq(askAfter ? `What number comes after ${target}?` : `What number comes before ${target}?`, options, answer, d);
 }
@@ -118,10 +121,14 @@ function genNumberLineTap(d: Difficulty, min = 0, max = 120): PracticeTask {
 function genNumberLineJump(d: Difficulty, min = 0, max = 120): PracticeTask {
   const [lo, hi] = diffRange(d, [0, 50], [0, 80], [min, max]);
   const start = randInt(lo, hi - 10);
-  const up = Math.random() < 0.5;
   const step = d === "easy" ? 1 : Math.random() < 0.5 ? 1 : 10;
-  const jumps = randInt(2, d === "hard" ? 6 : 4);
-  const target = Math.min(hi, Math.max(lo, start + (up ? 1 : -1) * step * jumps));
+  // Only as many jumps as fit on the line, so the target is a whole number of
+  // jumps away and never relies on the line's end stopping the counter.
+  const roomUp = Math.floor((hi - start) / step);
+  const roomDown = Math.floor((start - lo) / step);
+  const up = roomDown < 2 || (roomUp >= 2 && Math.random() < 0.5);
+  const jumps = randInt(2, Math.min(d === "hard" ? 6 : 4, up ? roomUp : roomDown));
+  const target = start + (up ? 1 : -1) * step * jumps;
   return { kind: "numberLineJump", prompt: `Jump ${up ? "forward" : "back"} ${step}s.`, min: lo, max: hi, start, target, steps: [step, -step], difficulty: d };
 }
 

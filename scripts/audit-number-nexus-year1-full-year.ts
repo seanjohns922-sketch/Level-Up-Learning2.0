@@ -20,6 +20,7 @@ import { NUMBER_NEXUS_ASSESSMENT_BLUEPRINTS } from "../data/assessments/numberNe
 import { buildYear1NumberNexusWeeklyQuiz } from "../data/quizzes/year1NumberNexus";
 import { buildYear1Week11PatternQuizItems } from "../data/quizzes/year1Week11Patterns";
 import { YEAR1_PROGRAM } from "../data/programs/year1";
+import { numberWord, tensAndOnes } from "../data/activities/year1/number-words";
 import { ASSESSMENT_THRESHOLDS } from "../lib/assessment-rules";
 import { isPracticeTaskSafe } from "../lib/task-safety";
 
@@ -96,6 +97,43 @@ for (let week = 1; week <= 12; week += 1) {
   }
 }
 
+// Content checks from the December 2026 Level 1 audit: questions a child could
+// answer without the skill, or that only work because the number line clamps.
+assert.equal(numberWord(27), "twenty-seven");
+assert.equal(numberWord(40), "forty");
+assert.equal(numberWord(105), "one hundred and five");
+assert.equal(numberWord(120), "one hundred and twenty");
+assert.equal(tensAndOnes(8, 1), "8 tens and 1 one");
+assert.equal(tensAndOnes(1, 4), "1 ten and 4 ones");
+const US_TERMS = /\b(cookies?|candy|color|center|favorite|math)\b/i;
+resetWeek1TaskSessionState();
+resetWeek2TaskSessionState();
+for (let sample = 0; sample < 400; sample += 1) {
+  for (const difficulty of ["easy", "medium", "hard"] as const) {
+    for (const lessonId of ["y1-w1-l1", "y1-w2-l1"]) {
+      const task = (lessonId === "y1-w1-l1" ? generateWeek1Task : generateWeek2Task)(lessonId, difficulty);
+      if (task.kind === "matchPairs") assert.equal(task.config?.mode, "number-word", `${lessonId} matches a numeral to the same numeral instead of to its name.`);
+    }
+    const compare = generateWeek2Task("y1-w2-l2", difficulty);
+    if (compare.kind === "mcq" && /comes (before|after)/.test(compare.prompt)) {
+      const target = Number(/(\d+)\?$/.exec(compare.prompt)?.[1]);
+      const answer = Number(compare.answer);
+      assert.equal(new Set(compare.options).size, compare.options.length, `Duplicate options: ${compare.prompt}`);
+      assert(compare.options.includes(String(target)), `"${compare.prompt}" must offer the number itself as a near miss.`);
+      assert(compare.options.every((option) => Math.abs(Number(option) - answer) <= 10), `"${compare.prompt}" offers a far-off giveaway option: ${compare.options.join(", ")}`);
+    }
+    const line = generateWeek2Task("y1-w2-l3", difficulty);
+    if (line.kind === "numberLineJump") {
+      const step = Math.abs(line.steps?.[0] ?? 1);
+      assert(line.target >= line.min && line.target <= line.max && (line.target - line.start) % step === 0 && line.target !== line.start, `Number-line jump from ${line.start} to ${line.target} in ${step}s is not a whole number of jumps.`);
+    }
+  }
+  for (let lesson = 1; lesson <= 3; lesson += 1) {
+    const story = generateWeek10Task(`y1-w10-l${lesson}`, "medium");
+    assert(!US_TERMS.test(JSON.stringify(story)), `Week 10 Lesson ${lesson} uses a US term: ${JSON.stringify(story).match(US_TERMS)?.[0]}`);
+  }
+}
+
 const quizIds = new Set<string>();
 for (let week = 1; week <= 12; week += 1) {
   const quiz = week === 11 ? buildYear1Week11PatternQuizItems() : buildYear1NumberNexusWeeklyQuiz(week);
@@ -112,6 +150,7 @@ for (let week = 1; week <= 12; week += 1) {
     assert(!quizIds.has(item.id), `Duplicate Level 1 quiz ID: ${item.id}`);
     quizIds.add(item.id);
     assert(item.prompt.trim().length > 0, `${item.id} has no prompt.`);
+    assert(!/\b1 (tens|ones)\b/.test(JSON.stringify(item)), `${item.id} says "1 tens" or "1 ones".`);
     quizChecks += 1;
   }
 
@@ -189,7 +228,8 @@ assert(!/[🤖🚀🛸🪐⭐💎🏁✨]/u.test(presentationSource), "A live Le
 const sessionSource = fs.readFileSync(path.join(process.cwd(), "app/session/page.tsx"), "utf8");
 assert(sessionSource.includes("saveNumberWeeklyQuizAttempt(") && sessionSource.includes("questionResults: replayQuestionResults"), "Level 1 quizzes do not use canonical attempt saving and replay snapshots.");
 assert(sessionSource.includes("getRecommendedAssignedWeek(") && sessionSource.includes("p.requiredWeeks"), "Level 1 progression does not honour targeted weeks.");
-assert(sessionSource.includes('isFinalQuizWeek ? "Continue to Post-Test"'), "The final Level 1 quiz does not present the Post-Test action.");
+// The shared finish screen offers the post-test after the final weekly quiz.
+assert(/next=\{isFinalQuizWeek\s*\?\s*\{ name: "the post-test", label: "Start the post-test"/.test(sessionSource), "The final Level 1 quiz does not present the Post-Test action.");
 assert(!sessionSource.includes("Math.min(12, Number(week) + 1)"), "The final Level 1 quiz still attempts to unlock a non-existent week.");
 
 console.log("Level 1 Number Nexus full-year audit passed.");

@@ -1,3 +1,5 @@
+import { tensAndOnes } from "@/data/activities/year1/number-words";
+
 export type Year1NumberNexusQuizQuestion = {
   id: string;
   lessonTag: 1 | 2 | 3;
@@ -166,7 +168,7 @@ function buildLesson(week: number, lesson: Lesson): DraftQuestion[] {
       const target = [34, 52, 67, 81, 95][index]!;
       const tens = Math.floor(target / 10);
       const ones = target % 10;
-      return choice(questionId, lesson, "How many tens and ones are shown?", `${tens} tens and ${ones} ones`, [`${ones} tens and ${tens} ones`, `${tens - 1} tens and ${ones} ones`, `${tens} tens and ${Math.min(9, ones + 1)} ones`], { type: "place_value", tens, ones });
+      return choice(questionId, lesson, "How many tens and ones are shown?", tensAndOnes(tens, ones), [tensAndOnes(ones, tens), tensAndOnes(tens - 1, ones), tensAndOnes(tens, Math.min(9, ones + 1))], { type: "place_value", tens, ones });
     }
     if (week === 3 && lesson === 2) {
       const target = [24, 37, 46, 63, 78][index]!;

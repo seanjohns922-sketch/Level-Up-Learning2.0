@@ -191,7 +191,7 @@ export function genY1W1L1_MatchPairs(d: Difficulty): PracticeTask {
   return {
     kind: "matchPairs",
     prompt: "Match the pairs.",
-    config: { min: lo, max: hi, pairsCount: d === "easy" ? 4 : 6, rounds: 1, mode: "number-number" as const },
+    config: { min: lo, max: hi, pairsCount: d === "easy" ? 4 : 6, rounds: 1, mode: "number-word" as const },
     difficulty: d,
   };
 }

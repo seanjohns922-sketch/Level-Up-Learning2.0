@@ -2,56 +2,7 @@
 
 import { Check, X } from "lucide-react";
 import { useState } from "react";
-
-const WORDS_0_20 = [
-  "zero",
-  "one",
-  "two",
-  "three",
-  "four",
-  "five",
-  "six",
-  "seven",
-  "eight",
-  "nine",
-  "ten",
-  "eleven",
-  "twelve",
-  "thirteen",
-  "fourteen",
-  "fifteen",
-  "sixteen",
-  "seventeen",
-  "eighteen",
-  "nineteen",
-  "twenty",
-];
-
-function toWord(n: number): string {
-  if (n <= 20) return WORDS_0_20[n];
-  const tens = Math.floor(n / 10) * 10;
-  const ones = n % 10;
-  const tensWord: Record<number, string> = {
-    20: "twenty",
-    30: "thirty",
-    40: "forty",
-    50: "fifty",
-    60: "sixty",
-    70: "seventy",
-    80: "eighty",
-    90: "ninety",
-  };
-  if (n >= 100) {
-    const hundreds = Math.floor(n / 100);
-    const remainder = n % 100;
-    return remainder === 0
-      ? `${WORDS_0_20[hundreds]} hundred`
-      : `${WORDS_0_20[hundreds]} hundred and ${toWord(remainder)}`;
-  }
-  if (n % 10 === 0) return tensWord[tens] ?? String(n);
-  if (tensWord[tens]) return `${tensWord[tens]}-${WORDS_0_20[ones]}`;
-  return String(n);
-}
+import { numberWord } from "@/data/activities/year1/number-words";
 
 function normalizeWord(input: string) {
   return input
@@ -102,7 +53,7 @@ export default function TypeTheNumber({
 
   function check() {
     if (!typed.trim() || status !== "idle") return;
-    const correctWord = toWord(currentAnswer);
+    const correctWord = numberWord(currentAnswer);
     const ok =
       mode === "word"
         ? normalizeWord(typed) === normalizeWord(correctWord)
@@ -129,7 +80,7 @@ export default function TypeTheNumber({
       </div>
 
       <div className="text-6xl font-black text-teal-600 mb-6">
-        {mode === "word" ? currentAnswer : toWord(currentAnswer)}
+        {mode === "word" ? currentAnswer : numberWord(currentAnswer)}
       </div>
 
       <input

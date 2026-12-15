@@ -5,6 +5,7 @@ import ReadAloudBtn from "@/components/ReadAloudBtn";
 import OptionReadAloudButton from "@/components/OptionReadAloudButton";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { speak } from "@/lib/speak";
+import { numberWord } from "@/data/activities/year1/number-words";
 
 type MatchConfig = {
   min?: number;
@@ -36,29 +37,6 @@ function shuffle<T>(arr: T[]) {
   return a;
 }
 
-const WORDS_0_20 = [
-  "zero","one","two","three","four","five","six","seven","eight","nine",
-  "ten","eleven","twelve","thirteen","fourteen","fifteen","sixteen","seventeen","eighteen","nineteen","twenty"
-];
-
-function toWord(n: number) {
-  if (n <= 20) return WORDS_0_20[n];
-  const tens = Math.floor(n / 10) * 10;
-  const ones = n % 10;
-
-  const tensWord: Record<number, string> = {
-    30: "thirty",
-    40: "forty",
-    50: "fifty",
-  };
-
-  if (n === 21) return "twenty-one";
-  if (n < 30) return `twenty-${WORDS_0_20[ones]}`;
-  if (n % 10 === 0) return tensWord[tens] ?? String(n);
-  if (tensWord[tens]) return `${tensWord[tens]}-${WORDS_0_20[ones]}`;
-  return String(n);
-}
-
 function buildPairs(min: number, max: number, count: number): number[] {
   const set = new Set<number>();
   while (set.size < count) set.add(randInt(min, max));
@@ -78,7 +56,7 @@ function buildCards(values: number[], mode: MatchConfig["mode"]): Card[] {
       matched: false,
     });
 
-    const rightLabel = mode === "number-word" ? toWord(v) : String(v);
+    const rightLabel = mode === "number-word" ? numberWord(v) : String(v);
     cards.push({
       id: `${pairId}-R`,
       pairId,

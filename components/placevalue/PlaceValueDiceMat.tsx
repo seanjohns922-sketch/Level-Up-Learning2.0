@@ -2,6 +2,7 @@
 
 import { Check } from "lucide-react";
 import { useMemo, useState } from "react";
+import { tensAndOnes } from "@/data/activities/year1/number-words";
 
 function randInt(min: number, max: number) {
   return Math.floor(Math.random() * (max - min + 1)) + min;
@@ -76,7 +77,7 @@ export default function PlaceValueDiceMat({
     const ok = tensPick === roll.tens && onesPick === roll.ones;
     setStatus(ok ? "correct" : "wrong");
     if (ok) onCorrect?.();
-    else onWrong?.(`${tensPick} tens and ${onesPick} ones`, `${roll.tens} tens and ${roll.ones} ones`);
+    else onWrong?.(tensAndOnes(tensPick, onesPick), tensAndOnes(roll.tens, roll.ones));
     if (ok) setTimeout(resetRound, 600);
   }
 

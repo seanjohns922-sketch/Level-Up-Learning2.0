@@ -77,7 +77,7 @@ export function generateWeek10Task(lessonId: string, d: Difficulty = "easy"): Pr
     if (mode === 1) {
       const perGroup = randInt(pLo, pHi); const groups = randInt(gLo + 1, gHi + 1);
       const total = perGroup * groups;
-      return { kind: "howManyGroupsStory", total, perGroup, itemLabel: "cookies", containerLabel: "bags", options: makeOptions(groups, 2, 6), answer: String(groups), difficulty: d };
+      return { kind: "howManyGroupsStory", total, perGroup, itemLabel: "biscuits", containerLabel: "bags", options: makeOptions(groups, 2, 6), answer: String(groups), difficulty: d };
     }
     const groups = randInt(gLo + 1, gHi + 1); const perGroup = randInt(pLo, pHi);
     const total = groups * perGroup;
