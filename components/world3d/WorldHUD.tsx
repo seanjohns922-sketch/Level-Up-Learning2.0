@@ -160,7 +160,7 @@ export function WorldHUD({
   const xp = loadedXp ? loadedXp.balance + paidSinceLoad - loadedXp.paidBefore : null;
   const streak = useLearningStreak();
   const [streakReminderClosed, setStreakReminderClosed] = useState(false);
-  // The one-line bar leaves out Full Screen: the iPad app already fills the screen and laptops get the floating button.
+  // The one-line bar leaves out Full Screen: the iPad app already fills the screen, laptops get the floating button, and in full screen the floating Exit shows on every screen.
   const topBar = useSyncExternalStore(subscribeTopBar, isTopBar, () => false);
   const topBarRef = useRef<HTMLDivElement>(null);
   const actionsRef = useRef<HTMLElement>(null);

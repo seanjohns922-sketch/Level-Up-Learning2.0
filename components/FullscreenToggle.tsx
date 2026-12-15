@@ -43,30 +43,36 @@ function writeWanted(wanted: boolean) {
  * whenever a whole new page loads (the hub's doors to the Tower and treehouse do this), and
  * only let a page go full screen from a tap or key press, so the first tap on the new page
  * goes straight back in. Leaving full screen on purpose (Esc, the button, a swipe) is
- * remembered for this tab too, so it then stays off.
+ * remembered for this tab too, so it then stays off; and while that is being decided, a tap
+ * never puts it back on, so a student can always get out.
  */
 export function FullscreenKeeper() {
   useEffect(() => {
     if (!isFullscreenSupported()) return;
     let leavingPage = false;
     let forgetTimer = 0;
+    /** Full screen just ended and it isn't yet known whether a new page is loading. */
+    let deciding = false;
     const markLeaving = () => { leavingPage = true; };
     const markStaying = () => { leavingPage = false; };
     const onChange = () => {
       window.clearTimeout(forgetTimer);
       if (document.fullscreenElement) {
+        deciding = false;
         writeWanted(true);
         return;
       }
+      deciding = true;
       // Wait a moment before treating it as the student's choice: if a new page is loading,
       // this page is gone before the timer runs and full screen is still wanted there.
       forgetTimer = window.setTimeout(() => {
+        deciding = false;
         if (!leavingPage && document.visibilityState === "visible" && !document.fullscreenElement) writeWanted(false);
       }, 1500);
     };
     const restore = (event: Event) => {
       if (event instanceof KeyboardEvent && event.key === "Escape") return;
-      if (document.fullscreenElement || !readWanted()) return;
+      if (deciding || document.fullscreenElement || !readWanted()) return;
       document.documentElement.requestFullscreen().catch(() => { /* the browser said no; try again on the next tap */ });
     };
     document.addEventListener("fullscreenchange", onChange);
@@ -103,6 +109,7 @@ export function FullscreenToggle({ inline = false, icon = false, className, styl
 
     try {
       if (document.fullscreenElement) {
+        writeWanted(false);
         await document.exitFullscreen();
       } else {
         await document.documentElement.requestFullscreen();
@@ -136,7 +143,7 @@ export function FullscreenToggle({ inline = false, icon = false, className, styl
   // The floating copy: a small, quiet round button in the bottom-right corner.
   const floatingLabel = isFullscreen ? "Exit full screen" : "Enter full screen";
   return (
-    <button type="button" onClick={toggleFullscreen} aria-label={floatingLabel} title={floatingLabel}
+    <button type="button" onClick={toggleFullscreen} aria-label={floatingLabel} title={floatingLabel} data-active={isFullscreen ? "true" : undefined}
       className={`fullscreen-toggle fixed right-3 z-[100] inline-flex h-9 w-9 items-center justify-center rounded-full border border-white/25 bg-black/35 text-white/90 shadow-md backdrop-blur transition hover:bg-black/60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white ${className ?? ""}`}
       style={{ bottom: "max(0.75rem, env(safe-area-inset-bottom))" }}>
       {isFullscreen ? <Minimize2 size={16} aria-hidden="true" /> : <Maximize2 size={16} aria-hidden="true" />}

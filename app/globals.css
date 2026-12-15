@@ -904,6 +904,13 @@ body:has([data-teacher-dashboard]) .fullscreen-toggle:not([data-inline="true"]) 
   }
 }
 
+/* In full screen there is always a way out: where the page has no button of its own (the worlds on touch
+   screens, the one-line world bar), the floating Exit button shows whatever the rules above say.
+   The hub's build tray keeps the corner: Done leads back out to the world, where the button shows. */
+body:not(:has(.fullscreen-toggle[data-inline="true"])):not(:has(.worldEditTray)) .fullscreen-toggle[data-active="true"] {
+  display: inline-flex !important;
+}
+
 /* Measurement assessment chrome uses the same brass/earth palette as its realm.
    Object colours inside question diagrams remain part of the assessment evidence. */
 .assessment-shell[data-assessment-realm="measurement"] {
