@@ -97,16 +97,20 @@ export function relativeTask(
       else if (a.c === b.c) all.push({ ref: a, answer: b, rel: b.r > a.r ? "below" : "above" });
     }
   }
-  const horizontal = all.filter((p) => p.rel === "left" || p.rel === "right");
-  const vertical = all.filter((p) => p.rel === "above" || p.rel === "below");
-  const pairs = axis === "horizontal" ? horizontal : axis === "vertical" ? vertical : all;
-  const usable = pairs.length > 0 ? pairs : all;
+  // A wrong option must not lie on the asked side at all: "to the right of"
+  // also describes a place further right in another row, so it would be right too.
+  const onAskedSide = (landmark: (typeof landmarks)[number], ref: (typeof landmarks)[number], rel: Rel) =>
+    rel === "right" ? landmark.c > ref.c : rel === "left" ? landmark.c < ref.c : rel === "above" ? landmark.r < ref.r : landmark.r > ref.r;
+  const wrongOptionsFor = (p: (typeof all)[number]) =>
+    landmarks.filter((landmark) => landmark.id !== p.ref.id && !onAskedSide(landmark, p.ref, p.rel));
+  const answerable = all.filter((p) => wrongOptionsFor(p).length >= 2);
+  const horizontal = answerable.filter((p) => p.rel === "left" || p.rel === "right");
+  const vertical = answerable.filter((p) => p.rel === "above" || p.rel === "below");
+  const pairs = axis === "horizontal" ? horizontal : axis === "vertical" ? vertical : answerable;
+  const usable = pairs.length > 0 ? pairs : answerable;
   if (usable.length === 0) return whatIsHereTask(round, target);
   const pick = usable[round % usable.length]!;
-  const distractors = rotate(
-    landmarks.filter((landmark) => landmark.id !== pick.answer.id && landmark.id !== pick.ref.id),
-    round
-  ).slice(0, 2);
+  const distractors = rotate(wrongOptionsFor(pick), round).slice(0, 2);
   const options = rotate(
     [pick.answer, ...distractors].map((landmark) => ({ id: landmark.id, label: landmark.label })),
     round + 1

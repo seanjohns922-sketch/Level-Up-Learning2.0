@@ -1,9 +1,18 @@
 import assert from "node:assert/strict";
 import { LEVEL_TWO_LESSON_CONTENT } from "../data/activities/starpath/level2";
+import { buildLevelTwoWeek1VoyageQuiz } from "../data/activities/starpath/level2/week1Quiz";
+import { buildLevelTwoWeek2VoyageQuiz } from "../data/activities/starpath/level2/week2Quiz";
+import { buildLevelTwoWeek3VoyageQuiz } from "../data/activities/starpath/level2/week3Quiz";
+import { buildLevelTwoWeek4VoyageQuiz } from "../data/activities/starpath/level2/week4Quiz";
+import { buildLevelTwoWeek5VoyageQuiz } from "../data/activities/starpath/level2/week5Quiz";
+import { buildLevelTwoWeek6VoyageQuiz } from "../data/activities/starpath/level2/week6Quiz";
+import { buildLevelTwoWeek7VoyageQuiz } from "../data/activities/starpath/level2/week7Quiz";
 
 // Starpath Level 2 lessons, many rounds each: options are distinct and include
 // the answer, shape names use Australian terms, and a compare question never
 // offers "the colour" as a wrong difference (each shape is drawn in its own colour).
+// "Which place is to the right of X?" has exactly one option on that side of X,
+// in lessons and weekly quizzes alike.
 const ROUNDS = 40;
 
 type Option = { id: string; label?: string };
@@ -15,7 +24,34 @@ type Task = {
   options?: Option[];
   correctOptionId?: string;
   shapes?: Array<{ id: string; colour?: string }>;
+  landmarks?: Array<{ id: string; label: string; r: number; c: number }>;
 };
+
+function checkTask(task: Task, where: string) {
+  const visible = [task.prompt, task.speakText, ...(task.options ?? []).map((option) => option.label)].join(" ");
+  assert.doesNotMatch(visible, /trapezoid/i, `${where} must say trapezium (Australian English).`);
+  assert.doesNotMatch(visible, /NaN|undefined|null/, `${where} shows a broken value.`);
+  if (!task.options?.length) return;
+  const ids = task.options.map((option) => option.id);
+  assert.equal(new Set(ids).size, ids.length, `${where} repeats an option.`);
+  const labels = task.options.map((option) => option.label ?? option.id);
+  assert.equal(new Set(labels).size, labels.length, `${where} repeats an option label.`);
+  if (task.correctOptionId) assert(ids.includes(task.correctOptionId), `${where} does not offer its answer.`);
+  if (task.mode === "compare" && task.shapes?.every((shape) => !shape.colour)) {
+    const wrong = task.options.filter((option) => option.id !== task.correctOptionId);
+    assert(!wrong.some((option) => /colou?r/i.test(option.label ?? "")), `${where} marks a true colour difference wrong.`);
+  }
+  const relative = /is (to the right of|to the left of|above|below) (.+)\?$/.exec(task.prompt);
+  if (task.mode === "relative" && relative && task.landmarks) {
+    const ref = task.landmarks.find((landmark) => landmark.label === relative[2]);
+    assert(ref, `${where} names a place that is not on the map.`);
+    const onSide = task.options.filter((option) => {
+      const place = task.landmarks!.find((landmark) => landmark.id === option.id)!;
+      return relative[1] === "to the right of" ? place.c > ref.c : relative[1] === "to the left of" ? place.c < ref.c : relative[1] === "above" ? place.r < ref.r : place.r > ref.r;
+    });
+    assert.deepEqual(onSide.map((option) => option.id), [task.correctOptionId], `${where} offers more than one place ${relative[1]} ${ref.label}.`);
+  }
+}
 
 let tasks = 0;
 for (const [lessonId, content] of Object.entries(LEVEL_TWO_LESSON_CONTENT)) {
@@ -23,24 +59,18 @@ for (const [lessonId, content] of Object.entries(LEVEL_TWO_LESSON_CONTENT)) {
   const generators = [taskSet.teaching, ...taskSet.activities];
   for (let round = 0; round < ROUNDS; round += 1) {
     for (const generate of generators) {
-      const task = generate() as unknown as Task;
       tasks += 1;
-      const where = `${lessonId} ${task.kind}:${task.mode ?? ""} "${task.prompt}"`;
-      const visible = [task.prompt, task.speakText, ...(task.options ?? []).map((option) => option.label)].join(" ");
-      assert.doesNotMatch(visible, /trapezoid/i, `${where} must say trapezium (Australian English).`);
-      assert.doesNotMatch(visible, /NaN|undefined|null/, `${where} shows a broken value.`);
-      if (!task.options?.length) continue;
-      const ids = task.options.map((option) => option.id);
-      assert.equal(new Set(ids).size, ids.length, `${where} repeats an option.`);
-      const labels = task.options.map((option) => option.label ?? option.id);
-      assert.equal(new Set(labels).size, labels.length, `${where} repeats an option label.`);
-      if (task.correctOptionId) assert(ids.includes(task.correctOptionId), `${where} does not offer its answer.`);
-      if (task.mode === "compare" && task.shapes?.every((shape) => !shape.colour)) {
-        const wrong = task.options.filter((option) => option.id !== task.correctOptionId);
-        assert(!wrong.some((option) => /colou?r/i.test(option.label ?? "")), `${where} marks a true colour difference wrong.`);
-      }
+      checkTask(generate() as unknown as Task, `${lessonId}`);
     }
   }
 }
 
-console.log(`Starpath Level 2 lessons: ${Object.keys(LEVEL_TWO_LESSON_CONTENT).length} lessons, ${tasks} generated tasks; options distinct and answered, Australian shape names, no true colour difference marked wrong.`);
+const quizzes = [buildLevelTwoWeek1VoyageQuiz, buildLevelTwoWeek2VoyageQuiz, buildLevelTwoWeek3VoyageQuiz, buildLevelTwoWeek4VoyageQuiz, buildLevelTwoWeek5VoyageQuiz, buildLevelTwoWeek6VoyageQuiz, buildLevelTwoWeek7VoyageQuiz];
+quizzes.forEach((build, index) => {
+  for (const task of build()) {
+    tasks += 1;
+    checkTask(task as unknown as Task, `Week ${index + 1} quiz`);
+  }
+});
+
+console.log(`Starpath Level 2 lessons and weekly quizzes: ${Object.keys(LEVEL_TWO_LESSON_CONTENT).length} lessons, ${tasks} generated tasks; options distinct and answered, Australian shape names, no true colour difference marked wrong, one place on the asked side of the map.`);
