@@ -9,7 +9,7 @@ export function Counter({ size = 40 }: { size?: number }) {
 /** Shows what a "groups of" question is asking: all the counters, and the empty groups they go into. */
 export default function GroupPicture({ groups, total }: { groups: number; total: number }) {
   return (
-    <div className="mb-4 rounded-2xl bg-[#e7f8f4] p-4" role="img" aria-label={`${total} counters to share into ${groups} groups`}>
+    <div className="mb-4 rounded-xl bg-[#e7f8f4] p-4" role="img" aria-label={`${total} counters to share into ${groups} groups`}>
       <div className="flex flex-wrap items-center justify-center gap-2">
         {Array.from({ length: total }, (_, i) => <Counter key={i} />)}
       </div>
