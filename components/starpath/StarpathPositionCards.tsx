@@ -10,6 +10,7 @@ import type { PracticeTask } from "@/data/activities/year1/practice-task";
 import {
   RELATION_WORD,
   positionObjectLabel,
+  theObject,
   type PositionRelation,
 } from "@/data/activities/starpath/ground/position-objects";
 
@@ -263,7 +264,9 @@ function placementStyle(relation: PositionRelation, side?: "left" | "right"): {
     case "beside":
       return { left: side === "left" ? "16%" : "84%", top: "50%", scale: 1, z: 10 };
     case "behind":
-      return { left: "50%", top: "42%", scale: 0.76, z: 1 };
+      // Peeks out above and to one side of the anchor, so a small object never vanishes behind it
+      // and its middle stays clear of an in-front object's tap target.
+      return { left: "55%", top: "38%", scale: 0.8, z: 1 };
     case "in-front":
       return { left: "50%", top: "59%", scale: 1.12, z: 30 };
     case "inside":
@@ -520,7 +523,7 @@ export function StarpathPositionPlaceCard({
         <div className="mt-4 flex flex-col items-center">
           <button
             type="button"
-            aria-label={`Drag the ${positionObjectLabel(task.moverObject)}`}
+            aria-label={`Drag ${theObject(task.moverObject)}`}
             onPointerDown={(event: ReactPointerEvent<HTMLButtonElement>) => {
               dragStart.current = { x: event.clientX, y: event.clientY };
               event.currentTarget.setPointerCapture(event.pointerId);
@@ -539,7 +542,7 @@ export function StarpathPositionPlaceCard({
           >
             <PositionObjectVisual objectId={task.moverObject} className="h-16 w-16" />
           </button>
-          <p className="mt-2 text-center text-sm font-semibold text-slate-600">Drag the {positionObjectLabel(task.moverObject)} into place, or tap the spot.</p>
+          <p className="mt-2 text-center text-sm font-semibold text-slate-600">Drag {theObject(task.moverObject)} into place, or tap the spot.</p>
         </div>
       ) : (
         <p className="mt-4 text-center text-base font-black text-emerald-700">Perfect placing!</p>
