@@ -21,6 +21,7 @@ const HELLO_EVERY_MS = 3_000;
 /** Someone silent this long has gone. */
 const GONE_AFTER_MS = 8_000;
 
+/** A private channel (see onlineChannel in lib/battles.ts for why). */
 export const worldChannelName = (ownerId: string) => `world:${ownerId}`;
 
 type Hello = { from: string; name: string; outfit: AvatarOutfit };
@@ -45,7 +46,7 @@ export function useWorldTogether({ worldId, me, poseRef, enabled, onNudge }: {
 
   useEffect(() => {
     if (!enabled || !worldId || !myId) return;
-    const live = supabase.channel(worldChannelName(worldId), { config: { broadcast: { self: false } } });
+    const live = supabase.channel(worldChannelName(worldId), { config: { private: true, broadcast: { self: false } } });
     const knownMates = poses.current, lastSeen = seen.current;
     const touch = (from: string) => lastSeen.set(from, Date.now());
     live.on("broadcast", { event: "hello" }, ({ payload }) => {
@@ -120,7 +121,7 @@ export function useWorldNudges(worldId: string | null, myId: string | null, enab
   const channel = useRef<ReturnType<typeof supabase.channel> | null>(null);
   useEffect(() => {
     if (!enabled || !worldId || !myId) return;
-    const live = supabase.channel(worldChannelName(worldId), { config: { broadcast: { self: false } } });
+    const live = supabase.channel(worldChannelName(worldId), { config: { private: true, broadcast: { self: false } } });
     live.on("broadcast", { event: "nudge" }, ({ payload }) => {
       const { from, nudge } = payload as { from: string; nudge: WorldNudge };
       if (from !== myId) handler.current(nudge);

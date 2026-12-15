@@ -100,7 +100,11 @@ export function clashPoint(myCorrect: number, friendCorrect: number) {
   return Math.max(-1, Math.min(1, lead / 6));
 }
 
-/** An explorer's presence channel, named by student id, which only friends know. */
+/**
+ * An explorer's presence channel, named by student id, which only friends know. Private, like every RELIQ
+ * channel: production only allows private channels, and the realtime policy
+ * (supabase/migrations/20261215120000_friends_private_realtime.sql) lets through just online:, world: and battle:.
+ */
 const onlineChannel = (studentId: string) => `online:${studentId}`;
 
 /**
@@ -111,7 +115,7 @@ const onlineChannel = (studentId: string) => `online:${studentId}`;
 export function useAnnounceOnline(studentId: string | null) {
   useEffect(() => {
     if (!studentId) return;
-    const mine = supabase.channel(onlineChannel(studentId), { config: { presence: { key: studentId } } });
+    const mine = supabase.channel(onlineChannel(studentId), { config: { private: true, presence: { key: studentId, enabled: true } } });
     mine.subscribe((status) => { if (status === "SUBSCRIBED") void mine.track({ at: Date.now() }); });
     return () => { void supabase.removeChannel(mine); };
   }, [studentId]);
@@ -124,7 +128,7 @@ export function useOnlineFriends(studentId: string | null, friendIds: readonly s
   useEffect(() => {
     if (!enabled || !studentId) return;
     const theirs = friendIds.map((friendId) => {
-      const channel = supabase.channel(onlineChannel(friendId), { config: { presence: { key: studentId } } });
+      const channel = supabase.channel(onlineChannel(friendId), { config: { private: true, presence: { key: studentId, enabled: true } } });
       channel.on("presence", { event: "sync" }, () => {
         const here = Object.keys(channel.presenceState()).includes(friendId);
         setOnline((current) => { const next = new Set(current); if (here) next.add(friendId); else next.delete(friendId); return next; });
@@ -144,7 +148,7 @@ export function useLiveBattle(battleId: string | null, studentId: string | null,
   const channel = useRef<ReturnType<typeof supabase.channel> | null>(null);
   useEffect(() => {
     if (!battleId || !studentId) return;
-    const live = supabase.channel(`battle:${battleId}`, { config: { broadcast: { self: false } } });
+    const live = supabase.channel(`battle:${battleId}`, { config: { private: true, broadcast: { self: false } } });
     live.on("broadcast", { event: "score" }, ({ payload }) => {
       const message = payload as { from: string; correct: number; done: boolean };
       if (message.from !== studentId) setFriend({ correct: message.correct, done: message.done });
