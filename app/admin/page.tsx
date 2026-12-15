@@ -211,7 +211,7 @@ export default async function PlatformAdminOverviewPage() {
           )}
         </AdminCard>
 
-        <AdminCard title="Home learners" action={<AdminCardLink href="/admin/families">Families</AdminCardLink>}>
+        <AdminCard title="Home learners" action={<AdminCardLink href="/admin/home">Home users</AdminCardLink>}>
           <div className="flex items-baseline justify-between text-xs">
             <span className="font-bold">School to home</span>
             <span className="text-[#5A5E63]"><b className="text-[#121314]">{conversion}%</b> · {snapshot.growth.homeActivated} of {snapshot.growth.schoolStudents}</span>

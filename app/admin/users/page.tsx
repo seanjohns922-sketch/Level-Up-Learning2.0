@@ -21,7 +21,7 @@ export default async function PlatformUsersPage({ searchParams }: { searchParams
 
   return (
     <>
-      <AdminPageHeading eyebrow="People" title="Users" detail="Read-only lookup across students, parents and educators. Results are filtered and paginated on the server." />
+      <AdminPageHeading eyebrow="People" title="Users" detail="Find any student, parent or educator, including parents who have not added a child yet. Open a student to see their activity and use the controls." />
       <UserExplorerControls schools={schools} />
       <div className="mt-5">
         <AdminTable

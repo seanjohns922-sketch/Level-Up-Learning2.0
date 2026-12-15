@@ -33,7 +33,7 @@ const NAVIGATION = [
   { href: "/admin/schools", label: "Schools & licences", icon: Building2, group: "Business" },
   { href: "/admin/families", label: "Families & billing", icon: Wallet, group: "Business" },
   { href: "/admin/users", label: "Users", icon: Users, group: "People" },
-  { href: "/admin/home", label: "Home access", icon: House, group: "People" },
+  { href: "/admin/home", label: "Home users", icon: House, group: "People" },
   { href: "/admin/identity", label: "Identity", icon: Fingerprint, group: "People" },
   { href: "/admin/growth", label: "Growth", icon: TrendingUp, group: "Insights" },
   { href: "/admin/analytics", label: "Analytics", icon: BarChart3, group: "Insights" },

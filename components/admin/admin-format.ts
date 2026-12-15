@@ -1,6 +1,8 @@
 /** Date and label formatting for the platform owner console. All dates show in
  * Melbourne time, where the business runs, whatever the server's time zone. */
 
+import { getRealmDefinition, tryCanonicalRealmId } from "@/lib/realms/realm-registry";
+
 const TIME_ZONE = "Australia/Melbourne";
 
 const DAY = new Intl.DateTimeFormat("en-AU", { timeZone: TIME_ZONE, day: "numeric", month: "short", year: "numeric" });
@@ -45,4 +47,12 @@ export function humanise(value: string) {
 /** "school_link" → "School Link", for headings built from identifiers. */
 export function titleCase(value: string) {
   return value.replaceAll("_", " ").replace(/\b\w/g, (letter) => letter.toUpperCase());
+}
+
+/** "Number Y4 · W3" for a child's place in a realm. */
+export function realmPosition(realm: { realmId: string; workingLevel: string | null; currentWeek: number | null }) {
+  const id = tryCanonicalRealmId(realm.realmId);
+  const name = id ? getRealmDefinition(id).shortName : humanise(realm.realmId);
+  const level = realm.workingLevel ? realm.workingLevel.replace(/^Year /, "Y") : "Not placed";
+  return `${name} ${level}${realm.currentWeek ? ` · W${realm.currentWeek}` : ""}`;
 }

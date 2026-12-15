@@ -1,5 +1,6 @@
 import { cookies } from "next/headers";
 import { cache } from "react";
+import type { DayFacts, HomeInsightsSnapshot } from "@/lib/admin/home-insights";
 import { verifyAdultAccessToken } from "@/lib/school-platform-server";
 
 import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from "@/lib/supabase-config";
@@ -399,6 +400,54 @@ export async function loadPlatformStudentDetail(studentId: string) {
   const access = await requirePlatformOwner();
   if (!access) return null;
   return { access, detail: await adminRequest<PlatformStudentDetail>("get_platform_admin_student_detail", access.accessToken, { p_student_id: studentId }) };
+}
+
+/** What an admin control can change on one student (platform_admin_student_controls). */
+export type PlatformStudentControls = {
+  archived: boolean;
+  archivedAt: string | null;
+  schoolManaged: boolean;
+  username: string | null;
+  battlesEnabled: boolean;
+  friendsEnabled: boolean;
+  friendBuildingEnabled: boolean;
+  levelsPending: boolean;
+  openSignIns: number;
+  signInLockedUntil: string | null;
+  homeAccess: { status: string; billingStatus: string; startsAt: string; endsAt: string | null; current: boolean } | null;
+  realms: Array<{ realmId: string; workingLevel: string; currentWeek: number | null; weekCount: number; placementComplete: boolean; learningStarted: boolean }>;
+};
+
+export type PlatformStudentTimelineItem = {
+  at: string;
+  kind: "lesson" | "quiz" | "test" | "sign_in" | "session" | "admin" | "account";
+  detail: Record<string, string | number | boolean | null>;
+};
+
+export type PlatformStudentInsights = {
+  generatedAt: string;
+  fromDate: string;
+  controls: PlatformStudentControls;
+  days: Array<Omit<DayFacts, "um" | "si">>;
+  timeline: PlatformStudentTimelineItem[];
+};
+
+export async function loadPlatformHomeInsights(days = 84) {
+  const access = await requirePlatformOwner();
+  if (!access) return null;
+  return { access, snapshot: await adminRequest<HomeInsightsSnapshot>("get_platform_admin_home_insights", access.accessToken, { p_days: days }) };
+}
+
+/** One student's last 28 days, timeline and controls. Null when the insights database update is not applied yet. */
+export async function loadPlatformStudentInsights(studentId: string): Promise<PlatformStudentInsights | null> {
+  const access = await requirePlatformOwner();
+  if (!access) return null;
+  try {
+    return await adminRequest<PlatformStudentInsights>("get_platform_admin_student_insights", access.accessToken, { p_student_id: studentId });
+  } catch (error) {
+    console.error("[platform-admin] student insights unavailable", error);
+    return null;
+  }
 }
 
 export async function loadPlatformAdultDetail(userId: string) {

@@ -27,6 +27,7 @@
     "staging:seed": "node scripts/staging/seed-local.mjs",
     "staging:smoke": "node scripts/staging/smoke-load.mjs",
     "qa:staging-config": "node scripts/staging-config-test.mjs",
+    "qa:admin-home-insights": "node --no-warnings --experimental-strip-types --experimental-loader ./scripts/typescript-alias-loader.mjs scripts/admin-home-insights-test.mjs",
     "qa:adult-home": "node --no-warnings --experimental-strip-types scripts/adult-home-test.mjs",
     "qa:production-parity": "node scripts/production-parity-check.mjs",
     "qa:production-parity-static": "node scripts/production-parity-check.mjs --static",

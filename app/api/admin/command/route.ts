@@ -8,6 +8,25 @@ function baseUrl(request: Request) { return new URL(request.url).origin; }
 /** Blank means "not set" (null), unlike number() which treats blank as 0. */
 function optionalNumber(value: unknown) { if (value === null || value === undefined || String(value).trim() === "") return null; const parsed = Number(value); return Number.isFinite(parsed) ? parsed : null; }
 
+function optionalBoolean(value: unknown) { return typeof value === "boolean" ? value : null; }
+
+/**
+ * Student controls: each maps to one owner-only database command that checks the owner, needs a reason
+ * and writes the audit log (20261216120000_admin_home_insights_and_controls.sql).
+ */
+const STUDENT_COMMANDS: Record<string, (payload: Record<string, unknown>) => [string, Record<string, unknown>]> = {
+  setHomeAccess: (payload) => ["platform_owner_set_home_access", {
+    p_status: text(payload.status), p_billing_status: text(payload.billingStatus), p_ends_at: text(payload.endsAt) || null,
+  }],
+  setStudentSwitches: (payload) => ["platform_owner_set_student_switches", {
+    p_battles: optionalBoolean(payload.battles), p_friends: optionalBoolean(payload.friends), p_friend_building: optionalBoolean(payload.friendBuilding),
+  }],
+  resetStudentSignIn: (payload) => ["platform_owner_reset_student_sign_in", { p_new_pin: text(payload.newPin) || null }],
+  setStudentArchived: (payload) => ["platform_owner_set_student_archived", { p_archived: payload.archived === true }],
+  setStartingLevel: (payload) => ["platform_owner_set_starting_level", { p_realm_id: text(payload.realmId), p_level: text(payload.level) }],
+  setCurrentWeek: (payload) => ["platform_owner_set_current_week", { p_realm_id: text(payload.realmId), p_week: number(payload.week) }],
+};
+
 export async function POST(request: Request) {
   let payload: Record<string, unknown>;
   try { payload = (await request.json()) as Record<string, unknown>; }
@@ -158,6 +177,14 @@ export async function POST(request: Request) {
         },
       );
       return NextResponse.json(result);
+    }
+    const studentCommand = Object.hasOwn(STUDENT_COMMANDS, String(payload.action)) ? STUDENT_COMMANDS[String(payload.action)] : null;
+    if (studentCommand) {
+      const [rpc, body] = studentCommand(payload);
+      const controls = await runPlatformOwnerCommand<Record<string, unknown>>(rpc, {
+        p_student_id: text(payload.studentId), ...body, p_reason: text(payload.reason),
+      });
+      return NextResponse.json({ controls });
     }
     return NextResponse.json({ error: "Unknown Platform Admin command" }, { status: 400 });
   } catch (error) {

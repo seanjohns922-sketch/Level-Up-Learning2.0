@@ -12,10 +12,10 @@ export default async function PlatformHomeUsersPage() {
 
   return (
     <>
-      <AdminBackLink href="/admin/home" label="Home access" />
+      <AdminBackLink href="/admin/home" label="Home users" />
       <AdminPageHeading
         eyebrow="People"
-        title="Home users"
+        title="Home contact list"
         detail="Platform-owner view of active Home access students and their linked parent contacts. Use parent emails only for permitted operational or marketing communications."
       />
 
