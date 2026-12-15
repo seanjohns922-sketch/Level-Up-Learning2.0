@@ -1,4 +1,5 @@
 import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-task";
+import { eventsWithStory } from "@/data/activities/year1Measurelands/week7Story";
 
 // ── Measurelands · Level 1 · Week 7 · Lesson 1 — "Yesterday" ──
 // AC9M1M03: describe and sequence events in time. Time LANGUAGE, not calendar
@@ -128,7 +129,7 @@ function buildBuildTask(): TimeTask {
     prompt: "Build the timeline in order.",
     speakText: "Put the events in order. Tap yesterday first, then today, then tomorrow.",
     badgeLabel: "Build the Timeline",
-    buildItems: shuffle(buildItems),
+    ...eventsWithStory(buildItems),
     orderedWhen: ["yesterday", "today", "tomorrow"],
     feedback: { correct: "Perfect — yesterday, today, then tomorrow!", wrong: "Start with yesterday, then today, then tomorrow." },
   };

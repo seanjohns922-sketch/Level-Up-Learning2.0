@@ -1,6 +1,6 @@
 /* Measurelands Level 1 wording audit: every lesson and weekly-quiz task reads as
  * correct Australian English ("about an hour", "biscuit", "colour") and has one
- * right answer. Added after the December 2026 Level 1 audit.
+ * right answer that the screen gives the child enough to find. Added after the December 2026 Level 1 audit.
  * Run: node --no-warnings --experimental-strip-types --experimental-loader ./scripts/typescript-alias-loader.mjs scripts/audit-measurelands-level1-wording.ts
  */
 import assert from "node:assert/strict";
@@ -8,6 +8,7 @@ import type { PracticeTask } from "@/data/activities/year1/practice-task";
 import { resolveY1MeasurelandsLessonTask } from "@/data/activities/year1Measurelands/registry";
 import { CLEAR_DAYPART_IDS } from "@/data/activities/year1Measurelands/week8Lesson2";
 import { DURATION_ACTIVITIES } from "@/data/activities/year1Measurelands/week4Lesson1";
+import { timeStoryLine } from "@/data/activities/year1Measurelands/week7Story";
 import { buildY1MeasurelandsWeek1QuizTasks } from "@/data/activities/year1Measurelands/week1Quiz";
 import { buildY1MeasurelandsWeek2QuizTasks } from "@/data/activities/year1Measurelands/week2Quiz";
 import { buildY1MeasurelandsWeek3QuizTasks } from "@/data/activities/year1Measurelands/week3Quiz";
@@ -16,7 +17,7 @@ import { buildY1MeasurelandsWeek5QuizTasks } from "@/data/activities/year1Measur
 import { buildY1MeasurelandsWeek6QuizTasks } from "@/data/activities/year1Measurelands/week6Quiz";
 import { buildY1MeasurelandsWeek7QuizTasks } from "@/data/activities/year1Measurelands/week7Quiz";
 
-const CHILD_TEXT_KEYS = new Set(["prompt", "speakText", "label", "caption", "correct", "wrong", "badgeLabel", "textOptions", "correctTextOption", "visualLabel", "problemOptions"]);
+const CHILD_TEXT_KEYS = new Set(["prompt", "speakText", "label", "caption", "correct", "wrong", "badgeLabel", "textOptions", "correctTextOption", "visualLabel", "problemOptions", "story"]);
 const PROBLEMS: Array<[RegExp, string]> = [
   [/\ba (hour|[aeiou]\w*)\b/i, "uses \"a\" before a vowel sound"],
   [/\b(color|center|meter|liter|gray|favorite|cookie|candy|math)\b/i, "uses a US spelling or term"],
@@ -45,6 +46,19 @@ function audit(where: string, task: PracticeTask | null) {
   // child does at the same time of day are classified.
   if (task.kind === "routineSequence" && task.scene === "partOfDay") {
     for (const item of task.items ?? []) assert(CLEAR_DAYPART_IDS.has(item.id), `${where} asks when "${item.label}" happens, which differs between children.`);
+  }
+  // Random events ("Soccer", "Swimming") carry no time of their own, so a build, sort
+  // or "what comes next?" question must tell the child which day each event is on.
+  if (task.kind === "timeSequence" && (task.scene === "build" || task.scene === "sort" || task.scene === "next")) {
+    const items = task.buildItems ?? [];
+    assert.equal(items.length, 3, `${where} needs one event for each day.`);
+    for (const item of items) {
+      assert(task.story?.includes(timeStoryLine(item.when, item.label)), `${where} never says when "${item.label}" happens.`);
+    }
+    if (task.scene === "next") {
+      const tomorrow = items.find((item) => item.when === "tomorrow");
+      assert.equal(task.correctTextOption, tomorrow?.label, `${where} marks an event that is not tomorrow's as right.`);
+    }
   }
   for (const text of childText(task)) {
     for (const [pattern, problem] of PROBLEMS) {

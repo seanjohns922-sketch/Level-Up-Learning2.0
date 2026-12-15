@@ -1,4 +1,5 @@
 import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-task";
+import { eventsWithStory } from "@/data/activities/year1Measurelands/week7Story";
 
 // ── Measurelands · Level 1 · Week 7 · Lesson 2 — "Today" ──
 // AC9M1M03: describe and sequence events in time. Today = the day happening now,
@@ -98,7 +99,7 @@ function buildSortTask(): TimeTask {
     prompt: "Sort each event into the right day.",
     speakText: "Sort the events. Put each one into yesterday, today, or tomorrow.",
     badgeLabel: "Sort the Events",
-    buildItems: shuffle(dayItems()),
+    ...eventsWithStory(dayItems()),
     orderedWhen: WHENS,
     feedback: { correct: "All sorted — yesterday, today and tomorrow!", wrong: "Look at when each event happens, then tap its day." },
   };
@@ -112,7 +113,7 @@ function buildBuildTask(): TimeTask {
     prompt: "Build the timeline in order.",
     speakText: "Put the events in order. Tap yesterday first, then today, then tomorrow.",
     badgeLabel: "Build My Timeline",
-    buildItems: shuffle(dayItems()),
+    ...eventsWithStory(dayItems()),
     orderedWhen: WHENS,
     feedback: { correct: "Perfect — yesterday, today, then tomorrow!", wrong: "Start with yesterday, then today, then tomorrow." },
   };

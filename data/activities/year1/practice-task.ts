@@ -1364,6 +1364,8 @@ export type PracticeTask = (
       buildItems?: Array<{ label: string; icon: string; when: "yesterday" | "today" | "tomorrow" }>;
       /** "build": the expected order; "sort": the columns to sort into. */
       orderedWhen?: Array<"yesterday" | "today" | "tomorrow">;
+      /** "build"/"sort"/"next": the story that says when each event happens. */
+      story?: string[];
       feedback?: { correct: string; wrong: string };
     }
   | {

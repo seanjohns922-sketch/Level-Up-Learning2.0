@@ -1,4 +1,5 @@
 import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-task";
+import { eventsWithStory } from "@/data/activities/year1Measurelands/week7Story";
 
 // ── Measurelands · Level 1 · Week 7 · Lesson 3 — "Tomorrow" ──
 // AC9M1M03: describe and sequence events in time. Tomorrow = the day after today;
@@ -89,34 +90,26 @@ function buildWhichTask(askWhen: When = "tomorrow"): TimeTask {
   };
 }
 
-// Activities B & C — predict tomorrow. "predict": show yesterday + today.
-// "plan": show today only. Options are 3 events not on the timeline; correct is
-// the one that happens tomorrow.
+// Activities B & C — predict tomorrow. "predict": the timeline shows yesterday
+// and today; "plan": it shows today only. The story names all three days, and the
+// options are the same three events, so the child must find the one for tomorrow.
 function buildNextTask(mode: "predict" | "plan"): TimeTask {
-  const shownCount = mode === "predict" ? 2 : 1;
-  const all = pickEvents(shownCount + 3);
-  const shown = all.slice(0, shownCount);
-  const optionEvents = all.slice(shownCount); // 3 distinct, not on the timeline
-  const slots: TimeTask["slots"] =
-    mode === "predict"
-      ? [
-          { when: "yesterday", label: shown[0]!.label, icon: shown[0]!.icon },
-          { when: "today", label: shown[1]!.label, icon: shown[1]!.icon },
-        ]
-      : [{ when: "today", label: shown[0]!.label, icon: shown[0]!.icon }];
-  const answer = optionEvents[0]!; // the tomorrow event
-  const buildItems = optionEvents.map((e, i) => ({ label: e.label, icon: e.icon, when: (i === 0 ? "tomorrow" : "today") as When }));
+  const items = dayItems();
+  const answer = items.find((it) => it.when === "tomorrow")!;
+  const slots: TimeTask["slots"] = items
+    .filter((it) => it.when === "today" || (mode === "predict" && it.when === "yesterday"))
+    .map((it) => ({ when: it.when, label: it.label, icon: it.icon }));
   return {
     kind: "timeSequence",
     scene: "next",
     prompt: mode === "predict" ? "What comes next?" : "Choose what happens tomorrow.",
     speakText: mode === "predict" ? "Yesterday, then today. What comes next, tomorrow?" : "Today is shown. Choose what happens tomorrow.",
     badgeLabel: mode === "predict" ? "What Comes Next?" : "Plan Tomorrow",
+    ...eventsWithStory(items),
     slots,
-    buildItems: shuffle(buildItems),
-    textOptions: shuffle(optionEvents.map((e) => e.label)),
+    textOptions: shuffle(items.map((e) => e.label)),
     correctTextOption: answer.label,
-    feedback: { correct: `Yes — ${answer.label} comes next, tomorrow!`, wrong: "Tomorrow comes after today. Pick the next event." },
+    feedback: { correct: `Yes — ${answer.label} comes next, tomorrow!`, wrong: "Find the line that says tomorrow." },
   };
 }
 
@@ -128,7 +121,7 @@ function buildBuildTask(): TimeTask {
     prompt: "Build the timeline in order.",
     speakText: "Put the events in order. Tap yesterday first, then today, then tomorrow.",
     badgeLabel: "Build the Timeline",
-    buildItems: shuffle(dayItems()),
+    ...eventsWithStory(dayItems()),
     orderedWhen: WHENS,
     feedback: { correct: "Perfect — yesterday, today, then tomorrow!", wrong: "Start with yesterday, then today, then tomorrow." },
   };

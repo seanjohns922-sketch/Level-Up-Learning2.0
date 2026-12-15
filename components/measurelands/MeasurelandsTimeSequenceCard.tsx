@@ -18,13 +18,17 @@ function Shell({
   badge,
   prompt,
   speakText,
+  story,
   children,
 }: {
   badge: string;
   prompt: string;
   speakText?: string;
+  /** The lines that say which day each event is on. */
+  story?: string[];
   children: React.ReactNode;
 }) {
+  const storyText = story?.length ? ` ${story.join(" ")}` : "";
   return (
     <div className="measurelands-shell space-y-4">
       <div
@@ -42,8 +46,17 @@ function Shell({
         </div>
         <div className="flex items-start gap-3">
           <div className="measurelands-prompt-text flex-1 text-2xl font-black leading-tight text-[#2c1c07] sm:text-3xl">{prompt}</div>
-          <ReadAloudBtn text={speakText ?? prompt} size="md" className="shrink-0" />
+          <ReadAloudBtn text={`${speakText ?? prompt}${storyText}`} size="md" className="shrink-0" />
         </div>
+        {story?.length ? (
+          <ul className="mt-3 flex flex-wrap gap-2">
+            {story.map((line) => (
+              <li key={line} className="rounded-full border border-[rgba(167,139,250,0.34)] bg-white/80 px-3 py-1 text-base font-black text-[#5b21b6]">
+                {line}
+              </li>
+            ))}
+          </ul>
+        ) : null}
       </div>
       {children}
     </div>
@@ -190,7 +203,7 @@ function PickScene({ task, onCorrect, onWrong }: { task: TimeTask; onCorrect: ()
 function NextScene({ task, onCorrect, onWrong }: { task: TimeTask; onCorrect: () => void; onWrong: () => void }) {
   const iconByLabel = Object.fromEntries((task.buildItems ?? []).map((it) => [it.label, it.icon]));
   return (
-    <Shell badge={task.badgeLabel ?? "What Comes Next?"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
+    <Shell badge={task.badgeLabel ?? "What Comes Next?"} story={task.story} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
       <div className="mx-auto flex max-w-[480px] flex-wrap items-center justify-center gap-2 rounded-[26px] border border-[rgba(214,184,108,0.4)] bg-[linear-gradient(180deg,rgba(255,252,245,0.98),rgba(252,244,225,0.98))] p-4 shadow-[0_18px_38px_rgba(180,120,20,0.08)]">
         {[...(task.slots ?? [])]
           .sort((a, b) => WHEN_ORDER[a.when] - WHEN_ORDER[b.when])
@@ -269,7 +282,7 @@ function BuildScene({ task, onCorrect, onWrong }: { task: TimeTask; onCorrect: (
   }
 
   return (
-    <Shell badge={task.badgeLabel ?? "Build the Timeline"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
+    <Shell badge={task.badgeLabel ?? "Build the Timeline"} story={task.story} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
       {/* timeline slots filling left -> right */}
       <div className="mx-auto flex max-w-[480px] flex-wrap items-center justify-center gap-2 rounded-[26px] border border-[rgba(214,184,108,0.4)] bg-[linear-gradient(180deg,rgba(255,252,245,0.98),rgba(252,244,225,0.98))] p-4">
         {expected.map((when, i) => {
@@ -307,7 +320,6 @@ function BuildScene({ task, onCorrect, onWrong }: { task: TimeTask; onCorrect: (
                 disabled={locked}
                 className="flex min-h-[88px] flex-col items-center justify-center gap-1 rounded-[22px] border-2 border-[rgba(214,184,108,0.55)] bg-white px-2 py-2 text-center transition hover:-translate-y-0.5"
               >
-                <span className="text-[10px] font-black uppercase tracking-[0.12em] text-[#a98b52]">{WHEN_LABEL[it.when]}</span>
                 <MeasurelandsEventBadge iconKey={it.icon} label={it.label} size="md" />
                 <span className="text-xs font-black leading-tight text-[#2c1c07]">{it.label}</span>
               </button>
@@ -348,7 +360,7 @@ function SortScene({ task, onCorrect, onWrong }: { task: TimeTask; onCorrect: ()
   }
 
   return (
-    <Shell badge={task.badgeLabel ?? "Sort the Events"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
+    <Shell badge={task.badgeLabel ?? "Sort the Events"} story={task.story} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
       {/* columns */}
       <div className="grid grid-cols-3 gap-2">
         {columns.map((col) => {
