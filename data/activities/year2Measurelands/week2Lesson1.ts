@@ -76,20 +76,24 @@ function pickPair(memory: LessonMemory, misleading: boolean): [MassObject, MassO
   return pair;
 }
 
+// The intro pair is a size-vs-mass buster: the heavier object looks smaller.
+// The narration is built from the pool values so it always matches the picture.
 function buildIntroTask(): MassTask {
-  const apple = POOL.find((o) => o.id === "apple") ?? POOL[0]!;
-  const book = POOL.find((o) => o.id === "book") ?? POOL[1]!;
+  const lighter = POOL.find((o) => o.id === "teddy-bear") ?? POOL[0]!;
+  const heavier = POOL.find((o) => o.id === "rock") ?? POOL[1]!;
   return {
     kind: "massMeasure",
     scene: "intro",
     prompt: "Measure mass, don't guess.",
     speakText:
-      "Good measurers don't guess. They measure using the same balance cubes. The apple is three cubes. The book is seven cubes. The book has greater mass because it measures more cubes — even if it doesn't look bigger.",
+      `Good measurers don't guess. They measure using the same balance cubes. The ${lighter.label.toLowerCase()} is ${lighter.cubes} cubes. The ${heavier.label.toLowerCase()} is ${heavier.cubes} cubes. The ${heavier.label.toLowerCase()} has greater mass because it measures more cubes — even though it looks smaller.`,
     badgeLabel: "Meazurex Mission",
-    teachingItems: [
-      { imageSrc: apple.image, label: apple.label, cubes: apple.cubes, caption: `${apple.label} = ${apple.cubes} cubes` },
-      { imageSrc: book.image, label: book.label, cubes: book.cubes, caption: `${book.label} = ${book.cubes} cubes` },
-    ],
+    teachingItems: [lighter, heavier].map((o) => ({
+      imageSrc: o.image,
+      label: o.label,
+      cubes: o.cubes,
+      caption: `${o.label} = ${o.cubes} cubes`,
+    })),
     feedback: { correct: "Let's measure the mass!", wrong: "Let's get ready." },
   };
 }
