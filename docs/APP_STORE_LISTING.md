@@ -1,6 +1,6 @@
 # RELIQ App Store listing (draft)
 
-Draft for App Store Connect, 8 December 2026. Fill it in once the company developer account exists
+Draft for App Store Connect, 8 December 2026, refreshed 16 December (town building, play places, friends). Fill it in once the company developer account exists
 (see `docs/NATIVE_APP_PLAN.md`). Character counts are against Apple's limits.
 
 Rules followed: listed under **Education**, not Kids, so never write "for kids" or "for children"
@@ -90,8 +90,13 @@ subtitle already count for search.
 > • Daily quests and realm quests: finish a lesson to unlock hunts, puzzles and the Fog to banish
 > • Realm badges that evolve from Explorer to Legendary
 > • Collectable RELIQ cards, gems, XP and learning streaks
-> • A treehouse home to build and decorate
-> • Friendly maths battles with classmates, at each student's own level
+> • Friendly maths battles with friends, at each student's own level
+>
+> BUILD YOUR OWN TOWN
+> Everything students earn goes into a world of their own. Paint roads and watch them turn into real streets with footpaths, crossings, street lamps and trees. Place homes, shops, parks and town buildings, then upgrade them. Unlock play places to actually play: mini golf, a water park, a roller coaster, a BMX track, bowling, and a plane to fly.
+>
+> FRIENDS
+> Add friends with a friend code and visit each other's worlds. A friend knocks first, and the owner chooses whether they can look around or help build. There's no chat and no free text, and parents and teachers can switch friends off.
 >
 > FOR PARENTS
 > See which realms and weeks your child is working on and how they're going, all from the parent dashboard. Grown-up areas sit behind a separate parent sign-in.
@@ -105,7 +110,7 @@ subtitle already count for search.
 > Terms of Use: https://reliq.au/terms
 > Privacy Policy: https://reliq.au/privacy
 
-About 2,340 / 4,000. Check every feature claim against the live app before submitting.
+About 2,980 / 4,000. Check every feature claim against the live app before submitting.
 
 ## In-app purchases (auto-renewing subscriptions, one group "RELIQ Home")
 
@@ -128,7 +133,7 @@ are no third-party ads or analytics.
 |---|---|---|---|
 | Contact info: name | Yes (parent/teacher name, child's first name) | Yes | App functionality |
 | Contact info: email address | Yes (parents and teachers) | Yes | App functionality |
-| User content: other | Yes (answers, lesson progress, treehouse builds) | Yes | App functionality |
+| User content: other | Yes (answers, lesson progress, world builds) | Yes | App functionality |
 | Identifiers: user ID | Yes | Yes | App functionality |
 | Purchases: purchase history | Yes (subscription status) | Yes | App functionality |
 | Usage data: product interaction | Yes (lessons, quizzes, quests, XP) | Yes | App functionality, analytics (first-party only) |
@@ -142,7 +147,8 @@ crash or diagnostic data is collected by then.
 Cartoon or fantasy violence: None (battles are quiz contests; the Fog is "banished" with answers).
 Realistic violence, sexual content, profanity, horror, drugs, alcohol, gambling, contests: None.
 Unrestricted web access: No. User-generated content shared with others: No (friends can visit each
-other's treehouse worlds and see builds, but there's no chat, messaging or free text).
+other's worlds and see or help with builds made from RELIQ's own items, but there's no chat, messaging,
+free text or uploaded pictures; friends see only a first name).
 Parental controls: Yes (teachers and parents can switch friends and battles off).
 Expected result: **4+**.
 
@@ -154,7 +160,7 @@ Expected result: **4+**.
 > • Student: [class code] / [username] / [4-digit password]
 > • Parent: [email] / [password]
 >
-> School students can only sign in Monday to Friday, 8am to 4pm in their school's time zone; at other times they need a home subscription. The student demo account above has home access so it works at any time.
+> The student demo account above has home access, so every feature works at any time.
 >
 > Grown-up features (parent dashboard, subscriptions) are behind the separate "Parent or educator" sign-in on the first screen.
 >
@@ -166,15 +172,18 @@ The demo accounts need creating on the live system shortly before submission.
 
 Required: 13-inch iPad (2064 × 2752 portrait or 2752 × 2064 landscape). Apple scales these for smaller
 iPads. Up to 10; the first 3 matter most. Use landscape. Show current models only, no retired village
-homes or Realmies.
+homes or Realmies, and no demo or preview labels.
 
-1. A realm world with an explorer: "Explore six maths realms"
-2. A lesson question with read-aloud: "Lessons at your level"
-3. Realm quests (Banish the Fog or a hunt): "Unlock quests by learning"
-4. Badge wall: "Badges that evolve"
-5. RELIQ cards: "Collect RELIQ cards"
-6. Treehouse: "Build your treehouse"
-7. Friend battle: "Battle a friend"
+First draft captured 16 Dec at 2752 × 2064 from the real app in demo mode (see the review folder Sean was
+given). Captions and frames are still to design; then reshoot from the real hub where marked.
+
+1. Number Nexus world with realm quests: "Explore six maths realms"
+2. A lesson's worked example with read-aloud: "Lessons at your level"
+3. Your town with smart streets: "Build your own town" (reshoot in the real hub; the draft is the preview page)
+4. Measurelands or Starpath world: "Unlock quests by learning"
+5. A play place (mini golf): "Play what you unlock" (reshoot in the real hub)
+6. Gem collection: "Earn gems for real effort"
+7. RELIQS collection: "Collect every RELIQ"
 8. Parent dashboard: "Parents see the progress"
 
 An App Preview video (15–30 s) is optional but worth it later; the intro film footage could be cut down.
