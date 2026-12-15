@@ -3,6 +3,7 @@
  * Run: npx tsx scripts/audit-statistica-level2.ts
  */
 import { getStatisticaLevel2TaskSet, STATISTICA_LEVEL2_LESSON_IDS } from "@/data/activities/statistica/level2";
+import { getStatisticaWeeklyQuizTasks } from "@/data/activities/statistica/weeklyQuizBank";
 import { isPracticeTaskSafe } from "@/lib/task-safety";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
 
@@ -142,6 +143,26 @@ for (const lessonId of STATISTICA_LEVEL2_LESSON_IDS) {
     check(new Set(sigs).size >= 5, `${lessonId} activity ${slot + 1}: needs >=5 variants across 12 calls`);
   });
 }
+
+// Weekly quizzes (Weeks 1-5): real survey categories, no repeated question,
+// answers checked like lesson tasks, and the right option not always in one place.
+const quizSignatures = new Set<string>();
+const answerPositions = new Set<number>();
+for (let week = 1; week <= 5; week += 1) {
+  const quiz = getStatisticaWeeklyQuizTasks(2, week) ?? [];
+  check(quiz.length === 15, `Level 2 Week ${week} quiz needs 15 questions, found ${quiz.length}`);
+  for (const task of quiz) {
+    auditTask(`quiz w${week}`, task);
+    const shown = task as { prompt: string; categories?: Array<{ label: string; count?: number }>; rows?: Array<{ label: string; count: number }>; options?: Array<{ id: string }>; correctOptionIds?: string[] };
+    const labels = (shown.categories ?? shown.rows ?? []).map((c) => c.label);
+    check(labels.every((label) => !/^\w+ [A-D]$/.test(label)), `quiz w${week}: "${shown.prompt}" uses placeholder categories (${labels.join(", ")})`);
+    const signature = JSON.stringify([task.kind, shown.prompt, (shown.categories ?? shown.rows ?? []).map((c) => `${c.label}:${c.count ?? ""}`)]);
+    check(!quizSignatures.has(signature), `quiz w${week}: "${shown.prompt}" repeats an earlier question`);
+    quizSignatures.add(signature);
+    if (shown.options && shown.options.length > 2 && shown.correctOptionIds?.length === 1) answerPositions.add(shown.options.findIndex((o) => o.id === shown.correctOptionIds![0]));
+  }
+}
+check(answerPositions.size >= 3, `Level 2 quiz answers must not sit in the same option position (positions used: ${[...answerPositions].join(", ")})`);
 
 check(STATISTICA_LEVEL2_LESSON_IDS.length === 18, `Level 2 should have 18 lessons (6 weeks), found ${STATISTICA_LEVEL2_LESSON_IDS.length}`);
 check(sawColumns, "Level 2 must use column graphs somewhere");
