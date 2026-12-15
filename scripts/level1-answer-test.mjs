@@ -31,6 +31,8 @@ function check(t, where) {
   }
   if (t.kind === 'ppw' && t.mode !== 'build') assert(Number(answer) > 0, where);
   if (t.kind === 'addDots') assert(t.a > 0 && t.b > 0, `${where}: 0 + 0 style question`);
+  // The feedback names the button the child should have pressed.
+  if (t.kind === 'storyOpChoice') assert(['Add', 'Subtract'].includes(answer), `${where}: story answer "${answer}" is not a button label`);
   if (t.kind === 'capacityMeasure' && t.scene === 'count') assert(t.container.label !== 'Cup', where);
   checked += 1;
 }

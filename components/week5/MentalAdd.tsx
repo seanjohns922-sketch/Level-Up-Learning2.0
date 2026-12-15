@@ -33,7 +33,7 @@ export default function MentalAdd({
     highlightIndex?: number;
   }) {
     return (
-      <div className="grid grid-cols-3 gap-2 justify-items-center">
+      <div className="mx-auto grid w-fit grid-cols-3 gap-2 justify-items-center">
         {Array.from({ length: count }).map((_, i) => (
           <span
             key={i}

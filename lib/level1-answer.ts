@@ -61,7 +61,7 @@ export function level1Answer(task: PracticeTask): string | null {
       return String(t.mode === "missingWhole" ? t.whole : t.missing === "a" ? t.a : t.b);
     case "subtractTakeAway": case "subtractMoveToTaken": case "subtractBar": return String(t.total - t.remove);
     case "subtractMissingPart": return String(t.total - t.part);
-    case "storyOpChoice": return t.answer === "add" ? "Add" : "Take away";
+    case "storyOpChoice": return t.answer === "add" ? "Add" : "Subtract";
     case "missingOperation": return t.answer === "+" ? "Plus" : "Minus";
     case "storySolve": return /\$/.test(t.story) ? `$${t.answer}` : String(t.answer);
     case "moneyMakeAmount": return `Coins and notes that make $${t.target}`;
