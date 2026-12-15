@@ -1,4 +1,4 @@
-// Smart streets (MOCKUP, city/smart-streets branch): the tidy town a learner gets from the road squares
+// Smart streets: the tidy town a learner gets from the road squares
 // they paint. Roads stay ordinary "road" ground tiles, so nothing new is saved; everything else here
 // (rounded corners, footpaths, kerbs, crossings, cul-de-sacs, lamps, street trees, empty lots, where a
 // building snaps to face the street) is worked out from those tiles every time. Pure, so it can be tested.

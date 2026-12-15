@@ -1,5 +1,5 @@
 "use client";
-// Smart streets (MOCKUP): draws the tidy town worked out in lib/world3d/smart-streets.ts. Each layer
+// Smart streets: draws the tidy town worked out in lib/world3d/smart-streets.ts. Each layer
 // (road, kerb, footpath, verge, lines, crossings) is one mesh cut from the distance field, so a whole
 // town of roads is a few draw calls whatever its size. Lamps and fences reuse the everyday keepers;
 // street trees are smaller cousins of the hub's own gums. Units are world metres.

@@ -1,4 +1,4 @@
-// Smart streets (review): when building finishes, new road squares get lamps and street trees as real
+// Smart streets: when building finishes, new road squares get lamps and street trees as real
 // placed items, so kids can move, turn, upgrade or remove them like anything else. Each road square is
 // planted once (the tile is marked `dressed`), so a lamp a kid removes never comes back.
 import type { EconomyItem } from "@/lib/economy";

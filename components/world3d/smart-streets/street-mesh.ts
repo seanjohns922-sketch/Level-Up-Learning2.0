@@ -1,4 +1,4 @@
-// Meshes cut from the smart-streets distance field (MOCKUP). A "band" is every point whose field value
+// Meshes cut from the smart-streets distance field. A "band" is every point whose field value
 // lies between two limits, triangulated by clipping each field square against those limits with
 // linear interpolation (neighbouring squares share their cut points, so there are no cracks). Whole
 // squares inside the band are merged into row strips, so a long straight road is a handful of quads.

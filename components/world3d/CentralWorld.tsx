@@ -1451,9 +1451,9 @@ export default function CentralWorld() {
   // so moving one of several identical scenery items leaves the others intact.
   const heldPlacementId = buildPlacement?.placementId ?? null;
   const placementsWithoutBuildItem = useMemo(() => heldPlacementId ? placedCustomisations.filter((placement) => placement.placementId !== heldPlacementId) : placedCustomisations, [placedCustomisations, heldPlacementId]);
-  // ?streets=smart (for review): painted roads drawn as streets with kerbs, footpaths, lamps and trees.
+  // Smart streets: painted roads drawn as streets with kerbs, footpaths, lamps and trees (today's hub only).
   // Kids build on plain road squares; the streets are worked out (and grow in) once they finish building.
-  const smartStreets = searchParams.get("streets") === "smart";
+  const smartStreets = hubV2;
   const streets = useHubSmartStreets({ enabled: smartStreets && (tidying || (!editorOpen && !walkBuild)), tiles: groundTiles, placements: placementsWithoutBuildItem, itemsById, night: hubV2 && night, quality });
   // Buildings face the nearest path, road or footpath, and stop at its edge.
   const pathSquares = useMemo(() => pathCells(streets ? [...groundTiles, ...streets.cover] : groundTiles), [groundTiles, streets]);

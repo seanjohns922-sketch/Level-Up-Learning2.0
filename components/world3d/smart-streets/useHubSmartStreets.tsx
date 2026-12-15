@@ -1,6 +1,6 @@
 "use client";
-// Smart streets in the real hub (MOCKUP, opt-in with ?streets=smart): the learner's own painted road
-// squares drawn as rounded streets with footpaths, lamps and street trees. Nothing saved changes. While
+// Smart streets in the hub: the learner's own painted road squares drawn as rounded streets with
+// footpaths, lamps and street trees. Nothing saved changes. While
 // building, roads stay plain squares; the layout is worked out a moment after building finishes.
 import { useEffect, useMemo, useState } from "react";
 import type { EconomyItem } from "@/lib/economy";
