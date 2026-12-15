@@ -98,7 +98,10 @@ const worldSources = fs.readdirSync(path.join(root, "components/world3d"))
 assert.doesNotMatch(worldSources, /3dProgress|worldCompleted|worldLesson|worldXP/, "No duplicate 3D learning store");
 assert.match(read("components/world3d/CentralWorld3DEntry.tsx"), /restoreCanonicalWorldState/, "Central World blocks on canonical restore");
 assert.match(read("components/world3d/TowerRealmChamber3DEntry.tsx"), /restoreCanonicalWorldState/, "Tower blocks on canonical restore");
-assert.match(read("lib/world3d/access.ts"), /NEXT_PUBLIC_ENABLE_REALM_3D[\s\S]*isDemoPreviewMode/, "Global kill switch precedes preview access");
+// The 2D worlds are retired (860bcffa): no flag or preview rule can hide 3D, only a device that can't draw it.
+const access = read("lib/world3d/access.ts");
+assert.doesNotMatch(access, /NEXT_PUBLIC_ENABLE_REALM_3D|isDemoPreviewMode/, "No switch can hide the only student world");
+assert.match(access, /getContext\("webgl2"\)[\s\S]*webgl-unavailable/, "Only a device without WebGL is kept out of 3D");
 assert.doesNotMatch(read("lib/world3d/access.ts"), /isLocalOverrideEnabled|local-override/, "Production local access bypass removed");
 assert.match(read("app/results/page.tsx"), /getWorld3DReturnPathForPosttest/, "Post-test results preserve the 3D return path");
 for (const file of worldFiles) {

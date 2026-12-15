@@ -7,7 +7,7 @@ const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf
 const load = (path) => import(new URL(`../${path}`, import.meta.url).href);
 const { CITY_LIFE_STYLES, PREMIUM_HOME_SPECS, PREMIUM_HOME_SHOP_ITEMS, PREMIUM_HOME_UPGRADE_ITEMS, premiumHomeItemKey, premiumHomeUpgradeKey, premiumHomeLevel } = await load("lib/world3d/premium-homes.ts");
 const { CENTRAL_WORLD_SHOP_ROWS } = await load("lib/world3d/central-world-customisation-catalog.ts");
-const { centralWorldCategory, MARKETPLACE_CATEGORIES } = await load("lib/marketplace-categories.ts");
+const { centralWorldCategory, isPlaceableWorldItem, MARKETPLACE_CATEGORIES } = await load("lib/marketplace-categories.ts");
 const { itemSize } = await load("lib/world3d/walk-build.ts");
 const { itemGroundSize } = await load("lib/world3d/central-world-layout.ts");
 
@@ -48,5 +48,7 @@ assert.ok(migration.includes("on conflict (item_key) do nothing") && !/create\s+
 // Drawn by the premium renderer at the learner's level, and the hub lists them in My items.
 const models = read("components/world3d/premium-homes/PremiumHomeModels.tsx");
 assert.ok(models.includes("...CITY_LIFE_LEVEL_MODELS") && models.includes("CITY_LIFE_MODELS"), "City Life models are registered");
-assert.ok(/"city_life"[^\]]*\]\.includes\(/.test(read("components/world3d/CentralWorld.tsx")), "owned City Life items appear in My items");
+const unlocks = PREMIUM_HOME_SHOP_ITEMS.filter((row) => CITY_LIFE_STYLES.includes(row.metadata.premiumHome));
+assert.ok(unlocks.length === CITY_LIFE_STYLES.length && unlocks.every(isPlaceableWorldItem), "owned City Life items are placeable");
+assert.ok(read("components/world3d/CentralWorld.tsx").includes("isPlaceableWorldItem(item)"), "owned City Life items appear in My items");
 console.log(`PASS City Life: ${CITY_LIFE_STYLES.length} places x 4 levels, ${rows.length} shop rows match the migration, City Life tab, placing camera by size and renderer wiring in place`);

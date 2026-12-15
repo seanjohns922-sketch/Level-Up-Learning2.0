@@ -7,7 +7,7 @@ const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf
 const load = (path) => import(new URL(`../${path}`, import.meta.url).href);
 const { MAIN_STREET_STYLES, PREMIUM_HOME_SPECS, PREMIUM_HOME_SHOP_ITEMS, PREMIUM_HOME_UPGRADE_ITEMS, premiumHomeItemKey, premiumHomeUpgradeKey, premiumHomeLevel } = await load("lib/world3d/premium-homes.ts");
 const { CENTRAL_WORLD_SHOP_ROWS } = await load("lib/world3d/central-world-customisation-catalog.ts");
-const { centralWorldCategory, MARKETPLACE_CATEGORIES } = await load("lib/marketplace-categories.ts");
+const { centralWorldCategory, isPlaceableWorldItem, MARKETPLACE_CATEGORIES } = await load("lib/marketplace-categories.ts");
 const { itemSize } = await load("lib/world3d/walk-build.ts");
 const { itemGroundSize } = await load("lib/world3d/central-world-layout.ts");
 
@@ -47,5 +47,7 @@ assert.ok(migration.includes("on conflict (item_key) do nothing") && !/create\s+
 // Drawn by the premium renderer at the learner's level, and the hub lists them in My items.
 const models = read("components/world3d/premium-homes/PremiumHomeModels.tsx");
 assert.ok(models.includes("...MAIN_STREET_LEVEL_MODELS") && models.includes("MAIN_STREET_MODELS"), "Main Street models are registered");
-assert.ok(/"main_street"[^\]]*\]\.includes\(/.test(read("components/world3d/CentralWorld.tsx")), "owned Main Street buildings appear in My items");
+const unlocks = PREMIUM_HOME_SHOP_ITEMS.filter((row) => MAIN_STREET_STYLES.includes(row.metadata.premiumHome));
+assert.ok(unlocks.length === MAIN_STREET_STYLES.length && unlocks.every(isPlaceableWorldItem), "owned Main Street buildings are placeable");
+assert.ok(read("components/world3d/CentralWorld.tsx").includes("isPlaceableWorldItem(item)"), "owned Main Street buildings appear in My items");
 console.log(`PASS Main Street: ${MAIN_STREET_STYLES.length} buildings x 4 levels, ${rows.length} shop rows match the migration, Main Street tab, big-item placing and renderer wiring in place`);
