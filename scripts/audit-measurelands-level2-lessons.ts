@@ -68,6 +68,10 @@ for (let run = 0; run < RUNS; run += 1) {
         const where = `${lessonId} ${task.kind}:${task.scene} "${task.prompt}"`;
         assert.doesNotMatch(`${task.prompt} ${task.speakText ?? ""}`, /NaN|undefined|null/, `${where} shows a broken value.`);
 
+        if (task.kind === "analogClock" && task.scene === "chooseClock") {
+          const labels = (task.options ?? []).map((option) => (typeof option === "object" ? option.label : String(option)));
+          assert(labels.every((label) => !/o'clock|past|quarter/i.test(label)), `${where} prints the times under the clocks.`);
+        }
         if (task.kind === "toolChoice" && task.scene === "whyBad") {
           // A sensible informal tool (cubes for an eraser, footsteps for a room)
           // must never be called bad, so the reason is always too small or too big.

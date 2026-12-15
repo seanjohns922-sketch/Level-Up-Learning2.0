@@ -129,9 +129,11 @@ export function buildChooseClockTask({
     prompt,
     speakText: speakText ?? prompt,
     badgeLabel,
+    // The card prints each option's label under its clock, so the label names
+    // the clock, not its time: a time label would answer the question.
     options: clocks.map((clock, index) => ({
       id: index === correctIndex ? "correct" : `clock-${index + 1}`,
-      label: timeLabel(clock.hour, clock.minute),
+      label: `Clock ${String.fromCharCode(65 + index)}`,
       hour: normalizeHour(clock.hour),
       minute: clock.minute,
     })),
