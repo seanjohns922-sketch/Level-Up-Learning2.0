@@ -75,6 +75,8 @@ for (const week of YEAR1_PROGRAM) {
     if (!week.curriculum.includes("ALL")) {
       assert(lesson.curriculum.every((code) => week.curriculum.includes(code)), `Week ${week.week} Lesson ${lesson.lesson} is outside its week curriculum.`);
     }
+    // The focus is shown and read to six-year-olds as "I am learning to ...".
+    assert(lesson.focus.split(" ").length <= 12 && !/\b(rather than|preserving|construct|stated|partial)\b/i.test(lesson.focus), `Week ${week.week} Lesson ${lesson.lesson} focus is not child-friendly: "${lesson.focus}"`);
     // Titles are read to children as "I am learning to ..."; a title must not stop mid-phrase.
     assert(!/\b(to|of|with|and|real-life)$/i.test(lesson.title.trim()), `Week ${week.week} Lesson ${lesson.lesson} title stops mid-phrase: "${lesson.title}"`);
     curriculumChecks += 1;
