@@ -34,6 +34,7 @@ import {
   totalsFor,
   weeklyTrend,
 } from "@/lib/admin/home-insights";
+import { reminderEmail, reminderMailto } from "@/lib/admin/reminder-email";
 import { loadPlatformHomeInsights } from "@/lib/platform-admin-server";
 
 /**
@@ -79,6 +80,13 @@ function FamilyName({ family }: { family: HomeFamilyInsight }) {
       <p className="text-xs text-[#5A5E63]">{parent.email ?? "No email"}</p>
     </>
   );
+}
+
+/** Opens a ready-written reminder in the admin's own mail app; nothing is sent until they press send. */
+function ReminderLink({ family }: { family: HomeFamilyInsight }) {
+  const email = reminderEmail(family);
+  if (!email) return <span className="text-xs text-[#858585]">No email</span>;
+  return <a className={adminButton("secondary", "sm")} href={reminderMailto(email)} title={email.subject}>Email reminder</a>;
 }
 
 export default async function PlatformHomeUsersInsightsPage({ searchParams }: { searchParams: Promise<{ view?: string; sort?: string }> }) {
@@ -264,7 +272,10 @@ export default async function PlatformHomeUsersInsightsPage({ searchParams }: { 
               <td className={ADMIN_TD}><span className="flex flex-wrap items-center gap-2"><Chip tone={STATUS_TONE[family.status]}>{STATUS_LABEL[family.status]}</Chip><span className="text-xs text-[#5A5E63]">{family.attentionReason}</span></span></td>
               <td className={`${ADMIN_TD} text-xs text-[#5A5E63]`}>{formatShortDay(family.lastSeenAt, "Never")}</td>
               <td className={`${ADMIN_TD} text-right`}>
-                <Link className="text-xs font-black text-[#3D6600] hover:underline" href={family.children[0] ? `/admin/users/students/${family.children[0].studentId}` : `/admin/users/adults/${family.parents[0]?.userId}`}>Open</Link>
+                <span className="inline-flex items-center gap-4">
+                  <ReminderLink family={family} />
+                  <Link className="text-xs font-black text-[#3D6600] hover:underline" href={family.children[0] ? `/admin/users/students/${family.children[0].studentId}` : `/admin/users/adults/${family.parents[0]?.userId}`}>Open</Link>
+                </span>
               </td>
             </tr>
           ))}
@@ -323,7 +334,10 @@ export default async function PlatformHomeUsersInsightsPage({ searchParams }: { 
                 </td>
                 <td className={`${ADMIN_TD} align-top whitespace-nowrap tabular-nums`}>{family.month.lessons} · {family.month.quizzes}</td>
                 <td className={`${ADMIN_TD} align-top whitespace-nowrap tabular-nums`}>{family.bestStreak ? `${family.bestStreak} days` : "—"}</td>
-                <td className={`${ADMIN_TD} align-top text-xs text-[#5A5E63]`}>{formatShortDay(family.lastSeenAt, "Never")}</td>
+                <td className={`${ADMIN_TD} align-top text-xs text-[#5A5E63]`}>
+                  {formatShortDay(family.lastSeenAt, "Never")}
+                  {family.needsAttention ? <div className="mt-2"><ReminderLink family={family} /></div> : null}
+                </td>
               </tr>
             );
           })}

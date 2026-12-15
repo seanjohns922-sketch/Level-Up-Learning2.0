@@ -408,9 +408,6 @@ export type PlatformStudentControls = {
   archivedAt: string | null;
   schoolManaged: boolean;
   username: string | null;
-  battlesEnabled: boolean;
-  friendsEnabled: boolean;
-  friendBuildingEnabled: boolean;
   levelsPending: boolean;
   openSignIns: number;
   signInLockedUntil: string | null;

@@ -59,9 +59,6 @@ export default function StudentControls({ studentId, initial }: { studentId: str
   const [homeStatus, setHomeStatus] = useState(home?.status ?? "active");
   const [billing, setBilling] = useState(home?.billingStatus ?? "free");
   const [endsOn, setEndsOn] = useState(toDateInput(home?.endsAt ?? null));
-  const [battles, setBattles] = useState(controls.battlesEnabled);
-  const [friends, setFriends] = useState(controls.friendsEnabled);
-  const [building, setBuilding] = useState(controls.friendBuildingEnabled);
   const [newPin, setNewPin] = useState("");
   const [weeks, setWeeks] = useState<Record<string, string>>({});
   const [levels, setLevels] = useState<Record<string, string>>({});
@@ -110,19 +107,6 @@ export default function StudentControls({ studentId, initial }: { studentId: str
             <button type="button" disabled={!ready} className={adminButton("primary", "sm")}
               onClick={() => run("setHomeAccess", { status: homeStatus, billingStatus: billing, endsAt: endOfDay(endsOn) }, "Home access saved.")}>Save home access</button>
           </div>
-        </Section>
-
-        <Section title="Battles and friends">
-          <div className="flex flex-wrap gap-x-6 gap-y-2 text-sm">
-            {([["Battles", battles, setBattles], ["Friends", friends, setFriends], ["Friends can build", building, setBuilding]] as const).map(([label, value, set]) => (
-              <label key={label} className="inline-flex items-center gap-2 font-bold">
-                <input type="checkbox" className="h-4 w-4 accent-[#3D7A00]" checked={value} onChange={(event) => set(event.target.checked)} />{label}
-              </label>
-            ))}
-          </div>
-          <p className={ADMIN_HINT}>One switch per child, shared with teachers and parents: the latest change wins.{controls.schoolManaged ? " A school class can also turn friends off for the whole class." : ""}</p>
-          <button type="button" disabled={!ready} className={`mt-3 ${adminButton("primary", "sm")}`}
-            onClick={() => run("setStudentSwitches", { battles, friends, friendBuilding: building }, "Switches saved.")}>Save switches</button>
         </Section>
 
         <Section title="Sign-in">

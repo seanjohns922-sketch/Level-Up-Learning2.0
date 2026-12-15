@@ -14,13 +14,13 @@
 --    ever had home access, the home parent accounts (including parents who never added a child) and
 --    waiting-list counts. The admin page aggregates them (lib/admin/home-insights.ts).
 --    get_platform_admin_student_insights returns one student's last 28 days, activity timeline and the
---    current state of every switch the admin can change.
+--    current state of every support control.
 --
--- 3. Controls. Six owner-only commands, each writing platform_admin_audit_log with before and after
---    state and a required reason: home access (status, billing label, end date), battle and friend
---    switches, sign-in reset (sign out everywhere, clear a login lock-out, optional new 4-digit code),
+-- 3. Controls. Five owner-only support commands, each writing platform_admin_audit_log with before and
+--    after state and a required reason: home access (status, billing label, end date), sign-in reset (sign out everywhere, clear a login lock-out, optional new 4-digit code),
 --    archive / restore, starting level (only before learning starts in that realm, as for parents and
---    teachers), and current week (pointer only; learning records are never changed).
+--    teachers), and current week (pointer only; learning records are never changed). Battle and friend
+--    switches are deliberately left to parents and teachers.
 --
 -- 4. Search. search_platform_admin_users now finds home parents who signed up but never added a child.
 --
@@ -30,7 +30,7 @@
 --   is granted to authenticated only and refuses anyone who is not the platform owner. The two helpers
 --   are not granted.
 -- Data: none changed. Safe to run more than once.
--- Rollback: drop the eleven new functions below and table public.student_usage_sessions, and re-run
+-- Rollback: drop the ten new functions below and table public.student_usage_sessions, and re-run
 --   search_platform_admin_users from 20260811170000_platform_admin_pa3_operations_growth.sql. Nothing else
 --   depends on them; the app treats a missing heartbeat function as "not tracked" and keeps working.
 
@@ -167,9 +167,6 @@ as $$
     'archivedAt', s.archived_at,
     'schoolManaged', s.school_id is not null,
     'username', s.username,
-    'battlesEnabled', s.battles_enabled,
-    'friendsEnabled', s.friends_enabled,
-    'friendBuildingEnabled', s.friend_building_enabled,
     'levelsPending', s.home_levels_pending,
     'openSignIns', (
       select count(*) from public.student_access_sessions session
@@ -565,45 +562,6 @@ begin
 end;
 $$;
 
-/** Battle and friend switches. A null leaves that switch as it is. Latest change wins, as for teachers and parents. */
-create or replace function public.platform_owner_set_student_switches(
-  p_student_id uuid,
-  p_battles boolean,
-  p_friends boolean,
-  p_friend_building boolean,
-  p_reason text
-)
-returns jsonb
-language plpgsql
-volatile
-security definer
-set search_path = public
-as $$
-declare
-  v_reason text := public.platform_owner_change_reason(p_reason);
-  v_before jsonb := public.platform_admin_student_controls(p_student_id);
-  v_after jsonb;
-begin
-  if v_before is null then
-    raise exception 'Student not found';
-  end if;
-  if p_battles is null and p_friends is null and p_friend_building is null then
-    raise exception 'Nothing to change';
-  end if;
-  update public.students
-  set battles_enabled = coalesce(p_battles, battles_enabled),
-      friends_enabled = coalesce(p_friends, friends_enabled),
-      friend_building_enabled = coalesce(p_friend_building, friend_building_enabled)
-  where id = p_student_id;
-  v_after := public.platform_admin_student_controls(p_student_id);
-  perform public.write_platform_admin_audit('student_switches_set', 'student', p_student_id::text,
-    jsonb_build_object('battles', v_before->'battlesEnabled', 'friends', v_before->'friendsEnabled', 'building', v_before->'friendBuildingEnabled'),
-    jsonb_build_object('battles', v_after->'battlesEnabled', 'friends', v_after->'friendsEnabled', 'building', v_after->'friendBuildingEnabled'),
-    v_reason);
-  return v_after;
-end;
-$$;
-
 /** Signs the student out everywhere and clears a login lock-out; with a new 4-digit code, replaces it too. */
 create or replace function public.platform_owner_reset_student_sign_in(
   p_student_id uuid,
@@ -916,7 +874,6 @@ begin
     'get_platform_admin_home_insights(integer)',
     'get_platform_admin_student_insights(uuid)',
     'platform_owner_set_home_access(uuid,text,text,timestamptz,text)',
-    'platform_owner_set_student_switches(uuid,boolean,boolean,boolean,text)',
     'platform_owner_reset_student_sign_in(uuid,text,text)',
     'platform_owner_set_student_archived(uuid,boolean,text)',
     'platform_owner_set_starting_level(uuid,text,text,text)',

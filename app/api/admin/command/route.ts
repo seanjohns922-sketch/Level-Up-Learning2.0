@@ -8,7 +8,6 @@ function baseUrl(request: Request) { return new URL(request.url).origin; }
 /** Blank means "not set" (null), unlike number() which treats blank as 0. */
 function optionalNumber(value: unknown) { if (value === null || value === undefined || String(value).trim() === "") return null; const parsed = Number(value); return Number.isFinite(parsed) ? parsed : null; }
 
-function optionalBoolean(value: unknown) { return typeof value === "boolean" ? value : null; }
 
 /**
  * Student controls: each maps to one owner-only database command that checks the owner, needs a reason
@@ -17,9 +16,6 @@ function optionalBoolean(value: unknown) { return typeof value === "boolean" ? v
 const STUDENT_COMMANDS: Record<string, (payload: Record<string, unknown>) => [string, Record<string, unknown>]> = {
   setHomeAccess: (payload) => ["platform_owner_set_home_access", {
     p_status: text(payload.status), p_billing_status: text(payload.billingStatus), p_ends_at: text(payload.endsAt) || null,
-  }],
-  setStudentSwitches: (payload) => ["platform_owner_set_student_switches", {
-    p_battles: optionalBoolean(payload.battles), p_friends: optionalBoolean(payload.friends), p_friend_building: optionalBoolean(payload.friendBuilding),
   }],
   resetStudentSignIn: (payload) => ["platform_owner_reset_student_sign_in", { p_new_pin: text(payload.newPin) || null }],
   setStudentArchived: (payload) => ["platform_owner_set_student_archived", { p_archived: payload.archived === true }],

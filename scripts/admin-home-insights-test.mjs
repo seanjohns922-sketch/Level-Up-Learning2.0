@@ -12,6 +12,7 @@ import {
   groupByParents, signupFunnel, totalsFor, weekStart, weeklyTrend,
 } from "../lib/admin/home-insights.ts";
 import { countedSeconds, deviceClass, usageAreaForPath } from "../lib/usage-heartbeat.ts";
+import { namesList, reminderEmail, reminderMailto } from "../lib/admin/reminder-email.ts";
 
 const MIGRATION = "supabase/migrations/20261216120000_admin_home_insights_and_controls.sql";
 const migration = readFileSync(MIGRATION, "utf8");
@@ -94,6 +95,16 @@ assert.equal(childStatus({ firstLearningAt: null, lastSeenAt: "2026-12-15T01:00:
   const attention = familiesNeedingAttention(families);
   assert.deepEqual(attention.map((family) => family.status), ["quiet", "not_started", "not_started"], "quiet first; a parent who joined yesterday is not chased yet");
   assert.ok(!attention.some((family) => family.parents[0]?.userId === "p4"));
+  // Reminder emails: only for families that need attention, written for why they need it.
+  assert.equal(reminderEmail(p1), null, "an active family gets no reminder");
+  const quiet = reminderEmail(attention[0]);
+  assert.ok(quiet.subject.startsWith("We've missed") && quiet.body.includes("10 days"), "a quiet family is told how long it has been");
+  assert.match(reminderEmail(p3).body, /confirming their starting levels/);
+  const noChild = reminderEmail(attention.find((family) => family.children.length === 0));
+  assert.match(noChild.body, /haven't added your child yet/);
+  assert.equal(namesList(["Max", "Isla", "Noah"]), "Max, Isla and Noah");
+  const link = reminderMailto({ to: ["a@example.invalid"], subject: "Hi & bye", body: "Line 1\nLine 2" });
+  assert.equal(link, "mailto:a%40example.invalid?subject=Hi%20%26%20bye&body=Line%201%0ALine%202");
   const funnel = signupFunnel(families, TODAY);
   assert.deepEqual(funnel.map((step) => step.count), [5, 3, 2, 2, 1]);
   const trend = weeklyTrend(snapshot.children, TODAY, 6);
@@ -143,8 +154,9 @@ const body = (name) => {
 for (const name of ["get_platform_admin_home_insights", "get_platform_admin_student_insights"]) {
   assert.match(body(name), /if not public\.is_platform_owner\(\) then\s+raise exception 'Platform owner access required' using errcode = '42501'/, `${name} refuses non-owners`);
 }
-const COMMANDS = ["platform_owner_set_home_access", "platform_owner_set_student_switches", "platform_owner_reset_student_sign_in",
+const COMMANDS = ["platform_owner_set_home_access", "platform_owner_reset_student_sign_in",
   "platform_owner_set_student_archived", "platform_owner_set_starting_level", "platform_owner_set_current_week"];
+assert.ok(!migration.includes("platform_owner_set_student_switches"), "battle and friend switches stay with parents and teachers");
 for (const name of COMMANDS) {
   assert.ok(body(name).includes("public.platform_owner_change_reason(p_reason)"), `${name} checks the owner and needs a reason`);
   assert.ok(body(name).includes("public.write_platform_admin_audit("), `${name} writes the audit log`);
@@ -224,7 +236,7 @@ select pg_temp.ok(not has_table_privilege('anon', 'public.student_usage_sessions
 select pg_temp.as_user('7e570000-0000-4000-a000-000000000002');
 select pg_temp.ok(pg_temp.refused('select public.get_platform_admin_home_insights(84)'), 'a parent cannot read insights');
 select pg_temp.ok(pg_temp.refused('select public.get_platform_admin_student_insights(''7e570000-0000-4000-b000-000000000001'')'), 'a parent cannot read student insights');
-select pg_temp.ok(pg_temp.refused('select public.platform_owner_set_student_switches(''7e570000-0000-4000-b000-000000000001'', false, null, null, ''x'')'), 'a parent cannot use admin switches');
+select pg_temp.ok(pg_temp.refused('select public.platform_owner_set_home_access(''7e570000-0000-4000-b000-000000000001'', ''active'', ''free'', null, ''x'')'), 'a parent cannot change home access via admin');
 select pg_temp.ok(pg_temp.refused('select public.platform_owner_reset_student_sign_in(''7e570000-0000-4000-b000-000000000001'', ''2222'', ''x'')'), 'a parent cannot reset via admin');
 select set_config('role', 'postgres', true);
 
@@ -255,8 +267,7 @@ select pg_temp.ok((select jsonb_path_exists(public.get_platform_admin_home_insig
 select pg_temp.ok((select (public.get_platform_admin_student_insights('7e570000-0000-4000-b000-000000000001')->'controls'->>'signInLockedUntil') is not null), 'the lock-out shows');
 
 -- Controls need a reason, change only what they say, and are audited.
-select pg_temp.ok(pg_temp.fails('select public.platform_owner_set_student_switches(''7e570000-0000-4000-b000-000000000001'', false, null, null, ''  '')'), 'a blank reason is refused');
-select public.platform_owner_set_student_switches('7e570000-0000-4000-b000-000000000001', false, null, null, 'Parent asked');
+select pg_temp.ok(pg_temp.fails('select public.platform_owner_set_home_access(''7e570000-0000-4000-b000-000000000001'', ''active'', ''trial'', null, ''  '')'), 'a blank reason is refused');
 select public.platform_owner_set_home_access('7e570000-0000-4000-b000-000000000001', 'active', 'trial', now() + interval '14 days', 'Trial extension');
 select public.platform_owner_reset_student_sign_in('7e570000-0000-4000-b000-000000000001', '4321', 'Locked out');
 select pg_temp.ok(pg_temp.fails('select public.platform_owner_set_current_week(''7e570000-0000-4000-b000-000000000001'', ''number'', 13, ''x'')'), 'a week past the end is refused');
@@ -264,13 +275,13 @@ select public.platform_owner_set_current_week('7e570000-0000-4000-b000-000000000
 select public.platform_owner_set_starting_level('7e570000-0000-4000-b000-000000000001', 'measurement', 'Year 2', 'Parent says Year 2');
 select public.platform_owner_set_student_archived('7e570000-0000-4000-b000-000000000001', true, 'Family left');
 select set_config('role', 'postgres', true);
-select pg_temp.ok((select not battles_enabled and friends_enabled and archived_at is not null and pin = '4321' from public.students where id = '7e570000-0000-4000-b000-000000000001'), 'switches, code and archive applied');
+select pg_temp.ok((select battles_enabled and friends_enabled and archived_at is not null and pin = '4321' from public.students where id = '7e570000-0000-4000-b000-000000000001'), 'code and archive applied; parent switches untouched');
 select pg_temp.ok((select billing_status = 'trial' and ends_at > now() + interval '13 days' from public.student_access_entitlements where student_id = '7e570000-0000-4000-b000-000000000001' and access_source = 'home'), 'home access extended');
 select pg_temp.ok(not exists (select 1 from public.student_access_sessions where student_id = '7e570000-0000-4000-b000-000000000001' and revoked_at is null), 'signed out everywhere');
 select pg_temp.ok(not exists (select 1 from public.student_login_throttles where login_key = 'home:testylearner'), 'lock-out cleared');
 select pg_temp.ok((select current_week = 5 from public.student_realm_progress where student_id = '7e570000-0000-4000-b000-000000000001' and realm_id = 'number' and is_current), 'week moved');
 select pg_temp.ok((select working_level = 'Year 2' from public.student_realm_progress where student_id = '7e570000-0000-4000-b000-000000000001' and realm_id = 'measurement' and is_current), 'starting level set');
-select pg_temp.ok((select count(*) = 6 from public.platform_admin_audit_log where entity_id = '7e570000-0000-4000-b000-000000000001' and reason is not null and actor_user_id = '7e570000-0000-4000-a000-000000000001'), 'six audited changes');
+select pg_temp.ok((select count(*) = 5 from public.platform_admin_audit_log where entity_id = '7e570000-0000-4000-b000-000000000001' and reason is not null and actor_user_id = '7e570000-0000-4000-a000-000000000001'), 'five audited changes');
 select pg_temp.ok(not exists (select 1 from public.platform_admin_audit_log where entity_id = '7e570000-0000-4000-b000-000000000001' and (before_state::text like '%4321%' or after_state::text like '%4321%')), 'the code is not in the audit log');
 select pg_temp.as_user('7e570000-0000-4000-a000-000000000001');
 select public.platform_owner_set_student_archived('7e570000-0000-4000-b000-000000000001', false, 'Came back');
