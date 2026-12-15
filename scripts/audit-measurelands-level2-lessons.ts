@@ -9,11 +9,15 @@ import { buildY2MeasurelandsWeek3QuizTasks } from "../data/activities/year2Measu
 import { buildY2MeasurelandsWeek5QuizTasks } from "../data/activities/year2Measurelands/week5Quiz";
 import { buildY2MeasurelandsWeek6QuizTasks } from "../data/activities/year2Measurelands/week6Quiz";
 import { buildY2MeasurelandsWeek7QuizTasks } from "../data/activities/year2Measurelands/week7Quiz";
+import { Y2_CAPACITY_CONTAINERS } from "../data/activities/year2Measurelands/week3Lesson1";
+import { MASS_OBJECTS } from "../data/activities/year1Measurelands/week2Lesson1";
+import guides from "../data/lesson-guides/measurement/level2.json" with { type: "json" };
 
 // Level 2 Measurelands lessons, many runs each: every choice offers its answer
 // once, and an intro never says a count that differs from the count pictured.
 // Clock-reading answers do not always sit first, a fraction prompt does not say
-// how many parts there are, and weekly quizzes do not repeat a question.
+// how many parts there are, and weekly quizzes do not repeat a question. Skill
+// guide examples give the same cube and cup counts the lessons picture.
 const RUNS = 40;
 const TASKS_PER_LESSON = 24;
 const NUMBER_WORDS = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"];
@@ -116,4 +120,23 @@ for (const [week, build] of quizzes) {
   }
 }
 assert(readClockAnswerSlots.size >= 2, "Clock-reading answers always sit in the same option slot.");
-console.log(`Measurelands Level 2 lessons: ${tasks} generated tasks, options distinct and answered, ${introsChecked} intro counts match their pictures; ${quizzes.length} weekly quizzes without repeats, clock answers in ${readClockAnswerSlots.size} slots.`);
+// "Teddy" in a guide is the lessons' "Teddy Bear", so match on the first word.
+const pooled = [
+  ...MASS_OBJECTS.map((o) => ({ label: o.label, count: o.cubes, unit: "cubes" })),
+  ...Y2_CAPACITY_CONTAINERS.map((c) => ({ label: c.label, count: c.cups, unit: "cups" })),
+];
+let guideCounts = 0;
+for (const [key, guide] of Object.entries(guides as Record<string, { visual?: { title?: string; categories?: string[]; values?: number[] } }>)) {
+  const visual = guide.visual;
+  const unit = visual?.title === "Mass in cubes" ? "cubes" : visual?.title === "Capacity in cups" ? "cups" : null;
+  if (!unit || !visual?.categories || !visual.values) continue;
+  visual.categories.forEach((category, index) => {
+    const match = pooled.find((item) => item.unit === unit && item.label.toLowerCase().split(" ")[0] === category.toLowerCase().split(" ")[0]);
+    if (!match) return;
+    guideCounts += 1;
+    assert.equal(visual.values![index], match.count, `Guide ${key}: ${category} is ${visual.values![index]} ${unit}, but the lessons show ${match.count}.`);
+  });
+}
+assert(guideCounts > 0, "No guide counts were checked.");
+
+console.log(`Measurelands Level 2 lessons: ${tasks} generated tasks, options distinct and answered, ${introsChecked} intro counts match their pictures; ${quizzes.length} weekly quizzes without repeats, clock answers in ${readClockAnswerSlots.size} slots; ${guideCounts} guide counts match the lessons.`);

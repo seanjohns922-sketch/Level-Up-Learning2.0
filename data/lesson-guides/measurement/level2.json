@@ -114,29 +114,29 @@
  },
  "2:1": {
   "idea": "Measure mass with cubes, then find how many more.",
-  "example": "Teddy 9 cubes, feather 1 → 8 more",
+  "example": "Backpack 7 cubes, feather 1 → 6 more",
   "steps": [
    "Count the cubes for each object.",
    "Subtract the smaller from the bigger.",
-   "9 − 1 = 8 more cubes."
+   "7 − 1 = 6 more cubes."
   ],
   "tip": "Measure; don't guess.",
   "visual": {
    "kind": "bars",
    "title": "Mass in cubes",
    "categories": [
-    "Teddy",
+    "Backpack",
     "Feather"
    ],
    "values": [
-    9,
+    7,
     1
    ]
   }
  },
  "2:2": {
   "idea": "Order and compare masses using cube counts.",
-  "example": "Backpack 12, shoe 5 → 7 more cubes",
+  "example": "Chair 10, shoe 5 → 5 more cubes",
   "steps": [
    "Measure each object.",
    "Order them from heaviest to lightest.",
@@ -147,11 +147,11 @@
    "kind": "bars",
    "title": "Mass in cubes",
    "categories": [
-    "Backpack",
+    "Chair",
     "Shoe"
    ],
    "values": [
-    12,
+    10,
     5
    ]
   }
@@ -180,7 +180,7 @@
  },
  "3:1": {
   "idea": "Count the cups, compare, and find how many more.",
-  "example": "Watering can 9 cups, teapot 4 → 5 more",
+  "example": "Watering can 16 cups, teapot 6 → 10 more",
   "steps": [
    "Count the cups each container holds.",
    "Compare them.",
@@ -195,14 +195,14 @@
     "Teapot"
    ],
    "values": [
-    9,
-    4
+    16,
+    6
    ]
   }
  },
  "3:2": {
   "idea": "Order containers by their cup counts.",
-  "example": "Bottle 3, jug 6, bucket 10 → least to greatest",
+  "example": "Bottle 4, jug 8, bucket 20 → least to greatest",
   "steps": [
    "Read each container's cup count.",
    "Compare them.",
@@ -218,9 +218,9 @@
     "Bucket"
    ],
    "values": [
-    3,
-    6,
-    10
+    4,
+    8,
+    20
    ]
   }
  },
