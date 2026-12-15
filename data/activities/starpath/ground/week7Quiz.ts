@@ -53,7 +53,8 @@ export function buildGroundWeek7VoyageQuiz(): PracticeTask[] {
         ? quizPositionWordTask(i, n, POOL)
         : step === 1
           ? quizPositionFindTask(i, n, RELATIONS)
-          : quizPositionPictureTask(i + 2, n, RELATIONS)
+          // Round 4 repeats Lesson 2's "inside the cave" scene; round 8 asks about "behind".
+          : quizPositionPictureTask(i + 6, n, RELATIONS)
     );
   }
 

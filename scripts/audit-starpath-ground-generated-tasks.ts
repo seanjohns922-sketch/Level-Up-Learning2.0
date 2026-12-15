@@ -82,6 +82,9 @@ for (let week = 1; week <= 7; week += 1) {
     const quiz = getStarpathQuizTasks("ground", week);
     assert(quiz && quiz.length === 15, `Week ${week} quiz must have 15 questions.`);
     quiz.forEach((task, index) => check(task, `Week ${week} quiz Q${index + 1} ${task.kind}`));
+    const IGNORED = new Set(["id", "target", "colour", "correctOptionId", "correctId", "oddOptionId", "targetId"]);
+    const looks = quiz.map((task) => JSON.stringify(task, (key, value) => (IGNORED.has(key) ? undefined : value)));
+    assert.equal(new Set(looks).size, looks.length, `Week ${week} quiz shows the same question twice.`);
   }
 }
 

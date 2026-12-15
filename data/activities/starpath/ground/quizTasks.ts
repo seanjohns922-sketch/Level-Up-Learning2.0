@@ -120,9 +120,12 @@ export function quizShapeSceneTask(round: number, target: number): PracticeTask 
 }
 
 export function quizOddShapeTask(round: number, target: number): PracticeTask {
+  // Each pass through the four shapes changes the odd shape and its position, so a quiz
+  // that asks this several times never repeats the same picture.
+  const pass = Math.floor(round / SHAPES.length);
   const common = SHAPES[round % SHAPES.length]!;
-  const odd = SHAPES[(round + 1) % SHAPES.length]!;
-  const raw = rotate([common, common, odd, common], round);
+  const odd = SHAPES[(round + 1 + (pass % 3)) % SHAPES.length]!;
+  const raw = rotate([common, common, odd, common], round + pass);
   const options = raw.map((shape, index) => ({
     id: `quiz-odd-${target}-${index}`,
     shape,
@@ -197,9 +200,11 @@ export function quizShapeReasonTask(round: number, target: number): PracticeTask
 }
 
 export function quizShapeCompareTask(round: number, target: number): PracticeTask {
-  const leftShape = SHAPES[round % SHAPES.length]!;
+  // Shift the shape each pass through the list so repeated rounds show new pairs.
+  const leftIndex = (round + Math.floor(round / SHAPES.length)) % SHAPES.length;
+  const leftShape = SHAPES[leftIndex]!;
   const same = round % 2 === 0;
-  const rightShape = same ? leftShape : SHAPES[(round + 1) % SHAPES.length]!;
+  const rightShape = same ? leftShape : SHAPES[(leftIndex + 1) % SHAPES.length]!;
   return {
     kind: "starpathShapeCompare",
     prompt: "Do these belong to the same shape family?",
