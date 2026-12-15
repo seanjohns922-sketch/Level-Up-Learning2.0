@@ -5,10 +5,13 @@ import * as THREE from "three";
 import { HUB_V2_GRID } from "@/lib/world3d/central-world-v2";
 import type { WaterOval } from "@/lib/world3d/swimming";
 
+/** Metres of mask past the outermost squares' far edges, so a bank's lip is never cut off. */
 const MARGIN = 6;
-const MIN = Math.min(HUB_V2_GRID.minX, HUB_V2_GRID.minZ) - MARGIN;
-const SPAN = Math.max(HUB_V2_GRID.maxX, HUB_V2_GRID.maxZ) + MARGIN - MIN;
-const PIXELS = 1024;
+// The grid's bounds are in squares; the mask works in metres (a square's centre sits at index x cell size).
+const { cellSize, minX, maxX, minZ, maxZ } = HUB_V2_GRID;
+const MIN = Math.min(minX, minZ) * cellSize - cellSize / 2 - MARGIN;
+const SPAN = Math.max(maxX, maxZ) * cellSize + cellSize / 2 + MARGIN - MIN;
+const PIXELS = 2048;
 
 /** Shared by the terrain shader: the mask, the square of world it covers (min x, min z, span), and on/off. */
 export const waterHoleUniforms = {

@@ -7,6 +7,8 @@ import { buildWaterAreas, placedLakes, swimFeetY, swimSurfaceAt, waterReach, wit
 import { HUB_V2_SWIM_DEPTH, HUB_V2_WATER_Y, hubGroundHeight, hubRiverX, hubSpeedFactor, hubSwimSurfaceAt, hubWaterDepth } from "../lib/world3d/central-world-v2.ts";
 import { PREMIUM_HOME_SHOP_ITEMS, PREMIUM_HOME_SPECS, PREMIUM_HOME_UPGRADE_ITEMS, WATER_STYLES, premiumHomeItemKey } from "../lib/world3d/premium-homes.ts";
 import { centralWorldCategory, MARKETPLACE_CATEGORIES } from "../lib/marketplace-categories.ts";
+import { HUB_V2_GRID } from "../lib/world3d/central-world-v2.ts";
+import { waterHoleUniforms } from "../components/world3d/waterHoles.ts";
 
 const flat = () => 0;
 const water = (gridX, gridZ) => ({ gridX, gridZ, tileType: "water" });
@@ -59,6 +61,15 @@ const migration = readFileSync(new URL("../supabase/migrations/20261125120000_sw
 for (const row of rows) assert.ok(migration.split("\n").some((line) => line.startsWith(`('${row.item_key}'`) && line.includes(`, ${row.price}, `)), `migration row for ${row.item_key}`);
 assert.equal(migration.split("\n").filter((line) => line.startsWith("('")).length, rows.length);
 assert.ok(!/delete\s+from|update\s+public|create\s+(or\s+replace\s+)?function/i.test(migration.replace(/^--.*$/gm, "")), "additive only");
+
+// The grass's hole mask covers every square kids can paint water on, out to the grid's far edges (in metres).
+const { x: holeMin, y: holeMinZ, z: holeSpan } = waterHoleUniforms.uWaterHoleArea.value;
+const { cellSize, minX, maxX, minZ, maxZ } = HUB_V2_GRID;
+for (const [gx, gz] of [[minX, minZ], [maxX, maxZ], [minX, maxZ], [maxX, minZ]]) {
+  for (const [x, z] of [[gx * cellSize - cellSize / 2, gz * cellSize - cellSize / 2], [gx * cellSize + cellSize / 2, gz * cellSize + cellSize / 2]]) {
+    assert.ok(x > holeMin && z > holeMinZ && x < holeMin + holeSpan && z < holeMinZ + holeSpan, `water painted at square ${gx}, ${gz} shows through the grass`);
+  }
+}
 
 // Hub wiring: the explorer swims, cars keep out, the grass leaves holes, the lake model is registered.
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
