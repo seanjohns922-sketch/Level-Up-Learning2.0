@@ -5,6 +5,7 @@ import { Compass, Clock, Sun, CalendarRange } from "lucide-react";
 import ReadAloudBtn from "@/components/ReadAloudBtn";
 import OptionReadAloudButton from "@/components/OptionReadAloudButton";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
+import { aboutDuration } from "@/data/activities/year1Measurelands/week4Lesson1";
 
 type DurationTask = Extract<PracticeTask, { kind: "durationUnit" }>;
 type Unit = "hour" | "day" | "week";
@@ -73,7 +74,7 @@ function ActivityScene({
         </div>
       )}
       <div className={`mt-1 text-center font-black uppercase tracking-[0.14em] text-[#7c4a12] ${tiny ? "text-[10px]" : "text-sm"}`}>
-        {label}{showUnit ? ` · about a ${showUnit}` : ""}
+        {label}{showUnit ? ` · ${aboutDuration(showUnit)}` : ""}
       </div>
     </div>
   );

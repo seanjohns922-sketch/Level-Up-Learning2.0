@@ -1,5 +1,6 @@
 import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-task";
 import {
+  aboutDuration,
   DURATION_ACTIVITIES,
   DURATION_BY_UNIT,
   DURATION_RANK,
@@ -106,7 +107,7 @@ function buildLadderTask(memory: LessonMemory, longest: boolean): DurationTask {
   };
 }
 
-// Quiz helper — "which activity takes about a <unit>?" (one per unit shown).
+// Quiz helper — "which activity takes about an hour / a <unit>?" (one per unit shown).
 function buildPickByUnit(target: Unit): DurationTask {
   const hour = choose(DURATION_BY_UNIT.hour);
   const day = choose(DURATION_BY_UNIT.day);
@@ -115,12 +116,12 @@ function buildPickByUnit(target: Unit): DurationTask {
   return {
     kind: "durationUnit",
     scene: "compare",
-    prompt: `Which activity takes about a ${target}?`,
-    speakText: `Which activity takes about a ${target}?`,
+    prompt: `Which activity takes ${aboutDuration(target)}?`,
+    speakText: `Which activity takes ${aboutDuration(target)}?`,
     badgeLabel: "Which Takes About...",
     items: shuffle([toItem(hour), toItem(day), toItem(week)]),
     correctOptionId: byUnit[target].id,
-    feedback: { correct: "Yes — that's about right!", wrong: `Find the one that takes about a ${target}.` },
+    feedback: { correct: "Yes — that's about right!", wrong: `Find the one that takes ${aboutDuration(target)}.` },
   };
 }
 

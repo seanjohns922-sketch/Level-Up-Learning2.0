@@ -1,5 +1,6 @@
 import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-task";
 import {
+  aboutDuration,
   DURATION_BY_UNIT,
   type DurationActivity,
   type DurationUnit,
@@ -131,7 +132,7 @@ function buildPickByUnit(target: Unit): DurationTask {
     badgeLabel: "Which Group?",
     items: shuffle([toItem(hour), toItem(day), toItem(week)]),
     correctOptionId: byUnit[target].id,
-    feedback: { correct: "Yes — that's the right group!", wrong: `Find the one that takes about a ${target}.` },
+    feedback: { correct: "Yes — that's the right group!", wrong: `Find the one that takes ${aboutDuration(target)}.` },
   };
 }
 

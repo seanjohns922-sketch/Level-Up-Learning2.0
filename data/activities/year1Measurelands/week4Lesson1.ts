@@ -16,6 +16,11 @@ export type DurationUnit = "hour" | "day" | "week";
 type Unit = DurationUnit;
 
 const BASE = "/images/measurelands/duration-3d";
+/** "about an hour", "about a day", "about a week". */
+export function aboutDuration(unit: DurationUnit): string {
+  return `about ${unit === "hour" ? "an" : "a"} ${unit}`;
+}
+
 export const DURATION_RANK: Record<Unit, number> = { hour: 1, day: 2, week: 3 };
 const RANK = DURATION_RANK;
 
@@ -153,7 +158,7 @@ function buildOrderTask(memory: LessonMemory): DurationTask {
   };
 }
 
-// Quiz helper — "which activity takes about a <unit>?" (3 activities, one per unit).
+// Quiz helper — "which activity takes about an hour / a <unit>?" (3 activities, one per unit).
 function buildPickByUnit(memory: LessonMemory, target: Unit): DurationTask {
   const hour = choose(DURATION_BY_UNIT.hour);
   const day = choose(DURATION_BY_UNIT.day);
@@ -162,12 +167,12 @@ function buildPickByUnit(memory: LessonMemory, target: Unit): DurationTask {
   return {
     kind: "durationUnit",
     scene: "compare",
-    prompt: `Which activity takes about a ${target}?`,
-    speakText: `Which activity takes about a ${target}?`,
+    prompt: `Which activity takes ${aboutDuration(target)}?`,
+    speakText: `Which activity takes ${aboutDuration(target)}?`,
     badgeLabel: "Which Takes About...",
     items: shuffle([toItem(hour), toItem(day), toItem(week)]),
     correctOptionId: byUnit[target].id,
-    feedback: { correct: "Yes — that's about right!", wrong: `Find the one that takes about a ${target}.` },
+    feedback: { correct: "Yes — that's about right!", wrong: `Find the one that takes ${aboutDuration(target)}.` },
   };
 }
 

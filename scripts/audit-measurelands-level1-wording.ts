@@ -1,0 +1,63 @@
+/* Measurelands Level 1 wording audit: every lesson and weekly-quiz task reads as
+ * correct Australian English ("about an hour", "biscuit", "colour"). Added after
+ * the December 2026 Level 1 audit.
+ * Run: node --no-warnings --experimental-strip-types --experimental-loader ./scripts/typescript-alias-loader.mjs scripts/audit-measurelands-level1-wording.ts
+ */
+import assert from "node:assert/strict";
+import type { PracticeTask } from "@/data/activities/year1/practice-task";
+import { resolveY1MeasurelandsLessonTask } from "@/data/activities/year1Measurelands/registry";
+import { buildY1MeasurelandsWeek1QuizTasks } from "@/data/activities/year1Measurelands/week1Quiz";
+import { buildY1MeasurelandsWeek2QuizTasks } from "@/data/activities/year1Measurelands/week2Quiz";
+import { buildY1MeasurelandsWeek3QuizTasks } from "@/data/activities/year1Measurelands/week3Quiz";
+import { buildY1MeasurelandsWeek4QuizTasks } from "@/data/activities/year1Measurelands/week4Quiz";
+import { buildY1MeasurelandsWeek5QuizTasks } from "@/data/activities/year1Measurelands/week5Quiz";
+import { buildY1MeasurelandsWeek6QuizTasks } from "@/data/activities/year1Measurelands/week6Quiz";
+import { buildY1MeasurelandsWeek7QuizTasks } from "@/data/activities/year1Measurelands/week7Quiz";
+
+const CHILD_TEXT_KEYS = new Set(["prompt", "speakText", "label", "caption", "correct", "wrong", "badgeLabel", "textOptions", "correctTextOption", "visualLabel", "problemOptions"]);
+const PROBLEMS: Array<[RegExp, string]> = [
+  [/\ba (hour|[aeiou]\w*)\b/i, "uses \"a\" before a vowel sound"],
+  [/\b(color|center|meter|liter|gray|favorite|cookie|candy|math)\b/i, "uses a US spelling or term"],
+];
+
+function childText(value: unknown, key = "", out: string[] = []): string[] {
+  if (typeof value === "string") {
+    if (CHILD_TEXT_KEYS.has(key)) out.push(value);
+  } else if (Array.isArray(value)) {
+    value.forEach((item) => childText(item, key, out));
+  } else if (value && typeof value === "object") {
+    Object.entries(value).forEach(([childKey, child]) => childText(child, childKey === "feedback" ? key : childKey, out));
+  }
+  return out;
+}
+
+let checked = 0;
+function audit(where: string, task: PracticeTask | null) {
+  assert(task, `${where} produced no task.`);
+  for (const text of childText(task)) {
+    for (const [pattern, problem] of PROBLEMS) {
+      assert(!pattern.test(text), `${where} ${problem}: "${text}"`);
+    }
+  }
+  checked += 1;
+}
+
+for (let week = 1; week <= 8; week += 1) {
+  for (let lesson = 1; lesson <= 3; lesson += 1) {
+    const lessonId = `y1-measurement-w${week}-l${lesson}`;
+    for (let sample = 0; sample < 120; sample += 1) {
+      audit(lessonId, resolveY1MeasurelandsLessonTask(lessonId, (["easy", "medium", "hard"] as const)[sample % 3]));
+    }
+  }
+}
+
+const quizzes = [
+  buildY1MeasurelandsWeek1QuizTasks, buildY1MeasurelandsWeek2QuizTasks, buildY1MeasurelandsWeek3QuizTasks,
+  buildY1MeasurelandsWeek4QuizTasks, buildY1MeasurelandsWeek5QuizTasks, buildY1MeasurelandsWeek6QuizTasks,
+  buildY1MeasurelandsWeek7QuizTasks,
+];
+quizzes.forEach((build, index) => {
+  for (let sample = 0; sample < 20; sample += 1) build().forEach((task, question) => audit(`Week ${index + 1} quiz Q${question + 1}`, task));
+});
+
+console.log(`Measurelands Level 1 wording audit passed: ${checked} lesson and quiz tasks.`);
