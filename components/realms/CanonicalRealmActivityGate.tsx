@@ -3,7 +3,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { isPlacementComplete } from "@/data/progress";
-import { useDemoPreviewMode } from "@/lib/demo-mode";
+import { isDemoPreviewMode, useDemoPreviewMode } from "@/lib/demo-mode";
 import {
   getWeekProgress,
   isLessonInReach,
@@ -38,7 +38,9 @@ export function CanonicalRealmActivityGate({
   const [status, setStatus] = useState<"checking" | "allowed" | "error">("checking");
 
   useEffect(() => {
-    if (previewMode) {
+    // The hook reads the server snapshot (false) while hydrating, so check the live value too:
+    // otherwise a teacher preview opened by link is sent home before the hook catches up.
+    if (previewMode || isDemoPreviewMode()) {
       return;
     }
 
