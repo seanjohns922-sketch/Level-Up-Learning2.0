@@ -41,6 +41,10 @@ for (let week = 1; week <= 12; week += 1) {
       assert(patternItem.options.includes(patternItem.answer), `${item.id} does not include its correct answer.`);
     } else {
       const bankItem = item as Year1NumberNexusQuizQuestion;
+      // Students type number answers; choices are only for comparing, ordering or choosing a method.
+      if (/^(How many (?!tens and ones)|Continue the count|Which number is marked|Which number belongs)/.test(bankItem.prompt)) {
+        assert.equal(bankItem.kind, "typed", `${item.id} asks for a number, so the child types it: "${bankItem.prompt}"`);
+      }
       if (bankItem.kind === "mcq" || bankItem.kind === "audio") {
         assert(bankItem.options && bankItem.options.length >= 3, `${item.id} requires at least three answer options.`);
         assert.equal(new Set(bankItem.options).size, bankItem.options.length, `${item.id} has duplicate answer options.`);

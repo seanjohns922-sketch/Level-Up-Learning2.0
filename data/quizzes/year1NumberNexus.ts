@@ -136,7 +136,7 @@ function buildLesson(week: number, lesson: Lesson): DraftQuestion[] {
     }
     if (week === 1 && lesson === 2) {
       const count = [12, 17, 24, 33, 41][index]!;
-      return choice(questionId, lesson, "How many counters are shown?", count, [count - 1, count + 1, count + 3], dots(count));
+      return typed(questionId, lesson, "How many counters are shown?", count, dots(count));
     }
     if (week === 1 && lesson === 3) {
       const a = 8 + offset * 7;
@@ -159,9 +159,9 @@ function buildLesson(week: number, lesson: Lesson): DraftQuestion[] {
       if (index < 3) {
         const lower = Math.floor(target / 10) * 10;
         const upper = lower + 10;
-        return choice(questionId, lesson, "Which number is marked on the number line?", target, [target - 1, target + 1, upper], { type: "number_line", min: lower, max: upper, marker: target, ticks: [lower, lower + 5, upper] });
+        return typed(questionId, lesson, "Which number is marked on the number line?", target, { type: "number_line", min: lower, max: upper, marker: target, ticks: [lower, lower + 5, upper] });
       }
-      return choice(questionId, lesson, "Which number belongs in the empty chart cell?", target, [target - 1, target + 1, target + 10], { type: "number_chart", values: [target - 10, target - 9, target - 8, target - 1, null, target + 1, target + 10, target + 11, target + 12] });
+      return typed(questionId, lesson, "Which number belongs in the empty chart cell?", target, { type: "number_chart", values: [target - 10, target - 9, target - 8, target - 1, null, target + 1, target + 10, target + 11, target + 12] });
     }
 
     if (week === 3 && lesson === 1) {
@@ -188,19 +188,19 @@ function buildLesson(week: number, lesson: Lesson): DraftQuestion[] {
     if (week === 4 && lesson === 1) {
       const groupCount = 2 + (index % 3);
       const groupSize = 2 + ((index + 1) % 4);
-      return choice(questionId, lesson, "How many equal groups are shown?", groupCount, [groupCount - 1, groupCount + 1, groupSize], rows(groupCount, groupSize));
+      return typed(questionId, lesson, "How many equal groups are shown?", groupCount, rows(groupCount, groupSize));
     }
     if (week === 4 && lesson === 2) {
       const step = [2, 5, 10, 2, 5][index]!;
       const start = step * (index + 1);
       const answer = start + step * 3;
-      return choice(questionId, lesson, `Continue the count: ${start}, ${start + step}, ${start + step * 2}, __`, answer, [answer - step, answer + step, answer + 1]);
+      return typed(questionId, lesson, `Continue the count: ${start}, ${start + step}, ${start + step * 2}, __`, answer);
     }
     if (week === 4 && lesson === 3) {
       const groupCount = [3, 4, 5, 3, 6][index]!;
       const groupSize = [4, 3, 2, 5, 3][index]!;
       const total = groupCount * groupSize;
-      return choice(questionId, lesson, "How many counters are shown altogether?", total, [total - groupSize, total + groupSize, groupCount + groupSize], rows(groupCount, groupSize));
+      return typed(questionId, lesson, "How many counters are shown altogether?", total, rows(groupCount, groupSize));
     }
 
     if (week === 5 && lesson === 1) {
@@ -277,12 +277,12 @@ function buildLesson(week: number, lesson: Lesson): DraftQuestion[] {
     if (week === 9 && lesson === 2) {
       const bins = 2 + (index % 3);
       const each = 3 + (index % 4);
-      return choice(questionId, lesson, "How many counters are in each equal group?", each, [each - 1, each + 1, bins], rows(bins, each));
+      return typed(questionId, lesson, "How many counters are in each equal group?", each, rows(bins, each));
     }
     if (week === 9 && lesson === 3) {
       const bins = 3 + (index % 3);
       const each = 2 + (index % 4);
-      return choice(questionId, lesson, "Which total is shown by the equal-sharing model?", bins * each, [bins * each - 1, bins + each, bins * each + each], rows(bins, each));
+      return typed(questionId, lesson, "How many counters are in the equal-sharing model altogether?", bins * each, rows(bins, each));
     }
 
     if (week === 10 && lesson === 1) {
@@ -293,7 +293,7 @@ function buildLesson(week: number, lesson: Lesson): DraftQuestion[] {
     if (week === 10 && lesson === 2) {
       const groupCount = 3 + (index % 3);
       const groupSize = 2 + offset;
-      return choice(questionId, lesson, "How many equal groups does the diagram show?", groupCount, [groupCount - 1, groupCount + 1, groupSize], rows(groupCount, groupSize));
+      return typed(questionId, lesson, "How many equal groups does the diagram show?", groupCount, rows(groupCount, groupSize));
     }
     if (week === 10 && lesson === 3) {
       const each = 3 + (index % 3);
