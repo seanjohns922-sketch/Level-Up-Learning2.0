@@ -85,6 +85,13 @@ for (let week = 1; week <= 8; week += 1) {
       check(task, `Week ${week} Lesson ${lesson} ${task.kind}: ${"prompt" in task ? task.prompt : ""}`);
     }
   }
+  const signature = (task: PracticeTask) => {
+    const t = task as unknown as { prompt?: string; objects?: Array<{ label: string; compareValue: number; waterLevel?: number }>; paths?: Array<{ length: number }> };
+    const objects = (t.objects ?? []).map((object) => `${object.label}:${object.compareValue}:${object.waterLevel ?? ""}`).sort();
+    return `${t.prompt}|${objects.join(",")}|${(t.paths ?? []).map((path) => path.length).sort().join(",")}`;
+  };
+  const quizSignatures = QUIZZES[week - 1]!().filter((task) => "objects" in task || "paths" in task).map(signature);
+  assert.equal(new Set(quizSignatures).size, quizSignatures.length, `Week ${week} quiz asks the same question twice.`);
   for (let sample = 0; sample < 40; sample += 1) {
     QUIZZES[week - 1]!().forEach((task, index) => check(task, `Week ${week} quiz Q${index + 1} ${task.kind}: ${"prompt" in task ? task.prompt : ""}`));
   }

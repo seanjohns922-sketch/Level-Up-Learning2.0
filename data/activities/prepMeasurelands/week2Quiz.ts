@@ -214,7 +214,8 @@ export function buildMeasurelandsWeek2QuizTasks(): PracticeTask[] {
     makePairQuestion("heavier", WEEK2_HEAVY_OBJECTS[0]!, WEEK2_LIGHT_OBJECTS[0]!),
     makePairQuestion("lighter", WEEK2_HEAVY_OBJECTS[1]!, WEEK2_LIGHT_OBJECTS[1]!),
     makeTrioQuestion("heaviest", WEEK2_TRIO_SETS[0]!.items),
-    makeTrioQuestion("lightest", WEEK2_TRIO_SETS[1]!.items),
+    // Set 1 is the Lesson 2 "Tap the lightest" question; use another set so the quiz never repeats.
+    makeTrioQuestion("lightest", WEEK2_TRIO_SETS[3]!.items),
     {
       kind: "measurementCompare",
       scene: "sort",

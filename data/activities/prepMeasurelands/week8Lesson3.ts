@@ -32,7 +32,9 @@ const lesson = makeMixedLesson({
     const days = buildMeasurelandsWeek5QuizTasks();
     const dur = buildMeasurelandsWeek4QuizTasks();
     const cap = buildMeasurelandsWeek3QuizTasks();
-    return [cal[0]!, days[0]!, dur[0]!, cap[0]!, cal[1]!];
+    // Lessons 1 and 2 already use the first duration and capacity questions; pick others
+    // so the Week 8 quiz never asks the same question twice.
+    return [cal[0]!, days[0]!, dur[4]!, cap[2]!, cal[1]!];
   },
 });
 

@@ -223,10 +223,11 @@ export function buildMeasurelandsWeek5Lesson3QuizTasks(): PracticeTask[] {
     },
     {
       kind: "measurementCompare", scene: "trio",
-      prompt: "What day comes after Sunday?", speakText: "What day comes after Sunday?", badgeLabel: "The Week Goes Round",
-      objects: trio(mon, wed, sat, "q5"),
-      correctOptionId: "monday-q5t",
-      feedback: { correct: "Yes! It starts again at Monday.", wrong: "After Sunday the week starts again at Monday." },
+      // Lesson 2 already asks "after Sunday"; ask the same idea the other way round.
+      prompt: "What day comes before Monday?", speakText: "What day comes before Monday?", badgeLabel: "The Week Goes Round",
+      objects: trio(sun, wed, sat, "q5"),
+      correctOptionId: "sunday-q5t",
+      feedback: { correct: "Yes! Sunday comes just before Monday.", wrong: "The week goes round: Sunday comes just before Monday." },
     },
   ];
 }

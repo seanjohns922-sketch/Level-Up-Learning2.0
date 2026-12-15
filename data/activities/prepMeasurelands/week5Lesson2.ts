@@ -177,7 +177,8 @@ export function buildMeasurelandsWeek5Lesson2QuizTasks(): PracticeTask[] {
       toDayObj(d2, "leaf", `-${tag}b`),
     ]);
 
-  const trail = [mon, tue, wed, thu].map((d, i) => toDayObj(d, ACCENTS[i]!, `-q1-${i}`));
+  // Lesson 1 already orders Monday to Thursday; this trail runs through the end of the week.
+  const trail = [wed, thu, fri, sat].map((d, i) => toDayObj(d, ACCENTS[i]!, `-q1-${i}`));
 
   return [
     {
@@ -186,7 +187,7 @@ export function buildMeasurelandsWeek5Lesson2QuizTasks(): PracticeTask[] {
       objects: shuffle(trail),
       orderedIds: trail.map((o) => o.id),
       correctOptionId: trail[trail.length - 1]!.id,
-      feedback: { correct: "Perfect order!", wrong: "Start with Monday." },
+      feedback: { correct: "Perfect order!", wrong: "Start with Wednesday." },
     },
     {
       kind: "measurementCompare", scene: "trio",

@@ -193,8 +193,9 @@ export function buildMeasurelandsWeek6Lesson2QuizTasks(): PracticeTask[] {
   });
 
   return [
-    sortQ(a.breakfast!, TIME_BINS, "Match the Time", "q1"),
-    sortQ(a.dinner!, TIME_BINS, "Match the Time", "q2"),
+    // Lesson 1 already sorts breakfast and dinner; use other activities so the quiz never repeats.
+    sortQ(a.wakeup!, TIME_BINS, "Match the Time", "q1"),
+    sortQ(a.lunch!, TIME_BINS, "Match the Time", "q2"),
     whichQ(TIME_BY_ID.morning!, a.breakfast!, a.lunch!, a.sleeping!, "q3"),
     whichQ(TIME_BY_ID.night!, a.sleeping!, a.breakfast!, a.lunch!, "q4"),
     sortQ(a.sleeping!, MORNING_NIGHT_BINS, "Breakfast or Bedtime?", "q5"),
