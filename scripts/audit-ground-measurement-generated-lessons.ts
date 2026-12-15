@@ -57,6 +57,10 @@ function check(task: PracticeTask, label: string) {
       const alsoContinue = objects.filter((object) => object.id !== correct.id && continues(value(object, task.fillState)));
       assert.equal(alsoContinue.length, 0, `${label} has another option that also continues the sequence: ${alsoContinue.map((object) => object.label).join(", ")}.`);
     }
+    if (task.scene === "sort" && task.bins) {
+      const answer = task.bins.find((bin) => bin.id === task.correctOptionId)?.label.toLowerCase();
+      assert(!objects.some((object) => object.label.toLowerCase() === answer), `${label} names the answer on the card being sorted ("${answer}").`);
+    }
     if (task.scene === "order" && task.orderLabels?.includes("First")) {
       assert(!objects.some((object) => object.axis === "duration"), `${label} asks what happens first but is marked by how long things take.`);
     }
@@ -86,8 +90,8 @@ for (let week = 1; week <= 8; week += 1) {
     }
   }
   const signature = (task: PracticeTask) => {
-    const t = task as unknown as { prompt?: string; objects?: Array<{ label: string; compareValue: number; waterLevel?: number }>; paths?: Array<{ length: number }> };
-    const objects = (t.objects ?? []).map((object) => `${object.label}:${object.compareValue}:${object.waterLevel ?? ""}`).sort();
+    const t = task as unknown as { prompt?: string; objects?: Array<{ label: string; imageSrc?: string; compareValue: number; waterLevel?: number }>; paths?: Array<{ length: number }> };
+    const objects = (t.objects ?? []).map((object) => `${object.label}:${object.imageSrc ?? ""}:${object.compareValue}:${object.waterLevel ?? ""}`).sort();
     return `${t.prompt}|${objects.join(",")}|${(t.paths ?? []).map((path) => path.length).sort().join(",")}`;
   };
   const quizSignatures = QUIZZES[week - 1]!().filter((task) => "objects" in task || "paths" in task).map(signature);

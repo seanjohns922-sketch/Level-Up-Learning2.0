@@ -1,5 +1,5 @@
 import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-task";
-import { WEEK7_CALENDAR, CALENDAR_BY_ID, type CalendarCard } from "@/data/activities/prepMeasurelands/week7Calendar";
+import { WEEK7_CALENDAR, CALENDAR_BY_ID, MYSTERY_DAY_LABEL, type CalendarCard } from "@/data/activities/prepMeasurelands/week7Calendar";
 
 // ── Measurelands · Ground Level · Week 7 · Lesson 2 — "Yesterday and Tomorrow" ──
 // Foundation calendar concepts (AC9MFM02): use yesterday / today / tomorrow to
@@ -127,7 +127,7 @@ function buildSortTask(memory: LessonMemory): CompareTask {
     prompt: "Which day is this?",
     speakText: "Is this yesterday, today, or tomorrow?",
     badgeLabel: "Calendar Sort",
-    objects: [toCalObj(card, choose(ACCENTS))],
+    objects: [{ ...toCalObj(card, choose(ACCENTS)), label: MYSTERY_DAY_LABEL }],
     bins: CALENDAR_BINS,
     correctOptionId: card.id,
     feedback: {
@@ -179,7 +179,7 @@ export function buildMeasurelandsWeek7Lesson2QuizTasks(): PracticeTask[] {
     {
       kind: "measurementCompare", scene: "sort",
       prompt: "Which day is this?", speakText: "Is this yesterday, today, or tomorrow?", badgeLabel: "Calendar Sort",
-      objects: [toCalObj(c.tomorrow!, "gold", "-q5")],
+      objects: [{ ...toCalObj(c.tomorrow!, "gold", "-q5"), label: MYSTERY_DAY_LABEL }],
       bins: CALENDAR_BINS,
       correctOptionId: "tomorrow",
       feedback: { correct: "Yes! Tomorrow.", wrong: "Tomorrow comes after today." },

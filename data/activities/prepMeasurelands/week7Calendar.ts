@@ -19,6 +19,9 @@ export const WEEK7_CALENDAR: CalendarCard[] = [
   { id: "tomorrow", label: "Tomorrow", imageSrc: `${base}/tomorrow.png`, isToday: false },
 ];
 
+// Shown on the card a child must sort, so its name never gives the answer away.
+export const MYSTERY_DAY_LABEL = "Mystery day";
+
 export const CALENDAR_BY_ID: Record<string, CalendarCard> = Object.fromEntries(
   WEEK7_CALENDAR.map((c) => [c.id, c]),
 );

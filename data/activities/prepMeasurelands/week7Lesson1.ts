@@ -1,5 +1,5 @@
 import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-task";
-import { WEEK7_CALENDAR, CALENDAR_BY_ID, type CalendarCard } from "@/data/activities/prepMeasurelands/week7Calendar";
+import { WEEK7_CALENDAR, CALENDAR_BY_ID, MYSTERY_DAY_LABEL, type CalendarCard } from "@/data/activities/prepMeasurelands/week7Calendar";
 import { ACTIVITY_BY_ID, type DayActivity } from "@/data/activities/prepMeasurelands/week6TimesOfDay";
 
 // ── Measurelands · Ground Level · Week 7 · Lesson 1 — "Today" ──
@@ -137,7 +137,7 @@ function buildTodayOrNotTask(memory: LessonMemory): CompareTask {
     prompt: "Is this today?",
     speakText: `Is this today, or another day?`,
     badgeLabel: "Today or Another Day?",
-    objects: [toCalObj(card, choose(ACCENTS))],
+    objects: [{ ...toCalObj(card, choose(ACCENTS)), label: MYSTERY_DAY_LABEL }],
     bins: TODAY_BINS,
     correctOptionId: card.isToday ? "today" : "another-day",
     feedback: {
@@ -180,7 +180,7 @@ export function buildMeasurelandsWeek7Lesson1QuizTasks(): PracticeTask[] {
   const sortQ = (card: CalendarCard, tag: string): CompareTask => ({
     kind: "measurementCompare", scene: "sort",
     prompt: "Is this today?", speakText: "Is this today, or another day?", badgeLabel: "Today or Another Day?",
-    objects: [toCalObj(card, "gold", `-${tag}`)],
+    objects: [{ ...toCalObj(card, "gold", `-${tag}`), label: MYSTERY_DAY_LABEL }],
     bins: TODAY_BINS,
     correctOptionId: card.isToday ? "today" : "another-day",
     feedback: { correct: "Yes!", wrong: "Today has the star." },
