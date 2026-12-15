@@ -15,7 +15,7 @@ type DayPart = "Morning" | "Afternoon" | "Evening" | "Night";
 const ROUTINE_IMAGE_BASE = "/images/measurelands/routine-3d";
 const DAY_PARTS: DayPart[] = ["Morning", "Afternoon", "Evening", "Night"];
 
-// The 9 image-backed routine events, each with a clear, unambiguous day-part.
+// The 9 image-backed routine events, in the order of a typical day.
 const ROUTINES: Array<RoutineItem & { daypart: DayPart }> = [
   { id: "wakeup", label: "Wake Up", icon: "wakeup", imageSrc: `${ROUTINE_IMAGE_BASE}/routine-wakeup.png`, order: 0, daypart: "Morning" },
   { id: "breakfast", label: "Breakfast", icon: "breakfast", imageSrc: `${ROUTINE_IMAGE_BASE}/routine-breakfast.png`, order: 1, daypart: "Morning" },
@@ -92,9 +92,14 @@ function buildIntroTask(): RoutineTask {
   };
 }
 
+// Events whose part of the day is the same for every child. School, sport,
+// art and reading happen at different times for different children, so they
+// are only ever ordered, never classified.
+export const CLEAR_DAYPART_IDS: ReadonlySet<string> = new Set(["wakeup", "breakfast", "dinner", "bath", "bed"]);
+
 // Activity A — classify one event into its part of the day.
 function buildPartOfDayTask(memory: LessonMemory): RoutineTask {
-  const pool = ROUTINES.filter((r) => r.id !== memory.lastPodId);
+  const pool = ROUTINES.filter((r) => CLEAR_DAYPART_IDS.has(r.id) && r.id !== memory.lastPodId);
   const event = shuffle(pool)[0]!;
   memory.lastPodId = event.id;
   return {

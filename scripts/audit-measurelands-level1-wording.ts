@@ -1,11 +1,12 @@
 /* Measurelands Level 1 wording audit: every lesson and weekly-quiz task reads as
- * correct Australian English ("about an hour", "biscuit", "colour"). Added after
- * the December 2026 Level 1 audit.
+ * correct Australian English ("about an hour", "biscuit", "colour") and has one
+ * right answer. Added after the December 2026 Level 1 audit.
  * Run: node --no-warnings --experimental-strip-types --experimental-loader ./scripts/typescript-alias-loader.mjs scripts/audit-measurelands-level1-wording.ts
  */
 import assert from "node:assert/strict";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
 import { resolveY1MeasurelandsLessonTask } from "@/data/activities/year1Measurelands/registry";
+import { CLEAR_DAYPART_IDS } from "@/data/activities/year1Measurelands/week8Lesson2";
 import { buildY1MeasurelandsWeek1QuizTasks } from "@/data/activities/year1Measurelands/week1Quiz";
 import { buildY1MeasurelandsWeek2QuizTasks } from "@/data/activities/year1Measurelands/week2Quiz";
 import { buildY1MeasurelandsWeek3QuizTasks } from "@/data/activities/year1Measurelands/week3Quiz";
@@ -34,6 +35,11 @@ function childText(value: unknown, key = "", out: string[] = []): string[] {
 let checked = 0;
 function audit(where: string, task: PracticeTask | null) {
   assert(task, `${where} produced no task.`);
+  // "When does School happen?" has no single right answer, so only events every
+  // child does at the same time of day are classified.
+  if (task.kind === "routineSequence" && task.scene === "partOfDay") {
+    for (const item of task.items ?? []) assert(CLEAR_DAYPART_IDS.has(item.id), `${where} asks when "${item.label}" happens, which differs between children.`);
+  }
   for (const text of childText(task)) {
     for (const [pattern, problem] of PROBLEMS) {
       assert(!pattern.test(text), `${where} ${problem}: "${text}"`);
