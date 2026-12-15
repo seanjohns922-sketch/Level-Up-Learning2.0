@@ -367,6 +367,7 @@
     "qa:main-street": "node --no-warnings --experimental-strip-types --experimental-loader ./scripts/typescript-alias-loader.mjs scripts/main-street-audit.mjs",
     "qa:sports": "node --no-warnings --experimental-strip-types --experimental-loader ./scripts/typescript-alias-loader.mjs scripts/sports-test.mjs",
     "qa:play-places": "node --no-warnings --experimental-strip-types --experimental-loader ./scripts/typescript-alias-loader.mjs scripts/play-places-test.mjs",
+    "qa:fullscreen-exit": "node scripts/fullscreen-exit-test.mjs",
     "qa:swimming": "node --no-warnings --experimental-strip-types --experimental-loader ./scripts/typescript-alias-loader.mjs scripts/swimming-test.mjs",
     "qa:finish-level": "NEXT_PUBLIC_LEVEL7_LIVE=true node --no-warnings --experimental-strip-types --experimental-loader ./scripts/typescript-alias-loader.mjs scripts/finish-level-test.ts",
     "qa:finish-level-db": "node scripts/finish-level-db-test.mjs",
