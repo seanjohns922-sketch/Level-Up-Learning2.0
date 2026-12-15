@@ -213,8 +213,8 @@ function buildLesson(week: number, lesson: Lesson): Draft[] {
       return typed(questionId, lesson, `Make groups of ${groupSize}. How many groups can you make?`, groupCount, { type: "ground_quiz_share", total: groupSize * groupCount, groupSize });
     }
     if (week === 10 && lesson === 3) {
-      const groups = [2, 3, 2, 4, 3][index]!;
-      const each = [4, 2, 5, 2, 3][index]!;
+      const groups = [2, 3, 2, 2, 3][index]!;
+      const each = [4, 2, 5, 5, 3][index]!;
       const sharing = index % 2 === 0;
       return typed(questionId, lesson, sharing ? "Share between the shown teams. How many does each get?" : `Make groups of ${each}. How many groups can you make?`, sharing ? each : groups, { type: "ground_quiz_share", total: groups * each, ...(sharing ? { groups } : { groupSize: each }) });
     }

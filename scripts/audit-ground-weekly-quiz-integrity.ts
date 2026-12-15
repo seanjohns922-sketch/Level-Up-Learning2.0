@@ -13,7 +13,10 @@ function answerOf(question: PrepNumberNexusQuizQuestion): string {
 }
 
 for (let week = 1; week <= 12; week += 1) {
-  for (const question of buildPrepNumberNexusWeeklyQuiz(week)) {
+  const quiz = buildPrepNumberNexusWeeklyQuiz(week);
+  const looks = quiz.map((question) => JSON.stringify([question.prompt, question.visual, question.audioText, [...(question.options ?? [])].sort()]));
+  assert.equal(new Set(looks).size, looks.length, `Week ${week} quiz asks the same question twice.`);
+  for (const question of quiz) {
     const label = question.id;
     const answer = answerOf(question);
     if (question.options) {
