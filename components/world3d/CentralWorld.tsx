@@ -149,6 +149,8 @@ import {
 } from "@/lib/world3d/central-world-layout";
 
 const ARROW_CONTROLS_KEY = "lul:world-edit:arrow-controls:v1";
+/** Each learner's choice of plain road squares or smart streets, kept per world (on unless switched off). */
+const SMART_STREETS_KEY = "lul:central-world:smart-streets:v1";
 type WorldEditTool = CentralWorldGroundType | "move" | "scenery" | "erase";
 const GROUND_BRUSHES: ReadonlySet<WorldEditTool> = new Set(["path", "road", "stone", "water", "track"]);
 const isGroundBrush = (tool: WorldEditTool): tool is CentralWorldGroundType => GROUND_BRUSHES.has(tool);
@@ -847,6 +849,7 @@ export default function CentralWorld() {
   const visitId = searchParams.get("visit");
   const placementScope = visitId ? visitScope(visitId) : preview ? "demo-preview" : student?.studentId ?? "guest";
   const [placedCustomisations, setPlacedCustomisations] = useState<CentralWorldPlacement[]>(() => readCentralWorldPlacements(placementScope));
+  const [smartStreetsChosen, setSmartStreetsChosen] = useState(() => { try { return localStorage.getItem(`${SMART_STREETS_KEY}:${placementScope}`) !== "0"; } catch { return true; } });
   const homePlacement = getCentralWorldHome(placedCustomisations);
   const requestedBuildItemKey = searchParams.get("build");
   const hubV2 = isCentralWorldV2Enabled(searchParams);
@@ -1451,9 +1454,10 @@ export default function CentralWorld() {
   // so moving one of several identical scenery items leaves the others intact.
   const heldPlacementId = buildPlacement?.placementId ?? null;
   const placementsWithoutBuildItem = useMemo(() => heldPlacementId ? placedCustomisations.filter((placement) => placement.placementId !== heldPlacementId) : placedCustomisations, [placedCustomisations, heldPlacementId]);
-  // Smart streets: painted roads drawn as streets with kerbs, footpaths, lamps and trees (today's hub only).
-  // Kids build on plain road squares; the streets are worked out (and grow in) once they finish building.
-  const smartStreets = hubV2;
+  // Smart streets: painted roads drawn as streets with kerbs, footpaths, lamps and trees (today's hub only,
+  // unless the learner switched them off). Kids build on plain road squares; the streets are worked out
+  // (and grow in) once they finish building.
+  const smartStreets = hubV2 && smartStreetsChosen;
   const streets = useHubSmartStreets({ enabled: smartStreets && (tidying || (!editorOpen && !walkBuild)), tiles: groundTiles, placements: placementsWithoutBuildItem, itemsById, night: hubV2 && night, quality });
   // Buildings face the nearest path, road or footpath, and stop at its edge.
   const pathSquares = useMemo(() => pathCells(streets ? [...groundTiles, ...streets.cover] : groundTiles), [groundTiles, streets]);
@@ -2761,6 +2765,11 @@ export default function CentralWorld() {
                     setArrowControls(next);
                     try { localStorage.setItem(ARROW_CONTROLS_KEY, next ? "1" : "0"); } catch { /* A per-device preference; fine to lose. */ }
                   }}><Move size={18} />Arrow controls<span className="worldEditMenuState">{arrowControls ? "On" : "Off"}</span></button>
+                  {hubV2 && !visiting ? <button type="button" role="menuitemcheckbox" aria-checked={smartStreetsChosen} onClick={() => {
+                    const next = !smartStreetsChosen;
+                    setSmartStreetsChosen(next);
+                    try { localStorage.setItem(`${SMART_STREETS_KEY}:${placementScope}`, next ? "1" : "0"); } catch { /* Fine to lose: streets just come back on. */ }
+                  }}><Route size={18} />Smart streets<span className="worldEditMenuState">{smartStreetsChosen ? "On" : "Off"}</span></button> : null}
                   <hr />
                   <button type="button" role="menuitem" className="worldEditMenuWarn" onClick={() => { setMenuOpen(false); setStrokeActive(false); resetDialog.current?.showModal(); resetCancel.current?.focus(); }}><RotateCw size={18} />Start fresh…</button>
                 </div>

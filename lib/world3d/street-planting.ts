@@ -12,6 +12,9 @@ export const STREET_TREE_KEY = "central_world_starter_street_street_tree";
 export const STREET_FURNITURE_KEYS: ReadonlySet<string> = new Set([STREET_LAMP_KEY, STREET_TREE_KEY]);
 /** Metres between lamps on one side of a road, with a street tree halfway between. */
 export const STREET_LAMP_EVERY = 32;
+/** Metres kept clear between any two lamps or street trees, so kerbs facing each other across a thin
+ * island or a narrow block don't both get one side by side. */
+export const STREET_FURNITURE_GAP = 4;
 /** How far the kerb is from a lamp or tree (it stands this far behind it), plus half a road square. */
 const KERB_TO_ROAD_MIDDLE = 0.75 + STREET_CELL / 2;
 
@@ -54,12 +57,15 @@ export function plantNewStreets({ tiles, placements, itemsById, newId }: { tiles
   const water = new Set(tiles.filter((tile) => tile.tileType === "water").map((tile) => cellKey(tile.gridX, tile.gridZ)));
   const around = plan.field ? streetSurroundings(plan, taken, water, HUB_V2_GRID, { level: 2, lots: false, lampEvery: STREET_LAMP_EVERY }) : { lamps: [], trees: [] };
   const added: CentralWorldPlacement[] = [];
+  const standing = placements.filter((p) => STREET_FURNITURE_KEYS.has(p.itemId)).map((p) => ({ x: p.gridX * STREET_CELL + (p.nudge?.x ?? 0), z: p.gridZ * STREET_CELL + (p.nudge?.z ?? 0) }));
   const plant = (spot: StreetSpot, itemId: string) => {
     if (!fresh.has(roadSquareOf(spot))) return;
     const gridX = Math.round(spot.x / STREET_CELL), gridZ = Math.round(spot.z / STREET_CELL);
     const key = cellKey(gridX, gridZ);
     if (taken.has(key) || fresh.has(key)) return;
+    if (standing.some((other) => Math.hypot(other.x - spot.x, other.z - spot.z) < STREET_FURNITURE_GAP)) return;
     taken.add(key);
+    standing.push({ x: spot.x, z: spot.z });
     added.push({ placementId: newId(itemId), itemId, gridX, gridZ, rotation: quarterTurn(spot.yaw), nudge: { x: round2(spot.x - gridX * STREET_CELL), z: round2(spot.z - gridZ * STREET_CELL) } });
   };
   around.lamps.forEach((spot) => plant(spot, STREET_LAMP_KEY));

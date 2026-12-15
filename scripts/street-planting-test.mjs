@@ -53,4 +53,11 @@ assert.equal(L.settledPlacement({ ...lamp, placementId: 'copy' }, undefined).nud
 const [cx, , cz] = L.placementCentre(lamp, itemsById.get(P.STREET_LAMP_KEY));
 assert.ok(Math.abs(cx - (lamp.gridX * 2 + lamp.nudge.x)) < 1e-9 && Math.abs(cz - (lamp.gridZ * 2 + lamp.nudge.z)) < 1e-9, 'drawn at its kerb spot');
 
-console.log(`PASS street planting: ${lamps.length} lamps and ${trees.length} trees on a 41-square road, planted once, removed ones stay gone, only new roads get more, moved items snap to their square`);
+// A lamp a learner already put by the road: planting never stands another lamp or tree right beside it.
+const spot = (p) => [p.gridX * 2 + (p.nudge?.x ?? 0), p.gridZ * 2 + (p.nudge?.z ?? 0)];
+const planted = first.placements.filter((p) => p.itemId === P.STREET_LAMP_KEY);
+const ownLamps = planted.map((p, i) => ({ placementId: `own-${i}`, itemId: P.STREET_LAMP_KEY, gridX: p.gridX + 1, gridZ: p.gridZ, rotation: 0 }));
+const beside = P.plantNewStreets({ tiles: road(-20, 20), placements: ownLamps, itemsById, newId }).placements;
+for (const [i, a] of beside.entries()) for (const b of beside.slice(i + 1)) assert.ok(Math.hypot(spot(a)[0] - spot(b)[0], spot(a)[1] - spot(b)[1]) >= 4 - 1e-9, `${key(a)} and ${key(b)} stand side by side`);
+assert.ok(beside.length > ownLamps.length, 'the rest of the road is still planted');
+console.log(`PASS street planting: ${lamps.length} lamps and ${trees.length} trees on a 41-square road, planted once, removed ones stay gone, only new roads get more, none right beside a lamp already there, moved items snap to their square`);
