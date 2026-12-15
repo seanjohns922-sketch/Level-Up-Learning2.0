@@ -33,6 +33,8 @@ type Task = {
   correctOptionId?: string;
   teachingItems?: Array<{ label: string; cubes?: number; cups?: number }>;
   teachingPaths?: Array<{ objectLabel?: string; length: number }>;
+  wrongTool?: { label: string };
+  correctReason?: string;
 };
 
 const optionKey = (option: NonNullable<Task["options"]>[number]) =>
@@ -66,6 +68,12 @@ for (let run = 0; run < RUNS; run += 1) {
         const where = `${lessonId} ${task.kind}:${task.scene} "${task.prompt}"`;
         assert.doesNotMatch(`${task.prompt} ${task.speakText ?? ""}`, /NaN|undefined|null/, `${where} shows a broken value.`);
 
+        if (task.kind === "toolChoice" && task.scene === "whyBad") {
+          // A sensible informal tool (cubes for an eraser, footsteps for a room)
+          // must never be called bad, so the reason is always too small or too big.
+          assert.notEqual(task.correctReason, "Hard to use", `${where} calls a sensible tool bad.`);
+          assert.notEqual(task.wrongTool?.label, "Cubes", `${where} calls cubes bad for a small object.`);
+        }
         if (task.options?.length) {
           const keys = task.options.map(optionKey);
           assert.equal(new Set(keys).size, keys.length, `${where} repeats an option.`);

@@ -126,8 +126,9 @@ function buildBestTask(memory: LessonMemory): ToolTask {
 // Activity B — why is this (wrong) tool a bad choice?
 function buildWhyBadTask(memory: LessonMemory): ToolTask {
   const obj = pickObject(memory);
-  const best = BEST_BY_SIZE[obj.size];
-  const wrongId = shuffle(Object.keys(TOOLS).filter((id) => id !== best))[0]!;
+  // Only a clearly wrong tool can be called bad: cubes for an eraser or
+  // footsteps for a classroom are sensible informal measures (see the intro).
+  const wrongId = shuffle(DISTRACTORS_BY_SIZE[obj.size])[0]!;
   const wrongReach = TOOLS[wrongId]!.reach;
   const reason = wrongReach < obj.size ? "Too small" : wrongReach > obj.size ? "Too big" : "Hard to use";
   return {
