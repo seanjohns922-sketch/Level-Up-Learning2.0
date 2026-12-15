@@ -43,10 +43,6 @@ type StudentExplorerCodeRow = {
   explorer_code: string;
 };
 
-function isMissingCreateStudentRpc(message?: string | null) {
-  return Boolean(message && /create_student_for_class|schema cache|could not find the function/i.test(message));
-}
-
 function generateFallbackPin(existingPins: Set<string>) {
   let nextPin = "";
   do {
@@ -307,70 +303,8 @@ export default function TeacherClassesPage() {
       };
     }
 
-    const { data, error } = await supabase.rpc("create_student_for_class", {
-      class_uuid: classId,
-      display_name_input: name,
-      pin_input: pin || null,
-    });
-
-    let created = Array.isArray(data) ? data[0] : data;
-
-    if (error && isMissingCreateStudentRpc(error.message)) {
-      console.warn("[TeacherClasses] create_student_for_class RPC missing, using direct insert fallback", error.message);
-      const fallbackPin = pin || generateFallbackPin(reservedPins);
-
-      const { data: insertedStudent, error: insertError } = await supabase
-        .from("students")
-        .insert({
-          id: crypto.randomUUID(),
-          class_id: classId,
-          display_name: name,
-          first_name: firstName || null,
-          last_name: lastName || null,
-          username: username || null,
-          pin: fallbackPin,
-        })
-        .select("id, pin, qr_token")
-        .single();
-
-      if (insertError) {
-        throw new Error(insertError.message);
-      }
-
-      created = {
-        student_id: insertedStudent.id,
-        pin: insertedStudent.pin ?? fallbackPin,
-        claim_code: "Pending setup",
-        qr_token: insertedStudent.qr_token ?? "",
-      };
-    } else if (error) {
-      throw new Error(error.message);
-    }
-
-    if (!created?.student_id) throw new Error("Student creation did not return a student record");
-    const { error: updateError } = await supabase
-      .from("students")
-      .update({
-        first_name: firstName || null,
-        last_name: lastName || null,
-        display_name: name,
-        username,
-        school_year_level: schoolYear,
-      })
-      .eq("id", created.student_id);
-    if (updateError) {
-      throw new Error(`${name} was added, but their details did not save (${updateError.message}). Refresh, then open the student to finish their details.`);
-    }
-
-    const createdPin = String(created?.pin ?? pin);
-    if (createdPin) reservedPins.add(createdPin);
-    return {
-      classId,
-      name,
-      username,
-      pin: createdPin,
-      claimCode: created?.claim_code || "Pending setup",
-    };
+    // Every class belongs to a school (20260729110000); a class without one can't take students.
+    throw new Error("This class isn't linked to a school yet. Email support@reliq.au and we'll fix it.");
   }
 
   async function addStudentToClass(classId: string) {

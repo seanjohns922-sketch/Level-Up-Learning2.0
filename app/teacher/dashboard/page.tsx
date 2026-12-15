@@ -170,16 +170,14 @@ function weekCompletionCount(completedIds: string[], week: number): number {
 }
 
 /* ── QR section for expanded student panel ─── */
-function StudentQRSection({ student, classCode, className2, schoolName, schoolLogo, onRegenerate }: {
+function StudentQRSection({ student, classCode, className2, schoolName, schoolLogo }: {
   student: StudentRow;
   classCode: string;
   className2: string;
   schoolName: string | null;
   schoolLogo: { src: string; alt: string } | null;
-  onRegenerate: (token: string) => void;
 }) {
   const [qrDataUrl, setQrDataUrl] = useState<string | null>(null);
-  const [regenerating, setRegenerating] = useState(false);
   const token = student.qr_token ?? "";
 
   useEffect(() => {
@@ -191,15 +189,6 @@ function StudentQRSection({ student, classCode, className2, schoolName, schoolLo
       });
     });
   }, [token]);
-
-  async function handleRegenerate() {
-    setRegenerating(true);
-    const { data, error } = await supabase.rpc("regenerate_student_qr", { student_uuid: student.id });
-    if (data && !error) {
-      onRegenerate(data);
-    }
-    setRegenerating(false);
-  }
 
   function handlePrint() {
     if (!qrDataUrl) return;
@@ -232,13 +221,6 @@ function StudentQRSection({ student, classCode, className2, schoolName, schoolLo
         <p className="text-xs text-gray-400 text-center">No QR token</p>
       )}
       <div className="flex gap-2 justify-center">
-        <button
-          onClick={handleRegenerate}
-          disabled={regenerating}
-          className="text-xs px-3 py-1.5 rounded-full bg-blue-50 text-blue-700 font-bold hover:bg-blue-100 transition disabled:opacity-50"
-        >
-          {regenerating ? "Regenerating…" : "Regenerate QR"}
-        </button>
         <button
           onClick={handlePrint}
           disabled={!qrDataUrl}
@@ -841,9 +823,7 @@ export default function TeacherDashboardPage() {
         {/* Login Details - QR + PIN */}
         <div>
           <h4 className="flex items-center gap-1.5 text-xs font-bold text-gray-400 uppercase tracking-wider mb-3"><KeyRound className="h-3.5 w-3.5" /> Login Details</h4>
-          <StudentQRSection student={student} classCode={selectedClass?.class_code ?? ""} className2={selectedClass?.name ?? ""} schoolName={schoolName} schoolLogo={schoolLogo} onRegenerate={(newToken) => {
-            setStudents((prev) => prev.map((s) => s.id === student.id ? { ...s, qr_token: newToken } : s));
-          }} />
+          <StudentQRSection student={student} classCode={selectedClass?.class_code ?? ""} className2={selectedClass?.name ?? ""} schoolName={schoolName} schoolLogo={schoolLogo} />
         </div>
 
         {/* Quiz History */}

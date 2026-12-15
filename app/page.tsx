@@ -8,6 +8,7 @@ import { clearActiveStudentSession, getPlacementEntryYear, hasActiveStudentSeenI
 import { restoreStudentStateFromServer, StudentRestoreSupersededError } from "@/lib/student-progress-sync";
 import { supabase } from "@/lib/supabase";
 import { resolveStudentDestination } from "@/lib/student-destination";
+import { adultHomeFor } from "@/lib/adult-home";
 
 export default function Page() {
   const router = useRouter();
@@ -104,7 +105,7 @@ export default function Page() {
         if (error) throw error;
 
         if (data.session?.user) {
-          router.replace("/teacher/dashboard");
+          router.replace(adultHomeFor(data.session.user));
           return;
         }
       } catch {
