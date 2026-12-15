@@ -189,7 +189,7 @@ export function StarpathObjectCompareCard({
       </div>
       <div className={isAssessment
         ? ["mx-auto grid gap-3", task.options.length === 2 ? "max-w-lg grid-cols-2" : "max-w-2xl grid-cols-1 sm:grid-cols-3"].join(" ")
-        : ["mx-auto grid max-w-lg gap-3", task.options.length === 2 ? "grid-cols-2" : "grid-cols-2 sm:grid-cols-4"].join(" ")}>
+        : "mx-auto grid max-w-lg grid-cols-2 gap-3"}>
         {task.options.map((option) => isAssessment ? (
           <button
             key={option.id}
@@ -209,8 +209,9 @@ export function StarpathObjectCompareCard({
             key={option.id}
             type="button"
             onClick={() => (option.id === task.correctOptionId ? onCorrect(String(option.id)) : onWrong(String(option.id)))}
-            className="relative flex min-h-16 items-center justify-center rounded-2xl border-2 border-violet-200 bg-white px-4 text-center shadow-sm transition hover:-translate-y-0.5 hover:border-cyan-400 hover:shadow-lg active:scale-[0.98]"
+            className="relative flex min-h-16 items-center justify-center rounded-2xl border-2 border-violet-200 bg-white py-2 pl-4 pr-12 text-center shadow-sm transition hover:-translate-y-0.5 hover:border-cyan-400 hover:shadow-lg active:scale-[0.98]"
           >
+            {/* pr-12 keeps the label clear of the read-aloud button, so "Rectangle" is never cut to "Rectang". */}
             <span className="text-lg font-black text-indigo-950">{option.label}</span>
             <OptionReadAloudButton text={option.label} className="absolute right-2 top-1/2 -translate-y-1/2" />
           </button>
