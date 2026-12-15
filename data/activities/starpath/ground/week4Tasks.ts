@@ -1,7 +1,6 @@
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
 import {
   RELATION_PHRASE,
-  RELATION_WORD,
   positionObjectLabel,
   type PositionObjectId,
   type PositionRelation,
@@ -41,14 +40,15 @@ function oppositeSide(side: "left" | "right"): "left" | "right" {
 
 // The position where a same-object decoy is placed, so the clue can only be
 // solved by reading position (not just "find the star").
-function decoyOf(relation: PositionRelation, side?: "left" | "right"): { relation: PositionRelation; side?: "left" | "right" } {
+function decoyOf(relation: PositionRelation): { relation: PositionRelation; side?: "left" | "right" } {
   switch (relation) {
     case "above":
       return { relation: "below" };
     case "below":
       return { relation: "above" };
     case "beside":
-      return { relation: "beside", side: oppositeSide(side ?? "right") };
+      // Both side spots count as "beside", so the same-object decoy goes above instead.
+      return { relation: "above" };
     case "behind":
       return { relation: "in-front" };
     case "in-front":
@@ -69,13 +69,13 @@ export function findItTask(round: number, target: number, relations: PositionRel
   const anchor: PositionObjectId = relation === "inside" ? "cave" : pickDistinct(round + 1, 1, [])[0]!;
   const clueObject = pickDistinct(round + 3, 1, [anchor])[0]!;
   const fillers = pickDistinct(round + 5, 2, [anchor, clueObject]);
-  const decoy = decoyOf(relation, side);
+  const decoy = decoyOf(relation);
 
   // Two "side" spots stay open for filler distractors; if the clue itself uses a
-  // beside spot, fillers go above/below instead.
+  // beside spot, the decoy takes "above" and fillers take "below" and the other side.
   const fillerSpots: Array<{ relation: PositionRelation; side?: "left" | "right" }> =
     relation === "beside"
-      ? [{ relation: "above" }, { relation: "below" }]
+      ? [{ relation: "below" }, { relation: "beside", side: oppositeSide(side ?? "right") }]
       : [
           { relation: "beside", side: "left" },
           { relation: "beside", side: "right" },
@@ -139,7 +139,7 @@ export function sayWhereTask(
   return {
     kind: "starpathPositionWord",
     prompt: `Where is the ${positionObjectLabel(subject)}?`,
-    speakText: `Where is the ${positionObjectLabel(subject)}? Is it ${RELATION_WORD[relation].toLowerCase()} the ${positionObjectLabel(anchor)}, or somewhere else?`,
+    speakText: `Where is the ${positionObjectLabel(subject)}? Look at where it is compared with the ${positionObjectLabel(anchor)}.`,
     target,
     anchorObject: anchor,
     subjectObject: subject,

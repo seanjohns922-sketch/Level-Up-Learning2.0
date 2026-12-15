@@ -1,0 +1,88 @@
+// Ground Starpath lessons and weekly quizzes, sampled across many task sets: one right answer per
+// question, no equivalent choices, and read-aloud never speaks the answer to a "name it" question.
+import assert from "node:assert/strict";
+import type { PracticeTask } from "../data/activities/year1/practice-task";
+import { GROUND_LESSON_CONTENT } from "../data/activities/starpath/ground/index";
+import { getStarpathQuizTasks } from "../data/activities/starpath/ground/week1Quiz";
+
+const RELATION_WORDS: Record<string, RegExp> = {
+  above: /\babove\b/i, below: /\bbelow\b/i, beside: /\bbeside\b|\bnext to\b/i, behind: /\bbehind\b/i,
+  "in-front": /\bin front\b/i, inside: /\binside\b/i,
+};
+type Loose = Record<string, unknown> & { kind: string; prompt?: string; speakText?: string };
+type Option = { id: string; [key: string]: unknown };
+let checks = 0;
+
+function check(task: PracticeTask, label: string) {
+  const t = task as unknown as Loose;
+  const options = Array.isArray(t.options) && typeof t.options[0] === "object" ? (t.options as Option[]) : null;
+  if (options && typeof t.correctOptionId === "string") {
+    assert.equal(new Set(options.map((option) => option.id)).size, options.length, `${label} repeats an option id.`);
+    assert(options.some((option) => option.id === t.correctOptionId), `${label} has no correct option.`);
+    const looks = options.map(({ id: _id, colour: _colour, scale: _scale, order: _order, ...rest }) => JSON.stringify(rest));
+    assert.equal(new Set(looks).size, looks.length, `${label} offers two equivalent choices.`);
+  }
+  const speech = t.speakText ?? "";
+  if (t.kind === "starpathShapeName") assert(!new RegExp(`\\b${t.shape}`, "i").test(speech), `${label} reads the shape name aloud: "${speech}".`);
+  if (t.kind === "starpathObjectShape") assert(!new RegExp(`\\b${t.targetShape}`, "i").test(speech), `${label} reads the answer aloud: "${speech}".`);
+  if (t.kind === "starpathPositionWord") assert(!RELATION_WORDS[t.relation as string]?.test(speech), `${label} reads the position word aloud: "${speech}".`);
+  if (t.kind === "starpathOddOneOut") {
+    const shapes = (t.options as Array<{ id: string; shape: string }>);
+    const odd = shapes.find((option) => option.id === t.oddOptionId)!;
+    assert.equal(shapes.filter((option) => option.shape === odd.shape).length, 1, `${label} has more than one odd shape.`);
+    assert.equal(new Set(shapes.filter((option) => option.id !== odd.id).map((option) => option.shape)).size, 1, `${label} has no single shape family.`);
+  }
+  if (t.kind === "starpathShapeCompare") {
+    const left = t.left as { shape: string }, right = t.right as { shape: string };
+    assert.equal(t.answer === "same", left.shape === right.shape, `${label} marks the comparison wrongly.`);
+  }
+  if (t.kind === "starpathWhatChanged") {
+    const before = t.before as Record<string, unknown>, after = t.after as Record<string, unknown>;
+    const changed = [before.shape !== after.shape && "shape", before.colour !== after.colour && "colour", before.scale !== after.scale && "size"].filter(Boolean);
+    assert.deepEqual(changed, [t.answer], `${label} changes ${changed.join(" and ")} but expects ${t.answer}.`);
+  }
+  if (t.kind === "starpathPositionPicture") {
+    const pictures = t.options as Array<{ id: string; anchorObject: string; subjectObject: string; relation: string; side?: string }>;
+    const correct = pictures.find((picture) => picture.id === t.correctOptionId)!;
+    const same = pictures.filter((picture) => picture.anchorObject === correct.anchorObject && picture.subjectObject === correct.subjectObject && picture.relation === correct.relation);
+    assert.equal(same.length, 1, `${label} has two pictures that both match.`);
+  }
+  if (t.kind === "starpathPositionFind" || t.kind === "starpathPositionSequence") {
+    const placements = t.placements as Array<{ id: string; object: string; relation: string; side?: string }>;
+    const targets = t.kind === "starpathPositionFind" ? [t.correctId as string] : (t.steps as Array<{ targetId: string }>).map((step) => step.targetId);
+    for (const id of targets) {
+      const target = placements.find((placement) => placement.id === id);
+      assert(target, `${label} points at a missing object.`);
+      assert.equal(placements.filter((placement) => placement.object === target.object && placement.relation === target.relation).length, 1, `${label} shows two ${target.object}s ${target.relation} the anchor.`);
+    }
+  }
+  if (t.kind === "starpathCollectMission") {
+    const items = t.items as Array<{ shape: string }>;
+    for (const request of t.requests as Array<{ shape: string; count: number }>) {
+      assert(items.filter((item) => item.shape === request.shape).length >= request.count, `${label} does not offer enough ${request.shape}s.`);
+    }
+  }
+  checks += 1;
+}
+
+for (const [lessonId, content] of Object.entries(GROUND_LESSON_CONTENT)) {
+  for (let run = 0; run < 8; run += 1) {
+    const taskSet = content.createTaskSet!();
+    check(taskSet.teaching(), `${lessonId} teaching`);
+    for (let round = 0; round < 40; round += 1) {
+      taskSet.activities.forEach((activity, index) => {
+        const task = activity();
+        check(task, `${lessonId} activity ${index + 1} ${task.kind}`);
+      });
+    }
+  }
+}
+for (let week = 1; week <= 7; week += 1) {
+  for (let run = 0; run < 30; run += 1) {
+    const quiz = getStarpathQuizTasks("ground", week);
+    assert(quiz && quiz.length === 15, `Week ${week} quiz must have 15 questions.`);
+    quiz.forEach((task, index) => check(task, `Week ${week} quiz Q${index + 1} ${task.kind}`));
+  }
+}
+
+console.log(`Ground Starpath generated lessons and quizzes: ${checks} sampled questions pass (choices, odd one out, positions, spoken answers).`);

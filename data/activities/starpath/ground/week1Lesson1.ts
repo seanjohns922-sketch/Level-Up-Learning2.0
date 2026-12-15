@@ -76,7 +76,7 @@ export function shapeNameTask(round: number, target: number): PracticeTask {
   return {
     kind: "starpathShapeName",
     prompt: "What is this shape called?",
-    speakText: `What is this shape called? ${SHAPE_FACTS[shape]}`,
+    speakText: "What is this shape called? Look at its sides and corners.",
     target,
     shape,
     options,

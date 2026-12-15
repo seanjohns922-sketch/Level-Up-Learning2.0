@@ -25,7 +25,7 @@ export function objectMatchTask(round: number, target: number): PracticeTask {
   return {
     kind: "starpathObjectShape",
     prompt: `Which shape can you see in the ${label}?`,
-    speakText: `Which shape can you see in the ${label}? ${SHAPE_OBJECTS[objectId].part}`,
+    speakText: `Which shape can you see in the ${label}? Look carefully at its outline.`,
     target,
     objectId,
     targetShape,
@@ -46,7 +46,7 @@ export function shapeExplorerTask(round: number, target: number): PracticeTask {
   return {
     kind: "starpathShapeScene",
     prompt: `Find something shaped like a ${targetShape}.`,
-    speakText: `Find something shaped like a ${targetShape}. Look for ${SHAPE_FACTS[targetShape].toLowerCase()}`,
+    speakText: `Find something shaped like a ${targetShape}. ${SHAPE_FACTS[targetShape]}`,
     target,
     targetShape,
     objects,
