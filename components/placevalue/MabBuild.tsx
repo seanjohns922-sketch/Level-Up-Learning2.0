@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { tensAndOnes } from "@/data/activities/year1/number-words";
 
 const MAX_MAB_TENS = 9;
 const MAX_MAB_ONES = 9;
@@ -125,7 +126,7 @@ export default function MabBuild({
       </div>
 
       <div className="mt-4 text-sm text-slate-600">
-        {value.tens} tens + {value.ones} ones ={" "}
+        {tensAndOnes(value.tens, value.ones)} ={" "}
         <span className="font-bold text-slate-900">{total}</span>
       </div>
     </div>

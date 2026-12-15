@@ -2,6 +2,7 @@
 
 import { Check } from "lucide-react";
 import { useMemo, useState } from "react";
+import { tensAndOnes } from "@/data/activities/year1/number-words";
 
 function randInt(min: number, max: number) {
   return Math.floor(Math.random() * (max - min + 1)) + min;
@@ -35,7 +36,8 @@ export default function TensOnesMCQ({
 
   const options = useMemo(() => {
     const correct: Option = { tens, ones };
-    const distractors: Option[] = [];
+    // The swapped digits (31 -> 1 ten and 3 ones) is the misconception to catch.
+    const distractors: Option[] = ones >= 1 && ones !== tens ? [{ tens: ones, ones: tens }] : [];
     while (distractors.length < 3) {
       const dt = randInt(1, 9);
       const do1 = randInt(0, 9);
@@ -54,7 +56,7 @@ export default function TensOnesMCQ({
     const ok = opt.tens === tens && opt.ones === ones;
     setStatus(ok ? "correct" : "wrong");
     if (ok) onCorrect?.();
-    else onWrong?.(null, `${tens} ${tens === 1 ? "ten" : "tens"} and ${ones} ${ones === 1 ? "one" : "ones"}`);
+    else onWrong?.(tensAndOnes(opt.tens, opt.ones), tensAndOnes(tens, ones));
   }
 
   return (
@@ -80,7 +82,7 @@ export default function TensOnesMCQ({
                   : "border-slate-200 bg-white hover:bg-slate-50",
               ].join(" ")}
             >
-              {o.tens} tens, {o.ones} ones
+              {tensAndOnes(o.tens, o.ones)}
             </button>
           );
         })}
