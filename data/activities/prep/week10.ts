@@ -1119,7 +1119,8 @@ export function generatePrepWeek10Task(lessonId: string, difficulty: Difficulty)
   const useSharing = lessonId === "y0-w10-l1" || (lessonId === "y0-w10-l3" && memory.cursor % 2 === 0);
   const choices = difficulty === "easy" ? [2] : [2, 3];
   const structure = choices[randInt(0, choices.length - 1)]!;
-  const amount = randInt(1, difficulty === "hard" ? 4 : 3);
+  // At least two in each share and two groups: one each is not a sharing problem.
+  const amount = randInt(2, difficulty === "hard" ? 4 : 3);
   if (useSharing) {
     const total = structure * amount;
     return {

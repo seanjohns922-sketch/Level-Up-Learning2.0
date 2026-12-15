@@ -74,6 +74,10 @@ for (let week = 1; week <= 12; week += 1) {
       if (t.kind === "groundFlash" && t.revealType === "numeral" && /\b(back|forward)\b/i.test(String(t.promptAfterReveal ?? ""))) {
         assert.notEqual(t.displayNumber, t.targetNumber, `${label} flashes the answer instead of the start number.`);
       }
+      if (t.kind === "groundFoundation" && (t.mode === "equal_share" || t.mode === "equal_group")) {
+        const answer = t.mode === "equal_share" ? Number(t.total) / Number(t.groups) : Number(t.total) / Number(t.groupSize);
+        assert(answer >= 2, `${label} has only one in each share or one group.`);
+      }
       assert(!/(^|[^0-9])1 (gems|stars|crystals|robots|cubes|dots) (are|is)\b/i.test(`${t.prompt} ${t.speakText ?? ""}`), `${label} uses a plural after 1: "${t.prompt}".`);
       assert(!/\beach (gems|stars|blocks|cubes|dots|glowing dots|bolts|crystals|planets|rockets|robots|robot tokens|energy orbs|energy cells)\b/i.test(`${t.prompt} ${t.speakText ?? ""}`), `${label} says "each" with a plural: "${t.speakText}".`);
       checks += 1;
