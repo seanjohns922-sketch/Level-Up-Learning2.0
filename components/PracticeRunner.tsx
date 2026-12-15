@@ -73,6 +73,27 @@ function clampNumber(value: number, min: number, max: number) {
   return Math.min(max, Math.max(min, value));
 }
 
+type MeasureAxis = Extract<PracticeTask, { kind: "measurementCompare" }>["objects"][number]["axis"];
+
+const MEASURE_AXIS_TOPIC: Record<MeasureAxis, string> = {
+  length: "Length Explorer",
+  height: "Height Explorer",
+  mass: "Mass Explorer",
+  capacity: "Capacity Explorer",
+  duration: "Time Explorer",
+  day: "Day Explorer",
+  timeofday: "Time of Day",
+  calendar: "Calendar Keeper",
+};
+
+/** The activity badge on screen: a comparison task is named for what it compares, not always length. */
+function formatActivityBadge(task: PracticeTask) {
+  if (task.kind !== "measurementCompare") return formatPracticeTopicLabel(task.kind);
+  const axis = task.objects[0]?.axis ?? task.sequencePrefix?.[0]?.axis ?? task.teachingMoments?.[0]?.left.axis;
+  return MEASURE_AXIS_TOPIC[axis ?? "length"];
+}
+
+// Saved with each answer for teacher insights, so the labels stay as they are.
 function formatPracticeTopicLabel(kind: PracticeTask["kind"]) {
   if (kind === "measurementCompare") return "Length Explorer";
   if (kind === "measurePath") return "Path Measurer";
@@ -1607,7 +1628,7 @@ export function PracticeRunner({
               color: "#15803d",
             }}
           >
-            {`${isStarpath ? activityNoun : "Activity"}: ${formatPracticeTopicLabel(task.kind)}`}
+            {`${isStarpath ? activityNoun : "Activity"}: ${formatActivityBadge(task)}`}
           </span>
         </div>
 

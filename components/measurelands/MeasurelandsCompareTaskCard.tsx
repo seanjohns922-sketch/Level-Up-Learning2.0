@@ -176,7 +176,6 @@ function CompareVisual({
       ? 96
       : 120;
   const isDayAxis = axis === "day";
-  const isWeekendDay = isDayAxis && item.compareValue >= 5;
   const capacityGaugeWidth = compact ? 80 : 96;
   const capacityGaugeHeight = compact ? 106 : 126;
 
@@ -269,16 +268,6 @@ function CompareVisual({
                   }}
                 />
               ))}
-            </div>
-            <div
-              className="inline-flex rounded-full px-3 py-1 text-[10px] font-black uppercase tracking-[0.16em]"
-              style={{
-                background: isWeekendDay ? "rgba(91,33,182,0.12)" : "rgba(2,132,199,0.1)",
-                color: isWeekendDay ? "#6d28d9" : "#075985",
-                border: `1px solid ${isWeekendDay ? "rgba(167,139,250,0.34)" : "rgba(125,211,252,0.38)"}`,
-              }}
-            >
-              {isWeekendDay ? "Weekend" : "School Day"}
             </div>
           </div>
         ) : null}
