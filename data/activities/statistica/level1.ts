@@ -138,6 +138,12 @@ export function tallyReadTask(round: number, target: number): PracticeTask {
   };
 }
 
+// Weather is recorded, not chosen: "How many days were Sunny?", never "How many chose Sunny?".
+const isDays = (survey: Survey) => survey.unit === "days";
+const howMany = (survey: Survey, label: string) => (isDays(survey) ? `How many days were ${label}?` : `How many chose ${label}?`);
+const moreOf = (survey: Survey, label: string) => (isDays(survey) ? `More days were ${label}` : `More chose ${label}`);
+const tallies = (survey: Survey) => (isDays(survey) ? "days" : "votes");
+
 function surveyCats(round: number, forceTie = false, countPool: CountPool = BASE_COUNTS) {
   const survey = pick(SURVEYS, round);
   const counts = countsFor(round, forceTie, countPool);
@@ -192,16 +198,16 @@ export function rankTask(round: number, target: number): PracticeTask {
 }
 
 function makeGapTask(round: number, target: number, countPool: CountPool = BASE_COUNTS): PracticeTask {
-  const { categories } = surveyCats(round + 1, false, countPool);
+  const { survey, categories } = surveyCats(round + 1, false, countPool);
   const pair = categories.slice(0, 2);
   const larger = pair[0]!.count > pair[1]!.count ? pair[0]! : pair[1]!;
   const difference = Math.abs(pair[0]!.count - pair[1]!.count);
   return {
     kind: "statisticaGap", target, categories: pair,
     largerCategoryId: larger.id, difference,
-    prompt: `How many MORE chose ${larger.label}? Tap the extra marks.`,
+    prompt: `${isDays(survey) ? `How many MORE days were ${larger.label}` : `How many MORE chose ${larger.label}`}? Tap the extra marks.`,
     speakText: "Line up the two displays. The unmatched marks show how many more. Tap each extra mark, then check your count.",
-    feedback: { correct: `Right — there are ${difference} more ${larger.label} votes.`, wrong: "Only count the marks that do not have a matching mark in the other column." },
+    feedback: { correct: `Right — there are ${difference} more ${larger.label} ${tallies(survey)}.`, wrong: "Only count the marks that do not have a matching mark in the other column." },
   };
 }
 
@@ -215,7 +221,7 @@ function makeTableFrequencyTask(round: number, target: number, countPool: CountP
   return {
     kind: "statisticaTable", mode: "count", target, rows: categories,
     answerCount: row.count,
-    prompt: `Use the table. How many chose ${row.label}?`,
+    prompt: `Use the table. ${howMany(survey, row.label)}`,
     speakText: `${survey.question} Find the ${row.label} row and enter its frequency.`,
     feedback: { correct: `Correct — the table shows ${row.count} for ${row.label}.`, wrong: `Find ${row.label} in the first column, then read the number beside it.` },
   };
@@ -260,7 +266,7 @@ function makeReadGraphTask(round: number, target: number, display: "objects" | "
   const options = order(categories.map((c) => ({ id: c.id, label: c.label })), round);
   return {
     kind: "statisticaGraph", mode: "read", target, display, categories,
-    prompt: askMost ? "Which had the MOST votes?" : "Which had the FEWEST votes?",
+    prompt: askMost ? `Which had the MOST ${tallies(survey)}?` : `Which had the FEWEST ${tallies(survey)}?`,
     speakText: `${survey.question} Read the picture graph and find the ${askMost ? "tallest" : "shortest"} column.`,
     options, correctOptionIds: [answer.id],
     feedback: { correct: `Yes — ${answer.label} is the ${askMost ? "tallest" : "shortest"}.`, wrong: `Compare the columns and find the ${askMost ? "tallest" : "shortest"} one.` },
@@ -281,10 +287,10 @@ function makeFrequencyTask(round: number, target: number, display: "objects" | "
   const cat = pick(categories, round);
   return {
     kind: "statisticaGraph", mode: "read", target, display, categories,
-    prompt: `How many chose ${cat.label}?`,
+    prompt: howMany(survey, cat.label),
     speakText: `${survey.question} Count the pictures in the ${cat.label} column.`,
     options: numOptions(cat.count, round), correctOptionIds: [`n${cat.count}`],
-    feedback: { correct: `Right — ${cat.count} chose ${cat.label}.`, wrong: `Count the pictures in the ${cat.label} column.` },
+    feedback: { correct: `Right — ${cat.count} ${isDays(survey) ? `days were ${cat.label}` : `chose ${cat.label}`}.`, wrong: `Count the pictures in the ${cat.label} column.` },
   };
 }
 
@@ -303,8 +309,8 @@ function makeCompareTask(round: number, target: number, countPool: CountPool = B
   const a = categories[0]!, b = categories[1]!;
   const correct = a.count > b.count ? "a" : a.count < b.count ? "b" : "eq";
   const options = order([
-    { id: "a", label: `More chose ${a.label}` },
-    { id: "b", label: `More chose ${b.label}` },
+    { id: "a", label: moreOf(survey, a.label) },
+    { id: "b", label: moreOf(survey, b.label) },
     { id: "eq", label: "They are equal" },
   ], round);
   return {
@@ -335,18 +341,18 @@ function makeClaimTask(round: number, target: number, display: "objects" | "pict
   if (shape === 0) {
     // "X got the most votes."
     const subject = stateTrue ? most : least;
-    statement = `${survey.title}: ${subject.label} got the MOST votes.`;
+    statement = `${survey.title}: ${subject.label} ${isDays(survey) ? "had" : "got"} the MOST ${tallies(survey)}.`;
     isActuallyTrue = subject.id === most.id;
   } else if (shape === 1) {
     // "X got the fewest votes."
     const subject = stateTrue ? least : most;
-    statement = `${survey.title}: ${subject.label} got the FEWEST votes.`;
+    statement = `${survey.title}: ${subject.label} ${isDays(survey) ? "had" : "got"} the FEWEST ${tallies(survey)}.`;
     isActuallyTrue = subject.id === least.id;
   } else {
     // "More chose A than B."
     const a = categories[0]!, b = categories[1]!;
     const [x, y] = stateTrue === a.count > b.count ? [a, b] : [b, a];
-    statement = `${survey.title}: more chose ${x.label} than ${y.label}.`;
+    statement = `${survey.title}: ${isDays(survey) ? "more days were" : "more chose"} ${x.label} than ${y.label}.`;
     isActuallyTrue = x.count > y.count;
   }
   return {
@@ -374,10 +380,10 @@ export function interpretTask(round: number, target: number): PracticeTask {
   const options = order(categories.map((c) => ({ id: c.id, label: c.label })), round);
   return {
     kind: "statisticaGraph", mode: "read", target, display: "pictures", categories,
-    prompt: `${survey.question} Which is the most popular answer?`,
-    speakText: "Use the data as evidence. The most popular answer is the one with the tallest column.",
+    prompt: `${survey.question} ${isDays(survey) ? "Which weather happened most often?" : "Which is the most popular answer?"}`,
+    speakText: `Use the data as evidence. The ${isDays(survey) ? "weather that happened most often" : "most popular answer"} is the one with the tallest column.`,
     options, correctOptionIds: [top.id],
-    feedback: { correct: `Yes — the data shows ${top.label} is most popular.`, wrong: "The most popular answer has the most votes — the tallest column." },
+    feedback: { correct: `Yes — the data shows ${top.label} ${isDays(survey) ? "happened most often" : "is most popular"}.`, wrong: `The answer with the most ${tallies(survey)} has the tallest column.` },
   };
 }
 
@@ -390,9 +396,9 @@ function teachGraphTask(round: number, target: number, display: "objects" | "pic
   return {
     kind: "statisticaGraph", mode: "read", target, display, categories,
     prompt: "Let's read the graph. Which column is the tallest?",
-    speakText: `This is a one-to-one ${display === "objects" ? "object display" : "picture graph"}. Each ${display === "objects" ? "object" : "picture"} stands for one vote. The tallest column had the most votes. Tap it.`,
+    speakText: `This is a one-to-one ${display === "objects" ? "object display" : "picture graph"}. Each ${display === "objects" ? "object" : "picture"} stands for one ${isDays(survey) ? "day" : "vote"}. The tallest column had the most ${tallies(survey)}. Tap it.`,
     options: order(categories.map((c) => ({ id: c.id, label: c.label })), round), correctOptionIds: [top.id],
-    feedback: { correct: "That's the tallest column — the most votes.", wrong: "The tallest column is the one with the most pictures." },
+    feedback: { correct: `That's the tallest column — the most ${tallies(survey)}.`, wrong: "The tallest column is the one with the most pictures." },
   };
 }
 

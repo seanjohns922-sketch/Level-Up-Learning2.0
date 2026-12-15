@@ -13,8 +13,12 @@ const check = (condition: boolean, message: string) => {
 const unique = <T,>(v: T[]) => new Set(v).size === v.length;
 const inRange = (v: number) => v >= 1 && v <= 20; // Year 1 with Codex's raised ranges
 
+const WEATHER = /\b(Sunny|Cloudy|Rainy)\b/;
 function auditTask(lessonId: string, task: PracticeTask) {
   check(isPracticeTaskSafe(task), `${lessonId}: ${task.kind} must be renderable`);
+  // Weather is recorded, not chosen or voted for.
+  const words = JSON.stringify({ p: (task as { prompt?: string }).prompt, o: (task as { options?: unknown }).options, f: (task as { feedback?: unknown }).feedback });
+  if (WEATHER.test(words)) check(!/\bchose\b|\bvotes?\b|most popular/i.test(words), `${lessonId}: weather data is described as chosen or voted for: ${words.slice(0, 160)}`);
   check(Boolean((task as { feedback?: { correct?: string } }).feedback?.correct), `${lessonId}: ${task.kind} needs feedback`);
 
   switch (task.kind) {
