@@ -21,8 +21,13 @@ const SEND_MESSAGES: Record<SendResult, string> = {
 const card: React.CSSProperties = { background: "rgba(255,255,255,.06)", border: "1.5px solid rgba(255,255,255,.08)", borderRadius: 18, padding: 12, display: "flex", flexDirection: "column", gap: 10 };
 type Tab = "friends" | "class" | "code";
 
-export function FriendsPanel({ studentId, demo, online, onKnock, onChallenge, onOpenFriend, onClose }: {
+/** How often the open panel checks for answers to requests (so a friend who just said yes shows up). */
+const PANEL_REFRESH_MS = 8_000;
+
+export function FriendsPanel({ studentId, demo, online, onFriends, onKnock, onChallenge, onOpenFriend, onClose }: {
   studentId: string | null; demo: boolean; online: ReadonlySet<string>;
+  /** Every list the panel loads, so the hub starts watching a new friend straight away (it shows who's online). */
+  onFriends: (friends: Friend[]) => void;
   /** KNOCK on a friend's door (only while they're online). */
   onKnock: (friend: Friend) => void; onChallenge: (friend: Friend) => void; onOpenFriend: (friend: Friend) => void; onClose: () => void;
 }) {
@@ -34,13 +39,17 @@ export function FriendsPanel({ studentId, demo, online, onKnock, onChallenge, on
   const [busy, setBusy] = useState(false);
 
   const load = useCallback(async () => {
-    try { setState(await fetchFriends(studentId, demo)); }
-    catch { setMessage("Friends couldn't load just now. Try again in a moment."); }
-  }, [studentId, demo]);
+    try {
+      const next = await fetchFriends(studentId, demo);
+      setState(next);
+      onFriends(next.friends);
+    } catch { setMessage("Friends couldn't load just now. Try again in a moment."); }
+  }, [studentId, demo, onFriends]);
   useEffect(() => {
     const timer = window.setTimeout(() => void load(), 0);
-    return () => window.clearTimeout(timer);
-  }, [load]);
+    const poll = demo ? 0 : window.setInterval(() => void load(), PANEL_REFRESH_MS);
+    return () => { window.clearTimeout(timer); window.clearInterval(poll); };
+  }, [load, demo]);
   const loadClass = useCallback(async () => {
     try { setClassmates(await fetchClassmates(studentId, demo)); } catch { setMessage("Your class couldn't load just now. Try again in a moment."); }
   }, [studentId, demo]);
@@ -103,7 +112,7 @@ export function FriendsPanel({ studentId, demo, online, onKnock, onChallenge, on
                 <FriendFace outfit={friend.outfit} size={56} online={isOnline} />
                 <span style={{ flex: 1, minWidth: 0 }}>
                   <span style={{ display: "block", fontFamily: HEADING, fontWeight: 900, fontSize: 18 }}>{friend.name}</span>
-                  <small style={{ display: "block", fontWeight: 700, fontSize: 12, color: isOnline ? GREEN : "#ffffffaa" }}>{isOnline ? "● In the hub now" : since ? `Friends since ${since}` : "Friend"}</small>
+                  <small style={{ display: "block", fontWeight: 700, fontSize: 12, color: isOnline ? GREEN : "#ffffffaa" }}>{isOnline ? "● Online now" : since ? `Friends since ${since}` : "Friend"}</small>
                 </span>
                 <ChevronRight size={20} aria-hidden="true" style={{ opacity: .6 }} />
               </button>

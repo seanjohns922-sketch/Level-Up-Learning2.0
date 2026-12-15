@@ -16,7 +16,7 @@ const choiceNote: React.CSSProperties = { fontFamily: "Inter, sans-serif", fontW
 
 type DoorState = "knocking" | "offline" | "off" | "declined" | "expired" | "error";
 const DOOR_MESSAGES: Record<Exclude<DoorState, "knocking">, (name: string) => string> = {
-  offline: (name) => `${name}'s not online right now. Try again when they're in the hub.`,
+  offline: (name) => `${name} isn't in their hub right now. Try again when they're back in the hub.`,
   off: (name) => `You can't visit ${name} right now.`,
   declined: (name) => `${name} said not now. Maybe next time!`,
   expired: (name) => `${name} didn't answer. They might be busy.`,

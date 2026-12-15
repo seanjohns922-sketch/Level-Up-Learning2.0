@@ -115,4 +115,11 @@ const hub2 = read("components/world3d/CentralWorld.tsx");
 assert.ok(hub2.includes("<KnockToast ") && hub2.includes("<VisitorsCard ") && hub2.includes("<WorldMates ") && hub2.includes("useHostVisits(") && hub2.includes('nudgeWorld("layout")'), "the hub answers the door, shows visitors and their explorers, and shares builds live");
 assert.ok(read("app/teacher/dashboard/page.tsx").includes("setClassFriends(selectedClassId"), "teachers switch friends per class");
 assert.ok(read("components/parent/ParentPortal.tsx").includes("<ParentFriends "), "parents switch friends per child");
+// A friend who just said yes shows online straight away: the open panel checks for answers and hands every
+// list to the hub, which watches each friend's online channel. "Online" means RELIQ is open anywhere, so the
+// panel says "Online now", not "in the hub" (knocking needs them in their hub, and says so).
+const panel = read("components/world3d/friends/FriendsPanel.tsx");
+assert.ok(panel.includes("onFriends(next.friends)") && panel.includes("window.setInterval(() => void load(), PANEL_REFRESH_MS)"), "the open panel refreshes and shares its friend list");
+assert.ok(hub.includes("onFriends={setFriendsList}"), "the hub watches friends from the panel's latest list");
+assert.ok(panel.includes('"● Online now"') && !panel.includes("In the hub now"), "the panel says online, not in the hub");
 console.log("friends: codes, visiting, change summaries and undo, server rules, hub, teacher and parent wiring all check out");

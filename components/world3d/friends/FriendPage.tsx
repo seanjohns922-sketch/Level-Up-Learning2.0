@@ -86,7 +86,7 @@ export function FriendPage({ friendId, studentId, demo }: { friendId: string; st
             </div>
             <h1 style={{ margin: 0, fontFamily: HEADING, fontWeight: 900, fontSize: "clamp(30px, 6vw, 40px)", textWrap: "balance" }}>{name}</h1>
             <div style={{ display: "flex", gap: 8, flexWrap: "wrap", justifyContent: "center" }}>
-              {online ? <span style={{ ...labelStyle, color: "#103a17", background: GREEN, borderRadius: 99, padding: "5px 12px" }}>● IN THE HUB NOW</span> : null}
+              {online ? <span style={{ ...labelStyle, color: "#103a17", background: GREEN, borderRadius: 99, padding: "5px 12px" }}>● ONLINE NOW</span> : null}
               {since ? <span style={{ ...labelStyle, background: "rgba(255,255,255,.08)", borderRadius: 99, padding: "5px 12px" }}>FRIENDS SINCE {since.toUpperCase()}</span> : null}
               {profile.sameClass ? <span style={{ ...labelStyle, background: "rgba(255,255,255,.08)", borderRadius: 99, padding: "5px 12px" }}>IN YOUR CLASS</span> : null}
             </div>
@@ -130,7 +130,7 @@ export function FriendPage({ friendId, studentId, demo }: { friendId: string; st
             <section style={section} aria-label={`Visiting ${name}'s world`}>
               <SectionTitle icon={<DoorOpen size={20} />} colour={GREEN}>Visit {name}&apos;s world</SectionTitle>
               <Steps colour={GREEN} items={[
-                <>{name} needs to be <b>in the hub</b>{online || demo ? <> (<b style={{ color: GREEN }}>they are now!</b>)</> : " (they're not on right now)"}.</>,
+                <>{name} needs to be <b>in the hub</b>{online || demo ? <> (<b style={{ color: GREEN }}>they&apos;re online now!</b>)</> : " (they're not on right now)"}.</>,
                 <>Tap <b>KNOCK</b>. {name} lets you in to <b>LOOK</b> (walk around, nothing changes) or to <b>BUILD</b>.</>,
                 <>Let in to build? Tap <b>BUILD</b> inside. It only works while {name} is there, and they can keep or undo what you made.</>,
               ]} />
