@@ -7,6 +7,7 @@ import assert from "node:assert/strict";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
 import { resolveY1MeasurelandsLessonTask } from "@/data/activities/year1Measurelands/registry";
 import { CLEAR_DAYPART_IDS } from "@/data/activities/year1Measurelands/week8Lesson2";
+import { DURATION_ACTIVITIES } from "@/data/activities/year1Measurelands/week4Lesson1";
 import { buildY1MeasurelandsWeek1QuizTasks } from "@/data/activities/year1Measurelands/week1Quiz";
 import { buildY1MeasurelandsWeek2QuizTasks } from "@/data/activities/year1Measurelands/week2Quiz";
 import { buildY1MeasurelandsWeek3QuizTasks } from "@/data/activities/year1Measurelands/week3Quiz";
@@ -30,6 +31,11 @@ function childText(value: unknown, key = "", out: string[] = []): string[] {
     Object.entries(value).forEach(([childKey, child]) => childText(child, childKey === "feedback" ? key : childKey, out));
   }
   return out;
+}
+
+// Parties, lessons, visits and films last hours, not a whole day.
+for (const activity of DURATION_ACTIVITIES) {
+  if (/party|lesson|training|visit|movie/i.test(activity.label)) assert.equal(activity.unit, "hour", `${activity.label} is filed under "${activity.unit}"; it lasts a few hours.`);
 }
 
 let checked = 0;

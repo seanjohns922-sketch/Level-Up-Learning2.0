@@ -33,10 +33,11 @@ export const DURATION_ACTIVITIES: Activity[] = [
   { id: "swimming-lesson", label: "Swimming Lesson", image: `${BASE}/swimming-lesson.png`, unit: "hour" },
   { id: "sports-training", label: "Sports Training", image: `${BASE}/sports-training.png`, unit: "hour" },
   { id: "library", label: "Library Visit", image: `${BASE}/library.png`, unit: "hour" },
+  // A party lasts a few hours, not a whole day.
+  { id: "birthday-party", label: "Birthday Party", image: `${BASE}/birthday-party.png`, unit: "hour" },
   // about a day
   { id: "school-day", label: "School Day", image: `${BASE}/school-day.png`, unit: "day" },
   { id: "zoo", label: "Zoo Trip", image: `${BASE}/zoo.png`, unit: "day" },
-  { id: "birthday-party", label: "Birthday Party", image: `${BASE}/birthday-party.png`, unit: "day" },
   // about a week
   { id: "holidays", label: "School Holidays", image: `${BASE}/holidays.png`, unit: "week" },
   { id: "camping", label: "Camping Trip", image: `${BASE}/camping.png`, unit: "week" },
