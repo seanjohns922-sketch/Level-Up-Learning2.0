@@ -5,15 +5,18 @@ type Turn = NonNullable<Task["turnFraction"]>;
 const TURNS: Turn[] = ["quarter", "half", "three-quarter", "full"];
 const memory = new Map<string, number>();
 
+// Each pass through the four turns flips the direction and moves the start, so
+// eight different turns come round before any repeats.
 function buildTurn(index = Math.floor(Math.random() * TURNS.length)): Task {
   const turn = TURNS[index % TURNS.length]!;
-  const clockwise = index % 2 === 0;
+  const pass = Math.floor(index / TURNS.length);
+  const clockwise = (index + pass) % 2 === 0;
   return {
     kind: "fractionTurn",
     scene: "turn",
     turnFraction: turn,
     clockwise,
-    startDirection: (["up", "right", "down", "left"] as const)[index % 4],
+    startDirection: (["up", "right", "down", "left"] as const)[(index + pass) % 4],
     prompt: `How much ${clockwise ? "clockwise" : "anticlockwise"} turn is shown?`,
     badgeLabel: "Fractional Turns",
     options: ["quarter turn", "half turn", "three-quarter turn", "full turn"],

@@ -3,9 +3,17 @@ import {
   resetY2MeasurelandsLessonSessionState,
   resolveY2MeasurelandsLessonTask,
 } from "../data/activities/year2Measurelands/registry";
+import { buildY2MeasurelandsWeek1QuizTasks } from "../data/activities/year2Measurelands/week1Quiz";
+import { buildY2MeasurelandsWeek2QuizTasks } from "../data/activities/year2Measurelands/week2Quiz";
+import { buildY2MeasurelandsWeek3QuizTasks } from "../data/activities/year2Measurelands/week3Quiz";
+import { buildY2MeasurelandsWeek5QuizTasks } from "../data/activities/year2Measurelands/week5Quiz";
+import { buildY2MeasurelandsWeek6QuizTasks } from "../data/activities/year2Measurelands/week6Quiz";
+import { buildY2MeasurelandsWeek7QuizTasks } from "../data/activities/year2Measurelands/week7Quiz";
 
 // Level 2 Measurelands lessons, many runs each: every choice offers its answer
 // once, and an intro never says a count that differs from the count pictured.
+// Clock-reading answers do not always sit first, a fraction prompt does not say
+// how many parts there are, and weekly quizzes do not repeat a question.
 const RUNS = 40;
 const TASKS_PER_LESSON = 24;
 const NUMBER_WORDS = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"];
@@ -79,4 +87,33 @@ for (let run = 0; run < RUNS; run += 1) {
 }
 
 assert(introsChecked > 0, "No intro narration was checked.");
-console.log(`Measurelands Level 2 lessons: ${tasks} generated tasks, options distinct and answered, ${introsChecked} intro counts match their pictures.`);
+
+const readClockAnswerSlots = new Set<number>();
+const quizzes: Array<[number, () => unknown[]]> = [
+  [1, buildY2MeasurelandsWeek1QuizTasks],
+  [2, buildY2MeasurelandsWeek2QuizTasks],
+  [3, buildY2MeasurelandsWeek3QuizTasks],
+  [5, buildY2MeasurelandsWeek5QuizTasks],
+  [6, buildY2MeasurelandsWeek6QuizTasks],
+  [7, buildY2MeasurelandsWeek7QuizTasks],
+];
+for (const [week, build] of quizzes) {
+  const quiz = build() as Task[];
+  assert.equal(quiz.length, 15, `Week ${week} quiz needs 15 questions.`);
+  const seen = new Set<string>();
+  for (const task of quiz) {
+    const where = `Week ${week} quiz ${task.kind}:${task.scene} "${task.prompt}"`;
+    assert.doesNotMatch(task.prompt, /split into \d+ equal parts/, `${where} tells the child the number of parts.`);
+    if (task.kind === "analogClock" && task.scene === "read" && task.options && task.options.length > 2) {
+      readClockAnswerSlots.add(task.options.map(optionKey).indexOf(String(task.correctOptionId)));
+    }
+    const { target: _target, ...content } = task as Task & { target?: number };
+    const signature = JSON.stringify(content);
+    // Week 5 Lesson 3 has only three distinct fraction pictures (halves,
+    // quarters, eighths), so its five quiz slots must repeat two of them.
+    if (!(week === 5 && task.kind === "fractionTurn")) assert(!seen.has(signature), `${where} repeats an earlier question.`);
+    seen.add(signature);
+  }
+}
+assert(readClockAnswerSlots.size >= 2, "Clock-reading answers always sit in the same option slot.");
+console.log(`Measurelands Level 2 lessons: ${tasks} generated tasks, options distinct and answered, ${introsChecked} intro counts match their pictures; ${quizzes.length} weekly quizzes without repeats, clock answers in ${readClockAnswerSlots.size} slots.`);

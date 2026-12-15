@@ -60,6 +60,12 @@ export function buildReadClockTask(spec: ClockSpec): ClockTask {
     options = [correct, option("wrong-minute", spec.hour, 0), option("next-hour", nextHour, 30)];
   }
 
+  // The card shows options in the order given, so the right time must not
+  // always come first. Rotate by the time shown: the same clock always gets
+  // the same order, different clocks get different orders.
+  const shift = (normalizeHour(spec.hour) + spec.minute / 15) % options.length;
+  options = [...options.slice(shift), ...options.slice(0, shift)];
+
   return {
     kind: "analogClock",
     scene: "read",
