@@ -526,3 +526,20 @@ export function getStatisticaLevel1TaskSet(lessonId: string): RealmLessonTaskSet
 }
 
 export const STATISTICA_LEVEL1_LESSON_IDS = Object.keys(LESSON_GENS);
+
+// ── Weekly quiz (weeks 1–5; Week 6 leads to the post-test) ─────────────────
+// Five questions from each of the week's three lessons, made by that lesson's own
+// generators so the quiz checks exactly what was taught, in Year 1 language.
+// Rounds start well past the lesson's opening rounds, so the quiz shows fresh data.
+const QUIZ_FIRST_ROUND = 40;
+
+export function buildStatisticaLevel1WeeklyQuiz(week: number): PracticeTask[] | null {
+  const lessons = [1, 2, 3].map((lesson) => LESSON_GENS[`y1-statistics-w${week}-l${lesson}`]);
+  if (week > 5 || lessons.some((gens) => !gens)) return null;
+  return lessons.flatMap((gens, lessonIndex) =>
+    Array.from({ length: 5 }, (_, question) => {
+      const position = lessonIndex * 5 + question;
+      return gens![question % 3]!(QUIZ_FIRST_ROUND + week * 15 + position, 11 + position);
+    }),
+  );
+}

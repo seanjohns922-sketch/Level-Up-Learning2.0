@@ -1,5 +1,6 @@
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
 import { STATISTICA_PROGRAMS } from "@/data/programs/statistica";
+import { buildStatisticaLevel1WeeklyQuiz } from "@/data/activities/statistica/level1";
 
 export type StatisticaQuizLevel = 1 | 2 | 3 | 4 | 5 | 6;
 
@@ -388,6 +389,7 @@ function buildTask(level: StatisticaQuizLevel, week: number, lesson: number, var
 
 export function getStatisticaWeeklyQuizTasks(level: number, week: number): PracticeTask[] | null {
   if (!Number.isInteger(level) || level < 1 || level > 6 || !Number.isInteger(week) || week < 1 || week > 5) return null;
+  if (level === 1) return buildStatisticaLevel1WeeklyQuiz(week);
   const typedLevel = level as StatisticaQuizLevel;
   return [1, 2, 3].flatMap((lesson) =>
     Array.from({ length: 5 }, (_, variant) => buildTask(typedLevel, week, lesson, variant)),

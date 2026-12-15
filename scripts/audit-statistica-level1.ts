@@ -3,6 +3,7 @@
  * variation. Run: npx tsx scripts/audit-statistica-level1.ts
  */
 import { getStatisticaLevel1TaskSet, STATISTICA_LEVEL1_LESSON_IDS } from "@/data/activities/statistica/level1";
+import { getStatisticaWeeklyQuizTasks } from "@/data/activities/statistica/weeklyQuizBank";
 import { isPracticeTaskSafe } from "@/lib/task-safety";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
 
@@ -131,6 +132,22 @@ for (const lessonId of STATISTICA_LEVEL1_LESSON_IDS) {
 }
 
 check(STATISTICA_LEVEL1_LESSON_IDS.length === 18, `Level 1 should have 18 lessons (6 weeks), found ${STATISTICA_LEVEL1_LESSON_IDS.length}`);
+
+// Weekly quizzes: five questions from each lesson, made by that lesson's own
+// activities (so they match what was taught), every question different.
+for (let week = 1; week <= 5; week += 1) {
+  const quiz = getStatisticaWeeklyQuizTasks(1, week) ?? [];
+  check(quiz.length === 15, `Week ${week} quiz needs 15 questions, found ${quiz.length}`);
+  check(new Set(quiz.map((task) => JSON.stringify(task))).size === quiz.length, `Week ${week} quiz repeats a question`);
+  quiz.forEach((task, index) => {
+    const lessonId = `y1-statistics-w${week}-l${Math.floor(index / 5) + 1}`;
+    const taught = new Set(Array.from({ length: 6 }, () => getStatisticaLevel1TaskSet(lessonId)!.activities.map((make) => make().kind)).flat());
+    check(taught.has(task.kind), `Week ${week} quiz Q${index + 1}: ${task.kind} is not an activity in ${lessonId}`);
+    auditTask(`Week ${week} quiz Q${index + 1}`, task);
+    taskCount += 1;
+  });
+}
+check(getStatisticaWeeklyQuizTasks(1, 6) === null, "Week 6 leads to the post-test, so it has no weekly quiz");
 
 console.log("\nStatistica Level 1 activity coverage");
 console.table(coverage);
