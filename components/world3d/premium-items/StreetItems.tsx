@@ -336,14 +336,16 @@ const BLOSSOM = ["#ffc2d9", "#ff9fc4"] as const;
 const CROWN: ReadonlyArray<readonly [number, number, number, number]> = [[0, 4.9, 0, 1.9], [-0.95, 4.2, 0.35, 1.35], [0.95, 4.3, -0.3, 1.4], [0.2, 5.8, -0.4, 1.2]];
 const FAIRY_LIGHTS: ReadonlyArray<V3> = [[-1.3, 4.0, 0.9], [1.2, 4.6, 0.8], [0.4, 5.6, 1.1], [-0.6, 5.2, -1.2], [1.4, 3.9, -0.9], [-1.5, 4.7, -0.3], [0.9, 6.3, -0.2]];
 function StreetTree({ level, night }: Props) {
-  // A young tree is smaller and staked; from level 2 it's full grown.
+  // A young tree is smaller and staked; from level 2 it's full grown. Like the ornamental pears on
+  // Aussie streets it grows upright, its crown (`spread` across) staying over its own 2 m square.
   const k = level === 1 ? 0.62 : 1;
+  const spread = level === 1 ? 0.65 : 0.4;
   return (
     <group>
       <Block size={[1.25, 0.06, 1.25]} pos={[0, 0.03, 0]} color="#6b4a33" r={0.02} rough={1} />
       <mesh position={[0, 1.6 * k, 0]} castShadow><cylinderGeometry args={[0.16 * k, 0.26 * k, 3.2 * k, 8]} /><Mat color="#8a7a66" rough={0.85} /></mesh>
       {CROWN.map(([x, y, z, r], i) => (
-        <mesh key={i} position={[x * k, y * k, z * k]} scale={[r * k * 1.05, r * k * 0.88, r * k]} castShadow>
+        <mesh key={i} position={[x * k * spread, y * k, z * k * spread]} scale={[r * k * 1.05 * spread, r * k * 0.88, r * k * spread]} castShadow>
           <icosahedronGeometry args={[1, 1]} />
           <meshStandardMaterial color={level >= 3 && i % 2 === 1 ? BLOSSOM[i % 2] : STREET_LEAVES[i % 3]} flatShading roughness={0.78} />
         </mesh>
@@ -360,7 +362,7 @@ function StreetTree({ level, night }: Props) {
         <Block size={[0.92, 0.06, 0.92]} pos={[0, 1.1, 0]} color="#2b313b" r={0.02} metal={0.4} />
       </group> : null}
       {level >= 4 ? <group>
-        {FAIRY_LIGHTS.map((pos, i) => <Glow key={i} size={[0.09, 0.09, 0.09]} pos={pos} color={i % 2 ? "#fff1b8" : WARM} night={night} round />)}
+        {FAIRY_LIGHTS.map(([x, y, z], i) => <Glow key={i} size={[0.09, 0.09, 0.09]} pos={[x * spread, y, z * spread]} color={i % 2 ? "#fff1b8" : WARM} night={night} round />)}
         <LightPool r={2.4} color={WARM} night={night} />
       </group> : null}
     </group>

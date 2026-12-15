@@ -242,5 +242,6 @@
   {"key":"street_hills_hoist","name":"Hills Hoist","native":[3.338,2.457,3.338],"size":[3.338,2.457,3.338],"footprint":[4,4]},
   {"key":"street_water_tank","name":"Water Tank","native":[1.8,1.97,1.8],"size":[1.8,1.97,1.8],"footprint":[4,4]},
   {"key":"street_shade_sail","name":"Shade Sail","native":[5.7,3,5.7],"size":[5.7,3,5.7],"footprint":[6,6]},
-  {"key":"street_driveway_hoop","name":"Driveway Hoop","native":[1.8,3.15,3.8],"size":[1.8,3.15,3.8],"footprint":[2,4]}
+  {"key":"street_driveway_hoop","name":"Driveway Hoop","native":[1.8,3.15,3.8],"size":[1.8,3.15,3.8],"footprint":[2,4]},
+  {"key":"street_street_tree","name":"Street Tree","native":[1.929,4.251,1.531],"size":[1.929,4.251,1.531],"footprint":[2,2]}
 ]
