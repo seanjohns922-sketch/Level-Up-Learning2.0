@@ -242,16 +242,18 @@ export const year2NumberRows: ProgramRow[] = [
       "How close was your estimate and why?"
     ),
     activities: [
+      // A 0-1000 line shows markers every 50, so placement is judged to the
+      // nearest marker gap (step 50), and the helper names the markers shown.
       makeActivity("number_line", 2, {
         min: 0,
         max: 1000,
-        step: 10,
+        step: 50,
         mode: "placement",
       }),
       makeActivity("number_line", 1, {
         min: 0,
         max: 1000,
-        step: 10,
+        step: 50,
         mode: "estimate",
       }),
       makeActivity("multiple_choice", 1, {
