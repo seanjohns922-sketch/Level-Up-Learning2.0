@@ -210,7 +210,10 @@ export function routeMissionTask(
 ): PracticeTask {
   const cases = difficulty === "wide" ? WIDE_MISSION_CASES : MISSION_CASES;
   const mission = cases[round % cases.length]!;
-  const goalObject = GOAL_OBJECTS[(round + 1) % GOAL_OBJECTS.length]!;
+  // The goal never looks like a checkpoint: "route to the crystal" with a crystal
+  // to collect on the way would leave two crystals and no clear goal.
+  const goalChoices = GOAL_OBJECTS.filter((object) => !mission.checkpoints.some((checkpoint) => checkpoint.object === object));
+  const goalObject = goalChoices[(round + 1) % goalChoices.length]!;
   const cols = difficulty === "wide" ? 8 : 4;
   const rows = 4;
   return {

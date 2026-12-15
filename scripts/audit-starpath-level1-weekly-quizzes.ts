@@ -89,8 +89,13 @@ for (const [lessonId, content] of Object.entries(LEVEL_ONE_LESSON_CONTENT)) {
   const taskSet = (content as { createTaskSet?: () => { activities: readonly (() => PracticeTask)[] } }).createTaskSet?.();
   for (const activity of taskSet?.activities ?? []) {
     for (let sample = 0; sample < 30; sample += 1) {
-      const text = JSON.stringify(activity());
+      const task = activity();
+      const text = JSON.stringify(task);
       check(!ARTICLE_ERROR.test(text), `${lessonId} says "a" before a vowel: ${text.match(ARTICLE_ERROR)?.[0]}`);
+      if (task.kind === "starpathRouteBuild" && task.goal) {
+        const goal = task.goal.object;
+        check(!(task.checkpoints ?? []).some((checkpoint) => checkpoint.object === goal), `${lessonId}: the goal (${goal}) looks the same as a checkpoint to collect.`);
+      }
     }
   }
 }
