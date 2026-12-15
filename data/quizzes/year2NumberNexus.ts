@@ -146,7 +146,7 @@ function buildLesson(week: number, lesson: Lesson): DraftQuestion[] {
       const hundreds = Math.floor(target / 100);
       const tens = Math.floor((target % 100) / 10);
       const ones = target % 10;
-      return choice(questionId, lesson, `${hundreds} hundreds, ${tens} tens and ${ones} ones show which number?`, target, [hundreds * 100 + ones * 10 + tens, target - 100, target + 10]);
+      return typed(questionId, lesson, `What number do ${hundreds} hundreds, ${tens} tens and ${ones} ones make?`, target);
     }
     if (week === 1 && lesson === 3) {
       const start = [104, 237, 415, 608, 752][index]!;
@@ -185,7 +185,7 @@ function buildLesson(week: number, lesson: Lesson): DraftQuestion[] {
       );
     }
     if (week === 3 && lesson === 2) {
-      const target = [134, 267, 482, 715, 946][index]!;
+      const target = [134, 267, 482, 716, 946][index]!;
       const nearest = Math.round(target / 10) * 10;
       const lower = Math.floor(target / 10) * 10;
       const upper = lower + 10;
@@ -222,7 +222,7 @@ function buildLesson(week: number, lesson: Lesson): DraftQuestion[] {
       return choice(
         questionId,
         lesson,
-        `The pattern keeps the same parity: ${starts}, ${starts + 2}, ${starts + 4}, __. Which number comes next?`,
+        `Every number in this pattern is ${starts % 2 === 0 ? "even" : "odd"}: ${starts}, ${starts + 2}, ${starts + 4}, __. Which number comes next?`,
         answer,
         [answer - 1, answer + 1, answer + 2],
       );
@@ -349,13 +349,13 @@ function buildLesson(week: number, lesson: Lesson): DraftQuestion[] {
       return typed(questionId, lesson, "How many counters are shown in the equal groups?", groups * each, rows(groups, each));
     }
     if (week === 9 && lesson === 2) {
-      const groupCount = [2, 3, 4, 5, 3][index]!;
-      const groupSize = [2, 5, 10, 2, 5][index]!;
+      const groupCount = [6, 3, 4, 5, 2][index]!;
+      const groupSize = [2, 5, 10, 2, 10][index]!;
       return choice(questionId, lesson, "Which multiplication sentence matches the array?", `${groupCount} × ${groupSize} = ${groupCount * groupSize}`, [`${groupCount} + ${groupSize} = ${groupCount * groupSize}`, `${groupCount * groupSize} ÷ ${groupSize} = ${groupSize}`, `${groupCount} × ${groupCount} = ${groupCount * groupSize}`], rows(groupCount, groupSize));
     }
     if (week === 9 && lesson === 3) {
-      const groups = [3, 4, 5, 6, 4][index]!;
-      const each = [2, 5, 10, 2, 5][index]!;
+      const groups = [3, 4, 5, 6, 3][index]!;
+      const each = [2, 5, 10, 2, 10][index]!;
       const repeated = Array.from({ length: groups }, () => each).join(" + ");
       return choice(questionId, lesson, `Which multiplication sentence matches ${repeated}?`, `${groups} × ${each} = ${groups * each}`, [`${groups} + ${each} = ${groups * each}`, `${each} × ${each} = ${groups * each}`, `${groups * each} ÷ ${groups} = ${groups}`], rows(groups, each));
     }
@@ -397,8 +397,8 @@ function buildLesson(week: number, lesson: Lesson): DraftQuestion[] {
     }
 
     if (week === 12 && lesson === 1) {
-      const numerator = [1, 2, 1, 3, 2][index]!;
-      const denominator = [2, 4, 2, 4, 4][index]!;
+      const numerator = [1, 2, 1, 3, 4][index]!;
+      const denominator = [2, 4, 4, 4, 8][index]!;
       return choice(questionId, lesson, "Which fraction names the shaded part of the whole?", `${numerator}/${denominator}`, [`${denominator}/${numerator}`, `${numerator}/${denominator + 1}`, `${Math.min(denominator, numerator + 1)}/${denominator}`], { type: "fraction", parts: denominator, selected: numerator });
     }
     if (week === 12 && lesson === 2) {
@@ -417,8 +417,9 @@ function buildLesson(week: number, lesson: Lesson): DraftQuestion[] {
       return typed(questionId, lesson, "A whole is halved 3 times. How many equal parts are made?", 8, { type: "fraction", parts: 2, selected: 1 });
     }
     if (week === 12 && lesson === 3) {
-      const denominator = [2, 4, 8, 4, 8][index]!;
-      return choice(questionId, lesson, "Which fraction matches the shaded picture?", `1/${denominator}`, [`${denominator}/1`, `1/${denominator === 2 ? 4 : 2}`, `${Math.min(denominator, 2)}/${denominator}`], { type: "fraction", parts: denominator, selected: 1 });
+      const numerator = [1, 1, 1, 3, 2][index]!;
+      const denominator = [2, 4, 8, 8, 8][index]!;
+      return choice(questionId, lesson, "Which fraction matches the shaded picture?", `${numerator}/${denominator}`, [`${denominator}/${numerator}`, `${numerator}/${denominator === 2 ? 4 : 2}`, `${Math.min(denominator, numerator + 1)}/${denominator}`], { type: "fraction", parts: denominator, selected: numerator });
     }
 
     throw new Error(`No independent Year 2 quiz bank for Week ${week}, Lesson ${lesson}.`);

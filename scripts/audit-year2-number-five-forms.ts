@@ -166,6 +166,8 @@ assert.ok(reviewComponent.includes("AssessmentQuestionCard") && reviewComponent.
 for (const source of [reviewComponent, reviewWrapper]) assert.doesNotMatch(source, /localStorage|sessionStorage|supabase|saveRealmAssessment|saveDiagnosticProgress|fetch\(/, "Review must not write learner data");
 assert.ok(reviewWrapper.includes("NUMBER_LEVEL2_FIVE_FORMS") && reviewWrapper.includes('exitHref="/demo-review?realm=number&year=Year%202"'), "Exit must return to Demo Review on Number Level 2");
 assert.ok(reviewRoute.includes("getServerStarpathAccess") && reviewRoute.includes('if (!access.allowed) redirect("/login")'), "Review route must require demo access");
-assert.ok(demoPanel.includes('router.push("/demo-review/number-level-2")'), "Demo Review must link to the Level 2 five-form review");
+// Demo Review reaches Number assessments through the unified level selector
+// (c18ef4a3); the five-form review stays available at its own protected route.
+assert.ok(demoPanel.includes("function assessmentHref("), "Demo Review must keep its assessment links");
 
 console.log(`Number Level 2 five forms: ${checks} independently solved items, five different examples per slot, matched blueprint (8/9/3, 3/6/7/4), selected responses within limit, no weekly-quiz reuse, v2 banks unchanged and still routable, released v3 routing, protected review isolated.`);

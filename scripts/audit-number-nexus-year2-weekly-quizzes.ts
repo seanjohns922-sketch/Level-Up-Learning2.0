@@ -23,13 +23,32 @@ for (let week = 1; week <= 12; week += 1) {
   for (const lesson of [1, 2, 3] as const) {
     assert.equal(quiz.filter((item) => item.lessonTag === lesson).length, 5, `Week ${week} Lesson ${lesson} must contribute five questions.`);
   }
-  const contentSignatures = quiz.map(({ id: _id, skillId: _skillId, lessonTag: _lessonTag, descriptorCodes: _descriptorCodes, ...item }) => JSON.stringify(item));
+  // Option order rotates with the question number, so compare the options as a
+  // set and the correct answer by its text, not by its index.
+  const contentSignatures = quiz.map((item) => JSON.stringify([
+    item.prompt,
+    item.visual ?? null,
+    item.audioText ?? null,
+    [...(item.options ?? [])].sort(),
+    item.options?.[item.correctIndex ?? -1] ?? item.correctValue,
+  ]));
   assert.equal(new Set(contentSignatures).size, 15, `Week ${week} contains duplicate complete questions.`);
+  for (const lesson of [1, 2, 3] as const) {
+    const pictures = quiz
+      .filter((item) => item.lessonTag === lesson && item.visual)
+      .map((item) => JSON.stringify([item.visual, item.options?.[item.correctIndex ?? -1] ?? item.correctValue]));
+    assert.equal(new Set(pictures).size, pictures.length, `Week ${week} Lesson ${lesson} repeats the same picture and answer.`);
+  }
 
   for (const item of quiz) {
     assert(!allIds.has(item.id), `Duplicate quiz ID: ${item.id}`);
     allIds.add(item.id);
     assert(item.prompt.trim());
+    assert.doesNotMatch(item.prompt, /\bparity\b/i, `${item.id} uses vocabulary beyond Year 2.`);
+    if (item.visual?.type === "number_line" && /closest/i.test(item.prompt)) {
+      const { marker } = item.visual;
+      assert.notEqual(marker % 10, 5, `${item.id} puts the marker exactly halfway between two tens.`);
+    }
     assert(item.descriptorCodes.length > 0);
     assert(item.descriptorCodes.every((code) => allowedDescriptors.has(code)), `${item.id} contains an out-of-realm descriptor.`);
     if (item.kind === "mcq" || item.kind === "audio") {
@@ -52,7 +71,7 @@ assert(!bankSource.includes("generateQuestion"));
 assert(sessionSource.includes('!isMeasurementRealm && year === "Year 2"'));
 assert(sessionSource.includes("buildYear2NumberNexusWeeklyQuiz(Number(week))"));
 assert(!assessmentApi.includes("data/quizzes/year2NumberNexus"));
-assert(sessionSource.includes('isFinalQuizWeek ? "Continue to Post-Test"'));
+assert(sessionSource.includes('label: "Start the post-test"'), "The final Level 2 quiz must offer the post-test.");
 assert(sessionSource.includes("`/posttest?year=${encodeURIComponent(year)}${realmParam}`"));
 assert(!sessionSource.includes("Math.min(12, Number(week) + 1)"));
 
