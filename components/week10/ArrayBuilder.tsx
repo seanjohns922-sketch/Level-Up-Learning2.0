@@ -30,7 +30,10 @@ export default function ArrayBuilder({
         Array: {rows} rows and {cols} columns. How many dots?
       </div>
       <div className="rounded-lg border border-slate-200 bg-slate-50 p-4 mb-3">
-        <StaticDotGrid count={total} cols={cols} rows={rows} dotSize={18} gap={8} />
+        {/* w-fit keeps the rows and columns together so the array reads as one block. */}
+        <div className="mx-auto w-fit">
+          <StaticDotGrid count={total} cols={cols} rows={rows} dotSize={18} gap={8} />
+        </div>
       </div>
 
       <div className="grid gap-2">

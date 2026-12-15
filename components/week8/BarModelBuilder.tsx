@@ -34,15 +34,17 @@ export default function BarModelBuilder({
   return (
     <div className="rounded-lg border border-slate-200 bg-white p-5">
       <div className="text-lg font-extrabold text-slate-900 mb-3">
-        Build the bar model.
+        Find the missing part.
       </div>
       <div className="rounded-lg border border-slate-200 bg-slate-50 p-4">
         <div className="text-sm font-bold text-slate-600 mb-2">
           {part} + ? = {total}
         </div>
+        {/* The whole on top, the known part and the missing part below, sized to scale. */}
+        <div className="mb-2 grid h-9 place-items-center rounded-lg bg-amber-300 text-lg font-black text-amber-950">{total}</div>
         <div className="flex items-center gap-2">
-          <div className="flex-1 h-8 rounded-lg bg-teal-200" style={{ flexGrow: part }} />
-          <div className="flex-1 h-8 rounded-lg bg-teal-400" style={{ flexGrow: missing }} />
+          <div className="grid h-9 flex-1 place-items-center rounded-lg bg-teal-200 text-lg font-black text-teal-950" style={{ flexGrow: part }}>{part}</div>
+          <div className="grid h-9 flex-1 place-items-center rounded-lg bg-teal-400 text-lg font-black text-white" style={{ flexGrow: missing }}>?</div>
         </div>
       </div>
 
