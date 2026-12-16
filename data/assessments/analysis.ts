@@ -59,7 +59,8 @@ function parseNumericAssessmentValue(value: unknown): number | null {
   if (typeof value === "number" && Number.isFinite(value)) return value;
   if (typeof value !== "string") return null;
   // The question already names the unit, so "8 cm", "$85" or "18 °C" count as the number.
-  const cleaned = value.replace(/,/g, "").trim().replace(/^\$\s*/, "").replace(UNIT_SUFFIX, "").trim();
+  // Thousands may be grouped with commas or spaces: "13,426" and "13 426" are the same number.
+  const cleaned = value.replace(/,/g, "").replace(/(?<=\d)[ \u00a0\u202f](?=\d{3}(?![\d/]))/g, "").trim().replace(/^\$\s*/, "").replace(UNIT_SUFFIX, "").trim();
   if (!cleaned.length) return null;
   const parsed = Number(cleaned);
   return Number.isFinite(parsed) ? parsed : null;

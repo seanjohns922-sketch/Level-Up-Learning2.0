@@ -20,12 +20,19 @@ export function withoutColourGiveaway<T>(item:T):T{
  if(wrongColours.size!==1||options.length-right.size<2||[...rightColours].every((c)=>c===colour))return item;
  return {...item,task:{...task,options:options.map((o)=>({...o,shape:{...o.shape,colour}}))}};
 }
+/** Wording slips in the frozen text ("1 cubes high") read correctly; only the words a child sees or hears change. */
+export function withFixedWording<T>(item:T):T{
+ const fixed=item as {readAloudText?:string;task?:{instruction?:string}};
+ const slip=/\b1 cubes\b/g;
+ if(!fixed.task?.instruction?.match(slip))return item;
+ return {...item,readAloudText:fixed.readAloudText?.replace(slip,'1 cube'),task:{...fixed.task,instruction:fixed.task.instruction.replace(slip,'1 cube')}};
+}
 export function releasedStarpathQuestions(year:string,form:GroundStarpathForm):AssessmentQuestion[]{
  const level=['Prep','Foundation','Year 0','Ground'].includes(year)?0:Number(year.replace('Year ',''));
  if(!Number.isInteger(level)||level<0||level>8)return [];
  const bank=frozen[level][form];
  return bank.map((frozenItem,index)=>{
-  const item=withoutColourGiveaway(frozenItem);
+  const item=withFixedWording(withoutColourGiveaway(frozenItem));
   const visual={type:'starpath_released',level,item} as StarpathReleaseVisual;
   return {id:`y${level}-starpath-${form}-${String(index+1).padStart(2,'0')}-v9`,version:'9.0.0',type:'starpathTask',prompt:item.prompt,visual,correctAnswer:expectedReleasedStarpath(visual),skillId:item.primaryDescriptorCode,skillLabel:item.skillLabel,strand:'space',curriculumCodes:[item.primaryDescriptorCode],linkedWeeks:'linkedWeeks' in item?item.linkedWeeks:[],linkedLessons:[],difficultyBand:item.difficulty};
  }) as unknown as AssessmentQuestion[];
