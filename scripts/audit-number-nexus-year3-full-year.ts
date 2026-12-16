@@ -84,6 +84,18 @@ for (const week of YEAR3_PROGRAM) {
   }
 }
 
+// Two-step stories must never undo their own first change (e.g. receive 44, then sell 44).
+for (const lesson of YEAR3_PROGRAM[5]!.lessons) {
+  for (const activity of buildLessonActivityPool(3, lesson).activities) {
+    for (let sample = 0; sample < 400; sample += 1) {
+      const question = generateQuestion(3, lesson, activity);
+      if (question.kind !== "mixed_word_problem") continue;
+      const start = Number(question.prompt.match(/\d+/)?.[0]);
+      assert.notEqual(question.answer, start, `${lesson.id} two-step story ends where it started: "${question.prompt}"`);
+    }
+  }
+}
+
 assert(generatedModes.has("quantity_estimation"), "Week 2 does not estimate a collection.");
 assert(generatedModes.has("money_equivalence"), "Week 9 does not represent dollar-cent equivalence.");
 assert(generatedModes.has("algorithm_follow") && generatedModes.has("algorithm_decision") && generatedModes.has("algorithm_create"), "Week 10 does not cover all algorithm modes.");

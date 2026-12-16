@@ -4505,6 +4505,13 @@ function buildYear3Week5AdditionQuestion(config: GenericConfig): AdditionStrateg
   };
 }
 
+/** A random whole number in [min, max] other than `excluded`, so a second change never exactly undoes the first. */
+function randIntExcept(min: number, max: number, excluded: number) {
+  if (excluded < min || excluded > max) return randInt(min, max);
+  const value = randInt(min, max - 1);
+  return value >= excluded ? value + 1 : value;
+}
+
 function buildYear3Week6TwoStepWordProblem(
   lesson: Lesson
 ): MixedWordProblemQuestion {
@@ -4516,7 +4523,7 @@ function buildYear3Week6TwoStepWordProblem(
           () => {
             const start = randInt(180, 360);
             const add = randInt(36, 78);
-            const remove = randInt(24, 58);
+            const remove = randIntExcept(24, 58, add);
             return {
               prompt: `A shop had ${start} apples. They received ${add} more in the morning, then sold ${remove} in the afternoon. How many apples do they have now?`,
               answer: start + add - remove,
@@ -4525,7 +4532,7 @@ function buildYear3Week6TwoStepWordProblem(
           () => {
             const start = randInt(210, 390);
             const add = randInt(42, 84);
-            const remove = randInt(25, 47);
+            const remove = randIntExcept(25, 47, add);
             return {
               prompt: `A school collected ${start} cans for charity. They collected ${add} more the next day, but ${remove} were damaged and thrown away. How many cans are left?`,
               answer: start + add - remove,
@@ -4534,7 +4541,7 @@ function buildYear3Week6TwoStepWordProblem(
           () => {
             const start = randInt(260, 540);
             const add = randInt(34, 76);
-            const remove = randInt(22, 54);
+            const remove = randIntExcept(22, 54, add);
             return {
               prompt: `A library had ${start} books. ${add} new books were added, and then ${remove} old books were removed. How many books are in the library now?`,
               answer: start + add - remove,
@@ -4545,7 +4552,7 @@ function buildYear3Week6TwoStepWordProblem(
           () => {
             const start = randInt(220, 460);
             const remove = randInt(48, 96);
-            const add = randInt(34, 74);
+            const add = randIntExcept(34, 74, remove);
             return {
               prompt: `A farmer had ${start} eggs. He sold ${remove} at the market, then collected ${add} more from his chickens. How many eggs does he have now?`,
               answer: start - remove + add,
@@ -4554,7 +4561,7 @@ function buildYear3Week6TwoStepWordProblem(
           () => {
             const start = randInt(240, 520);
             const remove = randInt(56, 104);
-            const add = randInt(28, 68);
+            const add = randIntExcept(28, 68, remove);
             return {
               prompt: `A library had ${start} books. ${remove} were borrowed, and then ${add} new books were added. How many books are in the library now?`,
               answer: start - remove + add,
@@ -4563,7 +4570,7 @@ function buildYear3Week6TwoStepWordProblem(
           () => {
             const start = randInt(180, 380);
             const remove = randInt(39, 82);
-            const add = randInt(24, 63);
+            const add = randIntExcept(24, 63, remove);
             return {
               prompt: `A class had ${start} craft sticks. They used ${remove} for a project, then found ${add} more in a cupboard. How many craft sticks do they have now?`,
               answer: start - remove + add,
@@ -4637,7 +4644,7 @@ function buildYear3Week6TwoStepWordProblem(
     if (useStretch) {
       const start = randInt(360, 560);
       const sold = randInt(128, 235);
-      const picked = randInt(65, 150);
+      const picked = randIntExcept(65, 150, sold);
       const answer = start - sold + picked;
       return {
         prompt: `A farmer had ${start} apples. He sold ${sold}, then picked ${picked} more. How many apples does he have now?`,
@@ -4646,7 +4653,7 @@ function buildYear3Week6TwoStepWordProblem(
     }
     const start = randInt(130, 220);
     const used = randInt(38, 84);
-    const found = randInt(16, 42);
+    const found = randIntExcept(16, 42, used);
     const answer = start - used + found;
     return {
       prompt: `A class had ${start} pencils. They used ${used}, then found ${found} more in a cupboard. How many pencils do they have now?`,
