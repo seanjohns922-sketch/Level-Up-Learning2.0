@@ -4,13 +4,16 @@ import { Plus, Search, X } from "lucide-react";
 import Link from "next/link";
 import { type ReactNode, useMemo, useState } from "react";
 import {
+  ADMIN_CONTROL,
   ADMIN_ERROR,
   ADMIN_HINT,
   ADMIN_INPUT,
   ADMIN_LABEL,
+  ADMIN_SUCCESS,
   ADMIN_TD,
   ADMIN_TEXTAREA,
   AdminTable,
+  AdminTableHeader,
   Chip,
   Meter,
   StatusChip,
@@ -52,6 +55,10 @@ export default function SchoolsAdminClient({ schools, startCreating = false }: {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [created, setCreated] = useState<CreationResult | null>(null);
+  const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
+  const [archiveReason, setArchiveReason] = useState("");
+  const [archiving, setArchiving] = useState(false);
+  const [archiveResult, setArchiveResult] = useState<{ archived: string[]; failed: string[] } | null>(null);
   const year = new Date().getFullYear();
 
   const filtered = useMemo(() => {
@@ -64,6 +71,39 @@ export default function SchoolsAdminClient({ schools, startCreating = false }: {
       return true;
     });
   }, [filter, query, schools]);
+
+  const selectedSchools = schools.filter((school) => selected.has(school.id));
+
+  function toggleSelected(schoolId: string) {
+    setSelected((current) => {
+      const next = new Set(current);
+      if (next.has(schoolId)) next.delete(schoolId);
+      else next.add(schoolId);
+      return next;
+    });
+  }
+
+  /** Archives each selected school through the same audited command as the school page, one at a time. */
+  async function archiveSelected() {
+    const reason = archiveReason.trim();
+    if (!reason || selectedSchools.length === 0) return;
+    if (!window.confirm(`Archive ${selectedSchools.length} ${selectedSchools.length === 1 ? "school" : "schools"}?\n\n${selectedSchools.map((school) => school.name).join("\n")}\n\nTeachers there lose access and pending invites are cancelled. Each school can be restored later.`)) return;
+    setArchiving(true);
+    const archived: string[] = [];
+    const failed: string[] = [];
+    for (const school of selectedSchools) {
+      try {
+        await adminCommand({ action: "transitionSchool", schoolId: school.id, transition: "archive", reason }, "School could not be archived");
+        archived.push(school.name);
+      } catch (cause) {
+        failed.push(`${school.name}: ${cause instanceof Error ? cause.message : "could not be archived"}`);
+      }
+    }
+    setArchiving(false);
+    setArchiveResult({ archived, failed });
+    setSelected(new Set());
+    setArchiveReason("");
+  }
 
   async function createSchool(formData: FormData) {
     setSubmitting(true);
@@ -145,14 +185,37 @@ export default function SchoolsAdminClient({ schools, startCreating = false }: {
         </button>
       </div>
 
+      {archiveResult ? (
+        <div className="mb-5 grid gap-2">
+          {archiveResult.archived.length ? <p className={ADMIN_SUCCESS}>Archived: {archiveResult.archived.join(", ")}.</p> : null}
+          {archiveResult.failed.length ? <p className={ADMIN_ERROR}>Not archived: {archiveResult.failed.join("; ")}</p> : null}
+          <button type="button" onClick={() => window.location.reload()} className={`justify-self-start ${adminButton("secondary", "sm")}`}>Refresh list</button>
+        </div>
+      ) : null}
+
       <AdminTable
-        columns={["School", "Status", "Students", "Seats", "Available", "Admins", "Last active"]}
-        minWidthClass="min-w-[980px]"
+        columns={["", "School", "Status", "Students", "Seats", "Available", "Admins", "Last active"]}
+        minWidthClass="min-w-[1020px]"
         isEmpty={filtered.length === 0}
         empty="No schools match this view."
+        header={selectedSchools.length ? (
+          <AdminTableHeader title={`${selectedSchools.length} selected`} detail={selectedSchools.map((school) => school.name).join(", ")}>
+            <label className="sr-only" htmlFor="archive-reason">Reason for archiving</label>
+            <span className="block w-64"><input id="archive-reason" value={archiveReason} onChange={(event) => setArchiveReason(event.target.value)} placeholder="Reason, e.g. Trial ended 2026" className={ADMIN_CONTROL} /></span>
+            <button type="button" disabled={archiving || !archiveReason.trim()} onClick={archiveSelected} className={adminButton("danger", "sm")}>
+              {archiving ? "Archiving…" : `Archive ${selectedSchools.length}`}
+            </button>
+            <button type="button" disabled={archiving} onClick={() => setSelected(new Set())} className={adminButton("secondary", "sm")}>Clear</button>
+          </AdminTableHeader>
+        ) : undefined}
       >
         {filtered.map((school) => (
-          <tr key={school.id} className="hover:bg-[#FAFBF8]">
+          <tr key={school.id} className={selected.has(school.id) ? "bg-[#EEFBDB]" : "hover:bg-[#FAFBF8]"}>
+            <td className={`${ADMIN_TD} w-10`}>
+              {school.status === "archived" ? null : (
+                <input type="checkbox" checked={selected.has(school.id)} onChange={() => toggleSelected(school.id)} aria-label={`Select ${school.name}`} className="h-4 w-4 accent-[#121314]" />
+              )}
+            </td>
             <td className={ADMIN_TD}>
               <Link href={`/admin/schools/${school.id}`} className="font-bold hover:underline">{school.name}</Link>
               <p className="mt-0.5 text-xs text-[#858585]">{school.code}</p>
