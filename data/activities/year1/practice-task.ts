@@ -1663,14 +1663,35 @@ export type PracticeTask = (
       prompt: string;
       speakText?: string;
       badgeLabel?: string;
-      scene: "intro" | "convert" | "match" | "mistake";
+      // Lesson 1: intro / convert / match / mistake (multiple choice).
+      // Lesson 2: same (12-hour clock beside a 24-hour station clock), order (drag five
+      //   mixed times into order), type24 (type the 24-hour time of a story time).
+      // Lesson 3: departure (type a board's 24-hour time as 12-hour + am/pm), midnight
+      //   (type the 24-hour time of a 12:xx am/pm time), open (is the place open? pick the reason).
+      scene: "intro" | "convert" | "match" | "mistake" | "same" | "order" | "type24" | "departure" | "midnight" | "open";
       /** The time being read, minutes from midnight. */
       minutes?: number;
+      /** "same": the 24-hour station clock time compared with `minutes`. */
+      compareMinutes?: number;
+      /** "order": the times to order, each shown in 12-hour or 24-hour form. */
+      orderTimes?: Array<{ id: string; label: string; minutes: number }>;
+      /** "type24": the part of the day, as a cue beside the clock. */
+      dayPart?: "Morning" | "Afternoon" | "Evening" | "Night";
+      /** "departure": the board, earliest first; `minutes` is the asked row's time. */
+      board?: Array<{ dest: string; minutes: number }>;
+      /** "departure": the asked destination. */
+      boardDest?: string;
+      /** "midnight": which reference card the question is about. */
+      midnightCard?: "midday" | "midnight";
+      /** "open": the place's sign and who arrives. */
+      venue?: { name: string; opensMin: number; closesMin: number; note: string };
+      visitor?: string;
       /** "convert": which way — 12→24 (default) or 24→12. */
       direction?: "to24" | "to12";
       /** Show the analog clock alongside (match / convert). */
       showClock?: boolean;
-      /** MCQ options (already formatted strings) + correct. */
+      /** MCQ options (already formatted strings) + correct. Typed and ordering scenes
+       *  keep the answer in `correctOption` too ("18:45", "4:20 pm", "00:30, 9:40 am, ..."). */
       options?: string[];
       correctOption?: string;
       /** "mistake": Professor Gauge's wrong conversion claim. */

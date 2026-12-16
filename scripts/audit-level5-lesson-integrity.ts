@@ -9,6 +9,7 @@ import {
 } from "@/data/activities/year5Measurelands/registry";
 import { buildY5MeasurelandsWeek5QuizTasks } from "@/data/activities/year5Measurelands/week5Quiz";
 import { buildY5MeasurelandsWeek6QuizTasks } from "@/data/activities/year5Measurelands/week6Quiz";
+import { typed12Matches, typed24Matches } from "@/lib/time-notation";
 import { checkTask, compareTask, reflectTapTask, rotateTapTask } from "@/data/activities/starpath/level5/transformTasks";
 import { getStarpathQuizTasks } from "@/data/activities/starpath/ground/week1Quiz";
 import { LEVEL_FIVE_LESSON_CONTENT } from "@/data/activities/starpath/level5";
@@ -31,7 +32,7 @@ import { buildYear5NumberNexusWeeklyQuiz } from "@/data/quizzes/year5NumberNexus
 // "Which is holds more?" in the Week 2 capacity comparisons; a Week 1 intro whose two "Choose"
 // steps shared a key, and "measured the pool's water in litres" tagged as a length;
 // Measurelands weekly quizzes that asked the same question twice within a lesson, or (Weeks 5
-// and 6) across lessons;
+// and 6) across lessons; Week 6 Lessons 2 and 3 that replayed Lesson 1;
 // Starpath transformations of a square (a flip or turn of a square looks like a slide),
 // so "which transformation?" and "is it a slide?" had two right answers; prompts that
 // called the purple image "blue"; a Week 7 quiz that repeated six of its questions; lessons that
@@ -174,6 +175,72 @@ for (let run = 0; run < RUNS; run += 1) {
     const quiz = buildWeek();
     assert.equal(quiz.length, 15, `Measurement Week ${week} weekly quiz should give fifteen questions`);
     assert.equal(new Set(quiz.map(shownKey)).size, 15, `Measurement Week ${week} weekly quiz repeats a question across lessons`);
+  }
+}
+
+// Measurelands Week 6 Lessons 2 and 3 are their own lessons (they once replayed Lesson 1), every
+// answer is right, typed times mark "08:30" and "8:30" alike, and no question repeats in a lesson.
+{
+  type Time24 = Extract<PracticeTask, { kind: "time24" }>;
+  // Read a written time independently of the generator: "8:30 pm", "12 midnight", "20:30".
+  const readTime = (text: string) => {
+    const twelve = /(\d{1,2}):(\d{2}) (am|pm)/.exec(text);
+    if (twelve) return ((Number(twelve[1]) % 12) + (twelve[3] === "pm" ? 12 : 0)) * 60 + Number(twelve[2]);
+    if (/12 midnight/.test(text)) return 0;
+    if (/12 midday/.test(text)) return 720;
+    const twentyFour = /(\d{2}):(\d{2})/.exec(text);
+    assert(twentyFour, `No time in "${text}"`);
+    return Number(twentyFour[1]) * 60 + Number(twentyFour[2]);
+  };
+  const lessonScenes = { 2: new Set(["same", "order", "type24"]), 3: new Set(["departure", "midnight", "open"]) } as const;
+  for (const lesson of [2, 3] as const) {
+    const lessonId = `y5-measurement-w6-l${lesson}`;
+    const seenScenes = new Set<string>();
+    for (let run = 0; run < RUNS; run += 1) {
+      resetY5MeasurelandsLessonSessionState();
+      const shown = new Set<string>();
+      for (let question = 0; question < 12; question += 1) {
+        const task = resolveY5MeasurelandsLessonTask(lessonId, "medium") as Time24;
+        assert.equal(task.kind, "time24", `${lessonId} should use the time card`);
+        assert(lessonScenes[lesson].has(task.scene), `${lessonId} replays another lesson's "${task.scene}" question`);
+        seenScenes.add(task.scene);
+        const key = JSON.stringify({ ...task, feedback: undefined, speakText: undefined });
+        assert(!shown.has(key), `${lessonId} repeats a question: ${task.prompt}`);
+        shown.add(key);
+        const minutes = task.minutes!;
+        if (task.scene === "same") assert.equal(task.correctOption, minutes === task.compareMinutes ? "Same time" : "Different times", `${lessonId}: ${task.prompt}`);
+        if (task.scene === "order") {
+          const order = [...task.orderTimes!].sort((a, b) => readTime(a.label) - readTime(b.label)).map((time) => time.label).join(", ");
+          assert.equal(task.correctOption, order, `${lessonId} orders ${task.orderTimes!.map((time) => time.label).join(", ")}`);
+        }
+        if (task.scene === "type24" || task.scene === "midnight") {
+          assert.equal(readTime(task.prompt), minutes, `${lessonId}: ${task.prompt}`);
+          const [hours, mins] = task.correctOption!.split(":");
+          assert(typed24Matches(hours!, mins!, minutes) && typed24Matches(String(Number(hours)), mins!, minutes), `${lessonId} rejects ${task.correctOption}`);
+          assert(!typed24Matches(String((Number(hours) + 12) % 24), mins!, minutes), `${lessonId} accepts the wrong half of the day for ${task.prompt}`);
+          if (minutes < 60) assert(!typed24Matches("24", mins!, minutes) && !typed24Matches("12", mins!, minutes), `${lessonId} accepts 24 or 12 for midnight`);
+        }
+        if (task.scene === "departure") {
+          const asked = readTime(task.prompt.replace(/12-hour/, ""));
+          assert.equal(asked, minutes, `${lessonId}: ${task.prompt}`);
+          assert(task.board!.some((row) => row.dest === task.boardDest && row.minutes === minutes), `${lessonId}: the board lacks ${task.boardDest}`);
+          const [clock, period] = task.correctOption!.split(" ");
+          const [hours, mins] = clock!.split(":");
+          assert(typed12Matches(hours!, mins!, period as "am" | "pm", minutes), `${lessonId} rejects ${task.correctOption}`);
+          assert(!typed12Matches(hours!, mins!, period === "am" ? "pm" : "am", minutes), `${lessonId} accepts the wrong am/pm for ${task.prompt}`);
+          assert.equal(readTime(task.correctOption!), minutes, `${lessonId}: ${task.prompt} is not ${task.correctOption}`);
+        }
+        if (task.scene === "open") {
+          const venue = task.venue!;
+          const isOpen = minutes >= venue.opensMin && minutes < venue.closesMin;
+          assert.equal(readTime(task.prompt), minutes, `${lessonId}: ${task.prompt}`);
+          assert.equal(new Set(task.options).size, 3, `${lessonId} needs three different reasons`);
+          const rightVerdicts = task.options!.filter((option) => option.startsWith(isOpen ? "Yes." : "No."));
+          assert.deepEqual(rightVerdicts, [task.correctOption], `${lessonId}: ${task.prompt} (${task.options!.join(" / ")})`);
+        }
+      }
+    }
+    assert.deepEqual([...seenScenes].sort(), [...lessonScenes[lesson]].sort(), `${lessonId} should use all its question types`);
   }
 }
 

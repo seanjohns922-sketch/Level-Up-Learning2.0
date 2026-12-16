@@ -294,8 +294,9 @@ body {
   max-width: 100%;
 }
 
-.measurelands-task-frame button,
-.measurelands-assessment-visual button {
+/* Drag pieces keep touch-action: none, or a finger drag turns into a scroll on iPad. */
+.measurelands-task-frame button:not([data-ground-piece]),
+.measurelands-assessment-visual button:not([data-ground-piece]) {
   touch-action: manipulation;
   -webkit-tap-highlight-color: rgba(91, 33, 182, 0.16);
 }

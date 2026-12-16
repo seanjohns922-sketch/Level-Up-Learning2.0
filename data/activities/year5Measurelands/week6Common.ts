@@ -1,4 +1,5 @@
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
+import { clockFace, fmt12, fmt24, MIDDAY } from "@/lib/time-notation";
 
 // ── Measurelands · Level 5 · Week 6 — shared helpers (Time Travellers) ────────
 // AC9M5M03: compare 12- and 24-hour time; interpret and use timetables. Times
@@ -22,15 +23,6 @@ export function shuffle<T>(items: T[]): T[] {
   return next;
 }
 
-export function fmt24(min: number): string {
-  return `${String(Math.floor(min / 60)).padStart(2, "0")}:${String(min % 60).padStart(2, "0")}`;
-}
-export function fmt12(min: number): string {
-  const h24 = Math.floor(min / 60), m = min % 60;
-  const period = h24 < 12 ? "am" : "pm";
-  const h12 = h24 % 12 === 0 ? 12 : h24 % 12;
-  return `${h12}:${String(m).padStart(2, "0")} ${period}`;
-}
 export function fmtDur(mins: number): string {
   const h = Math.floor(mins / 60), m = mins % 60;
   return h > 0 ? `${h} h${m ? ` ${m} min` : ""}` : `${m} min`;
@@ -263,5 +255,248 @@ export function missionTask(): TimetableTask {
     options: shuffle(opts),
     correctOption: fmt24(row.arriveMin),
     feedback: { correct: `Yes — ${fmt24(row.departMin)} plus ${fmtDur(dur)} is ${fmt24(row.arriveMin)}.`, wrong: `Add ${fmtDur(dur)} to ${fmt24(row.departMin)} — ${fmt24(row.arriveMin)}.` },
+  };
+}
+
+// ── Lesson 2: compare time systems ────────────────────────────────────────────
+const PEOPLE = ["Mia", "Noah", "Ava", "Leo", "Isla", "Jack", "Ruby", "Oliver", "Zoe", "Kai", "Amelia", "Lucas"];
+
+/** Where a time sits in the day, as a phrase: "in the evening". */
+function partOfDay(min: number): string {
+  if (min < 60) return "just after midnight";
+  if (min < MIDDAY) return "in the morning";
+  if (min < 18 * 60) return "in the afternoon";
+  return "in the evening";
+}
+
+function dayPart(min: number): NonNullable<Time24Task["dayPart"]> {
+  if (min < 5 * 60 || min >= 21 * 60) return "Night";
+  if (min < MIDDAY) return "Morning";
+  if (min < 18 * 60) return "Afternoon";
+  return "Evening";
+}
+
+/** A time on the 5-minute grid from `fromMin` to `toMin`. */
+function timeBetween(fromMin: number, toMin: number): number {
+  return randRange(Math.ceil(fromMin / 5), Math.floor(toMin / 5)) * 5;
+}
+
+/** A 12-hour time beside a 24-hour station clock: the same moment, or 12 hours apart. */
+export function sameTask(): Time24Task {
+  const minutes = timeBetween(0, 1435);
+  const same = randInt(2) === 0;
+  const compareMinutes = same ? minutes : (minutes + MIDDAY) % 1440;
+  const explain = `${fmt12(minutes)} is ${partOfDay(minutes)}. In 24-hour time that is ${fmt24(minutes)}.`;
+  return {
+    kind: "time24",
+    scene: "same",
+    minutes,
+    compareMinutes,
+    prompt: "Do these two times show the same moment?",
+    speakText: `Do ${fmt12(minutes)} and ${fmt24(compareMinutes)} on the station clock show the same moment?`,
+    badgeLabel: "Same or different?",
+    options: ["Same time", "Different times"],
+    correctOption: same ? "Same time" : "Different times",
+    feedback: {
+      correct: same ? `Yes — ${fmt12(minutes)} is ${fmt24(minutes)}.` : `Yes — ${fmt12(minutes)} is ${fmt24(minutes)}, not ${fmt24(compareMinutes)}.`,
+      wrong: same ? `${explain} So they show the same time.` : `${explain} ${fmt24(compareMinutes)} is ${clockFace(compareMinutes)} ${partOfDay(compareMinutes)}.`,
+    },
+  };
+}
+
+/** Five times across the day, some in 12-hour and some in 24-hour form, to put in order. */
+export function orderTask(): Time24Task {
+  const times = new Set<number>();
+  while (times.size < 5) {
+    const candidate = timeBetween(0, 1435);
+    if ([...times].every((time) => Math.abs(time - candidate) >= 40)) times.add(candidate);
+  }
+  // At least two of each form, so the child has to compare across the systems.
+  const twelveHour = new Set(shuffle([...times]).slice(0, randRange(2, 3)));
+  const orderTimes = shuffle([...times]).map((minutes, index) => ({ id: `t${index}`, minutes, label: twelveHour.has(minutes) ? fmt12(minutes) : fmt24(minutes) }));
+  const sorted = [...orderTimes].sort((a, b) => a.minutes - b.minutes);
+  return {
+    kind: "time24",
+    scene: "order",
+    orderTimes,
+    prompt: "Drag the times into order, from earliest to latest.",
+    speakText: `Put these times in order, from earliest to latest: ${orderTimes.map((time) => time.label).join(", ")}.`,
+    badgeLabel: "Order the Day",
+    correctOption: sorted.map((time) => time.label).join(", "),
+    feedback: {
+      correct: "Yes — that's the day in order.",
+      wrong: `Change every time to 24-hour first: ${sorted.map((time) => fmt24(time.minutes)).join(", ")}.`,
+    },
+  };
+}
+
+const STORY_TIMES: Array<{ text: (name: string) => string; fromMin: number; toMin: number }> = [
+  { text: (name) => `${name}'s soccer training starts at`, fromMin: 16 * 60, toMin: 19 * 60 },
+  { text: (name) => `${name}'s swimming lesson starts at`, fromMin: 7 * 60, toMin: 18 * 60 },
+  { text: () => "The school bus leaves at", fromMin: 7 * 60, toMin: 8 * 60 + 45 },
+  { text: () => "The movie starts at", fromMin: 13 * 60, toMin: 21 * 60 },
+  { text: (name) => `${name} eats breakfast at`, fromMin: 6 * 60, toMin: 9 * 60 },
+  { text: (name) => `${name}'s piano lesson is at`, fromMin: 15 * 60, toMin: 18 * 60 },
+  { text: () => "The baker starts work at", fromMin: 3 * 60, toMin: 5 * 60 + 30 },
+  { text: () => "The night train leaves at", fromMin: 21 * 60, toMin: 23 * 60 + 55 },
+  { text: () => "Lunch is served at", fromMin: 12 * 60, toMin: 13 * 60 + 30 },
+  { text: (name) => `${name}'s dance class finishes at`, fromMin: 17 * 60, toMin: 20 * 60 },
+  { text: () => "The library opens at", fromMin: 9 * 60, toMin: 10 * 60 + 30 },
+  { text: () => "The farmers market closes at", fromMin: 12 * 60, toMin: 14 * 60 },
+];
+
+/** A story time in 12-hour form, typed as 24-hour hours and minutes. */
+export function type24Task(): Time24Task {
+  const story = choose(STORY_TIMES);
+  const minutes = timeBetween(story.fromMin, story.toMin);
+  const sentence = `${story.text(choose(PEOPLE))} ${fmt12(minutes)}.`;
+  return {
+    kind: "time24",
+    scene: "type24",
+    minutes,
+    dayPart: dayPart(minutes),
+    prompt: `${sentence} Write it in 24-hour time.`,
+    speakText: `${sentence} Write it in 24-hour time. Type the hours, then the minutes.`,
+    badgeLabel: "Write it in 24-hour time",
+    correctOption: fmt24(minutes),
+    feedback: {
+      correct: `Yes — ${fmt12(minutes)} is ${fmt24(minutes)}.`,
+      wrong: minutes < MIDDAY
+        ? `${fmt12(minutes)} is ${partOfDay(minutes)}, so keep the hour: ${fmt24(minutes)}.`
+        : minutes < 13 * 60
+          ? `${fmt12(minutes)} is just after midday, so the hour stays 12: ${fmt24(minutes)}.`
+          : `${fmt12(minutes)} is after midday, so add 12 to the hour: ${fmt24(minutes)}.`,
+    },
+  };
+}
+
+// ── Lesson 3: time conversion problems ────────────────────────────────────────
+const TOWNS = ["Geelong", "Ballarat", "Bendigo", "Warrnambool", "Shepparton", "Traralgon", "Seymour", "Echuca", "Mildura", "Bairnsdale", "Castlemaine", "Wodonga"];
+const SERVICES = ["train", "bus", "coach"];
+
+/** A departure board in 24-hour time; the child writes one departure in 12-hour time. */
+export function departureTask(): Time24Task {
+  const towns = shuffle(TOWNS).slice(0, 3);
+  const board: Array<{ dest: string; minutes: number }> = [];
+  const times = new Set<number>();
+  while (times.size < 3) times.add(timeBetween(5 * 60, 23 * 60 + 55));
+  [...times].sort((a, b) => a - b).forEach((minutes, index) => board.push({ dest: towns[index]!, minutes }));
+  const asked = choose(board);
+  const service = choose(SERVICES);
+  return {
+    kind: "time24",
+    scene: "departure",
+    minutes: asked.minutes,
+    board,
+    boardDest: asked.dest,
+    prompt: `The ${asked.dest} ${service} leaves at ${fmt24(asked.minutes)}. What is that in 12-hour time?`,
+    speakText: `The ${asked.dest} ${service} leaves at ${fmt24(asked.minutes)}. What is that in 12-hour time? Type the hours and minutes, then choose am or pm.`,
+    badgeLabel: "Read the Timetable",
+    correctOption: fmt12(asked.minutes),
+    feedback: {
+      correct: `Yes — ${fmt24(asked.minutes)} is ${fmt12(asked.minutes)}.`,
+      wrong: asked.minutes < MIDDAY
+        ? `${fmt24(asked.minutes)} is before midday, so it is am: ${fmt12(asked.minutes)}.`
+        : asked.minutes < 13 * 60
+          ? `${fmt24(asked.minutes)} is just after midday, so it is ${fmt12(asked.minutes)}.`
+          : `${fmt24(asked.minutes)} is after midday: take away 12 from the hour and write pm — ${fmt12(asked.minutes)}.`,
+    },
+  };
+}
+
+const MIDNIGHT_STORIES: Array<{ text: string; card: "midday" | "midnight" }> = [
+  { text: "Fireworks start at", card: "midnight" },
+  { text: "The night bus leaves at", card: "midnight" },
+  { text: "The ghost tour ends at", card: "midnight" },
+  { text: "The baby wakes up at", card: "midnight" },
+  { text: "The New Year party countdown ends at", card: "midnight" },
+  { text: "The school picnic starts at", card: "midday" },
+  { text: "Lunch is at", card: "midday" },
+  { text: "The parade begins at", card: "midday" },
+  { text: "The swimming carnival breaks for lunch at", card: "midday" },
+  { text: "The bell for lunch rings at", card: "midday" },
+];
+
+/** Midday and midnight: a 12:xx am/pm time typed in 24-hour form (12 midnight is 00:00). */
+export function midnightTask(): Time24Task {
+  const story = choose(MIDNIGHT_STORIES);
+  const pastTwelve = randInt(3) === 0 ? 0 : timeBetween(5, 55);
+  const minutes = (story.card === "midday" ? MIDDAY : 0) + pastTwelve;
+  const spoken = pastTwelve === 0 ? `12 ${story.card}` : fmt12(minutes);
+  return {
+    kind: "time24",
+    scene: "midnight",
+    minutes,
+    midnightCard: story.card,
+    prompt: `${story.text} ${spoken}. Write it in 24-hour time.`,
+    speakText: `${story.text} ${spoken}. Write it in 24-hour time. Type the hours, then the minutes.`,
+    badgeLabel: "Midday and midnight",
+    correctOption: fmt24(minutes),
+    feedback: {
+      correct: `Yes — ${spoken} is ${fmt24(minutes)}.`,
+      wrong: story.card === "midnight"
+        ? `A new day starts at midnight, so the hour is 00: ${spoken} is ${fmt24(minutes)}.`
+        : `Midday is 12:00, so the hour stays 12: ${spoken} is ${fmt24(minutes)}.`,
+    },
+  };
+}
+
+const VENUES: Array<{ place: string; name: string; opensMin: number; closesMin: number; note: string }> = [
+  { place: "pool", name: "Riverside Pool", opensMin: 6 * 60, closesMin: 20 * 60, note: "Open every day" },
+  { place: "library", name: "Town Library", opensMin: 9 * 60, closesMin: 17 * 60 + 30, note: "Monday to Saturday" },
+  { place: "skate park", name: "Hilltop Skate Park", opensMin: 7 * 60, closesMin: 21 * 60, note: "Lights off at closing" },
+  { place: "museum", name: "Science Museum", opensMin: 10 * 60, closesMin: 17 * 60, note: "Last entry 30 minutes before closing" },
+  { place: "café", name: "Corner Café", opensMin: 7 * 60 + 30, closesMin: 15 * 60, note: "Open every day" },
+  { place: "supermarket", name: "Fresh Market", opensMin: 7 * 60, closesMin: 22 * 60, note: "Open every day" },
+  { place: "bakery", name: "Sunrise Bakery", opensMin: 5 * 60 + 30, closesMin: 14 * 60, note: "Fresh bread daily" },
+  { place: "cinema", name: "Star Cinema", opensMin: 11 * 60, closesMin: 23 * 60 + 30, note: "Open every day" },
+  { place: "zoo", name: "City Zoo", opensMin: 9 * 60, closesMin: 17 * 60, note: "Open every day" },
+  { place: "gym", name: "Peak Gym", opensMin: 5 * 60, closesMin: 21 * 60 + 30, note: "Members and visitors" },
+];
+
+/** A sign with opening hours in 24-hour time, an arrival in 12-hour time, and three reasons. */
+export function openTask(): Time24Task {
+  const venue = choose(VENUES);
+  const visitor = choose(PEOPLE);
+  const when = choose(["open", "open", "afterClose", "beforeOpen"] as const);
+  // The museum's last entry rule would make late arrivals a second question, so arrive with time to spare.
+  const minutes = when === "open"
+    ? timeBetween(venue.opensMin + 15, venue.closesMin - 35)
+    : when === "afterClose"
+      ? timeBetween(venue.closesMin + 15, Math.min(venue.closesMin + 180, 1435))
+      : timeBetween(Math.max(5, venue.opensMin - 150), venue.opensMin - 15);
+  const arrival = fmt12(minutes);
+  const open = fmt24(venue.opensMin), close = fmt24(venue.closesMin);
+  // Wrong reasons use real mix-ups: reading the 12-hour digits as 24-hour, or adding or forgetting 12.
+  const shifted = minutes < MIDDAY ? minutes + MIDDAY : minutes - MIDDAY;
+  const reasons = when === "open"
+    ? {
+        correct: `Yes. ${arrival} is ${fmt24(minutes)}, which is before ${close}.`,
+        wrong: [`No. ${clockFace(minutes)} is earlier than ${open}.`, `No. ${arrival} is ${fmt24(shifted)}, which is after closing.`],
+      }
+    : when === "afterClose"
+      ? {
+          correct: `No. ${arrival} is ${fmt24(minutes)}, which is after ${close}.`,
+          wrong: [`Yes. ${clockFace(minutes)} is before ${close}.`, `Yes. ${arrival} is ${fmt24(shifted)}, which is after ${open}.`],
+        }
+      : {
+          correct: `No. ${arrival} is ${fmt24(minutes)}, which is before ${open}.`,
+          wrong: [`Yes. ${arrival} is ${fmt24(shifted)}, which is after ${open}.`, `Yes. ${clockFace(minutes)} is before ${close}.`],
+        };
+  return {
+    kind: "time24",
+    scene: "open",
+    minutes,
+    venue: { name: venue.name, opensMin: venue.opensMin, closesMin: venue.closesMin, note: venue.note },
+    visitor,
+    prompt: `${visitor} gets to the ${venue.place} at ${arrival}. Is it open?`,
+    speakText: `The ${venue.name} is open from ${open} to ${close}. ${visitor} gets there at ${arrival}. Is it open? Choose the right reason.`,
+    badgeLabel: "Is it open?",
+    options: shuffle([reasons.correct, ...reasons.wrong]),
+    correctOption: reasons.correct,
+    feedback: {
+      correct: `Yes — ${arrival} is ${fmt24(minutes)}, and the ${venue.place} is open from ${open} to ${close}.`,
+      wrong: `Change ${arrival} to 24-hour time first: ${fmt24(minutes)}. The ${venue.place} is open from ${open} to ${close}.`,
+    },
   };
 }

@@ -17,13 +17,15 @@ export default function GroundDragPiece({ onPlace, label, children, disabled = f
   const [offset, setOffset] = useState<{ x: number; y: number } | null>(null);
   const moved = useRef(false);
 
-  function finish(x: number, y: number) {
+  function finish(piece: HTMLElement, x: number, y: number) {
     const wasDrag = moved.current;
     start.current = null;
     moved.current = false;
     setOffset(null);
     if (!wasDrag) return onPlace(null);
-    const hit = document.elementsFromPoint(x, y).map(el => el.closest<HTMLElement>('[data-ground-drop]')).find(Boolean);
+    // The dragged piece sits under the finger, so look past it: a piece that starts inside one
+    // drop target (a slot) can then be dropped on another.
+    const hit = document.elementsFromPoint(x, y).filter(el => !piece.contains(el)).map(el => el.closest<HTMLElement>('[data-ground-drop]')).find(Boolean);
     if (hit) onPlace(hit.dataset.groundDrop ?? '');
   }
 
@@ -42,7 +44,7 @@ export default function GroundDragPiece({ onPlace, label, children, disabled = f
       if (Math.hypot(x, y) > 8) moved.current = true;
       if (moved.current) setOffset({ x, y });
     }}
-    onPointerUp={event => { if (start.current) finish(event.clientX, event.clientY); }}
+    onPointerUp={event => { if (start.current) finish(event.currentTarget, event.clientX, event.clientY); }}
     onPointerCancel={() => { start.current = null; moved.current = false; setOffset(null); }}
     onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); onPlace(null); } }}
   >{children}</button>;

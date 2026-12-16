@@ -11,13 +11,13 @@ const UNSEEN_FIELDS = new Set(["target", "speakText", "feedback"]);
 const REPEATABLE_KINDS = new Set<PracticeTask["kind"]>(["fractionTurn"]);
 
 // What a child sees, ignoring the order of choices and pictures.
-function shownKey(value: unknown): string {
-  if (Array.isArray(value)) return `[${value.map(shownKey).sort().join(",")}]`;
+export function measurelandsShownKey(value: unknown): string {
+  if (Array.isArray(value)) return `[${value.map(measurelandsShownKey).sort().join(",")}]`;
   if (value && typeof value === "object") {
     const fields = Object.entries(value)
       .filter(([field]) => !UNSEEN_FIELDS.has(field))
       .sort(([a], [b]) => a.localeCompare(b))
-      .map(([field, inner]) => `${JSON.stringify(field)}:${shownKey(inner)}`);
+      .map(([field, inner]) => `${JSON.stringify(field)}:${measurelandsShownKey(inner)}`);
     return `{${fields.join(",")}}`;
   }
   return JSON.stringify(value);
@@ -27,7 +27,7 @@ export function measurelandsQuizRepeats(quiz: readonly PracticeTask[]): Practice
   const seen = new Set<string>();
   return quiz.filter((task) => {
     if (REPEATABLE_KINDS.has(task.kind)) return false;
-    const key = shownKey(task);
+    const key = measurelandsShownKey(task);
     if (seen.has(key)) return true;
     seen.add(key);
     return false;
