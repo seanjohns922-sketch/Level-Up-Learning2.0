@@ -4230,6 +4230,8 @@ function buildParityRuleQuestion(operation: "+" | "×", asMultipleChoice: boolea
   return { kind: "multiple_choice", prompt: `Which ${operation === "+" ? "sum" : "product"} will be ${wanted}?`, options: shuffle(labels), answer: labels[0]!, helper };
 }
 
+const MISSING_DIGIT_BOX = "□";
+
 function shuffle<T>(items: T[]) {
   const next = [...items];
   for (let index = next.length - 1; index > 0; index -= 1) {
@@ -25568,6 +25570,7 @@ function generateGenericQuestion(
     };
   }
 
+  // Level 4 Week 5 Lesson 1. A box marks the missing digit: "= 47?" read as a question.
   if (explicitMode === "column_add_sub_missing") {
     const useAddition = randInt(0, 1) === 0;
     if (useAddition) {
@@ -25577,10 +25580,10 @@ function generateGenericQuestion(
       const digits = String(answer).split("");
       const index = randInt(0, digits.length - 1);
       const missing = digits[index] ?? "0";
-      digits[index] = "?";
+      digits[index] = MISSING_DIGIT_BOX;
       return {
         kind: "multiple_choice",
-        prompt: `Fill the missing digit: ${formatMathNumber(a)} + ${formatMathNumber(b)} = ${digits.join("")}`,
+        prompt: `Which digit goes in the box? ${formatMathNumber(a)} + ${formatMathNumber(b)} = ${digits.join("")}`,
         options: shuffle([missing, String((Number(missing) + 1) % 10), String((Number(missing) + 2) % 10), String((Number(missing) + 9) % 10)]),
         answer: missing,
         helper: "Use the column method to work out the missing digit.",
@@ -25592,10 +25595,10 @@ function generateGenericQuestion(
     const digits = String(answer).split("");
     const index = randInt(0, digits.length - 1);
     const missing = digits[index] ?? "0";
-    digits[index] = "?";
+    digits[index] = MISSING_DIGIT_BOX;
     return {
       kind: "multiple_choice",
-      prompt: `Fill the missing digit: ${formatMathNumber(total)} - ${formatMathNumber(remove)} = ${digits.join("")}`,
+      prompt: `Which digit goes in the box? ${formatMathNumber(total)} - ${formatMathNumber(remove)} = ${digits.join("")}`,
       options: shuffle([missing, String((Number(missing) + 1) % 10), String((Number(missing) + 2) % 10), String((Number(missing) + 9) % 10)]),
       answer: missing,
       helper: "Use the column method to work out the missing digit.",

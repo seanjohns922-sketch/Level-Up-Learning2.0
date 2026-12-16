@@ -18,7 +18,8 @@ import { YEAR4_PROGRAM } from "@/data/programs/year4";
 // started with six-digit numbers ("Mia had 525761 stickers"); Statistica lessons whose first
 // practice question repeated the teaching question; Week 3 parity-rule questions whose hint
 // stated the rule being tested, that asked a typed "Which product will be odd?" with no
-// choices shown, and that only ever asked three fixed questions.
+// choices shown, and that only ever asked three fixed questions; a missing digit shown as
+// "= 47?", which reads as a question.
 const RUNS = 200;
 
 const shown = (task: PracticeTask) => {
@@ -122,6 +123,15 @@ for (const lessonIndex of [1, 2]) {
     }
     assert(seen.size > 20, `${lesson.id} ${activity.activityType} asks only ${seen.size} different questions`);
   }
+}
+
+// Number Week 5 Lesson 1: the missing digit is a box, exactly one per equation.
+const writtenLesson = YEAR4_PROGRAM[4]!.lessons[0]!;
+const missingDigitActivity = (writtenLesson.activities ?? []).find((activity) => activity.config?.mode === "column_add_sub_missing")!;
+for (let run = 0; run < RUNS; run += 1) {
+  const question = generateQuestion(4, writtenLesson, missingDigitActivity) as { prompt: string };
+  const result = question.prompt.split("=")[1] ?? "";
+  assert(!result.includes("?") && result.split("□").length === 2, `Missing digit is not one clear box: ${question.prompt}`);
 }
 
 console.log(`PASS: Level 4 lesson integrity — ${RUNS} runs: jug claims are misreadings; Measurement weekly quizzes never repeat a question; Pattern Peaks, Statistica and Number quizzes have distinct questions with varied answers.`);
