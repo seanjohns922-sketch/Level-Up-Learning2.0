@@ -23,6 +23,8 @@ function rotate<T>(items: T[], by: number): T[] {
 
 const SHAPE_ORDER = ["triangle", "square", "rectangle", "circle"] as const;
 const ALL_SHAPES: string[] = [...SHAPE_ORDER];
+// Figure names are title case for labels; sentences use the lower-case noun ("an ice cream").
+const withArticle = (noun: string) => `${/^[aeiou]/.test(noun) ? "an" : "a"} ${noun}`;
 function distinctShapes(fig: CompositeFigure): string[] {
   const set = new Set(fig.parts.map((p) => p.shape));
   return SHAPE_ORDER.filter((s) => set.has(s));
@@ -31,28 +33,30 @@ function distinctShapes(fig: CompositeFigure): string[] {
 // ── Figure build (W1/W3 construct / alternate / model / simplify) ─────────────
 function figureBuild(round: number, mode: CompositeTask["mode"], targetNumber: number): CompositeTask {
   const fig = getL4Figure(round);
+  const noun = fig.name.toLowerCase();
   const framing: Record<string, string> = {
-    construct: `Build the ${fig.name}.`,
-    alternate: `Build the ${fig.name} from familiar shapes.`,
-    model: `Create a clear ${fig.name} from the brief.`,
-    simplify: `Build a simple ${fig.name} icon from familiar shapes.`,
+    construct: `Build the ${noun}.`,
+    alternate: `Build the ${noun} from familiar shapes.`,
+    model: `Create a clear ${noun} from the brief.`,
+    simplify: `Build a simple ${noun} icon from familiar shapes.`,
   };
   return {
     kind: "starpathComposite",
     mode,
     target: targetNumber,
-    prompt: framing[mode] ?? `Build the ${fig.name}.`,
-    speakText: `Pick a familiar shape, then tap the glowing socket it fits. Build the ${fig.name}.`,
-    designBrief: `A composite shape is made from familiar shapes. Fill each glowing socket with the shape that matches it to complete the ${fig.name}.`,
+    prompt: framing[mode] ?? `Build the ${noun}.`,
+    speakText: `Pick a familiar shape, then tap the glowing socket it fits. Build the ${noun}.`,
+    designBrief: `A composite shape is made from familiar shapes. Fill each glowing socket with the shape that matches it to complete the ${noun}.`,
     figure: { id: fig.id, name: fig.name, viewBox: fig.viewBox, parts: fig.parts.map((p) => ({ id: p.id, label: p.label, shape: p.shape, solid: p.solid, ghost: p.ghost, hit: p.hit })) },
     buildPalette: ALL_SHAPES,
-    feedback: { correct: `The ${fig.name} is complete!`, wrong: "Each glowing socket needs the familiar shape that matches its outline." },
+    feedback: { correct: `The ${noun} is complete!`, wrong: "Each glowing socket needs the familiar shape that matches its outline." },
   };
 }
 
 // ── Figure scan (W1 "Shapes Within Shapes") — name the components ──────────────
 function figureScan(round: number, targetNumber: number): CompositeTask {
   const fig = getL4Figure(round);
+  const noun = fig.name.toLowerCase();
   const shapes = distinctShapes(fig);
   const correct = shapes.join(" + ");
   const missing = SHAPE_ORDER.filter((s) => !shapes.includes(s));
@@ -71,19 +75,20 @@ function figureScan(round: number, targetNumber: number): CompositeTask {
     kind: "starpathComposite",
     mode: "scan",
     target: targetNumber,
-    prompt: `Which familiar shapes make this ${fig.name}?`,
-    speakText: `Look at the ${fig.name}. Which familiar shapes is it built from?`,
+    prompt: `Which familiar shapes make this ${noun}?`,
+    speakText: `Look at the ${noun}. Which familiar shapes is it built from?`,
     designBrief: `A composite shape is made from familiar shapes. Name the shapes you can see.`,
     figureSvg: figureSvg(fig, () => true),
     options,
     correctOptionId: "a",
-    feedback: { correct: `Yes — a ${fig.name} is ${correct}.`, wrong: `Look at each part: this ${fig.name} is ${correct}.` },
+    feedback: { correct: `Yes — ${withArticle(noun)} is ${correct}.`, wrong: `Look at each part: this ${noun} is ${correct}.` },
   };
 }
 
 // ── Figure compare (W1/W3 "Evaluate") — pick the complete build + reason ───────
 function figureCompare(round: number, targetNumber: number): CompositeTask {
   const fig = getL4Figure(round);
+  const noun = fig.name.toLowerCase();
   const dropId = fig.parts[round % fig.parts.length]!.id;
   const complete = figureSvg(fig, () => true);
   const broken = figureSvg(fig, (id) => id !== dropId);
@@ -92,18 +97,18 @@ function figureCompare(round: number, targetNumber: number): CompositeTask {
     kind: "starpathComposite",
     mode: "evaluate",
     target: targetNumber,
-    prompt: `Two builders made a ${fig.name}. Which one is complete?`,
-    speakText: `Two ${fig.name} builds. One is missing a part. Choose the complete one, then the reason.`,
-    designBrief: `A good model keeps every part that gives the ${fig.name} its shape.`,
+    prompt: `Two builders made ${withArticle(noun)}. Which one is complete?`,
+    speakText: `Two ${noun} builds. One is missing a part. Choose the complete one, then the reason.`,
+    designBrief: `A good model keeps every part that gives the ${noun} its shape.`,
     figureOptions: correctFirst ? [{ id: "a", svg: complete }, { id: "b", svg: broken }] : [{ id: "a", svg: broken }, { id: "b", svg: complete }],
     correctOptionId: correctFirst ? "a" : "b",
     reasonOptions: rotate([
-      { id: "whole", label: `It keeps every part of the ${fig.name}.` },
+      { id: "whole", label: `It keeps every part of the ${noun}.` },
       { id: "colour", label: "It uses more colours." },
       { id: "big", label: "It has more shapes than it needs." },
     ], round % 3),
     correctReasonId: "whole",
-    feedback: { correct: `Right — a complete ${fig.name} keeps every part.`, wrong: `Look for the build with no glowing gap — it keeps every part.` },
+    feedback: { correct: `Right — a complete ${noun} keeps every part.`, wrong: `Look for the build with no glowing gap — it keeps every part.` },
   };
 }
 
@@ -151,16 +156,17 @@ function solid(round: number, mode: CompositeTask["mode"], targetNumber: number)
 const SOLID_SHAPES = ["cube", "cylinder", "cone", "sphere", "prism"];
 function objectBuild(round: number, targetNumber: number): CompositeTask {
   const obj = getL4Object(round);
+  const noun = obj.name.toLowerCase();
   return {
     kind: "starpathComposite",
     mode: "solid",
     target: targetNumber,
-    prompt: `Build the ${obj.name} from familiar solids.`,
-    speakText: `Pick a familiar solid, then tap the glowing socket it fits. Build the ${obj.name}.`,
-    designBrief: `A composite object is made from familiar solids. Fill each glowing socket with the solid that matches it to build the ${obj.name}.`,
+    prompt: `Build the ${noun} from familiar solids.`,
+    speakText: `Pick a familiar solid, then tap the glowing socket it fits. Build the ${noun}.`,
+    designBrief: `A composite object is made from familiar solids. Fill each glowing socket with the solid that matches it to build the ${noun}.`,
     figure: { id: obj.id, name: obj.name, viewBox: obj.viewBox, parts: obj.parts.map((p) => ({ id: p.id, label: p.label, shape: p.shape, solid: p.solid, ghost: p.ghost, hit: p.hit })) },
     buildPalette: SOLID_SHAPES,
-    feedback: { correct: `The ${obj.name} is complete!`, wrong: "Each glowing socket needs the familiar solid that matches its outline." },
+    feedback: { correct: `The ${noun} is complete!`, wrong: "Each glowing socket needs the familiar solid that matches its outline." },
   };
 }
 

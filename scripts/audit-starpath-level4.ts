@@ -201,6 +201,14 @@ for (let week = 1; week <= 7; week += 1) {
   assert.equal(new Set(identities).size, 15, `Level 4 Week ${week} quiz item identities must be unique`);
 }
 
+// Composite prompts read as sentences: "an ice cream", not "a Ice cream" or "Build the House".
+for (let week = 1; week <= 3; week += 1) {
+  getStarpathQuizTasks("level-4", week)!.forEach((task) => {
+    if (task.kind !== "starpathComposite") return;
+    assert(!/\ba [aeiou]/i.test(task.prompt) && !/(the|a|an|this|clear|simple) [A-Z]/.test(task.prompt), `Composite prompt grammar: ${task.prompt}`);
+  });
+}
+
 // Symmetry choice answers must not be predictable from the line or turn shown, nor constant across a quiz.
 const symmetryAnswer = (task: PracticeTask) => (task.kind === "starpathSymmetry" && (task.mode === "test" || task.mode === "record") ? `${task.mode}:${task.correctOptionIds?.[0]}` : null);
 const lessonAnswersByTurn = new Map<string, Set<string>>();
