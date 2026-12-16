@@ -100,8 +100,9 @@ if (level5Week4Comparisons.some((task) => task.kind !== "chanceQuizQuestion" || 
 }
 
 const level6Week1 = getChanceHollowWeeklyQuizTasks(6, 1)!;
-if (level6Week1.some((task) => task.kind !== "chanceQuizQuestion" || task.visual?.type !== "scale" || typeof task.visual.value !== "number")) {
-  failures.push("Level 6 Week 1 questions do not mark the exact numerical probability on the scale.");
+// The scale prints its marker ("25%") and bolds the chance word, giving the answer; a spinner shows the chance instead.
+if (level6Week1.some((task) => task.kind !== "chanceQuizQuestion" || task.visual?.type !== "spinner")) {
+  failures.push("Level 6 Week 1 questions do not show the probability as a spinner.");
 }
 
 const level6Week5Debuggers = getChanceHollowWeeklyQuizTasks(6, 5)!.slice(5, 10);

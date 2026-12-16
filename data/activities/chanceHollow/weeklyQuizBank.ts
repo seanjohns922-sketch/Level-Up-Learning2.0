@@ -333,8 +333,9 @@ function level6(week: number, lesson: number, variant: number): QuizTask {
     const forms = (value: number) => `${winning}/${total} = ${value} = ${Math.round(value * 100)}%`;
     const answer = lesson === 1 ? `${decimal}` : lesson === 2 ? forms(decimal) : word;
     const options = lesson === 1 ? [answer, ...wrongDecimals.map(String)] : lesson === 2 ? [answer, ...wrongDecimals.map(forms)] : [answer, ...words.filter((w) => w !== word).slice(0, 3)];
-    const highlight = percent < 50 ? "unlikely" : percent === 50 ? "even" : "likely";
-    return question({ prompt: lesson === 1 ? `Where does ${winning}/${total} sit on a 0 to 1 probability scale?` : lesson === 2 ? "Which three forms name the same probability?" : `Which chance description best matches ${percent}%?`, answer, options, correct: "Fractions, decimals and percentages can name the same point from impossible to certain.", wrong: "Divide the fraction, then multiply the decimal by 100 for percent.", visual: { type: "scale", highlight, value: decimal } }, variant, false);
+    // A spinner shows the chance without printing it: the scale labels its marker ("25%") and bolds
+    // the chance word, which answered all three questions.
+    return question({ prompt: lesson === 1 ? `Where does ${winning}/${total} sit on a 0 to 1 probability scale?` : lesson === 2 ? "Which three forms name the same probability?" : `Which chance description best matches ${percent}%?`, answer, options, correct: "Fractions, decimals and percentages can name the same point from impossible to certain.", wrong: "Divide the fraction, then multiply the decimal by 100 for percent.", visual: countVisual(winning, total) }, variant, false);
   }
   if (week === 2) {
     const nonWin = (n: number) => `${n} non-winning ${n === 1 ? "outcome" : "outcomes"}`;
