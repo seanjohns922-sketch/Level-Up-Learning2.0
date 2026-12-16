@@ -188,9 +188,9 @@ Files: ~/Downloads/RELIQ App Store screenshots (captioned, 16 Dec)/ (raw shots i
 7. Mini Golf: "Play what you unlock" · Mini golf, a water park, a roller coaster and more
 8. Battle Arena mid-battle vs Demo Mia (Sean's image, RELIQ-insta-shots/slide9-battle-in-progress-full): "Battle your friends" · Quick maths battles, with every player at their own level
 9. Number Nexus card vault (Numbot cards, 4 of 7): "Collect every RELIQ" · A card for every level you master, in every realm
-10. Parent dashboard: "Parents see the progress" · A clear weekly picture for every child
+10. Sean's 3/4J teacher dashboard (student names, class code and school logo blurred) with Sam's parent dashboard overlapping: "Parents & teachers see the progress" · Class dashboards for teachers, weekly updates for parents
 
-Not yet shown: the teacher dashboard (needs a real teacher screen with student names hidden). Gems moved out for the battle.
+Gems moved out for the battle. The teacher dashboard shows Reading, Writing and Grammar as SOON chips; fine as real UI, but recapture after literacy ships.
 Literacy: not in the screenshots or text until it ships (Apple checks against the app at submission);
 switch to the "with literacy" wording above in the update that ships it.
 
