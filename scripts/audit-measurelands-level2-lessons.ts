@@ -9,6 +9,7 @@ import { buildY2MeasurelandsWeek3QuizTasks } from "../data/activities/year2Measu
 import { buildY2MeasurelandsWeek5QuizTasks } from "../data/activities/year2Measurelands/week5Quiz";
 import { buildY2MeasurelandsWeek6QuizTasks } from "../data/activities/year2Measurelands/week6Quiz";
 import { buildY2MeasurelandsWeek7QuizTasks } from "../data/activities/year2Measurelands/week7Quiz";
+import { measurelandsQuizRepeats } from "../data/activities/year2Measurelands/quizUtils";
 import { Y2_CAPACITY_CONTAINERS } from "../data/activities/year2Measurelands/week3Lesson1";
 import { MASS_OBJECTS } from "../data/activities/year1Measurelands/week2Lesson1";
 import guides from "../data/lesson-guides/measurement/level2.json" with { type: "json" };
@@ -16,7 +17,8 @@ import guides from "../data/lesson-guides/measurement/level2.json" with { type: 
 // Level 2 Measurelands lessons, many runs each: every choice offers its answer
 // once, and an intro never says a count that differs from the count pictured.
 // Clock-reading answers do not always sit first, a fraction prompt does not say
-// how many parts there are, and weekly quizzes do not repeat a question. Skill
+// how many parts there are, and weekly quizzes do not repeat a question, in any
+// of many draws (choices in a different order still count as a repeat). Skill
 // guide examples give the same cube and cup counts the lessons picture.
 const RUNS = 40;
 const TASKS_PER_LESSON = 24;
@@ -131,6 +133,13 @@ for (const [week, build] of quizzes) {
     seen.add(signature);
   }
 }
+const QUIZ_DRAWS = 300;
+for (const [week, build] of quizzes) {
+  for (let draw = 0; draw < QUIZ_DRAWS; draw += 1) {
+    const repeats = measurelandsQuizRepeats(build() as Parameters<typeof measurelandsQuizRepeats>[0]);
+    assert.equal(repeats.length, 0, `Week ${week} quiz draw ${draw + 1} repeats "${(repeats[0] as Task | undefined)?.prompt}".`);
+  }
+}
 assert(readClockAnswerSlots.size >= 2, "Clock-reading answers always sit in the same option slot.");
 // "Teddy" in a guide is the lessons' "Teddy Bear", so match on the first word.
 const pooled = [
@@ -151,4 +160,4 @@ for (const [key, guide] of Object.entries(guides as Record<string, { visual?: { 
 }
 assert(guideCounts > 0, "No guide counts were checked.");
 
-console.log(`Measurelands Level 2 lessons: ${tasks} generated tasks, options distinct and answered, ${introsChecked} intro counts match their pictures; ${quizzes.length} weekly quizzes without repeats, clock answers in ${readClockAnswerSlots.size} slots; ${guideCounts} guide counts match the lessons.`);
+console.log(`Measurelands Level 2 lessons: ${tasks} generated tasks, options distinct and answered, ${introsChecked} intro counts match their pictures; ${quizzes.length} weekly quizzes without repeats in ${QUIZ_DRAWS} draws each, clock answers in ${readClockAnswerSlots.size} slots; ${guideCounts} guide counts match the lessons.`);
