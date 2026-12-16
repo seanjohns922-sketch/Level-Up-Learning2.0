@@ -3,9 +3,10 @@
 -- 20261216120000 failed live with "Identity audit records are immutable": the audit table's trigger
 -- (20260812100000) refuses every update and delete, and adding a home child writes one, so no home
 -- child could be deleted and the whole deletion rolled back (nothing was removed).
--- The trigger now lets a DELETE through only while delete_my_parent_account has switched on the
--- transaction-local setting reliq.account_deletion; updates, and deletes at any other time, are still
--- refused. Browsers can't set it: only that function does, and only for its own transaction.
+-- While delete_my_parent_account has switched on the transaction-local setting reliq.account_deletion,
+-- the trigger lets through deletes of this family's records and the one update the sign-in's deletion
+-- makes to other records (actor_user_id set to null, as its foreign key says); anything else, and
+-- anything at any other time, is still refused. Browsers can't set it: only that function does, and only for its own transaction.
 -- Also: explorer codes are now removed from the end of each replacement chain, so codes made in the
 -- same moment can't block each other (the first version deleted them by time, which could tie).
 -- Data: none changed. Safe to run more than once.
@@ -15,8 +16,11 @@ begin;
 create or replace function public.reject_identity_audit_mutation()
 returns trigger language plpgsql set search_path = public as $$
 begin
-  if tg_op = 'DELETE' and current_setting('reliq.account_deletion', true) = 'on' then
-    return old;
+  if current_setting('reliq.account_deletion', true) = 'on' then
+    -- This family's records go with them.
+    if tg_op = 'DELETE' then return old; end if;
+    -- Records about other children keep everything but who did it (the sign-in being deleted).
+    if new.actor_user_id is null and to_jsonb(new) - 'actor_user_id' = to_jsonb(old) - 'actor_user_id' then return new; end if;
   end if;
   raise exception 'Identity audit records are immutable' using errcode = '42501';
 end;
