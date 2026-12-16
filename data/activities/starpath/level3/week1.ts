@@ -1,6 +1,7 @@
 import type { RealmLessonTaskSet } from "@/data/activities/realm-lesson-blueprint";
 import type { StarpathLessonContent } from "@/data/activities/starpath/lesson-blueprint";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
+import { lessonActivities } from "./taskRounds";
 import { L3_OBJECT_IDS, getL3Object, l3ObjectSvg, type L3Object, type L3ObjectId } from "./l3-objects";
 
 // Level 3 · Week 1 — 3D Discoveries (AC9M3SP01). Recognise and name objects,
@@ -93,48 +94,15 @@ const INTRO = teaching(
 );
 
 export function createMeetTheObjectsTaskSet(): RealmLessonTaskSet {
-  let target = 10;
-  let a = 0;
-  let b = 0;
-  let c = 0;
-  return {
-    teaching: INTRO,
-    activities: [
-      () => nameObjectTask(a++, ++target),
-      () => nameObjectTask(b++ + 1, ++target),
-      () => nameObjectTask(c++ + 2, ++target),
-    ],
-  };
+  return { teaching: INTRO, activities: lessonActivities([nameObjectTask, nameObjectTask, nameObjectTask], 10) };
 }
 
 export function createFindTheObjectTaskSet(): RealmLessonTaskSet {
-  let target = 20;
-  let a = 0;
-  let b = 0;
-  let c = 0;
-  return {
-    teaching: INTRO,
-    activities: [
-      () => findObjectTask(a++, ++target),
-      () => findObjectTask(b++ + 1, ++target),
-      () => findObjectTask(c++ + 2, ++target),
-    ],
-  };
+  return { teaching: INTRO, activities: lessonActivities([findObjectTask, findObjectTask, findObjectTask], 20) };
 }
 
 export function create3DObjectChallengeTaskSet(): RealmLessonTaskSet {
-  let target = 30;
-  let a = 0;
-  let b = 0;
-  let c = 0;
-  return {
-    teaching: INTRO,
-    activities: [
-      () => featureObjectTask(a++ + 3, ++target),
-      () => findObjectTask(b++ + 3, ++target),
-      () => featureObjectTask(c++ + 4, ++target),
-    ],
-  };
+  return { teaching: INTRO, activities: lessonActivities([featureObjectTask, findObjectTask, featureObjectTask], 30, [3, 3, 4]) };
 }
 
 export const MEET_THE_OBJECTS_CONTENT = {

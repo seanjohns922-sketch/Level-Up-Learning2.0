@@ -3,6 +3,7 @@ import type { StarpathLessonContent } from "@/data/activities/starpath/lesson-bl
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
 import { getL3Object, l3ObjectSvg, type L3ObjectId } from "./l3-objects";
 import { getL3Model, shapeIconSvg, shapeWord } from "./l3-models";
+import { lessonActivities, type TaskGenerator } from "./taskRounds";
 import { LEVEL_THREE_ARTWORK } from "./week1";
 
 // Level 3 · Week 3 — Building Starpath (AC9M3SP01). Construct models from
@@ -148,19 +149,8 @@ const INTRO = teaching(
   "Every part needs the right object. Compare faces, surfaces, edges and vertices, then choose the object whose features suit the job and explain why."
 );
 
-function makeSet(start: number, gen: (round: number, target: number) => PracticeTask): RealmLessonTaskSet {
-  let target = start;
-  let a = 0;
-  let b = 0;
-  let c = 0;
-  return {
-    teaching: INTRO,
-    activities: [
-      () => gen(a++, ++target),
-      () => gen(b++ + 1, ++target),
-      () => gen(c++ + 2, ++target),
-    ],
-  };
+function makeSet(start: number, gen: TaskGenerator): RealmLessonTaskSet {
+  return { teaching: INTRO, activities: lessonActivities([gen, gen, gen], start) };
 }
 
 export const createBuildTheRoverTaskSet = (): RealmLessonTaskSet => makeSet(10, buildRoverTask);

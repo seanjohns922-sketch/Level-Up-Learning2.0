@@ -2,6 +2,7 @@ import type { RealmLessonTaskSet } from "@/data/activities/realm-lesson-blueprin
 import type { StarpathLessonContent } from "@/data/activities/starpath/lesson-blueprint";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
 import { getL3Object, l3ObjectSvg, listL3Objects, type L3Object, type L3ObjectId } from "./l3-objects";
+import { lessonActivities, type TaskGenerator } from "./taskRounds";
 import { LEVEL_THREE_ARTWORK } from "./week1";
 
 // Level 3 · Week 2 — Object Detectives (AC9M3SP01). Compare and classify objects
@@ -187,19 +188,8 @@ const INTRO = teaching(
   "Count flat faces, curved surfaces, edges and vertices. Use the same feature rule for every object when you compare and classify them."
 );
 
-function makeSet(start: number, gen: (round: number, target: number) => PracticeTask): RealmLessonTaskSet {
-  let target = start;
-  let a = 0;
-  let b = 0;
-  let c = 0;
-  return {
-    teaching: INTRO,
-    activities: [
-      () => gen(a++, ++target),
-      () => gen(b++ + 1, ++target),
-      () => gen(c++ + 2, ++target),
-    ],
-  };
+function makeSet(start: number, gen: TaskGenerator): RealmLessonTaskSet {
+  return { teaching: INTRO, activities: lessonActivities([gen, gen, gen], start) };
 }
 
 export const createWhichObjectTaskSet = (): RealmLessonTaskSet => makeSet(10, whichObjectTask);

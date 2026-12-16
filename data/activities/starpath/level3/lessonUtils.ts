@@ -1,6 +1,7 @@
 import type { RealmLessonTaskSet } from "@/data/activities/realm-lesson-blueprint";
 import type { StarpathLessonContent } from "@/data/activities/starpath/lesson-blueprint";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
+import { lessonActivities, type TaskGenerator } from "./taskRounds";
 import { LEVEL_THREE_ARTWORK } from "./week1";
 
 export function teaching(variant: "mapLocate" | "mapPositions" | "mapRoute" | "mapMission" | "mapDebug" | "objectFeatures", heading: string, prompt: string, speakText: string) {
@@ -8,19 +9,8 @@ export function teaching(variant: "mapLocate" | "mapPositions" | "mapRoute" | "m
   return () => ({ kind: "starpathShapeIntro", scene: "intro", variant, heading, prompt, speakText, target: ++target }) satisfies PracticeTask;
 }
 
-type TaskGenerator = (round: number, target: number) => PracticeTask;
-
 export function taskSet(generators: [TaskGenerator, TaskGenerator, TaskGenerator], teach: () => PracticeTask, start = 10): RealmLessonTaskSet {
-  let target = start;
-  const rounds = generators.map(() => 0);
-  return {
-    teaching: teach,
-    activities: [
-      () => generators[0](rounds[0]++ + 0, ++target),
-      () => generators[1](rounds[1]++ + 1, ++target),
-      () => generators[2](rounds[2]++ + 2, ++target),
-    ],
-  };
+  return { teaching: teach, activities: lessonActivities(generators, start) };
 }
 
 export function lessonContent(params: {

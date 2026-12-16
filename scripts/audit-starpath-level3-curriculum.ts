@@ -53,6 +53,13 @@ for (const [index, week] of program.weeks.entries()) {
       const speakText = "speakText" in task && typeof task.speakText === "string" ? task.speakText : "";
       return !leakage.test(`${prompt} ${speakText}`);
     }), `${lesson.id} generates above-level content.`);
+    // The first five questions of a lesson must all differ, whichever order the activities are drawn in.
+    const opening = content.createTaskSet().activities;
+    const shown = Array.from({ length: 5 }, (_, index) => {
+      const { target: _target, ...task } = opening[index % opening.length]!() as Record<string, unknown>;
+      return JSON.stringify(task);
+    });
+    check(new Set(shown).size === shown.length, `${lesson.id} repeats a question within its first five.`);
   }
 }
 
