@@ -526,7 +526,9 @@ const LESSON_GENS: Record<string, [Gen, Gen, Gen]> = {
 
 function taskSet(gens: [Gen, Gen, Gen], seed: number): RealmLessonTaskSet {
   let t = 10;
-  const rounds = [seed, seed + 1, seed + 2];
+  // The teaching question uses round `seed` of the first generator, so that generator's practice
+  // rounds start after it; otherwise the first practice question could repeat the teaching one.
+  const rounds = [seed + 3, seed + 1, seed + 2];
   return {
     teaching: () => gens[0](seed, ++t),
     activities: [
