@@ -1,6 +1,7 @@
 import { tidyDisplayText } from "@/lib/display-text";
 import type { MultipleChoiceQuestion } from '@/data/activities/year2/lessonEngine';
 import { number7Guide, number7ContentKey, NUMBER7_READABILITY_REVISION } from './curriculum';
+import { withArticle } from '@/lib/level7-text';
 
 export type Number7Role = 'fast_thinking' | 'reasoning' | 'apply_create';
 
@@ -10,7 +11,6 @@ const fmt = (n: number) => String(Math.round(n * 1e8) / 1e8);
 const gcd = (a: number, b: number): number => b ? gcd(b, a % b) : Math.abs(a);
 const frac = (n: number, d: number) => { const h = gcd(n, d); return d / h === 1 ? String(n / h) : `${n / h}/${d / h}`; };
 const mixed = (n: number, d: number) => { const h = gcd(n, d), N = n / h, D = d / h; if (D === 1) return String(N); const w = Math.trunc(N / D), r = Math.abs(N % D); return w ? `${w} ${r}/${D}` : `${N}/${D}`; };
-const article = (n: number) => /^(8|11|18)/.test(String(n)) ? 'An' : 'A';
 const power = (a: number, b: number) => `${a}${String(b).replace(/\d/g, d => '⁰¹²³⁴⁵⁶⁷⁸⁹'[Number(d)])}`;
 
 // These are separate reasoning and application tasks, not reworded fluency.
@@ -58,7 +58,7 @@ export function number7Challenge(week: number, lesson: number, seed: number, rol
   if (role === 'reasoning') switch (key) {
     case 1: {
       const next = (n + 1) ** 2, base = n ** 2;
-      model(`${article(n)} ${n} by ${n} square grows to ${n + 1} by ${n + 1}. Which calculation finds the number of extra tiles?`,
+      model(`${withArticle(`${n} by ${n} square`, true)} grows to ${n + 1} by ${n + 1}. Which calculation finds the number of extra tiles?`,
         [`${n} + ${n} + 1`, next - base], [[`${n} + ${n}`, 2*n], [`${n} × ${n} + 1`, base+1], [`(${n} + 1) × 2`, 2*(n+1)]],
         `Add one row of ${n}, one column of ${n}, and the corner tile: ${2*n+1}. Check: ${next} − ${base} = ${2*n+1}.`); break;
     }
@@ -235,12 +235,12 @@ export function number7Challenge(week: number, lesson: number, seed: number, rol
     }
     case 30: {
       const total=(ra+rb)*100;
-      model(`Concentrate:water = ${ra}:${rb}. Which model finds the water in a ${total} mL mixture?`,[`${total} ÷ (${ra} + ${rb}) × ${rb}`,rb*100],[[`${total} ÷ ${rb}`,total/rb],[`${total} × ${rb} ÷ ${ra}`,total*rb/ra],[`${total} − ${rb}`,total-rb],[`${total} + ${ra} + ${rb}`,total+ra+rb]],
+      model(`Concentrate:water = ${ra}:${rb}. Which model finds the water in ${withArticle(`${total} mL mixture`)}?`,[`${total} ÷ (${ra} + ${rb}) × ${rb}`,rb*100],[[`${total} ÷ ${rb}`,total/rb],[`${total} × ${rb} ÷ ${ra}`,total*rb/ra],[`${total} − ${rb}`,total-rb],[`${total} + ${ra} + ${rb}`,total+ra+rb]],
         `The mixture has ${ra+rb} parts altogether. Water takes ${rb} of them, so use ${frac(rb,ra+rb)} of ${total} mL.`); break;
     }
     case 31: {
       const price=n*20,rate=pick([15,20,25]),fee=a,paid=1-rate/100;
-      model(`A $${price} bag is ${rate}% off. Delivery of $${fee} is not discounted. Which model gives the final cost?`,[`${price} × ${paid} + ${fee}`,price*paid+fee],[[`(${price} + ${fee}) × ${paid}`,(price+fee)*paid],[`${price} × ${rate/100} + ${fee}`,price*rate/100+fee],[`${price} − ${rate} + ${fee}`,price-rate+fee],[`${price} + ${fee}`,price+fee]],
+      model(`${withArticle(`$${price}`, true)} bag is ${rate}% off. Delivery of $${fee} is not discounted. Which model gives the final cost?`,[`${price} × ${paid} + ${fee}`,price*paid+fee],[[`(${price} + ${fee}) × ${paid}`,(price+fee)*paid],[`${price} × ${rate/100} + ${fee}`,price*rate/100+fee],[`${price} − ${rate} + ${fee}`,price-rate+fee],[`${price} + ${fee}`,price+fee]],
         `Pay ${100-rate}% of the bag's price, then add all of the delivery fee. The discount is a percentage, not $${rate}.`); break;
     }
     case 32: {
@@ -304,7 +304,7 @@ export function number7Challenge(week: number, lesson: number, seed: number, rol
     case 28: { const blue=2*n,gold=3*n,extra=pick([1,3])*n,total=blue+gold+extra; numeric(`A bag has ${blue} blue and ${gold} gold crystals. Add ${extra} blue crystals. What fraction of the new total is blue? Give a decimal.`,(blue+extra)/total,[2/5,3/5,(blue+extra)/gold],`Blue becomes ${blue+extra}; the new total is ${total}. The fraction is ${frac(blue+extra,total)} = ${fmt((blue+extra)/total)}. Adding changes the original 2:3 ratio.`); break; }
     case 29: { const A=ra,B=rb,first=A*n,total=(A+B)*n; numeric(`Mia and Leo share money in the ratio ${A}:${B}. Mia receives $${first}. How many dollars do they share altogether?`,total,[B*n,first+B,first*B],`One part is $${first} ÷ ${A} = $${n}. Altogether there are ${A+B} parts: ${A+B} × $${n} = $${total}.`); break; }
     case 30: { const concentrate=n*100,water=4*concentrate,extra=concentrate; numeric(`A drink contains ${concentrate} mL concentrate and ${water} mL water. Add ${extra} mL concentrate. How much extra water is needed to restore a 1:4 concentrate-to-water ratio?`,4*extra,[extra,water+4*extra,4*extra-concentrate],`New concentrate is ${2*concentrate} mL, requiring ${8*concentrate} mL water. There is already ${4*concentrate} mL, so add ${4*extra} mL.`); break; }
-    case 31: { const price=n*20,fee=Math.min(a,4),other=price*.8; numeric(`Store A sells a $${price} bag at 25% off plus $${fee} delivery. Store B charges $${other} with free delivery. How many dollars cheaper is Store A?`,other-(price*.75+fee),[price*.25,other-price*.75,price*.75+fee],`A costs $${price*.75+fee}; B costs $${other}. Compare final costs: ${other} − ${price*.75+fee} = $${fmt(other-price*.75-fee)}.`,true); break; }
+    case 31: { const price=n*20,fee=Math.min(a,4),other=price*.8; numeric(`Store A sells ${withArticle(`$${price}`)} bag at 25% off plus $${fee} delivery. Store B charges $${other} with free delivery. How many dollars cheaper is Store A?`,other-(price*.75+fee),[price*.25,other-price*.75,price*.75+fee],`A costs $${price*.75+fee}; B costs $${other}. Compare final costs: ${other} − ${price*.75+fee} = $${fmt(other-price*.75-fee)}.`,true); break; }
     case 32: { const cost=n*20,fee=n*5,revenue=n*pick([28,30,35]),profit=revenue-cost-fee,percent=profit/(cost+fee)*100; numeric(`A fundraiser spends $${cost} on supplies and $${fee} on a venue. It earns $${revenue}. What is its profit as a percentage of total cost?`,percent,[profit/cost*100,profit/revenue*100,revenue/(cost+fee)*100],`Total cost = $${n*25}. Profit = $${profit}. Profit percentage = (${profit} ÷ ${n*25}) × 100 = ${percent}%. Include both costs.`); break; }
     case 33: { const size=a,price=a*(b+.5); numeric(`${size} notebooks cost $${price.toFixed(2)}. What is the cost of one notebook in dollars?`,b+.5,[price*size,price-size,b+.05],`Divide the pack price by ${size}: $${price.toFixed(2)} ÷ ${size} = $${(b+.5).toFixed(2)}.`,true); break; }
     case 34: { const budget=n*20,count=a+3,price=b+2.5; numeric(`You have $${budget}. You buy ${count} kits at $${price.toFixed(2)} each. How many dollars remain?`,budget-count*price,[budget-price,budget+count*price,count*price],`Kits cost ${count} × $${price.toFixed(2)}. Subtract this cost from $${budget}.`,true); break; }
@@ -331,26 +331,26 @@ export function number7Challenge(week: number, lesson: number, seed: number, rol
       case 9: { const value = a*10000+b*1000+c*10; numeric(`In ${value}, what is the value of the digit in the thousands place?`, b*1000, [b, b*100, b*10000], `The thousands digit is ${b}, so its value is ${b} × 1000 = ${b*1000}.`); break; }
       case 10: numeric(`${pair[0]} of every ${pair[0]+pair[1]} students walk to school. There are ${(pair[0]+pair[1])*n} students. How many walk?`, pair[0]*n, [pair[1]*n, (pair[0]+pair[1])*n/pair[0], pair[0]+n], `${pair[0]}/${pair[0]+pair[1]} of ${(pair[0]+pair[1])*n} = ${(pair[0]+pair[1])*n} ÷ ${pair[0]+pair[1]} × ${pair[0]} = ${pair[0]*n}.`); break;
       case 11: { const qtr = int(1,3); numeric(`Three ribbons are ${a} ${qtr}/4 m, ${b}.5 m and 3/4 m long. What is their total length in metres?`, a+qtr/4+b+.5+.75, [a+b+qtr/4, a+b+.5+.75, a+qtr+b+.5+.75], `Convert to decimals: ${fmt(a+qtr/4)} + ${b}.5 + 0.75 = ${fmt(a+qtr/4+b+1.25)} m.`); break; }
-      case 12: { const pct = pick([10,20,25,50]), price = n*20; numeric(`A $${price} jacket is reduced by ${pct}%. What is the sale price in dollars?`, price*(100-pct)/100, [price*pct/100, price-pct, price*(100+pct)/100], `${pct}% of $${price} is $${price*pct/100}; $${price} − $${price*pct/100} = $${price*(100-pct)/100}.`, true); break; }
+      case 12: { const pct = pick([10,20,25,50]), price = n*20; numeric(`${withArticle(`$${price}`, true)} jacket is reduced by ${pct}%. What is the sale price in dollars?`, price*(100-pct)/100, [price*pct/100, price-pct, price*(100+pct)/100], `${pct}% of $${price} is $${price*pct/100}; $${price} − $${price*pct/100} = $${price*(100-pct)/100}.`, true); break; }
       case 15: numeric(`Which is colder, −${a} 3/4 °C or −${a}.7 °C? Type the colder temperature as a decimal.`, -(a+.75), [-(a+.7), a+.75, -(a+.5)], `−${a} 3/4 = −${fmt(a+.75)}, which is further below zero than −${a}.7, so it is colder.`); break;
-      case 16: { const people = b+1, bill = n*7+.45; numeric(`${people} friends share a $${bill.toFixed(2)} bill equally. How much each, to the nearest cent?`, Math.round(bill/people*100)/100, [Math.floor(bill/people*100)/100+.01, bill/people*10, bill-people], `$${bill.toFixed(2)} ÷ ${people} = ${(bill/people).toFixed(4)}… which rounds to $${(Math.round(bill/people*100)/100).toFixed(2)}.`, true); break; }
+      case 16: { const people = b+1, bill = n*7+.45; numeric(`${people} friends share ${withArticle(`$${bill.toFixed(2)}`)} bill equally. How much each, to the nearest cent?`, Math.round(bill/people*100)/100, [Math.floor(bill/people*100)/100+.01, bill/people*10, bill-people], `$${bill.toFixed(2)} ÷ ${people} = ${(bill/people).toFixed(4)}… which rounds to $${(Math.round(bill/people*100)/100).toFixed(2)}.`, true); break; }
       case 17: { const need=n+.4, capacity=3, price=a*5, tins=Math.ceil(need/capacity), budget=tins*price+b*5; paintContext={need,capacity,price}; numeric(`You have $${budget}. How much is left after buying?`, budget-tins*price, [budget-Math.floor(need/capacity)*price, budget-need*price, tins*price], `${tins} tins are needed and cost ${tins} × $${price} = $${tins*price}. $${budget} − $${tins*price} = $${budget-tins*price}.`); break; }
       case 18: numeric(`Estimate ${a}9.7 × ${b}.2 by rounding each number to the nearest whole number.`, (a*10+10)*b, [a*10*b, (a*10+9)*b, (a*10+10)*(b+1)], `${a}9.7 rounds to ${a*10+10} and ${b}.2 rounds to ${b}: ${a*10+10} × ${b} = ${(a*10+10)*b}.`); break;
       case 19: { const d = pick([3,4,5]), e = d+1; choice(`One jug holds 1/${d} L of water and another holds 1/${e} L. Both are poured into a third jug. How many litres are in it? Give a fraction.`, frac(d+e, d*e), [frac(2, d+e), frac(d+e+1, d*e), frac(1, d*e)], `Use a common denominator of ${d*e}: ${e}/${d*e} + ${d}/${d*e} = ${frac(d+e, d*e)}.`); break; }
       case 20: numeric(`A class has ${n*12} students. 2/3 of them play sport, and 1/4 of those play netball. How many students play netball?`, n*2, [n*8, n*3, n*12*(2/3+1/4)], `2/3 of ${n*12} is ${n*8}; 1/4 of ${n*8} is ${n*2}. Multiply: ${n*12} × 2/3 × 1/4 = ${n*2}.`); break;
       case 21: numeric(`A ribbon ${n} m long is cut into pieces 2/3 m long. How many complete pieces can be cut?`, Math.floor(n*3/2), [Math.ceil(n*3/2) === Math.floor(n*3/2) ? n*3/2+1 : Math.ceil(n*3/2), n*2/3, n*3], `${n} ÷ 2/3 = ${n} × 3/2 = ${fmt(n*1.5)}, so ${Math.floor(n*1.5)} complete pieces.`); break;
       case 22: numeric(`You buy ${b} items at $${a}.95 each. What is the total cost in dollars?`, b*(a+.95), [b*a+.95, b*(a+1), b*(a+.9)], `${b} × $${a}.95 = $${(b*(a+.95)).toFixed(2)}. Check: ${b} × $${a+1} − ${b} × $0.05.`, true); break;
-      case 23: numeric(`A ${n}.5 m pipe is cut into 0.5 m lengths. How many lengths are there?`, (n+.5)/.5, [(n+.5)*.5, n*2, n+.5], `${n}.5 ÷ 0.5 = ${(n+.5)/.5}: there are two halves in every metre.`); break;
-      case 24: numeric(`A $${n*40} bike is discounted by 20%, then a further 10% off the new price. What is the final price in dollars?`, n*40*.8*.9, [n*40*.7, n*40*.8, n*40-30], `After 20% off: $${n*32}. Then 10% off that: $${n*32} − $${fmt(n*3.2)} = $${fmt(n*28.8)}. Not the same as 30% off.`, true); break;
+      case 23: numeric(`${withArticle(`${n}`, true)}.5 m pipe is cut into 0.5 m lengths. How many lengths are there?`, (n+.5)/.5, [(n+.5)*.5, n*2, n+.5], `${n}.5 ÷ 0.5 = ${(n+.5)/.5}: there are two halves in every metre.`); break;
+      case 24: numeric(`${withArticle(`$${n*40}`, true)} bike is discounted by 20%, then a further 10% off the new price. What is the final price in dollars?`, n*40*.8*.9, [n*40*.7, n*40*.8, n*40-30], `After 20% off: $${n*32}. Then 10% off that: $${n*32} − $${fmt(n*3.2)} = $${fmt(n*28.8)}. Not the same as 30% off.`, true); break;
       case 25: numeric(`The temperature was ${-a} °C at 6 am and ${b+5} °C at 2 pm. By how many degrees did it rise?`, b+5+a, [b+5-a, a, b+5], `Count up from ${-a} to 0 (${a} degrees), then from 0 to ${b+5}: ${a} + ${b+5} = ${a+b+5}.`); break;
       case 26: numeric(`Mia's bank balance is −$${n}. How much must she deposit to have $${b*10}?`, n+b*10, [b*10-n, n, b*10], `From −$${n} to $0 needs $${n}; then $${b*10} more: $${n+b*10}.`); break;
       case 27: numeric(`Five daily temperature changes are +${a}, −${b}, −${c}, +${b} and −${a+1} °C. What is the overall change in °C?`, -c-1, [c+1, -c, a-c], `+${a} and −${a+1} make −1; −${b} and +${b} cancel; with −${c} the total is ${-c-1}.`); break;
       case 28: numeric(`In a class, the ratio of boys to girls is ${pair[0]}:${pair[1]}. There are ${(pair[0]+pair[1])*n} students. How many are girls?`, pair[1]*n, [pair[0]*n, (pair[0]+pair[1])*n/pair[1], pair[1]+n], `${pair[0]+pair[1]} parts share ${(pair[0]+pair[1])*n} students, so one part is ${n}. Girls are ${pair[1]} parts: ${pair[1]*n}.`); break;
       case 29: numeric(`Mia and Leo share $${(A2+B2)*n} in the ratio ${A2}:${B2}. How much more does Mia get than Leo, in dollars?`, (A2-B2)*n, [A2*n, (A2+B2)*n/2, A2-B2], `One part is $${(A2+B2)*n} ÷ ${A2+B2} = $${n}. Mia gets ${A2-B2} more part${A2-B2===1?'':'s'}: $${(A2-B2)*n}.`); break;
       case 30: { const scale = pick([50000,100000,200000]); numeric(`A map has a scale of 1:${scale}. Two towns are ${b+1} cm apart on the map. How many kilometres apart are they?`, (b+1)*scale/100000, [(b+1)*scale/1000, (b+1)*scale, (b+1)*scale/10000], `${b+1} cm × ${scale} = ${(b+1)*scale} cm = ${(b+1)*scale/100} m = ${(b+1)*scale/100000} km.`); break; }
-      case 31: numeric(`A $${n*20} game is 15% off. How many dollars do you save?`, n*3, [n*20-n*3, n*15, n*2], `15% of $${n*20} = 0.15 × ${n*20} = $${n*3}.`, true); break;
+      case 31: numeric(`${withArticle(`$${n*20}`, true)} game is 15% off. How many dollars do you save?`, n*3, [n*20-n*3, n*15, n*2], `15% of $${n*20} = 0.15 × ${n*20} = $${n*3}.`, true); break;
       case 32: { const pct = pick([10,20,25,40,50]), cost = n*20; numeric(`A shop buys a toy for $${cost} and sells it for $${cost*(100+pct)/100}. What is the profit as a percentage of the cost?`, pct, [cost*pct/100, pct/2, Math.round(pct/(100+pct)*100)], `Profit = $${cost*pct/100}. As a percentage of the cost: ${cost*pct/100} ÷ ${cost} × 100 = ${pct}%.`); break; }
-      case 33: { const price = a*(b+.5); numeric(`A ${a*100} g bag of rice costs $${price.toFixed(2)}. What is the price per 100 g, in dollars?`, b+.5, [price*a, price/10, b+.05], `There are ${a} lots of 100 g: $${price.toFixed(2)} ÷ ${a} = $${(b+.5).toFixed(2)}.`, true); break; }
+      case 33: { const price = a*(b+.5); numeric(`${withArticle(`${a*100} g bag`, true)} of rice costs $${price.toFixed(2)}. What is the price per 100 g, in dollars?`, b+.5, [price*a, price/10, b+.05], `There are ${a} lots of 100 g: $${price.toFixed(2)} ÷ ${a} = $${(b+.5).toFixed(2)}.`, true); break; }
     }
     if (!task) ({ task, visual, paintContext, diagramSpeech } = prev);
   }

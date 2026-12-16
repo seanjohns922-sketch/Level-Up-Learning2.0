@@ -27,7 +27,7 @@ export function validChallenge(key,q,option) {
       if(/Three ribbons are/.test(p))return v[0]+v[1]/v[2]+v[3]+v[4]/v[5];
       if(/jacket is reduced by/.test(p))return v[0]*(100-v[1])/100;
       if(/Which is colder/.test(p))return v[0]-v[1]/v[2];
-      if(/friends share a \$/.test(p))return Math.round(v[1]/v[0]*100)/100;
+      if(/friends share an? \$/.test(p))return Math.round(v[1]/v[0]*100)/100;
       if(/How much is left after buying/.test(p))return v[0]-Math.ceil(q.paintContext.need/q.paintContext.capacity)*q.paintContext.price;
       if(/by rounding each number to the nearest whole number/.test(p))return Math.round(v[0])*Math.round(v[1]);
       if(/poured into a third jug/.test(p))return v[0]/v[1]+v[2]/v[3];

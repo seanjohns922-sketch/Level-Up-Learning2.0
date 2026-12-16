@@ -3,6 +3,8 @@
  * shown once, the unknown in orange, real materials for real places). A picture supports the
  * question without showing its answer. Rendered by components/lesson/level7/Number7Picture.tsx.
  */
+import { withArticle } from '@/lib/level7-text';
+
 export type Number7Material = "timber" | "grass" | "tiles" | "plain";
 /** One rectangle in metres (or units). Labels: "?" is drawn as the orange unknown. */
 export type Number7Plot = { w: number; h: number; material: Number7Material; centre?: string; bottom?: string; left?: string; strip?: boolean };
@@ -60,7 +62,7 @@ const digits = (value: number, places: number): (number | null)[] => String(valu
 export function number7PictureSpeech(p: Number7Picture): string {
   switch (p.kind) {
     case "grow":
-      return `${p.title}. A ${p.to} by ${p.to} grid of ${p.item} spaces. The original ${p.from} by ${p.from} block is filled in teal; the new spaces along two edges are orange.`;
+      return `${p.title}. ${withArticle(`${p.to}`, true)} by ${p.to} grid of ${p.item} spaces. The original ${p.from} by ${p.from} block is filled in teal; the new spaces along two edges are orange.`;
     case "plots":
       return `${p.title}. ${p.plots.map((q, i) => `Shape ${i + 1}${q.centre ? `, labelled ${q.centre}` : ""}${q.bottom ? `, bottom side ${q.bottom}` : ""}${q.left ? `, left side ${q.left}` : ""}`.replace(/\?/g, "unknown")).join(". ")}.${p.note ? ` ${p.note}.` : ""}${p.ask ? ` Find: ${p.ask}.` : ""}`;
     case "squarestrip":

@@ -1,3 +1,4 @@
+import { withArticle } from '@/lib/level7-text';
 import {cave7Guide} from './curriculum';
 import {makeQuestion,numericWrong,random,round,type Cave7Role,type Cave7Visual} from './shared';
 
@@ -86,7 +87,7 @@ export function chance7Question(week:number,lesson:number,seed:number,role:Cave7
  case 7:{
   if(F){const d=pick([8,20,25,40,50]),w=pick(range(d-1).filter(x=>x*2!==d));num(`Write the probability ${w}/${d} as a decimal.`,w/d,`A fraction is a division: ${w}/${d} means ${w} ÷ ${d}. ${w} ÷ ${d} = ${round(w/d)}.`,[Number(`0.${w}`),d/w]);}
   else if(R){for(;;){const d=pick([8,20,25,40,50]),w=int(1,d-1),bad=Number(`0.${w}${d}`);if(Math.abs(bad-w/d)<1e-9||bad>=1)continue;num(`A student wrote the probability ${w}/${d} as ${bad}. What is it as a decimal?`,w/d,`Divide the numerator by the denominator: ${w} ÷ ${d} = ${round(w/d)}.`,[bad]);break;}}
-  else if(!alt){const pct=pick([5,15,25,35,45,55,65,75,85,95]);fr(`The forecast gives a ${pct}% chance of rain. Write this probability as a fraction in simplest form.`,pct,100,`${pct}% = ${pct}/100 = ${frac(pct,100)}.`,[[pct,10]]);}
+  else if(!alt){const pct=pick([5,15,25,35,45,55,65,75,85,95]);fr(`The forecast gives ${withArticle(`${pct}`)}% chance of rain. Write this probability as a fraction in simplest form.`,pct,100,`${pct}% = ${pct}/100 = ${frac(pct,100)}.`,[[pct,10]]);}
   else{for(;;){const x=int(10,90)/100,d=pick([4,5,8,10]),w=int(1,d-1);if(Math.abs(x-w/d)<.02)continue;num(`Which is more likely: a probability of ${x} or a probability of ${w}/${d}? Type the larger probability as a decimal.`,Math.max(x,w/d),`${w}/${d} = ${round(w/d)}, so the larger is ${round(Math.max(x,w/d))}.`,[Math.min(x,w/d)]);break;}}
   break;}
  case 8:{
@@ -106,14 +107,15 @@ export function chance7Question(week:number,lesson:number,seed:number,role:Cave7
  case 10:{
   if(F){spinner({red:a,blue:b});num(`About how many red results would you expect in ${trials} spins?`,trials*a/n,`${trials} × ${a}/${n} = ${trials*a/n}. This is an expectation, not a guarantee.`,[trials/2,trials*b/n]);}
   else if(R){spinner({red:a,blue:b});num(`A student predicts ${trials/2} reds in ${trials} spins because red is one of two colours. How many reds should be predicted?`,trials*a/n,`Use the probability ${a}/${n}, not 1/2: ${trials} × ${a}/${n} = ${trials*a/n}.`,[trials/2]);}
-  else if(!alt){const m=int(5,30),face=int(1,6);die();num(`A fair die is rolled ${6*m} times. About how many times would you expect to roll a ${face}?`,m,`P(${face}) = 1/6, so expect ${6*m} × 1/6 = ${m}.`,[6*m/2,face*m]);}
+  else if(!alt){const m=int(5,30),face=int(1,6);die();num(`A fair die is rolled ${6*m} times. About how many times would you expect to roll ${withArticle(`${face}`)}?`,m,`P(${face}) = 1/6, so expect ${6*m} × 1/6 = ${m}.`,[6*m/2,face*m]);}
   else{const [p,days]=pick([[0.1,40],[0.15,40],[0.2,40],[0.25,40],[0.05,40],[0.1,60],[0.2,60],[0.15,60]] as const);num(`The probability the school bus is late is ${p}. About how many of the next ${days} school days would you expect it to be late?`,p*days,`${days} × ${p} = ${round(p*days)} days.`,[days/2,p*100]);}
   break;}
  case 11:{
   if(F){spinner({red:a,blue:b});fr('In a very long run of spins, what fraction of spins would you expect to be red? Give a fraction.',a,n,`The probability of red is ${a}/${n}${frac(a,n)!==`${a}/${n}`?` = ${frac(a,n)}`:''}. Over a very long run, the fraction of red results settles close to the probability. So expect about ${frac(a,n)} of spins to be red.`,[[1,2],[a,b]]);}
   else if(R){const k=int(1,4);die();fr(`A student predicts the relative frequency of rolling a number greater than ${k} is ${k}/6. What should it be? Give a fraction.`,6-k,6,`Greater than ${k} means ${k+1} to 6: ${6-k} outcomes, so ${frac(6-k,6)}.`,[[k,6]]);}
   else if(!alt){const N=pick([10,16,20]),r=int(2,N-2);bag({red:r,blue:N-r});num('Counters are picked and replaced many times. What percentage of picks would you expect to be red?',r/N*100,`P(red) = ${r}/${N} = ${r/N*100}%.`,[r*10,(N-r)/N*100]);}
-  else{const s=pick([8,10,12,16]),r=int(1,s-1);spinner({red:r,blue:s-r});num('Predict the relative frequency of red over 1000 spins. Give a decimal.',r/s,`The relative frequency is expected to be near P(red) = ${r}/${s} = ${round(r/s)}.`,[r/1000,(s-r)/s]);}
+  // Section counts that give a terminating decimal, so the exact answer can be typed.
+  else{const s=pick([5,8,10,16]),r=int(1,s-1);spinner({red:r,blue:s-r});num('Predict the relative frequency of red over 1000 spins. Give a decimal.',r/s,`The relative frequency is expected to be near P(red) = ${r}/${s} = ${round(r/s)}.`,[r/1000,(s-r)/s]);}
   break;}
  case 12:{
   const p=pick([[1,4],[1,5],[2,5],[3,10],[3,8],[1,3]] as const),T=p[1]*int(10,40),E=T*p[0]/p[1];
@@ -149,7 +151,7 @@ export function chance7Question(week:number,lesson:number,seed:number,role:Cave7
  case 16:{
   if(F){spinner({red:a,blue:b},'Spinner to simulate');choose(`A simulation of this spinner needs P(red) = ${a}/${n}. It picks random integers 1 to ${n}, all equally likely. Which assignment works?`,`Assign ${a} integers to red and ${b} to blue.`,[`Assign 1 integer to red and 1 to blue, ignoring the rest.`,`Assign all ${n} integers to red.`,`Assign ${b} integers to red and ${a} to blue.`],`The spinner has ${a} red sections out of ${n}, so P(red) = ${a}/${n}. There are ${n} equally likely integers, so ${a} of them should mean red and the other ${b} should mean blue. For example, 1 to ${a} means red and ${a+1} to ${n} means blue.`);}
   else if(R){const m=pick([3,5,6]),h=int(1,m-1);if(2*h===m)break;fr(`A student simulates a fair coin with random integers 1 to ${m}: ${h===1?'1 means':`1 to ${h} mean`} heads and the rest mean tails. What probability of heads does this simulation give? Give a fraction.`,h,m,`${h} of the ${m} integers mean heads: ${frac(h,m)}, not 1/2, so the simulation is not fair.`,[[1,2],[m-h,m]]);}
-  else if(!alt){const [pct,N]=pick([[20,50],[30,50],[40,10],[25,20],[35,20],[10,40],[15,20],[60,50]] as const);num(`To simulate a ${pct}% chance of rain with random integers 1 to ${N}, how many integers should mean rain?`,pct*N/100,`${pct}% means ${pct} out of every 100. Of ${N} integers, ${pct}% is ${pct}/100 × ${N} = ${pct*N/100}. So ${pct*N/100} integers mean rain and ${N-pct*N/100} mean no rain.`,[pct,N-pct*N/100]);}
+  else if(!alt){const [pct,N]=pick([[20,50],[30,50],[40,10],[25,20],[35,20],[10,40],[15,20],[60,50]] as const);num(`To simulate ${withArticle(`${pct}`)}% chance of rain with random integers 1 to ${N}, how many integers should mean rain?`,pct*N/100,`${pct}% means ${pct} out of every 100. Of ${N} integers, ${pct}% is ${pct}/100 × ${N} = ${pct*N/100}. So ${pct*N/100} integers mean rain and ${N-pct*N/100} mean no rain.`,[pct,N-pct*N/100]);}
   else{const d=pick([4,5,8]),k=int(1,d-1),m=int(2,4);num(`To model a probability of ${k}/${d} with a spinner of ${d*m} equal sections, how many sections should mean a win?`,k*m,`${k}/${d} of the sections should win. ${d*m} ÷ ${d} = ${m}, and ${m} × ${k} = ${k*m} sections.`,[k,d*m-k*m]);}
   break;}
  case 17:{
@@ -213,7 +215,8 @@ export function chance7Question(week:number,lesson:number,seed:number,role:Cave7
  case 24:{
   const T=100*int(2,8),H=T/2+int(1,12)*(int(0,1)?1:-1);
   if(F){table('Fair-coin simulation',['Heads','Tosses'],[[H,T]]);choose('Which report keeps the observation separate from the prediction?',`Observed heads: ${H}/${T}; predicted probability: 1/2. The difference can be random variation.`,[`The predicted probability was ${H}/${T} because that is what happened.`,`There were exactly ${T/2} heads, whatever the saved results say.`,'The coin is certainly unfair because the count is not exactly half.'],'Report the actual count and trials, then compare with the model without claiming certainty.');}
-  else if(R){coin();table('Fair-coin simulation',['Heads','Tosses'],[[H,T]]);num('Write the observed relative frequency of heads as a decimal.',H/T,`${H} ÷ ${T} = ${round(H/T)}, close to the predicted 0.5.`,[0.5,H/100]);}
+  // Toss counts that give a terminating decimal, so the exact answer can be typed.
+  else if(R){const tosses=pick([200,400,500]),heads=tosses/2+H-T/2;coin();table('Fair-coin simulation',['Heads','Tosses'],[[heads,tosses]]);num('Write the observed relative frequency of heads as a decimal.',heads/tosses,`${heads} ÷ ${tosses} = ${round(heads/tosses)}, close to the predicted 0.5.`,[0.5,heads/100]);}
   else if(!alt){const rf=pick([0.47,0.48,0.52,0.53,0.49,0.51]);num(`A report says the observed relative frequency of heads was ${rf} in ${T} tosses. How many heads were observed?`,Math.round(rf*T),`${rf} × ${T} = ${Math.round(rf*T)}.`,[T/2,rf*100]);}
   else{const HH=T/2+int(2,15);num(`The prediction was 1/2. In ${T} tosses there were ${HH} heads. How many more heads were there than predicted?`,HH-T/2,`Predicted ${T/2}; observed ${HH}. ${HH} − ${T/2} = ${HH-T/2}.`,[HH,T/2]);}
   break;}

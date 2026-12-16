@@ -1,3 +1,4 @@
+import { withArticle } from '@/lib/level7-text';
 import {cave7Guide} from './curriculum';
 import {makeQuestion,numericWrong,random,round,type Cave7Role,type Cave7Visual} from './shared';
 
@@ -43,7 +44,7 @@ export function pattern7Question(week:number,lesson:number,seed:number,role:Cave
  switch(key){
  // ── Week 1: variables and formulas (AC9M7A01)
  case 1:{
-  const ctx=pick([['C','n','ticket','number of tickets','Each ticket costs ${A}; booking costs ${B}.'],['P','h','hour','number of hours worked','Pay is ${A} per hour plus a ${B} bonus.'],['S','g','goal','number of goals','Each goal scores {A} points; the team also has {B} other points.'],['C','k','kilometre','number of kilometres travelled','A taxi charges ${A} per kilometre plus a ${B} flag fall.'],['C','d','gigabyte','number of gigabytes of data','Data costs ${A} per gigabyte plus a ${B} monthly fee.']] as const);
+  const ctx=pick([['C','n','ticket','number of tickets','Each ticket costs ${A}; booking costs ${B}.'],['P','h','hour','number of hours worked','Pay is ${A} per hour plus ${withArticle(`${B}`)} bonus.'],['S','g','goal','number of goals','Each goal scores {A} points; the team also has {B} other points.'],['C','k','kilometre','number of kilometres travelled','A taxi charges ${A} per kilometre plus ${withArticle(`${B}`)} flag fall.'],['C','d','gigabyte','number of gigabytes of data','Data costs ${A} per gigabyte plus ${withArticle(`${B}`)} monthly fee.']] as const);
   const [T,v,item,meaning,story]=ctx;formula(`${T} = ${a}${v} + ${b}`,story.replace('{A}',String(a)).replace('{B}',String(b)));
   if(F){const fixed=seed%2===0;num(fixed?'What is the fixed amount in this formula?':`By how much does ${T} increase when ${v} increases by 1?`,fixed?b:a,fixed?`In ${T} = ${a}${v} + ${b}, the ${b} is not multiplied by ${v}. It is added once, whatever the value of ${v}.`:`In ${T} = ${a}${v} + ${b}, ${v} is multiplied by ${a}. Each extra ${item} adds another ${a} to ${T}; the ${b} stays the same.`,fixed?[a,a+b]:[b,a+b]);}
   else if(R)choose(`In this situation, what does ${v} represent?`,`the ${meaning}`,['the total amount','the fixed amount',`the amount for each ${item}`],`The variable ${v} counts the ${meaning}; ${a} and ${b} stay fixed.`);
@@ -52,7 +53,7 @@ export function pattern7Question(week:number,lesson:number,seed:number,role:Cave
  case 2:{
   if(F){formula(`T = ${a}n + ${b}`,'n is the number of items; T is the total.');num(`Find T when n = ${x}.`,a*x+b,`Substitute n = ${x}: ${a} × ${x} + ${b} = ${a*x+b}.`,[a+x+b,a*(x+b),Number(`${a}${x}`)+b]);}
   else if(R){const d=int(2,9);formula(`T = ${a}n + ${b}`,'n is the number of items; T is the total.');num(`A student substituted n = ${d} and wrote T = ${a}${d} + ${b} = ${Number(`${a}${d}`)+b}. What is the correct value of T?`,a*d+b,`${a}n means ${a} × n, so T = ${a} × ${d} + ${b} = ${a*d+b}. Writing the digits side by side is not multiplication.`,[Number(`${a}${d}`)+b,a+d+b]);}
-  else{const rate=pick([1.5,2.5,3.2]),flag=b;formula(`F = ${rate}d + ${flag}`,'F is the taxi fare in dollars; d is the distance in km.');num(`Find the fare in dollars for a ${x} km trip.`,rate*x+flag,`F = ${rate} × ${x} + ${flag} = ${round(rate*x+flag)}.`,[rate+x+flag,rate*(x+flag),rate*x]);}
+  else{const rate=pick([1.5,2.5,3.2]),flag=b;formula(`F = ${rate}d + ${flag}`,'F is the taxi fare in dollars; d is the distance in km.');num(`Find the fare in dollars for ${withArticle(`${x}`)} km trip.`,rate*x+flag,`F = ${rate} × ${x} + ${flag} = ${round(rate*x+flag)}.`,[rate+x+flag,rate*(x+flag),rate*x]);}
   break;}
  case 3:{
   if(F){formula('P = rh + b','r is dollars per hour, h is hours worked, b is a one-off bonus.');num(`r = ${a+10}, h = ${x}, b = ${b}. Find the total pay P in dollars.`,(a+10)*x+b,`Multiply the hourly rate by ${x} hours, then add the bonus once: ${(a+10)*x+b}.`,[(a+10)*(x+b),b*x+a+10,(a+10)+x+b]);}
@@ -70,7 +71,7 @@ export function pattern7Question(week:number,lesson:number,seed:number,role:Cave
  case 5:{
   if(F)choose(`A trip costs $${b} to book plus $${a} per kilometre. Write an expression for the cost of n kilometres.`,`${a}n + ${b}`,[`${a}(n + ${b})`,`${b}n + ${a}`,`${a+b}n`],'Multiply the distance by the price per kilometre, then add the booking fee once.');
   else if(R)num(`A trip costs $${b} to book plus $${a} per kilometre. A student wrote ${a}(n + ${b}) for the cost. For n = ${x}, how many dollars too much does that expression give?`,a*b-b,`The bracket multiplies the $${b} booking fee by ${a}: ${a*(x+b)} instead of ${a*x+b}, which is $${a*b-b} too much.`,[a*b,b,a]);
-  else choose(`A gym charges a $${b*10} joining fee plus $${a} per week. Write a formula for the total cost C after w weeks.`,`C = ${a}w + ${b*10}`,[`C = ${b*10}w + ${a}`,`C = ${a+b*10}w`,`C = ${a}(w + ${b*10})`],`Multiply the weeks by $${a}, then add the joining fee once.`);
+  else choose(`A gym charges ${withArticle(`$${b*10}`)} joining fee plus $${a} per week. Write a formula for the total cost C after w weeks.`,`C = ${a}w + ${b*10}`,[`C = ${b*10}w + ${a}`,`C = ${a+b*10}w`,`C = ${a}(w + ${b*10})`],`Multiply the weeks by $${a}, then add the joining fee once.`);
   break;}
  case 6:{
   if(F)choose(`A rectangle has length n cm and width ${b} cm. Write an expression for its perimeter in cm.`,`2n + ${2*b}`,[`n + ${b}`,`${b}n`,`2n + ${b}`],`Add two lengths and two widths: n + n + ${b} + ${b} = 2n + ${2*b}.`);
@@ -89,9 +90,9 @@ export function pattern7Question(week:number,lesson:number,seed:number,role:Cave
   else num(`${a}(n + ${b}) = ${a}n + □. What number goes in the box?`,a*b,`The ${a} multiplies both terms in the bracket: ${a} × ${b} = ${a*b}.`,[b,a+b,a]);
   break;}
  case 9:{
-  if(F)choose(`Each item costs p dollars before a $${b} discount on EVERY item. Write an expression for the total cost of n items.`,`n(p − ${b})`,[`np − ${b}`,`p(n − ${b})`,`n(p + ${b})`],'Subtract the discount from one item first, then multiply by the number of items.');
+  if(F)choose(`Each item costs p dollars before ${withArticle(`$${b}`)} discount on EVERY item. Write an expression for the total cost of n items.`,`n(p − ${b})`,[`np − ${b}`,`p(n − ${b})`,`n(p + ${b})`],'Subtract the discount from one item first, then multiply by the number of items.');
   else if(R)num(`${x} items cost $20 each. How many dollars more do you save with $${b} off EVERY item than with $${b} off the total?`,(x-1)*b,`$${b} off every item saves ${x} × ${b} = $${x*b}; $${b} off the total saves $${b}. Difference $${(x-1)*b}.`,[x*b,b,x]);
-  else choose(`Each item costs p dollars and gets a $${b} discount. You buy two more than n items. Write an expression for the total cost.`,`(n + 2)(p − ${b})`,[`n + 2(p − ${b})`,`(n + 2)p − ${b}`,`n(p − ${b}) + 2`],`There are n + 2 items, each costing p − ${b}: (n + 2)(p − ${b}).`);
+  else choose(`Each item costs p dollars and gets ${withArticle(`$${b}`)} discount. You buy two more than n items. Write an expression for the total cost.`,`(n + 2)(p − ${b})`,[`n + 2(p − ${b})`,`(n + 2)p − ${b}`,`n(p − ${b}) + 2`],`There are n + 2 items, each costing p − ${b}: (n + 2)(p − ${b}).`);
   break;}
  // ── Weeks 4–6: solving equations (AC9M7A03)
  case 10:{
@@ -114,13 +115,13 @@ export function pattern7Question(week:number,lesson:number,seed:number,role:Cave
   const total=a*x+b;
   if(F){balance(`${a}x + ${b}`,String(total));num('The scale is balanced. Find x.',x,`Remove ${b} from both pans to get ${a}x = ${a*x}, then divide by ${a}: x = ${x}.`,[total/a-b,(total+b)/a,a*x]);}
   else if(R)num(`To solve ${a}x + ${b} = ${total}, a student calculated ${total} ÷ ${a} − ${b}. What is the correct value of x?`,x,`Undo the last operation first: subtract ${b}, then divide by ${a}. x = (${total} − ${b}) ÷ ${a} = ${x}.`,[total/a-b,(total+b)/a]);
-  else num(`${a} equally priced tickets and a $${b} booking fee cost $${total}. What is one ticket's price in dollars?`,x,`If p is the price, ${a}p + ${b} = ${total}. Subtract ${b}, then divide by ${a}: p = ${x}.`,[total/a-b,(total+b)/a,total-b]);
+  else num(`${a} equally priced tickets and ${withArticle(`$${b}`)} booking fee cost $${total}. What is one ticket's price in dollars?`,x,`If p is the price, ${a}p + ${b} = ${total}. Subtract ${b}, then divide by ${a}: p = ${x}.`,[total/a-b,(total+b)/a,total-b]);
   break;}
  case 14:{
   const total=a*(x+b);
   if(F){formula(`${a}(x + ${b}) = ${total}`,'The multiplier acts on the whole bracket.');num('Find x.',x,`Divide both sides by ${a} to get x + ${b} = ${x+b}, then subtract ${b}: x = ${x}.`,[(total-b)/a,total/a+b,total-b]);}
   else if(R)num(`To solve ${a}(x + ${b}) = ${total}, a student rewrote it as ${a}x + ${b} = ${total}. What is the correct value of x?`,x,`The ${a} multiplies the ${b} too. Divide by ${a} first: x + ${b} = ${x+b}, so x = ${x}.`,[(total-b)/a,total/a+b]);
-  else num(`${a} friends each buy a meal costing $x and a $${b} drink. Together they spend $${total}. How much does one meal cost in dollars?`,x,`${a}(x + ${b}) = ${total}. Divide by ${a}: x + ${b} = ${x+b}, so x = ${x}.`,[(total-b)/a,total/a+b,total/a]);
+  else num(`${a} friends each buy a meal costing $x and ${withArticle(`$${b}`)} drink. Together they spend $${total}. How much does one meal cost in dollars?`,x,`${a}(x + ${b}) = ${total}. Divide by ${a}: x + ${b} = ${x+b}, so x = ${x}.`,[(total-b)/a,total/a+b,total/a]);
   break;}
  case 15:{
   if(F){formula(`x ÷ ${a} + ${b} = ${x+b}`,'The addition happens after the division.');num('Find x.',a*x,`Subtract ${b}: x ÷ ${a} = ${x}. Multiply by ${a}: x = ${a*x}.`,[a*(x+b),x,(x+b)/a]);}
@@ -136,8 +137,8 @@ export function pattern7Question(week:number,lesson:number,seed:number,role:Cave
   break;}
  case 17:{
   const total=x*a+b;
-  if(F)num(`${x} equally priced tickets and a $${b} booking fee cost $${total}. What is one ticket's price in dollars?`,a,`If p is the price, ${x}p + ${b} = ${total}. Subtract ${b}, then divide by ${x}: p = ${a}.`,[total/x-b,(total+b)/x,total-b]);
-  else if(R)choose(`${x} equally priced tickets (p dollars each) and a $${b} booking fee cost $${total}. Which equation matches the story?`,`${x}p + ${b} = ${total}`,[`${x}(p + ${b}) = ${total}`,`p + ${x*b} = ${total}`,`${b}p + ${x} = ${total}`,`${x}p − ${b} = ${total}`],'The ticket price is multiplied by the number of tickets; the booking fee is added once.');
+  if(F)num(`${x} equally priced tickets and ${withArticle(`$${b}`)} booking fee cost $${total}. What is one ticket's price in dollars?`,a,`If p is the price, ${x}p + ${b} = ${total}. Subtract ${b}, then divide by ${x}: p = ${a}.`,[total/x-b,(total+b)/x,total-b]);
+  else if(R)choose(`${x} equally priced tickets (p dollars each) and ${withArticle(`$${b}`)} booking fee cost $${total}. Which equation matches the story?`,`${x}p + ${b} = ${total}`,[`${x}(p + ${b}) = ${total}`,`p + ${x*b} = ${total}`,`${b}p + ${x} = ${total}`,`${x}p − ${b} = ${total}`],'The ticket price is multiplied by the number of tickets; the booking fee is added once.');
   else num(`Sam has $${b} and saves $${a} each week. After how many weeks will Sam have $${b+a*x}?`,x,`${b} + ${a}w = ${b+a*x}. Subtract ${b}, then divide by ${a}: w = ${x}.`,[(b+a*x)/a,x+1,b+x]);
   break;}
  case 18:{
@@ -266,7 +267,7 @@ export function pattern7Question(week:number,lesson:number,seed:number,role:Cave
   const before=visual;visual=undefined;
   switch(key){
   case 1:choose(`Plan A: C = ${a}n + ${b}. Plan B charges $${a+1} per ride with no entry fee. Write a formula for the cost C of n rides on Plan B.`,`C = ${a+1}n`,[`C = ${a+1}n + ${b}`,`C = n + ${a+1}`,`C = ${a}n`],`With no entry fee there is no added amount: C = ${a+1}n.`);break;
-  case 2:{const rate=pick([1.5,2.5,3.2]);formula(`F = ${rate}d + ${b}`,'F is the taxi fare in dollars; d is the distance in km.');num(`How much more does a ${x+2} km trip cost than a ${x} km trip, in dollars?`,2*rate,`The flag fall is paid on both trips, so only the 2 extra km count: 2 × ${rate} = ${round(2*rate)}.`,[2*rate+b,rate,rate*(x+2)+b]);break;}
+  case 2:{const rate=pick([1.5,2.5,3.2]);formula(`F = ${rate}d + ${b}`,'F is the taxi fare in dollars; d is the distance in km.');num(`How much more does ${withArticle(`${x+2}`)} km trip cost than ${withArticle(`${x}`)} km trip, in dollars?`,2*rate,`The flag fall is paid on both trips, so only the 2 extra km count: 2 × ${rate} = ${round(2*rate)}.`,[2*rate+b,rate,rate*(x+2)+b]);break;}
   case 4:choose(`A baker makes n trays of ${a} muffins and then gives away ${b} muffins. Write an expression for the number of muffins left.`,`${a}n − ${b}`,[`${a}(n − ${b})`,`${b} − ${a}n`,`${a}n + ${b}`],`n trays of ${a} make ${a}n muffins; giving away ${b} leaves ${a}n − ${b}.`);break;
   case 5:choose(`A water tank holds ${b*10} L and loses ${a} L each hour. Write a formula for the water left, V litres, after h hours.`,`V = ${b*10} − ${a}h`,[`V = ${a}h − ${b*10}`,`V = ${b*10}h − ${a}`,`V = ${b*10} + ${a}h`],`Start with ${b*10} L and take away ${a} L for every hour: V = ${b*10} − ${a}h.`);break;
   case 7:choose(`A rectangle has width ${a} cm and length (n + ${b}) cm. Write an expression for its area in cm².`,`${a}(n + ${b})`,[`${a}n + ${b}`,`n + ${a*b}`,`${a+b}n`],`Area = width × length = ${a}(n + ${b}), which expands to ${a}n + ${a*b}.`);break;
@@ -275,7 +276,7 @@ export function pattern7Question(week:number,lesson:number,seed:number,role:Cave
   case 10:num(`After spending $${b}, Mia has $${x} left. How much money did she start with?`,x+b,`If she started with m dollars, m − ${b} = ${x}. Add ${b}: m = ${x+b}.`,[x-b>0?x-b:x+2*b,x,b]);break;
   case 11:num(`${a} identical boxes weigh ${a*x} kg altogether. How much does one box weigh in kg?`,x,`${a}m = ${a*x}. Divide both sides by ${a}: m = ${x}.`,[a*x-a,a*x+a,a]);break;
   case 12:num(`Test whole numbers to find the value of n that makes ${a}(n + ${b}) = ${a*(x+b)} true.`,x,`Try n = ${x}: ${a} × (${x} + ${b}) = ${a*(x+b)}.`,[x+b,a*(x+b)/a,x-1]);break;
-  case 13:num(`A plumber charges a $${b*10} call-out fee plus $${a*10} per hour. A job cost $${b*10+a*10*x}. How many hours did the job take?`,x,`${a*10}h + ${b*10} = ${b*10+a*10*x}. Subtract ${b*10}, then divide by ${a*10}: h = ${x}.`,[(b*10+a*10*x)/(a*10),x+1,x+b]);break;
+  case 13:num(`A plumber charges ${withArticle(`$${b*10}`)} call-out fee plus $${a*10} per hour. A job cost $${b*10+a*10*x}. How many hours did the job take?`,x,`${a*10}h + ${b*10} = ${b*10+a*10*x}. Subtract ${b*10}, then divide by ${a*10}: h = ${x}.`,[(b*10+a*10*x)/(a*10),x+1,x+b]);break;
   case 14:num(`A rectangle has width ${a} cm and length (x + ${b}) cm. Its area is ${a*(x+b)} cm². Find x.`,x,`${a}(x + ${b}) = ${a*(x+b)}. Divide by ${a}: x + ${b} = ${x+b}, so x = ${x}.`,[x+b,a*(x+b)/a-b+1,(a*(x+b)-b)/a]);break;
   case 15:num(`Think of a number, add ${b}, then multiply by ${a}. The result is ${a*(x+b)}. What was the number?`,x,`Undo the last step first: ${a*(x+b)} ÷ ${a} = ${x+b}. Then subtract ${b}: ${x}.`,[a*(x+b)/a,(a*(x+b)-b)/a,x+b]);break;
   case 17:num(`A candle is ${b+a*x} cm tall and burns down ${a} cm each hour. After how many hours is it ${b} cm tall?`,x,`${b+a*x} − ${a}h = ${b}. The candle must lose ${a*x} cm: ${a*x} ÷ ${a} = ${x} hours.`,[(b+a*x)/a,b,x+1]);break;

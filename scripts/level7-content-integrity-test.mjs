@@ -1,0 +1,44 @@
+// Level 7 content integrity across many seeds of every lesson and role:
+// articles before numbers and vowel words, student claims that really are mistakes,
+// distinct givens, conventional prime order, tidy numbers and sorter wording.
+import assert from 'node:assert/strict';
+import {loadCave7 as load} from './cave7-loader.mjs';
+const {indefiniteArticle}=load('lib/level7-text.ts');
+const generators={number:load('data/activities/year7Number/questions.ts').number7Question,measurement:load('data/activities/year7Measurement/questions.ts').measurement7Question,space:load('data/activities/year7Space/questions.ts').space7Question,...load('data/activities/cave7/questions.ts').CAVE7_GENERATORS};
+
+for(const [next,article] of [['8 cm box','an'],['11-sided','an'],['18 000 m','an'],['$80 fee','an'],['800 mL','an'],['octagon','an'],['equilateral','an'],['irregular pentagon','an'],['110 m','a'],['$110 bag','a'],['1 : 4','a'],['5 km','a'],['unit square','a'],['square','a']])
+ assert.equal(indefiniteArticle(next),article,next);
+
+// "a 8", "a 11", "a $80", "a octagon": the article must match the sound of what follows.
+// Group labels such as "Means: A 36, B 39" and "Box A is" are letters, not articles.
+const wrongArticle=/(?<![A-Z]: ?|Means: |Ranges: |Box |Plan |Model |Group |Design |Player |Class |Store |Pack |Shape |Face |Quadrilateral |polygon |plan |player |model |Type |shape )\b(?:[Aa] \$?(?:8|11(?![\d.,])|18(?![\d.,])|8\d)|[Aa] (?:octagon|equilateral|irregular|isosceles|obtuse|acute|eight|eleven|isometric)\b|\b[Aa]n \$?(?!8|1[18](?![\d]))\d)/;
+const counts={};let sampled=0;
+const tally=family=>{counts[family]=(counts[family]??0)+1;};
+for(const [realm,generate] of Object.entries(generators))for(let week=1;week<=({space:10,statistics:10,chance:8}[realm]??12);week++)for(let lesson=1;lesson<=3;lesson++)for(const role of ['fast_thinking','reasoning','apply_create'])for(let seed=1;seed<=60;seed++){
+ const q=generate(week,lesson,seed*104729+week*31+lesson,role),context=`${realm} ${week}/${lesson} ${role} seed ${seed}`;sampled++;
+ for(const text of [q.prompt,q.explanation,...q.options])assert.ok(!wrongArticle.test(text),`${context}: article: ${text}`);
+ const p=q.prompt;
+ // Number: highest common factor and lowest common multiple use two different numbers.
+ let m=p.match(/^Find the (?:lowest common multiple|highest common factor) of (\d+) and (\d+)\.$/);
+ if(m){assert.notEqual(m[1],m[2],`${context}: ${p}`);tally('distinct HCF/LCM');}
+ // Prime factorisations list the primes from smallest to largest.
+ if(/^Which is the prime factorisation of \d+\?$/.test(p)){const bases=q.answer.split(' × ').map(t=>Number(t.replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹]/g,'')));assert.deepEqual(bases,[...bases].sort((a,b)=>a-b),`${context}: ${q.answer}`);tally('prime order');}
+ // Statistics: a student's mistaken claim must differ from the correct answer and fit the picture.
+ if(p.startsWith('A student said the range is 20 because there are three stems')){assert.notEqual(q.answer,'20',context);assert.equal(q.cave7Visual.stems.length,3,context);tally('stem range claim');}
+ m=p.match(/^A student says (\d+) students read more than \d+ books because they added the values/);
+ if(m){assert.notEqual(q.answer,m[1],`${context}: ${p}`);tally('frequency claim');}
+ m=p.match(/^For these values the mean is (?:about )?([\d.]+) and/);
+ if(m){assert.ok(/^\d+(?:\.\d)?$/.test(m[1]),`${context}: ${p}`);tally('quoted mean');}
+ if(/^Each cup costs \$\d+\. What is the mean amount spent per customer\?$/.test(p)){assert.ok(/^\d+(?:\.\d{1,2})?$/.test(q.answer),`${context}: ${q.answer}`);tally('mean spend in cents');}
+ // Chance: decimal relative frequencies are exact, so the expected answer can be typed.
+ if(p==='Write the observed relative frequency of heads as a decimal.'){const [heads,tosses]=q.cave7Visual.rows[0].map(Number);assert.equal(Number(q.answer),heads/tosses,`${context}: ${heads}/${tosses}`);tally('exact coin frequency');}
+ if(p==='Predict the relative frequency of red over 1000 spins. Give a decimal.'){const wedges=q.cave7Visual.apparatus.wedges,red=wedges.filter(x=>x==='#e5484d').length;assert.equal(Number(q.answer),red/wedges.length,context);tally('exact spinner frequency');}
+ // Measurement: two materials at one price would make the ratio irrelevant.
+ m=p.match(/A costs \$(\d+) per kg and B costs \$(\d+) per kg/);
+ if(m){assert.notEqual(m[1],m[2],`${context}: ${p}`);tally('different prices');}
+ // Space: sorter feedback names the group the shape belongs in.
+ if(/lands in the wrong group/.test(p)){assert.match(q.explanation,/But shape [A-F] belongs in [A-Z]/,context);tally('sorter feedback');}
+ if(/^A sorter must separate \d+ groups/.test(p)){assert.match(p,/question boxes/,context);tally('sorter boxes');}
+}
+for(const family of ['distinct HCF/LCM','prime order','stem range claim','frequency claim','quoted mean','mean spend in cents','exact coin frequency','exact spinner frequency','different prices','sorter feedback','sorter boxes'])assert.ok(counts[family]>0,`No ${family} questions were sampled`);
+console.log(`PASS ${sampled} Level 7 samples: articles, mistaken claims, distinct givens, prime order, tidy means, exact decimals, prices and sorter wording.`,JSON.stringify(counts));

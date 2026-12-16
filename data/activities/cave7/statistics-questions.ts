@@ -1,4 +1,5 @@
 import {cave7Guide} from './curriculum';
+import {isTidyNumber} from '@/lib/display-text';
 import {makeQuestion,numericWrong,random,round,type Cave7Role,type Cave7Visual} from './shared';
 
 const total=(xs:number[])=>xs.reduce((s,n)=>s+n,0);
@@ -108,7 +109,7 @@ export function statistics7Question(week:number,lesson:number,seed:number,role:C
    const rows=values.map((x,i)=>[x,counts[i]]),explain=`Multiply each value by its frequency and add: ${values.map((x,i)=>`${x} × ${counts[i]}`).join(' + ')} = ${round(m*n)}. Divide by the total frequency ${n}: mean = ${round(m)}.`;
    if(F){table(c[0],[c[1],'Frequency'],rows);num(`What is the mean number of ${c[2]}?`,m,explain,'',[mean(values),n/4]);}
    else if(R){table(c[0],[c[1],'Frequency'],rows);num(`A student averaged the numbers in the ${c[1]} column and got ${round(mean(values))}. Type the correct mean number of ${c[2]}.`,m,`That ignores how often each value occurs. ${explain}`,'',[mean(values)]);}
-   else{const price=int(4,6),cups=values.map(x=>x+1-c[3]);if(!terminates(total(cups.map((x,i)=>x*counts[i]))/n*price))continue;table('Cups of coffee per customer',['Cups','Customers'],cups.map((x,i)=>[x,counts[i]]));const mc=total(cups.map((x,i)=>x*counts[i]))/n;num(`Each cup costs $${price}. What is the mean amount spent per customer?`,mc*price,`Mean cups = ${round(mc*n)} ÷ ${n} = ${round(mc)}. Mean spend = ${round(mc)} × $${price} = $${round(mc*price)}.`,'dollars',[mean(cups)*price,mc]);}
+   else{const price=int(4,6),cups=values.map(x=>x+1-c[3]);if(!isTidyNumber(total(cups.map((x,i)=>x*counts[i]))/n*price))continue;table('Cups of coffee per customer',['Cups','Customers'],cups.map((x,i)=>[x,counts[i]]));const mc=total(cups.map((x,i)=>x*counts[i]))/n;num(`Each cup costs $${price}. What is the mean amount spent per customer?`,mc*price,`Mean cups = ${round(mc*n)} ÷ ${n} = ${round(mc)}. Mean spend = ${round(mc)} × $${price} = $${round(mc*price)}.`,'dollars',[mean(cups)*price,mc]);}
    break;}
   break;}
  case 7:{
@@ -146,7 +147,7 @@ export function statistics7Question(week:number,lesson:number,seed:number,role:C
   break;}
  case 13:{
   if(F){const rows=[['house prices in a suburb where a few mansions sold for millions','Median'],['the shoe size a shop should stock the most of','Mode'],['heights of students in a class, with no unusual values','Mean'],['incomes at a company where the owner earns far more than everyone else','Median'],['the most common number of people in a car','Mode'],['test scores that are roughly symmetric with no outliers','Mean'],['waiting times where one person waited for hours','Median'],['the most popular T-shirt size to order','Mode']] as const,row=pick(rows);choose(`Which measure best describes a typical value for ${row[0]}? Type mean, median or mode.`,row[1],['Mean','Median','Mode','Range'].filter(x=>x!==row[1]),row[1]==='Median'?'A few extreme values pull the mean away from most of the data; the median stays in the middle.':row[1]==='Mode'?'The question asks for the most common value, which is the mode.':'With no unusual values, the mean uses every value and represents the data well.');}
-  else if(R){const up=int(0,1)===1,base=dataSet(6,40,60),v=up?[...base,int(120,200)]:[...base.map(x=>x+40),int(5,25)];strip(shuffle(v),up?'Weekly earnings from a part-time job':'Scores in a game',up?'dollars':'points');const mn=round(mean(v)),md=median(v);choose(`For these values the mean is ${mn} and the median is ${md}. Someone wants the values to look as high as possible. Which measure would they quote? Type mean or median.`,mn>md?'Mean':'Median',[mn>md?'Median':'Mean','Mode','Range'],up?'The one very large value pulls the mean above the median.':'The one very small value pulls the mean below the median, so the median is higher.');}
+  else if(R){const up=int(0,1)===1,base=dataSet(6,40,60),v=up?[...base,int(120,200)]:[...base.map(x=>x+40),int(5,25)];strip(shuffle(v),up?'Weekly earnings from a part-time job':'Scores in a game',up?'dollars':'points');const mn=Math.round(mean(v)*10)/10,md=median(v);choose(`For these values the mean is ${Math.abs(mn-mean(v))<1e-9?'':'about '}${mn} and the median is ${md}. Someone wants the values to look as high as possible. Which measure would they quote? Type mean or median.`,mn>md?'Mean':'Median',[mn>md?'Median':'Mean','Mode','Range'],up?'The one very large value pulls the mean above the median.':'The one very small value pulls the mean below the median, so the median is higher.');}
   else{const skew=int(0,1)===1,a=int(3,8),v=skew?[a,a+1,a+1,a+2,a+3,a+int(35,50)]:[a,a+2,a+3,a+3,a+4,a+6];strip(v,'Waiting times','minutes');choose('Which summary best represents a typical wait for this group?',skew?'Median: the long wait pulls the mean up.':'Mean: there are no unusual values, so it uses every wait fairly.',skew?['Mean: extreme values cannot change it.','Maximum: everyone waited that long.','Range: it gives the middle wait.']:['Median: the mean is always misleading.','Maximum: everyone waited that long.','Range: it gives the middle wait.'],skew?'The single long wait pulls the mean above most of the values; the median stays in the middle.':'The waits are close together and roughly symmetric, so the mean is a fair typical value.');}
   break;}
  case 14:{
@@ -172,7 +173,10 @@ export function statistics7Question(week:number,lesson:number,seed:number,role:C
   else{const {v,target,row}=build(true);strip(v,'Masses of apples','kg');several(`Use the key ${target} | 4 = ${target}.4 kg. Type the leaves for stem ${target}, smallest first.`,row,row.map((_,i)=>`Leaf ${i+1}`),`With this key the stem is whole kilograms and the leaf is tenths. The ${target}.something values give leaves ${join(row)}.`,'',[[...row].reverse()]);}
   break;}
  case 18:{
-  const s=int(2,6),v=dataSet(int(8,13),s*10,s*10+29),{stems}=stemLeaf(v,'Minutes spent on homework','minutes');
+  const s=int(2,6);let v=dataSet(int(8,13),s*10,s*10+29);
+  // The student's claim below (20, from three stems) must be wrong and match the plot's three stems.
+  while(R&&(spread(v)===20||new Set(v.map(x=>Math.floor(x/10))).size!==3))v=dataSet(v.length,s*10,s*10+29);
+  const {stems}=stemLeaf(v,'Minutes spent on homework','minutes');
   if(F)num('What is the median?',median(v),`Each leaf is one value, and the plot is already in order. There are ${v.length} leaves, so the median is ${v.length%2?`value number ${(v.length+1)/2}`:`halfway between values ${v.length/2} and ${v.length/2+1}`}. Count along the leaves to find it: ${median(v)}.`,'minutes',[stems[1]*10+5,mean(v)]);
   else if(R)num('A student said the range is 20 because there are three stems. Type the correct range.',spread(v),`Range = largest − smallest = ${Math.max(...v)} − ${Math.min(...v)} = ${spread(v)}.`,'minutes',[20,Math.max(...v)]);
   else{const x=int(0,1)?s*10+int(30,39):s*10+int(0,3),all=[...v,x];num(`A new student’s time of ${x} minutes is added to this plot. What is the new median?`,median(all),`There are now ${all.length} values. Ordered, the middle ${all.length%2?'value is':'two values give'} ${median(all)}.`,'minutes',[median(v)]);}
@@ -186,7 +190,10 @@ export function statistics7Question(week:number,lesson:number,seed:number,role:C
  case 20:{
   const a=int(1,4),values=Array.from({length:5},(_,i)=>a+i);
   if(F){const counts=ints(5,1,8);visual={kind:'frequency',title:'Books read this term',values,counts,unit:'Books read'};num('How many students are represented altogether?',total(counts),`Add the frequencies, not the values: ${counts.join(' + ')} = ${total(counts)}.`,'',[total(values),5]);}
-  else if(R){const counts=ints(5,1,8),x=values[int(1,3)],n=total(counts.filter((_,i)=>values[i]>x));visual={kind:'frequency',title:'Books read this term',values,counts,unit:'Books read'};num(`A student says ${total(values.filter(y=>y>x))} students read more than ${x} books because they added the values. How many students actually read more than ${x} books?`,n,`Add the frequencies for values greater than ${x}: ${counts.filter((_,i)=>values[i]>x).join(' + ')} = ${n}.`,'',[total(values.filter(y=>y>x)),n+counts[values.indexOf(x)]]);}
+  else if(R){const x=values[int(1,3)],claim=total(values.filter(y=>y>x));let counts=ints(5,1,8);
+   // The student's sum of the values must differ from the true count, or the claim is not a mistake.
+   while(total(counts.filter((_,i)=>values[i]>x))===claim)counts=ints(5,1,8);
+   const n=total(counts.filter((_,i)=>values[i]>x));visual={kind:'frequency',title:'Books read this term',values,counts,unit:'Books read'};num(`A student says ${claim} students read more than ${x} books because they added the values. How many students actually read more than ${x} books?`,n,`Add the frequencies for values greater than ${x}: ${counts.filter((_,i)=>values[i]>x).join(' + ')} = ${n}.`,'',[claim,n+counts[values.indexOf(x)]]);}
   else{for(;;){const counts=ints(5,1,6),n=total(counts),m=total(values.map((x,i)=>x*counts[i]))/n;if(!terminates(m)||Math.abs(m-mean(values))<1e-9)continue;const v=counted(values,counts);dots('Books read this term','Books read',[{values:v}]);num('What is the mean number of books read?',m,`Total books = ${values.map((x,i)=>`${x} × ${counts[i]}`).join(' + ')} = ${round(m*n)}. There are ${n} students, so the mean is ${round(m)}.`,'',[mean(values),median(v)]);break;}}
   break;}
  case 21:{

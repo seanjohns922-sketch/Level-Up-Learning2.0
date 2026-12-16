@@ -1197,11 +1197,11 @@
   },
   "7/space/10/3": {
     "title": "Design your own sorter",
-    "signature": "c05a138e0ebfdc1cda86d7c6fe550d94db40d442802c2cf753a649ce02ea93ae"
+    "signature": "cd037b5855e4a95d9e5163f97ac9f2372856f575bbebff583ff69257efd2ddf0"
   },
   "7/pattern/1/1": {
     "title": "Understand a variable",
-    "signature": "2cfa5118d7d3a862b88b58cb591c316c38567410d3d40b4f92029affc948c312"
+    "signature": "12cfe01fed37beda6503f4cec9785587fffd11b820b001c11992e22151b00f64"
   },
   "7/pattern/1/2": {
     "title": "Substitute one value",
@@ -1233,7 +1233,7 @@
   },
   "7/pattern/3/3": {
     "title": "Model a discount per item",
-    "signature": "75e9dff92dfef3dc3d295330a500000587a61fa6b17c638e4b36c2fbb5e4c245"
+    "signature": "1e688456280a731dde5f52bc89088b405a4328638f66648663aa7602b7d42558"
   },
   "7/pattern/4/1": {
     "title": "Undo addition and subtraction",
@@ -1265,7 +1265,7 @@
   },
   "7/pattern/6/2": {
     "title": "Form an equation from a story",
-    "signature": "fb1cec27fc4a894e969a3ac4873ccbfe850ebd27a6ba1e49427843a01a747624"
+    "signature": "c5dd9b6286ed84e3079c1fa8b132a0ed73a7c3077abf71ef0bd4a71013bd284f"
   },
   "7/pattern/6/3": {
     "title": "Diagnose an equation error",

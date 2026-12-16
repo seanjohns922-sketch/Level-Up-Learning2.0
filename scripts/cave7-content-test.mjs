@@ -21,7 +21,7 @@ function verify(q){
   const pr=q.prompt;let palt=A;
   if(!A){}
   else if(/Plan B charges \$\d+ per ride with no entry fee/.test(pr))sameExpr(z=>P[2]*z);
-  else if(/How much more does a \d+ km trip cost than/.test(pr))expected=Fm[0]*(P[0]-P[1]);
+  else if(/How much more does an? \d+ km trip cost than/.test(pr))expected=Fm[0]*(P[0]-P[1]);
   else if(/gives away \d+ muffins/.test(pr))sameExpr(z=>P[0]*z-P[1]);
   else if(/loses \d+ L each hour/.test(pr))sameExpr(z=>P[0]-P[1]*z,['h']);
   else if(/has width \d+ cm and length \(n \+ \d+\) cm/.test(pr))sameExpr(z=>P[0]*(z+P[1]));
