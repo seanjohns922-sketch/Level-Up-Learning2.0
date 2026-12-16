@@ -13,6 +13,7 @@ import type { Point } from "@/data/activities/starpath/level5/coordinates";
 import { getPatternPeaksWeeklyQuizTasks } from "@/data/activities/patternPeaks/weeklyQuizBank";
 import { getStatisticaWeeklyQuizTasks } from "@/data/activities/statistica/weeklyQuizBank";
 import { spotErrorTask } from "@/data/activities/statistica/level5";
+import { getChanceHollowWeeklyQuizTasks } from "@/data/activities/chanceHollow/weeklyQuizBank";
 
 // Level 5 lesson and weekly-quiz integrity, many draws each. Guards faults found in the
 // December 2026 Level 5 audit: a place value chart of 2.3 that offered both "2.3" and
@@ -26,7 +27,9 @@ import { spotErrorTask } from "@/data/activities/statistica/level5";
 // Pattern Peaks Weeks 1–2 quizzes on number sequences after lessons on fact families,
 // with a Week 7 quiz that asked "What factor pairs with 2 to make 40?" twice; Statistica
 // quizzes whose every Week 2 answer was "Clean before analysing" and every Week 3 answer
-// "... is the mode", and "Which entry needs checking?" with the faulty entry nearly always third.
+// "... is the mode", and "Which entry needs checking?" with the faulty entry nearly always third;
+// and Chance Hollow quizzes that asked one question five times with joke choices beside the only
+// sensible answer ("36 ordered pairs" against "Let the dice colours decide").
 const RUNS = 300;
 
 type NumberQuestion = { kind: string; prompt: string; options?: string[]; answer?: string; correctAnswers?: string[]; visual?: unknown };
@@ -167,4 +170,17 @@ for (let round = 0; round < 80; round += 1) {
 }
 assert(faultyPositions.size >= 4, `Statistica Level 5 faulty entry only appears in positions ${[...faultyPositions].join(", ")}`);
 
-console.log("PASS: Level 5 lesson and weekly-quiz integrity (Number decimals, Measurelands area and quiz repeats, Starpath transformations and quizzes, Pattern Peaks and Statistica quizzes).");
+// Chance Hollow weekly quizzes: answers change within a lesson, and a numeric answer has numeric rivals.
+for (let week = 1; week <= 5; week += 1) {
+  const quiz = getChanceHollowWeeklyQuizTasks(5, week)! as Array<PracticeTask & { answer: string; options: string[] }>;
+  for (let lesson = 0; lesson < 3; lesson += 1) {
+    const answers = quiz.slice(lesson * 5, lesson * 5 + 5).map((task) => task.answer);
+    // Week 2 Lesson 1 asks why equal regions give equal chances, so its reason stays the same.
+    if (!(week === 2 && lesson === 0)) assert(new Set(answers).size > 1, `Chance Level 5 Week ${week} Lesson ${lesson + 1} quiz gives "${answers[0]}" five times`);
+  }
+  for (const task of quiz) {
+    if (/\d/.test(task.answer)) assert(task.options.filter((option) => /\d/.test(option)).length >= 3, `Chance Level 5 Week ${week}: "${task.answer}" is the only number among ${task.options.join(" / ")}`);
+  }
+}
+
+console.log("PASS: Level 5 lesson and weekly-quiz integrity (Number decimals, Measurelands area and quiz repeats, Starpath transformations and quizzes, Pattern Peaks, Statistica and Chance Hollow quizzes).");
