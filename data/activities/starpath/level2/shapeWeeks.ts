@@ -167,7 +167,11 @@ export function parallelYesNoTask(round: number, target: number): PracticeTask {
     correctOptionId: has ? "yes" : "no",
     feedback: {
       correct: has ? `Yes — this ${shape.label} has parallel sides.` : `Correct — a ${shape.label} has no parallel sides.`,
-      wrong: has ? "Look for two sides that run alongside each other and never meet." : "None of these sides run alongside each other without meeting.",
+      wrong: has
+        ? "Look for two sides that run alongside each other and never meet."
+        : shape.curved
+          ? `A ${shape.label} has no straight sides, so it has no parallel sides.`
+          : "None of these sides run alongside each other without meeting.",
     },
   };
 }
