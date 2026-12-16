@@ -283,18 +283,20 @@ console.log("PASS: rounded results use ≈; quizzes never repeat a prompt; dolla
       for (let lesson = 1; lesson <= 3; lesson++)
         for (let seed = 0; seed < 300; seed++) {
           const q = level8Question(realm, week, lesson, seed * 7907 + 11);
-          const named = /^(?:Report |Pair |Batch )?[A-Z]$/.test(q.answer) ||
+          const named = /^(?:(?:Report|Pair|Batch|Group) [A-Z]\b|[A-Z]$)/.test(q.answer) ||
             (q.options.length > 1 && q.options.every((o) => /^[A-Z][a-z]+$/.test(o) && q.prompt.includes(o)));
+          // A grid estimate must say how partial squares count, or several answers are defensible.
+          if (/partial squares/.test(q.prompt)) assert(/half/i.test(q.prompt), `${realm} w${week} l${lesson}: partial squares without a counting rule: ${q.prompt}`);
           if (!named) continue;
           // The opening words identify the question form even when its options swap places.
           const stem = `${realm} w${week} l${lesson}: ${q.prompt.replace(/[−-]?\d[\d.,]*/g, "#").split(" ").slice(0, 6).join(" ")}`;
           const seen = answers.get(stem) ?? answers.set(stem, []).get(stem);
-          seen.push(q.answer);
+          seen.push(q.answer.replace(/\d+/g, "#"));
         }
   const fixed = [...answers].filter(([, seen]) => seen.length >= 20 && new Set(seen).size === 1);
   assert.deepEqual(fixed.map(([stem]) => stem), [], "a named-option question always has the same answer");
 }
-console.log("PASS: named-option answers vary between seeds.");
+console.log("PASS: named-option answers vary between seeds; grid estimates say how to count partial squares.");
 // Skill guides name congruence tests the way the practice choices do (SSS, SAS, AAS, RHS), so a
 // guide answer never names a test that students cannot then choose.
 for (const guide of LEVEL8_TEACHING.space.flat()) {

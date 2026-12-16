@@ -686,8 +686,8 @@ const smallLarge: Form[] = [
     return { prompt: "Two coins were tossed in runs of different sizes. Which number of trials gave an experimental P(two heads) closest to the theoretical 1/4? Enter the number of trials.", answer: runs[win], steps: ["Divide the two-heads count by the trials for each run.", `${runs.map((n, i) => `${est[i]}/${n} = ${rounded(est[i] / n, 3)}`).join("; ")}. Closest to 0.25: ${runs[win]} trials.`], visual: table("Runs of a two-coin experiment", ["Trials", ...runs.map(String)], [["Two heads", ...est]]) };
   },
   (r) => {
-    const n = 10 * r(2, 4), m = 100 * r(4, 9), answer = `Group B, because it used ${m} trials`;
-    return { prompt: `Group A ran ${n} trials of a simulation and Group B ran ${m}. Whose experimental probability is likely to be more reliable?`, answer, choices: [answer, "Group A, because smaller samples are more accurate", "They are equally reliable", "Group A, because it finished first"], steps: ["More trials reduce the effect of random variation.", answer + "."] };
+    const n = 10 * r(2, 4), m = 100 * r(4, 9), [big, small] = r(0, 1) ? ["A", "B"] : ["B", "A"], answer = `Group ${big}, because it used ${m} trials`;
+    return { prompt: `Group A ran ${big === "A" ? m : n} trials of a simulation and Group B ran ${big === "B" ? m : n}. Whose experimental probability is likely to be more reliable?`, answer, choices: [answer, `Group ${small}, because smaller samples are more accurate`, "They are equally reliable", `Group ${small}, because it finished first`], steps: ["More trials reduce the effect of random variation.", answer + "."] };
   },
 ];
 const explainVariation: Form[] = [
