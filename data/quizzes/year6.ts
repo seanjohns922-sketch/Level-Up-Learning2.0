@@ -296,11 +296,11 @@ const year6WeeklyQuizWeeks: Record<number, Year6WeeklyQuizWeek> = {
         questionText: "What is 0.809 in words?",
         answerType: "multipleChoice",
         options: [
-          "eight hundred nine thousandths",
+          "eight hundred and nine thousandths",
           "eighty-nine hundredths",
           "eight and nine thousandths",
         ],
-        correctAnswer: "eight hundred nine thousandths",
+        correctAnswer: "eight hundred and nine thousandths",
         feedbackCorrect: "Strong place value.",
         feedbackIncorrect: "Read each place carefully.",
       },
@@ -382,7 +382,7 @@ const year6WeeklyQuizWeeks: Record<number, Year6WeeklyQuizWeek> = {
       {
         id: "y6w1q14",
         lessonTag: 3,
-        questionText: "What went wrong? 4.56 + 2.3 = 6.86",
+        questionText: "What went wrong? 4.56 + 2.3 = 4.79",
         answerType: "multipleChoice",
         options: [
           "Decimal places were not aligned",
@@ -1437,7 +1437,7 @@ const year6WeeklyQuizWeeks: Record<number, Year6WeeklyQuizWeek> = {
       {
         id: "y6w6q14",
         lessonTag: 3,
-        questionText: "A tank is 4/3 full. 1/6 is used, then 5/12 is added. How full is the tank now?",
+        questionText: "A 2-litre tank holds 4/3 L of water. 1/6 L is used, then 5/12 L is added. How many litres are in the tank now?",
         answerType: "numeric",
         inputType: "flexible_fraction",
         correctAnswer: "19/12",
@@ -1464,7 +1464,7 @@ const year6WeeklyQuizWeeks: Record<number, Year6WeeklyQuizWeek> = {
       {
         id: "y6w6q15",
         lessonTag: 3,
-        questionText: "A student solves 2/3 + 3/5 - 1/2 and gets 5/8. Is this reasonable?",
+        questionText: "A student solves 2/3 + 3/5 - 1/2 and gets 1/3. Is this reasonable?",
         answerType: "multipleChoice",
         options: ["Yes", "No"],
         correctAnswer: "No",
@@ -2755,7 +2755,7 @@ const year6NumberOnlyQuizWeeks: Record<number, Year6WeeklyQuizWeek> = {
       consolidationMcq("y6w10nq4", 1, "Which integer is closest to zero?", ["-6", "4", "-2", "5"], "-2"),
       consolidationNumeric("y6w10nq5", 1, "Enter the integer 7 less than 3.", "-4"),
       consolidationNumeric("y6w10nq6", 2, "The temperature is 4°C and falls 9°C. Enter the new temperature.", "-5"),
-      consolidationNumeric("y6w10nq7", 2, "A diver is at -18 m and rises 7 m. Enter the new depth.", "-11"),
+      consolidationNumeric("y6w10nq7", 2, "A diver is at -18 m and rises 7 m. Enter the diver's new position in metres.", "-11"),
       consolidationNumeric("y6w10nq8", 2, "An account balance is -$35. A $50 deposit is made. Enter the new balance.", "15"),
       consolidationNumeric("y6w10nq9", 2, "A lift moves from level -3 to level 5. How many levels does it move?", "8"),
       consolidationMcq("y6w10nq10", 2, "Which situation represents -12?", ["12 m below sea level", "12 m above sea level", "A gain of $12"], "12 m below sea level"),
