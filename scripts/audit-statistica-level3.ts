@@ -169,6 +169,7 @@ for (let week = 1; week <= 5; week += 1) {
     const text = JSON.stringify(task);
     check(!/\b(?:class|lunch|playground|library|garden) [A-D]\b/.test(text), `Week ${week} quiz uses a placeholder category: ${text.slice(0, 120)}`);
     check(!/modal|discrete/i.test(text), `Week ${week} quiz uses words above Year 3: ${text.slice(0, 120)}`);
+    check(!/how many had\b/i.test(text), `Week ${week} quiz asks "how many had" without saying who: ${text.slice(0, 120)}`);
   }
   for (let lesson = 1; lesson <= 3; lesson += 1) {
     const taught = new Set(getStatisticaLevel3TaskSet(`y3-statistics-w${week}-l${lesson}`)!.activities.map((activity) => (activity() as PracticeTask).kind));

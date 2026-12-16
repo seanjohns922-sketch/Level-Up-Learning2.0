@@ -45,12 +45,13 @@ function catCats(round: number, opts: { build?: boolean; forceTie?: boolean; lar
 }
 
 // ── Discrete NUMERICAL data (values 0-4 with frequencies; single variable) ───
+// `who` names what each answer counts, so "How many had exactly 1?" says families, children or games.
 const NUM_SURVEYS = [
-  { id: "pets", q: "How many pets does each family have?", color: C.orange },
-  { id: "siblings", q: "How many brothers and sisters?", color: C.purple },
-  { id: "books", q: "How many books read this month?", color: C.blue },
-  { id: "goals", q: "How many goals scored each game?", color: C.green },
-  { id: "screens", q: "How many hours of screen time?", color: C.teal },
+  { id: "pets", q: "How many pets does each family have?", who: "families", color: C.orange },
+  { id: "siblings", q: "How many brothers and sisters?", who: "children", color: C.purple },
+  { id: "books", q: "How many books read this month?", who: "children", color: C.blue },
+  { id: "goals", q: "How many goals scored each game?", who: "games", color: C.green },
+  { id: "screens", q: "How many hours of screen time?", who: "children", color: C.teal },
 ];
 const NUM_FREQ = [[3, 7, 12, 9, 5], [5, 11, 8, 14, 6], [8, 4, 13, 10, 7], [2, 9, 15, 11, 6], [6, 12, 9, 7, 13], [4, 8, 14, 10, 5]];
 const NUM_FREQ_SMALL = [[3, 5, 7, 4, 2], [5, 7, 3, 6, 2], [6, 3, 7, 4, 5], [2, 6, 4, 7, 3], [7, 4, 6, 2, 5], [4, 7, 5, 3, 6]];
@@ -114,10 +115,10 @@ export function numColumnFrequencyTask(round: number, target: number): PracticeT
   const cat = pick(categories, round);
   return {
     kind: "statisticaGraph", mode: "read", target, display: "columns", categories,
-    prompt: `${survey.q} How many had exactly ${cat.label}?`,
+    prompt: `${survey.q} How many ${survey.who} had exactly ${cat.label}?`,
     speakText: `Read up the ${cat.label} column to its frequency.`,
     options: numOptions(cat.count, round), correctOptionIds: [`n${cat.count}`],
-    feedback: { correct: `Right — ${cat.count} had ${cat.label}.`, wrong: `Follow the ${cat.label} bar to the scale.` },
+    feedback: { correct: `Right — ${cat.count} ${survey.who} had ${cat.label}.`, wrong: `Follow the ${cat.label} bar to the scale.` },
   };
 }
 
@@ -191,7 +192,7 @@ export function numTableTask(round: number, target: number): PracticeTask {
   const row = pick(categories, round);
   return {
     kind: "statisticaTable", mode: "count", target, rows: categories,
-    prompt: `${survey.q} Read the frequency table: how many had ${row.label}?`,
+    prompt: `${survey.q} Read the frequency table: how many ${survey.who} had ${row.label}?`,
     speakText: `Find the ${row.label} row and read its frequency.`,
     answerCount: row.count,
     feedback: { correct: `Right — the table shows ${row.count} for ${row.label}.`, wrong: `Find the ${row.label} row and read across.` },
