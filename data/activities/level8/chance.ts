@@ -1,5 +1,6 @@
 import type { Chance8Visual, VennRegion } from "./chance-visual";
 import {
+  aOrAn,
   fraction,
   random,
   rounded,
@@ -583,7 +584,7 @@ const designSimulation: Form[] = [
   },
   (r) => {
     const p = 10 * r(1, 9);
-    return { prompt: `Random digits 0 to 9 simulate a ${p}% chance of rain. How many of the ten digits should mean “rain”?`, answer: p / 10, steps: [`Each digit is 1/10 = 10% of the outcomes.`, `${p}% ÷ 10% = ${p / 10} digits.`] };
+    return { prompt: `Random digits 0 to 9 simulate ${aOrAn(`${p}%`)} chance of rain. How many of the ten digits should mean “rain”?`, answer: p / 10, steps: [`Each digit is 1/10 = 10% of the outcomes.`, `${p}% ÷ 10% = ${p / 10} digits.`] };
   },
   (r) => {
     const p = r(5, 95);

@@ -1,5 +1,6 @@
 import type { Algebra8Visual } from "./algebra-visual";
 import {
+  aOrAn,
   fraction,
   random,
   rounded,
@@ -72,7 +73,7 @@ const balance = (left: string, right: string) => ({ kind: "balance" as const, ti
 const writeExpression: Form[] = [
   (r) => {
     const fee = 5 * r(6, 16), rate = 5 * r(8, 19);
-    return expr(`A plumber charges a $${fee} call-out fee plus $${rate} per hour. Write an expression for the total cost, in dollars, for n hours.`, poly([rate, "n"], [fee, ""]), [`Each hour costs $${rate}, so n hours cost ${rate}n.`, `Add the one-off call-out fee: ${poly([rate, "n"], [fee, ""])}.`]);
+    return expr(`A plumber charges ${aOrAn(`$${fee}`)} call-out fee plus $${rate} per hour. Write an expression for the total cost, in dollars, for n hours.`, poly([rate, "n"], [fee, ""]), [`Each hour costs $${rate}, so n hours cost ${rate}n.`, `Add the one-off call-out fee: ${poly([rate, "n"], [fee, ""])}.`]);
   },
   (r) => {
     const k = r(2, 9), m = r(2, 5);
@@ -485,7 +486,7 @@ const bothSides: Form[] = [
   (r) => {
     const p = rounded(r(8, 30) / 10, 1), a = r(4, 6), b = r(1, 3), extra = rounded(r(10, 25) / 10, 1);
     const other = rounded((a - b) * p + extra, 2);
-    return { prompt: `Kim bought ${a} pens and a $${extra.toFixed(2)} newspaper. Lee bought ${b} pen${b === 1 ? "" : "s"} and a $${other.toFixed(2)} magazine. They paid the same. How much is one pen?`, answer: p, unit: "$", steps: [`${a}p + ${extra} = ${b}p + ${other}.`, `${a - b}p = ${rounded(other - extra, 2)}, so p = ${p.toFixed(2)}.`] };
+    return { prompt: `Kim bought ${a} pens and a $${extra.toFixed(2)} newspaper. Lee bought ${b} pen${b === 1 ? "" : "s"} and ${aOrAn(`$${other.toFixed(2)}`)} magazine. They paid the same. How much is one pen?`, answer: p, unit: "$", steps: [`${a}p + ${extra} = ${b}p + ${other}.`, `${a - b}p = ${rounded(other - extra, 2)}, so p = ${p.toFixed(2)}.`] };
   },
   (r) => {
     const c = r(2, 5), a = c + r(1, 3), x = r(4, 12), b = r(2, Math.min(15,a*x-1)), d = (a - c) * x - b;
@@ -877,7 +878,7 @@ const intersections: Form[] = [
   },
   (r) => {
     const fast = r(5, 8), slow = fast - r(1, 3), t = r(3, 8), head = (fast - slow) * t;
-    return { ...lessonPlot([{m:fast,c:0,label:"Tom"},{m:slow,c:head,label:"Nia"}],[],{xMin:0,xMax:10,yMin:0,yMax:Math.max(fast*10,head+slow*10)+5,xLabel:"Time (s)",yLabel:"Distance (m)"}), prompt: `Tom runs at ${fast} m/s. Nia gets a ${head} m head start and runs at ${slow} m/s. After how many seconds does Tom catch Nia?`, answer: t, unit: "s", steps: [`${fast}t = ${head} + ${slow}t.`, `${fast - slow}t = ${head}, so t = ${t}.`] };
+    return { ...lessonPlot([{m:fast,c:0,label:"Tom"},{m:slow,c:head,label:"Nia"}],[],{xMin:0,xMax:10,yMin:0,yMax:Math.max(fast*10,head+slow*10)+5,xLabel:"Time (s)",yLabel:"Distance (m)"}), prompt: `Tom runs at ${fast} m/s. Nia gets ${aOrAn(`${head} m`)} head start and runs at ${slow} m/s. After how many seconds does Tom catch Nia?`, answer: t, unit: "s", steps: [`${fast}t = ${head} + ${slow}t.`, `${fast - slow}t = ${head}, so t = ${t}.`] };
   },
   (r) => {
     const m = nz(r, -3, 3), c = r(-6, 0), c2 = c + Math.abs(m) * r(2, 3);
@@ -932,7 +933,7 @@ const writeModel: Form[] = [
   },
   (r) => {
     const fee = 10 * r(5, 12), rate = 5 * r(12, 20);
-    return expr(`An electrician quotes a $${fee} call-out fee plus $${rate} per hour. Write a rule for the cost C, in dollars, of an h-hour job. C = ?`, poly([fee, ""], [rate, "h"]), ["The call-out fee is the starting value.", `C = ${fee} + ${rate}h.`]);
+    return expr(`An electrician quotes ${aOrAn(`$${fee}`)} call-out fee plus $${rate} per hour. Write a rule for the cost C, in dollars, of an h-hour job. C = ?`, poly([fee, ""], [rate, "h"]), ["The call-out fee is the starting value.", `C = ${fee} + ${rate}h.`]);
   },
   (r) => {
     const speed = pick(r, [4, 5, 6, 12, 15, 60, 80]);

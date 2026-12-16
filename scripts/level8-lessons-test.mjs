@@ -11,7 +11,7 @@ import {
 import { LEVEL8_WEEK_COUNTS } from "../lib/level8-config.ts";
 import { LEVEL8_TEACHING, level8TeachingGuide } from "../data/activities/level8/teaching/index.ts";
 import { branchTreeLayout } from "../data/activities/level8/chance-visual.ts";
-import { joinWorking, markRoundedResults } from "../data/activities/level8/shared.ts";
+import { aOrAn, joinWorking, markRoundedResults } from "../data/activities/level8/shared.ts";
 import { stripAnswerUnit } from "../lib/level7-answer.ts";
 import {
   markLevel7Answer,
@@ -334,3 +334,16 @@ console.log("PASS: rounded percentage-point answers say how to round.");
   }
 }
 console.log("PASS: Chance branch-tree labels stay readable.");
+// "a" or "an" follows how a number is read aloud: "an $80 fee", "an 8.5 m pipe", "an $18,000 car".
+for (const [text, expected] of [["8 h", "an 8 h"], ["$80", "an $80"], ["11.7 m", "an 11.7 m"], ["$18,000", "an $18,000"], ["800 km", "an 800 km"], ["110 km", "a 110 km"], ["$1,100", "a $1,100"], ["2 h", "a 2 h"], ["$11,500", "an $11,500"]])
+  assert.equal(aOrAn(text), expected, text);
+assert.equal(aOrAn("$825", true), "An $825");
+for (const [realm, weeks] of Object.entries(LEVEL8_WEEK_COUNTS))
+  for (let week = 1; week <= weeks; week++)
+    for (let lesson = 1; lesson <= 3; lesson++)
+      for (let seed = 0; seed < 300; seed++) {
+        const q = level8Question(realm, week, lesson, seed * 7907 + 11);
+        for (const [, article, number] of q.prompt.matchAll(/\b(an?) (\$?\d[\d.,]*)/gi))
+          assert.equal(article.toLowerCase(), aOrAn(number).split(" ")[0], `${realm} w${week} l${lesson}: ${q.prompt}`);
+      }
+console.log("PASS: a/an before numbers follows how they are read aloud.");
