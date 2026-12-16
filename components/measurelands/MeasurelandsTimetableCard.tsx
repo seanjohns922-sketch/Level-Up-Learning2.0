@@ -37,6 +37,10 @@ export function MeasurelandsTimetableCard({ task, onCorrect, onWrong }: { task: 
   const [wrong, setWrong] = useState<string | null>(null);
   const [wrongOpt, setWrongOpt] = useState<string | null>(null);
   const tappable = task.scene === "find" || task.scene === "compare";
+  // A multiple-choice timetable question asks for the journey length, so the
+  // Journey column would print the answer.
+  const showJourney = task.scene !== "mcq";
+  const columns = showJourney ? "grid-cols-[1.6fr_1fr_1fr_1fr]" : "grid-cols-[1.6fr_1fr_1fr]";
   const activeDest = task.filters?.find((f) => f.id === filter)?.dest ?? null;
 
   const rowMatches = (r: Row) => activeDest === null || r.dest === activeDest;
@@ -61,8 +65,8 @@ export function MeasurelandsTimetableCard({ task, onCorrect, onWrong }: { task: 
           </div>
         ) : null}
         {/* header */}
-        <div className="grid grid-cols-[1.6fr_1fr_1fr_1fr] gap-1 rounded-t-[14px] bg-[rgba(91,33,182,0.1)] px-3 py-2 text-[12px] font-black uppercase tracking-[0.1em] text-[#5b21b6]">
-          <span>Service</span><span className="text-center">Departs</span><span className="text-center">Arrives</span><span className="text-center">Journey</span>
+        <div className={`grid ${columns} gap-1 rounded-t-[14px] bg-[rgba(91,33,182,0.1)] px-3 py-2 text-[12px] font-black uppercase tracking-[0.1em] text-[#5b21b6]`}>
+          <span>Service</span><span className="text-center">Departs</span><span className="text-center">Arrives</span>{showJourney ? <span className="text-center">Journey</span> : null}
         </div>
         <div className="divide-y divide-[rgba(214,184,108,0.4)]">
           {task.rows.map((r) => {
@@ -74,12 +78,12 @@ export function MeasurelandsTimetableCard({ task, onCorrect, onWrong }: { task: 
                 type="button"
                 onClick={() => tapRow(r)}
                 disabled={!tappable || dim}
-                className={`grid w-full grid-cols-[1.6fr_1fr_1fr_1fr] items-center gap-1 px-3 py-2.5 text-left transition ${dim ? "opacity-35" : ""} ${state === "picked" ? "bg-[rgba(15,118,110,0.16)]" : state === "bad" ? "bg-[#FCE0E0]" : tappable && !dim ? "hover:bg-[rgba(91,33,182,0.05)]" : ""}`}
+                className={`grid w-full ${columns} items-center gap-1 px-3 py-2.5 text-left transition ${dim ? "opacity-35" : ""} ${state === "picked" ? "bg-[rgba(15,118,110,0.16)]" : state === "bad" ? "bg-[#FCE0E0]" : tappable && !dim ? "hover:bg-[rgba(91,33,182,0.05)]" : ""}`}
               >
                 <span className="flex items-center gap-2 text-[15px] font-black text-[#2c1c07]">{r.emoji ? <span className="text-lg">{r.emoji}</span> : null}{r.route}</span>
                 <span className="text-center text-[17px] font-black tabular-nums text-[#5b21b6]">{fmt24(r.departMin)}</span>
                 <span className="text-center text-[17px] font-black tabular-nums text-[#5b21b6]">{fmt24(r.arriveMin)}</span>
-                <span className="text-center text-[13px] font-bold text-[#5a4423]">{fmtDur(r.arriveMin - r.departMin)}</span>
+                {showJourney ? <span className="text-center text-[13px] font-bold text-[#5a4423]">{fmtDur(r.arriveMin - r.departMin)}</span> : null}
               </button>
             );
           })}
