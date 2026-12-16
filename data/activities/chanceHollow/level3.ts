@@ -224,7 +224,7 @@ function testPredictionMaker(): () => ChanceCase {
           prompt: `You predicted ${predicted}. You tossed the coin once and it landed ${result}. What does the test show?`,
           answer,
           options: [answer, "The coin is broken", `${cap(predicted)} is impossible`, "The toss does not count"],
-          correct: "Right. A coin is 50/50, so one toss can land either way.",
+          correct: "Right. A coin gives an even chance, so one toss can land either way.",
           wrong: `Heads and tails are equally likely, so landing ${result} is fair even after predicting ${predicted}.`,
         };
       }
@@ -234,8 +234,8 @@ function testPredictionMaker(): () => ChanceCase {
         prompt: `You predicted ${predicted}. You tossed the coin once and it landed ${result}. What does the test show?`,
         answer,
         options: [answer, `${cap(predicted)} was certain`, `${cap(other)} is impossible`, "The coin is loaded"],
-        correct: "Right. It matched, though a coin is 50/50 so either side was fair.",
-        wrong: `It landed ${result} as predicted, but ${other} was equally likely — a coin is 50/50.`,
+        correct: "Right. It matched, though a coin gives an even chance, so either side was fair.",
+        wrong: `It landed ${result} as predicted, but ${other} was equally likely — a coin gives an even chance.`,
       };
     }
 
@@ -302,7 +302,7 @@ function didItMatchMaker(): () => ChanceCase {
         return { ...base, prompt: `You predicted ${predicted}. The coin landed ${result}. Did it match?`, answer, options: [answer, `No — ${predicted} does not count`, `${cap(predicted)} was impossible`, "Only if it was likely"], correct: "Right. You predicted it and it came up, so it matched.", wrong: `You predicted ${predicted} and got ${predicted}, so yes — it matched.` };
       }
       const answer = `No — but ${result} was still a fair result`;
-      return { ...base, prompt: `You predicted ${predicted}. The coin landed ${result}. Did it match?`, answer, options: [answer, "Yes — they matched", `${cap(result)} is impossible`, `Yes — ${result} counts as ${predicted}`], correct: "Right. It did not match, but a coin is 50/50 so it was still fair.", wrong: `You predicted ${predicted} but got ${result}, so it did not match — though ${result} was still possible.` };
+      return { ...base, prompt: `You predicted ${predicted}. The coin landed ${result}. Did it match?`, answer, options: [answer, "Yes — they matched", `${cap(result)} is impossible`, `Yes — ${result} counts as ${predicted}`], correct: "Right. It did not match, but a coin gives an even chance, so it was still fair.", wrong: `You predicted ${predicted} but got ${result}, so it did not match — though ${result} was still possible.` };
     }
 
     if (mode === "die") {
@@ -388,8 +388,8 @@ function explainChanceWordMaker(): ChanceCase {
   if (mode === "coin") {
     const face = choice(["heads", "tails"] as const);
     const other = face === "heads" ? "tails" : "heads";
-    const answer = `50/50 — ${face} and ${other} are equally likely`;
-    return { prompt: `A fair coin lands on ${face}. Which chance description and why?`, answer, options: [answer, `Certain — coins always land ${face}`, `Impossible — coins have no ${face}`, `Unlikely — ${face} hardly ever happens`], correct: "Yes. A fair coin has two equal sides.", wrong: `${cap(face)} and ${other} have the same chance, so it is 50/50.`, visual: { type: "coin", face } };
+    const answer = `Even chance — ${face} and ${other} are equally likely`;
+    return { prompt: `You toss a fair coin. Which chance word fits landing on ${face}, and why?`, answer, options: [answer, `Certain — coins always land ${face}`, `Impossible — coins have no ${face}`, `Unlikely — ${face} hardly ever happens`], correct: "Yes. A fair coin has two equal sides.", wrong: `${cap(face)} and ${other} have the same chance, so it is an even chance.`, visual: { type: "coin", face } };
   }
   // Any of the four chance words can be the answer, so "Impossible" is not always right.
   const [target, other, third] = shuffleArr(PAINTS);

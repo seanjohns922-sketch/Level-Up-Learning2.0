@@ -79,6 +79,8 @@ for (const { level, getTaskSet } of levels) {
           assert.notStrictEqual(task, previous, `${id} activity ${index + 1} must create a new task object on every call`);
           if (task.kind === "mcq") {
             assert.ok(task.options.includes(task.answer), `${id} activity ${index + 1} must include its answer in its options`);
+            // Year 3 has no fractions; "50/50" renders as a stacked fraction and gives the answer away.
+            if (level === 3) assert.ok(task.options.every((option) => !/\d+\/\d+/.test(option)), `${id} activity ${index + 1} shows a fraction in an answer: ${task.options.join(" | ")}`);
             assert.equal(new Set(task.options).size, task.options.length, `${id} activity ${index + 1} must not contain duplicate options`);
           }
           const fingerprint = semanticFingerprint(task);
