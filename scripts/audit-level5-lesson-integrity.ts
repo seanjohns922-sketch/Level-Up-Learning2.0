@@ -7,6 +7,8 @@ import {
   resetY5MeasurelandsLessonSessionState,
   resolveY5MeasurelandsLessonTask,
 } from "@/data/activities/year5Measurelands/registry";
+import { buildY5MeasurelandsWeek5QuizTasks } from "@/data/activities/year5Measurelands/week5Quiz";
+import { buildY5MeasurelandsWeek6QuizTasks } from "@/data/activities/year5Measurelands/week6Quiz";
 import { checkTask, compareTask, reflectTapTask, rotateTapTask } from "@/data/activities/starpath/level5/transformTasks";
 import { getStarpathQuizTasks } from "@/data/activities/starpath/ground/week1Quiz";
 import { LEVEL_FIVE_LESSON_CONTENT } from "@/data/activities/starpath/level5";
@@ -27,7 +29,8 @@ import { buildYear5NumberNexusWeeklyQuiz } from "@/data/quizzes/year5NumberNexus
 // between 0 and 1?" five times, and lessons whose five answers never changed (6, Yes, 5, 30);
 // "Which is holds more?" in the Week 2 capacity comparisons; a Week 1 intro whose two "Choose"
 // steps shared a key, and "measured the pool's water in litres" tagged as a length;
-// Measurelands weekly quizzes that asked the same question twice within a lesson;
+// Measurelands weekly quizzes that asked the same question twice within a lesson, or (Weeks 5
+// and 6) across lessons;
 // Starpath transformations of a square (a flip or turn of a square looks like a slide),
 // so "which transformation?" and "is it a slide?" had two right answers; prompts that
 // called the purple image "blue"; a Week 7 quiz that repeated six of its questions; lessons that
@@ -129,7 +132,7 @@ for (let run = 0; run < 60; run += 1) {
   }
 }
 
-// Measurelands weekly quizzes: no lesson's five questions repeat one another.
+// Measurelands weekly quizzes: no lesson's five questions repeat one another, and no week repeats across lessons.
 const shownKey = (task: PracticeTask) => {
   const { feedback: _feedback, speakText: _speak, ...rest } = task as PracticeTask & { feedback?: unknown; speakText?: unknown };
   const options = "options" in rest && Array.isArray(rest.options) ? [...rest.options].map((option) => JSON.stringify(option)).sort() : undefined;
@@ -142,6 +145,12 @@ for (let run = 0; run < RUNS; run += 1) {
       assert.equal(quiz.length, 5, `Measurement Week ${week} Lesson ${lesson} quiz should give five questions`);
       assert.equal(new Set(quiz.map(shownKey)).size, 5, `Measurement Week ${week} Lesson ${lesson} quiz repeats a question`);
     }
+  }
+  // Weeks 5 and 6 share questions across lessons, so the whole week must not repeat either.
+  for (const [week, buildWeek] of [[5, buildY5MeasurelandsWeek5QuizTasks], [6, buildY5MeasurelandsWeek6QuizTasks]] as const) {
+    const quiz = buildWeek();
+    assert.equal(quiz.length, 15, `Measurement Week ${week} weekly quiz should give fifteen questions`);
+    assert.equal(new Set(quiz.map(shownKey)).size, 15, `Measurement Week ${week} weekly quiz repeats a question across lessons`);
   }
 }
 
