@@ -77,6 +77,11 @@ for (const [weekIndex, build] of builders.entries()) {
     : []);
   check(new Set(reasonAnswers).size === reasonAnswers.length, `Week ${week} gives every "Why" question the same answer.`);
   for (const task of quiz) {
+    if (task.kind === "starpathObject" && task.mode === "find" && task.prompt.startsWith("Choose")) {
+      check(task.scene.every((item) => !item.spaceName), `Week ${week} "${task.prompt}" shows Starpath names that echo the job.`);
+    }
+  }
+  for (const task of quiz) {
     if (task.kind !== "starpathMapLocate" || !task.options) continue;
     const named = task.options.filter((option) => option.id !== task.correctOptionId && task.prompt.includes(option.label));
     check(named.length === 0, `Week ${week} "${task.prompt}" offers a place it names as an answer.`);

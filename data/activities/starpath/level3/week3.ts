@@ -89,7 +89,8 @@ const NEEDS: Need[] = [
 ];
 export function chooseBestShapeTask(round: number, target: number): PracticeTask {
   const n = NEEDS[round % NEEDS.length]!;
-  const scene = rotate([optionOf(n.correct), optionOf(n.distractors[0]), optionOf(n.distractors[1])], round + 1);
+  // Starpath names ("Fuel Tank", "Rocket Nose") echo the job, so the cards show pictures only.
+  const scene = rotate([n.correct, ...n.distractors].map((id) => ({ ...optionOf(id), spaceName: undefined })), round + 1);
   return {
     kind: "starpathObject",
     mode: "find",

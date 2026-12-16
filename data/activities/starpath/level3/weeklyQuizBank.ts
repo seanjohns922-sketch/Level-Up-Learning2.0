@@ -128,7 +128,8 @@ function objectJob(index: number, target: number, context: "engineering" | "miss
   return {
     kind: "starpathObject", mode: "find", target,
     prompt, speakText: prompt,
-    scene: rotate([scene(answer), ...distractors.map(scene)], index), correctObjectId: answer, feedback: FEEDBACK,
+    // Starpath names ("Rocket Nose", "Beacon Pyramid") echo the job, so the cards show pictures only.
+    scene: rotate([answer, ...distractors].map((id) => ({ ...scene(id), spaceName: undefined })), index), correctObjectId: answer, feedback: FEEDBACK,
   };
 }
 
