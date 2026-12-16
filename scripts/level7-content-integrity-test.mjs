@@ -28,6 +28,8 @@ for(const [realm,generate] of Object.entries(generators))for(let week=1;week<=({
  if(p.startsWith('A student said the range is 20 because there are three stems')){assert.notEqual(q.answer,'20',context);assert.equal(q.cave7Visual.stems.length,3,context);tally('stem range claim');}
  m=p.match(/^A student says (\d+) students read more than \d+ books because they added the values/);
  if(m){assert.notEqual(q.answer,m[1],`${context}: ${p}`);tally('frequency claim');}
+ // Rainfall, car parks and seedlings are not measured "for 25 students".
+ if(/Is this variable discrete or continuous/.test(p)&&/^A class/.test(p)){assert.ok(!/ for \d+ students/.test(p),`${context}: ${p}`);tally('variable context');}
  m=p.match(/^For these values the mean is (?:about )?([\d.]+) and/);
  if(m){assert.ok(/^\d+(?:\.\d)?$/.test(m[1]),`${context}: ${p}`);tally('quoted mean');}
  if(/^Each cup costs \$\d+\. What is the mean amount spent per customer\?$/.test(p)){assert.ok(/^\d+(?:\.\d{1,2})?$/.test(q.answer),`${context}: ${q.answer}`);tally('mean spend in cents');}
@@ -43,5 +45,5 @@ for(const [realm,generate] of Object.entries(generators))for(let week=1;week<=({
  if(/lands in the wrong group/.test(p)){assert.match(q.explanation,/But shape [A-F] belongs in [A-Z]/,context);tally('sorter feedback');}
  if(/^A sorter must separate \d+ groups/.test(p)){assert.match(p,/question boxes/,context);tally('sorter boxes');}
 }
-for(const family of ['distinct HCF/LCM','prime order','stem range claim','frequency claim','quoted mean','mean spend in cents','exact coin frequency','exact spinner frequency','different prices','sorter feedback','sorter boxes','division calculation'])assert.ok(counts[family]>0,`No ${family} questions were sampled`);
+for(const family of ['distinct HCF/LCM','prime order','stem range claim','frequency claim','quoted mean','mean spend in cents','exact coin frequency','exact spinner frequency','different prices','sorter feedback','sorter boxes','division calculation','variable context'])assert.ok(counts[family]>0,`No ${family} questions were sampled`);
 console.log(`PASS ${sampled} Level 7 samples: articles, mistaken claims, distinct givens, prime order, tidy means, exact decimals, prices, sorter wording and typed calculations.`,JSON.stringify(counts));

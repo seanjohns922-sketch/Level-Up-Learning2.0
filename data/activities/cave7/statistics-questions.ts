@@ -59,7 +59,7 @@ export function statistics7Question(week:number,lesson:number,seed:number,role:C
 
  switch(key){
  case 1:{
-  if(F){const [v,t]=pick(VARIABLES);choose(`A class records the ${v} for ${int(18,30)} students. Is this variable discrete or continuous? Type discrete or continuous.`,t,[t==='Discrete'?'Continuous':'Discrete','Categorical','Neither'],t==='Discrete'?`Ask: is the ${v} counted or measured? It is counted, so it can only go up in whole steps. Counted data is discrete.`:`Ask: is the ${v} counted or measured? It is measured, so it can take any value between whole numbers. Measured data is continuous.`);}
+  if(F){const [v,t]=pick(VARIABLES);choose(`A class collects data on the ${v}, with ${int(18,30)} results. Is this variable discrete or continuous? Type discrete or continuous.`,t,[t==='Discrete'?'Continuous':'Discrete','Categorical','Neither'],t==='Discrete'?`Ask: is the ${v} counted or measured? It is counted, so it can only go up in whole steps. Counted data is discrete.`:`Ask: is the ${v} counted or measured? It is measured, so it can take any value between whole numbers. Measured data is continuous.`);}
   else if(R){const row=pick([
    ['Ella recorded each seedling height to the nearest whole centimetre. She says height is discrete because every value is a whole number.','Continuous','Rounding a measurement does not make it a count. Height can take any value between whole numbers.'],
    ['The mean number of siblings in a class is 2.4. Jay says the number of siblings must be continuous because the mean is a decimal.','Discrete','Each student has a whole number of siblings. A mean can be a decimal even when the data are counts.'],
