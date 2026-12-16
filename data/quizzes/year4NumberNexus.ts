@@ -81,8 +81,9 @@ function buildLesson(week: number, lesson: Lesson): Draft[] {
         return choice(id, lesson, "Which list is ordered from least to greatest?", ordered, [[a, c, b].join(", "), [c, b, a].join(", "), [b, c, a].join(", ")]);
       }
       const start = index + 1;
-      const answer = Number((start + 0.4).toFixed(1));
-      return typed(id, lesson, `A number line runs from ${start} to ${start + 1} in tenths. What value is four intervals after ${start}?`, answer);
+      const intervals = [4, 7, 2, 9, 5][index]!;
+      const answer = Number((start + intervals / 10).toFixed(1));
+      return typed(id, lesson, `A number line runs from ${start} to ${start + 1} in tenths. What value is ${intervals} intervals after ${start}?`, answer);
     }
 
     if (week === 3) {
@@ -107,7 +108,8 @@ function buildLesson(week: number, lesson: Lesson): Draft[] {
       const b = 568 + index * 127;
       if (lesson === 1) return typed(id, lesson, lesson === 1 && index % 2 === 0 ? `${a} + ${b} =` : `${a + b + 500} - ${b} =`, index % 2 === 0 ? a + b : a + 500);
       if (lesson === 2) return typed(id, lesson, `${a + 99} + ${b} =`, a + b + 99);
-      return choice(id, lesson, `Which is the most efficient first step for ${a} + 99?`, "Add 100, then subtract 1", ["Add 90, then add 90", "Subtract 100", "Count by ones"]);
+      const [near, round, adjust] = ([[99, 100, "then subtract 1"], [198, 200, "then subtract 2"], [49, 50, "then subtract 1"], [101, 100, "then add 1"], [999, 1000, "then subtract 1"]] as const)[index]!;
+      return choice(id, lesson, `Which is the most efficient first step for ${a} + ${near}?`, `Add ${round}, ${adjust}`, [`Add ${round + 10}, ${adjust}`, `Subtract ${round}`, "Count by ones"]);
     }
 
     if (week === 6) {
@@ -137,15 +139,18 @@ function buildLesson(week: number, lesson: Lesson): Draft[] {
       const cost = 18 + index * 7;
       const quantity = 3 + (index % 3);
       const estimate = Math.round(cost / 10) * 10 * quantity;
-      return choice(id, lesson, `${quantity} items cost $${cost} each. Is about $${estimate} a reasonable estimate?`, "Yes", ["No", "Not enough information"]);
+      // Odd items show an estimate ten times too big, so the answer is not always "Yes".
+      const reasonable = index % 2 === 0;
+      return choice(id, lesson, `${quantity} items cost $${cost} each. Is about $${reasonable ? estimate : estimate * 10} a reasonable estimate?`, reasonable ? "Yes" : "No", [reasonable ? "No" : "Yes", "Not enough information"]);
     }
 
     if (week === 8) {
       const price = 12 + index * 4;
       const quantity = 2 + (index % 4);
       if (lesson === 1) {
-        const budget = price * quantity + 25;
-        return typed(id, lesson, `A $${budget} budget pays for ${quantity} items at $${price} each. How much remains?`, 25);
+        const remaining = [25, 13, 40, 7, 18][index]!;
+        const budget = price * quantity + remaining;
+        return typed(id, lesson, `A $${budget} budget pays for ${quantity} items at $${price} each. How much remains?`, remaining);
       }
       if (lesson === 2) return typed(id, lesson, `${quantity} items cost $${price} each. What is the total cost in dollars?`, price * quantity);
       const extra = 15 + index;
@@ -161,8 +166,10 @@ function buildLesson(week: number, lesson: Lesson): Draft[] {
         const [numerator, divisor, decimal] = decimalPairs[index]!;
         return typed(id, lesson, `Write ${numerator}/${divisor} as a decimal.`, decimal);
       }
+      // Odd items compare with a tenths fraction one tenth too big, so the answer is not always "Yes".
       const numerator = index + 1;
-      return choice(id, lesson, `Is ${numerator}/5 equivalent to ${numerator * 2}/10?`, "Yes", ["No", "Only when the numerator is 1"]);
+      const equivalent = index % 2 === 0;
+      return choice(id, lesson, `Is ${numerator}/5 equivalent to ${numerator * 2 + (equivalent ? 0 : 1)}/10?`, equivalent ? "Yes" : "No", [equivalent ? "No" : "Yes", "Only when the numerator is 1"]);
     }
 
     if (week === 10) {
@@ -170,7 +177,8 @@ function buildLesson(week: number, lesson: Lesson): Draft[] {
       const denominator = denominators[index]!;
       if (lesson === 1) return choice(id, lesson, `Continue: 0, 1/${denominator}, 2/${denominator}, 3/${denominator}, ...`, `4/${denominator}`, [`3/${denominator}`, `5/${denominator}`, `4/${denominator + 1}`]);
       if (lesson === 2) return choice(id, lesson, `Which mixed numeral equals ${denominator + 1}/${denominator}?`, `1 1/${denominator}`, [`2 1/${denominator}`, `1 ${denominator}/1`, `1/${denominator}`]);
-      return choice(id, lesson, `Which fraction is halfway between 0 and 1 on a number line?`, "1/2", [`1/${denominator}`, "2/1", "1/4"]);
+      const jumps = [1, 2, 3, 2, 5][index]!;
+      return choice(id, lesson, `A number line from 0 to 1 is split into ${denominator} equal parts. Which fraction is ${jumps} ${jumps === 1 ? "jump" : "jumps"} from 0?`, `${jumps}/${denominator}`, [`${denominator}/${jumps}`, `${jumps}/${denominator + 1}`, `${jumps + 1}/${denominator}`]);
     }
 
     if (week === 11) {

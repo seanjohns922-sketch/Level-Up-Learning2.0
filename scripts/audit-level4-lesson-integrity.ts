@@ -3,13 +3,15 @@ import { getY4MeasurelandsLessonQuizContribution, resetY4MeasurelandsLessonSessi
 import { getPatternPeaksWeeklyQuizTasks } from "@/data/activities/patternPeaks/weeklyQuizBank";
 import { getStatisticaWeeklyQuizTasks } from "@/data/activities/statistica/weeklyQuizBank";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
+import { buildYear4NumberNexusWeeklyQuiz } from "@/data/quizzes/year4NumberNexus";
 
 // Level 4 lesson and weekly-quiz integrity, many draws each. Guards faults found in the
 // December 2026 Level 4 audit: a "which reading is correct?" claim that equals the true
 // reading (feedback then read "it's 250 mL, not 250 mL"), weekly quizzes that repeat
 // a question, Pattern Peaks quiz answers that climbed by exactly one each question, and a
 // worked card that showed the asked fact with its answer; Statistica quizzes whose every
-// variation question was answered "Group B has more variation".
+// variation question was answered "Group B has more variation"; Number quiz lessons whose
+// five answers were all the same ("Yes", $25 remaining, 1/2).
 const RUNS = 200;
 
 const shown = (task: PracticeTask) => {
@@ -71,4 +73,14 @@ for (let week = 1; week <= 5; week += 1) {
   assert(new Set(chosen).size > chosen.length / 2, `Statistica Level 4 Week ${week} quiz answers repeat: ${chosen.join(" | ")}`);
 }
 
-console.log(`PASS: Level 4 lesson integrity — ${RUNS} runs: jug claims are misreadings; Measurement weekly quizzes never repeat a question; Pattern Peaks and Statistica quizzes have 15 distinct questions with varied answers.`);
+// Number weekly quizzes: no repeated prompt, and no lesson whose five answers are all the same.
+for (let week = 1; week <= 12; week += 1) {
+  const quiz = buildYear4NumberNexusWeeklyQuiz(week);
+  assert.equal(new Set(quiz.map((item) => JSON.stringify([item.prompt, item.options]))).size, 15, `Number Level 4 Week ${week} quiz repeats a question`);
+  for (const lesson of [1, 2, 3]) {
+    const answers = quiz.filter((item) => item.lessonTag === lesson).map((item) => item.correctValue ?? item.options?.[item.correctIndex ?? -1]);
+    assert(new Set(answers).size > 1, `Number Level 4 Week ${week} Lesson ${lesson} quiz answers are all ${answers[0]}`);
+  }
+}
+
+console.log(`PASS: Level 4 lesson integrity — ${RUNS} runs: jug claims are misreadings; Measurement weekly quizzes never repeat a question; Pattern Peaks, Statistica and Number quizzes have distinct questions with varied answers.`);
