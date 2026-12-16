@@ -179,13 +179,13 @@ Final set 16 Dec: real screens from the demo student Sam on the live site, capti
 left, Barlow line underneath, screenshot in a rounded frame). Sean picked A over kids violet.
 Files: ~/Downloads/RELIQ App Store screenshots (captioned, 16 Dec)/ (raw shots in "(final, 16 Dec)").
 
-1. Tower of Knowledge, inside: "Step into the Tower of Knowledge" · Every realm starts here
-2. Number Nexus with realm quests: "Explore six maths realms" · Prep to Year 8, built on the Australian Curriculum
-3. Level 2, Week 1, Lesson 1 practice question inside the lesson, "What number is shown by the MAB blocks?": "Lessons at your level" · Hands-on maths with MAB blocks, read aloud on every step
-4. Sam's Level 4 pre-test result (75%, personalised path Weeks 3, 6, 8, 10, 11): "A pre-test finds the right level" · Then a personalised path skips what they already know
-5. Sam's town with smart streets: "Build your own town" · Everything you earn by learning goes into your world
-6. Mini Golf: "Play what you unlock" · Mini golf, a water park, a roller coaster and more
-7. Hub with daily quests: "Daily quests reward learning" · Finish lessons to earn XP, gems and streaks
+1. Hub with daily quests: "Daily quests reward learning" · Finish lessons to earn XP, gems and streaks
+2. Tower of Knowledge, inside: "Step into the Tower of Knowledge" · Every realm starts here
+3. Number Nexus with realm quests: "Explore six maths realms" · Prep to Year 8, built on the Australian Curriculum
+4. Level 2, Week 1, Lesson 1 practice question inside the lesson, "What number is shown by the MAB blocks?": "Lessons at your level" · Hands-on maths with MAB blocks, read aloud on every step
+5. Sam's Level 4 pre-test result (75%, personalised path Weeks 3, 6, 8, 10, 11): "A pre-test finds the right level" · Then a personalised path skips what they already know
+6. Sam's town with smart streets: "Build your own town" · Everything you earn by learning goes into your world
+7. Mini Golf: "Play what you unlock" · Mini golf, a water park, a roller coaster and more
 8. Battle Arena mid-battle vs Demo Mia (Sean's image, RELIQ-insta-shots/slide9-battle-in-progress-full): "Battle your friends" · Quick maths battles, with every player at their own level
 9. Number Nexus card vault (Numbot cards, 4 of 7): "Collect every RELIQ" · A card for every level you master, in every realm
 10. Parent dashboard: "Parents see the progress" · A clear weekly picture for every child
