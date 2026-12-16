@@ -43,7 +43,7 @@ for (let run = 0; run < RUNS; run += 1) {
     const seen = new Set<string>();
     for (const task of quiz) {
       const key = shown(task);
-      assert(!seen.has(key), `Level 4 Measurement Week ${week} quiz repeats a question: ${task.prompt}`);
+      assert(!seen.has(key), `Level 4 Measurement Week ${week} quiz repeats a question: ${"prompt" in task ? task.prompt : task.kind}`);
       seen.add(key);
     }
   }
@@ -91,7 +91,7 @@ for (let week = 1; week <= 12; week += 1) {
 // Number Week 12 Lesson 2: sticker stories stay at Level 4 sizes.
 const modelLesson = YEAR4_PROGRAM[11]!.lessons[1]!;
 for (let run = 0; run < RUNS; run += 1) {
-  const stickerActivity = modelLesson.activities.find((activity) => activity.config?.mode === "two_step_add_sub")!;
+  const stickerActivity = (modelLesson.activities ?? []).find((activity) => activity.config?.mode === "two_step_add_sub")!;
   const question = generateQuestion(4, modelLesson, stickerActivity) as { prompt?: string };
   const start = Number(/had (\d+) stickers/.exec(question.prompt ?? "")?.[1]);
   assert(start >= 100 && start <= 2000, `Week 12 sticker story starts at ${start}: ${question.prompt}`);
