@@ -391,24 +391,49 @@ function explainChanceWordMaker(): ChanceCase {
     const answer = `50/50 — ${face} and ${other} are equally likely`;
     return { prompt: `A fair coin lands on ${face}. Which chance description and why?`, answer, options: [answer, `Certain — coins always land ${face}`, `Impossible — coins have no ${face}`, `Unlikely — ${face} hardly ever happens`], correct: "Yes. A fair coin has two equal sides.", wrong: `${cap(face)} and ${other} have the same chance, so it is 50/50.`, visual: { type: "coin", face } };
   }
-  const paints = shuffleArr(PAINTS);
-  const present = paints.slice(0, randInt(2, 3));
-  const missing = paints.find((paint) => !present.includes(paint))!;
-  const items = present.flatMap((paint) => Array(randInt(1, 3)).fill(paint.c)) as string[];
-  const answer = `Impossible — there is no ${missing.name}`;
-  const visual: ChanceVisual = mode === "spinner" ? { type: "spinner", wedges: shuffleArr(items) } : { type: "bag", counters: shuffleArr(items) };
-  return { prompt: `The ${mode} gives ${missing.name}. Which chance word and why?`, answer, options: [answer, `Unlikely — ${missing.name} is rare`, `Certain — every ${mode} has ${missing.name}`, `Likely — ${missing.name} is common`], correct: `Correct. There is no ${missing.name}, so it cannot happen.`, wrong: `Only visible outcomes can happen; ${missing.name} is absent.`, visual };
+  // Any of the four chance words can be the answer, so "Impossible" is not always right.
+  const [target, other, third] = shuffleArr(PAINTS);
+  const word = choice(["Certain", "Likely", "Unlikely", "Impossible"] as const);
+  const entries: Array<[Paint, number]> = word === "Certain" ? [[target!, randInt(4, 6)]]
+    : word === "Likely" ? [[target!, randInt(4, 5)], [other!, 1]]
+    : word === "Unlikely" ? [[target!, 1], [other!, randInt(3, 4)]]
+    : [[other!, randInt(2, 3)], [third!, randInt(1, 2)]];
+  const visual: ChanceVisual = mode === "spinner" ? { type: "spinner", wedges: shuffleArr(paintList(entries)) } : { type: "bag", counters: shuffleArr(paintList(entries)) };
+  const parts = mode === "spinner" ? "parts" : "counters";
+  const part = mode === "spinner" ? "part" : "counter";
+  const name = target!.name;
+  const reasons = {
+    Certain: `Certain — every ${part} is ${name}`,
+    Likely: `Likely — most ${parts} are ${name}`,
+    Unlikely: `Unlikely — only one ${part} is ${name}`,
+    Impossible: `Impossible — there is no ${name}`,
+  } as const;
+  const because = {
+    Certain: `Every ${part} is ${name}, so it must happen.`,
+    Likely: `Most ${parts} are ${name}, so it will probably happen.`,
+    Unlikely: `Only one ${part} is ${name}, so it probably will not happen.`,
+    Impossible: `There is no ${name}, so it cannot happen.`,
+  } as const;
+  return {
+    prompt: mode === "spinner" ? `You spin once. Which chance word fits landing on ${name}, and why?` : `You pick one counter without looking. Which chance word fits getting ${name}, and why?`,
+    answer: reasons[word],
+    options: shuffleArr(Object.values(reasons)),
+    correct: `Correct. ${because[word]}`,
+    wrong: `Count the ${name} ${parts} first. ${because[word]}`,
+    visual,
+  };
 }
 const w1l3 = randGen([explainChanceWordMaker]);
 
 // ─────────────────────────── Week 2: Everyday Chance Events ──────────────────
 const LIKELY_DAILY_EVENTS = ["You will eat some food today", "You will sleep tonight", "Your teacher will take the roll", "You will have a drink today"] as const;
-const UNUSUAL_EVENTS = ["You will grow 10 cm taller today", "Everyone will wear identical shoes", "It will snow inside the classroom", "You will visit the moon this afternoon"] as const;
+// Unlikely but possible: none of these can be mistaken for impossible.
+const UNUSUAL_EVENTS = ["You will lose a tooth today", "Everyone will wear identical shoes", "You will see a koala at school today", "It will hail at school today"] as const;
 const IMPOSSIBLE_DAILY_EVENTS = ["You will eat a bicycle", "A real dragon will visit class", "A fish will do your homework", "You will fly home without a machine"] as const;
 
 const EVENT_ICONS: Record<string, string> = {
   "You will eat some food today": "🍎", "You will sleep tonight": "😴", "Your teacher will take the roll": "📋", "You will have a drink today": "🥤",
-  "You will grow 10 cm taller today": "📏", "Everyone will wear identical shoes": "👟", "It will snow inside the classroom": "❄️", "You will visit the moon this afternoon": "🌙",
+  "You will lose a tooth today": "🦷", "Everyone will wear identical shoes": "👟", "You will see a koala at school today": "🐨", "It will hail at school today": "🌨️",
   "You will eat a bicycle": "🚲", "A real dragon will visit class": "🐉", "A fish will do your homework": "🐟", "You will fly home without a machine": "🦸",
   "The sun will set this evening": "🌅", "You will get one year older on your next birthday": "🎂", "A week will have seven days": "📅", "A normal die will show a number from 1 to 6": "🎲",
 };

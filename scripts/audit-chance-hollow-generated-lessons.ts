@@ -101,4 +101,27 @@ for (const { level, getTaskSet } of levels) {
   }
 }
 
+// Level 3 "Explain the Chance Word": every chance word must sometimes be the answer,
+// so children cannot learn that "Impossible" is always right.
+const explainWordSet = getChanceHollowLevel3TaskSet("y3-chance-w1-l3")!;
+const explainAnswers = new Set<string>();
+for (let sample = 0; sample < 300; sample += 1) {
+  const task = explainWordSet.activities[0]!();
+  if (task.kind === "mcq") explainAnswers.add(task.answer.split(" — ")[0]!);
+}
+for (const word of ["Certain", "Likely", "Unlikely", "Impossible"]) {
+  assert.ok(explainAnswers.has(word), `y3-chance-w1-l3 never has "${word}" as its answer`);
+}
+
+// Level 3 Week 2: "unlikely" cards must be possible, so the LEAST likely event and the
+// IMPOSSIBLE pile each have one answer.
+const everydaySet = getChanceHollowLevel3TaskSet("y3-chance-w2-l1")!;
+for (let sample = 0; sample < 200; sample += 1) {
+  const task = everydaySet.activities[0]!();
+  if (task.kind !== "mcq") continue;
+  for (const option of task.options) {
+    assert.doesNotMatch(option, /grow 10 cm|snow inside|visit the moon/i, `y3-chance-w2-l1 offers "${option}", which is impossible, not unlikely`);
+  }
+}
+
 console.log(`Chance Hollow generation audit passed: ${lessonCount} lessons, at least three fresh activity generators each, no fixed lesson pools.`);
