@@ -146,7 +146,7 @@ assert.equal(blueprint.releaseBlocked, true, "Assessment release must remain blo
 const sessionSource = fs.readFileSync(path.join(process.cwd(), "app/session/page.tsx"), "utf8");
 assert(sessionSource.includes("getYear6WeeklyQuiz(weekNumber)"), "Level 6 does not use its explicit weekly quiz bank.");
 assert(sessionSource.includes("isLevelSixNumberQuiz"), "Level 6 weekly quizzes do not use modern presentation.");
-assert(sessionSource.includes('isFinalQuizWeek ? "Continue to Post-Test"'), "Final-week quiz does not route to the Post-Test.");
+assert(sessionSource.includes('label: "Start the post-test"') && sessionSource.includes("`/posttest?year=${encodeURIComponent(year)}${realmParam}`"), "Final-week quiz does not route to the Post-Test.");
 assert(!sessionSource.includes("Math.min(12, Number(week) + 1)"), "Final-week quiz can attempt to unlock Week 13.");
 
 console.log("Level 6 Number Nexus full-year audit passed.");
