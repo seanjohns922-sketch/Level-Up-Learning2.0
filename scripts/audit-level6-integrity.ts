@@ -20,7 +20,8 @@ import { PATTERN_PEAKS_LEVEL6_PROGRAM } from "@/data/programs/patternPeaks";
 // about MAB blocks ("1 hundred, 6 tens, 2 ones" = 67162), a quiz asking what went wrong with the
 // correct sum 4.56 + 2.3 = 6.86, a tank "4/3 full" and "Type the integer" for 8.495; Starpath and Statistica lessons whose
 // fourth question replayed the second, and a Starpath Week 3 quiz that asked one question twice;
-// Statistica weekly quizzes with the same choices and answer fifteen times; Chance Hollow quizzes
+// Statistica weekly quizzes with the same choices and answer fifteen times, or a Week 1 question
+// again in Week 3; Chance Hollow quizzes
 // that asked one question five times, offered "1/4 = 0.25 = 25%" as the only three-form choice,
 // and asked why identical counts differed; Measurelands quizzes that repeated a question within
 // a lesson, "Which split works?" with two working splits, Professor Gauge reasons that named the
@@ -161,10 +162,15 @@ for (const id of STATISTICA_LEVEL6_LESSON_IDS) {
   const keys = [keyOf(set.teaching(ctx as never)), ...Array.from({ length: 8 }, (_, i) => keyOf(set.activities[i % set.activities.length]!(ctx as never)))];
   assert.equal(new Set(keys).size, keys.length, `Statistica ${id}: a question repeats within the first nine`);
 }
+const statisticaQuizWeeks = new Map<string, number>();
 for (let week = 1; week <= 5; week += 1) {
   const quiz = getStatisticaWeeklyQuizTasks(6, week)!;
   const keys = quiz.map(keyOf);
   assert.equal(new Set(keys).size, keys.length, `Statistica Level 6 Week ${week} quiz repeats a question`);
+  for (const key of keys) {
+    assert(!statisticaQuizWeeks.has(key), `Statistica Level 6 Week ${week} quiz repeats a Week ${statisticaQuizWeeks.get(key)} question`);
+    statisticaQuizWeeks.set(key, week);
+  }
   const answers = quiz.map((task) => {
     const shown = task as PracticeTask & { options?: Array<{ id: string; label: string }>; correctOptionIds?: string[] };
     return JSON.stringify(shown.options?.filter((option) => shown.correctOptionIds?.includes(option.id)).map((option) => option.label) ?? null);

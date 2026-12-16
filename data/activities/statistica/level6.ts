@@ -895,7 +895,8 @@ function statisticaLevel6WeekQuiz(week: number): PracticeTask[] {
     const id = `y6-statistics-w${week}-l${lesson}`;
     const slots = FOCUSED_GENS[id]?.slice(1) ?? LESSON_GENS[id];
     if (!slots) throw new Error(`No Statistica Level 6 lesson ${id}`);
-    let round = QUIZ_ROUND + lesson * 20;
+    // Each week starts on its own rounds, so lessons that share a generator never share a quiz question.
+    let round = QUIZ_ROUND + week * 100 + lesson * 20;
     return Array.from({ length: 5 }, (_, variant) => {
       const gen = slots[variant % slots.length]!;
       let task = gen(round++, variant + 1);
