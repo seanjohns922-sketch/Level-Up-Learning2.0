@@ -11,10 +11,10 @@ export default async function PlatformAnalyticsPage() {
   if (!data) redirect("/login");
   const { schools, thresholds } = data.snapshot;
   return <>
-    <AdminPageHeading eyebrow="Insights" title="School engagement" detail={`Meaningful activity only. Strong ≥${thresholds.strong}% active in 7 days; Healthy ≥${thresholds.healthy}%; Inactive means no canonical activity for ${thresholds.inactiveDays} days.`} />
+    <AdminPageHeading eyebrow="Insights" title="School engagement" detail={`Active means the student used RELIQ: signed in, played or finished work. Strong ≥${thresholds.strong}% active in 7 days; Healthy ≥${thresholds.healthy}%; Inactive means not used for ${thresholds.inactiveDays} days.`} />
     <AdminTable
-      columns={["School", "Status", "Students", "Active 7d", "Active %", "Lessons 7d", "Quizzes 7d", "Assessments 30d", "Lessons / active", "Last activity"]}
-      minWidthClass="min-w-[1060px]"
+      columns={["School", "Status", "Students", "Active 7d", "Finished work 7d", "Active %", "Lessons 7d", "Quizzes 7d", "Assessments 30d", "Lessons / student", "Last activity"]}
+      minWidthClass="min-w-[1160px]"
       isEmpty={schools.length === 0}
       empty="No active or trial schools are available for engagement reporting."
     >
@@ -24,6 +24,7 @@ export default async function PlatformAnalyticsPage() {
           <td className={ADMIN_TD}><Chip tone={STATUS_TONE[s.status] ?? "neutral"}>{s.status}</Chip></td>
           <td className={`${ADMIN_TD} tabular-nums`}>{s.students}</td>
           <td className={`${ADMIN_TD} tabular-nums`}>{s.active7d}</td>
+          <td className={`${ADMIN_TD} tabular-nums`}>{s.learners7d ?? "—"}</td>
           <td className={`${ADMIN_TD} w-32 tabular-nums`}><span className="block text-xs font-bold">{s.activePercent}%</span><span className="mt-1 block"><Meter percent={s.activePercent} /></span></td>
           <td className={`${ADMIN_TD} tabular-nums`}>{s.lessons7d}</td>
           <td className={`${ADMIN_TD} tabular-nums`}>{s.quizzes7d}</td>

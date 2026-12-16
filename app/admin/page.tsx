@@ -94,7 +94,7 @@ export default async function PlatformAdminOverviewPage() {
   const tasks = [...attentionTasks.filter((task) => task.urgent), ...renewalTasks, ...attentionTasks.filter((task) => !task.urgent)];
   const signed = licences ? current.filter((school) => renewed(school.id)).length : 0;
 
-  const activeBySchool = new Map((engagement?.schools ?? []).map((row) => [row.schoolId, row.active7d]));
+  const engagementBySchool = new Map((engagement?.schools ?? []).map((row) => [row.schoolId, row]));
   const schoolRows = [...current].sort((a, b) => (b.lastActive ? Date.parse(b.lastActive) : 0) - (a.lastActive ? Date.parse(a.lastActive) : 0));
 
   const homeStudents = homeUsers?.students ?? [];
@@ -160,7 +160,7 @@ export default async function PlatformAdminOverviewPage() {
           {tasks.length > 7 ? <div className="border-t border-[#F1F2EE] px-5 py-3"><AdminCardLink href="/admin/schools">{tasks.length - 7} more in Schools</AdminCardLink></div> : null}
         </AdminCard>
 
-        <AdminCard title="This week" detail="Students who did any work, against last week." action={<AdminCardLink href="/admin/analytics">Analytics</AdminCardLink>}>
+        <AdminCard title="This week" detail="Students who used RELIQ, against last week." action={<AdminCardLink href="/admin/analytics">Analytics</AdminCardLink>}>
           <div className="grid gap-2.5">
             {([["This week", snapshot.activity.active7d, "bg-[#83E300]"], ["Last week", snapshot.activity.previous7d, "bg-[#C9CCC6]"]] as const).map(([label, value, colour]) => (
               <div key={label} className="grid grid-cols-[76px_1fr_44px] items-center gap-3">
@@ -170,7 +170,8 @@ export default async function PlatformAdminOverviewPage() {
               </div>
             ))}
           </div>
-          <div className="mt-4 grid grid-cols-3 gap-3 border-t border-[#F1F2EE] pt-4">
+          <div className="mt-4 grid grid-cols-2 gap-3 border-t border-[#F1F2EE] pt-4">
+            <Figure value={snapshot.activity.learners7d ?? "—"} label="finished work" />
             <Figure value={snapshot.activity.lessons7d} label="lessons" />
             <Figure value={snapshot.activity.quizzes7d} label="quizzes" />
             <Figure value={snapshot.activity.assessments30d} label="tests in 30 days" />
@@ -181,7 +182,7 @@ export default async function PlatformAdminOverviewPage() {
             <Figure value={snapshot.activity.newHomeActivations7d} label="new home starts" />
           </div>
           <p className="mt-4 rounded-xl bg-[#F4F5F1] px-3 py-2 text-xs text-[#5A5E63]">
-            <b className="text-[#121314]">{notActive30d} of {studentsWithAccess}</b> students haven&apos;t done any work in 30 days.
+            <b className="text-[#121314]">{notActive30d} of {studentsWithAccess}</b> students haven&apos;t used RELIQ in 30 days.
           </p>
         </AdminCard>
       </div>
@@ -275,6 +276,7 @@ export default async function PlatformAdminOverviewPage() {
             const percent = school.seatLimit ? (school.used / school.seatLimit) * 100 : 0;
             const isRenewed = renewed(school.id);
             const href = `/admin/schools/${school.id}`;
+            const engagementRow = engagementBySchool.get(school.id);
             return (
               <tr key={school.id} className="hover:bg-[#FAFBF8]">
                 <td className={ADMIN_TD}><Link href={href} className="font-bold hover:underline">{school.name}</Link></td>
@@ -283,7 +285,10 @@ export default async function PlatformAdminOverviewPage() {
                   <span className="block text-xs font-semibold tabular-nums text-[#3F4246]">{school.used} / {school.seatLimit}</span>
                   <span className="mt-1 block"><Meter percent={percent} warnAt={85} /></span>
                 </td>
-                <td className={`${ADMIN_TD} font-bold tabular-nums`}>{activeBySchool.get(school.id) ?? "—"}</td>
+                <td className={`${ADMIN_TD} tabular-nums`}>
+                  <span className="block font-bold">{engagementRow?.active7d ?? "—"}</span>
+                  {engagementRow?.learners7d !== undefined && engagementRow.active7d > 0 ? <span className="block text-xs text-[#5A5E63]">{engagementRow.learners7d} finished work</span> : null}
+                </td>
                 <td className={`${ADMIN_TD} text-xs text-[#5A5E63]`}>{formatShortDay(school.lastActive)}</td>
                 <td className={ADMIN_TD}>{isRenewed === null ? "—" : <Chip tone={isRenewed ? "good" : "neutral"}>{isRenewed ? "Signed" : "Not yet"}</Chip>}</td>
                 <td className={`${ADMIN_TD} w-8`}><Link href={href} aria-label={`Open ${school.name}`}><ChevronRight className="h-4 w-4 text-[#C9CCC6]" aria-hidden="true" /></Link></td>

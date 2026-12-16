@@ -169,7 +169,7 @@ export type PlatformOperationsSnapshot = {
   scale: { schools: number; students: number; educators: number; parents: number; schoolSeats: number; seatsUsed: number };
   userMix: { schoolOnly: number; schoolAndHome: number; homeOnly: number; inactive: number };
   growth: { schoolStudents: number; parentLinked: number; homeActivated: number; parentLinkedNoHome: number };
-  activity: { activeToday: number; active7d: number; active30d: number; previous7d: number; previous30d: number; lessonsToday: number; lessons7d: number; quizzes7d: number; assessments30d: number; newStudents7d: number; newStudents30d: number; newParentLinks7d: number; newHomeActivations7d: number };
+  activity: { activeToday: number; active7d: number; active30d: number; previous7d: number; learners7d?: number; previous30d: number; lessonsToday: number; lessons7d: number; quizzes7d: number; assessments30d: number; newStudents7d: number; newStudents30d: number; newParentLinks7d: number; newHomeActivations7d: number };
   attention: Array<{ schoolId: string; schoolName: string; severity: "critical" | "attention" | "positive" | "information"; category: string; detail: string }>;
   recentChanges: Array<{ createdAt: string; title: string; source: string; entityId: string | null; reason: string | null }>;
 };
@@ -185,7 +185,7 @@ export type PlatformEngagementSnapshot = {
   generatedAt: string;
   timezone: string;
   thresholds: { strong: number; healthy: number; low: number; inactiveDays: number };
-  schools: Array<{ schoolId: string; schoolName: string; students: number; active7d: number; activePercent: number; lessons7d: number; quizzes7d: number; assessments30d: number; lessonsPerActive: number; lastActivity: string | null; status: "Strong" | "Healthy" | "Low" | "Inactive" }>;
+  schools: Array<{ schoolId: string; schoolName: string; students: number; active7d: number; learners7d?: number; activePercent: number; lessons7d: number; quizzes7d: number; assessments30d: number; lessonsPerActive: number; lastActivity: string | null; status: "Strong" | "Healthy" | "Low" | "Inactive" }>;
 };
 
 export type PlatformHomeOnlySnapshot = { generatedAt: string; timezone: string; students: number; active7d: number; parents: number; events7d: number; averageActivity7d: number };
