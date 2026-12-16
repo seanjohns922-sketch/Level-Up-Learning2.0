@@ -253,7 +253,7 @@
   },
   "8/measurement/10/1": {
     "title": "Read a rate and its units",
-    "signature": "d8d50369a6c6cfa69e86a224108780bf370fcdd4422a48c0f2e7e5684b827926"
+    "signature": "772f08ac20a6eeebcc7c1fee8b60b613fd575d74fc05578b930852e28a521589"
   },
   "8/measurement/10/2": {
     "title": "Calculate speed, distance and time",
@@ -309,7 +309,7 @@
   },
   "8/space/2/3": {
     "title": "Use angles or a right triangle to test congruence",
-    "signature": "88bb6f9deee3cba643b8a65bcbf31ddde32e985240dd8d7eeec35af384e957a7"
+    "signature": "a49da85890c6de4f9b48f0e1f5f6c16ed613d2cd592c0aad07b852cfbe1c52c6"
   },
   "8/space/3/1": {
     "title": "Recognise similar shapes",
