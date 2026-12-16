@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { getPatternPeaksWeeklyQuizTasks } from "@/data/activities/patternPeaks/weeklyQuizBank";
 import fs from "node:fs";
 import path from "node:path";
 import {
@@ -182,6 +183,18 @@ for (const activity of levelThreeFactPatterns.activities ?? []) {
   }
 }
 assert(samePlaceAnswers.size >= 2, "Week 7 Lesson 1 always has the same answer to \"What stays the same?\".");
+
+// Level 3 weekly quizzes: no two questions show the same picture, and the same answer
+// is never given five times in a row.
+for (let week = 1; week <= 7; week += 1) {
+  const quiz = getPatternPeaksWeeklyQuizTasks(3, week) ?? [];
+  const visuals = quiz.map((task) => task.kind === "patternPeaksQuestion" ? JSON.stringify(task.question.visual) : "");
+  assert.equal(new Set(visuals).size, visuals.length, `Level 3 Week ${week} quiz shows the same picture twice.`);
+  for (let lesson = 0; lesson < 3; lesson += 1) {
+    const answers = quiz.slice(lesson * 5, lesson * 5 + 5).map((task) => task.kind === "patternPeaksQuestion" ? String(task.question.answer) : "");
+    assert(new Set(answers).size > 1, `Level 3 Week ${week} Lesson ${lesson + 1} quiz has the same answer five times.`);
+  }
+}
 
 const levelThreeInverseLesson = PATTERN_PEAKS_PROGRAMS["Year 3"][3]!.lessons[0]!;
 for (const activity of levelThreeInverseLesson.activities ?? []) {

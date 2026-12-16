@@ -45,13 +45,17 @@ function sequenceQuestion(level: PatternQuizLevel, week: number, lesson: number,
       const terms = doubling
         ? [start, start * 2, start * 4, start * 8]
         : [start, start / 2, start / 4, start / 8];
+      const title = doubling ? "Double each term" : "Halve each term";
+      if (lesson === 3) {
+        // "Find the Broken Step": one term breaks the rule, as in the lesson.
+        const broken = 1 + (variant % 2);
+        const shown = terms.map((value, index) => index === broken ? value + (doubling ? 1 : 2) : value);
+        const others = shown.filter((_, index) => index !== broken).slice(1).map(String);
+        return choice("Which term breaks the rule?", String(shown[broken]), others, { type: "pattern_sequence_strip", title, terms: shown.map(String) }, variant);
+      }
       const missing = lesson === 2 ? 2 : 3;
       const shown = terms.map((value, index) => index === missing ? "?" : String(value));
-      return typed(
-        `${PATTERN_PEAKS_PROGRAMS["Year 3"][week - 1]!.lessons[lesson - 1]!.title}: what number replaces the question mark?`,
-        terms[missing]!,
-        { type: "pattern_sequence_strip", title: doubling ? "Double each term" : "Halve each term", terms: shown },
-      );
+      return typed("What number replaces the question mark?", terms[missing]!, { type: "pattern_sequence_strip", title, terms: shown });
     }
     if (week === 3) {
       const operations = [{ label: "+ 4", run: (n: number) => n + 4 }, { label: "× 2", run: (n: number) => n * 2 }, { label: "− 3", run: (n: number) => n - 3 }];
@@ -65,7 +69,7 @@ function sequenceQuestion(level: PatternQuizLevel, week: number, lesson: number,
     }
     if (week === 4) {
       if (lesson === 1) {
-        const whole = 35 + (seed % 40); const part = 12 + (variant % 15);
+        const whole = 35 + (seed % 40); const part = 12 + variant * 6;
         return typed("Use subtraction to undo the addition. Find the missing addend.", whole - part, { type: "inverse_step_card", title: "Addition and subtraction undo", equation: `${part} + ? = ${whole}`, inverseOperation: `${whole} − ${part}` });
       }
       const factor = [3, 4, 5, 10][(variant + lesson) % 4]!;
