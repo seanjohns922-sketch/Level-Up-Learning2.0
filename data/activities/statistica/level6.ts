@@ -833,29 +833,35 @@ const LESSON_GENS: Record<string, [Gen, Gen, Gen]> = {
   "y6-statistics-w6-l3": [rangeTask, modeReadTask, misleadingTask],
 };
 
+// Each generator keeps one round counter shared by every slot (and the teaching card) that uses it,
+// so a lesson steps through a generator's questions before any repeat. Separate per-slot counters
+// made the fourth question replay the second whenever two slots shared a generator.
+function sharedRounds(start: (slot: number) => number, gens: readonly Gen[], nextTarget: () => number) {
+  const rounds = new Map<Gen, number>();
+  gens.forEach((gen, slot) => { if (!rounds.has(gen)) rounds.set(gen, start(slot)); });
+  return (gen: Gen) => {
+    const round = rounds.get(gen)!;
+    rounds.set(gen, round + 1);
+    return gen(round, nextTarget());
+  };
+}
+
 function focusedTaskSet(gens: [Gen, Gen, Gen, Gen], seed: number): RealmLessonTaskSet {
   let t = 10;
-  const rounds = [seed + 3, seed + 7, seed + 11];
+  const [teach, a, b, c] = gens;
+  const next = sharedRounds((slot) => seed + 3 + slot * 4, [a, b, c], () => ++t);
   return {
-    teaching: () => gens[0](seed, ++t),
-    activities: [
-      () => gens[1](rounds[0]++, ++t),
-      () => gens[2](rounds[1]++, ++t),
-      () => gens[3](rounds[2]++, ++t),
-    ],
+    teaching: () => teach(seed, ++t),
+    activities: [() => next(a), () => next(b), () => next(c)],
   };
 }
 
 function taskSet(gens: [Gen, Gen, Gen], seed: number): RealmLessonTaskSet {
   let t = 10;
-  const rounds = [seed, seed + 1, seed + 2];
+  const next = sharedRounds((slot) => seed + slot, gens, () => ++t);
   return {
-    teaching: () => gens[0](seed, ++t),
-    activities: [
-      () => gens[0](rounds[0]++, ++t),
-      () => gens[1](rounds[1]++, ++t),
-      () => gens[2](rounds[2]++, ++t),
-    ],
+    teaching: () => next(gens[0]),
+    activities: [() => next(gens[0]), () => next(gens[1]), () => next(gens[2])],
   };
 }
 
@@ -869,6 +875,38 @@ export function getStatisticaLevel6TaskSet(lessonId: string): RealmLessonTaskSet
   const gens = LESSON_GENS[lessonId];
   if (!gens) return null;
   return taskSet(gens, seed);
+}
+
+// Weekly quiz: each lesson's five questions come from that lesson's own practice generators (not its
+// teaching card), on rounds no lesson reaches first. A round that would repeat an earlier question in
+// the week is skipped, so the quiz never asks the same thing twice.
+const QUIZ_ROUND = 40;
+// The same question with its choices in a different order still counts as a repeat.
+const quizKey = (task: PracticeTask) => {
+  const shown = task as PracticeTask & { options?: unknown[] };
+  const options = shown.options?.map((option) => JSON.stringify(option)).sort();
+  return JSON.stringify({ ...shown, target: undefined, feedback: undefined, options });
+};
+
+function statisticaLevel6WeekQuiz(week: number): PracticeTask[] {
+  const seen = new Set<string>();
+  return [1, 2, 3].flatMap((lesson) => {
+    const id = `y6-statistics-w${week}-l${lesson}`;
+    const slots = FOCUSED_GENS[id]?.slice(1) ?? LESSON_GENS[id];
+    if (!slots) throw new Error(`No Statistica Level 6 lesson ${id}`);
+    let round = QUIZ_ROUND + lesson * 20;
+    return Array.from({ length: 5 }, (_, variant) => {
+      const gen = slots[variant % slots.length]!;
+      let task = gen(round++, variant + 1);
+      for (let tries = 0; tries < 12 && seen.has(quizKey(task)); tries += 1) task = gen(round++, variant + 1);
+      seen.add(quizKey(task));
+      return task;
+    });
+  });
+}
+
+export function buildStatisticaLevel6QuizTask(week: number, lesson: number, variant: number): PracticeTask {
+  return statisticaLevel6WeekQuiz(week)[(lesson - 1) * 5 + variant]!;
 }
 
 export const STATISTICA_LEVEL6_LESSON_IDS = [...Object.keys(FOCUSED_GENS), ...Object.keys(LESSON_GENS)];
