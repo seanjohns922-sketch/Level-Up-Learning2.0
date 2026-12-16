@@ -535,7 +535,8 @@ export function mediaSupportedConclusionTask(round: number, target: number): Pra
       { id: "correct", label: `${leader} was the largest category: ${largest} of ${total}, or ${percent}%.` },
       { id: "everyone", label: `Everyone preferred ${leader}.` },
       { id: "cause", label: `${leader} was largest because it is objectively the best choice.` },
-      { id: "majority", label: `${leader} had a majority, regardless of whether ${percent}% exceeds 50%.` },
+      // A misread share, so this distractor is always false.
+      { id: "majority", label: `${leader} was chosen by ${Math.min(99, percent + 15)}% of the group.` },
     ], round),
     correctOptionIds: ["correct"],
     feedback: { correct: "Correct — that conclusion states the result precisely and does not go beyond the evidence.", wrong: "Reject absolute, causal or majority claims unless the displayed data actually establishes them." },
