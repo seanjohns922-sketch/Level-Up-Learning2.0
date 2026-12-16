@@ -4,6 +4,7 @@ import { buildStatisticaLevel1WeeklyQuiz } from "@/data/activities/statistica/le
 import { getStatisticaLevel2QuizTasks } from "@/data/activities/statistica/level2";
 import { getStatisticaLevel3QuizTasks } from "@/data/activities/statistica/level3";
 import { buildStatisticaLevel4WeeklyQuiz } from "@/data/activities/statistica/level4";
+import { buildStatisticaLevel5WeeklyQuiz } from "@/data/activities/statistica/level5";
 
 export type StatisticaQuizLevel = 1 | 2 | 3 | 4 | 5 | 6;
 
@@ -15,97 +16,12 @@ const CONTEXTS = [
   "garden insects",
 ] as const;
 
-const COLOURS = ["#20b486", "#f2bc45", "#ef6f6c", "#6c63d9"];
-
 function feedback(correct: string, wrong: string) {
   return { correct, wrong };
 }
 
 function options(values: readonly string[]) {
   return values.map((label, index) => ({ id: String(index), label }));
-}
-
-function categories(variant: number) {
-  const base = [3, 5, 2, 4].map((value, index) => value + ((variant + index) % 3));
-  return ["A", "B", "C", "D"].map((label, index) => ({
-    id: label.toLowerCase(),
-    label: `${CONTEXTS[variant % CONTEXTS.length].split(" ")[0]} ${label}`,
-    color: COLOURS[index]!,
-    count: base[index]!,
-  }));
-}
-
-function yearFiveTask(week: number, lesson: number, variant: number): PracticeTask {
-  const context = CONTEXTS[variant];
-  const title = STATISTICA_PROGRAMS[5][week - 1]!.lessons[lesson - 1]!.title;
-  if (week <= 2) {
-    const discrete = (variant + lesson) % 2 === 0;
-    return {
-      kind: "statisticaClassify",
-      prompt: `${title}: audit the ${context} field in dataset ${variant + 1}.`,
-      speakText: `Classify what the values mean and check whether every entry is valid.`,
-      target: 1,
-      variable: discrete ? `Number of ${context} selections` : `Ranked ${context} preference`,
-      examples: discrete ? "3, 2, missing, 4" : "first, second, fourth, third",
-      supportingDetails: [{ label: "Data check", value: week === 2 ? "One record is missing or outside the agreed format." : "Use the meaning and order of the values." }],
-      options: options(week === 2 ? ["Clean before analysing", "Treat missing as zero", "Ignore the issue"] : ["Ordinal categorical", "Discrete numerical", "Continuous numerical"]),
-      correctOptionIds: [week === 2 ? "0" : discrete ? "1" : "0"],
-      feedback: feedback("You checked the data before drawing a conclusion.", "Classify the variable and resolve invalid or missing entries first."),
-    };
-  }
-  if (week === 3) {
-    const rows = categories(variant);
-    const largest = [...rows].sort((a, b) => b.count - a.count)[0]!;
-    return {
-      kind: "statisticaShape",
-      mode: lesson === 3 ? "concentrated" : "compare",
-      prompt: `${title}: identify the mode and describe the ${context} distribution.`,
-      speakText: `Find the most frequent value, then inspect the distribution as a whole.`,
-      target: largest.count,
-      display: "columns",
-      categories: rows,
-      options: options([`${largest.label} is the mode.`, "There is no variation.", "Every category is equally frequent."]),
-      correctOptionIds: ["0"],
-      feedback: feedback("You identified the mode from the frequencies.", "The mode is the value or category with the greatest frequency."),
-    };
-  }
-  const points = [
-    { label: "Mon", value: 12 + variant },
-    { label: "Tue", value: 15 + variant },
-    { label: "Wed", value: 19 + variant },
-    { label: "Thu", value: 17 + variant },
-    { label: "Fri", value: 21 + variant },
-  ];
-  if (week === 4) {
-    const mode = lesson === 1 ? "read" : lesson === 2 ? "trend" : "infer";
-    return {
-      kind: "statisticaLineGraph",
-      mode,
-      prompt: `${title}: ${mode === "read" ? "what value was recorded on Friday" : mode === "trend" ? "which statement describes the full trend" : "when did the series reach its peak"}? ${context}, series ${variant + 1}.`,
-      speakText: `Follow the ordered points from left to right and use their exact values.`,
-      target: points[4]!.value,
-      unit: "responses",
-      yLabel: "Frequency",
-      color: "#20b486",
-      points,
-      options: options(lesson === 1 ? [String(points[2]!.value), String(points[3]!.value), String(points[4]!.value)] : lesson === 2 ? ["It rose, fell, then rose.", "It stayed constant.", "It only fell."] : ["Friday has the peak value.", "Monday has the peak value.", "No comparison is possible."]),
-      correctOptionIds: [lesson === 1 ? "2" : "0"],
-      feedback: feedback("You used the ordered values to analyse change.", "Read each point in time before describing the trend."),
-    };
-  }
-  return {
-    kind: "statisticaDisplayStudio",
-    mode: lesson === 1 ? "match" : lesson === 2 ? "compare" : "design",
-    prompt: `${title}: choose a display for ${context}, brief ${variant + 1}.`,
-    speakText: `Choose the display that best answers the stated question.`,
-    target: 1,
-    question: "How did the total change across five ordered days?",
-    purpose: "Make the direction and size of change easy to see.",
-    data: { labels: points.map((point) => point.label), values: points.map((point) => point.value), unit: "responses" },
-    displayOptions: ["line", "column", "table"],
-    correctDisplay: "line",
-    feedback: feedback("A line graph makes change across ordered time clear.", "Match the display to the purpose, not merely to data that it can technically show."),
-  };
 }
 
 function yearSixTask(week: number, lesson: number, variant: number): PracticeTask {
@@ -169,21 +85,16 @@ function yearSixTask(week: number, lesson: number, variant: number): PracticeTas
   };
 }
 
-// Levels 1 to 4 build their quizzes from their own lessons (level1.ts to level4.ts).
-function buildTask(level: 5 | 6, week: number, lesson: number, variant: number): PracticeTask {
-  if (level === 5) return yearFiveTask(week, lesson, variant);
-  return yearSixTask(week, lesson, variant);
-}
-
 export function getStatisticaWeeklyQuizTasks(level: number, week: number): PracticeTask[] | null {
   if (!Number.isInteger(level) || level < 1 || level > 6 || !Number.isInteger(week) || week < 1 || week > 5) return null;
   if (level === 1) return buildStatisticaLevel1WeeklyQuiz(week);
   if (level === 2) return getStatisticaLevel2QuizTasks(week);
   if (level === 3) return getStatisticaLevel3QuizTasks(week);
   if (level === 4) return buildStatisticaLevel4WeeklyQuiz(week);
-  const typedLevel = level as 5 | 6;
+  if (level === 5) return buildStatisticaLevel5WeeklyQuiz(week);
+  // Levels 1 to 5 build their quizzes from their own lessons (level1.ts to level5.ts).
   return [1, 2, 3].flatMap((lesson) =>
-    Array.from({ length: 5 }, (_, variant) => buildTask(typedLevel, week, lesson, variant)),
+    Array.from({ length: 5 }, (_, variant) => yearSixTask(week, lesson, variant)),
   );
 }
 

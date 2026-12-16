@@ -11,6 +11,8 @@ import { checkTask, compareTask, reflectTapTask, rotateTapTask } from "@/data/ac
 import { getStarpathQuizTasks } from "@/data/activities/starpath/ground/week1Quiz";
 import type { Point } from "@/data/activities/starpath/level5/coordinates";
 import { getPatternPeaksWeeklyQuizTasks } from "@/data/activities/patternPeaks/weeklyQuizBank";
+import { getStatisticaWeeklyQuizTasks } from "@/data/activities/statistica/weeklyQuizBank";
+import { spotErrorTask } from "@/data/activities/statistica/level5";
 
 // Level 5 lesson and weekly-quiz integrity, many draws each. Guards faults found in the
 // December 2026 Level 5 audit: a place value chart of 2.3 that offered both "2.3" and
@@ -22,7 +24,9 @@ import { getPatternPeaksWeeklyQuizTasks } from "@/data/activities/patternPeaks/w
 // so "which transformation?" and "is it a slide?" had two right answers; prompts that
 // called the purple image "blue"; a Week 7 quiz that repeated six of its questions; and
 // Pattern Peaks Weeks 1–2 quizzes on number sequences after lessons on fact families,
-// with a Week 7 quiz that asked "What factor pairs with 2 to make 40?" twice.
+// with a Week 7 quiz that asked "What factor pairs with 2 to make 40?" twice; Statistica
+// quizzes whose every Week 2 answer was "Clean before analysing" and every Week 3 answer
+// "... is the mode", and "Which entry needs checking?" with the faulty entry nearly always third.
 const RUNS = 300;
 
 type NumberQuestion = { kind: string; prompt: string; options?: string[]; answer?: string; correctAnswers?: string[]; visual?: unknown };
@@ -144,4 +148,23 @@ for (let week = 1; week <= 7; week += 1) {
   }
 }
 
-console.log("PASS: Level 5 lesson and weekly-quiz integrity (Number decimals, Measurelands area and quiz repeats, Starpath transformations and quizzes, Pattern Peaks quizzes).");
+// Statistica: weekly quizzes come from the lessons, with varied answers, and the faulty entry moves.
+for (let week = 1; week <= 5; week += 1) {
+  const quiz = getStatisticaWeeklyQuizTasks(5, week)!;
+  assert.equal(new Set(quiz.map((task) => JSON.stringify({ ...task, target: 0 }))).size, 15, `Statistica Level 5 Week ${week} quiz repeats a question`);
+  // What the child picks: the correct choice's wording, so ids such as "entry-2" do not count as one answer.
+  const answers = quiz.map((task) => {
+    const { options, correctOptionIds } = task as PracticeTask & { options?: Array<{ id: string; label: string }>; correctOptionIds?: string[] };
+    return options?.find((option) => option.id === correctOptionIds?.[0])?.label ?? "";
+  }).filter(Boolean);
+  const mostCommon = Math.max(...answers.map((answer) => answers.filter((other) => other === answer).length));
+  assert(answers.length === 0 || mostCommon < answers.length * 0.6, `Statistica Level 5 Week ${week} quiz gives the same answer ${mostCommon} times of ${answers.length}`);
+}
+const faultyPositions = new Set<number>();
+for (let round = 0; round < 80; round += 1) {
+  const task = spotErrorTask(round, 1) as PracticeTask & { options: Array<{ id: string }>; correctOptionIds: string[] };
+  faultyPositions.add(task.options.findIndex((option) => option.id === task.correctOptionIds[0]));
+}
+assert(faultyPositions.size >= 4, `Statistica Level 5 faulty entry only appears in positions ${[...faultyPositions].join(", ")}`);
+
+console.log("PASS: Level 5 lesson and weekly-quiz integrity (Number decimals, Measurelands area and quiz repeats, Starpath transformations and quizzes, Pattern Peaks and Statistica quizzes).");

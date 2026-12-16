@@ -348,12 +348,16 @@ export function mixedErrorTeachingTask(round: number, target: number): PracticeT
 export function spotErrorTask(round: number, target: number): PracticeTask {
   const item = pick(SPOT_ERRORS, round);
   const bad = item.vals[item.badIndex]!;
+  // Nearly every set lists its faulty entry third, so turn the list to move it around.
+  const shift = Math.floor(round / SPOT_ERRORS.length) % item.vals.length;
+  const entries = item.vals.map((value, index) => ({ id: `entry-${index}`, label: value }));
+  const listed = [...entries.slice(shift), ...entries.slice(0, shift)];
   return {
     kind: "statisticaClassify", target,
     prompt: "Which entry needs checking?",
     speakText: "One entry breaks the data collection rule. It could be a number, a word, a blank, a unit or more than one answer.",
-    variable: item.vals.join(",  "), examples: item.rule,
-    options: order(item.vals.map((value, index) => ({ id: `entry-${index}`, label: value })), round),
+    variable: listed.map((entry) => entry.label).join(",  "), examples: item.rule,
+    options: order(listed, round),
     correctOptionIds: [`entry-${item.badIndex}`],
     feedback: { correct: `Yes — ${bad} needs checking because ${ISSUE_LABELS[item.issue].toLowerCase()}.`, wrong: `Check every entry against this rule: ${item.rule.toLowerCase()}.` },
   };
@@ -814,3 +818,25 @@ export function getStatisticaLevel5TaskSet(lessonId: string): RealmLessonTaskSet
 }
 
 export const STATISTICA_LEVEL5_LESSON_IDS = [...Object.keys(FOCUSED_GENS), ...Object.keys(LESSON_GENS)];
+
+// Weekly quiz: each lesson's five questions come from that lesson's own practice generators
+// (not its teaching card), on rounds past the lesson's opening rounds. A round that would
+// repeat an earlier question in the same quiz moves on to the next round.
+export function buildStatisticaLevel5WeeklyQuiz(week: number): PracticeTask[] {
+  if (!Number.isInteger(week) || week < 1 || week > 5) throw new Error(`[StatisticaLevel5Quiz] No weekly quiz for Week ${week}.`);
+  const seen = new Set<string>();
+  return [1, 2, 3].flatMap((lesson) => {
+    const id = `y5-statistics-w${week}-l${lesson}`;
+    const focused = FOCUSED_GENS[id];
+    const gens = focused ? focused.slice(1) : LESSON_GENS[id]!;
+    return Array.from({ length: 5 }, (_, variant) => {
+      const target = (lesson - 1) * 5 + variant + 1;
+      const gen = gens[variant % gens.length]!;
+      let round = 40 + week * 11 + lesson * 5 + variant;
+      let task = gen(round, target);
+      while (seen.has(JSON.stringify({ ...task, target: 0 }))) task = gen((round += 1), target);
+      seen.add(JSON.stringify({ ...task, target: 0 }));
+      return task;
+    });
+  });
+}
