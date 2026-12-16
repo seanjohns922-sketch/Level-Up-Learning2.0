@@ -179,7 +179,7 @@ const spotBias: Form[] = [
   },
   (r) => {
     const n1 = 40, a1 = r(28, 38), n2 = 60, a2 = r(9, 24);
-    return { prompt: `At a gym, ${a1} of ${n1} people said they exercise daily. In a random sample of ${n2} residents, ${a2} said so. What is the difference in percentage points?`, answer: rounded((100 * a1) / n1 - (100 * a2) / n2, 1), unit: "percentage points", steps: [`Gym: ${pct(a1, n1)}%. Random sample: ${pct(a2, n2)}%.`, `Difference: ${rounded((100 * a1) / n1 - (100 * a2) / n2, 1)}. The gym sample overstates daily exercise.`] };
+    return { prompt: `At a gym, ${a1} of ${n1} people said they exercise daily. In a random sample of ${n2} residents, ${a2} said so. What is the difference in percentage points, correct to one decimal place?`, answer: rounded((100 * a1) / n1 - (100 * a2) / n2, 1), unit: "percentage points", steps: [`Gym: ${pct(a1, n1)}%. Random sample: ${pct(a2, n2)}%.`, `Difference: ${rounded((100 * a1) / n1 - (100 * a2) / n2, 1)}. The gym sample overstates daily exercise.`] };
   },
   (r) => {
     const qs: [string, boolean][] = [

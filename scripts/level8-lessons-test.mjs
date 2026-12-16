@@ -304,3 +304,13 @@ for (const guide of LEVEL8_TEACHING.space.flat()) {
   assert(!/^ASA|\b(?:by|giving) ASA\b/.test(text), `space guide names ASA as the test: ${guide.example?.prompt ?? guide.idea}`);
 }
 console.log("PASS: Space guides use the congruence test names offered in practice.");
+// "x of n ... y of m": a percentage-point difference that is not exact must say how to round,
+// or a student's more precise answer (46.67 for 46.7) is marked wrong.
+for (const week of [2, 10]) for (let seed = 0; seed < 300; seed++) {
+  const q = level8Question("statistics", week, week === 2 ? 2 : 1, seed * 7907 + 11);
+  const m = q.prompt.match(/(\d+) of (\d+) people .* (\d+) residents, (\d+) said so/);
+  if (!m) continue;
+  const [a1, n1, n2, a2] = m.slice(1).map(Number), exact = (100 * a1) / n1 - (100 * a2) / n2;
+  if (Math.abs(exact - Number(q.answer)) > 1e-9) assert.match(q.prompt, /decimal place/, q.prompt);
+}
+console.log("PASS: rounded percentage-point answers say how to round.");
