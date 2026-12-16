@@ -5803,7 +5803,7 @@ function buildYear3Week4SubtractionQuestion(
           : [`${remove} -> ${total} (+?)`];
       return {
         kind: "subtraction_strategy",
-        prompt: `Solve ${total} - ${remove}. Which is better here: count back or count up?`,
+        prompt: `Solve ${total} - ${remove}. Decide first: count back or count up.`,
         hint: "Count up when the two numbers are close together. Think about the small gap between them.",
         total,
         remove,
@@ -5826,7 +5826,7 @@ function buildYear3Week4SubtractionQuestion(
       : [`${total} -> ? (-${ones})`];
     return {
       kind: "subtraction_strategy",
-      prompt: `Solve ${total} - ${remove}. Which is better here: count back or count up?`,
+      prompt: `Solve ${total} - ${remove}. Decide first: count back or count up.`,
       hint: "Count back when the number taken away is small enough to jump back in parts.",
       total,
       remove,

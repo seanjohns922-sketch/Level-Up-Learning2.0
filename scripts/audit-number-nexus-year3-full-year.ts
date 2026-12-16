@@ -49,6 +49,9 @@ for (const week of YEAR3_PROGRAM) {
         assert((question.prompt.match(/\?/g) ?? []).length <= 1, `${lesson.id} generated more than one question in a prompt.`);
         assert(question.prompt.trim().split(/\s+/).length <= 32, `${lesson.id} generated an overly long prompt.`);
         assert(!/about -/.test(question.prompt), `${lesson.id} generated a negative estimate.`);
+        if ("answer" in question && /^-?[\d,.]+$/.test(String(question.answer))) {
+          assert(!/\bor\b[^?.]*\?$/.test(question.prompt), `${lesson.id} asks an either-or question but marks a number: "${question.prompt}"`);
+        }
         if ("mode" in question && typeof question.mode === "string") generatedModes.add(question.mode);
         if (week.week === 1 && "target" in question && typeof question.target === "number") {
           assert(question.target > 10_000, `${lesson.id} generated ${question.target}, which is not beyond 10 000.`);
