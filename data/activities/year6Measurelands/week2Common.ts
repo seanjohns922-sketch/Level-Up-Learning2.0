@@ -133,8 +133,11 @@ export function splitWorksTask(): AreaTask {
   const top = l.corner === "TR" || l.corner === "TL";
   const right = l.corner === "TR" || l.corner === "BR";
   const valid = { id: "ok", orient: "h" as const, pos: l.hSplit };
-  const badH = { id: "bad1", orient: "h" as const, pos: top ? Math.max(1, l.hSplit - 1) : Math.min(l.gridH - 1, l.hSplit + 1) };
-  const badV = { id: "bad2", orient: "v" as const, pos: right ? Math.min(l.gridW - 1, l.vSplit + 1) : Math.max(1, l.vSplit - 1) };
+  // Any cut off the step leaves an L. Step one line into the notch side, or the other way when the
+  // notch is one square wide (clamping there landed on the real split: two right answers).
+  const offStep = (split: number, size: number, step: number) => (split + step >= 1 && split + step <= size - 1 ? split + step : split - step);
+  const badH = { id: "bad1", orient: "h" as const, pos: offStep(l.hSplit, l.gridH, top ? -1 : 1) };
+  const badV = { id: "bad2", orient: "v" as const, pos: offStep(l.vSplit, l.gridW, right ? 1 : -1) };
   const options = shuffle([valid, badH, badV]);
   return {
     kind: "area", scene: "splitWorks", figureMode: "cells",
