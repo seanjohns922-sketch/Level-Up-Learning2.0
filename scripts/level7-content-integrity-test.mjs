@@ -17,7 +17,9 @@ const counts={};let sampled=0;
 const tally=family=>{counts[family]=(counts[family]??0)+1;};
 for(const [realm,generate] of Object.entries(generators))for(let week=1;week<=({space:10,statistics:10,chance:8}[realm]??12);week++)for(let lesson=1;lesson<=3;lesson++)for(const role of ['fast_thinking','reasoning','apply_create'])for(let seed=1;seed<=60;seed++){
  const q=generate(week,lesson,seed*104729+week*31+lesson,role),context=`${realm} ${week}/${lesson} ${role} seed ${seed}`;sampled++;
- for(const text of [q.prompt,q.explanation,...q.options])assert.ok(!wrongArticle.test(text),`${context}: article: ${text}`);
+ // Every student-facing string, including diagram captions and formula stories, reads as finished text.
+ const strings=[];(function collect(x){if(typeof x==='string')strings.push(x);else if(x&&typeof x==='object')Object.values(x).forEach(collect);})(q);
+ for(const text of strings){assert.ok(!wrongArticle.test(text),`${context}: article: ${text}`);assert.ok(!/\$\{|withArticle|\{[A-Z]\}/.test(text),`${context}: unfilled template: ${text}`);}
  const p=q.prompt;
  // Number: highest common factor and lowest common multiple use two different numbers.
  let m=p.match(/^Find the (?:lowest common multiple|highest common factor) of (\d+) and (\d+)\.$/);
