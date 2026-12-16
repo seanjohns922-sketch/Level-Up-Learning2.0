@@ -488,8 +488,8 @@ const estimateCount: Form[] = [
     return { prompt: `Rangers tag ${marked} turtles and release them. Later they catch ${caught} turtles and ${again} are tagged. Estimate the turtle population.`, answer: (marked * caught) / again, unit: "turtles", steps: [`Tagged in the second catch: ${again}/${caught}. Assume this matches ${marked}/N.`, `N = ${marked} × ${caught} ÷ ${again} = ${(marked * caught) / again}.`] };
   },
   (r) => {
-    const n = 200, o = 2 * r(15, 60), visitors = 1000 * r(5, 25);
-    return { prompt: `${o} of ${n} surveyed visitors to a gallery came from overseas. The gallery has ${visitors} visitors a month. Estimate the overseas visitors per month.`, answer: (o / n) * visitors, unit: "visitors", steps: [`Proportion: ${o}/${n} = ${o / n}.`, `${o / n} × ${visitors} = ${(o / n) * visitors}.`] };
+    const n = 200, o = 2 * r(15, 60), visitors = 1000 * r(5, 25), total = visitors.toLocaleString("en-AU");
+    return { prompt: `${o} of ${n} surveyed visitors to a gallery came from overseas. The gallery has ${total} visitors a month. Estimate the overseas visitors per month.`, answer: (o / n) * visitors, unit: "visitors", steps: [`Proportion: ${o}/${n} = ${o / n}.`, `${o / n} × ${total} = ${((o / n) * visitors).toLocaleString("en-AU")}.`] };
   },
   (r) => {
     const pop = 100 * r(8, 20), p = pick(r, [10, 20, 25, 40]), k = pick(r, [20, 40, 60, 80]);

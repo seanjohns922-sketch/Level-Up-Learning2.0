@@ -34,7 +34,7 @@ g("For a percentage of a shape covered, divide the covered area by the whole are
 ],
 [
 g("In a right triangle, the hypotenuse is opposite the right angle and is the longest side. Its square equals the sum of the other two squares.", "The two shorter sides are 18 and 80, so the unknown opposite the right angle is the hypotenuse c.|Use c² = 18² + 80² = 324 + 6400 = 6724.|Take the positive square root: c = √6724 = 82.|Adding 18 + 80 gives a route along two sides, not the diagonal length.", "82 is longer than either leg but shorter than 18 + 80 = 98."),
-g("The squares drawn on a right triangle's sides represent their squared lengths. The two smaller square areas add to the largest.", "The smaller square areas are 324 and 6400.|Add them: 324 + 6400 = 6724.|This equals the largest square's area, so the corresponding side lengths satisfy Pythagoras and form a right triangle.", "The comparison is between square areas; do not add side lengths instead."),
+g("The squares drawn on a right triangle's sides represent their squared lengths. The two smaller square areas add to the largest.", "The smaller square areas are 324 and 6,400.|Add them: 324 + 6,400 = 6,724.|This equals the largest square's area, so the corresponding side lengths satisfy Pythagoras and form a right triangle.", "The comparison is between square areas; do not add side lengths instead."),
 g("To find a hypotenuse, square both perpendicular sides, add, and take the positive square root.", "Square the legs: 5.3² = 28.09 and 4.1² = 16.81.|Add: c² = 28.09 + 16.81 = 44.90.|Take the square root: c = √44.90 ≈ 6.70.", "6.70 is greater than 5.3, the longer leg. Round only after taking the square root.")
 ],
 [

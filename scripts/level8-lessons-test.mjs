@@ -347,3 +347,12 @@ for (const [realm, weeks] of Object.entries(LEVEL8_WEEK_COUNTS))
           assert.equal(article.toLowerCase(), aOrAn(number).split(" ")[0], `${realm} w${week} l${lesson}: ${q.prompt}`);
       }
 console.log("PASS: a/an before numbers follows how they are read aloud.");
+// Large numbers in a prompt use en-AU separators ("14,400 cm²", "16,000 visitors"), like the rest of Level 8.
+for (const [realm, weeks] of Object.entries(LEVEL8_WEEK_COUNTS))
+  for (let week = 1; week <= weeks; week++)
+    for (let lesson = 1; lesson <= 3; lesson++)
+      for (let seed = 0; seed < 300; seed++) {
+        const { prompt } = level8Question(realm, week, lesson, seed * 7907 + 11);
+        assert.doesNotMatch(prompt, /(?<![\d.,])\d{5,}(?![\d.,])/, `${realm} w${week} l${lesson}: ${prompt}`);
+      }
+console.log("PASS: large numbers in prompts have thousands separators.");

@@ -40,14 +40,14 @@ export const rounded = (n: number, places = 2) => {
   return (n < 0 ? -1 : 1) * Number(`${Math.round(Number(`${text}e${places}`))}e-${places}`);
 };
 /**
- * Puts "a" or "an" before a number as it is read aloud: "an 8 h flight",
- * "an $80 fee", "an 11.7 m pipe", "an $18,000 car", but "a 110 km trip".
- * Pass capital for the start of a sentence.
+ * Puts "a" or "an" before a number or word as it is read aloud: "an 8 h flight",
+ * "an $80 fee", "an 11.7 m pipe", "an $18,000 car", "an isosceles", but
+ * "a 110 km trip". Pass capital for the start of a sentence.
  */
 export function aOrAn(text: string, capital = false) {
   const digits = text.replace(/^\$/, "").match(/^[\d,]+/)?.[0].replace(/,/g, "") ?? "";
-  // Read aloud, these start with "eight", "eleven" or "eighteen".
-  const vowelSound = digits.startsWith("8") || ([2, 5, 8].includes(digits.length) && /^1[18]/.test(digits));
+  // Read aloud, these numbers start with "eight", "eleven" or "eighteen".
+  const vowelSound = /^[aeiou]/i.test(text) || digits.startsWith("8") || ([2, 5, 8].includes(digits.length) && /^1[18]/.test(digits));
   const article = vowelSound ? "an" : "a";
   return `${capital ? article[0].toUpperCase() + article.slice(1) : article} ${text}`;
 }
