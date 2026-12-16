@@ -201,6 +201,30 @@ for (let week = 1; week <= 7; week += 1) {
   assert.equal(new Set(identities).size, 15, `Level 4 Week ${week} quiz item identities must be unique`);
 }
 
+// Symmetry choice answers must not be predictable from the line or turn shown, nor constant across a quiz.
+const symmetryAnswer = (task: PracticeTask) => (task.kind === "starpathSymmetry" && (task.mode === "test" || task.mode === "record") ? `${task.mode}:${task.correctOptionIds?.[0]}` : null);
+const lessonAnswersByTurn = new Map<string, Set<string>>();
+for (const id of ["y4-space-w6-l1", "y4-space-w7-l1", "y4-space-w7-l2"]) {
+  const set = LEVEL_FOUR_LESSON_CONTENT[id]!.createTaskSet();
+  for (let sample = 0; sample < 8; sample += 1) set.activities.forEach((generator) => {
+    const task = generator();
+    const answer = symmetryAnswer(task);
+    if (!answer || task.kind !== "starpathSymmetry" || task.mode !== "test") return;
+    const turn = `${id} ${task.line ?? `${task.rotation}°`}`;
+    lessonAnswersByTurn.set(turn, (lessonAnswersByTurn.get(turn) ?? new Set()).add(answer));
+  });
+}
+lessonAnswersByTurn.forEach((answers, turn) => assert.equal(answers.size, 2, `${turn} symmetry tests always have the same answer`));
+for (const week of [6, 7]) {
+  const byMode = new Map<string, Set<string>>();
+  getStarpathQuizTasks("level-4", week)!.forEach((task) => {
+    const answer = symmetryAnswer(task);
+    const mode = answer?.split(":")[0];
+    if (answer && mode) byMode.set(mode, (byMode.get(mode) ?? new Set()).add(answer));
+  });
+  byMode.forEach((answers, mode) => assert(answers.size > 1, `Level 4 Week ${week} quiz ${mode} questions all share one answer`));
+}
+
 assert.equal(ASSESSMENT_THRESHOLDS.weeklyQuizPassPercent, 80, "Weekly quiz pass threshold must remain 80%");
 assert.equal(getStarpathQuizTasks("level-4", 8), null, "Week 8 must not resolve a weekly quiz");
 const program = getStarpathProgram("level-4");
