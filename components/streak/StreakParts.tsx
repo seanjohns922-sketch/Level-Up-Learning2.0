@@ -2,34 +2,13 @@
 
 import Link from "next/link";
 import { ShieldCheck } from "lucide-react";
-import { STREAK_REWARDS, STREAK_SHIELD_LIMIT, streakPrompt, useLearningStreak, type LearningStreak } from "@/lib/learning-streak";
+import { STREAK_REWARDS, STREAK_SHIELD_LIMIT, streakPrompt, useLearningStreak } from "@/lib/learning-streak";
 
 export function StreakFlame({ className = "h-4 w-4", filled = true }: { className?: string; filled?: boolean }) {
   return (
     <svg viewBox="0 0 24 24" className={className} aria-hidden="true" fill={filled ? "currentColor" : "none"} stroke={filled ? "none" : "currentColor"} strokeWidth={2.2} strokeLinejoin="round">
       <path d="M12 2c1 4 5 6 5 11a5 5 0 0 1-10 0c0-2 1-3.5 2-4.5 0 2 1 3 2 3 0-3-1-6 1-9.5z" />
     </svg>
-  );
-}
-
-function streakLabel(streak: LearningStreak) {
-  return `${streak.streak}-day learning streak${streak.todayDone ? "" : ", not done today"}`;
-}
-
-/** Header chip: the streak number, opening Ways to earn XP. */
-export function StreakChip({ className = "" }: { className?: string }) {
-  const streak = useLearningStreak();
-  if (!streak) return null;
-  return (
-    <Link
-      href="/earn-xp"
-      aria-label={`${streakLabel(streak)}. See ways to earn XP`}
-      title="Ways to earn XP"
-      className={`flex items-center gap-1.5 rounded-md border px-3 py-2 text-xs font-black ${streak.todayDone ? "border-orange-200 bg-orange-50 text-orange-800" : "border-orange-300 bg-white text-orange-700"} ${className}`}
-    >
-      <StreakFlame className={`h-3.5 w-3.5 ${streak.streak > 0 ? "text-orange-500" : "text-orange-300"}`} filled={streak.todayDone || streak.streak > 0} />
-      {streak.streak}
-    </Link>
   );
 }
 

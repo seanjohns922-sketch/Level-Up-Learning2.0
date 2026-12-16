@@ -19,7 +19,7 @@ import {
   type GemVault,
 } from "@/lib/gems";
 import { MATHS_REALMS } from "@/data/mathsRealms";
-import { fetchDemoEconomy, fetchStudentEconomy, type EconomyItem, type EconomyState } from "@/lib/economy";
+import { fetchDemoEconomy, fetchStudentEconomy, getExplorerRank, type EconomyItem, type EconomyState } from "@/lib/economy";
 
 const COLLECTIBLE_ICONS = { Gem, BatteryCharging, Box, Cpu };
 function CollectibleIcon({ item }: { item: EconomyItem }) {
@@ -144,7 +144,7 @@ export default function GemVaultPage() {
 
   return (
     <main className="min-h-screen bg-[radial-gradient(1100px_500px_at_50%_-10%,#1a2230,transparent),linear-gradient(#0c0f16,#0a0d13)] text-white">
-      <EconomyHeader />
+      <EconomyHeader xp={economy?.wallet.xp_balance} essence={economy?.wallet.essence} rankLevel={getExplorerRank(economy?.wallet.xp_earned ?? 0).level} />
       <div className="mx-auto max-w-[1180px] px-4 py-6 md:px-6">
         <TreehouseBackLink tone="dark" />
         <GemVaultHeader collected={collected} total={total} favourite={favourite} rarityCounts={rarityCounts} />
