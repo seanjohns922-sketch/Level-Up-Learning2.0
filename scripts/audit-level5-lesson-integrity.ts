@@ -9,6 +9,7 @@ import {
 } from "@/data/activities/year5Measurelands/registry";
 import { checkTask, compareTask, reflectTapTask, rotateTapTask } from "@/data/activities/starpath/level5/transformTasks";
 import { getStarpathQuizTasks } from "@/data/activities/starpath/ground/week1Quiz";
+import { LEVEL_FIVE_LESSON_CONTENT } from "@/data/activities/starpath/level5";
 import type { Point } from "@/data/activities/starpath/level5/coordinates";
 import { getPatternPeaksWeeklyQuizTasks } from "@/data/activities/patternPeaks/weeklyQuizBank";
 import { getStatisticaWeeklyQuizTasks } from "@/data/activities/statistica/weeklyQuizBank";
@@ -28,7 +29,8 @@ import { buildYear5NumberNexusWeeklyQuiz } from "@/data/quizzes/year5NumberNexus
 // Measurelands weekly quizzes that asked the same question twice within a lesson;
 // Starpath transformations of a square (a flip or turn of a square looks like a slide),
 // so "which transformation?" and "is it a slide?" had two right answers; prompts that
-// called the purple image "blue"; a Week 7 quiz that repeated six of its questions; and
+// called the purple image "blue"; a Week 7 quiz that repeated six of its questions; lessons that
+// used one generator in two slots a round apart, so the fourth question replayed the first; and
 // Pattern Peaks Weeks 1–2 quizzes on number sequences after lessons on fact families,
 // with a Week 7 quiz that asked "What factor pairs with 2 to make 40?" twice; Statistica
 // quizzes whose every Week 2 answer was "Clean before analysing" and every Week 3 answer
@@ -175,6 +177,17 @@ for (let round = 0; round < 400; round += 1) {
   assert.equal(movesThatFit(check.shape, check.image!).has("translation"), saysSlide, `Starpath Level 5 round ${round}: slide check answer does not match the picture`);
   for (const task of [compare, check]) assert(!/blue image/.test(task.prompt), `Starpath Level 5 calls the purple image blue: ${task.prompt}`);
   for (const task of [reflectTapTask(round, 1), rotateTapTask(round, 1)]) assert(onGrid([...task.shape, task.answer!]), `Starpath Level 5 round ${round}: ${task.mode} answer leaves the grid`);
+}
+
+// Starpath lessons: a slot never replays another slot's question straight away. Week 4 Lesson 1
+// asks the child to tap the origin every third question by design.
+const lessonContext = { secondsLeft: 300, totalSeconds: 300, elapsedSeconds: 0, difficulty: "medium" as const };
+for (const [lessonId, content] of Object.entries(LEVEL_FIVE_LESSON_CONTENT)) {
+  if (lessonId === "y5-space-w4-l1") continue;
+  const set = content.createTaskSet();
+  const seen: string[] = [];
+  for (let call = 0; call < 4; call += 1) seen.push(shownKey({ ...set.activities[call % 3]!(lessonContext), target: 0 } as PracticeTask));
+  assert.equal(new Set(seen).size, 4, `Starpath ${lessonId} repeats a question within its first four`);
 }
 
 // Starpath weekly quizzes: fifteen different questions every week.

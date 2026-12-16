@@ -13,15 +13,19 @@ export function teaching(heading: string, prompt: string, speakText: string, var
   return () => ({ kind: "starpathShapeIntro", scene: "intro", variant, heading, prompt, speakText, target: ++target }) satisfies PracticeTask;
 }
 
+// Many lessons use one generator in two slots. Starting the slots a round apart made the second
+// slot replay the first slot's questions one call later, so each slot starts at its own offset.
+const SLOT_OFFSETS = [0, 11, 23] as const;
+
 export function taskSet(generators: [TaskGenerator, TaskGenerator, TaskGenerator], teach: () => PracticeTask, start = 10): RealmLessonTaskSet {
   let target = start;
-  const rounds = generators.map(() => 0);
+  const rounds = [...SLOT_OFFSETS];
   return {
     teaching: teach,
     activities: [
       () => generators[0](rounds[0]++, ++target),
-      () => generators[1](rounds[1]++ + 1, ++target),
-      () => generators[2](rounds[2]++ + 2, ++target),
+      () => generators[1](rounds[1]++, ++target),
+      () => generators[2](rounds[2]++, ++target),
     ],
   };
 }
