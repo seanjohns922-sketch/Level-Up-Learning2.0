@@ -71,6 +71,9 @@ const MISSIONS: MissionSpec[] = [
   { mapId: "sector-1", goalId: "nebula-station", checkpointId: "constellation-crossing", blocked: [{ r: 3, c: 3 }, { r: 2, c: 4 }], rule: "Visit Constellation Crossing, dodge the asteroids, then reach Nebula Station." },
   { mapId: "sector-2", goalId: "flag-point", checkpointId: "moon-maze", blocked: [{ r: 2, c: 3 }, { r: 1, c: 4 }], rule: "Collect Moon Maze, dodge the asteroids, then reach Flag Point." },
   { mapId: "sector-3", goalId: "crystal-caves", checkpointId: "planet-plaza", blocked: [{ r: 2, c: 4 }, { r: 3, c: 4 }], rule: "Find Planet Plaza, dodge the asteroids, then reach Crystal Caves." },
+  { mapId: "sector-1", goalId: "rocket-base", checkpointId: "moon-maze", blocked: [{ r: 3, c: 2 }, { r: 3, c: 6 }], rule: "Visit Moon Maze, dodge the asteroids, then reach Rocket Base." },
+  { mapId: "sector-2", goalId: "constellation-crossing", checkpointId: "planet-plaza", blocked: [{ r: 3, c: 2 }, { r: 2, c: 3 }], rule: "Find Planet Plaza, dodge the asteroids, then reach Constellation Crossing." },
+  { mapId: "sector-3", goalId: "alien-outpost", checkpointId: "nebula-station", blocked: [{ r: 2, c: 3 }, { r: 1, c: 4 }], rule: "Collect Nebula Station, dodge the asteroids, then reach Alien Outpost." },
 ];
 
 export function missionMapTask(round: number, target: number): PracticeTask {

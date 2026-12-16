@@ -14,11 +14,16 @@ function rotate<T>(items: readonly T[], by: number): T[] {
 
 const MAP_IDS = listStarMaps().map((map) => map.id);
 
+// Rounds take turns through the maps, so the place on each map steps once per
+// full turn. Indexing the place by the round itself would tie it to the map
+// and reach only a third of the places.
+const placeIndex = (round: number) => Math.floor(round / MAP_IDS.length);
+
 // L1 — Find a named landmark by tapping it on the map.
 export function findTask(round: number, target: number): PracticeTask {
   const map = getStarMap(MAP_IDS[round % MAP_IDS.length]!);
   const landmarks = mapLandmarks(map);
-  const wanted = landmarks[round % landmarks.length]!;
+  const wanted = landmarks[placeIndex(round) % landmarks.length]!;
   return {
     kind: "starpathMapLocate",
     mode: "find",
@@ -41,7 +46,7 @@ export function findTask(round: number, target: number): PracticeTask {
 export function whatIsHereTask(round: number, target: number): PracticeTask {
   const map = getStarMap(MAP_IDS[round % MAP_IDS.length]!);
   const landmarks = mapLandmarks(map);
-  const here = landmarks[(round + 1) % landmarks.length]!;
+  const here = landmarks[(placeIndex(round) + 1) % landmarks.length]!;
   const distractors = rotate(
     landmarks.filter((landmark) => landmark.id !== here.id),
     round
@@ -77,6 +82,43 @@ const RELATION_WORD = {
   below: "below",
 } as const;
 
+type MapLandmark = ReturnType<typeof mapLandmarks>[number];
+type Relation = keyof typeof RELATION_WORD;
+type RelativeQuestion = {
+  map: ReturnType<typeof getStarMap>;
+  landmarks: MapLandmark[];
+  pick: { ref: MapLandmark; answer: MapLandmark; rel: Relation };
+  wrong: MapLandmark[];
+};
+
+// Every answerable relative question on every map: an aligned pair (same row ->
+// left/right, same column -> above/below) with at least two wrong places. A
+// wrong place must not lie on the asked side at all: "to the right of" also
+// describes a place further right in another row, so it would be right too.
+function relativeQuestions(): RelativeQuestion[] {
+  return MAP_IDS.flatMap((mapId) => {
+    const map = getStarMap(mapId);
+    const landmarks = mapLandmarks(map);
+    const onAskedSide = (landmark: MapLandmark, ref: MapLandmark, rel: Relation) =>
+      rel === "right" ? landmark.c > ref.c : rel === "left" ? landmark.c < ref.c : rel === "above" ? landmark.r < ref.r : landmark.r > ref.r;
+    return landmarks.flatMap((ref) =>
+      landmarks.flatMap((answer): RelativeQuestion[] => {
+        if (ref.id === answer.id || (ref.r !== answer.r && ref.c !== answer.c)) return [];
+        const rel: Relation = ref.r === answer.r ? (answer.c > ref.c ? "right" : "left") : answer.r > ref.r ? "below" : "above";
+        const wrong = landmarks.filter((landmark) => landmark.id !== ref.id && !onAskedSide(landmark, ref, rel));
+        return wrong.length >= 2 ? [{ map, landmarks, pick: { ref, answer, rel }, wrong }] : [];
+      })
+    );
+  });
+}
+
+const ALL_RELATIVE = relativeQuestions();
+const RELATIVE_QUESTIONS = {
+  horizontal: ALL_RELATIVE.filter(({ pick }) => pick.rel === "left" || pick.rel === "right"),
+  vertical: ALL_RELATIVE.filter(({ pick }) => pick.rel === "above" || pick.rel === "below"),
+  both: ALL_RELATIVE,
+};
+
 // L3 — Reason about one landmark's position relative to another. The axis picks
 // which relations to ask about: horizontal (left/right), vertical (above/below)
 // or both, so lessons can focus on one kind of relative position at a time.
@@ -85,32 +127,9 @@ export function relativeTask(
   target: number,
   axis: "horizontal" | "vertical" | "both" = "both"
 ): PracticeTask {
-  const map = getStarMap(MAP_IDS[round % MAP_IDS.length]!);
-  const landmarks = mapLandmarks(map);
-  // Find an aligned pair (same row -> left/right, same column -> above/below).
-  type Rel = keyof typeof RELATION_WORD;
-  const all: Array<{ ref: (typeof landmarks)[number]; answer: (typeof landmarks)[number]; rel: Rel }> = [];
-  for (const a of landmarks) {
-    for (const b of landmarks) {
-      if (a.id === b.id) continue;
-      if (a.r === b.r) all.push({ ref: a, answer: b, rel: b.c > a.c ? "right" : "left" });
-      else if (a.c === b.c) all.push({ ref: a, answer: b, rel: b.r > a.r ? "below" : "above" });
-    }
-  }
-  // A wrong option must not lie on the asked side at all: "to the right of"
-  // also describes a place further right in another row, so it would be right too.
-  const onAskedSide = (landmark: (typeof landmarks)[number], ref: (typeof landmarks)[number], rel: Rel) =>
-    rel === "right" ? landmark.c > ref.c : rel === "left" ? landmark.c < ref.c : rel === "above" ? landmark.r < ref.r : landmark.r > ref.r;
-  const wrongOptionsFor = (p: (typeof all)[number]) =>
-    landmarks.filter((landmark) => landmark.id !== p.ref.id && !onAskedSide(landmark, p.ref, p.rel));
-  const answerable = all.filter((p) => wrongOptionsFor(p).length >= 2);
-  const horizontal = answerable.filter((p) => p.rel === "left" || p.rel === "right");
-  const vertical = answerable.filter((p) => p.rel === "above" || p.rel === "below");
-  const pairs = axis === "horizontal" ? horizontal : axis === "vertical" ? vertical : answerable;
-  const usable = pairs.length > 0 ? pairs : answerable;
-  if (usable.length === 0) return whatIsHereTask(round, target);
-  const pick = usable[round % usable.length]!;
-  const distractors = rotate(wrongOptionsFor(pick), round).slice(0, 2);
+  const questions = RELATIVE_QUESTIONS[axis];
+  const { map, landmarks, pick, wrong } = questions[round % questions.length]!;
+  const distractors = rotate(wrong, Math.floor(round / questions.length)).slice(0, 2);
   const options = rotate(
     [pick.answer, ...distractors].map((landmark) => ({ id: landmark.id, label: landmark.label })),
     round + 1

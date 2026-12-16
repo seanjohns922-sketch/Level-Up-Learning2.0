@@ -16,9 +16,11 @@ function rotate<T>(items: readonly T[], by: number): T[] {
 const CURVED: L2ShapeId[] = ["circle", "oval"];
 const STRAIGHT: L2ShapeId[] = ["triangle", "square", "rectangle", "pentagon", "hexagon", "trapezoid"];
 const ALL: L2ShapeId[] = [...CURVED, ...STRAIGHT];
-const FOUR_SIDED: L2ShapeId[] = ["square", "rectangle", "trapezoid"];
 const HAS_PARALLEL: L2ShapeId[] = ["square", "rectangle", "hexagon", "trapezoid"];
 const NO_PARALLEL: L2ShapeId[] = ["triangle", "pentagon"];
+// Circles and ovals have no sides at all, so they have no parallel sides either.
+const NO_PARALLEL_SIDES: L2ShapeId[] = [...NO_PARALLEL, ...CURVED];
+const PARALLEL_YES_NO: L2ShapeId[] = [...HAS_PARALLEL, ...NO_PARALLEL_SIDES];
 
 function teaching(
   variant: "featureEdges" | "featureSides" | "featureParallel" | "featureCompare",
@@ -110,12 +112,23 @@ export function sidesCountTask(round: number, target: number): PracticeTask {
   };
 }
 
-export function whichSidesTask(round: number, target: number): PracticeTask {
-  const counts = [3, 4] as const;
-  const n = counts[round % counts.length]!;
-  const match = (n === 3 ? (["triangle"] as L2ShapeId[]) : FOUR_SIDED)[round % (n === 3 ? 1 : FOUR_SIDED.length)]!;
+// Every unordered pair from a list, so a round can pick a distinct pair.
+function pairs<T>(items: readonly T[]): Array<[T, T]> {
+  return items.flatMap((first, index) => items.slice(index + 1).map((second): [T, T] => [first, second]));
+}
+
+// Each round alternates 3 and 4 sides and steps through every shape that
+// matches with every pair of shapes that do not, so a lesson or quiz does not
+// meet the same three shapes twice.
+const SIDES_CHOICES = ([3, 4] as const).map((n) => {
+  const matches = STRAIGHT.filter((id) => getL2Shape(id).sides === n);
   const others = STRAIGHT.filter((id) => getL2Shape(id).sides !== n);
-  const distractors = rotate(others, round).slice(0, 2);
+  return { n, choices: matches.flatMap((match) => pairs(others).map((distractors) => ({ match, distractors }))) };
+});
+
+export function whichSidesTask(round: number, target: number): PracticeTask {
+  const { n, choices } = SIDES_CHOICES[round % SIDES_CHOICES.length]!;
+  const { match, distractors } = choices[Math.floor(round / SIDES_CHOICES.length) % choices.length]!;
   const options = rotate(
     [match, ...distractors].map((id) => ({ id, label: getL2Shape(id).label, shapeId: id })),
     round + 1
@@ -138,8 +151,7 @@ export function whichSidesTask(round: number, target: number): PracticeTask {
 
 // ── W3 · Parallel and Opposite ───────────────────────────────────────────────
 export function parallelYesNoTask(round: number, target: number): PracticeTask {
-  const pool = [...HAS_PARALLEL, ...NO_PARALLEL];
-  const shape = getL2Shape(rotate(pool, round)[round % pool.length]!);
+  const shape = getL2Shape(PARALLEL_YES_NO[round % PARALLEL_YES_NO.length]!);
   const has = shape.parallelPairs > 0;
   return {
     kind: "starpathShapeFeature",
@@ -162,7 +174,8 @@ export function parallelYesNoTask(round: number, target: number): PracticeTask {
 
 export function whichParallelTask(round: number, target: number): PracticeTask {
   const match = HAS_PARALLEL[round % HAS_PARALLEL.length]!;
-  const distractors = rotate(NO_PARALLEL, round).slice(0, 2);
+  const distractorPairs = pairs(NO_PARALLEL_SIDES);
+  const distractors = distractorPairs[Math.floor(round / HAS_PARALLEL.length) % distractorPairs.length]!;
   const options = rotate(
     [match, ...distractors].map((id) => ({ id, label: getL2Shape(id).label, shapeId: id })),
     round
@@ -197,6 +210,10 @@ const COMPARE_CASES: CompareCase[] = [
   { a: "circle", b: "oval", same: { correct: "Both are round", wrong: ["Both have straight sides", "Both have 4 sides"] }, diff: { correct: "One is longer than it is tall", wrong: ["The number of sides", "One has corners"] } },
   { a: "square", b: "hexagon", same: { correct: "Both have parallel sides", wrong: ["Both are round", "Both have 3 sides"] }, diff: { correct: "The number of sides", wrong: ["One is round", "One has curved edges"] } },
   { a: "rectangle", b: "triangle", same: { correct: "Both have straight sides", wrong: ["Both are round", "Both have 4 sides"] }, diff: { correct: "The number of sides", wrong: ["One is round", "One has curved edges"] } },
+  { a: "square", b: "rectangle", same: { correct: "Both have 4 sides", wrong: ["Both are round", "Both have 3 sides"] }, diff: { correct: "One has all its sides the same length", wrong: ["The number of sides", "One has curved edges"] } },
+  { a: "triangle", b: "pentagon", same: { correct: "Both have straight sides", wrong: ["Both are round", "Both have parallel sides"] }, diff: { correct: "The number of sides", wrong: ["One is round", "One has parallel sides"] } },
+  { a: "trapezoid", b: "rectangle", same: { correct: "Both have 4 sides", wrong: ["Both are round", "Both have 6 sides"] }, diff: { correct: "One has sloping sides", wrong: ["The number of sides", "One is round"] } },
+  { a: "pentagon", b: "hexagon", same: { correct: "Both have straight sides", wrong: ["Both are round", "Both have 5 sides"] }, diff: { correct: "The number of sides", wrong: ["One is round", "One has curved edges"] } },
 ];
 
 export function compareTask(round: number, target: number, kind: "same" | "diff"): PracticeTask {

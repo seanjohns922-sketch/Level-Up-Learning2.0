@@ -7,12 +7,15 @@ import { buildLevelTwoWeek4VoyageQuiz } from "../data/activities/starpath/level2
 import { buildLevelTwoWeek5VoyageQuiz } from "../data/activities/starpath/level2/week5Quiz";
 import { buildLevelTwoWeek6VoyageQuiz } from "../data/activities/starpath/level2/week6Quiz";
 import { buildLevelTwoWeek7VoyageQuiz } from "../data/activities/starpath/level2/week7Quiz";
+import { starpathQuestionKey } from "../data/activities/starpath/level2/quizUtils";
+import { createAboveBelowTaskSet, createNextToTaskSet } from "../data/activities/starpath/level2/week4StarMaps";
 
 // Starpath Level 2 lessons, many rounds each: options are distinct and include
 // the answer, shape names use Australian terms, and a compare question never
 // offers "the colour" as a wrong difference (each shape is drawn in its own colour).
 // "Which place is to the right of X?" has exactly one option on that side of X,
-// in lessons and weekly quizzes alike.
+// in lessons and weekly quizzes alike. A weekly quiz never asks the same
+// question twice, and the left/right and above/below lessons stay on their axis.
 const ROUNDS = 40;
 
 type Option = { id: string; label?: string };
@@ -67,10 +70,24 @@ for (const [lessonId, content] of Object.entries(LEVEL_TWO_LESSON_CONTENT)) {
 
 const quizzes = [buildLevelTwoWeek1VoyageQuiz, buildLevelTwoWeek2VoyageQuiz, buildLevelTwoWeek3VoyageQuiz, buildLevelTwoWeek4VoyageQuiz, buildLevelTwoWeek5VoyageQuiz, buildLevelTwoWeek6VoyageQuiz, buildLevelTwoWeek7VoyageQuiz];
 quizzes.forEach((build, index) => {
-  for (const task of build()) {
+  const seen = new Map<string, number>();
+  build().forEach((task, question) => {
     tasks += 1;
     checkTask(task as unknown as Task, `Week ${index + 1} quiz`);
-  }
+    const key = starpathQuestionKey(task);
+    assert(!seen.has(key), `Week ${index + 1} quiz Question ${question + 1} repeats Question ${(seen.get(key) ?? 0) + 1}: "${(task as unknown as Task).prompt}"`);
+    seen.set(key, question);
+  });
 });
 
-console.log(`Starpath Level 2 lessons and weekly quizzes: ${Object.keys(LEVEL_TWO_LESSON_CONTENT).length} lessons, ${tasks} generated tasks; options distinct and answered, Australian shape names, no true colour difference marked wrong, one place on the asked side of the map.`);
+for (const [create, axis] of [[createNextToTaskSet, /to the (left|right) of/], [createAboveBelowTaskSet, /is (above|below)/]] as const) {
+  const taskSet = create();
+  for (let round = 0; round < ROUNDS; round += 1) {
+    for (const generate of taskSet.activities) {
+      const prompt = (generate() as unknown as Task).prompt;
+      assert.match(prompt, axis, `"${prompt}" is off the lesson's axis.`);
+    }
+  }
+}
+
+console.log(`Starpath Level 2 lessons and weekly quizzes: ${Object.keys(LEVEL_TWO_LESSON_CONTENT).length} lessons, ${tasks} generated tasks; options distinct and answered, Australian shape names, no true colour difference marked wrong, one place on the asked side of the map, no repeated quiz questions.`);

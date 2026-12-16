@@ -1,0 +1,55 @@
+import type { RealmLessonTaskSet } from "@/data/activities/realm-lesson-blueprint";
+import type { PracticeTask } from "@/data/activities/year1/practice-task";
+import { assertWeeklyQuizQuestionCount, WEEKLY_QUIZ_QUESTIONS_PER_LESSON } from "@/lib/weekly-quiz-contract";
+
+// Level 2 weekly quizzes take five questions from each of the week's three
+// lessons. The lesson generators cycle through small pools, and two lessons of
+// a week often share a generator, so drawing in order repeats questions. Skip
+// any question the quiz already holds and keep drawing from the same lesson.
+const MAX_DRAWS_PER_LESSON = 60;
+
+// Two questions are the same when a student would see the same thing: same
+// prompt, same picture and the same choices, in any order.
+const UNSEEN_FIELDS = new Set(["target", "speakText", "feedback"]);
+
+export function starpathQuestionKey(task: PracticeTask): string {
+  const shown = Object.entries(task)
+    .filter(([field]) => !UNSEEN_FIELDS.has(field))
+    .map(([field, value]) => [
+      field,
+      field === "options" && Array.isArray(value) ? value.map((option) => JSON.stringify(option)).sort() : value,
+    ]);
+  return JSON.stringify(Object.fromEntries(shown));
+}
+
+function distinctFromLesson(taskSet: RealmLessonTaskSet, used: Set<string>): PracticeTask[] {
+  const picked: PracticeTask[] = [];
+  const repeats: PracticeTask[] = [];
+  for (let draw = 0; picked.length < WEEKLY_QUIZ_QUESTIONS_PER_LESSON && draw < MAX_DRAWS_PER_LESSON; draw += 1) {
+    const activity = taskSet.activities[draw % taskSet.activities.length];
+    if (!activity) throw new Error("Starpath Level 2 quiz activity is missing");
+    const task = activity();
+    const key = starpathQuestionKey(task);
+    if (used.has(key)) {
+      repeats.push(task);
+      continue;
+    }
+    used.add(key);
+    picked.push(task);
+  }
+  // A pool too small for five new questions still yields a full lesson share;
+  // scripts/audit-starpath-level2-weekly-quizzes.ts fails if that ever happens.
+  return [...picked, ...repeats].slice(0, WEEKLY_QUIZ_QUESTIONS_PER_LESSON);
+}
+
+export function distinctFifteenFrom(
+  a: RealmLessonTaskSet,
+  b: RealmLessonTaskSet,
+  c: RealmLessonTaskSet
+): PracticeTask[] {
+  const used = new Set<string>();
+  return assertWeeklyQuizQuestionCount(
+    [a, b, c].flatMap((taskSet) => distinctFromLesson(taskSet, used)),
+    "Starpath Level 2 quiz composition"
+  );
+}
