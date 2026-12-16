@@ -57,23 +57,33 @@ function level3(week: number, lesson: number, variant: number): QuizTask {
       const answer = certain ? "Certain" : "Impossible";
       return question({ prompt, answer, options: ["Certain", "Likely", "Unlikely", "Impossible"], correct: `A die only shows 1 to 6, so this event is ${answer.toLowerCase()}.`, wrong: "Check every face from 1 to 6 before choosing the chance word.", visual: { type: "die", face: n } }, variant);
     }
-    const target = lesson === 2 ? n + 3 : n;
-    const total = 8;
-    const answer = target > 4 ? "Likely" : "Unlikely";
-    return question({ prompt: `${target} of 8 equal spinner parts are purple. Which word fits landing on purple${lesson === 3 ? ", and why" : ""}?`, answer, options: ["Likely", "Unlikely", "Certain", "Impossible"], correct: `${target} of 8 is ${target > 4 ? "more" : "less"} than half, so purple is ${answer.toLowerCase()}.`, wrong: "Compare the purple parts with half of all eight parts.", visual: countVisual(target, total) }, variant);
+    // Never exactly half (4 of 8 is neither likely nor unlikely); Lesson 3 also covers certain and impossible.
+    const target = (lesson === 2 ? [5, 3, 6, 2, 7] : [8, 1, 6, 0, 3])[variant]!;
+    const word = target === 8 ? "Certain" : target === 0 ? "Impossible" : target > 4 ? "Likely" : "Unlikely";
+    const reasons = {
+      Certain: "Certain — every part is purple",
+      Likely: "Likely — more than half the parts are purple",
+      Unlikely: "Unlikely — fewer than half the parts are purple",
+      Impossible: "Impossible — no part is purple",
+    } as const;
+    const answer = lesson === 3 ? reasons[word] : word;
+    return question({ prompt: `${target} of 8 equal spinner parts are purple. Which word fits landing on purple${lesson === 3 ? ", and why" : ""}?`, answer, options: lesson === 3 ? Object.values(reasons) : ["Likely", "Unlikely", "Certain", "Impossible"], correct: `${target} of 8 parts are purple, so landing on purple is ${word.toLowerCase()}.`, wrong: "Compare the purple parts with half of all eight parts.", visual: countVisual(target, 8) }, variant);
   }
   if (week === 2) {
+    // Each event has exactly one chance word; none is an even chance like a coin toss.
     const events = [
       ["The sun rises tomorrow", "Certain"],
       ["A student rolls a 6 on one die", "Unlikely"],
-      ["A shuffled card is red", "Possible"],
-      ["It rains during the next school week", "Possible"],
-      ["A coin lands heads", "Possible"],
+      ["A student rolls a number less than 6 on one die", "Likely"],
+      ["A normal die shows a 9", "Impossible"],
+      ["A bird flies past your classroom today", "Likely"],
     ] as const;
-    const [event, baseAnswer] = events[variant]!;
-    const answer = lesson === 1 ? baseAnswer : lesson === 2 ? (baseAnswer === "Certain" ? "Certain group" : "Could happen group") : `${baseAnswer}, because the event ${baseAnswer === "Certain" ? "must happen" : "can happen but is not guaranteed"}`;
-    const options = lesson === 1 ? ["Certain", "Possible", "Impossible", "Unlikely"] : lesson === 2 ? ["Certain group", "Could happen group", "Impossible group", "No chance group"] : [answer, "Certain, because I want it", "Impossible, because it may not happen", "Likely, because every event is likely"];
-    return question({ prompt: `${lesson === 2 ? "Where should this event be sorted" : lesson === 3 ? "Which classification includes a valid reason" : "Which chance word best describes this event"}: ${event}?`, answer, options, correct: `The event is ${baseAnswer.toLowerCase()}; the reason must describe what can actually happen.`, wrong: "Use real-world evidence, not what you hope will happen." }, variant);
+    const [event, word] = events[variant]!;
+    const because = { Certain: "it must happen", Likely: "it will probably happen", Unlikely: "it can happen but probably will not", Impossible: "it cannot happen" } as const;
+    const group = word === "Certain" ? "Certain group" : word === "Impossible" ? "Impossible group" : "Could happen group";
+    const answer = lesson === 1 ? word : lesson === 2 ? group : `${word}, because ${because[word]}`;
+    const options = lesson === 1 ? ["Certain", "Likely", "Unlikely", "Impossible"] : lesson === 2 ? ["Certain group", "Could happen group", "Impossible group"] : [answer, "Certain, because I want it", "Impossible, because it may not happen", `${word === "Likely" ? "Unlikely" : "Likely"}, because every event is ${word === "Likely" ? "unlikely" : "likely"}`];
+    return question({ prompt: `${lesson === 2 ? "Where should this event be sorted" : lesson === 3 ? "Which classification includes a valid reason" : "Which chance word best describes this event"}: ${event}?`, answer, options, correct: `The event is ${word.toLowerCase()}; the reason must describe what can actually happen.`, wrong: "Use real-world evidence, not what you hope will happen." }, variant);
   }
   if (week === 3) {
     const tool = variant % 2 === 0 ? "coin" : "die";

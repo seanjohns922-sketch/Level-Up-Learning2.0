@@ -133,6 +133,20 @@ if (!/chance:\s*\{[\s\S]*?hasWeeklyQuiz:\s*true/.test(registrySource)) {
   failures.push("The realm registry does not advertise Chance Hollow weekly quiz support.");
 }
 
+// Level 3 chance words must match the spinner: never exactly half, 8 of 8 is certain, 0 of 8 impossible.
+for (const task of getChanceHollowWeeklyQuizTasks(3, 1) ?? []) {
+  if (task.kind !== "chanceQuizQuestion") continue;
+  const parts = /(\d+) of 8 equal spinner parts/.exec(task.prompt);
+  if (!parts) continue;
+  const purple = Number(parts[1]);
+  const word = purple === 8 ? "Certain" : purple === 0 ? "Impossible" : purple > 4 ? "Likely" : purple < 4 ? "Unlikely" : "Even chance";
+  if (word === "Even chance" || !task.answer.startsWith(word)) failures.push(`Level 3 Week 1 marks "${task.answer}" for ${purple} of 8 purple parts.`);
+}
+// Level 3 Week 2 uses the Week 1 chance words only, so "Possible" cannot compete with "Unlikely".
+for (const task of getChanceHollowWeeklyQuizTasks(3, 2) ?? []) {
+  if (task.kind === "chanceQuizQuestion" && task.options.includes("Possible")) failures.push(`Level 3 Week 2 offers "Possible" beside other true words: ${task.prompt}`);
+}
+
 if (failures.length) {
   console.error("Chance Hollow weekly quiz audit failed:\n" + failures.map((failure) => `- ${failure}`).join("\n"));
   process.exit(1);
