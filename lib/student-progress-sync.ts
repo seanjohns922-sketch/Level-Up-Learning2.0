@@ -322,6 +322,13 @@ export async function saveStudentProgressState(
 
 }
 
+/** Lessons report timeSpentSeconds; the server's save_realm_lesson_attempt stores time_spent_seconds. */
+function withServerTimeSpent(attempt: Record<string, unknown>): Record<string, unknown> {
+  const seconds = attempt.timeSpentSeconds;
+  if (attempt.time_spent_seconds != null || typeof seconds !== "number" || !Number.isFinite(seconds)) return attempt;
+  return { ...attempt, time_spent_seconds: Math.max(0, Math.round(seconds)) };
+}
+
 export async function saveRealmLessonAttempt(
   studentId: string,
   year: string,
@@ -350,7 +357,7 @@ export async function saveRealmLessonAttempt(
       p_lesson: lessonNumber,
       p_lesson_id: lessonId,
       p_completion_key: completionKey,
-      p_attempt: attempt,
+      p_attempt: withServerTimeSpent(attempt),
       // Ignored by the server once the XP rules migration is applied (it pays LESSON_XP itself).
       p_xp: LESSON_XP,
     });
