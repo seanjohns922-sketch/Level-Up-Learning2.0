@@ -169,9 +169,12 @@ function level4(week: number, lesson: number, variant: number): QuizTask {
     const red = variant % 2 === 0 ? half : half + 1;
     const fair = red === half;
     if (lesson === 3) {
-      // Which of four spinner designs is fair? The fair design moves position with the variant.
-      const designs = [`${half} red and ${half} blue`, `${half + 1} red and ${half - 1} blue`, `${half - 1} red and ${half + 1} blue`, `${total} red and 0 blue`];
-      return question({ prompt: `You win on blue and Chanzia wins on red. Which spinner with ${total} equal parts makes the game fair?`, answer: designs[0]!, options: designs, correct: "A fair game gives both players the same number of equal parts.", wrong: "Find the design where red and blue have the same number of parts." }, variant);
+      // Which of four spinner designs is fair? The fair design moves position with the variant,
+      // and each variant has its own number of parts (4 to 12) so no question appears twice.
+      const parts = 4 + variant * 2;
+      const even = parts / 2;
+      const designs = [`${even} red and ${even} blue`, `${even + 1} red and ${even - 1} blue`, `${even - 1} red and ${even + 1} blue`, `${parts} red and 0 blue`];
+      return question({ prompt: `You win on blue and Chanzia wins on red. Which spinner with ${parts} equal parts makes the game fair?`, answer: designs[0]!, options: designs, correct: "A fair game gives both players the same number of equal parts.", wrong: "Find the design where red and blue have the same number of parts." }, variant);
     }
     const answer = lesson === 1 ? (fair ? "The game is fair" : "The game is not fair") : fair ? "No change is needed" : `Change one red part to blue`;
     const options = lesson === 1
@@ -180,9 +183,11 @@ function level4(week: number, lesson: number, variant: number): QuizTask {
     return question({ prompt: lesson === 1 ? "You win on blue and Chanzia wins on red. Is the game fair?" : "You win on blue and Chanzia wins on red. What makes the game fair?", answer, options, correct: `The spinner has ${red} red and ${total - red} blue parts.`, wrong: "Compare each player's winning parts.", visual: redBlueVisual(red, total) }, variant);
   }
   if (week === 5) {
-    // Lessons 1 and 3 never use equal counts; Lesson 2 includes two equal spinners.
-    const purple = lesson === 2 ? [4, 3, 4, 6, 2][variant]! : [2, 5, 3, 6, 7][variant]!;
-    const blue = 8 - purple;
+    // Lessons 1 and 3 never use equal counts; Lesson 2 includes two different equal spinners
+    // (4 of 8 and 3 of 6), so no spinner appears twice in one lesson.
+    const total = lesson === 2 && variant === 2 ? 6 : 8;
+    const purple = lesson === 2 ? [4, 3, 3, 6, 2][variant]! : [2, 5, 3, 6, 7][variant]!;
+    const blue = total - purple;
     const more = purple > blue ? "Purple" : "Blue";
     const answer = lesson === 1 ? `${more} has more chance` : lesson === 2 ? (purple === blue ? "They have the same chance" : "They do not have the same chance") : `Predict ${more.toLowerCase()}`;
     const options = lesson === 1
@@ -190,7 +195,7 @@ function level4(week: number, lesson: number, variant: number): QuizTask {
       : lesson === 2
         ? ["They have the same chance", "They do not have the same chance", "Purple is certain", "Blue is impossible"]
         : ["Predict purple", "Predict blue", "Predict green", "No prediction is possible"];
-    return question({ prompt: lesson === 1 ? "Which colour has more chance?" : lesson === 2 ? "Do purple and blue have the same chance?" : "Which colour is the best prediction?", answer, options, correct: `Compare ${purple} purple parts with ${blue} blue parts.`, wrong: "The colour with more equal parts has more chance.", visual: countVisual(purple, 8) }, variant);
+    return question({ prompt: lesson === 1 ? "Which colour has more chance?" : lesson === 2 ? "Do purple and blue have the same chance?" : "Which colour is the best prediction?", answer, options, correct: `Compare ${purple} purple parts with ${blue} blue parts.`, wrong: "The colour with more equal parts has more chance.", visual: countVisual(purple, total) }, variant);
   }
   const expected = 10;
   const observed = 7 + variant;
