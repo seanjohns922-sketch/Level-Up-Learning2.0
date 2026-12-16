@@ -325,3 +325,42 @@ export function getStatisticaLevel3TaskSet(lessonId: string): RealmLessonTaskSet
 }
 
 export const STATISTICA_LEVEL3_LESSON_IDS = Object.keys(LESSON_GENS);
+
+// Weekly quiz (Weeks 1-5): five questions per lesson, built by that lesson's own
+// generators, so the quiz checks exactly what was taught with real Year 3 surveys
+// and answers in varied positions. Rounds start after the lessons' own, and a
+// question whose data repeats an earlier one in any week is skipped.
+const QUIZ_FIRST_ROUND = 60;
+const QUIZ_ROUND_LIMIT = 200;
+
+function quizSignature(task: PracticeTask): string {
+  const shown = task as { kind: string; prompt: string; mode?: string; categories?: Array<{ label: string; count?: number }>; rows?: Array<{ label: string; count: number }> };
+  const data = (shown.categories ?? shown.rows ?? []).map((category) => `${category.label}:${category.count ?? ""}`);
+  return JSON.stringify([shown.kind, shown.mode ?? null, shown.prompt, data]);
+}
+
+// Built once for all five weeks so no question repeats anywhere in the quizzes.
+function buildLevel3Quizzes(): PracticeTask[][] {
+  const seen = new Set<string>();
+  return [1, 2, 3, 4, 5].map((week) =>
+    [1, 2, 3].flatMap((lesson) => {
+      const gens = LESSON_GENS[`y3-statistics-w${week}-l${lesson}`]!;
+      const tasks: PracticeTask[] = [];
+      for (let round = QUIZ_FIRST_ROUND; tasks.length < 5; round += 1) {
+        if (round > QUIZ_FIRST_ROUND + QUIZ_ROUND_LIMIT) throw new Error(`Statistica Level 3 Week ${week} Lesson ${lesson} cannot build five different quiz questions.`);
+        const task = gens[round % gens.length]!(round, (lesson - 1) * 5 + tasks.length + 1);
+        const signature = quizSignature(task);
+        if (seen.has(signature)) continue;
+        seen.add(signature);
+        tasks.push(task);
+      }
+      return tasks;
+    }),
+  );
+}
+
+let level3Quizzes: PracticeTask[][] | null = null;
+export function getStatisticaLevel3QuizTasks(week: number): PracticeTask[] {
+  level3Quizzes ??= buildLevel3Quizzes();
+  return [...level3Quizzes[week - 1]!];
+}

@@ -2,6 +2,7 @@
  * answer correctness, renderer safety, interaction variety and repeated-call
  * variation. Run: npx tsx scripts/audit-statistica-level3.ts
  */
+import { getStatisticaWeeklyQuizTasks } from "@/data/activities/statistica/weeklyQuizBank";
 import { getStatisticaLevel3TaskSet, STATISTICA_LEVEL3_LESSON_IDS } from "@/data/activities/statistica/level3";
 import { isPracticeTaskSafe } from "@/lib/task-safety";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
@@ -156,6 +157,24 @@ for (const lessonId of STATISTICA_LEVEL3_LESSON_IDS) {
     const sigs = Array.from({ length: 12 }, () => fingerprint(vs.activities[slot]!() as PracticeTask));
     check(new Set(sigs).size >= 5, `${lessonId} activity ${slot + 1}: needs >=5 variants across 12 calls`);
   });
+}
+
+// Weekly quizzes come from each lesson's own generators: real surveys, Year 3 words, no repeats.
+for (let week = 1; week <= 5; week += 1) {
+  const quiz = getStatisticaWeeklyQuizTasks(3, week) ?? [];
+  check(quiz.length === 15, `Week ${week} quiz must have 15 questions`);
+  const shown = quiz.map((task) => JSON.stringify({ ...task, target: undefined }));
+  check(new Set(shown).size === shown.length, `Week ${week} quiz repeats a question`);
+  for (const task of quiz) {
+    const text = JSON.stringify(task);
+    check(!/\b(?:class|lunch|playground|library|garden) [A-D]\b/.test(text), `Week ${week} quiz uses a placeholder category: ${text.slice(0, 120)}`);
+    check(!/modal|discrete/i.test(text), `Week ${week} quiz uses words above Year 3: ${text.slice(0, 120)}`);
+  }
+  for (let lesson = 1; lesson <= 3; lesson += 1) {
+    const taught = new Set(getStatisticaLevel3TaskSet(`y3-statistics-w${week}-l${lesson}`)!.activities.map((activity) => (activity() as PracticeTask).kind));
+    const asked = quiz.slice((lesson - 1) * 5, lesson * 5);
+    check(asked.every((task) => taught.has(task.kind)), `Week ${week} Lesson ${lesson} quiz asks a kind of question the lesson does not teach`);
+  }
 }
 
 check(STATISTICA_LEVEL3_LESSON_IDS.length === 18, `Level 3 should have 18 lessons (6 weeks), found ${STATISTICA_LEVEL3_LESSON_IDS.length}`);
