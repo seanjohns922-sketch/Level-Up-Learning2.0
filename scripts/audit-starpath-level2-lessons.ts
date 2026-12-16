@@ -15,10 +15,31 @@ import { createAboveBelowTaskSet, createNextToTaskSet } from "../data/activities
 // offers "the colour" as a wrong difference (each shape is drawn in its own colour).
 // "Which place is to the right of X?" has exactly one option on that side of X,
 // in lessons and weekly quizzes alike. A weekly quiz never asks the same
-// question twice, and the left/right and above/below lessons stay on their axis.
+// question twice, the left/right and above/below lessons stay on their axis,
+// and every planned mission can reach its checkpoint and then its goal within
+// its move limit.
 const ROUNDS = 40;
 
 type Option = { id: string; label?: string };
+type Cell = { r: number; c: number };
+
+// Fewest moves from one cell to another around the asteroids, or Infinity.
+function moves(from: Cell, to: Cell, rows: number, cols: number, blocked: readonly Cell[]): number {
+  const key = (cell: Cell) => `${cell.r}:${cell.c}`;
+  const blockedKeys = new Set(blocked.map(key));
+  const distance = new Map([[key(from), 0]]);
+  const queue = [from];
+  while (queue.length) {
+    const current = queue.shift()!;
+    if (current.r === to.r && current.c === to.c) return distance.get(key(current))!;
+    for (const next of [{ r: current.r - 1, c: current.c }, { r: current.r + 1, c: current.c }, { r: current.r, c: current.c - 1 }, { r: current.r, c: current.c + 1 }]) {
+      if (next.r < 0 || next.c < 0 || next.r >= rows || next.c >= cols || blockedKeys.has(key(next)) || distance.has(key(next))) continue;
+      distance.set(key(next), distance.get(key(current))! + 1);
+      queue.push(next);
+    }
+  }
+  return Infinity;
+}
 type Task = {
   kind: string;
   mode?: string;
@@ -28,12 +49,26 @@ type Task = {
   correctOptionId?: string;
   shapes?: Array<{ id: string; colour?: string }>;
   landmarks?: Array<{ id: string; label: string; r: number; c: number }>;
+  rows?: number;
+  cols?: number;
+  start?: Cell;
+  goal?: Cell;
+  blocked?: Cell[];
+  checkpoints?: Cell[];
+  maxSteps?: number;
 };
 
 function checkTask(task: Task, where: string) {
   const visible = [task.prompt, task.speakText, ...(task.options ?? []).map((option) => option.label)].join(" ");
   assert.doesNotMatch(visible, /trapezoid/i, `${where} must say trapezium (Australian English).`);
   assert.doesNotMatch(visible, /NaN|undefined|null/, `${where} shows a broken value.`);
+  if (task.mode === "mission" && task.start && task.goal && task.checkpoints?.[0]) {
+    const { rows = 0, cols = 0, blocked = [], maxSteps = 0 } = task;
+    const checkpoint = task.checkpoints[0];
+    const steps = moves(task.start, checkpoint, rows, cols, blocked) + moves(checkpoint, task.goal, rows, cols, blocked);
+    assert(steps <= maxSteps, `${where} "${task.prompt}" cannot reach its checkpoint and goal in ${maxSteps} moves.`);
+    assert(!blocked.some((cell) => [task.start!, checkpoint, task.goal!].some((spot) => spot.r === cell.r && spot.c === cell.c)), `${where} puts an asteroid on the rover, checkpoint or goal.`);
+  }
   if (!task.options?.length) return;
   const ids = task.options.map((option) => option.id);
   assert.equal(new Set(ids).size, ids.length, `${where} repeats an option.`);
