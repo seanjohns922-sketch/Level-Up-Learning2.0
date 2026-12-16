@@ -56,30 +56,11 @@ for (const [legendName, videoSlug] of dataraVideos) {
 assert(!fs.existsSync(path.join(root, "app", "statistica", "page.tsx")), "The retired 2D Statistica page must stay removed");
 assert(read("next.config.ts").includes('"/statistica": "/world/statistica"'), "/statistica must redirect to the 3D Statistica world");
 
-const carousel = read("components/realms/RealmCarousel.tsx");
-assert(carousel.includes('current.id === "statistica"'), "Realm carousel must identify the Statistica realm");
-assert(carousel.includes('router.push(`/world/statistica?teacher_preview=1&level=${encodeURIComponent(displayedLevel)}`)'), "Realm carousel must open Statistica preview in 3D");
-assert(carousel.includes("if (isStatisticaPreview)"), "Realm carousel must let live Statistica use the shared live realm entry path");
-
-const portalPreview = read("components/realms/RealmPortalPreview.tsx");
-assert(portalPreview.includes('statistica: "/videos/realms/statistica.mp4"'), "Statistica carousel video must be mapped");
-assert(!portalPreview.includes('realmId === "pattern-peaks" || realmId === "statistica"'), "Statistica carousel video must not be gated behind Level 3");
-
-const map = read("components/world/StatisticaMap.tsx");
-assert(map.includes("RealmDashboardShell"), "Statistica must use the shared realm dashboard shell");
-assert(map.includes('districtModeLevels: ["Year 3", "Year 4", "Year 5", "Year 6"]'), "Statistica must use Start Adventure for Level 1-2 and District World for Level 3-6");
-assert(map.includes('demo: {') && !map.includes("only: true"), "Live Statistica must not be forced into demo-only mode");
-assert(map.includes("buildRealmProgramHref"), "Statistica world must route entry through the shared realm journey contract");
-assert(map.includes('realmId: "statistics"'), "Statistica world must preserve its canonical realm scope");
-
 const programRoute = read("app/program/page.tsx");
 assert(programRoute.includes("requireSharedWeeklyProgramRealm"), "Shared weekly program must discover supported realms from the registry contract");
 assert(programRoute.includes("getCurriculumPlan(year, genreIdForRealm(realmId))"), "Shared weekly program must load curriculum through the canonical realm mapping");
 assert(programRoute.includes("getStatisticaBackground"), "Shared weekly program must use Statistica artwork");
 assert(programRoute.includes("isStatisticsRealm"), "Shared weekly program must apply the Statistica theme contract");
-for (const token of ['left: "4%"', 'top: "13%"', 'left: "calc(50% - 190px)"', 'top: "53%"', 'left: "68%"']) {
-  assert(map.includes(token), `Statistica widget coordinate missing: ${token}`);
-}
 
 const statistica3dEntry = read("components/world3d/Statistica3DEntry.tsx");
 const statistica3dWorld = read("components/world3d/StatisticaLevel3World.tsx");
@@ -118,10 +99,6 @@ for (const match of statisticaWorldState.matchAll(/id: "([a-z-]+)", label: "[^"]
   assert(statisticaValleyLayout.includes(`id: "${match[1]}"`) && statisticaValleyLayout.includes(`weeks: [${match[2]}, ${match[3]}]`), `Statistica valley must place the real district ${match[1]}`);
 }
 
-for (const forbidden of ["fetchGlobalXp", "award", "writeProgress", "writeProgramStore", "supabase.from", "Blueprint preview"]) {
-  assert(!map.includes(forbidden), `Statistica preview must not perform progress writes: ${forbidden}`);
-}
-
 const previewControls = read("components/demo/DemoModeNavigationControls.tsx");
 assert(previewControls.includes("Preview Mode"), "Shared realm preview controls must use Preview Mode language");
 assert(previewControls.includes("Exit Preview"), "Shared realm preview controls must use Exit Preview language");
@@ -141,16 +118,12 @@ assert(!lessonRoute.includes('teacher_preview !== "1"'), "Live Statistica lesson
 assert(lessonRoute.includes("StatisticaLessonShell"), "Statistica lesson route must render the shared lesson shell");
 
 const lessonAdapter = read("components/statistica/StatisticaLessonShell.tsx");
-const lessonHomeAdapter = read("components/statistica/StatisticaLessonHome.tsx");
 assert(lessonAdapter.includes('realm="statistics"'), "Statistica lesson adapter must use the shared statistics theme");
 assert(lessonAdapter.includes('realmId="statistics"'), "Statistica active lesson must pass its canonical realm into the shared runner");
 assert(lessonAdapter.includes("RealmActiveLessonShell"), "Statistica active lesson must use the shared realm heading, navigation and content frame");
 assert(lessonAdapter.includes("buildRealmProgramHref"), "Statistica lessons must return to the shared weekly-program home");
 assert(lessonAdapter.includes('realmId: "statistics", year: level, week'), "Statistica lesson back navigation must preserve its level and week context");
 assert(!lessonAdapter.includes("router.push(`/statistica?"), "Statistica active lessons must not return to the Start Adventure map");
-assert(lessonHomeAdapter.includes("buildRealmProgramHref"), "Statistica lesson introductions must return to the shared weekly-program home");
-assert(lessonHomeAdapter.includes('realmId: "statistics", year: level, week'), "Statistica lesson introductions must preserve their level and week context");
-assert(!lessonHomeAdapter.includes("router.push(`/statistica?"), "Statistica lesson introductions must not return to the Start Adventure map");
 assert(lessonAdapter.includes("getStatisticaLevel1TaskSet"), "Statistica Level 1 must use its real activity engine");
 assert(lessonAdapter.includes("startDisabled={!getTask}"), "Unimplemented Statistica levels must remain disabled");
 

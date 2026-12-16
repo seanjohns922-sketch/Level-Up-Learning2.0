@@ -481,15 +481,11 @@ export function getPatternPeaksLessonConceptIntro(
   return undefined;
 }
 
-export function getPatternPeaksWeekPurposes(yearLabel: PatternPeaksYearLabel): Record<number, string> {
+function getPatternPeaksWeekPurposes(yearLabel: PatternPeaksYearLabel): Record<number, string> {
   return Object.fromEntries(PATTERN_PEAKS_SPINES[yearLabel].map((week) => [week.week, week.purpose]));
 }
 
 export const PATTERN_PEAKS_LEVEL3_WEEK_PURPOSES = getPatternPeaksWeekPurposes("Year 3");
-
-export function getPatternPeaksSpineForYearLabel(yearLabel: string) {
-  return PATTERN_PEAKS_SPINES[yearLabel as PatternPeaksYearLabel] ?? PATTERN_PEAKS_SPINES["Year 3"];
-}
 
 export function getPatternPeaksProgramForYearLabel(yearLabel: string): WeekPlan[] | null {
   return PATTERN_PEAKS_PROGRAMS[yearLabel as PatternPeaksYearLabel] ?? null;

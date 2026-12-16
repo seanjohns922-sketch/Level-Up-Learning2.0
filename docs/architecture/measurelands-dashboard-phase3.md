@@ -1,5 +1,7 @@
 # Measurelands Dashboard Phase 3
 
+> **Retired (December 2026):** the flat 2D realm maps and the shared realm dashboard described here have been removed. Students now enter every realm through the 3D worlds (`components/world3d`). This page is kept as a historical record only.
+
 ## Canonical architecture
 
 Measurelands now renders through `RealmDashboardShell`. The Measurelands adapter contains only:

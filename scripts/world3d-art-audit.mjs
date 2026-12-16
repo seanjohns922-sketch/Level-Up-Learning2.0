@@ -6,14 +6,12 @@ const cityEnvironmentPath = new URL("../components/world3d/NumberNexusCityEnviro
 const guidedEnvironmentPath = new URL("../components/world3d/NumberNexusGuidedEnvironment.tsx", import.meta.url);
 const themesPath = new URL("../lib/number-nexus-visuals.ts", import.meta.url);
 const worldPath = new URL("../components/world3d/NumberNexusLevel3World.tsx", import.meta.url);
-const mapPath = new URL("../components/world/NumberNexusMap.tsx", import.meta.url);
-const [environment, cityEnvironment, guidedEnvironment, themes, world, map] = await Promise.all([
+const [environment, cityEnvironment, guidedEnvironment, themes, world] = await Promise.all([
   readFile(environmentPath, "utf8"),
   readFile(cityEnvironmentPath, "utf8"),
   readFile(guidedEnvironmentPath, "utf8"),
   readFile(themesPath, "utf8"),
   readFile(worldPath, "utf8"),
-  readFile(mapPath, "utf8"),
 ]);
 
 assert.match(environment, /ProductionWeekGate/, "Counting District must use one shared production gate model");
@@ -39,4 +37,3 @@ assert.match(environment, /asset=\{theme\.background\}/, "The district panorama 
 }
 assert.match(world, /__NUMBER_NEXUS_3D_METRICS__/, "The scene must expose opt-in performance telemetry");
 assert.match(world, /selectedDistrictId === "counting-district"/, "Production art must remain scoped to Counting District");
-assert.doesNotMatch(map, /CountingDistrictEnvironment|NumberNexusLevel3World/, "The normal 2D map must not import the production 3D scene");

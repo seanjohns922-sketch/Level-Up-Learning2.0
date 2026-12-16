@@ -16,11 +16,9 @@ const loadTypeScriptModule = async (source) => {
 };
 
 const access = await loadTypeScriptModule(read("lib/starpath-access.ts"));
-const carousel = read("components/realms/RealmCarousel.tsx");
 const login = read("app/login/page.tsx");
 const demoMode = read("lib/demo-mode.ts");
 const serverPage = read("app/starpath/page.tsx");
-const starpathMap = read("components/world/StarpathMap.tsx");
 const lessonPage = read("app/starpath/lesson/[level]/[week]/[lesson]/page.tsx");
 const demoRoute = read("app/api/demo-access/route.ts");
 const demoServer = read("lib/demo-session-server.ts");
@@ -50,26 +48,9 @@ assert.deepEqual(
   { allowed: false, reason: "not-demo-mode" },
 );
 
-assert.match(carousel, /const starpathDemoActive = previewMode && authorizedDemoSession/);
-assert.match(carousel, /const realms = ALL_REALMS/);
-assert.match(carousel, /Preview Realm/);
-assert.doesNotMatch(carousel, /Demo access only/);
-assert.doesNotMatch(carousel, /requestStarpathPreviewAccess/);
-assert.doesNotMatch(carousel, /\/login\?demo=1&returnTo=/);
-assert.match(carousel, /const isStarpathPreview = isStarpathRealm && starpathDemoActive/);
-assert.match(carousel, /onClick=\{isActive \? enterRealm : undefined\}/);
-assert.match(carousel, /role=\{isActive \? "button" : undefined\}/);
-assert.match(carousel, /aria-label=\{isActive \? `Enter \$\{current\.name\}` : undefined\}/);
-assert.match(carousel, /\) : current\.comingSoon \? \(/);
-assert.match(carousel, /Locked/);
-assert.match(carousel, /buildStarpathWorldHref\(\{ selectedLevel: selectedStarpathLevel \}\)/);
-assert.match(carousel, /restoreStudentStateFromServer\(identity\.studentId, availability\.progressRealmId\)/);
 assert.match(demoMode, /localStorage\.getItem\(ACTIVE_STUDENT_KEY\)\?\.trim\(\) === DEMO_PREVIEW_SCOPE/);
 assert.match(login, /deactivateDemoPreviewMode\(\)/);
 assert.doesNotMatch(serverPage, /getServerStarpathAccess/);
-assert.match(starpathMap, /RealmDashboardShell/);
-assert.doesNotMatch(starpathMap, /only: true/);
-assert.match(starpathMap, /storageRealmId: "space"/);
 assert.doesNotMatch(lessonPage, /getServerStarpathAccess/);
 assert.match(lessonPage, /realmId !== STARPATH_REALM_ID/);
 assert.match(login, /new URLSearchParams\(window\.location\.search\)\.get\("demo"\) === "1"/);

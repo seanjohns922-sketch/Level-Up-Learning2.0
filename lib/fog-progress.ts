@@ -23,7 +23,7 @@ export type FogProgress = {
   fraction: number;
 };
 
-export function computeFogProgress(
+function computeFogProgress(
   year: string | null | undefined,
   unlockedLegends: string[] | null | undefined
 ): FogProgress {

@@ -85,15 +85,10 @@ assert(read("data/programs/genres.ts").includes('if (realmId === "chance") retur
 assert(read("components/school/SchoolAnalyticsDashboard.tsx").includes('chance: "Chance Hollow"'));
 assert(read("app/api/school/[schoolId]/analytics/export/route.ts").includes('["probability", "Probability", "chance"]'));
 
-const entry = read("components/chance-hollow/ChanceHollowEntry.tsx");
-assert(entry.includes('restoreStudentStateFromServer(identity.studentId, "chance")'));
-assert(entry.includes('realmId: "chance"'));
-assert(entry.includes("RealmDashboardLoading"));
 const lessonRoute = read("app/chance-hollow/lesson/[level]/[week]/[lesson]/page.tsx");
 const quizRoute = read("app/chance-hollow/quiz/[level]/[week]/page.tsx");
 assert(lessonRoute.includes("CanonicalRealmActivityGate") && lessonRoute.includes('activity="lesson"'));
 assert(quizRoute.includes("CanonicalRealmActivityGate") && quizRoute.includes('activity="quiz"'));
-assert(!read("components/world/ChanceHollowMap.tsx").includes("only: true"));
 
 const latestReleaseMigration = read("supabase/migrations/20260910170000_release_chance_hollow_live_realm.sql");
 assert(latestReleaseMigration.includes("when 'chance' then 'Year 3'"));

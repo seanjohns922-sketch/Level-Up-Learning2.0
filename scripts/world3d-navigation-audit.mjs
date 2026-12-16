@@ -15,7 +15,6 @@ const worldNavigation = read("lib/world3d/world-navigation-context.ts");
 const learningReturn = read("lib/world3d/return-context.ts");
 const numberEntry = read("components/world3d/NumberNexus3DEntry.tsx");
 const levelConfig = read("lib/number-nexus-visuals.ts");
-const levelBrowser = read("components/realms/dashboard/RealmDashboardShell.tsx");
 
 check(central.includes('<WorldHUD context="central"'), "Central World is not using the shared HUD");
 check(tower.includes("<WorldHUD") && tower.includes('context="tower"'), "Tower is not using the shared HUD");
@@ -39,6 +38,5 @@ check(worldNavigation.includes("my-home-exit-spawn") && worldNavigation.includes
 check(!worldNavigation.includes("lul:number-nexus:return-context") && learningReturn.includes("sessionStorage"), "Home and learning return contexts must remain isolated");
 check(numberEntry.includes("restoreStudentStateFromServer") && numberEntry.includes("setResolvedLevel(restored.progress.year)"), "Number Nexus must auto-resolve canonical student level");
 check(levelConfig.includes('experienceMode: "guided-adventure"') && levelConfig.includes('experienceMode: "district-exploration"'), "Ground-Level 2 and Level 3-6 presentation modes are incomplete");
-check(levelBrowser.includes("isLevelUnlocked") && levelBrowser.includes("enterReviewMode") && levelBrowser.includes("buildRealmLevelHref"), "2D historical level browser safety contract is missing");
 
 console.log("World-first 3D navigation audit passed.");

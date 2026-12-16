@@ -38,10 +38,6 @@ export function getRealmAvailability(realmId: string): RealmAvailability | null 
   return ENABLED_REALMS[realmId] ?? null;
 }
 
-export function isRealmEnabled(realmId: string) {
-  return getRealmAvailability(realmId)?.enabled === true;
-}
-
 export function resolveRealmEntryRoute(args: {
   realmId: ProgressRealmScope;
   progress: StudentProgress | null | undefined;

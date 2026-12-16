@@ -12,9 +12,6 @@ const backfill = read("supabase/migrations/20260718111500_backfill_existing_glob
 const hardening = read("supabase/migrations/20260718113000_harden_global_xp_foundation.sql");
 const economy = read("lib/economy.ts");
 const progressSync = read("lib/student-progress-sync.ts");
-const numberMap = read("components/world/NumberNexusMap.tsx");
-const measurelandsMap = read("components/world/MeasurelandsMap.tsx");
-const realmDashboard = read("components/realms/dashboard/RealmDashboardShell.tsx");
 const walletDefinition = foundation.slice(
   foundation.indexOf("create table if not exists public.student_economy_wallets"),
   foundation.indexOf("create table if not exists public.student_economy_transactions"),
@@ -43,12 +40,6 @@ check(
   "Client XP reads use only the authoritative wallet",
   economy.includes('supabase.rpc("get_student_global_xp_secure"') &&
     !economy.includes('supabase.rpc("get_student_activity_daily_secure"'),
-);
-check(
-  "All live realm maps consume the same global XP reader",
-  numberMap.includes("fetchGlobalXp(studentId)") &&
-    measurelandsMap.includes("RealmDashboardShell") &&
-    realmDashboard.includes("fetchGlobalXp(studentId)"),
 );
 check(
   "Lesson and quiz awards use immutable completion receipt keys",

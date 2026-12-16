@@ -11,15 +11,6 @@ const KEY = "lul:review_mode_v1";
 
 export type ReviewState = { realmId: string; year: string };
 
-export function enterReviewMode(realmId: string, year: string) {
-  if (typeof window === "undefined") return;
-  try {
-    window.sessionStorage.setItem(KEY, JSON.stringify({ realmId, year }));
-  } catch {
-    /* ignore */
-  }
-}
-
 export function exitReviewMode() {
   if (typeof window === "undefined") return;
   try {

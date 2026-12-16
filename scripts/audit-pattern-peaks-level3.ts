@@ -654,10 +654,6 @@ assert(demoPanel.includes("? levelNumber >= 3"), "Demo Review does not expose th
 assert(demoPanel.includes("/pattern-peaks/lesson/"), "Demo Review does not expose Pattern Peaks lessons.");
 assert(demoPanel.includes('"/legends/pattern-peaks"'), "Demo Review does not expose all Patternox videos.");
 
-const programPreview = fs.readFileSync(path.join(root, "components/pattern-peaks/PatternPeaksProgramPreview.tsx"), "utf8");
-assert(programPreview.includes("/pattern-peaks/lesson/"), "Pattern Peaks week cards do not link to implemented lessons.");
-assert(programPreview.includes("PATTERNOX_VIDEOS"), "Patternox cards do not expose their showcase videos.");
-
 const patternoxLegends = getAllLegends("pattern-peaks");
 assert.equal(patternoxLegends.length, 4, "Pattern Peaks must expose four Level 3-6 Patternox cards.");
 assert.deepEqual(
@@ -702,16 +698,4 @@ const towerEntry = fs.readFileSync(path.join(root, "lib/world3d/tower-realm-entr
 assert(!towerEntry.includes('level=Year%206'), "Pattern Peaks tower entry must not bypass canonical placement with a fixed preview level.");
 assert(towerEntry.includes("resolveRealmEntryRoute"), "Pattern Peaks tower entry must use the canonical placement resolver.");
 
-const patternMap = fs.readFileSync(path.join(root, "components/world/PatternPeaksMap.tsx"), "utf8");
-assert.equal((patternMap.match(/left: "4%"/g) ?? []).length, 2, "The two left Pattern Peaks districts must align.");
-assert.equal((patternMap.match(/left: "67%"/g) ?? []).length, 2, "The two right Pattern Peaks districts must align.");
-assert.equal((patternMap.match(/top: "18%"/g) ?? []).length, 2, "The top Pattern Peaks districts must align.");
-assert.equal((patternMap.match(/top: "57%"/g) ?? []).length, 2, "The lower Pattern Peaks districts must align.");
-assert(patternMap.includes("districtMinHeight: 124"), "Pattern Peaks district cards need a shared minimum height.");
-
-const patternEntry = fs.readFileSync(path.join(root, "components/pattern-peaks/PatternPeaksEntry.tsx"), "utf8");
-assert(patternEntry.includes('restoreStudentStateFromServer(identity.studentId, "pattern")'), "Pattern Peaks does not restore canonical progress before rendering.");
-assert(patternEntry.includes('realmId: "pattern"'), "Pattern Peaks does not resolve canonical entry placement.");
-assert(!patternMap.includes("only: true"), "Live Pattern Peaks must not force every student into Demo Mode.");
-
-console.log("Pattern Peaks curriculum audit passed: Years 3-6, 32 weeks, 96 lessons, 288 rotations, ACARA ownership, canonical live entry, Demo Review, and assets verified.");
+console.log("Pattern Peaks curriculum audit passed: Years 3-6, 32 weeks, 96 lessons, 288 rotations, ACARA ownership, canonical tower entry, Demo Review, and assets verified.");

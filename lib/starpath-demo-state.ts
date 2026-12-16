@@ -2,7 +2,6 @@
 
 import type { RealmLevelId } from "@/lib/realms/realm-dashboard-config";
 
-export const STARPATH_DEMO_SELECTED_LEVEL_KEY = "levelup:demo:space:selected-level";
 const STARPATH_DEMO_JOURNEY_KEY = "levelup:demo:space:journey-v1";
 
 export type StarpathDemoJourney = {
@@ -44,9 +43,4 @@ export function writeStarpathDemoJourney(level: RealmLevelId, journey: StarpathD
     },
   };
   window.localStorage.setItem(STARPATH_DEMO_JOURNEY_KEY, JSON.stringify(next));
-}
-
-export function writeStarpathDemoSelectedLevel(level: RealmLevelId) {
-  if (typeof window === "undefined") return;
-  window.localStorage.setItem(STARPATH_DEMO_SELECTED_LEVEL_KEY, level);
 }

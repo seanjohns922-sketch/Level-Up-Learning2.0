@@ -24,7 +24,6 @@ const cardSource = read("components/assessment/AssessmentQuestionCard.tsx");
 const shellSource = read("components/assessment/AssessmentShell.tsx");
 const questionCardSource = read("components/assessment/AssessmentQuestionCard.tsx");
 const globalStyles = read("app/globals.css");
-const dashboardSource = read("components/world/ChanceHollowMap.tsx");
 const taskRendererSource = read("components/TaskRenderer.tsx");
 const compareToolsSource = read("components/chance-hollow/ChanceCompareToolsCard.tsx");
 const chanceVisualSource = read("components/chance-hollow/ChanceVisual.tsx");
@@ -166,8 +165,6 @@ for (const file of voiceControlledTaskSources) {
   assert(source.includes("OptionReadAloudButton"), `${file} must expose answer voice-over controls.`);
   assert(source.includes("ReadAloudBtn"), `${file} must expose prompt voice-over controls.`);
 }
-assert(dashboardSource.includes("buildPretestHref"));
-assert(dashboardSource.includes("buildPosttestHref"));
 
 for (const asset of ["chanzia-roller-cutout.png", "chanzia-master-cutout.png"]) {
   assert(fs.existsSync(path.join(root, "public/images", asset)), `Missing Chance Hollow assessment asset ${asset}`);

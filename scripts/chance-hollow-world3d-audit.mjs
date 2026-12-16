@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFile, stat } from "node:fs/promises";
 
 const read = (path) => readFile(new URL(`../${path}`, import.meta.url), "utf8");
-const [environment, world, entry, state, route, access, towerEntry, towerConfig, towerChamber, carousel] = await Promise.all([
+const [environment, world, entry, state, route, access, towerEntry, towerConfig, towerChamber] = await Promise.all([
   read("components/world3d/ChanceHollowEnvironment.tsx"),
   read("components/world3d/ChanceHollowLevel3World.tsx"),
   read("components/world3d/ChanceHollow3DEntry.tsx"),
@@ -12,7 +12,6 @@ const [environment, world, entry, state, route, access, towerEntry, towerConfig,
   read("lib/world3d/tower-realm-entry.ts"),
   read("lib/world3d/tower-realm-chamber-config.ts"),
   read("components/world3d/TowerRealmChamber.tsx"),
-  read("components/realms/RealmCarousel.tsx"),
 ]);
 
 assert.match(environment, /chancehollow-home-y3\.jpeg/, "Level 3 must retain its canonical forward artwork");
@@ -41,7 +40,6 @@ assert.match(towerEntry, /\/world\/chance-hollow\?level=\$\{encodeURIComponent\(
 assert.doesNotMatch(towerEntry, /previewRouteForStagedRealm/, "Live Chance Hollow must not retain its staged-preview bypass");
 assert.match(towerConfig, /realmId: "chance"[\s\S]*posterAsset: "\/images\/chancehollow-home-y3\.jpeg"/, "The Chance Hollow tower portal must use real realm artwork");
 assert.match(towerChamber, /if \(!isLiveRealmId\(realmId\)\) return "COMING SOON"/, "Tower progress labels must follow the live realm registry");
-assert.match(carousel, /displayedLevel === "Year 3" \|\| displayedLevel === "Year 4" \|\| displayedLevel === "Year 5" \|\| displayedLevel === "Year 6"/, "Realm preview must open Levels 3 through 6 in 3D");
 
 for (const asset of [
   "public/images/chancehollow-home-y3.jpeg",

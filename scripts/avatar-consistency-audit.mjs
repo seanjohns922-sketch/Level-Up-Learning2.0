@@ -17,8 +17,6 @@ function rejectPattern(relativePath, pattern, message) {
 }
 
 for (const relativePath of [
-  "components/realms/dashboard/RealmDashboardShell.tsx",
-  "components/world/NumberNexusMap.tsx",
   "app/program/page.tsx",
   "app/home-base/page.tsx",
 ]) {
@@ -53,11 +51,6 @@ requirePattern(
   "lib/avatar-appearance.ts",
   /AVATAR_APPEARANCE_EVENT[\s\S]+addEventListener\(AVATAR_APPEARANCE_EVENT/,
   "wardrobe changes must update mounted avatar renderers immediately",
-);
-rejectPattern(
-  "components/world/NumberNexusMap.tsx",
-  /function PlayerCharacter\(\{ gender|readGenderFromStorage/,
-  "legacy page-specific Number Nexus character renderer remains",
 );
 requirePattern(
   "app/wardrobe/page.tsx",

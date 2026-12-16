@@ -47,10 +47,6 @@ for (const year of ["Year 4", "Year 5", "Year 6"]) {
 const sharedProgram = read("app/program/page.tsx");
 assert(sharedProgram.includes("previewMode = teacherPreview || demoPreviewMode"));
 assert(!sharedProgram.includes("previewMode = isPatternRealm ||"));
-const entry = read("components/pattern-peaks/PatternPeaksEntry.tsx");
-assert(entry.includes('restoreStudentStateFromServer(identity.studentId, "pattern")'));
-assert(entry.includes('realmId: "pattern"'));
-assert(!read("components/world/PatternPeaksMap.tsx").includes("only: true"));
 const resultsPage = read("app/results/page.tsx");
 assert(resultsPage.includes('realmId === "pattern" ? "pattern"'), "Assessment results must retain Pattern Peaks as the canonical realm.");
 assert(resultsPage.includes('if (realmId === "pattern") return "/pattern-peaks"'), "Assessment results must return students to Pattern Peaks.");

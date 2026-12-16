@@ -17,8 +17,6 @@ const avatarAppearance = read("lib/avatar-appearance.ts");
 const rankConfig = read("data/explorer-ranks.ts");
 const economy = read("lib/economy.ts");
 const identity = read("lib/studentIdentity.ts");
-const numberMap = read("components/world/NumberNexusMap.tsx");
-const realmDashboardShell = read("components/realms/dashboard/RealmDashboardShell.tsx");
 
 const results = [];
 const check = (label, ok) => results.push({ label, ok });
@@ -51,11 +49,6 @@ check(
     avatarAppearance.includes("`lul:${scope}:avatar_appearance_v2`") &&
     avatarAppearance.includes("DEMO_PREVIEW_SCOPE") &&
     !avatar.includes("localStorage"),
-);
-check(
-  "Direct realm dashboard entry establishes the current realm",
-  numberMap.includes('setLastRealm("number-nexus")') &&
-    realmDashboardShell.includes("setLastRealm(config.slug)"),
 );
 check(
   "Logout clears My Home browser caches before identity",

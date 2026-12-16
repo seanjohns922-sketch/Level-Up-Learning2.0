@@ -25,20 +25,12 @@ for (const program of programs) {
   assert.equal(program.weeks[7]?.quiz, null, "Week 8 must lead to the post-test instead of a weekly quiz");
 }
 
-const dashboard = read("components/world/StarpathMap.tsx");
 const programPage = read("app/program/page.tsx");
 const lessonPage = read("app/starpath/lesson/[level]/[week]/[lesson]/page.tsx");
 const quizPage = read("app/starpath/quiz/[level]/[week]/page.tsx");
 const lessonPlaceholder = read("components/starpath/StarpathDevelopmentLesson.tsx");
 const quizPlaceholder = read("components/starpath/StarpathDevelopmentQuiz.tsx");
 
-assert.match(dashboard, /buildRealmProgramHref/, "Dashboard must use the shared canonical week route");
-assert.match(
-  dashboard,
-  /buildProgramHref:[\s\S]*buildRealmProgramHref\(\{ realmId: "space", year: level, week, preview: true \}\)/,
-  "Dashboard must enter the canonical Starpath week page first",
-);
-assert.doesNotMatch(dashboard, /buildStarpathLessonHref/, "Dashboard must not bypass the week page");
 assert.match(
   programPage,
   /requireSharedWeeklyProgramRealm\(sp\.get\("realm_id"\) \?\? "number"\)/,

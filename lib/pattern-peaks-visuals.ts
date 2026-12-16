@@ -1,4 +1,3 @@
-import { getLegendArtwork } from "@/data/legend-artwork";
 import type { RealmLevelId } from "@/lib/realms/realm-dashboard-config";
 
 const BACKGROUNDS: Partial<Record<RealmLevelId, string>> = {
@@ -10,9 +9,4 @@ const BACKGROUNDS: Partial<Record<RealmLevelId, string>> = {
 
 export function getPatternPeaksBackground(level: RealmLevelId) {
   return BACKGROUNDS[level] ?? BACKGROUNDS["Year 3"]!;
-}
-
-export function getPatternoxCard(level: RealmLevelId, side: "front" | "back" = "front") {
-  const images = getLegendArtwork("pattern-peaks", level);
-  return side === "front" ? images.cardFront : images.cardBack;
 }

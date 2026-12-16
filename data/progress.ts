@@ -66,7 +66,7 @@ function getActiveStudentScope() {
   return isDemo ? "demo" : "anon";
 }
 
-export function getScopedProgressKey(
+function getScopedProgressKey(
   scope = getActiveStudentScope(),
   realmId: ProgressRealmScope = getActiveRealmScope()
 ) {

@@ -154,12 +154,6 @@ assert(
   "Student progress keys must use the canonical realm registry.",
 );
 
-const dashboardShell = read("components/realms/dashboard/RealmDashboardShell.tsx");
-assert(
-  dashboardShell.includes("isLiveRealmId(config.storageRealmId)"),
-  "Realm dashboards must restore progress for every registry-live realm.",
-);
-
 const liveClassPanel = read("components/teacher/LiveClassPanel.tsx");
 assert(
   liveClassPanel.includes("getRealmActivityCode(normalized)"),
@@ -191,15 +185,12 @@ for (const requiredGuard of [
 const statisticaLessonRoute = read("app/statistica/lesson/[level]/[week]/[lesson]/page.tsx");
 const statisticaQuizRoute = read("app/statistica/quiz/[level]/[week]/page.tsx");
 const statisticaLessonShell = read("components/statistica/StatisticaLessonShell.tsx");
-const statisticaEntry = read("components/statistica/StatisticaEntry.tsx");
 const patternLessonRoute = read("app/pattern-peaks/lesson/[level]/[week]/[lesson]/page.tsx");
 const patternQuizRoute = read("app/pattern-peaks/quiz/[level]/[week]/page.tsx");
 const patternLessonShell = read("components/pattern-peaks/PatternPeaksLessonShell.tsx");
-const patternEntry = read("components/pattern-peaks/PatternPeaksEntry.tsx");
 const chanceLessonRoute = read("app/chance-hollow/lesson/[level]/[week]/[lesson]/page.tsx");
 const chanceQuizRoute = read("app/chance-hollow/quiz/[level]/[week]/page.tsx");
 const chanceLessonShell = read("components/chance-hollow/ChanceHollowLessonShell.tsx");
-const chanceEntry = read("components/chance-hollow/ChanceHollowEntry.tsx");
 assert(
   statisticaLessonRoute.includes("CanonicalRealmActivityGate") && statisticaLessonRoute.includes('activity="lesson"'),
   "Statistica lesson routes must enforce canonical week and lesson order.",
@@ -213,12 +204,6 @@ assert(
   "Statistica lesson completion must save to canonical statistics progress.",
 );
 assert(
-  statisticaEntry.includes('restoreStudentStateFromServer(identity.studentId, "statistics")') &&
-    statisticaEntry.includes("restored.progress") &&
-    statisticaEntry.includes("RealmDashboardLoading"),
-  "Statistica must restore its canonical level before rendering the world.",
-);
-assert(
   statisticaLessonShell.includes("completionKeyRef.current") &&
     statisticaLessonShell.includes("exitRequestedRef.current"),
   "Statistica completion retries must be idempotent and wait for persistence before exit.",
@@ -227,11 +212,9 @@ assert(patternLessonRoute.includes("CanonicalRealmActivityGate") && patternLesso
 assert(patternQuizRoute.includes("CanonicalRealmActivityGate") && patternQuizRoute.includes('activity="quiz"'), "Pattern Peaks quizzes must require three lessons.");
 assert(patternLessonShell.includes("saveRealmLessonAttempt(") && patternLessonShell.includes('"pattern"'), "Pattern Peaks lessons must save canonical progress.");
 assert(patternLessonShell.includes("completionKeyRef.current") && patternLessonShell.includes("exitRequestedRef.current"), "Pattern Peaks completion must be idempotent.");
-assert(patternEntry.includes('restoreStudentStateFromServer(identity.studentId, "pattern")') && patternEntry.includes("RealmDashboardLoading"), "Pattern Peaks must restore canonical progress before rendering.");
 assert(chanceLessonRoute.includes("CanonicalRealmActivityGate") && chanceLessonRoute.includes('activity="lesson"'), "Chance Hollow lessons must enforce canonical order.");
 assert(chanceQuizRoute.includes("CanonicalRealmActivityGate") && chanceQuizRoute.includes('activity="quiz"'), "Chance Hollow quizzes must require three lessons.");
 assert(chanceLessonShell.includes("saveRealmLessonAttempt(") && chanceLessonShell.includes('"chance"'), "Chance Hollow lessons must save canonical progress.");
-assert(chanceEntry.includes('restoreStudentStateFromServer(identity.studentId, "chance")') && chanceEntry.includes("RealmDashboardLoading"), "Chance Hollow must restore canonical progress before rendering.");
 const starpathLessonRoute = read("app/starpath/lesson/[level]/[week]/[lesson]/page.tsx");
 const starpathQuizRoute = read("app/starpath/quiz/[level]/[week]/page.tsx");
 assert(
@@ -276,12 +259,6 @@ assert.deepEqual(
   [1, 2, 3, 4, 5, 6],
   "All Statistica weeks may open only when the server explicitly assigns an open-practice plan.",
 );
-
-const carousel = read("components/realms/RealmCarousel.tsx");
-for (const realm of liveRealms) {
-  assert(carousel.includes(`id: "${realm.portalId}"`), `${realm.name} is missing from the realm carousel.`);
-}
-assert(carousel.includes("isLiveRealmId(focusedRealmId)"), "Realm carousel progress scope must come from the registry.");
 
 // Parent realm presentation (name, light-surface palette, artwork) now lives in
 // lib/parent-insights.ts and ParentPortal renders it, so the parent surface is
