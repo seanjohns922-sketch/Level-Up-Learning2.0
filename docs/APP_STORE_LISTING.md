@@ -174,16 +174,21 @@ Required: 13-inch iPad (2064 × 2752 portrait or 2752 × 2064 landscape). Apple 
 iPads. Up to 10; the first 3 matter most. Use landscape. Show current models only, no retired village
 homes or Realmies, and no demo or preview labels.
 
-First draft captured 16 Dec at 2752 × 2064 from the real app in demo mode (see the review folder Sean was
-given). Captions and frames are still to design; then reshoot from the real hub where marked.
+Final set 16 Dec: real screens from the demo student Sam on the live site, captioned in style A
+(Carbon #121314, white Montserrat caps with the key words in lime #83E300, the real lime-Q logo top
+left, Barlow line underneath, screenshot in a rounded frame). Sean picked A over kids violet.
+Files: ~/Downloads/RELIQ App Store screenshots (captioned, 16 Dec)/ (raw shots in "(final, 16 Dec)").
 
-1. Number Nexus world with realm quests: "Explore six maths realms"
-2. A lesson's worked example with read-aloud: "Lessons at your level"
-3. Your town with smart streets: "Build your own town" (reshoot in the real hub; the draft is the preview page)
-4. Measurelands or Starpath world: "Unlock quests by learning"
-5. A play place (mini golf): "Play what you unlock" (reshoot in the real hub)
-6. Gem collection: "Earn gems for real effort"
-7. RELIQS collection: "Collect every RELIQ"
-8. Parent dashboard: "Parents see the progress"
+1. Tower of Knowledge, inside: "Step into the Tower of Knowledge" · Every realm starts here
+2. Number Nexus with realm quests: "Explore six maths realms" · Prep to Year 8, built on the Australian Curriculum
+3. Lesson worked example: "Lessons at your level" · Worked examples, with read-aloud on every step
+4. Sam's town with smart streets: "Build your own town" · Everything you earn by learning goes into your world
+5. Hub with daily quests: "Daily quests reward learning" · Finish lessons to earn XP, gems and streaks
+6. Mini Golf: "Play what you unlock" · Mini golf, a water park, a roller coaster and more
+7. Gem Vault: "Earn gems for real effort" · Over 50 gems to discover
+8. RELIQS: "Collect every RELIQ" · 42 collectable cards across the realms
+9. Parent dashboard: "Parents see the progress" · A clear weekly picture for every child
+
+Re-check the numbers (52 gems, 42 RELIQS) and that each screen still looks the same before submitting.
 
 An App Preview video (15–30 s) is optional but worth it later; the intro film footage could be cut down.
