@@ -10388,12 +10388,9 @@ function SessionPage({
               ) : null}
             </div>
 
-            <div
-              className="quiz-navigation sticky z-20 mb-4 flex items-center justify-between gap-3"
-              style={{
-                bottom: "max(5rem, calc(env(safe-area-inset-bottom) + 4rem))",
-              }}
-            >
+            {/* In the page flow, not sticky: a sticky bar floated over the choices of a tall question.
+                The bottom margin keeps Back clear of the corner badges when scrolled to the end. */}
+            <div className="quiz-navigation mb-7 flex items-center justify-between gap-3">
               <button
                 onClick={() => setQuizIndex((i) => Math.max(0, i - 1))}
                 disabled={quizIndex === 0}
