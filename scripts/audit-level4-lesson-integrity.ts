@@ -1,13 +1,15 @@
 import assert from "node:assert/strict";
 import { getY4MeasurelandsLessonQuizContribution, resetY4MeasurelandsLessonSessionState, resolveY4MeasurelandsLessonTask } from "@/data/activities/year4Measurelands/registry";
 import { getPatternPeaksWeeklyQuizTasks } from "@/data/activities/patternPeaks/weeklyQuizBank";
+import { getStatisticaWeeklyQuizTasks } from "@/data/activities/statistica/weeklyQuizBank";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
 
 // Level 4 lesson and weekly-quiz integrity, many draws each. Guards faults found in the
 // December 2026 Level 4 audit: a "which reading is correct?" claim that equals the true
 // reading (feedback then read "it's 250 mL, not 250 mL"), weekly quizzes that repeat
 // a question, Pattern Peaks quiz answers that climbed by exactly one each question, and a
-// worked card that showed the asked fact with its answer.
+// worked card that showed the asked fact with its answer; Statistica quizzes whose every
+// variation question was answered "Group B has more variation".
 const RUNS = 200;
 
 const shown = (task: PracticeTask) => {
@@ -57,4 +59,16 @@ for (let week = 1; week <= 7; week += 1) {
   }
 }
 
-console.log(`PASS: Level 4 lesson integrity — ${RUNS} runs: jug claims are misreadings; Measurement weekly quizzes never repeat a question; Pattern Peaks quizzes have 15 distinct questions with no worked answer shown.`);
+// Statistica weekly quizzes: fifteen different questions, and choice answers that vary.
+for (let week = 1; week <= 5; week += 1) {
+  const quiz = getStatisticaWeeklyQuizTasks(4, week)!;
+  assert.equal(new Set(quiz.map((task) => JSON.stringify({ ...task, target: 0 }))).size, 15, `Statistica Level 4 Week ${week} quiz repeats a question`);
+  const chosen = quiz.flatMap((task) => {
+    const options = "options" in task && Array.isArray(task.options) ? (task.options as Array<{ id: string; label: string }>) : [];
+    const correct = "correctOptionIds" in task ? task.correctOptionIds?.[0] : undefined;
+    return options.filter((option) => option.id === correct).map((option) => option.label);
+  });
+  assert(new Set(chosen).size > chosen.length / 2, `Statistica Level 4 Week ${week} quiz answers repeat: ${chosen.join(" | ")}`);
+}
+
+console.log(`PASS: Level 4 lesson integrity — ${RUNS} runs: jug claims are misreadings; Measurement weekly quizzes never repeat a question; Pattern Peaks and Statistica quizzes have 15 distinct questions with varied answers.`);

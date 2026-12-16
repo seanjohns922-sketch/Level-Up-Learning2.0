@@ -548,3 +548,22 @@ export function getStatisticaLevel4TaskSet(lessonId: string): RealmLessonTaskSet
 }
 
 export const STATISTICA_LEVEL4_LESSON_IDS = Object.keys(LESSON_GENS);
+
+// Weekly quiz: each lesson's five questions come from that lesson's own generators, on
+// rounds past the lesson's opening rounds. Data sets cycle every few rounds, so a round
+// that would repeat an earlier question in the same quiz moves on to the next round.
+export function buildStatisticaLevel4WeeklyQuiz(week: number): PracticeTask[] {
+  if (!Number.isInteger(week) || week < 1 || week > 5) throw new Error(`[StatisticaLevel4Quiz] No weekly quiz for Week ${week}.`);
+  const seen = new Set<string>();
+  return [1, 2, 3].flatMap((lesson) => {
+    const gens = LESSON_GENS[`y4-statistics-w${week}-l${lesson}`]!;
+    return Array.from({ length: 5 }, (_, variant) => {
+      const target = (lesson - 1) * 5 + variant + 1;
+      let round = 40 + week * 11 + lesson * 5 + variant;
+      let task = gens[variant % 3]!(round, target);
+      while (seen.has(JSON.stringify({ ...task, target: 0 }))) task = gens[variant % 3]!(round += 13, target);
+      seen.add(JSON.stringify({ ...task, target: 0 }));
+      return task;
+    });
+  });
+}

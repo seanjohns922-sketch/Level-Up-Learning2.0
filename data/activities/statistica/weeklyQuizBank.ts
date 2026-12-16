@@ -3,6 +3,7 @@ import { STATISTICA_PROGRAMS } from "@/data/programs/statistica";
 import { buildStatisticaLevel1WeeklyQuiz } from "@/data/activities/statistica/level1";
 import { getStatisticaLevel2QuizTasks } from "@/data/activities/statistica/level2";
 import { getStatisticaLevel3QuizTasks } from "@/data/activities/statistica/level3";
+import { buildStatisticaLevel4WeeklyQuiz } from "@/data/activities/statistica/level4";
 
 export type StatisticaQuizLevel = 1 | 2 | 3 | 4 | 5 | 6;
 
@@ -24,70 +25,14 @@ function options(values: readonly string[]) {
   return values.map((label, index) => ({ id: String(index), label }));
 }
 
-function categories(variant: number, step = 1) {
-  const base = [3, 5, 2, 4].map((value, index) => (value + ((variant + index) % 3)) * step);
+function categories(variant: number) {
+  const base = [3, 5, 2, 4].map((value, index) => value + ((variant + index) % 3));
   return ["A", "B", "C", "D"].map((label, index) => ({
     id: label.toLowerCase(),
     label: `${CONTEXTS[variant % CONTEXTS.length].split(" ")[0]} ${label}`,
     color: COLOURS[index]!,
     count: base[index]!,
   }));
-}
-
-function yearFourTask(week: number, lesson: number, variant: number): PracticeTask {
-  const context = CONTEXTS[variant];
-  const step = week <= 2 ? 2 : 5;
-  const rows = categories(variant, step);
-  const largest = [...rows].sort((a, b) => b.count - a.count)[0]!;
-  const title = STATISTICA_PROGRAMS[4][week - 1]!.lessons[lesson - 1]!.title;
-  if (week <= 2) {
-    const mode = lesson === 2 ? "build" : lesson === 3 ? "compare" : "read";
-    return {
-      kind: "statisticaPictograph",
-      mode,
-      prompt: `${title}: ${mode === "build" ? "build the pictograph from the frequencies" : `use the key to find the frequency for ${largest.label}`}, ${context} data.`,
-      speakText: `One symbol represents ${step} responses. Use the key before answering.`,
-      target: largest.count,
-      keyUnits: step,
-      unitNoun: "responses",
-      symbolLabel: "star",
-      categories: rows,
-      options: lesson === 2 ? undefined : options([String(largest.count - step), String(largest.count), String(largest.count + step)]),
-      correctOptionIds: lesson === 2 ? undefined : ["1"],
-      feedback: feedback("You applied the many-to-one key.", `Count symbols and multiply by ${step}.`),
-    };
-  }
-  if (week === 3) {
-    return {
-      kind: "statisticaGraph",
-      mode: lesson === 2 ? "build" : "read",
-      prompt: `${title}: analyse the scaled column graph for ${context}.`,
-      speakText: `The vertical scale counts in fives.`,
-      target: largest.count,
-      display: "columns",
-      categories: rows,
-      buildStep: lesson === 2 ? step : undefined,
-      options: lesson === 2 ? undefined : options([String(largest.count - step), String(largest.count), String(largest.count + step)]),
-      correctOptionIds: lesson === 2 ? undefined : ["1"],
-      feedback: feedback("You interpreted the scale accurately.", "Read the axis interval before comparing column heights."),
-    };
-  }
-  const second = rows.map((row, index) => ({ ...row, count: row.count + (index % 2 === 0 ? step * 2 : -step) }));
-  return {
-    kind: "statisticaShape",
-    mode: week === 5 ? "variation" : "compare",
-    prompt: `${title}: compare the shape and variation of ${context}.`,
-    speakText: `Look across the whole distribution, not only the tallest column.`,
-    target: 1,
-    display: "columns",
-    categories: rows,
-    categoriesB: second,
-    setLabelA: "Group A",
-    setLabelB: "Group B",
-    options: options(["Group B has more variation.", "The groups are identical.", "Only the colours differ."]),
-    correctOptionIds: ["0"],
-    feedback: feedback("You compared the overall distributions.", "Variation describes how spread out the values are."),
-  };
 }
 
 function yearFiveTask(week: number, lesson: number, variant: number): PracticeTask {
@@ -224,9 +169,8 @@ function yearSixTask(week: number, lesson: number, variant: number): PracticeTas
   };
 }
 
-// Levels 1 to 3 build their quizzes from their own lessons (level1.ts, level2.ts, level3.ts).
-function buildTask(level: 4 | 5 | 6, week: number, lesson: number, variant: number): PracticeTask {
-  if (level === 4) return yearFourTask(week, lesson, variant);
+// Levels 1 to 4 build their quizzes from their own lessons (level1.ts to level4.ts).
+function buildTask(level: 5 | 6, week: number, lesson: number, variant: number): PracticeTask {
   if (level === 5) return yearFiveTask(week, lesson, variant);
   return yearSixTask(week, lesson, variant);
 }
@@ -236,7 +180,8 @@ export function getStatisticaWeeklyQuizTasks(level: number, week: number): Pract
   if (level === 1) return buildStatisticaLevel1WeeklyQuiz(week);
   if (level === 2) return getStatisticaLevel2QuizTasks(week);
   if (level === 3) return getStatisticaLevel3QuizTasks(week);
-  const typedLevel = level as 4 | 5 | 6;
+  if (level === 4) return buildStatisticaLevel4WeeklyQuiz(week);
+  const typedLevel = level as 5 | 6;
   return [1, 2, 3].flatMap((lesson) =>
     Array.from({ length: 5 }, (_, variant) => buildTask(typedLevel, week, lesson, variant)),
   );
