@@ -194,6 +194,12 @@ for (let week = 1; week <= 7; week += 1) {
     const answers = quiz.slice(lesson * 5, lesson * 5 + 5).map((task) => task.kind === "patternPeaksQuestion" ? String(task.question.answer) : "");
     assert(new Set(answers).size > 1, `Level 3 Week ${week} Lesson ${lesson + 1} quiz has the same answer five times.`);
   }
+  for (const task of quiz) {
+    const visual = task.kind === "patternPeaksQuestion" ? task.question.visual : undefined;
+    if (visual?.type !== "balance_equation_card") continue;
+    const rightKnown = visual.right.split(" + ")[0]!;
+    assert(!visual.left.split(" + ").includes(rightKnown), `Level 3 Week ${week} balance "${visual.left} = ${visual.right}" is only a turnaround.`);
+  }
 }
 
 const levelThreeInverseLesson = PATTERN_PEAKS_PROGRAMS["Year 3"][3]!.lessons[0]!;

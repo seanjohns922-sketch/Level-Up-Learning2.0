@@ -80,7 +80,8 @@ function sequenceQuestion(level: PatternQuizLevel, week: number, lesson: number,
     if (week === 5) {
       const a = 12 + (seed % 18);
       const b = 7 + (seed % 11);
-      const c = 5 + (seed % 9);
+      // c must differ from b, or the answer is simply the first number turned around (23 + 7 = 7 + 23).
+      const c = 5 + (seed % 9) === b ? b - 2 : 5 + (seed % 9);
       const target = a + b;
       return typed("Keep both sides equal. What number replaces the question mark?", target - c, { type: "balance_equation_card", title: "Equivalent number sentences", left: `${a} + ${b}`, right: `${c} + ?` });
     }
