@@ -107,7 +107,12 @@ for (let week = 1; week <= 12; week += 1) {
     }
   }
 
+  const questionKeys = new Set<string>();
   for (const item of quiz) {
+    const key = JSON.stringify([item.prompt, item.visual ?? null, [...(item.options ?? [])].sort(), item.correctValue ?? null]);
+    assert(!questionKeys.has(key), `Week ${week} repeats a question: ${item.id} "${item.prompt}"`);
+    questionKeys.add(key);
+    assert(!/\b\d+ths\b/.test(item.prompt), `${item.id} names fraction parts with digits ("${item.prompt}").`);
     assert(!quizIds.has(item.id), `Duplicate quiz ID: ${item.id}`);
     quizIds.add(item.id);
     assert(!item.descriptorCodes.some((code) => code.startsWith("AC9M3A")), `${item.id} assesses Algebra owned by Pattern Peaks.`);
@@ -154,7 +159,7 @@ const assessmentShellSource = fs.readFileSync(path.join(process.cwd(), "componen
 const assessmentQuestionSource = fs.readFileSync(path.join(process.cwd(), "components/assessment/AssessmentQuestionCard.tsx"), "utf8");
 assert(sessionSource.includes("buildYear3NumberNexusWeeklyQuiz"), "Level 3 quiz route does not use the independent bank.");
 assert(sessionSource.includes("isLevelThreeNumberQuiz"), "Level 3 quiz route does not use modern presentation.");
-assert(sessionSource.includes('isFinalQuizWeek ? "Continue to Post-Test"'), "Final-week quiz does not use the Post-Test action.");
+assert(/next=\{isFinalQuizWeek\s*\?\s*\{ name: "the post-test", label: "Start the post-test"/.test(sessionSource), "Final-week quiz does not use the Post-Test action.");
 assert(!sessionSource.includes("Math.min(12, Number(week) + 1)"), "Final-week quiz can attempt to unlock Week 13.");
 assert(engineSource.includes("number-nexus-level-three"), "Level 3 lesson engine does not expose modern presentation scope.");
 assert(globalStyles.includes(".number-nexus-level-three .rounded-2xl"), "Level 3 legacy cards are not normalised to the modern radius system.");

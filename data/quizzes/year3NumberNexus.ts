@@ -190,19 +190,58 @@ function buildLesson(week: number, lesson: Lesson): Draft[] {
     }
 
     if (week === 11) {
-      const denominators = [2, 3, 4, 5, 10] as const;
-      const parts = denominators[index]!;
-      const selected = lesson === 1 ? 1 : Math.min(lesson, parts - 1);
-      return choice(qid, lesson, "Which fraction of the whole is shaded?", `${selected}/${parts}`, [`${parts}/${selected}`, `${Math.max(1, selected - 1)}/${parts}`, `${Math.min(parts, selected + 1)}/${parts}`], fraction(parts, selected));
+      const parts = UNIT_DENOMINATORS[index]!;
+      if (lesson === 1) {
+        return choice(qid, lesson, "Which fraction of the whole is shaded?", `1/${parts}`, [`${parts}/1`, `2/${parts}`, `1/${NEIGHBOUR_DENOMINATOR[parts]}`], fraction(parts, 1));
+      }
+      if (lesson === 2) {
+        const size = [4, 5, 3, 4, 2][index]!;
+        return typed(qid, lesson, `${parts * size} counters are shared equally into ${parts} groups. How many counters are in 1/${parts} of the collection?`, size, rows(parts, size));
+      }
+      const unit = [6, 4, 5, 3, 2][index]!;
+      return typed(qid, lesson, `1/${parts} of a collection is ${unit} counters. How many counters are in the whole collection?`, parts * unit);
     }
 
-    const denominators = [2, 3, 4, 5, 10] as const;
-    const parts = denominators[index]!;
-    const shown = Math.min(lesson, parts - 1);
-    const missing = parts - shown;
-    return typed(qid, lesson, `${shown}/${parts} of a whole is shown. How many ${parts}ths are needed to complete the whole?`, missing, fraction(parts, shown));
+    if (lesson === 1) {
+      const parts = UNIT_DENOMINATORS[index]!;
+      const shown = [1, 1, 1, 2, 3][index]!;
+      return typed(qid, lesson, `${shown}/${parts} of a whole is shaded. How many more ${FRACTION_PART_NAMES[parts]} are needed to make one whole?`, parts - shown, fraction(parts, shown));
+    }
+    if (lesson === 2) {
+      const ordered = WEEK12_ORDERING_SETS[index]!;
+      const [a, b, c] = ordered;
+      return choice(qid, lesson, "Think of a 0 to 1 number line. Which list of fractions is ordered from smallest to largest?", `${a}, ${b}, ${c}`, [`${c}, ${b}, ${a}`, `${b}, ${a}, ${c}`, `${a}, ${c}, ${b}`]);
+    }
+    const { largest, options } = WEEK12_COMPARISON_SETS[index]!;
+    const answer = largest ? options[0]! : options[options.length - 1]!;
+    return choice(qid, lesson, `Which fraction is the ${largest ? "largest" : "smallest"}?`, answer, options.filter((option) => option !== answer));
   });
 }
+
+const UNIT_DENOMINATORS = [2, 3, 4, 5, 10] as const;
+
+/** A different Year 3 denominator, used as a plausible wrong unit fraction. */
+const NEIGHBOUR_DENOMINATOR: Record<(typeof UNIT_DENOMINATORS)[number], number> = { 2: 4, 3: 2, 4: 2, 5: 10, 10: 5 };
+
+const FRACTION_PART_NAMES: Record<(typeof UNIT_DENOMINATORS)[number], string> = { 2: "halves", 3: "thirds", 4: "quarters", 5: "fifths", 10: "tenths" };
+
+/** Each set is listed smallest to largest. */
+const WEEK12_ORDERING_SETS = [
+  ["1/10", "1/4", "1/2"],
+  ["1/10", "1/5", "1/3"],
+  ["1/4", "2/4", "3/4"],
+  ["1/5", "3/5", "4/5"],
+  ["1/5", "1/3", "1/2"],
+] as const;
+
+/** Options are listed largest to smallest; the question asks for one end of the list. */
+const WEEK12_COMPARISON_SETS: Array<{ largest: boolean; options: string[] }> = [
+  { largest: true, options: ["1/2", "1/3", "1/5", "1/10"] },
+  { largest: false, options: ["1/2", "1/4", "1/5", "1/10"] },
+  { largest: true, options: ["4/5", "3/5", "2/5", "1/5"] },
+  { largest: false, options: ["9/10", "7/10", "3/10", "2/10"] },
+  { largest: true, options: ["1/3", "1/4", "1/5", "1/10"] },
+];
 
 export function buildYear3NumberNexusWeeklyQuiz(week: number): Year3NumberNexusQuizQuestion[] {
   if (!Number.isInteger(week) || week < 1 || week > 12) throw new Error(`Unsupported Year 3 Number Nexus week: ${week}`);
