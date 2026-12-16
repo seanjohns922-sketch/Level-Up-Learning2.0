@@ -10,6 +10,7 @@ import {
 import { checkTask, compareTask, reflectTapTask, rotateTapTask } from "@/data/activities/starpath/level5/transformTasks";
 import { getStarpathQuizTasks } from "@/data/activities/starpath/ground/week1Quiz";
 import type { Point } from "@/data/activities/starpath/level5/coordinates";
+import { getPatternPeaksWeeklyQuizTasks } from "@/data/activities/patternPeaks/weeklyQuizBank";
 
 // Level 5 lesson and weekly-quiz integrity, many draws each. Guards faults found in the
 // December 2026 Level 5 audit: a place value chart of 2.3 that offered both "2.3" and
@@ -19,7 +20,9 @@ import type { Point } from "@/data/activities/starpath/level5/coordinates";
 // Measurelands weekly quizzes that asked the same question twice within a lesson;
 // Starpath transformations of a square (a flip or turn of a square looks like a slide),
 // so "which transformation?" and "is it a slide?" had two right answers; prompts that
-// called the purple image "blue"; and a Week 7 quiz that repeated six of its questions.
+// called the purple image "blue"; a Week 7 quiz that repeated six of its questions; and
+// Pattern Peaks Weeks 1–2 quizzes on number sequences after lessons on fact families,
+// with a Week 7 quiz that asked "What factor pairs with 2 to make 40?" twice.
 const RUNS = 300;
 
 type NumberQuestion = { kind: string; prompt: string; options?: string[]; answer?: string; correctAnswers?: string[]; visual?: unknown };
@@ -128,4 +131,17 @@ for (let week = 1; week <= 7; week += 1) {
   assert.equal(new Set(quiz.map((task) => shownKey({ ...task, target: 0 } as PracticeTask))).size, quiz.length, `Starpath Level 5 Week ${week} quiz repeats a question`);
 }
 
-console.log("PASS: Level 5 lesson and weekly-quiz integrity (Number decimals, Measurelands area and quiz repeats, Starpath transformations and quizzes).");
+// Pattern Peaks weekly quizzes: fifteen different questions, and Weeks 1–2 test the fact families taught.
+for (let week = 1; week <= 7; week += 1) {
+  const quiz = getPatternPeaksWeeklyQuizTasks(5, week)!;
+  const questions = quiz.map((task) => (task.kind === "patternPeaksQuestion" ? task.question : null));
+  assert.equal(new Set(questions.map((question) => JSON.stringify(question))).size, 15, `Pattern Peaks Level 5 Week ${week} quiz repeats a question`);
+  if (week > 2) continue;
+  for (const question of questions) {
+    assert(question && !/sequence/i.test(question.prompt), `Pattern Peaks Level 5 Week ${week} quiz asks about sequences, not the fact families taught: ${question?.prompt}`);
+    const shownNumbers = JSON.stringify(question.visual).match(/\d+/g) ?? [];
+    if (/How many groups/.test(question.prompt) && week === 1) assert(!shownNumbers.includes(String(question.answer)), `Pattern Peaks Level 5 Week 1 card shows the answer ${question.answer}`);
+  }
+}
+
+console.log("PASS: Level 5 lesson and weekly-quiz integrity (Number decimals, Measurelands area and quiz repeats, Starpath transformations and quizzes, Pattern Peaks quizzes).");

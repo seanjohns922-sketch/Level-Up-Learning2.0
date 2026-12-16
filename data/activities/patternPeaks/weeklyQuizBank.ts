@@ -147,39 +147,25 @@ function sequenceQuestion(level: PatternQuizLevel, week: number, lesson: number,
   }
 
   if (level === 5) {
-    if (week === 1) {
-      const step = [4, 6, 7, 9, 12][(lesson + variant) % 5]!;
-      const subtract = (lesson + variant) % 4 === 0;
-      const start = subtract ? 90 + (seed % 35) : 18 + (seed % 30);
-      const values = Array.from({ length: 6 }, (_, index) => start + (subtract ? -1 : 1) * step * index);
-      const missingIndex = lesson === 2 ? 2 : 5;
-      return typed(
-        lesson === 3 ? "Use the rule to find the missing term." : "Continue the additive sequence.",
-        values[missingIndex]!,
-        {
-          type: "pattern_sequence_strip",
-          title: lesson === 3 ? `Rule: ${subtract ? "subtract" : "add"} ${step}` : "Extended number sequence",
-          terms: values.map((value, index) => index === missingIndex ? "?" : String(value)),
-        },
-      );
-    }
-    if (week === 2) {
+    // Weeks 1–2 teach multiplication and division fact families (Week 2 scales them by 10):
+    // complete a related division, complete the checking multiplication, then solve equal groups.
+    if (week === 1 || week === 2) {
+      const pick = (lesson * 5 + variant * 3) % 16;
+      const a = [6, 7, 8, 9][pick % 4]!;
+      const b = [11, 12, 13, 14][Math.floor(pick / 4)]!;
+      const scale = week === 2 ? 10 : 1;
+      const left = a * scale;
+      const total = a * b * scale;
+      const known = { tokens: [String(a), "×", String(b), "=", String(a * b)] };
       if (lesson === 1) {
-        const start = 0.4 + (variant % 4) * 0.15;
-        const step = [0.2, 0.25, 0.4, 0.5, 0.75][variant]!;
-        const values = Array.from({ length: 6 }, (_, index) => Number((start + step * index).toFixed(2)));
-        return typed("Continue the decimal sequence.", values[5]!, { type: "pattern_sequence_strip", title: `Add ${step}`, terms: values.slice(0, 5).map(String).concat("?") });
+        return typed("Use the known fact to complete the related division.", b, { type: "expression_flow", title: week === 2 ? "Scale a known fact" : "Fact family", cards: [known, { tokens: [String(total), "÷", String(left)], result: "?" }] });
       }
       if (lesson === 2) {
-        const denominator = [4, 5, 6, 8, 10][variant]!;
-        const numeratorStep = 1 + (variant % 3);
-        const numerators = Array.from({ length: 6 }, (_, index) => 1 + variant + numeratorStep * index);
-        return typed("Continue the fraction sequence. Type the missing numerator.", numerators[5]!, { type: "pattern_sequence_strip", title: `Add ${numeratorStep}/${denominator}`, terms: numerators.slice(0, 5).map((value) => `${value}/${denominator}`).concat(`?/${denominator}`) });
+        return typed("Complete the multiplication that checks the division.", total, { type: "expression_flow", title: "Check with the inverse", cards: [{ tokens: [String(total), "÷", String(b), "=", String(left)] }, { tokens: [String(left), "×", String(b)], result: "?" }] });
       }
-      const start = 15 + (seed % 25);
-      const step = [3, 4, 6, 7, 9][variant]!;
-      const values = Array.from({ length: 6 }, (_, index) => start + step * index);
-      return typed("Apply the stated rule to find the sixth term.", values[5]!, { type: "pattern_sequence_strip", title: `Start at ${start}; add ${step}`, terms: values.slice(0, 5).map(String).concat("?") });
+      // Week 1 leaves out the known fact here: it would show the number of groups.
+      const groups = { tokens: ["?", "×", String(b), "=", String(total)] };
+      return typed(`There are ${total} counters, with ${b} in each group. How many groups?`, left, { type: "expression_flow", title: "Use a fact family", cards: week === 2 ? [known, groups] : [groups] });
     }
     if (week === 3) {
       const factor = 6 + (seed % 9);
@@ -219,7 +205,12 @@ function sequenceQuestion(level: PatternQuizLevel, week: number, lesson: number,
       const multiple = base * (4 + variant);
       return typed(`What is the smallest multiple of ${base} greater than ${multiple - base}?`, multiple, { type: "pattern_sequence_strip", title: `Multiples of ${base}`, terms: Array.from({ length: 5 }, (_, index) => String(base * (index + variant + 1))) });
     }
-    const [left, right] = pairs[(variant + lesson) % pairs.length]!;
+    const missing = (variant + lesson) % pairs.length;
+    const [left, right] = pairs[missing]!;
+    // Lesson 3 (Find All Solutions) completes the whole tree, so it never repeats a Lesson 1 single pair.
+    if (lesson === 3) {
+      return typed("Complete the missing factor partner.", right, { type: "factor_pair_tree", title: `Every factor pair of ${product}`, product, pairs: pairs.map(([a, b], index) => ({ left: String(a), right: index === missing ? "?" : String(b) })) });
+    }
     return typed(`What factor pairs with ${left} to make ${product}?`, right, { type: "factor_pair_tree", title: `Complete a factor pair of ${product}`, product, pairs: [{ left: String(left), right: "?" }] });
   }
 
