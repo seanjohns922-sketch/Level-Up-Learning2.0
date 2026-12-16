@@ -245,7 +245,7 @@ function ChildHero({ child, activity, streak, preview }: { child: ParentChild; a
       <div className="absolute inset-y-0 right-0 w-full bg-cover bg-center opacity-25 sm:w-3/5 sm:opacity-35" style={{ backgroundImage: `url('${parentRealmPalette(heroRealm).image}')` }} aria-hidden="true" />
       <div className="absolute inset-0 bg-[linear-gradient(100deg,#121314_0%,#121314_45%,rgba(18,19,20,0.35)_100%)]" aria-hidden="true" />
       <div className="relative flex flex-col gap-6 p-6 sm:p-8 xl:flex-row xl:items-center xl:justify-between">
-        <div className="max-w-xl">
+        <div className="min-w-0 max-w-xl">
           <div className="flex flex-wrap items-center gap-3">
             <p className="text-sm text-white/75">{child.yearLevel ?? "Year level not set"} · {child.schoolName ?? "Home learner"}</p>
             {child.homeAccess ? <span className="rounded-md bg-[var(--reliq-lime)] px-2.5 py-1 text-xs font-black text-[#121314]">Active — Free Access</span> : null}
@@ -254,7 +254,7 @@ function ChildHero({ child, activity, streak, preview }: { child: ParentChild; a
           <p className="mt-2 text-base leading-relaxed text-white/85 sm:text-[17px]">{weekSentence(child, activity, week)}</p>
           {child.homeAccess ? <Link href={preview ? "#" : `/parent/children/${child.studentId}/settings`} className="mt-4 inline-flex min-h-11 items-center rounded-md border border-white/40 px-4 font-bold hover:border-[var(--reliq-lime)] hover:text-[var(--reliq-lime)]">Login &amp; placement</Link> : null}
         </div>
-        <dl className="grid grid-cols-2 gap-4 sm:grid-cols-4 xl:w-[560px]">
+        <dl className="grid shrink-0 grid-cols-2 gap-4 sm:grid-cols-4 xl:w-[520px]">
           <HeroStat label="Minutes" value={String(minutes)} />
           <HeroStat label="Avg score" value={week.average === null ? "—" : `${week.average}%`} />
           <HeroStat label="Streak" value={streak ? plural(streak.streak, "day") : "—"} />
