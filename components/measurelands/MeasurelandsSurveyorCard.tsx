@@ -62,6 +62,12 @@ function Shell({ badge, prompt, speakText, children }: { badge: string; prompt: 
   );
 }
 
+// Side labels are pills this size, kept this far off the fence and from each other.
+const LABEL_W = 38;
+const LABEL_H = 24;
+const LABEL_CLEARANCE = 9;
+const LABEL_GAP = 4;
+
 function useGeometry(poly: Array<[number, number]>, maxW = 300, maxH = 210) {
   return useMemo(() => {
     const xs = poly.map((p) => p[0]);
@@ -72,8 +78,6 @@ function useGeometry(poly: Array<[number, number]>, maxW = 300, maxH = 210) {
     const scale = Math.min((maxW - 2 * pad) / w, (maxH - 2 * pad) / h);
     const toPx = ([x, y]: [number, number]): [number, number] => [pad + (x - minX) * scale, pad + (maxY - y) * scale];
     const pts = poly.map(toPx);
-    const svgW = pad * 2 + w * scale;
-    const svgH = pad * 2 + h * scale;
     // Point-in-polygon (ray cast) so labels sit on the TRUE outward side of each
     // edge — works for concave (L / step) shapes, unlike a centroid offset.
     const inside = (px: number, py: number) => {
@@ -89,26 +93,56 @@ function useGeometry(poly: Array<[number, number]>, maxW = 300, maxH = 210) {
       const mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2;
       const ex = b[0] - a[0], ey = b[1] - a[1];
       const len = Math.hypot(ex, ey) || 1;
-      let nx = -ey / len, ny = ex / len; // perpendicular
+      const ux = ex / len, uy = ey / len;
+      let nx = -uy, ny = ux; // perpendicular
       if (inside(mx + nx * 3, my + ny * 3)) { nx = -nx; ny = -ny; } // flip to point outward
-      return { a, b, mx, my, ox: mx + nx * 24, oy: my + ny * 24 };
+      // Clear the fence by the label's own half-size in that direction (wider beside upright sides).
+      const reach = Math.abs(nx) * LABEL_W / 2 + Math.abs(ny) * LABEL_H / 2 + LABEL_CLEARANCE;
+      return { a, b, mx, my, ux, uy, len, ox: mx + nx * reach, oy: my + ny * reach };
     });
-    // Nudge overlapping labels apart (concave notches push two labels together).
-    for (let iter = 0; iter < 4; iter += 1) {
+    // Labels on the two sides of an inner (L or step) corner meet in the notch. Slide each
+    // along its own side, away from the corner the two sides share (or, for sides that do
+    // not meet, away from the other label), until the labels no longer overlap. A label
+    // never slides further than just past the end of its own side.
+    const slid = edges.map(() => 0);
+    for (let iter = 0; iter < 6; iter += 1) {
+      let moved = false;
       for (let i = 0; i < edges.length; i += 1) {
         for (let j = i + 1; j < edges.length; j += 1) {
-          const dx = edges[j]!.ox - edges[i]!.ox, dy = edges[j]!.oy - edges[i]!.oy;
-          const d = Math.hypot(dx, dy);
-          const minGap = Math.abs(dx) > Math.abs(dy) ? 40 : 26;
-          if (d > 0.01 && d < minGap) {
-            const push = (minGap - d) / 2, ux = dx / d, uy = dy / d;
-            edges[i]!.ox -= ux * push; edges[i]!.oy -= uy * push;
-            edges[j]!.ox += ux * push; edges[j]!.oy += uy * push;
+          const first = edges[i]!, second = edges[j]!;
+          const dx = second.ox - first.ox, dy = second.oy - first.oy;
+          const overlapX = LABEL_W + LABEL_GAP - Math.abs(dx);
+          const overlapY = LABEL_H + LABEL_GAP - Math.abs(dy);
+          if (overlapX <= 0 || overlapY <= 0) continue;
+          // Side i ends where side i + 1 starts; the last side ends where side 0 starts.
+          const firstEndsAtSecond = j === i + 1;
+          const secondEndsAtFirst = i === 0 && j === edges.length - 1;
+          const parallel = Math.abs(first.ux * second.ux + first.uy * second.uy) > 0.5;
+          for (const [index, edge, away] of [[i, first, -1], [j, second, 1]] as const) {
+            const along = firstEndsAtSecond ? away : secondEndsAtFirst ? -away : Math.sign(away * (dx * edge.ux + dy * edge.uy)) || away;
+            const need = (Math.abs(edge.ux) > Math.abs(edge.uy) ? overlapX : overlapY) / (parallel ? 2 : 1);
+            const slide = Math.max(0, Math.min(need, edge.len / 2 + LABEL_W / 2 - slid[index]!));
+            slid[index] = slid[index]! + slide;
+            edge.ox += edge.ux * along * slide;
+            edge.oy += edge.uy * along * slide;
+            if (slide > 0) moved = true;
           }
         }
       }
+      if (!moved) break;
     }
-    return { pts, edges, svgW, svgH };
+    // Grow the view to hold every label, so none is clipped at the card edge.
+    const left = Math.min(0, ...edges.map((e) => e.ox - LABEL_W / 2 - 2));
+    const top = Math.min(0, ...edges.map((e) => e.oy - LABEL_H / 2 - 2));
+    const right = Math.max(pad * 2 + w * scale, ...edges.map((e) => e.ox + LABEL_W / 2 + 2));
+    const bottom = Math.max(pad * 2 + h * scale, ...edges.map((e) => e.oy + LABEL_H / 2 + 2));
+    return {
+      pts,
+      edges,
+      viewBox: `${left} ${top} ${right - left} ${bottom - top}`,
+      svgW: right - left,
+      centre: [pad + (w * scale) / 2, pad + (h * scale) / 2] as const,
+    };
   }, [poly, maxW, maxH]);
 }
 
@@ -135,7 +169,7 @@ function SurveyorShape({
 
   return (
     <div className="mx-auto" style={{ width: Math.min(size, geo.svgW + 8) }}>
-      <svg viewBox={`0 0 ${geo.svgW} ${geo.svgH}`} width="100%" role="img" aria-label={`${task.shapeName ?? "shape"} with labelled sides`}>
+      <svg viewBox={geo.viewBox} width="100%" role="img" aria-label={`${task.shapeName ?? "shape"} with labelled sides`}>
         <defs>
           <linearGradient id={`fill-${uid}`} x1="0" y1="0" x2="0" y2="1">
             <stop offset="0" stopColor={theme.fillHi} />
@@ -146,7 +180,7 @@ function SurveyorShape({
         <path d={path} fill={`url(#fill-${uid})`} stroke={FENCE} strokeWidth={9} strokeLinejoin="round" />
         <path d={path} fill="none" stroke={FENCE_HI} strokeWidth={2.4} strokeLinejoin="round" opacity={0.7} />
         {/* centre icon — matches the labelled place, not just the theme */}
-        <text x={geo.svgW / 2} y={geo.svgH / 2 + 8} textAnchor="middle" fontSize={26} opacity={0.9}>{(task.shapeName && NAME_ICON[task.shapeName]) ?? theme.icon}</text>
+        <text x={geo.centre[0]} y={geo.centre[1] + 8} textAnchor="middle" fontSize={26} opacity={0.9}>{(task.shapeName && NAME_ICON[task.shapeName]) ?? theme.icon}</text>
 
         {/* edges: tap targets + labels */}
         {geo.edges.map((e, i) => {
@@ -166,7 +200,7 @@ function SurveyorShape({
               ) : null}
               {shown ? (
                 <g style={{ filter: "drop-shadow(0 1.5px 1.5px rgba(120,80,20,0.22))" }}>
-                  <rect x={e.ox - 19} y={e.oy - 12} width={38} height={24} rx={11} fill="#fffdf8" stroke="rgba(201,150,42,0.85)" strokeWidth={1.5} />
+                  <rect x={e.ox - LABEL_W / 2} y={e.oy - LABEL_H / 2} width={LABEL_W} height={LABEL_H} rx={11} fill="#fffdf8" stroke="rgba(201,150,42,0.85)" strokeWidth={1.5} />
                   <text x={e.ox} y={e.oy + 5} textAnchor="middle" fontSize={12.5} fontWeight={900} fill="#2c1c07">{task.sideLabels[i]}{task.unit}</text>
                 </g>
               ) : tappable && !revealed?.has(i) ? (
