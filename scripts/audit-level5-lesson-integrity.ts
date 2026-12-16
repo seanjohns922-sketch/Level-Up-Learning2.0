@@ -24,6 +24,7 @@ import { buildYear5NumberNexusWeeklyQuiz } from "@/data/quizzes/year5NumberNexus
 // "2.30" (two right answers), and a rename question whose answer was the number shown;
 // "Round 2.610 to the nearest hundredth", already rounded, with "2.610" as a choice; typed
 // money answers ("$5.40") that rejected 5.40, and "Which item costs more?" that rejected the item;
+// Number lessons with only 10 to 17 fixed questions, so children met the same ones again;
 // a 2 × 2 area where "Professor Gauge added 2 + 2 = 4. That's not right." was right;
 // Number weekly quizzes where Week 10 repeated Week 9 word for word, "Which value lies halfway
 // between 0 and 1?" five times, and lessons whose five answers never changed (6, Yes, 5, 30);
@@ -82,9 +83,31 @@ for (const [lessonId, mode] of [["y5-w2-l1", "decimal_context"], ["y5-w2-l3", "d
       if (question.kind !== "typed_response" || !question.answer?.startsWith("$")) continue;
       const plain = question.answer.slice(1);
       assert(question.acceptedAnswers?.includes(plain), `${lessonId} rejects ${plain} for ${question.answer}`);
-      if (/Which item/.test(question.prompt)) assert(question.acceptedAnswers?.includes("sketch pad"), `${lessonId} rejects the item for: ${question.prompt}`);
+      if (/Which item/.test(question.prompt)) {
+        const items = (question.visual as { items?: Array<{ label: string; price: number }> }).items ?? [];
+        const dearer = items.find((item) => item.price.toFixed(2) === plain);
+        assert(dearer && question.acceptedAnswers?.includes(dearer.label.toLowerCase()), `${lessonId} rejects the item for: ${question.prompt}`);
+      }
     }
   }
+}
+
+// Number: lessons that once had 10 to 17 fixed questions now draw fresh numbers, so a child
+// rarely meets the same question twice, and every multiple-choice question has four
+// different choices including the answer.
+for (const lessonId of ["y5-w1-l2", "y5-w2-l1", "y5-w4-l1", "y5-w4-l2", "y5-w4-l3", "y5-w5-l1", "y5-w5-l2", "y5-w5-l3", "y5-w6-l1", "y5-w6-l3"]) {
+  const lesson = lessonById.get(lessonId)!;
+  const seen = new Set<string>();
+  for (const activity of lesson.activities ?? []) {
+    for (let run = 0; run < RUNS; run += 1) {
+      const question = generateQuestion(5, lesson, activity) as NumberQuestion;
+      seen.add(JSON.stringify({ ...question, options: question.options?.slice().sort() }));
+      if (question.kind !== "multiple_choice") continue;
+      assert.equal(new Set(question.options).size, 4, `${lessonId} needs four different choices: ${question.prompt}`);
+      assert(question.options?.includes(question.answer!), `${lessonId} hides the answer: ${question.prompt}`);
+    }
+  }
+  assert(seen.size >= 40, `${lessonId} has only ${seen.size} different questions`);
 }
 
 // Number weekly quizzes: no repeated question, no lesson with one answer five times, and Week 10 is its own.

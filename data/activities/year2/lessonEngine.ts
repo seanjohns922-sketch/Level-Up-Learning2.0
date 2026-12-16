@@ -2374,14 +2374,142 @@ function strategyChoice(
   return { label, tag, feedback };
 }
 
+// Level 5 Week 1 Lesson 2 "Choose Your Strategy": each call builds fresh numbers for
+// every problem shape, so the feedback always names the numbers on screen.
 function year5ChooseYourStrategyTemplates(mode: string | undefined): StrategyOwnershipTemplate[] {
-  const quick: StrategyOwnershipTemplate[] = [
+  const hundredths = (value: number) => formatDecimal(value / 100);
+
+  if (mode === "choose_strategy_apply") {
+    const factor = randInt(12, 48);
+    const wholeA = randInt(2, 9);
+    const wholeB = randInt(1, 5);
+    const partB = pickOne([15, 25, 35, 45, 65, 75, 85, 95]);
+    const decimalB = wholeB * 100 + partB;
+    const divisor = randInt(3, 6);
+    const quotient = randIntWhere(20, 95, (value) => value % 10 !== 0 && divisor * value >= 100);
+    const dividend = divisor * quotient;
+    const added = randInt(11, 49);
+    const tensOfQuotient = quotient - (quotient % 10);
+    return [
+      {
+        prompt: `${factor} × 15`,
+        answer: String(factor * 15),
+        strategies: [
+          strategyChoice("Split the number", "CLEAR", `Good choice. ${factor} × 10 and ${factor} × 5 are useful parts.`),
+          strategyChoice("Mental maths", "FAST", "That can be efficient if you see 15 as 10 + 5."),
+          strategyChoice("Column method", "CLEAR", "Valid and reliable. Make sure both partial products are included."),
+          strategyChoice("Another way / my own method", "SMART CHOICE", "Your method is valid if it accounts for all 15 groups."),
+        ],
+        reflectionPrompt: "Would you solve this the same way next time?",
+        reflectionOptions: ["Yes", "Maybe", "I would compare methods", "No"],
+      },
+      {
+        prompt: `${wholeA}.5 + ${hundredths(decimalB)}`,
+        answer: hundredths(wholeA * 100 + 50 + decimalB),
+        strategies: [
+          strategyChoice("Use place value knowledge", "SMART CHOICE", "Good thinking. Keep tenths and hundredths lined up."),
+          strategyChoice("Column method", "CLEAR", `Clear strategy. Write ${wholeA}.50 so both numbers have hundredths.`),
+          strategyChoice("Mental maths", "FAST", `This can work if you add the wholes (${wholeA} + ${wholeB}), then 0.5 + ${hundredths(partB)}.`),
+          strategyChoice("Another way / my own method", "SMART CHOICE", "Your strategy can work. Check the decimal places."),
+        ],
+        reflectionPrompt: "Which part needed the most care?",
+        reflectionOptions: ["Decimal places", "Adding parts", "Checking", "Choosing a method"],
+      },
+      {
+        prompt: `${dividend} ÷ ${divisor} + ${added}`,
+        answer: String(quotient + added),
+        strategies: [
+          strategyChoice("Use place value knowledge", "SMART CHOICE", `Good choice. Divide ${dividend} by ${divisor} first, then add ${added}.`),
+          strategyChoice("Split the number", "CLEAR", `That can work. Split ${dividend} into parts that divide cleanly by ${divisor}.`),
+          strategyChoice("Mental maths", "FAST", `Efficient if you start from ${divisor} × ${tensOfQuotient} = ${divisor * tensOfQuotient}, then share what is left.`),
+          strategyChoice("Another way / my own method", "SMART CHOICE", "Your method is valid if you do the division before adding."),
+        ],
+        reflectionPrompt: "Did the order of steps matter?",
+        reflectionOptions: ["Yes", "No", "I checked it", "I want to compare"],
+      },
+    ];
+  }
+
+  if (mode === "choose_strategy_reflect") {
+    const whole = randInt(2, 8);
+    const nearWhole = whole * 100 + pickOne([98, 99]);
+    const tenthsAddend = randInt(1, 5) * 100 + randInt(1, 9) * 10;
+    const thousands = randInt(1, 3) * 1000;
+    const addend = randIntWhere(101, 899, (value) => value % 10 !== 0);
+    const start = randInt(10, 19) * 100;
+    const taken = randIntWhere(201, 899, (value) => value % 100 >= 11 && value % 10 !== 0);
+    const takenHundreds = taken - (taken % 100);
+    const tens = randInt(3, 9) * 10;
+    const groups = randInt(3, 9);
+    return [
+      {
+        prompt: `${hundredths(nearWhole)} + ${hundredths(tenthsAddend)}`,
+        answer: hundredths(nearWhole + tenthsAddend),
+        strategies: [
+          strategyChoice("Round and adjust", "FAST", `Efficient choice. ${hundredths(nearWhole)} is close to ${whole + 1}, then adjust by ${hundredths((whole + 1) * 100 - nearWhole)}.`),
+          strategyChoice("Column method", "CLEAR", `Clear strategy. Line up the decimal points and include the zero in ${(tenthsAddend / 100).toFixed(2)}.`),
+          strategyChoice("Use place value knowledge", "SMART CHOICE", "Good choice. Think in tenths and hundredths to keep the decimal accurate."),
+          strategyChoice("Another way / my own method", "SMART CHOICE", "Your own strategy is valid if it keeps the decimal places clear."),
+        ],
+        reflectionPrompt: "Did your method keep the decimal places clear?",
+        reflectionOptions: ["Yes", "Mostly", "I checked it another way", "I want to try another way"],
+      },
+      {
+        prompt: `${thousands - 1} + ${addend}`,
+        answer: String(thousands - 1 + addend),
+        strategies: [
+          strategyChoice("Compensation", "FAST", `Smart choice. Add ${thousands}, then subtract 1.`),
+          strategyChoice("Split the number", "CLEAR", `That works well. Split ${addend} into hundreds, tens, and ones.`),
+          strategyChoice("Column method", "CLEAR", `Valid and reliable. Another method may be faster because ${thousands - 1} is close to ${thousands}.`),
+          strategyChoice("Another way / my own method", "SMART CHOICE", "Good ownership. Check your adjustment so the final answer stays accurate."),
+        ],
+        reflectionPrompt: "Could another strategy also work?",
+        reflectionOptions: ["Yes", "No", "I want to compare", "I used my own method"],
+      },
+      {
+        prompt: `${start} - ${taken}`,
+        answer: String(start - taken),
+        strategies: [
+          strategyChoice("Split the number", "CLEAR", `That strategy works. Subtract ${takenHundreds}, then ${taken - takenHundreds}.`),
+          strategyChoice("Round and adjust", "SMART CHOICE", `Useful choice. Subtract ${takenHundreds + 100}, then add ${takenHundreds + 100 - taken} back.`),
+          strategyChoice("Column method", "CLEAR", "That method is valid and careful. Watch the regrouping."),
+          strategyChoice("Another way / my own method", "SMART CHOICE", "Your method can work. Check the subtraction in parts."),
+        ],
+        reflectionPrompt: "Was your method clear enough to check?",
+        reflectionOptions: ["Yes", "Mostly", "Not yet", "I would try another way"],
+      },
+      {
+        prompt: `${tens - 1} × ${groups}`,
+        answer: String((tens - 1) * groups),
+        strategies: [
+          strategyChoice("Round and adjust", "FAST", `Efficient choice. ${tens} × ${groups}, then subtract one group of ${groups}.`),
+          strategyChoice("Split the number", "CLEAR", `That works. Use ${tens - 10} × ${groups} and 9 × ${groups}, then combine.`),
+          strategyChoice("Use place value knowledge", "SMART CHOICE", "Good choice. Multiplying tens and ones separately keeps it organised."),
+          strategyChoice("Another way / my own method", "SMART CHOICE", "That can work. Check the final product carefully."),
+        ],
+        reflectionPrompt: "Was your strategy fast, clear, or both?",
+        reflectionOptions: ["Fast", "Clear", "Both", "I want another method"],
+      },
+    ];
+  }
+
+  const hundred = randInt(2, 9) * 100;
+  const nearHundred = hundred - randInt(1, 3);
+  const twoDigit = randIntWhere(21, 89, (value) => value % 10 !== 0);
+  const bigHundreds = randInt(4, 9);
+  const bigStart = bigHundreds * 100 + randInt(1, 9);
+  const takenHundred = randInt(1, bigHundreds - 2) * 100;
+  const taken = takenHundred - randInt(1, 3);
+  const part = pickOne([15, 25, 35, 45, 50, 55, 65, 75, 85]);
+  const decimalA = randInt(1, 8) * 100 + part;
+  const decimalB = randInt(1, 5) * 100 + (100 - part);
+  return [
     {
-      prompt: "398 + 47",
-      answer: "445",
+      prompt: `${nearHundred} + ${twoDigit}`,
+      answer: String(nearHundred + twoDigit),
       strategies: [
-        strategyChoice("Round and adjust", "FAST", "Nice choice. Rounding 398 to 400 makes this quick, then adjust back."),
-        strategyChoice("Split the number", "CLEAR", "That strategy works well. Split 47 into 40 and 7, then add in parts."),
+        strategyChoice("Round and adjust", "FAST", `Nice choice. Rounding ${nearHundred} to ${hundred} makes this quick, then adjust back.`),
+        strategyChoice("Split the number", "CLEAR", `That strategy works well. Split ${twoDigit} into ${twoDigit - (twoDigit % 10)} and ${twoDigit % 10}, then add in parts.`),
         strategyChoice("Column method", "CLEAR", "That method is valid and clear, though another strategy may be faster here."),
         strategyChoice("Another way / my own method", "SMART CHOICE", "Good ownership. Your own method is valid if your working stays accurate."),
       ],
@@ -2389,11 +2517,11 @@ function year5ChooseYourStrategyTemplates(mode: string | undefined): StrategyOwn
       reflectionOptions: ["Fast", "Clear", "Both", "I want to try another way"],
     },
     {
-      prompt: "602 - 198",
-      answer: "404",
+      prompt: `${bigStart} - ${taken}`,
+      answer: String(bigStart - taken),
       strategies: [
-        strategyChoice("Compensation", "FAST", "Smart choice. 602 - 200 + 2 is efficient for this problem."),
-        strategyChoice("Round and adjust", "FAST", "That strategy matches the numbers well. Adjust carefully after rounding 198."),
+        strategyChoice("Compensation", "FAST", `Smart choice. ${bigStart} - ${takenHundred} + ${takenHundred - taken} is efficient for this problem.`),
+        strategyChoice("Round and adjust", "FAST", `That strategy matches the numbers well. Adjust carefully after rounding ${taken}.`),
         strategyChoice("Column method", "CLEAR", "That strategy can work. It is clear, but compensation may be quicker here."),
         strategyChoice("Another way / my own method", "SMART CHOICE", "Your strategy can work. Check each adjustment carefully."),
       ],
@@ -2401,8 +2529,8 @@ function year5ChooseYourStrategyTemplates(mode: string | undefined): StrategyOwn
       reflectionOptions: ["Yes", "Maybe", "I would compare methods", "I would try another way"],
     },
     {
-      prompt: "3.75 + 1.25",
-      answer: "5",
+      prompt: `${hundredths(decimalA)} + ${hundredths(decimalB)}`,
+      answer: hundredths(decimalA + decimalB),
       strategies: [
         strategyChoice("Mental maths", "FAST", "Nice choice. These decimals combine neatly to make a whole number."),
         strategyChoice("Use place value knowledge", "SMART CHOICE", "Good thinking. Hundredths and tenths line up cleanly here."),
@@ -2413,100 +2541,6 @@ function year5ChooseYourStrategyTemplates(mode: string | undefined): StrategyOwn
       reflectionOptions: ["Mental maths", "Place value", "Column method", "My own method"],
     },
   ];
-
-  const build: StrategyOwnershipTemplate[] = [
-    {
-      prompt: "5.98 + 2.4",
-      answer: "8.38",
-      strategies: [
-        strategyChoice("Round and adjust", "FAST", "Efficient choice. 5.98 is close to 6, then adjust by 0.02."),
-        strategyChoice("Column method", "CLEAR", "Clear strategy. Line up the decimal points and include the zero in 2.40."),
-        strategyChoice("Use place value knowledge", "SMART CHOICE", "Good choice. Think in tenths and hundredths to keep the decimal accurate."),
-        strategyChoice("Another way / my own method", "SMART CHOICE", "Your own strategy is valid if it keeps the decimal places clear."),
-      ],
-      reflectionPrompt: "Did your method keep the decimal places clear?",
-      reflectionOptions: ["Yes", "Mostly", "I checked it another way", "I want to try another way"],
-    },
-    {
-      prompt: "999 + 246",
-      answer: "1245",
-      strategies: [
-        strategyChoice("Compensation", "FAST", "Smart choice. Add 1000, then subtract 1."),
-        strategyChoice("Split the number", "CLEAR", "That works well. Split 246 into hundreds, tens, and ones."),
-        strategyChoice("Column method", "CLEAR", "Valid and reliable. Another method may be faster because 999 is close to 1000."),
-        strategyChoice("Another way / my own method", "SMART CHOICE", "Good ownership. Check your adjustment so the final answer stays accurate."),
-      ],
-      reflectionPrompt: "Could another strategy also work?",
-      reflectionOptions: ["Yes", "No", "I want to compare", "I used my own method"],
-    },
-    {
-      prompt: "1200 - 375",
-      answer: "825",
-      strategies: [
-        strategyChoice("Split the number", "CLEAR", "That strategy works. Subtract 300, then 75."),
-        strategyChoice("Round and adjust", "SMART CHOICE", "Useful choice. Subtract 400, then add 25 back."),
-        strategyChoice("Column method", "CLEAR", "That method is valid and careful. Watch the regrouping."),
-        strategyChoice("Another way / my own method", "SMART CHOICE", "Your method can work. Check the subtraction in parts."),
-      ],
-      reflectionPrompt: "Was your method clear enough to check?",
-      reflectionOptions: ["Yes", "Mostly", "Not yet", "I would try another way"],
-    },
-    {
-      prompt: "49 × 6",
-      answer: "294",
-      strategies: [
-        strategyChoice("Round and adjust", "FAST", "Efficient choice. 50 × 6, then subtract one group of 6."),
-        strategyChoice("Split the number", "CLEAR", "That works. Use 40 × 6 and 9 × 6, then combine."),
-        strategyChoice("Use place value knowledge", "SMART CHOICE", "Good choice. Multiplying tens and ones separately keeps it organised."),
-        strategyChoice("Another way / my own method", "SMART CHOICE", "That can work. Check the final product carefully."),
-      ],
-      reflectionPrompt: "Was your strategy fast, clear, or both?",
-      reflectionOptions: ["Fast", "Clear", "Both", "I want another method"],
-    },
-  ];
-
-  const challenge: StrategyOwnershipTemplate[] = [
-    {
-      prompt: "24 × 15",
-      answer: "360",
-      strategies: [
-        strategyChoice("Split the number", "CLEAR", "Good choice. 24 × 10 and 24 × 5 are useful parts."),
-        strategyChoice("Mental maths", "FAST", "That can be efficient if you see 15 as 10 + 5."),
-        strategyChoice("Column method", "CLEAR", "Valid and reliable. Make sure both partial products are included."),
-        strategyChoice("Another way / my own method", "SMART CHOICE", "Your method is valid if it accounts for all 15 groups."),
-      ],
-      reflectionPrompt: "Would you solve this the same way next time?",
-      reflectionOptions: ["Yes", "Maybe", "I would compare methods", "No"],
-    },
-    {
-      prompt: "7.5 + 2.75",
-      answer: "10.25",
-      strategies: [
-        strategyChoice("Use place value knowledge", "SMART CHOICE", "Good thinking. Keep tenths and hundredths lined up."),
-        strategyChoice("Column method", "CLEAR", "Clear strategy. Write 7.50 so both numbers have hundredths."),
-        strategyChoice("Mental maths", "FAST", "This can work if you combine 7.5 + 2.5, then add 0.25."),
-        strategyChoice("Another way / my own method", "SMART CHOICE", "Your strategy can work. Check the decimal places."),
-      ],
-      reflectionPrompt: "Which part needed the most care?",
-      reflectionOptions: ["Decimal places", "Adding parts", "Checking", "Choosing a method"],
-    },
-    {
-      prompt: "450 ÷ 6 + 28",
-      answer: "103",
-      strategies: [
-        strategyChoice("Use place value knowledge", "SMART CHOICE", "Good choice. Divide 450 by 6 first, then add 28."),
-        strategyChoice("Split the number", "CLEAR", "That can work. Split 450 into parts that divide cleanly by 6."),
-        strategyChoice("Mental maths", "FAST", "Efficient if you know 45 ÷ 6 = 7.5, so 450 ÷ 6 = 75."),
-        strategyChoice("Another way / my own method", "SMART CHOICE", "Your method is valid if you do the division before adding."),
-      ],
-      reflectionPrompt: "Did the order of steps matter?",
-      reflectionOptions: ["Yes", "No", "I checked it", "I want to compare"],
-    },
-  ];
-
-  if (mode === "choose_strategy_apply") return challenge;
-  if (mode === "choose_strategy_reflect") return build;
-  return quick;
 }
 
 function year5StrategyFluencyTemplates(mode: string | undefined): StrategyOwnershipTemplate[] {
@@ -4247,6 +4281,191 @@ function moneyAnswerAlternatives(answer: string): string[] {
   if (!match) return [];
   const amount = Number(match[1]);
   return [...new Set([match[1]!, String(amount), `$${amount}`, `$${amount.toFixed(2)}`, amount.toFixed(2)])].filter((value) => value !== answer);
+}
+
+function pickOne<T>(items: readonly T[]): T {
+  return items[randInt(0, items.length - 1)]!;
+}
+
+function randIntWhere(min: number, max: number, test: (value: number) => boolean) {
+  const candidates = Array.from({ length: max - min + 1 }, (_, index) => min + index).filter(test);
+  if (!candidates.length) throw new Error(`[lessonEngine] No number from ${min} to ${max} fits the rule.`);
+  return pickOne(candidates);
+}
+
+function digitSumOf(value: number) {
+  return [...String(value)].reduce((sum, digit) => sum + Number(digit), 0);
+}
+
+function arithmeticTerms(start: number, step: number, count: number) {
+  return Array.from({ length: count }, (_, index) => start + step * index);
+}
+
+// Level 5 Number: the answer plus three distinct wrong choices, shuffled.
+function year5Choice(prompt: string, answer: string, distractors: string[], extra: Pick<MultipleChoiceQuestion, "helper" | "explanation" | "visual"> = {}): MultipleChoiceQuestion {
+  const options = [answer, ...distractors.filter((option, index, list) => option !== answer && list.indexOf(option) === index)].slice(0, 4);
+  if (options.length < 4) throw new Error(`[lessonEngine] "${prompt}" needs four different choices.`);
+  return { kind: "multiple_choice", prompt, options: shuffle(options), answer, ...extra };
+}
+
+// Level 5 Number: one number that passes a rule, and three nearby numbers that look
+// plausible but fail it.
+function year5RuleChoice(min: number, max: number, isAnswer: (value: number) => boolean, looksPlausible: (value: number) => boolean) {
+  const answer = randIntWhere(min, max, isAnswer);
+  const nearby = Array.from({ length: 91 }, (_, index) => answer - 45 + index).filter(
+    (value) => value >= min && value <= max && value !== answer && !isAnswer(value) && looksPlausible(value)
+  );
+  return { answer, distractors: shuffle(nearby).slice(0, 3) };
+}
+
+// Level 5 Number: a group of three numbers that pass a rule, and three wrong groups
+// that each change one number by `nudge` so it fails.
+function year5GroupChoice(min: number, max: number, divisor: number, nudge: number) {
+  const group = shuffle(Array.from({ length: Math.floor(max / divisor) - Math.ceil(min / divisor) + 1 }, (_, index) => (Math.ceil(min / divisor) + index) * divisor))
+    .slice(0, 3)
+    .sort((a, b) => a - b);
+  const label = (values: number[]) => values.map(formatMathNumber).join(", ");
+  return {
+    answer: label(group),
+    distractors: group.map((_, changed) => label(group.map((value, index) => (index === changed ? value + nudge : value)))),
+  };
+}
+
+function year5DivisionCase(minQuotient: number, maxQuotient: number, allowExact = true) {
+  const divisor = randInt(3, 9);
+  const quotient = randInt(minQuotient, maxQuotient);
+  const remainder = randInt(allowExact ? 0 : 1, divisor - 1);
+  return { divisor, quotient, remainder, dividend: divisor * quotient + remainder };
+}
+
+function quotientWithRemainder(quotient: number, remainder: number) {
+  return remainder === 0 ? String(quotient) : `${quotient} r${remainder}`;
+}
+
+type Year5MoneyContextTemplate = {
+  prompt: string;
+  answer: string;
+  helper: string;
+  itemAnswers?: string[];
+  options?: string[];
+  visual: Extract<MoneyVisualData, { type: "shopping_list" | "receipt" }>;
+  writtenMethodTop?: string;
+  writtenMethodBottom?: string;
+};
+
+const YEAR5_SHOPS = [
+  { title: "Stationery Shop", items: [["Notebook", "A5", "notebooks"], ["Marker", "Black", "markers"], ["Glue Stick", "Small", "glue sticks"], ["Pencil Pack", "HB", "pencil packs"], ["Ruler", "30 cm", "rulers"], ["Eraser", "Soft", "erasers"]] },
+  { title: "School Canteen", items: [["Juice Bottle", "250 mL", "juice bottles"], ["Fruit Cup", "Fresh", "fruit cups"], ["Yoghurt", "Vanilla", "yoghurts"], ["Muffin", "Blueberry", "muffins"], ["Sandwich", "Cheese", "sandwiches"], ["Water Bottle", "600 mL", "water bottles"]] },
+  { title: "Art Store", items: [["Sketch Pad", "A4", "sketch pads"], ["Pen Set", "Fine-tip", "pen sets"], ["Paint Brush", "Round", "paint brushes"], ["Tape", "Clear", "rolls of tape"], ["Crayon Box", "24 pack", "crayon boxes"], ["Glitter Glue", "Gold", "glitter glues"]] },
+  { title: "Book Fair", items: [["Bookmark", "Foil", "bookmarks"], ["Mini Book", "Mystery", "mini books"], ["Hardcover Novel", "Adventure", "hardcover novels"], ["Reference Guide", "Study Skills", "reference guides"], ["Poster", "Space", "posters"], ["Comic", "Issue 1", "comics"]] },
+] as const;
+
+// Receipts carry dearer items ($10 to $30), so they come from shops that sell them.
+const YEAR5_RECEIPT_SHOPS = [
+  { title: "Campus Store", items: [["Notebook Bundle", "Study Pack", "notebook bundles"], ["Marker Set", "Assorted", "marker sets"], ["Calculator", "Scientific", "calculators"], ["Pencil Case", "Large", "pencil cases"]] },
+  { title: "Book Fair", items: [["Hardcover Novel", "Adventure", "hardcover novels"], ["Reference Guide", "Study Skills", "reference guides"], ["Atlas", "World", "atlases"], ["Puzzle Book", "Mega", "puzzle books"]] },
+  { title: "Art Store", items: [["Paint Set", "24 colours", "paint sets"], ["Easel", "Tabletop", "easels"], ["Sketchbook Bundle", "3 pack", "sketchbook bundles"], ["Clay Kit", "Air-dry", "clay kits"]] },
+] as const;
+
+// Prices are whole cents, so every total is exact.
+const centsToDollars = (cents: number) => (cents / 100).toFixed(2);
+const randomCents = (minCents: number, maxCents: number, stepCents: number) =>
+  randInt(Math.ceil(minCents / stepCents), Math.floor(maxCents / stepCents)) * stepCents;
+
+function year5ShopItems(count: number, shops: typeof YEAR5_SHOPS | typeof YEAR5_RECEIPT_SHOPS = YEAR5_SHOPS) {
+  const shop = pickOne<(typeof shops)[number]>(shops);
+  const items = shuffle([...shop.items]).slice(0, count).map(([label, detail, plural]) => ({ label, detail, plural, name: label.toLowerCase() }));
+  return { title: shop.title, items };
+}
+
+function year5PriceBoard(title: string, items: Array<{ label: string; detail: string }>, cents: number[]): Year5MoneyContextTemplate["visual"] {
+  return { type: "shopping_list", title, items: items.map((item, index) => ({ label: item.label, detail: item.detail, price: cents[index]! / 100 })) };
+}
+
+function distinctCents(count: number, minCents: number, maxCents: number, stepCents: number) {
+  const cents = new Set<number>();
+  while (cents.size < count) cents.add(randomCents(minCents, maxCents, stepCents));
+  return [...cents];
+}
+
+// Level 5 Week 2 Lesson 1 "Decimals in Money": price boards and receipts with fresh prices each time.
+function year5MoneyContextTemplate(asMultipleChoice: boolean): Year5MoneyContextTemplate {
+  const boardTotal = (): Year5MoneyContextTemplate => {
+    const { title, items } = year5ShopItems(4);
+    const cents = distinctCents(4, 105, 995, 5);
+    const [first, second] = shuffle([0, 1, 2, 3]);
+    return {
+      prompt: `Use the price board. What is the total cost of the ${items[first!]!.name} and ${items[second!]!.name}?`,
+      answer: centsToDollars(cents[first!]! + cents[second!]!),
+      helper: "Add the dollars first, then add the cents.",
+      visual: year5PriceBoard(title, items, cents),
+    };
+  };
+  const boardDouble = (): Year5MoneyContextTemplate => {
+    const { title, items } = year5ShopItems(4);
+    const cents = [randomCents(210, 490, 10), ...distinctCents(3, 105, 495, 5)];
+    return {
+      prompt: `Use the shop board. A student buys 2 ${items[0]!.plural}. What is the total cost?`,
+      answer: centsToDollars(cents[0]! * 2),
+      helper: "Add the same decimal amount twice or use doubling.",
+      visual: year5PriceBoard(title, items, cents),
+    };
+  };
+  const boardCompare = (): Year5MoneyContextTemplate => {
+    const { title, items } = year5ShopItems(4);
+    const dollarsPart = randInt(2, 8) * 100;
+    const tenths = randInt(1, 9);
+    const higher = dollarsPart + tenths * 10;
+    const lower = dollarsPart + tenths;
+    const higherIndex = randInt(0, 1);
+    const cents = [higherIndex === 0 ? higher : lower, higherIndex === 0 ? lower : higher, ...distinctCents(2, 105, 195, 5)];
+    return {
+      prompt: `Use the price board. Which item costs more: the ${items[0]!.name} or the ${items[1]!.name}?`,
+      answer: `$${centsToDollars(higher)}`,
+      itemAnswers: [items[higherIndex]!.name, `the ${items[higherIndex]!.name}`],
+      helper: "Compare the dollars first, then compare the tenths and hundredths.",
+      options: [`$${centsToDollars(higher)}`, `$${centsToDollars(lower)}`, "They cost the same", "Cannot tell"],
+      visual: year5PriceBoard(title, items, cents),
+    };
+  };
+  const receiptPair = (): Year5MoneyContextTemplate => {
+    const { title, items } = year5ShopItems(2, YEAR5_RECEIPT_SHOPS);
+    const cents = distinctCents(2, 1001, 2999, 1).map((value) => (value % 10 === 0 ? value + 3 : value));
+    return {
+      prompt: "Use the receipt. Work out the total cost.",
+      answer: centsToDollars(cents[0]! + cents[1]!),
+      helper: "Line up the decimal places and add the hundredths first.",
+      visual: { type: "receipt", title, hideComputedTotals: true, lines: items.map((item, index) => ({ label: item.label, detail: item.detail, price: cents[index]! / 100, quantity: 1 })) },
+      writtenMethodTop: centsToDollars(cents[0]!),
+      writtenMethodBottom: centsToDollars(cents[1]!),
+    };
+  };
+  const receiptWithDouble = (): Year5MoneyContextTemplate => {
+    const { title, items } = year5ShopItems(2);
+    const single = randomCents(105, 495, 5);
+    const each = randomCents(205, 495, 5);
+    return {
+      prompt: "Use the receipt. Work out the total cost.",
+      answer: centsToDollars(single + each * 2),
+      helper: `First work out 2 × $${centsToDollars(each)}, then line up the decimal places to add the totals.`,
+      visual: {
+        type: "receipt",
+        title,
+        hideComputedTotals: true,
+        lines: [
+          { label: items[0]!.label, detail: items[0]!.detail, price: single / 100, quantity: 1 },
+          { label: items[1]!.label, detail: items[1]!.detail, price: each / 100, quantity: 2 },
+        ],
+      },
+      writtenMethodTop: centsToDollars(single),
+      writtenMethodBottom: centsToDollars(each * 2),
+    };
+  };
+  // Multiple choice skips the receipts, which are built for typed working.
+  const builders = asMultipleChoice
+    ? [boardTotal, boardDouble, boardCompare]
+    : [boardTotal, receiptPair, receiptPair, boardDouble, receiptWithDouble, boardCompare];
+  return pickOne(builders)();
 }
 
 function uniqueStringOptions(answer: string, distractors: string[]) {
@@ -13632,143 +13851,23 @@ function generateGenericQuestion(
   }
 
   if (explicitMode === "decimal_context") {
-    const shoppingTemplates = [
-      {
-        prompt: "Use the price board. What is the total cost of the notebook and marker?",
-        answer: "7.15",
-        helper: "Add the dollars first, then add the cents.",
-        visual: {
-          type: "shopping_list" as const,
-          title: "Stationery Shop",
-          items: [
-            { label: "Notebook", detail: "A5", price: 4.75 },
-            { label: "Marker", detail: "Black", price: 2.4 },
-            { label: "Glue Stick", detail: "Small", price: 1.85 },
-            { label: "Pencil Pack", detail: "HB", price: 3.25 },
-          ],
-        },
-      },
-      {
-        prompt: "Use the receipt. Work out the total cost.",
-        answer: "37.24",
-        helper: "Line up the decimal places and add the hundredths first.",
-        visual: {
-          type: "receipt" as const,
-          title: "Campus Store",
-          hideComputedTotals: true,
-          lines: [
-            { label: "Notebook Bundle", detail: "Study Pack", price: 12.56, quantity: 1 },
-            { label: "Marker Set", detail: "Assorted", price: 24.68, quantity: 1 },
-          ],
-        },
-        writtenMethodTop: "12.56",
-        writtenMethodBottom: "24.68",
-      },
-      {
-        prompt: "Use the receipt. Work out the total cost.",
-        answer: "46.75",
-        helper: "Add the hundredths, then the tenths, then the whole-number columns.",
-        visual: {
-          type: "receipt" as const,
-          title: "Book Fair",
-          hideComputedTotals: true,
-          lines: [
-            { label: "Hardcover Novel", detail: "Adventure", price: 18.95, quantity: 1 },
-            { label: "Reference Guide", detail: "Study Skills", price: 27.8, quantity: 1 },
-          ],
-        },
-        writtenMethodTop: "18.95",
-        writtenMethodBottom: "27.80",
-      },
-      {
-        prompt: "Use the shop board. A student buys 2 juice bottles. What is the total cost?",
-        answer: "5.60",
-        helper: "Add the same decimal amount twice or use doubling.",
-        visual: {
-          type: "shopping_list" as const,
-          title: "School Canteen",
-          items: [
-            { label: "Juice Bottle", detail: "250 mL", price: 2.8 },
-            { label: "Fruit Cup", detail: "Fresh", price: 3.45 },
-            { label: "Yoghurt", detail: "Vanilla", price: 2.35 },
-            { label: "Muffin", detail: "Blueberry", price: 4.1 },
-          ],
-        },
-      },
-      {
-        prompt: "Use the receipt. Work out the total cost.",
-        answer: "10.45",
-        helper: "First work out 2 × $4.25, then line up the decimal places to add the totals.",
-        visual: {
-          type: "receipt" as const,
-          title: "Book Fair",
-          hideComputedTotals: true,
-          lines: [
-            { label: "Bookmark", detail: "Foil", price: 1.95, quantity: 1 },
-            { label: "Mini Book", detail: "Mystery", price: 4.25, quantity: 2 },
-          ],
-        },
-        writtenMethodTop: "1.95",
-        writtenMethodBottom: "8.50",
-      },
-      {
-        prompt: "Use the price board. Which item costs more: the sketch pad or the pen set?",
-        answer: "$5.40",
-        itemAnswers: ["sketch pad", "the sketch pad"],
-        helper: "Compare the dollars first, then compare the tenths and hundredths.",
-        options: ["$5.40", "$5.04", "They cost the same", "Cannot tell"],
-        visual: {
-          type: "shopping_list" as const,
-          title: "Art Store",
-          items: [
-            { label: "Sketch Pad", detail: "A4", price: 5.4 },
-            { label: "Pen Set", detail: "Fine-tip", price: 5.04 },
-            { label: "Paint Brush", detail: "Round", price: 3.65 },
-            { label: "Tape", detail: "Clear", price: 2.2 },
-          ],
-        },
-      },
-    ];
-    const availableTemplates = asMultipleChoice
-      ? shoppingTemplates.filter((template) => template.visual.type !== "receipt")
-      : shoppingTemplates;
-    const chosen =
-      availableTemplates[randInt(0, availableTemplates.length - 1)] ??
-      availableTemplates[0] ??
-      shoppingTemplates[0]!;
+    const chosen = year5MoneyContextTemplate(asMultipleChoice);
     if (asMultipleChoice) {
-      const decimalAnswer = Number.parseFloat(chosen.answer.replace("$", ""));
-      const generatedOptions =
-        Number.isFinite(decimalAnswer)
-          ? shuffle(
-              Array.from(
-                new Set([
-                  chosen.answer,
-                  chosen.answer.startsWith("$")
-                    ? `$${formatDecimal(Math.max(0, decimalAnswer + 0.1))}`
-                    : formatDecimal(Math.max(0, decimalAnswer + 0.1)),
-                  chosen.answer.startsWith("$")
-                    ? `$${formatDecimal(Math.max(0, decimalAnswer - 0.1))}`
-                    : formatDecimal(Math.max(0, decimalAnswer - 0.1)),
-                  chosen.answer.startsWith("$")
-                    ? `$${formatDecimal(Math.max(0, decimalAnswer + 1))}`
-                    : formatDecimal(Math.max(0, decimalAnswer + 1)),
-                ])
-              ).slice(0, 4)
-            )
-          : undefined;
-
+      // Wrong totals are written with two decimal places too, so the format never gives the answer away.
+      const cents = Math.round(Number(chosen.answer.replace("$", "")) * 100);
+      const prefix = chosen.answer.startsWith("$") ? "$" : "";
+      const options = chosen.options ?? [chosen.answer, ...[cents + 10, cents - 10, cents + 100].map((value) => `${prefix}${centsToDollars(value)}`)];
       return {
         kind: "multiple_choice",
         prompt: chosen.prompt,
-        options: chosen.options ? shuffle(chosen.options) : generatedOptions ?? [chosen.answer],
+        options: shuffle(options),
         answer: chosen.answer,
         helper: chosen.helper,
         visual: chosen.visual,
       };
     }
 
-    const acceptedAnswers = [...moneyAnswerAlternatives(chosen.answer), ...("itemAnswers" in chosen && Array.isArray(chosen.itemAnswers) ? chosen.itemAnswers : [])];
+    const acceptedAnswers = [...moneyAnswerAlternatives(chosen.answer), ...(chosen.itemAnswers ?? [])];
     return {
       kind: "typed_response",
       prompt: chosen.prompt,
@@ -13778,11 +13877,7 @@ function generateGenericQuestion(
       placeholder: "Type the answer",
       visual: chosen.visual,
       writtenMethod:
-        chosen.visual.type === "receipt" &&
-        "writtenMethodTop" in chosen &&
-        "writtenMethodBottom" in chosen &&
-        typeof chosen.writtenMethodTop === "string" &&
-        typeof chosen.writtenMethodBottom === "string"
+        chosen.writtenMethodTop && chosen.writtenMethodBottom
           ? buildMoneyAdditionWrittenMethodLayout(
               "Long Addition",
               chosen.writtenMethodTop,
@@ -14500,352 +14595,203 @@ function generateGenericQuestion(
   }
 
   if (explicitMode === "divisibility_quick_decision") {
-    const templates: Array<{
-      prompt: string;
-      answer: string;
-      options: string[];
-      visual?: {
-        type: "rule_box";
-        title: string;
-        steps: string[];
-        decisionLabel?: string;
-      };
-    }> = [
-      {
-        prompt: "Which number is divisible by both 3 and 5?",
-        answer: "195",
-        options: ["184", "190", "195", "198"],
-        visual: {
-          type: "rule_box",
-          title: "Divisible by 3 and 5",
-          steps: ["Check whether the digit sum is divisible by 3.", "Check whether the number ends in 0 or 5."],
-          decisionLabel: "Both rules must work",
-        },
-      },
-      {
-        prompt: "Which number is NOT divisible by 6?",
-        answer: "214",
-        options: ["198", "204", "214", "222"],
-        visual: {
-          type: "rule_box",
-          title: "Divisible by 6",
-          steps: ["The number must be even.", "Its digit sum must be divisible by 3."],
-          decisionLabel: "Pass both tests",
-        },
-      },
-      {
-        prompt: "Which group is correct for 'divisible by 4'?",
-        answer: "128, 316, 524",
-        options: [
-          "128, 316, 524",
-          "126, 316, 524",
-          "128, 318, 524",
-          "128, 316, 526",
-        ],
-        visual: {
-          type: "rule_box",
-          title: "Divisible by 4",
-          steps: ["Look at the last two digits.", "Those last two digits must make a multiple of 4."],
-        },
-      },
-      {
-        prompt: "Which number is divisible by both 2 and 3, so it is divisible by 6?",
-        answer: "234",
-        options: ["232", "234", "236", "238"],
-        visual: {
-          type: "rule_box",
-          title: "Divisible by 6",
-          steps: ["Check for an even last digit.", "Check that the digit sum is divisible by 3."],
-          decisionLabel: "Both rules must work",
-        },
-      },
-      {
-        prompt: "Which number is NOT divisible by both 3 and 5?",
-        answer: "245",
-        options: ["135", "180", "225", "245"],
-        visual: {
-          type: "rule_box",
-          title: "Divisible by 3 and 5",
-          steps: ["A number must end in 0 or 5.", "Its digit sum must also be divisible by 3."],
-        },
-      },
-      {
-        prompt: "Which group shows only numbers divisible by 9?",
-        answer: "144, 261, 333",
-        options: [
-          "144, 261, 333",
-          "144, 262, 333",
-          "145, 261, 333",
-          "144, 261, 335",
-        ],
-        visual: {
-          type: "rule_box",
-          title: "Divisible by 9",
-          steps: ["Add the digits.", "The total must be divisible by 9."],
-        },
-      },
-      {
-        prompt: "Which number is divisible by 8?",
-        answer: "1,224",
-        options: ["1,220", "1,222", "1,224", "1,226"],
-        visual: {
-          type: "rule_box",
-          title: "Divisible by 8",
-          steps: ["Look at the last three digits.", "Those last three digits must make a multiple of 8."],
-        },
-      },
-      {
-        prompt: "Which group is correct for 'divisible by both 3 and 4'?",
-        answer: "132, 216, 324",
-        options: [
-          "132, 216, 324",
-          "132, 214, 324",
-          "130, 216, 324",
-          "132, 216, 326",
-        ],
-        visual: {
-          type: "rule_box",
-          title: "Divisible by both 3 and 4",
-          steps: ["Use the digit sum to test divisibility by 3.", "Use the last two digits to test divisibility by 4."],
-          decisionLabel: "Both rules must work",
-        },
-      },
+    const ruleBox = (title: string, steps: string[], decisionLabel?: string) => ({ type: "rule_box" as const, title, steps, ...(decisionLabel ? { decisionLabel } : {}) });
+    const helper = "Make the divisibility decision quickly, then confirm it with the rule.";
+    const numberChoice = (prompt: string, rule: { answer: number; distractors: number[] }, visual: ReturnType<typeof ruleBox>) =>
+      year5Choice(prompt, formatMathNumber(rule.answer), rule.distractors.map(formatMathNumber), { helper, visual });
+    const groupChoice = (prompt: string, rule: { answer: string; distractors: string[] }, visual: ReturnType<typeof ruleBox>) =>
+      year5Choice(prompt, rule.answer, rule.distractors, { helper, visual });
+    const builders = [
+      () => numberChoice(
+        "Which number is divisible by both 3 and 5?",
+        year5RuleChoice(120, 990, (n) => n % 15 === 0, (n) => n % 3 === 0 || n % 5 === 0),
+        ruleBox("Divisible by 3 and 5", ["Check whether the digit sum is divisible by 3.", "Check whether the number ends in 0 or 5."], "Both rules must work")
+      ),
+      () => numberChoice(
+        "Which number is NOT divisible by 6?",
+        year5RuleChoice(120, 990, (n) => n % 2 === 0 && n % 6 !== 0, (n) => n % 6 === 0),
+        ruleBox("Divisible by 6", ["The number must be even.", "Its digit sum must be divisible by 3."], "Pass both tests")
+      ),
+      () => groupChoice(
+        "Which group is correct for 'divisible by 4'?",
+        year5GroupChoice(104, 996, 4, 2),
+        ruleBox("Divisible by 4", ["Look at the last two digits.", "Those last two digits must make a multiple of 4."])
+      ),
+      () => numberChoice(
+        "Which number is divisible by both 2 and 3, so it is divisible by 6?",
+        year5RuleChoice(120, 990, (n) => n % 6 === 0, (n) => n % 2 === 0),
+        ruleBox("Divisible by 6", ["Check for an even last digit.", "Check that the digit sum is divisible by 3."], "Both rules must work")
+      ),
+      () => numberChoice(
+        "Which number is NOT divisible by both 3 and 5?",
+        year5RuleChoice(120, 990, (n) => n % 5 === 0 && n % 3 !== 0, (n) => n % 15 === 0),
+        ruleBox("Divisible by 3 and 5", ["A number must end in 0 or 5.", "Its digit sum must also be divisible by 3."])
+      ),
+      () => groupChoice(
+        "Which group shows only numbers divisible by 9?",
+        year5GroupChoice(108, 990, 9, 1),
+        ruleBox("Divisible by 9", ["Add the digits.", "The total must be divisible by 9."])
+      ),
+      () => numberChoice(
+        "Which number is divisible by 8?",
+        year5RuleChoice(1000, 2998, (n) => n % 8 === 0, (n) => n % 2 === 0),
+        ruleBox("Divisible by 8", ["Look at the last three digits.", "Those last three digits must make a multiple of 8."])
+      ),
+      () => groupChoice(
+        "Which group is correct for 'divisible by both 3 and 4'?",
+        year5GroupChoice(108, 996, 12, 2),
+        ruleBox("Divisible by both 3 and 4", ["Use the digit sum to test divisibility by 3.", "Use the last two digits to test divisibility by 4."], "Both rules must work")
+      ),
     ];
-    const chosen = templates[randInt(0, templates.length - 1)] ?? templates[0]!;
-    return {
-      kind: "multiple_choice",
-      prompt: chosen.prompt,
-      options: shuffle(chosen.options),
-      answer: chosen.answer,
-      helper: "Make the divisibility decision quickly, then confirm it with the rule.",
-      visual: chosen.visual,
-    };
+    return pickOne(builders)();
   }
 
   if (explicitMode === "divisibility_whos_right") {
-    const templates: Array<{
-      prompt: string;
-      answer: string;
-      options: string[];
-      visual?: {
-        type: "rule_box";
-        title: string;
-        steps: string[];
-        decisionLabel?: string;
-      };
-    }> = [
-      {
-        prompt: "A student says 245 is divisible by 3 because it ends in 5. Is the claim correct?",
-        answer: "No — use the digit sum",
-        options: [
+    const helper = "Check the rule, not just the student's words.";
+    const ruleBox = (title: string, steps: string[], decisionLabel?: string) => ({ type: "rule_box" as const, title, steps, ...(decisionLabel ? { decisionLabel } : {}) });
+    const claim = (prompt: string, answer: string, wrong: string[], visual: ReturnType<typeof ruleBox>) => year5Choice(prompt, answer, wrong, { helper, visual });
+    const builders = [
+      () => {
+        const n = randIntWhere(105, 995, (value) => value % 10 === 5 && value % 3 !== 0);
+        return claim(
+          `A student says ${n} is divisible by 3 because it ends in 5. Is the claim correct?`,
           "No — use the digit sum",
-          "Yes — numbers ending in 5 are divisible by 3",
-          "Partly — 245 is divisible by 3 and 5",
-          "No — odd numbers are never divisible by 3",
-        ],
-        visual: {
-          type: "rule_box",
-          title: "Divisible by 3",
-          steps: ["Add the digits.", "Ignore whether the number ends in 5."],
-        },
+          ["Yes — numbers ending in 5 are divisible by 3", `Partly — ${n} is divisible by 3 and 5`, "No — odd numbers are never divisible by 3"],
+          ruleBox("Divisible by 3", ["Add the digits.", "Ignore whether the number ends in 5."])
+        );
       },
-      {
-        prompt: "A student says 312 is divisible by 4 because it is even. Is the claim correct?",
-        answer: "Partly — 312 works, but even is not enough",
-        options: [
-          "Partly — 312 works, but even is not enough",
-          "Yes — every even number is divisible by 4",
-          "No — 312 is odd",
-          "No — use the digit sum",
-        ],
-        visual: {
-          type: "rule_box",
-          title: "Divisible by 4",
-          steps: ["Look at the last two digits.", "Use 12, not just the fact that the number is even."],
-        },
+      () => {
+        const n = randIntWhere(112, 996, (value) => value % 4 === 0 && value % 100 >= 12);
+        return claim(
+          `A student says ${n} is divisible by 4 because it is even. Is the claim correct?`,
+          `Partly — ${n} works, but even is not enough`,
+          ["Yes — every even number is divisible by 4", `No — ${n} is odd`, "No — use the digit sum"],
+          ruleBox("Divisible by 4", ["Look at the last two digits.", `Use ${n % 100}, not just the fact that the number is even.`])
+        );
       },
-      {
-        prompt: "A student says 450 is divisible by both 3 and 5. Is the claim correct?",
-        answer: "Yes — digit sum 9 and ends in 0",
-        options: [
-          "Yes — digit sum 9 and ends in 0",
-          "No — numbers ending in 0 cannot be divisible by 3",
-          "Partly — divisible by 5 only",
-          "No — only 2-digit numbers can do both",
-        ],
-        visual: {
-          type: "rule_box",
-          title: "Divisible by 3 and 5",
-          steps: ["Check the digit sum for 3.", "Check the last digit for 5."],
-          decisionLabel: "Both rules must work",
-        },
+      () => {
+        const ending = pickOne([0, 5]);
+        const n = randIntWhere(105, 995, (value) => value % 15 === 0 && value % 10 === ending);
+        return claim(
+          `A student says ${n} is divisible by both 3 and 5. Is the claim correct?`,
+          `Yes — digit sum ${digitSumOf(n)} and ends in ${ending}`,
+          ending === 0
+            ? ["No — numbers ending in 0 cannot be divisible by 3", "Partly — divisible by 5 only", "No — only 2-digit numbers can do both"]
+            : ["No — odd numbers cannot be divisible by 3", "Partly — divisible by 5 only", "No — only numbers ending in 0 can be divisible by 5"],
+          ruleBox("Divisible by 3 and 5", ["Add the digits to test 3.", "Check whether the number ends in 0 or 5 for 5."], "Both rules must work")
+        );
       },
-      {
-        prompt: "A student says 1,218 is too large to be divisible by 6. Is the claim correct?",
-        answer: "No — it is even and digit sum is 12",
-        options: [
-          "No — it is even and digit sum is 12",
-          "Yes — only 2-digit numbers can be divisible by 6",
-          "Partly — divisible by 3 but not 2",
-          "Yes — it ends in 8",
-        ],
-        visual: {
-          type: "rule_box",
-          title: "Divisible by 6",
-          steps: ["Check whether the number is even.", "Check whether the digit sum is divisible by 3."],
-        },
+      () => {
+        const n = randIntWhere(1002, 2998, (value) => value % 6 === 0);
+        return claim(
+          `A student says ${formatMathNumber(n)} is too large to be divisible by 6. Is the claim correct?`,
+          `No — it is even and digit sum is ${digitSumOf(n)}`,
+          ["Yes — only 2-digit numbers can be divisible by 6", "Partly — divisible by 3 but not 2", `Yes — it ends in ${n % 10}`],
+          ruleBox("Divisible by 6", ["Check whether the number is even.", "Check whether the digit sum is divisible by 3."])
+        );
       },
-      {
-        prompt: "A student says 372 is divisible by 3 because its digits total 12. Is the claim correct?",
-        answer: "Yes — 12 is divisible by 3",
-        options: [
-          "Yes — 12 is divisible by 3",
-          "No — 372 is even",
-          "Partly — it is only divisible by 2",
-          "No — check the last digit",
-        ],
-        visual: {
-          type: "rule_box",
-          title: "Divisible by 3",
-          steps: ["Add the digits.", "If the total is divisible by 3, the whole number is divisible by 3."],
-        },
+      () => {
+        const n = randIntWhere(102, 996, (value) => value % 6 === 0);
+        return claim(
+          `A student says ${n} is divisible by 3 because its digits total ${digitSumOf(n)}. Is the claim correct?`,
+          `Yes — ${digitSumOf(n)} is divisible by 3`,
+          [`No — ${n} is even`, "Partly — it is only divisible by 2", "No — check the last digit"],
+          ruleBox("Divisible by 3", ["Add the digits.", "If the total is divisible by 3, the whole number is divisible by 3."])
+        );
       },
-      {
-        prompt: "A student says 630 is divisible by 5 because it is divisible by 10. Is the claim correct?",
-        answer: "Yes — numbers ending in 0 are divisible by 5",
-        options: [
+      () => {
+        const n = randInt(11, 99) * 10;
+        return claim(
+          `A student says ${n} is divisible by 5 because it is divisible by 10. Is the claim correct?`,
           "Yes — numbers ending in 0 are divisible by 5",
-          "No — 10 and 5 are unrelated",
-          "Partly — divisible by 10 but not 5",
-          "No — divisible by 10 means even only",
-        ],
-        visual: {
-          type: "rule_box",
-          title: "Divisible by 10 and 5",
-          steps: ["Numbers divisible by 10 end in 0.", "Numbers ending in 0 also pass the rule for 5."],
-        },
+          ["No — 10 and 5 are unrelated", "Partly — divisible by 10 but not 5", "No — divisible by 10 means even only"],
+          ruleBox("Divisible by 10 and 5", ["Numbers divisible by 10 end in 0.", "Numbers ending in 0 also pass the rule for 5."])
+        );
       },
-      {
-        prompt: "A student says any number ending in 8 is divisible by 8. Is the rule correct?",
-        answer: "No — the last three digits must be tested",
-        options: [
-          "No — the last three digits must be tested",
-          "Yes — every number ending in 8 is divisible by 8",
-          "No — only even numbers above 1,000 are divisible by 8",
-          "No — the digit sum must be divisible by 8",
-        ],
-        visual: {
-          type: "rule_box",
-          title: "Divisible by 8",
-          steps: ["Look at the last three digits.", "Do not use the last digit by itself."],
-        },
-      },
-      {
-        prompt: "A student says 555 is divisible by both 3 and 5. Is the claim correct?",
-        answer: "Yes — digit sum 15 and ends in 5",
-        options: [
-          "Yes — digit sum 15 and ends in 5",
-          "No — odd numbers cannot be divisible by 3",
-          "Partly — divisible by 5 only",
-          "No — only numbers ending in 0 can be divisible by 5",
-        ],
-        visual: {
-          type: "rule_box",
-          title: "Divisible by 3 and 5",
-          steps: ["Add the digits to test 3.", "Check whether the number ends in 0 or 5 for 5."],
-        },
+      () => {
+        const divisor = pickOne([4, 8]);
+        const digitsTested = divisor === 4 ? "two" : "three";
+        return claim(
+          `A student says any number ending in ${divisor} is divisible by ${divisor}. Is the rule correct?`,
+          `No — the last ${digitsTested} digits must be tested`,
+          [`Yes — every number ending in ${divisor} is divisible by ${divisor}`, `No — only even numbers above 1,000 are divisible by ${divisor}`, `No — the digit sum must be divisible by ${divisor}`],
+          ruleBox(`Divisible by ${divisor}`, [`Look at the last ${digitsTested} digits.`, "Do not use the last digit by itself."])
+        );
       },
     ];
-    const chosen = templates[randInt(0, templates.length - 1)] ?? templates[0]!;
-    return {
-      kind: "multiple_choice",
-      prompt: chosen.prompt,
-      options: shuffle(chosen.options),
-      answer: chosen.answer,
-      helper: "Check the rule, not just the student's words.",
-      visual: chosen.visual,
-    };
+    return pickOne(builders)();
   }
 
   if (explicitMode === "divisibility_explain_create") {
-    const templates: Array<{
-      prompt: string;
-      answer: string;
-      helper: string;
-      placeholder?: string;
-      visual?: {
-        type: "rule_box";
-        title: string;
-        steps: string[];
-        decisionLabel?: string;
-      };
-    }> = [
-      {
-        prompt: "Type the smallest 3-digit number divisible by both 3 and 5.",
-        answer: "105",
-        helper: "Check multiples of 15 from the start of the 3-digit numbers.",
-        placeholder: "Type a 3-digit number",
-        visual: {
-          type: "rule_box",
-          title: "Create a Number",
-          steps: ["Make it end in 0 or 5.", "Make the digit sum divisible by 3."],
-        },
+    const ruleBox = (title: string, steps: string[], decisionLabel?: string) => ({ type: "rule_box" as const, title, steps, ...(decisionLabel ? { decisionLabel } : {}) });
+    const typed = (prompt: string, answer: number | string, helper: string, placeholder: string, visual: ReturnType<typeof ruleBox>): TypedResponseQuestion => ({
+      kind: "typed_response",
+      prompt,
+      answer: String(answer),
+      helper,
+      placeholder,
+      visual,
+    });
+    const builders = [
+      () => {
+        const [a, b] = pickOne([[3, 5], [2, 9], [3, 4], [4, 5], [2, 7], [3, 8], [5, 6]] as const);
+        const above = pickOne([99, randInt(11, 60) * 10]);
+        const both = a * b;
+        const answer = (Math.floor(above / both) + 1) * both;
+        return typed(
+          above === 99 ? `Type the smallest 3-digit number divisible by both ${a} and ${b}.` : `Type the smallest number greater than ${above} that is divisible by both ${a} and ${b}.`,
+          answer,
+          above === 99 ? `Check multiples of ${both} from the start of the 3-digit numbers.` : `Check multiples of ${both}, starting just above ${above}.`,
+          "Type a number",
+          ruleBox("Create a Number", [`Make it pass the test for ${a}.`, `Make it pass the test for ${b} as well.`])
+        );
       },
-      {
-        prompt: "Type the greatest 2-digit number divisible by 6 but not by 5.",
-        answer: "96",
-        helper: "Work backward through the largest 2-digit multiples of 6.",
-        placeholder: "Type a 2-digit number",
-        visual: {
-          type: "rule_box",
-          title: "Create a Number",
-          steps: ["Check divisibility by 6.", "Make sure the number does not also fit the rule for 5."],
-        },
+      () => {
+        const [a, b] = pickOne([[6, 5], [4, 5], [3, 5], [8, 5], [9, 5], [7, 5], [3, 2], [9, 2], [7, 2], [6, 4], [4, 3], [8, 3]] as const);
+        let answer = 99;
+        while (answer % a !== 0 || answer % b === 0) answer -= 1;
+        return typed(
+          `Type the greatest 2-digit number divisible by ${a} but not by ${b}.`,
+          answer,
+          `Work backward through the largest 2-digit multiples of ${a}.`,
+          "Type a 2-digit number",
+          ruleBox("Create a Number", [`Check divisibility by ${a}.`, `Make sure the number does not also fit the rule for ${b}.`])
+        );
       },
-      {
-        prompt: "Type the missing word: 324 is divisible by 4 because its last two digits, 24, are divisible by __.",
-        answer: "4",
-        helper: "The last two digits test must match the same divisor.",
-        placeholder: "Type the missing number",
-        visual: {
-          type: "rule_box",
-          title: "Explain Why",
-          steps: ["Look at the last two digits.", "Use the same divisor in the explanation."],
-        },
+      () => {
+        const divisor = pickOne([4, 8]);
+        const n = divisor === 4 ? randIntWhere(112, 996, (v) => v % 4 === 0 && v % 100 >= 12) : randIntWhere(1104, 2992, (v) => v % 8 === 0 && v % 1000 >= 104);
+        const tail = divisor === 4 ? n % 100 : n % 1000;
+        return typed(
+          `Type the missing number: ${formatMathNumber(n)} is divisible by ${divisor} because its last ${divisor === 4 ? "two" : "three"} digits, ${tail}, are divisible by __.`,
+          divisor,
+          `The last ${divisor === 4 ? "two" : "three"} digits test must match the same divisor.`,
+          "Type the missing number",
+          ruleBox("Explain Why", [`Look at the last ${divisor === 4 ? "two" : "three"} digits.`, "Use the same divisor in the explanation."])
+        );
       },
-      {
-        prompt: "Type the smallest whole number greater than 200 that is divisible by 9.",
-        answer: "207",
-        helper: "Find the first multiple of 9 after 200.",
-        placeholder: "Type a number",
-        visual: {
-          type: "rule_box",
-          title: "Create a Number",
-          steps: ["Choose a number above 200.", "Make the digit sum equal 9, 18, 27, or another multiple of 9."],
-        },
+      () => {
+        const above = randInt(11, 90) * 10;
+        return typed(
+          `Type the smallest whole number greater than ${above} that is divisible by 9.`,
+          (Math.floor(above / 9) + 1) * 9,
+          `Find the first multiple of 9 after ${above}.`,
+          "Type a number",
+          ruleBox("Create a Number", [`Choose a number above ${above}.`, "Make the digit sum equal 9, 18, 27, or another multiple of 9."])
+        );
       },
-      {
-        prompt: "Type Yes or No: Is 1,125 divisible by both 3 and 5?",
-        answer: "Yes",
-        helper: "It ends in 5, and 1 + 1 + 2 + 5 = 9.",
-        placeholder: "Type Yes or No",
-        visual: {
-          type: "rule_box",
-          title: "Justify Divisibility",
-          steps: ["Check the last digit for 5.", "Check the digit sum for 3."],
-          decisionLabel: "Both rules must work",
-        },
+      () => {
+        const n = randIntWhere(105, 2995, (v) => v % 5 === 0);
+        return typed(
+          `Type Yes or No: Is ${formatMathNumber(n)} divisible by both 3 and 5?`,
+          n % 3 === 0 ? "Yes" : "No",
+          "Check the last digit for 5, then the digit sum for 3.",
+          "Type Yes or No",
+          ruleBox("Justify Divisibility", ["Check the last digit for 5.", "Check the digit sum for 3."], "Both rules must work")
+        );
       },
     ];
-    const chosen = templates[randInt(0, templates.length - 1)] ?? templates[0]!;
-    return {
-      kind: "typed_response",
-      prompt: chosen.prompt,
-      answer: chosen.answer,
-      helper: chosen.helper,
-      placeholder: chosen.placeholder ?? "Type the answer",
-      visual: chosen.visual,
-    };
+    return pickOne(builders)();
   }
 
   if (explicitMode === "prime_composite_hcf") {
@@ -16652,478 +16598,314 @@ function generateGenericQuestion(
   }
 
   if (explicitMode === "pattern_fast_thinking") {
-    const templates: Array<{
-      prompt: string;
-      answer: string;
-      options: string[];
-      helper: string;
-      visual?: PatternSequenceStripVisualData | {
-        type: "rule_box";
-        title: string;
-        steps: string[];
-        decisionLabel?: string;
-      };
-    }> = [
-      {
-        prompt: "6, 12, 18, 24, __. What comes next?",
-        answer: "30",
-        options: ["28", "30", "32", "36"],
-        helper: "Spot the step size quickly.",
-        visual: {
-          type: "rule_box",
-          title: "Pattern",
-          steps: ["Check how much each term increases.", "Use the same increase again."],
-        },
+    const strip = (terms: number[]): PatternSequenceStripVisualData => ({ type: "pattern_sequence_strip", title: "Number sequence", terms: terms.map(String) });
+    const ruleBox = { type: "rule_box" as const, title: "Pattern", steps: ["Check how much each term increases.", "Use the same increase again."] };
+    const list = (terms: number[]) => terms.join(", ");
+    const builders = [
+      () => {
+        const step = randInt(3, 12);
+        const terms = arithmeticTerms(step * randInt(1, 6), step, 4);
+        const next = terms[3]! + step;
+        const prompt = pickOne([`${list(terms)}, __. What comes next?`, `Which number belongs next: ${list(terms)}, __?`]);
+        return year5Choice(prompt, String(next), [String(next - 2), String(next + 2), String(next + step)], { helper: "Spot the step size quickly.", visual: ruleBox });
       },
-      {
-        prompt: "Which list shows only multiples of 6?",
-        answer: "18, 24, 30, 36",
-        options: [
-          "18, 24, 30, 36",
-          "18, 25, 30, 36",
-          "16, 24, 30, 36",
-          "18, 24, 31, 36",
-        ],
-        helper: "Every number in the list must fit the same rule.",
+      () => {
+        const step = randInt(6, 9);
+        const terms = arithmeticTerms(step * randInt(2, 6), step, 4);
+        const nudges = shuffle([1, -1, 2, -2]);
+        return year5Choice(
+          `Which list shows only multiples of ${step}?`,
+          list(terms),
+          [0, 1, 2].map((changed) => list(terms.map((term, index) => (index === changed + 1 ? term + nudges[changed]! : term)))),
+          { helper: "Every number in the list must fit the same rule." }
+        );
       },
-      {
-        prompt: "Which list increases by 5 each time?",
-        answer: "35, 40, 45, 50",
-        options: [
-          "35, 40, 45, 50",
-          "35, 41, 47, 53",
-          "35, 45, 55, 65",
-          "35, 39, 43, 47",
-        ],
-        helper: "Look at the difference between terms.",
+      () => {
+        const step = randInt(4, 9);
+        const start = randInt(11, 60);
+        return year5Choice(
+          `Which list increases by ${step} each time?`,
+          list(arithmeticTerms(start, step, 4)),
+          [step + 1, step * 2, step - 1].map((wrongStep) => list(arithmeticTerms(start, wrongStep, 4))),
+          { helper: "Look at the difference between terms." }
+        );
       },
-      {
-        prompt: "Which number belongs next: 8, 16, 24, 32, __?",
-        answer: "40",
-        options: ["36", "40", "44", "48"],
-        helper: "This pattern keeps adding the same multiple.",
-      },
-      {
-        prompt: "Which list shows multiples of 8?",
-        answer: "24, 32, 40, 48",
-        options: [
-          "24, 32, 40, 48",
-          "24, 30, 40, 48",
-          "22, 32, 40, 48",
-          "24, 32, 42, 48",
-        ],
-        helper: "Check each number against the same times-table pattern.",
-      },
-      {
-        prompt: "Which rule matches 45, 60, 75, 90?",
-        answer: "Add 15 each time",
-        options: ["Add 15 each time", "Add 10 each time", "Multiply by 2 each time", "Add 5 each time"],
-        helper: "Check the change from one term to the next.",
-        visual: {
-          type: "pattern_sequence_strip",
-          title: "Number sequence",
-          terms: ["45", "60", "75", "90"],
-        },
+      () => {
+        const step = pickOne([11, 12, 15, 20, 25]);
+        const terms = arithmeticTerms(step * randInt(2, 6), step, 4);
+        return year5Choice(
+          `Which rule matches ${list(terms)}?`,
+          `Add ${step} each time`,
+          [`Add ${step - 5} each time`, `Add ${step + 5} each time`, "Multiply by 2 each time"],
+          { helper: "Check the change from one term to the next.", visual: strip(terms) }
+        );
       },
     ];
-    const chosen = templates[randInt(0, templates.length - 1)] ?? templates[0]!;
-    return {
-      kind: "multiple_choice",
-      prompt: chosen.prompt,
-      options: shuffle(chosen.options),
-      answer: chosen.answer,
-      helper: chosen.helper,
-      visual: chosen.visual,
-    };
+    return pickOne(builders)();
   }
 
   if (explicitMode === "pattern_reasoning") {
-    const templates: Array<{
-      prompt: string;
-      answer: string;
-      options: string[];
-      helper: string;
-      visual?: PatternSequenceStripVisualData | {
-        type: "rule_box";
-        title: string;
-        steps: string[];
-        decisionLabel?: string;
-      };
-    }> = [
-      {
-        prompt: "4, 8, 12, 16, 20\nWhich statement is true?",
-        answer: "Both are correct",
-        options: [
-          "Both are correct",
-          "Only “add 4” is correct",
-          "Only “all even” is correct",
-          "Neither is correct",
-        ],
-        helper: "A pattern can have more than one true description.",
+    const strip = (terms: number[]): PatternSequenceStripVisualData => ({ type: "pattern_sequence_strip", title: "Number sequence", terms: terms.map(String) });
+    const builders = [
+      () => {
+        const step = randInt(2, 8);
+        const terms = arithmeticTerms(step * randInt(1, 5), step, 5);
+        return year5Choice(
+          `${terms.join(", ")}\nWhich statement is true?`,
+          step % 2 === 0 ? "Both are correct" : `Only “add ${step}” is correct`,
+          ["Both are correct", `Only “add ${step}” is correct`, "Only “all even” is correct", "Neither is correct"],
+          { helper: "A pattern can have more than one true description." }
+        );
       },
-      {
-        prompt: "Why do multiples of 5 end in 0 or 5?",
-        answer: "Adding 5 repeats the ones digit pattern",
-        options: [
+      () =>
+        year5Choice(
+          "Why do multiples of 5 end in 0 or 5?",
           "Adding 5 repeats the ones digit pattern",
-          "Every odd number is a multiple of 5",
-          "Multiplying always makes the last digit 5",
-          "Only 2-digit numbers can be multiples of 5",
-        ],
-        helper: "Think about what happens to the ones digit when 5 keeps being added.",
-        visual: {
-          type: "rule_box",
-          title: "Multiples of 5",
-          steps: ["Look at the ones digits in the sequence.", "Notice the repeating pattern."],
-        },
-      },
-      {
-        prompt: "30, 40, 50, 60\nWhy do they all end in 0?",
-        answer: "Adding 10 keeps the ones digit at 0",
-        options: [
+          ["Every odd number is a multiple of 5", "Multiplying always makes the last digit 5", "Only 2-digit numbers can be multiples of 5"],
+          {
+            helper: "Think about what happens to the ones digit when 5 keeps being added.",
+            visual: { type: "rule_box", title: "Multiples of 5", steps: ["Look at the ones digits in the sequence.", "Notice the repeating pattern."] },
+          }
+        ),
+      () => {
+        const terms = arithmeticTerms(randInt(1, 40) * 10, 10, 4);
+        return year5Choice(
+          `${terms.join(", ")}\nWhy do they all end in 0?`,
           "Adding 10 keeps the ones digit at 0",
-          "Some multiples of 10 end in 5",
-          "Only 30 and 40 are multiples of 10",
-          "Ending in 0 means odd",
-        ],
-        helper: "Use the pattern and the place-value effect of adding 10.",
+          ["Some multiples of 10 end in 5", `Only ${terms[0]} and ${terms[1]} are multiples of 10`, "Ending in 0 means odd"],
+          { helper: "Use the pattern and the place-value effect of adding 10." }
+        );
       },
-      {
-        prompt: "Which rule best explains 12, 24, 36, 48, 60?",
-        answer: "Add 12 each time, so every term stays a multiple of 12",
-        options: [
-          "Add 12 each time, so every term stays a multiple of 12",
-          "Add 10 each time, so every term stays even",
-          "Multiply by 2 each time",
-          "Add 6 each time, so every term is a multiple of 6 only",
-        ],
-        helper: "Choose the rule that explains both the step and the pattern property.",
-        visual: {
-          type: "pattern_sequence_strip",
-          title: "Number sequence",
-          terms: ["12", "24", "36", "48", "60"],
-        },
+      () => {
+        const [step, factor] = pickOne([[6, 3], [8, 4], [9, 3], [12, 6], [15, 5]] as const);
+        const terms = arithmeticTerms(step * randInt(1, 4), step, 5);
+        return year5Choice(
+          `Which rule best explains ${terms.join(", ")}?`,
+          `Add ${step} each time, so every term stays a multiple of ${step}`,
+          ["Add 10 each time, so every term stays even", "Multiply by 2 each time", `Add ${factor} each time, so every term is a multiple of ${factor} only`],
+          { helper: "Choose the rule that explains both the step and the pattern property.", visual: strip(terms) }
+        );
       },
-      {
-        prompt: "Multiples of 6\nWhich statement is true?",
-        answer: "Only “all are even” is correct",
-        options: [
-          "Only “all are even” is correct",
-          "Only “digit sum is 6” is correct",
-          "Both are correct",
-          "Neither is correct",
-        ],
-        helper: "Test which statement always works and which works only sometimes.",
+      () => {
+        const [step, first, second, answer] = pickOne([
+          [6, "all are even", "digit sum is 6", "first"],
+          [4, "all are even", "digit sum is 4", "first"],
+          [8, "all are even", "digit sum is 8", "first"],
+          [9, "all are odd", "digit sum is a multiple of 9", "second"],
+          [3, "all are odd", "digit sum is a multiple of 3", "second"],
+          [5, "all are odd", "all end in 0 or 5", "second"],
+          [10, "all are even", "all end in 0", "both"],
+        ] as const);
+        const both = "Both are correct";
+        const onlyFirst = `Only “${first}” is correct`;
+        const onlySecond = `Only “${second}” is correct`;
+        return year5Choice(
+          `Multiples of ${step}\nWhich statement is true?`,
+          answer === "first" ? onlyFirst : answer === "second" ? onlySecond : both,
+          [onlyFirst, onlySecond, both, "Neither is correct"],
+          { helper: "Test which statement always works and which works only sometimes." }
+        );
       },
-      {
-        prompt: "Why do multiples of 10 end in 0?",
-        answer: "×10 makes the ones digit 0",
-        options: [
+      () =>
+        year5Choice(
+          "Why do multiples of 10 end in 0?",
           "×10 makes the ones digit 0",
-          "Every even number ends in 0",
-          "10 is odd",
-          "Multiples of 10 only use two digits",
-        ],
-        helper: "Connect the pattern to place value, not just memorising the rule.",
-        visual: {
-          type: "rule_box",
-          title: "Multiples of 10",
-          steps: ["Think about multiplying by 10.", "Notice what happens to the ones place."],
-        },
-      },
+          ["Every even number ends in 0", "10 is odd", "Multiples of 10 only use two digits"],
+          {
+            helper: "Connect the pattern to place value, not just memorising the rule.",
+            visual: { type: "rule_box", title: "Multiples of 10", steps: ["Think about multiplying by 10.", "Notice what happens to the ones place."] },
+          }
+        ),
     ];
-    const chosen = templates[randInt(0, templates.length - 1)] ?? templates[0]!;
-    return {
-      kind: "multiple_choice",
-      prompt: chosen.prompt,
-      options: shuffle(chosen.options),
-      answer: chosen.answer,
-      helper: chosen.helper,
-      visual: chosen.visual,
-    };
+    return pickOne(builders)();
   }
 
   if (explicitMode === "pattern_apply_create") {
-    const templates: Array<{
-      prompt: string;
-      answer: string;
-      helper: string;
-      placeholder?: string;
-      visual?: PatternSequenceStripVisualData | {
-        type: "rule_box";
-        title: string;
-        steps: string[];
-        decisionLabel?: string;
-      };
-    }> = [
-      {
-        prompt: "What number comes next: 14, 21, 28, __?",
-        answer: "35",
-        helper: "The pattern increases by 7 each time.",
-        placeholder: "Type the next number",
-        visual: {
+    const ordinals = ["", "first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth"];
+    const typed = (prompt: string, answer: number, helper: string, placeholder: string, visual?: TypedResponseQuestion["visual"]): TypedResponseQuestion => ({
+      kind: "typed_response",
+      prompt,
+      answer: String(answer),
+      helper,
+      placeholder,
+      ...(visual ? { visual } : {}),
+    });
+    const builders = [
+      () => {
+        const step = randInt(3, 12);
+        const terms = arithmeticTerms(step * randInt(1, 6), step, 3);
+        return typed(`What number comes next: ${terms.join(", ")}, __?`, terms[2]! + step, `The pattern increases by ${step} each time.`, "Type the next number", {
           type: "rule_box",
           title: "Create the Pattern",
           steps: ["Find the constant increase.", "Keep the rule going for 3 more terms."],
-        },
+        });
       },
-      {
-        prompt: "The ones digits of consecutive multiples of 5 alternate between 5 and what digit?",
-        answer: "0",
-        helper: "Continue the ones-digit pattern: 5, 0, 5, 0.",
-        placeholder: "Type the digit",
-      },
-      {
-        prompt: "What is the fourth positive multiple of 8?",
-        answer: "32",
-        helper: "Count four equal jumps of 8.",
-        placeholder: "Type the number",
-        visual: {
+      () => typed("The ones digits of consecutive multiples of 5 alternate between 5 and what digit?", 0, "Continue the ones-digit pattern: 5, 0, 5, 0.", "Type the digit"),
+      () => {
+        const step = randInt(6, 12);
+        const position = randInt(3, 9);
+        return typed(`What is the ${ordinals[position]} positive multiple of ${step}?`, step * position, `Count ${position} equal jumps of ${step}.`, "Type the number", {
           type: "rule_box",
           title: "Build a Pattern",
-          steps: ["Start with 8 or another multiple of 8.", "Keep adding 8 each time."],
-        },
+          steps: [`Start with ${step}.`, `Keep adding ${step} each time.`],
+        });
       },
-      {
-        prompt: "How much does this pattern increase each time: 30, 40, 50, 60?",
-        answer: "10",
-        helper: "Compare two consecutive terms.",
-        placeholder: "Type the increase",
-        visual: {
+      () => {
+        const step = pickOne([5, 10, 15, 20, 25, 50]);
+        const terms = arithmeticTerms(randInt(1, 9) * 10, step, 4);
+        return typed(`How much does this pattern increase each time: ${terms.join(", ")}?`, step, "Compare two consecutive terms.", "Type the increase", {
           type: "pattern_sequence_strip",
           title: "Number sequence",
-          terms: ["30", "40", "50", "60"],
-        },
+          terms: terms.map(String),
+        });
       },
-      {
-        prompt: "What number comes next: 18, 36, 54, 72, __?",
-        answer: "90",
-        helper: "The terms increase by the same amount each time.",
-        placeholder: "Type the next number",
+      () => {
+        const step = randInt(13, 25);
+        const terms = arithmeticTerms(step * randInt(1, 4), step, 4);
+        return typed(`What number comes next: ${terms.join(", ")}, __?`, terms[3]! + step, "The terms increase by the same amount each time.", "Type the next number");
       },
     ];
-    const chosen = templates[randInt(0, templates.length - 1)] ?? templates[0]!;
-    return {
-      kind: "typed_response",
-      prompt: chosen.prompt,
-      answer: chosen.answer,
-      helper: chosen.helper,
-      placeholder: chosen.placeholder ?? "Type the answer",
-      visual: chosen.visual,
-    };
+    return pickOne(builders)();
   }
 
   if (explicitMode === "spot_pattern_reasoning") {
-    const multipleChoiceTemplates: Array<{
-      prompt: string;
-      answer: string;
-      options: string[];
-      helper: string;
-      visual?: PatternSequenceStripVisualData;
-    }> = [
-      {
-        prompt: "Which number does not belong?\n18, 24, 30, 35, 42",
-        answer: "35",
-        options: [
-          "35",
-          "24",
-          "30",
-          "42",
-        ],
-        helper: "Check which numbers share the same divisibility rule.",
-      },
-      {
-        prompt: "Which number does not belong?\n45, 60, 75, 83, 90",
-        answer: "83",
-        options: [
-          "83",
-          "60",
-          "75",
-          "90",
-        ],
-        helper: "Look for a rule that works for four numbers, not just one feature.",
-      },
-      {
-        prompt: "24, 36, 48, 60, 72\nWhat is the rule?",
-        answer: "Add 12 each time",
-        options: [
-          "Add 12 each time",
-          "Add 10 each time",
-          "Multiply by 2 each time",
-          "Add 6 each time",
-        ],
-        helper: "Check the difference between each pair of numbers.",
-        visual: {
-          type: "pattern_sequence_strip",
-          title: "Number sequence",
-          terms: ["24", "36", "48", "60", "72"],
-        },
-      },
-      {
-        prompt: "135, 150, 165, 180, 195\nWhat is the rule?",
-        answer: "Add 15 each time",
-        options: [
-          "Add 15 each time",
-          "Add 10 each time",
-          "Multiply by 3 each time",
-          "Add 5 each time",
-        ],
-        helper: "Test both the step size and the divisibility pattern.",
-        visual: {
-          type: "pattern_sequence_strip",
-          title: "Number sequence",
-          terms: ["135", "150", "165", "180", "195"],
-        },
-      },
-      {
-        prompt: "Which statement is true?",
-        answer: "All multiples of 4 are even",
-        options: [
-          "All multiples of 4 are even",
-          "All multiples of 6 are odd",
-          "A number divisible by 5 must also be divisible by 10",
-          "Every even number is a multiple of 4",
-        ],
-        helper: "Use a rule that always works, not one that works only sometimes.",
-      },
-      {
-        prompt: "If a number is divisible by 3 and 4, must it be divisible by 12?",
-        answer: "Yes",
-        options: [
-          "Yes",
-          "No — multiples of 3 are odd",
-          "No — divisibility by 4 cancels divisibility by 3",
-          "Yes, but only below 100",
-        ],
-        helper: "Think about what numbers divisible by both 3 and 4 must have in common.",
-      },
-      {
-        prompt: "__, 48, 60, 72, 84\nWhich number fits?",
-        answer: "36",
-        options: [
-          "36",
-          "40",
-          "42",
-          "24",
-        ],
-        helper: "Work backward using the same step size.",
-      },
-      {
-        prompt: "84, 96, __, 120, 132\nWhich number fits?",
-        answer: "108",
-        options: [
-          "108",
-          "102",
-          "110",
-          "112",
-        ],
-        helper: "Find the constant increase first, then check the divisibility pattern.",
-      },
-      {
-        prompt: "Which list shows only multiples of 3?",
-        answer: "96, 117, 138",
-        options: [
-          "96, 117, 138",
-          "94, 117, 138",
-          "96, 118, 138",
-          "96, 117, 140",
-        ],
-        helper: "Check the divisibility test on every number in the group.",
-      },
-      {
-        prompt: "Which group is correct?",
-        answer: "Divisible by both: 45, 90, 135 | Not both: 48, 75, 124",
-        options: [
-          "Divisible by both: 45, 90, 135 | Not both: 48, 75, 124",
-          "Divisible by both: 45, 75, 124 | Not both: 48, 90, 135",
-          "Divisible by both: 48, 90, 124 | Not both: 45, 75, 135",
-          "Divisible by both: 45, 48, 75 | Not both: 90, 124, 135",
-        ],
-        helper: "A number must pass both divisibility tests to belong in the first group.",
-      },
-      {
-        prompt: "128, 136, 144, 152, 160\nWhich explanation fits?",
-        answer: "Add 8 each time",
-        options: [
-          "Add 8 each time",
-          "Add 6 each time",
-          "Multiply by 2 each time",
-          "Add 10 each time",
-        ],
-        helper: "Use the actual step size, then describe the pattern it creates.",
-      },
-      {
-        prompt: "Which number belongs with 54, 72, and 90 if the rule is 'divisible by 9'?",
-        answer: "108, because 1 + 0 + 8 = 9",
-        options: [
-          "108, because 1 + 0 + 8 = 9",
-          "104, because it is even",
-          "111, because all repeated digits are divisible by 9",
-          "120, because it ends in 0",
-        ],
-        helper: "Use the divisibility test that matches the group rule.",
-      },
-    ];
-
-    const typedTemplates: Array<{
-      prompt: string;
-      answer: string;
-      helper: string;
-      placeholder?: string;
-      visual?: PatternSequenceStripVisualData;
-    }> = [
-      {
-        prompt: "Type the missing number in the pattern 36, 48, __, 72, 84.",
-        answer: "60",
-        helper: "The numbers increase by 12 each time.",
-        placeholder: "Type the missing number",
-        visual: {
-          type: "pattern_sequence_strip",
-          title: "Complete the sequence",
-          terms: ["36", "48", "?", "72", "84"],
-        },
-      },
-      {
-        prompt: "Type the smallest number greater than 100 divisible by both 3 and 5.",
-        answer: "105",
-        helper: "Find the first multiple of 15 after 100.",
-        placeholder: "Type a number",
-      },
-      {
-        prompt: "Type the next number in this pattern: 125, 140, 155, 170, __.",
-        answer: "185",
-        helper: "The pattern increases by 15 each time.",
-        placeholder: "Type the next number",
-        visual: {
-          type: "pattern_sequence_strip",
-          title: "Complete the sequence",
-          terms: ["125", "140", "155", "170", "?"],
-        },
-      },
-    ];
-
+    const strip = (title: string, terms: Array<number | string>): PatternSequenceStripVisualData => ({ type: "pattern_sequence_strip", title, terms: terms.map(String) });
     if (asMultipleChoice) {
-      const chosen =
-        multipleChoiceTemplates[randInt(0, multipleChoiceTemplates.length - 1)] ?? multipleChoiceTemplates[0]!;
-      return {
-        kind: "multiple_choice",
-        prompt: chosen.prompt,
-        options: shuffle(chosen.options),
-        answer: chosen.answer,
-        helper: chosen.helper,
-        visual: chosen.visual,
-      };
+      const builders = [
+        () => {
+          // Multiples of an even number are all even, so an odd number next to one stands out.
+          const step = pickOne([4, 6, 8, 12, 15]);
+          const terms = arithmeticTerms(step * randInt(2, 10), step, 5);
+          const changed = randInt(1, 3);
+          const odd = terms[changed]! + (step === 15 ? pickOne([-4, -2, 2, 4]) : pickOne([-1, 1]));
+          const shown = terms.map((term, index) => (index === changed ? odd : term));
+          return year5Choice(
+            `Which number does not belong?\n${shown.join(", ")}`,
+            String(odd),
+            shuffle(shown.filter((term) => term !== odd)).slice(0, 3).map(String),
+            { helper: "Look for a rule that works for four numbers, not just one feature." }
+          );
+        },
+        () => {
+          const step = pickOne([6, 8, 12, 15, 25]);
+          const terms = arithmeticTerms(step * randInt(2, 8), step, 5);
+          return year5Choice(
+            `${terms.join(", ")}\nWhat is the rule?`,
+            `Add ${step} each time`,
+            [`Add ${step - 2} each time`, `Add ${step + 2} each time`, "Multiply by 2 each time"],
+            { helper: "Check the difference between each pair of numbers.", visual: strip("Number sequence", terms) }
+          );
+        },
+        () => {
+          const truths = ["All multiples of 4 are even", "All multiples of 10 end in 0", "All multiples of 6 are even", "All multiples of 9 are multiples of 3", "All multiples of 8 are multiples of 4"];
+          const falsehoods = ["All multiples of 6 are odd", "A number divisible by 5 must also be divisible by 10", "Every even number is a multiple of 4", "All multiples of 3 are odd", "Every multiple of 4 is a multiple of 8", "All odd numbers are multiples of 3"];
+          return year5Choice("Which statement is true?", pickOne(truths), shuffle(falsehoods).slice(0, 3), {
+            helper: "Use a rule that always works, not one that works only sometimes.",
+          });
+        },
+        () => {
+          const [a, b] = pickOne([[3, 4], [2, 3], [2, 5], [3, 5], [4, 5], [2, 9], [4, 9], [5, 6]] as const);
+          return year5Choice(
+            `If a number is divisible by ${a} and ${b}, must it be divisible by ${a * b}?`,
+            "Yes",
+            ["No — the two rules never work together", `No — divisibility by ${b} cancels divisibility by ${a}`, "Yes, but only below 100"],
+            { helper: `Think about what numbers divisible by both ${a} and ${b} must have in common.` }
+          );
+        },
+        () => {
+          const step = pickOne([6, 8, 12, 15]);
+          const terms = arithmeticTerms(step * randInt(2, 8), step, 5);
+          const gap = pickOne([0, 2]);
+          const missing = terms[gap]!;
+          const shown = terms.map((term, index) => (index === gap ? "__" : String(term)));
+          return year5Choice(
+            `${shown.join(", ")}\nWhich number fits?`,
+            String(missing),
+            [String(missing + 2), String(missing - 2), String(missing + 4)],
+            { helper: gap === 0 ? "Work backward using the same step size." : "Find the constant increase first, then check the divisibility pattern." }
+          );
+        },
+        () => {
+          const divisor = pickOne([3, 4, 9]);
+          const group = year5GroupChoice(90, 300, divisor, 1);
+          return year5Choice(`Which list shows only multiples of ${divisor}?`, group.answer, group.distractors, {
+            helper: "Check the divisibility test on every number in the group.",
+          });
+        },
+        () => {
+          const both = shuffle(arithmeticTerms(15, 15, 12)).slice(0, 3).sort((x, y) => x - y);
+          const notBoth = shuffle(Array.from({ length: 140 }, (_, i) => i + 20).filter((n) => (n % 3 === 0 || n % 5 === 0) && n % 15 !== 0)).slice(0, 3).sort((x, y) => x - y);
+          const label = (yes: number[], no: number[]) => `Divisible by both: ${[...yes].sort((x, y) => x - y).join(", ")} | Not both: ${[...no].sort((x, y) => x - y).join(", ")}`;
+          const swapped = [0, 1, 2].map((index) => {
+            const yes = both.map((n, i) => (i === index ? notBoth[i]! : n));
+            const no = notBoth.map((n, i) => (i === index ? both[i]! : n));
+            return label(yes, no);
+          });
+          return year5Choice("Which group is correct for 'divisible by both 3 and 5'?", label(both, notBoth), swapped, {
+            helper: "A number must pass both divisibility tests to belong in the first group.",
+          });
+        },
+        () => {
+          const group = shuffle(arithmeticTerms(18, 9, 9)).slice(0, 3).sort((x, y) => x - y);
+          const answer = randIntWhere(100, 300, (n) => n % 9 === 0 && !group.includes(n));
+          const even = randIntWhere(100, 300, (n) => n % 2 === 0 && n % 9 !== 0);
+          const repeated = pickOne([111, 222, 444, 555, 777, 888]);
+          const tens = randIntWhere(10, 30, (n) => (n * 10) % 9 !== 0) * 10;
+          return year5Choice(
+            `Which number belongs with ${group.join(", ")} if the rule is 'divisible by 9'?`,
+            `${answer}, because ${[...String(answer)].join(" + ")} = ${digitSumOf(answer)}`,
+            [`${even}, because it is even`, `${repeated}, because all repeated digits are divisible by 9`, `${tens}, because it ends in 0`],
+            { helper: "Use the divisibility test that matches the group rule." }
+          );
+        },
+      ];
+      return pickOne(builders)();
     }
 
-    const chosen = typedTemplates[randInt(0, typedTemplates.length - 1)] ?? typedTemplates[0]!;
-    return {
+    const typed = (prompt: string, answer: number, helper: string, placeholder: string, visual?: PatternSequenceStripVisualData): TypedResponseQuestion => ({
       kind: "typed_response",
-      prompt: chosen.prompt,
-      answer: chosen.answer,
-      helper: chosen.helper,
-      placeholder: chosen.placeholder ?? "Type the answer",
-      visual: chosen.visual,
-    };
+      prompt,
+      answer: String(answer),
+      helper,
+      placeholder,
+      ...(visual ? { visual } : {}),
+    });
+    const builders = [
+      () => {
+        const step = pickOne([6, 8, 12, 15, 25]);
+        const terms = arithmeticTerms(step * randInt(2, 8), step, 5);
+        const shown = terms.map((term, index) => (index === 2 ? "?" : term));
+        return typed(
+          `Type the missing number in the pattern ${terms.map((term, index) => (index === 2 ? "__" : term)).join(", ")}.`,
+          terms[2]!,
+          `The numbers increase by ${step} each time.`,
+          "Type the missing number",
+          strip("Complete the sequence", shown)
+        );
+      },
+      () => {
+        const [a, b] = pickOne([[3, 5], [2, 3], [3, 4], [2, 5], [4, 5]] as const);
+        const above = randInt(10, 30) * 10;
+        return typed(
+          `Type the smallest number greater than ${above} divisible by both ${a} and ${b}.`,
+          (Math.floor(above / (a * b)) + 1) * a * b,
+          `Find the first multiple of ${a * b} after ${above}.`,
+          "Type a number"
+        );
+      },
+      () => {
+        const step = pickOne([12, 15, 25]);
+        const terms = arithmeticTerms(randInt(10, 30) * 5, step, 4);
+        return typed(
+          `Type the next number in this pattern: ${terms.join(", ")}, __.`,
+          terms[3]! + step,
+          `The pattern increases by ${step} each time.`,
+          "Type the next number",
+          strip("Complete the sequence", [...terms, "?"])
+        );
+      },
+    ];
+    return pickOne(builders)();
   }
 
   const patternSequenceStrip = (
@@ -19259,450 +19041,307 @@ function generateGenericQuestion(
   }
 
   if (explicitMode === "multiplication_quick_estimate") {
-    const variants = [
-      { a: 48, b: 21 },
-      { a: 63, b: 47 },
-      { a: 72, b: 39 },
-      { a: 84, b: 26 },
-      { a: 57, b: 32 },
-    ] as const;
-    const picked = variants[randInt(0, variants.length - 1)] ?? variants[0];
-    const roundedA = Math.round(picked.a / 10) * 10;
-    const roundedB = Math.round(picked.b / 10) * 10;
+    const a = randIntWhere(21, 89, (value) => value % 10 !== 0 && value % 10 !== 5);
+    const b = randIntWhere(21, 89, (value) => value % 10 !== 0 && value % 10 !== 5);
+    const roundedA = Math.round(a / 10) * 10;
+    const roundedB = Math.round(b / 10) * 10;
     const estimate = roundedA * roundedB;
-    const options = uniqueStringOptions(formatMathNumber(estimate), [
-      formatMathNumber(Math.max(100, estimate - 200)),
-      formatMathNumber(estimate + 200),
-      formatMathNumber(Math.max(100, estimate - 400)),
-    ]);
-    return {
-      kind: "multiple_choice",
-      prompt: `Which is the best estimate for ${picked.a} × ${picked.b}?`,
-      options: shuffle(options),
-      answer: formatMathNumber(estimate),
-      helper: `Round ${picked.a} to ${roundedA} and ${picked.b} to ${roundedB}, then multiply.`,
-    };
+    return year5Choice(
+      `Which is the best estimate for ${a} × ${b}?`,
+      formatMathNumber(estimate),
+      [estimate + roundedA * 10, estimate - roundedB * 10, estimate + roundedA * roundedB].map(formatMathNumber),
+      { helper: `Round ${a} to ${roundedA} and ${b} to ${roundedB}, then multiply.` }
+    );
   }
 
   if (explicitMode === "multiplication_reasoning_check") {
-    const variants = [
+    const a = randIntWhere(21, 89, (value) => value % 10 !== 0 && value % 10 !== 5);
+    const b = randIntWhere(21, 89, (value) => value % 10 !== 0 && value % 10 !== 5);
+    const roundedA = Math.round(a / 10) * 10;
+    const roundedB = Math.round(b / 10) * 10;
+    const estimate = roundedA * roundedB;
+    const exact = a * b;
+    // A wrong product keeps the right last digit, so only its size gives it away.
+    const shown = pickOne([exact, Math.floor(exact / 20) * 10 + (exact % 10), Math.floor((exact * 2) / 10) * 10 + (exact % 10)]);
+    const answer = shown === exact ? "Yes, it is close to the estimate" : shown < exact ? "No, it is too small" : "No, it is too large";
+    const verdict = shown === exact ? "is reasonable" : shown < exact ? "is too small" : "is too large";
+    return year5Choice(
+      `${a} × ${b} = ${formatMathNumber(shown)}. Does this answer make sense?`,
+      answer,
+      ["Yes, it is close to the estimate", "No, it is too small", "No, it is too large", "Yes, because multiplication answers can be any size"],
       {
-        a: 48,
-        b: 21,
-        shown: 808,
-        answer: "No, it is too small",
-        helper: "48 × 21 is about 50 × 20 = 1,000, so 808 is too small.",
-      },
-      {
-        a: 63,
-        b: 47,
-        shown: 2961,
-        answer: "Yes, it is close to the estimate",
-        helper: "63 × 47 is about 60 × 50 = 3,000, so 2,961 is reasonable.",
-      },
-      {
-        a: 57,
-        b: 32,
-        shown: 3824,
-        answer: "No, it is too large",
-        helper: "57 × 32 is about 60 × 30 = 1,800, so 3,824 is too large.",
-      },
-      {
-        a: 84,
-        b: 26,
-        shown: 2184,
-        answer: "Yes, it is close to the estimate",
-        helper: "84 × 26 is about 80 × 30 = 2,400, so 2,184 still makes sense.",
-      },
-    ] as const;
-    const picked = variants[randInt(0, variants.length - 1)] ?? variants[0];
-    return {
-      kind: "multiple_choice",
-      prompt: `${picked.a} × ${picked.b} = ${formatMathNumber(picked.shown)}. Does this answer make sense?`,
-      options: shuffle([
-        "Yes, it is close to the estimate",
-        "No, it is too small",
-        "No, it is too large",
-        "Yes, because multiplication answers can be any size",
-      ]),
-      answer: picked.answer,
-      helper: picked.helper,
-    };
+        helper: `Estimate first: round ${a} to ${roundedA} and ${b} to ${roundedB}.`,
+        explanation: `${a} × ${b} is about ${roundedA} × ${roundedB} = ${formatMathNumber(estimate)}, so ${formatMathNumber(shown)} ${verdict}.`,
+      }
+    );
   }
 
   if (explicitMode === "multiplication_1digit_fast") {
-    const templates: Array<{
-      prompt: string;
-      answer: string;
-      options: string[];
-      helper: string;
-      visual?: {
-        type: "rule_box";
-        title: string;
-        steps: string[];
-        decisionLabel?: string;
-      };
-    }> = [
-      {
-        prompt: "What is 300 × 4?",
-        answer: "1,200",
-        options: ["120", "1,200", "12,000", "700"],
-        helper: "Use 3 × 4 = 12, then scale by 100.",
-      },
-      {
-        prompt: "What is 60 × 7?",
-        answer: "420",
-        options: ["42", "420", "4,200", "360"],
-        helper: "Use 6 × 7 = 42, then scale by 10.",
-      },
-      {
-        prompt: "What is 5 × 400?",
-        answer: "2,000",
-        options: ["200", "2,000", "20,000", "450"],
-        helper: "Think of 5 groups of 4 hundreds.",
-      },
-      {
-        prompt: "What is 8 × 90?",
-        answer: "720",
-        options: ["72", "720", "7,200", "810"],
-        helper: "Use 8 × 9 = 72, then scale by 10.",
-      },
-      {
-        prompt: "What is 700 × 3?",
-        answer: "2,100",
-        options: ["210", "2,100", "21,000", "1,000"],
-        helper: "Use 7 × 3 = 21, then scale by 100.",
-      },
-      {
-        prompt: "Which answer matches 40 × 6?",
-        answer: "240",
-        options: ["24", "240", "2,400", "460"],
-        helper: "Use 4 × 6 = 24, then scale by 10.",
-      },
-    ];
-    const chosen = templates[randInt(0, templates.length - 1)] ?? templates[0]!;
-    return {
-      kind: "multiple_choice",
-      prompt: chosen.prompt,
-      options: shuffle(chosen.options),
-      answer: chosen.answer,
-      helper: chosen.helper,
-      visual: chosen.visual,
-    };
+    const digit = randInt(2, 9);
+    const factor = randInt(2, 9);
+    const scale = pickOne([10, 100]);
+    const big = digit * scale;
+    const product = big * factor;
+    const [left, right] = randInt(0, 1) === 0 ? [big, factor] : [factor, big];
+    const prompt = pickOne([`What is ${formatMathNumber(left)} × ${right}?`, `Which answer matches ${formatMathNumber(left)} × ${right}?`]);
+    const added = (digit + factor) * scale === product ? product + scale : (digit + factor) * scale;
+    return year5Choice(prompt, formatMathNumber(product), [product / 10, product * 10, added].map(formatMathNumber), {
+      helper: `Use ${digit} × ${factor} = ${digit * factor}, then scale by ${scale}.`,
+    });
   }
 
   if (explicitMode === "multiplication_1digit_reasoning") {
-    const templates: Array<{
-      prompt: string;
-      answer: string;
-      options: string[];
-      helper: string;
-      visual?: {
-        type: "rule_box";
-        title: string;
-        steps: string[];
-        decisionLabel?: string;
-      };
-    }> = [
-      {
-        prompt: "324 × 3 = 972.\nWhich working helps most?",
-        answer: "300 × 3 = 900 and 24 × 3 = 72",
-        options: [
-          "300 × 3 = 900 and 24 × 3 = 72",
-          "Just write 972",
-          "300 × 3 = 300 and 24 × 3 = 72",
-          "3 + 2 + 4 = 9",
-        ],
-        helper: "Pick the working that shows the place-value parts.",
+    const builders = [
+      () => {
+        const hundreds = randInt(1, 6);
+        const rest = randIntWhere(11, 99, (value) => value % 10 !== 0);
+        const factor = randInt(2, 5);
+        const n = hundreds * 100 + rest;
+        return year5Choice(
+          `${n} × ${factor} = ${formatMathNumber(n * factor)}.\nWhich working helps most?`,
+          `${hundreds * 100} × ${factor} = ${formatMathNumber(hundreds * 100 * factor)} and ${rest} × ${factor} = ${rest * factor}`,
+          [
+            `Just write ${formatMathNumber(n * factor)}`,
+            `${hundreds * 100} × ${factor} = ${hundreds * 100} and ${rest} × ${factor} = ${rest * factor}`,
+            `${[...String(n)].join(" + ")} = ${digitSumOf(n)}`,
+          ],
+          { helper: "Pick the working that shows the place-value parts." }
+        );
       },
-      {
-        prompt: "40 × 6 = 240.\nWhy does this work?",
-        answer: "40 is 4 tens, so 4 × 6 = 24 tens",
-        options: [
-          "40 is 4 tens, so 4 × 6 = 24 tens",
-          "You always add a zero",
-          "6 becomes 60",
-          "24 and 240 are the same",
-        ],
-        helper: "The zero comes from place value, not from a trick.",
-        visual: {
-          type: "rule_box",
-          title: "Scaling by 10",
-          steps: ["Work out the basic fact first.", "Then decide how many tens or hundreds are in the answer."],
-        },
+      () => {
+        const tens = randInt(2, 9);
+        const factor = randInt(3, 9);
+        return year5Choice(
+          `${tens * 10} × ${factor} = ${formatMathNumber(tens * 10 * factor)}.\nWhy does this work?`,
+          `${tens * 10} is ${tens} tens, so ${tens} × ${factor} = ${tens * factor} tens`,
+          ["You always add a zero", `${factor} becomes ${factor * 10}`, `${tens * factor} and ${formatMathNumber(tens * 10 * factor)} are the same`],
+          {
+            helper: "The zero comes from place value, not from a trick.",
+            visual: { type: "rule_box", title: "Scaling by 10", steps: ["Work out the basic fact first.", "Then decide how many tens or hundreds are in the answer."] },
+          }
+        );
       },
-      {
-        prompt: "Which method is most efficient for 600 × 8?",
-        answer: "Use 6 × 8 = 48, then make it 48 hundreds",
-        options: [
-          "Use 6 × 8 = 48, then make it 48 hundreds",
-          "Add 600 eight times with no shortcut",
-          "Use 60 × 8 and ignore the zero",
-          "Multiply 8 by 0 first and stop there",
-        ],
-        helper: "Choose the method that uses a known fact and place value.",
+      () => {
+        const hundreds = randInt(2, 9);
+        const factor = randInt(3, 9);
+        return year5Choice(
+          `Which method is most efficient for ${hundreds * 100} × ${factor}?`,
+          `Use ${hundreds} × ${factor} = ${hundreds * factor}, then make it ${hundreds * factor} hundreds`,
+          [`Add ${hundreds * 100} ${factor} times with no shortcut`, `Use ${hundreds * 10} × ${factor} and ignore the zero`, `Multiply ${factor} by 0 first and stop there`],
+          { helper: "Choose the method that uses a known fact and place value." }
+        );
       },
-      {
-        prompt: "Is this correct?\n500 × 3 = 1,500\n0 × 3 = 0\n6 × 3 = 18\n506 × 3 = 1,518",
-        answer: "Yes",
-        options: [
-          "Yes",
-          "No, 0 × 3 should be 30",
-          "No, 500 × 3 should be 150",
-          "No, add 18 first",
-        ],
-        helper: "Check each partitioned part, then combine them.",
+      () => {
+        const hundreds = randInt(2, 8);
+        const ones = randInt(2, 9);
+        const factor = randInt(2, 5);
+        const n = hundreds * 100 + ones;
+        const hundredsPart = hundreds * 100 * factor;
+        const correct = randInt(0, 1) === 0;
+        const shownHundreds = correct ? hundredsPart : hundredsPart / 10;
+        const fixHundreds = `No, ${hundreds * 100} × ${factor} should be ${formatMathNumber(correct ? hundredsPart / 10 : hundredsPart)}`;
+        return year5Choice(
+          `Is this correct?\n${hundreds * 100} × ${factor} = ${formatMathNumber(shownHundreds)}\n0 × ${factor} = 0\n${ones} × ${factor} = ${ones * factor}\n${n} × ${factor} = ${formatMathNumber(shownHundreds + ones * factor)}`,
+          correct ? "Yes" : fixHundreds,
+          correct ? [fixHundreds, `No, 0 × ${factor} should be ${factor * 10}`, `No, add ${ones * factor} first`] : ["Yes", `No, 0 × ${factor} should be ${factor * 10}`, `No, add ${ones * factor} first`],
+          { helper: "Check each partitioned part, then combine them." }
+        );
       },
-      {
-        prompt: "Why does 5 × 400 = 2,000?",
-        answer: "400 is 4 hundreds, so 5 × 4 hundreds = 20 hundreds",
-        options: [
-          "400 is 4 hundreds, so 5 × 4 hundreds = 20 hundreds",
-          "Add zeros at random",
-          "400 becomes 40",
-          "All answers with 400 are 2,000",
-        ],
-        helper: "Explain the hundreds, not just the digits.",
-        visual: {
-          type: "rule_box",
-          title: "Place Value Strategy",
-          steps: ["Name the place value first.", "Multiply the basic fact, then rename the units."],
-        },
+      () => {
+        const hundreds = randInt(2, 9);
+        const factor = randInt(2, 9);
+        const product = hundreds * 100 * factor;
+        return year5Choice(
+          `Why does ${factor} × ${hundreds * 100} = ${formatMathNumber(product)}?`,
+          `${hundreds * 100} is ${hundreds} hundreds, so ${factor} × ${hundreds} hundreds = ${hundreds * factor} hundreds`,
+          ["Add zeros at random", `${hundreds * 100} becomes ${hundreds * 10}`, `All answers with ${hundreds * 100} are ${formatMathNumber(product)}`],
+          {
+            helper: "Explain the hundreds, not just the digits.",
+            visual: { type: "rule_box", title: "Place Value Strategy", steps: ["Name the place value first.", "Multiply the basic fact, then rename the units."] },
+          }
+        );
       },
-      {
-        prompt: "Which mistake shows a place value misunderstanding?",
-        answer: "300 × 4 = 120",
-        options: ["300 × 4 = 120", "30 × 4 = 120", "3 × 4 = 12", "600 × 2 = 1,200"],
-        helper: "A correct basic fact can still be scaled wrongly.",
+      () => {
+        const hundreds = randInt(2, 9);
+        const factor = randInt(2, 9);
+        const otherHundreds = randIntWhere(2, 9, (value) => value !== hundreds);
+        const otherFactor = randIntWhere(2, 9, (value) => value !== factor);
+        return year5Choice(
+          "Which mistake shows a place value misunderstanding?",
+          `${hundreds * 100} × ${factor} = ${formatMathNumber(hundreds * factor * 10)}`,
+          [
+            `${hundreds * 10} × ${factor} = ${formatMathNumber(hundreds * factor * 10)}`,
+            `${hundreds} × ${factor} = ${hundreds * factor}`,
+            `${otherHundreds * 100} × ${otherFactor} = ${formatMathNumber(otherHundreds * otherFactor * 100)}`,
+          ],
+          { helper: "A correct basic fact can still be scaled wrongly." }
+        );
       },
     ];
-    const chosen = templates[randInt(0, templates.length - 1)] ?? templates[0]!;
-    return {
-      kind: "multiple_choice",
-      prompt: chosen.prompt,
-      options: shuffle(chosen.options),
-      answer: chosen.answer,
-      helper: chosen.helper,
-      visual: chosen.visual,
-    };
+    return pickOne(builders)();
   }
 
   if (explicitMode === "multiplication_1digit_apply") {
-    const variants = [
-      [243, 4],
-      [506, 3],
-      [1204, 2],
-      [324, 3],
-      [708, 4],
-    ] as const;
-    const picked = variants[randInt(0, variants.length - 1)] ?? variants[0];
-    const answer = picked[0] * picked[1];
+    const top = randInt(0, 3) === 0 ? randInt(1001, 2499) : randInt(102, 999);
+    const factor = randInt(2, 5);
+    const answer = top * factor;
     return {
       kind: "typed_response",
-      prompt: `Work out ${formatMathNumber(picked[0])} × ${formatMathNumber(picked[1])}.`,
+      prompt: `Work out ${formatMathNumber(top)} × ${formatMathNumber(factor)}.`,
       answer: formatMathNumber(answer),
       helper: "Use partitioning or a written method, but keep each digit in the correct place value column.",
       placeholder: "Type the answer",
-      writtenMethod: buildWrittenMethodLayout("Short Multiplication", "×", picked[0], picked[1], answer),
+      writtenMethod: buildWrittenMethodLayout("Short Multiplication", "×", top, factor, answer),
       visual: {
         type: "column_multiplication",
-        topValue: picked[0],
-        bottomValue: picked[1],
+        topValue: top,
+        bottomValue: factor,
         showWorkedExample: true,
       },
     };
   }
 
   if (explicitMode === "multiplication_efficient_fast") {
-    const templates: Array<{
-      prompt: string;
-      answer: string;
-      options: string[];
-      helper: string;
-      visual?: {
-        type: "rule_box";
-        title: string;
-        steps: string[];
-        decisionLabel?: string;
-      };
-    }> = [
-      {
-        prompt: "Which strategy makes 25 × 16 quickest to work out?",
-        answer: "Multiply by 4, then by 4 again",
-        options: [
-          "Multiply by 4, then by 4 again",
-          "Add 25 sixteen times",
-          "Round 25 to 20 and stop there",
-          "Split 16 into 10 and ignore the 6",
-        ],
-        helper: "25 works well with friendly factors because 16 = 4 × 4.",
-        visual: {
-          type: "rule_box",
-          title: "Friendly Factor",
-          steps: ["Notice a helpful number such as 25.", "Rewrite the other factor in an easier way."],
-        },
+    const builders = [
+      () => {
+        const groups = randInt(3, 9);
+        const other = groups * 4;
+        return year5Choice(
+          `Which strategy makes 25 × ${other} quickest to work out?`,
+          `Regroup ${other} as 4 × ${groups}, then use 25 × 4 = 100`,
+          [`Add 25 ${other} times`, "Round 25 to 20 and stop there", `Split ${other} into 10 and ignore the ${other - 10}`],
+          {
+            helper: `25 works well with friendly factors because ${other} = 4 × ${groups}.`,
+            visual: { type: "rule_box", title: "Friendly Factor", steps: ["Notice a helpful number such as 25.", "Rewrite the other factor in an easier way."] },
+          }
+        );
       },
-      {
-        prompt: "What is the most efficient first step for 40 × 18?",
-        answer: "Work out 4 × 18, then make the answer 10 times larger",
-        options: [
-          "Work out 4 × 18, then make the answer 10 times larger",
-          "Add 40 eighteen times",
-          "Turn 18 into 1.8",
-          "Ignore the zero in 40 and keep the same answer",
-        ],
-        helper: "Use the known fact and then scale because 40 is 4 tens.",
+      () => {
+        const tens = randInt(2, 9);
+        const other = randIntWhere(12, 49, (value) => value % 10 !== 0);
+        return year5Choice(
+          `What is the most efficient first step for ${tens * 10} × ${other}?`,
+          `Work out ${tens} × ${other}, then make the answer 10 times larger`,
+          [`Add ${tens * 10} ${other} times`, `Turn ${other} into ${formatDecimal(other / 10)}`, `Ignore the zero in ${tens * 10} and keep the same answer`],
+          { helper: `Use the known fact and then scale because ${tens * 10} is ${tens} tens.` }
+        );
       },
-      {
-        prompt: "Which shortcut helps with 19 × 5?",
-        answer: "Find 20 × 5, then subtract 5",
-        options: [
-          "Find 20 × 5, then subtract 5",
-          "Find 10 × 5, then stop",
-          "Double 19 and ignore the 5",
-          "Add a zero to 19",
-        ],
-        helper: "19 is close to 20, so compensation is efficient.",
+      () => {
+        const round = randInt(2, 9) * 10;
+        const factor = randInt(3, 9);
+        return year5Choice(
+          `Which shortcut helps with ${round - 1} × ${factor}?`,
+          `Find ${round} × ${factor}, then subtract ${factor}`,
+          [`Find ${round - 10} × ${factor}, then stop`, `Double ${round - 1} and ignore the ${factor}`, `Add a zero to ${round - 1}`],
+          { helper: `${round - 1} is close to ${round}, so compensation is efficient.` }
+        );
       },
-      {
-        prompt: "Why is 32 × 25 a good friendly-number question?",
-        answer: "Because 25 × 4 = 100, so 32 can be split into groups of 4",
-        options: [
-          "Because 25 × 4 = 100, so 32 can be split into groups of 4",
-          "Because all answers with 25 end in 25",
-          "Because 32 should always be rounded to 30",
-          "Because 25 and 32 are both even",
-        ],
-        helper: "Friendly factors can turn the multiplication into hundreds.",
-        visual: {
-          type: "rule_box",
-          title: "Efficient Thinking",
-          steps: ["Look for a number like 25 or 50.", "Ask if the other factor can be regrouped."],
-        },
+      () => {
+        const other = randInt(3, 12) * 4;
+        return year5Choice(
+          `Why is ${other} × 25 a good friendly-number question?`,
+          `Because 25 × 4 = 100, so ${other} can be split into groups of 4`,
+          ["Because all answers with 25 end in 25", `Because ${other} should always be rounded to ${Math.round(other / 10) * 10 === other ? other + 10 : Math.round(other / 10) * 10}`, `Because 25 and ${other} are both even`],
+          {
+            helper: "Friendly factors can turn the multiplication into hundreds.",
+            visual: { type: "rule_box", title: "Efficient Thinking", steps: ["Look for a number like 25 or 50.", "Ask if the other factor can be regrouped."] },
+          }
+        );
       },
-      {
-        prompt: "Which expression is the best rewrite of 48 × 25?",
-        answer: "12 × 100",
-        options: ["12 × 100", "48 × 20", "50 × 25", "24 × 25"],
-        helper: "Regroup 48 as 12 × 4, then use 4 × 25 = 100.",
+      () => {
+        const groups = randInt(3, 12);
+        const other = groups * 4;
+        const roundedUp = (Math.floor(other / 10) + 1) * 10;
+        return year5Choice(
+          `Which expression is the best rewrite of ${other} × 25?`,
+          `${groups} × 100`,
+          [`${other} × 20`, `${roundedUp} × 25`, `${other / 2} × 25`],
+          { helper: `Regroup ${other} as ${groups} × 4, then use 4 × 25 = 100.` }
+        );
       },
-      {
-        prompt: "What is the fastest way to think about 205 × 3?",
-        answer: "200 × 3 and 5 × 3, then combine",
-        options: [
-          "200 × 3 and 5 × 3, then combine",
-          "Change 205 into 25",
-          "Multiply 205 by 30 instead",
-          "Add 200 and 3",
-        ],
-        helper: "Partitioning helps when one factor has simple place-value parts.",
+      () => {
+        const hundreds = randInt(1, 9);
+        const ones = randInt(1, 9);
+        const factor = randInt(2, 9);
+        const n = hundreds * 100 + ones;
+        return year5Choice(
+          `What is the fastest way to think about ${n} × ${factor}?`,
+          `${hundreds * 100} × ${factor} and ${ones} × ${factor}, then combine`,
+          [`Change ${n} into ${hundreds}${ones}`, `Multiply ${n} by ${factor * 10} instead`, `Add ${hundreds * 100} and ${factor}`],
+          { helper: "Partitioning helps when one factor has simple place-value parts." }
+        );
       },
     ];
-    const chosen = templates[randInt(0, templates.length - 1)] ?? templates[0]!;
-    return {
-      kind: "multiple_choice",
-      prompt: chosen.prompt,
-      options: shuffle(chosen.options),
-      answer: chosen.answer,
-      helper: chosen.helper,
-      visual: chosen.visual,
-    };
+    return pickOne(builders)();
   }
 
   if (explicitMode === "multiplication_efficient_reasoning") {
-    const templates: Array<{
-      prompt: string;
-      answer: string;
-      options: string[];
-      helper: string;
-      visual?: {
-        type: "rule_box";
-        title: string;
-        steps: string[];
-        decisionLabel?: string;
-      };
-    }> = [
-      {
-        prompt: "Which method is most efficient for 48 × 25?",
-        answer: "Use 4 × 25 = 100",
-        options: [
+    const builders = [
+      () =>
+        year5Choice(
+          `Which method is most efficient for ${randInt(3, 12) * 4} × 25?`,
           "Use 4 × 25 = 100",
-          "Use repeated addition",
-          "Always draw an area model",
-          "Round 48 to 50 and stop",
-        ],
-        helper: "Efficiency means choosing a correct method that reduces the work.",
+          ["Use repeated addition", "Always draw an area model", "Round to the nearest 10 and stop"],
+          { helper: "Efficiency means choosing a correct method that reduces the work." }
+        ),
+      () => {
+        const tens = randInt(2, 9);
+        const other = randIntWhere(12, 49, (value) => value % 10 !== 0);
+        return year5Choice(
+          `${tens * 10} × ${other}\nWas the standard algorithm the quickest method?`,
+          `No, ${tens} × ${other} then ×10 is quicker`,
+          ["Yes, written methods are always quickest", "No, use subtraction", `Yes, ×${tens * 10} is the same as ×${tens}`],
+          {
+            helper: "A formal method can be correct without being the quickest choice.",
+            visual: { type: "rule_box", title: "Choose the Method", steps: ["Look for tens, hundreds, or friendly factors first.", "Only use a longer method when it adds value."] },
+          }
+        );
       },
-      {
-        prompt: "20 × 34\nWas the standard algorithm the quickest method?",
-        answer: "No, 2 × 34 then ×10 is quicker",
-        options: [
-          "No, 2 × 34 then ×10 is quicker",
-          "Yes, written methods are always quickest",
-          "No, use subtraction",
-          "Yes, ×20 is the same as ×2",
-        ],
-        helper: "A formal method can be correct without being the quickest choice.",
-        visual: {
-          type: "rule_box",
-          title: "Choose the Method",
-          steps: ["Look for tens, hundreds, or friendly factors first.", "Only use a longer method when it adds value."],
-        },
-      },
-      {
-        prompt: "Why is 25 × 16 a friendly-number question?",
-        answer: "Because 25 × 4 = 100",
-        options: [
+      () =>
+        year5Choice(
+          `Why is 25 × ${randInt(3, 12) * 4} a friendly-number question?`,
           "Because 25 × 4 = 100",
-          "Because 25 rounds to 30",
-          "Because answers with 25 end in 00",
-          "Because 16 should become 10",
-        ],
-        helper: "Friendly factors can turn a tricky fact into a simple chain of facts.",
+          ["Because 25 rounds to 30", "Because answers with 25 end in 00", "Because the other number should become 10"],
+          { helper: "Friendly factors can turn a tricky fact into a simple chain of facts." }
+        ),
+      () => {
+        const a = randIntWhere(23, 89, (value) => value % 10 !== 0);
+        const b = randIntWhere(21, 69, (value) => value % 10 !== 0);
+        return year5Choice(
+          `${a} × ${b}\nWhich method is easier to explain?`,
+          `${a} × ${b - (b % 10)} and ${a} × ${b % 10}`,
+          ["Written method only", "Partitioning is never allowed", `${a} × ${b} cannot be split`],
+          { helper: "At this level, students should compare valid methods and choose the more efficient one." }
+        );
       },
-      {
-        prompt: "48 × 26\nWhich method is easier to explain?",
-        answer: "48 × 20 and 48 × 6",
-        options: [
-          "48 × 20 and 48 × 6",
-          "Written method only",
-          "Partitioning is never allowed",
-          "48 × 26 cannot be split",
-        ],
-        helper: "At this level, students should compare valid methods and choose the more efficient one.",
-      },
-      {
-        prompt: "Is this correct?\n32 × 25 = 32 × 20 + 32 × 5",
-        answer: "Yes",
-        options: [
+      () => {
+        const a = randIntWhere(12, 49, (value) => value % 10 !== 0);
+        const b = randIntWhere(21, 49, (value) => value % 10 !== 0);
+        const tensPart = b - (b % 10);
+        return year5Choice(
+          `Is this correct?\n${a} × ${b} = ${a} × ${tensPart} + ${a} × ${b % 10}`,
           "Yes",
-          "No, factors cannot be split",
-          "No, multiply 20 and 5 first",
-          "Yes, but change 32 to 30 first",
-        ],
-        helper: "Partitioning keeps the total the same when the place values are handled correctly.",
+          ["No, factors cannot be split", `No, multiply ${tensPart} and ${b % 10} first`, `Yes, but change ${a} to ${Math.round(a / 10) * 10} first`],
+          { helper: "Partitioning keeps the total the same when the place values are handled correctly." }
+        );
       },
-      {
-        prompt: "Which mistake shows a strategy misunderstanding?",
-        answer: "Thinking 23 × 40 should be treated the same as 23 × 4",
-        options: [
-          "Thinking 23 × 40 should be treated the same as 23 × 4",
-          "Using partitioning for 205 × 3",
-          "Using compensation for 19 × 5",
-          "Checking 123 × 4 with estimation",
-        ],
-        helper: "The tens in 40 change the size of the product.",
+      () => {
+        const a = randInt(12, 39);
+        const tens = randInt(2, 9);
+        const round = randInt(2, 9) * 10;
+        return year5Choice(
+          "Which mistake shows a strategy misunderstanding?",
+          `Thinking ${a} × ${tens * 10} should be treated the same as ${a} × ${tens}`,
+          [
+            `Using partitioning for ${randInt(1, 9) * 100 + randInt(1, 9)} × ${randInt(2, 9)}`,
+            `Using compensation for ${round - 1} × ${randInt(3, 9)}`,
+            `Checking ${randInt(102, 499)} × ${randInt(2, 9)} with estimation`,
+          ],
+          { helper: `The tens in ${tens * 10} change the size of the product.` }
+        );
       },
     ];
-    const chosen = templates[randInt(0, templates.length - 1)] ?? templates[0]!;
-    return {
-      kind: "multiple_choice",
-      prompt: chosen.prompt,
-      options: shuffle(chosen.options),
-      answer: chosen.answer,
-      helper: chosen.helper,
-      visual: chosen.visual,
-    };
+    return pickOne(builders)();
   }
 
   if (explicitMode === "multiplication_efficient_apply") {
@@ -19731,51 +19370,21 @@ function generateGenericQuestion(
     };
   }
 
-  if (explicitMode === "multiplication_strategy_apply") {
-    const variants = [
-      [45, 65],
-      [48, 26],
-      [32, 25],
-      [34, 18],
-    ] as const;
-    const picked = variants[randInt(0, variants.length - 1)] ?? variants[0];
-    const answer = picked[0] * picked[1];
+  if (explicitMode === "multiplication_strategy_apply" || explicitMode === "multiplication_estimate_apply") {
+    const isEstimate = explicitMode === "multiplication_estimate_apply";
+    const top = randIntWhere(12, 89, (value) => value % 10 !== 0 && (!isEstimate || value % 10 !== 5));
+    const bottom = randIntWhere(12, 69, (value) => value % 10 !== 0 && (!isEstimate || value % 10 !== 5));
     return {
       kind: "typed_response",
-      prompt: `${formatMathNumber(picked[0])} × ${formatMathNumber(picked[1])}`,
-      answer: formatMathNumber(answer),
-      helper: "Choose one method, complete the working, and check that all parts lead to the same final answer.",
+      prompt: `${formatMathNumber(top)} × ${formatMathNumber(bottom)}`,
+      answer: formatMathNumber(top * bottom),
+      helper: isEstimate
+        ? "Estimate first by rounding to the nearest 10, then solve and explain why your answer is reasonable."
+        : "Choose one method, complete the working, and check that all parts lead to the same final answer.",
       placeholder: "Type the answer",
-      visual: {
-        type: "multiplication_strategy",
-        topValue: picked[0],
-        bottomValue: picked[1],
-        showWorkedExample: true,
-      },
-    };
-  }
-
-  if (explicitMode === "multiplication_estimate_apply") {
-    const variants = [
-      [63, 47],
-      [48, 26],
-      [72, 34],
-      [54, 38],
-    ] as const;
-    const picked = variants[randInt(0, variants.length - 1)] ?? variants[0];
-    const answer = picked[0] * picked[1];
-    return {
-      kind: "typed_response",
-      prompt: `${formatMathNumber(picked[0])} × ${formatMathNumber(picked[1])}`,
-      answer: formatMathNumber(answer),
-      helper: "Estimate first by rounding to the nearest 10, then solve and explain why your answer is reasonable.",
-      placeholder: "Type the answer",
-      visual: {
-        type: "multiplication_estimate_strategy",
-        topValue: picked[0],
-        bottomValue: picked[1],
-        showWorkedExample: true,
-      },
+      visual: isEstimate
+        ? { type: "multiplication_estimate_strategy", topValue: top, bottomValue: bottom, showWorkedExample: true }
+        : { type: "multiplication_strategy", topValue: top, bottomValue: bottom, showWorkedExample: true },
     };
   }
 
@@ -19849,110 +19458,74 @@ function generateGenericQuestion(
   }
 
   if (explicitMode === "division_build_groups") {
-    const variants = [
-      { dividend: 68, divisor: 8 },
-      { dividend: 47, divisor: 5 },
-      { dividend: 94, divisor: 8 },
-      { dividend: 125, divisor: 9 },
-    ] as const;
-    const picked = variants[randInt(0, variants.length - 1)] ?? variants[0]!;
-    const multiples: number[] = [];
-    let current = picked.divisor;
-    while (current <= picked.dividend) {
-      multiples.push(current);
-      current += picked.divisor;
-    }
-    const largest = multiples[multiples.length - 1] ?? 0;
+    const { dividend, divisor, remainder } = year5DivisionCase(5, 13, false);
+    const multiples = arithmeticTerms(divisor, divisor, Math.floor(dividend / divisor));
     return {
       kind: "typed_response",
-      prompt: `Build groups of ${picked.divisor} to solve ${picked.dividend} ÷ ${picked.divisor}. What is left after making equal groups?`,
-      answer: String(picked.dividend - largest),
+      prompt: `Build groups of ${divisor} to solve ${dividend} ÷ ${divisor}. What is left after making equal groups?`,
+      answer: String(remainder),
       helper: "Reveal the multiples until the next group would be too large, then work out what is left.",
       placeholder: "Type what is left",
       visual: {
         type: "division_build_groups",
-        dividend: picked.dividend,
-        divisor: picked.divisor,
+        dividend,
+        divisor,
         multiples,
-        remainder: picked.dividend - largest,
+        remainder,
       },
     };
   }
 
   if (explicitMode === "division_remainders_reasoning") {
-    const templates = [
-      {
-        prompt: "47 ÷ 5 = 9 r3. Is this correct?",
-        answer: "No — 5 × 9 + 3 = 48",
-        options: [
-          "Yes — 5 × 9 + 3 = 47",
-          "No — 5 × 9 + 3 = 48",
-          "No — remainder too large",
-          "Yes — 9 r3 always works",
-        ],
-      },
-      {
-        prompt: "68 ÷ 6 = 11 r2. Is this correct?",
-        answer: "Yes — 6 × 11 + 2 = 68",
-        options: [
-          "Yes — 6 × 11 + 2 = 68",
-          "No — 6 × 11 + 2 = 66",
-          "No — remainder too large",
+    const { dividend, divisor, quotient, remainder } = year5DivisionCase(5, 15, false);
+    const helper = "Check by multiplying the divisor and quotient, then add the remainder.";
+    const check = (shownQuotient: number, shownRemainder: number) => `${divisor} × ${shownQuotient} + ${shownRemainder}`;
+    const tooLarge = "No — remainder too large";
+    const builders = [
+      () =>
+        year5Choice(`${dividend} ÷ ${divisor} = ${quotient} r${remainder}. Is this correct?`, `Yes — ${check(quotient, remainder)} = ${dividend}`, [
+          `No — ${check(quotient, remainder)} = ${dividend + 1}`,
+          tooLarge,
           "Yes — all division answers need a remainder",
-        ],
+        ], { helper }),
+      () => {
+        // The shown remainder is one too many but still less than the divisor.
+        const shown = remainder + 1 < divisor ? remainder + 1 : remainder - 1;
+        return year5Choice(`${dividend} ÷ ${divisor} = ${quotient} r${shown}. Is this correct?`, `No — ${check(quotient, shown)} = ${divisor * quotient + shown}`, [
+          `Yes — ${check(quotient, shown)} = ${dividend}`,
+          tooLarge,
+          `Yes — ${quotient} r${shown} always works`,
+        ], { helper });
       },
-      {
-        prompt: "94 ÷ 8 = 11 r8. Is this correct?",
-        answer: "No — remainder too large",
-        options: [
-          "Yes — 8 × 11 + 8 = 96",
-          "No — 8 × 11 + 8 = 94",
-          "No — remainder too large",
-          "Yes — quotient is 11",
-        ],
+      () => {
+        const shown = remainder + divisor;
+        return year5Choice(`${dividend} ÷ ${divisor} = ${quotient} r${shown}. Is this correct?`, tooLarge, [
+          `Yes — ${check(quotient, shown)} = ${divisor * quotient + shown}`,
+          `No — ${check(quotient, shown)} = ${dividend}`,
+          `Yes — quotient is ${quotient}`,
+        ], { helper });
       },
-      {
-        prompt: "125 ÷ 9 = 13 r8. Is this correct?",
-        answer: "Yes — 9 × 13 + 8 = 125",
-        options: [
-          "Yes — 9 × 13 + 8 = 125",
-          "No — 9 × 13 + 8 = 126",
-          "No — remainder too large",
-          "Yes — 13 is close to 12",
-        ],
-      },
-    ] as const;
-    const chosen = templates[randInt(0, templates.length - 1)] ?? templates[0]!;
-    return {
-      kind: "multiple_choice",
-      prompt: chosen.prompt,
-      options: shuffle([...chosen.options]),
-      answer: chosen.answer,
-      helper: "Check by multiplying the divisor and quotient, then add the remainder.",
-    };
+    ];
+    return pickOne(builders)();
   }
 
-  if (explicitMode === "division_remainders_apply") {
-    const variants = [
-      { dividend: 68, divisor: 6, quotient: 11, remainder: 2, answer: "11 r2" },
-      { dividend: 94, divisor: 8, quotient: 11, remainder: 6, answer: "11 r6" },
-      { dividend: 125, divisor: 9, quotient: 13, remainder: 8, answer: "13 r8" },
-      { dividend: 143, divisor: 7, quotient: 20, remainder: 3, answer: "20 r3" },
-      { dividend: 176, divisor: 8, quotient: 22, remainder: 0, answer: "22" },
-    ] as const;
-    const picked = variants[randInt(0, variants.length - 1)] ?? variants[0]!;
+  if (explicitMode === "division_remainders_apply" || explicitMode === "solve_and_check_division") {
+    const { dividend, divisor, quotient, remainder } = year5DivisionCase(11, 25);
     return {
       kind: "typed_response",
-      prompt: `Solve ${picked.dividend} ÷ ${picked.divisor}. Then check using ${picked.divisor} × quotient + remainder.`,
-      answer: picked.answer,
-      helper: "Your remainder must be less than the divisor. Check by multiplying back and adding the remainder.",
+      prompt: `Solve ${dividend} ÷ ${divisor}. Then check using ${divisor} × quotient + remainder.`,
+      answer: quotientWithRemainder(quotient, remainder),
+      helper:
+        explicitMode === "solve_and_check_division"
+          ? "Enter the quotient and remainder, then complete the multiplication check."
+          : "Your remainder must be less than the divisor. Check by multiplying back and adding the remainder.",
       placeholder: "Type the quotient and remainder",
       visual: {
         type: "division_remainder_check",
-        dividend: picked.dividend,
-        divisor: picked.divisor,
-        quotient: picked.quotient,
-        remainder: picked.remainder,
+        dividend,
+        divisor,
+        quotient,
+        remainder,
       },
     };
   }
@@ -20217,119 +19790,56 @@ function generateGenericQuestion(
   }
 
   if (explicitMode === "estimate_division") {
-    const templates = [
-      {
-        prompt: "About how much is 68 ÷ 6?",
-        answer: "about 12",
-        options: ["about 8", "about 10", "about 12", "about 20"],
-      },
-      {
-        prompt: "Which is the best estimate for 91 ÷ 4?",
-        answer: "about 23",
-        options: ["about 12", "about 20", "about 23", "about 40"],
-      },
-      {
-        prompt: "125 ÷ 8 is about...",
-        answer: "about 16",
-        options: ["about 8", "about 12", "about 16", "about 24"],
-      },
-      {
-        prompt: "About how much is 143 ÷ 7?",
-        answer: "about 20",
-        options: ["about 14", "about 18", "about 20", "about 28"],
-      },
-      {
-        prompt: "Which is the best estimate for 176 ÷ 8?",
-        answer: "about 22",
-        options: ["about 16", "about 20", "about 22", "about 30"],
-      },
-    ] as const;
-    const chosen = templates[randInt(0, templates.length - 1)] ?? templates[0]!;
-    return {
-      kind: "multiple_choice",
-      prompt: chosen.prompt,
-      options: shuffle([...chosen.options]),
-      answer: chosen.answer,
+    let division = year5DivisionCase(11, 29);
+    // A quotient ending in exactly .5 has no single nearest whole number.
+    while (division.remainder * 2 === division.divisor) division = year5DivisionCase(11, 29);
+    const { dividend, divisor } = division;
+    const estimate = Math.round(dividend / divisor);
+    const prompt = pickOne([`About how much is ${dividend} ÷ ${divisor}?`, `Which is the best estimate for ${dividend} ÷ ${divisor}?`, `${dividend} ÷ ${divisor} is about...`]);
+    return year5Choice(prompt, `about ${estimate}`, [estimate - 6, estimate + 5, estimate * 2].map((value) => `about ${value}`), {
       helper: "Use nearby facts or compatible numbers to estimate quickly.",
-    };
+    });
   }
 
   if (explicitMode === "division_reasonableness") {
-    const templates = [
-      {
-        prompt: "68 ÷ 6 = 15 r2\nDoes this make sense?",
-        answer: "No — 6 × 15 + 2 = 92",
-        options: [
-          "Yes — 15 is close to 12",
-          "No — 6 × 15 + 2 = 92",
-          "No — remainder should be 6",
-          "Yes — 15 r2 is bigger than 10",
-        ],
+    const { dividend, divisor, quotient, remainder } = year5DivisionCase(11, 25, false);
+    const helper = "Check with multiplication and make sure the remainder is less than the divisor.";
+    const answerText = quotientWithRemainder(quotient, remainder);
+    const builders = [
+      () => {
+        const wrongQuotient = quotient + randInt(3, 5);
+        return year5Choice(`${dividend} ÷ ${divisor} = ${wrongQuotient} r${remainder}\nDoes this make sense?`, `No — ${divisor} × ${wrongQuotient} + ${remainder} = ${divisor * wrongQuotient + remainder}`, [
+          `Yes — ${wrongQuotient} is close to ${quotient}`,
+          `No — remainder should be ${divisor}`,
+          `Yes — ${wrongQuotient} r${remainder} is bigger than 10`,
+        ], { helper });
       },
-      {
-        prompt: "Is 84 ÷ 7 = 10 r14 reasonable?",
-        answer: "No — remainder too large",
-        options: [
-          "Yes — 10 × 7 = 70",
+      () =>
+        year5Choice(`Is ${dividend} ÷ ${divisor} = ${quotient - 1} r${remainder + divisor} reasonable?`, "No — remainder too large", [
+          `Yes — ${quotient - 1} × ${divisor} = ${divisor * (quotient - 1)}`,
+          `Yes — ${remainder + divisor} is the leftover`,
+          `No — ${dividend} cannot be divided by ${divisor}`,
+        ], { helper }),
+      () =>
+        year5Choice(`Which answer is most reasonable for ${dividend} ÷ ${divisor}?`, answerText, [
+          `${quotient - 5} r${randInt(1, divisor - 1)}`,
+          `${quotient + 4} r${randInt(1, divisor - 1)}`,
+          `${quotient + 9} r${randInt(1, divisor - 1)}`,
+        ], { helper }),
+      () =>
+        year5Choice(`${dividend} ÷ ${divisor} = ${answerText}\nDoes this make sense?`, `Yes — ${divisor} × ${quotient} + ${remainder} = ${dividend}`, [
+          `No — ${divisor} × ${quotient} + ${remainder} = ${divisor * quotient}`,
           "No — remainder too large",
-          "Yes — 14 is the leftover",
-          "No — 84 cannot be divided by 7",
-        ],
-      },
-      {
-        prompt: "Which answer is most reasonable for 91 ÷ 4?",
-        answer: "22 r3",
-        options: ["18 r1", "22 r3", "25 r4", "30 r1"],
-      },
-      {
-        prompt: "125 ÷ 8 = 15 r5\nDoes this make sense?",
-        answer: "Yes — 8 × 15 + 5 = 125",
-        options: [
-          "Yes — 8 × 15 + 5 = 125",
-          "No — 8 × 15 + 5 = 120",
-          "No — remainder too large",
-          "Yes — 15 is even",
-        ],
-      },
-      {
-        prompt: "Which answer is closest to what you would expect for 143 ÷ 7?",
-        answer: "20 r3",
-        options: ["14 r3", "20 r3", "24 r3", "30 r3"],
-      },
-    ] as const;
-    const chosen = templates[randInt(0, templates.length - 1)] ?? templates[0]!;
-    return {
-      kind: "multiple_choice",
-      prompt: chosen.prompt,
-      options: shuffle([...chosen.options]),
-      answer: chosen.answer,
-      helper: "Check with multiplication and make sure the remainder is less than the divisor.",
-    };
-  }
-
-  if (explicitMode === "solve_and_check_division") {
-    const variants = [
-      { dividend: 68, divisor: 6, quotient: 11, remainder: 2, answer: "11 r2" },
-      { dividend: 91, divisor: 4, quotient: 22, remainder: 3, answer: "22 r3" },
-      { dividend: 125, divisor: 8, quotient: 15, remainder: 5, answer: "15 r5" },
-      { dividend: 143, divisor: 7, quotient: 20, remainder: 3, answer: "20 r3" },
-      { dividend: 176, divisor: 8, quotient: 22, remainder: 0, answer: "22" },
-    ] as const;
-    const picked = variants[randInt(0, variants.length - 1)] ?? variants[0]!;
-    return {
-      kind: "typed_response",
-      prompt: `Solve ${picked.dividend} ÷ ${picked.divisor}. Then check using ${picked.divisor} × quotient + remainder.`,
-      answer: picked.answer,
-      helper: "Enter the quotient and remainder, then complete the multiplication check.",
-      placeholder: "Type the quotient and remainder",
-      visual: {
-        type: "division_remainder_check",
-        dividend: picked.dividend,
-        divisor: picked.divisor,
-        quotient: picked.quotient,
-        remainder: picked.remainder,
-      },
-    };
+          "Yes — every quotient has a remainder",
+        ], { helper }),
+      () =>
+        year5Choice(`Which answer is closest to what you would expect for ${dividend} ÷ ${divisor}?`, answerText, [
+          `${quotient - 6} r${remainder}`,
+          `${quotient + 4} r${remainder}`,
+          `${quotient + 10} r${remainder}`,
+        ], { helper }),
+    ];
+    return pickOne(builders)();
   }
 
   if (explicitMode === "related_denominator_fractions") {
