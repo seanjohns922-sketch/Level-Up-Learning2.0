@@ -16,7 +16,9 @@ import { YEAR4_PROGRAM } from "@/data/programs/year4";
 // variation question was answered "Group B has more variation"; Number quiz lessons whose
 // five answers were all the same ("Yes", $25 remaining, 1/2); a Week 12 sticker story that
 // started with six-digit numbers ("Mia had 525761 stickers"); Statistica lessons whose first
-// practice question repeated the teaching question.
+// practice question repeated the teaching question; Week 3 parity-rule questions whose hint
+// stated the rule being tested, that asked a typed "Which product will be odd?" with no
+// choices shown, and that only ever asked three fixed questions.
 const RUNS = 200;
 
 const shown = (task: PracticeTask) => {
@@ -105,6 +107,21 @@ for (const lessonId of STATISTICA_LEVEL4_LESSON_IDS) {
   for (let i = 0; i < 4; i += 1) set.activities.forEach((activity, index) => {
     assert.notEqual(JSON.stringify({ ...activity(lessonCtx), target: 0 }), teach, `${lessonId} activity ${index + 1} repeats the teaching question`);
   });
+}
+
+// Number Week 3 Lessons 2-3: parity-rule questions vary, typed ones are answerable, hints do not tell.
+for (const lessonIndex of [1, 2]) {
+  const lesson = YEAR4_PROGRAM[2]!.lessons[lessonIndex]!;
+  for (const activity of (lesson.activities ?? []).slice(1)) {
+    const seen = new Set<string>();
+    for (let run = 0; run < RUNS; run += 1) {
+      const question = generateQuestion(4, lesson, activity) as { kind: string; prompt: string; answer: string; helper?: string };
+      seen.add(question.prompt);
+      if (question.kind === "typed_response") assert(["odd", "even", "true", "false"].includes(question.answer), `${lesson.id} typed answer cannot be typed from the prompt: ${question.prompt}`);
+      assert(!/(odd|even) [+×] (odd|even) = /i.test(question.helper ?? ""), `${lesson.id} hint states the rule: ${question.helper}`);
+    }
+    assert(seen.size > 20, `${lesson.id} ${activity.activityType} asks only ${seen.size} different questions`);
+  }
 }
 
 console.log(`PASS: Level 4 lesson integrity — ${RUNS} runs: jug claims are misreadings; Measurement weekly quizzes never repeat a question; Pattern Peaks, Statistica and Number quizzes have distinct questions with varied answers.`);

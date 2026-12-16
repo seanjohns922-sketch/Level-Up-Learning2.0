@@ -4178,6 +4178,58 @@ function buildLargeNumberOptions(target: number, min: number, max: number): stri
   return shuffle(Array.from(options).map(formatNumeral));
 }
 
+type ParityRuleQuestion = { kind: "multiple_choice"; prompt: string; options: string[]; answer: string; helper: string } | { kind: "typed_response"; prompt: string; answer: string; helper: string; placeholder: string };
+
+/** Odd/even rule questions for sums ("+") or products ("×"), Level 4 Week 3. */
+function buildParityRuleQuestion(operation: "+" | "×", asMultipleChoice: boolean): ParityRuleQuestion {
+  const combine = (a: number, b: number) => (operation === "+" ? a + b : a * b);
+  const parity = (n: number) => (n % 2 === 0 ? "even" : "odd");
+  const numberOf = (kind: "odd" | "even", low: number, high: number) => {
+    const n = randInt(low, high);
+    return parity(n) === kind ? n : n + 1;
+  };
+  const [low, high] = operation === "+" ? [11, 498] : [12, 98];
+  const helper = "Decide whether each number is odd or even first.";
+  const variant = randInt(0, asMultipleChoice ? 2 : 1);
+
+  if (variant === 0) {
+    const left = randInt(0, 1) ? "odd" : "even";
+    const right = randInt(0, 1) ? "odd" : "even";
+    const claimed = randInt(0, 1) ? "odd" : "even";
+    const actual = parity(combine(numberOf(left, low, high), numberOf(right, low, high)));
+    const prompt = `True or false: ${left} ${operation} ${right} is always ${claimed}.`;
+    const answer = actual === claimed ? "true" : "false";
+    return asMultipleChoice
+      ? { kind: "multiple_choice", prompt, options: ["true", "false"], answer, helper: "Try the rule with two small numbers." }
+      : { kind: "typed_response", prompt: prompt.replace("True or false", "Type true or false"), answer, helper: "Try the rule with two small numbers.", placeholder: "true or false" };
+  }
+
+  if (variant === 1) {
+    const a = randInt(low, high);
+    const b = randInt(low, high);
+    const prompt = `Without working it out, is ${a} ${operation} ${b} odd or even?`;
+    const answer = parity(combine(a, b));
+    return asMultipleChoice
+      ? { kind: "multiple_choice", prompt, options: ["odd", "even"], answer, helper }
+      : { kind: "typed_response", prompt, answer, helper, placeholder: "odd or even" };
+  }
+
+  // Choose the one even sum, or the one odd product, from four.
+  const wanted = operation === "+" ? "even" : "odd";
+  const pair = (match: boolean) => {
+    if (operation === "+") {
+      const kind = randInt(0, 1) ? "odd" : "even";
+      return [numberOf(kind, low, high), numberOf(match ? kind : kind === "odd" ? "even" : "odd", low, high)];
+    }
+    if (match) return [numberOf("odd", low, high), numberOf("odd", low, high)];
+    return shuffle([numberOf("even", low, high), randInt(low, high)]);
+  };
+  const pairs = [pair(true), pair(false), pair(false), pair(false)];
+  const labels = pairs.map(([a, b]) => `${a} ${operation} ${b}`);
+  if (new Set(labels).size < labels.length) return buildParityRuleQuestion(operation, asMultipleChoice);
+  return { kind: "multiple_choice", prompt: `Which ${operation === "+" ? "sum" : "product"} will be ${wanted}?`, options: shuffle(labels), answer: labels[0]!, helper };
+}
+
 function shuffle<T>(items: T[]) {
   const next = [...items];
   for (let index = next.length - 1; index > 0; index -= 1) {
@@ -26254,76 +26306,11 @@ function generateGenericQuestion(
   }
 
   if (sourceActivityType === "odd_even_sort") {
-    if (config.mode === "sum_rule") {
-      const variants = [
-        {
-          prompt: "True or false: odd + odd is odd.",
-          answer: "false",
-          options: ["true", "false"],
-        },
-        {
-          prompt: "Which sum will be even?",
-          answer: "7 + 5",
-          options: ["7 + 5", "7 + 4", "8 + 5", "9 + 2"],
-        },
-        {
-          prompt: "Is 7 + 5 odd or even?",
-          answer: "even",
-          options: ["odd", "even"],
-        },
-      ];
-      const selected = variants[randInt(0, variants.length - 1)] ?? variants[0];
-      return asMultipleChoice
-        ? {
-            kind: "multiple_choice",
-            prompt: selected.prompt,
-            options: selected.options,
-            answer: selected.answer,
-            helper: "Even + even = even. Odd + odd = even. Even + odd = odd.",
-          }
-        : {
-            kind: "typed_response",
-            prompt: selected.prompt.replace("True or false", "Type true or false"),
-            answer: selected.answer,
-            helper: "Even + even = even. Odd + odd = even. Even + odd = odd.",
-            placeholder: selected.answer === "even" || selected.answer === "odd" ? "odd or even" : "true or false",
-          };
-    }
-
-    if (config.mode === "product_rule") {
-      const variants = [
-        {
-          prompt: "True or false: odd × odd is odd.",
-          answer: "true",
-          options: ["true", "false"],
-        },
-        {
-          prompt: "Which product will be odd?",
-          answer: "3 × 5",
-          options: ["6 × 3", "8 × 7", "3 × 5", "4 × 9"],
-        },
-        {
-          prompt: "Is 8 × 7 odd or even?",
-          answer: "even",
-          options: ["odd", "even"],
-        },
-      ];
-      const selected = variants[randInt(0, variants.length - 1)] ?? variants[0];
-      return asMultipleChoice
-        ? {
-            kind: "multiple_choice",
-            prompt: selected.prompt,
-            options: selected.options,
-            answer: selected.answer,
-            helper: "Even × any number = even. Odd × odd = odd. Odd × even = even.",
-          }
-        : {
-            kind: "typed_response",
-            prompt: selected.prompt.replace("True or false", "Type true or false"),
-            answer: selected.answer,
-            helper: "Even × any number = even. Odd × odd = odd. Odd × even = even.",
-            placeholder: selected.answer === "even" || selected.answer === "odd" ? "odd or even" : "true or false",
-          };
+    // Level 4 Week 3 Lessons 2 and 3 (the only users of sum_rule and product_rule): fresh
+    // numbers each time, and a hint that points at the method rather than stating the rule
+    // being tested. Typed questions never ask the child to pick from choices they cannot see.
+    if (config.mode === "sum_rule" || config.mode === "product_rule") {
+      return buildParityRuleQuestion(config.mode === "sum_rule" ? "+" : "×", asMultipleChoice);
     }
 
     const value = randInt(min, Math.max(min + 10, max));
