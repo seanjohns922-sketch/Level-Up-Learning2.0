@@ -69,6 +69,19 @@ for (const [weekIndex, build] of builders.entries()) {
     if (task.kind === "starpathMapRoute") check((task.maxSteps ?? 0) >= Math.abs(task.goal.r - task.start.r) + Math.abs(task.goal.c - task.start.c), `${label} has an insufficient route budget.`);
     if (task.kind === "starpathSteer" && task.mode !== "drive") check(Boolean(task.options?.some((option) => option.id === task.correctOptionId)), `${label} has no valid steering answer.`);
   }
+  // A sort question is the same question whatever order its objects appear in.
+  const sorts = quiz.filter((task) => task.kind === "starpathObject" && task.mode === "classify").map((task) => JSON.stringify(Object.entries("assignments" in task ? task.assignments ?? {} : {}).sort()));
+  check(new Set(sorts).size === sorts.length, `Week ${week} asks the same sort twice.`);
+  const reasonAnswers = quiz.flatMap((task) => task.kind === "starpathObject" && task.mode === "name" && task.prompt.startsWith("Why")
+    ? [task.options?.find((option) => option.id === task.correctOptionId)?.label]
+    : []);
+  check(new Set(reasonAnswers).size === reasonAnswers.length, `Week ${week} gives every "Why" question the same answer.`);
+  for (const task of quiz) {
+    if (task.kind !== "starpathMapLocate" || !task.options) continue;
+    const named = task.options.filter((option) => option.id !== task.correctOptionId && task.prompt.includes(option.label));
+    check(named.length === 0, `Week ${week} "${task.prompt}" offers a place it names as an answer.`);
+    if (task.mode === "relative") check(/\b(directly|between)\b/.test(task.prompt), `Week ${week} "${task.prompt}" does not say which places count.`);
+  }
   const source = fs.readFileSync(path.join(process.cwd(), `data/activities/starpath/level3/week${week}Quiz.ts`), "utf8");
   check(!source.includes("LEVEL_THREE_LESSON_CONTENT") && !source.includes("level3PostTest"), `Week ${week} quiz imports lessons or assessment content.`);
 }

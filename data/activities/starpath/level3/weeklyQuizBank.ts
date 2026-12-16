@@ -92,7 +92,7 @@ function objectClassify(index: number, target: number, context: "detective" | "e
     { a: "Has vertices", b: "No vertices", group: (id: L3ObjectId) => getL3Object(id).vertices > 0 },
     { a: "Eight or more edges", b: "Fewer than eight edges", group: (id: L3ObjectId) => getL3Object(id).edges >= 8 },
     { a: "Has a flat face", b: "No flat faces", group: (id: L3ObjectId) => getL3Object(id).flatFaces > 0 },
-    { a: "Has one or more vertices", b: "Has no vertices", group: (id: L3ObjectId) => getL3Object(id).vertices > 0 },
+    { a: "Six flat faces", b: "Fewer than six flat faces", group: (id: L3ObjectId) => getL3Object(id).flatFaces === 6 },
   ];
   const rule = rules[index % rules.length]!;
   const ids = rotate(OBJECT_IDS, index);
@@ -111,11 +111,11 @@ function objectClassify(index: number, target: number, context: "detective" | "e
 }
 
 const JOBS = [
-  { job: "a wheel that rolls forward and stays on an axle", answer: "cylinder" },
-  { job: "a storage block that stacks without rolling", answer: "cube" },
-  { job: "a marker whose flat triangular faces meet at one top vertex", answer: "pyramid" },
-  { job: "a nose piece that ends at one point", answer: "cone" },
-  { job: "a signal globe that looks round from every direction", answer: "sphere" },
+  { job: "a wheel that rolls forward and stays on an axle", answer: "cylinder", reason: "Its curved surface rolls and its flat ends fit an axle" },
+  { job: "a storage block that stacks without rolling", answer: "cube", reason: "Its flat square faces sit on top of each other" },
+  { job: "a marker whose flat triangular faces meet at one top vertex", answer: "pyramid", reason: "Its four triangular faces meet at one vertex" },
+  { job: "a nose piece that ends at one point", answer: "cone", reason: "Its curved surface narrows to one vertex" },
+  { job: "a signal globe that looks round from every direction", answer: "sphere", reason: "Its one curved surface has no edges or vertices" },
 ] as const;
 
 function objectJob(index: number, target: number, context: "engineering" | "mission" = "engineering"): PracticeTask {
@@ -139,10 +139,10 @@ function objectReason(index: number, target: number): PracticeTask {
     kind: "starpathObject", mode: "name", target,
     prompt: `Why does the ${object.label.toLowerCase()} suit ${item.job}?`,
     speakText: `Why does the ${object.label.toLowerCase()} suit ${item.job}?`, scene: [scene(object.id)],
+    // The other objects' reasons are true of those objects but not of this one.
     options: rotate([
-      { id: "answer", label: `Its faces, surfaces, edges or vertices suit that job` },
-      { id: "colour", label: "Its colour makes it suitable" },
-      { id: "size", label: "It is always the largest object" },
+      { id: "answer", label: item.reason },
+      ...rotate(JOBS.filter((other) => other !== item), index).slice(0, 2).map((other) => ({ id: other.answer, label: other.reason })),
     ], index), correctOptionId: "answer", feedback: FEEDBACK,
   };
 }
@@ -151,10 +151,11 @@ function mapLegend() {
   return QUIZ_MAP.map((landmark, index) => ({ symbol: SYMBOLS[index]!, landmarkId: landmark.id, label: landmark.label }));
 }
 
-function mapOptions(answerId: string, index: number) {
+/** The answer and three other places; places named in the question are never offered as answers. */
+function mapOptions(answerId: string, index: number, named: readonly string[] = []) {
   const answer = QUIZ_MAP.find((landmark) => landmark.id === answerId);
   if (!answer) throw new Error(`Unknown Level 3 quiz landmark: ${answerId}`);
-  const alternatives = rotate(QUIZ_MAP.filter((landmark) => landmark.id !== answerId), index).slice(0, 3);
+  const alternatives = rotate(QUIZ_MAP.filter((landmark) => landmark.id !== answerId && !named.includes(landmark.id)), index).slice(0, 3);
   return rotate([answer, ...alternatives], index).map((landmark) => ({ id: landmark.id, label: landmark.label }));
 }
 
@@ -170,15 +171,16 @@ function mapSymbol(index: number, target: number): PracticeTask {
 }
 
 function mapRelative(index: number, target: number): PracticeTask {
+  // Each question has exactly one place that fits: "directly" means in the same column or row.
   const cases = [
-    { prompt: "Which place is below Solar Lab?", answer: "rover-bay" },
-    { prompt: "Which place is right of Rover Bay?", answer: "star-garden" },
-    { prompt: "Which place is above Star Garden?", answer: "signal-tower" },
-    { prompt: "Which place is left of Comet Camp?", answer: "solar-lab" },
-    { prompt: "Which place is on the same row as Rover Bay?", answer: "star-garden" },
+    { prompt: "Which place is directly below Solar Lab?", answer: "rover-bay", named: ["solar-lab"] },
+    { prompt: "Which place is directly right of Rover Bay?", answer: "star-garden", named: ["rover-bay"] },
+    { prompt: "Which place is between Lunar Dome and Star Garden?", answer: "signal-tower", named: ["lunar-dome", "star-garden"] },
+    { prompt: "Which place is directly left of Comet Camp?", answer: "solar-lab", named: ["comet-camp"] },
+    { prompt: "Which place is between Comet Camp and Signal Tower?", answer: "lunar-dome", named: ["comet-camp", "signal-tower"] },
   ] as const;
   const item = cases[index % cases.length]!;
-  const options = mapOptions(item.answer, index);
+  const options = mapOptions(item.answer, index, item.named);
   return { kind: "starpathMapLocate", mode: "relative", target, mapId: `quiz-relative-${index}`, cols: 8, rows: 4, prompt: item.prompt, speakText: item.prompt, landmarks: [...QUIZ_MAP], legend: mapLegend(), options, correctOptionId: item.answer, feedback: FEEDBACK };
 }
 
