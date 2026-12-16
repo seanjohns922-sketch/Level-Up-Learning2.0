@@ -1,0 +1,131 @@
+import assert from "node:assert/strict";
+import { generateQuestion } from "@/data/activities/year2/lessonEngine";
+import { YEAR5_PROGRAM } from "@/data/programs/year5";
+import type { PracticeTask } from "@/data/activities/year1/practice-task";
+import {
+  getY5MeasurelandsLessonQuizContribution,
+  resetY5MeasurelandsLessonSessionState,
+  resolveY5MeasurelandsLessonTask,
+} from "@/data/activities/year5Measurelands/registry";
+import { checkTask, compareTask, reflectTapTask, rotateTapTask } from "@/data/activities/starpath/level5/transformTasks";
+import { getStarpathQuizTasks } from "@/data/activities/starpath/ground/week1Quiz";
+import type { Point } from "@/data/activities/starpath/level5/coordinates";
+
+// Level 5 lesson and weekly-quiz integrity, many draws each. Guards faults found in the
+// December 2026 Level 5 audit: a place value chart of 2.3 that offered both "2.3" and
+// "2.30" (two right answers), and a rename question whose answer was the number shown;
+// "Round 2.610 to the nearest hundredth", already rounded, with "2.610" as a choice;
+// a 2 × 2 area where "Professor Gauge added 2 + 2 = 4. That's not right." was right;
+// Measurelands weekly quizzes that asked the same question twice within a lesson;
+// Starpath transformations of a square (a flip or turn of a square looks like a slide),
+// so "which transformation?" and "is it a slide?" had two right answers; prompts that
+// called the purple image "blue"; and a Week 7 quiz that repeated six of its questions.
+const RUNS = 300;
+
+type NumberQuestion = { kind: string; prompt: string; options?: string[]; answer?: string; correctAnswers?: string[]; visual?: unknown };
+const lessonById = new Map(YEAR5_PROGRAM.flatMap((week) => week.lessons.map((lesson) => [lesson.id, lesson] as const)));
+const activitiesFor = (lessonId: string, mode: string) => {
+  const lesson = lessonById.get(lessonId);
+  assert(lesson, `Missing Level 5 lesson ${lessonId}`);
+  const activities = lesson.activities.filter((activity) => (activity.config as { mode?: string }).mode === mode);
+  assert(activities.length > 0, `${lessonId} has no ${mode} activity`);
+  return { lesson, activities };
+};
+
+// Number: no choice has the same value as the answer, and no rename gives the answer away.
+for (const [lessonId, mode] of [["y5-w1-l1", "read_write_rename_decimals"], ["y5-w12-l1", "read_write_rename_decimals"], ["y5-w2-l2", "decimal_rounding_estimation"]] as const) {
+  const { lesson, activities } = activitiesFor(lessonId, mode);
+  for (const activity of activities) {
+    for (let run = 0; run < RUNS; run += 1) {
+      const question = generateQuestion(5, lesson, activity) as NumberQuestion;
+      if (question.options) {
+        const answerValue = Number(question.answer);
+        const sameValue = question.options.filter((option) => Number(option) === answerValue);
+        assert.equal(sameValue.length, 1, `${lessonId} offers two choices worth ${question.answer}: ${question.options.join(" / ")}`);
+        assert.equal(question.options.length, 4, `${lessonId} should offer four choices: ${question.options.join(" / ")}`);
+        assert(question.options.every((option) => /^\d+(\.\d+)?$/.test(option)), `${lessonId} offers a non-decimal choice: ${question.options.join(" / ")}`);
+      }
+      const shown = /(?:shows|Round) ([\d.]+)/.exec(question.prompt)?.[1];
+      if (shown) assert.notEqual(shown, question.answer, `${lessonId} answer is the number shown: ${question.prompt}`);
+      if (mode === "decimal_rounding_estimation") assert(!shown?.endsWith("0"), `${lessonId} asks to round a value that is already rounded: ${question.prompt}`);
+    }
+  }
+}
+
+// Measurelands: Professor Gauge's "added instead of multiplied" is always a real mistake.
+for (let run = 0; run < RUNS; run += 1) {
+  resetY5MeasurelandsLessonSessionState();
+  for (let i = 0; i < 12; i += 1) {
+    for (const lessonId of ["y5-measurement-w4-l1", "y5-measurement-w4-l2", "y5-measurement-w4-l3"]) {
+      const task = resolveY5MeasurelandsLessonTask(lessonId, "medium") as PracticeTask & { gridW?: number; gridH?: number; options?: number[] };
+      if (task.kind !== "area" || !task.gridW || !task.gridH) continue;
+      assert.notEqual(task.gridW + task.gridH, task.gridW * task.gridH, `${lessonId} uses a ${task.gridW} × ${task.gridH} rectangle, where adding equals multiplying`);
+      if (task.options) assert.equal(new Set(task.options).size, task.options.length, `${lessonId} repeats a choice: ${task.options.join(" / ")}`);
+    }
+  }
+}
+
+// Measurelands weekly quizzes: no lesson's five questions repeat one another.
+const shownKey = (task: PracticeTask) => {
+  const { feedback: _feedback, speakText: _speak, ...rest } = task as PracticeTask & { feedback?: unknown; speakText?: unknown };
+  const options = "options" in rest && Array.isArray(rest.options) ? [...rest.options].map((option) => JSON.stringify(option)).sort() : undefined;
+  return JSON.stringify({ ...rest, options });
+};
+for (let run = 0; run < RUNS; run += 1) {
+  for (let week = 1; week <= 7; week += 1) {
+    for (let lesson = 1; lesson <= 3; lesson += 1) {
+      const quiz = getY5MeasurelandsLessonQuizContribution(`y5-measurement-w${week}-l${lesson}`);
+      assert.equal(quiz.length, 5, `Measurement Week ${week} Lesson ${lesson} quiz should give five questions`);
+      assert.equal(new Set(quiz.map(shownKey)).size, 5, `Measurement Week ${week} Lesson ${lesson} quiz repeats a question`);
+    }
+  }
+}
+
+// Starpath transformations: a "which move?" or "is it a slide?" picture fits exactly one move.
+type Shape = Point[];
+const normalise = (shape: Shape) => {
+  const minX = Math.min(...shape.map((p) => p.x));
+  const minY = Math.min(...shape.map((p) => p.y));
+  return shape.map((p) => `${p.x - minX}:${p.y - minY}`).sort().join(" ");
+};
+const sameSet = (a: Shape, b: Shape) => a.length === b.length && a.map((p) => `${p.x}:${p.y}`).sort().join(" ") === b.map((p) => `${p.x}:${p.y}`).sort().join(" ");
+const halfSteps = Array.from({ length: 41 }, (_, i) => i / 2 - 6);
+// Exact moves on the grid: any slide, a flip in a vertical or horizontal line, or a quarter, half or
+// three-quarter turn about any point.
+function movesThatFit(shape: Shape, image: Shape) {
+  const moves = new Set<string>();
+  if (normalise(shape) === normalise(image)) moves.add("translation");
+  if (halfSteps.some((at) => sameSet(shape.map((p) => ({ x: 2 * at - p.x, y: p.y })), image) || sameSet(shape.map((p) => ({ x: p.x, y: 2 * at - p.y })), image))) moves.add("reflection");
+  const turnAbout = (p: Point, cx: number, cy: number, turns: number) => {
+    let dx = p.x - cx;
+    let dy = p.y - cy;
+    for (let i = 0; i < turns; i += 1) [dx, dy] = [dy, -dx];
+    return { x: cx + dx, y: cy + dy };
+  };
+  if (halfSteps.some((cx) => halfSteps.some((cy) => [1, 2, 3].some((turns) => sameSet(shape.map((p) => turnAbout(p, cx, cy, turns)), image))))) moves.add("rotation");
+  return moves;
+}
+const onGrid = (points: Shape) => points.every((p) => p.x >= 0 && p.y >= 0 && p.x <= 8 && p.y <= 8);
+for (let round = 0; round < 400; round += 1) {
+  const compare = compareTask(round, 1);
+  const named = compare.options?.find((option) => compare.correctOptionIds?.includes(option.id))?.label ?? "";
+  const fits = movesThatFit(compare.shape, compare.image!);
+  assert.equal(fits.size, 1, `Starpath Level 5 round ${round}: the image fits ${[...fits].join(" and ")}`);
+  assert(named.toLowerCase().startsWith([...fits][0]!), `Starpath Level 5 round ${round}: answer ${named} but the image is a ${[...fits][0]}`);
+  assert(onGrid([...compare.shape, ...compare.image!]), `Starpath Level 5 round ${round}: figure leaves the grid`);
+  assert(!compare.image!.some((p) => compare.shape.some((q) => q.x === p.x && q.y === p.y)), `Starpath Level 5 round ${round}: image overlaps the shape`);
+
+  const check = checkTask(round, 1);
+  const saysSlide = check.correctOptionIds?.[0] === check.options?.find((option) => option.label.startsWith("Yes"))?.id;
+  assert.equal(movesThatFit(check.shape, check.image!).has("translation"), saysSlide, `Starpath Level 5 round ${round}: slide check answer does not match the picture`);
+  for (const task of [compare, check]) assert(!/blue image/.test(task.prompt), `Starpath Level 5 calls the purple image blue: ${task.prompt}`);
+  for (const task of [reflectTapTask(round, 1), rotateTapTask(round, 1)]) assert(onGrid([...task.shape, task.answer!]), `Starpath Level 5 round ${round}: ${task.mode} answer leaves the grid`);
+}
+
+// Starpath weekly quizzes: fifteen different questions every week.
+for (let week = 1; week <= 7; week += 1) {
+  const quiz = getStarpathQuizTasks("level-5", week) as PracticeTask[];
+  assert.equal(new Set(quiz.map((task) => shownKey({ ...task, target: 0 } as PracticeTask))).size, quiz.length, `Starpath Level 5 Week ${week} quiz repeats a question`);
+}
+
+console.log("PASS: Level 5 lesson and weekly-quiz integrity (Number decimals, Measurelands area and quiz repeats, Starpath transformations and quizzes).");

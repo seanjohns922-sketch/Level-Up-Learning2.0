@@ -249,6 +249,7 @@
     "qa:year4-number-release": "node --no-warnings --experimental-strip-types --experimental-loader ./scripts/typescript-alias-loader.mjs scripts/audit-year4-number-release.ts",
     "qa:year5-number-five-forms": "node --no-warnings --experimental-strip-types --experimental-loader ./scripts/typescript-alias-loader.mjs scripts/audit-year5-number-five-forms.ts",
     "qa:year5-number-release": "node --no-warnings --experimental-strip-types --experimental-loader ./scripts/typescript-alias-loader.mjs scripts/audit-year5-number-release.ts",
+    "qa:level5-lesson-integrity": "node --no-warnings --experimental-strip-types --experimental-loader ./scripts/typescript-alias-loader.mjs scripts/audit-level5-lesson-integrity.ts",
     "qa:year6-number-five-forms": "node --no-warnings --experimental-strip-types --experimental-loader ./scripts/typescript-alias-loader.mjs scripts/audit-year6-number-five-forms.ts",
     "qa:year6-number-release": "node --no-warnings --experimental-strip-types --experimental-loader ./scripts/typescript-alias-loader.mjs scripts/audit-year6-number-release.ts",
     "qa:year7-number-five-forms": "node --no-warnings --experimental-strip-types --experimental-loader ./scripts/typescript-alias-loader.mjs scripts/audit-year7-number-five-forms.ts",
