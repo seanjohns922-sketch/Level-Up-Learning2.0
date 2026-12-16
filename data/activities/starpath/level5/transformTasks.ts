@@ -7,6 +7,11 @@ type TransformTask = Extract<PracticeTask, { kind: "starpathTransform" }>;
 const BOUNDS = { x: 8, y: 8 };
 // Width-1 figures sit cleanly to the left of a mirror at x=3 and reflect onto the grid.
 const REFLECT_SHAPES = ["ell", "corner", "boot"];
+// A square, or an L of three, looks the same flipped, turned or slid, so naming the move
+// needs figures with no mirror or half-turn symmetry: an L of four, upright or upside down.
+const ONE_WAY_SHAPES: Shape[] = [SHAPES.boot!, [{ x: 1, y: 0 }, { x: 1, y: 1 }, { x: 1, y: 2 }, { x: 0, y: 2 }]];
+// Figures with no half-turn symmetry, so a slide cannot also be read as a turn.
+const SLIDE_SHAPES = ["ell", "tee", "boot"];
 const order = <T,>(items: T[], round: number) => (round % 2 ? [...items].reverse() : items);
 const placed = (id: string, bx: number, by: number): Shape => translate(SHAPES[id] ?? [], bx, by);
 
@@ -49,22 +54,21 @@ export function describeTask(round: number, target: number): TransformTask {
   const { options, correctId } = textOptions([transPhrase(dx, dy), transPhrase(dy, dx), transPhrase(-dx, dy)], 0, round);
   return {
     ...base("describe", "options", target), shape, image: translate(shape, dx, dy), options, correctOptionIds: [correctId],
-    prompt: "How did the shape slide to the blue image?",
+    prompt: "How did the shape slide to the purple image?",
     speakText: "Compare a point on the shape with the matching point on the image. How far across, and how far up?",
     feedback: { correct: "Yes — that is how far it slid.", wrong: "Track one corner from the shape to the image: how far across, then how far up?" },
   };
 }
 
-// W6 L3 — judge whether the blue image is a valid slide (translation preserves orientation).
+// W6 L3 — judge whether the purple image is a valid slide (translation preserves orientation).
 export function checkTask(round: number, target: number): TransformTask {
   const valid = round % 2 === 0;
-  const id = valid ? SHAPE_IDS[(round + 2) % SHAPE_IDS.length]! : REFLECT_SHAPES[round % REFLECT_SHAPES.length]!;
-  const shape = placed(id, 1, 1);
+  const shape = valid ? placed(SHAPE_IDS[(round + 2) % SHAPE_IDS.length]!, 1, 1) : translate(ONE_WAY_SHAPES[Math.floor(round / 2) % ONE_WAY_SHAPES.length]!, 1, 1 + (Math.floor(round / 4) % 2));
   const image = valid ? translate(shape, 3, 1) : reflect(shape, { axis: "vertical", at: 3 });
   const { options, correctId } = textOptions(["Yes, it is a correct slide", "No, it is not a slide"], valid ? 0 : 1, round);
   return {
     ...base("check", "options", target), shape, image, options, correctOptionIds: [correctId],
-    prompt: "Is the blue image a correct slide of the shape?",
+    prompt: "Is the purple image a correct slide of the shape?",
     speakText: "A slide keeps the shape facing the same way. If the image is flipped or turned, it is not a slide.",
     feedback: { correct: "Correct — a slide keeps size, shape and facing the same.", wrong: "Check the facing: a slide never flips or turns the shape." },
   };
@@ -74,7 +78,7 @@ export function checkTask(round: number, target: number): TransformTask {
 export function reflectTapTask(round: number, target: number): TransformTask {
   const id = REFLECT_SHAPES[round % REFLECT_SHAPES.length]!;
   const line: MirrorLine = { axis: "vertical", at: 3 };
-  const shape = placed(id, 1, 1);
+  const shape = placed(id, 1, 1 + (Math.floor(round / REFLECT_SHAPES.length) % 3));
   const mark = shape[shape.length - 1]!;
   return {
     ...base("reflect", "tap", target), shape, line, markStart: mark, answer: reflectPoint(mark, line),
@@ -89,7 +93,8 @@ export function rotateTapTask(round: number, target: number): TransformTask {
   const centre: Point = { x: 3, y: 3 };
   const shape = placed("corner", 3, 3);
   const deg: 90 | 180 = round % 2 === 0 ? 90 : 180;
-  const mark = shape[shape.length - 1]!;
+  // shape[0] is the centre itself, which does not move, so mark one of the other three corners.
+  const mark = shape[1 + (Math.floor(round / 2) % (shape.length - 1))]!;
   const turn = deg === 90 ? "a quarter turn clockwise" : "a half turn";
   return {
     ...base("rotate", "tap", target), shape, centre, rotation: deg, markStart: mark, answer: rotatePoint(mark, centre, deg),
@@ -102,15 +107,18 @@ export function rotateTapTask(round: number, target: number): TransformTask {
 // W7 L3 — classify the transformation from a shape and its image.
 export function compareTask(round: number, target: number): TransformTask {
   const kind = round % 3;
-  const translateShape = placed(SHAPE_IDS[round % SHAPE_IDS.length]!, 1, 1);
-  const reflectShape = placed(REFLECT_SHAPES[round % REFLECT_SHAPES.length]!, 1, 1);
-  const rotateShape = placed("corner", 3, 3);
+  const variant = Math.floor(round / 3);
+  const translateShape = placed(SLIDE_SHAPES[variant % SLIDE_SHAPES.length]!, 1, 1);
+  const oneWay = ONE_WAY_SHAPES[variant % ONE_WAY_SHAPES.length]!;
+  const reflectShape = translate(oneWay, 1, 1 + (variant % 2));
+  // Turned about a point off the figure, so the image does not overlap the shape.
+  const rotateShape = translate(oneWay, 1, 4);
   const shownShape = kind === 0 ? translateShape : kind === 1 ? reflectShape : rotateShape;
-  const image = kind === 0 ? translate(translateShape, 3, 1) : kind === 1 ? reflect(reflectShape, { axis: "vertical", at: 3 }) : rotate(rotateShape, { x: 3, y: 3 }, 180);
+  const image = kind === 0 ? translate(translateShape, 3, 1 + (variant % 2)) : kind === 1 ? reflect(reflectShape, { axis: "vertical", at: 3 }) : rotate(rotateShape, { x: 3, y: 3 }, 180);
   const { options, correctId } = textOptions(["Translation (slide)", "Reflection (flip)", "Rotation (turn)"], kind, round);
   return {
     ...base("compare", "options", target), shape: shownShape, image, options, correctOptionIds: [correctId],
-    prompt: "Which transformation takes the shape to the blue image?",
+    prompt: "Which transformation takes the shape to the purple image?",
     speakText: "A slide keeps it facing the same way, a flip mirrors it, and a turn rotates it around a point. Which one is this?",
     feedback: { correct: "Correct — that is the transformation.", wrong: "A slide keeps the facing; a flip mirrors it; a turn rotates it. Compare the facing." },
   };
