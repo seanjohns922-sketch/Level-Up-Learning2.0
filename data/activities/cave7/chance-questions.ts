@@ -106,7 +106,9 @@ export function chance7Question(week:number,lesson:number,seed:number,role:Cave7
  // ── Week 4: predict frequencies
  case 10:{
   if(F){spinner({red:a,blue:b});num(`About how many red results would you expect in ${trials} spins?`,trials*a/n,`${trials} × ${a}/${n} = ${trials*a/n}. This is an expectation, not a guarantee.`,[trials/2,trials*b/n]);}
-  else if(R){spinner({red:a,blue:b});num(`A student predicts ${trials/2} reds in ${trials} spins because red is one of two colours. How many reds should be predicted?`,trials*a/n,`Use the probability ${a}/${n}, not 1/2: ${trials} × ${a}/${n} = ${trials*a/n}.`,[trials/2]);}
+  else if(R){spinner({red:a,blue:b});
+   // An even number of spins keeps the student's half-and-half prediction a whole count.
+   const spins=trials%2?trials*2:trials;num(`A student predicts ${spins/2} reds in ${spins} spins because red is one of two colours. How many reds should be predicted?`,spins*a/n,`Use the probability ${a}/${n}, not 1/2: ${spins} × ${a}/${n} = ${spins*a/n}.`,[spins/2]);}
   else if(!alt){const m=int(5,30),face=int(1,6);die();num(`A fair die is rolled ${6*m} times. About how many times would you expect to roll ${withArticle(`${face}`)}?`,m,`P(${face}) = 1/6, so expect ${6*m} × 1/6 = ${m}.`,[6*m/2,face*m]);}
   else{const [p,days]=pick([[0.1,40],[0.15,40],[0.2,40],[0.25,40],[0.05,40],[0.1,60],[0.2,60],[0.15,60]] as const);num(`The probability the school bus is late is ${p}. About how many of the next ${days} school days would you expect it to be late?`,p*days,`${days} × ${p} = ${round(p*days)} days.`,[days/2,p*100]);}
   break;}
