@@ -4,6 +4,7 @@
 import assert from 'node:assert/strict';
 import {loadCave7 as load} from './cave7-loader.mjs';
 const {indefiniteArticle}=load('lib/level7-text.ts');
+const {level7Answer,markLevel7Answer}=load('lib/level7-answer.ts');
 const generators={number:load('data/activities/year7Number/questions.ts').number7Question,measurement:load('data/activities/year7Measurement/questions.ts').measurement7Question,space:load('data/activities/year7Space/questions.ts').space7Question,...load('data/activities/cave7/questions.ts').CAVE7_GENERATORS};
 
 for(const [next,article] of [['8 cm box','an'],['11-sided','an'],['18 000 m','an'],['$80 fee','an'],['800 mL','an'],['octagon','an'],['equilateral','an'],['irregular pentagon','an'],['110 m','a'],['$110 bag','a'],['1 : 4','a'],['5 km','a'],['unit square','a'],['square','a']])
@@ -36,9 +37,11 @@ for(const [realm,generate] of Object.entries(generators))for(let week=1;week<=({
  // Measurement: two materials at one price would make the ratio irrelevant.
  m=p.match(/A costs \$(\d+) per kg and B costs \$(\d+) per kg/);
  if(m){assert.notEqual(m[1],m[2],`${context}: ${p}`);tally('different prices');}
+ // A written calculation is typed as an expression, never squeezed into fraction boxes.
+ if(/calculation/i.test(p)&&q.answer.includes('÷')){const spec=level7Answer(q);if(spec){assert.equal(spec.kind,'expression',`${context}: ${q.answer}`);assert.ok(markLevel7Answer(spec,q.answer)&&!markLevel7Answer(spec,String(q.answer.split('÷').map(Number).reduce((x,y)=>x/y))),context);tally('division calculation');}}
  // Space: sorter feedback names the group the shape belongs in.
  if(/lands in the wrong group/.test(p)){assert.match(q.explanation,/But shape [A-F] belongs in [A-Z]/,context);tally('sorter feedback');}
  if(/^A sorter must separate \d+ groups/.test(p)){assert.match(p,/question boxes/,context);tally('sorter boxes');}
 }
-for(const family of ['distinct HCF/LCM','prime order','stem range claim','frequency claim','quoted mean','mean spend in cents','exact coin frequency','exact spinner frequency','different prices','sorter feedback','sorter boxes'])assert.ok(counts[family]>0,`No ${family} questions were sampled`);
-console.log(`PASS ${sampled} Level 7 samples: articles, mistaken claims, distinct givens, prime order, tidy means, exact decimals, prices and sorter wording.`,JSON.stringify(counts));
+for(const family of ['distinct HCF/LCM','prime order','stem range claim','frequency claim','quoted mean','mean spend in cents','exact coin frequency','exact spinner frequency','different prices','sorter feedback','sorter boxes','division calculation'])assert.ok(counts[family]>0,`No ${family} questions were sampled`);
+console.log(`PASS ${sampled} Level 7 samples: articles, mistaken claims, distinct givens, prime order, tidy means, exact decimals, prices, sorter wording and typed calculations.`,JSON.stringify(counts));
