@@ -24,6 +24,7 @@ import {
   RotateCcw,
   ShieldCheck,
   Trophy,
+  UserCog,
   UserPlus,
   Users,
   X,
@@ -217,6 +218,7 @@ const PARENT_NAV = [
   { href: "/parent/add-child", label: "Add a child", icon: Plus, isActive: (path: string) => path === "/parent/add-child" },
   { href: "/parent/link-child", label: "Link a child", icon: UserPlus, isActive: (path: string) => path === "/parent/link-child" },
   { href: "/parent/how-it-works", label: "How it works", icon: BookOpen, isActive: (path: string) => path === "/parent/how-it-works" },
+  { href: "/parent/account", label: "Your account", icon: UserCog, isActive: (path: string) => path === "/parent/account" },
 ] as const;
 
 /**
