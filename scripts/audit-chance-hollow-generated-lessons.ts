@@ -124,4 +124,21 @@ for (let sample = 0; sample < 200; sample += 1) {
   }
 }
 
+// Level 3 Week 2 Lesson 3 gives reasons for many events, and Week 3 lists colours in sentence case.
+const reasonPrompts = new Set<string>();
+const reasonSet = getChanceHollowLevel3TaskSet("y3-chance-w2-l3")!;
+for (let sample = 0; sample < 200; sample += 1) {
+  const task = reasonSet.activities[0]!();
+  if ("prompt" in task) reasonPrompts.add(task.prompt);
+}
+assert.ok(reasonPrompts.size >= 8, `y3-chance-w2-l3 only gives reasons for ${reasonPrompts.size} events`);
+for (const lessonId of ["y3-chance-w3-l1", "y3-chance-w3-l2"]) {
+  const outcomeSet = getChanceHollowLevel3TaskSet(lessonId)!;
+  for (let sample = 0; sample < 100; sample += 1) {
+    const task = outcomeSet.activities[0]!();
+    if (task.kind !== "mcq") continue;
+    for (const option of task.options) assert.doesNotMatch(option, /(?:,| or) [A-Z]/, `${lessonId} capitalises a colour mid-list: "${option}"`);
+  }
+}
+
 console.log(`Chance Hollow generation audit passed: ${lessonCount} lessons, at least three fresh activity generators each, no fixed lesson pools.`);

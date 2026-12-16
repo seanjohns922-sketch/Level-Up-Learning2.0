@@ -466,10 +466,16 @@ const REASONED_EVENTS = [
   { event: "Seeing a living dinosaur on the way to school", word: "impossible", reason: "dinosaurs died out long ago" },
   { event: "Winning with one raffle ticket among many", word: "unlikely", reason: "many other tickets could win" },
   { event: "Having a drink today", word: "likely", reason: "people usually drink every day" },
+  { event: "The sun rising tomorrow morning", word: "certain", reason: "the sun rises every morning" },
+  { event: "Seeing a pig fly over the school", word: "impossible", reason: "pigs cannot fly" },
+  { event: "Rolling a 6 on one die", word: "unlikely", reason: "only one of the six faces shows 6" },
+  { event: "Seeing a bird today", word: "likely", reason: "birds live almost everywhere" },
 ] as const;
 function justifyChanceMaker(): ChanceCase {
   const picked = choice(REASONED_EVENTS);
-  const distractors = shuffleArr(REASONED_EVENTS.filter((item) => item !== picked).map((item) => item.reason));
+  // One reason for each of the other chance words, so only one reason fits.
+  const otherWords = [...new Set(REASONED_EVENTS.map((item) => item.word))].filter((word) => word !== picked.word);
+  const distractors = otherWords.map((word) => choice(REASONED_EVENTS.filter((item) => item.word === word)).reason);
   return { prompt: `${picked.event} is ${picked.word} because…`, answer: picked.reason, options: shuffleArr([picked.reason, ...distractors]), correct: `Yes. ${cap(picked.reason)}.`, wrong: `Choose evidence about what can happen and how often: ${picked.reason}.`, visual: { type: "scale", highlight: picked.word } };
 }
 const w2l3 = randGen([justifyChanceMaker]);
@@ -481,10 +487,11 @@ function possibleOutcomesMaker(): ChanceCase {
   if (mode === "die") return { prompt: "What could you roll on one normal die?", answer: "Any number from 1 to 6", options: ["Any number from 1 to 6", "Only a 6", "Any number from 1 to 10", "Heads or tails"], correct: "Yes. All six die faces are possible.", wrong: "A normal die has the faces 1 to 6.", visual: { type: "die", face: randInt(1, 6) } };
   const selected = shuffleArr(PAINTS).slice(0, randInt(2, 3));
   const names = selected.map((paint) => paint.name);
-  const answer = names.map(cap).join(", ").replace(/, ([^,]*)$/, " or $1");
+  const listColours = (colours: string[]) => cap(colours.join(", ").replace(/, ([^,]*)$/, " or $1"));
+  const answer = listColours(names);
   const missing = PAINTS.find((paint) => !selected.includes(paint))!;
   const items = shuffleArr(selected.flatMap((paint) => Array(randInt(1, 3)).fill(paint.c)) as string[]);
-  return { prompt: `What could this ${mode} give?`, answer, options: [answer, `Only ${names[0]}`, `${answer} or ${missing.name}`, "Any number from 1 to 6"], correct: `Yes. ${answer} are the visible outcomes.`, wrong: `List each visible colour and no others: ${answer}.`, visual: mode === "spinner" ? { type: "spinner", wedges: items } : { type: "bag", counters: items } };
+  return { prompt: `What could this ${mode} give?`, answer, options: [answer, `Only ${names[0]}`, listColours([...names, missing.name]), "Any number from 1 to 6"], correct: `Yes. ${answer} are the visible outcomes.`, wrong: `List each visible colour and no others: ${answer}.`, visual: mode === "spinner" ? { type: "spinner", wedges: items } : { type: "bag", counters: items } };
 }
 const w3l1 = randGen([possibleOutcomesMaker]);
 
