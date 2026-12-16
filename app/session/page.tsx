@@ -8749,7 +8749,18 @@ function SessionPage({
   }, [buildQuizQuestions, quizRealmId, week, year]);
 
   const quizAttemptKey = `${type}|${quizRealmId}|${year}|${week}|${WEEKLY_QUIZ_QUESTIONS_PER_LESSON}`;
-  const [quizQuestions, setQuizQuestions] = useState<QuizQuestion[]>(() => buildSafeQuizQuestions());
+  // A week with no quiz (the last Measurelands week ends with the post-test) is only
+  // reachable by a typed link: move the child on instead of showing an error.
+  const [quizQuestions, setQuizQuestions] = useState<QuizQuestion[]>(() =>
+    !isLesson && buildQuizQuestions().length === 0 ? [] : buildSafeQuizQuestions()
+  );
+  const weekHasNoQuiz = !isLesson && quizQuestions.length === 0;
+  useEffect(() => {
+    if (!weekHasNoQuiz) return;
+    router.replace(isFinalQuizWeek
+      ? `/posttest?year=${encodeURIComponent(year)}${realmParam}${previewMode ? "&teacher_preview=1" : ""}`
+      : `/program?year=${encodeURIComponent(year)}&week=${encodeURIComponent(week)}&legacy=1${realmParam}`);
+  }, [weekHasNoQuiz, isFinalQuizWeek, previewMode, realmParam, router, week, year]);
 
   const [quizAnswers, setQuizAnswers] = useState<Record<string, number>>({});
   const [quizTyped, setQuizTyped] = useState<Record<string, string>>({});
@@ -9385,6 +9396,8 @@ function SessionPage({
   // ---------------------------
   // UI
   // ---------------------------
+  if (weekHasNoQuiz) return SESSION_LOADING;
+
   if (showPostTestTransition) {
     return <PostTestTransition year={year} realmId={realmId} />;
   }

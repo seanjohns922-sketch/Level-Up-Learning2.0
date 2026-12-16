@@ -93,6 +93,15 @@ function formatActivityBadge(task: PracticeTask) {
   return MEASURE_AXIS_TOPIC[axis ?? "length"];
 }
 
+// Option cards report the chosen option's id ("n20", "b"); the child should see its label.
+function chosenOptionLabel(task: PracticeTask, answer: string): string {
+  const options = (task as { options?: unknown }).options;
+  if (!Array.isArray(options)) return answer;
+  const match = options.find((option): option is { id: string; label: string } =>
+    typeof option === "object" && option !== null && (option as { id?: unknown }).id === answer && typeof (option as { label?: unknown }).label === "string");
+  return match?.label ?? answer;
+}
+
 // Saved with each answer for teacher insights, so the labels stay as they are.
 function formatPracticeTopicLabel(kind: PracticeTask["kind"]) {
   if (kind === "measurementCompare") return "Length Explorer";
@@ -1095,7 +1104,7 @@ export function PracticeRunner({
       studentAnswer:
         studentAnswer === undefined || studentAnswer === null || studentAnswer === ""
           ? "Incorrect attempt"
-          : String(studentAnswer),
+          : chosenOptionLabel(task, String(studentAnswer)),
       correctAnswer: resolvedCorrectAnswer,
       explanation: getPracticeTaskWrongExplanation(task),
       taskId: `${resumeLessonKey ?? "lesson"}-q${questionNumber}`,

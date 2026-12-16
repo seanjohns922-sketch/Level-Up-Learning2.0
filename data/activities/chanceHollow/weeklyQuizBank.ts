@@ -143,9 +143,10 @@ function level4(week: number, lesson: number, variant: number): QuizTask {
     return question({ prompt: lesson === 1 ? "Is this two-colour spinner fair?" : lesson === 2 ? "Which statement compares red and blue?" : "Which reason explains the chance of red and blue?", answer, options, correct: `${red} of ${total} parts are red and ${blue} are blue.`, wrong: "Count the equal parts for each colour.", visual: redBlueVisual(red, total) }, variant);
   }
   if (week === 2) {
-    const colours = 2 + (variant % 3);
+    // Each question has its own spinner: 2 to 4 colours, with one or two equal parts per colour.
+    const [colours, partsEach] = ([[2, 1], [3, 1], [4, 1], [3, 2], [2, 2]] as const)[variant % 5]!;
     const names = ["Red", "Blue", "Green", "Yellow", "Purple"].slice(0, colours + 1);
-    const wedges = COLOURS.slice(0, colours);
+    const wedges = Array.from({ length: partsEach }, () => COLOURS.slice(0, colours)).flat();
     const listed = names.slice(0, colours).join(", ");
     const answer = lesson === 1 ? listed : lesson === 2 ? `${colours} possible outcomes` : `1/${colours}`;
     const options = lesson === 1
@@ -153,17 +154,21 @@ function level4(week: number, lesson: number, variant: number): QuizTask {
       : lesson === 2
         ? [2, 3, 4, 5].map((n) => `${n} possible outcomes`)
         : [`1/${colours}`, `1/${colours + 1}`, `${colours}/1`, `1/${colours * 2}`];
-    return question({ prompt: lesson === 1 ? "Which list names every outcome on this spinner?" : lesson === 2 ? "How many possible colour outcomes does this spinner have?" : "Every colour has one equal part. What is the chance of landing on red?", answer, options, correct: `There are ${colours} equal colour parts.`, wrong: "Count the different colours, one equal part each.", visual: { type: "spinner", wedges: [...wedges] } }, variant);
+    return question({ prompt: lesson === 1 ? "Which list names every outcome on this spinner?" : lesson === 2 ? "How many possible colour outcomes does this spinner have?" : "Every colour has the same number of equal parts. What is the chance of landing on red?", answer, options, correct: `There are ${colours} colours, each with the same share of the spinner.`, wrong: "Count the different colours, not the parts.", visual: { type: "spinner", wedges } }, variant);
   }
   if (week === 3) {
+    // Each question has its own bag; put back and kept out take turns.
+    const [red, blue] = ([[3, 2], [4, 2], [2, 3], [4, 3], [3, 3]] as const)[variant % 5]!;
+    const total = red + blue;
     const replace = variant % 2 === 0;
-    const answer = lesson === 1 ? (replace ? "The next chances stay the same" : "The next chances change") : lesson === 2 ? (replace ? "Independent" : "Dependent") : (replace ? "3/5" : "2/4");
+    const after = replace ? `${red}/${total}` : `${red - 1}/${total - 1}`;
+    const answer = lesson === 1 ? (replace ? "The next chances stay the same" : "The next chances change") : lesson === 2 ? (replace ? "Independent" : "Dependent") : after;
     const options = lesson === 1
       ? ["The next chances stay the same", "The next chances change", "Red becomes certain", "Blue becomes impossible"]
       : lesson === 2
         ? ["Independent", "Dependent", "Certain", "Impossible"]
-        : ["3/5", "2/4", "3/4", "2/5"];
-    return question({ prompt: `${replace ? "A red counter is drawn and put back" : "A red counter is drawn and kept out"}. ${lesson === 1 ? "What happens to the chances for the next draw?" : lesson === 2 ? "Are the two draws independent or dependent?" : "What is the chance of red on the next draw?"}`, answer, options, correct: replace ? "Putting it back restores the bag: 3 red of 5." : "Keeping it out leaves 2 red of 4.", wrong: "Check what is in the bag before the next draw.", visual: { type: "bag", counters: [RED, RED, RED, BLUE, BLUE] } }, variant);
+        : [`${red}/${total}`, `${red - 1}/${total - 1}`, `${red}/${total - 1}`, `${red - 1}/${total}`];
+    return question({ prompt: `${replace ? "A red counter is drawn and put back" : "A red counter is drawn and kept out"}. ${lesson === 1 ? "What happens to the chances for the next draw?" : lesson === 2 ? "Are the two draws independent or dependent?" : "What is the chance of red on the next draw?"}`, answer, options, correct: replace ? `Putting it back restores the bag: ${red} red of ${total}.` : `Keeping it out leaves ${red - 1} red of ${total - 1}.`, wrong: "Check what is in the bag before the next draw.", visual: { type: "bag", counters: [...Array.from({ length: red }, () => RED), ...Array.from({ length: blue }, () => BLUE)] } }, variant);
   }
   if (week === 4) {
     const red = variant % 2 === 0 ? half : half + 1;

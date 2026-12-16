@@ -8578,7 +8578,9 @@ function generateInteractiveQuestion(
     if (mode === "two_step_add_sub") {
       const start = randInt(Math.max(10, min), Math.max(20, max));
       const add = randInt(4, 18);
-      const remove = randInt(2, 12);
+      // Giving away as many as she got would leave the starting number as the answer.
+      let remove = randInt(2, 12);
+      while (remove === add) remove = randInt(2, 12);
       const answer = start + add - remove;
       return {
         kind: "mixed_word_problem",

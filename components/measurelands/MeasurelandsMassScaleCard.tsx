@@ -318,9 +318,10 @@ function MatchScene({ task, onCorrect, onWrong }: { task: MassScaleTask; onCorre
         <ObjectBadge item={item} showMass />
       </div>
       <div className="grid gap-3 sm:grid-cols-3">
-        {scales.map((scale) => {
+        {scales.map((scale, index) => {
           const candidate = { label: item.label, emoji: item.emoji, mass: scale.mass, unit: scale.unit };
-          const label = massLabel(candidate);
+          // Named by letter: printing each reading would answer the question for the child.
+          const label = `Scale ${String.fromCharCode(65 + index)}`;
           const scaleDisplay = scale.scaleType;
           return (
             <button

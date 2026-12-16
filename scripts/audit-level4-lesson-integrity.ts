@@ -151,12 +151,10 @@ for (let week = 1; week <= 5; week += 1) {
     const answers = quiz.slice(lesson * 5, lesson * 5 + 5).map((task) => (task.kind === "chanceQuizQuestion" ? task.answer : ""));
     assert(new Set(answers).size > 1, `Chance Level 4 Week ${week} Lesson ${lesson + 1} quiz answers are all "${answers[0]}"`);
   }
-  // Weeks 1, 4 and 5: no lesson asks the same question twice (only the place name and option order differ).
-  if ([1, 4, 5].includes(week)) {
-    for (let lesson = 0; lesson < 3; lesson += 1) {
-      const keys = quiz.slice(lesson * 5, lesson * 5 + 5).map((task) => (task.kind === "chanceQuizQuestion" ? JSON.stringify([task.prompt.replace(/^At the [^,]+, /, ""), [...task.options].sort(), task.answer, task.visual]) : ""));
-      assert.equal(new Set(keys).size, 5, `Chance Level 4 Week ${week} Lesson ${lesson + 1} quiz repeats a question`);
-    }
+  // No lesson asks the same question twice (only the place name and option order differ).
+  for (let lesson = 0; lesson < 3; lesson += 1) {
+    const keys = quiz.slice(lesson * 5, lesson * 5 + 5).map((task) => (task.kind === "chanceQuizQuestion" ? JSON.stringify([task.prompt.replace(/^At the [^,]+, /, ""), [...task.options].sort(), task.answer, task.visual]) : ""));
+    assert.equal(new Set(keys).size, 5, `Chance Level 4 Week ${week} Lesson ${lesson + 1} quiz repeats a question`);
   }
 }
 
