@@ -8913,8 +8913,8 @@ function SessionPage({
       ? [weakestLessonBreakdown.lessonTitle ?? "", (weakestLessonBreakdown.skill ?? "").replace(/_/g, " ")]
       : lessonBreakdown.map((b) => b.lessonTitle ?? "")
     ).filter(Boolean);
-    return getSkillCoaching(resolveCoachingKey({ lessonId: quizLessonId, topicLabels: labels })).tip;
-  }, [weakestLessonBreakdown, lessonBreakdown, quizLessonId]);
+    return getSkillCoaching(resolveCoachingKey({ realmId: quizRealmId, lessonId: quizLessonId, topicLabels: labels })).tip;
+  }, [weakestLessonBreakdown, lessonBreakdown, quizLessonId, quizRealmId]);
 
   const quizRequiredCorrect = Math.ceil(quizQuestions.length * ((quizConfig?.passPercent ?? 80) / 100));
   const quizPassed = finalScore >= quizRequiredCorrect;

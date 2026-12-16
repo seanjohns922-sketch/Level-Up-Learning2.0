@@ -773,6 +773,11 @@ export function resolveCoachingKey(input: {
   if (/order/.test(hay) && /(length|short|long|tall)/.test(hay)) return "length_order";
   if (/path/.test(hay)) return "path_measure";
   if (/(length|short|long|tall|measur|unit)/.test(hay)) return "length_compare";
+  if (input.realmId === "measurement") {
+    // A Measurelands miss never gets a number tip ("Multiplying is…" for "times").
+    if (/duration|how long|second|minute|hour|time/.test(hay)) return "duration_compare";
+    return "__fallback__";
+  }
 
   // ── Number domains (most specific first) ──
   if (/percent|%/.test(hay)) return "percentages";

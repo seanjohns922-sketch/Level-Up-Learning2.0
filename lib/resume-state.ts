@@ -234,9 +234,13 @@ export function clearLessonResume(lessonId: string): void {
   }
 }
 
-/** True when a lesson snapshot has meaningful progress worth offering to restore. */
+/**
+ * True when a lesson snapshot has meaningful progress worth offering to restore:
+ * at least one answered question. Moving past the guide alone also saves a snapshot
+ * with a later activity, and a first-time child should not be welcomed back for that.
+ */
 export function lessonResumeHasProgress(state: LessonResumeState | null): boolean {
   if (!state) return false;
   if (state.secondsLeft <= 0) return false; // already finished
-  return state.questionsAnswered > 0 || state.correctAnswers > 0 || (state.activityIndex ?? 0) > 0;
+  return state.questionsAnswered > 0 || state.correctAnswers > 0;
 }

@@ -564,7 +564,10 @@ function CompareScene({ task, onCorrect, onWrong }: { task: RulerTask; onCorrect
               <span className="text-lg font-black text-[#2c1c07]">
                 {obj.icon} {obj.label}
               </span>
-              <span className="rounded-full bg-[rgba(91,33,182,0.1)] px-3 py-0.5 text-sm font-black text-[#5b21b6]">{obj.lengthCm} cm</span>
+              {/* "Which is longer?" is answered by reading the rulers, so the lengths stay hidden. */}
+              {isDifferenceQuestion ? (
+                <span className="rounded-full bg-[rgba(91,33,182,0.1)] px-3 py-0.5 text-sm font-black text-[#5b21b6]">{obj.lengthCm} cm</span>
+              ) : null}
             </div>
             <RulerWithObject rulerCm={task.rulerCm} object={obj} precision={task.precision} />
           </div>

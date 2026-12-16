@@ -17,7 +17,8 @@ export default function LessonResumeGate({
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/85 p-6 backdrop-blur-sm">
       <div className="w-full max-w-md rounded-3xl border border-slate-700/60 bg-slate-900 p-8 text-center shadow-2xl">
         <div className="mb-4 text-5xl">⏸️</div>
-        <h2 className="mb-2 text-2xl font-extrabold text-white">Welcome back!</h2>
+        {/* Inline colour: the Number Nexus level looks (level1-look.css) recolour every h2 for light cards. */}
+        <h2 className="mb-2 text-2xl font-extrabold" style={{ color: "#fff" }}>Welcome back!</h2>
         <p className="mb-6 text-slate-400">
           You were partway through{lessonTitle ? <> <span className="font-bold text-slate-200">{lessonTitle}</span></> : " this lesson"}.
           Want to pick up where you left off?
