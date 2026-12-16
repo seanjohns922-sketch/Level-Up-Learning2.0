@@ -2747,11 +2747,12 @@ function year6Question(week: number, lessonNumber: number, role: RotationRole): 
         tiles,
       );
     }
+    // The card labels Stages 1–4, so ask for the next stage rather than one it already shows.
     return mcq(
-      "How many tiles are in Stage 1?",
-      start,
-      [`${start + growth}`, `${start + 1}`],
-      "Stage 1 is the very first stage.",
+      "How many tiles will Stage 5 have?",
+      start + growth * 4,
+      [`${start + growth * 5}`, `${start + growth * 3}`],
+      `Add ${growth} to Stage 4.`,
       tiles,
     );
   }
