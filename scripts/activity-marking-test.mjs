@@ -18,6 +18,12 @@ for (const [answer, accepted, rejected] of [['6','6','0'],['0','0','1'],['0.5','
   const q = {kind:'typed_response',prompt:'Type the answer.',answer};
   typed('TypedResponseActivity',q,accepted,true);typed('TypedResponseActivity',q,rejected,false);typed('TypedResponseActivity',q,'',false);
 }
+// Money: a leading "$" never changes the number, and never makes a wrong amount right.
+for (const [answer, accepted, rejected] of [['$5',['5','$5','$5.00','5.0'],['6','$6','$','$50']],['5.40',['$5.40','$5.4','5.4'],['$5.04','$54','5.04']],['$5.40',['5.4','5.40','$5.40'],['5.04','$5.41','$']]]) {
+  const q = {kind:'typed_response',prompt:'Type the amount.',answer};
+  for (const value of accepted) typed('TypedResponseActivity',q,value,true);
+  for (const value of rejected) typed('TypedResponseActivity',q,value,false);
+}
 const visual = {type:'mab',placeValues:mab.placeValues,hundreds:5,tens:9,ones:null};
 for (const prompt of [mab.prompt,'The number is 596. The MAB shows 5 hundreds, 9 tens, ? ones. What is the missing value?']) {
   typed('TypedResponseActivity',{kind:'typed_response',prompt,answer:'6',visual},'6',true);

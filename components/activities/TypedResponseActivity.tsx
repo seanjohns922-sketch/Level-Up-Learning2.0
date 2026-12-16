@@ -780,14 +780,17 @@ function digitCells(value: number, width: number) {
   return String(value).padStart(width, " ").split("");
 }
 
+// A leading dollar sign is dropped, so "5" and "$5" mark the same against "$5" or "5".
 function normalizeNumberInput(value: string | number) {
-  return String(value).replace(/,/g, "").replace(/\s+/g, "");
+  return String(value).replace(/,/g, "").replace(/\s+/g, "").replace(/^\$/, "");
 }
 
 function numericInputsMatch(actual: string | number, expected: string | number) {
   const normalizedActual = normalizeDecimalEquivalent(normalizeNumberInput(actual));
   const normalizedExpected = normalizeDecimalEquivalent(normalizeNumberInput(expected));
   if (normalizedActual === normalizedExpected) return true;
+  // Number("") is 0, so a bare "$" must not pass as zero.
+  if (!normalizedActual || !normalizedExpected) return false;
 
   const actualNumber = Number(normalizedActual);
   const expectedNumber = Number(normalizedExpected);
