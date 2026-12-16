@@ -35,12 +35,12 @@ export default function EconomyHeader({ xp, essence = 0, rankLevel = 1 }: { xp?:
         <button type="button" onClick={() => router.back()} className={`${FLAT} w-11 text-[#E9B8FA]`} aria-label="Back" title="Back">
           <ArrowLeft className="h-5 w-5" aria-hidden="true" />
         </button>
-        <svg viewBox="0 0 279 79" className="mx-2 hidden h-auto w-[74px] shrink-0 xl:block" role="img" aria-label="RELIQ">
+        <svg viewBox="0 0 279 79" className="mx-2 hidden h-auto w-[74px] shrink-0 lg:block" role="img" aria-label="RELIQ">
           <path fill="#fff" d={RELIQ_LETTERS_PATH} />
           <path fill="#C94DF2" d={RELIQ_Q_PATH} />
         </svg>
-        {/* iPad landscape: the full logo doesn't fit beside the tab names, so just the Q. */}
-        <svg viewBox="211 1 69 77" className="mx-2 hidden h-7 w-auto shrink-0 lg:block xl:hidden" role="img" aria-label="RELIQ">
+        {/* Upright iPads show tab icons only, with just the Q beside them. */}
+        <svg viewBox="211 1 69 77" className="mx-2 hidden h-7 w-auto shrink-0 md:block lg:hidden" role="img" aria-label="RELIQ">
           <path fill="#C94DF2" d={RELIQ_Q_PATH} />
         </svg>
         <span className={DIVIDER} aria-hidden="true" />
