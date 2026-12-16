@@ -24,6 +24,7 @@ import { buildYear5NumberNexusWeeklyQuiz } from "@/data/quizzes/year5NumberNexus
 // a 2 × 2 area where "Professor Gauge added 2 + 2 = 4. That's not right." was right;
 // Number weekly quizzes where Week 10 repeated Week 9 word for word, "Which value lies halfway
 // between 0 and 1?" five times, and lessons whose five answers never changed (6, Yes, 5, 30);
+// "Which is holds more?" in the Week 2 capacity comparisons;
 // Measurelands weekly quizzes that asked the same question twice within a lesson;
 // Starpath transformations of a square (a flip or turn of a square looks like a slide),
 // so "which transformation?" and "is it a slide?" had two right answers; prompts that
@@ -102,6 +103,19 @@ for (let run = 0; run < RUNS; run += 1) {
       if (task.kind !== "area" || !task.gridW || !task.gridH) continue;
       assert.notEqual(task.gridW + task.gridH, task.gridW * task.gridH, `${lessonId} uses a ${task.gridW} × ${task.gridH} rectangle, where adding equals multiplying`);
       if (task.options) assert.equal(new Set(task.options).size, task.options.length, `${lessonId} repeats a choice: ${task.options.join(" / ")}`);
+    }
+  }
+}
+
+// Measurelands: every lesson's wording reads correctly ("Which holds more?", not "Which is holds more?").
+for (let run = 0; run < 60; run += 1) {
+  resetY5MeasurelandsLessonSessionState();
+  for (let week = 1; week <= 8; week += 1) {
+    for (let lesson = 1; lesson <= 3; lesson += 1) {
+      for (let i = 0; i < 9; i += 1) {
+        const task = resolveY5MeasurelandsLessonTask(`y5-measurement-w${week}-l${lesson}`, "medium");
+        assert(!/\bis holds\b/.test(JSON.stringify(task)), `Measurement Week ${week} Lesson ${lesson} says "is holds"`);
+      }
     }
   }
 }

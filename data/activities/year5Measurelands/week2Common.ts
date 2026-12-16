@@ -105,8 +105,9 @@ export function comparePair(attr: Attr): { a: number; b: number } {
   return { a: w * u.ratio + s1, b: w * u.ratio + s2 };
 }
 
-export const COMPARE_ITEMS: Record<Attr, { emoji: string; a: string; b: string; more: string }> = {
-  length: { emoji: "🪵", a: "Plank A", b: "Plank B", more: "longer" },
-  mass: { emoji: "📦", a: "Parcel A", b: "Parcel B", more: "heavier" },
-  capacity: { emoji: "🍾", a: "Bottle A", b: "Bottle B", more: "holds more" },
+// "ask" is the question and "claim" completes "<measurement> ___" ("holds more", not "is holds more").
+export const COMPARE_ITEMS: Record<Attr, { emoji: string; a: string; b: string; ask: string; claim: string }> = {
+  length: { emoji: "🪵", a: "Plank A", b: "Plank B", ask: "Which is longer?", claim: "is longer" },
+  mass: { emoji: "📦", a: "Parcel A", b: "Parcel B", ask: "Which is heavier?", claim: "is heavier" },
+  capacity: { emoji: "🍾", a: "Bottle A", b: "Bottle B", ask: "Which holds more?", claim: "holds more" },
 };

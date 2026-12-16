@@ -80,7 +80,7 @@ function buildScienceTask(): PrecisionTask {
     scene: "compareMixed",
     attribute: attr,
     prompt: attr === "mass" ? "Which sample is heavier?" : "Which beaker holds more?",
-    speakText: `In the science lab, read both parts. Which is ${item.more}?`,
+    speakText: `In the science lab, read both parts. ${item.ask}`,
     badgeLabel: "Science Investigation",
     pair: {
       a: { valueSmall: a, label, emoji },
@@ -89,8 +89,8 @@ function buildScienceTask(): PrecisionTask {
     compareMode: "larger",
     correctSide,
     feedback: {
-      correct: `Yes — ${fmtMixed(Math.max(a, b), attr)} is ${item.more}.`,
-      wrong: `Read both parts — ${fmtMixed(Math.max(a, b), attr)} is ${item.more}.`,
+      correct: `Yes — ${fmtMixed(Math.max(a, b), attr)} ${item.claim}.`,
+      wrong: `Read both parts — ${fmtMixed(Math.max(a, b), attr)} ${item.claim}.`,
     },
   };
 }

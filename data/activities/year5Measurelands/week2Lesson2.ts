@@ -70,8 +70,8 @@ function buildLargerTask(): PrecisionTask {
     kind: "precisionMeasure",
     scene: "compareMixed",
     attribute: attr,
-    prompt: `Which is ${item.more}?`,
-    speakText: `Read both parts of each measurement. Which is ${item.more}?`,
+    prompt: item.ask,
+    speakText: `Read both parts of each measurement. ${item.ask}`,
     badgeLabel: "Which Is Larger?",
     pair: {
       a: { valueSmall: a, label: item.a, emoji: item.emoji },
@@ -80,8 +80,8 @@ function buildLargerTask(): PrecisionTask {
     compareMode: "larger",
     correctSide,
     feedback: {
-      correct: `Yes — ${fmtMixed(Math.max(a, b), attr)} is ${item.more}.`,
-      wrong: `Compare the big unit first, then the smaller one — ${fmtMixed(Math.max(a, b), attr)} is ${item.more}.`,
+      correct: `Yes — ${fmtMixed(Math.max(a, b), attr)} ${item.claim}.`,
+      wrong: `Compare the big unit first, then the smaller one — ${fmtMixed(Math.max(a, b), attr)} ${item.claim}.`,
     },
   };
 }
