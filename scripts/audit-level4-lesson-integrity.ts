@@ -1,11 +1,13 @@
 import assert from "node:assert/strict";
 import { getY4MeasurelandsLessonQuizContribution, resetY4MeasurelandsLessonSessionState, resolveY4MeasurelandsLessonTask } from "@/data/activities/year4Measurelands/registry";
+import { getPatternPeaksWeeklyQuizTasks } from "@/data/activities/patternPeaks/weeklyQuizBank";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
 
 // Level 4 lesson and weekly-quiz integrity, many draws each. Guards faults found in the
 // December 2026 Level 4 audit: a "which reading is correct?" claim that equals the true
-// reading (feedback then read "it's 250 mL, not 250 mL"), and weekly quizzes that repeat
-// a question.
+// reading (feedback then read "it's 250 mL, not 250 mL"), weekly quizzes that repeat
+// a question, Pattern Peaks quiz answers that climbed by exactly one each question, and a
+// worked card that showed the asked fact with its answer.
 const RUNS = 200;
 
 const shown = (task: PracticeTask) => {
@@ -38,4 +40,21 @@ for (let run = 0; run < RUNS; run += 1) {
   }
 }
 
-console.log(`PASS: Level 4 lesson integrity — ${RUNS} runs: jug claims are misreadings; Measurement weekly quizzes never repeat a question.`);
+// Pattern Peaks weekly quizzes: fifteen different questions, answers that do not simply count
+// up, and no card that already shows the asked fact with its result.
+for (let week = 1; week <= 7; week += 1) {
+  const quiz = getPatternPeaksWeeklyQuizTasks(4, week)!;
+  const questions = quiz.map((task) => (task.kind === "patternPeaksQuestion" ? task.question : null));
+  assert.equal(new Set(questions.map((question) => JSON.stringify(question))).size, 15, `Pattern Peaks Level 4 Week ${week} quiz repeats a question`);
+  const answers = questions.map((question) => Number(question?.answer));
+  assert(!answers.slice(1).every((answer, index) => answer - answers[index]! === 1), `Pattern Peaks Level 4 Week ${week} quiz answers count up by one`);
+  for (const question of questions) {
+    const visual = question?.visual as { type?: string; cards?: Array<{ tokens: string[]; result?: string }> } | undefined;
+    if (visual?.type !== "expression_flow" || !visual.cards) continue;
+    const asked = visual.cards.find((card) => card.result === "?");
+    const shownFacts = visual.cards.filter((card) => card !== asked && card.result !== undefined).map((card) => card.tokens.join(" "));
+    assert(!asked || !shownFacts.includes(asked.tokens.join(" ")), `Pattern Peaks Level 4 Week ${week} card shows the asked fact ${asked?.tokens.join(" ")} with its answer`);
+  }
+}
+
+console.log(`PASS: Level 4 lesson integrity — ${RUNS} runs: jug claims are misreadings; Measurement weekly quizzes never repeat a question; Pattern Peaks quizzes have 15 distinct questions with no worked answer shown.`);

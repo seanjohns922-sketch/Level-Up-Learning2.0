@@ -102,29 +102,48 @@ function sequenceQuestion(level: PatternQuizLevel, week: number, lesson: number,
   }
 
   if (level === 4) {
+    // Each slot (0-14) steps through its range by a stride coprime with the range size, so the
+    // fifteen questions are all different and their answers do not climb by one each time.
+    const slot = (lesson - 1) * 5 + variant;
+    const spread = (size: number, stride: number, offset: number) => (slot * stride + offset + week) % size;
     if (week <= 3) {
-      const a = 45 + (seed % 90);
-      const unknown = 18 + (seed % 55);
+      const a = 45 + spread(90, 37, 11);
+      const unknown = 18 + spread(55, 23, 5);
       if (week === 1) {
-        const c = 20 + (seed % 30);
+        const c = 20 + spread(30, 13, 7);
         return typed("Restore equality. What number belongs in the box?", a + unknown - c, { type: "balance_equation_card", title: "Both sides must have the same value", left: `${a} + ${unknown}`, right: `${c} + ?` });
       }
       if (week === 2) return typed("Find the missing addend.", unknown, { type: "unknown_tile_equation", title: "Addition unknown", left: lesson === 2 ? `? + ${a}` : `${a} + ?`, right: String(a + unknown) });
       return typed("Find the missing part.", unknown, { type: "inverse_step_card", title: "Subtraction unknown", equation: `${a + unknown} − ? = ${a}`, inverseOperation: `${a + unknown} − ${a}` });
     }
     if (week === 4) {
-      const values = [14 + variant, 25 + lesson, 16 + variant];
+      const values = [12 + spread(19, 7, 0), 21 + spread(19, 11, 3), 13 + spread(19, 5, 9)];
       const answer = values.reduce((sum, value) => sum + value, 0);
       return typed("Reorder or regroup the addends, then find the total.", answer, { type: "expression_flow", title: "Equivalent additive equations", cards: [{ tokens: values.map(String).flatMap((value, index) => index ? ["+", value] : [value]) }, { tokens: [String(values[0]), "+", `(${values[1]} + ${values[2]})`], result: "?" }] });
     }
-    if (week <= 7) {
-      const knownFactor = [4, 6, 7, 9][(lesson + variant) % 4]!;
-      const groups = 4 + (seed % 8);
+    const groups = 3 + spread(8, 3, 0);
+    if (week === 5) {
+      const knownFactor = [4, 6, 7, 9][Math.floor(slot / 4) % 4]!;
       const product = knownFactor * groups;
-      if (week === 5) return typed(`Use the related fact to work out ${product} ÷ ${knownFactor}.`, groups, { type: "inverse_step_card", title: "Related facts", equation: `${knownFactor} × ${groups} = ${product}`, inverseOperation: `${product} ÷ ${knownFactor}` });
-      const base = week === 6 ? (knownFactor === 9 ? 10 : Math.max(5, knownFactor - 1)) : knownFactor;
-      return typed("Use a known fact strategy to calculate the product.", product, { type: "expression_flow", title: "Derive a harder fact", cards: [{ tokens: [String(base), "×", String(groups)], result: String(base * groups) }, { tokens: [String(knownFactor), "×", String(groups)], result: "?", note: knownFactor > base ? `Add ${(knownFactor - base) * groups}` : "Scale the known fact" }] });
+      return typed(`Use the related fact to work out ${product} ÷ ${knownFactor}.`, groups, { type: "inverse_step_card", title: "Related facts", equation: `${knownFactor} × ${groups} = ${product}`, inverseOperation: `${product} ÷ ${knownFactor}` });
     }
+    // Week 6 lessons derive sixes by doubling threes, sevens by splitting into fives and twos, and
+    // nines from tens; Week 7 chooses among those, scales a fact by ten, and splits a two-digit factor.
+    const strategy = week === 6 ? lesson : [1, 2, 3][slot % 3]!;
+    const derived = (title: string, known: Array<[number, number]>, target: [number, number], note: string): PatternQuestion =>
+      typed("Use a known fact strategy to calculate the product.", target[0] * target[1], { type: "expression_flow", title, cards: [...known.map(([x, y]) => ({ tokens: [String(x), "×", String(y)], result: String(x * y) })), { tokens: [String(target[0]), "×", String(target[1])], result: "?", note }] });
+    if (week === 7 && lesson === 2) {
+      const factor = [3, 4, 6, 7, 8][variant]!;
+      return derived("Scale a known fact", [[factor, groups]], [factor, groups * 10], `Ten times as many groups of ${factor}`);
+    }
+    if (week === 7 && lesson === 3) {
+      const factor = [3, 4, 6, 7, 8][variant]!;
+      const ones = 1 + spread(9, 2, 0);
+      return derived("Split the larger factor", [[factor, 20], [factor, ones]], [factor, 20 + ones], "Add the two parts");
+    }
+    if (strategy === 1) return derived("Double to build sixes", [[3, groups]], [6, groups], "Double the threes fact");
+    if (strategy === 2) return derived("Split to build sevens", [[5, groups], [2, groups]], [7, groups], "Add the fives and twos facts");
+    return derived("Ten times minus one", [[10, groups]], [9, groups], `Subtract one group of ${groups}`);
   }
 
   if (level === 5) {
