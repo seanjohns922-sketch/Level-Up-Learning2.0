@@ -26171,6 +26171,8 @@ function generateGenericQuestion(
       return wholeNumberBetweenQuestion(value, min, max, step);
     }
     const answer = String(value);
+    // Keeps the lower bound of "halfway between" from going below zero.
+    const halfway = Number((value - step < 0 ? value + step : value).toFixed(decimalPlacesForStep(step)));
     return asMultipleChoice
       ? {
           kind: "multiple_choice",
@@ -26189,9 +26191,12 @@ function generateGenericQuestion(
         }
       : {
           kind: "typed_response",
-          prompt: `Type the decimal that would sit at this point on the line: ${formatMathNumber(value)}.`,
-          answer: formatMathNumber(value),
-          placeholder: "Type the decimal",
+          // Halfway between the two bounds has exactly one answer, and the prompt never shows it.
+          prompt: `What number is halfway between ${formatMathNumber(
+            Number((halfway - step).toFixed(decimalPlacesForStep(step)))
+          )} and ${formatMathNumber(Number((halfway + step).toFixed(decimalPlacesForStep(step))))}?`,
+          answer: formatMathNumber(halfway),
+          placeholder: "Type the number",
         };
   }
 

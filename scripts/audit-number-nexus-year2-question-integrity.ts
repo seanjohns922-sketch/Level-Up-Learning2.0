@@ -6,10 +6,11 @@ import { PROGRAMS_BY_YEAR } from "../data/programs";
 // has distinct options containing its answer, and a number line never claims
 // markers finer than the line can draw (20 gaps).
 //
+// "Which number belongs between A and B?" must offer exactly one option inside
+// the interval, and it must be the answer.
+//
 // Known faults in generators shared with Level 3, reported for a shared fix and
 // so not asserted here (see the 15 Dec 2026 Level 2 audit report):
-//   - "Which number belongs between A and B?" can offer more than one option
-//     strictly inside the interval; counted and printed, not asserted.
 //   - fact_family word_problems: equal addends repeat an option, and the swapped
 //     addition sentence is offered as a wrong answer.
 //   - arrays repeated_addition: the row-wise and column-wise sentences are both
@@ -33,7 +34,6 @@ type GeneratedQuestion = {
 const toNumber = (value: string | number) => Number(String(value).replace(/,/g, ""));
 let checked = 0;
 let betweenChecked = 0;
-let betweenAmbiguous = 0;
 
 for (const week of PROGRAMS_BY_YEAR["Year 2"]) {
   for (const lesson of week.lessons) {
@@ -54,7 +54,10 @@ for (const week of PROGRAMS_BY_YEAR["Year 2"]) {
           betweenChecked += 1;
           const [lower, upper] = [toNumber(between[1]!), toNumber(between[2]!)];
           const inside = (question.options ?? []).filter((option) => toNumber(option) > lower && toNumber(option) < upper);
-          if (inside.length !== 1) betweenAmbiguous += 1;
+          assert(
+            inside.length === 1 && toNumber(inside[0]!) === toNumber(question.answer!),
+            `${where} offers ${inside.length} options inside the interval.`,
+          );
         }
 
         if (!question.options?.length || SHARED_FAULT_MODES.has(`${question.kind}:${question.mode ?? ""}`)) continue;
@@ -71,4 +74,4 @@ for (const week of PROGRAMS_BY_YEAR["Year 2"]) {
 
 assert(betweenChecked > 0, "The Week 3 between questions were not generated.");
 console.log(`Number Nexus Level 2 question integrity: ${checked} generated questions, no repeated options.`);
-console.log(`Known shared fault: ${betweenAmbiguous} of ${betweenChecked} "belongs between" questions offer more than one option inside the interval.`);
+console.log(`All ${betweenChecked} "belongs between" questions have exactly one option inside the interval.`);
