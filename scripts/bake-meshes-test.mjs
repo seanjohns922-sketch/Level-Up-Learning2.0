@@ -84,4 +84,17 @@ const single = bakeMeshes([parts[0]], { keyOf, colourOf: painted });
 addShadowCaster(single);
 assert.equal(single.children.length, 1);
 
+// A part painted per point (its own colour attribute, like the play places) keeps those colours, even
+// when merged with plain painted parts.
+const perPoint = new THREE.BoxGeometry(1, 1, 1);
+const green = new Float32Array(perPoint.attributes.position.count * 3).map((_, i) => (i % 3 === 1 ? 0.8 : 0.1));
+perPoint.setAttribute("color", new THREE.Float32BufferAttribute(green, 3));
+const pointPainted = part(perPoint, new THREE.MeshStandardMaterial({ vertexColors: true }), 9);
+const mixed = bakeMeshes([parts[0], pointPainted], { keyOf, colourOf: (mesh) => (mesh.material.vertexColors ? null : painted(mesh)) });
+const colourOfMerged = [];
+mixed.traverse((child) => { if (child.isMesh) { const c = child.geometry.getAttribute("color"); for (let i = 0; i < c.count; i += 1) colourOfMerged.push([c.getX(i), c.getY(i), c.getZ(i)].map((v) => Math.round(v * 10) / 10).join(",")); } });
+assert.ok(colourOfMerged.includes("0.1,0.8,0.1"), "per-point colours survive the merge");
+assert.ok(colourOfMerged.includes("1,0,0"), "plain painted parts keep their colour");
+assert.ok(!colourOfMerged.every((c) => c === "1,1,1"), "nothing turns white");
+
 console.log("bake-meshes: ok");

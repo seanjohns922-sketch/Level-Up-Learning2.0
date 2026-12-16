@@ -73,7 +73,7 @@ function vertexColourMaterial(material: THREE.Material) {
  */
 function indexedCopy(source: THREE.BufferGeometry) {
   let geometry = source.clone();
-  for (const name of Object.keys(geometry.attributes)) if (!["position", "normal", "uv"].includes(name)) geometry.deleteAttribute(name);
+  for (const name of Object.keys(geometry.attributes)) if (!["position", "normal", "uv", "color"].includes(name)) geometry.deleteAttribute(name);
   geometry.morphAttributes = {};
   geometry.clearGroups();
   if (!geometry.attributes.normal) {
@@ -122,6 +122,22 @@ function compact(geometry: THREE.BufferGeometry, textured: boolean) {
 
 const WHITE = new THREE.Color(1, 1, 1);
 
+/** The same colour at every point. */
+function flatColours(geometry: THREE.BufferGeometry, paint: THREE.Color) {
+  const colours = new Float32Array(geometry.attributes.position.count * 3);
+  for (let i = 0; i < colours.length; i += 3) { colours[i] = paint.r; colours[i + 1] = paint.g; colours[i + 2] = paint.b; }
+  return colours;
+}
+
+/** A geometry's own per-point colours as plain RGB (any size or number format), or white without them. */
+function ownColours(geometry: THREE.BufferGeometry) {
+  const own = geometry.getAttribute("color");
+  if (!own) return flatColours(geometry, WHITE);
+  const colours = new Float32Array(geometry.attributes.position.count * 3);
+  for (let i = 0; i < own.count; i += 1) { colours[i * 3] = own.getX(i); colours[i * 3 + 1] = own.getY(i); colours[i * 3 + 2] = own.getZ(i); }
+  return colours;
+}
+
 function materialKey(material: THREE.Material, castShadow: boolean, receiveShadow: boolean) {
   const m = material as THREE.MeshStandardMaterial;
   return [
@@ -167,11 +183,9 @@ export function bakeMeshes(meshes: THREE.Mesh[], { toLocal, keyOf = (mesh) => me
     if (toLocal) transform.premultiply(toLocal);
     const geometry = indexedCopy(mesh.geometry).applyMatrix4(transform);
     // Every part carries a colour so the looks can share a geometry; only vertex-colour looks read it.
+    // A part painted per point (its own colour attribute, e.g. the play places) keeps those colours.
     const colour = colourOf?.(mesh) ?? null;
-    const paint = colour ?? WHITE;
-    const colours = new Float32Array(geometry.attributes.position.count * 3);
-    for (let i = 0; i < colours.length; i += 3) { colours[i] = paint.r; colours[i + 1] = paint.g; colours[i + 2] = paint.b; }
-    geometry.setAttribute("color", new THREE.Float32BufferAttribute(colours, 3));
+    geometry.setAttribute("color", new THREE.Float32BufferAttribute(colour ? flatColours(geometry, colour) : ownColours(geometry), 3));
     const key = keyOf(mesh);
     if (!buckets.has(key)) buckets.set(key, { first: mesh, coloured: Boolean(colour), geometries: [] });
     buckets.get(key)!.geometries.push(geometry);
