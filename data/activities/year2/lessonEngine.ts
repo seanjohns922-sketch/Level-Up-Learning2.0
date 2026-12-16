@@ -10002,19 +10002,18 @@ function generateGenericQuestion(
         options: ["11/12", "5/6", "13/15"],
         helper: "Compare the missing parts.",
       },
+      // No labelled number line here: it would show which fraction sits furthest right or nearest 1/2.
       {
-        prompt: "Which is furthest right on the number line?",
+        prompt: "Which would sit furthest right on a 0 to 1 number line?",
         answer: "7/8",
         options: ["3/4", "5/6", "7/8"],
-        helper: "Fractions further right are greater.",
-        visual: makeFractionNumberLineVisual(["3/4", "5/6", "7/8"], "Compare their positions"),
+        helper: "Fractions further right are greater. Compare the missing parts.",
       },
       {
         prompt: "Which fraction is closest to 1/2?",
         answer: "4/7",
         options: ["2/3", "3/5", "4/7"],
-        helper: "Check which fraction sits nearest the halfway mark.",
-        visual: makeFractionNumberLineVisual(["4/7", "3/5", "2/3"], "Fractions near 1/2"),
+        helper: "Compare each fraction with half of its denominator.",
       },
       {
         prompt: "Which is greater: 8/9 or 11/12?",
