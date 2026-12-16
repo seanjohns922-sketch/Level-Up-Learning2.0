@@ -94,6 +94,7 @@ import { getWorld3DReturnPathForQuiz } from "@/lib/world3d/return-context";
 import type { Lesson, WeekPlan } from "@/data/programs/year1";
 import type { LessonActivity } from "@/data/programs/types";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
+import { level1Answer } from "@/lib/level1-answer";
 import type { Year1PatternToken } from "@/data/activities/year1/practice-task";
 import { buildYear1Week11PatternQuizItems } from "@/data/quizzes/year1Week11Patterns";
 import { buildYear1NumberNexusWeeklyQuiz } from "@/data/quizzes/year1NumberNexus";
@@ -6401,8 +6402,12 @@ function buildQuizQuestionResults(
       correctAnswer = q.moneyEnough?.answer ?? "correct";
     } else if (q.kind === "lessonActivity" || q.kind === "practiceTask") {
       const result = quizLessonActivityResults[q.id];
-      selectedAnswer = result?.attempted ? (result.response ?? (result.correct ? "correct" : "incorrect")) : null;
-      correctAnswer = q.questionData && "answer" in q.questionData ? String(q.questionData.answer) : "correct";
+      const taskAnswer = q.practiceTask ? practiceTaskAnswerLabel(q.practiceTask) : null;
+      correctAnswer = q.questionData && "answer" in q.questionData ? String(q.questionData.answer) : taskAnswer;
+      selectedAnswer = result?.attempted
+        ? (q.practiceTask && result.response ? practiceTaskChoiceLabel(q.practiceTask, result.response) : result.response) ??
+          (result.correct ? correctAnswer : null)
+        : null;
     }
 
     const correct = isQuizQuestionCorrect(
@@ -6434,6 +6439,25 @@ function buildQuizQuestionResults(
       correct,
     };
   });
+}
+
+/** The answer a child would recognise for a quiz task, or null when there is no single answer to show. */
+function practiceTaskAnswerLabel(task: PracticeTask): string | null {
+  try {
+    return level1Answer(task);
+  } catch {
+    return null;
+  }
+}
+
+/** Tasks report a chosen option by id; the review shows that option's label instead. */
+function practiceTaskChoiceLabel(task: PracticeTask, response: string): string {
+  const choices = [
+    ...(("options" in task && Array.isArray(task.options)) ? task.options : []),
+    ...(("items" in task && Array.isArray(task.items)) ? task.items : []),
+  ] as { id?: unknown; label?: unknown }[];
+  const match = choices.find((choice) => String(choice.id) === response && typeof choice.label === "string");
+  return typeof match?.label === "string" ? match.label : response;
 }
 
 function buildQuizMistakeReviewItems(
