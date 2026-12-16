@@ -1920,7 +1920,8 @@ function year6Question(week: number, lessonNumber: number, role: RotationRole): 
   // Week 1 — Visually Growing Patterns (AC9M6A01).
   if (week === 1) {
     const growth = rand(3, 6);
-    const start = rand(1, 4);
+    // A start equal to the growth makes "multiply the stage by the growth" a second right rule.
+    const start = pick([1, 2, 3, 4].filter((value) => value !== growth));
     const counts = [start, start + growth, start + growth * 2, start + growth * 3];
     const nextCount = start + growth * 4;
     const laterStage = rand(10, 18);
@@ -2659,7 +2660,8 @@ function year6Question(week: number, lessonNumber: number, role: RotationRole): 
   // patterns, bracketed unknowns and algorithms in one investigation.
   if (week === 8) {
     const growth = rand(3, 6);
-    const start = rand(1, 3);
+    // As in Week 1: a start equal to the growth would make "multiply the stage" right too.
+    const start = pick([1, 2, 3].filter((value) => value !== growth));
     const counts = [start, start + growth, start + growth * 2, start + growth * 3];
     const tiles = growingVisual("Growing structure", counts, "tiles");
 
