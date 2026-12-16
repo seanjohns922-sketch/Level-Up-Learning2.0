@@ -48,6 +48,7 @@ import {
   generateQuestion,
   getLessonQuestionFingerprint,
   getLevelForLesson,
+  numberOrderCorrectOrder,
   type SupportedMathLevel,
   type Year2QuestionData,
 } from "@/data/activities/year2/lessonEngine";
@@ -350,6 +351,9 @@ function getQuestionCorrectAnswer(question: Year2QuestionData | null) {
   if (!question) return null;
   if ("correctAnswers" in question && Array.isArray(question.correctAnswers)) {
     return question.correctAnswers.join(", ");
+  }
+  if (question.kind === "number_order") {
+    return numberOrderCorrectOrder(question).join(" → ");
   }
   if ("correctOrder" in question && Array.isArray(question.correctOrder)) {
     return question.correctOrder.join(" → ");

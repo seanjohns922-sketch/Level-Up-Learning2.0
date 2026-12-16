@@ -251,6 +251,20 @@ export type NumberOrderQuestion = {
   visual?: IntegerNumberLineVisualData | FractionNumberLineVisualData;
 };
 
+/** The cards in the right order: the given order if there is one, otherwise sorted by value. */
+export function numberOrderCorrectOrder(question: NumberOrderQuestion): string[] {
+  if (question.correctOrder?.length) return question.correctOrder;
+  const direction = question.ascending ? 1 : -1;
+  if (question.fractions?.length) {
+    const value = (fraction: string) => {
+      const [numerator, denominator] = fraction.split("/").map(Number);
+      return denominator ? numerator / denominator : 0;
+    };
+    return [...question.fractions].sort((a, b) => direction * (value(a) - value(b)));
+  }
+  return [...question.numbers].sort((a, b) => direction * (a - b)).map(String);
+}
+
 export type PartitionExpandQuestion = {
   kind: "partition_expand";
   prompt: string;
@@ -6062,16 +6076,13 @@ function roundToNearest(value: number, unit: number) {
 /* ── 3 contextual rounding word-problem styles ── */
 function roundingWordProblem(
   value: number,
-  targetUnit: number,
-  rounded: number
+  targetUnit: number
 ): { prompt: string; helper: string } {
   const fmt = (n: number) => n.toLocaleString();
   const unitLabel =
     targetUnit >= 1000
       ? `${fmt(targetUnit)}`
       : targetUnit.toString();
-  const lowerAlternative = rounded >= targetUnit ? rounded - targetUnit : rounded + targetUnit;
-  const upperAlternative = rounded + targetUnit;
 
   // Style pools by context
   const style1Templates = [
@@ -6095,30 +6106,30 @@ function roundingWordProblem(
 
   const style2Templates = [
     {
-      prompt: `A fundraiser raised $${fmt(value)}. A report says about $${fmt(lowerAlternative)}. What is $${fmt(value)} rounded to the nearest ${unitLabel}?`,
+      prompt: `A fundraiser raised $${fmt(value)}. What is $${fmt(value)} rounded to the nearest ${unitLabel}?`,
       helper: `Round $${fmt(value)} to the nearest ${unitLabel}.`,
     },
     {
-      prompt: `Sports day has ${fmt(value)} students. A report says about ${fmt(upperAlternative)}. What is ${fmt(value)} rounded to the nearest ${unitLabel}?`,
+      prompt: `Sports day has ${fmt(value)} students. What is ${fmt(value)} rounded to the nearest ${unitLabel}?`,
       helper: `Round ${fmt(value)} to the nearest ${unitLabel}.`,
     },
     {
-      prompt: `A baker made ${fmt(value)} cupcakes. A report says about ${fmt(lowerAlternative)}. What is ${fmt(value)} rounded to the nearest ${unitLabel}?`,
+      prompt: `A baker made ${fmt(value)} cupcakes. What is ${fmt(value)} rounded to the nearest ${unitLabel}?`,
       helper: `Round ${fmt(value)} to the nearest ${unitLabel}.`,
     },
   ];
 
   const style3Templates = [
     {
-      prompt: `An event sold ${fmt(value)} tickets. A report says about ${fmt(lowerAlternative)}. What is ${fmt(value)} rounded to the nearest ${unitLabel}?`,
+      prompt: `An event sold ${fmt(value)} tickets. What is ${fmt(value)} rounded to the nearest ${unitLabel}?`,
       helper: `Round ${fmt(value)} to the nearest ${unitLabel}.`,
     },
     {
-      prompt: `A charity walk had ${fmt(value)} participants. A report says about ${fmt(upperAlternative)}. What is ${fmt(value)} rounded to the nearest ${unitLabel}?`,
+      prompt: `A charity walk had ${fmt(value)} participants. What is ${fmt(value)} rounded to the nearest ${unitLabel}?`,
       helper: `Round ${fmt(value)} to the nearest ${unitLabel}.`,
     },
     {
-      prompt: `A tuckshop sold ${fmt(value)} items. A report says about ${fmt(lowerAlternative)}. What is ${fmt(value)} rounded to the nearest ${unitLabel}?`,
+      prompt: `A tuckshop sold ${fmt(value)} items. What is ${fmt(value)} rounded to the nearest ${unitLabel}?`,
       helper: `Round ${fmt(value)} to the nearest ${unitLabel}.`,
     },
   ];
@@ -7416,7 +7427,7 @@ function generateInteractiveQuestion(
       const targetUnit = targets[randInt(0, targets.length - 1)];
       const value = randInt(min, max);
       const rounded = roundToNearest(value, targetUnit);
-      const { prompt, helper } = roundingWordProblem(value, targetUnit, rounded);
+      const { prompt, helper } = roundingWordProblem(value, targetUnit);
       return {
         kind: "number_line",
         prompt,
@@ -8388,7 +8399,8 @@ function generateInteractiveQuestion(
       Array.from(
         new Set([
           repeatedAddition,
-          Array.from({ length: columns }, () => rows).join(" + "),
+          // One row too many. Adding the columns (rows + rows + …) is also true, so it is never offered.
+          Array.from({ length: rows + 1 }, () => columns).join(" + "),
           `${answer} + ${columns}`,
           Array.from({ length: rows }, () => Math.max(1, columns - 1)).join(" + "),
         ])
@@ -8761,7 +8773,7 @@ function generateInteractiveQuestion(
       if (mode === "word_problems") {
         const prompts = [
           {
-            story: `There are ${a} rows with ${b} counters in each row. Which multiplication and division sentences match this array?`,
+            story: `There are ${a} rows with ${b} counters in each row. Which multiplication sentence matches this array?`,
             answer: `${a} × ${b} = ${total}`,
           },
           {
@@ -8774,9 +8786,13 @@ function generateInteractiveQuestion(
           },
         ];
         const chosen = prompts[randInt(0, prompts.length - 1)];
-        const wrongSentences = allCorrect
-          .filter((value) => value !== chosen.answer)
-          .concat([`${total} + ${a} = ${b}`, `${a} + ${b} = ${total}`]);
+        // Only false sentences: the rest of the fact family is true, so it is never a wrong option.
+        const wrongSentences = [
+          `${a} × ${b} = ${total + a}`,
+          `${total} ÷ ${a} = ${b + 1}`,
+          `${total} + ${a} = ${b}`,
+          ...(a + b === total ? [] : [`${a} + ${b} = ${total}`]),
+        ];
         const options = shuffle([chosen.answer, ...shuffle(wrongSentences).slice(0, 3)]);
         return {
           kind: "fact_family",
@@ -8846,9 +8862,13 @@ function generateInteractiveQuestion(
           },
         ];
         const chosen = prompts[randInt(0, prompts.length - 1)] ?? prompts[0]!;
-        const wrongSentences = allCorrect
-          .filter((value) => value !== chosen.answer)
-          .concat([`${total} + ${a} = ${b}`, `${a} + ${b} = ${total}`]);
+        // Only false sentences: the rest of the fact family is true, so it is never a wrong option.
+        const wrongSentences = [
+          `${a} × ${b} = ${total + a}`,
+          `${total} ÷ ${a} = ${b + 1}`,
+          `${total} + ${a} = ${b}`,
+          ...(a + b === total ? [] : [`${a} + ${b} = ${total}`]),
+        ];
         const options = shuffle([chosen.answer, ...shuffle(wrongSentences).slice(0, 3)]);
         return {
           kind: "fact_family",
@@ -8940,12 +8960,13 @@ function generateInteractiveQuestion(
         },
       ];
       const chosen = wordTemplates[randInt(0, wordTemplates.length - 1)];
-      const wrongSentences = allCorrect
-        .filter((s) => s !== chosen.answer)
-        .concat([
-          `${total} + ${a} = ${b}`,
-          `${a} - ${b} = ${total}`,
-        ]);
+      // Only false sentences: the rest of the fact family is true, so it is never a wrong option.
+      const wrongSentences = [
+        `${a} + ${b} = ${total + 1}`,
+        `${total} - ${a} = ${b + 1}`,
+        `${total} + ${a} = ${b}`,
+        `${a} - ${b} = ${total}`,
+      ];
       const distractorPicks = shuffle(wrongSentences).slice(0, 3);
       const options = shuffle([chosen.answer, ...distractorPicks]);
 
@@ -26065,14 +26086,15 @@ function generateGenericQuestion(
         }
       : {
           kind: "typed_response",
+          // Semicolons between numbers: commas already sit inside 5-digit numbers (55,062).
           prompt: ascending
             ? `Type the numbers from smallest to largest: ${numbers
                 .map(formatMathNumber)
-                .join(", ")}.`
+                .join("; ")}.`
             : `Type the numbers from largest to smallest: ${numbers
                 .map(formatMathNumber)
-                .join(", ")}.`,
-          answer: ordered.map(formatMathNumber).join(", "),
+                .join("; ")}.`,
+          answer: ordered.map(formatMathNumber).join("; "),
           placeholder: "Type the ordered numbers",
         };
   }
@@ -26159,7 +26181,7 @@ function generateGenericQuestion(
       const targetUnit = targets[randInt(0, targets.length - 1)];
       const rounded = roundToNearest(value, targetUnit);
       const answer = String(rounded);
-      const { prompt } = roundingWordProblem(value, targetUnit, rounded);
+      const { prompt } = roundingWordProblem(value, targetUnit);
       return asMultipleChoice
         ? {
             kind: "multiple_choice",

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import type { NumberOrderQuestion } from "@/data/activities/year2/lessonEngine";
+import { numberOrderCorrectOrder, type NumberOrderQuestion } from "@/data/activities/year2/lessonEngine";
 import ReadAloudBtn from "@/components/ReadAloudBtn";
 import FractionNumberLineVisual from "@/components/activities/FractionNumberLineVisual";
 import IntegerNumberLineVisual from "@/components/activities/IntegerNumberLineVisual";
@@ -24,31 +24,7 @@ export default function NumberOrder({
     ? (questionData.fractions ?? [])
     : questionData.numbers.map((value) => String(value));
 
-  const correctOrder = useMemo(
-    () => {
-      if (questionData.correctOrder?.length) return questionData.correctOrder;
-      if (isFractionOrder) {
-        const parseFraction = (value: string) => {
-          const [numerator, denominator] = value.split("/").map(Number);
-          return denominator ? numerator / denominator : 0;
-        };
-        return [...(questionData.fractions ?? [])].sort((a, b) =>
-          questionData.ascending ? parseFraction(a) - parseFraction(b) : parseFraction(b) - parseFraction(a)
-        );
-      }
-
-      return [...questionData.numbers]
-        .sort((a, b) => (questionData.ascending ? a - b : b - a))
-        .map((value) => String(value));
-    },
-    [
-      isFractionOrder,
-      questionData.ascending,
-      questionData.correctOrder,
-      questionData.fractions,
-      questionData.numbers,
-    ]
-  );
+  const correctOrder = useMemo(() => numberOrderCorrectOrder(questionData), [questionData]);
   const [selected, setSelected] = useState<string[]>(() =>
     isUnsupportedFractionOrder ? Array.from({ length: correctOrder.length }, () => "") : []
   );

@@ -9,14 +9,20 @@ import { PROGRAMS_BY_YEAR } from "../data/programs";
 // "Which number belongs between A and B?" must offer exactly one option inside
 // the interval, and it must be the answer.
 //
-// Known faults in generators shared with Level 3, reported for a shared fix and
-// so not asserted here (see the 15 Dec 2026 Level 2 audit report):
-//   - fact_family word_problems: equal addends repeat an option, and the swapped
-//     addition sentence is offered as a wrong answer.
-//   - arrays repeated_addition: the row-wise and column-wise sentences are both
-//     offered, but only one is marked correct.
+// A choice question with one marked answer offers no other true option:
+//   - fact_family word problems: every wrong sentence is false.
+//   - arrays repeated_addition: only the row-wise sentence adds to the total
+//     (the column-wise sentence is also true, so it is never offered).
 const SEEDS = 300;
-const SHARED_FAULT_MODES = new Set(["fact_family:word_problems", "arrays:repeated_addition"]);
+
+/** True when "a op b = c" holds; null when the text is not such a sentence. */
+function sentenceHolds(sentence: string): boolean | null {
+  const match = /^(\d+) ([+\-×÷]) (\d+) = (\d+)$/.exec(sentence.trim());
+  if (!match) return null;
+  const [a, b, c] = [Number(match[1]), Number(match[3]), Number(match[4])];
+  const value = { "+": a + b, "-": a - b, "×": a * b, "÷": a / b }[match[2] as "+" | "-" | "×" | "÷"];
+  return value === c;
+}
 
 type GeneratedQuestion = {
   kind: string;
@@ -29,11 +35,14 @@ type GeneratedQuestion = {
   options?: Array<string | number>;
   answer?: string | number;
   answers?: string[];
+  repeatedAddition?: string;
 };
 
 const toNumber = (value: string | number) => Number(String(value).replace(/,/g, ""));
 let checked = 0;
 let betweenChecked = 0;
+let arraysChecked = 0;
+let factFamiliesChecked = 0;
 
 for (const week of PROGRAMS_BY_YEAR["Year 2"]) {
   for (const lesson of week.lessons) {
@@ -60,7 +69,22 @@ for (const week of PROGRAMS_BY_YEAR["Year 2"]) {
           );
         }
 
-        if (!question.options?.length || SHARED_FAULT_MODES.has(`${question.kind}:${question.mode ?? ""}`)) continue;
+        if (question.kind === "arrays" && question.mode === "repeated_addition") {
+          arraysChecked += 1;
+          const sums = (question.options ?? []).filter((option) =>
+            String(option).split(" + ").reduce((total, part) => total + Number(part), 0) === Number(question.answer));
+          assert.deepEqual(sums, [question.repeatedAddition], `${where} offers ${sums.length} sentences that add to ${question.answer}.`);
+          continue;
+        }
+        if (question.kind === "fact_family" && question.mode === "word_problems") {
+          factFamiliesChecked += 1;
+          const marked = new Set(question.answers ?? []);
+          for (const option of question.options ?? []) {
+            assert.notEqual(!marked.has(String(option)) && sentenceHolds(String(option)), true, `${where} offers the true sentence ${option} as a wrong answer.`);
+          }
+        }
+
+        if (!question.options?.length) continue;
         const options = question.options.map((option) => String(option).replace(/\s+/g, ""));
         assert.equal(new Set(options).size, options.length, `${where} repeats an option.`);
         const answers = question.answers ?? (question.answer === undefined ? [] : [question.answer]);
@@ -73,5 +97,7 @@ for (const week of PROGRAMS_BY_YEAR["Year 2"]) {
 }
 
 assert(betweenChecked > 0, "The Week 3 between questions were not generated.");
+assert(arraysChecked > 0 && factFamiliesChecked > 0, "The array and fact family word problems were not generated.");
 console.log(`Number Nexus Level 2 question integrity: ${checked} generated questions, no repeated options.`);
 console.log(`All ${betweenChecked} "belongs between" questions have exactly one option inside the interval.`);
+console.log(`${arraysChecked} array and ${factFamiliesChecked} fact family questions offer no second true answer.`);
