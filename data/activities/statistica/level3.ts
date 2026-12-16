@@ -298,16 +298,19 @@ const LESSON_GENS: Record<string, [Gen, Gen, Gen]> = {
   "y3-statistics-w6-l3": [inferenceTask, rankTask, catClaimTask],
 };
 
+// The teaching question uses the seed round. Each activity then steps through
+// its own run of rounds, starting after the seed and ten apart, so no activity
+// repeats the teaching question, or another activity when a lesson uses one
+// generator twice.
+const ACTIVITY_ROUND_GAP = 10;
+
 function taskSet(gens: [Gen, Gen, Gen], seed: number): RealmLessonTaskSet {
   let t = 10;
-  const rounds = [seed, seed + 1, seed + 2];
+  const rounds = gens.map((_, slot) => seed + 1 + slot * ACTIVITY_ROUND_GAP);
+  const activity = (slot: 0 | 1 | 2) => () => gens[slot](rounds[slot]!++, ++t);
   return {
     teaching: () => gens[0](seed, ++t),
-    activities: [
-      () => gens[0](rounds[0]++, ++t),
-      () => gens[1](rounds[1]++, ++t),
-      () => gens[2](rounds[2]++, ++t),
-    ],
+    activities: [activity(0), activity(1), activity(2)],
   };
 }
 

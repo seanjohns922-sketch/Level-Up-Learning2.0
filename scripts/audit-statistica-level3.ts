@@ -145,6 +145,12 @@ for (const lessonId of STATISTICA_LEVEL3_LESSON_IDS) {
     }
   }
 
+  // A lesson's teaching question and its first three draws of each activity
+  // never repeat one another, whatever order the activities come in.
+  const lesson = getStatisticaLevel3TaskSet(lessonId)!;
+  const shownInLesson = [lesson.teaching(), ...[0, 1, 2].flatMap(() => lesson.activities.map((a) => a()))].map((task) => fingerprint(task as PracticeTask));
+  check(new Set(shownInLesson).size === shownInLesson.length, `${lessonId}: a lesson question repeats the teaching question or another draw`);
+
   sample.activities.forEach((_, slot) => {
     const vs = getStatisticaLevel3TaskSet(lessonId)!;
     const sigs = Array.from({ length: 12 }, () => fingerprint(vs.activities[slot]!() as PracticeTask));
