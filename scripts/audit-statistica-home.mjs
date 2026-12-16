@@ -52,13 +52,9 @@ for (const [legendName, videoSlug] of dataraVideos) {
   assert(fs.statSync(videoPath).size > 0, `${legendName} video is empty: ${videoSlug}.mp4`);
 }
 
-const route = read("app/statistica/page.tsx");
-const entry = read("components/statistica/StatisticaEntry.tsx");
-assert(route.includes("StatisticaEntry"), "Statistica route must use its canonical entry boundary");
-assert(entry.includes("StatisticaMap"), "Statistica entry must render the Statistica map");
-assert(entry.includes("SUPPORTED_LEVELS") && !entry.includes('"Prep"'), "Statistica entry must exclude Prep from level selection");
-assert(entry.includes('restoreStudentStateFromServer(identity.studentId, "statistics")'), "Statistica entry must restore canonical student progress before rendering");
-assert(!route.includes('teacher_preview !== "1"'), "Live Statistica route must not force teacher preview mode");
+// The 2D Statistica page is retired: its address sends children to the 3D world.
+assert(!fs.existsSync(path.join(root, "app", "statistica", "page.tsx")), "The retired 2D Statistica page must stay removed");
+assert(read("next.config.ts").includes('"/statistica": "/world/statistica"'), "/statistica must redirect to the 3D Statistica world");
 
 const carousel = read("components/realms/RealmCarousel.tsx");
 assert(carousel.includes('current.id === "statistica"'), "Realm carousel must identify the Statistica realm");
