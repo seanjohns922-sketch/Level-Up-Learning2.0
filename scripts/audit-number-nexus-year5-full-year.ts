@@ -159,7 +159,7 @@ const engineSource = fs.readFileSync(path.join(process.cwd(), "components/lesson
 const globalStyles = fs.readFileSync(path.join(process.cwd(), "app/globals.css"), "utf8");
 assert(sessionSource.includes("buildYear5NumberNexusWeeklyQuiz(Number(week))"), "Level 5 does not use the independent quiz bank.");
 assert(sessionSource.includes("isLevelFiveNumberQuiz"), "Level 5 quizzes do not use modern presentation.");
-assert(sessionSource.includes('isFinalQuizWeek ? "Continue to Post-Test"'), "Final-week quiz does not route to the Post-Test.");
+assert(sessionSource.includes('label: "Start the post-test"') && sessionSource.includes("`/posttest?year=${encodeURIComponent(year)}${realmParam}`"), "Final-week quiz does not route to the Post-Test.");
 assert(!sessionSource.includes("Math.min(12, Number(week) + 1)"), "Final-week quiz can attempt to unlock Week 13.");
 assert(engineSource.includes("number-nexus-level-five"), "Level 5 lessons do not expose modern presentation scope.");
 assert(globalStyles.includes(".number-nexus-level-five .rounded-2xl"), "Level 5 legacy cards are not normalised to the modern radius system.");
