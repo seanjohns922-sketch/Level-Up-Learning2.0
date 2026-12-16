@@ -1,5 +1,5 @@
 export {
-  buildY4MeasurelandsWeek7Lesson2QuizTasks as buildY3MeasurelandsWeek7Lesson3QuizTasks,
-  generateY4MeasurelandsWeek7Lesson2Task as generateY3MeasurelandsWeek7Lesson3Task,
-  resetY4MeasurelandsWeek7Lesson2TaskSessionState as resetY3MeasurelandsWeek7Lesson3TaskSessionState,
-} from "@/data/activities/year4Measurelands/week7Lesson2";
+  buildY3MeasurelandsWeek7Lesson2QuizTasks as buildY3MeasurelandsWeek7Lesson3QuizTasks,
+  generateY3MeasurelandsWeek7Lesson2Task as generateY3MeasurelandsWeek7Lesson3Task,
+  resetY3MeasurelandsWeek7Lesson2TaskSessionState as resetY3MeasurelandsWeek7Lesson3TaskSessionState,
+} from "@/data/activities/year3Measurelands/week7Lesson2";

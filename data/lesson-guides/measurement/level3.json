@@ -586,32 +586,32 @@
  },
  "7:2": {
   "idea": "Compare angles with a right angle (a square corner).",
-  "example": "Smaller than a square corner → acute",
+  "example": "Smaller than a square corner → smaller than a right angle",
   "steps": [
    "Hold a square corner against the angle.",
-   "Smaller than it: acute. Equal: right. Larger: obtuse.",
+   "Is the opening smaller, the same or larger?",
    "Order angles by how much they turn."
   ],
   "tip": "A book corner makes a right angle.",
   "visual": {
    "kind": "angle",
    "degrees": 45,
-   "label": "acute"
+   "label": "smaller"
   }
  },
  "7:3": {
-  "idea": "Use a right angle to classify and order angles.",
-  "example": "Scissors opened wide → obtuse",
+  "idea": "Use a right angle to compare and order angles.",
+  "example": "Scissors opened wide → larger than a right angle",
   "steps": [
    "Compare each angle with a right angle.",
-   "Name it: acute, right or obtuse.",
+   "Say smaller, the same or larger.",
    "Order from smallest to largest turn."
   ],
   "tip": "Look at the turn, not the arm length.",
   "visual": {
    "kind": "angle",
    "degrees": 120,
-   "label": "obtuse"
+   "label": "larger"
   }
  },
  "8:1": {
@@ -667,7 +667,7 @@
  },
  "8:2": {
   "idea": "Compare how long activities take.",
-  "example": "Sneeze 1 s, click fingers 1 s → about the same",
+  "example": "Sneeze 2 s, click fingers 1 s → the sneeze takes 1 s longer",
   "steps": [
    "Find each duration in the same unit.",
    "Compare them.",
@@ -682,7 +682,7 @@
       "type": "counters",
       "n": 1,
       "icon": "🤧",
-      "label": "Sneeze: about 1 s",
+      "label": "Sneeze: about 2 s",
       "focus": [
        1
       ]
@@ -700,7 +700,7 @@
     [
      {
       "type": "text",
-      "text": "About the same",
+      "text": "Sneeze: 1 s longer",
       "big": true,
       "tone": "answer",
       "step": 3,
@@ -713,18 +713,18 @@
   }
  },
  "8:3": {
-  "idea": "Classify angles using a right angle.",
-  "example": "Smaller than a right angle → acute",
+  "idea": "Compare angles using a right angle.",
+  "example": "A pizza slice tip → smaller than a right angle",
   "steps": [
    "Compare with a square corner.",
-   "Name the angle type.",
+   "Say smaller, the same or larger.",
    "Order angles by size."
   ],
   "tip": "Right angles are exactly a square corner.",
   "visual": {
    "kind": "angle",
    "degrees": 40,
-   "label": "acute"
+   "label": "smaller"
   }
  }
 }

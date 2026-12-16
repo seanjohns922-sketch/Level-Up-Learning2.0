@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import {
   getY3MeasurelandsLessonQuizContribution,
   resetY3MeasurelandsLessonSessionState,
@@ -33,6 +34,8 @@ function checkTask(where: string, task: Task) {
     assert(!/(?:^|[^\d.])1 (?:seconds|minutes|hours|metres|centimetres|grams|kilograms|litres|millilitres)\b/.test(text), `${where}: plural unit after 1 in "${text}"`);
     assert(!/take to (?:a |the )?(?:flight|school day|car trip|swimming lesson|football game)\b/.test(text), `${where}: activity name does not read as a sentence in "${text}"`);
   }
+  // Year 3 compares angles with a right angle; naming them (acute, obtuse, reflex) is Year 4.
+  assert(!(task.kind === "angleQuest" && task.scene === "classify"), `${where} asks a Year 4 angle-naming question.`);
 }
 
 let checked = 0;
@@ -51,8 +54,8 @@ for (let draw = 0; draw < DRAWS; draw += 1) {
   }
 }
 
-// Week 7 and Week 8 Lesson 3 re-use Level 4's angle lessons, which Level 4 owns and audits.
-const SHARED_WITH_LEVEL_4 = new Set(["w7-l1", "w7-l2", "w7-l3", "w8-l3"]);
+// Week 7 Lesson 1 is Level 4's angle lesson unchanged; Level 4 owns and audits its quiz draws.
+const SHARED_WITH_LEVEL_4 = new Set(["w7-l1"]);
 
 let quizQuestions = 0;
 for (let draw = 0; draw < DRAWS; draw += 1) {
@@ -70,5 +73,8 @@ for (let draw = 0; draw < DRAWS; draw += 1) {
     }
   }
 }
+
+const guides = readFileSync(new URL("../data/lesson-guides/measurement/level3.json", import.meta.url), "utf8");
+assert(!/\b(?:acute|obtuse|reflex)\b/i.test(guides), "Level 3 Measurelands guides name angle types, which is Year 4 content.");
 
 console.log(`Level 3 Measurelands lessons audit passed: ${checked} lesson tasks and ${quizQuestions} weekly-quiz questions checked.`);
