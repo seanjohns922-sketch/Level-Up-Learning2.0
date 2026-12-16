@@ -1,4 +1,5 @@
 import { LEVEL_THREE_LESSON_CONTENT } from "../data/activities/starpath/level3/index";
+import { featureObjectTask } from "../data/activities/starpath/level3/week1";
 import { STARPATH_ASSESSMENT_BLUEPRINTS } from "../data/assessments/starpathAssessmentBlueprint";
 import { getStarpathProgram } from "../data/starpath/program-registry";
 import { isPracticeTaskSafe } from "../lib/task-safety";
@@ -60,6 +61,14 @@ for (const [index, week] of program.weeks.entries()) {
       return JSON.stringify(task);
     });
     check(new Set(shown).size === shown.length, `${lesson.id} repeats a question within its first five.`);
+  }
+}
+
+// A cube also has six rectangular faces, so it must not sit beside the rectangular prism clue.
+for (let round = 0; round < 12; round += 1) {
+  const task = featureObjectTask(round, round);
+  if (task.kind === "starpathObject" && task.mode === "find" && task.prompt.includes("six rectangular faces")) {
+    check(!task.scene.some((item) => item.id === "cube"), `Round ${round}: "${task.prompt}" shows a cube, which also fits.`);
   }
 }
 

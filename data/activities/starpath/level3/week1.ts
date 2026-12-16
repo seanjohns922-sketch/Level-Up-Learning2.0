@@ -36,7 +36,8 @@ export function nameObjectTask(round: number, target: number): PracticeTask {
   };
 }
 
-type ObjectClue = { objectId: L3ObjectId; prompt: string; speakText: string };
+/** `alsoFits` lists objects the clue also describes; they are left out of the scene so only one object fits. */
+type ObjectClue = { objectId: L3ObjectId; prompt: string; speakText: string; alsoFits?: readonly L3ObjectId[] };
 const CONTEXT_CLUES: ObjectClue[] = [
   { objectId: "cube", prompt: "Find the object shaped like a cargo crate.", speakText: "Find the solid block shaped like a cargo crate." },
   { objectId: "sphere", prompt: "Find the object shaped like a planet.", speakText: "Find the object that is round all over, like a planet." },
@@ -51,14 +52,14 @@ const FEATURE_CLUES: ObjectClue[] = [
   { objectId: "sphere", prompt: "Find the object with no edges or vertices.", speakText: "Find the object with one curved surface and no edges or vertices." },
   { objectId: "cylinder", prompt: "Find the object with two flat faces and no vertices.", speakText: "Find the object with two flat circular faces, one curved surface and no vertices." },
   { objectId: "cone", prompt: "Find the object with one vertex and one circular edge.", speakText: "Find the object with one vertex, one circular edge, one flat face and one curved surface." },
-  { objectId: "prism", prompt: "Find the object with six rectangular faces.", speakText: "Find the object with six rectangular faces, twelve edges and eight vertices." },
+  { objectId: "prism", prompt: "Find the object with six rectangular faces.", speakText: "Find the object with six rectangular faces, twelve edges and eight vertices.", alsoFits: ["cube"] },
   { objectId: "pyramid", prompt: "Find the object with five faces and five vertices.", speakText: "Find the object with five flat faces, eight edges and five vertices." },
 ];
 
 function clueObjectTask(round: number, target: number, clues: readonly ObjectClue[]): PracticeTask {
   const clue = clues[round % clues.length]!;
   const wanted = getL3Object(clue.objectId);
-  const others = rotate(L3_OBJECT_IDS.filter((id) => id !== wanted.id), round).slice(0, 3).map(getL3Object);
+  const others = rotate(L3_OBJECT_IDS.filter((id) => id !== wanted.id && !clue.alsoFits?.includes(id)), round).slice(0, 3).map(getL3Object);
   return {
     kind: "starpathObject",
     mode: "find",
