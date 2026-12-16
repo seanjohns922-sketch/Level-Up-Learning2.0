@@ -114,7 +114,7 @@ const YEAR3_MEASURELANDS_RAW: WeekPlan[] = [
     lessons: [
       buildLesson(7, 1, "Angles as Turns", "Recognise an angle as a measure of turn in objects and movement.", ["Recognise turns", "Find angles", "Ignore arm length"], ["AC9M3M05"]),
       buildLesson(7, 2, "Compare with a Right Angle", "Compare angle sizes using a right angle as a benchmark.", ["Smaller than a right angle", "Equal to a right angle", "Larger than a right angle"], ["AC9M3M05"]),
-      buildLesson(7, 3, "Angle Explorer", "Compare angles in everyday situations regardless of their orientation or arm length.", ["Everyday angles", "Compare turn size", "Explain the benchmark"], ["AC9M3M05"]),
+      buildLesson(7, 3, "Right Angle Practice", "Compare and order angles using a right angle, whichever way they face.", ["Compare with a right angle", "Order angles by turn", "Ignore which way they face"], ["AC9M3M05"]),
     ],
   },
   {

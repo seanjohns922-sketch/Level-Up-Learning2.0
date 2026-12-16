@@ -89,6 +89,101 @@ export function classifyTask(round: number, target: number): PracticeTask {
   };
 }
 
+// ── Questions of interest (Week 2) ──────────────────────────────────────────
+// A question of interest is one whose answers vary from person to person, so we
+// answer it by collecting data. A fact has one answer, so there is nothing to collect.
+const QUESTIONS_OF_INTEREST = [
+  { q: "How do students in our class get to school?", ex: "car, bus, walk, bike", data: true },
+  { q: "How many days are in a week?", ex: "Everyone says 7", data: false },
+  { q: "How many pets does each family in our class have?", ex: "0, 1, 2, 3", data: true },
+  { q: "How many legs does a spider have?", ex: "Everyone says 8", data: false },
+  { q: "What is the favourite sport in our class?", ex: "soccer, netball, footy, cricket", data: true },
+  { q: "What is the name of our school?", ex: "Everyone says the same name", data: false },
+  { q: "How many books did each student read this term?", ex: "2, 5, 8, 3", data: true },
+  { q: "How many months are in a year?", ex: "Everyone says 12", data: false },
+];
+export function questionOfInterestTask(round: number, target: number): PracticeTask {
+  const item = pick(QUESTIONS_OF_INTEREST, round);
+  return {
+    kind: "statisticaClassify", target,
+    prompt: "Can we answer this question by collecting data?",
+    speakText: "If different people give different answers, we collect data to answer the question.",
+    variable: item.q, examples: item.ex,
+    variableLabel: "Question", examplesLabel: "Answers people give",
+    options: order([{ id: "data", label: "Yes — answers will vary" }, { id: "fact", label: "No — there's only one answer" }], round),
+    correctOptionIds: [item.data ? "data" : "fact"],
+    feedback: { correct: item.data ? "Yes — people give different answers, so we collect data." : "Right — everyone gives the same answer, so there is nothing to collect.", wrong: "Would different people give different answers?" },
+  };
+}
+
+// Deciding what data a question needs: words to sort into groups, or numbers we count.
+const DATA_NEEDED = [
+  { q: "How do students travel to school?", who: "Each student in our class", type: "categorical" },
+  { q: "How many pets does each family have?", who: "Each family in our class", type: "numerical" },
+  { q: "What is everyone's favourite season?", who: "Each student in our class", type: "categorical" },
+  { q: "How many goals did each player score?", who: "Each player in the team", type: "numerical" },
+  { q: "Which playground game do students like best?", who: "Each student in our class", type: "categorical" },
+  { q: "How many letters are in each student's first name?", who: "Each student in our class", type: "numerical" },
+  { q: "What colour is each student's school bag?", who: "Each student in our class", type: "categorical" },
+  { q: "How many minutes does each student take to get to school?", who: "Each student in our class", type: "numerical" },
+];
+export function dataNeededTask(round: number, target: number): PracticeTask {
+  const item = pick(DATA_NEEDED, round);
+  return {
+    kind: "statisticaClassify", target,
+    prompt: "What data do we need to answer this question?",
+    speakText: "Think about what each person would tell you: a word, or a number?",
+    variable: item.q, examples: item.who,
+    variableLabel: "Question", examplesLabel: "Who we ask",
+    options: order([{ id: "categorical", label: "Words (groups)" }, { id: "numerical", label: "Numbers (counts)" }], round),
+    correctOptionIds: [item.type],
+    feedback: { correct: item.type === "categorical" ? "Yes — each answer is a word, so we sort the answers into groups." : "Yes — each answer is a number we count.", wrong: "Think about what each person would say: a word or a number?" },
+  };
+}
+
+// ── Tallies (Weeks 2-3) ─────────────────────────────────────────────────────
+// Turn a list of answers into a tally for one value, as the Week 3 guide shows.
+const LIST_LENGTHS = [13, 14, 16]; // each shares no factor with the step of 5, so every place fills once
+export function tallyFromListTask(round: number, target: number): PracticeTask {
+  const survey = pick(NUM_SURVEYS, round);
+  const value = round % 5;
+  const count = 4 + (round % 5); // 4..8
+  const length = pick(LIST_LENGTHS, round);
+  const others = [0, 1, 2, 3, 4].filter((v) => v !== value);
+  const answers = [...Array.from({ length: count }, () => value), ...Array.from({ length: length - count }, (_, i) => others[(i + round) % others.length]!)];
+  const list: number[] = new Array(length);
+  answers.forEach((answer, i) => { list[(i * 5 + round) % length] = answer; });
+  return {
+    kind: "statisticaTally", mode: "record", target, count, label: `${value}`,
+    prompt: `${survey.q} Answers: ${list.join(", ")}. Make a tally of every ${value}.`,
+    speakText: "Read the list one answer at a time. Make a tally mark for each one that matches.",
+    feedback: { correct: `Yes — ${value} is in the list ${count} times.`, wrong: `Go through the list again and make a mark for every ${value}.` },
+  };
+}
+export function tallyRecordTask(round: number, target: number): PracticeTask {
+  const { survey } = catCats(round);
+  const cat = pick(survey.cats, round + 1);
+  const count = 9 + (round % 9); // 9..17
+  return {
+    kind: "statisticaTally", mode: "record", target, count, label: cat.label.toLowerCase(),
+    prompt: `${survey.q} ${count} students said ${cat.label}. Record it with a tally.`,
+    speakText: "Record the count with tally marks. Every fifth mark goes across the bundle.",
+    feedback: { correct: "Great tally — the marks bundle in fives.", wrong: `Add or remove marks until there are ${count}.` },
+  };
+}
+export function tallyReadTask(round: number, target: number): PracticeTask {
+  const { survey } = catCats(round + 3);
+  const cat = pick(survey.cats, round);
+  const count = 12 + (round % 11); // 12..22
+  return {
+    kind: "statisticaTally", mode: "read", target, count, label: cat.label.toLowerCase(),
+    prompt: `${survey.q} How many students chose ${cat.label}?`,
+    speakText: "Count the bundles of five, then add on the extra marks.",
+    options: numOptions(count, round), correctOptionIds: [`n${count}`],
+    feedback: { correct: `Right — ${count} students chose ${cat.label}.`, wrong: "Count each bundle as five, then add the leftover marks." },
+  };
+}
+
 // ── Numerical-data column graphs (the Year 3 star) ───────────────────────────
 export function numColumnBuildTask(round: number, target: number): PracticeTask {
   const { survey, categories } = numCats(round, true);
@@ -277,12 +372,12 @@ const LESSON_GENS: Record<string, [Gen, Gen, Gen]> = {
   "y3-statistics-w1-l1": [classifyTask, catColumnReadTask, catCompareTask],
   "y3-statistics-w1-l2": [classifyTask, numColumnReadTask, numColumnBuildTask],
   "y3-statistics-w1-l3": [classifyTask, numColumnFrequencyTask, catColumnReadTask],
-  // W2 Statistical Questions — what data, then record it
-  "y3-statistics-w2-l1": [classifyTask, catColumnReadTask, numTableTask],
-  "y3-statistics-w2-l2": [classifyTask, numColumnReadTask, catCompareTask],
+  // W2 Statistical Questions — pose a question, decide the data, then record it
+  "y3-statistics-w2-l1": [questionOfInterestTask, catColumnReadTask, questionOfInterestTask],
+  "y3-statistics-w2-l2": [dataNeededTask, tallyRecordTask, dataNeededTask],
   "y3-statistics-w2-l3": [numTableTask, tableSelectTask, catColumnFrequencyTask],
-  // W3 Frequency Tables — tally/table reading and completion (on-topic, no graphs)
-  "y3-statistics-w3-l1": [numTableTask, tableSelectTask, numTableTask],
+  // W3 Frequency Tables — tallies from lists, then table reading and completion (no graphs)
+  "y3-statistics-w3-l1": [tallyFromListTask, tallyReadTask, numTableTask],
   "y3-statistics-w3-l2": [tableSelectTask, numTableTask, tableSelectTask],
   "y3-statistics-w3-l3": [numTableTask, tableSelectTask, numTableTask],
   // W4 Representing Data — choose, create, compare, conclude (larger data)
@@ -335,9 +430,10 @@ const QUIZ_FIRST_ROUND = 60;
 const QUIZ_ROUND_LIMIT = 200;
 
 function quizSignature(task: PracticeTask): string {
-  const shown = task as { kind: string; prompt: string; mode?: string; categories?: Array<{ label: string; count?: number }>; rows?: Array<{ label: string; count: number }> };
+  const shown = task as { kind: string; prompt: string; mode?: string; variable?: string; categories?: Array<{ label: string; count?: number }>; rows?: Array<{ label: string; count: number }> };
   const data = (shown.categories ?? shown.rows ?? []).map((category) => `${category.label}:${category.count ?? ""}`);
-  return JSON.stringify([shown.kind, shown.mode ?? null, shown.prompt, data]);
+  // A question card shows its question in `variable`, not the prompt, so it counts too.
+  return JSON.stringify([shown.kind, shown.mode ?? null, shown.prompt, data, ...(shown.variable ? [shown.variable] : [])]);
 }
 
 // Built once for all five weeks so no question repeats anywhere in the quizzes.

@@ -22,7 +22,8 @@ function auditTask(lessonId: string, task: PracticeTask) {
     case "statisticaClassify": {
       const ids = new Set(task.options.map((o) => o.id));
       check(task.options.length === 2 && task.correctOptionIds.length === 1 && ids.has(task.correctOptionIds[0]!), `${lessonId}: classify needs one valid answer`);
-      check(["categorical", "numerical"].includes(task.correctOptionIds[0]!), `${lessonId}: classify answer must be categorical/numerical`);
+      const answers = task.variableLabel === "Question" && task.options.some((o) => o.id === "data") ? ["data", "fact"] : ["categorical", "numerical"];
+      check(answers.includes(task.correctOptionIds[0]!), `${lessonId}: classify answer must be ${answers.join("/")}`);
       break;
     }
     case "statisticaInference": {
@@ -49,6 +50,14 @@ function auditTask(lessonId: string, task: PracticeTask) {
       if (task.mode === "read") {
         const ans = task.options?.find((o) => o.id === task.correctOptionIds?.[0]);
         check(task.correctOptionIds?.length === 1 && ans?.label === String(task.count), `${lessonId}: tally read answer must match marks`);
+      }
+      // A tally made from a list must count exactly the matching answers in that list.
+      const fromList = /Answers: ([\d, ]+)\. Make a tally of every (\d)\./.exec(task.prompt);
+      if (task.prompt.includes("Answers: ")) check(Boolean(fromList), `${lessonId}: tally list prompt changed shape`);
+      if (fromList) {
+        const list = fromList[1]!.split(", ");
+        check(list.length >= 13 && list.every((v) => /^[0-4]$/.test(v)), `${lessonId}: tally list must hold 13+ answers from 0 to 4`);
+        check(list.filter((v) => v === fromList[2]).length === task.count, `${lessonId}: tally from a list must match the list`);
       }
       break;
     }

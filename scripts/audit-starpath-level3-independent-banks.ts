@@ -43,8 +43,8 @@ check(Boolean(blueprint), "Year 3 Starpath blueprint is missing.");
 check(blueprint?.descriptors.every((item) => item.curriculumMapping.implementationStatus === "aligned") ?? false, "Year 3 blueprint is not curriculum-aligned.");
 
 const forms = [
-  { kind: "pretest", bank: LEVEL3_STARPATH_INDEPENDENT_PRETEST_ITEMS, difficulty: {"easy": 7, "moderate": 9, "challenging": 4}, cognitive: {"recall": 2, "understanding": 6, "application": 7, "reasoning": 4, "transfer": 1}, bankId: "starpath-level-3-pretest-v4" },
-  { kind: "posttest", bank: LEVEL3_STARPATH_INDEPENDENT_POSTTEST_ITEMS, difficulty: {"easy": 7, "moderate": 9, "challenging": 4}, cognitive: {"recall": 2, "understanding": 6, "application": 7, "reasoning": 4, "transfer": 1}, bankId: "starpath-level-3-posttest-v4" },
+  { kind: "pretest", bank: LEVEL3_STARPATH_INDEPENDENT_PRETEST_ITEMS, difficulty: {"easy": 7, "moderate": 9, "challenging": 4}, cognitive: {"recall": 2, "understanding": 6, "application": 7, "reasoning": 4, "transfer": 1}, bankId: "starpath-level-3-pretest-v5" },
+  { kind: "posttest", bank: LEVEL3_STARPATH_INDEPENDENT_POSTTEST_ITEMS, difficulty: {"easy": 7, "moderate": 9, "challenging": 4}, cognitive: {"recall": 2, "understanding": 6, "application": 7, "reasoning": 4, "transfer": 1}, bankId: "starpath-level-3-posttest-v5" },
 ] as const;
 
 for (const form of forms) {
@@ -64,7 +64,7 @@ for (const form of forms) {
 
   for (const item of bank) {
     const task = item.practiceTask;
-    check(item.version === "4.0.0" && item.bankId === form.bankId, `${item.id} has incorrect release metadata.`);
+    check(item.version === "5.0.0" && item.bankId === form.bankId, `${item.id} has incorrect release metadata.`);
     check(item.realm === "space" && item.level === 3 && item.form === form.kind, `${item.id} targets the wrong form.`);
     check(item.origin === "assessment_authored" && item.sourcePool === form.kind, `${item.id} is not independent assessment content.`);
     check(item.renderer.type === "starpath_assessment_task" && item.type === "starpathTask", `${item.id} is not launchable.`);
@@ -98,10 +98,13 @@ const apiSource = fs.readFileSync(path.join(process.cwd(), "data/assessments/api
 const legacyIds = new Set((getLevelThreePosttest().questions ?? []).map((item) => item.id));
 const expectedPreIds = LEVEL3_STARPATH_INDEPENDENT_PRETEST_ITEMS.map((item) => item.id);
 const expectedPostIds = LEVEL3_STARPATH_INDEPENDENT_POSTTEST_ITEMS.map((item) => item.id);
+// Year routes now serve the frozen release (checked by qa:starpath-full-release), so ask for
+// the pre-release route on purpose: the last pin turns the Space release off.
+const preRelease = [5, 3, 3, 3, 3, 3, 3, 4, 4, 4, 4, 4, 1, 0] as const;
 const routes = [
-  ["year Pre-Test", getPretestForYearLabel("Year 3", "space").map((item) => item.id), expectedPreIds],
+  ["year Pre-Test", getPretestForYearLabel("Year 3", "space", ...preRelease).map((item) => item.id), expectedPreIds],
   ["level Pre-Test", getPretestForLevel(3, "space").map((item) => item.id), expectedPreIds],
-  ["year Post-Test", (getPosttestForYearLabel("Year 3", "space")?.questions ?? []).map((item) => item.id), expectedPostIds],
+  ["year Post-Test", (getPosttestForYearLabel("Year 3", "space", ...preRelease)?.questions ?? []).map((item) => item.id), expectedPostIds],
   ["level Post-Test", (getPosttestForLevel(3, "space")?.questions ?? []).map((item) => item.id), expectedPostIds],
 ] as const;
 check(
@@ -116,5 +119,5 @@ check(routes[2][1].every((id) => !legacyIds.has(id)), "Production still resolves
 check(ASSESSMENT_THRESHOLDS.pretestPassPercent === 85 && ASSESSMENT_THRESHOLDS.posttestPassPercent === 85, "Assessment thresholds must remain 85%.");
 
 console.log(`Year 3 Starpath independent-bank audit: ${passed} passed, ${failures.length} failed.`);
-console.log("Forms: 40 items; each 16 manipulated / 4 selected; independent production resolver active.");
+console.log("Forms: 40 items; each 16 manipulated / 4 selected; pre-release resolver route checked.");
 if (failures.length) { failures.forEach((failure) => console.error(`- ${failure}`)); process.exitCode = 1; }

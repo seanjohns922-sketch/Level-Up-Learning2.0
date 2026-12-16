@@ -26,9 +26,12 @@ for (const [level, year] of years.entries()) {
     const direct = (kind === "pretest"
       ? getMeasurelandsPretestForYear(year)
       : getMeasurelandsPosttestForYear(year)?.questions ?? []) as ProductionItem[];
+    // Children now get the released forms (checked by qa:measurement-full-release), so ask
+    // the API for the archived Measurelands forms on purpose: every version pin set back.
+    const archived = [5, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 0] as const;
     const api = (kind === "pretest"
-      ? getPretestForYearLabel(year, "measurement")
-      : getPosttestForYearLabel(year, "measurement")?.questions ?? []) as ProductionItem[];
+      ? getPretestForYearLabel(year, "measurement", ...archived)
+      : getPosttestForYearLabel(year, "measurement", ...archived)?.questions ?? []) as ProductionItem[];
     const standard = getMeasurelandsFormStandard(level as 0 | 1 | 2 | 3 | 4 | 5 | 6, kind);
     const scope = `${year} ${kind}`;
 
@@ -56,7 +59,7 @@ check(getLastProgramWeek("measurement") === 8, "Measurelands final week must rem
 check(getLastProgramWeek("number") === 12, "Number Nexus final week regressed while validating Measurelands.");
 check(globalIds.size === 280, `Expected 280 globally unique production items; found ${globalIds.size}.`);
 
-console.log(`Measurelands production assessment audit: ${passed} passed, ${failures.length} failed across 14 forms and ${globalIds.size} items.`);
+console.log(`Measurelands archived assessment audit: ${passed} passed, ${failures.length} failed across 14 forms and ${globalIds.size} items.`);
 if (failures.length > 0) {
   for (const failure of failures) console.error(`FAIL: ${failure}`);
   process.exitCode = 1;
