@@ -54,6 +54,8 @@ for (const week of YEAR6_PROGRAM) for (const lesson of week.lessons) {
         const labelled = new Set(markers.markers?.map((marker) => marker.label));
         assert(!q.options.every((option) => labelled.has(option)), `${where}: the number line labels every choice, so it shows the answer`);
       }
+      const fractions = (q as { fractions?: string[] }).fractions ?? [];
+      assert.equal(new Set(fractions.map((fraction) => evaluate(fraction))).size, fractions.length, `${where}: equal fractions ${fractions.join(", ")} make two right orders`);
       const options = q.options ?? [];
       const answer = String(q.answer ?? "");
       const deals = options.map((option) => /^(?:[AB]: )?\$(\d+) with (\d+)% off$/.exec(option));
@@ -178,7 +180,7 @@ for (let week = 1; week <= 5; week += 1) {
   for (const task of quiz) {
     if (/not identical/.test(task.prompt)) assert.notEqual(task.visual?.expected, task.visual?.observed, `Chance Week ${week}: "${task.prompt}" when the counts are identical`);
     if (/=.*=/.test(task.answer)) assert(task.options.every((option) => /=.*=/.test(option)), `Chance Week ${week}: "${task.answer}" is the only three-form choice`);
-    if (/^\d*\.?\d+$/.test(task.answer)) assert(task.options.filter((option) => /^\d*\.?\d+$/.test(option)).length >= 3, `Chance Week ${week}: "${task.answer}" is the only number`);
+    if (/^\d*\.?\d+$/.test(task.answer)) assert(task.options.every((option) => /^\d*\.?\d+$/.test(option)), `Chance Week ${week}: "${task.answer}" has a choice that is not a number (a repeated distractor was padded)`);
   }
 }
 

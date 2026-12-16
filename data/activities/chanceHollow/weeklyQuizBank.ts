@@ -395,7 +395,7 @@ function level6(week: number, lesson: number, variant: number): QuizTask {
     if (variant === 0) return question({ prompt: "What conclusion is supported by both runs?", answer: "Larger samples usually reduce relative variation but do not guarantee an exact result", options: ["Larger samples usually reduce relative variation but do not guarantee an exact result", "Ten trials always give the best estimate", "More trials guarantee exactly 0.5", "Ignore relative frequency"], correct: "Larger samples usually steady relative frequency near the expected probability.", wrong: "Compare proportions without claiming an exact result is guaranteed.", visual }, variant, false);
     const gapLarge = round2(Math.abs(large - 0.5));
     const gapSmall = round2(Math.abs(small - 0.5));
-    return question({ prompt: `How far is the 200-trial result (${large}) from the expected 0.5?`, answer: `${gapLarge}`, options: [`${gapLarge}`, `${gapSmall}`, `${large}`, `${round2(gapLarge + 0.1)}`], correct: "Subtract to find the distance from the expected probability.", wrong: `Find the difference between ${large} and 0.5.`, visual }, variant, false);
+    return question({ prompt: `How far is the 200-trial result (${large}) from the expected 0.5?`, answer: `${gapLarge}`, options: [`${gapLarge}`, `${gapSmall}`, `${large}`, `${round2(gapLarge + 0.05)}`], correct: "Subtract to find the distance from the expected probability.", wrong: `Find the difference between ${large} and 0.5.`, visual }, variant, false);
   }
   if (week === 5) {
     const parts = (n: number) => `${n} winning ${n === 1 ? "part" : "parts"}`;

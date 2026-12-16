@@ -7502,8 +7502,9 @@ function generateInteractiveQuestion(
         },
         {
           prompt: "Order from smallest to largest.",
-          fractions: ["6/8", "3/4", "5/6"],
-          helper: "Notice any equivalent fractions before you order.",
+          // 6/8 and 3/4 together would be equal, so either order of the pair would be right.
+          fractions: ["6/8", "2/3", "5/6"],
+          helper: "Simplify 6/8 first, then order.",
         },
         {
           prompt: "Order from smallest to largest.",
