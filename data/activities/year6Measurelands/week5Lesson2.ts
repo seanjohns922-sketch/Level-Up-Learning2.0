@@ -1,5 +1,6 @@
 import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-task";
 import { excursionItinerary, carnivalItinerary, howLongTask, finishTask } from "@/data/activities/year6Measurelands/week5Common";
+import { distinctQuizTasks } from "@/data/activities/year6Measurelands/quizUtils";
 
 // ── Measurelands · Level 6 · Week 5 · Lesson 2 — "Multi-Step Time Problems" ────
 // AC9M6M04. Combine several time calculations into one investigation.
@@ -35,5 +36,11 @@ export function resetY6MeasurelandsWeek5Lesson2TaskSessionState() {
 }
 
 export function buildY6MeasurelandsWeek5Lesson2QuizTasks(): PracticeTask[] {
-  return [howLongTask(), finishTask(), howLongTask(), finishTask(), howLongTask()];
+  return distinctQuizTasks([
+    () => howLongTask(),
+    () => finishTask(),
+    () => howLongTask(),
+    () => finishTask(),
+    () => howLongTask(),
+  ]);
 }

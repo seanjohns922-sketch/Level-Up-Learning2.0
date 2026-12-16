@@ -1,5 +1,6 @@
 import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-task";
 import { rowsTask, columnsTask, predictTask, formulaRevealTask, arrayMcqTask } from "@/data/activities/year6Measurelands/week1Common";
+import { distinctQuizTasks } from "@/data/activities/year6Measurelands/quizUtils";
 
 // ── Measurelands · Level 6 · Week 1 · Lesson 1 — "Discover the Formula" (AC9M6M02) ──
 // Discovery before instruction. Students count rows, count columns, then PREDICT
@@ -35,5 +36,11 @@ export function resetY6MeasurelandsWeek1Lesson1TaskSessionState() {
 
 // Weekly quiz needs determinate answers → rows × columns MCQ.
 export function buildY6MeasurelandsWeek1Lesson1QuizTasks(): PracticeTask[] {
-  return [arrayMcqTask(), arrayMcqTask(), arrayMcqTask(), arrayMcqTask(), arrayMcqTask()];
+  return distinctQuizTasks([
+    () => arrayMcqTask(),
+    () => arrayMcqTask(),
+    () => arrayMcqTask(),
+    () => arrayMcqTask(),
+    () => arrayMcqTask(),
+  ]);
 }

@@ -1,5 +1,6 @@
 import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-task";
 import { strategyBest, toolBest, strategyWhyBad } from "@/data/activities/year6Measurelands/week7Common";
+import { distinctQuizTasks } from "@/data/activities/year6Measurelands/quizUtils";
 
 // ── Measurelands · Level 6 · Week 7 · Lesson 1 — "Choose the Strategy" ─────────
 // Analyse a scenario and pick the right strategy/tool before calculating.
@@ -31,5 +32,11 @@ export function resetY6MeasurelandsWeek7Lesson1TaskSessionState() {
 }
 
 export function buildY6MeasurelandsWeek7Lesson1QuizTasks(): PracticeTask[] {
-  return [strategyBest(), toolBest(), strategyWhyBad(), strategyBest(), toolBest()];
+  return distinctQuizTasks([
+    () => strategyBest(),
+    () => toolBest(),
+    () => strategyWhyBad(),
+    () => strategyBest(),
+    () => toolBest(),
+  ]);
 }

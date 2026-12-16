@@ -1,5 +1,6 @@
 import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-task";
 import { latestTask, firstAfterTask, durationTask } from "@/data/activities/year6Measurelands/week5Common";
+import { distinctQuizTasks } from "@/data/activities/year6Measurelands/quizUtils";
 
 // ── Measurelands · Level 6 · Week 5 · Lesson 1 — "Plan the Journey" (AC9M6M04) ──
 // Interpret and compare 24-hour timetables; choose the best by a requirement.
@@ -31,5 +32,11 @@ export function resetY6MeasurelandsWeek5Lesson1TaskSessionState() {
 }
 
 export function buildY6MeasurelandsWeek5Lesson1QuizTasks(): PracticeTask[] {
-  return [durationTask(), latestTask(), firstAfterTask(), durationTask(), latestTask()];
+  return distinctQuizTasks([
+    () => durationTask(),
+    () => latestTask(),
+    () => firstAfterTask(),
+    () => durationTask(),
+    () => latestTask(),
+  ]);
 }

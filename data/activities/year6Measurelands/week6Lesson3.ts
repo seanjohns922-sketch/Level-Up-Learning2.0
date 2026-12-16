@@ -1,5 +1,6 @@
 import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-task";
 import { investigateTask, anyWhich, anyMistake } from "@/data/activities/year6Measurelands/week6Common";
+import { distinctQuizTasks } from "@/data/activities/year6Measurelands/quizUtils";
 
 // ── Measurelands · Level 6 · Week 6 · Lesson 3 — "Angle Investigations" ────────
 // (Enrichment; foundation for Year 7 AC9M7SP03.) Engineering diagrams combining
@@ -32,5 +33,11 @@ export function resetY6MeasurelandsWeek6Lesson3TaskSessionState() {
 }
 
 export function buildY6MeasurelandsWeek6Lesson3QuizTasks(): PracticeTask[] {
-  return [investigateTask(), anyWhich(), anyMistake(), investigateTask(), anyWhich()];
+  return distinctQuizTasks([
+    () => investigateTask(),
+    () => anyWhich(),
+    () => anyMistake(),
+    () => investigateTask(),
+    () => anyWhich(),
+  ]);
 }

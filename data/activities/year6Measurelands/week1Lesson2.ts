@@ -1,5 +1,6 @@
 import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-task";
 import { formulaIntroTask, l2Calc, l2Choose, l2Mistake } from "@/data/activities/year6Measurelands/week1Common";
+import { distinctQuizTasks } from "@/data/activities/year6Measurelands/quizUtils";
 
 // ── Measurelands · Level 6 · Week 1 · Lesson 2 — "Calculate Area" (AC9M6M02) ──
 // Use the formula on labelled rectangles (no grid — the squares only "peek" back
@@ -33,5 +34,5 @@ export function resetY6MeasurelandsWeek1Lesson2TaskSessionState() {
 }
 
 export function buildY6MeasurelandsWeek1Lesson2QuizTasks(): PracticeTask[] {
-  return [l2Choose(), l2Calc(), l2Mistake(), l2Choose(), l2Calc()];
+  return distinctQuizTasks([() => l2Choose(), () => l2Calc(), () => l2Mistake(), () => l2Choose(), () => l2Calc()]);
 }

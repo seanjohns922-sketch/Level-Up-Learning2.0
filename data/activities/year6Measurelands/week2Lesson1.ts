@@ -1,5 +1,6 @@
 import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-task";
 import { splitChooseTask, splitDragTask, splitWorksTask } from "@/data/activities/year6Measurelands/week2Common";
+import { distinctQuizTasks } from "@/data/activities/year6Measurelands/quizUtils";
 
 // ── Measurelands · Level 6 · Week 2 · Lesson 1 — "Break the Shape" (AC9M6M02) ──
 // The strategy, not a formula: break a hard shape into rectangles.
@@ -32,5 +33,11 @@ export function resetY6MeasurelandsWeek2Lesson1TaskSessionState() {
 
 // Determinate MCQ for the weekly quiz.
 export function buildY6MeasurelandsWeek2Lesson1QuizTasks(): PracticeTask[] {
-  return [splitWorksTask(), splitWorksTask(), splitWorksTask(), splitWorksTask(), splitWorksTask()];
+  return distinctQuizTasks([
+    () => splitWorksTask(),
+    () => splitWorksTask(),
+    () => splitWorksTask(),
+    () => splitWorksTask(),
+    () => splitWorksTask(),
+  ]);
 }

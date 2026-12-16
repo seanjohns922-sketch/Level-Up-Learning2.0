@@ -1,6 +1,7 @@
 import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-task";
 import { labSetTask, labReadTask, compareTask, choose } from "@/data/activities/year6Measurelands/week4Common";
 import type { Measure } from "@/data/activities/year6Measurelands/metricLadders";
+import { distinctQuizTasks } from "@/data/activities/year6Measurelands/quizUtils";
 
 // ── Measurelands · Level 6 · Week 4 · Lesson 2 — "Mass & Capacity Lab" ────────
 // AC9M6M01. Convert mass (dial scale, g↔kg) and capacity (jug, mL↔L) by using
@@ -34,5 +35,11 @@ export function resetY6MeasurelandsWeek4Lesson2TaskSessionState() {
 }
 
 export function buildY6MeasurelandsWeek4Lesson2QuizTasks(): PracticeTask[] {
-  return [labReadTask("mass"), compareTask("capacity"), labReadTask("capacity"), compareTask("mass"), labReadTask("mass")];
+  return distinctQuizTasks([
+    () => labReadTask("mass"),
+    () => compareTask("capacity"),
+    () => labReadTask("capacity"),
+    () => compareTask("mass"),
+    () => labReadTask("mass"),
+  ]);
 }

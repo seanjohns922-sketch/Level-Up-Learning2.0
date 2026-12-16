@@ -1,5 +1,6 @@
 import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-task";
 import { pointFind, pointWhich, pointMistake } from "@/data/activities/year6Measurelands/week6Common";
+import { distinctQuizTasks } from "@/data/activities/year6Measurelands/quizUtils";
 
 // ── Measurelands · Level 6 · Week 6 · Lesson 2 — "Angles Around a Point" ──────
 // (Enrichment; foundation for Year 7 AC9M7SP03.) Missing angles that total 360°.
@@ -31,5 +32,11 @@ export function resetY6MeasurelandsWeek6Lesson2TaskSessionState() {
 }
 
 export function buildY6MeasurelandsWeek6Lesson2QuizTasks(): PracticeTask[] {
-  return [pointFind(), pointWhich(), pointMistake(), pointFind(), pointWhich()];
+  return distinctQuizTasks([
+    () => pointFind(),
+    () => pointWhich(),
+    () => pointMistake(),
+    () => pointFind(),
+    () => pointWhich(),
+  ]);
 }

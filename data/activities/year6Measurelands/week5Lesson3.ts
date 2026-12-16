@@ -1,5 +1,6 @@
 import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-task";
 import { anyItinerary, latestTask, convert24Task } from "@/data/activities/year6Measurelands/week5Common";
+import { distinctQuizTasks } from "@/data/activities/year6Measurelands/quizUtils";
 
 // ── Measurelands · Level 6 · Week 5 · Lesson 3 — "Master Time Mission" ─────────
 // AC9M6M04. One rich investigation combining 24-hour time, elapsed time and
@@ -32,5 +33,11 @@ export function resetY6MeasurelandsWeek5Lesson3TaskSessionState() {
 }
 
 export function buildY6MeasurelandsWeek5Lesson3QuizTasks(): PracticeTask[] {
-  return [latestTask(), convert24Task(), latestTask(), convert24Task(), latestTask()];
+  return distinctQuizTasks([
+    () => latestTask(),
+    () => convert24Task(),
+    () => latestTask(),
+    () => convert24Task(),
+    () => latestTask(),
+  ]);
 }

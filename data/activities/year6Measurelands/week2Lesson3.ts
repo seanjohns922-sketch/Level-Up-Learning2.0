@@ -1,5 +1,6 @@
 import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-task";
 import { breakIntroTask, l3Solve, l3Total, l3Mistake } from "@/data/activities/year6Measurelands/week2Common";
+import { distinctQuizTasks } from "@/data/activities/year6Measurelands/quizUtils";
 
 // ── Measurelands · Level 6 · Week 2 · Lesson 3 — "Architect Challenges" ──────
 // Real spaces (playground, garden, sports complex…), all in m². Opens with the
@@ -30,5 +31,5 @@ export function resetY6MeasurelandsWeek2Lesson3TaskSessionState() {
 }
 
 export function buildY6MeasurelandsWeek2Lesson3QuizTasks(): PracticeTask[] {
-  return [l3Total(), l3Mistake(), l3Total(), l3Mistake(), l3Total()];
+  return distinctQuizTasks([() => l3Total(), () => l3Mistake(), () => l3Total(), () => l3Mistake(), () => l3Total()]);
 }

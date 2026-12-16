@@ -1,5 +1,6 @@
 import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-task";
 import { breakIntroTask, compositeSolveTask, compositeTotalTask, compositeMistakeTask } from "@/data/activities/year6Measurelands/week2Common";
+import { distinctQuizTasks } from "@/data/activities/year6Measurelands/quizUtils";
 
 // ── Measurelands · Level 6 · Week 2 · Lesson 2 — "Calculate Composite Area" ──
 // Find each rectangle, then add. Opens with the strategy card.
@@ -36,11 +37,11 @@ export function resetY6MeasurelandsWeek2Lesson2TaskSessionState() {
 }
 
 export function buildY6MeasurelandsWeek2Lesson2QuizTasks(): PracticeTask[] {
-  return [
-    compositeTotalTask("cells", "m²"),
-    compositeMistakeTask("cells", "m²"),
-    compositeTotalTask("cells", "m²"),
-    compositeMistakeTask("cells", "m²"),
-    compositeTotalTask("cells", "m²"),
-  ];
+  return distinctQuizTasks([
+    () => compositeTotalTask("cells", "m²"),
+    () => compositeMistakeTask("cells", "m²"),
+    () => compositeTotalTask("cells", "m²"),
+    () => compositeMistakeTask("cells", "m²"),
+    () => compositeTotalTask("cells", "m²"),
+  ]);
 }

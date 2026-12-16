@@ -1,5 +1,6 @@
 import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-task";
 import { introTask, lineFind, lineWhich, lineMistake } from "@/data/activities/year6Measurelands/week6Common";
+import { distinctQuizTasks } from "@/data/activities/year6Measurelands/quizUtils";
 
 // ── Measurelands · Level 6 · Week 6 · Lesson 1 — "Angles on a Straight Line" ──
 // (Enrichment; foundation for Year 7 AC9M7SP03.) Missing angles that total 180°.
@@ -33,5 +34,11 @@ export function resetY6MeasurelandsWeek6Lesson1TaskSessionState() {
 }
 
 export function buildY6MeasurelandsWeek6Lesson1QuizTasks(): PracticeTask[] {
-  return [lineFind(), lineWhich(), lineMistake(), lineFind(), lineWhich()];
+  return distinctQuizTasks([
+    () => lineFind(),
+    () => lineWhich(),
+    () => lineMistake(),
+    () => lineFind(),
+    () => lineWhich(),
+  ]);
 }

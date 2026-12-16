@@ -1,5 +1,6 @@
 import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-task";
 import { optimiseBest, optimiseWhyBad, strategyBest } from "@/data/activities/year6Measurelands/week7Common";
+import { distinctQuizTasks } from "@/data/activities/year6Measurelands/quizUtils";
 
 // ── Measurelands · Level 6 · Week 7 · Lesson 2 — "Optimise the Solution" ───────
 // Compare approaches; choose the most efficient. Justify.
@@ -31,5 +32,11 @@ export function resetY6MeasurelandsWeek7Lesson2TaskSessionState() {
 }
 
 export function buildY6MeasurelandsWeek7Lesson2QuizTasks(): PracticeTask[] {
-  return [optimiseBest(), optimiseWhyBad(), optimiseBest(), strategyBest(), optimiseWhyBad()];
+  return distinctQuizTasks([
+    () => optimiseBest(),
+    () => optimiseWhyBad(),
+    () => optimiseBest(),
+    () => strategyBest(),
+    () => optimiseWhyBad(),
+  ]);
 }

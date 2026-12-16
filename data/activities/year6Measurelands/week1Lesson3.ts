@@ -1,5 +1,6 @@
 import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-task";
 import { formulaIntroTask, l3Calc, l3Choose, l3Mistake } from "@/data/activities/year6Measurelands/week1Common";
+import { distinctQuizTasks } from "@/data/activities/year6Measurelands/quizUtils";
 
 // ── Measurelands · Level 6 · Week 1 · Lesson 3 — "Area Investigations" (AC9M6M02) ──
 // Apply the formula to real spaces (school hall, court, playground…), always in m².
@@ -32,5 +33,5 @@ export function resetY6MeasurelandsWeek1Lesson3TaskSessionState() {
 }
 
 export function buildY6MeasurelandsWeek1Lesson3QuizTasks(): PracticeTask[] {
-  return [l3Calc(), l3Choose(), l3Mistake(), l3Calc(), l3Choose()];
+  return distinctQuizTasks([() => l3Calc(), () => l3Choose(), () => l3Mistake(), () => l3Calc(), () => l3Choose()]);
 }

@@ -1,5 +1,6 @@
 import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-task";
 import { playgroundInvestigation, campInvestigation, towerInvestigation } from "@/data/activities/year6Measurelands/week7Common";
+import { distinctQuizTasks } from "@/data/activities/year6Measurelands/quizUtils";
 
 // ── Measurelands · Level 6 · Week 7 · Lesson 3 — "Master Engineer Challenge" ──
 // Bespoke multi-part investigations that combine strands, solved directly.
@@ -31,5 +32,11 @@ export function resetY6MeasurelandsWeek7Lesson3TaskSessionState() {
 }
 
 export function buildY6MeasurelandsWeek7Lesson3QuizTasks(): PracticeTask[] {
-  return [playgroundInvestigation(), campInvestigation(), towerInvestigation(), playgroundInvestigation(), campInvestigation()];
+  return distinctQuizTasks([
+    () => playgroundInvestigation(),
+    () => campInvestigation(),
+    () => towerInvestigation(),
+    () => playgroundInvestigation(),
+    () => campInvestigation(),
+  ]);
 }

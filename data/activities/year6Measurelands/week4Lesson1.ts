@@ -1,5 +1,6 @@
 import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-task";
 import { introTask, labSetTask, labReadTask, compareTask } from "@/data/activities/year6Measurelands/week4Common";
+import { distinctQuizTasks } from "@/data/activities/year6Measurelands/quizUtils";
 
 // ── Measurelands · Level 6 · Week 4 · Lesson 1 — "Length Lab" (AC9M6M01) ──────
 // Convert length by USING a tape measure marked in cm.
@@ -34,5 +35,11 @@ export function resetY6MeasurelandsWeek4Lesson1TaskSessionState() {
 
 // Weekly quiz — read + compare are determinate (set is a hands-on tool).
 export function buildY6MeasurelandsWeek4Lesson1QuizTasks(): PracticeTask[] {
-  return [labReadTask("length"), compareTask("length"), labReadTask("length"), compareTask("length"), labReadTask("length")];
+  return distinctQuizTasks([
+    () => labReadTask("length"),
+    () => compareTask("length"),
+    () => labReadTask("length"),
+    () => compareTask("length"),
+    () => labReadTask("length"),
+  ]);
 }

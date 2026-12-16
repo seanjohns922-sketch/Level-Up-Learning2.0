@@ -1,5 +1,6 @@
 import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-task";
 import { l3Read, l3Compare, l3Mistake } from "@/data/activities/year6Measurelands/week4Common";
+import { distinctQuizTasks } from "@/data/activities/year6Measurelands/quizUtils";
 
 // ── Measurelands · Level 6 · Week 4 · Lesson 3 — "Lab Challenges" (AC9M6M01) ──
 // Decimal representations + real problems across all three measures.
@@ -31,5 +32,5 @@ export function resetY6MeasurelandsWeek4Lesson3TaskSessionState() {
 }
 
 export function buildY6MeasurelandsWeek4Lesson3QuizTasks(): PracticeTask[] {
-  return [l3Read(), l3Compare(), l3Mistake(), l3Read(), l3Compare()];
+  return distinctQuizTasks([() => l3Read(), () => l3Compare(), () => l3Mistake(), () => l3Read(), () => l3Compare()]);
 }
