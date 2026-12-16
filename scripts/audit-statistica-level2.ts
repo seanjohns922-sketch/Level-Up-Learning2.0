@@ -33,6 +33,9 @@ function auditTask(lessonId: string, task: PracticeTask) {
       // Groups must not overlap: fruit and vegetables are food too.
       const labels = task.categories.map((c) => c.label.toLowerCase());
       check(!(labels.includes("food") && labels.some((label) => label === "fruit" || label === "vegetable")), `${lessonId}: sort groups overlap (${labels.join(", ")})`);
+      // An animal people also eat fits a food group as well as Animals.
+      const eaten = new Set(["fish", "chicken", "prawn", "lamb"]);
+      check(!(labels.some((label) => label.includes("food")) && task.items.some((item) => eaten.has(item.label.toLowerCase()))), `${lessonId}: an item fits both Animals and a food group`);
       break;
     }
     case "statisticaTally": {
