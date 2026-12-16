@@ -408,7 +408,7 @@ const year6Rows: ProgramRow[] = [
     activities: [
       makeActivity("multiple_choice", 1, { mode: "y6_interpret_spot" }),
       makeActivity("multiple_choice", 1, { mode: "y6_interpret_decide" }),
-      makeActivity("typed_response", 1, { mode: "y6_interpret_explain" }),
+      makeActivity("multiple_choice", 1, { mode: "y6_interpret_explain" }),
     ],
   },
   {
@@ -527,7 +527,7 @@ const year6Rows: ProgramRow[] = [
     curriculum: ["AC9M6N09"],
     activities: [
       makeActivity("multiple_choice", 1, { mode: "y6_interpret_spot", rotationRole: "fast_thinking" }),
-      makeActivity("typed_response", 1, { mode: "y6_interpret_explain", rotationRole: "reasoning" }),
+      makeActivity("multiple_choice", 1, { mode: "y6_interpret_explain", rotationRole: "reasoning" }),
       makeActivity("multiple_choice", 1, { mode: "y6_interpret_decide", rotationRole: "apply_create" }),
     ],
   },

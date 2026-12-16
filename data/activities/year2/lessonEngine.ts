@@ -22434,62 +22434,58 @@ function generateGenericQuestion(
   }
 
   if (explicitMode === "y6_interpret_explain") {
-    const templates: TypedResponseQuestion[] = [
+    // Reasons are chosen, not typed: every wrong reason is false for these cards.
+    const templates: MultipleChoiceQuestion[] = [
       {
-        kind: "typed_response",
+        kind: "multiple_choice",
         prompt: "Why same value?",
-        answer: "same unit price",
-        acceptedAnswers: ["same unit price", "same per item", "$6 per item", "same unit"],
-        helper: "Name what is the same.",
-        placeholder: "Type a short explanation",
+        options: ["Both cost the same total", "Both cost $6 per bar", "Both have the same number of bars"],
+        answer: "Both cost $6 per bar",
+        helper: "Find the price of one bar in each pack.",
         visual: bestBuyVisual("Explain Clearly", [
           { label: "First", productName: "Protein Bars A", price: 54, quantityLabel: "9 bars", unitRateLabel: "Per bar" },
           { label: "Second", productName: "Protein Bars B", price: 72, quantityLabel: "12 bars", unitRateLabel: "Per bar" },
         ]),
       },
       {
-        kind: "typed_response",
+        kind: "multiple_choice",
         prompt: "Why is First better?",
-        answer: "costs less per item",
-        acceptedAnswers: ["costs less per item", "$8 per item", "lower per item", "per item is lower"],
-        helper: "Use the matching unit in your answer.",
-        placeholder: "Type a short explanation",
+        options: ["First costs $8 per pack, Second costs $9", "First has more packs", "First costs $9 per pack, Second costs $8"],
+        answer: "First costs $8 per pack, Second costs $9",
+        helper: "Use the matching unit: the price of one pack.",
         visual: bestBuyVisual("Explain Clearly", [
           { label: "First", productName: "Snack Pack A", price: 64, quantityLabel: "8 packs", unitRateLabel: "Per pack" },
           { label: "Second", productName: "Snack Pack B", price: 81, quantityLabel: "9 packs", unitRateLabel: "Per pack" },
         ]),
       },
       {
-        kind: "typed_response",
+        kind: "multiple_choice",
         prompt: "Why is Second better?",
-        answer: "costs less per 100g",
-        acceptedAnswers: ["costs less per 100g", "costs less per 100 g", "per 100g is lower", "$8.20 per 100g"],
-        helper: "Say which matching unit is lower.",
-        placeholder: "Type a short explanation",
+        options: ["It has the lower total price", "It costs more per 100 g", "It costs less per 100 g"],
+        answer: "It costs less per 100 g",
+        helper: "Compare the price of 100 g in each bag.",
         visual: bestBuyVisual("Explain Clearly", [
           { label: "First", productName: "Granola A", price: 45, quantityLabel: "500 g", unitRateLabel: "Per 100 g", chunkCount: 5, chunkLabel: "100 g" },
           { label: "Second", productName: "Granola B", price: 82, quantityLabel: "1 kg", unitRateLabel: "Per 100 g", chunkCount: 10, chunkLabel: "100 g" },
         ]),
       },
       {
-        kind: "typed_response",
-        prompt: "Why is this fair?",
-        answer: "same unit",
-        acceptedAnswers: ["same unit", "per litre", "compare per litre", "fair comparison"],
-        helper: "Keep it short.",
-        placeholder: "Type a short explanation",
+        kind: "multiple_choice",
+        prompt: "Why compare the price per litre?",
+        options: ["It puts both sauces on the same unit", "It makes the bigger bottle win", "Both bottles hold the same amount"],
+        answer: "It puts both sauces on the same unit",
+        helper: "A fair comparison uses one matching unit.",
         visual: bestBuyVisual("Explain Clearly", [
           { label: "First", productName: "Pasta Sauce A", price: 52, quantityLabel: "4 L", unitRateLabel: "Per L" },
           { label: "Second", productName: "Pasta Sauce B", price: 75, quantityLabel: "6 L", unitRateLabel: "Per L" },
         ]),
       },
       {
-        kind: "typed_response",
+        kind: "multiple_choice",
         prompt: "Why is Second better?",
-        answer: "costs less per battery",
-        acceptedAnswers: ["costs less per battery", "$9 per battery", "lower per battery", "per battery is lower"],
-        helper: "Name the unit price difference.",
-        placeholder: "Type a short explanation",
+        options: ["It costs $11 per battery", "It costs $9 per battery, not $11", "It has the lower total price"],
+        answer: "It costs $9 per battery, not $11",
+        helper: "Find the price of one battery in each pack.",
         visual: bestBuyVisual("Explain Clearly", [
           { label: "First", productName: "Battery Pack A", price: 88, quantityLabel: "8 batteries", unitRateLabel: "Per battery" },
           { label: "Second", productName: "Battery Pack B", price: 117, quantityLabel: "13 batteries", unitRateLabel: "Per battery" },

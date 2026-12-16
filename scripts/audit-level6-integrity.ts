@@ -18,7 +18,8 @@ import { PATTERN_PEAKS_LEVEL6_PROGRAM } from "@/data/programs/patternPeaks";
 // price or bigger saving ("$99 with 15% off" against "$88 with 5% off"; 20% then 20% off called
 // worse than 35% off), "Which equals 6.7?" with two right answers, a labelled number line beside "Which is furthest right?", Week 9 Lesson 1 questions
 // about MAB blocks ("1 hundred, 6 tens, 2 ones" = 67162), a quiz asking what went wrong with the
-// correct sum 4.56 + 2.3 = 6.86, a tank "4/3 full" and "Type the integer" for 8.495; Starpath and Statistica lessons whose
+// correct sum 4.56 + 2.3 = 6.86, a tank "4/3 full" and "Type the integer" for 8.495, "Why is Second better?" typed
+// and marked against four fixed phrases; Starpath and Statistica lessons whose
 // fourth question replayed the second, and a Starpath Week 3 quiz that asked one question twice;
 // Statistica weekly quizzes with the same choices and answer fifteen times, or a Week 1 question
 // again in Week 3; Chance Hollow quizzes
@@ -54,6 +55,11 @@ for (const week of YEAR6_PROGRAM) for (const lesson of week.lessons) {
       if (markers?.type === "fraction_number_line" && q.options?.length && /greatest|greater|larger|furthest|closest|smallest/i.test(q.prompt)) {
         const labelled = new Set(markers.markers?.map((marker) => marker.label));
         assert(!q.options.every((option) => labelled.has(option)), `${where}: the number line labels every choice, so it shows the answer`);
+      }
+      if (/^Why\b/.test(q.prompt)) {
+        assert.equal((q as { kind?: string }).kind, "multiple_choice", `${where}: a reason is typed, so a right reason in other words is marked wrong`);
+        assert.equal(new Set(q.options).size, q.options?.length, `${where}: a reason is offered twice`);
+        assert.equal(q.options?.filter((option) => option === q.answer).length, 1, `${where}: the keyed reason is not one of the choices`);
       }
       const fractions = (q as { fractions?: string[] }).fractions ?? [];
       assert.equal(new Set(fractions.map((fraction) => evaluate(fraction))).size, fractions.length, `${where}: equal fractions ${fractions.join(", ")} make two right orders`);
