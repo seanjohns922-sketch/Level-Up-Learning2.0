@@ -49,6 +49,10 @@ for (const week of YEAR3_PROGRAM) {
         assert((question.prompt.match(/\?/g) ?? []).length <= 1, `${lesson.id} generated more than one question in a prompt.`);
         assert(question.prompt.trim().split(/\s+/).length <= 32, `${lesson.id} generated an overly long prompt.`);
         assert(!/about -/.test(question.prompt), `${lesson.id} generated a negative estimate.`);
+        if (question.kind === "subtraction_strategy" && question.strategySteps?.some((step) => step.includes("->"))) {
+          // Strategy steps model the jumps but leave the last one for the child.
+          assert(question.strategySteps.at(-1)!.includes("?"), `${lesson.id} strategy steps give away the answer: ${question.strategySteps.join(" | ")}`);
+        }
         if ("answer" in question && /^-?[\d,.]+$/.test(String(question.answer))) {
           assert(!/\bor\b[^?.]*\?$/.test(question.prompt), `${lesson.id} asks an either-or question but marks a number: "${question.prompt}"`);
         }

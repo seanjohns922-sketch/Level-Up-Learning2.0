@@ -5799,7 +5799,7 @@ function buildYear3Week4SubtractionQuestion(
       const bridgeToTen = Math.ceil(remove / 10) * 10;
       const steps =
         bridgeToTen < total
-          ? [`${remove} -> ${bridgeToTen} (+${bridgeToTen - remove})`, `${bridgeToTen} -> ${total} (+${total - bridgeToTen})`]
+          ? [`${remove} -> ${bridgeToTen} (+${bridgeToTen - remove})`, `${bridgeToTen} -> ${total} (+?)`]
           : [`${remove} -> ${total} (+?)`];
       return {
         kind: "subtraction_strategy",
