@@ -309,10 +309,10 @@ export function sameDataDisplayTask(round: number, target: number): PracticeTask
   const top = [...categories].sort((a, b) => b.count - a.count)[0]!;
   return {
     kind: "statisticaGraph", mode: "read", target, display: "columns", categories,
-    prompt: "A picture graph and this column graph show the SAME data. Which had the MOST?",
+    prompt: "The same data could be a picture graph or a column graph. Read this column graph: which had the MOST?",
     speakText: `${survey.question} Different displays can show the same data — read the column graph to find the most.`,
     options: order(categories.map((c) => ({ id: c.id, label: c.label })), round), correctOptionIds: [top.id],
-    feedback: { correct: `Yes — ${top.label}. Both displays give the same answer.`, wrong: "Find the tallest bar." },
+    feedback: { correct: `Yes — ${top.label}. A picture graph of this data gives the same answer.`, wrong: "Find the tallest bar." },
   };
 }
 

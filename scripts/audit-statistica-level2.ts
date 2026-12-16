@@ -48,6 +48,8 @@ function auditTask(lessonId: string, task: PracticeTask) {
     }
     case "statisticaGraph": {
       check(task.categories.length >= 2 && task.categories.every((c) => inRange(c.count)), `${lessonId}: graph counts must be 1..12`);
+      // Only one display is drawn, so the prompt must not point at another one.
+      check(!/(picture|column) graph and this/i.test(task.prompt), `${lessonId}: prompt points at a display that is not shown`);
       if (task.mode !== "build") {
         const ids = new Set(task.options?.map((o) => o.id));
         check(task.correctOptionIds?.length === 1 && ids.has(task.correctOptionIds[0]!), `${lessonId}: graph ${task.mode} needs one valid answer`);
