@@ -494,11 +494,18 @@ function year3Question(week: number, lessonNumber: number, role: RotationRole): 
 
   if (week === 7) {
     if (lessonNumber === 1) {
-      const base = rand(3, 9);
-      const visual = sequenceVisual("Related addition facts", [base, base + 10, base + 20, base + 30, "?"], ["+10", "+10", "+10", null]);
+      // Adding 10 keeps the ones, adding 1 (inside one decade) keeps the tens, adding 11 changes both,
+      // so "The ones digit" is not always the answer.
+      const pattern = [
+        { step: 10, base: rand(3, 9), same: "The ones digit", helper: "The ones stay the same while the tens increase." },
+        { step: 1, base: rand(2, 5) * 10 + rand(1, 4), same: "The tens digit", helper: "The tens stay the same while the ones increase." },
+        { step: 11, base: rand(11, 14), same: "Every digit changes", helper: "Both the tens and the ones increase each time." },
+      ][rand(0, 2)]!;
+      const { step, base } = pattern;
+      const visual = sequenceVisual("Related addition facts", [base, base + step, base + 2 * step, base + 3 * step, "?"], [`+${step}`, `+${step}`, `+${step}`, null]);
       return role === "apply_create"
-        ? typed("Type the next related value.", base + 40, "The ones stay the same while the tens increase.", visual)
-        : mcq("What stays the same in this fact pattern?", "The ones digit", ["The tens digit", "Every digit changes"], "Compare place values in each term.", visual);
+        ? typed("Type the next related value.", base + 4 * step, pattern.helper, visual)
+        : mcq("What stays the same in this fact pattern?", pattern.same, ["The ones digit", "The tens digit", "Every digit changes"].filter((option) => option !== pattern.same), "Compare place values in each term.", visual);
     }
 
     if (lessonNumber === 2) {

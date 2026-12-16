@@ -166,6 +166,23 @@ for (const currentLesson of PATTERN_PEAKS_PROGRAMS["Year 3"][2]!.lessons) {
   }
 }
 
+// Week 7 Lesson 1: "What stays the same?" must be true of the pattern shown, and the answer must vary.
+const levelThreeFactPatterns = PATTERN_PEAKS_PROGRAMS["Year 3"][6]!.lessons[0]!;
+const samePlaceAnswers = new Set<string>();
+for (const activity of levelThreeFactPatterns.activities ?? []) {
+  for (let sample = 0; sample < 100; sample += 1) {
+    const question = generatePatternPeaksQuestion(3, levelThreeFactPatterns, activity);
+    if (question.kind !== "multiple_choice" || !("visual" in question) || question.visual?.type !== "pattern_sequence_strip") continue;
+    const terms = question.visual.terms.slice(0, 4).map(Number);
+    const onesSame = new Set(terms.map((term) => term % 10)).size === 1;
+    const tensSame = new Set(terms.map((term) => Math.floor(term / 10) % 10)).size === 1;
+    const expected = onesSame ? "The ones digit" : tensSame ? "The tens digit" : "Every digit changes";
+    assert.equal(question.answer, expected, `Week 7 Lesson 1 marks "${question.answer}" for ${terms.join(", ")}.`);
+    samePlaceAnswers.add(String(question.answer));
+  }
+}
+assert(samePlaceAnswers.size >= 2, "Week 7 Lesson 1 always has the same answer to \"What stays the same?\".");
+
 const levelThreeInverseLesson = PATTERN_PEAKS_PROGRAMS["Year 3"][3]!.lessons[0]!;
 for (const activity of levelThreeInverseLesson.activities ?? []) {
   for (let sample = 0; sample < 50; sample += 1) {
