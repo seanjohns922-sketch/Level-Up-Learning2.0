@@ -422,7 +422,7 @@ const year6Rows: ProgramRow[] = [
     activities: [
       makeActivity("multiple_choice", 1, { mode: "y6_fraction_order_fluency", rotationRole: "fast_thinking" }),
       makeActivity("multiple_choice", 1, { mode: "y6_decimal_flexibility", rotationRole: "reasoning" }),
-      makeActivity("multiple_choice", 1, { mode: "y6_fraction_order_reasoning", rotationRole: "apply_create" }),
+      makeActivity("number_order", 1, { mode: "y6_fraction_order_reasoning", rotationRole: "apply_create" }),
     ],
   },
   {

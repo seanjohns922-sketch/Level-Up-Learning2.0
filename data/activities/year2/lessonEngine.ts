@@ -12286,7 +12286,7 @@ function generateGenericQuestion(
       },
       {
         kind: "typed_response",
-        prompt: "A student completes 40% of a 50-question test. Then completes 20% more. How many questions have they completed in total?",
+        prompt: "A student completes 40% of a 50-question test, then another 20% of the full test. How many questions have they completed in total?",
         answer: "30",
         helper: "Find each percentage of the full test, then combine them.",
         placeholder: "Type the answer",
@@ -13261,10 +13261,10 @@ function generateGenericQuestion(
       {
         prompt: "Which is equal to 0.7?",
         answer: "7/10",
-        options: ["7/10", "7/100", "70/1000", "1/7"],
+        options: ["7/10", "7/100", "7/1000", "1/7"],
       },
       {
-        prompt: "Which is the better way to think about 3.99?",
+        prompt: "Which uses a nearby whole number to think about 3.99?",
         answer: "4.00 - 0.01",
         options: ["4.00 - 0.01", "3 + 0.09", "3 + 0.9 + 0.09", "39/10"],
       },
@@ -16092,7 +16092,7 @@ function generateGenericQuestion(
         answer: "Not enough place-value shift",
         options: ["Not enough place-value shift", "Calculation correct", "Number should get bigger"],
       },
-      { prompt: "Which equals 6.7?", answer: "670 ÷ 100", options: ["670 ÷ 100", "67 ÷ 10", "6700 ÷ 100"] },
+      { prompt: "Which equals 6.7?", answer: "670 ÷ 100", options: ["670 ÷ 100", "67 ÷ 100", "6700 ÷ 100"] },
       { prompt: "Which is correct? 109 ÷ 100 =", answer: "1.09", options: ["10.9", "1.09", "0.109"] },
       {
         prompt: "What is true when dividing a decimal by 10?",
@@ -21222,8 +21222,8 @@ function generateGenericQuestion(
       {
         kind: "multiple_choice",
         prompt: "Which is the better deal?",
-        options: ["$140 with 15% off", "$110 with 8% off", "They are equal"],
-        answer: "$140 with 15% off",
+        options: ["$140 with 30% off", "$110 with 5% off", "They are equal"],
+        answer: "$140 with 30% off",
         helper: "A higher original price can still lead to a better saving.",
       },
       {
@@ -21250,8 +21250,8 @@ function generateGenericQuestion(
       {
         kind: "multiple_choice",
         prompt: "Which is the better deal?",
-        options: ["$75 with 20% off", "$90 with 30% off", "They are equal"],
-        answer: "$90 with 30% off",
+        options: ["$75 with 20% off", "$90 with 40% off", "They are equal"],
+        answer: "$90 with 40% off",
         helper: "Work out the final price of each option.",
       },
       {
@@ -21278,22 +21278,22 @@ function generateGenericQuestion(
       {
         kind: "multiple_choice",
         prompt: "Which final price is cheaper?",
-        options: ["$99 with 15% off", "$88 with 5% off", "They cost the same"],
-        answer: "$99 with 15% off",
+        options: ["$99 with 20% off", "$88 with 5% off", "They cost the same"],
+        answer: "$99 with 20% off",
         helper: "Check the actual amount taken off each price.",
       },
       {
         kind: "multiple_choice",
         prompt: "Which is the better deal?",
-        options: ["$160 with 25% off", "$120 with 5% off", "They are equal"],
-        answer: "$160 with 25% off",
+        options: ["$160 with 35% off", "$120 with 5% off", "They are equal"],
+        answer: "$160 with 35% off",
         helper: "Compare the final prices properly.",
       },
       {
         kind: "multiple_choice",
         prompt: "Which saves more money?",
-        options: ["18% off $200", "30% off $110", "They save the same"],
-        answer: "30% off $110",
+        options: ["18% off $200", "30% off $130", "They save the same"],
+        answer: "30% off $130",
         helper: "Turn each deal into a dollar saving first.",
       },
       {
@@ -21414,7 +21414,7 @@ function generateGenericQuestion(
       },
       {
         kind: "typed_response",
-        prompt: "For a $200 item, which is better: 35% off or 20% off then 20% off? Type the better offer.",
+        prompt: "For a $200 item, which is better: 35% off or 20% off then 10% off? Type the better offer.",
         answer: "35% off",
         helper: "Compare both final prices, not just the advertised percentages.",
         placeholder: "Type the answer",
@@ -21450,7 +21450,7 @@ function generateGenericQuestion(
       },
       {
         kind: "typed_response",
-        prompt: "For a $180 item, which is better: 25% off or 10% off then 20% off? Type the better offer.",
+        prompt: "For a $180 item, which is better: 25% off or 10% off then 10% off? Type the better offer.",
         answer: "25% off",
         helper: "Compare the final prices after both offers.",
         placeholder: "Type the answer",
@@ -21489,8 +21489,8 @@ function generateGenericQuestion(
       {
         kind: "multiple_choice",
         prompt: "Which final price is cheaper?",
-        options: ["$80 with 10% off", "$90 with 20% off", "They cost the same"],
-        answer: "$90 with 20% off",
+        options: ["$80 with 10% off", "$90 with 25% off", "They cost the same"],
+        answer: "$90 with 25% off",
         helper: "Find the final price of each option.",
       },
       {
@@ -21510,8 +21510,8 @@ function generateGenericQuestion(
       {
         kind: "multiple_choice",
         prompt: "Which deal gives the cheaper final price?",
-        options: ["$140 with 15% off", "$125 with 5% off", "They cost the same"],
-        answer: "$140 with 15% off",
+        options: ["$140 with 20% off", "$125 with 5% off", "They cost the same"],
+        answer: "$140 with 20% off",
         helper: "Compare final prices, not the sticker prices.",
       },
       {
@@ -21559,7 +21559,7 @@ function generateGenericQuestion(
       },
       {
         kind: "multiple_choice",
-        prompt: "You have $200. Which option should you choose?",
+        prompt: "You have $200. Which option leaves you more money?",
         options: ["A: $240 with 20% off", "B: $180 with 5% off", "They are the same"],
         answer: "B: $180 with 5% off",
         helper: "Compare the final prices, then check the budget.",
@@ -21581,8 +21581,8 @@ function generateGenericQuestion(
       {
         kind: "multiple_choice",
         prompt: "Which final price is cheaper?",
-        options: ["$200 with 12% off", "$180 with 2% off", "They cost the same"],
-        answer: "$180 with 2% off",
+        options: ["$200 with 12% off", "$180 with 5% off", "They cost the same"],
+        answer: "$180 with 5% off",
         helper: "A lower starting price can still stay lower after a smaller discount.",
       },
       {
@@ -22240,7 +22240,7 @@ function generateGenericQuestion(
       {
         kind: "multiple_choice",
         prompt: "A student compares only the total prices and ignores the amounts. What have they missed?",
-        options: ["The unit rate", "The packaging color", "The number of decimals"],
+        options: ["The unit rate", "The packaging colour", "The number of decimals"],
         answer: "The unit rate",
         helper: "A good decision compares value using the same unit.",
       },
