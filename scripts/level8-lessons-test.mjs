@@ -9,6 +9,7 @@ import {
   level8Quiz,
 } from "../data/activities/level8/questions.ts";
 import { LEVEL8_WEEK_COUNTS } from "../lib/level8-config.ts";
+import { LEVEL8_TEACHING } from "../data/activities/level8/teaching/index.ts";
 import { joinWorking, markRoundedResults } from "../data/activities/level8/shared.ts";
 import { stripAnswerUnit } from "../lib/level7-answer.ts";
 import {
@@ -294,3 +295,10 @@ console.log("PASS: rounded results use ≈; quizzes never repeat a prompt; dolla
   assert.deepEqual(fixed.map(([stem]) => stem), [], "a named-option question always has the same answer");
 }
 console.log("PASS: named-option answers vary between seeds.");
+// Skill guides name congruence tests the way the practice choices do (SSS, SAS, AAS, RHS), so a
+// guide answer never names a test that students cannot then choose.
+for (const guide of LEVEL8_TEACHING.space.flat()) {
+  const text = [guide.example?.answer ?? "", ...guide.steps].join(" ");
+  assert(!/^ASA|\b(?:by|giving) ASA\b/.test(text), `space guide names ASA as the test: ${guide.example?.prompt ?? guide.idea}`);
+}
+console.log("PASS: Space guides use the congruence test names offered in practice.");
