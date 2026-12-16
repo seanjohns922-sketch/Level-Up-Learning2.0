@@ -186,11 +186,11 @@ Files: ~/Downloads/RELIQ App Store screenshots (captioned, 16 Dec)/ (raw shots i
 5. Sam's town with smart streets: "Build your own town" · Everything you earn by learning goes into your world
 6. Mini Golf: "Play what you unlock" · Mini golf, a water park, a roller coaster and more
 7. Hub with daily quests: "Daily quests reward learning" · Finish lessons to earn XP, gems and streaks
-8. Gem Vault: "Earn gems for real effort" · Over 50 gems to discover
+8. Battle Arena mid-battle vs Demo Mia (Sean's image, RELIQ-insta-shots/slide9-battle-in-progress-full): "Battle your friends" · Quick maths battles, with every player at their own level
 9. Number Nexus card vault (Numbot cards, 4 of 7): "Collect every RELIQ" · A card for every level you master, in every realm
 10. Parent dashboard: "Parents see the progress" · A clear weekly picture for every child
 
-Not yet shown (need two live players, or a real teacher sign-in): a friend battle, the teacher dashboard.
+Not yet shown: the teacher dashboard (needs a real teacher screen with student names hidden). Gems moved out for the battle.
 Literacy: not in the screenshots or text until it ships (Apple checks against the app at submission);
 switch to the "with literacy" wording above in the update that ships it.
 
