@@ -25,7 +25,8 @@ import { buildYear5NumberNexusWeeklyQuiz } from "@/data/quizzes/year5NumberNexus
 // a 2 × 2 area where "Professor Gauge added 2 + 2 = 4. That's not right." was right;
 // Number weekly quizzes where Week 10 repeated Week 9 word for word, "Which value lies halfway
 // between 0 and 1?" five times, and lessons whose five answers never changed (6, Yes, 5, 30);
-// "Which is holds more?" in the Week 2 capacity comparisons;
+// "Which is holds more?" in the Week 2 capacity comparisons; a Week 1 intro whose two "Choose"
+// steps shared a key, and "measured the pool's water in litres" tagged as a length;
 // Measurelands weekly quizzes that asked the same question twice within a lesson;
 // Starpath transformations of a square (a flip or turn of a square looks like a slide),
 // so "which transformation?" and "is it a slide?" had two right answers; prompts that
@@ -117,6 +118,12 @@ for (let run = 0; run < 60; run += 1) {
       for (let i = 0; i < 9; i += 1) {
         const task = resolveY5MeasurelandsLessonTask(`y5-measurement-w${week}-l${lesson}`, "medium");
         assert(!/\bis holds\b/.test(JSON.stringify(task)), `Measurement Week ${week} Lesson ${lesson} says "is holds"`);
+        const { ladder, scene, attribute, prompt } = task as PracticeTask & { ladder?: Array<{ unit: string }>; scene?: string; attribute?: string; prompt?: string };
+        if (ladder) assert.equal(new Set(ladder.map((step) => step.unit)).size, ladder.length, `Measurement Week ${week} Lesson ${lesson} intro repeats a ladder step`);
+        if (scene === "justify") {
+          const expected = /litre/i.test(prompt ?? "") ? "capacity" : /gram/i.test(prompt ?? "") ? "mass" : "length";
+          assert.equal(attribute, expected, `Measurement Week ${week} Lesson ${lesson} tags "${prompt}" as ${attribute}`);
+        }
       }
     }
   }

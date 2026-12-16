@@ -1,5 +1,5 @@
 import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-task";
-import { OBJECTS, choose, shuffle, type MetricObject } from "@/data/activities/year5Measurelands/week1Common";
+import { OBJECTS, choose, shuffle, type Attr, type MetricObject } from "@/data/activities/year5Measurelands/week1Common";
 import { withoutRepeats } from "@/data/activities/year2Measurelands/quizUtils";
 
 // ── Measurelands · Level 5 · Week 1 · Lesson 3 — "Metric Decisions" (AC9M5M01) ──
@@ -37,7 +37,7 @@ function buildIntroTask(): MetricTask {
       "Professor Gauge says: engineers and scientists don't just measure — they decide the smartest way to measure. First choose the right tool, then the right unit, and be ready to explain why.",
     badgeLabel: "Meazurex Mission",
     ladder: [
-      { unit: "Choose", example: "the tool", emoji: "🧰" },
+      { unit: "Pick", example: "the tool", emoji: "🧰" },
       { unit: "Choose", example: "the unit", emoji: "📐" },
       { unit: "Explain", example: "your thinking", emoji: "💬" },
     ],
@@ -94,33 +94,33 @@ function buildScientistTask(): MetricTask {
 }
 
 // Activity C — Justify the choice.
-const JUSTIFY: Array<{ label: string; emoji: string; prompt: string; reasons: string[]; correct: string }> = [
+const JUSTIFY: Array<{ label: string; emoji: string; attribute: Attr; prompt: string; reasons: string[]; correct: string }> = [
   {
-    label: "school oval", emoji: "🏟️",
+    label: "school oval", emoji: "🏟️", attribute: "length",
     prompt: "You measured the oval in metres. Why is that the best unit?",
     reasons: ["It matches the size — not too big or too small", "Because metres are always best", "So the number has no decimals"],
     correct: "It matches the size — not too big or too small",
   },
   {
-    label: "ring", emoji: "💍",
+    label: "ring", emoji: "💍", attribute: "length",
     prompt: "You measured the ring in millimetres. Why is that the best unit?",
-    reasons: ["A small unit gives an accurate measurement", "Small units are always better", "Millimetres are easier to say"],
+    reasons: ["A small unit gives an accurate measurement", "Small units are always better", "Millimetres always give whole numbers"],
     correct: "A small unit gives an accurate measurement",
   },
   {
-    label: "swimming pool", emoji: "🏊",
+    label: "swimming pool", emoji: "🏊", attribute: "capacity",
     prompt: "You measured the pool's water in litres. Why is that the best unit?",
-    reasons: ["Litres suit a large amount of water", "Litres are the biggest unit", "Millilitres are too hard to spell"],
+    reasons: ["Litres suit a large amount of water", "Litres are the biggest unit", "Litres are used for every liquid"],
     correct: "Litres suit a large amount of water",
   },
   {
-    label: "hiking trail", emoji: "🥾",
+    label: "hiking trail", emoji: "🥾", attribute: "length",
     prompt: "You measured the trail in kilometres. Why is that the best unit?",
-    reasons: ["Kilometres suit a long distance", "Kilometres are the newest unit", "Metres would give a smaller number"],
+    reasons: ["Kilometres suit a long distance", "Kilometres give the most exact measurement", "Metres would give a smaller number"],
     correct: "Kilometres suit a long distance",
   },
   {
-    label: "strawberry", emoji: "🍓",
+    label: "strawberry", emoji: "🍓", attribute: "mass",
     prompt: "You measured the strawberry in grams. Why is that the best unit?",
     reasons: ["Grams suit a light object", "Grams are always best for food", "Kilograms have too many zeros"],
     correct: "Grams suit a light object",
@@ -132,7 +132,7 @@ function buildJustifyTask(): MetricTask {
   return {
     kind: "metricUnit",
     scene: "justify",
-    attribute: "length",
+    attribute: j.attribute,
     prompt: j.prompt,
     speakText: j.prompt,
     badgeLabel: "Explain Your Choice",
