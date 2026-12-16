@@ -19,6 +19,7 @@ export default function StatisticaCollectCard({ task, onCorrect, onWrong }: { ta
   // A stable scattered order so the field doesn't reshuffle on each tap.
   const order = useMemo(() => task.items.map((it) => it.id), [task.items]);
   const itemsById = useMemo(() => new Map(task.items.map((it) => [it.id, it])), [task.items]);
+  const colourByCategory = useMemo(() => new Map(task.categories.map((cat) => [cat.id, cat.color])), [task.categories]);
 
   const counts = task.categories.map((cat) => task.items.filter((it) => it.category === cat.id && collected.has(it.id)).length);
   const total = task.items.length;
@@ -63,7 +64,7 @@ export default function StatisticaCollectCard({ task, onCorrect, onWrong }: { ta
             return (
               <div key={id} className="relative">
                 <button type="button" onClick={() => tap(id)} className="flex min-h-20 min-w-20 flex-col items-center justify-center gap-0.5 rounded-lg border-2 border-[#b9caaa] bg-[#fffaf0] px-3 py-1.5 text-xs font-black text-[#244531] shadow-sm transition hover:-translate-y-0.5 hover:border-[#7c9283] active:scale-90">
-                  <DataIcon name={it.label} color="#496253" size={26} />
+                  <DataIcon name={it.label} color={colourByCategory.get(it.category) ?? "#496253"} size={26} />
                   {it.label}
                 </button>
                 <OptionReadAloudButton text={it.label} className="absolute right-1 top-1" />
