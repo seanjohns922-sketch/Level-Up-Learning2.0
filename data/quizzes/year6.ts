@@ -2818,8 +2818,16 @@ const year6NumberOnlyQuizWeeks: Record<number, Year6WeeklyQuizWeek> = {
   },
 };
 
+// Without a placeholder the quiz screen says "Type the integer", even for answers like 8.495 or 28.5.
+function answerPlaceholder(question: Year6WeeklyQuizQuestion): string | undefined {
+  if (question.answerType !== "numeric" || question.placeholder || question.inputType || question.correctAnswer.includes("/")) return question.placeholder;
+  if (question.correctAnswer.includes(".")) return "Type the decimal";
+  return question.correctAnswer.startsWith("-") ? "Type the integer" : "Type the number";
+}
+
 export function getYear6WeeklyQuiz(weekNumber: number): Year6WeeklyQuizWeek | null {
   const quiz = year6NumberOnlyQuizWeeks[weekNumber] ?? year6WeeklyQuizWeeks[weekNumber] ?? null;
-  if (quiz) validateYear6WeeklyQuizWeek(quiz);
-  return quiz;
+  if (!quiz) return null;
+  validateYear6WeeklyQuizWeek(quiz);
+  return { ...quiz, questions: quiz.questions.map((question) => ({ ...question, placeholder: answerPlaceholder(question) })) };
 }
