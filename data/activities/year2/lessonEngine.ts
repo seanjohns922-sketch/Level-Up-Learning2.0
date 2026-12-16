@@ -5897,6 +5897,30 @@ function uniqueNumberOptions(answer: number, spread = 12) {
   return shuffle(Array.from(values)).map(String);
 }
 
+// "Which number belongs between A and B?" must have exactly one option strictly
+// inside the interval, so the bounds sit one step either side of the answer and
+// every distractor lies outside them.
+function wholeNumberBetweenQuestion(
+  value: number,
+  min: number,
+  max: number,
+  step: number
+): MultipleChoiceQuestion {
+  const answerValue = Math.min(Math.max(value, min + step), Math.max(min + step, max - step));
+  const lower = answerValue - step;
+  const upper = answerValue + step;
+  const beyond = [lower - 2 * step, lower - step, upper + step, upper + 2 * step].filter(
+    (candidate) => candidate >= 0 && candidate <= max
+  );
+  const distractors = [...shuffle(beyond), lower, upper].slice(0, 3);
+  return {
+    kind: "multiple_choice",
+    prompt: `Which number belongs between ${formatMathNumber(lower)} and ${formatMathNumber(upper)}?`,
+    options: shuffle([answerValue, ...distractors]).map(String),
+    answer: String(answerValue),
+  };
+}
+
 function digitForPlace(value: number, place: PlaceValueName) {
   if (place === "hundred_thousands") return Math.floor(value / 100000) % 10;
   if (place === "ten_thousands") return Math.floor(value / 10000) % 10;
@@ -26143,29 +26167,24 @@ function generateGenericQuestion(
           };
     }
 
+    if (asMultipleChoice && step >= 1) {
+      return wholeNumberBetweenQuestion(value, min, max, step);
+    }
     const answer = String(value);
     return asMultipleChoice
       ? {
           kind: "multiple_choice",
-          prompt:
-            step < 1
-              ? `Which decimal belongs between ${formatMathNumber(
-                  Math.max(min, value - step)
-                )} and ${formatMathNumber(Math.min(max, value + step))}?`
-              : `Which number belongs between ${formatMathNumber(
-                  Math.max(min, value - step)
-                )} and ${formatMathNumber(Math.min(max, value + step))}?`,
-          options:
-            step < 1
-              ? shuffle([
-                  formatMathNumber(value),
-                  formatMathNumber(Math.max(min, Number((value - step).toFixed(decimalPlacesForStep(step))))),
-                  formatMathNumber(Math.min(max, Number((value + step).toFixed(decimalPlacesForStep(step))))),
-                  formatMathNumber(
-                    Math.min(max, Number((value + step * 2).toFixed(decimalPlacesForStep(step))))
-                  ),
-                ])
-              : uniqueNumberOptions(value, step),
+          prompt: `Which decimal belongs between ${formatMathNumber(
+            Math.max(min, value - step)
+          )} and ${formatMathNumber(Math.min(max, value + step))}?`,
+          options: shuffle([
+            formatMathNumber(value),
+            formatMathNumber(Math.max(min, Number((value - step).toFixed(decimalPlacesForStep(step))))),
+            formatMathNumber(Math.min(max, Number((value + step).toFixed(decimalPlacesForStep(step))))),
+            formatMathNumber(
+              Math.min(max, Number((value + step * 2).toFixed(decimalPlacesForStep(step))))
+            ),
+          ]),
           answer,
         }
       : {

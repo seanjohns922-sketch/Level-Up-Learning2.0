@@ -33,117 +33,6 @@ function categories(variant: number, step = 1) {
   }));
 }
 
-function yearOneOrTwoTask(level: 1 | 2, week: number, lesson: number, variant: number): PracticeTask {
-  const context = CONTEXTS[variant];
-  const rows = categories(variant);
-  const largest = [...rows].sort((a, b) => b.count - a.count)[0]!;
-  const smallest = [...rows].sort((a, b) => a.count - b.count)[0]!;
-  const title = STATISTICA_PROGRAMS[level][week - 1]!.lessons[lesson - 1]!.title;
-  // Children see this, so it names the data, not the lesson or the form number.
-  // Level 2 numbers its surveys after Level 1's, so no two quiz questions are the same.
-  const stem = `Survey ${(level - 1) * 3 * CONTEXTS.length + (lesson - 1) * CONTEXTS.length + variant + 1}: ${context}.`;
-  void title;
-
-  if (week === 1) {
-    const validQuestion = variant % 2 === 0
-      ? `Which ${context} choice should we record?`
-      : `Which question would collect useful ${context} data?`;
-    return {
-      kind: "statisticaClassify",
-      prompt: `${stem} ${validQuestion}`,
-      speakText: `Look at the examples and choose the useful category or question.`,
-      target: 1,
-      variable: level === 1 ? `A clear group for ${context}` : `A statistical question about ${context}`,
-      examples: level === 1 ? "same kind, different kind, not sure" : "answers should vary across the class",
-      options: options(level === 1 ? ["A clear category", "A person's name", "A random number"] : ["Which do you prefer?", "Is lunch good?", "What is my name?"]),
-      correctOptionIds: ["0"],
-      feedback: feedback("That choice can produce useful data.", "Choose the option that gives clear, variable responses."),
-    };
-  }
-
-  if (week === 2) {
-    if ((lesson + variant) % 2 === 0) {
-      const count = 3 + variant + lesson;
-      return {
-        kind: "statisticaTally",
-        mode: "read",
-        prompt: `${stem} Read the tally for ${context}.`,
-        speakText: `Count groups of five first, then any extra tally marks.`,
-        target: count,
-        count,
-        label: context,
-        options: options([String(count - 1), String(count), String(count + 2)]),
-        correctOptionIds: ["1"],
-        feedback: feedback("You read the tally accurately.", "Bundle the tally marks into fives, then count the extras."),
-      };
-    }
-    return {
-      kind: "statisticaTable",
-      mode: "select",
-      prompt: `${stem} Which row has the greatest frequency?`,
-      speakText: `Compare the frequencies in every row before choosing.`,
-      target: largest.count,
-      rows,
-      correctRowId: largest.id,
-      feedback: feedback("You found the greatest frequency.", "Read every row and compare the numbers."),
-    };
-  }
-
-  if (week === 3) {
-    return {
-      kind: "statisticaGraph",
-      mode: lesson === 1 ? "build" : "read",
-      prompt: `${stem} ${lesson === 1 ? "Build the display to match the data." : `How many are in ${largest.label}?`}`,
-      speakText: `Each symbol represents one response.`,
-      target: largest.count,
-      display: level === 1 ? "pictures" : lesson === 2 ? "columns" : "pictures",
-      categories: rows,
-      options: lesson === 1 ? undefined : options([String(largest.count - 1), String(largest.count), String(largest.count + 1)]),
-      correctOptionIds: lesson === 1 ? undefined : ["1"],
-      feedback: feedback("The display matches the data.", "Use the scale and compare the category height with the axis."),
-    };
-  }
-
-  if (week === 4) {
-    if (lesson === 1) {
-      return {
-        kind: "statisticaTapGraph",
-        prompt: `${stem} Tap the category with the most responses.`,
-        speakText: `Compare the height of each category.`,
-        target: largest.count,
-        ask: "most",
-        display: "pictures",
-        categories: rows,
-        correctCategoryId: largest.id,
-        feedback: feedback("You identified the most common category.", "The tallest category has the most responses."),
-      };
-    }
-    return {
-      kind: "statisticaGap",
-      prompt: `${stem} Find the difference between ${largest.label} and ${smallest.label}.`,
-      speakText: `Count the unmatched part of the taller display.`,
-      target: largest.count - smallest.count,
-      categories: [largest, smallest],
-      largerCategoryId: largest.id,
-      difference: largest.count - smallest.count,
-      feedback: feedback("You compared the two frequencies.", "Match equal parts first, then count what remains."),
-    };
-  }
-
-  const trueClaim = `${largest.label} was chosen more often than ${smallest.label}.`;
-  return {
-    kind: "statisticaInference",
-    prompt: `${stem} Which conclusion is supported by the display?`,
-    speakText: `Use only the evidence shown in the graph.`,
-    target: largest.count,
-    display: level === 1 ? "pictures" : "columns",
-    categories: rows,
-    options: options([trueClaim, `${smallest.label} was most popular.`, "Everyone made the same choice."]),
-    correctOptionIds: ["0"],
-    feedback: feedback("That conclusion is supported by the frequencies.", "Compare the statement with the exact frequencies shown."),
-  };
-}
-
 function yearThreeTask(week: number, lesson: number, variant: number): PracticeTask {
   const context = CONTEXTS[variant];
   const rows = categories(variant);
@@ -380,8 +269,8 @@ function yearSixTask(week: number, lesson: number, variant: number): PracticeTas
   };
 }
 
-function buildTask(level: StatisticaQuizLevel, week: number, lesson: number, variant: number): PracticeTask {
-  if (level === 1 || level === 2) return yearOneOrTwoTask(level, week, lesson, variant);
+// Levels 1 and 2 build their quizzes from their own surveys (level1.ts, level2.ts).
+function buildTask(level: 3 | 4 | 5 | 6, week: number, lesson: number, variant: number): PracticeTask {
   if (level === 3) return yearThreeTask(week, lesson, variant);
   if (level === 4) return yearFourTask(week, lesson, variant);
   if (level === 5) return yearFiveTask(week, lesson, variant);
@@ -392,7 +281,7 @@ export function getStatisticaWeeklyQuizTasks(level: number, week: number): Pract
   if (!Number.isInteger(level) || level < 1 || level > 6 || !Number.isInteger(week) || week < 1 || week > 5) return null;
   if (level === 1) return buildStatisticaLevel1WeeklyQuiz(week);
   if (level === 2) return getStatisticaLevel2QuizTasks(week);
-  const typedLevel = level as StatisticaQuizLevel;
+  const typedLevel = level as 3 | 4 | 5 | 6;
   return [1, 2, 3].flatMap((lesson) =>
     Array.from({ length: 5 }, (_, variant) => buildTask(typedLevel, week, lesson, variant)),
   );
