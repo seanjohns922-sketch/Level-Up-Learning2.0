@@ -56,7 +56,9 @@ const FEATURE_CLUES: ObjectClue[] = [
   { objectId: "pyramid", prompt: "Find the object with five faces and five vertices.", speakText: "Find the object with five flat faces, eight edges and five vertices." },
 ];
 
-function clueObjectTask(round: number, target: number, clues: readonly ObjectClue[]): PracticeTask {
+// Context clues name the Starpath object ("shaped like a fuel tank"), so their cards hide the
+// Starpath names ("Fuel Tank"), which would give the answer away.
+function clueObjectTask(round: number, target: number, clues: readonly ObjectClue[], showSpaceNames = true): PracticeTask {
   const clue = clues[round % clues.length]!;
   const wanted = getL3Object(clue.objectId);
   const others = rotate(L3_OBJECT_IDS.filter((id) => id !== wanted.id && !clue.alsoFits?.includes(id)), round).slice(0, 3).map(getL3Object);
@@ -66,7 +68,10 @@ function clueObjectTask(round: number, target: number, clues: readonly ObjectClu
     prompt: clue.prompt,
     speakText: clue.speakText,
     target,
-    scene: rotate([wanted, ...others], round + 2).map(sceneOf),
+    scene: rotate([wanted, ...others], round + 2).map((obj) => {
+      const item = sceneOf(obj);
+      return showSpaceNames ? item : { id: item.id, svg: item.svg, label: item.label };
+    }),
     correctObjectId: wanted.id,
     feedback: { correct: `Yes — that is the ${wanted.spaceName}, a ${wanted.label}.`, wrong: "Listen to the clue and compare every object's shape." },
   };
@@ -74,7 +79,7 @@ function clueObjectTask(round: number, target: number, clues: readonly ObjectClu
 
 // L2 — identify familiar 3D objects from their use and environmental context.
 export function findObjectTask(round: number, target: number): PracticeTask {
-  return clueObjectTask(round, target, CONTEXT_CLUES);
+  return clueObjectTask(round, target, CONTEXT_CLUES, false);
 }
 
 // L3 — identify objects independently from formal geometric features.

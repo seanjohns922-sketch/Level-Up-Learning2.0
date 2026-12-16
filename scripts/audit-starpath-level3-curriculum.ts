@@ -1,5 +1,5 @@
 import { LEVEL_THREE_LESSON_CONTENT } from "../data/activities/starpath/level3/index";
-import { featureObjectTask } from "../data/activities/starpath/level3/week1";
+import { featureObjectTask, findObjectTask } from "../data/activities/starpath/level3/week1";
 import { STARPATH_ASSESSMENT_BLUEPRINTS } from "../data/assessments/starpathAssessmentBlueprint";
 import { getStarpathProgram } from "../data/starpath/program-registry";
 import { isPracticeTaskSafe } from "../lib/task-safety";
@@ -69,6 +69,14 @@ for (let round = 0; round < 12; round += 1) {
   const task = featureObjectTask(round, round);
   if (task.kind === "starpathObject" && task.mode === "find" && task.prompt.includes("six rectangular faces")) {
     check(!task.scene.some((item) => item.id === "cube"), `Round ${round}: "${task.prompt}" shows a cube, which also fits.`);
+  }
+}
+
+// "Find the object shaped like a fuel tank" must not label a card "Fuel Tank".
+for (let round = 0; round < 12; round += 1) {
+  const task = findObjectTask(round, round);
+  if (task.kind === "starpathObject" && task.mode === "find") {
+    check(task.scene.every((item) => !item.spaceName), `Round ${round}: "${task.prompt}" shows Starpath names such as "Fuel Tank" on its cards.`);
   }
 }
 
