@@ -49,7 +49,7 @@
  "measurement W8L3": "A triangle has sides 2, 3 and 4. Is it acute, right-angled or obtuse? → Obtuse",
  "measurement W9L1": "In summer Sydney uses daylight saving time (AEDT, UTC+11), but Brisbane stays on AEST (UTC+10). It is 18:30 in Sydney. What time is it in Brisbane? Enter the time in 24-hour time. → 17, 30",
  "measurement W9L3": "Elsa leaves Johannesburg (UTC+2) at 10:30 am on a 10-hour flight to Perth (UTC+8). What is the Perth time when she lands? Enter the time in 24-hour time. → 2, 30",
- "measurement W10L1": "Shohini runs at 6 minutes per kilometre. Marc runs at 8 minutes per kilometre. Who is faster? → Shohini",
+ "measurement W10L1": "Shohini runs at 8 minutes per kilometre. Marc runs at 6 minutes per kilometre. Who is faster? → Marc",
  "measurement W10L2": "A coach travels 140 km in 2 h, then 30 km in 1 h. What is its average speed for the whole trip? Round to one decimal place. → 56.7",
  "measurement W10L3": "A camp has enough food for 200 students for 5 days. How many days would it last for 100 students? → 10",
  "measurement W11L1": "On this map (scale 1:25,000), the route goes from A to B to C. What is the total real distance in kilometres? → 2",

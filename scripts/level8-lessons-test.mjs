@@ -273,3 +273,24 @@ for (const [quizRealm, weeks] of Object.entries(LEVEL8_WEEK_COUNTS)) {
 // Dollar rates accept "$5/kg", "5/kg" and "5 $/kg".
 for (const typed of ["$5/kg", "5/kg", "5 $/kg", "5"]) assert.equal(stripAnswerUnit({ kind: "number", expected: "5", prompt: "", unit: "$/kg" }, typed), "5", typed);
 console.log("PASS: rounded results use ≈; quizzes never repeat a prompt; dollar-rate units are accepted.");
+// A question that names its own options (Report A/B, pair A/B, two runners) must not always
+// give the same one: students learn "it's always B" instead of the skill.
+{
+  const answers = new Map();
+  for (const [realm, weeks] of Object.entries(LEVEL8_WEEK_COUNTS))
+    for (let week = 1; week <= weeks; week++)
+      for (let lesson = 1; lesson <= 3; lesson++)
+        for (let seed = 0; seed < 300; seed++) {
+          const q = level8Question(realm, week, lesson, seed * 7907 + 11);
+          const named = /^(?:Report |Pair |Batch )?[A-Z]$/.test(q.answer) ||
+            (q.options.length > 1 && q.options.every((o) => /^[A-Z][a-z]+$/.test(o) && q.prompt.includes(o)));
+          if (!named) continue;
+          // The opening words identify the question form even when its options swap places.
+          const stem = `${realm} w${week} l${lesson}: ${q.prompt.replace(/[−-]?\d[\d.,]*/g, "#").split(" ").slice(0, 6).join(" ")}`;
+          const seen = answers.get(stem) ?? answers.set(stem, []).get(stem);
+          seen.push(q.answer);
+        }
+  const fixed = [...answers].filter(([, seen]) => seen.length >= 20 && new Set(seen).size === 1);
+  assert.deepEqual(fixed.map(([stem]) => stem), [], "a named-option question always has the same answer");
+}
+console.log("PASS: named-option answers vary between seeds.");

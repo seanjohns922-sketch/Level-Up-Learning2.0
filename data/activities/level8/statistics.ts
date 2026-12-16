@@ -566,8 +566,8 @@ const uncertainty: Form[] = [
     return { prompt: "Which sample size gave the smallest range of estimates? Enter the sample size.", answer: 200, steps: ["Compare the ranges.", `Size 200 has the smallest range (${ranges[2]}).`], visual: table("Repeated sampling", ["Sample size", "Range of estimates (%)"], sizes.map((s, i) => [s, ranges[i]])) };
   },
   (r) => {
-    const a = r(45, 60), b = r(40, 55);
-    return { prompt: `Report A says ${a}% from a sample of 25. Report B says ${b}% from a random sample of 400. Which report is more reliable?`, answer: "Report B", choices: ["Report A", "Report B"], steps: ["Both are samples, but B is much larger and random.", "Larger random samples vary less, so B is more reliable."] };
+    const small = `${r(45, 60)}% from a sample of 25`, large = `${r(40, 55)}% from a random sample of 400`, bigIsA = r(0, 1) === 1, best = bigIsA ? "A" : "B";
+    return { prompt: `Report A says ${bigIsA ? large : small}. Report B says ${bigIsA ? small : large}. Which report is more reliable?`, answer: `Report ${best}`, choices: ["Report A", "Report B"], steps: [`Both are samples, but ${best} is much larger and random.`, `Larger random samples vary less, so ${best} is more reliable.`] };
   },
   (r) => {
     const n = pick(r, [40, 50, 80]), a = r(10, n - 10), pop = n * r(20, 50);
