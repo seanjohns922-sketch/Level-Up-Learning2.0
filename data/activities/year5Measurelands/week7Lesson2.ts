@@ -1,5 +1,6 @@
 import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-task";
 import { constructTask, CONTEXTS, choose } from "@/data/activities/year5Measurelands/week7Common";
+import { withoutRepeats } from "@/data/activities/year2Measurelands/quizUtils";
 
 // ── Measurelands · Level 5 · Week 7 · Lesson 2 — "Construct Angles" (AC9M5M04) ──
 // Now that they can read a protractor, they build angles with it.
@@ -35,5 +36,6 @@ export function resetY5MeasurelandsWeek7Lesson2TaskSessionState() {
 // Construct is interactive but determinate (must hit the target to Build), so it
 // is quiz-safe.
 export function buildY5MeasurelandsWeek7Lesson2QuizTasks(): PracticeTask[] {
-  return [constructTask(45), constructTask(90), constructTask(120), constructTask(60), constructTask(135)];
+  // Redraw until no question repeats within this lesson's quiz slots.
+  return withoutRepeats(() => [constructTask(45), constructTask(90), constructTask(120), constructTask(60), constructTask(135)]);
 }

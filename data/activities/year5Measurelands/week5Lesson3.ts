@@ -2,6 +2,7 @@ import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-
 import { BINARY, BOTH, decisionTask, choose } from "@/data/activities/year5Measurelands/week5Common";
 import { rectDims, areaOptions } from "@/data/activities/year5Measurelands/week4Common";
 import { regularShape, perimeterOptions, type Shape } from "@/data/activities/year5Measurelands/week3Common";
+import { withoutRepeats } from "@/data/activities/year2Measurelands/quizUtils";
 
 // ── Measurelands · Level 5 · Week 5 · Lesson 3 — "Design Challenge" (AC9M5M02) ──
 // Decide the measurement, then solve.
@@ -88,11 +89,12 @@ export function resetY5MeasurelandsWeek5Lesson3TaskSessionState() {
 }
 
 export function buildY5MeasurelandsWeek5Lesson3QuizTasks(): PracticeTask[] {
-  return [
+  // Redraw until no question repeats within this lesson's quiz slots.
+  return withoutRepeats(() => [
     decisionTask(choose([...BOTH, ...BINARY]), true),
     buildGrassTask(),
     buildFenceTask(),
     buildGrassTask(),
     buildFenceTask(),
-  ];
+  ]);
 }

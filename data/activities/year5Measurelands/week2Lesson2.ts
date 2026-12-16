@@ -3,6 +3,7 @@ import {
   OBJECTS, UNITS, fmtMixed, valueFor, readOptions, comparePair, COMPARE_ITEMS,
   choose, shuffle, randInt, type Attr,
 } from "@/data/activities/year5Measurelands/week2Common";
+import { withoutRepeats } from "@/data/activities/year2Measurelands/quizUtils";
 
 // ── Measurelands · Level 5 · Week 2 · Lesson 2 — "Mixed Metric Units" (AC9M5M01) ──
 // Read, compare and match mixed-unit measurements.
@@ -126,5 +127,6 @@ export function resetY5MeasurelandsWeek2Lesson2TaskSessionState() {
 }
 
 export function buildY5MeasurelandsWeek2Lesson2QuizTasks(): PracticeTask[] {
-  return [buildReadTask(), buildLargerTask(), buildMatchTask(), buildLargerTask(), buildMatchTask()];
+  // Redraw until no question repeats within this lesson's quiz slots.
+  return withoutRepeats(() => [buildReadTask(), buildLargerTask(), buildMatchTask(), buildLargerTask(), buildMatchTask()]);
 }

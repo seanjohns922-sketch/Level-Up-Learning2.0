@@ -1,5 +1,6 @@
 import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-task";
 import { CONTEXTS, rectDims, areaOptions, mistakeParts, choose, type Ctx } from "@/data/activities/year5Measurelands/week4Common";
+import { withoutRepeats } from "@/data/activities/year2Measurelands/quizUtils";
 
 // ── Measurelands · Level 5 · Week 4 · Lesson 2 — "Find the Area" (AC9M5M02) ──
 // Determine the area of rectangles efficiently (rows × columns square units).
@@ -113,5 +114,6 @@ export function resetY5MeasurelandsWeek4Lesson2TaskSessionState() {
 }
 
 export function buildY5MeasurelandsWeek4Lesson2QuizTasks(): PracticeTask[] {
-  return [buildWhichTask(choose(CONTEXTS)), buildMistakeTask(choose(CONTEXTS)), buildWhichTask(choose(CONTEXTS)), buildMistakeTask(choose(CONTEXTS)), buildWhichTask(choose(CONTEXTS))];
+  // Redraw until no question repeats within this lesson's quiz slots.
+  return withoutRepeats(() => [buildWhichTask(choose(CONTEXTS)), buildMistakeTask(choose(CONTEXTS)), buildWhichTask(choose(CONTEXTS)), buildMistakeTask(choose(CONTEXTS)), buildWhichTask(choose(CONTEXTS))]);
 }

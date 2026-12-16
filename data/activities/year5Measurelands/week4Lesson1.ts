@@ -1,5 +1,6 @@
 import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-task";
 import { CONTEXTS, rectDims, areaOptions, choose, type Ctx } from "@/data/activities/year5Measurelands/week4Common";
+import { withoutRepeats } from "@/data/activities/year2Measurelands/quizUtils";
 
 // ── Measurelands · Level 5 · Week 4 · Lesson 1 — "Rows and Columns" (AC9M5M02) ──
 // See a rectangle as equal rows and columns — the array model of area.
@@ -109,5 +110,6 @@ export function resetY5MeasurelandsWeek4Lesson1TaskSessionState() {
 // Weekly-quiz contribution — MCQ-safe (rows/columns are interactive; the quiz
 // uses the array MCQ).
 export function buildY5MeasurelandsWeek4Lesson1QuizTasks(): PracticeTask[] {
-  return [buildArrayTask(choose(CONTEXTS)), buildArrayTask(choose(CONTEXTS)), buildArrayTask(choose(CONTEXTS)), buildArrayTask(choose(CONTEXTS)), buildArrayTask(choose(CONTEXTS))];
+  // Redraw until no question repeats within this lesson's quiz slots.
+  return withoutRepeats(() => [buildArrayTask(choose(CONTEXTS)), buildArrayTask(choose(CONTEXTS)), buildArrayTask(choose(CONTEXTS)), buildArrayTask(choose(CONTEXTS)), buildArrayTask(choose(CONTEXTS))]);
 }

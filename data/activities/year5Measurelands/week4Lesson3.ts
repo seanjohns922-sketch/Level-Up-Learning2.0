@@ -1,5 +1,6 @@
 import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-task";
 import { rectDims, areaOptions, choose } from "@/data/activities/year5Measurelands/week4Common";
+import { withoutRepeats } from "@/data/activities/year2Measurelands/quizUtils";
 
 // ── Measurelands · Level 5 · Week 4 · Lesson 3 — "Area Problems" (AC9M5M02) ──
 // Use the array strategy to solve practical area problems.
@@ -120,5 +121,6 @@ export function resetY5MeasurelandsWeek4Lesson3TaskSessionState() {
 }
 
 export function buildY5MeasurelandsWeek4Lesson3QuizTasks(): PracticeTask[] {
-  return [buildPlaygroundTask(), buildMissionTask(), buildPlaygroundTask(), buildMissionTask(), buildPlaygroundTask()];
+  // Redraw until no question repeats within this lesson's quiz slots.
+  return withoutRepeats(() => [buildPlaygroundTask(), buildMissionTask(), buildPlaygroundTask(), buildMissionTask(), buildPlaygroundTask()]);
 }

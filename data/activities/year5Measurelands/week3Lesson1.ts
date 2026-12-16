@@ -1,5 +1,6 @@
 import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-task";
 import { rectShape, regularShape, perimeterOptions, type Shape } from "@/data/activities/year5Measurelands/week3Common";
+import { withoutRepeats } from "@/data/activities/year2Measurelands/quizUtils";
 
 // ── Measurelands · Level 5 · Week 3 · Lesson 1 — "Efficient Perimeter" (AC9M5M02) ──
 // Calculate perimeter efficiently — opposite sides are equal, so measure once.
@@ -109,5 +110,6 @@ export function resetY5MeasurelandsWeek3Lesson1TaskSessionState() {
 // Weekly-quiz contribution — MCQ-safe (measureOnce is interactive; the quiz uses
 // the calc/builder scenes as MCQ).
 export function buildY5MeasurelandsWeek3Lesson1QuizTasks(): PracticeTask[] {
-  return [buildBuilderTask(), buildBuilderTask(), buildBuilderTask(), buildBuilderTask(), buildBuilderTask()];
+  // Redraw until no question repeats within this lesson's quiz slots.
+  return withoutRepeats(() => [buildBuilderTask(), buildBuilderTask(), buildBuilderTask(), buildBuilderTask(), buildBuilderTask()]);
 }

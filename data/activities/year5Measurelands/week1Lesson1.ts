@@ -3,6 +3,7 @@ import {
   OBJECTS, LADDER, SILLY, UNIT_BIN_LABEL, objectsByUnit,
   choose, shuffle, sample, randInt, type Attr, type MetricObject,
 } from "@/data/activities/year5Measurelands/week1Common";
+import { withoutRepeats } from "@/data/activities/year2Measurelands/quizUtils";
 
 // ── Measurelands · Level 5 · Week 1 · Lesson 1 — "Choose the Best Unit" (AC9M5M01) ──
 // Choose the most appropriate metric unit BEFORE measuring.
@@ -139,12 +140,15 @@ export function resetY5MeasurelandsWeek1Lesson1TaskSessionState() {
 // Weekly-quiz contribution — MCQ-safe (choose / mistake are single-answer; the
 // sort scene is determinate too, but the quiz uses the tap-one scenes).
 export function buildY5MeasurelandsWeek1Lesson1QuizTasks(): PracticeTask[] {
-  const seed: LessonMemory = { introShown: true, cursor: 0, recent: [] };
-  return [
-    buildChooseTask(seed),
-    buildMistakeTask(),
-    buildChooseTask(seed),
-    buildMistakeTask(),
-    buildChooseTask(seed),
-  ];
+  // Redraw until no question repeats within this lesson's quiz slots.
+  return withoutRepeats(() => {
+    const seed: LessonMemory = { introShown: true, cursor: 0, recent: [] };
+    return [
+      buildChooseTask(seed),
+      buildMistakeTask(),
+      buildChooseTask(seed),
+      buildMistakeTask(),
+      buildChooseTask(seed),
+    ];
+  });
 }

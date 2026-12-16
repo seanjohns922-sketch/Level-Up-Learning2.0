@@ -1,5 +1,6 @@
 import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-task";
 import { regularShape, irregularShape, perimeterOptions, randInt, type Shape } from "@/data/activities/year5Measurelands/week3Common";
+import { withoutRepeats } from "@/data/activities/year2Measurelands/quizUtils";
 
 // ── Measurelands · Level 5 · Week 3 · Lesson 3 — "Perimeter Problems" (AC9M5M02) ──
 // Solve authentic perimeter problems across regular and irregular land.
@@ -111,5 +112,6 @@ export function resetY5MeasurelandsWeek3Lesson3TaskSessionState() {
 }
 
 export function buildY5MeasurelandsWeek3Lesson3QuizTasks(): PracticeTask[] {
-  return [buildFenceTask(true), buildTrailTask(), buildMissionTask(), buildTrailTask(), buildMissionTask()];
+  // Redraw until no question repeats within this lesson's quiz slots.
+  return withoutRepeats(() => [buildFenceTask(true), buildTrailTask(), buildMissionTask(), buildTrailTask(), buildMissionTask()]);
 }

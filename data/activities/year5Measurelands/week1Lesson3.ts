@@ -1,5 +1,6 @@
 import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-task";
 import { OBJECTS, choose, shuffle, type MetricObject } from "@/data/activities/year5Measurelands/week1Common";
+import { withoutRepeats } from "@/data/activities/year2Measurelands/quizUtils";
 
 // ── Measurelands · Level 5 · Week 1 · Lesson 3 — "Metric Decisions" (AC9M5M01) ──
 // Choose AND justify: pick the right instrument and the right unit, then explain.
@@ -162,5 +163,6 @@ export function resetY5MeasurelandsWeek1Lesson3TaskSessionState() {
 // Weekly-quiz contribution — the scientist (chooseUnit) and justify scenes are
 // single-answer; the toolbox scene is determinate (tool + unit both scored).
 export function buildY5MeasurelandsWeek1Lesson3QuizTasks(): PracticeTask[] {
-  return [buildScientistTask(), buildJustifyTask(), buildScientistTask(), buildJustifyTask(), buildScientistTask()];
+  // Redraw until no question repeats within this lesson's quiz slots.
+  return withoutRepeats(() => [buildScientistTask(), buildJustifyTask(), buildScientistTask(), buildJustifyTask(), buildScientistTask()]);
 }

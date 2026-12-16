@@ -1,5 +1,6 @@
 import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-task";
 import { convertTask, matchTask, mistakeTask } from "@/data/activities/year5Measurelands/week6Common";
+import { withoutRepeats } from "@/data/activities/year2Measurelands/quizUtils";
 
 // ── Measurelands · Level 5 · Week 6 · Lesson 1 — "24-Hour Time" (AC9M5M03) ──
 //   A. convert — 12-hour → 24-hour (MCQ).
@@ -47,5 +48,6 @@ export function resetY5MeasurelandsWeek6Lesson1TaskSessionState() {
 }
 
 export function buildY5MeasurelandsWeek6Lesson1QuizTasks(): PracticeTask[] {
-  return [convertTask(), matchTask(), mistakeTask(), convertTask(), matchTask()];
+  // Redraw until no question repeats within this lesson's quiz slots.
+  return withoutRepeats(() => [convertTask(), matchTask(), mistakeTask(), convertTask(), matchTask()]);
 }

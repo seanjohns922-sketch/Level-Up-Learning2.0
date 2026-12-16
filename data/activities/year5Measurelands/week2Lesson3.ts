@@ -3,6 +3,7 @@ import {
   UNITS, fmtMixed, comparePair, COMPARE_ITEMS,
   choose, shuffle, randInt, rangeStep, type Attr,
 } from "@/data/activities/year5Measurelands/week2Common";
+import { withoutRepeats } from "@/data/activities/year2Measurelands/quizUtils";
 
 // ── Measurelands · Level 5 · Week 2 · Lesson 3 — "Precision Challenges" (AC9M5M01) ──
 // Use accurate measurements to solve authentic problems.
@@ -156,5 +157,6 @@ export function resetY5MeasurelandsWeek2Lesson3TaskSessionState() {
 }
 
 export function buildY5MeasurelandsWeek2Lesson3QuizTasks(): PracticeTask[] {
-  return [buildConstructionTask(), buildScienceTask(), buildMissionTask(false), buildScienceTask(), buildMissionTask(true)];
+  // Redraw until no question repeats within this lesson's quiz slots.
+  return withoutRepeats(() => [buildConstructionTask(), buildScienceTask(), buildMissionTask(false), buildScienceTask(), buildMissionTask(true)]);
 }

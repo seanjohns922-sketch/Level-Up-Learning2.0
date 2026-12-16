@@ -1,5 +1,6 @@
 import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-task";
 import { choose } from "@/data/activities/year5Measurelands/week1Common";
+import { withoutRepeats } from "@/data/activities/year2Measurelands/quizUtils";
 
 // ── Measurelands · Level 5 · Week 1 · Lesson 2 — "Smaller Units for Accuracy" (AC9M5M01) ──
 // Choose a SMALLER unit when a more accurate measurement is needed. Whole-unit
@@ -143,5 +144,6 @@ export function resetY5MeasurelandsWeek1Lesson2TaskSessionState() {
 }
 
 export function buildY5MeasurelandsWeek1Lesson2QuizTasks(): PracticeTask[] {
-  return [buildAccuracyTask(), buildBetterTask(), buildChallengeTask(), buildAccuracyTask(), buildBetterTask()];
+  // Redraw until no question repeats within this lesson's quiz slots.
+  return withoutRepeats(() => [buildAccuracyTask(), buildBetterTask(), buildChallengeTask(), buildAccuracyTask(), buildBetterTask()]);
 }

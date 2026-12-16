@@ -1,5 +1,6 @@
 import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-task";
 import { BINARY, decisionTask, sameAreaPair, samePerimeterPair, rectCells, choose, randInt } from "@/data/activities/year5Measurelands/week5Common";
+import { withoutRepeats } from "@/data/activities/year2Measurelands/quizUtils";
 
 // ── Measurelands · Level 5 · Week 5 · Lesson 2 — "Same Area, Different Perimeter" (AC9M5M02) ──
 // Discover that area and perimeter are different attributes.
@@ -75,11 +76,12 @@ export function resetY5MeasurelandsWeek5Lesson2TaskSessionState() {
 // Weekly-quiz contribution — MCQ-safe (investigate is interactive; the quiz uses
 // the compare + decision scenes).
 export function buildY5MeasurelandsWeek5Lesson2QuizTasks(): PracticeTask[] {
-  return [
+  // Redraw until no question repeats within this lesson's quiz slots.
+  return withoutRepeats(() => [
     buildMoreFenceTask(),
     decisionTask(choose(BINARY), false),
     buildMoreFenceTask(),
     decisionTask(choose(BINARY), false),
     buildMoreFenceTask(),
-  ];
+  ]);
 }

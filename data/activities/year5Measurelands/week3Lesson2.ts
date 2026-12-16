@@ -1,5 +1,6 @@
 import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-task";
 import { irregularShape, perimeterOptions, type Shape } from "@/data/activities/year5Measurelands/week3Common";
+import { withoutRepeats } from "@/data/activities/year2Measurelands/quizUtils";
 
 // ── Measurelands · Level 5 · Week 3 · Lesson 2 — "Irregular Perimeters" (AC9M5M02) ──
 // Every outside edge matters — find the perimeter of irregular (L / step) shapes.
@@ -106,5 +107,6 @@ export function resetY5MeasurelandsWeek3Lesson2TaskSessionState() {
 }
 
 export function buildY5MeasurelandsWeek3Lesson2QuizTasks(): PracticeTask[] {
-  return [buildSurveyTask(), buildSurveyTask(), buildSurveyTask(), buildSurveyTask(), buildSurveyTask()];
+  // Redraw until no question repeats within this lesson's quiz slots.
+  return withoutRepeats(() => [buildSurveyTask(), buildSurveyTask(), buildSurveyTask(), buildSurveyTask(), buildSurveyTask()]);
 }

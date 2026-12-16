@@ -1,5 +1,6 @@
 import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-task";
 import { learnTask, readTask, whichScaleTask, mistakeTask } from "@/data/activities/year5Measurelands/week7Common";
+import { withoutRepeats } from "@/data/activities/year2Measurelands/quizUtils";
 
 // ── Measurelands · Level 5 · Week 7 · Lesson 1 — "Measure Angles" (AC9M5M04) ──
 // Meet the protractor first (guided walkthrough), then measure. This is where
@@ -36,5 +37,6 @@ export function resetY5MeasurelandsWeek7Lesson1TaskSessionState() {
 }
 
 export function buildY5MeasurelandsWeek7Lesson1QuizTasks(): PracticeTask[] {
-  return [readTask(), whichScaleTask(), mistakeTask(), readTask(), whichScaleTask()];
+  // Redraw until no question repeats within this lesson's quiz slots.
+  return withoutRepeats(() => [readTask(), whichScaleTask(), mistakeTask(), readTask(), whichScaleTask()]);
 }

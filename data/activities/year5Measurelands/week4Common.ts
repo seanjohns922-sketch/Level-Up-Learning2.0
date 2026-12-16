@@ -36,9 +36,12 @@ export const CONTEXTS: Ctx[] = [
   { label: "playground", emoji: "🛝" },
 ];
 
-/** Rectangle dimensions (rows = h, columns = w). Kept small so tiles stay legible. */
+/** Rectangle dimensions (rows = h, columns = w). Kept small so tiles stay legible.
+ *  Never 2 × 2: there 2 + 2 = 2 × 2, so "added instead of multiplied" is not a mistake. */
 export function rectDims(min = 2, max = 8): { w: number; h: number } {
-  return { w: randRange(min, max), h: randRange(min, max) };
+  const w = randRange(min, max);
+  const h = randRange(min, max);
+  return w + h === w * h ? rectDims(min, max) : { w, h };
 }
 
 /** Three area options: correct (w×h) + two misconception distractors. Always
