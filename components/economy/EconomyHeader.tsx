@@ -39,6 +39,10 @@ export default function EconomyHeader({ xp, essence = 0, rankLevel = 1 }: { xp?:
           <path fill="#fff" d={RELIQ_LETTERS_PATH} />
           <path fill="#C94DF2" d={RELIQ_Q_PATH} />
         </svg>
+        {/* iPad landscape: the full logo doesn't fit beside the tab names, so just the Q. */}
+        <svg viewBox="211 1 69 77" className="mx-2 hidden h-7 w-auto shrink-0 lg:block xl:hidden" role="img" aria-label="RELIQ">
+          <path fill="#C94DF2" d={RELIQ_Q_PATH} />
+        </svg>
         <span className={DIVIDER} aria-hidden="true" />
 
         <nav className="flex min-w-0 flex-1 items-center gap-0.5 overflow-x-auto" aria-label="Rewards destinations">
