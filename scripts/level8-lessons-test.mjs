@@ -356,3 +356,14 @@ for (const [realm, weeks] of Object.entries(LEVEL8_WEEK_COUNTS))
         assert.doesNotMatch(prompt, /(?<![\d.,])\d{5,}(?![\d.,])/, `${realm} w${week} l${lesson}: ${prompt}`);
       }
 console.log("PASS: large numbers in prompts have thousands separators.");
+// In the default 3D view a raised point with x = y is drawn on the z-axis line, so (3, 3, 3) reads as
+// (0, 0, 2). Space never draws one.
+for (let week = 1; week <= LEVEL8_WEEK_COUNTS.space; week++)
+  for (let lesson = 1; lesson <= 3; lesson++)
+    for (let seed = 0; seed < 300; seed++) {
+      const q = level8Question("space", week, lesson, seed * 7907 + 11), grid = q.space8Visual?.space;
+      if (!grid) continue;
+      for (const p of [grid.point, ...(grid.extraPoints ?? []).map((e) => e.point), ...(grid.path ?? [])].filter(Boolean))
+        assert(!(p.z > 0 && p.x > 0 && p.x === p.y), `space w${week} l${lesson}: (${p.x}, ${p.y}, ${p.z}) is drawn on the z-axis: ${q.prompt}`);
+    }
+console.log("PASS: raised 3D points are never drawn on the z-axis line.");

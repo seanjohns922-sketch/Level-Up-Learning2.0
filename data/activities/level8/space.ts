@@ -199,7 +199,11 @@ const w6l3: Form[] = [
 ];
 
 // ── Weeks 7–8: three-dimensional position (SP03) ─────────────────────────────
-const p3 = (r: R, zMin = 1) => ({ x: r(0, 4), y: r(0, 4), z: r(zMin, 4) });
+/**
+ * A point for the 3D grid. x and y differ: in the default view a raised point with x = y is
+ * drawn on the z-axis line, so (3, 3, 3) would look like (0, 0, 2).
+ */
+const p3 = (r: R, zMin = 1, xyMin = 0) => { const x = r(xyMin, 4); let y = r(xyMin, 4); while (y === x) y = r(xyMin, 4); return { x, y, z: r(zMin, 4) }; };
 const triple = (p: { x: number; y: number; z: number }) => `${p.x}, ${p.y}, ${p.z}`;
 const XYZ = { input: "list" as const, labels: ["x", "y", "z"] };
 const w7l1: Form[] = [
@@ -211,8 +215,8 @@ const w7l1: Form[] = [
 ];
 
 const w7l2: Form[] = [
-  (r) => { const p = p3(r), q = { x: r(0, 4), y: r(0, 4), z: r(0, 4) }; return { prompt: "What are the coordinates of point Q? Enter x, then y, then z.", answer: triple(q), ...XYZ, steps: ["Q’s position is shown by the second marked point.", `Q = (${triple(q)}).`], ...space({ extraPoints: [{ point: q, label: "Q" }], point: p, pointLabel: "P", caption: `P is at (${triple(p)}). Find Q using the grid.` }) }; },
-  (r) => { const p = { x: r(1, 4), y: r(1, 4), z: r(1, 4) }; return { prompt: `A box has one corner at the origin and the opposite corner at P(${triple(p)}). What is its volume?`, answer: p.x * p.y * p.z, unit: "cubic units", steps: [`Its length, width and height are ${p.x}, ${p.y} and ${p.z} units.`, `${p.x} × ${p.y} × ${p.z} = ${p.x * p.y * p.z} cubic units.`], ...space({ box: { min: { x: 0, y: 0, z: 0 }, max: p }, point: p, caption: "The box runs from the origin to P." }) }; },
+  (r) => { const p = p3(r), q = p3(r, 0); return { prompt: "What are the coordinates of point Q? Enter x, then y, then z.", answer: triple(q), ...XYZ, steps: ["Q’s position is shown by the second marked point.", `Q = (${triple(q)}).`], ...space({ extraPoints: [{ point: q, label: "Q" }], point: p, pointLabel: "P", caption: `P is at (${triple(p)}). Find Q using the grid.` }) }; },
+  (r) => { const p = p3(r, 1, 1); return { prompt: `A box has one corner at the origin and the opposite corner at P(${triple(p)}). What is its volume?`, answer: p.x * p.y * p.z, unit: "cubic units", steps: [`Its length, width and height are ${p.x}, ${p.y} and ${p.z} units.`, `${p.x} × ${p.y} × ${p.z} = ${p.x * p.y * p.z} cubic units.`], ...space({ box: { min: { x: 0, y: 0, z: 0 }, max: p }, point: p, caption: "The box runs from the origin to P." }) }; },
   (r) => { const a = p3(r), b = { ...p3(r), z: a.z === 4 ? 2 : a.z + 1 }; return { ...coordinates([{values:[a.x,a.y,a.z],label:"A"},{values:[b.x,b.y,b.z],label:"B"}],"Compare the heights."), prompt: `Which point is higher: A(${triple(a)}) or B(${triple(b)})? Type A or B.`, answer: b.z > a.z ? "B" : "A", input: "text", steps: ["Compare the z-coordinates.", `A has z = ${a.z} and B has z = ${b.z}, so ${b.z > a.z ? "B" : "A"} is higher.`] }; },
   (r) => { const p = { x: r(1, 9) * 2, y: r(1, 9) * 3, z: r(1, 9) * 2 }; return { ...coordinates([{values:[0,0,0],label:"Start"},{values:[p.x,p.y,p.z],label:"Finish"}],"Travel only along x, y and z directions."), prompt: `A drone can only fly east (x), north (y) or up (z). What is the shortest distance it can travel from the origin to (${triple(p)}) metres?`, answer: p.x + p.y + p.z, unit: "m", steps: ["Moving only along the axes, add the three distances.", `${p.x} + ${p.y} + ${p.z} = ${p.x + p.y + p.z} m.`] }; },
   (r) => { const p = p3(r); return { ...coordinates([{values:[p.x,p.y,p.z],label:"P"}],"Find the floor point directly below P."), prompt: `What are the coordinates of the point on the floor directly below P(${triple(p)})?`, answer: `${p.x}, ${p.y}, 0`, ...XYZ, steps: ["Directly below keeps x and y the same.", `On the floor z = 0, so the point is (${p.x}, ${p.y}, 0).`] }; },
