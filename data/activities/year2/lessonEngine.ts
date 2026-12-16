@@ -5798,7 +5798,7 @@ function buildYear3Week4SubtractionQuestion(
       const total = remove + answer;
       const bridgeToTen = Math.ceil(remove / 10) * 10;
       const steps =
-        bridgeToTen < total
+        remove < bridgeToTen && bridgeToTen < total
           ? [`${remove} -> ${bridgeToTen} (+${bridgeToTen - remove})`, `${bridgeToTen} -> ${total} (+?)`]
           : [`${remove} -> ${total} (+?)`];
       return {
@@ -5821,9 +5821,10 @@ function buildYear3Week4SubtractionQuestion(
     const tens = Math.floor(remove / 10) * 10;
     const ones = remove % 10;
     const afterTens = total - tens;
-    const steps = tens > 0
+    // A whole-tens jump leaves nothing for the child to work out, so it becomes the one "?" step.
+    const steps = tens > 0 && ones > 0
       ? [`${total} -> ${afterTens} (-${tens})`, `${afterTens} -> ? (-${ones})`]
-      : [`${total} -> ? (-${ones})`];
+      : [`${total} -> ? (-${remove})`];
     return {
       kind: "subtraction_strategy",
       prompt: `Solve ${total} - ${remove}. Decide first: count back or count up.`,

@@ -52,6 +52,7 @@ for (const week of YEAR3_PROGRAM) {
         if (question.kind === "subtraction_strategy" && question.strategySteps?.some((step) => step.includes("->"))) {
           // Strategy steps model the jumps but leave the last one for the child.
           assert(question.strategySteps.at(-1)!.includes("?"), `${lesson.id} strategy steps give away the answer: ${question.strategySteps.join(" | ")}`);
+          assert(!question.strategySteps.some((step) => /\([+-]0\)/.test(step) || step.includes(`-> ${question.answer} `)), `${lesson.id} strategy steps reach the answer or jump by 0: ${question.strategySteps.join(" | ")}`);
         }
         if ("answer" in question && /^-?[\d,.]+$/.test(String(question.answer))) {
           assert(!/\bor\b[^?.]*\?$/.test(question.prompt), `${lesson.id} asks an either-or question but marks a number: "${question.prompt}"`);
