@@ -181,7 +181,7 @@ Files: ~/Downloads/RELIQ App Store screenshots (captioned, 16 Dec)/ (raw shots i
 
 1. Tower of Knowledge, inside: "Step into the Tower of Knowledge" · Every realm starts here
 2. Number Nexus with realm quests: "Explore six maths realms" · Prep to Year 8, built on the Australian Curriculum
-3. Lesson worked example: "Lessons at your level" · Worked examples, with read-aloud on every step
+3. Level 2, Week 1, Lesson 1 guide with MAB blocks (Read numbers to 1000): "Lessons at your level" · Hands-on maths with MAB blocks, read aloud on every step
 4. Sam's town with smart streets: "Build your own town" · Everything you earn by learning goes into your world
 5. Hub with daily quests: "Daily quests reward learning" · Finish lessons to earn XP, gems and streaks
 6. Mini Golf: "Play what you unlock" · Mini golf, a water park, a roller coaster and more
