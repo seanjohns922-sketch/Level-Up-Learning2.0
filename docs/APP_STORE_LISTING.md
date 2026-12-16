@@ -187,7 +187,7 @@ Files: ~/Downloads/RELIQ App Store screenshots (captioned, 16 Dec)/ (raw shots i
 6. Mini Golf: "Play what you unlock" · Mini golf, a water park, a roller coaster and more
 7. Hub with daily quests: "Daily quests reward learning" · Finish lessons to earn XP, gems and streaks
 8. Gem Vault: "Earn gems for real effort" · Over 50 gems to discover
-9. RELIQS: "Collect every RELIQ" · 42 collectable cards across the realms
+9. Number Nexus card vault (Numbot cards, 4 of 7): "Collect every RELIQ" · A card for every level you master, in every realm
 10. Parent dashboard: "Parents see the progress" · A clear weekly picture for every child
 
 Not yet shown (need two live players, or a real teacher sign-in): a friend battle, the teacher dashboard.
