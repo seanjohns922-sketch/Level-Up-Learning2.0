@@ -202,7 +202,7 @@ const year4Rows: ProgramRow[] = [
     activity("number_line_place", "mixed_numerals", { denominators: [2, 4, 5] }),
   ]),
   row(12, 2, "Level 4 Integration", "Model, Solve and Check", "Model practical problems and check solutions", "Choose efficient operations and use estimation to verify the conclusion.", ["AC9M4N06", "AC9M4N07", "AC9M4N08"], [
-    activity("mixed_word_problem", "two_step_add_sub", { operations: ["+", "-"] }),
+    activity("mixed_word_problem", "two_step_add_sub", { operations: ["+", "-"], min: 100, max: 2000 }),
     activity("multiple_choice", "problem_reasonableness"),
     activity("multiple_choice", "financial_reasonableness"),
   ]),

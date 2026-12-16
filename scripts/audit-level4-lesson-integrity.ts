@@ -4,6 +4,8 @@ import { getPatternPeaksWeeklyQuizTasks } from "@/data/activities/patternPeaks/w
 import { getStatisticaWeeklyQuizTasks } from "@/data/activities/statistica/weeklyQuizBank";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
 import { buildYear4NumberNexusWeeklyQuiz } from "@/data/quizzes/year4NumberNexus";
+import { generateQuestion } from "@/data/activities/year2/lessonEngine";
+import { YEAR4_PROGRAM } from "@/data/programs/year4";
 
 // Level 4 lesson and weekly-quiz integrity, many draws each. Guards faults found in the
 // December 2026 Level 4 audit: a "which reading is correct?" claim that equals the true
@@ -11,7 +13,8 @@ import { buildYear4NumberNexusWeeklyQuiz } from "@/data/quizzes/year4NumberNexus
 // a question, Pattern Peaks quiz answers that climbed by exactly one each question, and a
 // worked card that showed the asked fact with its answer; Statistica quizzes whose every
 // variation question was answered "Group B has more variation"; Number quiz lessons whose
-// five answers were all the same ("Yes", $25 remaining, 1/2).
+// five answers were all the same ("Yes", $25 remaining, 1/2); a Week 12 sticker story that
+// started with six-digit numbers ("Mia had 525761 stickers").
 const RUNS = 200;
 
 const shown = (task: PracticeTask) => {
@@ -81,6 +84,15 @@ for (let week = 1; week <= 12; week += 1) {
     const answers = quiz.filter((item) => item.lessonTag === lesson).map((item) => item.correctValue ?? item.options?.[item.correctIndex ?? -1]);
     assert(new Set(answers).size > 1, `Number Level 4 Week ${week} Lesson ${lesson} quiz answers are all ${answers[0]}`);
   }
+}
+
+// Number Week 12 Lesson 2: sticker stories stay at Level 4 sizes.
+const modelLesson = YEAR4_PROGRAM[11]!.lessons[1]!;
+for (let run = 0; run < RUNS; run += 1) {
+  const stickerActivity = modelLesson.activities.find((activity) => activity.config?.mode === "two_step_add_sub")!;
+  const question = generateQuestion(4, modelLesson, stickerActivity) as { prompt?: string };
+  const start = Number(/had (\d+) stickers/.exec(question.prompt ?? "")?.[1]);
+  assert(start >= 100 && start <= 2000, `Week 12 sticker story starts at ${start}: ${question.prompt}`);
 }
 
 console.log(`PASS: Level 4 lesson integrity — ${RUNS} runs: jug claims are misreadings; Measurement weekly quizzes never repeat a question; Pattern Peaks, Statistica and Number quizzes have distinct questions with varied answers.`);
