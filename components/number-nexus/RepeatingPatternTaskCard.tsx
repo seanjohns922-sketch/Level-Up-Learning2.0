@@ -2,7 +2,7 @@
 
 import { Check, RotateCcw, Volume2 } from "lucide-react";
 import { useMemo, useState } from "react";
-import type { PracticeTask, Year1PatternToken } from "@/data/activities/year1/practice-task";
+import { patternTokenName, type PracticeTask, type Year1PatternToken } from "@/data/activities/year1/practice-task";
 import { speak } from "@/lib/speak";
 import { RepeatingPatternStrip, RepeatingPatternToken } from "./RepeatingPatternVisual";
 
@@ -49,7 +49,7 @@ export default function RepeatingPatternTaskCard({ task, onCorrect, onWrong }: {
       {task.mode === "identify_unit" ? (
         <div className="mt-5 grid gap-3 sm:grid-cols-3">
           {task.unitOptions.map((unit, index) => (
-            <button key={`${unit.join("-")}-${index}`} type="button" onClick={() => setSelectedUnit(unit)} className={`min-h-24 rounded-lg border-2 bg-white p-3 transition ${samePattern(selectedUnit, unit) ? "border-cyan-700 shadow-md" : "border-slate-300 hover:border-cyan-500"}`} aria-label={`Choose ${unit.map((token) => token.replace("-", " ")).join(" then ")}`}>
+            <button key={`${unit.join("-")}-${index}`} type="button" onClick={() => setSelectedUnit(unit)} className={`min-h-24 rounded-lg border-2 bg-white p-3 transition ${samePattern(selectedUnit, unit) ? "border-cyan-700 shadow-md" : "border-slate-300 hover:border-cyan-500"}`} aria-label={`Choose ${unit.map(patternTokenName).join(" then ")}`}>
               <RepeatingPatternStrip sequence={unit} compact />
             </button>
           ))}
@@ -63,7 +63,7 @@ export default function RepeatingPatternTaskCard({ task, onCorrect, onWrong }: {
           </div>
           <div className="mt-5 flex flex-wrap justify-center gap-3">
             {palette.map((token) => (
-              <button key={token} type="button" disabled={built.length >= expected.length} onClick={() => setBuilt((current) => [...current, token])} className="rounded-lg p-1 disabled:opacity-40" aria-label={`Place ${token.replace("-", " ")}`}>
+              <button key={token} type="button" disabled={built.length >= expected.length} onClick={() => setBuilt((current) => [...current, token])} className="rounded-lg p-1 disabled:opacity-40" aria-label={`Place ${patternTokenName(token)}`}>
                 <RepeatingPatternToken token={token} />
               </button>
             ))}

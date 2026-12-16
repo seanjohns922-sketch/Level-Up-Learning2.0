@@ -1,11 +1,11 @@
-import type { PracticeTask } from "@/data/activities/year1/practice-task";
+import { patternTokenName, type PracticeTask, type Year1PatternToken } from "@/data/activities/year1/practice-task";
 
 const then = (items: unknown[]) => items.join(", then ");
 const each = (n: number, word: string) => `${n} ${n === 1 ? word.replace(/s$/, "") : word}`;
 const ordinal = (n: number) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? "th" : ["th", "st", "nd", "rd"][n % 10] ?? "th"}`;
 /** "Apple" becomes "an apple"; things bought by amount, like juice, take no "a". */
 export const shopItem = (label: string) => { const word = label.toLowerCase(); return ["juice", "chips", "milk"].includes(word) ? word : `${/^[aeiou]/.test(word) ? "an" : "a"} ${word}`; };
-const tokenWords = (ids: string[]) => ids.map((id) => id.replace(/-/g, " ")).join(", ");
+const tokenWords = (ids: string[]) => ids.map((id) => patternTokenName(id as Year1PatternToken)).join(", ");
 
 type Cell = { r: number; c: number };
 const STEPS = [["up", -1, 0], ["down", 1, 0], ["left", 0, -1], ["right", 0, 1]] as const;

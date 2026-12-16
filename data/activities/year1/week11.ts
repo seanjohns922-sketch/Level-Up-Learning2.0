@@ -1,4 +1,4 @@
-import type { Difficulty, PracticeTask, Year1PatternToken } from "./practice-task";
+import { patternTokenName, type Difficulty, type PracticeTask, type Year1PatternToken } from "./practice-task";
 
 const UNITS: readonly Year1PatternToken[][] = [
   ["amber-star", "cyan-gem"],
@@ -27,9 +27,7 @@ function nextUnit(difficulty: Difficulty): Year1PatternToken[] {
   return [...unit];
 }
 
-function tokenName(token: Year1PatternToken): string {
-  return token.replace("-", " ");
-}
+const tokenName = patternTokenName;
 
 function paletteFor(unit: readonly Year1PatternToken[]): Year1PatternToken[] {
   const extra = ALL_TOKENS.find((token) => !unit.includes(token))!;

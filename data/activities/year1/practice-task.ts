@@ -23,6 +23,11 @@ export type Year1PatternToken =
   | "green-square"
   | "violet-triangle";
 
+/** What a child hears and reads for each pattern token: the gem is light blue, and children call that blue. */
+export function patternTokenName(token: Year1PatternToken): string {
+  return token === "cyan-gem" ? "blue gem" : token.replace("-", " ");
+}
+
 export type StarpathObjectSceneItem = {
   id: string;
   svg: string;

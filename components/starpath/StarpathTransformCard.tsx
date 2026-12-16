@@ -96,7 +96,7 @@ export default function StarpathTransformCard({ task, onCorrect, onWrong }: { ta
         </svg>
       </div>
 
-      {task.expectedShape&&<div className="text-center"><p>{vertices.length}/3 vertices selected. Cyan: original. Purple: your image.</p><ReadAloudBtn text={`${task.speakText} Cyan is the original triangle. Purple is your image. ${vertices.length} of three vertices selected.`} label="Read diagram and controls"/></div>}
+      {task.expectedShape&&<div className="text-center"><p>{vertices.length}/3 vertices selected. Blue: original. Purple: your image.</p><ReadAloudBtn text={`${task.speakText} Blue is the original triangle. Purple is your image. ${vertices.length} of three vertices selected.`} label="Read diagram and controls"/></div>}
       {task.render === "options" ? (
         <>
           <div className="mx-auto grid max-w-md gap-2 sm:grid-cols-3">

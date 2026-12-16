@@ -1,4 +1,4 @@
-import type { Year1PatternToken } from "@/data/activities/year1/practice-task";
+import { patternTokenName, type Year1PatternToken } from "@/data/activities/year1/practice-task";
 
 export type Year1Week11PatternQuizItem = {
   id: string;
@@ -9,7 +9,7 @@ export type Year1Week11PatternQuizItem = {
   answer: string;
 };
 
-const token = (value: Year1PatternToken) => value.replace("-", " ");
+const token = (value: Year1PatternToken) => patternTokenName(value);
 const row = (values: readonly Year1PatternToken[]) => values.map(token).join(" · ");
 
 const ITEMS: readonly Year1Week11PatternQuizItem[] = [
