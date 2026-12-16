@@ -115,37 +115,82 @@ function level3(week: number, lesson: number, variant: number): QuizTask {
   return question({ prompt: lesson === 1 ? `Two fair-coin trials produced ${first} and ${second} heads. What does this show?` : lesson === 2 ? "Which comparison reports both class results accurately?" : "Why can two groups using the same fair coin get different totals?", answer, options, correct: "Chance causes natural variation between repeated short trials.", wrong: "Fair tools do not guarantee identical short-run totals.", visual: { type: "frequency", labels: ["Trial A heads", "Trial B heads"], counts: [first, second], total: 10 } }, variant);
 }
 
+function redBlueVisual(red: number, total: number): ChanceVisual {
+  return { type: "spinner", wedges: [...Array(red).fill(RED), ...Array(total - red).fill(BLUE)] };
+}
+
+// Level 4 Weeks 1-5. Each lesson's five questions vary their answer, and every choice is a
+// plausible chance statement about the tool shown, so the answer is not the only sensible option.
 function level4(week: number, lesson: number, variant: number): QuizTask {
   const total = 6 + (variant % 3) * 2;
   const half = total / 2;
   if (week === 1) {
-    const equal = lesson !== 1 || variant % 2 === 0;
-    const target = equal ? half : half + 1;
-    const answer = lesson === 1 ? (equal ? "Fair" : "Not fair") : lesson === 2 ? (equal ? "Red and blue are equally likely" : "Red is more likely") : (equal ? "Equal numbers of equal parts give equal chances" : "Different numbers of equal parts give different chances");
-    return question({ prompt: lesson === 1 ? "Is this two-colour spinner fair?" : lesson === 2 ? "Which statement compares the outcomes?" : "Which explanation matches this spinner?", answer, options: [answer, "Every spinner is fair", "The pointer chooses its favourite", "Colour names decide the chance"], correct: `${target} of ${total} parts are red, so compare that count with ${total - target} blue parts.`, wrong: "Count the equal parts for each outcome.", visual: countVisual(target, total) }, variant);
+    // Red parts: equal on even variants; one more or one fewer than half on odd variants.
+    const red = variant % 2 === 0 ? half : variant % 4 === 1 ? half + 1 : half - 1;
+    const blue = total - red;
+    const more = red > blue ? "Red" : "Blue";
+    const equal = red === blue;
+    const answer = lesson === 1
+      ? (equal ? "Fair" : "Not fair")
+      : lesson === 2
+        ? (equal ? "Red and blue are equally likely" : `${more} is more likely`)
+        : (equal ? "Red and blue have the same number of equal parts" : `${more} has more of the equal parts`);
+    const options = lesson === 1
+      ? ["Fair", "Not fair", "Red is certain", "Blue is impossible"]
+      : lesson === 2
+        ? ["Red and blue are equally likely", "Red is more likely", "Blue is more likely", "Red is certain"]
+        : ["Red and blue have the same number of equal parts", "Red has more of the equal parts", "Blue has more of the equal parts", "The colours do not matter"];
+    return question({ prompt: lesson === 1 ? "Is this two-colour spinner fair?" : lesson === 2 ? "Which statement compares red and blue?" : "Which reason explains the chance of red and blue?", answer, options, correct: `${red} of ${total} parts are red and ${blue} are blue.`, wrong: "Count the equal parts for each colour.", visual: redBlueVisual(red, total) }, variant);
   }
   if (week === 2) {
     const colours = 2 + (variant % 3);
+    const names = ["Red", "Blue", "Green", "Yellow", "Purple"].slice(0, colours + 1);
     const wedges = COLOURS.slice(0, colours);
-    const answer = lesson === 1 ? wedges.map((_, i) => ["Red", "Blue", "Green", "Yellow"][i]).join(", ") : lesson === 2 ? `${colours} possible colour outcomes` : `${1}/${colours}`;
-    return question({ prompt: lesson === 1 ? "Which list names the visible outcomes?" : lesson === 2 ? "How many possible colour outcomes are shown?" : "Which chance matches one named colour when all colours have one equal part?", answer, options: [answer, `${colours + 1} outcomes`, "Only one outcome", "The outcomes cannot be counted"], correct: `There are ${colours} visible, equally sized colour outcomes.`, wrong: "Count distinct visible colours, not the number of spins.", visual: { type: "spinner", wedges: [...wedges] } }, variant);
+    const listed = names.slice(0, colours).join(", ");
+    const answer = lesson === 1 ? listed : lesson === 2 ? `${colours} possible outcomes` : `1/${colours}`;
+    const options = lesson === 1
+      ? [listed, colours > 2 ? names.slice(0, colours - 1).join(", ") : "Blue only", names.join(", "), "Red only"]
+      : lesson === 2
+        ? [2, 3, 4, 5].map((n) => `${n} possible outcomes`)
+        : [`1/${colours}`, `1/${colours + 1}`, `${colours}/1`, `1/${colours * 2}`];
+    return question({ prompt: lesson === 1 ? "Which list names every outcome on this spinner?" : lesson === 2 ? "How many possible colour outcomes does this spinner have?" : "Every colour has one equal part. What is the chance of landing on red?", answer, options, correct: `There are ${colours} equal colour parts.`, wrong: "Count the different colours, one equal part each.", visual: { type: "spinner", wedges: [...wedges] } }, variant);
   }
   if (week === 3) {
     const replace = variant % 2 === 0;
-    const answer = lesson === 1 ? (replace ? "The next chances stay the same" : "The next chances change") : lesson === 2 ? (replace ? "Independent" : "Dependent") : (replace ? "Red remains 3/5" : "Red becomes 2/4 after a red counter is kept out");
-    return question({ prompt: `${replace ? "A red counter is replaced" : "A red counter is kept out"} after the first draw. ${lesson === 1 ? "Does the next chance change?" : lesson === 2 ? "Are the two draws independent or dependent?" : "What is the next chance of red?"}`, answer, options: [answer, replace ? "The next chances change" : "The next chances stay the same", "The next draw is certain", "There are no counters left"], correct: replace ? "Replacing restores the original bag, so the next probabilities stay the same." : "Keeping a counter changes the bag, so the next draw depends on the first.", wrong: "Check whether the bag has the same contents before the next draw.", visual: { type: "bag", counters: [RED, RED, RED, BLUE, BLUE] } }, variant);
+    const answer = lesson === 1 ? (replace ? "The next chances stay the same" : "The next chances change") : lesson === 2 ? (replace ? "Independent" : "Dependent") : (replace ? "3/5" : "2/4");
+    const options = lesson === 1
+      ? ["The next chances stay the same", "The next chances change", "Red becomes certain", "Blue becomes impossible"]
+      : lesson === 2
+        ? ["Independent", "Dependent", "Certain", "Impossible"]
+        : ["3/5", "2/4", "3/4", "2/5"];
+    return question({ prompt: `${replace ? "A red counter is drawn and put back" : "A red counter is drawn and kept out"}. ${lesson === 1 ? "What happens to the chances for the next draw?" : lesson === 2 ? "Are the two draws independent or dependent?" : "What is the chance of red on the next draw?"}`, answer, options, correct: replace ? "Putting it back restores the bag: 3 red of 5." : "Keeping it out leaves 2 red of 4.", wrong: "Check what is in the bag before the next draw.", visual: { type: "bag", counters: [RED, RED, RED, BLUE, BLUE] } }, variant);
   }
   if (week === 4) {
-    const red = lesson === 2 ? half : half + (variant % 2);
+    const red = variant % 2 === 0 ? half : half + 1;
     const fair = red === half;
-    const answer = lesson === 1 ? (fair ? "The game is fair" : "The game is not fair") : lesson === 2 ? `Use ${half} red and ${half} blue parts` : "Give both players the same number of equal parts";
-    return question({ prompt: lesson === 1 ? "Player Red wins on red and Chanzia wins on blue. Is the game fair?" : lesson === 2 ? "Which repair gives both players an equal chance?" : "Which design rule creates a fair two-player game?", answer, options: [answer, "Give one player more parts", "Let one player spin twice", "Hide the outcome counts"], correct: "A fair game gives both players the same number of equally likely winning outcomes.", wrong: "Compare each player's winning outcomes before playing.", visual: countVisual(red, total) }, variant);
+    if (lesson === 3) {
+      // Which of four spinner designs is fair? The fair design moves position with the variant.
+      const designs = [`${half} red and ${half} blue`, `${half + 1} red and ${half - 1} blue`, `${half - 1} red and ${half + 1} blue`, `${total} red and 0 blue`];
+      return question({ prompt: `You win on blue and Chanzia wins on red. Which spinner with ${total} equal parts makes the game fair?`, answer: designs[0]!, options: designs, correct: "A fair game gives both players the same number of equal parts.", wrong: "Find the design where red and blue have the same number of parts." }, variant);
+    }
+    const answer = lesson === 1 ? (fair ? "The game is fair" : "The game is not fair") : fair ? "No change is needed" : `Change one red part to blue`;
+    const options = lesson === 1
+      ? ["The game is fair", "The game is not fair", "Red is certain to win", "Nobody can win"]
+      : ["No change is needed", "Change one red part to blue", "Change one blue part to red", "Add one more red part"];
+    return question({ prompt: lesson === 1 ? "You win on blue and Chanzia wins on red. Is the game fair?" : "You win on blue and Chanzia wins on red. What makes the game fair?", answer, options, correct: `The spinner has ${red} red and ${total - red} blue parts.`, wrong: "Compare each player's winning parts.", visual: redBlueVisual(red, total) }, variant);
   }
   if (week === 5) {
-    const a = 2 + variant;
-    const b = 8 - a;
-    const answer = lesson === 1 ? (a > b ? "Purple has more chance" : "Blue has more chance") : lesson === 2 ? (a === b ? "They have the same chance" : "They do not have the same chance") : (a > b ? "Predict purple" : "Predict blue");
-    return question({ prompt: lesson === 1 ? "Which colour has more chance?" : lesson === 2 ? "Do the two colours have the same chance?" : "Which colour is the best prediction?", answer, options: [answer, a > b ? "Blue has more chance" : "Purple has more chance", "Both are certain", "Neither can occur"], correct: `Compare ${a} purple parts with ${b} blue parts.`, wrong: "The colour with more equal parts has more chance.", visual: countVisual(a, 8) }, variant);
+    // Lessons 1 and 3 never use equal counts; Lesson 2 includes two equal spinners.
+    const purple = lesson === 2 ? [4, 3, 4, 6, 2][variant]! : [2, 5, 3, 6, 7][variant]!;
+    const blue = 8 - purple;
+    const more = purple > blue ? "Purple" : "Blue";
+    const answer = lesson === 1 ? `${more} has more chance` : lesson === 2 ? (purple === blue ? "They have the same chance" : "They do not have the same chance") : `Predict ${more.toLowerCase()}`;
+    const options = lesson === 1
+      ? ["Purple has more chance", "Blue has more chance", "They have the same chance", "Neither can happen"]
+      : lesson === 2
+        ? ["They have the same chance", "They do not have the same chance", "Purple is certain", "Blue is impossible"]
+        : ["Predict purple", "Predict blue", "Predict green", "No prediction is possible"];
+    return question({ prompt: lesson === 1 ? "Which colour has more chance?" : lesson === 2 ? "Do purple and blue have the same chance?" : "Which colour is the best prediction?", answer, options, correct: `Compare ${purple} purple parts with ${blue} blue parts.`, wrong: "The colour with more equal parts has more chance.", visual: countVisual(purple, 8) }, variant);
   }
   const expected = 10;
   const observed = 7 + variant;

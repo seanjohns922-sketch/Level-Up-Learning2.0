@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { getY4MeasurelandsLessonQuizContribution, resetY4MeasurelandsLessonSessionState, resolveY4MeasurelandsLessonTask } from "@/data/activities/year4Measurelands/registry";
 import { getPatternPeaksWeeklyQuizTasks } from "@/data/activities/patternPeaks/weeklyQuizBank";
 import { getStatisticaWeeklyQuizTasks } from "@/data/activities/statistica/weeklyQuizBank";
+import { getChanceHollowWeeklyQuizTasks } from "@/data/activities/chanceHollow/weeklyQuizBank";
 import { getStatisticaLevel4TaskSet, STATISTICA_LEVEL4_LESSON_IDS } from "@/data/activities/statistica/level4";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
 import { buildYear4NumberNexusWeeklyQuiz } from "@/data/quizzes/year4NumberNexus";
@@ -19,7 +20,8 @@ import { YEAR4_PROGRAM } from "@/data/programs/year4";
 // practice question repeated the teaching question; Week 3 parity-rule questions whose hint
 // stated the rule being tested, that asked a typed "Which product will be odd?" with no
 // choices shown, and that only ever asked three fixed questions; a missing digit shown as
-// "= 47?", which reads as a question.
+// "= 47?", which reads as a question; Chance quizzes that asked about red on a purple and
+// blue spinner, and lessons whose five answers were all the same beside joke distractors.
 const RUNS = 200;
 
 const shown = (task: PracticeTask) => {
@@ -134,4 +136,21 @@ for (let run = 0; run < RUNS; run += 1) {
   assert(!result.includes("?") && result.split("□").length === 2, `Missing digit is not one clear box: ${question.prompt}`);
 }
 
-console.log(`PASS: Level 4 lesson integrity — ${RUNS} runs: jug claims are misreadings; Measurement weekly quizzes never repeat a question; Pattern Peaks, Statistica and Number quizzes have distinct questions with varied answers.`);
+// Chance weekly quizzes: colours named match the spinner, and every lesson's answers vary.
+const COLOUR_HEX: Record<string, string> = { red: "#e5484d", blue: "#3b82f6", purple: "#a855f7" };
+for (let week = 1; week <= 5; week += 1) {
+  const quiz = getChanceHollowWeeklyQuizTasks(4, week)!;
+  quiz.forEach((task) => {
+    if (task.kind !== "chanceQuizQuestion" || task.visual?.type !== "spinner") return;
+    const wedges = task.visual.wedges;
+    for (const [name, hex] of Object.entries(COLOUR_HEX)) {
+      if (new RegExp(`\\b${name}\\b`, "i").test(`${task.prompt} ${task.answer}`)) assert(wedges.includes(hex), `Chance Level 4 Week ${week}: "${task.prompt}" names ${name} but the spinner has none`);
+    }
+  });
+  for (let lesson = 0; lesson < 3; lesson += 1) {
+    const answers = quiz.slice(lesson * 5, lesson * 5 + 5).map((task) => (task.kind === "chanceQuizQuestion" ? task.answer : ""));
+    assert(new Set(answers).size > 1, `Chance Level 4 Week ${week} Lesson ${lesson + 1} quiz answers are all "${answers[0]}"`);
+  }
+}
+
+console.log(`PASS: Level 4 lesson integrity — ${RUNS} runs: jug claims are misreadings; Measurement weekly quizzes never repeat a question; Pattern Peaks, Statistica, Number and Chance quizzes have distinct questions with varied answers.`);
