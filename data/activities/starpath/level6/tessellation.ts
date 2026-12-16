@@ -17,19 +17,21 @@ export type Tile = {
 };
 
 export const TILES: Record<string, Tile> = {
-  square: { id: "square", name: "Square", tessellates: true, rule: "translate", angleReason: "Four 90-degree corners meet: 4 x 90 = 360." },
+  square: { id: "square", name: "Square", tessellates: true, rule: "translate", angleReason: "Four 90-degree corners meet: 4 × 90 = 360." },
   rectangle: { id: "rectangle", name: "Rectangle", tessellates: true, rule: "translate", angleReason: "Four 90-degree corners meet: 360 degrees." },
-  parallelogram: { id: "parallelogram", name: "Parallelogram", tessellates: true, rule: "translate", angleReason: "Opposite angles pair up to 360 degrees at each corner." },
-  triangle: { id: "triangle", name: "Triangle", tessellates: true, rule: "rotate", angleReason: "Six 60-degree corners meet: 6 x 60 = 360." },
-  hexagon: { id: "hexagon", name: "Hexagon", tessellates: true, rule: "translate", angleReason: "Three 120-degree corners meet: 3 x 120 = 360." },
+  parallelogram: { id: "parallelogram", name: "Parallelogram", tessellates: true, rule: "translate", angleReason: "Each corner gets two of each angle: 2 small + 2 large = 360 degrees." },
+  triangle: { id: "triangle", name: "Triangle", tessellates: true, rule: "rotate", angleReason: "Six 60-degree corners meet: 6 × 60 = 360." },
+  hexagon: { id: "hexagon", name: "Hexagon", tessellates: true, rule: "translate", angleReason: "Three 120-degree corners meet: 3 × 120 = 360." },
   lshape: { id: "lshape", name: "L-shape", tessellates: true, rule: "rotate", angleReason: "Rotated copies fill the gaps so corners total 360 degrees." },
-  pentagon: { id: "pentagon", name: "Regular pentagon", tessellates: false, angleReason: "108-degree corners cannot total 360: 3 x 108 = 324." },
+  pentagon: { id: "pentagon", name: "Regular pentagon", tessellates: false, angleReason: "108-degree corners cannot total 360: 3 × 108 = 324." },
   circle: { id: "circle", name: "Circle", tessellates: false, angleReason: "Round edges never share a full straight edge." },
 };
 
 export const TILE_IDS = Object.keys(TILES);
 export const TESSELLATING_IDS = TILE_IDS.filter((id) => TILES[id]!.tessellates);
 export const getTile = (id: string): Tile => TILES[id] ?? TILES.square!;
+/** The tile name inside a sentence: "the regular pentagon", but "the L-shape" keeps its capital letter. */
+export const tileNameInSentence = (tile: Tile) => tile.name.replace(/^[A-Z](?=[a-z])/, (c) => c.toLowerCase());
 
 export const RULE_LABEL: Record<TileRule, string> = {
   translate: "Slide (translate) copies in two directions",

@@ -13,17 +13,19 @@ export function teaching(heading: string, prompt: string, speakText: string, var
   return () => ({ kind: "starpathShapeIntro", scene: "intro", variant, heading, prompt, speakText, target: ++target }) satisfies PracticeTask;
 }
 
+// Most lessons use one generator in two or three slots. Each generator keeps one round counter
+// shared by its slots, so it steps through all its questions before any repeat (the old per-slot
+// "+1" offsets made the fourth question replay the second).
 export function taskSet(generators: [TaskGenerator, TaskGenerator, TaskGenerator], teach: () => PracticeTask, start = 10): RealmLessonTaskSet {
   let target = start;
-  const rounds = generators.map(() => 0);
-  return {
-    teaching: teach,
-    activities: [
-      () => generators[0](rounds[0]++, ++target),
-      () => generators[1](rounds[1]++ + 1, ++target),
-      () => generators[2](rounds[2]++ + 2, ++target),
-    ],
+  const rounds = new Map<TaskGenerator, number>();
+  generators.forEach((generator, slot) => { if (!rounds.has(generator)) rounds.set(generator, slot); });
+  const next = (generator: TaskGenerator) => () => {
+    const round = rounds.get(generator)!;
+    rounds.set(generator, round + 1);
+    return generator(round, ++target);
   };
+  return { teaching: teach, activities: [next(generators[0]), next(generators[1]), next(generators[2])] };
 }
 
 export function lessonContent(params: {

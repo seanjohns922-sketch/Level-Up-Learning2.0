@@ -1,6 +1,6 @@
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
 import { samePoint, type Point } from "@/data/activities/starpath/level5/coordinates";
-import { CARTESIAN_RANGE, QUADRANT_SIGNS, coordLabel, inRange, moveDescription, quadrant } from "./cartesian";
+import { CARTESIAN_RANGE, QUADRANT_LABEL, QUADRANT_SIGNS, coordLabel, inRange, moveDescription, quadrant } from "./cartesian";
 
 type CartTask = Extract<PracticeTask, { kind: "starpathCartesian" }>;
 const R = CARTESIAN_RANGE;
@@ -75,13 +75,16 @@ export function quadrantTask(round: number, target: number): CartTask {
 }
 
 // W3 L3 — reason about signs without plotting.
+// Every second cycle of four asks the reverse (quadrant → signs), so five in a row never repeat.
 export function reasonTask(round: number, target: number): CartTask {
   const q = ((round % 4) + 1) as 1 | 2 | 3 | 4;
+  const reverse = Math.floor(round / 4) % 2 === 1;
+  const signOptions = order(([1, 2, 3, 4] as const).map((n) => ({ id: `q${n}`, label: QUADRANT_SIGNS[n] })), round);
   return {
     ...base("reason", "options", target),
-    prompt: `A point has ${QUADRANT_SIGNS[q]}. Which quadrant is it in?`,
-    speakText: "You do not need to plot it. Use the signs to decide which quadrant.",
-    points: [], options: quadOptions(round), correctOptionIds: [`q${q}`],
+    prompt: reverse ? `A point is in ${QUADRANT_LABEL[q]}. Which signs do its x and y have?` : `A point has ${QUADRANT_SIGNS[q]}. Which quadrant is it in?`,
+    speakText: reverse ? "You do not need to plot it. Picture the quadrant and decide the signs." : "You do not need to plot it. Use the signs to decide which quadrant.",
+    points: [], options: reverse ? signOptions : quadOptions(round), correctOptionIds: [`q${q}`],
     feedback: { correct: "Correct — the signs place it exactly.", wrong: "Quadrant I is (+,+), II is (-,+), III is (-,-), IV is (+,-)." },
   };
 }

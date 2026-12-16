@@ -1,5 +1,5 @@
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
-import { RULE_LABEL, TESSELLATING_IDS, getTile, type TileRule } from "./tessellation";
+import { RULE_LABEL, TESSELLATING_IDS, getTile, tileNameInSentence, type TileRule } from "./tessellation";
 
 type TessTask = Extract<PracticeTask, { kind: "starpathTessellation" }>;
 const order = <T,>(items: T[], round: number) => (round % 2 ? [...items].reverse() : items);
@@ -23,10 +23,10 @@ export function willTessellateTask(round: number, target: number): TessTask {
   ], round);
   return {
     ...base("will", tile.id, target),
-    prompt: `Does the ${tile.name.toLowerCase()} tessellate — fill the plane with no gaps?`,
+    prompt: `Does the ${tileNameInSentence(tile)} tessellate — fill the plane with no gaps?`,
     speakText: "Look at the tiling. A tessellation covers the plane with no gaps and no overlaps.",
     options, correctOptionIds: [tile.tessellates ? "yes" : "no"],
-    feedback: { correct: tile.tessellates ? `Yes — ${tile.angleReason}` : `Right — ${tile.angleReason}`, wrong: "Look for gaps or overlaps where the corners meet." },
+    feedback: { correct: `${tile.tessellates ? "Yes" : "Right"}. ${tile.angleReason}`, wrong: "Look for gaps or overlaps where the corners meet." },
   };
 }
 
@@ -37,7 +37,7 @@ export function patternRuleTask(round: number, target: number): TessTask {
   const options = order(rules.map((r) => ({ id: r, label: RULE_LABEL[r] })), round);
   return {
     ...base("rule", tile.id, target),
-    prompt: `Which transformation rule repeats the ${tile.name.toLowerCase()} to make this pattern?`,
+    prompt: `Which transformation rule repeats the ${tileNameInSentence(tile)} to make this pattern?`,
     speakText: "A tessellation is made by repeating one tile with a transformation. Which rule fits this pattern?",
     options, correctOptionIds: [tile.rule!],
     feedback: { correct: `Correct — the copies are made by that rule.`, wrong: "Watch how one tile maps onto the next: is it slid, turned, or flipped?" },
@@ -57,7 +57,7 @@ export function explainFitTask(round: number, target: number): TessTask {
     prompt: "Why do these tiles fit together with no gaps?",
     speakText: "Think about the corners where tiles meet. What has to be true about the angles there?",
     options, correctOptionIds: ["angles"],
-    feedback: { correct: `Correct — ${tile.angleReason}`, wrong: "Colour and size do not matter. Look at the angles meeting at each corner." },
+    feedback: { correct: `Correct. ${tile.angleReason}`, wrong: "Colour and size do not matter. Look at the angles meeting at each corner." },
   };
 }
 
