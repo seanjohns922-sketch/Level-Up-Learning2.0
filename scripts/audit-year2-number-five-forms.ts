@@ -170,4 +170,11 @@ assert.ok(reviewRoute.includes("getServerStarpathAccess") && reviewRoute.include
 // (c18ef4a3); the five-form review stays available at its own protected route.
 assert.ok(demoPanel.includes("function assessmentHref("), "Demo Review must keep its assessment links");
 
+// Choice and ordering questions already show their choices as answer buttons or
+// tiles, so their pictures must not print the same choices a second time.
+const year2Visual = readFileSync("components/assessment/NumberNexusYear2AssessmentVisual.tsx", "utf8");
+const visualBranch = (type: string) => year2Visual.slice(year2Visual.indexOf(`type === "${type}"`), year2Visual.indexOf("\n  }", year2Visual.indexOf(`type === "${type}"`)));
+assert.ok(!visualBranch("number_y2_partition_choices").includes("visual.choices"), "The partition picture must not repeat the answer choices");
+assert.ok(year2Visual.includes('if (type === "number_y2_number_cards") return null;'), "The ordering picture must not repeat the number tiles");
+
 console.log(`Number Level 2 five forms: ${checks} independently solved items, five different examples per slot, matched blueprint (8/9/3, 3/6/7/4), selected responses within limit, no weekly-quiz reuse, v2 banks unchanged and still routable, released v3 routing, protected review isolated.`);

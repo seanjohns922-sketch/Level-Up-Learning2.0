@@ -72,14 +72,14 @@ export default function NumberNexusYear2AssessmentVisual({ visual }: { visual: V
     );
   }
 
-  if (type === "number_y2_number_cards") {
-    const values = (visual.values as number[] | undefined) ?? [];
-    return <Surface><div className="flex flex-wrap justify-center gap-3">{values.map((value) => <Tile key={value}>{value}</Tile>)}</div></Surface>;
-  }
+  // Ordering questions show their numbers as the tiles the child taps, so a
+  // second row of the same numbers would only repeat them.
+  if (type === "number_y2_number_cards") return null;
 
+  // The answer buttons already list the partitions, so the picture shows only
+  // the whole being partitioned.
   if (type === "number_y2_partition_choices") {
-    const choices = (visual.choices as number[][] | undefined) ?? [];
-    return <Surface><div className="grid gap-3 sm:grid-cols-3">{choices.map((choice, index) => <div key={index} className="flex items-center justify-center gap-2 rounded-lg border border-cyan-800/20 bg-white p-4 text-xl font-black">{choice.join(" + ")}</div>)}</div></Surface>;
+    return <Surface><div className="flex items-center justify-center gap-3 text-3xl font-black text-cyan-800"><Tile>{String(visual.whole ?? "")}</Tile><span aria-hidden="true">=</span><Tile muted>?</Tile><span aria-hidden="true">+</span><Tile muted>?</Tile></div></Surface>;
   }
 
   if (type === "number_y2_fraction") {
