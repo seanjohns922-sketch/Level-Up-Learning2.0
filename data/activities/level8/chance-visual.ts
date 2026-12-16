@@ -24,6 +24,24 @@ export type Chance8Visual =
       hidden?: boolean;
     };
 
+type BranchTree = Extract<Chance8Visual, { kind: "branchTree" }>;
+/** Outcomes still available after `path` (a drawn item is not available again without replacement). */
+export function branchChoices(v: BranchTree, path: string[]) {
+  return v.stages[path.length]?.outcomes.filter((s) => !v.withoutReplacement || !path.includes(s)) ?? [];
+}
+/**
+ * Row spacing and height cap for a branch tree. Large trees (5 × 5 = 25 paths) use tighter rows and a taller
+ * cap, so labels stay readable instead of the whole tree shrinking to fit 430 px.
+ */
+export function branchTreeLayout(v: BranchTree) {
+  const count = (path: string[]): number => {
+    const choices = branchChoices(v, path);
+    return choices.length ? choices.reduce((n, s) => n + count([...path, s]), 0) : 1;
+  };
+  const leaves = count([]), row = leaves > 12 ? 24 : 32;
+  return { leaves, row, width: v.stages.length * 95 + 140, height: leaves * row + 35, maxHeight: Math.max(430, leaves * row) };
+}
+
 export function gridCell(v: Extract<Chance8Visual, { kind: "grid" }>, r: number, c: number): string {
   const a = v.rows[r], b = v.cols[c], x = Number(a), y = Number(b);
   if (v.cell === "pair") return `${a}, ${b}`;

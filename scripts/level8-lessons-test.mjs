@@ -9,7 +9,8 @@ import {
   level8Quiz,
 } from "../data/activities/level8/questions.ts";
 import { LEVEL8_WEEK_COUNTS } from "../lib/level8-config.ts";
-import { LEVEL8_TEACHING } from "../data/activities/level8/teaching/index.ts";
+import { LEVEL8_TEACHING, level8TeachingGuide } from "../data/activities/level8/teaching/index.ts";
+import { branchTreeLayout } from "../data/activities/level8/chance-visual.ts";
 import { joinWorking, markRoundedResults } from "../data/activities/level8/shared.ts";
 import { stripAnswerUnit } from "../lib/level7-answer.ts";
 import {
@@ -314,3 +315,22 @@ for (const week of [2, 10]) for (let seed = 0; seed < 300; seed++) {
   if (Math.abs(exact - Number(q.answer)) > 1e-9) assert.match(q.prompt, /decimal place/, q.prompt);
 }
 console.log("PASS: rounded percentage-point answers say how to round.");
+// Branch trees are drawn at most maxHeight px tall and at most 576 px wide. Their 13-unit labels must
+// render at 11 px or more, so a 25-path tree is never squeezed into an unreadable strip.
+{
+  const trees = [];
+  for (let week = 1; week <= LEVEL8_WEEK_COUNTS.chance; week++)
+    for (let lesson = 1; lesson <= 3; lesson++) {
+      const guide = level8TeachingGuide("chance", week, lesson);
+      if (guide.example.chance8Visual) trees.push([`guide w${week} l${lesson}`, guide.example.chance8Visual]);
+      for (let seed = 0; seed < 200; seed++) {
+        const q = level8Question("chance", week, lesson, seed * 7907 + 11);
+        if (q.chance8Visual) trees.push([`w${week} l${lesson}`, q.chance8Visual]);
+      }
+    }
+  for (const [where, v] of trees.filter(([, v]) => v.kind === "branchTree")) {
+    const { width, height, maxHeight } = branchTreeLayout(v), scale = Math.min(576 / width, maxHeight / height);
+    assert(13 * scale >= 11, `chance ${where}: tree labels render at ${(13 * scale).toFixed(1)} px`);
+  }
+}
+console.log("PASS: Chance branch-tree labels stay readable.");
