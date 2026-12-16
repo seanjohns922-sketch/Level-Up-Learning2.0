@@ -240,7 +240,7 @@ export function MeasuredObject({
         <div style={{ width, height: imageHeight * (bottom - top), overflow: "hidden" }}>
           <img src={imageSrc} alt={label ?? "Object to measure"} style={{ width: imageWidth, maxWidth: "none", height: imageHeight, maxHeight: "none", marginLeft: -left * imageWidth, marginTop: -top * imageHeight }} />
         </div>
-        {label ? <div className="mt-1 text-sm font-black uppercase tracking-[0.14em] text-[#7c4a12]">{label}</div> : null}
+        {label ? <div className="mt-1 whitespace-nowrap text-sm font-black uppercase tracking-[0.14em] text-[#7c4a12]">{label}</div> : null}
       </div>
     );
   }

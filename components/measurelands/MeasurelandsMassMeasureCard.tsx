@@ -147,7 +147,7 @@ function BalanceScale({
           {sizes.map((s, i) => <BalanceCube key={i} size={s} />)}
         </div>
       </div>
-      <div className="mt-2 text-center text-sm font-black uppercase tracking-[0.14em] text-[#7c4a12]">{label}{showCount ? ` · ${cubes} cubes` : ""}</div>
+      <div className="mt-2 text-center text-sm font-black uppercase tracking-[0.14em] text-[#7c4a12]">{label}{showCount ? ` · ${cubes} ${cubes === 1 ? "cube" : "cubes"}` : ""}</div>
     </div>
   );
 
@@ -179,7 +179,7 @@ function BalanceScale({
       <div className="mx-auto mt-1 h-0 w-0" style={{ borderLeft: "18px solid transparent", borderRight: "18px solid transparent", borderBottom: "26px solid #8a5a16" }} />
       <div className="mx-auto h-2 w-28 rounded-full bg-[#8a5a16]" />
       <div className="mt-2 text-center text-sm font-black uppercase tracking-[0.14em] text-[#7c4a12]">
-        {label}{showCount ? ` · ${cubes} cubes` : ""}
+        {label}{showCount ? ` · ${cubes} ${cubes === 1 ? "cube" : "cubes"}` : ""}
       </div>
     </div>
   );
