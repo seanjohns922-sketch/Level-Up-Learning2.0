@@ -20,6 +20,7 @@ for(const [f,name] of names.entries()){
   assert.equal(q.answer,q.correctAnswer);assert.equal(q.scoring.correctResponse,q.correctAnswer);
   assert.equal(q.primaryDescriptorCode,blueprint[i][0]);assert.equal(q.difficulty,blueprint[i][2]);
   assert.ok(q.readAloudText.startsWith(q.prompt));assert.ok(!ids.has(q.id));ids.add(q.id);
+  assert.doesNotMatch(q.readAloudText,/(?<![\d.,])\d{5,}(?![\d.,])/,`${q.id}: large numbers need separators`);
   assert.equal(q.showFractionModels,false);
   if(q.options){assert.equal(new Set(q.options).size,q.options.length);assert.equal(q.options.filter(o=>isAssessmentAnswerCorrect(q,o)).length,1,q.id);}
   if(q.type==='numeric')assert.ok(!isAssessmentAnswerCorrect(q,String(Number(q.correctAnswer)+1)),q.id);

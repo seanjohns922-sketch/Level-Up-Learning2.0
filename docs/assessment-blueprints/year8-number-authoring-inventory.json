@@ -1722,7 +1722,7 @@
         "income": 26000,
         "topic": "Apply a supplied tiered tax model"
       },
-      "readAloudText": "Using this example tax table, how much tax is paid in dollars? Example tax table only. First 20,000 dollars: no tax. Income above 20,000 dollars: 20 cents for each extra dollar. Income is 26000 dollars. No other charges.",
+      "readAloudText": "Using this example tax table, how much tax is paid in dollars? Example tax table only. First 20,000 dollars: no tax. Income above 20,000 dollars: 20 cents for each extra dollar. Income is 26,000 dollars. No other charges.",
       "answerFormat": {
         "kind": "number",
         "unit": "$",
@@ -3580,7 +3580,7 @@
         "income": 28000,
         "topic": "Apply a supplied tiered tax model"
       },
-      "readAloudText": "Using this example tax table, how much tax is paid in dollars? Example tax table only. First 20,000 dollars: no tax. Income above 20,000 dollars: 20 cents for each extra dollar. Income is 28000 dollars. No other charges.",
+      "readAloudText": "Using this example tax table, how much tax is paid in dollars? Example tax table only. First 20,000 dollars: no tax. Income above 20,000 dollars: 20 cents for each extra dollar. Income is 28,000 dollars. No other charges.",
       "answerFormat": {
         "kind": "number",
         "unit": "$",
@@ -5438,7 +5438,7 @@
         "income": 30000,
         "topic": "Apply a supplied tiered tax model"
       },
-      "readAloudText": "Using this example tax table, how much tax is paid in dollars? Example tax table only. First 20,000 dollars: no tax. Income above 20,000 dollars: 20 cents for each extra dollar. Income is 30000 dollars. No other charges.",
+      "readAloudText": "Using this example tax table, how much tax is paid in dollars? Example tax table only. First 20,000 dollars: no tax. Income above 20,000 dollars: 20 cents for each extra dollar. Income is 30,000 dollars. No other charges.",
       "answerFormat": {
         "kind": "number",
         "unit": "$",
@@ -7296,7 +7296,7 @@
         "income": 32000,
         "topic": "Apply a supplied tiered tax model"
       },
-      "readAloudText": "Using this example tax table, how much tax is paid in dollars? Example tax table only. First 20,000 dollars: no tax. Income above 20,000 dollars: 20 cents for each extra dollar. Income is 32000 dollars. No other charges.",
+      "readAloudText": "Using this example tax table, how much tax is paid in dollars? Example tax table only. First 20,000 dollars: no tax. Income above 20,000 dollars: 20 cents for each extra dollar. Income is 32,000 dollars. No other charges.",
       "answerFormat": {
         "kind": "number",
         "unit": "$",
@@ -9154,7 +9154,7 @@
         "income": 34000,
         "topic": "Apply a supplied tiered tax model"
       },
-      "readAloudText": "Using this example tax table, how much tax is paid in dollars? Example tax table only. First 20,000 dollars: no tax. Income above 20,000 dollars: 20 cents for each extra dollar. Income is 34000 dollars. No other charges.",
+      "readAloudText": "Using this example tax table, how much tax is paid in dollars? Example tax table only. First 20,000 dollars: no tax. Income above 20,000 dollars: 20 cents for each extra dollar. Income is 34,000 dollars. No other charges.",
       "answerFormat": {
         "kind": "number",
         "unit": "$",
