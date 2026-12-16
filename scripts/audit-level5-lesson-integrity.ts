@@ -18,7 +18,8 @@ import { getChanceHollowWeeklyQuizTasks } from "@/data/activities/chanceHollow/w
 // Level 5 lesson and weekly-quiz integrity, many draws each. Guards faults found in the
 // December 2026 Level 5 audit: a place value chart of 2.3 that offered both "2.3" and
 // "2.30" (two right answers), and a rename question whose answer was the number shown;
-// "Round 2.610 to the nearest hundredth", already rounded, with "2.610" as a choice;
+// "Round 2.610 to the nearest hundredth", already rounded, with "2.610" as a choice; typed
+// money answers ("$5.40") that rejected 5.40, and "Which item costs more?" that rejected the item;
 // a 2 × 2 area where "Professor Gauge added 2 + 2 = 4. That's not right." was right;
 // Measurelands weekly quizzes that asked the same question twice within a lesson;
 // Starpath transformations of a square (a flip or turn of a square looks like a slide),
@@ -37,7 +38,7 @@ const lessonById = new Map(YEAR5_PROGRAM.flatMap((week) => week.lessons.map((les
 const activitiesFor = (lessonId: string, mode: string) => {
   const lesson = lessonById.get(lessonId);
   assert(lesson, `Missing Level 5 lesson ${lessonId}`);
-  const activities = lesson.activities.filter((activity) => (activity.config as { mode?: string }).mode === mode);
+  const activities = (lesson.activities ?? []).filter((activity) => (activity.config as { mode?: string }).mode === mode);
   assert(activities.length > 0, `${lessonId} has no ${mode} activity`);
   return { lesson, activities };
 };
@@ -58,6 +59,20 @@ for (const [lessonId, mode] of [["y5-w1-l1", "read_write_rename_decimals"], ["y5
       const shown = /(?:shows|Round) ([\d.]+)/.exec(question.prompt)?.[1];
       if (shown) assert.notEqual(shown, question.answer, `${lessonId} answer is the number shown: ${question.prompt}`);
       if (mode === "decimal_rounding_estimation") assert(!shown?.endsWith("0"), `${lessonId} asks to round a value that is already rounded: ${question.prompt}`);
+    }
+  }
+}
+
+// Number: typed money answers accept the amount without the dollar sign, and the item when asked for one.
+for (const [lessonId, mode] of [["y5-w2-l1", "decimal_context"], ["y5-w2-l3", "decimal_reasonableness"]] as const) {
+  const { lesson, activities } = activitiesFor(lessonId, mode);
+  for (const activity of activities) {
+    for (let run = 0; run < RUNS; run += 1) {
+      const question = generateQuestion(5, lesson, activity) as NumberQuestion & { acceptedAnswers?: string[] };
+      if (question.kind !== "typed_response" || !question.answer?.startsWith("$")) continue;
+      const plain = question.answer.slice(1);
+      assert(question.acceptedAnswers?.includes(plain), `${lessonId} rejects ${plain} for ${question.answer}`);
+      if (/Which item/.test(question.prompt)) assert(question.acceptedAnswers?.includes("sketch pad"), `${lessonId} rejects the item for: ${question.prompt}`);
     }
   }
 }
@@ -146,7 +161,7 @@ for (let week = 1; week <= 7; week += 1) {
   if (week > 2) continue;
   for (const question of questions) {
     assert(question && !/sequence/i.test(question.prompt), `Pattern Peaks Level 5 Week ${week} quiz asks about sequences, not the fact families taught: ${question?.prompt}`);
-    const shownNumbers = JSON.stringify(question.visual).match(/\d+/g) ?? [];
+    const shownNumbers: string[] = JSON.stringify(question.visual).match(/\d+/g) ?? [];
     if (/How many groups/.test(question.prompt) && week === 1) assert(!shownNumbers.includes(String(question.answer)), `Pattern Peaks Level 5 Week 1 card shows the answer ${question.answer}`);
   }
 }

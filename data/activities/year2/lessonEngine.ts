@@ -4241,6 +4241,14 @@ function shuffle<T>(items: T[]) {
   return next;
 }
 
+// A typed money answer is marked by its text, so "$5.40" alone would reject 5.40, 5.4 and $5.4.
+function moneyAnswerAlternatives(answer: string): string[] {
+  const match = /^\$(\d+(?:\.\d+)?)$/.exec(answer);
+  if (!match) return [];
+  const amount = Number(match[1]);
+  return [...new Set([match[1]!, String(amount), `$${amount}`, `$${amount.toFixed(2)}`, amount.toFixed(2)])].filter((value) => value !== answer);
+}
+
 function uniqueStringOptions(answer: string, distractors: string[]) {
   const options = [answer, ...distractors].filter((value, index, list) => list.indexOf(value) === index);
 
@@ -13706,6 +13714,7 @@ function generateGenericQuestion(
       {
         prompt: "Use the price board. Which item costs more: the sketch pad or the pen set?",
         answer: "$5.40",
+        itemAnswers: ["sketch pad", "the sketch pad"],
         helper: "Compare the dollars first, then compare the tenths and hundredths.",
         options: ["$5.40", "$5.04", "They cost the same", "Cannot tell"],
         visual: {
@@ -13759,10 +13768,12 @@ function generateGenericQuestion(
       };
     }
 
+    const acceptedAnswers = [...moneyAnswerAlternatives(chosen.answer), ...("itemAnswers" in chosen && Array.isArray(chosen.itemAnswers) ? chosen.itemAnswers : [])];
     return {
       kind: "typed_response",
       prompt: chosen.prompt,
       answer: chosen.answer,
+      ...(acceptedAnswers.length ? { acceptedAnswers } : {}),
       helper: chosen.helper,
       placeholder: "Type the answer",
       visual: chosen.visual,
@@ -13976,6 +13987,7 @@ function generateGenericQuestion(
           kind: "typed_response",
           prompt: chosen.prompt,
           answer: chosen.answer,
+          ...(moneyAnswerAlternatives(chosen.answer).length ? { acceptedAnswers: moneyAnswerAlternatives(chosen.answer) } : {}),
           helper: chosen.helper ?? "Decide whether the statement is reasonable.",
           placeholder:
             chosen.answer === "Yes" || chosen.answer === "No"
