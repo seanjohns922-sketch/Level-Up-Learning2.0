@@ -322,9 +322,19 @@ function level6(week: number, lesson: number, variant: number): QuizTask {
   const decimal = winning / total;
   const percent = decimal * 100;
   if (week === 1) {
-    const answer = lesson === 1 ? `${decimal}` : lesson === 2 ? `${winning}/${total} = ${decimal} = ${percent}%` : percent < 50 ? "Unlikely" : percent === 50 ? "Even chance" : "Likely";
+    const words = ["Impossible", "Unlikely", "Even chance", "Likely", "Certain"];
+    const word = percent < 50 ? "Unlikely" : percent === 50 ? "Even chance" : "Likely";
+    // Every choice uses the answer's own form, so the right one cannot be spotted by its shape.
+    // Wrong decimals are the common slips: the complement, digits run together (1/4 → 0.14) and tenths.
+    const wrongDecimals = [1 - decimal, Number(`0.${winning}${total}`), winning / 10, total / 10]
+      .map((value) => Math.round(value * 100) / 100)
+      .filter((value, index, all) => value !== decimal && all.indexOf(value) === index)
+      .slice(0, 3);
+    const forms = (value: number) => `${winning}/${total} = ${value} = ${Math.round(value * 100)}%`;
+    const answer = lesson === 1 ? `${decimal}` : lesson === 2 ? forms(decimal) : word;
+    const options = lesson === 1 ? [answer, ...wrongDecimals.map(String)] : lesson === 2 ? [answer, ...wrongDecimals.map(forms)] : [answer, ...words.filter((w) => w !== word).slice(0, 3)];
     const highlight = percent < 50 ? "unlikely" : percent === 50 ? "even" : "likely";
-    return question({ prompt: lesson === 1 ? `Where does ${winning}/${total} sit on a 0 to 1 probability scale?` : lesson === 2 ? "Which three forms name the same probability?" : `Which chance description best matches ${percent}%?`, answer, options: [answer, `${total}/${winning}`, `${100 - percent}%`, percent === 50 ? "Certain" : "Impossible"], correct: "Fractions, decimals and percentages can name the same point from impossible to certain.", wrong: "Divide the fraction, then multiply the decimal by 100 for percent.", visual: { type: "scale", highlight, value: decimal } }, variant, false);
+    return question({ prompt: lesson === 1 ? `Where does ${winning}/${total} sit on a 0 to 1 probability scale?` : lesson === 2 ? "Which three forms name the same probability?" : `Which chance description best matches ${percent}%?`, answer, options, correct: "Fractions, decimals and percentages can name the same point from impossible to certain.", wrong: "Divide the fraction, then multiply the decimal by 100 for percent.", visual: { type: "scale", highlight, value: decimal } }, variant, false);
   }
   if (week === 2) {
     const nonWin = (n: number) => `${n} non-winning ${n === 1 ? "outcome" : "outcomes"}`;
@@ -341,38 +351,76 @@ function level6(week: number, lesson: number, variant: number): QuizTask {
   if (week === 3) {
     const trials = total * 20;
     const expected = winning * 20;
-    const observed = expected + variant - 2;
-    const answer = lesson === 1 ? `${expected} expected wins` : lesson === 2 ? `Expected ${expected}; observed ${observed}` : "Chance variation can make observed frequency differ from expected frequency";
-    // Numeric choices for the calculation questions, so the answer is not the only number.
-    const wins = [...new Set([expected, trials - expected, expected + total, expected * 2, Math.max(1, expected - total)])].filter((n) => n !== expected).slice(0, 3);
-    const week3Options = lesson === 1
-      ? [answer, ...wins.map((n) => `${n} expected wins`)]
-      : lesson === 2
-        ? [answer, `Expected ${observed}; observed ${expected}`, `Expected ${trials}; observed ${observed}`, "Observed results must equal expected results"]
-        : [answer, "Observed results must equal expected results", "The simulation is automatically invalid", "Expected frequency is the next guaranteed result"];
-    return question({ prompt: lesson === 1 ? `With probability ${winning}/${total} across ${trials} trials, what is the expected frequency?` : lesson === 2 ? "Which statement compares the two frequencies accurately?" : "Why are the expected and observed counts not identical?", answer, options: week3Options, correct: "Expected frequency is probability multiplied by trials; observed results may vary.", wrong: "Calculate the expectation, then allow for chance variation.", visual: lesson === 1 ? countVisual(winning, total) : { type: "expectedObserved", expected, observed, total: trials } }, variant, false);
+    // Never zero: Lesson 3 asks why the counts differ, so they always do.
+    const observed = expected + [-2, -1, 1, 2, 3][variant]!;
+    const gap = Math.abs(observed - expected);
+    const winsLabel = (n: number) => `${n} expected wins`;
+    if (lesson === 1) {
+      const answer = winsLabel(expected);
+      // Numeric choices for the calculation, so the answer is not the only number.
+      const wins = [...new Set([trials - expected, expected + total, expected * 2, Math.max(1, expected - total)])].filter((n) => n !== expected).slice(0, 3);
+      return question({ prompt: `With probability ${winning}/${total} across ${trials} trials, what is the expected frequency?`, answer, options: [answer, ...wins.map(winsLabel)], correct: "Expected frequency is probability multiplied by trials.", wrong: "Multiply the probability by the number of trials.", visual: countVisual(winning, total) }, variant, false);
+    }
+    if (lesson === 2) {
+      const answer = `Expected ${expected}; observed ${observed}`;
+      return question({ prompt: "Which statement compares the two frequencies accurately?", answer, options: [answer, `Expected ${observed}; observed ${expected}`, `Expected ${trials}; observed ${observed}`, "Observed results must equal expected results"], correct: "Expected frequency comes from the probability; observed frequency comes from the trials.", wrong: "Read the expected bar and the observed bar separately.", visual: { type: "expectedObserved", expected, observed, total: trials } }, variant, false);
+    }
+    // Lesson 3: five different ways to reason about the same variation, one per question.
+    const visual: ChanceVisual = { type: "expectedObserved", expected, observed, total: trials };
+    const reasoning = [
+      { prompt: "Why are the expected and observed counts not identical?", answer: "Chance variation can make observed frequency differ from expected frequency", options: ["Observed results must equal expected results", "The simulation is automatically invalid", "Expected frequency is the next guaranteed result"] },
+      { prompt: "How many wins away from the expected frequency is the observed result?", answer: `${gap} ${gap === 1 ? "win" : "wins"}`, options: [`${gap + 1} wins`, `${gap + 3} wins`, `${expected} wins`] },
+      { prompt: `Expected ${expected}, observed ${observed}. Is the simulation broken?`, answer: "No — a small difference is normal chance variation", options: ["Yes — any difference means it is broken", "Yes — the probability must have changed", "No — observed results always match exactly"] },
+      { prompt: `A second run of ${trials} trials gives ${observed + 3} wins. What does this show?`, answer: "Results vary from run to run around the expected frequency", options: ["The first run was wrong", "The probability changed between runs", "Expected frequency is the next guaranteed result"] },
+      { prompt: `What would you expect from many more runs of ${trials} trials?`, answer: `Results that cluster around ${expected} wins`, options: [`Exactly ${expected} wins every time`, `Exactly ${observed} wins every time`, "Results that keep moving further from the expected count"] },
+    ][variant]!;
+    return question({ ...reasoning, options: [reasoning.answer, ...reasoning.options], correct: "Expected frequency is probability multiplied by trials; observed results may vary.", wrong: "Calculate the expectation, then allow for chance variation.", visual }, variant, false);
   }
   if (week === 4) {
     const small = [0.2, 0.7, 0.3, 0.8, 0.4][variant]!;
     const large = [0.48, 0.53, 0.49, 0.51, 0.5][variant]!;
-    const answer = lesson === 1 ? "Compare relative frequencies at each trial size" : lesson === 2 ? "The larger trial is closer to 0.5" : "Larger samples usually reduce relative variation but do not guarantee an exact result";
-    return question({ prompt: lesson === 1 ? "How should the trial-size effect be investigated?" : lesson === 2 ? "Which run is closer to the expected probability of 0.5?" : "What conclusion is supported by both runs?", answer, options: [answer, "Ten trials always give the best estimate", "More trials guarantee exactly 0.5", "Ignore relative frequency"], correct: "Larger samples usually steady relative frequency near the expected probability.", wrong: "Compare proportions without claiming an exact result is guaranteed.", visual: { type: "convergence", expected: 0.5, samples: [{ trials: 10, value: small }, { trials: 200, value: large }] } }, variant, false);
+    const visual: ChanceVisual = { type: "convergence", expected: 0.5, samples: [{ trials: 10, value: small }, { trials: 200, value: large }] };
+    const round2 = (n: number) => Math.round(n * 100) / 100;
+    if (lesson === 1) {
+      // After the method question, count the wins behind each 10-trial relative frequency.
+      if (variant === 0) return question({ prompt: "How should the trial-size effect be investigated?", answer: "Compare relative frequencies at each trial size", options: ["Compare relative frequencies at each trial size", "Ten trials always give the best estimate", "More trials guarantee exactly 0.5", "Ignore relative frequency"], correct: "Larger samples usually steady relative frequency near the expected probability.", wrong: "Compare proportions at each trial size.", visual }, variant, false);
+      const wins = Math.round(small * 10);
+      return question({ prompt: `A 10-trial run has relative frequency ${small}. How many trials were wins?`, answer: `${wins} wins`, options: [`${wins} wins`, `${10 - wins} wins`, `${wins * 10} wins`, `${wins + 1} wins`], correct: "Relative frequency × trials gives the number of wins.", wrong: `Multiply ${small} by 10.`, visual }, variant, false);
+    }
+    if (lesson === 2) {
+      const answer = `The 200-trial run (${large})`;
+      return question({ prompt: `10 trials gave ${small}; 200 trials gave ${large}. Which run is closer to 0.5?`, answer, options: [answer, `The 10-trial run (${small})`, "Both are equally close", "Neither can be compared"], correct: "Larger samples usually land closer to the expected probability.", wrong: "Find how far each run is from 0.5.", visual }, variant, false);
+    }
+    if (variant === 0) return question({ prompt: "What conclusion is supported by both runs?", answer: "Larger samples usually reduce relative variation but do not guarantee an exact result", options: ["Larger samples usually reduce relative variation but do not guarantee an exact result", "Ten trials always give the best estimate", "More trials guarantee exactly 0.5", "Ignore relative frequency"], correct: "Larger samples usually steady relative frequency near the expected probability.", wrong: "Compare proportions without claiming an exact result is guaranteed.", visual }, variant, false);
+    const gapLarge = round2(Math.abs(large - 0.5));
+    const gapSmall = round2(Math.abs(small - 0.5));
+    return question({ prompt: `How far is the 200-trial result (${large}) from the expected 0.5?`, answer: `${gapLarge}`, options: [`${gapLarge}`, `${gapSmall}`, `${large}`, `${round2(gapLarge + 0.1)}`], correct: "Subtract to find the distance from the expected probability.", wrong: `Find the difference between ${large} and 0.5.`, visual }, variant, false);
   }
   if (week === 5) {
     const parts = (n: number) => `${n} winning ${n === 1 ? "part" : "parts"}`;
-    const valid = `An equal ${total}-part spinner with ${parts(winning)}`;
-    const answer = lesson === 1 ? valid : lesson === 2 ? "Restore every spinner part before the next trial" : "The outcomes, winning share and reset rule match the event";
-    const prompt = lesson === 1
-      ? `Which simulator models a ${winning}/${total} event?`
-      : lesson === 2
-        ? "Chanzia removes a winning part after each win. What fixes the simulation?"
-        : "Which audit statement validates the simulation?";
-    const options = lesson === 1
-      ? [answer, `An equal ${total}-part spinner with ${parts(total - winning === winning ? winning + 1 : total - winning)}`, `An equal ${total + 1}-part spinner with ${parts(winning)}`, "Choose whichever model wins most often"]
-      : [answer, "Keep removing winning parts", "Change the winning rule after each trial", "Choose whichever model wins most often"];
-    // Lesson 1 asks which simulator fits the event, so it shows the event on the scale, not the tool (the tool would be the answer).
-    const scaleVisual: ChanceVisual = { type: "scale", highlight: percent < 50 ? "unlikely" : percent === 50 ? "even" : "likely", value: decimal };
-    return question({ prompt, answer, options, correct: "A valid simulation keeps the same probabilities for every independent trial.", wrong: "Check the outcomes, winning share and reset rule.", visual: lesson === 1 ? scaleVisual : countVisual(winning, total) }, variant, false);
+    if (lesson === 1) {
+      const answer = `An equal ${total}-part spinner with ${parts(winning)}`;
+      const options = [answer, `An equal ${total}-part spinner with ${parts(total - winning === winning ? winning + 1 : total - winning)}`, `An equal ${total + 1}-part spinner with ${parts(winning)}`, "Choose whichever model wins most often"];
+      // It shows the event on the scale, not the tool (the tool would be the answer).
+      const scaleVisual: ChanceVisual = { type: "scale", highlight: percent < 50 ? "unlikely" : percent === 50 ? "even" : "likely", value: decimal };
+      return question({ prompt: `Which simulator models a ${winning}/${total} event?`, answer, options, correct: "A valid simulation keeps the same probabilities for every independent trial.", wrong: "Check the outcomes and the winning share.", visual: scaleVisual }, variant, false);
+    }
+    if (lesson === 2) {
+      // A different fault each question; the fix must match the fault described.
+      const fault = [
+        { prompt: "Chanzia removes a winning part after each win. What fixes the simulation?", answer: "Restore every spinner part before the next trial" },
+        { prompt: "Chanzia's spinner parts are different sizes. What fixes the simulation?", answer: "Make every spinner part the same size" },
+        { prompt: "Chanzia records only the wins she remembers. What fixes the simulation?", answer: "Record the result of every trial" },
+        { prompt: "Chanzia stops the moment purple wins. What fixes the simulation?", answer: "Run the planned number of trials" },
+        { prompt: "Chanzia adds a winning part after each loss. What fixes the simulation?", answer: "Keep the spinner the same for every trial" },
+      ][variant]!;
+      return question({ ...fault, options: [fault.answer, "Keep running it the same way", "Change the winning rule after each trial", "Choose whichever model wins most often"], correct: "A valid simulation keeps the same probabilities for every independent trial.", wrong: "Match the fix to the fault.", visual: countVisual(winning, total) }, variant, false);
+    }
+    // Lesson 3: audit a spinner against the event; equivalent shares (2/8 for 1/4) still pass.
+    const [w, t] = ([[winning, total], [Math.min(winning + 1, total), total], [winning, total + 2], [winning * 2, total * 2], [winning, Math.max(winning + 1, total - 1)]] as const)[variant]!;
+    const share = w / t;
+    const answer = share === decimal ? "It passes: the winning share matches the event" : share > decimal ? "It fails: the winning share is too large" : "It fails: the winning share is too small";
+    return question({ prompt: `Audit this spinner. It should model a ${winning}/${total} event. What is the verdict?`, answer, options: ["It passes: the winning share matches the event", "It fails: the winning share is too large", "It fails: the winning share is too small", "There is not enough information"], correct: "Compare the spinner's winning share with the event's probability.", wrong: "Count winning parts over all parts, then compare.", visual: countVisual(w, t) }, variant, false);
   }
   const trials = total * 25;
   const expected = winning * 25;

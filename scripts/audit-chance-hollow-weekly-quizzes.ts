@@ -105,8 +105,16 @@ if (level6Week1.some((task) => task.kind !== "chanceQuizQuestion" || task.visual
 }
 
 const level6Week5Debuggers = getChanceHollowWeeklyQuizTasks(6, 5)!.slice(5, 10);
-if (level6Week5Debuggers.some((task) => task.kind !== "chanceQuizQuestion" || !task.prompt.includes("removes a winning part") || !task.answer.includes("Restore every spinner part"))) {
-  failures.push("Level 6 Week 5 debugging questions do not describe and repair the same simulation fault.");
+// Each debugging question names its own fault, and its answer is the matching fix.
+const LEVEL6_FAULT_FIXES: Array<[RegExp, string]> = [
+  [/removes a winning part/, "Restore every spinner part"],
+  [/different sizes/, "Make every spinner part the same size"],
+  [/records only the wins/, "Record the result of every trial"],
+  [/stops the moment/, "Run the planned number of trials"],
+  [/adds a winning part/, "Keep the spinner the same for every trial"],
+];
+if (level6Week5Debuggers.some((task) => task.kind !== "chanceQuizQuestion" || !LEVEL6_FAULT_FIXES.some(([fault, fix]) => fault.test(task.prompt) && task.answer.includes(fix))) || new Set(level6Week5Debuggers.map((task) => (task.kind === "chanceQuizQuestion" ? task.prompt : ""))).size !== level6Week5Debuggers.length) {
+  failures.push("Level 6 Week 5 debugging questions do not each describe a different simulation fault and its repair.");
 }
 
 const programSource = readFileSync(join(process.cwd(), "app/program/page.tsx"), "utf8");
