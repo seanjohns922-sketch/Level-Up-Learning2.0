@@ -1,4 +1,5 @@
 import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-task";
+import { withoutRepeats } from "@/data/activities/year2Measurelands/quizUtils";
 import { makeRect, makeSquare, perimeterOptions, randRange, choose, randInt, type Shape } from "@/data/activities/year4Measurelands/week4Common";
 
 // ── Measurelands · Level 4 · Week 4 · Lesson 3 — "Perimeter Problems" (AC9M4M02) ──
@@ -144,6 +145,9 @@ export function resetY4MeasurelandsWeek4Lesson3TaskSessionState() {
 }
 
 export function buildY4MeasurelandsWeek4Lesson3QuizTasks(): PracticeTask[] {
-  // MCQ-safe variants for the weekly quiz.
-  return [buildPathTask(), buildMissionTask(true), buildPathTask(), buildMissionTask(true), buildPathTask()];
+  // Redraw until no question repeats within this lesson's quiz slots.
+  return withoutRepeats(() => {
+    // MCQ-safe variants for the weekly quiz.
+    return [buildPathTask(), buildMissionTask(true), buildPathTask(), buildMissionTask(true), buildPathTask()];
+  });
 }

@@ -1,4 +1,5 @@
 import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-task";
+import { withoutRepeats } from "@/data/activities/year2Measurelands/quizUtils";
 import { angleFigure, turnForType, typeOf, pickObjectForType, ANGLE_TYPES, shuffle, choose, randInt, randRange, type AngleType } from "@/data/activities/year4Measurelands/week7Common";
 
 // ── Measurelands · Level 4 · Week 7 · Lesson 3 — "Angle Explorer" (AC9M4M04) ──
@@ -122,5 +123,8 @@ export function generateY4MeasurelandsWeek7Lesson3Task(lessonId: string, _diffic
 export function resetY4MeasurelandsWeek7Lesson3TaskSessionState() { lessonMemory.clear(); }
 
 export function buildY4MeasurelandsWeek7Lesson3QuizTasks(): PracticeTask[] {
-  return [buildFindRightTask(), buildHuntTask(), buildCompareChallenge(), buildFindRightTask(), buildHuntTask()];
+  // Redraw until no question repeats within this lesson's quiz slots.
+  return withoutRepeats(() => {
+    return [buildFindRightTask(), buildHuntTask(), buildCompareChallenge(), buildFindRightTask(), buildHuntTask()];
+  });
 }

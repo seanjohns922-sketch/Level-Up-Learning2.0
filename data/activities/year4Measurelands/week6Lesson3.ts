@@ -1,4 +1,5 @@
 import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-task";
+import { withoutRepeats } from "@/data/activities/year2Measurelands/quizUtils";
 import { pickElapsed, fmtDur, shuffle, choose, randInt, randRange, roundTo, CARNIVAL_EVENTS, PLANNER_EVENTS } from "@/data/activities/year4Measurelands/week6Common";
 
 // ── Measurelands · Level 4 · Week 6 · Lesson 3 — "Solve Time Problems" (AC9M4M03) ──
@@ -108,5 +109,8 @@ export function generateY4MeasurelandsWeek6Lesson3Task(lessonId: string, _diffic
 export function resetY4MeasurelandsWeek6Lesson3TaskSessionState() { lessonMemory.clear(); }
 
 export function buildY4MeasurelandsWeek6Lesson3QuizTasks(): PracticeTask[] {
-  return [buildBusTask(), buildCarnivalTask(), buildPlannerTask(), buildCarnivalTask(), buildBusTask()];
+  // Redraw until no question repeats within this lesson's quiz slots.
+  return withoutRepeats(() => {
+    return [buildBusTask(), buildCarnivalTask(), buildPlannerTask(), buildCarnivalTask(), buildBusTask()];
+  });
 }

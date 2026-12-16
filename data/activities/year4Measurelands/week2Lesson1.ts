@@ -1,4 +1,5 @@
 import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-task";
+import { withoutRepeats } from "@/data/activities/year2Measurelands/quizUtils";
 import { MASS_G, MASS_KG, massOptions, fmtMass, shuffle, choose, randInt, type MassItem } from "@/data/activities/year4Measurelands/week2Common";
 
 // ── Measurelands · Level 4 · Week 2 · Lesson 1 — "Read the Scale" (AC9M4M01) ──
@@ -145,12 +146,15 @@ export function resetY4MeasurelandsWeek2Lesson1TaskSessionState() {
 }
 
 export function buildY4MeasurelandsWeek2Lesson1QuizTasks(): PracticeTask[] {
-  const seed: LessonMemory = { introShown: true, cursor: 0, recent: [] };
-  return [
-    buildReadTask(seed),
-    buildMatchTask(seed),
-    buildVerifyTask(seed),
-    buildReadTask(seed),
-    buildVerifyTask(seed),
-  ];
+  // Redraw until no question repeats within this lesson's quiz slots.
+  return withoutRepeats(() => {
+    const seed: LessonMemory = { introShown: true, cursor: 0, recent: [] };
+    return [
+      buildReadTask(seed),
+      buildMatchTask(seed),
+      buildVerifyTask(seed),
+      buildReadTask(seed),
+      buildVerifyTask(seed),
+    ];
+  });
 }

@@ -1,4 +1,5 @@
 import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-task";
+import { withoutRepeats } from "@/data/activities/year2Measurelands/quizUtils";
 import { pickShape, countOptions, shuffle } from "@/data/activities/year4Measurelands/week5Common";
 
 // ── Measurelands · Level 4 · Week 5 · Lesson 1 — "Measure Area" (AC9M4M02) ──
@@ -107,6 +108,9 @@ export function resetY4MeasurelandsWeek5Lesson1TaskSessionState() {
 }
 
 export function buildY4MeasurelandsWeek5Lesson1QuizTasks(): PracticeTask[] {
-  // Determinate MCQ tasks (cover always completes, so it's not assessed).
-  return [buildCountTask(), buildWhichPartTask(), buildCountTask(), buildWhichPartTask(), buildCountTask()];
+  // Redraw until no question repeats within this lesson's quiz slots.
+  return withoutRepeats(() => {
+    // Determinate MCQ tasks (cover always completes, so it's not assessed).
+    return [buildCountTask(), buildWhichPartTask(), buildCountTask(), buildWhichPartTask(), buildCountTask()];
+  });
 }

@@ -1,4 +1,5 @@
 import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-task";
+import { withoutRepeats } from "@/data/activities/year2Measurelands/quizUtils";
 import { makeRect, countOptions, randRange, shuffle, type AreaShape, type Theme } from "@/data/activities/year4Measurelands/week5Common";
 
 // ── Measurelands · Level 4 · Week 5 · Lesson 3 — "Area Problems" (AC9M4M02) ──
@@ -116,5 +117,8 @@ export function resetY4MeasurelandsWeek5Lesson3TaskSessionState() {
 }
 
 export function buildY4MeasurelandsWeek5Lesson3QuizTasks(): PracticeTask[] {
-  return [buildGardenTask(), buildFloorTask(), buildDesignTask(), buildGardenTask(), buildFloorTask()];
+  // Redraw until no question repeats within this lesson's quiz slots.
+  return withoutRepeats(() => {
+    return [buildGardenTask(), buildFloorTask(), buildDesignTask(), buildGardenTask(), buildFloorTask()];
+  });
 }

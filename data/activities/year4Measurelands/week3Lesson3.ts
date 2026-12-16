@@ -1,4 +1,5 @@
 import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-task";
+import { withoutRepeats } from "@/data/activities/year2Measurelands/quizUtils";
 import { pickDistinctTemps, weatherEmoji, shuffle, choose, CITIES, DAYS } from "@/data/activities/year4Measurelands/week3Common";
 
 // ── Measurelands · Level 4 · Week 3 · Lesson 3 — "Temperature Investigations" (AC9M4M01) ──
@@ -129,5 +130,8 @@ export function resetY4MeasurelandsWeek3Lesson3TaskSessionState() {
 }
 
 export function buildY4MeasurelandsWeek3Lesson3QuizTasks(): PracticeTask[] {
-  return [buildWarmestTask(), buildOrderTask(), buildWeatherTask(), buildWarmestTask(), buildWeatherTask()];
+  // Redraw until no question repeats within this lesson's quiz slots.
+  return withoutRepeats(() => {
+    return [buildWarmestTask(), buildOrderTask(), buildWeatherTask(), buildWarmestTask(), buildWeatherTask()];
+  });
 }

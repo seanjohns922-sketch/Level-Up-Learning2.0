@@ -48,8 +48,7 @@ function buildMatchTask(): TimeTask {
 }
 
 // Activity B — Which Conversion Is Correct?
-function buildConvertTask(): TimeTask {
-  const q = choose(CONVERT_MCQ);
+function buildConvertTask(q = choose(CONVERT_MCQ)): TimeTask {
   return {
     kind: "timeQuest",
     scene: "convert",
@@ -63,8 +62,7 @@ function buildConvertTask(): TimeTask {
 }
 
 // Activity C — Time Builder (set the number).
-function buildBuildTask(): TimeTask {
-  const q = choose(CONVERT_BUILD);
+function buildBuildTask(q = choose(CONVERT_BUILD)): TimeTask {
   return {
     kind: "timeQuest",
     scene: "convertBuild",
@@ -92,5 +90,9 @@ export function generateY4MeasurelandsWeek6Lesson1Task(lessonId: string, _diffic
 export function resetY4MeasurelandsWeek6Lesson1TaskSessionState() { lessonMemory.clear(); }
 
 export function buildY4MeasurelandsWeek6Lesson1QuizTasks(): PracticeTask[] {
-  return [buildConvertTask(), buildBuildTask(), buildConvertTask(), buildBuildTask(), buildConvertTask()];
+  // Distinct conversions only: no repeated question, and no "set the number" item that restates a choice item.
+  const [c1, c2, c3] = shuffle(CONVERT_MCQ);
+  const asked = new Set([c1, c2, c3].map((q) => q!.correct));
+  const [b1, b2] = shuffle(CONVERT_BUILD.filter((q) => !asked.has(`${q.ans} ${q.unit}`)));
+  return [buildConvertTask(c1), buildBuildTask(b1), buildConvertTask(c2), buildBuildTask(b2), buildConvertTask(c3)];
 }

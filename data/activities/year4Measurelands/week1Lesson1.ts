@@ -1,4 +1,5 @@
 import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-task";
+import { withoutRepeats } from "@/data/activities/year2Measurelands/quizUtils";
 
 // ── Measurelands · Level 4 (Year 4) · Week 1 · Lesson 1 — "Reading Between the Marks" ──
 // AC9M4M01: interpret scaled instruments and read measurements that fall BETWEEN
@@ -202,12 +203,15 @@ export function resetY4MeasurelandsWeek1Lesson1TaskSessionState() {
 
 // Weekly-quiz contribution: exactly 5 fixed questions (no intro/teaching).
 export function buildY4MeasurelandsWeek1Lesson1QuizTasks(): PracticeTask[] {
-  const seed: LessonMemory = { introShown: true, cursor: 0, recent: [] };
-  return [
-    buildReadTask(seed),
-    buildWhichReadingTask(seed),
-    buildSpotAccurateTask(seed),
-    buildWhichReadingTask(seed),
-    buildReadTask(seed),
-  ];
+  // Redraw until no question repeats within this lesson's quiz slots.
+  return withoutRepeats(() => {
+    const seed: LessonMemory = { introShown: true, cursor: 0, recent: [] };
+    return [
+      buildReadTask(seed),
+      buildWhichReadingTask(seed),
+      buildSpotAccurateTask(seed),
+      buildWhichReadingTask(seed),
+      buildReadTask(seed),
+    ];
+  });
 }

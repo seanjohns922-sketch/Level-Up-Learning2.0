@@ -1,4 +1,5 @@
 import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-task";
+import { withoutRepeats } from "@/data/activities/year2Measurelands/quizUtils";
 import { pickElapsed, fmtDur } from "@/data/activities/year4Measurelands/week6Common";
 
 // ── Measurelands · Level 4 · Week 6 · Lesson 2 — "Elapsed Time" (AC9M4M03) ──
@@ -95,5 +96,8 @@ export function generateY4MeasurelandsWeek6Lesson2Task(lessonId: string, _diffic
 export function resetY4MeasurelandsWeek6Lesson2TaskSessionState() { lessonMemory.clear(); }
 
 export function buildY4MeasurelandsWeek6Lesson2QuizTasks(): PracticeTask[] {
-  return [buildHowLongTask(), buildFinishTask(), buildTimelineTask(), buildHowLongTask(), buildFinishTask()];
+  // Redraw until no question repeats within this lesson's quiz slots.
+  return withoutRepeats(() => {
+    return [buildHowLongTask(), buildFinishTask(), buildTimelineTask(), buildHowLongTask(), buildFinishTask()];
+  });
 }

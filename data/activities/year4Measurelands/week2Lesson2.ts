@@ -1,4 +1,5 @@
 import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-task";
+import { withoutRepeats } from "@/data/activities/year2Measurelands/quizUtils";
 import { CAP_ML, CAP_L, capOptions, fmtCap, shuffle, choose, randInt, type CapItem } from "@/data/activities/year4Measurelands/week2Common";
 
 // ── Measurelands · Level 4 · Week 2 · Lesson 2 — "Read the Measuring Jug" (AC9M4M01) ──
@@ -115,7 +116,8 @@ function buildVerifyTask(memory: LessonMemory): CapTask {
   const item = pickCap(memory);
   const cfg = jugConfig(item.unit);
   const step = item.unit === "L" ? 0.5 : 250;
-  const claim = Math.max(step, item.value - step);
+  // Professor Gauge always misreads by one graduation, so his claim never equals the true reading.
+  const claim = item.value - step >= step ? item.value - step : item.value + step;
   const { options, correct } = capOptions(item.value, item.unit);
   return {
     kind: "capacity",
@@ -154,12 +156,15 @@ export function resetY4MeasurelandsWeek2Lesson2TaskSessionState() {
 }
 
 export function buildY4MeasurelandsWeek2Lesson2QuizTasks(): PracticeTask[] {
-  const seed: LessonMemory = { introShown: true, cursor: 0, recent: [] };
-  return [
-    buildReadTask(seed),
-    buildMatchTask(seed),
-    buildVerifyTask(seed),
-    buildReadTask(seed),
-    buildVerifyTask(seed),
-  ];
+  // Redraw until no question repeats within this lesson's quiz slots.
+  return withoutRepeats(() => {
+    const seed: LessonMemory = { introShown: true, cursor: 0, recent: [] };
+    return [
+      buildReadTask(seed),
+      buildMatchTask(seed),
+      buildVerifyTask(seed),
+      buildReadTask(seed),
+      buildVerifyTask(seed),
+    ];
+  });
 }

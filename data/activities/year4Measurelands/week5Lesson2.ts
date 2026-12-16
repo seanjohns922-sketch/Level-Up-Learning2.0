@@ -1,4 +1,5 @@
 import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-task";
+import { withoutRepeats } from "@/data/activities/year2Measurelands/quizUtils";
 import { pickShape, pickDistinct, sameAreaShape, THEMES, shuffle, choose, randInt } from "@/data/activities/year4Measurelands/week5Common";
 
 // ── Measurelands · Level 4 · Week 5 · Lesson 2 — "Compare Area" (AC9M4M02) ──
@@ -111,5 +112,8 @@ export function resetY4MeasurelandsWeek5Lesson2TaskSessionState() {
 }
 
 export function buildY4MeasurelandsWeek5Lesson2QuizTasks(): PracticeTask[] {
-  return [buildCompareTask(), buildOrderTask(), buildSameDiffTask(), buildCompareTask(), buildSameDiffTask()];
+  // Redraw until no question repeats within this lesson's quiz slots.
+  return withoutRepeats(() => {
+    return [buildCompareTask(), buildOrderTask(), buildSameDiffTask(), buildCompareTask(), buildSameDiffTask()];
+  });
 }

@@ -1,4 +1,5 @@
 import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-task";
+import { withoutRepeats } from "@/data/activities/year2Measurelands/quizUtils";
 import { angleFigure, turnForType, typeOf, ANGLE_TYPES, shuffle, choose, randRange, type AngleType } from "@/data/activities/year4Measurelands/week7Common";
 
 // ── Measurelands · Level 4 · Week 7 · Lesson 2 — "Compare Angles" (AC9M4M04) ──
@@ -101,5 +102,8 @@ export function generateY4MeasurelandsWeek7Lesson2Task(lessonId: string, _diffic
 export function resetY4MeasurelandsWeek7Lesson2TaskSessionState() { lessonMemory.clear(); }
 
 export function buildY4MeasurelandsWeek7Lesson2QuizTasks(): PracticeTask[] {
-  return [buildCompareTask(), buildOrderTask(), buildClassifyTask(), buildCompareTask(), buildClassifyTask()];
+  // Redraw until no question repeats within this lesson's quiz slots.
+  return withoutRepeats(() => {
+    return [buildCompareTask(), buildOrderTask(), buildClassifyTask(), buildCompareTask(), buildClassifyTask()];
+  });
 }

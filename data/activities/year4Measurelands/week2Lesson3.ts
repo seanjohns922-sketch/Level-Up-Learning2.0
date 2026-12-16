@@ -1,4 +1,5 @@
 import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-task";
+import { withoutRepeats } from "@/data/activities/year2Measurelands/quizUtils";
 import {
   MASS_G, MASS_KG, CAP_ML, CAP_L, fmtMass, fmtCap, shuffle, choose, randInt,
   type MassItem, type CapItem,
@@ -177,11 +178,14 @@ export function resetY4MeasurelandsWeek2Lesson3TaskSessionState() {
 
 // Quiz contribution — all MCQ-safe (mass difference rendered as choices, not a keypad).
 export function buildY4MeasurelandsWeek2Lesson3QuizTasks(): PracticeTask[] {
-  return [
-    buildHeavierTask(),
-    buildHoldsMoreTask(),
-    buildMassDifferenceTask(true),
-    buildHeavierTask(),
-    buildHoldsMoreTask(),
-  ];
+  // Redraw until no question repeats within this lesson's quiz slots.
+  return withoutRepeats(() => {
+    return [
+      buildHeavierTask(),
+      buildHoldsMoreTask(),
+      buildMassDifferenceTask(true),
+      buildHeavierTask(),
+      buildHoldsMoreTask(),
+    ];
+  });
 }

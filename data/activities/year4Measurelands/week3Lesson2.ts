@@ -1,4 +1,5 @@
 import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-task";
+import { withoutRepeats } from "@/data/activities/year2Measurelands/quizUtils";
 import { pickTemp, readOptions, matchSet, shuffle } from "@/data/activities/year4Measurelands/week3Common";
 
 // ── Measurelands · Level 4 · Week 3 · Lesson 2 — "Read the Temperature" (AC9M4M01) ──
@@ -119,5 +120,8 @@ export function resetY4MeasurelandsWeek3Lesson2TaskSessionState() {
 }
 
 export function buildY4MeasurelandsWeek3Lesson2QuizTasks(): PracticeTask[] {
-  return [buildReadTask(), buildMatchTask(), buildVerifyTask(), buildReadTask(), buildVerifyTask()];
+  // Redraw until no question repeats within this lesson's quiz slots.
+  return withoutRepeats(() => {
+    return [buildReadTask(), buildMatchTask(), buildVerifyTask(), buildReadTask(), buildVerifyTask()];
+  });
 }

@@ -1,4 +1,5 @@
 import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-task";
+import { withoutRepeats } from "@/data/activities/year2Measurelands/quizUtils";
 import { pickW1Object, rulerFor, shuffle, randInt, W1_MAX_RULER } from "@/data/activities/year4Measurelands/week1Common";
 
 // ── Measurelands · Level 4 · Week 1 · Lesson 2 — "Measure Precisely" (AC9M4M01) ──
@@ -134,11 +135,14 @@ export function resetY4MeasurelandsWeek1Lesson2TaskSessionState() {
 }
 
 export function buildY4MeasurelandsWeek1Lesson2QuizTasks(): PracticeTask[] {
-  return [
-    buildMeasureTask(),
-    buildWhichRulerTask(),
-    buildAlignTask(),
-    buildMeasureTask(),
-    buildWhichRulerTask(),
-  ];
+  // Redraw until no question repeats within this lesson's quiz slots.
+  return withoutRepeats(() => {
+    return [
+      buildMeasureTask(),
+      buildWhichRulerTask(),
+      buildAlignTask(),
+      buildMeasureTask(),
+      buildWhichRulerTask(),
+    ];
+  });
 }

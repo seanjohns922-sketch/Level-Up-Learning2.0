@@ -1,4 +1,5 @@
 import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-task";
+import { withoutRepeats } from "@/data/activities/year2Measurelands/quizUtils";
 import { pickTemp, readOptions, matchSet, shuffle, choose, randInt, CITIES } from "@/data/activities/year4Measurelands/week3Common";
 
 // ── Measurelands · Level 4 · Week 3 · Lesson 1 — "Meet the Thermometer" (AC9M4M01) ──
@@ -124,5 +125,8 @@ export function resetY4MeasurelandsWeek3Lesson1TaskSessionState() {
 }
 
 export function buildY4MeasurelandsWeek3Lesson1QuizTasks(): PracticeTask[] {
-  return [buildReadTask(), buildMatchTask(), buildWarmerTask(), buildReadTask(), buildMatchTask()];
+  // Redraw until no question repeats within this lesson's quiz slots.
+  return withoutRepeats(() => {
+    return [buildReadTask(), buildMatchTask(), buildWarmerTask(), buildReadTask(), buildMatchTask()];
+  });
 }

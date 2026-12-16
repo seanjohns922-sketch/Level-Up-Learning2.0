@@ -1,4 +1,5 @@
 import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-task";
+import { withoutRepeats } from "@/data/activities/year2Measurelands/quizUtils";
 import { choose, shuffle, pull } from "@/data/activities/year4Measurelands/week8Common";
 import { buildY4MeasurelandsWeek4Lesson3QuizTasks } from "@/data/activities/year4Measurelands/week4Lesson3";
 import { buildY4MeasurelandsWeek5Lesson3QuizTasks } from "@/data/activities/year4Measurelands/week5Lesson3";
@@ -183,5 +184,8 @@ export function resetY4MeasurelandsWeek8Lesson1TaskSessionState() {
 // Week 8 has NO weekly quiz — the capstone flows straight into the Level 4
 // Post-Test. This builder exists only to satisfy the registry contract.
 export function buildY4MeasurelandsWeek8Lesson1QuizTasks(): PracticeTask[] {
-  return [];
+  // Redraw until no question repeats within this lesson's quiz slots.
+  return withoutRepeats(() => {
+    return [];
+  });
 }

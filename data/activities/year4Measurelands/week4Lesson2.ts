@@ -1,4 +1,5 @@
 import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-task";
+import { withoutRepeats } from "@/data/activities/year2Measurelands/quizUtils";
 import { randomShape, perimeterOptions, choose, randInt } from "@/data/activities/year4Measurelands/week4Common";
 
 // ── Measurelands · Level 4 · Week 4 · Lesson 2 — "Find the Perimeter" (AC9M4M02) ──
@@ -134,6 +135,9 @@ export function resetY4MeasurelandsWeek4Lesson2TaskSessionState() {
 }
 
 export function buildY4MeasurelandsWeek4Lesson2QuizTasks(): PracticeTask[] {
-  // MCQ-safe: choose (options) + spotMissed (Yes/No). Calc keypad omitted here.
-  return [buildChooseTask(), buildSpotMissedTask(), buildChooseTask(), buildSpotMissedTask(), buildChooseTask()];
+  // Redraw until no question repeats within this lesson's quiz slots.
+  return withoutRepeats(() => {
+    // MCQ-safe: choose (options) + spotMissed (Yes/No). Calc keypad omitted here.
+    return [buildChooseTask(), buildSpotMissedTask(), buildChooseTask(), buildSpotMissedTask(), buildChooseTask()];
+  });
 }

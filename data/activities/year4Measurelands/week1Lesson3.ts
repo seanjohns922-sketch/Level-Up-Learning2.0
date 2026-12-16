@@ -1,4 +1,5 @@
 import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-task";
+import { withoutRepeats } from "@/data/activities/year2Measurelands/quizUtils";
 import { pickW1Object, rulerFor, shuffle, randInt, W1_MAX_RULER, type W1Object } from "@/data/activities/year4Measurelands/week1Common";
 
 // ── Measurelands · Level 4 · Week 1 · Lesson 3 — "Solve Measurement Problems" (AC9M4M01) ──
@@ -168,11 +169,14 @@ export function resetY4MeasurelandsWeek1Lesson3TaskSessionState() {
 }
 
 export function buildY4MeasurelandsWeek1Lesson3QuizTasks(): PracticeTask[] {
-  return [
-    buildCompareTask(),
-    buildOrderTask(),
-    buildSpotWrongTask(),
-    buildCompareTask(),
-    buildSpotWrongTask(),
-  ];
+  // Redraw until no question repeats within this lesson's quiz slots.
+  return withoutRepeats(() => {
+    return [
+      buildCompareTask(),
+      buildOrderTask(),
+      buildSpotWrongTask(),
+      buildCompareTask(),
+      buildSpotWrongTask(),
+    ];
+  });
 }
