@@ -88,6 +88,12 @@ export async function POST(request: Request) {
       });
       return NextResponse.json({ licence });
     }
+    if (payload.action === "moveClassToHome") {
+      const result = await runPlatformOwnerCommand<Record<string, unknown>>("platform_owner_move_class_to_home", {
+        p_class_id: text(payload.classId), p_reason: text(payload.reason) || null,
+      });
+      return NextResponse.json(result);
+    }
     if (payload.action === "updateSchool") {
       const school = await runPlatformOwnerCommand<Record<string, unknown>>("platform_owner_update_school", {
         p_school_id: text(payload.schoolId), p_name: text(payload.name),

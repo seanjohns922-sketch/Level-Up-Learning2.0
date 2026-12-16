@@ -15,16 +15,18 @@ import { formatDateTime, humanise } from "@/components/admin/admin-format";
 import SchoolLicenceEditor from "@/components/admin/SchoolLicenceEditor";
 import SchoolLicencesPanel from "@/components/admin/SchoolLicencesPanel";
 import SchoolLifecycleManager from "@/components/admin/SchoolLifecycleManager";
-import { loadPlatformSchoolDetail, loadPlatformSchoolLicences } from "@/lib/platform-admin-server";
+import SchoolMoveClassHome from "@/components/admin/SchoolMoveClassHome";
+import { loadPlatformSchoolClasses, loadPlatformSchoolDetail, loadPlatformSchoolLicences } from "@/lib/platform-admin-server";
 import { getSchoolLogo } from "@/lib/school-logos";
 
 const NO_ACTIVITY = "No recorded activity";
 
 export default async function PlatformSchoolDetailPage({ params }: { params: Promise<{ schoolId: string }> }) {
   const { schoolId } = await params;
-  const [data, licences] = await Promise.all([
+  const [data, licences, classes] = await Promise.all([
     loadPlatformSchoolDetail(schoolId).catch(() => null),
     loadPlatformSchoolLicences(schoolId),
+    loadPlatformSchoolClasses(schoolId),
   ]);
   if (!data) notFound();
   const { detail } = data;
@@ -148,6 +150,8 @@ export default async function PlatformSchoolDetailPage({ params }: { params: Pro
       </div>
 
       <div className="mt-5"><SchoolLifecycleManager detail={detail} /></div>
+
+      {!archived ? <div className="mt-5"><SchoolMoveClassHome schoolName={detail.school.name} classes={classes} /></div> : null}
 
       <div className="mt-5">
         <AdminCard title="Lifecycle history" bodyClassName="">

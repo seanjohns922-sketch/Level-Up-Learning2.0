@@ -502,6 +502,26 @@ export async function loadPlatformSchoolLicences(schoolId: string): Promise<Plat
   }
 }
 
+export type PlatformSchoolClass = {
+  classId: string;
+  name: string;
+  academicYear: number | null;
+  students: number;
+  parentLinked: number;
+};
+
+/** A school's classes that still have children in them. Null when the move-to-home database update is not applied yet. */
+export async function loadPlatformSchoolClasses(schoolId: string): Promise<PlatformSchoolClass[] | null> {
+  const access = await requirePlatformOwner();
+  if (!access) return null;
+  try {
+    return await adminRequest<PlatformSchoolClass[]>("get_platform_admin_school_classes", access.accessToken, { p_school_id: schoolId });
+  } catch (error) {
+    console.error("[platform-admin] school classes unavailable", error);
+    return null;
+  }
+}
+
 export async function loadPlatformAudit() {
   const access = await requirePlatformOwner();
   if (!access) return null;
