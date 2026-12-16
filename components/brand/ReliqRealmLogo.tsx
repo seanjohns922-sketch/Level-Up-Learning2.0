@@ -1,4 +1,4 @@
-import { RELIQ_LETTERS_PATH, RELIQ_Q_PATH } from "@/lib/brand-reliq-logo-paths";
+import ReliqStudentLogo from "@/components/brand/ReliqStudentLogo";
 import { getReliqsColor } from "@/lib/reliqs-brand";
 
 /** RELIQ logo for a realm's pages: white RELI with the Q in the realm's colour,
@@ -38,12 +38,14 @@ export function reliqRealmColor(realmId: string): string {
 export default function ReliqRealmLogo({ realmId, levelLabel, className = "", align = "right", qColor, labelColor }: { realmId: string; levelLabel?: string; className?: string; align?: "left" | "right"; /** Overrides the realm-coloured Q, e.g. the kids' violet. */ qColor?: string; labelColor?: string }) {
   const color = reliqRealmColor(realmId);
   const label = [levelLabel, reliqRealmName(realmId)].filter(Boolean).join(" · ");
+  const push = align === "left" ? "" : "ml-auto";
   return (
     <div className={`${align === "left" ? "text-left" : "text-right"} ${className}`}>
-      <svg viewBox="0 0 279 79" role="img" aria-label="RELIQ" className={`${align === "left" ? "" : "ml-auto"} block h-auto w-[132px] drop-shadow-[0_4px_12px_rgba(0,0,0,0.55)] sm:w-[168px]`}>
-        <path fill="#FFFFFF" d={RELIQ_LETTERS_PATH} />
-        <path fill={qColor ?? color} d={RELIQ_Q_PATH} />
-      </svg>
+      <ReliqStudentLogo
+        qColor={qColor ?? color}
+        fullClassName={`${push} block h-auto w-[132px] drop-shadow-[0_4px_12px_rgba(0,0,0,0.55)] portrait:hidden sm:w-[168px]`}
+        qClassName={`${push} hidden h-11 w-auto drop-shadow-[0_4px_12px_rgba(0,0,0,0.55)] portrait:block sm:h-14`}
+      />
       {label ? (
         <p className="mt-1.5 text-[10px] font-black uppercase tracking-[0.22em] drop-shadow-[0_2px_6px_rgba(0,0,0,0.6)]" style={{ color: labelColor ?? color }}>
           {label}

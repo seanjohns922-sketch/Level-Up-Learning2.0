@@ -9,7 +9,7 @@ import NumberExtensionLinks from "@/components/assessment/NumberExtensionLinks";
 import { Car, Castle, CircleHelp, DoorOpen, Dribbble, FerrisWheel, Flag, Hammer, Home, Lock, Map, Play, Sparkles, Swords, UserRound, Users, X, Zap } from "lucide-react";
 import { isCentralWorldV2Enabled } from "@/lib/world3d/central-world-v2";
 import { CENTRAL_WORLD_ANCHORS } from "@/lib/world3d/central-world-config";
-import { RELIQ_LETTERS_PATH, RELIQ_Q_PATH } from "@/lib/brand-reliq-logo-paths";
+import ReliqStudentLogo from "@/components/brand/ReliqStudentLogo";
 import { WorldLoadingVeil } from "@/components/world3d/WorldLoadingVeil";
 import { FullscreenToggle } from "@/components/FullscreenToggle";
 import { reliqRealmColor } from "@/components/brand/ReliqRealmLogo";
@@ -296,7 +296,7 @@ export function WorldHUD({
         <div className="worldHudTopBar" ref={topBarRef}>
         {context === "central" || context === "tower" ? (
           <section className="worldHudStart" aria-label="Start learning">
-            <svg viewBox="0 0 279 79" className="worldHudLogo" role="img" aria-label="RELIQ"><path fill="#fff" d={RELIQ_LETTERS_PATH} /><path fill={STUDENT_VIOLET} d={RELIQ_Q_PATH} /></svg>
+            <ReliqStudentLogo qColor={STUDENT_VIOLET} fullClassName="worldHudLogo worldHudLogoFull" qClassName="worldHudLogo worldHudLogoQ" />
             <div className="worldHudStartCard">
               <div className="worldHudStartHead">
                 <div><span>NEXT UP</span><strong>{journey.realmName} · {journey.activityLabel}</strong></div>
@@ -307,7 +307,7 @@ export function WorldHUD({
         ) : (
         <div className="worldHudRealmTop">
         {/* Real RELIQ logo; in each realm the Q takes the realm's colour. */}
-        <svg viewBox="0 0 279 79" className="worldHudLogo" role="img" aria-label="RELIQ"><path fill="#fff" d={RELIQ_LETTERS_PATH} /><path fill={realmId ? reliqRealmColor(realmId) : accent} d={RELIQ_Q_PATH} /></svg>
+        <ReliqStudentLogo qColor={realmId ? reliqRealmColor(realmId) : accent} fullClassName="worldHudLogo worldHudLogoFull" qClassName="worldHudLogo worldHudLogoQ" />
         <section className="worldHudMission" aria-label={displayedMission.eyebrow ?? realmEyebrow}>
           <div className="worldHudMissionText">
             <span>{displayedMission.eyebrow ?? (context === "realm" ? realmEyebrow : "CURRENT JOURNEY")}</span>
@@ -496,6 +496,9 @@ export function WorldHUD({
         @media(hover:hover){.worldHud:is([data-world-hud="central"],[data-world-hud="tower"],[data-world-hud="realm"]) button:not(:disabled):hover{filter:brightness(1.12)}}
         @media(max-width:900px){.worldHudLogo{width:120px}.worldHudStart{width:min(320px,calc(100vw - 36px))}.worldHudStartHead strong{font-size:14px}.worldHudNavGroup .worldHudGoBtn span{display:none}}
         @media(max-width:560px){.worldHudStart{top:max(60px,calc(env(safe-area-inset-top) + 50px))}.worldHudLogo{display:none}.worldHudStartCard{margin-top:0;padding:10px}.worldHudStartQuick,.worldHudStartPick{min-height:42px;font-size:12px}.worldHud:is([data-world-hud="central"],[data-world-hud="tower"],[data-world-hud="realm"]) .worldHudActions{top:auto!important;bottom:max(150px,calc(env(safe-area-inset-bottom) + 142px))!important}}
+        /* Upright screens show just the Q; phones under 561px show no logo at all. */
+        .worldHud .worldHudLogoQ{display:none}
+        @media (orientation:portrait) and (min-width:561px){.worldHud .worldHudLogoFull{display:none}.worldHud .worldHudLogoQ{display:block;width:auto;height:44px}}
         @media(max-width:1280px){.worldHudIdentity .realm-demo-mode-pill,.worldHudIdentity .realm-demo-long-label{display:none!important}.worldHudIdentity .realm-demo-short-label{display:inline!important}.worldHudIdentity:has(.realm-demo-controls) .worldHudGoBtn span{display:none}}
         @media(max-width:900px){.worldHudMission{top:max(68px,calc(env(safe-area-inset-top) + 54px));width:275px}.worldHudActions{bottom:max(20px,calc(env(safe-area-inset-bottom) + 12px));max-width:calc(100vw - 120px);flex-wrap:wrap}.worldHudActions button:not(.worldVoiceButton){min-height:46px}.worldHudFallback{font-size:0!important;width:46px;padding:0!important}.worldHudFallback svg{width:19px;height:19px}.worldTeleportGrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
         @media(max-width:560px){.worldHudIdentity .realm-demo-mode-pill{display:none!important}.worldHudMission{top:max(62px,calc(env(safe-area-inset-top) + 50px));width:245px;padding:8px 10px}.worldHudMission strong{font-size:16px}.worldHudMission small{font-size:11px}.worldHudIdentity{right:10px}.worldHudXp{padding:0 8px}.worldHudActions{right:10px;max-width:calc(100vw - 104px);gap:5px}.worldHud:is([data-world-hud="central"],[data-world-hud="tower"],[data-world-hud="realm"]) .worldHudActions{top:max(164px,calc(env(safe-area-inset-top) + 158px));bottom:auto;max-width:calc(100vw - 20px)}.worldHudGoBtn span{display:none}.worldHudGoBtn{padding:0 9px}.worldHudActions button:not(.worldVoiceButton){padding:8px 9px;font-size:11px}.worldHudSecondary{font-size:0!important;width:46px;padding:0!important}.worldHudSecondary.worldHudEdit{width:auto!important;padding:8px 9px!important;font-size:11px!important}.worldHudSecondary svg{width:19px;height:19px}.worldTeleportGrid{grid-template-columns:1fr}}
@@ -541,6 +544,8 @@ export function WorldHUD({
           .worldHud.worldHud .worldHudTopBar > .worldHudIdentity{display:contents}
           /* The logo keeps its full size and sits just left of the bar, centred on it. */
           .worldHud.worldHud .worldHudTopBar > :is(.worldHudStart,.worldHudRealmTop){position:absolute;left:auto;right:calc(100% + 14px);top:0;bottom:0;width:auto;display:flex;align-items:center}
+          /* Upright, the Q is narrower than the full logo, so the bar starts closer to the edge. */
+          @media (orientation:portrait){.worldHud.worldHud .worldHudTopBar{left:calc(max(16px,env(safe-area-inset-left)) + 54px)}}
           .worldHud.worldHud .worldHudTopBar :is(.worldHudStartCard,.worldHudMission){display:none}
           /* Flat sections: no nested pills or glass inside the glass. */
           .worldHud.worldHud .worldHudTopBar *{backdrop-filter:none;-webkit-backdrop-filter:none}

@@ -5,7 +5,8 @@ import { usePathname, useRouter } from "next/navigation";
 import { ArrowLeft, Gem, House, Medal, Shirt, ShoppingBag, Sparkles, UserRound, Zap } from "lucide-react";
 import { FullscreenToggle } from "@/components/FullscreenToggle";
 import { StreakFlame } from "@/components/streak/StreakParts";
-import { RELIQ_LETTERS_PATH, RELIQ_Q_PATH } from "@/lib/brand-reliq-logo-paths";
+import { RELIQ_KIDS_VIOLET } from "@/components/brand/ReliqRealmLogo";
+import ReliqStudentLogo from "@/components/brand/ReliqStudentLogo";
 import { useDemoPreviewMode } from "@/lib/demo-mode";
 import { useLearningStreak } from "@/lib/learning-streak";
 
@@ -35,14 +36,7 @@ export default function EconomyHeader({ xp, essence = 0, rankLevel = 1 }: { xp?:
         <button type="button" onClick={() => router.back()} className={`${FLAT} w-11 text-[#E9B8FA]`} aria-label="Back" title="Back">
           <ArrowLeft className="h-5 w-5" aria-hidden="true" />
         </button>
-        <svg viewBox="0 0 279 79" className="mx-2 hidden h-auto w-[74px] shrink-0 lg:block" role="img" aria-label="RELIQ">
-          <path fill="#fff" d={RELIQ_LETTERS_PATH} />
-          <path fill="#C94DF2" d={RELIQ_Q_PATH} />
-        </svg>
-        {/* Upright iPads show tab icons only, with just the Q beside them. */}
-        <svg viewBox="211 1 69 77" className="mx-2 hidden h-7 w-auto shrink-0 md:block lg:hidden" role="img" aria-label="RELIQ">
-          <path fill="#C94DF2" d={RELIQ_Q_PATH} />
-        </svg>
+        <ReliqStudentLogo qColor={RELIQ_KIDS_VIOLET} fullClassName="mx-2 hidden h-auto w-[74px] shrink-0 lg:landscape:block" qClassName="mx-2 hidden h-7 w-auto shrink-0 md:portrait:block" />
         <span className={DIVIDER} aria-hidden="true" />
 
         <nav className="flex min-w-0 flex-1 items-center gap-0.5 overflow-x-auto" aria-label="Rewards destinations">
