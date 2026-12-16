@@ -12835,12 +12835,14 @@ function generateGenericQuestion(
       return value.toFixed(decimals);
     }
 
-    function buildVisualRenameDistractors(answer: string, parts: {
+    // Every distractor must differ in value from the chart: "2.30" is a correct reading of 2.3, not a wrong one.
+    function buildVisualRenameDistractors(parts: {
       ones: number;
       tenths: number;
       hundredths: number;
       thousandths: number;
     }): string[] {
+      const shown = decimalFromParts(parts);
       const swapHundredthsThousandths = decimalFromParts({
         ...parts,
         hundredths: parts.thousandths,
@@ -12852,12 +12854,23 @@ function generateGenericQuestion(
         hundredths: parts.tenths,
         thousandths: parts.hundredths,
       });
-      const mergedWhole = `${parts.ones}${parts.tenths}.${parts.hundredths}${parts.thousandths}`.replace(/\.?0+$/, "");
-      const paddedWrong = decimalFromParts(parts, 2);
+      const mergedWhole = String(Number(`${parts.ones}${parts.tenths}.${parts.hundredths}${parts.thousandths}`));
+      const shiftAllRight = decimalFromParts({
+        ones: 0,
+        tenths: parts.ones,
+        hundredths: parts.tenths,
+        thousandths: parts.hundredths,
+      });
+      const shiftAllRightTwice = decimalFromParts({ ones: 0, tenths: 0, hundredths: parts.ones, thousandths: parts.tenths });
+      const values = new Set([Number(shown)]);
 
-      return Array.from(
-        new Set([swapHundredthsThousandths, shiftTenths, mergedWhole, paddedWrong].filter((value) => value !== answer))
-      );
+      return [swapHundredthsThousandths, shiftTenths, mergedWhole, shiftAllRight, shiftAllRightTwice]
+        .filter((value) => {
+          if (values.has(Number(value))) return false;
+          values.add(Number(value));
+          return true;
+        })
+        .slice(0, 3);
     }
 
     const templates = [
@@ -12880,8 +12893,11 @@ function generateGenericQuestion(
       thousandths: chosen.thousandths,
     };
 
+    // A chart that already fills the thousandths (2.336) has no other way to write it to thousandths.
+    const canRename = renamedText !== baseText;
+
     if (asMultipleChoice) {
-      const answer = randInt(0, 1) === 0 ? baseText : renamedText;
+      const answer = canRename && randInt(0, 1) === 1 ? renamedText : baseText;
       const prompt =
         answer === baseText
           ? "What decimal is shown on the place value chart?"
@@ -12890,7 +12906,7 @@ function generateGenericQuestion(
       return {
         kind: "multiple_choice",
         prompt,
-        options: uniqueStringOptions(answer, buildVisualRenameDistractors(answer, chosen)),
+        options: shuffle([answer, ...buildVisualRenameDistractors(chosen)]),
         answer,
         helper:
           answer === baseText
@@ -12900,7 +12916,7 @@ function generateGenericQuestion(
       };
     }
 
-    const renameQuestion = randInt(0, 1) === 0;
+    const renameQuestion = canRename && randInt(0, 1) === 0;
     return renameQuestion
       ? {
           kind: "typed_response",
@@ -13771,7 +13787,9 @@ function generateGenericQuestion(
     const sourcePlaces = roundToThousandth ? 4 : 3;
     const targetPlaces = roundToThousandth ? 3 : 2;
     const step = roundToThousandth ? 0.0001 : 0.001;
-    const value = randomStepValue(0.111, 9.9999, step);
+    // A value ending in 0 (2.610) is already rounded, so the question and the "unrounded" option give the answer away.
+    let value = randomStepValue(0.111, 9.9999, step);
+    while (value.toFixed(sourcePlaces).endsWith("0")) value = randomStepValue(0.111, 9.9999, step);
     const promptValue = value.toFixed(sourcePlaces);
     const answerNumber = Number(value.toFixed(targetPlaces));
     const answer = answerNumber.toFixed(targetPlaces);
