@@ -1,12 +1,13 @@
 import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-task";
-import { SEC_ACTIVITIES, MIN_ACTIVITIES, HR_ACTIVITIES, ALL_ACTIVITIES, UNIT_WORD, toSeconds, type DurActivity, type DurUnit } from "@/data/activities/year3Measurelands/durationActivities";
+import { SEC_ACTIVITIES, MIN_ACTIVITIES, HR_ACTIVITIES, ALL_ACTIVITIES, UNIT_WORD, durationAmount, toSeconds, type DurActivity, type DurUnit } from "@/data/activities/year3Measurelands/durationActivities";
+import { drawWithoutRepeats } from "./quizDraw";
 
 // ── Measurelands · L3 · Week 5 · Lesson 3 — "Compare Duration" (Compare) ──
 // AC9M3M03: compare and reason about how long activities take.
 // THREE rotating activities: compareLonger · order · howMuchLonger (typed).
 
 type DurTask = Extract<PracticeTask, { kind: "duration" }>;
-type Item = { label: string; emoji: string; value: number; unit: DurUnit };
+type Item = { label: string; event: string; emoji: string; value: number; unit: DurUnit };
 
 type Mem = { introShown: boolean; cursor: number };
 const mem = new Map<string, Mem>();
@@ -21,11 +22,11 @@ function pickItems(n: number, forceUnit?: DurUnit): Item[] {
   const pool = forceUnit === "s" ? SEC_ACTIVITIES : forceUnit === "min" ? MIN_ACTIVITIES : forceUnit === "hr" ? HR_ACTIVITIES : ALL_ACTIVITIES;
   for (let attempt = 0; attempt < 60; attempt++) {
     const objs = shuffle(pool).slice(0, n);
-    const items = objs.map((a: DurActivity) => ({ label: a.label, emoji: a.emoji, unit: a.unit, value: a.value }));
+    const items = objs.map((a: DurActivity) => ({ label: a.label, event: a.event, emoji: a.emoji, unit: a.unit, value: a.value }));
     const comps = items.map((i) => toSeconds(i.value, i.unit));
     if (new Set(comps).size === n && new Set(items.map((i) => i.label)).size === n) return items;
   }
-  return pool.slice(0, n).map((a: DurActivity) => ({ label: a.label, emoji: a.emoji, unit: a.unit, value: a.value }));
+  return pool.slice(0, n).map((a: DurActivity) => ({ label: a.label, event: a.event, emoji: a.emoji, unit: a.unit, value: a.value }));
 }
 
 function buildIntro(): DurTask {
@@ -35,7 +36,7 @@ function buildIntro(): DurTask {
 function buildCompareLonger(_m: Mem): DurTask {
   const items = pickItems(2);
   const longer = toSeconds(items[0]!.value, items[0]!.unit) > toSeconds(items[1]!.value, items[1]!.unit) ? items[0]! : items[1]!;
-  return { kind: "duration", scene: "compareLonger", prompt: "Which takes longer?", speakText: `Which takes longer, ${items[0]!.label} or ${items[1]!.label}?`, badgeLabel: "Which Takes Longer?", compareItems: items, correctLabel: longer.label, options: shuffle(items.map((i) => i.label)), correctOption: longer.label, feedback: { correct: `Yes — ${longer.label} takes longer.`, wrong: `Compare both — ${longer.label} takes longer.` } };
+  return { kind: "duration", scene: "compareLonger", prompt: "Which takes longer?", speakText: `Which takes longer, ${items[0]!.event} or ${items[1]!.event}?`, badgeLabel: "Which Takes Longer?", compareItems: items, correctLabel: longer.label, options: shuffle(items.map((i) => i.label)), correctOption: longer.label, feedback: { correct: `Yes — ${longer.event} takes longer.`, wrong: `Compare both — ${longer.event} takes longer.` } };
 }
 
 function buildOrder(_m: Mem): DurTask {
@@ -51,8 +52,9 @@ function buildHowMuchLonger(_m: Mem): DurTask {
   const lo = hi === items[0]! ? items[1]! : items[0]!;
   const diff = hi.value - lo.value;
   const step = unit === "s" ? 5 : unit === "min" ? 5 : 1;
-  const opts = new Set<number>([diff, Math.max(1, diff - step), diff + step]);
-  return { kind: "duration", scene: "howMuchLonger", prompt: `How much longer does "${hi.label}" take than "${lo.label}"?`, speakText: `How much longer does ${hi.label} take than ${lo.label}? Type your answer in ${UNIT_WORD[unit]}.`, badgeLabel: "How Much Longer?", compareItems: [hi, lo], answerValue: diff, answerUnit: unit, options: shuffle([...opts]).map((n) => `${n} ${UNIT_WORD[unit]}`), correctOption: `${diff} ${UNIT_WORD[unit]}`, feedback: { correct: `Yes — ${hi.value} − ${lo.value} = ${diff} ${UNIT_WORD[unit]}.`, wrong: `Take away: ${hi.value} − ${lo.value} = ${diff} ${UNIT_WORD[unit]}.` } };
+  const opts = [diff, diff > step ? diff - step : diff + 2 * step, diff + step];
+  const answer = durationAmount(diff, unit);
+  return { kind: "duration", scene: "howMuchLonger", prompt: `How much longer does ${hi.event} take than ${lo.event}?`, speakText: `How much longer does ${hi.event} take than ${lo.event}? Type your answer in ${UNIT_WORD[unit]}.`, badgeLabel: "How Much Longer?", compareItems: [hi, lo], answerValue: diff, answerUnit: unit, options: shuffle(opts).map((n) => durationAmount(n, unit)), correctOption: answer, feedback: { correct: `Yes — ${hi.value} − ${lo.value} = ${answer}.`, wrong: `Take away: ${hi.value} − ${lo.value} = ${answer}.` } };
 }
 
 export function generateY3MeasurelandsWeek5Lesson3Task(lessonId: string, _d: Difficulty): PracticeTask {
@@ -66,5 +68,5 @@ export function generateY3MeasurelandsWeek5Lesson3Task(lessonId: string, _d: Dif
 export function resetY3MeasurelandsWeek5Lesson3TaskSessionState() { mem.clear(); }
 export function buildY3MeasurelandsWeek5Lesson3QuizTasks(): PracticeTask[] {
   const s: Mem = { introShown: true, cursor: 0 };
-  return [buildCompareLonger(s), buildHowMuchLonger(s), buildCompareLonger(s), buildHowMuchLonger(s), buildCompareLonger(s)];
+  return drawWithoutRepeats(() => [buildCompareLonger(s), buildHowMuchLonger(s), buildCompareLonger(s), buildHowMuchLonger(s), buildCompareLonger(s)]);
 }

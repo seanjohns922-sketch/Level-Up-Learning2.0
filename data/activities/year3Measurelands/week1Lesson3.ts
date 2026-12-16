@@ -1,4 +1,5 @@
 import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-task";
+import { drawWithoutRepeats } from "./quizDraw";
 
 // ── Measurelands · Level 3 · Week 1 · Lesson 3 — "Measurement Detective" ──
 // Application lesson: students use ruler measurements to compare, find
@@ -246,12 +247,14 @@ export function resetY3MeasurelandsWeek1Lesson3TaskSessionState() {
 }
 
 export function buildY3MeasurelandsWeek1Lesson3QuizTasks(): PracticeTask[] {
-  const seed: LessonMemory = { introShown: true, cursor: 0, recent: [] };
-  return [
-    buildDifferenceTask(seed),
-    buildCorrectMeasurementTask(seed),
-    buildDetectiveTask(seed, "wrongStart"),
-    buildDifferenceTask(seed),
-    buildCorrectMeasurementTask(seed),
-  ];
+  return drawWithoutRepeats(() => {
+    const seed: LessonMemory = { introShown: true, cursor: 0, recent: [] };
+    return [
+      buildDifferenceTask(seed),
+      buildCorrectMeasurementTask(seed),
+      buildDetectiveTask(seed, "wrongStart"),
+      buildDifferenceTask(seed),
+      buildCorrectMeasurementTask(seed),
+    ];
+  });
 }

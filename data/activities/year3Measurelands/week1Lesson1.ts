@@ -1,4 +1,5 @@
 import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-task";
+import { drawWithoutRepeats } from "./quizDraw";
 
 // ── Measurelands · Level 3 (Year 3) · Week 1 · Lesson 1 — "Meet the Ruler" ──
 // AC9M3M01 / AC9M3M02: measure objects in WHOLE centimetres with a ruler that
@@ -182,12 +183,14 @@ export function resetY3MeasurelandsWeek1Lesson1TaskSessionState() {
 
 // Weekly-quiz contribution: exactly 5 fixed questions (no intro/teaching).
 export function buildY3MeasurelandsWeek1Lesson1QuizTasks(): PracticeTask[] {
-  const seed: LessonMemory = { introShown: true, cursor: 0, recent: [] };
-  return [
-    buildStartZeroTask(seed),
-    buildMeasureTask(seed),
-    buildCompareTask(seed),
-    buildMeasureTask(seed),
-    buildStartZeroTask(seed),
-  ];
+  return drawWithoutRepeats(() => {
+    const seed: LessonMemory = { introShown: true, cursor: 0, recent: [] };
+    return [
+      buildStartZeroTask(seed),
+      buildMeasureTask(seed),
+      buildCompareTask(seed),
+      buildMeasureTask(seed),
+      buildStartZeroTask(seed),
+    ];
+  });
 }

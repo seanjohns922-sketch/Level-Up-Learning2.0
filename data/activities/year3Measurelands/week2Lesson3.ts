@@ -1,4 +1,6 @@
 import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-task";
+import { withArticle } from "./wording";
+import { drawWithoutRepeats } from "./quizDraw";
 
 // ── Measurelands · Level 3 (Year 3) · Week 2 · Lesson 3 — "Estimate then Measure" ──
 // AC9M3M01: estimate a length, then measure with the right unit, then compare.
@@ -157,8 +159,8 @@ function buildBestEstimateTask(memory: LessonMemory): UnitTask {
     options: shuffle([correct, ...distractors]),
     correctOption: correct,
     feedback: {
-      correct: `Yes — a ${object.label} is about ${correct}.`,
-      wrong: `Think about its size — a ${object.label} is about ${correct}.`,
+      correct: `Yes — ${withArticle(object.label)} is about ${correct}.`,
+      wrong: `Think about its size — ${withArticle(object.label)} is about ${correct}.`,
     },
   };
 }
@@ -183,12 +185,14 @@ export function resetY3MeasurelandsWeek2Lesson3TaskSessionState() {
 // Weekly-quiz contribution: 5 single-answer questions. Uses "best estimate"
 // (a clean MCQ); the open estimate/challenge flow doesn't map to one answer.
 export function buildY3MeasurelandsWeek2Lesson3QuizTasks(): PracticeTask[] {
-  const seed: LessonMemory = { introShown: true, cursor: 0, recent: [] };
-  return [
-    buildBestEstimateTask(seed),
-    buildBestEstimateTask(seed),
-    buildBestEstimateTask(seed),
-    buildBestEstimateTask(seed),
-    buildBestEstimateTask(seed),
-  ];
+  return drawWithoutRepeats(() => {
+    const seed: LessonMemory = { introShown: true, cursor: 0, recent: [] };
+    return [
+      buildBestEstimateTask(seed),
+      buildBestEstimateTask(seed),
+      buildBestEstimateTask(seed),
+      buildBestEstimateTask(seed),
+      buildBestEstimateTask(seed),
+    ];
+  });
 }

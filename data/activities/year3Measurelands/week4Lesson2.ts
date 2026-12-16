@@ -1,5 +1,7 @@
 import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-task";
 import { ALL_CAP_OBJECTS, type CapObject } from "@/data/activities/year3Measurelands/capacityObjects";
+import { withArticle } from "./wording";
+import { drawWithoutRepeats } from "./quizDraw";
 
 // ── Measurelands · L3 · Week 4 · Lesson 2 — "Read the Jug" (Read) ──
 // AC9M3M02: read a measuring jug (an instrument with labelled markings).
@@ -43,10 +45,8 @@ function buildReadJug(memory: LessonMemory): CapTask {
   const spec = choose(JUGS);
   const value = choose(spec.values);
   const step = spec.majorStep;
-  const opts = new Set<number>([value, value - step, value + step]);
-  while (opts.size < 3) opts.add(value + step * (1 + randInt(2)));
-  const numberOptions = shuffle([...opts].filter((n) => n > 0 && n <= spec.max)).slice(0, 3);
-  if (!numberOptions.includes(value)) numberOptions[0] = value;
+  const nearby = [value - step, value + step, value - 2 * step, value + 2 * step].filter((n) => n > 0 && n <= spec.max).slice(0, 2);
+  const numberOptions = [value, ...nearby];
   memory.recent = [`${value}${spec.unit}`];
   return {
     kind: "capacity", scene: "readJug",
@@ -81,22 +81,29 @@ function buildMatchJug(_memory: LessonMemory): CapTask {
   };
 }
 
+/** A small millilitre amount that is not the object's own number, so no two choices read the same. */
+function otherMillilitres(capacity: number) {
+  const value = 20 + randInt(60);
+  return value === capacity ? value + 5 : value;
+}
+
 function buildWhichJug(memory: LessonMemory): CapTask {
   let o: CapObject = choose(ALL_CAP_OBJECTS);
   for (let k = 0; k < 20 && memory.recent.includes(o.label); k++) o = choose(ALL_CAP_OBJECTS);
   memory.recent.push(o.label); if (memory.recent.length > 6) memory.recent.shift();
   const correct = `${o.capacity} ${o.unit}`;
   const wrongUnit = o.unit === "mL" ? "L" : "mL";
-  const distractors = [`${o.capacity} ${wrongUnit}`, o.unit === "mL" ? `${1 + randInt(5)} L` : `${20 + randInt(60)} mL`];
+  const smallLitres = [1, 2, 3, 4, 5].filter((litres) => litres !== o.capacity);
+  const distractors = [`${o.capacity} ${wrongUnit}`, o.unit === "mL" ? `${choose(smallLitres)} L` : `${otherMillilitres(o.capacity)} mL`];
   return {
     kind: "capacity", scene: "whichJug",
-    prompt: `Which is a sensible amount for a ${o.label}?`,
-    speakText: `Which is a sensible amount for a ${o.label}?`,
+    prompt: `Which is a sensible amount for ${withArticle(o.label)}?`,
+    speakText: `Which is a sensible amount for ${withArticle(o.label)}?`,
     badgeLabel: "Which Reading Is Correct?",
     object: { label: o.label, emoji: o.emoji },
     options: shuffle([correct, ...distractors]),
     correctOption: correct,
-    feedback: { correct: `Yes — a ${o.label} holds about ${correct}.`, wrong: `Think about its size — a ${o.label} holds about ${correct}.` },
+    feedback: { correct: `Yes — ${withArticle(o.label)} holds about ${correct}.`, wrong: `Think about its size — ${withArticle(o.label)} holds about ${correct}.` },
   };
 }
 
@@ -111,6 +118,8 @@ export function generateY3MeasurelandsWeek4Lesson2Task(lessonId: string, _d: Dif
 }
 export function resetY3MeasurelandsWeek4Lesson2TaskSessionState() { lessonMemory.clear(); }
 export function buildY3MeasurelandsWeek4Lesson2QuizTasks(): PracticeTask[] {
-  const s: LessonMemory = { introShown: true, cursor: 0, recent: [] };
-  return [buildReadJug(s), buildWhichJug(s), buildReadJug(s), buildWhichJug(s), buildReadJug(s)];
+  return drawWithoutRepeats(() => {
+    const s: LessonMemory = { introShown: true, cursor: 0, recent: [] };
+    return [buildReadJug(s), buildWhichJug(s), buildReadJug(s), buildWhichJug(s), buildReadJug(s)];
+  });
 }

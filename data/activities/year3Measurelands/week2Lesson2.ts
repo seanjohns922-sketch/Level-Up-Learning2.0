@@ -1,6 +1,7 @@
 import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-task";
+import { withArticle, withCapitalArticle } from "./wording";
+import { drawWithoutRepeats } from "./quizDraw";
 
-const withArticle = (word: string) => `${/^[aeiou]/i.test(word) ? "an" : "a"} ${word}`;
 
 // ── Measurelands · Level 3 (Year 3) · Week 2 · Lesson 2 — "Choose cm or m" ──
 // AC9M3M01: choose the sensible formal unit (cm or m) for a familiar object.
@@ -112,7 +113,7 @@ function buildWhichUnitTask(memory: LessonMemory): UnitTask {
     correctOption: correct,
     feedback: {
       correct: object.unit === "m" ? `Yes — ${withArticle(object.label)} is long, so use metres.` : `Yes — ${withArticle(object.label)} is small, so use centimetres.`,
-      wrong: object.unit === "m" ? `A ${object.label} is long — metres is the sensible unit.` : `A ${object.label} is small — centimetres is the sensible unit.`,
+      wrong: object.unit === "m" ? `${withCapitalArticle(object.label)} is long — metres is the sensible unit.` : `${withCapitalArticle(object.label)} is small — centimetres is the sensible unit.`,
     },
   };
 }
@@ -145,14 +146,15 @@ function buildSpotMistakeTask(memory: LessonMemory): UnitTask {
   if (professorCorrect) {
     // A believable size in the object's real unit (a key = 6 cm, a door = 2 m).
     const size = between(object.size);
+    const amount = `${size} ${size === 1 ? rightWord.replace(/s$/, "") : rightWord}`;
     return {
       kind: "unitChoice",
       scene: "spotMistake",
       prompt: "Is Professor Gauge's measurement sensible?",
-      speakText: `Professor Gauge says ${withArticle(object.label)} is ${size} ${rightWord} ${verb}. Is that sensible?`,
+      speakText: `Professor Gauge says ${withArticle(object.label)} is ${amount} ${verb}. Is that sensible?`,
       badgeLabel: "Professor Gauge's Mistake",
       object: { label: object.label, icon: object.icon },
-      statement: `The ${object.label} is ${size} ${rightWord} ${verb}.`,
+      statement: `The ${object.label} is ${amount} ${verb}.`,
       options: ["Yes, that makes sense", `No — use ${wrongWord}`],
       correctOption: "Yes, that makes sense",
       feedback: {
@@ -200,12 +202,14 @@ export function resetY3MeasurelandsWeek2Lesson2TaskSessionState() {
 
 // Weekly-quiz contribution: exactly 5 fixed questions (no intro/teaching).
 export function buildY3MeasurelandsWeek2Lesson2QuizTasks(): PracticeTask[] {
-  const seed: LessonMemory = { introShown: true, cursor: 0, recent: [] };
-  return [
-    buildWhichUnitTask(seed),
-    buildSpotMistakeTask(seed),
-    buildWhichUnitTask(seed),
-    buildSpotMistakeTask(seed),
-    buildWhichUnitTask(seed),
-  ];
+  return drawWithoutRepeats(() => {
+    const seed: LessonMemory = { introShown: true, cursor: 0, recent: [] };
+    return [
+      buildWhichUnitTask(seed),
+      buildSpotMistakeTask(seed),
+      buildWhichUnitTask(seed),
+      buildSpotMistakeTask(seed),
+      buildWhichUnitTask(seed),
+    ];
+  });
 }

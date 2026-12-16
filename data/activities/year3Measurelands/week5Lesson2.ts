@@ -1,5 +1,6 @@
 import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-task";
 import { ALL_ACTIVITIES, type DurActivity, type DurUnit } from "@/data/activities/year3Measurelands/durationActivities";
+import { drawWithoutRepeats } from "./quizDraw";
 
 // ── Measurelands · L3 · Week 5 · Lesson 2 — "Estimate a Duration" (Estimate) ──
 // AC9M3M03: make a sensible estimate of how long a familiar activity takes.
@@ -50,8 +51,8 @@ function buildEstimate(m: Mem, challenge = false): DurTask {
   const a = pick(m);
   return {
     kind: "duration", scene: "estimate",
-    prompt: challenge ? `Estimate Challenge: ${a.label}` : `How long does it take to ${a.label}?`,
-    speakText: challenge ? `Estimate challenge. Choose the unit for ${a.label}, then estimate how long it takes.` : `How long does it take to ${a.label}? Make a sensible estimate.`,
+    prompt: challenge ? `Estimate Challenge: ${a.label}` : `How long does ${a.event} take?`,
+    speakText: challenge ? `Estimate challenge. Choose the unit for ${a.event}, then estimate how long it takes.` : `How long does ${a.event} take? Make a sensible estimate.`,
     badgeLabel: challenge ? "Estimate Challenge" : "Make Your Estimate",
     activity: { label: a.label, emoji: a.emoji },
     estimateValue: a.value, estimateUnit: a.unit,
@@ -88,6 +89,8 @@ export function generateY3MeasurelandsWeek5Lesson2Task(lessonId: string, _d: Dif
 }
 export function resetY3MeasurelandsWeek5Lesson2TaskSessionState() { mem.clear(); }
 export function buildY3MeasurelandsWeek5Lesson2QuizTasks(): PracticeTask[] {
-  const s: Mem = { introShown: true, cursor: 0, recent: [] };
-  return [buildContextEstimate(s), buildContextEstimate(s), buildContextEstimate(s), buildContextEstimate(s), buildContextEstimate(s)];
+  return drawWithoutRepeats(() => {
+    const s: Mem = { introShown: true, cursor: 0, recent: [] };
+    return [buildContextEstimate(s), buildContextEstimate(s), buildContextEstimate(s), buildContextEstimate(s), buildContextEstimate(s)];
+  });
 }

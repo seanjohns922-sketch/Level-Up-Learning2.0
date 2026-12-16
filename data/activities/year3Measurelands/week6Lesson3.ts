@@ -1,5 +1,6 @@
 import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-task";
 import { buildIntro, buildRead, buildMatchClock, buildBuild } from "@/data/activities/year3Measurelands/week6Common";
+import { drawWithoutRepeats } from "./quizDraw";
 
 // ── Measurelands · L3 · Week 6 · Lesson 3 — "Build Any Time" (Apply) ──
 // AC9M3M04: build and match any time to the nearest minute. build · matchClock · read.
@@ -19,5 +20,5 @@ export function generateY3MeasurelandsWeek6Lesson3Task(lessonId: string, _d: Dif
 }
 export function resetY3MeasurelandsWeek6Lesson3TaskSessionState() { mem.clear(); }
 export function buildY3MeasurelandsWeek6Lesson3QuizTasks(): PracticeTask[] {
-  return [buildRead(STEP), buildRead(STEP), buildRead(STEP), buildRead(STEP), buildRead(STEP)];
+  return drawWithoutRepeats(() => [buildRead(STEP), buildRead(STEP), buildRead(STEP), buildRead(STEP), buildRead(STEP)]);
 }

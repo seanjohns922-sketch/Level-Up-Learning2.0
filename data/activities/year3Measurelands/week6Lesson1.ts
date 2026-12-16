@@ -1,5 +1,6 @@
 import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-task";
 import { buildIntro, buildRead, buildMatchClock, buildBuild } from "@/data/activities/year3Measurelands/week6Common";
+import { drawWithoutRepeats } from "./quizDraw";
 
 // ── Measurelands · L3 · Week 6 · Lesson 1 — "Five-Minute Time" (Learn) ──
 // AC9M3M04: read analog clocks in five-minute intervals. read · matchClock · build.
@@ -19,5 +20,7 @@ export function generateY3MeasurelandsWeek6Lesson1Task(lessonId: string, _d: Dif
 }
 export function resetY3MeasurelandsWeek6Lesson1TaskSessionState() { mem.clear(); }
 export function buildY3MeasurelandsWeek6Lesson1QuizTasks(): PracticeTask[] {
-  return [buildRead(STEP), buildRead(STEP), buildRead(STEP), buildRead(STEP), buildRead(STEP)];
+  return drawWithoutRepeats(() => {
+    return [buildRead(STEP), buildRead(STEP), buildRead(STEP), buildRead(STEP), buildRead(STEP)];
+  });
 }

@@ -6,8 +6,9 @@ import {
   Y3_MASS_OBJECTS,
   type Y3MassObject,
 } from "@/data/activities/year3Measurelands/massObjects";
+import { withArticle, withCapitalArticle } from "./wording";
+import { drawWithoutRepeats } from "./quizDraw";
 
-const withArticle = (word: string) => `${/^[aeiou]/i.test(word) ? "an" : "a"} ${word}`;
 
 // Measurelands · Level 3 · Week 3 · Lesson 1 — Meet Grams and Kilograms.
 // AC9M3M01: recognise grams and kilograms as sensible formal mass units.
@@ -96,8 +97,8 @@ function buildChooseUnitTask(memory: LessonMemory): MassUnitTask {
       correct: `Yes — ${unitOption(object.unit).toLowerCase()} suits ${withArticle(object.label)}.`,
       wrong:
         object.unit === "kg"
-          ? `A ${object.label} is heavier, so kilograms is more sensible.`
-          : `A ${object.label} is lighter, so grams is more sensible.`,
+          ? `${withCapitalArticle(object.label)} is heavier, so kilograms is more sensible.`
+          : `${withCapitalArticle(object.label)} is lighter, so grams is more sensible.`,
     },
   };
 }
@@ -175,12 +176,14 @@ export function resetY3MeasurelandsWeek3Lesson1TaskSessionState() {
 }
 
 export function buildY3MeasurelandsWeek3Lesson1QuizTasks(): PracticeTask[] {
-  const seed: LessonMemory = { introShown: true, cursor: 0, recent: [] };
-  return [
-    buildChooseUnitTask(seed),
-    buildMistakeTask(seed),
-    buildSortTask(seed),
-    buildChooseUnitTask(seed),
-    buildMistakeTask(seed, true),
-  ];
+  return drawWithoutRepeats(() => {
+    const seed: LessonMemory = { introShown: true, cursor: 0, recent: [] };
+    return [
+      buildChooseUnitTask(seed),
+      buildMistakeTask(seed),
+      buildSortTask(seed),
+      buildChooseUnitTask(seed),
+      buildMistakeTask(seed, true),
+    ];
+  });
 }

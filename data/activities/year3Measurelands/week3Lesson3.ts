@@ -1,4 +1,5 @@
 import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-task";
+import { drawWithoutRepeats } from "./quizDraw";
 
 // Measurelands · Level 3 · Week 3 · Lesson 3 — Compare Mass.
 // AC9M3M01/AC9M3M02: use measured masses to compare, order, and find differences.
@@ -133,7 +134,7 @@ function buildDifferenceTask(memory: LessonMemory): MassScaleTask {
   const difference = heavier.mass - lighter.mass;
   const options = shuffle([
     `${difference} ${heavier.unit}`,
-    `${Math.max(1, difference - 1)} ${heavier.unit}`,
+    `${difference > 1 ? difference - 1 : difference + 2} ${heavier.unit}`,
     `${difference + 1} ${heavier.unit}`,
   ]);
   return {
@@ -182,12 +183,14 @@ function asQuizTask(task: MassScaleTask): MassScaleTask {
 }
 
 export function buildY3MeasurelandsWeek3Lesson3QuizTasks(): PracticeTask[] {
-  const seed: LessonMemory = { introShown: true, cursor: 0, recent: [] };
-  return [
-    buildCompareTask(seed),
-    buildOrderTask(seed),
-    buildDifferenceTask(seed),
-    buildCompareTask(seed),
-    buildDifferenceTask(seed),
-  ].map(asQuizTask);
+  return drawWithoutRepeats(() => {
+    const seed: LessonMemory = { introShown: true, cursor: 0, recent: [] };
+    return [
+      buildCompareTask(seed),
+      buildOrderTask(seed),
+      buildDifferenceTask(seed),
+      buildCompareTask(seed),
+      buildDifferenceTask(seed),
+    ].map(asQuizTask);
+  });
 }

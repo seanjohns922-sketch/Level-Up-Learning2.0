@@ -1,4 +1,6 @@
 import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-task";
+import { withArticle } from "./wording";
+import { drawWithoutRepeats } from "./quizDraw";
 
 // Measurelands · Level 3 · Week 3 · Lesson 2 — Read the Scale.
 // AC9M3M01/AC9M3M02: read formal mass from marked scales.
@@ -133,18 +135,18 @@ function buildRealisticTask(memory: LessonMemory): MassScaleTask {
   const object = pickObject(memory);
   const wrongUnit = object.unit === "g" ? "kg" : "g";
   const wrongMass = `${object.mass} ${wrongUnit}`;
-  const wildMass = object.unit === "g" ? `${Math.max(2, Math.round(object.mass / 100))} kg` : `${object.mass} g`;
+  const wildMass = object.unit === "g" ? `${Math.max(2, Math.round(object.mass / 100))} kg` : `${object.mass * 50} kg`;
   return {
     kind: "massScale",
     scene: "realistic",
-    prompt: `Which mass feels right for a ${object.label}?`,
-    speakText: `Which mass feels right for a ${object.label}?`,
+    prompt: `Which mass feels right for ${withArticle(object.label)}?`,
+    speakText: `Which mass feels right for ${withArticle(object.label)}?`,
     badgeLabel: "Feels Right",
     object,
     options: shuffle([massLabel(object), wrongMass, wildMass]),
     correctOption: massLabel(object),
     feedback: {
-      correct: `Yes — ${massLabel(object)} is sensible for a ${object.label}.`,
+      correct: `Yes — ${massLabel(object)} is sensible for ${withArticle(object.label)}.`,
       wrong: `Think about the object. ${massLabel(object)} is the sensible mass.`,
     },
   };
@@ -172,12 +174,14 @@ export function resetY3MeasurelandsWeek3Lesson2TaskSessionState() {
 }
 
 export function buildY3MeasurelandsWeek3Lesson2QuizTasks(): PracticeTask[] {
-  const seed: LessonMemory = { introShown: true, cursor: 0, recent: [] };
-  return [
-    buildReadTask(seed),
-    buildMatchTask(seed),
-    buildRealisticTask(seed),
-    buildReadTask(seed),
-    buildMatchTask(seed),
-  ];
+  return drawWithoutRepeats(() => {
+    const seed: LessonMemory = { introShown: true, cursor: 0, recent: [] };
+    return [
+      buildReadTask(seed),
+      buildMatchTask(seed),
+      buildRealisticTask(seed),
+      buildReadTask(seed),
+      buildMatchTask(seed),
+    ];
+  });
 }

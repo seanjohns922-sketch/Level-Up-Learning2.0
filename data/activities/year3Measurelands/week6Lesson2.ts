@@ -1,5 +1,6 @@
 import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-task";
 import { buildIntro, buildRead, buildMatchClock, buildSpotTime } from "@/data/activities/year3Measurelands/week6Common";
+import { drawWithoutRepeats } from "./quizDraw";
 
 // ── Measurelands · L3 · Week 6 · Lesson 2 — "Read to the Minute" (Read) ──
 // AC9M3M04: read analog clocks to the nearest minute. read · matchClock · spotTime.
@@ -19,5 +20,5 @@ export function generateY3MeasurelandsWeek6Lesson2Task(lessonId: string, _d: Dif
 }
 export function resetY3MeasurelandsWeek6Lesson2TaskSessionState() { mem.clear(); }
 export function buildY3MeasurelandsWeek6Lesson2QuizTasks(): PracticeTask[] {
-  return [buildRead(STEP), buildSpotTime(STEP), buildRead(STEP), buildSpotTime(STEP), buildRead(STEP)];
+  return drawWithoutRepeats(() => [buildRead(STEP), buildSpotTime(STEP), buildRead(STEP), buildSpotTime(STEP), buildRead(STEP)]);
 }

@@ -1,4 +1,5 @@
 import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-task";
+import { drawWithoutRepeats } from "./quizDraw";
 
 // ── Measurelands · Level 3 · Week 1 · Lesson 2 — "Measure in Centimetres" ──
 // Students now actively read whole-centimetre measurements from the reusable
@@ -194,12 +195,14 @@ export function resetY3MeasurelandsWeek1Lesson2TaskSessionState() {
 }
 
 export function buildY3MeasurelandsWeek1Lesson2QuizTasks(): PracticeTask[] {
-  const seed: LessonMemory = { introShown: true, cursor: 0, recent: [] };
-  return [
-    buildMeasureTask(seed),
-    buildZeroCheckTask(seed),
-    buildMeasureTask(seed),
-    buildCompareTask(seed),
-    buildMeasureTask(seed),
-  ];
+  return drawWithoutRepeats(() => {
+    const seed: LessonMemory = { introShown: true, cursor: 0, recent: [] };
+    return [
+      buildMeasureTask(seed),
+      buildZeroCheckTask(seed),
+      buildMeasureTask(seed),
+      buildCompareTask(seed),
+      buildMeasureTask(seed),
+    ];
+  });
 }

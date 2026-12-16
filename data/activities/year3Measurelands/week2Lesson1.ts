@@ -1,4 +1,6 @@
 import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-task";
+import { withArticle, withCapitalArticle } from "./wording";
+import { drawWithoutRepeats } from "./quizDraw";
 
 // ── Measurelands · Level 3 (Year 3) · Week 2 · Lesson 1 — "Meet the Metre" ──
 // AC9M3M01: a metre = 100 cm, and you CHOOSE the sensible unit for a length.
@@ -104,15 +106,15 @@ function buildAboutMetreTask(memory: LessonMemory): UnitTask {
   return {
     kind: "unitChoice",
     scene: "aboutMetre",
-    prompt: `Is a ${object.label} about one metre long?`,
-    speakText: `Is a ${object.label} about one metre long? Think about the metre stick.`,
+    prompt: `Is ${withArticle(object.label)} about one metre long?`,
+    speakText: `Is ${withArticle(object.label)} about one metre long? Think about the metre stick.`,
     badgeLabel: "About One Metre?",
     object: { label: object.label, icon: object.icon },
     options: ["Yes, about 1 metre", "No"],
     correctOption: yes ? "Yes, about 1 metre" : "No",
     feedback: {
-      correct: yes ? `Yes — a ${object.label} is about one metre.` : `That's right — a ${object.label} is not about a metre.`,
-      wrong: yes ? `Look again — a ${object.label} is about one metre long.` : `A ${object.label} is not about a metre long.`,
+      correct: yes ? `Yes — ${withArticle(object.label)} is about one metre.` : `That's right — ${withArticle(object.label)} is not about a metre.`,
+      wrong: yes ? `Look again — ${withArticle(object.label)} is about one metre long.` : `${withCapitalArticle(object.label)} is not about a metre long.`,
     },
   };
 }
@@ -125,15 +127,15 @@ function buildWhichToolTask(memory: LessonMemory): UnitTask {
   return {
     kind: "unitChoice",
     scene: "whichTool",
-    prompt: `Which tool would you use to measure a ${object.label}?`,
-    speakText: `Which tool would you use to measure a ${object.label} — the ruler in centimetres, or the metre stick in metres?`,
+    prompt: `Which tool would you use to measure ${withArticle(object.label)}?`,
+    speakText: `Which tool would you use to measure ${withArticle(object.label)} — the ruler in centimetres, or the metre stick in metres?`,
     badgeLabel: "Which Tool?",
     object: { label: object.label, icon: object.icon },
     options: ["Ruler (cm)", "Metre stick (m)"],
     correctOption: correct,
     feedback: {
-      correct: tool === "metre" ? `Yes — a ${object.label} is long, so use the metre stick.` : `Yes — a ${object.label} is short, so the ruler in cm is best.`,
-      wrong: tool === "metre" ? `A ${object.label} is longer than a ruler — the metre stick is better.` : `A ${object.label} is short — a ruler in cm measures it easily.`,
+      correct: tool === "metre" ? `Yes — ${withArticle(object.label)} is long, so use the metre stick.` : `Yes — ${withArticle(object.label)} is short, so the ruler in cm is best.`,
+      wrong: tool === "metre" ? `${withCapitalArticle(object.label)} is longer than a ruler — the metre stick is better.` : `${withCapitalArticle(object.label)} is short — a ruler in cm measures it easily.`,
     },
   };
 }
@@ -147,15 +149,15 @@ function buildCompareMetreTask(memory: LessonMemory): UnitTask {
   return {
     kind: "unitChoice",
     scene: "compareMetre",
-    prompt: `Is a ${object.label} shorter, about, or longer than one metre?`,
-    speakText: `Compare a ${object.label} to one metre. Is it shorter than a metre, about a metre, or longer than a metre?`,
+    prompt: `Is ${withArticle(object.label)} shorter, about, or longer than one metre?`,
+    speakText: `Compare ${withArticle(object.label)} to one metre. Is it shorter than a metre, about a metre, or longer than a metre?`,
     badgeLabel: "Compare to One Metre",
     object: { label: object.label, icon: object.icon },
     options: shuffle(["Shorter than 1 metre", "About 1 metre", "Longer than 1 metre"]),
     correctOption: correct,
     feedback: {
-      correct: `Yes — a ${object.label} is ${phrase}.`,
-      wrong: `Compare it to the metre stick — a ${object.label} is ${phrase}.`,
+      correct: `Yes — ${withArticle(object.label)} is ${phrase}.`,
+      wrong: `Compare it to the metre stick — ${withArticle(object.label)} is ${phrase}.`,
     },
   };
 }
@@ -179,12 +181,14 @@ export function resetY3MeasurelandsWeek2Lesson1TaskSessionState() {
 
 // Weekly-quiz contribution: exactly 5 fixed questions (no intro/teaching).
 export function buildY3MeasurelandsWeek2Lesson1QuizTasks(): PracticeTask[] {
-  const seed: LessonMemory = { introShown: true, cursor: 0, recent: [] };
-  return [
-    buildAboutMetreTask(seed),
-    buildWhichToolTask(seed),
-    buildCompareMetreTask(seed),
-    buildWhichToolTask(seed),
-    buildCompareMetreTask(seed),
-  ];
+  return drawWithoutRepeats(() => {
+    const seed: LessonMemory = { introShown: true, cursor: 0, recent: [] };
+    return [
+      buildAboutMetreTask(seed),
+      buildWhichToolTask(seed),
+      buildCompareMetreTask(seed),
+      buildWhichToolTask(seed),
+      buildCompareMetreTask(seed),
+    ];
+  });
 }

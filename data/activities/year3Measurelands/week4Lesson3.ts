@@ -1,5 +1,6 @@
 import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-task";
 import { ML_OBJECTS, L_OBJECTS, ALL_CAP_OBJECTS, type CapObject } from "@/data/activities/year3Measurelands/capacityObjects";
+import { drawWithoutRepeats } from "./quizDraw";
 
 // ── Measurelands · L3 · Week 4 · Lesson 3 — "Compare Capacity" (Apply) ──
 // AC9M3M02: use measured capacities to compare, order and find differences.
@@ -110,6 +111,8 @@ export function generateY3MeasurelandsWeek4Lesson3Task(lessonId: string, _d: Dif
 }
 export function resetY3MeasurelandsWeek4Lesson3TaskSessionState() { lessonMemory.clear(); }
 export function buildY3MeasurelandsWeek4Lesson3QuizTasks(): PracticeTask[] {
-  const s: LessonMemory = { introShown: true, cursor: 0 };
-  return [buildCompareMore(s), buildHowMuchMore(s), buildCompareMore(s), buildHowMuchMore(s), buildCompareMore(s)];
+  return drawWithoutRepeats(() => {
+    const s: LessonMemory = { introShown: true, cursor: 0 };
+    return [buildCompareMore(s), buildHowMuchMore(s), buildCompareMore(s), buildHowMuchMore(s), buildCompareMore(s)];
+  });
 }
