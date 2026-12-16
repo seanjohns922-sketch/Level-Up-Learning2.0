@@ -14,6 +14,7 @@ import { getPatternPeaksWeeklyQuizTasks } from "@/data/activities/patternPeaks/w
 import { getStatisticaWeeklyQuizTasks } from "@/data/activities/statistica/weeklyQuizBank";
 import { spotErrorTask } from "@/data/activities/statistica/level5";
 import { getChanceHollowWeeklyQuizTasks } from "@/data/activities/chanceHollow/weeklyQuizBank";
+import { buildYear5NumberNexusWeeklyQuiz } from "@/data/quizzes/year5NumberNexus";
 
 // Level 5 lesson and weekly-quiz integrity, many draws each. Guards faults found in the
 // December 2026 Level 5 audit: a place value chart of 2.3 that offered both "2.3" and
@@ -21,6 +22,8 @@ import { getChanceHollowWeeklyQuizTasks } from "@/data/activities/chanceHollow/w
 // "Round 2.610 to the nearest hundredth", already rounded, with "2.610" as a choice; typed
 // money answers ("$5.40") that rejected 5.40, and "Which item costs more?" that rejected the item;
 // a 2 × 2 area where "Professor Gauge added 2 + 2 = 4. That's not right." was right;
+// Number weekly quizzes where Week 10 repeated Week 9 word for word, "Which value lies halfway
+// between 0 and 1?" five times, and lessons whose five answers never changed (6, Yes, 5, 30);
 // Measurelands weekly quizzes that asked the same question twice within a lesson;
 // Starpath transformations of a square (a flip or turn of a square looks like a slide),
 // so "which transformation?" and "is it a slide?" had two right answers; prompts that
@@ -76,6 +79,19 @@ for (const [lessonId, mode] of [["y5-w2-l1", "decimal_context"], ["y5-w2-l3", "d
     }
   }
 }
+
+// Number weekly quizzes: no repeated question, no lesson with one answer five times, and Week 10 is its own.
+const numberQuizKey = (question: { prompt: string; options?: string[] }) => `${question.prompt}|${(question.options ?? []).slice().sort().join("/")}`;
+for (let week = 1; week <= 12; week += 1) {
+  const quiz = buildYear5NumberNexusWeeklyQuiz(week);
+  assert.equal(new Set(quiz.map(numberQuizKey)).size, 15, `Number Level 5 Week ${week} quiz repeats a question`);
+  for (let lesson = 0; lesson < 3; lesson += 1) {
+    const answers = quiz.slice(lesson * 5, lesson * 5 + 5).map((question) => question.correctValue ?? question.options?.[question.correctIndex ?? -1]);
+    assert(new Set(answers).size > 1, `Number Level 5 Week ${week} Lesson ${lesson + 1} quiz answers "${answers[0]}" five times`);
+  }
+}
+const week9 = new Set(buildYear5NumberNexusWeeklyQuiz(9).map(numberQuizKey));
+assert(!buildYear5NumberNexusWeeklyQuiz(10).some((question) => week9.has(numberQuizKey(question))), "Number Level 5 Week 10 quiz repeats Week 9 questions");
 
 // Measurelands: Professor Gauge's "added instead of multiplied" is always a real mistake.
 for (let run = 0; run < RUNS; run += 1) {
@@ -198,4 +214,4 @@ for (let week = 1; week <= 5; week += 1) {
   }
 }
 
-console.log("PASS: Level 5 lesson and weekly-quiz integrity (Number decimals, Measurelands area and quiz repeats, Starpath transformations and quizzes, Pattern Peaks, Statistica and Chance Hollow quizzes).");
+console.log("PASS: Level 5 lesson and weekly-quiz integrity (Number decimals, money and weekly quizzes, Measurelands area and quiz repeats, Starpath transformations and quizzes, Pattern Peaks, Statistica and Chance Hollow quizzes).");

@@ -94,8 +94,16 @@ function buildLesson(week: number, lesson: Lesson): Draft[] {
 
     if (week === 3) {
       const number = [24, 36, 42, 54, 72][index]!;
-      if (lesson === 1) return choice(id, lesson, `Which number is a factor of ${number}?`, 6, [5, 7, 11]);
-      if (lesson === 2) return choice(id, lesson, `Is ${number * 7} divisible by 7?`, "Yes", ["No", "Only if it is even"]);
+      if (lesson === 1) {
+        const factor = [8, 9, 7, 6, 12][index]!;
+        const notFactors = [5, 7, 9, 10, 11, 13].filter((n) => number % n !== 0 && n !== factor).slice(index % 2, (index % 2) + 3);
+        return choice(id, lesson, `Which number is a factor of ${number}?`, factor, notFactors);
+      }
+      if (lesson === 2) {
+        // Alternate multiples of 7 with near misses, so the answer is found by dividing.
+        const value = number * 7 + (index % 2 === 0 ? 0 : 3);
+        return choice(id, lesson, `Is ${value} divisible by 7?`, index % 2 === 0 ? "Yes" : "No", [index % 2 === 0 ? "No" : "Yes", "Cannot be decided"]);
+      }
       const candidate = number + index;
       return choice(id, lesson, `Test ${candidate}: is it divisible by 3?`, candidate % 3 === 0 ? "Yes" : "No", [candidate % 3 === 0 ? "No" : "Yes", "Cannot be decided"]);
     }
@@ -105,7 +113,9 @@ function buildLesson(week: number, lesson: Lesson): Draft[] {
       if (lesson === 1) return typed(id, lesson, `Continue the multiples of ${base}: ${base}, ${base * 2}, ${base * 3}, __.`, base * 4);
       if (lesson === 2) {
         const value = 120 + index * 15;
-        return choice(id, lesson, `Which test proves ${value} is divisible by 5?`, "It ends in 0 or 5", ["Its digits add to 5", "It is even", "It has two digits"]);
+        const tests = { 2: "It ends in an even digit", 3: "Its digits add to a multiple of 3", 5: "It ends in 0 or 5", 10: "It ends in 0" } as const;
+        const divisor = ([3, 5, 10, 5, 3] as const)[index]!;
+        return choice(id, lesson, `Which test proves ${value} is divisible by ${divisor}?`, tests[divisor], Object.values(tests).filter((test) => test !== tests[divisor]));
       }
       const step = 6 + index;
       return typed(id, lesson, `The first output is ${step}. Add ${step} each time. What is the fifth output?`, step * 5);
@@ -142,17 +152,34 @@ function buildLesson(week: number, lesson: Lesson): Draft[] {
       const [a, b, c, d] = pairs[index]!;
       if (lesson === 1) return choice(id, lesson, `Which fraction is equivalent to ${a}/${b}?`, `${c}/${d}`, [`${a}/${d}`, `${c}/${b}`, `${a + 1}/${b + 1}`]);
       if (lesson === 2) return choice(id, lesson, `Which fraction is greater: ${a}/${b} or ${c - 1}/${d}?`, a / b > (c - 1) / d ? `${a}/${b}` : `${c - 1}/${d}`, [a / b > (c - 1) / d ? `${c - 1}/${d}` : `${a}/${b}`, "They are equal"]);
-      return choice(id, lesson, `Which value lies halfway between 0 and 1?`, "1/2", ["1/4", "3/2", "2/1"]);
+      const halfway = ([["0", "1", "1/2"], ["0", "1/2", "1/4"], ["1/2", "1", "3/4"], ["0", "1/4", "1/8"], ["1", "2", "3/2"]] as const)[index]!;
+      const fractions = ["1/2", "1/4", "3/4", "1/8", "3/2", "1/3"].filter((value) => value !== halfway[2]);
+      return choice(id, lesson, `Which fraction lies halfway between ${halfway[0]} and ${halfway[1]} on a number line?`, halfway[2], fractions.slice(index % 3, (index % 3) + 3));
     }
 
     if (week === 8) {
       const denominator = [6, 8, 10, 12, 14][index]!;
-      if (lesson === 1) return typed(id, lesson, `Enter the numerator: 2/${denominator} + 3/${denominator} = ?/${denominator}.`, 5);
+      if (lesson === 1) return typed(id, lesson, `Enter the numerator: ${index + 1}/${denominator} + 3/${denominator} = ?/${denominator}.`, index + 4);
       if (lesson === 2) return typed(id, lesson, `Enter the numerator: 1/2 + 1/${denominator} = ?/${denominator}.`, denominator / 2 + 1);
       return typed(id, lesson, `A trail is 1/2 km, then 2/${denominator} km. Enter the numerator of the total in ${denominator}ths.`, denominator / 2 + 2);
     }
 
-    if (week === 9 || week === 10) {
+    if (week === 10) {
+      // The Whole Is 100%, Compare Familiar Percentages, Represent Percentage Parts.
+      if (lesson === 1) {
+        const shaded = [35, 60, 15, 80, 45][index]!;
+        return typed(id, lesson, `A whole grid is 100%. ${shaded}% is shaded. What percentage is not shaded?`, 100 - shaded);
+      }
+      if (lesson === 2) {
+        const pairs = [["40%", "1/2", "1/2"], ["75%", "0.7", "75%"], ["25%", "1/4", "They are equal"], ["10%", "0.2", "0.2"], ["60%", "1/2", "60%"]] as const;
+        const [first, second, answer] = pairs[index]!;
+        return choice(id, lesson, `Which is greater: ${first} or ${second}?`, answer, [first, second, "They are equal"].filter((value) => value !== answer));
+      }
+      const percent = [40, 70, 20, 90, 50][index]!;
+      return typed(id, lesson, `A bar split into 10 equal parts is 100%. How many parts show ${percent}%?`, percent / 10);
+    }
+
+    if (week === 9) {
       const sets = [
         ["1/4", "0.25", 25],
         ["1/2", "0.5", 50],
@@ -171,11 +198,13 @@ function buildLesson(week: number, lesson: Lesson): Draft[] {
       const price = 14 + index * 6;
       if (lesson === 1) return typed(id, lesson, `${quantity} tickets cost $${price} each. A $12 fee is added. What is the total?`, quantity * price + 12);
       if (lesson === 2) {
-        const budget = quantity * price + 30;
-        return typed(id, lesson, `A $${budget} budget pays for ${quantity} items at $${price} each. How much remains?`, 30);
+        const left = [30, 12, 45, 8, 27][index]!;
+        const budget = quantity * price + left;
+        return typed(id, lesson, `A $${budget} budget pays for ${quantity} items at $${price} each. How much remains?`, left);
       }
       const total = quantity * price;
-      const estimate = Math.round(price / 10) * 10 * quantity;
+      // Every other claim doubles the rounded estimate, so some claims are unreasonable.
+      const estimate = Math.round(price / 10) * 10 * quantity * (index % 2 === 0 ? 1 : 2);
       return choice(id, lesson, `Is $${estimate} a reasonable estimate for ${quantity} × $${price}?`, Math.abs(total - estimate) <= quantity * 5 ? "Yes" : "No", [Math.abs(total - estimate) <= quantity * 5 ? "No" : "Yes", "Cannot be decided"]);
     }
 
@@ -189,7 +218,7 @@ function buildLesson(week: number, lesson: Lesson): Draft[] {
       const multiplier = 12 + index;
       return typed(id, lesson, `${factor} × ${multiplier} =`, factor * multiplier);
     }
-    const candidate = 132 + index * 9;
+    const candidate = [132, 143, 150, 161, 168][index]!;
     return choice(id, lesson, `Run the divisibility-by-3 test on ${candidate}. What is the result?`, candidate % 3 === 0 ? "Divisible" : "Not divisible", [candidate % 3 === 0 ? "Not divisible" : "Divisible", "The test cannot decide"]);
   });
 }
