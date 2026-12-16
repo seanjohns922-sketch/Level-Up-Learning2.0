@@ -202,6 +202,7 @@ export default function SchoolsAdminClient({ schools, startCreating = false }: {
           <AdminTableHeader title={`${selectedSchools.length} selected`} detail={selectedSchools.map((school) => school.name).join(", ")}>
             <label className="sr-only" htmlFor="archive-reason">Reason for archiving</label>
             <span className="block w-64"><input id="archive-reason" value={archiveReason} onChange={(event) => setArchiveReason(event.target.value)} placeholder="Reason, e.g. Trial ended 2026" className={ADMIN_CONTROL} /></span>
+            {archiveReason.trim() ? null : <span className="text-xs font-semibold text-[#5A5E63]">Type a reason to archive</span>}
             <button type="button" disabled={archiving || !archiveReason.trim()} onClick={archiveSelected} className={adminButton("danger", "sm")}>
               {archiving ? "Archiving…" : `Archive ${selectedSchools.length}`}
             </button>
