@@ -4,6 +4,7 @@ import { useState } from "react";
 import ReadAloudBtn from "@/components/ReadAloudBtn";
 import type { MixedWordProblemQuestion } from "@/data/activities/year2/lessonEngine";
 import MoneyContextVisual from "@/components/activities/MoneyContextVisual";
+import { moneyShowsCents, prefixedOption } from "@/lib/money-pieces";
 import ArrayVisual from "@/components/activities/ArrayVisual";
 
 export default function MixedWordProblem({
@@ -137,7 +138,7 @@ export default function MixedWordProblem({
             ].join(" ")}
             disabled={!operationReady}
           >
-            {questionData.optionPrefix ?? ""}{option}
+            {prefixedOption(option, questionData.optionPrefix, moneyShowsCents(questionData.prompt, questionData.options))}
           </button>
         ))}
       </div>
