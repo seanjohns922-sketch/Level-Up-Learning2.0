@@ -1,6 +1,7 @@
 "use client";
 
 import NumberLineActivity from "@/components/activities/NumberLineActivity";
+import NumberLinePlace from "@/components/activities/NumberLinePlace";
 import { DragTaskCard } from "@/components/drag/DragTaskKit";
 import ChooseJumps from "@/components/level3/hands-on/ChooseJumps";
 import ColumnTrade from "@/components/level3/hands-on/ColumnTrade";
@@ -48,6 +49,7 @@ function Task({ plan, ...mark }: { plan: Level3HandsOn } & Mark) {
 export default function Level3HandsOnTask({ plan, question, onCorrect, onWrong }: { plan: Level3HandsOn; question: Year2QuestionData } & Mark) {
   // The number line keeps its own card; only its flag is new.
   if (plan.kind === "flag" && question.kind === "number_line") return <NumberLineActivity questionData={question} dragFlag onCorrect={onCorrect} onWrong={onWrong} />;
+  if (plan.kind === "flag" && question.kind === "number_line_place") return <NumberLinePlace questionData={question} dragCard onCorrect={onCorrect} onWrong={onWrong} />;
   return (
     <DragTaskCard badge={badgeOf(plan)} prompt={question.prompt.replace(/ - /g, " − ")}>
       <Task plan={plan} onCorrect={onCorrect} onWrong={onWrong} />

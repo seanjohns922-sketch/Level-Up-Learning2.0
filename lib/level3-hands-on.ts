@@ -25,7 +25,7 @@ export type Level3HandsOn =
   | { kind: "bar"; steps: BarStep[]; knownFact?: string; response: Level3Response }
   /** W7: equal groups as rows; touching each row counts on (and builds the repeated addition), then answer. */
   | { kind: "rows"; rows: number; perRow: number; label: "Group" | "Row"; sentence: boolean; response: Level3Response }
-  /** W1-W3 number lines: drag a flag onto the line (tapping the line still works). */
+  /** W1-W3 number lines: drag a flag onto the line; W12 fraction lines: drag the fraction card (tapping still works). */
   | { kind: "flag" }
   /** W9 L1: touch the real notes and coins biggest first, counting on in cents. */
   | { kind: "money"; pieces: number[]; response: Level3Response }
@@ -76,6 +76,7 @@ export function level3HandsOn(lessonId: string, question: Year2QuestionData): Le
   if (lesson.week === 6 && question.kind === "mixed_word_problem" && question.mode === "two_step_add_sub") return twoStepPlan(question);
 
   if (question.kind === "number_line" && (question.mode === "placement" || question.mode === "estimate")) return { kind: "flag" };
+  if (question.kind === "number_line_place" && question.mode === "place_fraction") return { kind: "flag" };
   if (lesson.week === 7) return rowsPlan(question);
   if (lesson.week === 9 && question.kind === "mixed_word_problem") return moneyPlan(question);
   if (lesson.week === 10 && question.kind === "skip_count") return algorithmPlan(question);

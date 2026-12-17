@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { NumberLinePlaceQuestion } from "@/data/activities/year2/lessonEngine";
 import ReadAloudBtn from "@/components/ReadAloudBtn";
+import DragPiece from "@/components/drag/DragPiece";
 import { FractionText, MathFormattedText } from "@/components/FractionText";
 
 function parseFraction(label: string) {
@@ -87,11 +88,14 @@ export default function NumberLinePlace({
   onCorrect,
   onWrong,
   renderMode = "lesson",
+  dragCard = false,
 }: {
   questionData: NumberLinePlaceQuestion;
   onCorrect?: () => void;
   onWrong?: (studentAnswer?: string) => void;
   renderMode?: "lesson" | "quiz";
+  /** Place the fraction by dragging its card onto the line (the line can still be tapped). */
+  dragCard?: boolean;
 }) {
   const [order, setOrder] = useState<string[]>([]);
   const [placedFraction, setPlacedFraction] = useState<string | null>(null);
@@ -268,10 +272,25 @@ export default function NumberLinePlace({
                   : `Estimate where ${targetFraction} belongs between 0 and ${maxWhole}`}
               </div>
             ) : null}
+            {dragCard && !isPointPick ? (
+              <div className="mb-2 flex items-center gap-3">
+                <DragPiece
+                  label={`The card ${targetFraction}. Drag it onto the number line`}
+                  accepts={(target) => target === "fraction-line"}
+                  onPlace={(_, at) => { if (at) placeDot(at.x); }}
+                  className="grid h-[58px] min-w-[70px] place-items-center rounded-xl border-2 border-b-[5px] border-[#c2410c] bg-[#f97316] px-3 text-[24px] font-black text-white"
+                >
+                  <MathFormattedText text={targetFraction} />
+                </DragPiece>
+                <span className="text-[16px] font-bold text-emerald-800">{placedFraction ? "Drag it again or tap the line to move it." : "Drag the card onto the line, or tap the line."}</span>
+              </div>
+            ) : null}
             <div
               ref={lineRef}
+              data-drop-target={dragCard && !isPointPick ? "fraction-line" : undefined}
+              data-fraction-line
               className={[
-                "relative mx-4 h-24",
+                "relative mx-4 h-24 data-[drag-over]:rounded-xl data-[drag-over]:ring-4 data-[drag-over]:ring-amber-300",
                 isPointPick ? "" : "cursor-pointer",
               ].join(" ")}
               onClick={(event) => {
