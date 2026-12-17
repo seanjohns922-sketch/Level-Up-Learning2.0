@@ -1,17 +1,19 @@
 "use client";
 
 import { useState } from "react";
-import { Check, Minus, Plus } from "lucide-react";
+import { Check, Minus, Plus, Undo2 } from "lucide-react";
+import { useLessonLevel } from "@/lib/level1-look";
+import { MAX_TALLY_MARKS } from "@/lib/statistica-level1-hands-on";
 import { TaskHeading } from "@/components/starpath/StarpathShapeTaskCard";
 import OptionReadAloudButton from "@/components/OptionReadAloudButton";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
 
 type Task = Extract<PracticeTask, { kind: "statisticaTally" }>;
 
-function TallyGroup({ n }: { n: number }) {
+function TallyGroup({ n, size = 36 }: { n: number; size?: number }) {
   // n is 1..5. Four uprights; the fifth is a diagonal across the bundle.
   return (
-    <svg viewBox="0 0 34 34" className="h-9 w-9" aria-hidden="true">
+    <svg viewBox="0 0 34 34" width={size} height={size} aria-hidden="true">
       {Array.from({ length: Math.min(n, 4) }, (_, i) => (
         <line key={i} x1={5 + i * 7} y1={4} x2={5 + i * 7} y2={30} stroke="#f2bc45" strokeWidth={2.4} strokeLinecap="round" />
       ))}
@@ -20,20 +22,22 @@ function TallyGroup({ n }: { n: number }) {
   );
 }
 
-function TallyMarks({ n }: { n: number }) {
+function TallyMarks({ n, size }: { n: number; size?: number }) {
   const groups: number[] = [];
   let left = n;
   while (left > 0) { groups.push(Math.min(5, left)); left -= 5; }
   if (groups.length === 0) groups.push(0);
   return (
     <div className="flex flex-wrap items-center justify-center gap-2">
-      {groups.map((g, i) => <TallyGroup key={i} n={g} />)}
+      {groups.map((g, i) => <TallyGroup key={i} n={g} size={size} />)}
     </div>
   );
 }
 
 export default function StatisticaTallyCard({ task, onCorrect, onWrong }: { task: Task; onCorrect: (response?: string) => void; onWrong: (answer?: string) => void }) {
   const isRecord = task.mode === "record";
+  const lessonLevel = useLessonLevel();
+  const tapToDraw = isRecord && lessonLevel === 1;
   const [built, setBuilt] = useState(0);
   const [chosen, setChosen] = useState<string | null>(null);
   const [settled, setSettled] = useState(false);
@@ -53,16 +57,30 @@ export default function StatisticaTallyCard({ task, onCorrect, onWrong }: { task
     <div className="space-y-4">
       <TaskHeading prompt={task.prompt} speech={task.speakText === task.prompt ? task.prompt : `${task.prompt}. ${task.speakText}`} />
 
-      <div className="mx-auto flex min-h-[96px] max-w-md items-center justify-center rounded-lg border border-[#f2bc45]/45 bg-[#17281f] p-4">
+      {tapToDraw ? null : <div className="mx-auto flex min-h-[96px] max-w-md items-center justify-center rounded-lg border border-[#f2bc45]/45 bg-[#17281f] p-4">
         <TallyMarks n={isRecord ? built : task.count} />
-      </div>
+      </div>}
 
-      {isRecord ? (
+      {tapToDraw ? (
+        <>
+          {/* Level 1: the tally box is the pencil. Each tap draws one mark; the fifth crosses the four. */}
+          <button type="button" data-tally-box={built} onClick={() => !settled && setBuilt((v) => Math.min(MAX_TALLY_MARKS, v + 1))} disabled={settled} aria-label={`Draw a tally mark for ${task.label}`}
+            className="mx-auto flex min-h-[150px] w-full max-w-xl flex-col items-center justify-center gap-2 rounded-2xl border-[3px] border-dashed border-[#f2bc45] bg-[#17281f] p-4 transition active:scale-[0.99] disabled:border-solid">
+            {built ? <TallyMarks n={built} size={58} /> : null}
+            <span className="text-base font-black text-[#7a5d33]">{built ? "Tap to draw the next mark" : "Tap here to draw a mark"}</span>
+          </button>
+          <div className="flex items-center justify-center gap-3">
+            <button type="button" onClick={() => !settled && setBuilt((v) => Math.max(0, v - 1))} disabled={settled || built === 0} className="flex h-12 items-center gap-2 rounded-lg border-2 border-[#b9caaa] bg-[#fffaf0] px-4 font-black text-[#244531] disabled:opacity-40"><Undo2 className="h-5 w-5" /> Rub one out</button>
+            <div className="min-w-[3ch] text-center font-mono text-2xl font-black text-[#c74f4b] tabular-nums" aria-label={`${built} marks`}>{built}</div>
+            <SubmitButton disabled={settled} onClick={submitRecord} />
+          </div>
+        </>
+      ) : isRecord ? (
         <>
           <div className="flex items-center justify-center gap-3">
             <button type="button" onClick={() => !settled && setBuilt((v) => Math.max(0, v - 1))} disabled={settled} aria-label="remove a tally" className="grid h-11 w-11 place-items-center rounded-lg border-2 border-[#b9caaa] bg-[#fffaf0] text-[#244531] disabled:opacity-40"><Minus className="h-5 w-5" /></button>
             <div className="min-w-[3ch] text-center font-mono text-2xl font-black text-[#c74f4b] tabular-nums">{built}</div>
-            <button type="button" onClick={() => !settled && setBuilt((v) => Math.min(25, v + 1))} disabled={settled} aria-label={`add a tally for ${task.label}`} className="grid h-11 w-14 place-items-center rounded-lg border-2 border-[#f2bc45] bg-[#fff0df] text-[#5b2e27] disabled:opacity-40"><Plus className="h-5 w-5" /></button>
+            <button type="button" onClick={() => !settled && setBuilt((v) => Math.min(MAX_TALLY_MARKS, v + 1))} disabled={settled} aria-label={`add a tally for ${task.label}`} className="grid h-11 w-14 place-items-center rounded-lg border-2 border-[#f2bc45] bg-[#fff0df] text-[#5b2e27] disabled:opacity-40"><Plus className="h-5 w-5" /></button>
           </div>
           <div className="flex justify-center"><SubmitButton disabled={settled} onClick={submitRecord} /></div>
         </>

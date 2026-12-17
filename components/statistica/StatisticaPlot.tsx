@@ -3,7 +3,7 @@
 import type { ReactNode } from "react";
 import DataIcon from "@/components/statistica/DataIcon";
 import OptionReadAloudButton from "@/components/OptionReadAloudButton";
-import { useLevel1Look } from "@/lib/level1-look";
+import { useLessonLevel, useLevel1Look } from "@/lib/level1-look";
 
 export type PlotCat = { id: string; label: string; color: string; count: number };
 
@@ -33,6 +33,8 @@ type Props = {
 // small data gets big icons and tall columns still fit.
 export default function StatisticaPlot({ categories, display, values, onColumnClick, selectedIds = [], statusById = {}, footer, cell, labelReadAloud = true, axisMax, dense = false }: Props) {
   const bright = useLevel1Look();
+  // Level 1 picture graphs that count past 12 get taller rows, so each picture is big enough to count on an iPad.
+  const levelOne = useLessonLevel() === 1;
   const heights = categories.map((c, i) => values?.[i] ?? c.count);
   const maxVal = Math.max(1, axisMax ?? 0, ...categories.map((c) => c.count), ...heights);
   // Round the axis top up to a whole number of steps so the scale is always
@@ -43,7 +45,8 @@ export default function StatisticaPlot({ categories, display, values, onColumnCl
   // Columns can pack tighter than object/picture icons, so a tall by-10s scale
   // (rows up to ~40) still renders at the same ~360px height as a small graph.
   const minUnit = display === "columns" ? 9 : 14;
-  const unit = Math.max(minUnit, Math.min(bright ? 46 : 34, Math.floor((bright ? 420 : 360) / rows)));
+  const tallPictures = levelOne && bright && display === "pictures" && rows > 12;
+  const unit = Math.max(tallPictures ? 25 : minUnit, Math.min(bright ? 46 : 34, Math.floor((bright ? 420 : 360) / rows)));
   const cellGap = bright ? 0 : Math.max(2, Math.min(6, Math.round(unit * 0.16)));
   const cellSize = unit - cellGap;
   const plotH = rows * unit;
@@ -58,7 +61,7 @@ export default function StatisticaPlot({ categories, display, values, onColumnCl
   // Bright graphs fill each space between two lines with one picture tile, so the top tile reads off the scale.
   const defaultCell = (cat: PlotCat, key: number) =>
     bright && display === "pictures" ? (
-      <div key={key} className="grid place-items-center rounded-md" style={{ height: unit - 2, width: "88%", margin: "1px 0", background: `${cat.color}22`, boxShadow: `inset 0 0 0 1.5px ${cat.color}77` }}><DataIcon name={cat.label} color={cat.color} size={Math.round(unit * 0.72)} /></div>
+      <div key={key} className="grid place-items-center rounded-md" style={{ height: unit - 2, width: "88%", margin: "1px 0", background: `${cat.color}22`, boxShadow: `inset 0 0 0 1.5px ${cat.color}77` }}><DataIcon name={cat.label} color={cat.color} size={Math.round(unit * (tallPictures ? 0.84 : 0.72))} /></div>
     ) : display === "pictures" ? (
       <div key={key} className="grid place-items-center drop-shadow-[0_1px_1px_rgba(0,0,0,0.25)]" style={{ height: cellSize, width: cellSize }}><DataIcon name={cat.label} color={cat.color} size={cellSize} /></div>
     ) : (

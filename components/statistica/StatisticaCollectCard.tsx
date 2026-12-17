@@ -1,6 +1,9 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { useLessonLevel } from "@/lib/level1-look";
+import StatisticaVoteGraph from "@/components/statistica/StatisticaVoteGraph";
+import { interleaveVotes } from "@/lib/statistica-level1-hands-on";
 import { Check } from "lucide-react";
 import { TaskHeading } from "@/components/starpath/StarpathShapeTaskCard";
 import DataIcon from "@/components/statistica/DataIcon";
@@ -9,12 +12,68 @@ import type { PracticeTask } from "@/data/activities/year1/practice-task";
 
 type Task = Extract<PracticeTask, { kind: "statisticaCollect" }>;
 
-// Collect the data: tap each scattered item to gather it into its category's live
-// counter. Once every item is collected, answer a question about the counts.
-export default function StatisticaCollectCard({ task, onCorrect, onWrong }: { task: Task; onCorrect: (response?: string) => void; onWrong: (answer?: string) => void }) {
-  const [collected, setCollected] = useState<Set<string>>(() => new Set());
+type Props = { task: Task; onCorrect: (response?: string) => void; onWrong: (answer?: string) => void };
+
+export default function StatisticaCollectCard(props: Props) {
+  return useLessonLevel() === 1 ? <VoteCollect {...props} /> : <TapCollect {...props} />;
+}
+
+/** One answer per collect: the question about the counts, then Check. Marking is the same in both versions. */
+function useCollectAnswer({ task, onCorrect, onWrong }: Props, collected: () => string[]) {
   const [chosen, setChosen] = useState<string | null>(null);
   const [settled, setSettled] = useState(false);
+  function submit() {
+    if (settled || !chosen) return;
+    setSettled(true);
+    const response = JSON.stringify({ collected: collected(), chosen });
+    if (task.correctOptionIds.includes(chosen)) onCorrect(response); else onWrong(response);
+  }
+  const answer = (
+    <>
+      <div className="flex items-center justify-center gap-2 text-center text-sm font-black text-[#17281f]">
+        <span>{task.question}</span>
+        <OptionReadAloudButton text={task.question} />
+      </div>
+      <div className="mx-auto grid max-w-md gap-2" style={{ gridTemplateColumns: `repeat(${Math.min(task.categories.length, 3)}, minmax(0,1fr))` }}>
+        {task.categories.map((cat) => (
+          <div key={cat.id} className="relative">
+            <button type="button" onClick={() => !settled && setChosen(cat.id)} className={["min-h-14 w-full rounded-lg border-2 p-3 pr-12 text-center text-sm font-black transition", chosen === cat.id ? "border-[#f06b64] bg-[#fff0df] text-[#5b2e27] ring-2 ring-[#f2bc45]/55" : "border-[#b9caaa] bg-[#fffaf0] text-[#244531] hover:border-[#f06b64]"].join(" ")}>{cat.label}</button>
+            <OptionReadAloudButton text={cat.label} className="absolute right-2 top-1/2 -translate-y-1/2" />
+          </div>
+        ))}
+      </div>
+      <div className="flex justify-center">
+        <button type="button" onClick={submit} disabled={settled || !chosen} className="flex h-12 items-center gap-2 rounded-lg bg-[#c74f4b] px-7 font-black text-white shadow-md transition hover:bg-[#a93f3c] active:scale-95 disabled:opacity-40"><Check className="h-5 w-5" /> Check</button>
+      </div>
+    </>
+  );
+  return { answer, settled };
+}
+
+// Level 1: each vote is dragged (or tapped) into its own column of a picture graph, then the child
+// answers the question about the graph they made.
+function VoteCollect(props: Props) {
+  const { task } = props;
+  const [placement, setPlacement] = useState<Record<string, string>>({});
+  const votes = useMemo(() => interleaveVotes(task.items, task.categories), [task.items, task.categories]);
+  const { answer, settled } = useCollectAnswer(props, () => Object.keys(placement));
+  const done = Object.keys(placement).length === task.items.length;
+  return (
+    <div className="space-y-4">
+      <TaskHeading prompt={task.prompt} speech={task.speakText === task.prompt ? task.prompt : `${task.prompt}. ${task.speakText}`} />
+      <StatisticaVoteGraph title="Our picture graph" votes={votes} columns={task.categories} placement={placement} strict locked={settled}
+        onPlace={(voteId, columnId) => setPlacement((current) => (current[voteId] ? current : { ...current, [voteId]: columnId }))} />
+      {done ? answer : <div className="text-center text-sm font-bold text-[#496253]">Drag each vote up into its column, or tap it. Each vote becomes one picture.</div>}
+    </div>
+  );
+}
+
+// Collect the data: tap each scattered item to gather it into its category's live
+// counter. Once every item is collected, answer a question about the counts.
+function TapCollect(props: Props) {
+  const { task } = props;
+  const [collected, setCollected] = useState<Set<string>>(() => new Set());
+  const { answer, settled } = useCollectAnswer(props, () => [...collected]);
 
   // A stable scattered order so the field doesn't reshuffle on each tap.
   const order = useMemo(() => task.items.map((it) => it.id), [task.items]);
@@ -29,11 +88,6 @@ export default function StatisticaCollectCard({ task, onCorrect, onWrong }: { ta
   function tap(id: string) {
     if (settled || collected.has(id)) return;
     setCollected((s) => new Set(s).add(id));
-  }
-  function submit() {
-    if (settled || !chosen) return;
-    setSettled(true);
-    if (task.correctOptionIds.includes(chosen)) onCorrect(JSON.stringify({ collected: [...collected], chosen })); else onWrong(JSON.stringify({ collected: [...collected], chosen }));
   }
 
   return (
@@ -79,25 +133,7 @@ export default function StatisticaCollectCard({ task, onCorrect, onWrong }: { ta
       )}
 
       {/* answer phase */}
-      {done ? (
-        <>
-          <div className="flex items-center justify-center gap-2 text-center text-sm font-black text-[#17281f]">
-            <span>{task.question}</span>
-            <OptionReadAloudButton text={task.question} />
-          </div>
-          <div className="mx-auto grid max-w-md gap-2" style={{ gridTemplateColumns: `repeat(${Math.min(task.categories.length, 3)}, minmax(0,1fr))` }}>
-            {task.categories.map((cat) => (
-              <div key={cat.id} className="relative">
-                <button type="button" onClick={() => !settled && setChosen(cat.id)} className={["min-h-14 w-full rounded-lg border-2 p-3 pr-12 text-center text-sm font-black transition", chosen === cat.id ? "border-[#f06b64] bg-[#fff0df] text-[#5b2e27] ring-2 ring-[#f2bc45]/55" : "border-[#b9caaa] bg-[#fffaf0] text-[#244531] hover:border-[#f06b64]"].join(" ")}>{cat.label}</button>
-                <OptionReadAloudButton text={cat.label} className="absolute right-2 top-1/2 -translate-y-1/2" />
-              </div>
-            ))}
-          </div>
-          <div className="flex justify-center">
-            <button type="button" onClick={submit} disabled={settled || !chosen} className="flex h-12 items-center gap-2 rounded-lg bg-[#c74f4b] px-7 font-black text-white shadow-md transition hover:bg-[#a93f3c] active:scale-95 disabled:opacity-40"><Check className="h-5 w-5" /> Check</button>
-          </div>
-        </>
-      ) : (
+      {done ? answer : (
         <div className="text-center text-xs font-bold text-[#496253]">{gathered} of {total} collected - tap them all</div>
       )}
     </div>

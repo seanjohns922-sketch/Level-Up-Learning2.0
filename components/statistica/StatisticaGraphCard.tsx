@@ -1,6 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
+import { useLessonLevel } from "@/lib/level1-look";
+import StatisticaVoteGraph from "@/components/statistica/StatisticaVoteGraph";
+import { votesForCounts } from "@/lib/statistica-level1-hands-on";
 import { Check, Minus } from "lucide-react";
 import { TaskHeading } from "@/components/starpath/StarpathShapeTaskCard";
 import OptionReadAloudButton from "@/components/OptionReadAloudButton";
@@ -9,9 +12,46 @@ import type { PracticeTask } from "@/data/activities/year1/practice-task";
 
 type Task = Extract<PracticeTask, { kind: "statisticaGraph" }>;
 
+type Props = { task: Task; onCorrect: (response?: string) => void; onWrong: (answer?: string) => void };
+
+export default function StatisticaGraphCard(props: Props) {
+  const { task } = props;
+  const voteBuild = useLessonLevel() === 1 && task.mode === "build" && task.display !== "columns" && !task.sourceObservations?.length && !task.sourceFrequencies?.length;
+  return voteBuild ? <VoteBuild {...props} /> : <GraphCard {...props} />;
+}
+
+// Level 1 build: one vote card for each vote in the data. Each card dragged into a column becomes one
+// picture (or object), so the child builds the display one-to-one. Any column takes any vote; Check
+// compares every column with the data, exactly as the +/- version did.
+function VoteBuild({ task, onCorrect, onWrong }: Props) {
+  const [placement, setPlacement] = useState<Record<string, string>>({});
+  const [settled, setSettled] = useState(false);
+  const votes = useMemo(() => votesForCounts(task.categories), [task.categories]);
+  const done = Object.keys(placement).length === votes.length;
+  function submit() {
+    if (settled || !done) return;
+    setSettled(true);
+    const built = task.categories.map((cat) => votes.filter((vote) => placement[vote.id] === cat.id).length);
+    if (task.categories.every((cat, i) => built[i] === cat.count)) onCorrect(JSON.stringify(built)); else onWrong(built.join(","));
+  }
+  return (
+    <div className="space-y-4">
+      <TaskHeading prompt={task.prompt} speech={task.speakText === task.prompt ? task.prompt : `${task.prompt}. ${task.speakText}`} />
+      <StatisticaVoteGraph title={task.display === "objects" ? "Our object display" : "Our picture graph"} votes={votes} columns={task.categories} display={task.display === "objects" ? "objects" : "pictures"}
+        placement={placement} strict={false} locked={settled}
+        onPlace={(voteId, columnId) => setPlacement((current) => (current[voteId] ? current : { ...current, [voteId]: columnId }))}
+        onRemove={(voteId) => setPlacement((current) => Object.fromEntries(Object.entries(current).filter(([id]) => id !== voteId)))} />
+      <div className="flex flex-wrap items-center justify-center gap-3">
+        <span className="text-sm font-bold text-[#496253]">{done ? "Every vote is on. Check your graph." : "Drag each vote up into its column, or tap it. Tap a picture to take it off."}</span>
+        <SubmitButton disabled={settled || !done} onClick={submit} />
+      </div>
+    </div>
+  );
+}
+
 // One-to-one displays (objects), picture graphs and column graphs. build = fill
 // each column to its target; read/compare/claim = answer about the display.
-export default function StatisticaGraphCard({ task, onCorrect, onWrong }: { task: Task; onCorrect: (response?: string) => void; onWrong: (answer?: string) => void }) {
+function GraphCard({ task, onCorrect, onWrong }: Props) {
   const isBuild = task.mode === "build";
   const buildStep = task.buildStep ?? 1;
   const rows = Math.max(1, ...task.categories.map((c) => c.count));
