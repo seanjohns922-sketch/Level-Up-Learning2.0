@@ -22,7 +22,7 @@ export const countRow = (counted: number[], row: number) => (counted[row] ? coun
  * tapped to fill the next space), and each row that fills glows and counts on aloud (2, 4, 6).
  * Touch: the rows are already full, and touching each one in turn counts on the same way.
  */
-export default function ArrayRows({ size, filled, counted, pile, label = "Row", onAdd, onTake, onTouch }: {
+export default function ArrayRows({ size, filled, counted, pile, label = "Row", slot = SLOT, onAdd, onTake, onTouch }: {
   /** Spaces in each row. */
   size: number[];
   /** Counters in each row. */
@@ -32,6 +32,8 @@ export default function ArrayRows({ size, filled, counted, pile, label = "Row", 
   /** Counters still in the pile; null when the rows start full (touch to count). */
   pile: number | null;
   label?: string;
+  /** How wide each counter space is; big arrays use smaller spaces so they stay on screen. */
+  slot?: number;
   onAdd?: () => void;
   onTake?: (row: number) => void;
   onTouch?: (row: number) => void;
@@ -64,10 +66,10 @@ export default function ArrayRows({ size, filled, counted, pile, label = "Row", 
           const cells = Array.from({ length: spaces }, (_, cell) => {
             const has = cell < filled[row]!;
             return (
-              <span key={cell} className={`grid place-items-center rounded-full ${has ? "" : "border-[3px] border-dashed border-[#cbd5e1]"}`} style={{ width: SLOT, height: SLOT }}>
+              <span key={cell} className={`grid place-items-center rounded-full ${has ? "" : "border-[3px] border-dashed border-[#cbd5e1]"}`} style={{ width: slot, height: slot }}>
                 {has && last && cell === filled[row]! - 1
-                  ? <button type="button" aria-label="Take this counter back out" onClick={() => onTake?.(row)} className="grid place-items-center rounded-full"><Counter part="b" size={SLOT - 6} /></button>
-                  : has ? <Counter part="b" size={SLOT - 6} /> : null}
+                  ? <button type="button" aria-label="Take this counter back out" onClick={() => onTake?.(row)} className="grid place-items-center rounded-full"><Counter part="b" size={slot - 6} /></button>
+                  : has ? <Counter part="b" size={slot - 6} /> : null}
               </span>
             );
           });

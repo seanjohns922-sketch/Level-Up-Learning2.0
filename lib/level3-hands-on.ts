@@ -22,6 +22,8 @@ export type Level3HandsOn =
   | { kind: "jumps"; mode: JumpMode; total: number; part: number; decide?: { quicker: "back" | "up"; reason: string }; response: Level3Response }
   /** W4 L3, W6: one part-part-whole bar per step. A take-away step puts its start in the whole; an add step puts both numbers in the parts. */
   | { kind: "bar"; steps: BarStep[]; knownFact?: string; response: Level3Response }
+  /** W7: equal groups as rows; touching each row counts on (and builds the repeated addition), then answer. */
+  | { kind: "rows"; rows: number; perRow: number; label: "Group" | "Row"; sentence: boolean; response: Level3Response }
   /** W10 L1: run the machine one step at a time and type each output on the tape; output 4 is the answer. */
   | { kind: "machine"; start: number; step: number; steps: string[]; outputs: number[]; pattern: PatternCheck }
   /** W10 L2: the number token goes down the rules in order and stops at the first true one; then pick the code. */
@@ -66,6 +68,7 @@ export function level3HandsOn(lessonId: string, question: Year2QuestionData): Le
   if (lesson.week === 4 && lesson.lesson === 3) return relatedFactPlan(question);
   if (lesson.week === 6 && question.kind === "mixed_word_problem" && question.mode === "two_step_add_sub") return twoStepPlan(question);
 
+  if (lesson.week === 7) return rowsPlan(question);
   if (lesson.week === 10 && question.kind === "skip_count") return algorithmPlan(question);
 
   if (lesson.week === 5 && question.kind === "typed_response") {
@@ -157,6 +160,22 @@ function twoStepPlan(question: Extract<Year2QuestionData, { kind: "mixed_word_pr
     ],
     response,
   };
+}
+
+function rowsPlan(question: Year2QuestionData): Level3HandsOn | null {
+  if (question.kind === "equal_groups") {
+    return { kind: "rows", rows: question.groups, perRow: question.itemsPerGroup, label: "Group", sentence: false, response: { type: "choice", options: question.options.map(String), answer: String(question.answer) } };
+  }
+  if (question.kind === "arrays" && (question.mode === "arrays" || question.mode === "repeated_addition")) {
+    const sentence = question.mode === "repeated_addition";
+    if (sentence && !question.repeatedAddition) return null;
+    const answer = sentence ? question.repeatedAddition! : String(question.answer);
+    return { kind: "rows", rows: question.rows, perRow: question.columns, label: "Row", sentence, response: { type: "choice", options: question.options.map(String), answer } };
+  }
+  const groups = /^(?:How many objects are in )?(\d+) groups of (\d+)(?: makes how many)?\?$/.exec(question.prompt);
+  const response = responseOf(question);
+  if (!groups || !response || Number(response.answer) !== Number(groups[1]) * Number(groups[2])) return null;
+  return { kind: "rows", rows: Number(groups[1]), perRow: Number(groups[2]), label: "Group", sentence: false, response };
 }
 
 const RULE_FORMS: Array<[RegExp, (match: RegExpExecArray) => Omit<DecisionRule, "text">]> = [
@@ -305,6 +324,12 @@ export const writtenAnswer = (state: ColumnState) => (state.written.every((digit
 
 /** What the wrong-answer sheet says for a hands-on task, in the same words as the mat. */
 export function level3Explanation(plan: Level3HandsOn): string {
+  if (plan.kind === "rows") {
+    const counts = Array.from({ length: plan.rows }, (_, row) => (row + 1) * plan.perRow);
+    return plan.sentence
+      ? `${plan.rows} rows of ${plan.perRow}: ${Array(plan.rows).fill(plan.perRow).join(" + ")}.`
+      : `${plan.rows} groups of ${plan.perRow}. Count on by ${plan.perRow}: ${counts.join(", ")}. That makes ${plan.rows * plan.perRow}.`;
+  }
   if (plan.kind === "machine") return `Start at ${plan.start} (output 1), then add ${plan.step} each time: ${plan.outputs.join(", ")}. Output 4 is ${plan.outputs[3]}.`;
   if (plan.kind === "decision") {
     const stop = stoppingRule(plan.rules, plan.value);

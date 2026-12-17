@@ -128,6 +128,12 @@ for (const week of YEAR3_PROGRAM) {
             assert(handsOn.options.includes(handsOn.answer), `${lesson.id} codes omit the answer.`);
           }
         }
+        if (week.week === 7 && (question.kind === "equal_groups" || question.kind === "arrays" || / groups of \d+(?: makes how many)?\?$/.test(question.prompt))) {
+          assert(handsOn?.kind === "rows", `${lesson.id} groups task has no rows to touch: "${question.prompt}"`);
+          const shown = handsOn.sentence ? Array(handsOn.rows).fill(handsOn.perRow).join(" + ") : String(handsOn.rows * handsOn.perRow);
+          assert.equal(shown, String(handsOn.response.answer), `${lesson.id} rows do not show the answer: "${question.prompt}"`);
+          if (handsOn.response.type === "choice") assert(handsOn.response.options.includes(String(handsOn.response.answer)), `${lesson.id} choices omit the answer.`);
+        }
         const jumpLesson = ["y3-w3-l2", "y3-w3-l3", "y3-w4-l1", "y3-w4-l2"].includes(lesson.id);
         if (jumpLesson && question.kind !== "number_line") {
           assert(handsOn?.kind === "jumps", `${lesson.id} strategy task has no jump line: "${question.prompt}"`);
