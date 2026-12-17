@@ -10,7 +10,6 @@ import { WorldSignHtml } from "@/components/world3d/WorldSignHtml";
 import { ExplorerAvatar } from "@/components/world3d/ExplorerAvatar";
 import { softDotTexture } from "@/components/world3d/VolcanicKit";
 import { canvasTexture, hash01 } from "@/components/world3d/three-build-utils";
-import { TapAvatar } from "@/components/world3d/nexus-v2/NexusWorlds";
 import { DEFAULT_OUTFIT, type AvatarOutfit } from "@/lib/avatar/outfit";
 import { WORLD_AVATAR_SCALE, WORLD_AVATAR_SCALE_OFFSET } from "@/lib/world3d/world-scale";
 import { personInView } from "@/lib/world3d/camera-clearance";
@@ -509,9 +508,9 @@ function GreenFeatures({ level }: { level: MeasureLevel }) {
 
 /* ───────────── The whole town for a level ───────────── */
 
-export function MeasureTownWorld({ level, built, progress, shattering = false, found, onFind, standAt, onTapStone, goal, groundAt }: {
+export function MeasureTownWorld({ level, built, progress, shattering = false, found, onFind, onTapStone, goal, groundAt }: {
   level: MeasureLevel; built: Built; progress: TownProgress; shattering?: boolean; found: boolean[]; onFind: (i: number) => void;
-  standAt: number; onTapStone: (i: number, state: StoneLook) => void; goal: Goal | null; groundAt: (x: number, z: number) => number;
+  onTapStone: (i: number, state: StoneLook) => void; goal: Goal | null; groundAt: (x: number, z: number) => number;
 }) {
   const route = useMemo(() => (goal && goal.kind !== "stone" ? routeTo(goal) : null), [goal]);
   const s = LEVEL_SPECS[level], theme = THEMES[level];
@@ -603,7 +602,6 @@ export function MeasureTownWorld({ level, built, progress, shattering = false, f
             return <MeasureTrailStone key={k} at={at} week={k + 1} state={state} onTap={() => onTapStone(k, state)} />;
           })}
           {TRAIL_TOOLS.map((at, i) => <LostTool key={i} at={at} kind={LOST_TOOLS[i].kind} label={LOST_TOOLS[i].label} collected={found[i]} onCollect={() => onFind(i)} />)}
-          <TapAvatar target={[TRAIL[standAt][0], SLAB + 0.5, TRAIL[standAt][2]]} />
         </>
       ) : (
         LOST_TOOLS.map((t, i) => <LostTool key={i} at={t.at} kind={t.kind} label={t.label} collected={found[i]} onCollect={() => onFind(i)} />)

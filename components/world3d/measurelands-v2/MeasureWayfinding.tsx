@@ -30,7 +30,7 @@ export function currentGoal(s: Spec, progress: TownProgress): Goal | null {
   if (!goal) return null;
   if (s.trail) {
     if (goal.kind !== "week") return null;
-    return { at: TRAIL[goal.week - 1], title: `WEEK ${goal.week}`, sub: "Tap the glowing stone", colour: GOLD_TAPE, kind: "stone", district: -1 };
+    return { at: TRAIL[goal.week - 1], title: `WEEK ${goal.week}`, sub: "Walk to the glowing stone", colour: GOLD_TAPE, kind: "stone", district: -1 };
   }
   if (goal.kind === "finale") return { at: FINALE_DOOR, title: "POST-TEST", sub: "Grand Clock Tower", colour: "#c084fc", kind: "finale", district: -1 };
   const i = districtForWeek(goal.week);

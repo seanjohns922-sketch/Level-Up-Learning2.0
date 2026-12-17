@@ -1,6 +1,6 @@
 "use client";
 
-import { Environment, Lightformer, OrbitControls } from "@react-three/drei";
+import { Environment, Lightformer } from "@react-three/drei";
 import { Canvas } from "@react-three/fiber";
 import { Bloom, Vignette } from "@react-three/postprocessing";
 import { POST_EFFECTS_CANVAS_GL, WorldPostEffects } from "@/components/world3d/WorldRendering";
@@ -54,6 +54,17 @@ function starProgress(worldState: RealmWorldState, { weeksCleared, victory, post
 
 /** Facing its gate, an explorer back from a lesson stands this far out from it. */
 const RETURN_STEP_NEAR = 1.5;
+/** Close enough to a week's stone (Ground and Level 1) to start that week. */
+const STONE_REACH = 4.5;
+/** On Ground and Level 1 the explorer starts this far back from the week's stone (the first that suits). */
+const STONE_APPROACH = [6, 8, 4.5, 10, 12];
+/** How far behind the explorer the follow camera sits, and how far north of the landing's star well it must be (the well would stand between them). */
+const CAMERA_BACK = 12;
+const WELL_CLEAR = 5;
+/** With no stone to stand by, Ground and Level 1 start this far in from the landing's south edge: off its star tiles, which glow under the explorer. */
+const LANDING_EDGE_IN = 3.5;
+const STONE_STATUS: Record<StoneState, string> = { done: "MASTERED", current: "CURRENT", locked: "LOCKED" };
+const stoneId = (index: number) => `week-${index + 1}`;
 
 /** Back from a lesson: just outside the gate of the district it was opened from, facing its gate while it is the goal, otherwise out along its bridge. */
 function spawnBeside(layout: Layout, districtIndex: number, goal: StarProgress["goal"], canStandAt: (x: number, z: number) => boolean): { position: V3; yaw: number; from: V3 } {
@@ -153,6 +164,8 @@ export default function StarpathAdventureWorld({ level, preview }: { level: Real
   const postTestOpen = nextStep.kind === "posttest";
   const progress = useMemo(() => starProgress(worldState, { weeksCleared, victory, postTest: postTestOpen }), [worldState, weeksCleared, victory, postTestOpen]);
   const hunt = useLostShapeHunt(level);
+  // Ground and Level 1: this week's stone.
+  const standAt = Math.min(WEEKS, Math.max(1, progress.currentWeek)) - 1;
 
   const spec = LEVEL_SPECS[level];
   const trail = spec.trail;
@@ -166,33 +179,54 @@ export default function StarpathAdventureWorld({ level, preview }: { level: Real
   // Captured once: the player starts here and then walks freely, even as progress refreshes.
   const [start] = useState(() => {
     const index = link.arrivedFrom ? worldState.districts.findIndex((district) => district.id === link.arrivedFrom?.id) : -1;
-    if (trail) return { position: layout.spawn, yaw: 0, from: null };
+    if (trail) {
+      // On the star bridge just back from this week's stone, facing it, with the camera behind still north of the
+      // landing's star well; for the stones by the landing (and the post-test), at the landing's south edge facing the bridge.
+      const stoneZ = layout.stones[standAt][2];
+      const suits = (metres: number) => physics.canStandAt(0, stoneZ + metres) && stoneZ + metres + CAMERA_BACK <= -WELL_CLEAR;
+      const back = victory || postTestOpen ? undefined : STONE_APPROACH.find(suits);
+      return { position: [0, 0.75, back === undefined ? spec.plazaR - LANDING_EDGE_IN : stoneZ + back] as V3, yaw: 0, from: null };
+    }
     return index >= 0 ? spawnBeside(layout, index, progress.goal, physics.canStandAt) : { position: layout.spawn, yaw: spawnYaw(layout, progress.goal), from: null };
   });
-  const arrival = useRealmArrival({ enabled: !trail, spawn: start.position, landmark: layout.finale.at, bounds: layout.bounds, returnFrom: start.from });
+  const arrival = useRealmArrival({ spawn: start.position, landmark: layout.finale.at, bounds: layout.bounds, returnFrom: start.from });
 
   const [moveInput, setMoveInput] = useState<WorldMoveInput>(EMPTY_WORLD_MOVE_INPUT);
   const [nearestId, setNearestId] = useState<string | null>(null);
   const [pickerDistrictId, setPickerDistrictId] = useState<string | null>(null);
   const closePicker = useCallback(() => setPickerDistrictId(null), []);
 
-  // Ground and Level 1 have no gates to walk to: their stones are tapped instead.
-  const targets = useMemo<WorldInteractionTarget[]>(() => (trail ? [] : [
-    ...worldState.districts.map((district, index) => ({ id: district.id, position: layout.gates[index].at, distance: 8 })),
+  // Ground and Level 1: each week's stone, beside the star bridge. Level 2 up: the district gates.
+  const targets = useMemo<WorldInteractionTarget[]>(() => [
+    ...(trail
+      ? layout.stones.map((at, index) => ({ id: stoneId(index), position: at, distance: STONE_REACH }))
+      : worldState.districts.map((district, index) => ({ id: district.id, position: layout.gates[index].at, distance: 8 }))),
     { id: FINALE_TARGET, position: goalPoint(layout, "finale"), distance: 7 },
-  ]), [layout, trail, worldState.districts]);
+  ], [layout, trail, worldState.districts]);
 
-  const standAt = Math.min(WEEKS, Math.max(1, progress.currentWeek)) - 1;
   // Today's realm quests (the Star Fragment Hunt, Banish the Fog, Help Nova), played here once a lesson opens them.
   const realmQuests = useStarpathRealmQuests({
     level, trail, stones: layout.stones, standAt, pickups: layout.pickups, canStandAt: physics.canStandAt, groundAt: physics.groundHeightAt, player: playerRef,
     fallbackLesson: { level, week: Math.max(1, progress.currentWeek) },
   });
 
+  // A week's stone opens that week: walked up to, or tapped from anywhere it can be seen.
+  const tapStone = useCallback((index: number, state: StoneState) => {
+    const node = worldState.weekNodes.find((candidate) => candidate.week === index + 1);
+    if (node && state !== "locked") enterWeek(node);
+  }, [enterWeek, worldState.weekNodes]);
+  const nearStoneIndex = trail ? layout.stones.findIndex((_, index) => stoneId(index) === nearestId) : -1;
   const nearDistrict = worldState.districts.find((district) => district.id === nearestId) ?? null;
   const nearFinale = nearestId === FINALE_TARGET;
   const pickerDistrict = worldState.districts.find((district) => district.id === pickerDistrictId) ?? null;
-  const prompt = pickerDistrict || realmQuests.prompting ? null : nearDistrict ? {
+  const nearStoneLook = nearStoneIndex >= 0 ? progress.stones[nearStoneIndex] : null;
+  const prompt = pickerDistrict || realmQuests.prompting ? null : nearStoneLook ? {
+    location: `Week ${nearStoneIndex + 1}`,
+    status: STONE_STATUS[nearStoneLook],
+    actionLabel: `START WEEK ${nearStoneIndex + 1}`,
+    disabled: nearStoneLook === "locked",
+    onAction: () => tapStone(nearStoneIndex, nearStoneLook),
+  } : nearDistrict ? {
     location: nearDistrict.label,
     status: `${nearDistrict.weekRangeLabel.replace("-", "–")} · ${PROMPT_STATUS[nearDistrict.state]}`,
     actionLabel: "ENTER DISTRICT",
@@ -206,15 +240,8 @@ export default function StarpathAdventureWorld({ level, preview }: { level: Real
     onAction: startNext,
   } : null;
 
-  const tapStone = useCallback((index: number, state: StoneState) => {
-    const node = worldState.weekNodes.find((candidate) => candidate.week === index + 1);
-    if (node && state !== "locked") enterWeek(node);
-  }, [enterWeek, worldState.weekNodes]);
-
-  const stone = layout.stones[standAt];
-  const finaleZ = layout.finale.at[2];
-  const cameraPosition: V3 = trail ? [stone[0] + 4, stone[1] + 10, stone[2] + 19] : [0, 78 * spec.k, 105 * spec.k];
-  const orbitTarget: V3 = trail ? [stone[0] * 0.3, 2, stone[2] - 8] : [0, 4, finaleZ * 0.48];
+  // Where the camera opens: behind the explorer on Ground and Level 1, high over the town (the arrival swoops down) from Level 2.
+  const cameraPosition: V3 = trail ? [start.position[0], 5, start.position[2] + CAMERA_BACK] : [0, 78 * spec.k, 105 * spec.k];
 
   return (
     <main data-world3d-root data-realm-world-v2="space" style={{ position: "relative", width: "100vw", height: "100dvh", overflow: "hidden", backgroundColor: "#0b0a2a" }}>
@@ -229,32 +256,27 @@ export default function StarpathAdventureWorld({ level, preview }: { level: Real
             shattering={false}
             found={hunt.found}
             onFind={hunt.find}
-            standAt={standAt}
             onTapStone={tapStone}
-            playerRef={trail ? undefined : playerRef}
+            playerRef={playerRef}
           />
           {realmQuests.scene}
-          {trail ? (
-            <OrbitControls target={orbitTarget} maxPolarAngle={1.4} minDistance={10} maxDistance={420} enablePan={false} />
-          ) : (
-            <SharedThirdPersonPlayer
-              initialPosition={start.position}
-              initialYaw={start.yaw}
-              initialPitch={-0.12}
-              moveInput={moveInput}
-              touchLookRightHalf
-              bounds={layout.bounds}
-              movementEnabled={!arrival.playing}
-              cameraIntroRef={arrival.cameraIntroRef}
-              canStandAt={physics.canStandAt}
-              groundHeightAt={physics.groundHeightAt}
-              bounceAt={bounceAt}
-              interactionTargets={targets}
-              onNearestTargetId={setNearestId}
-              speed={9}
-              positionRef={playerRef}
-            />
-          )}
+          <SharedThirdPersonPlayer
+            initialPosition={start.position}
+            initialYaw={start.yaw}
+            initialPitch={-0.12}
+            moveInput={moveInput}
+            touchLookRightHalf
+            bounds={layout.bounds}
+            movementEnabled={!arrival.playing}
+            cameraIntroRef={arrival.cameraIntroRef}
+            canStandAt={physics.canStandAt}
+            groundHeightAt={physics.groundHeightAt}
+            bounceAt={bounceAt}
+            interactionTargets={targets}
+            onNearestTargetId={setNearestId}
+            speed={9}
+            positionRef={playerRef}
+          />
           <WorldPostEffects>
             <Bloom intensity={0.85} luminanceThreshold={0.7} luminanceSmoothing={0.3} mipmapBlur levels={6} radius={0.7} />
             <Vignette eskil={false} offset={0.24} darkness={0.55} />
@@ -275,12 +297,8 @@ export default function StarpathAdventureWorld({ level, preview }: { level: Real
       />
       {realmQuests.overlay}
       {arrival.playing || realmQuests.playing ? null : <RealmGuide realmId="space" level={level} realmName={REALM_NAME} accent={theme.accent} world={worldState} />}
-      {trail ? null : (
-        <>
-          <WorldTouchControls input={moveInput} onChange={setMoveInput} />
-          <WorldKeyHints />
-        </>
-      )}
+      <WorldTouchControls input={moveInput} onChange={setMoveInput} />
+      <WorldKeyHints />
       {prompt ? <WorldInteractionPrompt location={prompt.location} status={prompt.status} actionLabel={prompt.actionLabel} disabled={prompt.disabled} busy={link.opening} onAction={prompt.onAction} /> : null}
       <KeyboardWorldAction enabled={Boolean(prompt) && !prompt?.disabled} onAction={() => prompt?.onAction()} />
       {pickerDistrict ? <RealmWeekPicker district={pickerDistrict} worldState={worldState} accent={pickerDistrict.accent} opening={link.opening} onPick={enterWeek} onClose={closePicker} /> : null}

@@ -9,7 +9,6 @@ import type { CameraColumn } from "@/components/world3d/CameraObstacle";
 import { packCameraPosts, type CameraPosts } from "@/lib/world3d/camera-obstacles";
 import StrongholdSeal from "@/components/world3d/StrongholdSeal";
 import { ExplorerAvatar } from "@/components/world3d/ExplorerAvatar";
-import { TapAvatar } from "@/components/world3d/nexus-v2/NexusWorlds";
 import { hash01 } from "@/components/world3d/three-build-utils";
 import { DEFAULT_OUTFIT, type AvatarOutfit } from "@/lib/avatar/outfit";
 import { WORLD_AVATAR_SCALE, WORLD_AVATAR_SCALE_OFFSET } from "@/lib/world3d/world-scale";
@@ -438,8 +437,8 @@ export function fogZones(weeks: number, victory: boolean, s: Spec, gates: Valley
 export type ValleyGuide = { route: [number, number][]; at: V3; colour: string; label: string; sub: string };
 
 /** `weeks` is how many weeks are finished; `progress` says how each gate and stone looks (defaults to weeks finished in order). */
-export function StatisticaValley({ plan, weeks, victory, shattering, found, onFind, standAt, onTapStone, fly = false, guide, progress: given }: {
-  fly?: boolean; plan: Plan; weeks: number; victory: boolean; shattering: boolean; found: boolean[]; onFind: (i: number) => void; standAt: number; onTapStone: (i: number, state: StoneLook) => void; guide: ValleyGuide | null; progress?: ValleyProgress;
+export function StatisticaValley({ plan, weeks, victory, shattering, found, onFind, onTapStone, fly = false, guide, progress: given }: {
+  fly?: boolean; plan: Plan; weeks: number; victory: boolean; shattering: boolean; found: boolean[]; onFind: (i: number) => void; onTapStone: (i: number, state: StoneLook) => void; guide: ValleyGuide | null; progress?: ValleyProgress;
 }) {
   const { s } = plan;
   const trailDone = s.trail && weeks >= WEEKS;
@@ -483,18 +482,15 @@ export function StatisticaValley({ plan, weeks, victory, shattering, found, onFi
         );
       }) : null}
 
-      {s.trail ? (
-        <>
-          {TRAIL6.map((at, k) => { const state = progress.stones[k]; return <TrailStone key={k} at={[at[0], plan.physics.groundHeightAt(at[0], at[2]) - 0.1, at[2]]} week={k + 1} state={state} onTap={() => onTapStone(k, state)} />; })}
-          <TapAvatar target={[TRAIL6[standAt][0], plan.physics.groundHeightAt(TRAIL6[standAt][0], TRAIL6[standAt][2]) + 0.95, TRAIL6[standAt][2]]} />
-        </>
-      ) : null}
+      {s.trail
+        ? TRAIL6.map((at, k) => { const state = progress.stones[k]; return <TrailStone key={k} at={[at[0], plan.physics.groundHeightAt(at[0], at[2]) - 0.1, at[2]]} week={k + 1} state={state} onTap={() => onTapStone(k, state)} />; })
+        : null}
       {pieces.map((at, i) => <LostDataPiece key={i} at={at} label={LOST_DATA[i].label} collected={found[i]} onCollect={() => onFind(i)} />)}
 
-      {guide && !victory && !s.trail ? (
+      {guide && !victory ? (
         <>
           <Beacon at={guide.at} colour={guide.colour} label={guide.label} sub={guide.sub} sign={guide.at !== FINALE_AT} />
-          <GuidePath pts={guide.route} heightAt={plan.physics.groundHeightAt} />
+          {guide.route.length > 1 ? <GuidePath pts={guide.route} heightAt={plan.physics.groundHeightAt} /> : null}
         </>
       ) : null}
 

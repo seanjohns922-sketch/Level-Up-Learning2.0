@@ -1,9 +1,8 @@
 "use client";
 // Measurelands as a 3D storybook town that grows with the student, driven by their real progress.
-// Ground and Level 1 follow a trail of stepping stones (one per week); Level 2 and up walk the town,
-// where each district gate opens that district's weeks and the Grand Clock Tower holds the post-test.
+// Every level walks the town. On Ground and Level 1 each week is a stepping stone up the high street (walk up to
+// it to start that week); from Level 2 each district gate opens that district's weeks. The Grand Clock Tower holds the post-test.
 import { Canvas } from "@react-three/fiber";
-import { OrbitControls } from "@react-three/drei";
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import {
@@ -30,7 +29,7 @@ import { getMeasurelandsWorldState } from "@/lib/world3d/measurelands-level3-sta
 import type { RealmWorldGateState } from "@/lib/world3d/realm-world-state";
 import { MEASURE_LEVELS, MeasureGlow, MeasureReflections, StaticMerge, THEMES, type MeasureLevel, type V3 } from "./MeasureKit";
 import {
-  DISTRICTS, HALF, LEVEL_SPECS, LOST_TOOLS, P, SPAWN, TRAIL, WEEKS,
+  DISTRICTS, HALF, LEVEL_SPECS, LOST_TOOLS, P, SPAWN, TRAIL, TRAIL_TOOLS, WEEKS,
   buildTown, districtGate, makePhysics, townBounds, townProgressFromWorld, type StoneLook,
 } from "./MeasureTown";
 import { FINALE_DOOR, LostToolPickup, currentGoal, type Goal } from "./MeasureWayfinding";
@@ -38,6 +37,13 @@ import { MeasureTownWorld } from "./MeasureWorld";
 import { useMeasureRealmQuests } from "./MeasureRealmQuests";
 
 const FINALE_ID = "measurelands-grand-clock";
+/** Close enough to a week's stone (Ground and Level 1) to start that week. */
+const STONE_REACH = 4.5;
+/** How far south of a week's stone the explorer starts, facing it. */
+const STONE_APPROACH = 7;
+const stoneId = (index: number) => `week-${index + 1}`;
+/** On Ground and Level 1 the lost tools sit beside the trail. */
+const TRAIL_LOST_TOOLS = LOST_TOOLS.map((tool, i) => ({ ...tool, at: TRAIL_TOOLS[i] }));
 const TOAST_MS = 2500;
 /** The town map board by the welcome arch is solid too. */
 const MAP_BOARD_RECT = { minX: -9.5, maxX: -5.3, minZ: P + HALF + 0.3, maxZ: P + HALF + 1.4 };
@@ -54,8 +60,17 @@ function gateStatus(state: RealmWorldGateState) {
   return "LOCKED";
 }
 
-/** Back from a lesson: on the street beside the district's gate (`from`), facing along the street towards the next goal. */
-function arrivalSpawn(districtId: string | undefined, goal: Goal | null): { position: V3; yaw: number; from: V3 | null } {
+/**
+ * Where the explorer starts. Ground and Level 1: just south of this week's stone, facing it. Otherwise, back from a
+ * lesson: on the street beside the district's gate (`from`), facing along the street towards the next goal.
+ */
+function arrivalSpawn(districtId: string | undefined, goal: Goal | null, canStandAt: (x: number, z: number) => boolean): { position: V3; yaw: number; from: V3 | null } {
+  if (goal?.kind === "stone") {
+    // In the middle of the high street, so the stone shows beside the explorer; else straight in front of it.
+    const [x, , z] = goal.at, front = z + STONE_APPROACH;
+    const spot = [[0, front], [x, front], [x + 3, front], [x - 3, front], [x, front + 3]].find(([sx, sz]) => canStandAt(sx, sz));
+    return { position: spot ? [spot[0], SPAWN[1], spot[1]] : SPAWN, yaw: 0, from: null };
+  }
   const index = DISTRICTS.findIndex((d) => d.id === districtId);
   if (index < 0) return { position: SPAWN, yaw: 0, from: null };
   const [bi, bj] = DISTRICTS[index].block;
@@ -110,25 +125,23 @@ export default function MeasurelandsAdventureWorld({ level, preview }: { level: 
   const town = townLevel(level);
   const spec = LEVEL_SPECS[town], look = THEMES[town];
   const theme = getMeasurelandsLevelTheme(level);
-  const walking = !spec.trail;
+  const trail = spec.trail;
   const built = useMemo(() => buildTown(town), [town]);
   const physics = useMemo(() => makePhysics(spec, [...built.rects, MAP_BOARD_RECT], built.circles), [spec, built]);
   const progress = useMemo(() => townProgressFromWorld(worldState, { victory: link.victory, posttestOpen }), [worldState, link.victory, posttestOpen]);
   const goal = useMemo(() => currentGoal(spec, progress), [spec, progress]);
   // Only where the student first appears; later progress changes don't move them.
-  const [spawn] = useState(() => arrivalSpawn(link.arrivedFrom?.id, goal));
+  const [spawn] = useState(() => arrivalSpawn(link.arrivedFrom?.id, goal, physics.canStandAt));
   const playerRef = useRef({ x: spawn.position[0], z: spawn.position[2] });
-  const arrival = useRealmArrival({ enabled: walking, spawn: spawn.position, landmark: FINALE_DOOR, bounds: townBounds(spec), returnFrom: spawn.from });
+  const arrival = useRealmArrival({ spawn: spawn.position, landmark: FINALE_DOOR, bounds: townBounds(spec), returnFrom: spawn.from });
   const hunt = useLostToolHunt(level);
 
-  const [standAt, setStandAt] = useState(() => {
-    const week = progress.goal?.kind === "week" ? progress.goal.week : WEEKS;
-    return Math.min(Math.max(week, 1), WEEKS) - 1;
-  });
+  // Ground and Level 1: this week's stone (the realm quests gather round it).
+  const goalStone = Math.min(Math.max(progress.goal?.kind === "week" ? progress.goal.week : WEEKS, 1), WEEKS) - 1;
+  // A week's stone opens that week: walked up to, or tapped from anywhere it can be seen.
   const tapStone = useCallback((index: number, state: StoneLook) => {
     const node = worldState.weekNodes.find((candidate) => candidate.week === index + 1);
     if (state === "locked" || !node) return;
-    setStandAt(index);
     enterWeek(node);
   }, [enterWeek, worldState.weekNodes]);
 
@@ -138,24 +151,28 @@ export default function MeasurelandsAdventureWorld({ level, preview }: { level: 
   const closePicker = useCallback(() => setPickerId(null), []);
 
   const targets = useMemo<WorldInteractionTarget[]>(() => [
-    ...DISTRICTS.map((d, i) => ({ id: d.id, position: districtGate(i).at, distance: 8 })),
+    ...(trail
+      ? TRAIL.map((at, i) => ({ id: stoneId(i), position: at, distance: STONE_REACH }))
+      : DISTRICTS.map((d, i) => ({ id: d.id, position: districtGate(i).at, distance: 8 }))),
     ...(posttestOpen ? [{ id: FINALE_ID, position: FINALE_DOOR, distance: 8 }] : []),
-  ], [posttestOpen]);
+  ], [posttestOpen, trail]);
   const nearDistrict = worldState.districts.find((district) => district.id === nearestId) ?? null;
+  const nearStoneIndex = trail ? TRAIL.findIndex((_, i) => stoneId(i) === nearestId) : -1;
+  const nearStone = nearStoneIndex >= 0 ? { index: nearStoneIndex, look: progress.stones[nearStoneIndex] } : null;
   const nearFinale = nearestId === FINALE_ID && posttestOpen;
   const pickerDistrict = worldState.districts.find((district) => district.id === pickerId) ?? null;
   const act = useCallback(() => {
     if (nearFinale) startNext();
+    else if (nearStoneIndex >= 0) tapStone(nearStoneIndex, progress.stones[nearStoneIndex]);
     else if (nearDistrict && nearDistrict.state !== "locked") setPickerId(nearDistrict.id);
-  }, [nearDistrict, nearFinale, startNext]);
+  }, [nearDistrict, nearFinale, nearStoneIndex, progress.stones, startNext, tapStone]);
 
   // Today's realm quests (Beat the Clock, Banish the Fog, Help Tilly), played here once a lesson opens them.
   const realmQuests = useMeasureRealmQuests({
-    level: town, trail: !walking, standAt, canStandAt: physics.canStandAt, groundAt: physics.groundHeightAt, player: playerRef,
+    level: town, trail, standAt: goalStone, canStandAt: physics.canStandAt, groundAt: physics.groundHeightAt, player: playerRef,
     fallbackLesson: { level, week: Math.max(1, worldState.currentWeek) },
   });
 
-  const trailStone = TRAIL[standAt];
   return (
     <main
       data-world3d-root
@@ -163,7 +180,7 @@ export default function MeasurelandsAdventureWorld({ level, preview }: { level: 
       style={{ position: "relative", width: "100vw", height: "100dvh", overflow: "hidden", backgroundColor: theme.sky }}
     >
       <Canvas
-        camera={{ position: walking ? [spawn.position[0], 5, spawn.position[2] + 12] : [trailStone[0] + 5, 13, trailStone[2] + 25], fov: 52, near: 0.1, far: 3200 }}
+        camera={{ position: [spawn.position[0], 5, spawn.position[2] + 12], fov: 52, near: 0.1, far: 3200 }}
         dpr={[1, 1.5]}
         gl={{ toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: look.exposure, ...POST_EFFECTS_CANVAS_GL }}
       >
@@ -175,37 +192,30 @@ export default function MeasurelandsAdventureWorld({ level, preview }: { level: 
             progress={progress}
             found={hunt.found}
             onFind={hunt.find}
-            standAt={standAt}
             onTapStone={tapStone}
             goal={goal}
             groundAt={physics.groundHeightAt}
           />
-          {walking ? (
-            <>
-              <LostToolPickup playerRef={playerRef} tools={LOST_TOOLS} found={hunt.found} onFind={hunt.find} />
-              <CameraObstacleColumns columns={built.cameraColumns} />
-              <StaticMerge mergeKey="player" rigidOnly>
-                <SharedThirdPersonPlayer
-                  initialPosition={spawn.position}
-                  initialYaw={spawn.yaw}
-                  initialPitch={-0.12}
-                  moveInput={moveInput}
-                  touchLookRightHalf
-                  bounds={townBounds(spec)}
-                  canStandAt={physics.canStandAt}
-                  groundHeightAt={physics.groundHeightAt}
-                  interactionTargets={targets}
-                  onNearestTargetId={setNearestId}
-                  positionRef={playerRef}
-                  movementEnabled={!pickerDistrict && !arrival.playing}
-                  cameraIntroRef={arrival.cameraIntroRef}
-                  speed={8}
-                />
-              </StaticMerge>
-            </>
-          ) : (
-            <OrbitControls target={[trailStone[0], 3, trailStone[2] - 6]} maxPolarAngle={1.4} minDistance={8} maxDistance={420} enablePan={false} />
-          )}
+          <LostToolPickup playerRef={playerRef} tools={trail ? TRAIL_LOST_TOOLS : LOST_TOOLS} found={hunt.found} onFind={hunt.find} />
+          <CameraObstacleColumns columns={built.cameraColumns} />
+          <StaticMerge mergeKey="player" rigidOnly>
+            <SharedThirdPersonPlayer
+              initialPosition={spawn.position}
+              initialYaw={spawn.yaw}
+              initialPitch={-0.12}
+              moveInput={moveInput}
+              touchLookRightHalf
+              bounds={townBounds(spec)}
+              canStandAt={physics.canStandAt}
+              groundHeightAt={physics.groundHeightAt}
+              interactionTargets={targets}
+              onNearestTargetId={setNearestId}
+              positionRef={playerRef}
+              movementEnabled={!pickerDistrict && !arrival.playing}
+              cameraIntroRef={arrival.cameraIntroRef}
+              speed={8}
+            />
+          </StaticMerge>
           {realmQuests.scene}
           <MeasureGlow night={look.night} />
         </Suspense>
@@ -224,13 +234,19 @@ export default function MeasurelandsAdventureWorld({ level, preview }: { level: 
       />
       {realmQuests.overlay}
       {arrival.playing || realmQuests.playing ? null : <RealmGuide realmId="measurement" level={level} realmName="Measurelands" accent={theme.accent} world={worldState} />}
-      {walking ? (
-        <>
-          <WorldTouchControls input={moveInput} onChange={setMoveInput} />
-          <WorldKeyHints />
-        </>
+      <WorldTouchControls input={moveInput} onChange={setMoveInput} />
+      <WorldKeyHints />
+      {nearStone && !realmQuests.prompting ? (
+        <WorldInteractionPrompt
+          location={`Week ${nearStone.index + 1}`}
+          status={nearStone.look === "done" ? "MASTERED" : nearStone.look === "current" ? "CURRENT" : "LOCKED"}
+          actionLabel={`START WEEK ${nearStone.index + 1}`}
+          disabled={nearStone.look === "locked"}
+          busy={link.opening}
+          onAction={act}
+        />
       ) : null}
-      {walking && !pickerDistrict && nearDistrict && !realmQuests.prompting ? (
+      {!pickerDistrict && nearDistrict && !realmQuests.prompting ? (
         <WorldInteractionPrompt
           location={nearDistrict.label}
           status={gateStatus(nearDistrict.state)}
@@ -239,10 +255,10 @@ export default function MeasurelandsAdventureWorld({ level, preview }: { level: 
           onAction={act}
         />
       ) : null}
-      {walking && nearFinale && !realmQuests.prompting ? (
+      {nearFinale && !realmQuests.prompting ? (
         <WorldInteractionPrompt location="Grand Clock Tower" status="POST-TEST" actionLabel="START THE POST-TEST" busy={link.opening} onAction={act} />
       ) : null}
-      <KeyboardWorldAction enabled={walking && !pickerDistrict && !realmQuests.prompting && (nearFinale || Boolean(nearDistrict))} onAction={act} />
+      <KeyboardWorldAction enabled={!pickerDistrict && !realmQuests.prompting && (nearFinale || Boolean(nearDistrict) || (nearStone != null && nearStone.look !== "locked"))} onAction={act} />
       {pickerDistrict ? (
         <RealmWeekPicker district={pickerDistrict} worldState={worldState} accent={pickerDistrict.accent} opening={link.opening} onPick={enterWeek} onClose={closePicker} />
       ) : null}

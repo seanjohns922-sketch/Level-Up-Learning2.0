@@ -3,7 +3,7 @@
 // The on-screen UI is the same as every realm world (WorldHUD, RealmGuide, touch controls, prompts);
 // everything else about progress is shown in the valley itself.
 import { Canvas, useFrame } from "@react-three/fiber";
-import { Environment, Lightformer, OrbitControls } from "@react-three/drei";
+import { Environment, Lightformer } from "@react-three/drei";
 import { Bloom, Vignette } from "@react-three/postprocessing";
 import { POST_EFFECTS_CANVAS_GL, WorldPostEffects } from "@/components/world3d/WorldRendering";
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -24,7 +24,7 @@ import { WAY_OUT_LOOK, returnDistance, returnLookAt, weeksCleared as countWeeksC
 import type { RealmWorldGateState, RealmWorldState } from "@/lib/world3d/realm-world-state";
 import { getStatisticaWorldState } from "@/lib/world3d/statistica-world-state";
 import { LostDataFinder } from "./StatFog";
-import { BOUNDS, DISTRICTS, FINALE_AT, LEVEL_SPECS, LOST_DATA, ROUTES, STAT_LEVELS, TRAIL6, WEEKS, arrivalFor, routeFrom, type Arrival, type StatLevel, type StoneLook, type V3, type ValleyProgress } from "./StatLayout";
+import { BOUNDS, DISTRICTS, FINALE_AT, LEVEL_SPECS, LOST_DATA, ROUTES, STAT_LEVELS, TRAIL6, TRAIL_FINDS, WEEKS, arrivalFor, routeFrom, type Arrival, type StatLevel, type StoneLook, type V3, type ValleyProgress } from "./StatLayout";
 import { BlobShadow, StatisticaValley, planFor, type ValleyGuide } from "./StatWorld";
 import { useStatRealmQuests } from "./StatRealmQuests";
 
@@ -35,8 +35,15 @@ const TOAST_MS = 2500;
 /** Facing its gate, an explorer back from a lesson stands this far out from the gate's open side. */
 const RETURN_STEP_NEAR = 8;
 const NO_NEAREST_PIECE = () => {};
+/** Close enough to a week's stone (Level 1) to start that week. */
+const STONE_REACH = 4.5;
+/** Where to stand near a week's stone, nearest first (south, towards the valley mouth, first). */
+const STONE_APPROACH: [number, number][] = [[0, 7], [5, 5], [-5, 5], [7, 0], [-7, 0], [0, -7]];
+const STONE_GOLD = "#ffd36a";
+const stoneId = (index: number) => `week-${index + 1}`;
 
 const PROMPT_STATUS: Record<RealmWorldGateState, string> = { completed: "MASTERED", current: "CURRENT", available: "OPEN", locked: "LOCKED" };
+const STONE_STATUS: Record<StoneLook, string> = { done: "MASTERED", current: "CURRENT", open: "OPEN", locked: "LOCKED" };
 
 const huntKey = (level: RealmLevelId) => `reliq:realm-hunt:v1:statistics:${level}`;
 
@@ -121,10 +128,22 @@ export default function StatisticaAdventureWorld({ level, preview }: { level: Re
   const finaleOpen = nextStep.kind === "posttest";
   const goalIndex = Math.max(0, DISTRICTS.findIndex((place) => place.id === worldState.currentDistrictId));
 
-  // Back from a lesson: start beside that district's gate, facing it while it is the goal, otherwise out
-  // through its open side (the way to every other goal); without one, the level's own arrival.
+  // Level 1's stone for this week (its weeks are stones across the valley).
+  const goalStone = Math.min(WEEKS - 1, Math.max(0, worldState.currentWeek - 1));
+  const stoneGoal = spec.trail && !finaleOpen && !victory;
+  // Level 1: start beside this week's stone, facing it. Otherwise, back from a lesson: start beside that
+  // district's gate, facing it while it is the goal, otherwise out through its open side (the way to every
+  // other goal); without one, the level's own arrival.
   // Fixed when the world opens, so later progress refreshes never move the player.
   const [{ arrival, from }] = useState<{ arrival: Arrival; from: V3 | null }>(() => {
+    if (stoneGoal) {
+      const [x, , z] = TRAIL6[goalStone];
+      const spot = STONE_APPROACH.map(([dx, dz]) => [x + dx, z + dz]).find(([sx, sz]) => plan.physics.canStandAt(sx, sz));
+      if (spot) {
+        const at: V3 = [spot[0], 0.75, spot[1]];
+        return { arrival: { at, yaw: yawFacing(at, TRAIL6[goalStone]), pitch: 0.05, lead: [] }, from: null };
+      }
+    }
     const index = DISTRICTS.findIndex((place) => place.id === arrivedFrom?.id);
     if (index < 0) return { arrival: arrivalFor(spec), from: null };
     const gate = DISTRICTS[index];
@@ -138,21 +157,24 @@ export default function StatisticaAdventureWorld({ level, preview }: { level: Re
   });
   const spawn = arrival.at;
   const player = useRef({ x: spawn[0], z: spawn[2] });
-  const flyover = useRealmArrival({ enabled: !spec.trail, spawn, landmark: FINALE_AT, bounds: BOUNDS, returnFrom: from });
+  const flyover = useRealmArrival({ spawn, landmark: FINALE_AT, bounds: BOUNDS, returnFrom: from });
 
   const progress = useMemo(() => valleyProgress(worldState, victory), [worldState, victory]);
   const guide = useMemo<ValleyGuide | null>(() => {
     if (victory) return null;
     if (finaleOpen) return { route: routeFrom(arrival, FINALE_ROUTE), at: FINALE_AT, colour: "#b48cff", label: "POST-TEST", sub: "The Great Hall" };
+    if (stoneGoal) return { route: [], at: TRAIL6[goalStone], colour: STONE_GOLD, label: `WEEK ${goalStone + 1}`, sub: "Walk to the glowing stone" };
     const goal = DISTRICTS[goalIndex];
     const real = worldState.districts.find((district) => district.id === goal.id);
     return { route: routeFrom(arrival, ROUTES[goalIndex]), at: goal.centre, colour: goal.colour, label: `WEEK ${worldState.currentWeek}`, sub: real?.label ?? goal.name };
-  }, [arrival, finaleOpen, goalIndex, victory, worldState]);
+  }, [arrival, finaleOpen, goalIndex, goalStone, stoneGoal, victory, worldState]);
 
   const targets = useMemo<WorldInteractionTarget[]>(() => [
-    ...DISTRICTS.map((place) => ({ id: place.id, position: place.gate, distance: GATE_REACH })),
+    ...(spec.trail
+      ? TRAIL6.map((at, k) => ({ id: stoneId(k), position: at, distance: STONE_REACH }))
+      : DISTRICTS.map((place) => ({ id: place.id, position: place.gate, distance: GATE_REACH }))),
     ...(finaleOpen ? [{ id: FINALE_ID, position: FINALE_AT, distance: 9 }] : []),
-  ], [finaleOpen]);
+  ], [finaleOpen, spec.trail]);
 
   // Lost data: remembered per realm and level, with a short note each time a piece is found.
   const lastFound = useRef(found);
@@ -171,47 +193,42 @@ export default function StatisticaAdventureWorld({ level, preview }: { level: Re
   }, [toast]);
   const find = useCallback((i: number) => setFound((was) => (was[i] ? was : was.map((hit, k) => hit || k === i))), []);
 
+  // A week's stone opens that week: walked up to, or tapped from anywhere it can be seen.
   const tapStone = useCallback((index: number) => {
     const node = worldState.weekNodes.find((candidate) => candidate.week === index + 1);
-    if (node) link.enterWeek(node);
+    if (node && node.state !== "locked") link.enterWeek(node);
   }, [link, worldState.weekNodes]);
+  const nearStoneIndex = spec.trail ? TRAIL6.findIndex((_, k) => stoneId(k) === nearestId) : -1;
+  const nearStoneLook = nearStoneIndex >= 0 ? progress.stones[nearStoneIndex] : null;
 
   const nearDistrict = worldState.districts.find((district) => district.id === nearestId) ?? null;
   const nearFinale = nearestId === FINALE_ID && finaleOpen;
   const pickerDistrict = worldState.districts.find((district) => district.id === pickerDistrictId) ?? null;
   const act = useCallback(() => {
     if (nearFinale) link.startNext();
+    else if (nearStoneIndex >= 0) tapStone(nearStoneIndex);
     else if (nearDistrict && nearDistrict.state !== "locked") setPickerDistrictId(nearDistrict.id);
-  }, [link, nearDistrict, nearFinale]);
+  }, [link, nearDistrict, nearFinale, nearStoneIndex, tapStone]);
   const closePicker = useCallback(() => setPickerDistrictId(null), []);
 
-  const walking = !spec.trail;
-  const standAt = Math.min(WEEKS - 1, Math.max(0, worldState.currentWeek - 1));
-  const stone = TRAIL6[standAt];
   // Today's realm quests (the Explorer's Map, Banish the Fog, Help Dot), played here once a lesson opens them.
   const realmQuests = useStatRealmQuests({
-    level: statLevel, trail: !walking, standAt, canStandAt: plan.physics.canStandAt, groundAt: plan.physics.groundHeightAt, player,
+    level: statLevel, trail: spec.trail, standAt: goalStone, canStandAt: plan.physics.canStandAt, groundAt: plan.physics.groundHeightAt, player,
     fallbackLesson: { level, week: Math.max(1, worldState.currentWeek) },
   });
-  const camera: V3 = walking ? [spawn[0] + Math.sin(arrival.yaw) * 12, 6, spawn[2] + Math.cos(arrival.yaw) * 12] : [stone[0] * 0.5, 24, stone[2] + 26];
+  const camera: V3 = [spawn[0] + Math.sin(arrival.yaw) * 12, 6, spawn[2] + Math.cos(arrival.yaw) * 12];
 
   return (
     <main data-world3d-root data-realm-world-v2="statistics" style={{ position: "relative", width: "100vw", height: "100dvh", overflow: "hidden", backgroundColor: theme.sky, touchAction: "none" }}>
       <Canvas key={statLevel} shadows camera={{ position: camera, fov: 52, near: 0.3, far: 3000 }} dpr={[1, 1.5]} gl={{ toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 1, ...POST_EFFECTS_CANVAS_GL }}>
         <Suspense fallback={null}>
           <Reflections />
-          <StatisticaValley plan={plan} weeks={countWeeksCleared(worldState)} victory={victory} shattering={false} found={found} onFind={find} standAt={standAt} onTapStone={tapStone} guide={guide} progress={progress} />
-          {walking ? (
-            <>
-              <CameraObstacleColumns columns={plan.cameraColumns} />
-              <SharedThirdPersonPlayer initialPosition={spawn} spawnTarget={spawn} moveInput={moveInput} touchLookRightHalf bounds={BOUNDS} canStandAt={plan.physics.canStandAt} groundHeightAt={plan.physics.groundHeightAt} swimSurfaceAt={plan.physics.swimSurfaceAt} solidHeightAt={plan.physics.solidHeightAt} cameraPosts={plan.cameraPosts}
-                interactionTargets={targets} onNearestTargetId={setNearestId} initialYaw={arrival.yaw} initialPitch={arrival.pitch} movementEnabled={!flyover.playing} cameraIntroRef={flyover.cameraIntroRef} speed={8} positionRef={player} />
-              <PlayerBlob player={player} height={plan.physics.groundHeightAt} />
-              <LostDataFinder pieces={LOST_DATA.map((piece) => piece.at)} found={found} player={player} onFind={find} onNear={NO_NEAREST_PIECE} />
-            </>
-          ) : (
-            <OrbitControls target={[stone[0], 1, stone[2] - 10]} maxPolarAngle={1.45} minDistance={6} maxDistance={520} enablePan={false} />
-          )}
+          <StatisticaValley plan={plan} weeks={countWeeksCleared(worldState)} victory={victory} shattering={false} found={found} onFind={find} onTapStone={tapStone} guide={guide} progress={progress} />
+          <CameraObstacleColumns columns={plan.cameraColumns} />
+          <SharedThirdPersonPlayer initialPosition={spawn} spawnTarget={spawn} moveInput={moveInput} touchLookRightHalf bounds={BOUNDS} canStandAt={plan.physics.canStandAt} groundHeightAt={plan.physics.groundHeightAt} swimSurfaceAt={plan.physics.swimSurfaceAt} solidHeightAt={plan.physics.solidHeightAt} cameraPosts={plan.cameraPosts}
+            interactionTargets={targets} onNearestTargetId={setNearestId} initialYaw={arrival.yaw} initialPitch={arrival.pitch} movementEnabled={!flyover.playing} cameraIntroRef={flyover.cameraIntroRef} speed={8} positionRef={player} />
+          <PlayerBlob player={player} height={plan.physics.groundHeightAt} />
+          <LostDataFinder pieces={spec.trail ? TRAIL_FINDS : LOST_DATA.map((piece) => piece.at)} found={found} player={player} onFind={find} onNear={NO_NEAREST_PIECE} />
           {realmQuests.scene}
           <WorldPostEffects>
             <Bloom intensity={0.7} luminanceThreshold={0.95} luminanceSmoothing={0.15} mipmapBlur radius={0.6} />
@@ -234,15 +251,12 @@ export default function StatisticaAdventureWorld({ level, preview }: { level: Re
       />
       {realmQuests.overlay}
       {flyover.playing || realmQuests.playing ? null : <RealmGuide realmId="statistics" level={level} realmName="Statistica" accent={theme.accent} world={worldState} />}
-      {walking ? (
-        <>
-          <WorldTouchControls input={moveInput} onChange={setMoveInput} />
-          <WorldKeyHints />
-        </>
-      ) : null}
+      <WorldTouchControls input={moveInput} onChange={setMoveInput} />
+      <WorldKeyHints />
+      {nearStoneLook && !realmQuests.prompting ? <WorldInteractionPrompt location={`Week ${nearStoneIndex + 1}`} status={STONE_STATUS[nearStoneLook]} actionLabel={`START WEEK ${nearStoneIndex + 1}`} disabled={nearStoneLook === "locked"} busy={link.opening} onAction={act} /> : null}
       {!pickerDistrict && nearDistrict && !realmQuests.prompting ? <WorldInteractionPrompt location={nearDistrict.label} status={PROMPT_STATUS[nearDistrict.state]} actionLabel="ENTER DISTRICT" disabled={nearDistrict.state === "locked"} onAction={act} /> : null}
       {!pickerDistrict && nearFinale && !realmQuests.prompting ? <WorldInteractionPrompt location="The Great Hall" status="POST-TEST" actionLabel="START THE POST-TEST" busy={link.opening} onAction={act} /> : null}
-      <KeyboardWorldAction enabled={!pickerDistrict && !realmQuests.prompting && (nearFinale || Boolean(nearDistrict))} onAction={act} />
+      <KeyboardWorldAction enabled={!pickerDistrict && !realmQuests.prompting && (nearFinale || Boolean(nearDistrict) || (nearStoneLook != null && nearStoneLook !== "locked"))} onAction={act} />
       {pickerDistrict ? <RealmWeekPicker district={pickerDistrict} worldState={worldState} accent={theme.accent} opening={link.opening} onPick={link.enterWeek} onClose={closePicker} /> : null}
       {toast ? <div role="status" style={{ position: "absolute", top: "24%", left: "50%", transform: "translateX(-50%)", zIndex: 30, pointerEvents: "none", borderRadius: 999, padding: "9px 18px", background: "rgba(19,24,23,.86)", color: "#fff4dd", fontSize: 15, fontWeight: 900, whiteSpace: "nowrap", boxShadow: "0 10px 26px rgba(0,0,0,.28)" }}>{toast}</div> : null}
     </main>

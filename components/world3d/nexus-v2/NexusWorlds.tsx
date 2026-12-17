@@ -6,9 +6,7 @@ import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { WorldSignHtml } from "@/components/world3d/WorldSignHtml";
 import { softDotTexture } from "@/components/world3d/VolcanicKit";
-import { TrialStudentAvatar } from "@/components/world3d/SharedWorldPlayer";
 import { canvasTexture } from "@/components/world3d/three-build-utils";
-import { WORLD_AVATAR_SCALE, WORLD_AVATAR_SCALE_OFFSET } from "@/lib/world3d/world-scale";
 import { Gear, NX, type V3 } from "./NexusKit";
 
 const GOLD = "#ffd36a";
@@ -44,25 +42,6 @@ export function FogCloud({ at, radius, density, height = 4, count = 26, seed = 1
     p.needsUpdate = true;
   });
   return <points ref={points} position={at} geometry={geo} frustumCulled={false}><pointsMaterial ref={mat} map={dot} size={5 * size} sizeAttenuation vertexColors transparent opacity={0} depthWrite={false} /></points>;
-}
-
-/** The explorer, walking to a tapped spot (used in the trail and fly-around views). */
-export function TapAvatar({ target }: { target: V3 }) {
-  const group = useRef<THREE.Group>(null);
-  const moving = useRef(false);
-  useFrame((_, delta) => {
-    const g = group.current;
-    if (!g) return;
-    const dx = target[0] - g.position.x, dz = target[2] - g.position.z, dist = Math.hypot(dx, dz);
-    moving.current = dist > 0.08;
-    if (moving.current) {
-      const step = Math.min(dist, delta * 6);
-      g.position.x += (dx / dist) * step; g.position.z += (dz / dist) * step;
-      g.rotation.y = THREE.MathUtils.damp(g.rotation.y, Math.atan2(dx, dz), 10, delta);
-    }
-    g.position.y = target[1] + 0.73;
-  });
-  return <group ref={group} position={[target[0], target[1] + 0.73, target[2]]} rotation={[0, Math.PI, 0]}><group scale={WORLD_AVATAR_SCALE} position={[0, WORLD_AVATAR_SCALE_OFFSET, 0]}><TrialStudentAvatar movingRef={moving} /></group></group>;
 }
 
 /** Night lighting, with the distance haze turning Fog-purple while the city is lost. */
