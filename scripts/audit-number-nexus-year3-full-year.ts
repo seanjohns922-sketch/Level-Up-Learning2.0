@@ -110,6 +110,15 @@ for (const week of YEAR3_PROGRAM) {
           assert.equal(question.answer, shown, `${lesson.id} full strip does not show the answer: "${question.prompt}"`);
           if (question.mode === "fill_total") assert(question.options?.some((option) => option.total === question.answer), `${lesson.id} whole choices omit the answer.`);
         }
+        if (lesson.id === "y3-w4-l3" || (week.week === 6 && question.kind === "mixed_word_problem")) {
+          assert(handsOn?.kind === "bar", `${lesson.id} task has no bar model: "${question.prompt}"`);
+          handsOn.steps.forEach((step, index) => {
+            assert.equal(step.sign === "+" ? step.from + step.change : step.from - step.change, step.result, `${lesson.id} bar step does not add up.`);
+            if (index) assert.equal(step.from, handsOn.steps[index - 1]!.result, `${lesson.id} second bar does not start from the first.`);
+          });
+          assert.equal(String(handsOn.steps.at(-1)!.result), String(handsOn.response.answer), `${lesson.id} bar model does not lead to the answer: "${question.prompt}"`);
+          assert.equal(handsOn.steps.length, week.week === 6 ? 2 : 1, `${lesson.id} has the wrong number of bars.`);
+        }
         const jumpLesson = ["y3-w3-l2", "y3-w3-l3", "y3-w4-l1", "y3-w4-l2"].includes(lesson.id);
         if (jumpLesson && question.kind !== "number_line") {
           assert(handsOn?.kind === "jumps", `${lesson.id} strategy task has no jump line: "${question.prompt}"`);

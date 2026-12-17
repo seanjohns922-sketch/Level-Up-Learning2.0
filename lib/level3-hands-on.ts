@@ -19,8 +19,11 @@ export type Level3HandsOn =
    * `start`; "back" jumps back by `amount`; "up" counts up from `start` to `target` (the gap is the
    * answer). W4 L1 asks the child to decide between counting back and up first.
    */
-  | { kind: "jumps"; mode: JumpMode; total: number; part: number; decide?: { quicker: "back" | "up"; reason: string }; response: Level3Response };
+  | { kind: "jumps"; mode: JumpMode; total: number; part: number; decide?: { quicker: "back" | "up"; reason: string }; response: Level3Response }
+  /** W4 L3, W6: one part-part-whole bar per step. A take-away step puts its start in the whole; an add step puts both numbers in the parts. */
+  | { kind: "bar"; steps: BarStep[]; knownFact?: string; response: Level3Response };
 
+export type BarStep = { sign: "+" | "-"; from: number; change: number; result: number };
 export type JumpMode = "add" | "back" | "up";
 /** How the task is answered once the hands-on part is done: the lesson's own choices, or a typed number. */
 export type Level3Response = { type: "choice"; options: string[]; answer: string } | { type: "number"; answer: number };
@@ -52,6 +55,9 @@ export function level3HandsOn(lessonId: string, question: Year2QuestionData): Le
     if (jumps) return jumps;
   }
 
+  if (lesson.week === 4 && lesson.lesson === 3) return relatedFactPlan(question);
+  if (lesson.week === 6 && question.kind === "mixed_word_problem" && question.mode === "two_step_add_sub") return twoStepPlan(question);
+
   if (lesson.week === 5 && question.kind === "typed_response") {
     const method = question.writtenMethod;
     if (!method || (method.operation !== "+" && method.operation !== "-")) return null;
@@ -71,6 +77,9 @@ export function level3HandsOn(lessonId: string, question: Year2QuestionData): Le
 export function responseOf(question: Year2QuestionData): Level3Response | null {
   if (question.kind === "multiple_choice") return { type: "choice", options: question.options, answer: question.answer };
   if (question.kind === "addition_strategy" || question.kind === "subtraction_strategy") {
+    return { type: "choice", options: question.options.map(String), answer: String(question.answer) };
+  }
+  if (question.kind === "mixed_word_problem" && question.options.length && !question.optionPrefix) {
     return { type: "choice", options: question.options.map(String), answer: String(question.answer) };
   }
   if (question.kind === "typed_response" && /^\d+$/.test(question.answer)) return { type: "number", answer: Number(question.answer) };
@@ -100,6 +109,44 @@ function jumpsPlan(week: number, lesson: number, question: Year2QuestionData): L
   if (!match) return null;
   const [x, y] = [Number(match[1]), Number(match[2])];
   return Math.abs(x - y) === answer && x !== y ? { kind: "jumps", mode: "up", total: Math.max(x, y), part: Math.min(x, y), response } : null;
+}
+
+function relatedFactPlan(question: Year2QuestionData): Level3HandsOn | null {
+  const response = responseOf(question);
+  if (!response) return null;
+  const known = /^If (\d+) \+ (\d+) = (\d+), what is (\d+) - (\d+)\?$/.exec(question.prompt);
+  const plain = /^Use a related fact to solve (\d+) - (\d+)\.$/.exec(question.prompt);
+  const [whole, part] = known ? [Number(known[4]), Number(known[5])] : plain ? [Number(plain[1]), Number(plain[2])] : [NaN, NaN];
+  if (!(whole > part) || String(whole - part) !== String(response.answer)) return null;
+  if (known && (Number(known[3]) !== whole || Number(known[1]) !== part)) return null;
+  return {
+    kind: "bar",
+    steps: [{ sign: "-", from: whole, change: part, result: whole - part }],
+    knownFact: known ? `${known[1]} + ${known[2]} = ${known[3]}` : `${part} + ? = ${whole}`,
+    response,
+  };
+}
+
+/** A two-step story: its start and two changes, with the signs that make the lesson's own answer. */
+function twoStepPlan(question: Extract<Year2QuestionData, { kind: "mixed_word_problem" }>): Level3HandsOn | null {
+  const response = responseOf(question);
+  const numbers = (question.prompt.replace(/\bYear \d+/g, "").match(/\d+/g) ?? []).map(Number);
+  if (!response || numbers.length !== 3) return null;
+  const [start, first, second] = numbers as [number, number, number];
+  const fits = (["+", "-"] as const).flatMap((a) => (["+", "-"] as const).map((b) => [a, b] as const))
+    .filter(([a, b]) => start + (a === "+" ? first : -first) + (b === "+" ? second : -second) === Number(question.answer));
+  if (fits.length !== 1) return null;
+  const [a, b] = fits[0]!;
+  const middle = a === "+" ? start + first : start - first;
+  if (middle < 0) return null;
+  return {
+    kind: "bar",
+    steps: [
+      { sign: a, from: start, change: first, result: middle },
+      { sign: b, from: middle, change: second, result: Number(question.answer) },
+    ],
+    response,
+  };
 }
 
 /** Where a jump line starts, and where it must end (null while the end is what the child finds). */
@@ -210,6 +257,10 @@ export const writtenAnswer = (state: ColumnState) => (state.written.every((digit
 
 /** What the wrong-answer sheet says for a hands-on task, in the same words as the mat. */
 export function level3Explanation(plan: Level3HandsOn): string {
+  if (plan.kind === "bar") {
+    return plan.steps.map((step) => `${step.from} ${step.sign === "+" ? "+" : "−"} ${step.change} = ${step.result}.`).join(" Then ") +
+      (plan.steps.length > 1 ? " One bar for each step: the answer of the first is the start of the second." : " Take one part from the whole, and the other part is left.");
+  }
   if (plan.kind === "jumps") {
     const { total, part } = plan;
     if (plan.mode === "add") return `${total} + ${part} = ${total + part}. Jump on from ${total}: make a friendly ten first, then jump the rest.`;
