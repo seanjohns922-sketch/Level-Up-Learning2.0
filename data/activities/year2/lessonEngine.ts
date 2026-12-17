@@ -6427,9 +6427,17 @@ function roundingWordProblem(
   ];
 
   const style = randInt(1, 3);
-  if (style === 1) return style1Templates[randInt(0, style1Templates.length - 1)];
-  if (style === 2) return style2Templates[randInt(0, style2Templates.length - 1)];
-  return style3Templates[randInt(0, style3Templates.length - 1)];
+  const picked =
+    style === 1 ? style1Templates[randInt(0, style1Templates.length - 1)]
+      : style === 2 ? style2Templates[randInt(0, style2Templates.length - 1)]
+        : style3Templates[randInt(0, style3Templates.length - 1)];
+  // A crowd, a shop or a library "rounded to 0" reads oddly (and "1 toys" is wrong), so a number
+  // that rounds to 0 sits on a number line instead. The pick above still runs, so every other
+  // number keeps the context it always had.
+  if (roundToNearest(value, targetUnit) === 0) {
+    return { prompt: `Numbot is standing on ${fmt(value)} on a number line. What is ${fmt(value)} rounded to the nearest ${unitLabel}?`, helper: picked.helper };
+  }
+  return picked;
 }
 
 function supportedPlaces(config: GenericConfig) {
