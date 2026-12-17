@@ -8,6 +8,7 @@ import OptionReadAloudButton from "@/components/OptionReadAloudButton";
 import ReadAloudBtn from "@/components/ReadAloudBtn";
 import DragPiece from "@/components/drag/DragPiece";
 import GroundObjectToken from "@/components/ground/GroundObjectToken";
+import TenFrameBuilder, { type CounterPart } from "@/components/ground/hands-on/TenFrameBuilder";
 import { speak } from "@/lib/speak";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
 
@@ -235,76 +236,6 @@ function getBoardConfig(style: BuildVisualStyle | CompareVisualStyle | undefined
   }
 }
 
-function QuantityBoard({
-  objectType,
-  totalSlots,
-  filledStates,
-  style,
-  onCellClick,
-}: {
-  objectType: GroundObjectType;
-  totalSlots: number;
-  filledStates: Array<"empty" | "filled" | "left" | "right">;
-  style?: BuildVisualStyle | CompareVisualStyle;
-  onCellClick?: (index: number) => void;
-}) {
-  const config = getBoardConfig(style);
-  const sections = [];
-  for (let start = 0; start < totalSlots; start += config.sectionSize) sections.push(start);
-  return (
-    <div className={`flex flex-wrap items-start justify-center gap-4 ${config.panelClass}`}>
-      {sections.map((start) => {
-        const end = Math.min(totalSlots, start + config.sectionSize);
-        const sectionCount = end - start;
-        const sectionLabel = style === "double_ten_frame" && totalSlots > 10 ? (start === 0 ? "Full 10" : "Extras") : style === "collection_shelves" ? `Shelf ${start / config.sectionSize + 1}` : style === "build_trays" ? `Tray ${start / config.sectionSize + 1}` : style === "reactor_cells" ? `Reactor ${start / config.sectionSize + 1}` : style === "crate_system" ? `Crates ${start / config.sectionSize + 1}` : undefined;
-        return (
-          <div key={`${style ?? "default"}-${start}`} className="space-y-2">
-            {sectionLabel ? <div className="text-center text-[10px] font-black uppercase tracking-[0.16em] text-teal-700">{sectionLabel}</div> : null}
-            <div className="grid gap-2" style={{ gridTemplateColumns: `repeat(${config.columns}, var(--ground-cell, 64px))` }}>
-              {Array.from({ length: sectionCount }).map((_, localIndex) => {
-                const index = start + localIndex;
-                const state = filledStates[index] ?? "empty";
-                const filled = state !== "empty";
-                const tone = state === "left"
-                  ? "border-teal-400 bg-teal-400/20 text-teal-900"
-                  : state === "right"
-                    ? "border-orange-400 bg-orange-400/20 text-orange-900"
-                    : state === "filled"
-                      ? "border-cyan-400 bg-cyan-100 text-teal-900"
-                      : "border-cyan-200 bg-white text-transparent";
-                const contentClass = state === "left"
-                  ? "bg-teal-400/80"
-                  : state === "right"
-                    ? "bg-orange-400/80"
-                    : state === "filled"
-                      ? "bg-cyan-400/80"
-                      : "bg-cyan-50";
-                const Component = onCellClick ? "button" : "div";
-                return (
-                  <Component
-                    key={`${style ?? "board"}-${index}`}
-                    type={onCellClick ? "button" : undefined}
-                    onClick={onCellClick ? () => onCellClick(index) : undefined}
-                    data-ground-cell
-                    style={{ width: "var(--ground-cell, 64px)", height: "var(--ground-cell, 64px)" }}
-                    className={`flex items-center justify-center overflow-hidden border-2 text-2xl transition ${config.cellClass} ${tone}`}
-                  >
-                    {filled ? (
-                      <GroundObjectToken objectType={objectType} size="md" className={state === "left" || state === "right" ? contentClass : ""} />
-                    ) : (
-                      <span className="h-6 w-6 rounded-full border border-cyan-200 bg-cyan-50" />
-                    )}
-                  </Component>
-                );
-              })}
-            </div>
-          </div>
-        );
-      })}
-    </div>
-  );
-}
-
 function GroundCountBadge({ count, target }: { count: number; target?: number }) {
   return (
     <div className="mb-3 flex items-center justify-between rounded-lg bg-cyan-50 px-4 py-2">
@@ -380,47 +311,6 @@ export function GroundCollectTaskCard({
   );
 }
 
-function SplitBuildZone({
-  count,
-  onAdd,
-  onRemove,
-  canAdd,
-  canRemove,
-}: {
-  count: number;
-  onAdd: () => void;
-  onRemove: () => void;
-  canAdd: boolean;
-  canRemove: boolean;
-}) {
-  return (
-    <div className="rounded-lg border border-cyan-200 bg-white px-3 py-2 shadow-sm">
-      <div className="mb-1 text-center text-3xl font-black text-teal-900">{count}</div>
-      <div className="grid grid-cols-[44px_1fr_44px] items-center gap-2">
-        <button
-          type="button"
-          onClick={onRemove}
-          disabled={!canRemove}
-          className="rounded-lg border-2 border-cyan-200 bg-white px-2 py-2 text-lg font-black text-slate-700 transition enabled:hover:border-cyan-300 enabled:hover:bg-cyan-50 disabled:cursor-not-allowed disabled:opacity-45"
-        >
-          −
-        </button>
-        <div className="rounded-full bg-cyan-50 px-2 py-1.5 text-center text-base font-black text-teal-800">
-          {count}
-        </div>
-        <button
-          type="button"
-          onClick={onAdd}
-          disabled={!canAdd}
-          className="rounded-lg border-2 border-cyan-200 bg-white px-2 py-2 text-lg font-black text-slate-700 transition enabled:hover:border-cyan-300 enabled:hover:bg-cyan-50 disabled:cursor-not-allowed disabled:opacity-45"
-        >
-          +
-        </button>
-      </div>
-    </div>
-  );
-}
-
 function ExampleBuildRow({
   parts,
 }: {
@@ -438,53 +328,6 @@ function ExampleBuildRow({
   );
 }
 
-function TenFrameBuilder({
-  target,
-  leftCount,
-  rightCount,
-  objectType,
-  visualStyle,
-  onToggleDot,
-  onAddPart,
-}: {
-  target: number;
-  leftCount: number;
-  rightCount: number;
-  activePart: "left" | "right";
-  objectType: GroundObjectType;
-  visualStyle?: BuildVisualStyle;
-  onSelectPart: (part: "left" | "right") => void;
-  onToggleDot: (index: number) => void;
-  onAddPart: (part: "left" | "right") => void;
-}) {
-  const totalSlots = target > 10 ? 20 : 10;
-  const builderStyle: NonNullable<BuildVisualStyle> = target > 10 ? "double_ten_frame" : visualStyle ?? "build_trays";
-  const cells = Array.from({ length: totalSlots }, (_, index) => {
-    if (index < leftCount) return "left" as const;
-    if (index < leftCount + rightCount) return "right" as const;
-    return "empty" as const;
-  });
-
-  return (
-    <div className="space-y-3">
-      <div className="grid grid-cols-2 gap-2">
-        {(["left", "right"] as const).map((part) => <DragPiece key={part} label={`Drag a ${part === "left" ? "green" : "orange"} piece onto the tray`} onPlace={(target) => { if (target === "split-tray" || target === null) onAddPart(part); }} className={`flex min-h-16 items-center justify-center gap-2 rounded-xl border-2 border-dashed text-lg font-black ${part === "left" ? "border-teal-400 bg-teal-100 text-teal-900" : "border-orange-400 bg-orange-100 text-orange-900"}`}>
-          <span className={`h-9 w-9 rounded-full shadow ${part === "left" ? "bg-teal-500" : "bg-orange-500"}`} /> Drag {part === "left" ? "green" : "orange"}
-        </DragPiece>)}
-      </div>
-      <div data-drop-target="split-tray">
-      <QuantityBoard
-        objectType={objectType}
-        totalSlots={totalSlots}
-        filledStates={cells}
-        style={builderStyle}
-        onCellClick={onToggleDot}
-      />
-      </div>
-    </div>
-  );
-}
-
 export function GroundBuildTaskCard({
   task,
   onCorrect,
@@ -493,28 +336,28 @@ export function GroundBuildTaskCard({
 }: {
   task: GroundBuildTask;
   onCorrect: () => void;
-  onWrong: () => void;
+  onWrong: (given?: string) => void;
   onInteract?: () => void;
 }) {
-  const buildMode = task.buildMode ?? "single";
-  const [built, setBuilt] = useState(task.startingBuilt ?? 0);
-  const [leftBuilt, setLeftBuilt] = useState(0);
-  const [rightBuilt, setRightBuilt] = useState(0);
-  const [activePart, setActivePart] = useState<"left" | "right">("left");
+  const split = (task.buildMode ?? "single") === "split";
   const compareMode = task.compareMode ?? "exact";
   const compareBase = task.compareBase ?? task.targetNumber;
   const visualStyle = getBuildVisualStyle(task);
   const traySize = Math.max(5, Math.min(20, task.maxBuild ?? task.targetNumber ?? compareBase));
-  const tray = useMemo(() => Array.from({ length: traySize }), [traySize]);
-  const splitTotal = leftBuilt + rightBuilt;
+  // Counters fill a ten-frame (two for teen numbers). A split build stops at the whole it is making.
+  const capacity = (split ? task.targetNumber : traySize) > 10 ? 20 : 10;
+  const max = split ? task.targetNumber : capacity;
+  const startingCells = () => Array<CounterPart>(split ? 0 : task.startingBuilt ?? 0).fill("a");
+  const [cells, setCells] = useState<CounterPart[]>(startingCells);
+  const built = cells.length;
+  const leftBuilt = cells.filter((cell) => cell === "a").length;
+  const rightBuilt = built - leftBuilt;
   const exampleKey = (task.exampleParts ?? []).join("+");
   const builtKey = `${leftBuilt}+${rightBuilt}`;
-  const splitHitsTarget = splitTotal === task.targetNumber;
+  const splitHitsTarget = built === task.targetNumber;
   const splitHasTwoParts = leftBuilt > 0 && rightBuilt > 0;
   const splitDifferentFromExample = !task.requireDifferentFromExample || builtKey !== exampleKey;
   const splitValid = splitHitsTarget && splitHasTwoParts && splitDifferentFromExample;
-  // The tray already does this job; a second set of + and − buttons is too much for this age.
-  const hideSplitSupport = true;
   const hasInteractedRef = useRef(false);
   const [hasInteracted, setHasInteracted] = useState(false);
 
@@ -526,10 +369,22 @@ export function GroundBuildTaskCard({
     }
   }
 
+  function add(part: CounterPart) {
+    if (built >= max) return;
+    markInteracted();
+    setCells([...cells, part]);
+    void speak(String(built + 1));
+  }
+
+  function remove(index: number) {
+    markInteracted();
+    setCells(cells.filter((_, cell) => cell !== index));
+  }
+
   function check() {
-    if (buildMode === "split") {
+    if (split) {
       if (splitValid) onCorrect();
-      else onWrong();
+      else onWrong(`${leftBuilt} and ${rightBuilt}`);
       return;
     }
     const correct =
@@ -539,25 +394,33 @@ export function GroundBuildTaskCard({
           ? built < compareBase
           : built === task.targetNumber;
     if (correct) onCorrect();
-    else onWrong();
+    else onWrong(String(built));
   }
 
-  function toggleSplitDot(index: number) {
-    markInteracted();
-    if (index < leftBuilt) {
-      setLeftBuilt((current) => current - 1);
-      return;
-    }
-    if (index < leftBuilt + rightBuilt) {
-      setRightBuilt((current) => current - 1);
-      return;
-    }
-    if (splitTotal >= task.targetNumber) return;
-    if (activePart === "left") setLeftBuilt((current) => current + 1);
-    else setRightBuilt((current) => current + 1);
-  }
+  const controls = (
+    <>
+      <TenFrameBuilder cells={cells} parts={split ? ["a", "b"] : ["a"]} capacity={capacity} max={max} onAdd={add} onRemove={remove} />
+      <div className="flex items-center justify-center gap-3">
+        <button
+          type="button"
+          onClick={() => setCells(startingCells())}
+          className="min-h-16 rounded-xl border-2 border-cyan-200 bg-white px-6 text-lg font-black text-slate-700 transition hover:border-cyan-300 hover:bg-cyan-50"
+        >
+          Start again
+        </button>
+        <button
+          type="button"
+          onClick={check}
+          disabled={split && !hasInteracted}
+          className="min-h-16 rounded-xl bg-teal-700 px-10 text-xl font-black text-white shadow-[0_10px_24px_rgba(13,148,136,0.18)] transition enabled:hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-45"
+        >
+          Done
+        </button>
+      </div>
+    </>
+  );
 
-  if (buildMode === "split") {
+  if (split) {
     return (
       <GroundMiniShell badge="Build Game" prompt={task.prompt} speakText={task.speakText}>
         <div className="rounded-lg border border-cyan-200 bg-slate-50 p-4 shadow-sm">
@@ -582,98 +445,7 @@ export function GroundBuildTaskCard({
               </div>
             ) : null}
 
-            <TenFrameBuilder
-              target={task.targetNumber}
-              leftCount={leftBuilt}
-              rightCount={rightBuilt}
-              activePart={activePart}
-              objectType={task.objectType}
-              visualStyle={visualStyle}
-              onSelectPart={setActivePart}
-              onToggleDot={toggleSplitDot}
-              onAddPart={(part) => { if (splitTotal >= task.targetNumber) return; setActivePart(part); markInteracted(); if (part === "left") setLeftBuilt((n) => n + 1); else setRightBuilt((n) => n + 1); }}
-            />
-
-            {!hideSplitSupport ? (
-              <>
-                <div className="grid gap-3 xl:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] xl:items-center">
-                  <SplitBuildZone
-                    count={leftBuilt}
-                    canAdd={splitTotal < task.targetNumber}
-                    canRemove={leftBuilt > 0}
-                    onAdd={() => {
-                      setActivePart("left");
-                      if (splitTotal < task.targetNumber) { markInteracted(); setLeftBuilt((current) => current + 1); }
-                    }}
-                    onRemove={() => setLeftBuilt((current) => Math.max(0, current - 1))}
-                  />
-                  <div className="text-center text-3xl font-black text-cyan-500">+</div>
-                  <SplitBuildZone
-                    count={rightBuilt}
-                    canAdd={splitTotal < task.targetNumber}
-                    canRemove={rightBuilt > 0}
-                    onAdd={() => {
-                      setActivePart("right");
-                      if (splitTotal < task.targetNumber) { markInteracted(); setRightBuilt((current) => current + 1); }
-                    }}
-                    onRemove={() => setRightBuilt((current) => Math.max(0, current - 1))}
-                  />
-                </div>
-
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div className="text-sm font-black text-teal-800">
-                    {splitValid
-                      ? "You built it in two parts."
-                      : splitHitsTarget && !splitDifferentFromExample
-                        ? "Try a different way."
-                        : "Build it with two colours."}
-                  </div>
-                  <div className="grid grid-cols-[1fr_auto] gap-2">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setLeftBuilt(0);
-                        setRightBuilt(0);
-                        setActivePart("left");
-                      }}
-                      className="rounded-lg border-2 border-cyan-200 bg-white px-4 py-3 text-sm font-black text-slate-700 transition hover:border-cyan-300 hover:bg-cyan-50"
-                    >
-                      Clear
-                    </button>
-                    <button
-                      type="button"
-                      onClick={check}
-                      disabled={!hasInteracted}
-                      className="rounded-lg bg-teal-700 px-5 py-3 text-sm font-black text-white shadow-[0_10px_24px_rgba(13,148,136,0.18)] transition enabled:hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-45"
-                    >
-                      Done
-                    </button>
-                  </div>
-                </div>
-              </>
-            ) : (
-              <div className="flex items-center justify-center gap-3">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setLeftBuilt(0);
-                    setRightBuilt(0);
-                    setActivePart("left");
-                  }}
-                  className="min-h-16 rounded-xl border-2 border-cyan-200 bg-white px-6 text-lg font-black text-slate-700 transition hover:border-cyan-300 hover:bg-cyan-50"
-                >
-                  Clear
-                </button>
-                <button
-                  type="button"
-                  onClick={check}
-                  disabled={!hasInteracted}
-                  className="min-h-16 rounded-xl bg-teal-700 px-10 text-xl font-black text-white shadow-[0_10px_24px_rgba(13,148,136,0.18)] transition enabled:hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-45"
-                >
-                  Done
-                </button>
-              </div>
-            )}
+            {controls}
           </div>
         </div>
       </GroundMiniShell>
@@ -682,8 +454,8 @@ export function GroundBuildTaskCard({
 
   return (
     <GroundMiniShell badge="Build Game" prompt={task.prompt} speakText={task.speakText}>
-      <div className="rounded-lg border border-cyan-200 bg-white p-4 shadow-sm">
-        <div className="flex flex-wrap items-center justify-center gap-4">{task.referenceGroup ? (
+      <div className="space-y-4 rounded-lg border border-cyan-200 bg-white p-4 shadow-sm">
+        {task.referenceGroup ? (
           <div data-ground-reference className="w-full rounded-lg border-2 border-cyan-200 bg-cyan-50 p-2">
             <div className="mb-1 text-center text-sm font-black text-teal-800">Match this group</div>
             <CompareGroupCard
@@ -695,42 +467,11 @@ export function GroundBuildTaskCard({
           </div>
         ) : null}
         {compareMode !== "exact" ? (
-          <div className="mb-3 text-center text-sm font-black uppercase tracking-[0.16em] text-teal-800">
+          <div className="text-center text-sm font-black uppercase tracking-[0.16em] text-teal-800">
             {compareMode === "more_than" ? `Make more than ${compareBase}` : `Make less than ${compareBase}`}
           </div>
         ) : null}
-        <div data-drop-target="tray" className="min-w-0">
-        <QuantityBoard
-          objectType={task.objectType}
-          totalSlots={traySize}
-          filledStates={tray.map((_, index) => (index < built ? "filled" : "empty"))}
-          style={visualStyle}
-        /></div></div>
-      </div>
-
-      <div className="grid grid-cols-3 gap-3">
-        <button
-          type="button"
-          onClick={() => { markInteracted(); setBuilt((current) => Math.max(0, current - 1)); }}
-          className="min-h-20 rounded-xl border-2 border-cyan-200 bg-white px-4 text-4xl font-black text-slate-700 transition hover:border-cyan-300 hover:bg-cyan-50"
-        >
-          −
-        </button>
-        <DragPiece
-          label="Drag one onto the tray"
-          className="flex min-h-20 items-center justify-center gap-2 rounded-xl border-2 border-dashed border-teal-400 bg-teal-50"
-          onPlace={(target) => { if (target === "tray" || target === null) { markInteracted(); setBuilt((current) => Math.min(traySize, current + 1)); } }}
-        >
-          <GroundObjectToken objectType={task.objectType} size="lg" />
-          <span className="text-lg font-black text-teal-900">Drag me</span>
-        </DragPiece>
-        <button
-          type="button"
-          onClick={check}
-          className="min-h-20 rounded-xl bg-teal-700 px-4 text-2xl font-black text-white shadow-[0_10px_24px_rgba(13,148,136,0.18)] transition hover:brightness-110"
-        >
-          Done
-        </button>
+        {controls}
       </div>
     </GroundMiniShell>
   );
