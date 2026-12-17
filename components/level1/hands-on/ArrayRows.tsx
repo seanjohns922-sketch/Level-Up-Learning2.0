@@ -1,0 +1,94 @@
+"use client";
+
+import DragPiece from "@/components/drag/DragPiece";
+import { Counter } from "@/components/ground/hands-on/TenFrameBuilder";
+import { speak } from "@/lib/speak";
+
+const SLOT = 52;
+
+/**
+ * The running total said and shown beside each counted row: 2, 4, 6. counted[row] is the turn the
+ * row was counted on (1 for the first), or 0 while it has not been counted.
+ */
+export const countedOn = (rows: number[], counted: number[]) =>
+  rows.map((_, row) => (counted[row] ? rows.reduce((sum, n, other) => (counted[other] && counted[other]! <= counted[row]! ? sum + n : sum), 0) : null));
+
+/** Counts a row on its turn: the next number after every row already counted. */
+export const countRow = (counted: number[], row: number) => (counted[row] ? counted : counted.map((turn, other) => (other === row ? Math.max(0, ...counted) + 1 : turn)));
+
+/**
+ * Rows of equal groups. Build: counters are dragged from the pile into the rows (or the pile is
+ * tapped to fill the next space), and each row that fills glows and counts on aloud (2, 4, 6).
+ * Touch: the rows are already full, and touching each one in turn counts on the same way.
+ */
+export default function ArrayRows({ size, filled, counted, pile, label = "Row", onAdd, onTake, onTouch }: {
+  /** Spaces in each row. */
+  size: number[];
+  /** Counters in each row. */
+  filled: number[];
+  /** The turn each row was counted on, or 0 (see countedOn). */
+  counted: number[];
+  /** Counters still in the pile; null when the rows start full (touch to count). */
+  pile: number | null;
+  label?: string;
+  onAdd?: () => void;
+  onTake?: (row: number) => void;
+  onTouch?: (row: number) => void;
+}) {
+  const totals = countedOn(size, counted);
+  // Rows fill in order, so the running totals read 2, 4, 6 down the page.
+  const nextRow = filled.findIndex((count, row) => count < size[row]!);
+  const lastFilled = filled.reduce((last, count, row) => (count ? row : last), -1);
+  const build = pile !== null;
+  return (
+    <div className={`grid gap-3 ${build ? "sm:grid-cols-[180px_1fr]" : ""}`}>
+      {build ? (
+        <div className="flex flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-[#fcd9a0] bg-[#fffbeb] p-3">
+          <span className="self-start text-[15px] font-extrabold uppercase tracking-[0.12em] text-[#92400e]">Counters</span>
+          <div className="relative grid h-24 w-28 place-items-center">
+            {pile ? (
+              <DragPiece label="A counter. Drag it into a row, or tap to fill the next space" accepts={(target) => target === `row-${nextRow}`} onPlace={() => onAdd?.()} className="grid h-16 w-16 place-items-center rounded-full">
+                <Counter part="b" size={56} />
+              </DragPiece>
+            ) : <span className="text-[17px] font-bold text-[#92400e]">All in!</span>}
+          </div>
+          <span className="text-[15px] font-bold text-[#92400e]">{pile} left in the pile</span>
+        </div>
+      ) : null}
+      <div className="flex flex-col items-center gap-2 rounded-xl border-2 border-[#cdebe4] bg-[#f8fdfc] p-3">
+        {size.map((spaces, row) => {
+          const open = build && row === nextRow;
+          const last = build && row === lastFilled;
+          const rowBox = `flex gap-2 rounded-xl border-[3px] p-1.5 ${counted[row] ? "border-[#5eead4] bg-[#ccfbf1]" : open ? "border-dashed border-[#fb923c] bg-white" : "border-dashed border-[#cbd5e1] bg-white"}`;
+          const cells = Array.from({ length: spaces }, (_, cell) => {
+            const has = cell < filled[row]!;
+            return (
+              <span key={cell} className={`grid place-items-center rounded-full ${has ? "" : "border-[3px] border-dashed border-[#cbd5e1]"}`} style={{ width: SLOT, height: SLOT }}>
+                {has && last && cell === filled[row]! - 1
+                  ? <button type="button" aria-label="Take this counter back out" onClick={() => onTake?.(row)} className="grid place-items-center rounded-full"><Counter part="b" size={SLOT - 6} /></button>
+                  : has ? <Counter part="b" size={SLOT - 6} /> : null}
+              </span>
+            );
+          });
+          return (
+            <div key={row} className="flex items-center gap-3">
+              <span className="w-16 text-right text-[16px] font-extrabold text-[#3f5f59]">{label} {row + 1}</span>
+              {build ? (
+                <div data-drop-target={open ? `row-${row}` : undefined} className={`${rowBox} data-[drag-over]:ring-4 data-[drag-over]:ring-amber-300`}>{cells}</div>
+              ) : (
+                <button type="button" data-count-row={row} aria-label={`Count ${label.toLowerCase()} ${row + 1}`} disabled={Boolean(counted[row])} onClick={() => onTouch?.(row)} className={`${rowBox} transition active:scale-95 disabled:cursor-default`}>{cells}</button>
+              )}
+              <span aria-live="polite" className="w-12 font-[family-name:var(--font-display)] text-[30px] font-black text-[#0f766e]">{totals[row] ?? ""}</span>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+/** Says the running total for a row once it is counted. */
+export function sayRowTotal(size: number[], counted: number[], row: number) {
+  const total = countedOn(size, counted)[row];
+  if (total) void speak(String(total));
+}

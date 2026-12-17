@@ -7,6 +7,7 @@ import { level1Answer, level1Speech } from "@/lib/level1-answer";
 import { Level1LookContext, LessonLevelContext, lessonLevelFromId } from "@/lib/level1-look";
 import { skipJumpPlan, skipJumpPrompt } from "@/lib/level1-hands-on";
 import SkipJumpChoice from "@/components/level1/hands-on/SkipJumpChoice";
+import TouchGroupsChoice from "@/components/level1/hands-on/TouchGroupsChoice";
 import GroupPicture from "@/components/week4/GroupPicture";
 import { getLowerLessonGuide, isNativeLessonIntro, lessonNumberFromId } from "@/data/lesson-guides/lower-level";
 import { getGroundGuide } from "@/data/lesson-guides/ground";
@@ -1694,39 +1695,7 @@ export function PracticeRunner({
 
         {task.kind === "groupCountVisual" && (() => {
           const t = task as GroupCountVisualTask;
-          return (
-            <div className="grid gap-4">
-              <div className="rounded-lg border border-border bg-card p-4">
-                <div className="grid gap-3">
-                  {Array.from({ length: t.groups }).map((_: unknown, gi: number) => (
-                    <div key={gi} className="flex items-center gap-2">
-                      {Array.from({ length: t.perGroup }).map((__: unknown, di: number) => (
-                        <span key={di} className={`inline-block h-5 w-5 rounded-full ${isMeasurement ? "bg-amber-700" : isStatistics ? "bg-[#f06b64]" : "bg-teal-600"}`} />
-                      ))}
-                    </div>
-                  ))}
-                </div>
-              </div>
-              <div className="grid gap-3">
-                {t.options.map((opt: string, idx: number) => (
-                  <button key={`${opt}-${idx}`} onClick={() => opt === t.answer ? markCorrect() : markWrong(opt)} className={[
-                    "w-full text-left px-5 py-4 rounded-lg border transition text-xl font-bold",
-                    awaitingWrongNext && opt === currentWrongFeedback?.studentAnswer
-                      ? "border-red-400 bg-red-50 text-red-800"
-                      : awaitingWrongNext && opt === t.answer
-                        ? "border-emerald-400 bg-emerald-50 text-emerald-800"
-                        : isMeasurement
-                          ? "border-amber-900/20 bg-[#fffaf0] hover:bg-[#fff4dd]"
-                          : isStatistics
-                            ? "border-[#b9caaa] bg-[#fffaf0] hover:bg-[#f4ead4]"
-                          : "border-border bg-card hover:bg-muted",
-                  ].join(" ")}>
-                    {opt}
-                  </button>
-                ))}
-              </div>
-            </div>
-          );
+          return <TouchGroupsChoice key={taskNonce} groups={t.groups} perGroup={t.perGroup} options={t.options} onChoose={(opt) => (opt === t.answer ? markCorrect() : markWrong(opt))} />;
         })()}
 
         {task.kind === "count" && (
