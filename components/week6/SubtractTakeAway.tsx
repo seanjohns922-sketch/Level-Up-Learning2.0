@@ -1,86 +1,15 @@
 "use client";
 
-import { useState } from "react";
+import { TakeAwayCard } from "@/components/level1/hands-on/ActOutCards";
 
-export default function SubtractTakeAway({
-  total,
-  remove,
-  mode,
-  onCorrect,
-  onWrong,
-}: {
+/** "12 - 5", "Take away 5" or "Start with 12. Take away 5.": acted out by moving counters off the mat. */
+export default function SubtractTakeAway({ total, remove, mode, onCorrect, onWrong }: {
   total: number;
   remove: number;
   mode: "equation" | "takeAway" | "startWith";
   onCorrect?: () => void;
-  onWrong?: () => void;
+  onWrong?: (studentAnswer?: string) => void;
 }) {
-  const [removed, setRemoved] = useState<boolean[]>(
-    () => Array.from({ length: total }, () => false)
-  );
-
-  const removedCount = removed.filter(Boolean).length;
-  const remaining = total - removedCount;
-
-  function toggle(i: number) {
-    setRemoved((prev) => {
-      const next = [...prev];
-      next[i] = !next[i];
-      return next;
-    });
-  }
-
-  function check() {
-    if (removedCount === remove) onCorrect?.();
-    else onWrong?.();
-  }
-
-  const prompt =
-    mode === "takeAway"
-      ? `Take away ${remove}`
-      : mode === "startWith"
-      ? `Start with ${total}. Take away ${remove}.`
-      : "";
-  const cols = total <= 10 ? 5 : total <= 15 ? 6 : 7;
-
-  return (
-    <div className="rounded-lg border border-slate-200 bg-white p-5">
-      <div className="text-4xl font-black text-slate-900 text-center mb-2">
-        {total} - {remove}
-      </div>
-      {prompt ? (
-        <div className="text-sm font-bold text-slate-600 mb-2">{prompt}</div>
-      ) : null}
-      <div
-        className="grid gap-2 justify-center"
-        style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 36px))` }}
-      >
-        {removed.map((isRemoved, i) => (
-          <button
-            key={i}
-            onClick={() => toggle(i)}
-            className={[
-              "h-9 w-9 rounded-full border-2 transition",
-              isRemoved
-                ? "border-slate-300 bg-slate-100 opacity-40"
-                : "border-teal-600 bg-teal-100",
-            ].join(" ")}
-            type="button"
-          />
-        ))}
-      </div>
-      <div className="mt-4 flex items-center justify-between">
-        <div className="text-sm font-bold text-slate-700">
-          Remaining: <span className="text-slate-900">{remaining}</span>
-        </div>
-        <button
-          onClick={check}
-          className="px-5 py-3 rounded-xl bg-teal-600 text-white font-extrabold hover:bg-teal-700 transition"
-          type="button"
-        >
-          Check
-        </button>
-      </div>
-    </div>
-  );
+  const prompt = mode === "takeAway" ? `${total} - ${remove}: take away ${remove}.` : mode === "startWith" ? `${total} - ${remove}: start with ${total}, take away ${remove}.` : `${total} - ${remove}`;
+  return <TakeAwayCard prompt={prompt} total={total} remove={remove} onCorrect={onCorrect} onWrong={onWrong} />;
 }
