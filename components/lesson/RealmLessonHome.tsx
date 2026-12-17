@@ -81,7 +81,7 @@ const MEASURELANDS_BACKGROUNDS: Record<number, string> = {
 
 export const REALM_LESSON_THEMES = {
   space: {
-    realmName:"Starpath",experienceLabel:"Starpath Mission",startLabel:"Begin Mission",videoLabel:"Mission Transmission",rewardLabel:"Mission Rewards",completionLabel:"Mission Complete",legendLabel:"RELIQ card",intro:"Follow the crystal trail and discover spatial connections.",pageBg:"#100b26",shellBg:"#15102e",panelBg:"#201638",panelBorder:getRealmTheme("space").borderRing,accent:getRealmTheme("space").accentText,accentSoft:getRealmTheme("space").accentTextSoft,secondary:"#c4b5fd",heroOverlay:"linear-gradient(90deg,#100b26ee,#20163899,#20163833)",backdropOverlay:"linear-gradient(180deg,#100b2677,#100b26ee)",videoBg:getRealmTheme("space").cardSurface,buttonBg:getRealmTheme("space").ctaGradientCss,buttonShadow:getRealmTheme("space").ctaShadow,gridColor:getRealmTheme("space").borderRing,ThemeIcon:Star,
+    realmName:"Starpath",experienceLabel:"Starpath Mission",startLabel:"Begin Mission",videoLabel:"Mission Transmission",rewardLabel:"Mission Rewards",completionLabel:"Mission Complete",legendLabel:"RELIQ card",intro:"Follow the crystal trail and discover spatial connections.",pageBg:"#100b26",shellBg:"#15102e",panelBg:"#201638",panelBorder:getRealmTheme("space").borderRing,accent:getRealmTheme("space").accentText,accentSoft:getRealmTheme("space").accentTextSoft,secondary:"#c4b5fd",heroOverlay:"linear-gradient(90deg,#100b26ee,#20163899,#20163833)",backdropOverlay:"linear-gradient(180deg,#100b2677,#100b26ee)",buttonBg:getRealmTheme("space").ctaGradientCss,buttonShadow:getRealmTheme("space").ctaShadow,gridColor:getRealmTheme("space").borderRing,ThemeIcon:Star,
   },
   number: {
     realmName: "Number Nexus",
@@ -104,7 +104,6 @@ export const REALM_LESSON_THEMES = {
       "linear-gradient(90deg, rgba(2,23,22,0.98) 0%, rgba(3,35,36,0.86) 48%, rgba(3,35,36,0.28) 100%)",
     backdropOverlay:
       "linear-gradient(180deg, rgba(2,18,22,0.62), rgba(2,18,22,0.9))",
-    videoBg: "linear-gradient(135deg, #021716 0%, #064e47 58%, #0f766e 100%)",
     buttonBg: "linear-gradient(90deg, #0f766e, #0d9488, #22c55e)",
     buttonShadow: "0 16px 40px rgba(20,184,166,0.26)",
     gridColor: "rgba(94,234,212,0.42)",
@@ -131,7 +130,6 @@ export const REALM_LESSON_THEMES = {
       "linear-gradient(90deg, rgba(16,11,6,0.98) 0%, rgba(28,18,11,0.88) 48%, rgba(28,18,11,0.3) 100%)",
     backdropOverlay:
       "linear-gradient(180deg, rgba(16,11,6,0.66), rgba(10,7,4,0.94))",
-    videoBg: "linear-gradient(135deg, #120c07 0%, #221610 55%, #46320f 120%)",
     buttonBg: "linear-gradient(90deg, #3a2413, #8b6520, #d6a64a)",
     buttonShadow: "0 16px 40px rgba(214,166,74,0.28)",
     gridColor: "rgba(214,166,74,0.30)",
@@ -158,7 +156,6 @@ export const REALM_LESSON_THEMES = {
       "linear-gradient(90deg, rgba(18,49,42,0.97) 0%, rgba(35,67,55,0.82) 48%, rgba(35,67,55,0.22) 100%)",
     backdropOverlay:
       "linear-gradient(180deg, rgba(18,49,42,0.38), rgba(20,35,29,0.78))",
-    videoBg: "linear-gradient(135deg, #163a32 0%, #345b45 52%, #7b3c43 100%)",
     buttonBg: "linear-gradient(90deg, #a83e4b, #e85d63 58%, #f2bc45)",
     buttonShadow: "0 16px 40px rgba(232,93,99,0.28)",
     gridColor: "rgba(240,107,100,0.28)",
@@ -185,7 +182,6 @@ export const REALM_LESSON_THEMES = {
       "linear-gradient(90deg, rgba(8,17,23,0.98) 0%, rgba(18,39,42,0.86) 50%, rgba(18,39,42,0.2) 100%)",
     backdropOverlay:
       "linear-gradient(180deg, rgba(8,14,22,0.46), rgba(8,14,22,0.88))",
-    videoBg: "linear-gradient(135deg, #101923 0%, #183d39 54%, #4b3970 100%)",
     buttonBg: "linear-gradient(90deg, #14785f, #28b98b 58%, #7659c4)",
     buttonShadow: "0 16px 40px rgba(57,217,160,0.24)",
     gridColor: "rgba(57,217,160,0.24)",
@@ -212,7 +208,6 @@ export const REALM_LESSON_THEMES = {
       "linear-gradient(90deg, rgba(24,14,30,0.98) 0%, rgba(64,35,48,0.84) 50%, rgba(64,35,48,0.22) 100%)",
     backdropOverlay:
       "linear-gradient(180deg, rgba(24,14,30,0.46), rgba(23,17,27,0.9))",
-    videoBg: "linear-gradient(135deg, #17111b 0%, #4a2638 52%, #9a3412 100%)",
     buttonBg: "linear-gradient(90deg, #be3455, #fb7185 58%, #fbbf24)",
     buttonShadow: "0 16px 40px rgba(251,113,133,0.24)",
     gridColor: "rgba(251,191,36,0.22)",
@@ -554,40 +549,31 @@ export function RealmLessonHome({
       <div className="space-y-5">
         {conceptIntro ? <LessonConceptIntro realm={realm} conceptIntro={conceptIntro} /> : null}
 
-        <div className="grid gap-5 lg:grid-cols-[1.05fr_1fr]">
-          <section className="rounded-[28px] border-2 p-4 shadow-[0_24px_60px_rgba(0,0,0,0.42)]" style={{ background: theme.panelBg, borderColor: theme.panelBorder }}>
+        {/* A lesson without a video shows no video panel: its learning card takes the full width. */}
+        <div className={embeddedVideoSrc ? "grid gap-5 lg:grid-cols-[1.05fr_1fr]" : undefined}>
+          {embeddedVideoSrc ? <section className="rounded-[28px] border-2 p-4 shadow-[0_24px_60px_rgba(0,0,0,0.42)]" style={{ background: theme.panelBg, borderColor: theme.panelBorder }}>
             <div className="mb-3 flex items-center gap-2 px-1">
               <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl text-slate-950" style={{ background: theme.accent }}>
                 <Video className="h-5 w-5" />
               </span>
               <span className="font-[family-name:var(--font-display)] text-sm font-black uppercase tracking-[0.1em]" style={{ color: theme.accentSoft }}>{theme.videoLabel}</span>
               <span className="ml-auto rounded-full bg-black/30 px-3 py-1 text-sm font-bold" style={{ color: theme.accentSoft }}>
-                {embeddedVideoSrc ? "Ready" : "Video coming soon"}
+                Ready
               </span>
             </div>
-            {embeddedVideoSrc ? (
-              <div className="relative aspect-video overflow-hidden rounded-[20px] bg-black">
-                <iframe
-                  src={embeddedVideoSrc}
-                  width="100%"
-                  height="100%"
-                  frameBorder="0"
-                  allow="autoplay; fullscreen; picture-in-picture"
-                  allowFullScreen
-                  className="absolute inset-0 h-full w-full"
-                  title={`${lessonTitle} video`}
-                />
-              </div>
-            ) : (
-              <div className="relative flex aspect-video flex-col items-center justify-center overflow-hidden rounded-[20px]" style={{ background: theme.videoBg }}>
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={artworkSrc} alt="" className="absolute inset-0 h-full w-full object-cover opacity-35" />
-                <span className="relative inline-flex h-20 w-20 items-center justify-center rounded-full border-2 border-white/60 bg-white/15 backdrop-blur-sm">
-                  <Play className="ml-1 h-8 w-8 fill-current text-white" />
-                </span>
-              </div>
-            )}
-          </section>
+            <div className="relative aspect-video overflow-hidden rounded-[20px] bg-black">
+              <iframe
+                src={embeddedVideoSrc}
+                width="100%"
+                height="100%"
+                frameBorder="0"
+                allow="autoplay; fullscreen; picture-in-picture"
+                allowFullScreen
+                className="absolute inset-0 h-full w-full"
+                title={`${lessonTitle} video`}
+              />
+            </div>
+          </section> : null}
 
           <section className="rounded-[28px] border p-6 shadow-[inset_0_1px_0_rgba(255,255,255,0.1),0_24px_60px_rgba(0,0,0,0.4)]" style={{ background: theme.panelBg, borderColor: theme.panelBorder }}>
             <div className="flex items-start justify-between gap-3">
