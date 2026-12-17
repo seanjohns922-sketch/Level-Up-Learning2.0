@@ -3,8 +3,7 @@
 import { useState } from "react";
 import DragPiece from "@/components/drag/DragPiece";
 import { OneCube, TenRod } from "@/components/placevalue/MabPieces";
-import { tensAndOnes } from "@/data/activities/year1/number-words";
-import { move, valueOf, type Blocks, type SplitState, type SplitZone } from "@/lib/split-blocks";
+import { blocksLabel, move, valueOf, type Blocks, type SplitState, type SplitZone } from "@/lib/split-blocks";
 
 const ZONES: Array<{ zone: SplitZone; title: string; box: string; badge: string; label: string }> = [
   { zone: "part1", title: "Part 1", box: "border-[#5eead4] bg-[#f0fdfa]", badge: "bg-[#0f766e]", label: "text-[#0f766e]" },
@@ -71,7 +70,7 @@ export default function SplitBlocksBoard({ target, state, onChange }: { target: 
                 {blocks.ones ? <div className={`grid gap-1 ${blocks.ones > 10 ? "grid-cols-[repeat(5,26px)]" : "grid-cols-[repeat(3,26px)]"}`}>{pieces(zone, "ones")}</div> : null}
               </div>
               <div className={`text-center text-[15px] font-bold ${label}`}>
-                {value ? tensAndOnes(blocks.tens, blocks.ones) : zone === "whole" ? "All moved!" : "Drop blocks here"}
+                {value ? blocksLabel(blocks) : zone === "whole" ? "All moved!" : "Drop blocks here"}
               </div>
             </div>
           );
