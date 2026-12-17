@@ -53,10 +53,10 @@ export default function MabTrade({ prompt, tens, ones, onCorrect, onWrong }: {
         </div>
         <div className="flex flex-col items-center justify-center gap-3 rounded-xl border-2 border-[#fcd9a0] bg-[#fff7e6] p-4 text-center md:w-[250px]">
           {traded ? (
-            <div className="text-lg font-extrabold text-[#92400e]">Traded! 10 ones became 1 ten.</div>
+            <div className="text-[18px] font-extrabold text-[#92400e]">Traded! 10 ones became 1 ten.</div>
           ) : (
             <>
-              <div className="text-lg font-extrabold text-[#92400e]">10 ones selected</div>
+              <div className="text-[18px] font-extrabold text-[#92400e]">10 ones selected</div>
               <button type="button" onClick={() => setTraded(true)} className="min-h-[60px] rounded-xl bg-[#f59e0b] px-6 text-[22px] font-extrabold text-white">Trade for a ten</button>
               <div className="text-[15px] font-bold text-[#92400e]">Or drag the 10 ones onto the Tens side</div>
             </>

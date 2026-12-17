@@ -120,7 +120,7 @@ export default function DivisionDragTask({ questionData, onCorrect, onWrong }: {
                     </button>
                   ))}
                 </div>
-                <div className="text-lg font-extrabold">{FRIENDS[plate]}</div>
+                <div className="text-[18px] font-extrabold">{FRIENDS[plate]}</div>
               </div>
             ))}
           </div>

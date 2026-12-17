@@ -30,7 +30,7 @@ export function DragHintBar({ children, actions }: { children: ReactNode; action
 }
 
 export function DragSecondaryButton({ onClick, children, disabled = false }: { onClick: () => void; children: ReactNode; disabled?: boolean }) {
-  return <button type="button" onClick={onClick} disabled={disabled} className="min-h-[52px] rounded-xl border-2 border-[#cdebe4] bg-white px-5 text-lg font-extrabold text-[#0f2f2a] disabled:opacity-40">{children}</button>;
+  return <button type="button" onClick={onClick} disabled={disabled} className="min-h-[52px] rounded-xl border-2 border-[#cdebe4] bg-white px-5 text-[18px] font-extrabold text-[#0f2f2a] disabled:opacity-40">{children}</button>;
 }
 
 export function DragCheckButton({ onClick, disabled = false }: { onClick: () => void; disabled?: boolean }) {

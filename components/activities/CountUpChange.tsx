@@ -53,7 +53,7 @@ export default function CountUpChange({ prompt, answer, countUp, onCorrect, onWr
     <DragTaskCard badge="Count up" prompt={prompt}>
       <div data-drop-target="track" className="flex flex-wrap items-center justify-center gap-3 rounded-xl border border-[#cdebe4] bg-[#fbfefd] p-4">
         <div className="flex flex-col items-center gap-1.5">
-          <div className="rounded-xl border-[2.5px] border-[#f59e0b] bg-[#fff7e6] px-5 py-4 text-2xl font-extrabold capitalize text-[#92400e]">{item}</div>
+          <div className="rounded-xl border-[2.5px] border-[#f59e0b] bg-[#fff7e6] px-5 py-4 text-[24px] font-extrabold capitalize text-[#92400e]">{item}</div>
           <div className="rounded-[10px] bg-[#f59e0b] px-3.5 py-1 text-[22px] font-extrabold text-white">${cost}</div>
         </div>
         {coins.map((value, index) => {

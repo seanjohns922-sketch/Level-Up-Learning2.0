@@ -89,7 +89,7 @@ export default function MabBuild({
 
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-[#f0fbf8] px-4 py-3">
         <div aria-live="polite">
-          <div className="text-2xl font-extrabold">{tensAndOnes(mat.tens, mat.ones)} make <span className="text-[#0f766e]">{total}</span></div>
+          <div className="text-[24px] font-extrabold">{tensAndOnes(mat.tens, mat.ones)} make <span className="text-[#0f766e]">{total}</span></div>
           {note ? <div className="text-base font-bold text-[#b45309]">{note}</div> : null}
         </div>
         <DragCheckButton onClick={check} disabled={total === 0} />

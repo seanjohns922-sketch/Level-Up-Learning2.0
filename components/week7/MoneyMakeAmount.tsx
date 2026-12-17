@@ -76,7 +76,7 @@ export default function MoneyMakeAmount({
             {tray.map((coin) => (
               <DragPiece key={coin.value} label={`${coin.label} ${coin.type}. Tap to put it in the purse`} onPlace={() => add(coin.value)} accepts={(id) => id === "purse"} className="flex min-w-[110px] flex-col items-center gap-1 rounded-xl border-2 border-[#cdebe4] bg-white px-4 py-3">
                 <MoneyPicture piece={coin} />
-                <span className="text-lg font-extrabold">{coin.label}</span>
+                <span className="text-[18px] font-extrabold">{coin.label}</span>
               </DragPiece>
             ))}
           </div>
@@ -94,7 +94,7 @@ export default function MoneyMakeAmount({
               );
             })}
           </div>
-          {!hideTotal ? <div className="rounded-xl bg-[#0d2b27] px-5 py-2 text-2xl font-extrabold text-white">Total: ${total}</div> : null}
+          {!hideTotal ? <div className="rounded-xl bg-[#0d2b27] px-5 py-2 text-[24px] font-extrabold text-white">Total: ${total}</div> : null}
         </div>
       </div>
 
