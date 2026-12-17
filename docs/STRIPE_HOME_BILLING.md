@@ -1,7 +1,11 @@
 # RELIQ at Home: Stripe billing and school hours
 
-Branch: `overnight/stripe-home-2026-12-06`. Built in **Stripe test mode only**. Nothing is live
-until the migrations below are pasted and the environment variables are set.
+Branch: `home/stripe-billing-2026-12-17` (rebuilt on main from `overnight/stripe-home-2026-12-06`).
+Built in **Stripe test mode only**. Nothing is live until the migrations below are pasted and the
+environment variables are set.
+
+Seller: **BrightUp Education Pty Ltd (ABN 50 705 061 623)**, trading as RELIQ. The live Stripe account,
+receipts and invoices must be in the company's name.
 
 ## What it does
 
@@ -41,6 +45,13 @@ until the migrations below are pasted and the environment variables are set.
   trial**. Once a plan exists it shows the status, plan, renewal date, **Manage billing** (Stripe
   Customer Portal), Upgrade to Family, and Move to 1 Child at renewal. The card stays hidden until the
   Stripe and service-role keys are set.
+- **Linking a child** (Explorer Code + 4-digit password) covers them under the family's plan if it
+  has room; it no longer switches on free access. The same goes for **Move a class to home** in
+  Admin: a moved child gets Home access only from a linked family's plan.
+- **Deleting a parent account** (Your account → Delete) goes through `/api/parent/delete-account`,
+  which cancels every live Stripe subscription the parent has, straight away, before deleting.
+  The database refuses to delete a family whose plan is still running, and a late webhook for a
+  deleted parent is ignored.
 - **School hours** (behind a flag, **OFF**): see the last section.
 
 ## 1. Environment variables (Vercel → Settings → Environment Variables, mark each **Sensitive**)
@@ -59,6 +70,11 @@ Schedules, Customer Portal and Invoices, and read access to Prices and Charges.
 Never put any of these in `NEXT_PUBLIC_*` variables.
 
 ## 2. Stripe sandbox setup
+
+0. **Business details** (Settings → Business): legal entity BrightUp Education Pty Ltd, ABN
+   50 705 061 623; public business name and statement descriptor `RELIQ`. Only verify the **live**
+   account once the company bank account is ready. Tax: handle manually; add a 10% GST-inclusive
+   rate only after the accountant confirms GST registration and its start date.
 
 1. **Webhook endpoint**: Developers → Webhooks → Add endpoint
    - URL: `https://<app domain>/api/billing/webhook` (the app's own domain, the one parents use)
@@ -86,8 +102,8 @@ Never put any of these in `NEXT_PUBLIC_*` variables.
 
 ## 3. Migrations (paste into the Supabase SQL Editor, in this order)
 
-1. `supabase/migrations/20261206100000_home_billing.sql`
-2. `supabase/migrations/20261206110000_school_hours_home_access.sql`
+1. `supabase/migrations/20261217120000_home_billing.sql`
+2. `supabase/migrations/20261217130000_school_hours_home_access.sql`
 
 **When to run them:** run #1 only when you're ready to charge. From that moment, new home children
 and "Switch on Home access" need a paid plan or trial. Existing free home access is left exactly as
@@ -106,8 +122,12 @@ Both run in a transaction and are safe to run twice.
     `parent_choose_home_access_child`.
   - New internal helpers: `home_plan_child_limit`, `home_access_account_grants`,
     `home_access_covered_students`, `home_access_recompute_student`, `home_access_sync_account`.
-  - Replaced: `create_home_student_for_parent` (no free access; child limit) and
-    `activate_free_home_access` (same name, now plan-backed or refuses with hint `home_plan_required`).
+  - Replaced: `create_home_student_for_parent` (no free access; child limit),
+    `activate_free_home_access` (same name, now plan-backed or refuses with hint `home_plan_required`),
+    `confirm_parent_child_link` and `platform_owner_move_class_to_home` (Home access from the family's
+    plan), and `delete_my_parent_account` (refuses with hint `home_plan_active` while a plan runs;
+    removes the plan record).
+  - Dropped: `grant_free_home_access` (free access on link or class move, from `20261217100000`).
 - **Grants/RLS:**
   - Both tables have RLS on, no policies and no client privileges.
   - The `billing_*` functions are EXECUTE for `service_role` only.
@@ -117,8 +137,9 @@ Both run in a transaction and are safe to run twice.
 - **Rollback:** the SQL is in the migration header. In short:
   1. Re-run the old `create_home_student_for_parent` (from `20261201130000`).
   2. Re-run the old `activate_free_home_access` (from `20260812100000`).
-  3. Drop the new functions.
-  4. Optionally drop the column and the two tables (this loses billing history).
+  3. Re-run `delete_my_parent_account` (from `20261216140000`) and all of `20261217100000`.
+  4. Drop the new functions.
+  5. Optionally drop the column and the two tables (this loses billing history).
 
 ### #2 impact
 - **Schema:** new tables `platform_feature_flags` (one row, `school_hours_home_access = false`) and

@@ -54,7 +54,7 @@
 --   Optionally: drop table public.school_term_dates; drop table public.platform_feature_flags;
 --   alter table public.schools drop column time_zone;
 --
--- Run after 20261206100000_home_billing.sql.
+-- Run after 20261217120000_home_billing.sql.
 
 begin;
 

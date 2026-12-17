@@ -8,6 +8,8 @@ export interface StripeGateway {
   cancelSubscriptionNow(id: string): Promise<void>;
   retrieveCharge(id: string): Promise<Stripe.Charge>;
   listSubscriptions(): AsyncIterable<Stripe.Subscription>;
+  /** Every subscription one customer has, in any state. */
+  listCustomerSubscriptions(customerId: string): AsyncIterable<Stripe.Subscription>;
 }
 
 export function stripeGateway(stripe: Stripe): StripeGateway {
@@ -20,5 +22,6 @@ export function stripeGateway(stripe: Stripe): StripeGateway {
     },
     retrieveCharge: (id) => stripe.charges.retrieve(id),
     listSubscriptions: () => stripe.subscriptions.list({ status: "all", limit: 100 }),
+    listCustomerSubscriptions: (customerId) => stripe.subscriptions.list({ customer: customerId, status: "all", limit: 100 }),
   };
 }

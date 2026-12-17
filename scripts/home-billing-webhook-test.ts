@@ -5,7 +5,8 @@ import Stripe from "stripe";
 import { HOME_PLAN_PRICES, formatAud, lookupKeyFor, planForLookupKey, planPriceLabel } from "@/lib/billing/plans";
 import { billingStatusLine, parseParentHomeBilling } from "@/lib/billing/parent-billing";
 import { stripeKeyAllowed } from "@/lib/billing/stripe-client";
-import type { BillingStore, EventClaim, AppliedSubscription } from "@/lib/billing/store";
+import { endHomeBillingForDeletion } from "@/lib/billing/account-deletion";
+import type { BillingStore, EventClaim, AppliedSubscription, HomeBillingAccount } from "@/lib/billing/store";
 import type { StripeGateway } from "@/lib/billing/stripe-gateway";
 import { HANDLED_STRIPE_EVENTS, processStripeWebhook, reconcileStripeSubscriptions } from "@/lib/billing/stripe-webhook";
 import { stateFromStripeSubscription } from "@/lib/billing/subscription-state";
@@ -72,8 +73,10 @@ class MemoryStore implements BillingStore {
     this.revoked.push({ customerId, reason });
     return this.customers.has(customerId) ? "sub_1" : null;
   }
-  async getAccount(): Promise<never> {
-    throw new Error("not used");
+  account: HomeBillingAccount | null = null;
+  async getAccount(): Promise<HomeBillingAccount> {
+    if (!this.account) throw new Error("not used");
+    return this.account;
   }
   async setCustomer() {}
 }
@@ -91,6 +94,8 @@ class FakeStripe implements StripeGateway {
   }
   async cancelSubscriptionNow(id: string) {
     this.cancelled.push(id);
+    const found = this.subscriptions.get(id);
+    if (found) this.subscriptions.set(id, { ...found, status: "canceled", ended_at: NOW } as Stripe.Subscription);
   }
   async retrieveCharge(id: string) {
     const found = this.charges.get(id);
@@ -99,6 +104,9 @@ class FakeStripe implements StripeGateway {
   }
   async *listSubscriptions() {
     yield* this.subscriptions.values();
+  }
+  async *listCustomerSubscriptions(customerId: string) {
+    for (const found of this.subscriptions.values()) if (found.customer === customerId) yield found;
   }
 }
 
@@ -286,6 +294,22 @@ await check("nightly reconciliation re-applies every plan and flags double subsc
   assert.deepEqual(totals, { checked: 4, applied: 3, ignored: 1, failed: 0, duplicateCustomers: ["cus_1"] });
   assert.equal(stripe.retrieved.length, 0, "reconciliation uses the listed objects without re-reading");
   assert.equal(store.applied.length, 3);
+});
+
+await check("account deletion: every live plan the parent pays for is cancelled now and recorded as ended", async () => {
+  const { store, stripe, deps } = setup();
+  stripe.subscriptions.set("sub_1", subscription());
+  stripe.subscriptions.set("sub_old", subscription({ id: "sub_old", status: "canceled" }));
+  stripe.subscriptions.set("sub_other", subscription({ id: "sub_other", customer: "cus_2" }));
+  store.account = { accountId: "a1", provider: "stripe", customerId: "cus_1", subscriptionId: "sub_1", status: "active", plan: "child", hasAccess: true, trialUsed: true, linkedChildren: 1 };
+  assert.deepEqual(await endHomeBillingForDeletion(PARENT, deps), ["sub_1"]);
+  assert.deepEqual(stripe.cancelled, ["sub_1"], "only this customer's live plan; never someone else's");
+  assert.equal(store.applied.at(-1)?.status, "ended");
+  assert.equal(store.applied.at(-1)?.parentUserId, PARENT);
+
+  const none = setup();
+  none.store.account = { accountId: "a2", provider: null, customerId: null, subscriptionId: null, status: "none", plan: null, hasAccess: false, trialUsed: false, linkedChildren: 0 };
+  assert.deepEqual(await endHomeBillingForDeletion(PARENT, none.deps), [], "no plan: nothing to cancel");
 });
 
 await check("parent billing summary: parsed defensively and described in one line", () => {

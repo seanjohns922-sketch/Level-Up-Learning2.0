@@ -30,11 +30,17 @@ export async function parentRpc<T>(accessToken: string, name: string, args: Reco
   return (body ? JSON.parse(body) : null) as T;
 }
 
-export async function requireParent(request: Request): Promise<ParentSession> {
+/** The signed-in adult behind a request's Bearer token. */
+export async function requireAdult(request: Request): Promise<{ user: AuthUser; accessToken: string }> {
   const authorization = request.headers.get("authorization") ?? "";
   const accessToken = authorization.startsWith("Bearer ") ? authorization.slice("Bearer ".length).trim() : "";
   const user = await verifyAdultAccessToken(accessToken);
   if (!user) throw new BillingError(401, "Please sign in again.");
+  return { user, accessToken };
+}
+
+export async function requireParent(request: Request): Promise<ParentSession> {
+  const { user, accessToken } = await requireAdult(request);
   const billing = parseParentHomeBilling(await parentRpc(accessToken, "get_my_home_billing"));
   return { user, accessToken, billing };
 }

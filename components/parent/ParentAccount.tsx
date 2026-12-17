@@ -67,6 +67,7 @@ export default function ParentAccount() {
               <li>Your parent sign-in is removed.</li>
               <li>Children you added at home are deleted, with their progress, gems and worlds.</li>
               <li>Children linked from a school, or shared with another parent, are only unlinked. They keep their account.</li>
+              <li>Your RELIQ at Home plan is cancelled straight away, so you&apos;re not charged again.</li>
               <li>Paying through Apple? Cancel the subscription in your Apple ID settings, as deleting your account doesn&apos;t stop Apple billing.</li>
             </ul>
             <button type="button" onClick={() => setConfirming(true)} className="min-h-12 rounded-lg border-2 border-red-700 bg-white px-5 font-bold text-red-700 hover:bg-red-50">Delete my account</button>
@@ -150,10 +151,16 @@ function DeleteAccountDialog({ open, email, deleted, unlinked, onClose }: { open
   async function confirm() {
     setDeleting(true);
     setError(null);
-    const { error: deleteError } = await supabase.rpc("delete_my_parent_account", { p_confirmation: word.trim().toUpperCase() });
-    if (deleteError) {
+    // The server cancels any RELIQ at Home plan first, then deletes.
+    const { data: session } = await supabase.auth.getSession();
+    const response = await fetch("/api/parent/delete-account", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${session.session?.access_token ?? ""}` },
+      body: JSON.stringify({ confirmation: word.trim().toUpperCase() }),
+    }).catch(() => null);
+    if (!response?.ok) {
       setDeleting(false);
-      setError(deleteError.message.includes("Staff") ? "This account is used at a school, so your school removes it." : `Your account couldn't be deleted. Please try again, or email ${SUPPORT_EMAIL}.`);
+      setError(response?.status === 403 ? "This account is used at a school, so your school removes it." : `Your account couldn't be deleted. Please try again, or email ${SUPPORT_EMAIL}.`);
       return;
     }
     // The sign-in no longer exists: clear it from this device too.

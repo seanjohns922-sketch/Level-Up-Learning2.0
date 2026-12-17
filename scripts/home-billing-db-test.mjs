@@ -1,6 +1,6 @@
 // Disposable PostgreSQL only: no production connection, credentials or students.
-// Checks 20261206100000_home_billing.sql (family plans, webhooks' database side,
-// child limits, legacy grants) and 20261206110000_school_hours_home_access.sql
+// Checks 20261217120000_home_billing.sql (family plans, webhooks' database side,
+// child limits, legacy grants) and 20261217130000_school_hours_home_access.sql
 // (school hours by the school's time zone, weekends, holidays, the 4pm lesson grace,
 // home access, the flag, sign-in and in-session enforcement, permissions).
 import assert from 'node:assert/strict';
@@ -26,6 +26,13 @@ function liveFunction(file, name) {
   return source.slice(start, end + 4);
 }
 
+// A Saturday night after today: home plans start when they're applied (now), so a fixed
+// past date can't show what a plan opens.
+const SATURDAY_NIGHT = (() => {
+  const day = new Date(Date.now() + 2 * 86_400_000);
+  day.setUTCDate(day.getUTCDate() + ((6 - day.getUTCDay() + 7) % 7));
+  return `${day.toISOString().slice(0, 10)} 22:00`;
+})();
 const [P1, P2, P3, P4, P5] = [1, 2, 3, 4, 5].map(id);
 const SCHOOL_MEL = id(50); const SCHOOL_PER = id(51); const SCHOOL_HOLS = id(52);
 const CLASS_MEL = id(60); const CLASS_PER = id(61); const CLASS_HOLS = id(62);
@@ -303,11 +310,11 @@ SELECT ok(allowed_at('${HOLS_KID}', '2026-12-15 10:00') AND NOT allowed_at('${HO
 SELECT ok(allowed_at('${SCHOOL_KID}', '2026-12-21 10:00'), 'no term dates: every weekday counts');
 -- Home access opens everything; a child with no school isn't affected.
 SELECT apply_sub('${P5}', 'sub_p5', 'family', 'active');
-SELECT ok(window_at('${SCHOOL_KID}', '2026-12-12 22:00')->>'reason' = 'home_access', 'home plan opens evenings and weekends');
-SELECT ok(window_at('${LONER}', '2026-12-12 22:00')->>'reason' = 'no_school', 'no school, no school hours');
+SELECT ok(window_at('${SCHOOL_KID}', '${SATURDAY_NIGHT}')->>'reason' = 'home_access', 'home plan opens evenings and weekends');
+SELECT ok(window_at('${LONER}', '${SATURDAY_NIGHT}')->>'reason' = 'no_school', 'no school, no school hours');
 INSERT INTO student_access_sessions(student_id, token_hash, expires_at) VALUES ('${SCHOOL_KID}', 'mia-hash', now() + interval '30 days');
 SELECT apply_sub('${P5}', 'sub_p5', 'family', 'ended', interval '0 days');
-SELECT ok(NOT allowed_at('${SCHOOL_KID}', '2026-12-12 22:00'), 'plan ended: weekend closed again');
+SELECT ok(NOT allowed_at('${SCHOOL_KID}', '${SATURDAY_NIGHT}'), 'plan ended: weekend closed again');
 SELECT ok(EXISTS (SELECT 1 FROM student_access_sessions WHERE student_id = '${SCHOOL_KID}' AND revoked_at IS NULL), 'a school child is not signed out when home access ends');
 
 -- In a session: today is a holiday for this school, so reads and writes stop.
@@ -366,11 +373,11 @@ try {
   docker(psql, `SET search_path = public, extensions;\n${liveFunctions}`);
   docker(psql, migration('20261126110000_student_login_attempt_limits'));
   // Running each twice must be safe.
-  docker(psql, migration('20261206100000_home_billing'));
-  docker(psql, migration('20261206100000_home_billing'));
+  docker(psql, migration('20261217120000_home_billing'));
+  docker(psql, migration('20261217120000_home_billing'));
   docker(psql, billingTests);
-  docker(psql, migration('20261206110000_school_hours_home_access'));
-  docker(psql, migration('20261206110000_school_hours_home_access'));
+  docker(psql, migration('20261217130000_school_hours_home_access'));
+  docker(psql, migration('20261217130000_school_hours_home_access'));
   docker(psql, schoolHoursTests);
   console.log('PASS Home billing: no free access, trial once, child limits (1, 5), upgrade keeps the trial, renew, failed payment, cancel, end, resubscribe, superseded and revoked subscriptions, downgrade choice, legacy grants, shared children, event idempotency, permissions.');
   console.log('PASS School hours: off by default, 8am-4pm in each school\'s time zone, weekends, term holidays, 4pm lesson grace, home access, in-session reads/writes, sign-in, flag off restores, permissions.');

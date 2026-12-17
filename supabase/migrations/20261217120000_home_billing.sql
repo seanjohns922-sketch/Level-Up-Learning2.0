@@ -16,6 +16,11 @@
 --      access: it covers the child under the family's paid plan, or refuses.
 --   5. Parent RPCs: get_my_home_billing, parent_refresh_home_access,
 --      parent_choose_home_access_child (who keeps access after a downgrade).
+--   6. Linking a child (confirm_parent_child_link) and moving a class home
+--      (platform_owner_move_class_to_home) give Home access from the family's plan, not
+--      free; grant_free_home_access (20261217100000) is dropped.
+--   7. delete_my_parent_account refuses while a paid plan is still running (the server
+--      cancels it at the provider first) and removes the family's plan record.
 --
 -- What does NOT change
 --   Existing free or complimentary home rows are left exactly as they are (no row is
@@ -31,8 +36,11 @@
 --
 -- Rollback (restores the free behaviour; keeps billing history tables)
 --   Re-run the create_home_student_for_parent definition from
---   20261201130000_home_levels_before_start.sql and the activate_free_home_access
---   definition from 20260812100000_platform_admin_pa4_identity_parent_home.sql, then:
+--   20261201130000_home_levels_before_start.sql, the activate_free_home_access
+--   definition from 20260812100000_platform_admin_pa4_identity_parent_home.sql, the
+--   delete_my_parent_account definition from 20261216140000_account_deletion_user_id.sql,
+--   and every definition in 20261217100000_move_class_to_home.sql (restores
+--   grant_free_home_access, confirm_parent_child_link and the class move), then:
 --     drop function public.get_my_home_billing();
 --     drop function public.parent_refresh_home_access();
 --     drop function public.parent_choose_home_access_child(uuid);
@@ -52,7 +60,7 @@
 --   drop column home_access_account_id; drop table public.billing_provider_events;
 --   drop table public.home_access_accounts;
 --
--- Run after 20261204100000_rex_goes_home.sql.
+-- Run after 20261217100000_move_class_to_home.sql.
 
 begin;
 
@@ -455,6 +463,10 @@ begin
     raise exception 'Unknown scheduled plan';
   end if;
   if coalesce(trim(p_subscription_id), '') = '' then raise exception 'Subscription id required'; end if;
+  -- A deleted parent (account deletion cancels the plan first; late events are ignored).
+  if not exists (select 1 from auth.users where id = p_parent_user_id) then
+    return jsonb_build_object('applied', false, 'reason', 'unknown_parent');
+  end if;
 
   insert into public.home_access_accounts (parent_user_id) values (p_parent_user_id)
   on conflict (parent_user_id) do nothing;
@@ -778,6 +790,241 @@ begin
 end;
 $$;
 
+-- ---------------------------------------------------------------------------
+-- Linking, moving a class home and deleting an account, now plan-aware
+-- ---------------------------------------------------------------------------
+
+-- From 20261217100000_move_class_to_home.sql: a linked child gets Home access from
+-- the family's plan (if it has room), never free.
+create or replace function public.confirm_parent_child_link(
+  p_explorer_code text,
+  p_student_pin text,
+  p_relationship text default 'guardian'
+)
+returns jsonb language plpgsql volatile security definer set search_path=public as $$
+declare v_preview jsonb; v_student_id uuid; v_link_id uuid; v_pin text:=trim(coalesce(p_student_pin,''));
+begin
+  v_preview:=public.preview_parent_child_link(p_explorer_code);
+  v_student_id:=(v_preview->>'studentId')::uuid;
+  if v_pin!~'^[0-9]{4}$' or not exists(
+    select 1 from public.students student where student.id=v_student_id and (
+      student.pin=v_pin or exists(select 1 from public.student_access_credentials credential
+        where credential.student_id=student.id and credential.credential_type='pin'
+          and credential.credential_secret=v_pin and credential.revoked_at is null
+          and (credential.expires_at is null or credential.expires_at>now())))
+  ) then
+    insert into public.parent_link_attempts(parent_user_id,code_fingerprint,outcome)
+    values(auth.uid(),encode(extensions.digest(public.normalise_explorer_code(p_explorer_code),'sha256'),'hex'),'pin_not_matched');
+    return jsonb_build_object(
+      'linked',false,
+      'status','not_matched',
+      'message','The child details could not be verified.'
+    );
+  end if;
+  insert into public.parent_student_links(parent_user_id,student_id,relationship,status,link_method,approved_at,approved_by,ended_at,updated_at)
+  values(auth.uid(),v_student_id,coalesce(nullif(trim(p_relationship),''),'guardian'),'active','explorer_code_and_pin',now(),auth.uid(),null,now())
+  on conflict(parent_user_id,student_id) do update set relationship=excluded.relationship,status='active',link_method='explorer_code_and_pin',
+    approved_at=now(),approved_by=auth.uid(),ended_at=null,updated_at=now() returning id into v_link_id;
+  insert into public.parent_link_attempts(parent_user_id,code_fingerprint,outcome)
+  values(auth.uid(),encode(extensions.digest(public.normalise_explorer_code(p_explorer_code),'sha256'),'hex'),'linked');
+  insert into public.student_identity_audit_events(actor_user_id,action,student_id,after_state)
+  values(auth.uid(),'parent_linked',v_student_id,jsonb_build_object('linkId',v_link_id,'relationship',p_relationship,'method','explorer_code_and_pin'));
+  -- Home access comes from this family's RELIQ at Home plan, if it has room for the child.
+  perform public.home_access_recompute_student(v_student_id);
+  return v_preview||jsonb_build_object('linked',true,'linkId',v_link_id);
+end;
+$$;
+
+-- From 20261217100000_move_class_to_home.sql: moved children get Home access only
+-- from a linked family's plan.
+create or replace function public.platform_owner_move_class_to_home(p_class_id uuid, p_reason text)
+returns jsonb
+language plpgsql
+volatile
+security definer
+set search_path = public
+as $$
+declare
+  v_reason text := public.platform_owner_change_reason(p_reason);
+  v_class public.classes%rowtype;
+  v_student public.students%rowtype;
+  v_username text;
+  v_home boolean;
+  v_moved integer := 0;
+  v_home_now integer := 0;
+  v_renamed jsonb := '[]'::jsonb;
+begin
+  select * into v_class from public.classes where id = p_class_id;
+  if v_class.id is null then
+    raise exception 'Class not found';
+  end if;
+
+  for v_student in
+    select student.*
+    from public.students student
+    where student.archived_at is null
+      and exists (
+        select 1 from public.class_enrollments enrolment
+        where enrolment.student_id = student.id
+          and enrolment.class_id = p_class_id
+          and enrolment.status = 'active'
+          and enrolment.ended_at is null
+      )
+    order by student.id
+    for update
+  loop
+    -- Ending an enrolment revokes the school access it gave (sync_school_access_entitlement).
+    update public.class_enrollments
+    set status = 'ended', ended_at = now(), is_primary = false, updated_at = now()
+    where student_id = v_student.id and status = 'active' and ended_at is null;
+
+    update public.student_school_memberships
+    set status = 'ended', ended_at = greatest(now(), starts_at)
+    where student_id = v_student.id and status = 'active' and ended_at is null;
+
+    update public.student_access_entitlements
+    set status = 'revoked', ends_at = greatest(now(), starts_at), updated_by = auth.uid(), updated_at = now()
+    where student_id = v_student.id and access_source = 'school' and status = 'active';
+
+    v_username := v_student.username;
+    if v_username is null or exists (
+      select 1 from public.students other
+      where other.id <> v_student.id and lower(other.username) = lower(v_student.username)
+    ) then
+      v_username := public.generate_home_student_username(
+        coalesce(nullif(v_student.first_name, ''), split_part(v_student.display_name, ' ', 1)),
+        coalesce(v_student.last_name, '')
+      );
+      v_renamed := v_renamed || jsonb_build_object('studentId', v_student.id, 'name', v_student.display_name,
+        'from', v_student.username, 'to', v_username);
+    end if;
+
+    update public.students
+    set class_id = null, school_id = null, username = v_username
+    where id = v_student.id;
+
+    -- Home access only from a linked family's plan with room for this child.
+    perform public.home_access_recompute_student(v_student.id);
+    v_home := exists (
+      select 1 from public.student_access_entitlements entitlement
+      where entitlement.student_id = v_student.id and entitlement.access_source = 'home'
+        and entitlement.status = 'active'
+        and (entitlement.ends_at is null or entitlement.ends_at >= now())
+    );
+    if v_home then
+      v_home_now := v_home_now + 1;
+    end if;
+
+    insert into public.student_identity_audit_events (
+      actor_user_id, action, student_id, school_id, before_state, after_state, reason
+    ) values (
+      auth.uid(), 'moved_to_home', v_student.id, v_class.school_id,
+      jsonb_build_object('classId', v_class.id, 'schoolId', v_student.school_id, 'username', v_student.username),
+      jsonb_build_object('username', v_username, 'homeAccess', v_home),
+      v_reason
+    );
+    v_moved := v_moved + 1;
+  end loop;
+
+  perform public.write_platform_admin_audit('class_moved_to_home', 'class', p_class_id::text,
+    jsonb_build_object('name', v_class.name, 'schoolId', v_class.school_id),
+    jsonb_build_object('moved', v_moved, 'homeAccessNow', v_home_now, 'renamed', v_renamed),
+    v_reason);
+
+  return jsonb_build_object('moved', v_moved, 'homeAccessNow', v_home_now, 'renamed', v_renamed);
+end;
+$$;
+
+-- No callers left: Home access isn't free any more.
+drop function if exists public.grant_free_home_access(uuid, text);
+
+-- From 20261216140000_account_deletion_user_id.sql: refuses while a paid plan is still
+-- running, and removes the family's plan record before the sign-in.
+create or replace function public.delete_my_parent_account(p_confirmation text)
+returns jsonb
+language plpgsql
+volatile
+security definer
+set search_path = public
+as $$
+declare
+  v_user uuid := auth.uid();
+  v_children uuid[];
+  v_deleted integer := 0;
+  v_unlinked integer := 0;
+  v_account_id uuid;
+begin
+  if v_user is null then
+    raise exception 'Login required' using errcode = '42501';
+  end if;
+  if p_confirmation is distinct from 'DELETE' then
+    raise exception 'Type DELETE to confirm' using errcode = '22023';
+  end if;
+  if public.account_has_staff_role(v_user) then
+    raise exception 'Staff accounts are removed by your school' using errcode = '42501';
+  end if;
+  -- A paid plan is cancelled at the provider first (app/api/parent/delete-account), so a
+  -- deleted family is never charged again.
+  if exists (
+    select 1 from public.home_access_accounts account
+    where account.parent_user_id = v_user
+      and account.provider in ('stripe', 'apple', 'google')
+      and account.status in ('trialing', 'active', 'past_due')
+  ) then
+    raise exception 'Your RELIQ at Home plan is still running. Please try again in a moment.'
+      using errcode = 'P0001', hint = 'home_plan_active';
+  end if;
+  -- Identity audit records are otherwise immutable; this transaction may remove this family's.
+  perform set_config('reliq.account_deletion', 'on', true);
+
+  select coalesce(array_agg(id), '{}') into v_children from public.parent_owned_home_children(v_user) id;
+
+  -- History that blocks deleting these children. A revoked explorer code points at its replacement
+  -- (on delete restrict, not deferrable), so codes go from the end of each chain: those nothing points at.
+  loop
+    delete from public.student_explorer_codes explorer
+    where explorer.student_id = any(v_children)
+      and not exists (select 1 from public.student_explorer_codes other where other.replacement_code_id = explorer.id);
+    exit when not found;
+  end loop;
+  delete from public.student_identity_audit_events where student_id = any(v_children) or related_student_id = any(v_children);
+  delete from public.student_identity_link_requests where student_id = any(v_children);
+  delete from public.student_identity_merge_requests where survivor_student_id = any(v_children) or duplicate_student_id = any(v_children);
+  delete from public.student_pretest_reopen_events where student_id = any(v_children);
+  delete from public.student_school_memberships where student_id = any(v_children);
+  delete from public.student_school_transfer_events where student_id = any(v_children);
+  update public.students set merged_into_student_id = null where merged_into_student_id = any(v_children);
+
+  delete from public.students where id = any(v_children);
+  get diagnostics v_deleted = row_count;
+
+  -- Everyone else keeps their child; only this parent's links go (they also cascade with the sign-in).
+  delete from public.parent_student_links where parent_user_id = v_user;
+  get diagnostics v_unlinked = row_count;
+
+  -- History that blocks deleting the sign-in itself.
+  delete from public.student_pretest_reopen_events where reopened_by = v_user;
+  delete from public.student_identity_link_requests where requested_by = v_user;
+  delete from public.student_identity_merge_requests where requested_by = v_user;
+  -- Older databases had students.user_id (auth.users, no delete rule); the live one doesn't.
+  if exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'students' and column_name = 'user_id') then
+    execute 'update public.students set user_id = null where user_id = $1' using v_user;
+  end if;
+
+  -- The family plan record goes too. Children it covered who stay (school or shared
+  -- children) lose that cover; any other family's plan still counts for them.
+  update public.home_access_accounts set status = 'ended', updated_at = now()
+  where parent_user_id = v_user and plan is not null
+  returning id into v_account_id;
+  if v_account_id is not null then perform public.home_access_sync_account(v_account_id); end if;
+  delete from public.home_access_accounts where parent_user_id = v_user;
+
+  delete from auth.users where id = v_user;
+
+  return jsonb_build_object('deleted', true, 'childrenDeleted', v_deleted, 'childrenUnlinked', v_unlinked);
+end;
+$$;
+
 revoke all on function public.home_plan_child_limit(text) from public, anon, authenticated;
 revoke all on function public.home_access_account_grants(public.home_access_accounts) from public, anon, authenticated;
 revoke all on function public.home_access_covered_students(uuid) from public, anon, authenticated;
@@ -809,5 +1056,11 @@ grant execute on function public.parent_refresh_home_access() to authenticated;
 grant execute on function public.parent_choose_home_access_child(uuid) to authenticated;
 grant execute on function public.activate_free_home_access(uuid) to authenticated;
 grant execute on function public.create_home_student_for_parent(text, text, text, text, text) to authenticated;
+revoke all on function public.confirm_parent_child_link(text, text, text) from public, anon;
+revoke all on function public.platform_owner_move_class_to_home(uuid, text) from public, anon;
+revoke all on function public.delete_my_parent_account(text) from public, anon;
+grant execute on function public.confirm_parent_child_link(text, text, text) to authenticated;
+grant execute on function public.platform_owner_move_class_to_home(uuid, text) to authenticated;
+grant execute on function public.delete_my_parent_account(text) to authenticated;
 
 commit;
