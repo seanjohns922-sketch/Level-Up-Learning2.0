@@ -66,7 +66,7 @@ export default function RollHill({ value, onReady }: { value: number; onReady?: 
             <span className="rounded-full bg-white px-3 py-1 text-[15px] font-extrabold text-[#134e4a] shadow-sm">Drop {value} on the hill</span>
           </div>
         ) : null}
-        <svg data-drop-target="hill" data-roll-hill viewBox={`0 -20 ${W} 300`} className="block h-auto w-full data-[drag-over]:drop-shadow-[0_0_10px_rgba(251,191,36,0.9)]" role="img" aria-label={`A hill from ${low} to ${high}, with ${low + 5} at the top`}>
+        <svg data-drop-target="hill" data-roll-hill viewBox={`0 -20 ${W} 300`} className="block h-[230px] w-full data-[drag-over]:drop-shadow-[0_0_10px_rgba(251,191,36,0.9)]" role="img" aria-label={`A hill from ${low} to ${high}, with ${low + 5} at the top`}>
           <path d={`${outline} L${RIGHT} ${BASE + 10} L${LEFT} ${BASE + 10} Z`} fill="#ccfbf1" />
           <path d={outline} fill="none" stroke="#0f766e" strokeWidth="5" strokeLinecap="round" />
           {Array.from({ length: 11 }, (_, t) => {
@@ -90,9 +90,12 @@ export default function RollHill({ value, onReady }: { value: number; onReady?: 
       </div>
       <div aria-live="polite" className="flex flex-wrap items-center justify-center gap-x-3 rounded-xl bg-[#f0fbf8] px-4 py-2.5 text-center">
         <span className="font-[family-name:var(--font-display)] text-[22px] font-black text-[#0f2f2a]">
-          {stage === "rolled" ? (value === to ? `${value} is already a ten` : `${value} rolls down to ${to}`) : `${low + 5} is the top: from ${low + 5} it rolls on to ${high}`}
+          {stage !== "rolled" ? `${low + 5} is the top: from ${low + 5} it rolls on to ${high}`
+            : value === to ? `${value} is already a ten`
+              : value === low + 5 ? `${value} is on the top, so it rolls on to ${high}`
+                : `${value} rolls down to ${to}`}
         </span>
-        {stage === "rolled" && value !== to ? <span className="text-[17px] font-bold text-[#3f5f59]">· {high - value} {high - value === 1 ? "step" : "steps"} to {high}, {toLow} {toLow === 1 ? "step" : "steps"} back to {low}</span> : null}
+        {stage === "rolled" && value !== to && value !== low + 5 ? <span className="text-[17px] font-bold text-[#3f5f59]">· {high - value} {high - value === 1 ? "step" : "steps"} to {high}, {toLow} {toLow === 1 ? "step" : "steps"} back to {low}</span> : null}
       </div>
     </div>
   );
