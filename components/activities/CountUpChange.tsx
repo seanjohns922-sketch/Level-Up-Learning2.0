@@ -21,8 +21,10 @@ const coinFor = (value: number) => COINS.find((coin) => coin.value === value)!;
  * Giving change by counting up: start at the price and drag coins until the running total reaches
  * the money paid, then type how much was added. Coins that would pass the payment are refused.
  */
-export default function CountUpChange({ prompt, answer, countUp, onCorrect, onWrong }: {
+export default function CountUpChange({ prompt, answer, countUp, answerLabel = "Your change", onCorrect, onWrong }: {
   prompt: string;
+  /** What the counted-up amount is called: change given, or money still needed. */
+  answerLabel?: string;
   answer: number;
   countUp: NonNullable<MixedWordProblemQuestion["countUp"]>;
   onCorrect?: () => void;
@@ -97,8 +99,8 @@ export default function CountUpChange({ prompt, answer, countUp, onCorrect, onWr
 
       <TypedAnswerRow
         key={prompt}
-        label="Your change in dollars"
-        before={<>Your change <span className="ml-2 text-[34px]">$</span></>}
+        label={`${answerLabel} in dollars`}
+        before={<>{answerLabel} <span className="ml-2 text-[34px]">$</span></>}
         ready={reached}
         waitingNote={`The answer box opens when you reach $${payment}.`}
         onSubmit={submit}

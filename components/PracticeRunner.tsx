@@ -8,6 +8,7 @@ import { Level1LookContext, LessonLevelContext, lessonLevelFromId } from "@/lib/
 import { skipJumpPlan, skipJumpPrompt } from "@/lib/level1-hands-on";
 import SkipJumpChoice from "@/components/level1/hands-on/SkipJumpChoice";
 import TouchGroupsChoice from "@/components/level1/hands-on/TouchGroupsChoice";
+import PodiumOrder from "@/components/level1/hands-on/PodiumOrder";
 import GroupPicture from "@/components/week4/GroupPicture";
 import { getLowerLessonGuide, isNativeLessonIntro, lessonNumberFromId } from "@/data/lesson-guides/lower-level";
 import { getGroundGuide } from "@/data/lesson-guides/ground";
@@ -688,7 +689,6 @@ export function PracticeRunner({
   const [softCorrect, setSoftCorrect] = useState(false);
   const [currentWrongFeedback, setCurrentWrongFeedback] = useState<MistakeReviewItem | null>(null);
   const [typed, setTyped] = useState("");
-  const [order, setOrder] = useState<number[]>([]);
   const [hasPlayed, setHasPlayed] = useState(false);
   const [taskNonce, setTaskNonce] = useState(0);
   const elapsedSeconds = totalSeconds - secondsLeft;
@@ -1027,7 +1027,6 @@ export function PracticeRunner({
     setAwaitingWrongNext(false);
     setCurrentWrongFeedback(null);
     setTyped("");
-    setOrder([]);
     setHasPlayed(false);
     scoredThisTurnRef.current = false;
     if (generatedTransition && generatedTransition.key !== currentTransition?.key) {
@@ -1214,11 +1213,6 @@ export function PracticeRunner({
       const n = Number(typed);
       if (!Number.isFinite(n)) return markWrong(typed);
       return n === task.count ? markCorrect() : markWrong(typed);
-    }
-    if (task.kind === "order3") {
-      if (order.length !== task.numbers.length) return markWrong(order.length ? order.join(", ") : "Incomplete order");
-      const ok = order.every((v, i) => v === correctOrder[i]);
-      return ok ? markCorrect() : markWrong(order.join(", "));
     }
   }
 
@@ -1711,24 +1705,12 @@ export function PracticeRunner({
         {task.kind === "order3" && (() => {
           const t = task as OrderTask;
           return (
-            <div className="grid gap-4">
-              <div className="flex gap-3 flex-wrap">
-                {t.numbers.map((n: number) => {
-                  const used = order.includes(n);
-                  return (
-                    <button key={n} onClick={() => !used && setOrder((prev) => [...prev, n])} className={["px-6 py-4 rounded-lg border text-xl font-extrabold transition", used ? "border-border bg-muted text-muted-foreground" : "border-border bg-card hover:bg-muted"].join(" ")}>{n}</button>
-                  );
-                })}
-              </div>
-              <div className="rounded-lg border border-border bg-muted p-4">
-                <div className="text-sm font-bold text-muted-foreground mb-2">Your order</div>
-                <div className="text-2xl font-extrabold text-foreground">{order.length ? order.join(" , ") : "—"}</div>
-              </div>
-              <div className="flex items-center gap-3">
-                <button onClick={() => setOrder([])} className="px-5 py-3 rounded-lg bg-muted text-foreground font-extrabold text-xl hover:bg-muted/80 transition">Reset</button>
-                <button onClick={check} className={`flex-1 px-5 py-3 rounded-lg text-white font-extrabold text-xl transition ${primaryActionClass}`}>Check</button>
-              </div>
-            </div>
+            <PodiumOrder
+              key={taskNonce}
+              numbers={t.numbers}
+              descending={t.direction === "DESC"}
+              onCheck={(built) => (built.every((v, idx) => v === correctOrder[idx]) ? markCorrect() : markWrong(built.join(", ")))}
+            />
           );
         })()}
 

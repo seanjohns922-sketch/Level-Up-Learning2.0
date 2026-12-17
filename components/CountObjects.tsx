@@ -2,6 +2,7 @@
 
 import { RotateCw } from "lucide-react";
 import { useMemo, useState } from "react";
+import { TouchCountChip, TouchCountToken, useTouchCount } from "@/components/ground/hands-on/TouchCount";
 
 type CountConfig = {
   min?: number;
@@ -68,6 +69,7 @@ export default function CountObjects({
   );
 
   const layout = useMemo(() => makeLayout(max), [max]);
+  const counter = useTouchCount();
 
   function nextRound() {
     const next = round + 1;
@@ -102,9 +104,6 @@ export default function CountObjects({
     }
   }
 
-  const totalDots = layout.cols * layout.rows;
-  const dots = useMemo(() => Array.from({ length: totalDots }, (_, i) => i), [totalDots]);
-
   return (
     <div className="w-full">
       <div className="flex items-center justify-between mb-4">
@@ -128,36 +127,13 @@ export default function CountObjects({
       </div>
 
       <div className="rounded-lg border bg-white p-5 mb-4">
-        <div
-          className="mx-auto"
-          style={{
-            display: "grid",
-            gridTemplateColumns: `repeat(${layout.cols}, minmax(0, 1fr))`,
-            gap: layout.gap,
-            maxWidth: 520,
-          }}
-        >
-          {dots.map((i) => {
-            const filled = i < count;
-            return (
-              <div
-                key={i}
-                className={[
-                  "rounded-full border",
-                  filled ? "bg-teal-600 border-teal-700" : "bg-white border-slate-200",
-                ].join(" ")}
-                style={{
-                  width: layout.dotSize,
-                  height: layout.dotSize,
-                }}
-                aria-hidden
-              />
-            );
-          })}
+        <div className="mb-2 flex min-h-10 justify-end"><TouchCountChip counter={counter} /></div>
+        <div className="mx-auto grid w-fit gap-x-1 gap-y-2" style={{ gridTemplateColumns: `repeat(${layout.cols}, auto)` }}>
+          {Array.from({ length: count }, (_, i) => <TouchCountToken key={`${round}-${count}-${i}`} objectType="dots" index={i} counter={counter} size="sm" />)}
         </div>
 
         <div className="mt-4 text-sm text-slate-500">
-          Tip: you can count by making groups (like 5s or 10s).
+          Touch each counter to count it. Grouping in 5s or 10s helps.
         </div>
       </div>
 
@@ -191,6 +167,7 @@ export default function CountObjects({
       <div className="mt-5 flex items-center justify-between">
         <button
           onClick={() => {
+            counter.reset();
             setCount(randInt(min, max));
             setPicked(null);
             setLocked(false);
