@@ -83,6 +83,13 @@ function descriptorsFor(week: number, lesson: Lesson) {
   return ["AC9M3N02"];
 }
 
+/** Week 5 "Use regrouping" pairs: Lesson 1 adds with a carry, Lesson 2 subtracts with a regroup, Lesson 3 subtracts across a zero. */
+const WEEK5_REGROUPING: Record<Lesson, ReadonlyArray<readonly [number, number]>> = {
+  1: [[544, 138], [563, 145], [582, 152], [601, 159], [627, 168]],
+  2: [[771, 84], [792, 97], [823, 98], [843, 107], [871, 116]],
+  3: [[802, 197], [804, 236], [703, 245], [890, 218], [905, 227]],
+};
+
 function buildLesson(week: number, lesson: Lesson): Draft[] {
   return Array.from({ length: 5 }, (_, index) => {
     const qid = id(week, lesson, index);
@@ -131,9 +138,11 @@ function buildLesson(week: number, lesson: Lesson): Draft[] {
       const b = 58 + lesson * 13 + index * 7;
       if (week === 3) return typed(qid, lesson, `Calculate ${a} + ${b}.`, a + b);
       if (week === 4) return typed(qid, lesson, `Calculate ${a + b + 90} - ${b}.`, a + 90);
+      // Every Week 5 item needs the skill it checks: L1 carries, L2 regroups, L3 regroups across a zero.
+      const [top, bottom] = WEEK5_REGROUPING[lesson][index]!;
       return lesson === 1
-        ? typed(qid, lesson, `Use regrouping to calculate ${a + 185} + ${b + 67}.`, a + b + 252)
-        : typed(qid, lesson, `Use regrouping to calculate ${a + b + 300} - ${b + (lesson === 3 ? 100 : 0)}.`, a + 300 - (lesson === 3 ? 100 : 0));
+        ? typed(qid, lesson, `Use regrouping to calculate ${top} + ${bottom}.`, top + bottom)
+        : typed(qid, lesson, `Use regrouping to calculate ${top} - ${bottom}.`, top - bottom);
     }
 
     if (week === 6) {

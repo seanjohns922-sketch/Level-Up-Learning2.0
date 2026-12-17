@@ -235,6 +235,23 @@ for (let week = 1; week <= 12; week += 1) {
     assert(numeralWritingItems.every((item) => item.kind === "typed"), "Week 1 Lesson 1 must require independently written numerals.");
     assert(numeralWritingItems.every((item) => !/\d/.test(item.prompt)), "Week 1 Lesson 1 must show the complete number in words without numeral clues.");
   }
+  if (week === 5) {
+    // Each "Use regrouping" item needs its lesson's skill: a carry, a regroup, or a regroup across a zero.
+    for (const item of quiz) {
+      const [, x, sign, y] = /^Use regrouping to calculate (\d+) ([+-]) (\d+)\.$/.exec(item.prompt) ?? [];
+      assert(x && y, `${item.id} is not a regrouping calculation.`);
+      const top = String(x).padStart(3, "0").split("").map(Number);
+      const bottom = String(y).padStart(3, "0").split("").map(Number);
+      if (item.lessonTag === 1) {
+        assert.equal(sign, "+", `${item.id} should add.`);
+        assert(top.some((digit, place) => digit + bottom[place]! + (place < 2 && top[place + 1]! + bottom[place + 1]! >= 10 ? 1 : 0) >= 10), `${item.id} needs no carry: ${item.prompt}`);
+      } else {
+        assert.equal(sign, "-", `${item.id} should subtract.`);
+        assert(top[2]! < bottom[2]! || top[1]! < bottom[1]!, `${item.id} needs no regrouping: ${item.prompt}`);
+        if (item.lessonTag === 3) assert(top.slice(1).includes(0), `${item.id} has no zero to regroup across: ${item.prompt}`);
+      }
+    }
+  }
   if (week === 9) assert(quiz.some((item) => item.visual?.type === "money"), "Week 9 quiz omits Australian money visuals.");
   if (week === 10) assert(quiz.some((item) => item.prompt.includes("If the input is even")), "Week 10 quiz omits decision algorithms.");
   if (week === 11 || week === 12) assert(quiz.some((item) => item.visual?.type === "fraction"), `Week ${week} quiz omits fraction visuals.`);
