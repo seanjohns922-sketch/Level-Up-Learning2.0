@@ -89,6 +89,47 @@ export function NumberBox({ value, onChange, label, disabled = false, onEnter, w
 }
 
 /**
+ * One typed word (such as "odd") and a Check button. Like TypedAnswerRow, the box stays shut
+ * (and says why) until the hands-on part is done.
+ */
+export function WordAnswerRow({ label, before, placeholder, ready, waitingNote, onSubmit }: {
+  label: string;
+  before?: ReactNode;
+  placeholder?: string;
+  ready: boolean;
+  waitingNote: string;
+  onSubmit: (answer: string) => void;
+}) {
+  const [value, setValue] = useState("");
+  const submit = () => {
+    if (ready && value.trim()) onSubmit(value.trim());
+  };
+  return (
+    <div className="flex flex-col gap-2">
+      <div className={`flex flex-wrap items-center justify-center gap-3 rounded-xl bg-[#f0fbf8] px-4 py-4 transition-opacity ${ready ? "" : "opacity-55"}`}>
+        <span className="text-[22px] font-extrabold">{before ?? label}</span>
+        <input
+          type="text"
+          autoComplete="off"
+          autoCapitalize="none"
+          spellCheck={false}
+          aria-label={label}
+          placeholder={placeholder}
+          value={value}
+          disabled={!ready}
+          maxLength={12}
+          onChange={(event) => setValue(event.target.value)}
+          onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); submit(); } }}
+          className="h-[70px] w-48 rounded-xl border-[2.5px] border-[#0f9f8f] bg-white px-3 text-center text-[32px] font-extrabold text-[#0f2f2a] outline-none placeholder:text-[20px] placeholder:font-bold placeholder:text-[#9fb8b3] focus:ring-4 focus:ring-[#2dd4bf]/40 disabled:border-dashed disabled:border-[#9fd9cf]"
+        />
+        <DragCheckButton onClick={submit} disabled={!ready || !value.trim()} />
+      </div>
+      {!ready ? <p className="m-0 text-center text-[15px] font-bold text-[#3f5f59]">{waitingNote}</p> : null}
+    </div>
+  );
+}
+
+/**
  * One typed number and a Check button. The box stays shut (and says why) until the hands-on part
  * is done, so the model is built before the answer is given.
  */

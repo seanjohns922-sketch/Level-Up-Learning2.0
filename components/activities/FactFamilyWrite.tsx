@@ -3,15 +3,7 @@
 import { useState } from "react";
 import type { FactFamilyQuestion } from "@/data/activities/year2/lessonEngine";
 import ReadAloudBtn from "@/components/ReadAloudBtn";
-
-function normalize(s: string) {
-  return s
-    .replace(/\s+/g, "")
-    .replace(/\*/g, "×")
-    .replace(/x/gi, "×")
-    .replace(/\//g, "÷")
-    .toLowerCase();
-}
+import { factFamilyResults } from "@/lib/fact-family";
 
 export default function FactFamilyWrite({
   questionData,
@@ -33,8 +25,6 @@ export default function FactFamilyWrite({
       ? "mult_div"
       : "add_sub");
 
-  const correctSentences = questionData.answers.map(normalize);
-
   function updateInput(index: number, value: string) {
     if (submitted) return;
     setInputs((prev) => {
@@ -48,22 +38,9 @@ export default function FactFamilyWrite({
     if (submitted) return;
     setSubmitted(true);
 
-    const normalizedInputs = inputs.map(normalize);
-    const remaining = [...correctSentences];
-    const matchResults: boolean[] = [];
-
-    for (const input of normalizedInputs) {
-      const idx = remaining.findIndex((c) => c === input);
-      if (idx !== -1) {
-        matchResults.push(true);
-        remaining.splice(idx, 1);
-      } else {
-        matchResults.push(false);
-      }
-    }
-
+    const { results: matchResults, allRight } = factFamilyResults(inputs, questionData.answers);
     setResults(matchResults);
-    if (matchResults.every(Boolean) && remaining.length === 0) onCorrect?.();
+    if (allRight) onCorrect?.();
     else onWrong?.(inputs.filter((input) => input.trim()).join("; "));
   }
 
