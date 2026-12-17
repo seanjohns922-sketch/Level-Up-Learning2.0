@@ -5,6 +5,8 @@ import { Compass, Clock, Sun, CalendarRange } from "lucide-react";
 import ReadAloudBtn from "@/components/ReadAloudBtn";
 import OptionReadAloudButton from "@/components/OptionReadAloudButton";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
+import SortHoops, { movePlacement } from "@/components/drag/SortHoops";
+import { useLessonLevel } from "@/lib/level1-look";
 import { aboutDuration } from "@/data/activities/year1Measurelands/week4Lesson1";
 
 type DurationTask = Extract<PracticeTask, { kind: "durationUnit" }>;
@@ -324,6 +326,41 @@ function SortScene({ task, onCorrect, onWrong }: { task: DurationTask; onCorrect
   );
 }
 
+const HOOP_COLOUR: Record<Unit, string> = { hour: "#7c3aed", day: "#c2410c", week: "#0f766e" };
+
+/* ── Level 1: drag each activity into the Hour, Day or Week hoop ── */
+function HoopSortScene({ task, onCorrect, onWrong }: { task: DurationTask; onCorrect: () => void; onWrong: (answer?: string) => void }) {
+  const items = task.items ?? [];
+  const [placement, setPlacement] = useState<Record<string, string>>({});
+  const [locked, setLocked] = useState(false);
+
+  // Same marking as the tap version: once every activity has a hoop, all right moves on;
+  // otherwise the hoops empty for another go and the answer given is recorded.
+  function place(id: string, hoop: string | null) {
+    if (locked) return;
+    const next = movePlacement(placement, id, hoop);
+    setPlacement(next);
+    if (items.some((it) => !next[it.id])) return;
+    setLocked(true);
+    const allCorrect = items.every((it) => next[it.id] === it.unit);
+    window.setTimeout(() => {
+      if (allCorrect) return onCorrect();
+      setPlacement({});
+      setLocked(false);
+      onWrong(items.map((it) => `${it.label}: ${UNIT_LABEL[next[it.id] as Unit]}`).join(", "));
+    }, 400);
+  }
+
+  return (
+    <Shell badge={task.badgeLabel ?? "Sort the Activities"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
+      <SortHoops items={items} placement={placement} onPlace={place} locked={locked} trayLabel="Activities"
+        hoops={(["hour", "day", "week"] as Unit[]).map((u) => { const Icon = BIN_ICON[u]; return { id: u, label: UNIT_LABEL[u], color: HOOP_COLOUR[u], icon: <Icon className="h-5 w-5" /> }; })}
+        renderItem={(it) => <ActivityScene imageSrc={it.imageSrc} label={it.label} tiny />} />
+      <p className="text-center text-sm font-bold text-[#7c4a12]">Drag each activity into its hoop, or tap it and then a hoop.</p>
+    </Shell>
+  );
+}
+
 export function MeasurelandsDurationUnitCard({
   task,
   onCorrect,
@@ -331,11 +368,12 @@ export function MeasurelandsDurationUnitCard({
 }: {
   task: DurationTask;
   onCorrect: () => void;
-  onWrong: () => void;
+  onWrong: (answer?: string) => void;
 }) {
+  const lessonLevel = useLessonLevel();
   if (task.scene === "intro") return <IntroScene task={task} onCorrect={onCorrect} />;
   if (task.scene === "classify") return <ClassifyScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
   if (task.scene === "order") return <OrderScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
-  if (task.scene === "sort") return <SortScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
+  if (task.scene === "sort") return lessonLevel === 1 ? <HoopSortScene task={task} onCorrect={onCorrect} onWrong={onWrong} /> : <SortScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
   return <CompareScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
 }

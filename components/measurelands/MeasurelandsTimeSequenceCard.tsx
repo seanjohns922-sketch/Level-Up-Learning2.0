@@ -6,6 +6,8 @@ import ReadAloudBtn from "@/components/ReadAloudBtn";
 import OptionReadAloudButton from "@/components/OptionReadAloudButton";
 import { MeasurelandsEventBadge } from "@/components/measurelands/MeasurelandsEventBadge";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
+import SortHoops from "@/components/drag/SortHoops";
+import { useLessonLevel } from "@/lib/level1-look";
 
 type TimeTask = Extract<PracticeTask, { kind: "timeSequence" }>;
 type When = "yesterday" | "today" | "tomorrow";
@@ -424,6 +426,38 @@ function SortScene({ task, onCorrect, onWrong }: { task: TimeTask; onCorrect: ()
   );
 }
 
+const WHEN_COLOUR: Record<When, string> = { yesterday: "#a16207", today: "#7c3aed", tomorrow: "#0f766e" };
+/* ── Level 1: drag each event into the Yesterday, Today or Tomorrow hoop ── */
+function HoopSortScene({ task, onCorrect, onWrong }: { task: TimeTask; onCorrect: () => void; onWrong: (answer?: string) => void }) {
+  const items = (task.buildItems ?? []).map((it) => ({ ...it, id: it.label }));
+  const columns = task.orderedWhen ?? ["yesterday", "today", "tomorrow"];
+  const [placement, setPlacement] = useState<Record<string, string>>({});
+  const [locked, setLocked] = useState(false);
+
+  // Same marking as the tap version: a card dropped on the wrong day stays out and the try is recorded.
+  function place(label: string, hoop: string | null) {
+    if (locked || !hoop) return;
+    const item = items.find((it) => it.label === label);
+    if (!item) return;
+    if (item.when !== hoop) return onWrong(`${label}: ${WHEN_LABEL[hoop as When]}`);
+    const next = { ...placement, [label]: hoop };
+    setPlacement(next);
+    if (Object.keys(next).length === items.length) {
+      setLocked(true);
+      window.setTimeout(onCorrect, 450);
+    }
+  }
+
+  return (
+    <Shell badge={task.badgeLabel ?? "Sort the Events"} story={task.story} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
+      <SortHoops items={items} placement={placement} onPlace={place} locked={locked} trayLabel="Events"
+        hoops={columns.map((when) => ({ id: when, label: WHEN_LABEL[when], color: WHEN_COLOUR[when] }))}
+        renderItem={(it) => <><MeasurelandsEventBadge iconKey={it.icon} label={it.label} size="md" /><span className="text-xs font-black leading-tight text-[#2c1c07]">{it.label}</span></>} />
+      <p className="text-center text-sm font-bold text-[#a98b52]">Drag each event into its day, or tap it and then a day.</p>
+    </Shell>
+  );
+}
+
 export function MeasurelandsTimeSequenceCard({
   task,
   onCorrect,
@@ -431,12 +465,13 @@ export function MeasurelandsTimeSequenceCard({
 }: {
   task: TimeTask;
   onCorrect: () => void;
-  onWrong: () => void;
+  onWrong: (answer?: string) => void;
 }) {
+  const lessonLevel = useLessonLevel();
   if (task.scene === "intro") return <IntroScene task={task} onCorrect={onCorrect} />;
   if (task.scene === "meaning") return <MeaningScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
   if (task.scene === "build") return <BuildScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
-  if (task.scene === "sort") return <SortScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
+  if (task.scene === "sort") return lessonLevel === 1 ? <HoopSortScene task={task} onCorrect={onCorrect} onWrong={onWrong} /> : <SortScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
   if (task.scene === "next") return <NextScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
   return <PickScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
 }
