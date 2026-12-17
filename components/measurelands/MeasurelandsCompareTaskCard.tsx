@@ -7,7 +7,8 @@ import OptionReadAloudButton from "@/components/OptionReadAloudButton";
 import ReadAloudBtn from "@/components/ReadAloudBtn";
 import { speak } from "@/lib/speak";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
-import { usesMeasureStage } from "@/lib/measurelands-ground-scenes";
+import { usesDaysTrain, usesMeasureStage } from "@/lib/measurelands-ground-scenes";
+import { DaysTrain } from "@/components/measurelands/MeasurelandsDaysTrain";
 import { MeasureStage } from "@/components/measurelands/MeasurelandsMeasureStage";
 
 type MeasurelandsCompareTask = Extract<PracticeTask, { kind: "measurementCompare" }>;
@@ -807,7 +808,7 @@ function SequenceScene({
   );
 }
 
-/** Ground pairs with nothing to measure (times of day): the child carries the answer to the stage. */
+/** Ground times of day in pairs: the child carries the answer to the stage. Measurable pairs use MeasureStage. */
 function PairStage() {
   return <div data-drop-target="pair-stage" className="relative mb-4 flex min-h-[116px] items-center justify-center overflow-hidden rounded-[26px] border-4 border-dashed border-[#d6b86c] bg-[#fff5dc]">
     <div className="absolute inset-y-2 left-6 w-2 rounded bg-[#3c2a63]" />
@@ -900,9 +901,6 @@ export function MeasurelandsCompareTaskCard({
   onCorrect: () => void;
   onWrong: (answer?: string) => void;
 }) {
-  // Tied to the task, so a finished animation never carries into the next question.
-  const [actedOn, setActedOn] = useState<{ task: MeasurelandsCompareTask; id: string } | null>(null);
-  const acted = actedOn?.task === task ? actedOn.id : null;
   if (task.scene === "trio" && task.fillState) {
     return <FillDragScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
   }
@@ -953,7 +951,7 @@ export function MeasurelandsCompareTaskCard({
   }
 
   const promptVerb = task.targetMode === "taller" ? "Which is taller?" : task.prompt;
-  const Scene = usesMeasureStage(task) ? MeasureStage : null;
+  const Scene = usesMeasureStage(task) ? MeasureStage : usesDaysTrain(task) ? DaysTrain : null;
   if (Scene) {
     return (
       <MeasurementShell badge={task.badgeLabel ?? "Length Explorer"} prompt={promptVerb} speakText={task.speakText ?? promptVerb}>
@@ -964,9 +962,7 @@ export function MeasurelandsCompareTaskCard({
   const playable = task.scene === "pair";
   const pick = (id: string) => {
     if (id !== task.correctOptionId) return onWrong(task.objects.find((o) => o.id === id)?.label);
-    if (!playable && task.objects[0]?.axis !== "day") return onCorrect();
-    setActedOn({ task, id });
-    window.setTimeout(onCorrect, 750);
+    onCorrect();
   };
 
   return (
@@ -980,7 +976,7 @@ export function MeasurelandsCompareTaskCard({
         className={`grid gap-4 ${task.scene === "trio" ? "md:grid-cols-3" : "md:grid-cols-2"}`}
       >
         {task.objects.map((item) => (
-          <div key={item.id} className="relative" data-ground-flip={acted === item.id && item.axis === "day" ? "" : undefined}>
+          <div key={item.id} className="relative">
             {playable ? <DragPiece
               label={`Choose ${item.label}`}
               className="w-full rounded-[28px]"

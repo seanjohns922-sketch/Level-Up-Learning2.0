@@ -14,7 +14,7 @@ import { buildMeasurelandsWeek6QuizTasks } from "../data/activities/prepMeasurel
 import { buildMeasurelandsWeek7QuizTasks } from "../data/activities/prepMeasurelands/week7Quiz";
 import { buildMeasurelandsWeek8QuizTasks } from "../data/activities/prepMeasurelands/week8Quiz";
 import { groundAnswer } from "../lib/ground-answer";
-import { balanceTilt, usesMeasureStage } from "../lib/measurelands-ground-scenes";
+import { CALENDAR_SPOTS, WEEK_DAYS, balanceTilt, daysTrainStop, usesDaysTrain, usesMeasureStage } from "../lib/measurelands-ground-scenes";
 
 type Compare = Extract<PracticeTask, { kind: "measurementCompare" }>;
 type Balance = Extract<PracticeTask, { kind: "balanceScale" }>;
@@ -47,6 +47,18 @@ function checkScene(task: Compare, label: string) {
       const heavier = balanceTilt(left!.compareValue, right!.compareValue) > 0 ? right! : left!;
       const wantsHeavier = !/light/i.test(task.prompt);
       assert.equal(heavier.id === task.correctOptionId, wantsHeavier, `${label}: the scale tips to ${heavier.label} but the answer is ${task.objects.find((o) => o.id === task.correctOptionId)?.label}.`);
+    }
+  }
+  if ((axis === "day" || axis === "calendar") && (task.scene === "pair" || task.scene === "trio")) {
+    assert(usesDaysTrain(task), `${label} is a days question but does not use the days train.`);
+    if (axis === "calendar") {
+      assert(task.objects.every((object) => (CALENDAR_SPOTS as readonly string[]).includes(object.label)), `${label} has a day the calendar train cannot carry.`);
+    } else {
+      // The train puts each card by its compareValue, so the value must be that day's place in the week.
+      for (const object of task.objects) assert.equal(WEEK_DAYS[object.compareValue]?.name, object.label, `${label}: ${object.label} would ride in the wrong carriage.`);
+      const stop = daysTrainStop(task.prompt);
+      const answer = task.objects.find((object) => object.id === task.correctOptionId)!;
+      if (stop) assert.equal(answer.compareValue >= 5, stop === "weekend", `${label} marks ${answer.label} as a ${stop} day.`);
     }
   }
 }

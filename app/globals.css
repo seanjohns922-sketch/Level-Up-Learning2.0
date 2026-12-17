@@ -1125,8 +1125,6 @@ body:not(:has(.fullscreen-toggle[data-inline="true"])):not(:has(.worldEditTray))
 @media (prefers-reduced-motion:reduce){[data-ground-hop]{animation:none}}
 [data-day-train]{background:linear-gradient(transparent calc(100% - 10px),#64748b calc(100% - 10px));padding-bottom:16px}
 [data-day-train] .measurelands-order-slot{border-color:#6d3bd1!important;background:#efe8fb}
-[data-ground-flip]{animation:ground-flip .5s ease-out}
-@keyframes ground-flip{from{transform:rotateX(70deg)}}
 
 /* In a walkable world a thumb on the 3D view walks or looks; it must never scroll or zoom the page. */
 [data-world3d-root] canvas {
