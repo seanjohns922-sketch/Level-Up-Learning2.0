@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { buildPrepNumberNexusWeeklyQuiz, type PrepNumberNexusQuizQuestion } from "../data/quizzes/prepNumberNexus";
+import { groundQuizHandsOn, groundQuizOwnsAnswer, groundQuizPodium, patternOptionTokens } from "../lib/ground-hands-on";
 
 const BINARY_OPTIONS = new Set(["Yes|No", "No|Yes"]);
 let checks = 0;
@@ -53,8 +54,40 @@ for (let week = 1; week <= 12; week += 1) {
   }
 }
 
+// Hands-on quiz forms: each lesson's questions get the interaction approved for it, and every
+// interaction can still give the right answer and a wrong one.
+const HANDS_ON: Record<string, string> = {
+  "1.2": "touch", "2.2": "touch", "7.1": "touch", "12.1": "touch", "5.1": "pair", "5.2": "pair", "5.3": "podium", "8.3": "podium",
+  "3.1": "hop", "3.2": "hop", "3.3": "hop", "8.1": "hop", "8.2": "hop", "9.1": "act", "9.2": "act", "9.3": "act", "10.1": "act", "10.2": "act", "10.3": "act",
+  "11.1": "pattern", "11.2": "pattern", "11.3": "pattern",
+};
+for (let week = 1; week <= 12; week += 1) {
+  for (const question of buildPrepNumberNexusWeeklyQuiz(week)) {
+    const lesson = `${week}.${question.lessonTag}`;
+    const kind = groundQuizHandsOn(question);
+    const expected = week === 12 && question.lessonTag === 3 ? (question.visual?.type === "ground_quiz_pattern" ? "pattern" : "act") : HANDS_ON[lesson] ?? null;
+    assert.equal(kind, expected, `${question.id} should be ${expected ?? "unchanged"} but is ${kind ?? "unchanged"}.`);
+    if (groundQuizOwnsAnswer(question)) assert.equal(question.kind, "mcq", `${question.id} replaces the choices of a question that has none.`);
+    if (kind === "touch" || kind === "act") assert(question.kind === "typed" || question.options, `${question.id} has no way to answer after the hands-on part.`);
+    if (kind === "podium") {
+      const podium = groundQuizPodium(question)!;
+      const answer = question.options![question.correctIndex!]!;
+      assert.equal(podium.values.join(", "), answer, `${question.id} podium cannot build its own answer.`);
+      const sorted = [...podium.values].sort((x, y) => (podium.descending ? y - x : x - y));
+      assert.equal(sorted.join(", "), answer, `${question.id} podium runs the wrong way for "${question.prompt}".`);
+    }
+    if (kind === "pattern" && question.visual?.type === "ground_quiz_pattern") {
+      const strips = question.options!.map((option) => patternOptionTokens(option, question.visual?.type === "ground_quiz_pattern" ? question.visual.choices : undefined).join(" "));
+      assert(strips.every(Boolean), `${question.id} has a choice with no picture.`);
+      assert.equal(new Set(strips).size, strips.length, `${question.id} shows two choices as the same picture.`);
+    }
+  }
+}
+
 // Grouping pictures show one example group; drawing every finished group shows the answer.
 const visualSource = fs.readFileSync(path.join(process.cwd(), "components/quiz/GroundNumberNexusQuizVisual.tsx"), "utf8");
 assert.match(visualSource, /const trayCount = visual\.groupSize \? 1 :/, "Grouping visuals must not draw every finished group.");
+const handsOnSource = fs.readFileSync(path.join(process.cwd(), "components/quiz/GroundNumberQuizHandsOn.tsx"), "utf8");
+assert.match(handsOnSource, /length: visual\.groupSize \? 1 :/, "Grouping act-it-out must start with one tray, not every finished group.");
 
 console.log(`Ground Number Nexus weekly quiz integrity: ${checks} questions pass (options, gaps, giveaways, wording).`);

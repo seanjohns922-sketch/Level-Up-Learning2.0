@@ -15,6 +15,7 @@ import { generatePrepWeek10Task } from "../data/activities/prep/week10";
 import { generatePrepWeek11Task } from "../data/activities/prep/week11";
 import { generatePrepWeek12Task } from "../data/activities/prep/week12";
 import { groundAnswer } from "../lib/ground-answer";
+import { hopTrackPlan, isHopTask, isPairUpTask, isTouchCountTask, pairUnits, possiblePairs } from "../lib/ground-hands-on";
 
 type Generator = (lessonId: string, difficulty: "easy" | "hard") => PracticeTask;
 const GENERATORS: Generator[] = [
@@ -31,6 +32,9 @@ type Group = { id: string; quantity: number };
 const say = (n: number) => new RegExp(`(^|[^0-9])${n}([^0-9]|$)|\\b${WORDS[n]}\\b`, "i");
 
 let checks = 0;
+// Hands-on interactions reached per lesson, so a pattern cannot quietly drop out of the lessons it was approved for.
+const handsOn = new Map<string, Set<string>>();
+const reach = (pattern: string, lesson: string) => handsOn.set(pattern, (handsOn.get(pattern) ?? new Set()).add(lesson));
 for (let week = 1; week <= 12; week += 1) {
   for (let lesson = 1; lesson <= 3; lesson += 1) {
     for (let sample = 0; sample < SAMPLES; sample += 1) {
@@ -83,9 +87,61 @@ for (let week = 1; week <= 12; week += 1) {
       }
       assert(!/(^|[^0-9])1 (gems|stars|crystals|robots|cubes|dots) (are|is)\b/i.test(`${t.prompt} ${t.speakText ?? ""}`), `${label} uses a plural after 1: "${t.prompt}".`);
       assert(!/\beach (gems|stars|blocks|cubes|dots|glowing dots|bolts|crystals|planets|rockets|robots|robot tokens|energy orbs|energy cells)\b/i.test(`${t.prompt} ${t.speakText ?? ""}`), `${label} says "each" with a plural: "${t.speakText}".`);
+      const lessonKey = `${week}.${lesson}`;
+      if (t.kind === "groundMatch") {
+        const match = task as Extract<PracticeTask, { kind: "groundMatch" }>;
+        if (isTouchCountTask(match)) {
+          reach("touch", lessonKey);
+          assert(!/instantly|quick|fast|spot|try not to count/i.test(`${match.prompt} ${match.speakText ?? ""}`), `${label} is a quick-look item but asks the child to count one by one.`);
+          assert(match.shownQuantity! >= 1 && match.shownQuantity! <= 20, `${label} has ${match.shownQuantity} objects to touch.`);
+        }
+      }
+      if (t.kind === "groundCompare") {
+        const compare = task as Extract<PracticeTask, { kind: "groundCompare" }>;
+        if (isPairUpTask(compare)) {
+          reach("pair", lessonKey);
+          const [a, b] = compare.groups.map((group) => group.quantity) as [number, number];
+          const unitsA = pairUnits(a, b);
+          const unitsB = pairUnits(b, a);
+          const size = (units: Array<"ten" | "one">) => units.reduce((sum, unit) => sum + (unit === "ten" ? 10 : 1), 0);
+          assert(size(unitsA) === a && size(unitsB) === b, `${label} pairs a different number of objects than it shows.`);
+          // Pairing must leave over exactly the difference, so the glowing leftovers tell the truth.
+          assert.equal(unitsA.length + unitsB.length - 2 * possiblePairs(unitsA, unitsB), Math.abs(a - b), `${label} leaves the wrong number unpaired.`);
+        }
+      }
+      if (t.kind === "groundOrderTap") {
+        const order = task as Extract<PracticeTask, { kind: "groundOrderTap" }>;
+        if (isHopTask(order)) {
+          reach("hop", lessonKey);
+          const plan = hopTrackPlan(order);
+          assert(plan.startIndex >= 0 && plan.stones.includes(plan.target), `${label} track misses its start or target.`);
+          assert(plan.stones.every((value, index) => value >= 0 && value <= 20 && (index === 0 || value === plan.stones[index - 1]! + 1)), `${label} track is not a 0-20 number path.`);
+          assert.equal(Math.abs(plan.stones.indexOf(plan.target) - plan.startIndex), order.pathNumerals!.length, `${label} needs a different number of hops than its path.`);
+          assert(/\d/.test(order.prompt) || plan.flagIndex !== null, `${label} gives no number and no flag to stop at.`);
+        }
+      }
+      if (t.kind === "groundBuild") {
+        const build = task as Extract<PracticeTask, { kind: "groundBuild" }>;
+        reach("build", lessonKey);
+        const split = build.buildMode === "split";
+        const traySize = Math.max(5, Math.min(20, build.maxBuild ?? build.targetNumber));
+        const capacity = (split ? build.targetNumber : traySize) > 10 ? 20 : 10;
+        const needed = build.compareMode === "more_than" ? (build.compareBase ?? build.targetNumber) + 1 : build.targetNumber;
+        assert(needed <= capacity && (build.startingBuilt ?? 0) <= capacity, `${label} cannot be built in a ${capacity}-space ten-frame.`);
+      }
       checks += 1;
     }
   }
+}
+
+const expected: Record<string, string[]> = {
+  touch: ["1.1", "1.2", "2.1", "2.2", "2.3", "4.2", "4.3", "7.1", "7.2", "7.3", "12.1"],
+  pair: ["5.1", "5.2", "7.2", "7.3"],
+  hop: ["8.2"],
+  build: ["1.1", "1.2", "2.2", "4.1", "4.2", "4.3", "5.1", "5.2", "6.1", "6.2", "6.3", "7.1", "7.2", "7.3", "12.1", "12.2"],
+};
+for (const [pattern, lessons] of Object.entries(expected)) {
+  for (const lesson of lessons) assert(handsOn.get(pattern)?.has(lesson), `Week ${lesson.replace(".", " Lesson ")} lost its ${pattern} interaction.`);
 }
 
 console.log(`Ground Number Nexus generated lessons: ${checks} sampled questions across 12 weeks pass (options, paths, comparisons, spoken giveaways).`);
