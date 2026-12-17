@@ -104,6 +104,12 @@ for (const week of YEAR3_PROGRAM) {
           const refused = tradeColumn(handsOn, startColumn(handsOn), 0);
           if (!columnNeedsTrade(handsOn, startColumn(handsOn)) && handsOn.operation === "-") assert(!refused.ok, `${lesson.id} accepts a trade nobody needs.`);
         }
+        if (question.kind === "build_the_whole" && question.mode !== "pick_whole") {
+          // Copy the part: the strip is full at `denominator` copies, and the answer must be what it shows.
+          const shown = question.mode === "build_whole" ? question.denominator : question.denominator * (question.unitValue ?? NaN);
+          assert.equal(question.answer, shown, `${lesson.id} full strip does not show the answer: "${question.prompt}"`);
+          if (question.mode === "fill_total") assert(question.options?.some((option) => option.total === question.answer), `${lesson.id} whole choices omit the answer.`);
+        }
         const jumpLesson = ["y3-w3-l2", "y3-w3-l3", "y3-w4-l1", "y3-w4-l2"].includes(lesson.id);
         if (jumpLesson && question.kind !== "number_line") {
           assert(handsOn?.kind === "jumps", `${lesson.id} strategy task has no jump line: "${question.prompt}"`);
