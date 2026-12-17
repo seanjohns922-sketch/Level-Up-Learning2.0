@@ -221,6 +221,7 @@ import { isLessonQuestionSafe, isPracticeTaskSafe } from "@/lib/task-safety";
 import { buildLessonRoute, isGroundLevelYear, normalizeStudentYearLabel } from "@/lib/lesson-routing";
 import { useBankedXp } from "@/components/lesson/useBankedXp";
 import QuizFinish from "@/components/finish/QuizFinish";
+import { QuizPicksContext } from "@/lib/quiz-picks";
 
 type QuizQuestion = {
   id: string;
@@ -9741,34 +9742,36 @@ function SessionPage({
                   ) : null}
 
                   {currentQuiz?.kind === "practiceTask" && currentQuiz.practiceTask ? (
-                    <NewLookScope level={newLookLevel} realm={quizRealmId}>
-                      <TaskRenderer
-                        task={currentQuiz.practiceTask}
-                        taskNonce={quizIndex}
-                        callbacks={{
-                          markCorrect: () =>
-                            setQuizLessonActivityResults((prev) => ({
-                              ...prev,
-                              [currentQuiz.id]: { attempted: true, correct: true },
-                            })),
-                          markCorrectSoft: () =>
-                            setQuizLessonActivityResults((prev) => ({
-                              ...prev,
-                              [currentQuiz.id]: { attempted: true, correct: true },
-                            })),
-                          markWrong: () =>
-                            setQuizLessonActivityResults((prev) => ({
-                              ...prev,
-                              [currentQuiz.id]: { attempted: true, correct: false },
-                            })),
-                          markAttempted: () =>
-                            setQuizLessonActivityResults((prev) => ({
-                              ...prev,
-                              [currentQuiz.id]: { attempted: true, correct: prev[currentQuiz.id]?.correct ?? false },
-                            })),
-                        }}
-                      />
-                    </NewLookScope>
+                    <QuizPicksContext.Provider value>
+                      <NewLookScope level={newLookLevel} realm={quizRealmId}>
+                        <TaskRenderer
+                          task={currentQuiz.practiceTask}
+                          taskNonce={quizIndex}
+                          callbacks={{
+                            markCorrect: () =>
+                              setQuizLessonActivityResults((prev) => ({
+                                ...prev,
+                                [currentQuiz.id]: { attempted: true, correct: true },
+                              })),
+                            markCorrectSoft: () =>
+                              setQuizLessonActivityResults((prev) => ({
+                                ...prev,
+                                [currentQuiz.id]: { attempted: true, correct: true },
+                              })),
+                            markWrong: () =>
+                              setQuizLessonActivityResults((prev) => ({
+                                ...prev,
+                                [currentQuiz.id]: { attempted: true, correct: false },
+                              })),
+                            markAttempted: () =>
+                              setQuizLessonActivityResults((prev) => ({
+                                ...prev,
+                                [currentQuiz.id]: { attempted: true, correct: prev[currentQuiz.id]?.correct ?? false },
+                              })),
+                          }}
+                        />
+                      </NewLookScope>
+                    </QuizPicksContext.Provider>
                   ) : null}
 
                   {currentQuiz?.kind === "lessonActivity" && currentQuiz.activity && currentQuiz.questionData ? (

@@ -240,4 +240,36 @@ for (const type of ['percent_structured_method', 'discount_step_method', 'multi_
     assert.deepEqual([m.correct, m.wrong], [1, ['6']]); checks += 2;
   }
 }
+// Level 1 counting card: there is no Skip (it used to finish the question as right); only the true count completes it.
+{
+  let completed = 0;
+  const ui = activityHarness('components/CountObjects.tsx', { config: { min: 5, max: 15, rounds: 1, optionsCount: 4 }, onComplete: () => completed++ });
+  const labels = () => ui.nodes('button').map((node) => ui.text(node).trim());
+  assert(!labels().some((label) => /skip|new counters/i.test(label)), `No Skip or New counters: ${labels()}`);
+  const count = String(ui.nodes('TouchCountToken').length);
+  // The harness redraws the shuffled choices on every render, so press a button from one render.
+  const press = (want) => ui.nodes('button').find((node) => want(ui.text(node).trim())).props.onClick();
+  press((label) => label !== count); ui.flushTimers();
+  assert.equal(completed, 0, 'A wrong count does not complete the card');
+  press((label) => label === count); ui.flushTimers();
+  assert.equal(completed, 1, 'The true count completes the card');
+  checks += 3;
+}
+// Level 1 sharing with leftovers: the card marks the whole number in each group, and the answer shown agrees.
+{
+  const level1Answer = (task) => activityHarness('lib/level1-answer.ts', task, 'level1Answer').render();
+  for (const [kind, total, groups, each, label] of [
+    ['groupBoxesInput', 9, 4, 2, '2 in each group with 1 left over'],
+    ['groupBoxesTap', 14, 3, 4, '4 in each group with 2 left over'],
+    ['groupBoxesInput', 12, 3, 4, '4 in each group'],
+  ]) {
+    assert.equal(level1Answer({ kind, total, groups }), label, `${kind} ${total} into ${groups}`);
+    const m = { correct: 0, wrong: [] };
+    const ui = activityHarness('components/level1/hands-on/ShareCards.tsx', { prompt: '', total, groups, typed: true, onCorrect: () => m.correct++, onWrong: (answer) => m.wrong.push(answer) }, 'ShareGroupsCard');
+    const row = ui.nodes('TypedAnswerRow')[0];
+    row.props.onSubmit(each + 1); row.props.onSubmit(each);
+    assert.deepEqual([m.correct, m.wrong], [1, [String(each + 1)]], `${total} into ${groups} marks ${each}`);
+    checks += 2;
+  }
+}
 console.log(`PASS: ${checks} production input/marking handler cases. Includes equivalent fractions, mixed numbers, ordering, zero, place value, partitions, arithmetic choices and ruler measurement. Shallow interaction tests do not certify browser lifecycle or layout.`);

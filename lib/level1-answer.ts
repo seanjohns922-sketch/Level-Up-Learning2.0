@@ -53,11 +53,15 @@ export function level1Answer(task: PracticeTask): string | null {
   const itemLabel = () => (t.items ?? []).find((o: { id: string }) => o.id === t.correctOptionId)?.label ?? null;
   const orderedItems = () => then(t.orderedIds.map((id: string) => t.items.find((o: { id: string }) => o.id === id)?.label));
   const byOrder = (items: { label: string; order: number }[]) => [...items].sort((a, b) => a.order - b.order);
-  const groupsAnswer = (perGroup: number) => `${perGroup} in each group`;
+  // Sharing marks the whole number in each group; any that cannot go round are left over.
+  const groupsAnswer = (total: number, groups: number) => {
+    const leftOver = total % groups;
+    return `${Math.floor(total / groups)} in each group${leftOver ? ` with ${leftOver} left over` : ""}`;
+  };
   switch (task.kind) {
     case "numberLineTap": return String(t.target);
     case "equalGroups": return `${t.perGroup} in each group`;
-    case "addDots": return `${t.a} dots and ${t.b} dots`;
+    case "addDots": return `${each(t.a, "dots")} and ${each(t.b, "dots")}`;
     case "ppw":
       if (t.mode === "build") return `${t.a} and ${t.b}`;
       return String(t.mode === "missingWhole" ? t.whole : t.missing === "a" ? t.a : t.b);
@@ -72,7 +76,7 @@ export function level1Answer(task: PracticeTask): string | null {
     case "moneyEnough": return t.answer === "YES" ? "Yes" : "No";
     case "moneyHowMuchMore": case "moneyChangeUp": case "moneyAddPrices": return `$${t.answer}`;
     case "whatHappened": return `${t.before} ${t.answerOp === "add" ? "+" : "-"} ${Math.abs(t.before - t.after)} = ${t.after}`;
-    case "shareDrag": case "shareDeal": case "groupBoxesTap": case "groupBoxesInput": return groupsAnswer(t.total / t.groups);
+    case "shareDrag": case "shareDeal": case "groupBoxesTap": case "groupBoxesInput": return groupsAnswer(t.total, t.groups);
     case "shareFair": return t.isFair ? "Yes" : "No";
     case "packBoxes": return `${each(t.total / t.perBox, "boxes")} with ${t.perBox} in each`;
     case "groupGrabBags": return `${each(t.total / t.size, "bags")} with ${t.size} in each`;

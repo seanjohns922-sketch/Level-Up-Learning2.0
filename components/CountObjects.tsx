@@ -1,6 +1,5 @@
 "use client";
 
-import { RotateCw } from "lucide-react";
 import { useMemo, useState } from "react";
 import { TouchCountChip, TouchCountToken, useTouchCount } from "@/components/ground/hands-on/TouchCount";
 
@@ -106,15 +105,6 @@ export default function CountObjects({
 
   return (
     <div className="w-full">
-      <div className="flex items-center justify-between mb-4">
-        <div className="text-sm text-slate-500">
-          Count Objects • Round {round}/{rounds}
-        </div>
-        <div className="text-sm font-semibold text-slate-700">
-          Score: {correctTotal}/{rounds}
-        </div>
-      </div>
-
       <div className="rounded-lg border bg-white p-5 mb-4">
         <div className="text-2xl sm:text-3xl font-extrabold text-slate-900">
           How many counters?
@@ -162,27 +152,6 @@ export default function CountObjects({
             </button>
           );
         })}
-      </div>
-
-      <div className="mt-5 flex items-center justify-between">
-        <button
-          onClick={() => {
-            counter.reset();
-            setCount(randInt(min, max));
-            setPicked(null);
-            setLocked(false);
-          }}
-          className="px-4 py-3 rounded-xl bg-slate-100 text-slate-800 font-bold hover:bg-slate-200 transition"
-        >
-          New counters <RotateCw className="inline-block h-4 w-4 align-[-3px]" />
-        </button>
-
-        <button
-          onClick={() => nextRound()}
-          className="px-4 py-3 rounded-xl bg-slate-100 text-slate-800 font-bold hover:bg-slate-200 transition"
-        >
-          Skip →
-        </button>
       </div>
     </div>
   );

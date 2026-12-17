@@ -14,8 +14,11 @@ function check(task, where) {
   assert(answer?.say?.trim(), `${where}: ${task.kind}/${task.scene ?? task.mode ?? ''} has no answer`);
   assert(!bad.test(answer.say), `${where}: bad answer "${answer.say}"`);
   for (const picture of answer.pictures ?? []) assert(picture.src, `${where}: picture without art`);
-  if (task.kind === 'measurementCompare' && task.scene === 'order' && !answer.pictures && !task.fillState) for (const id of task.orderedIds) assert(answer.say.includes(task.objects.find((o) => o.id === id).label), where);
+  if (task.kind === 'measurementCompare' && task.scene === 'order' && !answer.pictures && !task.fillState) for (const id of task.orderedIds) assert(answer.say.toLowerCase().includes(task.objects.find((o) => o.id === id).label.toLowerCase()), where);
   if (task.kind === 'groundOrderTap' && !task.pathNumerals?.length) for (const tile of task.tiles) assert(answer.say.includes(String(tile.numeral)), where);
+  // A build is right for many amounts: the answer names one the card accepts.
+  if (task.kind === 'groundBuild' && task.compareMode === 'more_than') assert.equal(answer.say, `Any number bigger than ${task.compareBase}, like ${task.compareBase + 1}.`, where);
+  if (task.kind === 'groundBuild' && task.buildMode === 'split') { const [a, b] = answer.say.match(/\d+/g).map(Number); assert(a > 0 && b > 0 && a + b === task.targetNumber && (!task.requireDifferentFromExample || `${a}+${b}` !== task.exampleParts.join('+')), `${where}: ${answer.say}`); }
   checked += 1;
 }
 for (let w = 1; w <= 12; w++) {

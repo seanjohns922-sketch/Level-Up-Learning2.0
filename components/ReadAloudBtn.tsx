@@ -64,7 +64,7 @@ export default function ReadAloudBtn({
   };
   const content = (
     <>
-      {isCurrentSpeech ? <Square className={icon} /> : <Volume2 className={icon} />}
+      {isCurrentSpeech ? <Square className={icon} fill="currentColor" /> : <Volume2 className={icon} />}
       {label ? <span className="text-xs font-black">{isCurrentSpeech ? "Stop" : label}</span> : null}
     </>
   );

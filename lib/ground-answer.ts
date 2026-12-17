@@ -15,6 +15,39 @@ const buildName = (objectId: string) => getBuildObject(objectId).label.toLowerCa
 const where = (subject: string, relation: string, anchor: string) =>
   `${theObject(subject, { capital: true })} is ${RELATION_PHRASE[relation as PositionRelation]} ${theObject(anchor)}.`;
 const each = (n: number, word: string) => `${n} ${n === 1 ? word.replace(/s$/, "") : word}`;
+const PROPER_NAMES = new Set([
+  "Geospin", "Numbot", "Rex",
+  "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday",
+  "January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December",
+]);
+/** Card labels are title case ("Fish Tank"); inside a sentence they read as words ("fish tank"). Names keep their capital. */
+const inSentence = (label: string) => label.replace(/\b[A-Z][a-z]+\b/g, (word) => (PROPER_NAMES.has(word) ? word : word.toLowerCase()));
+
+/** A build is right for any amount that fits the rule, so the answer names the rule and one way to meet it. */
+function buildAnswer(t: Extract<PracticeTask, { kind: "groundBuild" }>): GroundAnswer {
+  const target = t.targetNumber;
+  const base = t.compareBase ?? target;
+  if (t.compareMode === "more_than") return { say: `Any number bigger than ${base}, like ${base + 1}.` };
+  if (t.compareMode === "less_than") return { say: `Any number smaller than ${base}, like ${base - 1}.` };
+  if (t.buildMode === "split") {
+    const [a, b] = splitParts(t);
+    return { say: `${a} and ${b} make ${target}.` };
+  }
+  const start = t.startingBuilt ?? 0;
+  if (start > 0) return { say: `Add ${target - start} more. ${start} and ${target - start} make ${target}.` };
+  return { say: `The answer is ${target}.` };
+}
+
+/** Two parts that the split build accepts: the hidden example, a different split when the shown one cannot be reused, or a ten and the rest. */
+function splitParts(t: Extract<PracticeTask, { kind: "groundBuild" }>): [number, number] {
+  const target = t.targetNumber;
+  const [shownFirst, shownSecond] = t.exampleParts ?? [];
+  if (shownFirst && shownSecond && !t.requireDifferentFromExample) return [shownFirst, shownSecond];
+  if (target > 10) return [10, target - 10];
+  // A different split starts with a different first part.
+  const first = shownFirst ? (shownFirst === 1 ? 2 : 1) : Math.ceil(target / 2);
+  return [first, target - first];
+}
 
 /** Every Ground question must return a full, true answer. Only teaching screens return null. */
 export function groundAnswer(task: PracticeTask): GroundAnswer | null {
@@ -29,15 +62,15 @@ export function groundAnswer(task: PracticeTask): GroundAnswer | null {
       const objects: { id: string; label: string; compareValue: number; imageSrc?: string }[] = t.objects.map((o: { label: string; waterLevel?: number }) => (t.fillState && typeof o.waterLevel === "number" ? { ...o, label: fillWord(o.waterLevel) } : o));
       const byId = (id: string) => objects.find((o) => o.id === id);
       const picture = (o: { label: string; compareValue: number; imageSrc?: string }) => ({ src: o.imageSrc ?? "", label: o.label, size: o.compareValue });
-      if (t.scene === "sort") return { say: `The answer is ${(t.bins ?? []).find((b: { id: string }) => b.id === t.correctOptionId)?.label ?? ({ heavy: "heavy", light: "light" } as Record<string, string>)[t.correctOptionId]}.` };
+      if (t.scene === "sort") return { say: `The answer is ${inSentence((t.bins ?? []).find((b: { id: string }) => b.id === t.correctOptionId)?.label ?? ({ heavy: "heavy", light: "light" } as Record<string, string>)[t.correctOptionId])}.` };
       if (t.scene === "order") {
         const ordered = (t.orderedIds as string[]).map((id) => byId(id)!);
-        if (new Set(ordered.map((o) => o.label)).size === ordered.length) return { say: `The order is ${then(ordered.map((o) => o.label))}.` };
+        if (new Set(ordered.map((o) => o.label)).size === ordered.length) return { say: `The order is ${then(ordered.map((o) => inSentence(o.label)))}.` };
         return { say: "Look at the pictures to see the right order.", pictures: ordered.map(picture) };
       }
       const correct = byId(t.correctOptionId)!;
       if (objects.filter((o) => o.label === correct.label).length > 1) return { say: "Look at the picture to see the right answer.", pictures: [picture(correct)] };
-      return { say: `The answer is ${correct.label}.` };
+      return { say: `The answer is ${inSentence(correct.label)}.` };
     }
     case "measurePath":
       if (t.scene === "intro") return null;
@@ -51,15 +84,15 @@ export function groundAnswer(task: PracticeTask): GroundAnswer | null {
     case "balanceScale": {
       if (t.demo) return null;
       type Item = { label: string; weight: number };
-      const words = (items: Item[]) => items.map((i) => i.label).join(" and ");
+      const words = (items: Item[]) => items.map((i) => inSentence(i.label)).join(" and ");
       const weight = (items: Item[]) => items.reduce((n, i) => n + i.weight, 0);
       if (t.scales) { const s = t.scales.find((x: { id: string }) => x.id === t.correctScaleId); return { say: `The balanced scale has ${words(s.left)} and ${words(s.right)}.` }; }
       if (t.judge) return { say: weight(t.leftItems) === weight(t.rightItems) ? "This scale is balanced." : "This scale is not balanced." };
-      if (t.fixActions) { const f = t.fixActions.find((x: { id: string }) => x.id === t.correctFixId); const heavy: Item[] = weight(t.leftItems) > weight(t.rightItems) ? t.leftItems : t.rightItems; const extra = heavy.at(-1); return { say: /take/i.test(f.label) && extra ? `Take off the ${extra.label}.` : `Choose ${f.label}.` }; }
+      if (t.fixActions) { const f = t.fixActions.find((x: { id: string }) => x.id === t.correctFixId); const heavy: Item[] = weight(t.leftItems) > weight(t.rightItems) ? t.leftItems : t.rightItems; const extra = heavy.at(-1); return { say: /take/i.test(f.label) && extra ? `Take off the ${inSentence(extra.label)}.` : `Choose ${f.label}.` }; }
       const need = weight(t.target === "right" ? t.leftItems : t.rightItems) - weight(t.target === "right" ? t.rightItems : t.leftItems);
-      if (t.supply.mode === "pile") return { say: `It balances with ${need} ${t.supply.items[0].label}.` };
+      if (t.supply.mode === "pile") return { say: `It balances with ${need} ${inSentence(t.supply.items[0].label)}.` };
       const fit = t.supply.items.find((i: Item) => i.weight === need);
-      return { say: `The ${fit.label} balances the scale.` };
+      return { say: `The ${inSentence(fit.label)} balances the scale.` };
     }
     case "groundOrderTap": {
       const numbers = (t.pathNumerals?.length ? [...t.pathNumerals] : t.tiles.map((n: { numeral: number }) => n.numeral)).sort((a: number, b: number) => (t.direction === "DESC" ? b - a : a - b));
@@ -87,7 +120,9 @@ export function groundAnswer(task: PracticeTask): GroundAnswer | null {
       if (t.mode === "continue_pattern") return { say: `The answer is ${t.answer}.` };
       if (t.mode === "identify_pattern") return { say: `The part that repeats is ${t.answer.join(", ")}.` };
       return { say: `Keep repeating ${t.repeatUnit.join(", ")}.` };
-    case "groundMatch": case "groundCollect": case "groundBuild": case "groundFlash": case "groundGrowingCount": case "groundHunt":
+    case "groundBuild":
+      return buildAnswer(task);
+    case "groundMatch": case "groundCollect": case "groundFlash": case "groundGrowingCount": case "groundHunt":
     case "groundTapCount": case "groundMoveCount": case "groundFeed": case "groundSoundCount":
       return number(t.targetNumber);
     case "starpathShapeIntro": return null;

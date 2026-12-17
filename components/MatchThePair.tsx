@@ -1,6 +1,5 @@
 "use client";
 
-import { RotateCw } from "lucide-react";
 import ReadAloudBtn from "@/components/ReadAloudBtn";
 import OptionReadAloudButton from "@/components/OptionReadAloudButton";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -264,27 +263,6 @@ export default function MatchThePair({
             </div>
           ))}
         </div>
-      </div>
-
-      <div className="mt-5 flex items-center justify-between">
-        <button
-          onClick={() => newRound(roundIndex)}
-          className="px-4 py-3 rounded-xl bg-slate-100 text-slate-800 font-bold hover:bg-slate-200 transition"
-          title="Regenerate this round"
-        >
-          New set <RotateCw className="inline-block h-4 w-4 align-[-3px]" />
-        </button>
-
-        <button
-          onClick={() => {
-            const next = roundIndex + 1;
-            if (next < rounds) newRound(next);
-          }}
-          className="px-4 py-3 rounded-xl bg-slate-100 text-slate-800 font-bold hover:bg-slate-200 transition"
-          title="Skip (testing)"
-        >
-          Next →
-        </button>
       </div>
     </div>
   );

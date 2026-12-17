@@ -8,6 +8,7 @@ import ReadAloudBtn from "@/components/ReadAloudBtn";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
 import { MEASURE_ANSWER_HINT, balanceTilt, measurePlaceHint, type MeasureAxis } from "@/lib/measurelands-ground-scenes";
 import { addUnitsHint, type AddUnitsKind } from "@/lib/measurelands-level1-hands-on";
+import { useQuizPicks } from "@/lib/quiz-picks";
 
 type CompareTask = Extract<PracticeTask, { kind: "measurementCompare" }>;
 type CompareObject = CompareTask["objects"][number];
@@ -29,12 +30,24 @@ function Thumb({ item, size }: { item: CompareObject; size: number }) {
     : <span aria-hidden="true" style={{ fontSize: size * 0.7, lineHeight: 1 }}>{item.icon}</span>;
 }
 
+/** How a pick looks: right (green) or wrong (orange) in a lesson; just chosen in a weekly quiz, which never shows which. */
+type PickLook = "right" | "wrong" | "chosen";
+const PICK_LOOK: Record<PickLook, string> = {
+  right: "border-[#16a34a] bg-[#dcfce7]",
+  wrong: "border-[#ea580c] bg-[#ffedd5]",
+  chosen: "border-[#7c3aed] bg-[#ede9fe] shadow-[0_0_0_5px_rgba(124,58,237,0.35)]",
+};
+type Picked = { id: string; look: PickLook } | null;
+
+/** The look for a pick: a weekly quiz shows it as chosen; a lesson shows right or wrong. */
+const pickLook = (quiz: boolean, right: boolean): PickLook => (quiz ? "chosen" : right ? "right" : "wrong");
+
 /** One answer spot on the stage: empty it takes a dropped piece; filled it is the answer button. */
 function Spot({ index, item, ready, picked, onPick, className = "", children }: {
   index: number;
   item: CompareObject | null;
   ready: boolean;
-  picked: string | null;
+  picked: Picked;
   onPick: (item: CompareObject) => void;
   className?: string;
   children?: React.ReactNode;
@@ -44,7 +57,7 @@ function Spot({ index, item, ready, picked, onPick, className = "", children }: 
       className={`flex items-center justify-center rounded-2xl border-[3px] border-dashed border-[#d6b86c] bg-white/60 text-3xl font-black text-[#a1824a] data-[drag-over]:border-[#7c3aed] data-[drag-over]:bg-[#ede9fe] ${className}`}>{children ?? "?"}</div>;
   }
   return <button type="button" disabled={!ready} aria-label={item.label} data-measure-spot={item.id} onClick={() => onPick(item)}
-    className={`relative rounded-2xl border-[3px] transition ${picked === item.id ? "border-[#16a34a] bg-[#dcfce7]" : ready ? "border-[#7c3aed] bg-white shadow-[0_0_0_4px_rgba(124,58,237,0.15)] hover:-translate-y-0.5" : "border-transparent bg-white/70"} ${className}`}>
+    className={`relative rounded-2xl border-[3px] transition ${picked?.id === item.id ? PICK_LOOK[picked.look] : ready ? "border-[#7c3aed] bg-white shadow-[0_0_0_4px_rgba(124,58,237,0.15)] hover:-translate-y-0.5" : "border-transparent bg-white/70"} ${className}`}>
     {children}
   </button>;
 }
@@ -157,7 +170,7 @@ function TapScene({ slots, ready, picked, onPick, maxValue, run }: SceneProps & 
 type SceneProps = {
   slots: Array<CompareObject | null>;
   ready: boolean;
-  picked: string | null;
+  picked: Picked;
   onPick: (item: CompareObject) => void;
   maxValue: number;
 };
@@ -183,8 +196,9 @@ export function MeasureStage({ task, onCorrect, onWrong }: {
   const count = task.objects.length;
   const [slots, setSlots] = useState<Array<string | null>>(() => Array(count).fill(null));
   const [ready, setReady] = useState(false);
-  const [picked, setPicked] = useState<string | null>(null);
+  const [picked, setPicked] = useState<Picked>(null);
   const [run, setRun] = useState(0);
+  const quiz = useQuizPicks();
   const placed = slots.map((id) => task.objects.find((o) => o.id === id) ?? null);
   const full = placed.every(Boolean);
   const maxValue = Math.max(10, ...task.objects.map((o) => o.compareValue));
@@ -208,9 +222,11 @@ export function MeasureStage({ task, onCorrect, onWrong }: {
   };
 
   const pick = (item: CompareObject) => {
-    if (!ready || picked) return;
-    if (item.id !== task.correctOptionId) return onWrong(item.label);
-    setPicked(item.id);
+    if (!ready || picked?.look === "right") return;
+    const right = item.id === task.correctOptionId;
+    setPicked({ id: item.id, look: pickLook(quiz, right) });
+    if (!right) return onWrong(item.label);
+    if (quiz) return onCorrect();
     window.setTimeout(onCorrect, 650);
   };
 
@@ -229,7 +245,7 @@ export function MeasureStage({ task, onCorrect, onWrong }: {
       <div className="mt-3 flex flex-wrap items-center justify-center gap-3">
         <span className="text-xl font-black text-[#3c2a63]">{hint}</span>
         {watching ? null : <ReadAloudBtn text={hint} />}
-        {ready && (axis === "duration" || axis === "capacity") && !picked ? <button type="button" onClick={replay}
+        {ready && (axis === "duration" || axis === "capacity") && picked?.look !== "right" ? <button type="button" onClick={replay}
           className="inline-flex min-h-11 items-center gap-2 rounded-full border-2 border-[#d6b86c] bg-white px-4 text-base font-black text-[#5f4725]"><RotateCcw className="h-4 w-4" />See it again</button> : null}
       </div>
     </div>
@@ -270,7 +286,8 @@ export function AddUnitsStage({ kind, target, objectLabel, unitName, unitArt, re
   onWrong: (answer: string) => void;
 }) {
   const [count, setCount] = useState(0);
-  const [picked, setPicked] = useState<number | null>(null);
+  const [picked, setPicked] = useState<{ value: number; look: PickLook } | null>(null);
+  const quiz = useQuizPicks();
   const done = count >= target;
   const hint = addUnitsHint(kind, count, target, objectLabel);
   const answers = options ?? [];
@@ -282,9 +299,11 @@ export function AddUnitsStage({ kind, target, objectLabel, unitName, unitArt, re
     if (count + 1 === target && !answers.length) window.setTimeout(onCorrect, 900);
   };
   const pick = (value: number) => {
-    if (picked !== null) return;
-    if (value !== correctAnswer) return onWrong(String(value));
-    setPicked(value);
+    if (picked?.look === "right") return;
+    const right = value === correctAnswer;
+    setPicked({ value, look: pickLook(quiz, right) });
+    if (!right) return onWrong(String(value));
+    if (quiz) return onCorrect();
     window.setTimeout(onCorrect, 650);
   };
 
@@ -298,7 +317,7 @@ export function AddUnitsStage({ kind, target, objectLabel, unitName, unitArt, re
     </div>
     {done ? (answers.length ? <div className="grid grid-cols-3 gap-3">
       {answers.map((value) => <button key={value} type="button" data-add-units-answer={value} onClick={() => pick(value)}
-        className={`relative flex min-h-[88px] items-center justify-center rounded-[24px] border-[3px] text-5xl font-black text-[#2c1c07] shadow-sm transition hover:-translate-y-0.5 active:scale-[0.98] ${picked === value ? "border-[#16a34a] bg-[#dcfce7]" : "border-[#7c3aed] bg-[#fffaf0]"}`}>
+        className={`relative flex min-h-[88px] items-center justify-center rounded-[24px] border-[3px] text-5xl font-black text-[#2c1c07] shadow-sm transition hover:-translate-y-0.5 active:scale-[0.98] ${picked?.value === value ? PICK_LOOK[picked.look] : "border-[#7c3aed] bg-[#fffaf0]"}`}>
         <span className="absolute right-3 top-3 z-10"><OptionReadAloudButton text={String(value)} /></span>
         {value}
       </button>)}
