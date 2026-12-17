@@ -18,6 +18,7 @@
     "qa:realm-world-link": "node --no-warnings --experimental-strip-types --experimental-loader ./scripts/typescript-alias-loader.mjs scripts/realm-world-link-audit.mjs",
     "qa:world3d-return": "node --no-warnings --experimental-strip-types scripts/world3d-return-context-audit.mjs",
     "qa:teacher-preview-return": "node scripts/teacher-preview-return-test.mjs",
+    "qa:level7-content": "node scripts/level7-content-integrity-test.mjs && node scripts/level7-deep-content-test.mjs && node scripts/level7-readability-test.mjs && node scripts/level7-answer-test.mjs && node scripts/level7-answer-input-test.mjs && node scripts/cave7-content-test.mjs && node scripts/cave7-access-test.mjs && node scripts/number7-lessons-test.mjs && node scripts/number7-visuals-test.mjs && node scripts/number7-ratio-visuals-test.mjs && node scripts/measurement7-lessons-test.mjs && node scripts/space7-lessons-test.mjs",
     "qa:level7-quiz-attempts": "node scripts/level7-quiz-attempts-test.mjs",
     "qa:world3d-access": "node --no-warnings --experimental-strip-types --experimental-loader ./scripts/typescript-alias-loader.mjs scripts/world3d-access-audit.mjs",
     "qa:world3d-production-parity": "node --no-warnings --experimental-strip-types --experimental-loader ./scripts/typescript-alias-loader.mjs scripts/world3d-production-parity-audit.mjs",
