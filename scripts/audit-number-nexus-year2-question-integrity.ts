@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { generateQuestionForLessonActivity } from "../data/activities/year2/lessonEngine";
+import { generateQuestionForLessonActivity, HANDS_ON_DIVISION_MAX_TOTAL, type DivisionGroupsQuestion, type MixedWordProblemQuestion } from "../data/activities/year2/lessonEngine";
 import { PROGRAMS_BY_YEAR } from "../data/programs";
 
 // Level 2 Number Nexus lesson questions, many seeds each: every choice question
@@ -96,8 +96,39 @@ for (const week of PROGRAMS_BY_YEAR["Year 2"]) {
   }
 }
 
+// Hands-on drag tasks: Level 2 and 3 sharing and grouping are done with real counters (never a
+// pre-filled picture), small enough to move by hand; Level 2 change is counted up coin by coin.
+let handsOnChecked = 0;
+for (const year of ["Year 2", "Year 3"] as const) {
+  for (const week of PROGRAMS_BY_YEAR[year]) {
+    for (const lesson of week.lessons) {
+      for (const activity of lesson.activities ?? []) {
+        for (let seed = 0; seed < 60; seed += 1) {
+          const question = generateQuestionForLessonActivity(lesson, activity);
+          if (question.kind === "division_groups") {
+            const division = question as DivisionGroupsQuestion;
+            if (division.mode === "inverse_link") continue;
+            assert(division.handsOn, `${lesson.id} ${division.mode} division is not hands-on.`);
+            assert(division.total <= HANDS_ON_DIVISION_MAX_TOTAL && division.groups * division.groupSize === division.total, `${lesson.id} shares ${division.total} counters.`);
+            assert(division.explanation?.includes(String(division.answer)), `${lesson.id} division feedback does not explain ${division.answer}.`);
+            handsOnChecked += 1;
+          }
+          const countUp = (question as MixedWordProblemQuestion).countUp;
+          if (countUp) {
+            assert.equal(lesson.id, "y2-w11-l3", `${lesson.id} should not count up change.`);
+            assert.equal(countUp.payment - countUp.cost, (question as MixedWordProblemQuestion).answer, `${lesson.id} change does not match its count-up.`);
+            handsOnChecked += 1;
+          }
+        }
+      }
+    }
+  }
+}
+assert(handsOnChecked > 0, "No hands-on division or change questions were generated.");
+
 assert(betweenChecked > 0, "The Week 3 between questions were not generated.");
 assert(arraysChecked > 0 && factFamiliesChecked > 0, "The array and fact family word problems were not generated.");
 console.log(`Number Nexus Level 2 question integrity: ${checked} generated questions, no repeated options.`);
 console.log(`All ${betweenChecked} "belongs between" questions have exactly one option inside the interval.`);
 console.log(`${arraysChecked} array and ${factFamiliesChecked} fact family questions offer no second true answer.`);
+console.log(`${handsOnChecked} hands-on division and count-up change questions are dragged, small and explained.`);

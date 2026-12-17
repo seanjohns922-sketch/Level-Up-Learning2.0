@@ -110,4 +110,72 @@ for (const type of ['percent_structured_method', 'discount_step_method', 'multi_
  ui.click('Check answer');assert.equal(correct.length,1,'Completed method cannot submit twice');
  checks+=5;
 }
+// Drag tasks: the hands-on part must be finished before the answer opens, a tap deals pieces
+// fairly, and a wrong answer reports what the child gave.
+{
+  // The harness stands in for imported components; a default import (DragPiece) arrives as "default".
+  const pieces = (ui) => ui.nodes('default').filter((node) => typeof node.props.onPlace === 'function');
+  const marks = () => { const m = { correct: 0, wrong: [] }; return [m, { onCorrect: () => m.correct++, onWrong: (answer) => m.wrong.push(answer) }]; };
+  const tapAll = (ui, labelStart) => { for (let guard = 0; guard < 99; guard++) { const piece = pieces(ui).find((node) => node.props.label.startsWith(labelStart)); if (!piece) return; piece.props.onPlace(null); } };
+  for (const [mode, groups, groupSize] of [['sharing', 5, 2], ['grouping', 3, 4], ['sharing', 3, 10]]) {
+    const total = groups * groupSize; const answer = mode === 'sharing' ? groupSize : groups;
+    const [m, callbacks] = marks();
+    const ui = activityHarness('components/activities/DivisionDragTask.tsx', { questionData: { kind: 'division_groups', prompt: '', total, groups, groupSize, answer, options: [answer], mode, handsOn: true }, ...callbacks });
+    assert.equal(ui.nodes('TypedAnswerRow')[0].props.ready, false, `${mode}: answer shut before sharing`);
+    tapAll(ui, mode === 'sharing' ? 'Strawberry' : 'Counter');
+    const row = ui.nodes('TypedAnswerRow')[0];
+    assert.equal(row.props.ready, true, `${mode} ${total}: tapping shares everything fairly`);
+    row.props.onSubmit(answer + 1); row.props.onSubmit(answer);
+    assert.deepEqual([m.correct, m.wrong], [1, [String(answer + 1)]], `${mode}: marks the typed number`);
+    checks += 3;
+  }
+  {
+    const [m, callbacks] = marks();
+    const ui = activityHarness('components/activities/DivisionDragTask.tsx', { questionData: { kind: 'division_groups', prompt: '', total: 4, groups: 2, groupSize: 2, answer: 2, options: [2], mode: 'sharing', handsOn: true }, ...callbacks });
+    const strawberry = () => pieces(ui)[0];
+    strawberry().props.onPlace('0'); strawberry().props.onPlace('0'); strawberry().props.onPlace('0'); strawberry().props.onPlace('1');
+    assert.equal(ui.nodes('TypedAnswerRow')[0].props.ready, false, 'An unfair share keeps the answer shut');
+    assert.equal(m.correct + m.wrong.length, 0); checks++;
+  }
+  {
+    const [m, callbacks] = marks();
+    const ui = activityHarness('components/activities/CountUpChange.tsx', { prompt: 'You buy a book for $6. You pay with $10. How much change do you get?', answer: 4, countUp: { item: 'book', cost: 6, payment: 10 }, ...callbacks });
+    const coin = (label) => pieces(ui).find((node) => node.props.label.startsWith(label));
+    assert.equal(ui.nodes('TypedAnswerRow')[0].props.ready, false);
+    coin('$2').props.onPlace('track'); coin('$2').props.onPlace('track'); coin('$2').props.onPlace('track');
+    assert.equal(ui.nodes('TypedAnswerRow')[0].props.ready, true, 'Counting up stops at the payment, never past it');
+    ui.nodes('TypedAnswerRow')[0].props.onSubmit(6); ui.nodes('TypedAnswerRow')[0].props.onSubmit(4);
+    assert.deepEqual([m.correct, m.wrong], [1, ['$6']]); checks += 2;
+  }
+  for (const [target, tens, ones] of [[34, 3, 4], [20, 2, 0]]) {
+    const [m, callbacks] = marks();
+    const ui = activityHarness('components/placevalue/MabBuild.tsx', { target, ...callbacks });
+    const put = (label, times) => { for (let i = 0; i < times; i++) pieces(ui).find((node) => node.props.label.startsWith(label)).props.onPlace(null); };
+    put('Ten rod. Tap to put', tens); put('One cube. Tap to put', ones + 1);
+    ui.nodes('DragCheckButton')[0].props.onClick();
+    put('One cube. Tap to take', 1);
+    ui.nodes('DragCheckButton')[0].props.onClick();
+    assert.deepEqual([m.correct, m.wrong], [1, [String(target + 1)]], `MAB ${target}`); checks++;
+  }
+  {
+    const [m, callbacks] = marks();
+    const ui = activityHarness('components/placevalue/MabTrade.tsx', { prompt: '', tens: 1, ones: 13, ...callbacks });
+    assert(ui.nodes('NumberBox').every((box) => box.props.disabled), 'Trade boxes stay shut until the trade');
+    pieces(ui)[0].props.onPlace('tens');
+    const [tensBox, onesBox] = ui.nodes('NumberBox');
+    tensBox.props.onChange('2'); onesBox.props.onChange('13'); ui.nodes('DragCheckButton')[0].props.onClick();
+    ui.nodes('NumberBox')[1].props.onChange('3'); ui.nodes('DragCheckButton')[0].props.onClick();
+    assert.deepEqual([m.correct, m.wrong], [1, ['2 tens and 13 ones']]); checks++;
+  }
+  {
+    const [m, callbacks] = marks();
+    const ui = activityHarness('components/week7/MoneyMakeAmount.tsx', { target: 8, ...callbacks });
+    const money = (label) => pieces(ui).find((node) => node.props.label.startsWith(label));
+    money('$5').props.onPlace('purse'); money('$2').props.onPlace('purse'); money('$2').props.onPlace('purse');
+    ui.nodes('DragCheckButton')[0].props.onClick();
+    money('$2 in the purse').props.onPlace('tray'); money('$1').props.onPlace(null);
+    ui.nodes('DragCheckButton')[0].props.onClick();
+    assert.deepEqual([m.correct, m.wrong], [1, ['$9']], 'Purse marks the total, and money comes back out'); checks++;
+  }
+}
 console.log(`PASS: ${checks} production input/marking handler cases. Includes equivalent fractions, mixed numbers, ordering, zero, place value, partitions, arithmetic choices and ruler measurement. Shallow interaction tests do not certify browser lifecycle or layout.`);

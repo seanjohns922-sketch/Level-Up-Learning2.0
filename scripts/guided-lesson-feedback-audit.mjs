@@ -35,6 +35,8 @@ const submittedAnswerAdapters = [
   "Arrays.tsx",
   "BenchmarkSort.tsx",
   "BuildTheWhole.tsx",
+  "CountUpChange.tsx",
+  "DivisionDragTask.tsx",
   "DivisionGroups.tsx",
   "EqualGroups.tsx",
   "EquivalentFractionBar.tsx",
