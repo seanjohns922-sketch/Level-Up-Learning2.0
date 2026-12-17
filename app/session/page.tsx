@@ -107,6 +107,9 @@ import { buildPrepNumberNexusWeeklyQuiz, type PrepNumberNexusQuizVisual } from "
 import GroundNumberNexusQuizVisual from "@/components/quiz/GroundNumberNexusQuizVisual";
 import GroundNumberQuizHandsOn from "@/components/quiz/GroundNumberQuizHandsOn";
 import { groundQuizHandsOn, groundQuizOwnsAnswer, groundQuizPodium } from "@/lib/ground-hands-on";
+import Level1NumberQuizHandsOn from "@/components/quiz/Level1NumberQuizHandsOn";
+import { level1QuizHandsOn } from "@/lib/level1-hands-on";
+import type { Year1NumberNexusQuizQuestion } from "@/data/quizzes/year1NumberNexus";
 import type { PrepNumberNexusQuizQuestion } from "@/data/quizzes/prepNumberNexus";
 import { RepeatingPatternStrip } from "@/components/number-nexus/RepeatingPatternVisual";
 import { generatePrepWeek8TaskByKind } from "@/data/activities/prep/week8";
@@ -9125,6 +9128,10 @@ function SessionPage({
   const groundQuiz = isGroundNumberQuiz && currentQuiz ? (currentQuiz as unknown as PrepNumberNexusQuizQuestion) : null;
   const groundHandsOn = groundQuiz ? groundQuizHandsOn(groundQuiz) : null;
   const groundQuizPrompt = groundQuiz ? groundQuizPodium(groundQuiz)?.prompt : undefined;
+  // Level 1 Number quiz questions worked out by hand first (see lib/level1-hands-on). The picture
+  // they replace drew the finished share or groups, so it is not shown as well.
+  const level1Quiz = quizRealmId === "number" && year === "Year 1" && currentQuiz ? (currentQuiz as unknown as Year1NumberNexusQuizQuestion) : null;
+  const level1HandsOn = level1Quiz ? level1QuizHandsOn(level1Quiz) : null;
   function recordGroundBuiltAnswer(question: { id: string; options?: string[] }, answer: string | null) {
     if (quizSubmitted) return;
     const index = answer ? question.options?.indexOf(answer) ?? -1 : -1;
@@ -9834,6 +9841,7 @@ function SessionPage({
                   ) : currentQuiz?.visual?.type.startsWith("ground_quiz_") ? (
                     <GroundNumberNexusQuizVisual visual={currentQuiz.visual as PrepNumberNexusQuizVisual} />
                   ) : null}
+                  {level1Quiz && level1HandsOn ? <Level1NumberQuizHandsOn key={level1Quiz.id} question={level1Quiz} /> : null}
                   {currentQuiz?.visual?.type === "money" ? (
                     <div className="mb-3 rounded-lg border border-teal-200 bg-[#f8fbfc] p-4 shadow-sm">
                       <div className="flex min-h-20 flex-wrap items-center justify-center gap-4">
@@ -9966,7 +9974,7 @@ function SessionPage({
                       </div>
                     </div>
                   ) : null}
-                  {currentQuiz?.visual?.type === "collection_change" ? (
+                  {currentQuiz?.visual?.type === "collection_change" && !level1HandsOn ? (
                     <div className="mb-3 rounded-lg border border-teal-200 bg-[#f8fbfc] p-5 shadow-sm">
                       <div
                         className="mx-auto flex max-w-3xl flex-wrap items-center justify-center gap-5"
@@ -10040,7 +10048,7 @@ function SessionPage({
                       </div>
                     </div>
                   ) : null}
-                  {currentQuiz?.visual?.type === "rows" ? (
+                  {currentQuiz?.visual?.type === "rows" && !level1HandsOn ? (
                     <div className="rounded-2xl border bg-white p-4 mb-3">
                       <div className="mx-auto" style={{ maxWidth: 520 }}>
                         {isTapSkipQuiz ? (
