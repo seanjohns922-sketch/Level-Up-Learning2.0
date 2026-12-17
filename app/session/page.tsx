@@ -104,6 +104,9 @@ import { buildYear4NumberNexusWeeklyQuiz } from "@/data/quizzes/year4NumberNexus
 import { buildYear5NumberNexusWeeklyQuiz } from "@/data/quizzes/year5NumberNexus";
 import { buildPrepNumberNexusWeeklyQuiz, type PrepNumberNexusQuizVisual } from "@/data/quizzes/prepNumberNexus";
 import GroundNumberNexusQuizVisual from "@/components/quiz/GroundNumberNexusQuizVisual";
+import GroundNumberQuizHandsOn from "@/components/quiz/GroundNumberQuizHandsOn";
+import { groundQuizHandsOn, groundQuizOwnsAnswer, groundQuizPodium } from "@/lib/ground-hands-on";
+import type { PrepNumberNexusQuizQuestion } from "@/data/quizzes/prepNumberNexus";
 import { RepeatingPatternStrip } from "@/components/number-nexus/RepeatingPatternVisual";
 import { generatePrepWeek8TaskByKind } from "@/data/activities/prep/week8";
 import { generatePrepWeek9TaskByKind } from "@/data/activities/prep/week9";
@@ -6350,8 +6353,9 @@ function buildQuizQuestionResults(
       correctAnswer = q.correctValue ?? q.acceptedValues?.[0] ?? null;
     } else if (q.kind === "mcq" || q.kind === "ordering" || q.kind === "audio") {
       const selectedIndex = quizAnswers[q.id];
+      // A Ground podium can be built in an order none of the choices list: that order is the answer given.
       selectedAnswer =
-        typeof selectedIndex === "number" && Array.isArray(q.options) ? q.options[selectedIndex] ?? null : null;
+        (typeof selectedIndex === "number" && Array.isArray(q.options) ? q.options[selectedIndex] ?? null : null) ?? (quizTyped[q.id]?.trim() || null);
       correctAnswer =
         typeof q.correctIndex === "number" && Array.isArray(q.options) ? q.options[q.correctIndex] ?? null : null;
     } else if (q.kind === "numberLineTap" || q.kind === "numberLineJump") {
@@ -8790,7 +8794,7 @@ function SessionPage({
     if (q.kind === "moneyMake" || q.kind === "moneyChange" || q.kind === "moneyEnough") {
       return quizMoneyAnswers[q.id]?.attempted === true;
     }
-    return typeof quizAnswers[q.id] === "number";
+    return typeof quizAnswers[q.id] === "number" || Boolean(quizTyped[q.id]?.trim());
   });
 
   const quizScore = useMemo(() => {
@@ -9108,12 +9112,32 @@ function SessionPage({
   }
 
   const currentQuiz = quizQuestions[quizIndex];
+  // Ground Number quiz questions with a hands-on way to answer (see lib/ground-hands-on).
+  const groundQuiz = isGroundNumberQuiz && currentQuiz ? (currentQuiz as unknown as PrepNumberNexusQuizQuestion) : null;
+  const groundHandsOn = groundQuiz ? groundQuizHandsOn(groundQuiz) : null;
+  const groundQuizPrompt = groundQuiz ? groundQuizPodium(groundQuiz)?.prompt : undefined;
+  function recordGroundBuiltAnswer(question: { id: string; options?: string[] }, answer: string | null) {
+    if (quizSubmitted) return;
+    const index = answer ? question.options?.indexOf(answer) ?? -1 : -1;
+    setQuizAnswers((prev) => {
+      const next = { ...prev };
+      if (index >= 0) next[question.id] = index;
+      else delete next[question.id];
+      return next;
+    });
+    setQuizTyped((prev) => {
+      const next = { ...prev };
+      if (answer && index < 0) next[question.id] = answer;
+      else delete next[question.id];
+      return next;
+    });
+  }
   const currentQuizPrompt =
-    currentQuiz?.kind === "practiceTask"
+    groundQuizPrompt ?? (currentQuiz?.kind === "practiceTask"
       ? (currentQuiz.practiceTask && "speakText" in currentQuiz.practiceTask
           ? currentQuiz.practiceTask.speakText
           : undefined) ?? currentQuiz.prompt
-      : currentQuiz?.prompt ?? "";
+      : currentQuiz?.prompt ?? "");
   const currentQuizId = currentQuiz?.id ?? null;
   const { autoReadEnabled } = useAutoReadSetting();
   const speechInteractionReady = useSpeechInteractionReady();
@@ -9203,7 +9227,7 @@ function SessionPage({
     if (question.kind === "moneyMake" || question.kind === "moneyChange" || question.kind === "moneyEnough") {
       return quizMoneyAnswers[question.id]?.attempted === true;
     }
-    return typeof quizAnswers[question.id] === "number";
+    return typeof quizAnswers[question.id] === "number" || Boolean(quizTyped[question.id]?.trim());
   }
 
   const currentAnswered = isQuestionAnswered(currentQuiz);
@@ -9626,7 +9650,7 @@ function SessionPage({
                         Prompt
                       </div>
                       <div className="font-[family-name:var(--font-display)] text-[1.5rem] font-extrabold leading-tight text-foreground md:text-[1.75rem]">
-                        <MathFormattedText text={currentQuiz?.prompt ?? ""} compactFractions />
+                        <MathFormattedText text={groundQuizPrompt ?? currentQuiz?.prompt ?? ""} compactFractions />
                       </div>
                     </div>
                   ) : null}
@@ -9789,7 +9813,16 @@ function SessionPage({
                       <RepeatingPatternStrip sequence={currentQuiz.visual.sequence} />
                     </div>
                   ) : null}
-                  {currentQuiz?.visual?.type.startsWith("ground_quiz_") ? (
+                  {groundQuiz && groundHandsOn ? (
+                    <GroundNumberQuizHandsOn
+                      key={groundQuiz.id}
+                      question={groundQuiz}
+                      chosen={quizAnswers[groundQuiz.id]}
+                      built={groundQuiz.options?.[quizAnswers[groundQuiz.id] ?? -1] ?? quizTyped[groundQuiz.id]}
+                      onChoose={(index) => chooseQuiz(quizIndex, index)}
+                      onBuilt={(answer) => recordGroundBuiltAnswer(groundQuiz, answer)}
+                    />
+                  ) : currentQuiz?.visual?.type.startsWith("ground_quiz_") ? (
                     <GroundNumberNexusQuizVisual visual={currentQuiz.visual as PrepNumberNexusQuizVisual} />
                   ) : null}
                   {currentQuiz?.visual?.type === "money" ? (
@@ -10301,8 +10334,8 @@ function SessionPage({
                           : "Type your answer")
                       }
                     />
-                  ) : currentQuiz?.kind === "audio" ||
-                    currentQuiz?.kind === "mcq" ? (
+                  ) : (currentQuiz?.kind === "audio" ||
+                    currentQuiz?.kind === "mcq") && !(groundQuiz && groundQuizOwnsAnswer(groundQuiz)) ? (
                     <div className={isModernNumberQuiz ? "grid gap-3 sm:grid-cols-2" : "grid gap-2"}>
                       {currentQuiz.kind === "audio" ? (
                         <button
