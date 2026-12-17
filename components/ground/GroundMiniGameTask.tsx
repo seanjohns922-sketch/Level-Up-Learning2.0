@@ -6,7 +6,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Check, Flag } from "lucide-react";
 import OptionReadAloudButton from "@/components/OptionReadAloudButton";
 import ReadAloudBtn from "@/components/ReadAloudBtn";
-import GroundDragPiece from "./GroundDragPiece";
+import DragPiece from "@/components/drag/DragPiece";
 import GroundObjectToken from "@/components/ground/GroundObjectToken";
 import { speak } from "@/lib/speak";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
@@ -468,11 +468,11 @@ function TenFrameBuilder({
   return (
     <div className="space-y-3">
       <div className="grid grid-cols-2 gap-2">
-        {(["left", "right"] as const).map((part) => <GroundDragPiece key={part} label={`Drag a ${part === "left" ? "green" : "orange"} piece onto the tray`} onPlace={(target) => { if (target === "split-tray" || target === null) onAddPart(part); }} className={`flex min-h-16 items-center justify-center gap-2 rounded-xl border-2 border-dashed text-lg font-black ${part === "left" ? "border-teal-400 bg-teal-100 text-teal-900" : "border-orange-400 bg-orange-100 text-orange-900"}`}>
+        {(["left", "right"] as const).map((part) => <DragPiece key={part} label={`Drag a ${part === "left" ? "green" : "orange"} piece onto the tray`} onPlace={(target) => { if (target === "split-tray" || target === null) onAddPart(part); }} className={`flex min-h-16 items-center justify-center gap-2 rounded-xl border-2 border-dashed text-lg font-black ${part === "left" ? "border-teal-400 bg-teal-100 text-teal-900" : "border-orange-400 bg-orange-100 text-orange-900"}`}>
           <span className={`h-9 w-9 rounded-full shadow ${part === "left" ? "bg-teal-500" : "bg-orange-500"}`} /> Drag {part === "left" ? "green" : "orange"}
-        </GroundDragPiece>)}
+        </DragPiece>)}
       </div>
-      <div data-ground-drop="split-tray">
+      <div data-drop-target="split-tray">
       <QuantityBoard
         objectType={objectType}
         totalSlots={totalSlots}
@@ -699,7 +699,7 @@ export function GroundBuildTaskCard({
             {compareMode === "more_than" ? `Make more than ${compareBase}` : `Make less than ${compareBase}`}
           </div>
         ) : null}
-        <div data-ground-drop="tray" className="min-w-0">
+        <div data-drop-target="tray" className="min-w-0">
         <QuantityBoard
           objectType={task.objectType}
           totalSlots={traySize}
@@ -716,14 +716,14 @@ export function GroundBuildTaskCard({
         >
           −
         </button>
-        <GroundDragPiece
+        <DragPiece
           label="Drag one onto the tray"
           className="flex min-h-20 items-center justify-center gap-2 rounded-xl border-2 border-dashed border-teal-400 bg-teal-50"
           onPlace={(target) => { if (target === "tray" || target === null) { markInteracted(); setBuilt((current) => Math.min(traySize, current + 1)); } }}
         >
           <GroundObjectToken objectType={task.objectType} size="lg" />
           <span className="text-lg font-black text-teal-900">Drag me</span>
-        </GroundDragPiece>
+        </DragPiece>
         <button
           type="button"
           onClick={check}
@@ -953,7 +953,7 @@ export function GroundCompareTaskCard({
               const label = index === 0 ? (task.orderDirection === "DESC" ? "Most" : "Least") : index === sortedOrder.length - 1 ? (task.orderDirection === "DESC" ? "Least" : "Most") : "";
               return <div key={index} className="flex min-w-[150px] flex-1 flex-col items-center gap-1">
                 <div className="flex h-9 items-center gap-1 text-xl font-black text-teal-900">{label}{label ? <OptionReadAloudButton text={label} /> : null}</div>
-                <div data-ground-drop={`order-${index}`} className={`flex min-h-24 w-full flex-wrap items-center justify-center gap-1 rounded-xl border-4 p-2 ${chosen ? "border-teal-400 bg-white" : index === orderProgress.length ? "border-dashed border-amber-400 bg-amber-50" : "border-dashed border-cyan-200 bg-white/70"}`}>
+                <div data-drop-target={`order-${index}`} className={`flex min-h-24 w-full flex-wrap items-center justify-center gap-1 rounded-xl border-4 p-2 ${chosen ? "border-teal-400 bg-white" : index === orderProgress.length ? "border-dashed border-amber-400 bg-amber-50" : "border-dashed border-cyan-200 bg-white/70"}`}>
                   {chosen ? <StructuredReveal quantity={chosen.quantity} objectType={chosen.objectType} /> : null}
                 </div>
               </div>;
@@ -969,9 +969,9 @@ export function GroundCompareTaskCard({
           }`}
         >
           {task.comparisonType === "order" ? task.groups.filter((group) => !orderProgress.includes(group.id)).map((group) => (
-            <GroundDragPiece key={group.id} label={`Group of ${group.quantity}`} disabled={!answersEnabled} onPlace={(target) => { if (target === null || target === `order-${orderProgress.length}`) tapGroup(group.id); }} className="flex min-h-24 w-full items-center justify-center rounded-2xl border-2 border-b-[6px] border-teal-300 bg-white p-3">
+            <DragPiece key={group.id} label={`Group of ${group.quantity}`} disabled={!answersEnabled} onPlace={(target) => { if (target === null || target === `order-${orderProgress.length}`) tapGroup(group.id); }} className="flex min-h-24 w-full items-center justify-center rounded-2xl border-2 border-b-[6px] border-teal-300 bg-white p-3">
               <StructuredReveal quantity={group.quantity} objectType={group.objectType} />
-            </GroundDragPiece>
+            </DragPiece>
           )) : task.groups.map((group) => (
             <button
               key={group.id}
@@ -1128,7 +1128,7 @@ export function GroundSequenceTaskCard({
           {task.sequence.map((value, index) => (
             <div
               key={`${task.targetNumber}-seq-${index}`}
-              data-ground-drop={value === "__" ? "gap" : undefined}
+              data-drop-target={value === "__" ? "gap" : undefined}
               className={`relative flex h-20 w-20 shrink-0 items-center justify-center rounded-xl border-4 text-4xl font-black shadow-md ${
                 value === "__" ? "border-dashed border-amber-500 bg-amber-50 text-amber-600" : "border-[#4a249f] bg-gradient-to-b from-[#a98bf5] to-[#6d3bd1] text-white"
               }`}
@@ -1144,9 +1144,9 @@ export function GroundSequenceTaskCard({
           const label = Array.isArray(option.numerals) ? option.numerals.join(", ") : String(option.numeral ?? "");
           return (
             <div key={option.id} className="relative">
-              <GroundDragPiece label={`Number ${label}`} onPlace={(target) => { if (target === "gap" || target === null) choose(option.id); }} className="flex min-h-[112px] w-full items-center justify-center rounded-2xl border-2 border-b-[7px] border-[#4a249f] bg-gradient-to-b from-[#a98bf5] to-[#6d3bd1] px-3 text-4xl font-black text-white">
+              <DragPiece label={`Number ${label}`} onPlace={(target) => { if (target === "gap" || target === null) choose(option.id); }} className="flex min-h-[112px] w-full items-center justify-center rounded-2xl border-2 border-b-[7px] border-[#4a249f] bg-gradient-to-b from-[#a98bf5] to-[#6d3bd1] px-3 text-4xl font-black text-white">
                 {label}
-              </GroundDragPiece>
+              </DragPiece>
               <span className="absolute right-3 top-3 z-10"><OptionReadAloudButton text={label} /></span>
             </div>
           );
@@ -1325,12 +1325,12 @@ export function GroundFeedTaskCard({
       <div className="grid gap-4 sm:grid-cols-[1fr_240px]">
         <div className="flex flex-wrap content-center items-center justify-center gap-3 rounded-2xl bg-gradient-to-b from-[#22104f] to-[#6d3bd1] p-4">
           {Array.from({ length: task.totalObjects }).map((_, index) => fedIds.includes(index) ? null : (
-            <GroundDragPiece key={index} label="Feed Numbot" onPlace={(target) => { if (target === "numbot" || target === null) feedObject(index); }}>
+            <DragPiece key={index} label="Feed Numbot" onPlace={(target) => { if (target === "numbot" || target === null) feedObject(index); }}>
               <GroundObjectToken objectType={task.objectType} size="lg" />
-            </GroundDragPiece>
+            </DragPiece>
           ))}
         </div>
-        <div data-ground-drop="numbot" className="relative rounded-2xl bg-gradient-to-b from-[#22104f] to-[#6d3bd1] p-3 text-center">
+        <div data-drop-target="numbot" className="relative rounded-2xl bg-gradient-to-b from-[#22104f] to-[#6d3bd1] p-3 text-center">
           <NumbotArtwork key={fedIds.length} aria-hidden="true" data-ground-numbot={fedIds.length === task.targetNumber ? "dance" : "chomp"} className="mx-auto h-44 w-44" />
           <div className="text-4xl font-black text-white">{fedIds.length}</div>
         </div>
@@ -1492,13 +1492,13 @@ export function GroundOrderTapTaskCard({
         </div> : null}
         {isOrderMode ? <div className="mb-1 flex items-center justify-center gap-3 text-xl font-black text-teal-900"><span>{direction === "DESC" ? "Biggest" : "Smallest"}</span><span aria-hidden="true">→</span><span>{direction === "DESC" ? "Smallest" : "Biggest"}</span><OptionReadAloudButton text={direction === "DESC" ? "Biggest to smallest" : "Smallest to biggest"} /></div> : null}
         {isOrderMode ? <div className="mb-3 flex items-end justify-center gap-2">
-          {orderedNumerals.map((numeral, index) => <div key={numeral} data-ground-drop={`podium-${index}`} className="grid w-24 place-items-center rounded-t-xl border-2 border-amber-500 bg-gradient-to-b from-amber-200 to-amber-400 text-3xl font-black text-amber-950" style={{ height: 56 + (direction === "DESC" ? orderedNumerals.length - 1 - index : index) * 16 }}>{index < progressIndex ? numeral : ""}</div>)}
+          {orderedNumerals.map((numeral, index) => <div key={numeral} data-drop-target={`podium-${index}`} className="grid w-24 place-items-center rounded-t-xl border-2 border-amber-500 bg-gradient-to-b from-amber-200 to-amber-400 text-3xl font-black text-amber-950" style={{ height: 56 + (direction === "DESC" ? orderedNumerals.length - 1 - index : index) * 16 }}>{index < progressIndex ? numeral : ""}</div>)}
         </div> : null}
         <div className="grid grid-cols-3 gap-3 sm:grid-cols-5">
           {task.tiles.map((tile) => {
             const completedIndex = orderedNumerals.indexOf(tile.numeral);
             const isCompleted = completedIndex >= 0 && completedIndex < progressIndex;
-            if (isOrderMode && !isCompleted) return <GroundDragPiece key={tile.id} label={`Number ${tile.numeral}`} onPlace={(target) => { if (target === null || target === `podium-${progressIndex}`) tapTile(tile.numeral); else if (target) onWrong(); }} className="flex min-h-[88px] items-center justify-center rounded-2xl border-2 border-b-[6px] border-teal-400 bg-white text-4xl font-black text-teal-900">{tile.numeral}</GroundDragPiece>;
+            if (isOrderMode && !isCompleted) return <DragPiece key={tile.id} label={`Number ${tile.numeral}`} onPlace={(target) => { if (target === null || target === `podium-${progressIndex}`) tapTile(tile.numeral); else if (target) onWrong(); }} className="flex min-h-[88px] items-center justify-center rounded-2xl border-2 border-b-[6px] border-teal-400 bg-white text-4xl font-black text-teal-900">{tile.numeral}</DragPiece>;
             if (isOrderMode) return null;
             return (
               <button

@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import GroundDragPiece from "@/components/ground/GroundDragPiece";
+import DragPiece from "@/components/drag/DragPiece";
 import { Rabbit, Turtle, Volume2, School, House, Sunrise, Sun, Sunset, Moon, Star, CalendarDays, ArrowLeft, ArrowRight } from "lucide-react";
 import OptionReadAloudButton from "@/components/OptionReadAloudButton";
 import ReadAloudBtn from "@/components/ReadAloudBtn";
@@ -528,18 +528,18 @@ function SortScene({
     >
       {item ? (
         <div className="mx-auto max-w-[260px]">
-          <GroundDragPiece
+          <DragPiece
             label={`Drag ${item.label} to a basket`}
             className="w-full rounded-[28px]"
             onPlace={(target) => { if (target) (target === task.correctOptionId ? onCorrect() : onWrong()); }}
           >
             <CompareVisual item={item} showWater />
-          </GroundDragPiece>
+          </DragPiece>
         </div>
       ) : null}
       {bins.every((bin) => ["morning", "afternoon", "evening", "night"].includes(String(bin.icon))) ? <SunSlider bins={bins} onChoose={(id) => (id === task.correctOptionId ? onCorrect() : onWrong())} /> : <div className={`mt-4 grid gap-4 ${bins.length >= 4 ? "grid-cols-2 md:grid-cols-4" : "grid-cols-2"}`}>
         {bins.map((bin) => (
-          <div key={bin.id} className="relative" data-ground-drop={bin.id}>
+          <div key={bin.id} className="relative" data-drop-target={bin.id}>
             <button
               type="button"
               onClick={() => (bin.id === task.correctOptionId ? onCorrect() : onWrong())}
@@ -676,7 +676,7 @@ function OrderScene({
     >
       {/* Ordered slots */}
       <div
-        data-ground-drop="order-slots"
+        data-drop-target="order-slots"
         data-day-train={isDay ? "true" : undefined}
         className={`measurelands-order-slots grid gap-3 ${slotCount === 4 ? "md:grid-cols-4" : "md:grid-cols-3"} ${shake ? "animate-[shake_0.4s_ease-in-out]" : ""}`}
       >
@@ -726,14 +726,14 @@ function OrderScene({
         <div className={`grid gap-3 ${slotCount === 4 ? "md:grid-cols-4" : "md:grid-cols-3"}`}>
           {bank.map((item) => (
             <div key={item.id} className="relative">
-              <GroundDragPiece
+              <DragPiece
                 label={`Place ${item.label}`}
                 disabled={locked}
                 onPlace={(target) => { if (target === "order-slots" || target === null) placeObject(item.id); }}
                 className="w-full rounded-[28px] border border-transparent transition focus:outline-none focus:ring-4"
               >
                 <CompareVisual item={item} compact showWater={isFill} />
-              </GroundDragPiece>
+              </DragPiece>
               <OptionReadAloudButton text={item.label} className="absolute right-3 top-3 z-10" />
             </div>
           ))}
@@ -808,7 +808,7 @@ function SequenceScene({
 /** Ground comparisons: the child carries the answer to a small scene, which then acts it out. */
 function PairStage({ axis, acted }: { axis?: string; acted: boolean }) {
   const label = axis === "mass" ? "Put it on the scale" : axis === "capacity" ? "Bring it to the tap" : axis === "duration" ? "Bring it to the race" : "Bring it to the start line";
-  return <div data-ground-drop="pair-stage" className="relative mb-4 flex min-h-[116px] items-center justify-center overflow-hidden rounded-[26px] border-4 border-dashed border-[#d6b86c] bg-[#fff5dc]">
+  return <div data-drop-target="pair-stage" className="relative mb-4 flex min-h-[116px] items-center justify-center overflow-hidden rounded-[26px] border-4 border-dashed border-[#d6b86c] bg-[#fff5dc]">
     {axis === "mass" ? <svg viewBox="0 0 240 100" aria-hidden="true" className="h-24 w-56"><path d="M120 34v58M84 94h72" stroke="#3c2a63" strokeWidth="7" strokeLinecap="round" /><g className="transition-transform duration-500" style={{ transform: acted ? "rotate(-10deg)" : "none", transformOrigin: "120px 34px" }}><path d="M36 34h168" stroke="#3c2a63" strokeWidth="7" strokeLinecap="round" /><path d="M18 52h36l-7 16H25zM186 52h36l-7 16h-22z" fill="#a78bfa" stroke="#3c2a63" strokeWidth="3" /></g></svg>
     : axis === "capacity" ? <svg viewBox="0 0 200 100" aria-hidden="true" className="h-24 w-48"><path d="M20 14h90q14 0 14 14v14" fill="none" stroke="#8f98a8" strokeWidth="13" /><path d="M124 48v42" stroke="#5cc4ee" strokeWidth="7" strokeLinecap="round" className={acted ? "opacity-100" : "opacity-0"} /></svg>
     : axis === "duration" ? <div className="h-6 w-3/4 overflow-hidden rounded-full bg-white"><div className="h-full bg-gradient-to-r from-amber-300 to-amber-500 transition-all duration-700" style={{ width: acted ? "100%" : "4%" }} /></div>
@@ -967,13 +967,13 @@ export function MeasurelandsCompareTaskCard({
       >
         {task.objects.map((item) => (
           <div key={item.id} className="relative" data-ground-flip={acted === item.id && item.axis === "day" ? "" : undefined}>
-            {playable ? <GroundDragPiece
+            {playable ? <DragPiece
               label={`Choose ${item.label}`}
               className="w-full rounded-[28px]"
               onPlace={(target) => { if (target === "pair-stage" || target === null) pick(item.id); }}
             >
               <CompareVisual item={item} showWater={Boolean(task.fillState)} />
-            </GroundDragPiece> : <button
+            </DragPiece> : <button
               type="button"
               onClick={() => pick(item.id)}
               className="group w-full rounded-[28px] border border-transparent text-left transition hover:-translate-y-1 focus:outline-none focus:ring-4 focus:ring-[rgba(124,58,237,0.3)]"

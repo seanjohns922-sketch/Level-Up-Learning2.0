@@ -3,7 +3,7 @@
 import { useLevel1Look } from "@/lib/level1-look";
 import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import GroundDragPiece from "@/components/ground/GroundDragPiece";
+import DragPiece from "@/components/drag/DragPiece";
 import { Compass, Undo2 } from "lucide-react";
 import OptionReadAloudButton from "@/components/OptionReadAloudButton";
 import ReadAloudBtn from "@/components/ReadAloudBtn";
@@ -681,7 +681,7 @@ function BuildScene({ task, onCorrect }: { task: MeasurePathTask; onCorrect: () 
           <span>/ {target} {task.unitLabel ?? "blocks"}</span>
         </div>
         <div
-          data-ground-drop="path"
+          data-drop-target="path"
           className="flex min-h-[88px] flex-wrap items-center justify-center gap-1.5 rounded-[22px] border-2 border-dashed px-3 py-4"
           style={{
             borderColor: complete ? "rgba(94,234,212,0.85)" : "rgba(214,184,108,0.6)",
@@ -713,7 +713,7 @@ function BuildScene({ task, onCorrect }: { task: MeasurePathTask; onCorrect: () 
       </div>
 
       <div className="grid grid-cols-2 gap-3">
-        {ground ? <GroundDragPiece label="Drag a step onto the path" disabled={locked || count >= maxUnits} onPlace={(target) => { if (target === "path" || target === null) addUnit(); }} className="flex min-h-[72px] items-center justify-center gap-2 rounded-[22px] border-2 border-dashed border-[rgba(214,184,108,0.8)] bg-[#fffaf0] text-xl font-black text-[#5f4725]"><UnitGlyph kind={kind} size={32} /> Drag me</GroundDragPiece> : <button
+        {ground ? <DragPiece label="Drag a step onto the path" disabled={locked || count >= maxUnits} onPlace={(target) => { if (target === "path" || target === null) addUnit(); }} className="flex min-h-[72px] items-center justify-center gap-2 rounded-[22px] border-2 border-dashed border-[rgba(214,184,108,0.8)] bg-[#fffaf0] text-xl font-black text-[#5f4725]"><UnitGlyph kind={kind} size={32} /> Drag me</DragPiece> : <button
           type="button"
           onClick={addUnit}
           disabled={locked || count >= maxUnits}

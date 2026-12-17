@@ -1,6 +1,6 @@
 "use client";
 
-import GroundDragPiece from "@/components/ground/GroundDragPiece";
+import DragPiece from "@/components/drag/DragPiece";
 import { useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { ArrowUp, ArrowDown, ArrowLeft, ArrowRight, X } from "lucide-react";
 import OptionReadAloudButton from "@/components/OptionReadAloudButton";
@@ -786,14 +786,14 @@ export function StarpathShapeMatchCard({
   return (
     <div>
       <TaskHeading prompt={task.prompt} speech={task.speakText} />
-      <div data-ground-drop="silhouette" className="mx-auto mb-5 flex w-full max-w-sm flex-col items-center rounded-2xl border-4 border-dashed border-cyan-300 bg-gradient-to-b from-indigo-950 to-violet-900 p-3 shadow-sm">
+      <div data-drop-target="silhouette" className="mx-auto mb-5 flex w-full max-w-sm flex-col items-center rounded-2xl border-4 border-dashed border-cyan-300 bg-gradient-to-b from-indigo-950 to-violet-900 p-3 shadow-sm">
         <div className="text-sm font-black text-cyan-100">Drag the matching shape here</div>
         <div style={{ filter: "brightness(0) invert(1) opacity(.85)" }}><ShapeVisual shape={task.targetShape} colour="#a5f3fc" className="mt-1 h-24 w-24" /></div>
       </div>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         {task.options.map((option) => (
           <div key={option.id} className="relative">
-            <GroundDragPiece
+            <DragPiece
               label={option.shape}
               onPlace={(target) => { if (target === "silhouette" || target === null) { if (option.id === task.correctOptionId) onCorrect(String(option.id)); else onWrong(String(option.id)); } }}
               className="relative flex h-full min-h-44 w-full items-center justify-center rounded-2xl border-2 border-b-[7px] border-violet-300 bg-white p-4"
@@ -801,7 +801,7 @@ export function StarpathShapeMatchCard({
               <div style={{ transform: `rotate(${option.rotation ?? 0}deg)` }}>
                 <ShapeVisual shape={option.shape} colour={option.colour} scale={option.scale} className="h-28 w-28" />
               </div>
-            </GroundDragPiece>
+            </DragPiece>
             <OptionReadAloudButton text={option.shape} className="absolute right-3 top-3" />
           </div>
         ))}

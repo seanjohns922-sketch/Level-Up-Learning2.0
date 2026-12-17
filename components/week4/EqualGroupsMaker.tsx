@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import GroundDragPiece from "@/components/ground/GroundDragPiece";
+import DragPiece from "@/components/drag/DragPiece";
 import { Counter } from "@/components/week4/GroupPicture";
 
 export default function EqualGroupsMaker({
@@ -47,13 +47,13 @@ export default function EqualGroupsMaker({
 
       <div className="mt-4 flex min-h-20 flex-wrap items-center justify-center gap-2 rounded-xl bg-[#e7f8f4] p-3">
         {left === 0 ? <span className="font-bold text-teal-800">All shared. Press Check.</span> : Array.from({ length: left }, (_, i) => (
-          <GroundDragPiece key={i} label="Counter" disabled={done} onPlace={place}><Counter size={48} /></GroundDragPiece>
+          <DragPiece key={i} label="Counter" disabled={done} onPlace={place}><Counter size={48} /></DragPiece>
         ))}
       </div>
 
       <div className="mt-4 grid gap-3" style={{ gridTemplateColumns: `repeat(${groups}, minmax(0, 1fr))` }}>
         {plates.map((count, plate) => (
-          <div key={plate} data-ground-drop={plate} className="flex min-h-40 flex-col rounded-xl border-4 border-dashed border-teal-400 bg-white p-2">
+          <div key={plate} data-drop-target={plate} className="flex min-h-40 flex-col rounded-xl border-4 border-dashed border-teal-400 bg-white p-2">
             <div className="flex flex-1 flex-wrap content-start items-center justify-center gap-1">
               {Array.from({ length: count }, (_, i) => (
                 <button key={i} type="button" aria-label="Take this counter back" onClick={() => takeBack(plate)} className="rounded-full"><Counter size={38} /></button>

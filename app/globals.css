@@ -294,9 +294,25 @@ body {
   max-width: 100%;
 }
 
+/* Drag and drop (components/drag/DragPiece): the target under a held piece lights up, and pictures
+   inside a piece never start the browser's own image drag or the iPad press-and-hold menu. */
+[data-drop-target][data-drag-over] {
+  outline: 3px dashed #0f9f8f;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 7px rgba(45, 212, 191, 0.28);
+}
+[data-drag-piece] {
+  -webkit-touch-callout: none;
+}
+[data-drag-piece] img,
+[data-drag-piece] svg {
+  pointer-events: none;
+  -webkit-user-drag: none;
+}
+
 /* Drag pieces keep touch-action: none, or a finger drag turns into a scroll on iPad. */
-.measurelands-task-frame button:not([data-ground-piece]),
-.measurelands-assessment-visual button:not([data-ground-piece]) {
+.measurelands-task-frame button:not([data-drag-piece]),
+.measurelands-assessment-visual button:not([data-drag-piece]) {
   touch-action: manipulation;
   -webkit-tap-highlight-color: rgba(91, 33, 182, 0.16);
 }

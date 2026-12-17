@@ -4,7 +4,7 @@ import { useRef, useState } from "react";
 import { Moon, Sun, Sunrise } from "lucide-react";
 import ReadAloudBtn from "@/components/ReadAloudBtn";
 import OptionReadAloudButton from "@/components/OptionReadAloudButton";
-import GroundDragPiece from "@/components/ground/GroundDragPiece";
+import DragPiece from "@/components/drag/DragPiece";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
 import { fmt12, fmt24, typed12Matches, typed24Matches } from "@/lib/time-notation";
 
@@ -264,15 +264,15 @@ function OrderScene({ task, onCorrect, onWrong }: { task: Time24Task; onCorrect:
   };
 
   const piece = (id: string) => (
-    <GroundDragPiece key={id} label={byId.get(id)?.label ?? ""} onPlace={(target) => place(id, target)} disabled={checked} className="flex h-[64px] min-w-[128px] items-center justify-center gap-2 rounded-[18px] border-2 border-[#5b21b6] bg-white px-4 text-3xl font-black tabular-nums text-[#2c1c07] shadow-[0_3px_0_rgba(91,33,182,0.35)]">
+    <DragPiece key={id} label={byId.get(id)?.label ?? ""} onPlace={(target) => place(id, target)} disabled={checked} className="flex h-[64px] min-w-[128px] items-center justify-center gap-2 rounded-[18px] border-2 border-[#5b21b6] bg-white px-4 text-3xl font-black tabular-nums text-[#2c1c07] shadow-[0_3px_0_rgba(91,33,182,0.35)]">
       <span aria-hidden className="grid grid-cols-2 gap-[3px]">{Array.from({ length: 6 }, (_, dot) => <span key={dot} className="h-[4px] w-[4px] rounded-full bg-[#a78bfa]" />)}</span>
       {byId.get(id)?.label}
-    </GroundDragPiece>
+    </DragPiece>
   );
 
   return (
     <Shell badge={task.badgeLabel ?? "Order the Day"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
-      <div data-ground-drop="tray" className={`${PANEL} text-center`}>
+      <div data-drop-target="tray" className={`${PANEL} text-center`}>
         <div className="mb-3 text-[13px] font-black uppercase tracking-[0.16em] text-[#a98b52]">Drag from here</div>
         <div className="flex flex-wrap justify-center gap-3">
           {times.map((time) => (slots.includes(time.id)
@@ -285,7 +285,7 @@ function OrderScene({ task, onCorrect, onWrong }: { task: Time24Task; onCorrect:
         {slots.map((id, index) => (
           <div key={index} className="flex flex-col items-center gap-1">
             <span className="text-[13px] font-black text-[#5b21b6]">{ORDINALS[index]}</span>
-            <div data-ground-drop={`slot-${index}`} className={`flex h-[68px] min-w-[132px] items-center justify-center rounded-[18px] ${id ? "" : "border-2 border-dashed border-[#a78bfa] bg-white/70"}`}>
+            <div data-drop-target={`slot-${index}`} className={`flex h-[68px] min-w-[132px] items-center justify-center rounded-[18px] ${id ? "" : "border-2 border-dashed border-[#a78bfa] bg-white/70"}`}>
               {id ? piece(id) : null}
             </div>
           </div>

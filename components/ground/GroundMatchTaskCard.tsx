@@ -6,7 +6,7 @@ import { useEffect } from "react";
 import { Volume2 } from "lucide-react";
 import OptionReadAloudButton from "@/components/OptionReadAloudButton";
 import ReadAloudBtn from "@/components/ReadAloudBtn";
-import GroundDragPiece from "@/components/ground/GroundDragPiece";
+import DragPiece from "@/components/drag/DragPiece";
 import GroundObjectToken from "@/components/ground/GroundObjectToken";
 import { speak } from "@/lib/speak";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
@@ -215,9 +215,9 @@ function GroundOptionButton({
 }) {
   return (
     <div className="relative">
-      <GroundDragPiece label={speakText ?? "Choose this answer"} onPlace={(target) => { if (target === "parcel" || target === null) onClick(); }} className="flex min-h-[132px] w-full items-center justify-center rounded-2xl border-2 border-b-[7px] border-teal-300 bg-white px-3 py-3 text-center">
+      <DragPiece label={speakText ?? "Choose this answer"} onPlace={(target) => { if (target === "parcel" || target === null) onClick(); }} className="flex min-h-[132px] w-full items-center justify-center rounded-2xl border-2 border-b-[7px] border-teal-300 bg-white px-3 py-3 text-center">
         {children}
-      </GroundDragPiece>
+      </DragPiece>
       {speakText ? (
         <span className="absolute right-3 top-3 z-10">
           <OptionReadAloudButton text={speakText} />
@@ -398,7 +398,7 @@ export default function GroundMatchTaskCard({
         </div>
         {renderHelperVisual(task)}
         {questionVisual ? (
-          <div data-ground-drop="parcel" className="mt-4 flex justify-center rounded-2xl border-4 border-dashed border-amber-400 bg-amber-50 p-3">{questionVisual}</div>
+          <div data-drop-target="parcel" className="mt-4 flex justify-center rounded-2xl border-4 border-dashed border-amber-400 bg-amber-50 p-3">{questionVisual}</div>
         ) : null}
       </div>
 
