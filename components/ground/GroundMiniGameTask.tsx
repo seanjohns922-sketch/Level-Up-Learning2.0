@@ -9,6 +9,8 @@ import ReadAloudBtn from "@/components/ReadAloudBtn";
 import DragPiece from "@/components/drag/DragPiece";
 import GroundObjectToken from "@/components/ground/GroundObjectToken";
 import TenFrameBuilder, { type CounterPart } from "@/components/ground/hands-on/TenFrameBuilder";
+import PairUpBoard from "@/components/ground/hands-on/PairUpBoard";
+import { isPairUpTask } from "@/lib/ground-hands-on";
 import { speak } from "@/lib/speak";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
 
@@ -588,8 +590,10 @@ export function GroundCompareTaskCard({
 }: {
   task: GroundCompareTask;
   onCorrect: () => void;
-  onWrong: () => void;
+  onWrong: (given?: string) => void;
 }) {
+  const pairUp = isPairUpTask(task);
+  const [paired, setPaired] = useState(false);
   const [orderProgress, setOrderProgress] = useState<string[]>([]);
   const [memoryPhase, setMemoryPhase] = useState<MemoryPhase>(task.referenceGroup ? "ready" : "hidden");
   const sortedOrder = useMemo(() => {
@@ -605,7 +609,7 @@ export function GroundCompareTaskCard({
   // it, so a delayed glance never costs accuracy.
   const [tug, setTug] = useState(0);
   const hasReferenceMemory = Boolean(task.referenceGroup);
-  const answersEnabled = !hasReferenceMemory || memoryPhase === "hidden";
+  const answersEnabled = (!hasReferenceMemory || memoryPhase === "hidden") && (!pairUp || paired);
   
   function tapGroup(groupId: string) {
     if (task.comparisonType === "order") {
@@ -625,7 +629,7 @@ export function GroundCompareTaskCard({
       return;
     }
 
-    if (groupId !== task.correctGroupId) return onWrong();
+    if (groupId !== task.correctGroupId) return onWrong(`the group of ${task.groups.find((group) => group.id === groupId)?.quantity}`);
     // The rope pulls towards the right group before the question moves on.
     if ((task.comparisonType === "more" || task.comparisonType === "less") && task.groups.length === 2) {
       setTug(groupId === task.groups[0]?.id ? -1 : 1);
@@ -647,7 +651,7 @@ export function GroundCompareTaskCard({
             ? left === right
             : left > right;
     if (answer === isTrue) onCorrect();
-    else onWrong();
+    else onWrong(answer ? "yes" : "no");
   }
 
   const badge =
@@ -704,7 +708,24 @@ export function GroundCompareTaskCard({
         {(task.comparisonType === "more" || task.comparisonType === "less") && task.groups.length === 2 ? <div aria-hidden="true" className="relative mb-3 h-10 overflow-hidden rounded-full bg-amber-100">
           <div className="absolute inset-x-[-10%] top-1/2 h-3 -translate-y-1/2 rounded bg-[#a16207] transition-transform duration-500" style={{ transform: `translate(${tug * 34}%,-50%)` }}><span className="absolute left-1/2 top-1/2 h-8 w-4 -translate-x-1/2 -translate-y-1/2 rounded bg-red-500" /></div>
         </div> : null}
-        <div
+        {pairUp ? (
+          <div className="space-y-3">
+            <PairUpBoard groupA={task.groups[0]!} groupB={task.groups[1]!} onReady={setPaired} />
+            {task.comparisonType === "more" || task.comparisonType === "less" ? (
+              <div className="grid grid-cols-2 gap-3">
+                {task.groups.map((group, index) => (
+                  <div key={group.id} className="relative">
+                    <button type="button" data-pair-answer={group.id} onClick={() => tapGroup(group.id)} disabled={!answersEnabled} className={`flex min-h-24 w-full items-center justify-center gap-3 rounded-2xl border-2 border-b-[7px] bg-white text-3xl font-black disabled:opacity-40 ${index === 0 ? "border-violet-300 text-violet-900" : "border-sky-300 text-sky-900"}`}>
+                      <GroundObjectToken objectType={group.objectType} size="md" />{index === 0 ? "Group A" : "Group B"}
+                    </button>
+                    <span className="absolute right-3 top-3"><OptionReadAloudButton text={index === 0 ? "Group A" : "Group B"} /></span>
+                  </div>
+                ))}
+              </div>
+            ) : null}
+            {!paired ? <p className="m-0 text-center text-base font-bold text-[#3f5f59]">Pair them all up first, then choose.</p> : null}
+          </div>
+        ) : <div
           className={`grid gap-3 ${task.groups.length === 3 ? "md:grid-cols-3" : "md:grid-cols-2"} ${
             answersEnabled ? "" : "pointer-events-none opacity-40"
           }`}
@@ -729,7 +750,7 @@ export function GroundCompareTaskCard({
               />
             </button>
           ))}
-        </div>
+        </div>}
       </div>
 
       {task.comparisonType === "equal" || task.comparisonType === "statement" ? (
