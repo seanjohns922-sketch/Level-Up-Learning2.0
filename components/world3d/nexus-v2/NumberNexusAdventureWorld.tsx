@@ -1,7 +1,7 @@
 "use client";
 
 import { Canvas } from "@react-three/fiber";
-import { Environment, Lightformer, OrbitControls } from "@react-three/drei";
+import { Environment, Lightformer } from "@react-three/drei";
 import { Bloom, Vignette } from "@react-three/postprocessing";
 import { POST_EFFECTS_CANVAS_GL, WorldPostEffects } from "@/components/world3d/WorldRendering";
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -38,6 +38,10 @@ import type { StoneLook } from "./NexusWorlds";
 
 const REALM_NAME = "Number Nexus";
 const GATE_REACH = 9;
+/** Close enough to a week's stone (Ground and Level 1) to start that week. */
+const STONE_REACH = 4.5;
+/** On the Ground and Level 1 trail the explorer starts this far south of the week's stone, facing it. */
+const STONE_APPROACH = 7;
 /** The plaza lane a new arrival walks up when there is no goal to lead to: clear of the monument. */
 const SPAWN_LANE_X = 4.5;
 /** Back from the Legend Tower, the explorer stands this much further down the boulevard than at a district gate. */
@@ -76,7 +80,7 @@ function nextGoal(link: RealmWorldLink, trail: boolean): WayGoal | null {
   return index >= 0 ? { kind: "district", index } : null;
 }
 
-function cityProgress(link: RealmWorldLink, goal: WayGoal | null, standAt: number): CityProgress {
+function cityProgress(link: RealmWorldLink, goal: WayGoal | null): CityProgress {
   const { districts, weekNodes, completedWeeks } = link.worldState;
   return {
     weeksCleared: link.weeksCleared,
@@ -92,17 +96,24 @@ function cityProgress(link: RealmWorldLink, goal: WayGoal | null, standAt: numbe
       return node ? STONE_LOOK[node.state] : "locked";
     }),
     goal,
-    standAt,
   };
 }
 
+const stoneId = (index: number) => `week-${index + 1}`;
+
 /**
- * Where the explorer starts: on the street beside the gate they left from, facing along it towards
- * the next goal (at the Legend Tower, facing its gate from the boulevard's lane, the camera behind), or
- * at the plaza's south edge in the lane that leads to the next goal, so the first steps miss the monument.
+ * Where the explorer starts. On the Ground and Level 1 trail: just south of the week's stone, facing it, so
+ * the week to play is the first thing in view. Otherwise on the street beside the gate they left from, facing
+ * along it towards the next goal (at the Legend Tower, facing its gate from the boulevard's lane, the camera
+ * behind), or at the plaza's south edge in the lane that leads to the next goal, so the first steps miss the monument.
  */
-function startPose(arrivedFromId: string | null, goal: WayGoal | null) {
-  const index = GRID_DISTRICTS.findIndex((grid) => grid.id === arrivedFromId);
+function startPose(arrivedFromId: string | null, goal: WayGoal | null, trail: boolean) {
+  if (goal?.kind === "stone") {
+    // In the lane the way's arrows run up (the middle of the boulevard has street lights).
+    const lane = wayTarget(goal)?.path[0]?.[0] ?? SPAWN_LANE_X;
+    return { position: [lane, GRID_SPAWN[1], TRAIL12[goal.index][2] + STONE_APPROACH] as V3, yaw: 0, from: null };
+  }
+  const index = trail ? -1 : GRID_DISTRICTS.findIndex((grid) => grid.id === arrivedFromId);
   if (index < 0) {
     const lane = wayTarget(goal)?.path[0]?.[0] || SPAWN_LANE_X;
     return { position: [lane, GRID_SPAWN[1], GRID_SPAWN[2]] as V3, yaw: 0, from: null };
@@ -138,7 +149,7 @@ function Reflections() {
 /**
  * Number Nexus as a growing 3D city (Ground to Level 6), driven by the student's real progress.
  * District gates open a week picker, the HUD's main button opens the next lesson, quiz or post-test,
- * and Ground and Level 1 walk a trail of week stones instead of the streets.
+ * and on Ground and Level 1 the weeks are stones up the boulevard, each started by walking up to it.
  */
 export default function NumberNexusAdventureWorld({ level, preview }: { level: RealmLevelId; preview: boolean }) {
   const nexusLevel = toNexusLevel(level);
@@ -158,11 +169,9 @@ export default function NumberNexusAdventureWorld({ level, preview }: { level: R
   const { worldState } = link;
 
   const goal = nextGoal(link, trail);
-  const [tappedStone, setTappedStone] = useState<number | null>(null);
-  const standAt = tappedStone ?? (goal?.kind === "stone" ? goal.index : Math.min(link.weeksCleared, WEEKS - 1));
-  const progress = cityProgress(link, goal, standAt);
+  const progress = cityProgress(link, goal);
 
-  const [pose] = useState(() => startPose(link.arrivedFrom?.id ?? null, goal));
+  const [pose] = useState(() => startPose(link.arrivedFrom?.id ?? null, goal, trail));
   const player = useRef({ x: pose.position[0], z: pose.position[2] });
   const [moveInput, setMoveInput] = useState<WorldMoveInput>(EMPTY_WORLD_MOVE_INPUT);
   const [nearestId, setNearestId] = useState<string | null>(null);
@@ -172,8 +181,10 @@ export default function NumberNexusAdventureWorld({ level, preview }: { level: R
   const physics = useMemo(() => makeGridPhysics(nexusLevel, towers), [nexusLevel, towers]);
   const cameraColumns = useMemo(() => gridCameraColumns(towers), [towers]);
   const bounds = useMemo(() => gridBounds(spec), [spec]);
-  const arrival = useRealmArrival({ enabled: !trail, spawn: pose.position, landmark: gridGate(FINALE_DISTRICT).at, bounds, returnFrom: pose.from });
-  const targets = useMemo(() => GRID_DISTRICTS.map((grid, index) => ({ id: grid.id, position: gridGate(index).at, distance: GATE_REACH })), []);
+  const arrival = useRealmArrival({ spawn: pose.position, landmark: gridGate(FINALE_DISTRICT).at, bounds, returnFrom: pose.from });
+  const targets = useMemo(() => (trail
+    ? TRAIL12.map((at, index) => ({ id: stoneId(index), position: at, distance: STONE_REACH }))
+    : GRID_DISTRICTS.map((grid, index) => ({ id: grid.id, position: gridGate(index).at, distance: GATE_REACH }))), [trail]);
 
   // The lost power-up hunt is just for fun: it lives on this device, per level, and never touches learning progress.
   const spots = useMemo(() => powerUpSpots(nexusLevel), [nexusLevel]);
@@ -194,14 +205,16 @@ export default function NumberNexusAdventureWorld({ level, preview }: { level: R
   };
 
   // Today's realm quests (Crystal Hunt, Banish the Fog, Help a villager), played here once a lesson opens them.
-  const realmQuests = useNexusRealmQuests({ level: nexusLevel, trail, canStandAt: physics.canStandAt, player, fallbackLesson: { level, week: Math.max(1, worldState.currentWeek) } });
+  const realmQuests = useNexusRealmQuests({ level: nexusLevel, canStandAt: physics.canStandAt, player, fallbackLesson: { level, week: Math.max(1, worldState.currentWeek) } });
 
+  // A week's stone opens that week: walked up to, or tapped from anywhere it can be seen.
   const tapStone = (index: number) => {
     const node = worldState.weekNodes.find((candidate) => candidate.week === index + 1);
     if (!node || node.state === "locked") return;
-    setTappedStone(index);
     link.enterWeek(node);
   };
+  const nearStone = trail ? worldState.weekNodes.find((node) => stoneId(node.week - 1) === nearestId) ?? null : null;
+  const enterStone = () => { if (nearStone) tapStone(nearStone.week - 1); };
 
   const nearDistrict = worldState.districts.find((district) => district.id === nearestId) ?? null;
   const atOpenFinale = nearestId === GRID_DISTRICTS[FINALE_DISTRICT].id && link.nextStep.kind === "posttest";
@@ -213,47 +226,40 @@ export default function NumberNexusAdventureWorld({ level, preview }: { level: R
   const closePicker = useCallback(() => setPickerId(null), []);
   const pickerDistrict = worldState.districts.find((district) => district.id === pickerId) ?? null;
 
-  const stone = TRAIL12[standAt];
-  const camera = trail
-    ? { position: [stone[0] + 4, 16, stone[2] + 30] as [number, number, number], target: [stone[0], 2, stone[2] - 4] as [number, number, number] }
-    : { position: [pose.position[0], 5, pose.position[2] + 13] as [number, number, number], target: null };
+  const cameraStart: V3 = [pose.position[0], 5, pose.position[2] + 13];
+  const promptOpen = !pickerDistrict && !realmQuests.prompting;
+  const canEnter = promptOpen && ((nearDistrict != null && nearDistrict.state !== "locked") || (nearStone != null && nearStone.state !== "locked"));
 
   return (
     <main data-world3d-root style={{ position: "relative", width: "100vw", height: "100dvh", overflow: "hidden", background: "#02080b", touchAction: "none" }}>
       <Canvas
         key={nexusLevel}
         style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }}
-        camera={{ position: camera.position, fov: 52, near: 0.1, far: 2000 }}
+        camera={{ position: cameraStart, fov: 52, near: 0.1, far: 2000 }}
         dpr={[1, 1.5]}
         gl={{ toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 1.1, ...POST_EFFECTS_CANVAS_GL }}
       >
         <Suspense fallback={null}>
           <Reflections />
           {realmQuests.scene}
-          <NexusLevelCity level={nexusLevel} towers={towers} progress={progress} found={found} onFind={findPowerUp} onTapStone={tapStone} player={trail ? undefined : player} />
-          {trail ? (
-            <OrbitControls target={camera.target ?? undefined} maxPolarAngle={1.5} minDistance={2} maxDistance={360} enablePan={false} />
-          ) : (
-            <>
-              <CameraObstacleColumns columns={cameraColumns} />
-              <SharedThirdPersonPlayer
-                initialPosition={pose.position}
-                initialYaw={pose.yaw}
-                initialPitch={-0.16}
-                moveInput={moveInput}
-                touchLookRightHalf
-                movementEnabled={!pickerDistrict && !arrival.playing}
-                cameraIntroRef={arrival.cameraIntroRef}
-                bounds={bounds}
-                canStandAt={physics.canStandAt}
-                groundHeightAt={physics.groundHeightAt}
-                interactionTargets={targets}
-                onNearestTargetId={setNearestId}
-                speed={9}
-                positionRef={player}
-              />
-            </>
-          )}
+          <NexusLevelCity level={nexusLevel} towers={towers} progress={progress} found={found} onFind={findPowerUp} onTapStone={tapStone} player={player} />
+          <CameraObstacleColumns columns={cameraColumns} />
+          <SharedThirdPersonPlayer
+            initialPosition={pose.position}
+            initialYaw={pose.yaw}
+            initialPitch={-0.16}
+            moveInput={moveInput}
+            touchLookRightHalf
+            movementEnabled={!pickerDistrict && !arrival.playing}
+            cameraIntroRef={arrival.cameraIntroRef}
+            bounds={bounds}
+            canStandAt={physics.canStandAt}
+            groundHeightAt={physics.groundHeightAt}
+            interactionTargets={targets}
+            onNearestTargetId={setNearestId}
+            speed={9}
+            positionRef={player}
+          />
           <WorldPostEffects>
             <Bloom intensity={0.9} luminanceThreshold={0.5} luminanceSmoothing={0.3} mipmapBlur radius={0.7} levels={6} />
             <Vignette eskil={false} offset={0.22} darkness={0.6} />
@@ -279,13 +285,19 @@ export default function NumberNexusAdventureWorld({ level, preview }: { level: R
       {realmQuests.overlay}
       {arrival.playing || realmQuests.playing ? null : <RealmGuide realmId="number" level={level} realmName={REALM_NAME} accent={accent} world={worldState} />}
 
-      {trail ? null : (
-        <>
-          <WorldTouchControls input={moveInput} onChange={setMoveInput} />
-          <WorldKeyHints />
-        </>
-      )}
-      {nearDistrict && !pickerDistrict && !realmQuests.prompting ? (
+      <WorldTouchControls input={moveInput} onChange={setMoveInput} />
+      <WorldKeyHints />
+      {nearStone && promptOpen ? (
+        <WorldInteractionPrompt
+          location={`Week ${nearStone.week}`}
+          status={STATUS_TEXT[nearStone.state]}
+          actionLabel={`START WEEK ${nearStone.week}`}
+          disabled={nearStone.state === "locked"}
+          busy={link.opening}
+          onAction={enterStone}
+        />
+      ) : null}
+      {nearDistrict && promptOpen ? (
         <WorldInteractionPrompt
           location={nearDistrict.label}
           status={`${nearDistrict.weekRangeLabel.replace("-", "–")} · ${STATUS_TEXT[nearDistrict.state]}`}
@@ -295,7 +307,7 @@ export default function NumberNexusAdventureWorld({ level, preview }: { level: R
           onAction={enterGate}
         />
       ) : null}
-      <KeyboardWorldAction enabled={nearDistrict != null && nearDistrict.state !== "locked" && !pickerDistrict && !realmQuests.prompting} onAction={enterGate} />
+      <KeyboardWorldAction enabled={canEnter} onAction={nearStone ? enterStone : enterGate} />
 
       {pickerDistrict ? (
         <RealmWeekPicker district={pickerDistrict} worldState={worldState} accent={pickerDistrict.accent} opening={link.opening} onPick={link.enterWeek} onClose={closePicker} />

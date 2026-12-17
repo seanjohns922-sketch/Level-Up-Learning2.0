@@ -18,7 +18,7 @@ import { personInView } from "@/lib/world3d/camera-clearance";
 import {
   Drones, GreatSpire, HoloPanel, HoverRings, LightBeams, type PanelSpec, LightBeam, NexusPlaza, NexusSky, NX, TowerField, circuitTexture, ringTowers, type Tower, type TowerKind, type V3,
 } from "./NexusKit";
-import { CalcCore, CountingTower, CrystalGarden, FogCloud, FogGuardian, NightLights, NumberBridge, TapAvatar, TrailStone, type StoneLook } from "./NexusWorlds";
+import { CalcCore, CountingTower, CrystalGarden, FogCloud, FogGuardian, NightLights, NumberBridge, TrailStone, type StoneLook } from "./NexusWorlds";
 import { Arena, Beacon, Billboards, BuildingSite, CityFog, Fleet, FoodCarts, GateSet, Monorail, Park, PowerUps, StreetFurniture, TrafficLights, WayPath, type BannerState, type FleetHandle, type FogSite } from "./NexusCityLife";
 
 const GOLD = "#ffd36a";
@@ -97,7 +97,11 @@ export type WayGoal = { kind: "district"; index: number } | { kind: "finale" } |
 export type Way = { at: V3; beacon: V3; colour: string; path: [number, number][] };
 export function wayTarget(goal: WayGoal | null): Way | null {
   if (!goal) return null;
-  if (goal.kind === "stone") { const st = TRAIL12[goal.index]; return { at: st, beacon: st, colour: GOLD, path: [] }; }
+  if (goal.kind === "stone") {
+    // Up the boulevard's lane on the stone's side, from the south square to just short of the stone.
+    const st = TRAIL12[goal.index], lane = Math.sign(st[0]) * 4.5;
+    return { at: st, beacon: st, colour: GOLD, path: [[lane, 20], [lane, st[2] + 2]] };
+  }
   const i = goal.kind === "finale" ? FINALE_DISTRICT : goal.index, d = GRID_DISTRICTS[i];
   if (i === FINALE_DISTRICT) return { at: gridGate(i).at, beacon: FINALE_AT, colour: GOLD, path: [[4.5, 20], [4.5, FINALE_AT[2] + HALF + 3]] };
   const [bi, bj] = d.block, sg = Math.sign(bi);
@@ -115,8 +119,6 @@ export type CityProgress = {
   /** Ground and Level 1: one per week. */
   stones: StoneLook[];
   goal: WayGoal | null;
-  /** Ground and Level 1: the stone the explorer stands on. */
-  standAt: number;
 };
 
 /** The Fog's regions: each district's patch clears over its weeks; the north (the Legend) clears when the level is passed. */
@@ -534,7 +536,7 @@ export function NexusLevelCity({ level, towers, progress, shattering = false, fo
   onTapStone: (i: number) => void; player?: React.MutableRefObject<{ x: number; z: number }>;
 }) {
   const s = LEVEL_SPECS[level];
-  const { weeksCleared, victory, districts, stones, standAt } = progress;
+  const { weeksCleared, victory, districts, stones } = progress;
   const trailDone = s.trail && stones.every((look) => look === "done");
   const cleared = victory ? 1 : (weeksCleared / WEEKS) * (s.trail ? 1 : 0.85);
   const bounds = useMemo(() => gridBounds(s), [s]);
@@ -575,10 +577,7 @@ export function NexusLevelCity({ level, towers, progress, shattering = false, fo
       <CityFog bounds={bounds} sites={sites} weeks={victory ? 99 : weeksCleared} />
 
       {s.trail ? (
-        <>
-          {TRAIL12.map((at, k) => <TrailStone key={k} at={at} week={k + 1} state={stones[k] ?? "locked"} onTap={() => onTapStone(k)} />)}
-          <TapAvatar target={[TRAIL12[standAt][0], SLAB, TRAIL12[standAt][2]]} />
-        </>
+        TRAIL12.map((at, k) => <TrailStone key={k} at={at} week={k + 1} state={stones[k] ?? "locked"} onTap={() => onTapStone(k)} />)
       ) : (
         <>
           <GateSet gates={gates} />
