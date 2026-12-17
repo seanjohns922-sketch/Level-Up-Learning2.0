@@ -64,13 +64,15 @@ export function ChoiceRow({ options, ready, waitingNote, onChoose }: { options: 
 }
 
 /** A box that takes whole numbers only: anything that is not a digit never reaches the value. */
-export function NumberBox({ value, onChange, label, disabled = false, onEnter, width = "w-24" }: {
+export function NumberBox({ value, onChange, label, disabled = false, onEnter, width = "w-24", maxLength = 3 }: {
   value: string;
   onChange: (value: string) => void;
   label: string;
   disabled?: boolean;
   onEnter?: () => void;
   width?: string;
+  /** The most digits the box takes. */
+  maxLength?: number;
 }) {
   return (
     <input
@@ -80,7 +82,7 @@ export function NumberBox({ value, onChange, label, disabled = false, onEnter, w
       aria-label={label}
       value={value}
       disabled={disabled}
-      maxLength={3}
+      maxLength={maxLength}
       onChange={(event) => onChange(event.target.value.replace(/[^0-9]/g, ""))}
       onKeyDown={(event) => { if (event.key === "Enter" && onEnter) { event.preventDefault(); onEnter(); } }}
       className={`h-[70px] ${width} rounded-xl border-[2.5px] border-[#0f9f8f] bg-white text-center text-[38px] font-extrabold text-[#0f2f2a] outline-none focus:ring-4 focus:ring-[#2dd4bf]/40 disabled:border-dashed disabled:border-[#9fd9cf]`}
@@ -133,13 +135,14 @@ export function WordAnswerRow({ label, before, placeholder, ready, waitingNote, 
  * One typed number and a Check button. The box stays shut (and says why) until the hands-on part
  * is done, so the model is built before the answer is given.
  */
-export function TypedAnswerRow({ label, before, after, ready, waitingNote, onSubmit }: {
+export function TypedAnswerRow({ label, before, after, ready, waitingNote, onSubmit, maxLength }: {
   label: string;
   before?: ReactNode;
   after?: ReactNode;
   ready: boolean;
   waitingNote: string;
   onSubmit: (answer: number) => void;
+  maxLength?: number;
 }) {
   const [value, setValue] = useState("");
   const submit = () => {
@@ -149,7 +152,7 @@ export function TypedAnswerRow({ label, before, after, ready, waitingNote, onSub
     <div className="flex flex-col gap-2">
       <div className={`flex flex-wrap items-center justify-center gap-3 rounded-xl bg-[#f0fbf8] px-4 py-4 transition-opacity ${ready ? "" : "opacity-55"}`}>
         <span className="text-[22px] font-extrabold">{before ?? label}</span>
-        <NumberBox value={value} onChange={setValue} label={label} disabled={!ready} onEnter={submit} />
+        <NumberBox value={value} onChange={setValue} label={label} disabled={!ready} onEnter={submit} maxLength={maxLength} width={maxLength && maxLength > 3 ? "w-40" : undefined} />
         {after ? <span className="text-[22px] font-extrabold">{after}</span> : null}
         <DragCheckButton onClick={submit} disabled={!ready || !value} />
       </div>

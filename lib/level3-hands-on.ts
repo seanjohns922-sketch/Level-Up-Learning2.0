@@ -16,9 +16,9 @@ export type Level3HandsOn =
   /** W1 L2: the last three places of the number on the mat; trade 1 hundred for 10 tens, then count the tens. */
   | { kind: "regroup"; number: number; answer: number }
   /**
-   * W3 L2-L3, W4 L1-L2: drag chosen jumps onto an open number line. "add" jumps on by `amount` from
-   * `start`; "back" jumps back by `amount`; "up" counts up from `start` to `target` (the gap is the
-   * answer). W4 L1 asks the child to decide between counting back and up first.
+   * W3 L2-L3, W4 L1-L2: drag chosen jumps onto an open number line. "add" jumps on by `part` from
+   * `total`; "back" jumps back by `part` from `total`; "up" counts up from `part` to `total` (the gap
+   * is the answer). W4 L1 asks the child to decide between counting back and up first.
    */
   | { kind: "jumps"; mode: JumpMode; total: number; part: number; decide?: { quicker: "back" | "up"; reason: string }; response: Level3Response }
   /** W4 L3, W6: one part-part-whole bar per step. A take-away step puts its start in the whole; an add step puts both numbers in the parts. */
@@ -27,6 +27,10 @@ export type Level3HandsOn =
   | { kind: "rows"; rows: number; perRow: number; label: "Group" | "Row"; sentence: boolean; response: Level3Response }
   /** W1-W3 number lines: drag a flag onto the line; W12 fraction lines: drag the fraction card (tapping still works). */
   | { kind: "flag" }
+  /** W3 L1: join the blocks of a double (or near double): the tens together, then the ones. */
+  | { kind: "join"; a: number; b: number; response: Level3Response }
+  /** W2 L2-L3: the number rolls down the hill between two hundreds (or tens) to the nearer one. */
+  | { kind: "roll"; value: number; unit: number; response: Level3Response }
   /** W1 L3: drag the numbers onto the podium in order. */
   | { kind: "order"; numbers: number[]; ascending: boolean }
   /** W9 L1: touch the real notes and coins biggest first, counting on in cents. */
@@ -80,6 +84,8 @@ export function level3HandsOn(lessonId: string, question: Year2QuestionData): Le
   if (question.kind === "number_line" && (question.mode === "placement" || question.mode === "estimate")) return { kind: "flag" };
   if (question.kind === "number_line_place" && question.mode === "place_fraction") return { kind: "flag" };
   if (question.kind === "number_order" && !question.fractions && !question.visual && question.numbers.every(Number.isFinite)) return { kind: "order", numbers: question.numbers, ascending: question.ascending };
+  if (lesson.week === 2 && lesson.lesson >= 2 && (question.kind === "multiple_choice" || question.kind === "typed_response")) return rollPlan(question);
+  if (lesson.week === 3 && lesson.lesson === 1) return joinPlan(question);
   if (lesson.week === 7) return rowsPlan(question);
   if (lesson.week === 9 && question.kind === "mixed_word_problem") return moneyPlan(question);
   if (lesson.week === 10 && question.kind === "skip_count") return algorithmPlan(question);
@@ -173,6 +179,27 @@ function twoStepPlan(question: Extract<Year2QuestionData, { kind: "mixed_word_pr
     ],
     response,
   };
+}
+
+function rollPlan(question: Year2QuestionData): Level3HandsOn | null {
+  const response = responseOf(question);
+  const unitText = /nearest (\d[\d,]*)/.exec(question.prompt)?.[1];
+  const valueText = /(\d[\d,]*)/.exec(question.prompt)?.[1];
+  if (!response || !unitText || !valueText) return null;
+  const unit = Number(unitText.replace(/,/g, ""));
+  const value = Number(valueText.replace(/,/g, ""));
+  // Only a number that lies between two multiples, and only when rounding it gives the lesson's answer.
+  if (![10, 100, 1000].includes(unit) || value % unit === 0 || Math.round(value / unit) * unit !== Number(response.answer)) return null;
+  return { kind: "roll", value, unit, response };
+}
+
+function joinPlan(question: Year2QuestionData): Level3HandsOn | null {
+  const response = responseOf(question);
+  const sum = /^Solve (\d+) \+ (\d+)\.$/.exec(question.prompt) ?? /^A student says "(\d+) \+ (\d+) = \d+"/.exec(question.prompt);
+  if (!response || !sum) return null;
+  const [a, b] = [Number(sum[1]), Number(sum[2])];
+  if (a + b !== Number(response.answer) || a + b > 999) return null;
+  return { kind: "join", a, b, response };
 }
 
 function rowsPlan(question: Year2QuestionData): Level3HandsOn | null {
@@ -356,6 +383,15 @@ export const writtenAnswer = (state: ColumnState) => (state.written.every((digit
 /** What the wrong-answer sheet says for a hands-on task, in the same words as the mat. */
 export function level3Explanation(plan: Level3HandsOn): string | null {
   if (plan.kind === "flag") return null;
+  if (plan.kind === "roll") {
+    const lo = Math.floor(plan.value / plan.unit) * plan.unit;
+    const middle = lo + plan.unit / 2;
+    return `${plan.value.toLocaleString("en-AU")} is between ${lo.toLocaleString("en-AU")} and ${(lo + plan.unit).toLocaleString("en-AU")}. Halfway is ${middle.toLocaleString("en-AU")}, so it rounds to ${(plan.value >= middle ? lo + plan.unit : lo).toLocaleString("en-AU")}.`;
+  }
+  if (plan.kind === "join") {
+    const tens = (n: number) => Math.floor(n / 10) * 10;
+    return `Join the tens: ${tens(plan.a)} + ${tens(plan.b)} = ${tens(plan.a) + tens(plan.b)}. Join the ones: ${plan.a % 10} + ${plan.b % 10} = ${(plan.a % 10) + (plan.b % 10)}. Altogether ${plan.a + plan.b}.`;
+  }
   if (plan.kind === "order") return `Compare the biggest place first (ten thousands, then thousands, and so on): ${[...plan.numbers].sort((a, b) => (plan.ascending ? a - b : b - a)).map((n) => n.toLocaleString("en-AU")).join(", ")}.`;
   if (plan.kind === "money") return `Count on from the biggest, in cents: 100 cents make 1 dollar. Altogether ${plan.response.answer} cents.`;
   if (plan.kind === "change") return `Count up from $${plan.cost.toFixed(2)} to $${plan.paid.toFixed(2)}: the coins you add make $${(plan.paid - plan.cost).toFixed(2)} change.`;

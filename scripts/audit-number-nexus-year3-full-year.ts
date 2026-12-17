@@ -145,6 +145,18 @@ for (const week of YEAR3_PROGRAM) {
         }
         if ((question.kind === "number_line" && question.mode !== "rounding") || (question.kind === "number_line_place" && question.mode === "place_fraction")) assert.equal(handsOn?.kind, "flag", `${lesson.id} number line has nothing to drag.`);
         if (question.kind === "number_order" && !question.fractions) assert(handsOn?.kind === "order" && handsOn.numbers.length === question.numbers.length, `${lesson.id} ordering has no podium.`);
+        if (lesson.id === "y3-w3-l1" && /\d+ \+ \d+/.test(question.prompt)) {
+          assert(handsOn?.kind === "join", `${lesson.id} double has no blocks to join: "${question.prompt}"`);
+          assert.equal(String(handsOn.a + handsOn.b), String(handsOn.response.answer), `${lesson.id} joined blocks do not make the answer.`);
+        }
+        // A number that is already a multiple has nothing to roll, so it keeps the plain card.
+        const roundingNumbers = (question.prompt.match(/\d[\d,]*/g) ?? []).map((text) => Number(text.replace(/,/g, "")));
+        const alreadyRound = roundingNumbers.length >= 2 && roundingNumbers[0]! % roundingNumbers.at(-1)! === 0;
+        if ((lesson.id === "y3-w2-l2" || lesson.id === "y3-w2-l3") && /rounded to the nearest|to the nearest \d/.test(question.prompt) && question.kind !== "number_line" && !alreadyRound) {
+          assert(handsOn?.kind === "roll", `${lesson.id} rounding task has no hill: "${question.prompt}"`);
+          const lo = Math.floor(handsOn.value / handsOn.unit) * handsOn.unit;
+          assert.equal(String(handsOn.value >= lo + handsOn.unit / 2 ? lo + handsOn.unit : lo), String(handsOn.response.answer), `${lesson.id} the hill rolls the wrong way: "${question.prompt}"`);
+        }
         const jumpLesson = ["y3-w3-l2", "y3-w3-l3", "y3-w4-l1", "y3-w4-l2"].includes(lesson.id);
         if (jumpLesson && question.kind !== "number_line") {
           assert(handsOn?.kind === "jumps", `${lesson.id} strategy task has no jump line: "${question.prompt}"`);

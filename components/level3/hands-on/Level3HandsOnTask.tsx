@@ -9,7 +9,9 @@ import CountRows from "@/components/level3/hands-on/CountRows";
 import { CountCents, CountUpCents } from "@/components/level3/hands-on/MoneyCount";
 import FillBarModel from "@/components/level3/hands-on/FillBarModel";
 import { DecisionPath, NumberMachine } from "@/components/level3/hands-on/NumberMachine";
+import JoinDoubles from "@/components/level3/hands-on/JoinDoubles";
 import OrderNumbers from "@/components/level3/hands-on/OrderNumbers";
+import RollHill from "@/components/level3/hands-on/RollHill";
 import RegroupTens from "@/components/level3/hands-on/RegroupTens";
 import type { Level3HandsOn } from "@/lib/level3-hands-on";
 import type { Year2QuestionData } from "@/data/activities/year2/lessonEngine";
@@ -26,6 +28,8 @@ function badgeOf(plan: Level3HandsOn) {
     case "decision": return "Decision algorithm";
     case "flag": return "Number line";
     case "order": return "Order the numbers";
+    case "roll": return `Nearest ${plan.unit.toLocaleString("en-AU")}`;
+    case "join": return plan.a === plan.b ? "Doubles" : "Near doubles";
     case "money": return "Count the money";
     case "change": return "Count up the change";
     case "rows": return plan.sentence ? "Repeated addition" : plan.label === "Row" ? "Arrays" : "Equal groups";
@@ -43,6 +47,8 @@ function Task({ plan, ...mark }: { plan: Level3HandsOn } & Mark) {
     case "rows": return <CountRows plan={plan} {...mark} />;
     case "flag": return null;
     case "order": return <OrderNumbers plan={plan} {...mark} />;
+    case "roll": return <RollHill plan={plan} {...mark} />;
+    case "join": return <JoinDoubles plan={plan} {...mark} />;
     case "money": return <CountCents plan={plan} {...mark} />;
     case "change": return <CountUpCents plan={plan} {...mark} />;
   }
