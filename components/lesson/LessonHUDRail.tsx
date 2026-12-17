@@ -91,7 +91,8 @@ export function LessonHUDRail({
           <LessonMasteryTile accuracy={accuracy} realmId={realmId} />
         </div>
 
-        <div className="ml-auto flex items-center gap-2.5">
+        {/* The buttons wrap rather than clip when the bar is narrow, such as the Level 7 side panel. */}
+        <div className="ml-auto flex flex-wrap items-center justify-end gap-2.5">
           <StreakSoundToggle />
           {hint ? (
             <button
