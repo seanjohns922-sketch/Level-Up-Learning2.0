@@ -25,6 +25,8 @@ export type Level3HandsOn =
   | { kind: "bar"; steps: BarStep[]; knownFact?: string; response: Level3Response }
   /** W7: equal groups as rows; touching each row counts on (and builds the repeated addition), then answer. */
   | { kind: "rows"; rows: number; perRow: number; label: "Group" | "Row"; sentence: boolean; response: Level3Response }
+  /** W1-W3 number lines: drag a flag onto the line (tapping the line still works). */
+  | { kind: "flag" }
   /** W9 L1: touch the real notes and coins biggest first, counting on in cents. */
   | { kind: "money"; pieces: number[]; response: Level3Response }
   /** W9: count up the change in real coins from the price to the money paid. */
@@ -73,6 +75,7 @@ export function level3HandsOn(lessonId: string, question: Year2QuestionData): Le
   if (lesson.week === 4 && lesson.lesson === 3) return relatedFactPlan(question);
   if (lesson.week === 6 && question.kind === "mixed_word_problem" && question.mode === "two_step_add_sub") return twoStepPlan(question);
 
+  if (question.kind === "number_line" && (question.mode === "placement" || question.mode === "estimate")) return { kind: "flag" };
   if (lesson.week === 7) return rowsPlan(question);
   if (lesson.week === 9 && question.kind === "mixed_word_problem") return moneyPlan(question);
   if (lesson.week === 10 && question.kind === "skip_count") return algorithmPlan(question);
@@ -347,7 +350,8 @@ export function writeDigit(plan: ColumnPlan, state: ColumnState, digit: number):
 export const writtenAnswer = (state: ColumnState) => (state.written.every((digit) => digit !== null) ? valueOf(state.written as number[]) : null);
 
 /** What the wrong-answer sheet says for a hands-on task, in the same words as the mat. */
-export function level3Explanation(plan: Level3HandsOn): string {
+export function level3Explanation(plan: Level3HandsOn): string | null {
+  if (plan.kind === "flag") return null;
   if (plan.kind === "money") return `Count on from the biggest, in cents: 100 cents make 1 dollar. Altogether ${plan.response.answer} cents.`;
   if (plan.kind === "change") return `Count up from $${plan.cost.toFixed(2)} to $${plan.paid.toFixed(2)}: the coins you add make $${(plan.paid - plan.cost).toFixed(2)} change.`;
   if (plan.kind === "rows") {

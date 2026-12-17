@@ -143,6 +143,7 @@ for (const week of YEAR3_PROGRAM) {
           assert(handsOn?.kind === "change", `${lesson.id} change task has no count-up: "${question.prompt}"`);
           assert.equal(Math.round((handsOn.paid - handsOn.cost) * 100), Math.round(question.answer * 100), `${lesson.id} counting up does not make the change.`);
         }
+        if (question.kind === "number_line" && question.mode !== "rounding") assert.equal(handsOn?.kind, "flag", `${lesson.id} number line has no flag to drag.`);
         const jumpLesson = ["y3-w3-l2", "y3-w3-l3", "y3-w4-l1", "y3-w4-l2"].includes(lesson.id);
         if (jumpLesson && question.kind !== "number_line") {
           assert(handsOn?.kind === "jumps", `${lesson.id} strategy task has no jump line: "${question.prompt}"`);

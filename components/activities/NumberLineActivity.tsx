@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
+import DragPiece from "@/components/drag/DragPiece";
 import type { NumberLineQuestion } from "@/data/activities/year2/lessonEngine";
 import ReadAloudBtn from "@/components/ReadAloudBtn";
 
@@ -268,6 +269,7 @@ function NumberLineVisual({
   isCorrect,
   expected,
   onClick,
+  onDropAt,
   disabled,
 }: {
   min: number;
@@ -281,9 +283,19 @@ function NumberLineVisual({
   isCorrect: boolean;
   expected: number;
   onClick: (e: React.MouseEvent<HTMLDivElement>) => void;
+  /** With this, a flag is dragged onto the line (or the line tapped); it gets the share of the line where it landed. */
+  onDropAt?: (share: number) => void;
   disabled?: boolean;
 }) {
+  const lineRef = useRef<HTMLDivElement>(null);
   const range = max - min || 1;
+  const dropAt = (at?: { x: number; y: number }) => {
+    const rect = lineRef.current?.getBoundingClientRect();
+    if (at && rect && onDropAt) onDropAt(Math.max(0, Math.min(1, (at.x - rect.left) / rect.width)));
+  };
+  const flag = (
+    <svg aria-hidden width="34" height="48" viewBox="0 0 34 48"><path d="M5 2v44" stroke="#134e4a" strokeWidth="4" strokeLinecap="round" /><path d="M7 4h22l-6 8 6 8H7z" fill="#f97316" stroke="#c2410c" strokeWidth="2" strokeLinejoin="round" /></svg>
+  );
   const markerPct = placed !== null ? ((placed - min) / range) * 100 : null;
   const correctPct = checked ? ((expected - min) / range) * 100 : null;
 
@@ -294,9 +306,20 @@ function NumberLineVisual({
         disabled ? "opacity-60" : "",
       ].join(" ")}
     >
+      {onDropAt && !disabled && placed === null ? (
+        <div className="mb-3 flex items-center justify-center gap-3">
+          <DragPiece label="The flag. Drag it onto the number line to place your answer" accepts={(target) => target === "number-line"} onPlace={(_, at) => dropAt(at)} className="rounded-xl bg-white px-3 py-1 shadow-sm">
+            {flag}
+          </DragPiece>
+          <span className="text-[17px] font-bold text-[#3f5f59]">Drag the flag onto the line, or tap the line.</span>
+        </div>
+      ) : null}
       <div
+        ref={lineRef}
+        data-drop-target={onDropAt && !disabled ? "number-line" : undefined}
+        data-number-line
         className={[
-          "relative mx-auto max-w-4xl",
+          "relative mx-auto max-w-4xl data-[drag-over]:rounded-xl data-[drag-over]:ring-4 data-[drag-over]:ring-amber-300",
           disabled ? "cursor-default" : "cursor-pointer",
         ].join(" ")}
         style={{ height: 84 }}
@@ -357,7 +380,15 @@ function NumberLineVisual({
           </div>
         ) : null}
 
-        {markerPct !== null ? (
+        {markerPct !== null && onDropAt ? (
+          <div className="absolute" style={{ left: `${markerPct}%`, transform: "translateX(-7px)", top: -14 }} onClick={(event) => event.stopPropagation()}>
+            {disabled ? flag : (
+              <DragPiece label="Your flag. Drag it to move it" accepts={(target) => target === "number-line"} onPlace={(_, at) => dropAt(at)} className="rounded">
+                {flag}
+              </DragPiece>
+            )}
+          </div>
+        ) : markerPct !== null ? (
           <div
             className="absolute flex flex-col items-center pointer-events-none"
             style={{ left: `${markerPct}%`, transform: "translateX(-50%)", top: 22 }}
@@ -380,8 +411,8 @@ function NumberLineVisual({
         {disabled
           ? ""
           : placed === null
-            ? "Tap on the number line to place your answer."
-            : "Tap again to adjust."}
+            ? onDropAt ? "" : "Tap on the number line to place your answer."
+            : onDropAt ? "Drag the flag or tap the line to move it." : "Tap again to adjust."}
       </p>
     </div>
   );
@@ -391,8 +422,11 @@ export default function NumberLineActivity({
   questionData,
   onCorrect,
   onWrong,
+  dragFlag = false,
 }: {
   questionData: NumberLineQuestion;
+  /** Place the answer by dragging a flag onto the line (the line can still be tapped). */
+  dragFlag?: boolean;
   onCorrect?: () => void;
   onWrong?: (studentAnswer?: string) => void;
 }) {
@@ -408,11 +442,9 @@ export default function NumberLineActivity({
   const displayConfig = useMemo(() => getDisplayConfig(questionData), [questionData]);
   const displayRange = displayConfig.max - displayConfig.min || 1;
 
-  const handleLineClick = useCallback(
-    (e: React.MouseEvent<HTMLDivElement>) => {
+  const placeAt = useCallback(
+    (pct: number) => {
       if (checked) return;
-      const rect = e.currentTarget.getBoundingClientRect();
-      const pct = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
       const raw = displayConfig.min + pct * displayRange;
       const step = displayConfig.snapStep;
       const digits = decimalPlaces(step);
@@ -426,6 +458,13 @@ export default function NumberLineActivity({
       setPlaced(Math.max(displayConfig.min, Math.min(displayConfig.max, snapped)));
     },
     [checked, displayConfig, displayRange]
+  );
+  const handleLineClick = useCallback(
+    (e: React.MouseEvent<HTMLDivElement>) => {
+      const rect = e.currentTarget.getBoundingClientRect();
+      placeAt(Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width)));
+    },
+    [placeAt]
   );
 
   function checkTypedAnswer() {
@@ -551,6 +590,7 @@ export default function NumberLineActivity({
             isCorrect={isCorrect}
             expected={questionData.expected}
             onClick={handleLineClick}
+            onDropAt={dragFlag ? placeAt : undefined}
             disabled={checked}
           />
 
@@ -595,6 +635,7 @@ export default function NumberLineActivity({
               isCorrect={isCorrect}
               expected={questionData.expected}
               onClick={handleLineClick}
+              onDropAt={dragFlag ? placeAt : undefined}
               disabled={checked}
             />
           </div>

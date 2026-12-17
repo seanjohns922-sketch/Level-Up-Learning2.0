@@ -1,5 +1,6 @@
 "use client";
 
+import NumberLineActivity from "@/components/activities/NumberLineActivity";
 import { DragTaskCard } from "@/components/drag/DragTaskKit";
 import ChooseJumps from "@/components/level3/hands-on/ChooseJumps";
 import ColumnTrade from "@/components/level3/hands-on/ColumnTrade";
@@ -21,6 +22,7 @@ function badgeOf(plan: Level3HandsOn) {
     case "bar": return plan.steps.length > 1 ? "Two-step problem" : "Inverse fact strategy";
     case "machine": return "Run the algorithm";
     case "decision": return "Decision algorithm";
+    case "flag": return "Number line";
     case "money": return "Count the money";
     case "change": return "Count up the change";
     case "rows": return plan.sentence ? "Repeated addition" : plan.label === "Row" ? "Arrays" : "Equal groups";
@@ -36,6 +38,7 @@ function Task({ plan, ...mark }: { plan: Level3HandsOn } & Mark) {
     case "machine": return <NumberMachine plan={plan} {...mark} />;
     case "decision": return <DecisionPath plan={plan} {...mark} />;
     case "rows": return <CountRows plan={plan} {...mark} />;
+    case "flag": return null;
     case "money": return <CountCents plan={plan} {...mark} />;
     case "change": return <CountUpCents plan={plan} {...mark} />;
   }
@@ -43,6 +46,8 @@ function Task({ plan, ...mark }: { plan: Level3HandsOn } & Mark) {
 
 /** A Level 3 Number lesson task worked out by hand first (lib/level3-hands-on decides which). */
 export default function Level3HandsOnTask({ plan, question, onCorrect, onWrong }: { plan: Level3HandsOn; question: Year2QuestionData } & Mark) {
+  // The number line keeps its own card; only its flag is new.
+  if (plan.kind === "flag" && question.kind === "number_line") return <NumberLineActivity questionData={question} dragFlag onCorrect={onCorrect} onWrong={onWrong} />;
   return (
     <DragTaskCard badge={badgeOf(plan)} prompt={question.prompt.replace(/ - /g, " − ")}>
       <Task plan={plan} onCorrect={onCorrect} onWrong={onWrong} />
