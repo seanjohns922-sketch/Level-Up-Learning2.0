@@ -37,7 +37,8 @@ function Squares({ v }: { v: Extract<Number8Visual, { kind: "squares" }> }) {
   const placed = v.squares.map((s, i) => ({ ...s, side: sides[i], at: 10 + sides.slice(0, i).reduce((sum, w) => sum + w + 26, 0) }));
   const cursor = 10 + sides.reduce((sum, w) => sum + w + 26, 0);
   return (
-    <svg viewBox={`0 0 ${cursor} 170`} className="mx-auto w-full max-w-xl" role="img" aria-label={number8VisualSpeech(v)}>
+    // max-h keeps a lone square (viewBox about 156 × 170) from drawing about 630 px tall at full width.
+    <svg viewBox={`0 0 ${cursor} 170`} className="mx-auto max-h-72 w-full max-w-xl" role="img" aria-label={number8VisualSpeech(v)}>
       {placed.map((s, i) => (
         <g key={i}>
           <rect x={s.at} y={150 - s.side} width={s.side} height={s.side} fill={s.highlight ? "#ffb12e" : "#d3c0f7"} stroke={INK} strokeWidth={2.5} />
