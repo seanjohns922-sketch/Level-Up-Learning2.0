@@ -110,6 +110,10 @@ import { groundQuizHandsOn, groundQuizOwnsAnswer, groundQuizPodium } from "@/lib
 import Level1NumberQuizHandsOn from "@/components/quiz/Level1NumberQuizHandsOn";
 import { level1QuizHandsOn } from "@/lib/level1-hands-on";
 import type { Year1NumberNexusQuizQuestion } from "@/data/quizzes/year1NumberNexus";
+import Level2NumberQuizHandsOn from "@/components/quiz/Level2NumberQuizHandsOn";
+import RollHill from "@/components/level2/hands-on/RollHill";
+import { quizMoneyValues, quizRollValue } from "@/lib/level2-hands-on";
+import type { Year2NumberNexusQuizQuestion } from "@/data/quizzes/year2NumberNexus";
 import type { PrepNumberNexusQuizQuestion } from "@/data/quizzes/prepNumberNexus";
 import { RepeatingPatternStrip } from "@/components/number-nexus/RepeatingPatternVisual";
 import { generatePrepWeek8TaskByKind } from "@/data/activities/prep/week8";
@@ -9133,6 +9137,9 @@ function SessionPage({
   // they replace drew the finished share or groups, so it is not shown as well.
   const level1Quiz = quizRealmId === "number" && year === "Year 1" && currentQuiz ? (currentQuiz as unknown as Year1NumberNexusQuizQuestion) : null;
   const level1HandsOn = level1Quiz ? level1QuizHandsOn(level1Quiz) : null;
+  const isLevel2NumberQuiz = quizRealmId === "number" && year === "Year 2";
+  const level2Quiz = isLevel2NumberQuiz && currentQuiz ? (currentQuiz as unknown as Year2NumberNexusQuizQuestion) : null;
+  const level2Money = level2Quiz ? quizMoneyValues(level2Quiz) : null;
   function recordGroundBuiltAnswer(question: { id: string; options?: string[] }, answer: string | null) {
     if (quizSubmitted) return;
     const index = answer ? question.options?.indexOf(answer) ?? -1 : -1;
@@ -9425,6 +9432,12 @@ function SessionPage({
         mode="quiz"
         realmId={realmId}
         items={quizMistakeReviewItems}
+        renderReplay={isLevel2NumberQuiz ? (item) => {
+          // Level 2 W3 L2 "closest multiple of 10": roll the marked number down its decade hill.
+          const question = quizQuestions.find((candidate) => candidate.id === item.id);
+          const value = question ? quizRollValue(question as unknown as Year2NumberNexusQuizQuestion) : null;
+          return value === null ? null : <RollHill value={value} />;
+        } : undefined}
         onFinish={() => setShowQuizMistakeReview(false)}
       />
     );
@@ -9845,7 +9858,8 @@ function SessionPage({
                     <GroundNumberNexusQuizVisual visual={currentQuiz.visual as PrepNumberNexusQuizVisual} />
                   ) : null}
                   {level1Quiz && level1HandsOn ? <Level1NumberQuizHandsOn key={level1Quiz.id} question={level1Quiz} /> : null}
-                  {currentQuiz?.visual?.type === "money" ? (
+                  {level2Quiz && level2Money ? <Level2NumberQuizHandsOn key={level2Quiz.id} question={level2Quiz} /> : null}
+                  {currentQuiz?.visual?.type === "money" && !level2Money ? (
                     <div className="mb-3 rounded-lg border border-teal-200 bg-[#f8fbfc] p-4 shadow-sm">
                       <div className="flex min-h-20 flex-wrap items-center justify-center gap-4">
                         {currentQuiz.visual.items.map((item, index) => (

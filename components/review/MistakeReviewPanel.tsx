@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { BookOpen, CheckCircle2, Lightbulb, XCircle } from "lucide-react";
 import ReadAloudBtn from "@/components/ReadAloudBtn";
 import { buildIncorrectFeedbackSpeech } from "@/lib/incorrect-feedback";
@@ -30,6 +31,8 @@ type MistakeReviewPanelProps = {
   emptyMessage?: string;
   onFinish: () => void;
   onPractice?: (item: MistakeReviewItem) => void;
+  /** A short hands-on replay of the method, shown under the explanation when there is one. */
+  renderReplay?: (item: MistakeReviewItem) => ReactNode;
 };
 
 function modeCopy(mode: ReviewMode) {
@@ -86,6 +89,7 @@ export default function MistakeReviewPanel({
   emptyMessage = "You answered everything correctly.",
   onFinish,
   onPractice,
+  renderReplay,
 }: MistakeReviewPanelProps) {
   const copy = modeCopy(mode);
   const isMeasurement = realmId === "measurement";
@@ -195,6 +199,8 @@ export default function MistakeReviewPanel({
                       {item.explanation || copy.explanation}
                     </span>
                   </div>
+
+                  {renderReplay?.(item)}
 
                   {copy.showPracticeButton && onPractice ? (
                     <button
