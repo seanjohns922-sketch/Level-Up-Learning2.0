@@ -95,11 +95,12 @@ function snapBack(drag: DragState, piece: HTMLElement | null, active: { current:
  *
  * - A plain tap (or Enter/Space) calls onPlace(null), so the card can deal the piece to the
  *   obvious or next target and no child gets stuck because dragging is still hard for them.
- * - A drop on a target calls onPlace(id). A drop anywhere else glides back and calls nothing.
+ * - A drop on a target calls onPlace(id, point), with the point where it was let go, for targets
+ *   such as a number line where the exact spot matters. A drop anywhere else glides back.
  * - Movement runs off a ref and requestAnimationFrame, never React state, so old iPads keep up.
  */
 export default function DragPiece({ onPlace, label, children, disabled = false, className = '', style, accepts }: {
-  onPlace: (target: string | null) => void;
+  onPlace: (target: string | null, at?: { x: number; y: number }) => void;
   label: string;
   children: ReactNode;
   disabled?: boolean;
@@ -162,7 +163,7 @@ export default function DragPiece({ onPlace, label, children, disabled = false, 
       const target = dropTargetAt(event.clientX, event.clientY, piece, accepts);
       if (!target) return snapBack(drag, piece, dragRef);
       release(drag, piece, dragRef);
-      onPlace(target.dataset.dropTarget ?? '');
+      onPlace(target.dataset.dropTarget ?? '', { x: event.clientX, y: event.clientY });
     }}
     onPointerCancel={event => {
       const drag = dragRef.current;
