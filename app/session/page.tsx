@@ -9,6 +9,7 @@ import { number7Quiz } from "@/data/activities/year7Number/questions";
 import { newLevel7QuizAttempt } from "@/lib/level7-quiz";
 import { cavernWeekHref } from "@/lib/world3d/shattered-realms";
 import { LEVEL7_LIVE, level7LiveHref } from "@/lib/level7-release";
+import { level8SessionHref } from "@/lib/level8-release";
 import Image from "next/image";
 import { useRouter, useSearchParams, usePathname } from "next/navigation";
 import { ACTIVE_STUDENT_KEY, isPlacementComplete, readProgress, updateProgress } from "@/data/progress";
@@ -7992,7 +7993,15 @@ function SessionPageRouteInstance() {
   const n = Number(sp.get("n") ?? "1");
   const realmId = sp.get("realm_id") ?? "number";
   const routeKey = `${year}|${week}|${type}|${n}|${realmId}`;
+  // Level 8 lessons and quizzes have their own pages; this page only knows the lower levels' questions.
+  const level8Href = year === "Year 8" ? level8SessionHref(realmId, week, type, n) : null;
+  // A full page load: a client-side replace during this page's first render can be dropped.
+  useEffect(() => {
+    if (level8Href) window.location.replace(level8Href);
+  }, [level8Href]);
   if (!inBrowser) return SESSION_LOADING;
+  if (year === "Year 8")
+    return level8Href ? SESSION_LOADING : <main className="p-20">This Level 8 activity is not available here.</main>;
 
   if(year==='Year 7') {
     const liveQuiz=LEVEL7_LIVE&&pathname==='/level7/quiz';
