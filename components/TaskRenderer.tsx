@@ -433,7 +433,7 @@ function TaskRendererInner({
     case "partitionTwoWays":
       return <PartitionTwoWays key={k} min={t.min} max={t.max} onCorrect={onC} onWrong={onW} />;
     case "splitStepper":
-      return <SplitStepper key={k} target={t.target} max={t.max ?? t.target} onCorrect={onC} onWrong={onW} />;
+      return <SplitStepper key={k} target={t.target} onCorrect={onC} onWrong={onW} />;
     case "mabBuild":
       return <MabBuild key={k} target={t.target} maxTens={Math.min(t.maxTens ?? 9, 9)} maxOnes={Math.min(t.maxOnes ?? 9, 9)} onCorrect={onC} onWrong={onW} />;
     case "mabTrade":

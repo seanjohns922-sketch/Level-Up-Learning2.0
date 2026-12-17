@@ -33,8 +33,34 @@ export function DragSecondaryButton({ onClick, children, disabled = false }: { o
   return <button type="button" onClick={onClick} disabled={disabled} className="min-h-[52px] rounded-xl border-2 border-[#cdebe4] bg-white px-5 text-[18px] font-extrabold text-[#0f2f2a] disabled:opacity-40">{children}</button>;
 }
 
-export function DragCheckButton({ onClick, disabled = false }: { onClick: () => void; disabled?: boolean }) {
-  return <button type="button" onClick={onClick} disabled={disabled} className="min-h-[60px] rounded-xl bg-[#0f9f8f] px-8 text-[22px] font-extrabold text-white disabled:opacity-40">Check</button>;
+export function DragCheckButton({ onClick, disabled = false, label = "Check" }: { onClick: () => void; disabled?: boolean; label?: string }) {
+  return <button type="button" onClick={onClick} disabled={disabled} className="min-h-[60px] rounded-xl bg-[#0f9f8f] px-8 text-[22px] font-extrabold text-white disabled:opacity-40">{label}</button>;
+}
+
+/**
+ * The task's answer choices as big number buttons. They stay asleep (and say why) until the
+ * hands-on part is done, so the model is built before an answer is picked.
+ */
+export function ChoiceRow({ options, ready, waitingNote, onChoose }: { options: string[]; ready: boolean; waitingNote: string; onChoose: (option: string) => void }) {
+  return (
+    <div className="flex flex-col gap-2">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        {options.map((option, index) => (
+          <button
+            key={`${option}-${index}`}
+            type="button"
+            data-choice={option}
+            disabled={!ready}
+            onClick={() => onChoose(option)}
+            className="min-h-[64px] rounded-xl border-2 border-b-[6px] border-[#99f6e4] bg-white px-4 font-[family-name:var(--font-display)] text-[30px] font-black text-[#134e4a] transition active:translate-y-[3px] disabled:text-[#94a3b8]"
+          >
+            {option}
+          </button>
+        ))}
+      </div>
+      {!ready ? <p className="m-0 text-center text-[15px] font-bold text-[#3f5f59]">{waitingNote}</p> : null}
+    </div>
+  );
 }
 
 /** A box that takes whole numbers only: anything that is not a digit never reaches the value. */
