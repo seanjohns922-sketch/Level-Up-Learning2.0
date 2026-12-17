@@ -12,6 +12,7 @@ import {
   columnNeedsTrade,
   currentColumn,
   expectedDigit,
+  jumpLine,
   level3HandsOn,
   startColumn,
   tradeColumn,
@@ -103,7 +104,19 @@ for (const week of YEAR3_PROGRAM) {
           const refused = tradeColumn(handsOn, startColumn(handsOn), 0);
           if (!columnNeedsTrade(handsOn, startColumn(handsOn)) && handsOn.operation === "-") assert(!refused.ok, `${lesson.id} accepts a trade nobody needs.`);
         }
-        if (lesson.id === "y3-w1-l2" && question.kind === "typed_response" && question.prompt.startsWith("Regroup 1 hundred")) {
+        const jumpLesson = ["y3-w3-l2", "y3-w3-l3", "y3-w4-l1", "y3-w4-l2"].includes(lesson.id);
+        if (jumpLesson && question.kind !== "number_line") {
+          assert(handsOn?.kind === "jumps", `${lesson.id} strategy task has no jump line: "${question.prompt}"`);
+          for (const mode of handsOn.decide ? (["back", "up"] as const) : [handsOn.mode]) {
+            const line = jumpLine(mode, handsOn.total, handsOn.part);
+            const found = mode === "up" ? line.goal : line.end;
+            assert.equal(String(found), String(handsOn.response.answer), `${lesson.id} jump line does not lead to the answer: "${question.prompt}"`);
+          }
+          if (lesson.id === "y3-w4-l1") assert(handsOn.decide, `${lesson.id} never asks to decide count back or count up.`);
+        }
+        // A number with 0 hundreds has no hundred on the mat to trade, so it keeps the plain card.
+        const regroupNumber = Number(question.prompt.match(/in ([\d,]+)\./)?.[1]?.replace(/,/g, "") ?? NaN);
+        if (lesson.id === "y3-w1-l2" && question.kind === "typed_response" && question.prompt.startsWith("Regroup 1 hundred") && Math.floor(regroupNumber / 100) % 10 > 0) {
           assert(handsOn?.kind === "regroup" && String(handsOn.answer) === question.answer, `${lesson.id} regroup task has no mat: "${question.prompt}"`);
         }
         if (lesson.id === "y3-w1-l2" && activity.activityType === "typed_response" && question.kind === "typed_response") {

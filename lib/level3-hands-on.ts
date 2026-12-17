@@ -13,7 +13,17 @@ export type Level3HandsOn =
   /** W5: a place-value mat beside the written column; trades on the mat cross out the digits. */
   | { kind: "column"; operation: "+" | "-"; places: ColumnPlace[]; top: number[]; bottom: number[]; answer: number; check: boolean }
   /** W1 L2: the last three places of the number on the mat; trade 1 hundred for 10 tens, then count the tens. */
-  | { kind: "regroup"; number: number; answer: number };
+  | { kind: "regroup"; number: number; answer: number }
+  /**
+   * W3 L2-L3, W4 L1-L2: drag chosen jumps onto an open number line. "add" jumps on by `amount` from
+   * `start`; "back" jumps back by `amount`; "up" counts up from `start` to `target` (the gap is the
+   * answer). W4 L1 asks the child to decide between counting back and up first.
+   */
+  | { kind: "jumps"; mode: JumpMode; total: number; part: number; decide?: { quicker: "back" | "up"; reason: string }; response: Level3Response };
+
+export type JumpMode = "add" | "back" | "up";
+/** How the task is answered once the hands-on part is done: the lesson's own choices, or a typed number. */
+export type Level3Response = { type: "choice"; options: string[]; answer: string } | { type: "number"; answer: number };
 
 /** "y3-w5-l3" -> { week: 5, lesson: 3 }; anything that is not a Level 3 Number lesson -> null. */
 export function level3Lesson(lessonId: string) {
@@ -37,6 +47,11 @@ export function level3HandsOn(lessonId: string, question: Year2QuestionData): Le
     return { kind: "regroup", number, answer };
   }
 
+  if ((lesson.week === 3 && (lesson.lesson === 2 || lesson.lesson === 3)) || (lesson.week === 4 && lesson.lesson <= 2)) {
+    const jumps = jumpsPlan(lesson.week, lesson.lesson, question);
+    if (jumps) return jumps;
+  }
+
   if (lesson.week === 5 && question.kind === "typed_response") {
     const method = question.writtenMethod;
     if (!method || (method.operation !== "+" && method.operation !== "-")) return null;
@@ -51,6 +66,51 @@ export function level3HandsOn(lessonId: string, question: Year2QuestionData): Le
 
   return null;
 }
+
+/** The lesson's own way of answering a choice or typed task, read from the question. */
+export function responseOf(question: Year2QuestionData): Level3Response | null {
+  if (question.kind === "multiple_choice") return { type: "choice", options: question.options, answer: question.answer };
+  if (question.kind === "addition_strategy" || question.kind === "subtraction_strategy") {
+    return { type: "choice", options: question.options.map(String), answer: String(question.answer) };
+  }
+  if (question.kind === "typed_response" && /^\d+$/.test(question.answer)) return { type: "number", answer: Number(question.answer) };
+  return null;
+}
+
+function jumpsPlan(week: number, lesson: number, question: Year2QuestionData): Level3HandsOn | null {
+  const response = responseOf(question);
+  if (!response || ("visual" in question && question.visual) || ("writtenMethod" in question && question.writtenMethod)) return null;
+  const answer = Number(response.answer);
+  const prompt = question.prompt;
+  if (week === 3) {
+    const match = /^Solve (\d+) \+ (\d+)\.$/.exec(prompt);
+    if (!match) return null;
+    const [a, b] = [Number(match[1]), Number(match[2])];
+    return a + b === answer ? { kind: "jumps", mode: "add", total: a, part: b, response } : null;
+  }
+  if (lesson === 1) {
+    const match = /^Solve (\d+) - (\d+)\. Decide first: count back or count up\.$/.exec(prompt);
+    if (!match) return null;
+    const [total, part] = [Number(match[1]), Number(match[2])];
+    const advice = ("helper" in question && question.helper) || ("hint" in question && question.hint) || "";
+    const quicker = /count up/i.test(advice) ? "up" : "back";
+    return total - part === answer && total > part ? { kind: "jumps", mode: quicker, total, part, decide: { quicker, reason: advice }, response } : null;
+  }
+  const match = /^Find the difference between (\d+) and (\d+)\.$/.exec(prompt) ?? /^How much more is (\d+) than (\d+)\?$/.exec(prompt);
+  if (!match) return null;
+  const [x, y] = [Number(match[1]), Number(match[2])];
+  return Math.abs(x - y) === answer && x !== y ? { kind: "jumps", mode: "up", total: Math.max(x, y), part: Math.min(x, y), response } : null;
+}
+
+/** Where a jump line starts, and where it must end (null while the end is what the child finds). */
+export function jumpLine(mode: JumpMode, total: number, part: number) {
+  if (mode === "add") return { start: total, end: total + part, direction: 1 as const, goal: part };
+  if (mode === "back") return { start: total, end: total - part, direction: -1 as const, goal: part };
+  return { start: part, end: total, direction: 1 as const, goal: total - part };
+}
+
+/** The jump sizes on offer: every one-digit jump, and tens to bridge quickly. */
+export const JUMP_SIZES = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 20, 30, 40, 50] as const;
 
 // ---------------------------------------------------------------------------------------------
 // Column method on a mat (W5). The mat and the written sum are one state, so they always agree.
@@ -150,6 +210,13 @@ export const writtenAnswer = (state: ColumnState) => (state.written.every((digit
 
 /** What the wrong-answer sheet says for a hands-on task, in the same words as the mat. */
 export function level3Explanation(plan: Level3HandsOn): string {
+  if (plan.kind === "jumps") {
+    const { total, part } = plan;
+    if (plan.mode === "add") return `${total} + ${part} = ${total + part}. Jump on from ${total}: make a friendly ten first, then jump the rest.`;
+    const back = `Count back: jump back ${part} from ${total} and land on ${total - part}.`;
+    const up = `Count up: jump from ${part} to ${total}. The jumps add up to ${total - part}.`;
+    return `${total} − ${part} = ${total - part}. ${plan.decide?.quicker === "back" ? back : up}`;
+  }
   if (plan.kind === "regroup") {
     const tens = Math.floor(plan.number / 10) % 10;
     return `1 hundred = 10 tens. There were ${tens} tens, and 10 more makes ${plan.answer} tens.`;
@@ -162,4 +229,4 @@ export function level3Explanation(plan: Level3HandsOn): string {
 }
 
 /** Whether the child types the answer (the wrong-answer sheet then says "You entered"). */
-export const level3Typed = (plan: Level3HandsOn) => plan.kind === "column" || plan.kind === "regroup";
+export const level3Typed = (plan: Level3HandsOn) => plan.kind === "column" || plan.kind === "regroup" || ("response" in plan && plan.response.type === "number");
