@@ -14,6 +14,7 @@ import {
   expectedDigit,
   jumpLine,
   level3HandsOn,
+  stoppingRule,
   startColumn,
   tradeColumn,
   writeDigit,
@@ -118,6 +119,14 @@ for (const week of YEAR3_PROGRAM) {
           });
           assert.equal(String(handsOn.steps.at(-1)!.result), String(handsOn.response.answer), `${lesson.id} bar model does not lead to the answer: "${question.prompt}"`);
           assert.equal(handsOn.steps.length, week.week === 6 ? 2 : 1, `${lesson.id} has the wrong number of bars.`);
+        }
+        if (question.kind === "skip_count" && (question.mode === "algorithm_follow" || question.mode === "algorithm_decision")) {
+          assert(handsOn?.kind === (question.mode === "algorithm_follow" ? "machine" : "decision"), `${lesson.id} algorithm has no machine: "${question.prompt}"`);
+          if (handsOn.kind === "machine") assert.equal(handsOn.outputs[3], question.answer, `${lesson.id} machine tape does not end on the answer.`);
+          if (handsOn.kind === "decision") {
+            assert.equal(handsOn.rules[stoppingRule(handsOn.rules, handsOn.value)]!.output, question.answer, `${lesson.id} decision path stops at the wrong rule.`);
+            assert(handsOn.options.includes(handsOn.answer), `${lesson.id} codes omit the answer.`);
+          }
         }
         const jumpLesson = ["y3-w3-l2", "y3-w3-l3", "y3-w4-l1", "y3-w4-l2"].includes(lesson.id);
         if (jumpLesson && question.kind !== "number_line") {

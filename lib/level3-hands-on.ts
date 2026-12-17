@@ -21,7 +21,15 @@ export type Level3HandsOn =
    */
   | { kind: "jumps"; mode: JumpMode; total: number; part: number; decide?: { quicker: "back" | "up"; reason: string }; response: Level3Response }
   /** W4 L3, W6: one part-part-whole bar per step. A take-away step puts its start in the whole; an add step puts both numbers in the parts. */
-  | { kind: "bar"; steps: BarStep[]; knownFact?: string; response: Level3Response };
+  | { kind: "bar"; steps: BarStep[]; knownFact?: string; response: Level3Response }
+  /** W10 L1: run the machine one step at a time and type each output on the tape; output 4 is the answer. */
+  | { kind: "machine"; start: number; step: number; steps: string[]; outputs: number[]; pattern: PatternCheck }
+  /** W10 L2: the number token goes down the rules in order and stops at the first true one; then pick the code. */
+  | { kind: "decision"; value: number; rules: DecisionRule[]; options: string[]; answer: string; pattern: PatternCheck };
+
+export type PatternCheck = { options: string[]; answer: string };
+/** A decision rule: the test it makes and the code it outputs when the test is true. */
+export type DecisionRule = { text: string; test: "endsIn" | "even" | "otherwise"; digit?: number; output: number };
 
 export type BarStep = { sign: "+" | "-"; from: number; change: number; result: number };
 export type JumpMode = "add" | "back" | "up";
@@ -57,6 +65,8 @@ export function level3HandsOn(lessonId: string, question: Year2QuestionData): Le
 
   if (lesson.week === 4 && lesson.lesson === 3) return relatedFactPlan(question);
   if (lesson.week === 6 && question.kind === "mixed_word_problem" && question.mode === "two_step_add_sub") return twoStepPlan(question);
+
+  if (lesson.week === 10 && question.kind === "skip_count") return algorithmPlan(question);
 
   if (lesson.week === 5 && question.kind === "typed_response") {
     const method = question.writtenMethod;
@@ -147,6 +157,44 @@ function twoStepPlan(question: Extract<Year2QuestionData, { kind: "mixed_word_pr
     ],
     response,
   };
+}
+
+const RULE_FORMS: Array<[RegExp, (match: RegExpExecArray) => Omit<DecisionRule, "text">]> = [
+  [/^If (?:the number|it) ends in (\d), output (\d+) and stop\.$/, (m) => ({ test: "endsIn", digit: Number(m[1]), output: Number(m[2]) })],
+  [/^If it is even, output (\d+) and stop\.$/, (m) => ({ test: "even", output: Number(m[1]) })],
+  [/^Otherwise, output (\d+)\.$/, (m) => ({ test: "otherwise", output: Number(m[1]) })],
+];
+
+export const ruleHolds = (rule: DecisionRule, value: number) =>
+  rule.test === "otherwise" || (rule.test === "even" ? value % 2 === 0 : value % 10 === rule.digit);
+
+/** The index of the first rule that is true for the number: where the token stops. */
+export const stoppingRule = (rules: DecisionRule[], value: number) => rules.findIndex((rule) => ruleHolds(rule, value));
+
+function algorithmPlan(question: Extract<Year2QuestionData, { kind: "skip_count" }>): Level3HandsOn | null {
+  const steps = question.algorithmSteps ?? [];
+  const patternOptions = question.patternOptions ?? [];
+  if (!question.patternDescription || !patternOptions.includes(question.patternDescription)) return null;
+  const pattern = { options: patternOptions, answer: question.patternDescription };
+  if (question.mode === "algorithm_follow") {
+    const outputs = question.algorithmPattern ?? [];
+    const start = question.algorithmStart;
+    if (start === undefined || outputs.length !== 4 || outputs[3] !== question.answer) return null;
+    if (outputs.some((value, index) => value !== start + question.step * index)) return null;
+    return { kind: "machine", start, step: question.step, steps, outputs, pattern };
+  }
+  if (question.mode === "algorithm_decision" && question.algorithmStart !== undefined) {
+    const rules: DecisionRule[] = [];
+    for (const text of steps) {
+      const form = RULE_FORMS.map(([pattern, read]) => { const match = pattern.exec(text); return match ? read(match) : null; }).find(Boolean);
+      if (!form) return null;
+      rules.push({ text, ...form });
+    }
+    const stop = stoppingRule(rules, question.algorithmStart);
+    if (stop < 0 || rules[stop]!.output !== question.answer) return null;
+    return { kind: "decision", value: question.algorithmStart, rules, options: question.options.map(String), answer: String(question.answer), pattern };
+  }
+  return null;
 }
 
 /** Where a jump line starts, and where it must end (null while the end is what the child finds). */
@@ -257,6 +305,11 @@ export const writtenAnswer = (state: ColumnState) => (state.written.every((digit
 
 /** What the wrong-answer sheet says for a hands-on task, in the same words as the mat. */
 export function level3Explanation(plan: Level3HandsOn): string {
+  if (plan.kind === "machine") return `Start at ${plan.start} (output 1), then add ${plan.step} each time: ${plan.outputs.join(", ")}. Output 4 is ${plan.outputs[3]}.`;
+  if (plan.kind === "decision") {
+    const stop = stoppingRule(plan.rules, plan.value);
+    return `Test the rules in order and stop at the first one that is true for ${plan.value}: rule ${stop + 1}. It outputs ${plan.answer}.`;
+  }
   if (plan.kind === "bar") {
     return plan.steps.map((step) => `${step.from} ${step.sign === "+" ? "+" : "−"} ${step.change} = ${step.result}.`).join(" Then ") +
       (plan.steps.length > 1 ? " One bar for each step: the answer of the first is the start of the second." : " Take one part from the whole, and the other part is left.");
@@ -280,4 +333,4 @@ export function level3Explanation(plan: Level3HandsOn): string {
 }
 
 /** Whether the child types the answer (the wrong-answer sheet then says "You entered"). */
-export const level3Typed = (plan: Level3HandsOn) => plan.kind === "column" || plan.kind === "regroup" || ("response" in plan && plan.response.type === "number");
+export const level3Typed = (plan: Level3HandsOn) => plan.kind === "column" || plan.kind === "regroup" || plan.kind === "machine" || ("response" in plan && plan.response.type === "number");
