@@ -1,13 +1,16 @@
 "use client";
 
 import { useLevel1Look } from "@/lib/level1-look";
-import { useId, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
+import { Fragment, useId, useRef, useState, type CSSProperties } from "react";
 import { Check } from "lucide-react";
+import DragPiece from "@/components/drag/DragPiece";
 import OptionReadAloudButton from "@/components/OptionReadAloudButton";
 import ReadAloudBtn from "@/components/ReadAloudBtn";
 import { TaskHeading } from "@/components/starpath/StarpathShapeTaskCard";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
+import { dropSpotOffset, placementStyle, type PositionSpot } from "@/lib/starpath-position-geometry";
 import {
+  RELATION_PHRASE,
   RELATION_WORD,
   positionObjectLabel,
   theObject,
@@ -249,33 +252,6 @@ export function PositionObjectVisual({
   );
 }
 
-// ── Placement geometry ───────────────────────────────────────────────────────
-function placementStyle(relation: PositionRelation, side?: "left" | "right"): {
-  left: string;
-  top: string;
-  scale: number;
-  z: number;
-} {
-  switch (relation) {
-    case "above":
-      return { left: "50%", top: "15%", scale: 1, z: 10 };
-    case "below":
-      return { left: "50%", top: "85%", scale: 1, z: 10 };
-    case "beside":
-      return { left: side === "left" ? "16%" : "84%", top: "50%", scale: 1, z: 10 };
-    case "behind":
-      // Peeks out above and to one side of the anchor, so a small object never vanishes behind it
-      // and its middle stays clear of an in-front object's tap target.
-      return { left: "55%", top: "38%", scale: 0.8, z: 1 };
-    case "in-front":
-      return { left: "50%", top: "59%", scale: 1.12, z: 30 };
-    case "inside":
-      return { left: "50%", top: "61%", scale: 0.42, z: 30 };
-    default:
-      return { left: "50%", top: "50%", scale: 1, z: 10 };
-  }
-}
-
 // ── Shared scene renderer ────────────────────────────────────────────────────
 function PositionScene({
   anchorObject,
@@ -345,6 +321,32 @@ function PositionScene({
           </>
         );
 
+        const stateRing = isFound
+          ? "border-emerald-300 bg-emerald-400/25"
+          : isWrong
+            ? "sp-pos-shake border-rose-400 bg-rose-500/25"
+            : "bg-transparent hover:border-cyan-300/70 hover:bg-cyan-100/10";
+
+        // A behind object is drawn behind the anchor, but its tap target sits over everything,
+        // on the part that shows, so an in-front decoy never swallows the tap.
+        if (onTap && placement.relation === "behind") {
+          return (
+            <Fragment key={placement.id}>
+              <div className={`pointer-events-none absolute flex items-center justify-center rounded-2xl border-2 border-transparent p-1 ${stateRing}`} style={boxStyle}>
+                {inner}
+              </div>
+              <button
+                type="button"
+                aria-label={positionObjectLabel(placement.object)}
+                data-behind-hit={placement.id}
+                onClick={() => onTap(placement)}
+                className="absolute h-11 w-16 rounded-2xl focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-cyan-200/70"
+                style={{ left: geo.left, top: `calc(${geo.top} - 14px)`, transform: "translate(-50%,-50%)", zIndex: 35 }}
+              />
+            </Fragment>
+          );
+        }
+
         if (onTap) {
           return (
             <button
@@ -352,14 +354,7 @@ function PositionScene({
               type="button"
               aria-label={positionObjectLabel(placement.object)}
               onClick={() => onTap(placement)}
-              className={[
-                "absolute flex items-center justify-center rounded-2xl border-2 border-transparent p-1 transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-cyan-200/70 active:scale-95",
-                isFound
-                  ? "border-emerald-300 bg-emerald-400/25"
-                  : isWrong
-                    ? "sp-pos-shake border-rose-400 bg-rose-500/25"
-                    : "bg-transparent hover:border-cyan-300/70 hover:bg-cyan-100/10",
-              ].join(" ")}
+              className={`absolute flex items-center justify-center rounded-2xl border-2 border-transparent p-1 transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-cyan-200/70 active:scale-95 ${stateRing}`}
               style={boxStyle}
             >
               {inner}
@@ -448,6 +443,91 @@ export function StarpathPositionWordCard({
   );
 }
 
+// ── Drop scene (Place It and Put It There) ─────────────────────────────────
+/**
+ * One big scene: the anchor in the middle and a glowing spot for each place the object could go.
+ * Behind spots tuck under the anchor so part of them hides; in-front spots sit over it.
+ * The child drags the object to a spot, or taps the spot.
+ */
+function PositionDropScene({ anchorObject, moverObject, spots, placed, locked, marked, wrong, onDrop }: {
+  anchorObject: string;
+  moverObject: string;
+  spots: PositionSpot[];
+  placed: PositionRelation | null;
+  /** Once locked the object stays put; until then it can be dragged again. */
+  locked: boolean;
+  /** Lessons colour the placed spot green; a quiz shows it neutrally. */
+  marked: boolean;
+  wrong: PositionRelation | null;
+  onDrop: (relation: PositionRelation) => void;
+}) {
+  return (
+    <>
+      <div className="relative h-80 w-full overflow-hidden rounded-2xl border-2 border-violet-200 shadow-inner" style={SCENE_BACKGROUND} data-position-drop-scene>
+        <div className="pointer-events-none absolute inset-0 opacity-90" aria-hidden="true" style={STARFIELD} />
+        <div className="pointer-events-none absolute left-1/2 top-1/2 h-[42%] w-[34%] -translate-x-1/2 -translate-y-1/2 rounded-[50%] border border-cyan-200/15" aria-hidden="true" />
+        <div className="pointer-events-none absolute" style={{ left: "50%", top: "50%", transform: "translate(-50%,-50%)", zIndex: 20 }}>
+          <span className="absolute left-1/2 top-[84%] h-4 w-[76%] -translate-x-1/2 rounded-[50%] bg-black/35 blur-sm" aria-hidden="true" />
+          <span className="relative block">
+            <PositionObjectVisual objectId={anchorObject} className="h-24 w-24 sm:h-28 sm:w-28" />
+          </span>
+        </div>
+        {spots.map((spot) => {
+          const at = dropSpotOffset(spot, spots);
+          const filled = placed === spot.relation;
+          const size = spot.relation === "inside" ? "h-12 w-12 sm:h-14 sm:w-14" : "h-16 w-16 sm:h-20 sm:w-20";
+          return (
+            <button
+              key={spot.relation}
+              type="button"
+              data-slot={spot.relation}
+              data-drop-target={`pos-${spot.relation}`}
+              aria-label={`${RELATION_WORD[spot.relation]} ${theObject(anchorObject)}`}
+              onClick={() => onDrop(spot.relation)}
+              className={[
+                "absolute flex items-center justify-center rounded-2xl border-2 border-dashed transition",
+                size,
+                filled
+                  ? marked ? "border-emerald-300 bg-emerald-400/25" : "border-cyan-200 bg-cyan-100/15"
+                  : wrong === spot.relation
+                    ? "sp-pos-shake border-rose-400 bg-rose-500/20"
+                    : "border-cyan-200/85 bg-cyan-100/10 shadow-[0_0_22px_rgba(103,232,249,0.4)] hover:border-cyan-200 hover:bg-cyan-100/20 data-[drag-over]:border-yellow-200 data-[drag-over]:bg-yellow-100/25",
+              ].join(" ")}
+              style={{ left: `calc(50% + ${at.dx}px)`, top: `calc(50% + ${at.dy}px)`, transform: "translate(-50%,-50%)", zIndex: spot.relation === "behind" ? 5 : 25 }}
+            >
+              {filled ? <span className="block" style={{ transform: `scale(${at.scale})` }}><PositionObjectVisual objectId={moverObject} className="h-14 w-14 sm:h-16 sm:w-16" /></span> : null}
+            </button>
+          );
+        })}
+        {POS_SHAKE}
+      </div>
+      {!locked ? (
+        <div className="mt-4 flex flex-col items-center">
+          <DragPiece
+            label={`Drag ${theObject(moverObject)}`}
+            accepts={(target) => target.startsWith("pos-")}
+            onPlace={(target) => { if (target) onDrop(target.slice("pos-".length) as PositionRelation); }}
+            className={`rounded-2xl border-2 border-violet-300 bg-white p-2 shadow-lg ${placed ? "opacity-50" : ""}`}
+          >
+            <PositionObjectVisual objectId={moverObject} className="h-16 w-16" />
+          </DragPiece>
+          <p className="mt-2 text-center text-sm font-semibold text-slate-600">Drag {theObject(moverObject)} into place, or tap the spot.</p>
+        </div>
+      ) : null}
+    </>
+  );
+}
+
+/** Briefly marks a wrong spot, then clears it. */
+function useWrongFlash() {
+  const [wrong, setWrong] = useState<PositionRelation | null>(null);
+  const flash = (relation: PositionRelation) => {
+    setWrong(relation);
+    setTimeout(() => setWrong((value) => (value === relation ? null : value)), 480);
+  };
+  return [wrong, flash] as const;
+}
+
 // ── Place It ─────────────────────────────────────────────────────────────────
 export function StarpathPositionPlaceCard({
   task,
@@ -456,97 +536,69 @@ export function StarpathPositionPlaceCard({
   task: PositionPlaceTask;
   onComplete: () => void;
 }) {
-  const [placed, setPlaced] = useState(false);
-  const [wrongSlot, setWrongSlot] = useState<PositionRelation | null>(null);
-  const [offset, setOffset] = useState({ x: 0, y: 0 });
-  const dragStart = useRef<{ x: number; y: number } | null>(null);
-  const doneRef = useRef(false);
+  const [placed, setPlaced] = useState<PositionRelation | null>(null);
+  const [wrong, flashWrong] = useWrongFlash();
 
   function tryPlace(slot: PositionRelation) {
-    if (doneRef.current) return;
-    const ok = slot === task.relation;
-    if (ok) {
-      doneRef.current = true;
-      setPlaced(true);
-      setTimeout(onComplete, 480);
-    } else {
-      setWrongSlot(slot);
-      setTimeout(() => setWrongSlot((value) => (value === slot ? null : value)), 480);
-    }
-  }
-
-  function finishDrop(clientX: number, clientY: number) {
-    const dropTarget = document.elementFromPoint(clientX, clientY)?.closest<HTMLElement>("[data-slot]");
-    setOffset({ x: 0, y: 0 });
-    dragStart.current = null;
-    if (dropTarget?.dataset.slot) tryPlace(dropTarget.dataset.slot as PositionRelation);
+    if (placed) return;
+    if (slot !== task.relation) return flashWrong(slot);
+    setPlaced(slot);
+    setTimeout(onComplete, 480);
   }
 
   return (
     <div>
       <TaskHeading prompt={task.prompt} speech={task.speakText} />
-      <div className="relative h-64 w-full overflow-hidden rounded-2xl border-2 border-violet-200 shadow-inner sm:h-72" style={SCENE_BACKGROUND}>
-        <div className="pointer-events-none absolute inset-0 opacity-90" aria-hidden="true" style={STARFIELD} />
-        <div className="pointer-events-none absolute left-1/2 top-1/2 h-[42%] w-[34%] -translate-x-1/2 -translate-y-1/2 rounded-[50%] border border-cyan-200/15" aria-hidden="true" />
-        <div className="pointer-events-none absolute" style={{ left: "50%", top: "50%", transform: "translate(-50%,-50%)", zIndex: 20 }}>
-          <span className="absolute left-1/2 top-[84%] h-4 w-[76%] -translate-x-1/2 rounded-[50%] bg-black/35 blur-sm" aria-hidden="true" />
-          <span className="relative block">
-            <PositionObjectVisual objectId={task.anchorObject} className="h-20 w-20 sm:h-24 sm:w-24" />
-          </span>
-        </div>
-        {task.slots.map((slot) => {
-          const geo = placementStyle(slot);
-          const filled = placed && slot === task.relation;
-          return (
-            <button
-              key={slot}
-              type="button"
-              data-slot={slot}
-              onClick={() => tryPlace(slot)}
-              className={[
-                "absolute flex h-16 w-16 items-center justify-center rounded-2xl border-2 border-dashed transition sm:h-20 sm:w-20",
-                filled
-                  ? "border-emerald-300 bg-emerald-400/25"
-                  : wrongSlot === slot
-                    ? "sp-pos-shake border-rose-400 bg-rose-500/20"
-                    : "border-cyan-200/45 bg-cyan-100/[0.03] hover:border-cyan-300 hover:bg-cyan-100/10",
-              ].join(" ")}
-              style={{ left: geo.left, top: geo.top, transform: "translate(-50%,-50%)", zIndex: 10 }}
-            >
-              {filled ? <PositionObjectVisual objectId={task.moverObject} className="h-14 w-14 sm:h-16 sm:w-16" /> : null}
-            </button>
-          );
-        })}
-        {POS_SHAKE}
-      </div>
-      {!placed ? (
-        <div className="mt-4 flex flex-col items-center">
-          <button
-            type="button"
-            aria-label={`Drag ${theObject(task.moverObject)}`}
-            onPointerDown={(event: ReactPointerEvent<HTMLButtonElement>) => {
-              dragStart.current = { x: event.clientX, y: event.clientY };
-              event.currentTarget.setPointerCapture(event.pointerId);
-            }}
-            onPointerMove={(event) => {
-              if (!dragStart.current) return;
-              setOffset({ x: event.clientX - dragStart.current.x, y: event.clientY - dragStart.current.y });
-            }}
-            onPointerUp={(event) => finishDrop(event.clientX, event.clientY)}
-            onPointerCancel={() => {
-              dragStart.current = null;
-              setOffset({ x: 0, y: 0 });
-            }}
-            className="touch-none cursor-grab rounded-2xl border-2 border-violet-300 bg-white p-2 shadow-lg active:cursor-grabbing"
-            style={{ transform: `translate3d(${offset.x}px, ${offset.y}px, 0)`, zIndex: offset.x || offset.y ? 40 : 1 }}
-          >
-            <PositionObjectVisual objectId={task.moverObject} className="h-16 w-16" />
-          </button>
-          <p className="mt-2 text-center text-sm font-semibold text-slate-600">Drag {theObject(task.moverObject)} into place, or tap the spot.</p>
-        </div>
-      ) : (
-        <p className="mt-4 text-center text-base font-black text-emerald-700">Perfect placing!</p>
-      )}
+      <PositionDropScene anchorObject={task.anchorObject} moverObject={task.moverObject} spots={task.slots.map((relation) => ({ relation }))} placed={placed} locked={placed !== null} marked wrong={wrong} onDrop={tryPlace} />
+      {placed ? <p className="mt-4 text-center text-base font-black text-emerald-700">Perfect placing!</p> : null}
+    </div>
+  );
+}
+
+// ── Put It There (Which Picture, as one scene) ───────────────────────────────
+/**
+ * The child places the object where the clue says, instead of choosing between three pictures.
+ * In a lesson a wrong spot shakes and the right one locks in. In a weekly quiz nothing is marked
+ * on screen: the object sits where it was put, and can be moved until the quiz is finished.
+ */
+export function StarpathPositionPutItThereCard({
+  task,
+  revealAnswer,
+  onCorrect,
+  onWrong,
+}: {
+  task: PositionPictureTask;
+  revealAnswer: boolean;
+  onCorrect: (response?: string) => void;
+  onWrong: (response?: string) => void;
+}) {
+  const [placed, setPlaced] = useState<PositionRelation | null>(null);
+  const [wrong, flashWrong] = useWrongFlash();
+  const answer = task.options.find((option) => option.id === task.correctOptionId)!;
+  const prompt = `Move ${theObject(answer.subjectObject)} ${RELATION_PHRASE[answer.relation]} ${theObject(answer.anchorObject)}.`;
+  const locked = revealAnswer && placed !== null;
+
+  function tryPlace(relation: PositionRelation) {
+    if (locked) return;
+    const option = task.options.find((candidate) => candidate.relation === relation)!;
+    const right = option.id === task.correctOptionId;
+    if (!revealAnswer) {
+      setPlaced(relation);
+      return right ? onCorrect(String(option.id)) : onWrong(String(option.id));
+    }
+    if (!right) {
+      flashWrong(relation);
+      return onWrong(String(option.id));
+    }
+    setPlaced(relation);
+    setTimeout(() => onCorrect(String(option.id)), 520);
+  }
+
+  return (
+    <div>
+      <TaskHeading prompt={prompt} speech={`${prompt} Drag it to the right spot.`} />
+      <PositionDropScene anchorObject={answer.anchorObject} moverObject={answer.subjectObject} spots={task.options} placed={placed} locked={locked} marked={revealAnswer} wrong={wrong} onDrop={tryPlace} />
+      {locked ? <p className="mt-4 text-center text-base font-black text-emerald-700">Perfect placing!</p> : null}
     </div>
   );
 }

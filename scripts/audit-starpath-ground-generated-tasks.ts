@@ -5,6 +5,7 @@ import type { PracticeTask } from "../data/activities/year1/practice-task";
 import { GROUND_LESSON_CONTENT } from "../data/activities/starpath/ground/index";
 import { getStarpathQuizTasks } from "../data/activities/starpath/ground/week1Quiz";
 import { groundAnswer } from "../lib/ground-answer";
+import { BEHIND_OFFSET, dropSpotOffset, usesPutItThere, type PositionSpot } from "../lib/starpath-position-geometry";
 
 const RELATION_WORDS: Record<string, RegExp> = {
   above: /\babove\b/i, below: /\bbelow\b/i, beside: /\bbeside\b|\bnext to\b/i, behind: /\bbehind\b/i,
@@ -13,6 +14,22 @@ const RELATION_WORDS: Record<string, RegExp> = {
 type Loose = Record<string, unknown> & { kind: string; prompt?: string; speakText?: string };
 type Option = { id: string; [key: string]: unknown };
 let checks = 0;
+
+/** Drop spots a child chooses between must sit apart, so a drop or tap never lands on two at once. */
+const MIN_SPOT_GAP_PX = 70; // spots are 80px across; a little touching is fine, sharing a middle is not
+const SCENE_HALF_HEIGHT_PX = 160;
+function checkDropSpots(spots: PositionSpot[], label: string) {
+  for (const spot of spots) {
+    const { dy } = dropSpotOffset(spot, spots);
+    assert(Math.abs(dy) + 40 <= SCENE_HALF_HEIGHT_PX, `${label}: the ${spot.relation} drop spot spills out of the scene.`);
+  }
+  spots.forEach((a, i) => spots.slice(i + 1).forEach((b) => {
+    const pa = dropSpotOffset(a, spots), pb = dropSpotOffset(b, spots);
+    assert(Math.hypot(pa.dx - pb.dx, pa.dy - pb.dy) >= MIN_SPOT_GAP_PX, `${label}: the ${a.relation} and ${b.relation} drop spots overlap.`);
+  }));
+}
+// A behind object peeks out above and beside the anchor, never straight under it.
+assert(BEHIND_OFFSET.dx >= 30 && BEHIND_OFFSET.dy <= -30, "A behind object sits straight under the anchor, so a small one vanishes.");
 
 function check(task: PracticeTask, label: string) {
   const t = task as unknown as Loose;
@@ -54,7 +71,11 @@ function check(task: PracticeTask, label: string) {
     const correct = pictures.find((picture) => picture.id === t.correctOptionId)!;
     const same = pictures.filter((picture) => picture.anchorObject === correct.anchorObject && picture.subjectObject === correct.subjectObject && picture.relation === correct.relation);
     assert.equal(same.length, 1, `${label} has two pictures that both match.`);
+    // Lessons and quizzes ask this as one scene the child places the object in ("put it there").
+    assert(usesPutItThere(task as Extract<PracticeTask, { kind: "starpathPositionPicture" }>), `${label} cannot be shown as one place-it scene.`);
+    checkDropSpots(pictures as PositionSpot[], label);
   }
+  if (t.kind === "starpathPositionPlace") checkDropSpots((t.slots as PositionSpot["relation"][]).map((relation) => ({ relation })), label);
   if (t.kind === "starpathPositionFind" || t.kind === "starpathPositionSequence") {
     const placements = t.placements as Array<{ id: string; object: string; relation: string; side?: string }>;
     const targets = t.kind === "starpathPositionFind" ? [t.correctId as string] : (t.steps as Array<{ targetId: string }>).map((step) => step.targetId);

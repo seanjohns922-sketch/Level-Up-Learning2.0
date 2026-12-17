@@ -547,6 +547,7 @@ export default function StarpathVoyageQuiz({
                     task={task}
                     taskNonce={nonce}
                     assessmentMode
+                    weeklyQuiz
                     editableAssessmentMode={answersAreEditable}
                     assessmentAnswer={responses[String(index)]}
                     callbacks={{

@@ -161,8 +161,10 @@ import {
   StarpathPositionWordCard,
   StarpathPositionPlaceCard,
   StarpathPositionPictureCard,
+  StarpathPositionPutItThereCard,
   StarpathPositionSequenceCard,
 } from "@/components/starpath/StarpathPositionCards";
+import { usesPutItThere } from "@/lib/starpath-position-geometry";
 import {
   StarpathDirectionPathCard,
   StarpathDirectionChoiceCard,
@@ -353,6 +355,7 @@ function TaskRendererInner({
   assessmentMode = false,
   editableAssessmentMode = false,
   assessmentAnswer,
+  weeklyQuiz = false,
 }: {
   task: PracticeTask;
   taskNonce: number;
@@ -360,6 +363,8 @@ function TaskRendererInner({
   assessmentMode?: boolean;
   editableAssessmentMode?: boolean;
   assessmentAnswer?: string;
+  /** A weekly quiz records answers like a test, but keeps the lessons' hands-on activities. */
+  weeklyQuiz?: boolean;
 }) {
   const { markCorrect, markCorrectSoft, markWrong, advanceIntro, markAttempted, recordAssessmentAnswer } = callbacks;
   const isIntroTask = isNativeLessonIntro(task);
@@ -722,7 +727,10 @@ function TaskRendererInner({
     case "starpathPositionPlace":
       return <StarpathPositionPlaceCard key={k} task={t} onComplete={onC} />;
     case "starpathPositionPicture":
-      return <StarpathPositionPictureCard key={k} task={t} onCorrect={onC} onWrong={onW} />;
+      // Pre and post tests keep the three pictures; lessons and weekly quizzes place the object in one scene.
+      return (!assessmentMode || weeklyQuiz) && usesPutItThere(t)
+        ? <StarpathPositionPutItThereCard key={k} task={t} revealAnswer={!assessmentMode} onCorrect={onC} onWrong={onW} />
+        : <StarpathPositionPictureCard key={k} task={t} onCorrect={onC} onWrong={onW} />;
     case "starpathPositionSequence":
       return <StarpathPositionSequenceCard key={k} task={t} onComplete={onC} />;
     case "starpathDirectionPath":
