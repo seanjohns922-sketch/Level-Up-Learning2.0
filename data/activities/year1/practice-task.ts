@@ -2275,6 +2275,15 @@ export type PracticeTask = (
       target: number;
       maxTens?: number;
       maxOnes?: number;
+      feedback?: { correct: string; wrong: string };
+    }
+  | {
+      /** Regrouping: trade 10 of the ones for a ten, then say the new tens and ones. */
+      kind: "mabTrade";
+      prompt: string;
+      tens: number;
+      ones: number;
+      feedback?: { correct: string; wrong: string };
     }
   | {
       kind: "placeValueDice";
@@ -2518,6 +2527,7 @@ export type PracticeTask = (
       kind: "moneyMakeAmount";
       target: number;
       allowTen?: boolean;
+      feedback?: { correct: string; wrong: string };
     }
   | {
       kind: "moneyChange";

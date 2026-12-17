@@ -1,11 +1,23 @@
 "use client";
 
-import { Volume2 } from "lucide-react";
-import { useEffect, useState } from "react";
 /* eslint-disable @next/next/no-img-element */
-import { COINS, moneyClass } from "@/lib/money-pieces";
-import { speak } from "@/lib/speak";
+import { useEffect, useRef, useState } from "react";
+import DragPiece from "@/components/drag/DragPiece";
+import { DragCheckButton, DragSecondaryButton, DragTaskCard } from "@/components/drag/DragTaskKit";
+import { COINS, moneyClass, type MoneyPiece } from "@/lib/money-pieces";
 
+/** Enough room for $20 in $1 coins; past that the purse is just being filled for fun. */
+const PURSE_LIMIT = 20;
+
+function MoneyPicture({ piece }: { piece: MoneyPiece }) {
+  return <img src={piece.src} alt="" draggable={false} className={moneyClass(piece)} />;
+}
+
+/**
+ * Make an amount with real Australian money: drag notes and coins from the tray into the purse,
+ * and drag them back out (or tap them) to take them away. The running total shows as they go.
+ * In a weekly quiz the total and Check are hidden, and the purse is marked as it stands.
+ */
 export default function MoneyMakeAmount({
   target,
   allowTen = false,
@@ -21,127 +33,78 @@ export default function MoneyMakeAmount({
   hideTotal?: boolean;
   onAttempt?: () => void;
   onCorrect?: () => void;
-  onWrong?: () => void;
+  onWrong?: (studentAnswer?: string) => void;
 }) {
-  const [total, setTotal] = useState(0);
-  const [last, setLast] = useState<number | null>(null);
-  const [pickedCoins, setPickedCoins] = useState<number[]>([]);
-  const [autoMarked, setAutoMarked] = useState(false);
+  const [purse, setPurse] = useState<number[]>([]);
+  const [note, setNote] = useState("");
+  const total = purse.reduce((sum, value) => sum + value, 0);
+  const tray = COINS.filter((coin) => coin.value <= (allowTen ? 10 : 5));
+  const prompt = `Put $${target} in the purse.`;
 
+  // A quiz has no Check button, so every change to the purse is the child's current answer.
+  const touched = useRef(false);
   useEffect(() => {
-    setTotal(0);
-    setLast(null);
-    setPickedCoins([]);
-    setAutoMarked(false);
-  }, [target, allowTen]);
+    if (!hideCheck || !touched.current) return;
+    if (total === target) onCorrect?.();
+    else onWrong?.(`$${total}`);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hideCheck, total, target]);
 
-  function add(value: number) {
+  function change(next: (current: number[]) => number[]) {
+    touched.current = true;
     onAttempt?.();
-    setTotal((t) => t + value);
-    setLast(value);
-    setPickedCoins((prev) => [...prev, value]);
+    setNote("");
+    setPurse(next);
   }
 
-  function reset() {
-    setTotal(0);
-    setLast(null);
-    setPickedCoins([]);
+  function add(value: number) {
+    if (purse.length >= PURSE_LIMIT) return setNote("The purse is full. Take some money out first.");
+    change((current) => [...current, value]);
   }
 
   function check() {
     if (total === target) onCorrect?.();
-    else onWrong?.();
+    else onWrong?.(`$${total}`);
   }
 
-  useEffect(() => {
-    if (!hideCheck) return;
-    if (total !== target || autoMarked) return;
-    setAutoMarked(true);
-    onCorrect?.();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [hideCheck, total, target, autoMarked]);
-
-  const prompt = `Show me $${target} using the money below.`;
-
   return (
-    <div className="rounded-lg border border-slate-200 bg-white p-5">
-      <div className="flex items-start justify-between gap-3 mb-3">
-        <div className="text-3xl font-black text-slate-900">{prompt}</div>
-        <button
-          onClick={() => speak(prompt)}
-          className="px-3 py-2 rounded-lg border border-slate-200 text-sm font-bold text-slate-700 hover:bg-slate-50"
-          type="button"
-        >
-          <span className="inline-flex items-center gap-1.5"><Volume2 className="h-4 w-4" /> Read</span>
-        </button>
-      </div>
-
-      {!hideTotal ? (
-        <div className="mt-2 text-sm font-bold text-slate-600">
-          Total: <span className="text-slate-900">${total}</span>
+    <DragTaskCard badge="Make the amount" prompt={prompt}>
+      <div className="flex flex-col gap-5 lg:flex-row lg:items-stretch">
+        <div data-drop-target="tray" className="flex flex-1 flex-col gap-3 rounded-xl">
+          <div className="text-sm font-extrabold uppercase tracking-[0.12em] text-[#3f5f59]">Money tray · drag as many as you need</div>
+          <div className="flex flex-wrap gap-3">
+            {tray.map((coin) => (
+              <DragPiece key={coin.value} label={`${coin.label} ${coin.type}. Tap to put it in the purse`} onPlace={() => add(coin.value)} accepts={(id) => id === "purse"} className="flex min-w-[110px] flex-col items-center gap-1 rounded-xl border-2 border-[#cdebe4] bg-white px-4 py-3">
+                <MoneyPicture piece={coin} />
+                <span className="text-lg font-extrabold">{coin.label}</span>
+              </DragPiece>
+            ))}
+          </div>
         </div>
-      ) : null}
-      <div className="text-xs text-slate-500 mt-1">
-        {allowTen ? "Use the $10 and $5 notes and the $2 and $1 coins." : "Use the $5 note and the $2 and $1 coins."}
-      </div>
-      <div className="mt-3 flex flex-wrap items-center gap-2">
-        {pickedCoins.length === 0 ? (
-          <div className="text-sm text-slate-500">$0</div>
-        ) : (
-          pickedCoins.map((v, i) => {
-            const coin = COINS.find((c) => c.value === v);
-            if (!coin) return null;
-            return (
-              <img
-                key={`${v}-${i}`}
-                src={coin.src}
-                alt={coin.label}
-                className={moneyClass(coin)}
-              />
-            );
-          })
-        )}
+
+        <div data-drop-target="purse" className="flex flex-col items-center gap-3 rounded-xl border-[3px] border-dashed border-[#0f9f8f] bg-[#e6fbf6] p-4 lg:w-[420px] lg:shrink-0">
+          <div className="text-[15px] font-extrabold uppercase tracking-[0.12em] text-[#0f766e]">Purse</div>
+          <div className="flex min-h-[110px] w-full flex-wrap content-center items-center justify-center gap-2">
+            {purse.length === 0 ? <span className="text-base font-bold text-[#6b8f88]">Drop money here</span> : purse.map((value, index) => {
+              const coin = COINS.find((c) => c.value === value)!;
+              return (
+                <DragPiece key={index} label={`${coin.label} in the purse. Tap to take it out`} onPlace={() => change((current) => current.filter((_, i) => i !== index))} accepts={(id) => id === "tray"} className="rounded-lg">
+                  <MoneyPicture piece={coin} />
+                </DragPiece>
+              );
+            })}
+          </div>
+          {!hideTotal ? <div className="rounded-xl bg-[#0d2b27] px-5 py-2 text-2xl font-extrabold text-white">Total: ${total}</div> : null}
+        </div>
       </div>
 
-      <div className="mt-4 flex flex-wrap justify-center gap-3">
-        {COINS.filter((c) => (allowTen ? c.value <= 10 : c.value <= 5)).map((coin) => (
-          <button
-            key={coin.value}
-            onClick={() => add(coin.value)}
-            className="px-4 py-3 rounded-lg border hover:bg-slate-50 flex flex-col items-center gap-1 justify-center"
-            type="button"
-          >
-            <img
-              src={coin.src}
-              alt={coin.label}
-              className={moneyClass(coin)}
-            />
-            <span className="text-xl font-black">{coin.label}</span>
-          </button>
-        ))}
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-[#f0fbf8] px-4 py-3">
+        <div className="text-lg font-bold text-[#3f5f59]" aria-live="polite">{note || "Drag money out of the purse, or tap it, to take it back."}</div>
+        <div className="flex gap-3">
+          <DragSecondaryButton onClick={() => change(() => [])} disabled={purse.length === 0}>Empty purse</DragSecondaryButton>
+          {!hideCheck ? <DragCheckButton onClick={check} disabled={purse.length === 0} /> : null}
+        </div>
       </div>
-
-      <div className="mt-4 flex items-center gap-3">
-        {!hideCheck ? (
-          <button
-            onClick={check}
-            className="px-5 py-3 rounded-xl bg-teal-600 text-white font-extrabold hover:bg-teal-700 transition"
-            type="button"
-          >
-            Check
-          </button>
-        ) : null}
-        <button
-          onClick={reset}
-          className="px-5 py-3 rounded-xl bg-slate-100 font-extrabold hover:bg-slate-200"
-          type="button"
-        >
-          Reset
-        </button>
-        {last ? (
-          <div className="text-sm text-slate-500">Last coin: ${last}</div>
-        ) : null}
-      </div>
-    </div>
+    </DragTaskCard>
   );
 }

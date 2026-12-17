@@ -1,3 +1,4 @@
+import { tensAndOnes } from "@/data/activities/year1/number-words";
 import { patternTokenName, type PracticeTask, type Year1PatternToken } from "@/data/activities/year1/practice-task";
 
 const then = (items: unknown[]) => items.join(", then ");
@@ -65,6 +66,8 @@ export function level1Answer(task: PracticeTask): string | null {
     case "missingOperation": return t.answer === "+" ? "Plus" : "Minus";
     case "storySolve": return /\$/.test(t.story) ? `$${t.answer}` : String(t.answer);
     case "moneyMakeAmount": return `Coins and notes that make $${t.target}`;
+    case "mabBuild": return tensAndOnes(Math.floor(t.target / 10), t.target % 10);
+    case "mabTrade": return tensAndOnes(t.tens + 1, t.ones - 10);
     case "moneyEnough": return t.answer === "YES" ? "Yes" : "No";
     case "moneyHowMuchMore": case "moneyChangeUp": case "moneyAddPrices": return `$${t.answer}`;
     case "whatHappened": return `${t.before} ${t.answerOp === "add" ? "+" : "-"} ${Math.abs(t.before - t.after)} = ${t.after}`;
@@ -217,7 +220,7 @@ export function level1Speech(task: PracticeTask): string {
     case "storySolve": case "twoMats": case "buildStory": case "compareBars": return story;
     case "whatHappened": return `It started with ${t.before}. Now there are ${t.after}. What happened?`;
     case "barModel": return `The whole is ${t.total}. One part is ${t.part}. What is the missing part?`;
-    case "moneyMakeAmount": return `Make ${t.target} dollars.`;
+    case "moneyMakeAmount": return `Put ${t.target} dollars in the purse.`;
     case "moneyEnough": return `You have ${t.have} dollars. The toy costs ${t.cost} dollars. Do you have enough?`;
     case "moneyAddPrices": return `You buy ${shopItem(t.itemA)} for ${t.priceA} dollars and ${shopItem(t.itemB)} for ${t.priceB} dollars. How much altogether?`;
     case "moneyHowMuchMore": return `You have ${t.have} dollars. It costs ${t.cost} dollars. How much more do you need?`;

@@ -121,6 +121,7 @@ const SUPPORTED_PRACTICE_TASK_KINDS = new Set<string>([
   "partitionTwoWays",
   "splitStepper",
   "mabBuild",
+  "mabTrade",
   "placeValueDice",
   "equalGroupsMaker",
   "equalGroups",

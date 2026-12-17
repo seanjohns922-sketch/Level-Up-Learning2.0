@@ -19,6 +19,7 @@ import TensOnesMCQ from "@/components/placevalue/TensOnesMCQ";
 import PartitionTwoWays from "@/components/placevalue/PartitionTwoWays";
 import SplitStepper from "@/components/placevalue/SplitStepper";
 import MabBuild from "@/components/placevalue/MabBuild";
+import MabTrade from "@/components/placevalue/MabTrade";
 import PlaceValueDiceMat from "@/components/placevalue/PlaceValueDiceMat";
 import EqualGroupsMaker from "@/components/week4/EqualGroupsMaker";
 import EqualGroupsMCQ from "@/components/week4/EqualGroupsMCQ";
@@ -429,7 +430,9 @@ function TaskRendererInner({
     case "splitStepper":
       return <SplitStepper key={k} target={t.target} max={t.max ?? t.target} onCorrect={onC} onWrong={onW} />;
     case "mabBuild":
-      return <MabBuild key={k} target={t.target} maxTens={Math.min(t.maxTens ?? 9, 9)} maxOnes={Math.min(t.maxOnes ?? 9, 9)} onCorrect={onC} />;
+      return <MabBuild key={k} target={t.target} maxTens={Math.min(t.maxTens ?? 9, 9)} maxOnes={Math.min(t.maxOnes ?? 9, 9)} onCorrect={onC} onWrong={onW} />;
+    case "mabTrade":
+      return <MabTrade key={k} prompt={t.prompt} tens={t.tens} ones={t.ones} onCorrect={onC} onWrong={onW} />;
     case "placeValueDice":
       return <PlaceValueDiceMat key={k} onCorrect={onC} onWrong={onW} />;
     case "equalGroups":

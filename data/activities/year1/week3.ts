@@ -47,7 +47,39 @@ function genTensOnesMcq(d: Difficulty): PracticeTask {
 function genMabBuild(d: Difficulty, min = 10, max = 99): PracticeTask {
   const [lo, hi] = diffRange(d, [10, 49], [min, 69], [min, max]);
   const target = randInt(lo, hi);
-  return { kind: "mabBuild", prompt: "Build it with tens and ones.", target, maxTens: 9, maxOnes: 9, difficulty: d };
+  const tens = Math.floor(target / 10);
+  const ones = target % 10;
+  return {
+    kind: "mabBuild",
+    prompt: "Build it with tens and ones.",
+    target,
+    maxTens: 9,
+    maxOnes: 9,
+    difficulty: d,
+    feedback: {
+      correct: `Yes! ${tensAndOnes(tens, ones)} make ${target}.`,
+      wrong: `${target} is ${tensAndOnes(tens, ones)}: put ${tens} ten ${tens === 1 ? "rod" : "rods"} on Tens and ${ones} ${ones === 1 ? "cube" : "cubes"} on Ones.`,
+    },
+  };
+}
+
+/** Flexible partitioning: more than 9 ones on the mat, so 10 of them are traded for a ten. */
+function genMabTrade(d: Difficulty): PracticeTask {
+  const [lo, hi] = diffRange(d, [1, 3], [1, 5], [1, 7]);
+  const tens = randInt(lo, hi);
+  const ones = randInt(11, 19);
+  const after = tensAndOnes(tens + 1, ones - 10);
+  return {
+    kind: "mabTrade",
+    prompt: `You have ${tensAndOnes(tens, ones)}. Trade 10 ones for a ten.`,
+    tens,
+    ones,
+    difficulty: d,
+    feedback: {
+      correct: `Yes! ${tensAndOnes(tens, ones)} is the same as ${after}.`,
+      wrong: `10 of the ${ones} ones become 1 more ten. That leaves ${after}, which is still ${tens * 10 + ones}.`,
+    },
+  };
 }
 
 function genPartitionTwoWays(d: Difficulty): PracticeTask {
@@ -81,7 +113,7 @@ export function generateWeek3Task(lessonId: string, d: Difficulty = "easy"): Pra
     return kinds[pickFromBag(lessonId, kinds.length)]();
   }
   if (lessonId === "y1-w3-l2") {
-    const kinds = [() => genPlaceValueDice(d), () => genPartitionTwoWays(d), () => genSplitStepper(d)];
+    const kinds = [() => genPlaceValueDice(d), () => genPartitionTwoWays(d), () => genSplitStepper(d), () => genMabTrade(d)];
     return kinds[pickFromBag(lessonId, kinds.length)]();
   }
   const kinds = [() => genMabBuild(d), () => genMatchRepresentation(d)];

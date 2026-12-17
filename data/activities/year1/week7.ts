@@ -16,6 +16,19 @@ function shuffle<T>(arr: T[]) {
 
 const NAMES = ["Tom", "Mia", "Ava", "Leo", "Noah", "Zoe"];
 
+/** The fewest notes and coins from the money tray that make an amount, biggest first. */
+function fewestNotesAndCoins(amount: number, allowTen: boolean) {
+  const pieces: number[] = [];
+  let left = amount;
+  for (const value of allowTen ? [10, 5, 2, 1] : [5, 2, 1]) {
+    while (left >= value) {
+      pieces.push(value);
+      left -= value;
+    }
+  }
+  return pieces;
+}
+
 // Each scenario pairs a verb with a noun that actually fits it, so the stories
 // genuinely vary AND always make sense — no "ate stickers" or "stickers + friends".
 const ADD_STORIES: { noun: string; clause: (b: number) => string; people?: boolean }[] = [
@@ -109,7 +122,9 @@ export function generateWeek7Task(
     if (modePick === 0) {
       const allowTen = d !== "easy";
       const maxTarget = allowTen ? 20 : 9;
-      return { kind: "moneyMakeAmount", target: randInt(5, maxTarget), allowTen, difficulty: d };
+      const target = randInt(5, maxTarget);
+      const oneWay = fewestNotesAndCoins(target, allowTen).map((value) => `$${value}`).join(" + ");
+      return { kind: "moneyMakeAmount", target, allowTen, difficulty: d, feedback: { correct: `Yes! That makes $${target}.`, wrong: `Add up the value of each note and coin, not how many there are. One way to make $${target} is ${oneWay}.` } };
     }
     const [hLo, hHi] = diffRange(d, [3, 6], [4, 8], [4, 10]);
     const [cLo, cHi] = diffRange(d, [4, 7], [5, 9], [5, 11]);
