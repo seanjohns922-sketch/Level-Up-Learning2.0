@@ -7,7 +7,7 @@ import { DragSecondaryButton } from "@/components/drag/DragTaskKit";
 import ReadAloudBtn from "@/components/ReadAloudBtn";
 import JumpLine from "@/components/ground/hands-on/JumpLine";
 import ActOutMats from "@/components/level1/hands-on/ActOutMats";
-import ArrayRows, { sayRowTotal } from "@/components/level1/hands-on/ArrayRows";
+import ArrayRows, { useArrayBuild } from "@/components/level1/hands-on/ArrayRows";
 import SplitBlocksBoard from "@/components/placevalue/SplitBlocksBoard";
 import { startSplit } from "@/lib/split-blocks";
 import { level1QuizHandsOn, quizRows, skipQuizPlan, splitQuizTarget } from "@/lib/level1-hands-on";
@@ -67,19 +67,10 @@ function Group({ total, groupSize }: { total: number; groupSize: number }) {
 }
 
 function BuildArray({ groups, each }: { groups: number; each: number }) {
-  const size = Array<number>(groups).fill(each);
-  const [placed, setPlaced] = useState(0);
-  const filled = size.map((_, row) => Math.min(each, Math.max(0, placed - row * each)));
-  const counted = filled.map((count, row) => (count === each ? row + 1 : 0));
-  function add() {
-    if (placed >= groups * each) return;
-    const next = placed + 1;
-    setPlaced(next);
-    if (next % each === 0) sayRowTotal(size, size.map((_, row) => ((row + 1) * each <= next ? row + 1 : 0)), next / each - 1);
-  }
+  const array = useArrayBuild(groups, each);
   return (
     <Surface hint="Drag a counter into the next row, or tap the pile.">
-      <ArrayRows size={size} filled={filled} counted={counted} pile={groups * each - placed} onAdd={add} onTake={() => setPlaced(Math.max(0, placed - 1))} />
+      <ArrayRows {...array.rows} />
     </Surface>
   );
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import DragPiece from "@/components/drag/DragPiece";
 import { Counter } from "@/components/ground/hands-on/TenFrameBuilder";
 import { speak } from "@/lib/speak";
@@ -91,4 +92,30 @@ export default function ArrayRows({ size, filled, counted, pile, label = "Row", 
 export function sayRowTotal(size: number[], counted: number[], row: number) {
   const total = countedOn(size, counted)[row];
   if (total) void speak(String(total));
+}
+
+/**
+ * Building an array row by row: rows fill in order from one pile, each full row is counted on its
+ * turn, and the running total (2, 4, 6) is said as a row fills.
+ */
+export function useArrayBuild(rows: number, cols: number) {
+  const [placed, setPlaced] = useState(0);
+  const total = rows * cols;
+  const size = Array<number>(rows).fill(cols);
+  const filled = size.map((_, row) => Math.min(cols, Math.max(0, placed - row * cols)));
+  return {
+    done: placed === total,
+    rows: {
+      size,
+      filled,
+      counted: filled.map((count, row) => (count === cols ? row + 1 : 0)),
+      pile: total - placed,
+      onAdd() {
+        if (placed >= total) return;
+        setPlaced(placed + 1);
+        if ((placed + 1) % cols === 0) void speak(String(placed + 1));
+      },
+      onTake: () => setPlaced(Math.max(0, placed - 1)),
+    },
+  };
 }
