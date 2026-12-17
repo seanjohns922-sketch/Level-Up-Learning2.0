@@ -16,6 +16,9 @@ import type { ReactNode } from "react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowRight, Sigma, Sparkle, Zap } from "lucide-react";
 import { LessonRenderer } from "@/components/lesson/LessonRenderer";
+import QuestionReadAloudBoundary from "@/components/QuestionReadAloudBoundary";
+import Level2HandsOnTask from "@/components/level2/hands-on/Level2HandsOnTask";
+import { level2Answer, level2Explanation, level2HandsOn } from "@/lib/level2-hands-on";
 import { LESSON_HUD_ROW, LESSON_LAYOUT, LessonHUDRail } from "@/components/lesson/LessonHUDRail";
 import { LessonWrongSheet } from "@/components/lesson/LessonWrongSheet";
 import { getWeeklyQuizTheme } from "@/lib/weekly-quiz-theme";
@@ -415,7 +418,11 @@ function getQuestionCorrectAnswer(question: Year2QuestionData | null) {
   return null;
 }
 
-function getQuestionExplanation(question: Year2QuestionData | null, correctAnswer: string) {
+/**
+ * @param modelShown false when nothing on screen could be called "the model" (a Level 2 choice or
+ *   typed task without a picture), so the fallback does not send the child looking for one.
+ */
+function getQuestionExplanation(question: Year2QuestionData | null, correctAnswer: string, modelShown = true) {
   if (!question) return `The correct answer is ${correctAnswer}.`;
   const questionRecord = question as unknown as Record<string, unknown>;
   const mabVisual =
@@ -467,7 +474,16 @@ function getQuestionExplanation(question: Year2QuestionData | null, correctAnswe
   if ("helper" in question && typeof question.helper === "string" && question.helper.trim()) {
     return question.helper;
   }
-  return `The correct answer is ${correctAnswer}. Check the model and the value of each part.`;
+  return modelShown
+    ? `The correct answer is ${correctAnswer}. Check the model and the value of each part.`
+    : `The correct answer is ${correctAnswer}.`;
+}
+
+/** Whether a task draws a picture: choice and typed tasks only do when they carry a visual. */
+function drawsModel(question: Year2QuestionData | null) {
+  if (!question) return false;
+  if (question.kind !== "multiple_choice" && question.kind !== "typed_response") return true;
+  return Boolean((question as { visual?: unknown }).visual);
 }
 
 function getQuestionOptions(question: Year2QuestionData | null) {
@@ -761,6 +777,12 @@ export function Year2LessonEngine({
   const questionStartedAtElapsedRef = useRef(0);
   const finished = secondsLeft <= 0;
   const currentActivity = activities[currentActivityIndex] ?? null;
+  // Level 2 Number tasks worked out by hand first (lib/level2-hands-on decides which).
+  const handsOn = useMemo(
+    () => (isLevelTwoNumber && currentQuestion ? level2HandsOn(lesson.id, currentQuestion) : null),
+    [isLevelTwoNumber, lesson.id, currentQuestion]
+  );
+  const handsOnTyped = handsOn && currentQuestion ? ["number", "word"].includes(level2Answer(handsOn, currentQuestion).type) : false;
   const currentTurnSafe =
     currentActivity !== null &&
     currentQuestion !== null &&
@@ -1253,7 +1275,9 @@ export function Year2LessonEngine({
     const questionNumber = questionsAnsweredRef.current + 1;
     const submittedAnswer = studentAnswer?.trim() || "Submitted response";
     const correctAnswer = getQuestionCorrectAnswer(currentQuestion) ?? "See the worked correction";
-    const explanation = getQuestionExplanation(currentQuestion, correctAnswer);
+    const explanation =
+      (handsOn && currentQuestion ? level2Explanation(handsOn, currentQuestion) : null) ??
+      getQuestionExplanation(currentQuestion, correctAnswer, !isLevelTwoNumber || drawsModel(currentQuestion));
     feedbackLockRef.current = "incorrect";
     setWrongFeedback({ studentAnswer: submittedAnswer, correctAnswer, explanation });
     setLessonMistakes((current) => [
@@ -1806,7 +1830,11 @@ export function Year2LessonEngine({
                   className={taskLocked&&!isConstructedAnswer ? "pointer-events-none min-w-0 border-0 p-0" : "min-w-0 border-0 p-0"}
                   aria-disabled={taskLocked&&!isConstructedAnswer}
                 >
-                  <LessonRenderer
+                  {handsOn && currentQuestion ? (
+                    <QuestionReadAloudBoundary key={questionKey} text={currentQuestion.prompt} speechKey={`lesson-question-${currentActivity.activityType}`}>
+                      <Level2HandsOnTask plan={handsOn} question={currentQuestion} onCorrect={handleCorrect} onWrong={handleWrong} />
+                    </QuestionReadAloudBoundary>
+                  ) : <LessonRenderer
                     key={questionKey}
                     answerLocked={taskLocked}
                     activity={currentActivity}
@@ -1816,12 +1844,12 @@ export function Year2LessonEngine({
                     onCorrect={handleCorrect}
                     onWrong={handleWrong}
                     realmId={realmId}
-                  />
+                  />}
                 </fieldset>
                 {status === "wrong" && wrongFeedback ? (
                   <LessonWrongSheet
                     realmId={realmId}
-                    answerLabel={isConstructedAnswer ? "You entered" : "You chose"}
+                    answerLabel={isConstructedAnswer || handsOnTyped ? "You entered" : "You chose"}
                     studentAnswer={<FeedbackValue value={wrongFeedback.studentAnswer} unit={feedbackUnit} labels={feedbackLabels} />}
                     correctAnswer={<FeedbackValue value={wrongFeedback.correctAnswer} unit={feedbackUnit} labels={feedbackLabels} />}
                     explanation={wrongFeedback.explanation}
