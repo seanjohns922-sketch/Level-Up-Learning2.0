@@ -9,6 +9,7 @@ import CountRows from "@/components/level3/hands-on/CountRows";
 import { CountCents, CountUpCents } from "@/components/level3/hands-on/MoneyCount";
 import FillBarModel from "@/components/level3/hands-on/FillBarModel";
 import { DecisionPath, NumberMachine } from "@/components/level3/hands-on/NumberMachine";
+import OrderNumbers from "@/components/level3/hands-on/OrderNumbers";
 import RegroupTens from "@/components/level3/hands-on/RegroupTens";
 import type { Level3HandsOn } from "@/lib/level3-hands-on";
 import type { Year2QuestionData } from "@/data/activities/year2/lessonEngine";
@@ -24,6 +25,7 @@ function badgeOf(plan: Level3HandsOn) {
     case "machine": return "Run the algorithm";
     case "decision": return "Decision algorithm";
     case "flag": return "Number line";
+    case "order": return "Order the numbers";
     case "money": return "Count the money";
     case "change": return "Count up the change";
     case "rows": return plan.sentence ? "Repeated addition" : plan.label === "Row" ? "Arrays" : "Equal groups";
@@ -40,6 +42,7 @@ function Task({ plan, ...mark }: { plan: Level3HandsOn } & Mark) {
     case "decision": return <DecisionPath plan={plan} {...mark} />;
     case "rows": return <CountRows plan={plan} {...mark} />;
     case "flag": return null;
+    case "order": return <OrderNumbers plan={plan} {...mark} />;
     case "money": return <CountCents plan={plan} {...mark} />;
     case "change": return <CountUpCents plan={plan} {...mark} />;
   }

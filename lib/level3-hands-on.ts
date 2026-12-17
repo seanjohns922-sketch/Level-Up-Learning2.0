@@ -27,6 +27,8 @@ export type Level3HandsOn =
   | { kind: "rows"; rows: number; perRow: number; label: "Group" | "Row"; sentence: boolean; response: Level3Response }
   /** W1-W3 number lines: drag a flag onto the line; W12 fraction lines: drag the fraction card (tapping still works). */
   | { kind: "flag" }
+  /** W1 L3: drag the numbers onto the podium in order. */
+  | { kind: "order"; numbers: number[]; ascending: boolean }
   /** W9 L1: touch the real notes and coins biggest first, counting on in cents. */
   | { kind: "money"; pieces: number[]; response: Level3Response }
   /** W9: count up the change in real coins from the price to the money paid. */
@@ -77,6 +79,7 @@ export function level3HandsOn(lessonId: string, question: Year2QuestionData): Le
 
   if (question.kind === "number_line" && (question.mode === "placement" || question.mode === "estimate")) return { kind: "flag" };
   if (question.kind === "number_line_place" && question.mode === "place_fraction") return { kind: "flag" };
+  if (question.kind === "number_order" && !question.fractions && !question.visual && question.numbers.every(Number.isFinite)) return { kind: "order", numbers: question.numbers, ascending: question.ascending };
   if (lesson.week === 7) return rowsPlan(question);
   if (lesson.week === 9 && question.kind === "mixed_word_problem") return moneyPlan(question);
   if (lesson.week === 10 && question.kind === "skip_count") return algorithmPlan(question);
@@ -353,6 +356,7 @@ export const writtenAnswer = (state: ColumnState) => (state.written.every((digit
 /** What the wrong-answer sheet says for a hands-on task, in the same words as the mat. */
 export function level3Explanation(plan: Level3HandsOn): string | null {
   if (plan.kind === "flag") return null;
+  if (plan.kind === "order") return `Compare the biggest place first (ten thousands, then thousands, and so on): ${[...plan.numbers].sort((a, b) => (plan.ascending ? a - b : b - a)).map((n) => n.toLocaleString("en-AU")).join(", ")}.`;
   if (plan.kind === "money") return `Count on from the biggest, in cents: 100 cents make 1 dollar. Altogether ${plan.response.answer} cents.`;
   if (plan.kind === "change") return `Count up from $${plan.cost.toFixed(2)} to $${plan.paid.toFixed(2)}: the coins you add make $${(plan.paid - plan.cost).toFixed(2)} change.`;
   if (plan.kind === "rows") {
