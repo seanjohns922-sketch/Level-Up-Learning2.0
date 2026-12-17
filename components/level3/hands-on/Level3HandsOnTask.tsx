@@ -4,6 +4,7 @@ import { DragTaskCard } from "@/components/drag/DragTaskKit";
 import ChooseJumps from "@/components/level3/hands-on/ChooseJumps";
 import ColumnTrade from "@/components/level3/hands-on/ColumnTrade";
 import CountRows from "@/components/level3/hands-on/CountRows";
+import { CountCents, CountUpCents } from "@/components/level3/hands-on/MoneyCount";
 import FillBarModel from "@/components/level3/hands-on/FillBarModel";
 import { DecisionPath, NumberMachine } from "@/components/level3/hands-on/NumberMachine";
 import RegroupTens from "@/components/level3/hands-on/RegroupTens";
@@ -20,6 +21,8 @@ function badgeOf(plan: Level3HandsOn) {
     case "bar": return plan.steps.length > 1 ? "Two-step problem" : "Inverse fact strategy";
     case "machine": return "Run the algorithm";
     case "decision": return "Decision algorithm";
+    case "money": return "Count the money";
+    case "change": return "Count up the change";
     case "rows": return plan.sentence ? "Repeated addition" : plan.label === "Row" ? "Arrays" : "Equal groups";
   }
 }
@@ -33,6 +36,8 @@ function Task({ plan, ...mark }: { plan: Level3HandsOn } & Mark) {
     case "machine": return <NumberMachine plan={plan} {...mark} />;
     case "decision": return <DecisionPath plan={plan} {...mark} />;
     case "rows": return <CountRows plan={plan} {...mark} />;
+    case "money": return <CountCents plan={plan} {...mark} />;
+    case "change": return <CountUpCents plan={plan} {...mark} />;
   }
 }
 

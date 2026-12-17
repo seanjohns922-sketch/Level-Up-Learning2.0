@@ -134,6 +134,15 @@ for (const week of YEAR3_PROGRAM) {
           assert.equal(shown, String(handsOn.response.answer), `${lesson.id} rows do not show the answer: "${question.prompt}"`);
           if (handsOn.response.type === "choice") assert(handsOn.response.options.includes(String(handsOn.response.answer)), `${lesson.id} choices omit the answer.`);
         }
+        if (week.week === 9 && question.kind === "mixed_word_problem" && question.mode === "money_equivalence") {
+          // Real Australian money only: every piece must have its real picture, or the task is reported here.
+          assert(handsOn?.kind === "money", `${lesson.id} money task has no real notes and coins to count: "${question.prompt}" ${JSON.stringify(question.visual)}`);
+          assert(handsOn.response.type === "choice" && handsOn.response.options.includes(String(question.answer)), `${lesson.id} cents choices omit the answer.`);
+        }
+        if (week.week === 9 && question.kind === "mixed_word_problem" && /How much change/.test(question.prompt)) {
+          assert(handsOn?.kind === "change", `${lesson.id} change task has no count-up: "${question.prompt}"`);
+          assert.equal(Math.round((handsOn.paid - handsOn.cost) * 100), Math.round(question.answer * 100), `${lesson.id} counting up does not make the change.`);
+        }
         const jumpLesson = ["y3-w3-l2", "y3-w3-l3", "y3-w4-l1", "y3-w4-l2"].includes(lesson.id);
         if (jumpLesson && question.kind !== "number_line") {
           assert(handsOn?.kind === "jumps", `${lesson.id} strategy task has no jump line: "${question.prompt}"`);

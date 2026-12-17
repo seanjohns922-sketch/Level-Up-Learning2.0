@@ -28,3 +28,30 @@ export function prefixedOption(option: string | number, prefix = "", cents = fal
   if (prefix === "$" && cents && Number.isFinite(Number(option))) return `$${Number(option).toFixed(2)}`;
   return `${prefix}${option}`;
 }
+
+/** The silver coins, biggest first, with their real pictures in public/coins. */
+export const CENT_COINS = [
+  { value: 0.5, src: "/coins/coin-50c.png", label: "50c", type: "coin" as const },
+  { value: 0.2, src: "/coins/coin-20c.png", label: "20c", type: "coin" as const },
+  { value: 0.1, src: "/coins/coin-10c.png", label: "10c", type: "coin" as const },
+  { value: 0.05, src: "/coins/coin-5c.png", label: "5c", type: "coin" as const },
+];
+
+/** Every Australian note and coin with a real picture, biggest first. */
+export const ALL_MONEY = [
+  { value: 100, src: "/coins/note-100.png", label: "$100", type: "note" as const },
+  { value: 50, src: "/coins/note-50.png", label: "$50", type: "note" as const },
+  ...COINS,
+  ...CENT_COINS,
+];
+
+export const toCents = (dollars: number) => Math.round(dollars * 100);
+
+/** The real note or coin for a value in dollars, or undefined when there is no picture for it. */
+export const moneyPieceFor = (dollars: number) => ALL_MONEY.find((piece) => toCents(piece.value) === toCents(dollars));
+
+/** Coin sizes follow the real coins (the 50c is the biggest, the 5c the smallest); notes are all one size. */
+const COIN_PX: Record<number, number> = { 200: 58, 100: 70, 50: 84, 20: 76, 10: 64, 5: 54 };
+export function realMoneyStyle(piece: { type: "coin" | "note"; value: number }) {
+  return piece.type === "note" ? { width: 148, height: 74 } : { width: COIN_PX[toCents(piece.value)] ?? 64, height: COIN_PX[toCents(piece.value)] ?? 64 };
+}

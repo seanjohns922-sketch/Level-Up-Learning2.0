@@ -3,6 +3,7 @@
 // script share them, so a task can never silently drop out of (or into) a pattern.
 // The question data itself is never changed: these rules only read it.
 import type { Year2QuestionData } from "@/data/activities/year2/lessonEngine";
+import { moneyPieceFor } from "@/lib/money-pieces";
 
 export type ColumnPlace = "hundreds" | "tens" | "ones";
 const PLACE_BY_LABEL: Record<string, ColumnPlace> = { H: "hundreds", T: "tens", O: "ones" };
@@ -24,6 +25,10 @@ export type Level3HandsOn =
   | { kind: "bar"; steps: BarStep[]; knownFact?: string; response: Level3Response }
   /** W7: equal groups as rows; touching each row counts on (and builds the repeated addition), then answer. */
   | { kind: "rows"; rows: number; perRow: number; label: "Group" | "Row"; sentence: boolean; response: Level3Response }
+  /** W9 L1: touch the real notes and coins biggest first, counting on in cents. */
+  | { kind: "money"; pieces: number[]; response: Level3Response }
+  /** W9: count up the change in real coins from the price to the money paid. */
+  | { kind: "change"; item: string; cost: number; paid: number; response: Level3Response }
   /** W10 L1: run the machine one step at a time and type each output on the tape; output 4 is the answer. */
   | { kind: "machine"; start: number; step: number; steps: string[]; outputs: number[]; pattern: PatternCheck }
   /** W10 L2: the number token goes down the rules in order and stops at the first true one; then pick the code. */
@@ -36,7 +41,7 @@ export type DecisionRule = { text: string; test: "endsIn" | "even" | "otherwise"
 export type BarStep = { sign: "+" | "-"; from: number; change: number; result: number };
 export type JumpMode = "add" | "back" | "up";
 /** How the task is answered once the hands-on part is done: the lesson's own choices, or a typed number. */
-export type Level3Response = { type: "choice"; options: string[]; answer: string } | { type: "number"; answer: number };
+export type Level3Response = { type: "choice"; options: string[]; answer: string; prefix?: string } | { type: "number"; answer: number };
 
 /** "y3-w5-l3" -> { week: 5, lesson: 3 }; anything that is not a Level 3 Number lesson -> null. */
 export function level3Lesson(lessonId: string) {
@@ -69,6 +74,7 @@ export function level3HandsOn(lessonId: string, question: Year2QuestionData): Le
   if (lesson.week === 6 && question.kind === "mixed_word_problem" && question.mode === "two_step_add_sub") return twoStepPlan(question);
 
   if (lesson.week === 7) return rowsPlan(question);
+  if (lesson.week === 9 && question.kind === "mixed_word_problem") return moneyPlan(question);
   if (lesson.week === 10 && question.kind === "skip_count") return algorithmPlan(question);
 
   if (lesson.week === 5 && question.kind === "typed_response") {
@@ -176,6 +182,24 @@ function rowsPlan(question: Year2QuestionData): Level3HandsOn | null {
   const response = responseOf(question);
   if (!groups || !response || Number(response.answer) !== Number(groups[1]) * Number(groups[2])) return null;
   return { kind: "rows", rows: Number(groups[1]), perRow: Number(groups[2]), label: "Group", sentence: false, response };
+}
+
+function moneyPlan(question: Extract<Year2QuestionData, { kind: "mixed_word_problem" }>): Level3HandsOn | null {
+  const choice = { type: "choice" as const, options: question.options.map(String), answer: String(question.answer), ...(question.optionPrefix ? { prefix: question.optionPrefix } : {}) };
+  const visual = question.visual;
+  if (question.mode === "money_equivalence" && visual?.type === "australian_money") {
+    const pieces = visual.pieces.map((piece) => piece.value);
+    // Real pictures only: a value without one keeps the old card.
+    if (!pieces.every((value) => moneyPieceFor(value)) || Math.round(pieces.reduce((sum, value) => sum + value, 0) * 100) !== question.answer) return null;
+    return { kind: "money", pieces, response: choice };
+  }
+  const change = /^An? (.+) costs \$(\d+\.\d\d)\. You pay \$(\d+\.\d\d)\. How much change should you receive\?$/.exec(question.prompt);
+  if (change && question.correctOperation === "-") {
+    const [cost, paid] = [Number(change[2]), Number(change[3])];
+    if (Math.round((paid - cost) * 100) !== Math.round(question.answer * 100)) return null;
+    return { kind: "change", item: change[1]!, cost, paid, response: choice };
+  }
+  return null;
 }
 
 const RULE_FORMS: Array<[RegExp, (match: RegExpExecArray) => Omit<DecisionRule, "text">]> = [
@@ -324,6 +348,8 @@ export const writtenAnswer = (state: ColumnState) => (state.written.every((digit
 
 /** What the wrong-answer sheet says for a hands-on task, in the same words as the mat. */
 export function level3Explanation(plan: Level3HandsOn): string {
+  if (plan.kind === "money") return `Count on from the biggest, in cents: 100 cents make 1 dollar. Altogether ${plan.response.answer} cents.`;
+  if (plan.kind === "change") return `Count up from $${plan.cost.toFixed(2)} to $${plan.paid.toFixed(2)}: the coins you add make $${(plan.paid - plan.cost).toFixed(2)} change.`;
   if (plan.kind === "rows") {
     const counts = Array.from({ length: plan.rows }, (_, row) => (row + 1) * plan.perRow);
     return plan.sentence
