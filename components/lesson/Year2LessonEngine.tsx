@@ -19,6 +19,8 @@ import { LessonRenderer } from "@/components/lesson/LessonRenderer";
 import QuestionReadAloudBoundary from "@/components/QuestionReadAloudBoundary";
 import Level2HandsOnTask from "@/components/level2/hands-on/Level2HandsOnTask";
 import { level2Answer, level2Explanation, level2HandsOn } from "@/lib/level2-hands-on";
+import Level3HandsOnTask from "@/components/level3/hands-on/Level3HandsOnTask";
+import { level3Explanation, level3HandsOn, level3Typed } from "@/lib/level3-hands-on";
 import { LESSON_HUD_ROW, LESSON_LAYOUT, LessonHUDRail } from "@/components/lesson/LessonHUDRail";
 import { LessonWrongSheet } from "@/components/lesson/LessonWrongSheet";
 import { getWeeklyQuizTheme } from "@/lib/weekly-quiz-theme";
@@ -783,6 +785,11 @@ export function Year2LessonEngine({
     [isLevelTwoNumber, lesson.id, currentQuestion]
   );
   const handsOnTyped = handsOn && currentQuestion ? ["number", "word"].includes(level2Answer(handsOn, currentQuestion).type) : false;
+  // Level 3 Number tasks worked out by hand first (lib/level3-hands-on decides which).
+  const level3Plan = useMemo(
+    () => (isLevelThreeNumber && currentQuestion ? level3HandsOn(lesson.id, currentQuestion) : null),
+    [isLevelThreeNumber, lesson.id, currentQuestion]
+  );
   const currentTurnSafe =
     currentActivity !== null &&
     currentQuestion !== null &&
@@ -1276,6 +1283,7 @@ export function Year2LessonEngine({
     const submittedAnswer = studentAnswer?.trim() || "Submitted response";
     const correctAnswer = getQuestionCorrectAnswer(currentQuestion) ?? "See the worked correction";
     const explanation =
+      (level3Plan ? level3Explanation(level3Plan) : null) ??
       (handsOn && currentQuestion ? level2Explanation(handsOn, currentQuestion) : null) ??
       getQuestionExplanation(currentQuestion, correctAnswer, !isLevelTwoNumber || drawsModel(currentQuestion));
     feedbackLockRef.current = "incorrect";
@@ -1830,7 +1838,11 @@ export function Year2LessonEngine({
                   className={taskLocked&&!isConstructedAnswer ? "pointer-events-none min-w-0 border-0 p-0" : "min-w-0 border-0 p-0"}
                   aria-disabled={taskLocked&&!isConstructedAnswer}
                 >
-                  {handsOn && currentQuestion ? (
+                  {level3Plan && currentQuestion ? (
+                    <QuestionReadAloudBoundary key={questionKey} text={currentQuestion.prompt} speechKey={`lesson-question-${currentActivity.activityType}`}>
+                      <Level3HandsOnTask plan={level3Plan} question={currentQuestion} onCorrect={handleCorrect} onWrong={handleWrong} />
+                    </QuestionReadAloudBoundary>
+                  ) : handsOn && currentQuestion ? (
                     <QuestionReadAloudBoundary key={questionKey} text={currentQuestion.prompt} speechKey={`lesson-question-${currentActivity.activityType}`}>
                       <Level2HandsOnTask plan={handsOn} question={currentQuestion} onCorrect={handleCorrect} onWrong={handleWrong} />
                     </QuestionReadAloudBoundary>
@@ -1849,7 +1861,7 @@ export function Year2LessonEngine({
                 {status === "wrong" && wrongFeedback ? (
                   <LessonWrongSheet
                     realmId={realmId}
-                    answerLabel={isConstructedAnswer || handsOnTyped ? "You entered" : "You chose"}
+                    answerLabel={isConstructedAnswer || handsOnTyped || (level3Plan && level3Typed(level3Plan)) ? "You entered" : "You chose"}
                     studentAnswer={<FeedbackValue value={wrongFeedback.studentAnswer} unit={feedbackUnit} labels={feedbackLabels} />}
                     correctAnswer={<FeedbackValue value={wrongFeedback.correctAnswer} unit={feedbackUnit} labels={feedbackLabels} />}
                     explanation={wrongFeedback.explanation}

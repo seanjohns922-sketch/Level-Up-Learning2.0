@@ -8,6 +8,37 @@ import { NUMBER_NEXUS_ASSESSMENT_BLUEPRINTS } from "../data/assessments/numberNe
 import { buildYear3NumberNexusWeeklyQuiz } from "../data/quizzes/year3NumberNexus";
 import { YEAR3_PROGRAM } from "../data/programs/year3";
 import { isLessonQuestionSafe } from "../lib/task-safety";
+import {
+  columnNeedsTrade,
+  currentColumn,
+  expectedDigit,
+  level3HandsOn,
+  startColumn,
+  tradeColumn,
+  writeDigit,
+  writtenAnswer,
+  type ColumnPlan,
+} from "../lib/level3-hands-on";
+
+/** Works a W5 column task the way a child must on the mat: trade until the column has enough, then write. */
+function workColumn(plan: ColumnPlan) {
+  let state = startColumn(plan);
+  let trades = 0;
+  for (let column = currentColumn(state); column >= 0; column = currentColumn(state)) {
+    while (columnNeedsTrade(plan, state)) {
+      const froms = plan.operation === "-" ? [column - 1, column - 2] : [column];
+      const result = froms.map((from) => tradeColumn(plan, state, from)).find((attempt) => attempt.ok);
+      assert(result?.ok, `No trade helps column ${column} of ${plan.top.join("")} ${plan.operation} ${plan.bottom.join("")}.`);
+      state = result.state;
+      trades += 1;
+    }
+    const written = writeDigit(plan, state, expectedDigit(plan, state, column));
+    assert(written.right && expectedDigit(plan, state, column) <= 9, `Column ${column} cannot be written as one digit.`);
+    state = written.state;
+  }
+  return { answer: writtenAnswer(state), trades };
+}
+const handsOnCounts = new Map<string, number>();
 
 const expectedWeekCodes: Record<number, readonly string[]> = {
   1: ["AC9M3N01"],
@@ -60,6 +91,20 @@ for (const week of YEAR3_PROGRAM) {
         if ("mode" in question && typeof question.mode === "string") generatedModes.add(question.mode);
         if (week.week === 1 && "target" in question && typeof question.target === "number") {
           assert(question.target > 10_000, `${lesson.id} generated ${question.target}, which is not beyond 10 000.`);
+        }
+        const handsOn = level3HandsOn(lesson.id, question);
+        if (handsOn) handsOnCounts.set(handsOn.kind, (handsOnCounts.get(handsOn.kind) ?? 0) + 1);
+        if (week.week === 5) {
+          assert(handsOn?.kind === "column", `${lesson.id} W5 task has no place-value mat: "${question.prompt}"`);
+          const worked = workColumn(handsOn);
+          assert.equal(String(worked.answer), "answer" in question ? String(question.answer) : "", `${lesson.id} mat gives a different answer: "${question.prompt}"`);
+          assert.equal(handsOn.check, lesson.lesson === 3, `${lesson.id} inverse check belongs to Lesson 3 only.`);
+          // A trade the column does not need is refused, never applied.
+          const refused = tradeColumn(handsOn, startColumn(handsOn), 0);
+          if (!columnNeedsTrade(handsOn, startColumn(handsOn)) && handsOn.operation === "-") assert(!refused.ok, `${lesson.id} accepts a trade nobody needs.`);
+        }
+        if (lesson.id === "y3-w1-l2" && question.kind === "typed_response" && question.prompt.startsWith("Regroup 1 hundred")) {
+          assert(handsOn?.kind === "regroup" && String(handsOn.answer) === question.answer, `${lesson.id} regroup task has no mat: "${question.prompt}"`);
         }
         if (lesson.id === "y3-w1-l2" && activity.activityType === "typed_response" && question.kind === "typed_response") {
           assert.match(question.prompt, /^Regroup 1 hundred as 10 tens in [\d,]+\. How many tens now\?$/);
@@ -188,7 +233,10 @@ assert(assessmentQuestionSource.includes('question.id?.startsWith("y3-a-")'), "L
 assert(assessmentQuestionSource.includes('question.id?.startsWith("y3-b-")'), "Level 3 Post-Test items do not use modern response controls.");
 assert(assessmentQuestionSource.includes('aria-label="Clear fraction order"'), "Level 3 fraction ordering has not been modernised.");
 
+assert((handsOnCounts.get("column") ?? 0) > 0 && (handsOnCounts.get("regroup") ?? 0) > 0, "Level 3 hands-on tasks were never generated.");
+
 console.log("Level 3 Number Nexus full-year audit passed.");
+console.log(`Hands-on: ${[...handsOnCounts].map(([kind, count]) => `${kind} ${count}`).join(", ")}.`);
 console.log("Curriculum: 12/12 weeks and 36/36 lessons aligned; Algebra owned by Pattern Peaks.");
 console.log(`Lesson experience: ${generated}/${generated} generated questions valid.`);
 console.log(`Weekly quizzes: 12/12 routes and ${quizItems}/180 questions valid; exact 5-5-5; 80% pass threshold.`);
