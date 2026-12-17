@@ -7,7 +7,7 @@ import {level7Answer} from '@/lib/level7-answer';
 
 import { number7Guide } from "@/data/activities/year7Number/curriculum";
 import { SkillGuideDialog as Level8SkillGuideDialog } from "./level8/SkillGuide";
-import { isLevel8Realm } from "@/lib/level8-config";
+import { LEVEL8_LESSON_MODE, isLevel8Realm } from "@/lib/level8-config";
 import {Cave7SkillGuideDialog} from "./cave7/Cave7SkillGuide";
 import {Space7SkillGuideDialog} from "./Space7SkillGuide";
 import { Measurement7SkillGuideDialog } from "@/components/lesson/Measurement7SkillGuide";
@@ -172,7 +172,9 @@ function chooseNextLessonTurn(
         }
       : activity;
 
-    for (let attempt = 0; attempt < CANDIDATES_PER_ACTIVITY; attempt += 1) {
+    const candidateCount =
+      activityMode === LEVEL8_LESSON_MODE ? LEVEL8_CANDIDATES_PER_ACTIVITY : CANDIDATES_PER_ACTIVITY;
+    for (let attempt = 0; attempt < candidateCount; attempt += 1) {
       const question = questionGenerator(level, lesson, activityWithTemplateIndex);
       if (!isLessonQuestionSafe(activityWithTemplateIndex, question)) {
         continue;
@@ -256,6 +258,8 @@ function chooseNextLessonTurn(
 const XP_TARGET = 5; // target questions per session for XP bar scaling
 const QUESTION_COOLDOWN = 6;
 const CANDIDATES_PER_ACTIVITY = 4;
+// A Level 8 lesson is one activity whose wordings come up at random, so it needs more draws to find an unused prompt.
+const LEVEL8_CANDIDATES_PER_ACTIVITY = 24;
 
 type QuestionHistoryEntry = {
   fingerprint: string;

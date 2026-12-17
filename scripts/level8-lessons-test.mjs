@@ -9,6 +9,7 @@ import {
   level8Quiz,
 } from "../data/activities/level8/questions.ts";
 import { LEVEL8_WEEK_COUNTS } from "../lib/level8-config.ts";
+import { getLessonQuestionFingerprint } from "../data/activities/year2/lessonEngine.ts";
 import { LEVEL8_TEACHING, level8TeachingGuide } from "../data/activities/level8/teaching/index.ts";
 import { branchTreeLayout } from "../data/activities/level8/chance-visual.ts";
 import { aOrAn, joinWorking, markRoundedResults } from "../data/activities/level8/shared.ts";
@@ -263,18 +264,31 @@ assert.equal(markRoundedResults("Area: 4.8 × 4.3 = 20.64 m²."), "Area: 4.8 × 
 assert.equal(markRoundedResults("3/2 × 1/3 = 1/2."), "3/2 × 1/3 = 1/2.");
 assert.equal(markRoundedResults("x² = 7² + 11² = 170."), "x² = 7² + 11² = 170.");
 assert.equal(markRoundedResults("π × 50 = 150 m."), "π × 50 = 150 m.", "a wrong value is not disguised as an approximation");
-// A weekly quiz never shows the same wording twice.
+// A weekly quiz never shows the same wording twice: the fixed attempts, then many retry rounds
+// (retries use large random attempt numbers), with Measurement Week 2 checked over 600 rounds.
+const retryRound = (round) => 1 + ((round * 2654435761) % 2_000_000_000);
 for (const [quizRealm, weeks] of Object.entries(LEVEL8_WEEK_COUNTS)) {
   for (let week = 1; week < weeks; week++) {
-    for (let attempt = 0; attempt < 12; attempt++) {
+    const rounds = quizRealm === "measurement" && week === 2 ? 600 : 40;
+    for (const attempt of [...Array(12).keys(), ...Array.from({ length: rounds }, (_, round) => retryRound(round))]) {
       const prompts = level8Quiz(quizRealm, week, attempt).map((q) => q.prompt);
       assert.equal(new Set(prompts).size, prompts.length, `${quizRealm} week ${week} attempt ${attempt} repeats a prompt`);
     }
   }
 }
+// Lessons treat identical wording as a repeat whatever the numbers in the picture, as the quizzes do;
+// the rule is Level 8's alone, so other levels still tell such questions apart by their numbers.
+{
+  const level8Activity = LEVEL8_PROGRAMS.measurement[0].lessons[0].activities[0];
+  const otherActivity = { ...level8Activity, config: { mode: "y7_w1_l1_fast_thinking" } };
+  const circle = (answer) => ({ kind: "multiple_choice", prompt: "Find the area of this circle.", answer, options: [answer] });
+  const key = (activity, q) => getLessonQuestionFingerprint(activity, q).fingerprint;
+  assert.equal(key(level8Activity, circle("12")), key(level8Activity, circle("50")));
+  assert.notEqual(key(otherActivity, circle("12")), key(otherActivity, circle("50")));
+}
 // Dollar rates accept "$5/kg", "5/kg" and "5 $/kg".
 for (const typed of ["$5/kg", "5/kg", "5 $/kg", "5"]) assert.equal(stripAnswerUnit({ kind: "number", expected: "5", prompt: "", unit: "$/kg" }, typed), "5", typed);
-console.log("PASS: rounded results use ≈; quizzes never repeat a prompt; dollar-rate units are accepted.");
+console.log("PASS: rounded results use ≈; quizzes and lessons never repeat a prompt; dollar-rate units are accepted.");
 // A question that names its own options (Report A/B, pair A/B, two runners) must not always
 // give the same one: students learn "it's always B" instead of the skill.
 {

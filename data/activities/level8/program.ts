@@ -1,5 +1,5 @@
 import type { WeekPlan, CurriculumCode } from "@/data/programs/year1";
-import type { Level8Realm } from "@/lib/level8-config";
+import { LEVEL8_LESSON_MODE, type Level8Realm } from "@/lib/level8-config";
 import { LEVEL8_CURRICULUM } from "./curriculum";
 function program(realm: Level8Realm): WeekPlan[] {
   return LEVEL8_CURRICULUM[realm].map((w) => ({
@@ -23,7 +23,7 @@ function program(realm: Level8Realm): WeekPlan[] {
           activityType: "multiple_choice" as const,
           weight: 1,
           config: {
-            mode: "level8_authored",
+            mode: LEVEL8_LESSON_MODE,
             lessonStructure: "8_minute_rotation",
           },
         },

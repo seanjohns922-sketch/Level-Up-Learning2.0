@@ -1,5 +1,6 @@
 import type { Lesson } from "@/data/programs/year1";
 import type { ActivityType, LessonActivity } from "@/data/programs/types";
+import { LEVEL8_LESSON_MODE } from "@/lib/level8-config";
 
 export type PlaceValueName =
   | "hundred_thousands"
@@ -26568,7 +26569,11 @@ export function getLessonQuestionFingerprint(
   const templateFingerprint = [activity.activityType, mode, question.kind, contextType, templatePrompt].join("::");
   const keyNumbers = extractQuestionFingerprintNumbers(question);
   const numberSetFingerprint = keyNumbers.join(",");
-  const fingerprint = [templateFingerprint, keyNumbers.join(",")].join("::");
+  // Level 8 reads identical wording as the same question whatever the numbers in its picture, as its weekly quizzes do.
+  const fingerprint = [
+    templateFingerprint,
+    mode === LEVEL8_LESSON_MODE && "prompt" in question ? question.prompt : keyNumbers.join(","),
+  ].join("::");
 
   return {
     fingerprint,
