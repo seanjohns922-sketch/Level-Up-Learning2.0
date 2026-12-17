@@ -421,7 +421,7 @@ function TaskRendererInner({
     case "typeNumber":
       return <TypeTheNumber key={k} min={t.min} max={t.max} rounds={1} answer={t.answer} mode="number" onComplete={onC} onWrong={onW} />;
     case "numberLadder":
-      return <NumberLadder key={k} start={t.start} target={t.target} onComplete={onC} />;
+      return <NumberLadder key={k} start={t.start} target={t.target} min={t.min} max={t.max} onComplete={onC} />;
     case "numberLineTap":
       return <NumberLineTap key={k} min={t.min} max={t.max} target={t.target} onComplete={onC} onWrong={onW} />;
     case "numberLineJump":

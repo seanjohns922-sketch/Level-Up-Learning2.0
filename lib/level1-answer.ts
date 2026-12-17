@@ -1,5 +1,6 @@
 import { tensAndOnes } from "@/data/activities/year1/number-words";
 import { patternTokenName, type PracticeTask, type Year1PatternToken } from "@/data/activities/year1/practice-task";
+import { skipJumpPlan, skipJumpPrompt } from "@/lib/level1-hands-on";
 
 const then = (items: unknown[]) => items.join(", then ");
 const each = (n: number, word: string) => `${n} ${n === 1 ? word.replace(/s$/, "") : word}`;
@@ -207,6 +208,7 @@ export function level1Speech(task: PracticeTask): string {
   const story = typeof t.story === "string" ? t.story : "";
   switch (task.kind) {
     case "numberLadder": return `Climb from ${t.start} to ${t.target}.`;
+    case "mcq": { const jump = skipJumpPlan(task); return jump && task.kind === "mcq" ? skipJumpPrompt(task, jump) : ""; }
     case "tensOnesMcq": return "Tap the tens and ones that match the number.";
     case "equalGroups": return `Share ${t.groups * t.perGroup} counters equally into ${t.groups} groups.`;
     case "addDots": return `Show ${t.a} and ${t.b} with dots.`;

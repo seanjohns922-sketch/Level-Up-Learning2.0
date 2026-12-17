@@ -5,6 +5,8 @@ import { taskNeedsPagePrompt } from "@/lib/task-prompt";
 import LowerLessonGuide, { LessonHelpDialog } from "@/components/lesson/LowerLessonGuide";
 import { level1Answer, level1Speech } from "@/lib/level1-answer";
 import { Level1LookContext, LessonLevelContext, lessonLevelFromId } from "@/lib/level1-look";
+import { skipJumpPlan, skipJumpPrompt } from "@/lib/level1-hands-on";
+import SkipJumpChoice from "@/components/level1/hands-on/SkipJumpChoice";
 import GroupPicture from "@/components/week4/GroupPicture";
 import { getLowerLessonGuide, isNativeLessonIntro, lessonNumberFromId } from "@/data/lesson-guides/lower-level";
 import { getGroundGuide } from "@/data/lesson-guides/ground";
@@ -699,6 +701,7 @@ export function PracticeRunner({
   // Level 3 Statistics shares the bright graphs; the look is scoped by its own attribute.
   const brightPlots = isLevel1Lesson || (isStatistics && (levelNumber ?? 0) >= 3 && (levelNumber ?? 0) <= 6);
   const autoReadPrompt = getPracticeTaskSpeechText(task);
+  const skipJump = skipJumpPlan(task);
   const isIntroTask = isStructuredRealm && isNativeLessonIntro(task);
   const lessonStage: MeasurelandsLessonStage = transitionError
     ? "transition_error"
@@ -1646,18 +1649,20 @@ export function PracticeRunner({
         {isBuiltinKind && "prompt" in task && task.prompt && (
           <div className="mb-4 flex items-center gap-2">
             <div className="text-xl font-extrabold leading-tight text-foreground md:text-2xl">
-              {task.kind === "mcq" ? <MathFormattedText text={task.prompt} /> : task.prompt}
+              {task.kind === "mcq" ? <MathFormattedText text={skipJump ? skipJumpPrompt(task as McqTask, skipJump) : task.prompt} /> : task.prompt}
             </div>
             <ReadAloudBtn text={autoReadPrompt || task.prompt} />
           </div>
         )}
 
         {/* ── Builtin task renderers ── */}
+        {/* Level 1 skip counting: Numbot jumps, and where he lands is the answer. */}
+        {skipJump ? <SkipJumpChoice key={taskNonce} plan={skipJump} onAnswer={(value) => (value === skipJump.answer ? markCorrect() : markWrong(String(value)))} /> : null}
         {task.kind === "mcq" && (task as McqTask).groupPicture && <GroupPicture {...(task as McqTask).groupPicture!} />}
         {task.kind === "mcq" && (task as McqTask).visual && (
           <ChanceVisual visual={(task as McqTask).visual!} />
         )}
-        {task.kind === "mcq" && (
+        {task.kind === "mcq" && !skipJump && (
           <div className={`grid gap-3 ${(task as McqTask).optionIcons ? "sm:grid-cols-2" : ""}`}>
             {(task as McqTask).options.map((opt: string, idx: number) => (
               <button

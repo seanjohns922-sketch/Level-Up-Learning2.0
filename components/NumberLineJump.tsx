@@ -1,16 +1,12 @@
 "use client";
 
 import { useState } from "react";
+import { DragHintBar, DragSecondaryButton, DragTaskCard } from "@/components/drag/DragTaskKit";
+import JumpLine from "@/components/ground/hands-on/JumpLine";
+import { lineJumpPlan } from "@/lib/level1-hands-on";
 
-export default function NumberLineJump({
-  min,
-  max,
-  start,
-  target,
-  steps,
-  onComplete,
-  onMove,
-}: {
+/** Jump along the line by a set size: each landing must be one whole jump away, until the target. */
+export default function NumberLineJump({ min, max, start, target, steps, onComplete, onMove }: {
   min: number;
   max: number;
   start: number;
@@ -19,41 +15,24 @@ export default function NumberLineJump({
   onComplete: () => void;
   onMove?: (value: number) => void;
 }) {
-  const [pos, setPos] = useState(start);
+  const { lo, hi, step, tick } = lineJumpPlan({ kind: "numberLineJump", prompt: "", min, max, start, target, steps });
+  const [path, setPath] = useState([start]);
+  const position = path[path.length - 1]!;
+  const done = position === target;
 
-  function move(step: number) {
-    setPos((p) => {
-      const next = Math.max(min, Math.min(max, p + step));
-      onMove?.(next);
-      if (next === target) setTimeout(() => onComplete(), 500);
-      return next;
-    });
+  function land(value: number) {
+    if (done) return;
+    setPath([...path, value]);
+    onMove?.(value);
+    if (value === target) setTimeout(() => onComplete(), 500);
   }
 
   return (
-    <div className="w-full">
-      <div className="text-sm text-slate-600 mb-3">
-        Start at {start}. Land exactly on {target}.
-      </div>
-
-      <div className="rounded-lg border bg-white p-4 mb-4">
-        <div className="flex items-center justify-between">
-          <div className="text-sm text-slate-500">Current</div>
-          <div className="text-3xl font-extrabold text-teal-700">{pos}</div>
-        </div>
-      </div>
-
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-        {steps.map((s) => (
-          <button
-            key={s}
-            onClick={() => move(s)}
-            className="rounded-xl bg-teal-600 text-white px-4 py-4 text-xl font-extrabold hover:bg-teal-700 transition"
-          >
-            {s > 0 ? `+${s}` : s}
-          </button>
-        ))}
-      </div>
-    </div>
+    <DragTaskCard badge="Jump along the line" prompt={`Start at ${start}. Jump ${step}s to land exactly on ${target}.`}>
+      <JumpLine lo={lo} hi={hi} tick={tick} path={path} labels={[start, target]} canLand={(value) => !done && Math.abs(value - position) === step} onLand={land} />
+      <DragHintBar actions={<DragSecondaryButton onClick={() => setPath([start])} disabled={path.length === 1 || done}>Start again</DragSecondaryButton>}>
+        {done ? `You landed on ${target}!` : `Drag Numbot one jump of ${step}, or tap where he lands.`}
+      </DragHintBar>
+    </DragTaskCard>
   );
 }
