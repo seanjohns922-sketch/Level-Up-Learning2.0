@@ -4,7 +4,7 @@ import NarratedLessonGuide from "@/components/lesson/NarratedLessonGuide";
 import { taskNeedsPagePrompt } from "@/lib/task-prompt";
 import LowerLessonGuide, { LessonHelpDialog } from "@/components/lesson/LowerLessonGuide";
 import { level1Answer, level1Speech } from "@/lib/level1-answer";
-import { Level1LookContext } from "@/lib/level1-look";
+import { Level1LookContext, LessonLevelContext, lessonLevelFromId } from "@/lib/level1-look";
 import GroupPicture from "@/components/week4/GroupPicture";
 import { getLowerLessonGuide, isNativeLessonIntro, lessonNumberFromId } from "@/data/lesson-guides/lower-level";
 import { getGroundGuide } from "@/data/lesson-guides/ground";
@@ -1497,6 +1497,7 @@ export function PracticeRunner({
         };
 
   return (
+    <LessonLevelContext.Provider value={lessonLevelFromId(liveContext?.lessonId)}>
     <Level1LookContext.Provider value={brightPlots}>
     <div
       className="relative"
@@ -1836,5 +1837,6 @@ export function PracticeRunner({
       </div>
     </div>
     </Level1LookContext.Provider>
+    </LessonLevelContext.Provider>
   );
 }

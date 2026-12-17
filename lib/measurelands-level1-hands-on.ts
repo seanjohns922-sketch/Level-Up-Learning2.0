@@ -1,0 +1,60 @@
+// Level 1 Measurelands hands-on rules: which questions the child answers by doing, and the plain
+// rules the scenes follow. Kept free of React so the integrity scripts can check them against the lessons.
+import type { PracticeTask } from "@/data/activities/year1/practice-task";
+
+export type AddUnitsKind = "cube" | "block" | "cup";
+
+/**
+ * "Add units until it matches": measuring with informal units, where the child lays the units
+ * themselves. "Count the Measurement" and "Count the Cups" read a finished measurement, so they keep
+ * their pictures.
+ */
+export function addUnitsKind(task: PracticeTask): AddUnitsKind | null {
+  if (task.kind === "massMeasure" && task.scene === "count" && task.badgeLabel === "Measure with Cubes" && task.object) return "cube";
+  if (task.kind === "capacityMeasure" && task.scene === "count" && task.badgeLabel === "Fill with Cups" && task.container) return "cup";
+  if (task.kind === "measurePath" && task.scene === "build" && task.unitEmoji === "block" && task.objectImageSrc && task.targetLength) return "block";
+  return null;
+}
+
+/** What the scene tells the child as the units go on. */
+export function addUnitsHint(kind: AddUnitsKind, count: number, target: number, objectLabel: string): string {
+  const object = objectLabel.toLowerCase();
+  const done = count >= target;
+  if (kind === "cube") return done ? "Level! Count the cubes, then tap the number." : count === 0 ? "Drag a cube onto the empty pan." : `The ${object} side is still lower. Add another cube.`;
+  if (kind === "cup") return done ? "Full! Count the cups, then tap the number." : count === 0 ? `Drag a cup to pour it into the ${object}.` : `The ${object} is not full yet. Pour another cup.`;
+  return done ? `Right to the end of the ${object}!` : count === 0 ? `Drag a block to the start of the ${object}.` : "Put the next block on the end. No gaps!";
+}
+
+/** Each container picture's width and height, then where its pixels start and end down the picture (0 top, 1 bottom). */
+const CONTAINER_FILL_BOUNDS: Record<string, [number, number, number, number]> = {
+  "bathtub.png": [1402, 1122, 0.211, 0.868],
+  "bottle.png": [1024, 1536, 0.108, 0.876],
+  "bucket.png": [1254, 1254, 0.169, 0.841],
+  "cup.png": [1254, 1254, 0.316, 0.751],
+  "fish-tank.png": [1402, 1122, 0.15, 0.852],
+  "jug.png": [1254, 1254, 0.104, 0.892],
+  "kettle.png": [1254, 1254, 0.105, 0.895],
+  "measuring-jug.png": [1254, 1254, 0.144, 0.837],
+  "mug.png": [1254, 1254, 0.18, 0.824],
+  "pot.png": [1254, 1254, 0.177, 0.816],
+  "storage-tub.png": [1254, 1254, 0.236, 0.788],
+  "teapot.png": [1254, 1254, 0.162, 0.815],
+  "watering-can.png": [1254, 1254, 0.151, 0.851],
+};
+
+/**
+ * How the water sits in a container picture: the picture's width over its height, and the water's top
+ * and bottom edges as shares of the picture's height when the container is `share` full (0 to 1).
+ * Water starts at the container's real base, so the first cup always shows.
+ */
+export function containerWater(imageSrc: string, share: number): { aspect: number; bottom: number; height: number } | null {
+  const bounds = CONTAINER_FILL_BOUNDS[imageSrc.split("/").pop() ?? ""];
+  if (!bounds) return null;
+  const [width, height, top, base] = bounds;
+  const clamped = Math.min(1, Math.max(0, share));
+  return { aspect: width / height, bottom: 1 - base, height: (base - top) * clamped };
+}
+
+export function hasContainerWater(imageSrc: string): boolean {
+  return containerWater(imageSrc, 0) !== null;
+}

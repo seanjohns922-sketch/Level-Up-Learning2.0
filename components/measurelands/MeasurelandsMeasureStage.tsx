@@ -1,12 +1,13 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Rabbit, RotateCcw, Turtle } from "lucide-react";
 import DragPiece from "@/components/drag/DragPiece";
 import OptionReadAloudButton from "@/components/OptionReadAloudButton";
 import ReadAloudBtn from "@/components/ReadAloudBtn";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
 import { MEASURE_ANSWER_HINT, balanceTilt, measurePlaceHint, type MeasureAxis } from "@/lib/measurelands-ground-scenes";
+import { addUnitsHint, type AddUnitsKind } from "@/lib/measurelands-level1-hands-on";
 
 type CompareTask = Extract<PracticeTask, { kind: "measurementCompare" }>;
 type CompareObject = CompareTask["objects"][number];
@@ -243,6 +244,71 @@ export function MeasureStage({ task, onCorrect, onWrong }: {
           </DragPiece>
           <OptionReadAloudButton text={item.label} className="absolute right-2 top-2 z-10" />
         </div>)}
+    </div>}
+  </div>;
+}
+
+/** Every add-units scene has one drop spot for the next unit: the pan, the jug or the end of the row. */
+export const ADD_UNIT_TARGET = "add-unit";
+
+/**
+ * Level 1 "add units until it matches". The child drags units (or taps the box) onto the scene one
+ * at a time; the scene shows the effect of each one. It locks the moment the units match, so the
+ * child cannot overshoot, then the number choices appear (or, with none, the task is done).
+ * Each card draws its own scene with its own unit art; this owns the count, the box and the marking.
+ */
+export function AddUnitsStage({ kind, target, objectLabel, unitName, unitArt, renderScene, options, correctAnswer, onCorrect, onWrong }: {
+  kind: AddUnitsKind;
+  target: number;
+  objectLabel: string;
+  unitName: string;
+  unitArt: ReactNode;
+  renderScene: (count: number, done: boolean) => ReactNode;
+  options?: number[];
+  correctAnswer?: number;
+  onCorrect: () => void;
+  onWrong: (answer: string) => void;
+}) {
+  const [count, setCount] = useState(0);
+  const [picked, setPicked] = useState<number | null>(null);
+  const done = count >= target;
+  const hint = addUnitsHint(kind, count, target, objectLabel);
+  const answers = options ?? [];
+
+  const add = (spot: string | null) => {
+    if (done || (spot !== null && spot !== ADD_UNIT_TARGET)) return;
+    setCount(count + 1);
+    // With no number to choose, laying the last unit is the answer.
+    if (count + 1 === target && !answers.length) window.setTimeout(onCorrect, 900);
+  };
+  const pick = (value: number) => {
+    if (picked !== null) return;
+    if (value !== correctAnswer) return onWrong(String(value));
+    setPicked(value);
+    window.setTimeout(onCorrect, 650);
+  };
+
+  return <div data-add-units={kind} data-add-units-count={count} data-add-units-done={done ? "true" : "false"} className="space-y-4">
+    <div className="relative rounded-[26px] border-4 border-[#d6b86c] bg-[#fff5dc] p-4">
+      {renderScene(count, done)}
+      <div className="mt-3 flex flex-wrap items-center justify-center gap-3">
+        <span className="text-xl font-black text-[#3c2a63]">{hint}</span>
+        <ReadAloudBtn text={hint} />
+      </div>
+    </div>
+    {done ? (answers.length ? <div className="grid grid-cols-3 gap-3">
+      {answers.map((value) => <button key={value} type="button" data-add-units-answer={value} onClick={() => pick(value)}
+        className={`relative flex min-h-[88px] items-center justify-center rounded-[24px] border-[3px] text-5xl font-black text-[#2c1c07] shadow-sm transition hover:-translate-y-0.5 active:scale-[0.98] ${picked === value ? "border-[#16a34a] bg-[#dcfce7]" : "border-[#7c3aed] bg-[#fffaf0]"}`}>
+        <span className="absolute right-3 top-3 z-10"><OptionReadAloudButton text={String(value)} /></span>
+        {value}
+      </button>)}
+    </div> : null) : <div className="flex items-center justify-center gap-4 rounded-[22px] border-[3px] border-[#ead6a8] bg-white px-4 py-3">
+      <span className="text-base font-black uppercase tracking-[0.12em] text-[#5f4725]">{unitName} box</span>
+      <DragPiece label={`Drag a ${unitName}`} accepts={(spot) => spot === ADD_UNIT_TARGET} onPlace={add}
+        className="flex h-[84px] w-[84px] items-center justify-center rounded-2xl border-[3px] border-dashed border-[#d6b86c] bg-[#fffaf0] shadow-[0_8px_18px_rgba(180,120,20,0.15)]">
+        {unitArt}
+      </DragPiece>
+      <span className="max-w-[220px] text-sm font-bold leading-tight text-[#5f4725]">Drag one on, or tap the {unitName}.</span>
     </div>}
   </div>;
 }

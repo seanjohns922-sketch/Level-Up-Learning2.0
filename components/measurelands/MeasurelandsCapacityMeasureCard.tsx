@@ -5,6 +5,9 @@ import { useState } from "react";
 import OptionReadAloudButton from "@/components/OptionReadAloudButton";
 import ReadAloudBtn from "@/components/ReadAloudBtn";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
+import { ADD_UNIT_TARGET, AddUnitsStage } from "@/components/measurelands/MeasurelandsMeasureStage";
+import { useLessonLevel } from "@/lib/level1-look";
+import { addUnitsKind, containerWater, hasContainerWater } from "@/lib/measurelands-level1-hands-on";
 
 type CapacityTask = Extract<PracticeTask, { kind: "capacityMeasure" }>;
 type CapacityUnit = NonNullable<CapacityTask["sensibleUnits"]>[number]["unit"];
@@ -269,8 +272,40 @@ function IntroScene({ task, onCorrect }: { task: CapacityTask; onCorrect: () => 
 }
 
 /* ── Activity A/B: count the cups ── */
-function CountScene({ task, onCorrect, onWrong }: { task: CapacityTask; onCorrect: () => void; onWrong: () => void }) {
+/* ── Level 1 "Fill with Cups": each cup poured raises the water until the container is full ── */
+function PourScene({ container, count }: { container: NonNullable<CapacityTask["container"]>; count: number }) {
+  const src = container.imageSrc ?? "";
+  const water = containerWater(src, count / container.cups)!;
+  const mask = { WebkitMaskImage: `url(${src})`, maskImage: `url(${src})`, WebkitMaskSize: "100% 100%", maskSize: "100% 100%" };
+  return <div className="flex flex-col items-center gap-3" data-pour-scene>
+    <div data-drop-target={ADD_UNIT_TARGET} aria-label={`Pour into the ${container.label}`} className="relative rounded-[22px] p-2 data-[drag-over]:bg-[#ede9fe]">
+      <div className="relative h-[210px]" style={{ aspectRatio: water.aspect }}>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={src} alt={container.label} draggable={false} className="absolute inset-0 h-full w-full drop-shadow-[0_8px_14px_rgba(76,40,10,0.18)]" />
+        <div className="absolute inset-0" style={mask} aria-hidden="true">
+          <div data-water-height={water.height.toFixed(3)} className={`absolute inset-x-0 border-white/90 ${count ? "border-t-[5px]" : ""} bg-gradient-to-b from-sky-300/80 to-blue-600/80`}
+            style={{ bottom: `${water.bottom * 100}%`, height: `${water.height * 100}%`, transition: "height 500ms ease-out" }} />
+        </div>
+      </div>
+    </div>
+    <div className="flex min-h-[44px] flex-wrap items-center justify-center gap-1 rounded-[18px] border-2 border-[rgba(214,184,108,0.55)] bg-white/90 px-3 py-1" aria-label={`${count} cups poured`}>
+      {count ? Array.from({ length: count }, (_, i) => <CupUnit key={i} size={36} />) : <span className="text-sm font-bold text-[#a98b52]">Cups poured go here</span>}
+    </div>
+  </div>;
+}
+
+function CountScene({ task, onCorrect, onWrong }: { task: CapacityTask; onCorrect: () => void; onWrong: (answer?: string) => void }) {
   const c = task.container;
+  const levelOneHandsOn = useLessonLevel() === 1 && addUnitsKind(task) === "cup" && Boolean(c?.imageSrc && hasContainerWater(c.imageSrc));
+  if (levelOneHandsOn && c) {
+    return (
+      <Shell badge={task.badgeLabel ?? "Fill with Cups"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
+        <AddUnitsStage kind="cup" target={c.cups} objectLabel={c.label} unitName="cup" unitArt={<CupUnit size={56} />}
+          renderScene={(count) => <PourScene container={c} count={count} />}
+          options={task.options} correctAnswer={task.correctAnswer} onCorrect={onCorrect} onWrong={onWrong} />
+      </Shell>
+    );
+  }
   return (
     <Shell badge={task.badgeLabel ?? "Fill with Cups"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
       <div className="rounded-[24px] border border-[rgba(214,184,108,0.4)] bg-white p-4 shadow-sm">
@@ -538,7 +573,7 @@ export function MeasurelandsCapacityMeasureCard({
 }: {
   task: CapacityTask;
   onCorrect: () => void;
-  onWrong: () => void;
+  onWrong: (answer?: string) => void;
 }) {
   if (task.scene === "intro") return <IntroScene task={task} onCorrect={onCorrect} />;
   if (task.scene === "compare") return <CompareScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;

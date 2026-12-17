@@ -6,8 +6,25 @@ import { createContext, useContext, type ReactNode } from "react";
 export const Level1LookContext = createContext(false);
 export const useLevel1Look = () => useContext(Level1LookContext);
 
+/**
+ * The level of the lesson or weekly quiz on screen, so a card shared by several levels can turn on
+ * one level's hands-on version. Pre-tests and post-tests never set it, so they stay exactly as they are.
+ */
+export const LessonLevelContext = createContext<number | null>(null);
+export const useLessonLevel = () => useContext(LessonLevelContext);
+
+/** A lesson id such as "y1-measurement-w2-l1" names its level; Ground ("y0-") and other ids give null. */
+export function lessonLevelFromId(lessonId: string | undefined): number | null {
+  const level = Number(/^y(\d+)-/.exec(lessonId ?? "")?.[1]);
+  return level > 0 ? level : null;
+}
+
 /** Turns the new look on for one quiz question area, in Levels 1 and 2, and every Level 3 realm. */
 export function NewLookScope({ level, realm, children }: { level: number; realm: string; children: ReactNode }) {
+  return <LessonLevelContext.Provider value={level > 0 ? level : null}><LookScope level={level} realm={realm}>{children}</LookScope></LessonLevelContext.Provider>;
+}
+
+function LookScope({ level, realm, children }: { level: number; realm: string; children: ReactNode }) {
   if (level >= 3 && level <= 6 && realm === "chance") return <div data-chance-level={String(level)}>{children}</div>;
   if (level >= 3 && level <= 6 && realm === "pattern") return <div data-pattern-level={String(level)}>{children}</div>;
   if (level >= 3 && level <= 6 && (realm === "space" || realm === "measurement")) return <div data-l3-look={realm === "space" ? "space-quiz" : realm}>{children}</div>;

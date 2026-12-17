@@ -4,8 +4,11 @@ import { useState } from "react";
 import { Compass, Check, Scale } from "lucide-react";
 import OptionReadAloudButton from "@/components/OptionReadAloudButton";
 import ReadAloudBtn from "@/components/ReadAloudBtn";
-import { useLevel1Look } from "@/lib/level1-look";
+import { useLessonLevel, useLevel1Look } from "@/lib/level1-look";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
+import { ADD_UNIT_TARGET, AddUnitsStage } from "@/components/measurelands/MeasurelandsMeasureStage";
+import { balanceTilt } from "@/lib/measurelands-ground-scenes";
+import { addUnitsKind } from "@/lib/measurelands-level1-hands-on";
 
 type MassTask = Extract<PracticeTask, { kind: "massMeasure" }>;
 
@@ -229,9 +232,51 @@ function IntroScene({ task, onCorrect }: { task: MassTask; onCorrect: () => void
   );
 }
 
+/* ── Level 1 "Measure with Cubes": the beam tips toward the object until the cubes match it ── */
+function CubeScale({ object, count, target }: { object: NonNullable<MassTask["object"]>; count: number; target: number }) {
+  const angle = balanceTilt(target, count);
+  const drop = (side: -1 | 1) => Math.sin((angle * Math.PI) / 180) * 150 * side;
+  const pan = "-mt-1 h-3 w-[160px] rounded-b-[18px] bg-[#e0b45a] ring-[3px] ring-[#6a4a16]";
+  const hang = (side: -1 | 1) => ({ left: side < 0 ? "23.2%" : "76.8%", transform: `translate(-50%, ${drop(side)}px)`, transition: "transform 600ms cubic-bezier(.3,1.4,.5,1)" });
+  return <div className="relative mx-auto h-[250px] w-full max-w-[560px]" data-cube-scale data-tilt={Math.sign(angle)}>
+    <svg viewBox="0 0 560 250" aria-hidden="true" className="absolute inset-0 h-full w-full">
+      <path d="M280 70v160M210 236h140" stroke="#6a4a16" strokeWidth="10" strokeLinecap="round" />
+      <g style={{ transform: `rotate(${angle}deg)`, transformOrigin: "280px 70px", transition: "transform 600ms cubic-bezier(.3,1.4,.5,1)" }}>
+        <path d="M130 70h300" stroke="#b07a25" strokeWidth="10" strokeLinecap="round" />
+      </g>
+      <circle cx="280" cy="70" r="12" fill="#f5c542" stroke="#6a4a16" strokeWidth="4" />
+    </svg>
+    <div className="absolute top-[64px] flex w-[160px] flex-col items-center" style={hang(-1)}>
+      <span className="h-6 w-[3px] bg-[#6a4a16]" />
+      <div className="flex h-[112px] w-[150px] items-end justify-center pb-1">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        {object.imageSrc ? <img src={object.imageSrc} alt={object.label} draggable={false} className="max-h-[104px] max-w-[140px] object-contain" /> : <span className="text-lg font-black text-[#5f4725]">{object.label}</span>}
+      </div>
+      <span className={pan} />
+    </div>
+    <div className="absolute top-[64px] flex w-[160px] flex-col items-center" style={hang(1)}>
+      <span className="h-6 w-[3px] bg-[#6a4a16]" />
+      <div data-drop-target={ADD_UNIT_TARGET} aria-label="Cube pan" className="flex h-[112px] w-[150px] flex-wrap-reverse content-start items-end justify-center gap-0.5 rounded-t-2xl pb-1 data-[drag-over]:bg-[#ede9fe]">
+        {Array.from({ length: count }, (_, i) => <BalanceCube key={i} size={32} />)}
+      </div>
+      <span className={pan} />
+    </div>
+  </div>;
+}
+
 /* ── Activity A/B: count the balance cubes ── */
 function CountScene({ task, onCorrect, onWrong }: { task: MassTask; onCorrect: () => void; onWrong: () => void }) {
   const obj = task.object;
+  const levelOneHandsOn = useLessonLevel() === 1 && addUnitsKind(task) === "cube";
+  if (levelOneHandsOn && obj) {
+    return (
+      <Shell badge={task.badgeLabel ?? "Measure with Cubes"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
+        <AddUnitsStage kind="cube" target={obj.cubes} objectLabel={obj.label} unitName="cube" unitArt={<BalanceCube size={52} />}
+          renderScene={(count) => <CubeScale object={obj} count={count} target={obj.cubes} />}
+          options={task.options} correctAnswer={task.correctAnswer} onCorrect={onCorrect} onWrong={onWrong} />
+      </Shell>
+    );
+  }
   return (
     <Shell badge={task.badgeLabel ?? "Measure with Cubes"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
       <div className="rounded-[24px] border border-[rgba(214,184,108,0.4)] bg-white p-4 shadow-sm">
@@ -465,7 +510,7 @@ export function MeasurelandsMassMeasureCard({
 }: {
   task: MassTask;
   onCorrect: () => void;
-  onWrong: () => void;
+  onWrong: (answer?: string) => void;
 }) {
   if (task.scene === "intro") return <IntroScene task={task} onCorrect={onCorrect} />;
   if (task.scene === "compare") return <CompareScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;

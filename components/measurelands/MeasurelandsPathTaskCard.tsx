@@ -1,6 +1,6 @@
 "use client";
 
-import { useLevel1Look } from "@/lib/level1-look";
+import { useLessonLevel, useLevel1Look } from "@/lib/level1-look";
 import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import DragPiece from "@/components/drag/DragPiece";
@@ -8,6 +8,8 @@ import { Compass, Undo2 } from "lucide-react";
 import OptionReadAloudButton from "@/components/OptionReadAloudButton";
 import ReadAloudBtn from "@/components/ReadAloudBtn";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
+import { ADD_UNIT_TARGET, AddUnitsStage } from "@/components/measurelands/MeasurelandsMeasureStage";
+import { addUnitsKind } from "@/lib/measurelands-level1-hands-on";
 
 type MeasurePathTask = Extract<PracticeTask, { kind: "measurePath" }>;
 
@@ -730,6 +732,26 @@ function BuildScene({ task, onCorrect }: { task: MeasurePathTask; onCorrect: () 
           <Undo2 className="h-6 w-6" /> Remove
         </button>
       </div>
+    </PathShell>
+  );
+}
+
+/* ── Level 1 "Lay blocks along the …": blocks go end to end under the object until they reach its end ── */
+function LayBlocksScene({ task, onCorrect, onWrong }: { task: MeasurePathTask; onCorrect: () => void; onWrong: (answer?: string) => void }) {
+  const target = task.targetLength!;
+  const rodWidth = target * UNIT_PX + rodDepth(UNIT_PX);
+  return (
+    <PathShell badge={task.badgeLabel ?? "Measure the Trail"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
+      <AddUnitsStage kind="block" target={target} objectLabel={task.objectLabel ?? "object"} unitName="block" unitArt={<BlockRod length={1} unitPx={46} />}
+        onCorrect={onCorrect} onWrong={onWrong}
+        renderScene={(count) => <div className="overflow-x-auto py-2">
+          <MeasuredObject imageSrc={task.objectImageSrc!} label={task.objectLabel} length={target} />
+          <div data-drop-target={ADD_UNIT_TARGET} aria-label={`Blocks along the ${task.objectLabel ?? "object"}`}
+            className="mx-auto mt-2 flex items-end rounded-lg outline-dashed outline-[3px] outline-offset-4 outline-[#d6b86c] data-[drag-over]:bg-[#ede9fe]"
+            style={{ width: rodWidth, height: UNIT_PX + rodDepth(UNIT_PX) }}>
+            <BlockRod length={count} />
+          </div>
+        </div>} />
     </PathShell>
   );
 }
@@ -1485,8 +1507,9 @@ export function MeasurelandsPathTaskCard({
 }: {
   task: MeasurePathTask;
   onCorrect: () => void;
-  onWrong: () => void;
+  onWrong: (answer?: string) => void;
 }) {
+  const levelOneHandsOn = useLessonLevel() === 1 && addUnitsKind(task) === "block";
   // Remount question-specific scenes before rendering a replacement task.
   const [sceneTask, setSceneTask] = useState(task);
   const [sceneVersion, setSceneVersion] = useState(0);
@@ -1510,5 +1533,6 @@ export function MeasurelandsPathTaskCard({
   if (task.scene === "estimateGuess") return <EstimateGuessScene key={sceneVersion} task={task} onCorrect={onCorrect} onWrong={onWrong} />;
   if (task.scene === "estimateSlider") return <EstimateSliderScene key={sceneVersion} task={task} onCorrect={onCorrect} onWrong={onWrong} />;
   if (task.scene === "estimateLonger") return <EstimateLongerScene key={sceneVersion} task={task} onCorrect={onCorrect} onWrong={onWrong} />;
+  if (levelOneHandsOn) return <LayBlocksScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
   return <BuildScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
 }
