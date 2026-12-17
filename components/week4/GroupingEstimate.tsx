@@ -1,5 +1,13 @@
 "use client";
 
+import { useState } from "react";
+import { ChoiceRow, DragHintBar, DragTaskCard } from "@/components/drag/DragTaskKit";
+import BundleTens, { bundleSummary } from "@/components/ground/hands-on/BundleTens";
+
+/**
+ * What number is shown? The counters start loose. The child drags (or taps) each one into a
+ * ten-frame; full frames close as tens, and the number choices wake up once every counter is in.
+ */
 export default function GroupingEstimate({
   tensGroups,
   ones,
@@ -13,53 +21,25 @@ export default function GroupingEstimate({
   options: string[];
   answer: string;
   onCorrect?: () => void;
-  onWrong?: () => void;
+  onWrong?: (studentAnswer?: string) => void;
 }) {
+  const total = tensGroups * 10 + ones;
+  const [placed, setPlaced] = useState(0);
+  const left = total - placed;
+
   return (
-    <div className="rounded-lg border border-slate-200 bg-white p-5">
-      <div className="text-sm text-slate-600 mb-2">Fast grouping</div>
-      <div className="text-2xl font-extrabold text-slate-900 mb-4">
-        What number is shown?
-      </div>
-
-      <div className="rounded-lg border border-slate-200 bg-slate-50 p-4 mb-4">
-        <div className="grid gap-2 mb-3">
-          {Array.from({ length: tensGroups }).map((_, gi) => (
-            <div key={gi} className="flex gap-1">
-              {Array.from({ length: 10 }).map((__, di) => (
-                <span
-                  key={di}
-                  className="inline-block h-4 w-4 rounded-full bg-teal-600"
-                />
-              ))}
-            </div>
-          ))}
-        </div>
-        <div className="flex gap-1">
-          {Array.from({ length: ones }).map((_, oi) => (
-            <span
-              key={oi}
-              className="inline-block h-4 w-4 rounded-full bg-amber-500"
-            />
-          ))}
-        </div>
-      </div>
-
-      <div className="grid gap-3">
-        {options.map((opt, idx) => (
-          <button
-            key={`${opt}-${idx}`}
-            onClick={() => {
-              if (opt === answer) onCorrect?.();
-              else onWrong?.();
-            }}
-            className="w-full text-left px-5 py-4 rounded-lg border border-slate-200 hover:bg-slate-50 transition text-xl font-bold"
-            type="button"
-          >
-            {opt}
-          </button>
-        ))}
-      </div>
-    </div>
+    <DragTaskCard badge="Fast grouping" prompt="Put the counters into tens. What number is shown?">
+      <BundleTens placed={placed} loose={left} max={total} onAdd={() => setPlaced(Math.min(total, placed + 1))} onTake={() => setPlaced(Math.max(0, placed - 1))} />
+      <DragHintBar>
+        <span className="font-[family-name:var(--font-display)] text-[24px] font-black text-[#0f2f2a]">{bundleSummary(placed)}</span>
+        {left ? <span> · {left} left to bundle</span> : null}
+      </DragHintBar>
+      <ChoiceRow
+        options={options}
+        ready={left === 0}
+        waitingNote="Drag or tap each counter into a ten. The numbers wake up when they are all in."
+        onChoose={(option) => (option === answer ? onCorrect?.() : onWrong?.(option))}
+      />
+    </DragTaskCard>
   );
 }

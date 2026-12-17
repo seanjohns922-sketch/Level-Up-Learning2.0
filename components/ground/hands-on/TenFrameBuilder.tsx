@@ -9,7 +9,7 @@ const PART_STYLE: Record<CounterPart, { counter: string; pile: string; label: st
   b: { counter: "border-[#c2410c] bg-[radial-gradient(circle_at_35%_30%,#fdba74,#ea580c)]", pile: "border-[#fed7aa] bg-[#fff7ed]", label: "text-[#c2410c]", text: "text-[#ea580c]" },
 };
 
-function Counter({ part, size }: { part: CounterPart; size: number }) {
+export function Counter({ part, size }: { part: CounterPart; size: number }) {
   return <span aria-hidden className={`block rounded-full border-[3px] shadow-[inset_0_-4px_0_rgba(0,0,0,0.18)] ${PART_STYLE[part].counter}`} style={{ width: size, height: size }} />;
 }
 
