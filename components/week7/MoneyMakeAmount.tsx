@@ -3,7 +3,7 @@
 import { Volume2 } from "lucide-react";
 import { useEffect, useState } from "react";
 /* eslint-disable @next/next/no-img-element */
-import { COINS, moneyClass } from "./moneyAssets";
+import { COINS, moneyClass } from "@/lib/money-pieces";
 import { speak } from "@/lib/speak";
 
 export default function MoneyMakeAmount({

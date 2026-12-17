@@ -519,6 +519,9 @@ export type DivisionGroupsQuestion = {
   options: number[];
   mode: "sharing" | "grouping" | "inverse_link";
   inverseFact?: string;
+  /** Levels 2 and 3 share or group real counters by dragging before typing the answer. */
+  handsOn?: boolean;
+  explanation?: string;
 };
 
 export type MixedWordProblemQuestion = {
@@ -542,6 +545,9 @@ export type MixedWordProblemQuestion = {
     | "shop_transactions"
     | "two_step_problem";
   showStrategyClue?: boolean;
+  explanation?: string;
+  /** Giving change by counting up: the child drags coins from the price to the money paid. */
+  countUp?: { item: string; cost: number; payment: number };
   visual?:
     | MoneyVisualData
     | {
@@ -4064,6 +4070,8 @@ const LEVEL_ACTIVITY_POLICY: Record<SupportedMathLevel, Record<ActivityType, Act
 };
 
 const LEVEL2_WEEK8_TO_10_FACTORS = [2, 5, 10] as const;
+/** The most counters a Level 2 or 3 child shares or groups by hand in one question. */
+export const HANDS_ON_DIVISION_MAX_TOTAL = 30;
 const LEVEL3_MULT_DIV_FACTORS = [2, 3, 4, 5, 10] as const;
 
 function randInt(min: number, max: number) {
@@ -5806,6 +5814,8 @@ function buildYear2MoneyQuestion(lesson: Lesson): MixedWordProblemQuestion {
       correctOperation: "-",
       operationChoices: ["+", "-", "x"],
       helper: "Take the cost away from the money you paid.",
+      explanation: `Count up from $${cost} to $${payment}: ${Array.from({ length: answer }, (_, step) => `$${cost + step + 1}`).join(", ")}. That is ${answer} dollar${answer === 1 ? "" : "s"}, so the change is $${answer}.`,
+      countUp: { item, cost, payment },
       mode: "choose_operation",
       optionPrefix: "$",
       showStrategyClue: false,
@@ -8723,11 +8733,14 @@ function generateInteractiveQuestion(
       : (config.allowedGroupSizes && config.allowedGroupSizes.length > 0
           ? config.allowedGroupSizes
           : [2, 3, 4, 5, 6, 8, 10]);
+    // Levels 2 and 3 move every counter by hand, so totals stay small enough to share in a minute.
+    const handsOn = (level === 2 || level === 3) && mode !== "inverse_link";
+    const candidateMax = handsOn ? Math.min(maxTotal, HANDS_ON_DIVISION_MAX_TOTAL) : maxTotal;
     const candidatePairs: Array<{ groups: number; groupSize: number; total: number }> = [];
     for (const groups of allowedSizes) {
       for (const groupSize of allowedSizes) {
         const total = groups * groupSize;
-        if (total >= minTotal && total <= maxTotal) {
+        if (total >= minTotal && total <= candidateMax) {
           candidatePairs.push({ groups, groupSize, total });
         }
       }
@@ -8752,6 +8765,11 @@ function generateInteractiveQuestion(
       options: uniqueNumberOptions(mode === "sharing" ? groupSize : groups, 4).map(Number),
       mode,
       inverseFact: `${groups} × ${groupSize} = ${total}`,
+      ...(handsOn ? { handsOn } : {}),
+      explanation:
+        mode === "sharing"
+          ? `${total} shared equally into ${groups} groups gives ${groupSize} in each group, because ${groups} × ${groupSize} = ${total}.`
+          : `${total} in groups of ${groupSize} makes ${groups} groups, because ${groups} × ${groupSize} = ${total}.`,
     };
   }
 

@@ -5,6 +5,8 @@ import AdditionStrategy from "@/components/activities/AdditionStrategy";
 import EqualGroups from "@/components/activities/EqualGroups";
 import Arrays from "@/components/activities/Arrays";
 import DivisionGroups from "@/components/activities/DivisionGroups";
+import DivisionDragTask from "@/components/activities/DivisionDragTask";
+import CountUpChange from "@/components/activities/CountUpChange";
 import FactFamily from "@/components/activities/FactFamily";
 import FactFamilyWrite from "@/components/activities/FactFamilyWrite";
 import MixedWordProblem from "@/components/activities/MixedWordProblem";
@@ -505,6 +507,9 @@ function LessonRendererInner({
       if (safeQuestion.kind !== "division_groups") {
         return <RecoveryCard message="Division groups question failed to load." onRecover={onWrong} />;
       }
+      if ((safeQuestion as DivisionGroupsQuestion).handsOn) {
+        return <DivisionDragTask questionData={safeQuestion as DivisionGroupsQuestion} onCorrect={onCorrect} onWrong={onWrong} />;
+      }
       return (
         <DivisionGroups
           questionData={safeQuestion as DivisionGroupsQuestion}
@@ -518,9 +523,13 @@ function LessonRendererInner({
       if (safeQuestion.kind !== "mixed_word_problem") {
         return <RecoveryCard message="Mixed word problem failed to load." onRecover={onWrong} />;
       }
+      const wordProblem = safeQuestion as MixedWordProblemQuestion;
+      if (wordProblem.countUp) {
+        return <CountUpChange prompt={wordProblem.prompt} answer={wordProblem.answer} countUp={wordProblem.countUp} onCorrect={onCorrect} onWrong={onWrong} />;
+      }
       return (
         <MixedWordProblem
-          questionData={safeQuestion as MixedWordProblemQuestion}
+          questionData={wordProblem}
           onCorrect={onCorrect}
           onWrong={onWrong}
         />
