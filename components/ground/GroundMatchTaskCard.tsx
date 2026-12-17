@@ -8,6 +8,8 @@ import OptionReadAloudButton from "@/components/OptionReadAloudButton";
 import ReadAloudBtn from "@/components/ReadAloudBtn";
 import DragPiece from "@/components/drag/DragPiece";
 import GroundObjectToken from "@/components/ground/GroundObjectToken";
+import { TouchCountChip, TouchCountToken, useTouchCount } from "@/components/ground/hands-on/TouchCount";
+import { isTouchCountTask } from "@/lib/ground-hands-on";
 import { speak } from "@/lib/speak";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
 
@@ -33,6 +35,11 @@ const OBJECT_META = {
 } as const;
 
 type GroundPatternLayout = GroundMatchTask["patternLayout"];
+
+const TOUCH_COUNT_HINT = {
+  numeral: "Touch each one to count it. Then tap the number, or drag it onto the group.",
+  word: "Touch each one to count it. Then tap yes or no.",
+};
 
 function getPatternGrid(layout: GroundPatternLayout, quantity: number) {
   if (layout === "ten_frame") {
@@ -103,39 +110,46 @@ function GroundQuantityCard({
   objectType = "dots",
   compact = false,
   patternLayout,
+  touchable = false,
 }: {
   quantity: number;
   objectType?: GroundMatchTask["objectType"];
   compact?: boolean;
   patternLayout?: GroundPatternLayout;
+  /** Each object can be touched to count it. */
+  touchable?: boolean;
 }) {
   const meta = OBJECT_META[objectType ?? "dots"];
   const bubbleSize = compact ? "h-8 w-8 sm:h-9 sm:w-9" : "h-9 w-9 sm:h-10 sm:w-10";
   const minHeight = compact ? "min-h-[64px]" : "min-h-[92px] sm:min-h-[104px]";
+  const counter = useTouchCount();
+  // index is the object's place in the count; key is its slot, which differs in a patterned grid.
+  const token = (index: number, key: string) => touchable
+    ? <TouchCountToken key={key} objectType={objectType ?? "dots"} index={index} counter={counter} size={compact ? "sm" : "md"} />
+    : <GroundObjectToken key={key} objectType={objectType ?? "dots"} size={compact ? "sm" : "md"} />;
 
   const grid = patternLayout ? getPatternGrid(patternLayout, quantity) : null;
 
   return (
-    <div className={`rounded-lg border-2 border-cyan-200 bg-white/95 px-3 py-3 shadow-[0_0_14px_rgba(45,212,191,0.12)] ${minHeight}`}>
+    <div className={`relative rounded-lg border-2 border-cyan-200 bg-white/95 px-3 py-3 shadow-[0_0_14px_rgba(45,212,191,0.12)] ${minHeight} ${touchable ? "pt-12" : ""}`}>
+      {touchable ? <div className="absolute right-2 top-2"><TouchCountChip counter={counter} /></div> : null}
       {grid ? (
         <div
-          className="mx-auto grid max-w-[240px] justify-center gap-2 sm:gap-3"
+          className={`mx-auto grid justify-center gap-2 sm:gap-3 ${touchable ? "max-w-[320px] gap-y-4" : "max-w-[240px]"}`}
           style={{ gridTemplateColumns: `repeat(${grid.columns}, minmax(0, 1fr))` }}
         >
           {Array.from({ length: grid.slots }).map((_, index) => {
-            const filled = grid.filled.includes(index);
+            const filled = grid.filled.indexOf(index);
             return (
-              filled
-                ? <GroundObjectToken key={`${meta.label}-${index}`} objectType={objectType ?? "dots"} size={compact ? "sm" : "md"} />
-                : <span key={`${meta.label}-${index}`} className={`${bubbleSize} rounded-lg border border-dashed border-slate-200 bg-white/60`} />
+              filled >= 0
+                ? token(filled, `${meta.label}-${index}`)
+                : <span key={`${meta.label}-${index}`} className={`${bubbleSize} self-center justify-self-center rounded-lg border border-dashed border-slate-200 bg-white/60`} />
             );
           })}
         </div>
       ) : (
-        <div className="flex flex-wrap justify-center gap-2 sm:gap-3">
-          {Array.from({ length: quantity }).map((_, index) => (
-            <GroundObjectToken key={`${meta.label}-${index}`} objectType={objectType ?? "dots"} size={compact ? "sm" : "md"} />
-          ))}
+        <div className={`flex flex-wrap justify-center gap-2 sm:gap-3 ${touchable ? "gap-y-4" : ""}`}>
+          {Array.from({ length: quantity }).map((_, index) => token(index, `${meta.label}-${index}`))}
         </div>
       )}
     </div>
@@ -240,16 +254,17 @@ function getOptionSpeech(option: GroundOption): string {
 }
 
 function renderQuestionVisual(task: GroundMatchTask) {
+  const touchable = isTouchCountTask(task);
   if (typeof task.shownQuantity === "number" && (task.promptType === "group_to_numeral" || task.promptType === "match_pair")) {
     if (typeof task.shownNumeral === "number" && task.promptType === "group_to_numeral") {
       return (
         <div className="grid w-full gap-3 sm:grid-cols-[auto_minmax(0,1fr)] sm:items-center">
           <GroundNumberCard value={task.shownNumeral} />
-          <GroundQuantityCard quantity={task.shownQuantity} objectType={task.objectType} patternLayout={task.patternLayout} />
+          <GroundQuantityCard quantity={task.shownQuantity} objectType={task.objectType} patternLayout={task.patternLayout} touchable={touchable} />
         </div>
       );
     }
-    return <GroundQuantityCard quantity={task.shownQuantity} objectType={task.objectType} patternLayout={task.patternLayout} />;
+    return <GroundQuantityCard quantity={task.shownQuantity} objectType={task.objectType} patternLayout={task.patternLayout} touchable={touchable} />;
   }
   if (task.shownSequence && task.shownSequence.length > 0) {
     return (
@@ -272,11 +287,12 @@ function renderQuestionVisual(task: GroundMatchTask) {
   if (task.promptType === "same_or_different_group" && task.shownQuantity && task.shownSecondQuantity) {
     return (
       <div className="grid w-full gap-3 sm:grid-cols-2">
-        <GroundQuantityCard quantity={task.shownQuantity} objectType={task.objectType} patternLayout={task.patternLayout} />
+        <GroundQuantityCard quantity={task.shownQuantity} objectType={task.objectType} patternLayout={task.patternLayout} touchable={touchable} />
         <GroundQuantityCard
           quantity={task.shownSecondQuantity}
           objectType={task.shownSecondObjectType ?? task.objectType}
           patternLayout={task.shownSecondPatternLayout ?? task.patternLayout}
+          touchable={touchable}
         />
       </div>
     );
@@ -368,9 +384,10 @@ export default function GroundMatchTaskCard({
 }: {
   task: GroundMatchTask;
   onCorrect: () => void;
-  onWrong: () => void;
+  onWrong: (given?: string) => void;
 }) {
   const questionVisual = renderQuestionVisual(task);
+  const touchHint = TOUCH_COUNT_HINT[task.options.every((option) => option.kind === "word") ? "word" : "numeral"];
   // When there is no number/group shown on screen, the target lives only in the
   // spoken prompt — auto-play it once so a pre-reader can start without having to
   // discover the speaker, and pulse the speaker as a visual cue.
@@ -413,13 +430,19 @@ export default function GroundMatchTaskCard({
         {task.options.map((option) => (
           <GroundOptionButton
             key={option.id}
-            onClick={() => (option.id === task.correctOptionId ? onCorrect() : onWrong())}
+            onClick={() => (option.id === task.correctOptionId ? onCorrect() : onWrong(getOptionSpeech(option)))}
             speakText={getOptionSpeech(option)}
           >
             {renderOption(option)}
           </GroundOptionButton>
         ))}
       </div>
+      {isTouchCountTask(task) ? (
+        <div className="flex items-center justify-center gap-2 text-center text-lg font-bold text-[#3f5f59]">
+          {touchHint}
+          <ReadAloudBtn text={touchHint} size="sm" />
+        </div>
+      ) : null}
     </div>
   );
 }
