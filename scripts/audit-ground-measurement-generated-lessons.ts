@@ -14,6 +14,7 @@ import { buildMeasurelandsWeek6QuizTasks } from "../data/activities/prepMeasurel
 import { buildMeasurelandsWeek7QuizTasks } from "../data/activities/prepMeasurelands/week7Quiz";
 import { buildMeasurelandsWeek8QuizTasks } from "../data/activities/prepMeasurelands/week8Quiz";
 import { groundAnswer } from "../lib/ground-answer";
+import { balanceTilt, usesMeasureStage } from "../lib/measurelands-ground-scenes";
 
 type Compare = Extract<PracticeTask, { kind: "measurementCompare" }>;
 type Balance = Extract<PracticeTask, { kind: "balanceScale" }>;
@@ -30,8 +31,29 @@ const MAX_MODES = new Set(["longer", "taller", "longest", "heavier", "heaviest"]
 const weights = Object.values(WEEK2_MASS_OBJECTS).map((thing) => thing.weight);
 assert.equal(new Set(weights).size, weights.length, "Two Week 2 objects share a weight, so a scale could balance two different objects.");
 
+// "Put both on and see": with both on, the scale tips to the truly heavier side; with one on, toward it.
+assert.equal(balanceTilt(3, 8) > 0, true, "The scale does not tip toward a heavier right pan.");
+assert.equal(balanceTilt(8, 3) < 0, true, "The scale does not tip toward a heavier left pan.");
+assert(balanceTilt(5, null) < 0 && balanceTilt(null, 5) > 0, "A scale with one object on does not tip toward it.");
+
+/** Hands-on scenes: every comparison the lesson asks is one its scene can act out truthfully. */
+function checkScene(task: Compare, label: string) {
+  const axis = task.objects[0]?.axis;
+  if (task.scene === "pair" && axis && axis !== "timeofday") assert(usesMeasureStage(task), `${label} is a ${axis} pair but does not use the put-both-on scene.`);
+  if (usesMeasureStage(task)) {
+    assert(task.objects.every((object) => object.compareValue > 0), `${label} has an object with no size to measure.`);
+    if (axis === "mass" && task.objects.length === 2) {
+      const [left, right] = task.objects;
+      const heavier = balanceTilt(left!.compareValue, right!.compareValue) > 0 ? right! : left!;
+      const wantsHeavier = !/light/i.test(task.prompt);
+      assert.equal(heavier.id === task.correctOptionId, wantsHeavier, `${label}: the scale tips to ${heavier.label} but the answer is ${task.objects.find((o) => o.id === task.correctOptionId)?.label}.`);
+    }
+  }
+}
+
 let checks = 0;
 function check(task: PracticeTask, label: string) {
+  if (task.kind === "measurementCompare" && task.scene !== "intro") checkScene(task, label);
   if (task.kind === "measurementCompare" && task.scene !== "intro") {
     const objects = task.objects;
     assert.equal(new Set(objects.map((object) => object.id)).size, objects.length, `${label} repeats an object id.`);

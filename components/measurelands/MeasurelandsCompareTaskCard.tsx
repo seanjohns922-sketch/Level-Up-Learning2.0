@@ -7,6 +7,8 @@ import OptionReadAloudButton from "@/components/OptionReadAloudButton";
 import ReadAloudBtn from "@/components/ReadAloudBtn";
 import { speak } from "@/lib/speak";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
+import { usesMeasureStage } from "@/lib/measurelands-ground-scenes";
+import { MeasureStage } from "@/components/measurelands/MeasurelandsMeasureStage";
 
 type MeasurelandsCompareTask = Extract<PracticeTask, { kind: "measurementCompare" }>;
 type MeasurelandsCompareObject = MeasurelandsCompareTask["objects"][number];
@@ -805,16 +807,20 @@ function SequenceScene({
   );
 }
 
-/** Ground comparisons: the child carries the answer to a small scene, which then acts it out. */
-function PairStage({ axis, acted }: { axis?: string; acted: boolean }) {
-  const label = axis === "mass" ? "Put it on the scale" : axis === "capacity" ? "Bring it to the tap" : axis === "duration" ? "Bring it to the race" : "Bring it to the start line";
+/** Ground pairs with nothing to measure (times of day): the child carries the answer to the stage. */
+function PairStage() {
   return <div data-drop-target="pair-stage" className="relative mb-4 flex min-h-[116px] items-center justify-center overflow-hidden rounded-[26px] border-4 border-dashed border-[#d6b86c] bg-[#fff5dc]">
-    {axis === "mass" ? <svg viewBox="0 0 240 100" aria-hidden="true" className="h-24 w-56"><path d="M120 34v58M84 94h72" stroke="#3c2a63" strokeWidth="7" strokeLinecap="round" /><g className="transition-transform duration-500" style={{ transform: acted ? "rotate(-10deg)" : "none", transformOrigin: "120px 34px" }}><path d="M36 34h168" stroke="#3c2a63" strokeWidth="7" strokeLinecap="round" /><path d="M18 52h36l-7 16H25zM186 52h36l-7 16h-22z" fill="#a78bfa" stroke="#3c2a63" strokeWidth="3" /></g></svg>
-    : axis === "capacity" ? <svg viewBox="0 0 200 100" aria-hidden="true" className="h-24 w-48"><path d="M20 14h90q14 0 14 14v14" fill="none" stroke="#8f98a8" strokeWidth="13" /><path d="M124 48v42" stroke="#5cc4ee" strokeWidth="7" strokeLinecap="round" className={acted ? "opacity-100" : "opacity-0"} /></svg>
-    : axis === "duration" ? <div className="h-6 w-3/4 overflow-hidden rounded-full bg-white"><div className="h-full bg-gradient-to-r from-amber-300 to-amber-500 transition-all duration-700" style={{ width: acted ? "100%" : "4%" }} /></div>
-    : <div className="absolute inset-y-2 left-6 w-2 rounded bg-[#3c2a63]" />}
-    <span className="absolute bottom-1 text-sm font-black text-[#5f4725]">{label}</span>
+    <div className="absolute inset-y-2 left-6 w-2 rounded bg-[#3c2a63]" />
+    <span className="absolute bottom-1 text-sm font-black text-[#5f4725]">Bring it to the start line</span>
   </div>;
+}
+
+/** A fresh key for each task object, so a hands-on scene never carries its state into the next question. */
+const sceneKeys = new WeakMap<object, number>();
+let nextSceneKey = 0;
+function sceneKey(task: object): number {
+  if (!sceneKeys.has(task)) sceneKeys.set(task, (nextSceneKey += 1));
+  return sceneKeys.get(task)!;
 }
 
 /** Ground times of day: the sun moves across the sky and the child stops it at the right part of the day. */
@@ -892,7 +898,7 @@ export function MeasurelandsCompareTaskCard({
 }: {
   task: MeasurelandsCompareTask;
   onCorrect: () => void;
-  onWrong: () => void;
+  onWrong: (answer?: string) => void;
 }) {
   // Tied to the task, so a finished animation never carries into the next question.
   const [actedOn, setActedOn] = useState<{ task: MeasurelandsCompareTask; id: string } | null>(null);
@@ -947,9 +953,17 @@ export function MeasurelandsCompareTaskCard({
   }
 
   const promptVerb = task.targetMode === "taller" ? "Which is taller?" : task.prompt;
+  const Scene = usesMeasureStage(task) ? MeasureStage : null;
+  if (Scene) {
+    return (
+      <MeasurementShell badge={task.badgeLabel ?? "Length Explorer"} prompt={promptVerb} speakText={task.speakText ?? promptVerb}>
+        <Scene key={sceneKey(task)} task={task} onCorrect={onCorrect} onWrong={onWrong} />
+      </MeasurementShell>
+    );
+  }
   const playable = task.scene === "pair";
   const pick = (id: string) => {
-    if (id !== task.correctOptionId) return onWrong();
+    if (id !== task.correctOptionId) return onWrong(task.objects.find((o) => o.id === id)?.label);
     if (!playable && task.objects[0]?.axis !== "day") return onCorrect();
     setActedOn({ task, id });
     window.setTimeout(onCorrect, 750);
@@ -961,7 +975,7 @@ export function MeasurelandsCompareTaskCard({
       prompt={promptVerb}
       speakText={task.speakText ?? promptVerb}
     >
-      {playable ? <PairStage axis={task.objects[0]?.axis} acted={acted !== null} /> : null}
+      {playable ? <PairStage /> : null}
       <div
         className={`grid gap-4 ${task.scene === "trio" ? "md:grid-cols-3" : "md:grid-cols-2"}`}
       >
