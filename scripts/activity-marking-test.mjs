@@ -272,4 +272,49 @@ for (const type of ['percent_structured_method', 'discount_step_method', 'multi_
     checks += 2;
   }
 }
+{
+  // Level 2 Number hands-on cards: the board wakes the task's own answer, and the task's own answer marks it.
+  const marks = () => { const m = { correct: 0, wrong: [] }; return [m, { onCorrect: () => m.correct++, onWrong: (answer) => m.wrong.push(answer) }]; };
+  const card = (plan, question, callbacks) => activityHarness('components/level2/hands-on/Level2HandsOnTask.tsx', { plan, question, ...callbacks });
+  const wake = (ui) => ui.nodes('default').find((node) => typeof node.props?.onReady === 'function').props.onReady(true);
+  {
+    // Count the money, then choose: $17 is right, $18 is recorded as "18" (as the old choice card did).
+    const [m, callbacks] = marks();
+    const question = { kind: 'mixed_word_problem', prompt: 'How much money is shown?', answer: 17, options: [17, 18, 13, 23], optionPrefix: '$', mode: 'choose_operation', operationLabel: '', helper: '', visual: { type: 'australian_money', title: 'Money', hideTotal: true, pieces: [{ label: '$10', kind: 'note', value: 10 }, { label: '$5', kind: 'note', value: 5 }, { label: '$2', kind: 'coin', value: 2 }] } };
+    const ui = card({ kind: 'money', values: [10, 5, 2] }, question, callbacks);
+    assert.equal(ui.nodes('ChoiceRow')[0].props.ready, false, 'Money choices sleep until every piece is counted');
+    wake(ui);
+    const row = ui.nodes('ChoiceRow')[0];
+    assert.equal(row.props.ready, true); assert.deepEqual(row.props.options, ['$17', '$18', '$13', '$23']);
+    row.props.onChoose('$18'); row.props.onChoose('$17');
+    assert.deepEqual([m.correct, m.wrong], [1, ['18']]); checks += 3;
+  }
+  {
+    // Jumps: the sum is typed once the jumps are on the line.
+    const [m, callbacks] = marks();
+    const ui = card({ kind: 'jumps', start: 62, tens: 1, ones: 7, direction: 1 }, { kind: 'multiple_choice', prompt: 'Solve 62 + 17.', options: ['79', '69', '89', '78'], answer: '79' }, callbacks);
+    assert.equal(ui.nodes('TypedAnswerRow')[0].props.ready, false);
+    wake(ui);
+    const row = ui.nodes('TypedAnswerRow')[0]; row.props.onSubmit(78); row.props.onSubmit(79);
+    assert.deepEqual([m.correct, m.wrong], [1, ['78']]); checks += 2;
+  }
+  {
+    // Odd or even, typed: any case is accepted, the other word is wrong.
+    const [m, callbacks] = marks();
+    const ui = card({ kind: 'pairs', value: 13 }, { kind: 'typed_response', prompt: 'Type "odd" or "even" for 13.', answer: 'odd', placeholder: 'odd or even' }, callbacks);
+    wake(ui);
+    const row = ui.nodes('WordAnswerRow')[0]; row.props.onSubmit('even'); row.props.onSubmit('Odd');
+    assert.deepEqual([m.correct, m.wrong], [1, ['even']]); checks += 1;
+  }
+  {
+    // Fact family frames mark like the typed boxes: each sentence once, every sentence used.
+    const [m, callbacks] = marks();
+    const question = { kind: 'fact_family', prompt: 'Write 4 number sentences for this fact family.', family: [16, 12, 28], options: [], answers: ['16 + 12 = 28', '12 + 16 = 28', '28 - 16 = 12', '28 - 12 = 16'], mode: 'write_sentences', familyType: 'add_sub' };
+    const ui = card({ kind: 'factFamily', family: [16, 12, 28], frames: ['+', '+', '-', '-'] }, question, callbacks);
+    const onCheck = ui.nodes('default').find((node) => typeof node.props?.onCheck === 'function').props.onCheck;
+    onCheck(['16 + 12 = 28', '16 + 12 = 28', '28 - 16 = 12', '28 - 12 = 16']);
+    onCheck(['12 + 16 = 28', '16 + 12 = 28', '28 - 12 = 16', '28 - 16 = 12']);
+    assert.deepEqual([m.correct, m.wrong], [1, ['16 + 12 = 28; 16 + 12 = 28; 28 - 16 = 12; 28 - 12 = 16']]); checks += 2;
+  }
+}
 console.log(`PASS: ${checks} production input/marking handler cases. Includes equivalent fractions, mixed numbers, ordering, zero, place value, partitions, arithmetic choices and ruler measurement. Shallow interaction tests do not certify browser lifecycle or layout.`);

@@ -13,6 +13,17 @@ import { buildYear2NumberNexusWeeklyQuiz } from "../data/quizzes/year2NumberNexu
 import { year2Number } from "../data/programs/year2Number";
 import { ASSESSMENT_THRESHOLDS } from "../lib/assessment-rules";
 import { isLessonQuestionSafe } from "../lib/task-safety";
+import { factFamilyMatches } from "../lib/fact-family";
+import {
+  blocksOf,
+  isFlexiblePartition,
+  level2HandsOn,
+  quizMoneyValues,
+  quizRollValue,
+  rollPlan,
+  valueOf,
+  type Level2HandsOn,
+} from "../lib/level2-hands-on";
 
 const expectedWeekCodes: Record<number, readonly string[]> = {
   1: ["AC9M2N01"],
@@ -174,6 +185,73 @@ for (let week = 1; week <= 12; week += 1) {
   }
 }
 
+// Hands-on patterns (lib/level2-hands-on): every task still models its own question, and each
+// pattern reaches exactly the lessons it was approved for.
+const approvedHandsOn: Record<Level2HandsOn["kind"], string[]> = {
+  money: ["11.1"],
+  jumps: ["5.1", "6.1", "6.3"],
+  join: ["5.2"],
+  takeAway: ["6.2"],
+  missingPart: ["1.2"],
+  build: ["2.1"],
+  trade: ["1.2", "2.3"],
+  regroup: ["2.3"],
+  roll: ["3.2"],
+  pairs: ["4.1", "4.2", "4.3"],
+  rows: ["9.1", "9.2", "10.1", "10.2"],
+  factFamily: ["7.2"],
+};
+const handsOnReached = new Map<string, Set<string>>();
+let handsOnChecks = 0;
+for (const week of year2Number) {
+  for (const lesson of week.lessons) {
+    for (const activity of buildYear2LessonActivityPool(lesson).activities) {
+      for (let sample = 0; sample < 30; sample += 1) {
+        const question = generateYear2Question(lesson, activity);
+        const plan = level2HandsOn(lesson.id, question);
+        if (!plan) continue;
+        const where = `${lesson.week}.${lesson.lesson}`;
+        if (!handsOnReached.has(plan.kind)) handsOnReached.set(plan.kind, new Set());
+        handsOnReached.get(plan.kind)!.add(where);
+        const record = question as unknown as { answer?: unknown; expected?: number; answers?: string[] };
+        const answer = Number(question.kind === "number_line" ? record.expected : record.answer);
+        const label = `${lesson.id} ${plan.kind} "${question.prompt}"`;
+        if (plan.kind === "money") assert.equal(plan.values.reduce((sum, value) => sum + value, 0), answer, `${label} counts to a different total.`);
+        if (plan.kind === "jumps") assert.equal(plan.start + plan.direction * (plan.tens * 10 + plan.ones), answer, `${label} jumps to a different number.`);
+        if (plan.kind === "join") assert.equal(plan.a + plan.b, answer, `${label} joins to a different total.`);
+        if (plan.kind === "takeAway") assert.equal(plan.total - plan.remove, answer, `${label} leaves a different number.`);
+        if (plan.kind === "missingPart") {
+          const count = blocksOf(plan.target)[plan.missing];
+          assert.equal(valueOf({ ...plan.shown, [plan.missing]: count }), plan.target, `${label} cannot be completed to its number.`);
+          assert.equal(plan.missing === "ones" ? count : count * (plan.missing === "tens" ? 10 : 100), answer, `${label} asks for a different missing value.`);
+        }
+        if (plan.kind === "build") assert.deepEqual(plan.standard, blocksOf(plan.target), `${label} builds a different number.`);
+        if (plan.kind === "trade") {
+          const traded = plan.standard.hundreds ? { ...plan.standard, hundreds: plan.standard.hundreds - 1, tens: plan.standard.tens + 10 } : { ...plan.standard, tens: plan.standard.tens - 1, ones: plan.standard.ones + 10 };
+          assert(isFlexiblePartition(traded, plan.target), `${label} has no trade that keeps the number.`);
+        }
+        if (plan.kind === "regroup") assert.equal(blocksOf(plan.number).tens + 10, answer, `${label} regroups to a different number of tens.`);
+        if (plan.kind === "roll") assert.equal(rollPlan(plan.value).to, answer, `${label} rolls to a different ten.`);
+        if (plan.kind === "rows") assert.equal(plan.rows * plan.perRow, answer, `${label} counts on to a different total.`);
+        if (plan.kind === "pairs") assert.equal(plan.value % 2 ? "odd" : "even", String(record.answer), `${label} pairs up to the other answer.`);
+        if (plan.kind === "factFamily") {
+          const [a, b, whole] = plan.family;
+          const sentences = plan.frames.length === 2 ? [`${a} + ${b} = ${whole}`, `${whole} - ${a} = ${b}`] : [`${a} + ${b} = ${whole}`, `${b} + ${a} = ${whole}`, `${whole} - ${a} = ${b}`, `${whole} - ${b} = ${a}`];
+          assert(factFamilyMatches(sentences, record.answers ?? []), `${label} has frames that cannot make its sentences.`);
+        }
+        handsOnChecks += 1;
+      }
+    }
+  }
+}
+for (const [kind, lessons] of Object.entries(approvedHandsOn)) {
+  assert.deepEqual([...(handsOnReached.get(kind) ?? [])].sort(), [...lessons].sort(), `Hands-on ${kind} reaches the wrong lessons.`);
+}
+const weekElevenMoney = buildYear2NumberNexusWeeklyQuiz(11).filter((item) => item.lessonTag === 1);
+assert(weekElevenMoney.every((item) => quizMoneyValues(item)?.reduce((sum, value) => sum + value, 0) === Number(item.correctValue)), "Week 11 Lesson 1 quiz money does not count on to its answer.");
+const weekThreeRounding = buildYear2NumberNexusWeeklyQuiz(3).filter((item) => item.lessonTag === 2);
+assert(weekThreeRounding.every((item) => { const value = quizRollValue(item); return value !== null && String(rollPlan(value).to) === item.options?.[item.correctIndex ?? -1]; }), "Week 3 Lesson 2 quiz replay rolls to a different ten.");
+
 const blueprint = NUMBER_NEXUS_ASSESSMENT_BLUEPRINTS.find((item) => item.level === 2);
 const pretest = getPretestForYearLabel("Year 2", "number");
 const posttest = getPosttestForYearLabel("Year 2", "number")?.questions ?? [];
@@ -208,5 +286,6 @@ assert(!sessionSource.includes("Math.min(12, Number(week) + 1)"), "The final Lev
 console.log("Level 2 Number Nexus full-year audit passed.");
 console.log(`Curriculum: 12/12 weeks, ${curriculumChecks}/36 lessons aligned.`);
 console.log(`Lesson experience: ${generatedQuestions}/${generatedQuestions} generated questions valid across every configured activity.`);
+console.log(`Hands-on: ${handsOnChecks} generated tasks still model their questions; every pattern reaches only its approved lessons.`);
 console.log(`Weekly quizzes: 12/12 routes, ${quizChecks}/180 questions aligned, exact 5-5-5, 80% pass threshold.`);
 console.log(`Assessments: ${pretest.length}/20 Pre-Test and ${posttest.length}/20 Post-Test questions valid, 85% Post-Test threshold.`);
