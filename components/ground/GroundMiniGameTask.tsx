@@ -10,7 +10,8 @@ import DragPiece from "@/components/drag/DragPiece";
 import GroundObjectToken from "@/components/ground/GroundObjectToken";
 import TenFrameBuilder, { type CounterPart } from "@/components/ground/hands-on/TenFrameBuilder";
 import PairUpBoard from "@/components/ground/hands-on/PairUpBoard";
-import { isPairUpTask } from "@/lib/ground-hands-on";
+import HopTrack from "@/components/ground/hands-on/HopTrack";
+import { hopTrackPlan, isHopTask, isPairUpTask } from "@/lib/ground-hands-on";
 import { speak } from "@/lib/speak";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
 
@@ -1190,14 +1191,39 @@ export function GroundSoundCountTaskCard({
 }
 
 
-export function GroundOrderTapTaskCard({
+/** Hop along the track: Numbot moves from the start number one counted hop at a time, then Done. */
+function GroundHopTaskCard({ task, onCorrect, onWrong }: { task: GroundOrderTapTask; onCorrect: () => void; onWrong: (given?: string) => void }) {
+  const plan = hopTrackPlan(task);
+  const [position, setPosition] = useState(plan.startIndex);
+  const landed = plan.stones[position]!;
+  return (
+    <GroundMiniShell badge={task.badgeLabel ?? "Number Path"} prompt={task.prompt} speakText={task.speakText}>
+      <div className="space-y-3 rounded-lg border border-cyan-200 bg-white p-4 shadow-sm">
+        <div className="rounded-2xl bg-gradient-to-b from-sky-100 to-teal-100 px-3 pt-2">
+          <HopTrack stones={plan.stones} startIndex={plan.startIndex} position={position} flagIndex={plan.flagIndex} forward={task.direction === "DESC" ? -1 : 1} onHop={setPosition} />
+        </div>
+        <div className="flex flex-wrap items-center justify-center gap-3 rounded-xl bg-[#f0fbf8] px-4 py-3">
+          <span className="font-[family-name:var(--font-display)] text-[26px] font-black text-[#0f2f2a]">{Math.abs(position - plan.startIndex)} {Math.abs(position - plan.startIndex) === 1 ? "hop" : "hops"}</span>
+          <button type="button" onClick={() => setPosition(plan.startIndex)} className="min-h-14 rounded-xl border-2 border-cyan-200 bg-white px-5 text-lg font-black text-slate-700">Start again</button>
+          <button type="button" disabled={position === plan.startIndex} onClick={() => (landed === plan.target ? onCorrect() : onWrong(String(landed)))} className="min-h-14 rounded-xl bg-teal-700 px-10 text-xl font-black text-white disabled:opacity-45">Done</button>
+        </div>
+      </div>
+    </GroundMiniShell>
+  );
+}
+
+export function GroundOrderTapTaskCard(props: { task: GroundOrderTapTask; onCorrect: () => void; onWrong: (given?: string) => void }) {
+  return isHopTask(props.task) ? <GroundHopTaskCard {...props} /> : <GroundOrderTapCard {...props} />;
+}
+
+function GroundOrderTapCard({
   task,
   onCorrect,
   onWrong,
 }: {
   task: GroundOrderTapTask;
   onCorrect: () => void;
-  onWrong: () => void;
+  onWrong: (given?: string) => void;
 }) {
   const [progressIndex, setProgressIndex] = useState(0);
   const [launched, setLaunched] = useState(false);
@@ -1215,9 +1241,11 @@ export function GroundOrderTapTaskCard({
   function tapTile(numeral: number) {
     if (numeral !== expectedNumeral) {
       setProgressIndex(0);
-      onWrong();
+      onWrong(String(numeral));
       return;
     }
+    // On the path, Numbot hops onto the stone and the number is said as he lands.
+    if (!isOrderMode) void speak(String(numeral));
 
     const nextIndex = progressIndex + 1;
     if (nextIndex >= orderedNumerals.length) {
@@ -1246,10 +1274,10 @@ export function GroundOrderTapTaskCard({
             <span className="rounded-full bg-white px-4 py-2 text-cyan-700 shadow-sm">{isOrderMode ? "Keep sorting" : "Keep moving"}</span>
           </div>
         </div>}
-        {!isCountdown && !isOrderMode ? <div className="relative mb-3 flex items-end justify-center gap-2 rounded-2xl bg-gradient-to-b from-sky-200 to-teal-300 px-3 pb-4 pt-16">
-          {[task.startNumber ?? null, ...orderedNumerals].map((numeral, index) => numeral === null ? null : <div key={`${numeral}-${index}`} className="relative grid h-14 w-20 place-items-center rounded-[50%] bg-gradient-to-b from-stone-200 to-stone-400 text-2xl font-black text-stone-800 shadow-md">
-            {index <= progressIndex ? numeral : "?"}
-            {index === progressIndex ? <span data-ground-hop key={progressIndex} className="absolute -top-14"><NumbotArtwork className="h-16 w-16" /></span> : null}
+        {!isOrderMode ? <div className="relative mb-3 flex items-end justify-center gap-1.5 overflow-x-auto rounded-2xl bg-gradient-to-b from-sky-200 to-teal-300 px-3 pb-4 pt-16">
+          {[null, ...orderedNumerals].map((numeral, index) => <div key={index} data-drop-target={index === progressIndex + 1 ? "path-next" : undefined} className={`relative grid h-12 w-16 shrink-0 place-items-center rounded-[50%] text-2xl font-black text-stone-800 shadow-md data-[drag-over]:ring-4 data-[drag-over]:ring-amber-300 ${index === progressIndex + 1 ? "border-[3px] border-dashed border-orange-500 bg-orange-50" : "bg-gradient-to-b from-stone-200 to-stone-400"}`}>
+            {numeral === null ? <Flag aria-label="Start" className="h-6 w-6" /> : index <= progressIndex ? numeral : "?"}
+            {index === progressIndex ? <span data-ground-hop key={progressIndex} className="absolute -top-14"><NumbotArtwork className="h-14 w-14" /></span> : null}
           </div>)}
         </div> : null}
         {isOrderMode ? <div className="mb-1 flex items-center justify-center gap-3 text-xl font-black text-teal-900"><span>{direction === "DESC" ? "Biggest" : "Smallest"}</span><span aria-hidden="true">→</span><span>{direction === "DESC" ? "Smallest" : "Biggest"}</span><OptionReadAloudButton text={direction === "DESC" ? "Biggest to smallest" : "Smallest to biggest"} /></div> : null}
@@ -1261,19 +1289,8 @@ export function GroundOrderTapTaskCard({
             const completedIndex = orderedNumerals.indexOf(tile.numeral);
             const isCompleted = completedIndex >= 0 && completedIndex < progressIndex;
             if (isOrderMode && !isCompleted) return <DragPiece key={tile.id} label={`Number ${tile.numeral}`} onPlace={(target) => { if (target === null || target === `podium-${progressIndex}`) tapTile(tile.numeral); else if (target) onWrong(); }} className="flex min-h-[88px] items-center justify-center rounded-2xl border-2 border-b-[6px] border-teal-400 bg-white text-4xl font-black text-teal-900">{tile.numeral}</DragPiece>;
-            if (isOrderMode) return null;
-            return (
-              <button
-                key={tile.id}
-                type="button"
-                onClick={() => tapTile(tile.numeral)}
-                className={`relative flex min-h-[88px] items-center justify-center rounded-2xl border-2 border-b-[6px] text-4xl font-black transition ${
-                  isCompleted ? "border-teal-400 bg-teal-100 text-teal-900" : "border-teal-300 bg-white text-teal-900"
-                }`}
-              >
-                {tile.numeral}
-              </button>
-            );
+            if (isOrderMode || isCompleted) return null;
+            return <DragPiece key={tile.id} label={`Number ${tile.numeral}`} accepts={(target) => target === "path-next"} onPlace={() => tapTile(tile.numeral)} className="flex min-h-[88px] items-center justify-center rounded-2xl border-2 border-b-[6px] border-teal-300 bg-white text-4xl font-black text-teal-900">{tile.numeral}</DragPiece>;
           })}
         </div>
       </div>
