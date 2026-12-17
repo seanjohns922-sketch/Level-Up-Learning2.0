@@ -1,5 +1,5 @@
 import { withArticle } from '@/lib/level7-text';
-import { tidyDisplayText } from "@/lib/display-text";
+import { groupDigits, tidyDisplayText } from "@/lib/display-text";
 import type { MultipleChoiceQuestion } from '@/data/activities/year2/lessonEngine';
 import type { Lesson } from '@/data/programs/year1';
 import type { LessonActivity } from '@/data/programs/types';
@@ -39,7 +39,7 @@ export function number7Question(week:number,lesson:number,seed:number,role='fast
  case 5:{const base=pick([2,3,5]),ex=rnd(2,5);num(`Evaluate ${pow(base,ex)}.`,base**ex,`${pow(base,ex)} means ${ex} factors of ${base}: ${Array(ex).fill(base).join(' × ')} = ${base**ex}.`,[base*ex,base**(ex-1),base**ex+base]);break;}
  case 6:{const x=a*b,y=a*(c===b?c+1:c), h=gcd(x,y), l=x*y/h;const isLcm=seed%2===0;num(`Find the ${isLcm?'lowest common multiple':'highest common factor'} of ${x} and ${y}.`,isLcm?l:h,`${x} and ${y} have HCF ${h}; their LCM is ${x} × ${y} ÷ ${h} = ${l}.`,[isLcm?h:l,x+y,Math.max(x,y)+1]);break;}
  case 7:{const e=rnd(2,7);num(`What is ${pow(10,e)}?`,10**e,`${pow(10,e)} is 1 followed by ${e} zeros.`,[10*e,10**(e-1),10**(e+1)]);break;}
- case 8:{const v=a*10000+b*100+c;choose(`Which expanded form equals ${v.toLocaleString('en-AU')}?`,`${a} × 10⁴ + ${b} × 10² + ${c}`,[`${a} × 10³ + ${b} × 10² + ${c}`,`${a} × 10⁴ + ${b} × 10³ + ${c}`,`${a} × 10⁴ + ${b} × 10² + ${c} × 10`],`The ${a} is in the ten-thousands place and ${b} is in the hundreds place. ${a*10000} + ${b*100} + ${c} = ${v}.`);break;}
+ case 8:{const v=a*10000+b*100+c;choose(`Which expanded form equals ${v}?`,`${a} × 10⁴ + ${b} × 10² + ${c}`,[`${a} × 10³ + ${b} × 10² + ${c}`,`${a} × 10⁴ + ${b} × 10³ + ${c}`,`${a} × 10⁴ + ${b} × 10² + ${c} × 10`],`The ${a} is in the ten-thousands place and ${b} is in the hundreds place. ${a*10000} + ${b*100} + ${c} = ${v}.`);break;}
  case 9:num(`Rebuild this number: ${a} × 10⁵ + ${b} × 10³ + ${c} × 10.`,a*100000+b*1000+c*10,`Evaluate the parts: ${a*100000} + ${b*1000} + ${c*10} = ${a*100000+b*1000+c*10}.`,[a*10000+b*100+c,a*100000+b*100+c*10,a*100000+b*1000+c]);break;
  case 10:{const d=pick([8,10,12,15,18,20]),u=rnd(1,d-1),k=rnd(2,6);choose(`Write ${u*k}/${d*k} in simplest form.`,fraction(u,d),[fraction(u+1,d),fraction(u,d+1),fraction(u+2,d)],`Divide numerator and denominator by their highest common factor, ${gcd(u*k,d*k)}. The simplest form is ${fraction(u,d)}.`);break;}
  case 11:{const d=pick([4,5,8,10,20,25]),u=rnd(1,d-1);num(`Write ${u}/${d} as a decimal.`,u/d,`${u} ÷ ${d} = ${decimal(u/d)}.`,[u/d*10,u/d/10,(u+1)/d]);break;}
@@ -77,7 +77,7 @@ export function number7Question(week:number,lesson:number,seed:number,role='fast
  const options=[answer];for(const w of wrong)if(!options.some(x=>equivalent(x,w))&&(tidy(w)||!tidy(answer)))options.push(w);
  let offset=1;while(options.length<4){const frac=answer.match(/^(\d+)\/(\d+)$/),candidate=frac?`${Number(frac[1])+offset}/${frac[2]}`:Number.isFinite(value(answer))?decimal(value(answer)+offset):`None of these ${offset===1?'':`(${offset})`}`;if(!options.some(x=>equivalent(x,candidate)))options.push(candidate);offset++;}
  for(let i=options.length-1;i>0;i--){const j=rnd(0,i);[options[i],options[j]]=[options[j],options[i]];}
- return {readabilityRevision:NUMBER7_READABILITY_REVISION,kind:'multiple_choice',prompt:tidyDisplayText(prompt),answer,options:options.slice(0,4),explanation:tidyDisplayText(explanation),helper:'Choose one answer. Use the skill guide if you need help.',skill:guide.code,seed,lessonId:`y7-w${week}-l${lesson}`,version:2,tier:'fast_thinking',visual,paintContext,diagramSpeech,expectedValue};
+ return {readabilityRevision:NUMBER7_READABILITY_REVISION,kind:'multiple_choice',prompt:tidyDisplayText(prompt),answer:groupDigits(answer),options:options.slice(0,4).map(groupDigits),explanation:tidyDisplayText(explanation),helper:'Choose one answer. Use the skill guide if you need help.',skill:guide.code,seed,lessonId:`y7-w${week}-l${lesson}`,version:2,tier:'fast_thinking',visual,paintContext,diagramSpeech,expectedValue};
 }
 export function generateNumber7Question(_level:unknown,lesson:Lesson,activity:LessonActivity):Number7Question {
  if(!/^y7-w(?:[1-9]|1[0-2])-l[1-3]$/.test(lesson.id))throw new Error('Unsupported Level 7 lesson');

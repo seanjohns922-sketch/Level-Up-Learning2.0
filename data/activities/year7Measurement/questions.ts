@@ -1,5 +1,5 @@
 import { withArticle } from '@/lib/level7-text';
-import { tidyDisplayText } from "@/lib/display-text";
+import { groupDigits, tidyDisplayText } from "@/lib/display-text";
 import {polygonAngleVisual} from './polygonVisual';
 import { measurement7PromptVisual } from './pictures';
 import type { Lesson } from '@/data/programs/year1';
@@ -219,7 +219,7 @@ export function measurement7Question(week:number,lesson:number,seed:number,role:
  if(!prompt||options.length!==4||new Set(options).size!==4)throw Error(`Invalid question ${key}/${role}`);
  for(let i=options.length-1;i>0;i--){const j=int(0,i);[options[i],options[j]]=[options[j],options[i]];}
  const steps=role==='reasoning'?[guide.idea,reasonAnswer,'Check that the stated relationship applies to the given measurements.']:[guide.idea,`${formula} = ${fmt(answer)}${unit==='°'?'°':unit?' '+unit:''}.`,explanation];
- return {readabilityRevision:MEASUREMENT7_READABILITY_REVISION,kind:'multiple_choice',prompt:tidyDisplayText(prompt),options,answer:result,explanation:tidyDisplayText(role==='reasoning'?explanation:`${formula} = ${fmt(answer)}${unit==='°'?'°':unit?' '+unit:''}. ${explanation}`),measurementVisual:withScene(visual??measurement7PromptVisual(prompt),prompt),lessonId:`y7-measurement-w${week}-l${lesson}`,version:1,tier:role,steps,answerUnit:role==='reasoning'||!unit?undefined:unit};
+ return {readabilityRevision:MEASUREMENT7_READABILITY_REVISION,kind:'multiple_choice',prompt:tidyDisplayText(prompt),options:options.map(groupDigits),answer:groupDigits(result),explanation:tidyDisplayText(role==='reasoning'?explanation:`${formula} = ${fmt(answer)}${unit==='°'?'°':unit?' '+unit:''}. ${explanation}`),measurementVisual:withScene(visual??measurement7PromptVisual(prompt),prompt),lessonId:`y7-measurement-w${week}-l${lesson}`,version:1,tier:role,steps:steps.map(groupDigits),answerUnit:role==='reasoning'||!unit?undefined:unit};
 }
 export function generateMeasurement7Question(_level:unknown,lesson:Lesson,activity:LessonActivity) {
  if(!/^y7-measurement-w(?:[1-9]|1[0-2])-l[1-3]$/.test(lesson.id))throw Error('Unsupported Measurement Level 7 lesson');

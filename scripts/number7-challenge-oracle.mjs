@@ -1,15 +1,17 @@
 // Independent answer checks read quantities from the student-facing wording.
 // This module never reads generator operands, expectedValue or its explanation.
 import assert from 'node:assert/strict';
-export const numbers = s => (s.replace(/(?<=\d),(?=\d)/g,'').replaceAll('−','-').match(/-?\d+(?:\.\d+)?/g)||[]).map(Number);
+// The wording spaces large numbers (40 706); read them plain.
+export const plain = s => s.replace(/(\d) (?=\d{3}(?![\d/]))/g,'$1');
+export const numbers = s => (plain(s).replace(/(?<=\d),(?=\d)/g,'').replaceAll('−','-').match(/-?\d+(?:\.\d+)?/g)||[]).map(Number);
 export function calculate(s) {
-  s=s.replaceAll('−','-').replaceAll('×','*').replaceAll('÷','/').replace(/(\d+)([⁰¹²³⁴⁵⁶⁷⁸⁹]+)/g,(_,a,b)=>`(${a}**${[...b].map(c=>'⁰¹²³⁴⁵⁶⁷⁸⁹'.indexOf(c)).join('')})`);
+  s=plain(s).replaceAll('−','-').replaceAll('×','*').replaceAll('÷','/').replace(/(\d+)([⁰¹²³⁴⁵⁶⁷⁸⁹]+)/g,(_,a,b)=>`(${a}**${[...b].map(c=>'⁰¹²³⁴⁵⁶⁷⁸⁹'.indexOf(c)).join('')})`);
   assert.match(s,/^[\d\s.()+*/-]+$/);
   return Function(`return (${s})`)();
 }
 const eq=(x,y)=>Math.abs(x-y)<1e-7;
 export function validChallenge(key,q,option) {
-  const p=q.prompt,v=numbers(p),o=numbers(option);let answer;
+  const p=plain(q.prompt),v=numbers(p),o=numbers(option);option=plain(option);let answer;
   if(q.tier==='apply_create') {
     // Second application forms, recognised by their wording.
     const gcdv=(x,y)=>y?gcdv(y,x%y):x;

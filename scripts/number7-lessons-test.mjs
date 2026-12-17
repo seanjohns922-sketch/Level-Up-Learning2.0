@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import ts from 'typescript';
-import { validChallenge } from './number7-challenge-oracle.mjs';
+import { plain, validChallenge } from './number7-challenge-oracle.mjs';
 const cache=new Map();
 function load(path,mocks={}){if(cache.has(path))return cache.get(path);const m={exports:{}};const js=ts.transpileModule(fs.readFileSync(path,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.ReactJSX}}).outputText;new Function('require','module','exports',js)(name=>{if(mocks[name])return mocks[name];if(name==='./cave7-config'||name==='@/lib/cave7-config')return load('lib/cave7-config.ts');if(name==='./curriculum')return load('data/activities/year7Number/curriculum.ts');if(name==='./challenges')return load('data/activities/year7Number/challenges.ts');if(name==='@/lib/level7-quiz')return load('lib/level7-quiz.ts');if(name==='@/lib/display-text')return load('lib/display-text.ts');if(name==='@/lib/level7-text')return load('lib/level7-text.ts');throw Error(name);},m,m.exports);cache.set(path,m.exports);return m.exports;}
 const {NUMBER7_PROGRAM,NUMBER7_WEEKS,number7ContentKey,number7ContentWeek}=load('data/activities/year7Number/curriculum.ts');
@@ -10,7 +10,7 @@ const {number7Question,number7Quiz}=load('data/activities/year7Number/questions.
 function calc(s){s=s.replace(/(\d+) (\d+)\/(\d+)/g,'($1+$2/$3)').replace(/(\d+)\/(\d+)/g,'($1/$2)').replaceAll('−','-').replaceAll('×','*').replaceAll('÷','/').replace(/(\d+)([⁰¹²³⁴⁵⁶⁷⁸⁹]+)/g,(_,a,b)=>`(${a}**${[...b].map(c=>'⁰¹²³⁴⁵⁶⁷⁸⁹'.indexOf(c)).join('')})`).replaceAll(',','');assert.match(s,/^[\d\s.()+*/-]+$/);return Function(`return (${s})`)();}
 const approx=(a,b)=>Math.abs(a-b)<1e-7;
 const nums=s=>(s.replaceAll('−','-').match(/-?\d+(?:\.\d+)?/g)||[]).map(Number);
-function valid(key,q,option){const p=q.prompt,ns=nums(p);let e;
+function valid(key,q,option){const p=plain(q.prompt),ns=nums(p);option=plain(option);let e;
  switch(key){
  case 1:e=ns[0]**2;break;
  case 2:e=Math.sqrt(ns[0]);break;
@@ -106,5 +106,5 @@ assert.ok(lessonPage.includes('isQuestionCompatible={number7QuestionCompatible}'
 assert.ok(engine.includes('!/^y[78]-/.test(lesson.id)'),'Level 7 must retain random rotation rather than inherit ordered Year 5/6 activities');
 assert.equal(rules.number7ActivityHref(12,'posttest'),'/posttest?year=Year%207&realm_id=number&teacher_preview=1');
 assert.equal(rules.number7DemoActivityAllowed(true,12,'quiz'),false);
-const program=fs.readFileSync('app/program/page.tsx','utf8');assert.ok(program.includes('const unrestrictedMode = DEMO_MODE || previewMode;'));assert.ok(program.includes('unrestrictedMode ? true : isLevel8 ? true : isNumber7 && !liveLevel7 ? number7WeekUnlocked'));
+const program=fs.readFileSync('app/program/page.tsx','utf8');assert.ok(program.includes('const unrestrictedMode = DEMO_MODE || previewMode;'));assert.ok(program.includes('unrestrictedMode ? true : isLevel8 && !liveLevel8 ? true : isNumber7 && !isLevel8 && !liveLevel7 ? number7WeekUnlocked'));
 console.log('PASS all 47 demo lesson/quiz activities unlocked without student progress; all 23 protected shared routes, unauthorised sessions, wrong realms, invalid weeks, query tampering, restart and resume isolation.');

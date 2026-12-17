@@ -1,4 +1,4 @@
-import { tidyDisplayText } from "@/lib/display-text";
+import { groupDigits, tidyDisplayText } from "@/lib/display-text";
 import type { MultipleChoiceQuestion } from '@/data/activities/year2/lessonEngine';
 import { number7Guide, number7ContentKey, NUMBER7_READABILITY_REVISION } from './curriculum';
 import { withArticle } from '@/lib/level7-text';
@@ -104,7 +104,7 @@ export function number7Challenge(week: number, lesson: number, seed: number, rol
     }
     case 8: {
       const value = a*100000+b*1000+c*10, written = a*10000+b*100+c;
-      numeric(`To write ${value.toLocaleString('en-AU')} using powers of ten, a student wrote ${a} × 10⁴ + ${b} × 10² + ${c}. What number does the student's expanded form actually equal?`,written,[value,value/10+c,a*100000+b*1000+c],
+      numeric(`To write ${value} using powers of ten, a student wrote ${a} × 10⁴ + ${b} × 10² + ${c}. What number does the student's expanded form actually equal?`,written,[value,value/10+c,a*100000+b*1000+c],
         `The student shifted every digit one place: ${a} × 10 000 + ${b} × 100 + ${c} = ${written}. The correct form is ${a} × 10⁵ + ${b} × 10³ + ${c} × 10.`); break;
     }
     case 9: {
@@ -359,7 +359,7 @@ export function number7Challenge(week: number, lesson: number, seed: number, rol
   if (!task) throw Error(`Missing Level 7 challenge ${key}/${role}`);
   for (let i=task.options.length-1;i>0;i--) { const j=int(0,i); [task.options[i],task.options[j]]=[task.options[j],task.options[i]]; }
   return {
-    ...task, prompt: tidyDisplayText(task.prompt), explanation: tidyDisplayText(task.explanation), visual, paintContext, diagramSpeech, readabilityRevision: NUMBER7_READABILITY_REVISION, kind: 'multiple_choice' as const, skill: guide.code, seed,
+    ...task, prompt: tidyDisplayText(task.prompt), explanation: tidyDisplayText(task.explanation), answer: groupDigits(task.answer), options: task.options.map(groupDigits), visual, paintContext, diagramSpeech, readabilityRevision: NUMBER7_READABILITY_REVISION, kind: 'multiple_choice' as const, skill: guide.code, seed,
     lessonId: `y7-w${week}-l${lesson}`, version: 2 as const, tier: role,
     helper: 'Choose one answer.',
   } satisfies MultipleChoiceQuestion & {skill:string;seed:number;lessonId:string;version:2;tier:string;diagramSpeech?:string};

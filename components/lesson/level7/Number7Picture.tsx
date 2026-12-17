@@ -1,5 +1,6 @@
 "use client";
 import ReadAloudBtn from "@/components/ReadAloudBtn";
+import { groupDigits } from "@/lib/display-text";
 import { number7PictureSpeech, type Number7Material, type Number7Picture as Picture } from "@/data/activities/year7Number/pictures";
 
 // Level 7 Number pictures (approved mockup, 24 Nov 2026): teal for what is given, one orange accent for the unknown.
@@ -176,7 +177,7 @@ function PowerStrip({ p }: { p: Extract<Picture, { kind: "powerstrip" }> }) {
     {ks.map((k, i) => <g key={k}>
       <rect x={14 + i * col} y={20} width={col - 14} height={46} rx={10} fill="#ccfbf1" stroke="#14b8a6" />
       <text x={14 + i * col + (col - 14) / 2} y={50} textAnchor="middle" fontSize={18} fill={INK} {...FONT}>10<tspan dy={-8} fontSize={12}>{k}</tspan></text>
-      {k <= p.showUpTo && <text x={14 + i * col + (col - 14) / 2} y={90} textAnchor="middle" fontSize={15} fill={TEAL} {...FONT}>{(10 ** k).toLocaleString("en-AU")}</text>}
+      {k <= p.showUpTo && <text x={14 + i * col + (col - 14) / 2} y={90} textAnchor="middle" fontSize={15} fill={TEAL} {...FONT}>{groupDigits(String(10 ** k))}</text>}
       {i < ks.length - 1 && <text x={14 + i * col + col - 7} y={16} textAnchor="middle" fontSize={12} fill={TEAL} {...FONT}>×10</text>}
     </g>)}
     <text x={Math.max(380, width) / 2} y={122} textAnchor="middle" fontSize={13} fill={INK} {...FONT}>Each step multiplies by 10</text>

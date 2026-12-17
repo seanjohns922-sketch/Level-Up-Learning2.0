@@ -4,6 +4,7 @@
  * question without showing its answer. Rendered by components/lesson/level7/Number7Picture.tsx.
  */
 import { withArticle } from '@/lib/level7-text';
+import { groupDigits, ungroupDigits } from '@/lib/display-text';
 
 export type Number7Material = "timber" | "grass" | "tiles" | "plain";
 /** One rectangle in metres (or units). Labels: "?" is drawn as the orange unknown. */
@@ -120,13 +121,15 @@ const RULES: Rule[] = [
   [/square floor has area (\d+) m²\. One side length is extended by (\d+) m/, (m) => ({ kind: "plots", title: "Floor extension", joined: true, plots: [{ w: side(n(m[1])), h: side(n(m[1])), material: "timber", centre: `${m[1]} m²` }, { w: n(m[2]), h: side(n(m[1])), material: "timber", strip: true, bottom: `${m[2]} m` }], ask: "area of the whole rectangle" })],
   [/Two square rooms have areas (\d+) m² and (\d+) m²/, (m) => ({ kind: "plots", title: "Two square rooms", plots: [{ w: side(n(m[1])), h: side(n(m[1])), material: "timber", centre: `${m[1]} m²`, bottom: "side" }, { w: side(n(m[2])), h: side(n(m[2])), material: "timber", centre: `${m[2]} m²`, bottom: "side" }], ask: "how much longer the larger side is" })],
   // Week 1 Lesson 3
-  [/whole number is immediately (?:below|above) √(\d+)/, (m) => { const t = n(m[1]), r = Math.floor(side(t)); return { kind: "squarestrip", title: "Square numbers near " + t, from: Math.max(1, r - 2), to: r + 2, target: t }; }],
+  // A square of that area with its side unknown; a table of nearby squares would show the answer.
+  [/whole number is immediately (?:below|above) √(\d+)/, (m) => ({ kind: "plots", title: "A square", plots: [{ w: side(n(m[1])), h: side(n(m[1])), material: "plain", centre: `area ${m[1]}`, bottom: "?" }] })],
   [/square has area (\d+) m²\. Which statement correctly locates its side length/, (m) => ({ kind: "plots", title: "A square plot", plots: [{ w: side(n(m[1])), h: side(n(m[1])), material: "grass", centre: `${m[1]} m²`, bottom: "?" }] })],
   [/square garden has area (\d+) m²\. What is its perimeter/, (m) => ({ kind: "plots", title: "Square garden", plots: [{ w: side(n(m[1])), h: side(n(m[1])), material: "grass", centre: `${m[1]} m²` }], ask: "perimeter" })],
   [/square field has a perimeter of (\d+) m\. What is its area/, (m) => ({ kind: "plots", title: "Square field", plots: [{ w: n(m[1]) / 4, h: n(m[1]) / 4, material: "grass", centre: "area ?" }], note: `Perimeter ${m[1]} m` })],
 
   // Week 2 Lesson 1
-  [/prime factorisation of (\d+)\?/, (m) => { const r = n(m[1]), a = smallestFactor(r); return a === r ? undefined : { kind: "tree", title: `Start a factor tree for ${r}`, root: r, left: a, right: r / a }; }],
+  // No tree when the first split is already all primes (14 = 2 × 7): it would show the whole answer.
+  [/prime factorisation of (\d+)\?/, (m) => { const r = n(m[1]), a = smallestFactor(r), rest = r / a; return a === r || smallestFactor(rest) === rest ? undefined : { kind: "tree", title: `Start a factor tree for ${r}`, root: r, left: a, right: rest }; }],
   [/factor tree for (\d+) ends with (\d+) factors of (\d+) and (\d+) factors of (\d+)/, (m) => ({ kind: "primes", title: `End of the factor tree for ${m[1]}`, primes: [...Array(n(m[2])).fill(n(m[3])), ...Array(n(m[4])).fill(n(m[5]))] })],
   [/rectangle has an area of (\d+) cm²\. Both side lengths are prime/, (m) => ({ kind: "plots", title: "Rectangle with prime sides", plots: [{ w: Math.max(...[smallestFactor(n(m[1])), n(m[1]) / smallestFactor(n(m[1]))]), h: Math.min(smallestFactor(n(m[1])), n(m[1]) / smallestFactor(n(m[1]))), material: "plain", centre: `${m[1]} cm²`, bottom: "prime ?", left: "prime ?" }], ask: "perimeter" })],
   [/Tiles come in boxes of (\d+)\. A designer wants one solid square made from full boxes/, (m) => ({ kind: "plots", title: "One box of tiles", plots: [{ w: 3, h: 2, material: "tiles", centre: `${m[1]} tiles` }], ask: "fewest full boxes that make a square" })],
@@ -147,12 +150,13 @@ const RULES: Rule[] = [
   [/warehouse holds (\d) × 10([⁰¹²³⁴⁵⁶⁷⁸⁹]+) items and sends out (\d) × 10([⁰¹²³⁴⁵⁶⁷⁸⁹]+) items/, (m) => { const a = n(m[1]) * 10 ** sup(m[2]), b = n(m[3]) * 10 ** sup(m[4]), places = String(a).length; return { kind: "placevalue", title: "Warehouse stock", places, rows: [{ label: "Holds", digits: digits(a, places) }, { label: "Sends out", digits: digits(b, places) }, { label: "Remain", digits: Array(places).fill(null) }] }; }],
   [/stadium holds (\d) × 10([⁰¹²³⁴⁵⁶⁷⁸⁹]+) people\. How many stadiums of that size would hold (\d) × 10([⁰¹²³⁴⁵⁶⁷⁸⁹]+)/, (m) => { const a = n(m[1]) * 10 ** sup(m[2]), b = n(m[3]) * 10 ** sup(m[4]), places = String(b).length; return { kind: "placevalue", title: "Stadium sizes", places, rows: [{ label: "One stadium", digits: digits(a, places) }, { label: "Crowd", digits: digits(b, places) }] }; }],
   // Week 3 Lesson 2
-  [/Which expanded form equals ([\d,]+)\?/, (m) => { const v = n(m[1]); return { kind: "placevalue", title: "The number in a place-value chart", places: String(v).length, rows: [{ label: m[1], digits: digits(v, String(v).length) }] }; }],
-  [/To write ([\d,]+) using powers of ten, a student wrote/, (m) => { const v = n(m[1]); return { kind: "placevalue", title: `${m[1]} in a place-value chart`, places: String(v).length, rows: [{ label: m[1], digits: digits(v, String(v).length) }] }; }],
+  // The chart is left empty: its filled digits would read straight off as the expanded form.
+  [/Which expanded form equals (\d+)\?/, (m) => ({ kind: "placevalue", title: "Place-value chart", places: m[1].length, rows: [{ label: groupDigits(m[1]), digits: Array(m[1].length).fill(null) }] })],
+  [/To write (\d+) using powers of ten, a student wrote/, (m) => ({ kind: "placevalue", title: `${groupDigits(m[1])} in a place-value chart`, places: m[1].length, rows: [{ label: groupDigits(m[1]), digits: digits(n(m[1]), m[1].length) }] })],
   [/A number has (\d+) ten-thousands, (\d+) hundreds and (\d+) ones/, () => ({ kind: "placevalue", title: "Place-value chart", places: 5, rows: [{ label: "Number", digits: Array(5).fill(null) }] })],
   // Week 3 Lesson 3
   [/^Rebuild this number: (\d) × 10([⁰¹²³⁴⁵⁶⁷⁸⁹]+)/, (m) => { const places = sup(m[2]) + 1; return { kind: "placevalue", title: "Place-value chart", places, rows: [{ label: "Number", digits: Array(places).fill(null) }] }; }],
-  [/^In (\d+), the digit \d is moved from/, (m) => ({ kind: "placevalue", title: "The number in a place-value chart", places: m[1].length, rows: [{ label: m[1], digits: digits(n(m[1]), m[1].length) }] })],
+  [/^In (\d+), the digit \d is moved from/, (m) => ({ kind: "placevalue", title: "The number in a place-value chart", places: m[1].length, rows: [{ label: groupDigits(m[1]), digits: digits(n(m[1]), m[1].length) }] })],
 
   // Week 4 Lesson 1
   [/tank holds (\d+) L\. (\d+)\/(\d+) of its capacity is used/, (m) => ({ kind: "tank", title: "Water tank", capacity: `${m[1]} L`, parts: n(m[3]), used: n(m[2]) })],
@@ -218,7 +222,7 @@ const RULES: Rule[] = [
   // Week 10 Lesson 3
   [/^Concentrate:water = (\d+):(\d+)\. (?:A mixture totals|Which model finds the water in a) (\d+) mL/, (m) => ({ kind: "fractionbar", title: "Concentrate : water", parts: n(m[1]) + n(m[2]), shaded: n(m[1]), caption: `${m[1]} part concentrate : ${m[2]} parts water. ${m[3]} mL in total.` })],
   [/drink contains (\d+) mL concentrate and (\d+) mL water\. Add (\d+) mL concentrate/, (m) => ({ kind: "jugs", title: "The drink", jugs: [{ amount: n(m[1]) + n(m[3]), label: `Concentrate: ${m[1]} + ${m[3]} mL` }, { amount: n(m[2]), label: `Water: ${m[2]} mL` }], ask: "extra water" })],
-  [/map has a scale of 1:(\d+)\. Two towns are (\d+) cm apart on the map/, (m) => ({ kind: "map", title: "Map", scale: `1 : ${n(m[1]).toLocaleString("en-AU")}`, mapCm: n(m[2]) })],
+  [/map has a scale of 1:(\d+)\. Two towns are (\d+) cm apart on the map/, (m) => ({ kind: "map", title: "Map", scale: `1 : ${groupDigits(m[1])}`, mapCm: n(m[2]) })],
   // Week 11 Lesson 1 and Week 12 Lesson 3
   [/A \$(\d+) bag is (\d+)% off(?:\. Delivery (?:adds|of)|, then)\s*\$(\d+)/, (m) => ({ kind: "receipt", title: "Bag order", lines: [["Bag", `$${m[1]}`], ["Discount", `${m[2]}% off`], ["Delivery", `$${m[3]}`]], ask: "final cost" })],
   [/Store A sells a \$(\d+) bag at (\d+)% off plus \$(\d+) delivery\. Store B charges \$(\d+)/, (m) => ({ kind: "receipt", title: "Two stores", lines: [["Store A bag", `$${m[1]}`], ["Store A discount", `${m[2]}% off`], ["Store A delivery", `$${m[3]}`], ["Store B total", `$${m[4]}`]], ask: "how much cheaper A is" })],
@@ -245,7 +249,9 @@ const RULES: Rule[] = [
 ];
 
 export function number7Picture(prompt: string): Number7Picture | undefined {
-  for (const [re, make] of RULES) { const m = prompt.match(re); if (m) return make(m); }
+  // Prompts show large numbers spaced ("40 706"); the rules read them plain.
+  const plain = ungroupDigits(prompt);
+  for (const [re, make] of RULES) { const m = plain.match(re); if (m) return make(m); }
   return undefined;
 }
 

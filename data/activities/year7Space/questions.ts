@@ -1,5 +1,5 @@
 import { withArticle } from '@/lib/level7-text';
-import { tidyDisplayText } from "@/lib/display-text";
+import { groupDigits, tidyDisplayText } from "@/lib/display-text";
 import type {Lesson} from '@/data/programs/year1';
 import type {LessonActivity} from '@/data/programs/types';
 import type {MultipleChoiceQuestion} from '@/data/activities/year2/lessonEngine';
@@ -378,7 +378,7 @@ export function space7Question(week:number,lesson:number,seed:number,role:Space7
  }
  const options=[...new Set([answer,...wrong])].slice(0,4);if(!prompt||options.length!==4)throw Error(`Invalid options ${key}/${role}: ${prompt}`);
  for(let i=3;i>0;i--){const j=int(0,i);[options[i],options[j]]=[options[j],options[i]];}
- return {readabilityRevision:SPACE7_READABILITY_REVISION,kind:'multiple_choice',prompt:tidyDisplayText(prompt),answer,options,explanation:tidyDisplayText(explanation),spaceVisual:visual,lessonId:`y7-space-w${week}-l${lesson}`,version:2,skillKey:key,tier:role,answerLabels,build,place:placeSpec,sorter:sorterSpec,steps:[guide.idea,explanation,`Answer: ${answer}. Check against the stated properties and direction.`]};
+ return {readabilityRevision:SPACE7_READABILITY_REVISION,kind:'multiple_choice',prompt:tidyDisplayText(prompt),answer:groupDigits(answer),options:options.map(groupDigits),explanation:tidyDisplayText(explanation),spaceVisual:visual,lessonId:`y7-space-w${week}-l${lesson}`,version:2,skillKey:key,tier:role,answerLabels,build,place:placeSpec,sorter:sorterSpec,steps:[guide.idea,explanation,`Answer: ${answer}. Check against the stated properties and direction.`].map(groupDigits)};
 }
 export function generateSpace7Question(_level:unknown,lesson:Lesson,activity:LessonActivity){return space7Question(lesson.week,lesson.lesson,Math.floor(Math.random()*0x7fffffff),activity.config.rotationRole as Space7Role);}
 export function space7Quiz(week:number,attempt=0){

@@ -5,7 +5,7 @@ const generators={number:number7Question,measurement:load('data/activities/year7
 let count=0;
 for(const [realm,generate] of Object.entries(generators))for(let week=1;week<=({space:10,statistics:10,chance:8}[realm]??12);week++)for(let lesson=1;lesson<=3;lesson++)for(let seed=1;seed<=20;seed++)for(const role of ['fast_thinking','reasoning','apply_create']){
  const q=generate(week,lesson,seed*7919,role),context=`${realm} ${week}/${lesson} ${role}`;
- assert.equal(q.readabilityRevision,realm==='number'?8:realm==='measurement'?8:realm==='pattern'?7:realm==='space'?13:realm==='statistics'?6:realm==='chance'?7:1,context);
+ assert.equal(q.readabilityRevision,realm==='number'?9:realm==='measurement'?9:realm==='pattern'?8:realm==='space'?13:realm==='statistics'?6:realm==='chance'?7:1,context);
  if(realm==='number'&&week===6&&(lesson===1||lesson===2)){assert.equal(q.visual.type,'fraction_number_line');assert.ok(q.diagramSpeech);if(role==='reasoning')assert.ok(q.answer.includes('/'));assert.ok(q.prompt.split(/\s+/).length<=16);assert.ok(q.options.every(o=>o.split(/\s+/).length===1));}
  assert.ok(q.prompt.split(/\s+/).length<=50,`${context}: long prompt: ${q.prompt}`);
  for(const option of q.options)assert.ok(option.split(/\s+/).length<=25,`${context}: long choice: ${option}`);

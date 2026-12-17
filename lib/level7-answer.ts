@@ -1,3 +1,4 @@
+import {ungroupDigits} from './display-text';
 /** Input and marking contract shared by Level 7 practice and weekly quizzes. */
 export type Level7Answer = {kind:'number'|'fraction'|'ratio'|'coordinates'|'list'|'expression'|'text'|'points'|'set'|'build'|'place'|'sorter';expected:string;prompt:string;unit?:string;format?:'decimal'|'fraction'|'simplest'|'integer'|'expanded'|'factorised';labels?:string[];build?:Level7Build;place?:Level7Plane;sorter?:Level7Sorter};
 type P={x:number;y:number};
@@ -25,7 +26,8 @@ export function buildMeets(b:Level7Build,h:number[]){
 }
 // answerUnit lets a generator state the answer's unit instead of relying on prompt wording.
 type Question={answerSpec?:Level7Answer;prompt:string;answer:string;lessonId?:string;options?:string[];answerUnit?:string;answerLabels?:string[];build?:Level7Build;place?:Level7Plane;sorter?:Level7Sorter};
-const clean=(s:string)=>s.trim().replaceAll('−','-').replaceAll('–','-').replaceAll('×','*').replaceAll('÷','/');
+// Spaced thousands (40 706) read as one number, like 40,706 and 40706.
+const clean=(s:string)=>ungroupDigits(s.trim()).replaceAll('−','-').replaceAll('–','-').replaceAll('×','*').replaceAll('÷','/');
 export function scalarAnswer(s:string):number|null{
  s=clean(s);if(s.includes(',')&&!/^[+-]?\d{1,3}(?:,\d{3})+(?:\.\d+)?$/.test(s))return null;s=s.replace(/,/g,'');
  const mixed=s.match(/^(-?)(\d+)\s+(\d+)\/(\d+)$/);if(mixed){const d=Number(mixed[4]);return d?((Number(mixed[2])+Number(mixed[3])/d)*(mixed[1]?-1:1)):null;}
