@@ -8259,7 +8259,7 @@ function SessionPage({
   const buildQuizQuestions = useCallback(() => {
     const questionsPerLesson = WEEKLY_QUIZ_QUESTIONS_PER_LESSON;
     const weekPlan = quizWeekPlan;
-    if(year==='Year 7')return (isMeasurementRealm?measurement7Quiz(Number(week),year7QuizAttempt):number7Quiz(Number(week),year7QuizAttempt)).map(q=>({id:q.id,lessonTag:q.lessonTag,sourceLessonId:q.lessonId,activityType:'multiple_choice' as const,prompt:q.prompt,feedbackCorrect:q.explanation??'Correct.',feedbackIncorrect:'Review this skill and try again.',...({kind:'lessonActivity' as const,activity:{activityType:'multiple_choice' as const,weight:1,config:{}},questionData:q})}));
+    if(year==='Year 7')return (isMeasurementRealm?measurement7Quiz(Number(week),year7QuizAttempt):number7Quiz(Number(week),year7QuizAttempt)).map(q=>({id:q.id,lessonTag:q.lessonTag,sourceLessonId:q.lessonId,activityType:'multiple_choice' as const,prompt:q.prompt,feedbackCorrect:q.explanation??'Correct.',feedbackIncorrect:q.explanation??'Review this skill and try again.',...({kind:'lessonActivity' as const,activity:{activityType:'multiple_choice' as const,weight:1,config:{}},questionData:q})}));
 
     if (isMeasurementRealm && year === "Year 1" && Number(week) === 1) {
       return buildY1MeasurelandsWeek1WeeklyQuizQuestions(questionsPerLesson);

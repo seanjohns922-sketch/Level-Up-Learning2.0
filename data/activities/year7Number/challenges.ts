@@ -8,6 +8,8 @@ export type Number7Role = 'fast_thinking' | 'reasoning' | 'apply_create';
 type Choice = readonly [text: string, value: number];
 type Task = { prompt: string; answer: string; options: string[]; explanation: string };
 const fmt = (n: number) => String(Math.round(n * 1e8) / 1e8);
+/** Dollars: whole amounts stay whole; any other amount shows its cents (51.2 → 51.20). */
+const cents = (n: number) => { const v = Math.round(n * 100) / 100; return Number.isInteger(v) ? String(v) : v.toFixed(2); };
 const gcd = (a: number, b: number): number => b ? gcd(b, a % b) : Math.abs(a);
 const frac = (n: number, d: number) => { const h = gcd(n, d); return d / h === 1 ? String(n / h) : `${n / h}/${d / h}`; };
 const mixed = (n: number, d: number) => { const h = gcd(n, d), N = n / h, D = d / h; if (D === 1) return String(N); const w = Math.trunc(N / D), r = Math.abs(N % D); return w ? `${w} ${r}/${D}` : `${N}/${D}`; };
@@ -226,7 +228,7 @@ export function number7Challenge(week: number, lesson: number, seed: number, rol
     }
     case 28: {
       choice(`Blue:gold crystals = ${ra}:${rb}. Which fraction of all crystals is blue?`,`${ra}/${ra+rb}`,[`${ra}/${rb}`,`${ra}/${ra+rb+1}`,`${ra+rb}/${ra}`],
-        `There are ${ra+rb} total parts, of which ${ra} are blue. A part-to-part ratio is different from a fraction of the whole.`); break;
+        `There are ${ra+rb} total parts, of which ${ra} ${ra===1?'is':'are'} blue. A part-to-part ratio is different from a fraction of the whole.`); break;
     }
     case 29: {
       const total=(ra+rb)*n;
@@ -341,7 +343,7 @@ export function number7Challenge(week: number, lesson: number, seed: number, rol
       case 21: numeric(`A ribbon ${n} m long is cut into pieces 2/3 m long. How many complete pieces can be cut?`, Math.floor(n*3/2), [Math.ceil(n*3/2) === Math.floor(n*3/2) ? n*3/2+1 : Math.ceil(n*3/2), n*2/3, n*3], `${n} ÷ 2/3 = ${n} × 3/2 = ${fmt(n*1.5)}, so ${Math.floor(n*1.5)} complete pieces.`); break;
       case 22: numeric(`You buy ${b} items at $${a}.95 each. What is the total cost in dollars?`, b*(a+.95), [b*a+.95, b*(a+1), b*(a+.9)], `${b} × $${a}.95 = $${(b*(a+.95)).toFixed(2)}. Check: ${b} × $${a+1} − ${b} × $0.05.`, true); break;
       case 23: numeric(`${withArticle(`${n}`, true)}.5 m pipe is cut into 0.5 m lengths. How many lengths are there?`, (n+.5)/.5, [(n+.5)*.5, n*2, n+.5], `${n}.5 ÷ 0.5 = ${(n+.5)/.5}: there are two halves in every metre.`); break;
-      case 24: numeric(`${withArticle(`$${n*40}`, true)} bike is discounted by 20%, then a further 10% off the new price. What is the final price in dollars?`, n*40*.8*.9, [n*40*.7, n*40*.8, n*40-30], `After 20% off: $${n*32}. Then 10% off that: $${n*32} − $${fmt(n*3.2)} = $${fmt(n*28.8)}. Not the same as 30% off.`, true); break;
+      case 24: numeric(`${withArticle(`$${n*40}`, true)} bike is discounted by 20%, then a further 10% off the new price. What is the final price in dollars?`, n*40*.8*.9, [n*40*.7, n*40*.8, n*40-30], `After 20% off: $${n*32}. Then 10% off that: $${n*32} − $${cents(n*3.2)} = $${cents(n*28.8)}. Not the same as 30% off.`, true); break;
       case 25: numeric(`The temperature was ${-a} °C at 6 am and ${b+5} °C at 2 pm. By how many degrees did it rise?`, b+5+a, [b+5-a, a, b+5], `Count up from ${-a} to 0 (${a} degrees), then from 0 to ${b+5}: ${a} + ${b+5} = ${a+b+5}.`); break;
       case 26: numeric(`Mia's bank balance is −$${n}. How much must she deposit to have $${b*10}?`, n+b*10, [b*10-n, n, b*10], `From −$${n} to $0 needs $${n}; then $${b*10} more: $${n+b*10}.`); break;
       case 27: numeric(`Five daily temperature changes are +${a}, −${b}, −${c}, +${b} and −${a+1} °C. What is the overall change in °C?`, -c-1, [c+1, -c, a-c], `+${a} and −${a+1} make −1; −${b} and +${b} cancel; with −${c} the total is ${-c-1}.`); break;
