@@ -23,6 +23,8 @@ import { YEAR1_PROGRAM } from "../data/programs/year1";
 import { numberWord, tensAndOnes } from "../data/activities/year1/number-words";
 import { ASSESSMENT_THRESHOLDS } from "../lib/assessment-rules";
 import { isPracticeTaskSafe } from "../lib/task-safety";
+import { ladderStones, lineJumpPlan, skipJumpPlan } from "../lib/level1-hands-on";
+import { pairUnits, possiblePairs } from "../lib/ground-hands-on";
 
 type Generator = (lessonId: string, difficulty: Difficulty) => PracticeTask;
 
@@ -83,6 +85,91 @@ for (const week of YEAR1_PROGRAM) {
   }
 }
 
+// Hands-on interactions reached per lesson, so a pattern cannot quietly drop out of the lessons it
+// was approved for, and each one still models its question truthfully.
+const handsOn = new Map<string, Set<string>>();
+const reach = (pattern: string, lesson: string) => handsOn.set(pattern, (handsOn.get(pattern) ?? new Set()).add(lesson));
+function checkHandsOn(task: PracticeTask, lesson: string) {
+  const label = `Week ${lesson.replace(".", " Lesson ")} ${task.kind}`;
+  switch (task.kind) {
+    case "splitStepper":
+      reach("split", lesson);
+      assert(task.target >= 10 && task.target <= 99, `${label} cannot be built from tens and ones: ${task.target}.`);
+      break;
+    case "placeValueDice": reach("mab", lesson); break;
+    case "groupingEstimate":
+      reach("bundle", lesson);
+      assert(task.answer === String(task.tensGroups * 10 + task.ones) && task.options.includes(task.answer), `${label} bundles into a number its choices do not give.`);
+      assert(task.tensGroups * 10 + task.ones <= 70, `${label} has too many loose counters to bundle by hand.`);
+      break;
+    case "fillTheJar": case "countCircle":
+      reach("bundle", lesson);
+      assert((task.config?.maxTarget ?? 50) <= 50, `${label} goes past 50.`);
+      if (task.kind === "countCircle") assert((task.config?.minTarget ?? 5) <= (task.config?.totalDots ?? 36), `${label} asks for more counters than it has.`);
+      break;
+    case "mcq": {
+      const jump = skipJumpPlan(task);
+      if (lesson === "4.2") assert(jump, `${label} "${task.prompt}" is no longer answered by jumping.`);
+      if (!jump) break;
+      reach("jump", lesson);
+      assert(jump.answer === Number(task.answer) && jump.answer > jump.start && jump.answer <= jump.hi && jump.start >= jump.lo, `${label} jump line cannot land on ${task.answer}: "${task.prompt}".`);
+      assert((jump.answer - jump.lo) % jump.tick === 0, `${label} has no mark at ${task.answer}.`);
+      break;
+    }
+    case "numberLadder": {
+      reach("jump", lesson);
+      const stones = ladderStones(task);
+      assert(stones.includes(task.start) && stones.includes(task.target), `${label} ladder misses ${task.start} or ${task.target}.`);
+      break;
+    }
+    case "numberLineJump": {
+      reach("jump", lesson);
+      const line = lineJumpPlan(task);
+      assert(task.start >= line.lo && task.target <= line.hi && task.target >= line.lo && (task.target - task.start) % line.step === 0 && (task.start - line.lo) % line.tick === 0 && line.step % line.tick === 0, `${label} cannot reach ${task.target} from ${task.start} in jumps of ${line.step}.`);
+      break;
+    }
+    case "chartFill": case "numberLineTap": reach("chart", lesson); break;
+    case "buildStory": case "twoMats": {
+      reach("act", lesson);
+      const [start, change] = task.kind === "buildStory" ? [task.start, task.change] : [task.a, task.b];
+      assert.equal(task.answer, task.mode === "add" ? start + change : start - change, `${label} acts out a different story than it asks.`);
+      break;
+    }
+    case "subtractTakeAway": case "subtractMoveToTaken":
+      reach("act", lesson);
+      assert(task.remove > 0 && task.remove < task.total, `${label} takes away ${task.remove} of ${task.total}.`);
+      break;
+    case "arrayBuilder":
+      reach("array", lesson);
+      assert(task.rows * task.cols <= 20 && task.answer === String(task.rows * task.cols) && task.options.includes(task.answer), `${label} builds a different total than it asks.`);
+      break;
+    case "groupCountVisual":
+      reach("touchGroups", lesson);
+      assert(task.answer === String(task.groups * task.perGroup), `${label} counts on to a different total than it asks.`);
+      break;
+    case "addDots": reach("tenFrame", lesson); assert(task.a + task.b <= 20, `${label} needs more than two ten-frames.`); break;
+    case "ppw": if (task.mode === "build") { reach("tenFrame", lesson); assert(task.whole <= 20, `${label} needs more than two ten-frames.`); } break;
+    case "barModel":
+      reach("barBuild", lesson);
+      assert(task.answer === task.total - task.part && task.total <= 20, `${label} builds a different missing part than it asks.`);
+      break;
+    case "compareBars": {
+      reach("pair", lesson);
+      const [a, b] = [pairUnits(task.a, task.b), pairUnits(task.b, task.a)];
+      assert.equal(a.length + b.length - 2 * possiblePairs(a, b), task.answer, `${label} leaves a different number unpaired than it asks.`);
+      break;
+    }
+    case "order3": reach("podium", lesson); assert(task.numbers.length >= 3 && task.numbers.length <= 4 && new Set(task.numbers).size === task.numbers.length, `${label} has ${task.numbers.length} numbers for the podium.`); break;
+    case "countObjects": reach("touch", lesson); break;
+    case "moneyHowMuchMore": case "moneyChangeUp": {
+      reach("countUp", lesson);
+      const [from, to] = task.kind === "moneyHowMuchMore" ? [task.have, task.cost] : [task.cost, task.paid];
+      assert(to > from && task.answer === to - from, `${label} counts up from $${from} to $${to} but asks for $${task.answer}.`);
+      break;
+    }
+  }
+}
+
 for (let week = 1; week <= 12; week += 1) {
   const entry = generators[week - 1]!;
   entry.reset?.();
@@ -94,11 +181,20 @@ for (let week = 1; week <= 12; week += 1) {
         assert(task && typeof task.kind === "string" && task.kind.length > 0, `Week ${week} Lesson ${lesson} produced an invalid task.`);
         assert(isPracticeTaskSafe(task), `Week ${week} Lesson ${lesson} produced a task rejected by the production safety gate: ${task.kind}.`);
         kinds.add(task.kind);
+        checkHandsOn(task, `${week}.${lesson}`);
         lessonSamples += 1;
       }
     }
     assert(kinds.size > 0, `Week ${week} Lesson ${lesson} produced no task variety.`);
   }
+}
+
+const expectedHandsOn: Record<string, string[]> = {
+  split: ["3.2"], mab: ["3.2"], bundle: ["1.2", "4.3"], jump: ["1.3", "2.3", "4.2"], chart: ["2.3"], act: ["6.1", "6.2", "8.1"],
+  array: ["10.2"], touchGroups: ["4.2", "4.3"], tenFrame: ["5.1", "5.2"], barBuild: ["8.2"], pair: ["8.2"], podium: ["1.3", "2.2"], touch: ["1.2"], countUp: ["8.3"],
+};
+for (const [pattern, lessons] of Object.entries(expectedHandsOn)) {
+  for (const lesson of lessons) assert(handsOn.get(pattern)?.has(lesson), `Week ${lesson.replace(".", " Lesson ")} lost its ${pattern} interaction.`);
 }
 
 // Content checks from the December 2026 Level 1 audit: questions a child could
@@ -217,6 +313,7 @@ const presentationFiles = [
   "components/NumberLineTap.tsx",
   "components/NumberLineJump.tsx",
   "components/NumberChartFill.tsx",
+  ...fs.readdirSync(path.join(process.cwd(), "components/level1/hands-on")).map((file) => `components/level1/hands-on/${file}`),
   ...fs.readdirSync(path.join(process.cwd(), "components/placevalue")).filter((file) => file.endsWith(".tsx")).map((file) => `components/placevalue/${file}`),
   ...Array.from({ length: 9 }, (_, index) => index + 4).flatMap((week) =>
     fs.readdirSync(path.join(process.cwd(), `components/week${week}`)).filter((file) => file.endsWith(".tsx")).map((file) => `components/week${week}/${file}`)

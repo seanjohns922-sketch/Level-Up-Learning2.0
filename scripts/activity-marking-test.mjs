@@ -117,12 +117,15 @@ for (const type of ['percent_structured_method', 'discount_step_method', 'multi_
   const pieces = (ui) => ui.nodes('default').filter((node) => typeof node.props.onPlace === 'function');
   const marks = () => { const m = { correct: 0, wrong: [] }; return [m, { onCorrect: () => m.correct++, onWrong: (answer) => m.wrong.push(answer) }]; };
   const tapAll = (ui, labelStart) => { for (let guard = 0; guard < 99; guard++) { const piece = pieces(ui).find((node) => node.props.label.startsWith(labelStart)); if (!piece) return; piece.props.onPlace(null); } };
+  // The share board is drawn by ShareGroupBoard; its state (lib/share-group) is what the card marks.
+  const board = (ui) => ui.nodes('default').find((node) => node.props.state)?.props.state;
+  const tapShare = (ui) => { for (let guard = 0; guard < 99; guard++) { const s = board(ui); if (s.ready || s.left === 0) return; if (s.setup.mode === 'sharing') s.share(s.dealTo); else s.group(); } };
   for (const [mode, groups, groupSize] of [['sharing', 5, 2], ['grouping', 3, 4], ['sharing', 3, 10]]) {
     const total = groups * groupSize; const answer = mode === 'sharing' ? groupSize : groups;
     const [m, callbacks] = marks();
     const ui = activityHarness('components/activities/DivisionDragTask.tsx', { questionData: { kind: 'division_groups', prompt: '', total, groups, groupSize, answer, options: [answer], mode, handsOn: true }, ...callbacks });
     assert.equal(ui.nodes('TypedAnswerRow')[0].props.ready, false, `${mode}: answer shut before sharing`);
-    tapAll(ui, mode === 'sharing' ? 'Strawberry' : 'Counter');
+    tapShare(ui);
     const row = ui.nodes('TypedAnswerRow')[0];
     assert.equal(row.props.ready, true, `${mode} ${total}: tapping shares everything fairly`);
     row.props.onSubmit(answer + 1); row.props.onSubmit(answer);
@@ -132,8 +135,7 @@ for (const type of ['percent_structured_method', 'discount_step_method', 'multi_
   {
     const [m, callbacks] = marks();
     const ui = activityHarness('components/activities/DivisionDragTask.tsx', { questionData: { kind: 'division_groups', prompt: '', total: 4, groups: 2, groupSize: 2, answer: 2, options: [2], mode: 'sharing', handsOn: true }, ...callbacks });
-    const strawberry = () => pieces(ui)[0];
-    strawberry().props.onPlace('0'); strawberry().props.onPlace('0'); strawberry().props.onPlace('0'); strawberry().props.onPlace('1');
+    board(ui).share(0); board(ui).share(0); board(ui).share(0); board(ui).share(1);
     assert.equal(ui.nodes('TypedAnswerRow')[0].props.ready, false, 'An unfair share keeps the answer shut');
     assert.equal(m.correct + m.wrong.length, 0); checks++;
   }
@@ -150,10 +152,11 @@ for (const type of ['percent_structured_method', 'discount_step_method', 'multi_
   for (const [target, tens, ones] of [[34, 3, 4], [20, 2, 0]]) {
     const [m, callbacks] = marks();
     const ui = activityHarness('components/placevalue/MabBuild.tsx', { target, ...callbacks });
-    const put = (label, times) => { for (let i = 0; i < times; i++) pieces(ui).find((node) => node.props.label.startsWith(label)).props.onPlace(null); };
-    put('Ten rod. Tap to put', tens); put('One cube. Tap to put', ones + 1);
+    const mat = () => ui.nodes('default').find((node) => node.props.onAdd).props;
+    const put = (place, times) => { for (let i = 0; i < times; i++) mat().onAdd(place); };
+    put('tens', tens); put('ones', ones + 1);
     ui.nodes('DragCheckButton')[0].props.onClick();
-    put('One cube. Tap to take', 1);
+    mat().onRemove('ones');
     ui.nodes('DragCheckButton')[0].props.onClick();
     assert.deepEqual([m.correct, m.wrong], [1, [String(target + 1)]], `MAB ${target}`); checks++;
   }
@@ -176,6 +179,65 @@ for (const type of ['percent_structured_method', 'discount_step_method', 'multi_
     money('$2 in the purse').props.onPlace('tray'); money('$1').props.onPlace(null);
     ui.nodes('DragCheckButton')[0].props.onClick();
     assert.deepEqual([m.correct, m.wrong], [1, ['$9']], 'Purse marks the total, and money comes back out'); checks++;
+  }
+}
+// Level 1 hands-on cards: the model must be built before the answer opens, the marking is the
+// lesson's own, and a wrong answer reports what the child gave.
+{
+  const marks = () => { const m = { correct: 0, wrong: [] }; return [m, { onCorrect: () => m.correct++, onWrong: (answer) => m.wrong.push(answer) }]; };
+  // Buttons and pieces passed to the hint bar's actions, which the shallow walk does not visit.
+  const resolve = (node) => (typeof node?.type === 'function' ? node.type(node.props) : node);
+  const action = (ui, test) => [ui.nodes('DragHintBar')[0].props.actions].flatMap((node) => [node, node?.props?.children]).flat(Infinity).map(resolve).find((node) => node && test(node));
+  const check = (ui) => action(ui, (node) => node.type === 'DragCheckButton').props.onClick();
+  {
+    // Split 49: a split that leaves blocks in the middle is wrong and says what was made; a full split is right.
+    const [m, callbacks] = marks();
+    const ui = activityHarness('components/placevalue/SplitStepper.tsx', { target: 49, ...callbacks });
+    const board = () => ui.nodes('default').find((node) => node.props.onChange).props;
+    board().onChange({ part1: { tens: 2, ones: 0 }, whole: { tens: 1, ones: 6 }, part2: { tens: 1, ones: 3 } });
+    check(ui);
+    board().onChange({ part1: { tens: 2, ones: 0 }, whole: { tens: 0, ones: 0 }, part2: { tens: 2, ones: 9 } });
+    check(ui);
+    assert.deepEqual([m.correct, m.wrong], [1, ['20 + 13']], 'Split marks the two parts'); checks++;
+  }
+  {
+    // What number is shown? The choices sleep until every counter is bundled.
+    const [m, callbacks] = marks();
+    const ui = activityHarness('components/week4/GroupingEstimate.tsx', { tensGroups: 2, ones: 3, options: ['23', '32', '25', '21'], answer: '23', ...callbacks });
+    assert.equal(ui.nodes('ChoiceRow')[0].props.ready, false, 'Choices wait for the bundling');
+    for (let i = 0; i < 23; i++) ui.nodes('default').find((node) => node.props.onAdd).props.onAdd(1);
+    const row = ui.nodes('ChoiceRow')[0];
+    assert.equal(row.props.ready, true); row.props.onChoose('32'); row.props.onChoose('23');
+    assert.deepEqual([m.correct, m.wrong], [1, ['32']]); checks += 2;
+  }
+  {
+    // Act out "9 eats 7": the box opens once 7 are eaten, then marks the typed number.
+    const [m, callbacks] = marks();
+    const ui = activityHarness('components/level1/hands-on/ActOutCards.tsx', { prompt: 'Mia has 9 apples. Mia eats 7. How many left?', mode: 'take', start: 9, change: 7, item: 'apple', awayTitle: 'Eaten', answer: 2, ...callbacks }, 'ActOutStoryCard');
+    assert.equal(ui.nodes('TypedAnswerRow')[0].props.ready, false);
+    for (let i = 0; i < 7; i++) ui.nodes('default').find((node) => node.props.onMove).props.onMove(1);
+    const row = ui.nodes('TypedAnswerRow')[0];
+    assert.equal(row.props.ready, true); row.props.onSubmit(3); row.props.onSubmit(2);
+    assert.deepEqual([m.correct, m.wrong], [1, ['3']]); checks += 2;
+  }
+  {
+    // Take away 5 from 12: checking with 4 moved reports the 8 left.
+    const [m, callbacks] = marks();
+    const ui = activityHarness('components/level1/hands-on/ActOutCards.tsx', { prompt: '12 - 5', total: 12, remove: 5, ...callbacks }, 'TakeAwayCard');
+    const mats = () => ui.nodes('default').find((node) => node.props.onMove).props;
+    for (let i = 0; i < 4; i++) mats().onMove(1);
+    check(ui); mats().onMove(1); check(ui);
+    assert.deepEqual([m.correct, m.wrong], [1, ['8']]); checks++;
+  }
+  {
+    // Bar model: the missing part is built block by block, then typed once.
+    const [m, callbacks] = marks();
+    const ui = activityHarness('components/week8/BarModelBuilder.tsx', { total: 12, part: 5, answer: 7, ...callbacks });
+    assert.equal(ui.nodes('TypedAnswerRow')[0].props.ready, false);
+    for (let i = 0; i < 9; i++) action(ui, (node) => typeof node.props?.onPlace === 'function')?.props.onPlace('bar');
+    const row = ui.nodes('TypedAnswerRow')[0];
+    assert.equal(row.props.ready, true, 'The bar stops at the whole'); row.props.onSubmit(6); row.props.onSubmit(7);
+    assert.deepEqual([m.correct, m.wrong], [1, ['6']]); checks += 2;
   }
 }
 console.log(`PASS: ${checks} production input/marking handler cases. Includes equivalent fractions, mixed numbers, ordering, zero, place value, partitions, arithmetic choices and ruler measurement. Shallow interaction tests do not certify browser lifecycle or layout.`);

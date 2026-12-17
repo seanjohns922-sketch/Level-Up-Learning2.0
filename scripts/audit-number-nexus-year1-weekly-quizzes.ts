@@ -5,6 +5,7 @@ import { YEAR1_WEEKLY_QUIZZES } from "../app/config/lesson-config";
 import { buildYear1NumberNexusWeeklyQuiz, type Year1NumberNexusQuizQuestion } from "../data/quizzes/year1NumberNexus";
 import { buildYear1Week11PatternQuizItems, type Year1Week11PatternQuizItem } from "../data/quizzes/year1Week11Patterns";
 import { YEAR1_PROGRAM } from "../data/programs/year1";
+import { level1QuizHandsOn, quizRows, skipQuizPlan, splitQuizTarget } from "../lib/level1-hands-on";
 
 const allowedDescriptors = new Set([
   "AC9M1N01", "AC9M1N02", "AC9M1N03", "AC9M1N04",
@@ -61,9 +62,47 @@ for (let week = 1; week <= 12; week += 1) {
   questions += quiz.length;
 }
 
+const sessionSource = fs.readFileSync(path.join(process.cwd(), "app/session/page.tsx"), "utf8");
+// Hands-on quiz forms: each lesson's questions get the interaction approved for it, the interaction
+// models the question it sits on, and no other lesson picks one up by accident.
+const HANDS_ON: Record<string, string> = {
+  "3.2": "split", "4.2": "jump", "5.1": "join", "6.1": "takeAway", "9.1": "share", "9.2": "share", "10.2": "array", "10.3": "group",
+};
+let handsOnChecks = 0;
+for (let week = 1; week <= 12; week += 1) {
+  if (week === 11) continue;
+  for (const question of buildYear1NumberNexusWeeklyQuiz(week)) {
+    const kind = level1QuizHandsOn(question);
+    const lesson = `${week}.${question.lessonTag}`;
+    assert.equal(kind, HANDS_ON[lesson] ?? null, `${question.id} should ${HANDS_ON[lesson] ? `be answered with "${HANDS_ON[lesson]}"` : "keep its usual form"}.`);
+    if (!kind) continue;
+    const answer = question.kind === "typed" ? Number(question.correctValue) : question.options![question.correctIndex!]!;
+    const visual = question.visual;
+    const rows = quizRows(question);
+    if (kind === "split") {
+      const target = splitQuizTarget(question.prompt)!;
+      const parts = typeof answer === "string" ? answer.split(" + ").map(Number) : [target - answer, answer];
+      assert.equal(parts[0]! + parts[1]!, target, `${question.id} splits ${target} into parts that do not add back to it.`);
+    }
+    if (kind === "jump") {
+      const plan = skipQuizPlan(question.prompt)!;
+      assert(plan.answer === answer && answer > plan.start && answer <= plan.hi, `${question.id} jump line does not reach ${answer} in one jump.`);
+    }
+    if (kind === "join" || kind === "takeAway") {
+      assert(visual?.type === "collection_change", `${question.id} has no story to act out.`);
+      assert.equal(answer, kind === "join" ? visual.start + visual.change : visual.start - visual.change, `${question.id} acts out a different story than it asks.`);
+    }
+    if (kind === "share" || kind === "group" || kind === "array") {
+      assert(rows && rows.total <= 30, `${question.id} needs equal rows of 30 or fewer counters to work with.`);
+      assert.equal(answer, kind === "share" ? rows.each : rows.groups, `${question.id} asks for a number the ${kind} does not find.`);
+    }
+    handsOnChecks += 1;
+  }
+}
+assert(sessionSource.includes("<Level1NumberQuizHandsOn") && sessionSource.includes('currentQuiz?.visual?.type === "rows" && !level1HandsOn') && sessionSource.includes('currentQuiz?.visual?.type === "collection_change" && !level1HandsOn'), "Level 1 hands-on quiz questions still draw the finished picture beside the interaction.");
+
 const bankSource = fs.readFileSync(path.join(process.cwd(), "data/quizzes/year1NumberNexus.ts"), "utf8");
 const patternBankSource = fs.readFileSync(path.join(process.cwd(), "data/quizzes/year1Week11Patterns.ts"), "utf8");
-const sessionSource = fs.readFileSync(path.join(process.cwd(), "app/session/page.tsx"), "utf8");
 const assessmentApi = fs.readFileSync(path.join(process.cwd(), "data/assessments/api.ts"), "utf8");
 
 assert(!bankSource.includes("data/activities/year1/week"), "Year 1 quiz bank imports lesson generators.");
@@ -76,4 +115,4 @@ assert(/next=\{isFinalQuizWeek\s*\?\s*\{ name: "the post-test", label: "Start th
 assert(sessionSource.includes("`/posttest?year=${encodeURIComponent(year)}${realmParam}`"), "Final-week quiz does not route to the Post-Test.");
 assert(!sessionSource.includes("Math.min(12, Number(week) + 1)"), "Final-week quiz still loops to the final week.");
 
-console.log(`Year 1 Number Nexus weekly quiz audit passed: ${routes}/12 routes, ${questions} questions, exact 5-5-5 allocation, 80% threshold, independent banks, and no Week 13 navigation.`);
+console.log(`Year 1 Number Nexus weekly quiz audit passed: ${routes}/12 routes, ${questions} questions, exact 5-5-5 allocation, 80% threshold, independent banks, and no Week 13 navigation; ${handsOnChecks} hands-on questions model their question.`);
