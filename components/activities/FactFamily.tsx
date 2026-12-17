@@ -66,7 +66,7 @@ export default function FactFamily({
           <ReadAloudBtn text={questionData.prompt} />
         </div>
         <p className="text-sm text-gray-500 mt-1">
-          Tap all correct sentences, then press Check.
+          {questionData.answers.length === 1 ? "Tap the correct sentence, then press Check." : "Tap all correct sentences, then press Check."}
         </p>
       </div>
 
