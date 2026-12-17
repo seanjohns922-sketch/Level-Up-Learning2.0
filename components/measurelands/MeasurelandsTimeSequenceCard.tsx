@@ -1,7 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { Compass, ArrowRight } from "lucide-react";
+import { Compass, ArrowRight, Flag, Star } from "lucide-react";
+import DragPiece from "@/components/drag/DragPiece";
+import { OrderPiece, PODIUM_NEXT } from "@/components/drag/OrderPodium";
+import { Engine, Wheels } from "@/components/measurelands/MeasurelandsDaysTrain";
 import ReadAloudBtn from "@/components/ReadAloudBtn";
 import OptionReadAloudButton from "@/components/OptionReadAloudButton";
 import { MeasurelandsEventBadge } from "@/components/measurelands/MeasurelandsEventBadge";
@@ -427,6 +430,128 @@ function SortScene({ task, onCorrect, onWrong }: { task: TimeTask; onCorrect: ()
 }
 
 const WHEN_COLOUR: Record<When, string> = { yesterday: "#a16207", today: "#7c3aed", tomorrow: "#0f766e" };
+const WHENS: When[] = ["yesterday", "today", "tomorrow"];
+type TrainEvent = { label: string; icon: string };
+
+/**
+ * Level 1 days train for yesterday, today and tomorrow: three carriages behind the engine, today's
+ * with a star. `flag` carriages holding an event take the flag (drag or tap); `gap` is the one empty
+ * carriage that takes a dragged card.
+ */
+function WhenTrain({ events, flag, gap, onFlag }: { events: Partial<Record<When, TrainEvent>>; flag?: When | null; gap?: When | null; onFlag?: (when: When) => void }) {
+  return <div className="rounded-[26px] border-4 border-[#d6b86c] bg-[#e8f7ff] px-3 pb-6 pt-4" data-when-train>
+    <div className="flex items-end gap-2">
+      <Engine />
+      {WHENS.map((when) => {
+        const event = events[when];
+        const today = when === "today";
+        const body = <>
+          <span className="flex items-center gap-1 text-[11px] font-black uppercase tracking-[0.12em]" style={{ color: WHEN_COLOUR[when] }}>{today ? <Star className="h-4 w-4 fill-[#f5c542] text-[#b45309]" /> : null}{WHEN_LABEL[when]}</span>
+          {event ? <><MeasurelandsEventBadge iconKey={event.icon} label={event.label} size="md" /><span className="text-xs font-black leading-tight text-[#2c1c07]">{event.label}</span></> : <span className="text-3xl font-black text-[#3c2a63]">{gap === when ? "?" : ""}</span>}
+          {flag === when ? <Flag className="absolute -top-5 right-2 h-9 w-9 fill-[#ef4444] text-[#3c2a63]" data-flag-on={when} /> : null}
+          <Wheels />
+        </>;
+        const look = `relative flex h-[136px] min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-2xl border-4 border-[#3c2a63] px-1 text-center ${today ? "bg-[#fff3c4]" : "bg-white"}`;
+        if (onFlag && event) return <button key={when} type="button" data-drop-target={`train-day-${when}`} data-train-spot={when} aria-label={`${WHEN_LABEL[when]}: ${event.label}`} onClick={() => onFlag(when)} className={`${look} data-[drag-over]:bg-[#ede9fe]`}>{body}</button>;
+        return <div key={when} data-drop-target={gap === when ? PODIUM_NEXT : undefined} data-train-spot={when} className={`${look} ${gap === when ? "border-dashed data-[drag-over]:bg-[#ede9fe]" : event ? "" : "opacity-50"}`}>{body}</div>;
+      })}
+    </div>
+    <div className="mt-4 h-2 rounded-full bg-[#3c2a63]" aria-hidden="true" />
+  </div>;
+}
+
+/** Which event happened yesterday (or first, or today, or tomorrow)? Drag the flag to its carriage, or tap the carriage. */
+function FlagTrainScene({ task, onCorrect, onWrong }: { task: TimeTask; onCorrect: () => void; onWrong: (answer?: string) => void }) {
+  const [flag, setFlag] = useState<When | null>(null);
+  const events = Object.fromEntries((task.slots ?? []).map((slot) => [slot.when, slot])) as Partial<Record<When, TrainEvent>>;
+  function choose(when: When) {
+    const event = events[when];
+    if (flag || !event) return;
+    if (event.label !== task.correctTextOption) return onWrong(event.label);
+    setFlag(when);
+    window.setTimeout(onCorrect, 750);
+  }
+  return (
+    <Shell badge={task.badgeLabel ?? "Time Journey"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
+      <WhenTrain events={events} flag={flag} onFlag={choose} />
+      {flag ? null : <div className="flex flex-wrap items-center justify-center gap-4">
+        <DragPiece label="Drag the flag" accepts={(target) => target.startsWith("train-day-")} onPlace={(target) => { if (target) choose(target.slice("train-day-".length) as When); }}
+          className="flex h-[88px] w-[88px] items-center justify-center rounded-2xl border-4 border-[#3c2a63] bg-white shadow-[0_10px_22px_rgba(60,42,99,0.2)]">
+          <Flag className="h-11 w-11 fill-[#ef4444] text-[#3c2a63]" />
+        </DragPiece>
+        <span className="text-lg font-black text-[#3c2a63]">Drag the flag onto the carriage, or tap the carriage.</span>
+      </div>}
+    </Shell>
+  );
+}
+
+/** Build the timeline: drag each event onto the next carriage (yesterday first), or tap it. Each card is checked as it goes on, as before. */
+function BuildTrainScene({ task, onCorrect, onWrong }: { task: TimeTask; onCorrect: () => void; onWrong: (answer?: string) => void }) {
+  const items = task.buildItems ?? [];
+  const expected = task.orderedWhen ?? WHENS;
+  const [placed, setPlaced] = useState<string[]>([]);
+  const [locked, setLocked] = useState(false);
+  const byLabel = (label: string) => items.find((it) => it.label === label);
+  function pick(label: string) {
+    if (locked || placed.includes(label)) return;
+    const item = byLabel(label);
+    if (!item) return;
+    if (item.when !== expected[placed.length]) return onWrong(`${label}: ${WHEN_LABEL[expected[placed.length]!]}`);
+    const next = [...placed, label];
+    setPlaced(next);
+    if (next.length === expected.length) {
+      setLocked(true);
+      window.setTimeout(onCorrect, 450);
+    }
+  }
+  const events = Object.fromEntries(placed.map((label, i) => [expected[i], byLabel(label)])) as Partial<Record<When, TrainEvent>>;
+  return (
+    <Shell badge={task.badgeLabel ?? "Build the Timeline"} story={task.story} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
+      <WhenTrain events={events} gap={locked ? null : expected[placed.length]} />
+      <div className="grid grid-cols-3 gap-3">
+        {items.filter((it) => !placed.includes(it.label)).map((it) => (
+          <OrderPiece key={it.label} handsOn label={`Put ${it.label} on the train`} onPick={() => pick(it.label)} disabled={locked}
+            className="flex min-h-[88px] w-full flex-col items-center justify-center gap-1 rounded-[22px] border-2 border-[rgba(214,184,108,0.55)] bg-white px-2 py-2 text-center"
+            speak={{ text: it.label, className: "right-1 top-1" }}>
+            <MeasurelandsEventBadge iconKey={it.icon} label={it.label} size="md" />
+            <span className="text-xs font-black leading-tight text-[#2c1c07]">{it.label}</span>
+          </OrderPiece>
+        ))}
+      </div>
+    </Shell>
+  );
+}
+
+/** What comes next / plan tomorrow: tomorrow's carriage is empty; drag an event card into it, or tap the card. */
+function NextTrainScene({ task, onCorrect, onWrong }: { task: TimeTask; onCorrect: () => void; onWrong: (answer?: string) => void }) {
+  const [placed, setPlaced] = useState<string | null>(null);
+  const iconByLabel = Object.fromEntries((task.buildItems ?? []).map((it) => [it.label, it.icon]));
+  const events = Object.fromEntries((task.slots ?? []).map((slot) => [slot.when, slot])) as Partial<Record<When, TrainEvent>>;
+  if (placed) events.tomorrow = { label: placed, icon: iconByLabel[placed] ?? "" };
+  function choose(value: string) {
+    if (placed) return;
+    if (value !== task.correctTextOption) return onWrong(value);
+    setPlaced(value);
+    window.setTimeout(onCorrect, 750);
+  }
+  return (
+    <Shell badge={task.badgeLabel ?? "What Comes Next?"} story={task.story} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
+      <WhenTrain events={events} gap={placed ? null : "tomorrow"} />
+      {placed ? null : <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        {(task.textOptions ?? []).map((value) => (
+          <div key={value} className="relative">
+            <DragPiece label={`Put ${value} on tomorrow's carriage`} accepts={(target) => target === PODIUM_NEXT} onPlace={() => choose(value)}
+              className="flex min-h-[80px] w-full items-center justify-center gap-2 rounded-[24px] border-2 border-[rgba(214,184,108,0.55)] bg-[#fffaf0] px-3 text-center text-lg font-black text-[#2c1c07] shadow-sm">
+              {iconByLabel[value] ? <MeasurelandsEventBadge iconKey={iconByLabel[value]!} label={value} size="md" /> : null}{value}
+            </DragPiece>
+            <OptionReadAloudButton text={value} className="absolute right-2 top-2 z-10" />
+          </div>
+        ))}
+      </div>}
+    </Shell>
+  );
+}
+
 /* ── Level 1: drag each event into the Yesterday, Today or Tomorrow hoop ── */
 function HoopSortScene({ task, onCorrect, onWrong }: { task: TimeTask; onCorrect: () => void; onWrong: (answer?: string) => void }) {
   const items = (task.buildItems ?? []).map((it) => ({ ...it, id: it.label }));
@@ -470,8 +595,9 @@ export function MeasurelandsTimeSequenceCard({
   const lessonLevel = useLessonLevel();
   if (task.scene === "intro") return <IntroScene task={task} onCorrect={onCorrect} />;
   if (task.scene === "meaning") return <MeaningScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
-  if (task.scene === "build") return <BuildScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
+  if (task.scene === "build") return lessonLevel === 1 ? <BuildTrainScene task={task} onCorrect={onCorrect} onWrong={onWrong} /> : <BuildScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
   if (task.scene === "sort") return lessonLevel === 1 ? <HoopSortScene task={task} onCorrect={onCorrect} onWrong={onWrong} /> : <SortScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
-  if (task.scene === "next") return <NextScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
+  if (task.scene === "next") return lessonLevel === 1 ? <NextTrainScene task={task} onCorrect={onCorrect} onWrong={onWrong} /> : <NextScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
+  if (lessonLevel === 1 && (task.scene === "which" || task.scene === "before")) return <FlagTrainScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
   return <PickScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
 }

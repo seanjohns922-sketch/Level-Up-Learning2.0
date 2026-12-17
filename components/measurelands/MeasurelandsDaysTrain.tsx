@@ -22,7 +22,7 @@ export function DayDots({ index, size = 8 }: { index: number; size?: number }) {
   </span>;
 }
 
-function Wheels() {
+export function Wheels() {
   return <span className="absolute -bottom-3 left-0 right-0 flex justify-around" aria-hidden="true">
     <span className="h-6 w-6 rounded-full border-4 border-[#3c2a63] bg-[#cbd5e1]" /><span className="h-6 w-6 rounded-full border-4 border-[#3c2a63] bg-[#cbd5e1]" />
   </span>;
@@ -47,7 +47,7 @@ function Carriage({ index, gap, filledWith }: { index: number; gap: boolean; fil
   </button>;
 }
 
-function Engine() {
+export function Engine() {
   return <div className="relative flex h-[96px] w-[64px] shrink-0 items-end" aria-hidden="true">
     <span className="absolute left-2 top-1 h-6 w-4 rounded-t-md bg-[#3c2a63]" />
     <span className="h-[72px] w-full rounded-l-[28px] rounded-r-xl border-4 border-[#3c2a63] bg-[#f5c542]" />

@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react';
 
 /** How far a finger must travel before a press counts as a drag rather than a tap. */
 const DRAG_THRESHOLD_PX = 8;
@@ -98,12 +98,13 @@ function snapBack(drag: DragState, piece: HTMLElement | null, active: { current:
  * - A drop on a target calls onPlace(id). A drop anywhere else glides back and calls nothing.
  * - Movement runs off a ref and requestAnimationFrame, never React state, so old iPads keep up.
  */
-export default function DragPiece({ onPlace, label, children, disabled = false, className = '', accepts }: {
+export default function DragPiece({ onPlace, label, children, disabled = false, className = '', style, accepts }: {
   onPlace: (target: string | null) => void;
   label: string;
   children: ReactNode;
   disabled?: boolean;
   className?: string;
+  style?: CSSProperties;
   /** Limits which targets light up and take the piece. Without it every target does. */
   accepts?: (target: string) => boolean;
 }) {
@@ -136,6 +137,7 @@ export default function DragPiece({ onPlace, label, children, disabled = false, 
     disabled={disabled}
     data-drag-piece
     className={`touch-none select-none cursor-grab active:cursor-grabbing ${className}`}
+    style={style}
     onPointerDown={event => {
       if (dragRef.current || (event.pointerType === 'mouse' && event.button !== 0)) return;
       event.currentTarget.setPointerCapture(event.pointerId);

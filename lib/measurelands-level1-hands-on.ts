@@ -58,3 +58,15 @@ export function containerWater(imageSrc: string, share: number): { aspect: numbe
 export function hasContainerWater(imageSrc: string): boolean {
   return containerWater(imageSrc, 0) !== null;
 }
+
+/** A podium climbs toward its second end, unless that end is the small one ("heaviest to lightest" steps down). */
+export function podiumClimbs(ends: [string, string]): boolean {
+  return !/^(Lightest|Shortest|Smallest|Least|Fewest)$/.test(ends[1]);
+}
+
+/** The two ends of an ordering task, named from its question: "lightest to heaviest" gives Lightest and Heaviest. */
+export function orderEnds(prompt: string): [string, string] {
+  const match = /\b([a-z]+) to ([a-z]+)\b/i.exec(prompt);
+  const word = (text: string) => text.charAt(0).toUpperCase() + text.slice(1).toLowerCase();
+  return match ? [word(match[1]!), word(match[2]!)] : ["First", "Last"];
+}

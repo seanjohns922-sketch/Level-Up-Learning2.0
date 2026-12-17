@@ -8,7 +8,8 @@ import { useLessonLevel, useLevel1Look } from "@/lib/level1-look";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
 import { ADD_UNIT_TARGET, AddUnitsStage } from "@/components/measurelands/MeasurelandsMeasureStage";
 import { balanceTilt } from "@/lib/measurelands-ground-scenes";
-import { addUnitsKind } from "@/lib/measurelands-level1-hands-on";
+import { addUnitsKind, orderEnds } from "@/lib/measurelands-level1-hands-on";
+import { OrderPiece, OrderPodium } from "@/components/drag/OrderPodium";
 
 type MassTask = Extract<PracticeTask, { kind: "massMeasure" }>;
 
@@ -265,7 +266,7 @@ function CubeScale({ object, count, target }: { object: NonNullable<MassTask["ob
 }
 
 /* ── Activity A/B: count the balance cubes ── */
-function CountScene({ task, onCorrect, onWrong }: { task: MassTask; onCorrect: () => void; onWrong: () => void }) {
+function CountScene({ task, onCorrect, onWrong }: { task: MassTask; onCorrect: () => void; onWrong: (answer?: string) => void }) {
   const obj = task.object;
   const levelOneHandsOn = useLessonLevel() === 1 && addUnitsKind(task) === "cube";
   if (levelOneHandsOn && obj) {
@@ -326,11 +327,13 @@ function CompareScene({ task, onCorrect, onWrong }: { task: MassTask; onCorrect:
 }
 
 /* ── Order the measured masses (tap lightest→heaviest, mirrors length realm) ── */
-function OrderScene({ task, onCorrect, onWrong }: { task: MassTask; onCorrect: () => void; onWrong: () => void }) {
+function OrderScene({ task, onCorrect, onWrong }: { task: MassTask; onCorrect: () => void; onWrong: (answer?: string) => void }) {
   const items = task.items ?? [];
   const expected = task.orderedIds ?? [];
   const [picked, setPicked] = useState<string[]>([]);
   const [locked, setLocked] = useState(false);
+  const handsOn = useLessonLevel() === 1;
+  const labelOf = (id: string) => items.find((c) => c.id === id)?.label ?? id;
 
   function pick(id: string) {
     if (locked || picked.includes(id)) return;
@@ -341,13 +344,13 @@ function OrderScene({ task, onCorrect, onWrong }: { task: MassTask; onCorrect: (
     setLocked(true);
     window.setTimeout(() => {
       if (correct) onCorrect();
-      else { setPicked([]); setLocked(false); onWrong(); }
+      else { setPicked([]); setLocked(false); onWrong(next.map(labelOf).join(", ")); }
     }, 350);
   }
 
   return (
     <Shell badge={task.badgeLabel ?? "Order the Masses"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
-      <div className="mb-3 flex min-h-[52px] flex-wrap items-center justify-center gap-2 rounded-[22px] border border-[rgba(214,184,108,0.4)] bg-[rgba(255,248,232,0.75)] px-4 py-3">
+      {handsOn ? <OrderPodium count={expected.length} placed={picked.map(labelOf)} ends={orderEnds(task.prompt)} /> : <div className="mb-3 flex min-h-[52px] flex-wrap items-center justify-center gap-2 rounded-[22px] border border-[rgba(214,184,108,0.4)] bg-[rgba(255,248,232,0.75)] px-4 py-3">
         {picked.length === 0 ? (
           <span className="text-sm font-bold text-[#a98b52]">Tap the scales from lightest to heaviest.</span>
         ) : (
@@ -361,27 +364,26 @@ function OrderScene({ task, onCorrect, onWrong }: { task: MassTask; onCorrect: (
             );
           })
         )}
-      </div>
+      </div>}
       <div className="grid gap-3 sm:grid-cols-3">
         {items.map((item) => {
           const step = picked.indexOf(item.id);
           const chosen = step >= 0;
           return (
-            <button
+            <OrderPiece
               key={item.id}
-              type="button"
-              onClick={() => pick(item.id)}
+              handsOn={handsOn}
+              label={`Put ${item.label} on the podium`}
+              onPick={() => pick(item.id)}
               disabled={locked || chosen}
               className="relative rounded-[26px] text-left transition hover:-translate-y-1 disabled:opacity-70"
+              speak={{ text: `${item.label}, ${item.cubes} cubes`, className: "right-2 top-2" }}
             >
-              <span className="absolute right-2 top-2 z-10">
-                <OptionReadAloudButton text={`${item.label}, ${item.cubes} cubes`} />
-              </span>
               {chosen ? (
                 <div className="absolute right-2 top-2 z-10 inline-flex h-8 w-8 items-center justify-center rounded-full bg-[#0f766e] text-sm font-black text-white">{step + 1}</div>
               ) : null}
               <BalanceScale imageSrc={item.imageSrc} label={item.label} cubes={item.cubes} showCount compact />
-            </button>
+            </OrderPiece>
           );
         })}
       </div>

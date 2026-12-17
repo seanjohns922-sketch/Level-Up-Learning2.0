@@ -9,7 +9,8 @@ import OptionReadAloudButton from "@/components/OptionReadAloudButton";
 import ReadAloudBtn from "@/components/ReadAloudBtn";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
 import { ADD_UNIT_TARGET, AddUnitsStage } from "@/components/measurelands/MeasurelandsMeasureStage";
-import { addUnitsKind } from "@/lib/measurelands-level1-hands-on";
+import { addUnitsKind, orderEnds } from "@/lib/measurelands-level1-hands-on";
+import { OrderPiece, OrderPodium } from "@/components/drag/OrderPodium";
 
 type MeasurePathTask = Extract<PracticeTask, { kind: "measurePath" }>;
 
@@ -518,12 +519,14 @@ function CompareScene({ task, onCorrect, onWrong }: { task: MeasurePathTask; onC
   );
 }
 
-function OrderScene({ task, onCorrect, onWrong }: { task: MeasurePathTask; onCorrect: () => void; onWrong: () => void }) {
+function OrderScene({ task, onCorrect, onWrong }: { task: MeasurePathTask; onCorrect: () => void; onWrong: (answer?: string) => void }) {
   const unitPx = commonPathUnit(task.paths ?? []);
   const paths = task.paths ?? [];
   const expected = task.correctOrderIds ?? [];
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [locked, setLocked] = useState(false);
+  const handsOn = useLessonLevel() === 1;
+  const labelOf = (id: string) => paths.find((candidate) => candidate.id === id)?.objectLabel ?? id;
 
   function handlePick(id: string) {
     if (locked || selectedIds.includes(id)) return;
@@ -538,14 +541,14 @@ function OrderScene({ task, onCorrect, onWrong }: { task: MeasurePathTask; onCor
       } else {
         setSelectedIds([]);
         setLocked(false);
-        onWrong();
+        onWrong(next.map(labelOf).join(", "));
       }
     }, 350);
   }
 
   return (
     <PathShell badge={task.badgeLabel ?? "Order the Measurements"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
-      <div className="measurelands-selected-strip mb-4 flex min-h-[56px] flex-wrap items-center justify-center gap-2 rounded-[22px] border border-[rgba(214,184,108,0.4)] bg-[rgba(255,248,232,0.75)] px-4 py-3">
+      {handsOn ? <OrderPodium count={expected.length} placed={selectedIds.map(labelOf)} ends={orderEnds(task.prompt)} /> : <div className="measurelands-selected-strip mb-4 flex min-h-[56px] flex-wrap items-center justify-center gap-2 rounded-[22px] border border-[rgba(214,184,108,0.4)] bg-[rgba(255,248,232,0.75)] px-4 py-3">
         {selectedIds.length === 0 ? (
           <span className="text-sm font-bold text-[#a98b52]">Tap the cards from shortest to longest.</span>
         ) : (
@@ -564,26 +567,25 @@ function OrderScene({ task, onCorrect, onWrong }: { task: MeasurePathTask; onCor
             );
           })
         )}
-      </div>
+      </div>}
       <div className="measurelands-option-bank grid gap-4 md:grid-cols-3">
         {paths.map((path) => {
           const step = selectedIds.indexOf(path.id);
           const chosen = step >= 0;
           return (
-            <button
+            <OrderPiece
               key={path.id}
-              type="button"
-              onClick={() => handlePick(path.id)}
+              handsOn={handsOn}
+              label={`Put ${path.objectLabel ?? "Path"} on the podium`}
+              onPick={() => handlePick(path.id)}
               disabled={locked || chosen}
               className="relative rounded-[26px] border text-left transition hover:-translate-y-1 disabled:opacity-70"
               style={{
                 borderColor: chosen ? "rgba(94,234,212,0.8)" : "rgba(214,184,108,0.3)",
                 background: chosen ? "rgba(204,251,241,0.45)" : "rgba(255,252,245,0.9)",
               }}
+              speak={{ text: `${path.objectLabel ?? "Path"}, ${path.length} ${path.unitLabel ?? task.unitLabel ?? "blocks"}`, className: "right-3 top-3" }}
             >
-              <span className="absolute right-3 top-3 z-10">
-                <OptionReadAloudButton text={`${path.objectLabel ?? "Path"}, ${path.length} ${path.unitLabel ?? task.unitLabel ?? "blocks"}`} />
-              </span>
               <div className="relative p-3">
                 {chosen ? (
                   <div className="absolute right-3 top-3 inline-flex h-8 w-8 items-center justify-center rounded-full bg-[#0f766e] text-sm font-black text-white">
@@ -596,7 +598,7 @@ function OrderScene({ task, onCorrect, onWrong }: { task: MeasurePathTask; onCor
                 <UnitsDisplay unitPx={unitPx} length={path.length} unitLabel={path.unitLabel} unitEmoji={path.unitEmoji} compact />
                 <MeasurementText length={path.length} unitLabel={path.unitLabel} />
               </div>
-            </button>
+            </OrderPiece>
           );
         })}
       </div>

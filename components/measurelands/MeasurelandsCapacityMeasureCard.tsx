@@ -7,7 +7,8 @@ import ReadAloudBtn from "@/components/ReadAloudBtn";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
 import { ADD_UNIT_TARGET, AddUnitsStage } from "@/components/measurelands/MeasurelandsMeasureStage";
 import { useLessonLevel } from "@/lib/level1-look";
-import { addUnitsKind, containerWater, hasContainerWater } from "@/lib/measurelands-level1-hands-on";
+import { addUnitsKind, containerWater, hasContainerWater, orderEnds } from "@/lib/measurelands-level1-hands-on";
+import { OrderPiece, OrderPodium } from "@/components/drag/OrderPodium";
 
 type CapacityTask = Extract<PracticeTask, { kind: "capacityMeasure" }>;
 type CapacityUnit = NonNullable<CapacityTask["sensibleUnits"]>[number]["unit"];
@@ -354,11 +355,13 @@ function CompareScene({ task, onCorrect, onWrong }: { task: CapacityTask; onCorr
   );
 }
 
-function OrderScene({ task, onCorrect, onWrong }: { task: CapacityTask; onCorrect: () => void; onWrong: () => void }) {
+function OrderScene({ task, onCorrect, onWrong }: { task: CapacityTask; onCorrect: () => void; onWrong: (answer?: string) => void }) {
   const items = task.items ?? [];
   const expected = task.orderedIds ?? [];
   const [picked, setPicked] = useState<string[]>([]);
   const [locked, setLocked] = useState(false);
+  const handsOn = useLessonLevel() === 1;
+  const labelOf = (id: string) => items.find((c) => c.id === id)?.label ?? id;
   const orderHint = task.prompt.toLowerCase().includes("greatest to least")
     ? "Tap the containers from greatest to least capacity."
     : "Tap the containers from least to greatest capacity.";
@@ -375,14 +378,14 @@ function OrderScene({ task, onCorrect, onWrong }: { task: CapacityTask; onCorrec
       else {
         setPicked([]);
         setLocked(false);
-        onWrong();
+        onWrong(next.map(labelOf).join(", "));
       }
     }, 350);
   }
 
   return (
     <Shell badge={task.badgeLabel ?? "Order the Capacities"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
-      <div className="mb-3 flex min-h-[52px] flex-wrap items-center justify-center gap-2 rounded-[22px] border border-[rgba(214,184,108,0.4)] bg-[rgba(255,248,232,0.75)] px-4 py-3">
+      {handsOn ? <OrderPodium count={expected.length} placed={picked.map(labelOf)} ends={orderEnds(task.prompt)} /> : <div className="mb-3 flex min-h-[52px] flex-wrap items-center justify-center gap-2 rounded-[22px] border border-[rgba(214,184,108,0.4)] bg-[rgba(255,248,232,0.75)] px-4 py-3">
         {picked.length === 0 ? (
           <span className="text-sm font-bold text-[#a98b52]">{orderHint}</span>
         ) : (
@@ -396,27 +399,26 @@ function OrderScene({ task, onCorrect, onWrong }: { task: CapacityTask; onCorrec
             );
           })
         )}
-      </div>
+      </div>}
       <div className="grid gap-3 sm:grid-cols-3">
         {items.map((item) => {
           const step = picked.indexOf(item.id);
           const chosen = step >= 0;
           return (
-            <button
+            <OrderPiece
               key={item.id}
-              type="button"
-              onClick={() => pick(item.id)}
+              handsOn={handsOn}
+              label={`Put ${item.label} on the podium`}
+              onPick={() => pick(item.id)}
               disabled={locked || chosen}
               className="relative rounded-[26px] border border-[rgba(214,184,108,0.3)] bg-[rgba(255,252,245,0.9)] p-3 text-left transition hover:-translate-y-1 disabled:opacity-70"
+              speak={{ text: `${item.label}, ${item.cups} cups`, className: "right-3 top-3" }}
             >
-              <span className="absolute right-3 top-3 z-10">
-                <OptionReadAloudButton text={`${item.label}, ${item.cups} cups`} />
-              </span>
               {chosen ? (
                 <div className="absolute right-2 top-2 z-10 inline-flex h-8 w-8 items-center justify-center rounded-full bg-[#0f766e] text-sm font-black text-white">{step + 1}</div>
               ) : null}
               <CapacityMeasure imageSrc={item.imageSrc} label={item.label} cups={item.cups} showCount compact />
-            </button>
+            </OrderPiece>
           );
         })}
       </div>

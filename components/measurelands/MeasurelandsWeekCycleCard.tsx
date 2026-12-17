@@ -5,6 +5,11 @@ import { Compass, ArrowRight, RotateCw, Sun, Leaf, Wind, Cloud, Snowflake, Sprou
 import ReadAloudBtn from "@/components/ReadAloudBtn";
 import OptionReadAloudButton from "@/components/OptionReadAloudButton";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
+import DragPiece from "@/components/drag/DragPiece";
+import { OrderPiece, PODIUM_NEXT } from "@/components/drag/OrderPodium";
+import { DayDots, Engine, Wheels } from "@/components/measurelands/MeasurelandsDaysTrain";
+import { useLessonLevel } from "@/lib/level1-look";
+import { WEEK_DAYS } from "@/lib/measurelands-ground-scenes";
 
 type WeekTask = Extract<PracticeTask, { kind: "weekCycle" }>;
 type DayCard = { id: string; imageSrc?: string; label: string };
@@ -647,6 +652,101 @@ function MonthBuildScene({ task, onCorrect, onWrong }: { task: WeekTask; onCorre
   );
 }
 
+/* ── Level 1 days train: the week (or the year) rides as carriages behind the engine ── */
+function TrainCar({ card, target = false }: { card: DayCard | null; target?: boolean }) {
+  const day = card ? WEEK_DAYS.findIndex((d) => d.name === card.label) : -1;
+  const look = "relative flex h-[104px] min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-2xl border-4 border-[#3c2a63] px-1";
+  if (!card) {
+    return <div data-drop-target={target ? PODIUM_NEXT : undefined} data-train-gap={target ? "next" : "later"}
+      className={`${look} border-dashed bg-white/80 text-4xl font-black text-[#3c2a63] data-[drag-over]:bg-[#ede9fe] ${target ? "" : "opacity-60"}`}>
+      {target ? "?" : null}<Wheels />
+    </div>;
+  }
+  if (day < 0) return <div className={`${look} bg-white`} data-train-card={card.label}><Day day={card} size={52} /><Wheels /></div>;
+  const colours = WEEK_DAYS[day]!;
+  return <div className={look} data-train-card={card.label} style={{ background: colours.colour, color: colours.ink }}>
+    <span className="max-w-full truncate text-[14px] font-black leading-none">{card.label}</span>
+    <DayDots index={day} size={6} />
+    <Wheels />
+  </div>;
+}
+
+function Train({ cars, nextGap }: { cars: Array<DayCard | null>; nextGap: number }) {
+  return <div className="rounded-[26px] border-4 border-[#d6b86c] bg-[#e8f7ff] px-3 pb-6 pt-4" data-cycle-train>
+    <div className="flex items-end gap-1.5"><Engine />{cars.map((card, i) => <TrainCar key={i} card={card} target={i === nextGap} />)}</div>
+    <div className="mt-4 h-2 rounded-full bg-[#3c2a63]" aria-hidden="true" />
+  </div>;
+}
+
+/** A card waiting by the train, drawn like the carriage it will become. */
+function TrainCard({ card }: { card: DayCard }) {
+  const day = WEEK_DAYS.findIndex((d) => d.name === card.label);
+  if (day < 0) return <div className="rounded-2xl border-4 border-[#3c2a63] bg-white p-1.5"><Day day={card} size={56} /></div>;
+  const colours = WEEK_DAYS[day]!;
+  return <div className="flex h-[84px] w-[118px] flex-col items-center justify-center gap-1.5 rounded-2xl border-4 border-[#3c2a63]" style={{ background: colours.colour, color: colours.ink }}>
+    <span className="text-lg font-black">{card.label}</span><DayDots index={day} size={7} />
+  </div>;
+}
+
+/** Build the week (or the year trail): drag each card onto the next carriage, or tap it. Marked as a whole, as before. */
+function TrainBuildScene({ task, onCorrect, onWrong }: { task: WeekTask; onCorrect: () => void; onWrong: (answer?: string) => void }) {
+  const items = task.items ?? [];
+  const expected = task.orderedIds ?? [];
+  const [picked, setPicked] = useState<string[]>([]);
+  const [locked, setLocked] = useState(false);
+  const byId = (id: string) => items.find((d) => d.id === id);
+  function pick(id: string) {
+    if (locked || picked.includes(id)) return;
+    const next = [...picked, id];
+    setPicked(next);
+    if (next.length !== expected.length) return;
+    const correct = expected.every((eid, i) => next[i] === eid);
+    setLocked(true);
+    window.setTimeout(() => {
+      if (correct) onCorrect();
+      else { setPicked([]); setLocked(false); onWrong(next.map((id) => byId(id)?.label ?? id).join(", ")); }
+    }, 400);
+  }
+  return (
+    <Shell badge={task.badgeLabel ?? "Build the Week"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
+      <Train cars={expected.map((_, i) => (picked[i] ? byId(picked[i]!) ?? null : null))} nextGap={picked.length} />
+      <div className="flex flex-wrap items-center justify-center gap-2">
+        {items.filter((d) => !picked.includes(d.id)).map((d) => (
+          <OrderPiece key={d.id} handsOn label={`Put ${d.label} on the train`} onPick={() => pick(d.id)} disabled={locked} className="rounded-2xl" speak={{ text: d.label, className: "-right-1 -top-1" }}>
+            <TrainCard card={d} />
+          </OrderPiece>
+        ))}
+      </div>
+    </Shell>
+  );
+}
+
+/** What comes next, or which is missing: the answer's carriage is empty and the child drags a card into it. */
+function TrainGapScene({ task, onCorrect, onWrong }: { task: WeekTask; onCorrect: () => void; onWrong: (answer?: string) => void }) {
+  const cars = task.scene === "next" ? [...(task.sequence ?? []), null] : task.strip ?? [];
+  const gap = cars.findIndex((card) => card === null);
+  const [placed, setPlaced] = useState<DayCard | null>(null);
+  function choose(card: DayCard) {
+    if (placed) return;
+    if (card.id !== task.correctOptionId) return onWrong(card.label);
+    setPlaced(card);
+    window.setTimeout(onCorrect, 750);
+  }
+  return (
+    <Shell badge={task.badgeLabel ?? (task.scene === "next" ? "What Comes Next?" : "Missing Day")} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
+      <Train cars={cars.map((card, i) => (i === gap ? placed : card))} nextGap={placed ? -1 : gap} />
+      {placed ? null : <div className="grid grid-cols-3 gap-3">
+        {(task.choices ?? []).map((d) => (
+          <div key={d.id} className="relative flex justify-center">
+            <DragPiece label={`Put ${d.label} on the train`} accepts={(target) => target === PODIUM_NEXT} onPlace={() => choose(d)} className="rounded-2xl"><TrainCard card={d} /></DragPiece>
+            <OptionReadAloudButton text={d.label} className="absolute right-1 top-1 z-10" />
+          </div>
+        ))}
+      </div>}
+    </Shell>
+  );
+}
+
 export function MeasurelandsWeekCycleCard({
   task,
   onCorrect,
@@ -654,14 +754,17 @@ export function MeasurelandsWeekCycleCard({
 }: {
   task: WeekTask;
   onCorrect: () => void;
-  onWrong: () => void;
+  onWrong: (answer?: string) => void;
 }) {
+  const train = useLessonLevel() === 1;
   if (task.scene === "intro") return <IntroScene task={task} onCorrect={onCorrect} />;
   if (task.scene === "buildMonth") return <MonthBuildScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
-  if (task.scene === "build") return <BuildScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
+  if (task.scene === "build") return train ? <TrainBuildScene task={task} onCorrect={onCorrect} onWrong={onWrong} /> : <BuildScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
   if (task.scene === "count") return <CountScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
-  if (task.scene === "next") return <NextScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
-  if (task.scene === "missing") return <MissingScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
+  if (task.scene === "next" || task.scene === "missing") {
+    if (train) return <TrainGapScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
+    return task.scene === "next" ? <NextScene task={task} onCorrect={onCorrect} onWrong={onWrong} /> : <MissingScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
+  }
   if (task.scene === "weekOrMonth") return <WeekOrMonthScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
   if (task.scene === "findWeeks") return <FindWeeksScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
   if (task.scene === "whichBigger") return <WhichBiggerScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
