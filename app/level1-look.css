@@ -119,10 +119,14 @@
 [data-statistica-level="3"] [data-statistica-plot] .text-emerald-300, [data-statistica-level="4"] [data-statistica-plot] .text-emerald-300, [data-statistica-level="5"] [data-statistica-plot] .text-emerald-300, [data-statistica-level="6"] [data-statistica-plot] .text-emerald-300 { color: #15803d; font-size: 0.8rem; }
 [data-statistica-level="3"] button.h-7.w-7, [data-statistica-level="3"] button.h-7.w-10, [data-statistica-level="4"] button.h-7.w-7, [data-statistica-level="4"] button.h-7.w-10, [data-statistica-level="5"] button.h-7.w-7, [data-statistica-level="5"] button.h-7.w-10, [data-statistica-level="6"] button.h-7.w-7, [data-statistica-level="6"] button.h-7.w-10 { height: 2.5rem; width: 2.2rem; border: 2px solid #c7e2b4; border-radius: 10px; background: #fff; color: #17331f; box-shadow: 0 3px 0 #c7e2b4; }
 [data-statistica-level="3"] button.h-7.w-10, [data-statistica-level="4"] button.h-7.w-10, [data-statistica-level="5"] button.h-7.w-10, [data-statistica-level="6"] button.h-7.w-10 { background: #f2bc45; border-color: #d99e1f; box-shadow: 0 3px 0 #b5851a; }
-/* Keep the answers on screen on short displays such as iPad landscape. Zoom scales the whole graph, so its scale stays true. */
+/* Keep the answers on screen on short displays such as iPad landscape. Zoom scales the whole graph, so its scale stays true.
+   Level 3 plots are drawn shorter and wider instead (data-statistica-plot-size="large"), so they keep readable labels. */
 @media (max-height: 900px) {
-  [data-statistica-level="3"] [data-statistica-plot], [data-statistica-level="4"] [data-statistica-plot], [data-statistica-level="5"] [data-statistica-plot], [data-statistica-level="6"] [data-statistica-plot] { zoom: 0.72; }
+  [data-statistica-level="3"] [data-statistica-plot]:not([data-statistica-plot-size]), [data-statistica-level="4"] [data-statistica-plot], [data-statistica-level="5"] [data-statistica-plot], [data-statistica-level="6"] [data-statistica-plot] { zoom: 0.72; }
 }
+/* Level 3 large plots: scale numbers and column labels big enough to read on an iPad. */
+[data-statistica-plot-size="large"] .text-\[9px\] { font-size: 13px; }
+[data-statistica-plot-size="large"] .text-\[11px\] { font-size: 14px; }
 
 /* Level 3 Pattern: same activities, brighter look. Size and colour only. */
 [data-pattern-level="3"], [data-pattern-level="4"], [data-pattern-level="5"], [data-pattern-level="6"] { --l3p-edge: #ddd6fe; --l3p-gloss: radial-gradient(circle at 34% 28%, #fff 0 12%, #ffd27a 24%, #ff9e1f 70%, #d97706); }
