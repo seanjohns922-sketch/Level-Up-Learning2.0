@@ -97,7 +97,8 @@ export function StarpathShapeFeatureCard({
 }) {
   const twoUp = task.mode === "compare" && task.shapes.length === 2;
   const iconOptions = task.options.some((option) => option.shapeId);
-  const trace = useLessonLevel() === 2 && !editableAssessmentMode;
+  const levelTwo = useLessonLevel() === 2;
+  const trace = levelTwo && !editableAssessmentMode;
 
   if (trace) return <div><TaskHeading prompt={task.prompt} speech={task.speakText} /><TraceFeatureTask task={task} onCorrect={onCorrect} onWrong={onWrong} /></div>;
 
@@ -117,7 +118,8 @@ export function StarpathShapeFeatureCard({
                   {index === 0 ? "Shape A" : "Shape B"}
                 </span>
               ) : null}
-              <L2Shape id={shape.id} colour={shape.colour} className="block h-28 w-28 sm:h-32 sm:w-32" />
+              {/* Level 2 weekly quizzes draw the shapes big enough to count sides and spot parallel ones. */}
+              <L2Shape id={shape.id} colour={shape.colour} className={levelTwo ? "block h-44 w-44 sm:h-52 sm:w-52" : "block h-28 w-28 sm:h-32 sm:w-32"} />
             </div>
           ))}
         </div>

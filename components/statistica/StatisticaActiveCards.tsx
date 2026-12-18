@@ -6,6 +6,7 @@ import OptionReadAloudButton from "@/components/OptionReadAloudButton";
 import { TaskHeading } from "@/components/starpath/StarpathShapeTaskCard";
 import StatisticaPlot from "@/components/statistica/StatisticaPlot";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
+import { useLessonLevel } from "@/lib/level1-look";
 
 type RankTask = Extract<PracticeTask, { kind: "statisticaRank" }>;
 type GapTask = Extract<PracticeTask, { kind: "statisticaGap" }>;
@@ -136,16 +137,20 @@ export function StatisticaTapGraphCard({ task, onCorrect, onWrong }: { task: Tap
 export function StatisticaTableCard({ task, onCorrect, onWrong }: { task: TableTask } & ResultProps) {
   const [chosen, setChosen] = useState<string | null>(null);
   const [count, setCount] = useState(0);
+  const [typedCount, setTypedCount] = useState("");
   const [settled, setSettled] = useState(false);
   const maxCount = Math.max(...task.rows.map((row) => row.count));
+  // Level 2 lessons and quizzes type the number read from the table instead of stepping up to it.
+  const typed = useLessonLevel() === 2 && task.mode === "count";
+  const answer = typed ? Number(typedCount) : count;
 
   function submit() {
-    if (settled) return;
+    if (settled || (typed && !typedCount)) return;
     setSettled(true);
     if (task.mode === "select") {
       if (chosen === task.correctRowId) onCorrect(chosen ?? ""); else onWrong(chosen ?? "");
-    } else if (count === task.answerCount) onCorrect(String(count));
-    else onWrong(String(count));
+    } else if (answer === task.answerCount) onCorrect(String(answer));
+    else onWrong(String(answer));
   }
 
   return (
@@ -164,7 +169,15 @@ export function StatisticaTableCard({ task, onCorrect, onWrong }: { task: TableT
             </div>
           ))}
         </div>
-        {task.mode === "count" ? (
+        {typed ? (
+          <label className="mt-4 flex items-center justify-center gap-3 text-lg font-black text-[#fff0c7]">
+            Type the number
+            <input type="text" inputMode="numeric" autoComplete="off" aria-label="Your answer" value={typedCount} disabled={settled} maxLength={2}
+              onChange={(event) => setTypedCount(event.target.value.replace(/[^0-9]/g, ""))}
+              onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); submit(); } }}
+              className="h-16 w-24 rounded-lg border-[3px] border-[#f2bc45] bg-[#fffaf0] text-center text-3xl font-black text-[#244531] outline-none focus:ring-4 focus:ring-[#f2bc45]/50 disabled:opacity-70" />
+          </label>
+        ) : task.mode === "count" ? (
           <div className="mt-4 flex items-center justify-center gap-4">
             <button type="button" onClick={() => setCount((value) => Math.max(0, value - 1))} disabled={settled} aria-label="decrease answer" className="h-12 w-12 rounded-lg border-2 border-[#f2bc45]/50 bg-white/5 text-2xl font-black text-white">−</button>
             <output className="grid h-14 min-w-20 place-items-center rounded-lg bg-[#fffaf0] text-2xl font-black text-[#244531]">{count}</output>
@@ -173,7 +186,7 @@ export function StatisticaTableCard({ task, onCorrect, onWrong }: { task: TableT
           </div>
         ) : null}
       </div>
-      <div className="flex justify-center"><SubmitButton disabled={settled || (task.mode === "select" && !chosen)} onClick={submit} /></div>
+      <div className="flex justify-center"><SubmitButton disabled={settled || (task.mode === "select" && !chosen) || (typed && !typedCount)} onClick={submit} /></div>
     </div>
   );
 }
