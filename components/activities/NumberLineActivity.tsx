@@ -79,6 +79,14 @@ function getNumberLineTolerance(
   return Math.max(step / 2, range * 0.008);
 }
 
+/**
+ * "Markers show every 100" must name the gap between the marks actually drawn: a long whole-number
+ * line draws fewer marks than the question's own step (0 to 10,000 shows every 500).
+ */
+function markerHelper(helper: string, markStep: number) {
+  return helper.replace(/Markers show every \d[\d,]*(?:\.\d+)?/, `Markers show every ${fmt(markStep)}`);
+}
+
 function getDisplayConfig(questionData: NumberLineQuestion): DisplayConfig {
   const originalMin = questionData.min;
   const originalMax = questionData.max;
@@ -130,7 +138,7 @@ function getDisplayConfig(questionData: NumberLineQuestion): DisplayConfig {
       majorTicks,
       minorTicks,
       labelTicks: majorTicks,
-      helper: questionData.helper,
+      helper: markerHelper(questionData.helper, minorTicks.length ? minorStep : majorStep),
       fractionDigits: 0,
     };
   }
