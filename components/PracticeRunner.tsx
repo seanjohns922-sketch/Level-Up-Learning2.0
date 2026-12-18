@@ -50,6 +50,8 @@ import { pickBrainBreak, type BrainBreakPick, type BreakId } from "@/lib/brain-b
 import { getBrainBreakSchedule, type BrainBreakFrequency } from "@/lib/brain-break-settings";
 import { isPracticeTaskSafe } from "@/lib/task-safety";
 import ChanceVisual from "@/components/chance-hollow/ChanceVisual";
+import ChanceLineBoard, { ChanceOutcomeHoops } from "@/components/chance-hollow/ChanceLineBoard";
+import { chanceLinePlan } from "@/lib/chance-level3-hands-on";
 import OptionReadAloudButton from "@/components/OptionReadAloudButton";
 import { MathFormattedText } from "@/components/FractionText";
 import type { LessonPerformanceSummary } from "@/components/lesson/Year2LessonEngine";
@@ -791,6 +793,10 @@ export function PracticeRunner({
   const brightPlots = isLevel1Lesson || (isStatistics && (levelNumber ?? 0) >= 3 && (levelNumber ?? 0) <= 6);
   const autoReadPrompt = getPracticeTaskSpeechText(task);
   const skipJump = skipJumpPlan(task);
+  // Level 3 Chance Hollow Weeks 1-2: the event cards go on the chance line before the answer.
+  const chanceLine = isChance && task.kind === "mcq" ? chanceLinePlan(liveContext?.lessonId, task) : null;
+  const [chanceLineReady, setChanceLineReady] = useState(-1);
+  const chanceAsleep = chanceLine?.mode === "place" && chanceLineReady !== taskNonce;
   const isIntroTask = isStructuredRealm && isNativeLessonIntro(task);
   const lessonStage: MeasurelandsLessonStage = transitionError
     ? "transition_error"
@@ -1746,17 +1752,28 @@ export function PracticeRunner({
         {/* Level 1 skip counting: Numbot jumps, and where he lands is the answer. */}
         {skipJump ? <SkipJumpChoice key={taskNonce} plan={skipJump} onAnswer={(value) => (value === skipJump.answer ? markCorrect() : markWrong(String(value)))} /> : null}
         {task.kind === "mcq" && (task as McqTask).groupPicture && <GroupPicture {...(task as McqTask).groupPicture!} />}
-        {task.kind === "mcq" && (task as McqTask).visual && (
+        {task.kind === "mcq" && (task as McqTask).visual && !(chanceLine && chanceLine.mode !== "possible") && (
           <ChanceVisual visual={(task as McqTask).visual!} />
         )}
-        {task.kind === "mcq" && !skipJump && (
+        {chanceLine?.mode === "possible" ? (
+          <ChanceOutcomeHoops key={taskNonce} plan={chanceLine} icons={(task as McqTask).optionIcons} locked={status !== "idle"}
+            onAnswer={(label) => (label === (task as McqTask).answer ? markCorrect() : markWrong(label))} />
+        ) : chanceLine ? (
+          <ChanceLineBoard key={taskNonce} plan={chanceLine} icons={(task as McqTask).optionIcons} locked={status !== "idle"}
+            aside={(task as McqTask).visual && (task as McqTask).visual!.type !== "scale" ? <ChanceVisual visual={(task as McqTask).visual!} /> : undefined}
+            onReady={() => setChanceLineReady(taskNonce)}
+            onPile={(label) => (label === (task as McqTask).answer ? markCorrect() : markWrong(label))} />
+        ) : null}
+        {chanceAsleep ? <p className="mb-2 text-center text-[15px] font-bold text-[#4c3d75]">The answers wake up once the cards are on the line.</p> : null}
+        {task.kind === "mcq" && !skipJump && (!chanceLine || chanceLine.mode === "place") && (
           <div className={`grid gap-3 ${(task as McqTask).optionIcons ? "sm:grid-cols-2" : ""}`}>
             {(task as McqTask).options.map((opt: string, idx: number) => (
               <button
                 key={`${opt}-${idx}`}
+                disabled={chanceAsleep}
                 onClick={() => opt === (task as McqTask).answer ? markCorrect() : markWrong(opt)}
                 className={[
-                  "w-full text-left px-5 py-4 rounded-lg border transition text-xl font-bold",
+                  "w-full text-left px-5 py-4 rounded-lg border transition text-xl font-bold disabled:opacity-50",
                   isChance ? "flex items-center justify-between gap-3" : "",
                   awaitingWrongNext && opt === currentWrongFeedback?.studentAnswer
                     ? "border-red-400 bg-red-50 text-red-800"
