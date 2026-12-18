@@ -15,6 +15,7 @@ import { getGroundGuide } from "@/data/lesson-guides/ground";
 import GroundLessonGuide from "@/components/lesson/GroundLessonGuide";
 import GroundCheer from "@/components/ground/GroundCheer";
 import { groundAnswer } from "@/lib/ground-answer";
+import { showMeWhy, wrongSheetText } from "@/lib/show-me-why";
 import { Volume2 } from "lucide-react";
 import type { ComponentType, CSSProperties, ReactNode } from "react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -32,7 +33,7 @@ import LessonReflection from "@/components/lesson/LessonReflection";
 import LessonCoachReview from "@/components/lesson/LessonCoachReview";
 import LessonMistakesStep from "@/components/lesson/LessonMistakesStep";
 import { buildCoachReview } from "@/lib/lesson-coach";
-import { buildIncorrectFeedbackSpeech } from "@/lib/incorrect-feedback";
+import { answerInSentence, buildIncorrectFeedbackSpeech } from "@/lib/incorrect-feedback";
 import LessonResumeGate from "@/components/lesson/LessonResumeGate";
 import MistakeReviewPanel, { type MistakeReviewItem } from "@/components/review/MistakeReviewPanel";
 import {
@@ -773,6 +774,8 @@ export function PracticeRunner({
   // A step inside a multi-step activity: only the finished activity needs Next Question.
   const [softCorrect, setSoftCorrect] = useState(false);
   const [currentWrongFeedback, setCurrentWrongFeedback] = useState<MistakeReviewItem | null>(null);
+  // What the child actually picked or built (an option id, a number or a label), for the replay.
+  const [wrongPick, setWrongPick] = useState<string | number | null>(null);
   const [typed, setTyped] = useState("");
   const [hasPlayed, setHasPlayed] = useState(false);
   const [taskNonce, setTaskNonce] = useState(0);
@@ -1203,6 +1206,7 @@ export function PracticeRunner({
     };
     setLessonMistakes((current) => [...current, mistake]);
     setCurrentWrongFeedback(mistake);
+    setWrongPick(studentAnswer ?? null);
     setAwaitingWrongNext(true);
     setAttemptLog((current) => [
       ...current,
@@ -1387,9 +1391,21 @@ export function PracticeRunner({
     });
   }, [completionMode, correctAnswers, finished, liveContext, minutes, safeQuestionsAnswered]);
 
+  // "Show me why" (Ground and Level 1): replay the method, then say how and what the answer is.
+  const showMeWhyLevel = alwaysSpeak ? "ground" : /^y1-/.test(liveContext?.lessonId ?? "") ? "level1" : null;
+  const why = useMemo(
+    () => (showMeWhyLevel && awaitingWrongNext ? showMeWhy(task, { picked: wrongPick, correctAnswer: currentWrongFeedback?.correctAnswer }) : null),
+    [awaitingWrongNext, currentWrongFeedback?.correctAnswer, showMeWhyLevel, task, wrongPick],
+  );
   const groundWrongAnswer = alwaysSpeak ? groundAnswer(task) : null;
-  const groundWrongLine = `Good try! ${groundWrongAnswer?.say ?? "Have another look."}`;
-  const level1WrongLine = /^y[12]-/.test(liveContext?.lessonId ?? "") && currentWrongFeedback?.correctAnswer ? `Not quite. The answer is ${currentWrongFeedback.correctAnswer}.` : null;
+  const groundWrongText = wrongSheetText("ground", task, why, groundWrongAnswer?.say) ?? "Have another look.";
+  const groundWrongLine = `Good try! ${groundWrongText}`;
+  const level1WrongText = showMeWhyLevel === "level1" ? wrongSheetText("level1", task, why) : null;
+  // Level 2 keeps its answer-only read-aloud.
+  const level2WrongLine = /^y2-/.test(liveContext?.lessonId ?? "") && currentWrongFeedback?.correctAnswer ? `Not quite. The answer is ${answerInSentence(currentWrongFeedback.correctAnswer)}.` : null;
+  const level1WrongLine = showMeWhyLevel === "level1"
+    ? ["Not quite.", currentWrongFeedback?.correctAnswer ? `The answer is ${answerInSentence(currentWrongFeedback.correctAnswer)}.` : null, level1WrongText].filter(Boolean).join(" ")
+    : level2WrongLine;
   useEffect(() => {
     if (alwaysSpeak && awaitingWrongNext && currentWrongFeedback) void speak(groundWrongLine, undefined, "auto");
   }, [alwaysSpeak, awaitingWrongNext, currentWrongFeedback, groundWrongLine]);
@@ -1675,15 +1691,6 @@ export function PracticeRunner({
           )}
 
           {(isGroundLesson || /^ground-space-/.test(liveContext?.lessonId ?? "")) && status === "correct" ? <GroundCheer key={questionsAnswered} kind={task.kind} seed={questionsAnswered} /> : null}
-          {awaitingWrongNext && currentWrongFeedback && alwaysSpeak ? (
-            <div className="rounded-xl border-2 border-amber-300 bg-amber-50 px-4 py-2 font-bold text-amber-950 shadow-sm">
-              <div className="flex items-center justify-between gap-3">
-                <p className="text-xl leading-snug"><span className="font-black">Good try!</span> {groundWrongAnswer?.say ?? "Have another look."}</p>
-                <ReadAloudBtn text={groundWrongLine} speechKey={`incorrect-feedback:${currentWrongFeedback.id}`} size="md" className="shrink-0 border-amber-300 bg-white text-amber-900" />
-              </div>
-              {groundWrongAnswer?.pictures ? <div className="mt-2 flex items-end justify-center gap-4">{groundWrongAnswer.pictures.map((picture, index) => <img key={index} src={picture.src} alt={picture.label} className="object-contain" style={{ height: 36 + picture.size * 5 }} />)}</div> : null}
-            </div>
-          ) : null}
 
           {transitionError ? (
             <div className="rounded-lg border-2 border-amber-300 bg-amber-50 px-4 py-4 text-center text-amber-950 shadow-sm">
@@ -1704,8 +1711,8 @@ export function PracticeRunner({
             className={`rounded-lg border p-4 shadow-sm transition-all duration-300 sm:p-6 ${statusBorder} ${statusMotion}`}
             style={taskSurfaceStyle}
           >
-        {/* Activity type label */}
-        <div className="mb-3">
+        {/* Activity type label. Ground and Level 1 Measurelands cards carry their own badge, so they skip this one. */}
+        {isMeasurement && showMeWhyLevel && "badgeLabel" in task && typeof task.badgeLabel === "string" ? null : <div className="mb-3">
           <span
             className="inline-block rounded-full px-3 py-1 text-[10px] font-bold uppercase tracking-[0.18em]"
             style={isMeasurement ? {
@@ -1723,7 +1730,7 @@ export function PracticeRunner({
           >
             {`${isStarpath ? activityNoun : "Activity"}: ${formatActivityBadge(task)}`}
           </span>
-        </div>
+        </div>}
 
         {/* Prompt with read-aloud for builtin kinds */}
         {isBuiltinKind && "prompt" in task && task.prompt && (
@@ -1837,16 +1844,33 @@ export function PracticeRunner({
         {!isBuiltinKind && (
           isIntroTask && levelNumber && levelNumber >= 1 && levelNumber <= 6 ? <NarratedLessonGuide title={lessonTitle}><TaskRenderer task={task} taskNonce={taskNonce} callbacks={callbacks} /></NarratedLessonGuide> : <TaskRenderer task={task} taskNonce={taskNonce} callbacks={callbacks} />
         )}
-        {awaitingWrongNext && currentWrongFeedback && !alwaysSpeak ? (
+        {awaitingWrongNext && currentWrongFeedback && alwaysSpeak ? (
+          <LessonWrongSheet
+            realmId={realmId}
+            answerLabel="Your answer"
+            explanation={groundWrongText}
+            speech={{ text: groundWrongLine, speechKey: `incorrect-feedback:${currentWrongFeedback.id}` }}
+            nextLabel="Next Question"
+            onNext={continueAfterWrong}
+            showMeWhy={{
+              heading: "Good try!",
+              subheading: "Let's see why.",
+              replay: why?.plan ?? null,
+              fallback: groundWrongAnswer?.pictures ? <div className="flex items-end justify-center gap-4 rounded-xl bg-white/90 p-3">{groundWrongAnswer.pictures.map((picture, index) => <img key={index} src={picture.src} alt={picture.label} className="object-contain" style={{ height: 36 + picture.size * 5 }} />)}</div> : undefined,
+              speechLabel: "Hear it again",
+            }}
+          />
+        ) : awaitingWrongNext && currentWrongFeedback ? (
           <LessonWrongSheet
             realmId={realmId}
             answerLabel="Your answer"
             studentAnswer={currentWrongFeedback.studentAnswer && currentWrongFeedback.studentAnswer !== "Incorrect attempt" ? currentWrongFeedback.studentAnswer : undefined}
             correctAnswer={currentCorrectAnswer ? (typeof currentCorrectAnswer === "string" ? <MathFormattedText text={currentCorrectAnswer} /> : currentCorrectAnswer) : undefined}
-            explanation={level1WrongLine && currentWrongExplanation === GENERIC_WRONG_EXPLANATION ? undefined : currentWrongExplanation}
+            explanation={showMeWhyLevel === "level1" ? level1WrongText ?? undefined : level2WrongLine && currentWrongExplanation === GENERIC_WRONG_EXPLANATION ? undefined : currentWrongExplanation}
             speech={{ text: level1WrongLine ?? incorrectFeedbackSpeech, speechKey: `incorrect-feedback:${currentWrongFeedback.id}` }}
             nextLabel="Next Question"
             onNext={continueAfterWrong}
+            showMeWhy={showMeWhyLevel === "level1" ? { heading: "Not quite.", subheading: "Keep going!", replay: why?.plan ?? null, speechLabel: "Read feedback" } : undefined}
           />
         ) : awaitingWrongNext ? (
           <div className="mt-5 flex justify-end">

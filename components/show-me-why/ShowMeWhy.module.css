@@ -1,0 +1,33 @@
+/*
+ * Show me why replays. Every element is drawn in its final place and only
+ * animates in (transform and opacity, so old iPads stay smooth). With reduced
+ * motion the animations are dropped and the finished picture shows at once.
+ */
+.stage { position: relative; display: flex; min-height: 11rem; align-items: center; justify-content: center; gap: 1.25rem; overflow: hidden; border-radius: 1.125rem; background: rgba(255, 255, 255, 0.07); padding: 0.75rem 1rem; }
+.stage svg { overflow: visible; }
+
+.pop { animation: pop 0.32s cubic-bezier(0.34, 1.56, 0.64, 1) both; transform-box: fill-box; transform-origin: center; }
+.fadeIn { animation: fadeIn 0.4s ease-out both; }
+.growX { animation: growX 0.7s ease-out both; transform-box: fill-box; transform-origin: left center; }
+.growY { animation: growY 0.7s ease-out both; transform-box: fill-box; transform-origin: center bottom; }
+.slideIn { animation: slideIn 0.5s ease-out both; }
+.dropIn { animation: dropIn 0.5s ease-out both; }
+.leave { opacity: 0.22; transform: translateY(0.6rem) scale(0.85); animation: leave 0.5s ease-in both; }
+.draw { stroke-dasharray: 1; animation: draw 0.9s ease-in-out both; }
+.tip { transform: rotate(var(--tip, 0deg)); animation: tip 0.9s ease-in-out both; transform-box: fill-box; transform-origin: center; }
+.shift { animation: shift 0.6s ease-out both; }
+
+@keyframes pop { from { opacity: 0; transform: scale(0.3); } to { opacity: 1; transform: scale(1); } }
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes growX { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes growY { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+@keyframes slideIn { from { opacity: 0; transform: translateX(2.5rem); } to { opacity: 1; transform: none; } }
+@keyframes dropIn { from { opacity: 0; transform: translateY(-2rem); } to { opacity: 1; transform: none; } }
+@keyframes leave { from { opacity: 1; transform: none; } }
+@keyframes draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes tip { from { transform: rotate(0deg); } }
+@keyframes shift { from { transform: translate(var(--from-x, 0), var(--from-y, 0)); opacity: 0.4; } to { transform: none; opacity: 1; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .stage * { animation: none !important; }
+}

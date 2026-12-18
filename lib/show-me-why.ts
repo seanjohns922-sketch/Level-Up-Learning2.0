@@ -1,0 +1,682 @@
+import type { PracticeTask, StarpathShape, Year1PatternToken } from "@/data/activities/year1/practice-task";
+import { getBuildObject } from "@/data/activities/starpath/ground/shape-builds";
+import { RELATION_PHRASE, theObject, type PositionRelation } from "@/data/activities/starpath/ground/position-objects";
+import { skipJumpPlan } from "@/lib/level1-hands-on";
+
+/**
+ * "Show me why": after a wrong answer, a short replay of the method on the same
+ * kind of scene the child just used. This file only plans the replay (pure data);
+ * components/show-me-why draws each plan. Builders are keyed by task kind, so a
+ * later level adds its kinds here and reuses the same replays.
+ */
+
+/** The right answer is lit green; the child's pick, when we know it, is marked orange. */
+export type Tone = "right" | "picked";
+/** A thing in a replay: its name, its measure, and how it is drawn (a picture, or a counting token). */
+export type ReplayThing = { label: string; value: number; image?: string; token?: string; tone?: Tone };
+export type ReplayCell = { r: number; c: number };
+export type ReplayDirection = "up" | "down" | "left" | "right";
+export type ReplayShape = StarpathShape;
+
+export type ReplayPlan =
+  /** Counters light up one by one, in rows of five. */
+  | { kind: "count"; total: number; token: string; picked?: number }
+  /** A ten-frame (or two) fills: the first part, then the part that joins it. */
+  | { kind: "tenFrame"; start: number; add: number; made?: number }
+  /** Each group counts up; two groups pair up so the leftovers show. */
+  | { kind: "compareGroups"; groups: ReplayThing[] }
+  /** Numbot hops along a number track. */
+  | { kind: "hop"; from: number; to: number; step: number; land?: number; picked?: number }
+  /** Objects arrive (add) or leave (take away). */
+  | { kind: "actOut"; start: number; change: number; op: "add" | "take"; token: string }
+  /** Deal one at a time into groups, or pack groups of a size. */
+  | { kind: "share"; total: number; groups: number; mode: "deal" | "pack" | "groups"; token: string }
+  /** The repeating part gets a box. */
+  | { kind: "pattern"; sequence: string[]; unit: number; tokens: "ground" | "level1" }
+  /** Tens rods and ones cubes slide into place. */
+  | { kind: "blocks"; tens: number; ones: number }
+  /** A part-part-whole bar. */
+  | { kind: "bar"; parts: [number, number]; unknown: "a" | "b" | "whole" }
+  /** Coins and notes count on into the purse. */
+  | { kind: "money"; start: number; steps: number[] }
+  /** The heavier side goes down; equal sides balance. */
+  | { kind: "scale"; left: ReplayThing; right: ReplayThing }
+  /** Things line up from one start line; units pop in one by one when there is a unit. */
+  | { kind: "lineUp"; axis: "length" | "height" | "time"; things: ReplayThing[]; unit?: string }
+  /** Water levels side by side (value 0 to 1). */
+  | { kind: "water"; things: ReplayThing[] }
+  /** Cars roll in, in order; a rider can hop into the right car. */
+  | { kind: "train"; cars: ReplayThing[]; rider?: ReplayThing }
+  /** Each shape is traced and its corners number themselves. */
+  | { kind: "shapes"; shapes: { shape: ReplayShape; tone?: Tone }[] }
+  /** One object slides into place beside another. */
+  | { kind: "position"; subject: string; anchor: string; relation: PositionRelation }
+  /** Picture-graph columns count up, or tally marks bundle in fives. */
+  | { kind: "columns"; things: ReplayThing[]; tally?: boolean }
+  /** The rover walks the route on the grid. */
+  | { kind: "route"; rows: number; cols: number; start: ReplayCell; moves: ReplayDirection[]; goal: ReplayCell; blocked: ReplayCell[] };
+
+export type ReplayKind = ReplayPlan["kind"];
+/** A replay and the line that explains it. */
+export type ShowMeWhy = { plan: ReplayPlan | null; say: string | null };
+export type ShowMeWhyContext = { picked?: string | number | null; correctAnswer?: string | null };
+
+type Fields = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+type Builder = (t: Fields, ctx: ShowMeWhyContext) => ShowMeWhy | null;
+
+const norm = (value: unknown) => String(value ?? "").trim().toLowerCase().replace(/[^a-z0-9 ]+/g, " ").replace(/\s+/g, " ").trim();
+const numberIn = (value: unknown) => { const match = /-?\d+(\.\d+)?/.exec(String(value ?? "")); return match ? Number(match[0]) : undefined; };
+const isPick = (ctx: ShowMeWhyContext, ...names: unknown[]) => ctx.picked != null && names.some((name) => name != null && norm(name) === norm(ctx.picked));
+const toneFor = (right: boolean, picked: boolean): Tone | undefined => (right ? "right" : picked ? "picked" : undefined);
+const plural = (n: number, word: string) => `${n} ${n === 1 ? word.replace(/s$/, "") : word}`;
+const then = (items: unknown[]) => items.join(", then ");
+const listAnd = (items: string[]) => (items.length < 2 ? items.join("") : `${items.slice(0, -1).join(", ")} and ${items.at(-1)}`);
+const dollars = (n: number) => `$${n}`;
+const PROPER = /^(monday|tuesday|wednesday|thursday|friday|saturday|sunday|january|february|march|april|may|june|july|august|september|october|november|december|geospin|numbot)\b/i;
+/** "Wake Up" reads as "wake up" mid-sentence; day and month names keep their capital. */
+const lower = (label: string) => (PROPER.test(label) ? label : label.toLowerCase());
+const show = (plan: ReplayPlan | null, say: string | null = null): ShowMeWhy => ({ plan, say });
+
+/** "31 is 3 tens and 1 one." */
+export function tensOnesLine(n: number) {
+  const tens = Math.floor(n / 10), ones = n % 10;
+  const parts = [tens ? plural(tens, "tens") : null, ones || !tens ? plural(ones, "ones") : null].filter(Boolean);
+  return `${n} is ${parts.join(" and ")}.`;
+}
+
+const SHAPE_LINE: Record<ReplayShape, string> = {
+  circle: "A circle is round, with no corners.",
+  oval: "An oval is round and stretched, with no corners.",
+  triangle: "A triangle has 3 straight sides and 3 corners.",
+  square: "A square has 4 equal sides and 4 corners.",
+  rectangle: "A rectangle has 4 sides and 4 corners: 2 long and 2 short.",
+};
+const SHAPES: readonly ReplayShape[] = ["circle", "oval", "triangle", "square", "rectangle"];
+const asShape = (value: unknown) => SHAPES.find((shape) => norm(value) === shape);
+const shapesPlan = (right: unknown[], picked?: unknown): ShowMeWhy | null => {
+  const shapes = [...new Set(right.map(asShape).filter((shape): shape is ReplayShape => Boolean(shape)))];
+  if (!shapes.length) return null;
+  const wrong = asShape(picked);
+  const list = [...(wrong && !shapes.includes(wrong) ? [{ shape: wrong, tone: "picked" as const }] : []), ...shapes.map((shape) => ({ shape, tone: "right" as const }))];
+  // One shape gets its rule; a picture made of many shapes lets the pictures speak.
+  return show({ kind: "shapes", shapes: list }, shapes.length === 1 ? SHAPE_LINE[shapes[0]] : null);
+};
+
+// ── Ground Number ───────────────────────────────────────────────────────────
+const groundCount: Builder = (t, ctx) => {
+  const total = Number(t.targetNumber);
+  if (!Number.isFinite(total) || total < 0 || total > 30) return null;
+  return show({ kind: "count", total, token: t.objectType ?? "dots", picked: numberIn(ctx.picked) }, `There ${total === 1 ? "is" : "are"} ${total}.`);
+};
+
+/** What the child built: "3 and 7" from a two-part build, or a single count. */
+const builtTotal = (picked: ShowMeWhyContext["picked"]) => {
+  const parts = String(picked ?? "").match(/\d+/g)?.map(Number) ?? [];
+  return parts.length ? parts.reduce((n, p) => n + p, 0) : undefined;
+};
+const groundBuild: Builder = (t, ctx) => {
+  const target = Number(t.targetNumber);
+  // "Build MORE than 7" has many right answers, so there is no single picture to replay.
+  if (!Number.isFinite(target) || t.compareBase != null) return null;
+  const made = builtTotal(ctx.picked);
+  const given = t.referenceGroup?.quantity;
+  const [start, add] =
+    t.startingBuilt != null ? [t.startingBuilt, target - t.startingBuilt]
+    : given != null && !t.buildMode && given !== target ? [given, target]
+    : made != null && made > 0 && made < target ? [made, target - made]
+    : t.exampleParts?.length === 2 ? [t.exampleParts[1], t.exampleParts[0]]
+    : [0, target];
+  const whole = start + add;
+  if (add < 0 || whole > 20) return null;
+  const say = start ? `${start} and ${add} make ${whole}.` : whole > 10 ? `Fill a full ten, then ${whole - 10} more: ${whole} in all.` : `Fill one box for each, up to ${whole}.`;
+  return show({ kind: "tenFrame", start, add, made: made !== whole ? made : undefined }, made != null && made !== whole ? `You made ${made}. ${say}` : say);
+};
+
+const groundCompare: Builder = (t, ctx) => {
+  const groups: { id: string; quantity: number; objectType?: string }[] = t.groups ?? [];
+  if (!groups.length) return null;
+  const ordered = t.comparisonType === "order" ? (t.correctOrderIds as string[]).map((id) => groups.find((g) => g.id === id)!).filter(Boolean) : groups;
+  const picked = numberIn(ctx.picked);
+  const things = ordered.map((g) => ({ label: String(g.quantity), value: g.quantity, token: g.objectType ?? "dots", tone: t.correctGroupId == null ? undefined : toneFor(g.id === t.correctGroupId, g.quantity === picked) }));
+  const [a, b] = groups.map((g) => g.quantity);
+  const say = groups.length === 2 && ["more", "less", "equal", "statement"].includes(t.comparisonType)
+    ? a === b ? `Every one has a partner. ${a} and ${b} are the same.` : `${Math.abs(a - b)} ${Math.abs(a - b) === 1 ? "has" : "have"} no partner. ${Math.max(a, b)} is more than ${Math.min(a, b)}.`
+    : t.comparisonType === "order" ? `Count each group: ${then(ordered.map((g) => g.quantity))}.` : `Count each group: ${listAnd(groups.map((g) => String(g.quantity)))}.`;
+  return show({ kind: "compareGroups", groups: things }, say);
+};
+
+const groundTrack: Builder = (t, ctx) => {
+  if (t.kind === "groundOrderTap") {
+    const numbers: number[] = (t.pathNumerals?.length ? [...t.pathNumerals] : t.tiles.map((n: { numeral: number }) => n.numeral)).sort((x: number, y: number) => (t.direction === "DESC" ? y - x : x - y));
+    return show({ kind: "hop", from: numbers[0], to: numbers.at(-1)!, step: t.direction === "DESC" ? -1 : 1 }, `Count ${t.direction === "DESC" ? "back" : "on"}, one hop at a time.`);
+  }
+  const sequence: (number | string)[] = t.sequence ?? [];
+  const known = sequence.map((value, index) => ({ value: Number(value), index })).filter((x) => Number.isFinite(x.value));
+  const option = (t.options ?? []).find((o: { id: string }) => o.id === t.correctOptionId);
+  if (known.length < 2 || typeof option?.numeral !== "number") return null;
+  const step = (known[1].value - known[0].value) / (known[1].index - known[0].index);
+  if (!Number.isInteger(step) || step === 0) return null;
+  const last = known.at(-1)!.value + step * (sequence.length - 1 - known.at(-1)!.index);
+  const from = known[0].value - step * known[0].index;
+  return show({ kind: "hop", from, to: last, step, land: option.numeral, picked: numberIn(ctx.picked) }, `Count ${step > 0 ? "on" : "back"} from ${from}. The missing number is ${option.numeral}.`);
+};
+
+const groundFoundation: Builder = (t) => {
+  const token = String(t.object ?? "crystals");
+  switch (t.mode) {
+    case "add_to": return show({ kind: "actOut", start: t.start, change: t.change, op: "add", token }, `${t.start} and ${t.change} more make ${t.start + t.change}.`);
+    case "take_away": return show({ kind: "actOut", start: t.total, change: t.change, op: "take", token }, `${t.total} take away ${t.change}. ${t.total - t.change} ${t.total - t.change === 1 ? "is" : "are"} left.`);
+    case "equal_share": return show({ kind: "share", total: t.total, groups: t.groups, mode: "deal", token: "crystals" }, `Deal them out one at a time, round the groups. Each group gets ${t.total / t.groups}.`);
+    case "equal_group": return show({ kind: "share", total: t.total, groups: t.total / t.groupSize, mode: "pack", token: "crystals" }, `Put ${t.groupSize} in each group. That makes ${plural(t.total / t.groupSize, "groups")}.`);
+    case "continue_pattern": case "identify_pattern": case "create_pattern": {
+      const unit: string[] = t.repeatUnit ?? (Array.isArray(t.answer) ? t.answer : unitOf(t.sequence ?? []));
+      if (!unit.length) return null;
+      const sequence = Array.from({ length: Math.max(2, Math.ceil(6 / unit.length)) * unit.length }, (_, i) => unit[i % unit.length]);
+      return show({ kind: "pattern", sequence, unit: unit.length, tokens: "ground" }, `The part that repeats is ${unit.join(", ")}.`);
+    }
+    default: return null;
+  }
+};
+
+/** The shortest block that repeats through a pattern ("?" marks the gap). */
+function unitOf(sequence: readonly string[]): string[] {
+  const known = sequence.filter((token) => token !== "?");
+  for (let size = 1; size < known.length; size++) if (known.every((token, i) => token === known[i % size])) return known.slice(0, size);
+  return [];
+}
+
+// ── Measurelands (Ground and Level 1) ───────────────────────────────────────
+type MeasureObject = { id: string; label: string; compareValue: number; axis?: string; imageSrc?: string; icon?: string; waterLevel?: number };
+const thing = (o: { label: string; imageSrc?: string }, value: number, tone?: Tone): ReplayThing => ({ label: o.label, value, image: o.imageSrc, tone });
+const fillWord = (level: number) => (level === 0 ? "empty" : level < 0.3 ? "nearly empty" : level < 0.7 ? "half full" : level < 1 ? "nearly full" : "full");
+
+const measurementCompare: Builder = (t, ctx) => {
+  if (t.scene === "intro") return null;
+  const objects: MeasureObject[] = t.scene === "sequence" ? [...(t.sequencePrefix ?? []), ...(t.objects ?? [])] : t.objects ?? [];
+  const axis = objects[0]?.axis;
+  const rightIds = new Set<string>(t.scene === "order" ? [] : [t.correctOptionId]);
+  const tone = (o: MeasureObject) => toneFor(rightIds.has(o.id), isPick(ctx, o.label, o.id));
+  if (t.scene === "sort") {
+    const bins: { id: string; label: string }[] = t.bins ?? [];
+    const object = objects[0];
+    if (!object) return null;
+    if (axis === "mass") {
+      const heavy = t.correctOptionId === "heavy";
+      const reference = heavy ? { label: "Feather", value: 1 } : { label: "Rock", value: 10 };
+      return show({ kind: "scale", left: thing(object, heavy ? 10 : 1, "right"), right: reference }, heavy ? `The ${lower(object.label)} pulls its side down. It is heavy.` : `The ${lower(object.label)} goes up. It is light.`);
+    }
+    if (axis === "capacity") {
+      const level = object.waterLevel ?? object.compareValue / 10;
+      return show({ kind: "water", things: [thing(object, level, "right")] }, `Look at the water line. It is ${fillWord(level)}.`);
+    }
+    const right = bins.find((b) => b.id === t.correctOptionId);
+    return show({ kind: "train", cars: bins.map((b) => ({ label: b.label, value: 0, tone: toneFor(b.id === t.correctOptionId, isPick(ctx, b.label, b.id)) })), rider: thing(object, 0) }, right ? `${object.label} goes with ${right.label}.` : null);
+  }
+  if (!objects.length) return null;
+  if (t.scene === "order") {
+    const ordered = (t.orderedIds as string[]).map((id) => objects.find((o) => o.id === id)!).filter(Boolean);
+    return measurePicture(axis, ordered.map((o) => thing(o, t.fillState && typeof o.waterLevel === "number" ? o.waterLevel : o.compareValue)), `The order is ${then(ordered.map((o) => lower(o.label)))}.`, t.fillState);
+  }
+  const things = objects.map((o) => thing(o, t.fillState && typeof o.waterLevel === "number" ? o.waterLevel : o.compareValue, tone(o)));
+  const right = objects.find((o) => rightIds.has(o.id));
+  return measurePicture(axis, things, right ? measureSay(axis, t.targetMode ?? t.prompt, right.label) : null, t.fillState);
+};
+
+function measureSay(axis: string | undefined, ask: string, label: string) {
+  const word = norm(ask).match(/\b(taller|tallest|shorter|shortest|longer|longest|heavier|heaviest|lighter|lightest|more|most|less|least|greatest|smallest)\b/)?.[0];
+  if (axis === "length" || axis === "height") return `Start them at the same line. The ${lower(label)} is ${word ?? "the answer"}.`;
+  if (axis === "mass") return `The heavier side goes down. The ${lower(label)} is ${word ?? "the answer"}.`;
+  if (axis === "capacity") return `Look at how much each one holds. The ${lower(label)} holds ${word === "less" || word === "least" || word === "smallest" ? "less" : "more"}.`;
+  return null;
+}
+
+/** Picks the measuring picture for an attribute: start line, scale, water, or the day train. */
+function measurePicture(axis: string | undefined, things: ReplayThing[], say: string | null, fillState?: boolean): ShowMeWhy {
+  if (axis === "length" || axis === "height") return show({ kind: "lineUp", axis, things }, say);
+  if (axis === "duration") return show({ kind: "lineUp", axis: "time", things }, say ?? "Start them together. The one that keeps going takes longer.");
+  if (axis === "mass" && things.length === 2) return show({ kind: "scale", left: things[0], right: things[1] }, say);
+  if (axis === "mass") return show({ kind: "lineUp", axis: "height", things }, say);
+  if (axis === "capacity") {
+    const max = Math.max(...things.map((x) => x.value), 1);
+    return show({ kind: "water", things: fillState ? things : things.map((x) => ({ ...x, value: x.value / max })) }, say);
+  }
+  return show({ kind: "train", cars: [...things].sort((a, b) => a.value - b.value) }, say);
+}
+
+const balanceScale: Builder = (t) => {
+  if (t.demo) return null;
+  type Item = { label: string; weight: number; imageSrc?: string };
+  const side = (items: Item[]): ReplayThing => ({ label: items.map((i) => i.label).join(" and "), value: items.reduce((n, i) => n + i.weight, 0), image: items[0]?.imageSrc });
+  if (t.scales) {
+    const right = t.scales.find((s: { id: string }) => s.id === t.correctScaleId);
+    return right ? show({ kind: "scale", left: side(right.left), right: side(right.right) }, "Both sides are the same, so the scale balances.") : null;
+  }
+  const left = side(t.leftItems ?? []), right = side(t.rightItems ?? []);
+  if (t.judge) return show({ kind: "scale", left, right }, left.value === right.value ? "Both sides are the same, so it balances." : "One side is heavier, so it goes down.");
+  if (t.fixActions || !t.supply?.items?.length) return null;
+  // Add what the empty side needs, and the scale balances.
+  const need = (t.target === "right" ? left.value - right.value : right.value - left.value);
+  const item: Item | undefined = t.supply.mode === "pile" ? t.supply.items[0] : t.supply.items.find((i: Item) => i.weight === need);
+  if (!item || need <= 0) return null;
+  const count = t.supply.mode === "pile" ? need / item.weight : 1;
+  const added: ReplayThing = { label: count > 1 ? `${count} × ${item.label}` : item.label, value: need, image: item.imageSrc, tone: "right" };
+  const full = (base: ReplayThing) => (base.label ? { ...added, label: `${base.label} and ${added.label}`, value: base.value + need } : added);
+  return show({ kind: "scale", left: t.target === "right" ? left : full(left), right: t.target === "right" ? full(right) : right }, `Add ${count > 1 ? `${count} of the ${lower(item.label)}` : `the ${lower(item.label)}`}. Both sides are the same, so it balances.`);
+};
+
+const unitThing = (p: { objectLabel?: string; objectImageSrc?: string; length: number; unitLabel?: string }, tone?: Tone): ReplayThing => ({ label: p.objectLabel ?? plural(p.length, p.unitLabel ?? "blocks"), value: p.length, image: p.objectImageSrc, tone });
+const measurePath: Builder = (t, ctx) => {
+  const unit = t.unitLabel ?? t.paths?.[0]?.unitLabel ?? "blocks";
+  if (t.scene === "count" || t.scene === "build") {
+    const n = t.scene === "count" ? t.correctAnswer : t.targetLength;
+    return show({ kind: "lineUp", axis: "length", unit, things: [{ label: t.objectLabel ?? plural(n, unit), value: n, image: t.objectImageSrc, tone: "right" }] }, `Count each one: ${plural(n, unit)} long.`);
+  }
+  const paths: { id: string; length: number; objectLabel?: string; objectImageSrc?: string; unitLabel?: string }[] = t.paths ?? [];
+  if (!paths.length) return null;
+  if (t.scene === "order" && t.correctOrderIds) {
+    const ordered = (t.correctOrderIds as string[]).map((id) => paths.find((p) => p.id === id)!).filter(Boolean);
+    return show({ kind: "lineUp", axis: "length", unit, things: ordered.map((p) => unitThing(p)) }, `Count the ${unit}: ${then(ordered.map((p) => p.length))}.`);
+  }
+  const rightId = t.correctPathId ?? paths.find((p) => p.length === t.pathLength)?.id;
+  const things = paths.map((p) => unitThing(p, toneFor(p.id === rightId, isPick(ctx, p.objectLabel, p.id, p.length))));
+  if (t.scene === "same") things.unshift({ label: t.objectLabel ?? "", value: t.pathLength, image: t.objectImageSrc });
+  return show({ kind: "lineUp", axis: "length", unit, things }, `Count the ${unit} in each one: ${listAnd(paths.map((p) => String(p.length)))}.`);
+};
+
+const unitsCompare = (unit: "cubes" | "cups", key: "cubes" | "cups"): Builder => (t, ctx) => {
+  const single = t.object ?? t.container;
+  if (t.scene === "count" && single) return show({ kind: "lineUp", axis: "height", unit, things: [{ label: single.label, value: single[key], image: single.imageSrc, tone: "right" }] }, `Count the ${unit}: ${single[key]}.`);
+  const items: { id: string; label: string; imageSrc?: string; cubes?: number; cups?: number }[] = t.items ?? [];
+  if (!items.length) return null;
+  const ordered = t.scene === "order" ? (t.orderedIds as string[]).map((id) => items.find((i) => i.id === id)!).filter(Boolean) : items;
+  const things = ordered.map((i) => ({ label: i.label, value: i[key] ?? 0, image: i.imageSrc, tone: t.scene === "order" ? undefined : toneFor(i.id === t.correctOptionId, isPick(ctx, i.label, i.id)) }));
+  if (t.target && t.scene === "equal") things.unshift({ label: t.target.label, value: t.target[key], image: t.target.imageSrc, tone: undefined });
+  return show({ kind: "lineUp", axis: "height", unit, things }, `Count the ${unit}: ${listAnd(things.map((x) => `${lower(x.label)} ${x.value}`))}.`);
+};
+
+const UNIT_RANK: Record<string, number> = { hour: 1, day: 2, week: 3, month: 4 };
+const durationUnit: Builder = (t, ctx) => {
+  if (t.scene === "classify" || !t.items?.length) return null;
+  const items: { id: string; label: string; imageSrc?: string; unit: string }[] = t.items;
+  const ordered = t.scene === "order" ? (t.orderedIds as string[]).map((id) => items.find((i) => i.id === id)!).filter(Boolean) : items;
+  const things = ordered.map((i) => ({ label: `${i.label}: about ${i.unit === "hour" ? "an" : "a"} ${i.unit}`, value: UNIT_RANK[i.unit] ?? 1, image: i.imageSrc, tone: t.scene === "compare" ? toneFor(i.id === t.correctOptionId, isPick(ctx, i.label, i.id)) : undefined }));
+  return show({ kind: "lineUp", axis: "time", things }, `${listAnd(ordered.map((i) => `${lower(i.label)} takes about ${i.unit === "hour" ? "an" : "a"} ${i.unit}`))}.`.replace(/^./, (c) => c.toUpperCase()));
+};
+
+const dayCars = (labels: { label: string; id?: string; imageSrc?: string }[], rightId: string | undefined, ctx: ShowMeWhyContext) =>
+  labels.map((x) => ({ label: x.label, value: 0, image: x.imageSrc, tone: toneFor(x.id === rightId, isPick(ctx, x.label, x.id)) }));
+const weekCycle: Builder = (t, ctx) => {
+  if (t.scene === "build") {
+    const labels = (t.orderedIds as string[]).map((id) => t.items.find((o: { id: string }) => o.id === id)?.label ?? id[0].toUpperCase() + id.slice(1));
+    return show({ kind: "train", cars: labels.map((label) => ({ label, value: 0 })) }, labels[0] === "Monday" ? "Monday comes first. After Sunday, a new week starts." : `The order is ${then(labels)}.`);
+  }
+  if (t.scene === "next" && t.sequence) {
+    const right = t.choices.find((c: { id: string }) => c.id === t.correctOptionId);
+    return right ? show({ kind: "train", cars: [...dayCars(t.sequence, undefined, ctx), { label: right.label, value: 0, image: right.imageSrc, tone: "right" }] }, `After ${t.sequence.at(-1).label} comes ${right.label}.`) : null;
+  }
+  if (t.scene === "missing" && t.strip) {
+    const right = t.choices.find((c: { id: string }) => c.id === t.correctOptionId);
+    return right ? show({ kind: "train", cars: t.strip.map((x: { label: string; imageSrc?: string } | null) => (x ? { label: x.label, value: 0, image: x.imageSrc } : { label: right.label, value: 0, image: right.imageSrc, tone: "right" as const })) }, `${right.label} fills the gap.`) : null;
+  }
+  return null;
+};
+
+const sequenceTrain: Builder = (t, ctx) => {
+  if (t.kind === "routineSequence") {
+    const items: { id: string; label: string; imageSrc?: string; order: number }[] = (t.scene === "fix" ? t.brokenItems : t.scene === "build" ? t.buildItems : t.items) ?? [];
+    if (!items.length || !["first", "build", "fix", "next"].includes(t.scene)) return null;
+    const pool = t.scene === "next" ? [...items, ...(t.buildItems ?? []).filter((b: { id: string }) => b.id === t.correctTextOption)] : items;
+    const ordered = [...pool].sort((a, b) => a.order - b.order);
+    const rightId = t.scene === "first" ? ordered[0]?.id : t.scene === "next" ? t.correctTextOption : undefined;
+    return show({ kind: "train", cars: dayCars(ordered, rightId, ctx) }, `The order is ${then(ordered.map((i) => lower(i.label)))}.`);
+  }
+  if (t.kind === "timeSequence" && t.buildItems && ["build", "next"].includes(t.scene)) {
+    const order = ["yesterday", "today", "tomorrow"];
+    const ordered = [...t.buildItems].sort((a: { when: string }, b: { when: string }) => order.indexOf(a.when) - order.indexOf(b.when));
+    return show({ kind: "train", cars: ordered.map((i: { label: string; when: string }) => ({ label: `${i.when[0].toUpperCase()}${i.when.slice(1)}: ${i.label}`, value: 0, tone: t.scene === "next" && i.when === "tomorrow" ? ("right" as const) : undefined })) }, "Yesterday, then today, then tomorrow.");
+  }
+  return null;
+};
+
+const calendarHop: Builder = (t, ctx) => {
+  if (t.kind !== "calendarNavigate" || typeof t.fromDate !== "number") return null;
+  const to = t.correctAnswer ?? t.targetDate;
+  if (typeof to !== "number") return null;
+  const step = to >= t.fromDate ? 1 : -1;
+  return show({ kind: "hop", from: t.fromDate, to, step: step * (Math.abs(to - t.fromDate) === 7 ? 7 : 1), picked: numberIn(ctx.picked) }, `Start on the ${t.fromDate}${ordinalSuffix(t.fromDate)}. ${Math.abs(to - t.fromDate) === 7 ? "One week" : plural(Math.abs(to - t.fromDate), "days")} ${step > 0 ? "later" : "before"} is the ${to}${ordinalSuffix(to)}.`);
+};
+const ordinalSuffix = (n: number) => (n % 100 >= 11 && n % 100 <= 13 ? "th" : ["th", "st", "nd", "rd"][n % 10] ?? "th");
+
+// ── Starpath ───────────────────────────────────────────────────────────────
+const starpathShapes: Builder = (t, ctx) => {
+  const option = (t.options ?? []).find((o: { id: string }) => o.id === (t.correctOptionId ?? t.oddOptionId));
+  const pickedShape = (t.options ?? []).find((o: { id: string; shape?: string; name?: string }) => isPick(ctx, o.id, o.shape, o.name));
+  const picked = pickedShape?.shape ?? pickedShape?.name ?? ctx.picked;
+  switch (t.kind) {
+    case "starpathShapeMatch": case "starpathObjectShape": case "starpathShapeScene": case "starpathShapeTapAll": case "starpathShapeSprint":
+      return shapesPlan([t.targetShape], picked);
+    case "starpathShapeName": case "starpathShapeSort": return shapesPlan([t.shape], picked);
+    case "starpathOddOneOut": {
+      const others = (t.options ?? []).find((o: { id: string }) => o.id !== t.oddOptionId)?.shape;
+      return shapesPlan([option?.shape, others]);
+    }
+    case "starpathShapeCompare": return shapesPlan([t.left?.shape, t.right?.shape]);
+    case "starpathWhatChanged": return t.answer === "shape" ? shapesPlan([t.before?.shape, t.after?.shape]) : null;
+    case "starpathFinishPicture": return shapesPlan([option?.shape], picked);
+    case "starpathCollectMission": return shapesPlan((t.requests ?? []).map((r: { shape: string }) => r.shape));
+    case "starpathFamilySort": return shapesPlan(t.bins ?? []);
+    case "starpathBuildShapeIdentify": return shapesPlan(t.targetShapes ?? []);
+    case "starpathShapeBuilder": case "starpathBuildMatch": case "starpathSpaceMuseum": {
+      const id = t.kind === "starpathShapeBuilder" ? t.objectId : option?.objectId;
+      return id ? shapesPlan(getBuildObject(id).pieces.map((p) => p.shape)) : null;
+    }
+    case "starpathShapeHunt": case "starpathObjectSpotter": return shapesPlan((t.hunts ?? []).map((h: { shape: string }) => h.shape));
+    case "starpathShapeClassify": case "starpathShapeFeature": case "starpathObjectCompare": case "starpathShapeDisguise": case "starpathShapeFaceOff": case "starpathMysteryShape": case "starpathShapeWorkshop": {
+      const label = option?.label ?? option?.shape ?? t.correctShape ?? t.shapeLabel ?? t.targetShape;
+      return shapesPlan([label], picked);
+    }
+    default: return null;
+  }
+};
+
+const starpathPosition: Builder = (t) => {
+  const place = (subject: string, relation: string, anchor: string) => {
+    const r = relation as PositionRelation;
+    return show({ kind: "position", subject, anchor, relation: r }, `${theObject(subject, { capital: true })} is ${RELATION_PHRASE[r]} ${theObject(anchor)}.`);
+  };
+  switch (t.kind) {
+    case "starpathPositionFind": { const p = t.placements.find((x: { id: string }) => x.id === t.correctId); return p ? place(p.object, p.relation, t.anchorObject) : null; }
+    case "starpathPositionPlace": return place(t.moverObject, t.relation, t.anchorObject);
+    case "starpathPositionPicture": { const p = t.options.find((x: { id: string }) => x.id === t.correctOptionId); return p ? place(p.subjectObject, p.relation, p.anchorObject) : null; }
+    case "starpathPositionWord": return place(t.subjectObject, t.relation, t.anchorObject);
+    case "starpathPositionSequence": { const p = t.placements.find((x: { id: string }) => !/decoy/.test(x.id)); return p ? place(p.object, p.relation, t.anchorObject) : null; }
+    default: return null;
+  }
+};
+
+const STEP: Record<ReplayDirection, [number, number]> = { up: [-1, 0], down: [1, 0], left: [0, -1], right: [0, 1] };
+/** Shortest moves between two squares, staying off blocked squares. */
+function routeBetween(from: ReplayCell, to: ReplayCell, rows: number, cols: number, blocked: ReplayCell[]): ReplayDirection[] {
+  const seen = new Set([`${from.r},${from.c}`]);
+  const queue: { cell: ReplayCell; path: ReplayDirection[] }[] = [{ cell: from, path: [] }];
+  for (let i = 0; i < queue.length; i++) {
+    const { cell, path } = queue[i];
+    if (cell.r === to.r && cell.c === to.c) return path;
+    for (const word of Object.keys(STEP) as ReplayDirection[]) {
+      const next = { r: cell.r + STEP[word][0], c: cell.c + STEP[word][1] };
+      const key = `${next.r},${next.c}`;
+      if (next.r < 0 || next.c < 0 || next.r >= rows || next.c >= cols || seen.has(key) || blocked.some((b) => b.r === next.r && b.c === next.c)) continue;
+      seen.add(key);
+      queue.push({ cell: next, path: [...path, word] });
+    }
+  }
+  return [];
+}
+const starpathRoute: Builder = (t) => {
+  if (typeof t.rows !== "number" || typeof t.cols !== "number") return null;
+  const blocked: ReplayCell[] = t.blocked ?? [];
+  const from: ReplayCell = t.start ?? t.from;
+  if (!from) return null;
+  let moves: ReplayDirection[] = [];
+  let goal: ReplayCell = t.goal ?? t.to;
+  if (t.kind === "starpathDirectionChoice") moves = [t.options.find((o: { id: string }) => o.id === t.correctOptionId)?.direction].filter(Boolean);
+  else if (t.kind === "starpathDirectionPath" || (t.kind === "starpathMapRoute" && t.mode === "follow")) moves = t.steps.map((s: { direction: ReplayDirection }) => s.direction);
+  else if (t.kind === "starpathRouteDebug") {
+    goal = t.goal;
+    moves = routeBetween(from, goal, t.rows, t.cols, blocked);
+  } else if (t.kind === "starpathRouteBuild" || t.kind === "starpathMapRoute") {
+    let at = from;
+    moves = [...(t.preset ?? [])];
+    for (const word of moves) at = { r: at.r + STEP[word][0], c: at.c + STEP[word][1] };
+    for (const stop of [...(t.checkpoints ?? []), t.goal]) { moves.push(...routeBetween(at, stop, t.rows, t.cols, blocked)); at = stop; }
+  }
+  if (!moves.length || !goal) return null;
+  const object = t.object ?? "rover";
+  return show({ kind: "route", rows: t.rows, cols: t.cols, start: from, moves, goal, blocked }, `The ${object} goes ${moves.join(", ")}.`);
+};
+
+// ── Statistica ─────────────────────────────────────────────────────────────
+type Category = { id: string; label: string; count?: number };
+const columns = (cats: Category[], rightIds: string[], ctx: ShowMeWhyContext) =>
+  cats.map((c) => ({ label: c.label, value: c.count ?? 0, tone: toneFor(rightIds.includes(c.id), isPick(ctx, c.label, c.id)) }));
+const statistica: Builder = (t, ctx) => {
+  const cats: Category[] = t.categories ?? [];
+  const counts = (list: Category[]) => listAnd(list.map((c) => `${c.label} ${c.count}`));
+  switch (t.kind) {
+    case "statisticaTally":
+      return show({ kind: "columns", tally: true, things: [{ label: t.label ?? "Tally", value: t.count, tone: "right" }] }, `Count the bundles by 5s${t.count % 5 ? ", then count on the extra marks" : ""}: ${t.count}.`);
+    case "statisticaGraph": case "statisticaTapGraph": case "statisticaRank": case "statisticaGap": {
+      if (!cats.length) return null;
+      const right = t.correctCategoryId ? [t.correctCategoryId] : t.largerCategoryId ? [t.largerCategoryId] : [];
+      const ordered = t.kind === "statisticaRank" ? (t.correctOrderIds as string[]).map((id) => cats.find((c) => c.id === id)!).filter(Boolean) : cats;
+      const ask = t.kind === "statisticaGap" ? ` The difference is ${t.difference}.` : t.ask === "most" || /MOST/.test(t.prompt ?? "") ? " The tallest column has the most." : t.ask === "least" || /FEWEST|LEAST/.test(t.prompt ?? "") ? " The shortest column has the fewest." : "";
+      return show({ kind: "columns", things: columns(ordered, right, ctx) }, `Count each column: ${counts(ordered)}.${ask}`);
+    }
+    case "statisticaCollect": case "statisticaSort": {
+      const items: { category: string }[] = t.items ?? [];
+      const withCounts = cats.map((c) => ({ ...c, count: items.filter((i) => i.category === c.id).length }));
+      return withCounts.length ? show({ kind: "columns", things: columns(withCounts, [], ctx) }, `Put each one in its group: ${counts(withCounts)}.`) : null;
+    }
+    default: return null;
+  }
+};
+
+// ── Level 1 Number ─────────────────────────────────────────────────────────
+const blocksFor = (n: number | undefined): ShowMeWhy | null => (n == null || !Number.isInteger(n) || n < 10 || n > 120 ? null : show({ kind: "blocks", tens: Math.floor(n / 10), ones: n % 10 }, `${tensOnesLine(n)} The first digit counts the tens.`));
+/** The number in "3 tens and 1 one", "20 + 4" or "24". */
+const numberFrom = (text: string | null | undefined) => {
+  const m = /(\d+)\s*tens?\b.*?(\d+)\s*ones?\b/i.exec(text ?? "");
+  if (m) return Number(m[1]) * 10 + Number(m[2]);
+  const parts = /\+/.test(text ?? "") ? (text ?? "").match(/\d+/g)?.map(Number) : undefined;
+  return parts ? parts.reduce((n, p) => n + p, 0) : numberIn(text);
+};
+const PLACE_VALUE_LINE = "The first digit counts the tens. The second digit counts the ones.";
+const countOrBlocks = (n: number, say: string): ShowMeWhy | null => (n >= 0 && n <= 20 ? show({ kind: "count", total: n, token: "dots" }, say) : blocksFor(n));
+const actOut = (start: number, change: number, op: "add" | "take"): ShowMeWhy => {
+  const result = op === "add" ? start + change : start - change;
+  return show({ kind: "actOut", start, change, op, token: "dots" }, op === "add" ? `${start} and ${change} more make ${result}.` : `Start with ${start}. Take away ${change}. ${result} ${result === 1 ? "is" : "are"} left.`);
+};
+const bar = (a: number, b: number, unknown: "a" | "b" | "whole"): ShowMeWhy =>
+  show({ kind: "bar", parts: [a, b], unknown }, unknown === "whole" ? `${a} and ${b} make the whole: ${a + b}.` : `The whole is ${a + b}. ${unknown === "a" ? b : a} and ${unknown === "a" ? a : b} make ${a + b}.`);
+const groupsOf = (groups: number, per: number, mode: "deal" | "pack" | "groups"): ShowMeWhy | null => {
+  if (!Number.isInteger(groups) || !Number.isInteger(per) || groups < 1 || per < 1 || groups * per > 40) return null;
+  const total = groups * per;
+  const counting = per > 1 && groups > 1 ? ` Count by ${per}s: ${Array.from({ length: groups }, (_, i) => (i + 1) * per).join(", ")}.` : "";
+  const say = mode === "deal" ? `Deal them out one at a time, round the groups. ${total} shared into ${groups} groups is ${per} in each.` : mode === "pack" ? `${total} in groups of ${per} makes ${plural(groups, "groups")}.` : `${groups} groups of ${per} make ${total}.${counting}`;
+  return show({ kind: "share", total, groups, mode, token: "dots" }, say);
+};
+/** Australian money counted on into the purse, biggest first. */
+const MONEY = [20, 10, 5, 2, 1];
+const makeAmount = (amount: number, allowTen = true) => MONEY.filter((v) => allowTen || v < 10).reduce<number[]>((parts, value) => { let left = amount - parts.reduce((n, v) => n + v, 0); while (left >= value) { parts.push(value); left -= value; } return parts; }, []);
+const money = (start: number, steps: number[], end: number, lead: string, close = `That makes ${dollars(end)}.`): ShowMeWhy => {
+  const counts = steps.map((_, i) => dollars(steps.slice(0, i + 1).reduce((n, v) => n + v, start)));
+  return show({ kind: "money", start, steps }, `${lead} ${start ? `Start at ${dollars(start)}. ` : ""}Count on: ${counts.join(", ")}. ${close}`.trim());
+};
+
+const level1Number: Builder = (t, ctx) => {
+  switch (t.kind) {
+    case "mabBuild": case "splitStepper": return blocksFor(t.target);
+    case "mabTrade": return blocksFor(t.tens * 10 + t.ones);
+    case "groupingEstimate": return blocksFor(t.tensGroups * 10 + t.ones);
+    case "tensOnesMcq": case "placeValueDice": case "partitionTwoWays": return blocksFor(numberFrom(ctx.correctAnswer)) ?? show(null, PLACE_VALUE_LINE);
+    case "typeNumber": return countOrBlocks(t.answer, `${t.answer} looks like this.`);
+    case "numberLineTap": { const from = t.target - (t.target % 10 || Math.min(10, t.target)); return show({ kind: "hop", from, to: t.target, step: 1, picked: numberIn(ctx.picked) }, `Start on ${from}. Count on to ${t.target}.`); }
+    case "numberLineJump": { const step = Math.sign(t.target - t.start) * Math.abs(t.steps?.[0] ?? 1); return step ? show({ kind: "hop", from: t.start, to: t.target, step, picked: numberIn(ctx.picked) }, `Start on ${t.start}. Jump ${Math.abs(step)}${step < 0 ? " back" : ""} each time to ${t.target}.`) : null; }
+    case "numberLadder": return show({ kind: "hop", from: t.start, to: t.target, step: t.target >= t.start ? 1 : -1 }, `Start on ${t.start}. Count ${t.target >= t.start ? "on" : "back"} to ${t.target}.`);
+    case "mcq": return level1Mcq(t, ctx);
+    case "audioPick": case "numberHunt": return countOrBlocks(t.targetNumber, `${t.targetNumber} looks like this.`);
+    case "funGames": case "mixedReviewSprint": case "targetedRevision": return show(null, "Say the numbers out loud and work it through one step at a time.");
+    case "countObjects": { const n = numberIn(ctx.correctAnswer); return n != null && n <= 30 ? show({ kind: "count", total: n, token: "dots", picked: numberIn(ctx.picked) }, `Count each one once. There are ${n}.`) : show(null, "Count each one once, then say the last number."); }
+    case "order3": { const sorted = [...t.numbers].sort((x: number, y: number) => (t.direction === "DESC" ? y - x : x - y)); return show({ kind: "train", cars: sorted.map((n: number) => ({ label: String(n), value: n })) }, `Compare the tens first, then the ones: ${sorted.join(", ")}.`); }
+    case "equalGroupsMcq": { const groups: number[] = t.options?.[t.correctIndex]?.groups ?? []; return groups.length ? groupsOf(groups.length, groups[0], "deal") : null; }
+    case "storyOpChoice": return show(null, t.answer === "add" ? "More are joining, so the amount gets bigger: we add." : "Some are taken away, so the amount gets smaller: we subtract.");
+    case "chartFill": return show(null, "Each number is one more than the number before it. Count on along the row.");
+    case "matchPairs": return show(null, "Say each number out loud, then find the word that says the same thing.");
+    case "fillTheJar": return show(null, "Add on each amount and keep a running total until you reach the target.");
+    case "countCircle": return show(null, "Touch and count each counter once. Stop when you reach the number.");
+    case "addDots": case "mentalAdd": return actOut(t.a, t.b, "add");
+    case "subtractTakeAway": case "subtractMoveToTaken": case "mentalSubtract": case "strategyChoice": return actOut(t.total, t.remove, "take");
+    case "twoMats": return actOut(t.a, t.b, t.mode === "add" ? "add" : "take");
+    case "buildStory": return actOut(t.start, t.change, t.mode === "add" ? "add" : "take");
+    case "missingOperation": return actOut(t.a, t.b, t.answer === "+" ? "add" : "take");
+    case "whatHappened": return actOut(t.before, Math.abs(t.after - t.before), t.after >= t.before ? "add" : "take");
+    case "storySolve": return t.op === "add" || t.op === "subtract" ? (t.moneyItems ? money(0, [t.a, t.b], t.answer, "Add the prices.") : actOut(t.a, t.b, t.op === "add" ? "add" : "take")) : null;
+    case "ppw": return bar(t.a, t.b, t.mode === "missingWhole" || t.mode === "build" ? "whole" : t.missing === "a" ? "a" : "b");
+    case "barModel": return bar(t.part, t.total - t.part, "b");
+    case "subtractBar": return bar(t.remove, t.total - t.remove, "b");
+    case "subtractMissingPart": return bar(t.part, t.total - t.part, "b");
+    case "compareBars": return show({ kind: "lineUp", axis: "length", unit: "blocks", things: [{ label: String(t.a), value: t.a }, { label: String(t.b), value: t.b }] }, `Line them up. ${Math.abs(t.a - t.b)} ${Math.abs(t.a - t.b) === 1 ? "block has" : "blocks have"} no partner, so the difference is ${Math.abs(t.a - t.b)}.`);
+    case "equalGroups": case "groupBoxes": return groupsOf(t.groups, t.perGroup, "deal");
+    case "shareFair": return t.isFair ? groupsOf(t.groups, t.total / t.groups, "deal") : show(null, "A fair share has the same number in every group. These groups are not the same.");
+    case "shareDrag": case "shareDeal": case "groupBoxesTap": case "groupBoxesInput": case "missingGroupSize": {
+      const per = Math.floor(t.total / t.groups), left = t.total % t.groups;
+      return left ? show(null, `Share them out one at a time. Each group gets ${per}, and ${left} ${left === 1 ? "is" : "are"} left over.`) : groupsOf(t.groups, per, "deal");
+    }
+    case "packBoxes": return groupsOf(t.total / t.perBox, t.perBox, "pack");
+    case "groupGrabBags": case "howManyGroups": return groupsOf(t.total / t.size, t.size, "pack");
+    case "missingGroupCount": case "howManyGroupsStory": return groupsOf(t.total / t.perGroup, t.perGroup, "pack");
+    case "arrayBuilder": return groupsOf(t.rows, t.cols, "groups");
+    case "barGroupModel": case "groupStory": case "groupCountVisual": case "tapGroupsSkipCount": case "chooseSkipCount": return groupsOf(t.groups, t.perGroup, "groups");
+    case "buildGroupsSkipCount": return groupsOf(t.total / t.perGroup, t.perGroup, "groups");
+    case "twoStepGrouping": return actOut(t.groups * t.perGroup, t.broken, "take");
+    case "moneyMakeAmount": return money(0, makeAmount(t.target, t.allowTen), t.target, "Add the value of each coin and note.");
+    case "moneyAddPrices": return money(0, [t.priceA, t.priceB], t.priceA + t.priceB, "Add the two prices.");
+    case "moneyHowMuchMore": return money(t.have, makeAmount(t.cost - t.have), t.cost, "Count on from what you have to the price.", `You need ${dollars(t.cost - t.have)} more.`);
+    case "moneyChangeUp": return money(t.cost, makeAmount(t.paid - t.cost), t.paid, "Count on from the price to what you paid.", `Your change is ${dollars(t.paid - t.cost)}.`);
+    case "moneyEnough": return show({ kind: "lineUp", axis: "length", unit: "dollars", things: [{ label: "You have", value: t.have }, { label: "It costs", value: t.cost }] }, `You have ${dollars(t.have)}. It costs ${dollars(t.cost)}. ${t.have >= t.cost ? "That is enough." : `That is ${dollars(t.cost - t.have)} short.`}`);
+    case "repeatingPattern": {
+      const unit: string[] = t.mode === "identify_unit" ? t.answerUnit : t.mode === "create" ? t.repeatUnit : unitOf(t.sequence ?? []);
+      if (!unit?.length) return null;
+      const names = unit.map((token) => (token === "cyan-gem" ? "blue gem" : token.replace("-", " ")));
+      return show({ kind: "pattern", sequence: Array.from({ length: unit.length * 3 }, (_, i) => unit[i % unit.length]) as Year1PatternToken[], unit: unit.length, tokens: "level1" }, `The part that repeats is ${names.join(", ")}.`);
+    }
+    default: return null;
+  }
+};
+
+/** Level 1 multiple choice: skip counting, before and after, tens and ones, largest, groups of. */
+function level1Mcq(t: Fields, ctx: ShowMeWhyContext): ShowMeWhy | null {
+  const jump = skipJumpPlan(t as PracticeTask);
+  if (jump) return show({ kind: "hop", from: jump.start, to: jump.answer, step: jump.step, land: jump.answer, picked: numberIn(ctx.picked) }, `Start on ${jump.start}. Jump ${jump.step}s to ${jump.answer}.`);
+  const prompt = String(t.prompt ?? "");
+  const answer = Number(t.answer);
+  const near = /comes (before|after) (\d+)/.exec(prompt);
+  if (near) { const from = Number(near[2]); return show({ kind: "hop", from, to: answer, step: answer >= from ? 1 : -1, land: answer, picked: numberIn(ctx.picked) }, `${near[1] === "after" ? "One more" : "One less"} than ${from} is ${answer}.`); }
+  if (/tens? and \d+ ones? is/.test(prompt)) return blocksFor(answer);
+  if (/largest|smallest/.test(prompt)) {
+    const sorted = (t.options as string[]).map(Number).sort((a, b) => a - b);
+    return show({ kind: "train", cars: sorted.map((n) => ({ label: String(n), value: n, tone: toneFor(n === answer, isPick(ctx, n)) })) }, `Compare the tens first, then the ones: ${sorted.join(", ")}. The ${/largest/.test(prompt) ? "largest" : "smallest"} is ${answer}.`);
+  }
+  const groups = /^(\d+) groups of __ make (\d+)/.exec(prompt);
+  if (groups) return groupsOf(Number(groups[1]), answer, "groups");
+  return null;
+}
+
+/** Builders by task kind. Levels 2 and 3 plug in by adding their kinds here. */
+const BUILDERS: Partial<Record<PracticeTask["kind"], Builder>> = {
+  groundMatch: groundCount, groundCollect: groundCount, groundFlash: groundCount, groundGrowingCount: groundCount, groundTapCount: groundCount,
+  groundMoveCount: groundCount, groundFeed: groundCount, groundSoundCount: groundCount,
+  groundBuild, groundCompare, groundOrderTap: groundTrack, groundSequence: groundTrack, groundFoundation,
+  measurementCompare, balanceScale, measurePath,
+  massMeasure: unitsCompare("cubes", "cubes"), capacityMeasure: unitsCompare("cups", "cups"), durationUnit, weekCycle,
+  routineSequence: sequenceTrain, timeSequence: sequenceTrain, calendarNavigate: calendarHop,
+  starpathPositionFind: starpathPosition, starpathPositionPlace: starpathPosition, starpathPositionPicture: starpathPosition, starpathPositionWord: starpathPosition, starpathPositionSequence: starpathPosition,
+  starpathRouteBuild: starpathRoute, starpathRouteDebug: starpathRoute, starpathDirectionPath: starpathRoute, starpathDirectionChoice: starpathRoute, starpathMapRoute: starpathRoute,
+  statisticaTally: statistica, statisticaGraph: statistica, statisticaTapGraph: statistica, statisticaRank: statistica, statisticaGap: statistica, statisticaCollect: statistica, statisticaSort: statistica,
+};
+for (const kind of ["starpathShapeMatch", "starpathObjectShape", "starpathShapeScene", "starpathShapeTapAll", "starpathShapeSprint", "starpathShapeName", "starpathShapeSort", "starpathOddOneOut", "starpathShapeCompare", "starpathWhatChanged", "starpathFinishPicture", "starpathCollectMission", "starpathFamilySort", "starpathBuildShapeIdentify", "starpathShapeBuilder", "starpathBuildMatch", "starpathSpaceMuseum", "starpathShapeHunt", "starpathObjectSpotter", "starpathShapeClassify", "starpathShapeFeature", "starpathObjectCompare", "starpathShapeDisguise", "starpathShapeFaceOff", "starpathMysteryShape", "starpathShapeWorkshop"] as const) BUILDERS[kind] = starpathShapes;
+for (const kind of ["mabBuild", "splitStepper", "mabTrade", "groupingEstimate", "tensOnesMcq", "placeValueDice", "partitionTwoWays", "typeNumber", "numberLineTap", "numberLineJump", "numberLadder", "mcq", "addDots", "mentalAdd", "subtractTakeAway", "subtractMoveToTaken", "mentalSubtract", "strategyChoice", "twoMats", "buildStory", "missingOperation", "whatHappened", "storySolve", "ppw", "barModel", "subtractBar", "subtractMissingPart", "compareBars", "equalGroups", "groupBoxes", "shareDrag", "shareDeal", "groupBoxesTap", "groupBoxesInput", "missingGroupSize", "shareFair", "packBoxes", "groupGrabBags", "howManyGroups", "missingGroupCount", "howManyGroupsStory", "arrayBuilder", "barGroupModel", "groupStory", "groupCountVisual", "tapGroupsSkipCount", "chooseSkipCount", "buildGroupsSkipCount", "twoStepGrouping", "moneyMakeAmount", "moneyAddPrices", "moneyHowMuchMore", "moneyChangeUp", "moneyEnough", "repeatingPattern", "audioPick", "numberHunt", "countObjects", "order3", "equalGroupsMcq", "storyOpChoice", "chartFill", "matchPairs", "fillTheJar", "countCircle", "funGames", "mixedReviewSprint", "targetedRevision"] as const) BUILDERS[kind] = level1Number;
+
+/** The replay and line for a lesson or quiz task, or nothing when there is no picture to show. */
+export function showMeWhy(task: PracticeTask, ctx: ShowMeWhyContext = {}): ShowMeWhy {
+  try {
+    return BUILDERS[task.kind]?.(task as Fields, ctx) ?? show(null);
+  } catch {
+    // A replay is extra help: a task shape we did not plan for must never block the answer sheet.
+    return show(null);
+  }
+}
+
+/** Task kinds with a replay builder (for audits). */
+export const SHOW_ME_WHY_KINDS = Object.keys(BUILDERS) as PracticeTask["kind"][];
+
+// ── Number weekly quizzes (question visuals, not lesson tasks) ──────────────
+export type QuizVisual = { type: string } & Fields;
+export function showMeWhyForQuizVisual(visual: QuizVisual | null | undefined, correctAnswer: string | null | undefined): ShowMeWhy {
+  if (!visual) return show(null);
+  const answer = numberIn(correctAnswer);
+  switch (visual.type) {
+    case "ground_quiz_collection": case "dots": {
+      const groups: number[] = visual.groups ?? [visual.count];
+      if (groups.length === 2 && visual.labels) return show({ kind: "compareGroups", groups: groups.map((n, i) => ({ label: visual.labels[i], value: n, token: "gems" })) }, groups[0] === groups[1] ? "Every one has a partner. They are the same." : `${Math.abs(groups[0] - groups[1])} ${Math.abs(groups[0] - groups[1]) === 1 ? "has" : "have"} no partner. ${visual.labels[groups[0] > groups[1] ? 0 : 1]} has more.`);
+      const total = groups.reduce((n, g) => n + g, 0);
+      return total <= 30 ? show({ kind: "count", total, token: "gems" }, `Count each one once. There ${total === 1 ? "is" : "are"} ${total}.`) : show(null);
+    }
+    case "ground_quiz_sequence": {
+      const values: (number | null)[] = visual.values;
+      const known = values.map((v, i) => ({ v, i })).filter((x): x is { v: number; i: number } => typeof x.v === "number");
+      if (known.length < 2 || answer == null) return show(null);
+      const step = (known[1].v - known[0].v) / (known[1].i - known[0].i);
+      const from = known[0].v - step * known[0].i;
+      return show({ kind: "hop", from, to: from + step * (values.length - 1), step, land: answer }, `Count ${step > 0 ? "on" : "back"} from ${from}. The missing number is ${answer}.`);
+    }
+    case "ground_quiz_part_whole": case "part_whole": {
+      const whole = visual.whole;
+      const part = visual.parts?.find((p: number | null) => typeof p === "number") ?? visual.knownPart;
+      return typeof part === "number" ? bar(part, whole - part, "b") : answer != null ? bar(answer, whole - answer, "b") : show(null);
+    }
+    case "ground_quiz_change": case "collection_change": return actOut(visual.start, visual.change, visual.action === "add" ? "add" : "take");
+    case "ground_quiz_share": return visual.groups ? groupsOf(visual.groups, visual.total / visual.groups, "deal") ?? show(null) : visual.groupSize ? groupsOf(visual.total / visual.groupSize, visual.groupSize, "pack") ?? show(null) : show(null);
+    case "ground_quiz_pattern": {
+      const unit = unitOf(visual.sequence ?? []);
+      return unit.length ? show({ kind: "pattern", sequence: Array.from({ length: unit.length * 3 }, (_, i) => unit[i % unit.length]), unit: unit.length, tokens: "ground" }, `The part that repeats is ${unit.join(", ")}.`) : show(null);
+    }
+    case "place_value": return blocksFor(visual.tens * 10 + visual.ones) ?? show(null);
+    case "rows": { const rows: number[] = visual.rows ?? []; return rows.length && rows.every((r) => r === rows[0]) ? groupsOf(rows.length, rows[0], "groups") ?? show(null) : show(null); }
+    case "money": { const values: number[] = (visual.items ?? []).map((i: { value: number }) => i.value); const total = values.reduce((n, v) => n + v, 0); return values.length ? money(0, values, total, "Add the value of each coin and note.") : show(null); }
+    case "number_line": return answer != null ? show({ kind: "hop", from: Math.floor(answer / 10) * 10, to: answer, step: 1 }, `Start on ${Math.floor(answer / 10) * 10}. Count on to ${answer}.`) : show(null);
+    case "jump_line": { const jumps: number[] = visual.jumps ?? []; const end = jumps.reduce((n, j) => n + j, visual.start); return jumps.length && jumps.every((j) => j === jumps[0]) ? show({ kind: "hop", from: visual.start, to: end, step: jumps[0] }, `Start on ${visual.start}. Jump ${Math.abs(jumps[0])} each time to ${end}.`) : show(null); }
+    case "repeating_pattern": {
+      const unit = unitOf(visual.sequence ?? []);
+      return unit.length ? show({ kind: "pattern", sequence: Array.from({ length: unit.length * 3 }, (_, i) => unit[i % unit.length]), unit: unit.length, tokens: "level1" }, `The part that repeats is ${unit.map((token) => (token === "cyan-gem" ? "blue gem" : token.replace("-", " "))).join(", ")}.`) : show(null);
+    }
+    default: return show(null);
+  }
+}
+
+// ── The words on the sheet ─────────────────────────────────────────────────
+const STOP = new Set("the a an is are this that it of to and in on with answer correct was one look".split(" "));
+const keyWords = (text: string) => norm(text).split(" ").filter((word) => word && !STOP.has(word));
+/** True when every key word of `short` is already in `long` (so saying both would repeat it). */
+export const alreadySays = (long: string, short: string) => { const have = new Set(keyWords(long)); const need = keyWords(short); return need.length > 0 && need.every((word) => have.has(word)); };
+/** Joins lines, leaving out any line the others already say. */
+export function joinLines(lines: (string | null | undefined)[]): string {
+  const kept: string[] = [];
+  for (const raw of lines) {
+    const line = raw?.trim();
+    if (!line || kept.some((k) => alreadySays(k, line))) continue;
+    for (let i = kept.length - 1; i >= 0; i--) if (alreadySays(line, kept[i])) kept.splice(i, 1);
+    kept.push(line);
+  }
+  return kept.join(" ");
+}
+
+/** The task's own written tip for a wrong answer (feedback.wrong), if it has one. */
+export function authoredTip(task: PracticeTask): string | null {
+  const tip = (task as Fields).feedback?.wrong;
+  return typeof tip === "string" && tip.trim() ? tip.trim() : null;
+}
+
+/**
+ * The line on the wrong-answer sheet: (Ground only) what the answer is, then what the replay
+ * shows, then the task's own tip on how, leaving out anything already said.
+ */
+export function wrongSheetText(level: "ground" | "level1", task: PracticeTask, why: ShowMeWhy | null, answerSay?: string | null): string | null {
+  return joinLines([level === "ground" ? answerSay : null, why?.say, authoredTip(task)]) || null;
+}
+
+/** A review card's replay and line: the replay's line, then the task's own tip, without repeats. */
+export function showMeWhyReview(task: PracticeTask, ctx: ShowMeWhyContext = {}): { plan: ReplayPlan | null; line: string | null } {
+  const why = showMeWhy(task, ctx);
+  return { plan: why.plan, line: wrongSheetText("level1", task, why) };
+}
