@@ -7,6 +7,7 @@ import { TaskHeading } from "@/components/starpath/StarpathShapeTaskCard";
 import StatisticaPlot from "@/components/statistica/StatisticaPlot";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
 import { useLessonLevel } from "@/lib/level1-look";
+import { STATISTICA_HANDS_ON_LEVEL } from "@/lib/statistica-level3-hands-on";
 
 type RankTask = Extract<PracticeTask, { kind: "statisticaRank" }>;
 type GapTask = Extract<PracticeTask, { kind: "statisticaGap" }>;
@@ -140,8 +141,9 @@ export function StatisticaTableCard({ task, onCorrect, onWrong }: { task: TableT
   const [typedCount, setTypedCount] = useState("");
   const [settled, setSettled] = useState(false);
   const maxCount = Math.max(...task.rows.map((row) => row.count));
-  // Level 2 lessons and quizzes type the number read from the table instead of stepping up to it.
-  const typed = useLessonLevel() === 2 && task.mode === "count";
+  // Levels 2 and 3 type the number read from the table instead of stepping up to it.
+  const lessonLevel = useLessonLevel();
+  const typed = (lessonLevel === 2 || lessonLevel === STATISTICA_HANDS_ON_LEVEL) && task.mode === "count";
   const answer = typed ? Number(typedCount) : count;
 
   function submit() {

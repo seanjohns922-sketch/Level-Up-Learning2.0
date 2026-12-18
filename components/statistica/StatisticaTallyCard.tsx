@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import { Check, Minus, Plus, Undo2 } from "lucide-react";
-import { useEarlyHandsOn } from "@/lib/level1-look";
+import { useEarlyHandsOn, useLessonLevel } from "@/lib/level1-look";
+import { STATISTICA_HANDS_ON_LEVEL } from "@/lib/statistica-level3-hands-on";
 import { MAX_TALLY_MARKS } from "@/lib/statistica-level1-hands-on";
 import { TaskHeading } from "@/components/starpath/StarpathShapeTaskCard";
 import OptionReadAloudButton from "@/components/OptionReadAloudButton";
@@ -36,7 +37,9 @@ function TallyMarks({ n, size }: { n: number; size?: number }) {
 
 export default function StatisticaTallyCard({ task, onCorrect, onWrong }: { task: Task; onCorrect: (response?: string) => void; onWrong: (answer?: string) => void }) {
   const isRecord = task.mode === "record";
-  const tapToDraw = useEarlyHandsOn() && isRecord;
+  // Levels 1 to 3 draw each tally mark with a tap.
+  const level3 = useLessonLevel() === STATISTICA_HANDS_ON_LEVEL;
+  const tapToDraw = (useEarlyHandsOn() || level3) && isRecord;
   const [built, setBuilt] = useState(0);
   const [chosen, setChosen] = useState<string | null>(null);
   const [settled, setSettled] = useState(false);
