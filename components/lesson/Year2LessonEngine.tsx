@@ -21,6 +21,8 @@ import Level2HandsOnTask from "@/components/level2/hands-on/Level2HandsOnTask";
 import { level2Answer, level2Explanation, level2HandsOn } from "@/lib/level2-hands-on";
 import Level3HandsOnTask from "@/components/level3/hands-on/Level3HandsOnTask";
 import { level3Explanation, level3HandsOn, level3Typed } from "@/lib/level3-hands-on";
+import PatternHandsOnTask from "@/components/pattern-peaks/PatternHandsOnTask";
+import { patternLevel3HandsOn } from "@/lib/pattern-level3-hands-on";
 import { LESSON_HUD_ROW, LESSON_LAYOUT, LessonHUDRail } from "@/components/lesson/LessonHUDRail";
 import { LessonWrongSheet } from "@/components/lesson/LessonWrongSheet";
 import { getWeeklyQuizTheme } from "@/lib/weekly-quiz-theme";
@@ -789,6 +791,11 @@ export function Year2LessonEngine({
   const level3Plan = useMemo(
     () => (isLevelThreeNumber && currentQuestion ? level3HandsOn(lesson.id, currentQuestion) : null),
     [isLevelThreeNumber, lesson.id, currentQuestion]
+  );
+  // Level 3 Pattern Peaks: balance both sides (W5, W8 L3) and fill the bar model (W4 L1) before typing.
+  const patternPlan = useMemo(
+    () => (isPattern && levelNumber === 3 && currentQuestion ? patternLevel3HandsOn(lesson.id, currentQuestion) : null),
+    [isPattern, levelNumber, lesson.id, currentQuestion]
   );
   const currentTurnSafe =
     currentActivity !== null &&
@@ -1841,6 +1848,10 @@ export function Year2LessonEngine({
                   {level3Plan && currentQuestion ? (
                     <QuestionReadAloudBoundary key={questionKey} text={currentQuestion.prompt} speechKey={`lesson-question-${currentActivity.activityType}`}>
                       <Level3HandsOnTask plan={level3Plan} question={currentQuestion} onCorrect={handleCorrect} onWrong={handleWrong} />
+                    </QuestionReadAloudBoundary>
+                  ) : patternPlan && currentQuestion ? (
+                    <QuestionReadAloudBoundary key={questionKey} text={currentQuestion.prompt} speechKey={`lesson-question-${currentActivity.activityType}`}>
+                      <PatternHandsOnTask plan={patternPlan} prompt={currentQuestion.prompt} onCorrect={handleCorrect} onWrong={handleWrong} />
                     </QuestionReadAloudBoundary>
                   ) : handsOn && currentQuestion ? (
                     <QuestionReadAloudBoundary key={questionKey} text={currentQuestion.prompt} speechKey={`lesson-question-${currentActivity.activityType}`}>
