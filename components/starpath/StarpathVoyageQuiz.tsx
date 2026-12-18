@@ -28,6 +28,7 @@ import { FitToScreen } from "@/components/FitToScreen";
 import ReadAloudBtn from "@/components/ReadAloudBtn";
 import { TaskRenderer } from "@/components/TaskRenderer";
 import { NewLookScope } from "@/lib/level1-look";
+import { ShapeFeatureReviewPicture } from "@/components/starpath/StarpathShapeFeatureCard";
 import { weeklyQuizMinimumCorrect, weeklyQuizPassed, ASSESSMENT_THRESHOLDS } from "@/lib/assessment-rules";
 import { writeStarpathDemoJourney } from "@/lib/starpath-demo-state";
 import { restoreStudentStateFromServer, saveNumberWeeklyQuizAttempt } from "@/lib/student-progress-sync";
@@ -689,6 +690,7 @@ export default function StarpathVoyageQuiz({
                       <div className="mt-2 rounded-xl px-4 py-3 font-semibold bg-[var(--quiz-tint)] text-[var(--quiz-ink)]">
                         <MathFormattedText text={reviewLine} compactFractions />
                       </div>
+                      {reviewTask.kind === "starpathShapeFeature" ? <ShapeFeatureReviewPicture task={reviewTask} /> : null}
                     </div>
                   );
                 })}
