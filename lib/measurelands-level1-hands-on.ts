@@ -1,4 +1,4 @@
-// Level 1 Measurelands hands-on rules: which questions the child answers by doing, and the plain
+// Level 1 (and Level 2) Measurelands hands-on rules: which questions the child answers by doing, and the plain
 // rules the scenes follow. Kept free of React so the integrity scripts can check them against the lessons.
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
 
@@ -6,10 +6,18 @@ export type AddUnitsKind = "cube" | "block" | "cup";
 
 /**
  * "Add units until it matches": measuring with informal units, where the child lays the units
- * themselves. "Count the Measurement" and "Count the Cups" read a finished measurement, so they keep
- * their pictures.
+ * themselves. In Level 1, "Count the Measurement" and "Count the Cups" read a finished measurement, so
+ * they keep their pictures. In Level 2 every count is measured this way: blocks along the object,
+ * cubes onto the scale, cups poured in.
  */
-export function addUnitsKind(task: PracticeTask): AddUnitsKind | null {
+export function addUnitsKind(task: PracticeTask, level: number | null): AddUnitsKind | null {
+  if (level === 2) {
+    if (task.kind === "massMeasure" && task.scene === "count" && task.object) return "cube";
+    if (task.kind === "capacityMeasure" && task.scene === "count" && task.container) return "cup";
+    if (task.kind === "measurePath" && task.scene === "count" && task.unitEmoji === "block" && task.objectImageSrc && task.pathLength) return "block";
+    return null;
+  }
+  if (level !== 1) return null;
   if (task.kind === "massMeasure" && task.scene === "count" && task.badgeLabel === "Measure with Cubes" && task.object) return "cube";
   if (task.kind === "capacityMeasure" && task.scene === "count" && task.badgeLabel === "Fill with Cups" && task.container) return "cup";
   if (task.kind === "measurePath" && task.scene === "build" && task.unitEmoji === "block" && task.objectImageSrc && task.targetLength) return "block";

@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Compass, Check, Scale } from "lucide-react";
 import OptionReadAloudButton from "@/components/OptionReadAloudButton";
 import ReadAloudBtn from "@/components/ReadAloudBtn";
-import { useLessonLevel, useLevel1Look } from "@/lib/level1-look";
+import { useEarlyHandsOn, useLessonLevel, useLevel1Look } from "@/lib/level1-look";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
 import { ADD_UNIT_TARGET, AddUnitsStage } from "@/components/measurelands/MeasurelandsMeasureStage";
 import { balanceTilt } from "@/lib/measurelands-ground-scenes";
@@ -268,8 +268,8 @@ function CubeScale({ object, count, target }: { object: NonNullable<MassTask["ob
 /* ── Activity A/B: count the balance cubes ── */
 function CountScene({ task, onCorrect, onWrong }: { task: MassTask; onCorrect: () => void; onWrong: (answer?: string) => void }) {
   const obj = task.object;
-  const levelOneHandsOn = useLessonLevel() === 1 && addUnitsKind(task) === "cube";
-  if (levelOneHandsOn && obj) {
+  const addCubes = addUnitsKind(task, useLessonLevel()) === "cube";
+  if (addCubes && obj) {
     return (
       <Shell badge={task.badgeLabel ?? "Measure with Cubes"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
         <AddUnitsStage kind="cube" target={obj.cubes} objectLabel={obj.label} unitName="cube" unitArt={<BalanceCube size={52} />}
@@ -332,7 +332,7 @@ function OrderScene({ task, onCorrect, onWrong }: { task: MassTask; onCorrect: (
   const expected = task.orderedIds ?? [];
   const [picked, setPicked] = useState<string[]>([]);
   const [locked, setLocked] = useState(false);
-  const handsOn = useLessonLevel() === 1;
+  const handsOn = useEarlyHandsOn();
   const labelOf = (id: string) => items.find((c) => c.id === id)?.label ?? id;
 
   function pick(id: string) {

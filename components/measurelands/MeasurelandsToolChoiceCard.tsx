@@ -6,9 +6,11 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { useRef, useState } from "react";
+import DragPiece from "@/components/drag/DragPiece";
 import ReadAloudBtn from "@/components/ReadAloudBtn";
 import OptionReadAloudButton from "@/components/OptionReadAloudButton";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
+import { useLessonLevel } from "@/lib/level1-look";
 
 type ToolTask = Extract<PracticeTask, { kind: "toolChoice" }>;
 
@@ -633,8 +635,9 @@ function EstimateRevealScene({ task, onCorrect }: { task: ToolTask; onCorrect: (
   );
 }
 
-/* ── W4 L3 Activity 2: Measure It (tap a unit to place it in the next slot,
- * left to right, until the line is filled). ── */
+/* ── W4 L3 Activity 2: Measure It (place a unit in the next slot, left to right, until the line is
+ * filled). Level 2 lessons drag each unit onto the line (a tap still places one). ── */
+const UNIT_LINE = "unit-line";
 function MeasureItScene({ task, onCorrect }: { task: ToolTask; onCorrect: () => void }) {
   const m = task.completeMeasurement;
   const target = m?.targetCount ?? task.correctCount ?? task.objectLengthUnits ?? 10;
@@ -645,6 +648,8 @@ function MeasureItScene({ task, onCorrect }: { task: ToolTask; onCorrect: () => 
   const done = placed >= target;
   const Icon = (ICONS[m?.unitIconKey ?? "paperclips"] ?? Box);
   const unitLabel = m?.unitLabel ?? "units";
+  const unitName = unitLabel.replace(/s$/, "").toLowerCase();
+  const dragUnits = useLessonLevel() === 2;
   function place() {
     if (done) return;
     const n = placed + 1;
@@ -665,7 +670,7 @@ function MeasureItScene({ task, onCorrect }: { task: ToolTask; onCorrect: () => 
         </div>
         {/* drop targets */}
         <div className="mt-3 flex justify-center">
-          <div className="flex items-center gap-1 overflow-x-auto">
+          <div data-drop-target={dragUnits ? UNIT_LINE : undefined} data-units-placed={placed} className={`flex items-center gap-1 overflow-x-auto ${dragUnits ? "rounded-xl p-1 data-[drag-over]:bg-[#ede9fe]" : ""}`}>
             {Array.from({ length: target }).map((_, i) => (
               <div key={i} className="flex shrink-0 items-center justify-center rounded-lg" style={{ width: SLOT, height: 34, padding: 3, border: i < placed ? "1px solid rgba(214,184,108,0.5)" : "2px dashed rgba(167,139,250,0.55)", background: i < placed ? "#fff" : "rgba(167,139,250,0.06)" }}>
                 {unitInner(i >= placed)}
@@ -677,12 +682,21 @@ function MeasureItScene({ task, onCorrect }: { task: ToolTask; onCorrect: () => 
           {placed} / {target} {unitLabel}
         </div>
       </div>
-      {!done ? (
+      {!done ? (dragUnits ? (
+        <div className="flex items-center justify-center gap-4 rounded-[22px] border-[3px] border-[#ead6a8] bg-white px-4 py-3">
+          <span className="text-base font-black uppercase tracking-[0.12em] text-[#5f4725]">{unitLabel} box</span>
+          <DragPiece label={`Drag a ${unitName}`} accepts={(spot) => spot === UNIT_LINE} onPlace={(spot) => { if (spot === null || spot === UNIT_LINE) place(); }}
+            className="flex h-[72px] w-[72px] items-center justify-center rounded-2xl border-[3px] border-dashed border-[#d6b86c] bg-[#fffaf0] p-3 shadow-[0_8px_18px_rgba(180,120,20,0.15)]">
+            {unitInner(false)}
+          </DragPiece>
+          <span className="max-w-[240px] text-sm font-bold leading-tight text-[#5f4725]">Drag one onto the line, or tap the {unitName}. No gaps!</span>
+        </div>
+      ) : (
         <button type="button" onClick={place} className="flex w-full items-center justify-center gap-3 rounded-[22px] border-2 border-[rgba(214,184,108,0.6)] bg-[#fffaf0] px-4 py-4 font-black text-[#2c1c07] shadow-sm transition hover:-translate-y-0.5 active:scale-[0.98]">
           <span className="flex h-9 w-9 items-center justify-center rounded-lg border border-[rgba(214,184,108,0.5)] bg-white">{unitInner(false)}</span>
-          Place a {unitLabel.replace(/s$/, "").toLowerCase()}
+          Place a {unitName}
         </button>
-      ) : (
+      )) : (
         <div className="rounded-[22px] bg-[rgba(15,118,110,0.1)] px-4 py-4 text-center text-lg font-black text-[#0f766e]">
           The {task.object?.label?.toLowerCase() ?? "object"} is {target} {unitLabel.toLowerCase()} long!
         </div>

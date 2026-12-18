@@ -6,7 +6,7 @@ import OptionReadAloudButton from "@/components/OptionReadAloudButton";
 import ReadAloudBtn from "@/components/ReadAloudBtn";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
 import { ADD_UNIT_TARGET, AddUnitsStage } from "@/components/measurelands/MeasurelandsMeasureStage";
-import { useLessonLevel } from "@/lib/level1-look";
+import { useEarlyHandsOn, useLessonLevel } from "@/lib/level1-look";
 import { addUnitsKind, containerWater, hasContainerWater, orderEnds } from "@/lib/measurelands-level1-hands-on";
 import { OrderPiece, OrderPodium } from "@/components/drag/OrderPodium";
 
@@ -273,10 +273,11 @@ function IntroScene({ task, onCorrect }: { task: CapacityTask; onCorrect: () => 
 }
 
 /* ── Activity A/B: count the cups ── */
-/* ── Level 1 "Fill with Cups": each cup poured raises the water until the container is full ── */
+/* ── "Fill with Cups" (Level 1) and "Count the Cups" (Level 2): each cup poured raises the water until the container is full ── */
 function PourScene({ container, count }: { container: NonNullable<CapacityTask["container"]>; count: number }) {
   const src = container.imageSrc ?? "";
   const water = containerWater(src, count / container.cups)!;
+  const rowsOfTen = container.cups > 10;
   const mask = { WebkitMaskImage: `url(${src})`, maskImage: `url(${src})`, WebkitMaskSize: "100% 100%", maskSize: "100% 100%" };
   return <div className="flex flex-col items-center gap-3" data-pour-scene>
     <div data-drop-target={ADD_UNIT_TARGET} aria-label={`Pour into the ${container.label}`} className="relative rounded-[22px] p-2 data-[drag-over]:bg-[#ede9fe]">
@@ -289,16 +290,17 @@ function PourScene({ container, count }: { container: NonNullable<CapacityTask["
         </div>
       </div>
     </div>
-    <div className="flex min-h-[44px] flex-wrap items-center justify-center gap-1 rounded-[18px] border-2 border-[rgba(214,184,108,0.55)] bg-white/90 px-3 py-1" aria-label={`${count} cups poured`}>
-      {count ? Array.from({ length: count }, (_, i) => <CupUnit key={i} size={36} />) : <span className="text-sm font-bold text-[#a98b52]">Cups poured go here</span>}
+    {/* Past ten, the poured cups stack in rows of ten so a big count reads as tens and ones. */}
+    <div className={`min-h-[44px] items-center justify-center gap-1 rounded-[18px] border-2 border-[rgba(214,184,108,0.55)] bg-white/90 px-3 py-1 ${rowsOfTen ? "grid grid-cols-10" : "flex flex-wrap"}`} aria-label={`${count} cups poured`} data-cup-rows={rowsOfTen ? Math.ceil(count / 10) : undefined}>
+      {count ? Array.from({ length: count }, (_, i) => <CupUnit key={i} size={rowsOfTen ? 28 : 36} />) : <span className={`text-sm font-bold text-[#a98b52] ${rowsOfTen ? "col-span-10 text-center" : ""}`}>Cups poured go here</span>}
     </div>
   </div>;
 }
 
 function CountScene({ task, onCorrect, onWrong }: { task: CapacityTask; onCorrect: () => void; onWrong: (answer?: string) => void }) {
   const c = task.container;
-  const levelOneHandsOn = useLessonLevel() === 1 && addUnitsKind(task) === "cup" && Boolean(c?.imageSrc && hasContainerWater(c.imageSrc));
-  if (levelOneHandsOn && c) {
+  const pourCups = addUnitsKind(task, useLessonLevel()) === "cup" && Boolean(c?.imageSrc && hasContainerWater(c.imageSrc));
+  if (pourCups && c) {
     return (
       <Shell badge={task.badgeLabel ?? "Fill with Cups"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
         <AddUnitsStage kind="cup" target={c.cups} objectLabel={c.label} unitName="cup" unitArt={<CupUnit size={56} />}
@@ -360,7 +362,7 @@ function OrderScene({ task, onCorrect, onWrong }: { task: CapacityTask; onCorrec
   const expected = task.orderedIds ?? [];
   const [picked, setPicked] = useState<string[]>([]);
   const [locked, setLocked] = useState(false);
-  const handsOn = useLessonLevel() === 1;
+  const handsOn = useEarlyHandsOn();
   const labelOf = (id: string) => items.find((c) => c.id === id)?.label ?? id;
   const orderHint = task.prompt.toLowerCase().includes("greatest to least")
     ? "Tap the containers from greatest to least capacity."

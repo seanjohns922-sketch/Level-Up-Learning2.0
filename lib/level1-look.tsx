@@ -13,6 +13,12 @@ export const useLevel1Look = () => useContext(Level1LookContext);
 export const LessonLevelContext = createContext<number | null>(null);
 export const useLessonLevel = () => useContext(LessonLevelContext);
 
+/** Levels 1 and 2 share the hands-on versions of the measuring, ordering and data tasks. */
+export const useEarlyHandsOn = () => {
+  const level = useLessonLevel();
+  return level === 1 || level === 2;
+};
+
 /** A lesson id such as "y1-measurement-w2-l1" names its level; Ground ("y0-") and other ids give null. */
 export function lessonLevelFromId(lessonId: string | undefined): number | null {
   const level = Number(/^y(\d+)-/.exec(lessonId ?? "")?.[1]);

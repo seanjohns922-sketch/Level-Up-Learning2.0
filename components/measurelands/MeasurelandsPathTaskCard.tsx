@@ -1,6 +1,6 @@
 "use client";
 
-import { useLessonLevel, useLevel1Look } from "@/lib/level1-look";
+import { useEarlyHandsOn, useLessonLevel, useLevel1Look } from "@/lib/level1-look";
 import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import DragPiece from "@/components/drag/DragPiece";
@@ -525,7 +525,7 @@ function OrderScene({ task, onCorrect, onWrong }: { task: MeasurePathTask; onCor
   const expected = task.correctOrderIds ?? [];
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [locked, setLocked] = useState(false);
-  const handsOn = useLessonLevel() === 1;
+  const handsOn = useEarlyHandsOn();
   const labelOf = (id: string) => paths.find((candidate) => candidate.id === id)?.objectLabel ?? id;
 
   function handlePick(id: string) {
@@ -738,14 +738,15 @@ function BuildScene({ task, onCorrect }: { task: MeasurePathTask; onCorrect: () 
   );
 }
 
-/* ── Level 1 "Lay blocks along the …": blocks go end to end under the object until they reach its end ── */
+/* ── "Lay blocks along the …" (Level 1) and "Count the Blocks" (Level 2): blocks go end to end under the
+ * object until they reach its end; a Level 2 count then asks how many, with its own choices. ── */
 function LayBlocksScene({ task, onCorrect, onWrong }: { task: MeasurePathTask; onCorrect: () => void; onWrong: (answer?: string) => void }) {
-  const target = task.targetLength!;
+  const target = (task.targetLength ?? task.pathLength)!;
   const rodWidth = target * UNIT_PX + rodDepth(UNIT_PX);
   return (
     <PathShell badge={task.badgeLabel ?? "Measure the Trail"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
       <AddUnitsStage kind="block" target={target} objectLabel={task.objectLabel ?? "object"} unitName="block" unitArt={<BlockRod length={1} unitPx={46} />}
-        onCorrect={onCorrect} onWrong={onWrong}
+        options={task.scene === "count" ? task.options : undefined} correctAnswer={task.correctAnswer} onCorrect={onCorrect} onWrong={onWrong}
         renderScene={(count) => <div className="overflow-x-auto py-2">
           <MeasuredObject imageSrc={task.objectImageSrc!} label={task.objectLabel} length={target} />
           <div data-drop-target={ADD_UNIT_TARGET} aria-label={`Blocks along the ${task.objectLabel ?? "object"}`}
@@ -1511,7 +1512,7 @@ export function MeasurelandsPathTaskCard({
   onCorrect: () => void;
   onWrong: (answer?: string) => void;
 }) {
-  const levelOneHandsOn = useLessonLevel() === 1 && addUnitsKind(task) === "block";
+  const layBlocks = addUnitsKind(task, useLessonLevel()) === "block";
   // Remount question-specific scenes before rendering a replacement task.
   const [sceneTask, setSceneTask] = useState(task);
   const [sceneVersion, setSceneVersion] = useState(0);
@@ -1520,6 +1521,7 @@ export function MeasurelandsPathTaskCard({
     setSceneVersion(sceneVersion + 1);
   }
   if (task.scene === "intro") return <IntroScene task={task} onCorrect={onCorrect} />;
+  if (layBlocks) return <LayBlocksScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
   if (task.scene === "count") return <CountScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
   if (task.scene === "compare") return <CompareScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
   if (task.scene === "order") return <OrderScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
@@ -1535,6 +1537,5 @@ export function MeasurelandsPathTaskCard({
   if (task.scene === "estimateGuess") return <EstimateGuessScene key={sceneVersion} task={task} onCorrect={onCorrect} onWrong={onWrong} />;
   if (task.scene === "estimateSlider") return <EstimateSliderScene key={sceneVersion} task={task} onCorrect={onCorrect} onWrong={onWrong} />;
   if (task.scene === "estimateLonger") return <EstimateLongerScene key={sceneVersion} task={task} onCorrect={onCorrect} onWrong={onWrong} />;
-  if (levelOneHandsOn) return <LayBlocksScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
   return <BuildScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
 }
