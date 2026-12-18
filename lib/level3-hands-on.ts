@@ -4,8 +4,9 @@
 // The question data itself is never changed: these rules only read it.
 import type { Year2QuestionData } from "@/data/activities/year2/lessonEngine";
 import { moneyPieceFor } from "@/lib/money-pieces";
+import type { FactSign } from "@/components/level2/hands-on/FactFamilyBuild";
 
-export type ColumnPlace = "hundreds" | "tens" | "ones";
+export type ColumnPlace = "thousands" | "hundreds" | "tens" | "ones";
 const PLACE_BY_LABEL: Record<string, ColumnPlace> = { H: "hundreds", T: "tens", O: "ones" };
 export const singularPlace = (place: ColumnPlace) => place.slice(0, -1);
 export const placeCount = (place: ColumnPlace, count: number) => `${count} ${count === 1 ? singularPlace(place) : place}`;
@@ -31,12 +32,18 @@ export type Level3HandsOn =
   | { kind: "join"; a: number; b: number; response: Level3Response }
   /** W2 L2-L3: the number rolls down the hill between two hundreds (or tens) to the nearer one. */
   | { kind: "roll"; value: number; unit: number; response: Level3Response }
+  /** W8 L1: copies of the family numbers dragged into the four sentence frames (the Level 2 builder). */
+  | { kind: "factFamily"; family: [number, number, number]; frames: FactSign[]; answers: string[] }
+  /** W1 L2: the number built the usual way on a mat; trade a block down a column to partition it another way. */
+  | { kind: "partition"; target: number; places: ColumnPlace[]; standard: number[] }
   /** W1 L3: drag the numbers onto the podium in order. */
   | { kind: "order"; numbers: number[]; ascending: boolean }
   /** W9 L1: touch the real notes and coins biggest first, counting on in cents. */
   | { kind: "money"; pieces: number[]; response: Level3Response }
   /** W9: count up the change in real coins from the price to the money paid. */
   | { kind: "change"; item: string; cost: number; paid: number; response: Level3Response }
+  /** W9 L3: equal prices skip-counted on a price line, one jump per item. */
+  | { kind: "priceLine"; item: string; price: number; quantity: number; response: Level3Response }
   /** W10 L1: run the machine one step at a time and type each output on the tape; output 4 is the answer. */
   | { kind: "machine"; start: number; step: number; steps: string[]; outputs: number[]; pattern: PatternCheck }
   /** W10 L2: the number token goes down the rules in order and stops at the first true one; then pick the code. */
@@ -56,6 +63,28 @@ export function level3Lesson(lessonId: string) {
   const match = /^y3-w(\d+)-l(\d)$/.exec(lessonId);
   return match ? { week: Number(match[1]), lesson: Number(match[2]) } : null;
 }
+
+export const PLACE_VALUE: Record<ColumnPlace, number> = { thousands: 1000, hundreds: 100, tens: 10, ones: 1 };
+
+/** The most blocks a mat column holds: a usual 9, plus 10 from one trade. */
+export const PARTITION_COLUMN_MAX = 19;
+
+/**
+ * Trade one block of column `from` for 10 of the column on its right. Refused (with why) when there
+ * is nothing to trade or the next column is already full.
+ */
+export function tradePartition(places: ColumnPlace[], counts: number[], from: number): { ok: true; counts: number[] } | { ok: false; reason: string } {
+  const place = places[from]!;
+  const into = places[from + 1];
+  if (!into) return { ok: false, reason: "Ones cannot be traded for anything smaller." };
+  if (counts[from] === 0) return { ok: false, reason: `No ${place} to trade.` };
+  if (counts[from + 1]! + 10 > PARTITION_COLUMN_MAX) return { ok: false, reason: `The ${into} column is full. Trade from another column.` };
+  return { ok: true, counts: counts.map((count, index) => (index === from ? count - 1 : index === from + 1 ? count + 10 : count)) };
+}
+
+/** "83 thousands + 3 hundreds + 13 tens + 2 ones": the partition as the typed boxes always recorded it. */
+export const partitionExpression = (places: ColumnPlace[], counts: number[]) =>
+  places.map((place, index) => `${counts[index]} ${counts[index] === 1 ? singularPlace(place) : place}`).join(" + ");
 
 const digitsOf = (row: string[]) => row.map((digit) => Number(digit || 0));
 const valueOf = (digits: number[]) => digits.reduce((sum, digit) => sum * 10 + digit, 0);
@@ -87,6 +116,15 @@ export function level3HandsOn(lessonId: string, question: Year2QuestionData): Le
   if (lesson.week === 2 && lesson.lesson >= 2 && (question.kind === "multiple_choice" || question.kind === "typed_response")) return rollPlan(question);
   if (lesson.week === 3 && lesson.lesson === 1) return joinPlan(question);
   if (lesson.week === 7) return rowsPlan(question);
+  if (question.kind === "partition_expand" && question.mode === "flexible_partition") {
+    const std = question.standard;
+    const hasThousands = (std.thousands ?? 0) > 0 || question.target >= 1000;
+    const places: ColumnPlace[] = hasThousands ? ["thousands", "hundreds", "tens", "ones"] : ["hundreds", "tens", "ones"];
+    const standard = places.map((place) => Math.floor((std[place as keyof typeof std] ?? 0) / PLACE_VALUE[place]));
+    if (standard.reduce((sum, count, index) => sum + count * PLACE_VALUE[places[index]!], 0) !== question.target) return null;
+    return { kind: "partition", target: question.target, places, standard };
+  }
+  if (question.kind === "fact_family" && question.mode === "write_sentences") return factFamilyPlan(question);
   if (lesson.week === 9 && question.kind === "mixed_word_problem") return moneyPlan(question);
   if (lesson.week === 10 && question.kind === "skip_count") return algorithmPlan(question);
 
@@ -202,6 +240,13 @@ function joinPlan(question: Year2QuestionData): Level3HandsOn | null {
   return { kind: "join", a, b, response };
 }
 
+function factFamilyPlan(question: Extract<Year2QuestionData, { kind: "fact_family" }>): Level3HandsOn | null {
+  const [a, b, whole] = question.family;
+  const frames = question.answers.map((sentence) => /[+\-×÷]/.exec(sentence.replace(/−/g, "-"))?.[0]);
+  if (a === undefined || b === undefined || whole === undefined || frames.some((sign) => !sign)) return null;
+  return { kind: "factFamily", family: [a, b, whole], frames: frames as FactSign[], answers: question.answers };
+}
+
 function rowsPlan(question: Year2QuestionData): Level3HandsOn | null {
   if (question.kind === "equal_groups") {
     return { kind: "rows", rows: question.groups, perRow: question.itemsPerGroup, label: "Group", sentence: false, response: { type: "choice", options: question.options.map(String), answer: String(question.answer) } };
@@ -232,6 +277,12 @@ function moneyPlan(question: Extract<Year2QuestionData, { kind: "mixed_word_prob
     const [cost, paid] = [Number(change[2]), Number(change[3])];
     if (Math.round((paid - cost) * 100) !== Math.round(question.answer * 100)) return null;
     return { kind: "change", item: change[1]!, cost, paid, response: choice };
+  }
+  const equal = /^One (.+) costs \$(\d+\.\d\d)\. You buy (\d+)\. What is the total cost\?$/.exec(question.prompt);
+  if (equal && question.correctOperation === "x") {
+    const [price, quantity] = [Number(equal[2]), Number(equal[3])];
+    if (quantity < 2 || Math.round(price * quantity * 100) !== Math.round(question.answer * 100)) return null;
+    return { kind: "priceLine", item: equal[1]!, price, quantity, response: choice };
   }
   return null;
 }
@@ -383,6 +434,9 @@ export const writtenAnswer = (state: ColumnState) => (state.written.every((digit
 /** What the wrong-answer sheet says for a hands-on task, in the same words as the mat. */
 export function level3Explanation(plan: Level3HandsOn): string | null {
   if (plan.kind === "flag") return null;
+  if (plan.kind === "partition") return `Trade one block for 10 of the next place: ${plan.target.toLocaleString("en-AU")} is still ${plan.target.toLocaleString("en-AU")}, made a different way.`;
+  if (plan.kind === "priceLine") return `${plan.quantity} × $${plan.price.toFixed(2)}: jump $${plan.price.toFixed(2)} once for each ${plan.item} to reach $${(plan.price * plan.quantity).toFixed(2)}.`;
+  if (plan.kind === "factFamily") return `The family is ${plan.family.join(", ")}: ${plan.answers.join(", ")}. Division facts start with the whole, ${plan.family[2]}.`;
   if (plan.kind === "roll") {
     const lo = Math.floor(plan.value / plan.unit) * plan.unit;
     const middle = lo + plan.unit / 2;

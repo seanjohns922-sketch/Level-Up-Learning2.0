@@ -8,12 +8,15 @@ import { NUMBER_NEXUS_ASSESSMENT_BLUEPRINTS } from "../data/assessments/numberNe
 import { buildYear3NumberNexusWeeklyQuiz } from "../data/quizzes/year3NumberNexus";
 import { YEAR3_PROGRAM } from "../data/programs/year3";
 import { isLessonQuestionSafe } from "../lib/task-safety";
+import { factFamilyMatches } from "../lib/fact-family";
 import {
   columnNeedsTrade,
   currentColumn,
   expectedDigit,
   jumpLine,
   level3HandsOn,
+  PLACE_VALUE,
+  tradePartition,
   stoppingRule,
   startColumn,
   tradeColumn,
@@ -156,6 +159,26 @@ for (const week of YEAR3_PROGRAM) {
           assert(handsOn?.kind === "roll", `${lesson.id} rounding task has no hill: "${question.prompt}"`);
           const lo = Math.floor(handsOn.value / handsOn.unit) * handsOn.unit;
           assert.equal(String(handsOn.value >= lo + handsOn.unit / 2 ? lo + handsOn.unit : lo), String(handsOn.response.answer), `${lesson.id} the hill rolls the wrong way: "${question.prompt}"`);
+        }
+        if (question.kind === "fact_family" && question.mode === "write_sentences") {
+          assert(handsOn?.kind === "factFamily", `${lesson.id} fact family has no frames to build.`);
+          // Every answer must be buildable in its frame from copies of the three family numbers.
+          const built = question.answers.map((sentence, index) => {
+            const numbers = (sentence.match(/\d+/g) ?? []).map(Number);
+            assert(numbers.length === 3 && numbers.every((n) => handsOn.family.includes(n)), `${lesson.id} answer uses a number outside the family: ${sentence}`);
+            return `${numbers[0]} ${handsOn.frames[index]} ${numbers[1]} = ${numbers[2]}`;
+          });
+          assert(factFamilyMatches(built, question.answers), `${lesson.id} frames cannot build the family.`);
+        }
+        if (week.week === 9 && question.kind === "mixed_word_problem" && /^One .+ You buy \d+\./.test(question.prompt)) {
+          assert(handsOn?.kind === "priceLine", `${lesson.id} equal-price task has no price line: "${question.prompt}"`);
+          assert.equal(Math.round(handsOn.price * handsOn.quantity * 100), Math.round(question.answer * 100), `${lesson.id} the price line does not reach the total.`);
+        }
+        if (question.kind === "partition_expand" && question.mode === "flexible_partition") {
+          assert(handsOn?.kind === "partition", `${lesson.id} flexible partition has no trade mat.`);
+          const traded = handsOn.places.slice(0, -1).map((_, from) => tradePartition(handsOn.places, handsOn.standard, from)).find((result) => result.ok);
+          assert(traded?.ok, `${lesson.id} offers no trade for ${question.target}.`);
+          assert.equal(traded.counts.reduce((sum, count, index) => sum + count * PLACE_VALUE[handsOn.places[index]!], 0), question.target, `${lesson.id} a trade changes the number.`);
         }
         const jumpLesson = ["y3-w3-l2", "y3-w3-l3", "y3-w4-l1", "y3-w4-l2"].includes(lesson.id);
         if (jumpLesson && question.kind !== "number_line") {

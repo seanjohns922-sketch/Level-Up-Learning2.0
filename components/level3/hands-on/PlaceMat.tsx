@@ -5,10 +5,25 @@ import DragPiece from "@/components/drag/DragPiece";
 import { HundredFlat, OneCube, TenRod } from "@/components/placevalue/MabPieces";
 import { singularPlace, type ColumnPlace } from "@/lib/level3-hands-on";
 
-export const PLACE_TITLE: Record<ColumnPlace, string> = { hundreds: "Hundreds", tens: "Tens", ones: "Ones" };
+export const PLACE_TITLE: Record<ColumnPlace, string> = { thousands: "Thousands", hundreds: "Hundreds", tens: "Tens", ones: "Ones" };
+
+/** A thousand cube: ten hundred flats stacked, drawn as a flat with its stack showing behind it. */
+function ThousandCube() {
+  return (
+    <span className="relative block h-[50px] w-[50px]">
+      <span className="absolute left-[6px] top-0 block"><HundredFlat size={44} /></span>
+      <span className="absolute left-[3px] top-[3px] block"><HundredFlat size={44} /></span>
+      <span className="absolute left-0 top-[6px] block"><HundredFlat size={44} /></span>
+    </span>
+  );
+}
+
+/** A column shows at most this many thousand cubes; the rest are a count beside them. */
+const THOUSANDS_SHOWN = 4;
 
 /** One block of a column, as it is drawn on the mat. */
 function Block({ place, slim }: { place: ColumnPlace; slim: boolean }) {
+  if (place === "thousands") return <ThousandCube />;
   if (place === "hundreds") return <HundredFlat size={44} />;
   if (place === "tens") return <TenRod height={slim ? 86 : 118} width={14} />;
   return <span className="block scale-[0.85]"><OneCube /></span>;
@@ -20,7 +35,15 @@ function ColumnBlocks({ place, pieces }: { place: ColumnPlace; pieces: ReactNode
     const rows = [pieces.slice(0, 10), pieces.slice(10)].filter((row) => row.length);
     return <div className="flex flex-col gap-1.5">{rows.map((row, index) => <div key={index} className="flex gap-[4px]">{row}</div>)}</div>;
   }
-  return <div className={`grid gap-1.5 ${place === "hundreds" ? "grid-cols-[repeat(3,44px)]" : "grid-cols-[repeat(5,24px)]"}`}>{pieces}</div>;
+  if (place === "thousands" && pieces.length > THOUSANDS_SHOWN) {
+    return (
+      <div className="flex flex-wrap items-center gap-1.5">
+        {pieces.slice(-THOUSANDS_SHOWN)}
+        <span className="rounded-full bg-[#ecfdf5] px-2.5 py-1 text-[15px] font-extrabold text-[#047857]">+{pieces.length - THOUSANDS_SHOWN} more</span>
+      </div>
+    );
+  }
+  return <div className={`grid gap-1.5 ${place === "hundreds" ? "grid-cols-[repeat(3,44px)]" : place === "thousands" ? "grid-cols-[repeat(2,50px)]" : "grid-cols-[repeat(5,24px)]"}`}>{pieces}</div>;
 }
 
 const TONE = {

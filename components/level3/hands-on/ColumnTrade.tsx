@@ -19,7 +19,7 @@ import {
   type ColumnState,
 } from "@/lib/level3-hands-on";
 
-const LETTER: Record<ColumnPlace, string> = { hundreds: "H", tens: "T", ones: "O" };
+const LETTER: Record<ColumnPlace, string> = { thousands: "Th", hundreds: "H", tens: "T", ones: "O" };
 const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
 type Note = { tone: "info" | "warn" | "good"; label: string; text: string };

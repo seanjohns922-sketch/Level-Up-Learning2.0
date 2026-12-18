@@ -6,14 +6,13 @@ import { DragHintBar } from "@/components/drag/DragTaskKit";
 import { HundredFlat, OneCube, TenRod } from "@/components/placevalue/MabPieces";
 import { MatColumn, matColumns, PLACE_TITLE } from "@/components/level3/hands-on/PlaceMat";
 import ResponseRow from "@/components/level3/hands-on/ResponseRow";
-import { placeCount, type ColumnPlace, type Level3HandsOn } from "@/lib/level3-hands-on";
+import { PLACE_VALUE as VALUE, placeCount, type ColumnPlace, type Level3HandsOn } from "@/lib/level3-hands-on";
 
-const VALUE: Record<ColumnPlace, number> = { hundreds: 100, tens: 10, ones: 1 };
 const digit = (n: number, place: ColumnPlace) => Math.floor(n / VALUE[place]) % 10;
 
 /** A small bundle of one place's blocks, as it waits to be joined. */
 function Bundle({ place, count }: { place: ColumnPlace; count: number }) {
-  const piece = place === "hundreds" ? <HundredFlat size={26} /> : place === "tens" ? <TenRod height={46} width={8} /> : <span className="block scale-[0.55]"><OneCube /></span>;
+  const piece = place === "hundreds" || place === "thousands" ? <HundredFlat size={26} /> : place === "tens" ? <TenRod height={46} width={8} /> : <span className="block scale-[0.55]"><OneCube /></span>;
   return (
     <span className="flex flex-col items-center gap-1 rounded-xl border-2 border-[#99f6e4] bg-white px-2 py-1.5">
       <span className={`flex max-w-[120px] flex-wrap items-end justify-center ${place === "ones" ? "gap-0" : "gap-[3px]"}`}>{Array.from({ length: count }, (_, index) => <span key={index}>{piece}</span>)}</span>
