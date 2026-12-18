@@ -37,6 +37,8 @@ import type { StudentProgressRealmId } from "@/lib/student-progress-sync";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
 import { buildAssessmentQuestionSnapshots, type ReplayQuestionSource } from "@/lib/assessment-replay";
 import { buildIncorrectFeedbackSpeech } from "@/lib/incorrect-feedback";
+import { ReviewReplay } from "@/components/show-me-why/ReviewReplay";
+import { showMeWhyReview } from "@/lib/show-me-why";
 import { getWorld3DReturnPathForQuiz } from "@/lib/world3d/return-context";
 import QuizFinish from "@/components/finish/QuizFinish";
 
@@ -179,6 +181,7 @@ export default function StarpathVoyageQuiz({
   const unitLabel = isLessonRealm ? "lesson" : "mission";
   const realmTitle = realm === "number" ? "Number Nexus Quiz" : realm === "measurement" ? "Measurelands Quiz" : isStatistica ? "Statistica Data Quiz" : isPattern ? "Pattern Peaks Quiz" : isChance ? "Chance Hollow Quiz" : "Starpath Voyage Quiz";
   const levelNumber = quiz.level === "Prep" ? 0 : Number(quiz.level.replace(/\D/g, "")) || 0;
+  const showMeWhyCards = levelNumber <= 1;
   const answersAreEditable = true;
   const storageKey = `${realm}-weekly-quiz:${level8?"level8-v2":cave7?"v6":"v2"}:${level8&&demoMode?"demo":getActiveStudentIdentity().studentId ?? "demo"}:${quiz.level}:${quiz.week}`;
 
@@ -652,6 +655,9 @@ export default function StarpathVoyageQuiz({
               <div className="mt-6 space-y-3">
                 {wrongIndexes.map((questionIndex) => {
                   const reviewTask = orderedTasks[questionIndex]!;
+                  // Ground and Level 1 cards replay the method ("Show me why") and say the real line.
+                  const why = showMeWhyCards ? showMeWhyReview(reviewTask, { picked: responses[String(questionIndex)], correctAnswer: correctAnswerForReview(reviewTask) }) : null;
+                  const reviewLine = why?.line ?? taskFeedback(reviewTask)?.wrong ?? "Review this question and try the quiz again.";
                   return (
                     <div key={questionIndex} className="rounded-2xl border-2 bg-white p-5 shadow-[0_5px_0_rgba(15,23,42,0.06)] border-[var(--quiz-border)] text-[var(--quiz-ink)]">
                       <div className="flex items-center justify-between gap-3">
@@ -663,9 +669,7 @@ export default function StarpathVoyageQuiz({
                             prompt: taskPrompt(reviewTask),
                             studentAnswer: studentAnswerForReview(reviewTask, responses[String(questionIndex)]),
                             correctAnswer: correctAnswerForReview(reviewTask),
-                            explanation:
-                              taskFeedback(reviewTask)?.wrong ??
-                              "Review this question and try the quiz again.",
+                            explanation: reviewLine,
                           })}
                           speechKey={`${realm}-quiz-review:${quiz.level}:${quiz.week}:${questionIndex}`}
                           label="Read feedback"
@@ -681,8 +685,9 @@ export default function StarpathVoyageQuiz({
                           <span className="font-black">Correct answer:</span> <FeedbackValue value={correctAnswerForReview(reviewTask)} unit={reviewUnit(reviewTask)} labels={reviewLabels(reviewTask)} />
                         </div>
                       </div>
+                      {why?.plan ? <ReviewReplay plan={why.plan} /> : null}
                       <div className="mt-2 rounded-xl px-4 py-3 font-semibold bg-[var(--quiz-tint)] text-[var(--quiz-ink)]">
-                        <MathFormattedText text={taskFeedback(reviewTask)?.wrong ?? "Review this question and try the quiz again."} compactFractions />
+                        <MathFormattedText text={reviewLine} compactFractions />
                       </div>
                     </div>
                   );

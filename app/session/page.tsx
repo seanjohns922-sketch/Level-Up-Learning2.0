@@ -49,6 +49,7 @@ import { QUIZ_BUTTON, QuizRuneProgress } from "@/components/quiz/QuizUi";
 import { FitToScreen } from "@/components/FitToScreen";
 import { getWeeklyQuizTheme } from "@/lib/weekly-quiz-theme";
 import MistakeReviewPanel, { type MistakeReviewItem } from "@/components/review/MistakeReviewPanel";
+import { joinLines, showMeWhyForQuizVisual, showMeWhyReview, type QuizVisual } from "@/lib/show-me-why";
 import { clearIdleLiveEventTimer, scheduleIdleLiveEvent, trackLiveLearningEvent } from "@/lib/live-class-client";
 import {
   buildLessonCompletionActivityKey,
@@ -6459,7 +6460,9 @@ function buildQuizMistakeReviewItems(
   quizMoneyAnswers: Record<string, { attempted: boolean; correct: boolean }>,
   quizLessonActivityResults: Record<string, { attempted: boolean; correct: boolean; response?: string }>,
   weekNumber: number,
-  lessonTitleLookup?: Record<number, string>
+  lessonTitleLookup?: Record<number, string>,
+  /** Ground and Level 1 review cards replay the method and say the real line. */
+  showMeWhyCards = false
 ): MistakeReviewItem[] {
   return buildQuizQuestionResults(
     questions,
@@ -6478,19 +6481,31 @@ function buildQuizMistakeReviewItems(
       question?.lessonTag ??
       (result.lessonTag ? Number(result.lessonTag) : null);
     const safeLessonNumber = typeof lessonNumber === "number" && Number.isFinite(lessonNumber) ? lessonNumber : null;
+    const why = showMeWhyCards ? quizShowMeWhy(question, result.selectedAnswer, result.correctAnswer) : null;
     return [{
       id: result.questionId ?? question?.id ?? `quiz-mistake-${index + 1}`,
       questionNumber: index + 1,
       prompt: result.prompt || question?.prompt || "Quiz question",
       studentAnswer: result.selectedAnswer ?? "Incorrect attempt",
       correctAnswer: result.correctAnswer ?? "See the correct option",
-      explanation: question?.feedbackIncorrect ?? "Review the key idea, then continue your adventure.",
+      explanation: why
+        ? joinLines([why.line, question?.feedbackIncorrect]) || (result.correctAnswer ? `The answer is ${result.correctAnswer}.` : null)
+        : question?.feedbackIncorrect ?? "Review the key idea, then continue your adventure.",
+      replay: why?.plan ?? null,
       week: weekNumber,
       lesson: safeLessonNumber,
       lessonTitle: safeLessonNumber ? lessonTitleLookup?.[safeLessonNumber] ?? null : null,
       skillLabel: result.skillTag ?? question?.skill ?? null,
     }];
   });
+}
+
+/** The replay and line for one Ground or Level 1 quiz question: from its task, or from its picture. */
+function quizShowMeWhy(question: QuizQuestion | undefined, picked: string | null | undefined, correctAnswer: string | null | undefined) {
+  if (!question) return null;
+  if (question.practiceTask) return showMeWhyReview(question.practiceTask, { picked, correctAnswer });
+  const why = showMeWhyForQuizVisual(question.visual as QuizVisual | undefined, correctAnswer);
+  return { plan: why.plan, line: why.say };
 }
 
 function getWeakestLessonBreakdown(items: LessonBreakdown[]): LessonBreakdown | null {
@@ -9053,7 +9068,8 @@ function SessionPage({
         quizMoneyAnswers,
         quizLessonActivityResults,
         Number(week),
-        lessonTitleLookup
+        lessonTitleLookup,
+        year === "Prep" || year === "Year 1"
       );
 
     const quizCompletionKey = `quiz:${quizRealmId}:${year}:${week}`;
