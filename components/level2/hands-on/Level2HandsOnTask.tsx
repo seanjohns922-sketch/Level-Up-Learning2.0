@@ -87,6 +87,9 @@ function hintFor(plan: Level2HandsOn): string {
   }
 }
 
+/** Boards that carry their own hint bar (and Check), so the card does not repeat it. */
+const OWN_HINT = new Set<Level2HandsOn["kind"]>(["order", "flag", "patternTiles", "hoops"]);
+
 const WAITING: Partial<Record<Level2HandsOn["kind"], string>> = {
   money: "when every note and coin is counted",
   jumps: "when every jump is on the line",
@@ -324,7 +327,7 @@ function HandsOnCard({ plan, question, onCorrect, onWrong }: { plan: Level2Hands
       <div data-hands-on={plan.kind} className="contents">
         {operation ? <OperationChoice question={operation} right={operationRight} onRight={() => setOperationRight(true)} /> : null}
         {board}
-        <DragHintBar><span className="inline-flex items-center gap-2">{hint}<ReadAloudBtn text={hint} size="sm" /></span></DragHintBar>
+        {OWN_HINT.has(plan.kind) ? null : <DragHintBar><span className="inline-flex items-center gap-2">{hint}<ReadAloudBtn text={hint} size="sm" /></span></DragHintBar>}
         {answer.type === "choice" ? (
           <ChoiceRow options={answer.options.map((option) => `${answer.prefix ?? ""}${option}`)} ready={answerReady} waitingNote={`The choices wake up ${waiting}.`} onChoose={(shown) => { const option = shown.slice((answer.prefix ?? "").length); mark(option, option === answer.answer); }} />
         ) : answer.type === "number" ? (

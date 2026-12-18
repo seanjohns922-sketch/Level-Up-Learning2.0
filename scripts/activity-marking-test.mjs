@@ -316,5 +316,28 @@ for (const type of ['percent_structured_method', 'discount_step_method', 'multi_
     onCheck(['12 + 16 = 28', '16 + 12 = 28', '28 - 12 = 16', '28 - 16 = 12']);
     assert.deepEqual([m.correct, m.wrong], [1, ['16 + 12 = 28; 16 + 12 = 28; 28 - 16 = 12; 28 - 12 = 16']]); checks += 2;
   }
+  {
+    // Podium order marks the built order and records it the way each task always did.
+    const [m, callbacks] = marks();
+    const ui = card({ kind: 'order', numbers: [546, 434, 247], descending: true, record: 'arrows' }, { kind: 'number_order', prompt: 'Order the numbers from largest to smallest.', numbers: [546, 434, 247], ascending: false }, callbacks);
+    const onCheck = ui.nodes('default').find((node) => typeof node.props?.onCheck === 'function').props.onCheck;
+    onCheck([434, 546, 247]); onCheck([546, 434, 247]);
+    assert.deepEqual([m.correct, m.wrong], [1, ['434 → 546 → 247']]); checks += 1;
+  }
+  {
+    // Skip-count jump: where Numbot lands is the answer.
+    const [m, callbacks] = marks();
+    const ui = card({ kind: 'skipJump', lo: 32, hi: 44, tick: 1, start: 40, step: 2, labels: [34, 36, 38, 40] }, { kind: 'skip_count', prompt: 'Keep skip counting by 2.', sequence: [34, 36, 38, 40], answer: 42, options: [48, 42, 39, 40], step: 2, mode: 'forward' }, callbacks);
+    ui.nodes('default').find((node) => typeof node.props?.onLand === 'function').props.onLand(41);
+    assert.deepEqual([m.correct, m.wrong], [0, ['41']]); checks += 1;
+  }
+  {
+    // Pattern tiles: the terms built, in order.
+    const [m, callbacks] = marks();
+    const ui = card({ kind: 'patternTiles', start: 30, slots: 3, tiles: [24, 15, 20, 35, 25, 10], expected: [25, 20, 15], representation: 'numbers' }, { kind: 'skip_count', prompt: 'Create the pattern.', sequence: [30], answer: 15, options: [24, 15, 20, 35, 25, 10], step: 5, mode: 'create', expectedSequence: [25, 20, 15], representation: 'numbers' }, callbacks);
+    const onCheck = ui.nodes('default').find((node) => typeof node.props?.onCheck === 'function').props.onCheck;
+    onCheck([25, 15, 20]); onCheck([25, 20, 15]);
+    assert.deepEqual([m.correct, m.wrong], [1, ['25, 15, 20']]); checks += 1;
+  }
 }
 console.log(`PASS: ${checks} production input/marking handler cases. Includes equivalent fractions, mixed numbers, ordering, zero, place value, partitions, arithmetic choices and ruler measurement. Shallow interaction tests do not certify browser lifecycle or layout.`);
