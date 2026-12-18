@@ -1,29 +1,18 @@
 "use client";
 
 import { useState } from "react";
+import { MEASURELANDS_OBJECT_ART } from "@/lib/measurelands-object-art";
 
-/* Renders a Measurelands object as its commissioned PNG art when available,
- * falling back to the emoji until the file is dropped into
- * /public/measurelands/objects/<label>.png (kebab-case). */
+/* Renders a Measurelands object as its PNG art when there is one (lib/measurelands-object-art lists
+ * them), else its emoji. */
 
 export function objectArtFile(name: string): string {
   return name.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
 }
 
-function objectArtSources(name: string): string[] {
-  const file = objectArtFile(name);
-  if (!file) return [];
-
-  return [
-    `/measurelands/objects/${file}.png`,
-    `/images/measurelands/week2-3d/${file}.png`,
-    `/images/measurelands/week1-3d/${file}.png`,
-    `/images/measurelands/measure-objects-3d/${file}.png`,
-    `/images/measurelands/containers-3d/${file}.png`,
-    `/images/measurelands/duration-3d/${file}.png`,
-    `/images/measurelands/timeofday-3d/${file}.png`,
-    `/images/measurelands/everyday-3d/object-${file}.png`,
-  ];
+/** The object's picture, or null when it has none (the emoji shows instead). */
+export function objectArtSource(name: string): string | null {
+  return MEASURELANDS_OBJECT_ART[objectArtFile(name)] ?? null;
 }
 
 export function MeasurelandsObjectArt({
@@ -51,10 +40,10 @@ function MeasurelandsObjectArtSource({
   size: number;
   className?: string;
 }) {
-  const [sourceIndex, setSourceIndex] = useState(0);
-  const sources = objectArtSources(name);
+  const [failed, setFailed] = useState(false);
+  const source = name ? objectArtSource(name) : null;
 
-  if (sourceIndex >= sources.length || !name) {
+  if (!source || failed) {
     return (
       <span className={className} style={{ fontSize: size * 0.82, lineHeight: 1 }} aria-hidden>
         {emoji}
@@ -64,11 +53,11 @@ function MeasurelandsObjectArtSource({
   return (
     // eslint-disable-next-line @next/next/no-img-element
     <img
-      src={sources[sourceIndex]}
+      src={source}
       alt={name}
       width={size}
       height={size}
-      onError={() => setSourceIndex((current) => current + 1)}
+      onError={() => setFailed(true)}
       className={className}
       style={{ width: size, height: size, objectFit: "contain" }}
     />
