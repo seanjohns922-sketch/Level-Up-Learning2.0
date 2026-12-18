@@ -67,3 +67,39 @@ export function rightAngleSide(turn: number): "inside" | "on the edge of" | "out
   return turn < 90 ? "inside" : "outside";
 }
 
+// ── Drag the clock hands (Week 6 "Build this time") ──
+
+/** An angle in degrees, clockwise from 12, kept in 0 to 360. */
+export function normalizeAngle(degrees: number): number {
+  return ((degrees % 360) + 360) % 360;
+}
+
+/** The angle of a point around the clock's centre, in degrees clockwise from 12. */
+export function dialAngle(dx: number, dy: number): number {
+  return normalizeAngle((Math.atan2(dx, -dy) * 180) / Math.PI);
+}
+
+/** Where a dragged minute hand settles: the nearest whole step (5 minutes, or 1). 60 comes back to 0. */
+export function snapMinute(angle: number, step: number): number {
+  return (Math.round(normalizeAngle(angle) / 6 / step) * step) % 60;
+}
+
+const toHour = (value: number) => ((((Math.round(value) - 1) % 12) + 12) % 12) + 1;
+
+/**
+ * The hour a dragged hour hand stands for. The hand sits a little past its hour as the minutes go by
+ * (halfway to the next at half past), so that share comes off before rounding: at 7:50 the hand is
+ * nearly at 8 but still means 7.
+ */
+export function hourFromHandAngle(angle: number, minute: number): number {
+  return toHour((normalizeAngle(angle) - minute * 0.5) / 30);
+}
+
+/** Which hand a press picks up: the one pointed at (within 20 degrees), else the long hand near the rim and the short one near the middle. */
+export function grabbedHand(angle: number, radiusShare: number, hour: number, minute: number): "hour" | "minute" {
+  const off = (hand: number) => Math.abs(normalizeAngle(angle - hand + 180) - 180);
+  const offMinute = off(minute * 6);
+  const offHour = off((hour % 12) * 30 + minute * 0.5);
+  if (Math.min(offMinute, offHour) <= 20) return offMinute <= offHour ? "minute" : "hour";
+  return radiusShare > 0.52 ? "minute" : "hour";
+}

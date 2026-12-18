@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState, type PointerEvent } from "react";
+import { dialAngle, grabbedHand, hourFromHandAngle, snapMinute } from "@/lib/measurelands-level3-hands-on";
 import ReadAloudBtn from "@/components/ReadAloudBtn";
 import OptionReadAloudButton from "@/components/OptionReadAloudButton";
 import { ClockFace } from "@/components/measurelands/MeasurelandsAnalogClockCard";
@@ -102,30 +103,78 @@ function SpotTimeScene({ task, onCorrect, onWrong }: { task: ClockTask; onCorrec
   );
 }
 
-function BuildScene({ task, onCorrect }: { task: ClockTask; onCorrect: () => void }) {
+/**
+ * The clock whose hands the child drags (Level 3 Week 6 "Build this time"). A press picks up the hand
+ * it is on; the minute hand clicks onto whole steps (5 minutes in Lesson 1, 1 minute in Lesson 3) and
+ * the hour hand onto its hour, leaning on as the minutes pass. The hands repaint once a frame at most.
+ */
+function DragClock({ hour, minute, step, size, onChange }: { hour: number; minute: number; step: number; size: number; onChange: (hour: number, minute: number) => void }) {
+  const drag = useRef<{ id: number; hand: "hour" | "minute"; frame: number; angle: number } | null>(null);
+  const pointOf = (event: PointerEvent<HTMLDivElement>) => {
+    const box = event.currentTarget.getBoundingClientRect();
+    const dx = event.clientX - (box.left + box.width / 2);
+    const dy = event.clientY - (box.top + box.height / 2);
+    return { angle: dialAngle(dx, dy), share: Math.hypot(dx, dy) / (box.width / 2) };
+  };
+  const apply = (hand: "hour" | "minute", angle: number) => (hand === "minute" ? onChange(hour, snapMinute(angle, step)) : onChange(hourFromHandAngle(angle, minute), minute));
+  return (
+    <div role="group" aria-label={`Clock showing ${digital(hour, minute)}. Drag the hands to set the time`} data-drag-clock={digital(hour, minute)}
+      className="relative mx-auto aspect-square w-full touch-none cursor-grab select-none active:cursor-grabbing" style={{ maxWidth: size }}
+      onPointerDown={(event) => {
+        if (drag.current || (event.pointerType === "mouse" && event.button !== 0)) return;
+        const point = pointOf(event);
+        event.currentTarget.setPointerCapture(event.pointerId);
+        const hand = grabbedHand(point.angle, point.share, hour, minute);
+        drag.current = { id: event.pointerId, hand, frame: 0, angle: point.angle };
+        apply(hand, point.angle);
+      }}
+      onPointerMove={(event) => {
+        const current = drag.current;
+        if (!current || current.id !== event.pointerId) return;
+        current.angle = pointOf(event).angle;
+        if (!current.frame) current.frame = requestAnimationFrame(() => { current.frame = 0; apply(current.hand, current.angle); });
+      }}
+      onPointerUp={(event) => { const current = drag.current; if (current?.id === event.pointerId) { cancelAnimationFrame(current.frame); drag.current = null; apply(current.hand, current.angle); } }}
+      onPointerCancel={(event) => { if (drag.current?.id === event.pointerId) { cancelAnimationFrame(drag.current.frame); drag.current = null; } }}>
+      <ClockFace hour={hour} minute={minute} size={size} />
+    </div>
+  );
+}
+
+function BuildScene({ task, onCorrect, onWrong }: { task: ClockTask; onCorrect: () => void; onWrong: () => void }) {
   const step = task.minuteStep ?? 5;
   const [hour, setHour] = useState(12);
   const [minute, setMinute] = useState(0);
-  const done = ((hour - 1) % 12) + 1 === ((task.targetHour - 1) % 12) + 1 && minute === task.targetMinute;
-  const bumpHour = (delta: number) => setHour((value) => ((value - 1 + delta + 12) % 12) + 1);
-  const bumpMinute = (delta: number) => setMinute((value) => (value + delta + 60) % 60);
+  const [checked, setChecked] = useState(false);
+  const target = digital(task.targetHour, task.targetMinute);
+  const done = digital(hour, minute) === target;
+  const set = (nextHour: number, nextMinute: number) => { if (checked) return; setHour(nextHour); setMinute(nextMinute); };
+  const bumpHour = (delta: number) => set(((hour - 1 + delta + 12) % 12) + 1, minute);
+  const bumpMinute = (delta: number) => set(hour, (minute + delta + 60) % 60);
+  // A real Check: the time built is marked once, right or wrong, like every other answer.
+  const check = () => { if (checked) return; setChecked(true); if (done) onCorrect(); else onWrong(); };
+  // The lesson's own read-aloud names the old buttons; the hands are dragged now.
+  const speech = (task.speakText ?? task.prompt).replace(" using the hour and minute buttons", " by dragging the hands");
   return (
-    <Shell badge={task.badgeLabel ?? "Build the Time"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
-      <div className="flex items-center justify-center gap-2 text-lg font-black text-[#2c1c07]">Build <DigitalChip text={digital(task.targetHour, task.targetMinute)} /></div>
-      <ClockPanel hour={hour} minute={minute} size={200} />
+    <Shell badge={task.badgeLabel ?? "Build the Time"} prompt={task.prompt} speakText={speech}>
+      <div className="flex items-center justify-center gap-2 text-lg font-black text-[#2c1c07]">Build <DigitalChip text={target} /></div>
+      <div className="mx-auto w-full max-w-[300px] rounded-[26px] border border-[rgba(214,184,108,0.4)] bg-[rgba(255,252,245,0.96)] p-4">
+        <DragClock hour={hour} minute={minute} step={step} size={240} onChange={set} />
+      </div>
+      <p className="text-center text-sm font-bold text-[#7a5d33]">Drag the long hand for the minutes and the short hand for the hour{step === 1 ? "" : ". The long hand clicks every 5 minutes"}.</p>
       <div className="grid grid-cols-2 gap-4">
-        {([["Hour", hour, bumpHour, digital(hour, 0).split(":")[0]], ["Minute", minute, bumpMinute, String(minute).padStart(2, "0")]] as const).map(([label, , adj, show]) => (
+        {([["Hour", bumpHour, digital(hour, 0).split(":")[0]], ["Minute", bumpMinute, String(minute).padStart(2, "0")]] as const).map(([label, adj, show]) => (
           <div key={label} className="flex flex-col items-center gap-2 rounded-[22px] border-2 border-[rgba(214,184,108,0.5)] bg-[rgba(255,252,245,0.96)] p-3">
             <span className="text-[11px] font-black uppercase tracking-[0.14em] text-[#a98b52]">{label}</span>
             <div className="flex items-center gap-3">
-              <button type="button" onClick={() => adj(label === "Minute" ? -step : -1)} className="flex h-11 w-11 items-center justify-center rounded-full border-2 border-[rgba(180,120,20,0.5)] bg-[#fffaf0] text-2xl font-black text-[#2c1c07]">−</button>
+              <button type="button" aria-label={`${label} back`} onClick={() => adj(label === "Minute" ? -step : -1)} className="flex h-11 w-11 items-center justify-center rounded-full border-2 border-[rgba(180,120,20,0.5)] bg-[#fffaf0] text-2xl font-black text-[#2c1c07]">−</button>
               <span className="min-w-[48px] text-center text-3xl font-black text-[#2c1c07]" style={{ fontFamily: "ui-monospace, Menlo, monospace" }}>{show}</span>
-              <button type="button" onClick={() => adj(label === "Minute" ? step : 1)} className="flex h-11 w-11 items-center justify-center rounded-full border-2 border-[rgba(180,120,20,0.5)] bg-[#fffaf0] text-2xl font-black text-[#2c1c07]">+</button>
+              <button type="button" aria-label={`${label} on`} onClick={() => adj(label === "Minute" ? step : 1)} className="flex h-11 w-11 items-center justify-center rounded-full border-2 border-[rgba(180,120,20,0.5)] bg-[#fffaf0] text-2xl font-black text-[#2c1c07]">+</button>
             </div>
           </div>
         ))}
       </div>
-      <button type="button" disabled={!done} onClick={onCorrect} className={`mx-auto flex min-h-[56px] items-center justify-center rounded-[24px] border-2 px-8 text-lg font-black shadow-sm transition ${done ? "border-[#0f766e] bg-[rgba(15,118,110,0.14)] text-[#0f766e] hover:-translate-y-0.5" : "border-[rgba(214,184,108,0.4)] bg-[#f4ecda] text-[#b6a06a]"}`}>{done ? "That's it! ✓" : "Set both hands"}</button>
+      <button type="button" onClick={check} disabled={checked} className="mx-auto flex min-h-[56px] items-center justify-center rounded-[24px] border-2 border-[#0f766e] bg-[rgba(15,118,110,0.14)] px-10 text-lg font-black text-[#0f766e] shadow-sm transition hover:-translate-y-0.5">Check</button>
     </Shell>
   );
 }
@@ -135,7 +184,7 @@ export function MeasurelandsClockMinuteCard({ task, onCorrect, onWrong, assessme
     case "intro": return <IntroScene task={task} onCorrect={onCorrect} />;
     case "matchClock": return <MatchClockScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
     case "spotTime": return <SpotTimeScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
-    case "build": return <BuildScene task={task} onCorrect={onCorrect} />;
+    case "build": return <BuildScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
     default: return (
       <div className={assessmentMode ? "measurelands-clock-assessment" : undefined}>
         <ReadScene task={task} onCorrect={onCorrect} onWrong={onWrong} clockSize={assessmentMode ? 180 : undefined} />

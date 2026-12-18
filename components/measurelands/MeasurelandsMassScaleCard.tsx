@@ -1,6 +1,9 @@
 "use client";
 
 import { useState } from "react";
+import { MEASURELANDS_HANDS_ON_LEVEL } from "@/lib/measurelands-level3-hands-on";
+import { useLessonLevel } from "@/lib/level1-look";
+import { OrderPiece, OrderPodium } from "@/components/drag/OrderPodium";
 import ReadAloudBtn from "@/components/ReadAloudBtn";
 import OptionReadAloudButton from "@/components/OptionReadAloudButton";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
@@ -387,10 +390,22 @@ function OrderScene({ task, onCorrect, onWrong }: { task: MassScaleTask; onCorre
   const [wrong, setWrong] = useState<string | null>(null);
   const placed = ordered.slice(0, position);
   const remaining = items.filter((item) => !placed.includes(item.label));
+  const podium = useLessonLevel() === MEASURELANDS_HANDS_ON_LEVEL;
+  const pick = (label: string) => {
+    if (label === ordered[position]) {
+      const next = position + 1;
+      setPosition(next);
+      if (next === ordered.length) onCorrect();
+      return;
+    }
+    setWrong(label);
+    onWrong();
+    window.setTimeout(() => setWrong(null), 650);
+  };
 
   return (
     <Shell badge={task.badgeLabel ?? "Order the Masses"} prompt={task.prompt} speakText={task.speakText}>
-      <div className="rounded-[24px] border border-[rgba(214,184,108,0.45)] bg-white p-3">
+      {podium ? <OrderPodium count={ordered.length} placed={placed} ends={["Lightest", "Heaviest"]} /> : <div className="rounded-[24px] border border-[rgba(214,184,108,0.45)] bg-white p-3">
         <div className="mb-2 text-center text-xs font-black uppercase tracking-[0.16em] text-[#a98b52]">Lightest to Heaviest</div>
         <div className="flex min-h-[58px] flex-wrap justify-center gap-2">
           {placed.map((label) => (
@@ -399,30 +414,23 @@ function OrderScene({ task, onCorrect, onWrong }: { task: MassScaleTask; onCorre
             </span>
           ))}
         </div>
-      </div>
+      </div>}
       <div className="grid gap-3 sm:grid-cols-3">
-        {remaining.map((item) => (
-          <button
-            key={item.label}
-            type="button"
-            onClick={() => {
-              if (item.label === ordered[position]) {
-                const next = position + 1;
-                setPosition(next);
-                if (next === ordered.length) onCorrect();
-                return;
-              }
-              setWrong(item.label);
-              onWrong();
-              window.setTimeout(() => setWrong(null), 650);
-            }}
-            className={`rounded-[26px] border-2 bg-white p-3 shadow-sm transition hover:-translate-y-0.5 ${
-              wrong === item.label ? "border-[#C0564E] bg-[#FCE0E0]" : "border-[rgba(214,184,108,0.55)]"
-            }`}
-          >
-            <ObjectBadge item={item} showMass />
-          </button>
-        ))}
+        {remaining.map((item) => {
+          const look = `rounded-[26px] border-2 bg-white p-3 shadow-sm transition hover:-translate-y-0.5 ${
+            wrong === item.label ? "border-[#C0564E] bg-[#FCE0E0]" : "border-[rgba(214,184,108,0.55)]"
+          }`;
+          return podium ? (
+            <OrderPiece key={item.label} handsOn label={`Put ${item.label} on the podium`} disabled={false} onPick={() => pick(item.label)} className={look}
+              speak={{ text: item.label, className: "right-2 top-2" }}>
+              <ObjectBadge item={item} showMass />
+            </OrderPiece>
+          ) : (
+            <button key={item.label} type="button" onClick={() => pick(item.label)} className={look}>
+              <ObjectBadge item={item} showMass />
+            </button>
+          );
+        })}
       </div>
     </Shell>
   );

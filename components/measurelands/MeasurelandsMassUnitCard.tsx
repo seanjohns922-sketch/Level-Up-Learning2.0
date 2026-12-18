@@ -1,6 +1,9 @@
 "use client";
 
 import { useState } from "react";
+import { MEASURELANDS_HANDS_ON_LEVEL } from "@/lib/measurelands-level3-hands-on";
+import { useLessonLevel } from "@/lib/level1-look";
+import UnitSortHoops from "@/components/measurelands/UnitSortHoops";
 import ReadAloudBtn from "@/components/ReadAloudBtn";
 import OptionReadAloudButton from "@/components/OptionReadAloudButton";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
@@ -234,10 +237,17 @@ function ChooseUnitScene({ task, onCorrect, onWrong }: { task: MassUnitTask; onC
 
 function SortScene({ task, onCorrect, onWrong }: { task: MassUnitTask; onCorrect: () => void; onWrong: () => void }) {
   const items = task.items ?? [];
+  const dragSort = useLessonLevel() === MEASURELANDS_HANDS_ON_LEVEL;
   const [selected, setSelected] = useState<string | null>(null);
   const [placed, setPlaced] = useState<Record<string, Unit>>({});
   const [wrong, setWrong] = useState<string | null>(null);
   const unplaced = items.filter((item) => !(item.label in placed));
+  if (dragSort) return (
+    <Shell badge={task.badgeLabel ?? "Sort the Objects"} prompt={task.prompt} speakText={task.speakText}>
+      <UnitSortHoops items={items} trayLabel="Objects" onCorrect={onCorrect} onWrong={onWrong}
+        bins={[{ unit: "g", title: "Grams", glyph: "🪶", color: "#7c3aed" }, { unit: "kg", title: "Kilograms", glyph: "🏋️", color: "#0f766e" }]} />
+    </Shell>
+  );
 
   const place = (unit: Unit) => {
     if (!selected) return;

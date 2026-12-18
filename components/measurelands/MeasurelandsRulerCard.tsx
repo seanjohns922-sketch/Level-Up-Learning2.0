@@ -4,6 +4,7 @@ import { useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import ReadAloudBtn from "@/components/ReadAloudBtn";
 import OptionReadAloudButton from "@/components/OptionReadAloudButton";
 import { MeasurelandsObjectArt } from "@/components/measurelands/MeasurelandsObjectArt";
+import UnitSortHoops from "@/components/measurelands/UnitSortHoops";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
 import { useLessonLevel } from "@/lib/level1-look";
 import { estimateLineUpTask, MEASURELANDS_HANDS_ON_LEVEL, rulerLineUpHint, rulerLineUpTask, rulerStartOffset, settleRuler } from "@/lib/measurelands-level3-hands-on";
@@ -1079,10 +1080,17 @@ function MetreIntroScene({ task, onCorrect }: { task: UnitTask; onCorrect: () =>
 /* ── W2 L2 Activity B — Sort objects into the cm / m bins (tap-to-sort) ── */
 function UnitSortScene({ task, onCorrect, onWrong }: { task: UnitTask; onCorrect: () => void; onWrong: () => void }) {
   const items = task.items ?? [];
+  const dragSort = useLessonLevel() === MEASURELANDS_HANDS_ON_LEVEL;
   const [placed, setPlaced] = useState<Record<string, "cm" | "m">>({});
   const [selected, setSelected] = useState<string | null>(null);
   const [wrong, setWrong] = useState<string | null>(null);
   const unplaced = items.filter((it) => !(it.label in placed));
+  if (dragSort) return (
+    <Shell badge={task.badgeLabel ?? "Sort the Objects"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
+      <UnitSortHoops items={items} trayLabel="Objects" onCorrect={onCorrect} onWrong={onWrong}
+        bins={[{ unit: "cm", title: "Centimetres", glyph: "📏", color: "#7c3aed" }, { unit: "m", title: "Metres", glyph: "📐", color: "#0f766e" }]} />
+    </Shell>
+  );
 
   const pickBin = (bin: "cm" | "m") => {
     if (!selected) return;

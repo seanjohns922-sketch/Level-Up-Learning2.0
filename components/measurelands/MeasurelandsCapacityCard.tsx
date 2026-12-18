@@ -1,6 +1,10 @@
 "use client";
 
 import { useState } from "react";
+import { OrderPiece, OrderPodium } from "@/components/drag/OrderPodium";
+import { MEASURELANDS_HANDS_ON_LEVEL } from "@/lib/measurelands-level3-hands-on";
+import { useLessonLevel } from "@/lib/level1-look";
+import UnitSortHoops from "@/components/measurelands/UnitSortHoops";
 import ReadAloudBtn from "@/components/ReadAloudBtn";
 import OptionReadAloudButton from "@/components/OptionReadAloudButton";
 import { MeasurelandsJug } from "@/components/measurelands/MeasurelandsJug";
@@ -93,10 +97,17 @@ function IntroScene({ task, onCorrect }: { task: CapTask; onCorrect: () => void 
 
 function SortScene({ task, onCorrect, onWrong }: { task: CapTask; onCorrect: () => void; onWrong: () => void }) {
   const items = task.items ?? [];
+  const dragSort = useLessonLevel() === MEASURELANDS_HANDS_ON_LEVEL;
   const [placed, setPlaced] = useState<Record<string, "mL" | "L">>({});
   const [selected, setSelected] = useState<string | null>(null);
   const [wrong, setWrong] = useState<string | null>(null);
   const unplaced = items.filter((it) => !(it.label in placed));
+  if (dragSort) return (
+    <Shell badge={task.badgeLabel ?? "Sort the Containers"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
+      <UnitSortHoops items={items} trayLabel="Containers" onCorrect={onCorrect} onWrong={onWrong}
+        bins={[{ unit: "mL", title: "Millilitres", glyph: "🥤", color: "#7c3aed" }, { unit: "L", title: "Litres", glyph: "🪣", color: "#0f766e" }]} />
+    </Shell>
+  );
 
   const pick = (bin: "mL" | "L") => {
     if (!selected) return;
@@ -225,6 +236,7 @@ function OrderScene({ task, onCorrect, onWrong }: { task: CapTask; onCorrect: ()
   const [tapped, setTapped] = useState<string[]>([]);
   const [wrong, setWrong] = useState<string | null>(null);
   const remaining = items.filter((it) => !tapped.includes(it.label));
+  const podium = useLessonLevel() === MEASURELANDS_HANDS_ON_LEVEL;
 
   const tap = (label: string) => {
     const item = items.find((i) => i.label === label)!;
@@ -243,16 +255,20 @@ function OrderScene({ task, onCorrect, onWrong }: { task: CapTask; onCorrect: ()
 
   return (
     <Shell badge={task.badgeLabel ?? "Order by Capacity"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
-      <p className="text-center text-base font-black text-[#5b21b6]">Tap from least → greatest</p>
+      {podium ? <OrderPodium count={items.length} placed={tapped.map((label) => { const it = items.find((c) => c.label === label)!; return `${it.value} ${it.unit}`; })} ends={["Least", "Greatest"]} /> : <p className="text-center text-base font-black text-[#5b21b6]">Tap from least → greatest</p>}
       <div className="grid grid-cols-4 gap-2">
         {items.map((it) => {
           const order = tapped.indexOf(it.label);
-          return (
-            <button key={it.label} type="button" disabled={order >= 0} onClick={() => tap(it.label)} className={`relative flex flex-col items-center gap-1 rounded-[22px] border-2 px-2 py-4 transition ${wrong === it.label ? "border-[#C0564E] bg-[#FCE0E0]" : order >= 0 ? "border-[rgba(15,118,110,0.6)] bg-[rgba(15,118,110,0.12)]" : "border-[rgba(214,184,108,0.55)] bg-[rgba(255,252,245,0.96)] hover:-translate-y-0.5"}`}>
-              {order >= 0 ? <span className="absolute -right-2 -top-2 flex h-6 w-6 items-center justify-center rounded-full bg-[#0f766e] text-xs font-black text-white">{order + 1}</span> : null}
-              <span className="text-3xl leading-none">{it.emoji}</span>
-              <span className="text-sm font-black text-[#2c1c07]">{it.value} {it.unit}</span>
-            </button>
+          const look = `relative flex flex-col items-center gap-1 rounded-[22px] border-2 px-2 py-4 transition ${wrong === it.label ? "border-[#C0564E] bg-[#FCE0E0]" : order >= 0 ? "border-[rgba(15,118,110,0.6)] bg-[rgba(15,118,110,0.12)]" : "border-[rgba(214,184,108,0.55)] bg-[rgba(255,252,245,0.96)] hover:-translate-y-0.5"}`;
+          const body = <>
+            {order >= 0 ? <span className="absolute -right-2 -top-2 flex h-6 w-6 items-center justify-center rounded-full bg-[#0f766e] text-xs font-black text-white">{order + 1}</span> : null}
+            <span className="text-3xl leading-none">{it.emoji}</span>
+            <span className="text-sm font-black text-[#2c1c07]">{it.value} {it.unit}</span>
+          </>;
+          return podium ? (
+            <OrderPiece key={it.label} handsOn label={`Put ${it.value} ${it.unit} on the podium`} disabled={order >= 0} onPick={() => tap(it.label)} className={`w-full ${look}`} speak={{ text: `${it.value} ${it.unit}`, className: "left-1 top-1 scale-75" }}>{body}</OrderPiece>
+          ) : (
+            <button key={it.label} type="button" disabled={order >= 0} onClick={() => tap(it.label)} className={look}>{body}</button>
           );
         })}
       </div>
