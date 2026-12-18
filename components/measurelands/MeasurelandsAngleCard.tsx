@@ -4,6 +4,9 @@ import { useState } from "react";
 import ReadAloudBtn from "@/components/ReadAloudBtn";
 import OptionReadAloudButton from "@/components/OptionReadAloudButton";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
+import DragPiece from "@/components/drag/DragPiece";
+import { useLessonLevel } from "@/lib/level1-look";
+import { MEASURELANDS_HANDS_ON_LEVEL, rightAngleSide } from "@/lib/measurelands-level3-hands-on";
 import { MeasurelandsAngle } from "@/components/measurelands/MeasurelandsAngle";
 
 type AngleTask = Extract<PracticeTask, { kind: "angleQuest" }>;
@@ -136,30 +139,76 @@ function PickAngleScene({ task, onCorrect, onWrong }: { task: AngleTask; onCorre
 function CompareRightScene({ task, onCorrect, onWrong }: { task: AngleTask; onCorrect: () => void; onWrong: () => void }) {
   const [bench, setBench] = useState(false);
   const [wrong, setWrong] = useState<string | null>(null);
+  const tester = useLessonLevel() === MEASURELANDS_HANDS_ON_LEVEL;
+  const [cornerOn, setCornerOn] = useState(false);
   const a = task.angle ?? { turn: 45 };
+  const asleep = tester && !cornerOn;
   const pick = (choice: "smaller" | "equal" | "larger") => {
     if (choice === task.correctCompare) onCorrect();
     else { setWrong(choice); onWrong(); window.setTimeout(() => setWrong(null), 600); }
   };
   const btn = (id: "smaller" | "equal" | "larger", label: string) => (
-    <button type="button" onClick={() => pick(id)} className={`min-h-[64px] rounded-[22px] border-2 px-3 text-lg font-black text-[#2c1c07] shadow-sm transition hover:-translate-y-0.5 ${wrong === id ? "border-[#C0564E] bg-[#FCE0E0]" : "border-[rgba(214,184,108,0.55)] bg-[#fffaf0]"}`}>{label}</button>
+    <button type="button" disabled={asleep} onClick={() => pick(id)} className={`min-h-[64px] rounded-[22px] border-2 px-3 text-lg font-black text-[#2c1c07] shadow-sm transition hover:-translate-y-0.5 disabled:translate-y-0 disabled:opacity-45 ${wrong === id ? "border-[#C0564E] bg-[#FCE0E0]" : "border-[rgba(214,184,108,0.55)] bg-[#fffaf0]"}`}>{label}</button>
   );
   return (
     <Shell badge={task.badgeLabel ?? "Compare to a Right Angle"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
       <div className="flex flex-col items-center rounded-[26px] border border-[rgba(214,184,108,0.4)] bg-[rgba(255,252,245,0.96)] p-3">
         {task.context ? <div className="text-lg font-black text-[#2c1c07]">{task.context.emoji} {task.context.label}</div> : null}
-        <MeasurelandsAngle turn={a.turn} rot={a.rot ?? 0} arm1={a.arm1 ?? 95} arm2={a.arm2 ?? 95} benchmark={bench} size={230} />
-        <div className="mt-1 flex flex-wrap items-center justify-center gap-2">
-          <button type="button" onClick={() => setBench((b) => !b)} className="rounded-full border-2 border-[#b45309] bg-[#fff7df] px-4 py-1.5 text-sm font-black text-[#b45309] shadow-sm transition hover:-translate-y-0.5">{bench ? "Hide" : "Show"} the right-angle marker</button>
-          <AngleTypesHint />
-        </div>
+        {tester ? <RightAngleTester angle={a} placed={cornerOn} onPlace={() => setCornerOn(true)} /> : <>
+          <MeasurelandsAngle turn={a.turn} rot={a.rot ?? 0} arm1={a.arm1 ?? 95} arm2={a.arm2 ?? 95} benchmark={bench} size={230} />
+          <div className="mt-1 flex flex-wrap items-center justify-center gap-2">
+            <button type="button" onClick={() => setBench((b) => !b)} className="rounded-full border-2 border-[#b45309] bg-[#fff7df] px-4 py-1.5 text-sm font-black text-[#b45309] shadow-sm transition hover:-translate-y-0.5">{bench ? "Hide" : "Show"} the right-angle marker</button>
+            <AngleTypesHint />
+          </div>
+        </>}
       </div>
       <div className="grid grid-cols-3 gap-3">
         {btn("smaller", "Smaller")}
         {btn("equal", "Right angle")}
         {btn("larger", "Larger")}
       </div>
+      {asleep ? <p className="text-center text-[15px] font-bold text-[#7a5d33]">The answers wake up once the paper corner is on the point.</p> : null}
     </Shell>
+  );
+}
+
+/** A torn-off paper corner: the square corner every child can carry to test an angle. */
+function PaperCorner() {
+  return (
+    <svg viewBox="0 0 80 80" width="76" height="76" aria-hidden>
+      <path d="M 8 72 L 8 10 Q 30 16 44 8 Q 56 24 72 22 Q 66 46 72 72 Z" fill="#fffbeb" stroke="#c9a24f" strokeWidth={2.5} />
+      <path d="M 8 56 L 24 56 L 24 72" fill="none" stroke="#b45309" strokeWidth={3} />
+    </svg>
+  );
+}
+
+/**
+ * Level 3 right-angle tester: drag the paper corner onto the angle's point (or tap it to put it there).
+ * It lies along the first arm; the other arm then sits inside the corner (smaller), on its edge (a right
+ * angle) or outside it (larger), and the answers wake.
+ */
+function RightAngleTester({ angle, placed, onPlace }: { angle: NonNullable<AngleTask["angle"]>; placed: boolean; onPlace: () => void }) {
+  return (
+    <div className="flex w-full flex-col items-center gap-2" data-right-angle-tester={placed ? "placed" : "waiting"}>
+      <div className="flex flex-wrap items-center justify-center gap-4">
+        <div className="w-[260px] max-w-full">
+          <MeasurelandsAngle turn={angle.turn} rot={angle.rot ?? 0} arm1={angle.arm1 ?? 95} arm2={angle.arm2 ?? 95} paper={placed ? "placed" : "target"} size={260} />
+        </div>
+        {!placed ? (
+          <div className="flex flex-col items-center gap-1">
+            <DragPiece label="Paper corner. Drag it onto the point of the angle, or tap to put it there" accepts={(target) => target === "angle-vertex"} onPlace={onPlace}
+              className="rounded-xl border-2 border-dashed border-[#c9a24f] bg-white p-1 shadow-sm">
+              <PaperCorner />
+            </DragPiece>
+            <span className="text-xs font-black uppercase tracking-[0.12em] text-[#a98b52]">Paper corner</span>
+          </div>
+        ) : null}
+      </div>
+      <p className="m-0 rounded-full bg-[rgba(91,33,182,0.08)] px-4 py-1.5 text-center text-base font-black text-[#5b21b6]" aria-live="polite">
+        {placed ? `The green arm sits ${rightAngleSide(angle.turn)} the corner.` : "Drag the paper corner onto the point."}
+      </p>
+      <p className="m-0 text-center text-sm font-bold text-[#7a5d33]">Inside = smaller turn. On the edge = right angle. Outside = larger.</p>
+    </div>
   );
 }
 

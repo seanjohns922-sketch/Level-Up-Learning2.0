@@ -56,3 +56,14 @@ export function rulerLineUpHint(offsetCm: number, label: string): string {
   return `The ${label} starts after 0, so the reading would be wrong. Slide the ruler right.`;
 }
 
+// ── Right-angle tester ──
+
+/** A turn this close to 90 degrees counts as on the corner's edge (the drawing marks right angles the same way). */
+const RIGHT_ANGLE_TOLERANCE = 0.5;
+
+/** Where the second arm sits against a paper corner laid along the first: inside, on the edge, or outside. */
+export function rightAngleSide(turn: number): "inside" | "on the edge of" | "outside" {
+  if (Math.abs(turn - 90) < RIGHT_ANGLE_TOLERANCE) return "on the edge of";
+  return turn < 90 ? "inside" : "outside";
+}
+
