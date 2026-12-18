@@ -96,7 +96,7 @@ function makeJudgeQuestion(left: Week2MassThing, right: Week2MassThing, balanced
     rightItems: [toWeek2BalanceItem(rightThing, "-R")],
     target: "right",
     supply: { mode: "shelf", items: [] },
-    feedback: { correct: "Yes, you spotted it!", wrong: "Look again. Do both sides match?" },
+    feedback: { correct: "Yes, you spotted it!", wrong: "A scale balances when both sides are the same." },
   };
 }
 

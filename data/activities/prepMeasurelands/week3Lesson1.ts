@@ -229,7 +229,7 @@ function buildCompareCapacityTask(memory: LessonMemory): CompareTask {
       correct: askMore
         ? `Yes! The ${set.more.label.toLowerCase()} holds more.`
         : `Yes! The ${set.less.label.toLowerCase()} holds less.`,
-      wrong: "Try again.",
+      wrong: "Look at them side by side. The bigger container holds more.",
     },
   };
 }
@@ -250,7 +250,7 @@ function buildSortContainersTask(memory: LessonMemory): CompareTask {
     objects: shuffle(ordered),
     orderedIds: ordered.map((item) => item.id),
     correctOptionId: ordered[ordered.length - 1]!.id,
-    feedback: { correct: "Nice ordering!", wrong: "Try the smallest container first." },
+    feedback: { correct: "Nice ordering!", wrong: "Start with the smallest container." },
   };
 }
 
@@ -308,7 +308,7 @@ export function buildMeasurelandsWeek3Lesson1QuizTasks(): PracticeTask[] {
         toObj(moreSet.more, "gold", 0, "-q1b"),
       ]),
       correctOptionId: `${moreSet.more.id}-q1b`,
-      feedback: { correct: "Yes!", wrong: "Look again." },
+      feedback: { correct: "Yes!", wrong: "Look at them side by side. The bigger container holds more." },
     },
     {
       kind: "measurementCompare",
@@ -321,7 +321,7 @@ export function buildMeasurelandsWeek3Lesson1QuizTasks(): PracticeTask[] {
         toObj(lessSet.more, "teal", 0, "-q2b"),
       ]),
       correctOptionId: `${lessSet.less.id}-q2a`,
-      feedback: { correct: "Yes!", wrong: "Look again." },
+      feedback: { correct: "Yes!", wrong: "Look at them side by side. The bigger container holds more." },
     },
     {
       kind: "measurementCompare",

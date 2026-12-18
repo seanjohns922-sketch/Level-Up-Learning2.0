@@ -20,7 +20,7 @@ export function shapeHuntTask(sceneId: string, target: number): PracticeTask {
     hunts,
     feedback: {
       correct: `You found every shape in the ${scene.label.toLowerCase()}.`,
-      wrong: "That is a different shape. Look again for the one you are hunting.",
+      wrong: "That is a different shape. Check the sides and corners of the shape you are hunting.",
     },
   };
 }

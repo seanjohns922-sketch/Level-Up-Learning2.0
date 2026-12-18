@@ -62,7 +62,7 @@ export function quizShapeFeatureTask(round: number, target: number): PracticeTas
     correctOptionId: options.find((option) => option.shape === shape)!.id,
     feedback: {
       correct: `Correct. That shape is a ${shape}.`,
-      wrong: `Look at the sides again. The answer is the ${shape}.`,
+      wrong: `Count the sides and corners. The answer is the ${shape}.`,
     },
   };
 }
@@ -114,7 +114,7 @@ export function quizShapeSceneTask(round: number, target: number): PracticeTask 
     correctObjectId,
     feedback: {
       correct: `Correct. The ${SHAPE_OBJECTS[correctObjectId].label.toLowerCase()} is shaped like a ${shape}.`,
-      wrong: `Look again for the ${shape}-shaped object.`,
+      wrong: `Look at the outline of each object to find the ${shape}.`,
     },
   };
 }
@@ -237,7 +237,7 @@ export function quizWhatChangedTask(round: number, target: number): PracticeTask
     before,
     after,
     answer: change,
-    feedback: { correct: `Correct. The ${change} changed.`, wrong: `Look again. The ${change} changed.` },
+    feedback: { correct: `Correct. The ${change} changed.`, wrong: `Compare the two shapes one thing at a time. The ${change} changed.` },
   };
 }
 

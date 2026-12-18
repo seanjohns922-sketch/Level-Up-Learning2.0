@@ -278,7 +278,7 @@ function buildTimeTrailTask(memory: LessonMemory): CompareTask {
     objects: shuffle(ordered),
     orderedIds: ordered.map((item) => item.id),
     correctOptionId: ordered[ordered.length - 1]!.id,
-    feedback: { correct: "Excellent ordering!", wrong: "Try the quickest activity first." },
+    feedback: { correct: "Excellent ordering!", wrong: "Start with the quickest activity." },
   };
 }
 
@@ -348,7 +348,7 @@ export function buildMeasurelandsWeek4Lesson2QuizTasks(): PracticeTask[] {
       objects: shuffle(q5Set),
       orderedIds: q5Set.map((item) => item.id),
       correctOptionId: q5Set[3]!.id,
-      feedback: { correct: "Excellent ordering!", wrong: "Try the quickest one first." },
+      feedback: { correct: "Excellent ordering!", wrong: "Start with the quickest one." },
     },
   ];
 }

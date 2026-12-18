@@ -205,7 +205,7 @@ function buildLineThemUpTask(memory: LessonMemory): MeasurelandsTask {
     objects: shuffle(trio),
     orderedIds,
     correctOptionId: longest.id,
-    feedback: { correct: "Excellent sorting!", wrong: "Let's try again." },
+    feedback: { correct: "Excellent sorting!", wrong: "Line them up at the same start, then compare the ends." },
   };
 }
 
@@ -241,7 +241,7 @@ function buildSortingMachineTask(difficulty: Difficulty, memory: LessonMemory): 
     correctOptionId: target.id,
     feedback: {
       correct: "Wonderful sorting!",
-      wrong: difficulty === "hard" ? "Check the order carefully and try again." : "Let's try again.",
+      wrong: difficulty === "hard" ? "Line them up at the same start, then order them one by one." : "Line them up at the same start, then compare the ends.",
     },
   };
 }

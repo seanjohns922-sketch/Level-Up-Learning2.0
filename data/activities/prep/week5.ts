@@ -290,7 +290,7 @@ function createQuickCompareTask(lessonId: string, difficulty: Difficulty): Pract
     helperVariant: "flash",
     groups: [left, right],
     correctGroupId: wantsMore ? (a > b ? left.id : right.id) : (a < b ? left.id : right.id),
-    feedback: { correct: "Amazing noticing!", wrong: "Quick eyes. Look again." },
+    feedback: { correct: "Amazing noticing!", wrong: "Pair them up. The group with spare ones has more." },
   });
 }
 
@@ -623,7 +623,7 @@ function createQuickEqualFlashTask(lessonId: string, difficulty: Difficulty): Pr
     comparisonType: "equal",
     helperVariant: "flash",
     groups: [makeGroup(memory, target), makeGroup(memory, other)],
-    feedback: { correct: "Quick eyes!", wrong: "Look again for the same amount." },
+    feedback: { correct: "Quick eyes!", wrong: "Count each group. The same amount means the same number." },
   });
 }
 
@@ -751,7 +751,7 @@ function createOrderGroupsTask(lessonId: string, difficulty: Difficulty, directi
     orderDirection: direction,
     groups,
     correctOrderIds,
-    feedback: { correct: "You sorted them perfectly!", wrong: "Try the order again." },
+    feedback: { correct: "You sorted them perfectly!", wrong: "Count each group, then start with the smallest." },
   });
 }
 

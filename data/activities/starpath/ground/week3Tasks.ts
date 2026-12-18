@@ -121,7 +121,7 @@ export function familyStationTask(round: number, target: number): PracticeTask {
     items,
     feedback: {
       correct: "Sorting station cleared! Every shape is with its family.",
-      wrong: "Look at the shape again and find the family it belongs to.",
+      wrong: "Look at its sides and corners, not its colour or size, to find its family.",
     },
   };
 }
@@ -218,7 +218,7 @@ export function whatChangedTask(round: number, target: number): PracticeTask {
     answer: change,
     feedback: {
       correct: `Yes! ${capitalise(changeText)}.`,
-      wrong: `Look again. ${capitalise(changeText)}.`,
+      wrong: `Compare the two shapes one thing at a time. ${capitalise(changeText)}.`,
     },
   };
 }
@@ -250,7 +250,7 @@ export function shapeSprintTask(round: number, target: number): PracticeTask {
     items,
     feedback: {
       correct: "Amazing speed exploring!",
-      wrong: "Great try, Explorer!",
+      wrong: "Look at the sides and corners to spot the shape.",
     },
   };
 }
@@ -285,7 +285,7 @@ export function mixedShapeHuntTask(round: number, target: number): PracticeTask 
     items,
     feedback: {
       correct: "Excellent shape hunting! You collected every shape on the list.",
-      wrong: "Check Geospin's list and try another shape.",
+      wrong: "Check Geospin's list. Collect only the shapes on it.",
     },
   };
 }

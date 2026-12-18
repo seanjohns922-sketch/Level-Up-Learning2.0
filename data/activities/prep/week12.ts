@@ -245,7 +245,7 @@ function tightenFlashTask(task: PracticeTask, memory: Week12Memory, difficulty: 
     revealMs: Math.max(560, scaledReveal),
     feedback: {
       correct: mode === "memory" ? "You held the number image!" : "Legend reflexes!",
-      wrong: mode === "memory" ? "Picture the structure again." : "Look for the structure, not each dot.",
+      wrong: mode === "memory" ? "Remember the shape the dots made." : "Look for the structure, not each dot.",
     },
   } satisfies PracticeTask;
 }
@@ -465,7 +465,7 @@ function createOrderingMasteryTask(lessonId: string): PracticeTask {
     uiMode: "order",
     badgeLabel: "Ordering Mastery",
     tiles: shuffled.map((numeral, index) => ({ id: `w12-order-${numeral}-${index}`, numeral })),
-    feedback: { correct: "Ordering mastery complete!", wrong: "Check the full order again." },
+    feedback: { correct: "Ordering mastery complete!", wrong: "Start with the smallest number, then count up." },
   });
 }
 

@@ -41,7 +41,7 @@ export function oddOneOutTask(round: number, target: number): PracticeTask {
     oddOptionId: odd.id,
     feedback: {
       correct: `Yes! The ${oddShape} is different. The others are all ${commonShape}s. ${SHAPE_FACTS[oddShape]}`,
-      wrong: `Look again — three shapes are ${commonShape}s, so the ${oddShape} is the different one.`,
+      wrong: `Three shapes are ${commonShape}s, so the ${oddShape} is the different one.`,
     },
   };
 }

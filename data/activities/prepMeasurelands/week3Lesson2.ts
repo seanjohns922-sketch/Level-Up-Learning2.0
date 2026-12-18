@@ -240,7 +240,7 @@ function buildSortIntoOrderTask(memory: LessonMemory): CompareTask {
     objects: shuffle(ordered),
     orderedIds: ordered.map((item) => item.id),
     correctOptionId: ordered[ordered.length - 1]!.id,
-    feedback: { correct: "Excellent sorting!", wrong: "Try the smallest container first." },
+    feedback: { correct: "Excellent sorting!", wrong: "Start with the smallest container." },
   };
 }
 
@@ -307,7 +307,7 @@ export function buildMeasurelandsWeek3Lesson2QuizTasks(): PracticeTask[] {
       objects: shuffle(q5Set),
       orderedIds: q5Set.map((item) => item.id),
       correctOptionId: q5Set[3]!.id,
-      feedback: { correct: "Excellent ordering!", wrong: "Try the smallest one first." },
+      feedback: { correct: "Excellent ordering!", wrong: "Start with the smallest one." },
     },
   ];
 }

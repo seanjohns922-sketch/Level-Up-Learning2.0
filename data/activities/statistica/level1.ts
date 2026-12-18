@@ -123,7 +123,7 @@ export function tallyRecordTask(round: number, target: number): PracticeTask {
     kind: "statisticaTally", mode: "record", target, count, label: cat.label.toLowerCase(),
     prompt: `Make a tally to record ${count} for "${cat.label}".`,
     speakText: "A tally records data with marks. Every fifth mark goes across the bundle so the marks are easy to count in fives.",
-    feedback: { correct: "Great tally — you recorded the data.", wrong: `Add or remove marks until there are ${count}.` },
+    feedback: { correct: "Great tally — you recorded the data.", wrong: `Make one mark for each, and cross every fifth mark: ${count} in all.` },
   };
 }
 
@@ -189,7 +189,7 @@ function makeRankTask(round: number, target: number, countPool: CountPool = BASE
     kind: "statisticaRank", target, direction, categories, correctOrderIds,
     prompt: direction === "most-to-least" ? "Rank the categories from MOST to LEAST." : "Rank the categories from LEAST to MOST.",
     speakText: "Compare all three columns. Tap the category names in the requested order. You can remove one and change your order before checking.",
-    feedback: { correct: "Correct — your ranking follows the data from one end to the other.", wrong: "Compare the column heights again, starting with the first rank slot." },
+    feedback: { correct: "Correct — your ranking follows the data from one end to the other.", wrong: "Compare the column heights, starting with the first rank slot." },
   };
 }
 
@@ -361,7 +361,7 @@ function makeClaimTask(round: number, target: number, display: "objects" | "pict
     speakText: "Read the graph, then decide: does the picture graph show that this is true, or false?",
     options: [{ id: "t", label: "True" }, { id: "f", label: "False" }],
     correctOptionIds: [isActuallyTrue ? "t" : "f"],
-    feedback: { correct: "Right — you checked the graph to judge the statement.", wrong: "Read the columns again and check what the data really shows." },
+    feedback: { correct: "Right — you checked the graph to judge the statement.", wrong: "Read each column's count, then check what the data really shows." },
   };
 }
 
@@ -410,7 +410,7 @@ function teachSortTask(round: number, target: number): PracticeTask {
     kind: "statisticaSort", target, prompt: `Let's start by sorting. ${set.prompt}`,
     speakText: "Data is information we collect. We can put it into groups called categories. Tap a card, then tap the group it belongs in.",
     items, categories: set.cats,
-    feedback: { correct: "Nice — sorting data into categories is the first step.", wrong: "Each card belongs in just one group. Try again." },
+    feedback: { correct: "Nice — sorting data into categories is the first step.", wrong: "Each card belongs in just one group. Check what each one is." },
   };
 }
 
@@ -431,7 +431,7 @@ function teachTallyRecordTask(round: number, target: number): PracticeTask {
     kind: "statisticaTally", mode: "record", target, count, label: "votes",
     prompt: `Let's make a tally. Add marks until there are ${count}.`,
     speakText: "To record data we make one tally mark for each thing we count. The fifth mark goes across the bundle. Add marks to match the number.",
-    feedback: { correct: "Great — one mark for each, bundled in fives.", wrong: `Add or remove marks until there are ${count}.` },
+    feedback: { correct: "Great — one mark for each, bundled in fives.", wrong: `Make one mark for each, and cross every fifth mark: ${count} in all.` },
   };
 }
 

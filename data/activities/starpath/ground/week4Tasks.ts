@@ -99,7 +99,7 @@ export function findItTask(round: number, target: number, relations: PositionRel
     correctId: `find-${target}-correct`,
     feedback: {
       correct: `Yes! That is ${clueText}.`,
-      wrong: `Look again for ${theObject(clueObject)} that is ${RELATION_PHRASE[relation]} ${theObject(anchor)}.`,
+      wrong: `Find ${theObject(anchor)} first, then look ${RELATION_PHRASE[relation]} it.`,
     },
   };
 }
@@ -149,7 +149,7 @@ export function sayWhereTask(
     correctOptionId: correct.id,
     feedback: {
       correct: `Yes! ${theObject(subject, { capital: true })} is ${RELATION_PHRASE[relation]} ${theObject(anchor)}.`,
-      wrong: `Look again. ${theObject(subject, { capital: true })} is ${RELATION_PHRASE[relation]} ${theObject(anchor)}.`,
+      wrong: `Find ${theObject(anchor)} first. ${theObject(subject, { capital: true })} is ${RELATION_PHRASE[relation]} ${theObject(anchor)}.`,
     },
   };
 }
@@ -175,7 +175,7 @@ export function placeItTask(round: number, target: number, objectOptions?: Posit
     slots: ["above", "below", "beside"],
     feedback: {
       correct: `Perfect! ${theObject(mover, { capital: true })} is now ${RELATION_PHRASE[relation]} ${theObject(anchor)}.`,
-      wrong: `Try again — put it ${RELATION_PHRASE[relation]} ${theObject(anchor)}.`,
+      wrong: `Find ${theObject(anchor)} first, then put it ${RELATION_PHRASE[relation]} ${theObject(anchor)}.`,
     },
   };
 }
@@ -277,7 +277,7 @@ export function followCluesTask(round: number, target: number, variant: "clues" 
     steps,
     feedback: {
       correct: variant === "clues" ? "Every clue solved!" : "Mission complete, Explorer!",
-      wrong: "Read the clue again and try another object.",
+      wrong: "Find the object in the clue first, then look where the clue says.",
     },
   };
 }

@@ -33,7 +33,7 @@ export function objectMatchTask(round: number, target: number): PracticeTask {
     correctOptionId: correct.id,
     feedback: {
       correct: `Yes! The ${label} is a ${targetShape}. ${SHAPE_FACTS[targetShape]}`,
-      wrong: `Look at the ${label} again — it is a ${targetShape}. ${SHAPE_FACTS[targetShape]}`,
+      wrong: `The ${label} is a ${targetShape}. ${SHAPE_FACTS[targetShape]}`,
     },
   };
 }

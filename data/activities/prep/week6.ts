@@ -600,7 +600,7 @@ function createPartSwapTask(lessonId: string): PracticeTask {
     total: 10,
     exampleParts,
     requireDifferentFromExample: true,
-    feedback: { correct: "The parts still make ten!", wrong: "Try a different order or new pair that still makes ten." },
+    feedback: { correct: "The parts still make ten!", wrong: "Swap the two parts around. They still make ten." },
   });
 }
 

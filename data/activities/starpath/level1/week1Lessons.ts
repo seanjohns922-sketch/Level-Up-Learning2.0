@@ -99,7 +99,7 @@ function disguiseTask(
     correctOptionId: correctId,
     feedback: {
       correct: `Scanner confirmed: ${shape}. Its colour, size and direction did not change its identity.`,
-      wrong: `Compare the whole outline and look again for the ${shape}.`,
+      wrong: `Compare the whole outline to find the ${shape}.`,
     },
   };
 }
@@ -142,7 +142,7 @@ function faceOffTask(
       correctOptionId,
       feedback: {
         correct: `Correct. ${correctOptionId === "left" ? "Shape A" : "Shape B"} is the ${wanted}.`,
-        wrong: `Compare the outlines again. Look for the ${wanted}.`,
+        wrong: `Compare the outlines. Look for the ${wanted}.`,
       },
     };
   }
@@ -267,7 +267,7 @@ function mysteryTask(
     correctOptionId: answerId,
     feedback: {
       correct: `Mystery solved. The clues describe ${aShape(answerShape)}.`,
-      wrong: `That shape does not match every clue. Check the clues again.`,
+      wrong: `That shape does not match every clue. Check each clue, one at a time.`,
     },
   };
 }

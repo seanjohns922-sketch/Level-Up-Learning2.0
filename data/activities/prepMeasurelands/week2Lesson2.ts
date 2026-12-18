@@ -146,7 +146,7 @@ function buildLightestToHeaviestTask(memory: LessonMemory): CompareTask {
     objects: shuffle(ordered),
     orderedIds: ordered.map((item) => item.id),
     correctOptionId: ordered[ordered.length - 1]!.id,
-    feedback: { correct: "Great ordering!", wrong: "Try the lightest one first." },
+    feedback: { correct: "Great ordering!", wrong: "Start with the lightest one." },
   };
 }
 
@@ -211,7 +211,7 @@ export function buildMeasurelandsWeek2Lesson2QuizTasks(): PracticeTask[] {
       objects: shuffle(q1Set),
       orderedIds: q1Set.map((item) => item.id),
       correctOptionId: q1Set[2]!.id,
-      feedback: { correct: "Great ordering!", wrong: "Try the lightest one first." },
+      feedback: { correct: "Great ordering!", wrong: "Start with the lightest one." },
     },
     {
       kind: "measurementCompare",

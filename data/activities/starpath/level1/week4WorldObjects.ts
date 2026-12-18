@@ -142,7 +142,7 @@ export function matchTask(round: number, target: number, mode: "open" | "memory"
     objects: order.map((objectId, index) => ({ id: `m-${target}-${index}`, objectId })),
     feedback: {
       correct: "Every object matched with its shape partner.",
-      wrong: "Those two are different shapes. Try another pair.",
+      wrong: "Those two are different shapes. A pair has the same outline.",
     },
   };
 }

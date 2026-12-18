@@ -175,7 +175,7 @@ export function routeBuildTask(
     maxSteps: cols * rows,
     feedback: {
       correct: "Your route reaches the goal — one of many routes that can work!",
-      wrong: "The route must stay on the grid and finish on the goal. Adjust your moves and run it again.",
+      wrong: "The route must stay on the grid and finish on the goal. Follow each move from the start square.",
     },
   };
 }
@@ -235,7 +235,7 @@ export function routeMissionTask(
     maxSteps: cols * rows,
     feedback: {
       correct: "Mission complete. Your planned route followed every rule!",
-      wrong: "This route did not complete the mission. Check every rule before planning the next route.",
+      wrong: "This route did not complete the mission. Check each rule, one move at a time.",
     },
   };
 }

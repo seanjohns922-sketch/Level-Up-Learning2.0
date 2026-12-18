@@ -310,7 +310,7 @@ export function createGroundNumberRecognitionTask(lessonId: string): GroundMatch
     correctOptionId: options.find((option) => option.numeral === target)!.id,
     feedback: {
       correct: `Yes — that is ${target}.`,
-      wrong: "Listen, then try again.",
+      wrong: "Say the number out loud, then find the one that matches.",
     },
   };
 }
@@ -368,7 +368,7 @@ export function createGroundBuildTask(lessonId: string): GroundBuildTask {
     objectType,
     feedback: {
       correct: "Nice work!",
-      wrong: `Try building ${target}.`,
+      wrong: `Count as you build, and stop at ${target}.`,
     },
   };
 }
@@ -522,7 +522,7 @@ export function createGroundFlashRecognitionTask(lessonId: string): GroundFlashT
     correctOptionId: options.find((option) => option.numeral === target)!.id,
     feedback: {
       correct: "Great spotting!",
-      wrong: "Try the quick count again.",
+      wrong: "Look for small groups you know, then put them together.",
     },
   };
 }
@@ -653,7 +653,7 @@ export function createGroundSoundCountTask(lessonId: string): GroundSoundCountTa
     correctOptionId: options.find((option) => option.numeral === target)!.id,
     feedback: {
       correct: "Great listening!",
-      wrong: "Listen again and count.",
+      wrong: "Count one for each sound you hear.",
     },
   };
 }
@@ -666,7 +666,7 @@ export function createGroundBuildCollectionTask(lessonId: string): GroundBuildTa
     speakText: `Build ${numberWord(task.targetNumber)}.`,
     feedback: {
       correct: `Yes — you built ${task.targetNumber}.`,
-      wrong: "Try building the collection again.",
+      wrong: "Count each one as you build, and stop at the number.",
     },
   };
 }
@@ -680,7 +680,7 @@ export function createGroundQuickRecountTask(lessonId: string): GroundFlashTask 
     revealMs: 1600,
     feedback: {
       correct: "Nice quick count!",
-      wrong: "Try the count again.",
+      wrong: "Look for small groups you know, then put them together.",
     },
   };
 }
@@ -705,7 +705,7 @@ export function createGroundListenAndTapTask(lessonId: string): GroundMatchTask 
     correctOptionId: options.find((option) => option.numeral === target)!.id,
     feedback: {
       correct: `Yes — that is ${numberWord(target)}.`,
-      wrong: `Listen again and find ${numberWord(target)}.`,
+      wrong: `Listen for ${numberWord(target)}, then find it.`,
     },
   };
 }
@@ -733,7 +733,7 @@ export function createGroundHearQuantityTask(lessonId: string): GroundMatchTask 
     correctOptionId: options.find((option) => option.quantity === target)!.id,
     feedback: {
       correct: `Correct — ${numberWord(target)} matches ${target} objects.`,
-      wrong: "Count the objects and listen again.",
+      wrong: "Count the objects, then match them to the number you hear.",
     },
   };
 }
@@ -759,7 +759,7 @@ export function createGroundNumberMemoryTask(lessonId: string): GroundMatchTask 
     correctOptionId: options.find((option) => option.numeral === target)!.id,
     feedback: {
       correct: "Great listening!",
-      wrong: `That was ${numberWord(target)}. Try again.`,
+      wrong: `Numbot said ${numberWord(target)}. Find the number ${numberWord(target)}.`,
     },
   };
 }
@@ -789,7 +789,7 @@ export function createGroundSpeakBubbleMatchTask(lessonId: string): GroundMatchT
       correctOptionId: options.find((option) => option.quantity === target)!.id,
       feedback: {
         correct: "Nice match!",
-        wrong: "Listen again.",
+        wrong: "Say the number out loud, then find the one that matches.",
       },
     };
   }
@@ -807,7 +807,7 @@ export function createGroundSpeakBubbleMatchTask(lessonId: string): GroundMatchT
     correctOptionId: options.find((option) => option.numeral === target)!.id,
     feedback: {
       correct: "Nice match!",
-      wrong: "Listen again.",
+      wrong: "Say the number out loud, then find the one that matches.",
     },
   };
 }
@@ -833,7 +833,7 @@ export function createGroundNumbotSaysTask(lessonId: string): GroundMatchTask {
     correctOptionId: options.find((option) => option.numeral === target)!.id,
     feedback: {
       correct: `Numbot is happy — that is ${target}!`,
-      wrong: "Listen to Numbot again.",
+      wrong: "Say Numbot's number out loud, then find the one that matches.",
     },
   };
 }
@@ -890,7 +890,7 @@ export function createGroundQuickAudioFluencyTask(lessonId: string): PracticeTas
     correctOptionId: options.find((option) => option.numeral === target)!.id,
     feedback: {
       correct: `You found ${numberWord(target)}!`,
-      wrong: "Try that one more time.",
+      wrong: "Say the number out loud, then find the one that matches.",
     },
   };
 }
@@ -996,7 +996,7 @@ export function createGroundThreeWayWordMatchTask(lessonId: string): GroundMatch
     correctOptionId,
     feedback: {
       correct: "Nice match!",
-      wrong: "Listen again.",
+      wrong: "Say the number out loud, then find the one that matches.",
     },
   };
 }

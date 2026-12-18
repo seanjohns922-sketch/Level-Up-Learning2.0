@@ -135,7 +135,7 @@ export function constructTask(index: number, target: number): PracticeTask {
     points: diagram.points,
     feedback: {
       correct: `You constructed a ${diagram.label}.`,
-      wrong: `Try the next corner around the ${diagram.label}.`,
+      wrong: `Go to the next corner around the ${diagram.label}.`,
     },
   };
 }

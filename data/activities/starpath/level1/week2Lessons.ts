@@ -29,7 +29,7 @@ export function belongsTask(round: number, target: number): PracticeTask {
     correctOptionId: family.id,
     feedback: {
       correct: `Yes — ${aShape(shape)} belongs in the "${family.label}" family.`,
-      wrong: `Count the straight sides again. ${capitalise(aShape(shape))} has ${SIDES[shape] === 0 ? "no straight sides" : `${SIDES[shape]} straight sides`}.`,
+      wrong: `Count the straight sides. ${capitalise(aShape(shape))} has ${SIDES[shape] === 0 ? "no straight sides" : `${SIDES[shape]} straight sides`}.`,
     },
   };
 }

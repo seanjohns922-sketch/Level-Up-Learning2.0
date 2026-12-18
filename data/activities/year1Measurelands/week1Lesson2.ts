@@ -208,7 +208,7 @@ function buildOrderTask(memory: LessonMemory): MeasurePathTask {
       objectLabel: item.label,
     })),
     correctOrderIds: ordered.map((item) => item.id),
-    feedback: { correct: "Great ordering!", wrong: "Read the number of blocks and try again." },
+    feedback: { correct: "Great ordering!", wrong: "Read the number of blocks for each one, then put them in order." },
   };
 }
 

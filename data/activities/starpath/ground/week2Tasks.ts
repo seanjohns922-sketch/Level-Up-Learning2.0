@@ -158,7 +158,7 @@ export function buildMatchTask(
     correctOptionId: options.find((option) => option.objectId === objectId)!.id,
     feedback: {
       correct: "It matches! The shapes are arranged in the same way.",
-      wrong: `Look again for the ${getBuildObject(objectId).label.toLowerCase()} with the same shape parts.`,
+      wrong: `Check the shape parts one by one. The matching ${getBuildObject(objectId).label.toLowerCase()} has the same parts.`,
     },
   };
 }
@@ -210,7 +210,7 @@ export function spaceMuseumTask(round: number, target: number): PracticeTask {
         museumCase.criterion.type === "most"
           ? `Correct! The ${getBuildObject(museumCase.correctObjectId).label.toLowerCase()} uses ${count} ${shape}s.`
           : `Correct! The ${getBuildObject(museumCase.correctObjectId).label.toLowerCase()} contains a ${shape}.`,
-      wrong: `Look at each picture again and find the ${shape}${museumCase.criterion.type === "most" ? "s" : ""}.`,
+      wrong: `Check every shape in each picture and find the ${shape}${museumCase.criterion.type === "most" ? "s" : ""}.`,
     },
   };
 }

@@ -348,7 +348,7 @@ function createCountCollectionTask(lessonId: string, difficulty: Difficulty): Pr
     objectType,
     options,
     correctOptionId: options.find((option) => option.numeral === target)!.id,
-    feedback: { correct: "Great counting!", wrong: "Touch each object once and count again." },
+    feedback: { correct: "Great counting!", wrong: "Touch each object once as you count." },
   });
 }
 
@@ -458,7 +458,7 @@ function createCountMovingObjectsTask(lessonId: string, difficulty: Difficulty):
     revealMs: WEEK7_MOVING_REVEAL_MS,
     options,
     correctOptionId: options.find((option) => option.numeral === target)!.id,
-    feedback: { correct: "You tracked them carefully!", wrong: "Watch the objects appear and count again." },
+    feedback: { correct: "You tracked them carefully!", wrong: "Count each object as it appears." },
   });
 }
 
@@ -530,7 +530,7 @@ function createCountAndBuildTask(lessonId: string, difficulty: Difficulty): Prac
       objectType,
       patternLayout: "ten_frame",
     },
-    feedback: { correct: `You built ${target}!`, wrong: "Add or remove objects until the count matches." },
+    feedback: { correct: `You built ${target}!`, wrong: "Count as you build, and stop when you reach the number." },
   });
 }
 
@@ -905,7 +905,7 @@ function createLesson3OrganiseCollectionTask(lessonId: string, difficulty: Diffi
     objectType: pickObject(memory),
     options,
     correctOptionId: options.find((option) => option.numeral === target)!.id,
-    feedback: { correct: "You organised the collection!", wrong: "Move the objects into tidy groups, then count again." },
+    feedback: { correct: "You organised the collection!", wrong: "Move the objects into tidy groups, then count them." },
   });
 }
 
@@ -976,7 +976,7 @@ function createLesson3OrganiseObjectsTask(lessonId: string, difficulty: Difficul
     objectType: pickObject(memory),
     options,
     correctOptionId: options.find((option) => option.numeral === target)!.id,
-    feedback: { correct: "The collection is tidy and easy to count!", wrong: "Move the objects into tidy rows or groups, then count again." },
+    feedback: { correct: "The collection is tidy and easy to count!", wrong: "Move the objects into tidy rows or groups, then count them." },
   });
 }
 
@@ -1017,7 +1017,7 @@ function createLesson3GroupRobotsTask(lessonId: string, difficulty: Difficulty):
     objectType: "robot_tokens",
     options,
     correctOptionId: options.find((option) => option.numeral === target)!.id,
-    feedback: { correct: "The robots are grouped and easy to count!", wrong: "Group the robots neatly, then count again." },
+    feedback: { correct: "The robots are grouped and easy to count!", wrong: "Group the robots neatly, then count them." },
   });
 }
 

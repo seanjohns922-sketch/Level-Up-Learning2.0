@@ -263,7 +263,7 @@ function createFlashDotRecognitionTask(lessonId: string, difficulty: Difficulty)
     revealMs: difficulty === "easy" ? 2180 : difficulty === "medium" ? 1860 : 1620,
     options,
     correctOptionId,
-    feedback: { correct: "Quick spotting!", wrong: "Look again, then recognise it." },
+    feedback: { correct: "Quick spotting!", wrong: "Look for the dot pattern you know." },
   };
 }
 
@@ -306,7 +306,7 @@ function createWhichCardMatchesTask(lessonId: string, difficulty: Difficulty): G
     patternLayout: layout,
     options,
     correctOptionId,
-    feedback: { correct: "You recognised it instantly!", wrong: "Quick eyes. Try again." },
+    feedback: { correct: "You recognised it instantly!", wrong: "Look for the dot pattern you know, without counting each one." },
   };
 }
 
@@ -373,7 +373,7 @@ function createSubitisingRaceTask(lessonId: string, difficulty: Difficulty): Gro
     revealMs: difficulty === "easy" ? 1820 : difficulty === "medium" ? 1620 : 1460,
     options,
     correctOptionId,
-    feedback: { correct: "FAST SPOTTING!", wrong: "Blink and spot it again." },
+    feedback: { correct: "FAST SPOTTING!", wrong: "Look for small groups you know, then put them together." },
   };
 }
 
@@ -500,7 +500,7 @@ function createQuickBuildTask(lessonId: string, difficulty: Difficulty): GroundB
     speakText: `Build ${numberWord(target)} fast. Fill the frame.`,
     targetNumber: target,
     objectType,
-    feedback: { correct: "Fast builder!", wrong: "Fill to the target, then try again." },
+    feedback: { correct: "Fast builder!", wrong: "Fill the boxes one at a time, and stop at the target." },
   };
 }
 
@@ -663,7 +663,7 @@ function createTrueOrFalseGroupTask(lessonId: string, difficulty: Difficulty): G
     patternLayout: layout,
     options,
     correctOptionId,
-    feedback: { correct: "You checked it fast!", wrong: "Compare the group to the number again." },
+    feedback: { correct: "You checked it fast!", wrong: "Count the group, then check it matches the number." },
   };
 }
 
@@ -712,7 +712,7 @@ function createNumbotQuickEyesTask(lessonId: string, difficulty: Difficulty): Gr
     patternLayout: layout,
     options,
     correctOptionId,
-    feedback: { correct: "Numbot is impressed!", wrong: "Listen again and spot the group." },
+    feedback: { correct: "Numbot is impressed!", wrong: "Say the number out loud, then find the group with that many." },
   };
 }
 
@@ -749,7 +749,7 @@ function createGroupRaceTask(lessonId: string, difficulty: Difficulty): GroundFl
     revealMs: difficulty === "easy" ? 1760 : difficulty === "medium" ? 1540 : 1420,
     options,
     correctOptionId,
-    feedback: { correct: "FAST SPOTTING!", wrong: "Try another fast look." },
+    feedback: { correct: "FAST SPOTTING!", wrong: "Look for small groups you know, then put them together." },
   };
 }
 
@@ -780,7 +780,7 @@ function createSameOrDifferentTask(lessonId: string, difficulty: Difficulty): Gr
     shownSecondPatternLayout: secondLayout,
     options,
     correctOptionId,
-    feedback: { correct: "You noticed the amounts!", wrong: "Compare the group shapes again." },
+    feedback: { correct: "You noticed the amounts!", wrong: "Groups with the same pattern show the same number." },
   };
 }
 
@@ -915,7 +915,7 @@ function createQuickEyesRaceMatchTask(lessonId: string, difficulty: Difficulty):
     revealMs: difficulty === "easy" ? 1820 : difficulty === "medium" ? 1620 : 1460,
     options,
     correctOptionId,
-    feedback: { correct: "Amazing eyes!", wrong: "Blink and spot it again." },
+    feedback: { correct: "Amazing eyes!", wrong: "Look for small groups you know, then put them together." },
   };
 }
 
@@ -944,7 +944,7 @@ function createSameOrDifferentPatternsTask(lessonId: string, difficulty: Difficu
     shownSecondPatternLayout: secondLayout,
     options,
     correctOptionId,
-    feedback: { correct: "You matched the amounts!", wrong: "Compare the two structures again." },
+    feedback: { correct: "You matched the amounts!", wrong: "The same number makes the same pattern. Match the patterns." },
   };
 }
 
@@ -1069,7 +1069,7 @@ function createNumbotSpotterTask(lessonId: string, difficulty: Difficulty): Grou
     patternLayout: layout,
     options,
     correctOptionId,
-    feedback: { correct: "Numbot is cheering!", wrong: "Listen again and find the pattern." },
+    feedback: { correct: "Numbot is cheering!", wrong: "Say the number out loud, then find the pattern with that many." },
   };
 }
 

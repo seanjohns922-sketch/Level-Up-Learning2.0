@@ -101,7 +101,7 @@ export function directionPathTask(
     surface: opts.surface,
     feedback: {
       correct: opts.reveal ? "You found the treasure!" : "You followed every direction!",
-      wrong: "Read the direction again and tap the matching arrow.",
+      wrong: "Read each direction word, then tap the arrow that points that way.",
     },
   };
 }
@@ -136,7 +136,7 @@ export function directionChoiceTask(
     correctOptionId: correct.id,
     feedback: {
       correct: `Yes! That is ${DIRECTION_PHRASE[direction]}.`,
-      wrong: `Look again — the answer is ${DIRECTION_PHRASE[direction]}.`,
+      wrong: `Look from the rover to the goal. The way to go is ${DIRECTION_PHRASE[direction]}.`,
     },
   };
 }

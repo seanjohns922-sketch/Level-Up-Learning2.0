@@ -153,7 +153,7 @@ function buildFindTask(memory: LessonMemory): CompareTask {
     badgeLabel: "Find the Spring",
     objects,
     correctOptionId: `${target.id}-t`,
-    feedback: { correct: "Great find!", wrong: "Look again at how full each one is." },
+    feedback: { correct: "Great find!", wrong: "Look at the water line in each one." },
   };
 }
 

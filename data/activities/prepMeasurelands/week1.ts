@@ -202,7 +202,7 @@ function buildLengthPairTask(_difficulty: Difficulty): MeasurelandsTask {
     correctOptionId,
     feedback: {
       correct: "Great comparing!",
-      wrong: "Let's look again.",
+      wrong: "Line them up at the same start, then compare the ends.",
     },
   };
 }
@@ -223,7 +223,7 @@ function buildHeightPairTask(_difficulty: Difficulty): MeasurelandsTask {
     correctOptionId,
     feedback: {
       correct: "Towering work!",
-      wrong: "Let's compare the heights again.",
+      wrong: "Stand them on the same floor, then compare the tops.",
     },
   };
 }
@@ -253,7 +253,7 @@ function buildSortingTask(difficulty: Difficulty): MeasurelandsTask {
     correctOptionId,
     feedback: {
       correct: "Wonderful sorting!",
-      wrong: "Let's compare all three again.",
+      wrong: "Line all three up at the same start, then compare the ends.",
     },
   };
 }
