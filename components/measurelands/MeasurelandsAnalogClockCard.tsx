@@ -1,10 +1,14 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { CheckCircle2, Clock3 } from "lucide-react";
 import ReadAloudBtn from "@/components/ReadAloudBtn";
 import OptionReadAloudButton from "@/components/OptionReadAloudButton";
+import { useDialDrag } from "@/components/measurelands/useDialDrag";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
+import { useLessonLevel } from "@/lib/level1-look";
+import { clockBuildSteps, clockHandAngles, clockMinuteStops, clockReading, grabbedHand, hourFromHandAngle, minuteStopNames, snapMinute } from "@/lib/measurelands-level2-hands-on";
+import { useQuizPicks } from "@/lib/quiz-picks";
 
 type AnalogClockTask = Extract<PracticeTask, { kind: "analogClock" }>;
 type ClockMinute = 0 | 15 | 30 | 45;
@@ -49,16 +53,22 @@ export function ClockFace({
   minute,
   size = 300,
   focus = "time",
+  angles,
+  underlay,
 }: {
   hour: number;
   minute: number;
   size?: number;
   focus?: ClockFocus;
+  /** Hand angles (degrees clockwise from 12) for a hand being dragged; otherwise they come from the time. */
+  angles?: { hour: number; minute: number };
+  /** Drawn on the face, under the hands. */
+  underlay?: React.ReactNode;
 }) {
   const center = size / 2;
   const radius = size * 0.43;
-  const hourAngle = (normalizeHour(hour) % 12) * 30 + minute * 0.5;
-  const minuteAngle = minute * 6;
+  const hourAngle = angles?.hour ?? (normalizeHour(hour) % 12) * 30 + minute * 0.5;
+  const minuteAngle = angles?.minute ?? minute * 6;
   const handEnd = (angle: number, length: number) => {
     const radians = ((angle - 90) * Math.PI) / 180;
     return {
@@ -137,6 +147,7 @@ export function ClockFace({
         );
       })}
 
+      {underlay}
       {highlightMinute ? (
         <line
           x1={center}
@@ -411,6 +422,115 @@ function BuildScene({ task, onCorrect, onWrong }: { task: AnalogClockTask; onCor
   );
 }
 
+/* ── Level 2 build: drag the clock hands ──
+ * The child drags the long hand (it settles on 12, 3, 6 or 9) and the short hand (it settles on an
+ * hour, then sits a little past it as the minutes go by). A live label reads the clock as it moves.
+ * Lessons show the three steps beside the clock and a ring where the minute hand belongs; weekly
+ * quizzes show the clock and its reading only. Arrow keys move the hand in focus; a tap on the face
+ * moves the hand pointed at (or the long hand, near the rim) there. Marking is as before. */
+const CLOCK_PX = 340;
+const HAND = { minute: CLOCK_PX * 0.33, hour: CLOCK_PX * 0.22 } as const;
+
+function handTip(angle: number, length: number) {
+  const radians = ((angle - 90) * Math.PI) / 180;
+  return { x: CLOCK_PX / 2 + Math.cos(radians) * length, y: CLOCK_PX / 2 + Math.sin(radians) * length };
+}
+
+function Wedge({ angle }: { angle: number }) {
+  if (angle < 1) return null;
+  const c = CLOCK_PX / 2;
+  const r = HAND.minute + 10;
+  const end = handTip(angle, r);
+  return <path d={`M ${c} ${c} L ${c} ${c - r} A ${r} ${r} 0 ${angle > 180 ? 1 : 0} 1 ${end.x} ${end.y} Z`} fill="rgba(124,58,237,0.16)" />;
+}
+
+function DragClockScene({ task, onCorrect, onWrong }: { task: AnalogClockTask; onCorrect: () => void; onWrong: (answer?: string) => void }) {
+  const quiz = useQuizPicks();
+  const granularity = task.granularity;
+  const targetDisplayHour = displayHourForTime(task.targetHour, task.targetMinute);
+  const [hour, setHour] = useState(targetDisplayHour === 12 ? 1 : 12);
+  const [minute, setMinute] = useState(clockMinuteStops(granularity).includes(30) && task.targetMinute === 0 ? 30 : 0);
+  const [held, setHeld] = useState<{ hand: "hour" | "minute"; angle: number } | null>(null);
+  const grabbed = useRef<"hour" | "minute">("minute");
+
+  const liveMinute = held?.hand === "minute" ? held.angle / 6 : minute;
+  const angles = held?.hand === "hour" ? { hour: held.angle, minute: minute * 6 } : clockHandAngles(hour, liveMinute);
+  const liveHour = held?.hand === "hour" ? hourFromHandAngle(held.angle, minute) : hour;
+  const reading = clockReading(liveHour, liveMinute);
+  const steps = clockBuildSteps(task.targetHour, task.targetMinute);
+  const stepDone = [hour === task.targetHour, minute === task.targetMinute, hour === task.targetHour && minute === task.targetMinute];
+  const activeStep = stepDone.indexOf(false);
+
+  const settle = (hand: "hour" | "minute", angle: number) => {
+    if (hand === "minute") setMinute(snapMinute(angle, granularity));
+    else setHour(hourFromHandAngle(angle, minute));
+    setHeld(null);
+  };
+  const dial = useDialDrag({
+    onGrab: ({ angle, radiusShare }) => { grabbed.current = grabbedHand(angle, radiusShare, clockHandAngles(hour, minute)); return true; },
+    onTurn: ({ angle }) => setHeld({ hand: grabbed.current, angle }),
+    onRelease: ({ angle }) => settle(grabbed.current, angle),
+  });
+  const nudge = (hand: "hour" | "minute", by: number) => {
+    if (hand === "hour") return setHour((h) => ((h - 1 + by + 12) % 12) + 1);
+    const stops = clockMinuteStops(granularity);
+    setMinute((m) => stops[(stops.indexOf(m) + by + stops.length) % stops.length]!);
+  };
+  const keys = (hand: "hour" | "minute") => (event: React.KeyboardEvent) => {
+    const by = event.key === "ArrowRight" || event.key === "ArrowUp" || event.key === "Enter" || event.key === " " ? 1 : event.key === "ArrowLeft" || event.key === "ArrowDown" ? -1 : 0;
+    if (!by) return;
+    event.preventDefault();
+    nudge(hand, by);
+  };
+  const correct = hour === task.targetHour && minute === task.targetMinute;
+  const ghost = handTip(task.targetMinute * 6, HAND.minute);
+
+  return (
+    <Shell task={task}>
+      <div data-drag-clock={`${hour}:${minute}`} className="measurelands-clock-build grid gap-5 rounded-[30px] border border-[rgba(214,184,108,0.34)] bg-white/90 p-5 lg:grid-cols-[340px_1fr]">
+        <div className="relative mx-auto touch-none select-none" style={{ width: CLOCK_PX, height: CLOCK_PX }} {...dial} data-drag-clock-face>
+          <ClockFace hour={hour} minute={liveMinute} size={CLOCK_PX} angles={angles} underlay={<Wedge angle={angles.minute} />} />
+          <svg viewBox={`0 0 ${CLOCK_PX} ${CLOCK_PX}`} className="pointer-events-none absolute inset-0 h-full w-full" aria-hidden="true">
+            {!quiz && minute !== task.targetMinute ? <circle cx={ghost.x} cy={ghost.y} r={20} fill="rgba(249,115,22,0.15)" stroke="#f97316" strokeWidth={3} strokeDasharray="6 5" /> : null}
+            {(["hour", "minute"] as const).map((hand) => {
+              const tip = handTip(angles[hand], HAND[hand]);
+              return <circle key={hand} cx={tip.x} cy={tip.y} r={hand === "minute" ? 14 : 13} fill={hand === "minute" ? "#6d28d9" : "#78350f"} stroke="#fff" strokeWidth={3} />;
+            })}
+          </svg>
+          {(["hour", "minute"] as const).map((hand) => {
+            const tip = handTip(angles[hand], HAND[hand]);
+            return <button key={hand} type="button" role="slider" aria-label={hand === "minute" ? "Minute hand, the long hand" : "Hour hand, the short hand"}
+              aria-valuetext={reading} data-clock-hand={hand} onKeyDown={keys(hand)}
+              className="absolute h-11 w-11 -translate-x-1/2 -translate-y-1/2 rounded-full focus:outline-none focus-visible:ring-4 focus-visible:ring-[#a78bfa]"
+              style={{ left: tip.x, top: tip.y }} />;
+          })}
+        </div>
+
+        <div className={`flex flex-col gap-3 ${quiz ? "justify-center" : ""}`}>
+          <div className="flex flex-wrap items-baseline gap-3 rounded-[18px] bg-[#fbf1dc] px-4 py-3">
+            <div data-clock-reading className="text-3xl font-black text-[#2c1c07]">{reading.charAt(0).toUpperCase() + reading.slice(1)}</div>
+            <OptionReadAloudButton text={reading} />
+            <div className="text-base font-bold text-[#6b4f2a]">{`Drag the hands. The long hand stops at ${minuteStopNames(granularity)}.`}</div>
+          </div>
+          {quiz ? null : steps.map((step, index) => (
+            <div key={step.title} data-clock-step={stepDone[index] ? "done" : index === activeStep ? "now" : "later"}
+              className={`flex items-center gap-3 rounded-2xl border-2 px-3 py-2 ${index === activeStep ? "border-[#fdba74] bg-[#fff7ed]" : "border-[#eedfc0] bg-[#fffdf7]"}`}>
+              <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-full text-lg font-black text-white ${stepDone[index] ? "bg-[#16a34a]" : index === activeStep ? "bg-[#f97316]" : "bg-[#b9a27a]"}`}>{index + 1}</span>
+              <span className="flex-1 text-base font-black leading-tight text-[#2c1c07]">{step.title} <span className="font-semibold text-[#6b4f2a]">· {step.detail}</span></span>
+              <OptionReadAloudButton text={`${step.title}. ${step.detail}.`} />
+            </div>
+          ))}
+          <button type="button" onClick={() => (correct ? onCorrect() : onWrong(timeLabel(hour, minute as ClockMinute)))}
+            className={`${quiz ? "" : "mt-auto"} flex w-full items-center justify-center gap-2 rounded-full bg-[linear-gradient(135deg,#78350f,#b7791f)] px-6 py-4 text-lg font-black uppercase tracking-[0.14em] text-[#fff8e1] shadow-[0_14px_28px_rgba(120,53,15,0.22)] transition hover:-translate-y-0.5 active:scale-[0.98]`}>
+            <CheckCircle2 className="h-5 w-5" />
+            Check Time
+          </button>
+        </div>
+      </div>
+    </Shell>
+  );
+}
+
 export function MeasurelandsAnalogClockCard({
   task,
   onCorrect,
@@ -418,10 +538,11 @@ export function MeasurelandsAnalogClockCard({
 }: {
   task: AnalogClockTask;
   onCorrect: () => void;
-  onWrong: () => void;
+  onWrong: (answer?: string) => void;
 }) {
+  const dragHands = useLessonLevel() === 2;
   if (task.scene === "intro") return <IntroScene task={task} onCorrect={onCorrect} />;
-  if (task.scene === "build") return <BuildScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
+  if (task.scene === "build") return dragHands ? <DragClockScene task={task} onCorrect={onCorrect} onWrong={onWrong} /> : <BuildScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
   if (task.scene === "chooseClock") return <ChooseClockScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
   return <ReadScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
 }
