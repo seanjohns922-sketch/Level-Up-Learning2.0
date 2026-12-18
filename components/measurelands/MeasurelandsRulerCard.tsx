@@ -1,10 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import ReadAloudBtn from "@/components/ReadAloudBtn";
 import OptionReadAloudButton from "@/components/OptionReadAloudButton";
 import { MeasurelandsObjectArt } from "@/components/measurelands/MeasurelandsObjectArt";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
+import { useLessonLevel } from "@/lib/level1-look";
+import { estimateLineUpTask, MEASURELANDS_HANDS_ON_LEVEL, rulerLineUpHint, rulerLineUpTask, rulerStartOffset, settleRuler } from "@/lib/measurelands-level3-hands-on";
 
 type RulerTask = Extract<PracticeTask, { kind: "rulerMeasure" }>;
 
@@ -70,55 +72,38 @@ function xForCm(cm: number) {
   return PAD + cm * CM_PX;
 }
 
-type ObjModel = { label: string; icon: string; lengthCm: number; startCm?: number };
-type Taps = {
-  marks: number[];
-  includeEdge?: boolean;
-  wrongValue: number | "edge" | null;
-  onPick: (v: number | "edge") => void;
-};
+const BODY_X = PAD - 26;
+const bodyWidth = (rulerCm: number) => xForCm(rulerCm) + 16 - BODY_X;
 
-/**
- * The one reusable Measurelands Ruler (Level 3–6). A handcrafted timber rule with
- * fine grain, a bevelled edge, engraved cm marks + numbers, and an elegant brass
- * zero marker. Objects rest naturally on the ruler, aligned to the 0 mark. When a
- * "Where do we start?" question is asked, small glowing tap targets float ABOVE
- * the ruler — the ruler face itself stays clean and never gets covered.
- */
-export function RulerWithObject({
-  rulerCm,
-  object,
-  showZeroHero,
-  taps,
-  precision,
-  objectShape,
-}: {
-  rulerCm: number;
-  objectShape?: "pencil";
-  object?: ObjModel;
-  showZeroHero?: boolean;
-  taps?: Taps;
-  /** Level 4: draw millimetre graduations with a longer 5 mm mark. */
-  precision?: boolean;
-}) {
-  const [uid] = useState(() => Math.random().toString(36).slice(2, 9));
-  const [hover, setHover] = useState<number | "edge" | null>(null);
+/** The ruler's gradients, clip and soft glow. `children` adds a caller's own gradients in between. */
+function RulerDefs({ uid, rulerCm, rulerTop, children }: { uid: string; rulerCm: number; rulerTop: number; children?: React.ReactNode }) {
+  return (
+    <defs>
+      <linearGradient id={`timber-${uid}`} x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stopColor={TIMBER.top} />
+        <stop offset="0.45" stopColor={TIMBER.mid} />
+        <stop offset="1" stopColor={TIMBER.bot} />
+      </linearGradient>
+      <linearGradient id={`brass-${uid}`} x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stopColor={BRASS.hi} />
+        <stop offset="0.5" stopColor={BRASS.mid} />
+        <stop offset="1" stopColor={BRASS.lo} />
+      </linearGradient>
+      {children}
+      <clipPath id={`body-${uid}`}>
+        <rect x={BODY_X} y={rulerTop - 4} width={bodyWidth(rulerCm)} height={RULER_H} rx={8} />
+      </clipPath>
+      <filter id={`soft-${uid}`} x="-20%" y="-20%" width="140%" height="140%">
+        <feGaussianBlur stdDeviation="2.2" />
+      </filter>
+    </defs>
+  );
+}
 
-  const withTaps = !!taps;
-  const objTop = 8;
-  const tapGap = withTaps ? 40 : 0;
-  const art = object ? RULER_OBJECT_ART[object.label.toLowerCase()] : undefined;
-  const objW = object ? object.lengthCm * CM_PX : 0;
-  // A real picture keeps its true shape, so its height follows its length; it rests on the ruler's top edge.
-  const objH = art ? objW / art.aspect : OBJ_H;
-  const rulerTop = objTop + objH + tapGap - (art && !withTaps ? 3 : 0);
-  const tapCy = rulerTop - 20;
-  const svgH = rulerTop + RULER_H + 6;
-
-  const bodyX = PAD - 26;
-  const bodyW = xForCm(rulerCm) + 16 - bodyX;
-  const w = xForCm(rulerCm) + PAD;
-
+/** The timber body, its engraved marks and the red zero: everything of the ruler but the object. Needs RulerDefs in the same SVG. */
+function RulerFace({ uid, rulerCm, rulerTop, precision, zeroGlow }: { uid: string; rulerCm: number; rulerTop: number; precision?: boolean; zeroGlow?: boolean }) {
+  const bodyX = BODY_X;
+  const bodyW = bodyWidth(rulerCm);
   // Engraved centimetre marks. Majors (every 5) are longer/bolder; every cm is
   // numbered for readability. The 0 is handled separately as a brass marker.
   const marks = [];
@@ -193,6 +178,127 @@ export function RulerWithObject({
   }
 
   const x0 = xForCm(0);
+  return (
+    <>
+      {/* ── Timber body with fine grain + bevelled edge ── */}
+      <g>
+        <rect x={bodyX} y={rulerTop - 4} width={bodyW} height={RULER_H} rx={8} fill={`url(#timber-${uid})`} stroke={TIMBER.edge} strokeWidth={1.4} />
+        <g clipPath={`url(#body-${uid})`} opacity={0.5}>
+          {[0.24, 0.42, 0.6, 0.78].map((f, gi) => {
+            const gy = rulerTop - 4 + RULER_H * f;
+            return (
+              <path
+                key={gi}
+                d={`M ${bodyX} ${gy} C ${bodyX + bodyW * 0.3} ${gy - 3}, ${bodyX + bodyW * 0.7} ${gy + 3}, ${bodyX + bodyW} ${gy}`}
+                fill="none"
+                stroke="rgba(90,58,20,0.16)"
+                strokeWidth={1}
+              />
+            );
+          })}
+        </g>
+        {/* bevel: light top edge, soft bottom shadow */}
+        <rect x={bodyX + 1.5} y={rulerTop - 3} width={bodyW - 3} height={3} rx={2} fill="#FFFFFF" opacity={0.35} />
+        <rect x={bodyX + 1.5} y={rulerTop - 4 + RULER_H - 4} width={bodyW - 3} height={3} rx={2} fill="#5A3A14" opacity={0.14} />
+      </g>
+
+      {minorMarks}
+      {marks}
+
+      {/* ── ZERO marker — red so the "start at 0" hero stands out ── */}
+      <g>
+        <rect x={x0 - 2} y={rulerTop} width={4} height={24} rx={2} fill={ZERO_RED} stroke="#8E1111" strokeWidth={0.5} />
+        <path d={`M ${x0 - 5} ${rulerTop - 1} L ${x0 + 5} ${rulerTop - 1} L ${x0} ${rulerTop + 6} Z`} fill={ZERO_RED} />
+        <text x={x0} y={rulerTop + 40} textAnchor="middle" fontSize={13} fontWeight={900} fill={ZERO_RED}>
+          0
+        </text>
+        {/* zero glows gold when its tap target is hovered */}
+        {zeroGlow ? <rect x={x0 - 4} y={rulerTop - 3} width={8} height={28} rx={4} fill={GOLD} filter={`url(#soft-${uid})`} /> : null}
+      </g>
+    </>
+  );
+}
+
+type ObjModel = { label: string; icon: string; lengthCm: number; startCm?: number };
+type Taps = {
+  marks: number[];
+  includeEdge?: boolean;
+  wrongValue: number | "edge" | null;
+  onPick: (v: number | "edge") => void;
+};
+
+/** The object lying on the ruler: its real picture, or a tinted bar with its emoji. Needs RulerDefs (and the obj gradient for a bar). */
+function ObjectOnRuler({ uid, object, art, objectShape, x, top, width, height }: {
+  uid: string;
+  object: ObjModel;
+  art: { src: string; aspect: number } | undefined;
+  objectShape?: "pencil";
+  x: number;
+  top: number;
+  width: number;
+  height: number;
+}) {
+  return (
+    <>
+      <ellipse cx={x + width / 2} cy={top + height + 1} rx={width / 2} ry={4} fill="#3A2712" opacity={0.14} filter={`url(#soft-${uid})`} />
+      {art ? (
+        <image href={art.src} x={x} y={top} width={width} height={height} preserveAspectRatio="none" />
+      ) : objectShape === "pencil" ? <>
+        <rect x={x} y={top} width={width - 25} height={OBJ_H} fill="#e4b345" stroke="#82561b" />
+        <path d={`M${x+width-25} ${top}L${x+width} ${top+OBJ_H/2}L${x+width-25} ${top+OBJ_H}Z`} fill="#eed1a0" stroke="#82561b" />
+        <path d={`M${x+width-8} ${top+10}L${x+width} ${top+OBJ_H/2}L${x+width-8} ${top+20}Z`} fill="#333" />
+        <path d={`M${x+3} ${top+7}H${x+width-28}`} stroke="#ffe59b" strokeWidth="4" />
+      </> : <>
+      <rect x={x} y={top} width={width} height={OBJ_H} rx={8} fill={`url(#obj-${uid})`} stroke="rgba(0,0,0,0.16)" strokeWidth={1} />
+      <rect x={x + 1.5} y={top + 2} width={width - 3} height={5} rx={3} fill="#FFFFFF" opacity={0.32} />
+      <text x={x + Math.min(width / 2, 18)} y={top + OBJ_H / 2 + 6} textAnchor="middle" fontSize={17}>
+        {object.icon}
+      </text>
+      </>}
+    </>
+  );
+}
+
+/**
+ * The one reusable Measurelands Ruler (Level 3–6). A handcrafted timber rule with
+ * fine grain, a bevelled edge, engraved cm marks + numbers, and an elegant brass
+ * zero marker. Objects rest naturally on the ruler, aligned to the 0 mark. When a
+ * "Where do we start?" question is asked, small glowing tap targets float ABOVE
+ * the ruler — the ruler face itself stays clean and never gets covered.
+ */
+export function RulerWithObject({
+  rulerCm,
+  object,
+  showZeroHero,
+  taps,
+  precision,
+  objectShape,
+}: {
+  rulerCm: number;
+  objectShape?: "pencil";
+  object?: ObjModel;
+  showZeroHero?: boolean;
+  taps?: Taps;
+  /** Level 4: draw millimetre graduations with a longer 5 mm mark. */
+  precision?: boolean;
+}) {
+  const [uid] = useState(() => Math.random().toString(36).slice(2, 9));
+  const [hover, setHover] = useState<number | "edge" | null>(null);
+
+  const withTaps = !!taps;
+  const objTop = 8;
+  const tapGap = withTaps ? 40 : 0;
+  const art = object ? RULER_OBJECT_ART[object.label.toLowerCase()] : undefined;
+  const objW = object ? object.lengthCm * CM_PX : 0;
+  // A real picture keeps its true shape, so its height follows its length; it rests on the ruler's top edge.
+  const objH = art ? objW / art.aspect : OBJ_H;
+  const rulerTop = objTop + objH + tapGap - (art && !withTaps ? 3 : 0);
+  const tapCy = rulerTop - 20;
+  const svgH = rulerTop + RULER_H + 6;
+
+  const bodyX = BODY_X;
+  const w = xForCm(rulerCm) + PAD;
+
   const objX = xForCm(object?.startCm ?? 0);
   const [oc1, oc2] = object ? OBJECT_FILL[object.icon] ?? ["#B9A6D6", "#8B76B4"] : ["", ""];
 
@@ -200,85 +306,21 @@ export function RulerWithObject({
   return (
     <div className="mx-auto w-full" style={{ maxWidth: Math.min(w * 1.5, 800) }}>
       <svg viewBox={`0 0 ${w} ${svgH}`} width="100%" role="img" aria-label={object ? `${object.label} on a ruler` : "A ruler"}>
-        <defs>
-          <linearGradient id={`timber-${uid}`} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor={TIMBER.top} />
-            <stop offset="0.45" stopColor={TIMBER.mid} />
-            <stop offset="1" stopColor={TIMBER.bot} />
-          </linearGradient>
-          <linearGradient id={`brass-${uid}`} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor={BRASS.hi} />
-            <stop offset="0.5" stopColor={BRASS.mid} />
-            <stop offset="1" stopColor={BRASS.lo} />
-          </linearGradient>
+        <RulerDefs uid={uid} rulerCm={rulerCm} rulerTop={rulerTop}>
           {object ? (
             <linearGradient id={`obj-${uid}`} x1="0" y1="0" x2="0" y2="1">
               <stop offset="0" stopColor={oc1} />
               <stop offset="1" stopColor={oc2} />
             </linearGradient>
           ) : null}
-          <clipPath id={`body-${uid}`}>
-            <rect x={bodyX} y={rulerTop - 4} width={bodyW} height={RULER_H} rx={8} />
-          </clipPath>
-          <filter id={`soft-${uid}`} x="-20%" y="-20%" width="140%" height="140%">
-            <feGaussianBlur stdDeviation="2.2" />
-          </filter>
-        </defs>
+        </RulerDefs>
 
-        {/* ── Timber body with fine grain + bevelled edge ── */}
-        <g>
-          <rect x={bodyX} y={rulerTop - 4} width={bodyW} height={RULER_H} rx={8} fill={`url(#timber-${uid})`} stroke={TIMBER.edge} strokeWidth={1.4} />
-          <g clipPath={`url(#body-${uid})`} opacity={0.5}>
-            {[0.24, 0.42, 0.6, 0.78].map((f, gi) => {
-              const gy = rulerTop - 4 + RULER_H * f;
-              return (
-                <path
-                  key={gi}
-                  d={`M ${bodyX} ${gy} C ${bodyX + bodyW * 0.3} ${gy - 3}, ${bodyX + bodyW * 0.7} ${gy + 3}, ${bodyX + bodyW} ${gy}`}
-                  fill="none"
-                  stroke="rgba(90,58,20,0.16)"
-                  strokeWidth={1}
-                />
-              );
-            })}
-          </g>
-          {/* bevel: light top edge, soft bottom shadow */}
-          <rect x={bodyX + 1.5} y={rulerTop - 3} width={bodyW - 3} height={3} rx={2} fill="#FFFFFF" opacity={0.35} />
-          <rect x={bodyX + 1.5} y={rulerTop - 4 + RULER_H - 4} width={bodyW - 3} height={3} rx={2} fill="#5A3A14" opacity={0.14} />
-        </g>
-
-        {minorMarks}
-        {marks}
-
-        {/* ── ZERO marker — red so the "start at 0" hero stands out ── */}
-        <g>
-          <rect x={x0 - 2} y={rulerTop} width={4} height={24} rx={2} fill={ZERO_RED} stroke="#8E1111" strokeWidth={0.5} />
-          <path d={`M ${x0 - 5} ${rulerTop - 1} L ${x0 + 5} ${rulerTop - 1} L ${x0} ${rulerTop + 6} Z`} fill={ZERO_RED} />
-          <text x={x0} y={rulerTop + 40} textAnchor="middle" fontSize={13} fontWeight={900} fill={ZERO_RED}>
-            0
-          </text>
-          {/* zero glows gold when its tap target is hovered */}
-          {hover === 0 ? <rect x={x0 - 4} y={rulerTop - 3} width={8} height={28} rx={4} fill={GOLD} filter={`url(#soft-${uid})`} /> : null}
-        </g>
+        <RulerFace uid={uid} rulerCm={rulerCm} rulerTop={rulerTop} precision={precision} zeroGlow={hover === 0} />
 
         {/* ── Object resting on the ruler, left edge on the selected start mark ── */}
         {object ? (
           <g>
-            <ellipse cx={objX + objW / 2} cy={objTop + objH + 1} rx={objW / 2} ry={4} fill="#3A2712" opacity={0.14} filter={`url(#soft-${uid})`} />
-            {art ? (
-              <image href={art.src} x={objX} y={objTop} width={objW} height={objH} preserveAspectRatio="none" />
-            ) : objectShape === "pencil" ? <>
-              <rect x={objX} y={objTop} width={objW - 25} height={OBJ_H} fill="#e4b345" stroke="#82561b" />
-              <path d={`M${objX+objW-25} ${objTop}L${objX+objW} ${objTop+OBJ_H/2}L${objX+objW-25} ${objTop+OBJ_H}Z`} fill="#eed1a0" stroke="#82561b" />
-              <path d={`M${objX+objW-8} ${objTop+10}L${objX+objW} ${objTop+OBJ_H/2}L${objX+objW-8} ${objTop+20}Z`} fill="#333" />
-              <path d={`M${objX+3} ${objTop+7}H${objX+objW-28}`} stroke="#ffe59b" strokeWidth="4" />
-            </> : <>
-            <rect x={objX} y={objTop} width={objW} height={OBJ_H} rx={8} fill={`url(#obj-${uid})`} stroke="rgba(0,0,0,0.16)" strokeWidth={1} />
-            <rect x={objX + 1.5} y={objTop + 2} width={objW - 3} height={5} rx={3} fill="#FFFFFF" opacity={0.32} />
-            <text x={objX + Math.min(objW / 2, 18)} y={objTop + OBJ_H / 2 + 6} textAnchor="middle" fontSize={17}>
-              {object.icon}
-            </text>
-            </>}
+            <ObjectOnRuler uid={uid} object={object} art={art} objectShape={objectShape} x={objX} top={objTop} width={objW} height={objH} />
             {showZeroHero ? <line x1={objX} x2={objX} y1={objTop + objH} y2={rulerTop} stroke={BRASS.lo} strokeWidth={1.2} opacity={0.6} /> : null}
           </g>
         ) : null}
@@ -327,6 +369,125 @@ export function RulerWithObject({
           </g>
         ) : null}
       </svg>
+    </div>
+  );
+}
+
+/* ── Level 3: line up the ruler ───────────────────────────────────────────────
+ * The object lies still; the child drags the ruler under it until the red 0 meets
+ * the object's end. The answers stay asleep until it is lined up. A tap (or Enter)
+ * slides it into place for a child who finds dragging hard; arrow keys nudge it.
+ * The drag moves a ref'd transform each frame, never React state, for old iPads.
+ * ───────────────────────────────────────────────────────────────────────────*/
+const LINE_UP_SLACK_CM = 2.5; // room to slide either way
+const TAP_PX = 8;
+
+export function RulerLineUp({ rulerCm, object, onSettle }: { rulerCm: number; object: ObjModel; onSettle: (linedUp: boolean) => void }) {
+  const [uid] = useState(() => Math.random().toString(36).slice(2, 9));
+  const [offset, setOffset] = useState(() => rulerStartOffset(object.lengthCm));
+  const [dragging, setDragging] = useState(false);
+  const svgRef = useRef<SVGSVGElement>(null);
+  const rulerRef = useRef<SVGGElement>(null);
+  const drag = useRef<{ id: number; startX: number; from: number; live: number; moved: boolean; frame: number } | null>(null);
+
+  const slack = LINE_UP_SLACK_CM * CM_PX;
+  const art = RULER_OBJECT_ART[object.label.toLowerCase()];
+  const objW = object.lengthCm * CM_PX;
+  const objH = art ? objW / art.aspect : OBJ_H;
+  const objTop = 8;
+  const rulerTop = objTop + objH + 10;
+  const svgH = rulerTop + RULER_H + 6;
+  const w = slack * 2 + xForCm(rulerCm) + PAD;
+  const objX = slack + xForCm(0);
+  const [oc1, oc2] = OBJECT_FILL[object.icon] ?? ["#B9A6D6", "#8B76B4"];
+  const linedUp = offset === 0;
+  const shift = (cm: number) => `translateX(${slack + cm * CM_PX}px)`;
+
+  const settle = (next: number) => {
+    const settled = settleRuler(next, LINE_UP_SLACK_CM);
+    setOffset(settled);
+    onSettle(settled === 0);
+  };
+  const unitsPerPx = () => {
+    const rect = svgRef.current?.getBoundingClientRect();
+    return rect && rect.width ? w / rect.width : 1;
+  };
+
+  const onPointerDown = (event: PointerEvent<SVGGElement>) => {
+    if (drag.current || (event.pointerType === "mouse" && event.button !== 0)) return;
+    event.currentTarget.setPointerCapture(event.pointerId);
+    drag.current = { id: event.pointerId, startX: event.clientX, from: offset, live: offset, moved: false, frame: 0 };
+  };
+  const onPointerMove = (event: PointerEvent<SVGGElement>) => {
+    const d = drag.current;
+    if (!d || d.id !== event.pointerId) return;
+    const dx = event.clientX - d.startX;
+    if (!d.moved && Math.abs(dx) > TAP_PX) { d.moved = true; setDragging(true); }
+    if (!d.moved) return;
+    d.live = Math.max(-LINE_UP_SLACK_CM, Math.min(LINE_UP_SLACK_CM, d.from + (dx * unitsPerPx()) / CM_PX));
+    if (!d.frame) d.frame = requestAnimationFrame(() => {
+      d.frame = 0;
+      if (rulerRef.current) rulerRef.current.style.transform = shift(d.live);
+    });
+  };
+  const onPointerEnd = (event: PointerEvent<SVGGElement>) => {
+    const d = drag.current;
+    if (!d || d.id !== event.pointerId) return;
+    cancelAnimationFrame(d.frame);
+    drag.current = null;
+    setDragging(false);
+    // A plain tap slides the ruler home, so no child is stuck if dragging is hard. A cancelled drag goes back.
+    if (event.type === "pointercancel") settle(d.from);
+    else settle(d.moved ? d.live : 0);
+  };
+  const onKeyDown = (event: KeyboardEvent<SVGGElement>) => {
+    const step = event.key === "ArrowLeft" ? -0.5 : event.key === "ArrowRight" ? 0.5 : null;
+    if (step !== null) { event.preventDefault(); settle(offset + step); }
+    else if (event.key === "Enter" || event.key === " ") { event.preventDefault(); settle(0); }
+  };
+
+  return (
+    <div className="space-y-2" data-ruler-line-up={linedUp ? "lined" : String(offset)}>
+      <div className="flex justify-center">
+        <span className={`rounded-full px-4 py-1.5 text-center text-base font-black ${linedUp ? "bg-[rgba(15,118,110,0.12)] text-[#0f766e]" : "bg-[rgba(91,33,182,0.08)] text-[#5b21b6]"}`} aria-live="polite">
+          {rulerLineUpHint(offset, object.label)}
+        </span>
+      </div>
+      {/* The same scale as the fixed ruler, so the object is drawn the size it always was. */}
+      <div className="mx-auto w-full" style={{ maxWidth: w * Math.min(1.5, 800 / (xForCm(rulerCm) + PAD)) }}>
+        <svg ref={svgRef} viewBox={`0 0 ${w} ${svgH}`} width="100%" role="img" aria-label={`${object.label} above a ruler`} className="touch-none overflow-visible">
+          <RulerDefs uid={uid} rulerCm={rulerCm} rulerTop={rulerTop}>
+            <linearGradient id={`obj-${uid}`} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stopColor={oc1} />
+              <stop offset="1" stopColor={oc2} />
+            </linearGradient>
+          </RulerDefs>
+          {/* Where 0 has to go: the object's end, dashed red until the ruler meets it. */}
+          <line x1={objX} x2={objX} y1={objTop - 4} y2={rulerTop + 26} stroke={linedUp ? "#0f766e" : ZERO_RED} strokeWidth={2} strokeDasharray={linedUp ? undefined : "5 4"} opacity={0.75} />
+          <g
+            ref={rulerRef}
+            role="slider"
+            tabIndex={0}
+            aria-label={`Ruler. Slide it so 0 meets the end of the ${object.label}`}
+            aria-valuemin={-LINE_UP_SLACK_CM}
+            aria-valuemax={LINE_UP_SLACK_CM}
+            aria-valuenow={offset}
+            aria-valuetext={rulerLineUpHint(offset, object.label)}
+            className="cursor-grab touch-none outline-none active:cursor-grabbing"
+            style={{ transform: shift(offset), transition: dragging ? "none" : "transform 200ms ease-out" }}
+            onPointerDown={onPointerDown}
+            onPointerMove={onPointerMove}
+            onPointerUp={onPointerEnd}
+            onPointerCancel={onPointerEnd}
+            onKeyDown={onKeyDown}
+            data-ruler-handle
+          >
+            <RulerFace uid={uid} rulerCm={rulerCm} rulerTop={rulerTop} zeroGlow={linedUp} />
+            <rect x={BODY_X} y={rulerTop - 4} width={bodyWidth(rulerCm)} height={RULER_H} rx={8} fill="transparent" />
+          </g>
+          <ObjectOnRuler uid={uid} object={object} art={art} x={objX} top={objTop} width={objW} height={objH} />
+        </svg>
+      </div>
     </div>
   );
 }
@@ -488,10 +649,15 @@ function StartZeroScene({ task, onCorrect, onWrong }: { task: RulerTask; onCorre
 function MeasureScene({ task, onCorrect, onWrong }: { task: RulerTask; onCorrect: () => void; onWrong: () => void }) {
   const detectiveOptions = task.detectiveOptions ?? [];
   const isDetective = detectiveOptions.length > 0;
+  const lineUp = useLessonLevel() === MEASURELANDS_HANDS_ON_LEVEL && rulerLineUpTask(task);
+  const [linedUp, setLinedUp] = useState(false);
+  const asleep = lineUp && !linedUp;
   return (
     <Shell badge={task.badgeLabel ?? "Measure the Object"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
       <div className="rounded-[26px] border border-[rgba(214,184,108,0.4)] bg-[rgba(255,252,245,0.96)] p-4">
-        <RulerWithObject rulerCm={task.rulerCm} object={task.object} showZeroHero precision={task.precision} />
+        {lineUp
+          ? <RulerLineUp rulerCm={task.rulerCm} object={task.object} onSettle={setLinedUp} />
+          : <RulerWithObject rulerCm={task.rulerCm} object={task.object} showZeroHero precision={task.precision} />}
         {typeof task.displayedMeasurement === "number" ? (
           <div className="mt-3 rounded-[18px] border border-[rgba(192,86,78,0.28)] bg-[rgba(252,224,224,0.5)] px-4 py-2 text-center text-lg font-black text-[#7c2d12]">
             Professor Gauge wrote: {task.displayedMeasurement} cm
@@ -518,8 +684,9 @@ function MeasureScene({ task, onCorrect, onWrong }: { task: RulerTask; onCorrect
           <button
             key={value}
             type="button"
+            disabled={asleep}
             onClick={() => (value === task.correctAnswer ? onCorrect() : onWrong())}
-            className="relative flex min-h-[76px] items-center justify-center rounded-[24px] border-2 border-[rgba(214,184,108,0.55)] bg-[#fffaf0] text-2xl font-black text-[#2c1c07] shadow-sm transition hover:-translate-y-0.5 active:scale-[0.98] sm:text-3xl"
+            className="relative flex min-h-[76px] items-center justify-center rounded-[24px] border-2 border-[rgba(214,184,108,0.55)] bg-[#fffaf0] text-2xl font-black text-[#2c1c07] shadow-sm transition hover:-translate-y-0.5 active:scale-[0.98] disabled:translate-y-0 disabled:opacity-45 sm:text-3xl"
           >
             <span className="absolute right-2 top-2 z-10">
               <OptionReadAloudButton text={`${value} centimetres`} />
@@ -528,6 +695,7 @@ function MeasureScene({ task, onCorrect, onWrong }: { task: RulerTask; onCorrect
           </button>
         ))}
       </div>
+      {asleep ? <p className="text-center text-[15px] font-bold text-[#7a5d33]">The answers wake up once 0 is lined up.</p> : null}
     </Shell>
   );
 }
@@ -1084,6 +1252,8 @@ function EstimateFlowScene({ task, onCorrect, onWrong }: { task: EstimateTask; o
   const unitWord = unit === "cm" ? "Centimetres" : "Metres";
   const [phase, setPhase] = useState<"unit" | "estimate" | "reveal">(task.chooseUnitFirst ? "unit" : "estimate");
   const [estimate, setEstimate] = useState<number | null>(null);
+  const lineUp = useLessonLevel() === MEASURELANDS_HANDS_ON_LEVEL && estimateLineUpTask(task);
+  const [linedUp, setLinedUp] = useState(false);
 
   const diff = estimate === null ? 0 : Math.abs(estimate - object.length);
   const medal = estimateMedal(diff, unit);
@@ -1130,26 +1300,30 @@ function EstimateFlowScene({ task, onCorrect, onWrong }: { task: EstimateTask; o
       {phase === "reveal" ? (
         <>
           <div className="rounded-[24px] border border-[rgba(214,184,108,0.4)] bg-[rgba(255,252,245,0.96)] p-4">
-            {unit === "cm" ? (
+            {lineUp ? (
+              <RulerLineUp rulerCm={Math.min(20, object.length + 3)} object={{ label: object.label, icon: object.icon, lengthCm: object.length }} onSettle={setLinedUp} />
+            ) : unit === "cm" ? (
               <RulerWithObject rulerCm={Math.min(20, object.length + 3)} object={{ label: object.label, icon: object.icon, lengthCm: object.length }} showZeroHero />
             ) : (
               <MetreStick full />
             )}
           </div>
-          <div className="flex flex-col items-center gap-1 rounded-[24px] border-2 border-[rgba(15,118,110,0.35)] bg-[rgba(15,118,110,0.08)] px-5 py-4 text-center">
-            <div className="text-4xl leading-none" aria-hidden>{medal.emoji}</div>
-            <div className="text-xl font-black text-[#0f766e]">{medal.title}</div>
-            <div className="text-base font-bold text-[#2c1c07]">
-              You guessed <b>{estimate} {unit}</b> — it&apos;s actually <b>{object.length} {unit}</b>. {medal.sub}
+          {lineUp && !linedUp ? <p className="text-center text-base font-black text-[#5b21b6]">Line the ruler up to see how close you were.</p> : <>
+            <div className="flex flex-col items-center gap-1 rounded-[24px] border-2 border-[rgba(15,118,110,0.35)] bg-[rgba(15,118,110,0.08)] px-5 py-4 text-center">
+              <div className="text-4xl leading-none" aria-hidden>{medal.emoji}</div>
+              <div className="text-xl font-black text-[#0f766e]">{medal.title}</div>
+              <div className="text-base font-bold text-[#2c1c07]">
+                You guessed <b>{estimate} {unit}</b> — it&apos;s actually <b>{object.length} {unit}</b>. {medal.sub}
+              </div>
             </div>
-          </div>
-          <button
-            type="button"
-            onClick={onCorrect}
-            className="mx-auto flex min-h-[56px] items-center justify-center gap-2 rounded-[24px] border-2 border-[rgba(180,120,20,0.55)] bg-[#fffaf0] px-8 text-lg font-black text-[#2c1c07] shadow-sm transition hover:-translate-y-0.5 active:scale-[0.98]"
-          >
-            Next →
-          </button>
+            <button
+              type="button"
+              onClick={onCorrect}
+              className="mx-auto flex min-h-[56px] items-center justify-center gap-2 rounded-[24px] border-2 border-[rgba(180,120,20,0.55)] bg-[#fffaf0] px-8 text-lg font-black text-[#2c1c07] shadow-sm transition hover:-translate-y-0.5 active:scale-[0.98]"
+            >
+              Next →
+            </button>
+          </>}
         </>
       ) : null}
     </Shell>

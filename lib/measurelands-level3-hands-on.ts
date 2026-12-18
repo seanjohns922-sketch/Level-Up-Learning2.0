@@ -1,0 +1,58 @@
+// Level 3 Measurelands hands-on rules: which tasks the child works out by doing, and the plain rules
+// each scene follows. Kept free of React so the integrity scripts can check them against the lessons.
+// The question data itself is never changed: these rules only read it.
+import type { PracticeTask } from "@/data/activities/year1/practice-task";
+
+/** The level whose lessons and weekly quizzes get these scenes. Pre-tests and post-tests never do. */
+export const MEASURELANDS_HANDS_ON_LEVEL = 3;
+
+type RulerTask = Extract<PracticeTask, { kind: "rulerMeasure" }>;
+type EstimateTask = Extract<PracticeTask, { kind: "estimateMeasure" }>;
+
+// ── Line up the ruler ──
+
+/**
+ * "How long is the pencil?" with whole-centimetre choices: the child slides the ruler under the
+ * object until 0 meets its end, and only then do the choices wake. Detective tasks (a reading that is
+ * already wrong, or "what's wrong?") keep their fixed ruler: spotting the mistake is the skill.
+ */
+export function rulerLineUpTask(task: PracticeTask): task is RulerTask & { object: NonNullable<RulerTask["object"]> } {
+  return task.kind === "rulerMeasure"
+    && task.scene === "measure"
+    && !!task.object
+    && (task.options?.length ?? 0) > 0
+    && !task.detectiveOptions?.length
+    && task.displayedMeasurement === undefined
+    && !task.precision;
+}
+
+/** "Estimate then measure" in centimetres: the reveal is measured by lining the ruler up first. */
+export function estimateLineUpTask(task: PracticeTask): task is EstimateTask {
+  return task.kind === "estimateMeasure" && task.scene !== "intro" && (task.unit ?? "cm") === "cm" && !!task.object;
+}
+
+/** Closer than this to 0 and a released ruler clicks onto it. */
+export const RULER_SNAP_CM = 0.35;
+
+/**
+ * Where the ruler's 0 starts, in cm from the object's end: a little past it (the ruler too far right)
+ * or a little before it (the object starts at about 1, the classic slip). Fixed per object, so the
+ * same task always starts the same way.
+ */
+export function rulerStartOffset(lengthCm: number): number {
+  return lengthCm % 2 === 0 ? 1.5 : -1.5;
+}
+
+/** A released ruler settles here: onto 0 when it is close, else where it was let go (to a tenth). */
+export function settleRuler(offsetCm: number, limitCm: number): number {
+  const clamped = Math.max(-limitCm, Math.min(limitCm, offsetCm));
+  return Math.abs(clamped) < RULER_SNAP_CM ? 0 : Math.round(clamped * 10) / 10;
+}
+
+/** What the scene says about where 0 sits. A ruler off zero is named as the mistake. */
+export function rulerLineUpHint(offsetCm: number, label: string): string {
+  if (offsetCm === 0) return `Lined up! 0 is at the end of the ${label}. Read the number at the other end.`;
+  if (offsetCm > 0) return `0 is past the end of the ${label}. Slide the ruler left.`;
+  return `The ${label} starts after 0, so the reading would be wrong. Slide the ruler right.`;
+}
+
