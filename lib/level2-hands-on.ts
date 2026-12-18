@@ -272,9 +272,9 @@ export function runningTotals(values: number[]) {
 }
 
 /** The number a W3 L2 number rolls to, and the two tens it sits between. */
-export function rollPlan(value: number) {
-  const low = Math.floor(value / 10) * 10;
-  return { low, high: low + 10, to: value - low >= 5 ? low + 10 : low };
+export function rollPlan(value: number, unit = 10) {
+  const low = Math.floor(value / unit) * unit;
+  return { low, high: low + unit, to: value - low >= unit / 2 ? low + unit : low };
 }
 
 /** The W11 L1 weekly quiz "How much money is shown?" items: the pieces, in the order drawn. */

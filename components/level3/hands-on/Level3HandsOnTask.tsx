@@ -10,9 +10,10 @@ import { CountCents, CountUpCents } from "@/components/level3/hands-on/MoneyCoun
 import FillBarModel from "@/components/level3/hands-on/FillBarModel";
 import { DecisionPath, NumberMachine } from "@/components/level3/hands-on/NumberMachine";
 import FactFamilyBuild from "@/components/level2/hands-on/FactFamilyBuild";
-import JoinDoubles from "@/components/level3/hands-on/JoinDoubles";
+import { JoinBlocks } from "@/components/level2/hands-on/JoinBlocks";
+import RollHill from "@/components/level2/hands-on/RollHill";
+import ReadyThenAnswer from "@/components/level3/hands-on/ReadyThenAnswer";
 import OrderNumbers from "@/components/level3/hands-on/OrderNumbers";
-import RollHill from "@/components/level3/hands-on/RollHill";
 import PartitionTrade from "@/components/level3/hands-on/PartitionTrade";
 import PriceLine from "@/components/level3/hands-on/PriceLine";
 import RegroupTens from "@/components/level3/hands-on/RegroupTens";
@@ -56,8 +57,8 @@ function Task({ plan, ...mark }: { plan: Level3HandsOn } & Mark) {
     case "order": return <OrderNumbers plan={plan} {...mark} />;
     case "partition": return <PartitionTrade plan={plan} {...mark} />;
     case "factFamily": return <FactFamilyBuild family={plan.family} frames={plan.frames} onCheck={(sentences) => (factFamilyMatches(sentences, plan.answers) ? mark.onCorrect?.(sentences.join("; ")) : mark.onWrong?.(sentences.join("; ")))} />;
-    case "roll": return <RollHill plan={plan} {...mark} />;
-    case "join": return <JoinDoubles plan={plan} {...mark} />;
+    case "roll": return <ReadyThenAnswer board={(onReady) => <RollHill value={plan.value} unit={plan.unit} onReady={onReady} />} response={plan.response} label="Rounded:" maxLength={6} waitingNote="The answer wakes up when the number has rolled." {...mark} />;
+    case "join": return <ReadyThenAnswer board={(onReady) => <JoinBlocks a={plan.a} b={plan.b} onReady={onReady} />} response={plan.response} label={`${plan.a} + ${plan.b} =`} waitingNote="The answer wakes up when every block is in the total." {...mark} />;
     case "money": return <CountCents plan={plan} {...mark} />;
     case "change": return <CountUpCents plan={plan} {...mark} />;
     case "priceLine": return <PriceLine plan={plan} {...mark} />;
