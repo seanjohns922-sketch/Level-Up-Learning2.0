@@ -8,9 +8,16 @@ import FactFamilyBuild from "@/components/level2/hands-on/FactFamilyBuild";
 import { JoinBlocks, TakeAwayBlocks } from "@/components/level2/hands-on/JoinBlocks";
 import OpenJumps from "@/components/level2/hands-on/OpenJumps";
 import PairCounters from "@/components/level2/hands-on/PairCounters";
+import SortHoops, { movePlacement } from "@/components/drag/SortHoops";
 import { BuildBlocks, COLUMN_MAX, countLabel, TradeBlocks, valueCaption } from "@/components/level2/hands-on/PlaceBlocks";
 import RollHill from "@/components/level2/hands-on/RollHill";
 import TouchRows from "@/components/level2/hands-on/TouchRows";
+import NumberLineActivity from "@/components/activities/NumberLineActivity";
+import FriendlyTen from "@/components/level2/hands-on/FriendlyTen";
+import PatternTiles from "@/components/level2/hands-on/PatternTiles";
+import PricePurse from "@/components/level2/hands-on/PricePurse";
+import PodiumOrder from "@/components/level1/hands-on/PodiumOrder";
+import JumpLine from "@/components/ground/hands-on/JumpLine";
 import {
   blocksOf,
   isFlexiblePartition,
@@ -25,7 +32,7 @@ import {
   type Place,
 } from "@/lib/level2-hands-on";
 import { factFamilyMatches } from "@/lib/fact-family";
-import type { Year2QuestionData } from "@/data/activities/year2/lessonEngine";
+import type { MixedWordProblemQuestion, OddEvenSortQuestion, Year2QuestionData } from "@/data/activities/year2/lessonEngine";
 
 type Mark = { onCorrect?: (response?: string) => void; onWrong?: (studentAnswer?: string) => void };
 type Plan<K extends Level2HandsOn["kind"]> = Extract<Level2HandsOn, { kind: K }>;
@@ -43,6 +50,13 @@ const BADGE: Record<Level2HandsOn["kind"], string> = {
   pairs: "Pair them up",
   rows: "Count on",
   factFamily: "Fact family",
+  order: "Put in order",
+  flag: "Number line",
+  skipJump: "Skip count",
+  patternTiles: "Build the pattern",
+  friendlyTen: "Friendly ten",
+  purse: "Pay the prices",
+  hoops: "Odd and even",
 };
 
 function hintFor(plan: Level2HandsOn): string {
@@ -63,6 +77,13 @@ function hintFor(plan: Level2HandsOn): string {
     case "pairs": return "Drag each counter into a pair box, or tap it.";
     case "rows": return `Touch each ${plan.label.toLowerCase()} to count on.`;
     case "factFamily": return "Drag the numbers into the boxes, or tap a number to fill the next box.";
+    case "order": return "Drag each number onto a step, or tap it to fill the next step.";
+    case "flag": return "Drag the flag onto the number line, or tap the line where it goes.";
+    case "skipJump": return `Drag Numbot one jump of ${plan.step}, or tap the mark he lands on.`;
+    case "patternTiles": return "Drag a tile into the next space, or tap it.";
+    case "friendlyTen": return `Drag counters into the frame to make ${plan.a + plan.fill}, then add the rest.`;
+    case "purse": return "Pay each price into the purse with notes and coins. Drag them or tap them.";
+    case "hoops": return "Drag each card into the Odd or Even hoop. Or tap a card, then tap a hoop.";
   }
 }
 
@@ -76,6 +97,8 @@ const WAITING: Partial<Record<Level2HandsOn["kind"], string>> = {
   roll: "when the number has rolled",
   pairs: "when every counter that can has a partner",
   rows: "when you have counted on to the end",
+  friendlyTen: "when the ten-frame is full",
+  purse: "when every price is paid",
 };
 
 function answerLabel(plan: Level2HandsOn, question: Year2QuestionData) {
@@ -171,18 +194,98 @@ function RegroupTask({ plan, setReady }: { plan: Plan<"regroup">; setReady: (rea
   );
 }
 
+/** Skip counting (W8 L1-L2): Numbot makes one jump; where he lands is the answer, marked at once. */
+function SkipJump({ plan, onLand }: { plan: Plan<"skipJump">; onLand: (value: number) => void }) {
+  const [path, setPath] = useState([plan.start]);
+  return (
+    <>
+      <div className="flex flex-wrap gap-2">
+        <span className="rounded-full bg-[#0f766e] px-3 py-1 text-[16px] font-extrabold text-white">Jump size: {plan.step}</span>
+        <span className="rounded-full border-2 border-[#99f6e4] px-3 py-1 text-[16px] font-extrabold text-[#0f766e]">Count by {plan.step}s</span>
+      </div>
+      <JumpLine lo={plan.lo} hi={plan.hi} tick={plan.tick} path={path} labels={plan.labels} level={2} canLand={() => path.length === 1} onLand={(value) => { setPath([...path, value]); onLand(value); }} />
+    </>
+  );
+}
+
+const ODD_EVEN_HOOPS = [{ id: "odd", label: "Odd", color: "#c2410c" }, { id: "even", label: "Even", color: "#0f766e" }];
+
+/** Odd and even (W4): number cards into the hoops, then (for sums) the rule they show; Check marks both. */
+function OddEvenHoops({ question, onCorrect, onWrong }: { question: OddEvenSortQuestion } & Mark) {
+  const items = question.numbers.map((value, index) => ({ id: `${value}-${index}`, label: question.labels?.[index] ?? String(value), value }));
+  const [placement, setPlacement] = useState<Record<string, string>>({});
+  const [pattern, setPattern] = useState<string | null>(null);
+  const placed = items.every((item) => placement[item.id]);
+  const check = () => {
+    const sorted = items.every((item) => placement[item.id] === (item.value % 2 === 0 ? "even" : "odd"));
+    const patternRight = !question.patternOptions || pattern === question.patternAnswer;
+    // Recorded the way the sorting card always recorded it: "13 → odd, 9 → even".
+    const given = items.map((item) => `${item.value} → ${placement[item.id] ?? "unplaced"}`).join(", ");
+    const response = pattern ? `${given}; pattern: ${pattern}` : given;
+    if (sorted && patternRight) onCorrect?.(response);
+    else onWrong?.(response);
+  };
+  return (
+    <>
+      <SortHoops items={items} hoops={ODD_EVEN_HOOPS} placement={placement} onPlace={(id, hoop) => setPlacement(movePlacement(placement, id, hoop))} renderItem={(item) => <span className="font-[family-name:var(--font-display)] text-[26px] font-black text-[#134e4a]">{item.label}</span>} />
+      {question.patternOptions ? (
+        <div className="flex flex-col gap-2">
+          <span className="text-sm font-extrabold uppercase tracking-[0.12em] text-[#3f5f59]">Which rule do the sums show?</span>
+          {question.patternOptions.map((option) => (
+            <button key={option} type="button" data-pattern-option={option} onClick={() => setPattern(option)} className={`rounded-xl border-2 px-4 py-3 text-left text-[18px] font-bold ${pattern === option ? "border-[#0f9f8f] bg-[#f0fdfa]" : "border-[#cdebe4] bg-white"}`}>{option}</button>
+          ))}
+        </div>
+      ) : null}
+      <DragHintBar actions={<DragCheckButton onClick={check} disabled={!placed || (Boolean(question.patternOptions) && !pattern)} />}>
+        {placed ? (question.patternOptions && !pattern ? "Now choose the rule." : "All sorted. Check them.") : "Every card goes in a hoop."}
+      </DragHintBar>
+    </>
+  );
+}
+
+const OPERATION_LABEL: Record<string, string> = { "+": "Addition", "-": "Subtraction", x: "Multiplication" };
+
+/** Choose the operation first, as the money stories always asked; a wrong pick is a nudge, not a mark. */
+function OperationChoice({ question, right, onRight }: { question: MixedWordProblemQuestion; right: boolean; onRight: () => void }) {
+  const [picked, setPicked] = useState<string | null>(null);
+  return (
+    <div className="flex flex-col gap-2 rounded-xl border-2 border-[#cdebe4] bg-[#f0fdfa] p-3">
+      <span className="text-sm font-extrabold uppercase tracking-[0.12em] text-[#0f766e]">Choose the operation</span>
+      <div className="flex flex-wrap gap-2">
+        {question.operationChoices!.map((operation) => (
+          <button key={operation} type="button" data-operation={operation} disabled={right} onClick={() => { setPicked(operation); if (operation === question.correctOperation) onRight(); }} className={`min-h-[52px] rounded-xl border-2 px-4 text-[18px] font-extrabold ${picked === operation ? (operation === question.correctOperation ? "border-[#0f9f8f] bg-white text-[#0f766e]" : "border-[#fca5a5] bg-white text-[#b91c1c]") : "border-[#cdebe4] bg-white text-[#134e4a]"} disabled:opacity-100`}>
+            {operation === "x" ? "×" : operation} {OPERATION_LABEL[operation] ?? "Division"}
+          </button>
+        ))}
+      </div>
+      {picked && !right ? <span className="text-[16px] font-bold text-[#b91c1c]">Try again. Read the story carefully and decide whether it is combining or taking away.</span> : null}
+    </div>
+  );
+}
+
 /**
  * A Level 2 Number lesson task worked out by hand first: the hands-on board for its pattern, then
  * the task's own answer (its choices or typed box), which stays asleep until the board is done.
  * Marking is the task's own: the same answer is right, and a wrong one is recorded as given.
  */
 export default function Level2HandsOnTask({ plan, question, onCorrect, onWrong }: { plan: Level2HandsOn; question: Year2QuestionData } & Mark) {
+  // A number line keeps its own card (shared with Level 3); only its flag is new.
+  if (plan.kind === "flag" && question.kind === "number_line") return <NumberLineActivity questionData={question} dragFlag onCorrect={onCorrect} onWrong={onWrong} />;
+  return <HandsOnCard plan={plan} question={question} onCorrect={onCorrect} onWrong={onWrong} />;
+}
+
+function HandsOnCard({ plan, question, onCorrect, onWrong }: { plan: Level2HandsOn; question: Year2QuestionData } & Mark) {
   const [ready, setReady] = useState(false);
   const answer = level2Answer(plan, question);
   const hint = hintFor(plan);
   const waiting = WAITING[plan.kind] ?? "";
   const label = answerLabel(plan, question);
 
+  const mark = (given: string, right: boolean) => (right ? onCorrect?.(given) : onWrong?.(given));
+  // A money story asks for the operation first (as it always has); the answer waits for it too.
+  const operation = question.kind === "mixed_word_problem" && question.correctOperation && question.operationChoices?.length ? question : null;
+  const [operationRight, setOperationRight] = useState(!operation);
+  const answerReady = ready && operationRight;
   const board = (() => {
     switch (plan.kind) {
       case "money": return <CountMoney values={plan.values} onReady={setReady} />;
@@ -196,6 +299,16 @@ export default function Level2HandsOnTask({ plan, question, onCorrect, onWrong }
       case "roll": return <RollHill value={plan.value} onReady={setReady} />;
       case "pairs": return <PairCounters value={plan.value} onReady={setReady} />;
       case "rows": return <TouchRows rows={plan.rows} perRow={plan.perRow} label={plan.label} onReady={setReady} />;
+      case "order": return <PodiumOrder numbers={plan.numbers} descending={plan.descending} onCheck={(order) => {
+        const right = order.every((value, index) => index === 0 || (plan.descending ? value < order[index - 1]! : value > order[index - 1]!));
+        mark(order.join(plan.record === "typed" ? "; " : " → "), right);
+      }} />;
+      case "flag": return null;
+      case "skipJump": return <SkipJump plan={plan} onLand={(value) => mark(String(value), value === Number((question as { answer?: number }).answer))} />;
+      case "patternTiles": return <PatternTiles start={plan.start} slots={plan.slots} tiles={plan.tiles} representation={plan.representation} onCheck={(built) => mark(built.join(", "), built.length === plan.expected.length && built.every((value, index) => value === plan.expected[index]))} />;
+      case "friendlyTen": return <FriendlyTen a={plan.a} b={plan.b} fill={plan.fill} onReady={setReady} />;
+      case "purse": return <PricePurse prices={plan.prices} onReady={setReady} />;
+      case "hoops": return question.kind === "odd_even_sort" ? <OddEvenHoops question={question} onCorrect={onCorrect} onWrong={onWrong} /> : null;
       case "factFamily": return (
         <FactFamilyBuild
           family={plan.family}
@@ -206,18 +319,18 @@ export default function Level2HandsOnTask({ plan, question, onCorrect, onWrong }
     }
   })();
 
-  const mark = (given: string, right: boolean) => (right ? onCorrect?.(given) : onWrong?.(given));
   return (
     <DragTaskCard badge={BADGE[plan.kind]} prompt={question.prompt}>
       <div data-hands-on={plan.kind} className="contents">
+        {operation ? <OperationChoice question={operation} right={operationRight} onRight={() => setOperationRight(true)} /> : null}
         {board}
         <DragHintBar><span className="inline-flex items-center gap-2">{hint}<ReadAloudBtn text={hint} size="sm" /></span></DragHintBar>
         {answer.type === "choice" ? (
-          <ChoiceRow options={answer.options.map((option) => `${answer.prefix ?? ""}${option}`)} ready={ready} waitingNote={`The choices wake up ${waiting}.`} onChoose={(shown) => { const option = shown.slice((answer.prefix ?? "").length); mark(option, option === answer.answer); }} />
+          <ChoiceRow options={answer.options.map((option) => `${answer.prefix ?? ""}${option}`)} ready={answerReady} waitingNote={`The choices wake up ${waiting}.`} onChoose={(shown) => { const option = shown.slice((answer.prefix ?? "").length); mark(option, option === answer.answer); }} />
         ) : answer.type === "number" ? (
-          <TypedAnswerRow label={label} ready={ready} waitingNote={`The answer box opens ${waiting}.`} onSubmit={(typed) => mark(String(typed), typed === answer.answer)} />
+          <TypedAnswerRow label={label} ready={answerReady} waitingNote={`The answer box opens ${waiting}.`} onSubmit={(typed) => mark(String(typed), typed === answer.answer)} />
         ) : answer.type === "word" ? (
-          <WordAnswerRow label={label} placeholder={"placeholder" in question ? question.placeholder : undefined} ready={ready} waitingNote={`The answer box opens ${waiting}.`} onSubmit={(typed) => mark(typed, typed.toLowerCase() === answer.answer.toLowerCase())} />
+          <WordAnswerRow label={label} placeholder={"placeholder" in question ? question.placeholder : undefined} ready={answerReady} waitingNote={`The answer box opens ${waiting}.`} onSubmit={(typed) => mark(typed, typed.toLowerCase() === answer.answer.toLowerCase())} />
         ) : null}
       </div>
     </DragTaskCard>

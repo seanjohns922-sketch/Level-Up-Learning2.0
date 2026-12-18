@@ -35,7 +35,21 @@ export type Level2HandsOn =
   /** W9 L1-L2, W10 L1-L2 "How many?": touch each group or row to count on (10, 20, 30). */
   | { kind: "rows"; rows: number; perRow: number; label: "Group" | "Row" }
   /** W7 L2: drag the family numbers into the sentence frames. */
-  | { kind: "factFamily"; family: [number, number, number]; frames: Array<"+" | "-"> };
+  | { kind: "factFamily"; family: [number, number, number]; frames: Array<"+" | "-"> }
+  /** W1 L1, W1 L3: put the numbers in order on the podium. */
+  | { kind: "order"; numbers: number[]; descending: boolean; record: "arrows" | "typed" }
+  /** W1 L3, W3 L1, W3 L3: drag the flag onto the number line. */
+  | { kind: "flag" }
+  /** W8 L1-L2: Numbot makes the next jump of the skip count; where he lands is the answer. */
+  | { kind: "skipJump"; lo: number; hi: number; tick: number; start: number; step: number; labels: number[] }
+  /** W8 L3: drag tiles from the palette to build the next terms. */
+  | { kind: "patternTiles"; start: number; slots: number; tiles: number[]; expected: number[]; representation: "numbers" | "shapes" | "objects" }
+  /** W5 L3: move counters to fill the ten-frame and make a friendly ten, then add the rest. */
+  | { kind: "friendlyTen"; a: number; b: number; fill: number }
+  /** W11 L2: pay each price into the purse with real notes and coins. */
+  | { kind: "purse"; prices: Array<{ item: string; price: number }> }
+  /** W4: drag the number cards into the Odd and Even hoops. */
+  | { kind: "hoops" };
 
 /** How the task is answered once the hands-on part is done. */
 export type Level2Answer =
@@ -165,6 +179,36 @@ export function level2HandsOn(lessonId: string, question: Year2QuestionData): Le
     if (q.kind === "arrays" && q.mode === "arrays" && q.prompt === "How many dots are in the array?") return { kind: "rows", rows: q.rows, perRow: q.columns, label: "Row" };
   }
 
+  if ((lesson === "1.1" || lesson === "1.3") && q.kind === "number_order" && !q.fractions?.length && new Set(q.numbers).size === q.numbers.length && q.numbers.length <= 5) {
+    return { kind: "order", numbers: q.numbers, descending: !q.ascending, record: "arrows" };
+  }
+  if (lesson === "1.3" && q.kind === "typed_response") {
+    const typedOrder = /^Type the numbers from smallest to largest: ([\d; ]+)\.$/.exec(q.prompt);
+    const numbers = typedOrder?.[1]!.split(";").map((value) => Number(value.trim()));
+    if (numbers && numbers.length <= 5 && new Set(numbers).size === numbers.length) return { kind: "order", numbers, descending: false, record: "typed" };
+  }
+
+  if ((lesson === "1.3" || lesson === "3.1" || lesson === "3.3") && q.kind === "number_line" && (q.mode === "placement" || q.mode === "estimate")) return { kind: "flag" };
+
+  if ((lesson === "8.1" || lesson === "8.2") && q.kind === "skip_count" && ["forward", "backward", "missing"].includes(q.mode)) return skipJumpPlan(q.sequence, q.step);
+
+  if (lesson === "8.3" && q.kind === "skip_count" && q.mode === "create" && q.expectedSequence?.length && q.representation) {
+    return { kind: "patternTiles", start: q.sequence[0]!, slots: q.expectedSequence.length, tiles: q.options, expected: q.expectedSequence, representation: q.representation };
+  }
+
+  if (lesson === "5.3" && STRATEGY_KINDS.has(q.kind)) {
+    const pair = sum(q.prompt, "+");
+    const fill = pair ? 10 - (pair[0] % 10) : 0;
+    if (pair && fill < 10 && fill <= pair[1]) return { kind: "friendlyTen", a: pair[0], b: pair[1], fill };
+  }
+
+  if (lesson === "11.2" && q.kind === "mixed_word_problem" && !q.countUp) {
+    const prices = pricesOf(q.prompt);
+    if (prices && prices.reduce((total, entry) => total + entry.price, 0) === q.answer) return { kind: "purse", prices };
+  }
+
+  if (["4.1", "4.2", "4.3"].includes(lesson) && q.kind === "odd_even_sort" && (q.mode === "identify" || q.mode === "odd_even_sums")) return { kind: "hoops" };
+
   if (lesson === "7.2" && q.kind === "fact_family" && q.mode === "write_sentences" && (q.familyType ?? "add_sub") === "add_sub") {
     const [a, b, total] = q.family as [number, number, number];
     if (a + b !== total) return null;
@@ -176,9 +220,37 @@ export function level2HandsOn(lessonId: string, question: Year2QuestionData): Le
 
 const hasPicture = (value: number) => COINS.some((coin) => coin.value === value);
 
+/**
+ * A skip count on a number line: Numbot stands on the term before the gap (the last term when the
+ * next one is asked) and makes one jump of the count. -1 marks the gap in a missing-term pattern.
+ */
+export function skipJumpPlan(sequence: number[], step: number): Extract<Level2HandsOn, { kind: "skipJump" }> | null {
+  const gap = sequence.indexOf(-1);
+  const known = sequence.filter((value) => value >= 0);
+  if (known.length < 2 || step <= 0) return null;
+  const rising = known[1]! > known[0]!;
+  const jump = rising ? step : -step;
+  // Standing on the term before the gap; a gap at the very start is reached jumping back from the next term.
+  const start = gap < 0 ? known[known.length - 1]! : gap > 0 ? sequence[gap - 1]! : sequence[1]!;
+  const landing = gap === 0 ? start - jump : start + jump;
+  const all = [...known, landing];
+  const lo = Math.max(0, Math.min(...all) - step);
+  const hi = Math.max(...all) + step;
+  return { kind: "skipJump", lo, hi, tick: hi - lo <= 40 ? 1 : step, start, step, labels: known };
+}
+
+/** "A drink costs $8. An apple costs $4." and "A muffin costs $3. You buy 5.": each price to pay. */
+export function pricesOf(prompt: string): Array<{ item: string; price: number }> | null {
+  const two = /^An? (.+?) costs \$(\d+)\. An? (.+?) costs \$(\d+)\. How much do they cost altogether\?$/.exec(prompt);
+  if (two) return [{ item: two[1]!, price: Number(two[2]) }, { item: two[3]!, price: Number(two[4]) }];
+  const many = /^An? (.+?) costs \$(\d+)\. You buy (\d+)\. How much do they cost altogether\?$/.exec(prompt);
+  if (many) return Array.from({ length: Number(many[3]) }, () => ({ item: many[1]!, price: Number(many[2]) }));
+  return null;
+}
+
 /** How a hands-on task is answered: the task's own choices or answer, never a new one. */
 export function level2Answer(plan: Level2HandsOn, question: Year2QuestionData): Level2Answer {
-  if (plan.kind === "build" || plan.kind === "trade" || plan.kind === "factFamily") return { type: "board" };
+  if (["build", "trade", "factFamily", "order", "flag", "skipJump", "patternTiles", "hoops"].includes(plan.kind)) return { type: "board" };
   const q = question as Year2QuestionData & { answer?: unknown; options?: unknown[]; expected?: number };
   const answer = q.kind === "number_line" ? String(q.expected) : String(q.answer);
   // The approved designs type the jump sum and the nearest ten; money, odd/even and join keep their choices.
@@ -277,6 +349,28 @@ export function level2Explanation(plan: Level2HandsOn, question: Year2QuestionDa
       const totals = Array.from({ length: plan.rows }, (_, row) => (row + 1) * plan.perRow);
       return `Count on ${plan.perRow} for each ${plan.label.toLowerCase()}: ${totals.join(", ")}. That is ${plan.rows * plan.perRow}.`;
     }
+    case "order": {
+      const sorted = [...plan.numbers].sort((a, b) => (plan.descending ? b - a : a - b));
+      return `Compare the hundreds first, then the tens, then the ones: ${sorted.join(", ")}.`;
+    }
+    case "flag":
+      return null;
+    case "skipJump": {
+      const answer = (question as { answer?: number }).answer;
+      return `Count by ${plan.step}s from ${plan.start}: one jump of ${plan.step} lands on ${answer}.`;
+    }
+    case "patternTiles": {
+      const down = plan.expected[0]! < plan.start;
+      return `Start at ${plan.start} and ${down ? "take away" : "add"} ${Math.abs(plan.expected[0]! - plan.start)} each time: ${[plan.start, ...plan.expected].join(", ")}.`;
+    }
+    case "friendlyTen":
+      return `Make a friendly ten: ${plan.a} + ${plan.fill} = ${plan.a + plan.fill}. Then add the rest: ${plan.a + plan.fill} + ${plan.b - plan.fill} = ${plan.a + plan.b}.`;
+    case "purse": {
+      const totals = runningTotals(plan.prices.map((entry) => entry.price));
+      return `Pay each price and count on: ${totals.map((total) => `$${total}`).join(", ")}. That is $${totals[totals.length - 1]}.`;
+    }
+    case "hoops":
+      return "Even numbers end in 0, 2, 4, 6 or 8: every counter has a partner. Odd numbers end in 1, 3, 5, 7 or 9: one is left over.";
     case "factFamily":
       return question.kind === "fact_family" ? `The family ${plan.family.join(", ")} makes: ${question.answers.join(", ")}.` : null;
   }

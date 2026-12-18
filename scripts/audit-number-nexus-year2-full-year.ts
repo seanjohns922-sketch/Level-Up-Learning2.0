@@ -200,6 +200,13 @@ const approvedHandsOn: Record<Level2HandsOn["kind"], string[]> = {
   pairs: ["4.1", "4.2", "4.3"],
   rows: ["9.1", "9.2", "10.1", "10.2"],
   factFamily: ["7.2"],
+  order: ["1.1", "1.3"],
+  flag: ["1.3", "3.1", "3.3"],
+  skipJump: ["8.1", "8.2"],
+  patternTiles: ["8.3"],
+  friendlyTen: ["5.3"],
+  purse: ["11.2"],
+  hoops: ["4.1", "4.2", "4.3"],
 };
 const handsOnReached = new Map<string, Set<string>>();
 let handsOnChecks = 0;
@@ -232,6 +239,18 @@ for (const week of year2Number) {
         }
         if (plan.kind === "regroup") assert.equal(blocksOf(plan.number).tens + 10, answer, `${label} regroups to a different number of tens.`);
         if (plan.kind === "roll") assert.equal(rollPlan(plan.value).to, answer, `${label} rolls to a different ten.`);
+        if (plan.kind === "order") assert.deepEqual([...plan.numbers].sort(), [...(question.kind === "number_order" ? question.numbers : plan.numbers)].sort(), `${label} orders different numbers.`);
+        if (plan.kind === "flag" && question.kind === "number_line") assert(question.expected >= question.min && question.expected <= question.max, `${label} cannot be flagged on its line.`);
+        if (plan.kind === "skipJump") {
+          assert.equal(Math.abs(answer - plan.start), plan.step, `${label} is not one jump from Numbot.`);
+          assert(answer >= plan.lo && answer <= plan.hi && (answer - plan.lo) % plan.tick === 0, `${label} has no mark to land on.`);
+        }
+        if (plan.kind === "patternTiles") assert(plan.expected.every((value) => plan.tiles.includes(value)), `${label} lacks a tile it needs.`);
+        if (plan.kind === "friendlyTen") {
+          assert.equal(plan.a + plan.b, answer, `${label} adds to a different total.`);
+          assert.equal((plan.a + plan.fill) % 10, 0, `${label} does not make a ten.`);
+        }
+        if (plan.kind === "purse") assert.equal(plan.prices.reduce((total, entry) => total + entry.price, 0), answer, `${label} pays a different total.`);
         if (plan.kind === "rows") assert.equal(plan.rows * plan.perRow, answer, `${label} counts on to a different total.`);
         if (plan.kind === "pairs") assert.equal(plan.value % 2 ? "odd" : "even", String(record.answer), `${label} pairs up to the other answer.`);
         if (plan.kind === "factFamily") {
