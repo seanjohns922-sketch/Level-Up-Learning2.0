@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { useLessonLevel } from "@/lib/level1-look";
+import { useEarlyHandsOn } from "@/lib/level1-look";
 import StatisticaVoteGraph from "@/components/statistica/StatisticaVoteGraph";
 import { votesForCounts } from "@/lib/statistica-level1-hands-on";
 import { Check, Minus } from "lucide-react";
@@ -16,11 +16,11 @@ type Props = { task: Task; onCorrect: (response?: string) => void; onWrong: (ans
 
 export default function StatisticaGraphCard(props: Props) {
   const { task } = props;
-  const voteBuild = useLessonLevel() === 1 && task.mode === "build" && task.display !== "columns" && !task.sourceObservations?.length && !task.sourceFrequencies?.length;
+  const voteBuild = useEarlyHandsOn() && task.mode === "build" && task.display !== "columns" && !task.sourceObservations?.length && !task.sourceFrequencies?.length;
   return voteBuild ? <VoteBuild {...props} /> : <GraphCard {...props} />;
 }
 
-// Level 1 build: one vote card for each vote in the data. Each card dragged into a column becomes one
+// Levels 1 and 2 build: one vote card for each vote in the data. Each card dragged into a column becomes one
 // picture (or object), so the child builds the display one-to-one. Any column takes any vote; Check
 // compares every column with the data, exactly as the +/- version did.
 function VoteBuild({ task, onCorrect, onWrong }: Props) {

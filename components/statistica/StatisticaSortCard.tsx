@@ -7,14 +7,14 @@ import DataIcon from "@/components/statistica/DataIcon";
 import OptionReadAloudButton from "@/components/OptionReadAloudButton";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
 import SortHoops, { movePlacement } from "@/components/drag/SortHoops";
-import { useLessonLevel } from "@/lib/level1-look";
+import { useEarlyHandsOn } from "@/lib/level1-look";
 
 type Task = Extract<PracticeTask, { kind: "statisticaSort" }>;
 
 type Props = { task: Task; onCorrect: (response?: string) => void; onWrong: (answer?: string) => void };
 
 export default function StatisticaSortCard(props: Props) {
-  return useLessonLevel() === 1 ? <HoopSort {...props} /> : <BinSort {...props} />;
+  return useEarlyHandsOn() ? <HoopSort {...props} /> : <BinSort {...props} />;
 }
 
 /**
@@ -27,7 +27,7 @@ function markSort(task: Task, placement: Record<string, string>, { onCorrect, on
   else onWrong(task.categories.map((cat) => `${cat.label}: ${task.items.filter((it) => placement[it.id] === cat.id).map((it) => it.label).join(", ")}`).join(". "));
 }
 
-// Level 1: drag each card into its labelled hoop (or tap the card, then the hoop), then Check.
+// Levels 1 and 2: drag each card into its labelled hoop (or tap the card, then the hoop), then Check.
 function HoopSort({ task, ...callbacks }: Props) {
   const [placement, setPlacement] = useState<Record<string, string>>({});
   const [settled, setSettled] = useState(false);

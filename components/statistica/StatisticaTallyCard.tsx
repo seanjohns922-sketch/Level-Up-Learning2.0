@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Check, Minus, Plus, Undo2 } from "lucide-react";
-import { useLessonLevel } from "@/lib/level1-look";
+import { useEarlyHandsOn } from "@/lib/level1-look";
 import { MAX_TALLY_MARKS } from "@/lib/statistica-level1-hands-on";
 import { TaskHeading } from "@/components/starpath/StarpathShapeTaskCard";
 import OptionReadAloudButton from "@/components/OptionReadAloudButton";
@@ -36,8 +36,7 @@ function TallyMarks({ n, size }: { n: number; size?: number }) {
 
 export default function StatisticaTallyCard({ task, onCorrect, onWrong }: { task: Task; onCorrect: (response?: string) => void; onWrong: (answer?: string) => void }) {
   const isRecord = task.mode === "record";
-  const lessonLevel = useLessonLevel();
-  const tapToDraw = isRecord && lessonLevel === 1;
+  const tapToDraw = useEarlyHandsOn() && isRecord;
   const [built, setBuilt] = useState(0);
   const [chosen, setChosen] = useState<string | null>(null);
   const [settled, setSettled] = useState(false);
@@ -63,7 +62,7 @@ export default function StatisticaTallyCard({ task, onCorrect, onWrong }: { task
 
       {tapToDraw ? (
         <>
-          {/* Level 1: the tally box is the pencil. Each tap draws one mark; the fifth crosses the four. */}
+          {/* Levels 1 and 2: the tally box is the pencil. Each tap draws one mark; the fifth crosses the four. */}
           <button type="button" data-tally-box={built} onClick={() => !settled && setBuilt((v) => Math.min(MAX_TALLY_MARKS, v + 1))} disabled={settled} aria-label={`Draw a tally mark for ${task.label}`}
             className="mx-auto flex min-h-[150px] w-full max-w-xl flex-col items-center justify-center gap-2 rounded-2xl border-[3px] border-dashed border-[#f2bc45] bg-[#17281f] p-4 transition active:scale-[0.99] disabled:border-solid">
             {built ? <TallyMarks n={built} size={58} /> : null}

@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { useLessonLevel } from "@/lib/level1-look";
+import { useEarlyHandsOn } from "@/lib/level1-look";
 import StatisticaVoteGraph from "@/components/statistica/StatisticaVoteGraph";
 import { interleaveVotes } from "@/lib/statistica-level1-hands-on";
 import { Check } from "lucide-react";
@@ -15,7 +15,7 @@ type Task = Extract<PracticeTask, { kind: "statisticaCollect" }>;
 type Props = { task: Task; onCorrect: (response?: string) => void; onWrong: (answer?: string) => void };
 
 export default function StatisticaCollectCard(props: Props) {
-  return useLessonLevel() === 1 ? <VoteCollect {...props} /> : <TapCollect {...props} />;
+  return useEarlyHandsOn() ? <VoteCollect {...props} /> : <TapCollect {...props} />;
 }
 
 /** One answer per collect: the question about the counts, then Check. Marking is the same in both versions. */
@@ -50,7 +50,7 @@ function useCollectAnswer({ task, onCorrect, onWrong }: Props, collected: () => 
   return { answer, settled };
 }
 
-// Level 1: each vote is dragged (or tapped) into its own column of a picture graph, then the child
+// Levels 1 and 2: each vote is dragged (or tapped) into its own column of a picture graph, then the child
 // answers the question about the graph they made.
 function VoteCollect(props: Props) {
   const { task } = props;
