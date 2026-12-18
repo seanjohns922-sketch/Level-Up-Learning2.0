@@ -3,6 +3,11 @@
 import { useState } from "react";
 import OptionReadAloudButton from "@/components/OptionReadAloudButton";
 import { TaskHeading } from "@/components/starpath/StarpathShapeTaskCard";
+import RampTestFind from "@/components/starpath/RampTestFind";
+import DragPiece from "@/components/drag/DragPiece";
+import SortHoops from "@/components/drag/SortHoops";
+import { useLessonLevel } from "@/lib/level1-look";
+import { rampTestTask, STARPATH_HANDS_ON_LEVEL } from "@/lib/starpath-level3-hands-on";
 import type { StarpathObjectSceneItem, StarpathObjectTask } from "@/data/activities/year1/practice-task";
 
 const OBJ_STYLE = (
@@ -98,6 +103,9 @@ export function StarpathObjectCard({
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [classified, setClassified] = useState<Record<string, string>>({});
   const [placedSlots, setPlacedSlots] = useState<Record<string, string>>({});
+  // Level 3 lessons and weekly quizzes work these out by hand: drag to classify, drag the parts on, test on the ramp.
+  const handsOn = useLessonLevel() === STARPATH_HANDS_ON_LEVEL && !editableAssessmentMode;
+  const rampTest = handsOn && rampTestTask(task);
 
   // No cross-question reset effect needed: TaskRenderer keys this card by the
   // per-question taskNonce, so it remounts (and state resets) every question.
@@ -186,6 +194,31 @@ export function StarpathObjectCard({
         (object) => classified[object.id] === classifyTask.assignments[object.id]
       );
       onAssessmentAnswer(correct, JSON.stringify(classified));
+    }
+
+    if (handsOn) {
+      // Same marking as the tap version: a wrong group counts as a wrong answer and the card goes back.
+      return (
+        <div>
+          <TaskHeading prompt={task.prompt} speech={task.speakText} />
+          <SortHoops items={classifyTask.scene} placement={classified} trayLabel="Objects"
+            hoops={classifyTask.groups.map((group) => ({ id: group.id, label: group.label, color: "#0e7490" }))}
+            onPlace={(objectId, groupId) => {
+              if (!groupId || classified[objectId]) return;
+              if (classifyTask.assignments[objectId] !== groupId) return miss(groupId);
+              const next = { ...classified, [objectId]: groupId };
+              setClassified(next);
+              if (Object.keys(next).length === classifyTask.scene.length) onCorrect(JSON.stringify(next));
+            }}
+            statusOf={(obj) => (classified[obj.id] ? "correct" : null)}
+            renderItem={(obj) => <>
+              <ObjectArt svg={obj.svg} className="block h-14 w-14 [&>svg]:h-full [&>svg]:w-full" />
+              <span className="text-[11px] font-black leading-tight text-slate-700">{obj.spaceName ?? obj.label}</span>
+            </>} />
+          <p className="mt-3 text-center text-sm font-bold text-slate-600">Drag each object into its group, or tap it and then a group.</p>
+          {OBJ_STYLE}
+        </div>
+      );
     }
 
     return (
@@ -292,9 +325,9 @@ export function StarpathObjectCard({
       : { height: "84%", aspectRatio: `${vbW} / ${vbH}` };
     const modelSvg = `<svg viewBox="${buildTask.viewBox}" xmlns="http://www.w3.org/2000/svg">${buildTask.defs}${buildTask.slots.map((s) => (placedSlots[s.id] ? s.solid : s.ghost)).join("")}</svg>`;
 
-    function place(slotId: string) {
-      if (!selectedId) return;
-      const piece = buildTask.palette.find((candidate) => candidate.id === selectedId);
+    function place(slotId: string, pieceId = selectedId) {
+      if (!pieceId) return;
+      const piece = buildTask.palette.find((candidate) => candidate.id === pieceId);
       const slot = buildTask.slots.find((candidate) => candidate.id === slotId);
       if (!piece || !slot || placedSlots[slotId] || piece.shape !== slot.shape) {
         miss(slotId);
@@ -335,6 +368,7 @@ export function StarpathObjectCard({
                     key={slot.id}
                     type="button"
                     disabled={!selectedId}
+                    data-drop-target={handsOn ? `slot-${slot.id}` : undefined}
                     aria-label={`${slot.label} — needs a ${slot.shape}`}
                     onClick={() => place(slot.id)}
                     style={{ left: `${l}%`, top: `${t}%`, width: `${w}%`, height: `${h}%` }}
@@ -349,7 +383,17 @@ export function StarpathObjectCard({
           </div>
           <p className="mt-2 text-center text-xs font-semibold text-slate-500">{placedCount}/{buildTask.slots.length} parts placed</p>
           <div className="mt-3 flex flex-wrap justify-center gap-2.5">
-            {available.map((piece) => (
+            {available.map((piece) => handsOn ? (
+              <DragPiece
+                key={piece.id}
+                label={`${piece.label}. Drag it onto the part it matches, or tap it and then the part`}
+                accepts={(target) => target.startsWith("slot-")}
+                onPlace={(target) => (target === null ? setSelectedId((current) => (current === piece.id ? null : piece.id)) : place(target.slice("slot-".length), piece.id))}
+                className={["flex h-16 w-16 items-center justify-center rounded-2xl border-2 bg-white shadow-sm transition", selectedId === piece.id ? "border-violet-600 bg-violet-50 ring-4 ring-violet-200" : "border-violet-200 hover:-translate-y-0.5 hover:border-cyan-400"].join(" ")}
+              >
+                <span aria-hidden className="[&>svg]:h-10 [&>svg]:w-10" dangerouslySetInnerHTML={{ __html: piece.svg }} />
+              </DragPiece>
+            ) : (
               <button
                 key={piece.id}
                 type="button"
@@ -362,7 +406,7 @@ export function StarpathObjectCard({
               />
             ))}
           </div>
-          <p className="mt-2 text-center text-xs font-semibold text-slate-500">{selectedId ? "Now tap the glowing part it belongs to." : "Pick a shape or object."}</p>
+          <p className="mt-2 text-center text-xs font-semibold text-slate-500">{selectedId ? "Now tap the glowing part it belongs to." : handsOn ? "Drag a shape onto the part it matches." : "Pick a shape or object."}</p>
         </div>
         {BUILD_STYLE}
         {OBJ_STYLE}
@@ -372,6 +416,16 @@ export function StarpathObjectCard({
 
   if (task.mode !== "find") return null;
   const findTask = task;
+
+  if (rampTest) {
+    return (
+      <div>
+        <TaskHeading prompt={findTask.prompt} speech={findTask.speakText} />
+        <RampTestFind scene={findTask.scene} wrongId={wrongId} onChoose={(id) => (id === findTask.correctObjectId ? onCorrect(id) : miss(id))} />
+        {OBJ_STYLE}
+      </div>
+    );
+  }
 
   return (
     <div>
