@@ -27,6 +27,12 @@ import { getY4MeasurelandsLessonQuizContribution } from "@/data/activities/year4
 import { getY5MeasurelandsLessonQuizContribution } from "@/data/activities/year5Measurelands/registry";
 import { getY6MeasurelandsLessonQuizContribution } from "@/data/activities/year6Measurelands/registry";
 import { resolveY1MeasurelandsLessonTask } from "@/data/activities/year1Measurelands/registry";
+import { resolveY2MeasurelandsLessonTask } from "@/data/activities/year2Measurelands/registry";
+import { timeLabel } from "@/data/activities/year2Measurelands/week5ClockCore";
+import {
+  clockHandAngles, clockMinuteStops, clockReading, DIRECTION_ANGLES, hourFromHandAngle, partsPassed, snapMinute, TURN_QUARTERS, turnEndAngle,
+  turnProgress, turnReachesFinish,
+} from "@/lib/measurelands-level2-hands-on";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
 import { addUnitsKind, containerWater, orderEnds } from "@/lib/measurelands-level1-hands-on";
 
@@ -76,12 +82,12 @@ for (let level = 3; level <= 6; level += 1) {
   }
 }
 
-// ── Level 1 hands-on: every lesson task and quiz question the hands-on scenes take is one they can show truthfully.
+// ── Level 1 and 2 hands-on: every lesson task and quiz question the hands-on scenes take is one they can show truthfully.
 const handsOnSeen = new Map<string, number>();
-const seeHandsOn = (key: string) => handsOnSeen.set(key, (handsOnSeen.get(key) ?? 0) + 1);
 const LIGHT_FIRST = /^(Lightest|Shortest|Smallest|Least)$/;
-function checkLevelOneHandsOn(task: PracticeTask, where: string) {
-  const units = addUnitsKind(task);
+function checkHandsOn(task: PracticeTask, where: string, level: 1 | 2) {
+  const seeHandsOn = (key: string) => handsOnSeen.set(`L${level} ${key}`, (handsOnSeen.get(`L${level} ${key}`) ?? 0) + 1);
+  const units = addUnitsKind(task, level);
   if (units) seeHandsOn(`${where.split(" ")[0]} ${units}`);
   if (units === "cube" && task.kind === "massMeasure") {
     // The scale locks level at the object's cube count, so the right number must be one of the choices.
@@ -95,7 +101,35 @@ function checkLevelOneHandsOn(task: PracticeTask, where: string) {
     assert.ok(task.options?.includes(task.correctAnswer!), `${where}: the cup count is not a choice.`);
   }
   if (units === "block" && task.kind === "measurePath") {
-    assert.ok(task.targetLength! >= 1 && task.targetLength! <= 20, `${where}: ${task.targetLength} blocks do not fit along the object.`);
+    const blocks = task.targetLength ?? task.pathLength!;
+    assert.ok(blocks >= 1 && blocks <= 20, `${where}: ${blocks} blocks do not fit along the object.`);
+    if (task.scene === "count") {
+      assert.equal(task.correctAnswer, blocks, `${where}: the blocks reach the end at ${blocks} but the answer is ${task.correctAnswer}.`);
+      assert.ok(task.options?.includes(blocks), `${where}: the block count is not a choice.`);
+    }
+  }
+  if (units === "cup" && task.kind === "capacityMeasure") assert.ok(task.container!.cups <= 40, `${where}: ${task.container!.cups} cups do not fit in four rows of ten.`);
+  // Level 2 clock: the hands can be dragged to the time asked for, and the steps name it.
+  if (level === 2 && task.kind === "analogClock" && task.scene === "build") {
+    assert.ok(clockMinuteStops(task.granularity).includes(task.targetMinute), `${where}: the minute hand cannot stop at ${task.targetMinute}.`);
+    assert.equal(clockReading(task.targetHour, task.targetMinute).toLowerCase(), timeLabel(task.targetHour, task.targetMinute).toLowerCase(), `${where}: the clock would read the time differently from the question.`);
+    const hands = clockHandAngles(task.targetHour, task.targetMinute);
+    assert.equal(hourFromHandAngle(hands.hour, task.targetMinute), task.targetHour, `${where}: the hour hand at the asked time reads as another hour.`);
+    assert.equal(snapMinute(hands.minute, task.granularity), task.targetMinute, `${where}: the minute hand at the asked time snaps elsewhere.`);
+    seeHandsOn("clock");
+  }
+  // Level 2 dial: the asked turn ends at its finish, and the lesson names it as the right choice.
+  if (level === 2 && task.kind === "fractionTurn" && task.scene === "turn") {
+    const start = DIRECTION_ANGLES[task.startDirection ?? "up"];
+    const sweep = TURN_QUARTERS[task.turnFraction ?? "quarter"] * 90 * (task.clockwise === false ? -1 : 1);
+    assert.ok(turnReachesFinish(start, sweep, turnEndAngle(task.startDirection ?? "up", task.turnFraction ?? "quarter", task.clockwise !== false)), `${where}: the turn never reaches its finish.`);
+    assert.ok(turnProgress(sweep, task.clockwise !== false, true).endsWith(`a ${task.correctOption}`), `${where}: the dial names the turn differently from "${task.correctOption}".`);
+    seeHandsOn("turn");
+  }
+  if (level === 2 && task.kind === "fractionTurn" && task.scene === "fraction") {
+    assert.equal(partsPassed(360, task.parts ?? 4), task.parts ?? 4, `${where}: one turn does not pass every part.`);
+    assert.ok(task.options.includes(task.correctOption), `${where}: the answer is not a choice.`);
+    seeHandsOn("parts");
   }
   // Podium ordering: the steps are named from the question, and the expected order runs that way.
   if (task.kind === "massMeasure" && task.scene === "order") {
@@ -128,20 +162,23 @@ function checkLevelOneHandsOn(task: PracticeTask, where: string) {
     seeHandsOn("sticker");
   }
 }
-for (let week = 1; week <= 8; week += 1) {
-  for (let lesson = 1; lesson <= 3; lesson += 1) {
-    for (let round = 0; round < 60; round += 1) {
-      const task = resolveY1MeasurelandsLessonTask(`y1-measurement-w${week}-l${lesson}`, "medium");
-      assert.ok(task, `Level 1 W${week}L${lesson} built no task.`);
-      checkLevelOneHandsOn(task, `lesson W${week}L${lesson}`);
+for (const [level, resolve] of [[1, resolveY1MeasurelandsLessonTask], [2, resolveY2MeasurelandsLessonTask]] as const) {
+  for (let week = 1; week <= 8; week += 1) {
+    for (let lesson = 1; lesson <= 3; lesson += 1) {
+      for (let round = 0; round < 60; round += 1) {
+        const task = resolve(`y${level}-measurement-w${week}-l${lesson}`, "medium");
+        assert.ok(task, `Level ${level} W${week}L${lesson} built no task.`);
+        checkHandsOn(task, `lesson W${week}L${lesson}`, level);
+      }
     }
   }
+  modules[level]!.forEach((module, index) => {
+    (buildFromModule(module) as PracticeTask[]).forEach((task, q) => checkHandsOn(task, `quiz W${index + 1}Q${q + 1}`, level));
+  });
 }
-modules[1]!.forEach((module, index) => {
-  (buildFromModule(module) as PracticeTask[]).forEach((task, q) => checkLevelOneHandsOn(task, `quiz W${index + 1}Q${q + 1}`));
-});
-for (const key of ["lesson cube", "lesson cup", "lesson block", "quiz cube", "quiz cup", "podium", "train", "sticker"]) {
-  assert.ok(handsOnSeen.get(key), `Level 1 hands-on: no task reached "${key}", so the scene was never checked.`);
+for (const key of ["L1 lesson cube", "L1 lesson cup", "L1 lesson block", "L1 quiz cube", "L1 quiz cup", "L1 podium", "L1 train", "L1 sticker",
+  "L2 lesson cube", "L2 lesson cup", "L2 lesson block", "L2 quiz cube", "L2 quiz cup", "L2 quiz block", "L2 podium", "L2 clock", "L2 turn", "L2 parts"]) {
+  assert.ok(handsOnSeen.get(key), `Hands-on: no task reached "${key}", so the scene was never checked.`);
 }
 
-console.log(`Measurelands weekly quiz audit passed: ${routes}/49 routes build 15 valid questions in a 5-5-5 split. Level 1 hands-on scenes checked: ${[...handsOnSeen].map(([key, n]) => `${key} ${n}`).join(", ")}.`);
+console.log(`Measurelands weekly quiz audit passed: ${routes}/49 routes build 15 valid questions in a 5-5-5 split. Level 1 and 2 hands-on scenes checked: ${[...handsOnSeen].map(([key, n]) => `${key} ${n}`).join(", ")}.`);

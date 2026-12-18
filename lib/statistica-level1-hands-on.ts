@@ -1,4 +1,4 @@
-// Statistica Level 1 hands-on rules: the votes that go onto a picture graph. Kept free of React so the
+// Statistica Level 1 and 2 hands-on rules: the votes that go onto a picture graph. Kept free of React so the
 // integrity scripts can check them against the lessons and quizzes.
 
 export type Vote = { id: string; label: string; category: string };
@@ -22,3 +22,12 @@ export function votesForCounts(columns: Array<VoteColumn & { count: number }>): 
 
 /** The most tally marks the tap-to-draw box takes, the same cap as the old + button. */
 export const MAX_TALLY_MARKS = 25;
+
+/** A picture graph column takes about 6 pictures before they shrink, and never more than 12. */
+export const MAX_VOTES_IN_COLUMN = 12;
+
+/** True when the vote cards are exactly the survey's items, each once. */
+export function dealsEachVoteOnce(votes: Array<{ id: string }>, items: Array<{ id: string }>): boolean {
+  const ids = new Set(votes.map((vote) => vote.id));
+  return votes.length === items.length && ids.size === votes.length && items.every((item) => ids.has(item.id));
+}
