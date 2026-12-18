@@ -24,9 +24,10 @@ const panel = "flex min-w-0 flex-col gap-2 rounded-xl border-2 px-3 py-2.5";
 /**
  * Join the blocks (split strategy): both numbers are built in tens and ones. The child drags each
  * number's tens, then its ones, into the Total (or taps them across); the tens and ones sums
- * fill in as the blocks arrive.
+ * fill in as the blocks arrive. With wholeColumns, all of a number's tens (or all its ones) move
+ * together in one drag or tap, for bigger numbers such as Level 3's doubles (94 + 94).
  */
-export function JoinBlocks({ a, b, onReady }: { a: number; b: number; onReady: (ready: boolean) => void }) {
+export function JoinBlocks({ a, b, onReady, wholeColumns = false }: { a: number; b: number; onReady: (ready: boolean) => void; wholeColumns?: boolean }) {
   const [moved, setMoved] = useState<Record<"a" | "b", TwoBlocks>>({ a: { tens: 0, ones: 0 }, b: { tens: 0, ones: 0 } });
   const start = { a: split(a), b: split(b) };
   const left = (part: "a" | "b") => ({ tens: start[part].tens - moved[part].tens, ones: start[part].ones - moved[part].ones });
@@ -36,18 +37,30 @@ export function JoinBlocks({ a, b, onReady }: { a: number; b: number; onReady: (
   const ready = tensDone && onesDone;
   useEffect(() => onReady(ready), [ready, onReady]);
 
-  const move = (part: "a" | "b", place: TwoPlace) => setMoved((current) => ({ ...current, [part]: { ...current[part], [place]: current[part][place] + 1 } }));
+  const move = (part: "a" | "b", place: TwoPlace) => setMoved((current) => ({ ...current, [part]: { ...current[part], [place]: wholeColumns ? start[part][place] : current[part][place] + 1 } }));
 
   const source = (part: "a" | "b", value: number) => {
     const blocks = left(part);
     return (
       <div className={`${panel} border-[#cdebe4] bg-[#f8fdfc]`}>
         <div className="font-[family-name:var(--font-display)] text-[22px] font-black text-[#0f766e]">{value}</div>
-        <Pieces blocks={blocks} render={(place, index) => (
-          <DragPiece key={`${place}-${index}`} label={`One ${place === "tens" ? "ten" : "one"} from ${value}. Drag it to the total, or tap to move it`} accepts={(id) => id === `total-${place}`} onPlace={() => move(part, place)} className="rounded">
-            <MabArt place={place} />
-          </DragPiece>
-        )} />
+        {wholeColumns ? (
+          <div className="flex min-h-[100px] flex-wrap items-end gap-3">
+            {(["tens", "ones"] as const).map((place) => blocks[place] ? (
+              <DragPiece key={place} label={`All ${blocksLabel({ tens: 0, ones: 0, [place]: blocks[place] })} from ${value}. Drag them to the total, or tap to move them`} accepts={(id) => id === `total-${place}`} onPlace={() => move(part, place)} className="rounded-lg p-1 ring-2 ring-[#99f6e4]">
+                <span className={place === "tens" ? "flex flex-wrap gap-1.5" : "grid grid-cols-[repeat(5,26px)] gap-1.5"}>
+                  {Array.from({ length: blocks[place] }, (_, index) => <MabArt key={index} place={place} />)}
+                </span>
+              </DragPiece>
+            ) : null)}
+          </div>
+        ) : (
+          <Pieces blocks={blocks} render={(place, index) => (
+            <DragPiece key={`${place}-${index}`} label={`One ${place === "tens" ? "ten" : "one"} from ${value}. Drag it to the total, or tap to move it`} accepts={(id) => id === `total-${place}`} onPlace={() => move(part, place)} className="rounded">
+              <MabArt place={place} />
+            </DragPiece>
+          )} />
+        )}
         <div className="text-[16px] font-extrabold text-[#134e4a]">{blocks.tens || blocks.ones ? `Left: ${blocksLabel(blocks)}` : "All moved!"}</div>
       </div>
     );

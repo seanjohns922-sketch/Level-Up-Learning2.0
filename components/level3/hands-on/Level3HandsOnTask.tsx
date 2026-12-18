@@ -58,7 +58,7 @@ function Task({ plan, ...mark }: { plan: Level3HandsOn } & Mark) {
     case "partition": return <PartitionTrade plan={plan} {...mark} />;
     case "factFamily": return <FactFamilyBuild family={plan.family} frames={plan.frames} onCheck={(sentences) => (factFamilyMatches(sentences, plan.answers) ? mark.onCorrect?.(sentences.join("; ")) : mark.onWrong?.(sentences.join("; ")))} />;
     case "roll": return <ReadyThenAnswer board={(onReady) => <RollHill value={plan.value} unit={plan.unit} onReady={onReady} />} response={plan.response} label="Rounded:" maxLength={6} waitingNote="The answer wakes up when the number has rolled." {...mark} />;
-    case "join": return <ReadyThenAnswer board={(onReady) => <JoinBlocks a={plan.a} b={plan.b} onReady={onReady} />} response={plan.response} label={`${plan.a} + ${plan.b} =`} waitingNote="The answer wakes up when every block is in the total." {...mark} />;
+    case "join": return <ReadyThenAnswer board={(onReady) => <JoinBlocks a={plan.a} b={plan.b} wholeColumns onReady={onReady} />} response={plan.response} label={`${plan.a} + ${plan.b} =`} waitingNote="The answer wakes up when every block is in the total." {...mark} />;
     case "money": return <CountCents plan={plan} {...mark} />;
     case "change": return <CountUpCents plan={plan} {...mark} />;
     case "priceLine": return <PriceLine plan={plan} {...mark} />;
