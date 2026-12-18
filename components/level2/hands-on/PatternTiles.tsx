@@ -8,7 +8,7 @@ import { DragCheckButton, DragHintBar, DragSecondaryButton } from "@/components/
 type Representation = "numbers" | "shapes" | "objects";
 
 function Term({ value, representation }: { value: number; representation: Representation }) {
-  if (representation === "numbers") return <span className="font-[family-name:var(--font-display)] text-[30px] font-black">{value}</span>;
+  if (representation === "numbers" || value === 0) return <span className="font-[family-name:var(--font-display)] text-[30px] font-black">{value}</span>;
   const Icon = representation === "objects" ? Box : Diamond;
   return (
     <span className="flex max-w-[120px] flex-wrap justify-center gap-1" aria-label={`${value} ${representation}`}>

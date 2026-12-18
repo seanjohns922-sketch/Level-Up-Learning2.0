@@ -240,7 +240,7 @@ function OddEvenHoops({ question, onCorrect, onWrong }: { question: OddEvenSortQ
         </div>
       ) : null}
       <DragHintBar actions={<DragCheckButton onClick={check} disabled={!placed || (Boolean(question.patternOptions) && !pattern)} />}>
-        {placed ? (question.patternOptions && !pattern ? "Now choose the rule." : "All sorted. Check them.") : "Every card goes in a hoop."}
+        {placed ? (question.patternOptions && !pattern ? "Now choose the rule." : "All sorted. Check them.") : "Look at the last digit: even numbers end in 0, 2, 4, 6 or 8; odd numbers end in 1, 3, 5, 7 or 9."}
       </DragHintBar>
     </>
   );
