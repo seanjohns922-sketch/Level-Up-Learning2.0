@@ -147,6 +147,7 @@
     "qa:level4-lesson-integrity": "node --no-warnings --experimental-strip-types --experimental-loader ./scripts/typescript-alias-loader.mjs scripts/audit-level4-lesson-integrity.ts",
     "qa:measurelands-level3-bank": "node --no-warnings --experimental-strip-types --experimental-loader ./scripts/typescript-alias-loader.mjs scripts/audit-measurelands-level3-independent-banks.ts",
     "qa:measurelands-level2-lessons": "node --no-warnings --experimental-strip-types --experimental-loader ./scripts/typescript-alias-loader.mjs scripts/audit-measurelands-level2-lessons.ts",
+    "qa:level3-realms-hands-on": "node --no-warnings --experimental-strip-types --experimental-loader ./scripts/typescript-alias-loader.mjs scripts/audit-level3-realms-hands-on.ts",
     "qa:measurelands-level3-lessons": "node --no-warnings --experimental-strip-types --experimental-loader ./scripts/typescript-alias-loader.mjs scripts/audit-measurelands-level3-lessons.ts",
     "qa:measurelands-level2-bank": "node --no-warnings --experimental-strip-types --experimental-loader ./scripts/typescript-alias-loader.mjs scripts/audit-measurelands-level2-independent-banks.ts",
     "qa:measurelands-level1-bank": "node --no-warnings --experimental-strip-types --experimental-loader ./scripts/typescript-alias-loader.mjs scripts/audit-measurelands-level1-independent-banks.ts",
