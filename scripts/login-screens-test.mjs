@@ -12,6 +12,8 @@ for (const [value, expected] of [
 }
 
 const login = readFileSync("app/login/page.tsx", "utf8");
+assert.match(login, /if \(nativeIPad && showWhosHere && !passwordRecoveryMode\)/, "only the native iPad app can render the chooser");
+assert.match(login, /if \(isNativeIPad\(\)\) setShowWhosHere\(true\);\s+else window\.location\.assign\(WEBSITE_URL\);/, "web Back leaves the student flow for the website");
 const adult = readFileSync("components/login/AdultLogin.tsx", "utf8");
 
 assert.match(login, /parseLoginAudience\(params\.as\) \?\? parseLoginAudience\(params\.recovery\)/, "links and reset emails choose the screen");
