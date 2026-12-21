@@ -21,8 +21,8 @@ Apple ($99/yr) and Google ($25) developer accounts **in the company's name**.
 | Category | **Education**, not Kids. No parental gate is required. |
 | Grown-ups in the app | The small "Parent or educator" button on the kids' screen goes straight to the grown-up sign-in. New families tap "Start a free trial". No maths question. |
 | Kids at home | Always username and password, the same as at school. |
-| Web prices | 1 Child $12.50 a month or $129 a year; Family (2–5) $15 a month or $149 a year; 7-day trial. |
-| App prices | 1 Child $14.99 a month or $149.99 a year; Family $17.99 a month or $174.99 a year. Higher to cover Apple's 15%. |
+| Web prices | First child $12.50 monthly or $129 annually. Add $2.50 monthly or $25 annually per additional child in the same household, up to five total. Seven-day trial. |
+| App prices | Draft single-child prices $14.99 monthly or $149.99 annually. Prices for two through five licences await approval. |
 | Yearly in the app | Yes, monthly and yearly. |
 | Sign-in options | Apple, Google and email. Apple requires Sign in with Apple whenever Google is offered. |
 | School hours | Mon–Fri 8am–4pm in the school's time zone. Home use outside those hours needs a paid parent account. Enforced on the server, in the app as on the web. |
@@ -37,7 +37,7 @@ paid in the app can use the website.
 
 Apple in-app purchase:
 
-- StoreKit 2 subscriptions in one subscription group: 1 Child and Family, each monthly and yearly.
+- StoreKit 2 subscriptions in one subscription group: one through five child licences, each monthly and yearly. Each verified product maps to an exact licence count.
   Moving between them is an upgrade or downgrade inside the group.
 - On purchase, pass the parent account's id as `appAccountToken`, so Apple's
   notifications can be matched to the right family.

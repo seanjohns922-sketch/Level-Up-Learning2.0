@@ -6,15 +6,15 @@ This document records decisions for PA6. It does not authorise implementation in
 
 ## Pricing
 
-Australian household pricing:
+Australian web pricing from 21 December 2026. One household buys an exact number of child licences, up to five. The first child costs $12.50 monthly or $129 annually. Each extra child adds $2.50 monthly or $25 annually.
 
-| Plan | Included children | Monthly | Annual | Annual saving |
-| --- | ---: | ---: | ---: | ---: |
-| Individual | 1 | $12.50 | $125.00 | $25.00 |
-| Family | 2 | $15.00 | $150.00 | $30.00 |
-| Family Plus | 3 or more | $17.50 | $175.00 | $35.00 |
-
-Annual pricing provides 12 months of access for the cost of 10 monthly payments.
+| Children | Monthly | Annual | Annual saving |
+| ---: | ---: | ---: | ---: |
+| 1 | $12.50 | $129 | $21 |
+| 2 | $15 | $154 | $26 |
+| 3 | $17.50 | $179 | $31 |
+| 4 | $20 | $204 | $36 |
+| 5 | $22.50 | $229 | $41 |
 
 Before launch, the Platform Owner must confirm whether displayed Australian prices are GST-inclusive. Prices must be configured in the payment provider as integer cents and referenced by immutable provider price IDs. Application clients must never supply or calculate an authoritative charge amount.
 
@@ -22,22 +22,22 @@ Before launch, the Platform Owner must confirm whether displayed Australian pric
 
 - One subscription belongs to one parent household account, not to a child, email address or school.
 - A household subscription grants Home entitlements to specifically linked canonical students up to the plan allowance.
-- Family Plus supports all children in the same household, subject to a documented reasonable-use policy.
+- The trial and paid periods both grant the selected number of licences. Check assignments atomically on the server. A two-child purchase grants two places even if the household has more linked children.
 - School access remains independent from parent billing.
 - Multiple parent relationships must not create duplicate child identities or duplicate paid entitlements.
 
 ## Billing Intervals
 
-PA6 will require six provider prices:
+Proposed Stripe setup for new purchases uses one recurring graduated price per interval. Quantity equals the total number of children.
 
-- `individual_monthly`: 1250 cents
-- `individual_annual`: 12500 cents
-- `family_monthly`: 1500 cents
-- `family_annual`: 15000 cents
-- `family_plus_monthly`: 1750 cents
-- `family_plus_annual`: 17500 cents
+| Interval | First unit (cents) | Each subsequent unit (cents) |
+| --- | ---: | ---: |
+| Monthly | 1250 | 250 |
+| Annual | 12900 | 2500 |
 
-Provider price IDs, not these display keys, become the billing authority after provider configuration.
+Use per-unit rates with zero flat fees. Validate an integer quantity of 1 through 5 server-side before checkout or changes. Confirm price IDs, interval and quantity against the provider before granting access. Reject unsupported combinations. Keep legacy subscriptions separate and preserve their terms until explicitly migrated.
+
+Map verified Apple product IDs to the same licence counts. Confirm Apple prices separately before enabling purchases. Check for an existing subscription across providers before starting a new one.
 
 ## Lifecycle Rules
 

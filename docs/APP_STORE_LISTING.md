@@ -105,7 +105,7 @@ subtitle already count for search.
 > RELIQ is used in Australian primary schools. School students sign in with their class code. Teachers see live class progress, placement and results from the teacher dashboard.
 >
 > SUBSCRIPTIONS
-> Home access is a subscription with a 7-day free trial: 1 Child, or Family for 2 to 5 children in one household, billed monthly or yearly. Payment is charged to your Apple Account when the trial ends. Subscriptions renew automatically unless cancelled at least 24 hours before the end of the current period, and can be managed or cancelled in your Apple Account settings. Families and schools who already have RELIQ can simply sign in.
+> Home access is a subscription with a 7-day free trial: choose how many children to cover in one household (1 to 5), billed monthly or yearly. Payment is charged to your Apple Account when the trial ends. Subscriptions renew automatically unless cancelled at least 24 hours before the end of the current period, and can be managed or cancelled in your Apple Account settings. Families and schools who already have RELIQ can simply sign in.
 >
 > Terms of Use: https://reliq.au/terms
 > Privacy Policy: https://reliq.au/privacy
@@ -118,8 +118,8 @@ About 2,980 / 4,000. Check every feature claim against the live app before submi
 |---|---|---|---|
 | Home 1 Child monthly | au.reliq.home.child.monthly | 14.99 | RELIQ Home: 1 Child |
 | Home 1 Child yearly | au.reliq.home.child.yearly | 149.99 | RELIQ Home: 1 Child (yearly) |
-| Home Family monthly | au.reliq.home.family.monthly | 17.99 | RELIQ Home: Family |
-| Home Family yearly | au.reliq.home.family.yearly | 174.99 | RELIQ Home: Family (yearly) |
+
+Before submission, confirm monthly and yearly prices and distinct product IDs for each of 2, 3, 4 and 5 children. Each purchase covers exactly the selected number of children. Keep all counts in the same subscription group.
 
 Introductory offer: 7-day free trial on each, new subscribers only. Product IDs are suggestions and can't
 be changed once created.
