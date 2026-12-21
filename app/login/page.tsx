@@ -1,6 +1,6 @@
 "use client";
 
-import { use, useEffect, useRef, useState } from "react";
+import { use, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Image from "next/image";
 import {
   AdultField,
@@ -131,6 +131,17 @@ function linkSkipsWhosHere(params: Awaited<LoginSearchParams>) {
   return ["as", "recovery", "code", "error"].some((key) => params[key] !== undefined) || params.demo === "1";
 }
 
+// The Capacitor target is iPad-only. Safari on the same device uses web sign-in.
+// The bridge stays fixed for the document lifetime. Hydrate from the student loading scene.
+function subscribeToPlatform() {
+  return () => {};
+}
+
+function isNativeIPad() {
+  const bridge = (globalThis as { Capacitor?: { getPlatform?: () => string } }).Capacitor;
+  return bridge?.getPlatform?.() === "ios";
+}
+
 export default function LoginPage({ searchParams }: { searchParams: LoginSearchParams }) {
   const router = useRouter();
   // Website and email links choose the screen (?as=student|educator|parent), and
@@ -193,6 +204,7 @@ export default function LoginPage({ searchParams }: { searchParams: LoginSearchP
   const demoAccessEnabled = isDemoAccessFeatureEnabled();
 
   // The new sign-in (lib/new-sign-in.ts; on unless the flag is "false").
+  const nativeIPad = useSyncExternalStore(subscribeToPlatform, isNativeIPad, () => false);
   const [showWhosHere, setShowWhosHere] = useState(() => NEW_SIGN_IN_ENABLED && !linkSkipsWhosHere(params));
   // A class code link goes straight to the Explorer sign-in, past Welcome back.
   const [kidsScreen, setKidsScreen] = useState<"welcome" | "explorer">(params.code === undefined ? "welcome" : "explorer");
@@ -1113,7 +1125,7 @@ export default function LoginPage({ searchParams }: { searchParams: LoginSearchP
     </button>
   ) : undefined;
 
-  if (showWhosHere && !passwordRecoveryMode) {
+  if (nativeIPad && showWhosHere && !passwordRecoveryMode) {
     return <WhosHere onStudent={openStudentSignIn} onGrownUp={() => openGrownUpSignIn()} onStartTrial={startFreeTrial} logoHotspot={demoLogoHotspot} overlay={demoModal} />;
   }
 
@@ -1354,12 +1366,15 @@ export default function LoginPage({ searchParams }: { searchParams: LoginSearchP
       showPin,
       onToggleShowPin: () => setShowPin((shown) => !shown),
     };
-    const backToWhosHere = () => setShowWhosHere(true);
+    const leaveStudentSignIn = () => {
+      if (isNativeIPad()) setShowWhosHere(true);
+      else window.location.assign(WEBSITE_URL);
+    };
 
     // Which children this device remembers is only known in the browser: wait for it
     // on the valley rather than flash the Explorer sign-in before Welcome back.
     if (kidsScreen === "welcome" && rememberedExplorers === null) {
-      return <KidsSceneLoading onBack={backToWhosHere} />;
+      return <KidsSceneLoading onBack={leaveStudentSignIn} />;
     }
 
     if (kidsScreen === "welcome" && rememberedExplorers?.length) {
@@ -1374,7 +1389,7 @@ export default function LoginPage({ searchParams }: { searchParams: LoginSearchP
           busy={studentBusy}
           error={selectedExplorerKey ? studentError : null}
           onSubmit={() => void handleStudentLogin()}
-          onBack={backToWhosHere}
+          onBack={leaveStudentSignIn}
           onGrownUp={() => openGrownUpSignIn()}
           logoHotspot={demoLogoHotspot}
           overlay={demoModal}
@@ -1394,7 +1409,7 @@ export default function LoginPage({ searchParams }: { searchParams: LoginSearchP
         busy={studentBusy}
         error={studentError}
         onSubmit={() => void handleStudentLogin()}
-        onBack={rememberedExplorers?.length ? () => setKidsScreen("welcome") : backToWhosHere}
+        onBack={rememberedExplorers?.length ? () => setKidsScreen("welcome") : leaveStudentSignIn}
         logoHotspot={demoLogoHotspot}
         overlay={demoModal}
       />
