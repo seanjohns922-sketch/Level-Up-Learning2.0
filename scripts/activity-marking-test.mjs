@@ -371,4 +371,25 @@ for (const type of ['percent_structured_method', 'discount_step_method', 'multi_
   }
 }
 
+// Pouring cups: past ten cups a "10 cups" piece pours ten at once while ten or more are still needed;
+// single cups finish the count, and the counted number is marked as before.
+{
+  const m = { correct: 0, wrong: [] };
+  const ui = activityHarness('components/measurelands/MeasurelandsMeasureStage.tsx', { kind: 'cup', target: 32, objectLabel: 'Fish Tank', unitName: 'cup', unitArt: null, bulk: 10, renderScene: () => null, options: [32, 33, 28], correctAnswer: 32, onCorrect: () => m.correct++, onWrong: (answer) => m.wrong.push(answer) }, 'AddUnitsStage');
+  const piece = (label) => ui.nodes('default').find((node) => node.props.label === label);
+  const count = () => ui.render().props['data-add-units-count'];
+  for (let pour = 0; pour < 3; pour++) piece('Drag 10 cups').props.onPlace(null);
+  assert.equal(count(), 30, 'three pours of ten');
+  assert.equal(piece('Drag 10 cups'), undefined, 'no ten-cup piece once fewer than ten are needed');
+  piece('Drag a cup').props.onPlace('add-unit'); piece('Drag a cup').props.onPlace(null);
+  assert.equal(count(), 32, 'single cups finish the count');
+  // A lesson waits a moment after a right pick before moving on; run that wait straight away.
+  const timers = []; globalThis.window = { setTimeout: (callback) => timers.push(callback) };
+  ui.click('33'); ui.click('32');
+  assert.deepEqual([m.correct, m.wrong], [0, ['33']]);
+  timers.forEach((callback) => callback()); delete globalThis.window;
+  assert.equal(m.correct, 1);
+  checks += 4;
+}
+
 console.log(`PASS: ${checks} production input/marking handler cases. Includes equivalent fractions, mixed numbers, ordering, zero, place value, partitions, arithmetic choices and ruler measurement. Shallow interaction tests do not certify browser lifecycle or layout.`);

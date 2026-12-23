@@ -303,7 +303,7 @@ function CountScene({ task, onCorrect, onWrong }: { task: CapacityTask; onCorrec
   if (pourCups && c) {
     return (
       <Shell badge={task.badgeLabel ?? "Fill with Cups"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
-        <AddUnitsStage kind="cup" target={c.cups} objectLabel={c.label} unitName="cup" unitArt={<CupUnit size={56} />}
+        <AddUnitsStage kind="cup" target={c.cups} objectLabel={c.label} unitName="cup" unitArt={<CupUnit size={56} />} bulk={c.cups > 10 ? 10 : undefined}
           renderScene={(count) => <PourScene container={c} count={count} />}
           options={task.options} correctAnswer={task.correctAnswer} onCorrect={onCorrect} onWrong={onWrong} />
       </Shell>

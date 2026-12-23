@@ -273,12 +273,14 @@ export const ADD_UNIT_TARGET = "add-unit";
  * child cannot overshoot, then the number choices appear (or, with none, the task is done).
  * Each card draws its own scene with its own unit art; this owns the count, the box and the marking.
  */
-export function AddUnitsStage({ kind, target, objectLabel, unitName, unitArt, renderScene, options, correctAnswer, onCorrect, onWrong }: {
+export function AddUnitsStage({ kind, target, objectLabel, unitName, unitArt, bulk, renderScene, options, correctAnswer, onCorrect, onWrong }: {
   kind: AddUnitsKind;
   target: number;
   objectLabel: string;
   unitName: string;
   unitArt: ReactNode;
+  /** A second piece that adds this many units at once, offered while at least that many are still needed. */
+  bulk?: number;
   renderScene: (count: number, done: boolean) => ReactNode;
   options?: number[];
   correctAnswer?: number;
@@ -292,12 +294,14 @@ export function AddUnitsStage({ kind, target, objectLabel, unitName, unitArt, re
   const hint = addUnitsHint(kind, count, target, objectLabel);
   const answers = options ?? [];
 
-  const add = (spot: string | null) => {
+  const add = (units: number) => (spot: string | null) => {
     if (done || (spot !== null && spot !== ADD_UNIT_TARGET)) return;
-    setCount(count + 1);
+    const next = Math.min(target, count + units);
+    setCount(next);
     // With no number to choose, laying the last unit is the answer.
-    if (count + 1 === target && !answers.length) window.setTimeout(onCorrect, 900);
+    if (next === target && !answers.length) window.setTimeout(onCorrect, 900);
   };
+  const bulkOffered = Boolean(bulk && target - count >= bulk);
   const pick = (value: number) => {
     if (picked?.look === "right") return;
     const right = value === correctAnswer;
@@ -323,11 +327,16 @@ export function AddUnitsStage({ kind, target, objectLabel, unitName, unitArt, re
       </button>)}
     </div> : null) : <div className="flex items-center justify-center gap-4 rounded-[22px] border-[3px] border-[#ead6a8] bg-white px-4 py-3">
       <span className="text-base font-black uppercase tracking-[0.12em] text-[#5f4725]">{unitName} box</span>
-      <DragPiece label={`Drag a ${unitName}`} accepts={(spot) => spot === ADD_UNIT_TARGET} onPlace={add}
+      <DragPiece label={`Drag a ${unitName}`} accepts={(spot) => spot === ADD_UNIT_TARGET} onPlace={add(1)}
         className="flex h-[84px] w-[84px] items-center justify-center rounded-2xl border-[3px] border-dashed border-[#d6b86c] bg-[#fffaf0] shadow-[0_8px_18px_rgba(180,120,20,0.15)]">
         {unitArt}
       </DragPiece>
-      <span className="max-w-[220px] text-sm font-bold leading-tight text-[#5f4725]">Drag one on, or tap the {unitName}.</span>
+      {bulkOffered ? <DragPiece label={`Drag ${bulk} ${unitName}s`} accepts={(spot) => spot === ADD_UNIT_TARGET} onPlace={add(bulk!)}
+        className="relative flex h-[84px] w-[84px] items-center justify-center rounded-2xl border-[3px] border-dashed border-[#7c3aed] bg-[#f5f3ff] shadow-[0_8px_18px_rgba(124,58,237,0.15)]">
+        <span data-add-units-bulk={bulk}>{unitArt}</span>
+        <span className="absolute -right-2 -top-2 grid h-8 min-w-8 place-items-center rounded-full bg-[#7c3aed] px-1.5 text-sm font-black text-white shadow">{bulk}</span>
+      </DragPiece> : null}
+      <span className="max-w-[220px] text-sm font-bold leading-tight text-[#5f4725]">{bulkOffered ? `Drag one on, or ${bulk} at once. Tapping works too.` : `Drag one on, or tap the ${unitName}.`}</span>
     </div>}
   </div>;
 }
