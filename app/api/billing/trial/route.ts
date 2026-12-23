@@ -3,7 +3,7 @@ import { BillingError, billingErrorResponseBody } from "@/lib/billing/billing-er
 import { getStripe } from "@/lib/billing/stripe-client";
 import { isHomeBillingEnabled, parentBillingRoute, readJson } from "@/lib/billing/route-support";
 import { activateTrial, beginTrial, readSetup } from "@/lib/billing/trial";
-import { sendSetupLink, trialOrigin } from "@/lib/billing/trial-email";
+import { requestTrialMail, trialOrigin } from "@/lib/billing/trial-email";
 
 export async function POST(request: Request) {
   try {
@@ -12,9 +12,9 @@ export async function POST(request: Request) {
     const body = await readJson(request);
     const stripe = getStripe();
     if (body.action === "begin") return NextResponse.json(await beginTrial(stripe, trialOrigin(), body));
-    if (body.action === "resend" && typeof body.id === "string") {
-      await sendSetupLink(body.id);
-      return NextResponse.json({ ok: true });
+    if ((body.action === "resend" || body.action === "send") && typeof body.id === "string") {
+      const { email } = await readSetup(stripe, body.id);
+      return NextResponse.json({ method: await requestTrialMail(body.id, email, body.action === "resend") });
     }
     if (body.action === "activate") return parentBillingRoute(request, async context =>
       activateTrial(context, await readSetup(stripe, body.id)));

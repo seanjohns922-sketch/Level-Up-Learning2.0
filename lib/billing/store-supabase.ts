@@ -10,7 +10,7 @@ export function isBillingStoreConfigured() {
   return Boolean(process.env.SUPABASE_SERVICE_ROLE_KEY?.trim());
 }
 
-function serviceClient() {
+export function serviceClient() {
   if (typeof window !== "undefined") throw new Error("The billing store is server only");
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
   if (!key) throw new Error("SUPABASE_SERVICE_ROLE_KEY is not set");

@@ -1,3 +1,4 @@
+import { verificationEmail } from "@/lib/billing/trial-template";
 import { beginTrial, readSetup, activateTrial, TRIAL_FLOW } from "@/lib/billing/trial";
 // Stripe webhook handling with a stand-in Stripe and database: no key, no network.
 // Signatures are made with a throwaway test secret, the way Stripe signs them.
@@ -530,6 +531,21 @@ await check("checkout precedes identity, only a matching verified parent starts 
   assert.equal(created[0].trial_period_days, 7);
   assert.deepEqual(created[0].items, [{ price: SANDBOX_PRICES.family.month, quantity: 2 }]);
   assert.equal(store.applied[0].quantity, 2);
+});
+
+await check("branded verification uses a plain code, a clean setup URL and trusted markup only", () => {
+  const origin = "https://reliq-preview.vercel.app";
+  const id = "cs_test_example";
+  const email = verificationEmail(origin, id, "01234567");
+  assert.match(email.subject, /RELIQ Home/);
+  for (const content of [email.text, email.html]) {
+    assert.ok(content.includes("01234567"));
+    assert.ok(content.includes(origin + "/trial?session_id=" + id));
+    assert.ok(!content.includes("token="));
+  }
+  assert.throws(() => verificationEmail(origin, id, "<script>"));
+  assert.throws(() => verificationEmail("https://example.test", id, "123456"));
+  assert.throws(() => verificationEmail(origin, id + '"', "123456"));
 });
 
 console.log(`${passed} home billing checks passed.`);
