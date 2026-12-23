@@ -49,6 +49,8 @@ import { normalizeWorkingLevelLabel } from "@/lib/studentLevelLabel";
 import { supabase } from "@/lib/supabase";
 import ReliqAdultLogo from "@/components/brand/ReliqAdultLogo";
 import ParentChildOverview from "@/components/parent/ParentChildOverview";
+import ParentBilling, { FamilyUpgradeConfirm } from "@/components/parent/ParentBilling";
+import { ADULT_CARD, ADULT_ERROR, ADULT_PRIMARY_BUTTON } from "@/components/parent/adult-styles";
 import StartingLevelGuide from "@/components/parent/StartingLevelGuide";
 import SkipWeekDialog, { type SkipWeekRequest } from "@/components/parent/SkipWeekDialog";
 import { ASSESSMENT_THRESHOLDS, weeklyQuizPassed } from "@/lib/assessment-rules";
@@ -383,6 +385,8 @@ export function ParentHome({ selectedStudentId, preview }: { selectedStudentId?:
         ) : null}
       </div>
 
+      {!preview && !selectedStudentId ? <ParentBilling childList={children} onChanged={load} /> : null}
+
       {children.length === 0 ? (
         <section className="rounded-lg border border-slate-200 bg-white p-7 shadow-sm">
           <KeyRound className="h-8 w-8 text-blue-700" />
@@ -642,6 +646,7 @@ export function AddHomeChild() {
   const [pin, setPin] = useState("");
   const [working, setWorking] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [upgradeNeeded, setUpgradeNeeded] = useState(false);
 
   async function createChild() {
     setWorking(true);
@@ -654,6 +659,12 @@ export function AddHomeChild() {
       p_working_level: schoolYear,
       p_pin: pin,
     });
+    if (rpcError?.hint === "home_plan_upgrade_required") {
+      // An extra child needs another licence: show the price first, then try again.
+      setUpgradeNeeded(true);
+      setWorking(false);
+      return;
+    }
     if (rpcError || !data?.studentId) {
       setError(rpcError?.message ?? "Your child's login could not be created. Please try again.");
       setWorking(false);
@@ -674,6 +685,10 @@ export function AddHomeChild() {
       </div>
       <p className="mt-4 text-sm text-slate-600">The school year doesn&apos;t have to match the level your child is working at. You choose the levels in the next step.</p>
       {error ? <p className={`mt-4 ${ADULT_ERROR}`}>{error}</p> : null}
+      {upgradeNeeded ? <>
+        <p className="mt-4 font-bold">Add a licence for {firstName.trim() || "another child"}.</p>
+        <FamilyUpgradeConfirm onCancel={() => setUpgradeNeeded(false)} onDone={async () => { setUpgradeNeeded(false); await createChild(); }} />
+      </> : null}
       <button type="button" onClick={createChild} disabled={working || !firstName.trim() || !lastName.trim() || pin.length !== 4} className={`mt-5 ${ADULT_PRIMARY_BUTTON}`}>{working ? "Creating…" : "Create login"}</button>
     </section>
   </div>;
@@ -807,10 +822,6 @@ export function HomeStartingLevels({ studentId }: { studentId: string }) {
     </div>
   </div>;
 }
-
-const ADULT_CARD = "rounded-2xl border border-slate-200 bg-white p-5 sm:p-6";
-const ADULT_PRIMARY_BUTTON = "min-h-12 rounded-md bg-[var(--reliq-lime)] px-5 font-black text-[#121314] hover:bg-[var(--reliq-lime-hover)] disabled:bg-slate-200 disabled:text-slate-500";
-const ADULT_ERROR = "rounded-xl border border-red-200 bg-red-50 p-3 text-sm font-bold text-red-800";
 
 function AdultPageHeading({ eyebrow, title, children }: { eyebrow: string; title: string; children: ReactNode }) {
   return <div>

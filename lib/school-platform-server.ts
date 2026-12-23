@@ -21,6 +21,7 @@ export type SchoolAccessContext = {
 };
 
 export type AuthUser = {
+  email_confirmed_at?: string;
   id: string;
   email?: string;
 };
