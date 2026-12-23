@@ -5,6 +5,7 @@ import { CreditCard } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import {
   HOME_PLAN_NAMES,
+  EXTRA_CENTS,
   HOME_TRIAL_DAYS,
   formatAud,
   planPriceLabel,
@@ -125,7 +126,7 @@ export default function ParentBilling({ childList, onChanged }: { childList: rea
           <h2 id="billing-title" className="font-display text-lg font-black uppercase tracking-wide">RELIQ at Home</h2>
           {current ? (
             <p className="mt-1 font-bold text-[#121314]">
-              {HOME_PLAN_NAMES[billing.plan!]} plan{billing.interval ? ` · ${planPriceLabel(billing.plan!, billing.interval)}` : ""}
+              {HOME_PLAN_NAMES[billing.plan!]} · {billing.childLimit} {billing.childLimit === 1 ? "licence" : "licences"}{billing.interval ? ` · ${planPriceLabel(billing.plan!, billing.interval, billing.childLimit)}` : ""}
             </p>
           ) : null}
           <p className={`mt-1 text-sm ${billing.status === "past_due" ? "font-bold text-red-800" : "text-slate-600"}`}>{billingStatusLine(billing)}</p>
@@ -140,14 +141,15 @@ export default function ParentBilling({ childList, onChanged }: { childList: rea
 
       {error ? <p role="alert" className={`mt-4 ${ADULT_ERROR}`}>{error}</p> : null}
 
-      {current && billing.provider === "stripe" ? (
+      {current && manageable && !billing.cancelAtPeriodEnd && billing.status !== "past_due" && !panel ? (
         <div className="mt-4 flex flex-wrap gap-2">
-          {billing.plan === "child" ? (
-            <button type="button" disabled={busy} onClick={() => setPanel("upgrade")} className={ADULT_PRIMARY_BUTTON}>Upgrade to Family</button>
-          ) : billing.scheduledPlan === "child" ? (
-            <button type="button" disabled={busy} onClick={() => void run(async () => { await billingRequest("/api/billing/plan", { action: "cancel-downgrade" }); await changed(); })} className={ADULT_SECONDARY_BUTTON}>Stay on Family</button>
+          {billing.scheduledPlan ? (
+            <button type="button" disabled={busy} onClick={() => void run(async () => { await billingRequest("/api/billing/plan", { action: "cancel-downgrade" }); await changed(); })} className={ADULT_SECONDARY_BUTTON}>Keep current licences</button>
           ) : (
-            <button type="button" disabled={busy} onClick={() => setPanel("downgrade")} className={ADULT_SECONDARY_BUTTON}>Move to 1 Child at renewal</button>
+            <>
+              {billing.childLimit < 5 && <button type="button" disabled={busy} onClick={() => setPanel("upgrade")} className={ADULT_PRIMARY_BUTTON}>Add a licence</button>}
+              {billing.childLimit > 1 && <button type="button" disabled={busy} onClick={() => setPanel("downgrade")} className={ADULT_SECONDARY_BUTTON}>Reduce licences at renewal</button>}
+            </>
           )}
         </div>
       ) : null}
@@ -155,15 +157,17 @@ export default function ParentBilling({ childList, onChanged }: { childList: rea
       {panel === "upgrade" ? <FamilyUpgradeConfirm onDone={changed} onCancel={() => setPanel(null)} /> : null}
       {panel === "downgrade" ? <ChildDowngrade childList={childList} billing={billing} onDone={changed} onCancel={() => setPanel(null)} /> : null}
 
-      {!billing.hasAccess ? <PlanChooser billing={billing} busy={busy} onStart={(plan, interval) => void run(() => openStripePage("/api/billing/checkout", { plan, interval }))} /> : null}
+      {!billing.hasAccess && billing.status !== "past_due" ? <PlanChooser billing={billing} busy={busy} onStart={(plan, interval, quantity) => void run(() => openStripePage("/api/billing/checkout", { plan, interval, quantity }))} /> : null}
     </section>
   );
 }
 
-function PlanChooser({ billing, busy, onStart }: { billing: ParentHomeBilling; busy: boolean; onStart: (plan: HomePlan, interval: BillingInterval) => void }) {
+function PlanChooser({ billing, busy, onStart }: { billing: ParentHomeBilling; busy: boolean; onStart: (plan: HomePlan, interval: BillingInterval, quantity: number) => void }) {
   const [interval, setPayInterval] = useState<BillingInterval>("month");
   const childAllowed = billing.linkedChildren <= 1;
   const [plan, setPlan] = useState<HomePlan>(childAllowed ? "child" : "family");
+  const [familySize, setFamilySize] = useState(Math.min(5, Math.max(2, billing.linkedChildren)));
+  const quantity = plan === "child" ? 1 : familySize;
   const trial = !billing.trialUsed;
 
   return (
@@ -184,28 +188,35 @@ function PlanChooser({ billing, busy, onStart }: { billing: ParentHomeBilling; b
             <button key={option} type="button" role="radio" aria-checked={selected} disabled={disabled} onClick={() => setPlan(option)}
               className={`rounded-xl border-2 p-4 text-left transition disabled:opacity-50 ${selected ? "border-[#121314] bg-[var(--reliq-lime-tint)]" : "border-slate-200 hover:border-slate-400"}`}>
               <span className="block font-display font-black uppercase">{HOME_PLAN_NAMES[option]}</span>
-              <span className="mt-1 block text-2xl font-black">{planPriceLabel(option, interval)}</span>
+              <span className="mt-1 block text-2xl font-black">{planPriceLabel(option, interval, option === "child" ? 1 : familySize)}</span>
               <span className="mt-1 block text-sm text-slate-600">
-                {option === "child" ? (disabled ? "You have more than one child" : "One child") : "2 to 5 children, one price"}
+                {option === "child" ? (disabled ? "You have more than one child" : "One child") : `${familySize} children · ${formatAud(EXTRA_CENTS[interval])} per extra child per ${interval}`}
               </span>
             </button>
           );
         })}
       </div>
+      {plan === "family" && (
+        <label className="mt-4 block font-bold">Children in your household
+          <select className="ml-3 rounded-lg border p-2" disabled={busy} value={familySize} onChange={event => setFamilySize(Number(event.target.value))}>
+            {[2, 3, 4, 5].map(n => <option key={n} value={n} disabled={n < billing.linkedChildren}>{n}</option>)}
+          </select>
+        </label>
+      )}
       <p className="mt-3 text-sm text-slate-600">
         {trial
-          ? `${HOME_TRIAL_DAYS} days free, then ${planPriceLabel(plan, interval)}. We ask for a card to start. Cancel before the trial ends and you won't be charged.`
-          : `${planPriceLabel(plan, interval)}. Cancel any time; access lasts to the end of the period you've paid for.`}
+          ? `${HOME_TRIAL_DAYS} days free, then ${planPriceLabel(plan, interval, quantity)}. We ask for a card to start. Cancel before the trial ends and you won't be charged.`
+          : `${planPriceLabel(plan, interval, quantity)}. Cancel any time. Access lasts to the end of the period you've paid for.`}
         {" "}Prices include any GST.
       </p>
-      <button type="button" disabled={busy} onClick={() => onStart(plan, interval)} className={`mt-4 ${ADULT_PRIMARY_BUTTON}`}>
+      <button type="button" disabled={busy} onClick={() => onStart(plan, interval, quantity)} className={`mt-4 ${ADULT_PRIMARY_BUTTON}`}>
         {busy ? "Opening…" : trial ? "Start free trial" : "Subscribe"}
       </button>
     </div>
   );
 }
 
-type UpgradePreview = { chargeTodayCents: number; trialing: boolean; renewalCents: number; interval: BillingInterval; prorationDate: number };
+type UpgradePreview = { quantity: number; chargeTodayCents: number; trialing: boolean; renewalCents: number; interval: BillingInterval; prorationDate: number };
 
 /** Shows what moving to the Family plan costs before the parent confirms it. */
 export function FamilyUpgradeConfirm({ onDone, onCancel }: { onDone: () => Promise<void>; onCancel: () => void }) {
@@ -226,7 +237,7 @@ export function FamilyUpgradeConfirm({ onDone, onCancel }: { onDone: () => Promi
     setBusy(true);
     setError(null);
     try {
-      await billingRequest("/api/billing/plan", { action: "upgrade", prorationDate: preview.prorationDate });
+      await billingRequest("/api/billing/plan", { action: "upgrade", prorationDate: preview.prorationDate, quantity: preview.quantity, chargeTodayCents: preview.chargeTodayCents });
       await onDone();
     } catch (failure) {
       setError(failure instanceof Error ? failure.message : "The plan could not be changed.");
@@ -235,13 +246,13 @@ export function FamilyUpgradeConfirm({ onDone, onCancel }: { onDone: () => Promi
   }
 
   return (
-    <div role="group" aria-label="Upgrade to Family" className="mt-4 rounded-xl border-2 border-[#121314] p-4">
-      <p className="font-display font-black uppercase">Upgrade to Family</p>
-      <p className="mt-1 text-sm text-slate-600">Up to five children, one price.</p>
+    <div role="group" aria-label="Add a licence" className="mt-4 rounded-xl border-2 border-[#121314] p-4">
+      <p className="font-display font-black uppercase">Add a licence</p>
+      <p className="mt-1 text-sm text-slate-600">{preview ? `Your plan will cover ${preview.quantity} children in your household.` : "One additional child in your household."}</p>
       {preview ? (
         <p className="mt-3 font-bold">
           {preview.trialing
-            ? "Nothing to pay today: your free trial carries on."
+            ? "Nothing to pay today. Your trial end date stays the same."
             : preview.chargeTodayCents > 0
               ? `${formatAud(preview.chargeTodayCents)} today for the rest of this ${preview.interval}.`
               : "Nothing to pay today."}
@@ -263,16 +274,18 @@ function ChildDowngrade({ childList, billing, onDone, onCancel }: {
   onDone: () => Promise<void>;
   onCancel: () => void;
 }) {
-  const [keep, setKeep] = useState(billing.keepStudentId ?? (childList.length === 1 ? childList[0]!.studentId : ""));
+  const [quantity, setQuantity] = useState(billing.childLimit - 1);
+  const covered = childList.filter(child => billing.coveredStudentIds.includes(child.studentId));
+  const [keep, setKeep] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const needsChoice = childList.length > 1;
+  const needsChoice = covered.length > quantity;
 
   async function confirm() {
     setBusy(true);
     setError(null);
     try {
-      await billingRequest("/api/billing/plan", { action: "downgrade", keepStudentId: keep || null });
+      await billingRequest("/api/billing/plan", { action: "downgrade", quantity, keepStudentIds: needsChoice ? keep : covered.map(child => child.studentId) });
       await onDone();
     } catch (failure) {
       setError(failure instanceof Error ? failure.message : "The plan could not be changed.");
@@ -281,16 +294,22 @@ function ChildDowngrade({ childList, billing, onDone, onCancel }: {
   }
 
   return (
-    <div role="group" aria-label="Move to 1 Child" className="mt-4 rounded-xl border-2 border-[#121314] p-4">
-      <p className="font-display font-black uppercase">Move to 1 Child at renewal</p>
+    <div role="group" aria-label="Reduce licences" className="mt-4 rounded-xl border-2 border-[#121314] p-4">
+      <p className="font-display font-black uppercase">Reduce licences at renewal</p>
       <p className="mt-1 text-sm text-slate-600">Nothing changes until your plan renews. Every child&apos;s progress is kept.</p>
+      <label className="mt-3 block font-bold">Licences at renewal
+        <select disabled={busy} className="ml-3 rounded border p-2" value={quantity} onChange={event => { setKeep([]); setQuantity(Number(event.target.value)); }}>
+          {[1, 2, 3, 4].filter(n => n < billing.childLimit).map(n =>
+            <option key={n} value={n}>{n} · {planPriceLabel(n === 1 ? "child" : "family", billing.interval!, n)}</option>)}
+        </select>
+      </label>
       {needsChoice ? (
         <fieldset className="mt-3">
-          <legend className="text-sm font-bold">Who keeps access?</legend>
+          <legend className="text-sm font-bold">Choose {quantity} to keep access</legend>
           <div className="mt-2 flex flex-wrap gap-2">
-            {childList.map((child) => (
-              <label key={child.studentId} className={`flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border-2 px-4 font-bold ${keep === child.studentId ? "border-[#121314] bg-[var(--reliq-lime-tint)]" : "border-slate-200"}`}>
-                <input type="radio" name="keep-child" value={child.studentId} checked={keep === child.studentId} onChange={() => setKeep(child.studentId)} className="sr-only" />
+            {covered.map((child) => (
+              <label key={child.studentId} className={`flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border-2 px-4 font-bold ${keep.includes(child.studentId) ? "border-[#121314] bg-[var(--reliq-lime-tint)]" : "border-slate-200"}`}>
+                <input type="checkbox" disabled={busy} value={child.studentId} checked={keep.includes(child.studentId)} onChange={event => setKeep(event.target.checked ? [...keep, child.studentId] : keep.filter(id => id !== child.studentId))} />
                 {child.firstName}
               </label>
             ))}
@@ -299,7 +318,7 @@ function ChildDowngrade({ childList, billing, onDone, onCancel }: {
       ) : null}
       {error ? <p role="alert" className={`mt-3 ${ADULT_ERROR}`}>{error}</p> : null}
       <div className="mt-4 flex flex-wrap gap-2">
-        <button type="button" disabled={busy || (needsChoice && !keep)} onClick={() => void confirm()} className={ADULT_PRIMARY_BUTTON}>{busy ? "Saving…" : "Confirm"}</button>
+        <button type="button" disabled={busy || (needsChoice && keep.length !== quantity)} onClick={() => void confirm()} className={ADULT_PRIMARY_BUTTON}>{busy ? "Saving…" : "Confirm"}</button>
         <button type="button" disabled={busy} onClick={onCancel} className={ADULT_SECONDARY_BUTTON}>Not now</button>
       </div>
     </div>

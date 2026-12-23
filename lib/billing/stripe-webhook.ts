@@ -151,11 +151,11 @@ export async function reconcileStripeSubscriptions(deps: WebhookDeps) {
   const liveByCustomer = new Map<string, number>();
   for await (const subscription of deps.stripe.listSubscriptions()) {
     totals.checked += 1;
-    const state = stateFromStripeSubscription(subscription);
-    if (state && state.status !== "ended" && state.customerId) {
-      liveByCustomer.set(state.customerId, (liveByCustomer.get(state.customerId) ?? 0) + 1);
-    }
     try {
+      const state = stateFromStripeSubscription(subscription);
+      if (state && state.status !== "ended" && state.customerId) {
+        liveByCustomer.set(state.customerId, (liveByCustomer.get(state.customerId) ?? 0) + 1);
+      }
       const outcome = await applyStripeSubscription(subscription, deps);
       if (outcome.startsWith("applied_")) totals.applied += 1;
       else totals.ignored += 1;

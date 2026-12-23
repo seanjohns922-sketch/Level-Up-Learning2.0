@@ -1,7 +1,4 @@
-// RELIQ at Home plans. Prices are totals (any GST included) and must match the
-// Stripe prices with these lookup keys. Quantity is always 1: the Family plan is a
-// flat price for 2 to 5 children.
-
+// Total prices in AUD cents. Quantity counts every licensed child, including the first.
 export type HomePlan = "child" | "family";
 export type BillingInterval = "month" | "year";
 
@@ -18,7 +15,7 @@ export const HOME_PLAN_PRICES: Readonly<Record<HomePlan, Readonly<Record<Billing
   },
   family: {
     month: { lookupKey: "reliq_home_family_monthly", cents: 1500 },
-    year: { lookupKey: "reliq_home_family_yearly", cents: 14900 },
+    year: { lookupKey: "reliq_home_family_yearly", cents: 15400 },
   },
 };
 
@@ -50,6 +47,18 @@ export function formatAud(cents: number) {
   return `$${(cents / 100).toFixed(cents % 100 === 0 ? 0 : 2)}`;
 }
 
-export function planPriceLabel(plan: HomePlan, interval: BillingInterval) {
-  return `${formatAud(HOME_PLAN_PRICES[plan][interval].cents)}/${interval}`;
+export function planPriceLabel(plan: HomePlan, interval: BillingInterval, quantity = plan === "family" ? 2 : 1) {
+  return `${formatAud(totalCents(interval, quantity))}/${interval}`;
+}
+
+export const EXTRA_CENTS = { month: 250, year: 2500 } as const;
+
+export function validQuantity(plan: HomePlan, value: unknown): value is number {
+  return typeof value === "number" && Number.isInteger(value) &&
+    (plan === "child" ? value === 1 : value >= 2 && value <= HOME_PLAN_CHILD_LIMIT.family);
+}
+
+export function totalCents(interval: BillingInterval, quantity: number) {
+  if (!validQuantity(quantity === 1 ? "child" : "family", quantity)) throw new RangeError("Choose 1 to 5 children.");
+  return HOME_PLAN_PRICES.child[interval].cents + (quantity - 1) * EXTRA_CENTS[interval];
 }

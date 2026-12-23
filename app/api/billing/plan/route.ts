@@ -15,12 +15,12 @@ export async function POST(request: Request) {
   return parentBillingRoute(request, async (context) => {
     switch (body.action) {
       case "preview-upgrade":
-        return previewFamilyUpgrade(context);
+        return previewFamilyUpgrade(context, body.quantity);
       case "upgrade":
-        await upgradeToFamily(context, typeof body.prorationDate === "number" ? body.prorationDate : null);
+        await upgradeToFamily(context, typeof body.prorationDate === "number" ? body.prorationDate : null, body.quantity, body.chargeTodayCents);
         return { ok: true };
       case "downgrade":
-        await scheduleChildDowngrade(context, typeof body.keepStudentId === "string" ? body.keepStudentId : null);
+        await scheduleChildDowngrade(context, body.quantity, body.keepStudentIds);
         return { ok: true };
       case "cancel-downgrade":
         await cancelScheduledDowngrade(context);

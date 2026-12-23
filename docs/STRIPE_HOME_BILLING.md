@@ -1,83 +1,31 @@
-# RELIQ at Home: Stripe billing and school hours
+# RELIQ Home billing preview
 
-Branch: `home/stripe-billing-2026-12-17` (rebuilt on main from `overnight/stripe-home-2026-12-06`).
-Built in **Stripe test mode only**. Nothing is live until the migrations below are pasted and the
-environment variables are set.
+This branch is for synthetic families in Stripe sandbox and level-up-staging only. Production billing is disabled. Keep public sign-up closed until integration testing and a separate launch review.
 
-Seller: **BrightUp Education Pty Ltd (ABN 50 705 061 623)**, trading as RELIQ. The live Stripe account,
-receipts and invoices must be in the company's name.
+## Plans
 
-## What it does
+One child costs A$12.50/month or A$129/year. Family covers two to five children. Each extra child adds A$2.50/month or A$25/year. Stripe quantity is the total number of licences. The four test IDs are in lib/billing/stripe-prices.ts. Checkout checks the graduated tiers and rejects volume pricing.
 
-- **Plans** (prices are totals, any GST included; quantity always 1)
+Eligible parents get a seven-day trial with a card. Adding a licence requires confirmation of a fresh quote. An upgrade during a trial preserves its end date. A paid upgrade invoices the prorated difference. Reductions take effect at renewal and parents choose who stays covered. Removing a profile alone does not reduce the bill. An overdue renewal allows up to seven days from the start of the unpaid period. Cancellation or revocation can end access sooner.
 
-  | Plan | Monthly | Yearly | Children | Stripe lookup keys |
-  |---|---|---|---|---|
-  | 1 Child | $12.50 | $129 | 1 | `reliq_home_child_monthly`, `reliq_home_child_yearly` |
-  | Family | $15 | $149 | 2–5 (flat) | `reliq_home_family_monthly`, `reliq_home_family_yearly` |
+## 1. App preview only
 
-  The server checks each Stripe price's amount, currency (AUD) and interval against these numbers
-  and refuses checkout if they don't match.
-- **One free 7-day trial per family.** The card is taken up front (`payment_method_collection: always`).
-  The trial is remembered in the family record and in Stripe's history for the customer.
-- **One family record** (`public.home_access_accounts`, one row per parent) feeds each child's
-  existing home row in `student_access_entitlements`. Home login already checks that row. The
-  `provider` column (`stripe` | `apple` | `google` | `manual`) and the provider-neutral
-  `billing_apply_subscription` function are where Apple App Store Server Notifications and Google
-  Play RTDN would plug in later. Those are not built.
-- **Child limit is checked on the server**: 1 child or 5. Adding a second child on 1 Child shows the
-  Family upgrade with the charge first (nothing during the trial; the trial keeps its end date).
-  Moving down to 1 Child is booked for renewal (a Stripe subscription schedule). The parent chooses
-  which child keeps access. Progress is never deleted. Children who lose access only have their home
-  row marked `expired`.
-- **Lifecycle**: renew = no change. Cancel = access until the end of the paid period. Failed payment =
-  access stays on while Stripe retries (`past_due`), then off when Stripe gives up. Full refund or
-  dispute = off now, and the subscription is cancelled in Stripe so the family isn't charged again.
-  A partial refund doesn't change access. Resubscribe = back on straight away (a new subscription).
-- **Webhooks** (`/api/billing/webhook`): the signature is verified on the raw body. Each event id is
-  stored in `billing_provider_events` and handled only once. A failed event returns 500 so Stripe
-  retries it. The subscription is always **re-read from the Stripe API**, so the event body, the order
-  events arrive in and the browser are never trusted.
-- **Nightly reconciliation** (`/api/billing/reconcile`, protected by `CRON_SECRET`): lists every
-  Stripe subscription and applies each one that uses a RELIQ at Home price. It also reports any
-  customer paying for more than one live plan (`duplicateCustomers`), for you to sort out by hand.
-- **Parent UI**: a "RELIQ at Home" card on Parent Home. It offers a plan choice and **Start free
-  trial**. Once a plan exists it shows the status, plan, renewal date, **Manage billing** (Stripe
-  Customer Portal), Upgrade to Family, and Move to 1 Child at renewal. The card stays hidden until the
-  Stripe and service-role keys are set.
-- **Linking a child** (Explorer Code + 4-digit password) covers them under the family's plan if it
-  has room; it no longer switches on free access. The same goes for **Move a class to home** in
-  Admin: a moved child gets Home access only from a linked family's plan.
-- **Deleting a parent account** (Your account → Delete) goes through `/api/parent/delete-account`,
-  which cancels every live Stripe subscription the parent has, straight away, before deleting.
-  The database refuses to delete a family whose plan is still running, and a late webhook for a
-  deleted parent is ignored.
-- **School hours** (behind a flag, **OFF**): see the last section.
+Scope variables to home/stripe-billing-2026-12-17 in the app project. Keep secret values out of Git, screenshots and logs.
 
-## 1. Environment variables (Vercel → Settings → Environment Variables, mark each **Sensitive**)
+- NEXT_PUBLIC_APP_ENV set to staging
+- NEXT_PUBLIC_SUPABASE_URL set to https://xlysruwxbpabaqozcgiu.supabase.co
+- NEXT_PUBLIC_SUPABASE_ANON_KEY from that staging project
+- SUPABASE_SERVICE_ROLE_KEY from staging (secret)
+- STRIPE_SECRET_KEY from the matching Stripe sandbox (secret)
+- STRIPE_WEBHOOK_SECRET for this preview endpoint (secret)
+- NEXT_PUBLIC_APP_URL set to the stable HTTPS branch preview origin
 
-| Name | Value | Notes |
-|---|---|---|
-| `STRIPE_SECRET_KEY` | `sk_test_…` from the Stripe sandbox (a restricted key is fine, see below) | Live keys (`sk_live_`/`rk_live_`) are refused unless `BILLING_LIVE_MODE=true` |
-| `STRIPE_WEBHOOK_SECRET` | `whsec_…` from the webhook endpoint (step 2) | |
-| `SUPABASE_SERVICE_ROLE_KEY` | Supabase → Project Settings → API → service_role / secret key | Server only. Used only by `lib/billing/store-supabase.ts` to call the `billing_*` functions |
-| `CRON_SECRET` | a long random string | Vercel Cron sends it as `Authorization: Bearer …` |
-| `BILLING_LIVE_MODE` | leave unset | Set to `true` only when you go live with live keys |
+Redeploy the branch after configuration. Check that Stripe can POST to the signed endpoint through preview protection without exposing the rest of the app.
 
-A restricted key needs write access to Customers, Checkout Sessions, Subscriptions, Subscription
-Schedules, Customer Portal and Invoices, and read access to Prices and Charges.
-
-Never put any of these in `NEXT_PUBLIC_*` variables.
-
-## 2. Stripe sandbox setup
-
-0. **Business details** (Settings → Business): legal entity BrightUp Education Pty Ltd, ABN
-   50 705 061 623; public business name and statement descriptor `RELIQ`. Only verify the **live**
-   account once the company bank account is ready. Tax: handle manually; add a 10% GST-inclusive
-   rate only after the accountant confirms GST registration and its start date.
+## 2. Stripe sandbox
 
 1. **Webhook endpoint**: Developers → Webhooks → Add endpoint
-   - URL: `https://<app domain>/api/billing/webhook` (the app's own domain, the one parents use)
+   - URL: `https://<stable preview domain>/api/billing/webhook` (the app's own domain, the one parents use)
    - Events: `checkout.session.completed`, `customer.subscription.created`,
      `customer.subscription.updated`, `customer.subscription.deleted`, `customer.subscription.paused`,
      `customer.subscription.resumed`, `invoice.paid`, `invoice.payment_failed`, `charge.refunded`,
@@ -88,28 +36,19 @@ Never put any of these in `NEXT_PUBLIC_*` variables.
    - Cancellation: **at end of billing period** (not immediately).
    - **Turn OFF "switch plan" / plan changes and quantity changes.** Upgrades and downgrades go
      through RELIQ so the child limit and the "who keeps access" choice are enforced.
-   - Default return URL: `https://<app domain>/parent`.
-3. **Failed payments** (Settings → Billing → Subscriptions and emails → Manage failed payments):
-   Smart Retries over about 1–2 weeks, then **cancel the subscription** (or mark it unpaid). Either ends access.
-4. **Prices**: the four lookup keys already exist in the sandbox. Check the amounts are $12.50, $129,
-   $15 and $149 AUD, tax-inclusive.
-5. **Cron** (optional, after the env vars are set): add this to `vercel.json`. It isn't added on the
-   branch, so nothing runs before you choose:
-   ```json
-   { "crons": [{ "path": "/api/billing/reconcile", "schedule": "30 15 * * *" }] }
-   ```
-   (15:30 UTC is 2:30am Melbourne summer time.)
+   - Default return URL: `https://<stable preview domain>/parent`.
 
-## 3. Migrations (paste into the Supabase SQL Editor, in this order)
+Set sandbox retries within a week. Check the invoice totals for two children (A$15 or A$154) and five (A$22.50 or A$229).
 
-1. `supabase/migrations/20261217120000_home_billing.sql`
-2. `supabase/migrations/20261217130000_school_hours_home_access.sql`
+## 3. Staging migrations
 
-**When to run them:** run #1 only when you're ready to charge. From that moment, new home children
-and "Switch on Home access" need a paid plan or trial. Existing free home access is left exactly as
-it is. Run #2 any time; it changes nothing until the flag is switched on.
+Review and apply in order on staging only, after the earlier migrations on this branch. Back up first.
 
-Both run in a transaction and are safe to run twice.
+1. 20261217120000_home_billing.sql
+2. 20261217130000_school_hours_home_access.sql
+3. 20261223010000_home_licences.sql
+
+The third migration adds licence_count, scheduled_quantity and preferred_children, restricts billing updates to the service role, and changes the access and parent functions. Existing Family accounts retain their previous limit until synced. For rollback restore the staging snapshot, or export the new fields, remove the new RPC signatures and restore the previous functions before removing those fields.
 
 ### #1 impact
 - **Schema:** new tables `home_access_accounts` and `billing_provider_events`; new column
@@ -175,17 +114,9 @@ order by e.starts_at;
 To give a family free access on purpose later, insert a `manual` plan with `billing_apply_subscription`
 (service role) using provider `'manual'`. That gives `complimentary` home rows.
 
-## 4. Testing in the sandbox (after steps 1–3, on a preview deployment)
+## 4. Preview verification
 
-1. Sign in as a test parent and add a child. The child has no home access yet.
-2. Parent Home → RELIQ at Home → 1 Child → Start free trial → card `4242 4242 4242 4242`.
-   You should return to `/parent?billing=started` and see "Free trial until …". The child can sign in.
-3. Add a second child. The Family upgrade appears with "Nothing to pay today". Confirm it, and the
-   child is created with access.
-4. Manage billing → cancel. The card shows "Free trial ends …"/"Cancelled. Access until …".
-5. To test failed payments use card `4000 0000 0000 0341`. Use test clocks to fast-forward renewals.
-6. Refund the charge in the Dashboard. Access goes off and the subscription is cancelled.
-7. `curl -H "Authorization: Bearer $CRON_SECRET" https://<preview>/api/billing/reconcile`
+Use synthetic accounts. Verify the trial, first payment, failed retries, duplicate webhook delivery, cancellation, resubscription without a second trial, and plan changes during and after the trial. Confirm that reducing five to three preserves progress and school access. Confirm rejected payment leaves the original quantity unchanged. Check that the test database and Stripe agree after each webhook.
 
 ## 5. School hours (flag OFF by default)
 

@@ -10,6 +10,6 @@ export async function POST(request: Request) {
   const body = await readJson(request);
   return parentBillingRoute(request, (context) => {
     if (!isHomePlan(body.plan) || !isBillingInterval(body.interval)) throw new BillingError(400, "Choose a plan.");
-    return createHomeCheckout(context, body.plan, body.interval);
+    return createHomeCheckout(context, body.plan, body.interval, body.quantity);
   });
 }

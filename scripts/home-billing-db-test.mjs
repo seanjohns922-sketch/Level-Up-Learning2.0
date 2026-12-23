@@ -103,9 +103,9 @@ CREATE FUNCTION home_row(p uuid) RETURNS student_access_entitlements LANGUAGE sq
 CREATE FUNCTION has_home(p uuid) RETURNS boolean LANGUAGE sql AS $$
   SELECT coalesce((SELECT status = 'active' FROM student_access_entitlements WHERE student_id = p AND access_source = 'home'), false) $$;
 CREATE FUNCTION apply_sub(p_parent uuid, p_sub text, p_plan text, p_status text, p_until interval DEFAULT interval '30 days',
-  p_cancel boolean DEFAULT false, p_trial boolean DEFAULT false, p_scheduled text DEFAULT NULL) RETURNS jsonb LANGUAGE sql AS $$
+  p_cancel boolean DEFAULT false, p_trial boolean DEFAULT false, p_scheduled text DEFAULT NULL, p_qty int DEFAULT NULL) RETURNS jsonb LANGUAGE sql AS $$
   SELECT billing_apply_subscription(p_parent, 'stripe', 'cus_' || left(p_parent::text, 8) || right(p_parent::text, 2), p_sub, p_plan, 'month',
-    p_status, now() + p_until, p_cancel, CASE WHEN p_trial THEN now() + interval '7 days' END, p_trial, p_scheduled) $$;
+    p_status, now() + p_until, p_cancel, CASE WHEN p_trial THEN now() + interval '7 days' END, p_trial, p_scheduled, coalesce(p_qty, case when p_plan = 'child' then 1 else 2 end), case when p_scheduled = 'child' then 1 end) $$;
 
 INSERT INTO auth.users SELECT unnest(ARRAY['${P1}','${P2}','${P3}','${P4}','${P5}']::uuid[]);
 INSERT INTO user_profiles SELECT id, 'active' FROM auth.users;
@@ -166,13 +166,16 @@ INSERT INTO kids SELECT 'Ben', (create_home_student_for_parent('Ben', 'One', 'Ye
 SELECT ok(bool_and(has_home(id)), 'family covers both') FROM kids;
 SELECT ok((SELECT count(*) = 1 FROM home_access_accounts WHERE parent_user_id = '${P1}' AND trial_used_at IS NOT NULL), 'one trial, not restarted');
 
+SELECT refuses($q$SELECT create_home_student_for_parent('Third', 'One', 'Year 1', 'Year 1', '1234')$q$, 'Add a licence%');
+SELECT refuses($q$SELECT parent_prioritise_home_children(array['${LEGACY}']::uuid[])$q$, 'Child access denied');
+SELECT refuses($q$SELECT apply_sub('${P1}', 'sub_1', 'family', 'active', p_qty => 6)$q$, 'Invalid licence count');
 -- Renewal: nothing changes. Unchanged state adds no audit noise.
 SELECT as_user(null);
 SELECT apply_sub('${P1}', 'sub_1', 'family', 'active', interval '30 days');
 CREATE TABLE audit_count AS SELECT count(*) AS n FROM platform_admin_audit_log;
 UPDATE home_access_accounts SET access_until = date_trunc('second', access_until) WHERE parent_user_id = '${P1}';
 SELECT billing_apply_subscription('${P1}', 'stripe', 'cus_00000000' || right('${P1}', 2), 'sub_1', 'family', 'month', 'active',
-  (SELECT access_until FROM home_access_accounts WHERE parent_user_id = '${P1}'), false, null, false, null);
+  (SELECT access_until FROM home_access_accounts WHERE parent_user_id = '${P1}'), false, null, false, null, 2, null);
 SELECT ok((SELECT count(*) FROM platform_admin_audit_log) = (SELECT n FROM audit_count), 'unchanged state is quiet');
 SELECT ok(bool_and((home_row(id)).billing_status = 'paid'), 'paid after the trial') FROM kids;
 
@@ -180,6 +183,10 @@ SELECT ok(bool_and((home_row(id)).billing_status = 'paid'), 'paid after the tria
 SELECT apply_sub('${P1}', 'sub_1', 'family', 'past_due');
 SELECT ok(bool_and(has_home(id)), 'past due keeps access') FROM kids;
 
+SELECT ok(bool_and((home_row(id)).ends_at <= now() + interval '168 hours'), 'no extra retry buffer') FROM kids;
+SELECT apply_sub('${P1}', 'sub_1', 'family', 'past_due', interval '-1 hour');
+SELECT apply_sub('${P1}', 'sub_1', 'family', 'past_due');
+SELECT ok(NOT bool_or(has_home(id)), 'late retries cannot restart grace') FROM kids;
 -- Cancel: access until the end of the paid period, then off. Progress is kept, home-only children are signed out.
 SELECT apply_sub('${P1}', 'sub_1', 'family', 'active', interval '20 days', true);
 SELECT ok(bool_and(has_home(id)), 'cancelled keeps access until the end') FROM kids;
@@ -218,11 +225,16 @@ SELECT refuses(format('SELECT parent_choose_home_access_child(%L)', (SELECT id F
 
 -- A family can have five children at most.
 SELECT as_user(null);
-SELECT apply_sub('${P2}', 'sub_p2', 'family', 'active');
+SELECT apply_sub('${P2}', 'sub_p2', 'family', 'active', p_qty => 5);
 SELECT as_user('${P2}');
 SELECT create_home_student_for_parent('K' || n, 'Two', 'Year 2', 'Year 2', '1234') FROM generate_series(1, 5) n;
 SELECT refuses($q$SELECT create_home_student_for_parent('K6', 'Two', 'Year 2', 'Year 2', '1234')$q$, 'A family can have up to five children.');
 
+CREATE TEMP TABLE chosen AS SELECT id FROM home_access_covered_students((select id from home_access_accounts where parent_user_id = '${P2}')) id order by id desc limit 3;
+SELECT parent_prioritise_home_children(array(select id from chosen));
+SELECT as_user(null);
+SELECT apply_sub('${P2}', 'sub_p2', 'family', 'active', p_qty => 3);
+SELECT ok((select count(*) from home_access_covered_students((select id from home_access_accounts where parent_user_id = '${P2}'))) = 3 AND (select bool_and(has_home(id)) from chosen), 'exactly three selected children retain access');
 -- Legacy free access is left alone, and isn't free to switch on any more.
 SELECT as_user('${P3}');
 SELECT parent_refresh_home_access();
@@ -256,11 +268,11 @@ SELECT ok(billing_find_parent('stripe', null, 'sub_3') = '${P1}' AND billing_fin
 SELECT billing_get_account('${P5}');
 SELECT billing_set_customer('${P5}', 'stripe', 'cus_p5');
 SELECT refuses($q$SELECT billing_set_customer('${P5}', 'stripe', 'cus_other')$q$, 'This family already has a different billing customer');
-SELECT refuses($q$SELECT billing_apply_subscription('${P5}', 'stripe', null, 'sub_x', 'gold', 'month', 'active', now(), false, null, false, null)$q$, 'Unknown plan');
+SELECT refuses($q$SELECT billing_apply_subscription('${P5}', 'stripe', null, 'sub_x', 'gold', 'month', 'active', now(), false, null, false, null, 2, null)$q$, 'Unknown plan');
 
 -- Only the server's service role reaches billing; parents read their own summary.
-SELECT ok(has_function_privilege('service_role', 'billing_apply_subscription(uuid,text,text,text,text,text,text,timestamptz,boolean,timestamptz,boolean,text)', 'execute')
-  AND NOT has_function_privilege('authenticated', 'billing_apply_subscription(uuid,text,text,text,text,text,text,timestamptz,boolean,timestamptz,boolean,text)', 'execute')
+SELECT ok(has_function_privilege('service_role', 'billing_apply_subscription(uuid,text,text,text,text,text,text,timestamptz,boolean,timestamptz,boolean,text,integer,integer)', 'execute')
+  AND NOT has_function_privilege('authenticated', 'billing_apply_subscription(uuid,text,text,text,text,text,text,timestamptz,boolean,timestamptz,boolean,text,integer,integer)', 'execute')
   AND NOT has_function_privilege('anon', 'billing_claim_event(text,text,text)', 'execute')
   AND NOT has_function_privilege('authenticated', 'billing_revoke_subscription(text,text,text)', 'execute')
   AND NOT has_function_privilege('authenticated', 'home_access_sync_account(uuid)', 'execute')
@@ -375,6 +387,8 @@ try {
   // Running each twice must be safe.
   docker(psql, migration('20261217120000_home_billing'));
   docker(psql, migration('20261217120000_home_billing'));
+  docker(psql, migration('20261223010000_home_licences'));
+  docker(psql, migration('20261223010000_home_licences'));
   docker(psql, billingTests);
   docker(psql, migration('20261217130000_school_hours_home_access'));
   docker(psql, migration('20261217130000_school_hours_home_access'));

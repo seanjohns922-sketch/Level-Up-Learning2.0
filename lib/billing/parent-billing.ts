@@ -8,6 +8,7 @@ export type ParentHomeBilling = {
   readonly status: HomeBillingStatus;
   readonly provider: string | null;
   readonly plan: HomePlan | null;
+  readonly scheduledQuantity: number | null;
   readonly scheduledPlan: HomePlan | null;
   readonly interval: BillingInterval | null;
   readonly hasAccess: boolean;
@@ -32,6 +33,7 @@ export function parseParentHomeBilling(value: unknown): ParentHomeBilling {
     status,
     provider: text("provider"),
     plan: isHomePlan(row.plan) ? row.plan : null,
+    scheduledQuantity: typeof row.scheduledQuantity === "number" ? row.scheduledQuantity : null,
     scheduledPlan: isHomePlan(row.scheduledPlan) ? row.scheduledPlan : null,
     interval: isBillingInterval(row.interval) ? row.interval : null,
     hasAccess: row.hasAccess === true,
@@ -55,13 +57,15 @@ export function billingStatusLine(billing: ParentHomeBilling, now = new Date()) 
     iso ? new Date(iso).toLocaleDateString("en-AU", { day: "numeric", month: "short", year: new Date(iso).getFullYear() === now.getFullYear() ? undefined : "numeric" }) : "";
   switch (billing.status) {
     case "trialing":
+      if (!billing.cancelAtPeriodEnd && billing.scheduledQuantity) return `Free trial until ${date(billing.trialEndsAt)}, then ${billing.scheduledQuantity} licence(s)`;
       return billing.cancelAtPeriodEnd ? `Free trial ends ${date(billing.trialEndsAt)}. Your plan won't start.` : `Free trial until ${date(billing.trialEndsAt)}`;
     case "active":
       if (billing.cancelAtPeriodEnd) return `Cancelled. Access until ${date(billing.accessUntil)}`;
+      if (billing.scheduledQuantity) return `Changes to ${billing.scheduledQuantity} licence(s) on ${date(billing.accessUntil)}`;
       if (billing.scheduledPlan && billing.scheduledPlan !== billing.plan) return `Changes to ${HOME_PLAN_NAMES[billing.scheduledPlan]} on ${date(billing.accessUntil)}`;
       return `Renews ${date(billing.accessUntil)}`;
     case "past_due":
-      return "Payment failed. Update your card in Manage billing to keep access.";
+      return billing.hasAccess ? `Payment failed. Update your card before access ends on ${date(billing.accessUntil)}.` : "Payment failed. Update your card in Manage billing to restore access.";
     case "ended":
       return "Your plan has ended. Your children's progress is saved.";
     case "revoked":

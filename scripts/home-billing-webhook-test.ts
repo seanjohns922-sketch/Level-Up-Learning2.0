@@ -2,6 +2,9 @@
 // Signatures are made with a throwaway test secret, the way Stripe signs them.
 import assert from "node:assert/strict";
 import Stripe from "stripe";
+import { createHomeCheckout, previewFamilyUpgrade, upgradeToFamily, scheduleChildDowngrade, type PlanActionContext } from "@/lib/billing/home-plan-actions";
+import { SANDBOX_PRICES, validatePrice } from "@/lib/billing/stripe-prices";
+import { totalCents } from "@/lib/billing/plans";
 import { HOME_PLAN_PRICES, formatAud, lookupKeyFor, planForLookupKey, planPriceLabel } from "@/lib/billing/plans";
 import { billingStatusLine, parseParentHomeBilling } from "@/lib/billing/parent-billing";
 import { stripeKeyAllowed } from "@/lib/billing/stripe-client";
@@ -39,7 +42,11 @@ function subscription(overrides: Partial<Stripe.Subscription> & { lookupKey?: st
     trial_start: null,
     trial_end: null,
     schedule: null,
-    items: { object: "list", data: [{ id: "si_1", current_period_end: periodEnd, price: { id: "price_1", lookup_key: lookupKey } }] },
+    items: { object: "list", data: [{ id: "si_1", current_period_start: NOW, current_period_end: periodEnd,
+      quantity: lookupKey.includes("family") ? 2 : 1,
+      price: { id: lookupKey === "reliq_home_child_monthly" ? SANDBOX_PRICES.child.month :
+        lookupKey === "reliq_home_family_monthly" ? SANDBOX_PRICES.family.month : "price_other",
+        recurring: { interval: "month" }, lookup_key: lookupKey } }] },
     ...rest,
   } as unknown as Stripe.Subscription;
 }
@@ -133,9 +140,9 @@ await check("plans: lookup keys, prices and limits match the agreed plans", () =
   assert.equal(HOME_PLAN_PRICES.child.month.cents, 1250);
   assert.equal(HOME_PLAN_PRICES.child.year.cents, 12900);
   assert.equal(HOME_PLAN_PRICES.family.month.cents, 1500);
-  assert.equal(HOME_PLAN_PRICES.family.year.cents, 14900);
+  assert.equal(HOME_PLAN_PRICES.family.year.cents, 15400);
   assert.equal(planPriceLabel("child", "month"), "$12.50/month");
-  assert.equal(formatAud(14900), "$149");
+  assert.equal(formatAud(15400), "$154");
 });
 
 await check("Stripe keys: test keys allowed, live keys refused unless live billing is switched on", () => {
@@ -157,7 +164,7 @@ await check("subscription state: Stripe statuses map to access", () => {
   assert.equal(state?.accessUntil, new Date((NOW + 7 * 86_400) * 1000).toISOString());
   assert.equal(stateFromStripeSubscription(subscription({ lookupKey: "not_ours" })), null);
   assert.equal(stateFromStripeSubscription(subscription({ cancel_at_period_end: true }))?.cancelAtPeriodEnd, true);
-  assert.equal(stateFromStripeSubscription(subscription({ lookupKey: "reliq_home_family_monthly", metadata: { parent_user_id: PARENT, scheduled_plan: "child" } }))?.scheduledPlan, "child");
+  assert.equal(stateFromStripeSubscription(subscription({ lookupKey: "reliq_home_family_monthly", schedule: "sched_1", metadata: { parent_user_id: PARENT, scheduled_plan: "child" } }))?.scheduledPlan, "child");
   assert.equal(stateFromStripeSubscription(subscription({ metadata: { parent_user_id: PARENT, scheduled_plan: "child" } }))?.scheduledPlan, null);
 });
 
@@ -334,6 +341,130 @@ await check("School's out screen: student screens only, never mid-lesson, and no
   assert.deepEqual(parseLearningWindow({ allowed: false, reason: "school_closed" }), { allowed: false, reason: "school_closed" });
   assert.equal(parseLearningWindow({ reason: "x" }), null);
   assert.doesNotMatch(SCHOOLS_OUT_MESSAGE, /\$|price|\d/);
+});
+
+
+function testPrice(id: string) {
+  const annual = id === SANDBOX_PRICES.family.year || id === SANDBOX_PRICES.child.year;
+  const family = id === SANDBOX_PRICES.family.year || id === SANDBOX_PRICES.family.month;
+  const base = annual ? 12900 : 1250;
+  return {
+    id, active: true, currency: "aud", livemode: false,
+    recurring: { interval: annual ? "year" : "month", usage_type: "licensed", interval_count: 1 },
+    billing_scheme: family ? "tiered" : "per_unit", unit_amount: family ? null : base,
+    tiers_mode: family ? "graduated" : null,
+    tiers: family ? [{ up_to: 1, unit_amount: base }, { up_to: null, unit_amount: annual ? 2500 : 250 }] : undefined,
+  } as unknown as Stripe.Price;
+}
+
+await check("exact licence totals and seven-day grace are independent of retry delivery", () => {
+  assert.deepEqual([1,2,3,4,5].map(n => totalCents("month", n)), [1250,1500,1750,2000,2250]);
+  assert.deepEqual([1,2,3,4,5].map(n => totalCents("year", n)), [12900,15400,17900,20400,22900]);
+  const price = testPrice(SANDBOX_PRICES.family.year);
+  assert.throws(() => validatePrice({ ...price, tiers_mode: "volume" }, "family", "year"));
+  assert.throws(() => validatePrice({ ...price, currency: "usd" }, "family", "year"));
+  const failed = subscription({status:"past_due"});
+  assert.equal(stateFromStripeSubscription(failed)?.accessUntil, new Date((NOW + 604800)*1000).toISOString());
+  failed.items.data[0].quantity = 2;
+  assert.throws(() => stateFromStripeSubscription(failed));
+});
+
+await check("sandbox Checkout sends exact quantities, blocks duplicate plans and does not repeat trials", async () => {
+  const store = new MemoryStore();
+  store.account = { accountId:"a", customerId:"cus_1", provider:"stripe", subscriptionId:null,
+    status:"none", plan:null, hasAccess:false, trialUsed:false, linkedChildren:0 };
+  const sessions: Stripe.Checkout.SessionCreateParams[] = [];
+  const earlier: Stripe.Subscription[] = [];
+  const context = {
+    store, origin:"https://example.test", parent:{user:{id:PARENT}, billing:parseParentHomeBilling({})},
+    stripe:{
+      prices:{retrieve:testPrice}, subscriptions:{list:()=>({data:earlier})},
+      checkout:{sessions:{list:()=>({data:[]}),create:(args:Stripe.Checkout.SessionCreateParams)=>{
+        sessions.push(args); return { url:"https://example.test/checkout" };
+      }}},
+    },
+  } as unknown as PlanActionContext;
+  for (const interval of ["month","year"] as const) {
+    for (let n=1;n<=5;n++) {
+      const plan = n===1 ? "child" : "family";
+      await createHomeCheckout(context,plan,interval,n);
+      assert.deepEqual(sessions.at(-1)?.line_items,[{price:SANDBOX_PRICES[plan][interval],quantity:n}]);
+      assert.equal(sessions.at(-1)?.subscription_data?.trial_period_days,7);
+    }
+  }
+  for (const n of [undefined,0,1,2.5,"3",6]) await assert.rejects(createHomeCheckout(context,"family","year",n));
+  earlier.push(subscription({status:"canceled"}));
+  assert.equal((await createHomeCheckout(context,"child","month",1)).trial,false);
+  earlier.push(subscription());
+  await assert.rejects(createHomeCheckout(context,"family","month",2));
+});
+
+await check("trial upgrades preserve trial, take no payment, and sync purchased seats", async () => {
+  const store = new MemoryStore();
+  store.account = {accountId:"a",customerId:"cus_1",provider:"stripe",subscriptionId:"sub_1",
+    status:"trialing",plan:"family",hasAccess:true,trialUsed:true,linkedChildren:2};
+  const current = subscription({status:"trialing",lookupKey:"reliq_home_family_monthly",trial_end:NOW+604800});
+  const context = {store, parent:{user:{id:PARENT},billing:parseParentHomeBilling({coveredStudentIds:["a","b"]})},
+    stripe:{prices:{retrieve:testPrice},subscriptions:{retrieve:()=>current,update:(_id:string, changes:Stripe.SubscriptionUpdateParams)=>{
+      assert.equal(changes.proration_behavior,"none");
+      assert.equal(changes.trial_end,undefined);
+      current.items.data[0].quantity = changes.items?.[0].quantity;
+      return current;
+    }}},
+  } as unknown as PlanActionContext;
+  const preview = await previewFamilyUpgrade(context,undefined);
+  assert.equal(preview.renewalCents,1750);
+  assert.equal(preview.chargeTodayCents,0);
+  await upgradeToFamily(context,preview.prorationDate,3,0);
+  assert.equal(store.applied[0].quantity,3);
+  await assert.rejects(scheduleChildDowngrade(context,1,["other"]));
+  await assert.rejects(scheduleChildDowngrade(context,2,["a","a"]));
+});
+
+await check("paid upgrades recheck the amount and licence reductions take effect at renewal", async () => {
+  const store = new MemoryStore();
+  store.account = {accountId:"a",customerId:"cus_1",provider:"stripe",subscriptionId:"sub_1",
+    status:"active",plan:"family",hasAccess:true,trialUsed:true,linkedChildren:2};
+  const current = subscription({lookupKey:"reliq_home_family_monthly"});
+  let amount = 155;
+  let phases: Stripe.SubscriptionScheduleUpdateParams.Phase[] = [];
+  const context = {store, parent:{user:{id:PARENT},billing:parseParentHomeBilling({coveredStudentIds:["a","b"]})},
+    stripe:{prices:{retrieve:testPrice},invoices:{createPreview:()=>({amount_due:amount})},
+      subscriptions:{retrieve:()=>current,update:(_id:string, changes:Stripe.SubscriptionUpdateParams)=>{
+        if (changes.items) {
+          assert.equal(changes.proration_behavior,"always_invoice");
+          assert.equal(changes.payment_behavior,"error_if_incomplete");
+          current.items.data[0].quantity = changes.items[0].quantity;
+        }
+        if (changes.metadata) Object.assign(current.metadata, changes.metadata);
+        return current;
+      }},
+      subscriptionSchedules:{
+        create:()=>{current.schedule="sched_1";return {id:"sched_1",current_phase:{start_date:NOW}};},
+        update:(_id:string, change:Stripe.SubscriptionScheduleUpdateParams)=>{phases=change.phases ?? [];},
+      },
+    },
+  } as unknown as PlanActionContext;
+  const quote = await previewFamilyUpgrade(context,3);
+  amount++;
+  await assert.rejects(upgradeToFamily(context,quote.prorationDate,3,quote.chargeTodayCents));
+  assert.equal(store.applied.length,0);
+  await upgradeToFamily(context,quote.prorationDate,3,amount);
+  assert.equal(store.applied[0].quantity,3);
+  const original = globalThis.fetch;
+  try {
+    globalThis.fetch = async (_, init) => {
+      assert.deepEqual(JSON.parse(String(init?.body)),{p_ids:["b"]});
+      return new Response(null,{status:204});
+    };
+    await scheduleChildDowngrade(context,1,["b"]);
+  } finally {
+    globalThis.fetch=original;
+  }
+  assert.deepEqual(phases.map(p=>p.items),[[{price:SANDBOX_PRICES.family.month,quantity:3}],[{price:SANDBOX_PRICES.child.month,quantity:1}]]);
+  assert.equal(phases[0].end_date,current.items.data[0].current_period_end);
+  assert.equal(store.applied.at(-1)?.quantity,3);
+  assert.equal(store.applied.at(-1)?.scheduledQuantity,1);
 });
 
 console.log(`${passed} home billing checks passed.`);

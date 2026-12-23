@@ -3,9 +3,9 @@
 import type Stripe from "stripe";
 import { BillingError } from "@/lib/billing/billing-error";
 import {
-  HOME_PLAN_PRICES,
+  validQuantity,
   HOME_TRIAL_DAYS,
-  lookupKeyFor,
+  totalCents,
   type BillingInterval,
   type HomePlan,
 } from "@/lib/billing/plans";
@@ -14,6 +14,7 @@ import { stripeGateway } from "@/lib/billing/stripe-gateway";
 import { applyStripeSubscription } from "@/lib/billing/stripe-webhook";
 import { PARENT_USER_METADATA_KEY, SCHEDULED_PLAN_METADATA_KEY, stripeCustomerId } from "@/lib/billing/subscription-state";
 import { parentRpc, type ParentSession } from "@/lib/billing/parent-session";
+import { identifyPrice, priceFor } from "@/lib/billing/stripe-prices";
 
 export type PlanActionContext = {
   readonly stripe: Stripe;
@@ -22,22 +23,6 @@ export type PlanActionContext = {
   readonly origin: string;
 };
 
-const priceCache = new Map<string, Stripe.Price>();
-
-/** The live Stripe price for a plan, checked against the agreed amount. */
-async function priceFor(stripe: Stripe, plan: HomePlan, interval: BillingInterval) {
-  const lookupKey = lookupKeyFor(plan, interval);
-  const cached = priceCache.get(lookupKey);
-  if (cached) return cached;
-  const { data } = await stripe.prices.list({ lookup_keys: [lookupKey], active: true, limit: 1 });
-  const price = data[0];
-  const expected = HOME_PLAN_PRICES[plan][interval];
-  if (!price || price.unit_amount !== expected.cents || price.currency !== "aud" || price.recurring?.interval !== interval) {
-    throw new Error(`Stripe price ${lookupKey} is missing or does not match the agreed amount`);
-  }
-  priceCache.set(lookupKey, price);
-  return price;
-}
 
 async function ensureCustomer({ stripe, store, parent }: PlanActionContext) {
   const account = await store.getAccount(parent.user.id);
@@ -50,18 +35,31 @@ async function ensureCustomer({ stripe, store, parent }: PlanActionContext) {
   return { account, customerId: customer.id };
 }
 
-export async function createHomeCheckout(context: PlanActionContext, plan: HomePlan, interval: BillingInterval) {
+export async function createHomeCheckout(context: PlanActionContext, plan: HomePlan, interval: BillingInterval, quantity: unknown) {
+  if (!validQuantity(plan, quantity)) throw new BillingError(400, "Choose a valid number of licences.");
   const { stripe, parent, origin } = context;
   if (parent.billing.hasAccess) {
     throw new BillingError(409, "You already have a plan. Use Manage billing to change it.");
   }
-  if (plan === "child" && parent.billing.linkedChildren > 1) {
-    throw new BillingError(400, "You have more than one child. Choose the Family plan.");
+  if (parent.billing.linkedChildren > quantity) {
+    throw new BillingError(400, "Select a licence for each linked child.");
   }
   const { account, customerId } = await ensureCustomer(context);
   const price = await priceFor(stripe, plan, interval);
   // One free trial per family: our record, and Stripe's own history for the customer.
-  const earlier = await stripe.subscriptions.list({ customer: customerId, status: "all", limit: 1 });
+  const earlier = await stripe.subscriptions.list({ customer: customerId, status: "all", limit: 100 });
+  if (account.status === "past_due" || earlier.data.some(sub => !["canceled", "incomplete_expired"].includes(sub.status))) {
+    throw new BillingError(409, "You already have a subscription. Open Manage billing.");
+  }
+  const open = await stripe.checkout.sessions.list({ customer: customerId, status: "open", limit: 100 });
+  for (const session of open.data) {
+    if (session.mode === "subscription" && session.client_reference_id === parent.user.id) {
+      if (session.metadata?.selection === price.id + ":" + quantity && session.url) {
+        return { url: session.url, trial: session.metadata.trial === "yes" };
+      }
+      await stripe.checkout.sessions.expire(session.id);
+    }
+  }
   const offerTrial = !account.trialUsed && earlier.data.length === 0;
   const metadata = { [PARENT_USER_METADATA_KEY]: parent.user.id };
 
@@ -69,7 +67,7 @@ export async function createHomeCheckout(context: PlanActionContext, plan: HomeP
     mode: "subscription",
     customer: customerId,
     client_reference_id: parent.user.id,
-    line_items: [{ price: price.id, quantity: 1 }],
+    line_items: [{ price: price.id, quantity }],
     // Card up front, even for the free trial.
     payment_method_collection: "always",
     subscription_data: {
@@ -78,10 +76,10 @@ export async function createHomeCheckout(context: PlanActionContext, plan: HomeP
         ? { trial_period_days: HOME_TRIAL_DAYS, trial_settings: { end_behavior: { missing_payment_method: "cancel" } } }
         : {}),
     },
-    metadata,
+    metadata: { ...metadata, selection: price.id + ":" + quantity, trial: offerTrial ? "yes" : "no" },
     success_url: `${origin}/parent?billing=started`,
     cancel_url: `${origin}/parent?billing=cancelled`,
-  });
+  }, { idempotencyKey: `home-${customerId}-${price.id}-${quantity}-${Math.floor(Date.now() / 30_000)}` });
   if (!session.url) throw new Error("Stripe Checkout did not return a URL");
   return { url: session.url, trial: offerTrial };
 }
@@ -101,108 +99,113 @@ async function currentSubscription({ stripe, store, parent }: PlanActionContext)
   const subscription = await stripe.subscriptions.retrieve(account.subscriptionId);
   const item = subscription.items.data[0];
   if (!item || subscription.items.data.length !== 1) throw new Error("Unexpected subscription items");
+  const match = identifyPrice(item.price);
+  if (!match || !validQuantity(match.plan, item.quantity) || stripeCustomerId(subscription.customer) !== account.customerId ||
+      subscription.cancel_at_period_end || subscription.cancel_at || !["active", "trialing"].includes(subscription.status)) {
+    throw new BillingError(409, "Check your current subscription in Manage billing before changing licences.");
+  }
   const interval = item.price.recurring?.interval;
   if (interval !== "month" && interval !== "year") throw new Error("Unexpected billing interval");
-  return { subscription, item, interval: interval as BillingInterval };
+  return { subscription, item, current: item.quantity, interval: interval as BillingInterval };
 }
 
-function familyPlanCheck(parent: ParentSession) {
-  if (parent.billing.plan === "family") throw new BillingError(400, "You're already on the Family plan.");
-}
-
-/** What upgrading to Family would charge today. Shown before the parent confirms. */
-export async function previewFamilyUpgrade(context: PlanActionContext) {
-  familyPlanCheck(context.parent);
-  const { subscription, item, interval } = await currentSubscription(context);
+async function upgradeQuote(context: PlanActionContext, requested: unknown, prorationDate: number) {
+  const { subscription, item, current, interval } = await currentSubscription(context);
+  const quantity = requested === undefined ? current + 1 : requested;
+  if (!validQuantity("family", quantity) || quantity <= current || subscription.schedule) {
+    throw new BillingError(400, "Choose more licences (up to five) and cancel any pending change first.");
+  }
   const price = await priceFor(context.stripe, "family", interval);
-  const prorationDate = Math.floor(Date.now() / 1000);
-  const preview = await context.stripe.invoices.createPreview({
+  const items = [{ id: item.id, price: price.id, quantity }];
+  const trialing = subscription.status === "trialing";
+  const preview = trialing ? null : await context.stripe.invoices.createPreview({
     customer: stripeCustomerId(subscription.customer) ?? undefined,
     subscription: subscription.id,
-    subscription_details: {
-      items: [{ id: item.id, price: price.id, quantity: 1 }],
-      proration_behavior: "always_invoice",
-      proration_date: prorationDate,
-    },
+    subscription_details: { items, proration_behavior: "always_invoice", proration_date: prorationDate },
   });
-  return {
-    chargeTodayCents: Math.max(0, preview.amount_due),
-    currency: preview.currency,
-    trialing: subscription.status === "trialing",
-    renewalCents: HOME_PLAN_PRICES.family[interval].cents,
-    interval,
-    prorationDate,
+  const quote = {
+    quantity, trialing, interval, prorationDate, renewalCents: totalCents(interval, quantity),
+    chargeTodayCents: Math.max(0, preview?.amount_due ?? 0),
   };
+  return { quote, subscription, items };
 }
 
-/** Upgrades now. During the free trial nothing is charged and the trial keeps its end date. */
-export async function upgradeToFamily(context: PlanActionContext, prorationDate: number | null) {
-  familyPlanCheck(context.parent);
-  const { subscription, item, interval } = await currentSubscription(context);
-  const price = await priceFor(context.stripe, "family", interval);
-  const now = Math.floor(Date.now() / 1000);
-  const usablePreview = prorationDate && prorationDate <= now && now - prorationDate < 60 * 60 ? prorationDate : undefined;
-  const scheduleId = typeof subscription.schedule === "string" ? subscription.schedule : subscription.schedule?.id;
-  if (scheduleId) await context.stripe.subscriptionSchedules.release(scheduleId);
+export async function previewFamilyUpgrade(context: PlanActionContext, quantity: unknown) {
+  return (await upgradeQuote(context, quantity, Math.floor(Date.now() / 1000))).quote;
+}
 
+export async function upgradeToFamily(context: PlanActionContext, date: number | null, quantity: unknown, amount: unknown) {
+  const now = Math.floor(Date.now() / 1000);
+  if (!date || !Number.isInteger(date) || date > now || now - date > 900 || !validQuantity("family", quantity)) {
+    throw new BillingError(400, "Please refresh the price before confirming.");
+  }
+  const { quote, subscription, items } = await upgradeQuote(context, quantity, date);
+  if (quote.chargeTodayCents !== amount) throw new BillingError(409, "Price changed. Review the new quote.");
   const updated = await context.stripe.subscriptions.update(subscription.id, {
-    items: [{ id: item.id, price: price.id, quantity: 1 }],
-    proration_behavior: "always_invoice",
-    proration_date: usablePreview,
+    items,
+    ...(quote.trialing ? { proration_behavior: "none" as const } :
+      { proration_behavior: "always_invoice" as const, proration_date: date }),
     payment_behavior: "error_if_incomplete",
-    metadata: { [SCHEDULED_PLAN_METADATA_KEY]: "" },
-  });
+  }, { idempotencyKey: `licences-${subscription.id}-${date}-${quantity}` });
   await applyStripeSubscription(updated, { store: context.store, stripe: stripeGateway(context.stripe) });
 }
 
-/** Books the change to 1 Child for the next renewal. The family keeps everything until then. */
-export async function scheduleChildDowngrade(context: PlanActionContext, keepStudentId: string | null) {
+export async function scheduleChildDowngrade(context: PlanActionContext, quantity: unknown, keep: unknown) {
   const { stripe, parent } = context;
-  if (parent.billing.plan !== "family") throw new BillingError(400, "Only the Family plan can move to 1 Child.");
-  if (parent.billing.linkedChildren > 1) {
-    if (!keepStudentId) throw new BillingError(400, "Choose which child keeps access.");
-    await parentRpc(parent.accessToken, "parent_choose_home_access_child", { p_student_id: keepStudentId });
+  const { subscription, item, current, interval } = await currentSubscription(context);
+  const plan = quantity === 1 ? "child" : "family";
+  if (!validQuantity(plan, quantity) || quantity >= current || subscription.schedule) {
+    throw new BillingError(400, "Choose fewer licences or cancel the pending change first.");
   }
-  const { subscription, item, interval } = await currentSubscription(context);
-  const childPrice = await priceFor(stripe, "child", interval);
+  if (!Array.isArray(keep) || new Set(keep).size !== keep.length ||
+      keep.length !== Math.min(quantity, parent.billing.coveredStudentIds.length) ||
+      keep.some(id => typeof id !== "string" || !parent.billing.coveredStudentIds.includes(id))) {
+    throw new BillingError(400, "Choose the children keeping access.");
+  }
+  const childPrice = await priceFor(stripe, plan, interval);
+  await parentRpc(parent.accessToken, "parent_prioritise_home_children", { p_ids: keep });
+  const schedule = await stripe.subscriptionSchedules.create({ from_subscription: subscription.id });
+  try {
+    const phase = schedule.current_phase;
+    if (!phase) throw new Error("The subscription has no current billing period");
+    const currentTrialEnd = subscription.status === "trialing" && subscription.trial_end && subscription.trial_end > phase.start_date ? subscription.trial_end : undefined;
 
-  const existing = typeof subscription.schedule === "string" ? subscription.schedule : subscription.schedule?.id;
-  const schedule = existing
-    ? await stripe.subscriptionSchedules.retrieve(existing)
-    : await stripe.subscriptionSchedules.create({ from_subscription: subscription.id });
-  const phase = schedule.current_phase;
-  if (!phase) throw new Error("The subscription has no current billing period");
-  const currentTrialEnd = subscription.trial_end && subscription.trial_end > phase.start_date ? subscription.trial_end : undefined;
-
-  await stripe.subscriptionSchedules.update(schedule.id, {
-    end_behavior: "release",
-    proration_behavior: "none",
-    phases: [
-      {
-        items: [{ price: item.price.id, quantity: 1 }],
-        start_date: phase.start_date,
-        end_date: phase.end_date,
-        trial_end: currentTrialEnd,
-      },
-      {
-        items: [{ price: childPrice.id, quantity: 1 }],
-        duration: { interval, interval_count: 1 },
-        metadata: { [SCHEDULED_PLAN_METADATA_KEY]: "" },
-      },
-    ],
-  });
-  const updated = await stripe.subscriptions.update(subscription.id, {
-    metadata: { [SCHEDULED_PLAN_METADATA_KEY]: "child" },
-  });
-  await applyStripeSubscription(updated, { store: context.store, stripe: stripeGateway(stripe) });
+    await stripe.subscriptionSchedules.update(schedule.id, {
+      end_behavior: "release",
+      proration_behavior: "none",
+      phases: [
+        {
+          items: [{ price: item.price.id, quantity: current }],
+          start_date: phase.start_date,
+          end_date: currentTrialEnd ?? item.current_period_end,
+          trial_end: currentTrialEnd,
+        },
+        {
+          items: [{ price: childPrice.id, quantity }],
+          duration: { interval, interval_count: 1 },
+          metadata: { [SCHEDULED_PLAN_METADATA_KEY]: "", scheduled_quantity: "" },
+        },
+      ],
+    });
+    await stripe.subscriptions.update(subscription.id, {
+      metadata: { [SCHEDULED_PLAN_METADATA_KEY]: plan, scheduled_quantity: String(quantity) },
+    });
+  } catch (error) {
+    await stripe.subscriptionSchedules.release(schedule.id);
+    throw error;
+  }
+  await applyStripeSubscription(await stripe.subscriptions.retrieve(subscription.id), { store: context.store, stripe: stripeGateway(stripe) });
 }
 
 export async function cancelScheduledDowngrade(context: PlanActionContext) {
   const { subscription } = await currentSubscription(context);
   const scheduleId = typeof subscription.schedule === "string" ? subscription.schedule : subscription.schedule?.id;
-  if (scheduleId) await context.stripe.subscriptionSchedules.release(scheduleId);
+  if (!scheduleId || !subscription.metadata[SCHEDULED_PLAN_METADATA_KEY]) {
+    throw new BillingError(409, "There is no pending licence reduction.");
+  }
+  await context.stripe.subscriptionSchedules.release(scheduleId);
   const updated = await context.stripe.subscriptions.update(subscription.id, {
-    metadata: { [SCHEDULED_PLAN_METADATA_KEY]: "" },
+    metadata: { [SCHEDULED_PLAN_METADATA_KEY]: "", scheduled_quantity: "" },
   });
   await applyStripeSubscription(updated, { store: context.store, stripe: stripeGateway(context.stripe) });
 }

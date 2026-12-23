@@ -660,7 +660,7 @@ export function AddHomeChild() {
       p_pin: pin,
     });
     if (rpcError?.hint === "home_plan_upgrade_required") {
-      // A second child needs the Family plan: show the price first, then try again.
+      // An extra child needs another licence: show the price first, then try again.
       setUpgradeNeeded(true);
       setWorking(false);
       return;
@@ -686,7 +686,7 @@ export function AddHomeChild() {
       <p className="mt-4 text-sm text-slate-600">The school year doesn&apos;t have to match the level your child is working at. You choose the levels in the next step.</p>
       {error ? <p className={`mt-4 ${ADULT_ERROR}`}>{error}</p> : null}
       {upgradeNeeded ? <>
-        <p className="mt-4 font-bold">Your plan covers one child. Upgrade to the Family plan to add {firstName.trim() || "another child"}.</p>
+        <p className="mt-4 font-bold">Add a licence for {firstName.trim() || "another child"}.</p>
         <FamilyUpgradeConfirm onCancel={() => setUpgradeNeeded(false)} onDone={async () => { setUpgradeNeeded(false); await createChild(); }} />
       </> : null}
       <button type="button" onClick={createChild} disabled={working || !firstName.trim() || !lastName.trim() || pin.length !== 4} className={`mt-5 ${ADULT_PRIMARY_BUTTON}`}>{working ? "Creating…" : "Create login"}</button>

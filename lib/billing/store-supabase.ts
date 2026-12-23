@@ -39,6 +39,8 @@ export const supabaseBillingStore: BillingStore = {
       p_customer_id: state.customerId,
       p_subscription_id: state.subscriptionId,
       p_plan: state.plan,
+      p_quantity: state.quantity,
+      p_scheduled_quantity: state.scheduledQuantity,
       p_interval: state.interval,
       p_status: state.status,
       p_access_until: state.accessUntil,
