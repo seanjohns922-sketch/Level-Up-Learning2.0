@@ -988,6 +988,10 @@ export default function LoginPage({ searchParams }: { searchParams: LoginSearchP
   }
 
   function changeParentMode(mode: "login" | "signup") {
+    if (mode === "signup" && process.env.NEXT_PUBLIC_APP_ENV === "staging") {
+      window.location.assign("/trial");
+      return;
+    }
     setParentMode(mode);
     setParentError(null);
     setParentNotice(null);

@@ -162,7 +162,7 @@ export default function ParentBilling({ childList, onChanged }: { childList: rea
   );
 }
 
-function PlanChooser({ billing, busy, onStart }: { billing: ParentHomeBilling; busy: boolean; onStart: (plan: HomePlan, interval: BillingInterval, quantity: number) => void }) {
+export function PlanChooser({ billing, busy, onStart }: { billing: Pick<ParentHomeBilling, "linkedChildren" | "trialUsed">; busy: boolean; onStart: (plan: HomePlan, interval: BillingInterval, quantity: number) => void }) {
   const [interval, setPayInterval] = useState<BillingInterval>("month");
   const childAllowed = billing.linkedChildren <= 1;
   const [plan, setPlan] = useState<HomePlan>(childAllowed ? "child" : "family");

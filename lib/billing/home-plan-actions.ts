@@ -24,7 +24,7 @@ export type PlanActionContext = {
 };
 
 
-async function ensureCustomer({ stripe, store, parent }: PlanActionContext) {
+export async function ensureCustomer({ stripe, store, parent }: PlanActionContext) {
   const account = await store.getAccount(parent.user.id);
   if (account.customerId) return { account, customerId: account.customerId };
   const customer = await stripe.customers.create(

@@ -23,6 +23,7 @@ export const HANDLED_STRIPE_EVENTS = [
 type HandledType = (typeof HANDLED_STRIPE_EVENTS)[number];
 
 export type WebhookDeps = {
+  readonly sendSetupLink?: (id: string) => Promise<void>;
   readonly store: BillingStore;
   readonly stripe: StripeGateway;
 };
@@ -82,6 +83,10 @@ export async function handleStripeEvent(event: Stripe.Event, deps: WebhookDeps):
   switch (event.type) {
     case "checkout.session.completed": {
       const session = event.data.object;
+      if (session.mode === "setup" && session.metadata?.flow === "home_setup_v1" && deps.sendSetupLink) {
+        await deps.sendSetupLink(session.id);
+        return "trial_link_sent";
+      }
       const subscriptionId = idOf(session.subscription);
       if (session.mode !== "subscription" || !subscriptionId) return "ignored_not_subscription";
       return syncStripeSubscription(subscriptionId, deps, session.client_reference_id);

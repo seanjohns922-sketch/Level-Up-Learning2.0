@@ -1,3 +1,4 @@
+import { sendSetupLink } from "@/lib/billing/trial-email";
 import { NextResponse } from "next/server";
 import { getStripe, getWebhookSecret } from "@/lib/billing/stripe-client";
 import { stripeGateway } from "@/lib/billing/stripe-gateway";
@@ -16,7 +17,7 @@ export async function POST(request: Request) {
   const rawBody = await request.text();
   const result = await processStripeWebhook(
     { rawBody, signature: request.headers.get("stripe-signature"), secret: getWebhookSecret() },
-    { store: supabaseBillingStore, stripe: stripeGateway(getStripe()) },
+    { sendSetupLink, store: supabaseBillingStore, stripe: stripeGateway(getStripe()) },
   );
   if (result.status >= 500) console.error("Stripe webhook failed", result.body.error);
   return NextResponse.json(result.body, { status: result.status });

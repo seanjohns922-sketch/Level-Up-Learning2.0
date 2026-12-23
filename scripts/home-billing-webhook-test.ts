@@ -1,3 +1,4 @@
+import { beginTrial, readSetup, activateTrial, TRIAL_FLOW } from "@/lib/billing/trial";
 // Stripe webhook handling with a stand-in Stripe and database: no key, no network.
 // Signatures are made with a throwaway test secret, the way Stripe signs them.
 import assert from "node:assert/strict";
@@ -472,6 +473,63 @@ await check("paid upgrades recheck the amount and licence reductions take effect
   assert.equal((await previewFamilyUpgrade(context,2)).renewalCents,1500);
   current.schedule = "other_schedule";
   await assert.rejects(previewFamilyUpgrade(context,2));
+});
+
+await check("setup webhook sends one finish link without granting access", async () => {
+  const { store, deps } = setup();
+  let sent = 0;
+  const event = signedEvent("checkout.session.completed", { id: "cs_test_checkout", mode: "setup", metadata: { flow: TRIAL_FLOW } });
+  const hooks = { ...deps, sendSetupLink: async () => { sent++; } };
+  await processStripeWebhook(event, hooks);
+  await processStripeWebhook(event, hooks);
+  assert.equal(sent, 1);
+  assert.equal(store.applied.length, 0);
+});
+
+await check("checkout precedes identity, only a matching verified parent starts one seven-day trial", async () => {
+  const store = new MemoryStore();
+  store.account = { accountId:"a", customerId:"cus_1", provider:"stripe", subscriptionId:null,
+    status:"none", plan:null, hasAccess:false, trialUsed:false, linkedChildren:0 };
+  const sessions: Stripe.Checkout.SessionCreateParams[] = [];
+  const created: Stripe.SubscriptionCreateParams[] = [];
+  const id = "cs_test_123456789012";
+  const stripe = {
+    prices: { retrieve: testPrice },
+    checkout: { sessions: {
+      create: async (params: Stripe.Checkout.SessionCreateParams) => { sessions.push(params); return { url: "https://checkout.stripe.com/test" }; },
+      retrieve: async () => ({ mode: "setup", created: Date.now()/1000, status: "complete",
+        customer_details: { email: "parent@example.test" }, metadata: sessions[0].metadata,
+        setup_intent: { status: "succeeded", payment_method: "pm_test" } }),
+      list: async () => ({ data: [] }),
+    } },
+    paymentMethods: { attach: async () => ({}) },
+    subscriptions: {
+      list: async () => ({ data: created }),
+      create: async (params: Stripe.SubscriptionCreateParams) => {
+        created.push(params);
+        return subscription({ status: "trialing", lookupKey: "reliq_home_family_monthly" });
+      },
+    },
+  } as unknown as Stripe;
+  const origin = "https://example.test";
+  await assert.rejects(beginTrial(stripe, origin, { plan: "family", interval: "month", quantity: 6 }));
+  await beginTrial(stripe, origin, { plan: "family", interval: "month", quantity: 2 });
+  assert.equal(sessions[0].mode, "setup");
+  assert.equal(created.length, 0);
+  await assert.rejects(readSetup(stripe, "cs_live_invalid"));
+  const details = await readSetup(stripe, id);
+  const user = { id: PARENT, email: "parent@example.test", email_confirmed_at: "" };
+  const context = { origin, store, stripe, parent: { user, accessToken: "", billing: parseParentHomeBilling({}) } };
+  await assert.rejects(activateTrial(context, details));
+  user.email_confirmed_at = new Date().toISOString();
+  await assert.rejects(activateTrial(context, { ...details, email: "other@example.test" }));
+  assert.equal(created.length, 0);
+  await activateTrial(context, details);
+  await assert.rejects(activateTrial(context, details));
+  assert.equal(created.length, 1);
+  assert.equal(created[0].trial_period_days, 7);
+  assert.deepEqual(created[0].items, [{ price: SANDBOX_PRICES.family.month, quantity: 2 }]);
+  assert.equal(store.applied[0].quantity, 2);
 });
 
 console.log(`${passed} home billing checks passed.`);
