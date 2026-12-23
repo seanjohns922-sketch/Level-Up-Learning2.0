@@ -465,6 +465,13 @@ await check("paid upgrades recheck the amount and licence reductions take effect
   assert.equal(phases[0].end_date,current.items.data[0].current_period_end);
   assert.equal(store.applied.at(-1)?.quantity,3);
   assert.equal(store.applied.at(-1)?.scheduledQuantity,1);
+  await assert.rejects(previewFamilyUpgrade(context,4));
+  current.items.data[0].quantity = 1;
+  current.items.data[0].price = testPrice(SANDBOX_PRICES.child.month);
+  Object.assign(current.metadata,phases[1].metadata);
+  assert.equal((await previewFamilyUpgrade(context,2)).renewalCents,1500);
+  current.schedule = "other_schedule";
+  await assert.rejects(previewFamilyUpgrade(context,2));
 });
 
 console.log(`${passed} home billing checks passed.`);

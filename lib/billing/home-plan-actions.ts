@@ -109,10 +109,18 @@ async function currentSubscription({ stripe, store, parent }: PlanActionContext)
   return { subscription, item, current: item.quantity, interval: interval as BillingInterval };
 }
 
+// Stripe keeps the final phase attached for another billing cycle. Once the
+// reduction has taken effect, only release a schedule marked by our own phase.
+function appliedSchedule(subscription: Stripe.Subscription) {
+  const id = typeof subscription.schedule === "string" ? subscription.schedule : subscription.schedule?.id;
+  return id && subscription.metadata.reliq_applied_schedule === id &&
+    !subscription.metadata[SCHEDULED_PLAN_METADATA_KEY] ? id : null;
+}
+
 async function upgradeQuote(context: PlanActionContext, requested: unknown, prorationDate: number) {
   const { subscription, item, current, interval } = await currentSubscription(context);
   const quantity = requested === undefined ? current + 1 : requested;
-  if (!validQuantity("family", quantity) || quantity <= current || subscription.schedule) {
+  if (!validQuantity("family", quantity) || quantity <= current || (subscription.schedule && !appliedSchedule(subscription))) {
     throw new BillingError(400, "Choose more licences (up to five) and cancel any pending change first.");
   }
   const price = await priceFor(context.stripe, "family", interval);
@@ -141,6 +149,8 @@ export async function upgradeToFamily(context: PlanActionContext, date: number |
   }
   const { quote, subscription, items } = await upgradeQuote(context, quantity, date);
   if (quote.chargeTodayCents !== amount) throw new BillingError(409, "Price changed. Review the new quote.");
+  const finished = appliedSchedule(subscription);
+  if (finished) await context.stripe.subscriptionSchedules.release(finished);
   const updated = await context.stripe.subscriptions.update(subscription.id, {
     items,
     ...(quote.trialing ? { proration_behavior: "none" as const } :
@@ -154,7 +164,7 @@ export async function scheduleChildDowngrade(context: PlanActionContext, quantit
   const { stripe, parent } = context;
   const { subscription, item, current, interval } = await currentSubscription(context);
   const plan = quantity === 1 ? "child" : "family";
-  if (!validQuantity(plan, quantity) || quantity >= current || subscription.schedule) {
+  if (!validQuantity(plan, quantity) || quantity >= current || (subscription.schedule && !appliedSchedule(subscription))) {
     throw new BillingError(400, "Choose fewer licences or cancel the pending change first.");
   }
   if (!Array.isArray(keep) || new Set(keep).size !== keep.length ||
@@ -164,6 +174,8 @@ export async function scheduleChildDowngrade(context: PlanActionContext, quantit
   }
   const childPrice = await priceFor(stripe, plan, interval);
   await parentRpc(parent.accessToken, "parent_prioritise_home_children", { p_ids: keep });
+  const finished = appliedSchedule(subscription);
+  if (finished) await stripe.subscriptionSchedules.release(finished);
   const schedule = await stripe.subscriptionSchedules.create({ from_subscription: subscription.id });
   try {
     const phase = schedule.current_phase;
@@ -183,7 +195,7 @@ export async function scheduleChildDowngrade(context: PlanActionContext, quantit
         {
           items: [{ price: childPrice.id, quantity }],
           duration: { interval, interval_count: 1 },
-          metadata: { [SCHEDULED_PLAN_METADATA_KEY]: "", scheduled_quantity: "" },
+          metadata: { [SCHEDULED_PLAN_METADATA_KEY]: "", scheduled_quantity: "", reliq_applied_schedule: schedule.id },
         },
       ],
     });
