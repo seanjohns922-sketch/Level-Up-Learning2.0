@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { CreditCard } from "lucide-react";
+import { ArrowRight, CreditCard, LoaderCircle, LockKeyhole } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import {
   HOME_PLAN_NAMES,
@@ -209,9 +209,23 @@ export function PlanChooser({ billing, busy, onStart }: { billing: Pick<ParentHo
           : `${planPriceLabel(plan, interval, quantity)}. Cancel any time. Access lasts to the end of the period you've paid for.`}
         {" "}Prices include any GST.
       </p>
-      <button type="button" disabled={busy} onClick={() => onStart(plan, interval, quantity)} className={`mt-4 ${ADULT_PRIMARY_BUTTON}`}>
-        {busy ? "Opening…" : trial ? "Start free trial" : "Subscribe"}
+      <button
+        type="button"
+        disabled={busy}
+        aria-busy={busy}
+        onClick={() => onStart(plan, interval, quantity)}
+        className={trial
+          ? "group mt-5 flex min-h-14 w-full cursor-pointer items-center justify-center gap-3 rounded-full border border-[#76c400] bg-[#8ce600] px-5 py-3 text-lg font-black text-[#121314] shadow-[0_4px_0_#538900] transition hover:bg-[#a0f521] focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-black active:translate-y-1 active:shadow-none disabled:cursor-wait disabled:opacity-70 motion-reduce:transition-none"
+          : `mt-4 ${ADULT_PRIMARY_BUTTON}`}
+      >
+        {busy ? "Opening Stripe…" : trial ? `Start my ${HOME_TRIAL_DAYS}-day free trial` : "Subscribe"}
+        {trial && (busy
+          ? <LoaderCircle aria-hidden="true" className="size-5 motion-safe:animate-spin" />
+          : <ArrowRight aria-hidden="true" strokeWidth={3} className="size-5 shrink-0 motion-safe:transition-transform motion-safe:group-hover:translate-x-1" />)}
       </button>
+      {trial && <p className="mt-4 flex items-center justify-center gap-1.5 text-sm font-medium text-slate-600">
+        <LockKeyhole aria-hidden="true" className="size-4" /> Secure checkout with Stripe · A$0 today
+      </p>}
     </div>
   );
 }
