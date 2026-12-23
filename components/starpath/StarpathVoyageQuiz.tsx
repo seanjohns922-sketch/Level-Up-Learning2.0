@@ -91,7 +91,9 @@ function categoryLabel(task: PracticeTask, categoryId: string) {
     ? task.categories
     : "rows" in task && Array.isArray(task.rows)
       ? task.rows
-      : [];
+      : "landmarks" in task && Array.isArray(task.landmarks)
+        ? task.landmarks
+        : [];
   const row = rows.find((candidate) => candidate.id === categoryId);
   return row && "label" in row && typeof row.label === "string" ? row.label : categoryId;
 }
@@ -112,11 +114,28 @@ function studentAnswerForReview(task: PracticeTask, response?: string) {
   return option === response ? categoryLabel(task, response) : option;
 }
 
+/** The real answer to a star-map question: the place to find, the moves to follow, or the step that breaks a route. */
+function starMapAnswer(task: PracticeTask): string | null {
+  if (task.kind === "starpathMapLocate" && task.correctLandmarkId) return categoryLabel(task, task.correctLandmarkId);
+  if (task.kind !== "starpathMapRoute") return null;
+  const move = (direction: string) => direction.charAt(0).toUpperCase() + direction.slice(1);
+  if (task.mode === "follow" && task.steps?.length) return `${task.steps.map((step) => move(step.direction)).join(", ")} to ${task.goal.label}`;
+  if (task.mode === "debug" && task.wrongStepId) {
+    const index = task.debugSteps?.findIndex((step) => step.id === task.wrongStepId) ?? -1;
+    return index >= 0 ? `Step ${index + 1} (${move(task.debugSteps![index]!.direction)})` : null;
+  }
+  if (task.mode === "mission") return task.missionRule ?? `Reach ${task.goal.label}`;
+  return null;
+}
+
 function correctAnswerForReview(task: PracticeTask) {
   if ("answer" in task && typeof task.answer === "string") return task.answer;
   if ("correctOptionIds" in task && Array.isArray(task.correctOptionIds) && task.correctOptionIds.length > 0) {
     return task.correctOptionIds.map((optionId) => optionLabel(task, optionId)).join(" or ");
   }
+  if ("correctOptionId" in task && typeof task.correctOptionId === "string") return optionLabel(task, task.correctOptionId);
+  const mapAnswer = starMapAnswer(task);
+  if (mapAnswer) return mapAnswer;
   if ("correctCategoryId" in task && typeof task.correctCategoryId === "string") {
     return categoryLabel(task, task.correctCategoryId);
   }

@@ -63,12 +63,12 @@ export function l2CollectTask(round: number, target: number): PracticeTask {
   const sorted = [...categories].sort((a, b) => b.count - a.count);
   const answer = ask === "most" ? sorted[0]! : sorted[sorted.length - 1]!;
   return {
-    kind: "statisticaCollect", target, prompt: `Collect the data — tap each one to count it. ${survey.question}`,
-    speakText: "Gather every answer into its group across the four counters, then read the counters.",
+    kind: "statisticaCollect", target, prompt: `Collect the data — put each answer on the picture graph. ${survey.question}`,
+    speakText: "Drag each answer up into its column, or tap it. Each answer becomes one picture. Then read the graph.",
     items, categories: bare(categories),
     question: ask === "most" ? "Which did you count the MOST of?" : "Which did you count the FEWEST of?",
     correctOptionIds: [answer.id],
-    feedback: { correct: `Yes — the ${ask} was ${answer.label}.`, wrong: `Look at the four counters — which number is the ${ask === "most" ? "biggest" : "smallest"}?` },
+    feedback: { correct: `Yes — the ${ask} was ${answer.label}.`, wrong: `Look at the picture graph — which column is the ${ask === "most" ? "tallest" : "shortest"}?` },
   };
 }
 

@@ -72,7 +72,7 @@ const numOptions = (correct: number, round: number) => {
 };
 
 // ── Task generators ─────────────────────────────────────────────────────────
-// Collect the data: gather scattered items into live counters, then answer a
+// Collect the data: put each answer on the picture graph, then answer a
 // question about the counts. Built from a survey so the counts vary by round.
 function makeCollectTask(round: number, target: number, ask: "most" | "fewest"): PracticeTask {
   const { survey, categories } = surveyCats(round);
@@ -81,12 +81,12 @@ function makeCollectTask(round: number, target: number, ask: "most" | "fewest"):
   const answer = ask === "most" ? sorted[0]! : sorted[sorted.length - 1]!;
   return {
     kind: "statisticaCollect", target,
-    prompt: `Collect the data — tap each one to count it. ${survey.question}`,
-    speakText: "Collecting data means gathering and counting every answer. Tap each picture to count it into its group, then read the counters.",
+    prompt: `Collect the data — put each answer on the picture graph. ${survey.question}`,
+    speakText: "Collecting data means gathering and counting every answer. Drag each answer up into its column, or tap it, then read the graph.",
     items, categories: categories.map(({ id, label, color }) => ({ id, label, color })),
     question: ask === "most" ? "Which did you count the MOST of?" : "Which did you count the FEWEST of?",
     correctOptionIds: [answer.id],
-    feedback: { correct: `Yes — you counted the ${ask} ${answer.label}.`, wrong: `Look at the counters — which number is the ${ask === "most" ? "biggest" : "smallest"}?` },
+    feedback: { correct: `Yes — you counted the ${ask} ${answer.label}.`, wrong: `Look at the picture graph — which column is the ${ask === "most" ? "tallest" : "shortest"}?` },
   };
 }
 export function collectTask(round: number, target: number): PracticeTask {
@@ -438,7 +438,7 @@ function teachTallyRecordTask(round: number, target: number): PracticeTask {
 function teachCollectTask(round: number, target: number): PracticeTask {
   // A gentle collect (small survey) framed as the intro to gathering data.
   const base = makeCollectTask(round, target, "most");
-  if (base.kind === "statisticaCollect") base.speakText = "Let's collect some data. Tap each picture to count it into its group, then read the counters to answer.";
+  if (base.kind === "statisticaCollect") base.speakText = "Let's collect some data. Drag each answer up into its column, or tap it, then read the graph to answer.";
   return base;
 }
 
