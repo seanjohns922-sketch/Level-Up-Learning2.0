@@ -21,6 +21,8 @@
 --      free; grant_free_home_access (20261217100000) is dropped.
 --   7. delete_my_parent_account refuses while a paid plan is still running (the server
 --      cancels it at the provider first) and removes the family's plan record.
+--   8. Deleting a parent account only unlinks a child who has ever been at a school
+--      (parent_owned_home_children), so their school work is never deleted with it.
 --
 -- What does NOT change
 --   Existing free or complimentary home rows are left exactly as they are (no row is
@@ -39,6 +41,7 @@
 --   20261201130000_home_levels_before_start.sql, the activate_free_home_access
 --   definition from 20260812100000_platform_admin_pa4_identity_parent_home.sql, the
 --   delete_my_parent_account definition from 20261216140000_account_deletion_user_id.sql,
+--   the parent_owned_home_children definition from 20261216120000_parent_delete_account.sql,
 --   and every definition in 20261217100000_move_class_to_home.sql (restores
 --   grant_free_home_access, confirm_parent_child_link and the class move), then:
 --     drop function public.get_my_home_billing();
@@ -937,6 +940,42 @@ $$;
 
 -- No callers left: Home access isn't free any more.
 drop function if exists public.grant_free_home_access(uuid, text);
+
+-- From 20261216120000_parent_delete_account.sql, plus: a child who has ever been at a school
+-- (an enrolment or membership, even an ended one, e.g. a class moved home) is only unlinked
+-- when the parent deletes their account, never deleted, so a year of school work is kept.
+create or replace function public.parent_owned_home_children(p_parent uuid)
+returns setof uuid
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select link.student_id
+  from public.parent_student_links link
+  join public.students student on student.id = link.student_id
+  where link.parent_user_id = p_parent
+    and link.status = 'active'
+    and student.school_id is null
+    and student.class_id is null
+    and not exists (
+      select 1 from public.parent_student_links other
+      where other.student_id = link.student_id and other.parent_user_id <> p_parent and other.status = 'active'
+    )
+    and not exists (
+      select 1 from public.student_access_entitlements entitlement
+      where entitlement.student_id = link.student_id and entitlement.access_source = 'school' and entitlement.status = 'active'
+    )
+    and not exists (
+      select 1 from public.student_school_memberships membership
+      where membership.student_id = link.student_id
+    )
+    and not exists (
+      select 1 from public.class_enrollments enrolment
+      where enrolment.student_id = link.student_id
+    );
+$$;
+revoke all on function public.parent_owned_home_children(uuid) from public, anon, authenticated;
 
 -- From 20261216140000_account_deletion_user_id.sql: refuses while a paid plan is still
 -- running, and removes the family's plan record before the sign-in.

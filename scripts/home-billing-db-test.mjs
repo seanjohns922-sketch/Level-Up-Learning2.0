@@ -79,6 +79,8 @@ CREATE TABLE student_access_sessions(id uuid PRIMARY KEY DEFAULT gen_random_uuid
   expires_at timestamptz, revoked_at timestamptz, last_used_at timestamptz NOT NULL DEFAULT now());
 CREATE TABLE student_identity_audit_events(id bigint generated always as identity, actor_user_id uuid, action text NOT NULL,
   student_id uuid, before_state jsonb, after_state jsonb);
+CREATE TABLE class_enrollments(student_id uuid, status text, ended_at timestamptz);
+CREATE TABLE student_school_memberships(student_id uuid, status text, starts_at timestamptz DEFAULT now(), ended_at timestamptz);
 CREATE TABLE platform_admin_audit_log(id bigint generated always as identity, actor_user_id uuid, action text NOT NULL,
   entity_type text NOT NULL, entity_id text, before_state jsonb, after_state jsonb, reason text, created_at timestamptz default now());
 
