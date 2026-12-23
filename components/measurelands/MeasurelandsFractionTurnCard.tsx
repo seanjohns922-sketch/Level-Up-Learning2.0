@@ -1,13 +1,13 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import ReadAloudBtn from "@/components/ReadAloudBtn";
 import OptionReadAloudButton from "@/components/OptionReadAloudButton";
 import { useDialDrag } from "@/components/measurelands/useDialDrag";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
 import { useLessonLevel } from "@/lib/level1-look";
 import {
-  addSweep, angleStep, DIRECTION_ANGLES, partsPassed, snapToQuarter, TURN_QUARTERS, turnEndAngle, turnProgress, turnReachesFinish,
+  addSweep, angleStep, DIRECTION_ANGLES, markDial, PART_STEP, partsAnswer, snapToPart, snapToQuarter, TURN_QUARTERS, turnEndAngle, turnProgress,
 } from "@/lib/measurelands-level2-hands-on";
 import { useQuizPicks } from "@/lib/quiz-picks";
 
@@ -61,11 +61,11 @@ function TurnVisual({ task }: { task: Task }) {
 }
 
 /* ── Level 2: turn the dial ──
- * Fractional turns: the child turns the purple hand from the gold start to the purple finish; the
- * part it sweeps fills and the quarters count up (a lesson names the turn as well). Equal parts: the
- * hand goes once round the whole and each part lights as it passes, so the parts are counted. Either
- * way the answer choices wake once the dial is done, and are marked as before. Arrow keys turn the
- * hand a quarter (or a part) at a time; a tap on the face swings the hand there the short way. */
+ * The hand's position is the answer. Fractional turns: the child turns the purple hand from the gold
+ * start along the dotted path; the part it sweeps fills and the quarters count up (a lesson names the
+ * turn too). Equal parts: the child turns the hand from 12 round the shaded part; it settles on the
+ * nearest eighth. Check marks the turn or the share swept against the task's answer. Arrow keys turn
+ * the hand a quarter (or an eighth) at a time; a tap on the face swings the hand there the short way. */
 const DIAL_PX = 270;
 const DIAL_C = DIAL_PX / 2;
 const DIAL_R = DIAL_PX * 0.4;
@@ -96,7 +96,8 @@ function Arm({ angle, colour, dashed, width = 9 }: { angle: number; colour: stri
   return <line x1={DIAL_C} y1={DIAL_C} x2={tip.x} y2={tip.y} stroke={colour} strokeWidth={width} strokeLinecap="round" strokeDasharray={dashed ? "10 9" : undefined} />;
 }
 
-function DialScene({ task, onCorrect, onWrong }: { task: Task; onCorrect: () => void; onWrong: (answer?: string) => void }) {
+/** The Level 2 dial; exported for the marking tests. */
+export function FractionDialScene({ task, onCorrect, onWrong }: { task: Task; onCorrect: () => void; onWrong: (answer?: string) => void }) {
   const quiz = useQuizPicks();
   const isTurn = task.scene === "turn";
   const parts = task.parts ?? 4;
@@ -104,28 +105,29 @@ function DialScene({ task, onCorrect, onWrong }: { task: Task; onCorrect: () => 
   const start = isTurn ? DIRECTION_ANGLES[task.startDirection ?? "up"] : 0;
   const finish = isTurn ? turnEndAngle(task.startDirection ?? "up", task.turnFraction ?? "quarter", clockwise) : 0;
   const [sweep, setSweep] = useState(0);
-  const [woke, setWoke] = useState(false);
-  // Equal parts are counted going round one way, so that hand never runs back past 12.
+  // Equal parts are swept one way from 12, so that hand never runs back past the start.
   const clamp = (value: number) => (isTurn ? value : Math.max(0, value));
-  const done = isTurn ? turnReachesFinish(start, sweep, finish) : sweep >= 359.5;
-  useEffect(() => { if (done) setWoke(true); }, [done]);
+  const settle = (value: number) => (isTurn ? snapToQuarter(value) : snapToPart(value));
+  const stepSize = isTurn ? 90 : PART_STEP;
 
   const dial = useDialDrag({
     onGrab: () => true,
     onTurn: ({ angle }) => setSweep((s) => clamp(addSweep(s, angleStep(start + s, angle)))),
-    onRelease: () => setSweep((s) => (isTurn ? snapToQuarter(s) : s)),
+    onRelease: () => setSweep(settle),
   });
-  const stepSize = isTurn ? 90 : 360 / parts;
   const onKey = (event: React.KeyboardEvent) => {
     const by = event.key === "ArrowRight" || event.key === "ArrowUp" ? 1 : event.key === "ArrowLeft" || event.key === "ArrowDown" ? -1 : 0;
     if (!by) return;
     event.preventDefault();
-    setSweep((s) => clamp(addSweep(Math.round(s / stepSize) * stepSize, by * stepSize)));
+    setSweep((s) => clamp(addSweep(settle(s), by * stepSize)));
   };
-  const passed = partsPassed(sweep, parts);
+  const check = () => {
+    const { answer, correct } = markDial(task, sweep);
+    if (correct) onCorrect(); else onWrong(answer);
+  };
   const status = isTurn
     ? turnProgress(sweep, clockwise, !quiz)
-    : sweep === 0 ? "Drag the hand once round the whole." : done ? `${parts} equal parts. ${task.shadedParts ?? 1} is shaded.` : `${passed} ${passed === 1 ? "part" : "parts"} passed. Keep going round.`;
+    : sweep === 0 || quiz ? "Turn the hand from 12 round the shaded part, then check." : `${partsAnswer(sweep).replace(/^./, (c) => c.toUpperCase())} of the whole.`;
   const hand = dialPoint(start + sweep, DIAL_R * 0.86);
 
   return (
@@ -136,9 +138,9 @@ function DialScene({ task, onCorrect, onWrong }: { task: Task; onCorrect: () => 
           <circle cx={DIAL_C} cy={DIAL_C} r={DIAL_PX * 0.43} fill="#fffdf7" />
           {isTurn ? null : Array.from({ length: parts }, (_, index) => (
             <path key={index} data-part={index} d={slice((index * 360) / parts, 360 / parts, DIAL_R)}
-              fill={index < (task.shadedParts ?? 1) ? "#f59e0b" : index < passed ? "#ddd6fe" : "#f5f3ff"} stroke="#5b21b6" strokeWidth={3} />
+              fill={index < (task.shadedParts ?? 1) ? "#f59e0b" : "#f5f3ff"} stroke="#5b21b6" strokeWidth={3} />
           ))}
-          {isTurn && sweep ? <path d={slice(start, sweep, DIAL_R)} fill="rgba(124,58,237,0.18)" /> : null}
+          {sweep ? <path data-turn-swept d={slice(start, sweep, DIAL_R)} fill="rgba(124,58,237,0.22)" /> : null}
           {/* The turn shown in the question: a dotted path from the start, round to the finish. */}
           {isTurn ? <path data-turn-path d={arc(start, TURN_QUARTERS[task.turnFraction ?? "quarter"] * 90 * (clockwise ? 1 : -1), DIAL_R * 0.96)} fill="none" stroke="#a78bfa" strokeWidth={4} strokeDasharray="3 9" strokeLinecap="round" /> : null}
           {[0, 90, 180, 270].map((angle) => {
@@ -154,24 +156,19 @@ function DialScene({ task, onCorrect, onWrong }: { task: Task; onCorrect: () => 
           <circle cx={hand.x} cy={hand.y} r={15} fill="#6d28d9" stroke="#fff" strokeWidth={3} />
           <circle cx={DIAL_C} cy={DIAL_C} r={11} fill="#2a1c0c" />
         </svg>
-        <button type="button" role="slider" aria-label={isTurn ? "Turn the purple hand" : "Turn the hand round the parts"} aria-valuetext={status} onKeyDown={onKey}
+        <button type="button" role="slider" aria-label={isTurn ? "Turn the purple hand" : "Turn the hand round the shaded part"} aria-valuetext={status} onKeyDown={onKey}
           className="absolute h-12 w-12 -translate-x-1/2 -translate-y-1/2 rounded-full focus:outline-none focus-visible:ring-4 focus-visible:ring-[#a78bfa]" style={{ left: hand.x, top: hand.y }} />
       </div>
-      <div className="flex min-w-0 flex-col gap-3">
-      {isTurn ? <div className="flex gap-4 text-sm font-black text-slate-600"><span className="text-amber-700">gold start</span><span className="text-violet-700">purple finish</span><span>{clockwise ? "clockwise ↻" : "anticlockwise ↺"}</span></div> : null}
-      <div className="flex items-center gap-2 text-center">
-        <span data-turn-status className="text-xl font-black text-slate-900">{status}</span>
-        <OptionReadAloudButton text={status} />
-      </div>
-      <div className="grid w-full grid-cols-2 gap-3" data-turn-choices={woke ? "awake" : "asleep"}>
-        {task.options.map((option) => (
-          <button key={option} type="button" disabled={!woke} onClick={() => (option === task.correctOption ? onCorrect() : onWrong(option))}
-            className="relative min-h-20 rounded-2xl border-2 border-violet-200 bg-white px-4 text-lg font-black text-slate-900 disabled:opacity-45">
-            <span className="absolute right-2 top-2"><OptionReadAloudButton text={option} /></span>{option}
-          </button>
-        ))}
-      </div>
-      {woke ? null : <p className="m-0 text-center text-sm font-bold text-slate-600">{isTurn ? "The answers wake up when the hand reaches the purple finish." : "The answers wake up when the hand has gone all the way round."}</p>}
+      <div className="flex min-w-0 flex-col gap-4">
+        {isTurn ? <div className="flex gap-4 text-sm font-black text-slate-600"><span className="text-amber-700">gold start</span><span className="text-violet-700">purple finish</span><span>{clockwise ? "clockwise ↻" : "anticlockwise ↺"}</span></div> : null}
+        <div className="flex items-center gap-2">
+          <span data-turn-status className="text-xl font-black text-slate-900">{status}</span>
+          <OptionReadAloudButton text={status} />
+        </div>
+        <button type="button" data-turn-check disabled={sweep === 0} onClick={check}
+          className="flex min-h-16 w-full items-center justify-center rounded-full bg-[linear-gradient(135deg,#6d28d9,#7c3aed)] px-6 text-lg font-black uppercase tracking-[0.14em] text-white shadow-[0_14px_28px_rgba(109,40,217,0.22)] transition active:scale-[0.98] disabled:opacity-40">
+          {isTurn ? "Check turn" : "Check"}
+        </button>
       </div>
     </div>
   );
@@ -185,7 +182,7 @@ export function MeasurelandsFractionTurnCard({ task, onCorrect, onWrong }: { tas
         <div className="mb-3 text-xs font-black uppercase text-violet-800">{task.badgeLabel ?? "Fraction Mission"}</div>
         <div className="flex items-start gap-3"><h2 className="flex-1 text-2xl font-black text-slate-900">{task.prompt}</h2><ReadAloudBtn text={task.speakText ?? task.prompt} size="md" /></div>
       </div>
-      {dial ? <DialScene task={task} onCorrect={onCorrect} onWrong={onWrong} /> : <>
+      {dial ? <FractionDialScene task={task} onCorrect={onCorrect} onWrong={onWrong} /> : <>
       <div className="flex justify-center rounded-[28px] border border-violet-200 bg-white p-5">
         {task.scene === "fraction" ? <FractionVisual parts={task.parts ?? 4} shaded={task.shadedParts ?? 1} /> : <TurnVisual task={task} />}
       </div>

@@ -340,4 +340,35 @@ for (const type of ['percent_structured_method', 'discount_step_method', 'multi_
     assert.deepEqual([m.correct, m.wrong], [1, ['25, 15, 20']]); checks += 1;
   }
 }
+// Level 2 Measurelands dial: where the hand is left is the answer. Keys turn it a quarter (turns) or an
+// eighth (equal parts); Check marks the turn or the share swept; a wrong position records what was made.
+{
+  const dial = (task) => {
+    const m = { correct: 0, wrong: [] };
+    const ui = activityHarness('components/measurelands/MeasurelandsFractionTurnCard.tsx', { task, onCorrect: () => m.correct++, onWrong: (answer) => m.wrong.push(answer) }, 'FractionDialScene');
+    const turn = (...keys) => keys.forEach((key) => ui.nodes('button').find((node) => node.props.role === 'slider').props.onKeyDown({ key, preventDefault() {} }));
+    return { m, ui, turn, check: () => ui.click(task.scene === 'turn' ? 'Check turn' : 'Check') };
+  };
+  const turnTask = (turnFraction, clockwise) => ({ kind: 'fractionTurn', scene: 'turn', turnFraction, clockwise, startDirection: 'up', prompt: 'How much turn is shown?', options: ['quarter turn', 'half turn', 'three-quarter turn', 'full turn'], correctOption: `${turnFraction} turn`, feedback: { correct: '', wrong: '' } });
+  const partsTask = (parts, correctOption) => ({ kind: 'fractionTurn', scene: 'fraction', parts, shadedParts: 1, prompt: 'What fraction is shaded?', options: ['one half', 'one quarter', 'one eighth', 'not equal parts'], correctOption, feedback: { correct: '', wrong: '' } });
+  for (const [task, keys, correct, wrong] of [
+    [turnTask('quarter', true), ['ArrowRight'], 1, []],
+    [turnTask('quarter', true), ['ArrowLeft'], 0, ['quarter turn the wrong way']],
+    [turnTask('half', true), ['ArrowRight'], 0, ['quarter turn']],
+    [turnTask('three-quarter', false), ['ArrowLeft', 'ArrowLeft', 'ArrowLeft'], 1, []],
+    [turnTask('full', true), ['ArrowRight', 'ArrowRight', 'ArrowRight', 'ArrowRight'], 1, []],
+    [partsTask(4, 'one quarter'), ['ArrowRight', 'ArrowRight'], 1, []],
+    [partsTask(4, 'one quarter'), ['ArrowRight'], 0, ['one eighth']],
+    [partsTask(2, 'one half'), ['ArrowRight', 'ArrowRight', 'ArrowRight', 'ArrowRight'], 1, []],
+    [partsTask(8, 'one eighth'), ['ArrowRight', 'ArrowRight', 'ArrowRight'], 0, ['three eighths']],
+  ]) {
+    const { m, turn, check } = dial(task);
+    check(); // the hand has not moved, so Check is asleep
+    assert.deepEqual([m.correct, m.wrong], [0, []], `${task.correctOption}: Check works before the hand moves`);
+    turn(...keys); check();
+    assert.deepEqual([m.correct, m.wrong], [correct, wrong], `${task.correctOption} after ${keys.join(' ')}`);
+    checks += 2;
+  }
+}
+
 console.log(`PASS: ${checks} production input/marking handler cases. Includes equivalent fractions, mixed numbers, ordering, zero, place value, partitions, arithmetic choices and ruler measurement. Shallow interaction tests do not certify browser lifecycle or layout.`);
