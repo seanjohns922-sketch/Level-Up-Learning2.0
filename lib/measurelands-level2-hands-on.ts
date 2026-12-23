@@ -1,13 +1,15 @@
 // Level 2 Measurelands hands-on rules: the clock whose hands the child drags, and the same dial turned
 // for equal parts and fractional turns. Kept free of React so the integrity scripts can check them.
 
-export type ClockGranularity = "hour" | "halfHour" | "quarterHour";
+export type ClockGranularity = "hour" | "halfHour" | "quarterHour" | "fiveMinutes" | "minutes";
 
-/** The minutes the minute hand snaps to: o'clock only, the half hours, or the quarter hours. */
+/** The minutes the minute hand snaps to: o'clock only, the half or quarter hours, every 5 minutes (Level 3), or every minute. */
 export function clockMinuteStops(granularity: ClockGranularity): number[] {
   if (granularity === "hour") return [0];
   if (granularity === "halfHour") return [0, 30];
-  return [0, 15, 30, 45];
+  if (granularity === "quarterHour") return [0, 15, 30, 45];
+  const step = granularity === "fiveMinutes" ? 5 : 1;
+  return Array.from({ length: 60 / step }, (_, index) => index * step);
 }
 
 /** Where the minute hand can stop, said the way a child reads the face: "12, 3, 6 or 9". */

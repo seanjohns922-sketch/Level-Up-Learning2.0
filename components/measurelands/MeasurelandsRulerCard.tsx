@@ -381,6 +381,7 @@ export function RulerWithObject({
  * The drag moves a ref'd transform each frame, never React state, for old iPads.
  * ───────────────────────────────────────────────────────────────────────────*/
 const LINE_UP_SLACK_CM = 2.5; // room to slide either way
+const LINE_UP_MIN_CM = -LINE_UP_SLACK_CM;
 const TAP_PX = 8;
 
 export function RulerLineUp({ rulerCm, object, onSettle }: { rulerCm: number; object: ObjModel; onSettle: (linedUp: boolean) => void }) {
@@ -470,7 +471,7 @@ export function RulerLineUp({ rulerCm, object, onSettle }: { rulerCm: number; ob
             role="slider"
             tabIndex={0}
             aria-label={`Ruler. Slide it so 0 meets the end of the ${object.label}`}
-            aria-valuemin={-LINE_UP_SLACK_CM}
+            aria-valuemin={LINE_UP_MIN_CM}
             aria-valuemax={LINE_UP_SLACK_CM}
             aria-valuenow={offset}
             aria-valuetext={rulerLineUpHint(offset, object.label)}

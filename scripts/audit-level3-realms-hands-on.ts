@@ -12,10 +12,8 @@ import { getStatisticaWeeklyQuizTasks } from "@/data/activities/statistica/weekl
 import { getChanceHollowLevel3TaskSet } from "@/data/activities/chanceHollow/level3";
 import { generatePatternPeaksQuestion } from "@/data/activities/patternPeaks/generator";
 import { PATTERN_PEAKS_PROGRAMS } from "@/data/programs/patternPeaks";
-import {
-  dialAngle, estimateLineUpTask, grabbedHand, hourFromHandAngle, rightAngleSide, rulerLineUpHint, rulerLineUpTask, rulerStartOffset,
-  RULER_SNAP_CM, settleRuler, snapMinute,
-} from "@/lib/measurelands-level3-hands-on";
+import { estimateLineUpTask, rightAngleSide, rulerLineUpHint, rulerLineUpTask, rulerStartOffset, RULER_SNAP_CM, settleRuler } from "@/lib/measurelands-level3-hands-on";
+import { clockHandAngles, grabbedHand, hourFromHandAngle, snapMinute } from "@/lib/measurelands-level2-hands-on";
 import { MEASURELANDS_OBJECT_ART, MEASURELANDS_OBJECT_ART_FOLDERS } from "@/lib/measurelands-object-art";
 import { CHANCE_LINE_STOPS, cannotHappenAnswer, chanceLinePlan } from "@/lib/chance-level3-hands-on";
 import { BALANCE_MAX_TILES, BALANCE_TILES, balanceTilt, patternLevel3HandsOn } from "@/lib/pattern-level3-hands-on";
@@ -54,13 +52,11 @@ for (const [id, task] of measureTasks) {
     count("right-angle tester");
   }
   if (task.kind === "clockMinute" && task.scene === "build") {
-    const step = task.minuteStep ?? 5;
-    assert.equal(task.targetMinute % step, 0, `${id}: the minute hand must be able to stop on ${task.targetMinute}`);
-    const minuteAngle = task.targetMinute * 6;
-    assert.equal(snapMinute(minuteAngle, step), task.targetMinute);
-    const hourAngle = (task.targetHour % 12) * 30 + task.targetMinute * 0.5;
-    assert.equal(hourFromHandAngle(hourAngle, task.targetMinute), ((task.targetHour - 1) % 12) + 1, `${id}: the hour hand must read ${task.targetHour}`);
-    assert.equal(grabbedHand(minuteAngle, 0.8, task.targetHour, task.targetMinute) === "minute" || Math.abs(minuteAngle - hourAngle) < 20, true);
+    const granularity = (task.minuteStep ?? 5) === 1 ? "minutes" : "fiveMinutes";
+    const hands = clockHandAngles(task.targetHour, task.targetMinute);
+    assert.equal(snapMinute(hands.minute, granularity), task.targetMinute, `${id}: the minute hand must be able to stop on ${task.targetMinute}`);
+    assert.equal(hourFromHandAngle(hands.hour, task.targetMinute), ((task.targetHour - 1) % 12) + 1, `${id}: the hour hand must read ${task.targetHour}`);
+    if (Math.abs(hands.minute - hands.hour) > 20) assert.equal(grabbedHand(hands.minute, 0.8, hands), "minute");
     count(week === 6 ? "clock hands" : "clock hands (other week)");
   }
   if ((task.kind === "unitChoice" || task.kind === "massUnit" || task.kind === "capacity" || task.kind === "duration") && task.scene === "sort") {
@@ -69,8 +65,6 @@ for (const [id, task] of measureTasks) {
     count("unit sort hoops");
   }
 }
-assert.equal(dialAngle(0, -1), 0);
-assert.equal(dialAngle(1, 0), 90);
 assert.equal(settleRuler(0.2, 2.5), 0);
 assert.equal(settleRuler(9, 2.5), 2.5);
 

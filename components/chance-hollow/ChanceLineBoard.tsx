@@ -39,7 +39,7 @@ export default function ChanceLineBoard({ plan, icons, aside, locked, onReady, o
   };
   const takeOff = (card: ChanceCard) => {
     if (locked) return;
-    setPlacement(({ [card.id]: _gone, ...rest }) => rest);
+    setPlacement((current) => Object.fromEntries(Object.entries(current).filter(([id]) => id !== card.id)) as Record<string, ChanceStopKey>);
   };
   const tapZone = (key: ChanceStopKey) => {
     const card = plan.cards.find((c) => c.id === held);

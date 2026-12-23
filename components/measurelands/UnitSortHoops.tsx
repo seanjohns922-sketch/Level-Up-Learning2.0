@@ -47,6 +47,7 @@ export default function UnitSortHoops<U extends string>({ items, bins, trayLabel
         hoops={bins.map((bin) => ({ id: bin.unit, label: bin.title, color: bin.color, icon: <span aria-hidden className="text-lg">{bin.glyph}</span> }))}
         statusOf={(card) => (placement[card.id] ? "correct" : wrong === card.id ? "wrong" : null)}
         renderItem={(card) => <>
+          {/* eslint-disable-next-line @next/next/no-img-element -- the card art is a small local picture, as in the tap sort */}
           {card.imageSrc ? <img src={card.imageSrc} alt="" className="h-11 w-11 object-contain" /> : <span aria-hidden className="text-3xl leading-none">{card.emoji ?? card.icon}</span>}
           <span className="text-[13px] font-black leading-tight text-[#2c1c07]">{card.label}</span>
         </>} />

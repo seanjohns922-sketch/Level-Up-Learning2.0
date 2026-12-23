@@ -1,7 +1,8 @@
 "use client";
 
-import { useRef, useState, type PointerEvent } from "react";
-import { dialAngle, grabbedHand, hourFromHandAngle, snapMinute } from "@/lib/measurelands-level3-hands-on";
+import { useRef, useState } from "react";
+import { useDialDrag } from "@/components/measurelands/useDialDrag";
+import { clockHandAngles, grabbedHand, hourFromHandAngle, snapMinute, type ClockGranularity } from "@/lib/measurelands-level2-hands-on";
 import ReadAloudBtn from "@/components/ReadAloudBtn";
 import OptionReadAloudButton from "@/components/OptionReadAloudButton";
 import { ClockFace } from "@/components/measurelands/MeasurelandsAnalogClockCard";
@@ -104,38 +105,21 @@ function SpotTimeScene({ task, onCorrect, onWrong }: { task: ClockTask; onCorrec
 }
 
 /**
- * The clock whose hands the child drags (Level 3 Week 6 "Build this time"). A press picks up the hand
- * it is on; the minute hand clicks onto whole steps (5 minutes in Lesson 1, 1 minute in Lesson 3) and
- * the hour hand onto its hour, leaning on as the minutes pass. The hands repaint once a frame at most.
+ * The clock whose hands the child drags (Level 3 Week 6 "Build this time"), on the Level 2 dial: a press
+ * picks up the hand it is on; the minute hand clicks onto every 5 minutes (Lesson 1) or every minute
+ * (Lesson 3) and the hour hand onto its hour, leaning on as the minutes pass.
  */
-function DragClock({ hour, minute, step, size, onChange }: { hour: number; minute: number; step: number; size: number; onChange: (hour: number, minute: number) => void }) {
-  const drag = useRef<{ id: number; hand: "hour" | "minute"; frame: number; angle: number } | null>(null);
-  const pointOf = (event: PointerEvent<HTMLDivElement>) => {
-    const box = event.currentTarget.getBoundingClientRect();
-    const dx = event.clientX - (box.left + box.width / 2);
-    const dy = event.clientY - (box.top + box.height / 2);
-    return { angle: dialAngle(dx, dy), share: Math.hypot(dx, dy) / (box.width / 2) };
-  };
-  const apply = (hand: "hour" | "minute", angle: number) => (hand === "minute" ? onChange(hour, snapMinute(angle, step)) : onChange(hourFromHandAngle(angle, minute), minute));
+function DragClock({ hour, minute, granularity, size, onChange }: { hour: number; minute: number; granularity: ClockGranularity; size: number; onChange: (hour: number, minute: number) => void }) {
+  const grabbed = useRef<"hour" | "minute">("minute");
+  const turn = ({ angle }: { angle: number }) => (grabbed.current === "minute" ? onChange(hour, snapMinute(angle, granularity)) : onChange(hourFromHandAngle(angle, minute), minute));
+  const dial = useDialDrag({
+    onGrab: ({ angle, radiusShare }) => { grabbed.current = grabbedHand(angle, radiusShare, clockHandAngles(hour, minute)); return true; },
+    onTurn: turn,
+    onRelease: turn,
+  });
   return (
     <div role="group" aria-label={`Clock showing ${digital(hour, minute)}. Drag the hands to set the time`} data-drag-clock={digital(hour, minute)}
-      className="relative mx-auto aspect-square w-full touch-none cursor-grab select-none active:cursor-grabbing" style={{ maxWidth: size }}
-      onPointerDown={(event) => {
-        if (drag.current || (event.pointerType === "mouse" && event.button !== 0)) return;
-        const point = pointOf(event);
-        event.currentTarget.setPointerCapture(event.pointerId);
-        const hand = grabbedHand(point.angle, point.share, hour, minute);
-        drag.current = { id: event.pointerId, hand, frame: 0, angle: point.angle };
-        apply(hand, point.angle);
-      }}
-      onPointerMove={(event) => {
-        const current = drag.current;
-        if (!current || current.id !== event.pointerId) return;
-        current.angle = pointOf(event).angle;
-        if (!current.frame) current.frame = requestAnimationFrame(() => { current.frame = 0; apply(current.hand, current.angle); });
-      }}
-      onPointerUp={(event) => { const current = drag.current; if (current?.id === event.pointerId) { cancelAnimationFrame(current.frame); drag.current = null; apply(current.hand, current.angle); } }}
-      onPointerCancel={(event) => { if (drag.current?.id === event.pointerId) { cancelAnimationFrame(drag.current.frame); drag.current = null; } }}>
+      className="relative mx-auto aspect-square w-full touch-none cursor-grab select-none active:cursor-grabbing" style={{ maxWidth: size }} {...dial}>
       <ClockFace hour={hour} minute={minute} size={size} />
     </div>
   );
@@ -159,7 +143,7 @@ function BuildScene({ task, onCorrect, onWrong }: { task: ClockTask; onCorrect: 
     <Shell badge={task.badgeLabel ?? "Build the Time"} prompt={task.prompt} speakText={speech}>
       <div className="flex items-center justify-center gap-2 text-lg font-black text-[#2c1c07]">Build <DigitalChip text={target} /></div>
       <div className="mx-auto w-full max-w-[300px] rounded-[26px] border border-[rgba(214,184,108,0.4)] bg-[rgba(255,252,245,0.96)] p-4">
-        <DragClock hour={hour} minute={minute} step={step} size={240} onChange={set} />
+        <DragClock hour={hour} minute={minute} granularity={step === 1 ? "minutes" : "fiveMinutes"} size={240} onChange={set} />
       </div>
       <p className="text-center text-sm font-bold text-[#7a5d33]">Drag the long hand for the minutes and the short hand for the hour{step === 1 ? "" : ". The long hand clicks every 5 minutes"}.</p>
       <div className="grid grid-cols-2 gap-4">
