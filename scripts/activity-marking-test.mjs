@@ -340,34 +340,33 @@ for (const type of ['percent_structured_method', 'discount_step_method', 'multi_
     assert.deepEqual([m.correct, m.wrong], [1, ['25, 15, 20']]); checks += 1;
   }
 }
-// Level 2 Measurelands dial: where the hand is left is the answer. Keys turn it a quarter (turns) or an
-// eighth (equal parts); Check marks the turn or the share swept; a wrong position records what was made.
+// Level 2 Measurelands dial: the hand is turned to the finish shown (or once round the parts), then the
+// word choices wake and the chosen word is marked; a wrong word records the word.
 {
   const dial = (task) => {
     const m = { correct: 0, wrong: [] };
     const ui = activityHarness('components/measurelands/MeasurelandsFractionTurnCard.tsx', { task, onCorrect: () => m.correct++, onWrong: (answer) => m.wrong.push(answer) }, 'FractionDialScene');
     const turn = (...keys) => keys.forEach((key) => ui.nodes('button').find((node) => node.props.role === 'slider').props.onKeyDown({ key, preventDefault() {} }));
-    return { m, ui, turn, check: () => ui.click(task.scene === 'turn' ? 'Check turn' : 'Check') };
+    const wake = () => { ui.mount(); ui.render(); ui.mount(); };
+    return { m, ui, turn, wake };
   };
   const turnTask = (turnFraction, clockwise) => ({ kind: 'fractionTurn', scene: 'turn', turnFraction, clockwise, startDirection: 'up', prompt: 'How much turn is shown?', options: ['quarter turn', 'half turn', 'three-quarter turn', 'full turn'], correctOption: `${turnFraction} turn`, feedback: { correct: '', wrong: '' } });
   const partsTask = (parts, correctOption) => ({ kind: 'fractionTurn', scene: 'fraction', parts, shadedParts: 1, prompt: 'What fraction is shaded?', options: ['one half', 'one quarter', 'one eighth', 'not equal parts'], correctOption, feedback: { correct: '', wrong: '' } });
-  for (const [task, keys, correct, wrong] of [
-    [turnTask('quarter', true), ['ArrowRight'], 1, []],
-    [turnTask('quarter', true), ['ArrowLeft'], 0, ['quarter turn the wrong way']],
-    [turnTask('half', true), ['ArrowRight'], 0, ['quarter turn']],
-    [turnTask('three-quarter', false), ['ArrowLeft', 'ArrowLeft', 'ArrowLeft'], 1, []],
-    [turnTask('full', true), ['ArrowRight', 'ArrowRight', 'ArrowRight', 'ArrowRight'], 1, []],
-    [partsTask(4, 'one quarter'), ['ArrowRight', 'ArrowRight'], 1, []],
-    [partsTask(4, 'one quarter'), ['ArrowRight'], 0, ['one eighth']],
-    [partsTask(2, 'one half'), ['ArrowRight', 'ArrowRight', 'ArrowRight', 'ArrowRight'], 1, []],
-    [partsTask(8, 'one eighth'), ['ArrowRight', 'ArrowRight', 'ArrowRight'], 0, ['three eighths']],
+  for (const [task, keys, pick, correct, wrong] of [
+    [turnTask('quarter', true), ['ArrowRight'], 'quarter turn', 1, []],
+    [turnTask('quarter', true), ['ArrowRight'], 'half turn', 0, ['half turn']],
+    [turnTask('three-quarter', false), ['ArrowLeft', 'ArrowLeft', 'ArrowLeft'], 'three-quarter turn', 1, []],
+    [partsTask(4, 'one quarter'), ['ArrowRight', 'ArrowRight', 'ArrowRight', 'ArrowRight'], 'one quarter', 1, []],
+    [partsTask(4, 'one quarter'), ['ArrowRight', 'ArrowRight', 'ArrowRight', 'ArrowRight'], 'one half', 0, ['one half']],
   ]) {
-    const { m, turn, check } = dial(task);
-    check(); // the hand has not moved, so Check is asleep
-    assert.deepEqual([m.correct, m.wrong], [0, []], `${task.correctOption}: Check works before the hand moves`);
-    turn(...keys); check();
-    assert.deepEqual([m.correct, m.wrong], [correct, wrong], `${task.correctOption} after ${keys.join(' ')}`);
-    checks += 2;
+    const { m, ui, turn, wake } = dial(task);
+    ui.click(pick); // the choices sleep until the hand has made the turn shown
+    assert.deepEqual([m.correct, m.wrong], [0, []], `${task.correctOption}: a choice works before the dial is done`);
+    turn(...keys.slice(0, -1)); wake(); ui.click(pick);
+    assert.deepEqual([m.correct, m.wrong], [0, []], `${task.correctOption}: a choice works one step short`);
+    turn(keys[keys.length - 1]); wake(); ui.click(pick);
+    assert.deepEqual([m.correct, m.wrong], [correct, wrong], `${task.correctOption}: picking ${pick}`);
+    checks += 3;
   }
 }
 

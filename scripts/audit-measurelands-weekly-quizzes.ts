@@ -30,8 +30,8 @@ import { resolveY1MeasurelandsLessonTask } from "@/data/activities/year1Measurel
 import { resolveY2MeasurelandsLessonTask } from "@/data/activities/year2Measurelands/registry";
 import { timeLabel } from "@/data/activities/year2Measurelands/week5ClockCore";
 import {
-  clockHandAngles, clockMinuteStops, clockReading, DIRECTION_ANGLES, hourFromHandAngle, markDial, normalizeAngle, PART_STEP, snapMinute, TURN_QUARTERS, turnEndAngle,
-  turnProgress,
+  clockHandAngles, clockMinuteStops, clockReading, DIRECTION_ANGLES, hourFromHandAngle, partsPassed, snapMinute, TURN_QUARTERS, turnEndAngle,
+  turnProgress, turnReachesFinish,
 } from "@/lib/measurelands-level2-hands-on";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
 import { addUnitsKind, containerWater, orderEnds } from "@/lib/measurelands-level1-hands-on";
@@ -118,25 +118,17 @@ function checkHandsOn(task: PracticeTask, where: string, level: 1 | 2) {
     assert.equal(snapMinute(hands.minute, task.granularity), task.targetMinute, `${where}: the minute hand at the asked time snaps elsewhere.`);
     seeHandsOn("clock");
   }
-  // Level 2 dial: the hand's position is the answer. The asked turn ends on its finish and marks right;
-  // the same turn the wrong way, a quarter short or no turn marks wrong. The lesson names it the same way.
+  // Level 2 dial: the asked turn ends at its finish, and the lesson names it as the right choice.
   if (level === 2 && task.kind === "fractionTurn" && task.scene === "turn") {
-    const clockwise = task.clockwise !== false;
-    const sweep = TURN_QUARTERS[task.turnFraction ?? "quarter"] * 90 * (clockwise ? 1 : -1);
-    const end = normalizeAngle(DIRECTION_ANGLES[task.startDirection ?? "up"] + sweep);
-    assert.equal(end, turnEndAngle(task.startDirection ?? "up", task.turnFraction ?? "quarter", clockwise), `${where}: the turn never reaches its finish.`);
-    assert.ok(markDial(task, sweep).correct, `${where}: turning to the finish marks wrong ("${markDial(task, sweep).answer}" vs "${task.correctOption}").`);
-    for (const miss of [0, -sweep, sweep - Math.sign(sweep) * 90].filter((value) => value !== sweep)) assert.ok(!markDial(task, miss).correct, `${where}: a turn of ${miss} degrees marks right.`);
-    assert.ok(turnProgress(sweep, clockwise, true).endsWith(`a ${task.correctOption}`), `${where}: the dial names the turn differently from "${task.correctOption}".`);
+    const start = DIRECTION_ANGLES[task.startDirection ?? "up"];
+    const sweep = TURN_QUARTERS[task.turnFraction ?? "quarter"] * 90 * (task.clockwise === false ? -1 : 1);
+    assert.ok(turnReachesFinish(start, sweep, turnEndAngle(task.startDirection ?? "up", task.turnFraction ?? "quarter", task.clockwise !== false)), `${where}: the turn never reaches its finish.`);
+    assert.ok(turnProgress(sweep, task.clockwise !== false).endsWith(`a ${task.correctOption}`), `${where}: the dial names the turn differently from "${task.correctOption}".`);
     seeHandsOn("turn");
   }
-  // Equal parts: sweeping exactly round the shaded part (from 12) names the right fraction; one part
-  // more or less does not.
   if (level === 2 && task.kind === "fractionTurn" && task.scene === "fraction") {
-    const part = 360 / (task.parts ?? 4);
-    assert.equal(part % PART_STEP, 0, `${where}: a part is not a whole number of eighths, so the hand cannot stop on its edge.`);
-    assert.ok(markDial(task, part * (task.shadedParts ?? 1)).correct, `${where}: sweeping the shaded part marks wrong ("${markDial(task, part).answer}" vs "${task.correctOption}").`);
-    assert.ok(!markDial(task, part * (task.shadedParts ?? 1) + PART_STEP).correct && !markDial(task, 0).correct, `${where}: a wrong sweep marks right.`);
+    assert.equal(partsPassed(360, task.parts ?? 4), task.parts ?? 4, `${where}: one turn does not pass every part.`);
+    assert.ok(task.options.includes(task.correctOption), `${where}: the answer is not a choice.`);
     seeHandsOn("parts");
   }
   // Podium ordering: the steps are named from the question, and the expected order runs that way.

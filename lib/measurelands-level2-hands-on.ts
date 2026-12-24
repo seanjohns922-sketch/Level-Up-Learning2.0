@@ -99,15 +99,19 @@ export function snapToQuarter(sweep: number): number {
 }
 
 /**
- * What the dial says as the hand turns: the quarters so far, and in a lesson the turn's name too
- * ("2 quarters · a half turn"). A weekly quiz leaves the naming to the child.
+ * What a lesson's dial says as the hand turns: the quarters so far and the turn's name
+ * ("2 quarters · a half turn"), and when it went the wrong way. Weekly quizzes never show it.
  */
-export function turnProgress(sweep: number, clockwise: boolean, named: boolean): string {
+export function turnProgress(sweep: number, clockwise: boolean): string {
   const quarters = sweepQuarters(sweep);
   if (quarters === 0) return "Drag the purple hand round from the gold start.";
-  const count = `${quarters} quarter${quarters === 1 ? "" : "s"}`;
   const wrongWay = sweep > 0 !== clockwise ? ` · that is ${clockwise ? "anticlockwise" : "clockwise"}` : "";
-  return named ? `${count} · a ${TURN_BY_QUARTERS[quarters]} turn${wrongWay}` : `${count}${wrongWay}`;
+  return `${quarters} quarter${quarters === 1 ? "" : "s"} · a ${TURN_BY_QUARTERS[quarters]} turn${wrongWay}`;
+}
+
+/** The hand is at the finish once a turn of a quarter or more ends on the finishing direction. */
+export function turnReachesFinish(start: number, sweep: number, finish: number): boolean {
+  return sweepQuarters(sweep) > 0 && Math.abs(angleStep(normalizeAngle(start + sweep), finish)) < 1;
 }
 
 /** The finished angle of a turn task: the start direction turned the asked amount, either way. */
@@ -115,45 +119,9 @@ export function turnEndAngle(start: keyof typeof DIRECTION_ANGLES, turn: TurnNam
   return normalizeAngle(DIRECTION_ANGLES[start] + TURN_QUARTERS[turn] * 90 * (clockwise ? 1 : -1));
 }
 
-/**
- * The turn the child made, in the task's own words ("half turn"). A turn the wrong way, or none,
- * says so, so a mistake records what was really done.
- */
-export function turnAnswer(sweep: number, clockwise: boolean): string {
-  const quarters = sweepQuarters(sweep);
-  if (quarters === 0) return "no turn";
-  const name = `${TURN_BY_QUARTERS[quarters]} turn`;
-  return sweep > 0 === clockwise ? name : `${name} the wrong way`;
-}
-
-/** Equal parts are swept in eighths of a turn, the smallest part a Level 2 whole is cut into. */
-export const PART_STEP = 45;
-
-/** Where a released equal-parts hand settles: the nearest eighth of a turn. */
-export function snapToPart(sweep: number): number {
-  return Math.round(sweep / PART_STEP) * PART_STEP;
-}
-
-const COUNT_WORDS = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight"];
-
-/**
- * The share of the whole a sweep from 12 covers, in the task's own words: 90 degrees is "one quarter",
- * 180 "one half", 135 "three eighths". The shaded part always starts at 12, so sweeping exactly round
- * it names its fraction.
- */
-export function partsAnswer(sweep: number): string {
-  const eighths = Math.max(0, Math.min(8, Math.round(sweep / PART_STEP)));
-  if (eighths === 0) return "no part";
-  if (eighths === 8) return "the whole";
-  const [count, size] = eighths % 4 === 0 ? [eighths / 4, "half"] : eighths % 2 === 0 ? [eighths / 2, "quarter"] : [eighths, "eighth"];
-  const plural = size === "half" ? "halves" : `${size}s`;
-  return `${COUNT_WORDS[count]} ${count === 1 ? size : plural}`;
-}
-
-/** Marks a dial answer: the position the hand was left at, named and checked against the task's answer. */
-export function markDial(task: { scene?: string; clockwise?: boolean; correctOption: string }, sweep: number): { answer: string; correct: boolean } {
-  const answer = task.scene === "turn" ? turnAnswer(sweep, task.clockwise !== false) : partsAnswer(sweep);
-  return { answer, correct: answer === task.correctOption };
+/** How many equal parts a hand has passed, sweeping clockwise from 12. */
+export function partsPassed(sweep: number, parts: number): number {
+  return Math.max(0, Math.min(parts, Math.floor((sweep + 0.5) / (360 / parts))));
 }
 
 /** A sweep with each drag step added on, kept from running back past the start or on past one turn. */
