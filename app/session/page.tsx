@@ -131,6 +131,9 @@ import { buildY1MeasurelandsWeek6QuizTasks } from "@/data/activities/year1Measur
 import { buildY2MeasurelandsWeek1QuizTasks } from "@/data/activities/year2Measurelands/week1Quiz";
 import { buildY2MeasurelandsWeek2QuizTasks } from "@/data/activities/year2Measurelands/week2Quiz";
 import { buildY2MeasurelandsWeek3QuizTasks } from "@/data/activities/year2Measurelands/week3Quiz";
+import { buildY2MeasurelandsWeek4Lesson1QuizTasks } from "@/data/activities/year2Measurelands/week4Lesson1";
+import { buildY2MeasurelandsWeek4Lesson2QuizTasks } from "@/data/activities/year2Measurelands/week4Lesson2";
+import { buildY2MeasurelandsWeek4Lesson3QuizTasks } from "@/data/activities/year2Measurelands/week4Lesson3";
 import { buildY2MeasurelandsWeek5QuizTasks } from "@/data/activities/year2Measurelands/week5Quiz";
 import { buildY2MeasurelandsWeek6QuizTasks } from "@/data/activities/year2Measurelands/week6Quiz";
 import { buildY2MeasurelandsWeek7QuizTasks } from "@/data/activities/year2Measurelands/week7Quiz";
@@ -2046,6 +2049,29 @@ function buildY2MeasurelandsWeek3WeeklyQuizQuestions(questionsPerLesson: number)
       `y2w3mq${index + 1}`,
       lessonNumber,
       `y2_measurelands_w3_l${lessonNumber}_q${(index % questionsPerLesson) + 1}`,
+      task as GroundQuizPracticeTask
+    );
+  });
+}
+
+// Measurelands · Level 2 · Week 4 (Closer Count) — 15 questions, 5 from each lesson's own quiz builder:
+// measure it your way (L1) → estimate it (L2) → different units, different counts (L3).
+function buildY2MeasurelandsWeek4WeeklyQuizQuestions(questionsPerLesson: number): QuizQuestion[] {
+  const totalExpected = questionsPerLesson * 3;
+  const tasks = [
+    ...buildY2MeasurelandsWeek4Lesson1QuizTasks(),
+    ...buildY2MeasurelandsWeek4Lesson2QuizTasks(),
+    ...buildY2MeasurelandsWeek4Lesson3QuizTasks(),
+  ];
+  if (tasks.length !== totalExpected) {
+    throw new Error(`[MeasurelandsWeeklyQuiz] Y2 Week 4 expected ${totalExpected} questions, received ${tasks.length}.`);
+  }
+  return tasks.map((task, index) => {
+    const lessonNumber = (Math.floor(index / questionsPerLesson) + 1) as 1 | 2 | 3;
+    return buildGroundQuizQuestion(
+      `y2w4mq${index + 1}`,
+      lessonNumber,
+      `y2_measurelands_w4_l${lessonNumber}_q${(index % questionsPerLesson) + 1}`,
       task as GroundQuizPracticeTask
     );
   });
@@ -8363,6 +8389,11 @@ function SessionPage({
 
     if (isMeasurementRealm && year === "Year 2" && Number(week) === 3) {
       return buildY2MeasurelandsWeek3WeeklyQuizQuestions(questionsPerLesson);
+    }
+
+    // Level 2 Week 4 has its own Measurelands quiz; without this it fell through to the Number Nexus quiz below.
+    if (isMeasurementRealm && year === "Year 2" && Number(week) === 4) {
+      return buildY2MeasurelandsWeek4WeeklyQuizQuestions(questionsPerLesson);
     }
 
     if (isMeasurementRealm && year === "Year 2" && Number(week) === 5) {
