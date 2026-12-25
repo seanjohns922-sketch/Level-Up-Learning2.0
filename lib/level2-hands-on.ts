@@ -339,7 +339,7 @@ export function level2Explanation(plan: Level2HandsOn, question: Year2QuestionDa
       const pairs = Math.floor(plan.value / 2);
       return plan.value % 2
         ? `${plan.value} makes ${pairs} ${pairs === 1 ? "pair" : "pairs"} with 1 left over, so ${plan.value} is odd.`
-        : `${plan.value} makes ${pairs} pairs with none left over, so ${plan.value} is even.`;
+        : `${plan.value} makes ${pairs} ${pairs === 1 ? "pair" : "pairs"} with none left over, so ${plan.value} is even.`;
     }
     case "build":
       return `${plan.target} is ${quantityExpression(plan.standard)}.`;

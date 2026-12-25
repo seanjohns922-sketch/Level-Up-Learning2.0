@@ -18,11 +18,13 @@ import { ArrowRight, Sigma, Sparkle, Zap } from "lucide-react";
 import { LessonRenderer } from "@/components/lesson/LessonRenderer";
 import QuestionReadAloudBoundary from "@/components/QuestionReadAloudBoundary";
 import Level2HandsOnTask from "@/components/level2/hands-on/Level2HandsOnTask";
-import { level2Answer, level2Explanation, level2HandsOn } from "@/lib/level2-hands-on";
+import { level2Answer, level2HandsOn } from "@/lib/level2-hands-on";
 import Level3HandsOnTask from "@/components/level3/hands-on/Level3HandsOnTask";
-import { level3Explanation, level3HandsOn, level3Typed } from "@/lib/level3-hands-on";
+import { level3HandsOn, level3Typed } from "@/lib/level3-hands-on";
 import PatternHandsOnTask from "@/components/pattern-peaks/PatternHandsOnTask";
 import { patternLevel3HandsOn } from "@/lib/pattern-level3-hands-on";
+import { lessonWrongLine, showMeWhyLevel23 } from "@/lib/show-me-why-level2-3";
+import { wrongSheetSpeech } from "@/lib/show-me-why";
 import { LESSON_HUD_ROW, LESSON_LAYOUT, LessonHUDRail } from "@/components/lesson/LessonHUDRail";
 import { LessonWrongSheet } from "@/components/lesson/LessonWrongSheet";
 import { getWeeklyQuizTheme } from "@/lib/weekly-quiz-theme";
@@ -55,7 +57,6 @@ import {
   generateQuestion,
   getLessonQuestionFingerprint,
   getLevelForLesson,
-  numberOrderCorrectOrder,
   type SupportedMathLevel,
   type Year2QuestionData,
 } from "@/data/activities/year2/lessonEngine";
@@ -64,6 +65,7 @@ import type { Lesson } from "@/data/programs/year1";
 import type { LessonActivity } from "@/data/programs/types";
 import { isLessonQuestionSafe } from "@/lib/task-safety";
 import { buildIncorrectFeedbackSpeech } from "@/lib/incorrect-feedback";
+import { getQuestionCorrectAnswer, getQuestionExplanation } from "@/lib/lesson-answer";
 
 function getWorkingLevelForLesson(lesson: Lesson) {
   const yearMatch = lesson.id.match(/^y(\d+)-/);
@@ -355,139 +357,6 @@ function formatLessonTopicLabel(mode: string) {
   };
 
   return byMode[mode] ?? titleCaseWords(mode);
-}
-
-function getQuestionCorrectAnswer(question: Year2QuestionData | null) {
-  if(question?.kind==='multiple_choice'){const spec=level7Answer(question);if(spec)return spec.expected;}
-  if (!question) return null;
-  if ("correctAnswers" in question && Array.isArray(question.correctAnswers)) {
-    return question.correctAnswers.join(", ");
-  }
-  if (question.kind === "number_order") {
-    return numberOrderCorrectOrder(question).join(" → ");
-  }
-  if ("correctOrder" in question && Array.isArray(question.correctOrder)) {
-    return question.correctOrder.join(" → ");
-  }
-  if ("expected" in question && typeof question.expected === "number") {
-    return String(question.expected);
-  }
-  if ("answer" in question && question.answer !== undefined && question.answer !== null) {
-    return String(question.answer);
-  }
-  if ("answers" in question && Array.isArray(question.answers)) {
-    return question.answers.join(" | ");
-  }
-  const data = question as unknown as Record<string, unknown>;
-  if (Array.isArray(data.sets)) {
-    const matches = data.sets
-      .map((entry) => {
-        if (!entry || typeof entry !== "object") return null;
-        const set = entry as Record<string, unknown>;
-        const values = [set.fraction, set.decimal, set.percent].filter(
-          (value): value is string => typeof value === "string"
-        );
-        return values.length > 0 ? values.join(" = ") : null;
-      })
-      .filter((value): value is string => Boolean(value));
-    if (matches.length > 0) return matches.join("; ");
-  }
-  if (Array.isArray(data.values)) {
-    const placements = data.values
-      .map((entry) => {
-        if (!entry || typeof entry !== "object") return null;
-        const value = entry as Record<string, unknown>;
-        return typeof value.label === "string" && typeof value.category === "string"
-          ? `${value.label} → ${value.category}`
-          : null;
-      })
-      .filter((value): value is string => Boolean(value));
-    if (placements.length > 0) return placements.join(", ");
-  }
-  for (const key of [
-    "correctAnswer",
-    "correctOptionId",
-    "correctChoiceId",
-    "correctModelId",
-    "correctLabel",
-    "correctOperation",
-    "correctReason",
-    "targetNumber",
-  ]) {
-    const value = data[key];
-    if (typeof value === "string" || typeof value === "number" || typeof value === "boolean") {
-      return String(value);
-    }
-  }
-  return null;
-}
-
-/**
- * @param modelShown false when nothing on screen could be called "the model" (a Level 2 choice or
- *   typed task without a picture), so the fallback does not send the child looking for one.
- */
-function getQuestionExplanation(question: Year2QuestionData | null, correctAnswer: string, modelShown = true) {
-  if (!question) return `The correct answer is ${correctAnswer}.`;
-  const questionRecord = question as unknown as Record<string, unknown>;
-  const mabVisual =
-    question.kind === "typed_response" && question.visual?.type === "mab"
-      ? question.visual as typeof question.visual & { placeValues?: string[] }
-      : question.kind === "place_value_builder"
-        ? questionRecord as {
-            placeValues?: string[];
-            hundredThousands?: number;
-            tenThousands?: number;
-            thousands?: number;
-            hundreds?: number;
-            tens?: number;
-            ones?: number;
-          }
-        : null;
-  if (mabVisual) {
-    const places = [
-      ["hundred_thousands", mabVisual.hundredThousands, 100000, "hundred thousand"],
-      ["ten_thousands", mabVisual.tenThousands, 10000, "ten thousand"],
-      ["thousands", mabVisual.thousands, 1000, "thousand"],
-      ["hundreds", mabVisual.hundreds, 100, "hundred"],
-      ["tens", mabVisual.tens, 10, "ten"],
-      ["ones", mabVisual.ones, 1, "one"],
-    ] as const;
-    const shown = places.filter(
-      ([place, count]) =>
-        (!mabVisual.placeValues || mabVisual.placeValues.includes(place)) &&
-        typeof count === "number" &&
-        count > 0
-    );
-    if (shown.length > 0) {
-      const expanded = shown
-        .map(([, count, multiplier]) => ((count ?? 0) * multiplier).toLocaleString("en-AU"))
-        .join(" + ");
-      const working = shown
-        .map(([, count, multiplier, label]) =>
-          `${count} ${count === 1 ? label : `${label}s`} = ${((count ?? 0) * multiplier).toLocaleString("en-AU")}`
-        )
-        .join("\n");
-      return `${working}\n\n${expanded} = ${correctAnswer}.`;
-    }
-  }
-  // A dedicated wrong-answer explanation (e.g. the hidden rule) wins over the
-  // helper, which stays the always-visible subtitle.
-  if ("explanation" in question && typeof question.explanation === "string" && question.explanation.trim()) {
-    return question.explanation;
-  }
-  if ("helper" in question && typeof question.helper === "string" && question.helper.trim()) {
-    return question.helper;
-  }
-  return modelShown
-    ? `The correct answer is ${correctAnswer}. Check the model and the value of each part.`
-    : `The correct answer is ${correctAnswer}.`;
-}
-
-/** Whether a task draws a picture: choice and typed tasks only do when they carry a visual. */
-function drawsModel(question: Year2QuestionData | null) {
-  if (!question) return false;
-  if (question.kind !== "multiple_choice" && question.kind !== "typed_response") return true;
-  return Boolean((question as { visual?: unknown }).visual);
 }
 
 function getQuestionOptions(question: Year2QuestionData | null) {
@@ -787,6 +656,7 @@ export function Year2LessonEngine({
     [isLevelTwoNumber, lesson.id, currentQuestion]
   );
   const handsOnTyped = handsOn && currentQuestion ? ["number", "word"].includes(level2Answer(handsOn, currentQuestion).type) : false;
+  const showMeWhyLevel = isLevelTwoNumber ? 2 : isLevelThreeNumber ? 3 : null;
   // Level 3 Number tasks worked out by hand first (lib/level3-hands-on decides which).
   const level3Plan = useMemo(
     () => (isLevelThreeNumber && currentQuestion ? level3HandsOn(lesson.id, currentQuestion) : null),
@@ -807,6 +677,11 @@ export function Year2LessonEngine({
   const showMultiStepCalculationFeedback = isMultiStepCalculationLesson(level, lesson);
   const lastLoggedActivityIdRef = useRef<string | null>(null);
   const [advanceError, setAdvanceError] = useState<string | null>(null);
+  // The replay on the "Not quite" sheet, from the same plan as the line (Levels 2 and 3 Number).
+  const wrongReplay = useMemo(
+    () => (showMeWhyLevel && currentQuestion && wrongFeedback ? showMeWhyLevel23(showMeWhyLevel, lesson.id, currentQuestion, { picked: wrongFeedback.studentAnswer, correctAnswer: wrongFeedback.correctAnswer }).plan : null),
+    [showMeWhyLevel, currentQuestion, wrongFeedback, lesson.id],
+  );
   const status: "idle" | "correct" | "wrong" =
     turnState === "feedback_correct" ||
     (turnState === "advance_error" && feedbackLockRef.current === "correct")
@@ -1289,10 +1164,11 @@ export function Year2LessonEngine({
     const questionNumber = questionsAnsweredRef.current + 1;
     const submittedAnswer = studentAnswer?.trim() || "Submitted response";
     const correctAnswer = getQuestionCorrectAnswer(currentQuestion) ?? "See the worked correction";
-    const explanation =
-      (level3Plan ? level3Explanation(level3Plan) : null) ??
-      (handsOn && currentQuestion ? level2Explanation(handsOn, currentQuestion) : null) ??
-      getQuestionExplanation(currentQuestion, correctAnswer, !isLevelTwoNumber || drawsModel(currentQuestion));
+    // Levels 2 and 3 Number: "Show me why" plans the replay and the method line read with it.
+    const why = showMeWhyLevel && currentQuestion ? showMeWhyLevel23(showMeWhyLevel, lesson.id, currentQuestion, { picked: submittedAnswer, correctAnswer }) : null;
+    const explanation = showMeWhyLevel && currentQuestion && why
+      ? lessonWrongLine(showMeWhyLevel, lesson.id, currentQuestion, correctAnswer, why)
+      : getQuestionExplanation(currentQuestion, correctAnswer);
     feedbackLockRef.current = "incorrect";
     setWrongFeedback({ studentAnswer: submittedAnswer, correctAnswer, explanation });
     setLessonMistakes((current) => [
@@ -1304,6 +1180,7 @@ export function Year2LessonEngine({
         studentAnswer: submittedAnswer,
         correctAnswer,
         explanation,
+        replay: why?.plan ?? null,
         taskId: `${resumeLessonKey}-q${currentQuestionSequence}`,
         taskData: currentQuestion,
         week: liveContext?.week ?? lesson.week ?? null,
@@ -1871,13 +1748,14 @@ export function Year2LessonEngine({
                 </fieldset>
                 {status === "wrong" && wrongFeedback ? (
                   <LessonWrongSheet
+                    showMeWhy={showMeWhyLevel ? { heading: "Not quite.", subheading: "Keep going!", replay: wrongReplay, speechLabel: "Read feedback" } : undefined}
                     realmId={realmId}
                     answerLabel={isConstructedAnswer || handsOnTyped || (level3Plan && level3Typed(level3Plan)) ? "You entered" : "You chose"}
                     studentAnswer={<FeedbackValue value={wrongFeedback.studentAnswer} unit={feedbackUnit} labels={feedbackLabels} />}
                     correctAnswer={<FeedbackValue value={wrongFeedback.correctAnswer} unit={feedbackUnit} labels={feedbackLabels} />}
                     explanation={wrongFeedback.explanation}
                     speech={{
-                      text: buildIncorrectFeedbackSpeech({
+                      text: showMeWhyLevel ? wrongSheetSpeech(wrongFeedback.correctAnswer, wrongFeedback.explanation) : buildIncorrectFeedbackSpeech({
                         prompt: currentQuestion?.prompt,
                         studentAnswer: wrongFeedback.studentAnswer,
                         correctAnswer: wrongFeedback.correctAnswer,

@@ -1,0 +1,142 @@
+// The correct answer and the written explanation on a Year 2 lesson engine task (Levels 2 to 8),
+// shared by the lesson card and the audit scripts. Pure: it only reads the question.
+import { level7Answer } from "@/lib/level7-answer";
+import { numberOrderCorrectOrder, type Year2QuestionData } from "@/data/activities/year2/lessonEngine";
+
+export function getQuestionCorrectAnswer(question: Year2QuestionData | null) {
+  if(question?.kind==='multiple_choice'){const spec=level7Answer(question);if(spec)return spec.expected;}
+  if (!question) return null;
+  if ("correctAnswers" in question && Array.isArray(question.correctAnswers)) {
+    return question.correctAnswers.join(", ");
+  }
+  if (question.kind === "number_order") {
+    return numberOrderCorrectOrder(question).join(" → ");
+  }
+  if ("correctOrder" in question && Array.isArray(question.correctOrder)) {
+    return question.correctOrder.join(" → ");
+  }
+  if ("expected" in question && typeof question.expected === "number") {
+    return String(question.expected);
+  }
+  if (question.kind === "odd_even_sort") {
+    // The answer is the two hoops; written out, never "[object Object]".
+    const hoop = (odd: boolean) => question.numbers.flatMap((n, i) => (question.answer[odd ? "odd" : "even"].includes(n) ? [question.labels?.[i] ?? String(n)] : [])).join(", ");
+    return `Odd: ${hoop(true)}. Even: ${hoop(false)}.`;
+  }
+  if ("answer" in question && question.answer !== undefined && question.answer !== null) {
+    return String(question.answer);
+  }
+  if ("answers" in question && Array.isArray(question.answers)) {
+    return question.answers.join(" | ");
+  }
+  const data = question as unknown as Record<string, unknown>;
+  if (Array.isArray(data.sets)) {
+    const matches = data.sets
+      .map((entry) => {
+        if (!entry || typeof entry !== "object") return null;
+        const set = entry as Record<string, unknown>;
+        const values = [set.fraction, set.decimal, set.percent].filter(
+          (value): value is string => typeof value === "string"
+        );
+        return values.length > 0 ? values.join(" = ") : null;
+      })
+      .filter((value): value is string => Boolean(value));
+    if (matches.length > 0) return matches.join("; ");
+  }
+  if (Array.isArray(data.values)) {
+    const placements = data.values
+      .map((entry) => {
+        if (!entry || typeof entry !== "object") return null;
+        const value = entry as Record<string, unknown>;
+        return typeof value.label === "string" && typeof value.category === "string"
+          ? `${value.label} → ${value.category}`
+          : null;
+      })
+      .filter((value): value is string => Boolean(value));
+    if (placements.length > 0) return placements.join(", ");
+  }
+  for (const key of [
+    "correctAnswer",
+    "correctOptionId",
+    "correctChoiceId",
+    "correctModelId",
+    "correctLabel",
+    "correctOperation",
+    "correctReason",
+    "targetNumber",
+  ]) {
+    const value = data[key];
+    if (typeof value === "string" || typeof value === "number" || typeof value === "boolean") {
+      return String(value);
+    }
+  }
+  return null;
+}
+
+/**
+ * @param modelShown false when nothing on screen could be called "the model" (a Level 2 choice or
+ *   typed task without a picture), so the fallback does not send the child looking for one.
+ */
+export function getQuestionExplanation(question: Year2QuestionData | null, correctAnswer: string, modelShown = true) {
+  if (!question) return `The correct answer is ${correctAnswer}.`;
+  const questionRecord = question as unknown as Record<string, unknown>;
+  const mabVisual =
+    question.kind === "typed_response" && question.visual?.type === "mab"
+      ? question.visual as typeof question.visual & { placeValues?: string[] }
+      : question.kind === "place_value_builder"
+        ? questionRecord as {
+            placeValues?: string[];
+            hundredThousands?: number;
+            tenThousands?: number;
+            thousands?: number;
+            hundreds?: number;
+            tens?: number;
+            ones?: number;
+          }
+        : null;
+  if (mabVisual) {
+    const places = [
+      ["hundred_thousands", mabVisual.hundredThousands, 100000, "hundred thousand"],
+      ["ten_thousands", mabVisual.tenThousands, 10000, "ten thousand"],
+      ["thousands", mabVisual.thousands, 1000, "thousand"],
+      ["hundreds", mabVisual.hundreds, 100, "hundred"],
+      ["tens", mabVisual.tens, 10, "ten"],
+      ["ones", mabVisual.ones, 1, "one"],
+    ] as const;
+    const shown = places.filter(
+      ([place, count]) =>
+        (!mabVisual.placeValues || mabVisual.placeValues.includes(place)) &&
+        typeof count === "number" &&
+        count > 0
+    );
+    if (shown.length > 0) {
+      const expanded = shown
+        .map(([, count, multiplier]) => ((count ?? 0) * multiplier).toLocaleString("en-AU"))
+        .join(" + ");
+      const working = shown
+        .map(([, count, multiplier, label]) =>
+          `${count} ${count === 1 ? label : `${label}s`} = ${((count ?? 0) * multiplier).toLocaleString("en-AU")}`
+        )
+        .join("\n");
+      return `${working}\n\n${expanded} = ${correctAnswer}.`;
+    }
+  }
+  // A dedicated wrong-answer explanation (e.g. the hidden rule) wins over the
+  // helper, which stays the always-visible subtitle.
+  if ("explanation" in question && typeof question.explanation === "string" && question.explanation.trim()) {
+    return question.explanation;
+  }
+  if ("helper" in question && typeof question.helper === "string" && question.helper.trim()) {
+    return question.helper;
+  }
+  return modelShown
+    ? `The correct answer is ${correctAnswer}. Check the model and the value of each part.`
+    : `The correct answer is ${correctAnswer}.`;
+}
+
+/** Whether a task draws a picture: choice and typed tasks only do when they carry a visual. */
+export function drawsModel(question: Year2QuestionData | null) {
+  if (!question) return false;
+  if (question.kind !== "multiple_choice" && question.kind !== "typed_response") return true;
+  return Boolean((question as { visual?: unknown }).visual);
+}

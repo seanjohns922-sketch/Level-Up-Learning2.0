@@ -1,41 +1,22 @@
 "use client";
 
-import type { CSSProperties, ReactNode } from "react";
+import { Component, type CSSProperties, type ReactNode } from "react";
 import GroundObjectToken from "@/components/ground/GroundObjectToken";
 import { RepeatingPatternToken } from "@/components/number-nexus/RepeatingPatternVisual";
 import { PositionObjectVisual } from "@/components/starpath/StarpathPositionCards";
 import type { Year1PatternToken } from "@/data/activities/year1/practice-task";
 import type { ReplayKind, ReplayPlan, ReplayThing, Tone } from "@/lib/show-me-why";
 import styles from "./ShowMeWhy.module.css";
+import { NUMBER_REPLAYS } from "./NumberReplays";
+import { moneyPieceFor, realMoneyStyle } from "@/lib/money-pieces";
+import { moneyText } from "@/lib/show-me-why";
+import { at, Caption, MUTED, PartWholeBar, Rows, STEP_MS, TEAL, TONE, toneOf, YELLOW } from "./replay-kit";
 
 /**
  * Draws a "Show me why" replay. Each replay kind has one renderer in REPLAYS;
  * a new kind must add its renderer here (the type below will not compile until it does).
  * Remount the stage (change its key) to play it again.
  */
-
-const TONE: Record<Tone | "plain", string> = { right: "#6ee7b7", picked: "#fb923c", plain: "#ffffff" };
-const TEAL = "#5eead4";
-const YELLOW = "#fde68a";
-const MUTED = "rgba(255,255,255,0.62)";
-const at = (ms: number): CSSProperties => ({ animationDelay: `${ms}ms` });
-const toneOf = (tone?: Tone) => TONE[tone ?? "plain"];
-
-/** A short caption over a part of the picture ("YOU MADE", "COUNT ON"). */
-function Caption({ label, value, colour = "#fff", delay = 0 }: { label: string; value?: ReactNode; colour?: string; delay?: number }) {
-  return (
-    <div className={`${styles.fadeIn} flex shrink-0 flex-col items-center text-center`} style={at(delay)}>
-      <span className="text-xs font-extrabold uppercase tracking-[0.14em]" style={{ color: MUTED }}>{label}</span>
-      {value != null ? <span className="font-[family-name:var(--font-display)] text-4xl font-black leading-tight" style={{ color: colour }}>{value}</span> : null}
-    </div>
-  );
-}
-
-function Rows({ children, perRow }: { children: ReactNode[]; perRow: number }) {
-  return <div className="grid justify-center gap-1.5" style={{ gridTemplateColumns: `repeat(${Math.min(perRow, children.length || 1)}, auto)` }}>{children}</div>;
-}
-
-const STEP_MS = (n: number) => Math.max(90, Math.min(280, 2600 / Math.max(1, n)));
 
 function CountReplay({ plan }: { plan: Extract<ReplayPlan, { kind: "count" }> }) {
   const step = STEP_MS(plan.total);
@@ -243,46 +224,32 @@ function BlocksReplay({ plan }: { plan: Extract<ReplayPlan, { kind: "blocks" }> 
 }
 
 function BarReplay({ plan }: { plan: Extract<ReplayPlan, { kind: "bar" }> }) {
-  const [a, b] = plan.parts;
-  const whole = a + b;
-  const width = 560, aw = Math.max(40, (a / Math.max(whole, 1)) * width);
-  const part = (x: number, w: number, value: number, fill: string, hidden: boolean, delay: number) => (
-    <g className={styles.growX} style={at(delay)}>
-      <rect x={x} y={62} width={w - 4} height={48} rx={10} fill={fill} stroke={hidden ? TONE.right : "transparent"} strokeWidth="4" />
-      <text x={x + (w - 4) / 2} y={94} textAnchor="middle" fontWeight={900} fontSize={24} fill="#06201c">{value}</text>
-    </g>
-  );
-  return (
-    <svg viewBox={`0 0 ${width} 120`} className="h-40 w-full max-w-[40rem]" aria-hidden="true">
-      <g className={styles.growX}>
-        <rect x={0} y={4} width={width - 4} height={48} rx={10} fill="rgba(255,255,255,0.9)" stroke={plan.unknown === "whole" ? TONE.right : "transparent"} strokeWidth="4" />
-        <text x={width / 2} y={36} textAnchor="middle" fontWeight={900} fontSize={24} fill="#06201c">{whole}</text>
-      </g>
-      {part(0, aw, a, TEAL, plan.unknown === "a", 600)}
-      {part(aw, width - aw, b, YELLOW, plan.unknown === "b", 1100)}
-    </svg>
-  );
+  return <PartWholeBar parts={plan.parts} unknown={plan.unknown} />;
 }
 
-const MONEY_ART: Record<number, string> = { 1: "/coins/coin-1.png", 2: "/coins/coin-2.png", 5: "/coins/note-5.png", 10: "/coins/note-10.png", 20: "/coins/note-20.png" };
-/** Running totals: each step's total after adding it. */
-const runningTotals = (start: number, steps: number[]) => steps.map((_, i) => steps.slice(0, i + 1).reduce((n, v) => n + v, start));
+/** Running totals: each step's total after adding it (in cents, so 0.1 + 0.2 never drifts). */
+const runningTotals = (start: number, steps: number[]) => steps.map((_, i) => steps.slice(0, i + 1).reduce((n, v) => n + Math.round(v * 100), Math.round(start * 100)) / 100);
 
 function MoneyReplay({ plan }: { plan: Extract<ReplayPlan, { kind: "money" }> }) {
   const totals = runningTotals(plan.start, plan.steps);
+  const text = (dollars: number) => moneyText(dollars, plan.format);
   return (
     <div className="flex flex-wrap items-end justify-center gap-3">
-      {plan.start ? <Caption label="Start at" value={`$${plan.start}`} /> : null}
+      {plan.start ? <Caption label="Start at" value={text(plan.start)} /> : null}
       {plan.steps.map((value, i) => {
-        const art = MONEY_ART[value];
+        // Real Australian notes and coins only: a value without its picture is written, never drawn.
+        const piece = moneyPieceFor(value);
+        const size = piece ? realMoneyStyle(piece) : null;
         return (
           <div key={i} className={`${styles.slideIn} flex flex-col items-center gap-1`} style={at(i * 650)}>
-            {art ? <img src={art} alt={`$${value}`} className={value >= 5 ? "h-12 w-auto" : "h-12 w-12"} /> : <span className="rounded-xl bg-white/90 px-3 py-2 text-xl font-black text-slate-900">${value}</span>}
-            <span className="text-lg font-black" style={{ color: YELLOW }}>${totals[i]}</span>
+            {piece && size ? <img src={piece.src} alt={piece.label} className="object-contain" style={{ width: size.width * 0.62, height: size.height * 0.62 }} /> : <span className="rounded-xl bg-white/90 px-3 py-2 text-xl font-black text-slate-900">{text(value)}</span>}
+            <span className="text-lg font-black" style={{ color: YELLOW }}>{text(totals[i])}</span>
           </div>
         );
       })}
-      <Caption label="Makes" value={`$${totals.at(-1) ?? plan.start}`} colour={TONE.right} delay={plan.steps.length * 650 + 200} />
+      {plan.answer === "change"
+        ? <Caption label="Change" value={text(Math.round(((totals.at(-1) ?? plan.start) - plan.start) * 100) / 100)} colour={TONE.right} delay={plan.steps.length * 650 + 200} />
+        : <Caption label="Makes" value={text(totals.at(-1) ?? plan.start)} colour={TONE.right} delay={plan.steps.length * 650 + 200} />}
     </div>
   );
 }
@@ -515,14 +482,23 @@ const REPLAYS: { [K in ReplayKind]: Renderer<K> } = {
   count: CountReplay, tenFrame: TenFrameReplay, compareGroups: CompareGroupsReplay, hop: HopReplay, actOut: ActOutReplay,
   share: ShareReplay, pattern: PatternReplay, blocks: BlocksReplay, bar: BarReplay, money: MoneyReplay, scale: ScaleReplay,
   lineUp: LineUpReplay, water: WaterReplay, train: TrainReplay, shapes: ShapesReplay, position: PositionReplay,
-  columns: ColumnsReplay, route: RouteReplay,
+  columns: ColumnsReplay, route: RouteReplay, ...NUMBER_REPLAYS,
 };
+
+/** A replay is extra help: one that cannot be drawn hides itself and never takes the sheet (or Next) with it. */
+class ReplayBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+  static getDerivedStateFromError() { return { failed: true }; }
+  render() { return this.state.failed ? null : this.props.children; }
+}
 
 export function ReplayStage({ plan, className = "" }: { plan: ReplayPlan; className?: string }) {
   const Replay = REPLAYS[plan.kind] as Renderer<ReplayKind>;
   return (
-    <div data-show-me-why={plan.kind} className={`${styles.stage} ${className}`}>
-      <Replay plan={plan as never} />
-    </div>
+    <ReplayBoundary>
+      <div data-show-me-why={plan.kind} className={`${styles.stage} ${className}`}>
+        <Replay plan={plan as never} />
+      </div>
+    </ReplayBoundary>
   );
 }
