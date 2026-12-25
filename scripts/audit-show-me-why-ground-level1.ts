@@ -5,14 +5,12 @@
  */
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
 import { groundAnswer } from "@/lib/ground-answer";
+import { CONTENT_AGAIN, RETRY, saysCyan } from "./show-me-why-audit-rules";
 import { SHOW_ME_WHY_KINDS, showMeWhy, showMeWhyForQuizVisual, wrongSheetText, type QuizVisual, type ReplayPlan } from "@/lib/show-me-why";
 
 let problems = 0;
 const failures = new Map<string, number>();
 const fail = (key: string) => { problems += 1; failures.set(key, (failures.get(key) ?? 0) + 1); };
-const RETRY = /\btry\b|\bonce more\b|\bone more time\b|\badjust your\b|\badd or remove\b|\bagain\b/i;
-// "Again" that is content, not an instruction to retry.
-const CONTENT_AGAIN = /(the week )?starts again at Monday|Monday begins again/gi;
 const intro = (t: Record<string, unknown>) => t.scene === "intro" || /Intro$/.test(String(t.kind)) || Boolean(t.demo);
 
 function planProblem(plan: ReplayPlan): string | null {
@@ -39,7 +37,7 @@ function audit(where: string, level: "ground" | "level1", task: PracticeTask) {
   if (!why.plan && !line) fail(`${key}: no replay and no line`);
   if (why.plan) { const problem = planProblem(why.plan); if (problem) fail(`${key}: ${problem}`); }
   if (line && RETRY.test(line.replace(CONTENT_AGAIN, ""))) fail(`${key}: asks for a retry: "${line}"`);
-  if (/cyan/i.test(`${line} ${JSON.stringify(why.plan)}`.replace(/"cyan-gem"/g, ""))) fail(`${key}: says cyan`);
+  if (saysCyan(`${line} ${JSON.stringify(why.plan)}`)) fail(`${key}: says cyan`);
 }
 
 const levelOf = (id: string): "ground" | "level1" => (/^(y0|ground)/.test(id) ? "ground" : "level1");
