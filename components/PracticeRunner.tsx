@@ -15,7 +15,7 @@ import { getGroundGuide } from "@/data/lesson-guides/ground";
 import GroundLessonGuide from "@/components/lesson/GroundLessonGuide";
 import GroundCheer from "@/components/ground/GroundCheer";
 import { groundAnswer } from "@/lib/ground-answer";
-import { showMeWhy, wrongSheetText } from "@/lib/show-me-why";
+import { showMeWhy, wrongSheetSpeech, wrongSheetText } from "@/lib/show-me-why";
 import { Volume2 } from "lucide-react";
 import type { ComponentType, CSSProperties, ReactNode } from "react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -1410,7 +1410,7 @@ export function PracticeRunner({
   // Level 2 keeps its answer-only read-aloud.
   const level2WrongLine = /^y2-/.test(liveContext?.lessonId ?? "") && currentWrongFeedback?.correctAnswer ? `Not quite. The answer is ${answerInSentence(currentWrongFeedback.correctAnswer)}.` : null;
   const level1WrongLine = showMeWhyLevel === "level1"
-    ? ["Not quite.", currentWrongFeedback?.correctAnswer ? `The answer is ${answerInSentence(currentWrongFeedback.correctAnswer)}.` : null, level1WrongText].filter(Boolean).join(" ")
+    ? wrongSheetSpeech(currentWrongFeedback?.correctAnswer, level1WrongText)
     : level2WrongLine;
   useEffect(() => {
     if (alwaysSpeak && awaitingWrongNext && currentWrongFeedback) void speak(groundWrongLine, undefined, "auto");

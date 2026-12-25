@@ -2,6 +2,7 @@ import type { PracticeTask, StarpathShape, Year1PatternToken } from "@/data/acti
 import { getBuildObject } from "@/data/activities/starpath/ground/shape-builds";
 import { RELATION_PHRASE, theObject, type PositionRelation } from "@/data/activities/starpath/ground/position-objects";
 import { skipJumpPlan } from "@/lib/level1-hands-on";
+import { answerInSentence } from "@/lib/incorrect-feedback";
 
 /**
  * "Show me why": after a wrong answer, a short replay of the method on the same
@@ -37,8 +38,11 @@ export type ReplayPlan =
   | { kind: "blocks"; tens: number; ones: number }
   /** A part-part-whole bar. */
   | { kind: "bar"; parts: [number, number]; unknown: "a" | "b" | "whole" }
-  /** Coins and notes count on into the purse. */
-  | { kind: "money"; start: number; steps: number[] }
+  /**
+   * Coins and notes count on into the purse, biggest first ("decimal" shows $1.35, "cents" shows 135c).
+   * With `answer: "change"` the answer is what was added on from the start (the change), not the total.
+   */
+  | { kind: "money"; start: number; steps: number[]; format?: "decimal" | "cents"; answer?: "total" | "change" }
   /** The heavier side goes down; equal sides balance. */
   | { kind: "scale"; left: ReplayThing; right: ReplayThing }
   /** Things line up from one start line; units pop in one by one when there is a unit. */
@@ -54,28 +58,74 @@ export type ReplayPlan =
   /** Picture-graph columns count up, or tally marks bundle in fives. */
   | { kind: "columns"; things: ReplayThing[]; tally?: boolean }
   /** The rover walks the route on the grid. */
-  | { kind: "route"; rows: number; cols: number; start: ReplayCell; moves: ReplayDirection[]; goal: ReplayCell; blocked: ReplayCell[] };
+  | { kind: "route"; rows: number; cols: number; start: ReplayCell; moves: ReplayDirection[]; goal: ReplayCell; blocked: ReplayCell[] }
+  // ── Levels 2 and 3 Number (planned in lib/show-me-why-level2-3.ts) ──
+  /**
+   * An open number line: jumps from the start through each stop. The answer is where the last
+   * jump lands (or the `land` stop, for a gap in the middle), or (`answer: "gap"`) what the jumps
+   * add up to. `money` labels the line in dollars ("$3") or dollars and cents ("$3.00").
+   */
+  | { kind: "jumps"; start: number; stops: number[]; answer?: "land" | "gap"; land?: number; money?: "dollars" | "decimal" }
+  /**
+   * A place-value mat. Blocks fill each column (a second number's blocks arrive in yellow); a
+   * `trade` opens 1 block of that column into 10 of the next; a `bundle` packs 10 of that column
+   * into 1 of the one before. `focus` rings the column the question is about.
+   */
+  | { kind: "mat"; places: MatPlace[]; counts: number[]; second?: number[]; trade?: number; bundle?: number[]; focus?: number }
+  /** The number rolls down the hill to the nearer ten (hundred, thousand); halfway rolls on. */
+  | { kind: "roll"; value: number; unit: number }
+  /** Counters pair up; one left over means odd. Tens come as rods, each 5 pairs. */
+  | { kind: "pairs"; value: number }
+  /** Each item drops into its group. */
+  | { kind: "sort"; bins: { label: string; items: string[] }[] }
+  /** A fact family: the whole over its two parts, then each sentence. */
+  | { kind: "factFamily"; whole: number; parts: [number, number]; op: "+" | "×"; sentences: string[] }
+  /**
+   * Rows (or groups) of counters, touched one at a time. "total" counts on to the total, "each"
+   * shows how many in one row, "groups" counts the rows. `total` (when less) leaves the last row short.
+   */
+  | { kind: "rows"; rows: number; perRow: number; label: "row" | "group"; count: "total" | "each" | "groups"; sentence?: boolean; total?: number; about?: number }
+  /** One part-part-whole bar per step: the answer of one step starts the next. */
+  | { kind: "bars"; bars: { parts: [number, number]; unknown: "a" | "b" | "whole" }[] }
+  /** The written column method: trades cross out digits and carries go up; answers fill right to left. */
+  | { kind: "column"; operation: "+" | "-"; places: MatPlace[]; top: number[]; bottom: number[]; marks: { column: number; value: number; step: number }[]; carries: { column: number; step: number }[]; digits: { column: number; digit: number; step: number }[] }
+  /** A machine tape: each output pops out in turn, the rule between them. The first `given` cells are already there. */
+  | { kind: "tape"; cells: number[]; rule: string; given?: number }
+  /** The number goes down the rules in order and stops at the first true one. */
+  | { kind: "decision"; value: number; rules: { text: string; holds: boolean }[]; output: number }
+  /**
+   * Fraction strips in equal parts. Shaded parts fill one by one; `build` makes the whole by copying
+   * the part; `partValue` counts on along the parts; `extra` parts are the ones still needed.
+   */
+  | { kind: "fraction"; strips: FractionStrip[] }
+  /** A 0 to 1 number line in equal parts; each fraction lands on its point. */
+  | { kind: "fractionLine"; denominator: number; points: { n: number; d: number; tone?: Tone }[] }
+  /** A number line: the marker slides along to the number, between its two nearest markers; the child's pick is marked orange. */
+  | { kind: "placeOnLine"; min: number; max: number; ticks: number[]; labels: number[]; value: number; picked?: number };
+
+export type MatPlace = "ten_thousands" | "thousands" | "hundreds" | "tens" | "ones";
+export type FractionStrip = { parts: number; shaded: number; label?: string; tone?: Tone; build?: boolean; partValue?: number; extra?: number };
 
 export type ReplayKind = ReplayPlan["kind"];
 /** A replay and the line that explains it. */
 export type ShowMeWhy = { plan: ReplayPlan | null; say: string | null };
 export type ShowMeWhyContext = { picked?: string | number | null; correctAnswer?: string | null };
 
-type Fields = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+export type Fields = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
 type Builder = (t: Fields, ctx: ShowMeWhyContext) => ShowMeWhy | null;
 
 const norm = (value: unknown) => String(value ?? "").trim().toLowerCase().replace(/[^a-z0-9 ]+/g, " ").replace(/\s+/g, " ").trim();
-const numberIn = (value: unknown) => { const match = /-?\d+(\.\d+)?/.exec(String(value ?? "")); return match ? Number(match[0]) : undefined; };
+export const numberIn = (value: unknown) => { const match = /-?\d+(\.\d+)?/.exec(String(value ?? "")); return match ? Number(match[0]) : undefined; };
 const isPick = (ctx: ShowMeWhyContext, ...names: unknown[]) => ctx.picked != null && names.some((name) => name != null && norm(name) === norm(ctx.picked));
 const toneFor = (right: boolean, picked: boolean): Tone | undefined => (right ? "right" : picked ? "picked" : undefined);
-const plural = (n: number, word: string) => `${n} ${n === 1 ? word.replace(/s$/, "") : word}`;
-const then = (items: unknown[]) => items.join(", then ");
-const listAnd = (items: string[]) => (items.length < 2 ? items.join("") : `${items.slice(0, -1).join(", ")} and ${items.at(-1)}`);
+export const plural = (n: number, word: string) => `${n} ${n === 1 ? word.replace(/s$/, "") : word}`;
+export const then = (items: unknown[]) => items.join(", then ");
+export const listAnd = (items: string[]) => (items.length < 2 ? items.join("") : `${items.slice(0, -1).join(", ")} and ${items.at(-1)}`);
 const dollars = (n: number) => `$${n}`;
 const PROPER = /^(monday|tuesday|wednesday|thursday|friday|saturday|sunday|january|february|march|april|may|june|july|august|september|october|november|december|geospin|numbot)\b/i;
 /** "Wake Up" reads as "wake up" mid-sentence; day and month names keep their capital. */
 const lower = (label: string) => (PROPER.test(label) ? label : label.toLowerCase());
-const show = (plan: ReplayPlan | null, say: string | null = null): ShowMeWhy => ({ plan, say });
+export const show = (plan: ReplayPlan | null, say: string | null = null): ShowMeWhy => ({ plan, say });
 
 /** "31 is 3 tens and 1 one." */
 export function tensOnesLine(n: number) {
@@ -476,21 +526,29 @@ const actOut = (start: number, change: number, op: "add" | "take"): ShowMeWhy =>
   const result = op === "add" ? start + change : start - change;
   return show({ kind: "actOut", start, change, op, token: "dots" }, op === "add" ? `${start} and ${change} more make ${result}.` : `Start with ${start}. Take away ${change}. ${result} ${result === 1 ? "is" : "are"} left.`);
 };
-const bar = (a: number, b: number, unknown: "a" | "b" | "whole"): ShowMeWhy =>
+export const bar = (a: number, b: number, unknown: "a" | "b" | "whole"): ShowMeWhy =>
   show({ kind: "bar", parts: [a, b], unknown }, unknown === "whole" ? `${a} and ${b} make the whole: ${a + b}.` : `The whole is ${a + b}. ${unknown === "a" ? b : a} and ${unknown === "a" ? a : b} make ${a + b}.`);
-const groupsOf = (groups: number, per: number, mode: "deal" | "pack" | "groups"): ShowMeWhy | null => {
+export const groupsOf = (groups: number, per: number, mode: "deal" | "pack" | "groups"): ShowMeWhy | null => {
   if (!Number.isInteger(groups) || !Number.isInteger(per) || groups < 1 || per < 1 || groups * per > 40) return null;
   const total = groups * per;
   const counting = per > 1 && groups > 1 ? ` Count by ${per}s: ${Array.from({ length: groups }, (_, i) => (i + 1) * per).join(", ")}.` : "";
   const say = mode === "deal" ? `Deal them out one at a time, round the groups. ${total} shared into ${groups} groups is ${per} in each.` : mode === "pack" ? `${total} in groups of ${per} makes ${plural(groups, "groups")}.` : `${groups} groups of ${per} make ${total}.${counting}`;
   return show({ kind: "share", total, groups, mode, token: "dots" }, say);
 };
-/** Australian money counted on into the purse, biggest first. */
-const MONEY = [20, 10, 5, 2, 1];
-const makeAmount = (amount: number, allowTen = true) => MONEY.filter((v) => allowTen || v < 10).reduce<number[]>((parts, value) => { let left = amount - parts.reduce((n, v) => n + v, 0); while (left >= value) { parts.push(value); left -= value; } return parts; }, []);
-const money = (start: number, steps: number[], end: number, lead: string, close = `That makes ${dollars(end)}.`): ShowMeWhy => {
-  const counts = steps.map((_, i) => dollars(steps.slice(0, i + 1).reduce((n, v) => n + v, start)));
-  return show({ kind: "money", start, steps }, `${lead} ${start ? `Start at ${dollars(start)}. ` : ""}Count on: ${counts.join(", ")}. ${close}`.trim());
+/** Australian money counted on into the purse, biggest first (in dollars; cents as 0.05 to 0.5). */
+const MONEY = [20, 10, 5, 2, 1, 0.5, 0.2, 0.1, 0.05];
+export const makeAmount = (amount: number, allowTen = true) => MONEY.filter((v) => allowTen || v < 10).reduce<number[]>((parts, value) => {
+  // Work in cents so 0.1 + 0.2 never drifts.
+  let left = Math.round(amount * 100) - parts.reduce((n, v) => n + Math.round(v * 100), 0);
+  while (left >= Math.round(value * 100)) { parts.push(value); left -= Math.round(value * 100); }
+  return parts;
+}, []);
+/** "$5", "$1.35" ("decimal"), or "135c" ("cents"). */
+export const moneyText = (dollars: number, format?: "decimal" | "cents") =>
+  format === "cents" ? `${Math.round(dollars * 100)}c` : format === "decimal" ? `$${dollars.toFixed(2)}` : `$${dollars}`;
+export const money = (start: number, steps: number[], end: number, lead: string, close = `That makes ${dollars(end)}.`, format?: "decimal" | "cents"): ShowMeWhy => {
+  const counts = steps.map((_, i) => moneyText(steps.slice(0, i + 1).reduce((n, v) => n + v, start), format));
+  return show({ kind: "money", start, steps, ...(format ? { format } : {}) }, `${lead} ${start ? `Start at ${moneyText(start, format)}. ` : ""}Count on: ${counts.join(", ")}. ${close}`.trim());
 };
 
 const level1Number: Builder = (t, ctx) => {
@@ -649,16 +707,40 @@ const STOP = new Set("the a an is are this that it of to and in on with answer c
 const keyWords = (text: string) => norm(text).split(" ").filter((word) => word && !STOP.has(word));
 /** True when every key word of `short` is already in `long` (so saying both would repeat it). */
 export const alreadySays = (long: string, short: string) => { const have = new Set(keyWords(long)); const need = keyWords(short); return need.length > 0 && need.every((word) => have.has(word)); };
-/** Joins lines, leaving out any line the others already say. */
+const sentencesOf = (text: string) => text.split(/(?<=[.!?])\s+/).map((sentence) => sentence.trim()).filter(Boolean);
+/**
+ * A line without what is already said: a sentence said word for word is dropped, and a sentence that
+ * opens with one ("43 is 4 tens and 3 ones: put 4 ten rods...") keeps only the new part.
+ */
+function withoutRepeats(line: string, said: string[]) {
+  const heard = new Set(said.flatMap(sentencesOf).map(norm));
+  return sentencesOf(line).flatMap((sentence) => {
+    if (heard.has(norm(sentence))) return [];
+    const cut = /[:,]/.exec(sentence);
+    if (cut && heard.has(norm(sentence.slice(0, cut.index)))) {
+      const rest = sentence.slice(cut.index + 1).trim();
+      return rest ? [rest[0].toUpperCase() + rest.slice(1)] : [];
+    }
+    return [sentence];
+  }).join(" ");
+}
+/** Joins lines, leaving out any line (or sentence, or opening clause) the others already say. */
 export function joinLines(lines: (string | null | undefined)[]): string {
   const kept: string[] = [];
   for (const raw of lines) {
-    const line = raw?.trim();
-    if (!line || kept.some((k) => alreadySays(k, line))) continue;
-    for (let i = kept.length - 1; i >= 0; i--) if (alreadySays(line, kept[i])) kept.splice(i, 1);
-    kept.push(line);
+    const whole = raw?.trim();
+    if (!whole || kept.some((k) => alreadySays(k, whole))) continue;
+    for (let i = kept.length - 1; i >= 0; i--) if (alreadySays(whole, kept[i])) kept.splice(i, 1);
+    const line = withoutRepeats(whole, kept);
+    if (line) kept.push(line);
   }
   return kept.join(" ");
+}
+
+/** What the "Not quite" sheet reads aloud: the answer, then the whole line, without a sentence said twice. */
+export function wrongSheetSpeech(answer: string | null | undefined, text: string | null | undefined) {
+  const answerLine = answer ? `The answer is ${answerInSentence(answer)}.` : null;
+  return ["Not quite.", answerLine, text?.trim() ? withoutRepeats(text.trim(), answerLine ? [answerLine] : []) : null].filter(Boolean).join(" ");
 }
 
 /** The task's own written tip for a wrong answer (feedback.wrong), if it has one. */
