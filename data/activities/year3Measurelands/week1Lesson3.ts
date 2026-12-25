@@ -1,5 +1,6 @@
 import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-task";
 import { drawWithoutRepeats } from "./quizDraw";
+import { differentObject } from "./rulerObjects";
 
 // ── Measurelands · Level 3 · Week 1 · Lesson 3 — "Measurement Detective" ──
 // Application lesson: students use ruler measurements to compare, find
@@ -132,6 +133,10 @@ function buildDifferenceTask(memory: LessonMemory): RulerTask {
           : first.lengthCm - targetDifference,
     };
   }
+  second = differentObject(first, second, OBJECTS, (lengthCm) => {
+    const gap = Math.abs(lengthCm - first.lengthCm);
+    return gap >= 1 && gap <= 8;
+  });
   const longer = first.lengthCm > second.lengthCm ? first : second;
   const shorter = first.lengthCm > second.lengthCm ? second : first;
   const difference = longer.lengthCm - shorter.lengthCm;

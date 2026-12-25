@@ -1,5 +1,6 @@
 import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-task";
 import { drawWithoutRepeats } from "./quizDraw";
+import { differentObject } from "./rulerObjects";
 
 // ── Measurelands · Level 3 · Week 1 · Lesson 2 — "Measure in Centimetres" ──
 // Students now actively read whole-centimetre measurements from the reusable
@@ -155,6 +156,7 @@ function buildCompareTask(memory: LessonMemory): RulerTask {
   if (a.lengthCm === b.lengthCm) {
     b = { ...b, lengthCm: Math.min(MAX_RULER, b.lengthCm + 2) };
   }
+  b = differentObject(a, b, OBJECTS, (lengthCm) => Math.abs(lengthCm - a.lengthCm) >= 2);
   const longer = a.lengthCm > b.lengthCm ? a : b;
   return {
     kind: "rulerMeasure",
