@@ -1,6 +1,5 @@
 "use client";
 
-import type { ReactNode } from "react";
 import { BookOpen, CheckCircle2, Lightbulb, XCircle } from "lucide-react";
 import ReadAloudBtn from "@/components/ReadAloudBtn";
 import { ReviewReplay } from "@/components/show-me-why/ReviewReplay";
@@ -22,7 +21,7 @@ export type MistakeReviewItem = {
   skillLabel?: string | null;
   taskId?: string | null;
   taskData?: unknown;
-  /** Ground and Level 1 quiz review: the "Show me why" replay for this question. */
+  /** The "Show me why" replay for this question (Ground to Level 3 quiz review, Level 2 and 3 Number lessons). */
   replay?: ReplayPlan | null;
 };
 
@@ -35,8 +34,6 @@ type MistakeReviewPanelProps = {
   emptyMessage?: string;
   onFinish: () => void;
   onPractice?: (item: MistakeReviewItem) => void;
-  /** A short hands-on replay of the method, shown under the explanation when there is one. */
-  renderReplay?: (item: MistakeReviewItem) => ReactNode;
 };
 
 function modeCopy(mode: ReviewMode) {
@@ -93,7 +90,6 @@ export default function MistakeReviewPanel({
   emptyMessage = "You answered everything correctly.",
   onFinish,
   onPractice,
-  renderReplay,
 }: MistakeReviewPanelProps) {
   const copy = modeCopy(mode);
   const isMeasurement = realmId === "measurement";
@@ -205,8 +201,6 @@ export default function MistakeReviewPanel({
                       {item.explanation || copy.explanation}
                     </span>
                   </div>
-
-                  {renderReplay?.(item)}
 
                   {copy.showPracticeButton && onPractice ? (
                     <button

@@ -50,6 +50,7 @@ import { FitToScreen } from "@/components/FitToScreen";
 import { getWeeklyQuizTheme } from "@/lib/weekly-quiz-theme";
 import MistakeReviewPanel, { type MistakeReviewItem } from "@/components/review/MistakeReviewPanel";
 import { joinLines, showMeWhyForQuizVisual, showMeWhyReview, type QuizVisual } from "@/lib/show-me-why";
+import { showMeWhyNumberQuiz } from "@/lib/show-me-why-level2-3";
 import { clearIdleLiveEventTimer, scheduleIdleLiveEvent, trackLiveLearningEvent } from "@/lib/live-class-client";
 import {
   buildLessonCompletionActivityKey,
@@ -112,8 +113,7 @@ import Level1NumberQuizHandsOn from "@/components/quiz/Level1NumberQuizHandsOn";
 import { level1QuizHandsOn } from "@/lib/level1-hands-on";
 import type { Year1NumberNexusQuizQuestion } from "@/data/quizzes/year1NumberNexus";
 import Level2NumberQuizHandsOn from "@/components/quiz/Level2NumberQuizHandsOn";
-import RollHill from "@/components/level2/hands-on/RollHill";
-import { quizMoneyValues, quizRollValue } from "@/lib/level2-hands-on";
+import { quizMoneyValues } from "@/lib/level2-hands-on";
 import type { Year2NumberNexusQuizQuestion } from "@/data/quizzes/year2NumberNexus";
 import type { PrepNumberNexusQuizQuestion } from "@/data/quizzes/prepNumberNexus";
 import { RepeatingPatternStrip } from "@/components/number-nexus/RepeatingPatternVisual";
@@ -6519,8 +6519,8 @@ function buildQuizMistakeReviewItems(
   quizLessonActivityResults: Record<string, { attempted: boolean; correct: boolean; response?: string }>,
   weekNumber: number,
   lessonTitleLookup?: Record<number, string>,
-  /** Ground and Level 1 review cards replay the method and say the real line. */
-  showMeWhyCards = false
+  /** Review cards that replay the method and say the real line: Ground and Level 1, or Level 2 and 3 Number. */
+  showMeWhyCards: false | "ground-level1" | "level2-3" = false
 ): MistakeReviewItem[] {
   return buildQuizQuestionResults(
     questions,
@@ -6539,7 +6539,7 @@ function buildQuizMistakeReviewItems(
       question?.lessonTag ??
       (result.lessonTag ? Number(result.lessonTag) : null);
     const safeLessonNumber = typeof lessonNumber === "number" && Number.isFinite(lessonNumber) ? lessonNumber : null;
-    const why = showMeWhyCards ? quizShowMeWhy(question, result.selectedAnswer, result.correctAnswer) : null;
+    const why = showMeWhyCards ? quizShowMeWhy(showMeWhyCards, question, result.selectedAnswer, result.correctAnswer) : null;
     return [{
       id: result.questionId ?? question?.id ?? `quiz-mistake-${index + 1}`,
       questionNumber: index + 1,
@@ -6558,9 +6558,13 @@ function buildQuizMistakeReviewItems(
   });
 }
 
-/** The replay and line for one Ground or Level 1 quiz question: from its task, or from its picture. */
-function quizShowMeWhy(question: QuizQuestion | undefined, picked: string | null | undefined, correctAnswer: string | null | undefined) {
+/**
+ * The replay and line for one quiz question: Ground and Level 1 from its task or its picture;
+ * Level 2 and 3 Number from its prompt and picture.
+ */
+function quizShowMeWhy(cards: "ground-level1" | "level2-3", question: QuizQuestion | undefined, picked: string | null | undefined, correctAnswer: string | null | undefined) {
   if (!question) return null;
+  if (cards === "level2-3") { const why = showMeWhyNumberQuiz(question); return { plan: why.plan, line: why.say }; }
   if (question.practiceTask) return showMeWhyReview(question.practiceTask, { picked, correctAnswer });
   const why = showMeWhyForQuizVisual(question.visual as QuizVisual | undefined, correctAnswer);
   return { plan: why.plan, line: why.say };
@@ -9137,7 +9141,7 @@ function SessionPage({
         quizLessonActivityResults,
         Number(week),
         lessonTitleLookup,
-        year === "Prep" || year === "Year 1"
+        year === "Prep" || year === "Year 1" ? "ground-level1" : quizRealmId === "number" && (year === "Year 2" || year === "Year 3") ? "level2-3" : false
       );
 
     const quizCompletionKey = `quiz:${quizRealmId}:${year}:${week}`;
@@ -9516,12 +9520,6 @@ function SessionPage({
         mode="quiz"
         realmId={realmId}
         items={quizMistakeReviewItems}
-        renderReplay={isLevel2NumberQuiz ? (item) => {
-          // Level 2 W3 L2 "closest multiple of 10": roll the marked number down its decade hill.
-          const question = quizQuestions.find((candidate) => candidate.id === item.id);
-          const value = question ? quizRollValue(question as unknown as Year2NumberNexusQuizQuestion) : null;
-          return value === null ? null : <RollHill value={value} />;
-        } : undefined}
         onFinish={() => setShowQuizMistakeReview(false)}
       />
     );
