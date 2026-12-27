@@ -538,6 +538,11 @@ await check("branded verification uses a plain code, a clean setup URL and trust
   const id = "cs_test_example";
   const email = verificationEmail(origin, id, "01234567");
   assert.match(email.subject, /RELIQ Home/);
+  assert.match(email.html, /<h1[^>]*>Verify your email<\/h1>/);
+  assert.ok(email.html.includes('width="204" height="36" src="cid:' + email.attachments[0].content_id + '"'));
+  assert.equal(email.attachments[0].content_type, "image/png");
+  assert.ok(email.attachments[0].content.startsWith("iVBORw0KGgo"));
+  assert.ok(!email.html.includes("/verify.png"));
   for (const content of [email.text, email.html]) {
     assert.ok(content.includes("01234567"));
     assert.ok(content.includes(origin + "/trial?session_id=" + id));
