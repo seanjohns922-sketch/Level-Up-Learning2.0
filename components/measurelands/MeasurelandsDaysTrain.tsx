@@ -7,20 +7,14 @@ import OptionReadAloudButton from "@/components/OptionReadAloudButton";
 import ReadAloudBtn from "@/components/ReadAloudBtn";
 import { speak } from "@/lib/speak";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
-import { CALENDAR_SPOTS, WEEK_DAYS as DAYS, daysTrainHint, daysTrainStop } from "@/lib/measurelands-ground-scenes";
+import { DayDots } from "@/components/measurelands/DayCues";
+import { CALENDAR_SPOTS, WEEK_DAYS as DAYS, dayTrailOnOptions, daysTrainHint, daysTrainStop } from "@/lib/measurelands-ground-scenes";
 
 type CompareTask = Extract<PracticeTask, { kind: "measurementCompare" }>;
 type CompareObject = CompareTask["objects"][number];
 
 const DROP_GAP = "train-gap";
 const DROP_STOP = "train-stop";
-
-/** Where a weekday sits in the week: a row of seven dots with its own one lit. */
-export function DayDots({ index, size = 8 }: { index: number; size?: number }) {
-  return <span className="flex items-center gap-1" aria-hidden="true">
-    {DAYS.map((day, i) => <span key={day.name} className="rounded-full" style={{ width: size, height: size, background: i === index ? "#ffffff" : "rgba(0,0,0,0.28)", boxShadow: i === index ? "0 0 0 2px rgba(0,0,0,0.25)" : "none" }} />)}
-  </span>;
-}
 
 export function Wheels() {
   return <span className="absolute -bottom-3 left-0 right-0 flex justify-around" aria-hidden="true">
@@ -55,14 +49,15 @@ export function Engine() {
   </div>;
 }
 
-function DayCard({ item, onPlace }: { item: CompareObject; onPlace: (target: string | null) => void }) {
+/** A day card waiting by the train. Its dot is lit only when that can't give the answer away (dayTrailOnOptions). */
+function DayCard({ item, trail, onPlace }: { item: CompareObject; trail: boolean; onPlace: (target: string | null) => void }) {
   const day = DAYS[item.compareValue] ?? DAYS[0];
   return <div className="relative">
     <DragPiece label={`Put ${item.label} on the train`} onPlace={onPlace}
       className="block h-[104px] w-full overflow-hidden rounded-2xl border-4 border-[#3c2a63] shadow-[0_10px_22px_rgba(60,42,99,0.2)]">
       <span className="flex h-full w-full flex-col items-center justify-center gap-2" style={{ background: day.colour }}>
         <span className="text-2xl font-black" style={{ color: day.ink }}>{item.label}</span>
-        <DayDots index={item.compareValue} size={9} />
+        <DayDots index={trail ? item.compareValue : -1} size={9} />
       </span>
     </DragPiece>
     <OptionReadAloudButton text={item.label} className="absolute right-2 top-2 z-10" />
@@ -78,6 +73,7 @@ function WeekTrain({ task, onCorrect, onWrong }: { task: CompareTask; onCorrect:
   const answer = task.objects.find((o) => o.id === task.correctOptionId)!;
   const stop = daysTrainStop(task.prompt);
   const hint = daysTrainHint(task);
+  const trail = dayTrailOnOptions(task);
   const choose = (item: CompareObject, target: string | null) => {
     if (placed) return;
     if (target !== null && target !== (stop ? DROP_STOP : DROP_GAP)) return;
@@ -104,7 +100,7 @@ function WeekTrain({ task, onCorrect, onWrong }: { task: CompareTask; onCorrect:
     <div className="mt-3 grid grid-cols-3 gap-4">
       {task.objects.map((item) => placed === item.label
         ? <div key={item.id} className="h-[104px] rounded-2xl border-4 border-dashed border-[#ead6a8]" aria-hidden="true" />
-        : <DayCard key={item.id} item={item} onPlace={(target) => choose(item, target)} />)}
+        : <DayCard key={item.id} item={item} trail={trail} onPlace={(target) => choose(item, target)} />)}
     </div>
   </div>;
 }

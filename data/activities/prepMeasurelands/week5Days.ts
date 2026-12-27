@@ -1,9 +1,10 @@
 // ── Measurelands · Week 5 · Daylight Grove — days of the week registry ──
 // Foundation time (AC9MFM02): name and sequence the 7 days, know the fixed
 // cyclical order, and the weekday/weekend split. Days are SYMBOLIC, not
-// pictorial, so each card carries non-reader cues baked into the art: a 7-dot
-// week-trail (position), a consistent day colour, and a routine scene (school
-// for weekdays, sport/park for the weekend). Label + speaker are support layers.
+// pictorial, so the code draws the non-reader cues on every day card: the day's
+// colour band and its 7-dot week trail (WEEK_DAYS and dayTrailOnOptions in
+// lib/measurelands-ground-scenes.ts). One routine scene per day is still to come:
+// docs/art-requests/measurelands-days.md. Label + speaker are support layers.
 
 export type DayOfWeek = {
   id: string;

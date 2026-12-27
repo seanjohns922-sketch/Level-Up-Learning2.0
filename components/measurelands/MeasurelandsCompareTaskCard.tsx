@@ -7,7 +7,8 @@ import OptionReadAloudButton from "@/components/OptionReadAloudButton";
 import ReadAloudBtn from "@/components/ReadAloudBtn";
 import { speak } from "@/lib/speak";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
-import { usesDaysTrain, usesMeasureStage } from "@/lib/measurelands-ground-scenes";
+import { WEEK_DAYS, dayTrailOnOptions, usesDaysTrain, usesMeasureStage } from "@/lib/measurelands-ground-scenes";
+import { DayBand } from "@/components/measurelands/DayCues";
 import { DaysTrain } from "@/components/measurelands/MeasurelandsDaysTrain";
 import { MeasureStage } from "@/components/measurelands/MeasurelandsMeasureStage";
 
@@ -121,6 +122,7 @@ function CompareVisual({
   compact = false,
   showWater = false,
   animateFill = false,
+  dayTrail = false,
 }: {
   item: MeasurelandsCompareObject | TeachingMoment["left"] | TeachingMoment["right"];
   compact?: boolean;
@@ -129,6 +131,8 @@ function CompareVisual({
   showWater?: boolean;
   /** Intro demo only: water pours up to the brim to model "how much it can hold". */
   animateFill?: boolean;
+  /** Day cards: light the day's own dot on the week trail. Off wherever the lit dot would be the answer. */
+  dayTrail?: boolean;
 }) {
   const accent = ACCENT_STYLES[item.accent];
   const axis = item.axis;
@@ -237,16 +241,22 @@ function CompareVisual({
     }
 
     // Compare (A) / order (B) / sequence / intro: ONLY the flat container image.
+    // A day card wears its day's colour (border, band and chip) so every screen shows a day the same way.
+    const day = isDayAxis ? WEEK_DAYS[item.compareValue] : undefined;
     return (
       <div
-        className="measurelands-compare-visual rounded-[26px] border px-4 py-4 text-center"
+        className={`measurelands-compare-visual rounded-[26px] text-center ${day ? "border-[3px] px-3 py-3" : "border px-4 py-4"}`}
         style={{
-          borderColor: accent.border,
+          borderColor: day?.colour ?? accent.border,
           background: "linear-gradient(180deg, rgba(255,255,255,0.96), rgba(255,248,232,0.96))",
-          boxShadow: accent.glow,
+          boxShadow: day ? "0 12px 28px rgba(60,42,99,0.16)" : accent.glow,
         }}
       >
-        <div className="mb-3 text-sm font-black uppercase tracking-[0.14em] text-[#5f4725]">{item.label}</div>
+        {day ? (
+          <div className="mb-3"><DayBand dayIndex={item.compareValue} label={item.label} trail={dayTrail} /></div>
+        ) : (
+          <div className="mb-3 text-sm font-black uppercase tracking-[0.14em] text-[#5f4725]">{item.label}</div>
+        )}
         <div className="measurelands-visual-stage flex h-[160px] items-end justify-center">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
@@ -256,28 +266,10 @@ function CompareVisual({
             style={{ width: imageBox, height: imageBox, objectFit: "contain" }}
           />
         </div>
-        {isDayAxis ? (
-          <div className="mt-2 flex flex-col items-center gap-2">
-            <div className="flex items-center gap-1.5">
-              {Array.from({ length: 7 }, (_, index) => (
-                <span
-                  key={`${item.label}-day-${index}`}
-                  className="rounded-full transition-all"
-                  style={{
-                    width: index === item.compareValue ? 14 : 8,
-                    height: index === item.compareValue ? 14 : 8,
-                    background: index === item.compareValue ? accent.chip : "rgba(120,53,15,0.18)",
-                    boxShadow: index === item.compareValue ? accent.glow : "none",
-                  }}
-                />
-              ))}
-            </div>
-          </div>
-        ) : null}
         <div className="mt-3 flex items-center justify-center gap-2">
           <div
             className="inline-flex rounded-full px-3 py-1 text-[10px] font-black uppercase tracking-[0.16em]"
-            style={{ background: accent.chip, color: accent.text }}
+            style={{ background: day?.colour ?? accent.chip, color: day?.ink ?? accent.text }}
           >
             {axisLabel}
           </div>
@@ -709,7 +701,7 @@ function OrderScene({
                 }}
               >
                 {item ? (
-                  <CompareVisual item={item} compact showWater={isFill} />
+                  <CompareVisual item={item} compact showWater={isFill} dayTrail={allCorrect} />
                 ) : (
                   <div className="measurelands-empty-slot flex h-[200px] items-center justify-center text-5xl text-[#c4b5fd]">
                     {index + 1}
@@ -960,6 +952,7 @@ export function MeasurelandsCompareTaskCard({
     );
   }
   const playable = task.scene === "pair";
+  const dayTrail = dayTrailOnOptions(task);
   const pick = (id: string) => {
     if (id !== task.correctOptionId) return onWrong(task.objects.find((o) => o.id === id)?.label);
     onCorrect();
@@ -982,13 +975,13 @@ export function MeasurelandsCompareTaskCard({
               className="w-full rounded-[28px]"
               onPlace={(target) => { if (target === "pair-stage" || target === null) pick(item.id); }}
             >
-              <CompareVisual item={item} showWater={Boolean(task.fillState)} />
+              <CompareVisual item={item} showWater={Boolean(task.fillState)} dayTrail={dayTrail} />
             </DragPiece> : <button
               type="button"
               onClick={() => pick(item.id)}
               className="group w-full rounded-[28px] border border-transparent text-left transition hover:-translate-y-1 focus:outline-none focus:ring-4 focus:ring-[rgba(124,58,237,0.3)]"
             >
-              <CompareVisual item={item} showWater={Boolean(task.fillState)} />
+              <CompareVisual item={item} showWater={Boolean(task.fillState)} dayTrail={dayTrail} />
             </button>}
             <OptionReadAloudButton text={item.label} className="absolute right-3 top-3 z-10" />
           </div>

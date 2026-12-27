@@ -54,16 +54,33 @@ export function balanceTilt(left: number | null, right: number | null): number {
   return Math.sign((right ?? 0) - (left ?? 0)) * MAX_BEAM_TILT;
 }
 
-/** Each day keeps one colour everywhere, so a child can find it without reading the name. */
+/**
+ * Each day keeps one colour everywhere, so a child can find it without reading the name. The 7-dot
+ * week trail is the main cue and colour comes second. The colours are from the Okabe–Ito palette, so
+ * children with colour blindness can tell them apart. They are not in rainbow order, so a child can't
+ * work out the next day from its neighbours' colours. Art requests use the same colours:
+ * docs/art-requests/measurelands-days.md.
+ */
 export const WEEK_DAYS = [
-  { name: "Monday", colour: "#ef4444", ink: "#ffffff" },
-  { name: "Tuesday", colour: "#f97316", ink: "#ffffff" },
-  { name: "Wednesday", colour: "#eab308", ink: "#3c2a63" },
-  { name: "Thursday", colour: "#22c55e", ink: "#ffffff" },
-  { name: "Friday", colour: "#3b82f6", ink: "#ffffff" },
-  { name: "Saturday", colour: "#8b5cf6", ink: "#ffffff" },
-  { name: "Sunday", colour: "#ec4899", ink: "#ffffff" },
+  { name: "Monday", colour: "#0072B2", ink: "#ffffff" },
+  { name: "Tuesday", colour: "#E69F00", ink: "#2c1c07" },
+  { name: "Wednesday", colour: "#00845F", ink: "#ffffff" },
+  { name: "Thursday", colour: "#CC79A7", ink: "#2c1c07" },
+  { name: "Friday", colour: "#F0E442", ink: "#2c1c07" },
+  { name: "Saturday", colour: "#56B4E9", ink: "#2c1c07" },
+  { name: "Sunday", colour: "#C8501A", ink: "#ffffff" },
 ] as const;
+
+/**
+ * Whether a day question's answer cards may light their own dot on the week trail. They only do
+ * when the question names the day it wants ("Tap Thursday."), because then the lit dot says no more
+ * than the label does. Questions about order, the next or previous day, or weekday versus weekend
+ * show a bare trail instead, because the lit dot would be the answer.
+ */
+export function dayTrailOnOptions(task: CompareTask): boolean {
+  const answer = task.objects.find((object) => object.id === task.correctOptionId);
+  return answer !== undefined && new RegExp(`\\b${answer.label}\\b`).test(task.prompt);
+}
 
 /** Yesterday, today and tomorrow ride in the middle three of five carriages, in that order. */
 export const CALENDAR_SPOTS = ["Yesterday", "Today", "Tomorrow"] as const;

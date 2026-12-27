@@ -14,7 +14,7 @@ import { buildMeasurelandsWeek6QuizTasks } from "../data/activities/prepMeasurel
 import { buildMeasurelandsWeek7QuizTasks } from "../data/activities/prepMeasurelands/week7Quiz";
 import { buildMeasurelandsWeek8QuizTasks } from "../data/activities/prepMeasurelands/week8Quiz";
 import { groundAnswer } from "../lib/ground-answer";
-import { CALENDAR_SPOTS, WEEK_DAYS, balanceTilt, daysTrainStop, usesDaysTrain, usesMeasureStage } from "../lib/measurelands-ground-scenes";
+import { CALENDAR_SPOTS, WEEK_DAYS, balanceTilt, dayTrailOnOptions, daysTrainStop, usesDaysTrain, usesMeasureStage } from "../lib/measurelands-ground-scenes";
 
 type Compare = Extract<PracticeTask, { kind: "measurementCompare" }>;
 type Balance = Extract<PracticeTask, { kind: "balanceScale" }>;
@@ -36,9 +36,15 @@ assert.equal(balanceTilt(3, 8) > 0, true, "The scale does not tip toward a heavi
 assert.equal(balanceTilt(8, 3) < 0, true, "The scale does not tip toward a heavier left pan.");
 assert(balanceTilt(5, null) < 0 && balanceTilt(null, 5) > 0, "A scale with one object on does not tip toward it.");
 
+assert.equal(new Set(WEEK_DAYS.map((day) => day.colour)).size, 7, "Two days share a colour.");
+
 /** Hands-on scenes: every comparison the lesson asks is one its scene can act out truthfully. */
 function checkScene(task: Compare, label: string) {
   const axis = task.objects[0]?.axis;
+  // A lit dot on the week trail may only repeat what the label says, never answer an order, next-day or weekend question.
+  if (axis === "day" && dayTrailOnOptions(task)) {
+    assert(task.scene === "trio" && !/after|before|order|weekday|weekend|school/i.test(task.prompt), `${label} lights the answer's dot on the week trail.`);
+  }
   if (task.scene === "pair" && axis && axis !== "timeofday") assert(usesMeasureStage(task), `${label} is a ${axis} pair but does not use the put-both-on scene.`);
   if (usesMeasureStage(task)) {
     assert(task.objects.every((object) => object.compareValue > 0), `${label} has an object with no size to measure.`);

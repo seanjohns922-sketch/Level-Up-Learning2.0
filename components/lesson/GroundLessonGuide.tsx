@@ -6,9 +6,10 @@ import ReadAloudBtn from '@/components/ReadAloudBtn';
 import { speak, stopSpeaking } from '@/lib/speak';
 import { getRealmTheme } from '@/lib/useRealmTheme';
 import type { GroundGuide, GroundItem, GroundPanel } from '@/data/lesson-guides/ground';
+import { DayDots } from '@/components/measurelands/DayCues';
+import { WEEK_DAYS } from '@/lib/measurelands-ground-scenes';
 
 const COLOURS = { red: '#ef4444', blue: '#3b82f6', yellow: '#facc15', green: '#22c55e' };
-const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const DICE: Record<number, [number, number][]> = { 1: [[1, 1]], 2: [[0, 0], [2, 2]], 3: [[0, 0], [1, 1], [2, 2]], 4: [[0, 0], [2, 0], [0, 2], [2, 2]], 5: [[0, 0], [2, 0], [1, 1], [0, 2], [2, 2]], 6: [[0, 0], [2, 0], [0, 1], [2, 1], [0, 2], [2, 2]] };
 
 function Token({ kind, second, crossed }: { kind: GroundItem; second?: boolean; crossed?: boolean }) {
@@ -44,6 +45,20 @@ function Balance({ tilt }: { tilt: 'left' | 'level' }) {
   </svg>;
 }
 
+/** The days in order, each in its own colour with its dot lit on the week trail, as on the lesson cards. */
+function DaysRow({ days }: { days: NonNullable<GroundPanel['days']> }) {
+  const from = days.from ?? 0;
+  return <div className="flex flex-wrap justify-center gap-2">
+    {WEEK_DAYS.slice(from, days.to ?? 7).map((day, i) => {
+      const on = days.highlight.includes(from + i);
+      return <span key={day.name} data-guide-day={day.name} className={`flex flex-col items-center gap-2 rounded-xl px-4 py-3 ${on ? 'ring-4 ring-[#3c2a63] ring-offset-2' : ''}`} style={{ background: day.colour, color: day.ink }}>
+        <span className="text-2xl font-black leading-none">{day.name.slice(0, 3)}</span>
+        <DayDots index={from + i} size={7} />
+      </span>;
+    })}
+  </div>;
+}
+
 function Panel({ panel, compact }: { panel: GroundPanel; compact: boolean }) {
   const size = Math.round((compact ? 116 : 170) * (panel.scale ?? 1));
   return <div className={`flex flex-col items-center justify-center gap-2 rounded-2xl p-3 ${panel.win ? 'bg-amber-100 ring-4 ring-amber-400' : 'bg-white'}`}>
@@ -53,7 +68,7 @@ function Panel({ panel, compact }: { panel: GroundPanel; compact: boolean }) {
     {panel.seq && <div className="flex gap-2">{panel.seq.map((c, i) => c === '?' ? <span key={i} className="grid h-14 w-14 place-items-center rounded-full border-4 border-dashed border-amber-500 text-2xl font-black text-amber-700">?</span> : <span key={i} className="block h-14 w-14 rounded-full shadow" style={{ background: COLOURS[c] }} />)}</div>}
     {panel.balance && <Balance tilt={panel.balance} />}
     {panel.fill !== undefined && <span className="relative block h-40 w-32 overflow-hidden rounded-b-3xl rounded-t-lg border-4 border-[#3c2a63] bg-sky-50"><span className="absolute inset-x-0 bottom-0 bg-gradient-to-b from-sky-300 to-blue-600" style={{ height: `${panel.fill * 100}%` }} /></span>}
-    {panel.days && <div className="flex flex-wrap justify-center gap-2">{DAYS.slice(panel.days.from ?? 0, panel.days.to ?? 7).map((d, i) => <span key={d} className={`rounded-xl px-4 py-3 text-2xl font-black ${panel.days!.highlight.includes(i + (panel.days!.from ?? 0)) ? 'bg-amber-300 text-amber-950' : i + (panel.days!.from ?? 0) > 4 ? 'bg-emerald-100 text-emerald-900' : 'bg-violet-100 text-violet-900'}`}>{d}</span>)}</div>}
+    {panel.days && <DaysRow days={panel.days} />}
     {panel.note && <span className="text-xl font-black text-[#3c2a63]">{panel.note}</span>}
   </div>;
 }

@@ -7,7 +7,8 @@ import OptionReadAloudButton from "@/components/OptionReadAloudButton";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
 import DragPiece from "@/components/drag/DragPiece";
 import { OrderPiece, PODIUM_NEXT } from "@/components/drag/OrderPodium";
-import { DayDots, Engine, Wheels } from "@/components/measurelands/MeasurelandsDaysTrain";
+import { DayDots } from "@/components/measurelands/DayCues";
+import { Engine, Wheels } from "@/components/measurelands/MeasurelandsDaysTrain";
 import { useLessonLevel } from "@/lib/level1-look";
 import { WEEK_DAYS } from "@/lib/measurelands-ground-scenes";
 
