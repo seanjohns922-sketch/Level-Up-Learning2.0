@@ -16,6 +16,7 @@
 .draw { stroke-dasharray: 1; animation: draw 0.9s ease-in-out both; }
 .tip { transform: rotate(var(--tip, 0deg)); animation: tip 0.9s ease-in-out both; transform-box: fill-box; transform-origin: center; }
 .shift { animation: shift 0.6s ease-out both; }
+.spin { animation: spin 1.2s ease-out both; }
 
 @keyframes pop { from { opacity: 0; transform: scale(0.3); } to { opacity: 1; transform: scale(1); } }
 @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
@@ -26,6 +27,7 @@
 @keyframes leave { from { opacity: 1; transform: none; } }
 @keyframes draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 @keyframes tip { from { transform: rotate(0deg); } }
+@keyframes spin { from { transform: rotate(var(--spin-from, 0deg)); } }
 @keyframes shift { from { transform: translate(var(--from-x, 0), var(--from-y, 0)); opacity: 0.4; } to { transform: none; opacity: 1; } }
 
 @media (prefers-reduced-motion: reduce) {

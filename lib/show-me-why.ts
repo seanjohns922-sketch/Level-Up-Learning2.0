@@ -65,7 +65,7 @@ export type ReplayPlan =
    * jump lands (or the `land` stop, for a gap in the middle), or (`answer: "gap"`) what the jumps
    * add up to. `money` labels the line in dollars ("$3") or dollars and cents ("$3.00").
    */
-  | { kind: "jumps"; start: number; stops: number[]; answer?: "land" | "gap"; land?: number; money?: "dollars" | "decimal" }
+  | { kind: "jumps"; start: number; stops: number[]; answer?: "land" | "gap"; land?: number; money?: "dollars" | "decimal"; unit?: string }
   /**
    * A place-value mat. Blocks fill each column (a second number's blocks arrive in yellow); a
    * `trade` opens 1 block of that column into 10 of the next; a `bundle` packs 10 of that column
@@ -90,7 +90,7 @@ export type ReplayPlan =
   /** The written column method: trades cross out digits and carries go up; answers fill right to left. */
   | { kind: "column"; operation: "+" | "-"; places: MatPlace[]; top: number[]; bottom: number[]; marks: { column: number; value: number; step: number }[]; carries: { column: number; step: number }[]; digits: { column: number; digit: number; step: number }[] }
   /** A machine tape: each output pops out in turn, the rule between them. The first `given` cells are already there. */
-  | { kind: "tape"; cells: number[]; rule: string; given?: number }
+  | { kind: "tape"; cells: number[]; rule: string; rules?: string[]; given?: number }
   /** The number goes down the rules in order and stops at the first true one. */
   | { kind: "decision"; value: number; rules: { text: string; holds: boolean }[]; output: number }
   /**
@@ -101,7 +101,28 @@ export type ReplayPlan =
   /** A 0 to 1 number line in equal parts; each fraction lands on its point. */
   | { kind: "fractionLine"; denominator: number; points: { n: number; d: number; tone?: Tone }[] }
   /** A number line: the marker slides along to the number, between its two nearest markers; the child's pick is marked orange. */
-  | { kind: "placeOnLine"; min: number; max: number; ticks: number[]; labels: number[]; value: number; picked?: number };
+  | { kind: "placeOnLine"; min: number; max: number; ticks: number[]; labels: number[]; value: number; picked?: number }
+  // ── Levels 2 and 3 Measurelands, Starpath, Statistica, Chance Hollow, Pattern Peaks (lib/show-me-why-realms.ts) ──
+  /** Clock faces: the hands sweep round to each time (the right one green, the child's pick orange). */
+  | { kind: "clock"; clocks: { hour: number; minute: number; label: string; tone?: Tone }[] }
+  /** A turn from a start direction, clockwise or anticlockwise, swept as an arc. */
+  | { kind: "turn"; quarters: 1 | 2 | 3 | 4; clockwise: boolean; start: ReplayDirection }
+  /** Objects laid along a centimetre ruler from the 0 mark (or from a wrong start, shown first). */
+  | { kind: "ruler"; rulerCm: number; things: { label: string; icon?: string; lengthCm: number; tone?: Tone }[]; wrongStart?: number }
+  /** Measuring jugs with their scale; the water rises to each reading. */
+  | { kind: "jug"; jugs: { value: number; max: number; step: number; unit: string; label?: string; tone?: Tone }[] }
+  /** Kitchen-scale dials; the needle turns to each mass. */
+  | { kind: "dial"; dials: { value: number; max: number; step: number; unit: string; label?: string; icon?: string; tone?: Tone }[] }
+  /** Angles opened from one arm; a right-angle corner is laid on each (inside, on the edge, outside). */
+  | { kind: "angle"; angles: { turn: number; label?: string; tone?: Tone }[]; tester: boolean }
+  /** The thing asked about, and the choice that fits it (green), with the child's pick (orange). */
+  | { kind: "pick"; subject: { label: string; icon?: string; image?: string }; choices: { label: string; icon?: string; image?: string; tone?: Tone }[] }
+  /** A month calendar: counting day by day from one date to another; events marked on their dates. */
+  | { kind: "calendar"; days: number; startWeekday: number; from?: number; to?: number; events: { date: number; label: string; tone?: Tone }[]; title?: string }
+  /** A star map: landmarks on the grid, the answer square ringed; an explorer facing a way, or a route walked. */
+  | { kind: "map"; rows: number; cols: number; landmarks: { r: number; c: number; label: string; symbol?: string; tone?: Tone }[]; explorer?: { r: number; c: number; facing: "N" | "E" | "S" | "W"; turns?: ("left" | "right")[] }; moves?: ReplayDirection[] }
+  /** Event cards dropped onto the chance line, from impossible to certain. */
+  | { kind: "chanceLine"; cards: { label: string; stop: "impossible" | "unlikely" | "even" | "likely" | "certain"; tone?: Tone }[] };
 
 export type MatPlace = "ten_thousands" | "thousands" | "hundreds" | "tens" | "ones";
 export type FractionStrip = { parts: number; shaded: number; label?: string; tone?: Tone; build?: boolean; partValue?: number; extra?: number };

@@ -21,8 +21,9 @@ const display = "font-[family-name:var(--font-display)]";
 // ── Open number line ────────────────────────────────────────────────────────
 export function JumpsReplay({ plan }: P<"jumps">) {
   const points = [plan.start, ...plan.stops];
-  const label = (n: number) => (plan.money === "decimal" ? `$${n.toFixed(2)}` : plan.money ? `$${fmt(n)}` : fmt(n));
-  const step = (n: number) => (plan.money === "decimal" ? `$${Math.abs(n).toFixed(2)}` : plan.money ? `$${fmt(Math.abs(n))}` : fmt(Math.abs(n)));
+  const unit = plan.unit ? ` ${plan.unit}` : "";
+  const label = (n: number) => (plan.money === "decimal" ? `$${n.toFixed(2)}` : plan.money ? `$${fmt(n)}` : `${fmt(n)}${unit}`);
+  const step = (n: number) => (plan.money === "decimal" ? `$${Math.abs(n).toFixed(2)}` : plan.money ? `$${fmt(Math.abs(n))}` : `${fmt(Math.abs(n))}${unit}`);
   // Not to scale (an open line), but bigger jumps look bigger: each gap is at least 70 wide.
   const gaps = points.slice(1).map((n, i) => Math.abs(n - points[i]));
   const total = Math.max(1, gaps.reduce((a, b) => a + b, 0));
@@ -358,7 +359,7 @@ export function TapeReplay({ plan }: P<"tape">) {
         const delay = fresh ? 300 + (i - given + 1) * stepMs : 0;
         return (
           <span key={i} className="flex items-center gap-1.5">
-            {i ? <span className={`${styles.fadeIn} rounded-full px-2.5 py-0.5 text-lg font-black`} style={{ ...at(fresh ? delay - 250 : 0), background: "rgba(253,230,138,0.18)", color: YELLOW }}>{plan.rule}</span> : null}
+            {i ? <span className={`${styles.fadeIn} rounded-full px-2.5 py-0.5 text-lg font-black`} style={{ ...at(fresh ? delay - 250 : 0), background: "rgba(253,230,138,0.18)", color: YELLOW }}>{plan.rules?.[i - 1] ?? plan.rule}</span> : null}
             <span className={`${fresh ? styles.slideIn : ""} ${display} grid h-14 min-w-14 place-items-center rounded-xl border-[3px] px-2 text-2xl font-black`} style={{ ...at(delay), borderColor: last ? TONE.right : fresh ? YELLOW : "rgba(255,255,255,0.4)", color: last ? TONE.right : "#fff", background: "rgba(255,255,255,0.07)" }}>{fmt(n)}</span>
           </span>
         );

@@ -8,6 +8,7 @@ import type { Year1PatternToken } from "@/data/activities/year1/practice-task";
 import type { ReplayKind, ReplayPlan, ReplayThing, Tone } from "@/lib/show-me-why";
 import styles from "./ShowMeWhy.module.css";
 import { NUMBER_REPLAYS } from "./NumberReplays";
+import { REALM_REPLAYS } from "./RealmReplays";
 import { moneyPieceFor, realMoneyStyle } from "@/lib/money-pieces";
 import { moneyText } from "@/lib/show-me-why";
 import { at, Caption, MUTED, PartWholeBar, Rows, STEP_MS, TEAL, TONE, toneOf, YELLOW } from "./replay-kit";
@@ -482,7 +483,7 @@ const REPLAYS: { [K in ReplayKind]: Renderer<K> } = {
   count: CountReplay, tenFrame: TenFrameReplay, compareGroups: CompareGroupsReplay, hop: HopReplay, actOut: ActOutReplay,
   share: ShareReplay, pattern: PatternReplay, blocks: BlocksReplay, bar: BarReplay, money: MoneyReplay, scale: ScaleReplay,
   lineUp: LineUpReplay, water: WaterReplay, train: TrainReplay, shapes: ShapesReplay, position: PositionReplay,
-  columns: ColumnsReplay, route: RouteReplay, ...NUMBER_REPLAYS,
+  columns: ColumnsReplay, route: RouteReplay, ...NUMBER_REPLAYS, ...REALM_REPLAYS,
 };
 
 /** A replay is extra help: one that cannot be drawn hides itself and never takes the sheet (or Next) with it. */
