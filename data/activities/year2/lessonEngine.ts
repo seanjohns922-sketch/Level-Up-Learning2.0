@@ -25770,7 +25770,9 @@ function generateGenericQuestion(
           }
         : {
             kind: "typed_response",
-            prompt: `Regroup 1 hundred as 10 tens in ${formatMathNumber(target)}. How many tens now?`,
+            // Only a number with at least 1 hundred has a hundred to regroup: 2,045 becomes 2,145 (same tens,
+            // no extra random draw, so every other task stays the same).
+            prompt: `Regroup 1 hundred as 10 tens in ${formatMathNumber(standard.hundreds >= 100 ? target : target + 100)}. How many tens now?`,
             answer: String(tensCount + 10),
             placeholder: "Type the number of tens",
           };
