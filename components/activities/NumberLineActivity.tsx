@@ -59,6 +59,18 @@ type DisplayConfig = {
   fractionDigits: number;
 };
 
+/**
+ * One arrow-key step for the flag: the biggest 1-2-5 step whose half still lands inside the marking
+ * tolerance, so every answer can be reached from the keyboard (0 to 100 moves by 1, 0 to 10,000 by 100).
+ */
+function getKeyboardStep(questionData: NumberLineQuestion, displayConfig: DisplayConfig) {
+  const unit = displayConfig.snapStep < 1 ? displayConfig.snapStep : 1;
+  const most = 2 * getNumberLineTolerance(questionData, displayConfig);
+  let step = unit;
+  for (let scale = unit; scale <= most; scale *= 10) for (const k of [1, 2, 5]) if (k * scale <= most + 1e-9) step = k * scale;
+  return step;
+}
+
 function getNumberLineTolerance(
   questionData: NumberLineQuestion,
   displayConfig: DisplayConfig
@@ -278,6 +290,7 @@ function NumberLineVisual({
   expected,
   onClick,
   onDropAt,
+  keyStep,
   disabled,
 }: {
   min: number;
@@ -293,10 +306,34 @@ function NumberLineVisual({
   onClick: (e: React.MouseEvent<HTMLDivElement>) => void;
   /** With this, a flag is dragged onto the line (or the line tapped); it gets the share of the line where it landed. */
   onDropAt?: (share: number) => void;
+  /** Arrow-key step for the flag (keyboard placement); Shift moves ten steps. */
+  keyStep?: number;
   disabled?: boolean;
 }) {
   const lineRef = useRef<HTMLDivElement>(null);
   const range = max - min || 1;
+  // Keyboard: the line is a slider. Arrows move a flag preview, Enter or Space places the flag there.
+  const [cursor, setCursor] = useState<number | null>(null);
+  const keyboard = Boolean(onDropAt && keyStep && !disabled);
+  const digits = Math.max(fractionDigits, decimalPlaces(keyStep ?? 1));
+  const moveCursor = (by: number) => setCursor((current) => {
+    const from = current ?? placed ?? min;
+    return Math.max(min, Math.min(max, roundTo(Math.round((from + by - min) / (keyStep ?? 1)) * (keyStep ?? 1) + min, digits)));
+  });
+  const onLineKey = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    if (!keyboard) return;
+    const step = (keyStep ?? 1) * (event.shiftKey ? 10 : 1);
+    if (event.key === "ArrowRight" || event.key === "ArrowUp") moveCursor(step);
+    else if (event.key === "ArrowLeft" || event.key === "ArrowDown") moveCursor(-step);
+    else if (event.key === "Home") setCursor(min);
+    else if (event.key === "End") setCursor(max);
+    else if (event.key === "Enter" || event.key === " ") {
+      const value = cursor ?? placed;
+      if (value != null) { onDropAt?.((value - min) / range); setCursor(null); }
+    } else return;
+    event.preventDefault();
+  };
+  const shown = cursor ?? placed;
   const dropAt = (at?: { x: number; y: number }) => {
     const rect = lineRef.current?.getBoundingClientRect();
     if (at && rect && onDropAt) onDropAt(Math.max(0, Math.min(1, (at.x - rect.left) / rect.width)));
@@ -316,7 +353,7 @@ function NumberLineVisual({
     >
       {onDropAt && !disabled && placed === null ? (
         <div className="mb-3 flex items-center justify-center gap-3">
-          <DragPiece label="The flag. Drag it onto the number line to place your answer" accepts={(target) => target === "number-line"} onPlace={(_, at) => dropAt(at)} className="rounded-xl bg-white px-3 py-1 shadow-sm">
+          <DragPiece label="The flag. Drag it onto the number line to place your answer, or press Enter and use the arrow keys" accepts={(target) => target === "number-line"} onPlace={(_, at) => (at ? dropAt(at) : keyboard && lineRef.current?.focus())} className="rounded-xl bg-white px-3 py-1 shadow-sm">
             {flag}
           </DragPiece>
           <span className="text-[17px] font-bold text-[#3f5f59]">Drag the flag onto the line, or tap the line.</span>
@@ -327,11 +364,17 @@ function NumberLineVisual({
         data-drop-target={onDropAt && !disabled ? "number-line" : undefined}
         data-number-line
         className={[
-          "relative mx-auto max-w-4xl data-[drag-over]:rounded-xl data-[drag-over]:ring-4 data-[drag-over]:ring-amber-300",
+          "relative mx-auto max-w-4xl data-[drag-over]:rounded-xl data-[drag-over]:ring-4 data-[drag-over]:ring-amber-300 focus-visible:rounded-xl focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-300",
           disabled ? "cursor-default" : "cursor-pointer",
         ].join(" ")}
         style={{ height: 84 }}
         onClick={disabled ? undefined : onClick}
+        {...(keyboard ? {
+          role: "slider", tabIndex: 0, "aria-label": "Number line flag. Arrow keys move it, Enter places it.",
+          "aria-valuemin": min, "aria-valuemax": max, "aria-valuenow": shown ?? undefined,
+          "aria-valuetext": shown == null ? "No flag yet" : `${fmt(shown, digits)}${cursor != null && cursor !== placed ? ", press Enter to place" : ""}`,
+          onKeyDown: onLineKey, onBlur: () => setCursor(null),
+        } : {})}
       >
         <div
           className="absolute left-0 right-0 rounded-full"
@@ -385,6 +428,13 @@ function NumberLineVisual({
             <span className="mt-1 text-xs font-bold text-primary">
               {fmt(expected, fractionDigits)}
             </span>
+          </div>
+        ) : null}
+
+        {cursor !== null && cursor !== placed ? (
+          <div className="pointer-events-none absolute flex flex-col items-center opacity-60" style={{ left: `${((cursor - min) / range) * 100}%`, transform: "translateX(-7px)", top: -14 }} data-flag-preview>
+            {flag}
+            <span className="mt-6 rounded bg-amber-100 px-1.5 text-xs font-black text-amber-900">{fmt(cursor, digits)}</span>
           </div>
         ) : null}
 
@@ -449,6 +499,7 @@ export default function NumberLineActivity({
 
   const displayConfig = useMemo(() => getDisplayConfig(questionData), [questionData]);
   const displayRange = displayConfig.max - displayConfig.min || 1;
+  const keyStep = useMemo(() => getKeyboardStep(questionData, displayConfig), [questionData, displayConfig]);
 
   const placeAt = useCallback(
     (pct: number) => {
@@ -599,6 +650,7 @@ export default function NumberLineActivity({
             expected={questionData.expected}
             onClick={handleLineClick}
             onDropAt={dragFlag ? placeAt : undefined}
+            keyStep={keyStep}
             disabled={checked}
           />
 
@@ -644,6 +696,7 @@ export default function NumberLineActivity({
               expected={questionData.expected}
               onClick={handleLineClick}
               onDropAt={dragFlag ? placeAt : undefined}
+              keyStep={keyStep}
               disabled={checked}
             />
           </div>
