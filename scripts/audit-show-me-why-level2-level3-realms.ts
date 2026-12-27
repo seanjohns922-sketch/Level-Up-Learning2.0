@@ -90,7 +90,10 @@ for (const it of items) {
   if (plan) replays += 1;
   if (!plan && !line?.trim()) fail(`${key}: no replay and no line`);
   if (plan) { const problem = planProblem(plan); if (problem) fail(`${key}: ${problem}`); }
+  // A hop ends on the answer: the date itself, or (for "how many days from … to …") a count of its jumps.
+  if (plan?.kind === "hop" && typeof t.correctAnswer === "number" && (typeof t.toDate === "number" ? plan.to !== t.toDate || plan.to - plan.from !== t.correctAnswer : plan.to !== t.correctAnswer)) fail(`${key}: hop does not end on the answer`);
   if (line && RETRY.test(line)) fail(`${key}: asks for a retry: "${line}"`);
+  if (line && /\bundefined|\bNaN\b|\[object Object\]|\bnull\b/.test(line)) fail(`${key}: broken line: "${line}"`);
   if (saysCyan(`${line} ${JSON.stringify(plan)}`)) fail(`${key}: says cyan`);
 }
 // Interactive experiments (chance tallies) and free building (star map creator, rocket build) have no single right picture.
