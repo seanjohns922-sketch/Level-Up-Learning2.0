@@ -92,10 +92,10 @@ for (let w = 1; w <= 12; w++) for (const q of [...pq.buildPrepNumberNexusWeeklyQ
   const correct = q.correctValue ?? (q.options && q.correctIndex != null ? q.options[q.correctIndex] : null);
   const why = showMeWhyForQuizVisual(q.visual, correct);
   if (why.plan) { replays += 1; const problem = planProblem(why.plan); if (problem) fail(`quiz ${q.id}: ${problem}`); }
+  else fail(`quiz ${q.id} (${String((q.visual as { type?: string }).type)}): picture has no replay`);
 }
-if (replays < pictures * 0.9) fail(`number quiz pictures: only ${replays} of ${pictures} replay`);
 
 if (SHOW_ME_WHY_KINDS.length < 100) fail(`only ${SHOW_ME_WHY_KINDS.length} task kinds have a replay builder`);
 for (const [key, n] of failures) console.error(`FAIL (${n}) ${key}`);
-console.log(problems ? `show-me-why: ${problems} problems` : `show-me-why: every Ground and Level 1 question has a replay or a line; no retry wording; ${replays}/${pictures} number quiz pictures replay`);
+console.log(problems ? `show-me-why: ${problems} problems` : `show-me-why: every Ground and Level 1 question has a replay or a line; no retry wording; all ${pictures} number quiz pictures replay`);
 process.exit(problems ? 1 : 0);

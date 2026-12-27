@@ -694,11 +694,17 @@ export function showMeWhyForQuizVisual(visual: QuizVisual | null | undefined, co
       const groups: number[] = visual.groups ?? [visual.count];
       if (groups.length === 2 && visual.labels) return show({ kind: "compareGroups", groups: groups.map((n, i) => ({ label: visual.labels[i], value: n, token: "gems" })) }, groups[0] === groups[1] ? "Every one has a partner. They are the same." : `${Math.abs(groups[0] - groups[1])} ${Math.abs(groups[0] - groups[1]) === 1 ? "has" : "have"} no partner. ${visual.labels[groups[0] > groups[1] ? 0 : 1]} has more.`);
       const total = groups.reduce((n, g) => n + g, 0);
-      return total <= 30 ? show({ kind: "count", total, token: "gems" }, `Count each one once. There ${total === 1 ? "is" : "are"} ${total}.`) : show(null);
+      // Past 30, the counters sit in rows of ten: count the full tens, then the ones.
+      return total <= 30 ? show({ kind: "count", total, token: "gems" }, `Count each one once. There ${total === 1 ? "is" : "are"} ${total}.`) : blocksFor(total) ?? show(null);
     }
     case "ground_quiz_sequence": {
       const values: (number | null)[] = visual.values;
       const known = values.map((v, i) => ({ v, i })).filter((x): x is { v: number; i: number } => typeof x.v === "number");
+      // "Start at 5. Move forward one step.": one number and the way to go.
+      if (known.length === 1 && answer != null && Math.abs(answer - known[0].v) === 1) {
+        const step = answer - known[0].v;
+        return show({ kind: "hop", from: known[0].v, to: answer, step }, `Start at ${known[0].v}. One step ${step > 0 ? "forward" : "back"} is ${answer}.`);
+      }
       if (known.length < 2 || answer == null) return show(null);
       const step = (known[1].v - known[0].v) / (known[1].i - known[0].i);
       const from = known[0].v - step * known[0].i;
@@ -712,11 +718,28 @@ export function showMeWhyForQuizVisual(visual: QuizVisual | null | undefined, co
     case "ground_quiz_change": case "collection_change": return actOut(visual.start, visual.change, visual.action === "add" ? "add" : "take");
     case "ground_quiz_share": return visual.groups ? groupsOf(visual.groups, visual.total / visual.groups, "deal") ?? show(null) : visual.groupSize ? groupsOf(visual.total / visual.groupSize, visual.groupSize, "pack") ?? show(null) : show(null);
     case "ground_quiz_pattern": {
-      const unit = unitOf(visual.sequence ?? []);
+      // The sequence is either a repeating run or the unit itself ("star, crystal").
+      const sequence: string[] = visual.sequence ?? [];
+      const unit = unitOf(sequence).length ? unitOf(sequence) : sequence.length >= 2 && sequence.length <= 4 && !sequence.includes("?") ? sequence : [];
       return unit.length ? show({ kind: "pattern", sequence: Array.from({ length: unit.length * 3 }, (_, i) => unit[i % unit.length]), unit: unit.length, tokens: "ground" }, `The part that repeats is ${unit.join(", ")}.`) : show(null);
     }
     case "place_value": return blocksFor(visual.tens * 10 + visual.ones) ?? show(null);
-    case "rows": { const rows: number[] = visual.rows ?? []; return rows.length && rows.every((r) => r === rows[0]) ? groupsOf(rows.length, rows[0], "groups") ?? show(null) : show(null); }
+    case "rows": {
+      const rows: number[] = visual.rows ?? [];
+      if (!rows.length || !rows.every((r) => r === rows[0])) return show(null);
+      // Rows of ten count by 10s.
+      if (rows[0] === 10) return show({ kind: "hop", from: 0, to: rows.length * 10, step: 10 }, `Count by 10s: ${rows.map((_, i) => (i + 1) * 10).join(", ")}.`);
+      return groupsOf(rows.length, rows[0], "groups") ?? show(null);
+    }
+    case "number_chart": {
+      // The empty cell sits between its row neighbours: one before and one after.
+      const values: (number | null)[] = visual.values ?? [];
+      const gap = values.indexOf(null);
+      const before = values[gap - 1], after = values[gap + 1];
+      return gap > 0 && typeof before === "number" && typeof after === "number" && after - before === 2 && answer === before + 1
+        ? show({ kind: "hop", from: before, to: after, step: 1, land: answer }, `Read along the row: ${before}, then ${answer}, then ${after}. The missing number is ${answer}.`)
+        : show(null);
+    }
     case "money": { const values: number[] = (visual.items ?? []).map((i: { value: number }) => i.value); const total = values.reduce((n, v) => n + v, 0); return values.length ? money(0, values, total, "Add the value of each coin and note.") : show(null); }
     case "number_line": return answer != null ? show({ kind: "hop", from: Math.floor(answer / 10) * 10, to: answer, step: 1 }, `Start on ${Math.floor(answer / 10) * 10}. Count on to ${answer}.`) : show(null);
     case "jump_line": { const jumps: number[] = visual.jumps ?? []; const end = jumps.reduce((n, j) => n + j, visual.start); return jumps.length && jumps.every((j) => j === jumps[0]) ? show({ kind: "hop", from: visual.start, to: end, step: jumps[0] }, `Start on ${visual.start}. Jump ${Math.abs(jumps[0])} each time to ${end}.`) : show(null); }
