@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { useEarlyHandsOn, useLessonLevel } from "@/lib/level1-look";
 import StatisticaVoteGraph from "@/components/statistica/StatisticaVoteGraph";
 import { votesForCounts } from "@/lib/statistica-level1-hands-on";
-import { dragBarsTask, STATISTICA_HANDS_ON_LEVEL } from "@/lib/statistica-level3-hands-on";
+import { dragBarsAt } from "@/lib/statistica-level3-hands-on";
 import { Check, Minus } from "lucide-react";
 import { TaskHeading } from "@/components/starpath/StarpathShapeTaskCard";
 import OptionReadAloudButton from "@/components/OptionReadAloudButton";
@@ -54,8 +54,8 @@ function VoteBuild({ task, onCorrect, onWrong }: Props) {
 // each column to its target; read/compare/claim = answer about the display.
 function GraphCard({ task, onCorrect, onWrong }: Props) {
   const isBuild = task.mode === "build";
-  // Level 3 column graphs: drag each bar's top instead of tapping + and −.
-  const dragBars = useLessonLevel() === STATISTICA_HANDS_ON_LEVEL && dragBarsTask(task);
+  // Level 2 and 3 column graphs: drag each bar's top instead of tapping + and −.
+  const dragBars = dragBarsAt(useLessonLevel(), task);
   const buildStep = task.buildStep ?? 1;
   const rows = Math.max(1, ...task.categories.map((c) => c.count));
   const [built, setBuilt] = useState<number[]>(() => task.categories.map(() => 0));

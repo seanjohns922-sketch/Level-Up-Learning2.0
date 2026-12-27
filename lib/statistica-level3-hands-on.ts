@@ -13,6 +13,14 @@ export function dragBarsTask(task: PracticeTask): task is GraphTask {
   return task.kind === "statisticaGraph" && task.mode === "build" && task.display === "columns";
 }
 
+/** Column graphs are built by dragging at Levels 2 and 3 (lessons and weekly quizzes). */
+export const DRAG_BAR_LEVELS: readonly number[] = [2, STATISTICA_HANDS_ON_LEVEL];
+
+/** True when this task, at this lesson level, builds its columns by dragging the bars. */
+export function dragBarsAt(level: number | null, task: PracticeTask): boolean {
+  return level != null && DRAG_BAR_LEVELS.includes(level) && dragBarsTask(task);
+}
+
 /** Where a dragged bar settles: the nearest whole step (1 unless the task counts in bigger steps), from 0 to the top of the scale. */
 export function snapBar(units: number, step: number, max: number): number {
   const snapped = Math.round(units / step) * step;

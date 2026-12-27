@@ -391,4 +391,34 @@ for (const type of ['percent_structured_method', 'discount_step_method', 'multi_
   checks += 4;
 }
 
+// Level 2 and 3 column graphs are built by dragging each bar; the marking is the same as the + and − buttons.
+{
+  const task = { kind: 'statisticaGraph', mode: 'build', display: 'columns', prompt: 'Build the column graph.', speakText: 'Build the column graph.',
+    categories: [{ id: 'a', label: 'Apple', count: 4, color: '#e5484d' }, { id: 'b', label: 'Banana', count: 2, color: '#eab308' }, { id: 'c', label: 'Grapes', count: 6, color: '#a855f7' }] };
+  // The lesson level comes from context; only LessonLevelContext defaults to null.
+  const atLevel = (level) => (c) => (c.defaultValue === null ? level : c.defaultValue);
+  const build = (level, values) => {
+    const m = { correct: [], wrong: [] };
+    const ui = activityHarness('components/statistica/StatisticaGraphCard.tsx', { task, onCorrect: (v) => m.correct.push(v), onWrong: (v) => m.wrong.push(v) }, 'default', { context: atLevel(level) });
+    const plot = () => ui.nodes('default').find((node) => node.props.categories === task.categories);
+    if (level === null) {
+      // + and −: press + up to each value.
+      values.forEach((value, i) => { for (let n = 0; n < value; n++) plot().props.footer(task.categories[i], i).props.children[1].props.children[1].props.onClick(); });
+    } else {
+      assert.ok(plot().props.dragBars, `Level ${level}: the bars are dragged`);
+      values.forEach((value, i) => plot().props.dragBars.onChange(i, value));
+    }
+    ui.click('Check');
+    return m;
+  };
+  for (const values of [[4, 2, 6], [4, 2, 5], [0, 0, 0], [6, 2, 4]]) {
+    const buttons = build(null, values);
+    for (const level of [2, 3]) assert.deepEqual(build(level, values), buttons, `Level ${level} drag marks ${values} like the + and − buttons`);
+    assert.deepEqual(buttons, values.join() === '4,2,6' ? { correct: ['[4,2,6]'], wrong: [] } : { correct: [], wrong: [values.join(',')] });
+    checks += 3;
+  }
+  assert.equal(activityHarness('components/statistica/StatisticaGraphCard.tsx', { task, onCorrect() {}, onWrong() {} }, 'default', { context: atLevel(1) }).nodes('default').find((node) => node.props.categories === task.categories).props.dragBars, undefined, 'Level 1 keeps + and −');
+  checks++;
+}
+
 console.log(`PASS: ${checks} production input/marking handler cases. Includes equivalent fractions, mixed numbers, ordering, zero, place value, partitions, arithmetic choices and ruler measurement. Shallow interaction tests do not certify browser lifecycle or layout.`);
