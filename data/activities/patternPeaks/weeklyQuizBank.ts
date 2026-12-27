@@ -299,7 +299,7 @@ function buildTask(level: PatternQuizLevel, week: number, lesson: number, varian
     correctOptionIds: correctIndex >= 0 ? [String(correctIndex)] : undefined,
     feedback: {
       correct: `Correct. You used ${lessonPlan.title.toLowerCase()} accurately.`,
-      wrong: "Check the complete relationship, then try the rule one step at a time.",
+      wrong: "Check the complete relationship, then test the rule one step at a time.",
     },
     difficulty,
   };

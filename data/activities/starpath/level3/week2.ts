@@ -64,7 +64,7 @@ export function whichObjectTask(round: number, target: number): PracticeTask {
     clue.speak,
     clue.pred,
     (o) => `Yes — the ${o.spaceName} is a ${o.label}.`,
-    "Read the clue again and check each object's features."
+    "Read the clue, then check each object's features."
   );
 }
 
@@ -172,7 +172,7 @@ export function objectSortTask(round: number, target: number): PracticeTask {
     assignments: Object.fromEntries(objects.map((object) => [object.id, classification.groupFor(object)])),
     feedback: {
       correct: "Excellent sorting — every object is in the group that matches its features.",
-      wrong: "Check what the selected object does, then try its group again.",
+      wrong: "Check what the selected object does, then choose its group.",
     },
   };
 }

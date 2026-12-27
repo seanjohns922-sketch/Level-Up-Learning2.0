@@ -131,7 +131,7 @@ function buildCountTask(memory: LessonMemory): CapacityTask {
     container: toY2CapacityItem(c),
     options: numberOptions(c.cups),
     correctAnswer: c.cups,
-    feedback: { correct: "You read the capacity measurement.", wrong: "Count the cups carefully. Try rows of five." },
+    feedback: { correct: "You read the capacity measurement.", wrong: "Count the cups carefully, in rows of five." },
   };
 }
 

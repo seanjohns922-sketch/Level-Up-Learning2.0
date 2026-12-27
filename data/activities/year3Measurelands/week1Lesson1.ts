@@ -133,7 +133,7 @@ function buildMeasureTask(memory: LessonMemory): RulerTask {
     correctAnswer: len,
     feedback: {
       correct: `Yes — the ${object.label} is ${len} cm long.`,
-      wrong: `Look again from 0. The ${object.label} reaches the ${len} mark.`,
+      wrong: `Read from the 0 mark. The ${object.label} reaches the ${len} mark.`,
     },
   };
 }

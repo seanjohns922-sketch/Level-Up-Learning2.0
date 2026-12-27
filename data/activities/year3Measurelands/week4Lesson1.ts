@@ -99,7 +99,7 @@ function buildSpotMistake(memory: LessonMemory): CapTask {
     statement: `${withCapitalArticle(o.label)} holds ${sillyVal} ${wrongUnit}.`,
     options: ["No, that's not sensible", "Yes, that makes sense"],
     correctOption: "No, that's not sensible",
-    feedback: { correct: `Yes — ${withArticle(o.label)} should be measured in ${o.unit}, about ${o.capacity} ${o.unit}.`, wrong: `Look again — ${sillyVal} ${wrongUnit} is silly for ${withArticle(o.label)}. It holds about ${o.capacity} ${o.unit}.` },
+    feedback: { correct: `Yes — ${withArticle(o.label)} should be measured in ${o.unit}, about ${o.capacity} ${o.unit}.`, wrong: `Think about how much it holds — ${sillyVal} ${wrongUnit} is silly for ${withArticle(o.label)}. It holds about ${o.capacity} ${o.unit}.` },
   };
 }
 

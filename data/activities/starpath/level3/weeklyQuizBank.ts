@@ -5,7 +5,7 @@ import { getL3Object, l3ObjectSvg, type L3ObjectId } from "./l3-objects";
 type Facing = "N" | "E" | "S" | "W";
 type Relation = "above" | "below" | "leftOf" | "rightOf";
 
-const FEEDBACK = { correct: "Answer recorded.", wrong: "Check the spatial information and try again." } as const;
+const FEEDBACK = { correct: "Answer recorded.", wrong: "Check each position word: it tells you which way to look on the map." } as const;
 const SYMBOLS = ["star", "crescent", "diamond", "triangle", "square", "circle"] as const;
 const OBJECT_IDS: L3ObjectId[] = ["cube", "sphere", "cylinder", "cone", "prism", "pyramid"];
 

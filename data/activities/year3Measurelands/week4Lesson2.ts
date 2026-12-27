@@ -60,7 +60,7 @@ function buildReadJug(memory: LessonMemory): CapTask {
     // quiz-compatible MCQ mirror:
     options: shuffle(numberOptions).map((n) => `${n} ${spec.unit}`),
     correctOption: `${value} ${spec.unit}`,
-    feedback: { correct: `Yes — the water is at ${value} ${spec.unit}.`, wrong: `Look again — the water reaches the ${value} ${spec.unit} mark.` },
+    feedback: { correct: `Yes — the water is at ${value} ${spec.unit}.`, wrong: `Read the scale where the top of the water is — the ${value} ${spec.unit} mark.` },
   };
 }
 
