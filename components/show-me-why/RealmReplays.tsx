@@ -151,14 +151,17 @@ export function AngleReplay({ plan }: P<"angle">) {
   return (
     <div className="flex flex-wrap items-end justify-center gap-6">
       {plan.angles.map((angle, i) => {
+        // Both arms start at the centre, so straight and reflex turns stay inside the picture; the arc marks the turn.
         const a = (-angle.turn * Math.PI) / 180;
-        const end = [20 + 80 * Math.cos(a), 100 + 80 * Math.sin(a)];
+        const point = (r: number) => [60 + r * Math.cos(a), 60 + r * Math.sin(a)];
+        const [x, y] = point(50), [ax, ay] = point(16);
         return (
           <div key={i} className={`${styles.fadeIn} flex flex-col items-center gap-1`} style={at(i * 500)}>
-            <svg viewBox="-10 0 130 120" className="h-32 w-36" aria-hidden="true" style={{ overflow: "visible" }}>
-              <line x1={20} y1={100} x2={110} y2={100} stroke="#fff" strokeWidth={5} strokeLinecap="round" />
-              <line x1={20} y1={100} x2={end[0]} y2={end[1]} stroke={angle.tone ? toneOf(angle.tone) : "#fff"} strokeWidth={5} strokeLinecap="round" />
-              {plan.tester ? <g className={styles.dropIn} style={at(700 + i * 500)}><path d="M20 100 H58 V62 H20 Z" fill="rgba(253,230,138,0.35)" stroke={YELLOW} strokeWidth={3} /><path d="M20 88 H32 V100" fill="none" stroke={YELLOW} strokeWidth={2} /></g> : null}
+            <svg viewBox="0 0 120 120" className="h-28 w-28" aria-hidden="true">
+              <path d={`M76 60 A16 16 0 ${angle.turn > 180 ? 1 : 0} 0 ${ax.toFixed(1)} ${ay.toFixed(1)}`} fill="none" stroke={YELLOW} strokeWidth={3} />
+              <line x1={60} y1={60} x2={110} y2={60} stroke="#fff" strokeWidth={5} strokeLinecap="round" />
+              <line x1={60} y1={60} x2={x} y2={y} stroke={angle.tone ? toneOf(angle.tone) : "#fff"} strokeWidth={5} strokeLinecap="round" />
+              {plan.tester ? <g className={styles.dropIn} style={at(700 + i * 500)}><path d="M60 60 H90 V30 H60 Z" fill="rgba(253,230,138,0.35)" stroke={YELLOW} strokeWidth={3} /><path d="M60 50 H70 V60" fill="none" stroke={YELLOW} strokeWidth={2} /></g> : null}
             </svg>
             <span className="text-sm font-black" style={{ color: toneOf(angle.tone) }}>{angle.label ?? angleWord(angle.turn)}</span>
           </div>
