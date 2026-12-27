@@ -16,6 +16,7 @@ import GroundLessonGuide from "@/components/lesson/GroundLessonGuide";
 import GroundCheer from "@/components/ground/GroundCheer";
 import { groundAnswer } from "@/lib/ground-answer";
 import { showMeWhy, wrongSheetSpeech, wrongSheetText } from "@/lib/show-me-why";
+import { showMeWhyRealmTask } from "@/lib/show-me-why-realms";
 import { Volume2 } from "lucide-react";
 import type { ComponentType, CSSProperties, ReactNode } from "react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -1397,19 +1398,21 @@ export function PracticeRunner({
     });
   }, [completionMode, correctAnswers, finished, liveContext, minutes, safeQuestionsAnswered]);
 
-  // "Show me why" (Ground and Level 1): replay the method, then say how and what the answer is.
-  const showMeWhyLevel = alwaysSpeak ? "ground" : /^y1-/.test(liveContext?.lessonId ?? "") ? "level1" : null;
-  const why = useMemo(
-    () => (showMeWhyLevel && awaitingWrongNext ? showMeWhy(task, { picked: wrongPick, correctAnswer: currentWrongFeedback?.correctAnswer }) : null),
-    [awaitingWrongNext, currentWrongFeedback?.correctAnswer, showMeWhyLevel, task, wrongPick],
-  );
+  // "Show me why" (Ground, Level 1, and the Level 2 and 3 realms): replay the method, then say how and what the answer is.
+  const showMeWhyLevel = alwaysSpeak ? "ground" : /^y1-/.test(liveContext?.lessonId ?? "") ? "level1" : /^y[23]-(measurement|space|statistics|chance)-/.test(liveContext?.lessonId ?? "") ? "realm" : null;
+  const notQuiteSheet = showMeWhyLevel === "level1" || showMeWhyLevel === "realm";
+  const why = useMemo(() => {
+    if (!showMeWhyLevel || !awaitingWrongNext) return null;
+    const ctx = { picked: wrongPick, correctAnswer: currentWrongFeedback?.correctAnswer };
+    return showMeWhyLevel === "realm" ? showMeWhyRealmTask(task, ctx, liveContext?.lessonId) : showMeWhy(task, ctx);
+  }, [awaitingWrongNext, currentWrongFeedback?.correctAnswer, liveContext?.lessonId, showMeWhyLevel, task, wrongPick]);
   const groundWrongAnswer = alwaysSpeak ? groundAnswer(task) : null;
   const groundWrongText = wrongSheetText("ground", task, why, groundWrongAnswer?.say) ?? "Have another look.";
   const groundWrongLine = `Good try! ${groundWrongText}`;
-  const level1WrongText = showMeWhyLevel === "level1" ? wrongSheetText("level1", task, why) : null;
+  const level1WrongText = notQuiteSheet ? wrongSheetText("level1", task, why) : null;
   // Level 2 keeps its answer-only read-aloud.
   const level2WrongLine = /^y2-/.test(liveContext?.lessonId ?? "") && currentWrongFeedback?.correctAnswer ? `Not quite. The answer is ${answerInSentence(currentWrongFeedback.correctAnswer)}.` : null;
-  const level1WrongLine = showMeWhyLevel === "level1"
+  const level1WrongLine = notQuiteSheet
     ? wrongSheetSpeech(currentWrongFeedback?.correctAnswer, level1WrongText)
     : level2WrongLine;
   useEffect(() => {
@@ -1718,7 +1721,7 @@ export function PracticeRunner({
             style={taskSurfaceStyle}
           >
         {/* Activity type label. Ground and Level 1 Measurelands cards carry their own badge, so they skip this one. */}
-        {isMeasurement && showMeWhyLevel && "badgeLabel" in task && typeof task.badgeLabel === "string" ? null : <div className="mb-3">
+        {isMeasurement && (showMeWhyLevel === "ground" || showMeWhyLevel === "level1") && "badgeLabel" in task && typeof task.badgeLabel === "string" ? null : <div className="mb-3">
           <span
             className="inline-block rounded-full px-3 py-1 text-[10px] font-bold uppercase tracking-[0.18em]"
             style={isMeasurement ? {
@@ -1883,11 +1886,11 @@ export function PracticeRunner({
             answerLabel="Your answer"
             studentAnswer={currentWrongFeedback.studentAnswer && currentWrongFeedback.studentAnswer !== "Incorrect attempt" ? currentWrongFeedback.studentAnswer : undefined}
             correctAnswer={currentCorrectAnswer ? (typeof currentCorrectAnswer === "string" ? <MathFormattedText text={currentCorrectAnswer} /> : currentCorrectAnswer) : undefined}
-            explanation={showMeWhyLevel === "level1" ? level1WrongText ?? undefined : level2WrongLine && currentWrongExplanation === GENERIC_WRONG_EXPLANATION ? undefined : currentWrongExplanation}
+            explanation={notQuiteSheet ? level1WrongText ?? undefined : level2WrongLine && currentWrongExplanation === GENERIC_WRONG_EXPLANATION ? undefined : currentWrongExplanation}
             speech={{ text: level1WrongLine ?? incorrectFeedbackSpeech, speechKey: `incorrect-feedback:${currentWrongFeedback.id}` }}
             nextLabel="Next Question"
             onNext={continueAfterWrong}
-            showMeWhy={showMeWhyLevel === "level1" ? { heading: "Not quite.", subheading: "Keep going!", replay: why?.plan ?? null, speechLabel: "Read feedback" } : undefined}
+            showMeWhy={notQuiteSheet ? { heading: "Not quite.", subheading: "Keep going!", replay: why?.plan ?? null, speechLabel: "Read feedback" } : undefined}
           />
         ) : awaitingWrongNext ? (
           <div className="mt-5 flex justify-end">

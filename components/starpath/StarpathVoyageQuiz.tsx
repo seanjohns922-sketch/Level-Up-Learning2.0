@@ -40,6 +40,7 @@ import { buildAssessmentQuestionSnapshots, type ReplayQuestionSource } from "@/l
 import { buildIncorrectFeedbackSpeech } from "@/lib/incorrect-feedback";
 import { ReviewReplay } from "@/components/show-me-why/ReviewReplay";
 import { showMeWhyReview } from "@/lib/show-me-why";
+import { showMeWhyRealmReview } from "@/lib/show-me-why-realms";
 import { getWorld3DReturnPathForQuiz } from "@/lib/world3d/return-context";
 import QuizFinish from "@/components/finish/QuizFinish";
 
@@ -201,7 +202,8 @@ export default function StarpathVoyageQuiz({
   const unitLabel = isLessonRealm ? "lesson" : "mission";
   const realmTitle = realm === "number" ? "Number Nexus Quiz" : realm === "measurement" ? "Measurelands Quiz" : isStatistica ? "Statistica Data Quiz" : isPattern ? "Pattern Peaks Quiz" : isChance ? "Chance Hollow Quiz" : "Starpath Voyage Quiz";
   const levelNumber = quiz.level === "Prep" ? 0 : Number(quiz.level.replace(/\D/g, "")) || 0;
-  const showMeWhyCards = levelNumber <= 1;
+  // Ground to Level 3 review cards replay the method ("Show me why") and say the real line.
+  const showMeWhyCards = levelNumber <= 3;
   const answersAreEditable = true;
   const storageKey = `${realm}-weekly-quiz:${level8?"level8-v2":cave7?"v6":"v2"}:${level8&&demoMode?"demo":getActiveStudentIdentity().studentId ?? "demo"}:${quiz.level}:${quiz.week}`;
 
@@ -675,8 +677,8 @@ export default function StarpathVoyageQuiz({
               <div className="mt-6 space-y-3">
                 {wrongIndexes.map((questionIndex) => {
                   const reviewTask = orderedTasks[questionIndex]!;
-                  // Ground and Level 1 cards replay the method ("Show me why") and say the real line.
-                  const why = showMeWhyCards ? showMeWhyReview(reviewTask, { picked: responses[String(questionIndex)], correctAnswer: correctAnswerForReview(reviewTask) }) : null;
+                  const reviewCtx = { picked: responses[String(questionIndex)], correctAnswer: correctAnswerForReview(reviewTask) };
+                  const why = !showMeWhyCards ? null : levelNumber >= 2 ? showMeWhyRealmReview(reviewTask, reviewCtx) : showMeWhyReview(reviewTask, reviewCtx);
                   const reviewLine = why?.line ?? taskFeedback(reviewTask)?.wrong ?? "Review this question and try the quiz again.";
                   return (
                     <div key={questionIndex} className="rounded-2xl border-2 bg-white p-5 shadow-[0_5px_0_rgba(15,23,42,0.06)] border-[var(--quiz-border)] text-[var(--quiz-ink)]">

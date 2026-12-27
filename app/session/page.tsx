@@ -51,6 +51,7 @@ import { getWeeklyQuizTheme } from "@/lib/weekly-quiz-theme";
 import MistakeReviewPanel, { type MistakeReviewItem } from "@/components/review/MistakeReviewPanel";
 import { joinLines, showMeWhyForQuizVisual, showMeWhyReview, type QuizVisual } from "@/lib/show-me-why";
 import { showMeWhyNumberQuiz } from "@/lib/show-me-why-level2-3";
+import { showMeWhyRealmReview } from "@/lib/show-me-why-realms";
 import { clearIdleLiveEventTimer, scheduleIdleLiveEvent, trackLiveLearningEvent } from "@/lib/live-class-client";
 import {
   buildLessonCompletionActivityKey,
@@ -6520,7 +6521,7 @@ function buildQuizMistakeReviewItems(
   weekNumber: number,
   lessonTitleLookup?: Record<number, string>,
   /** Review cards that replay the method and say the real line: Ground and Level 1, or Level 2 and 3 Number. */
-  showMeWhyCards: false | "ground-level1" | "level2-3" = false
+  showMeWhyCards: false | "ground-level1" | "level2-3" | "realm" = false
 ): MistakeReviewItem[] {
   return buildQuizQuestionResults(
     questions,
@@ -6562,9 +6563,10 @@ function buildQuizMistakeReviewItems(
  * The replay and line for one quiz question: Ground and Level 1 from its task or its picture;
  * Level 2 and 3 Number from its prompt and picture.
  */
-function quizShowMeWhy(cards: "ground-level1" | "level2-3", question: QuizQuestion | undefined, picked: string | null | undefined, correctAnswer: string | null | undefined) {
+function quizShowMeWhy(cards: "ground-level1" | "level2-3" | "realm", question: QuizQuestion | undefined, picked: string | null | undefined, correctAnswer: string | null | undefined) {
   if (!question) return null;
   if (cards === "level2-3") { const why = showMeWhyNumberQuiz(question); return { plan: why.plan, line: why.say }; }
+  if (cards === "realm") return question.practiceTask ? showMeWhyRealmReview(question.practiceTask, { picked, correctAnswer }) : null;
   if (question.practiceTask) return showMeWhyReview(question.practiceTask, { picked, correctAnswer });
   const why = showMeWhyForQuizVisual(question.visual as QuizVisual | undefined, correctAnswer);
   return { plan: why.plan, line: why.say };
@@ -9141,7 +9143,7 @@ function SessionPage({
         quizLessonActivityResults,
         Number(week),
         lessonTitleLookup,
-        year === "Prep" || year === "Year 1" ? "ground-level1" : quizRealmId === "number" && (year === "Year 2" || year === "Year 3") ? "level2-3" : false
+        year === "Prep" || year === "Year 1" ? "ground-level1" : year === "Year 2" || year === "Year 3" ? (quizRealmId === "number" ? "level2-3" : "realm") : false
       );
 
     const quizCompletionKey = `quiz:${quizRealmId}:${year}:${week}`;
