@@ -13,7 +13,7 @@ import {Space7SkillGuideDialog} from "./Space7SkillGuide";
 import { Measurement7SkillGuideDialog } from "@/components/lesson/Measurement7SkillGuide";
 import { Number7SkillGuideDialog } from "@/components/lesson/Number7SkillGuide";
 import type { ReactNode } from "react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowRight, Sigma, Sparkle, Zap } from "lucide-react";
 import { LessonRenderer } from "@/components/lesson/LessonRenderer";
 import QuestionReadAloudBoundary from "@/components/QuestionReadAloudBoundary";
@@ -24,6 +24,7 @@ import { level3HandsOn, level3Typed } from "@/lib/level3-hands-on";
 import PatternHandsOnTask from "@/components/pattern-peaks/PatternHandsOnTask";
 import { patternLevel3HandsOn } from "@/lib/pattern-level3-hands-on";
 import { lessonWrongLine, showMeWhyLevel23 } from "@/lib/show-me-why-level2-3";
+import { patternWrongLine, showMeWhyPattern } from "@/lib/show-me-why-realms";
 import { wrongSheetSpeech } from "@/lib/show-me-why";
 import { LESSON_HUD_ROW, LESSON_LAYOUT, LessonHUDRail } from "@/components/lesson/LessonHUDRail";
 import { LessonWrongSheet } from "@/components/lesson/LessonWrongSheet";
@@ -657,6 +658,20 @@ export function Year2LessonEngine({
   );
   const handsOnTyped = handsOn && currentQuestion ? ["number", "word"].includes(level2Answer(handsOn, currentQuestion).type) : false;
   const showMeWhyLevel = isLevelTwoNumber ? 2 : isLevelThreeNumber ? 3 : null;
+  // Pattern Peaks Level 3 lessons run here too and get the same "Show me why" sheet.
+  const patternShowMeWhy = isPattern && levelNumber === 3;
+  const sheetShowMeWhy = Boolean(showMeWhyLevel) || patternShowMeWhy;
+  const whyFor = useCallback(
+    (question: Year2QuestionData, ctx: { picked?: string; correctAnswer?: string }) =>
+      showMeWhyLevel ? showMeWhyLevel23(showMeWhyLevel, lesson.id, question, ctx) : patternShowMeWhy ? showMeWhyPattern(lesson.id, question, ctx) : null,
+    [showMeWhyLevel, patternShowMeWhy, lesson.id],
+  );
+  /** Answers of 1,000 and more take the comma when the question or the line writes numbers that way ("2,000", not "2000"). */
+  const withCommas = (value: string, writtenIn: string) => {
+    const digits = value.trim();
+    if (!sheetShowMeWhy || !/^[1-9]\d{3,}$/.test(digits) || !/\d,\d{3}/.test(writtenIn)) return value;
+    return Number(digits).toLocaleString("en-AU");
+  };
   // Level 3 Number tasks worked out by hand first (lib/level3-hands-on decides which).
   const level3Plan = useMemo(
     () => (isLevelThreeNumber && currentQuestion ? level3HandsOn(lesson.id, currentQuestion) : null),
@@ -677,10 +692,10 @@ export function Year2LessonEngine({
   const showMultiStepCalculationFeedback = isMultiStepCalculationLesson(level, lesson);
   const lastLoggedActivityIdRef = useRef<string | null>(null);
   const [advanceError, setAdvanceError] = useState<string | null>(null);
-  // The replay on the "Not quite" sheet, from the same plan as the line (Levels 2 and 3 Number).
+  // The replay on the "Not quite" sheet, from the same plan as the line (Levels 2 and 3 Number, Pattern Peaks Level 3).
   const wrongReplay = useMemo(
-    () => (showMeWhyLevel && currentQuestion && wrongFeedback ? showMeWhyLevel23(showMeWhyLevel, lesson.id, currentQuestion, { picked: wrongFeedback.studentAnswer, correctAnswer: wrongFeedback.correctAnswer }).plan : null),
-    [showMeWhyLevel, currentQuestion, wrongFeedback, lesson.id],
+    () => (currentQuestion && wrongFeedback ? whyFor(currentQuestion, { picked: wrongFeedback.studentAnswer, correctAnswer: wrongFeedback.correctAnswer })?.plan ?? null : null),
+    [whyFor, currentQuestion, wrongFeedback],
   );
   const status: "idle" | "correct" | "wrong" =
     turnState === "feedback_correct" ||
@@ -1164,11 +1179,13 @@ export function Year2LessonEngine({
     const questionNumber = questionsAnsweredRef.current + 1;
     const submittedAnswer = studentAnswer?.trim() || "Submitted response";
     const correctAnswer = getQuestionCorrectAnswer(currentQuestion) ?? "See the worked correction";
-    // Levels 2 and 3 Number: "Show me why" plans the replay and the method line read with it.
-    const why = showMeWhyLevel && currentQuestion ? showMeWhyLevel23(showMeWhyLevel, lesson.id, currentQuestion, { picked: submittedAnswer, correctAnswer }) : null;
+    // Levels 2 and 3 Number and Pattern Peaks Level 3: "Show me why" plans the replay and the method line read with it.
+    const why = currentQuestion ? whyFor(currentQuestion, { picked: submittedAnswer, correctAnswer }) : null;
     const explanation = showMeWhyLevel && currentQuestion && why
       ? lessonWrongLine(showMeWhyLevel, lesson.id, currentQuestion, correctAnswer, why)
-      : getQuestionExplanation(currentQuestion, correctAnswer);
+      : patternShowMeWhy && currentQuestion && why
+        ? patternWrongLine(lesson.id, currentQuestion, correctAnswer, why)
+        : getQuestionExplanation(currentQuestion, correctAnswer);
     feedbackLockRef.current = "incorrect";
     setWrongFeedback({ studentAnswer: submittedAnswer, correctAnswer, explanation });
     setLessonMistakes((current) => [
@@ -1748,14 +1765,14 @@ export function Year2LessonEngine({
                 </fieldset>
                 {status === "wrong" && wrongFeedback ? (
                   <LessonWrongSheet
-                    showMeWhy={showMeWhyLevel ? { heading: "Not quite.", subheading: "Keep going!", replay: wrongReplay, speechLabel: "Read feedback" } : undefined}
+                    showMeWhy={sheetShowMeWhy ? { heading: "Not quite.", subheading: "Keep going!", replay: wrongReplay, speechLabel: "Read feedback" } : undefined}
                     realmId={realmId}
                     answerLabel={isConstructedAnswer || handsOnTyped || (level3Plan && level3Typed(level3Plan)) ? "You entered" : "You chose"}
-                    studentAnswer={<FeedbackValue value={wrongFeedback.studentAnswer} unit={feedbackUnit} labels={feedbackLabels} />}
-                    correctAnswer={<FeedbackValue value={wrongFeedback.correctAnswer} unit={feedbackUnit} labels={feedbackLabels} />}
+                    studentAnswer={<FeedbackValue value={withCommas(wrongFeedback.studentAnswer, `${currentQuestion?.prompt ?? ""} ${wrongFeedback.explanation}`)} unit={feedbackUnit} labels={feedbackLabels} />}
+                    correctAnswer={<FeedbackValue value={withCommas(wrongFeedback.correctAnswer, `${currentQuestion?.prompt ?? ""} ${wrongFeedback.explanation}`)} unit={feedbackUnit} labels={feedbackLabels} />}
                     explanation={wrongFeedback.explanation}
                     speech={{
-                      text: showMeWhyLevel ? wrongSheetSpeech(wrongFeedback.correctAnswer, wrongFeedback.explanation) : buildIncorrectFeedbackSpeech({
+                      text: sheetShowMeWhy ? wrongSheetSpeech(wrongFeedback.correctAnswer, wrongFeedback.explanation) : buildIncorrectFeedbackSpeech({
                         prompt: currentQuestion?.prompt,
                         studentAnswer: wrongFeedback.studentAnswer,
                         correctAnswer: wrongFeedback.correctAnswer,
