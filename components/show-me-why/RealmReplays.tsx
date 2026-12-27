@@ -179,7 +179,8 @@ export function PickReplay({ plan }: P<"pick">) {
     <div className="flex flex-wrap items-center justify-center gap-4">
       <div className={`${styles.pop} flex flex-col items-center gap-1 rounded-2xl bg-white/10 px-4 py-2`}>
         <Art {...plan.subject} />
-        <span className="text-base font-black text-white">{plan.subject.label}</span>
+        {/* Without a picture the tile already shows the name. */}
+        {plan.subject.icon || plan.subject.image ? <span className="text-base font-black text-white">{plan.subject.label}</span> : null}
       </div>
       <span className={`${styles.fadeIn} text-3xl font-black`} style={{ ...at(400), color: YELLOW }}>→</span>
       {plan.choices.map((choice, i) => (
