@@ -411,6 +411,11 @@ const sequenceTrain: Builder = (t, ctx) => {
 
 const calendarHop: Builder = (t, ctx) => {
   if (t.kind !== "calendarNavigate" || typeof t.fromDate !== "number") return null;
+  // "How many days from the 14th to the 16th?": the answer is a count, so hop to the end date and count the jumps.
+  if (typeof t.toDate === "number" && t.toDate > t.fromDate) {
+    const days = t.toDate - t.fromDate;
+    return show({ kind: "hop", from: t.fromDate, to: t.toDate, step: 1 }, `Start on the ${t.fromDate}${ordinalSuffix(t.fromDate)} and count the jumps to the ${t.toDate}${ordinalSuffix(t.toDate)}: ${plural(days, "days")}.`);
+  }
   const to = t.correctAnswer ?? t.targetDate;
   if (typeof to !== "number") return null;
   const step = to >= t.fromDate ? 1 : -1;

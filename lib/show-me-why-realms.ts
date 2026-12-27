@@ -96,8 +96,17 @@ const calendarNavigate: Builder = (t, ctx) => {
   if (t.scene === "eventCompare" || t.scene === "eventPlan") {
     const right = events.find((e) => e.label === t.correctTextOption);
     if (!right) return null;
-    const far = t.scene === "eventPlan" && /furthest/.test(norm(t.prompt));
-    return show({ ...base, from: t.fromDate, to: right.date, events: events.map((e) => ({ ...e, tone: tone(e.label === right.label, isPick(ctx, e.label)) })) }, `Today is the ${calendarDate(t.fromDate)}. ${right.label} is on the ${calendarDate(right.date)}, ${right.date - t.fromDate} days away: the ${far ? "furthest" : "soonest"}.`);
+    const marked = events.map((e) => ({ ...e, tone: tone(e.label === right.label, isPick(ctx, e.label)) }));
+    if (typeof t.fromDate === "number") {
+      const far = t.scene === "eventPlan" && /furthest/.test(norm(t.prompt));
+      return show({ ...base, from: t.fromDate, to: right.date, events: marked }, `Today is the ${calendarDate(t.fromDate)}. ${right.label} is on the ${calendarDate(right.date)}, ${right.date - t.fromDate} days away: the ${far ? "furthest" : "soonest"}.`);
+    }
+    // No "today": "Which event happens first / last?" or "exactly N days after X?".
+    const after = /exactly (\d+) days after (.+?)\?$/.exec(String(t.prompt ?? ""));
+    const start = after ? events.find((e) => e.label === after[2]) : null;
+    if (after && start) return show({ ...base, from: start.date, to: right.date, events: marked }, `Start at ${start.label} on the ${calendarDate(start.date)} and count on ${after[1]} days: the ${calendarDate(right.date)} is ${right.label}.`);
+    const dates = listAnd([...events].sort((a, b) => a.date - b.date).map((e) => `${e.label} the ${calendarDate(e.date)}`));
+    return show({ ...base, events: marked }, `Read the dates in order: ${dates}.`);
   }
   if (t.scene === "dateLabel" && typeof t.correctAnswer === "number") return show({ ...base, events: [{ date: t.correctAnswer, label: "Answer", tone: "right" }] }, `Find the date on the calendar: the ${calendarDate(t.correctAnswer)}.`);
   return null;
