@@ -330,7 +330,11 @@ export function ParentHome({ selectedStudentId, preview }: { selectedStudentId?:
     if (preview) return;
     setLoading(true);
     setError(null);
-    const { data: auth } = await supabase.auth.getUser();
+    // The snapshot RPC checks the caller's parent role independently.
+    const [{ data: auth }, { data, error: loadError }] = await Promise.all([
+      supabase.auth.getUser(),
+      supabase.rpc("get_parent_home_snapshot"),
+    ]);
     if (!auth.user) {
       router.replace("/login");
       return;
@@ -340,7 +344,6 @@ export function ParentHome({ selectedStudentId, preview }: { selectedStudentId?:
       : "";
     // Only a name the parent gave us; an email username ("scjohns") reads badly.
     setParentName(displayName.split(/\s+/)[0] ?? "");
-    const { data, error: loadError } = await supabase.rpc("get_parent_home_snapshot");
     if (loadError) setError(parentHomeErrorMessage(loadError.message));
     else {
       const loadedChildren = (data as { children?: ParentChild[] } | null)?.children ?? [];

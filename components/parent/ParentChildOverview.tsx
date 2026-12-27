@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { childAccessLabel } from "@/lib/billing/parent-billing";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Gem, ShieldCheck } from "lucide-react";
 import { StreakFlame } from "@/components/streak/StreakParts";
@@ -248,7 +249,7 @@ function ChildHero({ child, activity, streak, preview }: { child: ParentChild; a
         <div className="min-w-0 max-w-xl">
           <div className="flex flex-wrap items-center gap-3">
             <p className="text-sm text-white/75">{child.yearLevel ?? "Year level not set"} · {child.schoolName ?? "Home learner"}</p>
-            {child.homeAccess ? <span className="rounded-md bg-[var(--reliq-lime)] px-2.5 py-1 text-xs font-black text-[#121314]">Active — Free Access</span> : null}
+            {child.homeAccess ? <span className="rounded-md bg-[var(--reliq-lime)] px-2.5 py-1 text-xs font-black text-[#121314]">{childAccessLabel(child.billingStatus)}</span> : null}
           </div>
           <h2 className="mt-2 font-display text-3xl font-black sm:text-4xl">{child.firstName} this week</h2>
           <p className="mt-2 text-base leading-relaxed text-white/85 sm:text-[17px]">{weekSentence(child, activity, week)}</p>

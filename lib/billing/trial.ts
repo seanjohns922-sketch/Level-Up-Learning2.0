@@ -61,9 +61,11 @@ export async function activateTrial(context: PlanActionContext, setup: Awaited<R
   if (price.id !== setup.priceId) throw new BillingError(409, "Plan changed. Please start again.");
   const { customerId, account } = await ensureCustomer(context);
   if (account.hasAccess || account.trialUsed || account.subscriptionId || account.status === "past_due") throw blocked;
-  const history = await stripe.subscriptions.list({ customer: customerId, status: "all", limit: 1 });
+  const [history, open] = await Promise.all([
+    stripe.subscriptions.list({ customer: customerId, status: "all", limit: 1 }),
+    stripe.checkout.sessions.list({ customer: customerId, status: "open" }),
+  ]);
   if (history.data.length) throw blocked;
-  const open = await stripe.checkout.sessions.list({ customer: customerId, status: "open" });
   if (open.data.some(item => item.mode === "subscription")) {
     throw new BillingError(409, "Finish or close the other checkout in your dashboard first.");
   }

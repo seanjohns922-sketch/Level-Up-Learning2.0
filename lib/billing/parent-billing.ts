@@ -51,6 +51,18 @@ export function parseParentHomeBilling(value: unknown): ParentHomeBilling {
   };
 }
 
+export function childAccessLabel(status: string | null) {
+  if (status === "trial") return "Free Trial";
+  if (status === "complimentary") return "Free Access";
+  return "Active";
+}
+
+export function licenceUsage(billing: ParentHomeBilling) {
+  const total = billing.childLimit;
+  // Linked pupils can also have school access or be outside this plan.
+  return `${billing.coveredStudentIds.length} of ${total} ${total === 1 ? "licence" : "licences"} used`;
+}
+
 /** One short line for the billing card, e.g. "Free trial until 13 Dec". */
 export function billingStatusLine(billing: ParentHomeBilling, now = new Date()) {
   const date = (iso: string | null) =>

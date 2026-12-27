@@ -8,7 +8,7 @@ import { createHomeCheckout, previewFamilyUpgrade, upgradeToFamily, scheduleChil
 import { SANDBOX_PRICES, validatePrice } from "@/lib/billing/stripe-prices";
 import { totalCents } from "@/lib/billing/plans";
 import { HOME_PLAN_PRICES, formatAud, lookupKeyFor, planForLookupKey, planPriceLabel } from "@/lib/billing/plans";
-import { billingStatusLine, parseParentHomeBilling } from "@/lib/billing/parent-billing";
+import { billingStatusLine, childAccessLabel, licenceUsage, parseParentHomeBilling } from "@/lib/billing/parent-billing";
 import { stripeKeyAllowed } from "@/lib/billing/stripe-client";
 import { endHomeBillingForDeletion } from "@/lib/billing/account-deletion";
 import type { BillingStore, EventClaim, AppliedSubscription, HomeBillingAccount } from "@/lib/billing/store";
@@ -178,6 +178,15 @@ await check("signature: a missing or forged signature is refused and nothing is 
   const tampered = event.rawBody.replace("sub_1", "sub_2");
   assert.equal((await processStripeWebhook({ ...event, rawBody: tampered }, deps)).status, 400);
   assert.equal(store.events.size, 0);
+  assert.equal(store.applied.length, 0);
+});
+
+await check("an unavailable event store is retryable and leaks no database error", async () => {
+  const { store, deps } = setup();
+  store.claimEvent = async () => { throw new Error("private database detail"); };
+  const result = await processStripeWebhook(signedEvent("customer.subscription.updated", { id: "sub_1" }), deps);
+  assert.equal(result.status, 500);
+  assert.deepEqual(result.body, { received: false, error: "Event could not be recorded" });
   assert.equal(store.applied.length, 0);
 });
 
@@ -531,6 +540,20 @@ await check("checkout precedes identity, only a matching verified parent starts 
   assert.equal(created[0].trial_period_days, 7);
   assert.deepEqual(created[0].items, [{ price: SANDBOX_PRICES.family.month, quantity: 2 }]);
   assert.equal(store.applied[0].quantity, 2);
+});
+
+await check("child badges distinguish a free trial from paid and complimentary access", () => {
+  assert.equal(childAccessLabel("trial"), "Free Trial");
+  assert.equal(childAccessLabel("paid"), "Active");
+  assert.equal(childAccessLabel("complimentary"), "Free Access");
+  assert.equal(childAccessLabel(null), "Active");
+});
+
+await check("licence usage counts current coverage, excluding uncovered linked pupils", () => {
+  const family = parseParentHomeBilling({ childLimit: 2, coveredStudentIds: ["a"], linkedChildren: 3, scheduledQuantity: 1 });
+  assert.equal(licenceUsage(family), "1 of 2 licences used");
+  assert.equal(licenceUsage({ ...family, coveredStudentIds: ["a", "b"] }), "2 of 2 licences used");
+  assert.equal(licenceUsage({ ...family, childLimit: 1, coveredStudentIds: [] }), "0 of 1 licence used");
 });
 
 await check("branded verification uses a plain code, a clean setup URL and trusted markup only", () => {

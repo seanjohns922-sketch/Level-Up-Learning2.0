@@ -12,7 +12,7 @@ import {
   type BillingInterval,
   type HomePlan,
 } from "@/lib/billing/plans";
-import { billingStatusLine, parseParentHomeBilling, type ParentHomeBilling } from "@/lib/billing/parent-billing";
+import { billingStatusLine, licenceUsage, parseParentHomeBilling, type ParentHomeBilling } from "@/lib/billing/parent-billing";
 import { ADULT_CARD, ADULT_ERROR, ADULT_PRIMARY_BUTTON, ADULT_SECONDARY_BUTTON } from "@/components/parent/adult-styles";
 
 type BillingChild = { readonly studentId: string; readonly firstName: string };
@@ -111,7 +111,7 @@ export default function ParentBilling({ childList, onChanged }: { childList: rea
 
   async function changed() {
     setPanel(null);
-    await reload();
+    // ParentHome remounts the billing card with fresh data after loading.
     await onChanged();
   }
 
@@ -126,10 +126,20 @@ export default function ParentBilling({ childList, onChanged }: { childList: rea
           <h2 id="billing-title" className="font-display text-lg font-black uppercase tracking-wide">RELIQ at Home</h2>
           {current ? (
             <p className="mt-1 font-bold text-[#121314]">
-              {HOME_PLAN_NAMES[billing.plan!]} · {billing.childLimit} {billing.childLimit === 1 ? "licence" : "licences"}{billing.interval ? ` · ${planPriceLabel(billing.plan!, billing.interval, billing.childLimit)}` : ""}
+              {HOME_PLAN_NAMES[billing.plan!]}{billing.interval ? ` · ${planPriceLabel(billing.plan!, billing.interval, billing.childLimit)}` : ""}
             </p>
           ) : null}
           <p className={`mt-1 text-sm ${billing.status === "past_due" ? "font-bold text-red-800" : "text-slate-600"}`}>{billingStatusLine(billing)}</p>
+          {current && billing.childLimit > 0 ? (
+            <div className="mt-3 flex flex-wrap items-center gap-2 text-sm font-bold text-[#121314]">
+              <span aria-hidden="true" className="flex gap-1">
+                {Array.from({ length: billing.childLimit }, (_, index) => (
+                  <span key={index} className={`h-2 w-6 rounded-full ${index < billing.coveredStudentIds.length ? "bg-[var(--reliq-lime)]" : "bg-slate-200"}`} />
+                ))}
+              </span>
+              {licenceUsage(billing)}
+            </div>
+          ) : null}
           {notice ? <p role="status" className="mt-2 text-sm font-bold text-[var(--reliq-lime-ink)]">{notice}</p> : null}
         </div>
         {manageable ? (

@@ -134,7 +134,13 @@ export async function processStripeWebhook(
 
   if (!isHandled(event.type)) return { status: 200, body: { received: true, outcome: "ignored_event_type" } };
 
-  const claim = await deps.store.claimEvent("stripe", event.id, event.type);
+  let claim;
+  try {
+    claim = await deps.store.claimEvent("stripe", event.id, event.type);
+  } catch {
+    // Keep the request retryable without leaking database errors or webhook data.
+    return { status: 500, body: { received: false, error: "Event could not be recorded" } };
+  }
   if (claim === "duplicate") return { status: 200, body: { received: true, outcome: "duplicate" } };
 
   try {
