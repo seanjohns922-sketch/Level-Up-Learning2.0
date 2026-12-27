@@ -242,7 +242,7 @@ function MoneyReplay({ plan }: { plan: Extract<ReplayPlan, { kind: "money" }> })
         const size = piece ? realMoneyStyle(piece) : null;
         return (
           <div key={i} className={`${styles.slideIn} flex flex-col items-center gap-1`} style={at(i * 650)}>
-            {piece && size ? <img src={piece.src} alt={piece.label} className="object-contain" style={{ width: size.width * 0.62, height: size.height * 0.62 }} /> : <span className="rounded-xl bg-white/90 px-3 py-2 text-xl font-black text-slate-900">{text(value)}</span>}
+            {piece && size ? <img src={piece.src} alt={piece.label} className={piece.type === "coin" ? "rounded-full object-cover" : "object-contain"} style={{ width: size.width * 0.62, height: size.height * 0.62 }} /> : <span className="rounded-xl bg-white/90 px-3 py-2 text-xl font-black text-slate-900">{text(value)}</span>}
             <span className="text-lg font-black" style={{ color: YELLOW }}>{text(totals[i])}</span>
           </div>
         );

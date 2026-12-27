@@ -159,6 +159,7 @@ export function RollReplay({ plan }: P<"roll">) {
   const ball = plan.value >= 1000 ? 24 : 20;
   const point = (n: number) => { const t = (n - low) / plan.unit; return { x: L + (R - L) * t, y: BASE - PEAK * Math.sin(Math.PI * t) }; };
   const from = point(plan.value), stopAt = point(to);
+  const close = Math.abs(from.x - stopAt.x) < ball * 2.2;
   const trail = Array.from({ length: 6 }, (_, i) => point(plan.value + ((to - plan.value) * (i + 1)) / 7));
   const hill = Array.from({ length: 41 }, (_, i) => point(low + (plan.unit * i) / 40)).map((p, i) => `${i ? "L" : "M"}${p.x} ${p.y}`).join(" ");
   return (
@@ -168,10 +169,11 @@ export function RollReplay({ plan }: P<"roll">) {
         <path d={hill} fill="none" stroke={TEAL} strokeWidth="4" strokeLinecap="round" />
         {[low, half, high].map((n) => { const p = point(n); return <g key={n}><path d={`M${p.x} ${p.y + 4} V${BASE + 14}`} stroke="rgba(255,255,255,0.35)" strokeWidth="2" strokeDasharray="4 4" /><text x={p.x} y={BASE + 34} textAnchor="middle" fontWeight={900} fontSize={18} fill={n === to ? TONE.right : n === half ? YELLOW : "#fff"}>{fmt(n)}</text></g>; })}
         <text x={point(half).x} y={BASE + 54} textAnchor="middle" fontWeight={800} fontSize={13} fill={YELLOW}>halfway</text>
-        {[{ p: from, fill: "#fff", delay: 200 }, { p: stopAt, fill: TONE.right, delay: 800 + trail.length * 140 }].map(({ p, fill, delay }, i) => (
+        {/* A number already beside its ten has no roll to show: only where it lands. */}
+        {(close ? [{ p: stopAt, fill: TONE.right, delay: 200 }] : [{ p: from, fill: "#fff", delay: 200 }, { p: stopAt, fill: TONE.right, delay: 800 + trail.length * 140 }]).map(({ p, fill, delay }, i) => (
           <g key={i} className={styles.pop} style={at(delay)}><circle cx={p.x} cy={p.y - ball} r={ball} fill={fill} /><text x={p.x} y={p.y - ball + 5} textAnchor="middle" fontWeight={900} fontSize={plan.value >= 1000 ? 12 : 15} fill={INK}>{fmt(plan.value)}</text></g>
         ))}
-        {trail.map((p, i) => <circle key={i} className={styles.pop} style={at(800 + i * 140)} cx={p.x} cy={p.y - ball} r={4} fill={YELLOW} />)}
+        {close ? null : trail.map((p, i) => <circle key={i} className={styles.pop} style={at(800 + i * 140)} cx={p.x} cy={p.y - ball} r={4} fill={YELLOW} />)}
       </svg>
       <Caption label="Rounds to" value={fmt(to)} colour={TONE.right} delay={1000 + trail.length * 140} />
     </>
@@ -316,7 +318,7 @@ export function ColumnReplay({ plan }: P<"column">) {
         <span />
         {plan.places.map((place, i) => <span key={place} className="text-center text-xs font-extrabold tracking-[0.12em]" style={{ color: MUTED, opacity: leading(i) ? 0 : 1 }}>{SHORT[place]}</span>)}
         {/* Room above the digits for the trades' new digits and the carries. */}
-        <span className="col-span-full" style={{ height: 14 + 16 * Math.max(0, ...plan.places.map((_, i) => plan.marks.filter((m) => m.column === i).length - 1)) }} />
+        <span className="col-span-full" style={{ height: 24 + 16 * Math.max(0, ...plan.places.map((_, i) => plan.marks.filter((m) => m.column === i).length - 1)) }} />
         <span />
         {plan.top.map((digit, i) => {
           const marks = plan.marks.filter((m) => m.column === i);
