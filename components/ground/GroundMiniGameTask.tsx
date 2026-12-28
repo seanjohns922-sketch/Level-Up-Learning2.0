@@ -462,8 +462,8 @@ export function GroundBuildTaskCard({
     <GroundMiniShell badge="Build Game" prompt={task.prompt} speakText={task.speakText}>
       <div className="space-y-4 rounded-lg border border-cyan-200 bg-white p-4 shadow-sm">
         {task.referenceGroup ? (
-          <div data-ground-reference className="w-full rounded-lg border-2 border-cyan-200 bg-cyan-50 p-2">
-            <div className="mb-1 text-center text-sm font-black text-teal-800">Match this group</div>
+          <div data-ground-reference className={`rounded-lg border-2 border-cyan-200 bg-cyan-50 p-2 ${task.referenceRole === "givenPart" ? "mx-auto w-full max-w-sm" : "w-full"}`}>
+            <div className="mb-1 text-center text-sm font-black text-teal-800">{task.referenceRole === "givenPart" ? "Already here" : "Match this group"}</div>
             <CompareGroupCard
               quantity={task.referenceGroup.quantity}
               objectType={task.referenceGroup.objectType}

@@ -123,6 +123,9 @@ for (let week = 1; week <= 12; week += 1) {
       if (t.kind === "groundBuild") {
         const build = task as Extract<PracticeTask, { kind: "groundBuild" }>;
         reach("build", lessonKey);
+        if (build.referenceGroup && build.buildMode !== "split" && /more to make|missing|more\b.*\bmake/i.test(build.prompt)) {
+          assert.equal(build.referenceRole, "givenPart", `${label} labels the part already there "Match this group", so a child copies it.`);
+        }
         const split = build.buildMode === "split";
         const traySize = Math.max(5, Math.min(20, build.maxBuild ?? build.targetNumber));
         const capacity = (split ? build.targetNumber : traySize) > 10 ? 20 : 10;

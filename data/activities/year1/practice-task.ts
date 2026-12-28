@@ -549,6 +549,8 @@ export type PracticeTask = (
         objectType: "dots" | "gems" | "stars" | "blocks" | "robot_tokens" | "energy_orbs" | "crystals" | "bolts" | "futuristic_coins" | "planets" | "rockets" | "number_orbs";
         patternLayout?: "dice" | "ten_frame" | "domino" | "finger" | "symmetry";
       };
+      /** "givenPart": the reference is the part already there and the child builds the rest, not a copy. */
+      referenceRole?: "copy" | "givenPart";
       buildMode?: "single" | "split";
       exampleParts?: number[];
       showExample?: boolean;
