@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import ShareGroupBoard from "@/components/activities/ShareGroupBoard";
 import { useShareGroup } from "@/lib/share-group";
 import { DragCheckButton, DragHintBar, DragTaskCard, TypedAnswerRow } from "@/components/drag/DragTaskKit";
@@ -7,28 +8,40 @@ import { DragCheckButton, DragHintBar, DragTaskCard, TypedAnswerRow } from "@/co
 type Wrong = (studentAnswer?: string) => void;
 
 /**
- * Share counters between children by dragging (the Level 2 share board), then say whether the
- * share is fair. Right when the answer matches the share on the plates.
+ * Share counters between children by dragging (the Level 2 share board). Once the pile is empty the
+ * child says whether the share is fair. An unfair share, rightly spotted, is put right on the board;
+ * a fair one is finished by typing how many each child gets.
  */
-export function ShareFairCard({ prompt, total, groups, judgeWhenDone = false, onCorrect, onWrong }: {
+export function ShareFairCard({ prompt, total, groups, onCorrect, onWrong }: {
   prompt: string;
   total: number;
   groups: number;
-  /** Only ask "fair?" once every counter is shared. */
-  judgeWhenDone?: boolean;
   onCorrect?: () => void;
   onWrong?: Wrong;
 }) {
   const state = useShareGroup({ mode: "sharing", total, groups });
-  const even = state.left === 0 && state.fair;
-  const judge = (fair: boolean) => (fair === even ? onCorrect?.() : onWrong?.(fair ? "This is fair" : "This isn’t fair"));
+  const [judged, setJudged] = useState<"fair" | "unfair" | null>(null);
+  const done = state.left === 0;
+  const even = done && state.fair;
+  const judge = (fair: boolean) => {
+    if (fair !== even) return onWrong?.(fair ? "This is fair" : "This isn’t fair");
+    setJudged(fair ? "fair" : "unfair");
+  };
+  const askEach = judged === "fair" && even;
   return (
     <DragTaskCard badge="Share it out" prompt={prompt}>
       <ShareGroupBoard state={state} thing="counter" plateNames="children" />
-      {!judgeWhenDone || state.left === 0 ? (
-        <div className="flex flex-wrap items-center justify-center gap-3">
-          <button type="button" onClick={() => judge(true)} className="min-h-[60px] rounded-xl bg-emerald-600 px-6 text-[22px] font-extrabold text-white">This is fair</button>
-          <button type="button" onClick={() => judge(false)} className="min-h-[60px] rounded-xl bg-rose-600 px-6 text-[22px] font-extrabold text-white">This isn’t fair</button>
+      {askEach ? (
+        <TypedAnswerRow key={prompt} label="Each child gets" ready waitingNote="" onSubmit={(n) => (n === total / groups ? onCorrect?.() : onWrong?.(String(n)))} />
+      ) : done ? (
+        <div className="flex flex-col items-center gap-2">
+          {judged === "unfair" && !even ? (
+            <p className="text-[20px] font-bold text-slate-700">Yes, that isn’t fair. Move counters so every child has the same.</p>
+          ) : null}
+          <div className="flex flex-wrap items-center justify-center gap-3">
+            <button type="button" onClick={() => judge(true)} className="min-h-[60px] rounded-xl bg-emerald-600 px-6 text-[22px] font-extrabold text-white">This is fair</button>
+            <button type="button" onClick={() => judge(false)} className="min-h-[60px] rounded-xl bg-rose-600 px-6 text-[22px] font-extrabold text-white">This isn’t fair</button>
+          </div>
         </div>
       ) : null}
     </DragTaskCard>

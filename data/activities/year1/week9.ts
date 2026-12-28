@@ -22,6 +22,18 @@ function makeOptions(answer: number, min = 1, max = 10) {
   return shuffle([answer, ...shuffle(pool).slice(0, 3)]).map(String);
 }
 
+/** A share for "Is this shared equally?": equal plates, or one counter moved from one child to another. */
+export function makeShareFairSplit(groups: number, each: number, isFair: boolean, draw: (count: number) => number = (count) => randInt(0, count - 1)) {
+  const distribution = Array.from({ length: groups }, () => each);
+  if (!isFair) {
+    const from = draw(groups);
+    const to = (from + 1 + draw(groups - 1)) % groups;
+    distribution[from] -= 1;
+    distribution[to] += 1;
+  }
+  return { total: groups * each, groups, distribution, isFair };
+}
+
 export function generateWeek9Task(lessonId: string, d: Difficulty = "easy"): PracticeTask {
   const [gLo, gHi] = diffRange(d, [2, 3], [2, 4], [2, 5]);
   const [pLo, pHi] = diffRange(d, [2, 3], [2, 4], [2, 5]);
@@ -40,10 +52,7 @@ export function generateWeek9Task(lessonId: string, d: Difficulty = "easy"): Pra
       const total = Math.min(20, groups * perChild);
       return { kind: "shareDeal", total, groups, difficulty: d };
     }
-    const total = d === "easy" ? 6 : 10;
-    const groups = 3;
-    const distribution = d === "easy" ? [2, 2, 2] : [4, 3, 3];
-    return { kind: "shareFair", total, groups, distribution, isFair: d === "easy", difficulty: d };
+    return { kind: "shareFair", ...makeShareFairSplit(randInt(gLo, Math.min(gHi, 4)), randInt(pLo, pHi), Math.random() < 0.5), difficulty: d };
   }
 
   if (lessonId === "y1-w9-l2") {
