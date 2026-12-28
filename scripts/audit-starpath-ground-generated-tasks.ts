@@ -262,6 +262,18 @@ for (let week = 1; week <= 7; week += 1) {
     assert(prompts(tasks).every((p) => !w4.has(p)), `Week 6 Lesson ${lesson} repeats a Week 4 question.`);
   }
   assert.notDeepEqual(prompts(run("ground-space-w6-l1")), prompts(run("ground-space-w6-l2")), "Week 6 Lessons 1 and 2 ask the same questions.");
+  // W6 L3: a real treasure, and every clue object shows twice so the position word decides.
+  const treasure = run("ground-space-w6-l3");
+  assert(prompts(treasure).every((p) => !w4.has(p)), "Week 6 Lesson 3 repeats a Week 4 question.");
+  for (const t of treasure.filter((task) => task.kind === "starpathPositionSequence")) {
+    const placements = t.placements as Spot[];
+    const steps = t.steps as Array<{ targetId: string }>;
+    for (const step of steps) {
+      const object = placements.find((spot) => spot.id === step.targetId)!.object;
+      assert.equal(placements.filter((spot) => spot.object === object).length, 2, `Week 6 Lesson 3: the ${object} in a clue does not also show in a wrong spot.`);
+    }
+    assert.equal(placements.find((spot) => spot.id === steps.at(-1)!.targetId)!.object, "crystal", "Week 6 Lesson 3 never ends at the treasure.");
+  }
 }
 
 // Across weeks: a Voyage Quiz never repeats a question from another week's quiz.

@@ -272,6 +272,57 @@ export function whoIsTask(round: number, target: number, anchors: PositionObject
   };
 }
 
+// ── Hidden Treasure ──────────────────────────────────────────────────────────
+// Two clues: first a landmark, then the hidden treasure crystal. Each object shows twice, in the
+// right spot and a wrong one, so the child must use the position word every time. The four spots
+// never overlap (CLASHING_SPOTS): the treasure hides behind (landmark below) or in front (landmark
+// above) of the planet, or inside the cave, and the wrong copies wait beside it.
+const TREASURE_ANCHORS: PositionObjectId[] = ["planet", "rocket", "moon", "flag"];
+const TREASURE_LANDMARKS: PositionObjectId[] = ["star", "alien", "satellite", "moon", "rocket", "flag"];
+type Spot = { relation: PositionRelation; side?: "left" | "right" };
+
+export function treasureHuntTask(round: number, target: number, hideout: "by-planet" | "inside-cave"): PracticeTask {
+  const inCave = hideout === "inside-cave";
+  const anchor: PositionObjectId = inCave ? "cave" : TREASURE_ANCHORS[round % TREASURE_ANCHORS.length]!;
+  const landmark = TREASURE_LANDMARKS.filter((object) => object !== anchor)[(round + 2) % (TREASURE_LANDMARKS.length - 1)]!;
+  const near: "left" | "right" = round % 2 === 0 ? "right" : "left";
+  const far: "left" | "right" = near === "right" ? "left" : "right";
+  const behind = round % 3 !== 2;
+  // [landmark spot, landmark copy, treasure spot, treasure copy]
+  const spots: [Spot, Spot, Spot, Spot] = inCave
+    ? [{ relation: "below" }, { relation: "beside", side: near }, { relation: "inside" }, { relation: "above" }]
+    : behind
+      ? [{ relation: "below" }, { relation: "beside", side: near }, { relation: "behind" }, { relation: "beside", side: far }]
+      : [{ relation: "above" }, { relation: "beside", side: near }, { relation: "in-front" }, { relation: "beside", side: far }];
+  // Half the time the landmark is the one beside, and its copy takes the other place.
+  const [landmarkAt, landmarkCopy] = round % 4 < 2 ? [spots[0], spots[1]] : [spots[1], spots[0]];
+  const [treasureAt, treasureCopy] = [spots[2], spots[3]];
+  const placements = [
+    { id: `treasure-${target}-0`, object: landmark, ...landmarkAt },
+    { id: `treasure-${target}-landmark-decoy`, object: landmark, ...landmarkCopy },
+    { id: `treasure-${target}-1`, object: "crystal" as PositionObjectId, ...treasureAt },
+    { id: `treasure-${target}-crystal-decoy`, object: "crystal" as PositionObjectId, ...treasureCopy },
+  ];
+  const landmarkClue = `${theObject(landmark)} ${RELATION_PHRASE[landmarkAt.relation]} ${theObject(anchor)}`;
+  const treasureWhere = `${RELATION_PHRASE[treasureAt.relation]} ${theObject(anchor)}`;
+  return {
+    kind: "starpathPositionSequence",
+    prompt: "Find Geospin's hidden treasure.",
+    speakText: "Geospin hid a treasure crystal. Follow the two clues to find it.",
+    target,
+    anchorObject: anchor,
+    placements,
+    steps: [
+      { instruction: `Clue 1: Tap ${landmarkClue}.`, speakText: `Clue 1. Tap ${landmarkClue}.`, targetId: `treasure-${target}-0` },
+      { instruction: `Clue 2: The treasure is ${treasureWhere}. Tap it.`, speakText: `Clue 2. The treasure is ${treasureWhere}. Tap it.`, targetId: `treasure-${target}-1` },
+    ],
+    feedback: {
+      correct: "You found the hidden treasure!",
+      wrong: "Find the object in the clue, then look where the clue says.",
+    },
+  };
+}
+
 // ── Follow the Clues ─────────────────────────────────────────────────────────
 export function followCluesTask(round: number, target: number, variant: "clues" | "mission"): PracticeTask {
   const anchor = pickDistinct(round + 1, 1, [])[0]!;

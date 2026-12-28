@@ -1,11 +1,13 @@
 import type { StarpathLessonContent } from "@/data/activities/starpath/lesson-blueprint";
 import type { RealmLessonTaskSet } from "@/data/activities/realm-lesson-blueprint";
-import { findItTask, followCluesTask, sayWhereTask, whichPictureTask } from "./week4Tasks";
+import { findItTask, sayWhereTask, treasureHuntTask, whichPictureTask } from "./week4Tasks";
 import type { PositionObjectId, PositionRelation } from "./position-objects";
 
 const RELATIONS: PositionRelation[] = ["above", "below", "beside", "behind", "in-front", "inside"];
 // Week 4 asked about objects (stars, planets, moons); Week 6 asks about a person in every question.
 const LOCATION_ANCHORS: PositionObjectId[] = ["rocket", "planet", "flag", "moon", "star", "satellite"];
+// Lesson 3's "Put It There" places the people, so it never repeats a Week 4 question.
+const TREASURE_SCENE = { anchors: LOCATION_ANCHORS, subjects: ["explorer", "geospin"] as PositionObjectId[] };
 
 /** The person a Find the Explorer or Help Geospin lesson is about, against the other one and the landmarks. */
 function personTaskSet(person: "explorer" | "geospin", heading: string, prompt: string): RealmLessonTaskSet {
@@ -30,13 +32,13 @@ function treasureTaskSet(): RealmLessonTaskSet {
   let a = 0;
   let b = 0;
   let c = 0;
-  const prompt = "Use several position clues to find the treasure.";
+  const prompt = "Use the clues to find Geospin's hidden treasure.";
   return {
     teaching: () => ({ kind: "starpathShapeIntro", scene: "intro", variant: "positions", heading: "Hidden treasure", prompt, speakText: prompt, target: ++target }),
     activities: [
-      () => followCluesTask(a++, ++target, "clues"),
-      () => whichPictureTask(b++, ++target, RELATIONS),
-      () => followCluesTask(c++, ++target, "mission"),
+      () => treasureHuntTask(a++, ++target, "by-planet"),
+      () => whichPictureTask(b++ + 1, ++target, RELATIONS, TREASURE_SCENE),
+      () => treasureHuntTask(c++, ++target, "inside-cave"),
     ],
   };
 }
@@ -56,9 +58,9 @@ function content(title: string, brief: string, mode: "find" | "geospin" | "treas
     teaching: { title, durationMinutes: 1, taskKind: "starpathShapeIntro" },
     activities: sequence
       ? [
-          { key: "clue-one", title: "Follow the Clues", description: "Find each object from its position clue.", taskKinds: ["starpathPositionSequence"] },
-          { key: "check-scene", title: "Put It There", description: "Put the object where the location clue says.", taskKinds: ["starpathPositionPicture"] },
-          { key: "treasure", title: "Treasure Mission", description: "Use several clues to locate the hidden treasure.", taskKinds: ["starpathPositionSequence"] },
+          { key: "clue-one", title: "Follow the Clues", description: "Follow two clues to the treasure hidden by the planet.", taskKinds: ["starpathPositionSequence"] },
+          { key: "check-scene", title: "Put It There", description: "Put the person where the location clue says.", taskKinds: ["starpathPositionPicture"] },
+          { key: "treasure", title: "Treasure Mission", description: "Follow two clues to the treasure hidden in the cave.", taskKinds: ["starpathPositionSequence"] },
         ]
       : [
           { key: "find", title: "Find It", description: "Find the person from a position clue.", taskKinds: ["starpathPositionFind"] },
