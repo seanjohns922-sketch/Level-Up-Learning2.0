@@ -357,8 +357,9 @@ export function createGroundBuildTask(lessonId: string): GroundBuildTask {
 
   return {
     kind: "groundBuild",
-    prompt: `Build ${target} ${target === 1 ? objectLabel(objectType).replace(/s$/, "") : objectLabel(objectType)}.`,
-    speakText: `Build ${numberWord(target)} ${target === 1 ? objectLabel(objectType).replace(/s$/, "") : objectLabel(objectType)}.`,
+    // The ten-frame always draws plain counters, whatever the object.
+    prompt: `Build ${target} ${target === 1 ? "counter" : "counters"}.`,
+    speakText: `Build ${numberWord(target)} ${target === 1 ? "counter" : "counters"}.`,
     targetNumber: target,
     objectType,
     feedback: {
