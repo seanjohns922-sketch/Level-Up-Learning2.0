@@ -133,6 +133,7 @@ function check(task: PracticeTask, label: string) {
       assert(continues(value(correct, task.fillState)), `${label} answer does not continue the sequence.`);
       const alsoContinue = objects.filter((object) => object.id !== correct.id && continues(value(object, task.fillState)));
       assert.equal(alsoContinue.length, 0, `${label} has another option that also continues the sequence: ${alsoContinue.map((object) => object.label).join(", ")}.`);
+      assert.equal(objects.length, 3, `${label} offers ${objects.length} choices, not 3.`);
     }
     if (task.scene === "sort" && task.bins?.some((bin) => bin.id === "heavy") && objects[0]?.axis === "mass") {
       const weight = objects[0].compareValue;
@@ -195,6 +196,19 @@ for (let week = 1; week <= 8; week += 1) {
   for (let sample = 0; sample < 40; sample += 1) {
     QUIZZES[week - 1]!().forEach((task, index) => check(task, `Week ${week} quiz Q${index + 1} ${task.kind}: ${"prompt" in task ? task.prompt : ""}`));
   }
+}
+
+// "Which comes next?" wrong choices vary: across a lesson they are not always the two smallest shown items.
+for (const lessonId of ["y0-measurement-w1-l2", "y0-measurement-w2-l2", "y0-measurement-w3-l2"]) {
+  const wrongSizes = new Set<string>();
+  for (let sample = 0; sample < 300; sample += 1) {
+    const task = resolvePrepMeasurelandsLessonTask(lessonId, "hard")!;
+    if (task.kind !== "measurementCompare" || task.scene !== "sequence") continue;
+    const shown = (task.sequencePrefix ?? []).map((object) => object.compareValue);
+    const wrong = task.objects.filter((object) => object.id !== task.correctOptionId).map((object) => shown.indexOf(object.compareValue)).sort();
+    wrongSizes.add(wrong.join(","));
+  }
+  assert(wrongSizes.size > 1, `${lessonId} "Which comes next?" always offers the same wrong sizes.`);
 }
 
 // AC9MFM01 "explain how they know": Week 1 and Week 2 Lesson 1 each ask how we can tell (line up one

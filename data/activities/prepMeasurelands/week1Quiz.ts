@@ -239,8 +239,11 @@ function qSequence(): CompareTask {
   const quad = vals.map((v, i) => makeObj(`${fam.id}-${["xs", "s", "m", "l"][i]}`, fam.label, fam.icon, v, fam.axis, acc[i]!, fam.imageSrc));
   const prefix = [quad[0]!, quad[1]!, quad[2]!];
   const correct = quad[3]!;
-  const distractorA: MObj = { ...quad[0]!, id: `${fam.id}-dA` };
-  const distractorB: MObj = { ...quad[1]!, id: `${fam.id}-dB` };
+  // Wrong choices are two of the shown sizes, picked at random so they vary. None is bigger than the
+  // answer: a bigger one would also continue the pattern, so there would be two right answers.
+  const [shownA, shownB] = shuffle(prefix).slice(0, 2);
+  const distractorA: MObj = { ...shownA!, id: `${fam.id}-dA` };
+  const distractorB: MObj = { ...shownB!, id: `${fam.id}-dB` };
   return {
     kind: "measurementCompare", scene: "sequence", targetMode: "longest",
     prompt: "Which object comes next?", speakText: "Look at the pattern. They are getting bigger. Which object comes next?",

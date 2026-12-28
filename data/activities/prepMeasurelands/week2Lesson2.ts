@@ -155,8 +155,11 @@ function buildBalanceBridgeTask(memory: LessonMemory): CompareTask {
   const ordered = buildAscendingObjects(set);
   const prefix = [ordered[0]!, ordered[1]!, ordered[2]!];
   const correct = ordered[3]!;
-  const distractorA = toWeek2MassCompareObject(set.items[0]!, choose(ACCENTS), "-dA");
-  const distractorB = toWeek2MassCompareObject(set.items[1]!, choose(ACCENTS), "-dB");
+  // Wrong choices are two of the shown sizes, picked at random so they vary. None is bigger than the
+  // answer: a bigger one would also continue the pattern, so there would be two right answers.
+  const [shownA, shownB] = shuffle(prefix).slice(0, 2);
+  const distractorA = { ...shownA!, id: `${shownA!.id}-dA`, accent: choose(ACCENTS) };
+  const distractorB = { ...shownB!, id: `${shownB!.id}-dB`, accent: choose(ACCENTS) };
 
   return {
     kind: "measurementCompare",
@@ -197,8 +200,9 @@ export function buildMeasurelandsWeek2Lesson2QuizTasks(): PracticeTask[] {
   const q5Set = buildAscendingObjects(WEEK2_QUAD_SETS[1]!);
 
   const q4Correct = q4Set[3]!;
-  const q4DistractorA = { ...q4Set[0]!, id: `${q4Set[0]!.id}-qa` };
-  const q4DistractorB = { ...q4Set[1]!, id: `${q4Set[1]!.id}-qb` };
+  const [q4ShownA, q4ShownB] = shuffle(q4Set.slice(0, 3)).slice(0, 2);
+  const q4DistractorA = { ...q4ShownA!, id: `${q4ShownA!.id}-qa` };
+  const q4DistractorB = { ...q4ShownB!, id: `${q4ShownB!.id}-qb` };
 
   return [
     {

@@ -256,13 +256,16 @@ function buildWhichComesNextTask(memory: LessonMemory): MeasurelandsTask {
 
   // Show the first THREE (so the "getting bigger" pattern is unambiguous), then
   // ask for the fourth. The correct answer is the only option larger than the
-  // last shown item — both distractors are smaller — so there is exactly one
+  // last shown item — neither distractor is bigger — so there is exactly one
   // defensible answer.
   const prefix = [quad[0]!, quad[1]!, quad[2]!];
   const correct = quad[3]!;
 
-  const distractorA: MeasurelandsObject = { ...quad[0]!, id: `${family.setId}-dA` };
-  const distractorB: MeasurelandsObject = { ...quad[1]!, id: `${family.setId}-dB` };
+  // Wrong choices are two of the shown sizes, picked at random so they vary. None is bigger than the
+  // answer: a bigger one would also continue the pattern, so there would be two right answers.
+  const [shownA, shownB] = shuffle(prefix).slice(0, 2);
+  const distractorA: MeasurelandsObject = { ...shownA!, id: `${family.setId}-dA` };
+  const distractorB: MeasurelandsObject = { ...shownB!, id: `${family.setId}-dB` };
 
   return {
     kind: "measurementCompare",
