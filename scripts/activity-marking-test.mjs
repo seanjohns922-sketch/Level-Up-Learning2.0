@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { activityHarness } from './test-support/activity-harness.mjs';
-import { chanceCases, chanceRound2Cases, numberRound2Cases, measurelandsCases, measurelandsRound2Cases, numberCases, patternCases, starpathCases, statisticaCases, statisticaRound2Cases } from './test-support/level4-6-marking-cases.mjs';
+import { chanceCases, chanceRound2Cases, numberRound2Cases, patternRound2Cases, measurelandsCases, measurelandsRound2Cases, numberCases, patternCases, starpathCases, statisticaCases, statisticaRound2Cases } from './test-support/level4-6-marking-cases.mjs';
 let checks = 0;
 function typed(component, questionData, value, expected) {
   let correct = 0, wrong = 0;
@@ -433,5 +433,6 @@ checks += measurelandsRound2Cases();
 checks += statisticaRound2Cases();
 checks += chanceRound2Cases();
 checks += numberRound2Cases();
+checks += patternRound2Cases();
 
 console.log(`PASS: ${checks} production input/marking handler cases. Includes equivalent fractions, mixed numbers, ordering, zero, place value, partitions, arithmetic choices and ruler measurement. Shallow interaction tests do not certify browser lifecycle or layout.`);

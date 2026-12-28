@@ -26,6 +26,8 @@ import NumberLevel46Task from "@/components/number/NumberLevel46Task";
 import { NUMBER_PLAN_LABEL, numberLevel46HandsOn, numberPlanPrompt, numberPlanTyped } from "@/lib/number-level4-6-hands-on";
 import { patternLevel3HandsOn } from "@/lib/pattern-level3-hands-on";
 import { patternLevel4HandsOn } from "@/lib/pattern-level4-hands-on";
+import { PATTERN46_LABEL, pattern46Typed, patternLevel46HandsOn } from "@/lib/pattern-level4-6-hands-on";
+import PatternLevel46Task from "@/components/pattern-peaks/PatternLevel46Task";
 import { lessonWrongLine, showMeWhyLevel23 } from "@/lib/show-me-why-level2-3";
 import { patternWrongLine, showMeWhyPattern } from "@/lib/show-me-why-realms";
 import { wrongSheetSpeech } from "@/lib/show-me-why";
@@ -693,6 +695,11 @@ export function Year2LessonEngine({
         : levelNumber === 4 ? patternLevel4HandsOn(lesson.id, currentQuestion) : null),
     [isPattern, levelNumber, lesson.id, currentQuestion]
   );
+  // Pattern Peaks Levels 4-6 (round 2): arrays turned and split, next stages built, machines, brackets.
+  const pattern46Plan = useMemo(
+    () => (isPattern && !patternPlan && currentQuestion && (levelNumber ?? 0) >= 4 && (levelNumber ?? 0) <= 6 ? patternLevel46HandsOn(lesson.id, currentQuestion) : null),
+    [isPattern, patternPlan, levelNumber, lesson.id, currentQuestion]
+  );
   const currentTurnSafe =
     currentActivity !== null &&
     currentQuestion !== null &&
@@ -1290,6 +1297,7 @@ export function Year2LessonEngine({
     // A hands-on task is named for what the child does, not the choice card it replaced.
     if (number46Plan) return NUMBER_PLAN_LABEL[number46Plan.kind].toUpperCase();
     if (patternPlan && levelNumber === 4) return patternPlan.kind === "balance" ? "BALANCE BOTH SIDES" : "BAR MODEL";
+    if (pattern46Plan) return PATTERN46_LABEL[pattern46Plan.kind].toUpperCase();
     if(currentQuestion?.kind==='multiple_choice'&&level7Answer(currentQuestion))return "YOUR ANSWER";
     const kind = currentQuestion?.kind;
     if (kind === "multiple_choice" || kind === "typed_response") {
@@ -1765,6 +1773,10 @@ export function Year2LessonEngine({
                     <QuestionReadAloudBoundary key={questionKey} text={currentQuestion.prompt} speechKey={`lesson-question-${currentActivity.activityType}`}>
                       <PatternHandsOnTask plan={patternPlan} prompt={currentQuestion.prompt} onCorrect={handleCorrect} onWrong={handleWrong} />
                     </QuestionReadAloudBoundary>
+                  ) : pattern46Plan && currentQuestion ? (
+                    <QuestionReadAloudBoundary key={questionKey} text={currentQuestion.prompt} speechKey={`lesson-question-${currentActivity.activityType}`}>
+                      <PatternLevel46Task plan={pattern46Plan} question={currentQuestion as { prompt: string; visual?: unknown }} onCorrect={handleCorrect} onWrong={handleWrong} />
+                    </QuestionReadAloudBoundary>
                   ) : handsOn && currentQuestion ? (
                     <QuestionReadAloudBoundary key={questionKey} text={currentQuestion.prompt} speechKey={`lesson-question-${currentActivity.activityType}`}>
                       <Level2HandsOnTask plan={handsOn} question={currentQuestion} onCorrect={handleCorrect} onWrong={handleWrong} />
@@ -1785,7 +1797,7 @@ export function Year2LessonEngine({
                   <LessonWrongSheet
                     showMeWhy={sheetShowMeWhy ? { heading: "Not quite.", subheading: "Keep going!", replay: wrongReplay, speechLabel: "Read feedback" } : undefined}
                     realmId={realmId}
-                    answerLabel={isConstructedAnswer || handsOnTyped || (level3Plan && level3Typed(level3Plan)) || (number46Plan && numberPlanTyped(number46Plan)) ? "You entered" : "You chose"}
+                    answerLabel={isConstructedAnswer || handsOnTyped || (level3Plan && level3Typed(level3Plan)) || (number46Plan && numberPlanTyped(number46Plan)) || (pattern46Plan && pattern46Typed(pattern46Plan)) ? "You entered" : "You chose"}
                     studentAnswer={<FeedbackValue value={withCommas(wrongFeedback.studentAnswer, `${currentQuestion?.prompt ?? ""} ${wrongFeedback.explanation}`)} unit={feedbackUnit} labels={feedbackLabels} />}
                     correctAnswer={<FeedbackValue value={withCommas(wrongFeedback.correctAnswer, `${currentQuestion?.prompt ?? ""} ${wrongFeedback.explanation}`)} unit={feedbackUnit} labels={feedbackLabels} />}
                     explanation={wrongFeedback.explanation}

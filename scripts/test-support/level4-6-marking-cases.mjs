@@ -1146,3 +1146,122 @@ export function numberRound2Cases() {
 }
 /** Same value: "0.6", ".6" and "0.60". */
 function typedNumberEq(a, b) { return Math.abs(Number(a) - Number(b)) < 1e-9; }
+
+const PATTERN46 = 'components/pattern-peaks/PatternLevel46Task.tsx';
+function patternScene(plan, question) {
+  const marks = { correct: [], wrong: [] };
+  const ui = activityHarness(PATTERN46, { plan, question, onCorrect: (v) => marks.correct.push(v), onWrong: (v) => marks.wrong.push(v) });
+  const find = (test) => {
+    let found;
+    const walk = (node) => {
+      if (found || !node || typeof node !== 'object') return;
+      if (Array.isArray(node)) return node.forEach(walk);
+      if (test(node.props ?? {}, node)) { found = node; return; }
+      if (typeof node.type === 'function') return walk(node.type(node.props));
+      walk(node.props?.children);
+    };
+    walk(ui.render());
+    return found;
+  };
+  const box = () => find((props) => typeof props.onSubmit === 'function' && 'ready' in props);
+  const result = () => ({ correct: marks.correct.length, wrong: marks.wrong.length });
+  return { ui, find, box, marks, result };
+}
+
+export function patternRound2Cases() {
+  let checks = 0;
+  // 4. Turn the array, then type (or choose). Marks as typing or tapping did.
+  {
+    const plan = { kind: 'turn', rows: 7, cols: 9, answer: '63', typed: true, options: [] };
+    const early = patternScene(plan, { prompt: 'The grid shows 7 × 9 = 63. What is 9 × 7?' });
+    early.box().props.onSubmit(['63']);
+    assert.deepEqual(early.result(), NONE, 'Check before turning marks nothing');
+    for (const [typed, expected] of [['63', RIGHT], ['16', WRONG]]) {
+      const t = patternScene(plan, { prompt: 'x' });
+      t.ui.click('↻ Turn it'); t.ui.flushTimers();
+      t.box().props.onSubmit([typed]);
+      assert.deepEqual(t.result(), expected, `turn: ${typed}`);
+      checks++;
+    }
+    const mc = { kind: 'turn', rows: 7, cols: 10, answer: '10 × 7 = 70', typed: false, options: ['10 × 7 = 70', '7 + 10 = 70', '7 × 11 = 70'] };
+    const asleep = patternScene(mc, { prompt: 'x' });
+    asleep.ui.click('10 × 7 = 70');
+    assert.deepEqual(asleep.result(), NONE, 'the choices sleep until the array is turned');
+    for (const option of mc.options) {
+      const t = patternScene(mc, { prompt: 'x' });
+      t.find((p) => p['aria-label']?.startsWith('An array')).props.onKeyDown({ key: 'Enter', preventDefault() {} }); t.ui.flushTimers();
+      t.ui.click(option);
+      assert.deepEqual(t.result(), tap(option, mc.answer), `turn choice: ${option}`);
+      checks++;
+    }
+  }
+  // 4. Split the array at the asked place (5 and 2), then type.
+  {
+    const plan = { kind: 'split', rows: 7, cols: 7, axis: 'rows', at: 5, answer: '49', typed: true, options: [] };
+    const cut = (t, n) => { for (let i = 0; i < n; i++) t.find((p) => 'data-array-cut' in p).props.onKeyDown({ key: 'ArrowDown', preventDefault() {} }); };
+    const wrongCut = patternScene(plan, { prompt: 'x' });
+    cut(wrongCut, 3);
+    wrongCut.box().props.onSubmit(['49']);
+    assert.deepEqual(wrongCut.result(), NONE, 'a cut in the wrong place keeps the box shut');
+    for (const [typed, expected] of [['49', RIGHT], ['45', WRONG]]) {
+      const t = patternScene(plan, { prompt: 'x' });
+      cut(t, 5);
+      t.box().props.onSubmit([typed]);
+      assert.deepEqual(t.result(), expected, `split: ${typed}`);
+      checks++;
+    }
+  }
+  // 10. Build the next stage, then type how many tiles.
+  {
+    const plan = { kind: 'stage', stages: [4, 7, 10, 13], answer: '16', typed: true, options: [] };
+    const early = patternScene(plan, { prompt: 'x' });
+    early.box().props.onSubmit(['16']);
+    assert.deepEqual(early.result(), NONE, 'Check before building marks nothing');
+    for (const [typed, expected] of [['16', RIGHT], ['15', WRONG]]) {
+      const t = patternScene(plan, { prompt: 'x' });
+      t.ui.click('Copy Stage 4');
+      for (let i = 0; i < 3; i++) t.find((p) => p.label?.startsWith('A tile')).props.onPlace(null);
+      assert.equal(t.find((p) => 'data-stage-built' in p).props['data-stage-built'], 16);
+      t.box().props.onSubmit([typed]);
+      assert.deepEqual(t.result(), expected, `stage: ${typed}`);
+      checks++;
+    }
+  }
+  // 11. Build the machine in the rule's order, then type the output.
+  {
+    const plan = { kind: 'machine', input: 8, steps: ['× 4', '+ 20'], answer: '52' };
+    const backwards = patternScene(plan, { prompt: 'Run the machine.' });
+    backwards.find((p) => p.label?.startsWith('The + 20')).props.onPlace(null);
+    backwards.find((p) => p.label?.startsWith('The × 4')).props.onPlace(null);
+    backwards.box().props.onSubmit(['52']);
+    assert.deepEqual(backwards.result(), NONE, 'a machine in the wrong order takes no answer');
+    for (const [typed, expected] of [['52', RIGHT], ['112', WRONG]]) {
+      const t = patternScene(plan, { prompt: 'x' });
+      t.find((p) => p.label?.startsWith('The × 4')).props.onPlace('machine-0');
+      t.find((p) => p.label?.startsWith('The + 20')).props.onPlace('machine-1');
+      t.box().props.onSubmit([typed]);
+      assert.deepEqual(t.result(), expected, `machine: ${typed}`);
+      checks++;
+    }
+  }
+  // 14. Place the brackets; Check marks the placement as tapping that choice did.
+  {
+    const plan = { kind: 'brackets', numbers: ['11', '7', '5'], ops: ['+', '×'], answer: '(11 + 7) × 5', typed: false, options: ['(11 + 7) × 5', '(11 + 7 × 5)', '11 + (7 × 5)'] };
+    const early = patternScene(plan, { prompt: 'x' });
+    assert.equal(early.find((p) => 'data-brackets-check' in p).props.disabled, true, 'Check is shut until the brackets are placed');
+    for (const [a, b, option] of [[0, 1, '(11 + 7) × 5'], [0, 2, '(11 + 7 × 5)'], [1, 2, '11 + (7 × 5)']]) {
+      const t = patternScene(plan, { prompt: 'x' });
+      t.ui.click(plan.numbers[a]); t.ui.click(plan.numbers[b]);
+      t.find((p) => 'data-brackets-check' in p).props.onClick();
+      assert.deepEqual(t.result(), tap(option, plan.answer), `brackets: ${option}`);
+      checks++;
+    }
+    const largest = { kind: 'brackets', numbers: ['14', '6', '5'], ops: ['+', '×'], answer: '100', typed: true, options: [] };
+    const t = patternScene(largest, { prompt: 'x' });
+    t.ui.click('14'); t.ui.click('6');
+    t.box().props.onSubmit(['100']);
+    assert.deepEqual(t.result(), RIGHT, 'the largest value, typed');
+    checks++;
+  }
+  return checks;
+}

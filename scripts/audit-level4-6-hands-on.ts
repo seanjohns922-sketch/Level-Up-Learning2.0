@@ -26,6 +26,7 @@ import { chartNumber, chartRow, conversionTypedMatches, numberLevel46HandsOn, nu
 import type { Year2QuestionData } from "@/data/activities/year2/lessonEngine";
 import { fewestTiles, LEVEL4_BALANCE_MAX_TILES, patternLevel4HandsOn } from "@/lib/pattern-level4-hands-on";
 import { balanceTilt } from "@/lib/pattern-level3-hands-on";
+import { bracketed, bracketValue, patternLevel46HandsOn, stageGrowth } from "@/lib/pattern-level4-6-hands-on";
 import { diceCount, diceTapPlan } from "@/lib/chance-level5-hands-on";
 import { CHANCE_LINE_STEPS, chanceLineCompareTask, chanceTypedKind, chanceTypedResponse, optionAtShare, placedRight, probabilityPlaceTask, redShare, settleOnLine } from "@/lib/chance-level4-6-hands-on";
 import { copyIsRight, flipCopy, moveCopyTask, onGrid, patchTask, slideCopy, turnCopy } from "@/lib/starpath-level5-6-hands-on";
@@ -393,6 +394,36 @@ for (const { level, source, id, task } of realmRows("pattern")) {
   count(`L4 pattern ${plan.kind}`);
 }
 for (const key of ["L4 pattern balance", "L4 pattern bar"]) assert((counts[key] ?? 0) > 0, `no ${key} tasks were found`);
+// Round 2: arrays turned and split, next stages built, machines, brackets, typed number choices.
+for (const { level, source, id, task } of realmRows("pattern")) {
+  if (source !== "lesson") continue;
+  const q = task as unknown as { kind: string; prompt: string; answer?: string; options?: string[] };
+  if (patternLevel4HandsOn(id, q)) continue;
+  const plan = patternLevel46HandsOn(id, q);
+  if (!plan) continue;
+  const answer = String(q.answer);
+  const options = (q.options ?? []).map(String);
+  if (q.kind === "multiple_choice") assert(options.includes(answer), `${id}: the answer is a choice`);
+  if (plan.kind === "split" && plan.typed) {
+    const other = plan.axis === "rows" ? plan.cols : plan.rows;
+    const whole = plan.axis === "rows" ? plan.rows : plan.cols;
+    assert([plan.at! * other, (whole - plan.at!) * other, plan.rows * plan.cols].includes(Number(answer)), `${id}: "${q.prompt}" the split parts give ${answer}`);
+  }
+  if (plan.kind === "stage") assert([plan.stages.at(-1)! + stageGrowth(plan.stages), stageGrowth(plan.stages)].map(String).includes(answer), `${id}: the next stage gives ${answer}`);
+  if (plan.kind === "brackets") {
+    const spans = [[0, 1], [1, 2], [0, 2]] as const;
+    if (plan.typed) assert.equal(Math.max(...spans.map(([a, b]) => bracketValue(plan.numbers, plan.ops, a, b))), Number(answer), `${id}: the largest bracketing is ${answer}`);
+    else {
+      const target = Number(/= (\d+)\?$/.exec(q.prompt)![1]);
+      const right = spans.filter(([a, b]) => bracketValue(plan.numbers, plan.ops, a, b) === target).map(([a, b]) => bracketed(plan.numbers, plan.ops, a, b));
+      assert(right.includes(answer), `${id}: placing the brackets as ${answer} makes ${target}`);
+      for (const option of options) if (option !== answer) assert(!right.includes(option), `${id}: ${option} must stay wrong`);
+    }
+  }
+  if (plan.kind === "typed") for (const option of options) assert.equal(typedNumberMatches(option, answer), option === answer, `${id}: typed ${option}`);
+  count(`L${level} pattern ${plan.kind}`);
+}
+for (const key of ["L4 pattern turn", "L5 pattern turn", "L4 pattern split", "L5 pattern split", "L6 pattern stage", "L6 pattern machine", "L6 pattern brackets", "L6 pattern typed"]) assert((counts[key] ?? 0) > 0, `no ${key} tasks were found`);
 
 // ── Chance Hollow (Level 5 Week 3 Lesson 1 dice grid) ──
 for (const { source, id, task } of realmRows("chance")) {
