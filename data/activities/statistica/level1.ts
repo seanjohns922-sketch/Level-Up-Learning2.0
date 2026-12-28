@@ -1,5 +1,6 @@
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
 import type { RealmLessonTaskSet } from "@/data/activities/realm-lesson-blueprint";
+import { choiceSlot } from "@/lib/choice-order";
 
 // ── Statistica Level 1 (Year 1) — playable activities on the blueprint ───────
 // Covers AC9M1ST01 (acquire & record data) and AC9M1ST02 (represent categorical
@@ -252,9 +253,9 @@ export function buildTask(round: number, target: number, display: "objects" | "p
   const { survey, categories } = surveyCats(round);
   return {
     kind: "statisticaGraph", mode: "build", target, display, categories,
-    prompt: display === "objects" ? "Build the display: one object for each vote." : "Build the picture graph: one picture for each vote.",
-    speakText: `${survey.question} Add one ${display === "objects" ? "object" : "picture"} for every vote so each column matches its number.`,
-    feedback: { correct: "Your display matches the data exactly.", wrong: "Check each column — one symbol stands for one vote." },
+    prompt: `${display === "objects" ? "Build the display: one object" : "Build the picture graph: one picture"} for each ${isDays(survey) ? "day" : "vote"}.`,
+    speakText: `${survey.question} Add one ${display === "objects" ? "object" : "picture"} for every ${isDays(survey) ? "day" : "vote"} so each column matches its number.`,
+    feedback: { correct: "Your display matches the data exactly.", wrong: `Check each column — one symbol stands for one ${isDays(survey) ? "day" : "vote"}.` },
   };
 }
 
@@ -326,6 +327,16 @@ export function compareTask(round: number, target: number): PracticeTask {
   return makeCompareTask(round, target);
 }
 
+// Each block of four rounds has two true and two false claims in a hashed order, so the answer does
+// not alternate and never runs more than four the same.
+const CLAIM_BLOCKS = [[true, true, false, false], [true, false, true, false], [true, false, false, true], [false, true, true, false], [false, true, false, true], [false, false, true, true]];
+
+/** True or false for a round's claim. */
+export function claimStatedTrue(round: number): boolean {
+  const block = Math.floor(round / 4);
+  return CLAIM_BLOCKS[choiceSlot(`statistica-1-claim-true:${block}`, CLAIM_BLOCKS.length)]![((round % 4) + 4) % 4]!;
+}
+
 // Judge whether a statement about the data is TRUE or FALSE — active reasoning,
 // not just spotting the tallest column. The statement is generated from the real
 // counts and flipped on some rounds so the answer isn't always the same.
@@ -333,9 +344,10 @@ function makeClaimTask(round: number, target: number, display: "objects" | "pict
   const { survey, categories } = surveyCats(round + 1, false, countPool);
   const top = [...categories].sort((a, b) => b.count - a.count);
   const most = top[0]!, least = top[top.length - 1]!;
-  // Three claim shapes; pick one, then decide whether to state it truly or falsely.
-  const shape = round % 3;
-  const stateTrue = round % 2 === 0;
+  // Three claim shapes; pick one, then decide whether to state it truly or falsely. Both come from
+  // a hash of the round, so true and false do not alternate and the shapes do not cycle.
+  const shape = choiceSlot(`statistica-1-claim-shape:${round}`, 3);
+  const stateTrue = claimStatedTrue(round);
   let statement: string;
   let isActuallyTrue: boolean;
   if (shape === 0) {
@@ -419,9 +431,9 @@ function teachTallyReadTask(round: number, target: number): PracticeTask {
   return {
     kind: "statisticaTally", mode: "read", target, count, label: "votes",
     prompt: "Let's read a tally. How many marks are there?",
-    speakText: "A tally uses one mark for each thing we count. Count the marks one at a time to read the total.",
+    speakText: "A tally uses one mark for each thing we count. Each bundle is five, so count the bundles in fives, then add the extra marks.",
     options: numOptions(count, round), correctOptionIds: [`n${count}`],
-    feedback: { correct: "Yes — one mark for each, counted up.", wrong: "Count each mark one at a time." },
+    feedback: { correct: "Yes — count the fives, then the extra marks.", wrong: "Count each bundle as five, then add the extra marks." },
   };
 }
 
