@@ -22,10 +22,11 @@ import {
   buildAxisStep, dotPlotDisplay, dotPlotModeTask, dragPictographTask, optionForPercent, plotLineTask, plotStep, rangeBracketTask, shareGridTask, optionForTyped, pictographRowLimit, placementFromOrder, podiumOrderTask, slimHoopSortTask,
   STATISTICA_L4_HANDS_ON_LEVEL, STATISTICA_SLIM_SORT_LEVELS, typedGraphRead,
 } from "@/lib/statistica-level4-6-hands-on";
-import { chartNumber, chartRow, conversionTypedMatches, numberLevel46HandsOn, numberPlanPrompt, planeResponse, sameFraction, shiftedValue, tensAndOnes, typedNumberMatches, type NumberHandsOn } from "@/lib/number-level4-6-hands-on";
+import { chartNumber, chartRow, conversionTypedMatches, numberLevel46HandsOn, parsePoint, numberPlanPrompt, planeResponse, sameFraction, shiftedValue, tensAndOnes, typedNumberMatches, type NumberHandsOn } from "@/lib/number-level4-6-hands-on";
 import type { Year2QuestionData } from "@/data/activities/year2/lessonEngine";
 import { fewestTiles, LEVEL4_BALANCE_MAX_TILES, patternLevel4HandsOn } from "@/lib/pattern-level4-hands-on";
 import { balanceTilt } from "@/lib/pattern-level3-hands-on";
+import { moveRoverTask, optionForTyped as starpathOptionForTyped, typedPointTask, typedReferenceTask } from "@/lib/starpath-level4-6-hands-on";
 import { bracketed, bracketValue, patternLevel46HandsOn, stageGrowth } from "@/lib/pattern-level4-6-hands-on";
 import { diceCount, diceTapPlan } from "@/lib/chance-level5-hands-on";
 import { CHANCE_LINE_STEPS, chanceLineCompareTask, chanceTypedKind, chanceTypedResponse, optionAtShare, placedRight, probabilityPlaceTask, redShare, settleOnLine } from "@/lib/chance-level4-6-hands-on";
@@ -486,5 +487,30 @@ for (const { level, id, task } of realmRows("space")) {
   if (task.kind === "starpathTessellation") { assert(patchTask(task), `${id}: builds a patch`); count(`L${level} tessellation patch`); }
 }
 for (const key of ["L5 move copy translate", "L5 move copy reflect", "L5 move copy rotate", "L6 tessellation patch"]) assert((counts[key] ?? 0) > 0, `no ${key} tasks were found`);
+// Round 2: references and coordinates typed, the rover dragged across an axis.
+for (const { level, id, task } of realmRows("space")) {
+  const t = task as unknown as { kind: string; mode?: string; options?: Array<{ id: string; label: string }>; correctOptionId?: string; correctOptionIds?: string[]; points?: Array<{ kind: string; x: number; y: number }>; answer?: { x: number; y: number } };
+  if (typedReferenceTask(level, t)) {
+    const right = t.options!.find((o) => o.id === t.correctOptionId)!;
+    assert.equal(starpathOptionForTyped("reference", [right.label.toLowerCase()], t.options!), right.id, `${id}: typing ${right.label} picks it`);
+    for (const o of t.options!) assert.equal(starpathOptionForTyped("reference", [` ${o.label} `], t.options!), o.id);
+    count(`L${level} typed grid reference`);
+  } else if (t.kind === "starpathGridReference" && level === 4 && (t.mode === "cellToReference" || t.mode === "landmarkToReference")) assert.fail(`${id}: a reference read must be typed`);
+  if (typedPointTask(level, t)) {
+    const right = t.options!.find((o) => t.correctOptionIds!.includes(o.id))!;
+    const p = parsePoint(right.label)!;
+    assert.equal(starpathOptionForTyped("point", [String(p.x), String(p.y)], t.options!), right.id, `${id}: typing ${right.label} picks it`);
+    assert.equal(starpathOptionForTyped("point", [String(p.x).replace("-", "−"), String(p.y)], t.options!), right.id, `${id}: a true minus reads the same`);
+    if (p.x !== p.y) assert.notEqual(starpathOptionForTyped("point", [String(p.y), String(p.x)], t.options!), right.id, `${id}: swapped is not right`);
+    count(`L${level} typed coordinates`);
+  }
+  if (moveRoverTask(level, t)) {
+    const rover = t.points!.find((pt) => pt.kind === "rover")!;
+    assert(rover.x === t.answer!.x || rover.y === t.answer!.y, `${id}: the rover moves along one direction`);
+    assert(Math.sign(rover.x) !== Math.sign(t.answer!.x) || Math.sign(rover.y) !== Math.sign(t.answer!.y), `${id}: the move crosses an axis`);
+    count(`L${level} drag the rover`);
+  }
+}
+for (const key of ["L4 typed grid reference", "L5 typed coordinates", "L6 typed coordinates", "L6 drag the rover"]) assert((counts[key] ?? 0) > 0, `no ${key} tasks were found`);
 
 console.log(`Levels 4-6 hands-on guard passed over ${rows.length} tasks (content fingerprint ${fingerprint.slice(0, 12)}):`, JSON.stringify(counts));

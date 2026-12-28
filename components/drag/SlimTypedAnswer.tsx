@@ -9,6 +9,7 @@ const TONES = {
   statistica: { card: "rounded-xl border-2 border-[#b9caaa] bg-[#fffaf0]", label: "text-[#244531]", box: "border-[#b9caaa] bg-white text-[#244531] placeholder:text-[#9fb39a] focus:border-[#f06b64] focus:ring-[#f2bc45]/55", unit: "text-[#244531]", button: "bg-[#c74f4b]", note: "text-[#496253]" },
   number: { card: "rounded-xl border border-[#cdebe4] bg-white", label: "text-[#0f766e]", box: "border-[#9fd9cf] bg-[#f8fdfc] text-[#0f2f2a] placeholder:text-[#8fb5ae] focus:border-[#0f766e] focus:ring-[#2dd4bf]/35", unit: "text-[#0f2f2a]", button: "bg-[#0f766e]", note: "text-[#3f5f59]" },
   pattern: { card: "rounded-xl border border-[#ddd6fe] bg-white", label: "text-[#5b21b6]", box: "border-[#c4b5fd] bg-[#faf8ff] text-[#1e1b3a] placeholder:text-[#a79bd0] focus:border-[#6d28d9] focus:ring-[#a78bfa]/35", unit: "text-[#1e1b3a]", button: "bg-[#6d28d9]", note: "text-[#4c3d7a]" },
+  starpath: { card: "rounded-2xl border-2 border-[#c7d2fe] bg-white", label: "text-[#312e81]", box: "border-[#a5b4fc] bg-[#f8faff] text-[#1e1b4b] placeholder:text-[#a5aed6] focus:border-[#0891b2] focus:ring-[#67e8f9]/40", unit: "text-[#1e1b4b]", button: "bg-[#059669]", note: "text-[#4338ca]" },
   chance: { card: "rounded-xl border border-[#f6d3de] bg-white", label: "text-[#9d174d]", box: "border-[#f0a8c0] bg-[#fffafc] text-[#3a1022] placeholder:text-[#c99aaa] focus:border-[#be185d] focus:ring-[#f0849f]/35", unit: "text-[#3a1022]", button: "bg-[#be185d]", note: "text-[#6b2a44]" },
 } as const;
 export type SlimTone = keyof typeof TONES;

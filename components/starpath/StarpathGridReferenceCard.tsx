@@ -6,6 +6,9 @@ import { TaskHeading } from "@/components/starpath/StarpathShapeTaskCard";
 import { PositionObjectVisual } from "@/components/starpath/StarpathPositionCards";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
 import { normaliseGridReference } from "@/lib/starpath-grid-reference";
+import StarpathTypedChoice from "@/components/starpath/StarpathTypedChoice";
+import { useLessonLevel } from "@/lib/level1-look";
+import { typedReferenceTask } from "@/lib/starpath-level4-6-hands-on";
 
 type GridTask = Extract<PracticeTask, { kind: "starpathGridReference" }>;
 type Cell = { r: number; c: number };
@@ -23,6 +26,9 @@ export function StarpathGridReferenceCard({
   onCorrect: (response?: string) => void;
   onWrong: (response?: string) => void;
 }) {
+  // Level 4: a highlighted cell's or a landmark's reference is typed, not picked.
+  const typedRef = typedReferenceTask(useLessonLevel(), task);
+  const [typedDone, setTypedDone] = useState(false);
   const [selectedCell, setSelectedCell] = useState<Cell | null>(null);
   const [selectedLandmarkId, setSelectedLandmarkId] = useState("");
   const [selectedOptionId, setSelectedOptionId] = useState("");
@@ -99,7 +105,7 @@ export function StarpathGridReferenceCard({
     <div>
       <TaskHeading prompt={task.prompt} speech={task.speakText} />
 
-      <div className="mx-auto max-w-4xl">
+      <div className={typedRef ? "mx-auto grid max-w-5xl items-center gap-4 lg:grid-cols-[minmax(0,1fr)_300px]" : "mx-auto max-w-4xl"}>
         <div className="overflow-x-auto pb-2">
           <div className="mx-auto w-full min-w-0 max-w-[720px] border-2 border-cyan-300 bg-slate-950 p-2 shadow-[0_16px_40px_rgba(8,145,178,0.18)]">
             <div className="grid gap-1" style={{ gridTemplateColumns }}>
@@ -184,7 +190,14 @@ export function StarpathGridReferenceCard({
           </div>
         ) : null}
 
-        {showOptions ? (
+        {typedRef ? (
+          <div className="mt-4 lg:mt-0">
+            <StarpathTypedChoice kind="reference" options={task.options ?? []} locked={typedDone}
+              onAnswer={(id, typed) => { setTypedDone(true); if (id && id === task.correctOptionId) onCorrect(id); else onWrong(id ?? typed); }} />
+          </div>
+        ) : null}
+
+        {showOptions && !typedRef ? (
           <div className="mx-auto mt-4 grid max-w-2xl gap-2 sm:grid-cols-3">
             {task.options?.map((option) => (
               <button
@@ -201,7 +214,7 @@ export function StarpathGridReferenceCard({
         ) : null}
       </div>
 
-      <div className="mt-5 flex justify-center gap-3">
+      <div className={`mt-5 flex justify-center gap-3 ${typedRef ? "hidden" : ""}`}>
         <button type="button" onClick={reset} title="Reset grid" aria-label="Reset grid" className="flex h-12 w-12 items-center justify-center border-2 border-slate-300 bg-white text-slate-700 hover:border-slate-500">
           <RotateCcw className="h-5 w-5" />
         </button>

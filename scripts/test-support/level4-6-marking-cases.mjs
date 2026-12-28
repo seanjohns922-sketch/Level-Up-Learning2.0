@@ -1265,3 +1265,55 @@ export function patternRound2Cases() {
   }
   return checks;
 }
+
+const GRID_REF = 'components/starpath/StarpathGridReferenceCard.tsx';
+const COORD = 'components/starpath/StarpathCoordinateCard.tsx';
+const CART = 'components/starpath/StarpathCartesianCard.tsx';
+
+export function starpathRound2Cases() {
+  let checks = 0;
+  const typedBox = (c) => c.find((p) => typeof p.onAnswer === 'function' && 'kind' in p);
+  // Typed, not picked: the typed reference or coordinates answer with the choice they name.
+  {
+    const options = [{ id: '3-4', label: 'E4' }, { id: '4-3', label: 'D5' }, { id: '2-2', label: 'C3' }, { id: '3-3', label: 'D4' }];
+    const task = { kind: 'starpathGridReference', mode: 'cellToReference', prompt: 'What is the reference of the highlighted cell?', target: 1, cols: 5, rows: 5, columnLabels: ['A', 'B', 'C', 'D', 'E'], rowLabels: ['1', '2', '3', '4', '5'], landmarks: [], highlight: { r: 3, c: 3 }, options, correctOptionId: '3-3' };
+    for (const [typed, expected] of [['D4', RIGHT], ['d4', RIGHT], ['E4', WRONG], ['Z9', WRONG]]) {
+      const c = card(GRID_REF, 'StarpathGridReferenceCard', task, 4);
+      const ui = activityHarness('components/starpath/StarpathTypedChoice.tsx', { ...typedBox(c).props, onAnswer: typedBox(c).props.onAnswer });
+      ui.nodes('SlimTypedAnswer')[0].props.onSubmit([typed]);
+      assert.deepEqual(c.result(), expected, `grid reference: ${typed}`);
+      checks++;
+    }
+    const point = { kind: 'starpathCoordinate', mode: 'read', render: 'options', prompt: 'What are the coordinates of the marked point?', bounds: { x: 6, y: 6 }, points: [{ id: 'dot', x: 3, y: 1, kind: 'dot' }], options: [{ id: 'o0', label: '(4, 1)' }, { id: 'o1', label: '(1, 3)' }, { id: 'o2', label: '(3, 1)' }], correctOptionIds: ['o2'] };
+    for (const [typed, expected] of [[['3', '1'], RIGHT], [['1', '3'], WRONG], [['4', '1'], WRONG]]) {
+      const c = card(COORD, 'default', point, 5);
+      const ui = activityHarness('components/starpath/StarpathTypedChoice.tsx', typedBox(c).props);
+      ui.nodes('SlimTypedAnswer')[0].props.onSubmit(typed);
+      assert.deepEqual(c.result(), expected, `coordinates: ${typed}`);
+      checks++;
+    }
+    const signed = { kind: 'starpathCartesian', mode: 'read', render: 'options', prompt: 'What are the coordinates of the star?', range: 4, points: [{ id: 'star', x: -3, y: -2, kind: 'star' }], options: [{ id: 'o2', label: '(3, -2)' }, { id: 'o1', label: '(-2, -3)' }, { id: 'o0', label: '(-3, -2)' }], correctOptionIds: ['o0'] };
+    for (const [typed, expected] of [[['-3', '-2'], RIGHT], [['−3', '−2'], RIGHT], [['3', '-2'], WRONG]]) {
+      const c = card(CART, 'default', signed, 6);
+      const ui = activityHarness('components/starpath/StarpathTypedChoice.tsx', typedBox(c).props);
+      ui.nodes('SlimTypedAnswer')[0].props.onSubmit(typed);
+      assert.deepEqual(c.result(), expected, `signed coordinates: ${typed}`);
+      checks++;
+    }
+  }
+  // 13. Drag the rover across the axis: where it lands is marked as tapping that point was.
+  {
+    const task = { kind: 'starpathCartesian', mode: 'crossAxis', render: 'tap', prompt: 'The rover is at (2, -1). It moves 4 left, crossing an axis. Plot where it lands.', range: 4, points: [{ id: 'rover', x: 2, y: -1, kind: 'rover' }], answer: { x: -2, y: -1 } };
+    const early = card(CART, 'default', task, 6);
+    early.ui.click('Check');
+    assert.deepEqual(early.result(), NONE, 'Check before moving the rover marks nothing');
+    for (const [presses, expected] of [[4, RIGHT], [3, WRONG]]) {
+      const c = card(CART, 'default', task, 6);
+      for (let i = 0; i < presses; i++) c.find((p) => p['aria-label']?.startsWith('The rover')).props.onKeyDown({ key: 'ArrowLeft', preventDefault() {} });
+      c.ui.click('Check');
+      assert.deepEqual(c.result(), expected, `rover: ${presses} left`);
+      checks++;
+    }
+  }
+  return checks;
+}
