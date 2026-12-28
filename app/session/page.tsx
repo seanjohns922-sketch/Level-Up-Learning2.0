@@ -303,6 +303,7 @@ type QuizQuestion = {
     max: number;
     marker: number;
     ticks: number[];
+    labels?: number[];
   } | {
     type: "number_chart";
     values: Array<number | null>;
@@ -9983,16 +9984,17 @@ function SessionPage({
                       >
                         <div className="absolute left-0 right-0 top-10 h-1 rounded bg-slate-600" />
                         {currentQuiz.visual.ticks.map((tick) => {
-                          const line = currentQuiz.visual as { type: "number_line"; min: number; max: number };
+                          const line = currentQuiz.visual as { type: "number_line"; min: number; max: number; labels?: number[] };
                           const position = ((tick - line.min) / (line.max - line.min)) * 100;
+                          const labelled = !line.labels || line.labels.includes(tick);
                           return (
                             <div
                               key={`${currentQuiz.id}-tick-${tick}`}
                               className="absolute top-7 -translate-x-1/2 text-center"
                               style={{ left: `${position}%` }}
                             >
-                              <div className="mx-auto h-7 w-0.5 bg-slate-600" />
-                              <div className="mt-2 text-base font-bold text-slate-700">{tick}</div>
+                              <div className={`mx-auto w-0.5 bg-slate-600 ${labelled ? "h-7" : "mt-1.5 h-4"}`} />
+                              {labelled ? <div className="mt-2 text-base font-bold text-slate-700">{tick}</div> : null}
                             </div>
                           );
                         })}

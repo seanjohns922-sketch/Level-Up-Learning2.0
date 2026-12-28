@@ -267,7 +267,12 @@ for (let week = 1; week <= 12; week += 1) {
   if (week === 3) {
     assert(lessonItems(1).every((item) => visualType(item) === "place_value"), "Week 3 Lesson 1 must assess base-ten materials visually.");
     assert(lessonItems(3).every((item) => visualType(item) === "place_value"), "Week 3 Lesson 3 must assess base-ten construction visually.");
-    assert.equal(lessonItems(2).filter((item) => item.prompt.toLowerCase().includes("flexible")).length, 2, "Week 3 Lesson 2 must include two flexible partition questions.");
+    // Flexible partitions: the known part is not the tens of the number (34 = 20 + __).
+    const flexible = lessonItems(2).filter((item) => {
+      const match = /^(\d+) = (\d+) \+ __/.exec(item.prompt);
+      return match && Number(match[2]) !== Math.floor(Number(match[1]) / 10) * 10;
+    });
+    assert.equal(flexible.length, 2, "Week 3 Lesson 2 must include two flexible partition questions.");
   }
   if (week === 5) {
     assert(lessonItems(1).every((item) => visualType(item) === "collection_change"), "Week 5 Lesson 1 must model joining collections.");
