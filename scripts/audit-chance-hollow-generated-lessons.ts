@@ -185,4 +185,14 @@ while (bagTasks < 1000) {
 }
 for (const [bag, wins] of Object.entries(bagWins)) assert.ok(wins >= 400 && wins <= 600, `y5-chance-w5-l1: ${bag} is the answer ${wins} times in 1,000`);
 
+// Level 4 Weeks 1–2 are read by 9 and 10 year olds: no babyish choices such as "The die likes both numbers".
+for (const lessonId of ["y4-chance-w1-l1", "y4-chance-w1-l2", "y4-chance-w1-l3", "y4-chance-w2-l1", "y4-chance-w2-l2", "y4-chance-w2-l3"]) {
+  const set = getChanceHollowLevel4TaskSet(lessonId)!;
+  for (let sample = 0; sample < 200; sample += 1) {
+    const task = set.activities[sample % set.activities.length]!();
+    const shown = "options" in task && Array.isArray(task.options) ? task.options.join(" | ") : "";
+    assert.doesNotMatch(shown, /\blikes\b|nicer colour|is shiny|always comes first|numbers come first|bag is small/i, `${lessonId} reads young: ${shown}`);
+  }
+}
+
 console.log(`Chance Hollow generation audit passed: ${lessonCount} lessons, at least three fresh activity generators each, no fixed lesson pools.`);

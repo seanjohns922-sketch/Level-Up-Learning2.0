@@ -138,11 +138,11 @@ function equalChanceMaker(): ChanceCase {
 function explainMaker(): ChanceCase {
   const kind = choice(["coin", "die", "spinner", "bag"] as const);
   if (kind === "coin") {
-    return { prompt: "Why are heads and tails equally likely on a fair coin?", answer: "The coin has one head side and one tail side", options: ["The coin has one head side and one tail side", "The coin is shiny", "Heads is heavier", "Tails always comes first"], correct: "Yes. Two equal sides means an equal chance either way.", wrong: "A fair coin has two matching sides, so neither is more likely.", visual: { type: "coin", face: choice(["heads", "tails"] as const) } };
+    return { prompt: "Why are heads and tails equally likely on a fair coin?", answer: "The coin has one head side and one tail side", options: ["The coin has one head side and one tail side", "The coin is made of metal", "The heads side is heavier", "Heads and tails take turns"], correct: "Yes. Two equal sides means an equal chance either way.", wrong: "A fair coin has two matching sides, so neither is more likely.", visual: { type: "coin", face: choice(["heads", "tails"] as const) } };
   }
   if (kind === "die") {
     const [x, y] = shuffle([1, 2, 3, 4, 5, 6]).slice(0, 2) as [number, number];
-    return { prompt: `Why is rolling a ${x} just as likely as rolling a ${y}?`, answer: "Each number is on one face", options: ["Each number is on one face", "Six is the biggest number", "Smaller numbers come first", "The die likes both numbers"], correct: "Yes. Each number appears on exactly one face.", wrong: "Use the die faces: each number appears once.", visual: { type: "die", face: x } };
+    return { prompt: `Why is rolling a ${x} just as likely as rolling a ${y}?`, answer: "Each number is on one face", options: ["Each number is on one face", "Six is the highest number on the die", "Smaller numbers are easier to roll", "Both are lucky numbers"], correct: "Yes. Each number appears on exactly one face.", wrong: "Use the die faces: each number appears once.", visual: { type: "die", face: x } };
   }
   const each = randInt(2, 3);
   const [c1, c2] = shuffle(PAL).slice(0, 2) as [Paint, Paint];
@@ -150,7 +150,7 @@ function explainMaker(): ChanceCase {
   if (kind === "spinner") {
     return { prompt: `Why is this ${c1.n}-${c2.n} spinner fair?`, answer: "It has the same number of each colour part", options: ["It has the same number of each colour part", `${cap(c1.n)} is brighter`, `${cap(c2.n)} is darker`, "The spinner is round"], correct: "Right. Equal colour counts make the outcomes equally likely.", wrong: "Fairness comes from equal counts, not the colours themselves.", visual: { type: "spinner", wedges: items } };
   }
-  return { prompt: `A bag has ${each} ${c1.n} and ${each} ${c2.n} counters. Why are the colours equally likely?`, answer: "There is the same number of each colour", options: ["There is the same number of each colour", `${cap(c1.n)} is a nicer colour`, "The bag is small", `${cap(c2.n)} counters are lighter`], correct: "Right. Equal counts of each colour give an equal chance.", wrong: `The reason is the counts: ${each} and ${each} is the same number of each.`, visual: { type: "bag", counters: items } };
+  return { prompt: `A bag has ${each} ${c1.n} and ${each} ${c2.n} counters. Why are the colours equally likely?`, answer: "There is the same number of each colour", options: ["There is the same number of each colour", `${cap(c1.n)} is a more popular colour`, "The bag only holds a few counters", `${cap(c2.n)} counters weigh less`], correct: "Right. Equal counts of each colour give an equal chance.", wrong: `The reason is the counts: ${each} and ${each} is the same number of each.`, visual: { type: "bag", counters: items } };
 }
 
 // ───────────────────────────── Week 2: Chance Tools ─────────────────────────
