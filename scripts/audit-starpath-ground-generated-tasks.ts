@@ -90,6 +90,12 @@ function check(task: PracticeTask, label: string) {
       assert.equal(placements.filter((placement) => placement.object === target.object && placement.relation === target.relation).length, 1, `${label} shows two ${target.object}s ${target.relation} the anchor.`);
     }
   }
+  // Spoken shape names would answer these: the odd one out reads "circle, circle, square", and a
+  // "Find the triangle" silhouette or speaker is the answer itself.
+  if (t.kind === "starpathOddOneOut") assert.equal(t.silentOptions, true, `${label} reads every option's shape name aloud.`);
+  if (t.kind === "starpathShapeMatch" && /^(Find the (circle|triangle|square|rectangle)\.|Tap the shape that)/.test(String(t.prompt))) {
+    assert.equal(t.nameOnly, true, `${label} shows the answer's silhouette and reads its name aloud.`);
+  }
   // The reference object is named on screen, not only in the read-aloud.
   if (t.kind === "starpathPositionWord" && typeof t.anchorObject === "string") {
     assert(String(t.prompt).toLowerCase().includes(String(t.anchorObject).replace("-", " ")) || /\b(explorer|geospin)\b/i.test(String(t.prompt)), `${label} never names ${t.anchorObject} on screen: "${t.prompt}".`);
@@ -121,6 +127,9 @@ function checkSpread(slots: Array<{ size: number; slot: number }>, label: string
   assert(most / slots.length <= 0.6, `${label} puts ${most} of ${slots.length} answers in one slot.`);
   const opening = slots.slice(0, 6).map((entry) => entry.slot);
   assert(new Set(opening).size > 1, `${label} puts the answer in slot ${opening[0]! + 1} for the first six rounds.`);
+  const size = slots[0]!.size;
+  const steps = opening.slice(1).map((slot, index) => (slot - opening[index]! + size) % size);
+  assert(!steps.every((step) => step !== 0 && step === steps[0]), `${label} walks the answer through the slots in order (${opening.map((slot) => slot + 1).join(", ")}).`);
 }
 
 /** Same/different and what-changed answers must not alternate or sit on one value. */

@@ -78,6 +78,7 @@ export function oddShapeTask(round: number, target: number): PracticeTask {
   const shuffled = seededOrder(options, `odd-${round}-${target}`);
   return {
     kind: "starpathOddOneOut",
+    silentOptions: true,
     prompt: "Which shape does not belong?",
     speakText: "Which shape does not belong? Find the one shape that is different from the other three.",
     target,

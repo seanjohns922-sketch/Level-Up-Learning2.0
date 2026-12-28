@@ -35,6 +35,7 @@ export function shapeMatchTask(round: number, target: number): PracticeTask {
   const correctOption = options.find((option) => option.shape === targetShape)!;
   return {
     kind: "starpathShapeMatch",
+    nameOnly: true,
     prompt: `Find the ${targetShape}.`,
     speakText: `Find the ${targetShape}. ${SHAPE_FACTS[targetShape]}`,
     target,

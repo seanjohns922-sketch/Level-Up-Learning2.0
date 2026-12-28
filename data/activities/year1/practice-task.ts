@@ -3396,6 +3396,8 @@ export type PracticeTask = (
       speakText: string;
       target: number;
       targetShape: StarpathShape;
+      /** The shape is found from its name or a clue: no silhouette to match, and option speakers say "Shape 1", not the name. */
+      nameOnly?: boolean;
       options: Array<{
         id: string;
         shape: StarpathShape;
@@ -3490,6 +3492,8 @@ export type PracticeTask = (
       prompt: string;
       speakText: string;
       target: number;
+      /** Read-aloud on the options would say "circle, circle, square": give no speaker and a neutral label. */
+      silentOptions?: boolean;
       options: Array<{
         id: string;
         shape: StarpathShape;

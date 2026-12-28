@@ -134,16 +134,16 @@ export function StarpathOddOneOutCard({
         <span className="text-lg font-black text-lime-100">Give me the odd one out!</span>
       </div>
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-        {task.options.map((option) => (
+        {task.options.map((option, index) => (
           <div key={option.id} className="relative">
             <DragPiece
-              label={option.shape}
+              label={task.silentOptions ? `Shape ${index + 1}` : option.shape}
               onPlace={(target) => { if (target === "alien" || target === null) { if (option.id === task.oddOptionId) onCorrect(String(option.id)); else onWrong(String(option.id)); } }}
               className="relative flex h-full min-h-40 w-full items-center justify-center rounded-2xl border-2 border-b-[7px] border-violet-300 bg-white p-4"
             >
               <ShapeVisual shape={option.shape} colour={option.colour} className="h-24 w-24" />
             </DragPiece>
-            <OptionReadAloudButton text={option.shape} className="absolute right-3 top-3" />
+            {task.silentOptions ? null : <OptionReadAloudButton text={option.shape} className="absolute right-3 top-3" />}
           </div>
         ))}
       </div>

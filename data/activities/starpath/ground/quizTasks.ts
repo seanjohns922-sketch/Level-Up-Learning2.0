@@ -52,6 +52,7 @@ export function quizShapeFeatureTask(round: number, target: number): PracticeTas
   const options = quizShapeOptions(shape, round + 1, target);
   return {
     kind: "starpathShapeMatch",
+    nameOnly: true,
     prompt: `Tap the shape that ${clues[shape]}.`,
     speakText: `Tap the shape that ${clues[shape]}.`,
     target,
@@ -131,6 +132,7 @@ export function quizOddShapeTask(round: number, target: number): PracticeTask {
   }));
   return {
     kind: "starpathOddOneOut",
+    silentOptions: true,
     prompt: "Tap the shape from a different family.",
     speakText: "Three shapes belong to one family. Tap the shape from a different family.",
     target,
