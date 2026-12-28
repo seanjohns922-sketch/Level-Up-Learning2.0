@@ -221,6 +221,41 @@ for (let week = 1; week <= 7; week += 1) {
   }
 }
 
+// Weeks 5-7 lessons follow the plan (SP-G-03, SP-G-04, SP-G-05, SP-G-16): each lesson asks its own questions.
+{
+  const run = (lessonId: string, rounds = 12) => {
+    const set = GROUND_LESSON_CONTENT[lessonId]!.createTaskSet!();
+    const tasks: Loose[] = [];
+    for (let round = 0; round < rounds; round += 1) set.activities.forEach((activity) => tasks.push(activity() as unknown as Loose));
+    return tasks;
+  };
+  type Spot = { id: string; object: string; relation: string; side?: string };
+  /** Who or what a position question is about: the thing the child finds, describes or places. */
+  const subjectOf = (t: Loose): string | undefined => {
+    if (t.kind === "starpathPositionFind") return (t.placements as Spot[]).find((spot) => spot.id === t.correctId)?.object;
+    if (t.kind === "starpathPositionWord") return t.subjectObject as string;
+    if (t.kind === "starpathPositionPlace") return t.moverObject as string;
+    if (t.kind === "starpathPositionPicture") return (t.options as Array<{ subjectObject: string }>)[0]?.subjectObject;
+    return undefined;
+  };
+  const ask = (t: Loose) => {
+    if (t.kind === "starpathPositionPlace") return `${t.moverObject}|${t.anchorObject}|${t.relation}`;
+    if (t.kind === "starpathPositionPicture") { const c = (t.options as Array<{ id: string; subjectObject: string; anchorObject: string; relation: string }>).find((o) => o.id === t.correctOptionId)!; return `${c.subjectObject}|${c.anchorObject}|${c.relation}`; }
+    return "";
+  };
+  const prompts = (tasks: Loose[]) => tasks.map((t) => String(t.prompt));
+  // W5: three different lessons, never the same question back to back.
+  const w5 = [1, 2, 3].map((lesson) => run(`ground-space-w5-l${lesson}`));
+  assert(new Set(w5.map((tasks) => prompts(tasks).slice(0, 9).join("|"))).size === 3, "Two Week 5 lessons ask the same questions.");
+  for (const [index, tasks] of w5.entries()) {
+    for (let i = 1; i < tasks.length; i += 1) if (ask(tasks[i]!) && ask(tasks[i]!) === ask(tasks[i - 1]!)) assert.fail(`Week 5 Lesson ${index + 1} asks "${tasks[i]!.prompt}" twice in a row.`);
+  }
+  assert(w5[0]!.filter((t) => subjectOf(t)).every((t) => subjectOf(t) === "explorer"), "Week 5 Lesson 1 (Where Am I?) asks about someone other than the explorer.");
+  assert(w5[1]!.some((t) => t.kind === "starpathPositionFind" && (t.placements as Spot[]).filter((s) => ["explorer", "geospin", "alien"].includes(s.object)).length >= 2), "Week 5 Lesson 2 (Where Are We?) never compares two people against one reference.");
+  const missionMovers = new Set(w5[2]!.filter((t) => t.kind === "starpathPositionPlace").map((t) => String(t.moverObject)));
+  assert(["explorer", "geospin"].some((p) => missionMovers.has(p)) && [...missionMovers].some((m) => !["explorer", "geospin"].includes(m)), "Week 5 Lesson 3 (Position Mission) does not place both people and objects.");
+}
+
 // Across weeks: a Voyage Quiz never repeats a question from another week's quiz.
 {
   const IGNORED = new Set(["id", "target", "colour", "scale", "correctOptionId", "correctId", "oddOptionId", "targetId", "feedback", "speakText"]);

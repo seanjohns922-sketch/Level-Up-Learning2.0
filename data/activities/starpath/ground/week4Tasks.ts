@@ -231,6 +231,40 @@ export function whichPictureTask(
   };
 }
 
+// ── Who Is There? ────────────────────────────────────────────────────────────
+// Three characters around one shared reference; the child finds who is in the named place.
+const CHARACTERS: PositionObjectId[] = ["explorer", "geospin", "alien"];
+
+export function whoIsTask(round: number, target: number, anchors: PositionObjectId[]): PracticeTask {
+  const anchor = anchors[round % anchors.length]!;
+  const spots: Array<{ relation: PositionRelation; side?: "left" | "right" }> = [
+    { relation: "above" },
+    { relation: "below" },
+    { relation: "beside", side: round % 2 === 0 ? "right" : "left" },
+  ];
+  const placements = seededOrder(CHARACTERS, `who-${round}-${target}`).map((character, index) => ({
+    id: `who-${target}-${character}`,
+    object: character,
+    relation: spots[index]!.relation,
+    side: spots[index]!.side,
+  }));
+  const asked = placements[round % placements.length]!;
+  const where = `${RELATION_PHRASE[asked.relation]} ${theObject(anchor)}`;
+  return {
+    kind: "starpathPositionFind",
+    prompt: `Who is ${where}?`,
+    speakText: `Who is ${where}? Tap them.`,
+    target,
+    anchorObject: anchor,
+    placements,
+    correctId: asked.id,
+    feedback: {
+      correct: `Yes! ${theObject(asked.object, { capital: true })} is ${where}.`,
+      wrong: `Find ${theObject(anchor)} first, then look ${RELATION_PHRASE[asked.relation]} it.`,
+    },
+  };
+}
+
 // ── Follow the Clues ─────────────────────────────────────────────────────────
 export function followCluesTask(round: number, target: number, variant: "clues" | "mission"): PracticeTask {
   const anchor = pickDistinct(round + 1, 1, [])[0]!;
