@@ -83,7 +83,7 @@ export function generateWeek8Task(lessonId: string, d: Difficulty = "easy"): Pra
     }
     const [lo, hi] = diffRange(d, [6, 12], [10, 16], [10, 18]);
     const a = randInt(lo, hi); const b = randInt(4, Math.min(12, a - 1));
-    return { kind: "compareBars", story: `Tom has ${a} stickers. Mia has ${b}. How many more does Tom have?`, a, b, options: makeOptions(a - b, 0, 12), answer: a - b, difficulty: d };
+    return { kind: "compareBars", story: `Tom has ${a} stickers. Mia has ${b}. How many more does Tom have?`, a, b, options: makeOptions(a - b, Math.max(0, a - b - 4), a - b + 4), answer: a - b, difficulty: d };
   }
 
   if (lessonId === "y1-w8-l3") {
@@ -94,13 +94,13 @@ export function generateWeek8Task(lessonId: string, d: Difficulty = "easy"): Pra
       for (let i = 0; i < 10; i++) { if (priceA + priceB <= 20) break; priceA = randInt(lo, hi); priceB = randInt(lo, hi); }
       const items = [["Juice", "Chips"], ["Apple", "Sandwich"], ["Milk", "Biscuit"]][randInt(0, 2)];
       const total = priceA + priceB;
-      return { kind: "moneyAddPrices", itemA: items[0], itemB: items[1], priceA, priceB, options: makeOptions(total, 6, 20), answer: total, difficulty: d };
+      return { kind: "moneyAddPrices", itemA: items[0], itemB: items[1], priceA, priceB, options: makeOptions(total, Math.max(1, total - 4), total + 4), answer: total, difficulty: d };
     }
     if (modePick === 1) {
       const [lo, hi] = diffRange(d, [5, 10], [9, 14], [9, 16]);
       const have = randInt(lo, hi); const cost = randInt(have + 2, 20);
       const diff = cost - have;
-      return { kind: "moneyHowMuchMore", have, cost, options: makeOptions(diff, 1, 10), answer: diff, difficulty: d };
+      return { kind: "moneyHowMuchMore", have, cost, options: makeOptions(diff, Math.max(1, diff - 4), diff + 4), answer: diff, difficulty: d };
     }
     const paid = 20;
     const [lo, hi] = diffRange(d, [14, 18], [12, 18], [10, 18]);
