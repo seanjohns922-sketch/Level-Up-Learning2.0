@@ -83,7 +83,8 @@ function RoutineCard({
   compact?: boolean;
   highlight?: boolean;
 }) {
-  const imageSize = compact ? "h-14 w-14" : "h-20 w-20";
+  // Big enough that a non-reader can tell Breakfast from Dinner by the picture alone.
+  const imageSize = compact ? "h-24 w-24" : "h-32 w-32";
   const imageSrc = resolveRoutineImageSrc(item);
   return (
     <div
