@@ -143,7 +143,7 @@ function objectLabel(objectType: GroundObjectType) {
   if (objectType === "robot_tokens") return "robots";
   if (objectType === "energy_orbs") return "energy cells";
   if (objectType === "number_orbs") return "number orbs";
-  if (objectType === "futuristic_coins") return "coins";
+  if (objectType === "futuristic_coins") return "gold tokens";
   return objectType;
 }
 

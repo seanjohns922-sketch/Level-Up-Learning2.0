@@ -99,7 +99,7 @@ function objectLabel(objectType: GroundObjectType) {
   if (objectType === "energy_orbs") return "energy cells";
   if (objectType === "crystals") return "crystals";
   if (objectType === "bolts") return "bolts";
-  if (objectType === "futuristic_coins") return "coins";
+  if (objectType === "futuristic_coins") return "gold tokens";
   return "dots";
 }
 

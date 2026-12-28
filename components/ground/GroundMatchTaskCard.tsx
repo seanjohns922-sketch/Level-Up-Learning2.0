@@ -28,7 +28,7 @@ const OBJECT_META = {
   energy_orbs: { label: "energy orbs", emoji: "⬤" },
   crystals: { label: "crystals", emoji: "✦" },
   bolts: { label: "bolts", emoji: "⚡︎" },
-  futuristic_coins: { label: "coins", emoji: "◉" },
+  futuristic_coins: { label: "gold tokens", emoji: "◉" },
   planets: { label: "planets", emoji: "◍" },
   rockets: { label: "rockets", emoji: "▲" },
   number_orbs: { label: "number orbs", emoji: "◎" },
