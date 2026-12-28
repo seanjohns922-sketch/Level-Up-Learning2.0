@@ -66,7 +66,7 @@ export const GROUND_GUIDES: Record<string, GroundGuide> = {
 
   "measurement:1:1": { say: "Line them up at the start. The one that goes further is longer.", panels: [img(`${MO}/snake.png`, "longer", 1, true), img(`${MO}/worm.png`, "shorter", .45)], lineUp: true },
   "measurement:1:2": { say: "Put them in order, from shortest to longest.", panels: [img(`${MO}/worm.png`, "shortest", .45), img(`${MO}/crayon.png`, "next", .7), img(`${MO}/snake.png`, "longest", 1)], lineUp: true },
-  "measurement:1:3": { say: "Count the equal steps along each path. 6 steps is longer than 4 steps.", panels: [items("block", 6, "6 steps", { cols: 6 }), items("block", 4, "4 steps", { cols: 4 })] },
+  "measurement:1:3": { say: "Count the equal blocks along each path. 6 blocks is longer than 4 blocks.", panels: [items("block", 6, "6 blocks", { cols: 6 }), items("block", 4, "4 blocks", { cols: 4 })] },
   "measurement:2:1": { say: "An elephant is heavy. A feather is light.", panels: [img(`${W2}/elephant.png`, "heavy", 1.15, true), img(`${W2}/feather-v2.png`, "light", .7)] },
   "measurement:2:2": { say: "Put them in order, from lightest to heaviest.", panels: [img(`${W2}/feather-v2.png`, "lightest", .7), img(`${W2}/apple.png`, undefined, .8), img(`${W2}/rock.png`, "heaviest", 1)], join: "→" },
   "measurement:2:3": { say: "The heavy side goes down. When the scales are level, both sides are the same.", panels: [{ balance: "left", note: "left is heavier" }, { balance: "level", note: "the same" }] },
