@@ -75,9 +75,9 @@ const OBJECTS: WorldObject[] = [
     label: "present",
     shape: "square",
     pieces: [
-      p("square", "#f472b6", 9, 13, 30, 27),
-      p("rectangle", "#fde047", 22, 13, 4, 27),
-      p("rectangle", "#fde047", 9, 23, 30, 4),
+      p("square", "#f472b6", 10, 13, 28, 28),
+      p("rectangle", "#fde047", 22, 13, 4, 28),
+      p("rectangle", "#fde047", 10, 25, 28, 4),
       p("triangle", "#fbbf24", 18, 5, 12, 8),
     ],
   },
@@ -109,10 +109,10 @@ const OBJECTS: WorldObject[] = [
     label: "book",
     shape: "rectangle",
     pieces: [
-      p("rectangle", "#60a5fa", 9, 11, 30, 26),
-      p("rectangle", "#1d4ed8", 9, 11, 5, 26),
-      p("rectangle", "#dbeafe", 18, 18, 15, 2),
-      p("rectangle", "#dbeafe", 18, 24, 15, 2),
+      p("rectangle", "#60a5fa", 13, 7, 22, 34),
+      p("rectangle", "#1d4ed8", 13, 7, 5, 34),
+      p("rectangle", "#dbeafe", 21, 16, 11, 2),
+      p("rectangle", "#dbeafe", 21, 22, 11, 2),
     ],
   },
   {
@@ -130,7 +130,7 @@ const OBJECTS: WorldObject[] = [
   // ── Triangles ──────────────────────────────────────────────────────────────
   {
     id: "flag",
-    label: "flag",
+    label: "pennant",
     shape: "triangle",
     pieces: [
       p("rectangle", "#94a3b8", 13, 6, 3, 34),
