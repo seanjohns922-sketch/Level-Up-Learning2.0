@@ -565,8 +565,8 @@ export function createGroundMoveToCountTask(lessonId: string): GroundMoveCountTa
 
   return {
     kind: "groundMoveCount",
-    prompt: "Drag each one across to count.",
-    speakText: `Drag each ${objectLabel(objectType).replace(/s$/, "")} across to count.`,
+    prompt: "Tap each one to move it across, then count.",
+    speakText: `Tap each ${objectLabel(objectType).replace(/s$/, "")} to move it across, then count.`,
     targetNumber: target,
     objectType,
     options,

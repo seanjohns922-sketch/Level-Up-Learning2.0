@@ -374,8 +374,8 @@ function createOrganiseCollectionTask(lessonId: string, difficulty: Difficulty):
   const objectType = pickObject(memory);
   const options = closeNumeralOptions(target, memory);
   return makeMoveCountTask({
-    prompt: "Drag each one across, then count.",
-    speakText: "Drag each object across, then count how many there are.",
+    prompt: "Tap each one to move it across, then count.",
+    speakText: "Tap each object to move it across, then count how many there are.",
     targetNumber: target,
     objectType,
     options,
