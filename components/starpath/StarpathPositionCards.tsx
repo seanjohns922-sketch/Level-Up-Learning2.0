@@ -54,20 +54,26 @@ const SCENE_BACKGROUND: CSSProperties = {
 };
 
 // ── Object art ──────────────────────────────────────────────────────────────
+const CHARACTER_NAMES: Record<string, string> = { explorer: "Explorer", geospin: "Geospin" };
+
 export function PositionObjectVisual({
   objectId,
   className = "h-16 w-16",
+  nameTag = false,
 }: {
   objectId: string;
   className?: string;
+  /** Ground position scenes: write "Explorer" or "Geospin" under the character, so a child can tell them apart. */
+  nameTag?: boolean;
 }) {
   const svgId = useId().replace(/:/g, "");
   const gradient = (name: string) => `url(#${svgId}-${name})`;
   const level1 = useLevel1Look();
+  const tag = nameTag ? CHARACTER_NAMES[objectId] : undefined;
 
   return (
     <svg
-      viewBox="0 0 120 120"
+      viewBox={tag ? "0 0 120 142" : "0 0 120 120"}
       className={className}
       aria-hidden="true"
       style={{ filter: "drop-shadow(0 7px 7px rgba(2,6,23,0.38)) drop-shadow(0 0 7px rgba(103,232,249,0.12))" }}
@@ -198,6 +204,12 @@ export function PositionObjectVisual({
           <circle cx="67" cy="33" r="3" fill="#1e1b4b" />
           <path d="M53 42c5 4 9 4 14 0" fill="none" stroke="#1e1b4b" strokeWidth="3" strokeLinecap="round" />
           {objectId === "geospin" ? <path d="m60 63 5 10 11 1-8 7 2 11-10-5-10 5 2-11-8-7 11-1Z" fill="#fde047" /> : null}
+          {tag ? (
+            <>
+              <rect x="14" y="119" width="92" height="22" rx="11" fill="#fff" stroke="#312e81" strokeWidth="3" />
+              <text x="60" y="135" textAnchor="middle" fontSize="15" fontWeight="900" fill="#312e81">{tag}</text>
+            </>
+          ) : null}
         </>
       ) : null}
       {objectId === "satellite" ? (
@@ -298,7 +310,7 @@ function PositionScene({
       <div className="pointer-events-none absolute" style={{ left: "50%", top: "50%", transform: "translate(-50%,-50%)", zIndex: 20 }}>
         <span className="absolute left-1/2 top-[84%] h-4 w-[76%] -translate-x-1/2 rounded-[50%] bg-black/35 blur-sm" aria-hidden="true" />
         <span className="relative block">
-          <PositionObjectVisual objectId={anchorObject} className={anchorClass} />
+          <PositionObjectVisual objectId={anchorObject} className={anchorClass} nameTag />
         </span>
       </div>
       {placements.map((placement) => {
@@ -316,7 +328,7 @@ function PositionScene({
           <>
             <span className="absolute left-1/2 top-[84%] h-3 w-[70%] -translate-x-1/2 rounded-[50%] bg-black/30 blur-sm" aria-hidden="true" />
             <span className="relative block">
-              <PositionObjectVisual objectId={placement.object} className={objectClass} />
+              <PositionObjectVisual objectId={placement.object} className={objectClass} nameTag />
             </span>
           </>
         );
@@ -469,7 +481,7 @@ function PositionDropScene({ anchorObject, moverObject, spots, placed, locked, m
         <div className="pointer-events-none absolute" style={{ left: "50%", top: "50%", transform: "translate(-50%,-50%)", zIndex: 20 }}>
           <span className="absolute left-1/2 top-[84%] h-4 w-[76%] -translate-x-1/2 rounded-[50%] bg-black/35 blur-sm" aria-hidden="true" />
           <span className="relative block">
-            <PositionObjectVisual objectId={anchorObject} className="h-24 w-24 sm:h-28 sm:w-28" />
+            <PositionObjectVisual objectId={anchorObject} className="h-24 w-24 sm:h-28 sm:w-28" nameTag />
           </span>
         </div>
         {spots.map((spot) => {
@@ -495,7 +507,7 @@ function PositionDropScene({ anchorObject, moverObject, spots, placed, locked, m
               ].join(" ")}
               style={{ left: `calc(50% + ${at.dx}px)`, top: `calc(50% + ${at.dy}px)`, transform: "translate(-50%,-50%)", zIndex: spot.relation === "behind" ? 5 : 25 }}
             >
-              {filled ? <span className="block" style={{ transform: `scale(${at.scale})` }}><PositionObjectVisual objectId={moverObject} className="h-14 w-14 sm:h-16 sm:w-16" /></span> : null}
+              {filled ? <span className="block" style={{ transform: `scale(${at.scale})` }}><PositionObjectVisual nameTag objectId={moverObject} className="h-14 w-14 sm:h-16 sm:w-16" /></span> : null}
             </button>
           );
         })}
@@ -509,7 +521,7 @@ function PositionDropScene({ anchorObject, moverObject, spots, placed, locked, m
             onPlace={(target) => { if (target) onDrop(target.slice("pos-".length) as PositionRelation); }}
             className={`rounded-2xl border-2 border-violet-300 bg-white p-2 shadow-lg ${placed ? "opacity-50" : ""}`}
           >
-            <PositionObjectVisual objectId={moverObject} className="h-16 w-16" />
+            <PositionObjectVisual objectId={moverObject} className="h-16 w-16" nameTag />
           </DragPiece>
           <p className="mt-2 text-center text-sm font-semibold text-slate-600">Drag {theObject(moverObject)} into place, or tap the spot.</p>
         </div>
