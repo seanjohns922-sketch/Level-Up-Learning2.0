@@ -6,8 +6,20 @@ let stripe: Stripe | null = null;
 
 /** Live keys are refused unless live billing has been switched on deliberately. */
 export function stripeKeyAllowed(key: string, liveModeEnabled: boolean) {
-  const live = /^(sk|rk)_live_/.test(key);
-  return key.length > 0 && (!live || liveModeEnabled);
+  return liveModeEnabled ? /^(sk|rk)_live_.+/.test(key) : /^(sk|rk)_test_.+/.test(key);
+}
+
+export function liveBilling() {
+  return process.env.BILLING_LIVE_MODE === "true";
+}
+
+export function billingEnvironmentAllowed(projectRef: string) {
+  const live = liveBilling();
+  if (!stripeKeyAllowed(process.env.STRIPE_SECRET_KEY?.trim() ?? "", live)) return false;
+  if (!live) return process.env.VERCEL_ENV !== "production" && projectRef === "xlysruwxbpabaqozcgiu";
+  return process.env.VERCEL_ENV === "production" && process.env.NEXT_PUBLIC_APP_ENV === "production" &&
+    projectRef === "dqncplrxjxvjqbmwcyia" && process.env.NEXT_PUBLIC_APP_URL === "https://app.reliq.au" &&
+    Boolean(process.env.RESEND_API_KEY?.trim() && process.env.EMAIL_FROM?.trim());
 }
 
 export function isStripeConfigured() {

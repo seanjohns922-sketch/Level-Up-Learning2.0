@@ -1,3 +1,4 @@
+import { liveBilling } from "@/lib/billing/stripe-client";
 import { isHomeBillingEnabled } from "@/lib/billing/route-support";
 import { trialOrigin } from "@/lib/billing/trial-email";
 import { verificationEmail } from "@/lib/billing/trial-template";
@@ -6,7 +7,7 @@ export const dynamic = "force-dynamic";
 
 // Render the actual mail template with fixed sample data only. No auth or send.
 export function GET() {
-  if (!isHomeBillingEnabled()) return new Response(null, { status: 404 });
+  if (liveBilling() || !isHomeBillingEnabled()) return new Response(null, { status: 404 });
   const origin = trialOrigin();
   const sample = verificationEmail(origin, "cs_test_sample", "123456");
   const delivery = process.env.RESEND_API_KEY?.trim() && process.env.EMAIL_FROM?.trim()

@@ -1,3 +1,4 @@
+import { liveBilling } from "@/lib/billing/stripe-client";
 import type Stripe from "stripe";
 import { BillingError } from "@/lib/billing/billing-error";
 import { HOME_TRIAL_DAYS, isBillingInterval, isHomePlan, planPriceLabel, validQuantity } from "@/lib/billing/plans";
@@ -36,12 +37,12 @@ export async function beginTrial(stripe: Stripe, origin: string, body: Record<st
 
 export async function readSetup(stripe: Stripe, id: unknown) {
   const invalid = new BillingError(400, "This setup is incomplete or expired. Please start again.");
-  if (typeof id !== "string" || !/^cs_test_[A-Za-z0-9_]{10,180}$/.test(id)) throw invalid;
+  if (typeof id !== "string" || !id.startsWith(liveBilling() ? "cs_live_" : "cs_test_") || !/^cs_(test|live)_[A-Za-z0-9_]{10,180}$/.test(id)) throw invalid;
   const session = await stripe.checkout.sessions.retrieve(id, { expand: ["setup_intent"] });
   const intent = session.setup_intent;
   const meta = session.metadata;
   const email = session.customer_details?.email?.trim().toLowerCase();
-  if (session.livemode || session.mode !== "setup" || session.status !== "complete" ||
+  if (session.livemode !== liveBilling() || session.mode !== "setup" || session.status !== "complete" ||
       meta?.flow !== TRIAL_FLOW || !email || !intent || typeof intent === "string" ||
       intent.status !== "succeeded" || typeof intent.payment_method !== "string" ||
       Date.now() >= (session.created + 86400) * 1000) throw invalid;
@@ -73,6 +74,7 @@ export async function activateTrial(context: PlanActionContext, setup: Awaited<R
   await stripe.paymentMethods.attach(setup.method, { customer: customerId }, { idempotencyKey: "setup-" + setup.id });
   const subscription = await stripe.subscriptions.create({
     customer: customerId, default_payment_method: setup.method,
+    payment_settings: { save_default_payment_method: "on_subscription" },
     items: [{ price: price.id, quantity: setup.quantity }],
     trial_period_days: HOME_TRIAL_DAYS,
     trial_settings: { end_behavior: { missing_payment_method: "cancel" } },

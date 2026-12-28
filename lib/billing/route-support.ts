@@ -4,13 +4,16 @@ import { NextResponse } from "next/server";
 import { billingErrorResponseBody, BillingError } from "@/lib/billing/billing-error";
 import type { PlanActionContext } from "@/lib/billing/home-plan-actions";
 import { requireParent } from "@/lib/billing/parent-session";
-import { getStripe, isStripeConfigured } from "@/lib/billing/stripe-client";
+import { getStripe, billingEnvironmentAllowed, liveBilling } from "@/lib/billing/stripe-client";
 import { isBillingStoreConfigured, supabaseBillingStore } from "@/lib/billing/store-supabase";
 
+export function isBillingReceiverEnabled() {
+  return billingEnvironmentAllowed(SUPABASE_PROJECT_REF) && isBillingStoreConfigured() &&
+    Boolean(process.env.STRIPE_WEBHOOK_SECRET?.trim());
+}
+
 export function isHomeBillingEnabled() {
-  return isStripeConfigured() && isBillingStoreConfigured() && Boolean(process.env.STRIPE_WEBHOOK_SECRET?.trim()) &&
-    process.env.VERCEL_ENV !== "production" && SUPABASE_PROJECT_REF === "xlysruwxbpabaqozcgiu" &&
-    /^(sk|rk)_test_/.test(process.env.STRIPE_SECRET_KEY?.trim() ?? "");
+  return isBillingReceiverEnabled() && (!liveBilling() || process.env.RELIQ_HOME_LAUNCH === "true");
 }
 
 function appOrigin(request: Request) {

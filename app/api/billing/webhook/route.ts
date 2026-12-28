@@ -4,13 +4,13 @@ import { getStripe, getWebhookSecret } from "@/lib/billing/stripe-client";
 import { stripeGateway } from "@/lib/billing/stripe-gateway";
 import { processStripeWebhook } from "@/lib/billing/stripe-webhook";
 import { supabaseBillingStore } from "@/lib/billing/store-supabase";
-import { isHomeBillingEnabled } from "@/lib/billing/route-support";
+import { isBillingReceiverEnabled } from "@/lib/billing/route-support";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export async function POST(request: Request) {
-  if (!isHomeBillingEnabled() || !process.env.STRIPE_WEBHOOK_SECRET?.trim()) {
+  if (!isBillingReceiverEnabled() || !process.env.STRIPE_WEBHOOK_SECRET?.trim()) {
     console.warn("Stripe webhook unavailable: billing configuration");
     return NextResponse.json({ received: false, error: "Billing isn't switched on" }, { status: 503 });
   }

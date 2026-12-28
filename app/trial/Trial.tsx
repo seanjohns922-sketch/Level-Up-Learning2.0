@@ -18,7 +18,7 @@ async function request(action: string, fields: Record<string, unknown>, token?: 
   return data;
 }
 
-export default function Trial({ id }: { id: string }) {
+export default function Trial({ id, sandbox }: { id: string; sandbox: boolean }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [method, setMethod] = useState("");
@@ -106,7 +106,7 @@ export default function Trial({ id }: { id: string }) {
           style={{ backgroundImage: "linear-gradient(180deg,rgba(9,23,34,.65),rgba(13,29,19,.06) 42%,rgba(7,19,15,.93)),url('/images/central-valley-stylised/section-1.webp')" }}>
           <div className="flex items-center justify-between">
             <ReliqAdultLogo className="w-32 lg:w-40" />
-            <span className="rounded-full bg-black/60 px-3 py-1 text-xs font-bold">Sandbox</span>
+            {sandbox && <span className="rounded-full bg-black/60 px-3 py-1 text-xs font-bold">Sandbox</span>}
           </div>
           <div>
             <p className="hidden text-xs font-black uppercase tracking-[.22em] text-[#acff33] lg:block">RELIQ Home</p>

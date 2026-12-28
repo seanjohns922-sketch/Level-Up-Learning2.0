@@ -1,8 +1,9 @@
-// Only interpolate a server-owned origin, Stripe test session ID and numeric OTP.
+// Only interpolate a server-owned origin, Stripe session ID and numeric OTP.
 // No user-entered names, addresses or other markup belong in the HTML.
 export function verificationEmail(origin: string, id: string, code: string) {
-  if (!/^https:\/\/[a-z0-9-]+\.vercel\.app$/.test(origin) || !/^cs_test_[a-zA-Z0-9_]+$/.test(id) ||
-      !/^\d{6,10}$/.test(code)) throw new Error("Invalid verification email parameters");
+  const trusted = origin === "https://app.reliq.au" ? /^cs_live_[a-zA-Z0-9_]+$/.test(id) :
+    /^https:\/\/[a-z0-9-]+\.vercel\.app$/.test(origin) && /^cs_test_[a-zA-Z0-9_]+$/.test(id);
+  if (!trusted || !/^\d{6,10}$/.test(code)) throw new Error("Invalid verification email parameters");
   const url = origin + "/trial?session_id=" + id;
   const assets = origin + "/brand/mail";
   const font = "Barlow,'Segoe UI','Helvetica Neue',Arial,sans-serif";

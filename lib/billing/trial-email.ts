@@ -4,11 +4,12 @@ import { serviceClient } from "@/lib/billing/store-supabase";
 import { createClient } from "@supabase/supabase-js";
 import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from "@/lib/supabase-config";
 import { BillingError } from "@/lib/billing/billing-error";
-import { getStripe } from "@/lib/billing/stripe-client";
+import { getStripe, liveBilling } from "@/lib/billing/stripe-client";
 import { readSetup } from "@/lib/billing/trial";
 
 // Use the stable branch alias, never a user-supplied Host or redirect URL.
 export function trialOrigin() {
+  if (liveBilling()) return "https://app.reliq.au";
   return process.env.VERCEL_BRANCH_URL ? "https://" + process.env.VERCEL_BRANCH_URL :
     "https://level-up-learning-app-git-home-stripe-6a609a-level-up-learning.vercel.app";
 }

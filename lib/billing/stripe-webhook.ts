@@ -1,3 +1,4 @@
+import { liveBilling } from "@/lib/billing/stripe-client";
 // Stripe webhook handling. Every event is signature-checked, recorded once by id,
 // and acted on by re-reading the subscription from Stripe, so nothing in the event
 // body or the browser is trusted and the order events arrive in doesn't matter.
@@ -89,7 +90,14 @@ export async function handleStripeEvent(event: Stripe.Event, deps: WebhookDeps):
       }
       const subscriptionId = idOf(session.subscription);
       if (session.mode !== "subscription" || !subscriptionId) return "ignored_not_subscription";
-      return syncStripeSubscription(subscriptionId, deps, session.client_reference_id);
+      const sub = await deps.stripe.retrieveSubscription(subscriptionId);
+      const outcome = await applyStripeSubscription(sub, deps, session.client_reference_id);
+      // Checkout-created subscriptions need the same recovery behaviour as direct trials.
+      if (session.metadata?.selection && (outcome === "applied_active" || outcome === "applied_trialing") &&
+          sub.payment_settings?.save_default_payment_method !== "on_subscription") {
+        await deps.stripe.savePaidCard?.(subscriptionId);
+      }
+      return outcome;
     }
     case "customer.subscription.created":
     case "customer.subscription.updated":
@@ -132,6 +140,7 @@ export async function processStripeWebhook(
     return { status: 400, body: { received: false, error: "Invalid signature" } };
   }
 
+  if (event.livemode !== liveBilling()) return { status: 400, body: { received: false, error: "Wrong Stripe mode" } };
   if (!isHandled(event.type)) return { status: 200, body: { received: true, outcome: "ignored_event_type" } };
 
   let claim;

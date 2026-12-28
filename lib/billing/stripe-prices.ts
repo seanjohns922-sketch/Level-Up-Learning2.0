@@ -1,5 +1,6 @@
+import { liveBilling } from "@/lib/billing/stripe-client";
 import type Stripe from "stripe";
-import { EXTRA_CENTS, HOME_PLAN_PRICES, planForLookupKey, type BillingInterval, type HomePlan } from "@/lib/billing/plans";
+import { EXTRA_CENTS, HOME_PLAN_PRICES, lookupKeyFor, type BillingInterval, type HomePlan } from "@/lib/billing/plans";
 
 // These public identifiers belong to the RELIQ sandbox. Never use them with a live key.
 export const SANDBOX_PRICES = {
@@ -7,11 +8,17 @@ export const SANDBOX_PRICES = {
   family: { month: "price_1UozYAJi182CyWSWeNVOvKup", year: "price_1UozbuJi182CyWSWYuenJTLp" },
 } as const;
 
+export const LIVE_PRICES = {
+  child: { month: "price_1UrUbYJPTk4Ugh6YsOrX1bcu", year: "price_1UrUbXJPTk4Ugh6Y6OCYT57X" },
+  family: { month: "price_1UrUbUJPTk4Ugh6YnhysHeT3", year: "price_1UrUbTJPTk4Ugh6Ydz8POawX" },
+} as const;
+
 export function identifyPrice(price: Stripe.Price) {
-  if (price.livemode) return planForLookupKey(price.lookup_key);
+  const catalogue = price.livemode ? LIVE_PRICES : SANDBOX_PRICES;
   for (const plan of ["child", "family"] as const) {
     for (const interval of ["month", "year"] as const) {
-      if (price.id === SANDBOX_PRICES[plan][interval]) return { plan, interval };
+      if (price.id === catalogue[plan][interval] &&
+          (!price.livemode || price.lookup_key === lookupKeyFor(plan, interval))) return { plan, interval };
     }
   }
   return null;
@@ -35,8 +42,10 @@ export function validatePrice(price: Stripe.Price, plan: HomePlan, interval: Bil
 }
 
 export async function priceFor(stripe: Stripe, plan: HomePlan, interval: BillingInterval) {
-  const price = await stripe.prices.retrieve(SANDBOX_PRICES[plan][interval], { expand: ["tiers"] });
-  if (price.livemode || price.id !== SANDBOX_PRICES[plan][interval]) throw new Error("Expected sandbox price");
+  const live = liveBilling();
+  const id = (live ? LIVE_PRICES : SANDBOX_PRICES)[plan][interval];
+  const price = await stripe.prices.retrieve(id, { expand: ["tiers"] });
+  if (price.livemode !== live || price.id !== id || !identifyPrice(price)) throw new Error("Unexpected Stripe price");
   validatePrice(price, plan, interval);
   return price;
 }

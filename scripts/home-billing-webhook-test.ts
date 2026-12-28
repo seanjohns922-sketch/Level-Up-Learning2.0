@@ -5,11 +5,11 @@ import { beginTrial, readSetup, activateTrial, TRIAL_FLOW } from "@/lib/billing/
 import assert from "node:assert/strict";
 import Stripe from "stripe";
 import { createBillingPortal, createHomeCheckout, previewFamilyUpgrade, upgradeToFamily, scheduleChildDowngrade, type PlanActionContext } from "@/lib/billing/home-plan-actions";
-import { SANDBOX_PRICES, validatePrice } from "@/lib/billing/stripe-prices";
+import { LIVE_PRICES, priceFor, SANDBOX_PRICES, validatePrice } from "@/lib/billing/stripe-prices";
 import { totalCents } from "@/lib/billing/plans";
 import { HOME_PLAN_PRICES, formatAud, lookupKeyFor, planForLookupKey, planPriceLabel } from "@/lib/billing/plans";
 import { billingStatusLine, childAccessLabel, licenceUsage, parseParentHomeBilling } from "@/lib/billing/parent-billing";
-import { stripeKeyAllowed } from "@/lib/billing/stripe-client";
+import { billingEnvironmentAllowed, stripeKeyAllowed } from "@/lib/billing/stripe-client";
 import { endHomeBillingForDeletion } from "@/lib/billing/account-deletion";
 import type { BillingStore, EventClaim, AppliedSubscription, HomeBillingAccount } from "@/lib/billing/store";
 import type { StripeGateway } from "@/lib/billing/stripe-gateway";
@@ -91,6 +91,8 @@ class MemoryStore implements BillingStore {
 }
 
 class FakeStripe implements StripeGateway {
+  saved: string[] = [];
+  async savePaidCard(id: string) { this.saved.push(id); }
   subscriptions = new Map<string, Stripe.Subscription>();
   charges = new Map<string, Stripe.Charge>();
   cancelled: string[] = [];
@@ -127,7 +129,7 @@ function setup() {
 
 let eventCounter = 0;
 function signedEvent(type: string, object: Record<string, unknown>, id = `evt_${(eventCounter += 1)}`) {
-  const rawBody = JSON.stringify({ id, object: "event", type, api_version: "2026-11-18.endive", created: NOW, data: { object } });
+  const rawBody = JSON.stringify({ id, object: "event", livemode: false, type, api_version: "2026-11-18.endive", created: NOW, data: { object } });
   const signature = Stripe.webhooks.generateTestHeaderString({ payload: rawBody, secret: SECRET });
   return { rawBody, signature, secret: SECRET };
 }
@@ -235,11 +237,12 @@ await check("checkout completed: the new subscription is applied for the right p
   const { store, stripe, deps } = setup();
   stripe.subscriptions.set("sub_1", subscription({ status: "trialing", trial_start: NOW, trial_end: NOW + 604_800 }));
   const result = await processStripeWebhook(signedEvent("checkout.session.completed", {
-    id: "cs_1", mode: "subscription", subscription: "sub_1", client_reference_id: PARENT,
+    id: "cs_1", metadata: { selection: "price:1" }, mode: "subscription", subscription: "sub_1", client_reference_id: PARENT,
   }), deps);
   assert.equal(result.body.outcome, "applied_trialing");
   assert.equal(store.applied[0].parentUserId, PARENT);
   assert.equal(store.applied[0].trialStarted, true);
+  assert.deepEqual(stripe.saved, ["sub_1"]);
   const payment = await processStripeWebhook(signedEvent("checkout.session.completed", { id: "cs_2", mode: "payment" }), deps);
   assert.equal(payment.body.outcome, "ignored_not_subscription");
 });
@@ -367,6 +370,40 @@ function testPrice(id: string) {
     tiers: family ? [{ up_to: 1, unit_amount: base }, { up_to: null, unit_amount: annual ? 2500 : 250 }] : undefined,
   } as unknown as Stripe.Price;
 }
+
+await check("live mode requires production, matching project, keys and URL and refuses sandbox events", async () => {
+  const prior = process.env;
+  try {
+    process.env = { ...prior, BILLING_LIVE_MODE: "true", VERCEL_ENV: "production", NEXT_PUBLIC_APP_ENV: "production",
+      NEXT_PUBLIC_APP_URL: "https://app.reliq.au", STRIPE_SECRET_KEY: "sk_live_fake", RESEND_API_KEY: "fake", EMAIL_FROM: "qa@example.test" };
+    const project = "dqncplrxjxvjqbmwcyia";
+    assert.equal(billingEnvironmentAllowed(project), true);
+    assert.equal(billingEnvironmentAllowed("xlysruwxbpabaqozcgiu"), false);
+    for (const [key, wrong] of Object.entries({ STRIPE_SECRET_KEY: "sk_test_fake", VERCEL_ENV: "preview",
+      NEXT_PUBLIC_APP_URL: "https://preview.vercel.app", BILLING_LIVE_MODE: "false", EMAIL_FROM: "" })) {
+      const original = process.env[key];
+      process.env[key] = wrong;
+      assert.equal(billingEnvironmentAllowed(project), false);
+      process.env[key] = original;
+    }
+    const { deps } = setup();
+    assert.equal((await processStripeWebhook(signedEvent("invoice.paid", {}), deps)).status, 400);
+    for (const plan of ["family", "child"] as const) for (const interval of ["year", "month"] as const) {
+      const price = { ...testPrice(SANDBOX_PRICES[plan][interval]), id: LIVE_PRICES[plan][interval],
+        livemode: true, lookup_key: lookupKeyFor(plan, interval) };
+      const stripe = { prices: { retrieve: (id: string) => { assert.equal(id, price.id); return price; } } } as unknown as Stripe;
+      await priceFor(stripe, plan, interval);
+      price.lookup_key = "wrong";
+      await assert.rejects(priceFor(stripe, plan, interval));
+    }
+  } finally { process.env = prior; }
+});
+
+await check("verified email links never cross environments", () => {
+  verificationEmail("https://app.reliq.au", "cs_live_sample", "123456");
+  assert.throws(() => verificationEmail("https://app.reliq.au", "cs_test_sample", "123456"));
+  assert.throws(() => verificationEmail("https://example.vercel.app", "cs_live_sample", "123456"));
+});
 
 await check("exact licence totals and seven-day grace are independent of retry delivery", () => {
   assert.deepEqual([1,2,3,4,5].map(n => totalCents("month", n)), [1250,1500,1750,2000,2250]);
@@ -521,7 +558,7 @@ await check("checkout precedes identity, only a matching verified parent starts 
     prices: { retrieve: testPrice },
     checkout: { sessions: {
       create: async (params: Stripe.Checkout.SessionCreateParams) => { sessions.push(params); return { url: "https://checkout.stripe.com/test" }; },
-      retrieve: async () => ({ mode: "setup", created: Date.now()/1000, status: "complete",
+      retrieve: async () => ({ livemode: false, mode: "setup", created: Date.now()/1000, status: "complete",
         customer_details: { email: "parent@example.test" }, metadata: sessions[0].metadata,
         setup_intent: { status: "succeeded", payment_method: "pm_test" } }),
       list: async () => ({ data: [] }),
@@ -552,6 +589,7 @@ await check("checkout precedes identity, only a matching verified parent starts 
   await activateTrial(context, details);
   await assert.rejects(activateTrial(context, details));
   assert.equal(created.length, 1);
+  assert.equal(created[0].payment_settings?.save_default_payment_method, "on_subscription");
   assert.equal(created[0].trial_period_days, 7);
   assert.deepEqual(created[0].items, [{ price: SANDBOX_PRICES.family.month, quantity: 2 }]);
   assert.equal(store.applied[0].quantity, 2);

@@ -3,6 +3,7 @@
 import type Stripe from "stripe";
 
 export interface StripeGateway {
+  savePaidCard?(id: string): Promise<void>;
   retrieveSubscription(id: string): Promise<Stripe.Subscription>;
   /** Ends the subscription now, with no further charges. Safe to repeat. */
   cancelSubscriptionNow(id: string): Promise<void>;
@@ -14,6 +15,9 @@ export interface StripeGateway {
 
 export function stripeGateway(stripe: Stripe): StripeGateway {
   return {
+    savePaidCard: async (id) => {
+      await stripe.subscriptions.update(id, { payment_settings: { save_default_payment_method: "on_subscription" } });
+    },
     retrieveSubscription: (id) => stripe.subscriptions.retrieve(id),
     cancelSubscriptionNow: async (id) => {
       const subscription = await stripe.subscriptions.retrieve(id);
