@@ -6,7 +6,8 @@ import OptionReadAloudButton from "@/components/OptionReadAloudButton";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
 import DragPiece from "@/components/drag/DragPiece";
 import { useLessonLevel } from "@/lib/level1-look";
-import { MEASURELANDS_HANDS_ON_LEVEL, rightAngleSide } from "@/lib/measurelands-level3-hands-on";
+import { rightAngleSide } from "@/lib/measurelands-level3-hands-on";
+import { RIGHT_ANGLE_TESTER_LEVELS } from "@/lib/measurelands-level4-6-hands-on";
 import { MeasurelandsAngle } from "@/components/measurelands/MeasurelandsAngle";
 
 type AngleTask = Extract<PracticeTask, { kind: "angleQuest" }>;
@@ -139,7 +140,8 @@ function PickAngleScene({ task, onCorrect, onWrong }: { task: AngleTask; onCorre
 function CompareRightScene({ task, onCorrect, onWrong }: { task: AngleTask; onCorrect: () => void; onWrong: () => void }) {
   const [bench, setBench] = useState(false);
   const [wrong, setWrong] = useState<string | null>(null);
-  const tester = useLessonLevel() === MEASURELANDS_HANDS_ON_LEVEL;
+  const level = useLessonLevel();
+  const tester = level !== null && RIGHT_ANGLE_TESTER_LEVELS.includes(level);
   const [cornerOn, setCornerOn] = useState(false);
   const a = task.angle ?? { turn: 45 };
   const asleep = tester && !cornerOn;
@@ -183,7 +185,7 @@ function PaperCorner() {
 }
 
 /**
- * Level 3 right-angle tester: drag the paper corner onto the angle's point (or tap it to put it there).
+ * Level 3 and 4 right-angle tester: drag the paper corner onto the angle's point (or tap it to put it there).
  * It lies along the first arm; the other arm then sits inside the corner (smaller), on its edge (a right
  * angle) or outside it (larger), and the answers wake.
  */
