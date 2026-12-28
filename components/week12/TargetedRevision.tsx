@@ -18,31 +18,44 @@ import TapGroupsSkipCount from "@/components/week10/TapGroupsSkipCount";
 import BuildGroupsSkipCount from "@/components/week10/BuildGroupsSkipCount";
 import ChooseSkipCount from "@/components/week10/ChooseSkipCount";
 import { speak } from "@/lib/speak";
+import { choiceSlot } from "@/lib/choice-order";
+import { makeShareFairSplit } from "@/data/activities/year1/week9";
 
-function randInt(min: number, max: number) {
-  return Math.floor(Math.random() * (max - min + 1)) + min;
+/** A whole number from 0 to count - 1. */
+type Draw = (count: number) => number;
+
+const randomDraw: Draw = (count) => Math.floor(Math.random() * count);
+
+/** Draws fixed by `seed`, so a re-render (the Read button, a wrong answer) keeps the same question. */
+function seededDraws(seed: string): Draw {
+  let next = 0;
+  return (count) => choiceSlot(`${seed}:${next++}`, count);
+}
+
+function randInt(draw: Draw, min: number, max: number) {
+  return min + draw(max - min + 1);
 }
 
 type Area = "Addition" | "Subtraction" | "Doubles" | "Sharing" | "Grouping";
 
-function buildOptions(answer: number, max = 20) {
+function buildOptions(answer: number, draw: Draw = randomDraw, max = 20) {
   const set = new Set<number>([answer]);
   while (set.size < 4) {
-    const n = Math.max(0, Math.min(max, answer + (Math.floor(Math.random() * 7) - 3)));
+    const n = Math.max(0, Math.min(max, answer + randInt(draw, -3, 3)));
     set.add(n);
   }
-  return Array.from(set).sort(() => Math.random() - 0.5);
+  const options = Array.from(set);
+  for (let index = options.length - 1; index > 0; index -= 1) {
+    const swap = draw(index + 1);
+    [options[index], options[swap]] = [options[swap]!, options[index]!];
+  }
+  return options;
 }
 
-function randEvenShare(totalMin: number, totalMax: number, groupsMin: number, groupsMax: number) {
-  const total = randInt(totalMin, totalMax);
-  const groups = randInt(groupsMin, groupsMax);
-  if (total % groups !== 0) return randEvenShare(totalMin, totalMax, groupsMin, groupsMax);
-  return { total, groups };
-}
-
-function optionsForAnswer(answer: number) {
-  return buildOptions(answer).map(String);
+function randEvenShare(draw: Draw, totalMin: number, totalMax: number, groupsMin: number, groupsMax: number) {
+  const groups = randInt(draw, groupsMin, groupsMax);
+  const each = randInt(draw, Math.ceil(totalMin / groups), Math.floor(totalMax / groups));
+  return { total: groups * each, groups };
 }
 
 export default function TargetedRevision({
@@ -57,6 +70,7 @@ export default function TargetedRevision({
   const [step, setStep] = useState<"select" | "booster" | "fix" | "missing">("select");
   const [boosterIdx, setBoosterIdx] = useState(0);
   const [boosterSeed, setBoosterSeed] = useState(0);
+  const [sessionSeed] = useState(() => String(Math.random()));
   const boosterCount = 6;
 
   const fixPrompt = "12 − 8 = 6";
@@ -98,12 +112,13 @@ export default function TargetedRevision({
 
   function renderBooster() {
     if (!area) return null;
+    const draw = seededDraws(`${sessionSeed}:${area}:${boosterSeed}`);
 
     if (area === "Addition") {
       const mode = boosterSeed % 3;
       if (mode === 0) {
-        const a = randInt(3, 10);
-        const b = randInt(2, 9);
+        const a = randInt(draw, 3, 10);
+        const b = randInt(draw, 2, 9);
         return (
           <AddDotsMatch
             key={`booster-add-${boosterSeed}`}
@@ -116,8 +131,8 @@ export default function TargetedRevision({
         );
       }
       if (mode === 1) {
-        const a = randInt(3, 9);
-        const b = randInt(3, 9);
+        const a = randInt(draw, 3, 9);
+        const b = randInt(draw, 3, 9);
         const whole = a + b;
         return (
           <PartPartWhole
@@ -131,8 +146,8 @@ export default function TargetedRevision({
           />
         );
       }
-      const a = randInt(6, 10);
-      const b = randInt(3, 9);
+      const a = randInt(draw, 6, 10);
+      const b = randInt(draw, 3, 9);
       const answer = a + b;
       return (
         <MentalAdd
@@ -142,7 +157,7 @@ export default function TargetedRevision({
           strategy="make10"
           a={a}
           b={b}
-          options={buildOptions(answer)}
+          options={buildOptions(answer, draw)}
           answer={answer}
           onCorrect={advanceBooster}
           onWrong={() => onWrong?.(null, String(answer))}
@@ -153,8 +168,8 @@ export default function TargetedRevision({
     if (area === "Subtraction") {
       const mode = boosterSeed % 3;
       if (mode === 0) {
-        const total = randInt(8, 20);
-        const remove = randInt(2, 9);
+        const total = randInt(draw, 8, 20);
+        const remove = randInt(draw, 2, 9);
         return (
           <SubtractTakeAway
             key={`booster-sub-take-${boosterSeed}`}
@@ -167,8 +182,8 @@ export default function TargetedRevision({
         );
       }
       if (mode === 1) {
-        const total = randInt(8, 20);
-        const remove = randInt(2, 9);
+        const total = randInt(draw, 8, 20);
+        const remove = randInt(draw, 2, 9);
         return (
           <SubtractMoveToTaken
             key={`booster-sub-move-${boosterSeed}`}
@@ -179,9 +194,9 @@ export default function TargetedRevision({
           />
         );
       }
-      const total = randInt(8, 20);
-      const part = randInt(2, 9);
-      const options = buildOptions(total - part).map(String);
+      const total = randInt(draw, 8, 20);
+      const part = randInt(draw, 2, 9);
+      const options = buildOptions(total - part, draw).map(String);
       return (
         <SubtractMissingPart
           key={`booster-sub-miss-${boosterSeed}`}
@@ -208,7 +223,7 @@ export default function TargetedRevision({
     if (area === "Sharing") {
       const mode = boosterSeed % 3;
       if (mode === 0) {
-        const { total, groups } = randEvenShare(6, 20, 2, 5);
+        const { total, groups } = randEvenShare(draw, 6, 20, 2, 5);
         return (
           <ShareDrag
             key={`booster-share-drag-${boosterSeed}`}
@@ -220,7 +235,7 @@ export default function TargetedRevision({
         );
       }
       if (mode === 1) {
-        const { total, groups } = randEvenShare(6, 20, 2, 5);
+        const { total, groups } = randEvenShare(draw, 6, 20, 2, 5);
         return (
           <ShareDeal
             key={`booster-share-deal-${boosterSeed}`}
@@ -231,33 +246,31 @@ export default function TargetedRevision({
           />
         );
       }
-      const total = 10;
-      const groups = 3;
-      const distribution = [4, 3, 3];
+      const { total, groups, distribution, isFair } = makeShareFairSplit(randInt(draw, 2, 4), randInt(draw, 2, 4), draw(2) === 0, draw);
       return (
         <ShareFair
           key={`booster-share-fair-${boosterSeed}`}
           total={total}
           groups={groups}
           distribution={distribution}
-          isFair={false}
+          isFair={isFair}
           onCorrect={advanceBooster}
-          onWrong={() => onWrong?.(null, "No")}
+          onWrong={() => onWrong?.(null, isFair ? "Yes" : "No")}
         />
       );
     }
 
     const mode = boosterSeed % 3;
     if (mode === 0) {
-      const groups = randInt(2, 4);
-      const perGroup = randInt(2, 5);
+      const groups = randInt(draw, 2, 4);
+      const perGroup = randInt(draw, 2, 5);
       const answer = groups * perGroup;
       return (
         <TapGroupsSkipCount
           key={`booster-group-tap-${boosterSeed}`}
           groups={groups}
           perGroup={perGroup}
-          options={optionsForAnswer(answer)}
+          options={buildOptions(answer, draw).map(String)}
           answer={String(answer)}
           onCorrect={advanceBooster}
           onWrong={() => onWrong?.(null, String(answer))}
@@ -265,23 +278,23 @@ export default function TargetedRevision({
       );
     }
     if (mode === 1) {
-      const groups = randInt(2, 4);
-      const perGroup = randInt(2, 5);
+      const groups = randInt(draw, 2, 4);
+      const perGroup = randInt(draw, 2, 5);
       const total = groups * perGroup;
       return (
         <BuildGroupsSkipCount
           key={`booster-group-build-${boosterSeed}`}
           total={total}
           perGroup={perGroup}
-          options={optionsForAnswer(total)}
+          options={buildOptions(total, draw).map(String)}
           answer={String(total)}
           onCorrect={advanceBooster}
           onWrong={() => onWrong?.(null, String(total))}
         />
       );
     }
-    const perGroup = [2, 5, 10][randInt(0, 2)];
-    const groups = perGroup === 10 ? 2 : randInt(2, 4);
+    const perGroup = [2, 5, 10][draw(3)];
+    const groups = perGroup === 10 ? 2 : randInt(draw, 2, 4);
     const options = ["Count by 2s", "Count by 5s", "Count by 10s"];
     const answer =
       perGroup === 2 ? "Count by 2s" : perGroup === 5 ? "Count by 5s" : "Count by 10s";
@@ -303,7 +316,7 @@ export default function TargetedRevision({
       {step === "select" && (
         <>
           <div className="text-lg font-extrabold text-slate-900 mb-2">
-            Choose your Practise Area
+            Choose your Practice Area
           </div>
           <div className="grid md:grid-cols-2 gap-3">
             {areas.map((a) => (
