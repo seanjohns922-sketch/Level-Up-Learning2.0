@@ -10190,7 +10190,7 @@ function generateGenericQuestion(
       {
         prompt: "Which fraction sits closest to 3/4?",
         answer: "7/10",
-        options: ["5/8", "7/10", "4/5"],
+        options: ["5/8", "7/10", "5/6"],
         helper: "Compare each fraction's distance from 3/4.",
       },
     ];
