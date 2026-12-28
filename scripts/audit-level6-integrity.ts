@@ -7,7 +7,7 @@ import { getY6MeasurelandsLessonQuizContribution, resolveY6MeasurelandsLessonTas
 import { quizTaskKey } from "@/data/activities/year6Measurelands/quizUtils";
 import { LEVEL_SIX_LESSON_CONTENT } from "@/data/activities/starpath/level6";
 import { getStarpathQuizTasks } from "@/data/activities/starpath/ground/week1Quiz";
-import { getStatisticaLevel6TaskSet, STATISTICA_LEVEL6_LESSON_IDS } from "@/data/activities/statistica/level6";
+import { getStatisticaLevel6TaskSet, mediaCalculateTask, mediaCompareTask, mediaSupportedConclusionTask, STATISTICA_LEVEL6_LESSON_IDS } from "@/data/activities/statistica/level6";
 import { getStatisticaWeeklyQuizTasks } from "@/data/activities/statistica/weeklyQuizBank";
 import { getChanceHollowWeeklyQuizTasks } from "@/data/activities/chanceHollow/weeklyQuizBank";
 import { generatePatternPeaksQuestion } from "@/data/activities/patternPeaks/generator";
@@ -173,6 +173,17 @@ assert.deepEqual(placeAnswer(["20% off", "$35 off", "They save the same"], "20% 
   }
 }
 
+// Statistica Week 4 media tasks: the claim beside the data never states the answer ("Sport was
+// chosen by 60% of students." beside "Calculate the share who chose Sport", answer 60%).
+for (let round = 0; round < 12; round += 1) {
+  for (const task of [mediaCalculateTask(round, 5), mediaCompareTask(round, 5), mediaSupportedConclusionTask(round, 5)] as Array<{ claim: string; mode: string; options: Array<{ id: string; label: string }>; correctOptionIds: string[] }>) {
+    const correct = task.options.find((option) => task.correctOptionIds.includes(option.id))!.label;
+    for (const figure of correct.match(/\d+(?:\.\d+)?%?/g) ?? []) {
+      assert(!new RegExp(`(?<![\\d.])${figure.replace(".", "\\.")}(?![\\d])`).test(task.claim), `Statistica media ${task.mode}: the claim "${task.claim}" states ${figure} from the answer "${correct}"`);
+    }
+  }
+}
+
 // ── Measurelands ─────────────────────────────────────────────────────────────
 for (let draw = 0; draw < DRAWS; draw += 1) {
   for (let week = 1; week <= 7; week += 1) for (let lesson = 1; lesson <= 3; lesson += 1) {
@@ -299,4 +310,4 @@ for (const week of PATTERN_PEAKS_LEVEL6_PROGRAM) for (const lesson of week.lesso
   }
 }
 
-console.log("PASS: Level 6 lesson and weekly-quiz integrity (Number deals, equal values and quiz facts, balanced answer positions in Number and Chance, Measurelands quiz repeats, Gauge reasons, repeated choices, unit giveaways and water a child can carry, Starpath and Statistica repeats, Chance Hollow and Pattern Peaks answers).");
+console.log("PASS: Level 6 lesson and weekly-quiz integrity (Number deals, equal values and quiz facts, balanced answer positions in Number and Chance, Measurelands quiz repeats, Gauge reasons, repeated choices, unit giveaways and water a child can carry, Starpath and Statistica repeats, media claims that state the answer, Chance Hollow and Pattern Peaks answers).");
