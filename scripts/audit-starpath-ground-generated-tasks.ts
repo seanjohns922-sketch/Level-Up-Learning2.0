@@ -75,6 +75,7 @@ function check(task: PracticeTask, label: string) {
     // Lessons and quizzes ask this as one scene the child places the object in ("put it there").
     assert(usesPutItThere(task as Extract<PracticeTask, { kind: "starpathPositionPicture" }>), `${label} cannot be shown as one place-it scene.`);
     checkDropSpots(pictures as PositionSpot[], label);
+    assert(correct.anchorObject === "cave" || pictures.every((picture) => picture.relation !== "inside"), `${label} offers a spot inside the ${correct.anchorObject}, which cannot hold anything.`);
   }
   if (t.kind === "starpathPositionPlace") checkDropSpots((t.slots as PositionSpot["relation"][]).map((relation) => ({ relation })), label);
   if (t.kind === "starpathPositionFind" || t.kind === "starpathPositionSequence") {

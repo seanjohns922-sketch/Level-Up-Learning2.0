@@ -60,3 +60,14 @@ export function theObject(object: string, { capital = false } = {}): string {
   if (object === "geospin") return positionObjectLabel(object);
   return `${capital ? "The" : "the"} ${positionObjectLabel(object)}`;
 }
+
+/**
+ * Wrong places to offer in a "Put It There" scene. Only a cave can hold something, so "inside"
+ * is never a drop spot around a star or a rocket; planar places fill in when that leaves too few.
+ */
+export function sceneDistractors(relation: PositionRelation, relations: readonly PositionRelation[], anchor: PositionObjectId): PositionRelation[] {
+  const fits = (candidate: PositionRelation) => candidate !== relation && (candidate !== "inside" || anchor === "cave");
+  const pool = relations.filter(fits);
+  for (const extra of ["above", "below", "beside"] as const) if (pool.length < 2 && fits(extra) && !pool.includes(extra)) pool.push(extra);
+  return pool;
+}

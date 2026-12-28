@@ -1,6 +1,7 @@
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
 import {
   RELATION_PHRASE,
+  sceneDistractors,
   theObject,
   type PositionObjectId,
   type PositionRelation,
@@ -197,7 +198,7 @@ export function whichPictureTask(
   const subject = subjectPool.find((candidate, index) => candidate !== anchor && index >= round % subjectPool.length)
     ?? subjectPool.find((candidate) => candidate !== anchor)
     ?? pickDistinct(round + 3, 1, [anchor])[0]!;
-  const distractRels = relations.filter((candidate) => candidate !== relation);
+  const distractRels = sceneDistractors(relation, relations, anchor);
   const wrongRels = [distractRels[round % distractRels.length]!, distractRels[(round + 1) % distractRels.length]!];
   const scenes = [
     { relation, side },

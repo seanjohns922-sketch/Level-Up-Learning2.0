@@ -12,6 +12,7 @@ import {
 } from "@/data/activities/starpath/ground/shape-objects";
 import {
   RELATION_PHRASE,
+  sceneDistractors,
   theObject,
   type PositionObjectId,
   type PositionRelation,
@@ -310,7 +311,7 @@ export function quizPositionPictureTask(round: number, target: number, relations
   const anchor: PositionObjectId = relation === "inside" ? "cave" : POSITION_OBJECTS[(round + 3 + week) % POSITION_OBJECTS.length]!;
   const subject = POSITION_OBJECTS.find((candidate, index) => candidate !== anchor && index >= (round + 6 + 3 * week) % POSITION_OBJECTS.length)
     ?? POSITION_OBJECTS.find((candidate) => candidate !== anchor)!;
-  const alternatives = relations.filter((candidate) => candidate !== relation);
+  const alternatives = sceneDistractors(relation, relations, anchor);
   const scenes = seededOrder([relation, alternatives[round % alternatives.length]!, alternatives[(round + 1) % alternatives.length]!], `quiz-picture-${round}-${target}`)
     .map((candidate, index) => ({
       id: `quiz-picture-${target}-${index}`,
