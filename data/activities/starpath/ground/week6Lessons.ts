@@ -56,4 +56,4 @@ function content(title: string, brief: string, mode: "find" | "geospin" | "treas
 export const GUIDE_THE_ROVER_CONTENT = content("Find the Explorer", "Use relative-position clues to locate the explorer and familiar objects.", "find", "Help Geospin");
 export const GUIDE_THE_ROCKET_CONTENT = GUIDE_THE_ROVER_CONTENT;
 export const HELP_GEOSPIN_CONTENT = content("Help Geospin", "Help Geospin interpret and describe where people and objects are.", "geospin", "Hidden Treasure");
-export const HIDDEN_TREASURE_CONTENT = content("Hidden Treasure", "Use several relative-position clues to locate hidden objects in a familiar space.", "treasure", "Shape and Position Worlds");
+export const HIDDEN_TREASURE_CONTENT = content("Hidden Treasure", "Use several relative-position clues to locate hidden objects in a familiar space.", "treasure", "Voyage Quiz");

@@ -130,6 +130,12 @@ function checkAnswerMix(answers: string[], label: string) {
   assert(!alternating, `${label} answers alternate (${answers.slice(0, 6).join(", ")}).`);
 }
 
+// The last lesson of a week points to what really comes next: the Voyage Quiz, or the post-test after Week 8.
+for (const [lessonId, content] of Object.entries(GROUND_LESSON_CONTENT)) {
+  const [, week, lesson] = /w(\d+)-l(\d+)/.exec(lessonId)!.map(Number);
+  if (lesson === 3) assert.equal(content.nextUpLabel, week === 8 ? "Post-Test" : "Voyage Quiz", `${lessonId} says "${content.nextUpLabel}" comes next.`);
+}
+
 for (const [lessonId, content] of Object.entries(GROUND_LESSON_CONTENT)) {
   for (let run = 0; run < 8; run += 1) {
     const taskSet = content.createTaskSet!();

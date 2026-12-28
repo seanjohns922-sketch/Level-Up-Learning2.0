@@ -76,7 +76,7 @@ export const POSITION_MISSION_CONTENT = {
   ],
   reflection: { prompt: "What made each clue clear?", options: ["A position word", "A reference", "Both"] },
   practisedSkills: ["Describe people and objects in familiar space", "Use references consistently", "Create a stated relative position"],
-  nextUpLabel: "Location Clues",
+  nextUpLabel: "Voyage Quiz",
   createTaskSet: () => peopleTaskSet("mission"),
 } satisfies StarpathLessonContent;
 

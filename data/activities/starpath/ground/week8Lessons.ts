@@ -128,6 +128,6 @@ export const FINAL_MISSION_CONTENT = {
   ],
   reflection: { prompt: "You did it! What are you proudest of?", options: ["My shape skills", "My position skills", "My clue skills"] },
   practisedSkills: ["Sort shapes into families", "Apply position and comparison", "Interpret several relative-position clues"],
-  nextUpLabel: "Ground Graduate",
+  nextUpLabel: "Post-Test",
   createTaskSet: createFinalMissionTaskSet,
 } satisfies StarpathLessonContent;
