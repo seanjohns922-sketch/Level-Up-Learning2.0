@@ -5,7 +5,9 @@ import {
   WEEK2_SORT_HEAVY_OBJECTS,
   WEEK2_SORT_LIGHT_OBJECTS,
   WEEK2_MASS_OBJECTS,
+  toWeek2BalanceItem,
   toWeek2MassCompareObject,
+  type Week2MassThing,
 } from "./week2MassObjects";
 
 // ── Measurelands · Ground · Week 2 · Lesson 1 — "Heavy or Light?" ──
@@ -13,6 +15,7 @@ import {
 //   A — Which Is Heavier?   (scene "pair", tap the heavier)
 //   B — Which Is Lighter?   (scene "pair", tap the lighter)
 //   C — Heavy or Light Sort (scene "sort", drop one object into Heavy / Light)
+//   D — How Do You Know?    (balance, pick how you can tell: its side went down)
 // Pairs always join a heavy object (7 or more) with a light one (6 or less), so every
 // comparison has one answer; the sort uses only clear-cut objects (feather, leaf, pencil;
 // chair, rock, watermelon).
@@ -24,7 +27,16 @@ type Accent = MObj["accent"];
 type LessonMemory = { introShown: boolean; cursor: number; lastSetId: string | null };
 
 const lessonMemory = new Map<string, LessonMemory>();
-const ROTATION: Array<"A" | "B" | "C"> = ["A", "B", "C", "A", "C", "B"];
+// D, "How can you tell?", comes once a round, after the child has weighed on the scale.
+const ROTATION: Array<"A" | "B" | "C" | "D"> = ["A", "B", "C", "D", "A", "C", "B"];
+
+// A small heavy object against a bigger light one, so the scale, not the size, gives the answer.
+const SIZE_TRAP_PAIRS: Array<[Week2MassThing, Week2MassThing]> = [
+  [WEEK2_MASS_OBJECTS.rock, WEEK2_MASS_OBJECTS.chair],
+  [WEEK2_MASS_OBJECTS.rock, WEEK2_MASS_OBJECTS.backpack],
+  [WEEK2_MASS_OBJECTS.rock, WEEK2_MASS_OBJECTS.bucket],
+  [WEEK2_MASS_OBJECTS.boot, WEEK2_MASS_OBJECTS.backpack],
+];
 
 function getMemory(lessonId: string): LessonMemory {
   const existing = lessonMemory.get(lessonId);
@@ -157,6 +169,30 @@ function buildSortTask(memory: LessonMemory): CompareTask {
   };
 }
 
+// Activity D — How can you tell it is heavier? (a method question, AC9MFM01 "explain how they know")
+function buildHowDoYouKnowTask(): PracticeTask {
+  const [heavy, light] = choose(SIZE_TRAP_PAIRS);
+  const heavyOnLeft = Math.random() < 0.5;
+  const name = heavy.label.toLowerCase();
+  return {
+    kind: "balanceScale",
+    prompt: `How can you tell the ${name} is heavier?`,
+    speakText: `The ${name} and the ${light.label.toLowerCase()} are on the scale. How can you tell the ${name} is heavier?`,
+    badgeLabel: "How Do You Know?",
+    leftItems: [toWeek2BalanceItem(heavyOnLeft ? heavy : light, "-L")],
+    rightItems: [toWeek2BalanceItem(heavyOnLeft ? light : heavy, "-R")],
+    target: "right",
+    supply: { mode: "shelf", items: [] },
+    fixActions: shuffle([
+      { id: "down", label: "Its side went down", icon: "⬇️" },
+      { id: "up", label: "Its side went up", icon: "⬆️" },
+      { id: "bigger", label: "It looks bigger", icon: "🔍" },
+    ]),
+    correctFixId: "down",
+    feedback: { correct: "Yes! The heavier side goes down.", wrong: "Look at the scale. The heavier side goes down." },
+  };
+}
+
 export function generatePrepMeasurelandsWeek2Lesson1Task(
   lessonId: string,
   _difficulty: Difficulty,
@@ -172,6 +208,7 @@ export function generatePrepMeasurelandsWeek2Lesson1Task(
 
   if (rotation === "A") return buildHeavierTask(memory);
   if (rotation === "B") return buildLighterTask(memory);
+  if (rotation === "D") return buildHowDoYouKnowTask();
   return buildSortTask(memory);
 }
 

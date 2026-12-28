@@ -187,6 +187,21 @@ for (let week = 1; week <= 8; week += 1) {
   }
 }
 
+// AC9MFM01 "explain how they know": Week 1 and Week 2 Lesson 1 each ask how we can tell (line up one
+// end; the heavier side goes down), and the Week 2 question puts a smaller heavy object against a bigger light one.
+for (const [lessonId, check] of [
+  ["y0-measurement-w1-l1", (task: PracticeTask) => task.kind === "measurementCompare" && task.badgeLabel === "How Do You Know?" && task.correctOptionId === "line-up" && task.bins?.length === 3],
+  ["y0-measurement-w2-l1", (task: PracticeTask) => task.kind === "balanceScale" && task.badgeLabel === "How Do You Know?" && task.correctFixId === "down"
+    && weight(task.leftItems) !== weight(task.rightItems) && new RegExp(`the ${(weight(task.leftItems) > weight(task.rightItems) ? task.leftItems : task.rightItems)[0]!.label.toLowerCase()} is heavier`).test(task.prompt)],
+] as const) {
+  let asked = 0;
+  for (let sample = 0; sample < 40; sample += 1) {
+    const task = resolvePrepMeasurelandsLessonTask(lessonId, "hard")!;
+    if ("badgeLabel" in task && task.badgeLabel === "How Do You Know?") { assert(check(task), `${lessonId} has a broken "How do you know?" question.`); asked += 1; }
+  }
+  assert(asked > 0, `${lessonId} never asks how we know.`);
+}
+
 // Week 7 today / yesterday / tomorrow: every question names its day, the answer follows from the day
 // names (never from a starred or arrowed picture), and each lesson and quiz has five different kinds.
 {

@@ -9,7 +9,8 @@ type LessonMemory = {
 };
 
 const lessonMemory = new Map<string, LessonMemory>();
-const ROTATION: Array<"A" | "B" | "C"> = ["A", "B", "C", "A", "C", "B"];
+// D, "How do we compare fairly?", comes once a round, after the child has compared on the stage.
+const ROTATION: Array<"A" | "B" | "C" | "D"> = ["A", "B", "C", "D", "A", "C", "B"];
 const WEEK1_BASE = "/images/measurelands/week1-3d";
 const WEEK1_IMAGES = {
   bridge: `${WEEK1_BASE}/bridge.png`,
@@ -258,6 +259,37 @@ function buildSortingTask(difficulty: Difficulty): MeasurelandsTask {
   };
 }
 
+// ── Activity D — How do we compare fairly? (a method question, AC9MFM01 "explain how they know") ──
+const FAIR_LENGTH_OBJECTS: MeasurelandsObject[] = [
+  { id: "fair-pencil", label: "Pencil", icon: "✏️", imageSrc: WEEK1_IMAGES.pencil, compareValue: 7, axis: "length", accent: "gold" },
+  { id: "fair-snake", label: "Snake", icon: "🐍", imageSrc: WEEK1_IMAGES.snake, compareValue: 7, axis: "length", accent: "leaf" },
+  { id: "fair-carrot", label: "Carrot", icon: "🥕", imageSrc: WEEK1_IMAGES.carrot, compareValue: 7, axis: "length", accent: "rose" },
+  { id: "fair-plank", label: "Plank", icon: "🪵", imageSrc: WEEK1_IMAGES.plank, compareValue: 7, axis: "length", accent: "teal" },
+];
+
+function buildFairCompareTask(): MeasurelandsTask {
+  const thing = choose(FAIR_LENGTH_OBJECTS);
+  const name = thing.label.toLowerCase();
+  return {
+    kind: "measurementCompare",
+    scene: "sort",
+    prompt: `How can we tell which ${name} is longer?`,
+    speakText: `We have two ${name}s. How can we tell which ${name} is longer? Choose the fair way.`,
+    badgeLabel: "How Do You Know?",
+    objects: [thing],
+    bins: shuffle([
+      { id: "line-up", label: "Line up one end", icon: "📏" },
+      { id: "gap", label: "Leave a gap", icon: "↔️" },
+      { id: "colour", label: "Look at the colour", icon: "🎨" },
+    ]),
+    correctOptionId: "line-up",
+    feedback: {
+      correct: "Yes! Line up one end, then look at the other end.",
+      wrong: "Line up one end first. Then the one that sticks out further is longer.",
+    },
+  };
+}
+
 export function generatePrepMeasurelandsWeek1Task(
   lessonId: string,
   difficulty: Difficulty,
@@ -273,6 +305,7 @@ export function generatePrepMeasurelandsWeek1Task(
 
   if (rotation === "A") return buildLengthPairTask(difficulty);
   if (rotation === "B") return buildHeightPairTask(difficulty);
+  if (rotation === "D") return buildFairCompareTask();
   return buildSortingTask(difficulty);
 }
 
