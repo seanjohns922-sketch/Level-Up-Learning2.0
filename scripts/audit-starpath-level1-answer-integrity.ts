@@ -14,6 +14,7 @@ import {
   buildLevelOneWeek2QuizBank,
   buildLevelOneWeek3QuizBank,
   buildLevelOneWeek4QuizBank,
+  buildLevelOneWeek5QuizBank,
   buildLevelOneWeek6QuizBank,
   buildLevelOneWeek7QuizBank,
 } from "../data/activities/starpath/level1/quizTasks";
@@ -137,6 +138,16 @@ let checks = 0;
   }
   assert(Array.from({ length: 8 }, (_, round) => ruleTask(round, round)).every((task) => task.kind === "starpathShapeClassify" && task.specimens.length > 1), "A Week 2 rule 'family' has only one shape.");
   checks += 4;
+}
+
+// Week 4 Q6-10 and Week 5 Q11-15 compare questions mix "same" and "different".
+{
+  type Choice = PracticeTask & { options: Array<{ id: string }>; correctOptionId: string };
+  const objects = (buildLevelOneWeek4QuizBank() as Choice[]).slice(5, 10).map((task) => task.correctOptionId);
+  const shapes = buildLevelOneWeek5QuizBank().slice(10, 15) as Choice[];
+  assert(objects.filter((answer) => answer === "same").length <= 3 && objects.includes("different"), `Week 4 quiz Q6-10 answers are ${objects.join(", ")}.`);
+  assert(new Set(shapes.map((task) => task.correctOptionId)).size === 2 && new Set(shapes.map((task) => task.options.findIndex((option) => option.id === task.correctOptionId))).size > 1, "Week 5 quiz Q11-15 always has the same answer or slot.");
+  checks += 2;
 }
 
 console.log(`Starpath Level 1 answer integrity passed: ${checks} checks.`);

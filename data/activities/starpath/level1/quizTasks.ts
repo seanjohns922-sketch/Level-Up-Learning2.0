@@ -310,9 +310,10 @@ function objectSpotterQuestion(round: number, target: number): PracticeTask {
   };
 }
 
+// Same and different pairs take turns, and the different pairs include close shapes (window and door).
 const OBJECT_PAIRS: Array<[string, string]> = [
-  ["clock", "wheel"], ["window", "frame"], ["door", "book"], ["flag", "pizza"],
-  ["clock", "door"], ["present", "hat"],
+  ["clock", "wheel"], ["window", "door"], ["flag", "pizza"], ["ball", "present"],
+  ["door", "book"], ["tv", "hat"],
 ];
 
 function objectCompareQuestion(round: number, target: number): PracticeTask {
@@ -365,10 +366,14 @@ const QUIZ_DIAGRAMS: Diagram[] = [
   { label: "rectangle", points: [{ r: 1, c: 0 }, { r: 1, c: 4 }, { r: 3, c: 4 }, { r: 3, c: 0 }] },
 ];
 
+// The diagram each compare question sets beside QUIZ_DIAGRAMS[i]: a square with a turned square, a
+// rectangle with a rectangle, and some different pairs, so "different shape names" is not always right.
+const COMPARE_PARTNER = [1, 3, 4, 2, 0];
+
 function workshopQuestion(round: number, target: number, mode: "construct" | "repair" | "compare"): PracticeTask {
   const diagram = QUIZ_DIAGRAMS[round % QUIZ_DIAGRAMS.length]!;
   if (mode === "compare") {
-    const second = QUIZ_DIAGRAMS[(round + 1) % QUIZ_DIAGRAMS.length]!;
+    const second = QUIZ_DIAGRAMS[COMPARE_PARTNER[round % QUIZ_DIAGRAMS.length]!]!;
     const same = diagram.label === second.label;
     return {
       kind: "starpathShapeWorkshop",
@@ -380,11 +385,11 @@ function workshopQuestion(round: number, target: number, mode: "construct" | "re
     constructionRule: diagram.label === "square" ? "square" : diagram.label === "rectangle" ? "rectangle" : "polygon",
       points: diagram.points,
       secondShape: { label: second.label, points: second.points },
-      options: [
+      options: seededOrder([
         { id: "same", label: "They have the same shape name" },
         { id: "different", label: "They have different shape names" },
         { id: "round", label: "They are both round" },
-      ],
+      ], `quiz-workshop-compare-${target}`),
       correctOptionId: same ? "same" : "different",
       feedback: { correct: "You compared the completed outlines.", wrong: "Count the sides and compare the outlines." },
     };
