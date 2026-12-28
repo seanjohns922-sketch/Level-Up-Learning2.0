@@ -6,7 +6,13 @@ import fs from "node:fs";
 import path from "node:path";
 import type { PracticeTask } from "../data/activities/year1/practice-task";
 import { routeDebugTask } from "../data/activities/starpath/level1/route-tasks";
+import { getHuntScene } from "../data/activities/starpath/level1/shape-hunt-scenes";
+import { listWorldObjects } from "../data/activities/starpath/level1/world-objects";
+import { reclassifyTask, ruleTask } from "../data/activities/starpath/level1/week2Lessons";
 import {
+  buildLevelOneWeek1QuizBank,
+  buildLevelOneWeek2QuizBank,
+  buildLevelOneWeek3QuizBank,
   buildLevelOneWeek4QuizBank,
   buildLevelOneWeek6QuizBank,
   buildLevelOneWeek7QuizBank,
@@ -79,6 +85,58 @@ let checks = 0;
   assert(/\{showLabel \? \(\s*<OptionReadAloudButton/.test(cards), "Hidden-name shape options still say their name aloud.");
   assert(cards.includes("pointer-events-none mx-auto flex h-40 w-48"), "The turned shape can cover the 'Turn the scanner' button.");
   checks += 2;
+}
+
+// Week 3 quiz: fifteen different hunts (a scene comes back only with a different shape).
+{
+  const hunts = only(buildLevelOneWeek3QuizBank(), "starpathShapeHunt");
+  const keys = hunts.map((task) => `${task.sceneId}:${task.hunts.map((hunt) => hunt.shape).join("+")}`);
+  assert.equal(new Set(keys).size, 15, `Week 3 quiz repeats a hunt: ${keys.join(", ")}.`);
+  checks += 1;
+}
+
+// Squares look square and rectangles look long, in hunt scenes and Week 4 objects, so the sensible
+// answer is the marked one.
+{
+  const ratio = (w: number, h: number) => Math.max(w, h) / Math.min(w, h);
+  for (const id of ["robot", "rocket", "sailboat", "truck", "house", "castle", "train"]) {
+    for (const piece of getHuntScene(id).pieces) {
+      if (piece.shape === "square") assert.equal(piece.w, piece.h, `${id} ${piece.id} is called a square but is ${piece.w} by ${piece.h}.`);
+      if (piece.shape === "rectangle") assert(ratio(piece.w, piece.h) >= 1.3, `${id} ${piece.id} is called a rectangle but looks square (${piece.w} by ${piece.h}).`);
+    }
+  }
+  for (const object of listWorldObjects()) {
+    const main = object.pieces[0]!;
+    if (object.shape === "square") assert.equal(main.w, main.h, `The ${object.label} is called a square but is ${main.w} by ${main.h}.`);
+    if (object.shape === "rectangle") assert(ratio(main.w, main.h) >= 1.3, `The ${object.label} is called a rectangle but looks square.`);
+  }
+  assert.notEqual(listWorldObjects().find((object) => object.id === "flag")?.label, "flag", "The triangle pennant is called a flag, which children know as a rectangle.");
+  checks += 2;
+}
+
+// Week 1 and 2 choices: answers move between slots, wrong sorting rules are about shapes, the close
+// partner is always offered in clue questions, and no one-shape "family" is shown.
+{
+  const slotOf = (task: PracticeTask & { options: Array<{ id: string }>; correctOptionId: string }) => task.options.findIndex((option) => option.id === task.correctOptionId);
+  type Choice = PracticeTask & { options: Array<{ id: string; label?: string; shape?: string }>; correctOptionId: string };
+  const week1 = buildLevelOneWeek1QuizBank() as Choice[];
+  for (const [from, label] of [[0, "Q1-5"], [5, "Q6-10"], [10, "Q11-15"]] as const) {
+    assert(new Set(week1.slice(from, from + 5).map(slotOf)).size > 1, `Week 1 quiz ${label} answers all sit in one slot.`);
+  }
+  assert(new Set(week1.slice(5, 10).map((task) => task.correctOptionId)).size > 1, "Week 1 quiz Q6-10 are all 'The shape'.");
+  const close: Record<string, string> = { circle: "oval", oval: "circle", square: "rectangle", rectangle: "square" };
+  for (const task of week1.slice(10, 15)) {
+    const answer = task.options.find((option) => option.id === task.correctOptionId)!.shape!;
+    if (close[answer]) assert(task.options.some((option) => option.shape === close[answer]), `Week 1 clue question for ${answer} leaves out the ${close[answer]}.`);
+  }
+  const sorting = [...(buildLevelOneWeek2QuizBank() as Choice[]), ...Array.from({ length: 8 }, (_, round) => ruleTask(round, round) as Choice), ...Array.from({ length: 8 }, (_, round) => reclassifyTask(round, round) as Choice)];
+  const nonsense = /smell|taste|loud|quiet|sweet|salty|how old/i;
+  assert(sorting.every((task) => task.options.every((option) => !nonsense.test(option.label ?? ""))), "A Week 2 sorting question offers a rule that is not about shapes.");
+  for (const tasks of [sorting.slice(5, 10), sorting.slice(10, 15), sorting.slice(15, 23), sorting.slice(23)]) {
+    assert(new Set(tasks.map(slotOf)).size > 1, "Week 2 rule or reclassify answers all sit in one slot.");
+  }
+  assert(Array.from({ length: 8 }, (_, round) => ruleTask(round, round)).every((task) => task.kind === "starpathShapeClassify" && task.specimens.length > 1), "A Week 2 rule 'family' has only one shape.");
+  checks += 4;
 }
 
 console.log(`Starpath Level 1 answer integrity passed: ${checks} checks.`);
