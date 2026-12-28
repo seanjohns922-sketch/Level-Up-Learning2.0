@@ -181,6 +181,29 @@ for (const card of ["components/statistica/StatisticaGraphCard.tsx", "components
   check(!/(?:TTTTT|FFFFF)/.test(truths.map((value) => (value ? "T" : "F")).join("")), "Five claims in a row are all true or all false");
 }
 
+// No question comes twice: not within a lesson session (teaching card included), not within a
+// quiz, not from last week's quiz; quiz neighbours use different data; one "They are equal" at most.
+{
+  const key = (task: PracticeTask) => JSON.stringify({ ...task, target: 0 });
+  const data = (task: PracticeTask) => ("categories" in task ? JSON.stringify(task.categories.map((category) => category.label)) : key(task));
+  for (const lessonId of STATISTICA_LEVEL1_LESSON_IDS) {
+    const set = getStatisticaLevel1TaskSet(lessonId)!;
+    // A lesson session: the teaching card and four rounds of each activity.
+    const session = [set.teaching!(), ...Array.from({ length: 4 }, () => set.activities.map((make) => make())).flat()];
+    check(new Set(session.map(key)).size === session.length, `${lessonId}: a lesson session shows the same question twice`);
+  }
+  let lastWeek: string[] = [];
+  for (let week = 1; week <= 5; week += 1) {
+    const quiz = getStatisticaWeeklyQuizTasks(1, week) ?? [];
+    const keys = quiz.map(key);
+    check(new Set(keys).size === keys.length, `Week ${week} quiz asks the same question twice`);
+    check(!keys.some((k) => lastWeek.includes(k)), `Week ${week} quiz repeats a Week ${week - 1} question`);
+    check(quiz.every((task, index) => index === 0 || data(task) !== data(quiz[index - 1]!)), `Week ${week} quiz asks two questions in a row on the same data`);
+    check(quiz.filter((task) => "correctOptionIds" in task && (task.correctOptionIds ?? []).includes("eq")).length <= 1, `Week ${week} quiz has more than one "They are equal"`);
+    lastWeek = keys;
+  }
+}
+
 console.log("\nStatistica Level 1 activity coverage");
 console.table(coverage);
 

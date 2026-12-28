@@ -96,7 +96,10 @@ export function collectTask(round: number, target: number): PracticeTask {
 
 function makeSortTask(round: number, target: number, size: number): PracticeTask {
   const set = pick(SORT_SETS, round);
-  const items = set.items.slice(0, size).map((it, i) => ({ id: `i${i}`, label: it.label, category: it.category }));
+  // Any run of 6 cards from the interleaved list has 2 per group, so later rounds of the same set
+  // start further along and show different cards.
+  const start = size >= set.items.length ? 0 : Math.floor(round / SORT_SETS.length) % (set.items.length - size + 1);
+  const items = set.items.slice(start, start + size).map((it, i) => ({ id: `i${i}`, label: it.label, category: it.category }));
   const hard = size >= 10;
   return {
     kind: "statisticaSort", target, prompt: hard ? `${set.prompt} There are ${items.length} to sort!` : set.prompt,
@@ -464,7 +467,8 @@ function teachFor(gens: [Gen, Gen, Gen], seed: number, target: number): Practice
   }
   if (probe.kind === "statisticaGraph") return teachGraphTask(seed, target, probe.display);
   if (["statisticaRank", "statisticaGap", "statisticaTapGraph", "statisticaTable"].includes(probe.kind)) {
-    return gens[0](seed + 17, target);
+    // A round no activity slot reaches in a session (slots start 1000 on; see taskSet).
+    return gens[0](seed + 1000 - 13, target);
   }
   return teachGraphTask(seed, target);
 }
@@ -473,11 +477,17 @@ function teachFor(gens: [Gen, Gen, Gen], seed: number, target: number): Practice
 type Gen = (round: number, target: number) => PracticeTask;
 // `seed` shifts which survey / sort set each lesson pulls, so the same task type
 // shows different subject matter from week to week (W1 fruit/pets vs W2 weather…).
+// Each slot has its own stream of rounds, far from the other slots and from the
+// teaching card's round, so a generator used in two slots (or by the teaching
+// card) never shows the same data twice. A per-session offset makes a replayed
+// lesson show new data.
+const SLOT_STRIDE = 101;
 function taskSet(gens: [Gen, Gen, Gen], seed: number): RealmLessonTaskSet {
   let t = 10;
-  const rounds = [seed, seed + 1, seed + 2];
+  const base = seed * 31 + Math.floor(Math.random() * 12) * 7;
+  const rounds = [0, 1, 2].map((slot) => base + 1000 + slot * SLOT_STRIDE);
   return {
-    teaching: () => teachFor(gens, seed, ++t),
+    teaching: () => teachFor(gens, base, ++t),
     activities: [
       () => gens[0](rounds[0]++, ++t),
       () => gens[1](rounds[1]++, ++t),
@@ -533,7 +543,7 @@ export function getStatisticaLevel1TaskSet(lessonId: string): RealmLessonTaskSet
   const week = m ? Number(m[1]) : 1;
   const lesson = m ? Number(m[2]) : 1;
   // Spread topics across weeks/lessons so the same task type varies its subject.
-  const seed = (week - 1) * 2 + (lesson - 1);
+  const seed = week * 3 + lesson;
   return taskSet(gens, seed);
 }
 
@@ -545,13 +555,37 @@ export const STATISTICA_LEVEL1_LESSON_IDS = Object.keys(LESSON_GENS);
 // Rounds start well past the lesson's opening rounds, so the quiz shows fresh data.
 const QUIZ_FIRST_ROUND = 40;
 
+/** The question without its target number: two questions with the same signature are the same question. */
+const questionKey = (task: PracticeTask) => JSON.stringify({ ...task, target: 0 });
+/** What a question's data is (its survey or sort set), so two questions never share it in a row. */
+const dataKey = (task: PracticeTask) => ("categories" in task ? JSON.stringify(task.categories.map((category) => category.label)) : questionKey(task));
+const isTie = (task: PracticeTask) => "correctOptionIds" in task && (task.correctOptionIds ?? []).includes("eq");
+
 export function buildStatisticaLevel1WeeklyQuiz(week: number): PracticeTask[] | null {
   const lessons = [1, 2, 3].map((lesson) => LESSON_GENS[`y1-statistics-w${week}-l${lesson}`]);
   if (week > 5 || lessons.some((gens) => !gens)) return null;
-  return lessons.flatMap((gens, lessonIndex) =>
-    Array.from({ length: 5 }, (_, question) => {
+  // Each question takes the first round from its starting point that gives a new question, on
+  // different data from the one before, with no more than one "They are equal" in the quiz.
+  // Last week's questions count as seen, so a question never comes back word for word.
+  const seen = new Set<string>((week > 1 ? buildStatisticaLevel1WeeklyQuiz(week - 1) ?? [] : []).map(questionKey));
+  const quiz: PracticeTask[] = [];
+  lessons.forEach((gens, lessonIndex) => {
+    for (let question = 0; question < 5; question += 1) {
       const position = lessonIndex * 5 + question;
-      return gens![question % 3]!(QUIZ_FIRST_ROUND + week * 15 + position, 11 + position);
-    }),
-  );
+      const generate = gens![question % 3]!;
+      let round = QUIZ_FIRST_ROUND + week * 15 + position;
+      let task = generate(round, 11 + position);
+      for (let step = 0; step < 60; step += 1) {
+        const previous = quiz[quiz.length - 1];
+        const fresh = !seen.has(questionKey(task)) && (!previous || dataKey(previous) !== dataKey(task));
+        const tiesOk = !isTie(task) || !quiz.some(isTie);
+        if (fresh && tiesOk) break;
+        round += 7;
+        task = generate(round, 11 + position);
+      }
+      seen.add(questionKey(task));
+      quiz.push(task);
+    }
+  });
+  return quiz;
 }
