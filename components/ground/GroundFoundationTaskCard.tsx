@@ -168,13 +168,13 @@ export default function GroundFoundationTaskCard({
           <div className="space-y-4">
             {countStep ? null : <Frame>
               <div className="flex min-h-24 flex-wrap content-center justify-center gap-2 rounded-lg border border-slate-200 bg-white p-3">
-                {Array.from({ length: task.total - assignments.length }, (_, index) => <DragPiece key={index} label="Drag this crystal to a group" onPlace={(target) => { if (target === null) return; const group = Number(target); setAssignments((values) => { const next = [...values, group]; if (task.mode === "equal_group" && next.filter((value) => value === boxCount - 1).length >= task.groupSize) setBoxCount((value) => Math.min(value + 1, Math.ceil(task.total / task.groupSize))); return next; }); }}><GroundObjectToken objectType="crystals" size="lg" /></DragPiece>)}
+                {Array.from({ length: task.total - assignments.length }, (_, index) => <DragPiece key={index} label={`Drag this crystal to a ${task.mode === "equal_share" ? "team" : "group"}`} onPlace={(target) => { if (target === null) return; const group = Number(target); setAssignments((values) => { const next = [...values, group]; if (task.mode === "equal_group" && next.filter((value) => value === boxCount - 1).length >= task.groupSize) setBoxCount((value) => Math.min(value + 1, Math.ceil(task.total / task.groupSize))); return next; }); }}><GroundObjectToken objectType="crystals" size="lg" /></DragPiece>)}
               </div>
             </Frame>}
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
               {Array.from({ length: task.mode === "equal_share" ? task.groups : boxCount }, (_, group) => (
                 <button key={group} type="button" data-drop-target={group} disabled={!canAssign} onClick={() => setAssignments((values) => [...values, group])} className="min-h-40 rounded-xl border-2 border-cyan-500 bg-white p-3 disabled:opacity-60">
-                  <span className="text-sm font-bold text-slate-600">Group {group + 1}</span>
+                  <span className="text-sm font-bold text-slate-600">{task.mode === "equal_share" ? "Team" : "Group"} {group + 1}</span>
                   <span className="mt-3 flex flex-wrap justify-center gap-2">
                     {assignments.filter((value) => value === group).map((_, index) => <GroundObjectToken key={index} objectType="crystals" size="md" />)}
                   </span>

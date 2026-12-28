@@ -1,4 +1,5 @@
 import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-task";
+import { makeCountCheck } from "./groundCountCheck";
 
 type GroundObjectType = Extract<PracticeTask, { kind: "groundBuild" }>['objectType'];
 type GroundPatternLayout = NonNullable<Extract<PracticeTask, { kind: "groundFlash" }>['patternLayout']>;
@@ -1148,6 +1149,7 @@ export function generatePrepWeek10Task(lessonId: string, difficulty: Difficulty)
       speakText: `Share ${total} crystals fairly between ${structure} teams.`,
       total,
       groups: structure,
+      countCheck: makeCountCheck("How many in each team?", amount, [structure]),
     };
   }
 
@@ -1159,6 +1161,7 @@ export function generatePrepWeek10Task(lessonId: string, difficulty: Difficulty)
     speakText: `Pack ${total} crystals into groups of ${structure}.`,
     total,
     groupSize: structure,
+    countCheck: makeCountCheck("How many groups?", amount, [structure]),
   };
 }
 

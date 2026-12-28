@@ -242,7 +242,7 @@ const groundFoundation: Builder = (t) => {
       const change = Math.abs(t.after - t.before);
       return show({ kind: "actOut", start: t.before, change, op: more ? "add" : "take", token }, `It was ${t.before}. Now it is ${t.after}. ${more ? `${change} more came` : `${change} went away`}.`);
     }
-    case "equal_share": return show({ kind: "share", total: t.total, groups: t.groups, mode: "deal", token: "crystals" }, `Deal them out one at a time, round the groups. Each group gets ${t.total / t.groups}.`);
+    case "equal_share": return show({ kind: "share", total: t.total, groups: t.groups, mode: "deal", token: "crystals" }, `Deal them out one at a time, round the teams. Each team gets ${t.total / t.groups}.`);
     case "equal_group": return show({ kind: "share", total: t.total, groups: t.total / t.groupSize, mode: "pack", token: "crystals" }, `Put ${t.groupSize} in each group. That makes ${plural(t.total / t.groupSize, "groups")}.`);
     case "continue_pattern": case "identify_pattern": case "create_pattern": {
       const unit: string[] = t.repeatUnit ?? (Array.isArray(t.answer) ? t.answer : unitOf(t.sequence ?? []));

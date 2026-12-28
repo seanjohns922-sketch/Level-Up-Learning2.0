@@ -91,14 +91,25 @@ for (const lesson of [1, 2, 3]) {
 resetPrepWeek10TaskSessionState();
 for (const lesson of [1, 2, 3]) {
   const seen = new Set<string>();
+  const slots = new Set<number>();
   for (let index = 0; index < 60; index += 1) {
     const task = generatePrepWeek10Task(`y0-w10-l${lesson}`, "hard");
     assert.equal(task.kind, "groundFoundation");
     assert(task.mode === "equal_share" || task.mode === "equal_group");
     seen.add(task.mode);
-    if (task.mode === "equal_share") assert.equal(task.total % task.groups, 0);
-    if (task.mode === "equal_group") assert.equal(task.total % task.groupSize, 0);
+    if (task.mode === "equal_share") {
+      assert.equal(task.total % task.groups, 0);
+      assert.match(task.prompt, /teams/);
+      assert.equal(task.countCheck?.prompt, "How many in each team?");
+      assertCountCheck(`W10 L${lesson} share`, task.countCheck, task.total / task.groups, slots);
+    }
+    if (task.mode === "equal_group") {
+      assert.equal(task.total % task.groupSize, 0);
+      assert.equal(task.countCheck?.prompt, "How many groups?");
+      assertCountCheck(`W10 L${lesson} group`, task.countCheck, task.total / task.groupSize, slots);
+    }
   }
+  assert.equal(slots.size, 3, `W10 L${lesson} "How many?" answer sits in the same tile every time.`);
   if (lesson === 1) assert.deepEqual([...seen], ["equal_share"]);
   if (lesson === 2) assert.deepEqual([...seen], ["equal_group"]);
   if (lesson === 3) assert.deepEqual([...seen].sort(), ["equal_group", "equal_share"]);
@@ -107,6 +118,7 @@ for (const lesson of [1, 2, 3]) {
 const foundationCardSource = fs.readFileSync(path.join(process.cwd(), "components/ground/GroundFoundationTaskCard.tsx"), "utf8");
 assert(foundationCardSource.includes("data-ground-count-check") && foundationCardSource.includes("answerCount("), "Ground hands-on card does not ask the \"How many?\" step.");
 assert(foundationCardSource.includes("TAP_CLICK_MS"), "A tapped take-away piece can be put straight back by the tap's own click.");
+assert(foundationCardSource.includes('"Team" : "Group"'), "Sharing boxes are not labelled Team 1, Team 2 to match the prompt.");
 
 resetPrepWeek11TaskSessionState();
 for (const lesson of [1, 2, 3]) {
