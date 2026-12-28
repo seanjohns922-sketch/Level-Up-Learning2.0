@@ -572,7 +572,7 @@ function createWordNumberMatchTask(lessonId: string, difficulty: Difficulty): Gr
 
   if (promptKind === "numeral_to_word") {
     const { options, correctOptionId } = buildGroundWordOptions(target, memory, 10, 3);
-    return { kind: "groundMatch", prompt: "Match the number.", speakText: `${numberWord(target)} matches number ${numberWord(target)}.`, targetNumber: target, targetNumberName: numberWord(target), visualType: "ground-number-card", promptType: "numeral_to_word", shownNumeral: target, options, correctOptionId, feedback: { correct: `Correct — ${numberWord(target)} matches ${target}.`, wrong: "Say the number out loud, then find the word that says it." } };
+    return { kind: "groundMatch", prompt: "Match the number.", speakText: "Find the word for this number.", targetNumber: target, targetNumberName: numberWord(target), visualType: "ground-number-card", promptType: "numeral_to_word", shownNumeral: target, options, correctOptionId, feedback: { correct: `Correct — ${numberWord(target)} matches ${target}.`, wrong: "Say the number out loud, then find the word that says it." } };
   }
 
   const { options, correctOptionId } = buildGroundNumeralOptions(target, memory, 10, 3);
@@ -715,7 +715,7 @@ function createFixTheMatchTask(lessonId: string, difficulty: Difficulty): Ground
   const { options, correctOptionId } = buildGroundWordOptions(target, memory, 10, 3);
   pushRecent(memory.recentKinds, "fix_match", 4);
   pushRecent(memory.recentPromptKinds, "fix_match", 3);
-  return { kind: "groundMatch", prompt: "What should the word be?", speakText: `Number ${numberWord(target)} needs the matching word. What should the word be?`, targetNumber: target, targetNumberName: numberWord(target), visualType: "ground-number-card", promptType: "numeral_to_word", shownNumeral: target, options, correctOptionId, feedback: { correct: `Correct — ${numberWord(target)} matches ${target}.`, wrong: "Look for the word that matches the number." } };
+  return { kind: "groundMatch", prompt: "What should the word be?", speakText: "This number needs its word. What should the word be?", targetNumber: target, targetNumberName: numberWord(target), visualType: "ground-number-card", promptType: "numeral_to_word", shownNumeral: target, options, correctOptionId, feedback: { correct: `Correct — ${numberWord(target)} matches ${target}.`, wrong: "Look for the word that matches the number." } };
 }
 
 function createWordSequenceTask(lessonId: string, difficulty: Difficulty): GroundMatchTask {

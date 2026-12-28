@@ -339,7 +339,7 @@ function createNumberHuntTask(lessonId: string): GroundHuntTask {
   return {
     kind: "groundHunt",
     prompt: `Tap all the ${target}s.`,
-    speakText: `Tap all the ${numberWord(target)}s.`,
+    speakText: `Tap all the ${numberWord(target)}${numberWord(target).endsWith("x") ? "es" : "s"}.`,
     targetNumber: target,
     tiles: shuffle(tiles),
     feedback: {
@@ -715,7 +715,7 @@ function createLesson3WordNumberMatchTask(lessonId: string): GroundMatchTask {
   return {
     kind: "groundMatch",
     prompt: "Match the number.",
-    speakText: `${numberWord(target)} matches number ${numberWord(target)}.`,
+    speakText: "Find the word for this number.",
     targetNumber: target,
     targetNumberName: numberWord(target),
     visualType: "ground-flash-match-card",

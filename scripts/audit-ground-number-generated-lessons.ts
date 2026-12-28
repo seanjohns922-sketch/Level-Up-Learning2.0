@@ -100,6 +100,10 @@ for (let week = 1; week <= 12; week += 1) {
       if (t.kind === "groundMatch" && (t.promptType === "number_to_numeral" || (t.promptType === "numeral_to_group" && typeof t.shownNumeral !== "number")) && !shown.length && !/\d/.test(String(t.prompt)) && typeof t.targetNumber === "number" && say(t.targetNumber).test(String(t.speakText ?? ""))) {
         assert(/listen|hear|said/i.test(String(t.prompt)), `${label} names its number only by sound, but the screen does not say to listen.`);
       }
+      if (t.kind === "groundMatch" && t.promptType === "numeral_to_word" && typeof t.targetNumber === "number") {
+        assert(!new RegExp(`\\b${WORDS[t.targetNumber]}\\b`, "i").test(String(t.speakText ?? "")), `${label} reads the answer word aloud: "${t.speakText}".`);
+      }
+      assert(!/\b(six|sixteen)s\b/i.test(String(t.speakText ?? "")), `${label} says "${t.speakText}" (the plural is "sixes").`);
       const lessonKey = `${week}.${lesson}`;
       if (t.kind === "groundMatch") {
         const match = task as Extract<PracticeTask, { kind: "groundMatch" }>;

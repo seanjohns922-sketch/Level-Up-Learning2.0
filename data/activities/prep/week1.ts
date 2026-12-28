@@ -928,7 +928,7 @@ export function createGroundNumeralToWordTask(lessonId: string): GroundMatchTask
   return {
     kind: "groundMatch",
     prompt: "Match the number.",
-    speakText: `${numberWord(target)} matches number ${numberWord(target)}.`,
+    speakText: "Find the word for this number.",
     targetNumber: target,
     targetNumberName: toGroundWord(target),
     visualType: "ground-number-card",
