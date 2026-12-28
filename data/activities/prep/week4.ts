@@ -341,7 +341,7 @@ function createFindFastMatchTask(lessonId: string, difficulty: Difficulty): Grou
   pushRecent(memory.recentKinds, "fast_match", 4);
   return {
     kind: "groundMatch",
-    prompt: "Find the fast match",
+    prompt: `Look fast! Which one shows ${target}?`,
     speakText: `Which one shows ${numberWord(target)}? Quick eyes.`,
     targetNumber: target,
     targetNumberName: numberWord(target),
@@ -352,7 +352,7 @@ function createFindFastMatchTask(lessonId: string, difficulty: Difficulty): Grou
     patternLayout: layout,
     options,
     correctOptionId,
-    feedback: { correct: "Fast spotting!", wrong: "Notice the pattern, not one-by-one counting." },
+    feedback: { correct: "Quick eyes!", wrong: "Notice the pattern, not one-by-one counting." },
   };
 }
 
@@ -364,7 +364,7 @@ function createSubitisingRaceTask(lessonId: string, difficulty: Difficulty): Gro
   pushRecent(memory.recentKinds, "subitising_race", 4);
   return {
     kind: "groundFlash",
-    prompt: "Subitising race!",
+    prompt: "Look fast! How many?",
     speakText: "Quick eyes. Spot it before it fades.",
     targetNumber: target,
     objectType: "dots",
@@ -373,7 +373,7 @@ function createSubitisingRaceTask(lessonId: string, difficulty: Difficulty): Gro
     revealMs: difficulty === "easy" ? 1820 : difficulty === "medium" ? 1620 : 1460,
     options,
     correctOptionId,
-    feedback: { correct: "FAST SPOTTING!", wrong: "Look for small groups you know, then put them together." },
+    feedback: { correct: "Quick eyes!", wrong: "Look for small groups you know, then put them together." },
   };
 }
 
@@ -385,7 +385,7 @@ function createDotsToNumbersTask(lessonId: string, difficulty: Difficulty): Grou
   pushRecent(memory.recentKinds, "dots_to_numbers", 4);
   return {
     kind: "groundMatch",
-    prompt: "Dots to number",
+    prompt: "Look fast! How many?",
     speakText: "How many instantly? Tap the matching number.",
     targetNumber: target,
     targetNumberName: numberWord(target),
@@ -407,7 +407,7 @@ function createTenFrameMatchTask(lessonId: string, difficulty: Difficulty): Grou
   pushRecent(memory.recentKinds, "ten_frame_match", 4);
   return {
     kind: "groundMatch",
-    prompt: "Ten frame match",
+    prompt: "Which number matches the ten-frame?",
     speakText: "Spot the ten frame and tap the number.",
     targetNumber: target,
     targetNumberName: numberWord(target),
@@ -604,7 +604,7 @@ function createFastGroupMatchTask(lessonId: string, difficulty: Difficulty): Gro
   pushRecent(memory.recentKinds, "fast_group_match", 4);
   return {
     kind: "groundMatch",
-    prompt: "Find the fast match",
+    prompt: `Look fast! Find the group with ${target}.`,
     speakText: `Find the group with ${numberWord(target)}.`,
     targetNumber: target,
     targetNumberName: numberWord(target),
@@ -750,7 +750,7 @@ function createGroupRaceTask(lessonId: string, difficulty: Difficulty): GroundFl
     revealMs: difficulty === "easy" ? 1760 : difficulty === "medium" ? 1540 : 1420,
     options,
     correctOptionId,
-    feedback: { correct: "FAST SPOTTING!", wrong: "Look for small groups you know, then put them together." },
+    feedback: { correct: "Quick eyes!", wrong: "Look for small groups you know, then put them together." },
   };
 }
 
@@ -886,7 +886,7 @@ function createTenFramePatternMatchTask(lessonId: string, difficulty: Difficulty
   pushRecent(memory.recentKinds, "ten_frame_pattern_match", 4);
   return {
     kind: "groundMatch",
-    prompt: "Ten frame match",
+    prompt: "Which number matches the ten-frame?",
     speakText: "Which number matches the frame?",
     targetNumber: target,
     targetNumberName: numberWord(target),
@@ -960,7 +960,7 @@ function createFindFastPatternMatchTask(lessonId: string, difficulty: Difficulty
   pushRecent(memory.recentKinds, "find_fast_pattern_match", 4);
   return {
     kind: "groundMatch",
-    prompt: "Find the fast match",
+    prompt: `Look fast! Which pattern shows ${target}?`,
     speakText: `Which pattern shows ${numberWord(target)}?`,
     targetNumber: target,
     targetNumberName: numberWord(target),

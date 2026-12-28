@@ -624,7 +624,7 @@ function createMatchAllTensTask(lessonId: string): PracticeTask {
     total: 10,
     exampleParts,
     requireDifferentFromExample: false,
-    feedback: { correct: "That build makes ten!", wrong: "Use two non-zero parts that join to make ten." },
+    feedback: { correct: "That build makes ten!", wrong: "Use two parts that join to make ten. No zero." },
   });
 }
 
