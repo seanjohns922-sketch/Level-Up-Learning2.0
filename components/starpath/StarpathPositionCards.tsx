@@ -8,7 +8,7 @@ import OptionReadAloudButton from "@/components/OptionReadAloudButton";
 import ReadAloudBtn from "@/components/ReadAloudBtn";
 import { TaskHeading } from "@/components/starpath/StarpathShapeTaskCard";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
-import { dropSpotOffset, placementStyle, type PositionSpot } from "@/lib/starpath-position-geometry";
+import { BEHIND_HIT_DY, dropSpotOffset, placementStyle, type PositionSpot } from "@/lib/starpath-position-geometry";
 import {
   RELATION_PHRASE,
   RELATION_WORD,
@@ -353,7 +353,7 @@ function PositionScene({
                 data-behind-hit={placement.id}
                 onClick={() => onTap(placement)}
                 className="absolute h-11 w-16 rounded-2xl focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-cyan-200/70"
-                style={{ left: geo.left, top: `calc(${geo.top} - 14px)`, transform: "translate(-50%,-50%)", zIndex: 35 }}
+                style={{ left: geo.left, top: `calc(50% + ${BEHIND_HIT_DY}px)`, transform: "translate(-50%,-50%)", zIndex: 35 }}
               />
             </Fragment>
           );

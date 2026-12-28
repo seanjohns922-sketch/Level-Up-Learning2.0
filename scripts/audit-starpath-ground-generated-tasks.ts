@@ -6,7 +6,7 @@ import { GROUND_LESSON_CONTENT } from "../data/activities/starpath/ground/index"
 import { getStarpathQuizTasks } from "../data/activities/starpath/ground/week1Quiz";
 import { getBuildObject } from "../data/activities/starpath/ground/shape-builds";
 import { groundAnswer } from "../lib/ground-answer";
-import { BEHIND_OFFSET, dropSpotOffset, usesPutItThere, type PositionSpot } from "../lib/starpath-position-geometry";
+import { BEHIND_SPOT, CLASHING_SPOTS, IN_FRONT_SPOT, PLACE_SCENE_PX, POSITION_SCENE_PX, dropSpotOffset, placementStyle, usesPutItThere, type PositionSpot } from "../lib/starpath-position-geometry";
 
 const RELATION_WORDS: Record<string, RegExp> = {
   above: /\babove\b/i, below: /\bbelow\b/i, beside: /\bbeside\b|\bnext to\b/i, behind: /\bbehind\b/i,
@@ -29,8 +29,30 @@ function checkDropSpots(spots: PositionSpot[], label: string) {
     assert(Math.hypot(pa.dx - pb.dx, pa.dy - pb.dy) >= MIN_SPOT_GAP_PX, `${label}: the ${a.relation} and ${b.relation} drop spots overlap.`);
   }));
 }
-// A behind object peeks out above and beside the anchor, never straight under it.
-assert(BEHIND_OFFSET.dx >= 30 && BEHIND_OFFSET.dy <= -30, "A behind object sits straight under the anchor, so a small one vanishes.");
+// Behind and in front (SP-G-06): behind is straight behind the anchor and partly hidden by it; in front
+// overlaps the anchor's lower edge and leaves at least 60% of the anchor showing. Checked in pixels for
+// both scenes: the tap-and-find scene and the place-it scene.
+{
+  /** How much of a box of `size` centred `dy` from the middle overlaps the anchor, as a fraction of each. */
+  const overlap = (dy: number, size: number, anchor: number) => {
+    const rows = Math.max(0, Math.min(dy + size / 2, anchor / 2) - Math.max(dy - size / 2, -anchor / 2));
+    return { ofObject: rows / size, ofAnchor: (rows * Math.min(size, anchor)) / (anchor * anchor) };
+  };
+  const scenes = [
+    { name: "find scene", anchor: POSITION_SCENE_PX.anchor, object: POSITION_SCENE_PX.object, behind: BEHIND_SPOT, inFront: IN_FRONT_SPOT },
+    { name: "place-it scene", anchor: PLACE_SCENE_PX.anchor, object: PLACE_SCENE_PX.spot, behind: dropSpotOffset({ relation: "behind" }, []), inFront: dropSpotOffset({ relation: "in-front" }, []) },
+  ];
+  for (const scene of scenes) {
+    const behind = overlap(scene.behind.dy, scene.object * scene.behind.scale, scene.anchor);
+    assert(behind.ofObject >= 0.35 && behind.ofObject <= 0.75, `${scene.name}: a behind object is ${Math.round(behind.ofObject * 100)}% hidden; it must be partly hidden.`);
+    assert(scene.behind.dy < 0, `${scene.name}: a behind object does not peek out over the anchor.`);
+    const inFront = overlap(scene.inFront.dy, scene.object * scene.inFront.scale, scene.anchor);
+    assert(scene.inFront.dy > 0 && inFront.ofObject > 0, `${scene.name}: an in-front object does not overlap the anchor's lower edge.`);
+    assert(1 - inFront.ofAnchor >= 0.6, `${scene.name}: an in-front object covers ${Math.round(inFront.ofAnchor * 100)}% of the anchor.`);
+  }
+  assert.equal(placementStyle("behind").left, "50%", "A behind object is not straight behind the anchor.");
+  assert.equal(placementStyle("in-front").left, "50%", "An in-front object is not straight in front of the anchor.");
+}
 
 function check(task: PracticeTask, label: string) {
   const t = task as unknown as Loose;
@@ -83,6 +105,8 @@ function check(task: PracticeTask, label: string) {
     // Two objects in the same spot are drawn on top of each other: the one underneath cannot be seen or tapped.
     const spots = placements.map((placement) => `${placement.relation}:${placement.relation === "beside" ? placement.side ?? "right" : ""}`);
     assert.equal(new Set(spots).size, spots.length, `${label} puts two objects in the same spot (${spots.join(", ")}).`);
+    const relations = new Set(placements.map((placement) => placement.relation));
+    for (const [a, b] of CLASHING_SPOTS) assert(!(relations.has(a) && relations.has(b)), `${label} shows something ${a} and something ${b} the anchor, which overlap.`);
     const targets = t.kind === "starpathPositionFind" ? [t.correctId as string] : (t.steps as Array<{ targetId: string }>).map((step) => step.targetId);
     for (const id of targets) {
       const target = placements.find((placement) => placement.id === id);

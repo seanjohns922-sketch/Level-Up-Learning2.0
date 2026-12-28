@@ -243,7 +243,8 @@ export function followCluesTask(round: number, target: number, variant: "clues" 
           { relation: "beside" as const, side: "right" as const },
         ])
       : ([
-          { relation: "above" as const, side: undefined },
+          // Below, not above: a behind object peeks up into the above spot (CLASHING_SPOTS).
+          { relation: "below" as const, side: undefined },
           { relation: "beside" as const, side: "left" as const },
           { relation: "behind" as const, side: undefined },
         ]);
@@ -255,8 +256,8 @@ export function followCluesTask(round: number, target: number, variant: "clues" 
     {
       id: `seq-${target}-decoy`,
       object: decoy,
-      relation: variant === "clues" ? ("beside" as const) : ("below" as const),
-      side: variant === "clues" ? ("left" as const) : undefined,
+      relation: "beside" as const,
+      side: variant === "clues" ? ("left" as const) : ("right" as const),
     },
   ];
   const steps = layout.map((spot, index) => {
