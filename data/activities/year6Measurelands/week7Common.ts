@@ -107,6 +107,8 @@ export function optimiseWhyBad(): ToolTask {
 }
 
 // ── L3 bespoke investigations ─────────────────────────────────────────────────
+// Area choices are all in m² (the wrong ones are the perimeter and the two sides
+// added), so the unit never gives the answer away.
 export function playgroundInvestigation(): InvestigationTask {
   const L = choose([10, 12, 14]), W = choose([6, 8]), area = L * W, per = 2 * (L + W);
   const pathKm = choose([2, 3]), pathM = pathKm * 1000;
@@ -115,7 +117,7 @@ export function playgroundInvestigation(): InvestigationTask {
     prompt: "Design the community playground.",
     facts: [`Play area: ${L} m × ${W} m rectangle`, `Walking path: ${pathKm} km`, "The play area needs a fence and soft-fall surface."],
     parts: [
-      { q: "How much soft-fall covers the play area?", strategy: "Area", options: shuffle([`${area} m²`, `${per} m`, `${L + W} m`]), answer: `${area} m²` },
+      { q: "How much soft-fall covers the play area?", strategy: "Area", options: shuffle([`${area} m²`, `${per} m²`, `${L + W} m²`]), answer: `${area} m²` },
       { q: "How much fencing goes around the play area?", strategy: "Perimeter", options: shuffle([`${per} m`, `${area} m²`, `${L} m`]), answer: `${per} m` },
       { q: `How many metres long is the ${pathKm} km walking path?`, strategy: "Convert", options: shuffle([`${pathM} m`, `${pathKm * 100} m`, `${pathKm * 10} m`]), answer: `${pathM} m` },
     ],

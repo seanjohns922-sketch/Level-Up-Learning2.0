@@ -40,3 +40,13 @@ const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLow
 export function missingCorrect(task: unknown): ChoiceSet[] {
   return choiceSets(task).filter((set) => !set.options.some((option) => same(option, set.correct)));
 }
+
+const unitOf = (label: string) => /\s(m²|m³|cm²|cm³|km|cm|mm|m|mL|L|kg|g)$/.exec(label.trim())?.[1];
+
+/** Choice sets whose correct answer is the only choice in its unit, so the unit gives it away. */
+export function unitGiveaways(task: unknown): ChoiceSet[] {
+  return choiceSets(task).filter((set) => {
+    const unit = unitOf(set.correct);
+    return unit !== undefined && set.options.filter((option) => unitOf(option) === unit).length === 1 && set.options.some((option) => unitOf(option) !== undefined && unitOf(option) !== unit);
+  });
+}
