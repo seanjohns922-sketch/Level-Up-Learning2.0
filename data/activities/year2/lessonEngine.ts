@@ -4810,6 +4810,59 @@ function buildYear3Week5AdditionQuestion(config: GenericConfig): AdditionStrateg
   };
 }
 
+/** Year 4 Week 5 Lessons 2–3 (partition and compensate, choosing a strategy). */
+function isYear4Week5StrategyLesson(level: SupportedMathLevel, lesson: Lesson): boolean {
+  return level === 4 && lesson.week === 5 && lesson.lesson >= 2;
+}
+
+/** A 2-digit number just below a ten (17–89 ending in 7, 8 or 9), the kind compensation suits. */
+function nearTen() {
+  return randInt(1, 8) * 10 + randInt(7, 9);
+}
+
+// Year 4 sums for the strategies: a 3-digit number plus a 2-digit one, so making a friendly ten
+// (356 + 4 = 360, then + 25) or splitting into tens and ones (356 + 40 + 7) does real work.
+function buildYear4Week5AdditionQuestion(mode: "friendly_numbers" | "split"): AdditionStrategyQuestion {
+  let a = randInt(101, 989);
+  if (a % 10 === 0) a += randInt(1, 9);
+  const b = mode === "friendly_numbers" ? nearTen() : randInt(2, 8) * 10 + randInt(3, 9);
+  return {
+    kind: "addition_strategy",
+    prompt: `Solve ${a} + ${b}.`,
+    hint: mode === "friendly_numbers" ? "Make a friendly ten first, then add the rest." : `Split ${b} into tens and ones.`,
+    a,
+    b,
+    answer: a + b,
+    options: uniqueNumberOptions(a + b).map(Number),
+    mode,
+  };
+}
+
+// Year 4 differences for the strategies: splitting a 2-digit number that needs regrouping
+// (432 − 57), or taking a number just below a hundred, where counting up works (425 − 198).
+function buildYear4Week5SubtractionQuestion(mode: "split" | "fact_strategy"): SubtractionStrategyQuestion {
+  let total: number;
+  let remove: number;
+  if (mode === "split") {
+    remove = randInt(2, 8) * 10 + randInt(3, 9);
+    total = randInt(12, 99) * 10 + randInt(0, remove % 10 - 1);
+  } else {
+    remove = randInt(1, 6) * 100 - randInt(1, 3);
+    total = randInt(remove + 12, Math.min(999, remove + 320));
+  }
+  const answer = total - remove;
+  return {
+    kind: "subtraction_strategy",
+    prompt: `Solve ${total} - ${remove}.`,
+    hint: mode === "split" ? `Split ${remove} into tens and ones, then subtract each part.` : "Use a known fact or inverse addition fact.",
+    total,
+    remove,
+    answer,
+    options: uniqueNumberOptions(answer, 10).map(Number),
+    mode,
+  };
+}
+
 /** A random whole number in [min, max] other than `excluded`, so a second change never exactly undoes the first. */
 function randIntExcept(min: number, max: number, excluded: number) {
   if (excluded < min || excluded > max) return randInt(min, max);
@@ -6523,6 +6576,10 @@ function generateAdditionStrategyQuestion(
 ): AdditionStrategyQuestion {
   if (isYear3Week5Lesson(level, lesson) && lesson.lesson === 1) {
     return buildYear3Week5AdditionQuestion(config);
+  }
+
+  if (isYear4Week5StrategyLesson(level, lesson) && (config.mode === "friendly_numbers" || config.mode === "split")) {
+    return buildYear4Week5AdditionQuestion(config.mode);
   }
 
   const profile = getDifficultyProfile(level, lesson.week);
@@ -8976,6 +9033,10 @@ function generateInteractiveQuestion(
 
     if (isYear3Week5Lesson(level, lesson) && lesson.lesson >= 2) {
       return buildYear3Week5SubtractionQuestion(lesson, config);
+    }
+
+    if (isYear4Week5StrategyLesson(level, lesson) && mode !== "jump") {
+      return buildYear4Week5SubtractionQuestion(mode);
     }
 
     let total = randInt(Math.max(12, min), Math.max(20, max));

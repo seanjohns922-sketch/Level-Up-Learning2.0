@@ -126,6 +126,22 @@ for (let run = 0; run < RUNS; run += 1) {
 // Number Week 4 Lesson 1 "After multiplying by 10, 100 or 1000": every wrong choice is a
 // place-value slip (one place too far or too few, the wrong way, or the factor written on the
 // end), never the starting number or base + factor.
+// Number Week 5 Lessons 2–3 (partition and compensate, efficient strategies) use Year 4 numbers:
+// a 3-digit number with a 2-digit one that is not a multiple of ten, and "inverse addition"
+// subtracts a number just below a hundred. They once served 28 + 10, 21 + 16 and 8809 − 3.
+for (const lesson of YEAR4_PROGRAM[4]!.lessons.slice(1)) {
+  for (const activity of lesson.activities ?? []) {
+    for (let run = 0; run < RUNS; run += 1) {
+      const question = generateQuestion(4, lesson, activity) as { prompt?: string };
+      const sum = /^Solve (\d+) ([+-]) (\d+)\.$/.exec(question.prompt ?? "");
+      if (!sum) continue;
+      const [big, small] = [Number(sum[1]), Number(sum[3])];
+      if (activity.config?.mode === "fact_strategy") assert(big >= 100 && small >= 97 && (small + 3) % 100 <= 2, `${lesson.id}: "${question.prompt}" does not subtract a number just below a hundred`);
+      else assert(big >= 100 && small >= 11 && small <= 99 && small % 10 !== 0, `${lesson.id}: "${question.prompt}" is too easy for the Year 4 strategy`);
+    }
+  }
+}
+
 const shiftLesson = YEAR4_PROGRAM[3]!.lessons[0]!;
 const shiftActivity = (shiftLesson.activities ?? []).find((activity) => activity.config?.mode === "multiply_by_powers_shift")!;
 for (let run = 0; run < RUNS; run += 1) {
@@ -217,4 +233,4 @@ for (let run = 0; run < RUNS; run += 1) {
   }
 }
 
-console.log(`PASS: Level 4 lesson integrity — ${RUNS} runs: jug claims are misreadings; every Measurement choice shows its answer; thermometer readings are never digital; Measurement weekly quizzes never repeat a question; Pattern Peaks, Statistica, Number and Chance quizzes have distinct questions with varied answers.`);
+console.log(`PASS: Level 4 lesson integrity — ${RUNS} runs: jug claims are misreadings; every Measurement choice shows its answer; thermometer readings are never digital; Week 5 strategy sums use Year 4 numbers; Measurement weekly quizzes never repeat a question; Pattern Peaks, Statistica, Number and Chance quizzes have distinct questions with varied answers.`);
