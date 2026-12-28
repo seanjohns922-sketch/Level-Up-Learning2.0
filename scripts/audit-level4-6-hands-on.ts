@@ -13,7 +13,8 @@ import path from "node:path";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
 import { rightAngleSide } from "@/lib/measurelands-level3-hands-on";
 import {
-  clockElapsedTask, conversionTypedTask, ELAPSED_MAX_MIN, MEASURELANDS_L4_HANDS_ON_LEVEL, metricTypedTask, pourTypedTask, readingOf,
+  areaTypedTask, clockElapsedTask, conversionTypedTask, dragRectangleTask, journeyTypedTask, knownSweep, mixedReadingTypedTask, perimeterTypedTask, protractorTypedTask,
+  temperatureTypedTask, turnRayTask, ELAPSED_MAX_MIN, MEASURELANDS_L4_HANDS_ON_LEVEL, metricTypedTask, pourTypedTask, readingOf,
   RIGHT_ANGLE_TESTER_LEVELS, rulerTypedTask, settleElapsed, time24TypedTask, TYPED_24_HOUR_LEVELS, TYPED_METRIC_LEVEL, weighTypedTask,
 } from "@/lib/measurelands-level4-6-hands-on";
 import { dragBarsAt, DRAG_BAR_LEVELS, snapBar } from "@/lib/statistica-level3-hands-on";
@@ -125,7 +126,60 @@ for (const { level, id, task } of realmRows("measurement")) {
     count(`L${level} right-angle tester`);
   }
 }
-for (const key of ["L4 ruler line-up typed", "L4 weigh typed", "L4 pour typed", "L4 clock finishTime", "L4 clock howLong", "L4 conversion typed", "L5 24-hour typed", "L6 24-hour typed", "L6 metric typed", "L4 right-angle tester"]) {
+// Round 2: thermometer, drag the rectangle, turn the ray, and typed totals and readings.
+const SMALL = { length: ["m", "cm", 100], mass: ["kg", "g", 1000], capacity: ["L", "mL", 1000] } as const;
+const mixedLabel = (small: number, attr: keyof typeof SMALL) => {
+  const [big, sm, ratio] = SMALL[attr];
+  const whole = Math.floor(small / ratio), rest = small % ratio;
+  return whole === 0 ? `${rest} ${sm}` : rest === 0 ? `${whole} ${big}` : `${whole} ${big} ${rest} ${sm}`;
+};
+for (const { level, id, task } of realmRows("measurement")) {
+  if (task.kind === "temperature" && task.scene === "read" && level === 4) {
+    assert(temperatureTypedTask(level, task), `${id}: a Level 4 reading is taken, then typed`);
+    for (const option of task.options ?? []) assert.equal(typedQuantityMatches(String(option), task.correctNumber!, "°C"), option === task.correctNumber);
+    count("L4 thermometer typed");
+  }
+  if (task.kind === "area" && task.scene === "arrayArea" && (level === 5 || level === 6)) {
+    assert(dragRectangleTask(level, task), `${id}: a rows-by-columns area is dragged`);
+    for (const option of task.options ?? []) assert.equal(typedQuantityMatches(String(option), task.correctNumber!, task.areaUnit ?? "square units"), option === task.correctNumber);
+    count(`L${level} drag rectangle`);
+  }
+  if (task.kind === "angleReason" && (task.scene === "find" || task.scene === "which") && level === 6) {
+    assert(turnRayTask(level, task), `${id}: a missing angle turns the ray`);
+    const total = task.diagram!.type === "line" ? 180 : 360;
+    const answer = task.scene === "find" ? task.answerDeg! : task.correctNumber!;
+    assert.equal(knownSweep(task.diagram!) + answer, total);
+    assert.equal(knownSweep(task.diagram!) % 5, 0, `${id}: the ray can stop on the known angles`);
+    count("L6 turn the ray");
+  }
+  if (task.kind === "perimeterCalc" && task.options?.length && (level === 4 || level === 5)) {
+    assert(perimeterTypedTask(level, task), `${id}: a perimeter total is typed`);
+    for (const option of task.options) assert.equal(typedQuantityMatches(String(option), task.correctNumber!, task.answerUnit ?? task.unit), option === task.correctNumber);
+    count(`L${level} perimeter typed`);
+  }
+  if (task.kind === "area" && task.options?.length && ["countSquares", "spotMistake", "chooseArea", "compositeTotal"].includes(task.scene)) {
+    assert(areaTypedTask(level, task), `${id}: an area total is typed`);
+    for (const option of task.options) assert.equal(typedQuantityMatches(String(option), task.correctNumber!, task.areaUnit ?? "square units"), option === task.correctNumber);
+    count(`L${level} area typed`);
+  }
+  if (task.kind === "precisionMeasure" && task.scene === "readMixed" && level === 5) {
+    assert(mixedReadingTypedTask(level, task), `${id}: a mixed reading is typed`);
+    assert.equal(task.correctOption, mixedLabel(task.valueSmall!, task.attribute ?? "length"), `${id}: the answer is the reading shown`);
+    count("L5 mixed reading typed");
+  }
+  if (task.kind === "protractor" && (task.scene === "read" || task.scene === "whichScale") && level === 5) {
+    assert(protractorTypedTask(level, task), `${id}: a protractor reading is typed`);
+    for (const option of task.options ?? []) assert.equal(typedQuantityMatches(String(option), task.correctOption!, "°"), option === task.correctOption);
+    count("L5 protractor typed");
+  }
+  if (task.kind === "timetable" && task.scene === "mcq" && level === 6) {
+    assert(journeyTypedTask(level, task), `${id}: a journey time is typed`);
+    const minutes = (label: string) => quantityParts(label).reduce((sum, part) => sum + part.value * (part.unit === "h" ? 60 : 1), 0);
+    for (const option of task.options ?? []) if (option !== task.correctOption) assert.notEqual(minutes(option), minutes(task.correctOption!), `${id}: ${option} must stay wrong`);
+    count("L6 journey typed");
+  }
+}
+for (const key of ["L4 thermometer typed", "L5 drag rectangle", "L6 drag rectangle", "L6 turn the ray", "L4 perimeter typed", "L5 perimeter typed", "L4 area typed", "L6 area typed", "L5 mixed reading typed", "L5 protractor typed", "L6 journey typed", "L4 ruler line-up typed", "L4 weigh typed", "L4 pour typed", "L4 clock finishTime", "L4 clock howLong", "L4 conversion typed", "L5 24-hour typed", "L6 24-hour typed", "L6 metric typed", "L4 right-angle tester"]) {
   assert((counts[key] ?? 0) > 0, `no ${key} tasks were found`);
 }
 

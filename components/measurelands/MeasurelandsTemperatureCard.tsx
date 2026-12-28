@@ -5,6 +5,10 @@ import ReadAloudBtn from "@/components/ReadAloudBtn";
 import OptionReadAloudButton from "@/components/OptionReadAloudButton";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
 import { MeasurelandsThermometer } from "@/components/measurelands/MeasurelandsThermometer";
+import { MeasureTypedNumber } from "@/components/measurelands/MeasureTypedNumber";
+import DragPiece from "@/components/drag/DragPiece";
+import { useLessonLevel } from "@/lib/level1-look";
+import { temperatureReading, temperatureTypedTask } from "@/lib/measurelands-level4-6-hands-on";
 
 type TempTask = Extract<PracticeTask, { kind: "temperature" }>;
 
@@ -60,9 +64,49 @@ function IntroScene({ task, onCorrect }: { task: TempTask; onCorrect: () => void
   );
 }
 
+/* ── Level 4: take the reading, then type it ──
+ * The thermometer starts cold. The child puts it out to take the reading (drag it in, tap it, or
+ * Enter), the liquid rises to the temperature, and the child types the reading off the scale.
+ * The whole thermometer, bulb included, fits the screen at every size. Marked against the same
+ * reading the choices were; "26", "26 °C" and "26 degrees" are all right.
+ * ───────────────────────────────────────────────────────────────────────────*/
+function TypedReadScene({ task, onCorrect, onWrong }: { task: TempTask; onCorrect: () => void; onWrong: () => void }) {
+  const [placed, setPlaced] = useState(false);
+  if (!temperatureReading(task)) return null;
+  return (
+    <Shell badge={task.badgeLabel ?? "Read the Thermometer"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
+      <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_280px] sm:items-center">
+        <div className="grid items-center gap-3 rounded-[26px] border border-[rgba(214,184,108,0.4)] bg-[rgba(255,252,245,0.96)] p-3 sm:grid-cols-[130px_minmax(0,1fr)]">
+          <div className="flex flex-col items-center gap-2">
+            {placed ? <p className="m-0 text-center text-[14px] font-bold text-[#7a5d33]">Reading taken. Read the top of the liquid.</p> : (
+              <DragPiece label="Take the reading: put the thermometer out" onPlace={() => setPlaced(true)} className="cursor-grab touch-none rounded-[18px] outline-none focus-visible:ring-4 focus-visible:ring-[rgba(214,184,108,0.55)]">
+                <div className="grid h-24 w-20 place-items-center rounded-[18px] border-2 border-[rgba(214,184,108,0.55)] bg-[#fff7df] shadow-sm">
+                  <svg viewBox="0 0 24 64" width="20" height="54" aria-hidden="true"><rect x="9" y="3" width="6" height="44" rx="3" fill="#E6F1F8" stroke="#8aa3b3" /><circle cx="12" cy="53" r="8" fill="#E4472E" stroke="#8A6A2E" /></svg>
+                </div>
+                <div className="mt-1 text-center text-[14px] font-black text-[#2c1c07]">Take it</div>
+              </DragPiece>
+            )}
+          </div>
+          <div data-drop-target="thermometer" className="rounded-[18px] data-[drag-over]:bg-[rgba(214,184,108,0.18)]">
+            {/* Narrows to the screen's height so the bulb never falls off the bottom. */}
+            <MeasurelandsThermometer value={placed ? task.value : 0} size={150} maxHeight="min(460px, 100vh - 400px)" rise />
+          </div>
+        </div>
+        <div className="grid gap-3">
+          {task.statement ? <div className="rounded-[18px] border border-[rgba(192,86,78,0.28)] bg-[rgba(252,224,224,0.5)] px-4 py-2 text-center text-lg font-black text-[#7c2d12]">{task.statement}</div> : null}
+          <MeasureTypedNumber label={task.statement ? "What does it really read?" : "What temperature does it show?"} unit="°C" answer={task.correctNumber}
+            ready={placed} waitingNote="Take the reading first." onCorrect={onCorrect} onWrong={onWrong} />
+        </div>
+      </div>
+    </Shell>
+  );
+}
+
 /* ── Read (and verify) — one thermometer + number options ── */
 function ReadScene({ task, onCorrect, onWrong }: { task: TempTask; onCorrect: () => void; onWrong: () => void }) {
   const [wrong, setWrong] = useState<number | null>(null);
+  const typed = temperatureTypedTask(useLessonLevel(), task);
+  if (typed) return <TypedReadScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
   return (
     <Shell badge={task.badgeLabel ?? "Read the Thermometer"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
       {/* Answers sit beside the thermometer on a laptop or landscape iPad, and the thermometer

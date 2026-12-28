@@ -45,10 +45,20 @@ export function parseTypedNumber(text: string): number | null {
 
 const close = (a: number, b: number) => Math.abs(a - b) < 1e-9 * Math.max(1, Math.abs(b));
 
-/** Splits "2400 g" into its number and unit word; a bare number has no unit word. */
+/** Splits "2400 g" (or "36 m²", "65°", "12 square units") into its number and the unit written after it. */
 function splitQuantity(text: string): { number: string; unit: string } {
-  const match = /^(.*?\d\.?)\s*([a-zA-Z]+\.?)?$/.exec(text.trim());
-  return match ? { number: match[1]!.trim(), unit: match[2] ?? "" } : { number: text.trim(), unit: "" };
+  const match = /^([−-]?[\d,. ]*\d\.?)\s*([^\d].*)?$/.exec(text.trim());
+  return match ? { number: match[1]!.trim(), unit: (match[2] ?? "").trim() } : { number: text.trim(), unit: "" };
+}
+
+/** A written unit made comparable: "cm2", "cm ²" and "sq cm" are all "cm²"; "deg" and "degrees" are "°". */
+function unitKey(unit: string): string {
+  const u = unit.toLowerCase().replace(/\.$/, "").replace(/\s+/g, " ").trim();
+  const square = /^(?:sq|square) (.+)$/.exec(u)?.[1] ?? (/^(.+?) ?(?:2|²)$/.exec(u)?.[1]);
+  if (square) return `${unitOf(square) ?? square.replace(/s$/, "")}²`;
+  if (/^(°|deg|degs|degree|degrees)$/.test(u)) return "°";
+  if (/^(°c|c|degrees? c(elsius)?)$/.test(u)) return "°C";
+  return unitOf(u) ?? u;
 }
 
 /** True when the typed text is `value`, written bare or with the task's own unit ("2400", "2400 g", "2,400 grams"). */
@@ -57,7 +67,7 @@ export function typedQuantityMatches(text: string, value: number, unit?: string)
   const typed = parseTypedNumber(number);
   if (typed === null || !close(typed, value)) return false;
   if (!word) return true;
-  return !!unit && unitOf(word) === (unitOf(unit) ?? unit);
+  return !!unit && unitKey(word) === unitKey(unit);
 }
 
 /** "1 hour 30 min" -> [{1, "hour"}, {30, "min"}]; "2400 g" -> [{2400, "g"}]; "56" -> [{56, ""}]. */

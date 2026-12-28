@@ -27,8 +27,17 @@ export function card(file, exportName, task, level) {
     return found;
   };
   /** Types into the typed answer box (SlimTypedAnswer takes onSubmit(string[])). */
-  const type = (...values) => find((props) => typeof props.onSubmit === 'function' && 'ready' in props).props.onSubmit(values);
-  const ready = () => find((props) => typeof props.onSubmit === 'function' && 'ready' in props)?.props.ready;
+  // MeasureTypedNumber and MeasureTypedMixed are other files (stubs here), so their own marking is run
+  // through a second harness: the typed text reaches the same code a child's does.
+  const measured = () => find((props, node) => node.type === 'MeasureTypedNumber' || node.type === 'MeasureTypedMixed');
+  const type = (...values) => {
+    const box = find((props) => typeof props.onSubmit === 'function' && 'ready' in props);
+    if (box) return box.props.onSubmit(values);
+    const node = measured();
+    const inner = activityHarness('components/measurelands/MeasureTypedNumber.tsx', node.props, node.type);
+    inner.nodes('SlimTypedAnswer')[0].props.onSubmit(values);
+  };
+  const ready = () => find((props) => typeof props.onSubmit === 'function' && 'ready' in props)?.props.ready ?? measured()?.props.ready;
   /** The marks so far, as a plain result. */
   const result = () => ({ correct: marks.correct, wrong: marks.wrong.length });
   return { ui, find, type, ready, marks, result };
@@ -654,4 +663,91 @@ export function starpathCases() {
     checks++;
   }
   return checks + 1;
+}
+
+// ── Round 2: Measurelands ──
+const TEMP = 'components/measurelands/MeasurelandsTemperatureCard.tsx';
+const AREA = 'components/measurelands/MeasurelandsAreaCard.tsx';
+const ANGLE_REASON = 'components/measurelands/MeasurelandsAngleReasonCard.tsx';
+const SURVEYOR = 'components/measurelands/MeasurelandsSurveyorCard.tsx';
+const PRECISION = 'components/measurelands/MeasurelandsPrecisionCard.tsx';
+const PROTRACTOR = 'components/measurelands/MeasurelandsProtractorCard.tsx';
+const TIMETABLE = 'components/measurelands/MeasurelandsTimetableCard.tsx';
+
+export function measurelandsRound2Cases() {
+  let checks = 0;
+  // The typed number marks as tapping the same choice did in the old card (a level without the upgrade).
+  const typedMarksAsTapped = (file, exportName, task, level, label, prepare) => {
+    for (const option of task.options) {
+      const typed = card(file, exportName, task, level);
+      prepare?.(typed);
+      typed.type(String(option));
+      assert.deepEqual(typed.result(), tapResult(file, exportName, task, label(option)), `${exportName} L${level}: typed ${option} marks as tapping it`);
+      checks++;
+    }
+  };
+  // 6. Level 4 thermometer: take the reading, then type it.
+  {
+    const task = { kind: 'temperature', scene: 'read', display: 'analog', prompt: 'What temperature does the thermometer show?', value: 26, options: [26, 27, 29], correctNumber: 26 };
+    const early = card(TEMP, 'MeasurelandsTemperatureCard', task, 4);
+    early.type('26');
+    assert.deepEqual(early.result(), NONE, 'Check before the reading is taken marks nothing');
+    typedMarksAsTapped(TEMP, 'MeasurelandsTemperatureCard', task, 4, (n) => `${n}°C`, (c) => c.find((props) => typeof props.onPlace === 'function').props.onPlace('thermometer'));
+    checks++;
+  }
+  // 2. Levels 5-6 drag the rectangle: cover the garden, then type the area.
+  {
+    const task = { kind: 'area', scene: 'arrayArea', prompt: 'How many square metres is the castle courtyard?', gridW: 6, gridH: 4, areaUnit: 'm²', options: [10, 24, 20], correctNumber: 24 };
+    for (const level of [5, 6]) {
+      const early = card(AREA, 'MeasurelandsAreaCard', task, level);
+      early.find((props) => typeof props.onResize === 'function').props.onResize(5, 4);
+      early.type('24');
+      assert.deepEqual(early.result(), NONE, 'Check before the rectangle covers the garden marks nothing');
+      typedMarksAsTapped(AREA, 'MeasurelandsAreaCard', task, level, (n) => `${n} m²`, (c) => c.find((props) => typeof props.onResize === 'function').props.onResize(6, 4));
+    }
+    checks += 2;
+  }
+  // 5. Level 6 turn the ray: set the known angles, then type the orange angle.
+  {
+    const diagram = { type: 'line', sectors: [{ deg: 70, label: '70°' }, { deg: 65, label: '?', unknown: true }, { deg: 45, label: '45°' }] };
+    const find = { kind: 'angleReason', scene: 'find', prompt: 'Find the missing angle.', diagram, answerDeg: 65, total: 180 };
+    const early = card(ANGLE_REASON, 'MeasurelandsAngleReasonCard', find, 6);
+    early.find((props) => typeof props.onChange === 'function' && 'type' in props).props.onChange(110);
+    early.type('65');
+    assert.deepEqual(early.result(), NONE, 'Check before the ray is set marks nothing');
+    for (const [text, expected] of [['65', RIGHT], ['65°', RIGHT], ['115', WRONG], ['70', WRONG]]) {
+      const t = card(ANGLE_REASON, 'MeasurelandsAngleReasonCard', find, 6);
+      t.find((props) => typeof props.onChange === 'function' && 'type' in props).props.onChange(115);
+      t.type(text);
+      assert.deepEqual(t.result(), expected, `turn the ray: ${text}`);
+      checks++;
+    }
+    const which = { kind: 'angleReason', scene: 'which', prompt: 'Which is the missing angle?', diagram: { type: 'point', sectors: [{ deg: 120, label: '120°' }, { deg: 150, label: '150°' }, { deg: 90, label: '?', unknown: true }] }, options: [90, 110, 80], correctNumber: 90, total: 360 };
+    typedMarksAsTapped(ANGLE_REASON, 'MeasurelandsAngleReasonCard', which, 6, (n) => `${n}°`, (c) => c.find((props) => typeof props.onChange === 'function' && 'type' in props).props.onChange(270));
+    checks++;
+  }
+  // Typed, not picked: perimeters, areas, mixed readings, protractor readings, journey times.
+  {
+    const perimeter = { kind: 'perimeterCalc', scene: 'choose', prompt: 'What is the perimeter?', poly: [[0, 0], [4, 0], [4, 4], [0, 4]], sideLabels: [4, 4, 4, 4], perimeter: 16, unit: 'cm', options: [20, 12, 16], correctNumber: 16 };
+    for (const level of [4, 5]) typedMarksAsTapped(SURVEYOR, 'MeasurelandsSurveyorCard', perimeter, level, (n) => `${n} cm`);
+    const squares = { kind: 'area', scene: 'countSquares', prompt: 'What is the area?', cells: [[0, 0], [1, 0], [0, 1]], gridW: 2, gridH: 2, areaUnit: 'cm²', options: [3, 4, 2], correctNumber: 3 };
+    typedMarksAsTapped(AREA, 'MeasurelandsAreaCard', squares, 4, (n) => `${n} cm²`);
+    const mixed = { kind: 'precisionMeasure', scene: 'readMixed', attribute: 'length', valueSmall: 160, prompt: 'How long is it?', options: ['1 m', '1 m 50 cm', '1 m 60 cm'], correctOption: '1 m 60 cm' };
+    for (const [boxes, expected] of [[['1', '60'], RIGHT], [['', '160'], RIGHT], [['1 m', '60 cm'], RIGHT], [['1', '50'], WRONG], [['1', ''], WRONG]]) {
+      const t = card(PRECISION, 'MeasurelandsPrecisionCard', mixed, 5);
+      t.type(...boxes);
+      assert.deepEqual(t.result(), expected, `mixed reading: ${boxes}`);
+      checks++;
+    }
+    const protractor = { kind: 'protractor', scene: 'read', angle: 70, baselineSide: 'right', guidance: 'full', prompt: 'What is the angle?', options: [70, 110, 40], correctOption: 70 };
+    typedMarksAsTapped(PROTRACTOR, 'MeasurelandsProtractorCard', protractor, 5, (n) => `${n}°`);
+    const journey = { kind: 'timetable', scene: 'mcq', prompt: 'How long is the journey?', rows: [{ id: 'a', label: 'Train A', departMin: 540, arriveMin: 615 }], options: ['1 h 30 min', '1 h 45 min', '1 h 15 min'], correctOption: '1 h 15 min' };
+    for (const [boxes, expected] of [[['1', '15'], RIGHT], [['', '75'], RIGHT], [['1', '30'], WRONG], [['1', '45'], WRONG]]) {
+      const t = card(TIMETABLE, 'MeasurelandsTimetableCard', journey, 6);
+      t.type(...boxes);
+      assert.deepEqual(t.result(), expected, `journey: ${boxes}`);
+      checks++;
+    }
+  }
+  return checks;
 }

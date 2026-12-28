@@ -3,6 +3,10 @@
 import { useState } from "react";
 import ReadAloudBtn from "@/components/ReadAloudBtn";
 import OptionReadAloudButton from "@/components/OptionReadAloudButton";
+import { MeasureTypedMixed } from "@/components/measurelands/MeasureTypedNumber";
+import { useLessonLevel } from "@/lib/level1-look";
+import { journeyTypedTask } from "@/lib/measurelands-level4-6-hands-on";
+import { quantityParts } from "@/lib/typed-answers";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
 
 type TimetableTask = Extract<PracticeTask, { kind: "timetable" }>;
@@ -32,6 +36,7 @@ function Shell({ badge, prompt, speakText, children }: { badge: string; prompt: 
 }
 
 export function MeasurelandsTimetableCard({ task, onCorrect, onWrong }: { task: TimetableTask; onCorrect: () => void; onWrong: () => void }) {
+  const level = useLessonLevel();
   const [filter, setFilter] = useState<string | null>(null);
   const [picked, setPicked] = useState<string | null>(null);
   const [wrong, setWrong] = useState<string | null>(null);
@@ -90,7 +95,13 @@ export function MeasurelandsTimetableCard({ task, onCorrect, onWrong }: { task: 
         </div>
         {tappable ? <p className="mt-2 text-center text-[12px] font-bold text-[#a98b52]">Read each row, then tap the right service.</p> : null}
       </div>
-      {task.scene === "mcq" ? (
+      {journeyTypedTask(level, task) ? (
+        // Level 6 types the journey time in hours and minutes instead of picking it.
+        <div className="mx-auto w-full max-w-[460px]">
+          <MeasureTypedMixed label="How long is the journey?" units={["h", "min"]} ratio={60}
+            answerSmall={quantityParts(task.correctOption).reduce((sum, part) => sum + part.value * (part.unit === "h" ? 60 : 1), 0)} onCorrect={onCorrect} onWrong={onWrong} />
+        </div>
+      ) : task.scene === "mcq" ? (
         <div className={`grid gap-3 ${(task.options ?? []).length > 3 ? "grid-cols-2 sm:grid-cols-4" : "grid-cols-3"}`}>
           {(task.options ?? []).map((o) => (
             <button key={o} type="button" onClick={() => (o === task.correctOption ? onCorrect() : (setWrongOpt(o), onWrong(), window.setTimeout(() => setWrongOpt(null), 600)))} className={`relative flex min-h-[62px] items-center justify-center rounded-[22px] border-2 px-3 text-lg font-black text-[#2c1c07] shadow-sm transition hover:-translate-y-0.5 ${wrongOpt === o ? "border-[#C0564E] bg-[#FCE0E0]" : "border-[rgba(214,184,108,0.55)] bg-[#fffaf0]"}`}>

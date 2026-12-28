@@ -98,3 +98,92 @@ export function metricTypedTask(task: PracticeTask): task is MetricTask & { answ
   return task.kind === "metricConvert" && task.scene === "labRead" && typeof task.answerValue === "number" && !!task.toUnit
     && (task.options ?? []).some((option) => Math.abs(option - task.answerValue!) < 1e-9);
 }
+
+// ── Round 2 ──
+
+type TemperatureTask = Extract<PracticeTask, { kind: "temperature" }>;
+type AreaTask = Extract<PracticeTask, { kind: "area" }>;
+type AngleReasonTask = Extract<PracticeTask, { kind: "angleReason" }>;
+type PerimeterTask = Extract<PracticeTask, { kind: "perimeterCalc" }>;
+type PrecisionTask = Extract<PracticeTask, { kind: "precisionMeasure" }>;
+type ProtractorTask = Extract<PracticeTask, { kind: "protractor" }>;
+type TimetableTask = Extract<PracticeTask, { kind: "timetable" }>;
+
+/** "What temperature does it show?" at Level 4: the reading is taken (the liquid rises to it), then typed. */
+export function temperatureTypedTask(level: number | null, task: PracticeTask): task is TemperatureTask & { value: number; correctNumber: number } {
+  return level === MEASURELANDS_L4_HANDS_ON_LEVEL && temperatureReading(task);
+}
+/** A thermometer reading whose answer is the reading shown. */
+export function temperatureReading(task: PracticeTask): task is TemperatureTask & { value: number; correctNumber: number } {
+  return task.kind === "temperature" && task.scene === "read" && typeof task.value === "number" && task.correctNumber === task.value;
+}
+
+/** Levels whose rows-by-columns area questions are built by dragging the rectangle (they draw the grid). */
+export const DRAG_RECTANGLE_LEVELS: readonly number[] = [5, 6];
+
+/** "How many squares cover the courtyard?" on a grid: drag the rectangle to the garden's size, then type the area. */
+export function dragRectangleTask(level: number | null, task: PracticeTask): task is AreaTask & { gridW: number; gridH: number; correctNumber: number } {
+  return level !== null && DRAG_RECTANGLE_LEVELS.includes(level) && rectangleArea(task);
+}
+/** A rows-by-columns area whose answer is rows × columns. */
+export function rectangleArea(task: PracticeTask): task is AreaTask & { gridW: number; gridH: number; correctNumber: number } {
+  return task.kind === "area" && task.scene === "arrayArea" && typeof task.gridW === "number" && typeof task.gridH === "number"
+    && task.correctNumber === task.gridW * task.gridH;
+}
+
+/** The biggest rectangle the drag can make: two squares past the garden each way, so a child can overshoot. */
+export const rectangleRoom = (gridW: number, gridH: number) => ({ cols: gridW + 2, rows: gridH + 2 });
+
+/** The level whose missing angles on a line or around a point are found by turning a ray. */
+export const TURN_RAY_LEVEL = 6;
+
+/** Angles on a line (180°) or around a point (360°) with one unknown: turn the ray, then type the orange angle. */
+export function turnRayTask(level: number | null, task: PracticeTask): task is AngleReasonTask & { diagram: NonNullable<AngleReasonTask["diagram"]> } {
+  if (level !== TURN_RAY_LEVEL || task.kind !== "angleReason" || (task.scene !== "find" && task.scene !== "which") || !task.diagram) return false;
+  const total = task.diagram.type === "line" ? 180 : 360;
+  const unknown = task.diagram.sectors.filter((sector) => sector.unknown);
+  const answer = task.scene === "find" ? task.answerDeg : task.correctNumber;
+  return unknown.length === 1 && unknown[0]!.deg === answer && task.diagram.sectors.reduce((sum, sector) => sum + sector.deg, 0) === total;
+}
+
+/** The known angles a ray has to sweep before the unknown one is left. */
+export const knownSweep = (diagram: NonNullable<AngleReasonTask["diagram"]>) => diagram.sectors.filter((sector) => !sector.unknown).reduce((sum, sector) => sum + sector.deg, 0);
+
+/** Snap a turned ray to a whole 5 degrees (every L6 angle is a multiple of 5). */
+export const settleRay = (deg: number, total: number) => Math.max(0, Math.min(total, Math.round(deg / 5) * 5));
+
+/** Levels whose perimeter totals are typed instead of picked. */
+export const TYPED_PERIMETER_LEVELS: readonly number[] = [4, 5];
+
+/** A perimeter total with three number choices (choose a side sum, a perimeter problem): typed. */
+export function perimeterTypedTask(level: number | null, task: PracticeTask): task is PerimeterTask & { options: number[]; correctNumber: number } {
+  return level !== null && TYPED_PERIMETER_LEVELS.includes(level) && task.kind === "perimeterCalc"
+    && !!task.options?.length && typeof task.correctNumber === "number" && task.options.includes(task.correctNumber);
+}
+
+/** Area totals with number choices (count the squares, Gauge's sum, length × width, composite totals): typed at Levels 4-6. */
+export function areaTypedTask(level: number | null, task: PracticeTask): task is AreaTask & { options: number[]; correctNumber: number } {
+  if (level === null || level < 4 || level > 6 || task.kind !== "area" || !task.options?.length || typeof task.correctNumber !== "number") return false;
+  if (!task.options.includes(task.correctNumber)) return false;
+  return task.scene === "countSquares" || task.scene === "spotMistake" || task.scene === "chooseArea" || task.scene === "compositeTotal";
+}
+
+/** "1 m 60 cm", "1 kg 950 g": a mixed-unit reading typed in one box per unit (Level 5). */
+export function mixedReadingTypedTask(level: number | null, task: PracticeTask): task is PrecisionTask & { correctOption: string } {
+  if (level !== 5 || task.kind !== "precisionMeasure" || task.scene !== "readMixed" || !task.correctOption) return false;
+  const parts = quantityParts(task.correctOption);
+  return parts.length > 0 && parts.every((part) => part.unit);
+}
+
+/** A protractor reading picked from three numbers (Level 5): typed in degrees. */
+export function protractorTypedTask(level: number | null, task: PracticeTask): task is ProtractorTask & { correctOption: number } {
+  return level === 5 && task.kind === "protractor" && (task.scene === "read" || task.scene === "whichScale")
+    && typeof task.correctOption === "number" && !!task.options?.includes(task.correctOption);
+}
+
+/** A journey time from the timetable ("1 h 15 min"), picked from three (Level 6): typed in hours and minutes. */
+export function journeyTypedTask(level: number | null, task: PracticeTask): task is TimetableTask & { correctOption: string } {
+  if (level !== 6 || task.kind !== "timetable" || task.scene !== "mcq" || !task.correctOption) return false;
+  const parts = quantityParts(task.correctOption);
+  return parts.length > 0 && parts.every((part) => /^(h|min)$/.test(part.unit));
+}
