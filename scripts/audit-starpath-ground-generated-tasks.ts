@@ -1,6 +1,7 @@
 // Ground Starpath lessons and weekly quizzes, sampled across many task sets: one right answer per
 // question, no equivalent choices, and read-aloud never speaks the answer to a "name it" question.
 import assert from "node:assert/strict";
+import fs from "node:fs";
 import type { PracticeTask } from "../data/activities/year1/practice-task";
 import { GROUND_LESSON_CONTENT } from "../data/activities/starpath/ground/index";
 import { getStarpathQuizTasks } from "../data/activities/starpath/ground/week1Quiz";
@@ -51,6 +52,9 @@ function checkDropSpots(spots: PositionSpot[], label: string) {
     assert(1 - inFront.ofAnchor >= 0.6, `${scene.name}: an in-front object covers ${Math.round(inFront.ofAnchor * 100)}% of the anchor.`);
   }
   assert.equal(placementStyle("behind").left, "50%", "A behind object is not straight behind the anchor.");
+  // The app-wide tap wiggle animates transform and would slide these translate-centred buttons out from under a tap.
+  const cardSource = fs.readFileSync(new URL("../components/starpath/StarpathPositionCards.tsx", import.meta.url), "utf8");
+  assert.equal(cardSource.match(/^\s*data-tap-feedback="false"$/gm)?.length, 3, "A position scene button wiggles on tap and moves away from the finger.");
   assert.equal(placementStyle("in-front").left, "50%", "An in-front object is not straight in front of the anchor.");
 }
 
