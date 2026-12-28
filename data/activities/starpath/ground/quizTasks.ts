@@ -156,7 +156,9 @@ export function quizBuildShapesTask(round: number, target: number, pool: readonl
 
 export function quizBuildMatchTask(round: number, target: number, pool: readonly StarpathBuildObjectId[] = BUILD_IDS): PracticeTask {
   const objectId = pool[round % pool.length]!;
-  const candidates = seededOrder([objectId, ...BUILD_IDS.filter((candidate) => candidate !== objectId).slice(0, 2)], `quiz-build-${round}-${target}`);
+  // Distractors vary per question (they were always the rocket and the house).
+  const distractors = seededOrder(BUILD_IDS.filter((candidate) => candidate !== objectId), `quiz-build-distractors-${round}-${target}`).slice(0, 2);
+  const candidates = seededOrder([objectId, ...distractors], `quiz-build-${round}-${target}`);
   const options = candidates.map((candidate, index) => ({ id: `quiz-build-${target}-${index}`, objectId: candidate }));
   return {
     kind: "starpathBuildMatch",
@@ -249,10 +251,14 @@ function relationDecoy(relation: PositionRelation): PositionRelation {
   return relation === "inside" ? "above" : "below";
 }
 
-export function quizPositionFindTask(round: number, target: number, relations: readonly PositionRelation[]): PracticeTask {
+/**
+ * Position quiz builders take the week (Weeks 5-7 pass 1-3), which shifts the anchor and subject
+ * apart differently each week, so one week's Voyage Quiz never repeats another week's scene.
+ */
+export function quizPositionFindTask(round: number, target: number, relations: readonly PositionRelation[], week = 0): PracticeTask {
   const relation = relations[round % relations.length]!;
-  const anchor: PositionObjectId = relation === "inside" ? "cave" : POSITION_OBJECTS[(round + 1) % POSITION_OBJECTS.length]!;
-  const subject = POSITION_OBJECTS.find((candidate, index) => candidate !== anchor && index >= (round + 4) % POSITION_OBJECTS.length)
+  const anchor: PositionObjectId = relation === "inside" ? "cave" : POSITION_OBJECTS[(round + 1 + week) % POSITION_OBJECTS.length]!;
+  const subject = POSITION_OBJECTS.find((candidate, index) => candidate !== anchor && index >= (round + 4 + 3 * week) % POSITION_OBJECTS.length)
     ?? POSITION_OBJECTS.find((candidate) => candidate !== anchor)!;
   const side = relation === "beside" ? (round % 2 === 0 ? "left" as const : "right" as const) : undefined;
   const placements = [
@@ -274,10 +280,10 @@ export function quizPositionFindTask(round: number, target: number, relations: r
   };
 }
 
-export function quizPositionWordTask(round: number, target: number, relations: readonly PositionRelation[]): PracticeTask {
+export function quizPositionWordTask(round: number, target: number, relations: readonly PositionRelation[], week = 0): PracticeTask {
   const relation = relations[round % relations.length]!;
-  const anchor: PositionObjectId = relation === "inside" ? "cave" : POSITION_OBJECTS[(round + 2) % POSITION_OBJECTS.length]!;
-  const subject = POSITION_OBJECTS.find((candidate, index) => candidate !== anchor && index >= (round + 5) % POSITION_OBJECTS.length)
+  const anchor: PositionObjectId = relation === "inside" ? "cave" : POSITION_OBJECTS[(round + 2 + week) % POSITION_OBJECTS.length]!;
+  const subject = POSITION_OBJECTS.find((candidate, index) => candidate !== anchor && index >= (round + 5 + 3 * week) % POSITION_OBJECTS.length)
     ?? POSITION_OBJECTS.find((candidate) => candidate !== anchor)!;
   const choices = seededOrder([relation, ...relations.filter((candidate) => candidate !== relation).slice(0, 2)], `quiz-word-${round}-${target}`);
   const options = choices.map((candidate, index) => ({ id: `quiz-word-${target}-${index}`, relation: candidate }));
@@ -299,10 +305,10 @@ export function quizPositionWordTask(round: number, target: number, relations: r
   };
 }
 
-export function quizPositionPictureTask(round: number, target: number, relations: readonly PositionRelation[]): PracticeTask {
+export function quizPositionPictureTask(round: number, target: number, relations: readonly PositionRelation[], week = 0): PracticeTask {
   const relation = relations[round % relations.length]!;
-  const anchor: PositionObjectId = relation === "inside" ? "cave" : POSITION_OBJECTS[(round + 3) % POSITION_OBJECTS.length]!;
-  const subject = POSITION_OBJECTS.find((candidate, index) => candidate !== anchor && index >= (round + 6) % POSITION_OBJECTS.length)
+  const anchor: PositionObjectId = relation === "inside" ? "cave" : POSITION_OBJECTS[(round + 3 + week) % POSITION_OBJECTS.length]!;
+  const subject = POSITION_OBJECTS.find((candidate, index) => candidate !== anchor && index >= (round + 6 + 3 * week) % POSITION_OBJECTS.length)
     ?? POSITION_OBJECTS.find((candidate) => candidate !== anchor)!;
   const alternatives = relations.filter((candidate) => candidate !== relation);
   const scenes = seededOrder([relation, alternatives[round % alternatives.length]!, alternatives[(round + 1) % alternatives.length]!], `quiz-picture-${round}-${target}`)

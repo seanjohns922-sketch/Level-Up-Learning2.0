@@ -187,4 +187,19 @@ for (let week = 1; week <= 7; week += 1) {
   }
 }
 
+// Across weeks: a Voyage Quiz never repeats a question from another week's quiz.
+{
+  const IGNORED = new Set(["id", "target", "colour", "scale", "correctOptionId", "correctId", "oddOptionId", "targetId", "feedback", "speakText"]);
+  const strip = (key: string, value: unknown): unknown => (IGNORED.has(key) ? undefined : key === "options" && Array.isArray(value) ? value.map((entry) => JSON.stringify(entry, strip)).sort() : value);
+  const seen = new Map<string, string>();
+  for (let week = 1; week <= 7; week += 1) {
+    getStarpathQuizTasks("ground", week)!.forEach((task, index) => {
+      const look = JSON.stringify(task, strip);
+      const earlier = seen.get(look);
+      assert(!earlier || earlier.startsWith(`Week ${week} `), `Week ${week} quiz Q${index + 1} repeats ${earlier}.`);
+      if (!earlier) seen.set(look, `Week ${week} quiz Q${index + 1}`);
+    });
+  }
+}
+
 console.log(`Ground Starpath generated lessons and quizzes: ${checks} sampled questions pass (choices, odd one out, positions, spoken answers).`);

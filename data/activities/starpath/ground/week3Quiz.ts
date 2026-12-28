@@ -10,6 +10,10 @@ import {
 //   L1 Shape Families    : which shape does not belong to the family
 //   L2 Same or Different : compare / find the twin / what changed
 //   L3 Shape Challenge   : a cumulative mix of the week's graded skills
+// Week 1 asks odd-one-out rounds 0-4 and Lesson 3 below uses 7 and 10; these rounds give
+// pictures no other Voyage Quiz shows (rounds 0-11 are the twelve different odd-one-out pictures).
+const LESSON1_ROUNDS = [5, 6, 8, 9, 11];
+
 export function buildGroundWeek3VoyageQuiz(): PracticeTask[] {
   const tasks: PracticeTask[] = [];
   let n = 0;
@@ -17,7 +21,7 @@ export function buildGroundWeek3VoyageQuiz(): PracticeTask[] {
   // Lesson 1 — 5 questions (odd one out of a shape family)
   for (let i = 0; i < 5; i += 1) {
     n += 1;
-    tasks.push(quizOddShapeTask(i + 2, n));
+    tasks.push(quizOddShapeTask(LESSON1_ROUNDS[i]!, n));
   }
 
   // Lesson 2 — 5 questions (compare / twin / what changed, cycling)
