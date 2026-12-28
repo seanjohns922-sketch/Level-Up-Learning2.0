@@ -107,6 +107,8 @@ for (let week = 1; week <= 12; week += 1) {
       const lessonKey = `${week}.${lesson}`;
       if (t.kind === "groundMatch") {
         const match = task as Extract<PracticeTask, { kind: "groundMatch" }>;
+        const yesNo = match.options.every((option) => option.kind === "word" && /^(yes|no)$/i.test(option.word ?? ""));
+        if (week === 4 && yesNo) assert(!isTouchCountTask(match), `${label} is a quick-look yes/no item but tells the child to touch and count each one.`);
         if (isTouchCountTask(match)) {
           reach("touch", lessonKey);
           assert(!/instantly|quick|fast|spot|try not to count/i.test(`${match.prompt} ${match.speakText ?? ""}`), `${label} is a quick-look item but asks the child to count one by one.`);

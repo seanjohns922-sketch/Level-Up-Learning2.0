@@ -482,6 +482,8 @@ export type PracticeTask = (
       introPrompt?: string;
       targetNumber: number;
       targetNumberName?: string;
+      /** A subitising (quick-look) item: the amount is seen at once, never touched and counted one by one. */
+      quickLook?: boolean;
       visualType: "ground-number-card" | "ground-quantity-card" | "ground-flash-match-card";
       promptType:
         | "number_to_numeral"

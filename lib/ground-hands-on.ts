@@ -14,7 +14,7 @@ const QUICK_LOOK = /instantly|quick|fast|spot|try not to count/i;
 
 /** Touch to count: a shown collection the child counts one by one before choosing its number. */
 export function isTouchCountTask(task: Task<"groundMatch">): boolean {
-  if (typeof task.shownQuantity !== "number") return false;
+  if (task.quickLook || typeof task.shownQuantity !== "number") return false;
   if (!["group_to_numeral", "match_pair", "same_or_different_group"].includes(task.promptType)) return false;
   return !QUICK_LOOK.test(`${task.prompt} ${task.speakText ?? ""}`);
 }

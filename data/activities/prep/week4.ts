@@ -652,6 +652,7 @@ function createTrueOrFalseGroupTask(lessonId: string, difficulty: Difficulty): G
   pushRecent(memory.recentKinds, "true_false_group", 4);
   return {
     kind: "groundMatch",
+    quickLook: true,
     prompt: `Does this group show ${shownNumeral}?`,
     speakText: `Does this group show ${numberWord(shownNumeral)}?`,
     targetNumber: target,
@@ -766,6 +767,7 @@ function createSameOrDifferentTask(lessonId: string, difficulty: Difficulty): Gr
   pushRecent(memory.recentKinds, "same_or_different", 4);
   return {
     kind: "groundMatch",
+    quickLook: true,
     prompt: "Do both groups show the same amount?",
     speakText: "Do both groups show the same amount?",
     targetNumber: target,
@@ -839,6 +841,7 @@ function createTrueOrFalsePatternMatchTask(lessonId: string, difficulty: Difficu
   pushRecent(memory.recentKinds, "true_false_pattern_match", 4);
   return {
     kind: "groundMatch",
+    quickLook: true,
     prompt: `Does this match ${shownNumeral}?`,
     speakText: `Does this pattern match ${numberWord(shownNumeral)}?`,
     targetNumber: target,
@@ -930,6 +933,7 @@ function createSameOrDifferentPatternsTask(lessonId: string, difficulty: Difficu
   pushRecent(memory.recentKinds, "same_or_different_patterns", 4);
   return {
     kind: "groundMatch",
+    quickLook: true,
     prompt: "Do both patterns show the same amount?",
     speakText: "Do both patterns show the same amount?",
     targetNumber: target,
