@@ -7,7 +7,6 @@ import OptionReadAloudButton from "@/components/OptionReadAloudButton";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
 import DragPiece from "@/components/drag/DragPiece";
 import { OrderPiece, PODIUM_NEXT } from "@/components/drag/OrderPodium";
-import { DayDots } from "@/components/measurelands/DayCues";
 import { Engine, Wheels } from "@/components/measurelands/MeasurelandsDaysTrain";
 import { useLessonLevel } from "@/lib/level1-look";
 import { WEEK_DAYS } from "@/lib/measurelands-ground-scenes";
@@ -92,10 +91,14 @@ function Shell({
   );
 }
 
-function Day({ day, size = 64, dim = false }: { day: DayCard; size?: number; dim?: boolean }) {
+/**
+ * One day or month card. `showTrail` adds the month's place in the year (12 dots, its own lit) and
+ * its season word; questions that ask for the order turn it off, as it would give the answer.
+ */
+function Day({ day, size = 64, dim = false, showTrail = true }: { day: DayCard; size?: number; dim?: boolean; showTrail?: boolean }) {
   const monthVisual = MONTH_VISUALS[day.label] ?? null;
   const monthIndex = monthVisual ? MONTH_ORDER.indexOf(day.label) : -1;
-  const showMonthDots = monthIndex >= 0 && size >= 48;
+  const showMonthDots = showTrail && monthIndex >= 0 && size >= 48;
   return (
     <div className="flex flex-col items-center" style={{ opacity: dim ? 0.5 : 1 }}>
       {day.imageSrc ? (
@@ -140,7 +143,7 @@ function Day({ day, size = 64, dim = false }: { day: DayCard; size?: number; dim
         <div className="flex items-center justify-center rounded-xl bg-[rgba(214,184,108,0.15)]" style={{ height: size, width: size }} />
       )}
       <div className="mt-0.5 text-[10px] font-black uppercase tracking-[0.1em] text-[#7c4a12]">{day.label}</div>
-      {monthVisual ? <div className="text-[8px] font-black uppercase tracking-[0.12em]" style={{ color: monthVisual.accent }}>{monthVisual.cue}</div> : null}
+      {monthVisual && showTrail ? <div className="text-[8px] font-black uppercase tracking-[0.12em]" style={{ color: monthVisual.accent }}>{monthVisual.cue}</div> : null}
       {showMonthDots ? (
         <div className="mt-1 flex items-center justify-center gap-[2px]">
           {MONTH_ORDER.map((month, index) => (
@@ -653,7 +656,11 @@ function MonthBuildScene({ task, onCorrect, onWrong }: { task: WeekTask; onCorre
   );
 }
 
-/* ── Level 1 days train: the week (or the year) rides as carriages behind the engine ── */
+/*
+ * ── Level 1 days train: the week (or the year) rides as carriages behind the engine ──
+ * The train only appears in build, next and missing questions, so its cards carry no place cue
+ * (a day's dot in the week, a month's dot in the year, its season): those would give the order away.
+ */
 function TrainCar({ card, target = false }: { card: DayCard | null; target?: boolean }) {
   const day = card ? WEEK_DAYS.findIndex((d) => d.name === card.label) : -1;
   const look = "relative flex h-[104px] min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-2xl border-4 border-[#3c2a63] px-1";
@@ -663,11 +670,10 @@ function TrainCar({ card, target = false }: { card: DayCard | null; target?: boo
       {target ? "?" : null}<Wheels />
     </div>;
   }
-  if (day < 0) return <div className={`${look} bg-white`} data-train-card={card.label}><Day day={card} size={52} /><Wheels /></div>;
+  if (day < 0) return <div className={`${look} bg-white`} data-train-card={card.label}><Day day={card} size={52} showTrail={false} /><Wheels /></div>;
   const colours = WEEK_DAYS[day]!;
   return <div className={look} data-train-card={card.label} style={{ background: colours.colour, color: colours.ink }}>
     <span className="max-w-full truncate text-[14px] font-black leading-none">{card.label}</span>
-    <DayDots index={day} size={6} />
     <Wheels />
   </div>;
 }
@@ -682,10 +688,10 @@ function Train({ cars, nextGap }: { cars: Array<DayCard | null>; nextGap: number
 /** A card waiting by the train, drawn like the carriage it will become. */
 function TrainCard({ card }: { card: DayCard }) {
   const day = WEEK_DAYS.findIndex((d) => d.name === card.label);
-  if (day < 0) return <div className="rounded-2xl border-4 border-[#3c2a63] bg-white p-1.5"><Day day={card} size={56} /></div>;
+  if (day < 0) return <div className="rounded-2xl border-4 border-[#3c2a63] bg-white p-1.5"><Day day={card} size={56} showTrail={false} /></div>;
   const colours = WEEK_DAYS[day]!;
   return <div className="flex h-[84px] w-[118px] flex-col items-center justify-center gap-1.5 rounded-2xl border-4 border-[#3c2a63]" style={{ background: colours.colour, color: colours.ink }}>
-    <span className="text-lg font-black">{card.label}</span><DayDots index={day} size={7} />
+    <span className="text-lg font-black">{card.label}</span>
   </div>;
 }
 
