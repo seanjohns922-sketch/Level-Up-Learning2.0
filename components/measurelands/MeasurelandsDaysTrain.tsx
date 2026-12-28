@@ -15,6 +15,7 @@ type CompareObject = CompareTask["objects"][number];
 
 const DROP_GAP = "train-gap";
 const DROP_STOP = "train-stop";
+const FLAG_HELD_HINT = "Now tap a carriage.";
 
 export function Wheels() {
   return <span className="absolute -bottom-3 left-0 right-0 flex justify-around" aria-hidden="true">
@@ -120,7 +121,10 @@ function WeekTrain({ task, onCorrect, onWrong }: { task: CompareTask; onCorrect:
  */
 function CalendarTrain({ task, onCorrect, onWrong }: { task: CompareTask; onCorrect: () => void; onWrong: (answer: string) => void }) {
   const [flagAt, setFlagAt] = useState<string | null>(null);
-  const hint = daysTrainHint(task);
+  // A tap or Enter on the flag picks it up; the child then taps a carriage. The flag is never
+  // dealt to the right carriage by itself, which would give the answer away.
+  const [flagHeld, setFlagHeld] = useState(false);
+  const hint = flagHeld ? FLAG_HELD_HINT : daysTrainHint(task);
   const choose = (label: string) => {
     if (flagAt) return;
     const item = task.objects.find((o) => o.label === label);
@@ -151,8 +155,12 @@ function CalendarTrain({ task, onCorrect, onWrong }: { task: CompareTask; onCorr
       <span className="text-xl font-black text-[#3c2a63]">{hint}</span><ReadAloudBtn text={hint} />
     </div>
     {!flagAt ? <div className="mt-3 flex justify-center">
-      <DragPiece label="Drag the flag" accepts={(target) => target.startsWith("train-day-")} onPlace={(target) => { if (target) choose(target.slice("train-day-".length)); }}
-        className="flex h-[96px] w-[96px] items-center justify-center rounded-2xl border-4 border-[#3c2a63] bg-white shadow-[0_10px_22px_rgba(60,42,99,0.2)]">
+      <DragPiece label="Drag the flag" accepts={(target) => target.startsWith("train-day-")} onPlace={(target) => {
+        if (target) return choose(target.slice("train-day-".length));
+        setFlagHeld(true);
+        void speak(FLAG_HELD_HINT, undefined, "manual");
+      }}
+        className={`flex h-[96px] w-[96px] items-center justify-center rounded-2xl border-4 border-[#3c2a63] bg-white shadow-[0_10px_22px_rgba(60,42,99,0.2)] ${flagHeld ? "ring-4 ring-[#f5c542] ring-offset-2" : ""}`}>
         <Flag className="h-12 w-12 fill-[#ef4444] text-[#3c2a63]" />
       </DragPiece>
     </div> : null}
