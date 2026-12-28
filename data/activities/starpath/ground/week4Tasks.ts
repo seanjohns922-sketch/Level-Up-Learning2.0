@@ -140,7 +140,7 @@ export function sayWhereTask(
 
   return {
     kind: "starpathPositionWord",
-    prompt: `Where is ${theObject(subject)}?`,
+    prompt: `Where is ${theObject(subject)}? Look at ${theObject(anchor)}.`,
     speakText: `Where is ${theObject(subject)}? Look at where it is compared with ${theObject(anchor)}.`,
     target,
     anchorObject: anchor,

@@ -283,7 +283,7 @@ export function quizPositionWordTask(round: number, target: number, relations: r
   const options = choices.map((candidate, index) => ({ id: `quiz-word-${target}-${index}`, relation: candidate }));
   return {
     kind: "starpathPositionWord",
-    prompt: `Choose the word that describes ${theObject(subject)}.`,
+    prompt: `Where is ${theObject(subject)}? Look at ${theObject(anchor)}.`,
     speakText: `Choose where ${theObject(subject)} is compared with ${theObject(anchor)}.`,
     target,
     anchorObject: anchor,

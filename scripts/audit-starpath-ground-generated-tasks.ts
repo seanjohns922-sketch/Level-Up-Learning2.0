@@ -88,6 +88,10 @@ function check(task: PracticeTask, label: string) {
       assert.equal(placements.filter((placement) => placement.object === target.object && placement.relation === target.relation).length, 1, `${label} shows two ${target.object}s ${target.relation} the anchor.`);
     }
   }
+  // The reference object is named on screen, not only in the read-aloud.
+  if (t.kind === "starpathPositionWord" && typeof t.anchorObject === "string") {
+    assert(String(t.prompt).toLowerCase().includes(String(t.anchorObject).replace("-", " ")) || /\b(explorer|geospin)\b/i.test(String(t.prompt)), `${label} never names ${t.anchorObject} on screen: "${t.prompt}".`);
+  }
   if (t.kind === "starpathCollectMission") {
     const items = t.items as Array<{ shape: string }>;
     for (const request of t.requests as Array<{ shape: string; count: number }>) {
