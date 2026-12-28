@@ -19,7 +19,7 @@ import {
 } from "@/lib/measurelands-level4-6-hands-on";
 import { dragBarsAt, DRAG_BAR_LEVELS, snapBar } from "@/lib/statistica-level3-hands-on";
 import {
-  buildAxisStep, dragPictographTask, optionForTyped, pictographRowLimit, placementFromOrder, podiumOrderTask, slimHoopSortTask,
+  buildAxisStep, dotPlotDisplay, dotPlotModeTask, dragPictographTask, optionForPercent, plotLineTask, plotStep, rangeBracketTask, shareGridTask, optionForTyped, pictographRowLimit, placementFromOrder, podiumOrderTask, slimHoopSortTask,
   STATISTICA_L4_HANDS_ON_LEVEL, STATISTICA_SLIM_SORT_LEVELS, typedGraphRead,
 } from "@/lib/statistica-level4-6-hands-on";
 import { chartNumber, chartRow, numberLevel46HandsOn, numberPlanPrompt, shiftedValue, typedNumberMatches } from "@/lib/number-level4-6-hands-on";
@@ -238,6 +238,39 @@ for (const { level, id, task } of realmRows("statistics")) {
     }
   }
 }
+// Round 2: dot plots, plotting the line graph, the share on the hundredths grid.
+for (const { level, id, task } of realmRows("statistics")) {
+  if (task.kind === "statisticaGraph" && task.mode === "read" && /\bMODE\b/.test(task.prompt) && (level === 5 || level === 6)) {
+    assert(dotPlotModeTask(level, task), `${id}: a mode is found on the dot plot`);
+    const tallest = Math.max(...task.categories.map((cat) => cat.count));
+    const correct = task.options!.find((o) => task.correctOptionIds!.includes(o.id))!;
+    assert.equal(task.categories.find((cat) => cat.label === correct.label)!.count, tallest, `${id}: the mode is the tallest stack`);
+    count(`L${level} dot plot mode`);
+  }
+  if (task.kind === "statisticaInference" && /\bRANGE\b/.test(task.prompt) && level === 6) {
+    assert(rangeBracketTask(level, task), `${id}: a range is bracketed on the dot plot`);
+    const values = task.categories.map((cat) => cat.count);
+    const correct = task.options.find((o) => task.correctOptionIds.includes(o.id))!;
+    assert.equal(Number(correct.label), Math.max(...values) - Math.min(...values), `${id}: the bracket's length is the range`);
+    count("L6 range bracket");
+  }
+  if ((task.kind === "statisticaInference" || task.kind === "statisticaGraph") && dotPlotDisplay(level, task)) count(`L${level} dot plot display`);
+  if (task.kind === "statisticaLineGraph" && level === 5) {
+    assert(plotLineTask(level, task), `${id}: the line graph is plotted first`);
+    const step = plotStep(task.points.map((p) => p.value));
+    assert(task.points.every((p) => p.value % step === 0), `${id}: every point is a stop the drag can reach`);
+    count("L5 plot the line");
+  }
+  if (task.kind === "statisticaMediaAnalysis" && task.mode === "calculate" && level === 6) {
+    assert(shareGridTask(level, task), `${id}: the share is shaded on the grid`);
+    for (const option of task.options) assert.equal(optionForPercent(option.label, task.options)?.id, option.id);
+    const correct = task.options.find((o) => task.correctOptionIds.includes(o.id))!;
+    assert.equal(optionForPercent(correct.label.replace("%", ""), task.options)?.id, correct.id, `${id}: a bare number is the same percentage`);
+    count("L6 share grid");
+  }
+}
+for (const key of ["L5 dot plot mode", "L6 dot plot mode", "L6 range bracket", "L5 dot plot display", "L5 plot the line", "L6 share grid"]) assert((counts[key] ?? 0) > 0, `no ${key} tasks were found`);
+
 for (const key of ["L4 drag bars", "L4 pictograph drag", "L4 typed graph read", "L5 typed graph read", "L6 typed graph read", "L5 podium order", "L5 slim hoops", "L6 slim hoops"]) {
   assert((counts[key] ?? 0) > 0, `no ${key} tasks were found`);
 }

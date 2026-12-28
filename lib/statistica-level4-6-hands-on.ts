@@ -74,3 +74,63 @@ export function slimHoopSortTask(level: number | null, task: PracticeTask): task
 
 /** Half symbols a pictograph row can hold: two more whole symbols than the longest row needs. */
 export const pictographRowLimit = (targets: number[]) => 2 * (Math.max(1, ...targets) + 1);
+
+// ── Round 2 ──
+
+type GraphTask = Extract<PracticeTask, { kind: "statisticaGraph" }>;
+type LineTask = Extract<PracticeTask, { kind: "statisticaLineGraph" }>;
+
+const valueLabels = (categories: Array<{ label: string }>) => categories.length > 1 && categories.every((cat, i) => cat.label === String(Number(categories[0]!.label) + i));
+
+/** Levels whose mode and range questions sit on a dot plot. */
+export const DOT_PLOT_LEVELS: readonly number[] = [5, 6];
+
+/** "What is the MODE?" on frequency data (values 0, 1, 2…): a dot plot; tap the stacks, then type the mode. */
+export function dotPlotModeTask(level: number | null, task: PracticeTask): task is GraphTask & { options: Option[] } {
+  return level !== null && DOT_PLOT_LEVELS.includes(level) && task.kind === "statisticaGraph" && task.mode === "read"
+    && /\bMODE\b/.test(task.prompt) && valueLabels(task.categories) && numberOptions(task.options);
+}
+
+/** Frequency data shown as columns in another question (how many modes, the shape): drawn as a dot plot instead. */
+export function dotPlotDisplay(level: number | null, task: PracticeTask): boolean {
+  return level !== null && DOT_PLOT_LEVELS.includes(level) && (task.kind === "statisticaInference" || task.kind === "statisticaGraph")
+    && task.display === "columns" && valueLabels(task.categories);
+}
+
+/** "What is the RANGE?" on five scores (Level 6): the scores as a dot plot; stretch the bracket lowest to highest, then type. */
+export function rangeBracketTask(level: number | null, task: PracticeTask): boolean {
+  return level === 6 && task.kind === "statisticaInference" && /\bRANGE\b/.test(task.prompt) && numberOptions(task.options)
+    && task.categories.every((cat) => Number.isInteger(cat.count) && cat.count >= 0);
+}
+
+/** The line graph is plotted from its table before it is read (Level 5 Week 4: read, trend and when-highest questions). */
+export function plotLineTask(level: number | null, task: PracticeTask): task is LineTask {
+  return level === 5 && task.kind === "statisticaLineGraph" && task.points.length >= 2 && task.points.every((p) => Number.isFinite(p.value) && p.value >= 0);
+}
+
+/** The step a plotted point clicks onto: the biggest of 1, 2 or 5 that every value is a multiple of. */
+export function plotStep(values: number[]): number {
+  return [5, 2, 1].find((step) => values.every((v) => v % step === 0)) ?? 1;
+}
+
+/** "Calculate the share who chose Sport" (Level 6): shade the share on the hundredths grid, then type the percentage. */
+export function shareGridTask(level: number | null, task: PracticeTask): boolean {
+  if (level !== 6 || task.kind !== "statisticaMediaAnalysis" || task.mode !== "calculate" || !task.options?.length) return false;
+  const correct = task.options.find((o) => task.correctOptionIds.includes(o.id));
+  return !!correct && /^\d+%$/.test(correct.label) && task.options.every((o) => /^\d+%$/.test(o.label));
+}
+
+/** The choice a typed percentage stands for ("60", "60%", "60 %"), or null when it matches none. */
+export function optionForPercent(typed: string, options: Option[]): Option | null {
+  const value = parseTypedNumber(typed.trim().replace(/\s*%$/, ""));
+  return value === null ? null : options.find((o) => Number(o.label.replace("%", "")) === value) ?? null;
+}
+
+/**
+ * Raw values (five scores, say) as the stacks of a dot plot: every whole number from just below the
+ * lowest to just above the highest gets a place, so the range is a length along the line.
+ */
+export function stacksFromValues(values: number[]): Array<{ label: string; count: number }> {
+  const lo = Math.max(0, Math.min(...values) - 1), hi = Math.max(...values) + 1;
+  return Array.from({ length: hi - lo + 1 }, (_, i) => ({ label: String(lo + i), count: values.filter((v) => v === lo + i).length }));
+}

@@ -5,7 +5,8 @@ import { useEarlyHandsOn, useLessonLevel } from "@/lib/level1-look";
 import StatisticaVoteGraph from "@/components/statistica/StatisticaVoteGraph";
 import { votesForCounts } from "@/lib/statistica-level1-hands-on";
 import { dragBarsAt } from "@/lib/statistica-level3-hands-on";
-import { buildAxisStep } from "@/lib/statistica-level4-6-hands-on";
+import { buildAxisStep, dotPlotModeTask } from "@/lib/statistica-level4-6-hands-on";
+import { StatisticaDotPlot } from "@/components/statistica/StatisticaDotPlot";
 import { SlimTypedAnswer } from "@/components/drag/SlimTypedAnswer";
 import { optionForTyped, typedGraphRead } from "@/lib/statistica-level4-6-hands-on";
 import { Check, Minus } from "lucide-react";
@@ -20,8 +21,37 @@ type Props = { task: Task; onCorrect: (response?: string) => void; onWrong: (ans
 
 export default function StatisticaGraphCard(props: Props) {
   const { task } = props;
-  const voteBuild = useEarlyHandsOn() && task.mode === "build" && task.display !== "columns" && !task.sourceObservations?.length && !task.sourceFrequencies?.length;
+  const level = useLessonLevel();
+  const early = useEarlyHandsOn();
+  // Levels 5-6 modes are found on a dot plot: tap the stacks, then type the mode.
+  if (dotPlotModeTask(level, task)) return <DotPlotMode {...props} />;
+  const voteBuild = early && task.mode === "build" && task.display !== "columns" && !task.sourceObservations?.length && !task.sourceFrequencies?.length;
   return voteBuild ? <VoteBuild {...props} /> : <GraphCard {...props} />;
+}
+
+/**
+ * Levels 5-6 "What is the MODE?": the data as a dot plot. The child taps the stacks to compare them
+ * (the picked one turns red), then types the mode. The typed value is marked as the matching choice.
+ */
+function DotPlotMode({ task, onCorrect, onWrong }: Props) {
+  const [picked, setPicked] = useState<number | null>(null);
+  const [settled, setSettled] = useState(false);
+  function submit(text: string) {
+    if (settled || picked === null || !text.trim()) return;
+    setSettled(true);
+    const option = optionForTyped(text, task.options ?? []);
+    if (option && (task.correctOptionIds ?? []).includes(option.id)) onCorrect(option.id); else onWrong(option?.id ?? text);
+  }
+  return (
+    <div className="space-y-4">
+      <TaskHeading prompt={task.prompt} speech={task.speakText === task.prompt ? task.prompt : `${task.prompt}. ${task.speakText}`} />
+      <div className="grid items-center gap-4 lg:grid-cols-[minmax(0,1fr)_280px]">
+        <StatisticaDotPlot stacks={task.categories} selected={picked} onStackTap={settled ? undefined : setPicked} />
+        <SlimTypedAnswer tone="statistica" label="What is the mode?" units={[""]} ready={picked !== null && !settled}
+          waitingNote="Tap the stack you think is tallest first." onSubmit={([typed]) => submit(typed ?? "")} />
+      </div>
+    </div>
+  );
 }
 
 // Levels 1 and 2 build: one vote card for each vote in the data. Each card dragged into a column becomes one

@@ -259,6 +259,14 @@ function picked(file, task, label, level = null) {
 }
 function typedIn(file, task, text, level) {
   const c = statCard(file, task, level);
+  // Round 2 hands-on steps come first: the Level 5 line graph is plotted, the Level 6 range bracketed.
+  const plot = c.find((props) => props.plot && typeof props.plot.onChange === 'function');
+  if (plot) task.points.forEach((p, i) => c.find((props) => props.plot && typeof props.plot.onChange === 'function')?.props.plot.onChange(i, p.value));
+  const bracket = c.find((props) => props.bracket && typeof props.bracket.onChange === 'function');
+  if (bracket) {
+    const stacks = bracket.props.stacks;
+    bracket.props.bracket.onChange(stacks.findIndex((st) => st.count > 0), stacks.length - 1 - [...stacks].reverse().findIndex((st) => st.count > 0));
+  }
   c.find((props) => typeof props.onSubmit === 'function' && 'ready' in props).props.onSubmit([text]);
   return c.marks;
 }
@@ -748,6 +756,92 @@ export function measurelandsRound2Cases() {
       assert.deepEqual(t.result(), expected, `journey: ${boxes}`);
       checks++;
     }
+  }
+  return checks;
+}
+
+// ── Round 2: Statistica ──
+const MEDIA = 'components/statistica/StatisticaMediaAnalysisCard.tsx';
+
+export function statisticaRound2Cases() {
+  let checks = 0;
+  const box = (c) => c.find((props) => typeof props.onSubmit === 'function' && 'ready' in props);
+  // 12. Dot plot mode: tap a stack, then type the mode. Typed marks as picking that value did.
+  {
+    const opts = [{ id: 'v1', label: '1' }, { id: 'v2', label: '2' }, { id: 'v3', label: '3' }];
+    const task = { kind: 'statisticaGraph', mode: 'read', display: 'columns', prompt: 'Books read each week: what is the MODE (most common value)?', speakText: 'x',
+      categories: [{ id: 'v0', label: '0', count: 2, color: '#2f855a' }, { id: 'v1', label: '1', count: 6, color: '#2f855a' }, { id: 'v2', label: '2', count: 11, color: '#2f855a' }, { id: 'v3', label: '3', count: 4, color: '#2f855a' }],
+      options: opts, correctOptionIds: ['v2'] };
+    for (const level of [5, 6]) {
+      const early = statCard(GRAPH, task, level);
+      box(early).props.onSubmit(['2']);
+      assert.deepEqual(early.marks, { correct: [], wrong: [] }, 'Check before a stack is tapped marks nothing');
+      for (const option of opts) {
+        const c = statCard(GRAPH, task, level);
+        c.find((props) => typeof props.onStackTap === 'function').props.onStackTap(2);
+        box(c).props.onSubmit([option.label]);
+        assert.deepEqual(c.marks, picked(GRAPH, task, option.label), `L${level} dot plot: typed ${option.label} marks as picking it`);
+        checks++;
+      }
+    }
+  }
+  // 12. Range bracket (Level 6): stretch lowest to highest, then type the range.
+  {
+    const opts = [{ id: 'n9', label: '9' }, { id: 'n12', label: '12' }, { id: 'n6', label: '6' }];
+    const task = { kind: 'statisticaInference', display: 'columns', prompt: 'Goals scored each game: what is the RANGE (highest − lowest)?', speakText: 'x',
+      categories: [{ id: 'c0', label: 'G1', count: 5, color: '#ec4899' }, { id: 'c1', label: 'G2', count: 9, color: '#ec4899' }, { id: 'c2', label: 'G3', count: 3, color: '#ec4899' }, { id: 'c3', label: 'G4', count: 12, color: '#ec4899' }, { id: 'c4', label: 'G5', count: 7, color: '#ec4899' }],
+      options: opts, correctOptionIds: ['n9'] };
+    const plotBracket = (c) => c.find((props) => props.bracket && typeof props.bracket.onChange === 'function').props.bracket;
+    const early = statCard(INFER, task, 6);
+    plotBracket(early).onChange(1, 9);
+    box(early).props.onSubmit(['9']);
+    assert.deepEqual(early.marks, { correct: [], wrong: [] }, 'Check before the bracket spans lowest to highest marks nothing');
+    for (const option of opts) {
+      const c = statCard(INFER, task, 6);
+      // Values 3..12 sit at places 1..10 on the line, which starts one below the lowest.
+      plotBracket(c).onChange(1, 10);
+      box(c).props.onSubmit([option.label]);
+      assert.deepEqual(c.marks, picked(INFER, task, option.label), `range bracket: typed ${option.label} marks as picking it`);
+      checks++;
+    }
+  }
+  // 7. Plot the line graph (Level 5), then answer as before.
+  {
+    const opts = [{ id: 'n30', label: '30' }, { id: 'n40', label: '40' }, { id: 'n35', label: '35' }];
+    const task = { kind: 'statisticaLineGraph', mode: 'read', prompt: 'Visitors: what was the reading at 12pm?', speakText: 'x', unit: 'visitors', yLabel: 'Visitors', color: '#ec4899',
+      points: [{ label: '10am', value: 20 }, { label: '11am', value: 25 }, { label: '12pm', value: 35 }], options: opts, correctOptionIds: ['n35'] };
+    const early = statCard(LINE, task, 5);
+    assert.equal(box(early), undefined, 'no answer box until the line is plotted');
+    for (const option of opts) {
+      const c = statCard(LINE, task, 5);
+      task.points.forEach((p, i) => c.find((props) => props.plot && typeof props.plot.onChange === 'function').props.plot.onChange(i, p.value));
+      box(c).props.onSubmit([option.label]);
+      assert.deepEqual(c.marks, picked(LINE, task, option.label), `plotted line: typed ${option.label} marks as picking it`);
+      checks++;
+    }
+    checks++;
+  }
+  // 1. The share on the hundredths grid (Level 6), then typed as a percentage.
+  {
+    const task = { kind: 'statisticaMediaAnalysis', mode: 'calculate', claim: 'Two thirds of students chose sport.', data: { title: 'Activity', labels: ['Sport', 'Music', 'Reading'], values: [21, 9, 5], unit: 'students' }, display: 'table',
+      prompt: 'Calculate the share who chose Sport.', speakText: 'x', options: [{ id: 'double', label: '80%' }, { id: 'remainder', label: '40%' }, { id: 'largest', label: '21%' }, { id: 'correct', label: '60%' }], correctOptionIds: ['correct'] };
+    const early = statCard(MEDIA, task, 6);
+    box(early).props.onSubmit(['60%']);
+    assert.deepEqual(early.marks, { correct: [], wrong: [] }, 'Check before shading marks nothing');
+    for (const option of task.options) {
+      const c = statCard(MEDIA, task, 6);
+      c.find((props) => typeof props.onChange === 'function' && 'shaded' in props).props.onChange(60);
+      box(c).props.onSubmit([option.label]);
+      const old = statCard(MEDIA, task, null);
+      old.ui.click(option.label); old.ui.click('Check evidence');
+      assert.deepEqual(c.marks, old.marks, `share grid: typed ${option.label} marks as picking it`);
+      checks++;
+    }
+    const bare = statCard(MEDIA, task, 6);
+    bare.find((props) => typeof props.onChange === 'function' && 'shaded' in props).props.onChange(60);
+    box(bare).props.onSubmit(['60']);
+    assert.deepEqual(bare.marks, { correct: ['correct'], wrong: [] }, 'a bare 60 is 60%');
+    checks++;
   }
   return checks;
 }
