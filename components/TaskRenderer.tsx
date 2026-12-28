@@ -495,7 +495,7 @@ function TaskRendererInner({
     case "twoMats":
       return <TwoMats key={k} story={t.story} mode={t.mode} a={t.a} b={t.b} options={t.options} answer={t.answer} onCorrect={onC} onWrong={onW} />;
     case "whatHappened":
-      return <WhatHappened key={k} before={t.before} after={t.after} answerOp={t.answerOp} options={t.options} answer={t.answer} onCorrect={onC} onWrong={onW} />;
+      return <WhatHappened key={k} before={t.before} after={t.after} answerOp={t.answerOp} answer={t.answer} onCorrect={onC} onWrong={onW} />;
     case "barModel":
       return <BarModelBuilder key={k} total={t.total} part={t.part} missing={t.missing} options={t.options} answer={t.answer} onCorrect={onC} onWrong={onW} />;
     case "compareBars":

@@ -7,6 +7,7 @@ import path from "node:path";
 import type { Difficulty, PracticeTask } from "../data/activities/year1/practice-task";
 import { genY1W1L3_NumberLadder } from "../data/activities/year1/week1";
 import { generateWeek4Task } from "../data/activities/year1/week4";
+import { generateWeek8Task } from "../data/activities/year1/week8";
 import { generateWeek9Task } from "../data/activities/year1/week9";
 
 const DIFFICULTIES: readonly Difficulty[] = ["easy", "medium", "hard"];
@@ -45,6 +46,13 @@ let checks = 0;
   assert(read("components/week10/ArrayBuilder.tsx").includes("showPileCount={false} hideFinalTotal"), "The Week 10 array builder writes its total as the pile or the last row.");
   assert(!read("components/week4/GroupingEstimate.tsx").includes("left to bundle"), "Week 4 bundling shows how many counters there are before they are counted.");
   checks += 4;
+}
+
+// Week 8 Lesson 1 "What happened?": the After row is on screen, so the question is the change.
+{
+  const changes = sample((d) => generateWeek8Task("y1-w8-l1", d), "whatHappened");
+  assert(changes.every((task) => task.answer === Math.abs(task.after - task.before)), "Week 8 'What happened?' asks for a number already drawn.");
+  checks += 1;
 }
 
 // Week 9 Lesson 1: "Is this shared equally?" is sometimes fair and sometimes not, at every difficulty,

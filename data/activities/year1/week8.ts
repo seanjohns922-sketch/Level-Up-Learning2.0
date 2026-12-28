@@ -65,7 +65,7 @@ export function generateWeek8Task(lessonId: string, d: Difficulty = "easy"): Pra
     const isAdd = nextIsAdd();
     const [lo, hi] = diffRange(d, [3, 8], [3, 10], [3, 12]);
     const before = randInt(lo, hi); const after = isAdd ? randInt(before + 1, Math.min(20, before + 8)) : randInt(Math.max(1, before - 6), before - 1);
-    return { kind: "whatHappened", before, after, answerOp: isAdd ? "add" : "subtract", options: makeOptions(after, 0, 20), answer: after, difficulty: d };
+    return { kind: "whatHappened", before, after, answerOp: isAdd ? "add" : "subtract", answer: Math.abs(after - before), difficulty: d };
   }
 
   if (lessonId === "y1-w8-l2") {

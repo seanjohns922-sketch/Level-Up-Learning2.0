@@ -224,7 +224,7 @@ export function level1Speech(task: PracticeTask): string {
     case "storyOpChoice": return `${story} Should you add or take away?`;
     case "missingOperation": return `${story} Is it plus or minus?`;
     case "storySolve": case "twoMats": case "buildStory": case "compareBars": return story;
-    case "whatHappened": return `It started with ${t.before}. Now there are ${t.after}. What happened?`;
+    case "whatHappened": return `It started with ${t.before}. Now there are ${t.after}. How many were added or taken away?`;
     case "barModel": return `The whole is ${t.total}. One part is ${t.part}. What is the missing part?`;
     case "moneyMakeAmount": return `Put ${t.target} dollars in the purse.`;
     case "moneyEnough": return `You have ${t.have} dollars. The toy costs ${t.cost} dollars. Do you have enough?`;

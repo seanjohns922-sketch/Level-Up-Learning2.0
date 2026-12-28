@@ -2663,7 +2663,7 @@ export type PracticeTask = (
       before: number;
       after: number;
       answerOp: "add" | "subtract";
-      options: string[];
+      /** How many were added or taken away. */
       answer: number;
     }
   | {
