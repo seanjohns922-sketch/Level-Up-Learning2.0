@@ -40,11 +40,11 @@ const STORIES: StoryDefinition[] = [
   {
     id: "teeth",
     title: "Brushing Teeth",
+    // Three steps: each label names what its picture shows.
     steps: [
-      { id: "story-teeth-1", label: "Brush and Paste", image: "story-teeth-1.png" },
-      { id: "story-teeth-2", label: "Add Toothpaste", image: "story-teeth-2.png" },
-      { id: "story-teeth-3", label: "Brush Teeth", image: "story-teeth-3.png" },
-      { id: "story-teeth-4", label: "Rinse", image: "story-teeth-4.png" },
+      { id: "story-teeth-1", label: "Paste on the Brush", image: "story-teeth-1.png" },
+      { id: "story-teeth-2", label: "Brush Teeth", image: "story-teeth-2.png" },
+      { id: "story-teeth-3", label: "Rinse", image: "story-teeth-3.png" },
     ],
   },
   {
@@ -184,22 +184,6 @@ function buildNextTask(memory: LessonMemory): RoutineTask {
   };
 }
 
-function buildMeaningTask(): RoutineTask {
-  return {
-    kind: "routineSequence",
-    scene: "meaning",
-    prompt: "How did you know the right order?",
-    speakText: "How did you know the right order?",
-    badgeLabel: "How Did You Know?",
-    textOptions: shuffle([
-      "I looked at what happens first, next and last.",
-      "I picked the brightest picture.",
-      "I guessed.",
-    ]),
-    correctTextOption: "I looked at what happens first, next and last.",
-    feedback: { correct: "Yes — story events happen in an order.", wrong: "Think about the order the events really happen." },
-  };
-}
 
 export function generateY1MeasurelandsWeek8Lesson3Task(
   lessonId: string,
@@ -209,10 +193,6 @@ export function generateY1MeasurelandsWeek8Lesson3Task(
   if (!memory.introShown) {
     memory.introShown = true;
     return buildIntroTask();
-  }
-  if (memory.cursor > 0 && memory.cursor % 7 === 6) {
-    memory.cursor += 1;
-    return buildMeaningTask();
   }
   const rotation = ROTATION[memory.cursor % ROTATION.length]!;
   memory.cursor += 1;
