@@ -166,7 +166,7 @@ function checkAnswerMix(answers: string[], label: string) {
 }
 
 // Builds: every drawn detail is a shape the answer counts, and a piece called a circle is round.
-for (const id of ["rocket", "house", "tree", "robot", "moon-buggy", "space-station", "planet", "alien", "satellite", "cat", "space-dog", "ufo", "astronaut", "telescope"] as const) {
+for (const id of ["rocket", "house", "tree", "robot", "moon-buggy", "space-station", "planet", "flag-planet", "striped-planet", "two-moon-planet", "alien", "satellite", "cat", "space-dog", "ufo", "astronaut", "telescope"] as const) {
   const build = getBuildObject(id);
   const counted = new Set(build.pieces.map((piece) => piece.shape));
   for (const detail of build.details ?? []) assert(counted.has(detail.shape), `The ${id} draws a ${detail.shape} (${detail.id}) that "What shapes can you see?" does not count.`);
@@ -273,6 +273,16 @@ for (let week = 1; week <= 7; week += 1) {
       assert.equal(placements.filter((spot) => spot.object === object).length, 2, `Week 6 Lesson 3: the ${object} in a clue does not also show in a wrong spot.`);
     }
     assert.equal(placements.find((spot) => spot.id === steps.at(-1)!.targetId)!.object, "crystal", "Week 6 Lesson 3 never ends at the treasure.");
+  }
+  // W7: L1 builds planets; L2 places the object just built; L3 asks about that scene.
+  for (const t of run("ground-space-w7-l1")) assert(/planet/.test(String(t.objectId)), `Week 7 Lesson 1 builds a ${t.objectId}, not a planet.`);
+  const scene = run("ground-space-w7-l2");
+  for (let i = 0; i + 1 < scene.length; i += 3) assert.equal(scene[i + 1]!.moverObject, scene[i]!.objectId, "Week 7 Lesson 2 places something other than the object just built.");
+  const describe = run("ground-space-w7-l3");
+  const sceneSpots = new Set(scene.filter((t) => t.kind === "starpathPositionPlace").map((t) => `${t.moverObject}|${t.relation}`));
+  for (const t of describe.filter((task) => task.kind === "starpathPositionFind")) {
+    assert.match(String(t.prompt), /in your scene\?$/, "Week 7 Lesson 3 asks about a scene that is not the child's.");
+    for (const spot of t.placements as Spot[]) assert(sceneSpots.has(`${spot.object}|${spot.relation}`), `Week 7 Lesson 3 shows the ${spot.object} ${spot.relation} the planet, which Lesson 2 never placed there.`);
   }
 }
 

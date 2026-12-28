@@ -8,6 +8,9 @@ export type StarpathBuildObjectId =
   | "moon-buggy"
   | "space-station"
   | "planet"
+  | "flag-planet"
+  | "striped-planet"
+  | "two-moon-planet"
   | "alien"
   | "satellite"
   | "cat"
@@ -145,6 +148,36 @@ export const STARPATH_BUILD_OBJECTS: Record<StarpathBuildObjectId, StarpathBuild
       piece("planet", "circle", "#c4b5fd", 32, 32, 39, 39),
       piece("ring", "rectangle", "#fde047", 32, 32, 57, 8, -14),
       piece("moon", "circle", "#67e8f9", 54, 13, 11, 11),
+    ],
+  },
+  // Week 7 "Build a Planet": more planets made of familiar shapes, so the lesson is not one picture.
+  "flag-planet": {
+    id: "flag-planet",
+    label: "Flag planet",
+    pieces: [
+      piece("planet", "circle", "#86efac", 30, 40, 40, 40),
+      piece("pole", "rectangle", "#e2e8f0", 30, 14, 3, 22),
+      piece("flag", "triangle", "#fb7185", 38, 8, 12, 12, 90),
+    ],
+  },
+  "striped-planet": {
+    id: "striped-planet",
+    label: "Striped planet",
+    pieces: [
+      piece("planet", "circle", "#93c5fd", 30, 34, 40, 40),
+      piece("stripe-top", "rectangle", "#4338ca", 30, 26, 30, 5),
+      piece("stripe-bottom", "rectangle", "#4338ca", 30, 42, 32, 5),
+      piece("star", "triangle", "#fde047", 54, 10, 11, 11),
+    ],
+  },
+  "two-moon-planet": {
+    id: "two-moon-planet",
+    label: "Ringed planet",
+    pieces: [
+      piece("planet", "circle", "#fdba74", 30, 34, 36, 36),
+      piece("ring", "rectangle", "#c4b5fd", 30, 34, 52, 7, 12),
+      piece("moon-top", "circle", "#e2e8f0", 54, 12, 11, 11),
+      piece("moon-bottom", "circle", "#67e8f9", 10, 54, 9, 9),
     ],
   },
   alien: {
