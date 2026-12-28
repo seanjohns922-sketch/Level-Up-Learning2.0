@@ -1,5 +1,5 @@
 export type PrepNumberNexusQuizVisual =
-  | { type: "ground_quiz_collection"; groups: number[]; labels?: string[]; structured?: boolean; columns?: number[] }
+  | { type: "ground_quiz_collection"; groups: number[]; labels?: string[]; structured?: boolean; columns?: number[]; layout?: "dice" | "domino" | "ten_frame" }
   | { type: "ground_quiz_sequence"; values: Array<number | null>; direction?: "forward" | "backward" }
   | { type: "ground_quiz_part_whole"; whole: number; parts: Array<number | null> }
   | { type: "ground_quiz_change"; start: number; change: number; action: "add" | "remove" }
@@ -116,15 +116,15 @@ function buildLesson(week: number, lesson: Lesson): Draft[] {
 
     if (week === 4 && lesson === 1) {
       const target = [4, 2, 5, 3, 1][index]!;
-      return choice(questionId, lesson, "How many gems? Try not to count one by one.", target, near(target, 1, 5), { type: "ground_quiz_collection", groups: [target], structured: true });
+      return choice(questionId, lesson, "How many gems? Try not to count one by one.", target, near(target, 1, 5), { type: "ground_quiz_collection", groups: [target], layout: "dice" });
     }
     if (week === 4 && lesson === 2) {
       const target = [3, 5, 2, 4, 1][index]!;
-      return choice(questionId, lesson, "How many gems can you see?", target, near(target, 1, 5), { type: "ground_quiz_collection", groups: [target], structured: true });
+      return choice(questionId, lesson, "How many gems can you see?", target, near(target, 1, 5), { type: "ground_quiz_collection", groups: [target], layout: "ten_frame" });
     }
     if (week === 4 && lesson === 3) {
       const target = [5, 1, 4, 2, 3][index]!;
-      return choice(questionId, lesson, "Which numeral matches this pattern?", target, near(target, 1, 5), { type: "ground_quiz_collection", groups: [target], structured: true });
+      return choice(questionId, lesson, "Which numeral matches this pattern?", target, near(target, 1, 5), { type: "ground_quiz_collection", groups: [target], layout: "domino" });
     }
 
     if (week === 5 && lesson === 1) {
