@@ -139,6 +139,13 @@ export function diffPick(
   return hard;
 }
 
+/** Ground W9/W10: after the hands-on step the child taps how many. Both steps must be right. */
+export type GroundCountCheck = {
+  prompt: string;
+  options: number[];
+  answer: number;
+};
+
 export type PracticeTask = (
   | {kind:"level8Question";realm:import("@/lib/level8-config").Level8Realm;prompt:string;speakText:string;options:string[];answer:string;question:import("@/data/activities/level8/shared").Level8Question;feedback:{correct:string;wrong:string}}
   | {kind:"cave7Question";prompt:string;speakText:string;options:string[];answer:string;question:import("@/data/activities/cave7/shared").Cave7Question;feedback:{correct:string;wrong:string}}
@@ -788,6 +795,7 @@ export type PracticeTask = (
       start: number;
       change: number;
       object: "crystals" | "robots" | "stars";
+      countCheck?: GroundCountCheck;
     }
   | {
       kind: "groundFoundation";
@@ -797,6 +805,16 @@ export type PracticeTask = (
       total: number;
       change: number;
       object: "crystals" | "robots" | "stars";
+      countCheck?: GroundCountCheck;
+    }
+  | {
+      kind: "groundFoundation";
+      mode: "which_change";
+      prompt: string;
+      speakText?: string;
+      before: number;
+      after: number;
+      object: "crystals" | "robots" | "stars";
     }
   | {
       kind: "groundFoundation";
@@ -805,6 +823,7 @@ export type PracticeTask = (
       speakText?: string;
       total: number;
       groups: number;
+      countCheck?: GroundCountCheck;
     }
   | {
       kind: "groundFoundation";
@@ -813,6 +832,7 @@ export type PracticeTask = (
       speakText?: string;
       total: number;
       groupSize: number;
+      countCheck?: GroundCountCheck;
     }
   | {
       kind: "groundFoundation";

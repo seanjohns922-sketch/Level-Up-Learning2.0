@@ -237,6 +237,11 @@ const groundFoundation: Builder = (t) => {
   switch (t.mode) {
     case "add_to": return show({ kind: "actOut", start: t.start, change: t.change, op: "add", token }, `${t.start} and ${t.change} more make ${t.start + t.change}.`);
     case "take_away": return show({ kind: "actOut", start: t.total, change: t.change, op: "take", token }, `${t.total} take away ${t.change}. ${t.total - t.change} ${t.total - t.change === 1 ? "is" : "are"} left.`);
+    case "which_change": {
+      const more = t.after > t.before;
+      const change = Math.abs(t.after - t.before);
+      return show({ kind: "actOut", start: t.before, change, op: more ? "add" : "take", token }, `It was ${t.before}. Now it is ${t.after}. ${more ? `${change} more came` : `${change} went away`}.`);
+    }
     case "equal_share": return show({ kind: "share", total: t.total, groups: t.groups, mode: "deal", token: "crystals" }, `Deal them out one at a time, round the groups. Each group gets ${t.total / t.groups}.`);
     case "equal_group": return show({ kind: "share", total: t.total, groups: t.total / t.groupSize, mode: "pack", token: "crystals" }, `Put ${t.groupSize} in each group. That makes ${plural(t.total / t.groupSize, "groups")}.`);
     case "continue_pattern": case "identify_pattern": case "create_pattern": {

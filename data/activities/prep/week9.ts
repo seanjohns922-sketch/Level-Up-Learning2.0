@@ -1,8 +1,10 @@
 import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-task";
+import { makeCountCheck } from "./groundCountCheck";
 
 type GroundOrdinalTask = Extract<PracticeTask, { kind: "groundOrdinal" }>;
 type GroundSpatialTask = Extract<PracticeTask, { kind: "groundSpatial" }>;
 type GroundFoundationTask = Extract<PracticeTask, { kind: "groundFoundation" }>;
+type FoundationObject = Extract<GroundFoundationTask, { mode: "add_to" }>["object"];
 
 type OrdinalCharacter = GroundOrdinalTask["characters"][number];
 type SpatialSlot = GroundSpatialTask["slots"][number];
@@ -1113,8 +1115,23 @@ function generateLesson3Task(lessonId: string, _difficulty: Difficulty, kind: Le
 }
 
 /** "1 star is here." / "3 stars are here." */
-function here(count: number, object: "crystals" | "robots" | "stars") {
+function here(count: number, object: FoundationObject) {
   return count === 1 ? `1 ${object.replace(/s$/, "")} is here.` : `${count} ${object} are here.`;
+}
+
+/** W9 L3 "What Changed?": the child sees before and now, and says whether more came or some went. */
+function whichChangeTask(limit: number, object: FoundationObject): GroundFoundationTask {
+  const before = randInt(2, limit - 1);
+  const after = Math.random() < 0.5 ? randInt(before + 1, limit) : randInt(1, before - 1);
+  return {
+    kind: "groundFoundation",
+    mode: "which_change",
+    prompt: "Did more come or did some go?",
+    speakText: "Look at before and now. Did more come, or did some go?",
+    before,
+    after,
+    object,
+  };
 }
 
 export function generatePrepWeek9Task(lessonId: string, difficulty: Difficulty): PracticeTask {
@@ -1123,8 +1140,11 @@ export function generatePrepWeek9Task(lessonId: string, difficulty: Difficulty):
   else if (lessonId === "y0-w9-l2") nextLesson2Kind(memory);
   else nextLesson1Kind(memory);
   const limit = difficulty === "easy" ? 6 : difficulty === "medium" ? 8 : 10;
-  const object = chooseRecentSafe(["crystals", "robots", "stars"] as const, memory.recentRelations) as "crystals" | "robots" | "stars";
-  const useAddition = lessonId === "y0-w9-l1" || (lessonId === "y0-w9-l3" && memory.cursor % 2 === 0);
+  const object = chooseRecentSafe(["crystals", "robots", "stars"] as const, memory.recentRelations) as FoundationObject;
+  // Lesson 3 mixes the three: add, take, then "Did more come or did some go?".
+  const lesson3Step = memory.cursor % 3;
+  if (lessonId === "y0-w9-l3" && lesson3Step === 0) return whichChangeTask(limit, object);
+  const useAddition = lessonId === "y0-w9-l1" || (lessonId === "y0-w9-l3" && lesson3Step === 1);
 
   if (useAddition) {
     const start = randInt(1, Math.max(2, limit - 3));
@@ -1138,6 +1158,7 @@ export function generatePrepWeek9Task(lessonId: string, difficulty: Difficulty):
       start,
       change,
       object,
+      countCheck: makeCountCheck("How many now?", start + change, [start, change]),
     } satisfies GroundFoundationTask;
   }
 
@@ -1152,6 +1173,7 @@ export function generatePrepWeek9Task(lessonId: string, difficulty: Difficulty):
     total,
     change,
     object,
+    countCheck: makeCountCheck("How many are left?", total - change, [total, change]),
   } satisfies GroundFoundationTask;
 }
 

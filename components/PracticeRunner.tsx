@@ -175,6 +175,7 @@ const ACTIVITY_BADGE: Partial<Record<PracticeTask["kind"], string>> = {
 const GROUND_FOUNDATION_BADGE: Record<Extract<PracticeTask, { kind: "groundFoundation" }>["mode"], string> = {
   add_to: "Add More",
   take_away: "Take Away",
+  which_change: "What Changed?",
   equal_share: "Share Fairly",
   equal_group: "Equal Groups",
   identify_pattern: "Patterns",

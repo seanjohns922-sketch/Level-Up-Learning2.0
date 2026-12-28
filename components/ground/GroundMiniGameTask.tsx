@@ -186,7 +186,7 @@ function GroundToken({
   );
 }
 
-function GroundNumeralOption({
+export function GroundNumeralOption({
   numeral,
   onClick,
   speakText,

@@ -115,6 +115,7 @@ export function groundAnswer(task: PracticeTask): GroundAnswer | null {
     case "groundFoundation":
       if (t.mode === "add_to") return { say: `Add ${t.change} more.` };
       if (t.mode === "take_away") return { say: `Take away ${t.change}.` };
+      if (t.mode === "which_change") return { say: t.after > t.before ? "More came." : "Some went." };
       if (t.mode === "equal_share") return { say: `Put ${t.total / t.groups} in each group.` };
       if (t.mode === "equal_group") return { say: `Put ${t.groupSize} in each group.` };
       if (t.mode === "continue_pattern") return { say: `The answer is ${t.answer}.` };
