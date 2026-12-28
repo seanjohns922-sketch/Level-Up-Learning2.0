@@ -171,7 +171,7 @@ function buildCycleTask(memory: LessonMemory): CompareTask {
     correctOptionId: `${answer.id}-n`,
     feedback: {
       correct: current.dayIndex === 6 ? "Yes! After Sunday it starts again at Monday." : `Yes! ${answer.label}.`,
-      wrong: "After Sunday the week starts again at Monday.",
+      wrong: current.dayIndex === 6 ? "After Sunday the week starts again at Monday." : `After ${current.label} comes ${answer.label}.`,
     },
   };
 }
