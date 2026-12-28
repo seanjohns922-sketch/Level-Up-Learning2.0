@@ -2,6 +2,7 @@ import type { PracticeTask } from "@/data/activities/year1/practice-task";
 import type { StarpathLessonContent } from "@/data/activities/starpath/lesson-blueprint";
 import type { RealmLessonTaskSet } from "@/data/activities/realm-lesson-blueprint";
 import { SHAPE_FACTS, type FoundationShape } from "@/data/activities/starpath/ground/week1Lesson1";
+import { seededOrder } from "@/data/activities/starpath/ground/answer-order";
 
 const SHAPES: FoundationShape[] = ["circle", "triangle", "square", "rectangle"];
 const SHAPE_COLOURS = ["#67e8f9", "#f9a8d4", "#fde047", "#86efac", "#c4b5fd"] as const;
@@ -22,10 +23,8 @@ export function oddOneOutTask(round: number, target: number): PracticeTask {
     { shape: commonShape, tag: "c2" },
     { shape: oddShape, tag: "odd" },
   ];
-  const options = raw
-    .map((entry, index) => ({ entry, sort: (index * 5 + round * 3) % raw.length }))
-    .sort((left, right) => left.sort - right.sort)
-    .map(({ entry }, index) => ({
+  const options = seededOrder(raw, `odd-${round}-${target}`)
+    .map((entry, index) => ({
       id: `${entry.tag}-${target}-${index}`,
       shape: entry.shape,
       colour: colour(round + index),
@@ -34,6 +33,7 @@ export function oddOneOutTask(round: number, target: number): PracticeTask {
   const odd = options.find((option) => option.isOdd)!;
   return {
     kind: "starpathOddOneOut",
+    silentOptions: true,
     prompt: "Which shape is different?",
     speakText: `Which shape is different? Look carefully at the sides and whether it is round.`,
     target,
