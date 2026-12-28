@@ -431,7 +431,8 @@ export default function GroundMatchTaskCard({
           <GroundOptionButton
             key={option.id}
             onClick={() => (option.id === task.correctOptionId ? onCorrect() : onWrong(getOptionSpeech(option)))}
-            speakText={getOptionSpeech(option)}
+            // A group of objects is counted, not read aloud: the speaker would say the answer and cover the last object.
+            speakText={option.kind === "quantity" ? undefined : getOptionSpeech(option)}
           >
             {renderOption(option)}
           </GroundOptionButton>
