@@ -6,7 +6,9 @@ import { getStatisticaLevel1TaskSet, STATISTICA_LEVEL1_LESSON_IDS } from "@/data
 import { getStatisticaWeeklyQuizTasks } from "@/data/activities/statistica/weeklyQuizBank";
 import { isPracticeTaskSafe } from "@/lib/task-safety";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
-import { dealsEachVoteOnce, interleaveVotes, MAX_TALLY_MARKS, MAX_VOTES_IN_COLUMN, votesForCounts } from "@/lib/statistica-level1-hands-on";
+import { dealsEachVoteOnce, interleaveVotes, MAX_TALLY_MARKS, MAX_VOTES_IN_COLUMN, typedLevel1Count, votesForCounts } from "@/lib/statistica-level1-hands-on";
+import { claimStatedTrue } from "@/data/activities/statistica/level1";
+import fs from "node:fs";
 
 let problems = 0;
 const check = (condition: boolean, message: string) => {
@@ -158,6 +160,26 @@ for (let week = 1; week <= 5; week += 1) {
   });
 }
 check(getStatisticaWeeklyQuizTasks(1, 6) === null, "Week 6 leads to the post-test, so it has no weekly quiz");
+
+// Every Level 1 count ("How many does this tally show?", "How many chose X?") is typed, so a child
+// cannot pick the slot the answer always sat in (first or last, alternating). The cards honour it.
+for (const lessonId of STATISTICA_LEVEL1_LESSON_IDS) {
+  for (const make of getStatisticaLevel1TaskSet(lessonId)!.activities) {
+    const task = make();
+    const numeric = (task.kind === "statisticaTally" || task.kind === "statisticaGraph") && (task.options ?? []).length > 0 && (task.options ?? []).every((option) => /^\d+$/.test(option.label));
+    if (numeric) check(typedLevel1Count(1, task), `${lessonId}: a ${task.kind} count is pressed from buttons instead of typed`);
+  }
+}
+for (const card of ["components/statistica/StatisticaGraphCard.tsx", "components/statistica/StatisticaTallyCard.tsx"]) {
+  check(fs.readFileSync(card, "utf8").includes("typedLevel1Count(level, task)"), `${card} does not type Level 1 counts`);
+}
+// True/false claims do not alternate, and never run more than four the same.
+{
+  const truths = Array.from({ length: 400 }, (_, round) => claimStatedTrue(round));
+  const alternations = truths.slice(1).filter((value, index) => value !== truths[index]).length;
+  check(alternations < truths.length * 0.8, `Claims alternate true/false on ${alternations} of ${truths.length - 1} steps`);
+  check(!/(?:TTTTT|FFFFF)/.test(truths.map((value) => (value ? "T" : "F")).join("")), "Five claims in a row are all true or all false");
+}
 
 console.log("\nStatistica Level 1 activity coverage");
 console.table(coverage);
