@@ -156,8 +156,9 @@ function buildNextTask(memory: LessonMemory): CompareTask {
   return {
     kind: "measurementCompare",
     scene: "trio",
-    prompt: `What do we do after ${current.label.toLowerCase()}?`,
-    speakText: `What do we do after ${current.label.toLowerCase()}?`,
+    // "Next" makes one answer right: everything later in the day also comes after.
+    prompt: `What do we do next, after ${current.label.toLowerCase()}?`,
+    speakText: `What do we do next, after ${current.label.toLowerCase()}?`,
     badgeLabel: "What Comes Next?",
     objects,
     correctOptionId: `${answer.id}-t`,
@@ -201,14 +202,14 @@ export function buildMeasurelandsWeek6Lesson3QuizTasks(): PracticeTask[] {
     },
     {
       kind: "measurementCompare", scene: "trio",
-      prompt: "What do we do after breakfast?", speakText: "What do we do after breakfast?", badgeLabel: "What Comes Next?",
+      prompt: "What do we do next, after breakfast?", speakText: "What do we do next, after breakfast?", badgeLabel: "What Comes Next?",
       objects: trio(a.lunch!, a.dinner!, a.sleeping!, "q4"),
       correctOptionId: "lunch-q4t",
       feedback: { correct: "Yes! Lunch comes next.", wrong: "After breakfast we eat lunch." },
     },
     {
       kind: "measurementCompare", scene: "trio",
-      prompt: "What do we do after dinner?", speakText: "What do we do after dinner?", badgeLabel: "What Comes Next?",
+      prompt: "What do we do next, after dinner?", speakText: "What do we do next, after dinner?", badgeLabel: "What Comes Next?",
       objects: trio(a.sleeping!, a.breakfast!, a.lunch!, "q5"),
       correctOptionId: "sleeping-q5t",
       feedback: { correct: "Yes! We go to sleep.", wrong: "After dinner we go to sleep." },
