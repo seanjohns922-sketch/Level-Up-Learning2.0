@@ -22,6 +22,8 @@ import { level2Answer, level2HandsOn } from "@/lib/level2-hands-on";
 import Level3HandsOnTask from "@/components/level3/hands-on/Level3HandsOnTask";
 import { level3HandsOn, level3Typed } from "@/lib/level3-hands-on";
 import PatternHandsOnTask from "@/components/pattern-peaks/PatternHandsOnTask";
+import NumberLevel46Task from "@/components/number/NumberLevel46Task";
+import { numberLevel46HandsOn, numberPlanTyped } from "@/lib/number-level4-6-hands-on";
 import { patternLevel3HandsOn } from "@/lib/pattern-level3-hands-on";
 import { lessonWrongLine, showMeWhyLevel23 } from "@/lib/show-me-why-level2-3";
 import { patternWrongLine, showMeWhyPattern } from "@/lib/show-me-why-realms";
@@ -676,6 +678,11 @@ export function Year2LessonEngine({
   const level3Plan = useMemo(
     () => (isLevelThreeNumber && currentQuestion ? level3HandsOn(lesson.id, currentQuestion) : null),
     [isLevelThreeNumber, lesson.id, currentQuestion]
+  );
+  // Levels 4-6 Number tasks worked out by hand first (lib/number-level4-6-hands-on decides which).
+  const number46Plan = useMemo(
+    () => ((isLevelFourNumber || isLevelFiveNumber || isLevelSixNumber) && currentQuestion ? numberLevel46HandsOn(lesson.id, currentQuestion) : null),
+    [isLevelFourNumber, isLevelFiveNumber, isLevelSixNumber, lesson.id, currentQuestion]
   );
   // Level 3 Pattern Peaks: balance both sides (W5, W8 L3) and fill the bar model (W4 L1) before typing.
   const patternPlan = useMemo(
@@ -1743,6 +1750,10 @@ export function Year2LessonEngine({
                     <QuestionReadAloudBoundary key={questionKey} text={currentQuestion.prompt} speechKey={`lesson-question-${currentActivity.activityType}`}>
                       <Level3HandsOnTask plan={level3Plan} question={currentQuestion} onCorrect={handleCorrect} onWrong={handleWrong} />
                     </QuestionReadAloudBoundary>
+                  ) : number46Plan && currentQuestion ? (
+                    <QuestionReadAloudBoundary key={questionKey} text={currentQuestion.prompt} speechKey={`lesson-question-${currentActivity.activityType}`}>
+                      <NumberLevel46Task plan={number46Plan} question={currentQuestion} onCorrect={handleCorrect} onWrong={handleWrong} />
+                    </QuestionReadAloudBoundary>
                   ) : patternPlan && currentQuestion ? (
                     <QuestionReadAloudBoundary key={questionKey} text={currentQuestion.prompt} speechKey={`lesson-question-${currentActivity.activityType}`}>
                       <PatternHandsOnTask plan={patternPlan} prompt={currentQuestion.prompt} onCorrect={handleCorrect} onWrong={handleWrong} />
@@ -1767,7 +1778,7 @@ export function Year2LessonEngine({
                   <LessonWrongSheet
                     showMeWhy={sheetShowMeWhy ? { heading: "Not quite.", subheading: "Keep going!", replay: wrongReplay, speechLabel: "Read feedback" } : undefined}
                     realmId={realmId}
-                    answerLabel={isConstructedAnswer || handsOnTyped || (level3Plan && level3Typed(level3Plan)) ? "You entered" : "You chose"}
+                    answerLabel={isConstructedAnswer || handsOnTyped || (level3Plan && level3Typed(level3Plan)) || (number46Plan && numberPlanTyped(number46Plan)) ? "You entered" : "You chose"}
                     studentAnswer={<FeedbackValue value={withCommas(wrongFeedback.studentAnswer, `${currentQuestion?.prompt ?? ""} ${wrongFeedback.explanation}`)} unit={feedbackUnit} labels={feedbackLabels} />}
                     correctAnswer={<FeedbackValue value={withCommas(wrongFeedback.correctAnswer, `${currentQuestion?.prompt ?? ""} ${wrongFeedback.explanation}`)} unit={feedbackUnit} labels={feedbackLabels} />}
                     explanation={wrongFeedback.explanation}

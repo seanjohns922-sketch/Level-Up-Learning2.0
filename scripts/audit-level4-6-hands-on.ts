@@ -21,6 +21,8 @@ import {
   buildAxisStep, dragPictographTask, optionForTyped, pictographRowLimit, placementFromOrder, podiumOrderTask, slimHoopSortTask,
   STATISTICA_L4_HANDS_ON_LEVEL, STATISTICA_SLIM_SORT_LEVELS, typedGraphRead,
 } from "@/lib/statistica-level4-6-hands-on";
+import { chartNumber, chartRow, numberLevel46HandsOn, shiftedValue, typedNumberMatches } from "@/lib/number-level4-6-hands-on";
+import type { Year2QuestionData } from "@/data/activities/year2/lessonEngine";
 import { parseTypedClockTime, quantityParts, typed24HourMatches, typedPartsMatch, typedQuantityMatches } from "@/lib/typed-answers";
 
 /** "10:25 am": how the card writes a time. */
@@ -179,6 +181,49 @@ for (const { level, id, task } of realmRows("statistics")) {
   }
 }
 for (const key of ["L4 drag bars", "L4 pictograph drag", "L4 typed graph read", "L5 typed graph read", "L6 typed graph read", "L5 podium order", "L5 slim hoops", "L6 slim hoops"]) {
+  assert((counts[key] ?? 0) > 0, `no ${key} tasks were found`);
+}
+
+// ── Number Nexus (lessons; the weekly quizzes keep their cards) ──
+for (const { level, source, id, task } of realmRows("number")) {
+  if (source !== "lesson") continue;
+  const q = task as unknown as Year2QuestionData;
+  const plan = numberLevel46HandsOn(id, q);
+  const week = Number(/-w(\d+)-/.exec(id)![1]);
+  if (q.kind === "number_line" || (q.kind === "number_line_place" && (q.mode === "place_fraction" || (q.mode === "pick_point" && !q.pointOptions?.length)))) {
+    assert.equal(plan?.kind, "flag", `${id}: every number line drags its flag`);
+    count(`L${level} number line flag`);
+    continue;
+  }
+  const prompt = q.prompt;
+  const answer = String((q as { answer?: unknown }).answer ?? "");
+  if ((level === 4 && week === 4 && /-l[12]$/.test(id)) || (level === 6 && week === 3)) {
+    const isShift = /becomes which number\?$/.test(prompt) || /^(If )?[\d,.]+ [×÷] (10|100|1000) = (\?|___)(, type the answer\.)?$/.test(prompt);
+    assert.equal(plan?.kind === "slide", isShift, `${id}: "${prompt}" slide should be ${isShift}`);
+    if (plan?.kind === "slide") {
+      const shift = (plan.operation === "×" ? 1 : -1) * Math.log10(plan.factor);
+      assert(typedNumberMatches(chartNumber(chartRow(plan.start, shift, plan.places)), answer), `${id}: the chart after the slide shows ${answer}`);
+      assert(typedNumberMatches(answer, answer) && typedNumberMatches(answer.replace(/,/g, ""), answer));
+      assert(!typedNumberMatches(String(shiftedValue(plan.start, 0)), answer), `${id}: not sliding is not the answer`);
+      for (const option of (q as { options?: string[] }).options ?? []) if (option !== answer) assert(!typedNumberMatches(option, answer), `${id}: ${option} must stay wrong`);
+      count(`L${level} place-value slide`);
+    }
+  } else if ((level === 6 && week === 7 && id.endsWith("-l1")) || (level === 6 && week === 9 && id.endsWith("-l2"))) {
+    const m = /^(\d+)\/(\d+) of (\d+) = \?$/.exec(prompt) ?? /^(\d+)% of (\d+) = \?$/.exec(prompt);
+    if (plan) {
+      assert.equal(plan.kind, "bar");
+      if (plan.kind === "bar") assert.equal(String(plan.answer), answer, `${id}: the bar's total is the answer`);
+      count(`L${level} fraction bar`);
+    } else if (m && /^\d+$/.test(answer)) count(`L${level} fraction typed only (not whole parts)`);
+  } else if (level === 5 && week === 5 && id.endsWith("-l1") && /^(What is|Which answer matches) \d+ × \d+\?$/.test(prompt)) {
+    assert.equal(plan?.kind, "typed", `${id}: "${prompt}" is typed`);
+    for (const option of (q as { options?: string[] }).options ?? []) assert.equal(typedNumberMatches(option, answer), option === answer);
+    count(`L${level} fast multiplication typed`);
+  } else {
+    assert.equal(plan, null, `${id}: "${prompt}" keeps its card`);
+  }
+}
+for (const key of ["L4 number line flag", "L5 number line flag", "L4 place-value slide", "L6 place-value slide", "L6 fraction bar", "L5 fast multiplication typed"]) {
   assert((counts[key] ?? 0) > 0, `no ${key} tasks were found`);
 }
 

@@ -392,3 +392,138 @@ export function statisticaCases() {
   return checks;
 }
 
+const NUMBER46 = 'components/number/NumberLevel46Task.tsx';
+const NUMBER_LINE = 'components/activities/NumberLineActivity.tsx';
+/** The old multiple-choice card marks a tapped option right exactly when it is the answer (MultipleChoiceActivity choose()). */
+const mcTap = (option, answer) => (option === answer ? { correct: 1, wrong: 0 } : { correct: 0, wrong: 1 });
+
+function numberTask(plan, question) {
+  const marks = { correct: [], wrong: [] };
+  const ui = activityHarness(NUMBER46, { plan, question, onCorrect: (v) => marks.correct.push(v), onWrong: (v) => marks.wrong.push(v) });
+  const find = (test) => {
+    let found;
+    const walk = (node) => {
+      if (found || !node || typeof node !== 'object') return;
+      if (Array.isArray(node)) return node.forEach(walk);
+      if (test(node.props ?? {}, node)) { found = node; return; }
+      if (typeof node.type === 'function') return walk(node.type(node.props));
+      walk(node.props?.children);
+    };
+    walk(ui.render());
+    return found;
+  };
+  const box = () => find((props) => typeof props.onSubmit === 'function' && 'ready' in props);
+  const result = () => ({ correct: marks.correct.length, wrong: marks.wrong.length });
+  return { ui, find, box, marks, result };
+}
+
+export function numberCases() {
+  let checks = 0;
+  // 4. × and ÷ by 10, 100, 1000: slide the digits, then type. Typed marks as tapping the same choice did.
+  {
+    const question = { kind: 'multiple_choice', prompt: 'After multiplying by 100, 47 becomes which number?', options: ['4,700', '47,000', '147', '47'], answer: '4,700' };
+    const plan = { kind: 'slide', start: '47', operation: '×', factor: 100, answer: '4,700', places: [3, 0] };
+    const early = numberTask(plan, question);
+    assert.equal(early.box().props.ready, false, 'the box is shut until the digits move');
+    early.box().props.onSubmit(['4700']);
+    assert.deepEqual(early.result(), NONE, 'Check before sliding marks nothing');
+    for (const option of question.options) {
+      const t = numberTask(plan, question);
+      // Two columns left: once by keyboard, once by the × 10 button.
+      t.find((props) => props.role === 'slider').props.onKeyDown({ key: 'ArrowLeft', preventDefault() {} });
+      t.ui.click('← × 10');
+      assert.equal(t.find((props) => props.role === 'slider').props['aria-valuenow'], 2);
+      t.box().props.onSubmit([option]);
+      assert.deepEqual(t.result(), mcTap(option, question.answer), `typed ${option} marks as tapping it`);
+      checks++;
+    }
+    for (const [typed, expected] of [['4700', RIGHT], ['4 700', RIGHT], ['470', WRONG]]) {
+      const t = numberTask(plan, question);
+      t.ui.click('← × 10');
+      t.box().props.onSubmit([typed]);
+      assert.deepEqual(t.result(), expected, `slide: ${typed}`);
+      checks++;
+    }
+    const decimal = { kind: 'multiple_choice', prompt: '9 ÷ 100 = ?', options: ['0.9', '0.09', '0.009'], answer: '0.09' };
+    const dplan = { kind: 'slide', start: '9', operation: '÷', factor: 100, answer: '0.09', places: [0, -2] };
+    for (const option of decimal.options) {
+      const t = numberTask(dplan, decimal);
+      t.ui.click('÷ 10 →'); t.ui.click('÷ 10 →');
+      t.box().props.onSubmit([option]);
+      assert.deepEqual(t.result(), mcTap(option, decimal.answer), `typed ${option} marks as tapping it`);
+      checks++;
+    }
+    const dt = numberTask(dplan, decimal);
+    dt.ui.click('÷ 10 →');
+    dt.box().props.onSubmit(['.09']);
+    assert.deepEqual(dt.result(), RIGHT, 'a leading point is the same number');
+    checks++;
+  }
+  // 9. A fraction of a quantity: split the bar into fifths, shade 3, then type.
+  {
+    const question = { kind: 'typed_response', prompt: '3/5 of 40 = ?', answer: '24', inputType: 'integer' };
+    const plan = { kind: 'bar', whole: 40, numerator: 3, denominator: 5, answer: 24 };
+    const early = numberTask(plan, question);
+    early.box().props.onSubmit(['24']);
+    assert.deepEqual(early.result(), NONE, 'Check before the bar shows 3/5 marks nothing');
+    const build = (t, parts, shade) => {
+      for (let i = 1; i < parts; i++) t.ui.click('More parts');
+      for (let i = 0; i < shade; i++) t.find((props, node) => node.type === 'button' && props['aria-label'] === `Part ${i + 1} of ${parts}`).props.onClick();
+    };
+    const wrongBar = numberTask(plan, question);
+    build(wrongBar, 4, 3);
+    assert.equal(wrongBar.box().props.ready, false, 'quarters are not fifths');
+    for (const [typed, expected] of [['24', RIGHT], ['8', WRONG], ['25', WRONG]]) {
+      const t = numberTask(plan, question);
+      build(t, 5, 3);
+      assert.equal(t.box().props.ready, true);
+      t.box().props.onSubmit([typed]);
+      assert.deepEqual(t.result(), expected, `fraction bar: ${typed}`);
+      checks++;
+    }
+    checks += 2;
+  }
+  // Typed, not picked: fast multiplication. Typed marks as tapping the same choice did.
+  {
+    const question = { kind: 'multiple_choice', prompt: 'What is 700 × 6?', options: ['420', '4,200', '42,000', '1,300'], answer: '4,200' };
+    for (const option of question.options) {
+      const t = numberTask({ kind: 'typed', answer: '4,200' }, question);
+      t.box().props.onSubmit([option]);
+      assert.deepEqual(t.result(), mcTap(option, question.answer), `typed ${option} marks as tapping it`);
+      checks++;
+    }
+    const t = numberTask({ kind: 'typed', answer: '4,200' }, question);
+    t.box().props.onSubmit(['4200']);
+    assert.deepEqual(t.result(), RIGHT, '4200 without the comma is right');
+    checks++;
+  }
+  // 3. Every Levels 4-6 number line drags its flag: a drop marks exactly as a tap at the same spot.
+  {
+    const questionData = { kind: 'number_line', prompt: 'Place 0.37 on the number line.', helper: 'Markers show every 0.01.', expected: 0.37, min: 0, max: 1, step: 0.01, mode: 'placement', displayStyle: 'auto' };
+    const line = (drag, place) => {
+      let correct = 0, wrong = 0;
+      const ui = activityHarness(NUMBER_LINE, { questionData, dragFlag: drag, onCorrect: () => correct++, onWrong: () => wrong++ });
+      const visual = () => { let found; const walk = (n) => { if (found || !n || typeof n !== 'object') return; if (Array.isArray(n)) return n.forEach(walk); if (n.props && 'keyStep' in n.props) { found = n; return; } if (typeof n.type === 'function') return walk(n.type(n.props)); walk(n.props?.children); }; walk(ui.render()); return found; };
+      ui.click('Check answer');
+      assert.deepEqual([correct, wrong], [0, 0], 'Check before the flag is placed marks nothing');
+      if (place !== null) {
+        // A value on the line, as a share of the line the card draws.
+        const { min, max } = visual().props;
+        place = (place - min) / (max - min);
+        if (drag) visual().props.onDropAt(place);
+        else visual().props.onClick({ clientX: place * 500, currentTarget: { getBoundingClientRect: () => ({ left: 0, width: 500 }) } });
+      }
+      ui.click('Check answer');
+      return [correct, wrong];
+    };
+    for (const share of [0.37, 0.4, 0.05]) {
+      assert.deepEqual(line(true, share), line(false, share), `a flag dropped on ${share} marks as a tap there`);
+      checks++;
+    }
+    assert.deepEqual(line(true, 0.37), [1, 0], 'the flag on 0.37 is right');
+    assert.deepEqual(line(true, 0.4), [0, 1], 'the flag on 0.4 is wrong');
+    checks++;
+  }
+  return checks;
+}
+
