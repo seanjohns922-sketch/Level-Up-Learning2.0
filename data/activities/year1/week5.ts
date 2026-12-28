@@ -61,14 +61,22 @@ function makeMentalAddTask(d: Difficulty) {
   let strategy: "make10" | "double" | "nearDouble" = "make10";
   let a = 0, b = 0;
 
-  const maxA = d === "easy" ? 5 : d === "medium" ? 7 : 10;
+  const maxA = d === "medium" ? 7 : 10;
   const r = Math.random();
 
-  if (r < 0.4) {
+  if (r < 0.4 && d === "easy") {
+    // Bridge through 10 (7 + 5 = 10 + 2): the total is 11 to 14, never 10 itself.
+    a = randInt(6, 9);
+    b = randInt(Math.max(2, 11 - a), Math.min(5, 14 - a));
+    equation = `${a} + ${b}`;
+    answer = a + b;
+    prompt = "Make 10 fast!";
+    strategy = "make10";
+  } else if (r < 0.4) {
     for (let i = 0; i < 20; i += 1) {
-      a = randInt(d === "easy" ? 2 : 6, maxA);
+      a = randInt(6, maxA);
       const need = 10 - a;
-      b = randInt(Math.max(d === "easy" ? 1 : 6, need), maxA);
+      b = randInt(Math.max(6, need), maxA);
       if (b >= need) break;
     }
     equation = `${a} + ${b}`;
