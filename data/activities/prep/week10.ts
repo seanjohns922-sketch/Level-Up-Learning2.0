@@ -39,7 +39,7 @@ type Week10Memory = {
   recentLayouts: GroundPatternLayout[];
   recentPositions: number[];
   recentVisuals: string[];
-  lastShare?: string;
+  recentShares: string[];
 };
 
 const OBJECTS: GroundObjectType[] = [
@@ -83,6 +83,7 @@ function getMemory(lessonId: string) {
     recentLayouts: [],
     recentPositions: [],
     recentVisuals: [],
+    recentShares: [],
   };
   memoryByLesson.set(lessonId, created);
   return created;
@@ -1124,11 +1125,12 @@ function sharePairs(difficulty: Difficulty) {
   return [...pairs, { structure: 3, amount: 2 }, { structure: 3, amount: 3 }, ...(difficulty === "hard" ? [{ structure: 3, amount: 4 }] : [])];
 }
 
-/** A random share, never the one used just before, so the lesson does not swap between two questions. */
+/** A random share, never one of the last two, so the lesson does not swap between two questions. */
 function pickShare(memory: Week10Memory, difficulty: Difficulty) {
-  const fresh = sharePairs(difficulty).filter(({ structure, amount }) => `${structure}x${amount}` !== memory.lastShare);
+  const key = ({ structure, amount }: { structure: number; amount: number }) => `${structure}x${amount}`;
+  const fresh = sharePairs(difficulty).filter((pair) => !memory.recentShares.includes(key(pair)));
   const pair = fresh[randInt(0, fresh.length - 1)]!;
-  memory.lastShare = `${pair.structure}x${pair.amount}`;
+  pushRecent(memory.recentShares, key(pair), 2);
   return pair;
 }
 
