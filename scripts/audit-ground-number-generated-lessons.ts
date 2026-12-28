@@ -11,8 +11,8 @@ import { generatePrepWeek6Task } from "../data/activities/prep/week6";
 import { generatePrepWeek7Task } from "../data/activities/prep/week7";
 import { generatePrepWeek8Task } from "../data/activities/prep/week8";
 import { generatePrepWeek9Task } from "../data/activities/prep/week9";
-import { generatePrepWeek10Task } from "../data/activities/prep/week10";
-import { generatePrepWeek11Task } from "../data/activities/prep/week11";
+import { generatePrepWeek10Task, resetPrepWeek10TaskSessionState } from "../data/activities/prep/week10";
+import { generatePrepWeek11Task, resetPrepWeek11TaskSessionState } from "../data/activities/prep/week11";
 import { generatePrepWeek12Task } from "../data/activities/prep/week12";
 import { groundAnswer } from "../lib/ground-answer";
 import { hopTrackPlan, isHopTask, isPairUpTask, isTouchCountTask, pairUnits, possiblePairs } from "../lib/ground-hands-on";
@@ -142,6 +142,34 @@ const expected: Record<string, string[]> = {
 };
 for (const [pattern, lessons] of Object.entries(expected)) {
   for (const lesson of lessons) assert(handsOn.get(pattern)?.has(lesson), `Week ${lesson.replace(".", " Lesson ")} lost its ${pattern} interaction.`);
+}
+
+// Sharing and pattern lessons: a session never asks the same question twice running, offers
+// real variety, and a wrong pattern choice never repeats correctly.
+const repeatsCorrectly = (tokens: readonly string[], unit: readonly string[]) => tokens.length % unit.length === 0 && tokens.every((token, index) => token === unit[index % unit.length]);
+for (const [week, reset] of [[10, resetPrepWeek10TaskSessionState], [11, resetPrepWeek11TaskSessionState]] as const) {
+  for (let lesson = 1; lesson <= 3; lesson += 1) {
+    for (const difficulty of ["easy", "hard"] as const) {
+      const where = `Week ${week} Lesson ${lesson} (${difficulty})`;
+      const answers = new Set<string>();
+      for (let session = 0; session < 200; session += 1) {
+        reset();
+        const looks = Array.from({ length: 10 }, () => {
+          const task = GENERATORS[week - 1]!(`y0-w${week}-l${lesson}`, difficulty) as unknown as Record<string, unknown>;
+          if (task.mode === "continue_pattern") answers.add(String(task.answer));
+          if (task.mode === "identify_pattern") {
+            const sequence = task.sequence as string[];
+            const wrong = (task.options as string[][]).filter((option) => option.join() !== (task.answer as string[]).join());
+            for (const option of wrong) assert(!repeatsCorrectly(sequence, option), `Week 11 Lesson 1 wrong unit ${option.join("-")} also builds ${sequence.join("-")}.`);
+          }
+          return JSON.stringify([task.prompt, task.sequence, task.total, task.groups, task.groupSize]);
+        });
+        looks.forEach((look, index) => assert(index === 0 || look !== looks[index - 1], `${where} asks the same question twice running: ${look}.`));
+        assert(new Set(looks).size >= 3, `${where} has only ${new Set(looks).size} different questions in 10.`);
+      }
+      if (week === 11 && lesson === 2) assert(answers.size >= 2, `${where} always has the same answer.`);
+    }
+  }
 }
 
 console.log(`Ground Number Nexus generated lessons: ${checks} sampled questions across 12 weeks pass (options, paths, comparisons, spoken giveaways).`);

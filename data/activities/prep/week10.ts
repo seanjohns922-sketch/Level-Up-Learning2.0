@@ -39,6 +39,7 @@ type Week10Memory = {
   recentLayouts: GroundPatternLayout[];
   recentPositions: number[];
   recentVisuals: string[];
+  lastShare?: string;
 };
 
 const OBJECTS: GroundObjectType[] = [
@@ -1113,14 +1114,29 @@ function generateLesson2Task(lessonId: string, difficulty: Difficulty, kind: Les
   }
 }
 
+/**
+ * Teams (or group size) and the amount in each: at least two of each, since one each is not a
+ * sharing problem. Easy keeps to 2 teams; totals stay at 10 or less (12 on hard).
+ */
+function sharePairs(difficulty: Difficulty) {
+  const pairs = [2, 3, 4, 5].map((amount) => ({ structure: 2, amount }));
+  if (difficulty === "easy") return pairs;
+  return [...pairs, { structure: 3, amount: 2 }, { structure: 3, amount: 3 }, ...(difficulty === "hard" ? [{ structure: 3, amount: 4 }] : [])];
+}
+
+/** A random share, never the one used just before, so the lesson does not swap between two questions. */
+function pickShare(memory: Week10Memory, difficulty: Difficulty) {
+  const fresh = sharePairs(difficulty).filter(({ structure, amount }) => `${structure}x${amount}` !== memory.lastShare);
+  const pair = fresh[randInt(0, fresh.length - 1)]!;
+  memory.lastShare = `${pair.structure}x${pair.amount}`;
+  return pair;
+}
+
 export function generatePrepWeek10Task(lessonId: string, difficulty: Difficulty): PracticeTask {
   const memory = getMemory(lessonId);
   nextKind(memory, lessonId === "y0-w10-l3" ? LESSON3_ROTATION : lessonId === "y0-w10-l2" ? LESSON2_ROTATION : LESSON1_ROTATION);
   const useSharing = lessonId === "y0-w10-l1" || (lessonId === "y0-w10-l3" && memory.cursor % 2 === 0);
-  const choices = difficulty === "easy" ? [2] : [2, 3];
-  const structure = choices[randInt(0, choices.length - 1)]!;
-  // At least two in each share and two groups: one each is not a sharing problem.
-  const amount = randInt(2, difficulty === "hard" ? 4 : 3);
+  const { structure, amount } = pickShare(memory, difficulty);
   if (useSharing) {
     const total = structure * amount;
     return {
