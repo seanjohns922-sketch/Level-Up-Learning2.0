@@ -269,7 +269,7 @@ export function buildY1MeasurelandsWeek1Lesson2QuizTasks(): PracticeTask[] {
   const shorterB = measure("plank", 8);
   const greatestSet = [measure("carrot", 6), measure("cucumber", 8), measure("crayon", 4)];
   const orderedSet = [measure("plank", 8), measure("vine", 10), measure("snake", 12)];
-  const sameSet = SAME_LENGTH_SETS[0]!;
+  const sameSet = choose(SAME_LENGTH_SETS);
 
   return [
     {
@@ -334,7 +334,7 @@ export function buildY1MeasurelandsWeek1Lesson2QuizTasks(): PracticeTask[] {
       objectImageSrc: sameSet.target.image,
       objectLabel: sameSet.target.label,
       pathLength: sameSet.target.blocks,
-      paths: sameSet.options.map((item) => ({
+      paths: shuffle(sameSet.options).map((item) => ({
         id: item.id,
         length: item.blocks,
         unitEmoji: "block",
@@ -348,8 +348,8 @@ export function buildY1MeasurelandsWeek1Lesson2QuizTasks(): PracticeTask[] {
     {
       kind: "measurePath",
       scene: "compare",
-      prompt: "Which measurement is greatest?",
-      speakText: "Which measurement is greatest?",
+      prompt: "Which one is the longest?",
+      speakText: "Which one is the longest?",
       badgeLabel: "Length Quiz",
       paths: shuffle(greatestSet).map((item) => ({
         id: item.id,
@@ -360,7 +360,7 @@ export function buildY1MeasurelandsWeek1Lesson2QuizTasks(): PracticeTask[] {
         objectLabel: item.label,
       })),
       correctPathId: "cucumber-8",
-      feedback: { correct: "Correct!", wrong: "Look for the biggest number of blocks." },
+      feedback: { correct: "Correct!", wrong: "Look for the most blocks." },
     },
   ];
 }

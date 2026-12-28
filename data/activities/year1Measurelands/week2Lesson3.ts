@@ -12,7 +12,8 @@ import { MASS_OBJECTS, type MassObject } from "@/data/activities/year1Measurelan
 type MassTask = Extract<PracticeTask, { kind: "massMeasure" }>;
 
 const UNIFORM = 26; // px size of a "fair" balance cube
-const MIXED_SIZES = [18, 22, 30, 34];
+// Clearly small and clearly big beside the 26 px cube, so a mixed set reads as unfair on old iPads.
+const MIXED_SIZES = [16, 36];
 
 type LessonMemory = { introShown: boolean; cursor: number; lastId: string | null };
 const lessonMemory = new Map<string, LessonMemory>();
@@ -165,12 +166,12 @@ export function buildY1MeasurelandsWeek2Lesson3QuizTasks(): PracticeTask[] {
       feedback: { correct: "Yes — all the same cubes!", wrong: "These cubes are all the same, so it is fair." },
     };
   };
-  const judgeUnfair = (prompt: string): MassTask => {
+  const judgeUnfair = (): MassTask => {
     const obj = pickObject(seed);
     const n = 4;
     return {
       kind: "massMeasure", scene: "fairJudge",
-      prompt, speakText: "Are all the cubes the same? Is this fair?",
+      prompt: "Is this a fair measurement?", speakText: "Are all the cubes the same? Is this fair?",
       badgeLabel: "Fair or Unfair?",
       object: { imageSrc: obj.image, label: obj.label, cubes: n },
       fairUnits: unfairUnits(n), fair: false,
@@ -179,9 +180,8 @@ export function buildY1MeasurelandsWeek2Lesson3QuizTasks(): PracticeTask[] {
   };
   return [
     buildChooseTask(seed),
-    judgeFair(),
-    judgeUnfair("Is this a fair measurement?"),
-    judgeUnfair("Is this measurement fair?"),
+    // At least one fair and one unfair, mixed in a different order each time.
+    ...shuffle([judgeFair(), judgeUnfair(), Math.random() < 0.5 ? judgeFair() : judgeUnfair()]),
     buildChooseTask(seed),
   ];
 }

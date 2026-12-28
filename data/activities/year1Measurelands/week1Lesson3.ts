@@ -123,7 +123,7 @@ function buildDiagnoseTask(memory: LessonMemory, forced?: Flaw): ValidityTask {
     length: obj.blocks,
     flaw,
     flawIndex: flaw === "none" ? undefined : flawPosition(obj.blocks),
-    diagnoseOptions: ["gap", "overlap", "none"],
+    diagnoseOptions: shuffle(["gap", "overlap", "none"] as Flaw[]),
     feedback: { correct: "You spotted it!", wrong: "Check if the blocks have a gap or overlap." },
   };
 }
@@ -172,11 +172,13 @@ export function resetY1MeasurelandsWeek1Lesson3TaskSessionState() {
 // 5 fixed tasks for the Week 1 weekly quiz (Lesson 3's contribution).
 export function buildY1MeasurelandsWeek1Lesson3QuizTasks(): PracticeTask[] {
   const seed: LessonMemory = { introShown: true, cursor: 0, lastObjectId: null };
+  // One of each problem, in a different order each time.
+  const [first, second, third] = shuffle(["gap", "overlap", "none"] as Flaw[]);
   return [
     buildChooseTask(seed),
-    buildDiagnoseTask(seed, "gap"),
-    buildDiagnoseTask(seed, "overlap"),
-    buildDiagnoseTask(seed, "none"),
+    buildDiagnoseTask(seed, first),
+    buildDiagnoseTask(seed, second),
+    buildDiagnoseTask(seed, third),
     buildChooseTask(seed),
   ];
 }
