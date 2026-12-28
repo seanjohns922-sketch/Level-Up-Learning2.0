@@ -818,6 +818,9 @@ function sceneKey(task: object): number {
   return sceneKeys.get(task)!;
 }
 
+const SUN_HINT = "Drag the sun to when we do this.";
+const SUN_PART_ICONS: Record<string, typeof Sun> = { morning: Sunrise, afternoon: Sun, evening: Sunset, night: Moon };
+
 /** Ground times of day: the sun moves across the sky and the child stops it at the right part of the day. */
 function SunSlider({ bins, onChoose }: { bins: NonNullable<MeasurelandsCompareTask["bins"]>; onChoose: (id: string) => void }) {
   const [spot, setSpot] = useState(0);
@@ -825,11 +828,19 @@ function SunSlider({ bins, onChoose }: { bins: NonNullable<MeasurelandsCompareTa
   const move = (x: number) => { const r = sky.current?.getBoundingClientRect(); if (r) setSpot(Math.max(0, Math.min(bins.length - 1, Math.floor(((x - r.left) / r.width) * bins.length)))); };
   const colours = ["#ffd9a8", "#8fd3ff", "#ff9d6e", "#1e2a5a"];
   return <div className="mt-4">
+    <div className="mb-3 flex items-center justify-center gap-3"><span className="text-xl font-black text-[#3c2a63]">{SUN_HINT}</span><ReadAloudBtn text={SUN_HINT} /></div>
     <div ref={sky} data-sun-sky role="slider" tabIndex={0} aria-label="Time of day" aria-valuemin={1} aria-valuemax={bins.length} aria-valuenow={spot + 1} aria-valuetext={bins[spot]?.label}
       onKeyDown={(e) => { if (e.key === "ArrowRight") setSpot((v) => Math.min(bins.length - 1, v + 1)); if (e.key === "ArrowLeft") setSpot((v) => Math.max(0, v - 1)); }}
       onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); move(e.clientX); }} onPointerMove={(e) => { if (e.buttons || e.pointerType === "touch") move(e.clientX); }}
       className="relative h-36 cursor-grab touch-none select-none overflow-hidden rounded-[26px] transition-colors duration-300" style={{ background: colours[spot] ?? colours[0] }}>
       <span className="absolute h-20 w-20 -translate-x-1/2 rounded-full shadow-lg transition-all duration-200" style={{ left: `${((spot + .5) / bins.length) * 100}%`, top: `${16 + Math.abs(spot - (bins.length - 1) / 2) * 22}px`, background: spot === bins.length - 1 ? "#e5e7eb" : "radial-gradient(circle at 35% 30%,#fff3a0,#ffc62e 65%,#f08c00)" }} />
+    </div>
+    {/* A small sky picture under each part of the day, so the band reads without words. */}
+    <div className="mt-2 grid" style={{ gridTemplateColumns: `repeat(${bins.length}, minmax(0, 1fr))` }} aria-hidden="true">
+      {bins.map((bin, index) => {
+        const Icon = SUN_PART_ICONS[String(bin.icon)] ?? Sun;
+        return <span key={bin.id} className={`flex justify-center ${index === spot ? "text-[#3c2a63]" : "text-[#3c2a63]/40"}`}><Icon className="h-8 w-8" /></span>;
+      })}
     </div>
     <div className="mt-3 flex flex-wrap items-center justify-center gap-4"><span className="text-3xl font-black text-[#3c2a63]">{bins[spot]?.label}</span>
       <button type="button" onClick={() => onChoose(bins[spot]!.id)} className="min-h-16 rounded-2xl px-10 text-xl font-black text-[#fff8e1]" style={{ background: "linear-gradient(135deg, rgba(120,53,15,0.96), rgba(180,120,20,0.96))" }}>This one</button></div>
