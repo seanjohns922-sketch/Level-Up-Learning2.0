@@ -216,7 +216,9 @@ for (let week = 1; week <= 5; week += 1) {
 }
 
 // Measurelands: every choice shows the correct answer. Professor Gauge's thermometer claim used to
-// overwrite the last choice, which was sometimes the true reading (also served in Week 8 Lesson 2).
+// overwrite the last choice, which was sometimes the true reading. The same task is served in Week 3
+// Lesson 2, Week 8 Lesson 2 and the Week 3 weekly quiz (built from buildY4MeasurelandsWeek3Lesson2QuizTasks,
+// the Lesson 2 quiz contribution checked here).
 for (let run = 0; run < RUNS; run += 1) {
   resetY4MeasurelandsLessonSessionState();
   for (let week = 1; week <= 8; week += 1) {
