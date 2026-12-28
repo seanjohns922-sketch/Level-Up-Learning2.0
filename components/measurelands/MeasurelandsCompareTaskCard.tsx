@@ -123,6 +123,7 @@ function CompareVisual({
   showWater = false,
   animateFill = false,
   dayTrail = false,
+  hideTitle = false,
 }: {
   item: MeasurelandsCompareObject | TeachingMoment["left"] | TeachingMoment["right"];
   compact?: boolean;
@@ -133,6 +134,8 @@ function CompareVisual({
   animateFill?: boolean;
   /** Day cards: light the day's own dot on the week trail. Off wherever the lit dot would be the answer. */
   dayTrail?: boolean;
+  /** Leave the printed name off (the picture and read-aloud stay), where the name is the answer. */
+  hideTitle?: boolean;
 }) {
   const accent = ACCENT_STYLES[item.accent];
   const axis = item.axis;
@@ -255,13 +258,13 @@ function CompareVisual({
         {day ? (
           <div className="mb-3"><DayBand dayIndex={item.compareValue} label={item.label} trail={dayTrail} /></div>
         ) : (
-          <div className="mb-3 text-sm font-black uppercase tracking-[0.14em] text-[#5f4725]">{item.label}</div>
+          <div className="mb-3 min-h-5 text-sm font-black uppercase tracking-[0.14em] text-[#5f4725]">{hideTitle ? null : item.label}</div>
         )}
         <div className="measurelands-visual-stage flex h-[160px] items-end justify-center">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={item.imageSrc}
-            alt={item.label}
+            alt={hideTitle ? "" : item.label}
             draggable={false}
             style={{ width: imageBox, height: imageBox, objectFit: "contain" }}
           />
@@ -803,8 +806,7 @@ function SequenceScene({
 /** Ground times of day in pairs: the child carries the answer to the stage. Measurable pairs use MeasureStage. */
 function PairStage() {
   return <div data-drop-target="pair-stage" className="relative mb-4 flex min-h-[116px] items-center justify-center overflow-hidden rounded-[26px] border-4 border-dashed border-[#d6b86c] bg-[#fff5dc]">
-    <div className="absolute inset-y-2 left-6 w-2 rounded bg-[#3c2a63]" />
-    <span className="absolute bottom-1 text-sm font-black text-[#5f4725]">Bring it to the start line</span>
+    <span className="text-lg font-black text-[#5f4725]">Bring it here</span>
   </div>;
 }
 
@@ -953,6 +955,8 @@ export function MeasurelandsCompareTaskCard({
   }
   const playable = task.scene === "pair";
   const dayTrail = dayTrailOnOptions(task);
+  // "Which is Morning?" must be judged from the picture, so a time-of-day pair does not print its names.
+  const hideTitle = playable && ["timeofday", "day"].includes(task.objects[0]?.axis ?? "");
   const pick = (id: string) => {
     if (id !== task.correctOptionId) return onWrong(task.objects.find((o) => o.id === id)?.label);
     onCorrect();
@@ -975,7 +979,7 @@ export function MeasurelandsCompareTaskCard({
               className="w-full rounded-[28px]"
               onPlace={(target) => { if (target === "pair-stage" || target === null) pick(item.id); }}
             >
-              <CompareVisual item={item} showWater={Boolean(task.fillState)} dayTrail={dayTrail} />
+              <CompareVisual item={item} showWater={Boolean(task.fillState)} dayTrail={dayTrail} hideTitle={hideTitle} />
             </DragPiece> : <button
               type="button"
               onClick={() => pick(item.id)}
