@@ -65,28 +65,34 @@ function ReadScene({ task, onCorrect, onWrong }: { task: TempTask; onCorrect: ()
   const [wrong, setWrong] = useState<number | null>(null);
   return (
     <Shell badge={task.badgeLabel ?? "Read the Thermometer"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
-      <div className="rounded-[26px] border border-[rgba(214,184,108,0.4)] bg-[rgba(255,252,245,0.96)] p-3">
-        <MeasurelandsThermometer value={task.value ?? 0} display={task.display} size={168} />
-      </div>
-      {task.statement ? (
-        <div className="rounded-[18px] border border-[rgba(192,86,78,0.28)] bg-[rgba(252,224,224,0.5)] px-4 py-2 text-center text-lg font-black text-[#7c2d12]">
-          {task.statement}
+      {/* Answers sit beside the thermometer on a laptop or landscape iPad, and the thermometer
+          shrinks to the screen height, so the whole scale and bulb stay in view. */}
+      <div className="grid gap-3 sm:grid-cols-2 sm:items-center">
+        <div className="rounded-[26px] border border-[rgba(214,184,108,0.4)] bg-[rgba(255,252,245,0.96)] p-3">
+          <MeasurelandsThermometer value={task.value ?? 0} display={task.display} size={168} maxHeight="max(320px, 100vh - 450px)" />
         </div>
-      ) : null}
-      <div className="grid grid-cols-3 gap-3">
-        {(task.options ?? []).map((n) => (
-          <button
-            key={n}
-            type="button"
-            onClick={() => (n === task.correctNumber ? onCorrect() : (setWrong(n), onWrong(), window.setTimeout(() => setWrong(null), 600)))}
-            className={`relative flex min-h-[74px] items-center justify-center rounded-[24px] border-2 text-2xl font-black text-[#2c1c07] shadow-sm transition hover:-translate-y-0.5 active:scale-[0.98] ${
-              wrong === n ? "border-[#C0564E] bg-[#FCE0E0]" : "border-[rgba(214,184,108,0.55)] bg-[#fffaf0]"
-            }`}
-          >
-            <span className="absolute right-2 top-2 z-10"><OptionReadAloudButton text={`${n} degrees`} /></span>
-            {n}°C
-          </button>
-        ))}
+        <div className="grid gap-3">
+          {task.statement ? (
+            <div className="rounded-[18px] border border-[rgba(192,86,78,0.28)] bg-[rgba(252,224,224,0.5)] px-4 py-2 text-center text-lg font-black text-[#7c2d12]">
+              {task.statement}
+            </div>
+          ) : null}
+          <div className="grid grid-cols-3 gap-3 sm:grid-cols-1">
+            {(task.options ?? []).map((n) => (
+              <button
+                key={n}
+                type="button"
+                onClick={() => (n === task.correctNumber ? onCorrect() : (setWrong(n), onWrong(), window.setTimeout(() => setWrong(null), 600)))}
+                className={`relative flex min-h-[74px] items-center justify-center rounded-[24px] border-2 text-2xl font-black text-[#2c1c07] shadow-sm transition hover:-translate-y-0.5 active:scale-[0.98] ${
+                  wrong === n ? "border-[#C0564E] bg-[#FCE0E0]" : "border-[rgba(214,184,108,0.55)] bg-[#fffaf0]"
+                }`}
+              >
+                <span className="absolute right-2 top-2 z-10"><OptionReadAloudButton text={`${n} degrees`} /></span>
+                {n}°C
+              </button>
+            ))}
+          </div>
+        </div>
       </div>
     </Shell>
   );

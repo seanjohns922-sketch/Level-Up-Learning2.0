@@ -29,18 +29,22 @@ export function MeasurelandsThermometer({
   max = 50,
   display = "analog",
   size = 150,
+  maxHeight,
 }: {
   value: number;
   /** Top of the scale. Labels every 10°, a longer mark every 5°, minors every 1°. */
   max?: number;
   display?: "analog" | "digital";
   size?: number;
+  /** A CSS height the thermometer must fit inside (it narrows to keep its shape), e.g. "60vh". */
+  maxHeight?: string;
 }) {
+  const width = maxHeight ? `min(${size}px, calc(${maxHeight} * 90 / 320))` : size;
   const [uid] = useState(() => Math.random().toString(36).slice(2, 9));
   const yFor = (v: number) => BOT_Y - (Math.max(0, Math.min(max, v)) / max) * (BOT_Y - TOP_Y);
 
   if (display === "digital") {
-    return <DigitalThermometer value={value} size={size} uid={uid} />;
+    return <DigitalThermometer value={value} size={width} uid={uid} />;
   }
 
   const ticks = [];
@@ -74,7 +78,7 @@ export function MeasurelandsThermometer({
   const liquidTopY = yFor(value);
 
   return (
-    <div className="mx-auto" style={{ width: size }}>
+    <div className="mx-auto" style={{ width }}>
       <svg viewBox="0 0 90 320" width="100%" role="img" aria-label={`A thermometer reading ${value} degrees Celsius`}>
         <defs>
           <linearGradient id={`glass-${uid}`} x1="0" y1="0" x2="1" y2="0">
@@ -115,7 +119,7 @@ export function MeasurelandsThermometer({
   );
 }
 
-function DigitalThermometer({ value, size, uid }: { value: number; size: number; uid: string }) {
+function DigitalThermometer({ value, size, uid }: { value: number; size: number | string; uid: string }) {
   return (
     <div className="mx-auto" style={{ width: size }}>
       <svg viewBox="0 0 120 320" width="100%" role="img" aria-label={`A digital thermometer reading ${value} degrees Celsius`}>
