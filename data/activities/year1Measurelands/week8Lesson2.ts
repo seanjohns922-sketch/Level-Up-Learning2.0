@@ -28,10 +28,11 @@ const ROUTINES: Array<RoutineItem & { daypart: DayPart }> = [
   { id: "bed", label: "Bed", icon: "bed", imageSrc: `${ROUTINE_IMAGE_BASE}/routine-bed.png`, order: 8, daypart: "Night" },
 ];
 
-// Mid-day events (orders 1..7) that can sit between Wake Up (first) and Bed
-// (last). A "day" is Wake Up + 3 of these (in time order) + Bed — which gives
-// 35 distinct full-day routines for variety, all unambiguous morning -> night.
-const MIDDLES = ["breakfast", "school", "sport", "art", "reading", "dinner", "bath"] as const;
+// The middle of a day, in slots whose order is the same for every child: breakfast, school, one
+// after-school activity, one evening event. A "day" is Wake Up + one event from 3 of these slots +
+// Bed. Two after-school activities (sport then art?) or two evening events (dinner then bath?)
+// happen in either order in real homes, so a day never holds two from one slot.
+const DAY_SLOTS = [["breakfast"], ["school"], ["sport", "art"], ["dinner", "bath", "reading"]] as const;
 
 type LessonMemory = { introShown: boolean; cursor: number; lastPodId: string | null; lastDayKey: string | null };
 const lessonMemory = new Map<string, LessonMemory>();
@@ -63,7 +64,8 @@ function byId(id: string) {
 // repeating the immediately-previous day so consecutive tasks feel different.
 function randomDay(memory: LessonMemory): string[] {
   for (let attempt = 0; attempt < 6; attempt += 1) {
-    const middles = shuffle([...MIDDLES]).slice(0, 3).sort((a, b) => byId(a).order - byId(b).order);
+    const skipped = Math.floor(Math.random() * DAY_SLOTS.length);
+    const middles = DAY_SLOTS.filter((_, slot) => slot !== skipped).map((slot) => shuffle([...slot])[0]!);
     const day = ["wakeup", ...middles, "bed"];
     const key = day.join("-");
     if (key !== memory.lastDayKey) {
@@ -129,15 +131,22 @@ function buildBuildTask(memory: LessonMemory): RoutineTask {
   };
 }
 
+// Events that happen before `id` in any day, so they cannot come straight after it.
+function earlierThan(id: string, exclude: readonly string[]) {
+  return ROUTINES.filter((r) => r.order < byId(id).order && !exclude.includes(r.id)).map((r) => r.id);
+}
+
 // Activity C — continue the routine: pick the next event.
 function buildNextTask(memory: LessonMemory): RoutineTask {
-  // Build a fresh day, then show a 2-event contiguous slice; the answer is the
-  // immediate next event, and the remaining day events are the distractors.
+  // Build a fresh day, then show a 2-event contiguous slice; the answer is the immediate next
+  // event. Distractors happen earlier in the day than the shown pair, never later (a later event
+  // could also come next in some homes).
   const spine = randomDay(memory);
-  const start = Math.floor(Math.random() * (spine.length - 2)); // 0..2 -> leaves 2 distractors
+  const starts = [0, 1, 2].filter((start) => earlierThan(spine[start + 1]!, [spine[start]!, spine[start + 2]!]).length >= 2);
+  const start = shuffle(starts)[0]!;
   const shownIds = [spine[start]!, spine[start + 1]!];
   const answerId = spine[start + 2]!;
-  const distractorIds = spine.filter((id) => !shownIds.includes(id) && id !== answerId);
+  const distractorIds = shuffle(earlierThan(shownIds[1]!, [...shownIds, answerId])).slice(0, 2);
   const options = shuffle([answerId, ...distractorIds].map((id) => asItem(byId(id))));
   return {
     kind: "routineSequence",
@@ -152,19 +161,6 @@ function buildNextTask(memory: LessonMemory): RoutineTask {
   };
 }
 
-// Reflection / meaning (kept for parity with L1 + the quiz, if wired later).
-function buildMeaningTask(): RoutineTask {
-  return {
-    kind: "routineSequence",
-    scene: "meaning",
-    prompt: "How did you know what happened next?",
-    speakText: "How did you know what happened next?",
-    badgeLabel: "How Did You Know?",
-    textOptions: shuffle(["I thought about a normal day.", "I picked a random picture.", "I guessed."]),
-    correctTextOption: "I thought about a normal day.",
-    feedback: { correct: "Yes — a normal day follows an order.", wrong: "Think about the order your day really happens in." },
-  };
-}
 
 export function generateY1MeasurelandsWeek8Lesson2Task(
   lessonId: string,
@@ -174,11 +170,6 @@ export function generateY1MeasurelandsWeek8Lesson2Task(
   if (!memory.introShown) {
     memory.introShown = true;
     return buildIntroTask();
-  }
-  // Occasionally surface the reflection so it isn't quiz-only.
-  if (memory.cursor > 0 && memory.cursor % 7 === 6) {
-    memory.cursor += 1;
-    return buildMeaningTask();
   }
   const rotation = ROTATION[memory.cursor % ROTATION.length]!;
   memory.cursor += 1;
