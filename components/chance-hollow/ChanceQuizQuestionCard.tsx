@@ -5,7 +5,10 @@ import ReadAloudBtn from "@/components/ReadAloudBtn";
 import OptionReadAloudButton from "@/components/OptionReadAloudButton";
 import { MathFormattedText } from "@/components/FractionText";
 import ChanceVisual from "@/components/chance-hollow/ChanceVisual";
+import ChanceShareLine from "@/components/chance-hollow/ChanceShareLine";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
+import { useLessonLevel } from "@/lib/level1-look";
+import { optionAtShare, probabilityPlaceTask } from "@/lib/chance-level4-6-hands-on";
 
 type ChanceQuizTask = Extract<PracticeTask, { kind: "chanceQuizQuestion" }>;
 
@@ -15,6 +18,7 @@ export default function ChanceQuizQuestionCard({ task, onCorrect, onWrong }: {
   onWrong: (answer?: string) => void;
 }) {
   const [picked, setPicked] = useState<string | null>(null);
+  const onLine = probabilityPlaceTask(useLessonLevel(), task);
 
   function choose(option: string) {
     setPicked(option);
@@ -33,6 +37,7 @@ export default function ChanceQuizQuestionCard({ task, onCorrect, onWrong }: {
       {task.visual ? (
         <ChanceVisual visual={task.visual} />
       ) : null}
+      {onLine ? <PlaceOnScale task={task} onChoose={choose} /> : (
       <div className="grid gap-3">
         {task.options.map((option) => (
           <button
@@ -45,6 +50,42 @@ export default function ChanceQuizQuestionCard({ task, onCorrect, onWrong }: {
             <OptionReadAloudButton text={option} />
           </button>
         ))}
+      </div>
+      )}
+    </div>
+  );
+}
+
+const PLACE_INSTRUCTION = "Drag the fraction to its place on the scale, then press Check.";
+
+/**
+ * Level 6 "Where does 1/4 sit on a 0 to 1 probability scale?": the choices are marked on the scale and
+ * the fraction card is dragged to one (it settles on the nearest). Check marks the choice it sits on,
+ * just as tapping that choice was.
+ */
+function PlaceOnScale({ task, onChoose }: { task: ChanceQuizTask; onChoose: (option: string) => void }) {
+  const [placed, setPlaced] = useState<Record<string, number>>({});
+  const [done, setDone] = useState(false);
+  const fraction = /(\d+\/\d+)/.exec(task.prompt)?.[1] ?? "";
+  const stops = task.options.map(Number);
+  const settle = (share: number) => stops.reduce((best, at) => (Math.abs(at - share) < Math.abs(best - share) ? at : best), stops[0]);
+  const at = placed.card;
+  const option = at === undefined ? null : optionAtShare(at, task.options);
+  // Arrow keys hop to the next choice along the scale.
+  const sorted = [...stops].sort((a, b) => a - b);
+  const gap = Math.min(...sorted.slice(1).map((v, i) => v - sorted[i]), 0.25);
+  return (
+    <div className="space-y-3 rounded-xl border border-[#e2cfe0] bg-white p-3" data-chance-scale-place>
+      <p className="m-0 flex items-center justify-center gap-2 text-center text-[15px] font-bold text-[#542345]">{PLACE_INSTRUCTION}<OptionReadAloudButton text={PLACE_INSTRUCTION} /></p>
+      <ChanceShareLine locked={done} step={gap} settle={settle} placed={placed}
+        onPlace={(id, share) => setPlaced((current) => (current[id] === share ? current : { ...current, [id]: share }))}
+        ticks={Array.from({ length: 11 }, (_, k) => k / 10)}
+        marks={[{ at: 0, label: "0" }, { at: 1, label: "1" }, ...task.options.map((o) => ({ at: Number(o), label: o }))]}
+        cards={[{ id: "card", label: fraction, face: <span className="px-1 text-xl font-black text-[#542345]"><MathFormattedText text={fraction} fractionSize="lg" /></span> }]} />
+      <div className="flex justify-center">
+        <button type="button" disabled={!option || done} data-chance-scale-check
+          onClick={() => { if (!option) return; setDone(true); onChoose(option); }}
+          className="min-h-[52px] rounded-xl bg-[#9e4f86] px-8 text-lg font-black text-white disabled:opacity-40">Check</button>
       </div>
     </div>
   );

@@ -27,6 +27,7 @@ import type { Year2QuestionData } from "@/data/activities/year2/lessonEngine";
 import { fewestTiles, LEVEL4_BALANCE_MAX_TILES, patternLevel4HandsOn } from "@/lib/pattern-level4-hands-on";
 import { balanceTilt } from "@/lib/pattern-level3-hands-on";
 import { diceCount, diceTapPlan } from "@/lib/chance-level5-hands-on";
+import { CHANCE_LINE_STEPS, chanceLineCompareTask, chanceTypedKind, chanceTypedResponse, optionAtShare, placedRight, probabilityPlaceTask, redShare, settleOnLine } from "@/lib/chance-level4-6-hands-on";
 import { copyIsRight, flipCopy, moveCopyTask, onGrid, patchTask, slideCopy, turnCopy } from "@/lib/starpath-level5-6-hands-on";
 import { parseTypedClockTime, quantityParts, typed24HourMatches, typedPartsMatch, typedQuantityMatches } from "@/lib/typed-answers";
 
@@ -354,6 +355,37 @@ for (const { source, id, task } of realmRows("chance")) {
   count(`L5 dice tap ${plan.mode}`);
 }
 for (const key of ["L5 dice tap sum", "L5 dice tap difference"]) assert((counts[key] ?? 0) > 0, `no ${key} tasks were found`);
+// Round 2: spinners on the chance line, a probability placed on the scale, counts and fractions typed.
+for (const { level, source, id, task } of realmRows("chance")) {
+  if (task.kind === "chanceCompare" && level === 4 && /\bred\b/i.test(task.prompt)) {
+    assert(chanceLineCompareTask(level, task), `${id}: "${task.prompt}" puts the spinners on the chance line`);
+    const shares = task.tools.map((tool) => redShare(tool.visual));
+    for (const share of shares) {
+      assert(placedRight(settleOnLine(share), share), `${id}: a spinner's share of red (${share}) is a place on the line`);
+      assert(!placedRight(settleOnLine(share + 1 / CHANCE_LINE_STEPS), share));
+    }
+    // The line agrees with the answer: the further-right spinner has the better chance.
+    const [a, b] = shares;
+    const expected = a === 0 && b === 0 ? "Red is impossible" : a === b ? "They are the same" : a > b ? task.tools[0]!.label : task.tools[1]!.label;
+    assert.equal(task.answer, expected, `${id}: the chance line must agree with the answer`);
+    count("L4 chance line compare");
+  }
+  if (task.kind === "chanceQuizQuestion" && /probability scale/.test(task.prompt) && level === 6) {
+    assert(probabilityPlaceTask(level, task), `${id}: "${task.prompt}" places the fraction on the scale`);
+    for (const option of task.options) assert.equal(optionAtShare(Number(option), task.options), option, `${id}: ${option} can be chosen on the scale`);
+    count("L6 place on the probability scale");
+  }
+  if (task.kind === "mcq" && source === "lesson") {
+    const kind = chanceTypedKind(id, task as never);
+    if (!kind) continue;
+    assert.equal(diceTapPlan(id, task as never), null, `${id}: typed and dice tap never overlap`);
+    const right = kind === "fraction" ? task.answer.split("/") : [task.answer];
+    assert.equal(chanceTypedResponse(kind, right, task.options), task.answer, `${id}: typing ${task.answer} is right`);
+    for (const option of task.options) if (option !== task.answer) assert.notEqual(chanceTypedResponse(kind, kind === "fraction" ? option.split("/") : [option], task.options), task.answer, `${id}: ${option} must stay wrong`);
+    count(`L${level} chance ${kind} typed`);
+  }
+}
+for (const key of ["L4 chance line compare", "L6 place on the probability scale", "L4 chance count typed", "L5 chance count typed", "L5 chance fraction typed"]) assert((counts[key] ?? 0) > 0, `no ${key} tasks were found`);
 
 // ── Starpath (Level 5 transformations, Level 6 tessellations; lessons and weekly quizzes) ──
 for (const { level, id, task } of realmRows("space")) {

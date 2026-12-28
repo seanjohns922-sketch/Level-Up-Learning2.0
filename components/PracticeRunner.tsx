@@ -55,6 +55,8 @@ import ChanceLineBoard, { ChanceOutcomeHoops } from "@/components/chance-hollow/
 import { chanceLinePlan } from "@/lib/chance-level3-hands-on";
 import { diceTapPlan } from "@/lib/chance-level5-hands-on";
 import DiceTapGrid from "@/components/chance-hollow/DiceTapGrid";
+import ChanceTypedAnswer from "@/components/chance-hollow/ChanceTypedAnswer";
+import { chanceTypedKind } from "@/lib/chance-level4-6-hands-on";
 import OptionReadAloudButton from "@/components/OptionReadAloudButton";
 import { MathFormattedText } from "@/components/FractionText";
 import type { LessonPerformanceSummary } from "@/components/lesson/Year2LessonEngine";
@@ -802,6 +804,8 @@ export function PracticeRunner({
   const chanceAsleep = chanceLine?.mode === "place" && chanceLineReady !== taskNonce;
   // Level 5 Week 3 Lesson 1: tap the dice-grid cells that make the total, then type how many.
   const diceTap = isChance && task.kind === "mcq" ? diceTapPlan(liveContext?.lessonId, task as McqTask) : null;
+  // Levels 4-5: counts and relative-frequency fractions are typed, not picked.
+  const chanceTyped = isChance && task.kind === "mcq" && !chanceLine && !diceTap ? chanceTypedKind(liveContext?.lessonId, task as McqTask) : null;
   const isIntroTask = isStructuredRealm && isNativeLessonIntro(task);
   const lessonStage: MeasurelandsLessonStage = transitionError
     ? "transition_error"
@@ -1741,7 +1745,7 @@ export function PracticeRunner({
               color: "#15803d",
             }}
           >
-            {`${isStarpath ? activityNoun : "Activity"}: ${diceTap ? "Tap the outcomes" : formatActivityBadge(task)}`}
+            {`${isStarpath ? activityNoun : "Activity"}: ${diceTap ? "Tap the outcomes" : chanceTyped ? "Typed answer" : formatActivityBadge(task)}`}
           </span>
         </div>}
 
@@ -1773,7 +1777,11 @@ export function PracticeRunner({
             onPile={(label) => (label === (task as McqTask).answer ? markCorrect() : markWrong(label))} />
         ) : null}
         {chanceAsleep ? <p className="mb-2 text-center text-[15px] font-bold text-[#4c3d75]">The answers wake up once the cards are on the line.</p> : null}
-        {task.kind === "mcq" && !skipJump && !diceTap && (!chanceLine || chanceLine.mode === "place") && (
+        {chanceTyped ? (
+          <ChanceTypedAnswer key={taskNonce} kind={chanceTyped} options={(task as McqTask).options} locked={status !== "idle"}
+            onAnswer={(response) => (response === (task as McqTask).answer ? markCorrect() : markWrong(response))} />
+        ) : null}
+        {task.kind === "mcq" && !skipJump && !diceTap && !chanceTyped && (!chanceLine || chanceLine.mode === "place") && (
           <div className={`grid gap-3 ${(task as McqTask).optionIcons ? "sm:grid-cols-2" : ""}`}>
             {(task as McqTask).options.map((opt: string, idx: number) => (
               <button

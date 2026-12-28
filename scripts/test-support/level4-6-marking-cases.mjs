@@ -845,3 +845,80 @@ export function statisticaRound2Cases() {
   }
   return checks;
 }
+
+const COMPARE = 'components/chance-hollow/ChanceCompareToolsCard.tsx';
+const CHANCE_QUIZ = 'components/chance-hollow/ChanceQuizQuestionCard.tsx';
+const CHANCE_TYPED = 'components/chance-hollow/ChanceTypedAnswer.tsx';
+
+/** A choice button of a card whose label is drawn by MathFormattedText (a stub here), found by its text. */
+function mathButton(c, label) {
+  const holds = (node) => !!node && typeof node === 'object' && (Array.isArray(node) ? node.some(holds) : node.props?.text === label || holds(node.props?.children));
+  return c.find((props, node) => node.type === 'button' && holds(props.children));
+}
+
+export function chanceRound2Cases() {
+  let checks = 0;
+  const R = '#e5484d', B = '#3b82f6';
+  // 9. Level 4: both spinners go on the 0 to 1 chance line before the answers wake.
+  {
+    const task = { kind: 'chanceCompare', prompt: 'Which spinner gives a better chance of landing on red?',
+      tools: [{ label: 'Spinner A', visual: { type: 'spinner', wedges: [R, R, B, B] } }, { label: 'Spinner B', visual: { type: 'spinner', wedges: [R, B, B, B] } }],
+      options: ['Spinner A', 'They are the same', 'Spinner B', 'Red is impossible'], answer: 'Spinner A' };
+    const line = (c) => c.find((props) => typeof props.onPlace === 'function' && typeof props.settle === 'function').props;
+    const early = card(COMPARE, 'default', task, 4);
+    early.ui.click('Spinner A');
+    assert.deepEqual(early.result(), NONE, 'an answer before the spinners are on the line marks nothing');
+    const off = card(COMPARE, 'default', task, 4);
+    line(off).onPlace('0', 0.5); line(off).onPlace('1', 0.5);
+    off.ui.click('Spinner A');
+    assert.deepEqual(off.result(), NONE, 'a spinner on the wrong place keeps the answers asleep');
+    for (const option of task.options) {
+      const c = card(COMPARE, 'default', task, 4);
+      line(c).onPlace('0', line(c).settle(0.49)); line(c).onPlace('1', line(c).settle(0.26));
+      c.ui.click(option);
+      assert.deepEqual(c.result(), tapResult(COMPARE, 'default', task, option), `chance line: ${option} marks as before`);
+      checks++;
+    }
+    checks += 2;
+  }
+  // 9. Level 6 quiz: the fraction is dragged onto the probability scale; Check marks the choice it sits on.
+  {
+    const task = { kind: 'chanceQuizQuestion', prompt: 'Where does 1/4 sit on a 0 to 1 probability scale?', speakText: 'x', options: ['0.25', '0.75', '0.14', '0.1'], answer: '0.25' };
+    const line = (c) => c.find((props) => typeof props.onPlace === 'function' && typeof props.settle === 'function').props;
+    const check = (c) => c.find((props) => 'data-chance-scale-check' in props).props;
+    const early = card(CHANCE_QUIZ, 'default', task, 6);
+    assert.equal(check(early).disabled, true, 'Check stays shut until the fraction is on the scale');
+    check(early).onClick();
+    assert.deepEqual(early.result(), NONE, 'Check before placing marks nothing');
+    for (const option of task.options) {
+      const c = card(CHANCE_QUIZ, 'default', task, 6);
+      line(c).onPlace('card', line(c).settle(Number(option) + 0.01));
+      check(c).onClick();
+      const old = card(CHANCE_QUIZ, 'default', task, null);
+      mathButton(old, option).props.onClick();
+      assert.deepEqual(c.result(), old.result(), `probability scale: ${option} marks as tapping it`);
+      checks++;
+    }
+    checks++;
+  }
+  // Counts and relative-frequency fractions typed: the typed answer is the matching choice.
+  {
+    const run = (kind, options, typed, locked = false) => {
+      const answers = [];
+      const ui = activityHarness(CHANCE_TYPED, { kind, options, locked, onAnswer: (r) => answers.push(r) });
+      const box = ui.nodes('SlimTypedAnswer')[0];
+      if (box.props.ready) box.props.onSubmit(typed);
+      return answers;
+    };
+    const counts = ['1', '4', '6', '2'];
+    for (const option of counts) { assert.deepEqual(run('count', counts, [option]), [option], `count: typed ${option} is that choice`); checks++; }
+    assert.deepEqual(run('count', counts, ['02']), ['2']);
+    assert.deepEqual(run('count', counts, ['3']), ['3'], 'a number that is no choice stays wrong');
+    const fractions = ['13/20', '12/20', '12/8', '20/12'];
+    for (const option of fractions) { assert.deepEqual(run('fraction', fractions, option.split('/')), [option], `fraction: typed ${option} is that choice`); checks++; }
+    assert.deepEqual(run('fraction', fractions, ['3', '5']), ['3/5'], 'an equivalent fraction is not the written choice, as before');
+    assert.deepEqual(run('count', counts, ['2'], true), [], 'a marked question takes no more answers');
+    checks += 4;
+  }
+  return checks;
+}

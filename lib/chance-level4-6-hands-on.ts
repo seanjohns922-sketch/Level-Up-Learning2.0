@@ -1,0 +1,82 @@
+// Chance Hollow Levels 4-6 hands-on rules (round 2): spinners placed on a 0 to 1 chance line before
+// they are compared, a probability dragged onto the line, and counts and fractions typed instead of
+// picked. Pure functions, shared by the cards and the integrity script. The task data is never
+// changed: every placement or typed answer is marked as the matching choice was.
+import { parseTypedNumber } from "@/lib/typed-answers";
+
+/** The colour Level 4 spinners use for red (data/activities/chanceHollow/level4.ts). */
+export const SPINNER_RED = "#e5484d";
+/** Places on the chance line: twelfths, so quarters, thirds and sixths all have a mark. */
+export const CHANCE_LINE_STEPS = 12;
+
+type Visual = { type: string; wedges?: string[] };
+type CompareLike = { kind: string; prompt: string; tools?: Array<{ label: string; visual: Visual }>; options?: string[]; answer?: string };
+
+/** A spinner's red parts out of all its parts. */
+export const redParts = (visual: Visual) => ({ red: visual.wedges?.filter((w) => w === SPINNER_RED).length ?? 0, total: visual.wedges?.length ?? 0 });
+
+/** The share of a spinner that is red: 2 red wedges of 4 is 1/2. */
+export const redShare = (visual: Visual) => { const { red, total } = redParts(visual); return total ? red / total : 0; };
+
+/** "Which spinner gives a better chance of red?" at Level 4: both spinners go on the chance line first. */
+export function chanceLineCompareTask(level: number | null, task: CompareLike): boolean {
+  return level === 4 && task.kind === "chanceCompare" && /\bred\b/i.test(task.prompt) && (task.tools?.length ?? 0) >= 2
+    && task.tools!.every((tool) => tool.visual.type === "spinner" && (tool.visual.wedges?.length ?? 0) > 0);
+}
+
+/** A card dropped at a share of the line settles on the nearest twelfth. */
+export const settleOnLine = (share: number) => Math.max(0, Math.min(CHANCE_LINE_STEPS, Math.round(share * CHANCE_LINE_STEPS))) / CHANCE_LINE_STEPS;
+
+/** A placed card is right when it sits on its spinner's share of red. */
+export const placedRight = (placed: number | null | undefined, share: number) => placed != null && Math.abs(placed - share) < 1 / (CHANCE_LINE_STEPS * 2);
+
+type QuizLike = { kind: string; prompt: string; options?: string[]; answer?: string };
+const WHERE = /^Where does (\d+)\/(\d+) sit on a 0 to 1 probability scale\?$/;
+
+/** "Where does 1/4 sit on a 0 to 1 probability scale?" (Level 6 quiz): a marker dragged onto the line. */
+export function probabilityPlaceTask(level: number | null, task: QuizLike): boolean {
+  const match = WHERE.exec(task.prompt);
+  return level === 6 && task.kind === "chanceQuizQuestion" && !!match && !!task.options?.every((o) => parseTypedNumber(o) !== null)
+    && parseTypedNumber(task.answer ?? "") === Number(match[1]) / Number(match[2]);
+}
+
+/** The choice a marker on the line stands for: the nearest one, when it is within 0.05 of it. */
+export function optionAtShare(share: number, options: string[]): string | null {
+  const scored = options.map((o) => ({ o, d: Math.abs(Number(o) - share) })).sort((a, b) => a.d - b.d);
+  return scored[0] && scored[0].d <= 0.05 + 1e-9 ? scored[0].o : null;
+}
+
+type McqLike = { kind: string; prompt: string; options?: string[]; answer?: string };
+
+/** Counts picked from number choices ("How many outcomes…?", "How many target results…"): typed (Levels 4-5 lessons). */
+export function chanceCountTypedTask(lessonId: string | undefined, task: McqLike): boolean {
+  if (task.kind !== "mcq" || !task.options?.length || !/\bHow many\b/.test(task.prompt)) return false;
+  if (lessonId !== "y4-chance-w2-l2" && lessonId !== "y5-chance-w4-l2") return false;
+  return task.options.every((o) => /^\d+$/.test(o)) && task.options.includes(task.answer ?? "");
+}
+
+/** "Write the relative frequency" with fraction choices ("12/20"): typed as a numerator and denominator (Level 5). */
+export function chanceFractionTypedTask(lessonId: string | undefined, task: McqLike): boolean {
+  return lessonId === "y5-chance-w4-l2" && task.kind === "mcq" && !!task.options?.length && /^\d+\/\d+$/.test(task.answer ?? "")
+    && task.options.every((o) => /^\d+\/\d+$/.test(o));
+}
+
+/** The choice two typed boxes stand for: the fraction written exactly so ("12" over "20" is "12/20"), or null. */
+export function optionForFraction(numerator: string, denominator: string, options: string[]): string | null {
+  const label = `${Number(numerator.trim())}/${Number(denominator.trim())}`;
+  return /^\d+$/.test(numerator.trim()) && /^\d+$/.test(denominator.trim()) && options.includes(label) ? label : null;
+}
+
+export type ChanceTypedKind = "count" | "fraction";
+
+/** Which typed box a Chance Hollow choice question gets in a lesson, if any. */
+export function chanceTypedKind(lessonId: string | undefined, task: McqLike): ChanceTypedKind | null {
+  return chanceCountTypedTask(lessonId, task) ? "count" : chanceFractionTypedTask(lessonId, task) ? "fraction" : null;
+}
+
+/** What the typed boxes answered: the matching choice, or the typed text when none matches. */
+export function chanceTypedResponse(kind: ChanceTypedKind, typed: string[], options: string[]): string {
+  if (kind === "fraction") return optionForFraction(typed[0] ?? "", typed[1] ?? "", options) ?? `${typed[0] ?? ""}/${typed[1] ?? ""}`;
+  const value = parseTypedNumber(typed[0] ?? "");
+  return options.find((option) => value !== null && Number(option) === value) ?? (typed[0] ?? "");
+}
