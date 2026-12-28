@@ -29,6 +29,8 @@ const weight = (items: Item[]) => items.reduce((sum, item) => sum + item.weight,
 const value = (object: Compare["objects"][number], fill?: boolean) => (fill ? object.waterLevel ?? 0 : object.compareValue);
 const MAX_MODES = new Set(["longer", "taller", "longest", "heavier", "heaviest"]);
 
+// Money is only ever shown as real Australian coins and notes, so no drawn coin may be weighed.
+assert(!Object.values(WEEK2_MASS_OBJECTS).some((thing) => /coin|note|money/i.test(`${thing.id} ${thing.label} ${thing.imageSrc}`)), "A Week 2 object is a drawn coin or note.");
 const weights = Object.values(WEEK2_MASS_OBJECTS).map((thing) => thing.weight);
 assert.equal(new Set(weights).size, weights.length, "Two Week 2 objects share a weight, so a scale could balance two different objects.");
 

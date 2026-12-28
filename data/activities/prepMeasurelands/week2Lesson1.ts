@@ -65,11 +65,11 @@ const TEACHING_MOMENTS: NonNullable<CompareTask["teachingMoments"]> = [
     narration: "The watermelon is heavier. The apple is lighter.",
   },
   {
-    id: "backpack-coin",
+    id: "backpack-feather",
     title: "Heavy or Light?",
     left: { ...toWeek2MassCompareObject(WEEK2_MASS_OBJECTS.backpack, "violet") },
-    right: { ...toWeek2MassCompareObject(WEEK2_MASS_OBJECTS.coin, "teal") },
-    narration: "The backpack is heavier. The coin is lighter.",
+    right: { ...toWeek2MassCompareObject(WEEK2_MASS_OBJECTS.feather, "teal") },
+    narration: "The backpack is heavier. The feather is lighter.",
   },
 ];
 

@@ -99,16 +99,16 @@ const TEACHING_MOMENTS: NonNullable<CompareTask["teachingMoments"]> = [
     narration: "Leaf goes first. Boot goes next. Rock goes last because it is heaviest.",
   },
   {
-    id: "coin-chair-watermelon",
+    id: "pencil-chair-watermelon",
     title: "Heaviest Goes Last",
     objects: [
-      { ...toWeek2MassCompareObject(WEEK2_MASS_OBJECTS.coin, "rose") },
+      { ...toWeek2MassCompareObject(WEEK2_MASS_OBJECTS.pencil, "rose") },
       { ...toWeek2MassCompareObject(WEEK2_MASS_OBJECTS.chair, "gold") },
       { ...toWeek2MassCompareObject(WEEK2_MASS_OBJECTS.watermelon, "leaf") },
     ],
-    left: { ...toWeek2MassCompareObject(WEEK2_MASS_OBJECTS.coin, "rose") },
+    left: { ...toWeek2MassCompareObject(WEEK2_MASS_OBJECTS.pencil, "rose") },
     right: { ...toWeek2MassCompareObject(WEEK2_MASS_OBJECTS.watermelon, "leaf") },
-    narration: "Coin is lightest. Watermelon is heaviest. We line them up from lightest to heaviest.",
+    narration: "Pencil is lightest. Watermelon is heaviest. We line them up from lightest to heaviest.",
   },
 ];
 
