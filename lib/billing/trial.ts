@@ -3,7 +3,7 @@ import type Stripe from "stripe";
 import { BillingError } from "@/lib/billing/billing-error";
 import { HOME_TRIAL_DAYS, isBillingInterval, isHomePlan, planPriceLabel, validQuantity } from "@/lib/billing/plans";
 import { priceFor } from "@/lib/billing/stripe-prices";
-import { ensureCustomer, type PlanActionContext } from "@/lib/billing/home-plan-actions";
+import { ensureCustomer, withPlanChange, type PlanActionContext } from "@/lib/billing/home-plan-actions";
 import { PARENT_USER_METADATA_KEY } from "@/lib/billing/subscription-state";
 import { applyStripeSubscription } from "@/lib/billing/stripe-webhook";
 import { stripeGateway } from "@/lib/billing/stripe-gateway";
@@ -51,6 +51,10 @@ export async function readSetup(stripe: Stripe, id: unknown) {
 }
 
 export async function activateTrial(context: PlanActionContext, setup: Awaited<ReturnType<typeof readSetup>>) {
+  return withPlanChange(context, () => activateTrialLocked(context, setup));
+}
+
+async function activateTrialLocked(context: PlanActionContext, setup: Awaited<ReturnType<typeof readSetup>>) {
   const { stripe, parent, store } = context;
   const { user, billing } = parent;
   if (!user.email_confirmed_at || user.email?.trim().toLowerCase() !== setup.email) {
@@ -63,12 +67,10 @@ export async function activateTrial(context: PlanActionContext, setup: Awaited<R
   if (price.id !== setup.priceId) throw new BillingError(409, "Plan changed. Please start again.");
   const { customerId, account } = await ensureCustomer(context);
   if (account.hasAccess || account.trialUsed || account.subscriptionId || account.status === "past_due") throw blocked;
-  const [history, open] = await Promise.all([
-    stripe.subscriptions.list({ customer: customerId, status: "all", limit: 1 }),
-    stripe.checkout.sessions.list({ customer: customerId, status: "open" }),
-  ]);
+  const open = await stripe.checkout.sessions.list({ customer: customerId, status: "open", limit: 100 });
+  const history = await stripe.subscriptions.list({ customer: customerId, status: "all", limit: 1 });
   if (history.data.length) throw blocked;
-  if (open.data.some(item => item.mode === "subscription")) {
+  if (open.has_more || open.data.some(item => item.mode === "subscription")) {
     throw new BillingError(409, "Finish or close the other checkout in your dashboard first.");
   }
   await stripe.paymentMethods.attach(setup.method, { customer: customerId }, { idempotencyKey: "setup-" + setup.id });

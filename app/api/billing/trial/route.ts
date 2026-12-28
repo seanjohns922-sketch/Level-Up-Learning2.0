@@ -5,6 +5,8 @@ import { isHomeBillingEnabled, parentBillingRoute, readJson } from "@/lib/billin
 import { activateTrial, beginTrial, readSetup } from "@/lib/billing/trial";
 import { requestTrialMail, trialOrigin } from "@/lib/billing/trial-email";
 
+export const maxDuration = 120;
+
 export async function POST(request: Request) {
   try {
     if (!isHomeBillingEnabled()) throw new BillingError(503, "Trials are unavailable here.");

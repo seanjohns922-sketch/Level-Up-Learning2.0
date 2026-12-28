@@ -6,6 +6,8 @@ import { parentBillingRoute, readJson } from "@/lib/billing/route-support";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
+export const maxDuration = 120;
+
 export async function POST(request: Request) {
   const body = await readJson(request);
   return parentBillingRoute(request, (context) => {

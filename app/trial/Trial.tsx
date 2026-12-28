@@ -111,7 +111,7 @@ export default function Trial({ id, sandbox }: { id: string; sandbox: boolean })
           <div>
             <p className="hidden text-xs font-black uppercase tracking-[.22em] text-[#acff33] lg:block">RELIQ Home</p>
             <p className="mt-3 hidden text-4xl font-black leading-tight lg:block">Your family’s adventure starts here.</p>
-            <p className="mt-4 flex items-center gap-2 text-sm font-semibold"><ShieldCheck className="size-5 text-[#acff33]" />{setup ? "Card saved · A$0 charged" : "Test cards only · A$0 today"}</p>
+            <p className="mt-4 flex items-center gap-2 text-sm font-semibold"><ShieldCheck className="size-5 text-[#acff33]" />{setup ? "Card saved · A$0 charged" : sandbox ? "Test cards only · A$0 today" : "Secure checkout · A$0 today"}</p>
           </div>
         </aside>
         <section className="my-auto min-w-0 p-5 sm:p-10 lg:p-12">

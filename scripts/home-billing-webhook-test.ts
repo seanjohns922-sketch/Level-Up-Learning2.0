@@ -516,6 +516,55 @@ await check("sandbox Checkout sends exact quantities, blocks duplicate plans and
   await assert.rejects(createHomeCheckout(context,"family","month",2));
 });
 
+await check("returning families can have only one open checkout across competing devices and plan switches", async () => {
+  const store = new MemoryStore();
+  store.account = {accountId:"a", customerId:"cus_1", provider:"stripe", subscriptionId:"sub_1",
+    status:"ended", plan:"child", hasAccess:false, trialUsed:true, linkedChildren:1};
+  const open = new Map<string, Stripe.Checkout.SessionCreateParams>();
+  const keys = new Set<string>();
+  let refuseExpiry = false;
+  const context = {
+    store, origin:"https://example.test", parent:{user:{id:PARENT}, billing:parseParentHomeBilling({})},
+    stripe:{
+      prices:{retrieve:testPrice}, subscriptions:{list:()=>({data:[subscription({status:"canceled"})]})},
+      checkout:{sessions:{
+        list:()=>({data:Array.from(open, ([id, params])=>({...params, id, url:"https://checkout.stripe.com/"+id}))}),
+        create:(params:Stripe.Checkout.SessionCreateParams, options:Stripe.RequestOptions)=>{
+          const key = options.idempotencyKey!;
+          assert.ok(key && !keys.has(key));
+          keys.add(key);
+          assert.equal(open.size, 0);
+          const id = "cs_" + keys.size;
+          open.set(id, params);
+          return {url:"https://checkout.stripe.com/"+id};
+        },
+        expire:(id:string)=>{
+          if (refuseExpiry) throw new Error("session completing");
+          assert.ok(open.delete(id));
+        },
+      }},
+    },
+  } as unknown as PlanActionContext;
+  const checkout = (n:number) => createHomeCheckout(context,"family","month",n);
+  const [first] = await Promise.all([
+    checkout(2), assert.rejects(checkout(3), {status:409}), assert.rejects(checkout(2), {status:409}),
+  ]);
+  assert.equal(first.trial, false);
+  assert.equal(keys.size, 1);
+  open.set("legacy", {...open.get("cs_1")!});
+  assert.deepEqual(await checkout(2), first);
+  assert.equal(open.size, 1);
+  refuseExpiry = true;
+  await assert.rejects(checkout(3), /session completing/);
+  assert.equal(keys.size, 1);
+  refuseExpiry = false;
+  await checkout(3);
+  assert.notEqual((await checkout(2)).url, first.url);
+  assert.equal(open.size, 1);
+  assert.equal(keys.size, 3);
+  assert.equal(store.locks.size, 0);
+});
+
 await check("trial upgrades preserve trial, take no payment, and sync purchased seats", async () => {
   const store = new MemoryStore();
   store.account = {accountId:"a",customerId:"cus_1",provider:"stripe",subscriptionId:"sub_1",
@@ -707,7 +756,11 @@ await check("checkout precedes identity, only a matching verified parent starts 
   user.email_confirmed_at = new Date().toISOString();
   await assert.rejects(activateTrial(context, { ...details, email: "other@example.test" }));
   assert.equal(created.length, 0);
-  await activateTrial(context, details);
+  await Promise.all([
+    activateTrial(context, details),
+    assert.rejects(activateTrial(context, { ...details, id: id + "2" }), {status:409}),
+    assert.rejects(createHomeCheckout(context, "family", "month", 2), {status:409}),
+  ]);
   await assert.rejects(activateTrial(context, details));
   assert.equal(created.length, 1);
   assert.equal(created[0].payment_settings?.save_default_payment_method, "on_subscription");

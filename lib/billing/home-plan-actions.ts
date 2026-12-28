@@ -36,6 +36,10 @@ export async function ensureCustomer({ stripe, store, parent }: PlanActionContex
 }
 
 export async function createHomeCheckout(context: PlanActionContext, plan: HomePlan, interval: BillingInterval, quantity: unknown) {
+  return withPlanChange(context, () => checkoutLocked(context, plan, interval, quantity));
+}
+
+async function checkoutLocked(context: PlanActionContext, plan: HomePlan, interval: BillingInterval, quantity: unknown) {
   if (!validQuantity(plan, quantity)) throw new BillingError(400, "Choose a valid number of licences.");
   const { stripe, parent, origin } = context;
   if (parent.billing.hasAccess) {
@@ -46,23 +50,32 @@ export async function createHomeCheckout(context: PlanActionContext, plan: HomeP
   }
   const { account, customerId } = await ensureCustomer(context);
   const price = await priceFor(stripe, plan, interval);
-  // One free trial per family: our record, and Stripe's own history for the customer.
+  // Check open sessions first. If one completes during the lookup, either
+  // subscription history catches it or Stripe refuses to expire it.
+  const open = await stripe.checkout.sessions.list({ customer: customerId, status: "open", limit: 100 });
   const earlier = await stripe.subscriptions.list({ customer: customerId, status: "all", limit: 100 });
-  if (account.status === "past_due" || earlier.data.some(sub => !["canceled", "incomplete_expired"].includes(sub.status))) {
+  if (account.hasAccess || account.status === "past_due" ||
+      earlier.data.some(sub => !["canceled", "incomplete_expired"].includes(sub.status))) {
     throw new BillingError(409, "You already have a subscription. Open Manage billing.");
   }
-  const open = await stripe.checkout.sessions.list({ customer: customerId, status: "open", limit: 100 });
+  if (open.has_more || earlier.has_more) {
+    throw new BillingError(409, "We couldn't confirm your subscription history. Please contact support.");
+  }
+  const offerTrial = !account.trialUsed && earlier.data.length === 0;
+  let reusable: string | null = null;
   for (const session of open.data) {
-    if (session.mode === "subscription" && session.client_reference_id === parent.user.id) {
-      if (session.metadata?.selection === price.id + ":" + quantity && session.url) {
-        return { url: session.url, trial: session.metadata.trial === "yes" };
-      }
+    if (session.mode !== "subscription" || session.client_reference_id !== parent.user.id) continue;
+    if (!reusable && session.url && session.metadata?.selection === price.id + ":" + quantity &&
+        session.metadata.trial === (offerTrial ? "yes" : "no")) {
+      reusable = session.url;
+    } else {
       await stripe.checkout.sessions.expire(session.id);
     }
   }
-  const offerTrial = !account.trialUsed && earlier.data.length === 0;
+  if (reusable) return { url: reusable, trial: offerTrial };
   const metadata = { [PARENT_USER_METADATA_KEY]: parent.user.id };
 
+  // Use a fresh key per locked request so switching back cannot replay an expired session.
   const session = await stripe.checkout.sessions.create({
     branding_settings: { display_name: "RELIQ" },
     mode: "subscription",
@@ -80,7 +93,7 @@ export async function createHomeCheckout(context: PlanActionContext, plan: HomeP
     metadata: { ...metadata, selection: price.id + ":" + quantity, trial: offerTrial ? "yes" : "no" },
     success_url: `${origin}/parent?billing=started`,
     cancel_url: `${origin}/parent?billing=cancelled`,
-  }, { idempotencyKey: `home-${customerId}-${price.id}-${quantity}-${Math.floor(Date.now() / 30_000)}` });
+  }, { idempotencyKey: `home-${customerId}-${crypto.randomUUID()}` });
   if (!session.url) throw new Error("Stripe Checkout did not return a URL");
   return { url: session.url, trial: offerTrial };
 }
@@ -144,14 +157,14 @@ export async function previewFamilyUpgrade(context: PlanActionContext, quantity:
 }
 
 // Acquire before reading Stripe and hold through the local entitlement update.
-async function withPlanChange({ store, parent }: PlanActionContext, change: () => Promise<void>) {
+export async function withPlanChange<T>({ store, parent }: PlanActionContext, change: () => Promise<T>) {
   const userId = parent.user.id;
   const token = crypto.randomUUID();
   if (!await store.tryPlanChange(userId, token)) {
-    throw new BillingError(409, "A licence change is already in progress. Refresh your dashboard before trying again.");
+    throw new BillingError(409, "A billing change is already in progress. Please wait a moment and try again.");
   }
   try {
-    await change();
+    return await change();
   } finally {
     // A failed unlock must not turn a completed charge into an apparent failure.
     try {
