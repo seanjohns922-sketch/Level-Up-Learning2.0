@@ -1,3 +1,4 @@
+import { monitorRecovery } from "@/lib/billing/recovery-monitor";
 import { timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
 import { getStripe } from "@/lib/billing/stripe-client";
@@ -23,6 +24,8 @@ function authorised(request: Request) {
 export async function GET(request: Request) {
   if (!authorised(request)) return NextResponse.json({ error: "Not allowed" }, { status: 401 });
   if (!isHomeBillingEnabled()) return NextResponse.json({ error: "Billing isn't switched on" }, { status: 503 });
-  const totals = await reconcileStripeSubscriptions({ store: supabaseBillingStore, stripe: stripeGateway(getStripe()) });
-  return NextResponse.json(totals);
+  const { body, status } = await monitorRecovery(() =>
+    reconcileStripeSubscriptions({ store: supabaseBillingStore, stripe: stripeGateway(getStripe()) })
+  );
+  return NextResponse.json(body, { status });
 }

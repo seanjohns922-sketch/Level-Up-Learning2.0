@@ -172,13 +172,15 @@ export async function processStripeWebhook(
  *  reports any customer paying for more than one live plan, for a person to sort out. */
 export async function reconcileStripeSubscriptions(deps: WebhookDeps) {
   const totals = { checked: 0, applied: 0, ignored: 0, failed: 0 };
-  const liveByCustomer = new Map<string, number>();
+  const liveByCustomer = new Map<string, Set<string>>();
   for await (const subscription of deps.stripe.listSubscriptions()) {
     totals.checked += 1;
     try {
       const state = stateFromStripeSubscription(subscription);
       if (state && state.status !== "ended" && state.customerId) {
-        liveByCustomer.set(state.customerId, (liveByCustomer.get(state.customerId) ?? 0) + 1);
+        const ids = liveByCustomer.get(state.customerId) ?? new Set<string>();
+        ids.add(subscription.id);
+        liveByCustomer.set(state.customerId, ids);
       }
       const outcome = await applyStripeSubscription(subscription, deps);
       if (outcome.startsWith("applied_")) totals.applied += 1;
@@ -187,6 +189,6 @@ export async function reconcileStripeSubscriptions(deps: WebhookDeps) {
       totals.failed += 1;
     }
   }
-  const duplicateCustomers = [...liveByCustomer].filter(([, count]) => count > 1).map(([customerId]) => customerId);
+  const duplicateCustomers = [...liveByCustomer].filter(([, ids]) => ids.size > 1).map(([customerId]) => customerId);
   return { ...totals, duplicateCustomers };
 }

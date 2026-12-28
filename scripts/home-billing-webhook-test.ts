@@ -1,3 +1,4 @@
+import { monitorRecovery } from "@/lib/billing/recovery-monitor";
 import { billingErrorResponseBody } from "@/lib/billing/billing-error";
 import { verificationEmail } from "@/lib/billing/trial-template";
 import { beginTrial, readSetup, activateTrial, TRIAL_FLOW } from "@/lib/billing/trial";
@@ -358,6 +359,31 @@ await check("subscriptions that aren't RELIQ at Home, or have no known parent, a
   assert.equal((await processStripeWebhook(signedEvent("customer.subscription.updated", { id: "sub_x" }), deps)).body.outcome, "ignored_not_home_plan");
   assert.equal((await processStripeWebhook(signedEvent("customer.subscription.updated", { id: "sub_y" }), deps)).body.outcome, "ignored_unknown_parent");
   assert.equal(store.applied.length, 0);
+});
+
+await check("nightly recovery alerts on partial failures, duplicates and aborted scans only", async () => {
+  const alerts: string[] = [];
+  const notify = async (message: string) => { alerts.push(message); };
+  const clean = { checked: 2, applied: 2, ignored: 0, failed: 0, duplicateCustomers: [] };
+  assert.equal((await monitorRecovery(async () => clean, notify)).status, 200);
+  assert.equal(alerts.length, 0);
+  const partial = { ...clean, applied: 1, failed: 1 };
+  assert.deepEqual(await monitorRecovery(async () => partial, notify), { status: 500, body: partial });
+  assert.equal((await monitorRecovery(async () => ({ ...clean, duplicateCustomers: ["cus_private"] }), notify)).status, 500);
+  const aborted = await monitorRecovery(async () => { throw new Error("secret_error"); }, notify);
+  assert.equal(aborted.status, 500);
+  assert.equal(alerts.length, 3);
+  assert.doesNotMatch(JSON.stringify([alerts, aborted]), /cus_private|secret_error/);
+});
+
+await check("re-reading the same subscription does not trigger a duplicate alert", async () => {
+  const { stripe, deps } = setup();
+  const current = subscription();
+  stripe.subscriptions.set("first", current);
+  stripe.subscriptions.set("second", current);
+  const totals = await reconcileStripeSubscriptions(deps);
+  assert.equal(totals.checked, 2);
+  assert.deepEqual(totals.duplicateCustomers, []);
 });
 
 await check("nightly reconciliation re-applies every plan and flags double subscriptions", async () => {
