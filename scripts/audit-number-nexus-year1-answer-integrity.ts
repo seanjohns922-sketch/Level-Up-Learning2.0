@@ -6,6 +6,7 @@ import fs from "node:fs";
 import path from "node:path";
 import type { Difficulty, PracticeTask } from "../data/activities/year1/practice-task";
 import { genY1W1L3_NumberLadder } from "../data/activities/year1/week1";
+import { generateWeek4Task } from "../data/activities/year1/week4";
 import { generateWeek9Task } from "../data/activities/year1/week9";
 
 const DIFFICULTIES: readonly Difficulty[] = ["easy", "medium", "hard"];
@@ -32,6 +33,18 @@ let checks = 0;
     assert(task.target !== task.start && task.target >= task.min && task.target <= task.max, `Number ladder climbs from ${task.start} to ${task.target} on ${task.min}-${task.max}.`);
   }
   checks += 1;
+}
+
+// Week 4: Lesson 2 "Skip count by 2s, 5s and 10s" only groups in 2s, 5s and 10s, and no counting
+// card writes its answer before the child answers (the last running total, the pile, or the
+// counters left to bundle).
+{
+  const groups = sample((d) => generateWeek4Task("y1-w4-l2", undefined, d), "groupCountVisual");
+  assert(groups.every((task) => [2, 5, 10].includes(task.perGroup)), "Week 4 Lesson 2 groups by a number it does not teach.");
+  assert(read("components/level1/hands-on/TouchGroupsChoice.tsx").includes("hideFinalTotal"), "Touch-to-count groups write the answer beside the last row.");
+  assert(read("components/week10/ArrayBuilder.tsx").includes("showPileCount={false} hideFinalTotal"), "The Week 10 array builder writes its total as the pile or the last row.");
+  assert(!read("components/week4/GroupingEstimate.tsx").includes("left to bundle"), "Week 4 bundling shows how many counters there are before they are counted.");
+  checks += 4;
 }
 
 // Week 9 Lesson 1: "Is this shared equally?" is sometimes fair and sometimes not, at every difficulty,

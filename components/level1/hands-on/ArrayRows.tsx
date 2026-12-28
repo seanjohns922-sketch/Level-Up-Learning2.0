@@ -22,7 +22,7 @@ export const countRow = (counted: number[], row: number) => (counted[row] ? coun
  * tapped to fill the next space), and each row that fills glows and counts on aloud (2, 4, 6).
  * Touch: the rows are already full, and touching each one in turn counts on the same way.
  */
-export default function ArrayRows({ size, filled, counted, pile, label = "Row", slot = SLOT, onAdd, onTake, onTouch }: {
+export default function ArrayRows({ size, filled, counted, pile, label = "Row", slot = SLOT, showPileCount = true, hideFinalTotal = false, onAdd, onTake, onTouch }: {
   /** Spaces in each row. */
   size: number[];
   /** Counters in each row. */
@@ -34,11 +34,16 @@ export default function ArrayRows({ size, filled, counted, pile, label = "Row", 
   label?: string;
   /** How wide each counter space is; big arrays use smaller spaces so they stay on screen. */
   slot?: number;
+  /** Shows "N left in the pile". Off when the pile size is the answer. */
+  showPileCount?: boolean;
+  /** Leaves the last running total unwritten once every row is counted, when that total is the answer. */
+  hideFinalTotal?: boolean;
   onAdd?: () => void;
   onTake?: (row: number) => void;
   onTouch?: (row: number) => void;
 }) {
-  const totals = countedOn(size, counted);
+  const lastTurn = counted.every(Boolean) ? Math.max(...counted) : 0;
+  const totals = countedOn(size, counted).map((total, row) => (hideFinalTotal && counted[row] === lastTurn ? null : total));
   // Rows fill in order, so the running totals read 2, 4, 6 down the page.
   const nextRow = filled.findIndex((count, row) => count < size[row]!);
   const lastFilled = filled.reduce((last, count, row) => (count ? row : last), -1);
@@ -55,7 +60,7 @@ export default function ArrayRows({ size, filled, counted, pile, label = "Row", 
               </DragPiece>
             ) : <span className="text-[17px] font-bold text-[#92400e]">All in!</span>}
           </div>
-          <span className="text-[15px] font-bold text-[#92400e]">{pile} left in the pile</span>
+          {showPileCount ? <span className="text-[15px] font-bold text-[#92400e]">{pile} left in the pile</span> : null}
         </div>
       ) : null}
       <div className="flex flex-col items-center gap-2 rounded-xl border-2 border-[#cdebe4] bg-[#f8fdfc] p-3">

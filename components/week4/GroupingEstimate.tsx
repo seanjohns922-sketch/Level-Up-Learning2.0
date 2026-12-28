@@ -32,7 +32,6 @@ export default function GroupingEstimate({
       <BundleTens placed={placed} loose={left} max={total} onAdd={() => setPlaced(Math.min(total, placed + 1))} onTake={() => setPlaced(Math.max(0, placed - 1))} />
       <DragHintBar>
         <span className="font-[family-name:var(--font-display)] text-[24px] font-black text-[#0f2f2a]">{bundleSummary(placed)}</span>
-        {left ? <span> · {left} left to bundle</span> : null}
       </DragHintBar>
       <ChoiceRow
         options={options}

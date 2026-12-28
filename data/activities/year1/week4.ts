@@ -130,11 +130,13 @@ function genSkipCountTrack(d: Difficulty): PracticeTask {
   return { kind: "mcq", prompt: `Tap the next number. Start at ${current}, count by ${step}s.`, options, answer: String(answer), difficulty: d };
 }
 
-function genCountGroupsVisual(d: Difficulty): PracticeTask {
+/** `skipSizes` limits the group size to the counts a lesson teaches (Lesson 2: 2s, 5s and 10s). */
+function genCountGroupsVisual(d: Difficulty, skipSizes?: readonly number[]): PracticeTask {
   const [gLo, gHi] = diffRange(d, [2, 3], [3, 5], [4, 6]);
   const [pLo, pHi] = diffRange(d, [2, 3], [2, 5], [2, 6]);
-  const groups = randInt(gLo, gHi);
-  const perGroup = randInt(pLo, pHi);
+  const perGroup = skipSizes ? skipSizes[randInt(0, skipSizes.length - 1)]! : randInt(pLo, pHi);
+  // Rows of 10 stay short enough to fit on screen.
+  const groups = perGroup === 10 ? randInt(2, 3) : randInt(gLo, gHi);
   const total = groups * perGroup;
   const distractors = uniqueInts(3, Math.max(0, total - 6), total + 6, [total]).map((n) => Math.max(0, n));
   const options = shuffle([total, ...distractors]).map(String);
@@ -176,7 +178,7 @@ export function generateWeek4Task(
       ];
       return modes[pickFromBag(`${lessonId}-hard`, modes.length)]();
     }
-    const kinds = [() => genSkipCountMissing(d), () => genSkipCountTrack(d), () => genCountGroupsVisual(d)];
+    const kinds = [() => genSkipCountMissing(d), () => genSkipCountTrack(d), () => genCountGroupsVisual(d, [2, 5, 10])];
     return kinds[pickFromBag(lessonId, kinds.length)]();
   }
   if (lessonId === "y1-w4-l3") {
