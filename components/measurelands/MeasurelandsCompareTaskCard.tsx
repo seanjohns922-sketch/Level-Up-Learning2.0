@@ -892,6 +892,12 @@ function FillDragScene({ task, onCorrect, onWrong }: { task: MeasurelandsCompare
   </MeasurementShell>;
 }
 
+/** The intro names whoever its badge says is speaking; any other badge is a Meazurex intro. */
+const INTRO_SPEAKERS = new Set(["Meazurex", "Professor Gauge"]);
+function introSpeaker(badgeLabel?: string) {
+  return badgeLabel && INTRO_SPEAKERS.has(badgeLabel) ? badgeLabel : "Meazurex";
+}
+
 /** One teaching moment at a time, so young students never have to scroll to reach the button. */
 function IntroMoments({ moments, onDone, header }: { moments: NonNullable<MeasurelandsCompareTask["teachingMoments"]>; onDone: () => void; header: React.ReactNode }) {
   const [page, setPage] = useState(0);
@@ -952,7 +958,7 @@ export function MeasurelandsCompareTaskCard({
             </div>
             <div className="space-y-1">
               <div className="text-sm font-black uppercase tracking-[0.16em] text-[#5b21b6]">
-                Meazurex
+                {introSpeaker(task.badgeLabel)}
               </div>
               {(task.introBody ?? [
                 "The Fog of Forgetfulness has mixed up all the lengths in Length Lands.",

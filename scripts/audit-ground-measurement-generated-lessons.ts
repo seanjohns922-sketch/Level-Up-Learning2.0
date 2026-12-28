@@ -50,6 +50,8 @@ assert.equal(ACTIVITY_BY_ID.lunch?.timeId, "lunchtime", "Eating lunch is not tau
 assert(WEEK6_TIMES.every((time) => WEEK6_ACTIVITIES.some((activity) => activity.timeId === time.id)), "A Week 6 part of the day has no activity to match.");
 const compareCardSource = fs.readFileSync(new URL("../components/measurelands/MeasurelandsCompareTaskCard.tsx", import.meta.url), "utf8");
 assert.match(compareCardSource, /lunchtime: \{ icon:/, "The sun slider has no lunchtime stop.");
+// The intro header names the speaker its badge and speech name ("Professor Gauge says..."), never a second character.
+assert.match(compareCardSource, /\{introSpeaker\(task\.badgeLabel\)\}/, "The intro header does not name the speaker from its badge.");
 
 /** Hands-on scenes: every comparison the lesson asks is one its scene can act out truthfully. */
 function checkScene(task: Compare, label: string) {
@@ -85,6 +87,9 @@ function checkScene(task: Compare, label: string) {
 let checks = 0;
 function check(task: PracticeTask, label: string) {
   if (task.kind === "measurementCompare" && task.scene !== "intro") checkScene(task, label);
+  if (task.kind === "measurementCompare" && task.scene === "intro" && /Professor Gauge says/.test(task.speakText ?? "")) {
+    assert.equal(task.badgeLabel, "Professor Gauge", `${label}: Professor Gauge speaks but the badge names someone else.`);
+  }
   if (task.kind === "measurementCompare" && task.scene !== "intro") {
     const objects = task.objects;
     assert.equal(new Set(objects.map((object) => object.id)).size, objects.length, `${label} repeats an object id.`);

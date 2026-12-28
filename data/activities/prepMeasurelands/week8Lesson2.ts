@@ -12,7 +12,7 @@ const lesson = makeMixedLesson({
     prompt: "The Duration and Time Challenge!",
     speakText:
       "Professor Gauge says keep going! Show what you know about how long things take, and the times of the day. Which takes longer? When does this happen?",
-    badgeLabel: "Timewielder Trial",
+    badgeLabel: "Professor Gauge",
     introBody: [
       "Time for the Time Challenge!",
       "Which takes longer? A short time or a long time?",
