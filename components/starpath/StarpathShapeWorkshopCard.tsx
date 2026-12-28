@@ -230,7 +230,8 @@ export function StarpathShapeWorkshopCard({
       return;
     }
     setRepairPoints([]);
-    onWrong(chosen.map((value) => `point ${value + 1}`).join(" and "));
+    // The corners carry no numbers on screen, so the feedback names what went wrong instead.
+    onWrong(chosen.length === 2 ? "Those two corners already have a side" : "Tap two different corners");
   }
 
   function chooseAssessmentPoint(point: Point) {
