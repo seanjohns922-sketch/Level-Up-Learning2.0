@@ -10,11 +10,11 @@ import {
 
 // ── Measurelands · Ground Level · Week 6 · Lesson 2 ──
 // "Match Activities to Time of Day" (AC9MFM02): match familiar activities to
-// morning / afternoon / evening / night. Builds on L1 with more activities and
+// morning / lunchtime / afternoon / evening / night. Builds on L1 with more activities and
 // both directions (activity→time and time→activity). The SCENE carries the
 // answer (each activity has a time-window cue); routines framed as "usually".
 // Reuses measurementCompare (axis "timeofday"):
-//   A — When Does This Happen?  (sort, activity → 4 time bins)
+//   A — When Does This Happen?  (sort, activity → 5 time bins)
 //   B — Which Happens in the …? (trio, time → tap the activity)
 //   C — Morning or Night?       (sort, activity → 2 bins)
 
@@ -81,12 +81,13 @@ function buildIntroTask(): CompareTask {
     scene: "intro",
     prompt: "Let's match what we do to the time of day!",
     speakText:
-      "Professor Gauge says we do different things at different times. We usually eat breakfast in the morning, eat lunch in the afternoon, eat dinner in the evening, and sleep at night. Let's match them.",
+      "Professor Gauge says we do different things at different times. We usually eat breakfast in the morning, eat lunch at lunchtime, eat dinner in the evening, and sleep at night. Let's match them.",
     badgeLabel: "Professor Gauge",
     introIcon: "",
     introBody: [
       "We do different things at different times.",
       "We usually eat breakfast in the morning.",
+      "We usually eat lunch at lunchtime.",
       "We usually eat dinner in the evening.",
       "We usually sleep at night.",
       "Let's match what we do to the time of day!",
@@ -113,7 +114,7 @@ function buildMatchTask(memory: LessonMemory): CompareTask {
     bins: TIME_BINS,
     correctOptionId: act.timeId,
     feedback: {
-      correct: `Yes! Usually in the ${TIME_BY_ID[act.timeId]!.label.toLowerCase()}.`,
+      correct: `Yes! Usually ${TIME_BY_ID[act.timeId]!.phrase}.`,
       wrong: "Look at what is happening and pick the time.",
     },
   };
@@ -135,14 +136,14 @@ function buildWhichActivityTask(memory: LessonMemory): CompareTask {
   return {
     kind: "measurementCompare",
     scene: "trio",
-    prompt: `Which one happens in the ${time.label.toLowerCase()}?`,
-    speakText: `Which one happens in the ${time.label.toLowerCase()}?`,
+    prompt: `Which one happens ${time.phrase}?`,
+    speakText: `Which one happens ${time.phrase}?`,
     badgeLabel: "What Happens When?",
     objects,
     correctOptionId: `${target.id}-t`,
     feedback: {
-      correct: `Yes! We usually ${target.label.toLowerCase()} in the ${time.label.toLowerCase()}.`,
-      wrong: `Look for what we usually do in the ${time.label.toLowerCase()}.`,
+      correct: `Yes! We usually do that ${time.phrase}.`,
+      wrong: `Look for what we usually do ${time.phrase}.`,
     },
   };
 }
@@ -184,8 +185,8 @@ export function buildMeasurelandsWeek6Lesson2QuizTasks(): PracticeTask[] {
   });
   const whichQ = (time: TimeOfDay, target: DayActivity, d1: DayActivity, d2: DayActivity, tag: string): CompareTask => ({
     kind: "measurementCompare", scene: "trio",
-    prompt: `Which one happens in the ${time.label.toLowerCase()}?`,
-    speakText: `Which one happens in the ${time.label.toLowerCase()}?`,
+    prompt: `Which one happens ${time.phrase}?`,
+    speakText: `Which one happens ${time.phrase}?`,
     badgeLabel: "What Happens When?",
     objects: shuffle([toActivityObj(target, "sky", `-${tag}t`), toActivityObj(d1, "rose", `-${tag}a`), toActivityObj(d2, "leaf", `-${tag}b`)]),
     correctOptionId: `${target.id}-${tag}t`,

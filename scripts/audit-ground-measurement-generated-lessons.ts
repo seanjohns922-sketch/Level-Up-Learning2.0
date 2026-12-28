@@ -6,6 +6,7 @@ import fs from "node:fs";
 import type { PracticeTask } from "../data/activities/year1/practice-task";
 import { resolvePrepMeasurelandsLessonTask } from "../data/activities/prepMeasurelands/registry";
 import { WEEK2_MASS_OBJECTS } from "../data/activities/prepMeasurelands/week2MassObjects";
+import { ACTIVITY_BY_ID, WEEK6_ACTIVITIES, WEEK6_TIMES } from "../data/activities/prepMeasurelands/week6TimesOfDay";
 import { buildMeasurelandsWeek1QuizTasks } from "../data/activities/prepMeasurelands/week1Quiz";
 import { buildMeasurelandsWeek2QuizTasks } from "../data/activities/prepMeasurelands/week2Quiz";
 import { buildMeasurelandsWeek3QuizTasks } from "../data/activities/prepMeasurelands/week3Quiz";
@@ -41,6 +42,14 @@ assert.equal(balanceTilt(8, 3) < 0, true, "The scale does not tip toward a heavi
 assert(balanceTilt(5, null) < 0 && balanceTilt(null, 5) > 0, "A scale with one object on does not tip toward it.");
 
 assert.equal(new Set(WEEK_DAYS.map((day) => day.colour)).size, 7, "Two days share a colour.");
+
+// AC9MFM02 names lunchtime and the frozen test orders Morning, Lunchtime, Afternoon: Week 6 teaches the same parts, in order.
+assert.deepEqual(WEEK6_TIMES.map((time) => time.label), ["Morning", "Lunchtime", "Afternoon", "Evening", "Night"], "Week 6 parts of the day are missing lunchtime or out of order.");
+assert(WEEK6_TIMES.every((time, index) => time.partIndex === index), "A Week 6 part of the day is out of place.");
+assert.equal(ACTIVITY_BY_ID.lunch?.timeId, "lunchtime", "Eating lunch is not taught as lunchtime.");
+assert(WEEK6_TIMES.every((time) => WEEK6_ACTIVITIES.some((activity) => activity.timeId === time.id)), "A Week 6 part of the day has no activity to match.");
+const compareCardSource = fs.readFileSync(new URL("../components/measurelands/MeasurelandsCompareTaskCard.tsx", import.meta.url), "utf8");
+assert.match(compareCardSource, /lunchtime: \{ icon:/, "The sun slider has no lunchtime stop.");
 
 /** Hands-on scenes: every comparison the lesson asks is one its scene can act out truthfully. */
 function checkScene(task: Compare, label: string) {

@@ -79,7 +79,7 @@ export const GROUND_GUIDES: Record<string, GroundGuide> = {
   "measurement:5:1": { say: "There are 7 days in a week. Monday, Tuesday, Wednesday, Thursday, Friday, Saturday, Sunday.", panels: [{ days: { highlight: [] } }] },
   "measurement:5:2": { say: "The days always go in the same order. After Monday comes Tuesday.", panels: [{ days: { highlight: [1], from: 0, to: 3 } }] },
   "measurement:5:3": { say: "Monday to Friday are weekdays. Saturday and Sunday are the weekend.", panels: [img("days-3d/weekday.png", "weekdays"), img("days-3d/weekend.png", "weekend")] },
-  "measurement:6:1": { say: "A day has parts. Morning, afternoon, evening and night.", panels: [img(`${T}/morning.png`, "morning"), img(`${T}/afternoon.png`, "afternoon"), img(`${T}/evening.png`, "evening"), img(`${T}/night.png`, "night")], join: "→" },
+  "measurement:6:1": { say: "A day has parts. Morning, lunchtime, afternoon, evening and night.", panels: [img(`${T}/morning.png`, "morning"), img(`${T}/lunch.png`, "lunchtime"), img(`${T}/afternoon.png`, "afternoon"), img(`${T}/evening.png`, "evening"), img(`${T}/night.png`, "night")], join: "→" },
   "measurement:6:2": { say: "We do different things at different times. Breakfast is in the morning. Dinner is in the evening.", panels: [img(`${T}/breakfast.png`, "morning"), img(`${T}/dinner.png`, "evening")] },
   "measurement:6:3": { say: "Your day has an order. Wake up, go to school, then go to bed.", panels: [img(`${R}/routine-wakeup.png`, "first"), img(`${R}/routine-school.png`, "next"), img(`${R}/routine-bed.png`, "last")], join: "→" },
   "measurement:7:1": { say: "Today is the day we are in right now. Every day has a name. If today is Tuesday, we say: today is Tuesday.", panels: [{ days: { highlight: [1], from: 0, to: 3 } }] },

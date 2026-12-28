@@ -4,7 +4,7 @@ import { ACTIVITY_BY_ID, type DayActivity } from "@/data/activities/prepMeasurel
 // ── Measurelands · Ground Level · Week 6 · Lesson 3 — "My Daily Routine" ──
 // Foundation time (AC9MFM02): sequence daily events using first / next / last.
 // Connects back to Week 5 sequencing. Uses ONE clear event per time of day
-// (breakfast=morning, lunch=afternoon, dinner=evening, sleeping=night) so every
+// (breakfast=morning, lunch=lunchtime, dinner=evening, sleeping=night) so every
 // ordering is unambiguous from the scene's time-window cue. Reuses
 // measurementCompare (axis "timeofday"):
 //   A — Put the Day in Order  (order)

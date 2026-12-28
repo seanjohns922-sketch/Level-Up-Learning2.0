@@ -323,7 +323,7 @@ const TABLE: Record<string, SkillCoaching> = {
   ml_prep_w5_l1: { tip: "Use the day name and week-trail cue together." },
   ml_prep_w5_l2: { tip: "Days follow the same order every week." },
   ml_prep_w5_l3: { tip: "Weekdays are school days; weekends are Saturday and Sunday." },
-  ml_prep_w6_l1: { tip: "Match the scene to morning, afternoon, evening, or night." },
+  ml_prep_w6_l1: { tip: "Match the scene to morning, lunchtime, afternoon, evening, or night." },
   ml_prep_w6_l2: { tip: "Choose when the activity usually happens in the day." },
   ml_prep_w6_l3: { tip: "Put daily events in the order they happen." },
   ml_prep_w7_l1: { tip: "Today is the calendar card with the special star." },
