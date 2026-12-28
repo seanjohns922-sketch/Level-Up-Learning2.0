@@ -12763,11 +12763,14 @@ function generateGenericQuestion(
       ? {
           kind: "multiple_choice",
           prompt: `Fill the missing fraction when you count by 1/${denominator}: ${sequence.join(", ")}`,
+          // The count names one whole "1" (as the sequence does), never also d/d; spare steps of the
+          // same count fill any gap before the shared fallbacks, which could repeat a value (1/2 = 2/4).
           options: uniqueStringOptions(missingLabel, [
             `${Math.max(1, missingIndex - 1)}/${denominator}`,
             `${Math.min(denominator - 1, missingIndex + 1)}/${denominator}`,
-            nextAnswer,
+            nextStep === denominator ? "1" : nextAnswer,
             "1",
+            ...Array.from({ length: denominator - 1 }, (_, index) => `${index + 1}/${denominator}`),
           ]),
           answer: missingLabel,
           helper: `Keep adding another 1/${denominator} each time.`,

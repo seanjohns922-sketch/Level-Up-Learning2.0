@@ -193,6 +193,34 @@ for (let run = 0; run < RUNS; run += 1) {
   assert(!result.includes("?") && result.split("□").length === 2, `Missing digit is not one clear box: ${question.prompt}`);
 }
 
+// Number lessons: no choice has the same value as the keyed answer, worked out exactly ("count by
+// 1/2: 1/2, __" offered 1 and 2/2 and marked 2/2 wrong), and the fraction count's choices are all
+// different values.
+const fractionValue = (text: string) => {
+  const match = /^(?:(\d+) )?(\d+)(?:\/(\d+))?$/.exec(text.trim());
+  if (!match || (match[1] && !match[3])) return undefined;
+  const denominator = Number(match[3] ?? "1");
+  const numerator = Number(match[1] ?? "0") * denominator + Number(match[2]!);
+  const gcd = (a: number, b: number): number => (b === 0 ? a : gcd(b, a % b));
+  const divisor = gcd(numerator, denominator) || 1;
+  return `${numerator / divisor}/${denominator / divisor}`;
+};
+for (const week of YEAR4_PROGRAM) for (const lesson of week.lessons) for (const activity of lesson.activities ?? []) {
+  if (activity.activityType !== "multiple_choice") continue;
+  for (let run = 0; run < RUNS; run += 1) {
+    const question = generateQuestion(4, lesson, activity) as { prompt: string; options?: unknown[]; answer?: unknown };
+    const options = (question.options ?? []).map(String);
+    const answer = fractionValue(String(question.answer ?? ""));
+    if (!answer) continue;
+    const twins = options.filter((option) => option !== String(question.answer) && fractionValue(option) === answer);
+    assert.deepEqual(twins, [], `${lesson.id} "${question.prompt}": ${twins.join(", ")} is the same value as the answer ${question.answer} but marked wrong`);
+    if (activity.config?.mode === "skip_count_fraction") {
+      const values = options.map(fractionValue);
+      assert.equal(new Set(values).size, options.length, `${lesson.id} "${question.prompt}": two of ${options.join(", ")} are the same value`);
+    }
+  }
+}
+
 // Chance weekly quizzes: colours named match the spinner, and every lesson's answers vary.
 const COLOUR_HEX: Record<string, string> = { red: "#e5484d", blue: "#3b82f6", purple: "#a855f7" };
 for (let week = 1; week <= 5; week += 1) {
