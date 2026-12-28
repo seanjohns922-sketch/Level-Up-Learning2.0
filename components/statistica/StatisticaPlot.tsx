@@ -41,8 +41,8 @@ export default function StatisticaPlot({ categories, display, values, onColumnCl
   // Level 1 picture graphs that count past 12 get taller rows, so each picture is big enough to count on an iPad.
   const lessonLevel = useLessonLevel();
   const levelOne = lessonLevel === 1;
-  // Level 3 graphs fit iPad screens by being shorter, not by shrinking: wide columns and big labels stay readable.
-  const levelThree = lessonLevel === 3;
+  // Level 3-6 graphs fit iPad screens by being shorter, not by shrinking: wide columns and big labels stay readable.
+  const largePlot = lessonLevel !== null && lessonLevel >= 3 && lessonLevel <= 6;
   const heights = categories.map((c, i) => values?.[i] ?? c.count);
   const maxVal = Math.max(1, axisMax ?? 0, ...categories.map((c) => c.count), ...heights);
   // Round the axis top up to a whole number of steps so the scale is always
@@ -54,12 +54,14 @@ export default function StatisticaPlot({ categories, display, values, onColumnCl
   // (rows up to ~40) still renders at the same ~360px height as a small graph.
   const minUnit = display === "columns" ? 9 : 14;
   const tallPictures = levelOne && bright && display === "pictures" && rows > 12;
-  const unit = Math.max(tallPictures ? 25 : minUnit, Math.min(bright ? 46 : 34, Math.floor((levelThree ? 300 : bright ? 420 : 360) / rows)));
+  const unit = Math.max(tallPictures ? 25 : minUnit, Math.min(bright ? 46 : 34, Math.floor((largePlot ? 300 : bright ? 420 : 360) / rows)));
   const cellGap = bright ? 0 : Math.max(2, Math.min(6, Math.round(unit * 0.16)));
   const cellSize = unit - cellGap;
   const plotH = rows * unit;
   const isColumns = display === "columns";
-  const colWidth = isColumns ? (levelThree ? (dense ? 52 : 84) : Math.min(dense ? 38 : 64, cellSize + (dense ? 22 : 40))) : bright ? Math.max(84, cellSize + 22) : cellSize + 22;
+  // Levels 4-6 columns widen to fill the card (up to 120px); Level 3 keeps its 84px columns.
+  const wideColumns = largePlot && !dense && (lessonLevel ?? 0) >= 4 ? Math.max(84, Math.min(120, Math.floor(620 / Math.max(1, categories.length)) - 20)) : 84;
+  const colWidth = isColumns ? (largePlot ? (dense ? 52 : wideColumns) : Math.min(dense ? 38 : 64, cellSize + (dense ? 22 : 40))) : bright ? Math.max(84, cellSize + 22) : cellSize + 22;
   const AXIS = 24;
   const COL_GAP = dense ? 10 : 20; // spacing between columns, so every graph matches
   const stops: number[] = [];
@@ -77,7 +79,7 @@ export default function StatisticaPlot({ categories, display, values, onColumnCl
     );
 
   return (
-    <div data-statistica-plot={bright ? "bright" : undefined} data-statistica-plot-size={levelThree ? "large" : undefined} className={`mx-auto ${dense ? (levelThree ? "max-w-[380px]" : "max-w-[300px]") : levelThree ? "max-w-2xl" : "max-w-lg"} rounded-2xl border border-[#f2bc45]/35 bg-gradient-to-b from-[#1c3226] to-[#101d15] ${dense ? "p-3 pt-2" : "p-4 pt-3"} shadow-[inset_0_1px_0_rgba(255,240,199,0.14),0_12px_32px_rgba(0,0,0,0.32)]`}>
+    <div data-statistica-plot={bright ? "bright" : undefined} data-statistica-plot-size={largePlot ? "large" : undefined} className={`mx-auto ${dense ? (largePlot ? "max-w-[380px]" : "max-w-[300px]") : largePlot ? "max-w-2xl" : "max-w-lg"} rounded-2xl border border-[#f2bc45]/35 bg-gradient-to-b from-[#1c3226] to-[#101d15] ${dense ? "p-3 pt-2" : "p-4 pt-3"} shadow-[inset_0_1px_0_rgba(255,240,199,0.14),0_12px_32px_rgba(0,0,0,0.32)]`}>
       <div className="relative mx-auto" style={{ height: plotH }}>
         {stops.map((v) => (
           <div key={v} className="pointer-events-none absolute right-0 flex items-center" style={{ left: AXIS, bottom: v * unit }}>

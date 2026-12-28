@@ -121,7 +121,8 @@ function GraphCard({ task, onCorrect, onWrong }: Props) {
 
       {dragBars ? (
         <>
-          <div className="flex flex-wrap items-start justify-center gap-4">
+          {/* Levels 4-6: the graph fills the card with the frequency table beside it. */}
+          <div className={level !== null && level >= 4 ? "grid items-center gap-4 lg:grid-cols-[minmax(0,1fr)_260px]" : "flex flex-wrap items-start justify-center gap-4"}>
             <StatisticaPlot categories={task.categories} display={task.display} values={built} axisStep={buildAxisStep(level, task.buildStep)}
               dragBars={{ step: buildStep, disabled: settled, onChange: (index, value) => setBuilt((b) => b.map((v, j) => (j === index ? value : v))) }} />
             {!task.hideBuildTargets ? <FrequencyTable categories={task.categories} built={built} /> : null}
