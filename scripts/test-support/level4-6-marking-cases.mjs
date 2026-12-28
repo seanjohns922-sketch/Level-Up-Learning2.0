@@ -215,3 +215,180 @@ export function measurelandsCases() {
   return checks;
 }
 
+const GRAPH = 'components/statistica/StatisticaGraphCard.tsx';
+const PICTO = 'components/statistica/StatisticaPictographCard.tsx';
+const INFER = 'components/statistica/StatisticaInferenceCard.tsx';
+const LINE = 'components/statistica/StatisticaLineGraphCard.tsx';
+const SORT = 'components/statistica/StatisticaSortCard.tsx';
+
+/** A Statistica card's marks, with what it reported. */
+function statCard(file, task, level) {
+  const marks = { correct: [], wrong: [] };
+  const ui = activityHarness(file, { task, onCorrect: (v) => marks.correct.push(v), onWrong: (v) => marks.wrong.push(v) }, 'default', { context: atLevel(level) });
+  const find = (test) => {
+    let found;
+    const walk = (node) => {
+      if (found || !node || typeof node !== 'object') return;
+      if (Array.isArray(node)) return node.forEach(walk);
+      if (test(node.props ?? {}, node)) { found = node; return; }
+      if (typeof node.type === 'function') return walk(node.type(node.props));
+      walk(node.props?.children);
+    };
+    walk(ui.render());
+    return found;
+  };
+  return { ui, find, marks };
+}
+/** Presses a bin card (its handler stops the click reaching the bin under it). */
+const chipPress = (c, label) => c.ui.nodes('button').find((b) => c.ui.text(b).trim() === label).props.onClick({ stopPropagation() {} });
+/** Picks a choice and presses Check in the old card (a level without the upgrade). */
+function picked(file, task, label, level = null) {
+  const c = statCard(file, task, level);
+  c.ui.click(label);
+  c.ui.click('Check');
+  return c.marks;
+}
+function typedIn(file, task, text, level) {
+  const c = statCard(file, task, level);
+  c.find((props) => typeof props.onSubmit === 'function' && 'ready' in props).props.onSubmit([text]);
+  return c.marks;
+}
+
+export function statisticaCases() {
+  let checks = 0;
+
+  // 2. Level 4 column builds drag the bars on a scale with lines every 5; marking as the + and − buttons.
+  {
+    const task = { kind: 'statisticaGraph', mode: 'build', display: 'columns', buildStep: 5, prompt: 'Cupcakes sold at each stall. Build the column graph.', speakText: 'Build it.',
+      categories: [{ id: 'c0', label: 'Stall 1', color: '#ec4899', count: 15 }, { id: 'c1', label: 'Stall 2', color: '#f59e0b', count: 25 }, { id: 'c2', label: 'Stall 3', color: '#3b82f6', count: 10 }] };
+    const build = (level, values) => {
+      const c = statCard(GRAPH, task, level);
+      const plot = () => c.find((props) => props.categories === task.categories);
+      if (level === null) values.forEach((value, i) => { for (let n = 0; n < value / 5; n++) plot().props.footer(task.categories[i], i).props.children[1].props.children[1].props.onClick(); });
+      else {
+        assert.ok(plot().props.dragBars, 'Level 4 drags the bars');
+        assert.equal(plot().props.axisStep, 5, 'Level 4 scale has a line every 5');
+        values.forEach((value, i) => plot().props.dragBars.onChange(i, value));
+      }
+      c.ui.click('Check');
+      return c.marks;
+    };
+    for (const values of [[15, 25, 10], [15, 20, 10], [0, 0, 0]]) {
+      assert.deepEqual(build(4, values), build(null, values), `Level 4 drag ${values} marks as + and −`);
+      checks++;
+    }
+  }
+
+  // 5. Level 4 pictograph builds drag whole and half key symbols into rows; marking as the + and − buttons.
+  {
+    const task = { kind: 'statisticaPictograph', mode: 'build', keyUnits: 10, unitNoun: 'kites', symbolLabel: 'kite', prompt: 'Kites flown at each park. Build the pictograph.', speakText: 'Build it.',
+      categories: [{ id: 'r0', label: 'River', color: '#ec4899', count: 60 }, { id: 'r1', label: 'Hill', color: '#3b82f6', count: 30 }] };
+    const tapped = (symbols) => {
+      const c = statCard(PICTO, task, null);
+      symbols.forEach((n, i) => { for (let k = 0; k < n; k++) c.ui.nodes('button').find((b) => b.props['aria-label'] === `add a symbol to ${task.categories[i].label}`).props.onClick(); });
+      c.ui.click('Check');
+      return c.marks;
+    };
+    const dragged = (halvesPerRow) => {
+      const c = statCard(PICTO, task, 4);
+      halvesPerRow.forEach((halves, i) => {
+        for (let k = 0; k < Math.floor(halves / 2); k++) c.find((props) => typeof props.onPlace === 'function' && /^Whole/.test(props.label)).props.onPlace(`picto-row-${task.categories[i].id}`);
+        if (halves % 2) c.find((props) => typeof props.onPlace === 'function' && /^Half/.test(props.label)).props.onPlace(`picto-row-${task.categories[i].id}`);
+      });
+      c.ui.click('Check');
+      return c.marks;
+    };
+    for (const symbols of [[6, 3], [6, 2], [0, 0]]) {
+      assert.deepEqual(dragged(symbols.map((n) => n * 2)), tapped(symbols), `dragging ${symbols} symbols marks as tapping +`);
+      checks++;
+    }
+    assert.deepEqual(dragged([12, 5]), { correct: [], wrong: ['6,2.5'] }, 'a half symbol where a whole is needed is wrong');
+    // Tapping a symbol (or Enter) deals it to the chosen row.
+    const c = statCard(PICTO, task, 4);
+    for (let k = 0; k < 6; k++) c.find((props) => typeof props.onPlace === 'function' && /^Whole/.test(props.label)).props.onPlace(null);
+    c.find((props, node) => node.type === 'button' && props['aria-label'] === 'Choose the Hill row').props.onClick();
+    for (let k = 0; k < 3; k++) c.find((props) => typeof props.onPlace === 'function' && /^Whole/.test(props.label)).props.onPlace(null);
+    c.ui.click('Check');
+    assert.deepEqual(c.marks, { correct: ['[6,3]'], wrong: [] }, 'tapped symbols go to the chosen row');
+    checks += 2;
+  }
+
+  // Typed, not picked: graph reads that work out a number. Typed marks as picking that number did.
+  {
+    const opts = [{ id: 'n25', label: '25' }, { id: 'n35', label: '35' }, { id: 'n15', label: '15' }];
+    const cats = [{ id: 'c0', label: 'Mon', color: '#ec4899', count: 30 }, { id: 'c1', label: 'Tue', color: '#3b82f6', count: 25 }];
+    const cases = [
+      [GRAPH, 4, { kind: 'statisticaGraph', mode: 'read', display: 'columns', prompt: 'Books borrowed each day. How many books for Tue?', speakText: 'x', categories: cats, options: opts, correctOptionIds: ['n25'] }],
+      [INFER, 4, { kind: 'statisticaInference', display: 'columns', prompt: 'How many more for Mon than Tue?', speakText: 'x', categories: cats, options: opts, correctOptionIds: ['n25'] }],
+      [PICTO, 4, { kind: 'statisticaPictograph', mode: 'read', keyUnits: 5, unitNoun: 'apples', symbolLabel: 'apple', prompt: 'How many for Shop A?', speakText: 'x', categories: [{ id: 'r0', label: 'Shop A', color: '#ec4899', count: 25 }], options: opts, correctOptionIds: ['n25'] }],
+      [LINE, 5, { kind: 'statisticaLineGraph', mode: 'read', prompt: 'Visitors: what was the reading at 12pm?', speakText: 'x', unit: 'visitors', yLabel: 'Visitors', color: '#ec4899', points: [{ label: '12pm', value: 25 }], options: opts, correctOptionIds: ['n25'] }],
+      [INFER, 6, { kind: 'statisticaInference', display: 'columns', prompt: 'Laps run each day: what is the RANGE (highest − lowest)?', speakText: 'x', categories: cats, options: opts, correctOptionIds: ['n25'] }],
+    ];
+    for (const [file, level, task] of cases) {
+      for (const option of opts) {
+        assert.deepEqual(typedIn(file, task, option.label, level), picked(file, task, option.label), `${file} L${level}: typed ${option.label} marks as picking it`);
+        checks++;
+      }
+      assert.deepEqual(typedIn(file, task, '25 students', level), { correct: ['n25'], wrong: [] }, 'a typed unit word is fine');
+      assert.deepEqual(typedIn(file, task, '40', level), { correct: [], wrong: ['40'] }, 'a number no choice offered is wrong');
+      assert.deepEqual(typedIn(file, task, '', level), { correct: [], wrong: [] }, 'Check with nothing typed marks nothing');
+      checks += 3;
+    }
+    const mode = { ...cases[0][2], prompt: 'Books read each week: what is the MODE (most common value)?' };
+    assert.equal(statCard(GRAPH, mode, 4).find((props) => typeof props.onSubmit === 'function' && 'label' in props), undefined, 'reading the mode stays a choice');
+    checks++;
+  }
+
+  // 7. Level 5-6 sorts: slim hoops, and the ordinal order on a slim podium. Marking as the bins.
+  {
+    const sort = { kind: 'statisticaSort', prompt: 'Sort the surveys: nominal data or not nominal?', speakText: 'x',
+      items: [{ id: 'a', label: 'Star rating', category: 'other' }, { id: 'b', label: 'Football team', category: 'nominal' }],
+      categories: [{ id: 'nominal', label: 'Nominal data', color: '#6366f1' }, { id: 'other', label: 'Not nominal', color: '#fb923c' }] };
+    const hoops = (level, placement) => {
+      const c = statCard(SORT, sort, level);
+      const h = c.find((props) => typeof props.onPlace === 'function' && 'hoops' in props);
+      assert.equal(h.props.slim, true, `Level ${level} hoops are slim`);
+      c.ui.click('Check');
+      assert.deepEqual(c.marks, { correct: [], wrong: [] }, 'Check before every card is sorted marks nothing');
+      Object.entries(placement).forEach(([item, hoop]) => c.find((props) => typeof props.onPlace === 'function' && 'hoops' in props).props.onPlace(item, hoop));
+      c.ui.click('Check');
+      return c.marks;
+    };
+    const bins = (placement) => {
+      const c = statCard(SORT, sort, 4);
+      Object.entries(placement).forEach(([item, bin]) => {
+        chipPress(c, sort.items.find((it) => it.id === item).label);
+        c.find((props, node) => props['aria-label'] === `Put in ${sort.categories.find((cat) => cat.id === bin).label}`).props.onClick();
+      });
+      c.ui.click('Check');
+      return c.marks;
+    };
+    for (const level of [5, 6]) for (const placement of [{ a: 'other', b: 'nominal' }, { a: 'nominal', b: 'nominal' }]) {
+      assert.deepEqual(hoops(level, placement), bins(placement), `Level ${level} hoops mark ${JSON.stringify(placement)} as the bins did`);
+      checks++;
+    }
+    const order = { kind: 'statisticaSort', prompt: 'Put the spice level categories in order.', speakText: 'x',
+      items: [{ id: 'o0', label: 'Mild', category: 'low' }, { id: 'o1', label: 'Medium', category: 'middle' }, { id: 'o2', label: 'Hot', category: 'high' }],
+      categories: [{ id: 'low', label: 'Lowest', color: '#3b82f6' }, { id: 'middle', label: 'Middle', color: '#f59e0b' }, { id: 'high', label: 'Highest', color: '#ec4899' }] };
+    const podium = (ids) => {
+      const c = statCard(SORT, order, 5);
+      c.ui.click('Check');
+      assert.deepEqual(c.marks, { correct: [], wrong: [] }, 'Check before the podium is full marks nothing');
+      ids.forEach((id) => c.find((props) => typeof props.onPick === 'function' && props.label === `Put ${order.items.find((it) => it.id === id).label} on the next step`).props.onPick());
+      c.ui.click('Check');
+      return c.marks;
+    };
+    const binsFor = (ids) => {
+      const c = statCard(SORT, order, 4);
+      ids.forEach((id, i) => { chipPress(c, order.items.find((it) => it.id === id).label); c.find((props) => props['aria-label'] === `Put in ${order.categories[i].label}`).props.onClick(); });
+      c.ui.click('Check');
+      return c.marks;
+    };
+    for (const ids of [['o0', 'o1', 'o2'], ['o2', 'o1', 'o0'], ['o1', 'o0', 'o2']]) {
+      assert.deepEqual(podium(ids), binsFor(ids), `podium ${ids} marks as the bins did`);
+      checks++;
+    }
+  }
+  return checks;
+}
+

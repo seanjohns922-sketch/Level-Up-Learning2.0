@@ -11,13 +11,8 @@ export type HoopStatus = "correct" | "wrong";
 
 const HOOP_PREFIX = "hoop-";
 
-/** A placement with one card moved into a hoop, or (with null) back out to the tray. */
-export function movePlacement(placement: Record<string, string>, itemId: string, hoopId: string | null): Record<string, string> {
-  const next = { ...placement };
-  delete next[itemId];
-  if (hoopId) next[itemId] = hoopId;
-  return next;
-}
+// Kept in lib so cards (and their marking tests) share it without the component; re-exported here as before.
+export { movePlacement } from "@/lib/sort-placement";
 
 /**
  * Drag into the groups: cards wait in a tray and are dragged into labelled hoops. A tap (or Enter)
@@ -25,7 +20,7 @@ export function movePlacement(placement: Record<string, string>, itemId: string,
  * A card already in a hoop goes back to the tray when tapped. The tray disappears once it is empty.
  * Marking stays with the card that uses this: it decides when to check and what a mistake means.
  */
-export default function SortHoops<T extends HoopItem>({ items, hoops, placement, onPlace, renderItem, statusOf, locked = false, trayLabel = "To sort" }: {
+export default function SortHoops<T extends HoopItem>({ items, hoops, placement, onPlace, renderItem, statusOf, locked = false, trayLabel = "To sort", slim = false }: {
   items: T[];
   hoops: Hoop[];
   placement: Record<string, string>;
@@ -34,6 +29,8 @@ export default function SortHoops<T extends HoopItem>({ items, hoops, placement,
   statusOf?: (item: T) => HoopStatus | null;
   locked?: boolean;
   trayLabel?: string;
+  /** Levels 5-6: slim word cards in plain labelled columns, for older children. */
+  slim?: boolean;
 }) {
   const [held, setHeld] = useState<string | null>(null);
   const tray = items.filter((item) => !placement[item.id]);
@@ -57,21 +54,28 @@ export default function SortHoops<T extends HoopItem>({ items, hoops, placement,
       : status === "wrong" ? "border-red-500 bg-red-50 ring-2 ring-red-400"
         : held === item.id ? "border-[#7c3aed] bg-[#f5f3ff] ring-4 ring-[#7c3aed]/25"
           : "border-[#e7dcc4] bg-white";
-    const look = `flex min-h-[92px] w-[112px] flex-col items-center justify-center gap-1 rounded-2xl border-[3px] px-1.5 py-2 text-center shadow-[0_6px_14px_rgba(60,42,20,0.12)] ${ring}`;
+    const look = slim
+      ? `flex min-h-[44px] items-center rounded-lg border-2 py-1.5 pl-3 pr-8 text-left shadow-sm ${inHoop ? "w-full justify-start" : "justify-center"} ${ring}`
+      : `flex min-h-[92px] w-[112px] flex-col items-center justify-center gap-1 rounded-2xl border-[3px] px-1.5 py-2 text-center shadow-[0_6px_14px_rgba(60,42,20,0.12)] ${ring}`;
     return <div key={item.id} className="relative" data-hoop-card={item.id} data-hoop-status={status ?? undefined}>
       {inHoop
-        ? <button type="button" disabled={locked} aria-label={`Take ${item.label} out`} onClick={(event) => { event.stopPropagation(); onPlace(item.id, null); }} className={look}>{renderItem(item)}</button>
+        ? <button type="button" disabled={locked} aria-label={`Take ${item.label} out`} onClick={(event) => {
+            event.stopPropagation();
+            // Slim hoops fill with cards: while a card is held, a tap on any card in a hoop drops it in that hoop.
+            if (slim && holding) tapHoop(placement[item.id]!);
+            else onPlace(item.id, null);
+          }} className={look}>{renderItem(item)}</button>
         : <DragPiece label={`Sort ${item.label}`} disabled={locked} accepts={(target) => target.startsWith(HOOP_PREFIX)} onPlace={(target) => drop(item.id, target)} className={look}>{renderItem(item)}</DragPiece>}
       {status ? <span className={`absolute -right-2 -top-2 z-10 grid h-8 w-8 place-items-center rounded-full text-white shadow ${status === "correct" ? "bg-emerald-500" : "bg-red-500"}`} aria-label={status === "correct" ? "Right group" : "Wrong group"}>
         {status === "correct" ? <Check className="h-5 w-5" strokeWidth={3} /> : <X className="h-5 w-5" strokeWidth={3} />}
-      </span> : <OptionReadAloudButton text={item.label} className="absolute -right-1 -top-1 z-10 origin-top-right scale-75" />}
+      </span> : <OptionReadAloudButton text={item.label} className={slim ? "absolute right-1 top-1/2 z-10 -translate-y-1/2 scale-75" : "absolute -right-1 -top-1 z-10 origin-top-right scale-75"} />}
     </div>;
   };
 
   return <div className="space-y-3" data-sort-hoops>
-    {tray.length ? <div className="flex items-center gap-3 rounded-[22px] border-[3px] border-dashed border-[#e2d3b3] bg-[#f8f1e3] px-3 py-3">
+    {tray.length ? <div className={slim ? "flex items-center gap-3 rounded-xl border-2 border-dashed border-[#cfd8c8] bg-[#f7f5ee] px-3 py-2.5" : "flex items-center gap-3 rounded-[22px] border-[3px] border-dashed border-[#e2d3b3] bg-[#f8f1e3] px-3 py-3"}>
       <span className="hidden shrink-0 text-xs font-black uppercase tracking-[0.14em] text-[#7a5d33] sm:block">{trayLabel}</span>
-      <div className="flex flex-1 flex-wrap justify-center gap-2.5">{tray.map((item) => card(item, false))}</div>
+      <div className={`flex flex-1 flex-wrap justify-center ${slim ? "gap-2" : "gap-2.5"}`}>{tray.map((item) => card(item, false))}</div>
     </div> : null}
     <div className="grid gap-3" style={{ gridTemplateColumns: `repeat(${hoops.length === 4 ? 2 : Math.min(hoops.length, 3)}, minmax(0, 1fr))` }}>
       {hoops.map((hoop) => {
@@ -80,14 +84,18 @@ export default function SortHoops<T extends HoopItem>({ items, hoops, placement,
           data-drop-target={`${HOOP_PREFIX}${hoop.id}`} data-hoop={hoop.id}
           onClick={() => tapHoop(hoop.id)}
           onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); tapHoop(hoop.id); } }}
-          className={`relative min-h-[176px] rounded-[26px] border-[3px] p-3 transition data-[drag-over]:border-dashed data-[drag-over]:shadow-[0_0_0_6px_rgba(124,58,237,0.18)] ${holding ? "cursor-pointer" : ""}`}
-          style={{ borderColor: hoop.color, background: `${hoop.color}14`, boxShadow: holding ? `0 0 0 4px ${hoop.color}40` : undefined }}>
+          className={slim
+            ? `relative min-h-[136px] rounded-xl border-2 border-t-[5px] bg-white px-2.5 pb-8 pt-2.5 transition data-[drag-over]:bg-[#f7f5ee] data-[drag-over]:shadow-[0_0_0_4px_rgba(36,69,49,0.15)] ${holding ? "cursor-pointer" : ""}`
+            : `relative min-h-[176px] rounded-[26px] border-[3px] p-3 transition data-[drag-over]:border-dashed data-[drag-over]:shadow-[0_0_0_6px_rgba(124,58,237,0.18)] ${holding ? "cursor-pointer" : ""}`}
+          style={slim
+            ? { borderColor: "#d7dfd2", borderTopColor: hoop.color, boxShadow: holding ? `0 0 0 3px ${hoop.color}40` : undefined }
+            : { borderColor: hoop.color, background: `${hoop.color}14`, boxShadow: holding ? `0 0 0 4px ${hoop.color}40` : undefined }}>
           <div className="mb-2 flex items-center justify-between gap-2 pr-8">
             <span className="flex items-center gap-1.5 text-sm font-black uppercase tracking-[0.12em]" style={{ color: hoop.color }}>{hoop.icon}{hoop.label}</span>
             <span className="text-base font-black tabular-nums" style={{ color: hoop.color }} aria-label={`${inside.length} in ${hoop.label}`}>{inside.length}</span>
           </div>
           <span onClick={(event) => event.stopPropagation()}><OptionReadAloudButton text={hoop.label} className="absolute right-1.5 top-1.5 origin-top-right scale-75" /></span>
-          <div className="flex flex-wrap justify-center gap-2">{inside.map((item) => card(item, true))}</div>
+          <div className={slim ? "flex flex-col items-stretch gap-1.5" : "flex flex-wrap justify-center gap-2"}>{inside.map((item) => card(item, true))}</div>
         </div>;
       })}
     </div>
