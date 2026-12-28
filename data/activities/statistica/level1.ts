@@ -525,7 +525,7 @@ const LESSON_GENS: Record<string, [Gen, Gen, Gen]> = {
   // W4 Comparing Frequencies — rank, compare and count the gap (larger data 9-12).
   "y1-statistics-w4-l1": [week6Rank, week6TapGraph, week6Gap],
   "y1-statistics-w4-l2": [week6Compare, week6Gap, week6Compare],
-  "y1-statistics-w4-l3": [week6Compare, week6Rank, week6TapGraph],
+  "y1-statistics-w4-l3": [week6Compare, week6Gap, week6TapGraph],
   // W5 Interpreting Data — read evidence and judge true/false claims (data 15-20).
   "y1-statistics-w5-l1": [week7Frequency, week7TapGraph, week7Claim],
   "y1-statistics-w5-l2": [week7Claim, week7Frequency, week7Claim],
