@@ -321,6 +321,6 @@ export function quizPositionPictureTask(round: number, target: number, relations
     target,
     options: scenes,
     correctOptionId: scenes.find((scene) => scene.relation === relation)!.id,
-    feedback: { correct: "Correct scene.", wrong: `Look for ${clue}.` },
+    feedback: { correct: "Correct place.", wrong: `Put ${clue}.` },
   };
 }

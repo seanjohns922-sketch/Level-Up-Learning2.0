@@ -223,8 +223,9 @@ export function whichPictureTask(
     options: shuffled.map(({ isCorrect: _isCorrect, ...scene }) => scene),
     correctOptionId: correct.id,
     feedback: {
-      correct: `Yes! That picture shows ${clueText}.`,
-      wrong: `Look for the picture with ${clueText}.`,
+      // Lessons show this as one scene to place the object in, not pictures to choose from.
+      correct: `Yes! That is ${clueText}.`,
+      wrong: `Put ${clueText}.`,
     },
   };
 }
