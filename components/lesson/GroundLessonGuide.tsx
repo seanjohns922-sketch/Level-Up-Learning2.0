@@ -7,9 +7,9 @@ import { speak, stopSpeaking } from '@/lib/speak';
 import { getRealmTheme } from '@/lib/useRealmTheme';
 import type { GroundGuide, GroundItem, GroundPanel } from '@/data/lesson-guides/ground';
 import { DayDots } from '@/components/measurelands/DayCues';
+import GroundObjectToken from '@/components/ground/GroundObjectToken';
 import { WEEK_DAYS } from '@/lib/measurelands-ground-scenes';
 
-const COLOURS = { red: '#ef4444', blue: '#3b82f6', yellow: '#facc15', green: '#22c55e' };
 const DICE: Record<number, [number, number][]> = { 1: [[1, 1]], 2: [[0, 0], [2, 2]], 3: [[0, 0], [1, 1], [2, 2]], 4: [[0, 0], [2, 0], [0, 2], [2, 2]], 5: [[0, 0], [2, 0], [1, 1], [0, 2], [2, 2]], 6: [[0, 0], [2, 0], [0, 1], [2, 1], [0, 2], [2, 2]] };
 
 function Token({ kind, second, crossed }: { kind: GroundItem; second?: boolean; crossed?: boolean }) {
@@ -65,7 +65,7 @@ function Panel({ panel, compact }: { panel: GroundPanel; compact: boolean }) {
     {panel.big && <span className={`font-black leading-none text-[#3c2a63] ${compact ? 'text-6xl' : 'text-8xl'}`}>{panel.big}</span>}
     {panel.items && <Items item={panel.items} />}
     {panel.img && <Image src={`/images/measurelands/${panel.img}`} alt="" width={size} height={size} className="object-contain" style={{ width: size, height: size }} />}
-    {panel.seq && <div className="flex gap-2">{panel.seq.map((c, i) => c === '?' ? <span key={i} className="grid h-14 w-14 place-items-center rounded-full border-4 border-dashed border-amber-500 text-2xl font-black text-amber-700">?</span> : <span key={i} className="block h-14 w-14 rounded-full shadow" style={{ background: COLOURS[c] }} />)}</div>}
+    {panel.seq && <div className="flex gap-2">{panel.seq.map((c, i) => c === '?' ? <span key={i} className="grid h-14 w-14 place-items-center rounded-full border-4 border-dashed border-amber-500 text-2xl font-black text-amber-700">?</span> : <GroundObjectToken key={i} objectType={c} size="md" className="h-14 w-14" />)}</div>}
     {panel.balance && <Balance tilt={panel.balance} />}
     {panel.fill !== undefined && <span className="relative block h-40 w-32 overflow-hidden rounded-b-3xl rounded-t-lg border-4 border-[#3c2a63] bg-sky-50"><span className="absolute inset-x-0 bottom-0 bg-gradient-to-b from-sky-300 to-blue-600" style={{ height: `${panel.fill * 100}%` }} /></span>}
     {panel.days && <DaysRow days={panel.days} />}

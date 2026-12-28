@@ -7,8 +7,8 @@ export type GroundPanel = {
   win?: boolean;
   /** n objects; b more in a second colour; cross of them taken away; dice arranges them like a dice face. */
   items?: { kind: GroundItem; n: number; b?: number; cross?: number; dice?: boolean; cols?: number };
-  /** A repeating pattern of colours. "?" is the next one to find. */
-  seq?: ("red" | "blue" | "yellow" | "green" | "?")[];
+  /** A repeating pattern of the lesson's pictures. "?" is the next one to find. */
+  seq?: ("star" | "robot" | "crystal" | "planet" | "?")[];
   /** Path under /images/measurelands; scale sets its size so objects compare truthfully. */
   img?: string;
   scale?: number;
@@ -36,7 +36,7 @@ export const GROUND_GUIDES: Record<string, GroundGuide> = {
   "number:3:1": { say: "Count up like a rocket. Each number is one more. 7, 8, 9, 10!", panels: num(7, 8, 9, 10), join: "→" },
   "number:3:2": { say: "Count back to blast off. 5, 4, 3, 2, 1, blast off!", panels: [...num(5, 4, 3, 2, 1), img("week1-3d/rocket.png", undefined, .8)], join: "→" },
   "number:3:3": { say: "Count the stars, then find the number that matches. 6 stars match the number 6.", panels: [items("star", 6, undefined, { cols: 3 }), big("6", undefined, true)], join: "=" },
-  "number:4:1": { say: "You can see how many without counting. This dot pattern is 5, just like a dice.", panels: [items("dot", 3, undefined, { dice: true }), items("dot", 4, undefined, { dice: true }), items("dot", 5, undefined, { dice: true })] },
+  "number:4:1": { say: "You can see how many without counting. These dot patterns show 3, 4 and 5, just like a dice.", panels: [items("dot", 3, undefined, { dice: true }), items("dot", 4, undefined, { dice: true }), items("dot", 5, undefined, { dice: true })] },
   "number:4:2": { say: "Look quickly. You can see 3 gems straight away.", panels: [items("gem", 3), big("3", undefined, true)], join: "→" },
   "number:4:3": { say: "These dots and this number go together. 4 dots match the number 4.", panels: [items("dot", 4, undefined, { dice: true }), big("4", undefined, true)], join: "=" },
   "number:5:1": { say: "This group has more. That group has less.", panels: [items("star", 5, "more", { cols: 3 }), items("star", 2, "less")] },
@@ -57,9 +57,9 @@ export const GROUND_GUIDES: Record<string, GroundGuide> = {
   "number:10:1": { say: "Share fairly. Give one to each group, again and again. Everyone gets the same.", panels: [items("orb", 6, undefined, { cols: 3 }), items("orb", 3, "group 1"), items("orb", 3, "group 2")], join: "→" },
   "number:10:2": { say: "Make equal groups. Here are 6 gems in groups of 2.", panels: [items("gem", 2), items("gem", 2), items("gem", 2)] },
   "number:10:3": { say: "Sharing means giving to each group. Grouping means packing the same number each time.", panels: [items("star", 3, "share"), items("star", 3, "share"), items("gem", 2, "pack"), items("gem", 2, "pack")] },
-  "number:11:1": { say: "Find the part that repeats. Red, blue. Red, blue. Red, blue.", panels: [{ seq: ["red", "blue", "red", "blue", "red", "blue"] }] },
-  "number:11:2": { say: "Say the pattern and keep it going. Red, blue, red, blue. Next is red!", panels: [{ seq: ["red", "blue", "red", "blue", "?"] }, { seq: ["red"], win: true, note: "next" }], join: "→" },
-  "number:11:3": { say: "Make your own pattern. Choose your colours and repeat them.", panels: [{ seq: ["yellow", "green", "yellow", "green", "yellow", "green"] }] },
+  "number:11:1": { say: "Find the part that repeats. Star, crystal. Star, crystal. Star, crystal.", panels: [{ seq: ["star", "crystal", "star", "crystal", "star", "crystal"] }] },
+  "number:11:2": { say: "Say the pattern and keep it going. Star, robot, star, robot. Next is star!", panels: [{ seq: ["star", "robot", "star", "robot", "?"] }, { seq: ["star"], win: true, note: "next" }], join: "→" },
+  "number:11:3": { say: "Make your own pattern. Choose your pictures and repeat them.", panels: [{ seq: ["robot", "crystal", "robot", "crystal", "robot", "crystal"] }] },
   "number:12:1": { say: "Show what you know. Look fast, count carefully and find the number.", panels: [items("dot", 4, undefined, { dice: true }), big("4", undefined, true)], join: "=" },
   "number:12:2": { say: "Build a number your own way. 5 and 3 make 8. 4 and 4 make 8 too.", panels: [items("block", 5, "5 and 3", { b: 3, cols: 4 }), items("block", 4, "4 and 4", { b: 4, cols: 4 })] },
   "number:12:3": { say: "This is your final mission. Use everything you have learned. You can do it!", panels: [items("gem", 3), items("gem", 2), big("5", undefined, true)], join: "+", result: "=" },
