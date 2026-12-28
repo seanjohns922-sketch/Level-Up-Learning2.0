@@ -91,6 +91,13 @@ function check(task: PracticeTask, label: string) {
       const wantsSmall = /short|light|less|least|different/i.test(task.prompt) && correct && value(correct, task.fillState) === Math.min(...values);
       assert.equal(/short|light/.test(spoken), Boolean(wantsSmall), `${label}: Show me why says the answer is ${spoken} ("${why}").`);
     }
+    // Quick means 3 or less and slow means more than 3, as the Week 4 sort teaches: a wrong choice may not also fit.
+    if (task.scene === "trio" && objects[0]?.axis === "duration" && correct && /\b(quick|slow)\b/i.test(task.prompt)) {
+      const slow = /\bslow\b/i.test(task.prompt);
+      for (const other of objects.filter((object) => object.id !== correct.id)) {
+        assert(slow ? other.compareValue <= 3 : other.compareValue > 3, `${label}: ${other.label} is also ${slow ? "slow" : "quick"}, so two answers are right.`);
+      }
+    }
     if (task.scene === "order" && task.orderedIds) {
       const ordered = task.orderedIds.map((id) => value(objects.find((object) => object.id === id)!, task.fillState));
       const rising = ordered.every((entry, index) => index === 0 || entry > ordered[index - 1]!);

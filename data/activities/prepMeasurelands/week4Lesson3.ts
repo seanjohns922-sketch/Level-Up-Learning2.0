@@ -267,8 +267,9 @@ export function buildMeasurelandsWeek4Lesson3QuizTasks(): PracticeTask[] {
     toActObj(A.sleeping, "violet", "-q1c"),
   ];
   const q2 = [
+    // Building a sandcastle is taught as slow, so it cannot be a wrong answer to "slow".
     toActObj(A.brushTeeth, "teal", "-q2a"),
-    toActObj(A.sandcastle, "rose", "-q2b"),
+    toActObj(A.shoes, "rose", "-q2b"),
     toActObj(A.sleeping, "gold", "-q2c"),
   ];
   const q3 = [
@@ -283,7 +284,7 @@ export function buildMeasurelandsWeek4Lesson3QuizTasks(): PracticeTask[] {
   ];
   const q5 = [
     toActObj(A.movie, "rose", "-q5a"),
-    toActObj(A.washHands, "leaf", "-q5b"),
+    toActObj(A.shoes, "leaf", "-q5b"),
     toActObj(A.sleeping, "violet", "-q5c"),
   ];
 
@@ -335,7 +336,7 @@ export function buildMeasurelandsWeek4Lesson3QuizTasks(): PracticeTask[] {
       speakText: "You only have a short time. Which activity is best?",
       badgeLabel: "Duration Quiz",
       objects: shuffle(q5),
-      correctOptionId: "wash-hands-q5b",
+      correctOptionId: "shoes-q5b",
       feedback: { correct: "Good choice!", wrong: "Pick the activity that takes the least time." },
     },
   ];
