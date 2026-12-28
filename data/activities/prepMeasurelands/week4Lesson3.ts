@@ -75,9 +75,9 @@ const SCENARIO_SETS: ScenarioSet[] = [
     correctId: A.movie.id,
   },
   {
-    setId: "quick-before-dinner",
-    prompt: "You need something quick before dinner. Which activity is best?",
-    speakText: "You need something quick before dinner. Which activity is best?",
+    setId: "quick-before-bed",
+    prompt: "You need something quick before bed. Which activity is best?",
+    speakText: "You need something quick before bed. Which activity is best?",
     options: [A.sleeping, A.brushTeeth, A.movie],
     correctId: A.brushTeeth.id,
   },

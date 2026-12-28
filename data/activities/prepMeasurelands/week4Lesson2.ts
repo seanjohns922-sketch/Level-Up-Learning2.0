@@ -61,18 +61,19 @@ const ORDER3_SETS: ActivitySet[] = [
   },
 ];
 
+// Drawing (5) is never next to a 7: a picture and a trip to school could take either long.
 const ORDER4_SETS: ActivitySet[] = [
   {
-    setId: "shoes-drawing-travel-sleep",
-    items: [A.shoes, A.drawing, A.travel, A.sleeping],
+    setId: "wash-brush-travel-sleep",
+    items: [A.washHands, A.brushTeeth, A.travel, A.sleeping],
   },
   {
     setId: "wash-lunch-movie-sleep",
     items: [A.washHands, A.lunch, A.movie, A.sleeping],
   },
   {
-    setId: "wash-drawing-sandcastle-sleep",
-    items: [A.washHands, A.drawing, A.sandcastle, A.sleeping],
+    setId: "shoes-drawing-movie-sleep",
+    items: [A.shoes, A.drawing, A.movie, A.sleeping],
   },
   {
     setId: "shoes-lunch-movie-sleep",
