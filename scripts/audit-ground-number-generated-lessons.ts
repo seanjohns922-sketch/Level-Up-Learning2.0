@@ -105,6 +105,7 @@ for (let week = 1; week <= 12; week += 1) {
       }
       assert(!/\b(six|sixteen)s\b/i.test(String(t.speakText ?? "")), `${label} says "${t.speakText}" (the plural is "sixes").`);
       const lessonKey = `${week}.${lesson}`;
+      if (t.kind === "groundSequence" || t.kind === "groundOrderTap") reach("counting order", lessonKey);
       if (t.kind === "groundMatch") {
         const match = task as Extract<PracticeTask, { kind: "groundMatch" }>;
         const yesNo = match.options.every((option) => option.kind === "word" && /^(yes|no)$/i.test(option.word ?? ""));
@@ -160,6 +161,7 @@ const expected: Record<string, string[]> = {
   touch: ["1.1", "1.2", "2.1", "2.2", "2.3", "4.2", "4.3", "7.1", "7.2", "7.3", "12.1"],
   pair: ["5.1", "5.2", "7.2", "7.3"],
   hop: ["8.2"],
+  "counting order": ["3.1", "3.2", "3.3"],
   build: ["1.1", "1.2", "2.2", "4.1", "4.2", "4.3", "5.1", "5.2", "6.1", "6.2", "6.3", "7.1", "7.2", "7.3", "12.1", "12.2"],
 };
 for (const [pattern, lessons] of Object.entries(expected)) {

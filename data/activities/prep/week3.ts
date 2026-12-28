@@ -75,23 +75,25 @@ const backwardRotationPattern = [
   "power_drain",
 ] as const;
 
+// Lesson 3 sits in the counting-order week, so counting-order sequences (shared with Lesson 1)
+// sit between the word matches instead of repeating the same word-match kinds.
 const nameMatchRotationPattern = [
   "listen_tap",
   "match_the_word",
   "three_way_match",
   "word_number_match",
+  "missing_number",
   "hear_find",
   "match_group",
+  "tap_in_order",
   "flash_number",
   "fix_match",
   "count_match",
-  "listen_tap",
-  "word_number_match",
+  "number_train",
   "speech_bubble",
   "word_sequence",
-  "three_way_match",
+  "number_path",
   "numbot_says",
-  "match_the_word",
 ] as const;
 
 const memoryByLesson = new Map<string, Week3Memory>();
@@ -780,6 +782,10 @@ export function generatePrepWeek3Task(lessonId: string, difficulty: Difficulty =
       case "three_way_match": return createThreeWayMatchTask(lessonId, difficulty);
       case "word_reveal": return createWordRevealTask(lessonId, difficulty);
       case "word_sequence": return createWordSequenceTask(lessonId, difficulty);
+      case "missing_number": return createMissingNumberTask(lessonId, difficulty);
+      case "number_train": return createNumberTrainTask(lessonId, difficulty);
+      case "tap_in_order": return createTapInOrderTask(lessonId, difficulty);
+      case "number_path": return createNumberPathTask(lessonId, difficulty);
       default: return createListenAndTapNameTask(lessonId, difficulty);
     }
   }
