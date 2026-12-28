@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import type { PracticeTask } from "../data/activities/year1/practice-task";
 import { GROUND_LESSON_CONTENT } from "../data/activities/starpath/ground/index";
 import { getStarpathQuizTasks } from "../data/activities/starpath/ground/week1Quiz";
+import { getBuildObject } from "../data/activities/starpath/ground/shape-builds";
 import { groundAnswer } from "../lib/ground-answer";
 import { BEHIND_OFFSET, dropSpotOffset, usesPutItThere, type PositionSpot } from "../lib/starpath-position-geometry";
 
@@ -128,6 +129,14 @@ function checkAnswerMix(answers: string[], label: string) {
   assert(most / answers.length <= 0.75, `${label} answers "${answers[0]}" ${most} times out of ${answers.length}.`);
   const alternating = answers.length >= 6 && answers.every((answer, index) => index < 2 || answer === answers[index - 2]) && answers[0] !== answers[1];
   assert(!alternating, `${label} answers alternate (${answers.slice(0, 6).join(", ")}).`);
+}
+
+// Builds: every drawn detail is a shape the answer counts, and a piece called a circle is round.
+for (const id of ["rocket", "house", "tree", "robot", "moon-buggy", "space-station", "planet", "alien", "satellite", "cat", "space-dog", "ufo", "astronaut", "telescope"] as const) {
+  const build = getBuildObject(id);
+  const counted = new Set(build.pieces.map((piece) => piece.shape));
+  for (const detail of build.details ?? []) assert(counted.has(detail.shape), `The ${id} draws a ${detail.shape} (${detail.id}) that "What shapes can you see?" does not count.`);
+  for (const piece of build.pieces) if (piece.shape === "circle") assert.equal(piece.width, piece.height, `The ${id} ${piece.id} is called a circle but drawn as an oval.`);
 }
 
 // The last lesson of a week points to what really comes next: the Voyage Quiz, or the post-test after Week 8.
