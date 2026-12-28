@@ -199,7 +199,13 @@ for (let week = 1; week <= 5; week += 1) {
 // ── Pattern Peaks ────────────────────────────────────────────────────────────
 for (const week of PATTERN_PEAKS_LEVEL6_PROGRAM) for (const lesson of week.lessons) for (const activity of lesson.activities ?? []) {
   for (let draw = 0; draw < DRAWS; draw += 1) {
-    const q = generatePatternPeaksQuestion(6 as never, lesson as never, activity as never) as { prompt: string; answer?: string; options?: string[]; visual?: { stages?: Array<{ label: string; count: number }> } };
+    const q = generatePatternPeaksQuestion(6 as never, lesson as never, activity as never) as { prompt: string; answer?: string; helper?: string; options?: string[]; visual?: { stages?: Array<{ label: string; count: number }> } };
+    // The Gatekeeper hint is on screen before the child answers: it gives the divisibility
+    // test, never the verdict for this number or the answer itself.
+    if (week.week === 7 && q.helper) {
+      assert.doesNotMatch(q.helper, /leaves no remainder|divides evenly|so it (passes|belongs)|belongs on the (Yes|No) exit/, `${lesson.id}: hint "${q.helper}" gives the verdict`);
+      assert(!q.answer || /^\d+$/.test(q.answer) || !q.helper.includes(q.answer), `${lesson.id}: hint "${q.helper}" states the answer "${q.answer}"`);
+    }
     const askedStage = /Stage (\d+)\?/.exec(q.prompt)?.[1];
     const shown = q.visual?.stages?.find((stage) => stage.label === `Stage ${askedStage}`);
     assert(!shown || String(shown.count) !== q.answer, `${lesson.id}: "${q.prompt}" is labelled on the card (${shown?.count})`);

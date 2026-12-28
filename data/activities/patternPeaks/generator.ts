@@ -2588,7 +2588,7 @@ function year6Question(week: number, lessonNumber: number, role: RotationRole): 
           `The gate output ${wrong} for ${multiple}. What went wrong?`,
           "It took the No exit by mistake",
           ["The number was too big", "Nothing — that is correct"],
-          `${multiple} divides evenly by ${d}, so it belongs on the Yes exit.`,
+          `Check whether ${multiple} divides by ${d} with nothing left over, then compare the exit it took.`,
           buggyGate,
           debugReveal,
         );
@@ -2597,7 +2597,7 @@ function year6Question(week: number, lessonNumber: number, role: RotationRole): 
         `${multiple} reaches the gate. Which exit is correct?`,
         `Yes exit: ÷ ${d}`,
         ["No exit: − 1", "Neither exit"],
-        `${multiple} ÷ ${d} leaves no remainder.`,
+        `A multiple of ${d} divides by ${d} with nothing left over.`,
         decisionVisual({
           title: "The Gatekeeper",
           input: multiple,
@@ -2614,7 +2614,7 @@ function year6Question(week: number, lessonNumber: number, role: RotationRole): 
       return typed(
         `You program the gate to pass multiples of ${d} and divide them by ${d}. ${sample} arrives — what comes out?`,
         sample / d,
-        `${sample} is a multiple of ${d}, so it passes.`,
+        `Check whether ${sample} is a multiple of ${d}, then follow its exit.`,
         decisionVisual({
           title: "Your gate",
           input: sample,
