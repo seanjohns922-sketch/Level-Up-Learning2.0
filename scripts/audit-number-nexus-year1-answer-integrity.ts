@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import type { Difficulty, PracticeTask } from "../data/activities/year1/practice-task";
+import { genY1W1L3_NumberLadder } from "../data/activities/year1/week1";
 import { generateWeek9Task } from "../data/activities/year1/week9";
 
 const DIFFICULTIES: readonly Difficulty[] = ["easy", "medium", "hard"];
@@ -23,6 +24,15 @@ function sample<K extends PracticeTask["kind"]>(generate: (difficulty: Difficult
 }
 
 let checks = 0;
+
+// Week 1 Lesson 3: the ladder always has somewhere to climb ("Climb from 0 to 0" froze the lesson).
+{
+  const ladders = sample((d) => genY1W1L3_NumberLadder(d), "numberLadder", 2000);
+  for (const task of ladders) {
+    assert(task.target !== task.start && task.target >= task.min && task.target <= task.max, `Number ladder climbs from ${task.start} to ${task.target} on ${task.min}-${task.max}.`);
+  }
+  checks += 1;
+}
 
 // Week 9 Lesson 1: "Is this shared equally?" is sometimes fair and sometimes not, at every difficulty,
 // and never one fixed share.

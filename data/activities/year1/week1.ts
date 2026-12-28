@@ -125,9 +125,10 @@ export function genY1W1L3_TypeNumber(d: Difficulty): PracticeTask {
 export function genY1W1L3_NumberLadder(d: Difficulty): PracticeTask {
   const [lo, hi] = diffRange(d, [0, 15], [0, 30], [0, 50]);
   const start = randInt(lo, hi - 6);
-  const up = Math.random() < 0.5;
   const delta = randInt(2, d === "hard" ? 8 : d === "medium" ? 6 : 4);
-  const target = up ? Math.min(start + delta, hi) : Math.max(start - delta, lo);
+  // Climb whichever way stays on the ladder, so the target is never the start.
+  const up = start - delta < lo || (start + delta <= hi && Math.random() < 0.5);
+  const target = up ? start + delta : start - delta;
 
   return {
     kind: "numberLadder",
