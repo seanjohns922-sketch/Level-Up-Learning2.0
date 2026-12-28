@@ -1,31 +1,50 @@
 import type { StarpathLessonContent } from "@/data/activities/starpath/lesson-blueprint";
 import type { RealmLessonTaskSet } from "@/data/activities/realm-lesson-blueprint";
 import { findItTask, followCluesTask, sayWhereTask, whichPictureTask } from "./week4Tasks";
-import type { PositionRelation } from "./position-objects";
+import type { PositionObjectId, PositionRelation } from "./position-objects";
 
 const RELATIONS: PositionRelation[] = ["above", "below", "beside", "behind", "in-front", "inside"];
+// Week 4 asked about objects (stars, planets, moons); Week 6 asks about a person in every question.
+const LOCATION_ANCHORS: PositionObjectId[] = ["rocket", "planet", "flag", "moon", "star", "satellite"];
 
-function locationTaskSet(mode: "find" | "geospin" | "treasure"): RealmLessonTaskSet {
+/** The person a Find the Explorer or Help Geospin lesson is about, against the other one and the landmarks. */
+function personTaskSet(person: "explorer" | "geospin", heading: string, prompt: string): RealmLessonTaskSet {
   let target = 0;
   let a = 0;
   let b = 0;
   let c = 0;
-  const heading = mode === "find" ? "Find the explorer" : mode === "geospin" ? "Help Geospin" : "Hidden treasure";
-  const prompt = mode === "find" ? "Use position clues to find a person." : mode === "geospin" ? "Use location clues to find what Geospin needs." : "Use several position clues to find the treasure.";
+  const other: PositionObjectId = person === "explorer" ? "geospin" : "explorer";
+  const scene = { anchors: [...LOCATION_ANCHORS, other], subjects: [person] as PositionObjectId[] };
   return {
     teaching: () => ({ kind: "starpathShapeIntro", scene: "intro", variant: "positions", heading, prompt, speakText: prompt, target: ++target }),
-    activities: mode === "treasure"
-      ? [
-          () => followCluesTask(a++, ++target, "clues"),
-          () => whichPictureTask(b++, ++target, RELATIONS),
-          () => followCluesTask(c++, ++target, "mission"),
-        ]
-      : [
-          () => findItTask(a++, ++target, RELATIONS),
-          () => sayWhereTask(b++, ++target, RELATIONS, RELATIONS),
-          () => whichPictureTask(c++, ++target, RELATIONS),
-        ],
+    activities: [
+      () => findItTask(a++, ++target, RELATIONS, scene),
+      () => sayWhereTask(b++, ++target, RELATIONS, RELATIONS, scene),
+      () => whichPictureTask(c++ + 1, ++target, RELATIONS, scene),
+    ],
   };
+}
+
+function treasureTaskSet(): RealmLessonTaskSet {
+  let target = 0;
+  let a = 0;
+  let b = 0;
+  let c = 0;
+  const prompt = "Use several position clues to find the treasure.";
+  return {
+    teaching: () => ({ kind: "starpathShapeIntro", scene: "intro", variant: "positions", heading: "Hidden treasure", prompt, speakText: prompt, target: ++target }),
+    activities: [
+      () => followCluesTask(a++, ++target, "clues"),
+      () => whichPictureTask(b++, ++target, RELATIONS),
+      () => followCluesTask(c++, ++target, "mission"),
+    ],
+  };
+}
+
+function locationTaskSet(mode: "find" | "geospin" | "treasure"): RealmLessonTaskSet {
+  if (mode === "find") return personTaskSet("explorer", "Find the explorer", "Use position clues to find the explorer.");
+  if (mode === "geospin") return personTaskSet("geospin", "Help Geospin", "Use position clues to find Geospin, then say where Geospin is.");
+  return treasureTaskSet();
 }
 
 function content(title: string, brief: string, mode: "find" | "geospin" | "treasure", nextUpLabel: string): StarpathLessonContent {
@@ -42,9 +61,9 @@ function content(title: string, brief: string, mode: "find" | "geospin" | "treas
           { key: "treasure", title: "Treasure Mission", description: "Use several clues to locate the hidden treasure.", taskKinds: ["starpathPositionSequence"] },
         ]
       : [
-          { key: "find", title: "Find It", description: "Find an object from a position clue.", taskKinds: ["starpathPositionFind"] },
-          { key: "describe", title: "Say Where", description: "Describe where an object is relative to another.", taskKinds: ["starpathPositionWord"] },
-          { key: "picture", title: "Put It There", description: "Put the object where the clue says.", taskKinds: ["starpathPositionPicture"] },
+          { key: "find", title: "Find It", description: "Find the person from a position clue.", taskKinds: ["starpathPositionFind"] },
+          { key: "describe", title: "Say Where", description: "Describe where the person is compared with a reference.", taskKinds: ["starpathPositionWord"] },
+          { key: "picture", title: "Put It There", description: "Put the person where the clue says.", taskKinds: ["starpathPositionPicture"] },
         ],
     reflection: { prompt: "What helped you locate the object?", options: ["The position word", "The reference object", "Both"] },
     practisedSkills: ["Locate people and objects in familiar space", "Describe a position relative to a reference", "Interpret one or more location clues"],

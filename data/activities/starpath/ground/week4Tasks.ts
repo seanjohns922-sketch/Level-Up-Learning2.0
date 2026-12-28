@@ -64,12 +64,19 @@ function decoyOf(relation: PositionRelation): { relation: PositionRelation; side
   }
 }
 
+/** The first subject in the pool, from this round's place onwards, that is not the anchor. */
+function subjectFor(pool: PositionObjectId[], round: number, anchor: PositionObjectId): PositionObjectId | undefined {
+  return pool.find((candidate, index) => candidate !== anchor && index >= round % pool.length) ?? pool.find((candidate) => candidate !== anchor);
+}
+
 // ── Find It ──────────────────────────────────────────────────────────────────
-export function findItTask(round: number, target: number, relations: PositionRelation[]): PracticeTask {
+// The clue object appears twice, in the right spot and a wrong one, so only the position word finds it.
+export function findItTask(round: number, target: number, relations: PositionRelation[], objectOptions?: PositionTaskOptions): PracticeTask {
   const relation = relations[round % relations.length]!;
   const side: "left" | "right" | undefined = relation === "beside" ? (round % 2 === 0 ? "left" : "right") : undefined;
-  const anchor: PositionObjectId = relation === "inside" ? "cave" : pickDistinct(round + 1, 1, [])[0]!;
-  const clueObject = pickDistinct(round + 3, 1, [anchor])[0]!;
+  const anchors = objectOptions?.anchors;
+  const anchor: PositionObjectId = relation === "inside" ? "cave" : anchors ? anchors[round % anchors.length]! : pickDistinct(round + 1, 1, [])[0]!;
+  const clueObject = (objectOptions?.subjects && subjectFor(objectOptions.subjects, round, anchor)) ?? pickDistinct(round + 3, 1, [anchor])[0]!;
   const fillers = pickDistinct(round + 5, 2, [anchor, clueObject]);
   const decoy = decoyOf(relation);
 

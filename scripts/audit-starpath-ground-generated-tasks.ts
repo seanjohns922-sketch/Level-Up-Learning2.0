@@ -254,6 +254,14 @@ for (let week = 1; week <= 7; week += 1) {
   assert(w5[1]!.some((t) => t.kind === "starpathPositionFind" && (t.placements as Spot[]).filter((s) => ["explorer", "geospin", "alien"].includes(s.object)).length >= 2), "Week 5 Lesson 2 (Where Are We?) never compares two people against one reference.");
   const missionMovers = new Set(w5[2]!.filter((t) => t.kind === "starpathPositionPlace").map((t) => String(t.moverObject)));
   assert(["explorer", "geospin"].some((p) => missionMovers.has(p)) && [...missionMovers].some((m) => !["explorer", "geospin"].includes(m)), "Week 5 Lesson 3 (Position Mission) does not place both people and objects.");
+  // W6: L1 is about the explorer, L2 about Geospin, and neither repeats a Week 4 question.
+  const w4 = new Set([1, 2, 3].flatMap((lesson) => prompts(run(`ground-space-w4-l${lesson}`, 40))));
+  for (const [lesson, person] of [[1, "explorer"], [2, "geospin"]] as const) {
+    const tasks = run(`ground-space-w6-l${lesson}`);
+    assert(tasks.filter((t) => subjectOf(t)).every((t) => subjectOf(t) === person), `Week 6 Lesson ${lesson} asks about someone other than ${person}.`);
+    assert(prompts(tasks).every((p) => !w4.has(p)), `Week 6 Lesson ${lesson} repeats a Week 4 question.`);
+  }
+  assert.notDeepEqual(prompts(run("ground-space-w6-l1")), prompts(run("ground-space-w6-l2")), "Week 6 Lessons 1 and 2 ask the same questions.");
 }
 
 // Across weeks: a Voyage Quiz never repeats a question from another week's quiz.
