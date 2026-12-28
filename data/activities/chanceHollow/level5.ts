@@ -364,12 +364,18 @@ const readFrequency = fresh(() => {
     `Correct. Outcome ${winner} occurred more often out of the same ${total} trials.`, "Compare the two counts because they share the same total.", frequency(["A", "B"], [first, second]));
 });
 
+// The blue count is the missing numerator: the child finds it from the other results
+// and the total, so neither the prompt nor the chart states the answer. Blue is never
+// exactly half, where the blue count would equal the other count shown in the prompt.
 const completeFrequency = fresh(() => {
   const total = pick([20, 30, 40] as const);
-  const target = randInt(5, total - 5);
-  return mcq(`The relative frequency of blue was ${target}/${total}. How many blue results were recorded?`, String(target),
-    [String(total), String(target + 1), String(Math.max(1, target - 1))],
-    "Yes. The numerator is the recorded blue frequency.", "Read the numerator as the number of target outcomes.", frequency(["Blue", "Other"], [target, total - target]));
+  const drawn = randInt(5, total - 6);
+  const target = drawn >= total / 2 ? drawn + 1 : drawn;
+  const other = total - target;
+  const otherOnly: ChanceVisual = { type: "frequency", labels: ["Other"], counts: [other], total };
+  return mcq(`In ${total} trials, ${other} results were not blue. Blue's relative frequency is the blue count out of ${total}. How many blue results were recorded?`, String(target),
+    [String(other), String(total), String(target + 1), String(Math.max(1, target - 1))],
+    `Yes. ${total} − ${other} = ${target}, so the numerator is the ${target} blue results.`, "The numerator is the blue count: take the other results away from all the trials.", otherOnly);
 });
 
 const compareRuns = fresh(() => {

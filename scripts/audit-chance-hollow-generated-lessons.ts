@@ -143,4 +143,13 @@ for (const lessonId of ["y3-chance-w3-l1", "y3-chance-w3-l2"]) {
   }
 }
 
+// Level 5 Week 4 Lesson 2: the blue count is found, never read off the prompt or the chart.
+const frequencySet = getChanceHollowLevel5TaskSet("y5-chance-w4-l2")!;
+for (let sample = 0; sample < 1000; sample += 1) {
+  const task = frequencySet.activities[2]!();
+  if (task.kind !== "mcq" || !/How many blue results/.test(task.prompt)) continue;
+  assert.doesNotMatch(task.prompt, new RegExp(`(^|\\D)${task.answer}(\\D|$)`), `y5-chance-w4-l2 prompt states its answer ${task.answer}: "${task.prompt}"`);
+  if (task.visual?.type === "frequency") assert.ok(!task.visual.labels.includes("Blue"), `y5-chance-w4-l2 chart shows the blue count ${task.answer}`);
+}
+
 console.log(`Chance Hollow generation audit passed: ${lessonCount} lessons, at least three fresh activity generators each, no fixed lesson pools.`);
