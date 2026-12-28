@@ -7,6 +7,7 @@ import path from "node:path";
 import type { Difficulty, PracticeTask } from "../data/activities/year1/practice-task";
 import { genY1W1L3_NumberLadder } from "../data/activities/year1/week1";
 import { generateWeek4Task } from "../data/activities/year1/week4";
+import { generateWeek5Task } from "../data/activities/year1/week5";
 import { generateWeek8Task } from "../data/activities/year1/week8";
 import { generateWeek9Task } from "../data/activities/year1/week9";
 import { buildYear1NumberNexusWeeklyQuiz, type Year1NumberNexusQuizQuestion } from "../data/quizzes/year1NumberNexus";
@@ -53,6 +54,30 @@ let checks = 0;
 {
   const changes = sample((d) => generateWeek8Task("y1-w8-l1", d), "whatHappened");
   assert(changes.every((task) => task.answer === Math.abs(task.after - task.before)), "Week 8 'What happened?' asks for a number already drawn.");
+  checks += 1;
+}
+
+// Week 5 Lesson 3 "Make 10 fast!" bridges through 10, so 10 is never the answer.
+{
+  const make10 = sample((d) => generateWeek5Task("y1-w5-l3", undefined, d), "mentalAdd").filter((task) => task.strategy === "make10");
+  assert(make10.length > 0 && make10.every((task) => task.answer > 10), "Week 5 Lesson 3 'Make 10 fast!' has 10 as its answer.");
+  checks += 1;
+}
+
+// Week 8: every choice sits near the answer, so the answer is never the odd one out.
+{
+  const near = (task: { options: string[]; answer: number }) => task.options.every((option) => Math.abs(Number(option) - task.answer) <= 4);
+  for (const [lesson, kind] of [["y1-w8-l2", "compareBars"], ["y1-w8-l3", "moneyAddPrices"], ["y1-w8-l3", "moneyHowMuchMore"]] as const) {
+    assert(sample((d) => generateWeek8Task(lesson, d), kind).every(near), `${lesson} ${kind} has a choice far from the answer.`);
+  }
+  checks += 1;
+}
+
+// Week 9 Lesson 2: equal sharing has nothing left over (remainders are Year 2+).
+{
+  for (const kind of ["groupBoxesInput", "groupBoxesTap"] as const) {
+    assert(sample((d) => generateWeek9Task("y1-w9-l2", d), kind).every((task) => task.total % task.groups === 0), `Week 9 Lesson 2 ${kind} leaves counters over.`);
+  }
   checks += 1;
 }
 
