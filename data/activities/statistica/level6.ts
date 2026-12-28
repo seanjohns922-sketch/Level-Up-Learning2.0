@@ -489,12 +489,19 @@ export function mediaCalculateTask(round: number, target: number): PracticeTask 
     prompt: `Calculate the share who chose ${leader}.`,
     speakText: `Add the frequencies to find the total, then divide ${largest} by that total and convert the result to a percentage.`,
     evidenceNote: `${largest} chose ${leader}. First calculate the total number represented.`,
+    // Every choice is a bare percentage, so none names its own mistake. The wrong ones are
+    // the largest count read as a percent, everyone outside the leading group, an estimate
+    // from the tallest bar, and the leader compared with the rest instead of the total.
     options: order([
-      { id: "correct", label: `${percent}% — ${largest} out of ${total}` },
-      { id: "largest", label: `${largest}% — use the largest frequency as the percent` },
-      { id: "remainder", label: `${100 - percent}% — use everyone outside the leading group` },
-      { id: "double", label: `${Math.min(100, percent + 20)}% — estimate from the tallest display` },
-    ], round),
+      { id: "correct", value: percent },
+      { id: "largest", value: largest },
+      { id: "remainder", value: 100 - percent },
+      { id: "double", value: Math.min(100, percent + 20) },
+      { id: "rest", value: Math.round((largest / (total - largest)) * 100) },
+    ]
+      .filter((option, index, all) => option.value <= 100 && all.findIndex((other) => other.value === option.value) === index)
+      .slice(0, 4)
+      .map(({ id, value }) => ({ id, label: `${value}%` })), round),
     correctOptionIds: ["correct"],
     feedback: { correct: `Correct — ${largest} ÷ ${total} = ${percent}%.`, wrong: `Find the total first, then calculate ${largest} out of that total.` },
   };
