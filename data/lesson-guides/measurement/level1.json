@@ -310,11 +310,11 @@
  },
  "3:3": {
   "idea": "Choose a unit that suits the size of the container.",
-  "example": "Bathtub → bucket, not spoon",
+  "example": "Bathtub → cups, not spoons",
   "steps": [
    "Look at how big the container is.",
-   "Small containers suit small units.",
-   "Big containers suit big units."
+   "Small containers suit spoons.",
+   "Big containers suit cups."
   ],
   "tip": "A tiny unit for a big container takes too long.",
   "visual": {
@@ -343,10 +343,10 @@
      },
      {
       "type": "image",
-      "src": "containers-3d/bucket.png",
-      "alt": "A bucket",
+      "src": "containers-3d/cup.png",
+      "alt": "A cup",
       "size": 90,
-      "label": "Use a bucket",
+      "label": "Use a cup",
       "step": 3,
       "focus": [
        3

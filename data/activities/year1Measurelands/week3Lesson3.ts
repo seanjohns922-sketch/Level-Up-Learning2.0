@@ -5,7 +5,8 @@ type CapacityTask = Extract<PracticeTask, { kind: "capacityMeasure" }>;
 
 type LessonMemory = { introShown: boolean; cursor: number; lastId: string | null };
 const lessonMemory = new Map<string, LessonMemory>();
-const ROTATION: Array<"A" | "B" | "C"> = ["A", "B", "C", "A", "C", "B"];
+// D and E teach the lesson's focus: the same unit makes a comparison fair.
+const ROTATION: Array<"A" | "B" | "C" | "D" | "E"> = ["A", "B", "C", "D", "E", "A", "D", "C", "E", "B"];
 
 function getMemory(lessonId: string): LessonMemory {
   const existing = lessonMemory.get(lessonId);
@@ -62,7 +63,7 @@ function comparisonFor(container: CapacityContainer, fair: boolean) {
 }
 
 function buildIntroTask(): CapacityTask {
-  const bathtub = { image: "/images/measurelands/containers-3d/bathtub.png", label: "Bathtub", cups: 10 };
+  const bathtub = { image: "/images/measurelands/containers-3d/bathtub.png", label: "Bathtub", cups: 40 };
   return {
     kind: "capacityMeasure",
     scene: "intro",
@@ -73,8 +74,8 @@ function buildIntroTask(): CapacityTask {
     fairComparison: {
       containerImageSrc: bathtub.image,
       label: bathtub.label,
-      left: { unit: "cup", count: 10 },
-      right: { unit: "spoon", count: 150 },
+      left: { unit: "cup", count: bathtub.cups },
+      right: { unit: "spoon", count: 600 },
     },
     feedback: { correct: "Let's choose better measuring units!", wrong: "Let's get ready." },
   };
@@ -119,7 +120,7 @@ function buildLongerMeasureTask(memory: LessonMemory): CapacityTask {
     prompt: "Which is the better measuring tool?",
     speakText:
       "Look at the two measurements. Which is the better measuring tool? The better tool takes fewer repeated measures.",
-    badgeLabel: "Which Takes Longer?",
+    badgeLabel: "Better Tool",
     fairComparison: {
       containerImageSrc: target.image,
       label: target.label,
@@ -155,12 +156,12 @@ function buildFixProfessorTask(memory: LessonMemory): CapacityTask {
     },
     sensibleUnits: shuffle([
       { id: "cup", unit: "cup", label: "Cup" },
-      { id: "bucket", unit: "bucket", label: "Bucket Unit" },
+      { id: "teaspoon", unit: "spoon", label: "Teaspoon" },
     ]),
     correctOptionId: "cup",
     feedback: {
       correct: "Yes — cups are the better unit here.",
-      wrong: "Cups are the better unit here. Bucket units would be too large and not very helpful.",
+      wrong: "Cups are the better unit here. A teaspoon is far too small for a big container.",
     },
   };
 }
@@ -195,11 +196,11 @@ function buildWhySameUnitTask(memory: LessonMemory): CapacityTask {
     badgeLabel: "Same Unit Rule",
     fairComparison: comparisonFor(container, false),
     fair: false,
-    problemOptions: [
+    problemOptions: shuffle([
       "It makes the comparison fair.",
       "It makes the number bigger.",
       "It does not matter.",
-    ],
+    ]),
     correctProblem: "It makes the comparison fair.",
     feedback: {
       correct: "Yes — the same unit makes the comparison fair.",
@@ -221,7 +222,9 @@ export function generateY1MeasurelandsWeek3Lesson3Task(
   memory.cursor += 1;
   if (rotation === "A") return buildChooseUnitTask(memory);
   if (rotation === "B") return buildLongerMeasureTask(memory);
-  return buildFixProfessorTask(memory);
+  if (rotation === "C") return buildFixProfessorTask(memory);
+  if (rotation === "D") return buildFairSupportTask(memory);
+  return buildWhySameUnitTask(memory);
 }
 
 export function resetY1MeasurelandsWeek3Lesson3TaskSessionState() {
