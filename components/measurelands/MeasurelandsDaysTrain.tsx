@@ -22,9 +22,12 @@ export function Wheels() {
   </span>;
 }
 
-function Carriage({ index, gap, filledWith }: { index: number; gap: boolean; filledWith: string | null }) {
+function Carriage({ index, gap, blank = false, filledWith }: { index: number; gap: boolean; blank?: boolean; filledWith: string | null }) {
   const day = DAYS[index]!;
   const shown = !gap || filledWith !== null;
+  if (blank) {
+    return <div data-train-blank className="relative flex h-[96px] min-w-0 flex-1 rounded-2xl border-4 border-[#3c2a63] bg-white" aria-hidden="true"><Wheels /></div>;
+  }
   const shownDay = gap && filledWith ? DAYS.find((d) => d.name === filledWith) ?? day : day;
   if (!shown) {
     return <div data-drop-target={DROP_GAP} data-train-gap={day.name}
@@ -74,6 +77,9 @@ function WeekTrain({ task, onCorrect, onWrong }: { task: CompareTask; onCorrect:
   const stop = daysTrainStop(task.prompt);
   const hint = daysTrainHint(task);
   const trail = dayTrailOnOptions(task);
+  // With a gap to fill, only Monday and the day the question names are written on the train:
+  // a full train would leave the answer as the only day missing.
+  const named = new Set([0, ...DAYS.flatMap((day, index) => (new RegExp(`\\b${day.name}\\b`).test(task.prompt) ? [index] : []))]);
   const choose = (item: CompareObject, target: string | null) => {
     if (placed) return;
     if (target !== null && target !== (stop ? DROP_STOP : DROP_GAP)) return;
@@ -85,7 +91,10 @@ function WeekTrain({ task, onCorrect, onWrong }: { task: CompareTask; onCorrect:
     <div className="rounded-[26px] border-4 border-[#d6b86c] bg-[#e8f7ff] px-3 pb-6 pt-4">
       <div className="flex items-end gap-2">
         <Engine />
-        {DAYS.map((day, index) => <Carriage key={day.name} index={index} gap={!stop && index === answer.compareValue} filledWith={placed} />)}
+        {DAYS.map((day, index) => {
+          const gap = !stop && index === answer.compareValue;
+          return <Carriage key={day.name} index={index} gap={gap} blank={!stop && !gap && !named.has(index)} filledWith={placed} />;
+        })}
       </div>
       <div className="mt-4 h-2 rounded-full bg-[#3c2a63]" aria-hidden="true" />
       {stop ? <div data-drop-target={DROP_STOP} data-train-stop={stop}

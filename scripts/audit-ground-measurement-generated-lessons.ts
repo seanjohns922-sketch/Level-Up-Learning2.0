@@ -2,6 +2,7 @@
 // clear answer, orders and "what comes next" sequences are unambiguous, and the balance scale never sits
 // level for two different objects.
 import assert from "node:assert/strict";
+import fs from "node:fs";
 import type { PracticeTask } from "../data/activities/year1/practice-task";
 import { resolvePrepMeasurelandsLessonTask } from "../data/activities/prepMeasurelands/registry";
 import { WEEK2_MASS_OBJECTS } from "../data/activities/prepMeasurelands/week2MassObjects";
@@ -161,5 +162,9 @@ for (let week = 1; week <= 8; week += 1) {
     QUIZZES[week - 1]!().forEach((task, index) => check(task, `Week ${week} quiz Q${index + 1} ${task.kind}: ${"prompt" in task ? task.prompt : ""}`));
   }
 }
+
+// The week train with a gap writes only Monday and the named day: a full train leaves the answer as the only day missing.
+const trainSource = fs.readFileSync(new URL("../components/measurelands/MeasurelandsDaysTrain.tsx", import.meta.url), "utf8");
+assert.match(trainSource, /blank=\{!stop && !gap && !named\.has\(index\)\}/, "The week train shows every day around the gap, so the answer is the only day missing.");
 
 console.log(`Ground Measurelands generated lessons and quizzes: ${checks} sampled questions pass (ties, orders, sequences, balance scales).`);
