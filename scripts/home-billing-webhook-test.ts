@@ -1,3 +1,4 @@
+import { billingErrorResponseBody } from "@/lib/billing/billing-error";
 import { verificationEmail } from "@/lib/billing/trial-template";
 import { beginTrial, readSetup, activateTrial, TRIAL_FLOW } from "@/lib/billing/trial";
 // Stripe webhook handling with a stand-in Stripe and database: no key, no network.
@@ -526,6 +527,29 @@ await check("trial upgrades preserve trial, take no payment, and sync purchased 
   assert.equal(store.applied[0].quantity,3);
   await assert.rejects(scheduleChildDowngrade(context,1,["other"]));
   await assert.rejects(scheduleChildDowngrade(context,2,["a","a"]));
+});
+
+await check("only confirmed upgrade declines tell parents their subscription is unchanged", async () => {
+  const store = new MemoryStore();
+  store.account = { accountId: "a", customerId: "cus_1", provider: "stripe", subscriptionId: "sub_1",
+    status: "active", plan: "child", hasAccess: true, trialUsed: true, linkedChildren: 1 };
+  const current = subscription();
+  let failure: Error = new Stripe.errors.StripeCardError({ type: "card_error", code: "card_declined", message: "Issuer detail" });
+  const context = { store, parent: { user: { id: PARENT } }, stripe: {
+    prices: { retrieve: testPrice }, invoices: { createPreview: () => ({ amount_due: 250 }) },
+    subscriptions: { retrieve: () => current, update: () => { throw failure; } },
+  } } as unknown as PlanActionContext;
+  const attempt = () => upgradeToFamily(context, Math.floor(Date.now() / 1000), 2, 250);
+  await assert.rejects(attempt(), (error: unknown) => {
+    assert.deepEqual(billingErrorResponseBody(error), { status: 402, body: {
+      error: "Your card was declined. Your current subscription hasn't changed. Please update your payment method and try again.",
+    } });
+    return true;
+  });
+  for (failure of [new Error("Connection lost"), new Stripe.errors.StripeCardError({ type: "card_error", code: "authentication_required" })]) {
+    await assert.rejects(attempt(), (error: unknown) => error === failure);
+  }
+  assert.equal(store.applied.length, 0);
 });
 
 await check("paid upgrades recheck the amount and licence reductions take effect at renewal", async () => {

@@ -1,6 +1,6 @@
 // Server only: the parent's billing actions. Every limit is re-checked here from the
 // database and Stripe; nothing the browser sends is trusted beyond the plan choice.
-import type Stripe from "stripe";
+import Stripe from "stripe";
 import { BillingError } from "@/lib/billing/billing-error";
 import {
   validQuantity,
@@ -152,12 +152,20 @@ export async function upgradeToFamily(context: PlanActionContext, date: number |
   if (quote.chargeTodayCents !== amount) throw new BillingError(409, "Price changed. Review the new quote.");
   const finished = appliedSchedule(subscription);
   if (finished) await context.stripe.subscriptionSchedules.release(finished);
-  const updated = await context.stripe.subscriptions.update(subscription.id, {
-    items,
-    ...(quote.trialing ? { proration_behavior: "none" as const } :
-      { proration_behavior: "always_invoice" as const, proration_date: date }),
-    payment_behavior: "error_if_incomplete",
-  }, { idempotencyKey: `licences-${subscription.id}-${date}-${quantity}` });
+  let updated: Stripe.Subscription;
+  try {
+    updated = await context.stripe.subscriptions.update(subscription.id, {
+      items,
+      ...(quote.trialing ? { proration_behavior: "none" as const } :
+        { proration_behavior: "always_invoice" as const, proration_date: date }),
+      payment_behavior: "error_if_incomplete",
+    }, { idempotencyKey: `licences-${subscription.id}-${date}-${quantity}` });
+  } catch (error) {
+    if (error instanceof Stripe.errors.StripeCardError && error.code === "card_declined") {
+      throw new BillingError(402, "Your card was declined. Your current subscription hasn't changed. Please update your payment method and try again.");
+    }
+    throw error;
+  }
   await applyStripeSubscription(updated, { store: context.store, stripe: stripeGateway(context.stripe) });
 }
 
