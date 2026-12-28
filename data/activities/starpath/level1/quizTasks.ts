@@ -8,6 +8,7 @@ import {
   worldObjectShape,
 } from "./world-objects";
 import { COLOURS, SHAPES, SIDES, aShape, capitalise, colourFor, rotate } from "./shared";
+import { seededOrder } from "../ground/answer-order";
 
 // Weekly quizzes use an independently authored bank. They share proven
 // renderers and static artwork with lessons, but never call lesson task-set
@@ -314,12 +315,21 @@ function objectCompareQuestion(round: number, target: number): PracticeTask {
   };
 }
 
+// A different pair of each shape in every question, so no two match questions are copies.
+const MATCH_POOLS = [
+  [["clock", "ball"], ["window", "present"], ["door", "book"], ["flag", "hat"]],
+  [["ball", "wheel"], ["present", "frame"], ["book", "tv"], ["hat", "pizza"]],
+  [["clock", "wheel"], ["window", "frame"], ["door", "tv"], ["flag", "pizza"]],
+  [["clock", "ball"], ["present", "frame"], ["door", "tv"], ["flag", "pizza"]],
+  [["ball", "wheel"], ["window", "frame"], ["door", "book"], ["hat", "pizza"]],
+];
+
 function objectMatchQuestion(round: number, target: number): PracticeTask {
-  const pools = [["clock", "ball"], ["window", "present"], ["door", "book"], ["flag", "hat"]];
-  const order = rotate(pools.flat(), round + 1);
+  const order = seededOrder(MATCH_POOLS[round % MATCH_POOLS.length]!.flat(), `quiz-match-${target}`);
   return {
     kind: "starpathObjectMatch",
-    mode: round % 2 === 0 ? "open" : "memory",
+    // Face up: a face-down memory game would be scored on the luck of the first flip.
+    mode: "open",
     prompt: "Pair the objects with the same main shape.",
     speakText: "Match each everyday object to another object with the same main shape.",
     target,
@@ -406,31 +416,38 @@ const QUIZ_MISSIONS: Array<{
   goal: Cell;
   blocked: Cell[];
   checkpoints: Array<Cell & { object: string }>;
+  /** What the rule names as the goal, so the board draws the same thing. */
+  goalObject: "flag" | "star";
   rule: string;
 }> = [
   {
     start: { r: 3, c: 0 }, goal: { r: 0, c: 3 }, blocked: [{ r: 2, c: 0 }],
     checkpoints: [{ r: 2, c: 2, object: "crystal" }],
+    goalObject: "flag",
     rule: "Collect the crystal, avoid the asteroid and reach the flag.",
   },
   {
     start: { r: 0, c: 0 }, goal: { r: 3, c: 3 }, blocked: [{ r: 1, c: 1 }],
     checkpoints: [{ r: 1, c: 2, object: "satellite" }],
+    goalObject: "star",
     rule: "Visit the satellite, avoid the asteroid and reach the star.",
   },
   {
     start: { r: 3, c: 3 }, goal: { r: 0, c: 0 }, blocked: [{ r: 2, c: 2 }],
     checkpoints: [{ r: 1, c: 2, object: "crystal" }],
-    rule: "Collect the crystal, avoid the asteroid and reach the goal.",
+    goalObject: "star",
+    rule: "Collect the crystal, avoid the asteroid and reach the star.",
   },
   {
     start: { r: 0, c: 3 }, goal: { r: 3, c: 0 }, blocked: [{ r: 1, c: 2 }],
     checkpoints: [{ r: 2, c: 2, object: "satellite" }],
+    goalObject: "flag",
     rule: "Visit the satellite, avoid the asteroid and reach the flag.",
   },
   {
     start: { r: 3, c: 1 }, goal: { r: 0, c: 2 }, blocked: [{ r: 2, c: 2 }],
     checkpoints: [{ r: 1, c: 1, object: "crystal" }],
+    goalObject: "star",
     rule: "Collect the crystal, avoid the asteroid and reach the star.",
   },
 ];
@@ -463,6 +480,8 @@ function quizRouteBuildQuestion(round: number, target: number, mode: "build" | "
     goal: { ...routeCase.goal, object: goalObject },
     palette: ["up", "down", "left", "right"],
     preset: mode === "improve" ? routeCase.preset : undefined,
+    // A quiz route is run once: a failed run is recorded, not retried until it works.
+    singleAttempt: true,
     maxSteps: 16,
     feedback: { correct: "The directions reach the goal.", wrong: "Check each move from the starting square." },
   };
@@ -498,7 +517,7 @@ function quizRouteMissionQuestion(round: number, target: number): PracticeTask {
     rows: 4,
     object: "rover",
     start: mission.start,
-    goal: { ...mission.goal, object: "star" },
+    goal: { ...mission.goal, object: mission.goalObject },
     palette: ["up", "down", "left", "right"],
     blocked: mission.blocked,
     checkpoints: mission.checkpoints,
