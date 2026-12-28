@@ -341,6 +341,20 @@ assert(assessmentQuestionSource.includes('aria-label="Clear fraction order"'), "
 
 assert((handsOnCounts.get("column") ?? 0) > 0 && (handsOnCounts.get("regroup") ?? 0) > 0, "Level 3 hands-on tasks were never generated.");
 
+// Word problems never have a negative answer or choice ("328 tickets available, 206 sold in the
+// morning and 145 in the afternoon" left -23). The fault was 1 draw in 200, so draw many.
+for (const week of YEAR3_PROGRAM) for (const lesson of week.lessons) {
+  for (const activity of buildLessonActivityPool(3, lesson).activities) {
+    if (activity.activityType !== "mixed_word_problem") continue;
+    for (let sample = 0; sample < 2000; sample += 1) {
+      const question = generateQuestion(3, lesson, activity) as { prompt: string; answer?: unknown; options?: unknown[] };
+      const values = [question.answer, ...(question.options ?? [])].filter((value) => typeof value === "number") as number[];
+      assert(values.every((value) => value >= 0), `${lesson.id} "${question.prompt}": answer ${question.answer}, choices ${question.options?.join(", ")} include a negative number.`);
+      if (/tickets are left/.test(question.prompt)) assert(Number(question.answer) > 0, `${lesson.id} "${question.prompt}": no tickets are left (${question.answer}).`);
+    }
+  }
+}
+
 console.log("Level 3 Number Nexus full-year audit passed.");
 console.log(`Hands-on: ${[...handsOnCounts].map(([kind, count]) => `${kind} ${count}`).join(", ")}.`);
 console.log("Curriculum: 12/12 weeks and 36/36 lessons aligned; Algebra owned by Pattern Peaks.");

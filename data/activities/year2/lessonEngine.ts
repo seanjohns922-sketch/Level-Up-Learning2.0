@@ -4979,9 +4979,12 @@ function buildYear3Week6TwoStepWordProblem(
 
   const addSub = () => {
     if (useStretch) {
-      const total = randInt(320, 540);
+      const drawnTotal = randInt(320, 540);
       const morning = randInt(118, 210);
       const afternoon = randInt(62, 145);
+      // Never more tickets sold than there were (morning + afternoon can reach 355), and always
+      // some left over, so the answer and the bar model's leftover part are never 0 or negative.
+      const total = Math.max(drawnTotal, morning + afternoon + 20);
       const answer = total - (morning + afternoon);
       return {
         prompt: `There were ${total} tickets available. ${morning} were sold in the morning and ${afternoon} in the afternoon. How many tickets are left?`,
