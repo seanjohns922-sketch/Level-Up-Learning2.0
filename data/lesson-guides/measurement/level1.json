@@ -937,11 +937,11 @@
   }
  },
  "8:2": {
-  "idea": "A day has a morning, afternoon and evening.",
-  "example": "Bed → evening",
+  "idea": "A day has a morning, afternoon, evening and night.",
+  "example": "Bed → night",
   "steps": [
    "Think about when the activity happens.",
-   "Morning is early; evening is late.",
+   "Morning is early; night is when we sleep.",
    "Put the day in order."
   ],
   "tip": "Breakfast is in the morning.",
@@ -965,10 +965,11 @@
       "items": [
        "Morning",
        "Afternoon",
-       "Evening"
+       "Evening",
+       "Night"
       ],
       "marked": [
-       2
+       3
       ],
       "markStep": 3,
       "focus": [
