@@ -566,3 +566,28 @@ export function patternCases() {
   return checks;
 }
 
+export function chanceCases() {
+  let checks = 0;
+  // 10. Tap the cells that make the sum, then type the count. Typed marks as tapping the same choice did.
+  const plan = { mode: 'sum', target: 8, answer: 5 };
+  const options = ['6', '5', '4', '7'];
+  const run = (taps, typed, locked = false) => {
+    const answers = [];
+    const ui = activityHarness('components/chance-hollow/DiceTapGrid.tsx', { plan, locked, onAnswer: (t, ok) => answers.push(ok) });
+    const find = (test) => { let found; const walk = (n) => { if (found || !n || typeof n !== 'object') return; if (Array.isArray(n)) return n.forEach(walk); if (test(n.props ?? {})) { found = n; return; } if (typeof n.type === 'function') return walk(n.type(n.props)); walk(n.props?.children); }; walk(ui.render()); return found; };
+    for (const [a, b] of taps) find((props) => props['aria-label']?.startsWith(`First die ${a}, second die ${b}`)).props.onClick();
+    const box = find((props) => typeof props.onSubmit === 'function' && 'ready' in props);
+    box.props.onSubmit([typed]);
+    return { answers, ready: box.props.ready };
+  };
+  assert.deepEqual(run([], '5'), { answers: [], ready: false }, 'Check before any cell is tapped marks nothing');
+  const eight = [[2, 6], [3, 5], [4, 4], [5, 3], [6, 2]];
+  for (const option of options) {
+    assert.deepEqual(run(eight, option).answers, [option === '5'], `typed ${option} marks as tapping it`);
+    checks++;
+  }
+  assert.deepEqual(run([[2, 6]], '5').answers, [true], 'the count is marked, as the choice was, however many cells were tapped');
+  assert.deepEqual(run(eight, '5', true), { answers: [], ready: false }, 'a marked grid takes no more answers');
+  return checks + 3;
+}
+

@@ -25,6 +25,7 @@ import { chartNumber, chartRow, numberLevel46HandsOn, shiftedValue, typedNumberM
 import type { Year2QuestionData } from "@/data/activities/year2/lessonEngine";
 import { fewestTiles, LEVEL4_BALANCE_MAX_TILES, patternLevel4HandsOn } from "@/lib/pattern-level4-hands-on";
 import { balanceTilt } from "@/lib/pattern-level3-hands-on";
+import { diceCount, diceTapPlan } from "@/lib/chance-level5-hands-on";
 import { parseTypedClockTime, quantityParts, typed24HourMatches, typedPartsMatch, typedQuantityMatches } from "@/lib/typed-answers";
 
 /** "10:25 am": how the card writes a time. */
@@ -250,5 +251,18 @@ for (const { level, source, id, task } of realmRows("pattern")) {
   count(`L4 pattern ${plan.kind}`);
 }
 for (const key of ["L4 pattern balance", "L4 pattern bar"]) assert((counts[key] ?? 0) > 0, `no ${key} tasks were found`);
+
+// ── Chance Hollow (Level 5 Week 3 Lesson 1 dice grid) ──
+for (const { source, id, task } of realmRows("chance")) {
+  if (source !== "lesson" || task.kind !== "mcq") continue;
+  const plan = diceTapPlan(id, task as never);
+  const asks = /^How many ordered dice pairs have a (sum|difference) of \d+\?$/.test(task.prompt);
+  if (id !== "y5-chance-w3-l1" || !asks) { assert.equal(plan, null, `${id}: "${task.prompt}" keeps its card`); continue; }
+  assert(plan, `${id}: "${task.prompt}" taps the grid`);
+  assert.equal(String(diceCount(plan.mode, plan.target)), task.answer, `${id}: the grid count is the answer`);
+  for (const option of task.options) if (option !== task.answer) assert.notEqual(Number(option), plan.answer);
+  count(`L5 dice tap ${plan.mode}`);
+}
+for (const key of ["L5 dice tap sum", "L5 dice tap difference"]) assert((counts[key] ?? 0) > 0, `no ${key} tasks were found`);
 
 console.log(`Levels 4-6 hands-on guard passed over ${rows.length} tasks (content fingerprint ${fingerprint.slice(0, 12)}):`, JSON.stringify(counts));

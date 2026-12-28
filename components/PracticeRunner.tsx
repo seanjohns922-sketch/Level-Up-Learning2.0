@@ -53,6 +53,8 @@ import { isPracticeTaskSafe } from "@/lib/task-safety";
 import ChanceVisual from "@/components/chance-hollow/ChanceVisual";
 import ChanceLineBoard, { ChanceOutcomeHoops } from "@/components/chance-hollow/ChanceLineBoard";
 import { chanceLinePlan } from "@/lib/chance-level3-hands-on";
+import { diceTapPlan } from "@/lib/chance-level5-hands-on";
+import DiceTapGrid from "@/components/chance-hollow/DiceTapGrid";
 import OptionReadAloudButton from "@/components/OptionReadAloudButton";
 import { MathFormattedText } from "@/components/FractionText";
 import type { LessonPerformanceSummary } from "@/components/lesson/Year2LessonEngine";
@@ -798,6 +800,8 @@ export function PracticeRunner({
   const chanceLine = isChance && task.kind === "mcq" ? chanceLinePlan(liveContext?.lessonId, task) : null;
   const [chanceLineReady, setChanceLineReady] = useState(-1);
   const chanceAsleep = chanceLine?.mode === "place" && chanceLineReady !== taskNonce;
+  // Level 5 Week 3 Lesson 1: tap the dice-grid cells that make the total, then type how many.
+  const diceTap = isChance && task.kind === "mcq" ? diceTapPlan(liveContext?.lessonId, task as McqTask) : null;
   const isIntroTask = isStructuredRealm && isNativeLessonIntro(task);
   const lessonStage: MeasurelandsLessonStage = transitionError
     ? "transition_error"
@@ -1755,9 +1759,10 @@ export function PracticeRunner({
         {/* Level 1 skip counting: Numbot jumps, and where he lands is the answer. */}
         {skipJump ? <SkipJumpChoice key={taskNonce} plan={skipJump} onAnswer={(value) => (value === skipJump.answer ? markCorrect() : markWrong(String(value)))} /> : null}
         {task.kind === "mcq" && (task as McqTask).groupPicture && <GroupPicture {...(task as McqTask).groupPicture!} />}
-        {task.kind === "mcq" && (task as McqTask).visual && !(chanceLine && chanceLine.mode !== "possible") && (
+        {task.kind === "mcq" && (task as McqTask).visual && !(chanceLine && chanceLine.mode !== "possible") && !diceTap && (
           <ChanceVisual visual={(task as McqTask).visual!} />
         )}
+        {diceTap ? <DiceTapGrid key={taskNonce} plan={diceTap} locked={status !== "idle"} onAnswer={(typed, correct) => (correct ? markCorrect() : markWrong(typed))} /> : null}
         {chanceLine?.mode === "possible" ? (
           <ChanceOutcomeHoops key={taskNonce} plan={chanceLine} icons={(task as McqTask).optionIcons} locked={status !== "idle"}
             onAnswer={(label) => (label === (task as McqTask).answer ? markCorrect() : markWrong(label))} />
@@ -1768,7 +1773,7 @@ export function PracticeRunner({
             onPile={(label) => (label === (task as McqTask).answer ? markCorrect() : markWrong(label))} />
         ) : null}
         {chanceAsleep ? <p className="mb-2 text-center text-[15px] font-bold text-[#4c3d75]">The answers wake up once the cards are on the line.</p> : null}
-        {task.kind === "mcq" && !skipJump && (!chanceLine || chanceLine.mode === "place") && (
+        {task.kind === "mcq" && !skipJump && !diceTap && (!chanceLine || chanceLine.mode === "place") && (
           <div className={`grid gap-3 ${(task as McqTask).optionIcons ? "sm:grid-cols-2" : ""}`}>
             {(task as McqTask).options.map((opt: string, idx: number) => (
               <button
