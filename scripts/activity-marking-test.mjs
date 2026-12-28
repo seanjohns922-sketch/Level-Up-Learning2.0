@@ -432,6 +432,34 @@ checks += starpathCases();
 checks += measurelandsRound2Cases();
 checks += statisticaRound2Cases();
 checks += chanceRound2Cases();
+// Level 6 Week 6 Lesson 1: "Rewrite both fractions" answers hold two fractions, so they get one typed field, not one fraction box.
+{
+  const both={kind:'typed_response',prompt:'Rewrite both fractions with denominator 36: 5/12 and 7/18.',answer:'15/36 and 14/36',inputType:'fraction',placeholder:'Type both fractions'};
+  for(const [value,expected] of [['15/36 and 14/36',true],['15/36, 14/36',true],['15 / 36 and 14 / 36',true],['14/36 and 15/36',false],['5/12 and 7/18',false],['15/36',false]]) typed('TypedResponseActivity',both,value,expected);
+}
+// Fraction questions that ask for a form: an equal fraction in the wrong form is not yet right, and the child is told why.
+function fractionForm(questionData, values, expected, feedback) {
+  let correct=0,wrong=0;
+  const ui=activityHarness('components/activities/TypedResponseActivity.tsx',{questionData,onCorrect:()=>correct++,onWrong:()=>wrong++});
+  values.forEach((value,index)=>ui.input(index,value));ui.click('Check answer');
+  assert.deepEqual([correct,wrong],expected?[1,0]:[0,1],`${JSON.stringify(values)} for ${questionData.prompt}`);
+  const shown=ui.nodes('p').map(ui.text).find(line=>line.startsWith('That is equal'));
+  assert.equal(shown,feedback,`feedback for ${JSON.stringify(values)}`);
+  checks++;
+}
+const simplify={kind:'typed_response',prompt:'Simplify 8/12.',answer:'2/3',inputType:'fraction'};
+const simplestFeedback='That is equal, but it is not in simplest form yet. Divide the top and bottom by a common factor again.';
+fractionForm(simplify,['2','3'],true);
+fractionForm(simplify,['4','6'],false,simplestFeedback);
+fractionForm(simplify,['8','12'],false,simplestFeedback);
+fractionForm(simplify,['3','4'],false);
+fractionForm({...simplify,inputType:undefined},['4','6'],false,simplestFeedback);
+const toTwenty={kind:'typed_response',prompt:'Write an equivalent fraction to 3/4 with denominator 20.',answer:'15/20',inputType:'fraction'};
+fractionForm(toTwenty,['15','20'],true);
+fractionForm(toTwenty,['3','4'],false,'That is equal, but the question asks for denominator 20. Multiply the top and bottom by the same number.');
+fractionForm(toTwenty,['30','40'],false,'That is equal, but the question asks for denominator 20. Multiply the top and bottom by the same number.');
+// Questions that name no form still take any equal fraction.
+fractionForm({kind:'typed_response',prompt:'Solve 11/10 - 3/5.',answer:'1/2',helper:'Simplify the result if you can.',inputType:'fraction'},['2','4'],true);
 checks += numberRound2Cases();
 checks += patternRound2Cases();
 checks += starpathRound2Cases();
