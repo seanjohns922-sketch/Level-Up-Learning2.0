@@ -1,50 +1,34 @@
 import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-task";
-import { WEEK7_CALENDAR, CALENDAR_BY_ID, MYSTERY_DAY_LABEL, type CalendarCard } from "@/data/activities/prepMeasurelands/week7Calendar";
+import { WEEK5_DAYS, type DayOfWeek } from "@/data/activities/prepMeasurelands/week5Days";
 import { ACTIVITY_BY_ID, type DayActivity } from "@/data/activities/prepMeasurelands/week6TimesOfDay";
+import { WEEK7_ACCENTS, dayById, todaySchoolTask, todaySortTask, todayStopTask, todayTrainTask } from "@/data/activities/prepMeasurelands/week7Calendar";
 
 // ── Measurelands · Ground Level · Week 7 · Lesson 1 — "Today" ──
-// Foundation calendar concepts (AC9MFM02): identify and talk about TODAY using
-// classroom-calendar language. "Today" is the secure anchor (yesterday/tomorrow
-// come in L2). Broadened to a full lesson by tying it to the calendar + the day:
-// find today, sort today vs another day, and build today's routine (reuses
-// Week 6 scenes). Non-reader first: the starred/glowing TODAY card carries the
-// answer; label + speaker support. Reuses measurementCompare:
-//   A — Find Today          (trio — tap the today card)
-//   B — Today or Another Day? (sort — today vs another-day bins)
-//   C — Build My Day         (order — today's routine)
+// Foundation calendar concepts (AC9MFM02): name today and connect it to the week and to the day's
+// events. Every question names the day ("Today is Tuesday."), so the child reasons with day names.
+// Five kinds, in turn:
+//   Today or Another Day? (sort) · Find Today (week train) · Is Today a School Day? (sort)
+//   Build My Day (order today's routine) · Which Day Is Today? (week train, school or weekend stop)
 
 type CompareTask = Extract<PracticeTask, { kind: "measurementCompare" }>;
 type MObj = CompareTask["objects"][number];
 type Accent = MObj["accent"];
+type Kind = "sort" | "train" | "school" | "routine" | "stop";
 
-type LessonMemory = {
-  introShown: boolean;
-  cursor: number;
-  lastId: string | null;
-};
+type LessonMemory = { introShown: boolean; cursor: number; lastTodayId: string | null };
 
 const lessonMemory = new Map<string, LessonMemory>();
-const ROTATION: Array<"A" | "B" | "C"> = ["A", "B", "C", "A", "B", "C"];
-const ACCENTS: Accent[] = ["sky", "teal", "violet", "gold", "rose", "leaf"];
+const ROTATION: Kind[] = ["sort", "train", "school", "routine", "stop"];
 
-// Today's routine (one event per time of day) — reuses the Week 6 scenes.
-const ROUTINE: DayActivity[] = [
-  ACTIVITY_BY_ID.breakfast!,
-  ACTIVITY_BY_ID.lunch!,
-  ACTIVITY_BY_ID.dinner!,
-  ACTIVITY_BY_ID.sleeping!,
-];
+// Today's routine (one event per part of the day) — reuses the Week 6 scenes.
+const ROUTINE: DayActivity[] = [ACTIVITY_BY_ID.breakfast!, ACTIVITY_BY_ID.lunch!, ACTIVITY_BY_ID.dinner!, ACTIVITY_BY_ID.sleeping!];
 
 function getMemory(lessonId: string): LessonMemory {
   const existing = lessonMemory.get(lessonId);
   if (existing) return existing;
-  const created: LessonMemory = { introShown: false, cursor: 0, lastId: null };
+  const created: LessonMemory = { introShown: false, cursor: 0, lastTodayId: null };
   lessonMemory.set(lessonId, created);
   return created;
-}
-
-function randInt(maxExclusive: number) {
-  return Math.floor(Math.random() * maxExclusive);
 }
 
 function shuffle<T>(items: T[]): T[] {
@@ -56,51 +40,32 @@ function shuffle<T>(items: T[]): T[] {
   return next;
 }
 
-function choose<T>(items: T[]): T {
-  return items[randInt(items.length)]!;
+function choose<T>(items: readonly T[]): T {
+  return items[Math.floor(Math.random() * items.length)]!;
 }
 
-function toCalObj(card: CalendarCard, accent: Accent, suffix = ""): MObj {
-  return {
-    id: `${card.id}${suffix}`,
-    label: card.label,
-    icon: "",
-    imageSrc: card.imageSrc,
-    compareValue: 0,
-    axis: "calendar",
-    accent,
-  };
+/** A new "today" each question, never the one before. */
+function pickToday(memory: LessonMemory): DayOfWeek {
+  const today = choose(WEEK5_DAYS.filter((day) => day.id !== memory.lastTodayId));
+  memory.lastTodayId = today.id;
+  return today;
 }
 
-function toRoutineObj(act: DayActivity, accent: Accent, suffix = ""): MObj {
-  return {
-    id: `${act.id}${suffix}`,
-    label: act.label,
-    icon: "",
-    imageSrc: act.imageSrc,
-    compareValue: ROUTINE.findIndex((a) => a.id === act.id),
-    axis: "timeofday",
-    accent,
-  };
+function toRoutineObj(act: DayActivity, accent: Accent, suffix: string): MObj {
+  return { id: `${act.id}${suffix}`, label: act.label, icon: "", imageSrc: act.imageSrc, compareValue: ROUTINE.indexOf(act), axis: "timeofday", accent };
 }
-
-const TODAY_BINS: NonNullable<CompareTask["bins"]> = [
-  { id: "today", label: "Today", icon: "today" },
-  { id: "another-day", label: "Another Day", icon: "another-day" },
-];
 
 function buildIntroTask(): CompareTask {
   return {
     kind: "measurementCompare",
     scene: "intro",
     prompt: "Let's talk about today!",
-    speakText:
-      "Professor Gauge says today is the day we are in right now. On the calendar, today has a star. We can find today, and think about what we do today.",
+    speakText: "Professor Gauge says today is the day we are in right now. Every day has a name, like Monday or Saturday. Let's find today in the week, and think about what we do today.",
     badgeLabel: "Professor Gauge",
     introIcon: "",
     introBody: [
       "Today is the day we are in right now.",
-      "On the calendar, today has a star.",
+      "Every day has a name, like Monday or Saturday.",
       "Let's find today and build our day!",
     ],
     objects: [],
@@ -109,49 +74,9 @@ function buildIntroTask(): CompareTask {
   };
 }
 
-// ── Activity A — Find Today (trio) ──────────────────────────────────────────
-function buildFindTodayTask(): CompareTask {
-  const accents = shuffle(ACCENTS);
-  const objects = shuffle(WEEK7_CALENDAR.map((c, i) => toCalObj(c, accents[i]!, "-c")));
-  return {
-    kind: "measurementCompare",
-    scene: "trio",
-    prompt: "Tap today.",
-    speakText: "Tap today.",
-    badgeLabel: "Find Today",
-    objects,
-    correctOptionId: "today-c",
-    feedback: { correct: "Yes! Today has the star.", wrong: "Today is the one with the star." },
-  };
-}
-
-// ── Activity B — Today or Another Day? (sort) ───────────────────────────────
-function buildTodayOrNotTask(memory: LessonMemory): CompareTask {
-  let card = choose(WEEK7_CALENDAR);
-  let guard = 0;
-  while (card.id === memory.lastId && guard++ < 10) card = choose(WEEK7_CALENDAR);
-  memory.lastId = card.id;
-  return {
-    kind: "measurementCompare",
-    scene: "sort",
-    prompt: "Is this today?",
-    speakText: `Is this today, or another day?`,
-    badgeLabel: "Today or Another Day?",
-    objects: [{ ...toCalObj(card, choose(ACCENTS)), label: MYSTERY_DAY_LABEL }],
-    bins: TODAY_BINS,
-    correctOptionId: card.isToday ? "today" : "another-day",
-    feedback: {
-      correct: card.isToday ? "Yes! That is today." : "Yes! That is another day.",
-      wrong: "Today is the one with the star.",
-    },
-  };
-}
-
-// ── Activity C — Build My Day (order today's routine) ───────────────────────
-function buildMyDayTask(memory: LessonMemory): CompareTask {
-  memory.lastId = null;
-  const accents = shuffle(ACCENTS);
-  const ordered = ROUTINE.map((act, i) => toRoutineObj(act, accents[i]!, `-${i}`));
+function buildMyDayTask(tag: string): CompareTask {
+  const accents = shuffle(WEEK7_ACCENTS);
+  const ordered = ROUTINE.map((act, i) => toRoutineObj(act, accents[i]!, `-${tag}${i}`));
   return {
     kind: "measurementCompare",
     scene: "order",
@@ -165,61 +90,39 @@ function buildMyDayTask(memory: LessonMemory): CompareTask {
   };
 }
 
-export function buildMeasurelandsWeek7Lesson1QuizTasks(): PracticeTask[] {
-  const c = CALENDAR_BY_ID;
-  const findToday = (tag: string): CompareTask => {
-    const accents = shuffle(ACCENTS);
-    return {
-      kind: "measurementCompare", scene: "trio",
-      prompt: "Tap today.", speakText: "Tap today.", badgeLabel: "Find Today",
-      objects: shuffle(WEEK7_CALENDAR.map((card, i) => toCalObj(card, accents[i]!, `-${tag}`))),
-      correctOptionId: `today-${tag}`,
-      feedback: { correct: "Yes!", wrong: "Today has the star." },
-    };
-  };
-  const sortQ = (card: CalendarCard, tag: string): CompareTask => ({
-    kind: "measurementCompare", scene: "sort",
-    prompt: "Is this today?", speakText: "Is this today, or another day?", badgeLabel: "Today or Another Day?",
-    objects: [{ ...toCalObj(card, "gold", `-${tag}`), label: MYSTERY_DAY_LABEL }],
-    bins: TODAY_BINS,
-    correctOptionId: card.isToday ? "today" : "another-day",
-    feedback: { correct: "Yes!", wrong: "Today has the star." },
-  });
-  const accents = shuffle(ACCENTS);
-  const orderObjs = ROUTINE.map((act, i) => toRoutineObj(act, accents[i]!, `-q5-${i}`));
+function buildTask(kind: Kind, memory: LessonMemory, tag: string): CompareTask {
+  switch (kind) {
+    case "sort": {
+      const today = pickToday(memory);
+      return todaySortTask(today, Math.random() < 0.5 ? today : choose(WEEK5_DAYS.filter((day) => day.id !== today.id)), tag);
+    }
+    case "train": return todayTrainTask(pickToday(memory), tag, Math.random);
+    case "school": return todaySchoolTask(pickToday(memory), tag);
+    case "routine": return buildMyDayTask(tag);
+    case "stop": return todayStopTask(Math.random() < 0.5, tag, Math.random);
+  }
+}
 
+/** Five questions, one of each kind, on different days. */
+export function buildMeasurelandsWeek7Lesson1QuizTasks(): PracticeTask[] {
   return [
-    findToday("q1"),
-    sortQ(c.today!, "q2"),
-    sortQ(c.yesterday!, "q3"),
-    sortQ(c.tomorrow!, "q4"),
-    {
-      kind: "measurementCompare", scene: "order",
-      prompt: "Build my day. Put it in order.", speakText: "Build my day, from first to last.", badgeLabel: "Build My Day",
-      objects: shuffle(orderObjs),
-      orderedIds: orderObjs.map((o) => o.id),
-      correctOptionId: orderObjs[orderObjs.length - 1]!.id,
-      feedback: { correct: "Perfect order!", wrong: "Start with breakfast." },
-    },
+    todaySortTask(dayById("tuesday"), dayById("friday"), "q1"),
+    todayTrainTask(dayById("thursday"), "q2", Math.random, [dayById("monday"), dayById("saturday")]),
+    todaySchoolTask(dayById("sunday"), "q3"),
+    buildMyDayTask("q4"),
+    todayStopTask(false, "q5", Math.random),
   ];
 }
 
-export function generatePrepMeasurelandsWeek7Lesson1Task(
-  lessonId: string,
-  _difficulty: Difficulty,
-): PracticeTask {
+export function generatePrepMeasurelandsWeek7Lesson1Task(lessonId: string, _difficulty: Difficulty): PracticeTask {
   const memory = getMemory(lessonId);
   if (!memory.introShown) {
     memory.introShown = true;
     return buildIntroTask();
   }
-
-  const rotation = ROTATION[memory.cursor % ROTATION.length]!;
+  const kind = ROTATION[memory.cursor % ROTATION.length]!;
   memory.cursor += 1;
-
-  if (rotation === "A") return buildFindTodayTask();
-  if (rotation === "B") return buildTodayOrNotTask(memory);
-  return buildMyDayTask(memory);
+  return buildTask(kind, memory, "c");
 }
 
 export function resetPrepMeasurelandsWeek7Lesson1TaskSessionState() {

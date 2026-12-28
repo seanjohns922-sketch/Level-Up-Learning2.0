@@ -24,7 +24,7 @@ const big = (b: string, note?: string, win?: boolean): GroundPanel => ({ big: b,
 const num = (...n: (string | number)[]) => n.map(v => big(String(v)));
 const img = (path: string, note?: string, scale = 1, win?: boolean): GroundPanel => ({ img: path, note, scale, win });
 const items = (kind: GroundItem, n: number, note?: string, extra: Partial<NonNullable<GroundPanel["items"]>> = {}): GroundPanel => ({ items: { kind, n, ...extra }, note });
-const W2 = "week2-3d", MO = "measure-objects-3d", C = "containers-3d", D = "duration-3d", T = "timeofday-3d", R = "routine-3d", CAL = "calendar-3d";
+const W2 = "week2-3d", MO = "measure-objects-3d", C = "containers-3d", D = "duration-3d", T = "timeofday-3d", R = "routine-3d";
 
 export const GROUND_GUIDES: Record<string, GroundGuide> = {
   "number:1:1": { say: "These are the numbers 1 to 5. Look at each one and say its name.", panels: num(1, 2, 3, 4, 5) },
@@ -82,8 +82,8 @@ export const GROUND_GUIDES: Record<string, GroundGuide> = {
   "measurement:6:1": { say: "A day has parts. Morning, afternoon, evening and night.", panels: [img(`${T}/morning.png`, "morning"), img(`${T}/afternoon.png`, "afternoon"), img(`${T}/evening.png`, "evening"), img(`${T}/night.png`, "night")], join: "→" },
   "measurement:6:2": { say: "We do different things at different times. Breakfast is in the morning. Dinner is in the evening.", panels: [img(`${T}/breakfast.png`, "morning"), img(`${T}/dinner.png`, "evening")] },
   "measurement:6:3": { say: "Your day has an order. Wake up, go to school, then go to bed.", panels: [img(`${R}/routine-wakeup.png`, "first"), img(`${R}/routine-school.png`, "next"), img(`${R}/routine-bed.png`, "last")], join: "→" },
-  "measurement:7:1": { say: "Today is the day we are in right now.", panels: [img(`${CAL}/today.png`, "today", 1.1, true)] },
-  "measurement:7:2": { say: "Yesterday was the day before today. Tomorrow is the day after today.", panels: [img(`${CAL}/yesterday.png`, "yesterday"), img(`${CAL}/today.png`, "today"), img(`${CAL}/tomorrow.png`, "tomorrow")], join: "→" },
+  "measurement:7:1": { say: "Today is the day we are in right now. Every day has a name. If today is Tuesday, we say: today is Tuesday.", panels: [{ days: { highlight: [1], from: 0, to: 3 } }] },
+  "measurement:7:2": { say: "Yesterday was the day before today. Tomorrow is the day after today. If today is Tuesday, yesterday was Monday and tomorrow is Wednesday.", panels: [{ days: { highlight: [0, 1, 2], from: 0, to: 3 } }] },
   "measurement:7:3": { say: "Say the days in order to find what comes next. After Tuesday comes Wednesday.", panels: [{ days: { highlight: [2], from: 0, to: 3 } }] },
   "measurement:8:1": { say: "Think about long, heavy and holds more. Look carefully at each picture.", panels: [img(`${MO}/snake.png`, "longer", 1), img(`${W2}/rock.png`, "heavier", .9), img(`${C}/bucket.png`, "holds more", 1)] },
   "measurement:8:2": { say: "Think about time. What is quick, what takes longer, and when does it happen?", panels: [img(`${D}/wash-hands.png`, "quick"), img(`${D}/school-day.png`, "longer"), img(`${T}/morning.png`, "morning")] },

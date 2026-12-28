@@ -159,8 +159,7 @@ for (let week = 1; week <= 8; week += 1) {
   const quizSignatures = QUIZZES[week - 1]!().filter((task) => "objects" in task || "paths" in task).map(signature);
   assert.equal(new Set(quizSignatures).size, quizSignatures.length, `Week ${week} quiz asks the same question twice.`);
   // The same cards with the same answer, however the question is worded, is the same question.
-  // Week 7 is left out until its named-day rebuild is approved: its three calendar cards repeat by design today.
-  for (let sample = 0; sample < (week === 7 ? 0 : 40); sample += 1) {
+  for (let sample = 0; sample < 40; sample += 1) {
     const picks = QUIZZES[week - 1]!().flatMap((task) => {
       const t = task as unknown as { scene?: string; objects?: Array<{ id: string; label: string; compareValue: number }>; correctOptionId?: string; scales?: Array<{ id: string; left: Item[]; right: Item[] }>; correctScaleId?: string };
       if (t.scene === "trio" || t.scene === "pair") {
@@ -176,6 +175,51 @@ for (let week = 1; week <= 8; week += 1) {
   }
   for (let sample = 0; sample < 40; sample += 1) {
     QUIZZES[week - 1]!().forEach((task, index) => check(task, `Week ${week} quiz Q${index + 1} ${task.kind}: ${"prompt" in task ? task.prompt : ""}`));
+  }
+}
+
+// Week 7 today / yesterday / tomorrow: every question names its day, the answer follows from the day
+// names (never from a starred or arrowed picture), and each lesson and quiz has five different kinds.
+{
+  const DAY_NAMES = WEEK_DAYS.map((day) => day.name as string);
+  const named = (text: string) => DAY_NAMES.filter((name) => new RegExp(`\\b${name}\\b`).test(text));
+  const gap = (from: string, to: string) => (DAY_NAMES.indexOf(to) - DAY_NAMES.indexOf(from) + 7) % 7;
+  const checkWeek7 = (task: PracticeTask, label: string) => {
+    if (task.kind !== "measurementCompare" || task.scene === "intro") return;
+    assert(task.objects.every((object) => !object.imageSrc?.includes("calendar-3d")), `${label} still shows a starred or arrowed calendar picture.`);
+    if (task.badgeLabel === "Build My Day") return;
+    const today = /^Today is (\w+day)\./.exec(task.prompt)?.[1];
+    assert(today ? DAY_NAMES.includes(today) : /school day|weekend day/.test(task.prompt), `${label} does not name its day.`);
+    const answer = task.objects.find((object) => object.id === task.correctOptionId);
+    const card = task.objects[0]!;
+    if (!today) return;
+    if (task.bins?.some((bin) => bin.id === "another-day")) assert.equal(task.correctOptionId === "today", card.label === today, `${label} sorts ${card.label} wrongly.`);
+    if (task.bins?.some((bin) => bin.id === "yesterday")) assert.equal(task.correctOptionId, gap(today, card.label) === 6 ? "yesterday" : "tomorrow", `${label} sorts ${card.label} to the wrong side.`);
+    if (/yesterday\?$/.test(task.prompt)) assert.equal(gap(today, answer!.label), 6, `${label}: ${answer!.label} was not yesterday.`);
+    if (/tomorrow\?$/.test(task.prompt) && task.scene === "trio") assert.equal(gap(today, answer!.label), 1, `${label}: ${answer!.label} is not tomorrow.`);
+    if (/Put today on the train/.test(task.prompt)) assert.equal(answer!.label, today, `${label} does not put ${today} on the train.`);
+    const flag = /Put the flag on (\w+day)\./.exec(task.prompt)?.[1];
+    if (flag) assert.equal(answer!.label, gap(today, flag) === 6 ? "Yesterday" : "Tomorrow", `${label} flags the wrong carriage for ${flag}.`);
+    if (task.scene === "order") assert.deepEqual(task.orderedIds!.map((id) => task.objects.find((object) => object.id === id)!.label), [-1, 0, 1].map((offset) => DAY_NAMES[(DAY_NAMES.indexOf(today) + offset + 7) % 7]), `${label} orders the wrong three days.`);
+    assert(named(task.prompt).length >= 1, `${label} names no day.`);
+  };
+  for (const lesson of [1, 2]) {
+    const kinds = new Set<string>();
+    for (let sample = 0; sample < 400; sample += 1) {
+      const task = resolvePrepMeasurelandsLessonTask(`y0-measurement-w7-l${lesson}`, "hard")!;
+      checkWeek7(task, `Week 7 Lesson ${lesson}: ${"prompt" in task ? task.prompt : ""}`);
+      if (task.kind === "measurementCompare" && task.scene !== "intro") kinds.add(task.badgeLabel ?? "");
+    }
+    assert.equal(kinds.size, 5, `Week 7 Lesson ${lesson} has ${kinds.size} kinds of question, not 5: ${[...kinds].join(", ")}.`);
+  }
+  for (let sample = 0; sample < 40; sample += 1) {
+    const quiz = buildMeasurelandsWeek7QuizTasks();
+    quiz.slice(0, 10).forEach((task, index) => checkWeek7(task, `Week 7 quiz Q${index + 1}`));
+    for (const part of [quiz.slice(0, 5), quiz.slice(5, 10)]) {
+      assert.equal(new Set(part.map((task) => (task as Compare).badgeLabel)).size, 5, "A Week 7 quiz lesson part repeats a kind of question.");
+    }
+    const prompts = quiz.map((task) => (task as Compare).prompt);
+    assert.equal(new Set(prompts).size, prompts.length, "The Week 7 quiz repeats a question.");
   }
 }
 
