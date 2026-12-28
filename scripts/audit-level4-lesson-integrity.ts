@@ -226,6 +226,9 @@ for (let run = 0; run < RUNS; run += 1) {
       for (const task of tasks) {
         const missing = missingCorrect(task);
         assert.equal(missing.length, 0, `${id}: the answer ${missing[0]?.correct} is not among the choices ${JSON.stringify(missing[0]?.options)}`);
+        // Wording suits 9–10 year olds: no "a right angle is our measuring friend".
+        const words = `${(task as { prompt?: string })?.prompt ?? ""} ${(task as { speakText?: string })?.speakText ?? ""}`;
+        assert(!/\b(?:our|my|your) (?:\w+ )?friends?\b/i.test(words), `${id}: young wording in "${words}"`);
         // A thermometer the child must read never has a digital display: it would show the answer.
         if (task?.kind === "temperature" && task.scene === "read") assert.notEqual(task.display, "digital", `${id}: a thermometer reading task shows a digital display`);
       }
@@ -233,4 +236,4 @@ for (let run = 0; run < RUNS; run += 1) {
   }
 }
 
-console.log(`PASS: Level 4 lesson integrity — ${RUNS} runs: jug claims are misreadings; every Measurement choice shows its answer; thermometer readings are never digital; Week 5 strategy sums use Year 4 numbers; Measurement weekly quizzes never repeat a question; Pattern Peaks, Statistica, Number and Chance quizzes have distinct questions with varied answers.`);
+console.log(`PASS: Level 4 lesson integrity — ${RUNS} runs: jug claims are misreadings; every Measurement choice shows its answer; thermometer readings are never digital and the wording suits 9–10 year olds; Week 5 strategy sums use Year 4 numbers; Measurement weekly quizzes never repeat a question; Pattern Peaks, Statistica, Number and Chance quizzes have distinct questions with varied answers.`);

@@ -26,9 +26,9 @@ function buildIntroTask(): AngleTask {
   return {
     kind: "angleQuest",
     scene: "intro",
-    prompt: "A right angle is our measuring friend.",
+    prompt: "Compare every angle with a right angle.",
     speakText:
-      "Professor Gauge says: a right angle is our measuring friend. We compare every angle to it. Some angles are smaller than a right angle, some are exactly a right angle, and some are larger. Tap to show the right-angle marker whenever you need it.",
+      "Professor Gauge says: compare every angle with a right angle. Some angles are smaller than a right angle, some are exactly a right angle, and some are larger. Tap to show the right-angle marker whenever you need it.",
     badgeLabel: "Meazurex Mission",
     feedback: { correct: "Let's compare!", wrong: "Let's compare!" },
   };
