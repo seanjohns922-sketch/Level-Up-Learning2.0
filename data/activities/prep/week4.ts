@@ -766,8 +766,8 @@ function createSameOrDifferentTask(lessonId: string, difficulty: Difficulty): Gr
   pushRecent(memory.recentKinds, "same_or_different", 4);
   return {
     kind: "groundMatch",
-    prompt: "Same or different?",
-    speakText: "Do these groups show the same amount?",
+    prompt: "Do both groups show the same amount?",
+    speakText: "Do both groups show the same amount?",
     targetNumber: target,
     targetNumberName: numberWord(target),
     visualType: "ground-quantity-card",
@@ -930,8 +930,8 @@ function createSameOrDifferentPatternsTask(lessonId: string, difficulty: Difficu
   pushRecent(memory.recentKinds, "same_or_different_patterns", 4);
   return {
     kind: "groundMatch",
-    prompt: "Same or different?",
-    speakText: "Do these patterns show the same amount?",
+    prompt: "Do both patterns show the same amount?",
+    speakText: "Do both patterns show the same amount?",
     targetNumber: target,
     targetNumberName: numberWord(target),
     visualType: "ground-quantity-card",

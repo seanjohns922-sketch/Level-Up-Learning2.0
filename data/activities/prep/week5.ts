@@ -444,7 +444,7 @@ function createTrueFalseTask(lessonId: string, difficulty: Difficulty): Practice
   const wantsTrue = Math.random() < 0.5;
   const [a, b] = wantsTrue ? comparePair(memory, difficulty, "more") : comparePair(memory, difficulty, Math.random() < 0.5 ? "equal" : "less");
   return makeCompareTask({
-    prompt: "This group has more. Yes or no?",
+    prompt: "Does the first group have more?",
     speakText: "Does the first group have more?",
     targetNumber: Math.max(a, b),
     comparisonType: "statement",
@@ -478,8 +478,8 @@ function createEqualYesNoTask(lessonId: string, difficulty: Difficulty): Practic
   const isEqual = Math.random() < 0.6;
   const second = isEqual ? target : Math.max(1, Math.min(10, target + (Math.random() < 0.5 ? -1 : 1)));
   return makeCompareTask({
-    prompt: "Do these show the same amount?",
-    speakText: "Do these show the same amount?",
+    prompt: "Do both groups show the same amount?",
+    speakText: "Do both groups show the same amount?",
     targetNumber: target,
     comparisonType: "equal",
     groups: [makeGroup(memory, target), makeGroup(memory, second)],
@@ -710,8 +710,8 @@ function createEqualOrMoreTask(lessonId: string, difficulty: Difficulty): Practi
   const isEqual = Math.random() < 0.5;
   const second = isEqual ? target : Math.min(10, target + 1);
   return makeCompareTask({
-    prompt: "Are they equal, or does one have more?",
-    speakText: "Are they equal, or does one have more?",
+    prompt: "Do both groups show the same amount?",
+    speakText: "Do both groups show the same amount?",
     targetNumber: target,
     comparisonType: "statement",
     statementRelation: "equal",
