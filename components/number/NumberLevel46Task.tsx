@@ -5,8 +5,12 @@ import NumberLineActivity from "@/components/activities/NumberLineActivity";
 import NumberLinePlace from "@/components/activities/NumberLinePlace";
 import { DragTaskCard } from "@/components/drag/DragTaskKit";
 import { SlimTypedAnswer } from "@/components/drag/SlimTypedAnswer";
-import type { NumberLineQuestion, NumberLinePlaceQuestion, Year2QuestionData } from "@/data/activities/year2/lessonEngine";
-import { BAR_MAX_PARTS, barHint, chartRow, numberPlanPrompt, PLACE_HEADS, PLACE_NAMES, placeDigits, typedNumberMatches, type NumberHandsOn } from "@/lib/number-level4-6-hands-on";
+import SkipCount from "@/components/activities/SkipCount";
+import MoneyContextVisual from "@/components/activities/MoneyContextVisual";
+import { MoneyArt } from "@/components/level3/hands-on/MoneyCount";
+import { AreaScene, GridScene, MoneyScene, PlaneScene, ThermoScene, TilesScene, WallScene } from "@/components/number/NumberRound2";
+import type { NumberLineQuestion, NumberLinePlaceQuestion, SkipCountQuestion, Year2QuestionData } from "@/data/activities/year2/lessonEngine";
+import { NUMBER_PLAN_LABEL, BAR_MAX_PARTS, barHint, chartRow, numberPlanPrompt, PLACE_HEADS, PLACE_NAMES, placeDigits, typedNumberMatches, type NumberHandsOn } from "@/lib/number-level4-6-hands-on";
 
 type Mark = { onCorrect?: (answer?: string) => void; onWrong?: (answer?: string) => void };
 type Plan<K extends NumberHandsOn["kind"]> = Extract<NumberHandsOn, { kind: K }>;
@@ -192,7 +196,6 @@ function FractionBar({ plan, ...mark }: { plan: Plan<"bar"> } & Mark) {
   );
 }
 
-const BADGE: Record<NumberHandsOn["kind"], string> = { flag: "Number line", slide: "Slide the digits", bar: "Split and shade", typed: "Work it out" };
 
 /** A Levels 4-6 Number lesson task worked out by hand first (lib/number-level4-6-hands-on decides which). */
 export default function NumberLevel46Task({ plan, question, onCorrect, onWrong }: { plan: NumberHandsOn; question: Year2QuestionData } & Mark) {
@@ -200,10 +203,21 @@ export default function NumberLevel46Task({ plan, question, onCorrect, onWrong }
   // The number line keeps its own card; only its flag is new.
   if (plan.kind === "flag" && question.kind === "number_line") return <NumberLineActivity questionData={question as NumberLineQuestion} dragFlag onCorrect={onCorrect} onWrong={onWrong} />;
   if (plan.kind === "flag" && question.kind === "number_line_place") return <NumberLinePlace questionData={question as NumberLinePlaceQuestion} dragCard onCorrect={onCorrect} onWrong={onWrong} />;
+  // The algorithm card keeps its steps and its pattern question; only output 4 is typed.
+  if (plan.kind === "algorithm") return <SkipCount questionData={question as SkipCountQuestion} typedOutput onCorrect={onCorrect} onWrong={onWrong} />;
+  const options = ((question as { options?: Array<string | number> }).options ?? []).map(String);
+  const answer = String((question as { answer?: unknown }).answer ?? "");
   return (
-    <DragTaskCard badge={BADGE[plan.kind]} prompt={numberPlanPrompt(question.prompt, plan)}>
+    <DragTaskCard badge={NUMBER_PLAN_LABEL[plan.kind]} prompt={numberPlanPrompt(question.prompt, plan)}>
       {plan.kind === "slide" ? <PlaceValueSlide plan={plan} {...mark} /> : null}
       {plan.kind === "bar" ? <FractionBar plan={plan} {...mark} /> : null}
+      {plan.kind === "grid" ? <GridScene plan={plan} {...mark} /> : null}
+      {plan.kind === "wall" ? <WallScene plan={plan} {...mark} /> : null}
+      {plan.kind === "area" ? <AreaScene plan={plan} {...mark} /> : null}
+      {plan.kind === "money" ? <MoneyScene plan={plan} context={<MoneyContext question={question} />} {...mark} /> : null}
+      {plan.kind === "tiles" ? <TilesScene plan={plan} options={options} answer={answer} {...mark} /> : null}
+      {plan.kind === "thermo" ? <ThermoScene plan={plan} options={options} {...mark} /> : null}
+      {plan.kind === "plane" ? <PlaneScene plan={plan} {...mark} /> : null}
       {plan.kind === "typed" ? (
         <div className="max-w-[420px]">
           <SlimTypedAnswer tone="number" label="Type your answer" units={[""]} ready waitingNote="" onSubmit={markTyped(plan.answer, mark)} />
@@ -211,4 +225,26 @@ export default function NumberLevel46Task({ plan, question, onCorrect, onWrong }
       ) : null}
     </DragTaskCard>
   );
+}
+
+/** What the money task is about: the price board, or the item with the real notes and coins paid. */
+function MoneyContext({ question }: { question: Year2QuestionData }) {
+  const visual = (question as { visual?: { type: string } }).visual;
+  if (visual?.type === "australian_money") {
+    const v = visual as unknown as { itemLabel?: string; itemDetail?: string; itemPrice?: number; quantity?: number; pieces: Array<{ value: number }> };
+    return (
+      <div className="grid gap-3 rounded-xl border border-[#cdebe4] bg-[#f8fdfc] p-3 sm:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)]">
+        <div className="rounded-xl bg-white p-3 shadow-sm">
+          <div className="text-[13px] font-black uppercase tracking-[0.12em] text-[#0f766e]">Buying</div>
+          <div className="text-[20px] font-black text-[#0f2f2a]">{v.quantity ?? 1} × {v.itemLabel}</div>
+          <div className="text-[16px] font-bold text-[#3f5f59]">{v.itemDetail ? `${v.itemDetail} · ` : ""}${v.itemPrice} each</div>
+        </div>
+        <div className="rounded-xl bg-white p-3 shadow-sm">
+          <div className="text-[13px] font-black uppercase tracking-[0.12em] text-[#0f766e]">Money paid</div>
+          <div className="mt-1 flex flex-wrap items-end gap-3">{v.pieces.map((piece, i) => <MoneyArt key={i} value={piece.value} />)}</div>
+        </div>
+      </div>
+    );
+  }
+  return visual ? <MoneyContextVisual visual={visual as never} /> : null;
 }

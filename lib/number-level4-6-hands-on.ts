@@ -16,7 +16,23 @@ export type NumberHandsOn =
   /** A fraction (or a benchmark percentage) of a quantity: split the bar, shade the parts, then type. */
   | { kind: "bar"; whole: number; numerator: number; denominator: number; answer: number; percent?: number }
   /** A computation with number choices: typed instead of picked. */
-  | { kind: "typed"; answer: string };
+  | { kind: "typed"; answer: string }
+  /** Shade the hundredths grid to the fraction, then type the decimal (and the percentage). */
+  | { kind: "grid"; fraction: string; hundredths: number; answer: string; convert?: { decimalAnswer: string; percentAnswer: string } }
+  /** The fraction wall: the fraction's strip is shaded; each choice is built on its own strip, then picked. */
+  | { kind: "wall"; source: { numerator: number; denominator: number }; options: string[]; answer: string; odd: boolean }
+  /** The area model for a 2-digit × 2-digit product: split both sides into tens and ones, then type. */
+  | { kind: "area"; left: number; top: number; answer: string; ask: { row: number; col: number } | null }
+  /** Real Australian money: pay the total, or give the change (or the money left), by dragging notes and coins. */
+  | { kind: "money"; mode: "pay" | "change"; paid: number; cents: boolean; answer: number; options: string[]; left: boolean }
+  /** Prime or composite: arrange the number as tiles in equal rows before choosing. */
+  | { kind: "tiles"; n: number }
+  /** A temperature change on a draggable thermometer, then typed (or the change chosen). */
+  | { kind: "thermo"; start: number; min: number; max: number; startLabel: string; changeText: string; answer: string; typed: boolean; target: number | null; asks: "temperature" | "change" }
+  /** Move the point on the Cartesian plane; where it lands is the answer. */
+  | { kind: "plane"; start: { x: number; y: number }; bounds: { xMin: number; xMax: number; yMin: number; yMax: number }; move: string; options: string[]; answer: string }
+  /** "What is output 4?" in a followed algorithm: typed instead of picked (the pattern is still chosen after). */
+  | { kind: "algorithm" };
 
 /** "y5-w8-l3" -> { level: 5, week: 8, lesson: 3 }; anything that is not a Levels 4-6 Number lesson -> null. */
 export function numberLevel46Lesson(lessonId: string) {
@@ -106,6 +122,162 @@ function typedPlan(question: Year2QuestionData): NumberHandsOn | null {
   return (question.options ?? []).every((option) => num(option) !== null) ? { kind: "typed", answer: question.answer } : null;
 }
 
+// ── Round 2 ──
+
+type Loose = Year2QuestionData & { options?: Array<string | number>; answer?: string | number; visual?: Record<string, unknown> & { type?: string } };
+const optionStrings = (q: Loose) => (q.options ?? []).map(String);
+const answerOf = (q: Loose) => String(q.answer ?? "");
+
+/** "Which decimal matches 6/10?", "Write the decimal that matches 2/10." (tenths) and "Convert 4/5" (to a decimal and a percentage). */
+function gridPlan(q: Loose): NumberHandsOn | null {
+  const visual = q.visual;
+  const tenths = /^(?:Which decimal matches|Write the decimal that matches) (\d+)\/10\.?\??$/.exec(q.prompt);
+  if (tenths && visual?.type === "decimal_model" && visual.model === "tenths_bar" && Number(visual.numerator) === Number(tenths[1])) {
+    const n = Number(tenths[1]);
+    if (n < 1 || n > 10 || !typedNumberMatches(String(n / 10), answerOf(q))) return null;
+    if (q.kind === "multiple_choice" && !optionStrings(q).includes(answerOf(q))) return null;
+    return q.kind === "multiple_choice" || q.kind === "typed_response" ? { kind: "grid", fraction: `${n}/10`, hundredths: n * 10, answer: answerOf(q) } : null;
+  }
+  const convert = /^Convert (\d+)\/(\d+)$/.exec(q.prompt);
+  if (convert && q.kind === "typed_response" && visual?.type === "fraction_decimal_percent_conversion") {
+    const hundredths = (100 * Number(convert[1])) / Number(convert[2]);
+    if (!Number.isInteger(hundredths) || hundredths < 1 || hundredths > 100) return null;
+    return { kind: "grid", fraction: `${convert[1]}/${convert[2]}`, hundredths, answer: answerOf(q), convert: { decimalAnswer: String(visual.decimalAnswer), percentAnswer: String(visual.percentAnswer) } };
+  }
+  return null;
+}
+
+const FRACTION = /^(\d+)\/(\d+)$/;
+/** The most parts a strip of the wall is split into. */
+export const WALL_MAX_PARTS = 24;
+const WALL_PROMPT = /^(?:Choose the equivalent fraction for|Which fraction is equivalent to|Which fraction matches|Which fraction shows the same value as|Which fraction does not belong with|Which one does not match) (\d+)\/(\d+)[.?]$/;
+/** "Which fraction is equivalent to 1/4?" (or "does not belong with 3/4") with fraction choices: built on the wall. */
+function wallPlan(q: Loose): NumberHandsOn | null {
+  const match = WALL_PROMPT.exec(q.prompt);
+  if (!match || q.kind !== "multiple_choice") return null;
+  const options = optionStrings(q);
+  const fractions = options.map((o) => FRACTION.exec(o));
+  if (!fractions.every((f) => f && Number(f[2]) >= 2 && Number(f[2]) <= WALL_MAX_PARTS && Number(f[1]) <= Number(f[2]))) return null;
+  const source = { numerator: Number(match[1]), denominator: Number(match[2]) };
+  if (source.denominator > WALL_MAX_PARTS || !options.includes(answerOf(q))) return null;
+  return { kind: "wall", source, options, answer: answerOf(q), odd: /does not/.test(q.prompt) };
+}
+
+/** The tens and ones of a 2-digit number: 39 -> [30, 9]; a whole number of tens stays whole (50 -> [50]). */
+export const tensAndOnes = (n: number) => (n % 10 ? [n - (n % 10), n % 10] : [n]);
+const AREA_TOTAL = /^(?:Use the box method idea to work out (\d+) × (\d+)\.|(\d+) × (\d+))$/;
+const AREA_BOX = /^In the box method for (\d+) × (\d+), what is (\d+) × (\d+)\?$/;
+/** A 2-digit × 2-digit box method or multiplication strategy question, worked on a split area model. */
+function areaPlan(q: Loose): NumberHandsOn | null {
+  if (q.kind !== "typed_response") return null;
+  const visual = q.visual;
+  const left = Number(visual?.leftValue ?? visual?.topValue);
+  const top = Number(visual?.type === "box_method" ? visual.topValue : visual?.bottomValue);
+  if ((visual?.type !== "box_method" && visual?.type !== "multiplication_strategy") || !(left >= 10 && left <= 99 && top >= 10 && top <= 99)) return null;
+  const total = AREA_TOTAL.exec(q.prompt);
+  if (total) {
+    const [a, b] = [Number(total[1] ?? total[3]), Number(total[2] ?? total[4])];
+    return a * b === left * top && typedNumberMatches(String(left * top), answerOf(q)) ? { kind: "area", left, top, answer: answerOf(q), ask: null } : null;
+  }
+  const box = AREA_BOX.exec(q.prompt);
+  if (!box || Number(box[1]) * Number(box[2]) !== left * top) return null;
+  const [rows, cols] = [tensAndOnes(left), tensAndOnes(top)];
+  const [a, b] = [Number(box[3]), Number(box[4])];
+  const row = rows.indexOf(a) >= 0 && cols.indexOf(b) >= 0 ? rows.indexOf(a) : rows.indexOf(b);
+  const col = rows.indexOf(a) >= 0 && cols.indexOf(b) >= 0 ? cols.indexOf(b) : cols.indexOf(a);
+  if (row < 0 || col < 0 || !typedNumberMatches(String(a * b), answerOf(q))) return null;
+  return { kind: "area", left, top, answer: answerOf(q), ask: { row, col } };
+}
+
+/** "How much change…" or "What is the total cost…" with real money (Level 4 W8, Level 5 W2 L1): paid or given in notes and coins. */
+function moneyPlan(lesson: { level: number; week: number; lesson: number }, q: Loose): NumberHandsOn | null {
+  const visual = q.visual;
+  const answer = num(answerOf(q).replace("$", ""));
+  if (answer === null || answer < 0 || (q.kind !== "multiple_choice" && q.kind !== "typed_response" && q.kind !== "mixed_word_problem")) return null;
+  const options = optionStrings(q);
+  if (q.kind !== "typed_response" && !options.some((o) => num(o) === answer)) return null;
+  const cents = !Number.isInteger(answer * 1) || options.some((o) => /\.\d/.test(o));
+  const level4 = lesson.level === 4 && lesson.week === 8 && lesson.lesson <= 2;
+  const level5 = lesson.level === 5 && lesson.week === 2 && lesson.lesson === 1;
+  if (!level4 && !level5) return null;
+  if (visual?.type === "australian_money" && /How much change/.test(q.prompt)) {
+    const paid = ((visual.pieces as Array<{ value: number }> | undefined) ?? []).reduce((sum, piece) => sum + piece.value, 0);
+    return paid > 0 && paid >= answer ? { kind: "money", mode: "change", paid, cents, answer, options, left: false } : null;
+  }
+  if ((visual?.type === "australian_money" || visual?.type === "shopping_list") && /What is the total cost/.test(q.prompt)) return { kind: "money", mode: "pay", paid: 0, cents: cents || level5, answer, options, left: false };
+  if (visual?.type === "shopping_list" && typeof visual.budget === "number" && /How much money is left\?$/.test(q.prompt)) return { kind: "money", mode: "change", paid: visual.budget, cents, answer, options, left: true };
+  return null;
+}
+
+/** "Is 57 prime, composite, or neither?": the tiles are arranged in equal rows first. */
+export const TILE_MAX_ROWS = 12;
+function tilesPlan(q: Loose): NumberHandsOn | null {
+  const match = /^Is (\d+) prime, composite, or neither\?$/.exec(q.prompt);
+  return match && q.kind === "multiple_choice" && Number(match[1]) >= 1 && Number(match[1]) <= 120 ? { kind: "tiles", n: Number(match[1]) } : null;
+}
+
+/** Temperature contexts (Level 6 W4): the change is made on a draggable thermometer. */
+function thermoPlan(q: Loose): NumberHandsOn | null {
+  const visual = q.visual;
+  if (visual?.type !== "integer_context" || visual.context !== "temperature") return null;
+  const line = visual.numberLine as { min?: number; max?: number } | undefined;
+  const [start, change] = [Number(visual.currentValue), Number(visual.change)];
+  const min = Math.min(Number(line?.min ?? -12), start, start + change, start - change);
+  const max = Math.max(Number(line?.max ?? 12), start, start + change, start - change);
+  const answer = answerOf(q);
+  const end = typeof visual.endValue === "number" ? visual.endValue : null;
+  // "What was the starting temperature?": the thermometer starts at the end and the rise is taken back.
+  const reverse = /starting temperature/.test(q.prompt);
+  const expected = reverse ? start - change : start + change;
+  const typedAnswer = num(answer) !== null && num(answer) === expected && (q.kind === "typed_response" || optionStrings(q).every((o) => num(o) !== null));
+  const what = /What happened\?$/.test(q.prompt) && end !== null && q.kind === "multiple_choice";
+  // "A temperature moves from 2°C to −6°C. What is the change?": move it from start to end, then type the change.
+  const changeAsked = /What is the (?:total )?change\?$/.test(q.prompt) && end !== null && q.kind === "typed_response" && num(answer) === end - start;
+  if (!typedAnswer && !what && !changeAsked) return null;
+  const unit = "°C";
+  const changeText = what || changeAsked ? `Start ${fmtSigned(start)}${unit} · End ${fmtSigned(end!)}${unit}` : `${String(visual.changeLabel ?? (change > 0 ? "Rise" : "Drop"))} ${Math.abs(change)}${unit}`;
+  return { kind: "thermo", start, min, max, startLabel: String(visual.currentLabel ?? "Start"), changeText, answer, typed: !what, target: what || changeAsked ? end : null, asks: changeAsked ? "change" : "temperature" };
+}
+/** −5 written with a true minus, as the cards write it. */
+export const fmtSigned = (n: number) => (n < 0 ? `−${Math.abs(n)}` : String(n));
+
+/** "(−2, 1)", "(-2,1)" and "-2, 1" as a point, or null. */
+export function parsePoint(text: string): { x: number; y: number } | null {
+  const match = /^\(?\s*([−-]?\d+)\s*,\s*([−-]?\d+)\s*\)?$/.exec(text.trim());
+  return match ? { x: Number(match[1]!.replace("−", "-")), y: Number(match[2]!.replace("−", "-")) } : null;
+}
+/** "Point (3, -2) moves left 5 and up 3. New coordinate?": the point is dragged there on the plane. */
+function planePlan(q: Loose): NumberHandsOn | null {
+  const visual = q.visual;
+  const match = /^Point (\(-?\d+, -?\d+\)) moves ((?:left|right|up|down) \d+(?: and (?:left|right|up|down) \d+)?)\. New coordinate\?$/.exec(q.prompt);
+  if (!match || q.kind !== "multiple_choice" || visual?.type !== "cartesian_grid") return null;
+  const start = parsePoint(match[1]!)!;
+  const options = optionStrings(q);
+  if (!options.every((o) => parsePoint(o)) || !options.includes(answerOf(q))) return null;
+  let [x, y] = [start.x, start.y];
+  for (const [, dir, n] of match[2]!.matchAll(/(left|right|up|down) (\d+)/g)) {
+    if (dir === "left") x -= Number(n); if (dir === "right") x += Number(n);
+    if (dir === "up") y += Number(n); if (dir === "down") y -= Number(n);
+  }
+  const answer = parsePoint(answerOf(q))!;
+  if (answer.x !== x || answer.y !== y) return null;
+  const bounds = { xMin: Number(visual.xMin), xMax: Number(visual.xMax), yMin: Number(visual.yMin), yMax: Number(visual.yMax) };
+  return { kind: "plane", start, bounds, move: match[2]!, options, answer: answerOf(q) };
+}
+/** The choice a point on the plane stands for, or the point written "(x, y)". */
+export const planeResponse = (point: { x: number; y: number }, options: string[]) =>
+  options.find((o) => { const p = parsePoint(o); return p?.x === point.x && p.y === point.y; }) ?? `(${point.x}, ${point.y})`;
+
+/** Number choices typed instead of picked: the missing digit (L4 W5 L1) and square numbers (L6 W2 L3). */
+const DIGIT_BOX = /^Which digit goes in the box\? /;
+const SQUARES = /^(?:What is \d+²\?|What is √\d+\?|__² = \d+|What is the next square after \d+²?\?)$/;
+function typedListPlan(lesson: { level: number; week: number; lesson: number }, q: Loose): NumberHandsOn | null {
+  if (q.kind !== "multiple_choice" || !optionStrings(q).every((o) => /^\d+$/.test(o)) || !optionStrings(q).includes(answerOf(q))) return null;
+  if (lesson.level === 4 && lesson.week === 5 && lesson.lesson === 1 && DIGIT_BOX.test(q.prompt)) return { kind: "typed", answer: answerOf(q) };
+  if (lesson.level === 6 && lesson.week === 2 && lesson.lesson === 3 && SQUARES.test(q.prompt)) return { kind: "typed", answer: answerOf(q) };
+  return null;
+}
+
 /** The hands-on plan for a Levels 4-6 Number lesson task, or null when the task keeps its usual card. */
 export function numberLevel46HandsOn(lessonId: string, question: Year2QuestionData): NumberHandsOn | null {
   const lesson = numberLevel46Lesson(lessonId);
@@ -115,7 +287,17 @@ export function numberLevel46HandsOn(lessonId: string, question: Year2QuestionDa
   if ((lesson.level === 4 && lesson.week === 4 && lesson.lesson <= 2) || (lesson.level === 6 && lesson.week === 3)) return slidePlan(question);
   if ((lesson.level === 6 && lesson.week === 7 && lesson.lesson === 1) || (lesson.level === 6 && lesson.week === 9 && lesson.lesson === 2)) return barPlan(question);
   if (lesson.level === 5 && lesson.week === 5 && lesson.lesson === 1) return typedPlan(question);
-  return null;
+  const q = question as Loose;
+  const at = (level: number, week: number, lessons: number[]) => lesson.level === level && lesson.week === week && lessons.includes(lesson.lesson);
+  if (at(4, 9, [2]) || at(4, 12, [1]) || at(5, 9, [1]) || at(5, 10, [1, 3])) { const plan = gridPlan(q); if (plan) return plan; }
+  if (at(4, 9, [1, 3]) || at(5, 7, [1])) { const plan = wallPlan(q); if (plan) return plan; }
+  if (at(4, 6, [2]) || at(5, 5, [2])) { const plan = areaPlan(q); if (plan) return plan; }
+  { const plan = moneyPlan(lesson, q); if (plan) return plan; }
+  if (at(6, 2, [1])) { const plan = tilesPlan(q); if (plan) return plan; }
+  if (at(6, 4, [2, 3])) { const plan = thermoPlan(q); if (plan) return plan; }
+  if (at(6, 10, [3])) { const plan = planePlan(q); if (plan) return plan; }
+  if ((at(4, 11, [1, 2])) && question.kind === "skip_count" && question.mode === "algorithm_follow") return { kind: "algorithm" };
+  return typedListPlan(lesson, q);
 }
 
 /**
@@ -127,8 +309,27 @@ export function numberPlanPrompt(prompt: string, plan: NumberHandsOn): string {
   return mc ? `What is ${mc[3]} ${mc[1] === "multiplying" ? "×" : "÷"} ${mc[2]}?` : prompt;
 }
 
+/** What the child does, as the activity chip and the card's badge say it. */
+export const NUMBER_PLAN_LABEL: Record<NumberHandsOn["kind"], string> = {
+  flag: "Number line", slide: "Slide the digits", bar: "Split and shade", typed: "Typed answer", grid: "Shade the grid", wall: "Fraction wall",
+  area: "Area model", money: "Real money", tiles: "Make rectangles", thermo: "Thermometer", plane: "Move the point", algorithm: "Typed answer",
+};
+
 /** True when the answer is typed (the wrong-answer sheet then says "You entered"). */
-export const numberPlanTyped = (plan: NumberHandsOn) => plan.kind !== "flag";
+export const numberPlanTyped = (plan: NumberHandsOn) => ["slide", "bar", "typed", "grid", "area", "algorithm"].includes(plan.kind) || (plan.kind === "thermo" && plan.typed);
+
+/** The decimal and percentage typed for "Convert 4/5", marked as the conversion card marks them. */
+export function conversionTypedMatches(decimal: string, percent: string, expected: { decimalAnswer: string; percentAnswer: string }): boolean {
+  const normalized = (value: string) => {
+    const n = value.trim().toLowerCase().replace(/,/g, "").replace(/\s+/g, " ");
+    return /^\.\d+$/.test(n) ? `0${n}` : /^-\.\d+$/.test(n) ? n.replace("-.", "-0.") : n;
+  };
+  const typedPercent = percent.trim().replace(/\s+/g, "");
+  return normalized(decimal) === normalized(expected.decimalAnswer) && (typedPercent === expected.percentAnswer || typedPercent === expected.percentAnswer.replace("%", ""));
+}
+
+/** Two fractions with the same value. */
+export const sameFraction = (a: { numerator: number; denominator: number }, b: { numerator: number; denominator: number }) => a.numerator * b.denominator === b.numerator * a.denominator;
 
 /** A typed answer against the question's own: "4,700", "4700" and "4 700" are the same number. */
 export function typedNumberMatches(typed: string, answer: string | number): boolean {

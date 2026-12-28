@@ -922,3 +922,227 @@ export function chanceRound2Cases() {
   }
   return checks;
 }
+
+const ROUND2 = 'components/number/NumberRound2.tsx';
+/** A Number round 2 scene, with what it marks. */
+function scene(exportName, props) {
+  const marks = { correct: [], wrong: [] };
+  const ui = activityHarness(ROUND2, { ...props, onCorrect: (v) => marks.correct.push(v), onWrong: (v) => marks.wrong.push(v) }, exportName);
+  const find = (test) => {
+    let found;
+    const walk = (node) => {
+      if (found || !node || typeof node !== 'object') return;
+      if (Array.isArray(node)) return node.forEach(walk);
+      if (test(node.props ?? {}, node)) { found = node; return; }
+      if (typeof node.type === 'function') return walk(node.type(node.props));
+      walk(node.props?.children);
+    };
+    walk(ui.render());
+    return found;
+  };
+  const box = () => find((props) => typeof props.onSubmit === 'function' && 'ready' in props);
+  const press = (attr) => find((props) => attr in props).props.onClick();
+  const result = () => ({ correct: marks.correct.length, wrong: marks.wrong.length });
+  return { ui, find, box, press, marks, result };
+}
+const tap = (option, answer) => (String(option) === String(answer) ? RIGHT : WRONG);
+const key = (k, shiftKey = false) => ({ key: k, shiftKey, preventDefault() {} });
+
+export function numberRound2Cases() {
+  let checks = 0;
+  // 1. Shade the hundredths grid to 6/10, then type the decimal. Typed marks as tapping that choice did.
+  {
+    const plan = { kind: 'grid', fraction: '6/10', hundredths: 60, answer: '0.6' };
+    const early = scene('GridScene', { plan });
+    assert.equal(early.box().props.ready, false);
+    early.box().props.onSubmit(['0.6']);
+    assert.deepEqual(early.result(), NONE, 'Check before shading marks nothing');
+    const short = scene('GridScene', { plan });
+    short.find((p) => typeof p.onChange === 'function' && 'shaded' in p).props.onChange(50);
+    assert.equal(short.box().props.ready, false, 'the box stays shut until the grid shows the fraction');
+    for (const option of ['0.3', '0.2', '0.6', '0.7', '.6', '0.60']) {
+      const t = scene('GridScene', { plan });
+      t.find((p) => typeof p.onChange === 'function' && 'shaded' in p).props.onChange(60);
+      t.box().props.onSubmit([option]);
+      assert.deepEqual(t.result(), typedNumberEq(option, '0.6') ? RIGHT : WRONG, `grid: ${option}`);
+      checks++;
+    }
+    // Convert 4/5: the decimal and percentage, marked as the conversion card marks them.
+    const convert = { kind: 'grid', fraction: '4/5', hundredths: 80, answer: '0.8,80%', convert: { decimalAnswer: '0.8', percentAnswer: '80%' } };
+    for (const [typed, expected] of [[['0.8', '80'], RIGHT], [['0.8', '80%'], RIGHT], [['.8', '80'], RIGHT], [['0.8', '8'], WRONG], [['0.08', '80'], WRONG]]) {
+      const t = scene('GridScene', { plan: convert });
+      t.find((p) => typeof p.onChange === 'function' && 'shaded' in p).props.onChange(80);
+      t.box().props.onSubmit(typed);
+      assert.deepEqual(t.result(), expected, `convert: ${typed}`);
+      checks++;
+    }
+  }
+  // 3. Fraction wall: each choice is built on its strip, then picked; the pick marks as tapping it did.
+  {
+    const plan = { kind: 'wall', source: { numerator: 3, denominator: 4 }, options: ['6/8', '7/8', '12/16', '9/12'], answer: '7/8', odd: true };
+    const early = scene('WallScene', { plan });
+    assert.equal(early.find((p) => p['data-wall-pick'] === '7/8').props.disabled, true, 'a choice is shut until its strip is built');
+    for (const option of plan.options) {
+      const t = scene('WallScene', { plan });
+      const [n] = option.split('/').map(Number);
+      const strip = () => t.find((p) => p['data-wall-strip'] === option);
+      for (let i = 0; i < n; i++) strip().props.children[1].props.onKeyDown(key('ArrowRight'));
+      t.find((p) => p['data-wall-pick'] === option).props.onClick();
+      assert.deepEqual(t.result(), tap(option, plan.answer), `wall: ${option}`);
+      checks++;
+    }
+  }
+  // 4. Area model: split 45 and 23 into tens and ones, then type the total (or the asked box).
+  {
+    const plan = { kind: 'area', left: 23, top: 45, answer: '1,035', ask: null };
+    const early = scene('AreaScene', { plan });
+    early.box().props.onSubmit(['1035']);
+    assert.deepEqual(early.result(), NONE, 'Check before splitting marks nothing');
+    /** Arrow keys on a cut until it sits at `to` (the cuts start part-way along). */
+    const cutTo = (t, axis, to) => {
+      for (let i = 0; i < 100; i++) {
+        const node = t.find((p) => p['data-area-cut'] === axis);
+        const now = node.props['aria-valuenow'];
+        if (now === to) return;
+        node.props.onKeyDown(key(axis === 'x' ? (now > to ? 'ArrowLeft' : 'ArrowRight') : (now > to ? 'ArrowUp' : 'ArrowDown')));
+      }
+    };
+    const split = (t) => { cutTo(t, 'x', 40); cutTo(t, 'y', 20); };
+    const half = scene('AreaScene', { plan });
+    cutTo(half, 'x', 40);
+    assert.equal(half.box().props.ready, false, 'one side split is not enough');
+    for (const [typed, expected] of [['1035', RIGHT], ['1,035', RIGHT], ['935', WRONG]]) {
+      const t = scene('AreaScene', { plan }); split(t);
+      t.box().props.onSubmit([typed]);
+      assert.deepEqual(t.result(), expected, `area: ${typed}`);
+      checks++;
+    }
+    const box = scene('AreaScene', { plan: { kind: 'area', left: 12, top: 13, answer: '30', ask: { row: 0, col: 1 } } });
+    cutTo(box, 'x', 10); cutTo(box, 'y', 10);
+    assert.equal(box.box().props.label, '10 × 3 =');
+    box.box().props.onSubmit(['30']);
+    assert.deepEqual(box.result(), RIGHT, 'the asked box');
+    checks++;
+  }
+  // 8. Real money: drag notes and coins for the change; Check marks the total as tapping that choice did.
+  {
+    const plan = { kind: 'money', mode: 'change', paid: 80, cents: false, answer: 8, options: ['8', '16', '25', '24'], left: false };
+    const early = scene('MoneyScene', { plan, context: null });
+    assert.equal(early.find((p) => 'data-money-check' in p).props.disabled, true, 'Check is shut until money is given');
+    const give = (t, values) => values.forEach((v) => t.find((p) => p.label?.startsWith(`A ${v >= 1 ? `$${v}` : `${Math.round(v * 100)}c`} `)).props.onPlace(null));
+    for (const [values, option] of [[[5, 2, 1], '8'], [[10, 5, 1], '16'], [[20, 5], '25'], [[20, 2, 2], '24'], [[5, 2], '7']]) {
+      const t = scene('MoneyScene', { plan, context: null });
+      give(t, values);
+      t.press('data-money-check');
+      assert.deepEqual(t.result(), tap(option, '8'), `change ${values.join('+')}`);
+      assert.equal([...t.marks.correct, ...t.marks.wrong][0], option, 'the response is the matching choice');
+      checks++;
+    }
+    const none = scene('MoneyScene', { plan: { ...plan, answer: 0, options: ['0', '10', '6', '7'] }, context: null });
+    none.press('data-money-none');
+    assert.deepEqual(none.result(), RIGHT, 'no change when none is due');
+    const cents = scene('MoneyScene', { plan: { kind: 'money', mode: 'pay', paid: 0, cents: true, answer: 9.6, options: ['9.50', '10.60', '9.70', '9.60'], left: false }, context: null });
+    give(cents, [5, 2, 2, 0.5, 0.1]);
+    cents.press('data-money-check');
+    assert.deepEqual(cents.marks.correct, ['9.60'], 'cents add up exactly');
+    checks += 2;
+  }
+  // 2. Prime test: arrange the tiles in rows before choosing; the choice marks as before.
+  {
+    const plan = { kind: 'tiles', n: 57 };
+    const options = ['Neither', 'Prime', 'Composite'];
+    const early = scene('TilesScene', { plan, options, answer: 'Composite' });
+    early.ui.click('Composite');
+    assert.deepEqual(early.result(), NONE, 'a choice before trying rows marks nothing');
+    for (const option of options) {
+      const t = scene('TilesScene', { plan, options, answer: 'Composite' });
+      t.ui.click('More rows'); t.ui.click('More rows');
+      assert.equal(t.find((p) => 'data-tile-words' in p).props.children, '3 rows of 19: a rectangle!');
+      t.ui.click(option);
+      assert.deepEqual(t.result(), tap(option, 'Composite'), `tiles: ${option}`);
+      checks++;
+    }
+  }
+  // 6. Thermometer below zero: move the liquid, then type; or move it to the end and choose what happened.
+  {
+    const plan = { kind: 'thermo', start: -2, min: -12, max: 12, startLabel: 'Current temperature', changeText: 'Rise 7°C', answer: '5', typed: true, target: null };
+    const early = scene('ThermoScene', { plan, options: ['5', '9', '-9', '-5'] });
+    early.box().props.onSubmit(['5']);
+    assert.deepEqual(early.result(), NONE, 'Check before moving the thermometer marks nothing');
+    for (const option of ['5', '9', '-9', '-5', '−5']) {
+      const t = scene('ThermoScene', { plan, options: ['5', '9', '-9', '-5'] });
+      t.find((p) => typeof p.onChange === 'function' && 'marker' in p).props.onChange(5);
+      t.box().props.onSubmit([option]);
+      assert.deepEqual(t.result(), tap(option, '5'), `thermometer: ${option}`);
+      checks++;
+    }
+    const what = { kind: 'thermo', start: -9, min: -12, max: 12, startLabel: 'Start', changeText: 'Start −9°C · End −1°C', answer: 'It rose 8°C', typed: false, target: -1 };
+    const opts = ['It dropped 10°C', 'It dropped 8°C', 'It rose 8°C', 'It rose 10°C'];
+    const asleep = scene('ThermoScene', { plan: what, options: opts });
+    asleep.find((p) => typeof p.onChange === 'function' && 'marker' in p).props.onChange(-3);
+    asleep.ui.click('It rose 8°C');
+    assert.deepEqual(asleep.result(), NONE, 'the choices wake only at the end temperature');
+    for (const option of opts) {
+      const t = scene('ThermoScene', { plan: what, options: opts });
+      t.find((p) => typeof p.onChange === 'function' && 'marker' in p).props.onChange(-1);
+      t.ui.click(option);
+      assert.deepEqual(t.result(), tap(option, what.answer), `what happened: ${option}`);
+      checks++;
+    }
+  }
+  // 6. "What is the change?": the liquid goes from start to end, then the change is typed (− for a drop).
+  {
+    const plan = { kind: 'thermo', start: 2, min: -12, max: 12, startLabel: 'From', changeText: 'Start 2°C · End −6°C', answer: '-8', typed: true, target: -6, asks: 'change' };
+    const half = scene('ThermoScene', { plan, options: [] });
+    half.find((p) => typeof p.onChange === 'function' && 'marker' in p).props.onChange(-3);
+    half.box().props.onSubmit(['-8']);
+    assert.deepEqual(half.result(), NONE, 'the box opens only at the end temperature');
+    for (const [typed, expected] of [['-8', RIGHT], ['−8', RIGHT], ['8', WRONG]]) {
+      const t = scene('ThermoScene', { plan, options: [] });
+      t.find((p) => typeof p.onChange === 'function' && 'marker' in p).props.onChange(-6);
+      t.box().props.onSubmit([typed]);
+      assert.deepEqual(t.result(), expected, `change: ${typed}`);
+      checks++;
+    }
+  }
+  // 13. Move on the Cartesian plane: where the point lands is the choice.
+  {
+    const plan = { kind: 'plane', start: { x: 3, y: -2 }, bounds: { xMin: -5, xMax: 5, yMin: -5, yMax: 5 }, move: 'left 5 and up 3', options: ['(-2, 1)', '(8, 1)', '(-2, -5)'], answer: '(-2, 1)' };
+    const early = scene('PlaneScene', { plan });
+    assert.equal(early.find((p) => 'data-plane-check' in p).props.disabled, true, 'Check is shut until the point moves');
+    for (const [to, expected] of [[{ x: -2, y: 1 }, RIGHT], [{ x: -2, y: -5 }, WRONG], [{ x: 1, y: 1 }, WRONG]]) {
+      const t = scene('PlaneScene', { plan });
+      t.find((p) => typeof p.onMove === 'function').props.onMove(to);
+      t.press('data-plane-check');
+      assert.deepEqual(t.result(), expected, `plane: (${to.x}, ${to.y})`);
+      checks++;
+    }
+  }
+  // 11 (typed list). Output 4 of a followed algorithm, typed: marks as tapping that output did.
+  {
+    const question = { kind: 'skip_count', mode: 'algorithm_follow', prompt: 'Count the starting number as output 1. What is output 4?', sequence: [11, 21, 31], answer: 41, options: [41, 71, 52, 46], step: 10, algorithmStart: 11,
+      algorithmSteps: ['Record the starting number as output 1.', 'Add 10 to make the next output.', 'Repeat step 2 until you have 4 outputs.'], patternDescription: 'Each output is 10 more than the previous output.', patternOptions: ['Each output is 10 more than the previous output.', 'Each output doubles.'] };
+    const run = (typed) => {
+      const marks = { correct: 0, wrong: [] };
+      const ui = activityHarness('components/activities/SkipCount.tsx', { questionData: question, typedOutput: true, onCorrect: () => marks.correct++, onWrong: (v) => marks.wrong.push(v) });
+      ui.nodes('SlimTypedAnswer')[0].props.onSubmit([typed]);
+      return { marks, ui };
+    };
+    const old = (option) => {
+      const marks = { correct: 0, wrong: [] };
+      const ui = activityHarness('components/activities/SkipCount.tsx', { questionData: question, onCorrect: () => marks.correct++, onWrong: (v) => marks.wrong.push(v) });
+      ui.click(String(option));
+      return { marks, ui };
+    };
+    for (const option of question.options) {
+      const [t, o] = [run(String(option)), old(option)];
+      assert.deepEqual(t.marks, o.marks, `algorithm: typed ${option} marks as tapping it`);
+      assert.equal(t.ui.text(t.ui.render()).includes('Which statement describes the pattern?'), o.ui.text(o.ui.render()).includes('Which statement describes the pattern?'));
+      checks++;
+    }
+    assert.deepEqual(run('abc').marks.wrong, ['abc']);
+  }
+  return checks;
+}
+/** Same value: "0.6", ".6" and "0.60". */
+function typedNumberEq(a, b) { return Math.abs(Number(a) - Number(b)) < 1e-9; }

@@ -48,6 +48,7 @@ import { Fraction, MathFormattedText } from "@/components/FractionText";
 import { hasRequiredRelationshipVisual } from "@/lib/relationship-visual";
 import { countInlineMathAnswerSlots } from "@/lib/inline-math-answer";
 import { getPatternQuestionReadAloudText } from "@/lib/pattern-question-read-aloud";
+import { conversionTypedMatches } from "@/lib/number-level4-6-hands-on";
 
 function normalize(value: string) {
   return value.trim().toLowerCase().replace(/,/g, "").replace(/\s+/g, " ");
@@ -2225,17 +2226,9 @@ export default function TypedResponseActivity({
 
   function check() {
     if (isFractionDecimalPercentConversion && fractionDecimalPercentConversionVisual) {
-      const decimalMatches =
-        normalizeDecimalEquivalent(conversionDecimalInput) ===
-        normalizeDecimalEquivalent(fractionDecimalPercentConversionVisual.decimalAnswer);
       const normalizedPercent = conversionPercentInput.trim().replace(/\s+/g, "");
-      const expectedPercent = fractionDecimalPercentConversionVisual.percentAnswer;
-      const percentMatches =
-        normalizedPercent === expectedPercent ||
-        normalizedPercent === expectedPercent.replace("%", "");
-
       const submittedConversion = `${conversionDecimalInput.trim()}; ${normalizedPercent.replace(/%$/, "")}%`;
-      if (decimalMatches && percentMatches) {
+      if (conversionTypedMatches(conversionDecimalInput, conversionPercentInput, fractionDecimalPercentConversionVisual)) {
         onCorrect?.(submittedConversion);
       } else {
         onWrong?.(submittedConversion);

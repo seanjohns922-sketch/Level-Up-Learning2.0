@@ -22,7 +22,7 @@ import {
   buildAxisStep, dotPlotDisplay, dotPlotModeTask, dragPictographTask, optionForPercent, plotLineTask, plotStep, rangeBracketTask, shareGridTask, optionForTyped, pictographRowLimit, placementFromOrder, podiumOrderTask, slimHoopSortTask,
   STATISTICA_L4_HANDS_ON_LEVEL, STATISTICA_SLIM_SORT_LEVELS, typedGraphRead,
 } from "@/lib/statistica-level4-6-hands-on";
-import { chartNumber, chartRow, numberLevel46HandsOn, numberPlanPrompt, shiftedValue, typedNumberMatches } from "@/lib/number-level4-6-hands-on";
+import { chartNumber, chartRow, conversionTypedMatches, numberLevel46HandsOn, numberPlanPrompt, planeResponse, sameFraction, shiftedValue, tensAndOnes, typedNumberMatches, type NumberHandsOn } from "@/lib/number-level4-6-hands-on";
 import type { Year2QuestionData } from "@/data/activities/year2/lessonEngine";
 import { fewestTiles, LEVEL4_BALANCE_MAX_TILES, patternLevel4HandsOn } from "@/lib/pattern-level4-hands-on";
 import { balanceTilt } from "@/lib/pattern-level3-hands-on";
@@ -313,12 +313,63 @@ for (const { level, source, id, task } of realmRows("number")) {
     assert.equal(plan?.kind, "typed", `${id}: "${prompt}" is typed`);
     for (const option of (q as { options?: string[] }).options ?? []) assert.equal(typedNumberMatches(option, answer), option === answer);
     count(`L${level} fast multiplication typed`);
-  } else {
-    assert.equal(plan, null, `${id}: "${prompt}" keeps its card`);
+  } else if (plan) {
+    checkNumberRound2(id, plan, q, answer);
+    count(`L${level} number ${plan.kind}`);
   }
+}
+for (const key of ["L4 number grid", "L5 number grid", "L4 number wall", "L5 number wall", "L4 number area", "L5 number area", "L4 number money", "L5 number money", "L6 number tiles", "L6 number thermo", "L6 number plane", "L4 number algorithm", "L4 number typed", "L6 number typed"]) {
+  assert((counts[key] ?? 0) > 0, `no ${key} tasks were found`);
 }
 for (const key of ["L4 number line flag", "L5 number line flag", "L4 place-value slide", "L6 place-value slide", "L6 fraction bar", "L5 fast multiplication typed"]) {
   assert((counts[key] ?? 0) > 0, `no ${key} tasks were found`);
+}
+
+/** Round 2 Number plans: whatever the child builds, the answer the card marks is the question's own. */
+function checkNumberRound2(id: string, plan: NumberHandsOn, q: Year2QuestionData, answer: string) {
+  const options = ((q as { options?: Array<string | number> }).options ?? []).map(String);
+  const frac = (text: string) => { const [n, d] = text.split("/").map(Number); return { numerator: n!, denominator: d! }; };
+  const isPrime = (n: number) => n > 1 && Array.from({ length: Math.floor(Math.sqrt(n)) - 1 }, (_, i) => i + 2).every((d) => n % d !== 0);
+  switch (plan.kind) {
+    case "grid":
+      if (plan.convert) {
+        assert(conversionTypedMatches(plan.convert.decimalAnswer, plan.convert.percentAnswer, plan.convert), `${id}: the conversion answer marks right`);
+        assert(typedNumberMatches(String(plan.hundredths / 100), plan.convert.decimalAnswer), `${id}: the shaded grid is the decimal`);
+      } else assert(typedNumberMatches(String(plan.hundredths / 100), answer), `${id}: the shaded grid is the answer`);
+      break;
+    case "wall": {
+      const same = plan.options.map((o) => sameFraction(frac(o), plan.source));
+      plan.options.forEach((o, i) => assert.equal(o === plan.answer, plan.odd ? !same[i] : same[i], `${id}: ${o} on the wall must agree with the answer`));
+      break;
+    }
+    case "area": {
+      const [rows, cols] = [tensAndOnes(plan.left), tensAndOnes(plan.top)];
+      const expected = plan.ask ? rows[plan.ask.row]! * cols[plan.ask.col]! : plan.left * plan.top;
+      assert(typedNumberMatches(String(expected), plan.answer), `${id}: the area model gives ${plan.answer}`);
+      break;
+    }
+    case "money":
+      assert(plan.answer >= 0 && (plan.mode === "pay" || plan.paid >= plan.answer), `${id}: the money adds up`);
+      if (options.length) assert.equal(options.filter((o) => typedNumberMatches(o.replace("$", ""), String(plan.answer))).length, 1, `${id}: exactly one choice is the money built`);
+      break;
+    case "tiles":
+      assert.equal(answer, plan.n < 2 ? "Neither" : isPrime(plan.n) ? "Prime" : "Composite", `${id}: the tiles agree with the answer`);
+      break;
+    case "thermo":
+      if (!plan.typed) assert(new RegExp(`${Math.abs(plan.target! - plan.start)}°C`).test(answer) && /rose|dropped/.test(answer), `${id}: the change on the thermometer is the answer`);
+      else if (plan.target !== null) assert(typedNumberMatches(String(plan.target - plan.start), answer), `${id}: the move on the thermometer is the change`);
+      else for (const option of options) assert.equal(typedNumberMatches(option, answer), option === answer, `${id}: ${option}`);
+      break;
+    case "plane":
+      assert.equal(planeResponse({ x: Number(/-?\d+/.exec(answer.split(",")[0]!)![0]), y: Number(/-?\d+/.exec(answer.split(",")[1]!)![0]) }, options), answer, `${id}: landing on the answer picks it`);
+      assert.notEqual(planeResponse(plan.start, options), answer, `${id}: not moving is not the answer`);
+      break;
+    case "typed":
+      for (const option of options) assert.equal(typedNumberMatches(option, answer), option === answer, `${id}: typed ${option}`);
+      break;
+    default:
+      break;
+  }
 }
 
 // ── Pattern Peaks (Level 4 Weeks 1-2 lessons) ──
