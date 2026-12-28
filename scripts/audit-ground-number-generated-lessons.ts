@@ -87,6 +87,16 @@ for (let week = 1; week <= 12; week += 1) {
       }
       assert(!/(^|[^0-9])1 (gems|stars|crystals|robots|cubes|dots) (are|is)\b/i.test(`${t.prompt} ${t.speakText ?? ""}`), `${label} uses a plural after 1: "${t.prompt}".`);
       assert(!/\beach (gems|stars|blocks|cubes|dots|glowing dots|bolts|crystals|planets|rockets|robots|robot tokens|energy orbs|energy cells)\b/i.test(`${t.prompt} ${t.speakText ?? ""}`), `${label} says "each" with a plural: "${t.speakText}".`);
+      const shown = (t.shownSequence as Array<number | string> | undefined)?.filter((value): value is number => typeof value === "number") ?? [];
+      assert(shown.every((value) => value >= 0 && value <= 20), `${label} shows ${shown.join(", ")}, outside Ground's 0-20.`);
+      if (/biggest|smallest|comes first/i.test(String(t.prompt)) && t.kind === "groundMatch" && shown.length > 2) {
+        const rising = shown.every((value, index) => index === 0 || value > shown[index - 1]!);
+        const falling = shown.every((value, index) => index === 0 || value < shown[index - 1]!);
+        assert(!rising && !falling, `${label} shows ${shown.join(", ")} in order, so the answer is always the first or last card.`);
+      }
+      if (t.kind === "groundMatch" && /\bstart at\b|\bmove (back|forward)\b/i.test(String(t.speakText ?? ""))) {
+        assert(/\d/.test(String(t.prompt)), `${label} gives the move only by sound: "${t.speakText}".`);
+      }
       const lessonKey = `${week}.${lesson}`;
       if (t.kind === "groundMatch") {
         const match = task as Extract<PracticeTask, { kind: "groundMatch" }>;

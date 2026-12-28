@@ -708,8 +708,9 @@ function createNumberLineHopsTask(lessonId: string, difficulty: Difficulty): Pra
 function createWrongTileTask(lessonId: string, difficulty: Difficulty): PracticeTask {
   const memory = getMemory(lessonId);
   const moveBackward = difficulty === "hard" && Math.random() < 0.5;
-  const startNumber = moveBackward ? pickBackwardStart(memory, difficulty, 3) : pickForwardStart(memory, difficulty, 3);
-  const wrongTile = moveBackward ? startNumber + 2 : startNumber + 5;
+  // The spans keep the broken tile inside 0-20 as well as the path.
+  const startNumber = moveBackward ? pickBackwardStart(memory, difficulty, 3) : pickForwardStart(memory, difficulty, 5);
+  const wrongTile = moveBackward ? (startNumber + 2 <= 20 ? startNumber + 2 : startNumber - 5) : startNumber + 5;
   const sequence = moveBackward
     ? [startNumber, startNumber - 1, wrongTile, startNumber - 3]
     : [startNumber, startNumber + 1, wrongTile, startNumber + 3];
@@ -737,7 +738,7 @@ function createAudioMoveTask(lessonId: string, difficulty: Difficulty): Practice
   const target = moveBackward ? startNumber - steps : startNumber + steps;
   const options = buildMovementOptions(startNumber, steps, moveBackward ? "DESC" : "ASC", difficulty, memory);
   return makeMatchTask({
-    prompt: "Follow Numbot's instruction.",
+    prompt: `Start at ${startNumber}. Move ${moveBackward ? "back" : "forward"} ${steps}.`,
     speakText: moveBackward
       ? `Start at ${numberWord(startNumber)}. Move back ${numberWord(steps)}.`
       : `Start at ${numberWord(startNumber)}. Move forward ${numberWord(steps)}.`,
@@ -745,6 +746,8 @@ function createAudioMoveTask(lessonId: string, difficulty: Difficulty): Practice
     visualType: "ground-number-card",
     promptType: "number_to_numeral",
     shownNumeral: startNumber,
+    // The start card is drawn, so the move can be followed with the sound off.
+    shownSequence: [startNumber],
     options: options.map((option) => ({ id: option.id, kind: "numeral" as const, numeral: option.numeral })),
     correctOptionId: options.find((option) => option.numeral === target)!.id,
     feedback: { correct: "You followed the instruction!", wrong: "Listen to the direction and number of steps." },
@@ -823,7 +826,7 @@ function createPathTraceTask(lessonId: string, difficulty: Difficulty, direction
 
 function createSameJourneyTask(lessonId: string, difficulty: Difficulty): PracticeTask {
   const memory = getMemory(lessonId);
-  const startNumber = pickForwardStart(memory, difficulty, 3);
+  const startNumber = pickForwardStart(memory, difficulty, 4);
   const correct = Math.random() < 0.5;
   const shownSequence = correct
     ? [startNumber, startNumber + 1, startNumber + 2, startNumber + 3]
@@ -928,6 +931,14 @@ function createOrderingTask({
   });
 }
 
+/** `values` in an order that is neither smallest-to-biggest nor biggest-to-smallest. */
+function mixedOrder(values: readonly number[]) {
+  const sorted = (list: readonly number[]) => list.every((value, index) => index === 0 || value > list[index - 1]!) || list.every((value, index) => index === 0 || value < list[index - 1]!);
+  let mixed = shuffle(values);
+  while (values.length > 2 && sorted(mixed)) mixed = shuffle(values);
+  return mixed;
+}
+
 function createMagnitudeChoiceTask({
   lessonId,
   difficulty,
@@ -951,7 +962,8 @@ function createMagnitudeChoiceTask({
     targetNumber: target,
     visualType: "ground-number-card",
     promptType: "number_to_numeral",
-    shownSequence: values,
+    // Never shown in counting order: the biggest would always be last and the smallest first.
+    shownSequence: mixedOrder(values),
     options: options.map((option) => ({ id: option.id, kind: "numeral" as const, numeral: option.numeral })),
     correctOptionId: options.find((option) => option.numeral === target)!.id,
     feedback: {
@@ -1012,7 +1024,7 @@ function generateLesson3Task(lessonId: string, difficulty: Difficulty, kind: (ty
     case "build_order":
       return createOrderingTask({ lessonId, difficulty, prompt: "Build the order.", speakText: "Build the order.", direction: "ASC", count: orderCount });
     case "which_comes_first":
-      return createMagnitudeChoiceTask({ lessonId, difficulty, mode: "smallest", prompt: "Which number comes first?", speakText: "Which number comes first?" });
+      return createMagnitudeChoiceTask({ lessonId, difficulty, mode: "smallest", prompt: "Which number comes first when we count?", speakText: "Which number comes first when we count?" });
     case "number_line_sort":
       return createOrderingTask({ lessonId, difficulty, prompt: "Place the numbers on the number line.", speakText: "Place the numbers on the number line.", direction: "ASC", count: orderCount, badgeLabel: "Number Line" });
   }
