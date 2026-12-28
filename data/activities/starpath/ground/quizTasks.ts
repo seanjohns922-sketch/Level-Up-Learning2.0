@@ -258,7 +258,8 @@ export function quizPositionFindTask(round: number, target: number, relations: r
   const placements = [
     { id: `quiz-position-${target}-yes`, object: subject, relation, side },
     { id: `quiz-position-${target}-no`, object: subject, relation: relationDecoy(relation) },
-    { id: `quiz-position-${target}-other`, object: POSITION_OBJECTS[(round + 6) % POSITION_OBJECTS.length]!, relation: "beside" as const, side: "right" as const },
+    // The filler sits beside on the side the answer is not, so it never covers the answer.
+    { id: `quiz-position-${target}-other`, object: POSITION_OBJECTS[(round + 6) % POSITION_OBJECTS.length]!, relation: "beside" as const, side: side === "right" ? "left" as const : "right" as const },
   ];
   const clue = `${theObject(subject)} ${RELATION_PHRASE[relation]} ${theObject(anchor)}`;
   return {

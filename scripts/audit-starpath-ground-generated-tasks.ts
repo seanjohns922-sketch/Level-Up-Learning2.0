@@ -78,6 +78,9 @@ function check(task: PracticeTask, label: string) {
   if (t.kind === "starpathPositionPlace") checkDropSpots((t.slots as PositionSpot["relation"][]).map((relation) => ({ relation })), label);
   if (t.kind === "starpathPositionFind" || t.kind === "starpathPositionSequence") {
     const placements = t.placements as Array<{ id: string; object: string; relation: string; side?: string }>;
+    // Two objects in the same spot are drawn on top of each other: the one underneath cannot be seen or tapped.
+    const spots = placements.map((placement) => `${placement.relation}:${placement.relation === "beside" ? placement.side ?? "right" : ""}`);
+    assert.equal(new Set(spots).size, spots.length, `${label} puts two objects in the same spot (${spots.join(", ")}).`);
     const targets = t.kind === "starpathPositionFind" ? [t.correctId as string] : (t.steps as Array<{ targetId: string }>).map((step) => step.targetId);
     for (const id of targets) {
       const target = placements.find((placement) => placement.id === id);
