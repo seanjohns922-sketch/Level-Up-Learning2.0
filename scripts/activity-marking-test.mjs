@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { activityHarness } from './test-support/activity-harness.mjs';
+import { measurelandsCases } from './test-support/level4-6-marking-cases.mjs';
 let checks = 0;
 function typed(component, questionData, value, expected) {
   let correct = 0, wrong = 0;
@@ -420,5 +421,8 @@ for (const type of ['percent_structured_method', 'discount_step_method', 'multi_
   assert.equal(activityHarness('components/statistica/StatisticaGraphCard.tsx', { task, onCorrect() {}, onWrong() {} }, 'default', { context: atLevel(1) }).nodes('default').find((node) => node.props.categories === task.categories).props.dragBars, undefined, 'Level 1 keeps + and −');
   checks++;
 }
+
+// Levels 4-6 hands-on: each new interaction marks as the old choice did (scripts/test-support/level4-6-marking-cases.mjs).
+checks += measurelandsCases();
 
 console.log(`PASS: ${checks} production input/marking handler cases. Includes equivalent fractions, mixed numbers, ordering, zero, place value, partitions, arithmetic choices and ruler measurement. Shallow interaction tests do not certify browser lifecycle or layout.`);
