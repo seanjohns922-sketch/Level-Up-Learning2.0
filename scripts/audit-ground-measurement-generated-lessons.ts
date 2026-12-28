@@ -114,6 +114,10 @@ function check(task: PracticeTask, label: string) {
       const alsoContinue = objects.filter((object) => object.id !== correct.id && continues(value(object, task.fillState)));
       assert.equal(alsoContinue.length, 0, `${label} has another option that also continues the sequence: ${alsoContinue.map((object) => object.label).join(", ")}.`);
     }
+    if (task.scene === "sort" && task.bins?.some((bin) => bin.id === "heavy") && objects[0]?.axis === "mass") {
+      const weight = objects[0].compareValue;
+      assert(task.correctOptionId === "heavy" ? weight >= 10 : weight <= 4, `${label}: ${objects[0].label} is not clearly ${task.correctOptionId}.`);
+    }
     if (task.scene === "sort" && task.bins) {
       const answer = task.bins.find((bin) => bin.id === task.correctOptionId)?.label.toLowerCase();
       assert(!objects.some((object) => object.label.toLowerCase() === answer), `${label} names the answer on the card being sorted ("${answer}").`);

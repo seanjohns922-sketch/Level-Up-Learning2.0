@@ -220,9 +220,9 @@ export function buildMeasurelandsWeek2QuizTasks(): PracticeTask[] {
       kind: "measurementCompare",
       scene: "sort",
       prompt: "Is it heavy or light?",
-      speakText: "Is the apple heavy or light?",
+      speakText: "Is the leaf heavy or light?",
       badgeLabel: "Heavy or Light Sort",
-      objects: [toWeek2MassCompareObject(WEEK2_MASS_OBJECTS.apple, "rose")],
+      objects: [toWeek2MassCompareObject(WEEK2_MASS_OBJECTS.leaf, "rose")],
       bins: [
         { id: "heavy", label: "Heavy", icon: "🪨" },
         { id: "light", label: "Light", icon: "🪶" },

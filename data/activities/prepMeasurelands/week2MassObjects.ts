@@ -55,6 +55,11 @@ export const WEEK2_HEAVY_OBJECTS: Week2MassThing[] = [
   WEEK2_MASS_OBJECTS.watermelon,
 ];
 
+// "Is it heavy or light?" asks for an absolute judgement, so it only uses objects no child
+// would argue about. The comparison tasks keep the wider pools above.
+export const WEEK2_SORT_LIGHT_OBJECTS: Week2MassThing[] = [WEEK2_MASS_OBJECTS.feather, WEEK2_MASS_OBJECTS.leaf, WEEK2_MASS_OBJECTS.pencil];
+export const WEEK2_SORT_HEAVY_OBJECTS: Week2MassThing[] = [WEEK2_MASS_OBJECTS.chair, WEEK2_MASS_OBJECTS.rock, WEEK2_MASS_OBJECTS.watermelon];
+
 export const WEEK2_TRIO_SETS: Week2MassSet[] = [
   {
     setId: "feather-apple-backpack",

@@ -2,6 +2,8 @@ import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-
 import {
   WEEK2_HEAVY_OBJECTS,
   WEEK2_LIGHT_OBJECTS,
+  WEEK2_SORT_HEAVY_OBJECTS,
+  WEEK2_SORT_LIGHT_OBJECTS,
   WEEK2_MASS_OBJECTS,
   toWeek2MassCompareObject,
 } from "./week2MassObjects";
@@ -11,8 +13,9 @@ import {
 //   A — Which Is Heavier?   (scene "pair", tap the heavier)
 //   B — Which Is Lighter?   (scene "pair", tap the lighter)
 //   C — Heavy or Light Sort (scene "sort", drop one object into Heavy / Light)
-// Objects have obviously different masses (heavy ≥ 7, light ≤ 3) so every
-// question has exactly one defensible answer.
+// Pairs always join a heavy object (7 or more) with a light one (6 or less), so every
+// comparison has one answer; the sort uses only clear-cut objects (feather, leaf, pencil;
+// chair, rock, watermelon).
 
 type CompareTask = Extract<PracticeTask, { kind: "measurementCompare" }>;
 type MObj = CompareTask["objects"][number];
@@ -133,7 +136,7 @@ function buildLighterTask(memory: LessonMemory): CompareTask {
 // Activity C — Heavy or Light Sort: drop one object into the right basket.
 function buildSortTask(memory: LessonMemory): CompareTask {
   const fromHeavy = Math.random() < 0.5;
-  const pool = fromHeavy ? WEEK2_HEAVY_OBJECTS : WEEK2_LIGHT_OBJECTS;
+  const pool = fromHeavy ? WEEK2_SORT_HEAVY_OBJECTS : WEEK2_SORT_LIGHT_OBJECTS;
   let thing = choose(pool);
   let guard = 0;
   while (thing.id === memory.lastSetId && guard++ < 20) thing = choose(pool);
