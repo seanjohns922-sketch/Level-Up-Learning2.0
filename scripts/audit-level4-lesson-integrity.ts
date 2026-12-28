@@ -41,6 +41,26 @@ for (let run = 0; run < RUNS; run += 1) {
   }
 }
 
+// Measurelands "Which reading is correct?": every option is a half-centimetre reading on the
+// ruler, so the answer is never "the only one that isn't whole", and it is not always the middle one.
+{
+  const rank = [0, 0, 0];
+  for (let run = 0; run < RUNS; run += 1) {
+    resetY4MeasurelandsLessonSessionState();
+    const tasks = [...Array.from({ length: 12 }, () => resolveY4MeasurelandsLessonTask("y4-measurement-w1-l1", "medium")), ...getY4MeasurelandsLessonQuizContribution("y4-measurement-w1-l1")];
+    for (const task of tasks) {
+      if (task?.kind !== "rulerMeasure" || task.badgeLabel !== "Which Reading Is Correct?") continue;
+      const options = (task.options ?? []).map(Number);
+      assert.equal(options.length, 3, `Which reading: three options (${options})`);
+      assert(options.every((value) => value % 1 === 0.5 && value >= 1 && value <= task.rulerCm), `Which reading: options ${options} are not all half-centimetre readings on a ${task.rulerCm} cm ruler`);
+      assert(options.includes(Number(task.correctAnswer)), `Which reading: ${task.correctAnswer} is not an option`);
+      rank[[...options].sort((a, b) => a - b).indexOf(Number(task.correctAnswer))]! += 1;
+    }
+  }
+  const total = rank.reduce((sum, n) => sum + n, 0);
+  assert(total > 100 && rank.every((n) => n / total > 0.15), `Which reading: the answer is lowest/middle/highest ${rank.join("/")} times`);
+}
+
 // Measurelands weekly quizzes: no question appears twice in one quiz.
 for (let run = 0; run < RUNS; run += 1) {
   for (let week = 1; week <= 8; week += 1) {
