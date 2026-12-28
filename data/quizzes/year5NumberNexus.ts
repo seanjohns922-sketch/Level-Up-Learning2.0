@@ -100,9 +100,11 @@ function buildLesson(week: number, lesson: Lesson): Draft[] {
         return choice(id, lesson, `Which number is a factor of ${number}?`, factor, notFactors);
       }
       if (lesson === 2) {
-        // Alternate multiples of 7 with near misses, so the answer is found by dividing.
-        const value = number * 7 + (index % 2 === 0 ? 0 : 3);
-        return choice(id, lesson, `Is ${value} divisible by 7?`, index % 2 === 0 ? "Yes" : "No", [index % 2 === 0 ? "No" : "Yes", "Cannot be decided"]);
+        // The divisibility tests Lesson 2 teaches (digit sum for 3 and 9, last two digits for 4,
+        // even and digit sum for 6, last digit for 10); the answers do not alternate.
+        const [shown, divisor] = ([["2,184", 3], ["1,354", 4], ["745", 10], ["3,618", 9], ["4,236", 6]] as const)[index]!;
+        const divisible = Number(shown.replace(",", "")) % divisor === 0;
+        return choice(id, lesson, `Is ${shown} divisible by ${divisor}?`, divisible ? "Yes" : "No", [divisible ? "No" : "Yes", "Cannot be decided"]);
       }
       const candidate = number + index;
       return choice(id, lesson, `Test ${candidate}: is it divisible by 3?`, candidate % 3 === 0 ? "Yes" : "No", [candidate % 3 === 0 ? "No" : "Yes", "Cannot be decided"]);

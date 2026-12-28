@@ -121,6 +121,24 @@ for (let week = 1; week <= 12; week += 1) {
     assert(new Set(answers).size > 1, `Number Level 5 Week ${week} Lesson ${lesson + 1} quiz answers "${answers[0]}" five times`);
   }
 }
+// Divisibility questions only use tests the lessons teach (no test for 7 is taught), are marked
+// correctly, and their Yes/No answers do not simply alternate.
+for (let week = 1; week <= 12; week += 1) {
+  for (let lesson = 0; lesson < 3; lesson += 1) {
+    const questions = buildYear5NumberNexusWeeklyQuiz(week).slice(lesson * 5, lesson * 5 + 5);
+    const verdicts: string[] = [];
+    for (const question of questions) {
+      const asked = /^Is ([\d,]+) divisible by (\d+)\?$/.exec(question.prompt);
+      if (!asked) continue;
+      const [value, divisor] = [Number(asked[1]!.replaceAll(",", "")), Number(asked[2])];
+      assert([2, 3, 4, 5, 6, 8, 9, 10].includes(divisor), `Number Level 5 Week ${week}: "${question.prompt}" uses a divisibility test the lessons never teach`);
+      const keyed = question.options?.[question.correctIndex ?? -1];
+      assert.equal(keyed, value % divisor === 0 ? "Yes" : "No", `Number Level 5 Week ${week}: "${question.prompt}" is keyed ${keyed}`);
+      verdicts.push(keyed!);
+    }
+    if (verdicts.length === 5) assert(verdicts.some((verdict, i) => i > 0 && verdict === verdicts[i - 1]), `Number Level 5 Week ${week} Lesson ${lesson + 1}: divisibility answers alternate (${verdicts.join(", ")})`);
+  }
+}
 const week9 = new Set(buildYear5NumberNexusWeeklyQuiz(9).map(numberQuizKey));
 assert(!buildYear5NumberNexusWeeklyQuiz(10).some((question) => week9.has(numberQuizKey(question))), "Number Level 5 Week 10 quiz repeats Week 9 questions");
 
@@ -347,4 +365,4 @@ for (let week = 1; week <= 5; week += 1) {
   }
 }
 
-console.log("PASS: Level 5 lesson and weekly-quiz integrity (Number decimals, money and weekly quizzes, Measurelands area and quiz repeats, Starpath transformations and quizzes, Pattern Peaks, Statistica and Chance Hollow quizzes).");
+console.log("PASS: Level 5 lesson and weekly-quiz integrity (Number decimals, money and weekly quizzes, taught divisibility tests, Measurelands area and quiz repeats, Starpath transformations and quizzes, Pattern Peaks, Statistica and Chance Hollow quizzes).");
