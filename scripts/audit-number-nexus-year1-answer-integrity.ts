@@ -44,4 +44,12 @@ let checks = 0;
   checks += 2;
 }
 
+// Week 12 Lesson 2 boosters draw from a seed, so a redraw keeps the question the child is working on.
+{
+  const revision = read("components/week12/TargetedRevision.tsx");
+  const render = revision.slice(revision.indexOf("function renderBooster()"), revision.indexOf("  return (\n    <div"));
+  assert(render.length > 0 && !render.includes("Math.random") && render.includes("seededDraws("), "Targeted Revision boosters are drawn afresh on every render.");
+  checks += 1;
+}
+
 console.log(`Level 1 Number Nexus answer integrity passed: ${checks} checks.`);
