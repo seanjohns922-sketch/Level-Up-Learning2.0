@@ -58,8 +58,8 @@ const ORDER_SETS: ContainerSet[] = [
     items: [CONTAINERS.mug, CONTAINERS.kettle, CONTAINERS.bucket, CONTAINERS.bathtub],
   },
   {
-    setId: "cup-bottle-jug-bucket-2",
-    items: [CONTAINERS.cup, CONTAINERS.bottle, CONTAINERS.jug, CONTAINERS.bucket],
+    setId: "cup-jug-watering-fishtank",
+    items: [CONTAINERS.cup, CONTAINERS.jug, CONTAINERS.wateringCan, CONTAINERS.fishTank],
   },
 ];
 

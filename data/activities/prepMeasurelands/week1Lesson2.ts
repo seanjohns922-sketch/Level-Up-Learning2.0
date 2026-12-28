@@ -73,7 +73,7 @@ const FAMILIES: Family[] = [
 // Three different creatures/objects naturally ordered by length (smallest → biggest).
 const CREATURE_SETS: Array<Array<{ label: string; icon: string }>> = [
   [{ label: "Worm", icon: "🪱" }, { label: "Snake", icon: "🐍" }, { label: "Dragon", icon: "🐉" }],
-  [{ label: "Twig", icon: "🌱" }, { label: "Stick", icon: "🪵" }, { label: "Log", icon: "🌳" }],
+  [{ label: "Caterpillar", icon: "🐛" }, { label: "Lizard", icon: "🦎" }, { label: "Crocodile", icon: "🐊" }],
   [{ label: "Mouse", icon: "🐭" }, { label: "Cat", icon: "🐈" }, { label: "Horse", icon: "🐎" }],
   [{ label: "Canoe", icon: "🛶" }, { label: "Boat", icon: "⛵" }, { label: "Ship", icon: "🚢" }],
 ];
