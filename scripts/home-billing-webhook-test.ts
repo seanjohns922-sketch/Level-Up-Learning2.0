@@ -4,7 +4,7 @@ import { beginTrial, readSetup, activateTrial, TRIAL_FLOW } from "@/lib/billing/
 // Signatures are made with a throwaway test secret, the way Stripe signs them.
 import assert from "node:assert/strict";
 import Stripe from "stripe";
-import { createHomeCheckout, previewFamilyUpgrade, upgradeToFamily, scheduleChildDowngrade, type PlanActionContext } from "@/lib/billing/home-plan-actions";
+import { createBillingPortal, createHomeCheckout, previewFamilyUpgrade, upgradeToFamily, scheduleChildDowngrade, type PlanActionContext } from "@/lib/billing/home-plan-actions";
 import { SANDBOX_PRICES, validatePrice } from "@/lib/billing/stripe-prices";
 import { totalCents } from "@/lib/billing/plans";
 import { HOME_PLAN_PRICES, formatAud, lookupKeyFor, planForLookupKey, planPriceLabel } from "@/lib/billing/plans";
@@ -380,6 +380,19 @@ await check("exact licence totals and seven-day grace are independent of retry d
   assert.throws(() => stateFromStripeSubscription(failed));
 });
 
+await check("portal returns parents to RELIQ billing on the same deployment", async () => {
+  const context = {
+    origin: "https://preview.example.test",
+    parent: { user: { id: PARENT } },
+    store: { getAccount: async () => ({ customerId: "cus_test" }) },
+    stripe: { billingPortal: { sessions: { create: async (args: Stripe.BillingPortal.SessionCreateParams) => {
+      assert.equal(args.return_url, "https://preview.example.test/parent#billing");
+      return { url: "https://billing.stripe.com/test" };
+    } } } },
+  } as unknown as PlanActionContext;
+  assert.equal((await createBillingPortal(context)).url, "https://billing.stripe.com/test");
+});
+
 await check("sandbox Checkout sends exact quantities, blocks duplicate plans and does not repeat trials", async () => {
   const store = new MemoryStore();
   store.account = { accountId:"a", customerId:"cus_1", provider:"stripe", subscriptionId:null,
@@ -399,6 +412,7 @@ await check("sandbox Checkout sends exact quantities, blocks duplicate plans and
     for (let n=1;n<=5;n++) {
       const plan = n===1 ? "child" : "family";
       await createHomeCheckout(context,plan,interval,n);
+      assert.equal(sessions.at(-1)?.branding_settings?.display_name, "RELIQ");
       assert.deepEqual(sessions.at(-1)?.line_items,[{price:SANDBOX_PRICES[plan][interval],quantity:n}]);
       assert.equal(sessions.at(-1)?.subscription_data?.trial_period_days,7);
     }
@@ -525,6 +539,7 @@ await check("checkout precedes identity, only a matching verified parent starts 
   await assert.rejects(beginTrial(stripe, origin, { plan: "family", interval: "month", quantity: 6 }));
   await beginTrial(stripe, origin, { plan: "family", interval: "month", quantity: 2 });
   assert.equal(sessions[0].mode, "setup");
+  assert.equal(sessions[0].branding_settings?.display_name, "RELIQ");
   assert.equal(created.length, 0);
   await assert.rejects(readSetup(stripe, "cs_live_invalid"));
   const details = await readSetup(stripe, id);

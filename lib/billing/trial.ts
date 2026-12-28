@@ -23,6 +23,7 @@ export async function beginTrial(stripe: Stripe, origin: string, body: Record<st
   const { plan, interval, quantity, label } = selection(body.plan, body.interval, body.quantity);
   const price = await priceFor(stripe, plan, interval);
   const session = await stripe.checkout.sessions.create({
+    branding_settings: { display_name: "RELIQ" },
     mode: "setup", currency: "aud", allowed_payment_method_types: ["card"],
     metadata: { flow: TRIAL_FLOW, plan, interval, quantity: String(quantity), price: price.id },
     custom_text: { submit: { message: `RELIQ Home · ${label}. A$0 today. Save your card for automatic renewals after your ${HOME_TRIAL_DAYS}-day free trial. Finish your RELIQ account to start. Cancel before the trial ends to avoid charges.` } },

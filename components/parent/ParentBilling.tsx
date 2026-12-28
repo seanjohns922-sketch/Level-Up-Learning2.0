@@ -1,7 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
-import { ArrowRight, CreditCard, LoaderCircle, LockKeyhole } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { ArrowRight, CreditCard, ExternalLink, LoaderCircle, LockKeyhole } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import {
   HOME_PLAN_NAMES,
@@ -65,6 +65,48 @@ export default function ParentBilling({ childList, onChanged }: { childList: rea
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [panel, setPanel] = useState<"upgrade" | "downgrade" | null>(null);
+
+  const portalOpen = useRef(false);
+
+  // Keep the dashboard available even when Stripe hides its return link.
+  async function manageBilling() {
+    // Open synchronously during the click, before requesting a private session.
+    const tab = window.open("about:blank", "_blank");
+    if (!tab) throw new Error("Allow pop-ups for RELIQ, then select Manage billing again.");
+    try {
+      tab.opener = null;
+      tab.document.title = "RELIQ Home billing";
+      tab.document.body.textContent = "Opening secure billing… Close this tab to return to RELIQ.";
+      const { url } = await billingRequest<{ url: string }>("/api/billing/portal");
+      if (tab.closed) return;
+      tab.location.replace(url);
+      portalOpen.current = true;
+    } catch (failure) {
+      tab.close();
+      throw failure;
+    }
+  }
+
+  useEffect(() => {
+    let timer: number | undefined;
+    function refreshOnReturn() {
+      if (!portalOpen.current || document.hidden || !document.hasFocus()) return;
+      window.clearTimeout(timer);
+      // Give the subscription webhook time to reach the dashboard.
+      timer = window.setTimeout(() => {
+        if (document.hidden || !document.hasFocus()) return;
+        portalOpen.current = false;
+        void onChanged();
+      }, 1000);
+    }
+    window.addEventListener("focus", refreshOnReturn);
+    document.addEventListener("visibilitychange", refreshOnReturn);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener("focus", refreshOnReturn);
+      document.removeEventListener("visibilitychange", refreshOnReturn);
+    };
+  }, [onChanged]);
 
   // Back from Stripe Checkout: the webhook may take a few seconds to arrive.
   useEffect(() => {
@@ -143,9 +185,12 @@ export default function ParentBilling({ childList, onChanged }: { childList: rea
           {notice ? <p role="status" className="mt-2 text-sm font-bold text-[var(--reliq-lime-ink)]">{notice}</p> : null}
         </div>
         {manageable ? (
-          <button type="button" disabled={busy} onClick={() => void run(() => openStripePage("/api/billing/portal"))} className={ADULT_SECONDARY_BUTTON}>
-            Manage billing
-          </button>
+          <div className="flex flex-col items-start gap-2 sm:items-end">
+            <button type="button" disabled={busy} onClick={() => void run(manageBilling)} className={ADULT_SECONDARY_BUTTON} aria-label="Manage billing (opens in a new tab)">
+              Manage billing <ExternalLink className="ml-2 inline h-4 w-4" aria-hidden="true" />
+            </button>
+            <p className="text-sm text-slate-600">Close the billing tab to return to RELIQ.</p>
+          </div>
         ) : null}
       </div>
 

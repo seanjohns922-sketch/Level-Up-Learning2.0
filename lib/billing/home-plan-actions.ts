@@ -64,6 +64,7 @@ export async function createHomeCheckout(context: PlanActionContext, plan: HomeP
   const metadata = { [PARENT_USER_METADATA_KEY]: parent.user.id };
 
   const session = await stripe.checkout.sessions.create({
+    branding_settings: { display_name: "RELIQ" },
     mode: "subscription",
     customer: customerId,
     client_reference_id: parent.user.id,
@@ -87,7 +88,7 @@ export async function createHomeCheckout(context: PlanActionContext, plan: HomeP
 export async function createBillingPortal({ stripe, store, parent, origin }: PlanActionContext) {
   const account = await store.getAccount(parent.user.id);
   if (!account.customerId) throw new BillingError(400, "There's no billing to manage yet.");
-  const session = await stripe.billingPortal.sessions.create({ customer: account.customerId, return_url: `${origin}/parent` });
+  const session = await stripe.billingPortal.sessions.create({ customer: account.customerId, return_url: `${origin}/parent#billing` });
   return { url: session.url };
 }
 
