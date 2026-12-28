@@ -15,7 +15,7 @@ const lesson = makeMixedLesson({
     badgeLabel: "Timewielder Trial",
     introBody: [
       "Time for the Time Challenge!",
-      "Which takes longer? Quick or slow?",
+      "Which takes longer? A short time or a long time?",
       "When does this happen — morning or night?",
       "Show what you've learned!",
     ],

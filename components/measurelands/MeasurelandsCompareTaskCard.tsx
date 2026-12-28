@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react";
 import DragPiece from "@/components/drag/DragPiece";
-import { Rabbit, Turtle, Volume2, School, House, Sunrise, Sun, Sunset, Moon, Star, CalendarDays, ArrowLeft, ArrowRight, Sandwich } from "lucide-react";
+import { Volume2, School, House, Sunrise, Sun, Sunset, Moon, Star, CalendarDays, ArrowLeft, ArrowRight, Sandwich } from "lucide-react";
 import OptionReadAloudButton from "@/components/OptionReadAloudButton";
 import ReadAloudBtn from "@/components/ReadAloudBtn";
 import { speak } from "@/lib/speak";
@@ -473,6 +473,16 @@ function TeachingMomentRow({ moment }: { moment: TeachingMoment }) {
   );
 }
 
+/* Short time / long time bins: a short bar and a long bar on the same track, the way the
+   duration race shows how long something takes. */
+function TimeBarGlyph({ long }: { long: boolean }) {
+  return (
+    <div className="h-5 w-28 overflow-hidden rounded-full border-[3px] border-[#cbb078] bg-[#fffaf0]" aria-hidden>
+      <div className="h-full rounded-full bg-[#b45309]" style={{ width: long ? "92%" : "26%" }} />
+    </div>
+  );
+}
+
 /* Mini container glyph for fill-state bins — a small jar filled to `fill` (0..1)
    so the option visually matches the container the student is reading. */
 function FillGlyph({ fill }: { fill: number }) {
@@ -549,10 +559,8 @@ function SortScene({
             >
               {typeof bin.fill === "number" ? (
                 <FillGlyph fill={bin.fill} />
-              ) : bin.icon === "quick" ? (
-                <Rabbit className="h-12 w-12 text-[#5f4725]" />
-              ) : bin.icon === "slow" ? (
-                <Turtle className="h-12 w-12 text-[#5f4725]" />
+              ) : bin.icon === "short-time" || bin.icon === "long-time" ? (
+                <TimeBarGlyph long={bin.icon === "long-time"} />
               ) : bin.icon === "weekday" ? (
                 <School className="h-12 w-12 text-[#5f4725]" />
               ) : bin.icon === "weekend" ? (

@@ -103,12 +103,17 @@ function check(task: PracticeTask, label: string) {
       const wantsSmall = /short|light|less|least|different/i.test(task.prompt) && correct && value(correct, task.fillState) === Math.min(...values);
       assert.equal(/short|light/.test(spoken), Boolean(wantsSmall), `${label}: Show me why says the answer is ${spoken} ("${why}").`);
     }
-    // Quick means 3 or less and slow means more than 3, as the Week 4 sort teaches: a wrong choice may not also fit.
-    if (task.scene === "trio" && objects[0]?.axis === "duration" && correct && /\b(quick|slow)\b/i.test(task.prompt)) {
-      const slow = /\bslow\b/i.test(task.prompt);
+    // A short time is 3 or less and a long time more than 3, as the Week 4 sort teaches: a wrong choice may not also fit.
+    if (task.scene === "trio" && objects[0]?.axis === "duration" && correct && /\b(short|long) time\b/i.test(task.prompt)) {
+      const long = /\blong time\b/i.test(task.prompt);
       for (const other of objects.filter((object) => object.id !== correct.id)) {
-        assert(slow ? other.compareValue <= 3 : other.compareValue > 3, `${label}: ${other.label} is also ${slow ? "slow" : "quick"}, so two answers are right.`);
+        assert(long ? other.compareValue <= 3 : other.compareValue > 3, `${label}: ${other.label} also takes a ${long ? "long" : "short"} time, so two answers are right.`);
       }
+    }
+    // How long something takes is never told with speed words: a movie is not slow, it takes a long time.
+    if (objects[0]?.axis === "duration") {
+      assert(!/\b(quick or slow|slow)\b/i.test(`${task.prompt} ${task.speakText ?? ""} ${(task.bins ?? []).map((bin) => bin.label).join(" ")}`), `${label} uses quick or slow for how long something takes.`);
+      if (task.scene === "sort") assert.equal(task.correctOptionId, objects[0].compareValue <= 3 ? "short" : "long", `${label} sorts ${objects[0].label} into the wrong time.`);
     }
     if (task.scene === "order" && task.orderedIds) {
       const ordered = task.orderedIds.map((id) => value(objects.find((object) => object.id === id)!, task.fillState));

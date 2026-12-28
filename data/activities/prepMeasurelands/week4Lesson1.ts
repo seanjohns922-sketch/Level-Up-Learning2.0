@@ -2,17 +2,20 @@ import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-
 import {
   WEEK4_ACTIVITIES,
   WEEK4_ACTIVITY_LIST,
+  LONG_TIME_MIN,
+  SHORT_TIME_MAX,
+  buildShortLongTimeSort,
   type DurationActivity,
 } from "@/data/activities/prepMeasurelands/week4Activities";
 
 // ── Measurelands · Ground Level · Week 4 · Lesson 1 — "Which Takes Longer?" ──
 // Foundation Measurement (AC9MFM01): compare the duration of familiar events
 // using everyday language — longer / shorter / takes more time / takes less
-// time / quick / slow. Duration is experienced, not measured (no clocks/timers).
+// time / short time / long time. Duration is experienced, not measured (no clocks/timers).
 // Reuses the shared measurementCompare scenes (axis "duration", image-only):
 //   A — Which Takes Longer?   (pair)
 //   B — Which Takes Less Time? (pair)
-//   C — Quick or Slow?        (sort, two bins)
+//   C — Short Time or Long Time? (sort, two bins)
 
 type CompareTask = Extract<PracticeTask, { kind: "measurementCompare" }>;
 type MObj = CompareTask["objects"][number];
@@ -20,9 +23,6 @@ type Accent = MObj["accent"];
 
 // Compare pairs must differ by at least this much so the answer is obvious.
 const MIN_GAP = 4;
-// Quick = clearly short, Slow = clearly long. The murky middle is never sorted.
-const QUICK_MAX = 3;
-const SLOW_MIN = 7;
 
 type LessonMemory = {
   introShown: boolean;
@@ -153,35 +153,16 @@ function buildLessTimeTask(memory: LessonMemory): CompareTask {
   };
 }
 
-// ── Activity C — Quick or Slow? (sort) ──────────────────────────────────────
-function buildQuickSlowTask(memory: LessonMemory): CompareTask {
-  const clear = WEEK4_ACTIVITY_LIST.filter(
-    (v) => v.durationValue <= QUICK_MAX || v.durationValue >= SLOW_MIN,
-  );
+// ── Activity C — Short Time or Long Time? (sort) ─────────────────────────────
+function buildShortLongTask(memory: LessonMemory): CompareTask {
+  const clear = WEEK4_ACTIVITY_LIST.filter((v) => v.durationValue <= SHORT_TIME_MAX || v.durationValue >= LONG_TIME_MIN);
   let activity = choose(clear);
   let guard = 0;
   while (activity.id === memory.lastSortId && guard++ < 20) {
     activity = choose(clear);
   }
   memory.lastSortId = activity.id;
-  const isQuick = activity.durationValue <= QUICK_MAX;
-  return {
-    kind: "measurementCompare",
-    scene: "sort",
-    prompt: "Quick or slow?",
-    speakText: `Does ${activity.label.toLowerCase()} take a quick time or a slow time?`,
-    badgeLabel: "Quick or Slow?",
-    objects: [toActObj(activity, choose(ACCENTS))],
-    bins: [
-      { id: "quick", label: "Quick", icon: "quick" },
-      { id: "slow", label: "Slow", icon: "slow" },
-    ],
-    correctOptionId: isQuick ? "quick" : "slow",
-    feedback: {
-      correct: isQuick ? "Yes! That is quick." : "Yes! That is slow.",
-      wrong: "Think about how long it takes.",
-    },
-  };
+  return buildShortLongTimeSort(activity, choose(ACCENTS));
 }
 
 export function buildMeasurelandsWeek4Lesson1QuizTasks(): PracticeTask[] {
@@ -268,7 +249,7 @@ export function generatePrepMeasurelandsWeek4Lesson1Task(
 
   if (rotation === "A") return buildLongerTask(memory);
   if (rotation === "B") return buildLessTimeTask(memory);
-  return buildQuickSlowTask(memory);
+  return buildShortLongTask(memory);
 }
 
 export function resetPrepMeasurelandsWeek4Lesson1TaskSessionState() {

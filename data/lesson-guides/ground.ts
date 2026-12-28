@@ -75,7 +75,7 @@ export const GROUND_GUIDES: Record<string, GroundGuide> = {
   "measurement:3:3": { say: "Look at the water. This one is empty. This one is half full. This one is full.", panels: [{ fill: 0, note: "empty" }, { fill: .5, note: "half full" }, { fill: 1, note: "full" }] },
   "measurement:4:1": { say: "Washing your hands is quick. A school day takes much longer.", panels: [img(`${D}/school-day.png`, "takes longer", 1.1, true), img(`${D}/wash-hands.png`, "quick", .9)] },
   "measurement:4:2": { say: "Put them in order, from the shortest time to the longest time.", panels: [img(`${D}/brush-teeth.png`, "shortest"), img(`${D}/lunch.png`), img(`${D}/school-day.png`, "longest")], join: "→" },
-  "measurement:4:3": { say: "Quick things are over soon. Slow things take a long time.", panels: [img(`${D}/shoes.png`, "quick"), img(`${D}/sleeping.png`, "slow")] },
+  "measurement:4:3": { say: "Some things take a short time, like putting on shoes. Some things take a long time, like sleeping.", panels: [img(`${D}/shoes.png`, "short time"), img(`${D}/sleeping.png`, "long time")] },
   "measurement:5:1": { say: "There are 7 days in a week. Monday, Tuesday, Wednesday, Thursday, Friday, Saturday, Sunday.", panels: [{ days: { highlight: [] } }] },
   "measurement:5:2": { say: "The days always go in the same order. After Monday comes Tuesday.", panels: [{ days: { highlight: [1], from: 0, to: 3 } }] },
   "measurement:5:3": { say: "Monday to Friday are weekdays. Saturday and Sunday are the weekend.", panels: [img("days-3d/weekday.png", "weekdays"), img("days-3d/weekend.png", "weekend")] },
