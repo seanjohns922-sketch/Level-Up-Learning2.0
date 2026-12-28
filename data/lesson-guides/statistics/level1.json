@@ -376,7 +376,7 @@
   "steps": [
    "Look at how many votes each answer got.",
    "Place one picture for each vote.",
-   "Line the pictures up so the rows are easy to compare."
+   "Line the pictures up so the columns are easy to compare."
   ],
   "tip": "Keep the pictures the same size and evenly spaced.",
   "visual": {
@@ -415,12 +415,12 @@
   }
  },
  "3:2": {
-  "idea": "Read a picture graph by counting the pictures in each row.",
+  "idea": "Read a picture graph by counting the pictures in each column.",
   "example": "Swimming: 5 pictures → 5",
   "steps": [
-   "Find the row you are asked about.",
-   "Count the pictures in that row.",
-   "The longest row has the most votes."
+   "Find the column you are asked about.",
+   "Count the pictures in that column.",
+   "The tallest column has the most votes."
   ],
   "tip": "Count every picture once.",
   "visual": {
@@ -540,7 +540,7 @@
  },
  "4:2": {
   "idea": "Compare two counts to say which is more, less or the same.",
-  "example": "Cloudy 6, Sunny 4 → 2 more chose Cloudy",
+  "example": "Cloudy 6, Sunny 4 → 2 more days were Cloudy",
   "steps": [
    "Find both counts: 6 and 4.",
    "The bigger count has more.",
