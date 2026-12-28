@@ -34,8 +34,9 @@ export function objectMatchTask(round: number, target: number): PracticeTask {
     options,
     correctOptionId: correct.id,
     feedback: {
-      correct: `Yes! The ${label} is a ${targetShape}. ${SHAPE_FACTS[targetShape]}`,
-      wrong: `The ${label} is a ${targetShape}. ${SHAPE_FACTS[targetShape]}`,
+      // The object's own part sentence: "The rocket nose is a triangle", not "The rocket is a triangle".
+      correct: `Yes! ${SHAPE_OBJECTS[objectId].part} ${SHAPE_FACTS[targetShape]}`,
+      wrong: `${SHAPE_OBJECTS[objectId].part} ${SHAPE_FACTS[targetShape]}`,
     },
   };
 }
@@ -54,8 +55,8 @@ export function shapeExplorerTask(round: number, target: number): PracticeTask {
     objects,
     correctObjectId,
     feedback: {
-      correct: `Great spotting! The ${label} is shaped like a ${targetShape}. ${SHAPE_FACTS[targetShape]}`,
-      wrong: `The ${label} is the one shaped like a ${targetShape}.`,
+      correct: `Great spotting! ${SHAPE_OBJECTS[correctObjectId].part} ${SHAPE_FACTS[targetShape]}`,
+      wrong: `Look at the ${label}. ${SHAPE_OBJECTS[correctObjectId].part}`,
     },
   };
 }
