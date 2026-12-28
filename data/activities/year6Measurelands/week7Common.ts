@@ -126,14 +126,15 @@ export function playgroundInvestigation(): InvestigationTask {
 }
 export function campInvestigation(): InvestigationTask {
   const dep = 8 * 60 + choose([0, 30]), travel = choose([90, 120, 150]), arr = dep + travel;
+  // Water is shared by a tent group (15–20 L), not carried by one student.
   const bottles = choose([3, 4]), litres = bottles * 5, km = choose([3, 4, 5]), m = km * 1000;
   return {
     kind: "investigation", title: "Plan the School Camp", emoji: "🏕️", badgeLabel: "Master Engineer Challenge",
     prompt: "Plan the school camp.",
-    facts: [`Bus departs ${fmt12(dep)}, travels ${fmtDur(travel)}`, `Each student: ${bottles} bottles of 5 L water`, `Bushwalk: ${km} km`],
+    facts: [`Bus departs ${fmt12(dep)}, travels ${fmtDur(travel)}`, `Each tent group: ${bottles} water containers of 5 L`, `Bushwalk: ${km} km`],
     parts: [
       { q: "What time does the bus arrive at camp?", strategy: "Time", options: shuffle([fmt12(arr), fmt12(arr + 30), fmt12(dep + 60)]), answer: fmt12(arr) },
-      { q: "How many litres of water does each student carry?", strategy: "Capacity", options: shuffle([`${litres} L`, `${bottles + 5} L`, `${litres * 2} L`]), answer: `${litres} L` },
+      { q: "How many litres of water does each tent group get?", strategy: "Capacity", options: shuffle([`${litres} L`, `${bottles + 5} L`, `${litres * 2} L`]), answer: `${litres} L` },
       { q: `The bushwalk is ${km} km. How many metres is that?`, strategy: "Convert", options: shuffle([`${m} m`, `${km * 100} m`, `${km * 10} m`]), answer: `${m} m` }, // ×100 and ×10 slips; m ÷ 10 was the same as km × 100
     ],
     feedback: { correct: "Camp planned!", wrong: "Choose the right maths for each part." },

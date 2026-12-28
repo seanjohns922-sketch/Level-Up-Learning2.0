@@ -140,6 +140,9 @@ for (let draw = 0; draw < DRAWS; draw += 1) {
       // The camp bushwalk once offered "400 m, 400 m, 4000 m" (km × 100 equals m ÷ 10).
       const [repeated] = duplicateChoices(task);
       assert(!repeated, `${id}: a choice appears twice (${JSON.stringify(repeated?.options)})`);
+      // One child carries at most 3 L of water (the camp once gave each student 15–20 L).
+      const carried = /\b(?:each|every) (?:student|child|person)\b[^.]*?(\d+) (?:bottles?|containers?) of (\d+(?:\.\d+)?) L\b/i.exec(JSON.stringify(task));
+      assert(!carried || Number(carried[1]) * Number(carried[2]) <= 3, `${id}: one student carries ${carried?.[0]}`);
     }
   }
 }
@@ -233,4 +236,4 @@ for (const week of PATTERN_PEAKS_LEVEL6_PROGRAM) for (const lesson of week.lesso
   }
 }
 
-console.log("PASS: Level 6 lesson and weekly-quiz integrity (Number deals, equal values and quiz facts, Measurelands quiz repeats, Gauge reasons, repeated choices and unit giveaways, Starpath and Statistica repeats, Chance Hollow and Pattern Peaks answers).");
+console.log("PASS: Level 6 lesson and weekly-quiz integrity (Number deals, equal values and quiz facts, Measurelands quiz repeats, Gauge reasons, repeated choices, unit giveaways and water a child can carry, Starpath and Statistica repeats, Chance Hollow and Pattern Peaks answers).");
