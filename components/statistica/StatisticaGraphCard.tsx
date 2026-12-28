@@ -9,6 +9,7 @@ import { buildAxisStep, dotPlotModeTask } from "@/lib/statistica-level4-6-hands-
 import { StatisticaDotPlot } from "@/components/statistica/StatisticaDotPlot";
 import { SlimTypedAnswer } from "@/components/drag/SlimTypedAnswer";
 import { optionForTyped, typedGraphRead } from "@/lib/statistica-level4-6-hands-on";
+import { typedLevel1Count } from "@/lib/statistica-level1-hands-on";
 import { Check, Minus } from "lucide-react";
 import { TaskHeading } from "@/components/starpath/StarpathShapeTaskCard";
 import OptionReadAloudButton from "@/components/OptionReadAloudButton";
@@ -90,7 +91,7 @@ function GraphCard({ task, onCorrect, onWrong }: Props) {
   // Level 2 and 3 column graphs: drag each bar's top instead of tapping + and −.
   const level = useLessonLevel();
   const dragBars = dragBarsAt(level, task);
-  const typed = typedGraphRead(level, task);
+  const typed = typedGraphRead(level, task) || typedLevel1Count(level, task);
   const buildStep = task.buildStep ?? 1;
   const rows = Math.max(1, ...task.categories.map((c) => c.count));
   const [built, setBuilt] = useState<number[]>(() => task.categories.map(() => 0));
@@ -107,7 +108,7 @@ function GraphCard({ task, onCorrect, onWrong }: Props) {
     const ok = task.categories.every((c, i) => built[i] === c.count);
     if (ok) onCorrect(JSON.stringify(built)); else onWrong(built.join(","));
   }
-  // Levels 4-6 graph reads that work out a number: typed, then marked as the matching choice.
+  // Level 1 counts and Levels 4-6 graph reads that work out a number: typed, then marked as the matching choice.
   function submitTyped(text: string) {
     if (settled || !text.trim()) return;
     setSettled(true);

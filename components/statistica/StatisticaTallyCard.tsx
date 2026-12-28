@@ -4,7 +4,9 @@ import { useState } from "react";
 import { Check, Minus, Plus, Undo2 } from "lucide-react";
 import { useEarlyHandsOn, useLessonLevel } from "@/lib/level1-look";
 import { STATISTICA_HANDS_ON_LEVEL } from "@/lib/statistica-level3-hands-on";
-import { MAX_TALLY_MARKS } from "@/lib/statistica-level1-hands-on";
+import { MAX_TALLY_MARKS, typedLevel1Count } from "@/lib/statistica-level1-hands-on";
+import { optionForTyped } from "@/lib/statistica-level4-6-hands-on";
+import { SlimTypedAnswer } from "@/components/drag/SlimTypedAnswer";
 import { TaskHeading } from "@/components/starpath/StarpathShapeTaskCard";
 import OptionReadAloudButton from "@/components/OptionReadAloudButton";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
@@ -38,8 +40,10 @@ function TallyMarks({ n, size }: { n: number; size?: number }) {
 export default function StatisticaTallyCard({ task, onCorrect, onWrong }: { task: Task; onCorrect: (response?: string) => void; onWrong: (answer?: string) => void }) {
   const isRecord = task.mode === "record";
   // Levels 1 to 3 draw each tally mark with a tap.
-  const level3 = useLessonLevel() === STATISTICA_HANDS_ON_LEVEL;
+  const level = useLessonLevel();
+  const level3 = level === STATISTICA_HANDS_ON_LEVEL;
   const tapToDraw = (useEarlyHandsOn() || level3) && isRecord;
+  const typedRead = typedLevel1Count(level, task);
   const [built, setBuilt] = useState(0);
   const [chosen, setChosen] = useState<string | null>(null);
   const [settled, setSettled] = useState(false);
@@ -48,6 +52,13 @@ export default function StatisticaTallyCard({ task, onCorrect, onWrong }: { task
     if (settled) return;
     setSettled(true);
     if (built === task.count) onCorrect(JSON.stringify(built)); else onWrong(String(built));
+  }
+  // Level 1: the count is typed, then marked as the matching choice.
+  function submitTyped(text: string) {
+    if (settled || !text.trim()) return;
+    setSettled(true);
+    const option = optionForTyped(text, task.options ?? []);
+    if (option && (task.correctOptionIds ?? []).includes(option.id)) onCorrect(option.id); else onWrong(option?.id ?? text);
   }
   function submitRead() {
     if (settled || !chosen) return;
@@ -86,6 +97,10 @@ export default function StatisticaTallyCard({ task, onCorrect, onWrong }: { task
           </div>
           <div className="flex justify-center"><SubmitButton disabled={settled} onClick={submitRecord} /></div>
         </>
+      ) : typedRead ? (
+        <div className="mx-auto max-w-sm">
+          <SlimTypedAnswer tone="statistica" label="How many?" units={[""]} ready={!settled} waitingNote="" onSubmit={([typed]) => submitTyped(typed ?? "")} />
+        </div>
       ) : (
         <>
           <div className="mx-auto grid max-w-xs grid-cols-3 gap-2">

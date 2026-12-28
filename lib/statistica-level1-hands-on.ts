@@ -1,6 +1,8 @@
 // Statistica Level 1 and 2 hands-on rules: the votes that go onto a picture graph. Kept free of React so the
 // integrity scripts can check them against the lessons and quizzes.
 
+import type { PracticeTask } from "@/data/activities/year1/practice-task";
+
 export type Vote = { id: string; label: string; category: string };
 export type VoteColumn = { id: string; label: string };
 
@@ -30,4 +32,15 @@ export const MAX_VOTES_IN_COLUMN = 12;
 export function dealsEachVoteOnce(votes: Array<{ id: string }>, items: Array<{ id: string }>): boolean {
   const ids = new Set(votes.map((vote) => vote.id));
   return votes.length === items.length && ids.size === votes.length && items.every((item) => ids.has(item.id));
+}
+
+/**
+ * Level 1 reads a count off a tally or a graph ("How many chose Swimming?"). The child types the
+ * number; the choices only mark which number is right. Pressing one of three buttons let a child
+ * pick the answer's slot instead of counting.
+ */
+export function typedLevel1Count(level: number | null, task: PracticeTask): boolean {
+  if (level !== 1) return false;
+  if (task.kind !== "statisticaTally" && task.kind !== "statisticaGraph") return false;
+  return task.mode === "read" && (task.options ?? []).length > 0 && (task.options ?? []).every((option) => /^\d+$/.test(option.label));
 }
