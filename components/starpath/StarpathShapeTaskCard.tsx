@@ -105,7 +105,7 @@ const LEVEL_ONE_SHAPE_PAIRS = [
   },
   {
     title: "Square and rectangle",
-    tip: "Both have 4 straight sides, but their sides are not arranged the same way.",
+    tip: "A square has 4 equal sides. A rectangle has 2 long sides and 2 short sides.",
     shapes: [
       { shape: "square" as const, colour: "#86efac", rotation: 12 },
       { shape: "rectangle" as const, colour: "#f9a8d4", rotation: -18 },

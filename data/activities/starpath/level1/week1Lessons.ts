@@ -82,7 +82,7 @@ function disguiseTask(
       mode === "hologram"
         ? "Stabilise the hologram. Which shape is hiding?"
         : mode === "turntable"
-          ? "Turn the scanner. Which shape stays the same?"
+          ? "Turn the scanner. Which shape is it?"
           : `Find the disguised ${shape}.`,
     speakText:
       mode === "hologram"
