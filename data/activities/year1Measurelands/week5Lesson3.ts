@@ -183,19 +183,24 @@ export function resetY1MeasurelandsWeek5Lesson3TaskSessionState() {
 
 export function buildY1MeasurelandsWeek5Lesson3QuizTasks(): PracticeTask[] {
   const seed: LessonMemory = { introShown: true, cursor: 0, lastStart: null };
+  // Random months each build (January to April every time was learnt by heart); the last item keeps
+  // the December to January wrap.
+  const [firstNext, secondNext] = shuffle(Array.from({ length: 11 }, (_, index) => index));
+  const trail = randInt(9);
+  const trailMonths = [0, 1, 2, 3].map((offset) => monthAt(trail + offset));
   return [
-    buildNextMonthTask(seed, 0), // January -> February
-    buildNextMonthTask(seed, 10), // November -> December
-    buildMissingMonthTask(seed, 0, 2), // Jan Feb ? Apr
+    buildNextMonthTask(seed, firstNext),
+    buildNextMonthTask(seed, secondNext),
+    buildMissingMonthTask(seed, randInt(9), 1 + randInt(2)),
     {
       kind: "weekCycle",
       scene: "build",
       prompt: "Put the months in order.",
       speakText: "Put the months in order.",
       badgeLabel: "Build the Year Trail",
-      items: shuffle([monthAt(0), monthAt(1), monthAt(2), monthAt(3)].map(toCard)),
-      orderedIds: [monthAt(0), monthAt(1), monthAt(2), monthAt(3)].map((month) => month.id),
-      feedback: { correct: "January, February, March, April!", wrong: "Put the months in their usual order." },
+      items: shuffle(trailMonths.map(toCard)),
+      orderedIds: trailMonths.map((month) => month.id),
+      feedback: { correct: `${trailMonths.map((month) => month.label).join(", ")}!`, wrong: "Put the months in their usual order." },
     },
     buildNextMonthTask(seed, 11), // December -> January
   ];

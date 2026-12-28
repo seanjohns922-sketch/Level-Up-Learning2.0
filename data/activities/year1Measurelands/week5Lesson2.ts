@@ -85,18 +85,19 @@ function buildMonthTask(): WeekTask {
   };
 }
 
-// Activity B — order day < week < month.
-function buildWhichLongestTask(): WeekTask {
+// Activity B — order day < week < month: which is the longest, or the shortest?
+function buildWhichLongestTask(shortest = Math.random() < 0.5): WeekTask {
+  const word = shortest ? "shortest" : "longest";
   return {
     kind: "weekCycle",
     scene: "whichBigger",
-    prompt: "Which is the longest?",
-    speakText: "A day, a week, or a month — which is the longest?",
-    badgeLabel: "Longest Time",
+    prompt: `Which is the ${word}?`,
+    speakText: `A day, a week, or a month — which is the ${word}?`,
+    badgeLabel: shortest ? "Shortest Time" : "Longest Time",
     weekRows: 4,
     numbered: true,
-    textOptions: ["Day", "Week", "Month"],
-    correctTextOption: "Month",
+    textOptions: shuffle(["Day", "Week", "Month"]),
+    correctTextOption: shortest ? "Day" : "Month",
     feedback: { correct: "Yes — a day is short, a week is longer, a month is the longest.", wrong: "A day is short, a week is longer, a month is the longest." },
   };
 }
@@ -128,7 +129,7 @@ function buildWeekVsMonthTask(shorter: boolean): WeekTask {
     badgeLabel: shorter ? "Which Is Shorter?" : "Which Is Longer?",
     weekRows: 4,
     numbered: true,
-    textOptions: ["Week", "Month"],
+    textOptions: shuffle(["Week", "Month"]),
     correctTextOption: shorter ? "Week" : "Month",
     feedback: {
       correct: shorter ? "Yes — a week is shorter than a month." : "Yes — a month is longer than a week.",
