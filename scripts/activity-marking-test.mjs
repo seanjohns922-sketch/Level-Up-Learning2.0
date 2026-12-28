@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { activityHarness } from './test-support/activity-harness.mjs';
-import { measurelandsCases, numberCases, statisticaCases } from './test-support/level4-6-marking-cases.mjs';
+import { measurelandsCases, numberCases, patternCases, statisticaCases } from './test-support/level4-6-marking-cases.mjs';
 let checks = 0;
 function typed(component, questionData, value, expected) {
   let correct = 0, wrong = 0;
@@ -426,5 +426,6 @@ for (const type of ['percent_structured_method', 'discount_step_method', 'multi_
 checks += measurelandsCases();
 checks += statisticaCases();
 checks += numberCases();
+checks += patternCases();
 
 console.log(`PASS: ${checks} production input/marking handler cases. Includes equivalent fractions, mixed numbers, ordering, zero, place value, partitions, arithmetic choices and ruler measurement. Shallow interaction tests do not certify browser lifecycle or layout.`);

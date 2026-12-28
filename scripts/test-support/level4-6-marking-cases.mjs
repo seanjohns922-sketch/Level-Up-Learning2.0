@@ -527,3 +527,42 @@ export function numberCases() {
   return checks;
 }
 
+const BALANCE = 'components/pattern-peaks/BalanceIt.tsx';
+const FILL_BAR = 'components/level3/hands-on/FillBarModel.tsx';
+
+export function patternCases() {
+  let checks = 0;
+  // 8. Level 4 balance: 50, 10, 5 and 1 tiles until the beam is level, then type the missing part.
+  {
+    const plan = { kind: 'balance', left: [40, 61], known: 57, answer: 44, tiles: [50, 10, 5, 1], maxTiles: 14 };
+    const run = (tiles, typed) => {
+      const marks = { correct: 0, wrong: 0 };
+      const ui = activityHarness(BALANCE, { plan, onCorrect: () => marks.correct++, onWrong: () => marks.wrong++ });
+      const find = (test) => { let found; const walk = (n) => { if (found || !n || typeof n !== 'object') return; if (Array.isArray(n)) return n.forEach(walk); if (test(n.props ?? {})) { found = n; return; } if (typeof n.type === 'function') return walk(n.type(n.props)); walk(n.props?.children); walk(n.props?.actions); }; walk(ui.render()); return found; };
+      for (const tile of tiles) find((props) => typeof props.onPlace === 'function' && props.label?.startsWith(`A ${tile} tile`)).props.onPlace('pan-right');
+      const box = find((props) => typeof props.onSubmit === 'function' && 'ready' in props);
+      box.props.onSubmit(typed);
+      return { ...marks, ready: box.props.ready };
+    };
+    assert.deepEqual(run([10, 10], 44), { correct: 0, wrong: 0, ready: false }, 'Check before the beam is level marks nothing');
+    assert.deepEqual(run([10, 10, 10, 10, 1, 1, 1, 1], 44), { correct: 1, wrong: 0, ready: true }, 'level, 44 typed: right');
+    assert.deepEqual(run([10, 10, 10, 10, 1, 1, 1, 1], 45), { correct: 0, wrong: 1, ready: true }, 'level, 45 typed: wrong');
+    // The old typed card marked the same number the same way: the answer is the question's own.
+    checks += 3;
+  }
+  // 8. The inverse on the bar model: both numbers into the bar, then the answer row opens on the question's answer.
+  {
+    const plan = { kind: 'bar', steps: [{ sign: '-', from: 83, change: 58, result: 25 }], response: { type: 'number', answer: 25 } };
+    const ui = activityHarness(FILL_BAR, { plan, onCorrect() {}, onWrong() {} });
+    const find = (test) => { let found; const walk = (n) => { if (found || !n || typeof n !== 'object') return; if (Array.isArray(n)) return n.forEach(walk); if (test(n.props ?? {})) { found = n; return; } if (typeof n.type === 'function') return walk(n.type(n.props)); walk(n.props?.children); }; walk(ui.render()); return found; };
+    assert.equal(find((props) => 'response' in props && 'ready' in props).props.ready, false, 'the answer is shut before the bar is filled');
+    find((props) => typeof props.onPlace === 'function' && props.label?.startsWith('The number 83')).props.onPlace(null);
+    find((props) => typeof props.onPlace === 'function' && props.label?.startsWith('The number 58')).props.onPlace(null);
+    const row = find((props) => 'response' in props && 'ready' in props);
+    assert.equal(row.props.ready, true);
+    assert.deepEqual(row.props.response, { type: 'number', answer: 25 }, 'marked on the question\'s own answer');
+    checks += 2;
+  }
+  return checks;
+}
+

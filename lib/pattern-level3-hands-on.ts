@@ -11,7 +11,7 @@ type QuestionLike = { kind: string; prompt: string; answer?: unknown; visual?: u
  * then types the missing part. W4 L1 "Use the inverse: 31 − 8 = ?" fills the Level 3 bar model.
  */
 export type PatternHandsOn =
-  | { kind: "balance"; left: [number, number]; known: number; answer: number }
+  | { kind: "balance"; left: [number, number]; known: number; answer: number; tiles?: readonly number[]; maxTiles?: number }
   | Extract<Level3HandsOn, { kind: "bar" }>;
 
 /** The tiles a child can add to the light pan, biggest first. */

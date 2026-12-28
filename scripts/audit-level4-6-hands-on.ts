@@ -23,6 +23,8 @@ import {
 } from "@/lib/statistica-level4-6-hands-on";
 import { chartNumber, chartRow, numberLevel46HandsOn, shiftedValue, typedNumberMatches } from "@/lib/number-level4-6-hands-on";
 import type { Year2QuestionData } from "@/data/activities/year2/lessonEngine";
+import { fewestTiles, LEVEL4_BALANCE_MAX_TILES, patternLevel4HandsOn } from "@/lib/pattern-level4-hands-on";
+import { balanceTilt } from "@/lib/pattern-level3-hands-on";
 import { parseTypedClockTime, quantityParts, typed24HourMatches, typedPartsMatch, typedQuantityMatches } from "@/lib/typed-answers";
 
 /** "10:25 am": how the card writes a time. */
@@ -226,5 +228,27 @@ for (const { level, source, id, task } of realmRows("number")) {
 for (const key of ["L4 number line flag", "L5 number line flag", "L4 place-value slide", "L6 place-value slide", "L6 fraction bar", "L5 fast multiplication typed"]) {
   assert((counts[key] ?? 0) > 0, `no ${key} tasks were found`);
 }
+
+// ── Pattern Peaks (Level 4 Weeks 1-2 lessons) ──
+for (const { level, source, id, task } of realmRows("pattern")) {
+  if (source !== "lesson") continue;
+  const q = task as unknown as { kind: string; prompt: string; answer?: string };
+  const plan = patternLevel4HandsOn(id, q);
+  const week = Number(/-w(\d+)-/.exec(id)![1]);
+  const unknown = q.kind === "typed_response" && /(Type the unknown\.|^Use the inverse to find the unknown in .*)$/.test(q.prompt);
+  if (level !== 4 || week > 2 || !unknown) { assert.equal(plan, null, `${id}: "${q.prompt}" keeps its card`); continue; }
+  assert(plan, `${id}: "${q.prompt}" must go on the balance or the bar`);
+  const answer = Number(q.answer);
+  if (plan.kind === "balance") {
+    assert(fewestTiles(answer) <= LEVEL4_BALANCE_MAX_TILES, `${id}: ${answer} needs too many tiles`);
+    assert.equal(balanceTilt(plan.left[0] + plan.left[1], plan.known + answer), 0);
+    assert.notEqual(balanceTilt(plan.left[0] + plan.left[1], plan.known), 0, "the beam starts tipped");
+  } else {
+    assert.equal(plan.steps.at(-1)!.result, answer, `${id}: the bar ends on the answer`);
+    assert.deepEqual(plan.response, { type: "number", answer });
+  }
+  count(`L4 pattern ${plan.kind}`);
+}
+for (const key of ["L4 pattern balance", "L4 pattern bar"]) assert((counts[key] ?? 0) > 0, `no ${key} tasks were found`);
 
 console.log(`Levels 4-6 hands-on guard passed over ${rows.length} tasks (content fingerprint ${fingerprint.slice(0, 12)}):`, JSON.stringify(counts));

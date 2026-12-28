@@ -49,7 +49,9 @@ export default function BalanceIt({ plan, onCorrect, onWrong }: { plan: Plan; on
   const tilt = balanceTilt(left, right);
   const level = left === right;
   const lift = Math.sin((tilt * Math.PI) / 180) * ARM;
-  const full = tiles.length >= BALANCE_MAX_TILES;
+  // Level 4 brings its own tiles (with a 50) for bigger numbers; Level 3 keeps 10, 5 and 1.
+  const tileValues = plan.tiles ?? BALANCE_TILES;
+  const full = tiles.length >= (plan.maxTiles ?? BALANCE_MAX_TILES);
   const add = (value: number) => { if (!full) setTiles((current) => [...current, value].sort((a, b) => b - a)); };
   const remove = (index: number) => setTiles((current) => current.filter((_, i) => i !== index));
 
@@ -84,7 +86,7 @@ export default function BalanceIt({ plan, onCorrect, onWrong }: { plan: Plan; on
       <DragHintBar actions={
         <div className="flex items-center gap-2">
           <span className="text-xs font-black uppercase tracking-[0.12em] text-[#7a5d33]">Tiles</span>
-          {BALANCE_TILES.map((value) => (
+          {tileValues.map((value) => (
             <DragPiece key={value} label={`A ${value} tile. Drag it onto the right pan, or tap to add it`} disabled={full}
               accepts={(target) => target === PAN} onPlace={() => add(value)} className="rounded-lg disabled:opacity-40">
               <Weight value={value} tone="tile" />
@@ -97,7 +99,7 @@ export default function BalanceIt({ plan, onCorrect, onWrong }: { plan: Plan; on
 
       <TypedAnswerRow label={`${plan.left[0]} + ${plan.left[1]} = ${plan.known} +`} ready={level}
         waitingNote="When the beam is level, both sides are equal."
-        onSubmit={(typed) => (typed === plan.answer ? onCorrect?.(String(typed)) : onWrong?.(String(typed)))} />
+        onSubmit={(typed) => { if (level) (typed === plan.answer ? onCorrect?.(String(typed)) : onWrong?.(String(typed))); }} />
     </div>
   );
 }

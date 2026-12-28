@@ -25,6 +25,7 @@ import PatternHandsOnTask from "@/components/pattern-peaks/PatternHandsOnTask";
 import NumberLevel46Task from "@/components/number/NumberLevel46Task";
 import { numberLevel46HandsOn, numberPlanTyped } from "@/lib/number-level4-6-hands-on";
 import { patternLevel3HandsOn } from "@/lib/pattern-level3-hands-on";
+import { patternLevel4HandsOn } from "@/lib/pattern-level4-hands-on";
 import { lessonWrongLine, showMeWhyLevel23 } from "@/lib/show-me-why-level2-3";
 import { patternWrongLine, showMeWhyPattern } from "@/lib/show-me-why-realms";
 import { wrongSheetSpeech } from "@/lib/show-me-why";
@@ -684,9 +685,12 @@ export function Year2LessonEngine({
     () => ((isLevelFourNumber || isLevelFiveNumber || isLevelSixNumber) && currentQuestion ? numberLevel46HandsOn(lesson.id, currentQuestion) : null),
     [isLevelFourNumber, isLevelFiveNumber, isLevelSixNumber, lesson.id, currentQuestion]
   );
-  // Level 3 Pattern Peaks: balance both sides (W5, W8 L3) and fill the bar model (W4 L1) before typing.
+  // Pattern Peaks Level 3 (W5, W8 L3, W4 L1) and Level 4 (W1-W2): balance both sides or fill the bar model before typing.
   const patternPlan = useMemo(
-    () => (isPattern && levelNumber === 3 && currentQuestion ? patternLevel3HandsOn(lesson.id, currentQuestion) : null),
+    () => (!isPattern || !currentQuestion ? null
+      : levelNumber === 3 ? patternLevel3HandsOn(lesson.id, currentQuestion)
+        // Level 4 Weeks 1-2 unknowns: the same balance (with bigger tiles) and inverse bar model.
+        : levelNumber === 4 ? patternLevel4HandsOn(lesson.id, currentQuestion) : null),
     [isPattern, levelNumber, lesson.id, currentQuestion]
   );
   const currentTurnSafe =
