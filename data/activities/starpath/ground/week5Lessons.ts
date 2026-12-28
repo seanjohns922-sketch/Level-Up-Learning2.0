@@ -39,7 +39,7 @@ export const WHERE_AM_I_CONTENT = {
   teaching: { title: "Where Am I?", durationMinutes: 1, taskKind: "starpathShapeIntro" },
   activities: [
     { key: "describe-self", title: "Where Am I?", description: "Describe the explorer's position relative to an object.", taskKinds: ["starpathPositionWord"] },
-    { key: "match-position", title: "Match the Scene", description: "Choose the picture with the stated explorer position.", taskKinds: ["starpathPositionPicture"] },
+    { key: "match-position", title: "Put It There", description: "Put the explorer where the clue says.", taskKinds: ["starpathPositionPicture"] },
     { key: "place-explorer", title: "Place the Explorer", description: "Place the explorer relative to a familiar object.", taskKinds: ["starpathPositionPlace"] },
   ],
   reflection: { prompt: "What makes a position description clear?", options: ["A position word", "A reference object", "Both"] },
@@ -55,7 +55,7 @@ export const WHERE_ARE_WE_CONTENT = {
   teaching: { title: "Where Are We?", durationMinutes: 1, taskKind: "starpathShapeIntro" },
   activities: [
     { key: "compare-people", title: "Compare People", description: "Describe one person's position relative to another.", taskKinds: ["starpathPositionWord"] },
-    { key: "choose-scene", title: "Choose the Scene", description: "Match people and objects to a position clue.", taskKinds: ["starpathPositionPicture"] },
+    { key: "choose-scene", title: "Put It There", description: "Put people and objects where the clue says.", taskKinds: ["starpathPositionPicture"] },
     { key: "place-person", title: "Place the Person", description: "Place a person using a relative-position clue.", taskKinds: ["starpathPositionPlace"] },
   ],
   reflection: { prompt: "Whose position did you describe?", options: ["The explorer", "Geospin", "Both"] },
@@ -71,7 +71,7 @@ export const POSITION_MISSION_CONTENT = {
   teaching: { title: "Position Mission", durationMinutes: 1, taskKind: "starpathShapeIntro" },
   activities: [
     { key: "say-position", title: "Say the Position", description: "Describe where a person is.", taskKinds: ["starpathPositionWord"] },
-    { key: "check-scene", title: "Check the Scene", description: "Choose the scene that matches a clue.", taskKinds: ["starpathPositionPicture"] },
+    { key: "check-scene", title: "Put It There", description: "Put the object where the clue says.", taskKinds: ["starpathPositionPicture"] },
     { key: "build-position", title: "Build the Position", description: "Place a person in the stated position.", taskKinds: ["starpathPositionPlace"] },
   ],
   reflection: { prompt: "What made each clue clear?", options: ["A position word", "A reference", "Both"] },

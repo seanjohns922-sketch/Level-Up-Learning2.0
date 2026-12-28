@@ -105,7 +105,7 @@ const ACTIVITY_BADGE: Partial<Record<PracticeTask["kind"], string>> = {
   groundBuild: "Build It",
   groundFlash: "Quick Look",
   groundCompare: "Compare Groups",
-  starpathPositionPicture: "Picture Match",
+  starpathPositionPicture: "Put It There",
   numberLineTap: "Number Line",
   numberLineJump: "Number Line Jumps",
   chartFill: "Number Chart",
@@ -247,7 +247,7 @@ function formatPracticeTopicLabel(kind: PracticeTask["kind"]) {
   if (kind === "starpathPositionFind") return "Find It";
   if (kind === "starpathPositionWord") return "Say Where";
   if (kind === "starpathPositionPlace") return "Place It";
-  if (kind === "starpathPositionPicture") return "Which Picture";
+  if (kind === "starpathPositionPicture") return "Put It There";
   if (kind === "starpathPositionSequence") return "Follow the Clues";
   if (kind === "starpathDirectionPath") return "Follow the Directions";
   if (kind === "starpathDirectionChoice") return "Which Way?";

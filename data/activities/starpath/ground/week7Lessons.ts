@@ -98,7 +98,7 @@ export const SPACE_SCENE_CONTENT = {
   activities: [
     { key: "build-for-scene", title: "Build for the Scene", description: "Combine shapes to build a scene object.", taskKinds: ["starpathShapeBuilder"] },
     { key: "place-in-scene", title: "Place It", description: "Place an object above, below or beside another.", taskKinds: ["starpathPositionPlace"] },
-    { key: "which-scene", title: "Which Scene?", description: "Choose the scene that matches the position.", taskKinds: ["starpathPositionPicture"] },
+    { key: "which-scene", title: "Put It There", description: "Put the object where the clue says.", taskKinds: ["starpathPositionPicture"] },
   ],
   reflection: { prompt: "How did you arrange your scene?", options: ["I built the objects", "I placed them in position", "I checked the picture"] },
   practisedSkills: ["Build a scene object from shapes", "Place an object using position words", "Match a described scene to a picture"],

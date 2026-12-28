@@ -38,13 +38,13 @@ function content(title: string, brief: string, mode: "find" | "geospin" | "treas
     activities: sequence
       ? [
           { key: "clue-one", title: "Follow the Clues", description: "Find each object from its position clue.", taskKinds: ["starpathPositionSequence"] },
-          { key: "check-scene", title: "Check the Scene", description: "Choose the picture matching a location clue.", taskKinds: ["starpathPositionPicture"] },
+          { key: "check-scene", title: "Put It There", description: "Put the object where the location clue says.", taskKinds: ["starpathPositionPicture"] },
           { key: "treasure", title: "Treasure Mission", description: "Use several clues to locate the hidden treasure.", taskKinds: ["starpathPositionSequence"] },
         ]
       : [
           { key: "find", title: "Find It", description: "Find an object from a position clue.", taskKinds: ["starpathPositionFind"] },
           { key: "describe", title: "Say Where", description: "Describe where an object is relative to another.", taskKinds: ["starpathPositionWord"] },
-          { key: "picture", title: "Which Picture?", description: "Choose the scene matching the clue.", taskKinds: ["starpathPositionPicture"] },
+          { key: "picture", title: "Put It There", description: "Put the object where the clue says.", taskKinds: ["starpathPositionPicture"] },
         ],
     reflection: { prompt: "What helped you locate the object?", options: ["The position word", "The reference object", "Both"] },
     practisedSkills: ["Locate people and objects in familiar space", "Describe a position relative to a reference", "Interpret one or more location clues"],
