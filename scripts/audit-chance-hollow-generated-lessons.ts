@@ -152,4 +152,18 @@ for (let sample = 0; sample < 1000; sample += 1) {
   if (task.visual?.type === "frequency") assert.ok(!task.visual.labels.includes("Blue"), `y5-chance-w4-l2 chart shows the blue count ${task.answer}`);
 }
 
+// Level 5 Week 4 Lesson 2: equal counts mark "They had equal frequency" right, never Outcome B.
+let ties = 0;
+for (let sample = 0; sample < 1000; sample += 1) {
+  const task = frequencySet.activities[1]!();
+  const counts = task.kind === "mcq" ? /A occurred (\d+) times and B occurred (\d+) times/.exec(task.prompt) : null;
+  if (task.kind !== "mcq" || !counts) continue;
+  const [a, b] = [Number(counts[1]), Number(counts[2])];
+  const expected = a === b ? "They had equal frequency" : a > b ? "Outcome A" : "Outcome B";
+  assert.equal(task.answer, expected, `y5-chance-w4-l2 marks "${task.answer}" right for ${a} and ${b}`);
+  assert.ok(task.options.includes(expected), `y5-chance-w4-l2 hides the answer "${expected}"`);
+  if (a === b) ties += 1;
+}
+assert.ok(ties > 0, "y5-chance-w4-l2 tie case was never drawn, so equal marking went untested");
+
 console.log(`Chance Hollow generation audit passed: ${lessonCount} lessons, at least three fresh activity generators each, no fixed lesson pools.`);

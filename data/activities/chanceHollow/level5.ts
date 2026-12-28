@@ -358,10 +358,12 @@ const readFrequency = fresh(() => {
   const total = pick([20, 24, 30] as const);
   const first = randInt(4, total - 5);
   const second = total - first;
-  const winner = first > second ? "A" : "B";
-  return mcq(`Outcome A occurred ${first} times and B occurred ${second} times. Which had the greater relative frequency?`, `Outcome ${winner}`,
-    [`Outcome ${winner === "A" ? "B" : "A"}`, "They had equal frequency", "There were no trials"],
-    `Correct. Outcome ${winner} occurred more often out of the same ${total} trials.`, "Compare the two counts because they share the same total.", frequency(["A", "B"], [first, second]));
+  const equal = "They had equal frequency";
+  const answer = first === second ? equal : `Outcome ${first > second ? "A" : "B"}`;
+  return mcq(`Outcome A occurred ${first} times and B occurred ${second} times. Which had the greater relative frequency?`, answer,
+    ["Outcome A", "Outcome B", equal, "There were no trials"],
+    answer === equal ? `Correct. Both outcomes occurred ${first} times out of the same ${total} trials.` : `Correct. ${answer} occurred more often out of the same ${total} trials.`,
+    "Compare the two counts because they share the same total.", frequency(["A", "B"], [first, second]));
 });
 
 // The blue count is the missing numerator: the child finds it from the other results
