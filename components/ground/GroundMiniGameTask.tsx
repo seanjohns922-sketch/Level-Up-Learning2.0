@@ -190,17 +190,20 @@ function GroundNumeralOption({
   numeral,
   onClick,
   speakText,
+  disabled = false,
 }: {
   numeral: number;
   onClick: () => void;
   speakText?: string;
+  disabled?: boolean;
 }) {
   return (
     <button
       type="button"
       data-ground-numeral
       onClick={onClick}
-      className="relative flex min-h-[112px] items-center justify-center rounded-2xl border-2 border-cyan-200 bg-white text-5xl font-black text-teal-900 shadow-sm transition hover:-translate-y-0.5 hover:border-cyan-300 hover:shadow-[0_0_18px_rgba(34,211,238,0.14)] active:scale-[0.98]"
+      disabled={disabled}
+      className="relative flex min-h-[112px] items-center justify-center rounded-2xl border-2 border-cyan-200 bg-white text-5xl font-black text-teal-900 shadow-sm transition hover:-translate-y-0.5 hover:border-cyan-300 hover:shadow-[0_0_18px_rgba(34,211,238,0.14)] active:scale-[0.98] disabled:pointer-events-none disabled:opacity-40"
     >
       {speakText ? (
         <span className="absolute right-3 top-3 z-10">
@@ -967,18 +970,12 @@ export function GroundTapCountTaskCard({
         </div>
         <div className="grid grid-cols-3 gap-3">
           {task.options.map((option) => (
-              <GroundNumeralOption
-                key={option.id}
-                numeral={option.numeral}
-                speakText={String(option.numeral)}
-                onClick={() => {
-                if (!allTapped) {
-                  onWrong();
-                  return;
-                }
-                if (option.id === task.correctOptionId) onCorrect();
-                else onWrong();
-              }}
+            <GroundNumeralOption
+              key={option.id}
+              numeral={option.numeral}
+              speakText={String(option.numeral)}
+              disabled={!allTapped}
+              onClick={() => (option.id === task.correctOptionId ? onCorrect() : onWrong())}
             />
           ))}
         </div>
@@ -1043,18 +1040,12 @@ export function GroundMoveCountTaskCard({
         </div>
         <div className="grid grid-cols-3 gap-3">
           {task.options.map((option) => (
-              <GroundNumeralOption
-                key={option.id}
-                numeral={option.numeral}
-                speakText={String(option.numeral)}
-                onClick={() => {
-                if (!allMoved) {
-                  onWrong();
-                  return;
-                }
-                if (option.id === task.correctOptionId) onCorrect();
-                else onWrong();
-              }}
+            <GroundNumeralOption
+              key={option.id}
+              numeral={option.numeral}
+              speakText={String(option.numeral)}
+              disabled={!allMoved}
+              onClick={() => (option.id === task.correctOptionId ? onCorrect() : onWrong())}
             />
           ))}
         </div>
