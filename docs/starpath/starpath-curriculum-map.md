@@ -329,7 +329,7 @@ Students compare and classify familiar shapes and objects, then give and follow 
 
 | Lesson | Role | Focus | Learning intention | Activity mechanic families |
 | --- | --- | --- | --- | --- |
-| 1. Shape Detectives (`y1-space-w3-l1`) | build | Find and count every familiar shape in a picture. | I can find and count the shapes hidden in a picture. | hunt-1, hunt-2, hunt-3 |
+| 1. Picture Shape Hunt (`y1-space-w3-l1`) | build | Find and count every familiar shape in a picture. | I can find and count the shapes hidden in a picture. | hunt-1, hunt-2, hunt-3 |
 | 2. Hidden Shape Hunt (`y1-space-w3-l2`) | develop | Find every hidden shape in busier pictures. | I can find every shape hidden in a busier picture. | hunt-1, hunt-2, hunt-3 |
 | 3. Master Detective (`y1-space-w3-l3`) | apply | Find every shape in the busiest pictures. | I can find every shape in the busiest pictures. | hunt-1, hunt-2, hunt-3 |
 
