@@ -36,6 +36,7 @@ export function MeasurelandsScale({
   display = "dial",
   object,
   size = 260,
+  swing = false,
 }: {
   value: number;
   unit: "g" | "kg";
@@ -48,6 +49,8 @@ export function MeasurelandsScale({
   display?: "dial" | "digital";
   object?: { label: string; emoji: string; imageSrc?: string };
   size?: number;
+  /** The needle swings to a new reading instead of jumping (a Level 4 weighing). */
+  swing?: boolean;
 }) {
   const [uid] = useState(() => Math.random().toString(36).slice(2, 9));
   const unitWord = unit === "g" ? "grams" : "kilograms";
@@ -123,7 +126,14 @@ export function MeasurelandsScale({
             <text x={CX} y={CY + 30} textAnchor="middle" fontSize={13} fontWeight={800} fill="#555" fontStyle="italic">
               {unitWord}
             </text>
-            <line x1={tx} y1={ty} x2={nx} y2={ny} stroke={NEEDLE} strokeWidth={4} strokeLinecap="round" />
+            {swing ? (
+              // Drawn at 12 o'clock and turned to the reading, so a weighing swings the needle there.
+              <g transform={`translate(${CX} ${CY})`}>
+                <g style={{ transform: `rotate(${a}deg)`, transition: "transform 900ms cubic-bezier(0.34, 1.3, 0.64, 1)" }} data-scale-needle={value}>
+                  <line x1={0} y1={15} x2={0} y2={-(R - 30)} stroke={NEEDLE} strokeWidth={4} strokeLinecap="round" />
+                </g>
+              </g>
+            ) : <line x1={tx} y1={ty} x2={nx} y2={ny} stroke={NEEDLE} strokeWidth={4} strokeLinecap="round" />}
             <circle cx={CX} cy={CY} r={8} fill={NEEDLE} />
             <circle cx={CX} cy={CY} r={3} fill="#7a1712" />
           </g>

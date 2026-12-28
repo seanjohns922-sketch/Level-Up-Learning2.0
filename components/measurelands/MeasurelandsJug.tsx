@@ -30,6 +30,7 @@ export function MeasurelandsJug({
   minorStep: minorStepProp,
   pointer,
   size = 240,
+  pour = false,
 }: {
   value: number;
   unit: "mL" | "L";
@@ -42,6 +43,8 @@ export function MeasurelandsJug({
   /** Optional bold arrow pointing at a level (e.g. the top, for "how much more"). */
   pointer?: number;
   size?: number;
+  /** The water rises to a new level instead of jumping (a Level 4 pour). */
+  pour?: boolean;
 }) {
   const [uid] = useState(() => Math.random().toString(36).slice(2, 9));
   const yFor = (v: number) => Y_BOT - (Math.max(0, Math.min(max, v)) / max) * (Y_BOT - Y_TOP);
@@ -95,8 +98,16 @@ export function MeasurelandsJug({
 
         {/* water (clipped to interior) */}
         <g clipPath={`url(#interior-${uid})`}>
-          <rect x={X_L - 6} y={waterY} width={X_R - X_L + 12} height={Y_BOT + 16 - waterY} fill={`url(#water-${uid})`} />
-          <ellipse cx={116} cy={waterY} rx={(X_R - X_L) / 2 + 3} ry={5} fill={WATER_TOP} />
+          {pour ? (
+            // Drawn full and slid down to the level, so a pour rises to it instead of jumping.
+            <g style={{ transform: `translateY(${waterY - Y_TOP}px)`, transition: "transform 1100ms ease-out" }} data-jug-water={value}>
+              <rect x={X_L - 6} y={Y_TOP} width={X_R - X_L + 12} height={Y_BOT + 16 - Y_TOP} fill={`url(#water-${uid})`} />
+              <ellipse cx={116} cy={Y_TOP} rx={(X_R - X_L) / 2 + 3} ry={5} fill={WATER_TOP} />
+            </g>
+          ) : <>
+            <rect x={X_L - 6} y={waterY} width={X_R - X_L + 12} height={Y_BOT + 16 - waterY} fill={`url(#water-${uid})`} />
+            <ellipse cx={116} cy={waterY} rx={(X_R - X_L) / 2 + 3} ry={5} fill={WATER_TOP} />
+          </>}
         </g>
 
         {/* glass highlight */}

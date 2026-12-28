@@ -8,6 +8,10 @@ import UnitSortHoops from "@/components/measurelands/UnitSortHoops";
 import ReadAloudBtn from "@/components/ReadAloudBtn";
 import OptionReadAloudButton from "@/components/OptionReadAloudButton";
 import { MeasurelandsJug } from "@/components/measurelands/MeasurelandsJug";
+import { SlimTypedAnswer } from "@/components/drag/SlimTypedAnswer";
+import DragPiece from "@/components/drag/DragPiece";
+import { MEASURELANDS_L4_HANDS_ON_LEVEL, pourTypedTask } from "@/lib/measurelands-level4-6-hands-on";
+import { typedQuantityMatches } from "@/lib/typed-answers";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
 
 type CapTask = Extract<PracticeTask, { kind: "capacity" }>;
@@ -170,7 +174,65 @@ function SpotMistakeScene({ task, onCorrect, onWrong }: { task: CapTask; onCorre
   );
 }
 
+/* ── Level 4: pour it, then type the level ──
+ * The jug starts empty. The child pours the water in (drag the water onto the jug, tap it, or Enter),
+ * it rises to its level, and the child types the reading off the marks. Typed "2.5", "2.5 L" and
+ * "2.5 litres" are all the reading the choices marked as right; anything else is wrong.
+ * ───────────────────────────────────────────────────────────────────────────*/
+function TypedPourScene({ task, onCorrect, onWrong }: { task: CapTask; onCorrect: () => void; onWrong: () => void }) {
+  const [poured, setPoured] = useState(false);
+  if (!pourTypedTask(task)) return null;
+  const jug = task.jug;
+  const unit = task.readUnit ?? jug.unit;
+  const check = ([typed]: string[]) => {
+    if (!poured) return;
+    if (typedQuantityMatches(typed ?? "", task.correctNumber, unit)) onCorrect();
+    else onWrong();
+  };
+  return (
+    <Shell badge={task.badgeLabel ?? "Read the Jug"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_280px] lg:items-center">
+        <div className="grid items-center gap-3 rounded-[26px] border border-[rgba(214,184,108,0.4)] bg-[rgba(255,252,245,0.96)] p-3 sm:grid-cols-[150px_minmax(0,1fr)]">
+          <div className="flex flex-col items-center gap-2">
+            {poured ? (
+              <p className="m-0 text-center text-[14px] font-bold text-[#7a5d33]">All poured in. Read the mark at the top of the water.</p>
+            ) : (
+              <DragPiece label="Pour the water into the jug" onPlace={() => setPoured(true)} className="cursor-grab touch-none rounded-[22px] outline-none focus-visible:ring-4 focus-visible:ring-[rgba(111,190,224,0.55)]">
+                <div className="grid h-24 w-24 place-items-center rounded-[22px] border-2 border-[rgba(91,143,176,0.55)] bg-[#eef8fd] shadow-sm">
+                  <svg viewBox="0 0 48 48" width="52" height="52" aria-hidden="true">
+                    <path d="M24 6 C 24 6 11 22 11 30 a 13 13 0 0 0 26 0 C 37 22 24 6 24 6 Z" fill="#6FBEE0" stroke="#33566B" strokeWidth="2" />
+                    <path d="M18 31 a 6 6 0 0 0 6 6" fill="none" stroke="#ffffff" strokeWidth="2.5" strokeLinecap="round" opacity="0.8" />
+                  </svg>
+                </div>
+                <div className="mt-1 text-center text-[15px] font-black text-[#2c1c07]">Water</div>
+              </DragPiece>
+            )}
+          </div>
+          <div data-drop-target="jug" className="rounded-[22px] data-[drag-over]:bg-[rgba(111,190,224,0.14)]">
+            <MeasurelandsJug value={poured ? jug.value : 0} unit={jug.unit} max={jug.max} majorStep={jug.majorStep} minorStep={jugMinorStep(jug.unit, task.precision)} size={240} pour />
+          </div>
+        </div>
+        <div className="flex flex-col gap-3">
+          {task.statement ? (
+            <div className="rounded-[18px] border border-[rgba(192,86,78,0.28)] bg-[rgba(252,224,224,0.5)] px-4 py-2 text-center text-lg font-black text-[#7c2d12]">{task.statement}</div>
+          ) : null}
+          <SlimTypedAnswer
+            tone="measure"
+            label={task.statement ? "What does the jug really read?" : "How much water is in the jug?"}
+            units={[unit]}
+            ready={poured}
+            waitingNote="Pour the water into the jug first."
+            onSubmit={check}
+          />
+        </div>
+      </div>
+    </Shell>
+  );
+}
+
 function ReadJugScene({ task, onCorrect, onWrong }: { task: CapTask; onCorrect: () => void; onWrong: () => void }) {
+  const typed = useLessonLevel() === MEASURELANDS_L4_HANDS_ON_LEVEL && pourTypedTask(task);
+  if (typed) return <TypedPourScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
   const jug = task.jug!;
   return (
     <Shell badge={task.badgeLabel ?? "Read the Jug"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
