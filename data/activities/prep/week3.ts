@@ -609,7 +609,7 @@ function createNumbotSaysNameTask(lessonId: string, difficulty: Difficulty): Gro
   }
 
   const { options, correctOptionId } = buildGroundNumeralOptions(target, memory, 10, 3);
-  return { kind: "groundMatch", prompt: "Numbot says: tap the number.", speakText: `Numbot says tap number ${numberWord(target)}.`, targetNumber: target, targetNumberName: numberWord(target), visualType: "ground-number-card", promptType: "number_to_numeral", helperVariant: "numbot", options, correctOptionId, feedback: { correct: "Numbot is happy!", wrong: "Say Numbot's number out loud, then find the one that matches." } };
+  return { kind: "groundMatch", prompt: "Listen to Numbot, then tap the number you hear.", speakText: `Numbot says tap number ${numberWord(target)}.`, targetNumber: target, targetNumberName: numberWord(target), visualType: "ground-number-card", promptType: "number_to_numeral", helperVariant: "numbot", options, correctOptionId, feedback: { correct: "Numbot is happy!", wrong: "Say Numbot's number out loud, then find the one that matches." } };
 }
 
 function createHearAndFindTask(lessonId: string, difficulty: Difficulty): GroundMatchTask {
@@ -629,7 +629,7 @@ function createHearAndFindTask(lessonId: string, difficulty: Difficulty): Ground
   }
 
   const { options, correctOptionId } = buildGroundNumeralOptions(target, memory, 10, 3);
-  return { kind: "groundMatch", prompt: "Find the number.", speakText: `Find ${numberWord(target)}.`, targetNumber: target, targetNumberName: numberWord(target), visualType: "ground-number-card", promptType: "number_to_numeral", options, correctOptionId, feedback: { correct: "Nice finding!", wrong: "Say the number out loud, then find the one that matches." } };
+  return { kind: "groundMatch", prompt: "Listen, then tap the number you hear.", speakText: `Find ${numberWord(target)}.`, targetNumber: target, targetNumberName: numberWord(target), visualType: "ground-number-card", promptType: "number_to_numeral", options, correctOptionId, feedback: { correct: "Nice finding!", wrong: "Say the number out loud, then find the one that matches." } };
 }
 
 function createThreeWayMatchTask(lessonId: string, difficulty: Difficulty): GroundMatchTask {
@@ -669,16 +669,16 @@ function createSpeechBubbleMatchTask(lessonId: string, difficulty: Difficulty): 
 
   if (promptKind === "group") {
     const { options, correctOptionId } = buildQuantityOptions(target, memory, 3);
-    return { kind: "groundMatch", prompt: "Match the number bubble.", speakText: `Numbot says ${numberWord(target)}. Find the matching group.`, targetNumber: target, targetNumberName: numberWord(target), visualType: "ground-quantity-card", promptType: "numeral_to_group", helperVariant: "speech_bubble", options, correctOptionId, feedback: { correct: "Bubble matched!", wrong: "Count the group carefully." } };
+    return { kind: "groundMatch", prompt: "Listen, then tap the group with that many.", speakText: `Numbot says ${numberWord(target)}. Find the matching group.`, targetNumber: target, targetNumberName: numberWord(target), visualType: "ground-quantity-card", promptType: "numeral_to_group", helperVariant: "speech_bubble", options, correctOptionId, feedback: { correct: "Bubble matched!", wrong: "Count the group carefully." } };
   }
 
   if (promptKind === "word") {
     const { options, correctOptionId } = buildGroundWordOptions(target, memory, 10, 3);
-    return { kind: "groundMatch", prompt: "Match the number bubble.", speakText: `Numbot says ${numberWord(target)}. Find the word ${numberWord(target)}.`, targetNumber: target, targetNumberName: numberWord(target), visualType: "ground-number-card", promptType: "word_audio_match", helperVariant: "speech_bubble", options, correctOptionId, feedback: { correct: "Bubble matched!", wrong: "Say the number out loud, then find the word that says it." } };
+    return { kind: "groundMatch", prompt: "Listen, then tap the word you hear.", speakText: `Numbot says ${numberWord(target)}. Find the word ${numberWord(target)}.`, targetNumber: target, targetNumberName: numberWord(target), visualType: "ground-number-card", promptType: "word_audio_match", helperVariant: "speech_bubble", options, correctOptionId, feedback: { correct: "Bubble matched!", wrong: "Say the number out loud, then find the word that says it." } };
   }
 
   const { options, correctOptionId } = buildGroundNumeralOptions(target, memory, 10, 3);
-  return { kind: "groundMatch", prompt: "Match the number bubble.", speakText: `Numbot says ${numberWord(target)}. Find the number.`, targetNumber: target, targetNumberName: numberWord(target), visualType: "ground-number-card", promptType: "number_to_numeral", helperVariant: "speech_bubble", options, correctOptionId, feedback: { correct: "Nice match!", wrong: "Say the number out loud, then find the one that matches." } };
+  return { kind: "groundMatch", prompt: "Listen, then tap the number you hear.", speakText: `Numbot says ${numberWord(target)}. Find the number.`, targetNumber: target, targetNumberName: numberWord(target), visualType: "ground-number-card", promptType: "number_to_numeral", helperVariant: "speech_bubble", options, correctOptionId, feedback: { correct: "Nice match!", wrong: "Say the number out loud, then find the one that matches." } };
 }
 
 function createFlashNumberNameTask(lessonId: string, difficulty: Difficulty): GroundFlashTask {

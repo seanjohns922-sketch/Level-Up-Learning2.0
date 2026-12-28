@@ -97,6 +97,9 @@ for (let week = 1; week <= 12; week += 1) {
       if (t.kind === "groundMatch" && /\bstart at\b|\bmove (back|forward)\b/i.test(String(t.speakText ?? ""))) {
         assert(/\d/.test(String(t.prompt)), `${label} gives the move only by sound: "${t.speakText}".`);
       }
+      if (t.kind === "groundMatch" && (t.promptType === "number_to_numeral" || (t.promptType === "numeral_to_group" && typeof t.shownNumeral !== "number")) && !shown.length && !/\d/.test(String(t.prompt)) && typeof t.targetNumber === "number" && say(t.targetNumber).test(String(t.speakText ?? ""))) {
+        assert(/listen|hear|said/i.test(String(t.prompt)), `${label} names its number only by sound, but the screen does not say to listen.`);
+      }
       const lessonKey = `${week}.${lesson}`;
       if (t.kind === "groundMatch") {
         const match = task as Extract<PracticeTask, { kind: "groundMatch" }>;

@@ -285,13 +285,8 @@ export function createGroundNumberRecognitionTask(lessonId: string): GroundMatch
   const memory = getMemory(lessonId);
   const target = pickTarget(memory);
   const promptType = pickPromptType(memory, ["number_to_numeral"]);
-  const promptTemplates = [
-    "Find the number.",
-    "Tap the number.",
-    "Listen and tap.",
-    "Hear the number. Then tap.",
-  ];
-  const prompt = promptTemplates[randInt(0, promptTemplates.length - 1)]!;
+  // The number is only spoken (showing it would give the answer), so the screen says to listen.
+  const prompt = "Listen, then tap the number you hear.";
   const options = buildNumeralOptions(target, memory);
   pushRecent(memory.recentTargets, target, RECENT_TARGETS_LIMIT);
   pushRecent(memory.recentPrompts, promptType, RECENT_PROMPTS_LIMIT);
@@ -778,7 +773,7 @@ export function createGroundSpeakBubbleMatchTask(lessonId: string): GroundMatchT
     const options = buildQuantityOptions(target, objectType, memory);
     return {
       kind: "groundMatch",
-      prompt: "Match the number bubble.",
+      prompt: "Listen, then tap the group with that many.",
       speakText: `Find ${numberWord(target)}.`,
       targetNumber: target,
       visualType: "ground-quantity-card",
@@ -797,7 +792,7 @@ export function createGroundSpeakBubbleMatchTask(lessonId: string): GroundMatchT
   const options = buildNumeralOptions(target, memory);
   return {
     kind: "groundMatch",
-    prompt: "Match the number bubble.",
+    prompt: "Listen, then tap the number you hear.",
     speakText: `Find ${numberWord(target)}.`,
     targetNumber: target,
     visualType: "ground-number-card",
@@ -823,7 +818,7 @@ export function createGroundNumbotSaysTask(lessonId: string): GroundMatchTask {
 
   return {
     kind: "groundMatch",
-    prompt: "Numbot says: tap the number.",
+    prompt: "Listen to Numbot, then tap the number you hear.",
     speakText: `Numbot says tap ${numberWord(target)}.`,
     targetNumber: target,
     visualType: "ground-number-card",

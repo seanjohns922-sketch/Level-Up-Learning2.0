@@ -259,7 +259,7 @@ function createTapTheNumberTask(lessonId: string): GroundMatchTask {
 
   return {
     kind: "groundMatch",
-    prompt: "Tap the number.",
+    prompt: "Listen, then tap the number you hear.",
     speakText: `Tap number ${numberWord(target)}.`,
     targetNumber: target,
     visualType: "ground-number-card",
@@ -453,7 +453,7 @@ function createNumbotSaysTask(lessonId: string): GroundMatchTask {
 
   return {
     kind: "groundMatch",
-    prompt: "Numbot says: tap the number.",
+    prompt: "Listen to Numbot, then tap the number you hear.",
     speakText: `Numbot says tap ${numberWord(target)}.`,
     targetNumber: target,
     visualType: "ground-number-card",
@@ -827,7 +827,7 @@ function createLesson3NumbotSaysTask(lessonId: string): GroundMatchTask {
   const options = buildNumeralChoiceOptions(target, memory, 3);
   return {
     kind: "groundMatch",
-    prompt: "Numbot says tap the number.",
+    prompt: "Listen to Numbot, then tap the number you hear.",
     speakText: `Numbot says tap ${numberWord(target)}.`,
     targetNumber: target,
     targetNumberName: numberWord(target),
@@ -967,7 +967,7 @@ function createLesson3SpeechBubbleTask(lessonId: string): GroundMatchTask {
 
     return {
       kind: "groundMatch",
-      prompt: "Match the number bubble.",
+      prompt: "Listen, then tap the group with that many.",
       speakText: `${numberWord(target)}.`,
       targetNumber: target,
       targetNumberName: numberWord(target),
@@ -986,7 +986,7 @@ function createLesson3SpeechBubbleTask(lessonId: string): GroundMatchTask {
   const options = buildNumeralChoiceOptions(target, memory, 3);
   return {
     kind: "groundMatch",
-    prompt: "Match the number bubble.",
+    prompt: "Listen, then tap the number you hear.",
     speakText: `${numberWord(target)}.`,
     targetNumber: target,
     targetNumberName: numberWord(target),
