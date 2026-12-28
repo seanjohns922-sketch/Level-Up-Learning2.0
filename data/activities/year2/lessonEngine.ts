@@ -24899,11 +24899,16 @@ function generateGenericQuestion(
       ? {
           kind: "multiple_choice",
           prompt: `After multiplying by ${factor}, ${formatMathNumber(base)} becomes which number?`,
+          // Place-value slips: one place too far, one place too few, shifting the wrong way
+          // (into tenths or hundredths, as taught in Weeks 1–2) and writing the factor on the end.
+          // × 10 skips "one too few", which would leave the number unchanged; × 1000 skips the
+          // wrong way, which would need thousandths.
           options: shuffle([
             formatMathNumber(shifted),
-            formatMathNumber(base * factor * 10),
-            formatMathNumber(base + factor),
-            formatMathNumber(base),
+            formatMathNumber(shifted * 10),
+            ...(factor === 1000
+              ? [formatMathNumber(shifted / 10), formatMathNumber(Number(`${base}${factor}`))]
+              : [formatMathNumber(base / factor), formatMathNumber(factor === 10 ? Number(`${base}${factor}`) : shifted / 10)]),
           ]),
           answer: formatMathNumber(shifted),
           helper: `Multiplying by ${factor} moves every digit ${String(factor).length - 1} place${factor === 10 ? "" : "s"} to the left.`,

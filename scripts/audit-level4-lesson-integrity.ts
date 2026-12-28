@@ -122,6 +122,26 @@ for (let run = 0; run < RUNS; run += 1) {
   assert(start >= 100 && start <= 2000, `Week 12 sticker story starts at ${start}: ${question.prompt}`);
 }
 
+// Number Week 4 Lesson 1 "After multiplying by 10, 100 or 1000": every wrong choice is a
+// place-value slip (one place too far or too few, the wrong way, or the factor written on the
+// end), never the starting number or base + factor.
+const shiftLesson = YEAR4_PROGRAM[3]!.lessons[0]!;
+const shiftActivity = (shiftLesson.activities ?? []).find((activity) => activity.config?.mode === "multiply_by_powers_shift")!;
+for (let run = 0; run < RUNS; run += 1) {
+  const question = generateQuestion(4, shiftLesson, shiftActivity) as { prompt?: string; options?: string[]; answer?: string };
+  const [, factorText, baseText] = /multiplying by (\d+), ([\d,]+) becomes/.exec(question.prompt ?? "") ?? [];
+  const [factor, base] = [Number(factorText), Number(String(baseText).replace(/,/g, ""))];
+  const value = (option: string) => Number(option.replace(/,/g, ""));
+  const answer = base * factor;
+  assert.equal(value(question.answer ?? ""), answer, `Shift: ${question.prompt} answer ${question.answer}`);
+  const slips = new Set([answer * 10, answer / 10, base / factor, Number(`${base}${factor}`)]);
+  const options = question.options ?? [];
+  assert.equal(new Set(options).size, 4, `Shift: ${question.prompt} needs four different choices, got ${options.join(" / ")}`);
+  for (const option of options.filter((option) => value(option) !== answer)) {
+    assert(slips.has(value(option)) && value(option) !== base, `Shift: ${question.prompt} offers ${option}, which is not a place-value slip`);
+  }
+}
+
 // Statistica lessons: no practice question repeats the teaching question.
 const lessonCtx = { secondsLeft: 300, totalSeconds: 300, elapsedSeconds: 0, difficulty: "medium" as const };
 for (const lessonId of STATISTICA_LEVEL4_LESSON_IDS) {
