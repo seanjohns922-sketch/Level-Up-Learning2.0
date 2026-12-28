@@ -45,6 +45,15 @@ const evaluate = (expression: string) => {
   return fraction ? Number(fraction[1]) / Number(fraction[2]) : Number.NaN;
 };
 const close = (a: number, b: number) => Math.abs(a - b) < 1e-9;
+// Choices are reordered (lib/choice-order.ts), so any read-aloud text that lists them must list
+// them in the order they are shown; per-choice buttons read the shown choice itself.
+const readsChoicesInOrder = (item: { options?: unknown[]; speakText?: unknown; readAloudText?: unknown }) => {
+  const text = [item.speakText, item.readAloudText].filter((value): value is string => typeof value === "string").join(" ");
+  const options = (item.options ?? []).map(String);
+  if (!text || options.length < 2 || !options.every((option) => text.includes(option))) return true;
+  const positions = options.map((option) => text.lastIndexOf(option));
+  return positions.every((position, index) => index === 0 || position > positions[index - 1]!);
+};
 
 // Exact fraction values (whole numerator and denominator, compared by cross-multiplying) for
 // comparison choices such as "2 2/5", "12/5 km" or "3": an integer, a fraction or a mixed
@@ -116,6 +125,7 @@ for (const week of YEAR6_PROGRAM) for (const lesson of week.lessons) {
       const fractions = (q as { fractions?: string[] }).fractions ?? [];
       assert.equal(new Set(fractions.map((fraction) => evaluate(fraction))).size, fractions.length, `${where}: equal fractions ${fractions.join(", ")} make two right orders`);
       const options = q.options ?? [];
+      assert(readsChoicesInOrder(q as never), `${where}: the read-aloud lists the choices in a different order from the screen`);
       const answer = String(q.answer ?? "");
       const deals = options.map((option) => /^(?:[AB]: )?\$(\d+) with (\d+)% off$/.exec(option));
       if (deals.filter(Boolean).length === 2) {
@@ -157,6 +167,7 @@ for (const week of YEAR6_PROGRAM) for (const lesson of week.lessons) {
 // ── Number Nexus weekly quizzes ──────────────────────────────────────────────
 for (let week = 1; week <= 12; week += 1) {
   for (const q of getYear6WeeklyQuiz(week)!.questions) {
+    assert(readsChoicesInOrder(q as never), `${q.id}: the read-aloud lists the choices in a different order from the screen`);
     const wrongSum = /What went wrong\? ([\d.]+) \+ ([\d.]+) = ([\d.]+)/.exec(q.questionText);
     if (wrongSum) {
       const correct = close(Number(wrongSum[1]) + Number(wrongSum[2]), Number(wrongSum[3]));

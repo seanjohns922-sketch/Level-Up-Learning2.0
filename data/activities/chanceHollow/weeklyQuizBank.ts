@@ -446,7 +446,11 @@ export function getChanceHollowWeeklyQuizTasks(level: number, week: number): Pra
   // Choices are written with the answer first; rotating them by the variant still left it first
   // in two of every five questions, so the quiz's answers are spread across the positions.
   const choices = balanceChoices(tasks.map((task) => ({ options: task.options, answer: task.answer })), level + week);
-  return assertWeeklyQuizQuestionCount(tasks.map((task, index) => ({ ...task, options: choices[index]! })), `Chance Hollow Level ${level} Week ${week}`);
+  // The read-aloud lists the choices in the order they are shown.
+  return assertWeeklyQuizQuestionCount(
+    tasks.map((task, index) => ({ ...task, options: choices[index]!, speakText: `${task.prompt} Options: ${choices[index]!.join(", ")}.` })),
+    `Chance Hollow Level ${level} Week ${week}`,
+  );
 }
 
 export const CHANCE_HOLLOW_WEEKLY_QUIZ_FORMS = ([3, 4, 5, 6] as const).flatMap((level) =>

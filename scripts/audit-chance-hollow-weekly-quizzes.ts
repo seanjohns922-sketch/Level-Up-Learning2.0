@@ -155,6 +155,15 @@ for (const task of getChanceHollowWeeklyQuizTasks(3, 1) ?? []) {
 for (const task of getChanceHollowWeeklyQuizTasks(3, 2) ?? []) {
   if (task.kind === "chanceQuizQuestion" && task.options.includes("Possible")) failures.push(`Level 3 Week 2 offers "Possible" beside other true words: ${task.prompt}`);
 }
+// The question's read-aloud lists the choices in the order they are shown (the choices are
+// reordered so the answer is not usually first; the read-aloud once kept the written order).
+for (const level of [3, 4, 5, 6] as const) for (let week = 1; week <= 5; week += 1) {
+  for (const task of getChanceHollowWeeklyQuizTasks(level, week) ?? []) {
+    if (task.kind !== "chanceQuizQuestion") continue;
+    const read = /Options: (.*)\.$/.exec(task.speakText ?? "")?.[1];
+    if (read !== task.options.join(", ")) failures.push(`Level ${level} Week ${week} reads the choices as "${read}" but shows "${task.options.join(", ")}": ${task.prompt}`);
+  }
+}
 
 if (failures.length) {
   console.error("Chance Hollow weekly quiz audit failed:\n" + failures.map((failure) => `- ${failure}`).join("\n"));
