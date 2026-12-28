@@ -1,6 +1,7 @@
 // Ground Number Nexus lesson generators, sampled across many seeds: every generated question has one
 // right answer, no repeated or equivalent choices, a solvable picture, and no spoken or flashed giveaway.
 import assert from "node:assert/strict";
+import fs from "node:fs";
 import type { PracticeTask } from "../data/activities/year1/practice-task";
 import { generatePrepWeek1Task } from "../data/activities/prep/week1";
 import { generatePrepWeek2Task } from "../data/activities/prep/week2";
@@ -170,6 +171,7 @@ for (const [pattern, lessons] of Object.entries(expected)) {
 
 // Sharing and pattern lessons: a session never asks the same question twice running, offers
 // real variety, and a wrong pattern choice never repeats correctly.
+const patternTokens = new Set<string>();
 const repeatsCorrectly = (tokens: readonly string[], unit: readonly string[]) => tokens.length % unit.length === 0 && tokens.every((token, index) => token === unit[index % unit.length]);
 for (const [week, reset] of [[10, resetPrepWeek10TaskSessionState], [11, resetPrepWeek11TaskSessionState]] as const) {
   for (let lesson = 1; lesson <= 3; lesson += 1) {
@@ -181,6 +183,9 @@ for (const [week, reset] of [[10, resetPrepWeek10TaskSessionState], [11, resetPr
         const looks = Array.from({ length: 10 }, () => {
           const task = GENERATORS[week - 1]!(`y0-w${week}-l${lesson}`, difficulty) as unknown as Record<string, unknown>;
           if (task.mode === "continue_pattern") answers.add(String(task.answer));
+          if (task.mode === "continue_pattern" || task.mode === "identify_pattern") {
+            for (const token of [task.sequence, task.options].flat(2) as string[]) if (token !== "?") patternTokens.add(token);
+          }
           if (task.mode === "identify_pattern") {
             const sequence = task.sequence as string[];
             const wrong = (task.options as string[][]).filter((option) => option.join() !== (task.answer as string[]).join());
@@ -195,5 +200,9 @@ for (const [week, reset] of [[10, resetPrepWeek10TaskSessionState], [11, resetPr
     }
   }
 }
+
+// Every pattern picture has its own drawing: a name the token art does not know falls back to a plain dot.
+const tokenSource = fs.readFileSync(new URL("../components/ground/GroundObjectToken.tsx", import.meta.url), "utf8");
+for (const token of patternTokens) assert.match(tokenSource, new RegExp(`\\b${token}: "`), `Pattern picture "${token}" has no drawing, so it shows as a plain dot.`);
 
 console.log(`Ground Number Nexus generated lessons: ${checks} sampled questions across 12 weeks pass (options, paths, comparisons, spoken giveaways).`);
