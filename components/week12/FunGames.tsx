@@ -55,7 +55,7 @@ function makeBossQuestion(): BossQ {
     if (total % groups !== 0) return makeBossQuestion();
     const answer = total / groups;
     return {
-      prompt: `Share ${total} cookies between ${groups} kids. Each gets?`,
+      prompt: `Share ${total} biscuits between ${groups} children. How many does each child get?`,
       answer,
       options: buildOptions(answer),
     };

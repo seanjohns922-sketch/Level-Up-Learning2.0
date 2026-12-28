@@ -8,7 +8,6 @@ type CountConfig = {
   max?: number;
   rounds?: number;
   optionsCount?: number;
-  showRangeLabel?: boolean;
 };
 
 function randInt(min: number, max: number) {
@@ -109,11 +108,6 @@ export default function CountObjects({
         <div className="text-2xl sm:text-3xl font-extrabold text-slate-900">
           How many counters?
         </div>
-        {config?.showRangeLabel !== false && (
-          <div className="text-sm text-slate-500 mt-1">
-            Counting within {min}-{max}
-          </div>
-        )}
       </div>
 
       <div className="rounded-lg border bg-white p-5 mb-4">

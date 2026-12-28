@@ -20,3 +20,8 @@ export function numberWord(n: number): string {
 export function tensAndOnes(tens: number, ones: number): string {
   return `${tens} ${tens === 1 ? "ten" : "tens"} and ${ones} ${ones === 1 ? "one" : "ones"}`;
 }
+
+/** One of a plural label: "baskets" -> "basket", "boxes" -> "box". */
+export function singularNoun(plural: string): string {
+  return plural.endsWith("xes") ? plural.slice(0, -2) : plural.replace(/s$/, "");
+}

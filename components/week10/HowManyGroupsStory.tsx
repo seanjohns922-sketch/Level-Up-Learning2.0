@@ -1,5 +1,6 @@
 "use client";
 
+import { singularNoun } from "@/data/activities/year1/number-words";
 import { StaticDotRow } from "@/components/StaticDots";
 
 export default function HowManyGroupsStory({
@@ -29,7 +30,7 @@ export default function HowManyGroupsStory({
   return (
     <div className="rounded-lg border border-slate-200 bg-white p-5">
       <div className="text-lg font-extrabold text-slate-900 mb-3">
-        {total} {itemLabel}. {perGroup} in each {containerLabel}. How many {containerLabel}?
+        {total} {itemLabel}. {perGroup} in each {singularNoun(containerLabel)}. How many {containerLabel}?
       </div>
       <div className="rounded-lg border border-slate-200 bg-slate-50 p-4 mb-3">
         <div className="text-xs font-bold text-slate-600 mb-2">One group</div>
