@@ -1,3 +1,4 @@
+import { seededOrder } from "@/data/activities/starpath/ground/answer-order";
 import type { FoundationShape } from "@/data/activities/starpath/ground/types";
 
 // Starpath's cosmic objects and the familiar shape each one is built around.
@@ -38,10 +39,11 @@ const SHAPE_ORDER: FoundationShape[] = ["circle", "triangle", "square", "rectang
 // as the correct answer. `variant` rotates which object represents each shape
 // so the same lesson never shows an identical picture twice.
 export function buildObjectScene(targetShape: FoundationShape, variant: number) {
-  const objects = SHAPE_ORDER.map((shape) => {
+  // Shuffled per question: in shape order the circle object was always first and the rectangle last.
+  const objects = seededOrder(SHAPE_ORDER.map((shape) => {
     const options = OBJECTS_BY_SHAPE[shape];
     return options[variant % options.length]!;
-  });
+  }), `object-scene-${targetShape}-${variant}`);
   const correctObjectId = OBJECTS_BY_SHAPE[targetShape][variant % OBJECTS_BY_SHAPE[targetShape].length]!;
   return { objects, correctObjectId };
 }

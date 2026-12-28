@@ -17,6 +17,7 @@ import {
   type PositionRelation,
 } from "@/data/activities/starpath/ground/position-objects";
 import type { FoundationShape } from "@/data/activities/starpath/ground/types";
+import { seededOrder } from "@/data/activities/starpath/ground/answer-order";
 
 const SHAPES: FoundationShape[] = ["circle", "triangle", "square", "rectangle"];
 const COLOURS = ["#67e8f9", "#f9a8d4", "#fde047", "#86efac", "#c4b5fd"] as const;
@@ -28,13 +29,9 @@ const POSITION_OBJECTS: PositionObjectId[] = [
   "planet", "moon", "rocket", "flag", "star", "crystal", "alien", "satellite", "explorer", "geospin",
 ];
 
-function rotate<T>(items: readonly T[], amount: number): T[] {
-  const offset = ((amount % items.length) + items.length) % items.length;
-  return [...items.slice(offset), ...items.slice(0, offset)];
-}
 
 function quizShapeOptions(shape: FoundationShape, round: number, target: number) {
-  return rotate([shape, ...SHAPES.filter((candidate) => candidate !== shape).slice(0, 2)], round)
+  return seededOrder([shape, ...SHAPES.filter((candidate) => candidate !== shape).slice(0, 2)], `quiz-shape-${round}-${target}`)
     .map((candidate, index) => ({
       id: `quiz-shape-${target}-${candidate}-${index}`,
       shape: candidate,
@@ -69,7 +66,7 @@ export function quizShapeFeatureTask(round: number, target: number): PracticeTas
 
 export function quizShapeNameTask(round: number, target: number): PracticeTask {
   const shape = SHAPES[(round + 1) % SHAPES.length]!;
-  const names = rotate([shape, ...SHAPES.filter((candidate) => candidate !== shape).slice(0, 2)], round);
+  const names = seededOrder([shape, ...SHAPES.filter((candidate) => candidate !== shape).slice(0, 2)], `quiz-name-${round}-${target}`);
   const options = names.map((name, index) => ({ id: `quiz-name-${target}-${name}-${index}`, name }));
   return {
     kind: "starpathShapeName",
@@ -120,12 +117,12 @@ export function quizShapeSceneTask(round: number, target: number): PracticeTask 
 }
 
 export function quizOddShapeTask(round: number, target: number): PracticeTask {
-  // Each pass through the four shapes changes the odd shape and its position, so a quiz
-  // that asks this several times never repeats the same picture.
+  // Each pass through the four shapes changes the odd shape, so a quiz that asks this several
+  // times never repeats the same picture; its position is shuffled per question.
   const pass = Math.floor(round / SHAPES.length);
   const common = SHAPES[round % SHAPES.length]!;
   const odd = SHAPES[(round + 1 + (pass % 3)) % SHAPES.length]!;
-  const raw = rotate([common, common, odd, common], round + pass);
+  const raw = seededOrder([common, common, odd, common], `quiz-odd-${round}-${target}`);
   const options = raw.map((shape, index) => ({
     id: `quiz-odd-${target}-${index}`,
     shape,
@@ -159,7 +156,7 @@ export function quizBuildShapesTask(round: number, target: number, pool: readonl
 
 export function quizBuildMatchTask(round: number, target: number, pool: readonly StarpathBuildObjectId[] = BUILD_IDS): PracticeTask {
   const objectId = pool[round % pool.length]!;
-  const candidates = rotate([objectId, ...BUILD_IDS.filter((candidate) => candidate !== objectId).slice(0, 2)], round);
+  const candidates = seededOrder([objectId, ...BUILD_IDS.filter((candidate) => candidate !== objectId).slice(0, 2)], `quiz-build-${round}-${target}`);
   const options = candidates.map((candidate, index) => ({ id: `quiz-build-${target}-${index}`, objectId: candidate }));
   return {
     kind: "starpathBuildMatch",
@@ -181,7 +178,7 @@ export function quizShapeReasonTask(round: number, target: number): PracticeTask
   ];
   const item = cases[round % cases.length]!;
   const prompt = item.type === "most" ? `Which model has the most ${item.shape}s?` : `Which model contains a ${item.shape}?`;
-  const options = rotate(item.ids, round).map((objectId, index) => ({ id: `quiz-reason-${target}-${index}`, objectId }));
+  const options = seededOrder(item.ids, `quiz-reason-${round}-${target}`).map((objectId, index) => ({ id: `quiz-reason-${target}-${index}`, objectId }));
   return {
     kind: "starpathSpaceMuseum",
     prompt,
@@ -203,7 +200,9 @@ export function quizShapeCompareTask(round: number, target: number): PracticeTas
   // Shift the shape each pass through the list so repeated rounds show new pairs.
   const leftIndex = (round + Math.floor(round / SHAPES.length)) % SHAPES.length;
   const leftShape = SHAPES[leftIndex]!;
-  const same = round % 2 === 0;
+  // Every sixth round is "same": the Week 3 quiz (rounds 0, 2, 4, 6, 9) reads same, different,
+  // different, same, different, never a back-and-forth or all "same".
+  const same = round % 6 === 0;
   const rightShape = same ? leftShape : SHAPES[(leftIndex + 1) % SHAPES.length]!;
   return {
     kind: "starpathShapeCompare",
@@ -221,7 +220,8 @@ export function quizShapeCompareTask(round: number, target: number): PracticeTas
 }
 
 export function quizWhatChangedTask(round: number, target: number): PracticeTask {
-  const change = (["colour", "size", "shape"] as const)[round % 3]!;
+  // The cycle shifts every six rounds, so the Week 3 quiz (rounds 1, 3, 7) asks about size, colour and shape.
+  const change = (["colour", "size", "shape"] as const)[(round % 3 + Math.floor(round / 6)) % 3]!;
   const shape = SHAPES[round % SHAPES.length]!;
   const before = { shape, colour: COLOURS[round % COLOURS.length]!, scale: 0.9 };
   const after = change === "colour"
@@ -279,7 +279,7 @@ export function quizPositionWordTask(round: number, target: number, relations: r
   const anchor: PositionObjectId = relation === "inside" ? "cave" : POSITION_OBJECTS[(round + 2) % POSITION_OBJECTS.length]!;
   const subject = POSITION_OBJECTS.find((candidate, index) => candidate !== anchor && index >= (round + 5) % POSITION_OBJECTS.length)
     ?? POSITION_OBJECTS.find((candidate) => candidate !== anchor)!;
-  const choices = rotate([relation, ...relations.filter((candidate) => candidate !== relation).slice(0, 2)], round);
+  const choices = seededOrder([relation, ...relations.filter((candidate) => candidate !== relation).slice(0, 2)], `quiz-word-${round}-${target}`);
   const options = choices.map((candidate, index) => ({ id: `quiz-word-${target}-${index}`, relation: candidate }));
   return {
     kind: "starpathPositionWord",
@@ -305,7 +305,7 @@ export function quizPositionPictureTask(round: number, target: number, relations
   const subject = POSITION_OBJECTS.find((candidate, index) => candidate !== anchor && index >= (round + 6) % POSITION_OBJECTS.length)
     ?? POSITION_OBJECTS.find((candidate) => candidate !== anchor)!;
   const alternatives = relations.filter((candidate) => candidate !== relation);
-  const scenes = rotate([relation, alternatives[round % alternatives.length]!, alternatives[(round + 1) % alternatives.length]!], round)
+  const scenes = seededOrder([relation, alternatives[round % alternatives.length]!, alternatives[(round + 1) % alternatives.length]!], `quiz-picture-${round}-${target}`)
     .map((candidate, index) => ({
       id: `quiz-picture-${target}-${index}`,
       anchorObject: anchor,

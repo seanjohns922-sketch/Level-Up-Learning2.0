@@ -97,16 +97,53 @@ function check(task: PracticeTask, label: string) {
   checks += 1;
 }
 
+/** Where the right answer sits among a question's choices, or null when the choices are a scene, not a row. */
+function answerSlot(task: PracticeTask): { size: number; slot: number } | null {
+  const t = task as unknown as Loose;
+  if (t.kind === "starpathPositionPicture" || t.kind === "starpathShapeCompare" || t.kind === "starpathWhatChanged") return null;
+  const choices = (t.options ?? t.objects) as Array<Option | string> | undefined;
+  const correct = [t.correctOptionId, t.correctId, t.oddOptionId, t.correctObjectId].find((value) => typeof value === "string") as string | undefined;
+  if (!Array.isArray(choices) || choices.length < 3 || !correct) return null;
+  const slot = choices.findIndex((choice) => (typeof choice === "string" ? choice : choice.id) === correct);
+  return slot < 0 ? null : { size: choices.length, slot };
+}
+
+/** No slot may collect most answers, and the first rounds may not all share one slot. */
+function checkSpread(slots: Array<{ size: number; slot: number }>, label: string) {
+  if (slots.length < 6) return;
+  const most = Math.max(...slots.map((entry) => slots.filter((other) => other.slot === entry.slot).length));
+  assert(most / slots.length <= 0.6, `${label} puts ${most} of ${slots.length} answers in one slot.`);
+  const opening = slots.slice(0, 6).map((entry) => entry.slot);
+  assert(new Set(opening).size > 1, `${label} puts the answer in slot ${opening[0]! + 1} for the first six rounds.`);
+}
+
+/** Same/different and what-changed answers must not alternate or sit on one value. */
+function checkAnswerMix(answers: string[], label: string) {
+  if (answers.length < 4) return;
+  const most = Math.max(...answers.map((answer) => answers.filter((other) => other === answer).length));
+  assert(most / answers.length <= 0.75, `${label} answers "${answers[0]}" ${most} times out of ${answers.length}.`);
+  const alternating = answers.length >= 6 && answers.every((answer, index) => index < 2 || answer === answers[index - 2]) && answers[0] !== answers[1];
+  assert(!alternating, `${label} answers alternate (${answers.slice(0, 6).join(", ")}).`);
+}
+
 for (const [lessonId, content] of Object.entries(GROUND_LESSON_CONTENT)) {
   for (let run = 0; run < 8; run += 1) {
     const taskSet = content.createTaskSet!();
     check(taskSet.teaching(), `${lessonId} teaching`);
+    const slots = new Map<number, Array<{ size: number; slot: number }>>();
+    const answers = new Map<number, string[]>();
     for (let round = 0; round < 40; round += 1) {
       taskSet.activities.forEach((activity, index) => {
         const task = activity();
         check(task, `${lessonId} activity ${index + 1} ${task.kind}`);
+        const slot = answerSlot(task);
+        if (slot) slots.set(index, [...(slots.get(index) ?? []), slot]);
+        const t = task as unknown as Loose;
+        if (t.kind === "starpathShapeCompare" || t.kind === "starpathWhatChanged") answers.set(index, [...(answers.get(index) ?? []), String(t.answer)]);
       });
     }
+    for (const [index, list] of slots) checkSpread(list, `${lessonId} activity ${index + 1}`);
+    for (const [index, list] of answers) checkAnswerMix(list, `${lessonId} activity ${index + 1}`);
   }
 }
 for (let week = 1; week <= 7; week += 1) {
@@ -114,6 +151,15 @@ for (let week = 1; week <= 7; week += 1) {
     const quiz = getStarpathQuizTasks("ground", week);
     assert(quiz && quiz.length === 15, `Week ${week} quiz must have 15 questions.`);
     quiz.forEach((task, index) => check(task, `Week ${week} quiz Q${index + 1} ${task.kind}`));
+    const quizSlots = quiz.map(answerSlot).filter((entry): entry is { size: number; slot: number } => entry !== null);
+    for (const size of new Set(quizSlots.map((entry) => entry.size))) {
+      const sized = quizSlots.filter((entry) => entry.size === size);
+      if (sized.length >= 4) {
+        const most = Math.max(...sized.map((entry) => sized.filter((other) => other.slot === entry.slot).length));
+        assert(most / sized.length <= 0.6, `Week ${week} quiz puts ${most} of ${sized.length} answers in one slot.`);
+      }
+    }
+    checkAnswerMix(quiz.flatMap((task) => (task.kind === "starpathShapeCompare" ? [String((task as unknown as Loose).answer)] : [])), `Week ${week} quiz same/different`);
     const IGNORED = new Set(["id", "target", "colour", "scale", "correctOptionId", "correctId", "oddOptionId", "targetId"]);
     // Options are compared as a set: the same question with its choices reshuffled is still a repeat.
     const strip = (key: string, value: unknown): unknown => (IGNORED.has(key) ? undefined : key === "options" && Array.isArray(value) ? value.map((entry) => JSON.stringify(entry, strip)).sort() : value);

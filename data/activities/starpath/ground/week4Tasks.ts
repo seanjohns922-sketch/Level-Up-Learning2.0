@@ -5,6 +5,7 @@ import {
   type PositionObjectId,
   type PositionRelation,
 } from "./position-objects";
+import { seededOrder } from "@/data/activities/starpath/ground/answer-order";
 
 // General object pool (cave is reserved as the "inside" container).
 const OBJECTS: PositionObjectId[] = [
@@ -130,10 +131,11 @@ export function sayWhereTask(
     if (!extra) break;
     chosenDistractors.push(extra);
   }
-  const options = [relation, ...chosenDistractors]
-    .map((rel, index) => ({ id: `where-${target}-${rel}-${index}`, relation: rel, order: (index * 5 + round * 3) % 3 }))
-    .sort((left, right) => left.order - right.order)
-    .map(({ order: _order, ...option }) => option);
+  // (The old order formula ignored the round, so the right word was always first.)
+  const options = seededOrder(
+    [relation, ...chosenDistractors].map((rel, index) => ({ id: `where-${target}-${rel}-${index}`, relation: rel })),
+    `say-where-${round}-${target}`,
+  );
   const correct = options.find((option) => option.relation === relation)!;
 
   return {
@@ -209,9 +211,8 @@ export function whichPictureTask(
       relation: scene.relation,
       side: scene.side,
       isCorrect: index === 0,
-      order: (index * 7 + round * 4) % 3,
-    }))
-    .sort((left, right) => left.order - right.order);
+    }));
+  const shuffled = seededOrder(scenes, `which-picture-${round}-${target}`);
   const correct = scenes.find((scene) => scene.isCorrect)!;
   const clueText = `${theObject(subject)} ${RELATION_PHRASE[relation]} ${theObject(anchor)}`;
   return {
@@ -219,7 +220,7 @@ export function whichPictureTask(
     prompt: `Which picture shows ${clueText}?`,
     speakText: `Which picture shows ${clueText}? Look at where ${theObject(subject)} is in each picture.`,
     target,
-    options: scenes.map(({ isCorrect: _isCorrect, order: _order, ...scene }) => scene),
+    options: shuffled.map(({ isCorrect: _isCorrect, ...scene }) => scene),
     correctOptionId: correct.id,
     feedback: {
       correct: `Yes! That picture shows ${clueText}.`,

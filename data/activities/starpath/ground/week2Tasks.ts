@@ -6,6 +6,7 @@ import {
   type StarpathBuildObjectId,
 } from "@/data/activities/starpath/ground/shape-builds";
 import type { FoundationShape } from "@/data/activities/starpath/ground/week1Lesson1";
+import { seededOrder } from "@/data/activities/starpath/ground/answer-order";
 
 const SHAPES: FoundationShape[] = ["circle", "triangle", "square", "rectangle"];
 const COLOURS = ["#67e8f9", "#fde047", "#86efac", "#f9a8d4"] as const;
@@ -23,7 +24,7 @@ export function finishPictureTask(
   const object = getBuildObject(objectId);
   const missingPiece = object.pieces[round % object.pieces.length]!;
   const distractors = SHAPES.filter((shape) => shape !== missingPiece.shape).slice(round % 2, round % 2 + 2);
-  const optionShapes = rotate([missingPiece.shape, ...distractors], round);
+  const optionShapes = seededOrder([missingPiece.shape, ...distractors], `finish-${objectId}-${round}-${target}`);
   const options = optionShapes.map((shape, index) => ({
     id: `${objectId}-${shape}-${target}-${index}`,
     shape,
@@ -143,7 +144,7 @@ export function buildMatchTask(
     "cat",
   ];
   const distractors = rotate(distractorPool.filter((candidate) => candidate !== objectId), round).slice(0, 2);
-  const objectOptions = rotate([objectId, ...distractors], round);
+  const objectOptions = seededOrder([objectId, ...distractors], `build-match-${objectId}-${round}-${target}`);
   const options = objectOptions.map((candidate, index) => ({
     id: `${candidate}-${target}-${index}`,
     objectId: candidate,
@@ -187,7 +188,7 @@ const MUSEUM_CASES: Array<{
 
 export function spaceMuseumTask(round: number, target: number): PracticeTask {
   const museumCase = MUSEUM_CASES[round % MUSEUM_CASES.length]!;
-  const objectIds = rotate(museumCase.objectIds, round);
+  const objectIds = seededOrder(museumCase.objectIds, `museum-${round}-${target}`);
   const options = objectIds.map((objectId, index) => ({
     id: `${objectId}-${target}-${index}`,
     objectId,
