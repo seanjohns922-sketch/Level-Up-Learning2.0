@@ -110,6 +110,7 @@
     "qa:starpath-ground-five-forms": "node --no-warnings --experimental-strip-types --experimental-loader ./scripts/typescript-alias-loader.mjs scripts/audit-starpath-ground-five-forms.ts",
     "qa:starpath-ground-quizzes": "node --no-warnings --experimental-strip-types --experimental-loader ./scripts/typescript-alias-loader.mjs scripts/audit-starpath-ground-weekly-quizzes.ts",
     "qa:starpath-level1-quizzes": "node --no-warnings --experimental-strip-types --experimental-loader ./scripts/typescript-alias-loader.mjs scripts/audit-starpath-level1-weekly-quizzes.ts",
+    "qa:starpath-level1-answer-integrity": "node --no-warnings --experimental-strip-types --experimental-loader ./scripts/typescript-alias-loader.mjs scripts/audit-starpath-level1-answer-integrity.ts",
     "qa:starpath-level1-banks": "node --no-warnings --experimental-strip-types --experimental-loader ./scripts/typescript-alias-loader.mjs scripts/audit-starpath-level1-independent-banks.ts",
     "qa:starpath-level2-curriculum": "node --no-warnings --experimental-strip-types --experimental-loader ./scripts/typescript-alias-loader.mjs scripts/audit-starpath-level2-curriculum.ts",
     "qa:starpath-level2-lessons": "node --no-warnings --experimental-strip-types --experimental-loader ./scripts/typescript-alias-loader.mjs scripts/audit-starpath-level2-lessons.ts",
