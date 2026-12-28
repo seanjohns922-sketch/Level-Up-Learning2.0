@@ -374,6 +374,37 @@ SELECT ok(has_function_privilege('anon', 'get_student_learning_window_secure(uui
   AND NOT has_table_privilege('authenticated', 'school_term_dates', 'select'), 'school hours permissions');
 `;
 
+const sessionExpiryTests = `
+BEGIN;
+SET search_path = public, extensions;
+SELECT as_user(null);
+SELECT apply_sub('${P4}', 'sub_p4', 'family', 'past_due', interval '7 days');
+SELECT set_config('request.headers', json_build_object('x-student-session', session_token)::text, true)
+FROM home_student_login_lookup('sam.shared', '1234');
+SELECT ok(can_access_student_read('${SHARED}') AND can_write_student('${SHARED}'), 'existing session during grace');
+
+-- Advance to the cutoff without a billing refresh. Keep the token and active status.
+UPDATE student_access_entitlements SET ends_at = now()
+WHERE student_id = '${SHARED}' AND access_source = 'home';
+SELECT ok(NOT can_access_student_read('${SHARED}') AND NOT can_write_student('${SHARED}'), 'cutoff blocks existing session without a webhook');
+SELECT ok(NOT EXISTS (SELECT 1 FROM home_student_login_lookup('sam.shared', '1234')), 'cutoff blocks fresh login');
+UPDATE platform_feature_flags SET enabled = true WHERE key = 'school_hours_home_access';
+UPDATE student_access_entitlements SET starts_at = now() - interval '8 days', ends_at = now() - interval '1 second'
+WHERE student_id = '${SHARED}' AND access_source = 'home';
+SELECT ok(NOT can_access_student_read('${SHARED}') AND NOT can_write_student('${SHARED}'), 'no school fallback after grace');
+UPDATE platform_feature_flags SET enabled = false WHERE key = 'school_hours_home_access';
+INSERT INTO student_access_entitlements(student_id, access_source, school_id, academic_year_id)
+VALUES ('${SHARED}', 'school', '${SCHOOL_MEL}', gen_random_uuid());
+SELECT ok(can_access_student_read('${SHARED}') AND can_write_student('${SHARED}'), 'independent school grant survives Home expiry');
+DELETE FROM student_access_entitlements WHERE student_id = '${SHARED}' AND access_source = 'school';
+SELECT apply_sub('${P4}', 'sub_p4', 'family', 'active');
+SELECT ok(can_access_student_read('${SHARED}') AND can_write_student('${SHARED}'), 'renewal restores access for an unrevoked session');
+SELECT set_config('request.headers', json_build_object('x-student-session', session_token)::text, true)
+FROM home_student_login_lookup('lee.legacy', '1234');
+SELECT ok(can_access_student_read('${LEGACY}') AND can_write_student('${LEGACY}'), 'legacy session unaffected');
+ROLLBACK;
+`;
+
 try {
   docker(['run', '--detach', '--name', container, '--network', 'none', '--memory', '512m', '-e', 'POSTGRES_PASSWORD=fictional-only', 'postgres:17-alpine']);
   let ready = false;
@@ -394,7 +425,10 @@ try {
   docker(psql, billingTests);
   docker(psql, migration('20261217130000_school_hours_home_access'));
   docker(psql, migration('20261217130000_school_hours_home_access'));
+  docker(psql, migration('20261228021000_home_session_expiry'));
+  docker(psql, migration('20261228021000_home_session_expiry'));
   docker(psql, schoolHoursTests);
+  docker(psql, sessionExpiryTests);
   console.log('PASS Home billing: no free access, trial once, child limits (1, 5), upgrade keeps the trial, renew, failed payment, cancel, end, resubscribe, superseded and revoked subscriptions, downgrade choice, legacy grants, shared children, event idempotency, permissions.');
   console.log('PASS School hours: off by default, 8am-4pm in each school\'s time zone, weekends, term holidays, 4pm lesson grace, home access, in-session reads/writes, sign-in, flag off restores, permissions.');
 } finally {
