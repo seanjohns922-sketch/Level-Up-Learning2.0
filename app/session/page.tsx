@@ -99,7 +99,7 @@ import type { Lesson, WeekPlan } from "@/data/programs/year1";
 import type { LessonActivity } from "@/data/programs/types";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
 import { level1Answer } from "@/lib/level1-answer";
-import type { Year1PatternToken } from "@/data/activities/year1/practice-task";
+import { patternTokensFromRowLabel, type Year1PatternToken } from "@/data/activities/year1/practice-task";
 import { buildYear1Week11PatternQuizItems } from "@/data/quizzes/year1Week11Patterns";
 import { buildYear1NumberNexusWeeklyQuiz } from "@/data/quizzes/year1NumberNexus";
 import { buildYear2NumberNexusWeeklyQuiz } from "@/data/quizzes/year2NumberNexus";
@@ -371,20 +371,8 @@ type QuizQuestion = {
   };
 };
 
-const YEAR1_PATTERN_TOKENS = new Set<Year1PatternToken>([
-  "amber-star",
-  "cyan-gem",
-  "rose-robot",
-  "blue-circle",
-  "green-square",
-  "violet-triangle",
-]);
-
 function patternTokensFromQuizOption(option: string): Year1PatternToken[] {
-  return option
-    .split("·")
-    .map((part) => part.trim().replace(" ", "-") as Year1PatternToken)
-    .filter((token) => YEAR1_PATTERN_TOKENS.has(token));
+  return patternTokensFromRowLabel(option).filter((token): token is Year1PatternToken => token !== undefined);
 }
 
 function isQuizChoiceQuestionSafe(question: QuizQuestion) {

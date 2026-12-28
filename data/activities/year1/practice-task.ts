@@ -28,6 +28,27 @@ export function patternTokenName(token: Year1PatternToken): string {
   return token === "cyan-gem" ? "blue gem" : token.replace("-", " ");
 }
 
+export const YEAR1_PATTERN_TOKENS: readonly Year1PatternToken[] = [
+  "amber-star",
+  "cyan-gem",
+  "rose-robot",
+  "blue-circle",
+  "green-square",
+  "violet-triangle",
+];
+
+const PATTERN_TOKEN_BY_NAME = new Map(YEAR1_PATTERN_TOKENS.map((token) => [patternTokenName(token), token] as const));
+
+/** Reverse of patternTokenName: "blue gem" -> "cyan-gem". Unknown names give undefined. */
+export function patternTokenFromName(name: string): Year1PatternToken | undefined {
+  return PATTERN_TOKEN_BY_NAME.get(name.trim());
+}
+
+/** Turns a pattern row label ("blue gem · rose robot") back into its tokens; unknown parts give undefined. */
+export function patternTokensFromRowLabel(label: string): (Year1PatternToken | undefined)[] {
+  return label.split("·").map(patternTokenFromName);
+}
+
 export type StarpathObjectSceneItem = {
   id: string;
   svg: string;

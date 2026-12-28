@@ -4,6 +4,7 @@ import path from "node:path";
 import { YEAR1_WEEKLY_QUIZZES } from "../app/config/lesson-config";
 import { buildYear1NumberNexusWeeklyQuiz, type Year1NumberNexusQuizQuestion } from "../data/quizzes/year1NumberNexus";
 import { buildYear1Week11PatternQuizItems, type Year1Week11PatternQuizItem } from "../data/quizzes/year1Week11Patterns";
+import { patternTokensFromRowLabel } from "../data/activities/year1/practice-task";
 import { YEAR1_PROGRAM } from "../data/programs/year1";
 import { level1QuizHandsOn, quizRows, skipQuizPlan, splitQuizTarget } from "../lib/level1-hands-on";
 
@@ -100,6 +101,16 @@ for (let week = 1; week <= 12; week += 1) {
   }
 }
 assert(sessionSource.includes("<Level1NumberQuizHandsOn") && sessionSource.includes('currentQuiz?.visual?.type === "rows" && !level1HandsOn') && sessionSource.includes('currentQuiz?.visual?.type === "collection_change" && !level1HandsOn'), "Level 1 hands-on quiz questions still draw the finished picture beside the interaction.");
+
+// Week 11 options are drawn by turning each label part back into a token; a part that maps to no token is dropped on screen.
+for (const item of buildYear1Week11PatternQuizItems()) {
+  for (const option of [...item.options, item.answer]) {
+    const tokens = patternTokensFromRowLabel(option);
+    assert(tokens.every(Boolean), `${item.id} option "${option}" has a part that draws no picture.`);
+  }
+  assert.equal(new Set(item.options).size, item.options.length, `${item.id} repeats an option.`);
+}
+assert(/function patternTokensFromQuizOption[^}]*patternTokensFromRowLabel/.test(sessionSource), "Week 11 quiz options are not drawn through the token-name lookup.");
 
 const bankSource = fs.readFileSync(path.join(process.cwd(), "data/quizzes/year1NumberNexus.ts"), "utf8");
 const patternBankSource = fs.readFileSync(path.join(process.cwd(), "data/quizzes/year1Week11Patterns.ts"), "utf8");
