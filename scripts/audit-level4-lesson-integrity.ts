@@ -210,9 +210,11 @@ for (let run = 0; run < RUNS; run += 1) {
       for (const task of tasks) {
         const missing = missingCorrect(task);
         assert.equal(missing.length, 0, `${id}: the answer ${missing[0]?.correct} is not among the choices ${JSON.stringify(missing[0]?.options)}`);
+        // A thermometer the child must read never has a digital display: it would show the answer.
+        if (task?.kind === "temperature" && task.scene === "read") assert.notEqual(task.display, "digital", `${id}: a thermometer reading task shows a digital display`);
       }
     }
   }
 }
 
-console.log(`PASS: Level 4 lesson integrity — ${RUNS} runs: jug claims are misreadings; every Measurement choice shows its answer; Measurement weekly quizzes never repeat a question; Pattern Peaks, Statistica, Number and Chance quizzes have distinct questions with varied answers.`);
+console.log(`PASS: Level 4 lesson integrity — ${RUNS} runs: jug claims are misreadings; every Measurement choice shows its answer; thermometer readings are never digital; Measurement weekly quizzes never repeat a question; Pattern Peaks, Statistica, Number and Chance quizzes have distinct questions with varied answers.`);

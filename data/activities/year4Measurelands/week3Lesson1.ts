@@ -44,7 +44,7 @@ function buildReadTask(): TempTask {
   return {
     kind: "temperature",
     scene: "read",
-    display: randInt(4) === 0 ? "digital" : "analog",
+    display: "analog", // a digital display would show the answer
     prompt: "What temperature does the thermometer show?",
     speakText: "Read the thermometer. What temperature does it show?",
     badgeLabel: "Read the Thermometer",
