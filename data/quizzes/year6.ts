@@ -13,6 +13,7 @@ import type {
   IntegerContextVisualData,
   IntegerNumberLineVisualData,
 } from "@/data/activities/year2/lessonEngine";
+import { balanceChoices } from "@/lib/choice-order";
 
 export type Year6WeeklyQuizAnswerType = "numeric" | "multipleChoice" | "ordering" | "typedShort";
 
@@ -2829,5 +2830,14 @@ export function getYear6WeeklyQuiz(weekNumber: number): Year6WeeklyQuizWeek | nu
   const quiz = year6NumberOnlyQuizWeeks[weekNumber] ?? year6WeeklyQuizWeeks[weekNumber] ?? null;
   if (!quiz) return null;
   validateYear6WeeklyQuizWeek(quiz);
-  return { ...quiz, questions: quiz.questions.map((question) => ({ ...question, placeholder: answerPlaceholder(question) })) };
+  // Most choices are written with the answer first, so the week's answers are spread across the
+  // positions (choices whose order means something are left alone).
+  const choices = balanceChoices(
+    quiz.questions.map((question) => (question.answerType === "multipleChoice" && question.options ? { options: question.options, answer: question.correctAnswer } : null)),
+    weekNumber,
+  );
+  return {
+    ...quiz,
+    questions: quiz.questions.map((question, index) => ({ ...question, ...(choices[index] ? { options: choices[index] } : {}), placeholder: answerPlaceholder(question) })),
+  };
 }

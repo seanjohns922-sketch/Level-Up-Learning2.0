@@ -12,7 +12,8 @@ import { getStatisticaWeeklyQuizTasks } from "@/data/activities/statistica/weekl
 import { getChanceHollowWeeklyQuizTasks } from "@/data/activities/chanceHollow/weeklyQuizBank";
 import { generatePatternPeaksQuestion } from "@/data/activities/patternPeaks/generator";
 import { PATTERN_PEAKS_LEVEL6_PROGRAM } from "@/data/programs/patternPeaks";
-import { duplicateChoices, unitGiveaways } from "./test-support/answer-key-checks";
+import { answerPositions, assertBalancedPositions, choiceSets, duplicateChoices, unitGiveaways, type ChoiceSet } from "./test-support/answer-key-checks";
+import { placeAnswer } from "@/lib/choice-order";
 
 // Level 6 lesson and weekly-quiz integrity, many draws each. Guards faults found in the
 // December 2026 Level 6 audit: Number discount questions whose keyed answer was not the cheaper
@@ -107,6 +108,68 @@ for (let week = 1; week <= 12; week += 1) {
     if (q.answerType === "numeric" && !q.correctAnswer.includes("/")) assert(q.placeholder && !(q.correctAnswer.includes(".") && /integer/i.test(q.placeholder)), `${q.id}: answer ${q.correctAnswer} is asked for as "${q.placeholder ?? "Type the integer"}"`);
     const full = /is (\d+)\/(\d+) full/.exec(q.questionText);
     if (full) assert(Number(full[1]) <= Number(full[2]), `${q.id}: a container cannot be ${full[1]}/${full[2]} full`);
+  }
+}
+
+// ── Answer positions ─────────────────────────────────────────────────────────
+// Number weekly quizzes had the answer first in 53 of 95 questions, lesson modes such as
+// y6_unit_rate_decide in every reasoning question, and Chance quizzes in two of every five. The
+// answer slots now spread (each 15–45%), and choices whose order means something keep it.
+assert.deepEqual(placeAnswer(["Halve it", "Double it", "Add 10"], "Double it", 0), ["Double it", "Halve it", "Add 10"], "a free choice moves to its slot");
+assert.deepEqual(placeAnswer(["Yes", "No"], "No", 0), ["Yes", "No"], "Yes and No keep their order");
+assert.deepEqual(placeAnswer(["Pack A", "Pack B", "They are the same"], "Pack B", 0), ["Pack A", "Pack B", "They are the same"], "labelled choices keep their order");
+assert.deepEqual(placeAnswer(["18", "36", "54"], "18", 2), ["18", "36", "54"], "numbers written in order stay in order");
+assert.deepEqual(placeAnswer(["Likely", "Certain", "Impossible", "Unlikely"], "Likely", 0), ["Impossible", "Unlikely", "Likely", "Certain"], "chance words read Impossible to Certain");
+assert.deepEqual(placeAnswer(["20% off", "$35 off", "They save the same"], "20% off", 1), ["$35 off", "20% off", "They save the same"], "a catch-all choice stays last");
+{
+  const quizSets: ChoiceSet[] = [];
+  for (let week = 1; week <= 12; week += 1) {
+    const sets = choiceSets(getYear6WeeklyQuiz(week)?.questions ?? []);
+    quizSets.push(...sets);
+    // A week's quiz never puts most of its answers in one slot.
+    for (const [count, { total, shares }] of answerPositions(sets)) assert(total < 4 || Math.max(...shares) <= 0.6, `Number Week ${week} quiz: ${count}-choice answers sit in one slot (${shares.map((share) => Math.round(share * 100)).join("%, ")}%)`);
+  }
+  assertBalancedPositions(quizSets, "Number Level 6 weekly quizzes");
+  // Lessons draw from a seeded sequence so the shares are the same every run.
+  const unseeded = Math.random;
+  let seed = 6;
+  Math.random = () => {
+    seed = (seed + 0x6d2b79f5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  const lessonSets: ChoiceSet[] = [];
+  for (const week of YEAR6_PROGRAM) for (const lesson of week.lessons) {
+    const level = getLevelForLesson(lesson);
+    const sets: ChoiceSet[] = [];
+    for (const activity of buildLessonActivityPool(level, lesson).activities) {
+      for (let draw = 0; draw < 40; draw += 1) {
+        const question = generateQuestion(level, lesson, activity);
+        if (question.kind === "multiple_choice") sets.push(...choiceSets(question));
+      }
+    }
+    lessonSets.push(...sets);
+    // Answers never pile up in one slot within a lesson (labelled "Pack A, Pack B, Same" choices
+    // stay in order and follow the numbers, so they are left out of this check).
+    const labelled = (set: ChoiceSet) => set.options.some((option) => /^(?:(?:Pack|Option|Card) [A-Z]|First|Second|[A-Z])$/.test(option));
+    for (const [count, { total, shares }] of answerPositions(sets.filter((set) => !labelled(set)))) {
+      assert(total < 25 || Math.max(...shares) <= 0.6, `${lesson.id}: ${count}-choice answers sit in one slot (${shares.map((share) => Math.round(share * 100)).join("%, ")}% over ${total})`);
+    }
+  }
+  Math.random = unseeded;
+  assertBalancedPositions(lessonSets, "Number Level 6 lessons");
+  for (const set of [...quizSets, ...lessonSets]) {
+    for (const [a, b] of [["Pack A", "Pack B"], ["Option A", "Option B"], ["First", "Second"]] as const) {
+      if (set.options.includes(a) && set.options.includes(b)) assert(set.options.indexOf(a) < set.options.indexOf(b), `${set.where}: "${b}" is listed before "${a}"`);
+    }
+  }
+  // Chance quizzes are fixed sets, so each level's answers fill the four slots almost evenly.
+  for (const level of [4, 5, 6]) {
+    const sets = choiceSets([1, 2, 3, 4, 5].flatMap((week) => getChanceHollowWeeklyQuizTasks(level, week)!));
+    for (const [count, { total, shares }] of answerPositions(sets)) {
+      assert(shares.every((share) => share >= 0.18 && share <= 0.32), `Chance Level ${level} weekly quizzes: ${count}-choice answers are uneven (${shares.map((share) => Math.round(share * 100)).join("%, ")}% over ${total})`);
+    }
   }
 }
 
@@ -236,4 +299,4 @@ for (const week of PATTERN_PEAKS_LEVEL6_PROGRAM) for (const lesson of week.lesso
   }
 }
 
-console.log("PASS: Level 6 lesson and weekly-quiz integrity (Number deals, equal values and quiz facts, Measurelands quiz repeats, Gauge reasons, repeated choices, unit giveaways and water a child can carry, Starpath and Statistica repeats, Chance Hollow and Pattern Peaks answers).");
+console.log("PASS: Level 6 lesson and weekly-quiz integrity (Number deals, equal values and quiz facts, balanced answer positions in Number and Chance, Measurelands quiz repeats, Gauge reasons, repeated choices, unit giveaways and water a child can carry, Starpath and Statistica repeats, Chance Hollow and Pattern Peaks answers).");

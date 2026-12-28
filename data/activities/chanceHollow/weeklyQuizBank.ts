@@ -1,5 +1,6 @@
 import type { ChanceVisual, PracticeTask } from "@/data/activities/year1/practice-task";
 import { assertWeeklyQuizQuestionCount } from "@/lib/weekly-quiz-contract";
+import { balanceChoices } from "@/lib/choice-order";
 
 type ChanceLevel = 3 | 4 | 5 | 6;
 type QuizTask = Extract<PracticeTask, { kind: "chanceQuizQuestion" }>;
@@ -37,7 +38,7 @@ function question(input: {
     kind: "chanceQuizQuestion",
     prompt,
     speakText: `${prompt} Options: ${options.join(", ")}.`,
-    options: rotate(options, variant),
+    options,
     answer: input.answer,
     visual: input.visual,
     feedback: { correct: input.correct, wrong: input.wrong },
@@ -442,7 +443,10 @@ export function getChanceHollowWeeklyQuizTasks(level: number, week: number): Pra
   const tasks = [1, 2, 3].flatMap((lesson) =>
     Array.from({ length: 5 }, (_, variant) => buildTask(level as ChanceLevel, week, lesson, variant)),
   );
-  return assertWeeklyQuizQuestionCount(tasks, `Chance Hollow Level ${level} Week ${week}`);
+  // Choices are written with the answer first; rotating them by the variant still left it first
+  // in two of every five questions, so the quiz's answers are spread across the positions.
+  const choices = balanceChoices(tasks.map((task) => ({ options: task.options, answer: task.answer })), level + week);
+  return assertWeeklyQuizQuestionCount(tasks.map((task, index) => ({ ...task, options: choices[index]! })), `Chance Hollow Level ${level} Week ${week}`);
 }
 
 export const CHANCE_HOLLOW_WEEKLY_QUIZ_FORMS = ([3, 4, 5, 6] as const).flatMap((level) =>

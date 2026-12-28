@@ -1,6 +1,7 @@
 import type { Lesson } from "@/data/programs/year1";
 import type { ActivityType, LessonActivity } from "@/data/programs/types";
 import { LEVEL8_LESSON_MODE } from "@/lib/level8-config";
+import { choiceSlot, hasMeaningfulOrder, placeAnswer } from "@/lib/choice-order";
 
 export type PlaceValueName =
   | "hundred_thousands"
@@ -9642,8 +9643,30 @@ function pickTemplateForActivityType<T extends { kind: string }>(
   activityType: "multiple_choice" | "typed_response"
 ): T {
   const matching = templates.filter((template) => template.kind === activityType);
-  const pool = matching.length > 0 ? matching : templates;
-  return pool[randInt(0, pool.length - 1)] ?? pool[0]!;
+  return pickBalancedTemplate(matching.length > 0 ? matching : templates);
+}
+
+function pickBalancedTemplate<T>(templates: readonly T[]): T {
+  return withBalancedChoices(templates, randInt(0, templates.length - 1));
+}
+
+// Level 6 choices were mostly written with the answer first. The templates whose choices can move
+// take the answer slots in turn, starting from a slot set by the list's first prompt, so a mode's
+// answers spread over the positions and a question always looks the same (choices whose order
+// means something stay as written).
+function withBalancedChoices<T>(templates: readonly T[], index: number): T {
+  const choicesOf = (template: T | undefined) => {
+    const { options, answer } = (template ?? {}) as { options?: unknown; answer?: unknown };
+    return Array.isArray(options) && typeof answer === "string" && options.every((option) => typeof option === "string") && !hasMeaningfulOrder(options)
+      ? { options: options as string[], answer }
+      : null;
+  };
+  const template = templates[index] ?? templates[0]!;
+  const choices = choicesOf(template);
+  if (!choices) return template;
+  const start = choiceSlot(String((templates[0] as { prompt?: unknown }).prompt ?? ""), 12);
+  const turn = templates.slice(0, index).filter((earlier) => choicesOf(earlier)).length;
+  return { ...template, options: placeAnswer(choices.options, choices.answer, start + turn) };
 }
 
 // Collect `count` distinct positive integers from a generator, excluding a set
@@ -9672,7 +9695,7 @@ function pickTemplateOfKindAtIndex<T extends { kind: string }>(
 ): T {
   const matching = templates.filter((template) => template.kind === activityType);
   const pool = matching.length > 0 ? matching : templates;
-  return pool[index % pool.length] ?? pool[0]!;
+  return withBalancedChoices(pool, index % pool.length);
 }
 
 function generateGenericQuestion(
@@ -9878,7 +9901,7 @@ function generateGenericQuestion(
         helper: "Use denominator 18.",
       },
     ] as const;
-    const chosen = templates[randInt(0, templates.length - 1)] ?? templates[0]!;
+    const chosen = pickBalancedTemplate(templates);
     return {
       kind: "multiple_choice",
       prompt: chosen.prompt,
@@ -9969,7 +9992,7 @@ function generateGenericQuestion(
         helper: "Compare the values, not just the numerators.",
       },
     ];
-    const chosen = templates[randInt(0, templates.length - 1)] ?? templates[0]!;
+    const chosen = pickBalancedTemplate(templates);
     return {
       kind: "multiple_choice",
       prompt: chosen.prompt,
@@ -10110,7 +10133,7 @@ function generateGenericQuestion(
         helper: "Compare each fraction's distance from 3/4.",
       },
     ];
-    const chosen = templates[randInt(0, templates.length - 1)] ?? templates[0]!;
+    const chosen = pickBalancedTemplate(templates);
     return {
       kind: "multiple_choice",
       prompt: chosen.prompt,
@@ -10261,7 +10284,7 @@ function generateGenericQuestion(
         helper: "The reason must compare fraction values, not just whole numbers.",
       },
     ];
-    const chosen = templates[randInt(0, templates.length - 1)] ?? templates[0]!;
+    const chosen = pickBalancedTemplate(templates);
     return {
       kind: "multiple_choice",
       prompt: chosen.prompt,
@@ -10370,7 +10393,7 @@ function generateGenericQuestion(
         helper: "Only one pair does not keep the same value.",
       },
     ];
-    const chosen = templates[randInt(0, templates.length - 1)] ?? templates[0]!;
+    const chosen = pickBalancedTemplate(templates);
     return { ...chosen, options: shuffle([...chosen.options]) };
   }
 
@@ -10514,7 +10537,7 @@ function generateGenericQuestion(
         visual: makeFractionNumberLineVisual(["1 3/4", "9/5"], "Compare the two fractions", 3),
       },
     ];
-    const chosen = templates[randInt(0, templates.length - 1)] ?? templates[0]!;
+    const chosen = pickBalancedTemplate(templates);
     return {
       kind: "multiple_choice",
       prompt: chosen.prompt,
@@ -10668,7 +10691,7 @@ function generateGenericQuestion(
         placeholder: "Type the denominator",
       },
     ];
-    const chosen = templates[randInt(0, templates.length - 1)] ?? templates[0]!;
+    const chosen = pickBalancedTemplate(templates);
     return {
       ...chosen,
       inputType: "integer",
@@ -10818,7 +10841,7 @@ function generateGenericQuestion(
         placeholder: "Type both fractions",
       },
     ];
-    const chosen = templates[randInt(0, templates.length - 1)] ?? templates[0]!;
+    const chosen = pickBalancedTemplate(templates);
     return {
       ...chosen,
       inputType: "fraction",
@@ -10984,7 +11007,7 @@ function generateGenericQuestion(
         helper: "Use the lowest common denominator when you can.",
       },
     ];
-    const chosen = templates[randInt(0, templates.length - 1)] ?? templates[0]!;
+    const chosen = pickBalancedTemplate(templates);
     return {
       ...chosen,
       options: shuffle([...chosen.options]),
@@ -11014,7 +11037,7 @@ function generateGenericQuestion(
       { kind: "typed_response", prompt: "Solve 13/18 - 1/4.", answer: "17/36", helper: "A quarter can be renamed efficiently here.", placeholder: "Type a fraction or mixed number" },
       { kind: "typed_response", prompt: "Solve 5/12 + 7/8.", answer: "31/24", helper: "Choose one denominator, then combine.", placeholder: "Type a fraction or mixed number" },
     ];
-    const chosen = templates[randInt(0, templates.length - 1)] ?? templates[0]!;
+    const chosen = pickBalancedTemplate(templates);
     return {
       ...chosen,
       inputType: "flexible_fraction",
@@ -11044,7 +11067,7 @@ function generateGenericQuestion(
       { kind: "typed_response", prompt: "Solve 3 1/4 - 7/8.", answer: "19/8", helper: "Use eighths to keep the subtraction efficient.", placeholder: "Type a fraction or mixed number" },
       { kind: "typed_response", prompt: "Solve 5/3 + 2 1/6.", answer: "23/6", helper: "Convert both numbers into sixths if that is the cleanest route.", placeholder: "Type a fraction or mixed number" },
     ];
-    const chosen = templates[randInt(0, templates.length - 1)] ?? templates[0]!;
+    const chosen = pickBalancedTemplate(templates);
     return {
       ...chosen,
       inputType: "flexible_fraction",
@@ -11210,7 +11233,7 @@ function generateGenericQuestion(
         helper: "Check which result comes from combining fractions incorrectly.",
       },
     ];
-    const chosen = templates[randInt(0, templates.length - 1)] ?? templates[0]!;
+    const chosen = pickBalancedTemplate(templates);
     return {
       ...chosen,
       options: shuffle([...chosen.options]),
@@ -12868,7 +12891,7 @@ function generateGenericQuestion(
         placeholder: "Type the fraction",
       },
     ] as const;
-    const chosen = templates[randInt(0, templates.length - 1)] ?? templates[0]!;
+    const chosen = pickBalancedTemplate(templates);
     return {
       kind: "typed_response",
       prompt: chosen.prompt,
@@ -13024,7 +13047,7 @@ function generateGenericQuestion(
         },
       },
     ];
-    const chosen = templates[randInt(0, templates.length - 1)] ?? templates[0]!;
+    const chosen = pickBalancedTemplate(templates);
     return {
       kind: "typed_response",
       prompt: chosen.prompt,
@@ -13263,7 +13286,7 @@ function generateGenericQuestion(
         options: ["4", "0.4", "0.04", "0.004"],
       },
     ] as const;
-    const chosen = templates[randInt(0, templates.length - 1)] ?? templates[0]!;
+    const chosen = pickBalancedTemplate(templates);
     return {
       kind: "multiple_choice",
       prompt: chosen.prompt,
@@ -13341,7 +13364,7 @@ function generateGenericQuestion(
         options: ["3 + 0.2", "3 + 0.02", "3 + 0.002", "30 + 0.02"],
       },
     ] as const;
-    const chosen = templates[randInt(0, templates.length - 1)] ?? templates[0]!;
+    const chosen = pickBalancedTemplate(templates);
     return {
       kind: "multiple_choice",
       prompt: chosen.prompt,
@@ -13426,7 +13449,7 @@ function generateGenericQuestion(
         helper: "Compare tenths first, then hundredths.",
       },
     ] as const;
-    const chosen = templates[randInt(0, templates.length - 1)] ?? templates[0]!;
+    const chosen = pickBalancedTemplate(templates);
     return {
       kind: "multiple_choice",
       prompt: chosen.prompt,
@@ -13451,7 +13474,7 @@ function generateGenericQuestion(
       { prompt: "0.875 + 3.4 =", answer: "4.275" },
       { prompt: "15 - 8.945 =", answer: "6.055" },
     ] as const;
-    const chosen = templates[randInt(0, templates.length - 1)] ?? templates[0]!;
+    const chosen = pickBalancedTemplate(templates);
     return {
       kind: "typed_response",
       prompt: chosen.prompt,
@@ -13613,7 +13636,7 @@ function generateGenericQuestion(
       { prompt: "18.003 - 9.998 =", answer: "8.005" },
       { prompt: "5.607 + 8.908 =", answer: "14.515" },
     ] as const;
-    const chosen = templates[randInt(0, templates.length - 1)] ?? templates[0]!;
+    const chosen = pickBalancedTemplate(templates);
     return {
       kind: "typed_response",
       prompt: chosen.prompt,
@@ -13633,7 +13656,7 @@ function generateGenericQuestion(
       { kind: "typed_response", prompt: "Calculate 42.6 − 7.085.", answer: "35.515", helper: "Align decimal places.", placeholder: "Type the answer" },
       { kind: "typed_response", prompt: "Calculate 53.2 ÷ 100.", answer: "0.532", helper: "Use place value to scale the number.", placeholder: "Type the answer" },
     ];
-    return templates[randInt(0, templates.length - 1)] ?? templates[0]!;
+    return pickBalancedTemplate(templates);
   }
 
   if (explicitMode === "y6_number_operations_reasoning") {
@@ -13643,7 +13666,7 @@ function generateGenericQuestion(
       { kind: "typed_response", prompt: "The temperature is −7°C and rises 13°C. What is it now?", answer: "6", helper: "A rise moves right on the number line.", placeholder: "Type the temperature", inputType: "integer" },
       { kind: "typed_response", prompt: "A diver is at −18 m and rises 11 m. Enter the new elevation.", answer: "-7", helper: "A rise moves toward zero.", placeholder: "Type the elevation", inputType: "integer" },
     ];
-    return templates[randInt(0, templates.length - 1)] ?? templates[0]!;
+    return pickBalancedTemplate(templates);
   }
 
   if (explicitMode === "y6_number_operations_application") {
@@ -13653,7 +13676,7 @@ function generateGenericQuestion(
       { kind: "typed_response", prompt: "Find 12.5% of 480.", answer: "60", helper: "12.5% is one eighth.", placeholder: "Type the amount" },
       { kind: "typed_response", prompt: "A $750 budget pays for 18 tickets at $27 each. Enter the amount left.", answer: "264", helper: "Find the ticket cost before subtracting it.", placeholder: "Type the amount" },
     ];
-    return templates[randInt(0, templates.length - 1)] ?? templates[0]!;
+    return pickBalancedTemplate(templates);
   }
 
   if (explicitMode === "y6_number_review_fluency") {
@@ -13663,7 +13686,7 @@ function generateGenericQuestion(
       { prompt: "Which number is composite?", answer: "91", options: ["83", "89", "91", "97"] },
       { prompt: "Which order is correct from least to greatest?", answer: "-4, -1, 0, 3", options: ["-4, -1, 0, 3", "-1, -4, 0, 3", "3, 0, -1, -4"] },
     ] as const;
-    const chosen = templates[randInt(0, templates.length - 1)] ?? templates[0]!;
+    const chosen = pickBalancedTemplate(templates);
     return { kind: "multiple_choice", prompt: chosen.prompt, answer: chosen.answer, options: shuffle([...chosen.options]), helper: "Use number properties or integer order." };
   }
 
@@ -13674,7 +13697,7 @@ function generateGenericQuestion(
       { kind: "multiple_choice", prompt: "Which coordinate is point P?", answer: "(-3, -4)", options: ["(-3, -4)", "(3, 4)", "(-4, -3)"], helper: "Read x first, then y.", visual: { type: "cartesian_grid", title: "Point P", xMin: -5, xMax: 5, yMin: -5, yMax: 5, points: [{ x: -3, y: -4, label: "P" }] } },
       { kind: "multiple_choice", prompt: "Point Q is (2, −3). It moves 4 left. Where is it now?", answer: "(-2, -3)", options: ["(-2, -3)", "(6, -3)", "(2, 1)"], helper: "A horizontal move changes x only.", visual: { type: "cartesian_grid", title: "Point Q", xMin: -5, xMax: 5, yMin: -5, yMax: 5, points: [{ x: 2, y: -3, label: "Q" }] } },
     ];
-    const chosen = templates[randInt(0, templates.length - 1)] ?? templates[0]!;
+    const chosen = pickBalancedTemplate(templates);
     return { ...chosen, options: shuffle([...chosen.options]) };
   }
 
@@ -13685,7 +13708,7 @@ function generateGenericQuestion(
       { prompt: "A result of $9 for 30% of $300 is:", answer: "Unreasonable; it should be $90", options: ["Unreasonable; it should be $90", "Reasonable", "Unreasonable; it should be $900"] },
       { prompt: "Which is the best estimate for 5/8 of 402?", answer: "250", options: ["25", "250", "2,500"] },
     ] as const;
-    const chosen = templates[randInt(0, templates.length - 1)] ?? templates[0]!;
+    const chosen = pickBalancedTemplate(templates);
     return { kind: "multiple_choice", prompt: chosen.prompt, answer: chosen.answer, options: shuffle([...chosen.options]), helper: "Use a nearby benchmark before deciding." };
   }
 
@@ -13710,7 +13733,7 @@ function generateGenericQuestion(
       { prompt: "19.95 + 4.08 ≈ ?", answer: "24", options: ["23", "24", "25"] },
       { prompt: "6.809 - 2.395 ≈ ?", answer: "4", options: ["3", "4", "5"] },
     ] as const;
-    const chosen = templates[randInt(0, templates.length - 1)] ?? templates[0]!;
+    const chosen = pickBalancedTemplate(templates);
     return {
       kind: "multiple_choice",
       prompt: chosen.prompt,
@@ -13741,7 +13764,7 @@ function generateGenericQuestion(
       { prompt: "0.406 + 0.54 = 0.946", answer: "Correct", options: ["Correct", "Incorrect"] },
       { prompt: "11.09 - 4.88 = 7.21", answer: "Too big", options: ["Too big", "Too small", "Correct"] },
     ] as const;
-    const chosen = templates[randInt(0, templates.length - 1)] ?? templates[0]!;
+    const chosen = pickBalancedTemplate(templates);
     return {
       kind: "multiple_choice",
       prompt: chosen.prompt,
@@ -13844,7 +13867,7 @@ function generateGenericQuestion(
         options: ["Benchmark judgement error", "Thousandths misread", "Nothing wrong"],
       },
     ] as const;
-    const chosen = templates[randInt(0, templates.length - 1)] ?? templates[0]!;
+    const chosen = pickBalancedTemplate(templates);
     return {
       kind: "multiple_choice",
       prompt: chosen.prompt,
@@ -14865,7 +14888,7 @@ function generateGenericQuestion(
       { prompt: "Is 64 prime, composite, or neither?", answer: "Composite", options: ["Prime", "Composite", "Neither"] },
       { prompt: "Is 89 prime, composite, or neither?", answer: "Prime", options: ["Prime", "Composite", "Neither"] },
     ] as const;
-    const chosen = templates[randInt(0, templates.length - 1)] ?? templates[0]!;
+    const chosen = pickBalancedTemplate(templates);
     return {
       kind: "multiple_choice",
       prompt: chosen.prompt,
@@ -14968,7 +14991,7 @@ function generateGenericQuestion(
         options: ["55", "57", "59"],
       },
     ] as const;
-    const chosen = templates[randInt(0, templates.length - 1)] ?? templates[0]!;
+    const chosen = pickBalancedTemplate(templates);
     return {
       kind: "multiple_choice",
       prompt: chosen.prompt,
@@ -14999,7 +15022,7 @@ function generateGenericQuestion(
       { prompt: "Which number is neither prime nor composite?", answer: "1", options: ["0", "1", "2"] },
       { prompt: "Which cannot be prime?", answer: "39", options: ["37", "39", "41"] },
     ] as const;
-    const chosen = templates[randInt(0, templates.length - 1)] ?? templates[0]!;
+    const chosen = pickBalancedTemplate(templates);
     return {
       kind: "multiple_choice",
       prompt: chosen.prompt,
@@ -15083,7 +15106,7 @@ function generateGenericQuestion(
       { prompt: "Which number is a multiple of both 2 and 7?", answer: "42", options: ["28", "35", "42"] },
       { prompt: "If a number is a multiple of 3 and 4, it must be a multiple of 12.", answer: "True", options: ["True", "False"] },
     ] as const;
-    const chosen = templates[randInt(0, templates.length - 1)] ?? templates[0]!;
+    const chosen = pickBalancedTemplate(templates);
     return {
       kind: "multiple_choice",
       prompt: chosen.prompt,
@@ -15114,7 +15137,7 @@ function generateGenericQuestion(
       { prompt: "63 pencils are packed into equal boxes of 7. How many boxes?", answer: "9" },
       { prompt: "A number has both 4 and 6 as factors and is less than 30. Type one possible number.", answer: "12" },
     ] as const;
-    const chosen = templates[randInt(0, templates.length - 1)] ?? templates[0]!;
+    const chosen = pickBalancedTemplate(templates);
     return {
       kind: "typed_response",
       prompt: chosen.prompt,
@@ -15301,7 +15324,7 @@ function generateGenericQuestion(
         helper: "Count right from zero carefully.",
       },
     ];
-    const chosen = templates[randInt(0, templates.length - 1)] ?? templates[0]!;
+    const chosen = pickBalancedTemplate(templates);
     return {
       kind: "multiple_choice",
       prompt: chosen.prompt,
@@ -15335,7 +15358,7 @@ function generateGenericQuestion(
       { prompt: "Which is closer to zero?", answer: "1", options: ["1", "-4"], helper: "Compare the distance to zero.", visual: { type: "integer_number_line", min: -6, max: 4, highlights: [1, -4, 0], emphasis: "distance" } },
       { prompt: "Which number is further right?", answer: "5", options: ["-2", "5"], helper: "Right is greater.", visual: { type: "integer_number_line", min: -4, max: 6, highlights: [-2, 5], emphasis: "compare" } },
     ] as const;
-    const chosen = templates[randInt(0, templates.length - 1)] ?? templates[0]!;
+    const chosen = pickBalancedTemplate(templates);
     return {
       kind: "multiple_choice",
       prompt: chosen.prompt,
@@ -15371,7 +15394,7 @@ function generateGenericQuestion(
       { prompt: "What number is 3 spaces from zero on the left?", answer: "-3", visual: { type: "integer_number_line", min: -6, max: 6, start: 0, jump: -3, showArrow: true, emphasis: "movement" } },
       { prompt: "Enter the missing number: 2, 1, 0, __, -2", answer: "-1", visual: { type: "integer_number_line", min: -3, max: 3, highlights: [2, 1, 0, -1, -2], emphasis: "position" } },
     ] as const;
-    const chosen = templates[randInt(0, templates.length - 1)] ?? templates[0]!;
+    const chosen = pickBalancedTemplate(templates);
     return {
       kind: "typed_response",
       prompt: chosen.prompt,
@@ -15407,7 +15430,7 @@ function generateGenericQuestion(
       { prompt: "Start at 10 and move 15 spaces left. Where do you land?", answer: "-5", start: 10, movement: -15, min: -15, max: 15 },
       { prompt: "Start at -1 and move 12 spaces right. Where do you land?", answer: "11", start: -1, movement: 12, min: -12, max: 12 },
     ] as const;
-    const chosen = templates[randInt(0, templates.length - 1)] ?? templates[0]!;
+    const chosen = pickBalancedTemplate(templates);
     return {
       kind: "typed_response",
       prompt: chosen.prompt,
@@ -15453,7 +15476,7 @@ function generateGenericQuestion(
       { prompt: "10 - 15 = ?", answer: "-5", start: 10, movement: -15, min: -15, max: 15 },
       { prompt: "-1 + 12 = ?", answer: "11", start: -1, movement: 12, min: -12, max: 12 },
     ] as const;
-    const chosen = templates[randInt(0, templates.length - 1)] ?? templates[0]!;
+    const chosen = pickBalancedTemplate(templates);
     return {
       kind: "typed_response",
       prompt: chosen.prompt,
@@ -15514,7 +15537,7 @@ function generateGenericQuestion(
       { prompt: "Which movement matches -4 + 9?", answer: "Start at -4 and move 9 right", options: ["Start at -4 and move 9 right", "Start at -4 and move 9 left", "Start at 9 and move 4 left"], helper: "Adding a positive means move right.", start: -4, movement: 9, min: -12, max: 12 },
       { prompt: "Which movement matches 3 - 8?", answer: "Start at 3 and move 8 left", options: ["Start at 3 and move 8 left", "Start at 3 and move 8 right", "Start at -8 and move 3 right"], helper: "Subtracting a positive means move left.", start: 3, movement: -8, min: -12, max: 12 },
     ];
-    const chosen = templates[randInt(0, templates.length - 1)] ?? templates[0]!;
+    const chosen = pickBalancedTemplate(templates);
 
     const numberLineVisual: IntegerNumberLineVisualData = {
       type: "integer_number_line",
@@ -15587,7 +15610,7 @@ function generateGenericQuestion(
       { prompt: "An elevation changes from -1 m to 7 m. What happened?", answer: "Rose 8 m", options: ["Rose 8 m", "Dropped 8 m", "Rose 6 m", "Dropped 6 m"], helper: "The end value is higher than the start.", context: "elevation", title: "Elevation change", start: -1, end: 7, min: -12, max: 12, unitSuffix: " m" },
       { prompt: "A bank balance goes from -$3 to $2. What happened?", answer: "Increased by $5", options: ["Decreased by $5", "Increased by $5", "Increased by $1", "Spent $5"], helper: "The balance crosses zero.", context: "balance", title: "Bank balance", start: -3, end: 2, min: -12, max: 12, unitPrefix: "$" },
     ];
-    const chosen = templates[randInt(0, templates.length - 1)] ?? templates[0]!;
+    const chosen = pickBalancedTemplate(templates);
     const delta = chosen.end - chosen.start;
     return {
       kind: "multiple_choice",
@@ -15654,7 +15677,7 @@ function generateGenericQuestion(
       { prompt: "A lift moves from floor 3 to floor -9. What is the change?", answer: "-12", helper: "The lift ends 12 floors lower.", context: "elevator", title: "Lift movement", start: 3, end: -9, min: -12, max: 12 },
       { prompt: "A player's score goes from -11 to -1. What is the change?", answer: "10", helper: "Less negative means a positive change.", context: "score", title: "Score change", start: -11, end: -1, min: -15, max: 15 },
     ];
-    const chosen = templates[randInt(0, templates.length - 1)] ?? templates[0]!;
+    const chosen = pickBalancedTemplate(templates);
     return {
       kind: "typed_response",
       prompt: chosen.prompt,
@@ -15728,7 +15751,7 @@ function generateGenericQuestion(
       { prompt: "A diver ends at -5 m after moving 9 m deeper. Where did they start?", answer: "4", helper: "Reverse the movement to find the earlier depth.", context: "elevation", title: "Depth reverse", end: -5, change: -9, min: -15, max: 15, currentLabel: "End", changeLabel: "Deeper", unitSuffix: " m", noteText: "Work backwards from the final depth.", numberLine: { type: "integer_number_line", min: -15, max: 15, markerValue: -5, emphasis: "position" } },
       { prompt: "A temperature starts at 7°C. It drops 9°C, then drops 3°C more. What is the final temperature?", answer: "-5", helper: "Both changes are drops.", context: "temperature", title: "Temperature path", start: 7, change: -9, secondaryChange: -3, min: -15, max: 15, changeLabel: "Drop", secondaryChangeLabel: "Then drop", unitSuffix: "°C", noteText: "Track both drops in sequence.", numberLine: { type: "integer_number_line", min: -15, max: 15, markerValue: 7, emphasis: "movement" } },
     ];
-    const chosen = templates[randInt(0, templates.length - 1)] ?? templates[0]!;
+    const chosen = pickBalancedTemplate(templates);
     return {
       kind: "typed_response",
       prompt: chosen.prompt,
@@ -15820,7 +15843,7 @@ function generateGenericQuestion(
       { prompt: "Which statement is true?", answer: "The next square after 81 is 100", options: ["The next square after 81 is 90", "The next square after 81 is 100", "The next square after 81 is 99"] },
       { prompt: "What is the next square after 9²?", answer: "100", options: ["90", "99", "100"] },
     ] as const;
-    const chosen = templates[randInt(0, templates.length - 1)] ?? templates[0]!;
+    const chosen = pickBalancedTemplate(templates);
     const needsPatternStrip = /pattern|increase|comes next/i.test(chosen.prompt);
     return {
       kind: "multiple_choice",
@@ -15860,7 +15883,7 @@ function generateGenericQuestion(
       { prompt: "A square tile has an area of 36cm². What is the side length?", answer: "6" },
       { prompt: "Which square number is closest to 140?", answer: "144" },
     ] as const;
-    const chosen = templates[randInt(0, templates.length - 1)] ?? templates[0]!;
+    const chosen = pickBalancedTemplate(templates);
     return {
       kind: "typed_response",
       prompt: chosen.prompt,
@@ -15916,7 +15939,7 @@ function generateGenericQuestion(
       { prompt: "0.47 × 100 = ?", answer: "47", options: ["4.7", "47", "470"] },
       { prompt: "9.006 × 100 = ?", answer: "900.6", options: ["90.06", "900.6", "9006"] },
     ] as const;
-    const chosen = templates[randInt(0, templates.length - 1)] ?? templates[0]!;
+    const chosen = pickBalancedTemplate(templates);
     return {
       kind: "multiple_choice",
       prompt: chosen.prompt,
@@ -15972,7 +15995,7 @@ function generateGenericQuestion(
         options: ["Shifted too many places", "Calculation correct", "Number should be smaller"],
       },
     ] as const;
-    const chosen = templates[randInt(0, templates.length - 1)] ?? templates[0]!;
+    const chosen = pickBalancedTemplate(templates);
     return {
       kind: "multiple_choice",
       prompt: chosen.prompt,
@@ -16031,7 +16054,7 @@ function generateGenericQuestion(
         visual: { type: "decimal_shift", original: "4.305", factor: 10, result: "43.05", hideResult: true },
       },
     ];
-    const chosen = templates[randInt(0, templates.length - 1)] ?? templates[0]!;
+    const chosen = pickBalancedTemplate(templates);
     return {
       kind: "typed_response",
       prompt: chosen.prompt,
@@ -16078,7 +16101,7 @@ function generateGenericQuestion(
       { prompt: "47 ÷ 100 = ?", answer: "0.47", options: ["4.7", "0.47", "0.047"] },
       { prompt: "900.6 ÷ 100 = ?", answer: "9.006", options: ["90.06", "9.006", "0.9006"] },
     ];
-    const chosen = templates[randInt(0, templates.length - 1)] ?? templates[0]!;
+    const chosen = pickBalancedTemplate(templates);
     return {
       kind: "multiple_choice",
       prompt: chosen.prompt,
@@ -16134,7 +16157,7 @@ function generateGenericQuestion(
         options: ["Decimal moved wrong way", "Calculation correct", "Divided incorrectly"],
       },
     ] as const;
-    const chosen = templates[randInt(0, templates.length - 1)] ?? templates[0]!;
+    const chosen = pickBalancedTemplate(templates);
     return {
       kind: "multiple_choice",
       prompt: chosen.prompt,
@@ -16193,7 +16216,7 @@ function generateGenericQuestion(
         visual: { type: "decimal_shift", original: "43.05", factor: 10, result: "4.305", hideResult: true },
       },
     ];
-    const chosen = templates[randInt(0, templates.length - 1)] ?? templates[0]!;
+    const chosen = pickBalancedTemplate(templates);
     return {
       kind: "typed_response",
       prompt: chosen.prompt,
@@ -16225,7 +16248,7 @@ function generateGenericQuestion(
       { prompt: "What operation? 0.004 → 4", answer: "×1000", options: ["×100", "×1000", "÷1000"] },
       { prompt: "What operation? 43.05 → 4.305", answer: "÷10", options: ["×10", "÷10", "÷100"] },
     ] as const;
-    const chosen = templates[randInt(0, templates.length - 1)] ?? templates[0]!;
+    const chosen = pickBalancedTemplate(templates);
     return {
       kind: "multiple_choice",
       prompt: chosen.prompt,
@@ -16260,7 +16283,7 @@ function generateGenericQuestion(
       { prompt: "5.02 ÷ 10 = ?", answer: "0.502", visual: { type: "decimal_shift", original: "5.02", factor: 10, result: "0.502", hideResult: true } },
       { prompt: "0.63 × 1000 = ?", answer: "630", visual: { type: "decimal_shift", original: "0.63", factor: 1000, result: "630", hideResult: true } },
     ];
-    const chosen = templates[randInt(0, templates.length - 1)] ?? templates[0]!;
+    const chosen = pickBalancedTemplate(templates);
     return {
       kind: "typed_response",
       prompt: chosen.prompt,
@@ -16308,7 +16331,7 @@ function generateGenericQuestion(
       { prompt: "Which makes sense?", answer: "56 ÷ 100 = 0.56", options: ["56 ÷ 100 = 5.6", "56 ÷ 100 = 0.56", "56 ÷ 100 = 56"] },
       { prompt: "Is this reasonable? 0.49 × 100 = 49", answer: "Yes", options: ["Yes", "No"] },
     ] as const;
-    const chosen = templates[randInt(0, templates.length - 1)] ?? templates[0]!;
+    const chosen = pickBalancedTemplate(templates);
     return {
       kind: "multiple_choice",
       prompt: chosen.prompt,
@@ -20067,7 +20090,7 @@ function generateGenericQuestion(
         placeholder: "Type a fraction or mixed number",
       },
     ];
-    const chosen = templates[randInt(0, templates.length - 1)] ?? templates[0]!;
+    const chosen = pickBalancedTemplate(templates);
     return {
       ...chosen,
       inputType: "flexible_fraction",
@@ -20392,7 +20415,7 @@ function generateGenericQuestion(
         }),
       },
     ];
-    const chosen = templates[randInt(0, templates.length - 1)] ?? templates[0]!;
+    const chosen = pickBalancedTemplate(templates);
     return {
       ...chosen,
       inputType: "flexible_fraction",
@@ -20583,7 +20606,7 @@ function generateGenericQuestion(
         helper: "Two amounts are being removed from the starting level.",
       },
     ];
-    const chosen = templates[randInt(0, templates.length - 1)] ?? templates[0]!;
+    const chosen = pickBalancedTemplate(templates);
     return {
       ...chosen,
       options: shuffle([...chosen.options]),
