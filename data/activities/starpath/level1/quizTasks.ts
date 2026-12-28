@@ -45,7 +45,7 @@ function shapeDisguiseQuestion(round: number, target: number): PracticeTask {
     colour: colourFor(round + 1),
     scale: 0.72 + (round % 2) * 0.16,
     rotation: shape === "circle" ? 0 : 18 + round * 13,
-    options: rotate(
+    options: seededOrder(
       [
         {
           id: correctOptionId,
@@ -69,7 +69,7 @@ function shapeDisguiseQuestion(round: number, target: number): PracticeTask {
           rotation: -12,
         },
       ],
-      round + 1
+      `quiz-disguise-${target}`
     ),
     correctOptionId,
     feedback: {
@@ -79,39 +79,46 @@ function shapeDisguiseQuestion(round: number, target: number): PracticeTask {
   };
 }
 
+// Which feature stayed the same, or changed? Each round keeps or changes a different feature, so the
+// answer is not always "The shape".
+type Feature = "shape" | "colour" | "size";
+const COMPARE_ROUNDS: Array<{ ask: "same" | "changed"; feature: Feature }> = [
+  { ask: "same", feature: "shape" },
+  { ask: "changed", feature: "colour" },
+  { ask: "same", feature: "size" },
+  { ask: "changed", feature: "shape" },
+  { ask: "changed", feature: "size" },
+];
+
 function shapeCompareQuestion(round: number, target: number): PracticeTask {
   const shape = SHAPES[round % SHAPES.length]!;
-  const sameShape = round % 2 === 0;
+  const { ask, feature } = COMPARE_ROUNDS[round % COMPARE_ROUNDS.length]!;
+  // "same": only `feature` stays; "changed": only `feature` changes.
+  const differs = (candidate: Feature) => (ask === "same" ? candidate !== feature : candidate === feature);
   return {
     kind: "starpathShapeFaceOff",
     mode: "difference",
-    prompt: sameShape ? "Which feature stayed the same?" : "Which feature changed?",
-    speakText: sameShape
+    prompt: ask === "same" ? "Which feature stayed the same?" : "Which feature changed?",
+    speakText: ask === "same"
       ? "Compare both scanner shapes. Which feature stayed the same?"
       : "Compare both scanner shapes. Which feature changed?",
     target,
     left: { shape, colour: colourFor(round), scale: 0.9, rotation: -8 },
     right: {
-      shape: sameShape ? shape : CLOSE_SHAPE[shape],
-      colour: sameShape ? colourFor(round + 2) : colourFor(round),
-      scale: sameShape ? 0.7 : 0.9,
-      rotation: sameShape ? 32 : -8,
+      shape: differs("shape") ? CLOSE_SHAPE[shape] : shape,
+      colour: differs("colour") ? colourFor(round + 2) : colourFor(round),
+      scale: differs("size") ? 0.62 : 0.9,
+      rotation: -8,
     },
-    options: sameShape
-      ? [
-          { id: "shape", label: "The shape" },
-          { id: "colour", label: "The colour" },
-          { id: "size", label: "The size" },
-        ]
-      : [
-          { id: "shape", label: "The shape" },
-          { id: "colour", label: "The colour" },
-          { id: "size", label: "The size" },
-        ],
-    correctOptionId: "shape",
+    options: seededOrder([
+      { id: "shape", label: "The shape" },
+      { id: "colour", label: "The colour" },
+      { id: "size", label: "The size" },
+    ], `quiz-compare-${target}`),
+    correctOptionId: feature,
     feedback: {
-      correct: sameShape ? "The outline stayed the same." : "The outline changed.",
-      wrong: "Name each outline, then compare them.",
+      correct: ask === "same" ? `The ${feature} stayed the same.` : `The ${feature} changed.`,
+      wrong: "Check the shape, the colour and the size one at a time.",
     },
   };
 }
@@ -119,9 +126,12 @@ function shapeCompareQuestion(round: number, target: number): PracticeTask {
 function mysteryShapeQuestion(round: number, target: number): PracticeTask {
   const answer = SHAPES[(round + 1) % SHAPES.length]!;
   const correctOptionId = `quiz-answer-${target}`;
-  const optionShapes = rotate(
-    [answer, ...SHAPES.filter((shape) => shape !== answer).slice(0, 3)],
-    round + 2
+  // The close partner (square for rectangle, oval for circle) is always a choice, so one clue alone
+  // does not give the answer.
+  const close = CLOSE_SHAPE[answer];
+  const optionShapes = seededOrder(
+    [answer, close, ...SHAPES.filter((shape) => shape !== answer && shape !== close).slice(0, 2)],
+    `quiz-mystery-${target}`
   );
   return {
     kind: "starpathMysteryShape",
@@ -185,8 +195,8 @@ function classifyQuestion(
         colour: colourFor(round + index),
         scale: 0.86,
       })),
-      // Rotated so the true rule is not always the first choice.
-      options: rotate(roundGroup
+      // Shuffled by question so the true rule is not always in one place.
+      options: seededOrder(roundGroup
         ? [
             { id: "round", label: "They are round" },
             { id: "corners", label: "They have corners" },
@@ -196,14 +206,14 @@ function classifyQuestion(
             { id: "corners", label: "They have corners" },
             { id: "round", label: "They are round" },
             { id: "three", label: "They all have 3 sides" },
-          ], round),
+          ], `quiz-rule-${target}`),
       correctOptionId: roundGroup ? "round" : "corners",
       feedback: { correct: "The rule fits every shape.", wrong: "Test the rule on every shape." },
     };
   }
 
   // Each round shows a different set; the sensible rule alternates between
-  // round/corners and number of sides, and the non-features rotate.
+  // round/corners and number of sides, and the wrong rules rotate.
   const set = RECLASSIFY_SETS[round % RECLASSIFY_SETS.length]!;
   const bySides = round % 2 === 1;
   const nonFeatures = rotate(NON_FEATURE_RULES, round).slice(0, 2);
@@ -219,12 +229,12 @@ function classifyQuestion(
       colour: COLOURS[index % 2]!,
       scale: 0.84,
     })),
-    options: rotate([
+    options: seededOrder([
       bySides
         ? { id: "sides", label: "By number of straight sides" }
         : { id: "round-corners", label: "Round shapes and shapes with corners" },
       ...nonFeatures,
-    ], round),
+    ], `quiz-reclassify-${target}`),
     correctOptionId: bySides ? "sides" : "round-corners",
     feedback: { correct: "That is a feature-based sorting rule.", wrong: "Choose a rule you can see in the shapes." },
   };
@@ -247,23 +257,30 @@ const RECLASSIFY_SETS: StarpathShape[][] = [
   ["triangle", "circle", "square", "oval"],
 ];
 
+// Shape-like rules that do not work for these sets: colour is the sort already used, every shape is
+// drawn one size, and none has 5 or 6 sides.
 const NON_FEATURE_RULES = [
-  { id: "sound", label: "Quiet shapes and loud shapes" },
-  { id: "taste", label: "Sweet shapes and salty shapes" },
-  { id: "smell", label: "By how they smell" },
-  { id: "age", label: "By how old they are" },
+  { id: "colour", label: "By colour" },
+  { id: "size", label: "Big shapes and small shapes" },
+  { id: "five-six", label: "Shapes with 5 sides and shapes with 6 sides" },
 ];
 
-function shapeHuntQuestion(sceneId: string, target: number): PracticeTask {
+const HUNT_PLURAL: Record<StarpathShape, string> = { circle: "circles", oval: "ovals", triangle: "triangles", square: "squares", rectangle: "rectangles" };
+
+// One shape per question ("Find all the triangles in the castle"), so a scene can come back with a
+// different shape and no two questions are the same hunt.
+function shapeHuntQuestion(sceneId: string, shape: StarpathShape, target: number): PracticeTask {
   const scene = getHuntScene(sceneId);
+  const hunt = computeHunts(scene).find((candidate) => candidate.shape === shape)!;
+  const name = scene.label.toLowerCase();
   return {
     kind: "starpathShapeHunt",
-    prompt: `Complete the shape count for this ${scene.label.toLowerCase()}.`,
-    speakText: `Count each kind of shape in the ${scene.label.toLowerCase()}. Tap every matching piece carefully.`,
+    prompt: `Find all the ${HUNT_PLURAL[shape]} in the ${name}.`,
+    speakText: `Find all the ${HUNT_PLURAL[shape]} in the ${name}. Tap every one.`,
     target,
     sceneId,
-    hunts: computeHunts(scene),
-    feedback: { correct: "Your shape count is complete.", wrong: "That piece belongs to another shape family." },
+    hunts: [hunt],
+    feedback: { correct: `You found every ${shape}.`, wrong: `That piece is not ${aShape(shape)}.` },
   };
 }
 
@@ -579,8 +596,19 @@ export function buildLevelOneWeek3QuizBank(): PracticeTask[] {
     ["truck", "house", "robot", "castle", "train"],
     ["castle", "train", "robot", "house", "truck"],
   ];
+  const huntShapes: StarpathShape[] = ["triangle", "circle", "square", "rectangle"];
+  const used = new Set<string>();
   return sceneGroups.flatMap((group, lesson) =>
-    group.map((sceneId, index) => shapeHuntQuestion(sceneId, 300 + lesson * 10 + index + 1))
+    group.map((sceneId, index) => {
+      const position = lesson * 5 + index;
+      // Each question starts one shape further on, and skips shapes this scene lacks or has had.
+      const available = computeHunts(getHuntScene(sceneId)).map((hunt) => hunt.shape);
+      const shape = [0, 1, 2, 3].map((step) => huntShapes[(position + step) % huntShapes.length]!)
+        .find((candidate) => available.includes(candidate) && !used.has(`${sceneId}:${candidate}`));
+      if (!shape) throw new Error(`Week 3 quiz has no unused shape left for the ${sceneId}.`);
+      used.add(`${sceneId}:${shape}`);
+      return shapeHuntQuestion(sceneId, shape, 300 + lesson * 10 + index + 1);
+    })
   );
 }
 
