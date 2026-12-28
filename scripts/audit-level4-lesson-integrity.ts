@@ -8,6 +8,7 @@ import type { PracticeTask } from "@/data/activities/year1/practice-task";
 import { buildYear4NumberNexusWeeklyQuiz } from "@/data/quizzes/year4NumberNexus";
 import { generateQuestion } from "@/data/activities/year2/lessonEngine";
 import { YEAR4_PROGRAM } from "@/data/programs/year4";
+import { missingCorrect } from "./test-support/answer-key-checks";
 
 // Level 4 lesson and weekly-quiz integrity, many draws each. Guards faults found in the
 // December 2026 Level 4 audit: a "which reading is correct?" claim that equals the true
@@ -198,4 +199,20 @@ for (let week = 1; week <= 5; week += 1) {
   }
 }
 
-console.log(`PASS: Level 4 lesson integrity — ${RUNS} runs: jug claims are misreadings; Measurement weekly quizzes never repeat a question; Pattern Peaks, Statistica, Number and Chance quizzes have distinct questions with varied answers.`);
+// Measurelands: every choice shows the correct answer. Professor Gauge's thermometer claim used to
+// overwrite the last choice, which was sometimes the true reading (also served in Week 8 Lesson 2).
+for (let run = 0; run < RUNS; run += 1) {
+  resetY4MeasurelandsLessonSessionState();
+  for (let week = 1; week <= 8; week += 1) {
+    for (let lesson = 1; lesson <= 3; lesson += 1) {
+      const id = `y4-measurement-w${week}-l${lesson}`;
+      const tasks = [...Array.from({ length: 12 }, () => resolveY4MeasurelandsLessonTask(id, "medium")), ...getY4MeasurelandsLessonQuizContribution(id)];
+      for (const task of tasks) {
+        const missing = missingCorrect(task);
+        assert.equal(missing.length, 0, `${id}: the answer ${missing[0]?.correct} is not among the choices ${JSON.stringify(missing[0]?.options)}`);
+      }
+    }
+  }
+}
+
+console.log(`PASS: Level 4 lesson integrity — ${RUNS} runs: jug claims are misreadings; every Measurement choice shows its answer; Measurement weekly quizzes never repeat a question; Pattern Peaks, Statistica, Number and Chance quizzes have distinct questions with varied answers.`);
