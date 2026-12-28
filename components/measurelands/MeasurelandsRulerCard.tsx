@@ -8,6 +8,9 @@ import UnitSortHoops from "@/components/measurelands/UnitSortHoops";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
 import { useLessonLevel } from "@/lib/level1-look";
 import { estimateLineUpTask, MEASURELANDS_HANDS_ON_LEVEL, rulerLineUpHint, rulerLineUpTask, rulerStartOffset, settleRuler } from "@/lib/measurelands-level3-hands-on";
+import { MEASURELANDS_L4_HANDS_ON_LEVEL, rulerTypedTask } from "@/lib/measurelands-level4-6-hands-on";
+import { typedQuantityMatches } from "@/lib/typed-answers";
+import { SlimTypedAnswer } from "@/components/drag/SlimTypedAnswer";
 
 type RulerTask = Extract<PracticeTask, { kind: "rulerMeasure" }>;
 
@@ -384,7 +387,7 @@ const LINE_UP_SLACK_CM = 2.5; // room to slide either way
 const LINE_UP_MIN_CM = -LINE_UP_SLACK_CM;
 const TAP_PX = 8;
 
-export function RulerLineUp({ rulerCm, object, onSettle }: { rulerCm: number; object: ObjModel; onSettle: (linedUp: boolean) => void }) {
+export function RulerLineUp({ rulerCm, object, precision, onSettle }: { rulerCm: number; object: ObjModel; precision?: boolean; onSettle: (linedUp: boolean) => void }) {
   const [uid] = useState(() => Math.random().toString(36).slice(2, 9));
   const [offset, setOffset] = useState(() => rulerStartOffset(object.lengthCm));
   const [dragging, setDragging] = useState(false);
@@ -484,7 +487,7 @@ export function RulerLineUp({ rulerCm, object, onSettle }: { rulerCm: number; ob
             onKeyDown={onKeyDown}
             data-ruler-handle
           >
-            <RulerFace uid={uid} rulerCm={rulerCm} rulerTop={rulerTop} zeroGlow={linedUp} />
+            <RulerFace uid={uid} rulerCm={rulerCm} rulerTop={rulerTop} precision={precision} zeroGlow={linedUp} />
             <rect x={BODY_X} y={rulerTop - 4} width={bodyWidth(rulerCm)} height={RULER_H} rx={8} fill="transparent" />
           </g>
           <ObjectOnRuler uid={uid} object={object} art={art} x={objX} top={objTop} width={objW} height={objH} />
@@ -647,12 +650,47 @@ function StartZeroScene({ task, onCorrect, onWrong }: { task: RulerTask; onCorre
   );
 }
 
+/* ── Level 4: line the millimetre ruler up yourself, then type the length ──
+ * The Level 3 line-up, read to the half centimetre. The typed length is marked against the same
+ * answer the choices were; a length is right written bare or with its unit ("13.5", "13.5 cm").
+ * ───────────────────────────────────────────────────────────────────────────*/
+function TypedRulerScene({ task, onCorrect, onWrong }: { task: RulerTask; onCorrect: () => void; onWrong: () => void }) {
+  const [linedUp, setLinedUp] = useState(false);
+  if (!rulerTypedTask(task)) return null;
+  const label = task.object.label;
+  const check = ([typed]: string[]) => {
+    if (!linedUp) return;
+    if (typedQuantityMatches(typed ?? "", task.correctAnswer, "cm")) onCorrect();
+    else onWrong();
+  };
+  return (
+    <Shell badge={task.badgeLabel ?? "Measure the Object"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_280px] lg:items-center">
+        <div className="rounded-[26px] border border-[rgba(214,184,108,0.4)] bg-[rgba(255,252,245,0.96)] p-4">
+          <RulerLineUp rulerCm={task.rulerCm} object={task.object} precision={task.precision} onSettle={setLinedUp} />
+          <p className="mt-2 text-center text-[14px] font-bold text-[#7a5d33]">Drag the ruler so 0 meets the end. Then count the small mm marks past the last centimetre.</p>
+        </div>
+        <SlimTypedAnswer
+            tone="measure"
+          label={`How long is the ${label}?`}
+          units={["cm"]}
+          ready={linedUp}
+          waitingNote="Line up 0 first. The box opens once the ruler is in place."
+          onSubmit={check}
+        />
+      </div>
+    </Shell>
+  );
+}
+
 /* ── Activity B — Measure the Object: read the length in whole cm ── */
 function MeasureScene({ task, onCorrect, onWrong }: { task: RulerTask; onCorrect: () => void; onWrong: () => void }) {
   const detectiveOptions = task.detectiveOptions ?? [];
   const isDetective = detectiveOptions.length > 0;
-  const lineUp = useLessonLevel() === MEASURELANDS_HANDS_ON_LEVEL && rulerLineUpTask(task);
+  const level = useLessonLevel();
+  const lineUp = level === MEASURELANDS_HANDS_ON_LEVEL && rulerLineUpTask(task);
   const [linedUp, setLinedUp] = useState(false);
+  if (level === MEASURELANDS_L4_HANDS_ON_LEVEL && rulerTypedTask(task)) return <TypedRulerScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
   const asleep = lineUp && !linedUp;
   return (
     <Shell badge={task.badgeLabel ?? "Measure the Object"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
