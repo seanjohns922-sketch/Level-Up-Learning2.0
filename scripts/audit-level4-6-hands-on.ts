@@ -26,6 +26,7 @@ import type { Year2QuestionData } from "@/data/activities/year2/lessonEngine";
 import { fewestTiles, LEVEL4_BALANCE_MAX_TILES, patternLevel4HandsOn } from "@/lib/pattern-level4-hands-on";
 import { balanceTilt } from "@/lib/pattern-level3-hands-on";
 import { diceCount, diceTapPlan } from "@/lib/chance-level5-hands-on";
+import { copyIsRight, flipCopy, moveCopyTask, onGrid, patchTask, slideCopy, turnCopy } from "@/lib/starpath-level5-6-hands-on";
 import { parseTypedClockTime, quantityParts, typed24HourMatches, typedPartsMatch, typedQuantityMatches } from "@/lib/typed-answers";
 
 /** "10:25 am": how the card writes a time. */
@@ -264,5 +265,23 @@ for (const { source, id, task } of realmRows("chance")) {
   count(`L5 dice tap ${plan.mode}`);
 }
 for (const key of ["L5 dice tap sum", "L5 dice tap difference"]) assert((counts[key] ?? 0) > 0, `no ${key} tasks were found`);
+
+// ── Starpath (Level 5 transformations, Level 6 tessellations; lessons and weekly quizzes) ──
+for (const { level, id, task } of realmRows("space")) {
+  if (task.kind === "starpathTransform" && task.render === "tap" && ["translate", "reflect", "rotate"].includes(task.mode)) {
+    assert(moveCopyTask(task), `${id}: "${task.prompt}" moves a copy`);
+    const shape = task.shape;
+    const done = task.mode === "reflect" ? flipCopy(shape, task.line)
+      : task.mode === "rotate" ? (task.rotation === 180 ? turnCopy(turnCopy(shape, task.centre), task.centre) : turnCopy(shape, task.centre))
+        : slideCopy(shape, task.answer!.x - task.markStart!.x, task.answer!.y - task.markStart!.y, task.bounds);
+    assert(onGrid(done, task.bounds), `${id}: the image fits on the grid`);
+    assert(copyIsRight(task, done), `${id}: the ${task.mode} of the copy lands on the answer`);
+    assert(!copyIsRight(task, shape), `${id}: the unmoved copy is not the answer`);
+    if (task.mode !== "translate") assert(!copyIsRight(task, slideCopy(shape, 0, 0, task.bounds)));
+    count(`L${level} move copy ${task.mode}`);
+  }
+  if (task.kind === "starpathTessellation") { assert(patchTask(task), `${id}: builds a patch`); count(`L${level} tessellation patch`); }
+}
+for (const key of ["L5 move copy translate", "L5 move copy reflect", "L5 move copy rotate", "L6 tessellation patch"]) assert((counts[key] ?? 0) > 0, `no ${key} tasks were found`);
 
 console.log(`Levels 4-6 hands-on guard passed over ${rows.length} tasks (content fingerprint ${fingerprint.slice(0, 12)}):`, JSON.stringify(counts));

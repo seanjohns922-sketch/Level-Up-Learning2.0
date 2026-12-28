@@ -591,3 +591,67 @@ export function chanceCases() {
   return checks + 3;
 }
 
+const TRANSFORM = 'components/starpath/StarpathTransformCard.tsx';
+const TESS = 'components/starpath/StarpathTessellationCard.tsx';
+
+export function starpathCases() {
+  let checks = 0;
+  const harness = (file, task, level) => {
+    const marks = { correct: [], wrong: [] };
+    const ui = activityHarness(file, { task, onCorrect: (v) => marks.correct.push(v), onWrong: (v) => marks.wrong.push(v) }, 'default', { context: atLevel(level) });
+    const find = (test) => { let found; const walk = (n) => { if (found || !n || typeof n !== 'object') return; if (Array.isArray(n)) return n.forEach(walk); if (test(n.props ?? {}, n)) { found = n; return; } if (typeof n.type === 'function') return walk(n.type(n.props)); walk(n.props?.children); }; walk(ui.render()); return found; };
+    return { ui, find, marks };
+  };
+  // 12. Level 5: move a copy (slide by drag/keys, flip, turn, or tap a point). Marked as tapping that point was.
+  const slide = { kind: 'starpathTransform', mode: 'translate', render: 'tap', target: 11, bounds: { x: 8, y: 8 }, shape: [{ x: 1, y: 1 }, { x: 2, y: 1 }, { x: 1, y: 2 }], markStart: { x: 1, y: 1 }, answer: { x: 3, y: 2 },
+    prompt: 'Slide the shape 2 right, 1 up. Tap where the marked corner lands.', speakText: 'x' };
+  const early = harness(TRANSFORM, slide, 5);
+  early.ui.click('Check');
+  assert.deepEqual(early.marks, { correct: [], wrong: [] }, 'Check before the copy moves marks nothing');
+  for (const [x, y] of [[3, 2], [3, 1], [2, 2]]) {
+    const moved = harness(TRANSFORM, slide, 5);
+    const copy = () => moved.find((props) => props.role === 'slider');
+    for (let i = 1; i < x; i++) copy().props.onKeyDown({ key: 'ArrowRight', preventDefault() {} });
+    for (let i = 1; i < y; i++) copy().props.onKeyDown({ key: 'ArrowUp', preventDefault() {} });
+    moved.ui.click('Check');
+    const tapped = harness(TRANSFORM, slide, null);
+    tapped.find((props) => props['aria-label'] === `Point ${x}, ${y}`).props.onClick();
+    tapped.ui.click('Check');
+    assert.deepEqual(moved.marks, tapped.marks, `copy moved to ${x},${y} marks as tapping it`);
+    checks++;
+  }
+  const flip = { kind: 'starpathTransform', mode: 'reflect', render: 'tap', target: 1, bounds: { x: 8, y: 8 }, line: { axis: 'vertical', at: 3 }, shape: [{ x: 1, y: 1 }, { x: 2, y: 1 }, { x: 1, y: 2 }], markStart: { x: 1, y: 2 }, answer: { x: 5, y: 2 }, prompt: 'Reflect the shape across the mirror line. Tap where the marked corner lands.', speakText: 'x' };
+  for (const [action, right] of [['Flip', true], ['Turn ¼', false]]) {
+    const t = harness(TRANSFORM, flip, 5);
+    t.ui.click(action);
+    t.ui.click('Check');
+    assert.deepEqual([t.marks.correct.length, t.marks.wrong.length], right ? [1, 0] : [0, 1], `reflect with ${action}`);
+    checks++;
+  }
+  const tri = { ...flip, shape: [{ x: 1, y: 1 }, { x: 2, y: 1 }, { x: 1, y: 3 }], markStart: { x: 1, y: 1 }, answer: { x: 5, y: 1 }, expectedShape: [{ x: 5, y: 1 }, { x: 4, y: 1 }, { x: 5, y: 3 }], prompt: 'Reflect the triangle across the mirror line. Tap all three vertices of its image.' };
+  const flipped = harness(TRANSFORM, tri, 5);
+  flipped.ui.click('Flip'); flipped.ui.click('Check');
+  assert.equal(flipped.marks.correct.length, 1, 'the flipped triangle is on its image');
+  const slid = harness(TRANSFORM, tri, 5);
+  slid.find((props) => props.role === 'slider').props.onKeyDown({ key: 'ArrowRight', preventDefault() {} });
+  slid.ui.click('Check');
+  assert.equal(slid.marks.wrong.length, 1, 'a slid triangle is not its reflection');
+  checks += 2;
+  // 12. Level 6 tessellation: the question waits for a patch of 7; the choice then marks as before.
+  const tess = { kind: 'starpathTessellation', mode: 'explain', tileId: 'hexagon', target: 31, prompt: 'Why do these tiles fit together with no gaps?', speakText: 'x',
+    options: [{ id: 'angles', label: 'The angles that meet at a corner add to 360 degrees' }, { id: 'colour', label: 'The tiles are different colours' }], correctOptionIds: ['angles'] };
+  const asleep = harness(TESS, tess, 6);
+  asleep.ui.click('The angles that meet at a corner add to 360 degrees');
+  asleep.ui.click('Check');
+  assert.deepEqual(asleep.marks, { correct: [], wrong: [] }, 'Check before the patch is built marks nothing');
+  for (const option of tess.options) {
+    const t = harness(TESS, tess, 6);
+    for (let k = 0; k < 6; k++) t.find((props) => typeof props.onPlace === 'function').props.onPlace(null);
+    t.ui.click(option.label); t.ui.click('Check');
+    const old = harness(TESS, tess, null);
+    old.ui.click(option.label); old.ui.click('Check');
+    assert.deepEqual(t.marks, old.marks, `after the patch, ${option.id} marks as before`);
+    checks++;
+  }
+  return checks + 1;
+}
