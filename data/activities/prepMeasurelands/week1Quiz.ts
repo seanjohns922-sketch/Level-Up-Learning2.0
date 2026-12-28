@@ -120,8 +120,11 @@ function qWhichLonger(used: Set<string>): CompareTask {
   };
 }
 
-function qWhichShorter(): CompareTask {
-  const pair = choose(PAIRS_LENGTH);
+function qWhichShorter(used: Set<string>): CompareTask {
+  let pair = choose(PAIRS_LENGTH);
+  let guard = 0;
+  while (used.has(pair.longLabel) && guard++ < 10) pair = choose(PAIRS_LENGTH);
+  used.add(pair.longLabel);
   const [big, small] = bigSmall();
   const acc = shuffle(ACCENTS);
   const objects = shuffle([
@@ -270,7 +273,7 @@ function qCount(unit: Unit): PathTask {
   };
 }
 
-function qComparePaths(prompt: string): PathTask {
+function qComparePaths(prompt: string, answer: "longer" | "shorter" = "longer"): PathTask {
   const unit = choose(UNITS);
   const shortLen = 2 + randInt(4); // 2–5
   const longLen = shortLen + 2 + randInt(3); // ≥2 longer
@@ -279,8 +282,8 @@ function qComparePaths(prompt: string): PathTask {
   return {
     kind: "measurePath", scene: "compare",
     prompt, speakText: prompt, badgeLabel: "Compare Paths",
-    paths: shuffle([shortPath, longPath]), correctPathId: longPath.id,
-    feedback: { correct: "Nice comparing!", wrong: "Count the pieces in each path. More pieces means longer." },
+    paths: shuffle([shortPath, longPath]), correctPathId: answer === "longer" ? longPath.id : shortPath.id,
+    feedback: { correct: "Nice comparing!", wrong: answer === "longer" ? "Count the pieces in each path. More pieces means longer." : "Count the pieces in each path. Fewer pieces means shorter." },
   };
 }
 
@@ -301,7 +304,7 @@ export function buildMeasurelandsWeek1QuizTasks(): PracticeTask[] {
   const usedLonger = new Set<string>();
   const lesson1: PracticeTask[] = [
     qWhichLonger(usedLonger),
-    qWhichShorter(),
+    qWhichShorter(usedLonger),
     qWhichTaller(),
     qWhichLonger(usedLonger),
     qSameLength(),
@@ -318,7 +321,7 @@ export function buildMeasurelandsWeek1QuizTasks(): PracticeTask[] {
     qCount(UNITS[1]!), // blocks
     qComparePaths("Which path is longer?"),
     qBuild(),
-    qComparePaths("Which path uses more units?"),
+    qComparePaths("Which path is shorter?", "shorter"),
   ];
   return [...lesson1, ...lesson2, ...lesson3];
 }

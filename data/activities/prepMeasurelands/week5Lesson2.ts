@@ -206,14 +206,16 @@ export function buildMeasurelandsWeek5Lesson2QuizTasks(): PracticeTask[] {
     {
       kind: "measurementCompare", scene: "trio",
       prompt: "What day comes after Sunday?", speakText: "What day comes after Sunday?", badgeLabel: "What Comes After?",
-      objects: trio(mon, wed, sat, "q4"),
+      // Not Wednesday and Saturday: "Tap Monday." already uses those cards.
+      objects: trio(mon, thu, sat, "q4"),
       correctOptionId: "monday-q4t",
       feedback: { correct: "Yes! It starts again at Monday.", wrong: "After Sunday the week starts again at Monday." },
     },
     {
       kind: "measurementCompare", scene: "trio",
       prompt: "What day comes before Saturday?", speakText: "What day comes before Saturday?", badgeLabel: "What Comes Before?",
-      objects: trio(fri, tue, sun, "q5"),
+      // Not Tuesday and Sunday: "Tap Friday." already uses those cards.
+      objects: trio(fri, wed, sun, "q5"),
       correctOptionId: "friday-q5t",
       feedback: { correct: "Yes! Friday.", wrong: "Before Saturday comes Friday." },
     },

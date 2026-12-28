@@ -209,10 +209,11 @@ export function buildMeasurelandsWeek6Lesson3QuizTasks(): PracticeTask[] {
     },
     {
       kind: "measurementCompare", scene: "trio",
-      prompt: "What do we do next, after dinner?", speakText: "What do we do next, after dinner?", badgeLabel: "What Comes Next?",
-      objects: trio(a.sleeping!, a.breakfast!, a.lunch!, "q5"),
-      correctOptionId: "sleeping-q5t",
-      feedback: { correct: "Yes! We go to sleep.", wrong: "After dinner we go to sleep." },
+      // Sleeping is already the answer to "What happens last?", so this one asks about lunch.
+      prompt: "What do we do next, after lunch?", speakText: "What do we do next, after lunch?", badgeLabel: "What Comes Next?",
+      objects: trio(a.dinner!, a.breakfast!, a.sleeping!, "q5"),
+      correctOptionId: "dinner-q5t",
+      feedback: { correct: "Yes! Dinner comes next.", wrong: "After lunch we eat dinner." },
     },
   ];
 }

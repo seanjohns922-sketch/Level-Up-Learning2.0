@@ -158,6 +158,22 @@ for (let week = 1; week <= 8; week += 1) {
   };
   const quizSignatures = QUIZZES[week - 1]!().filter((task) => "objects" in task || "paths" in task).map(signature);
   assert.equal(new Set(quizSignatures).size, quizSignatures.length, `Week ${week} quiz asks the same question twice.`);
+  // The same cards with the same answer, however the question is worded, is the same question.
+  // Week 7 is left out until its named-day rebuild is approved: its three calendar cards repeat by design today.
+  for (let sample = 0; sample < (week === 7 ? 0 : 40); sample += 1) {
+    const picks = QUIZZES[week - 1]!().flatMap((task) => {
+      const t = task as unknown as { scene?: string; objects?: Array<{ id: string; label: string; compareValue: number }>; correctOptionId?: string; scales?: Array<{ id: string; left: Item[]; right: Item[] }>; correctScaleId?: string };
+      if (t.scene === "trio" || t.scene === "pair") {
+        const card = (object: { label: string; compareValue: number }) => `${object.label}:${object.compareValue}`;
+        const answer = t.objects!.find((object) => object.id === t.correctOptionId);
+        return [`${t.objects!.map(card).sort().join(",")}>${answer ? card(answer) : ""}`];
+      }
+      if (t.scales) return [`scales>${t.scales.map((scale) => weight(scale.left) === weight(scale.right) ? "same" : "different").sort().join(",")}`];
+      return [];
+    });
+    const repeat = picks.find((pick, index) => picks.indexOf(pick) !== index);
+    assert(!repeat, `Week ${week} quiz asks about the same cards with the same answer twice: ${repeat}.`);
+  }
   for (let sample = 0; sample < 40; sample += 1) {
     QUIZZES[week - 1]!().forEach((task, index) => check(task, `Week ${week} quiz Q${index + 1} ${task.kind}: ${"prompt" in task ? task.prompt : ""}`));
   }

@@ -262,8 +262,9 @@ export function buildMeasurelandsWeek3Lesson2QuizTasks(): PracticeTask[] {
       prompt: "Which container is the smallest?",
       speakText: "Which container is the smallest?",
       badgeLabel: "Capacity Quiz",
-      objects: shuffle([q1Set[0]!, q1Set[1]!, q1Set[2]!]),
-      correctOptionId: q1Set[0]!.id,
+      // Bottle, jug and bucket: the Lesson 1 quiz already asks about the cup, bottle and jug.
+      objects: shuffle([q1Set[1]!, q1Set[2]!, q1Set[3]!]),
+      correctOptionId: q1Set[1]!.id,
       feedback: { correct: "Yes!", wrong: "Look for the smallest container." },
     },
     {

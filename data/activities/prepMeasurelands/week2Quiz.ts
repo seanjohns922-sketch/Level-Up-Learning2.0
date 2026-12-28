@@ -175,40 +175,6 @@ function makeFixScaleQuestion(base: Week2MassThing, extra: Week2MassThing, distr
   };
 }
 
-function makeFindMatchingScaleQuestion(): BalanceTask {
-  const [balancedObj, leftA, rightA, leftB, rightB] = pickDistinctBalanceThings(5);
-  const correctScaleId = "matching-scale";
-  return {
-    kind: "balanceScale",
-    prompt: "Find the matching scale.",
-    speakText: "Tap the scale with the same object on both sides.",
-    badgeLabel: "Find the Match",
-    leftItems: [],
-    rightItems: [],
-    target: "right",
-    supply: { mode: "shelf", items: [] },
-    scales: shuffle([
-      {
-        id: correctScaleId,
-        left: [toWeek2BalanceItem(balancedObj!, "-same-l")],
-        right: [toWeek2BalanceItem(balancedObj!, "-same-r")],
-      },
-      {
-        id: "different-1",
-        left: [toWeek2BalanceItem(leftA!, "-d1-l")],
-        right: [toWeek2BalanceItem(rightA!, "-d1-r")],
-      },
-      {
-        id: "different-2",
-        left: [toWeek2BalanceItem(leftB!, "-d2-l")],
-        right: [toWeek2BalanceItem(rightB!, "-d2-r")],
-      },
-    ]),
-    correctScaleId,
-    feedback: { correct: "Yes — those sides match!", wrong: "Look for the same object on both sides." },
-  };
-}
-
 export function buildMeasurelandsWeek2QuizTasks(): PracticeTask[] {
   const lesson1: PracticeTask[] = [
     makePairQuestion("heavier", WEEK2_HEAVY_OBJECTS[0]!, WEEK2_LIGHT_OBJECTS[0]!),
@@ -245,7 +211,12 @@ export function buildMeasurelandsWeek2QuizTasks(): PracticeTask[] {
       judgeIsBalanced,
     ),
     makeFixScaleQuestion(lesson3Pool[4]!, lesson3Pool[5]!, lesson3Pool[6]!),
-    makeFindMatchingScaleQuestion(),
+    // The other answer to "Will it balance?", with new objects (a "matching scale" item repeated Q11).
+    makeJudgeQuestion(
+      lesson3Pool[7]!,
+      judgeIsBalanced ? lesson3Pool[8]! : lesson3Pool[7]!,
+      !judgeIsBalanced,
+    ),
   ];
 
   return [...lesson1, ...lesson2, ...lesson3];
