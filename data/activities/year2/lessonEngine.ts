@@ -10510,9 +10510,9 @@ function generateGenericQuestion(
       {
         prompt: "Which is between 2 and 3?",
         answer: "13/6",
-        options: ["7/2", "11/4", "13/6"],
+        options: ["7/2", "13/4", "13/6"],
         helper: "Only one fraction lies after 2 but before 3.",
-        visual: makeFractionNumberLineVisual(["13/6", "11/4", "7/2"], "Fractions between 2 and 4", 4),
+        visual: makeFractionNumberLineVisual(["13/6", "13/4", "7/2"], "Fractions between 2 and 4", 4),
       },
       {
         prompt: "Which is larger: 13/6 or 2 1/6?",
@@ -10535,7 +10535,7 @@ function generateGenericQuestion(
       {
         prompt: "Which mixed or improper fraction is closest to 2?",
         answer: "11/6",
-        options: ["1 7/8", "9/4", "11/6"],
+        options: ["1 2/3", "9/4", "11/6"],
         helper: "Think about the distance from 2.",
       },
       {
@@ -10553,7 +10553,7 @@ function generateGenericQuestion(
       {
         prompt: "Which is largest?",
         answer: "2 2/5",
-        options: ["2 2/5", "12/5", "5/2"],
+        options: ["2 2/5", "9/5", "7/3"],
         helper: "Two fractions may be above 2, but one is closer to 2 1/2.",
       },
       {

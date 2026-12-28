@@ -46,6 +46,56 @@ const evaluate = (expression: string) => {
 };
 const close = (a: number, b: number) => Math.abs(a - b) < 1e-9;
 
+// Exact fraction values (whole numerator and denominator, compared by cross-multiplying) for
+// comparison choices such as "2 2/5", "12/5 km" or "3": an integer, a fraction or a mixed
+// numeral, then an optional unit.
+type Rational = { n: number; d: number };
+const gcd = (a: number, b: number): number => (b === 0 ? (a < 0 ? -a : a) : gcd(b, a % b));
+const rational = (n: number, d: number): Rational => {
+  const g = gcd(n, d) || 1;
+  return d < 0 ? { n: -n / g, d: -d / g } : { n: n / g, d: d / g };
+};
+const parseRational = (text: string): Rational | undefined => {
+  const match = /^(?:(\d+) )?(\d+)(?:\/(\d+))?(?: [a-z]+)?$/i.exec(text.trim());
+  if (!match) return undefined;
+  const [, whole, top, bottom] = match;
+  if (whole && !bottom) return undefined;
+  const d = Number(bottom ?? "1");
+  return rational(Number(whole ?? "0") * d + Number(top!), d);
+};
+const compare = (a: Rational, b: Rational) => Math.sign(a.n * b.d - b.n * a.d);
+const distance = (a: Rational, b: Rational) => {
+  const gap = rational(a.n * b.d - b.n * a.d, a.d * b.d);
+  return gap.n < 0 ? rational(-gap.n, gap.d) : gap;
+};
+// The choices a "which is largest / smallest / closest to / furthest from / between" question
+// makes right, worked out exactly. Undefined when the prompt is not one of those comparisons.
+const comparisonWinners = (prompt: string, options: string[]): string[] | undefined => {
+  const equalChoice = options.find((option) => /equal|same/i.test(option));
+  const numbers = options.filter((option) => option !== equalChoice).map((option) => [option, parseRational(option)] as const);
+  if (numbers.length < 2 || numbers.some(([, value]) => !value)) return undefined;
+  const values = numbers as Array<readonly [string, Rational]>;
+  const best = (score: (value: Rational) => Rational, sign: 1 | -1) => {
+    const top = values.reduce((most, [, value]) => (compare(score(value), most) * sign > 0 ? score(value) : most), score(values[0]![1]));
+    const winners = values.filter(([, value]) => compare(score(value), top) === 0).map(([option]) => option);
+    return winners.length > 1 && equalChoice && winners.length === values.length ? [equalChoice] : winners;
+  };
+  const target = (pattern: RegExp) => parseRational(pattern.exec(prompt)?.[1] ?? "");
+  const between = /between (\S+) and (\S+?)\?/.exec(prompt);
+  if (between) {
+    const [low, high] = [parseRational(between[1]!), parseRational(between[2]!)];
+    if (!low || !high) return undefined;
+    return values.filter(([, value]) => compare(value, low) > 0 && compare(value, high) < 0).map(([option]) => option);
+  }
+  const closestTo = target(/(?:closest|nearest) to (\d+(?:\/\d+)?)/);
+  if (closestTo) return best((value) => distance(value, closestTo), -1);
+  const furthestFrom = target(/furthest from (\d+(?:\/\d+)?)/);
+  if (furthestFrom) return best((value) => distance(value, furthestFrom), 1);
+  if (/\b(largest|greatest|larger|greater|more|further)\b/i.test(prompt)) return best((value) => value, 1);
+  if (/\b(smallest|smaller|less|fewer)\b/i.test(prompt)) return best((value) => value, -1);
+  return undefined;
+};
+
 for (const week of YEAR6_PROGRAM) for (const lesson of week.lessons) {
   const level = getLevelForLesson(lesson as never);
   for (const activity of buildLessonActivityPool(level, lesson).activities) {
@@ -92,6 +142,13 @@ for (const week of YEAR6_PROGRAM) for (const lesson of week.lessons) {
       if (/^Which (equals|is equal to) /.test(q.prompt)) {
         const target = answer && Number.isFinite(evaluate(answer)) ? evaluate(answer) : Number.NaN;
         if (Number.isFinite(target)) assert.equal(options.filter((option) => close(evaluate(option), target)).length, 1, `${where}: more than one choice equals ${answer}`);
+      }
+      // Fraction comparisons: worked out exactly, exactly one choice is right and it is the keyed one,
+      // so no choice ties with it or equals it ("Which is largest?" keyed 2 2/5 beside 5/2 and 12/5;
+      // "closest to 3/4" with 7/10 and 4/5 both 1/20 away).
+      const winners = (q as { kind?: string }).kind === "multiple_choice" ? comparisonWinners(q.prompt, options) : undefined;
+      if (winners) {
+        assert.deepEqual(winners, [answer], `${where}: worked out exactly, the right choice of ${options.join(", ")} is ${winners.join(" and ") || "none"}, keyed ${answer}`);
       }
     }
   }
