@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import * as p1 from "@/data/activities/prepMeasurelands/week1Quiz";
 import * as p2 from "@/data/activities/prepMeasurelands/week2Quiz";
 import * as p3 from "@/data/activities/prepMeasurelands/week3Quiz";
@@ -179,6 +180,22 @@ for (const [level, resolve] of [[1, resolveY1MeasurelandsLessonTask], [2, resolv
 for (const key of ["L1 lesson cube", "L1 lesson cup", "L1 lesson block", "L1 quiz cube", "L1 quiz cup", "L1 podium", "L1 train", "L1 sticker",
   "L2 lesson cube", "L2 lesson cup", "L2 lesson block", "L2 quiz cube", "L2 quiz cup", "L2 quiz block", "L2 podium", "L2 clock", "L2 turn", "L2 parts"]) {
   assert.ok(handsOnSeen.get(key), `Hands-on: no task reached "${key}", so the scene was never checked.`);
+}
+
+// Quiz dispatch: every Measurelands level, Ground to Level 6, has a branch for the level as a
+// whole (no week) before the shared Number Nexus quiz builders, so a week with no Measurelands
+// quiz (a typed or stale link) gets no questions, never Number Nexus ones. Level 1 and 2 Week 8
+// fell through and served "3 + ? = 19" under the Measurelands banner.
+{
+  const session = readFileSync("app/session/page.tsx", "utf8");
+  const start = session.indexOf("const buildQuizQuestions = useCallback(");
+  const numberFallback = session.indexOf("buildStructuredWeeklyQuizQuestions(weekPlan", start);
+  assert.ok(start >= 0 && numberFallback > start, "Quiz dispatch: buildQuizQuestions or its Number Nexus fallback was not found.");
+  const dispatch = session.slice(start, numberFallback);
+  const wholeLevel = [...dispatch.matchAll(/if \((isMeasurementRealm && [^{]*?)\) \{/g)].map((match) => match[1]!).filter((condition) => !/week/i.test(condition));
+  for (const year of ["Prep", "Year 1", "Year 2", "Year 3", "Year 4", "Year 5", "Year 6"]) {
+    assert.ok(wholeLevel.some((condition) => condition.includes(`year === "${year}"`)), `Quiz dispatch: Measurelands ${year} has no whole-level branch, so a week without its own quiz falls through to Number Nexus.`);
+  }
 }
 
 console.log(`Measurelands weekly quiz audit passed: ${routes}/49 routes build 15 valid questions in a 5-5-5 split. Level 1 and 2 hands-on scenes checked: ${[...handsOnSeen].map(([key, n]) => `${key} ${n}`).join(", ")}.`);

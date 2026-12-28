@@ -8483,6 +8483,13 @@ function SessionPage({
       return buildMeasurelandsWeek8WeeklyQuizQuestions(questionsPerLesson);
     }
 
+    // Any other Ground to Level 3 Measurelands week has no weekly quiz (Levels 1 and 2 end Week 8
+    // with the post-test). Return none, so the page moves the child on, rather than falling
+    // through to the Number Nexus quiz below.
+    if (isMeasurementRealm && (year === "Prep" || year === "Year 1" || year === "Year 2" || year === "Year 3")) {
+      return [];
+    }
+
     if (!isMeasurementRealm && year === "Prep") {
       return buildPrepNumberNexusWeeklyQuiz(Number(week)) as QuizQuestion[];
     }
