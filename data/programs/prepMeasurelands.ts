@@ -63,7 +63,7 @@ const PREP_MEASURELANDS_RAW: WeekPlan[] = [
         1,
         1,
         "Which Is Longer?",
-        "Length and Height: compare objects using longer, shorter, taller, and shorter language.",
+        "Length and Height: compare objects using longer, shorter and taller language.",
         ["Which is longer?", "Compare ribbons and towers", "Choose the taller object"],
         ["AC9MFM01"],
       ),
