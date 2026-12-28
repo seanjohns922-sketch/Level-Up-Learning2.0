@@ -396,7 +396,9 @@
     "qa:boats": "node --no-warnings --experimental-strip-types --experimental-loader ./scripts/typescript-alias-loader.mjs scripts/boats-test.mjs",
     "qa:friends": "node --no-warnings --experimental-strip-types --experimental-loader ./scripts/typescript-alias-loader.mjs scripts/friends-test.mjs",
     "qa:battles": "node --no-warnings --experimental-strip-types --experimental-loader ./scripts/typescript-alias-loader.mjs scripts/battles-test.mjs",
-    "qa:battle-questions": "node --no-warnings --experimental-strip-types --experimental-loader ./scripts/typescript-alias-loader.mjs scripts/battle-questions-test.mjs"
+    "qa:battle-questions": "node --no-warnings --experimental-strip-types --experimental-loader ./scripts/typescript-alias-loader.mjs scripts/battle-questions-test.mjs",
+    "qa:level4-6-hands-on": "node --no-warnings --experimental-strip-types --experimental-loader ./scripts/typescript-alias-loader.mjs scripts/audit-level4-6-hands-on.ts",
+    "dump:level4-6-content": "node --no-warnings --experimental-strip-types --experimental-loader ./scripts/typescript-alias-loader.mjs scripts/dump-level4-6-content.ts"
   },
   "dependencies": {
     "@react-three/drei": "^10.7.7",
