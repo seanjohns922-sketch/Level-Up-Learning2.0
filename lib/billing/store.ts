@@ -24,7 +24,7 @@ export interface BillingStore {
   findParent(provider: BillingProvider, customerId: string | null, subscriptionId: string | null): Promise<string | null>;
   applySubscription(state: AppliedSubscription): Promise<void>;
   /** Access off now. Returns the subscription that was revoked, if any. */
-  revokeSubscription(provider: BillingProvider, customerId: string, reason: string): Promise<string | null>;
+  revokeSubscription(provider: BillingProvider, customerId: string, subscriptionId: string, reason: string): Promise<string | null>;
   getAccount(parentUserId: string): Promise<HomeBillingAccount>;
   setCustomer(parentUserId: string, provider: BillingProvider, customerId: string): Promise<void>;
 }

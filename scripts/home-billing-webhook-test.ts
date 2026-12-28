@@ -12,7 +12,7 @@ import { billingStatusLine, childAccessLabel, licenceUsage, parseParentHomeBilli
 import { billingEnvironmentAllowed, stripeKeyAllowed } from "@/lib/billing/stripe-client";
 import { endHomeBillingForDeletion } from "@/lib/billing/account-deletion";
 import type { BillingStore, EventClaim, AppliedSubscription, HomeBillingAccount } from "@/lib/billing/store";
-import type { StripeGateway } from "@/lib/billing/stripe-gateway";
+import { stripeGateway, type StripeGateway } from "@/lib/billing/stripe-gateway";
 import { HANDLED_STRIPE_EVENTS, processStripeWebhook, reconcileStripeSubscriptions } from "@/lib/billing/stripe-webhook";
 import { stateFromStripeSubscription } from "@/lib/billing/subscription-state";
 import { isMidActivityPath, parseLearningWindow, schoolHoursGateApplies, SCHOOLS_OUT_MESSAGE } from "@/lib/school-hours-gate";
@@ -78,7 +78,8 @@ class MemoryStore implements BillingStore {
     if (this.failApply) throw new Error("database unavailable");
     this.applied.push(state);
   }
-  async revokeSubscription(_provider: string, customerId: string, reason: string) {
+  async revokeSubscription(_provider: string, customerId: string, subscriptionId: string, reason: string) {
+    if (subscriptionId !== "sub_1") return null;
     this.revoked.push({ customerId, reason });
     return this.customers.has(customerId) ? "sub_1" : null;
   }
@@ -107,6 +108,9 @@ class FakeStripe implements StripeGateway {
     this.cancelled.push(id);
     const found = this.subscriptions.get(id);
     if (found) this.subscriptions.set(id, { ...found, status: "canceled", ended_at: NOW } as Stripe.Subscription);
+  }
+  async subscriptionForCharge(charge: Stripe.Charge): Promise<string | null> {
+    return charge.id === "ch_old" ? "sub_old" : "sub_1";
   }
   async retrieveCharge(id: string) {
     const found = this.charges.get(id);
@@ -274,7 +278,7 @@ await check("refund: a full refund turns access off and stops future charges; a 
   assert.equal(full.body.outcome, "revoked_refund");
   assert.deepEqual(stripe.cancelled, ["sub_1"]);
   const unknown = await processStripeWebhook(signedEvent("charge.refunded", { id: "ch_2", customer: "cus_unknown", refunded: true }), deps);
-  assert.equal(unknown.body.outcome, "ignored_unknown_customer");
+  assert.equal(unknown.body.outcome, "ignored_unmatched_subscription");
 });
 
 await check("dispute: the charge's customer loses access", async () => {
@@ -285,6 +289,47 @@ await check("dispute: the charge's customer loses access", async () => {
   assert.equal(result.body.outcome, "revoked_dispute");
   assert.deepEqual(store.revoked, [{ customerId: "cus_1", reason: "dispute" }]);
   assert.deepEqual(stripe.cancelled, ["sub_1"]);
+});
+
+await check("historical refunds and disputes cannot cancel a replacement plan", async () => {
+  const { store, stripe, deps } = setup();
+  store.customers.set("cus_1", PARENT);
+  const charge = { id: "ch_old", customer: "cus_1", refunded: true } as Stripe.Charge;
+  stripe.charges.set(charge.id, charge);
+  for (const event of [signedEvent("charge.refunded", { ...charge }),
+      signedEvent("charge.dispute.created", { id: "dp_old", charge: charge.id })]) {
+    assert.equal((await processStripeWebhook(event, deps)).body.outcome, "ignored_unmatched_subscription");
+  }
+  assert.deepEqual(store.revoked, []);
+  assert.deepEqual(stripe.cancelled, []);
+});
+
+await check("a failed invoice lookup is retryable and an unlinked charge leaves access alone", async () => {
+  const { store, stripe, deps } = setup();
+  store.customers.set("cus_1", PARENT);
+  const event = signedEvent("charge.refunded", { id: "ch_orphan", customer: "cus_1", refunded: true });
+  stripe.subscriptionForCharge = async () => { throw new Error("Stripe unavailable"); };
+  assert.equal((await processStripeWebhook(event, deps)).status, 500);
+  stripe.subscriptionForCharge = async () => null;
+  assert.equal((await processStripeWebhook(event, deps)).body.outcome, "ignored_unlinked_charge");
+  assert.deepEqual(store.revoked, []);
+  assert.deepEqual(stripe.cancelled, []);
+});
+
+await check("only a unique subscription invoice for this payment and customer identifies a plan", async () => {
+  const charge = { customer: "cus_1", payment_intent: "pi_1" } as Stripe.Charge;
+  const invoice = { customer: "cus_1", parent: { subscription_details: { subscription: "sub_old" } } };
+  let data: unknown[] = [{ invoice }];
+  const gateway = stripeGateway({ invoicePayments: { list: async (args: Stripe.InvoicePaymentListParams) => {
+    assert.deepEqual(args.payment, { type: "payment_intent", payment_intent: "pi_1" });
+    return { data, has_more: false };
+  } } } as unknown as Stripe);
+  assert.equal(await gateway.subscriptionForCharge(charge), "sub_old");
+  for (data of [[], [{ invoice }, { invoice }], [{ invoice: { ...invoice, customer: "cus_2" } }],
+      [{ invoice: { ...invoice, parent: null } }]]) {
+    assert.equal(await gateway.subscriptionForCharge(charge), null);
+  }
+  assert.equal(await gateway.subscriptionForCharge({ ...charge, payment_intent: null }), null);
 });
 
 await check("a subscription claiming another family's customer is refused", async () => {

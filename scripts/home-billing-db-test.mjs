@@ -204,12 +204,16 @@ SELECT ok(bool_and(has_home(id)), 'resubscribed') FROM kids;
 SELECT ok((apply_sub('${P1}', 'sub_1', 'family', 'ended', interval '0 days')->>'reason') = 'superseded', 'old subscription ignored');
 SELECT ok(bool_and(has_home(id)), 'still on') FROM kids;
 
+SELECT ok(billing_revoke_subscription('stripe', 'cus_00000000' || right('${P1}', 2), 'sub_1', 'refund') IS NULL, 'old refund ignored');
+SELECT ok(billing_revoke_subscription('stripe', 'cus_00000000' || right('${P1}', 2), 'sub_1', 'dispute') IS NULL, 'old dispute ignored');
+SELECT ok(bool_and(has_home(id)), 'historical charge leaves replacement covered') FROM kids;
+SELECT ok(to_regprocedure('public.billing_revoke_subscription(text,text,text)') IS NULL, 'no customer-only revocation');
 -- Refund or dispute: off, and a late update for that subscription can't switch it back on.
-SELECT ok(billing_revoke_subscription('stripe', 'cus_00000000' || right('${P1}', 2), 'refund') = 'sub_2', 'revoke returns the subscription to cancel');
+SELECT ok(billing_revoke_subscription('stripe', 'cus_00000000' || right('${P1}', 2), 'sub_2', 'refund') = 'sub_2', 'revoke returns the subscription to cancel');
 SELECT ok(NOT bool_or(has_home(id)), 'refund turns access off') FROM kids;
 SELECT apply_sub('${P1}', 'sub_2', 'family', 'active');
 SELECT ok(NOT bool_or(has_home(id)) AND (SELECT status = 'revoked' FROM home_access_accounts WHERE parent_user_id = '${P1}'), 'revoked stays off') FROM kids;
-SELECT ok(billing_revoke_subscription('stripe', 'cus_unknown', 'dispute') IS NULL, 'unknown customer');
+SELECT ok(billing_revoke_subscription('stripe', 'cus_unknown', 'sub_2', 'dispute') IS NULL, 'unknown customer');
 SELECT apply_sub('${P1}', 'sub_3', 'family', 'active');
 SELECT ok(bool_and(has_home(id)), 'a new plan after a refund works') FROM kids;
 
@@ -254,7 +258,7 @@ SELECT ok(has_home('${SHARED}'), 'other parent without a plan changes nothing');
 SELECT as_user('${P1}');
 SET ROLE authenticated;
 SELECT ok((get_my_home_billing()->>'plan') = 'child', 'parent reads their own plan');
-SELECT refuses($q$SELECT billing_revoke_subscription('stripe', 'cus_x', 'refund')$q$, 'permission denied%');
+SELECT refuses($q$SELECT billing_revoke_subscription('stripe', 'cus_x', 'sub_2', 'refund')$q$, 'permission denied%');
 SELECT refuses($q$SELECT * FROM home_access_accounts$q$, 'permission denied%');
 RESET ROLE;
 
@@ -276,7 +280,7 @@ SELECT refuses($q$SELECT billing_apply_subscription('${P5}', 'stripe', null, 'su
 SELECT ok(has_function_privilege('service_role', 'billing_apply_subscription(uuid,text,text,text,text,text,text,timestamptz,boolean,timestamptz,boolean,text,integer,integer)', 'execute')
   AND NOT has_function_privilege('authenticated', 'billing_apply_subscription(uuid,text,text,text,text,text,text,timestamptz,boolean,timestamptz,boolean,text,integer,integer)', 'execute')
   AND NOT has_function_privilege('anon', 'billing_claim_event(text,text,text)', 'execute')
-  AND NOT has_function_privilege('authenticated', 'billing_revoke_subscription(text,text,text)', 'execute')
+  AND NOT has_function_privilege('authenticated', 'billing_revoke_subscription(text,text,text,text)', 'execute')
   AND NOT has_function_privilege('authenticated', 'home_access_sync_account(uuid)', 'execute')
   AND has_function_privilege('authenticated', 'get_my_home_billing()', 'execute')
   AND NOT has_function_privilege('anon', 'get_my_home_billing()', 'execute')
@@ -422,6 +426,8 @@ try {
   docker(psql, migration('20261217120000_home_billing'));
   docker(psql, migration('20261223010000_home_licences'));
   docker(psql, migration('20261223010000_home_licences'));
+  docker(psql, migration('20261228080000_match_refund_subscription'));
+  docker(psql, migration('20261228080000_match_refund_subscription'));
   docker(psql, billingTests);
   docker(psql, migration('20261217130000_school_hours_home_access'));
   docker(psql, migration('20261217130000_school_hours_home_access'));

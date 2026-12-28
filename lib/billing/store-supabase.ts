@@ -50,8 +50,8 @@ export const supabaseBillingStore: BillingStore = {
       p_scheduled_plan: state.scheduledPlan,
     });
   },
-  revokeSubscription: (provider, customerId, reason) =>
-    rpc<string | null>("billing_revoke_subscription", { p_provider: provider, p_customer_id: customerId, p_reason: reason }),
+  revokeSubscription: (provider, customerId, subscriptionId, reason) =>
+    rpc<string | null>("billing_revoke_subscription", { p_provider: provider, p_customer_id: customerId, p_subscription_id: subscriptionId, p_reason: reason }),
   getAccount: (parentUserId) => rpc<HomeBillingAccount>("billing_get_account", { p_parent_user_id: parentUserId }),
   setCustomer: async (parentUserId, provider, customerId) => {
     await rpc("billing_set_customer", { p_parent_user_id: parentUserId, p_provider: provider, p_customer_id: customerId });

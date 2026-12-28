@@ -71,10 +71,14 @@ export async function applyStripeSubscription(
   return `applied_${state.status}`;
 }
 
-async function revoke(customerId: string | null, reason: string, deps: WebhookDeps) {
+async function revoke(charge: Stripe.Charge, reason: string, deps: WebhookDeps) {
+  const customerId = stripeCustomerId(charge.customer);
   if (!customerId) return "ignored_no_customer";
-  const subscriptionId = await deps.store.revokeSubscription("stripe", customerId, reason);
-  if (!subscriptionId) return "ignored_unknown_customer";
+  const subscriptionId = await deps.stripe.subscriptionForCharge(charge);
+  if (!subscriptionId) return "ignored_unlinked_charge";
+  const revoked = await deps.store.revokeSubscription("stripe", customerId, subscriptionId, reason);
+  if (!revoked) return "ignored_unmatched_subscription";
+  if (revoked !== subscriptionId) throw new Error("Revocation target mismatch");
   // Access is off; stop future charges too.
   await deps.stripe.cancelSubscriptionNow(subscriptionId);
   return `revoked_${reason}`;
@@ -114,13 +118,13 @@ export async function handleStripeEvent(event: Stripe.Event, deps: WebhookDeps):
       const charge = event.data.object;
       // Only a full refund ends access; a partial goodwill refund doesn't.
       if (!charge.refunded) return "ignored_partial_refund";
-      return revoke(stripeCustomerId(charge.customer), "refund", deps);
+      return revoke(charge, "refund", deps);
     }
     case "charge.dispute.created": {
       const chargeId = idOf(event.data.object.charge);
       if (!chargeId) return "ignored_no_charge";
       const charge = await deps.stripe.retrieveCharge(chargeId);
-      return revoke(stripeCustomerId(charge.customer), "dispute", deps);
+      return revoke(charge, "dispute", deps);
     }
     default:
       return "ignored_event_type";
