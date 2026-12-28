@@ -7,6 +7,7 @@ import {
 import { BillingError } from "@/lib/billing/billing-error";
 import { parentBillingRoute, readJson } from "@/lib/billing/route-support";
 
+export const maxDuration = 120;
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 

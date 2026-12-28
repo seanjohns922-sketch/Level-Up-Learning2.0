@@ -25,6 +25,10 @@ async function rpc<T>(name: string, args: Record<string, unknown>): Promise<T> {
 }
 
 export const supabaseBillingStore: BillingStore = {
+  tryPlanChange: (parentId, token) =>
+    rpc<boolean>("billing_try_plan_change", { p_parent: parentId, p_token: token }),
+  releasePlanChange: (parentId, token) =>
+    rpc<void>("billing_release_plan_change", { p_parent: parentId, p_token: token }),
   claimEvent: (provider, eventId, eventType) =>
     rpc<EventClaim>("billing_claim_event", { p_provider: provider, p_event_id: eventId, p_event_type: eventType }),
   finishEvent: async (provider, eventId, error) => {

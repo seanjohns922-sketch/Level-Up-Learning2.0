@@ -139,6 +139,19 @@ const liveFunctions = [
 
 const billingTests = `
 SET search_path = public, extensions;
+SELECT ok(billing_try_plan_change('${P1}', '${P3}'), 'first request wins');
+SELECT ok(NOT billing_try_plan_change('${P1}', '${P4}'), 'same parent busy');
+SELECT ok(billing_try_plan_change('${P2}', '${P4}'), 'other family can change plan');
+UPDATE billing_plan_change_locks SET expires_at = now() - interval '1 second' WHERE parent_user_id = '${P1}';
+SELECT ok(billing_try_plan_change('${P1}', '${P5}'), 'recover crashed worker');
+SELECT billing_release_plan_change('${P1}', '${P3}');
+SELECT ok(NOT billing_try_plan_change('${P1}', '${P3}'), 'late unlock cannot clear new lock');
+SELECT billing_release_plan_change('${P1}', '${P5}');
+SELECT ok(billing_try_plan_change('${P1}', '${P3}'), 'owner released');
+SELECT billing_release_plan_change('${P1}', '${P3}');
+SELECT billing_release_plan_change('${P2}', '${P4}');
+SELECT ok(NOT has_function_privilege('authenticated','billing_try_plan_change(uuid,uuid)','execute')
+ AND NOT has_function_privilege('anon','billing_release_plan_change(uuid,uuid)','execute'), 'service only');
 -- Without a plan a child can be added, but gets no access.
 SELECT as_user('${P1}');
 CREATE TABLE kids(name text PRIMARY KEY, id uuid);
@@ -428,6 +441,8 @@ try {
   docker(psql, migration('20261223010000_home_licences'));
   docker(psql, migration('20261228080000_match_refund_subscription'));
   docker(psql, migration('20261228080000_match_refund_subscription'));
+  docker(psql, migration('20261228100000_home_plan_change_lock'));
+  docker(psql, migration('20261228100000_home_plan_change_lock'));
   docker(psql, billingTests);
   docker(psql, migration('20261217130000_school_hours_home_access'));
   docker(psql, migration('20261217130000_school_hours_home_access'));

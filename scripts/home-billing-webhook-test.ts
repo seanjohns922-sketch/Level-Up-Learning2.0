@@ -5,7 +5,7 @@ import { beginTrial, readSetup, activateTrial, TRIAL_FLOW } from "@/lib/billing/
 // Signatures are made with a throwaway test secret, the way Stripe signs them.
 import assert from "node:assert/strict";
 import Stripe from "stripe";
-import { createBillingPortal, createHomeCheckout, previewFamilyUpgrade, upgradeToFamily, scheduleChildDowngrade, type PlanActionContext } from "@/lib/billing/home-plan-actions";
+import { cancelScheduledDowngrade, createBillingPortal, createHomeCheckout, previewFamilyUpgrade, upgradeToFamily, scheduleChildDowngrade, type PlanActionContext } from "@/lib/billing/home-plan-actions";
 import { LIVE_PRICES, priceFor, SANDBOX_PRICES, validatePrice } from "@/lib/billing/stripe-prices";
 import { totalCents } from "@/lib/billing/plans";
 import { HOME_PLAN_PRICES, formatAud, lookupKeyFor, planForLookupKey, planPriceLabel } from "@/lib/billing/plans";
@@ -55,6 +55,15 @@ function subscription(overrides: Partial<Stripe.Subscription> & { lookupKey?: st
 }
 
 class MemoryStore implements BillingStore {
+  locks = new Map<string, string>();
+  async tryPlanChange(parent: string, token: string) {
+    if (this.locks.has(parent)) return false;
+    this.locks.set(parent, token);
+    return true;
+  }
+  async releasePlanChange(parent: string, token: string) {
+    if (this.locks.get(parent) === token) this.locks.delete(parent);
+  }
   events = new Map<string, { processed: boolean; error: string | null }>();
   applied: AppliedSubscription[] = [];
   revoked: Array<{ customerId: string; reason: string }> = [];
@@ -550,6 +559,49 @@ await check("only confirmed upgrade declines tell parents their subscription is 
     await assert.rejects(attempt(), (error: unknown) => error === failure);
   }
   assert.equal(store.applied.length, 0);
+});
+
+await check("overlapping licence changes allow just one writer through account sync", async () => {
+  for (const [first, second] of [[5, 4], [4, 5], [4, 4]]) {
+    const store = new MemoryStore();
+    store.account = { accountId:"a", customerId:"cus_1", provider:"stripe", subscriptionId:"sub_1",
+      status:"active", plan:"family", hasAccess:true, trialUsed:true, linkedChildren:1 };
+    const current = subscription({ lookupKey:"reliq_home_family_monthly" });
+    current.items.data[0].quantity = 3;
+    const writes: number[] = [];
+    let reads = 0;
+    const context = { store, parent:{ user:{ id:PARENT }, billing:parseParentHomeBilling({}) },
+      stripe:{ prices:{retrieve:testPrice}, invoices:{createPreview:()=>({amount_due:250})},
+        subscriptions:{retrieve:()=>{ reads++; return current; },
+          update:(_id:string, params: Stripe.SubscriptionUpdateParams)=>{
+            const n = params.items![0].quantity!;
+            writes.push(n);
+            current.items.data[0].quantity = n;
+            return current;
+          }},
+      },
+    } as unknown as PlanActionContext;
+    const date = Math.floor(Date.now()/1000);
+    const upgrade = (n:number) => upgradeToFamily(context, date, n, 250);
+    const busy = { status:409, message:/already in progress/ };
+    const apply = store.applySubscription.bind(store);
+    store.applySubscription = async state => {
+      await assert.rejects(upgrade(second), busy);
+      await apply(state);
+    };
+    await Promise.all([
+      upgrade(first),
+      assert.rejects(upgrade(second), busy),
+      assert.rejects(scheduleChildDowngrade(context, 1, []), busy),
+      assert.rejects(cancelScheduledDowngrade(context), busy),
+    ]);
+    assert.equal(reads, 1);
+    assert.deepEqual(writes, [first]);
+    assert.equal(store.applied[0].quantity, first);
+    assert.equal(store.locks.size, 0);
+    await assert.rejects(upgrade(first), {status:400});
+    assert.equal(store.locks.size, 0);
+  }
 });
 
 await check("paid upgrades recheck the amount and licence reductions take effect at renewal", async () => {

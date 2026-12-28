@@ -143,7 +143,30 @@ export async function previewFamilyUpgrade(context: PlanActionContext, quantity:
   return (await upgradeQuote(context, quantity, Math.floor(Date.now() / 1000))).quote;
 }
 
+// Acquire before reading Stripe and hold through the local entitlement update.
+async function withPlanChange({ store, parent }: PlanActionContext, change: () => Promise<void>) {
+  const userId = parent.user.id;
+  const token = crypto.randomUUID();
+  if (!await store.tryPlanChange(userId, token)) {
+    throw new BillingError(409, "A licence change is already in progress. Refresh your dashboard before trying again.");
+  }
+  try {
+    await change();
+  } finally {
+    // A failed unlock must not turn a completed charge into an apparent failure.
+    try {
+      await store.releasePlanChange(userId, token);
+    } catch {
+      console.error("Billing plan lock release failed. The lease will expire automatically.");
+    }
+  }
+}
+
 export async function upgradeToFamily(context: PlanActionContext, date: number | null, quantity: unknown, amount: unknown) {
+  return withPlanChange(context, () => upgradeToFamilyLocked(context, date, quantity, amount));
+}
+
+async function upgradeToFamilyLocked(context: PlanActionContext, date: number | null, quantity: unknown, amount: unknown) {
   const now = Math.floor(Date.now() / 1000);
   if (!date || !Number.isInteger(date) || date > now || now - date > 900 || !validQuantity("family", quantity)) {
     throw new BillingError(400, "Please refresh the price before confirming.");
@@ -170,6 +193,10 @@ export async function upgradeToFamily(context: PlanActionContext, date: number |
 }
 
 export async function scheduleChildDowngrade(context: PlanActionContext, quantity: unknown, keep: unknown) {
+  return withPlanChange(context, () => scheduleChildDowngradeLocked(context, quantity, keep));
+}
+
+async function scheduleChildDowngradeLocked(context: PlanActionContext, quantity: unknown, keep: unknown) {
   const { stripe, parent } = context;
   const { subscription, item, current, interval } = await currentSubscription(context);
   const plan = quantity === 1 ? "child" : "family";
@@ -219,6 +246,10 @@ export async function scheduleChildDowngrade(context: PlanActionContext, quantit
 }
 
 export async function cancelScheduledDowngrade(context: PlanActionContext) {
+  return withPlanChange(context, () => cancelScheduledDowngradeLocked(context));
+}
+
+async function cancelScheduledDowngradeLocked(context: PlanActionContext) {
   const { subscription } = await currentSubscription(context);
   const scheduleId = typeof subscription.schedule === "string" ? subscription.schedule : subscription.schedule?.id;
   if (!scheduleId || !subscription.metadata[SCHEDULED_PLAN_METADATA_KEY]) {

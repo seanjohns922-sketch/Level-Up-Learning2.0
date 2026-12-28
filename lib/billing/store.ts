@@ -19,6 +19,8 @@ export type HomeBillingAccount = {
 export type AppliedSubscription = ProviderSubscriptionState & { readonly parentUserId: string };
 
 export interface BillingStore {
+  tryPlanChange(parentId: string, token: string): Promise<boolean>;
+  releasePlanChange(parentId: string, token: string): Promise<void>;
   claimEvent(provider: BillingProvider, eventId: string, eventType: string): Promise<EventClaim>;
   finishEvent(provider: BillingProvider, eventId: string, error: string | null): Promise<void>;
   findParent(provider: BillingProvider, customerId: string | null, subscriptionId: string | null): Promise<string | null>;
