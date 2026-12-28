@@ -6,7 +6,7 @@ import NumberLinePlace from "@/components/activities/NumberLinePlace";
 import { DragTaskCard } from "@/components/drag/DragTaskKit";
 import { SlimTypedAnswer } from "@/components/drag/SlimTypedAnswer";
 import type { NumberLineQuestion, NumberLinePlaceQuestion, Year2QuestionData } from "@/data/activities/year2/lessonEngine";
-import { BAR_MAX_PARTS, barHint, chartRow, PLACE_HEADS, PLACE_NAMES, placeDigits, typedNumberMatches, type NumberHandsOn } from "@/lib/number-level4-6-hands-on";
+import { BAR_MAX_PARTS, barHint, chartRow, numberPlanPrompt, PLACE_HEADS, PLACE_NAMES, placeDigits, typedNumberMatches, type NumberHandsOn } from "@/lib/number-level4-6-hands-on";
 
 type Mark = { onCorrect?: (answer?: string) => void; onWrong?: (answer?: string) => void };
 type Plan<K extends NumberHandsOn["kind"]> = Extract<NumberHandsOn, { kind: K }>;
@@ -201,7 +201,7 @@ export default function NumberLevel46Task({ plan, question, onCorrect, onWrong }
   if (plan.kind === "flag" && question.kind === "number_line") return <NumberLineActivity questionData={question as NumberLineQuestion} dragFlag onCorrect={onCorrect} onWrong={onWrong} />;
   if (plan.kind === "flag" && question.kind === "number_line_place") return <NumberLinePlace questionData={question as NumberLinePlaceQuestion} dragCard onCorrect={onCorrect} onWrong={onWrong} />;
   return (
-    <DragTaskCard badge={BADGE[plan.kind]} prompt={question.prompt}>
+    <DragTaskCard badge={BADGE[plan.kind]} prompt={numberPlanPrompt(question.prompt, plan)}>
       {plan.kind === "slide" ? <PlaceValueSlide plan={plan} {...mark} /> : null}
       {plan.kind === "bar" ? <FractionBar plan={plan} {...mark} /> : null}
       {plan.kind === "typed" ? (

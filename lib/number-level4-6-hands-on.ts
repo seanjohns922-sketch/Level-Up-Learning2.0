@@ -118,6 +118,15 @@ export function numberLevel46HandsOn(lessonId: string, question: Year2QuestionDa
   return null;
 }
 
+/**
+ * The question as the child now works it. "After multiplying by 10, 792 becomes which number?" offered
+ * choices; on the chart there are none, so it reads "What is 792 × 10?". The task's data is unchanged.
+ */
+export function numberPlanPrompt(prompt: string, plan: NumberHandsOn): string {
+  const mc = plan.kind === "slide" ? SHIFT_MC.exec(prompt) : null;
+  return mc ? `What is ${mc[3]} ${mc[1] === "multiplying" ? "×" : "÷"} ${mc[2]}?` : prompt;
+}
+
 /** True when the answer is typed (the wrong-answer sheet then says "You entered"). */
 export const numberPlanTyped = (plan: NumberHandsOn) => plan.kind !== "flag";
 

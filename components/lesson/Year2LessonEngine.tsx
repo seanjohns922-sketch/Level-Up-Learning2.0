@@ -23,7 +23,10 @@ import Level3HandsOnTask from "@/components/level3/hands-on/Level3HandsOnTask";
 import { level3HandsOn, level3Typed } from "@/lib/level3-hands-on";
 import PatternHandsOnTask from "@/components/pattern-peaks/PatternHandsOnTask";
 import NumberLevel46Task from "@/components/number/NumberLevel46Task";
-import { numberLevel46HandsOn, numberPlanTyped } from "@/lib/number-level4-6-hands-on";
+import { numberLevel46HandsOn, numberPlanPrompt, numberPlanTyped, type NumberHandsOn } from "@/lib/number-level4-6-hands-on";
+
+/** The activity chip for a Levels 4-6 Number hands-on task. */
+const NUMBER_PLAN_LABEL: Record<NumberHandsOn["kind"], string> = { flag: "NUMBER LINE", slide: "SLIDE THE DIGITS", bar: "SPLIT AND SHADE", typed: "TYPED ANSWER" };
 import { patternLevel3HandsOn } from "@/lib/pattern-level3-hands-on";
 import { patternLevel4HandsOn } from "@/lib/pattern-level4-hands-on";
 import { lessonWrongLine, showMeWhyLevel23 } from "@/lib/show-me-why-level2-3";
@@ -1287,6 +1290,9 @@ export function Year2LessonEngine({
   const feedbackUnit=currentQuestion?.kind==='multiple_choice'?level7Answer(currentQuestion)?.unit:undefined;
   const feedbackLabels=currentQuestion?.kind==='multiple_choice'?level7Answer(currentQuestion)?.labels:undefined;
   const activityLabel = (() => {
+    // A hands-on task is named for what the child does, not the choice card it replaced.
+    if (number46Plan) return NUMBER_PLAN_LABEL[number46Plan.kind];
+    if (patternPlan && levelNumber === 4) return patternPlan.kind === "balance" ? "BALANCE BOTH SIDES" : "BAR MODEL";
     if(currentQuestion?.kind==='multiple_choice'&&level7Answer(currentQuestion))return "YOUR ANSWER";
     const kind = currentQuestion?.kind;
     if (kind === "multiple_choice" || kind === "typed_response") {
@@ -1755,7 +1761,7 @@ export function Year2LessonEngine({
                       <Level3HandsOnTask plan={level3Plan} question={currentQuestion} onCorrect={handleCorrect} onWrong={handleWrong} />
                     </QuestionReadAloudBoundary>
                   ) : number46Plan && currentQuestion ? (
-                    <QuestionReadAloudBoundary key={questionKey} text={currentQuestion.prompt} speechKey={`lesson-question-${currentActivity.activityType}`}>
+                    <QuestionReadAloudBoundary key={questionKey} text={numberPlanPrompt(currentQuestion.prompt, number46Plan)} speechKey={`lesson-question-${currentActivity.activityType}`}>
                       <NumberLevel46Task plan={number46Plan} question={currentQuestion} onCorrect={handleCorrect} onWrong={handleWrong} />
                     </QuestionReadAloudBoundary>
                   ) : patternPlan && currentQuestion ? (

@@ -1741,7 +1741,7 @@ export function PracticeRunner({
               color: "#15803d",
             }}
           >
-            {`${isStarpath ? activityNoun : "Activity"}: ${formatActivityBadge(task)}`}
+            {`${isStarpath ? activityNoun : "Activity"}: ${diceTap ? "Tap the outcomes" : formatActivityBadge(task)}`}
           </span>
         </div>}
 

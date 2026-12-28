@@ -21,7 +21,7 @@ import {
   buildAxisStep, dragPictographTask, optionForTyped, pictographRowLimit, placementFromOrder, podiumOrderTask, slimHoopSortTask,
   STATISTICA_L4_HANDS_ON_LEVEL, STATISTICA_SLIM_SORT_LEVELS, typedGraphRead,
 } from "@/lib/statistica-level4-6-hands-on";
-import { chartNumber, chartRow, numberLevel46HandsOn, shiftedValue, typedNumberMatches } from "@/lib/number-level4-6-hands-on";
+import { chartNumber, chartRow, numberLevel46HandsOn, numberPlanPrompt, shiftedValue, typedNumberMatches } from "@/lib/number-level4-6-hands-on";
 import type { Year2QuestionData } from "@/data/activities/year2/lessonEngine";
 import { fewestTiles, LEVEL4_BALANCE_MAX_TILES, patternLevel4HandsOn } from "@/lib/pattern-level4-hands-on";
 import { balanceTilt } from "@/lib/pattern-level3-hands-on";
@@ -210,6 +210,8 @@ for (const { level, source, id, task } of realmRows("number")) {
       assert(typedNumberMatches(answer, answer) && typedNumberMatches(answer.replace(/,/g, ""), answer));
       assert(!typedNumberMatches(String(shiftedValue(plan.start, 0)), answer), `${id}: not sliding is not the answer`);
       for (const option of (q as { options?: string[] }).options ?? []) if (option !== answer) assert(!typedNumberMatches(option, answer), `${id}: ${option} must stay wrong`);
+      // With no choices on screen, "…becomes which number?" reads as the sum itself.
+      if (/becomes which number\?$/.test(prompt)) assert.match(numberPlanPrompt(prompt, plan), /^What is [\d,.]+ [×÷] (10|100|1000)\?$/);
       count(`L${level} place-value slide`);
     }
   } else if ((level === 6 && week === 7 && id.endsWith("-l1")) || (level === 6 && week === 9 && id.endsWith("-l2"))) {
