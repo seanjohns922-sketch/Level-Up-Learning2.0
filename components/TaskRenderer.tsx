@@ -750,11 +750,11 @@ function TaskRendererInner({
     case "starpathRouteRecord":
       return <StarpathRouteRecordCard key={k} task={t} onCorrect={onC} onWrong={onW} />;
     case "starpathShapeHunt":
-      return <StarpathShapeHuntCard key={k} task={t} onComplete={onC} />;
+      return <StarpathShapeHuntCard key={k} task={t} onComplete={onC} onWrong={onW} assessmentMode={assessmentMode} />;
     case "starpathShapeWorkshop":
       return <StarpathShapeWorkshopCard key={k} task={t} onCorrect={onC} onWrong={onW} assessmentMode={assessmentMode} />;
     case "starpathObjectSpotter":
-      return <StarpathObjectSpotterCard key={k} task={t} onComplete={onC} />;
+      return <StarpathObjectSpotterCard key={k} task={t} onComplete={onC} onWrong={onW} assessmentMode={assessmentMode} />;
     case "starpathObjectCompare":
       return <StarpathObjectCompareCard key={k} task={t} onCorrect={onC} onWrong={onW} />;
     case "starpathObjectMatch":

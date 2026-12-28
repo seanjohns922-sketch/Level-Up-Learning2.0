@@ -100,14 +100,19 @@ function HuntPiece({
 }
 
 // Level 1 · Week 3 — Shape Hunt. Find and tally every shape of each requested
-// kind inside a picture built from shapes. Forgiving: wrong-shape taps shake and
-// never penalise; the round advances as each shape's full count is found.
+// kind inside a picture built from shapes. In lessons wrong-shape taps shake and
+// never penalise; in a weekly quiz (assessmentMode) the first wrong-shape tap is
+// recorded as the answer. The round advances as each shape's full count is found.
 export function StarpathShapeHuntCard({
   task,
   onComplete,
+  onWrong,
+  assessmentMode = false,
 }: {
   task: ShapeHuntTask;
   onComplete: () => void;
+  onWrong?: (response?: string) => void;
+  assessmentMode?: boolean;
 }) {
   const scene = useMemo(() => getHuntScene(task.sceneId), [task.sceneId]);
   const [huntIndex, setHuntIndex] = useState(0);
@@ -125,6 +130,11 @@ export function StarpathShapeHuntCard({
     if (doneRef.current || !currentHunt) return;
     if (foundIds.has(piece.id)) return;
     if (piece.shape !== currentHunt.shape) {
+      if (assessmentMode) {
+        doneRef.current = true;
+        onWrong?.(`${piece.shape} tapped for ${currentHunt.shape}`);
+        return;
+      }
       setWrongId(piece.id);
       setTimeout(() => setWrongId((value) => (value === piece.id ? null : value)), 420);
       return;

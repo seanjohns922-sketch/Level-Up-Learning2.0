@@ -55,12 +55,17 @@ export function WorldObjectVisual({ objectId, className }: { objectId: string; c
 }
 
 // ── L1 · Shape Spotter ───────────────────────────────────────────────────────
+/** In a weekly quiz (assessmentMode) the first wrong tap is recorded; lessons only shake it. */
 export function StarpathObjectSpotterCard({
   task,
   onComplete,
+  onWrong,
+  assessmentMode = false,
 }: {
   task: SpotterTask;
   onComplete: () => void;
+  onWrong?: (response?: string) => void;
+  assessmentMode?: boolean;
 }) {
   const [huntIndex, setHuntIndex] = useState(0);
   const [foundIds, setFoundIds] = useState<Set<string>>(() => new Set());
@@ -76,6 +81,11 @@ export function StarpathObjectSpotterCard({
   function tap(entry: SpotterTask["objects"][number]) {
     if (doneRef.current || !currentHunt || foundIds.has(entry.id)) return;
     if (worldObjectShape(entry.objectId) !== currentHunt.shape) {
+      if (assessmentMode) {
+        doneRef.current = true;
+        onWrong?.(`${entry.objectId} tapped for ${currentHunt.shape}`);
+        return;
+      }
       setWrongId(entry.id);
       setTimeout(() => setWrongId((v) => (v === entry.id ? null : v)), 400);
       return;
