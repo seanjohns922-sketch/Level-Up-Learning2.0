@@ -942,7 +942,7 @@ export function GroundTapCountTaskCard({
   return (
     <GroundMiniShell badge="Tap Count" prompt={task.prompt} speakText={task.speakText}>
       <div className="rounded-lg border border-cyan-200 bg-white p-4 shadow-sm">
-        <GroundCountBadge count={tappedIds.length} target={task.targetNumber} />
+        <GroundCountBadge count={tappedIds.length} />
         <div className="grid grid-cols-3 gap-3 sm:grid-cols-5">
           {Array.from({ length: task.targetNumber }).map((_, index) => {
             const popped = tappedIds.includes(index);
@@ -1005,7 +1005,7 @@ export function GroundMoveCountTaskCard({
     <GroundMiniShell badge="Move To Count" prompt={task.prompt} speakText={task.speakText}>
       <div className="grid gap-4 lg:grid-cols-[1fr_220px]">
         <div className="rounded-lg border border-cyan-200 bg-white p-4 shadow-sm">
-          <GroundCountBadge count={movedIds.length} target={task.targetNumber} />
+          <GroundCountBadge count={movedIds.length} />
           <div className="grid grid-cols-3 gap-3 sm:grid-cols-5">
             {Array.from({ length: task.targetNumber }).map((_, index) => (
               <GroundToken
