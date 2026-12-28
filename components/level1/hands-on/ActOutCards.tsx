@@ -49,18 +49,36 @@ export function ActOutStoryCard({ prompt, mode, start, change, item, awayTitle, 
  * Take away by moving: counters are dragged (or tapped) from the mat onto the Taken away mat, then
  * checked. Right when exactly the number to take has moved; a wrong check records how many were left.
  */
-export function TakeAwayCard({ prompt, total, remove, onCorrect, onWrong }: { prompt: string; total: number; remove: number; onCorrect?: () => void; onWrong?: Wrong }) {
+export function TakeAwayCard({ prompt, total, remove, askLeft = false, onCorrect, onWrong }: {
+  prompt: string;
+  total: number;
+  remove: number;
+  /** Hide the count left while acting out; once right, the child types how many are left. */
+  askLeft?: boolean;
+  onCorrect?: () => void;
+  onWrong?: Wrong;
+}) {
   const [moved, setMoved] = useState(0);
+  const [done, setDone] = useState(false);
+  const check = () => {
+    if (moved !== remove) onWrong?.(String(total - moved));
+    else if (askLeft) setDone(true);
+    else onCorrect?.();
+  };
   return (
     <DragTaskCard badge="Take away" prompt={prompt}>
-      <ActOutMats mode="take" start={total} change={remove} moved={moved} onMove={(delta) => setMoved(moved + delta)} homeTitle="Counters" awayTitle="Taken away" />
-      <DragHintBar actions={<>
-        <DragSecondaryButton onClick={() => setMoved(0)} disabled={moved === 0}>Start again</DragSecondaryButton>
-        <DragCheckButton onClick={() => (moved === remove ? onCorrect?.() : onWrong?.(String(total - moved)))} disabled={moved === 0} />
-      </>}>
-        <span aria-live="polite">{total - moved} left on the mat</span>
-        <span className="block text-[16px]">Drag counters onto Taken away, or tap them. Changed your mind? Drag one back.</span>
-      </DragHintBar>
+      <ActOutMats mode="take" start={total} change={remove} moved={moved} onMove={(delta) => { if (!done) setMoved(moved + delta); }} homeTitle="Counters" awayTitle="Taken away" />
+      {done ? (
+        <TypedAnswerRow label="How many are left?" ready waitingNote="" onSubmit={(n) => (n === total - remove ? onCorrect?.() : onWrong?.(String(n)))} />
+      ) : (
+        <DragHintBar actions={<>
+          <DragSecondaryButton onClick={() => setMoved(0)} disabled={moved === 0}>Start again</DragSecondaryButton>
+          <DragCheckButton onClick={check} disabled={moved === 0} />
+        </>}>
+          {askLeft ? null : <span aria-live="polite">{total - moved} left on the mat</span>}
+          <span className="block text-[16px]">Drag counters onto Taken away, or tap them. Changed your mind? Drag one back.</span>
+        </DragHintBar>
+      )}
     </DragTaskCard>
   );
 }

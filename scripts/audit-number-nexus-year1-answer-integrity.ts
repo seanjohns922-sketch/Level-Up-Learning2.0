@@ -81,6 +81,14 @@ let checks = 0;
   checks += 1;
 }
 
+// Week 5 Lesson 1 and Week 6 Lesson 1: the child builds the sum or acts out the take-away, then
+// types the total or what is left; no live line works it out for them.
+{
+  assert(read("components/week5/AddDotsMatch.tsx").includes("askTotal"), "Week 5 'Add dots' shows '4 and 3 make 7' and never asks the total.");
+  assert(read("components/week6/SubtractTakeAway.tsx").includes("askLeft"), "Week 6 'Take away' shows how many are left and never asks.");
+  checks += 2;
+}
+
 // Week 9 Lesson 1: "Is this shared equally?" is sometimes fair and sometimes not, at every difficulty,
 // and never one fixed share.
 {
