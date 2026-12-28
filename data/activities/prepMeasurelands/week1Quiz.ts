@@ -129,7 +129,8 @@ function qWhichShorter(): CompareTask {
     makeObj("short", pair.shortLabel, pair.shortIcon, small, "length", acc[1]!, pair.shortImageSrc),
   ]);
   return {
-    kind: "measurementCompare", scene: "pair", targetMode: "longer",
+    // No targetMode: Show me why reads "shorter" from the prompt.
+    kind: "measurementCompare", scene: "pair",
     prompt: "Which is shorter?", speakText: "Which is shorter?", badgeLabel: "Length Explorer",
     objects, correctOptionId: "short",
     feedback: { correct: "Nice comparing!", wrong: "Line them up at the same start. The shorter one stops first." },
@@ -164,7 +165,8 @@ function qSameLength(): CompareTask {
     makeObj("c", fam.label, fam.icon, diff, fam.axis, acc[2]!, fam.imageSrc),
   ]);
   return {
-    kind: "measurementCompare", scene: "trio", targetMode: "longest",
+    // The different one is always the short one, so Show me why names it shortest.
+    kind: "measurementCompare", scene: "trio", targetMode: "shortest",
     prompt: "Two are the same length. Tap the one that is different.",
     speakText: "Two are the same length. Tap the one that is different.",
     badgeLabel: "Same or Different", objects, correctOptionId: "c",

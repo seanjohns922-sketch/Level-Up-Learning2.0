@@ -14,6 +14,7 @@ import { buildMeasurelandsWeek6QuizTasks } from "../data/activities/prepMeasurel
 import { buildMeasurelandsWeek7QuizTasks } from "../data/activities/prepMeasurelands/week7Quiz";
 import { buildMeasurelandsWeek8QuizTasks } from "../data/activities/prepMeasurelands/week8Quiz";
 import { groundAnswer } from "../lib/ground-answer";
+import { showMeWhy } from "../lib/show-me-why";
 import { CALENDAR_SPOTS, WEEK_DAYS, balanceTilt, dayTrailOnOptions, daysTrainStop, usesDaysTrain, usesMeasureStage } from "../lib/measurelands-ground-scenes";
 
 type Compare = Extract<PracticeTask, { kind: "measurementCompare" }>;
@@ -82,6 +83,13 @@ function check(task: PracticeTask, label: string) {
       const extreme = wantsMax ? Math.max(...values) : Math.min(...values);
       assert.equal(value(correct, task.fillState), extreme, `${label} marks a non-extreme object correct.`);
       assert.equal(values.filter((entry) => entry === extreme).length, 1, `${label} has two objects tied for the answer.`);
+    }
+    // Show me why must name the answer the way the question asks: a shorter answer is never "longer".
+    const why = (task.scene === "pair" || task.scene === "trio") ? showMeWhy(task).say ?? "" : "";
+    const spoken = /\bis (longer|longest|taller|tallest|heavier|heaviest|shorter|shortest|lighter|lightest)\b/i.exec(why)?.[1]?.toLowerCase();
+    if (spoken) {
+      const wantsSmall = /short|light|less|least|different/i.test(task.prompt) && correct && value(correct, task.fillState) === Math.min(...values);
+      assert.equal(/short|light/.test(spoken), Boolean(wantsSmall), `${label}: Show me why says the answer is ${spoken} ("${why}").`);
     }
     if (task.scene === "order" && task.orderedIds) {
       const ordered = task.orderedIds.map((id) => value(objects.find((object) => object.id === id)!, task.fillState));
