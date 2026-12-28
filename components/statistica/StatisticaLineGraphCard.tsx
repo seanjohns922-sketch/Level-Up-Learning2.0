@@ -5,6 +5,9 @@ import { Check } from "lucide-react";
 import { TaskHeading } from "@/components/starpath/StarpathShapeTaskCard";
 import OptionReadAloudButton from "@/components/OptionReadAloudButton";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
+import { useLessonLevel } from "@/lib/level1-look";
+import { SlimTypedAnswer } from "@/components/drag/SlimTypedAnswer";
+import { optionForTyped, typedGraphRead } from "@/lib/statistica-level4-6-hands-on";
 
 type Task = Extract<PracticeTask, { kind: "statisticaLineGraph" }>;
 
@@ -49,6 +52,15 @@ function LineChart({ points, unit, yLabel, color }: { points: Task["points"]; un
 export default function StatisticaLineGraphCard({ task, onCorrect, onWrong }: { task: Task; onCorrect: (response?: string) => void; onWrong: (answer?: string) => void }) {
   const [chosen, setChosen] = useState<string | null>(null);
   const [settled, setSettled] = useState(false);
+  const typed = typedGraphRead(useLessonLevel(), task);
+
+  // Levels 4-6 graph reads that work out a number: typed, then marked as the matching choice.
+  function submitTyped(text: string) {
+    if (settled || !text.trim()) return;
+    setSettled(true);
+    const option = optionForTyped(text, task.options);
+    if (option && (task.correctOptionIds ?? []).includes(option.id)) onCorrect(option.id); else onWrong(option?.id ?? text);
+  }
 
   function submit() {
     if (settled || !chosen) return;
@@ -60,8 +72,15 @@ export default function StatisticaLineGraphCard({ task, onCorrect, onWrong }: { 
     <div className="space-y-4">
       <TaskHeading prompt={task.prompt} speech={task.speakText === task.prompt ? task.prompt : `${task.prompt}. ${task.speakText}`} />
 
-      <LineChart points={task.points} unit={task.unit} yLabel={task.yLabel} color={task.color} />
+      {/* A reading off the graph is typed beside it. */}
+      {typed ? (
+        <div className="grid items-center gap-4 lg:grid-cols-[minmax(0,1fr)_280px]">
+          <LineChart points={task.points} unit={task.unit} yLabel={task.yLabel} color={task.color} />
+          <SlimTypedAnswer tone="statistica" label="Type the reading" units={[task.unit]} ready={!settled} waitingNote="" onSubmit={([typed]) => submitTyped(typed ?? "")} />
+        </div>
+      ) : <LineChart points={task.points} unit={task.unit} yLabel={task.yLabel} color={task.color} />}
 
+      {typed ? null : <>
       <div className="mx-auto grid max-w-lg gap-2" style={{ gridTemplateColumns: `repeat(${Math.min(task.options.length, 3)}, minmax(0,1fr))` }}>
         {task.options.map((option) => (
           <div key={option.id} className="relative">
@@ -74,6 +93,7 @@ export default function StatisticaLineGraphCard({ task, onCorrect, onWrong }: { 
       <div className="flex justify-center">
         <button type="button" onClick={submit} disabled={settled || !chosen} className="flex h-12 items-center gap-2 rounded-lg bg-[#c74f4b] px-7 font-black text-white shadow-md transition hover:bg-[#a93f3c] active:scale-95 disabled:opacity-40"><Check className="h-5 w-5" /> Check</button>
       </div>
+      </>}
     </div>
   );
 }

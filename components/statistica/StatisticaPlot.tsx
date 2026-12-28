@@ -27,6 +27,8 @@ type Props = {
   axisMax?: number;
   // Narrower columns/gaps so two plots fit side by side without overflowing.
   dense?: boolean;
+  // Gridlines every this many (Level 4 builds in 5s draw a line every 5); defaults to the data's own step.
+  axisStep?: number;
   // Level 3 build: drag each bar's top to its value (or tap the height, or use the arrow keys).
   dragBars?: { step: number; disabled: boolean; onChange: (index: number, value: number) => void };
 };
@@ -34,7 +36,7 @@ type Props = {
 // The shared premium data-plot used by every Statistica graph card: column
 // tracks, a grounded baseline, interval gridlines and adaptive cell sizing so
 // small data gets big icons and tall columns still fit.
-export default function StatisticaPlot({ categories, display, values, onColumnClick, selectedIds = [], statusById = {}, footer, cell, labelReadAloud = true, axisMax, dense = false, dragBars }: Props) {
+export default function StatisticaPlot({ categories, display, values, onColumnClick, selectedIds = [], statusById = {}, footer, cell, labelReadAloud = true, axisMax, dense = false, axisStep, dragBars }: Props) {
   const bright = useLevel1Look();
   // Level 1 picture graphs that count past 12 get taller rows, so each picture is big enough to count on an iPad.
   const lessonLevel = useLessonLevel();
@@ -46,7 +48,7 @@ export default function StatisticaPlot({ categories, display, values, onColumnCl
   // Round the axis top up to a whole number of steps so the scale is always
   // consistent (…5, 10, 15) instead of snapping the top gridline to the data's
   // max value (which produced odd labels like 13).
-  const step = maxVal <= 6 ? 1 : maxVal <= 12 ? 2 : maxVal <= 24 ? 5 : 10;
+  const step = axisStep ?? (maxVal <= 6 ? 1 : maxVal <= 12 ? 2 : maxVal <= 24 ? 5 : 10);
   const rows = Math.ceil(maxVal / step) * step;
   // Columns can pack tighter than object/picture icons, so a tall by-10s scale
   // (rows up to ~40) still renders at the same ~360px height as a small graph.

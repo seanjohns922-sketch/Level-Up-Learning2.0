@@ -13,8 +13,8 @@ export function dragBarsTask(task: PracticeTask): task is GraphTask {
   return task.kind === "statisticaGraph" && task.mode === "build" && task.display === "columns";
 }
 
-/** Column graphs are built by dragging at Levels 2 and 3 (lessons and weekly quizzes). */
-export const DRAG_BAR_LEVELS: readonly number[] = [2, STATISTICA_HANDS_ON_LEVEL];
+/** Column graphs are built by dragging at Levels 2, 3 and 4 (lessons and weekly quizzes). */
+export const DRAG_BAR_LEVELS: readonly number[] = [2, STATISTICA_HANDS_ON_LEVEL, 4];
 
 /** True when this task, at this lesson level, builds its columns by dragging the bars. */
 export function dragBarsAt(level: number | null, task: PracticeTask): boolean {

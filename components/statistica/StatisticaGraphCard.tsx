@@ -5,6 +5,9 @@ import { useEarlyHandsOn, useLessonLevel } from "@/lib/level1-look";
 import StatisticaVoteGraph from "@/components/statistica/StatisticaVoteGraph";
 import { votesForCounts } from "@/lib/statistica-level1-hands-on";
 import { dragBarsAt } from "@/lib/statistica-level3-hands-on";
+import { buildAxisStep } from "@/lib/statistica-level4-6-hands-on";
+import { SlimTypedAnswer } from "@/components/drag/SlimTypedAnswer";
+import { optionForTyped, typedGraphRead } from "@/lib/statistica-level4-6-hands-on";
 import { Check, Minus } from "lucide-react";
 import { TaskHeading } from "@/components/starpath/StarpathShapeTaskCard";
 import OptionReadAloudButton from "@/components/OptionReadAloudButton";
@@ -55,7 +58,9 @@ function VoteBuild({ task, onCorrect, onWrong }: Props) {
 function GraphCard({ task, onCorrect, onWrong }: Props) {
   const isBuild = task.mode === "build";
   // Level 2 and 3 column graphs: drag each bar's top instead of tapping + and −.
-  const dragBars = dragBarsAt(useLessonLevel(), task);
+  const level = useLessonLevel();
+  const dragBars = dragBarsAt(level, task);
+  const typed = typedGraphRead(level, task);
   const buildStep = task.buildStep ?? 1;
   const rows = Math.max(1, ...task.categories.map((c) => c.count));
   const [built, setBuilt] = useState<number[]>(() => task.categories.map(() => 0));
@@ -71,6 +76,13 @@ function GraphCard({ task, onCorrect, onWrong }: Props) {
     setSettled(true);
     const ok = task.categories.every((c, i) => built[i] === c.count);
     if (ok) onCorrect(JSON.stringify(built)); else onWrong(built.join(","));
+  }
+  // Levels 4-6 graph reads that work out a number: typed, then marked as the matching choice.
+  function submitTyped(text: string) {
+    if (settled || !text.trim()) return;
+    setSettled(true);
+    const option = optionForTyped(text, task.options ?? []);
+    if (option && (task.correctOptionIds ?? []).includes(option.id)) onCorrect(option.id); else onWrong(option?.id ?? text);
   }
   function submitOption() {
     if (settled || !chosen) return;
@@ -110,12 +122,20 @@ function GraphCard({ task, onCorrect, onWrong }: Props) {
       {dragBars ? (
         <>
           <div className="flex flex-wrap items-start justify-center gap-4">
-            <StatisticaPlot categories={task.categories} display={task.display} values={built}
+            <StatisticaPlot categories={task.categories} display={task.display} values={built} axisStep={buildAxisStep(level, task.buildStep)}
               dragBars={{ step: buildStep, disabled: settled, onChange: (index, value) => setBuilt((b) => b.map((v, j) => (j === index ? value : v))) }} />
             {!task.hideBuildTargets ? <FrequencyTable categories={task.categories} built={built} /> : null}
           </div>
-          <p className="text-center text-sm font-bold text-[#496253]">Drag the top of each bar up. It clicks onto whole numbers and shows the number as you go.</p>
+          <p className="text-center text-sm font-bold text-[#496253]">{buildStep > 1
+            ? `Drag the top of each bar up to its value. Each grid line is ${buildStep}, and the bar clicks onto every ${buildStep}.`
+            : "Drag the top of each bar up. It clicks onto whole numbers and shows the number as you go."}</p>
         </>
+      ) : typed ? (
+        // A number read off the graph is typed beside it.
+        <div className="grid items-center gap-4 lg:grid-cols-[minmax(0,1fr)_280px]">
+          <StatisticaPlot categories={task.categories} display={task.display} />
+          <SlimTypedAnswer tone="statistica" label="Type your answer" units={[""]} ready={!settled} waitingNote="" onSubmit={([typed]) => submitTyped(typed ?? "")} />
+        </div>
       ) : <StatisticaPlot
         categories={task.categories}
         display={task.display}
@@ -133,7 +153,7 @@ function GraphCard({ task, onCorrect, onWrong }: Props) {
 
       {isBuild ? (
         <div className="flex justify-center"><SubmitButton disabled={settled} onClick={submitBuild} /></div>
-      ) : (
+      ) : typed ? null : (
         <>
           <div className="mx-auto grid max-w-lg gap-2" style={{ gridTemplateColumns: `repeat(${task.options?.length ?? 2}, minmax(0,1fr))` }}>
             {task.options?.map((option) => (

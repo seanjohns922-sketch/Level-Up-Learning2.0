@@ -16,6 +16,11 @@ import {
   clockElapsedTask, conversionTypedTask, ELAPSED_MAX_MIN, MEASURELANDS_L4_HANDS_ON_LEVEL, metricTypedTask, pourTypedTask, readingOf,
   RIGHT_ANGLE_TESTER_LEVELS, rulerTypedTask, settleElapsed, time24TypedTask, TYPED_24_HOUR_LEVELS, TYPED_METRIC_LEVEL, weighTypedTask,
 } from "@/lib/measurelands-level4-6-hands-on";
+import { dragBarsAt, DRAG_BAR_LEVELS, snapBar } from "@/lib/statistica-level3-hands-on";
+import {
+  buildAxisStep, dragPictographTask, optionForTyped, pictographRowLimit, placementFromOrder, podiumOrderTask, slimHoopSortTask,
+  STATISTICA_L4_HANDS_ON_LEVEL, STATISTICA_SLIM_SORT_LEVELS, typedGraphRead,
+} from "@/lib/statistica-level4-6-hands-on";
 import { parseTypedClockTime, quantityParts, typed24HourMatches, typedPartsMatch, typedQuantityMatches } from "@/lib/typed-answers";
 
 /** "10:25 am": how the card writes a time. */
@@ -115,6 +120,65 @@ for (const { level, id, task } of realmRows("measurement")) {
   }
 }
 for (const key of ["L4 ruler line-up typed", "L4 weigh typed", "L4 pour typed", "L4 clock finishTime", "L4 clock howLong", "L4 conversion typed", "L5 24-hour typed", "L6 24-hour typed", "L6 metric typed", "L4 right-angle tester"]) {
+  assert((counts[key] ?? 0) > 0, `no ${key} tasks were found`);
+}
+
+// ── Statistica ──
+assert.deepEqual([...DRAG_BAR_LEVELS], [2, 3, 4]);
+assert.equal(STATISTICA_L4_HANDS_ON_LEVEL, 4);
+assert.deepEqual([...STATISTICA_SLIM_SORT_LEVELS], [5, 6]);
+type Opt = { id: string; label: string };
+const numeric = (options: unknown): options is Opt[] => Array.isArray(options) && options.length > 0 && options.every((o: Opt) => /^-?\d+(\.\d+)?$/.test(o.label));
+for (const { level, id, task } of realmRows("statistics")) {
+  if (task.kind === "statisticaGraph" && task.mode === "build" && task.display === "columns") {
+    assert(dragBarsAt(level, task), `${id}: a Level ${level} column build must drag its bars`);
+    const step = task.buildStep ?? 1;
+    const axis = buildAxisStep(level, task.buildStep);
+    const max = Math.max(...task.categories.map((cat) => cat.count));
+    if (level === 4) assert.equal(axis, step, `${id}: the scale's lines are every ${step}`);
+    for (const cat of task.categories) assert.equal(snapBar(cat.count, step, max), cat.count, `${id}: ${cat.count} is a height the drag can reach`);
+    count(`L${level} drag bars`);
+  }
+  if (task.kind === "statisticaPictograph" && task.mode === "build") {
+    assert(dragPictographTask(level, task), `${id}: a Level ${level} pictograph build must drag symbols`);
+    const targets = task.categories.map((cat) => Math.round(cat.count / task.keyUnits));
+    task.categories.forEach((cat, i) => assert.equal(targets[i]! * task.keyUnits, cat.count, `${id}: ${cat.label} is a whole number of symbols`));
+    assert(2 * Math.max(...targets) <= pictographRowLimit(targets));
+    count(`L${level} pictograph drag`);
+  }
+  const options = (task as { options?: unknown }).options;
+  const correctIds = (task as { correctOptionIds?: string[] }).correctOptionIds ?? [];
+  const graphRead = (task.kind === "statisticaGraph" && task.mode === "read" && !/\bMODE\b/.test(task.prompt)) || task.kind === "statisticaInference"
+    || (task.kind === "statisticaPictograph" && task.mode !== "build");
+  const shouldType = numeric(options) && ((level === 4 && graphRead)
+    || (level === 5 && task.kind === "statisticaLineGraph" && task.mode === "read")
+    || (level === 6 && task.kind === "statisticaInference" && /\bRANGE\b/.test(task.prompt)));
+  assert.equal(typedGraphRead(level, task), shouldType, `${id}: "${(task as { prompt: string }).prompt}" typed should be ${shouldType}`);
+  if (shouldType) {
+    const opts = options as Opt[];
+    assert.equal(new Set(opts.map((o) => Number(o.label))).size, opts.length, `${id}: number choices must differ`);
+    assert.equal(correctIds.length, 1);
+    for (const option of opts) {
+      assert.equal(optionForTyped(option.label, opts)?.id, option.id);
+      assert.equal(optionForTyped(` ${option.label} `, opts)?.id, option.id);
+    }
+    count(`L${level} typed graph read`);
+  }
+  if (task.kind === "statisticaSort" && STATISTICA_SLIM_SORT_LEVELS.includes(level)) {
+    if (/\bin order\b/i.test(task.prompt)) {
+      assert(podiumOrderTask(level, task), `${id}: "${task.prompt}" goes on the podium`);
+      const ranked = ["low", "middle", "high"].map((bin) => task.items.find((item) => item.category === bin)!.id);
+      const placement = placementFromOrder(ranked);
+      assert(task.items.every((item) => placement[item.id] === item.category), `${id}: the podium in order is the right sort`);
+      assert(!task.items.every((item) => placementFromOrder([...ranked].reverse())[item.id] === item.category), `${id}: the podium reversed is wrong`);
+      count(`L${level} podium order`);
+    } else {
+      assert(slimHoopSortTask(level, task), `${id}: "${task.prompt}" sorts into slim hoops`);
+      count(`L${level} slim hoops`);
+    }
+  }
+}
+for (const key of ["L4 drag bars", "L4 pictograph drag", "L4 typed graph read", "L5 typed graph read", "L6 typed graph read", "L5 podium order", "L5 slim hoops", "L6 slim hoops"]) {
   assert((counts[key] ?? 0) > 0, `no ${key} tasks were found`);
 }
 
