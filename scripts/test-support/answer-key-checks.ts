@@ -50,3 +50,8 @@ export function unitGiveaways(task: unknown): ChoiceSet[] {
     return unit !== undefined && set.options.filter((option) => unitOf(option) === unit).length === 1 && set.options.some((option) => unitOf(option) !== undefined && unitOf(option) !== unit);
   });
 }
+
+/** Choice sets that show the same choice twice. */
+export function duplicateChoices(task: unknown): ChoiceSet[] {
+  return choiceSets(task).filter((set) => new Set(set.options.map((option) => option.trim().toLowerCase())).size !== set.options.length);
+}

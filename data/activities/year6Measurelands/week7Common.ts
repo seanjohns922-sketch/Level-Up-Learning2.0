@@ -134,7 +134,7 @@ export function campInvestigation(): InvestigationTask {
     parts: [
       { q: "What time does the bus arrive at camp?", strategy: "Time", options: shuffle([fmt12(arr), fmt12(arr + 30), fmt12(dep + 60)]), answer: fmt12(arr) },
       { q: "How many litres of water does each student carry?", strategy: "Capacity", options: shuffle([`${litres} L`, `${bottles + 5} L`, `${litres * 2} L`]), answer: `${litres} L` },
-      { q: `The bushwalk is ${km} km. How many metres is that?`, strategy: "Convert", options: shuffle([`${m} m`, `${km * 100} m`, `${m / 10} m`]), answer: `${m} m` },
+      { q: `The bushwalk is ${km} km. How many metres is that?`, strategy: "Convert", options: shuffle([`${m} m`, `${km * 100} m`, `${km * 10} m`]), answer: `${m} m` }, // ×100 and ×10 slips; m ÷ 10 was the same as km × 100
     ],
     feedback: { correct: "Camp planned!", wrong: "Choose the right maths for each part." },
   };

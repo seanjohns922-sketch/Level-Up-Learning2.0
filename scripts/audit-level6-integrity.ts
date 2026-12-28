@@ -12,7 +12,7 @@ import { getStatisticaWeeklyQuizTasks } from "@/data/activities/statistica/weekl
 import { getChanceHollowWeeklyQuizTasks } from "@/data/activities/chanceHollow/weeklyQuizBank";
 import { generatePatternPeaksQuestion } from "@/data/activities/patternPeaks/generator";
 import { PATTERN_PEAKS_LEVEL6_PROGRAM } from "@/data/programs/patternPeaks";
-import { unitGiveaways } from "./test-support/answer-key-checks";
+import { duplicateChoices, unitGiveaways } from "./test-support/answer-key-checks";
 
 // Level 6 lesson and weekly-quiz integrity, many draws each. Guards faults found in the
 // December 2026 Level 6 audit: Number discount questions whose keyed answer was not the cheaper
@@ -129,7 +129,7 @@ for (let draw = 0; draw < DRAWS; draw += 1) {
   }
 }
 
-// Every Measurelands lesson and quiz: the answer is never the only choice in its unit (Weeks 7 and 8
+// Every Measurelands lesson and quiz: no choice appears twice, and the answer is never the only choice in its unit (Weeks 7 and 8
 // once offered the area as the only m² beside two lengths in m).
 for (let draw = 0; draw < DRAWS; draw += 1) {
   for (let week = 1; week <= 8; week += 1) for (let lesson = 1; lesson <= 3; lesson += 1) {
@@ -137,6 +137,9 @@ for (let draw = 0; draw < DRAWS; draw += 1) {
     for (const task of [resolveY6MeasurelandsLessonTask(id, "medium"), ...getY6MeasurelandsLessonQuizContribution(id)]) {
       const [giveaway] = unitGiveaways(task);
       assert(!giveaway, `${id}: ${giveaway?.correct} is the only choice in its unit (${JSON.stringify(giveaway?.options)})`);
+      // The camp bushwalk once offered "400 m, 400 m, 4000 m" (km × 100 equals m ÷ 10).
+      const [repeated] = duplicateChoices(task);
+      assert(!repeated, `${id}: a choice appears twice (${JSON.stringify(repeated?.options)})`);
     }
   }
 }
@@ -230,4 +233,4 @@ for (const week of PATTERN_PEAKS_LEVEL6_PROGRAM) for (const lesson of week.lesso
   }
 }
 
-console.log("PASS: Level 6 lesson and weekly-quiz integrity (Number deals, equal values and quiz facts, Measurelands quiz repeats, Gauge reasons and unit giveaways, Starpath and Statistica repeats, Chance Hollow and Pattern Peaks answers).");
+console.log("PASS: Level 6 lesson and weekly-quiz integrity (Number deals, equal values and quiz facts, Measurelands quiz repeats, Gauge reasons, repeated choices and unit giveaways, Starpath and Statistica repeats, Chance Hollow and Pattern Peaks answers).");
