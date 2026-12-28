@@ -14099,7 +14099,7 @@ function generateGenericQuestion(
         },
       },
       {
-        prompt: "A student says $6.75 + $3.25 = $10.00. Type Yes or No: is this reasonable?",
+        prompt: "A student says $6.75 + $3.25 = $10.00. Is this reasonable?", // shown as choices or typed, so it names neither
         answer: "Yes",
         helper: "Quarter-dollar amounts can combine to make whole dollars.",
       },

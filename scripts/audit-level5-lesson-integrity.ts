@@ -111,6 +111,17 @@ for (const lessonId of ["y5-w1-l2", "y5-w2-l1", "y5-w4-l1", "y5-w4-l2", "y5-w4-l
   assert(seen.size >= 40, `${lessonId} has only ${seen.size} different questions`);
 }
 
+// Number: a question shown as choices never tells the child to type ("Type Yes or No" once sat
+// on the Week 2 Lesson 3 pick-one reasonableness question).
+for (const week of YEAR5_PROGRAM) for (const lesson of week.lessons) {
+  for (const activity of lesson.activities ?? []) {
+    for (let run = 0; run < 40; run += 1) {
+      const question = generateQuestion(5, lesson, activity) as NumberQuestion;
+      if (question.kind === "multiple_choice") assert(!/\btype\b/i.test(question.prompt), `${lesson.id}: a pick-one question says "${question.prompt}"`);
+    }
+  }
+}
+
 // Number weekly quizzes: no repeated question, no lesson with one answer five times, and Week 10 is its own.
 const numberQuizKey = (question: { prompt: string; options?: string[] }) => `${question.prompt}|${(question.options ?? []).slice().sort().join("/")}`;
 for (let week = 1; week <= 12; week += 1) {
@@ -365,4 +376,4 @@ for (let week = 1; week <= 5; week += 1) {
   }
 }
 
-console.log("PASS: Level 5 lesson and weekly-quiz integrity (Number decimals, money and weekly quizzes, taught divisibility tests, Measurelands area and quiz repeats, Starpath transformations and quizzes, Pattern Peaks, Statistica and Chance Hollow quizzes).");
+console.log("PASS: Level 5 lesson and weekly-quiz integrity (Number decimals, money and weekly quizzes, taught divisibility tests, pick-one prompts that never say type, Measurelands area and quiz repeats, Starpath transformations and quizzes, Pattern Peaks, Statistica and Chance Hollow quizzes).");
