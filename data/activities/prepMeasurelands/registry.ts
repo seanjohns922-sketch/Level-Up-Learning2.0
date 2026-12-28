@@ -551,7 +551,8 @@ const PREP_MEASURELANDS_LESSONS: MeasurelandsLessonEntry[] = [
       "Putting it all together",
     ],
     completionTitle: "Timewielder Trial Complete!",
-    unlockMessage: "Weekly Quiz unlocked.",
+    // The final week leads to the post-test, not a weekly quiz.
+    unlockMessage: "Ground Post-Test unlocked.",
     returnRoute: "/program?year=Prep&week=8&legacy=1&realm_id=measurement",
     quizContributionBuilder: buildMeasurelandsWeek8Lesson3QuizTasks,
   },
