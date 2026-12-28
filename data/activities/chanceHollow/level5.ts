@@ -414,16 +414,18 @@ function compareSpinnerDesign(): PracticeTask {
   return { kind: "chanceCompare", prompt: "Which machine should produce red more often?", tools: [{ label: "Machine A", visual: spinner(a, total) }, { label: "Machine B", visual: spinner(b, total) }], options: options(answer, [answer === "Machine A" ? "Machine B" : "Machine A", "They have the same chance", "Red is impossible"]), answer, feedback: { correct: `Correct. ${answer} gives red a larger share of equal regions.`, wrong: "Compare the fraction of each machine that is red." } };
 }
 
+// One bag has 2 other counters and the other has 5, so the bag with 2 usually wins.
+// Which label that bag gets is random, so Bag A and Bag B are each right about half the time.
 function compareBagDesign(): PracticeTask {
   const [a, b] = colourPair();
-  const first = randInt(2, 6);
-  const second = randInt(2, 6);
-  const totalA = first + 2;
-  const totalB = second + 5;
-  const ratioA = first / totalA;
-  const ratioB = second / totalB;
+  const fewOthers = { target: randInt(2, 6), others: 2 };
+  const manyOthers = { target: randInt(2, 6), others: 5 };
+  const [bagA, bagB] = Math.random() < 0.5 ? [fewOthers, manyOthers] : [manyOthers, fewOthers];
+  const ratioA = bagA.target / (bagA.target + bagA.others);
+  const ratioB = bagB.target / (bagB.target + bagB.others);
   const answer = ratioA > ratioB ? "Bag A" : ratioA < ratioB ? "Bag B" : "They have the same chance";
-  return { kind: "chanceCompare", prompt: `Which bag gives a better chance of drawing ${NAMES[a]}?`, tools: [{ label: "Bag A", visual: { type: "bag", counters: shuffle([...Array(first).fill(a), ...Array(2).fill(b)] as string[]) }, caption: `${first}/${totalA} ${NAMES[a]}` }, { label: "Bag B", visual: { type: "bag", counters: shuffle([...Array(second).fill(a), ...Array(5).fill(b)] as string[]) }, caption: `${second}/${totalB} ${NAMES[a]}` }], options: options(answer, ["Bag A", "Bag B", "They have the same chance", `${cap(NAMES[a]!)} is impossible`]), answer, feedback: { correct: "Correct. You compared the target share, not just the target count.", wrong: "Compare target counters out of all counters in each bag." } };
+  const tool = (label: string, bag: typeof fewOthers) => ({ label, visual: { type: "bag" as const, counters: shuffle([...Array(bag.target).fill(a), ...Array(bag.others).fill(b)] as string[]) }, caption: `${bag.target}/${bag.target + bag.others} ${NAMES[a]}` });
+  return { kind: "chanceCompare", prompt: `Which bag gives a better chance of drawing ${NAMES[a]}?`, tools: [tool("Bag A", bagA), tool("Bag B", bagB)], options: options(answer, ["Bag A", "Bag B", "They have the same chance", `${cap(NAMES[a]!)} is impossible`]), answer, feedback: { correct: "Correct. You compared the target share, not just the target count.", wrong: "Compare target counters out of all counters in each bag." } };
 }
 const predictSpinnerDesign = fresh(compareSpinnerDesign);
 const predictBagDesign = fresh(compareBagDesign);

@@ -166,4 +166,23 @@ for (let sample = 0; sample < 1000; sample += 1) {
 }
 assert.ok(ties > 0, "y5-chance-w4-l2 tie case was never drawn, so equal marking went untested");
 
+// Level 5 Week 5 Lesson 1 bag comparison: Bag A and Bag B are each right 40–60% of the time,
+// and the answer always matches each bag's target share.
+const bagSet = getChanceHollowLevel5TaskSet("y5-chance-w5-l1")!;
+const bagWins = { "Bag A": 0, "Bag B": 0 };
+let bagTasks = 0;
+while (bagTasks < 1000) {
+  const task = bagSet.activities[1]!();
+  if (task.kind !== "chanceCompare" || !task.tools.every((tool) => tool.visual.type === "bag")) continue;
+  bagTasks += 1;
+  const [shareA, shareB] = task.tools.map((tool) => {
+    const [target, total] = (/^(\d+)\/(\d+) /.exec(tool.caption ?? "") ?? []).slice(1).map(Number) as [number, number];
+    assert.equal(total, tool.visual.type === "bag" ? tool.visual.counters.length : -1, `y5-chance-w5-l1 caption "${tool.caption}" does not match the bag`);
+    return target / total;
+  }) as [number, number];
+  assert.equal(task.answer, shareA > shareB ? "Bag A" : shareA < shareB ? "Bag B" : "They have the same chance", `y5-chance-w5-l1 marks "${task.answer}" for shares ${shareA} and ${shareB}`);
+  if (task.answer in bagWins) bagWins[task.answer as keyof typeof bagWins] += 1;
+}
+for (const [bag, wins] of Object.entries(bagWins)) assert.ok(wins >= 400 && wins <= 600, `y5-chance-w5-l1: ${bag} is the answer ${wins} times in 1,000`);
+
 console.log(`Chance Hollow generation audit passed: ${lessonCount} lessons, at least three fresh activity generators each, no fixed lesson pools.`);
