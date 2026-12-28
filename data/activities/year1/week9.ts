@@ -60,15 +60,13 @@ export function generateWeek9Task(lessonId: string, d: Difficulty = "easy"): Pra
     if (mode === 0) {
       const groups = randInt(gLo, gHi);
       const perGroup = randInt(pLo, pHi);
-      const remainder = d === "easy" ? 0 : Math.random() < 0.5 ? 0 : randInt(1, groups - 1);
-      const total = groups * perGroup + remainder;
+      const total = groups * perGroup;
       return { kind: "groupBoxesInput", total, groups, difficulty: d };
     }
     if (mode === 1) {
       const groups = randInt(gLo, gHi);
       const perGroup = randInt(pLo, pHi);
-      const remainder = d === "easy" ? 0 : Math.random() < 0.5 ? 0 : randInt(1, groups - 1);
-      const total = groups * perGroup + remainder;
+      const total = groups * perGroup;
       return { kind: "groupBoxesTap", total, groups, difficulty: d };
     }
     const groups = randInt(gLo, gHi);
