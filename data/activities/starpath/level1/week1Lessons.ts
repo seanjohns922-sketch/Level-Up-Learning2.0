@@ -5,7 +5,7 @@ import type {
   StarpathShape,
 } from "@/data/activities/year1/practice-task";
 import { seededOrder } from "../ground/answer-order";
-import { COLOURS, LEVEL_ONE_ARTWORK, SHAPES, aShape, capitalise, lessonActivities, rotate } from "./shared";
+import { COLOURS, LEVEL_ONE_ARTWORK, SHAPES, SHAPE_PLURAL, aShape, capitalise, lessonActivities, rotate } from "./shared";
 import { lessonTeaching } from "./teach-cards";
 
 // The shape a child is most likely to mix each shape up with. Wrong labels and decoys use it, so a
@@ -97,7 +97,7 @@ function disguiseTask(
   };
 }
 
-function faceOffTask(
+export function faceOffTask(
   mode: "close-pair" | "similarity" | "difference",
   round: number,
   target: number
@@ -140,17 +140,13 @@ function faceOffTask(
     };
   }
 
-  // Each comparison changes some features and keeps others, so "what stayed the same" and "what is
-  // different" have different right answers from question to question.
+  // Similarity: the same outline turned, recoloured and resized, so the outline is what stayed the
+  // same (a shape keeps its name whatever its colour, size or turn). Difference: the close shape
+  // (square and rectangle, circle and oval) in the same colour and size, so the shape is what changed.
+  // The lesson mixes the two, and the close-pair item, so the answer is not the same twice running.
   const shape = SHAPES[round % SHAPES.length]!;
   const isSimilarity = mode === "similarity";
-  // The one feature that stays the same (similarity) or the one that changes (difference).
-  const feature = (["outline", "colour", "size"] as const)[Math.floor(round / SHAPES.length) % 3]!;
-  const rightShape = (isSimilarity ? feature === "outline" : feature !== "outline") ? shape : CLOSE_SHAPE[shape];
-  const sameColour = isSimilarity ? feature === "colour" : feature !== "colour";
-  const sameSize = isSimilarity ? feature === "size" : feature !== "size";
-  const answer = isSimilarity ? feature : feature === "outline" ? "shape" : feature;
-  const featureWord = { outline: "outline", shape: "shape", colour: "colour", size: "size" } as const;
+  const changedShape = CLOSE_SHAPE[shape];
   return {
     kind: "starpathShapeFaceOff",
     mode,
@@ -161,9 +157,9 @@ function faceOffTask(
     target,
     left: { shape, colour: COLOURS[round % COLOURS.length]!, scale: 0.92, rotation: -10 },
     right: {
-      shape: rightShape,
-      colour: sameColour ? COLOURS[round % COLOURS.length]! : COLOURS[(round + 2) % COLOURS.length]!,
-      scale: sameSize ? 0.92 : 0.62,
+      shape: isSimilarity ? shape : changedShape,
+      colour: isSimilarity ? COLOURS[(round + 2) % COLOURS.length]! : COLOURS[round % COLOURS.length]!,
+      scale: isSimilarity ? 0.68 : 0.92,
       rotation: isSimilarity ? 32 : -10,
     },
     options: seededOrder(
@@ -180,14 +176,12 @@ function faceOffTask(
           ],
       `face-off-${mode}-${round}-${target}`
     ),
-    correctOptionId: answer,
+    correctOptionId: isSimilarity ? "outline" : "shape",
     feedback: {
-      correct: isSimilarity
-        ? `Correct. The ${featureWord[answer]} stayed the same.`
-        : `Correct. The ${featureWord[answer]} is different.`,
+      correct: isSimilarity ? `Correct. Both outlines are ${SHAPE_PLURAL[shape]}.` : `Correct. The ${shape} changed into ${aShape(changedShape)}.`,
       wrong: isSimilarity
-        ? `Check each one: the outline, the colour and the size. Only the ${featureWord[answer]} stayed the same.`
-        : `Check each one: the shape, the colour and the size. Only the ${featureWord[answer]} changed.`,
+        ? "The colour, size and direction changed, but the outline stayed the same."
+        : `The colour and size stayed the same. The ${shape} became ${aShape(changedShape)}.`,
     },
   };
 }

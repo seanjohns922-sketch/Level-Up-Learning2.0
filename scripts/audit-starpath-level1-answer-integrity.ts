@@ -211,8 +211,23 @@ const lessonDraws = (lessonId: string, count: number) => {
   }
   const directions = lessonDraws("y1-space-w8-l3", 45).filter((task) => task.kind === "starpathDirectionChoice").map((task) => (task as Choice).options.find((option) => option.id === (task as Choice).correctOptionId)!.direction);
   assert(directions.some((direction, index) => index >= 4 && direction !== directions[index - 4]), `Week 8 Lesson 3 direction answers repeat every four: ${directions.join(", ")}.`);
-  const answers = lessonDraws("y1-space-w1-l2", 45).filter((task) => task.kind === "starpathShapeFaceOff" && task.mode !== "close-pair").map((task) => (task as Choice).correctOptionId);
-  assert(new Set(answers).size >= 3, `Week 1 Lesson 2 "same" and "different" answers are always ${[...new Set(answers)].join(" or ")}.`);
+  // Week 1 Lesson 2 "Shape Face-Off" (29 Dec, Sean): a shape keeps its outline whatever its colour,
+  // size or turn, so "What stayed the same?" is always the outline of the same shape recoloured,
+  // resized and turned, and "What is different?" is always the close shape. The quiz uses the same
+  // forms, turning the shape as the lesson does.
+  type FaceOff = Extract<PracticeTask, { kind: "starpathShapeFaceOff" }>;
+  const faceOffs = [
+    ...lessonDraws("y1-space-w1-l2", 45).filter((task): task is FaceOff => task.kind === "starpathShapeFaceOff"),
+    ...only(buildLevelOneWeek1QuizBank(), "starpathShapeFaceOff"),
+  ];
+  for (const task of faceOffs.filter((item) => item.mode === "similarity")) {
+    assert(task.correctOptionId === "outline" && task.right.shape === task.left.shape && task.right.colour !== task.left.colour && task.right.scale !== task.left.scale && task.right.rotation !== task.left.rotation, `Week 1 "What stayed the same?" must keep the outline under a new colour, size and turn (${task.left.shape}).`);
+  }
+  for (const task of faceOffs.filter((item) => item.mode === "difference")) {
+    assert(task.correctOptionId === "shape" && task.right.shape !== task.left.shape && task.right.colour === task.left.colour && task.right.scale === task.left.scale, `Week 1 "What is different?" must change only the shape (${task.left.shape}).`);
+  }
+  const quizFaceOffs = only(buildLevelOneWeek1QuizBank(), "starpathShapeFaceOff");
+  assert(["similarity", "difference"].every((mode) => quizFaceOffs.some((task) => task.mode === mode)), "Week 1 Lesson 2 quiz does not ask both what stayed the same and what is different.");
   checks += 3;
 }
 

@@ -9,6 +9,7 @@ import {
 import { COLOURS, SHAPES, SIDES, aShape, capitalise, colourFor, rotate } from "./shared";
 import { seededOrder } from "../ground/answer-order";
 import { shapeCountHuntTask, shapeHuntTask } from "./week3ShapeHunt";
+import { faceOffTask } from "./week1Lessons";
 
 // Weekly quizzes use an independently authored bank. They share proven
 // renderers and static artwork with lessons, but never call lesson task-set
@@ -79,48 +80,13 @@ function shapeDisguiseQuestion(round: number, target: number): PracticeTask {
   };
 }
 
-// Which feature stayed the same, or changed? Each round keeps or changes a different feature, so the
-// answer is not always "The shape".
-type Feature = "shape" | "colour" | "size";
-const COMPARE_ROUNDS: Array<{ ask: "same" | "changed"; feature: Feature }> = [
-  { ask: "same", feature: "shape" },
-  { ask: "changed", feature: "colour" },
-  { ask: "same", feature: "size" },
-  { ask: "changed", feature: "shape" },
-  { ask: "changed", feature: "size" },
-];
+// Lesson 2 "Shape Face-Off" in the lesson's own forms: what stayed the same (the outline, under a new
+// colour, size and turn), what is different (the close shape), and which one is the close shape.
+const FACE_OFF_ROUNDS = ["similarity", "difference", "close-pair", "similarity", "difference"] as const;
 
 function shapeCompareQuestion(round: number, target: number): PracticeTask {
-  const shape = SHAPES[round % SHAPES.length]!;
-  const { ask, feature } = COMPARE_ROUNDS[round % COMPARE_ROUNDS.length]!;
-  // "same": only `feature` stays; "changed": only `feature` changes.
-  const differs = (candidate: Feature) => (ask === "same" ? candidate !== feature : candidate === feature);
-  return {
-    kind: "starpathShapeFaceOff",
-    mode: "difference",
-    prompt: ask === "same" ? "Which feature stayed the same?" : "Which feature changed?",
-    speakText: ask === "same"
-      ? "Compare both scanner shapes. Which feature stayed the same?"
-      : "Compare both scanner shapes. Which feature changed?",
-    target,
-    left: { shape, colour: colourFor(round), scale: 0.9, rotation: -8 },
-    right: {
-      shape: differs("shape") ? CLOSE_SHAPE[shape] : shape,
-      colour: differs("colour") ? colourFor(round + 2) : colourFor(round),
-      scale: differs("size") ? 0.62 : 0.9,
-      rotation: -8,
-    },
-    options: seededOrder([
-      { id: "shape", label: "The shape" },
-      { id: "colour", label: "The colour" },
-      { id: "size", label: "The size" },
-    ], `quiz-compare-${target}`),
-    correctOptionId: feature,
-    feedback: {
-      correct: ask === "same" ? `The ${feature} stayed the same.` : `The ${feature} changed.`,
-      wrong: "Check the shape, the colour and the size one at a time.",
-    },
-  };
+  // Offset by five rounds, so the quiz shows different pairs from the lesson's first questions.
+  return faceOffTask(FACE_OFF_ROUNDS[round % FACE_OFF_ROUNDS.length]!, round + 5, target);
 }
 
 function mysteryShapeQuestion(round: number, target: number): PracticeTask {
