@@ -5,7 +5,7 @@ import fs from "node:fs";
 import type { PracticeTask } from "../data/activities/year1/practice-task";
 import { GROUND_LESSON_CONTENT } from "../data/activities/starpath/ground/index";
 import { getStarpathQuizTasks } from "../data/activities/starpath/ground/week1Quiz";
-import { getBuildObject } from "../data/activities/starpath/ground/shape-builds";
+import { getBuildObject, swappedPiece } from "../data/activities/starpath/ground/shape-builds";
 import { groundAnswer } from "../lib/ground-answer";
 import { BEHIND_SPOT, CLASHING_SPOTS, IN_FRONT_SPOT, PLACE_SCENE_PX, POSITION_SCENE_PX, dropSpotOffset, placementStyle, usesPutItThere, type PositionSpot } from "../lib/starpath-position-geometry";
 
@@ -132,6 +132,22 @@ function check(task: PracticeTask, label: string) {
   // The reference object is named on screen, not only in the read-aloud.
   if (t.kind === "starpathPositionWord" && typeof t.anchorObject === "string") {
     assert(String(t.prompt).toLowerCase().includes(String(t.anchorObject).replace("-", " ")) || /\b(explorer|geospin)\b/i.test(String(t.prompt)), `${label} never names ${t.anchorObject} on screen: "${t.prompt}".`);
+  }
+  // G4 (Sean, 29 Dec): Match the Build shows the shape plan, never names the object, and every choice is
+  // that object: the match, and near misses with one piece swapped for another shape.
+  if (t.kind === "starpathBuildMatch") {
+    const build = getBuildObject(String(t.objectId));
+    const choices = t.options as Array<{ id: string; objectId: string; swap: { pieceId: string; shape: string } | null }>;
+    for (const text of [t.prompt ?? "", speech]) assert(!text.toLowerCase().includes(build.label.toLowerCase()), `${label} names the ${build.label} it asks about: "${text}".`);
+    assert(choices.every((choice) => choice.objectId === t.objectId), `${label} offers a different object, so the picture alone gives the answer.`);
+    assert.deepEqual(choices.filter((choice) => choice.swap === null).map((choice) => choice.id), [t.correctOptionId], `${label} does not have exactly one build that matches the plan.`);
+    for (const { swap } of choices) {
+      if (!swap) continue;
+      const original = build.pieces.find((piece) => piece.id === swap.pieceId);
+      assert(original && original.shape !== swap.shape, `${label} swaps a piece for the shape it already is.`);
+      const drawn = swappedPiece(original, swap.shape as typeof original.shape);
+      if (swap.shape === "circle" || swap.shape === "square") assert.equal(drawn.width, drawn.height, `${label} draws a swapped ${swap.shape} out of proportion.`);
+    }
   }
   // G6 (Sean, 29 Dec): guided and copy builds offer a piece the build has no space for, and a free
   // build offers more pieces than it asks for, so the child really chooses.
@@ -337,6 +353,11 @@ for (let week = 1; week <= 7; week += 1) {
   const shapeBuilder = between("StarpathShapeBuilderCard", "StarpathBuildShapeIdentifyCard");
   assert(shapeBuilder.includes("<DragPiece") && shapeBuilder.includes('data-drop-target="your-build"'), "Shape Builder pieces cannot be dragged into Your build.");
   assert(shapeBuilder.includes("onWrong(option.shape)"), "A Shape Builder decoy never reports a wrong try.");
+  // G4: Match the Build shows the shape plan and hides the options' names (no label, no read-aloud).
+  const buildMatch = between("StarpathBuildMatchCard", "StarpathSpaceMuseumCard");
+  assert(buildMatch.includes("<ShapePlan") && !buildMatch.includes("<BuildObjectVisual objectId={task.objectId}"), "Match the Build shows the finished model instead of the shape plan.");
+  assert(!/OptionReadAloudButton|\.label\b|ObjectOptions/.test(buildMatch), "Match the Build names its options.");
+  assert(buildMatch.includes("piecesOnly"), "Match the Build draws details the shape plan does not count.");
 }
 
 // Across weeks: a Voyage Quiz never repeats a question from another week's quiz.

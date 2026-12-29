@@ -18,6 +18,7 @@ import {
   type PositionRelation,
 } from "@/data/activities/starpath/ground/position-objects";
 import type { FoundationShape } from "@/data/activities/starpath/ground/types";
+import { buildPlanMatchTask } from "@/data/activities/starpath/ground/week2Tasks";
 import { seededOrder } from "@/data/activities/starpath/ground/answer-order";
 
 const SHAPES: FoundationShape[] = ["circle", "triangle", "square", "rectangle"];
@@ -158,21 +159,7 @@ export function quizBuildShapesTask(round: number, target: number, pool: readonl
 }
 
 export function quizBuildMatchTask(round: number, target: number, pool: readonly StarpathBuildObjectId[] = BUILD_IDS): PracticeTask {
-  const objectId = pool[round % pool.length]!;
-  // Distractors vary per question (they were always the rocket and the house).
-  const distractors = seededOrder(BUILD_IDS.filter((candidate) => candidate !== objectId), `quiz-build-distractors-${round}-${target}`).slice(0, 2);
-  const candidates = seededOrder([objectId, ...distractors], `quiz-build-${round}-${target}`);
-  const options = candidates.map((candidate, index) => ({ id: `quiz-build-${target}-${index}`, objectId: candidate }));
-  return {
-    kind: "starpathBuildMatch",
-    prompt: "Which finished model matches the shape plan?",
-    speakText: "Choose the finished model made from the matching shape plan.",
-    target,
-    objectId,
-    options,
-    correctOptionId: options.find((option) => option.objectId === objectId)!.id,
-    feedback: { correct: "Correct. The model matches the plan.", wrong: "Compare the shape parts in each model." },
-  };
+  return buildPlanMatchTask(pool[round % pool.length]!, round, target, "quiz-build");
 }
 
 export function quizShapeReasonTask(round: number, target: number): PracticeTask {

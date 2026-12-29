@@ -10,8 +10,11 @@ import DragPiece from "@/components/drag/DragPiece";
 import OptionReadAloudButton from "@/components/OptionReadAloudButton";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
 import {
+  buildPlan,
   getBuildObject,
+  swappedPiece,
   type StarpathBuildPiece,
+  type StarpathBuildSwap,
 } from "@/data/activities/starpath/ground/shape-builds";
 import { ShapeVisual, TaskHeading } from "@/components/starpath/StarpathShapeTaskCard";
 
@@ -55,11 +58,20 @@ export function BuildObjectVisual({
   objectId,
   visiblePieceIds,
   ghostPieceIds = [],
+  swap = null,
+  label,
+  piecesOnly = false,
   className = "h-40 w-40",
 }: {
   objectId: string;
   visiblePieceIds?: readonly string[];
   ghostPieceIds?: readonly string[];
+  /** Draws one piece as another shape (a near miss), without that piece's details. */
+  swap?: StarpathBuildSwap | null;
+  /** Read by screen readers instead of the object's name, when the name would give the answer away. */
+  label?: string;
+  /** Pieces only, no details, so the picture shows exactly the shapes a shape plan counts. */
+  piecesOnly?: boolean;
   className?: string;
 }) {
   const object = getBuildObject(objectId);
@@ -67,13 +79,14 @@ export function BuildObjectVisual({
   const ghosts = new Set(ghostPieceIds);
 
   return (
-    <svg viewBox="0 0 64 64" className={className} role="img" aria-label={object.label}>
+    <svg viewBox="0 0 64 64" className={className} role="img" aria-label={label ?? object.label}>
       {object.pieces.map((item) => {
         if (ghosts.has(item.id)) return <PieceShape key={item.id} piece={item} muted />;
         if (visible && !visible.has(item.id)) return null;
-        return <PieceShape key={item.id} piece={item} />;
+        return <PieceShape key={item.id} piece={swap?.pieceId === item.id ? swappedPiece(item, swap.shape) : item} />;
       })}
-      {object.details?.map((item) => {
+      {piecesOnly ? null : object.details?.map((item) => {
+        if (swap?.pieceId === item.parentPieceId) return null;
         const parentIsGhost = ghosts.has(item.parentPieceId);
         const parentIsVisible = !visible || visible.has(item.parentPieceId);
         if (!parentIsGhost && !parentIsVisible) return null;
@@ -381,6 +394,22 @@ function ObjectOptions({
   );
 }
 
+/** Geospin's shape plan: every piece the build uses, grouped by shape, in one plain colour so only shape counts. */
+function ShapePlan({ objectId }: { objectId: string }) {
+  return (
+    <div className="mx-auto mb-5 flex max-w-3xl flex-col items-center rounded-xl border-2 border-dashed border-cyan-300 bg-cyan-50 p-3" data-shape-plan>
+      <span className="text-xs font-black uppercase tracking-[0.16em] text-cyan-800">Geospin&apos;s shape plan</span>
+      <div className="mt-2 flex flex-wrap items-end justify-center gap-4">
+        {buildPlan(objectId).map(({ shape, count }) => (
+          <div key={shape} className="flex items-end gap-1 rounded-lg bg-white px-2 py-1 shadow-sm" aria-label={`${count} ${shape}${count === 1 ? "" : "s"}`}>
+            {Array.from({ length: count }, (_, index) => <ShapeVisual key={index} shape={shape} colour="#c4b5fd" className="h-10 w-10" />)}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 export function StarpathBuildMatchCard({
   task,
   onCorrect,
@@ -393,11 +422,20 @@ export function StarpathBuildMatchCard({
   return (
     <div>
       <TaskHeading prompt={task.prompt} speech={task.speakText} />
-      <div className="mx-auto mb-5 flex max-w-sm flex-col items-center rounded-xl border-2 border-dashed border-cyan-300 bg-cyan-50 p-3">
-        <span className="text-xs font-black uppercase tracking-[0.16em] text-cyan-800">Geospin&apos;s build</span>
-        <BuildObjectVisual objectId={task.objectId} className="h-36 w-36" />
+      <ShapePlan objectId={task.objectId} />
+      <div className="grid grid-cols-3 gap-4">
+        {task.options.map((option, index) => (
+          <button
+            key={option.id}
+            type="button"
+            aria-label={`Build ${index + 1}`}
+            onClick={() => option.id === task.correctOptionId ? onCorrect(String(option.id)) : onWrong(String(option.id))}
+            className="flex min-h-48 items-center justify-center rounded-xl border-2 border-violet-200 bg-white p-4 shadow-sm transition hover:-translate-y-1 hover:border-cyan-400 hover:shadow-lg active:scale-[0.98]"
+          >
+            <BuildObjectVisual objectId={option.objectId} swap={option.swap} label={`Build ${index + 1}`} piecesOnly className="h-36 w-36 sm:h-40 sm:w-40" />
+          </button>
+        ))}
       </div>
-      <ObjectOptions options={task.options} correctOptionId={task.correctOptionId} onCorrect={onCorrect} onWrong={onWrong} />
     </div>
   );
 }

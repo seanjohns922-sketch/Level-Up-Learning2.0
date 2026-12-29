@@ -3619,7 +3619,8 @@ export type PracticeTask = (
       speakText: string;
       target: number;
       objectId: string;
-      options: Array<{ id: string; objectId: string }>;
+      /** The match has no swap; each near miss draws one piece as another shape. */
+      options: Array<{ id: string; objectId: string; swap: { pieceId: string; shape: "circle" | "triangle" | "square" | "rectangle" } | null }>;
       correctOptionId: string;
       feedback: { correct: string; wrong: string };
     }

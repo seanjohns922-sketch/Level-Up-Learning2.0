@@ -57,7 +57,7 @@ export const SPACE_BUILDERS_CONTENT = {
     {
       key: "match-the-build",
       title: "Match the Build",
-      description: "Choose the finished object that matches Geospin's shape build.",
+      description: "Choose the build that matches Geospin's shape plan.",
       taskKinds: ["starpathBuildMatch"],
     },
     {
@@ -73,7 +73,7 @@ export const SPACE_BUILDERS_CONTENT = {
   },
   practisedSkills: [
     "Create a themed picture with familiar shapes",
-    "Match a model to a finished build",
+    "Match a build to its shape plan",
     "Use visual shape reasoning",
   ],
   nextUpLabel: "Voyage Quiz",

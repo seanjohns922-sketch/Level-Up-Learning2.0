@@ -1,4 +1,5 @@
 import type { FoundationShape } from "@/data/activities/starpath/ground/types";
+import { seededPick } from "@/data/activities/starpath/ground/answer-order";
 
 export type StarpathBuildObjectId =
   | "rocket"
@@ -278,4 +279,43 @@ export function getBuildShapes(objectId: string): FoundationShape[] {
 
 export function countBuildShape(objectId: string, shape: FoundationShape): number {
   return getBuildObject(objectId).pieces.filter((item) => item.shape === shape).length;
+}
+
+/** One piece of a build drawn as a different shape, for a "which build matches the plan?" near miss. */
+export type StarpathBuildSwap = { pieceId: string; shape: FoundationShape };
+
+const SWAP_SHAPES: FoundationShape[] = ["circle", "triangle", "square", "rectangle"];
+
+/**
+ * A piece redrawn as another shape in the same space. Circles and squares are as wide as they are
+ * tall; a rectangle made from a squarish piece is flattened so it cannot pass for a square.
+ */
+export function swappedPiece(piece: StarpathBuildPiece, shape: FoundationShape): StarpathBuildPiece {
+  if (shape === "circle" || shape === "square") {
+    const side = Math.min(piece.width, piece.height);
+    return { ...piece, shape, width: side, height: side };
+  }
+  if (shape === "rectangle" && Math.abs(piece.width - piece.height) < Math.max(piece.width, piece.height) * 0.3) {
+    return { ...piece, shape, height: Math.round(piece.height * 0.55) };
+  }
+  return { ...piece, shape };
+}
+
+/** Two near misses for a build: each of its two biggest pieces drawn as another shape, picked by `seed`. */
+export function nearMissSwaps(objectId: string, seed: string): [StarpathBuildSwap, StarpathBuildSwap] {
+  const biggest = [...getBuildObject(objectId).pieces].sort((a, b) => b.width * b.height - a.width * a.height).slice(0, 2);
+  return biggest.map((item, index) => ({
+    pieceId: item.id,
+    shape: seededPick(SWAP_SHAPES.filter((shape) => shape !== item.shape), `${seed}:${index}`),
+  })) as [StarpathBuildSwap, StarpathBuildSwap];
+}
+
+/** The shapes in a build, each with how many: "1 rectangle, 3 triangles and 1 circle". */
+export function buildPlan(objectId: string): Array<{ shape: FoundationShape; count: number }> {
+  return getBuildShapes(objectId).map((shape) => ({ shape, count: countBuildShape(objectId, shape) }));
+}
+
+export function buildPlanWords(objectId: string): string {
+  const words = buildPlan(objectId).map(({ shape, count }) => `${count} ${shape}${count === 1 ? "" : "s"}`);
+  return words.length > 1 ? `${words.slice(0, -1).join(", ")} and ${words.at(-1)}` : words.join("");
 }

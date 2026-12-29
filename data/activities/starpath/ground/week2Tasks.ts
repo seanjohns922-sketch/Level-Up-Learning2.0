@@ -1,8 +1,10 @@
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
 import {
+  buildPlanWords,
   countBuildShape,
   getBuildObject,
   getBuildShapes,
+  nearMissSwaps,
   type StarpathBuildObjectId,
 } from "@/data/activities/starpath/ground/shape-builds";
 import type { FoundationShape } from "@/data/activities/starpath/ground/week1Lesson1";
@@ -124,43 +126,38 @@ export function identifyBuildShapesTask(
   };
 }
 
+/**
+ * Match the Build: Geospin's shape plan lists the pieces (not the finished model), and the three
+ * unlabelled builds are the same object, two of them with one piece swapped for another shape.
+ * Only counting the plan's shapes finds the match. Lessons and weekly quizzes share it.
+ */
+export function buildPlanMatchTask(objectId: StarpathBuildObjectId, round: number, target: number, idPrefix: string): PracticeTask {
+  const seed = `${idPrefix}-${objectId}-${round}-${target}`;
+  const [first, second] = nearMissSwaps(objectId, seed);
+  const options = seededOrder([null, first, second], seed)
+    .map((swap, index) => ({ id: `${idPrefix}-${target}-${index}`, objectId, swap }));
+  const plan = buildPlanWords(objectId);
+  return {
+    kind: "starpathBuildMatch",
+    prompt: "Which build matches Geospin's shape plan?",
+    speakText: "Look at Geospin's shape plan. Which build uses exactly these shapes?",
+    target,
+    objectId,
+    options,
+    correctOptionId: options.find((option) => option.swap === null)!.id,
+    feedback: {
+      correct: `It matches! It uses ${plan}.`,
+      wrong: "Count each shape in the plan, then check every part of the build.",
+    },
+  };
+}
+
 export function buildMatchTask(
   objectIds: readonly StarpathBuildObjectId[],
   round: number,
   target: number
 ): PracticeTask {
-  const objectId = objectIds[round % objectIds.length]!;
-  const distractorPool: StarpathBuildObjectId[] = [
-    "rocket",
-    "house",
-    "tree",
-    "robot",
-    "moon-buggy",
-    "space-station",
-    "planet",
-    "alien",
-    "satellite",
-    "cat",
-  ];
-  const distractors = rotate(distractorPool.filter((candidate) => candidate !== objectId), round).slice(0, 2);
-  const objectOptions = seededOrder([objectId, ...distractors], `build-match-${objectId}-${round}-${target}`);
-  const options = objectOptions.map((candidate, index) => ({
-    id: `${candidate}-${target}-${index}`,
-    objectId: candidate,
-  }));
-  return {
-    kind: "starpathBuildMatch",
-    prompt: `Which picture matches Geospin's ${getBuildObject(objectId).label.toLowerCase()}?`,
-    speakText: `Look closely at Geospin's build. Choose the finished picture that uses the same shapes.`,
-    target,
-    objectId,
-    options,
-    correctOptionId: options.find((option) => option.objectId === objectId)!.id,
-    feedback: {
-      correct: "It matches! The shapes are arranged in the same way.",
-      wrong: `Check the shape parts one by one. The matching ${getBuildObject(objectId).label.toLowerCase()} has the same parts.`,
-    },
-  };
+  return buildPlanMatchTask(objectIds[round % objectIds.length]!, round, target, "build-match");
 }
 
 const MUSEUM_CASES: Array<{

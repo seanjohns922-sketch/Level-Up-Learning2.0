@@ -1,5 +1,5 @@
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
-import { getBuildObject } from "@/data/activities/starpath/ground/shape-builds";
+import { buildPlanWords, getBuildObject } from "@/data/activities/starpath/ground/shape-builds";
 import { RELATION_PHRASE, theObject, type PositionRelation } from "@/data/activities/starpath/ground/position-objects";
 
 export type GroundAnswer = {
@@ -137,7 +137,8 @@ export function groundAnswer(task: PracticeTask): GroundAnswer | null {
     case "starpathFinishPicture": return { say: `The missing shape is the ${option.shape}.` };
     case "starpathShapeBuilder": return { say: `Put every piece in place to build the ${buildName(t.objectId)}.` };
     case "starpathBuildShapeIdentify": return { say: `You can see a ${t.targetShapes.join(", a ")}.` };
-    case "starpathBuildMatch": case "starpathSpaceMuseum": return { say: `The answer is the ${buildName(option.objectId)}.` };
+    case "starpathBuildMatch": return { say: `The matching build uses ${buildPlanWords(t.objectId)}.` };
+    case "starpathSpaceMuseum": return { say: `The answer is the ${buildName(option.objectId)}.` };
     case "starpathFamilySort": return { say: "Put each shape with its own family." };
     case "starpathShapeCompare": return { say: t.answer === "same" ? "The answer is the same shape." : "The answer is different shapes." };
     case "starpathWhatChanged": return { say: `The ${t.answer} changed.` };
