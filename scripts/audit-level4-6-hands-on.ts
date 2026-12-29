@@ -214,7 +214,7 @@ for (const { level, id, task } of realmRows("statistics")) {
   const graphRead = (task.kind === "statisticaGraph" && task.mode === "read" && !/\bMODE\b/.test(task.prompt)) || task.kind === "statisticaInference"
     || (task.kind === "statisticaPictograph" && task.mode !== "build");
   const shouldType = numeric(options) && ((level === 4 && graphRead)
-    || (level === 5 && task.kind === "statisticaLineGraph" && task.mode === "read")
+    || (level === 5 && task.kind === "statisticaLineGraph" && (task.mode === "read" || task.mode === "change"))
     || (level === 6 && task.kind === "statisticaInference" && /\bRANGE\b/.test(task.prompt)));
   assert.equal(typedGraphRead(level, task), shouldType, `${id}: "${(task as { prompt: string }).prompt}" typed should be ${shouldType}`);
   if (shouldType) {

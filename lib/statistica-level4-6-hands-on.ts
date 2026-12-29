@@ -29,7 +29,7 @@ export function typedGraphRead(level: number | null, task: PracticeTask): boolea
     if (task.kind === "statisticaPictograph") return task.mode !== "build" && numberOptions(task.options);
     return false;
   }
-  if (level === 5) return task.kind === "statisticaLineGraph" && task.mode === "read" && numberOptions(task.options);
+  if (level === 5) return task.kind === "statisticaLineGraph" && (task.mode === "read" || task.mode === "change") && numberOptions(task.options);
   if (level === 6) return task.kind === "statisticaInference" && /\bRANGE\b/.test(task.prompt) && numberOptions(task.options);
   return false;
 }
@@ -103,7 +103,7 @@ export function rangeBracketTask(level: number | null, task: PracticeTask): bool
     && task.categories.every((cat) => Number.isInteger(cat.count) && cat.count >= 0);
 }
 
-/** The line graph is plotted from its table before it is read (Level 5 Week 4: read, trend and when-highest questions). */
+/** The line graph is plotted from its table before it is read (Level 5 Week 4: read, change, trend and when-highest questions). */
 export function plotLineTask(level: number | null, task: PracticeTask): task is LineTask {
   return level === 5 && task.kind === "statisticaLineGraph" && task.points.length >= 2 && task.points.every((p) => Number.isFinite(p.value) && p.value >= 0);
 }

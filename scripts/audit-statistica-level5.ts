@@ -10,6 +10,7 @@ import type { PracticeTask } from "@/data/activities/year1/practice-task";
 import fs from "node:fs";
 import { isFinalProgramWeek } from "@/lib/program-weeks";
 import { getPracticeTaskCorrectAnswer, reviewQuestionContext } from "@/lib/practice-task-answer";
+import { plotLineTask, typedGraphRead } from "@/lib/statistica-level4-6-hands-on";
 import path from "node:path";
 
 let problems = 0;
@@ -285,6 +286,27 @@ for (const lessonId of STATISTICA_LEVEL5_LESSON_IDS) {
   }
   const display = Array.from({ length: 60 }, (_, round) => displayChoiceTask(round, 1) as Extract<PracticeTask, { kind: "statisticaClassify" }>);
   check(!display.some((task) => /Rainfall each day/.test(task.variable)) && display.some((task) => task.variable === "Temperature at 9 am each day"), "Daily rainfall totals must not be marked as a line graph");
+}
+
+// L5-9: change over time asks "by how much" (typed, after plotting) and some graphs have a flat stretch,
+// so "It stayed the same" is sometimes the right trend.
+{
+  const tasks = ["y5-statistics-w4-l2", "y5-statistics-w4-l3"].flatMap((lessonId) => {
+    const set = getStatisticaLevel5TaskSet(lessonId)!;
+    return Array.from({ length: 60 }, (_, call) => set.activities[call % 3]!());
+  }) as Array<Extract<PracticeTask, { kind: "statisticaLineGraph" }>>;
+  const changes = tasks.filter((task) => task.kind === "statisticaLineGraph" && task.mode === "change");
+  check(changes.length >= 20, `Week 4 Lessons 2-3 must ask how much it changed (${changes.length})`);
+  for (const task of changes) {
+    const [from, to] = [...task.prompt.matchAll(/from (.+?) to (.+?)\?/g)][0]!.slice(1);
+    check(typedGraphRead(5, task) && plotLineTask(5, task), `${task.prompt}: the change is typed after plotting`);
+    const answer = Number(task.options.find((option) => option.id === task.correctOptionIds[0])!.label);
+    const values = task.points.map((point) => point.value);
+    check(values.some((a, i) => values.some((b, j) => j > i && Math.abs(b - a) === answer)) && !!from && !!to, `${task.prompt}: answer ${answer} is not a change on the graph`);
+  }
+  check(changes.some((task) => task.correctOptionIds[0] === "c0"), "A flat stretch must sometimes give a change of 0");
+  check(tasks.some((task) => task.kind === "statisticaLineGraph" && task.mode === "trend" && task.correctOptionIds[0] === "same"), "\"It stayed the same\" must sometimes be the right trend");
+  check(buildStatisticaLevel5WeeklyQuiz(4).some((task) => task.kind === "statisticaLineGraph" && task.mode === "change"), "The Week 4 quiz must ask how much it changed");
 }
 
 // ST5-14: every Statistica card shows a friendly activity name, never its code name.

@@ -3270,7 +3270,8 @@ export type PracticeTask = (
       // rose/fell/steady between points; "infer" = when it peaked / a
       // conclusion the data supports.
       kind: "statisticaLineGraph";
-      mode: "read" | "trend" | "infer";
+      /** "change": how much the value changed between two times, typed (Level 5). */
+      mode: "read" | "trend" | "infer" | "change";
       prompt: string;
       speakText: string;
       target: number;

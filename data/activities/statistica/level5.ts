@@ -601,17 +601,18 @@ export function modeNameTask(round: number, target: number): PracticeTask {
 type LineCtx = { y: string; unit: string; x: string[]; color: string; series: number[][] };
 const LINE_CTX: LineCtx[] = [
   { y: "Temperature", unit: "°C", x: ["6am", "9am", "12pm", "3pm", "6pm"], color: C.red,
-    series: [[12, 18, 24, 22, 15], [10, 15, 21, 25, 18], [14, 19, 28, 23, 16]] },
+    series: [[12, 18, 24, 22, 15], [10, 15, 21, 25, 18], [14, 19, 28, 23, 16], [12, 18, 18, 22, 16]] },
   { y: "Visitors", unit: "people", x: ["9am", "10am", "11am", "12pm", "1pm"], color: C.indigo,
-    series: [[10, 25, 40, 35, 20], [15, 30, 45, 50, 25], [20, 35, 30, 45, 15]] },
+    series: [[10, 25, 40, 35, 20], [15, 30, 45, 50, 25], [20, 35, 30, 45, 15], [15, 30, 30, 45, 20]] },
   { y: "Rainfall", unit: "mm", x: ["Mon", "Tue", "Wed", "Thu", "Fri"], color: C.teal,
     series: [[5, 12, 20, 8, 3], [8, 4, 15, 22, 10], [12, 18, 6, 2, 14]] },
   { y: "Plant height", unit: "cm", x: ["Wk1", "Wk2", "Wk3", "Wk4", "Wk5"], color: C.green,
-    series: [[2, 5, 9, 14, 20], [3, 6, 10, 13, 18], [1, 4, 8, 15, 22]] },
+    series: [[2, 5, 9, 14, 20], [3, 6, 10, 13, 18], [1, 4, 8, 15, 22], [2, 6, 6, 11, 15]] },
   { y: "Website visits", unit: "visits", x: ["Jan", "Feb", "Mar", "Apr", "May"], color: C.pink,
     series: [[20, 35, 50, 45, 30], [40, 30, 25, 35, 20], [15, 25, 40, 30, 45]] },
   { y: "Temperature", unit: "°C", x: ["Mon", "Tue", "Wed", "Thu", "Fri"], color: C.amber,
-    series: [[22, 25, 28, 24, 20], [18, 21, 16, 23, 26], [24, 22, 19, 25, 27]] },
+    series: [[22, 25, 28, 24, 20], [18, 21, 16, 23, 26], [24, 22, 19, 25, 27], [20, 24, 24, 24, 18]] },
+  // The last series in each context has a flat stretch, so "It stayed the same" is sometimes right (L5-9).
 ];
 // Flatten every context's series into one pool so consecutive rounds land on
 // distinct (context, data) pairs — nesting made the series index repeat.
@@ -677,6 +678,25 @@ export function lineTrendTask(round: number, target: number): PracticeTask {
     ], round),
     correctOptionIds: [dir],
     feedback: { correct: dir === "up" ? `Yes — it rose from ${a.value} to ${b.value}.` : dir === "down" ? `Yes — it fell from ${a.value} to ${b.value}.` : "Yes — it stayed the same.", wrong: `Compare ${timeName(a.label)} (${a.value}) with ${timeName(b.label)} (${b.value}).` },
+  });
+}
+// How much did it change between two times? Typed, after plotting (L5-9: the guide teaches subtracting).
+// The two times are next to each other or one apart, and a flat stretch changes by 0.
+export function lineChangeTask(round: number, target: number): PracticeTask {
+  const { ctx, points } = lineData(round + 5);
+  const gap = 1 + (Math.floor(round / 3) % 2);
+  const i = round % (points.length - gap);
+  const a = points[i]!, b = points[i + gap]!;
+  const change = Math.abs(b.value - a.value);
+  const step = ctx.unit === "°C" ? 2 : 5;
+  const words = b.value > a.value ? `rose from ${a.value} to ${b.value}` : b.value < a.value ? `fell from ${a.value} to ${b.value}` : `stayed at ${a.value}`;
+  return lineTask("change", ctx, points, {
+    target,
+    prompt: `${ctx.y}: how much did it change from ${timeName(a.label)} to ${timeName(b.label)}?`,
+    speakText: `Read the value at ${timeName(a.label)} and at ${timeName(b.label)}, then subtract the smaller from the larger.`,
+    options: [change, change + step, Math.abs(change - step), a.value].filter((n, index, all) => all.indexOf(n) === index).map((n) => ({ id: `c${n}`, label: String(n) })),
+    correctOptionIds: [`c${change}`],
+    feedback: { correct: `Yes — it ${words}, a change of ${change} ${ctx.unit}.`, wrong: `It ${words}. Subtract: the change is ${change} ${ctx.unit}.` },
   });
 }
 // Infer when the value peaked or bottomed out.
@@ -944,8 +964,9 @@ const LESSON_GENS: Record<string, [Gen, Gen, Gen]> = {
   "y5-statistics-w3-l3": [shapeConcentratedTask, shapeSpreadTask, modeReadTask],
   // W4 Line Graphs — read, change over time, make inferences (Year-5 star)
   "y5-statistics-w4-l1": [lineReadTask, lineReadTask, lineTrendTask],
-  "y5-statistics-w4-l2": [lineTrendTask, lineReadTask, lineTrendTask],
-  "y5-statistics-w4-l3": [lineInferTask, lineTrendTask, lineReadTask],
+  // L2 asks how much it changed (typed); L3 mixes readings with changes. Flat stretches make "stayed the same" real.
+  "y5-statistics-w4-l2": [lineTrendTask, lineReadTask, lineChangeTask],
+  "y5-statistics-w4-l3": [lineInferTask, lineTrendTask, (round, target) => (round % 2 ? lineChangeTask((round - 1) / 2, target) : lineReadTask(round, target))],
   // W6 Investigation — L1 & L2 run the full investigation; L3 reviews, and finishes a finding from results
   "y5-statistics-w6-l1": [investigationTask, investigationTask, investigationTask],
   "y5-statistics-w6-l2": [investigationTask, investigationTask, investigationTask],

@@ -125,7 +125,7 @@ export default function StatisticaLineGraphCard({ task, onCorrect, onWrong }: { 
   const plotted = !plotting || values.every((v, i) => v === task.points[i]!.value);
   // A read question after plotting gets a line on every plotted step, so the value can be read
   // off the graph rather than remembered from the table.
-  const minorStep = plotting && task.mode === "read" ? plotStep(task.points.map((p) => p.value)) : undefined;
+  const minorStep = plotting && (task.mode === "read" || task.mode === "change") ? plotStep(task.points.map((p) => p.value)) : undefined;
   const plot = plotting && !plotted ? { values, step: plotStep(task.points.map((p) => p.value)), focus, onFocus: setFocus, onChange: (i: number, v: number) => setValues((current) => current.map((old, j) => (j === i ? v : old))) } : undefined;
 
   // Levels 4-6 graph reads that work out a number: typed, then marked as the matching choice.
@@ -162,7 +162,7 @@ export default function StatisticaLineGraphCard({ task, onCorrect, onWrong }: { 
       {plot ? null : typed ? (
         <div className="grid items-center gap-4 lg:grid-cols-[minmax(0,1fr)_280px]">
           <LineChart points={task.points} unit={task.unit} yLabel={task.yLabel} color={task.color} minorStep={minorStep} />
-          <SlimTypedAnswer tone="statistica" label="Type the reading" units={[task.unit]} ready={!settled} waitingNote="" onSubmit={([typed]) => submitTyped(typed ?? "")} />
+          <SlimTypedAnswer tone="statistica" label={task.mode === "change" ? "Type the change" : "Type the reading"} units={[task.unit]} ready={!settled} waitingNote="" onSubmit={([typed]) => submitTyped(typed ?? "")} />
         </div>
       ) : <LineChart points={task.points} unit={task.unit} yLabel={task.yLabel} color={task.color} minorStep={minorStep} />}
 
