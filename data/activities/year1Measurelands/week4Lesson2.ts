@@ -1,6 +1,5 @@
 import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-task";
 import {
-  aboutDuration,
   DURATION_ACTIVITIES,
   DURATION_BY_UNIT,
   DURATION_RANK,
@@ -107,24 +106,6 @@ function buildLadderTask(memory: LessonMemory, longest: boolean): DurationTask {
   };
 }
 
-// Quiz helper — "which activity takes about an hour / a <unit>?" (one per unit shown).
-function buildPickByUnit(target: Unit): DurationTask {
-  const hour = choose(DURATION_BY_UNIT.hour);
-  const day = choose(DURATION_BY_UNIT.day);
-  const week = choose(DURATION_BY_UNIT.week);
-  const byUnit: Record<Unit, DurationActivity> = { hour, day, week };
-  return {
-    kind: "durationUnit",
-    scene: "compare",
-    prompt: `Which activity takes ${aboutDuration(target)}?`,
-    speakText: `Which activity takes ${aboutDuration(target)}?`,
-    badgeLabel: "Which Takes About...",
-    items: shuffle([toItem(hour), toItem(day), toItem(week)]),
-    correctOptionId: byUnit[target].id,
-    feedback: { correct: "Yes — that's about right!", wrong: `Find the one that takes ${aboutDuration(target)}.` },
-  };
-}
-
 export function generateY1MeasurelandsWeek4Lesson2Task(
   lessonId: string,
   _difficulty: Difficulty,
@@ -145,15 +126,14 @@ export function resetY1MeasurelandsWeek4Lesson2TaskSessionState() {
   lessonMemory.clear();
 }
 
-// 5 fixed tasks for the Week 4 weekly quiz (Lesson 2's contribution):
-// longer, shorter, about a week, about an hour, greatest duration.
+// 5 tasks for the Week 4 weekly quiz (Lesson 2's contribution): compare and the duration ladder.
 export function buildY1MeasurelandsWeek4Lesson2QuizTasks(): PracticeTask[] {
   const seed: LessonMemory = { introShown: true, cursor: 0, lastId: null };
   return [
     buildCompareTask(seed, true),
     buildCompareTask(seed, false),
-    buildPickByUnit("week"),
-    buildPickByUnit("hour"),
     buildLadderTask(seed, true),
+    buildLadderTask(seed, false),
+    buildCompareTask(seed, true),
   ];
 }

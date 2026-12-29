@@ -524,17 +524,43 @@
   ],
   "tip": "Read whether to rank from MOST or from LEAST.",
   "visual": {
-   "kind": "bars",
-   "title": "Favourite colour",
-   "categories": [
-    "Red",
-    "Blue",
-    "Green"
-   ],
-   "values": [
-    5,
-    2,
-    4
+   "kind": "scene",
+   "rows": [
+    [
+     {
+      "type": "visual",
+      "visual": {
+       "kind": "bars",
+       "title": "Favourite colour",
+       "categories": [
+        "Red",
+        "Blue",
+        "Green"
+       ],
+       "values": [
+        5,
+        2,
+        4
+       ]
+      },
+      "focus": [
+       1,
+       2
+      ]
+     }
+    ],
+    [
+     {
+      "type": "text",
+      "text": "Most: Red. Least: Blue",
+      "big": true,
+      "tone": "answer",
+      "step": 3,
+      "focus": [
+       3
+      ]
+     }
+    ]
    ]
   }
  },
@@ -548,15 +574,41 @@
   ],
   "tip": "Equal means both counts are the same.",
   "visual": {
-   "kind": "bars",
-   "title": "Weather",
-   "categories": [
-    "Cloudy",
-    "Sunny"
-   ],
-   "values": [
-    6,
-    4
+   "kind": "scene",
+   "rows": [
+    [
+     {
+      "type": "visual",
+      "visual": {
+       "kind": "bars",
+       "title": "Weather",
+       "categories": [
+        "Cloudy",
+        "Sunny"
+       ],
+       "values": [
+        6,
+        4
+       ]
+      },
+      "focus": [
+       1,
+       2
+      ]
+     }
+    ],
+    [
+     {
+      "type": "text",
+      "text": "2 more days were Cloudy",
+      "big": true,
+      "tone": "answer",
+      "step": 3,
+      "focus": [
+       3
+      ]
+     }
+    ]
    ]
   }
  },
@@ -570,15 +622,41 @@
   ],
   "tip": "Subtract the smaller count from the bigger one.",
   "visual": {
-   "kind": "bars",
-   "title": "Favourite sport",
-   "categories": [
-    "Soccer",
-    "Swimming"
-   ],
-   "values": [
-    7,
-    3
+   "kind": "scene",
+   "rows": [
+    [
+     {
+      "type": "visual",
+      "visual": {
+       "kind": "bars",
+       "title": "Favourite sport",
+       "categories": [
+        "Soccer",
+        "Swimming"
+       ],
+       "values": [
+        7,
+        3
+       ]
+      },
+      "focus": [
+       1,
+       2
+      ]
+     }
+    ],
+    [
+     {
+      "type": "text",
+      "text": "Soccer has 4 more",
+      "big": true,
+      "tone": "answer",
+      "step": 3,
+      "focus": [
+       3
+      ]
+     }
+    ]
    ]
   }
  },
@@ -639,15 +717,41 @@
   ],
   "tip": "Use the numbers, not what you think is likely.",
   "visual": {
-   "kind": "bars",
-   "title": "Favourite fruit",
-   "categories": [
-    "Apple",
-    "Banana"
-   ],
-   "values": [
-    5,
-    3
+   "kind": "scene",
+   "rows": [
+    [
+     {
+      "type": "visual",
+      "visual": {
+       "kind": "bars",
+       "title": "Favourite fruit",
+       "categories": [
+        "Apple",
+        "Banana"
+       ],
+       "values": [
+        5,
+        3
+       ]
+      },
+      "focus": [
+       1,
+       2
+      ]
+     }
+    ],
+    [
+     {
+      "type": "text",
+      "text": "True",
+      "big": true,
+      "tone": "answer",
+      "step": 3,
+      "focus": [
+       3
+      ]
+     }
+    ]
    ]
   }
  },
@@ -661,17 +765,43 @@
   ],
   "tip": "Look at all the categories before you choose.",
   "visual": {
-   "kind": "bars",
-   "title": "Favourite colour",
-   "categories": [
-    "Blue",
-    "Red",
-    "Green"
-   ],
-   "values": [
-    7,
-    4,
-    2
+   "kind": "scene",
+   "rows": [
+    [
+     {
+      "type": "visual",
+      "visual": {
+       "kind": "bars",
+       "title": "Favourite colour",
+       "categories": [
+        "Blue",
+        "Red",
+        "Green"
+       ],
+       "values": [
+        7,
+        4,
+        2
+       ]
+      },
+      "focus": [
+       1,
+       2
+      ]
+     }
+    ],
+    [
+     {
+      "type": "text",
+      "text": "Blue",
+      "big": true,
+      "tone": "answer",
+      "step": 3,
+      "focus": [
+       3
+      ]
+     }
+    ]
    ]
   }
  },
@@ -790,15 +920,41 @@
   ],
   "tip": "A report uses numbers from the data.",
   "visual": {
-   "kind": "bars",
-   "title": "Favourite colour",
-   "categories": [
-    "Red",
-    "Blue"
-   ],
-   "values": [
-    6,
-    3
+   "kind": "scene",
+   "rows": [
+    [
+     {
+      "type": "visual",
+      "visual": {
+       "kind": "bars",
+       "title": "Favourite colour",
+       "categories": [
+        "Red",
+        "Blue"
+       ],
+       "values": [
+        6,
+        3
+       ]
+      },
+      "focus": [
+       1,
+       2
+      ]
+     }
+    ],
+    [
+     {
+      "type": "text",
+      "text": "Red is the favourite. 3 more chose Red.",
+      "big": true,
+      "tone": "answer",
+      "step": 3,
+      "focus": [
+       3
+      ]
+     }
+    ]
    ]
   }
  }

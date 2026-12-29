@@ -94,8 +94,8 @@ function buildIntroTask(): MassTask {
       "Professor Gauge has reached Balance Basin! Last year we compared heavy and light. Now we can measure mass. If we use the same balance cubes each time, our measurements are fair. The object that needs more cubes has greater mass.",
     badgeLabel: "Meazurex Mission",
     teachingItems: [
-      { imageSrc: BY_ID["soccer-ball"]!.image, label: "Soccer Ball", cubes: 3, caption: "The big soccer ball is only 3 balance cubes." },
-      { imageSrc: BY_ID.book!.image, label: "Book", cubes: 7, caption: "The small book is 7 cubes — it has greater mass! Size doesn't tell us mass; the cubes do." },
+      { imageSrc: BY_ID["soccer-ball"]!.image, label: "Soccer Ball", cubes: BY_ID["soccer-ball"]!.cubes, caption: `The big soccer ball is only ${BY_ID["soccer-ball"]!.cubes} balance cubes.` },
+      { imageSrc: BY_ID.book!.image, label: "Book", cubes: BY_ID.book!.cubes, caption: `The small book is ${BY_ID.book!.cubes} cubes — it has greater mass! Size doesn't tell us mass; the cubes do.` },
     ],
     feedback: { correct: "Let's start measuring!", wrong: "Let's get ready." },
   };

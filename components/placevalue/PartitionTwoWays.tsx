@@ -2,10 +2,7 @@
 
 import { Check } from "lucide-react";
 import { useMemo, useState } from "react";
-
-function randInt(min: number, max: number) {
-  return Math.floor(Math.random() * (max - min + 1)) + min;
-}
+import { partitionTwoWaysCards, pickPartitionTarget, type Pair } from "@/data/activities/year1/partition-two-ways";
 
 function shuffle<T>(arr: T[]) {
   const a = [...arr];
@@ -16,10 +13,10 @@ function shuffle<T>(arr: T[]) {
   return a;
 }
 
-type Pair = { a: number; b: number };
+const label = (p: Pair) => `${p.a} + ${p.b}`;
 
 export default function PartitionTwoWays({
-  min = 20,
+  min = 21,
   max = 99,
   onCorrect,
   onWrong,
@@ -29,74 +26,59 @@ export default function PartitionTwoWays({
   onCorrect?: () => void;
   onWrong?: (studentAnswer?: string | number | null, correctAnswer?: string | null) => void;
 }) {
-  const target = useMemo(() => randInt(min, max), [min, max]);
-
-  const correctPair = useMemo(() => {
-    const tens = Math.floor(target / 10) * 10;
-    const ones = target - tens;
-    return { a: tens, b: ones };
-  }, [target]);
-
-  const options = useMemo(() => {
-    const distractors: Pair[] = [];
-    while (distractors.length < 3) {
-      const a = randInt(1, target - 1);
-      const b = randInt(1, target - 1);
-      const sum = a + b;
-      const dup = distractors.some((d) => d.a === a && d.b === b);
-      const same = a === correctPair.a && b === correctPair.b;
-      if (sum !== target && !dup && !same) distractors.push({ a, b });
-    }
-    return shuffle([correctPair, ...distractors]);
-  }, [correctPair, target]);
-
-  const [picked, setPicked] = useState<Pair | null>(null);
-  const [status, setStatus] = useState<"idle" | "wrong" | "correct">("idle");
+  const target = useMemo(() => pickPartitionTarget(min, max), [min, max]);
+  const cards = useMemo(() => partitionTwoWaysCards(target), [target]);
+  const options = useMemo(() => shuffle([...cards.right, ...cards.nearMisses]), [cards]);
+  const [found, setFound] = useState<Pair[]>([]);
+  const [wrong, setWrong] = useState<Pair | null>(null);
+  const done = found.length === 2;
 
   function choose(p: Pair) {
-    setPicked(p);
-    const ok = p.a + p.b === target;
-    setStatus(ok ? "correct" : "wrong");
-    if (ok) onCorrect?.();
-    else onWrong?.(`${p.a} + ${p.b}`, `${correctPair.a} + ${correctPair.b}`);
+    if (done || wrong || found.includes(p)) return;
+    if (p.a + p.b !== target) {
+      setWrong(p);
+      onWrong?.(label(p), cards.right.map(label).join(" and "));
+      return;
+    }
+    const next = [...found, p];
+    setFound(next);
+    if (next.length === 2) onCorrect?.();
   }
 
   return (
     <div className="rounded-lg border border-slate-200 bg-white p-5">
-      <div className="text-sm text-slate-600 mb-2">Partition</div>
-      <div className="text-2xl font-extrabold text-slate-900 mb-4">
-        Partition {target}
-      </div>
+      <div className="mb-2 text-sm text-slate-600">Split two ways</div>
+      <div className="mb-1 text-2xl font-extrabold text-slate-900">Find two ways to split {target}</div>
+      <div className="mb-4 text-sm font-bold text-slate-600">Tap both cards that make {target}.</div>
 
-      <div className="grid gap-3">
-        {options.map((p, i) => {
-          const isPicked = picked?.a === p.a && picked?.b === p.b;
+      <div className="grid gap-3 sm:grid-cols-2">
+        {options.map((p) => {
+          const isFound = found.includes(p);
+          const isWrong = wrong === p;
           return (
             <button
-              key={i}
+              key={label(p)}
+              type="button"
               onClick={() => choose(p)}
+              aria-pressed={isFound}
               className={[
-                "w-full text-left rounded-lg border px-4 py-4 font-bold transition",
-                isPicked
-                  ? status === "correct"
-                    ? "border-green-400 bg-green-50"
-                    : "border-red-300 bg-red-50"
-                  : "border-slate-200 bg-white hover:bg-slate-50",
+                "w-full rounded-lg border px-4 py-4 text-left text-xl font-bold transition",
+                isFound ? "border-green-400 bg-green-50" : isWrong ? "border-red-300 bg-red-50" : "border-slate-200 bg-white hover:bg-slate-50",
               ].join(" ")}
             >
-              {p.a} + {p.b}
+              {label(p)}
             </button>
           );
         })}
       </div>
 
       <div className="mt-4 text-sm font-bold">
-        {status === "correct" ? (
-          <span className="text-green-700"><Check className="inline-block h-4 w-4 align-[-3px]" /> Correct!</span>
-        ) : status === "wrong" ? (
-          <span className="text-red-700">Not quite — try again.</span>
+        {done ? (
+          <span className="text-green-700"><Check className="inline-block h-4 w-4 align-[-3px]" /> Two ways to make {target}!</span>
+        ) : found.length === 1 ? (
+          <span className="text-green-700">One way found. Find another way.</span>
         ) : (
-          <span className="text-slate-500">Pick a partition.</span>
+          <span className="text-slate-500">Find two ways.</span>
         )}
       </div>
     </div>

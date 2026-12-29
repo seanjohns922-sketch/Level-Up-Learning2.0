@@ -146,10 +146,10 @@ function IntroScene({ task, onCorrect }: { task: RoutineTask; onCorrect: () => v
 
 function FirstScene({ task, onCorrect, onWrong }: { task: RoutineTask; onCorrect: () => void; onWrong: () => void }) {
   const items = task.items ?? [];
-  const correctId = useMemo(
-    () => items.slice().sort((a, b) => a.order - b.order)[0]?.id ?? null,
-    [items],
-  );
+  const correctId = useMemo(() => {
+    const ordered = items.slice().sort((a, b) => a.order - b.order);
+    return (task.ask === "last" ? ordered.at(-1) : ordered[0])?.id ?? null;
+  }, [items, task.ask]);
   return (
     <Shell badge={task.badgeLabel ?? "What Comes First?"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">

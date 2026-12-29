@@ -403,7 +403,7 @@ const sequenceTrain: Builder = (t, ctx) => {
     if (!items.length || !["first", "build", "fix", "next"].includes(t.scene)) return null;
     const pool = t.scene === "next" ? [...items, ...(t.buildItems ?? []).filter((b: { id: string }) => b.id === t.correctTextOption)] : items;
     const ordered = [...pool].sort((a, b) => a.order - b.order);
-    const rightId = t.scene === "first" ? ordered[0]?.id : t.scene === "next" ? t.correctTextOption : undefined;
+    const rightId = t.scene === "first" ? (t.ask === "last" ? ordered.at(-1) : ordered[0])?.id : t.scene === "next" ? t.correctTextOption : undefined;
     return show({ kind: "train", cars: dayCars(ordered, rightId, ctx) }, `The order is ${then(ordered.map((i) => lower(i.label)))}.`);
   }
   if (t.kind === "timeSequence" && t.buildItems && ["build", "next"].includes(t.scene)) {

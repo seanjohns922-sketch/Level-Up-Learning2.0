@@ -1,12 +1,10 @@
 import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-task";
 import {
-  aboutDuration,
   DURATION_BY_UNIT,
+  pickBalancedActivity,
   type DurationActivity,
-  type DurationUnit,
 } from "@/data/activities/year1Measurelands/week4Lesson1";
 
-const withArticle = (label: string) => `${label.endsWith("s") ? "the" : "a"} ${label.toLowerCase()}`;
 
 // ── Measurelands · Level 1 · Week 4 · Lesson 3 — "Sort by Duration" ──
 // AC9M1M03: apply hour/day/week by CLASSIFYING events into duration groups
@@ -16,7 +14,6 @@ const withArticle = (label: string) => `${label.endsWith("s") ? "the" : "a"} ${l
 //   C — Duration Ladder      (scene "order",    shortest → longest)
 
 type DurationTask = Extract<PracticeTask, { kind: "durationUnit" }>;
-type Unit = DurationUnit;
 
 type LessonMemory = { introShown: boolean; cursor: number; lastId: string | null };
 const lessonMemory = new Map<string, LessonMemory>();
@@ -90,14 +87,13 @@ function buildSortTask(memory: LessonMemory): DurationTask {
 
 // Activity B — choose the best duration unit for one activity.
 function buildClassifyTask(memory: LessonMemory): DurationTask {
-  const all = [...DURATION_BY_UNIT.hour, ...DURATION_BY_UNIT.day, ...DURATION_BY_UNIT.week];
-  const a = choose(all.filter((o) => o.id !== memory.lastId));
+  const a = pickBalancedActivity(memory.lastId);
   memory.lastId = a.id;
   return {
     kind: "durationUnit",
     scene: "classify",
-    prompt: `Which duration fits ${withArticle(a.label)} best?`,
-    speakText: `Which duration fits ${withArticle(a.label)} best? An hour, a day, or a week?`,
+    prompt: `Which duration fits ${a.phrase} best?`,
+    speakText: `Which duration fits ${a.phrase} best? An hour, a day, or a week?`,
     badgeLabel: "Choose the Best Duration",
     activity: { imageSrc: a.image, label: a.label, unit: a.unit },
     feedback: { correct: "That's the best fit!", wrong: "Think about how long it usually takes." },
@@ -117,22 +113,6 @@ function buildOrderTask(memory: LessonMemory): DurationTask {
     items: shuffle([toItem(hour), toItem(day), toItem(week)]),
     orderedIds: [hour.id, day.id, week.id],
     feedback: { correct: "Hour, day, week — perfect!", wrong: "Shortest first: hour, then day, then week." },
-  };
-}
-
-// Quiz helper — "which activity belongs in the <unit> group?" (one per unit).
-function buildPickByUnit(target: Unit): DurationTask {
-  const { hour, day, week } = onePerUnit();
-  const byUnit: Record<Unit, DurationActivity> = { hour, day, week };
-  return {
-    kind: "durationUnit",
-    scene: "compare",
-    prompt: `Which activity belongs in the ${target} group?`,
-    speakText: `Which activity belongs in the ${target} group?`,
-    badgeLabel: "Which Group?",
-    items: shuffle([toItem(hour), toItem(day), toItem(week)]),
-    correctOptionId: byUnit[target].id,
-    feedback: { correct: "Yes — that's the right group!", wrong: `Find the one that takes ${aboutDuration(target)}.` },
   };
 }
 
@@ -156,15 +136,15 @@ export function resetY1MeasurelandsWeek4Lesson3TaskSessionState() {
   lessonMemory.clear();
 }
 
-// 5 fixed tasks for the Week 4 weekly quiz (Lesson 3's contribution):
-// hour group, day group, week group, sort three, choose best unit.
+// 5 tasks for the Week 4 weekly quiz (Lesson 3's contribution): sort, best fit and order, so the
+// "which takes about an hour?" picks stay with Lesson 1.
 export function buildY1MeasurelandsWeek4Lesson3QuizTasks(): PracticeTask[] {
   const seed: LessonMemory = { introShown: true, cursor: 0, lastId: null };
   return [
-    buildPickByUnit("hour"),
-    buildPickByUnit("day"),
-    buildPickByUnit("week"),
     buildSortTask(seed),
     buildClassifyTask(seed),
+    buildOrderTask(seed),
+    buildClassifyTask(seed),
+    buildSortTask(seed),
   ];
 }

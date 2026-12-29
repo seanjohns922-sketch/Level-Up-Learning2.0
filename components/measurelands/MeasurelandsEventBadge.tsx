@@ -293,3 +293,13 @@ export function MeasurelandsEventBadge({
     </span>
   );
 }
+
+/** The asked event's picture and name beside the question, so a child who cannot read yet can match it. */
+export function MeasurelandsEventChip({ iconKey, label }: { iconKey: string; label: string }) {
+  return (
+    <div className="mx-auto flex w-fit items-center gap-3 rounded-full border-2 border-[rgba(214,184,108,0.55)] bg-[#fffaf0] py-1.5 pl-1.5 pr-5 shadow-sm">
+      <MeasurelandsEventBadge iconKey={iconKey} label={label} size="md" />
+      <span className="text-lg font-black text-[#2c1c07]">{label}</span>
+    </div>
+  );
+}

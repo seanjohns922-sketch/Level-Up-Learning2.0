@@ -1248,6 +1248,8 @@ function year5Question(week: number, lessonNumber: number, role: RotationRole): 
     const left = a * scale;
     const total = product * scale;
     const known = { tokens: [`${a}`, "×", `${b}`, "=", `${product}`] };
+    // Week 2 cards always start from the known fact; in Week 1 the scaled fact is the known fact.
+    const withKnown = (card: { tokens: string[] }) => (week === 2 ? [known, card] : [card]);
     if (lessonNumber === 1) {
       if (role === "reasoning") return mcq(
         `Which division fact checks ${left} × ${b} = ${total}?`,
@@ -1256,11 +1258,11 @@ function year5Question(week: number, lessonNumber: number, role: RotationRole): 
         "Multiplication and division undo each other. Keep the whole and the two factors connected.",
         promptVisual("Connected facts", [known]),
       );
-      // No card shows the answer: Week 1 shows only the division, and Week 2 shows the unscaled
-      // fact while asking for a scaled quotient that is never printed.
-      if (week === 1) return typed("Complete the division.", b,
-        `Think: ${a} × ? = ${product}.`,
-        promptVisual("Related division", [{ tokens: [`${product}`, "÷", `${a}`, "=", "?"] }]),
+      // Week 1 shows the known fact beside the related fact to complete: reading one fact family
+      // is the skill. Week 2 shows the unscaled fact and asks a scaled quotient never printed.
+      if (week === 1) return typed("Use the known fact to complete the related division.", b,
+        "The product is the whole. Dividing by one factor gives the other factor.",
+        promptVisual("Fact family", [known, { tokens: [`${product}`, "÷", `${a}`, "=", "?"] }]),
       );
       return typed("Use the known fact to complete the scaled division.", b * 10,
         "The whole is ten times as big, so the quotient is too.",
@@ -1273,11 +1275,11 @@ function year5Question(week: number, lessonNumber: number, role: RotationRole): 
         `${left} × ${b} = ${total}`,
         [`${total} × ${b} = ${left}`, `${left} + ${b} = ${total}`],
         "Which operation undoes division?",
-        promptVisual("Check the inverse", [{ tokens: [`${total}`, "÷", `${b}`, "=", `${left}`] }]),
+        promptVisual("Check the inverse", withKnown({ tokens: [`${total}`, "÷", `${b}`, "=", `${left}`] })),
       );
-      if (week === 1) return typed(`Which number divided by ${b} gives ${a}? Check with multiplication.`, product,
-        "Multiplication undoes division.",
-        promptVisual("Check with multiplication", [{ tokens: ["?", "÷", `${b}`, "=", `${a}`] }]),
+      if (week === 1) return typed("Complete the multiplication using the given division fact.", product,
+        "Use the inverse relationship between the division and multiplication facts.",
+        promptVisual("Related multiplication", [{ tokens: [`${product}`, "÷", `${b}`, "=", `${a}`] }, { tokens: [`${a}`, "×", `${b}`, "=", "?"] }]),
       );
       return typed("Use the known fact to complete the scaled multiplication.", product * 10,
         "Ten times one factor makes ten times the product.",
@@ -1289,12 +1291,11 @@ function year5Question(week: number, lessonNumber: number, role: RotationRole): 
       `${total} ÷ ${b} = ${left}`,
       [`${total} + ${b} = ${left}`, `${left} ÷ ${b} = ${total}`],
       "Which number is the whole in this fact family?",
-      promptVisual("Repair the family", [{ tokens: [`${left}`, "×", `${b}`, "=", `${total}`] }]),
+      promptVisual("Repair the family", withKnown({ tokens: [`${left}`, "×", `${b}`, "=", `${total}`] })),
     );
-    // Week 1 leaves out the known fact here: it would show the number of groups.
     return typed(`There are ${total} counters, with ${b} in each group. How many groups?`, left,
       "Use the related division fact.",
-      promptVisual("Use a fact family", week === 2 ? [known, { tokens: ["?", "×", `${b}`, "=", `${total}`] }] : [{ tokens: ["?", "×", `${b}`, "=", `${total}`] }]),
+      promptVisual("Use a fact family", [known, { tokens: ["?", "×", `${b}`, "=", `${total}`] }]),
     );
   }
 

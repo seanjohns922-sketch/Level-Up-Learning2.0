@@ -1397,7 +1397,7 @@ export type PracticeTask = (
       placeIcon?: string;
       targetDate?: number;
       /** "compare": pick the event that happens first or last. */
-      compareMode?: "first" | "last";
+      compareMode?: "first" | "last" | "middle";
       textOptions?: string[];
       correctTextOption?: string;
       feedback?: { correct: string; wrong: string };
@@ -1468,6 +1468,8 @@ export type PracticeTask = (
       // W8 L2 "Build My Day" adds: "partOfDay" (classify one event as
       // morning/afternoon/evening/night) and "next" (continue a routine chain).
       scene: "intro" | "first" | "build" | "fix" | "meaning" | "partOfDay" | "next";
+      /** Scene "first": which end of the routine to find (default "first"). */
+      ask?: "first" | "last";
       /** "first": cards to compare. "partOfDay": the single event to classify.
        *  "next": the routine chain shown so far (in order), ending in a "?". */
       items?: Array<{ id: string; label: string; icon: string; order: number; imageSrc?: string }>;
@@ -3081,6 +3083,8 @@ export type PracticeTask = (
       target: number;
       count: number;
       label: string;
+      /** Level 1 record: the data to tally, one picture per answer. The running count stays hidden. */
+      observations?: Array<{ label: string; color: string }>;
       options?: Array<{ id: string; label: string }>;
       correctOptionIds?: string[];
       feedback: { correct: string; wrong: string };

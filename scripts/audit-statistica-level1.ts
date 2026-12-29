@@ -9,6 +9,7 @@ import type { PracticeTask } from "@/data/activities/year1/practice-task";
 import { dealsEachVoteOnce, interleaveVotes, MAX_TALLY_MARKS, MAX_VOTES_IN_COLUMN, typedLevel1Count, votesForCounts } from "@/lib/statistica-level1-hands-on";
 import { claimStatedTrue } from "@/data/activities/statistica/level1";
 import fs from "node:fs";
+import { STATISTICA_STATEMENTS } from "@/data/programs/statistica-statements";
 
 let problems = 0;
 const check = (condition: boolean, message: string) => {
@@ -206,6 +207,30 @@ for (const card of ["components/statistica/StatisticaGraphCard.tsx", "components
 
 console.log("\nStatistica Level 1 activity coverage");
 console.table(coverage);
+
+// Statements promise only what the lessons practise (28 Dec audit STAT1-23), and every column-graph
+// skill guide has a Show me replay that ends on the answer (STAT1-21).
+for (const promise of [/everyday places/, /which tally shows the most/, /how the graph helped/, /explain why it is true or false/]) {
+  check(!Object.entries(STATISTICA_STATEMENTS).some(([id, statement]) => id.startsWith("y1-") && statement.criteria.some((line) => promise.test(line))), `A Level 1 statement still promises ${promise}, which no lesson practises.`);
+}
+// Tally record shows the data to tally: the asked answer appears exactly `count` times among the pictures.
+for (const lessonId of ["y1-statistics-w2-l1", "y1-statistics-w2-l2", "y1-statistics-w6-l1"]) {
+  const set = getStatisticaLevel1TaskSet(lessonId)!;
+  for (let draw = 0; draw < 30; draw += 1) {
+    for (const make of set.activities) {
+      const task = make();
+      if (task.kind !== "statisticaTally" || task.mode !== "record") continue;
+      const shown = (task.observations ?? []).filter((observation) => observation.label.toLowerCase() === task.label).length;
+      check(shown === task.count && (task.observations?.length ?? 0) > task.count, `${lessonId}: tally ${task.target} asks for ${task.count} ${task.label} but shows ${shown} among ${task.observations?.length ?? 0} pictures.`);
+    }
+  }
+}
+{
+  const guides = JSON.parse(fs.readFileSync("data/lesson-guides/statistics/level1.json", "utf8")) as Record<string, { visual?: { kind: string; rows?: unknown[][] } }>;
+  for (const [key, guide] of Object.entries(guides)) {
+    check(guide.visual?.kind !== "bars", `Statistica Level 1 guide ${key} draws a column graph with no Show me replay.`);
+  }
+}
 
 if (problems > 0) {
   console.error(`\nStatistica Level 1 audit failed with ${problems} problem(s).`);
