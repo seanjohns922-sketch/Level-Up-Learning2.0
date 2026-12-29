@@ -30,6 +30,9 @@ import { buildLevelFiveVoyageQuiz } from "@/data/activities/starpath/level5/week
 import { buildStatisticaLevel5WeeklyQuiz, spotErrorTask } from "@/data/activities/statistica/level5";
 
 import { QUIZ_ATTEMPTS } from "./test-support/quiz-attempts";
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { resolveCoachingKey } from "@/lib/skill-coaching";
 
 // Level 5 lesson and weekly-quiz integrity, many draws each. Guards faults found in the
 // December 2026 Level 5 audit: a place value chart of 2.3 that offered both "2.3" and
@@ -259,6 +262,15 @@ for (let run = 0; run < RUNS; run += 1) {
     const quiz = buildWeek();
     assert.equal(quiz.length, 15, `Measurement Week ${week} weekly quiz should give fifteen questions`);
     assert.equal(new Set(quiz.map(shownKey)).size, 15, `Measurement Week ${week} weekly quiz repeats a question across lessons`);
+  }
+}
+
+// ML5-16: a Level 5 Measurelands quiz coaches from its weakest lesson's own tip, and every lesson has one.
+{
+  const session = readFileSync(path.join(process.cwd(), "app/session/page.tsx"), "utf8");
+  assert(session.includes('`y5-measurement-w${week}-l${weakestLessonBreakdown.lessonNumber}`') && session.includes("lessonId: weakestLessonId ?? quizLessonId"), "Level 5 Measurelands quiz coach tips must come from the weakest lesson");
+  for (let week = 1; week <= 8; week += 1) for (let lesson = 1; lesson <= 3; lesson += 1) {
+    assert.equal(resolveCoachingKey({ realmId: "measurement", lessonId: `y5-measurement-w${week}-l${lesson}`, topicLabels: ["length"] }), `ml_y5_w${week}_l${lesson}`, `y5-measurement-w${week}-l${lesson} has no coach tip of its own`);
   }
 }
 

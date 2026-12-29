@@ -8956,8 +8956,13 @@ function SessionPage({
       ? [weakestLessonBreakdown.lessonTitle ?? "", (weakestLessonBreakdown.skill ?? "").replace(/_/g, " ")]
       : lessonBreakdown.map((b) => b.lessonTitle ?? "")
     ).filter(Boolean);
-    return getSkillCoaching(resolveCoachingKey({ realmId: quizRealmId, lessonId: quizLessonId, topicLabels: labels })).tip;
-  }, [weakestLessonBreakdown, lessonBreakdown, quizLessonId, quizRealmId]);
+    // Level 5 Measurelands quizzes coach from the weakest lesson's own tip (ML5-16); the quiz id alone fell
+    // through to a length tip ("Compare the ends ...") on the unit, area, time and angle quizzes.
+    const weakestLessonId = year === "Year 5" && quizRealmId === "measurement" && weakestLessonBreakdown
+      ? `y5-measurement-w${week}-l${weakestLessonBreakdown.lessonNumber}`
+      : null;
+    return getSkillCoaching(resolveCoachingKey({ realmId: quizRealmId, lessonId: weakestLessonId ?? quizLessonId, topicLabels: labels })).tip;
+  }, [weakestLessonBreakdown, lessonBreakdown, quizLessonId, quizRealmId, year, week]);
 
   const quizRequiredCorrect = Math.ceil(quizQuestions.length * ((quizConfig?.passPercent ?? 80) / 100));
   const quizPassed = finalScore >= quizRequiredCorrect;
