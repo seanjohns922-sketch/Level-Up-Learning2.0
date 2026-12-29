@@ -8,7 +8,7 @@ import ReadAloudBtn from "@/components/ReadAloudBtn";
 import { speak } from "@/lib/speak";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
 import { DayDots } from "@/components/measurelands/DayCues";
-import { CALENDAR_SPOTS, WEEK_DAYS as DAYS, dayTrailOnOptions, daysTrainHint, daysTrainStop } from "@/lib/measurelands-ground-scenes";
+import { CALENDAR_SPOTS, WEEK_DAYS as DAYS, dayTrailOnOptions, daysTrainHint, daysTrainStop, weekTrainWrittenDays } from "@/lib/measurelands-ground-scenes";
 
 type CompareTask = Extract<PracticeTask, { kind: "measurementCompare" }>;
 type CompareObject = CompareTask["objects"][number];
@@ -78,9 +78,8 @@ function WeekTrain({ task, onCorrect, onWrong }: { task: CompareTask; onCorrect:
   const stop = daysTrainStop(task.prompt);
   const hint = daysTrainHint(task);
   const trail = dayTrailOnOptions(task);
-  // With a gap to fill, only Monday and the day the question names are written on the train:
-  // a full train would leave the answer as the only day missing.
-  const named = new Set([0, ...DAYS.flatMap((day, index) => (new RegExp(`\\b${day.name}\\b`).test(task.prompt) ? [index] : []))]);
+  // With a gap to fill, the days are written from Monday up to the day the question names.
+  const written = weekTrainWrittenDays(task.prompt, answer.compareValue);
   const choose = (item: CompareObject, target: string | null) => {
     if (placed) return;
     if (target !== null && target !== (stop ? DROP_STOP : DROP_GAP)) return;
@@ -94,7 +93,7 @@ function WeekTrain({ task, onCorrect, onWrong }: { task: CompareTask; onCorrect:
         <Engine />
         {DAYS.map((day, index) => {
           const gap = !stop && index === answer.compareValue;
-          return <Carriage key={day.name} index={index} gap={gap} blank={!stop && !gap && !named.has(index)} filledWith={placed} />;
+          return <Carriage key={day.name} index={index} gap={gap} blank={!stop && !gap && !written[index]} filledWith={placed} />;
         })}
       </div>
       <div className="mt-4 h-2 rounded-full bg-[#3c2a63]" aria-hidden="true" />

@@ -85,6 +85,18 @@ export function dayTrailOnOptions(task: CompareTask): boolean {
 /** Yesterday, today and tomorrow ride in the middle three of five carriages, in that order. */
 export const CALENDAR_SPOTS = ["Yesterday", "Today", "Tomorrow"] as const;
 
+/**
+ * Which carriages of the week train are written for a gap question. As the guide's day strip does
+ * (Week 5 Lesson 2: "After Monday comes Tuesday"), the days are written in order from Monday up to the
+ * last day the question names; the gap is left empty, and the carriages after it stay blank, so the
+ * answer cannot be found by spotting the one day missing from a full week.
+ */
+export function weekTrainWrittenDays(prompt: string, gapIndex: number): boolean[] {
+  const namedIndexes = WEEK_DAYS.flatMap((day, index) => (new RegExp(`\\b${day.name}\\b`).test(prompt) ? [index] : []));
+  const lastWritten = Math.max(0, ...namedIndexes);
+  return WEEK_DAYS.map((_, index) => index !== gapIndex && index <= lastWritten);
+}
+
 /** A school or weekend question drops at a stop; every other weekday question fills a gap in the train. */
 export function daysTrainStop(prompt: string): "school" | "weekend" | null {
   return /school day/i.test(prompt) ? "school" : /weekend day/i.test(prompt) ? "weekend" : null;

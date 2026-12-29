@@ -19,7 +19,7 @@ import { groundAnswer } from "../lib/ground-answer";
 import { containerWater } from "../lib/measurelands-level1-hands-on";
 import { POUR_PAIRS, POUR_SAME_ID, pourOutcome } from "../data/activities/prepMeasurelands/pour";
 import { showMeWhy } from "../lib/show-me-why";
-import { CALENDAR_SPOTS, WEEK_DAYS, balanceTilt, dayTrailOnOptions, daysTrainStop, usesDaysTrain, usesMeasureStage } from "../lib/measurelands-ground-scenes";
+import { CALENDAR_SPOTS, WEEK_DAYS, balanceTilt, dayTrailOnOptions, daysTrainStop, usesDaysTrain, usesMeasureStage, weekTrainWrittenDays } from "../lib/measurelands-ground-scenes";
 
 type Compare = Extract<PracticeTask, { kind: "measurementCompare" }>;
 type Balance = Extract<PracticeTask, { kind: "balanceScale" }>;
@@ -299,8 +299,23 @@ for (const [lessonId, check] of [
   assert(/<DragPiece label=\{`Pour the/.test(card) && card.includes('data-drop-target="pour-into"'), "The pour cannot be dragged onto the second container.");
 }
 
-// The week train with a gap writes only Monday and the named day: a full train leaves the answer as the only day missing.
-const trainSource = fs.readFileSync(new URL("../components/measurelands/MeasurelandsDaysTrain.tsx", import.meta.url), "utf8");
-assert.match(trainSource, /blank=\{!stop && !gap && !named\.has\(index\)\}/, "The week train shows every day around the gap, so the answer is the only day missing.");
+// The week train with a gap (29 Dec, Sean): the days are written from Monday up to the day the question
+// names, as guide 5:2's day strip does, and the carriages after it stay blank, so the answer is never
+// the only day missing from a full week when a later day could be blanked.
+{
+  const trainSource = fs.readFileSync(new URL("../components/measurelands/MeasurelandsDaysTrain.tsx", import.meta.url), "utf8");
+  assert.match(trainSource, /blank=\{!stop && !gap && !written\[index\]\}/, "The week train does not use weekTrainWrittenDays for its blank carriages.");
+  const DAY_NAMES = WEEK_DAYS.map((day) => day.name as string);
+  const thursday = weekTrainWrittenDays("What day comes after Thursday?", 4);
+  assert.deepEqual(thursday, [true, true, true, true, false, false, false], "After Thursday: Monday to Thursday are written, Friday is the gap, the weekend is blank.");
+  const wednesday = weekTrainWrittenDays("What day comes before Wednesday?", 1);
+  assert.deepEqual(wednesday, [true, false, true, false, false, false, false], "Before Wednesday: Monday and Wednesday are written around the Tuesday gap.");
+  for (const [index, name] of DAY_NAMES.entries()) {
+    for (const gapIndex of [(index + 1) % 7, (index + 6) % 7]) {
+      const written = weekTrainWrittenDays(`What day comes after ${name}?`, gapIndex);
+      assert(!written[gapIndex] && written[0] === (gapIndex !== 0) && written.every((shown, at) => shown === (at !== gapIndex && at <= index)), `The week train for ${name} does not write Monday up to ${name}.`);
+    }
+  }
+}
 
 console.log(`Ground Measurelands generated lessons and quizzes: ${checks} sampled questions pass (ties, orders, sequences, balance scales).`);
