@@ -9,6 +9,7 @@ import { Year2LessonEngine } from "@/components/lesson/Year2LessonEngine";
 import { generatePatternPeaksQuestion, isPatternPeaksQuestion } from "@/data/activities/patternPeaks/generator";
 import { getPatternPeaksLessonConceptIntro, type PatternPeaksYearLabel } from "@/data/programs/patternPeaks";
 import { buildRealmProgramHref } from "@/lib/realms/realm-journey";
+import { isFinalProgramWeek } from "@/lib/program-weeks";
 import { getWorld3DReturnPathForLesson, preserveWorld3DReturnContextForLesson } from "@/lib/world3d/return-context";
 import type { Lesson } from "@/data/programs/year1";
 import { useDemoPreviewMode } from "@/lib/demo-mode";
@@ -103,9 +104,10 @@ export default function PatternPeaksLessonShell({
       lessonId: lesson.id,
     });
   }, [lesson.id, lesson.lesson, level, week]);
+  // The lesson's focus and the check-and-explain line; the activity's internal name ("Fact-family trail")
+  // is not a success criterion a child can read (PP5-18).
   const successCriteria = [
     lesson.focus,
-    `use the ${String(lesson.config?.mechanic ?? "pattern model")} to show my thinking`,
     "check my answer and explain why the rule or equation works",
   ];
   const conceptIntro = getPatternPeaksLessonConceptIntro(level as PatternPeaksYearLabel, week, lesson.lesson);
@@ -135,7 +137,8 @@ export default function PatternPeaksLessonShell({
               realmId="pattern"
               levelNumber={levelNumber}
               practisedSkills={successCriteria}
-              nextUpLabel={lesson.lesson < 3 ? `Week ${week} lesson ${lesson.lesson + 1}` : `Week ${week} review`}
+              // After Lesson 3 comes the week's quiz, or the post-test in the last week (PP5-22).
+              nextUpLabel={lesson.lesson < 3 ? `Week ${week} lesson ${lesson.lesson + 1}` : isFinalProgramWeek("pattern", level, week) ? "Post-test" : `Week ${week} quiz`}
               liveContext={{
                 level,
                 strand: "Algebra",

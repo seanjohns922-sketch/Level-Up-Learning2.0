@@ -1,6 +1,5 @@
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
 import type { MultipleChoiceQuestion, TypedResponseQuestion } from "@/data/activities/year2/lessonEngine";
-import { PATTERN_PEAKS_PROGRAMS, type PatternPeaksYearLabel } from "@/data/programs/patternPeaks";
 
 export type PatternQuizLevel = 3 | 4 | 5 | 6;
 type PatternQuestion = TypedResponseQuestion | MultipleChoiceQuestion;
@@ -326,7 +325,6 @@ function sequenceQuestion(level: PatternQuizLevel, week: number, lesson: number,
 
 function buildTask(level: PatternQuizLevel, week: number, lesson: number, variant: number): PracticeTask {
   const question = sequenceQuestion(level, week, lesson, variant);
-  const lessonPlan = PATTERN_PEAKS_PROGRAMS[`Year ${level}` as PatternPeaksYearLabel][week - 1]!.lessons[lesson - 1]!;
   const options = question.kind === "multiple_choice" ? question.options.map((label, index) => ({ id: String(index), label })) : undefined;
   const correctIndex = question.kind === "multiple_choice" ? question.options.indexOf(question.answer) : -1;
   const position = (lesson - 1) * 5 + variant;
@@ -343,7 +341,8 @@ function buildTask(level: PatternQuizLevel, week: number, lesson: number, varian
     options,
     correctOptionIds: correctIndex >= 0 ? [String(correctIndex)] : undefined,
     feedback: {
-      correct: `Correct. You used ${lessonPlan.title.toLowerCase()} accurately.`,
+      // Lesson titles are verbs ("Use factor clues"), so a sentence built from one read "You used use ..." (PP5-17).
+      correct: "Correct!",
       wrong: "Check the complete relationship, then test the rule one step at a time.",
     },
     difficulty,
