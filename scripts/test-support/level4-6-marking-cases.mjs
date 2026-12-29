@@ -741,10 +741,18 @@ export function measurelandsRound2Cases() {
     const squares = { kind: 'area', scene: 'countSquares', prompt: 'What is the area?', cells: [[0, 0], [1, 0], [0, 1]], gridW: 2, gridH: 2, areaUnit: 'cm²', options: [3, 4, 2], correctNumber: 3 };
     typedMarksAsTapped(AREA, 'MeasurelandsAreaCard', squares, 4, (n) => `${n} cm²`);
     const mixed = { kind: 'precisionMeasure', scene: 'readMixed', attribute: 'length', valueSmall: 160, prompt: 'How long is it?', options: ['1 m', '1 m 50 cm', '1 m 60 cm'], correctOption: '1 m 60 cm' };
-    for (const [boxes, expected] of [[['1', '60'], RIGHT], [['', '160'], RIGHT], [['1 m', '60 cm'], RIGHT], [['1', '50'], WRONG], [['1', ''], WRONG]]) {
+    for (const [boxes, expected] of [[['1', '60'], RIGHT], [['', '160'], RIGHT], [['1 m', '60 cm'], RIGHT], [['1.6', ''], RIGHT], [['1.60 m', ''], RIGHT], [['1', '50'], WRONG], [['1', ''], WRONG], [['1.5', ''], WRONG], [['1 kg', '60'], WRONG]]) {
       const t = card(PRECISION, 'MeasurelandsPrecisionCard', mixed, 5);
       t.type(...boxes);
       assert.deepEqual(t.result(), expected, `mixed reading: ${boxes}`);
+      checks++;
+    }
+    // Floating point: 1.15 m is 114.99999999999999 cm unrounded; every 1.01-1.99 m typed in metres is right.
+    for (let cm = 101; cm <= 199; cm++) {
+      const reading = { ...mixed, valueSmall: cm, options: ['1 m', `1 m ${cm - 100} cm`, '2 m'], correctOption: `1 m ${cm - 100} cm` };
+      const t = card(PRECISION, 'MeasurelandsPrecisionCard', reading, 5);
+      t.type((cm / 100).toFixed(2), '');
+      assert.deepEqual(t.result(), RIGHT, `mixed reading: ${(cm / 100).toFixed(2)} m for 1 m ${cm - 100} cm`);
       checks++;
     }
     const protractor = { kind: 'protractor', scene: 'read', angle: 70, baselineSide: 'right', guidance: 'full', prompt: 'What is the angle?', options: [70, 110, 40], correctOption: 70 };

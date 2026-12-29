@@ -42,9 +42,16 @@ export function MeasureTypedMixed({ label, units, ratio, answerSmall, onCorrect,
   return (
     <SlimTypedAnswer tone="measure" label={label} units={units} someBlank ready waitingNote=""
       onSubmit={(typed) => {
-        const [big, small] = typed.map((value, i) => (value.trim() ? (typedQuantityMatches(value, Number(value.replace(/[^\d.]/g, "")), units[i]) ? Number(value.replace(/[^\d.]/g, "")) : NaN) : 0));
+        // A blank box is none of that unit; anything that is not a number (in the box's own unit) is wrong.
+        const amount = (value: string, unit: string) => {
+          if (!value.trim()) return 0;
+          const number = Number(value.replace(/[^\d.]/g, ""));
+          return typedQuantityMatches(value, number, unit) ? number : NaN;
+        };
+        const total = amount(typed[0] ?? "", units[0]) * ratio + amount(typed[1] ?? "", units[1]);
         const text = typed.map((value, i) => (value.trim() ? `${value.replace(/\s*[a-zA-Z]+$/, "")} ${units[i]}` : "")).filter(Boolean).join(" ");
-        if (Number.isFinite(big) && Number.isFinite(small) && big! * ratio + small! === answerSmall) onCorrect(text); else onWrong(text);
+        // Compared within a tiny tolerance: 1.15 m is 114.99999999999999 cm in floating point.
+        if (Math.abs(total - answerSmall) < 1e-9 * Math.max(1, answerSmall)) onCorrect(text); else onWrong(text);
       }} />
   );
 }
