@@ -324,6 +324,9 @@ for (let draw = 0; draw < DRAWS; draw += 1) {
       const [giveaway] = unitGiveaways(task);
       assert(!giveaway, `${id}: ${giveaway?.correct} is the only choice in its unit (${JSON.stringify(giveaway?.options)})`);
       // The camp bushwalk once offered "400 m, 400 m, 4000 m" (km × 100 equals m ÷ 10).
+      // Gauge's claim states his number only: "(he went around the edge)" named the keyed error.
+      const statement = (task as { statement?: string }).statement ?? "";
+      assert(!/\(he |— he |\bhe (added|measured|found|went)\b/.test(statement), `${id}: "${statement}" names Gauge's mistake`);
       const [repeated] = duplicateChoices(task);
       assert(!repeated, `${id}: a choice appears twice (${JSON.stringify(repeated?.options)})`);
       // One child carries at most 3 L of water (the camp once gave each student 15–20 L).

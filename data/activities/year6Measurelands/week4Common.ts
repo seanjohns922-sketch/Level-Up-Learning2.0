@@ -94,7 +94,10 @@ export function compareTask(measure: Measure, context?: { label: string; emoji: 
     prompt: "Which is greater?",
     speakText: `Which is greater: ${fmt(a.value)} ${a.unit} or ${fmt(b.value)} ${b.unit}? Convert to the same unit first.`,
     badgeLabel: "Which Is Greater?",
-    feedback: { correct: "Yes — convert to the same unit to compare.", wrong: "Convert both to the same unit, then compare." },
+    feedback: {
+      correct: "Yes — convert to the same unit to compare.",
+      wrong: `${fmt(a.value)} ${a.unit} = ${fmt(r5(a.value * c.factor))} ${c.small}, so ${r5(a.value * c.factor) > b.value ? `${fmt(a.value)} ${a.unit}` : `${fmt(b.value)} ${b.unit}`} is greater.`,
+    },
   };
 }
 

@@ -84,7 +84,7 @@ export function predictTask(): AreaTask {
     prompt: "Predict: how many square units?",
     speakText: `This rectangle has ${width} rows and ${length} columns. Predict how many square units there are, then reveal to check.`,
     badgeLabel: "Discover the Pattern",
-    feedback: { correct: "You predicted it!", wrong: "Rows × columns — try again." },
+    feedback: { correct: "You predicted it!", wrong: `${width} rows × ${length} columns = ${length * width} square units.` },
   };
 }
 
@@ -150,10 +150,10 @@ function chooseAreaTask(length: number, width: number, unit: "cm²" | "m²", ctx
     kind: "area", scene: "chooseArea", gridW: length, gridH: width, areaUnit: unit,
     options, correctNumber: correct,
     context: ctx?.label, emoji: ctx?.emoji,
-    prompt: "Which is the area?",
-    speakText: "Choose the correct area. Remember: area is length times width, not the distance around.",
-    badgeLabel: "Choose the Area",
-    feedback: { correct: `Yes — ${length} × ${width} = ${correct} ${unit}.`, wrong: `Area is length × width = ${correct} ${unit}, not the perimeter.` },
+    prompt: "What is the area?",
+    speakText: "What is the area? Remember: area is length times width, not the distance around.",
+    badgeLabel: "Find the Area",
+    feedback: { correct: `Yes — ${length} × ${width} = ${correct} ${unit}.`, wrong: `Area = ${length} × ${width} = ${correct} ${unit}.` },
   };
 }
 
@@ -162,8 +162,8 @@ function mistakeDimsTask(length: number, width: number, unit: "cm²" | "m²", ct
   const perim = 2 * (length + width);
   const useAdd = randInt(2) === 0;
   const statement = useAdd
-    ? `Gauge says the area is ${added} ${unit} (he added the sides).`
-    : `Gauge says the area is ${perim} ${unit} (he went around the edge).`;
+    ? `Gauge says the area is ${added} ${unit}.`
+    : `Gauge says the area is ${perim} ${unit}.`;
   const correctReason = useAdd ? "He added instead of multiplying" : "He found the perimeter, not the area";
   const distractors = ["He multiplied correctly", "He used the wrong units", "He measured the wrong shape"];
   return {
@@ -172,7 +172,7 @@ function mistakeDimsTask(length: number, width: number, unit: "cm²" | "m²", ct
     reasonOptions: shuffle([correctReason, distractors[0]!, useAdd ? distractors[2]! : distractors[1]!]),
     correctReason,
     prompt: "What did Professor Gauge do wrong?",
-    speakText: `${statement} What did he do wrong? The area should be length times width.`,
+    speakText: `${statement} What did he do wrong?`,
     badgeLabel: "Professor Gauge's Mistake",
     feedback: { correct: `Right — the area is ${length} × ${width} = ${length * width} ${unit}.`, wrong: `Area is length × width = ${length * width} ${unit}.` },
   };

@@ -177,7 +177,7 @@ export function finishTask(): TimeTask {
     prompt: "What time does it finish?",
     speakText: `It starts at ${fmt12(start)} and lasts ${fmtDur(dur)}. What time does it finish?`,
     badgeLabel: "Finish Time",
-    feedback: { correct: `Yes — ${fmt12(start + dur)}.`, wrong: "Add the duration to the start time." },
+    feedback: { correct: `Yes — ${fmt12(start + dur)}.`, wrong: `${fmt12(start)} + ${fmtDur(dur)} = ${fmt12(start + dur)}.` },
   };
 }
 

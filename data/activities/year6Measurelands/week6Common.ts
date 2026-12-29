@@ -96,10 +96,10 @@ function whichTask(type: "line" | "point"): AngleTask {
   return {
     kind: "angleReason", scene: "which", diagram: { type, sectors: makeSectors(g.knowns, g.missing) },
     options: shuffle(opts), correctNumber: g.missing, total,
-    prompt: "Which is the missing angle?",
-    speakText: `Which of these is the missing angle? Remember the total is ${total} degrees.`,
-    badgeLabel: "Which Answer Is Correct?",
-    feedback: { correct: `Yes — ${g.missing}°.`, wrong: `Use ${total}°, not ${other}°. It's ${g.missing}°.` },
+    prompt: "What is the missing angle?",
+    speakText: `What is the missing angle? Remember the total is ${total} degrees.`,
+    badgeLabel: "Find the Missing Angle",
+    feedback: { correct: `Yes — ${g.missing}°.`, wrong: `Subtract from ${total}°: it's ${g.missing}°.` },
   };
 }
 export function lineWhich(): AngleTask { return whichTask("line"); }

@@ -200,8 +200,8 @@ export function compositeMistakeTask(mode: "cells" | "dims", unit?: "cm²" | "m�
   const wholeBox = randInt(2) === 0;
   const u = unit ? " " + unit : " square units";
   const statement = wholeBox
-    ? `Gauge says the area is ${box}${u} — he measured the whole box.`
-    : `Gauge says the area is ${forgot}${u} — he found only one rectangle.`;
+    ? `Gauge says the area is ${box}${u}.`
+    : `Gauge says the area is ${forgot}${u}.`;
   const correctReason = wholeBox ? "He counted the missing corner" : "He forgot one of the rectangles";
   const distractors = ["He measured everything correctly", "He added the sides instead of the areas"];
   return {
