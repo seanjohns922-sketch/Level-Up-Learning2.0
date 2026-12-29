@@ -6,6 +6,7 @@ import { getYear6WeeklyQuiz } from "@/data/quizzes/year6";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
 import { getY6MeasurelandsLessonQuizContribution, resolveY6MeasurelandsLessonTask } from "@/data/activities/year6Measurelands/registry";
 import { quizTaskKey } from "@/data/activities/year6Measurelands/quizUtils";
+import { firstAfterTask, latestTask } from "@/data/activities/year6Measurelands/week5Common";
 import { LEVEL_SIX_LESSON_CONTENT } from "@/data/activities/starpath/level6";
 import { getStarpathQuizTasks } from "@/data/activities/starpath/ground/week1Quiz";
 import { getStatisticaLevel6TaskSet, mediaCalculateTask, mediaCompareTask, mediaSupportedConclusionTask, STATISTICA_LEVEL6_LESSON_IDS } from "@/data/activities/statistica/level6";
@@ -346,6 +347,19 @@ for (let draw = 0; draw < DRAWS; draw += 1) {
       assert.equal(task.startMin < 720, task.answerMin < 720, `${id}: finish time crosses noon (${task.startMin} → ${task.answerMin} minutes)`);
     }
   }
+}
+
+// Timetable answers move between rows: "next departure" was always row 2, and "latest service"
+// was row 3 in 86% of items, usually arriving exactly at the deadline.
+for (const [label, build] of [["next departure", firstAfterTask], ["latest service", latestTask]] as const) {
+  const rows = new Map<string, number>();
+  for (let draw = 0; draw < 600; draw += 1) {
+    const task = build() as { answerRowId: string; prompt: string; rows: Array<{ arriveMin: number }> };
+    rows.set(task.answerRowId, (rows.get(task.answerRowId) ?? 0) + 1);
+    const deadline = /arrive by (\d\d):(\d\d)/.exec(task.prompt);
+    if (deadline) assert(!task.rows.some((row) => row.arriveMin === Number(deadline[1]) * 60 + Number(deadline[2])), `Measurelands ${label}: a service arrives exactly at the deadline`);
+  }
+  assert(Math.max(...rows.values()) / 600 <= 0.6, `Measurelands ${label}: the answer sits in one row (${JSON.stringify([...rows])})`);
 }
 
 // Split-the-shape choices: exactly the keyed cut leaves two rectangles (checked on the grid cells).

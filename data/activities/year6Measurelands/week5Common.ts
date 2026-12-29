@@ -47,10 +47,19 @@ function makeServices(): { rows: Row[]; dest: string; emoji: string } {
 }
 
 // Latest service that still arrives by the deadline (not the earliest departure!).
+// The deadline falls 5 or 10 minutes after the second or third arrival and before the next one,
+// so the answer is not always row 3 and never simply the row whose arrival matches the deadline.
 export function latestTask(): TimetableTask {
-  const { rows, dest, emoji } = makeServices();
-  const arrives = rows.map((r) => r.arriveMin).sort((a, b) => a - b);
-  const T = arrives[2]!; // 3 services arrive by T, 1 after
+  let services: ReturnType<typeof makeServices>;
+  let T: number;
+  let arrives: number[];
+  do {
+    services = makeServices();
+    arrives = services.rows.map((r) => r.arriveMin).sort((a, b) => a - b);
+    const k = choose([1, 2]);
+    T = arrives[k]! + choose([5, 10]);
+  } while (arrives.includes(T) || arrives.filter((arrival) => arrival > T).length < 1 || arrives.filter((arrival) => arrival <= T).length < 2);
+  const { rows, dest, emoji } = services;
   const eligible = rows.filter((r) => r.arriveMin <= T);
   const correct = eligible.reduce((a, b) => (a.departMin >= b.departMin ? a : b));
   return {
@@ -67,7 +76,9 @@ export function latestTask(): TimetableTask {
 // Next departure at/after you reach the platform.
 export function firstAfterTask(): TimetableTask {
   const { rows, dest, emoji } = makeServices();
-  const T = Math.round((rows[0]!.departMin + rows[1]!.departMin) / 2 / 5) * 5;
+  // The platform time falls between any two neighbouring departures, so the answer is not always row 2.
+  const i = choose([0, 1, 2]);
+  const T = Math.round((rows[i]!.departMin + rows[i + 1]!.departMin) / 2 / 5) * 5;
   const correct = rows.filter((r) => r.departMin >= T).sort((a, b) => a.departMin - b.departMin)[0]!;
   return {
     kind: "timetable", scene: "find", context: { label: dest, emoji },
