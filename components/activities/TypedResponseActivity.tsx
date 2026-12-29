@@ -2735,6 +2735,14 @@ export default function TypedResponseActivity({
       return;
     }
 
+    // A renaming question wants the value written to a set number of places (2.350, not 2.35).
+    if (questionData.decimalPlaces != null) {
+      const places = normalizeNumberInput(typed).split(".")[1]?.length ?? 0;
+      if (places === questionData.decimalPlaces && numericInputsMatch(typed, questionData.answer)) onCorrect?.(typed);
+      else onWrong?.(enteredAnswer());
+      return;
+    }
+
     if (isNumericInputOnly) {
       if (acceptedAnswerList.some((answerOption) => numericInputsMatch(typed, answerOption))) {
         onCorrect?.(typed);

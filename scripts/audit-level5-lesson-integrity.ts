@@ -69,6 +69,19 @@ const activitiesFor = (lessonId: string, mode: string) => {
   return { lesson, activities };
 };
 
+// L5-2: "Write it to thousandths" (Week 1 Lesson 1 and Week 12 Lesson 1) wants exactly three decimal places.
+for (const lessonId of ["y5-w1-l1", "y5-w12-l1"]) {
+  const { lesson, activities } = activitiesFor(lessonId, "read_write_rename_decimals");
+  let renames = 0;
+  for (const activity of activities) for (let run = 0; run < RUNS; run += 1) {
+    const question = generateQuestion(5, lesson, activity) as NumberQuestion & { decimalPlaces?: number };
+    if (question.kind !== "typed_response" || !/to thousandths/.test(question.prompt)) continue;
+    renames += 1;
+    assert(question.decimalPlaces === 3 && /^\d+\.\d{3}$/.test(String(question.answer)), `${lessonId}: "${question.prompt}" must want three decimal places (${question.answer})`);
+  }
+  assert(renames > 0, `${lessonId} asks no rename-to-thousandths questions`);
+}
+
 // Number: no choice has the same value as the answer, and no rename gives the answer away.
 for (const [lessonId, mode] of [["y5-w1-l1", "read_write_rename_decimals"], ["y5-w12-l1", "read_write_rename_decimals"], ["y5-w2-l2", "decimal_rounding_estimation"]] as const) {
   const { lesson, activities } = activitiesFor(lessonId, mode);

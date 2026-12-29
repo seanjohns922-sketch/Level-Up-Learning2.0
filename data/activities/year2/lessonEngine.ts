@@ -3681,6 +3681,8 @@ export type TypedResponseQuestion = {
   prompt: string;
   answer: string;
   acceptedAnswers?: string[];
+  /** The typed answer must show exactly this many decimal places: "Write 2.35 to thousandths" wants 2.350 (L5-2). */
+  decimalPlaces?: number;
   helper?: string;
   // Shown only after a wrong answer (the helper stays as the always-visible
   // subtitle). Use it to reveal a rule that must not be given away up front.
@@ -13375,6 +13377,8 @@ function generateGenericQuestion(
           kind: "typed_response",
           prompt: `The place value chart shows ${baseText}. Write the same value to thousandths.`,
           answer: renamedText,
+          // Renaming is the skill, so 2.35 for "to thousandths" is not accepted: it must be written 2.350.
+          decimalPlaces: 3,
           helper: "Rename the decimal without changing its value.",
           placeholder: "Type the renamed decimal",
           visual,

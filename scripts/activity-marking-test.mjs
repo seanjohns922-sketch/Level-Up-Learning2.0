@@ -10,6 +10,11 @@ function typed(component, questionData, value, expected) {
   if (String(value).trim()) assert.equal(wrong, expected ? 0 : 1, `${component}: wrong callback`);
   checks++;
 }
+// L5-2: "Write 2.35 to thousandths" checks the renaming: exactly three decimal places, the same value.
+{
+  const rename = { kind: 'typed_response', prompt: 'The place value chart shows 2.35. Write the same value to thousandths.', answer: '2.350', decimalPlaces: 3 };
+  for (const [value, expected] of [['2.350', true], [' 2.350 ', true], ['2.35', false], ['2.3500', false], ['2.351', false], ['2350', false]]) typed('TypedResponseActivity', rename, value, expected);
+}
 const mab = { kind: 'place_value_builder', mode: 'missing_mab_part', targetNumber: 596, placeValues: ['hundreds','tens','ones'], hundreds: 5, tens: 9, ones: null, place: 'ones', prompt: 'The number is 596. How many ones are missing?', answer: 6 };
 for (const [value, expected] of [['6',true],['0',false],['596',false],['',false]]) typed('PlaceValueBuilder', mab, value, expected);
 for (const [place, answer, hidden] of [['tens',90,{tens:null,ones:6}],['hundreds',500,{hundreds:null,ones:6}]]) {
