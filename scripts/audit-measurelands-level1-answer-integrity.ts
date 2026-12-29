@@ -212,6 +212,15 @@ checks += 1;
   checks += 3;
 }
 
+// Week 4 intros name each activity and its duration as the activity list does (29 Dec re-check:
+// Lesson 2 still said "School Day … lasts about a day" after it became "Going to School").
+for (const file of ["week4Lesson1.ts", "week4Lesson2.ts"]) {
+  // Comments may name the old labels; only quoted child-facing text counts.
+  const source = read(`data/activities/year1Measurelands/${file}`).split("\n").filter((line) => !line.trim().startsWith("//")).join("\n");
+  assert(!/School Day|School Holidays|Festival Week|lasts about a day/.test(source), `${file} still uses an old Week 4 activity name or duration.`);
+}
+checks += 1;
+
 // Week 6 quiz: every item is in its lesson's own form (29 Dec re-check: "two weeks later" and
 // "Which event happens between the other two?" are never practised), and no item repeats another.
 {
