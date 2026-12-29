@@ -1,6 +1,6 @@
 import { patternTokenName, type Difficulty, type PracticeTask, type Year1PatternToken } from "./practice-task";
 
-const UNITS: readonly Year1PatternToken[][] = [
+export const YEAR1_PATTERN_UNITS: readonly Year1PatternToken[][] = [
   ["amber-star", "cyan-gem"],
   ["blue-circle", "green-square"],
   ["rose-robot", "amber-star", "cyan-gem"],
@@ -9,7 +9,7 @@ const UNITS: readonly Year1PatternToken[][] = [
   ["cyan-gem", "rose-robot", "rose-robot"],
 ];
 
-const ALL_TOKENS: readonly Year1PatternToken[] = [
+export const YEAR1_PATTERN_TOKENS: readonly Year1PatternToken[] = [
   "amber-star",
   "cyan-gem",
   "rose-robot",
@@ -21,7 +21,7 @@ const ALL_TOKENS: readonly Year1PatternToken[] = [
 let cursor = 0;
 
 function nextUnit(difficulty: Difficulty): Year1PatternToken[] {
-  const pool = difficulty === "easy" ? UNITS.slice(0, 2) : UNITS;
+  const pool = difficulty === "easy" ? YEAR1_PATTERN_UNITS.slice(0, 2) : YEAR1_PATTERN_UNITS;
   const unit = pool[cursor % pool.length]!;
   cursor += 1;
   return [...unit];
@@ -30,7 +30,7 @@ function nextUnit(difficulty: Difficulty): Year1PatternToken[] {
 const tokenName = patternTokenName;
 
 function paletteFor(unit: readonly Year1PatternToken[]): Year1PatternToken[] {
-  const extra = ALL_TOKENS.find((token) => !unit.includes(token))!;
+  const extra = YEAR1_PATTERN_TOKENS.find((token) => !unit.includes(token))!;
   return [...unit.filter((token, index) => unit.indexOf(token) === index), extra];
 }
 

@@ -1,12 +1,26 @@
 // Level 1 Week 12 mixed review sprint questions (pressed answers, four choices). Kept apart from the
 // card so the Level 1 answer-integrity audit can check every kind.
 
+import { patternTokenName, type Year1PatternToken } from "./practice-task";
+import { YEAR1_PATTERN_TOKENS, YEAR1_PATTERN_UNITS } from "./week11";
+
 function randInt(min: number, max: number) {
   return Math.floor(Math.random() * (max - min + 1)) + min;
 }
 
-/** `near` lists the believable slips for this item (one ten off, the number before), used as choices first. */
-export type SprintQ = { prompt: string; answer: number; near?: number[]; twoDollarCoins?: number };
+/**
+ * `near` lists the believable slips for this item (one ten off, the number before), used as choices
+ * first. A pattern question shows Week 11's tokens: `answer` is the place of the next token in
+ * `pattern.choices`, and the choices are pressed as pictures.
+ */
+export type SprintQ = {
+  prompt: string;
+  speakText?: string;
+  answer: number;
+  near?: number[];
+  twoDollarCoins?: number;
+  pattern?: { shown: Year1PatternToken[]; choices: Year1PatternToken[] };
+};
 
 export function buildOptions(answer: number, near: number[] = []) {
   const set = new Set<number>([answer]);
@@ -15,6 +29,12 @@ export function buildOptions(answer: number, near: number[] = []) {
     for (const n of [answer + spread, answer - spread]) if (n >= 0 && set.size < 4) set.add(n);
   }
   return Array.from(set).sort(() => Math.random() - 0.5);
+}
+
+/** The choices for a question: four numbers, or each of a pattern question's token choices once. */
+export function sprintOptions(question: SprintQ): number[] {
+  if (question.pattern) return question.pattern.choices.map((_, index) => index).sort(() => Math.random() - 0.5);
+  return buildOptions(question.answer, question.near);
 }
 
 // The Week 12 review checks every Level 1 number topic: adding and taking away within 20, sharing
@@ -57,10 +77,10 @@ export function makeQuestion(kind = randInt(0, SPRINT_KINDS - 1)): SprintQ {
     return { prompt: `Make groups of ${perGroup} from ${total}. How many groups?`, answer: total / perGroup };
   }
   if (kind === 6) {
-    const tens = randInt(2, 11);
+    // Week 3 practises tens and ones from 10 to 99.
+    const tens = randInt(1, 9);
     const ones = randInt(1, 9);
     const answer = tens * 10 + ones;
-    if (answer > 120) return makeQuestion(kind);
     return { prompt: `${tens} tens and ${ones} ones = ?`, answer, near: [answer + 10, answer - 10, ones * 10 + tens] };
   }
   if (kind === 7) {
@@ -79,9 +99,16 @@ export function makeQuestion(kind = randInt(0, SPRINT_KINDS - 1)): SprintQ {
     const coins = randInt(2, 6);
     return { prompt: "How many dollars are these $2 coins worth?", answer: coins * 2, near: [coins, coins * 2 + 1], twoDollarCoins: coins };
   }
-  const unit = [[1, 2], [3, 5, 5], [2, 4, 6], [7, 7, 1]][randInt(0, 3)]!;
-  const shown = randInt(unit.length + 1, unit.length * 2);
-  const pattern = Array.from({ length: shown }, (_, i) => unit[i % unit.length]!);
-  const answer = unit[shown % unit.length]!;
-  return { prompt: `What comes next? ${pattern.join(", ")}, __`, answer, near: unit.filter((n) => n !== answer) };
+  // A repeating pattern of Week 11's shape and colour tokens, as Level 1 teaches patterns.
+  const unit = YEAR1_PATTERN_UNITS[randInt(0, YEAR1_PATTERN_UNITS.length - 1)]!;
+  const length = randInt(unit.length + 1, unit.length * 2);
+  const shown = Array.from({ length }, (_, i) => unit[i % unit.length]!);
+  const next = unit[length % unit.length]!;
+  const choices = [...new Set(unit), YEAR1_PATTERN_TOKENS.find((token) => !unit.includes(token))!];
+  return {
+    prompt: "What comes next in the pattern?",
+    speakText: `What comes next? ${shown.map(patternTokenName).join(", ")}.`,
+    answer: choices.indexOf(next),
+    pattern: { shown, choices },
+  };
 }

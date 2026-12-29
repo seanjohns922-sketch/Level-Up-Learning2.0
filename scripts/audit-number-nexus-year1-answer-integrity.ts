@@ -10,7 +10,7 @@ import { generateWeek4Task } from "../data/activities/year1/week4";
 import { generateWeek5Task } from "../data/activities/year1/week5";
 import { generateWeek8Task } from "../data/activities/year1/week8";
 import { generateWeek9Task } from "../data/activities/year1/week9";
-import { buildOptions, makeQuestion } from "../data/activities/year1/week12-sprint";
+import { makeQuestion, sprintOptions } from "../data/activities/year1/week12-sprint";
 import { partitionTwoWaysCards, pickPartitionTarget } from "../data/activities/year1/partition-two-ways";
 import { buildYear1NumberNexusWeeklyQuiz, type Year1NumberNexusQuizQuestion } from "../data/quizzes/year1NumberNexus";
 
@@ -206,13 +206,24 @@ let checks = 0;
 // grouping; every question has four different choices with the answer among them.
 {
   const prompts = Array.from({ length: 11 }, (_, kind) => Array.from({ length: 40 }, () => makeQuestion(kind))).flat();
-  for (const topic of [/tens and \d+ ones/, /comes (after|before) \d{3}/, /Count by (2|5|10)s/, /\$2 coins/, /What comes next\?/]) {
+  for (const topic of [/tens and \d+ ones/, /comes (after|before) \d{3}/, /Count by (2|5|10)s/, /\$2 coins/, /What comes next in the pattern\?/]) {
     assert(prompts.some((question) => topic.test(question.prompt)), `The Week 12 sprint never asks ${topic}.`);
   }
   for (const question of prompts) {
-    const options = buildOptions(question.answer, question.near);
+    const options = sprintOptions(question);
+    if (question.pattern) {
+      // Patterns are shown with Week 11's tokens (29 Dec re-check: not "3, 5, 5, 3, 5, 5, __").
+      const { shown, choices } = question.pattern;
+      // The shortest repeat that the shown tokens follow, worked out again, gives the next token.
+      const period = shown.findIndex((_, size) => size > 0 && size < shown.length && shown.every((token, index) => token === shown[index % size]));
+      assert(period > 0 && choices[question.answer] === shown[shown.length % period], `Sprint pattern is keyed wrongly: ${shown.join(", ")}.`);
+      assert(new Set(choices).size === choices.length && options.length === choices.length, `Sprint pattern repeats a choice: ${choices.join(", ")}.`);
+      continue;
+    }
     assert(options.length === 4 && new Set(options).size === 4 && options.includes(question.answer) && options.every((n) => n >= 0), `Sprint "${question.prompt}" offers ${options.join(", ")}.`);
   }
+  // Week 3 practises tens and ones from 10 to 99 only.
+  for (const question of prompts.filter((item) => /tens and \d+ ones/.test(item.prompt))) assert(question.answer >= 11 && question.answer <= 99, `Sprint asks ${question.prompt}, beyond Week 3's 10 to 99.`);
   assert(prompts.filter((question) => question.twoDollarCoins).every((question) => question.answer === question.twoDollarCoins! * 2), "A sprint coin question has the wrong total.");
   checks += 3;
 }

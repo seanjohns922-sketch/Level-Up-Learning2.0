@@ -6,7 +6,9 @@ import { Volume2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { speak } from "@/lib/speak";
 import { COINS, moneyClass } from "@/lib/money-pieces";
-import { buildOptions, makeQuestion, type SprintQ } from "@/data/activities/year1/week12-sprint";
+import { makeQuestion, sprintOptions, type SprintQ } from "@/data/activities/year1/week12-sprint";
+import { patternTokenName } from "@/data/activities/year1/practice-task";
+import { RepeatingPatternStrip, RepeatingPatternToken } from "@/components/number-nexus/RepeatingPatternVisual";
 
 const TWO_DOLLAR = COINS.find((coin) => coin.value === 2)!;
 
@@ -23,7 +25,7 @@ export default function MixedReviewSprint({
 }) {
   const [timeLeft, setTimeLeft] = useState(durationSeconds);
   const [q, setQ] = useState<SprintQ>(() => makeQuestion());
-  const [options, setOptions] = useState<number[]>(() => buildOptions(q.answer, q.near));
+  const [options, setOptions] = useState<number[]>(() => sprintOptions(q));
   const [score, setScore] = useState(0);
   const [finished, setFinished] = useState(false);
 
@@ -44,7 +46,7 @@ export default function MixedReviewSprint({
   function nextQ() {
     const nq = makeQuestion();
     setQ(nq);
-    setOptions(buildOptions(nq.answer, nq.near));
+    setOptions(sprintOptions(nq));
   }
 
   function choose(opt: number) {
@@ -53,7 +55,7 @@ export default function MixedReviewSprint({
       onStepCorrect?.();
       nextQ();
     } else {
-      onWrong?.(opt, String(q.answer));
+      onWrong?.(q.pattern ? patternTokenName(q.pattern.choices[opt]!) : opt, q.pattern ? patternTokenName(q.pattern.choices[q.answer]!) : String(q.answer));
     }
   }
 
@@ -63,7 +65,7 @@ export default function MixedReviewSprint({
         <div className="text-sm font-bold text-slate-700">Time: {timeLeft}s</div>
         <button
           type="button"
-          onClick={() => speak(q.prompt)}
+          onClick={() => speak(q.speakText ?? q.prompt)}
           className="px-3 py-2 rounded-lg border border-slate-200 text-sm font-bold text-slate-700 hover:bg-slate-50"
         >
           <span className="inline-flex items-center gap-1.5"><Volume2 className="h-4 w-4" /> Read</span>
@@ -80,7 +82,28 @@ export default function MixedReviewSprint({
           ))}
         </div>
       ) : null}
+      {q.pattern ? (
+        <div className="mb-3 flex flex-wrap items-center justify-center gap-3">
+          <RepeatingPatternStrip sequence={q.pattern.shown} compact />
+          <span className="grid h-11 w-11 place-items-center rounded-lg border-2 border-dashed border-slate-400 text-xl font-black text-slate-500" aria-label="next">?</span>
+        </div>
+      ) : null}
 
+      {q.pattern ? (
+        <div className="flex flex-wrap justify-center gap-3">
+          {options.map((opt) => (
+            <button
+              key={opt}
+              type="button"
+              onClick={() => choose(opt)}
+              aria-label={patternTokenName(q.pattern!.choices[opt]!)}
+              className="rounded-xl border border-slate-200 p-2 hover:bg-slate-50"
+            >
+              <RepeatingPatternToken token={q.pattern!.choices[opt]!} />
+            </button>
+          ))}
+        </div>
+      ) : (
       <div className="grid gap-2">
         {options.map((opt) => (
           <button
@@ -93,6 +116,7 @@ export default function MixedReviewSprint({
           </button>
         ))}
       </div>
+      )}
 
       <div className="mt-3 text-xs text-slate-500">Score: {score}</div>
     </div>
