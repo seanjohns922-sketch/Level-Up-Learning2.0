@@ -219,7 +219,7 @@ check(sawMode, "Level 5 must use mode reads");
     for (let call = 0; call < 9; call += 1) {
       const task = set.activities[call % 3]!();
       const words = JSON.stringify([(task as { speakText?: string }).speakText, (task as { feedback?: unknown }).feedback]);
-      if (/mode/i.test(task.prompt ?? "")) check(!/column/i.test(words), `${lessonId}: mode feedback says column on a dot plot: ${words}`);
+      if (/mode/i.test((task as { prompt?: string }).prompt ?? "")) check(!/column/i.test(words), `${lessonId}: mode feedback says column on a dot plot: ${words}`);
     }
   }
 }
@@ -258,7 +258,7 @@ for (const lessonId of STATISTICA_LEVEL5_LESSON_IDS) {
   const quizSource = fs.readFileSync(path.join(process.cwd(), "components/starpath/StarpathVoyageQuiz.tsx"), "utf8");
   check(/const context = reviewQuestionContext\(task\);/.test(quizSource), "The quiz review must add each Statistica card's data to its heading");
   for (const week of [2, 3, 5]) {
-    const headings = buildStatisticaLevel5WeeklyQuiz(week).map((task) => `${task.prompt} (${reviewQuestionContext(task)})`);
+    const headings = buildStatisticaLevel5WeeklyQuiz(week).map((task) => `${(task as { prompt?: string }).prompt} (${reviewQuestionContext(task)})`);
     check(new Set(headings).size === headings.length, `Week ${week} quiz review has cards that read the same: ${headings.filter((h, i) => headings.indexOf(h) !== i).join(" | ")}`);
   }
 }
