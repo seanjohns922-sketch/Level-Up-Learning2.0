@@ -32,7 +32,7 @@ const RULES: Rule[] = [
   [/Two shelves are parallel\. A brace makes an angle of (\d+)° with the top shelf\. What is the co-interior angle/, (m) => v('parallel', [n(m[1])], { relation: 'cointerior', angleLabels: [`${m[1]}°`, 'x'], description: 'A diagonal brace crosses two parallel shelves. The matching arrows mark the parallel shelves.', rails: true })],
   // Angles in triangles and quadrilaterals
   [/triangle has interior angles of (\d+)° and (\d+)°\. Which calculation finds the third/, (m) => v('triangleAngles', [n(m[1]), n(m[2])])],
-  [/isosceles triangle has apex angle (\d+)°/, (m) => { const apex = n(m[1]), base = (180 - apex) / 2; return v('triangleAngles', [base, base, apex], { labels: ['isosceles'] }); }],
+  [/isosceles triangle has apex angle (\d+)°(?!.*exterior)/, (m) => { const apex = n(m[1]), base = (180 - apex) / 2; return v('triangleAngles', [base, base, apex], { labels: ['isosceles'] }); }],
   // Quadrilaterals are drawn with every corner at its stated size (x at the fourth).
   [/quadrilateral has interior angles of (\d+)°, (\d+)° and (\d+)°/, (m) => quadrilateralAngleVisual(n(m[1]), n(m[2]), n(m[3]))],
   [/quadrilateral has angles of (\d+)°, (\d+)°, (\d+)° and x°/, (m) => quadrilateralAngleVisual(n(m[1]), n(m[2]), n(m[3]))],
