@@ -240,7 +240,9 @@ function buildLesson(week: number, lesson: Lesson): Draft[] {
         `Multiply the top and bottom of ${a}/${b} by ${c / a}: ${c}/${d}.`);
       if (lesson === 2) {
         const greater = a / b > (c - 1) / d ? `${a}/${b}` : `${c - 1}/${d}`;
-        return choice(id, lesson, `Which fraction is greater: ${a}/${b} or ${c - 1}/${d}?`, greater, [greater === `${a}/${b}` ? `${c - 1}/${d}` : `${a}/${b}`, "They are equal"],
+        // a/b is always the greater, so it is named second in some prompts: the answer is not always the first fraction read.
+        const named = index % 2 === 1 ? `${c - 1}/${d} or ${a}/${b}` : `${a}/${b} or ${c - 1}/${d}`;
+        return choice(id, lesson, `Which fraction is greater: ${named}?`, greater, [greater === `${a}/${b}` ? `${c - 1}/${d}` : `${a}/${b}`, "They are equal"],
           `${a}/${b} = ${c}/${d}, which is more than ${c - 1}/${d}.`);
       }
       // Halfway points, including a mixed numeral on a 1-2 line.

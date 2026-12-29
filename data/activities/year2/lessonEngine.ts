@@ -2141,6 +2141,8 @@ type Year5MultiStepStory = {
   wrongAnswers: string[];
   steps: MultiStepMethodVisualData["steps"];
   helper: string;
+  /** What the number sentence finds, so the decide question names the goal without a second question. */
+  finds: string;
 };
 
 function year5MultiStepStory(): Year5MultiStepStory {
@@ -2157,6 +2159,7 @@ function year5MultiStepStory(): Year5MultiStepStory {
       wrongAnswers: [money(n * price), money(n * (price + fee)), money(n * price - fee)],
       steps: [{ prompt: `${n} × ${price} =`, answer: String(n * price) }, { prompt: `Your answer + ${fee} =`, answer: String(n * price + fee) }],
       helper: "Find the cost of the tickets first.",
+      finds: "the total cost",
     };
   }
   if (kind === 1) {
@@ -2170,10 +2173,13 @@ function year5MultiStepStory(): Year5MultiStepStory {
       wrongAnswers: [money(n * (price - voucher)), money(n * price + voucher), money(n * price)],
       steps: [{ prompt: `${n} × ${price} =`, answer: String(n * price) }, { prompt: `Your answer − ${voucher} =`, answer: String(n * price - voucher) }],
       helper: "Find the cost of the books before using the voucher.",
+      finds: "how much Mia pays",
     };
   }
   if (kind === 2) {
-    const budget = pickOne([50, 60, 80, 100]), n = randInt(3, 6), price = pickOne([6, 7, 8, 9, 12]);
+    // The budget always covers the games, so the money left is never negative.
+    const n = randInt(3, 6), price = pickOne([6, 7, 8, 9, 12]);
+    const budget = pickOne([50, 60, 80, 100].filter((amount) => amount > n * price + 5));
     return {
       title: "Money left over",
       prompt: `Leo has ${money(budget)}. He buys ${n} games at ${money(price)} each. How much money is left?`,
@@ -2183,6 +2189,7 @@ function year5MultiStepStory(): Year5MultiStepStory {
       wrongAnswers: [money(budget - n - price), money(n * price), money(budget - price)],
       steps: [{ prompt: `${n} × ${price} =`, answer: String(n * price) }, { prompt: `${budget} − your answer =`, answer: String(budget - n * price) }],
       helper: "Find what the games cost first.",
+      finds: "the money left",
     };
   }
   if (kind === 3) {
@@ -2196,6 +2203,7 @@ function year5MultiStepStory(): Year5MultiStepStory {
       wrongAnswers: [String(groups), String(total - leave), String(groups + leave)],
       steps: [{ prompt: `${total} ÷ ${size} =`, answer: String(groups) }, { prompt: `Your answer − ${leave} =`, answer: String(groups - leave) }],
       helper: "Find how many groups there are first.",
+      finds: "how many groups remain",
     };
   }
   if (kind === 4) {
@@ -2209,6 +2217,7 @@ function year5MultiStepStory(): Year5MultiStepStory {
       wrongAnswers: [String(serves * times), String(serves + times - removed), String(serves * times + removed)],
       steps: [{ prompt: `${serves} × ${times} =`, answer: String(serves * times) }, { prompt: `Your answer − ${removed} =`, answer: String(serves * times - removed) }],
       helper: "Scale the recipe first.",
+      finds: "how many serves are left",
     };
   }
   if (kind === 5) {
@@ -2223,6 +2232,7 @@ function year5MultiStepStory(): Year5MultiStepStory {
       wrongAnswers: [money(pack - single), money(n * single), money(saving + single)],
       steps: [{ prompt: `${n} × ${single} =`, answer: String(n * single) }, { prompt: `Your answer − ${pack} =`, answer: String(saving) }],
       helper: "Find the cost of 3 single bottles first.",
+      finds: "the saving from buying the pack",
     };
   }
   const shelves = randInt(4, 7), per = pickOne([6, 8, 9, 12]), extra = randInt(5, 15);
@@ -2235,6 +2245,7 @@ function year5MultiStepStory(): Year5MultiStepStory {
     wrongAnswers: [String(shelves * per), String(shelves + per + extra), String(shelves * per - extra)],
     steps: [{ prompt: `${shelves} × ${per} =`, answer: String(shelves * per) }, { prompt: `Your answer + ${extra} =`, answer: String(shelves * per + extra) }],
     helper: "Find the books on the shelves first.",
+    finds: "the number of books altogether",
   };
 }
 
@@ -2243,7 +2254,9 @@ function year5MultiStepDecideTemplates(): MultiStepChoiceTemplate[] {
   return Array.from({ length: 4 }, () => {
     const story = year5MultiStepStory();
     return {
-      prompt: `${story.prompt.replace(/ (What|How)[^?]*\?$/, "")} Which number sentence matches the story?`,
+      // The goal stays in the question: without it ("the saving") more than one number sentence
+      // would fit the story, for example the pack price ÷ 3.
+      prompt: `${story.prompt.replace(/ (What|How)[^?]*\?$/, "")} Which number sentence finds ${story.finds}?`,
       answer: story.model,
       options: [...new Set([story.model, ...story.wrongModels])],
       helper: "Follow the story in order.",
@@ -2661,7 +2674,7 @@ function year5MultiStepCalculationTemplates(mode: string | undefined): MixedOper
 const YEAR5_DIVISIBILITY_RULES = {
   type: "rule_box" as const,
   title: "Divisibility tests",
-  steps: ["2: the last digit is even.", "3 or 9: the digit sum is a multiple of 3 or 9.", "4: the last two digits make a multiple of 4.", "5: the last digit is 0 or 5. 10: it is 0."],
+  steps: ["2: the last digit is even.", "3 or 9: the digit sum is a multiple of 3 or 9.", "4: the last two digits make a multiple of 4.", "5: the last digit is 0 or 5. 10: it is 0.", "6: it passes the tests for 2 and 3."],
 };
 const YEAR5_TEST_DIVISORS = [2, 3, 4, 5, 6, 9, 10] as const;
 const divides = (value: number, divisor: number) => value % divisor === 0;
