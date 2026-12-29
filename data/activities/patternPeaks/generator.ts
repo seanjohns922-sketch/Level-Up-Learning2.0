@@ -2052,10 +2052,12 @@ function year6Question(week: number, lessonNumber: number, role: RotationRole): 
           tableVisual("Picture to table", pairs),
         );
       }
+      // Any of Stages 2–4, so the answer is not always 3.
+      const asked = rand(2, 4);
       return mcq(
-        `Which stage has ${counts[2]} tiles?`,
-        "3",
-        ["2", "4"],
+        `Which stage has ${counts[asked - 1]} tiles?`,
+        `${asked}`,
+        ["1", "2", "3", "4"].filter((stage) => stage !== `${asked}`),
         "Find that count in the table.",
         tableVisual("Picture to table", pairs),
       );
@@ -2410,10 +2412,17 @@ function year6Question(week: number, lessonNumber: number, role: RotationRole): 
         );
       }
       if (role === "reasoning") {
+        // The target is either the bracketed or the plain value, so the matching expression changes.
+        const forms = [
+          { text: `(${a} + ${b}) × ${c}`, value: (a + b) * c },
+          { text: `${a} + ${b} × ${c}`, value: a + b * c },
+          { text: `${a} × ${b} + ${c}`, value: a * b + c },
+        ];
+        const keyed = forms[rand(0, 1)]!;
         return mcq(
-          `Why do (${a} + ${b}) × ${c} and ${a} + ${b} × ${c} differ?`,
-          "The brackets make the addition happen first",
-          ["Brackets are just decoration", "One of them skips the ×"],
+          `Which expression equals ${keyed.value}?`,
+          keyed.text,
+          forms.filter((form) => form !== keyed && form.value !== keyed.value).map((form) => form.text),
           "Brackets change which operation you do first.",
           promptVisual("Compare the operation order", [
             { tokens: ["(", `${a}`, "+", `${b}`, ")", "×", `${c}`] },
@@ -2538,9 +2547,9 @@ function year6Question(week: number, lessonNumber: number, role: RotationRole): 
       }
       if (role === "reasoning") {
         return mcq(
-          "Does it matter which side the unknown is on?",
-          "No, you solve it the same way",
-          ["Yes, the right side can't be solved", "Yes, you add instead"],
+          "What is the first step to find the unknown?",
+          `Divide ${total} by ${mult}`,
+          [`Subtract ${add} from ${total}`, `Multiply ${total} by ${mult}`],
           "An equation balances both ways.",
           promptVisual("Both sides stay equal", [{ tokens: [`${total}`, "=", `${mult}`, "×", "(", "?", "+", `${add}`, ")"] }]),
         );
@@ -2789,12 +2798,16 @@ function year6Question(week: number, lessonNumber: number, role: RotationRole): 
         );
       }
       if (role === "reasoning") {
+        // Half the brackets take away instead of adding, so the right order changes with the sign.
+        const takesAway = rand(0, 1) === 1;
+        // (? − add) × mult = unknown × mult has the whole-number solution unknown + add.
+        const shownTotal = takesAway ? unknown * mult : total;
         return mcq(
           "What order should the algorithm undo the operations?",
-          "Divide, then subtract",
-          ["Subtract, then divide", "Multiply, then add"],
+          takesAway ? "Divide, then add" : "Divide, then subtract",
+          [takesAway ? "Divide, then subtract" : "Divide, then add", "Multiply, then add"],
           "Undo the outer operation first.",
-          promptVisual("Reverse the steps", [{ tokens: ["(", "?", "+", `${add}`, ")", "×", `${mult}`, "=", `${total}`] }]),
+          promptVisual("Reverse the steps", [{ tokens: ["(", "?", takesAway ? "−" : "+", `${add}`, ")", "×", `${mult}`, "=", `${shownTotal}`] }]),
         );
       }
       return mcq(
@@ -2818,10 +2831,17 @@ function year6Question(week: number, lessonNumber: number, role: RotationRole): 
       );
     }
     if (role === "reasoning") {
+      // Claims are right, one growth too many or one too few, so the verdict changes.
+      const claims = [
+        { rule: `${start} + ${growth} × n`, verdict: `No — it adds one ${growth} too many` },
+        { rule: `${start} + ${growth} × (n − 1)`, verdict: "Yes, it is correct" },
+        { rule: `${start} + ${growth} × (n − 2)`, verdict: `No — it adds one ${growth} too few` },
+      ];
+      const claim = claims[rand(0, claims.length - 1)]!;
       return mcq(
-        `A climber claims Stage n has ${start} + ${growth} × n tiles. Stage 1 should give ${start}. Is the claim right?`,
-        `No — it adds one ${growth} too many`,
-        ["Yes, it is correct", `No — it is too small by ${start}`],
+        `A climber claims Stage n has ${claim.rule} tiles. Stage 1 should give ${start}. Is the claim right?`,
+        claim.verdict,
+        claims.map((option) => option.verdict).filter((verdict) => verdict !== claim.verdict),
         "Test the claim on Stage 1 before trusting it.",
         tiles,
       );

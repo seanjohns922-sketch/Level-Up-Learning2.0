@@ -452,9 +452,16 @@ for (let week = 1; week <= 5; week += 1) {
 }
 
 // ── Pattern Peaks ────────────────────────────────────────────────────────────
+// Choice questions whose answer is the same text every time ("Which stage has N tiles?" was always
+// 3; every claim was one growth too many). Week 7 Lesson 2 still does: its misroutes need both
+// directions (PP6-08), which waits on the Week 7 gate rebuild.
+const PATTERN_FIXED_ANSWER_PENDING = new Set(["y6-algebra-w7-l2"]);
 for (const week of PATTERN_PEAKS_LEVEL6_PROGRAM) for (const lesson of week.lessons) for (const activity of lesson.activities ?? []) {
+  const choiceAnswers = new Set<string>();
+  let choices = 0;
   for (let draw = 0; draw < DRAWS; draw += 1) {
     const q = generatePatternPeaksQuestion(6 as never, lesson as never, activity as never) as { prompt: string; answer?: string; helper?: string; options?: string[]; visual?: { stages?: Array<{ label: string; count: number }> } };
+    if (q.options?.length && q.answer !== undefined) { choiceAnswers.add(q.answer); choices += 1; }
     // The Gatekeeper hint is on screen before the child answers: it gives the divisibility
     // test, never the verdict for this number or the answer itself.
     if (week.week === 7 && q.helper) {
@@ -470,6 +477,7 @@ for (const week of PATTERN_PEAKS_LEVEL6_PROGRAM) for (const lesson of week.lesso
     const factor = Number(/(\d+)$/.exec(multiply ?? "")?.[1]);
     if (multiply) assert(!counts.every((count, index) => count === factor * (index + 1)), `${lesson.id}: "${multiply}" also fits ${counts.join(", ")}`);
   }
+  if (choices >= 20 && !PATTERN_FIXED_ANSWER_PENDING.has(lesson.id)) assert(choiceAnswers.size > 1, `${lesson.id}: a choice question's answer is always "${[...choiceAnswers][0]}"`);
 }
 
 // Pattern Peaks guides use the lessons' meaning of "start" (the Stage 1 count), so their worked
