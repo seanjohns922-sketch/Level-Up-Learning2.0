@@ -4,6 +4,7 @@ import path from "node:path";
 import type { GroundCountCheck } from "../data/activities/year1/practice-task";
 import { NUMBER_NEXUS_ASSESSMENT_BLUEPRINTS } from "../data/assessments/numberNexusAssessmentBlueprint";
 import { generatePrepWeek4Task, resetPrepWeek4TaskSessionState } from "../data/activities/prep/week4";
+import { generatePrepWeek7Task, resetPrepWeek7TaskSessionState } from "../data/activities/prep/week7";
 import { generatePrepWeek9Task, resetPrepWeek9TaskSessionState } from "../data/activities/prep/week9";
 import { generatePrepWeek10Task, resetPrepWeek10TaskSessionState } from "../data/activities/prep/week10";
 import { generatePrepWeek11Task, resetPrepWeek11TaskSessionState } from "../data/activities/prep/week11";
@@ -47,6 +48,26 @@ for (const lesson of [1, 2, 3]) {
     assert(values.every((value) => value >= 1 && value <= 5), `Week 4 lesson ${lesson} exceeded the AC9MFN02 subitising boundary: ${values.join(", ")}`);
   }
 }
+
+// G2 (Sean, 29 Dec): Week 7 teaches teens as 10 and some more, so it never splits 20.
+resetPrepWeek7TaskSessionState();
+let tenAndMore = 0;
+for (const lesson of [1, 2, 3]) {
+  for (let index = 0; index < 300; index += 1) {
+    const task = generatePrepWeek7Task(`y0-w7-l${lesson}`, (["easy", "medium", "hard"] as const)[index % 3]);
+    const prompt = "prompt" in task ? String(task.prompt) : "";
+    assert(!/how many more to make 20/i.test(prompt), `Week 7 lesson ${lesson} still asks "${prompt}".`);
+    const teen = /^Ten and how many more make (\d+)\?$/.exec(prompt);
+    if (!teen || task.kind !== "groundMatch") continue;
+    const whole = Number(teen[1]);
+    assert(whole >= 11 && whole <= 19, `Week 7 "${prompt}" is not a teen number.`);
+    assert.equal(task.targetNumber, whole - 10, `Week 7 "${prompt}" marks the wrong number.`);
+    assert.equal(task.shownQuantity, whole, `Week 7 "${prompt}" shows the wrong collection.`);
+    assert.equal(task.options.find((option) => option.id === task.correctOptionId)?.numeral, whole - 10, `Week 7 "${prompt}" marks the wrong tile.`);
+    tenAndMore += 1;
+  }
+}
+assert(tenAndMore > 0, 'Week 7 never asks "Ten and how many more make ...?".');
 
 /** GN-10 / GN-11: the "How many?" step has three different tiles, one right, and the right one moves. */
 function assertCountCheck(label: string, check: GroundCountCheck | undefined, answer: number, slots: Set<number>) {

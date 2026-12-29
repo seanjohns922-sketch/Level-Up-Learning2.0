@@ -210,8 +210,9 @@ function pickTarget(memory: Week7Memory, difficulty: Difficulty) {
   return target;
 }
 
-function pickTeenTarget(memory: Week7Memory, difficulty: Difficulty) {
-  const target = chooseRecentSafe(teenStagePool(memory, difficulty), memory.recentTargets);
+function pickTeenTarget(memory: Week7Memory, difficulty: Difficulty, { below20 = false } = {}) {
+  const pool = teenStagePool(memory, difficulty).filter((value) => !below20 || value < 20);
+  const target = chooseRecentSafe(pool, memory.recentTargets);
   pushRecent(memory.recentTargets, target, 6);
   return target;
 }
@@ -623,30 +624,29 @@ function createTeenNumberMatchTask(lessonId: string, difficulty: Difficulty): Pr
   });
 }
 
-function createHowManyMoreTask(lessonId: string): PracticeTask {
+/** Teens are 10 and some more: the child finds the "some more" after the full ten (Foundation splits stay within 10). */
+function createHowManyMoreTask(lessonId: string, difficulty: Difficulty): PracticeTask {
   const memory = getMemory(lessonId);
-  const shownPart = chooseRecentSafe([11, 12, 13, 14, 15, 16, 17, 18, 19], memory.recentTargets);
-  pushRecent(memory.recentTargets, shownPart, 6);
-  const missing = 20 - shownPart;
-  const distractors = [missing - 1, missing + 1, missing - 2, missing + 2].filter((value) => value >= 1 && value <= 9).slice(0, 2);
-  const options = shuffle([missing, ...distractors]).map((numeral, index) => ({
-    id: `more-${shownPart}-${index}-${numeral}`,
+  const teen = pickTeenTarget(memory, difficulty, { below20: true });
+  const extras = teen - 10;
+  const options = extraCountOptions(extras, memory).map((option) => ({
+    id: option.id,
     kind: "numeral" as const,
-    numeral,
+    numeral: option.numeral,
   }));
   return makeMatchTask({
-    prompt: "How many more to make 20?",
-    speakText: "How many more to make 20?",
-    targetNumber: missing,
+    prompt: `Ten and how many more make ${teen}?`,
+    speakText: `Ten and how many more make ${numberWord(teen)}?`,
+    targetNumber: extras,
     visualType: "ground-quantity-card",
     promptType: "group_to_numeral",
-    shownNumeral: 20,
-    shownQuantity: shownPart,
+    shownNumeral: teen,
+    shownQuantity: teen,
     objectType: pickObject(memory),
     patternLayout: "ten_frame",
     options,
-    correctOptionId: options.find((option) => option.numeral === missing)!.id,
-    feedback: { correct: `Yes, ${shownPart} and ${missing} makes 20!`, wrong: "Count how many spaces are still empty." },
+    correctOptionId: options.find((option) => option.numeral === extras)!.id,
+    feedback: { correct: `Yes, 10 and ${extras} make ${teen}!`, wrong: "Count the extras after the full 10." },
   });
 }
 
@@ -1090,7 +1090,7 @@ function generateLesson1Task(lessonId: string, difficulty: Difficulty, kind: (ty
     case "teen_number_match":
       return createTeenNumberMatchTask(lessonId, difficulty);
     case "how_many_more":
-      return createHowManyMoreTask(lessonId);
+      return createHowManyMoreTask(lessonId, difficulty);
   }
 }
 
@@ -1154,7 +1154,7 @@ function generateLesson3Task(lessonId: string, difficulty: Difficulty, kind: (ty
     case "sort_to_20":
       return createBuildTo20Task(lessonId, difficulty);
     case "how_many_more":
-      return createHowManyMoreTask(lessonId);
+      return createHowManyMoreTask(lessonId, difficulty);
     case "find_the_collection":
       return createFindTeenNumberTask(lessonId, difficulty);
     case "quick_group_flash":
