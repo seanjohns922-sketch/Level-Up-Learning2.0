@@ -2,6 +2,7 @@
  * answer correctness, renderer safety, interaction variety and repeated-call
  * variation. Run: npx tsx scripts/audit-statistica-level3.ts
  */
+import { readFileSync } from "node:fs";
 import { getStatisticaWeeklyQuizTasks } from "@/data/activities/statistica/weeklyQuizBank";
 import { catClaimTask, classifyTask, dataNeededTask, getStatisticaLevel3TaskSet, inferenceTask, numColumnFrequencyTask, questionOfInterestTask, STATISTICA_LEVEL3_LESSON_IDS } from "@/data/activities/statistica/level3";
 import { isPracticeTaskSafe } from "@/lib/task-safety";
@@ -215,6 +216,12 @@ for (const stride of [1, 3]) {
   }
   const trueClaims = rounds.filter((round) => (catClaimTask(round, 1) as { correctOptionIds: string[] }).correctOptionIds[0] === "t").length / rounds.length;
   check(trueClaims >= 0.35 && trueClaims <= 0.65, `claims (stride ${stride}): ${Math.round(trueClaims * 100)}% are true`);
+}
+
+// S3-20: the most popular choice is not "most students" unless more than half chose it.
+{
+  const guides = JSON.stringify(JSON.parse(readFileSync(new URL("../data/lesson-guides/statistics/level3.json", import.meta.url), "utf8")));
+  check(!/most students/i.test(guides), "A Level 3 Statistica guide calls the most popular choice 'most students'.");
 }
 
 check(STATISTICA_LEVEL3_LESSON_IDS.length === 18, `Level 3 should have 18 lessons (6 weeks), found ${STATISTICA_LEVEL3_LESSON_IDS.length}`);

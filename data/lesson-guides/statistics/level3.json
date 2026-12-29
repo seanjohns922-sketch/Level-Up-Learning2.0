@@ -607,7 +607,7 @@
  },
  "5:2": {
   "idea": "An inference is a conclusion the data supports.",
-  "example": "Car 10, Bus 4, Walk 6 → 'Most students come by car.'",
+  "example": "Car 10, Bus 4, Walk 6 → 'Car was the most popular way to travel (10 of 20).'",
   "steps": [
    "Look at all the counts.",
    "Find what stands out: the biggest is Car.",
@@ -792,7 +792,7 @@
  },
  "6:3": {
   "idea": "Report your findings with evidence.",
-  "example": "'Most students like pop: 9 of 20 chose it.'",
+  "example": "'Pop was the most popular: 9 of 20 chose it.'",
   "steps": [
    "State the main finding.",
    "Give the numbers that support it.",
@@ -832,7 +832,7 @@
     [
      {
       "type": "text",
-      "text": "Most students like pop: 9 of 20",
+      "text": "Pop was the most popular: 9 of 20",
       "big": true,
       "tone": "answer",
       "step": 3,
