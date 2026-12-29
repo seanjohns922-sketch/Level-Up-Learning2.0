@@ -4,7 +4,7 @@
 // cards and the integrity script. The task data is never changed: a moved copy is marked exactly as a
 // tapped point was, against the task's own answer.
 import type { Point } from "@/data/activities/starpath/level5/coordinates";
-import { reflect, rotate, sameShape, type MirrorLine } from "@/data/activities/starpath/level5/transforms";
+import { reflect, rotate, type MirrorLine } from "@/data/activities/starpath/level5/transforms";
 
 /** The level whose slides, flips and turns move a copy of the shape. */
 export const STARPATH_TRANSFORM_LEVEL = 5;
@@ -13,7 +13,7 @@ export const STARPATH_TESSELLATION_LEVEL = 6;
 /** Tiles in a patch before the question wakes. */
 export const PATCH_MIN_TILES = 7;
 
-type TransformLike = { kind: string; mode?: string; render?: string; shape?: Point[]; markStart?: Point; answer?: Point; expectedShape?: Point[]; line?: MirrorLine; centre?: Point };
+type TransformLike = { kind: string; mode?: string; render?: string; shape?: Point[]; markStart?: Point; answer?: Point; expectedShape?: Point[]; line?: MirrorLine; centre?: Point; rotation?: number };
 
 /** "Slide/reflect/turn the shape, tap where the marked corner lands" and "tap all three vertices": moved as a copy. */
 export function moveCopyTask(task: TransformLike): boolean {
@@ -44,11 +44,27 @@ export function flipCopy(points: Point[], line?: MirrorLine): Point[] {
 /** A quarter turn clockwise: about the task's centre, or (with none) about the copy's first point. */
 export const turnCopy = (points: Point[], centre?: Point): Point[] => rotate(points, centre ?? points[0]!, 90);
 
-/** The moved copy marked as the tapped answer was: its marked corner on the answer, or every vertex on the image. */
+/** The shape's image, corner for corner: slid by the marked corner's step, flipped in the mirror line, or turned about the centre. */
+function imageOf(task: TransformLike): Point[] {
+  const shape = task.shape!;
+  if (task.expectedShape) return task.expectedShape;
+  if (task.mode === "reflect") return flipCopy(shape, task.line);
+  if (task.mode === "rotate") {
+    const once = turnCopy(shape, task.centre);
+    return task.rotation === 180 ? turnCopy(once, task.centre) : once;
+  }
+  const dx = task.answer!.x - task.markStart!.x, dy = task.answer!.y - task.markStart!.y;
+  return shape.map((p) => ({ x: p.x + dx, y: p.y + dy }));
+}
+
+/**
+ * The moved copy is right only when every corner, in order, sits where the slide, flip or turn sends that
+ * corner. A copy that was only slid (or slid by a tap) onto the answer point faces the wrong way, so it is
+ * marked wrong even when its marked corner is on the answer.
+ */
 export function copyIsRight(task: TransformLike, copy: Point[]): boolean {
-  if (task.expectedShape) return sameShape(copy, task.expectedShape);
-  const mark = copy[markIndex(task)]!;
-  return mark.x === task.answer!.x && mark.y === task.answer!.y;
+  const image = imageOf(task);
+  return copy.length === image.length && copy.every((p, i) => p.x === image[i]!.x && p.y === image[i]!.y);
 }
 
 /** True when every point is on the grid. */

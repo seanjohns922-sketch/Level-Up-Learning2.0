@@ -30,7 +30,7 @@ import { moveRoverTask, optionForTyped as starpathOptionForTyped, typedPointTask
 import { bracketed, bracketValue, patternLevel46HandsOn, stageGrowth } from "@/lib/pattern-level4-6-hands-on";
 import { diceCount, diceTapPlan } from "@/lib/chance-level5-hands-on";
 import { CHANCE_LINE_STEPS, chanceLineCompareTask, chanceTypedKind, chanceTypedResponse, optionAtShare, placedRight, probabilityPlaceTask, redShare, settleOnLine } from "@/lib/chance-level4-6-hands-on";
-import { copyIsRight, flipCopy, moveCopyTask, onGrid, patchTask, slideCopy, turnCopy } from "@/lib/starpath-level5-6-hands-on";
+import { copyIsRight, flipCopy, markIndex, moveCopyTask, onGrid, patchTask, slideCopy, turnCopy } from "@/lib/starpath-level5-6-hands-on";
 import { parseTypedClockTime, quantityParts, typed24HourMatches, typedPartsMatch, typedQuantityMatches } from "@/lib/typed-answers";
 
 /** "10:25 am": how the card writes a time. */
@@ -491,7 +491,14 @@ for (const { level, id, task } of realmRows("space")) {
     assert(onGrid(done, task.bounds), `${id}: the image fits on the grid`);
     assert(copyIsRight(task, done), `${id}: the ${task.mode} of the copy lands on the answer`);
     assert(!copyIsRight(task, shape), `${id}: the unmoved copy is not the answer`);
-    if (task.mode !== "translate") assert(!copyIsRight(task, slideCopy(shape, 0, 0, task.bounds)));
+    if (task.mode !== "translate") {
+      // L5-12: a copy only slid (or tapped) so its marked corner sits on the answer faces the wrong way.
+      const mark = shape[markIndex(task)]!;
+      const slid = slideCopy(shape, task.answer!.x - mark.x, task.answer!.y - mark.y, task.bounds);
+      assert(!copyIsRight(task, slid), `${id}: a ${task.mode} marked right after only a slide onto the answer`);
+      // Every corner counts, in order: the image with two corners swapped is not the move.
+      assert(!copyIsRight(task, [done[1]!, done[0]!, ...done.slice(2)]), `${id}: a ${task.mode} marked right with its corners out of order`);
+    }
     count(`L${level} move copy ${task.mode}`);
   }
   if (task.kind === "starpathTessellation") { assert(patchTask(task), `${id}: builds a patch`); count(`L${level} tessellation patch`); }
