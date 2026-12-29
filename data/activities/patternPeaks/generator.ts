@@ -2142,20 +2142,29 @@ function year6Question(week: number, lessonNumber: number, role: RotationRole): 
         );
       }
       if (role === "reasoning") {
+        // Every choice is off the strip (two terms shown on it were the distractors, so the only
+        // unseen number was the answer): two steps back, or half a step either side.
+        const round2 = (value: number) => Number(value.toFixed(2));
+        const wrong = [round2(t[1]! - 2 * step), round2(t[1]! - step / 2), round2(t[1]! + step / 2)]
+          .filter((value) => value > 0 && !t.includes(value))
+          .slice(0, 2);
         return mcq(
           `What number comes just before ${t[1]}?`,
           `${t[0]}`,
-          [`${t[2]}`, `${t[3]}`],
+          wrong.map(String),
           "Step back once from the first number shown.",
           sequenceVisual("Reverse the sequence", [show[1]!, show[2]!, show[3]!, show[4]!]),
         );
       }
+      // Two steps back from the first term shown (Lesson 2 already asks for the step itself); the
+      // other choices are one step back and three steps back (or half a step, if that is below 0).
+      const threeBack = Number((t[0]! - step).toFixed(2));
       return mcq(
-        "How much does each step add?",
-        `${step}`,
-        [`${Number((step * 2).toFixed(2))}`, `${Number((step / 2).toFixed(2))}`],
-        "Subtract one term from the next.",
-        sequenceVisual("Reverse the sequence", show),
+        `What is the term two steps before ${show[2]}?`,
+        `${t[0]}`,
+        [`${t[1]}`, `${threeBack > 0 ? threeBack : Number((t[0]! + step / 2).toFixed(2))}`],
+        "Work out the step, then step back twice.",
+        sequenceVisual("Reverse the sequence", [show[2]!, show[3]!, show[4]!]),
       );
     }
 
