@@ -1,5 +1,5 @@
 {
-  "crons": [
-    { "path": "/api/billing/reconcile", "schedule": "15 16 * * *" }
-  ]
+  "framework": null,
+  "buildCommand": "npm run qa:home-billing && npm run qa:critical && npm run lint:qa && npm run typecheck && mkdir -p qa-result && echo passed > qa-result/index.html",
+  "outputDirectory": "qa-result"
 }
