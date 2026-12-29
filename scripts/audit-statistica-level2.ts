@@ -2,7 +2,18 @@
  * safety, interaction variety and repeated-call variation across the 8 x 3 scope.
  * Run: npx tsx scripts/audit-statistica-level2.ts
  */
-import { getStatisticaLevel2TaskSet, STATISTICA_LEVEL2_LESSON_IDS } from "@/data/activities/statistica/level2";
+import {
+  columnClaimTask,
+  compareColumnsTask,
+  getStatisticaLevel2TaskSet,
+  l2ClaimTask,
+  l2CollectTask,
+  l2CompareTask,
+  l2ReadGraphTask,
+  readColumnsTask,
+  sameDataDisplayTask,
+  STATISTICA_LEVEL2_LESSON_IDS,
+} from "@/data/activities/statistica/level2";
 import { getStatisticaWeeklyQuizTasks } from "@/data/activities/statistica/weeklyQuizBank";
 import { isPracticeTaskSafe } from "@/lib/task-safety";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
@@ -186,6 +197,49 @@ for (let week = 1; week <= 5; week += 1) {
   }
 }
 check(answerPositions.size >= 3, `Level 2 quiz answers must not sit in the same option position (positions used: ${[...answerPositions].join(", ")})`);
+
+// Answer positions over many rounds (15 Dec sweep): no option slot is never or nearly always
+// right, true/false claims do not alternate, a false claim is not always the shortest column,
+// and ties do not follow the round number.
+const ROUNDS = 240;
+type Choice = { options?: Array<{ id: string }>; correctOptionIds?: string[]; categories?: Array<{ id: string; count: number }> };
+const slotOf = (task: Choice) => task.options!.findIndex((o) => o.id === task.correctOptionIds![0]);
+for (const [name, gen] of [["read pictures", l2ReadGraphTask], ["read columns", readColumnsTask], ["same data", sameDataDisplayTask]] as const) {
+  const slots = Array.from({ length: ROUNDS }, (_, round) => slotOf(gen(round, 1) as Choice));
+  for (let slot = 0; slot < 4; slot += 1) {
+    const share = slots.filter((value) => value === slot).length / ROUNDS;
+    check(share >= 0.1 && share <= 0.45, `${name}: the answer sits in slot ${slot + 1} on ${Math.round(share * 100)}% of rounds`);
+  }
+}
+const collectColumns = Array.from({ length: ROUNDS }, (_, round) => {
+  const task = l2CollectTask(round, 1) as unknown as { categories: Array<{ id: string }>; correctOptionIds: string[] };
+  return task.categories.findIndex((c) => c.id === task.correctOptionIds[0]);
+});
+check(new Set(collectColumns).size === 4, `collect: the answer only ever sits in columns ${[...new Set(collectColumns)].map((c) => c + 1).join(", ")}`);
+for (const [name, gen] of [["claim pictures", l2ClaimTask], ["claim columns", columnClaimTask]] as const) {
+  const tasks = Array.from({ length: ROUNDS }, (_, round) => gen(round, 1) as Choice & { prompt: string });
+  const answers = tasks.map((task) => task.correctOptionIds![0]);
+  const changes = answers.filter((answer, index) => index > 0 && answer !== answers[index - 1]).length;
+  check(changes < (ROUNDS - 1) * 0.75, `${name}: true and false alternate (${changes} changes in ${ROUNDS - 1})`);
+  const falseSubjects = tasks.filter((task) => task.correctOptionIds![0] === "f").map((task) => {
+    const counts = [...task.categories!].sort((a, b) => a.count - b.count);
+    return counts.findIndex((c) => task.prompt.startsWith(`${(task.categories as unknown as Array<{ id: string; label: string }>).find((x) => x.id === c.id)!.label} `));
+  });
+  check(new Set(falseSubjects).size >= 2, `${name}: a false claim is always about the same column`);
+}
+for (const [name, gen] of [["compare pictures", l2CompareTask], ["compare columns", compareColumnsTask]] as const) {
+  const tasks = Array.from({ length: ROUNDS }, (_, round) => gen(round, 1) as Choice & { feedback: { correct: string } });
+  const slots = tasks.map(slotOf);
+  for (let slot = 0; slot < 3; slot += 1) check(slots.includes(slot), `${name}: the answer never sits in slot ${slot + 1}`);
+  for (let phase = 0; phase < 3; phase += 1) {
+    const ties = tasks.filter((task, round) => round % 3 === phase && task.correctOptionIds![0] === "eq").length;
+    check(ties > 0 && ties < ROUNDS / 3, `${name}: ties follow the round number (phase ${phase}: ${ties})`);
+  }
+  for (const task of tasks) {
+    const tie = task.correctOptionIds![0] === "eq";
+    check(tie === /equal/.test(task.feedback.correct), `${name}: the right-answer line "${task.feedback.correct}" does not fit the answer`);
+  }
+}
 
 check(STATISTICA_LEVEL2_LESSON_IDS.length === 18, `Level 2 should have 18 lessons (6 weeks), found ${STATISTICA_LEVEL2_LESSON_IDS.length}`);
 check(sawColumns, "Level 2 must use column graphs somewhere");

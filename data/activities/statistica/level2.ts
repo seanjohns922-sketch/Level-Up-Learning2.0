@@ -1,5 +1,6 @@
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
 import type { RealmLessonTaskSet } from "@/data/activities/realm-lesson-blueprint";
+import { choiceSlot } from "@/lib/choice-order";
 
 // ── Statistica Level 2 (Year 2) — AC9M2ST01 (acquire, sort, record; lists,
 // tables, picture graphs) + AC9M2ST02 (create/compare picture AND column graphs,
@@ -14,6 +15,38 @@ type Gen = (round: number, target: number) => PracticeTask;
 const C = { red: "#ef4444", amber: "#f59e0b", orange: "#fb923c", blue: "#3b82f6", green: "#22c55e", purple: "#a855f7", teal: "#14b8a6", pink: "#ec4899" };
 const pick = <T,>(arr: T[], i: number) => arr[((i % arr.length) + arr.length) % arr.length]!;
 const order = <T,>(arr: T[], round: number) => (round % 2 ? [...arr].reverse() : arr);
+/** A stable choice for a round, from a hash, so answers do not follow the round's parity. */
+const seeded = (key: string, round: number, count: number) => choiceSlot(`statistica-2-${key}:${round}`, count);
+/** The categories turned to start at a seeded column, so the answer is not always in one slot. */
+function rotated<T>(items: T[], key: string, round: number): T[] {
+  const start = seeded(key, round, items.length);
+  return [...items.slice(start), ...items.slice(0, start)];
+}
+// True or false for a claim: each block of four rounds holds two of each, in a hashed order,
+// so the answers neither alternate nor run long.
+const CLAIM_BLOCKS = [[true, true, false, false], [true, false, true, false], [true, false, false, true], [false, true, true, false], [false, true, false, true], [false, false, true, true]];
+function claimStatedTrue(round: number): boolean {
+  const block = Math.floor(round / 4);
+  return CLAIM_BLOCKS[seeded("claim-true", block, CLAIM_BLOCKS.length)]![((round % 4) + 4) % 4]!;
+}
+/** The subject of a claim: the tallest when stated truly, otherwise any other column. */
+function claimSubject(categories: CatN[], round: number): { subject: CatN; isTrue: boolean } {
+  const sorted = [...categories].sort((a, b) => b.count - a.count);
+  if (claimStatedTrue(round)) return { subject: sorted[0]!, isTrue: true };
+  const others = sorted.slice(1);
+  return { subject: others[seeded("claim-false", round, others.length)]!, isTrue: false };
+}
+/** A compare task's two columns: tied on about one round in three (hashed), in a seeded order. */
+function compareTask(round: number) {
+  const forceTie = seeded("tie", round, 3) === 0;
+  const { survey, categories } = cats(round + 2, { forceTie });
+  const a = categories[0]!, b = categories[1]!;
+  const correct = a.count > b.count ? "a" : a.count < b.count ? "b" : "eq";
+  const pair = [{ id: "a", label: `More chose ${a.label}` }, { id: "b", label: `More chose ${b.label}` }];
+  const options = [...(seeded("compare-order", round, 2) ? pair.reverse() : pair), { id: "eq", label: "They are equal" }];
+  const winner = correct === "b" ? b : a;
+  return { survey, categories, a, b, correct, options, winner };
+}
 function numOptions(correct: number, round: number) {
   const set = new Set<number>([correct]);
   let d = 1;
@@ -57,9 +90,11 @@ const bare = (categories: CatN[]): Cat[] => categories.map(({ id, label, color }
 
 // ── Generators (all four-category / Year 2 sized) ────────────────────────────
 export function l2CollectTask(round: number, target: number): PracticeTask {
-  const { survey, categories } = cats(round, { build: true });
+  const base = cats(round, { build: true });
+  const survey = base.survey;
+  const categories = rotated(base.categories, "collect-columns", round);
   const items = categories.flatMap((c, ci) => Array.from({ length: c.count }, (_, k) => ({ id: `c${ci}_${k}`, label: c.label, category: c.id })));
-  const ask = round % 2 ? "fewest" : "most";
+  const ask = seeded("collect-ask", round, 2) ? "fewest" : "most";
   const sorted = [...categories].sort((a, b) => b.count - a.count);
   const answer = ask === "most" ? sorted[0]! : sorted[sorted.length - 1]!;
   return {
@@ -122,7 +157,8 @@ export function l2TapPictureGraphTask(round: number, target: number): PracticeTa
 }
 
 export function l2ReadGraphTask(round: number, target: number): PracticeTask {
-  const { survey, categories } = cats(round + 1);
+  const { survey, categories: drawn } = cats(round + 1);
+  const categories = rotated(drawn, "read-columns", round);
   const askMost = round % 2 === 0;
   const sorted = [...categories].sort((a, b) => b.count - a.count);
   const answer = askMost ? sorted[0]! : sorted[sorted.length - 1]!;
@@ -130,7 +166,7 @@ export function l2ReadGraphTask(round: number, target: number): PracticeTask {
     kind: "statisticaGraph", mode: "read", target, display: "pictures", categories,
     prompt: askMost ? "Which had the MOST votes?" : "Which had the FEWEST votes?",
     speakText: `${survey.question} Read the picture graph and find the ${askMost ? "tallest" : "shortest"} column.`,
-    options: order(categories.map((c) => ({ id: c.id, label: c.label })), round), correctOptionIds: [answer.id],
+    options: categories.map((c) => ({ id: c.id, label: c.label })), correctOptionIds: [answer.id],
     feedback: { correct: `Yes — ${answer.label}.`, wrong: `Compare all four columns and find the ${askMost ? "tallest" : "shortest"}.` },
   };
 }
@@ -148,27 +184,23 @@ export function l2FrequencyTask(round: number, target: number): PracticeTask {
 }
 
 export function l2CompareTask(round: number, target: number): PracticeTask {
-  const forceTie = round % 3 === 2;
-  const { survey, categories } = cats(round + 2, { forceTie });
-  const a = categories[0]!, b = categories[1]!;
-  const correct = a.count > b.count ? "a" : a.count < b.count ? "b" : "eq";
+  const { survey, categories, a, b, correct, options, winner } = compareTask(round);
   return {
     kind: "statisticaGraph", mode: "compare", target, display: "pictures", categories,
     prompt: `Compare ${a.label} and ${b.label}. What does the data show?`,
     speakText: `${survey.question} Compare the ${a.label} and ${b.label} columns.`,
-    options: order([{ id: "a", label: `More chose ${a.label}` }, { id: "b", label: `More chose ${b.label}` }, { id: "eq", label: "They are equal" }], round),
+    options,
     correctOptionIds: [correct],
-    feedback: { correct: "Correct — the taller column has more.", wrong: "Line the two columns up and compare their heights." },
+    feedback: {
+      correct: correct === "eq" ? "Correct — the two columns are the same height, so they are equal." : `Correct — the ${winner.label} column is taller, so more chose ${winner.label}.`,
+      wrong: "Line the two columns up and compare their heights.",
+    },
   };
 }
 
 export function l2ClaimTask(round: number, target: number): PracticeTask {
   const { survey, categories } = cats(round + 1);
-  const sorted = [...categories].sort((a, b) => b.count - a.count);
-  const most = sorted[0]!, least = sorted[sorted.length - 1]!;
-  const stateTrue = round % 2 === 0;
-  const subject = stateTrue ? most : least;
-  const isTrue = subject.id === most.id;
+  const { subject, isTrue } = claimSubject(categories, round);
   return {
     kind: "statisticaGraph", mode: "claim", target, display: "pictures", categories,
     prompt: `${subject.label} had the most votes. Is that true or false?`,
@@ -252,7 +284,8 @@ export function buildColumnsTask(round: number, target: number): PracticeTask {
   };
 }
 export function readColumnsTask(round: number, target: number): PracticeTask {
-  const { survey, categories } = cats(round + 1);
+  const { survey, categories: drawn } = cats(round + 1);
+  const categories = rotated(drawn, "read-columns", round);
   const askMost = round % 2 === 0;
   const sorted = [...categories].sort((a, b) => b.count - a.count);
   const answer = askMost ? sorted[0]! : sorted[sorted.length - 1]!;
@@ -260,7 +293,7 @@ export function readColumnsTask(round: number, target: number): PracticeTask {
     kind: "statisticaGraph", mode: "read", target, display: "columns", categories,
     prompt: askMost ? "Which column is the TALLEST?" : "Which column is the SHORTEST?",
     speakText: `${survey.question} Read the column graph and find the ${askMost ? "tallest" : "shortest"} bar.`,
-    options: order(categories.map((c) => ({ id: c.id, label: c.label })), round), correctOptionIds: [answer.id],
+    options: categories.map((c) => ({ id: c.id, label: c.label })), correctOptionIds: [answer.id],
     feedback: { correct: `Yes — ${answer.label} is the ${askMost ? "tallest" : "shortest"}.`, wrong: "Compare the heights of the bars." },
   };
 }
@@ -276,26 +309,22 @@ export function columnFrequencyTask(round: number, target: number): PracticeTask
   };
 }
 export function compareColumnsTask(round: number, target: number): PracticeTask {
-  const forceTie = round % 3 === 2;
-  const { survey, categories } = cats(round + 2, { forceTie });
-  const a = categories[0]!, b = categories[1]!;
-  const correct = a.count > b.count ? "a" : a.count < b.count ? "b" : "eq";
+  const { survey, categories, a, b, correct, options, winner } = compareTask(round);
   return {
     kind: "statisticaGraph", mode: "compare", target, display: "columns", categories,
     prompt: `Compare ${a.label} and ${b.label}.`,
     speakText: `${survey.question} Which column is taller, or are they equal?`,
-    options: order([{ id: "a", label: `More chose ${a.label}` }, { id: "b", label: `More chose ${b.label}` }, { id: "eq", label: "They are equal" }], round),
+    options,
     correctOptionIds: [correct],
-    feedback: { correct: "Correct — the taller bar has more.", wrong: "Line the two bars up and compare their heights." },
+    feedback: {
+      correct: correct === "eq" ? "Correct — the two bars are the same height, so they are equal." : `Correct — the ${winner.label} bar is taller, so more chose ${winner.label}.`,
+      wrong: "Line the two bars up and compare their heights.",
+    },
   };
 }
 export function columnClaimTask(round: number, target: number): PracticeTask {
   const { survey, categories } = cats(round + 1);
-  const sorted = [...categories].sort((a, b) => b.count - a.count);
-  const most = sorted[0]!, least = sorted[sorted.length - 1]!;
-  const stateTrue = round % 2 === 0;
-  const subject = stateTrue ? most : least;
-  const isTrue = subject.id === most.id;
+  const { subject, isTrue } = claimSubject(categories, round);
   return {
     kind: "statisticaGraph", mode: "claim", target, display: "columns", categories,
     prompt: `${subject.label} has the tallest column. Is that true or false?`,
@@ -305,13 +334,14 @@ export function columnClaimTask(round: number, target: number): PracticeTask {
   };
 }
 export function sameDataDisplayTask(round: number, target: number): PracticeTask {
-  const { survey, categories } = cats(round + 3);
+  const { survey, categories: drawn } = cats(round + 3);
+  const categories = rotated(drawn, "same-data-columns", round);
   const top = [...categories].sort((a, b) => b.count - a.count)[0]!;
   return {
     kind: "statisticaGraph", mode: "read", target, display: "columns", categories,
     prompt: "The same data could be a picture graph or a column graph. Read this column graph: which had the MOST?",
     speakText: `${survey.question} Different displays can show the same data — read the column graph to find the most.`,
-    options: order(categories.map((c) => ({ id: c.id, label: c.label })), round), correctOptionIds: [top.id],
+    options: categories.map((c) => ({ id: c.id, label: c.label })), correctOptionIds: [top.id],
     feedback: { correct: `Yes — ${top.label}. A picture graph of this data gives the same answer.`, wrong: "Find the tallest bar." },
   };
 }
