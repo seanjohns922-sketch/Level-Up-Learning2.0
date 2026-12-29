@@ -36,4 +36,8 @@ check('Level 7 explanations never use the exterior-angle sum of 360° (not taugh
  for(const {q} of all)assert.ok(!/exterior angles add to 360/i.test(q.explanation),q.prompt);
 });
 
+check('W7L3 (co-interior angles) is mostly about co-interior angles',()=>{
+ for(const role of ROLES){const qs=draws(7,3,role),co=qs.filter(q=>q.measurementVisual?.relation==='cointerior').length;assert.ok(co>=qs.length*0.5&&co<qs.length*0.75,`${role}: ${co}/${qs.length}`);}
+});
+
 console.log(`PASS Measurelands Level 7 integrity: ${checks.join('; ')}.`);

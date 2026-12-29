@@ -93,7 +93,8 @@ export function measurement7Question(week:number,lesson:number,seed:number,role:
   else why('A wheel turns without slipping. Which model gives the distance travelled?','Circumference × number of complete turns.',['Radius × number of complete turns.','Diameter × number of complete turns.','Circumference ÷ number of complete turns.']);break;}
  // Week 7: students identify the relationship from the diagram or the described positions; prompts never name it.
  case 19:case 20:case 21: {
-  const relation:Relation=key===19?'corresponding':key===20?'alternate':pick(RELATIONS);
+  // Lesson 3 is about co-interior angles: three in five of its diagrams use them; the rest keep identifying the relationship.
+  const relation:Relation=key===19?'corresponding':key===20?'alternate':level7SeedInt(seed,21,0,4)<3?'cointerior':level7SeedInt(seed,211,0,1)?'corresponding':'alternate';
   const x=relation==='cointerior'?180-angle:angle,errors=relation==='cointerior'?[angle,360-angle,90]:[180-angle,360-angle,90];
   task(apply?'The railway tracks are parallel. Find angle x.':`${parallelText} Find angle x.`,x,'°',relation==='cointerior'?`180 − ${angle}`:'x',`The marked angles are ${NAME[relation]} angles: ${RULE[relation]}.`,errors);
   v('parallel',[angle],{relation,description:apply?'A straight road crosses two parallel railway tracks.':'The lines with matching arrow marks are parallel.'});
