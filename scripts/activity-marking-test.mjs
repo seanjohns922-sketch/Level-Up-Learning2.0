@@ -459,6 +459,18 @@ fractionForm(toTwenty,['3','4'],false,'That is equal, but the question asks for 
 fractionForm(toTwenty,['30','40'],false,'That is equal, but the question asks for denominator 20. Multiply the top and bottom by the same number.');
 // Questions that name no form still take any equal fraction.
 fractionForm({kind:'typed_response',prompt:'Solve 11/10 - 3/5.',answer:'1/2',helper:'Simplify the result if you can.',inputType:'fraction'},['2','4'],true);
+// Ground Number weekly quiz "Find the missing part": the picture shows the known part's counters only, with
+// no frame. A ten-frame of the whole would leave the missing part as empty cells to count: help in a quiz.
+for (const [whole, parts] of [[10, [6, null]], [8, [3, null]], [10, [7, null]], [6, [null, null]]]) {
+  const ui = activityHarness('components/quiz/GroundNumberNexusQuizVisual.tsx', { visual: { type: 'ground_quiz_part_whole', whole, parts } });
+  const cells = ui.nodes('span').filter((node) => node.props.className === 'grid h-12 w-12 place-items-center rounded bg-white');
+  const known = parts.find((part) => part !== null) ?? 0;
+  assert.equal(cells.length, 0, `part-whole ${whole} = ${parts}: draws a ten-frame whose empty cells count out the missing part`);
+  // GroundObjectToken is another file's default export (a stub named "default" here).
+  const counters = ui.nodes('default').filter((node) => 'objectType' in node.props).length;
+  assert.equal(counters, known, `part-whole ${whole} = ${parts}: shows ${counters} counters, not the known part's ${known}`);
+  checks++;
+}
 checks += numberRound2Cases();
 checks += patternRound2Cases();
 checks += starpathRound2Cases();

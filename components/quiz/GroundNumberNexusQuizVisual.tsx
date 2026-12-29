@@ -33,9 +33,9 @@ function Domino({ count }: { count: number }) {
   return <div className="flex items-center gap-1 rounded-2xl border-2 border-slate-400 bg-slate-100 p-1"><DiceFace count={left} /><span className="h-24 w-0.5 bg-slate-400" /><DiceFace count={count - left} /></div>;
 }
 
-/** A compact ten-frame (rows of five). `filled` cells hold a counter; with `slots` set, only that many cells are drawn. */
-function TenFrame({ filled, slots = 10 }: { filled: number; slots?: number }) {
-  return <div className="grid w-fit grid-cols-5 gap-1 rounded-lg border-2 border-slate-500 bg-slate-500 p-1">{Array.from({ length: slots }, (_, index) => <span key={index} className="grid h-12 w-12 place-items-center rounded bg-white">{index < filled ? <Token /> : null}</span>)}</div>;
+/** A compact ten-frame (rows of five); `filled` cells hold a counter. */
+function TenFrame({ filled }: { filled: number }) {
+  return <div className="grid w-fit grid-cols-5 gap-1 rounded-lg border-2 border-slate-500 bg-slate-500 p-1">{Array.from({ length: 10 }, (_, index) => <span key={index} className="grid h-12 w-12 place-items-center rounded bg-white">{index < filled ? <Token /> : null}</span>)}</div>;
 }
 
 function Collection({ count, structured, columns, layout }: { count: number; structured?: boolean; columns?: number; layout?: "dice" | "domino" | "ten_frame" }) {
@@ -60,7 +60,10 @@ export default function GroundNumberNexusQuizVisual({ visual }: { visual: PrepNu
   }
 
   if (visual.type === "ground_quiz_part_whole") {
-    return <Surface><div className="flex flex-col items-center gap-4"><span className="grid h-16 min-w-20 place-items-center rounded-lg border border-emerald-700/30 bg-emerald-50 px-4 text-3xl font-black">{visual.whole}</span><div className="h-5 w-px bg-cyan-900/30" /><div className="flex gap-4">{visual.parts.map((part, index) => <span key={index} className={`grid h-16 min-w-20 place-items-center rounded-lg border px-4 text-3xl font-black ${part === null ? "border-dashed border-slate-400 bg-white text-slate-500" : "border-cyan-700/30 bg-cyan-50"}`}>{part ?? "?"}</span>)}</div>{visual.whole <= 10 ? <TenFrame filled={visual.parts.find((part): part is number => part !== null) ?? visual.whole} slots={visual.whole} /> : null}</div></Surface>;
+    // The quiz gives no help: the known part's counters only, in rows of five with no frame. A frame of
+    // the whole would leave the missing part as empty cells to count.
+    const known = visual.parts.find((part): part is number => part !== null);
+    return <Surface><div className="flex flex-col items-center gap-4"><span className="grid h-16 min-w-20 place-items-center rounded-lg border border-emerald-700/30 bg-emerald-50 px-4 text-3xl font-black">{visual.whole}</span><div className="h-5 w-px bg-cyan-900/30" /><div className="flex gap-4">{visual.parts.map((part, index) => <span key={index} className={`grid h-16 min-w-20 place-items-center rounded-lg border px-4 text-3xl font-black ${part === null ? "border-dashed border-slate-400 bg-white text-slate-500" : "border-cyan-700/30 bg-cyan-50"}`}>{part ?? "?"}</span>)}</div>{known !== undefined && visual.whole <= 10 ? <Tokens count={known} structured /> : null}</div></Surface>;
   }
 
   if (visual.type === "ground_quiz_change") {
