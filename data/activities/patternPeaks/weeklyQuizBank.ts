@@ -181,13 +181,13 @@ function sequenceQuestion(level: PatternQuizLevel, week: number, lesson: number,
         const unknownDividend = variant % 2 === 1;
         return typed(unknownDividend ? "Find the unknown dividend." : "Find the unknown divisor.", unknownDividend ? product : factor, { type: "inverse_step_card", title: unknownDividend ? "Unknown dividend" : "Unknown divisor", equation: unknownDividend ? `? ÷ ${other} = ${factor}` : `${product} ÷ ? = ${other}`, inverseOperation: unknownDividend ? `${factor} × ${other}` : `${product} ÷ ${other}` });
       }
-      // Large-number inverses.
+      // Large-number inverses, in the lesson's form: a small fact scaled by ten (6 × 6 = 36 → 60 × 6 = 360).
       const [equation, inverse, answer] = ([
         ["240 ÷ ? = 20", "240 ÷ 20", 12],
-        ["17 × ? = 221", "221 ÷ 17", 13],
-        ["? ÷ 15 = 14", "14 × 15", 210],
-        ["360 ÷ ? = 24", "360 ÷ 24", 15],
-        ["16 × ? = 208", "208 ÷ 16", 13],
+        ["70 × ? = 560", "560 ÷ 70", 8],
+        ["450 ÷ 50 = ?", "450 ÷ 50", 9],
+        ["60 × 7 = ?", "60 × 7", 420],
+        ["90 × ? = 630", "630 ÷ 90", 7],
       ] as const)[variant]!;
       return typed("Use the inverse operation. Find the unknown.", answer, { type: "inverse_step_card", title: "Large-number inverse", equation, inverseOperation: inverse });
     }

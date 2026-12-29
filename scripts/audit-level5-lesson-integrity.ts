@@ -460,6 +460,16 @@ for (let week = 1; week <= 7; week += 1) {
   }
 }
 
+// Pattern Peaks Level 5 weekly quizzes test each lesson in the lesson's own form (29 Dec re-check).
+{
+  const quizLesson = (week: number, lesson: number) => getPatternPeaksWeeklyQuizTasks(5, week)!.slice((lesson - 1) * 5, lesson * 5).map((task) => (task as PracticeTask & { question: { prompt: string; visual?: Record<string, unknown> } }).question);
+  // Week 3 Lesson 3 "Large-Number Inverses": a small fact scaled by ten, never 2-digit by 2-digit.
+  for (const question of quizLesson(3, 3)) {
+    const numbers = String(question.visual?.equation ?? "").match(/\d+/g)!.map(Number);
+    assert(numbers.every((n) => n <= 12 || n % 10 === 0), `Pattern Peaks Level 5 Week 3 Lesson 3 quiz is not a scaled small fact: ${question.visual?.equation}`);
+  }
+}
+
 // Statistica: weekly quizzes come from the lessons, with varied answers, and the faulty entry moves.
 for (let week = 1; week <= 5; week += 1) {
   const quiz = getStatisticaWeeklyQuizTasks(5, week)!;
