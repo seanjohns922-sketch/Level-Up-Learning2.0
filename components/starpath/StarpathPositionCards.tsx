@@ -541,19 +541,27 @@ function useWrongFlash() {
 }
 
 // ── Place It ─────────────────────────────────────────────────────────────────
+/** A wrong spot shakes, ends the try and opens the wrong-answer sheet (Show me why). */
 export function StarpathPositionPlaceCard({
   task,
   onComplete,
+  onWrong,
 }: {
   task: PositionPlaceTask;
   onComplete: () => void;
+  onWrong: (response?: string) => void;
 }) {
   const [placed, setPlaced] = useState<PositionRelation | null>(null);
   const [wrong, flashWrong] = useWrongFlash();
+  const doneRef = useRef(false);
 
   function tryPlace(slot: PositionRelation) {
-    if (placed) return;
-    if (slot !== task.relation) return flashWrong(slot);
+    if (doneRef.current) return;
+    doneRef.current = true;
+    if (slot !== task.relation) {
+      flashWrong(slot);
+      return onWrong(RELATION_WORD[slot]);
+    }
     setPlaced(slot);
     setTimeout(onComplete, 480);
   }
@@ -651,12 +659,16 @@ export function StarpathPositionPictureCard({
 }
 
 // ── Follow the Clues ─────────────────────────────────────────────────────────
+/** A wrong tap shakes, ends the try and opens the wrong-answer sheet, which replays the missed clue. */
 export function StarpathPositionSequenceCard({
   task,
   onComplete,
+  onWrong,
 }: {
   task: PositionSequenceTask;
   onComplete: () => void;
+  /** The missed clue goes back as the correct answer, so Show me why replays that clue. */
+  onWrong: (response?: string, correctAnswer?: string) => void;
 }) {
   const [stepIndex, setStepIndex] = useState(0);
   const [found, setFound] = useState<Set<string>>(() => new Set());
@@ -677,8 +689,9 @@ export function StarpathPositionSequenceCard({
         setStepIndex(stepIndex + 1);
       }
     } else {
+      doneRef.current = true;
       setWrongId(placement.id);
-      setTimeout(() => setWrongId((value) => (value === placement.id ? null : value)), 460);
+      onWrong(`${positionObjectLabel(placement.object)} ${RELATION_PHRASE[placement.relation]} ${theObject(task.anchorObject)}`, step.instruction);
     }
   }
 

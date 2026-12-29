@@ -35,15 +35,16 @@ const SHAKE_STYLE = (
   `}</style>
 );
 
-// A cosmic "tap every triangle" scene. Forgiving for Ground level: wrong taps
-// give a gentle in-card shake (not scored); the task completes once every item
-// of the target shape has been found.
+// A cosmic "tap every triangle" scene. The task completes once every item of the target shape has
+// been found; a wrong tap shakes, ends the try and opens the wrong-answer sheet (Show me why).
 export function StarpathShapeTapAllCard({
   task,
   onComplete,
+  onWrong,
 }: {
   task: ShapeTapAllTask;
   onComplete: () => void;
+  onWrong: (response?: string) => void;
 }) {
   const targetIds = useMemo(
     () => task.items.filter((item) => item.shape === task.targetShape).map((item) => item.id),
@@ -65,8 +66,9 @@ export function StarpathShapeTapAllCard({
         setTimeout(onComplete, 380);
       }
     } else {
+      doneRef.current = true;
       setWrongId(item.id);
-      setTimeout(() => setWrongId((current) => (current === item.id ? null : current)), 480);
+      onWrong(item.shape);
     }
   }
 
@@ -271,15 +273,17 @@ export function StarpathObjectShapeCard({
   );
 }
 
-// A3 (Lesson 3) — Cosmic Mission: collect exactly what Geospin asks for.
-// Forgiving: tapping a shape that is not needed (or already complete) shakes
-// gently; the task completes when every request is filled.
+// A3 (Lesson 3) — Cosmic Mission: collect exactly what Geospin asks for. The task completes when
+// every request is filled; a shape that is not needed (or already complete) shakes, ends the try
+// and opens the wrong-answer sheet (Show me why).
 export function StarpathCollectMissionCard({
   task,
   onComplete,
+  onWrong,
 }: {
   task: CollectMissionTask;
   onComplete: () => void;
+  onWrong: (response?: string) => void;
 }) {
   const [collected, setCollected] = useState<Set<string>>(() => new Set());
   const [wrongId, setWrongId] = useState<string | null>(null);
@@ -315,8 +319,9 @@ export function StarpathCollectMissionCard({
         setTimeout(onComplete, 380);
       }
     } else {
+      doneRef.current = true;
       setWrongId(item.id);
-      setTimeout(() => setWrongId((current) => (current === item.id ? null : current)), 480);
+      onWrong(item.shape);
     }
   }
 
@@ -399,15 +404,17 @@ const SHAPE_WORD: Record<FoundationShape, string> = {
   rectangle: "Rectangle",
 };
 
-// W3 L1 — Sorting Station. A queue of shapes; drag the current one into its
-// family bin (or tap the bin). Forgiving: a wrong bin shakes and the shape
-// stays. Completes once every shape in the queue has found its family.
+// W3 L1 — Sorting Station. A queue of shapes; drag the current one into its family bin (or tap the
+// bin). Completes once every shape in the queue has found its family; a wrong bin shakes, ends the
+// try and opens the wrong-answer sheet (Show me why).
 export function StarpathFamilySortCard({
   task,
   onComplete,
+  onWrong,
 }: {
   task: FamilySortTask;
   onComplete: () => void;
+  onWrong: (response?: string) => void;
 }) {
   const [placed, setPlaced] = useState(0);
   const [wrongBin, setWrongBin] = useState<string | null>(null);
@@ -426,8 +433,9 @@ export function StarpathFamilySortCard({
         setTimeout(onComplete, 420);
       }
     } else {
+      doneRef.current = true;
       setWrongBin(binShape);
-      setTimeout(() => setWrongBin((value) => (value === binShape ? null : value)), 480);
+      onWrong(`${SHAPE_WORD[binShape]} family`);
     }
   }
 
@@ -549,16 +557,17 @@ export function StarpathWhatChangedCard({
   );
 }
 
-// W3 L3 capstone — Shape Sprint. A gentle, no-penalty speed round: after a
-// "ready" gate, find as many of the target shape as you can before the fuel
-// runs out. Wrong taps never count against the child; the round always ends in
-// celebration and completes.
+// W3 L3 capstone — Shape Sprint. A gentle speed round: after a "ready" gate, find as many of the
+// target shape as you can before the fuel runs out, and the round ends in celebration. A wrong tap
+// shakes, stops the round and opens the wrong-answer sheet (Show me why).
 export function StarpathShapeSprintCard({
   task,
   onComplete,
+  onWrong,
 }: {
   task: ShapeSprintTask;
   onComplete: () => void;
+  onWrong: (response?: string) => void;
 }) {
   const total = useMemo(
     () => task.items.filter((item) => item.shape === task.targetShape).length,
@@ -581,6 +590,7 @@ export function StarpathShapeSprintCard({
     if (phase !== "playing") return;
     const start = Date.now();
     const timer = window.setInterval(() => {
+      if (finishedRef.current) return window.clearInterval(timer);
       const left = task.seconds - (Date.now() - start) / 1000;
       if (left <= 0) {
         setRemaining(0);
@@ -595,7 +605,7 @@ export function StarpathShapeSprintCard({
   }, [phase]);
 
   function tapItem(item: ShapeSprintTask["items"][number]) {
-    if (phase !== "playing") return;
+    if (phase !== "playing" || finishedRef.current) return;
     if (item.shape === task.targetShape) {
       if (found.has(item.id)) return;
       const next = new Set(found);
@@ -603,8 +613,9 @@ export function StarpathShapeSprintCard({
       setFound(next);
       if (next.size >= total) finish();
     } else {
+      finishedRef.current = true;
       setWrongId(item.id);
-      setTimeout(() => setWrongId((value) => (value === item.id ? null : value)), 420);
+      onWrong(item.shape);
     }
   }
 

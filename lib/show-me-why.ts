@@ -460,7 +460,7 @@ const starpathShapes: Builder = (t, ctx) => {
   }
 };
 
-const starpathPosition: Builder = (t) => {
+const starpathPosition: Builder = (t, ctx) => {
   const place = (subject: string, relation: string, anchor: string) => {
     const r = relation as PositionRelation;
     return show({ kind: "position", subject, anchor, relation: r }, `${theObject(subject, { capital: true })} is ${RELATION_PHRASE[r]} ${theObject(anchor)}.`);
@@ -470,7 +470,12 @@ const starpathPosition: Builder = (t) => {
     case "starpathPositionPlace": return place(t.moverObject, t.relation, t.anchorObject);
     case "starpathPositionPicture": { const p = t.options.find((x: { id: string }) => x.id === t.correctOptionId); return p ? place(p.subjectObject, p.relation, p.anchorObject) : null; }
     case "starpathPositionWord": return place(t.subjectObject, t.relation, t.anchorObject);
-    case "starpathPositionSequence": { const p = t.placements.find((x: { id: string }) => !/decoy/.test(x.id)); return p ? place(p.object, p.relation, t.anchorObject) : null; }
+    case "starpathPositionSequence": {
+      // The card names the clue that was missed as the correct answer; replay that clue.
+      const step = t.steps.find((x: { instruction: string }) => x.instruction === ctx.correctAnswer) ?? t.steps[0];
+      const p = t.placements.find((x: { id: string }) => x.id === step?.targetId);
+      return p ? place(p.object, p.relation, t.anchorObject) : null;
+    }
     default: return null;
   }
 };

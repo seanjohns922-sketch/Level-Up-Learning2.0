@@ -296,6 +296,30 @@ for (let week = 1; week <= 7; week += 1) {
   }
 }
 
+// G5 (Sean, 29 Dec): after one wrong try these activities show the wrong-answer line and Show me why,
+// and record the miss, like every other Ground activity. Only Ground uses them, so no other level changes.
+{
+  const ONE_TRY_CARDS: Record<string, string> = {
+    starpathPositionPlace: "StarpathPositionPlaceCard", starpathPositionSequence: "StarpathPositionSequenceCard",
+    starpathCollectMission: "StarpathCollectMissionCard", starpathShapeTapAll: "StarpathShapeTapAllCard",
+    starpathFamilySort: "StarpathFamilySortCard", starpathShapeSprint: "StarpathShapeSprintCard",
+  };
+  const renderer = fs.readFileSync("components/TaskRenderer.tsx", "utf8");
+  const dataFiles = (dir: string): string[] => fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => (entry.isDirectory() ? dataFiles(`${dir}/${entry.name}`) : /\.tsx?$/.test(entry.name) ? [`${dir}/${entry.name}`] : []));
+  const sources = dataFiles("data").filter((file) => !file.startsWith("data/activities/starpath/ground/") && !file.endsWith("practice-task.ts")).map((file) => [file, fs.readFileSync(file, "utf8")] as const);
+  for (const [kind, card] of Object.entries(ONE_TRY_CARDS)) {
+    assert(renderer.includes(`<${card} key={k} task={t} onComplete={onC} onWrong={onW} />`), `${card} never reports a wrong try.`);
+    for (const [file, source] of sources) assert(!source.includes(`"${kind}"`), `${file} uses ${kind}, so the Ground wrong-try change reaches another level.`);
+  }
+  for (const [lessonId, content] of Object.entries(GROUND_LESSON_CONTENT)) {
+    const set = content.createTaskSet!();
+    for (const activity of set.activities) {
+      const t = activity() as unknown as Loose;
+      if (t.kind in ONE_TRY_CARDS) assert(String((t.feedback as { wrong?: string } | undefined)?.wrong ?? "").trim(), `${lessonId} ${t.kind} has no wrong-answer line.`);
+    }
+  }
+}
+
 // Across weeks: a Voyage Quiz never repeats a question from another week's quiz.
 {
   const IGNORED = new Set(["id", "target", "colour", "scale", "correctOptionId", "correctId", "oddOptionId", "targetId", "feedback", "speakText"]);

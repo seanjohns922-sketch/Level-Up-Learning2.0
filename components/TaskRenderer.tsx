@@ -693,11 +693,11 @@ function TaskRendererInner({
     case "starpathShapeName":
       return <StarpathShapeNameCard key={k} task={t} onCorrect={onC} onWrong={onW} />;
     case "starpathShapeTapAll":
-      return <StarpathShapeTapAllCard key={k} task={t} onComplete={onC} />;
+      return <StarpathShapeTapAllCard key={k} task={t} onComplete={onC} onWrong={onW} />;
     case "starpathOddOneOut":
       return <StarpathOddOneOutCard key={k} task={t} onCorrect={onC} onWrong={onW} />;
     case "starpathCollectMission":
-      return <StarpathCollectMissionCard key={k} task={t} onComplete={onC} />;
+      return <StarpathCollectMissionCard key={k} task={t} onComplete={onC} onWrong={onW} />;
     case "starpathFinishPicture":
       return <StarpathFinishPictureCard key={k} task={t} onCorrect={onC} onWrong={onW} />;
     case "starpathShapeBuilder":
@@ -709,7 +709,7 @@ function TaskRendererInner({
     case "starpathSpaceMuseum":
       return <StarpathSpaceMuseumCard key={k} task={t} onCorrect={onC} onWrong={onW} />;
     case "starpathFamilySort":
-      return <StarpathFamilySortCard key={k} task={t} onComplete={onC} />;
+      return <StarpathFamilySortCard key={k} task={t} onComplete={onC} onWrong={onW} />;
     case "starpathWhatChanged":
       return <StarpathWhatChangedCard key={k} task={t} onCorrect={onC} onWrong={onW} />;
     case "starpathShapeDisguise":
@@ -719,20 +719,20 @@ function TaskRendererInner({
     case "starpathMysteryShape":
       return <StarpathMysteryShapeCard key={k} task={t} onCorrect={onC} onWrong={onW} />;
     case "starpathShapeSprint":
-      return <StarpathShapeSprintCard key={k} task={t} onComplete={onC} />;
+      return <StarpathShapeSprintCard key={k} task={t} onComplete={onC} onWrong={onW} />;
     case "starpathPositionFind":
       return <StarpathPositionFindCard key={k} task={t} onCorrect={onC} onWrong={onW} />;
     case "starpathPositionWord":
       return <StarpathPositionWordCard key={k} task={t} onCorrect={onC} onWrong={onW} />;
     case "starpathPositionPlace":
-      return <StarpathPositionPlaceCard key={k} task={t} onComplete={onC} />;
+      return <StarpathPositionPlaceCard key={k} task={t} onComplete={onC} onWrong={onW} />;
     case "starpathPositionPicture":
       // Pre and post tests keep the three pictures; lessons and weekly quizzes place the object in one scene.
       return (!assessmentMode || weeklyQuiz) && usesPutItThere(t)
         ? <StarpathPositionPutItThereCard key={k} task={t} revealAnswer={!assessmentMode} onCorrect={onC} onWrong={onW} />
         : <StarpathPositionPictureCard key={k} task={t} onCorrect={onC} onWrong={onW} />;
     case "starpathPositionSequence":
-      return <StarpathPositionSequenceCard key={k} task={t} onComplete={onC} />;
+      return <StarpathPositionSequenceCard key={k} task={t} onComplete={onC} onWrong={onW} />;
     case "starpathDirectionPath":
       return <StarpathDirectionPathCard key={k} task={t} onComplete={onC} />;
     case "starpathDirectionChoice":
