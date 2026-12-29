@@ -12,6 +12,12 @@ export const ALIGNMENT_EXCEPTIONS: Exception[] = [
     // kind, which the lesson generator does not expose, so its quiz questions cannot be traced.
     reason: "Level 1 Week 12 Lesson 2 (targeted revision) runs earlier lessons' tasks as boosters",
   },
+  {
+    match: { level: 2, realm: "number", week: 10, axis: "rep", value: "objects" },
+    // The lessons' hands-on board deals a loose pile of counters into rows or groups. The quiz
+    // pictures that pile (a block of dots) because a picture of the finished share is the answer.
+    reason: "Level 2 Week 10 quiz pictures the pile the lessons' sharing and grouping board starts from",
+  },
 ];
 
 export function allowedBy(violation: AlignmentViolation): Exception | undefined {
