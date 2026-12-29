@@ -116,6 +116,7 @@ import Level1NumberQuizHandsOn from "@/components/quiz/Level1NumberQuizHandsOn";
 import { level1QuizHandsOn } from "@/lib/level1-hands-on";
 import type { Year1NumberNexusQuizQuestion } from "@/data/quizzes/year1NumberNexus";
 import Level2NumberQuizHandsOn from "@/components/quiz/Level2NumberQuizHandsOn";
+import { MoneyArt } from "@/components/level3/hands-on/MoneyCount";
 import { quizMoneyValues } from "@/lib/level2-hands-on";
 import type { Year2NumberNexusQuizQuestion } from "@/data/quizzes/year2NumberNexus";
 import type { PrepNumberNexusQuizQuestion } from "@/data/quizzes/prepNumberNexus";
@@ -9890,7 +9891,10 @@ function SessionPage({
                   {currentQuiz?.visual?.type === "money" && !level2Money ? (
                     <div className="mb-3 rounded-lg border border-teal-200 bg-[#f8fbfc] p-4 shadow-sm">
                       <div className="flex min-h-20 flex-wrap items-center justify-center gap-4">
-                        {currentQuiz.visual.items.map((item, index) => (
+                        {isLevelThreeNumberQuiz ? currentQuiz.visual.items.map((item, index) => (
+                          // Level 3 shows the lesson's money: real relative sizes, each labelled.
+                          <MoneyArt key={`${currentQuiz.id}-${item.label}-${index}`} value={item.value} />
+                        )) : currentQuiz.visual.items.map((item, index) => (
                           <Image
                             key={`${currentQuiz.id}-${item.label}-${index}`}
                             src={item.image}
