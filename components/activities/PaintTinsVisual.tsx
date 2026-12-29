@@ -6,7 +6,7 @@ import { getRealmTheme } from '@/lib/useRealmTheme';
 /** Shows given quantities only: the student must work out the number of tins. */
 export default function PaintTinsVisual({ need, capacity, price }: { need: number; capacity: number; price?: number }) {
   const theme = getRealmTheme('number');
-  const speech = `Paint needed: ${need} litres. Each whole tin holds ${capacity} litres.${price === undefined ? '' : ` Each tin costs ${price} dollars.`}`;
+  const speech = `Paint needed: ${need} litres. Each whole tin holds ${capacity} ${capacity === 1 ? 'litre' : 'litres'}.${price === undefined ? '' : ` Each tin costs ${price} dollars.`}`;
   return <figure className="my-3 rounded-xl border p-3" style={{ background: theme.surfaceTint, borderColor: theme.borderRing, color: theme.ctaFrom }}>
     <div className="flex flex-wrap items-center justify-center gap-x-8 gap-y-2">
       <div className="text-center">
