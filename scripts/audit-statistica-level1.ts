@@ -210,7 +210,9 @@ console.table(coverage);
 
 // Statements promise only what the lessons practise (28 Dec audit STAT1-23), and every column-graph
 // skill guide has a Show me replay that ends on the answer (STAT1-21).
-for (const promise of [/everyday places/, /which tally shows the most/, /how the graph helped/, /explain why it is true or false/]) {
+// "write each answer in a list" (29 Dec re-check): the Week 2 Lesson 1 tasks sort, record a tally and
+// read a tally, and nothing is written in a list.
+for (const promise of [/everyday places/, /which tally shows the most/, /how the graph helped/, /explain why it is true or false/, /write each answer in a list|in the list/]) {
   check(!Object.entries(STATISTICA_STATEMENTS).some(([id, statement]) => id.startsWith("y1-") && statement.criteria.some((line) => promise.test(line))), `A Level 1 statement still promises ${promise}, which no lesson practises.`);
 }
 // Tally record shows the data to tally: the asked answer appears exactly `count` times among the pictures.
