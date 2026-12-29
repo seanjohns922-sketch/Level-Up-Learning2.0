@@ -25,6 +25,7 @@ import EqualGroupsMaker from "@/components/week4/EqualGroupsMaker";
 import EqualGroupsMCQ from "@/components/week4/EqualGroupsMCQ";
 import GroupBoxesBuilder from "@/components/week4/GroupBoxesBuilder";
 import GroupingEstimate from "@/components/week4/GroupingEstimate";
+import StarpathHoopSortCard from "@/components/starpath/StarpathHoopSortCard";
 import SkipCountNext from "@/components/week4/SkipCountNext";
 import AddDotsMatch from "@/components/week5/AddDotsMatch";
 import PartPartWhole from "@/components/week5/PartPartWhole";
@@ -187,6 +188,7 @@ import {
 import {
   StarpathRouteBuildCard,
   StarpathRouteDebugCard,
+  StarpathRouteCompareCard,
   StarpathRouteRecordCard,
   StarpathTurnMoveCard,
 } from "@/components/starpath/StarpathLevelOnePathCards";
@@ -742,6 +744,8 @@ function TaskRendererInner({
       return <StarpathDirectionChoiceCard key={k} task={t} onCorrect={onC} onWrong={onW} />;
     case "starpathShapeClassify":
       return <StarpathShapeClassifyCard key={k} task={t} onCorrect={onC} onWrong={onW} />;
+    case "starpathHoopSort":
+      return <StarpathHoopSortCard key={k} task={t} onCorrect={onC} onWrong={onW} />;
     case "starpathViewpoint":
       return <StarpathViewpointCard key={k} task={t} onCorrect={onC} onWrong={onW} />;
     case "starpathTurnMove":
@@ -752,6 +756,8 @@ function TaskRendererInner({
       return <StarpathRouteBuildCard key={k} task={t} onComplete={onC} onWrong={onW} />;
     case "starpathRouteRecord":
       return <StarpathRouteRecordCard key={k} task={t} onCorrect={onC} onWrong={onW} />;
+    case "starpathRouteCompare":
+      return <StarpathRouteCompareCard key={k} task={t} onCorrect={onC} onWrong={onW} />;
     case "starpathShapeHunt":
       return <StarpathShapeHuntCard key={k} task={t} onComplete={onC} onWrong={onW} assessmentMode={assessmentMode} />;
     case "starpathShapeWorkshop":

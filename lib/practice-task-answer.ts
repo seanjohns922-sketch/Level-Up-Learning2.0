@@ -19,12 +19,33 @@ export function explorerLabel(index: number): string {
   return `Explorer ${String.fromCharCode(65 + index)}`;
 }
 
+const capitalised = (word: string) => `${word[0]!.toUpperCase()}${word.slice(1)}`;
+
+/**
+ * An option id as a child reads it: its label, else its shape ("Triangle") or direction ("Left");
+ * a route step reads "Step 2, up", as its correct answer does. Null when the id is not one of the
+ * task's options or steps.
+ */
+export function readableOptionLabel(task: PracticeTask, id: string): string | null {
+  const { options, steps } = task as { options?: unknown; steps?: unknown };
+  const option = Array.isArray(options)
+    ? (options.find((candidate) => typeof candidate === "object" && candidate !== null && String((candidate as { id?: unknown }).id) === id) as { label?: unknown; shape?: unknown; direction?: unknown } | undefined)
+    : undefined;
+  if (option) {
+    if (typeof option.label === "string") return option.label;
+    if (typeof option.shape === "string") return capitalised(option.shape);
+    if (typeof option.direction === "string") return capitalised(option.direction);
+  }
+  if (Array.isArray(steps)) {
+    const index = steps.findIndex((step) => (step as { id?: unknown }).id === id);
+    const direction = (steps[index] as { direction?: unknown } | undefined)?.direction;
+    if (index >= 0 && typeof direction === "string") return `Step ${index + 1}, ${direction}`;
+  }
+  return null;
+}
+
 export function chosenOptionLabel(task: PracticeTask, answer: string): string {
-  const options = (task as { options?: unknown }).options;
-  if (!Array.isArray(options)) return answer;
-  const match = options.find((option): option is { id: string; label: string } =>
-    typeof option === "object" && option !== null && (option as { id?: unknown }).id === answer && typeof (option as { label?: unknown }).label === "string");
-  return match?.label ?? answer;
+  return readableOptionLabel(task, answer) ?? answer;
 }
 
 export function getPracticeTaskCorrectAnswer(task: PracticeTask): string | null {

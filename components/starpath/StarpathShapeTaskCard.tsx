@@ -5,7 +5,7 @@ import { useRef, useState, type PointerEvent as ReactPointerEvent } from "react"
 import { ArrowUp, ArrowDown, ArrowLeft, ArrowRight, X } from "lucide-react";
 import OptionReadAloudButton from "@/components/OptionReadAloudButton";
 import ReadAloudBtn from "@/components/ReadAloudBtn";
-import type { PracticeTask, StarpathShape, StarpathTeachCard } from "@/data/activities/year1/practice-task";
+import type { PracticeTask, StarpathSortShape, StarpathTeachCard } from "@/data/activities/year1/practice-task";
 import { SHAPE_FACTS, type FoundationShape } from "@/data/activities/starpath/ground/week1Lesson1";
 import { SHAPE_OBJECTS, type ShapeObjectId } from "@/data/activities/starpath/ground/shape-objects";
 import { PositionObjectVisual } from "@/components/starpath/StarpathPositionCards";
@@ -37,7 +37,7 @@ export function ShapeVisual({
   scale = 1,
   className = "h-24 w-24",
 }: {
-  shape: StarpathShape;
+  shape: StarpathSortShape;
   colour: string;
   scale?: number;
   className?: string;
@@ -63,6 +63,10 @@ export function ShapeVisual({
         {shape === "triangle" ? <path d="M60 17 105 98H15Z" /> : null}
         {shape === "square" ? <rect x="22" y="22" width="76" height="76" rx="4" /> : null}
         {shape === "rectangle" ? <rect x="13" y="31" width="94" height="58" rx="4" /> : null}
+        {shape === "right-triangle" ? <path d="M22 100V22L100 100Z" /> : null}
+        {shape === "thin-triangle" ? <path d="M60 12 82 106H38Z" /> : null}
+        {shape === "kite" ? <path d="M60 12 92 48 60 108 28 48Z" /> : null}
+        {shape === "trapezium" ? <path d="M38 32H82L106 90H14Z" /> : null}
       </g>
     </svg>
   );

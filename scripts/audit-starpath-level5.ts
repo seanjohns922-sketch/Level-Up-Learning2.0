@@ -348,7 +348,7 @@ check(/Answer recorded\. You can change it before finishing the quiz\.[\s\S]+Cha
   }
   const quizSource = fs.readFileSync(path.join(process.cwd(), "data/activities/starpath/level5/weeklyQuizzes.ts"), "utf8");
   check(!/Math\.random/.test(quizSource), "Level 5 weekly quizzes must be seeded from the week and attempt, not Math.random()");
-  check(/space: \{[^}]*5: buildLevelFiveVoyageQuiz/.test(attemptQuizSource) && /level === "level-5" \? <AttemptQuiz realm="space" level=\{5\}/.test(starpathQuizPageSource), "The Level 5 Starpath quiz page must build each attempt's own questions");
+  check(/space: \{[^}]*5: buildLevelFiveVoyageQuiz/.test(attemptQuizSource) && /level === "level-5" \? <AttemptQuiz realm="space" level=\{level === "level-1" \? 1 : 5\}/.test(starpathQuizPageSource), "The Level 5 Starpath quiz page must build each attempt's own questions");
   const week1 = getStarpathQuizTasks("level-5", 1)!;
   const swapped = [week1[1]!, week1[0]!, ...week1.slice(2)];
   check(weeklyQuizFingerprint(week1) === weeklyQuizFingerprint(getStarpathQuizTasks("level-5", 1)!) && weeklyQuizFingerprint(week1) !== weeklyQuizFingerprint(swapped) && weeklyQuizFingerprint(week1) !== weeklyQuizFingerprint(getStarpathQuizTasks("level-5", 2)!), "The quiz fingerprint must change whenever the questions do");

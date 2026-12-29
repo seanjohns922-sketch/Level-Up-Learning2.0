@@ -3,6 +3,7 @@
 import { useCallback } from "react";
 import StarpathVoyageQuiz, { type StarpathVoyageQuizMeta } from "@/components/starpath/StarpathVoyageQuiz";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
+import { buildLevelOneVoyageQuiz } from "@/data/activities/starpath/level1/voyageQuiz";
 import { buildLevelFiveVoyageQuiz } from "@/data/activities/starpath/level5/weeklyQuizzes";
 import { buildStatisticaLevel1WeeklyQuiz } from "@/data/activities/statistica/level1";
 import { buildStatisticaLevel5WeeklyQuiz } from "@/data/activities/statistica/level5";
@@ -13,10 +14,10 @@ type BuildQuiz = (week: number, attempt: number) => PracticeTask[];
  * Weekly quizzes that draw their own questions for each attempt, so a retake checks the skill rather
  * than memory (approved X2). Each attempt's questions are fixed by its number, which the quiz saves,
  * so a resume restores the same questions. Attempt 0 is the fixed quiz the tests and teacher review use.
- * The quiz pages choose these levels: Starpath Level 5, Statistica Levels 1 and 5.
+ * The quiz pages choose these levels: Starpath and Statistica Levels 1 and 5.
  */
 const ATTEMPT_QUIZZES: Record<"space" | "statistics", Partial<Record<number, BuildQuiz>>> = {
-  space: { 5: buildLevelFiveVoyageQuiz },
+  space: { 1: buildLevelOneVoyageQuiz, 5: buildLevelFiveVoyageQuiz },
   statistics: { 1: (week, attempt) => buildStatisticaLevel1WeeklyQuiz(week, attempt) ?? [], 5: buildStatisticaLevel5WeeklyQuiz },
 };
 

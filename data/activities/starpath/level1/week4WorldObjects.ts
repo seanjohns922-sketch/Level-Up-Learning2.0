@@ -193,11 +193,12 @@ export function createShapeMatchTaskSet(): RealmLessonTaskSet {
       "objects",
       "Shape Match",
       "Objects that share a shape make a pair.",
-      "Some objects are the same shape even though they are different things. Pair up the objects that share a shape — first face up, then from memory."
+      "Some objects are the same shape even though they are different things. Pair up the objects that share a shape, face up. A memory round comes as a bonus."
     ),
     activities: lessonActivities([
+      // Two face-up matches with different objects, then one memory round as a bonus (L1-21).
       (round, target) => matchTask(round, target, "open"),
-      (round, target) => matchTask(round, target, "memory"),
+      (round, target) => matchTask(round, target, "open"),
       (round, target) => matchTask(round, target, "memory"),
     ], 30),
   };
@@ -251,12 +252,12 @@ export const SHAPE_MATCH_CONTENT = {
   teaching: { title: "Shape Match", durationMinutes: 1, taskKind: "starpathShapeIntro" },
   activities: [
     { key: "match-1", title: "Shape Match", description: "Pair objects that share a shape.", taskKinds: ["starpathObjectMatch"] },
-    { key: "match-2", title: "Memory Match", description: "Flip face-down cards to find shape pairs.", taskKinds: ["starpathObjectMatch"] },
-    { key: "match-3", title: "Memory Master", description: "Clear a face-down board from memory.", taskKinds: ["starpathObjectMatch"] },
+    { key: "match-2", title: "New Objects", description: "Pair new objects that share a shape.", taskKinds: ["starpathObjectMatch"] },
+    { key: "match-3", title: "Memory Bonus", description: "Flip face-down cards to find shape pairs.", taskKinds: ["starpathObjectMatch"] },
   ],
   reflection: {
     prompt: "How did you make pairs?",
-    options: ["I found objects with the same shape", "I remembered where cards were", "Different things can share a shape"],
+    options: ["I found objects with the same shape", "I looked at each object's outline", "Different things can share a shape"],
   },
   practisedSkills: ["Match objects by shape", "Recognise shared shapes", "Reason about similarities"],
   nextUpLabel: "Week 4 Voyage Quiz",

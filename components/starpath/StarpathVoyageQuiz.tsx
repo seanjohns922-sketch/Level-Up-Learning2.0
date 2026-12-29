@@ -3,7 +3,7 @@
 import FeedbackValue from "@/components/FeedbackValue";
 import { MathFormattedText } from "@/components/FractionText";
 import { level7Answer } from "@/lib/level7-answer";
-import { getPracticeTaskWrongExplanation, reviewAnswerText } from "@/lib/practice-task-answer";
+import { getPracticeTaskWrongExplanation, readableOptionLabel, reviewAnswerText } from "@/lib/practice-task-answer";
 import { useBankedXp } from "@/components/lesson/useBankedXp";
 import { QUIZ_PASS_XP } from "@/lib/xp-rules";
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
@@ -94,11 +94,7 @@ function taskPrompt(task: PracticeTask) {
 }
 
 function optionLabel(task: PracticeTask, optionId: string) {
-  if (!("options" in task) || !Array.isArray(task.options)) return optionId;
-  const option = task.options.find((candidate) =>
-    typeof candidate === "object" && candidate !== null && "id" in candidate && String(candidate.id) === optionId
-  );
-  return option && typeof option === "object" && "label" in option ? String(option.label) : optionId;
+  return readableOptionLabel(task, optionId) ?? optionId;
 }
 
 function categoryLabel(task: PracticeTask, categoryId: string) {

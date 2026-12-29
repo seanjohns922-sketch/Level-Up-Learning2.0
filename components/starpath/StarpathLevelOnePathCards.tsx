@@ -3,7 +3,7 @@
 import { useRef, useState } from "react";
 import { Check, Play, RotateCcw, Send, Sparkles, X } from "lucide-react";
 import OptionReadAloudButton from "@/components/OptionReadAloudButton";
-import { TaskHeading } from "@/components/starpath/StarpathShapeTaskCard";
+import { ShapeVisual, TaskHeading } from "@/components/starpath/StarpathShapeTaskCard";
 import { PositionObjectVisual } from "@/components/starpath/StarpathPositionCards";
 import {
   ARROW_ICON,
@@ -20,6 +20,10 @@ type TurnMoveTask = Extract<PracticeTask, { kind: "starpathTurnMove" }>;
 type RouteDebugTask = Extract<PracticeTask, { kind: "starpathRouteDebug" }>;
 type RouteBuildTask = Extract<PracticeTask, { kind: "starpathRouteBuild" }>;
 type RouteRecordTask = Extract<PracticeTask, { kind: "starpathRouteRecord" }>;
+type RouteCompareTask = Extract<PracticeTask, { kind: "starpathRouteCompare" }>;
+
+/** A Week 8 shape landmark: a stone with its shape, so the map is read by shape (L1-17). */
+const LANDMARK_COLOUR: Record<string, string> = { triangle: "#f59e0b", circle: "#22d3ee", square: "#a78bfa", rectangle: "#f472b6" };
 
 const FACING_ANGLE: Record<Direction, number> = { up: -90, right: 0, down: 90, left: 180 };
 
@@ -298,11 +302,21 @@ export function StarpathRouteBuildCard({
                 </div>
               </GridMarker>
             ))}
-            <GridMarker cell={task.goal} cols={task.cols} rows={task.rows} z={5}>
-              <div className="flex h-4/5 w-4/5 items-center justify-center rounded-xl border-2 border-dashed border-amber-300/70 bg-amber-300/10">
-                <PositionObjectVisual objectId={task.goal.object} className="h-3/4 w-3/4" />
-              </div>
-            </GridMarker>
+            {task.shapeLandmarks?.map((landmark) => (
+              <GridMarker key={`landmark-${cellKey(landmark)}`} cell={landmark} cols={task.cols} rows={task.rows} z={6}>
+                <div className="flex h-4/5 w-4/5 items-center justify-center rounded-xl border-2 border-white/40 bg-white/10" aria-label={`${landmark.shape} landmark`}>
+                  <ShapeVisual shape={landmark.shape} colour={LANDMARK_COLOUR[landmark.shape] ?? "#a78bfa"} className="h-4/5 w-4/5" />
+                </div>
+              </GridMarker>
+            ))}
+            {/* With landmarks, the goal is found by its shape, so it is not marked. */}
+            {task.shapeLandmarks ? null : (
+              <GridMarker cell={task.goal} cols={task.cols} rows={task.rows} z={5}>
+                <div className="flex h-4/5 w-4/5 items-center justify-center rounded-xl border-2 border-dashed border-amber-300/70 bg-amber-300/10">
+                  <PositionObjectVisual objectId={task.goal.object} className="h-3/4 w-3/4" />
+                </div>
+              </GridMarker>
+            )}
             <GridMarker cell={cell} cols={task.cols} rows={task.rows} z={20}>
               <PositionObjectVisual objectId={task.object} className="h-4/5 w-4/5" />
             </GridMarker>
@@ -559,6 +573,58 @@ export function StarpathRouteRecordCard({
         </div>
       </div>
       {PATH_STYLE}
+    </div>
+  );
+}
+
+const ROUTE_TONE = [
+  { name: "A", trail: "border-amber-200 bg-amber-300/40 text-amber-50", button: "border-amber-400" },
+  { name: "B", trail: "border-sky-200 bg-sky-300/40 text-sky-50", button: "border-sky-400" },
+] as const;
+
+/** Week 8 Lesson 3: two routes to the same goal, one trail each, and "Which route is shorter?" (L1-17). */
+export function StarpathRouteCompareCard({ task, onCorrect, onWrong }: { task: RouteCompareTask; onCorrect: (response?: string) => void; onWrong: (studentAnswer?: string) => void }) {
+  const [picked, setPicked] = useState<0 | 1 | null>(null);
+  function choose(route: 0 | 1) {
+    if (picked !== null) return;
+    setPicked(route);
+    if (route === task.shorter) onCorrect(`Route ${ROUTE_TONE[route].name}`);
+    else onWrong(`Route ${ROUTE_TONE[route].name}`);
+  }
+  return (
+    <div>
+      <TaskHeading prompt={task.prompt} speech={task.speakText} />
+      <div className="grid gap-4 md:grid-cols-2">
+        {task.routes.map((route, index) => (
+          <div key={index} className="flex flex-col gap-2">
+            <div className="text-center text-sm font-black uppercase tracking-[0.16em] text-indigo-950">Route {ROUTE_TONE[index]!.name}</div>
+            <DirectionGrid cols={task.cols} rows={task.rows}>
+              {routeTrail(task.start, route).map(({ cell, direction, step }) => {
+                const Icon = ARROW_ICON[direction];
+                return (
+                  <GridMarker key={`trail-${index}-${step}`} cell={cell} cols={task.cols} rows={task.rows} z={8 + step}>
+                    <div className={`flex h-3/5 w-3/5 items-center justify-center gap-0.5 rounded-lg border shadow-[0_0_12px_rgba(255,255,255,0.35)] ${ROUTE_TONE[index]!.trail}`}>
+                      <Icon className="h-4 w-4" strokeWidth={3} />
+                    </div>
+                  </GridMarker>
+                );
+              })}
+              <GridMarker cell={task.goal} cols={task.cols} rows={task.rows} z={5}>
+                <div className="flex h-4/5 w-4/5 items-center justify-center rounded-xl border-2 border-dashed border-amber-300/70 bg-amber-300/10">
+                  <PositionObjectVisual objectId={task.goal.object} className="h-3/4 w-3/4" />
+                </div>
+              </GridMarker>
+              <GridMarker cell={task.start} cols={task.cols} rows={task.rows} z={30}>
+                <PositionObjectVisual objectId={task.object} className="h-4/5 w-4/5" />
+              </GridMarker>
+            </DirectionGrid>
+            <button type="button" onClick={() => choose(index as 0 | 1)} disabled={picked !== null}
+              className={`min-h-[56px] rounded-2xl border-2 border-b-[6px] bg-white text-lg font-black text-indigo-950 disabled:opacity-60 ${ROUTE_TONE[index]!.button}`}>
+              Route {ROUTE_TONE[index]!.name} is shorter
+            </button>
+          </div>
+        ))}
+      </div>
     </div>
   );
 }

@@ -1,6 +1,6 @@
 import type { RealmLessonTaskSet } from "@/data/activities/realm-lesson-blueprint";
 import type { StarpathLessonContent } from "@/data/activities/starpath/lesson-blueprint";
-import type { PracticeTask, StarpathShape } from "@/data/activities/year1/practice-task";
+import type { PracticeTask, StarpathShape, StarpathSortShape } from "@/data/activities/year1/practice-task";
 import { COLOURS, LEVEL_ONE_ARTWORK, SHAPES, SIDES, aShape, capitalise, colourFor, lessonActivities } from "./shared";
 import { lessonTeaching } from "./teach-cards";
 import { seededOrder } from "../ground/answer-order";
@@ -16,22 +16,31 @@ const SIDE_FAMILY: Record<0 | 3 | 4, { id: string; label: string }> = {
   4: { id: "four", label: "4 straight sides" },
 };
 
+// Triangles that do not look like the usual one, and four-sided shapes that are neither squares nor
+// rectangles, join the same families (L1-20): the frozen post-test asks about an irregular one.
+const VARIANT_SIDES: Record<Exclude<StarpathSortShape, StarpathShape>, 3 | 4> = { "right-triangle": 3, "thin-triangle": 3, kite: 4, trapezium: 4 };
+const SORT_SHAPES: StarpathSortShape[] = [...SHAPES, "right-triangle", "kite", "thin-triangle", "trapezium"];
+export const sidesOf = (shape: StarpathSortShape) => (shape in VARIANT_SIDES ? VARIANT_SIDES[shape as keyof typeof VARIANT_SIDES] : SIDES[shape as StarpathShape]);
+/** What a child calls the shape: every triangle is "triangle"; the others keep their names. */
+export const sortShapeName = (shape: StarpathSortShape) => (shape.endsWith("triangle") ? "triangle" : shape);
+
 // L1 — Meet the Families (guided): sort a specimen into a "number of sides" bin.
 export function belongsTask(round: number, target: number): PracticeTask {
-  const shape = SHAPES[round % SHAPES.length]!;
-  const family = SIDE_FAMILY[SIDES[shape]];
+  const shape = SORT_SHAPES[round % SORT_SHAPES.length]!;
+  const name = sortShapeName(shape);
+  const family = SIDE_FAMILY[sidesOf(shape)];
   return {
     kind: "starpathShapeClassify",
     mode: "belongs",
-    prompt: `Which family does this ${shape} join?`,
-    speakText: `Count the straight sides on this ${shape}, then choose its family.`,
+    prompt: `Which family does this ${name} join?`,
+    speakText: `Count the straight sides on this ${name}, then choose its family.`,
     target,
     specimens: [{ id: `s-${target}`, shape, colour: colourFor(round + 2), scale: 0.95 }],
     options: [SIDE_FAMILY[0], SIDE_FAMILY[3], SIDE_FAMILY[4]],
     correctOptionId: family.id,
     feedback: {
-      correct: `Yes — ${aShape(shape)} belongs in the "${family.label}" family.`,
-      wrong: `Count the straight sides. ${capitalise(aShape(shape))} has ${SIDES[shape] === 0 ? "no straight sides" : `${SIDES[shape]} straight sides`}.`,
+      correct: `Yes — ${aShape(name)} belongs in the "${family.label}" family.`,
+      wrong: `Count the straight sides. ${capitalise(aShape(name))} has ${sidesOf(shape) === 0 ? "no straight sides" : `${sidesOf(shape)} straight sides`}.`,
     },
   };
 }
@@ -168,6 +177,42 @@ export function createMeetTheFamiliesTaskSet(): RealmLessonTaskSet {
   };
 }
 
+// ── Hoop sorting (L1-18): the child sorts the shapes themselves, then sorts them another way ──
+type SortRule = Extract<PracticeTask, { kind: "starpathHoopSort" }>["rules"][number];
+const HOOP = { round: "#0891b2", corners: "#7c3aed", three: "#f59e0b", four: "#22c55e", none: "#0891b2" };
+const byCorners = (shapes: StarpathSortShape[]): SortRule => ({
+  id: "corners", label: "Round shapes and shapes with corners",
+  hoops: [{ id: "round", label: "Round", color: HOOP.round }, { id: "corners", label: "Corners", color: HOOP.corners }],
+  groupOf: Object.fromEntries(shapes.map((shape, i) => [`h${i}`, sidesOf(shape) === 0 ? "round" : "corners"])),
+});
+const bySides = (shapes: StarpathSortShape[]): SortRule => ({
+  id: "sides", label: "By number of straight sides",
+  hoops: [{ id: "none", label: "No straight sides", color: HOOP.none }, { id: "three", label: "3 straight sides", color: HOOP.three }, { id: "four", label: "4 straight sides", color: HOOP.four }],
+  groupOf: Object.fromEntries(shapes.map((shape, i) => [`h${i}`, SIDE_FAMILY[sidesOf(shape)].id])),
+});
+const HOOP_SETS: StarpathSortShape[][] = [
+  ["circle", "triangle", "square", "kite", "oval", "right-triangle"],
+  ["oval", "rectangle", "thin-triangle", "trapezium", "circle", "square"],
+  ["triangle", "kite", "circle", "rectangle", "right-triangle", "oval"],
+];
+
+export function hoopSortTask(round: number, target: number, mode: "choose" | "resort"): PracticeTask {
+  const set = HOOP_SETS[round % HOOP_SETS.length]!;
+  const shapes = set.map((shape, i) => ({ id: `h${i}`, shape, colour: colourFor(round + i) }));
+  // Re-sorting goes from corners to sides on even rounds and the other way on odd ones.
+  const rules = mode === "choose" || round % 2 === 0 ? [byCorners(set), bySides(set)] : [bySides(set), byCorners(set)];
+  return {
+    kind: "starpathHoopSort",
+    mode,
+    prompt: mode === "choose" ? "Choose a rule, then sort the shapes into the hoops." : "Sort the shapes into the hoops. Then sort them another way.",
+    speakText: mode === "choose" ? "Pick a sorting rule. Then drag each shape into its hoop, or tap a shape and then a hoop." : "Drag each shape into its hoop. Then sort the same shapes a different way.",
+    target,
+    shapes,
+    rules,
+    feedback: { correct: mode === "choose" ? "Every shape is in the right hoop for your rule." : "You sorted the same shapes two ways!", wrong: "Check each shape against the rule: count its straight sides, or look for corners." },
+  };
+}
+
 export function createMakeYourOwnRuleTaskSet(): RealmLessonTaskSet {
   return {
     teaching: lessonTeaching(
@@ -179,7 +224,7 @@ export function createMakeYourOwnRuleTaskSet(): RealmLessonTaskSet {
     ),
     activities: lessonActivities([
       ruleTask,
-      ruleTask,
+      (round, target) => hoopSortTask(round, target, "choose"),
       ruleTask,
     ], 20),
   };
@@ -196,7 +241,7 @@ export function createTwoWaysToSortTaskSet(): RealmLessonTaskSet {
     ),
     activities: lessonActivities([
       reclassifyTask,
-      reclassifyTask,
+      (round, target) => hoopSortTask(round, target, "resort"),
       ruleTask,
     ], 30),
   };
@@ -230,7 +275,7 @@ export const MAKE_YOUR_OWN_RULE_CONTENT = {
   teaching: { title: "Make Your Own Rule", durationMinutes: 1, taskKind: "starpathShapeIntro" },
   activities: [
     { key: "find-the-rule", title: "Find the Rule", description: "Choose the rule that fits the whole group.", taskKinds: ["starpathShapeClassify"] },
-    { key: "rule-check", title: "Rule Check", description: "Test a rule against every shape.", taskKinds: ["starpathShapeClassify"] },
+    { key: "rule-check", title: "Sort by Your Rule", description: "Choose a rule and sort the shapes into hoops.", taskKinds: ["starpathHoopSort"] },
     { key: "rule-mastery", title: "Rule Master", description: "Name the rule for a mixed group.", taskKinds: ["starpathShapeClassify"] },
   ],
   reflection: {
@@ -250,7 +295,7 @@ export const TWO_WAYS_TO_SORT_CONTENT = {
   teaching: { title: "Two Ways to Sort", durationMinutes: 1, taskKind: "starpathShapeIntro" },
   activities: [
     { key: "another-way", title: "Another Way", description: "Find a second way to sort the same set.", taskKinds: ["starpathShapeClassify"] },
-    { key: "another-way-2", title: "Sort Again", description: "Re-sort a different set.", taskKinds: ["starpathShapeClassify"] },
+    { key: "another-way-2", title: "Sort Two Ways", description: "Sort shapes into hoops, then sort them another way.", taskKinds: ["starpathHoopSort"] },
     { key: "rule-recap", title: "Rule Recap", description: "Name a rule for a mixed group.", taskKinds: ["starpathShapeClassify"] },
   ],
   reflection: {

@@ -480,8 +480,16 @@ const starpathShapes: Builder = (t, ctx) => {
       const id = t.kind === "starpathShapeBuilder" ? t.objectId : option?.objectId;
       return id ? shapesPlan(getBuildObject(id).pieces.map((p) => p.shape)) : null;
     }
+    case "starpathHoopSort": return show(null, "A rule must fit every shape. Count each shape's straight sides, or look for corners, then put it in the hoop that matches.");
     case "starpathShapeHunt": case "starpathObjectSpotter": return shapesPlan((t.hunts ?? []).map((h: { shape: string }) => h.shape));
-    case "starpathShapeClassify": case "starpathShapeFeature": case "starpathObjectCompare": case "starpathShapeDisguise": case "starpathShapeFaceOff": case "starpathMysteryShape": case "starpathShapeWorkshop": {
+    // Label repair: the right card is the picture with the wrong label, so the replay draws its real shape.
+    case "starpathMysteryShape":
+      if (t.mode === "label-repair" && option?.shape) {
+        const plan = shapesPlan([option.shape], picked);
+        return plan && show(plan.plan, `This shape is a ${option.shape}, but its label said ${option.label}. The label was wrong.`);
+      }
+      return shapesPlan([option?.label ?? option?.shape ?? t.correctShape], picked);
+    case "starpathShapeClassify": case "starpathShapeFeature": case "starpathObjectCompare": case "starpathShapeDisguise": case "starpathShapeFaceOff": case "starpathShapeWorkshop": {
       const label = option?.label ?? option?.shape ?? t.correctShape ?? t.shapeLabel ?? t.targetShape;
       return shapesPlan([label], picked);
     }
@@ -536,8 +544,22 @@ const starpathRoute: Builder = (t) => {
   let goal: ReplayCell = t.goal ?? t.to;
   if (t.kind === "starpathDirectionChoice") moves = [t.options.find((o: { id: string }) => o.id === t.correctOptionId)?.direction].filter(Boolean);
   else if (t.kind === "starpathDirectionPath" || (t.kind === "starpathMapRoute" && t.mode === "follow")) moves = t.steps.map((s: { direction: ReplayDirection }) => s.direction);
+  else if (t.kind === "starpathRouteCompare") {
+    moves = t.routes[t.shorter];
+    const counts = t.routes.map((route: string[]) => route.length);
+    return show({ kind: "route", rows: t.rows, cols: t.cols, start: from, moves, goal, blocked }, `Route A has ${counts[0]} moves and Route B has ${counts[1]}. Route ${t.shorter ? "B" : "A"} is shorter.`);
+  }
   else if (t.kind === "starpathRouteDebug") {
+    // Replay the given route with the broken step put right, and name that step.
     goal = t.goal;
+    const steps: Array<{ id: string; direction: ReplayDirection }> = t.steps ?? [];
+    const broken = steps.findIndex((step) => step.id === t.wrongStepId);
+    const reaches = (route: ReplayDirection[]) => { const end = route.reduce((at, word) => ({ r: at.r + STEP[word][0], c: at.c + STEP[word][1] }), from); return end.r === goal.r && end.c === goal.c; };
+    const fix = (["up", "down", "left", "right"] as ReplayDirection[]).find((word) => reaches(steps.map((step, i) => (i === broken ? word : step.direction))));
+    if (broken >= 0 && fix) {
+      moves = steps.map((step, i) => (i === broken ? fix : step.direction));
+      return show({ kind: "route", rows: t.rows, cols: t.cols, start: from, moves, goal, blocked }, `Step ${broken + 1} went ${steps[broken]!.direction}. Change it to ${fix} and the ${t.object ?? "rover"} reaches the goal.`);
+    }
     moves = routeBetween(from, goal, t.rows, t.cols, blocked);
   } else if (t.kind === "starpathRouteBuild" || t.kind === "starpathMapRoute") {
     let at = from;
@@ -717,10 +739,10 @@ const BUILDERS: Partial<Record<PracticeTask["kind"], Builder>> = {
   massMeasure: unitsCompare("cubes", "cubes"), capacityMeasure: unitsCompare("cups", "cups"), durationUnit, weekCycle,
   routineSequence: sequenceTrain, timeSequence, calendarNavigate: calendarHop,
   starpathPositionFind: starpathPosition, starpathPositionPlace: starpathPosition, starpathPositionPicture: starpathPosition, starpathPositionWord: starpathPosition, starpathPositionSequence: starpathPosition,
-  starpathRouteBuild: starpathRoute, starpathRouteDebug: starpathRoute, starpathDirectionPath: starpathRoute, starpathDirectionChoice: starpathRoute, starpathMapRoute: starpathRoute,
+  starpathRouteBuild: starpathRoute, starpathRouteDebug: starpathRoute, starpathRouteCompare: starpathRoute, starpathDirectionPath: starpathRoute, starpathDirectionChoice: starpathRoute, starpathMapRoute: starpathRoute,
   statisticaTally: statistica, statisticaGraph: statistica, statisticaTapGraph: statistica, statisticaRank: statistica, statisticaGap: statistica, statisticaCollect: statistica, statisticaSort: statistica,
 };
-for (const kind of ["starpathShapeMatch", "starpathObjectShape", "starpathShapeScene", "starpathShapeTapAll", "starpathShapeSprint", "starpathShapeName", "starpathShapeSort", "starpathOddOneOut", "starpathShapeCompare", "starpathWhatChanged", "starpathFinishPicture", "starpathCollectMission", "starpathFamilySort", "starpathBuildShapeIdentify", "starpathShapeBuilder", "starpathBuildMatch", "starpathSpaceMuseum", "starpathShapeHunt", "starpathObjectSpotter", "starpathShapeClassify", "starpathShapeFeature", "starpathObjectCompare", "starpathShapeDisguise", "starpathShapeFaceOff", "starpathMysteryShape", "starpathShapeWorkshop"] as const) BUILDERS[kind] = starpathShapes;
+for (const kind of ["starpathShapeMatch", "starpathObjectShape", "starpathShapeScene", "starpathShapeTapAll", "starpathShapeSprint", "starpathShapeName", "starpathShapeSort", "starpathOddOneOut", "starpathShapeCompare", "starpathWhatChanged", "starpathFinishPicture", "starpathCollectMission", "starpathFamilySort", "starpathBuildShapeIdentify", "starpathShapeBuilder", "starpathBuildMatch", "starpathSpaceMuseum", "starpathShapeHunt", "starpathObjectSpotter", "starpathShapeClassify", "starpathShapeFeature", "starpathObjectCompare", "starpathShapeDisguise", "starpathShapeFaceOff", "starpathMysteryShape", "starpathShapeWorkshop", "starpathHoopSort"] as const) BUILDERS[kind] = starpathShapes;
 for (const kind of ["mabBuild", "splitStepper", "mabTrade", "groupingEstimate", "skipCountNext", "tensOnesMcq", "placeValueDice", "partitionTwoWays", "typeNumber", "numberLineTap", "numberLineJump", "numberLadder", "mcq", "addDots", "mentalAdd", "subtractTakeAway", "subtractMoveToTaken", "mentalSubtract", "strategyChoice", "twoMats", "buildStory", "missingOperation", "whatHappened", "storySolve", "ppw", "barModel", "subtractBar", "subtractMissingPart", "compareBars", "equalGroups", "groupBoxes", "shareDrag", "shareDeal", "groupBoxesTap", "groupBoxesInput", "missingGroupSize", "shareFair", "packBoxes", "groupGrabBags", "howManyGroups", "missingGroupCount", "howManyGroupsStory", "arrayBuilder", "barGroupModel", "groupStory", "groupCountVisual", "tapGroupsSkipCount", "chooseSkipCount", "buildGroupsSkipCount", "twoStepGrouping", "moneyMakeAmount", "moneyAddPrices", "moneyHowMuchMore", "moneyChangeUp", "moneyEnough", "repeatingPattern", "audioPick", "numberHunt", "countObjects", "order3", "equalGroupsMcq", "storyOpChoice", "chartFill", "matchPairs", "fillTheJar", "countCircle", "funGames", "mixedReviewSprint", "targetedRevision"] as const) BUILDERS[kind] = level1Number;
 
 /** The replay and line for a lesson or quiz task, or nothing when there is no picture to show. */

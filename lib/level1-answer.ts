@@ -194,6 +194,11 @@ export function level1Answer(task: PracticeTask): string | null {
     case "starpathDirectionPath": return t.steps.map((s: { direction: string }) => s.direction).join(", ");
     case "starpathDirectionChoice": return t.options.find((o: { id: string }) => o.id === t.correctOptionId)?.direction ?? null;
     // The answer to the question asked about the collected data (STAT1-01), not the counts.
+    case "starpathRouteCompare": return `Route ${t.shorter ? "B" : "A"}`;
+    case "starpathHoopSort": {
+      const rule = t.rules[t.rules.length - 1];
+      return rule.hoops.map((hoop: { id: string; label: string }) => `${hoop.label}: ${t.shapes.filter((shape: { id: string }) => rule.groupOf[shape.id] === hoop.id).map((shape: { shape: string }) => (shape.shape.endsWith("triangle") ? "triangle" : shape.shape)).join(", ")}`).join(". ");
+    }
     case "statisticaCollect": return t.categories.find((c: { id: string }) => c.id === t.correctOptionIds[0])?.label ?? null;
     case "statisticaSort":
       return t.categories.map((c: { id: string; label: string }) => `${c.label}: ${t.items.filter((i: { category: string }) => i.category === c.id).map((i: { label: string }) => i.label).join(", ")}`).join(". ");

@@ -1,4 +1,4 @@
-import type { PracticeTask } from "@/data/activities/year1/practice-task";
+import type { PracticeTask, StarpathShape } from "@/data/activities/year1/practice-task";
 
 // Shared route task builders for the Level 1 direction weeks: Build a Route
 // (create an ordered algorithm) and Test & Fix (debug and improve a route).
@@ -293,6 +293,101 @@ export function routeDebugTask(
     feedback: {
       correct: "You found the broken step. Swap it and the route works.",
       wrong: "Follow each step from the start. Find the one that heads the wrong way.",
+    },
+  };
+}
+
+// ── Week 8 Pathfinder (L1-17) ─────────────────────────────────────────────────
+// Lesson 1: shape landmarks stand on the map and the rover goes to one of them by its shape.
+const LANDMARK_LAYOUTS: Array<Array<{ r: number; c: number }>> = [
+  [{ r: 0, c: 3 }, { r: 1, c: 0 }, { r: 0, c: 1 }, { r: 2, c: 3 }],
+  [{ r: 0, c: 0 }, { r: 1, c: 3 }, { r: 2, c: 1 }, { r: 0, c: 2 }],
+  [{ r: 1, c: 2 }, { r: 0, c: 0 }, { r: 2, c: 3 }, { r: 0, c: 3 }],
+];
+const LANDMARK_SHAPES: StarpathShape[] = ["triangle", "circle", "square", "rectangle"];
+
+export function landmarkRouteTask(round: number, target: number): PracticeTask {
+  const layout = LANDMARK_LAYOUTS[round % LANDMARK_LAYOUTS.length]!;
+  const shapes = LANDMARK_SHAPES.map((_, i) => LANDMARK_SHAPES[(i + round) % LANDMARK_SHAPES.length]!);
+  const landmarks = layout.map((cell, i) => ({ ...cell, shape: shapes[i]! }));
+  const goal = landmarks[round % landmarks.length]!;
+  const prompt = `Take the rover to the ${goal.shape} landmark.`;
+  return {
+    kind: "starpathRouteBuild",
+    mode: "build",
+    prompt,
+    speakText: `${prompt} Find the ${goal.shape} on the map, then add moves in order and press Run route.`,
+    target,
+    cols: 4,
+    rows: 4,
+    object: "rover",
+    start: { r: 3, c: round % 2 === 0 ? 0 : 3 },
+    goal: { r: goal.r, c: goal.c, object: "landmark" },
+    shapeLandmarks: landmarks,
+    palette: ["up", "down", "left", "right"],
+    maxSteps: 16,
+    feedback: { correct: `The rover reached the ${goal.shape} landmark!`, wrong: `Find the ${goal.shape} on the map first, then follow each move from the start.` },
+  };
+}
+
+// Lesson 2: asteroid squares block the way, so the route must go around them.
+const OBSTACLE_CASES: Array<RouteCase & { blocked: Array<{ r: number; c: number }> }> = [
+  { start: { r: 3, c: 0 }, goal: { r: 0, c: 3 }, blocked: [{ r: 2, c: 0 }, { r: 1, c: 2 }, { r: 3, c: 2 }] },
+  { start: { r: 3, c: 3 }, goal: { r: 0, c: 0 }, blocked: [{ r: 3, c: 1 }, { r: 1, c: 1 }, { r: 2, c: 3 }] },
+  { start: { r: 0, c: 0 }, goal: { r: 3, c: 3 }, blocked: [{ r: 0, c: 2 }, { r: 2, c: 1 }, { r: 1, c: 3 }] },
+  { start: { r: 3, c: 1 }, goal: { r: 0, c: 2 }, blocked: [{ r: 2, c: 1 }, { r: 2, c: 2 }] },
+];
+
+export function obstacleRouteTask(round: number, target: number): PracticeTask {
+  const routeCase = OBSTACLE_CASES[round % OBSTACLE_CASES.length]!;
+  const goalObject = GOAL_OBJECTS[round % GOAL_OBJECTS.length]!;
+  const prompt = `Plan a route to the ${goalObject} that goes around the asteroids.`;
+  return {
+    kind: "starpathRouteBuild",
+    mode: "build",
+    prompt,
+    speakText: `${prompt} The rover cannot drive onto an asteroid square. Add moves in order, then press Run route.`,
+    target,
+    cols: 4,
+    rows: 4,
+    object: "rover",
+    start: routeCase.start,
+    goal: { ...routeCase.goal, object: goalObject },
+    blocked: routeCase.blocked,
+    palette: ["up", "down", "left", "right"],
+    maxSteps: 16,
+    feedback: { correct: "Your route went around every asteroid!", wrong: "Your route must not drive onto an asteroid square. Follow each move from the start." },
+  };
+}
+
+// Lesson 3: two routes reach the same goal; the shorter one has fewer moves.
+const COMPARE_CASES: Array<{ start: { r: number; c: number }; a: Dir[]; b: Dir[] }> = [
+  { start: { r: 3, c: 0 }, a: ["up", "up", "right", "right"], b: ["right", "up", "up", "up", "right", "down"] },
+  { start: { r: 3, c: 3 }, a: ["left", "up", "left", "up", "up", "right"], b: ["up", "up", "left"] },
+  { start: { r: 0, c: 0 }, a: ["right", "down", "right", "down"], b: ["down", "down", "down", "right", "right", "up"] },
+  { start: { r: 3, c: 1 }, a: ["up", "right", "right", "up", "left", "up"], b: ["up", "up", "up", "right"] },
+];
+
+export function routeCompareTask(round: number, target: number): PracticeTask {
+  const compare = COMPARE_CASES[round % COMPARE_CASES.length]!;
+  const goalObject = GOAL_OBJECTS[round % GOAL_OBJECTS.length]!;
+  const goal = endpoint(compare.start, compare.a);
+  const shorter = compare.a.length < compare.b.length ? 0 : 1;
+  return {
+    kind: "starpathRouteCompare",
+    prompt: `Both routes reach the ${goalObject}. Which route is shorter?`,
+    speakText: `Route A and Route B both take the rover to the ${goalObject}. Count the moves in each route. Which route is shorter?`,
+    target,
+    cols: 4,
+    rows: 4,
+    object: "rover",
+    start: compare.start,
+    goal: { ...goal, object: goalObject },
+    routes: [compare.a, compare.b],
+    shorter,
+    feedback: {
+      correct: `Yes! Route ${shorter ? "B" : "A"} takes ${Math.min(compare.a.length, compare.b.length)} moves, fewer than the other.`,
+      wrong: `Count the moves: Route A has ${compare.a.length} and Route B has ${compare.b.length}. Fewer moves is shorter.`,
     },
   };
 }

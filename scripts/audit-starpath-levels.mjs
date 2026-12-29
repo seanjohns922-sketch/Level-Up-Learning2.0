@@ -52,14 +52,15 @@ assert.equal(placement.deriveStarpathShellState(atLevel("ground", {
   pathway: "full",
   preTestStatus: "not_required",
 })), "ground-level");
-assert.throws(() => placement.validateStarpathTeacherPlacement({
+// Ground has its own pre-test now (SP1-36), so a teacher may place a child at Ground through it.
+assert.doesNotThrow(() => placement.validateStarpathTeacherPlacement({
   realmId: "space",
   studentId: "student-a",
   classId: null,
   workingLevel: "ground",
   source: "teacher_assigned",
   entryMode: "pre_test",
-}), /Ground Level does not use/);
+}));
 
 for (const workingLevel of levels.STARPATH_LEVEL_IDS.slice(1)) {
   const candidate = atLevel(workingLevel, {

@@ -146,6 +146,8 @@ const ACTIVITY_BADGE: Partial<Record<PracticeTask["kind"], string>> = {
   howManyGroups: "How Many Groups?",
   groupingEstimate: "Bundle and Count",
   skipCountNext: "What Comes Next?",
+  starpathHoopSort: "Sort the Shapes",
+  starpathRouteCompare: "Which Route Is Shorter?",
   groupGrabBags: "Fill the Bags",
   groupBoxesTap: "Share into Groups",
   groupBoxesInput: "Share into Groups",

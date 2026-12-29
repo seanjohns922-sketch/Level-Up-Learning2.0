@@ -19,6 +19,8 @@ export type ChanceVisual =
   | { type: "convergence"; expected: number; samples: { trials: number; value: number }[]; eventLabel?: string }
   | { type: "scale"; highlight?: "certain" | "likely" | "even" | "unlikely" | "impossible"; value?: number };
 export type StarpathShape = "circle" | "oval" | "triangle" | "square" | "rectangle";
+/** Level 1 sorting also shows triangles that look different and irregular four-sided shapes (L1-20). */
+export type StarpathSortShape = StarpathShape | "right-triangle" | "thin-triangle" | "kite" | "trapezium";
 
 /** One Level 1 Starpath teach card: a title, a tip, and either shapes or a row of route arrows. */
 export type StarpathTeachCard = {
@@ -3885,7 +3887,7 @@ export type PracticeTask = (
       target: number;
       shapeLabel: string;
       orientationConstraint?: "oblique";
-      constructionRule?: "polygon" | "square" | "rectangle" | "parallel-pair" | "two-parallel-pairs";
+      constructionRule?: "polygon" | "square" | "rectangle" | "oblong" | "parallel-pair" | "two-parallel-pairs";
       points: Array<{ r: number; c: number }>;
       missingEdgeIndex?: number;
       /** Level 1 lessons: guided construction may go either way around from the start. */
@@ -3962,10 +3964,22 @@ export type PracticeTask = (
       prompt: string;
       speakText: string;
       target: number;
-      specimens: Array<{ id: string; shape: StarpathShape; colour: string; scale: number }>;
+      specimens: Array<{ id: string; shape: StarpathSortShape; colour: string; scale: number }>;
       options: Array<{ id: string; label: string }>;
       correctOptionId: string;
       presentation?: "assessment";
+      feedback: { correct: string; wrong: string };
+    }
+  | {
+      // Level 1 · W2 Lessons 2-3 (L1-18): drag the shapes into hoops by a rule. "choose" first picks
+      // the rule to sort by (Make Your Own Rule); with two rules the set is sorted, then re-sorted.
+      kind: "starpathHoopSort";
+      mode: "choose" | "resort";
+      prompt: string;
+      speakText: string;
+      target: number;
+      shapes: Array<{ id: string; shape: StarpathSortShape; colour: string }>;
+      rules: Array<{ id: string; label: string; hoops: Array<{ id: string; label: string; color: string }>; groupOf: Record<string, string> }>;
       feedback: { correct: string; wrong: string };
     }
   | {
@@ -4037,9 +4051,27 @@ export type PracticeTask = (
       preset?: Array<"up" | "down" | "left" | "right">;
       blocked?: Array<{ r: number; c: number }>;
       checkpoints?: Array<{ r: number; c: number; object: string }>;
+      /** Level 1 Week 8: shape landmarks on the map; the goal is one of them and is not highlighted. */
+      shapeLandmarks?: Array<{ r: number; c: number; shape: StarpathShape }>;
       missionRule?: string;
       singleAttempt?: boolean;
       maxSteps: number;
+      feedback: { correct: string; wrong: string };
+    }
+  | {
+      // Level 1 · W8 Lesson 3 (L1-17): two routes from the rover to the goal; which is shorter?
+      kind: "starpathRouteCompare";
+      prompt: string;
+      speakText: string;
+      target: number;
+      cols: number;
+      rows: number;
+      object: string;
+      start: { r: number; c: number };
+      goal: { r: number; c: number; object: string };
+      routes: [Array<"up" | "down" | "left" | "right">, Array<"up" | "down" | "left" | "right">];
+      /** 0 for Route A, 1 for Route B. */
+      shorter: 0 | 1;
       feedback: { correct: string; wrong: string };
     }
   | {

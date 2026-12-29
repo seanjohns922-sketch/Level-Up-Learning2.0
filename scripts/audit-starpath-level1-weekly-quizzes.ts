@@ -10,6 +10,9 @@ import { buildLevelOneWeek6VoyageQuiz } from "../data/activities/starpath/level1
 import { buildLevelOneWeek7VoyageQuiz } from "../data/activities/starpath/level1/week7Quiz";
 import { LEVEL_ONE_LESSON_CONTENT } from "../data/activities/starpath/level1";
 import { isPracticeTaskSafe } from "../lib/task-safety";
+import { buildLevelOneVoyageQuiz } from "../data/activities/starpath/level1/voyageQuiz";
+import { weeklyQuizFingerprint } from "../lib/weekly-quiz-contract";
+import { QUIZ_ATTEMPTS } from "./test-support/quiz-attempts";
 
 type Builder = () => PracticeTask[];
 
@@ -105,6 +108,19 @@ for (let week = 1; week <= 7; week += 1) {
   const source = fs.readFileSync(path.join(process.cwd(), `data/activities/starpath/level1/week${week}Quiz.ts`), "utf8");
   check(!/from\s+["'].+Lessons["']/.test(source), `Level 1 Week ${week} quiz imports a lesson task factory.`);
   check(!/from\s+["'].+route-tasks["']/.test(source), `Level 1 Week ${week} quiz imports lesson-native route tasks.`);
+}
+
+// X2: each retake draws its own questions (Week 3 is a hand-built set, the same on every attempt), each
+// attempt is the same on every build so a resume matches, and attempt 0 is the fixed quiz.
+const FIXED_QUIZZES = [buildLevelOneWeek1VoyageQuiz, buildLevelOneWeek2VoyageQuiz, buildLevelOneWeek3VoyageQuiz, buildLevelOneWeek4VoyageQuiz, buildLevelOneWeek5VoyageQuiz, buildLevelOneWeek6VoyageQuiz, buildLevelOneWeek7VoyageQuiz];
+for (let week = 1; week <= 7; week += 1) {
+  check(weeklyQuizFingerprint(buildLevelOneVoyageQuiz(week, 0)) === weeklyQuizFingerprint(FIXED_QUIZZES[week - 1]!()), `Level 1 Week ${week} attempt 0 is not the fixed quiz.`);
+  for (const attempt of QUIZ_ATTEMPTS) {
+    const quiz = buildLevelOneVoyageQuiz(week, attempt);
+    check(quiz.length === 15 && quiz.every((task) => isPracticeTaskSafe(task)), `Level 1 Week ${week} attempt ${attempt} is not 15 safe questions.`);
+    check(weeklyQuizFingerprint(quiz) === weeklyQuizFingerprint(buildLevelOneVoyageQuiz(week, attempt)), `Level 1 Week ${week} attempt ${attempt} changes between builds, so a resume would show other questions.`);
+  }
+  if (week !== 3) check(weeklyQuizFingerprint(buildLevelOneVoyageQuiz(week, 1)) !== weeklyQuizFingerprint(buildLevelOneVoyageQuiz(week, 0)) && weeklyQuizFingerprint(buildLevelOneVoyageQuiz(week, 2)) !== weeklyQuizFingerprint(buildLevelOneVoyageQuiz(week, 1)), `Level 1 Week ${week}: a retake repeats the last quiz.`);
 }
 
 console.log(`Level 1 Starpath weekly-quiz audit: ${passed} passed, ${failures.length} failed.`);

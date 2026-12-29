@@ -8,6 +8,7 @@ import {
 } from "./world-objects";
 import { COLOURS, SHAPES, SIDES, aShape, capitalise, colourFor, rotate } from "./shared";
 import { seededOrder } from "../ground/answer-order";
+import { quizAttemptRound } from "@/lib/weekly-quiz-contract";
 import { shapeCountHuntTask, shapeHuntTask } from "./week3ShapeHunt";
 import { faceOffTask } from "./week1Lessons";
 
@@ -330,7 +331,7 @@ function workshopQuestion(round: number, target: number, mode: "construct" | "re
       speakText: "Compare both completed shapes. Choose the statement that is true.",
       target,
       shapeLabel: diagram.label,
-    constructionRule: diagram.label === "square" ? "square" : diagram.label === "rectangle" ? "rectangle" : "polygon",
+    constructionRule: diagram.label === "square" ? "square" : diagram.label === "rectangle" ? "oblong" : "polygon",
       points: diagram.points,
       secondShape: { label: second.label, points: second.points },
       options: seededOrder([
@@ -351,7 +352,7 @@ function workshopQuestion(round: number, target: number, mode: "construct" | "re
       : `Find the missing side of the ${diagram.label} and join its two corners.`,
     target,
     shapeLabel: diagram.label,
-    constructionRule: diagram.label === "square" ? "square" : diagram.label === "rectangle" ? "rectangle" : "polygon",
+    constructionRule: diagram.label === "square" ? "square" : diagram.label === "rectangle" ? "oblong" : "polygon",
     points: diagram.points,
     missingEdgeIndex: mode === "repair" ? (round + 1) % diagram.points.length : undefined,
     keyboardPoints: true,
@@ -541,23 +542,26 @@ function quizRouteDebugQuestion(round: number, target: number, grid: "standard" 
   };
 }
 
-function five(build: (index: number, target: number) => PracticeTask, targetStart: number): PracticeTask[] {
-  return Array.from({ length: 5 }, (_, index) => build(index, targetStart + index + 1));
+/** Five questions from one lesson; `shift` (an attempt's round offset) moves every question to new data. */
+function five(build: (index: number, target: number) => PracticeTask, targetStart: number, shift = 0): PracticeTask[] {
+  return Array.from({ length: 5 }, (_, index) => build(index + shift, targetStart + index + 1));
 }
 
-export function buildLevelOneWeek1QuizBank(): PracticeTask[] {
+export function buildLevelOneWeek1QuizBank(attempt = 0): PracticeTask[] {
+  const shift = quizAttemptRound(attempt);
   return [
-    ...five(shapeDisguiseQuestion, 100),
-    ...five(shapeCompareQuestion, 110),
-    ...five(mysteryShapeQuestion, 120),
+    ...five(shapeDisguiseQuestion, 100, shift),
+    ...five(shapeCompareQuestion, 110, shift),
+    ...five(mysteryShapeQuestion, 120, shift),
   ];
 }
 
-export function buildLevelOneWeek2QuizBank(): PracticeTask[] {
+export function buildLevelOneWeek2QuizBank(attempt = 0): PracticeTask[] {
+  const shift = quizAttemptRound(attempt);
   return [
-    ...five((index, target) => classifyQuestion(index, target, "belongs"), 200),
-    ...five((index, target) => classifyQuestion(index, target, "rule"), 210),
-    ...five((index, target) => classifyQuestion(index, target, "reclassify"), 220),
+    ...five((index, target) => classifyQuestion(index, target, "belongs"), 200, shift),
+    ...five((index, target) => classifyQuestion(index, target, "rule"), 210, shift),
+    ...five((index, target) => classifyQuestion(index, target, "reclassify"), 220, shift),
   ];
 }
 
@@ -584,38 +588,43 @@ export function buildLevelOneWeek3QuizBank(): PracticeTask[] {
   );
 }
 
-export function buildLevelOneWeek4QuizBank(): PracticeTask[] {
+export function buildLevelOneWeek4QuizBank(attempt = 0): PracticeTask[] {
+  const shift = quizAttemptRound(attempt);
   return [
-    ...five(objectSpotterQuestion, 400),
-    ...five(objectCompareQuestion, 410),
-    ...five(objectMatchQuestion, 420),
+    ...five(objectSpotterQuestion, 400, shift),
+    ...five(objectCompareQuestion, 410, shift),
+    ...five(objectMatchQuestion, 420, shift),
   ];
 }
 
-export function buildLevelOneWeek5QuizBank(): PracticeTask[] {
+export function buildLevelOneWeek5QuizBank(attempt = 0): PracticeTask[] {
+  const shift = quizAttemptRound(attempt);
   return [
-    ...five((index, target) => workshopQuestion(index, target, "construct"), 500),
-    ...five((index, target) => workshopQuestion(index + 1, target, "repair"), 510),
-    ...five((index, target) => workshopQuestion(index + 2, target, "compare"), 520),
+    ...five((index, target) => workshopQuestion(index, target, "construct"), 500, shift),
+    ...five((index, target) => workshopQuestion(index + 1, target, "repair"), 510, shift),
+    ...five((index, target) => workshopQuestion(index + 2, target, "compare"), 520, shift),
   ];
 }
 
-export function buildLevelOneWeek6QuizBank(): PracticeTask[] {
+export function buildLevelOneWeek6QuizBank(attempt = 0): PracticeTask[] {
+  const shift = quizAttemptRound(attempt);
   return [
-    ...five((index, target) => quizRouteBuildQuestion(index + 1, target, "build"), 600),
-    ...five((index, target) => quizRouteMissionQuestion(index, target, "standard"), 610),
-    ...five((index, target) => quizRouteMissionQuestion(index, target, "wide"), 620),
+    ...five((index, target) => quizRouteBuildQuestion(index + 1, target, "build"), 600, shift),
+    ...five((index, target) => quizRouteMissionQuestion(index, target, "standard"), 610, shift),
+    ...five((index, target) => quizRouteMissionQuestion(index, target, "wide"), 620, shift),
   ];
 }
 
-export function buildLevelOneWeek7QuizBank(): PracticeTask[] {
+export function buildLevelOneWeek7QuizBank(attempt = 0): PracticeTask[] {
+  const shift = quizAttemptRound(attempt);
   return [
-    ...five((index, target) => quizRouteDebugQuestion(index + 1, target), 700),
-    ...five((index, target) => quizRouteBuildQuestion(index, target, "improve", "wide"), 710),
+    ...five((index, target) => quizRouteDebugQuestion(index + 1, target), 700, shift),
+    ...five((index, target) => quizRouteBuildQuestion(index, target, "improve", "wide"), 710, shift),
+    // Debug and improve take turns by question number, so the attempt's shift goes into each round.
     ...five(
       (index, target) => index % 2 === 0
-        ? quizRouteDebugQuestion(index / 2, target, "wide")
-        : quizRouteBuildQuestion(5 + (index - 1) / 2, target, "improve", "wide"),
+        ? quizRouteDebugQuestion(index / 2 + shift, target, "wide")
+        : quizRouteBuildQuestion(5 + (index - 1) / 2 + shift, target, "improve", "wide"),
       720
     ),
   ];

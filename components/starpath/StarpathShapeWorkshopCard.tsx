@@ -161,17 +161,21 @@ function AssessmentConstructionGrid({
   onPoint,
   label,
   keyboard = false,
+  closed = false,
 }: {
   selectedPoints: Point[];
   onPoint: (point: Point) => void;
   label: string;
   keyboard?: boolean;
+  /** The shape was closed at the start: its last side, back to the start, is drawn too. */
+  closed?: boolean;
 }) {
   const start = selectedPoints[0]!;
+  const sides = closed ? [...selectedPoints.slice(1), start] : selectedPoints.slice(1);
   return (
     <svg viewBox="0 0 100 100" className="mx-auto h-auto w-full max-w-[280px]" role={keyboard ? "group" : "img"} aria-label={`${label} construction grid`}>
       {keyboard ? STAR_FOCUS_STYLE : null}
-      {selectedPoints.slice(1).map((point, index) => {
+      {sides.map((point, index) => {
         const from = coordinate(selectedPoints[index]!);
         const to = coordinate(point);
         return <line key={`${index}-${point.r}-${point.c}`} x1={from.x} y1={from.y} x2={to.x} y2={to.y} stroke="#4f46e5" strokeWidth="4" strokeLinecap="round" />;
@@ -337,7 +341,7 @@ export function StarpathShapeWorkshopCard({
             {task.mode === "repair" ? "Shape repair grid" : "Connect the stars"}
           </div>
           {openGridConstruct ? (
-            <AssessmentConstructionGrid selectedPoints={assessmentPoints} onPoint={chooseAssessmentPoint} label={task.shapeLabel} keyboard={task.keyboardPoints === true} />
+            <AssessmentConstructionGrid selectedPoints={assessmentPoints} onPoint={chooseAssessmentPoint} label={task.shapeLabel} keyboard={task.keyboardPoints === true} closed={complete} />
           ) : (
             <ShapeGrid
               points={task.mode === "construct" ? constructOrder : task.points}
@@ -370,7 +374,10 @@ export function StarpathShapeWorkshopCard({
             </div>
           ) : null}
           <p className="mt-2 text-center font-bold text-indigo-950">
-            {complete ? (
+            {complete && assessmentConstruct ? (
+              // A quiz never says whether the shape was right.
+              <span className="inline-flex items-center gap-2 text-indigo-800">Shape submitted</span>
+            ) : complete ? (
               <span className="inline-flex items-center gap-2 text-emerald-700">
                 <Check className="h-5 w-5" />
                 {task.feedback.correct}

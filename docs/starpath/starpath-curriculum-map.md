@@ -428,15 +428,15 @@ Students compare and classify familiar shapes and objects, then give and follow 
 
 #### Week 8: Pathfinder Challenge
 
-**Central concept:** Integrate classification, views and directions.
+**Central concept:** Integrate shape classification and directions.
 **Curriculum alignment:** AC9M1SP01, AC9M1SP02
 **Practised skills:** `space-l1-pathfinder-reasoning`
 
 | Lesson | Role | Focus | Learning intention | Activity mechanic families |
 | --- | --- | --- | --- | --- |
-| 1. Find the Shape Landmark (`y1-space-w8-l1`) | build | Use shape clues to identify route landmarks. | I can use shapes and views to find landmarks. | landmark-classify, landmark-view, landmark-match |
-| 2. Plan Around Obstacles (`y1-space-w8-l2`) | develop | Create a valid pathway through a familiar space. | I can plan and repair a route. | plan-build, plan-repair, plan-follow |
-| 3. Explain Your Path (`y1-space-w8-l3`) | apply | Compare routes and justify a solution. | I can give and explain a clear route. | explain-route, explain-move, explain-shape |
+| 1. Find the Shape Landmark (`y1-space-w8-l1`) | build | Use shape clues to identify route landmarks. | I can find a landmark by its shape and plan a route to it. | landmark-route, landmark-classify, landmark-hunt |
+| 2. Plan Around Obstacles (`y1-space-w8-l2`) | develop | Create a valid pathway through a familiar space. | I can plan a route around obstacles and repair a route. | plan-build, plan-repair, plan-follow |
+| 3. Explain Your Path (`y1-space-w8-l3`) | apply | Compare routes and justify a solution. | I can give a clear route and find the shorter route. | explain-route, explain-compare, explain-move |
 
 **Vocabulary:** landmark, obstacle, path, compare, explain
 

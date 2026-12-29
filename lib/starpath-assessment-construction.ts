@@ -66,6 +66,9 @@ export function assessmentConstructionIsCorrect(task: WorkshopTask, points: Poin
   if (!rule) return false; // Assessment authors must declare the property being assessed.
   if (rule === "square") return points.length === 4 && rightAngles && lengths.every(length => length === lengths[0]);
   if (rule === "rectangle") return points.length === 4 && rightAngles;
+  // Level 1 weekly quizzes treat squares and rectangles as different shapes, as the lessons do:
+  // an oblong is a rectangle whose neighbouring sides differ (SP1-24). Frozen tests keep "rectangle".
+  if (rule === "oblong") return points.length === 4 && rightAngles && lengths[0] !== lengths[1];
   if (rule === "parallel-pair") return parallelPairCount(points) >= 1;
   if (rule === "two-parallel-pairs") return points.length === 4 && parallelPairCount(points) === 2;
   return rule === "polygon";
