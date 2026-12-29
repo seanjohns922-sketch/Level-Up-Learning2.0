@@ -69,6 +69,7 @@ const quizAnswerSlots = [0, 0, 0, 0];
 const quizBlockPatterns = new Map<string, number>();
 
 assert.equal(YEAR3_PROGRAM.length, 12, "Level 3 must contain exactly 12 weeks.");
+assert(YEAR3_PROGRAM[0]!.lessons[0]!.activityIdeas.every((idea) => !/\bto 10,000\b/.test(idea)), "Week 1 Lesson 1 says 'to 10,000' but teaches beyond 10,000 (N3-15).");
 for (const week of YEAR3_PROGRAM) {
   assert.equal(week.lessons.length, 3, `Week ${week.week} must contain 3 lessons.`);
   assert.deepEqual([...week.curriculum].sort(), [...expectedWeekCodes[week.week]!].sort(), `Week ${week.week} curriculum metadata is incorrect.`);
@@ -98,6 +99,9 @@ for (const week of YEAR3_PROGRAM) {
         if ("mode" in question && typeof question.mode === "string") generatedModes.add(question.mode);
         if (week.week === 1 && "target" in question && typeof question.target === "number") {
           assert(question.target > 10_000, `${lesson.id} generated ${question.target}, which is not beyond 10 000.`);
+        }
+        if (lesson.id === "y3-w1-l1" && question.kind === "number_line") {
+          assert(question.expected >= 10_000 && question.min >= 10_000, `${lesson.id} places ${question.expected}, which is not beyond 10 000 (N3-15).`);
         }
         const handsOn = level3HandsOn(lesson.id, question);
         if (handsOn) handsOnCounts.set(handsOn.kind, (handsOnCounts.get(handsOn.kind) ?? 0) + 1);

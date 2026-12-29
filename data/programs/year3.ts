@@ -33,7 +33,7 @@ const YEAR3_PROGRAM_RAW: WeekPlan[] = [
         title: "Place Value beyond 10,000",
         focus: "Represent numbers beyond 10,000 with place value charts and number lines",
         activityIdeas: lessonIdeas(
-          "Represent numbers to 10,000 using MAB/place-value chart and place on 0-10,000 number line",
+          "Represent numbers beyond 10,000 using MAB/place-value chart and place them on a 10,000–100,000 number line",
           "Model numbers used in real contexts such as population or distances"
         ),
         activities: [
@@ -46,7 +46,8 @@ const YEAR3_PROGRAM_RAW: WeekPlan[] = [
             rotationRole: "fast_thinking",
           }),
           makeActivity("number_line", 1, {
-            min: 0,
+            // The line starts at 10,000 so every number placed is beyond 10,000, as the lesson title says.
+            min: 10000,
             max: 100000,
             step: 5000,
             mode: "placement",
