@@ -72,6 +72,9 @@ function spokenCounts(speakText: string, labels: string[]) {
 
 let tasks = 0;
 let introsChecked = 0;
+// "Which count is correct?": the right count is said first sometimes and second other times,
+// and the wrong count is sometimes higher, sometimes lower.
+const whichCountRight = new Set<string>();
 for (let run = 0; run < RUNS; run += 1) {
   resetY2MeasurelandsLessonSessionState();
   for (let week = 1; week <= 8; week += 1) {
@@ -96,6 +99,12 @@ for (let run = 0; run < RUNS; run += 1) {
           assert.notEqual(task.wrongTool?.label, "Cubes", `${where} calls cubes bad for a small object.`);
         }
         assertMonthDays(task, where);
+        if (task.scene === "whichCount") {
+          const [first, second] = [...task.prompt.matchAll(/counted (\d+)/g)].map((match) => Number(match[1]));
+          const answer = Number(task.correctAnswer);
+          whichCountRight.add(answer === first ? "first" : "second");
+          whichCountRight.add((answer === first ? second! : first!) > answer ? "wrong-high" : "wrong-low");
+        }
         if (task.scene === "order" && task.feedback?.wrong) {
           // The wrong-answer tip orders the same way the prompt asks.
           const biggestFirst = /heaviest to lightest|greatest to least/i.test(task.prompt);
@@ -126,6 +135,7 @@ for (let run = 0; run < RUNS; run += 1) {
 }
 
 assert(introsChecked > 0, "No intro narration was checked.");
+assert.equal(whichCountRight.size, 4, `"Which count is correct?" always has the same child right or the same slip: ${[...whichCountRight].join(", ")}.`);
 
 const readClockAnswerSlots = new Set<number>();
 const quizzes: Array<[number, () => unknown[]]> = [

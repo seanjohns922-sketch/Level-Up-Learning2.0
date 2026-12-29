@@ -9,7 +9,7 @@ const nth = (n: number) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? "th" : ["th",
 // the 3rd to the 7th is 4 days, not 5. Everything stays within one month.
 // THREE rotating activities:
 //   1. between    — tap each day from the start+1 to the finish; count the jumps.
-//   2. whichCount  — Professor vs Pebble: pick the correct between-count.
+//   2. whichCount  — Mia vs Sam: pick the correct between-count.
 //   3. months      — days in a month / which month comes next (the months beat).
 
 type NavTask = Extract<PracticeTask, { kind: "calendarNavigate" }>;
@@ -103,24 +103,32 @@ function buildBetweenTask(memory: LessonMemory): NavTask {
   };
 }
 
-// Activity 2 — Professor vs Pebble: pick the correct between-count.
+// Activity 2 — two children count; pick the correct between-count. Either child may be the one
+// who slipped, and the slip is either counting the start day (one too many) or stopping a day
+// short (one too few), so "pick the same child" or "pick the smaller number" never works.
 function buildWhichCountTask(memory: LessonMemory): NavTask {
   const { from, to } = pickPair(memory);
   const answer = to - from;
+  const countedStart = randInt(2) === 0;
+  const wrong = countedStart ? answer + 1 : answer - 1;
+  const [mia, sam] = randInt(2) === 0 ? [answer, wrong] : [wrong, answer];
   return {
     kind: "calendarNavigate",
     scene: "whichCount",
-    prompt: `Professor Gauge counted ${answer + 1}. Pebble counted ${answer}. How many days is it from the ${nth(from)} to the ${nth(to)}?`,
-    speakText: `Professor Gauge counted ${answer + 1}. Pebble counted ${answer}. How many days is it really from the ${nth(from)} to the ${nth(to)}?`,
+    prompt: `Mia counted ${mia}. Sam counted ${sam}. How many days is it from the ${nth(from)} to the ${nth(to)}?`,
+    speakText: `Mia counted ${mia}. Sam counted ${sam}. How many days is it really from the ${nth(from)} to the ${nth(to)}?`,
     badgeLabel: "Which Count Is Correct?",
     days: GRID.days,
     startWeekday: GRID.startWeekday,
     monthLabel: GRID.monthLabel,
     fromDate: from,
     toDate: to,
-    options: shuffle([answer, answer + 1]),
+    options: shuffle([answer, wrong]),
     correctAnswer: answer,
-    feedback: { correct: `Yes — ${answer}! Count the jumps, not the start day.`, wrong: `It's ${answer}. Counting the start day gives one too many.` },
+    feedback: {
+      correct: `Yes — ${answer}! Count the jumps, not the start day.`,
+      wrong: `It's ${answer}. ${countedStart ? "Counting the start day gives one too many." : "Stopping a day early gives one too few."}`,
+    },
   };
 }
 
