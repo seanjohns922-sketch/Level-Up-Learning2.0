@@ -106,6 +106,11 @@ checks += 1;
   checks += 2;
 }
 
+// Story cards show the picture their step carries (29 Dec: a stale label-to-picture table in the
+// routine card showed Rinse as a butterfly and Brush Teeth as rinsing after the steps were fixed).
+assert(!/STORY_LABEL_IMAGE_OVERRIDES|"Rinse":|Rinse: "/.test(read("components/measurelands/MeasurelandsRoutineSequenceCard.tsx")), "The routine card overrides a story step's own picture by its label.");
+checks += 1;
+
 // Week 8 Lesson 3: every story step's label names its picture (Brushing Teeth was shifted by one,
 // with a butterfly as "Rinse").
 {
