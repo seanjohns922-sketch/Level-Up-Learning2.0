@@ -30,7 +30,7 @@ export function mapSymbolTask(round: number, target: number): PracticeTask {
 // round here by a seeded step (Level 2 is unchanged).
 export const mapExplorerTask = (round: number, target: number) => {
   const task = withKey([whatIsHereTask, relativeTask, positionDetectiveTask][round % 3]!(round, target));
-  return task.kind === "starpathMapLocate" ? { ...task, options: seededRotate(task.options, round) } : task;
+  return task.kind === "starpathMapLocate" && task.options ? { ...task, options: seededRotate(task.options, round) } : task;
 };
 
 export const createMapSymbolsTaskSet = () => taskSet([mapSymbolTask, mapSymbolTask, mapSymbolTask], teaching("mapLocate", "Map Symbols", "A symbol stands for a real place.", "Use the key to match each map symbol to the landmark it represents."));

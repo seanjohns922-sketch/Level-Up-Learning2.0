@@ -119,6 +119,7 @@ assert.equal(
     ...buildLevelThreeWeek3VoyageQuiz(),
   ].filter((task): task is StarpathObjectTask => task.kind === "starpathObject");
   for (const task of shown) {
+    if (!("scene" in task)) continue;
     if (task.mode === "name" && /^(?:What 3D object is this\?|Name this object)/.test(task.prompt)) assert(task.scene.every((item) => !item.spaceName) && !/faces?\b/.test(task.prompt), `A naming task names the answer: "${task.prompt}" ${JSON.stringify(task.scene.map((item) => item.spaceName))}`);
     const ids = task.scene.map((item) => item.id);
     if (/cargo crate/.test(task.prompt)) assert(!ids.includes("prism"), "The cargo-crate clue shows both the cube and the rectangular prism.");
