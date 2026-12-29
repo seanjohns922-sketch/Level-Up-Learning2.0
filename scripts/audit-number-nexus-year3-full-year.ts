@@ -337,6 +337,11 @@ for (let week = 1; week <= 12; week += 1) {
     const lessonPrompt = [/^Calculate \d+ − \d+\.$/, /^(How much more is|What is the difference between) /, /^If \d+ \+ \d+ = \d+, what is \d+ − \d+\?$/];
     for (const item of quiz) assert(lessonPrompt[item.lessonTag - 1]!.test(item.prompt), `${item.id} does not test its lesson: ${item.prompt}`);
   }
+  if (week === 6) {
+    // N3-07: the reasonableness checks do not all share one answer.
+    const verdicts = quiz.filter((item) => item.lessonTag === 3).map((item) => item.options![item.correctIndex!]);
+    assert(new Set(verdicts).size >= 3, `Week 6 Lesson 3 answers barely vary: ${verdicts.join(" | ")}`);
+  }
   if (week === 6) assert(quiz.filter((item) => item.lessonTag === 2).every((item) => /, then /.test(item.prompt)), "Week 6 Lesson 2 quiz items must be two-step stories.");
   if (week === 7) assert(quiz.filter((item) => item.lessonTag === 3).every((item) => item.kind === "typed" && /[×÷].*\?$/.test(item.prompt)), "Week 7 Lesson 3 must turn the array around or divide with it.");
   if (week === 8 || week === 11) {

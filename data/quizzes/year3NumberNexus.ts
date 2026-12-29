@@ -109,6 +109,9 @@ const WEEK4_SUBTRACTION: Record<Lesson, ReadonlyArray<readonly [number, number]>
 /** Week 6 Lesson 2 two-step stories: an amount added and an amount taken away. */
 const WEEK6_TWO_STEP: ReadonlyArray<readonly [number, number]> = [[48, 30], [64, 45], [37, 80], [55, 120], [72, 64]];
 
+/** Week 6 Lesson 3: which kind of reported result each item checks. */
+const WEEK6_RESULT_CHECKS = ["reasonable", "large", "small", "reasonable", "large"] as const;
+
 /** Week 7 Lesson 3 arrays: rows and counters in each row. */
 const WEEK7_LINKED_ARRAYS: ReadonlyArray<readonly [number, number]> = [[4, 6], [3, 7], [5, 8], [2, 9], [6, 4]];
 
@@ -200,8 +203,11 @@ function buildLesson(week: number, lesson: Lesson): Draft[] {
           : `A library had ${start} books. It lent out ${second} books, then received ${first} new ones. How many books does it have now?`;
         return typed(qid, lesson, story, start + first - second);
       }
-      const reported = start + change + 500;
-      return choice(qid, lesson, `A calculation for ${start} + ${change} gives ${reported}. Is that result reasonable?`, "No, it is far too large.", ["Yes, it is close enough.", "No, it is too small.", "There is not enough information."]);
+      // The reported result is right, about 500 too large, or smaller than the start.
+      const check = WEEK6_RESULT_CHECKS[index]!;
+      const reported = start + change + { reasonable: 0, large: 500, small: -200 }[check];
+      const verdicts = { reasonable: "Yes, it is reasonable.", large: "No, it is far too large.", small: "No, it is far too small." } as const;
+      return choice(qid, lesson, `A calculation for ${start} + ${change} gives ${reported}. Is that result reasonable?`, verdicts[check], Object.values(verdicts).filter((verdict) => verdict !== verdicts[check]));
     }
 
     if (week === 7) {
