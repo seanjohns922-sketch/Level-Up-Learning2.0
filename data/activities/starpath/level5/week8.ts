@@ -1,18 +1,27 @@
+import type { PracticeTask } from "@/data/activities/year1/practice-task";
 import { chooseNetTask, buildTask, classifyTask } from "./netTasks";
 import { readTask, plotTask, errorTask, GRID_8 } from "./coordinateTasks";
 import { compareTask, translateTapTask, checkTask } from "./transformTasks";
 import { lessonContent, taskSet, teaching } from "./lessonUtils";
 import { varied } from "./lessonVariety";
+import { symmetryTask, twoWaysTask } from "./reviewTasks";
 
 const kinds = ["starpathNet", "starpathCoordinate", "starpathTransform"] as const;
+type Generator = (round: number, target: number) => PracticeTask;
+/**
+ * The movement slot takes turns with a review item the Level 5 tests assess (L5-14): symmetry, or two
+ * moves to one image. The review items count their own rounds, so each figure comes up in turn.
+ */
+const withReview = (move: Generator, review: Generator): Generator => (round, target) =>
+  (round % 2 ? review((round - 1) / 2, target) : move(round, target));
 const teach = (heading: string, prompt: string, speakText: string) => teaching(heading, prompt, speakText, "l5Integrate");
 
 // Each integration lesson touches all three strands: an object (net), a location
 // (coordinate) and a movement (transformation). Coordinate tasks use the 8x8 grid
 // (transform tasks already do); nets are grid-independent.
 export const createInterpretBriefTaskSet = () => taskSet([chooseNetTask, (r, t) => readTask(r, t, GRID_8), compareTask], teach("Interpret the Brief", "One mission joins objects, locations and movements.", "A design brief names an object to build, a place to put it and a way to move it. Read each part: which net, which coordinate, which transformation."));
-export const createBuildTransformTaskSet = () => taskSet([buildTask, (r, t) => plotTask(r, t, GRID_8), translateTapTask], teach("Build and Transform", "Build the object, place it, then transform it.", "Construct a valid net, plot its position with coordinates, then slide it to its transformed image. Every part must be correct."), 20);
-export const createTestDefendTaskSet = () => taskSet([varied(classifyTask), (r, t) => errorTask(r, t, GRID_8), varied(checkTask)], teach("Test and Defend", "Prove every part of the design works.", "Audit each part with evidence: test the fold, fix the coordinate, and check the image against the invariants. Only submit when all three pass."), 30);
+export const createBuildTransformTaskSet = () => taskSet([buildTask, (r, t) => plotTask(r, t, GRID_8), withReview(translateTapTask, twoWaysTask)], teach("Build and Transform", "Build the object, place it, then transform it.", "Construct a valid net, plot its position with coordinates, then slide it to its transformed image. Every part must be correct."), 20);
+export const createTestDefendTaskSet = () => taskSet([varied(classifyTask), (r, t) => errorTask(r, t, GRID_8), withReview(varied(checkTask), symmetryTask)], teach("Test and Defend", "Prove every part of the design works.", "Audit each part with evidence: test the fold, fix the coordinate, and check the image against the invariants. Only submit when all three pass."), 30);
 
 export const INTERPRET_BRIEF_CONTENT = lessonContent({
   title: "Interpret the Brief",

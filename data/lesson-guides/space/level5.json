@@ -1053,7 +1053,7 @@
    "Plot the position.",
    "Apply the transformation."
   ],
-  "tip": "Every part must be right.",
+  "tip": "Some images can be reached two ways: test each move on the whole shape.",
   "visual": {
    "kind": "scene",
    "rows": [
@@ -1130,7 +1130,7 @@
    "Recount the coordinate.",
    "Check the image keeps its size and facing."
   ],
-  "tip": "Only submit when all three pass.",
+  "tip": "A symmetry puts the whole shape exactly back on itself.",
   "visual": {
    "kind": "scene",
    "rows": [

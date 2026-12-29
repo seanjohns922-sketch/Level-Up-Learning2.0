@@ -5,7 +5,7 @@ import { LEVEL_FIVE_LESSON_CONTENT } from "@/data/activities/starpath/level5";
 import { getStarpathQuizTasks } from "@/data/activities/starpath/ground/week1Quiz";
 import { foldClash, foldNet, foldTree, HEXOMINOES, INVALID_NET_IDS, VALID_NET_IDS } from "@/data/activities/starpath/level5/nets";
 import { samePoint, shortestSteps, type Point } from "@/data/activities/starpath/level5/coordinates";
-import { inBounds, reflectPoint, rotatePoint } from "@/data/activities/starpath/level5/transforms";
+import { inBounds, reflect, reflectPoint, rotatePoint, sameShape } from "@/data/activities/starpath/level5/transforms";
 import { isAssessmentAnswerCorrect } from "@/data/assessments/analysis";
 import { getPosttestForLevel, getPosttestForYearLabel, getPretestForLevel, getPretestForYearLabel } from "@/data/assessments/api";
 import type { IndependentAssessmentItem } from "@/data/assessments/assessmentItemStandard";
@@ -22,6 +22,7 @@ import { isPracticeTaskSafe } from "@/lib/task-safety";
 import { weeklyQuizFingerprint } from "@/lib/weekly-quiz-contract";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
 import { buildLevelFiveVoyageQuiz } from "@/data/activities/starpath/level5/weeklyQuizzes";
+import { secondMoveImage, symmetriesOf } from "@/data/activities/starpath/level5/reviewTasks";
 
 import { QUIZ_ATTEMPTS } from "./test-support/quiz-attempts";
 
@@ -348,6 +349,28 @@ check(/Answer recorded\. You can change it before finishing the quiz\.[\s\S]+Cha
   const swapped = [week1[1]!, week1[0]!, ...week1.slice(2)];
   check(weeklyQuizFingerprint(week1) === weeklyQuizFingerprint(getStarpathQuizTasks("level-5", 1)!) && weeklyQuizFingerprint(week1) !== weeklyQuizFingerprint(swapped) && weeklyQuizFingerprint(week1) !== weeklyQuizFingerprint(getStarpathQuizTasks("level-5", 2)!), "The quiz fingerprint must change whenever the questions do");
   check(/saved\.fingerprint === weeklyQuizFingerprint\(savedTasks\)/.test(voyageQuizSource), "Weekly quizzes must only resume a save made on the same questions");
+}
+
+// L5-14: Week 8 Lessons 2-3 teach what the tests assess. Symmetry items are marked by testing the whole
+// figure, and both moves in a "two ways" item really land on the purple image.
+{
+  const lessonContext = { secondsLeft: 300, totalSeconds: 300, elapsedSeconds: 0, difficulty: "medium" as const };
+  for (const [lessonId, mode] of [["y5-space-w8-l2", "twoWays"], ["y5-space-w8-l3", "symmetry"]] as const) {
+    const slot = LEVEL_FIVE_LESSON_CONTENT[lessonId]!.createTaskSet().activities[2]!;
+    const items = Array.from({ length: 16 }, () => slot(lessonContext) as TransformTask).filter((task) => task.mode === mode);
+    check(items.length === 8, `${lessonId}: the movement slot must take turns with ${mode} items`);
+    check(new Set(items.map((task) => task.correctOptionIds![0] && task.options!.findIndex((option) => option.id === task.correctOptionIds![0]))).size >= 3, `${lessonId}: the ${mode} answer must move between places`);
+    for (const task of items) {
+      const right = task.options!.find((option) => option.id === task.correctOptionIds![0])!.label;
+      if (mode === "symmetry") check(right === symmetriesOf(task.shape), `${lessonId}: symmetry answer "${right}" does not match the figure`);
+      else {
+        const other = right.replace("A flip in the line, or ", "");
+        check(sameShape(task.image!, reflect(task.shape, task.line!)) && sameShape(task.image!, secondMoveImage(task.shape, other)), `${lessonId}: both moves must reach the image`);
+      }
+      check(inBounds(task.shape, task.bounds) && inBounds(task.image ?? task.shape, task.bounds), `${lessonId}: ${mode} figure leaves the grid`);
+    }
+    if (mode === "symmetry") check(new Set(items.map((task) => symmetriesOf(task.shape))).size === 4, `${lessonId}: every symmetry answer must come up`);
+  }
 }
 
 // L5-13: "Fold it up" tells the truth. A six-face net that cannot fold stops at a clash (two faces on

@@ -3409,7 +3409,7 @@ export type PracticeTask = (
       // where a marked point maps to, or judge/describe/classify a transformation.
       kind: "starpathTransform";
       expectedShape?: Array<{ x: number; y: number }>;
-      mode: "translate" | "describe" | "check" | "reflect" | "rotate" | "compare" | "sequence" | "order" | "chain";
+      mode: "translate" | "describe" | "check" | "reflect" | "rotate" | "compare" | "sequence" | "order" | "chain" | "symmetry" | "twoWays";
       render: "tap" | "options";
       prompt: string;
       speakText: string;
