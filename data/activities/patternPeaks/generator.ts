@@ -466,7 +466,11 @@ function year3Question(week: number, lessonNumber: number, role: RotationRole): 
   if (week === 5) {
     const { a, b, total, c, d } = freshYear3Week5Numbers(lessonNumber);
     const visual = balanceVisual("Keep both sides equal", `${a} + ${b}`, `${c} + ${d}`);
-    if (role === "fast_thinking") return mcq("Are both sides equal?", "Yes", ["No"], "Calculate both sides separately.", visual);
+    if (role === "fast_thinking") {
+      // About half the balances are off by 1-3, so "Yes" is not always the answer.
+      const off = rand(0, 1) === 0 ? 0 : pick([-3, -2, -1, 1, 2, 3].filter((change) => d + change > 0));
+      return mcq("Are both sides equal?", off ? "No" : "Yes", [off ? "Yes" : "No"], "Calculate both sides separately.", balanceVisual("Is it balanced?", `${a} + ${b}`, `${c} + ${d + off}`));
+    }
     if (role === "reasoning") return mcq("Which explanation proves the equation is true?", `Both sides equal ${total}`, [`Only the left side equals ${total}`, "The equals sign means calculate next"], "The equals sign compares two values.", visual);
     return typed(`Complete the equivalent sentence: ${a} + ${b} = ${c} + ?`, d, "Find the total first, then the missing part.", unknownVisual("Build an equivalent sentence", `${a} + ${b}`, `${c} + □`));
   }

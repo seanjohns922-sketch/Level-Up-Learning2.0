@@ -728,6 +728,18 @@ for (const week of PATTERN_PEAKS_PROGRAMS["Year 3"]) {
       const total = [...ranks.values()].reduce((sum, count) => sum + count, 0);
       if (total >= 50) assert(Math.max(...ranks.values()) / total <= 0.7, `${currentLesson.title} (${String(activity.config.rotationRole)}): the answer's size gives it away ${JSON.stringify(Object.fromEntries(ranks))}.`);
       if (currentLesson.week === 8 && currentLesson.lesson === 2 && activity.config.rotationRole === "fast_thinking") assert(equalAnswers > 0, "Compare Two Rules never has equal results.");
+      if (currentLesson.week === 5 && activity.config.rotationRole === "fast_thinking") {
+        // PP3-05: "Are both sides equal?" is sometimes No, and the answer matches the balance.
+        let noAnswers = 0;
+        for (let sample = 0; sample < 80; sample += 1) {
+          const question = generatePatternPeaksQuestion(3, currentLesson, activity);
+          if (question.kind !== "multiple_choice" || question.visual?.type !== "balance_equation_card") continue;
+          const total = (side: string) => side.split("+").reduce((sum, part) => sum + Number(part), 0);
+          assert.equal(question.answer, total(question.visual.left) === total(question.visual.right) ? "Yes" : "No", `${currentLesson.title}: the balance answer is wrong.`);
+          if (question.answer === "No") noAnswers += 1;
+        }
+        assert(noAnswers >= 20 && noAnswers <= 60, `${currentLesson.title}: "Are both sides equal?" is No ${noAnswers} times in 80.`);
+      }
     }
   }
 }
