@@ -126,6 +126,12 @@ for (const week of YEAR6_PROGRAM) for (const lesson of week.lessons) {
         assert.equal(new Set(q.options).size, q.options?.length, `${where}: a reason is offered twice`);
         assert.equal(q.options?.filter((option) => option === q.answer).length, 1, `${where}: the keyed reason is not one of the choices`);
       }
+      // Best-buy hints are on screen before the answer: they give the method, never a worked
+      // price or the verdict ("Pack A is $4 per item. Pack B is $3 per item.").
+      if ((q as { visual?: { type?: string } }).visual?.type === "best_buy_card_comparison") {
+        const helper = String((q as { helper?: string }).helper ?? "");
+        assert(!/\$\d|\bis cheaper\b|\bBoth offers\b/.test(helper), `${where}: hint "${helper}" gives a price or the verdict`);
+      }
       const pair = [...(q.options ?? [])].sort().join("|");
       if (BINARY.has(pair)) {
         const counts = binaryAnswers.get(pair) ?? new Map<string, number>();

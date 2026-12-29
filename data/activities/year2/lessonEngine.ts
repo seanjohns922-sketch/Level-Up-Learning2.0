@@ -22256,7 +22256,7 @@ function generateGenericQuestion(
         prompt: "Which juice pack is better value?",
         options: ["First", "Second", "Same"],
         answer: "Same",
-        helper: "Both offers are $3 per bottle.",
+        helper: "Work out the cost of one bottle in each pack, then compare.",
         visual: {
           type: "best_buy_card_comparison",
           title: "Supermarket Compare",
@@ -22346,7 +22346,7 @@ function generateGenericQuestion(
         prompt: "Which pasta bag is better value?",
         options: ["First", "Second", "Same"],
         answer: "Same",
-        helper: "Both offers work out to $1.80 per 100 g.",
+        helper: "Work out the cost of 100 g in each bag, then compare.",
         visual: {
           type: "best_buy_card_comparison",
           title: "Supermarket Compare",
@@ -22412,7 +22412,7 @@ function generateGenericQuestion(
         prompt: "You want the best value. Which pack should you choose?",
         options: ["Pack A", "Pack B", "They are the same"],
         answer: "Pack B",
-        helper: "Pack A is $4 per item. Pack B is $3 per item.",
+        helper: "Work out the cost of one marker in each pack, then compare.",
         visual: {
           type: "best_buy_card_comparison",
           title: "Best-Buy Decision",
@@ -22456,7 +22456,7 @@ function generateGenericQuestion(
         prompt: "You need 12 items. Which option is cheaper?",
         options: ["Option A", "Option B", "They cost the same"],
         answer: "Option A",
-        helper: "Option A costs $24. Option B costs $30, so Option A is cheaper for 12 items.",
+        helper: "Work out what each option costs for 12 items, then compare.",
         visual: {
           type: "best_buy_card_comparison",
           title: "Buy What You Need",
@@ -22471,7 +22471,7 @@ function generateGenericQuestion(
         prompt: "Which juice deal is the best buy?",
         options: ["Pack A", "Pack B", "They are the same"],
         answer: "Pack B",
-        helper: "Pack A is $4.50 per litre. Pack B is $4 per litre.",
+        helper: "Work out the cost of one litre in each pack, then compare.",
         visual: {
           type: "best_buy_card_comparison",
           title: "Best-Buy Decision",
@@ -22508,7 +22508,7 @@ function generateGenericQuestion(
         prompt: "You need 15 bottles. Which option is cheaper?",
         options: ["Option A", "Option B", "They cost the same"],
         answer: "Option B",
-        helper: "Option A costs $33. Option B costs $30, so Option B is cheaper for 15 bottles.",
+        helper: "Work out what each option costs for 15 bottles, then compare.",
         visual: {
           type: "best_buy_card_comparison",
           title: "Buy What You Need",
@@ -22567,7 +22567,7 @@ function generateGenericQuestion(
         prompt: "You need 20 cans. Which option is cheaper?",
         options: ["Option A", "Option B", "They cost the same"],
         answer: "Option B",
-        helper: "Option A costs $36. Option B costs $34, so Option B is cheaper for 20 cans.",
+        helper: "Work out what each option costs for 20 cans, then compare.",
         visual: {
           type: "best_buy_card_comparison",
           title: "Buy What You Need",
@@ -22619,7 +22619,7 @@ function generateGenericQuestion(
         prompt: "You need 8 items. Which option is cheaper?",
         options: ["Option A", "Option B", "They cost the same"],
         answer: "Option A",
-        helper: "Option A costs $18. Option B costs $19.20, so Option A is cheaper for 8 items.",
+        helper: "Work out what each option costs for 8 items, then compare.",
         visual: {
           type: "best_buy_card_comparison",
           title: "Buy What You Need",
