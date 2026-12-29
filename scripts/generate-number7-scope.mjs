@@ -1,18 +1,9 @@
 import fs from 'node:fs';
-import ts from 'typescript';
 import assert from 'node:assert/strict';
+import {loadCave7} from './cave7-loader.mjs';
 
-const cache=new Map();
-function load(name) {
-  if(cache.has(name))return cache.get(name);
-  assert.ok(['curriculum','challenges'].includes(name));
-  const module={exports:{}};
-  const source=fs.readFileSync(`data/activities/year7Number/${name}.ts`,'utf8');
-  const js=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
-  new Function('require','module','exports',js)(path=>load(path.replace('./','')),module,module.exports);
-  cache.set(name,module.exports);
-  return module.exports;
-}
+// The generators import shared Level 7 libraries, so load them with the shared TypeScript loader.
+const load=name=>loadCave7(`data/activities/year7Number/${name}.ts`);
 const {NUMBER7_WEEKS}=load('curriculum');
 const {number7Challenge}=load('challenges');
 const rows=[['Level','Strand','Week','Week topic','Activity','Title','Learning intention','Curriculum codes','Teaching support','Student unlock requirement','Release status','Reasoning example and solution','Application example and solution','Weekly quiz composition']];
