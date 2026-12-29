@@ -36,5 +36,6 @@ check('Pattern W2L1 and W3L1 pictures do not order or bracket the expression',()
 const lone=(q)=>{const withDigit=q.options.filter(o=>/\d/.test(o));return withDigit.length===1&&withDigit[0]===q.answer;};
 check('Pattern W8L3 stage choices all show working',()=>{for(const q of draws('pattern',8,3,'reasoning'))assert.ok(q.options.every(o=>/\d/.test(o)),q.options.join(' | '));});
 check('Pattern W3L2 right choice is not the only one with numbers',()=>{for(const q of draws('pattern',3,2,'reasoning'))assert.ok(!lone(q),q.options.join(' | '));});
+check('Pattern W4L3 formula box shows only the left side',()=>{for(const q of draws('pattern',4,3,'fast_thinking'))assert.ok(!q.cave7Visual.formula.includes('='),q.cave7Visual.formula);});
 console.log(`PASS Level 7 caves integrity: ${checks.join('; ')}.`);
 void level7Answer;void markLevel7Answer;

@@ -108,7 +108,8 @@ export function pattern7Question(week:number,lesson:number,seed:number,role:Cave
   break;}
  case 12:{
   const k=x+(seed%3===0?0:pick([-1,1,2]));
-  if(F){formula(`${a}x + ${b} = ${a*x+b}`,`Test the value x = ${k}.`);num(`Substitute x = ${k} into the left side, ${a}x + ${b}. What does it equal?`,a*k+b,`Replace x with ${k}: ${a} × ${k} + ${b}. Multiply first: ${a*k}. Then add ${b}: ${a*k+b}.`,[a*(k+b),a+k+b,Number(`${a}${k}`)+b]);}
+  if(F){// The box shows only the left side: with the right side printed, testing the solution would show the answer.
+  formula(`${a}x + ${b}`,`Test the value x = ${k}.`);num(`Substitute x = ${k} into the left side, ${a}x + ${b}. What does it equal?`,a*k+b,`Replace x with ${k}: ${a} × ${k} + ${b}. Multiply first: ${a*k}. Then add ${b}: ${a*k+b}.`,[a*(k+b),a+k+b,Number(`${a}${k}`)+b]);}
   else if(R){const yes=k===x;choose(`Is x = ${k} a solution of ${a}x + ${b} = ${a*x+b}?`,yes?`Yes, because ${a} × ${k} + ${b} = ${a*x+b}.`:`No, because ${a} × ${k} + ${b} = ${a*k+b}, not ${a*x+b}.`,yes?[`No, because ${a} × ${k} + ${b} = ${a*k+b+1}.`,`No, because x must be smaller than ${b}.`,'Yes, because any whole number works.']:[`Yes, because ${a} × ${k} + ${b} = ${a*x+b}.`,'Yes, because it is close to the answer.','No, because equations have no solutions.'],'Substitute the value and compare both sides.');}
   else num(`Test whole numbers to find the value of x that makes ${a}x + ${b} = ${a*x+b} true.`,x,`Try values: ${a} × ${x} + ${b} = ${a*x+b}, so x = ${x}.`,[(a*x+b)/a,a*x+b-b*a,x+b]);
   break;}
