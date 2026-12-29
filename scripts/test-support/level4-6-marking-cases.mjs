@@ -788,6 +788,18 @@ export function measurelandsRound2Cases() {
     }
     const protractor = { kind: 'protractor', scene: 'read', angle: 70, baselineSide: 'right', guidance: 'full', prompt: 'What is the angle?', options: [70, 110, 40], correctOption: 70 };
     typedMarksAsTapped(PROTRACTOR, 'MeasurelandsProtractorCard', protractor, 5, (n) => `${n}°`);
+    // ML5-17: two gardens are drawn with one tile size, so same-area gardens look the same tile for tile.
+    const gardens = { kind: 'area', scene: 'compareArea', prompt: 'Which garden has the greater area?',
+      compareShapes: { a: { label: 'Garden A', emoji: 'x', gridW: 4, gridH: 6, cells: Array.from({ length: 24 }, (_, i) => [i % 4, Math.floor(i / 4)]) },
+        b: { label: 'Garden B', emoji: 'y', gridW: 3, gridH: 8, cells: Array.from({ length: 24 }, (_, i) => [i % 3, Math.floor(i / 3)]) } } };
+    const drawn = card(AREA, 'MeasurelandsAreaCard', gardens, 5);
+    const tiles = [];
+    const collect = (node) => { if (!node || typeof node !== 'object') return; if (Array.isArray(node)) return node.forEach(collect); if (node.type?.name === 'Tiles') tiles.push(node.props); collect(node.props?.children); };
+    collect(drawn.ui.render());
+    const perTile = tiles.map((props) => props.size / (props.gridW * 44 + 2 * 14)); // U = 44, PAD = 14 in the card
+    assert.equal(tiles.length, 2, 'both gardens are drawn');
+    assert(Math.abs(perTile[0] - perTile[1]) < 0.02, `the two gardens use one tile size (${perTile.join(' vs ')})`);
+    checks++;
     // ML5-12: Level 5 "measure once" finds the missing sides (here by keyboard), then types the perimeter with
     // no printed sum; Level 4 still confirms the printed total.
     const once = { kind: 'perimeterCalc', scene: 'measureOnce', prompt: 'Find the perimeter of the paddock.', poly: [[0, 0], [17, 0], [17, 16], [0, 16]], sideLabels: [17, 16, 17, 16], measuredSides: [0, 1], unit: 'm', perimeter: 66 };

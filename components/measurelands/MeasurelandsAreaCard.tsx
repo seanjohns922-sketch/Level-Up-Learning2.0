@@ -21,6 +21,17 @@ function fitSize(gridW: number, gridH: number, maxW = 210, maxHpx = 300): number
   return Math.min(maxW, Math.round(gridW * (maxHpx / gridH)) + 2 * PAD);
 }
 
+type GridShape = { gridW: number; gridH: number };
+/**
+ * Display widths for two shapes drawn side by side with the same tile size (ML5-17), so "same area"
+ * gardens look the same size tile for tile: each shape's own fit, scaled down to the smaller tile.
+ */
+function sharedTileSizes(a: GridShape, b: GridShape): [number, number] {
+  const width = (s: GridShape) => s.gridW * U + PAD * 2;
+  const scale = Math.min(fitSize(a.gridW, a.gridH) / width(a), fitSize(b.gridW, b.gridH) / width(b));
+  return [Math.round(scale * width(a)), Math.round(scale * width(b))];
+}
+
 function Shell({ badge, prompt, speakText, children }: { badge: string; prompt: string; speakText?: string; children: React.ReactNode }) {
   return (
     <div className="measurelands-shell space-y-4">
@@ -156,10 +167,11 @@ function CompareScene({ task, onCorrect, onWrong }: { task: AreaTask; onCorrect:
     ? (s: typeof cmp.a) => shapePerimeter(s)
     : (s: typeof cmp.a) => s.cells.length;
   const longer = metric(cmp.a) >= metric(cmp.b) ? cmp.a.label : cmp.b.label;
+  const [sizeA, sizeB] = sharedTileSizes(cmp.a, cmp.b);
   const renderCard = ({ s }: { s: typeof cmp.a }) => (
     <button type="button" onClick={() => (s.label === longer ? onCorrect() : onWrong())} className="flex flex-col items-center gap-2 rounded-[24px] border-2 border-[rgba(214,184,108,0.55)] bg-[rgba(255,252,245,0.96)] p-3 transition hover:-translate-y-0.5 active:scale-[0.98]">
       <span className="text-2xl">{s.emoji}</span>
-      <Tiles cells={s.cells} gridW={s.gridW} gridH={s.gridH} filled={new Set(s.cells.map(([c, r]) => cellKey(c, r)))} outline size={fitSize(s.gridW, s.gridH)} />
+      <Tiles cells={s.cells} gridW={s.gridW} gridH={s.gridH} filled={new Set(s.cells.map(([c, r]) => cellKey(c, r)))} outline size={s === cmp.a ? sizeA : sizeB} />
       <span className="text-base font-black text-[#2c1c07]">{s.label}</span>
     </button>
   );
@@ -278,10 +290,11 @@ function SameDiffScene({ task, onCorrect, onWrong }: { task: AreaTask; onCorrect
     if ((choice === "same") === same) onCorrect();
     else { setWrong(choice); onWrong(); window.setTimeout(() => setWrong(null), 600); }
   };
+  const [sizeA, sizeB] = sharedTileSizes(cmp.a, cmp.b);
   const renderShapeCard = ({ s }: { s: typeof cmp.a }) => (
     <div className="flex flex-col items-center gap-1 rounded-[24px] border-2 border-[rgba(214,184,108,0.55)] bg-[rgba(255,252,245,0.96)] p-3">
       <span className="text-2xl">{s.emoji}</span>
-      <Tiles cells={s.cells} gridW={s.gridW} gridH={s.gridH} filled={new Set(s.cells.map(([c, r]) => cellKey(c, r)))} outline size={fitSize(s.gridW, s.gridH)} />
+      <Tiles cells={s.cells} gridW={s.gridW} gridH={s.gridH} filled={new Set(s.cells.map(([c, r]) => cellKey(c, r)))} outline size={s === cmp.a ? sizeA : sizeB} />
       <span className="text-base font-black text-[#2c1c07]">{s.label}</span>
     </div>
   );
@@ -531,10 +544,11 @@ function InvestigateScene({ task, onCorrect, onWrong }: { task: AreaTask; onCorr
     else { setWrong(c); onWrong(); window.setTimeout(() => setWrong(null), 600); }
   };
   const bigger = periA >= periB ? cmp.a.label : cmp.b.label;
+  const [sizeA, sizeB] = sharedTileSizes(cmp.a, cmp.b);
   const renderCard = ({ s, area, peri }: { s: typeof cmp.a; area: number; peri: number }) => (
     <div className="flex flex-col items-center gap-1 rounded-[24px] border-2 border-[rgba(214,184,108,0.55)] bg-[rgba(255,252,245,0.96)] p-3">
       <span className="text-base font-black text-[#2c1c07]">{s.emoji} {s.label}</span>
-      <Tiles cells={s.cells} gridW={s.gridW} gridH={s.gridH} filled={new Set(s.cells.map(([c, r]) => cellKey(c, r)))} outline={phase === "notice"} glow={phase === "reveal"} size={fitSize(s.gridW, s.gridH)} />
+      <Tiles cells={s.cells} gridW={s.gridW} gridH={s.gridH} filled={new Set(s.cells.map(([c, r]) => cellKey(c, r)))} outline={phase === "notice"} glow={phase === "reveal"} size={s === cmp.a ? sizeA : sizeB} />
       {phase === "reveal" ? (
         <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
           <span className="rounded-full px-3 py-1 text-sm font-black text-[#7c3aed]" style={{ background: "rgba(124,58,237,0.14)" }}>Area {area} m²</span>
