@@ -4,7 +4,7 @@
  * and investigation tasks, renderer safety, interaction variety and
  * repeated-call variation. Run: npx tsx scripts/audit-statistica-level5.ts
  */
-import { getStatisticaLevel5TaskSet, STATISTICA_LEVEL5_LESSON_IDS } from "@/data/activities/statistica/level5";
+import { buildStatisticaLevel5WeeklyQuiz, getStatisticaLevel5TaskSet, STATISTICA_LEVEL5_LESSON_IDS } from "@/data/activities/statistica/level5";
 import { isPracticeTaskSafe } from "@/lib/task-safety";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
 
@@ -109,7 +109,8 @@ function fingerprint(task: PracticeTask) {
 }
 // Immersive single-mechanic weeks may run three of one family (like L4's
 // all-pictograph and all-investigation lessons).
-const SOLO_FAMILIES = new Set(["classify", "linegraph", "investigation"]);
+// The Week 5 display studio is one such mechanic: each lesson is the studio in a different mode.
+const SOLO_FAMILIES = new Set(["classify", "linegraph", "investigation", "displaystudio"]);
 
 const coverage: Array<{ lesson: string; a1: string; a2: string; a3: string }> = [];
 let taskCount = 0;
@@ -144,6 +145,59 @@ for (const lessonId of STATISTICA_LEVEL5_LESSON_IDS) {
     const sigs = Array.from({ length: 12 }, () => fingerprint(vs.activities[slot]!() as PracticeTask));
     check(new Set(sigs).size >= 10, `${lessonId} activity ${slot + 1}: needs >=10 distinct variants across 12 calls`);
   });
+}
+
+// Answer slots: across a lesson's first 30 choice questions, the correct option visits the middle
+// slots too (the old order() put it only first or last).
+const correctSlot = (task: PracticeTask): { slot: number; n: number } | null => {
+  if (!("options" in task) || !Array.isArray(task.options) || !("correctOptionIds" in task) || !Array.isArray(task.correctOptionIds)) return null;
+  const options = task.options as Array<{ id: string }>;
+  if (options.length < 3 || task.correctOptionIds.length !== 1) return null;
+  return { slot: options.findIndex((option) => option.id === (task.correctOptionIds as string[])[0]), n: options.length };
+};
+for (const lessonId of ["y5-statistics-w1-l1", "y5-statistics-w1-l2", "y5-statistics-w1-l3", "y5-statistics-w2-l1", "y5-statistics-w3-l2"]) {
+  const set = getStatisticaLevel5TaskSet(lessonId)!;
+  const slots = new Set<number>();
+  for (let call = 0; call < 10; call += 1) for (const make of set.activities) { const at = correctSlot(make() as PracticeTask); if (at && at.slot > 0 && at.slot < at.n - 1) slots.add(at.slot); }
+  check(slots.size > 0, `${lessonId}: the correct option is never in a middle slot`);
+}
+
+// The first practice question is never the teaching question again.
+for (const lessonId of STATISTICA_LEVEL5_LESSON_IDS) {
+  const set = getStatisticaLevel5TaskSet(lessonId)!;
+  check(fingerprint(set.teaching() as PracticeTask) !== fingerprint(set.activities[0]!() as PracticeTask), `${lessonId}: the first practice question repeats the teaching question`);
+}
+
+// No question repeats within the first nine of a lesson (three rounds of the three activities).
+for (const lessonId of STATISTICA_LEVEL5_LESSON_IDS) {
+  const set = getStatisticaLevel5TaskSet(lessonId)!;
+  const seen = Array.from({ length: 3 }, () => set.activities.map((make) => fingerprint(make() as PracticeTask))).flat();
+  check(new Set(seen).size === seen.length, `${lessonId}: a question repeats within the first nine`);
+}
+
+// Week 2 L2 and L3 mix checking, explaining and cleaning; neither is one generator three times.
+for (const lessonId of ["y5-statistics-w2-l2", "y5-statistics-w2-l3"]) {
+  const prompts = new Set(getStatisticaLevel5TaskSet(lessonId)!.activities.map((make) => (make() as PracticeTask & { prompt: string }).prompt.split("“")[0]));
+  check(prompts.size >= 2, `${lessonId}: every activity asks the same question`);
+}
+check(getStatisticaLevel5TaskSet("y5-statistics-w2-l3")!.activities.some((make) => /clean/.test((make() as PracticeTask & { prompt: string }).prompt)), "y5-statistics-w2-l3 never asks the child to clean an entry");
+
+// Line graphs: times in full ("on Tuesday"), never "at Tue"; when-highest choices in time order.
+for (const lessonId of ["y5-statistics-w4-l1", "y5-statistics-w4-l2", "y5-statistics-w4-l3"]) {
+  const set = getStatisticaLevel5TaskSet(lessonId)!;
+  for (let call = 0; call < 12; call += 1) for (const make of set.activities) {
+    const task = make() as PracticeTask;
+    if (task.kind !== "statisticaLineGraph") continue;
+    check(!/\b(at|between) (Mon|Tue|Wed|Thu|Fri|Wk\d|Jan|Feb|Mar|Apr|May)\b/.test(task.prompt) && !/hits/.test(task.unit), `${lessonId}: short time label in "${task.prompt}" (${task.unit})`);
+    if (task.mode === "infer") check(task.options.map((o) => o.id).join() === task.points.map((p) => p.label).join(), `${lessonId}: when-highest choices are not in time order`);
+  }
+}
+
+// Weekly quizzes never ask about the same data set twice (an error list or a display scenario).
+for (let week = 1; week <= 5; week += 1) {
+  const sources = buildStatisticaLevel5WeeklyQuiz(week).map((task) =>
+    task.kind === "statisticaClassify" && /needs checking|clean this entry/.test(task.prompt + task.variable) ? `rule:${task.examples}` : task.kind === "statisticaDisplayStudio" ? `studio:${task.question}` : fingerprint(task));
+  check(new Set(sources).size === 15, `Week ${week} quiz asks about the same data set twice`);
 }
 
 check(STATISTICA_LEVEL5_LESSON_IDS.length === 18, `Level 5 should have 18 lessons (6 weeks), found ${STATISTICA_LEVEL5_LESSON_IDS.length}`);

@@ -53,12 +53,13 @@ for (const lesson of lessons) {
   const openingDisplays = activities.flatMap((task) => task.kind === "statisticaDisplayStudio" ? [task.correctDisplay] : []);
   check(new Set(openingDisplays).size === 3, `${lesson.id}: opening cycle must cover line, column and table briefs`);
 
+  // The brief says what the reader needs, never which display or display part gives it.
   for (const task of activities) {
     if (task.kind !== "statisticaDisplayStudio") continue;
-    const brief = task.purpose.toLowerCase();
-    if (task.correctDisplay === "line") check(/connect|join/.test(brief), `${lesson.id}: line answer needs an explicit connected-trend brief`);
-    if (task.correctDisplay === "column") check(/separate bars/.test(brief), `${lesson.id}: column answer needs an explicit separate-bars brief`);
-    if (task.correctDisplay === "table") check(/print.*exact|exact.*print/.test(brief), `${lesson.id}: table answer needs an explicit exact-values brief`);
+    check(!/\b(bars?|rows?|columns?|connect\w*|join\w*|lines?|table|graph|plot)\b/i.test(task.purpose), `${lesson.id}: the brief names a display feature: "${task.purpose}"`);
+    // A line joining separate categories is not accurate, so category data never offers a line graph.
+    const ordered = task.data.labels.every((label) => /^(\d+(am|pm)|Mon|Tue|Wed|Thu|Fri|Jan|Feb|Mar|Apr|May|Jun|W\d+)$/.test(label));
+    if (!ordered) check(!task.displayOptions.includes("line"), `${lesson.id}: category data offers a line graph: ${task.data.labels.join(", ")}`);
   }
 
   if (lesson.mode === "design") {
