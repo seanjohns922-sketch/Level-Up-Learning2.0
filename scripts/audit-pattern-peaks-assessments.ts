@@ -8,6 +8,7 @@ import { isPracticeTaskSafe } from "@/lib/task-safety";
 import { getPosttestForYearLabel, getPretestForYearLabel, validateAssessmentBlueprintForLevel } from "@/data/assessments/api";
 import { isFirstLevelPretestEnabled, isRealmFirstLevel } from "@/lib/realms/realm-registry";
 import { getPatternQuestionReadAloudText } from "@/lib/pattern-question-read-aloud";
+import { applyRule, recomputeTypedAnswer } from "./test-support/card-equations";
 
 const levels = [3, 4, 5, 6] as const;
 const root = process.cwd();
@@ -38,6 +39,22 @@ for (const form of PATTERN_PEAKS_WEEKLY_QUIZ_FORMS) {
     assert.ok(task.speakText.length > task.prompt.length, "Read-aloud must include the response instruction/options");
     const key = JSON.stringify(task);
     assert.ok(!quizIds.has(key)); quizIds.add(key);
+    // The marked answer is worked out again from the card and prompt alone (28 Dec 2026: Level 5
+    // Week 4 Lesson 2 marked 14 right for "56 ÷ 8 = 112 ÷ ?", where the answer is 16).
+    const question = task.kind === "patternPeaksQuestion" ? task.question : null;
+    const where = `Year ${form.level} Week ${form.week} quiz item ${index + 1} (${question?.prompt})`;
+    if (question?.kind === "typed_response") {
+      const recomputed = recomputeTypedAnswer(question.prompt, question.visual, question.answer);
+      assert.ok(recomputed !== null, `${where}: the answer cannot be worked out from its card`);
+      assert.ok(Math.abs(recomputed - Number(question.answer)) < 1e-9, `${where}: marks ${question.answer}, but ${Number.isNaN(recomputed) ? "the card's equation is false with it" : `the card gives ${recomputed}`}`);
+    } else if (question?.kind === "multiple_choice") {
+      assert.equal(question.options.filter((option) => option === question.answer).length, 1, `${where}: the answer must be offered exactly once`);
+      const visual = question.visual as { type?: string; pairs?: Array<{ input: string; output: string }> } | undefined;
+      if (visual?.type === "input_output_table") {
+        const fits = (rule: string) => (visual.pairs ?? []).every((pair) => applyRule(Number(pair.input), rule) === Number(pair.output));
+        assert.deepEqual(question.options.filter(fits), [question.answer], `${where}: only the marked rule may fit every pair`);
+      }
+    }
   });
   const difficultyCounts = new Map<string, number>();
   form.tasks.forEach((task) => difficultyCounts.set(task.difficulty ?? "missing", (difficultyCounts.get(task.difficulty ?? "missing") ?? 0) + 1));

@@ -197,7 +197,7 @@ function sequenceQuestion(level: PatternQuizLevel, week: number, lesson: number,
       const other = [5, 9, 7, 11, 13][(variant + lesson) % 5]!;
       const product = factor * other;
       if (lesson === 1) return typed("Complete the equivalent equation.", other, { type: "balance_equation_card", title: "Same value, different order", left: `${factor} × ${other}`, right: `? × ${factor}` });
-      if (lesson === 2) return typed("Make both sides equal.", other * 2, { type: "balance_equation_card", title: "Make it true", left: `${product} ÷ ${factor}`, right: `${product * 2} ÷ ?` });
+      if (lesson === 2) return typed("Make both sides equal.", factor * 2, { type: "balance_equation_card", title: "Make it true", left: `${product} ÷ ${factor}`, right: `${product * 2} ÷ ?` });
       return typed("Complete the equivalent multiplicative equation.", product / 2, { type: "balance_equation_card", title: "Same product, different form", left: `${factor} × ${other}`, right: `2 × ?` });
     }
     if (week === 5) {
