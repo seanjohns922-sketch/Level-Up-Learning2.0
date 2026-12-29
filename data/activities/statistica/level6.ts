@@ -21,7 +21,15 @@ type Gen = (round: number, target: number) => PracticeTask;
 
 const C = { red: "#ef4444", amber: "#f59e0b", orange: "#fb923c", blue: "#3b82f6", green: "#22c55e", purple: "#a855f7", teal: "#14b8a6", pink: "#ec4899", indigo: "#6366f1" };
 const pick = <T,>(arr: T[], i: number) => arr[((i % arr.length) + arr.length) % arr.length]!;
-const order = <T,>(arr: T[], round: number) => (round % 2 ? [...arr].reverse() : arr);
+// Options turn one slot each round and flip after every full turn, so the correct option (listed
+// first in each generator) visits every slot; a plain reverse on odd rounds kept it first or last.
+const order = <T,>(arr: T[], round: number): T[] => {
+  const n = arr.length;
+  if (n < 2) return arr;
+  const r = ((round % n) + n) % n;
+  const turned = [...arr.slice(r), ...arr.slice(0, r)];
+  return Math.floor(round / n) % 2 ? turned.reverse() : turned;
+};
 const range = (v: number[]) => Math.max(...v) - Math.min(...v);
 
 // ── W1 Data types: nominal vs ordinal, discrete vs continuous (AC9M6ST01) ────

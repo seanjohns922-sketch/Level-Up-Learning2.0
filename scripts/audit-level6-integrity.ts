@@ -385,6 +385,21 @@ for (const id of STATISTICA_LEVEL6_LESSON_IDS) {
   const keys = [keyOf(set.teaching(ctx as never)), ...Array.from({ length: 8 }, (_, i) => keyOf(set.activities[i % set.activities.length]!(ctx as never)))];
   assert.equal(new Set(keys).size, keys.length, `Statistica ${id}: a question repeats within the first nine`);
 }
+// Answer slots spread across Statistica lessons and quizzes: a plain reverse on odd rounds kept
+// the answer first or last, never in the middle (3 choices) and alternating 1-4 (4 choices).
+{
+  const sets: ChoiceSet[] = [];
+  for (const id of STATISTICA_LEVEL6_LESSON_IDS) {
+    const set = getStatisticaLevel6TaskSet(id)!;
+    // Week 6 investigations come from the shared Level 4 generator, which keeps its own order.
+    for (let i = 0; i < 24; i += 1) {
+      const task = set.activities[i % set.activities.length]!(ctx as never);
+      if (task.kind !== "statisticaInvestigation") sets.push(...choiceSets(task));
+    }
+  }
+  assertBalancedPositions(sets, "Statistica Level 6 lessons");
+  assertBalancedPositions([1, 2, 3, 4, 5].flatMap((week) => choiceSets(getStatisticaWeeklyQuizTasks(6, week)!)), "Statistica Level 6 weekly quizzes");
+}
 const statisticaQuizWeeks = new Map<string, number>();
 for (let week = 1; week <= 5; week += 1) {
   const quiz = getStatisticaWeeklyQuizTasks(6, week)!;
