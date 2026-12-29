@@ -533,7 +533,8 @@ export function RealmLessonHome({
             className="inline-flex rounded-full border bg-black/35 px-3.5 py-1.5 font-[family-name:var(--font-display)] text-xs font-black uppercase tracking-[0.12em]"
             style={{ borderColor: theme.panelBorder, color: theme.accentSoft }}
           >
-            {levelLabel} · Week {week} · Lesson {lessonNumber}
+            {/* Starpath calls its lessons missions, as the lesson screen does. */}
+            {levelLabel} · Week {week} · {realm === "space" ? "Mission" : "Lesson"} {lessonNumber}
           </div>
           <div
             className="ml-2 inline-flex items-center gap-2 rounded-full border px-3 py-1.5 font-[family-name:var(--font-display)] text-xs font-black uppercase tracking-[0.12em]"

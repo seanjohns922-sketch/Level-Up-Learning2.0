@@ -394,6 +394,14 @@ check(/Answer recorded\. You can change it before finishing the quiz\.[\s\S]+Cha
   }
 }
 
+// SP5-27: the Starpath lesson home has the other realms' page margin and calls the lesson a mission.
+{
+  const missionHome = fs.readFileSync(path.join(process.cwd(), "components/starpath/StarpathMissionHome.tsx"), "utf8");
+  const lessonHome = fs.readFileSync(path.join(process.cwd(), "components/lesson/RealmLessonHome.tsx"), "utf8");
+  check(/<main className="[^"]*\bp-3 sm:p-5/.test(missionHome), "The Starpath lesson home needs the realm page margin");
+  check(lessonHome.includes('{realm === "space" ? "Mission" : "Lesson"} {lessonNumber}'), "The Starpath lesson home badge must say Mission");
+}
+
 // L5-16: every Level 5 lesson has its own written coaching, as Ground and Level 1 do, with a short tip.
 for (let week = 1; week <= 8; week += 1) {
   for (let lesson = 1; lesson <= 3; lesson += 1) {

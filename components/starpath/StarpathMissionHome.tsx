@@ -40,25 +40,28 @@ export default function StarpathMissionHome({
 }) {
   const router = useRouter();
   const available = lesson.status === "implemented" && Boolean(content) && Boolean(onStart);
+  // The same page margin as the other realms' lesson homes, so Back to Week is not flush with the edge.
   return (
-    <RealmLessonHome
-      realm="space"
-      levelNumber={starpathLevelNumber(lesson.level)}
-      levelLabel={lesson.levelLabel}
-      year={lesson.level}
-      week={lesson.week}
-      lessonNumber={lesson.lesson}
-      lessonTitle={lesson.title}
-      focus={lesson.learningIntention}
-      successCriteria={content?.successCriteria ?? [lesson.focus]}
-      intro={content?.missionBrief ?? "This Starpath mission is being prepared for future explorers. It will open when its three practice activities are ready."}
-      artworkSrc={content?.artworkSrc ?? "/images/starpath-home-bg-ground.png"}
-      // Starpath missions start straight away; their guides live inside the mission.
-      hasNativeStartGuide
-      startDisabled={!available}
-      startDisabledLabel="Mission preparation in progress"
-      onBack={() => router.push(lesson.weekHref)}
-      onStart={() => onStart?.()}
-    />
+    <main className="min-h-screen bg-[#100b26] p-3 sm:p-5">
+      <RealmLessonHome
+        realm="space"
+        levelNumber={starpathLevelNumber(lesson.level)}
+        levelLabel={lesson.levelLabel}
+        year={lesson.level}
+        week={lesson.week}
+        lessonNumber={lesson.lesson}
+        lessonTitle={lesson.title}
+        focus={lesson.learningIntention}
+        successCriteria={content?.successCriteria ?? [lesson.focus]}
+        intro={content?.missionBrief ?? "This Starpath mission is being prepared for future explorers. It will open when its three practice activities are ready."}
+        artworkSrc={content?.artworkSrc ?? "/images/starpath-home-bg-ground.png"}
+        // Starpath missions start straight away; their guides live inside the mission.
+        hasNativeStartGuide
+        startDisabled={!available}
+        startDisabledLabel="Mission preparation in progress"
+        onBack={() => router.push(lesson.weekHref)}
+        onStart={() => onStart?.()}
+      />
+    </main>
   );
 }
