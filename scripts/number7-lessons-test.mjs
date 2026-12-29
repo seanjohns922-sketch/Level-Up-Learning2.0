@@ -83,6 +83,8 @@ const lessonOf=key=>{for(let w=1;w<=12;w++)for(let l=1;l<=3;l++)if(number7Conten
   const rule=UNIT_PROMPTS.find(([re])=>re.test(q.prompt));if(!rule)continue;units++;
   assert.equal(spec.unit,rule[1],`Unit beside the box: ${q.prompt}`);assert.ok(markLevel7Answer(spec,rule[1]==='$'?`$${q.answer}`:`${q.answer} ${rule[1]}`),`Answer typed with its unit: ${q.prompt}`);}
  assert.ok(units>500);}
+// The answer is not a number printed in the prompt (HCF/LCM, x% of 100, restoring a ratio, the lift's descent).
+for(const [key,role] of [[6,'fast_thinking'],[24,'fast_thinking'],[30,'apply_create'],[35,'apply_create']])for(const q of draws(...lessonOf(key),role)){if(!/HCF|highest common|lowest common|students|restore|descend to floor/.test(q.prompt))continue;assert.ok(!nums(plain(q.prompt)).includes(Number(q.answer.replaceAll('−','-'))),`Answer printed in the prompt: ${q.prompt} => ${q.answer}`);}
 const getWeekProgress=(store,_year,w)=>store[w]??{lessonsCompleted:[false,false,false]};
 const rules=load('lib/number7-demo.ts',{'@/lib/program-progress':{getWeekProgress},'@/lib/assessment-rules':{weeklyQuizMinimumCorrect:n=>Math.ceil(n*.8)}});
 for(let w=1;w<=12;w++)for(const activity of [1,2,3,'quiz']){assert.equal(rules.number7DemoActivityAllowed(true,w,activity),!(w===12&&activity==='quiz'));assert.equal(rules.number7DemoActivityAllowed(false,w,activity),false);}
