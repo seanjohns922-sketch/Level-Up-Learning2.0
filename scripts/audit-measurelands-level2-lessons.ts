@@ -187,8 +187,11 @@ for (const [week, build] of quizzes) {
 const QUIZ_DRAWS = 300;
 for (const [week, build] of quizzes) {
   for (let draw = 0; draw < QUIZ_DRAWS; draw += 1) {
-    const repeats = measurelandsQuizRepeats(build() as Parameters<typeof measurelandsQuizRepeats>[0]);
+    const quiz = build() as Task[];
+    const repeats = measurelandsQuizRepeats(quiz as Parameters<typeof measurelandsQuizRepeats>[0]);
     assert.equal(repeats.length, 0, `Week ${week} quiz draw ${draw + 1} repeats "${(repeats[0] as Task | undefined)?.prompt}".`);
+    // The two "My Busy Week" slots ask different questions, not the same one on new dates.
+    if (week === 7) assert.notEqual(quiz[13]!.prompt, quiz[14]!.prompt, `Week 7 quiz draw ${draw + 1} asks "${quiz[14]!.prompt}" twice.`);
   }
 }
 assert(readClockAnswerSlots.size >= 2, "Clock-reading answers always sit in the same option slot.");

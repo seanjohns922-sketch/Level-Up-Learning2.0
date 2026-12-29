@@ -189,17 +189,17 @@ function buildMissingDateTask(memory: LessonMemory): NavTask {
   };
 }
 
-function buildBusyWeekTask(memory: LessonMemory): NavTask {
+type BusyWeekMode = "next" | "count" | "last";
+const BUSY_WEEK_MODES: BusyWeekMode[] = ["next", "count", "last"];
+
+function buildBusyWeekTask(memory: LessonMemory, mode: BusyWeekMode = BUSY_WEEK_MODES[randInt(3)]!): NavTask {
   const monday = uniqueStart(memory, 8, 15);
-  const events = makeEvents([monday, monday + 2, monday + 4], [
-    { label: "Sport", icon: "sport" },
-    { label: "Birthday", icon: "birthday" },
-    { label: "Library", icon: "library" },
-  ]);
-  const mode = randInt(3);
+  const firstGap = 2 + randInt(3);
+  const secondGap = 1 + randInt(4);
+  const events = makeEvents([monday, monday + firstGap, monday + firstGap + secondGap], chooseEvents(3));
   let prompt = "Which event happens next?";
   let answer = events[0]!;
-  if (mode === 1) {
+  if (mode === "count") {
     prompt = `How many days is it from ${events[0]!.label} to ${events[1]!.label}?`;
     return {
       kind: "calendarNavigate",
@@ -213,15 +213,15 @@ function buildBusyWeekTask(memory: LessonMemory): NavTask {
       fromDate: events[0]!.date,
       toDate: events[1]!.date,
       events,
-      options: shuffle([2, 3, 4]),
-      correctAnswer: 2,
+      options: shuffle([firstGap - 1, firstGap, firstGap + 1]),
+      correctAnswer: firstGap,
       feedback: {
-        correct: `It is 2 days from ${events[0]!.label} to ${events[1]!.label}.`,
-        wrong: `It is 2 days from ${events[0]!.label} to ${events[1]!.label}. Count the jumps, not the start day.`,
+        correct: `It is ${firstGap} days from ${events[0]!.label} to ${events[1]!.label}.`,
+        wrong: `It is ${firstGap} days from ${events[0]!.label} to ${events[1]!.label}. Count the jumps, not the start day.`,
       },
     };
   }
-  if (mode === 2) {
+  if (mode === "last") {
     prompt = "Which event is last?";
     answer = events[2]!;
   }
@@ -267,11 +267,13 @@ export function resetY2MeasurelandsWeek7Lesson3TaskSessionState() {
 
 export function buildY2MeasurelandsWeek7Lesson3QuizTasks(): PracticeTask[] {
   const seed: LessonMemory = { introShown: true, cursor: 0, lastKey: null };
+  // The two busy-week slots always ask different questions.
+  const [firstMode, secondMode] = shuffle(BUSY_WEEK_MODES);
   return [
     buildCalendarMysteryTask(seed),
     buildDateLabelTask(seed),
     buildMissingDateTask(seed),
-    buildBusyWeekTask(seed),
-    buildBusyWeekTask(seed),
+    buildBusyWeekTask(seed, firstMode),
+    buildBusyWeekTask(seed, secondMode),
   ];
 }
