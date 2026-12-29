@@ -284,7 +284,7 @@ export function createMapReadingChallengeTaskSet(): RealmLessonTaskSet {
 
 // ── W6 · Positions on a Map — describe how places relate: next-to, above/below ─
 // L1 Left and Right, L2 Above and Below (up/down), L3 Position Detective
-// (both directions, mixed).
+// (two position clues together).
 export function createNextToTaskSet(): RealmLessonTaskSet {
   let target = 10;
   let a = 0;
@@ -443,7 +443,7 @@ export const ABOVE_BELOW_CONTENT = {
     options: ["I found the first place", "I looked up and down", "I named the place there"],
   },
   practisedSkills: ["Use above and below", "Reason about up and down", "Read positions on a map"],
-  nextUpLabel: "Position Challenge",
+  nextUpLabel: "Position Detective",
   createTaskSet: createAboveBelowTaskSet,
 } satisfies StarpathLessonContent;
 

@@ -892,14 +892,14 @@
   }
  },
  "8:1": {
-  "idea": "Use shape skills and map skills together.",
-  "example": "Circle landmark → curved; it sits left of the flag",
+  "idea": "Answer shape questions and map questions.",
+  "example": "Circle → curved edges. Then: which place is left of the flag?",
   "steps": [
-   "Name the shape's features.",
-   "Read the map position.",
-   "Answer each part of the mission."
+   "Shape question: name the shape's features.",
+   "Map question: find the place on the map.",
+   "Use the same rules you learned before."
   ],
-  "tip": "Use the same rules you learned before.",
+  "tip": "Read each question: is it about a shape or about the map?",
   "visual": {
    "kind": "scene",
    "rows": [
