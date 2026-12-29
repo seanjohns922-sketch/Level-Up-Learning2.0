@@ -2678,9 +2678,8 @@ export type PracticeTask = (
       kind: "whatHappened";
       before: number;
       after: number;
+      /** The marked answer: were some added or taken away? */
       answerOp: "add" | "subtract";
-      /** How many were added or taken away. */
-      answer: number;
     }
   | {
       kind: "barModel";

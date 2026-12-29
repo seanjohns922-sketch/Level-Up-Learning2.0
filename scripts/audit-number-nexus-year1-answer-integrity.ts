@@ -55,7 +55,12 @@ let checks = 0;
 // Week 8 Lesson 1 "What happened?": the After row is on screen, so the question is the change.
 {
   const changes = sample((d) => generateWeek8Task("y1-w8-l1", d), "whatHappened");
-  assert(changes.every((task) => task.answer === Math.abs(task.after - task.before)), "Week 8 'What happened?' asks for a number already drawn.");
+  // Lesson 1 "Model additive situations" (29 Dec, Sean): the marked question is "Added or taken
+  // away?", decided by comparing the rows, never a count already drawn or a change-unknown.
+  assert(changes.every((task) => task.answerOp === (task.after > task.before ? "add" : "subtract")), "Week 8 'What happened?' is keyed against its rows.");
+  assert(changes.some((task) => task.answerOp === "add") && changes.some((task) => task.answerOp === "subtract"), "Week 8 'What happened?' never mixes added and taken away.");
+  const whatHappened = read("components/week8/WhatHappened.tsx");
+  assert(!/TypedAnswerRow|How many (were|are)/.test(whatHappened), "Week 8 'What happened?' asks a count after the operation again.");
   checks += 1;
 }
 
