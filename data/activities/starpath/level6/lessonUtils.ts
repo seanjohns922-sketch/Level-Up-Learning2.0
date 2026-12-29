@@ -4,6 +4,17 @@ import type { PracticeTask } from "@/data/activities/year1/practice-task";
 
 export const LEVEL_SIX_ARTWORK = "/images/starpath-home-bg-y6.png";
 
+// Choices turn one slot each round and flip after every full turn, so a correct choice listed first
+// visits every slot. (Reversing on odd rounds kept a three-choice answer first or last, never in the
+// middle, and made answers alternate.)
+export function balancedOrder<T>(items: T[], round: number): T[] {
+  const n = items.length;
+  if (n < 2) return items;
+  const r = ((round % n) + n) % n;
+  const turned = [...items.slice(r), ...items.slice(0, r)];
+  return Math.floor(round / n) % 2 ? turned.reverse() : turned;
+}
+
 type TaskGenerator = (round: number, target: number) => PracticeTask;
 
 type L6Variant = "l6Cross" | "l6Coord" | "l6Trans" | "l6Integrate";

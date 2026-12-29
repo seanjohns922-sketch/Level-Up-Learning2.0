@@ -1,8 +1,8 @@
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
 import { RULE_LABEL, TESSELLATING_IDS, getTile, tileNameInSentence, type TileRule } from "./tessellation";
+import { balancedOrder as order } from "@/data/activities/starpath/level6/lessonUtils";
 
 type TessTask = Extract<PracticeTask, { kind: "starpathTessellation" }>;
-const order = <T,>(items: T[], round: number) => (round % 2 ? [...items].reverse() : items);
 
 // A mix of tessellating and non-tessellating tiles for yes/no variety.
 const WILL_ORDER = ["square", "pentagon", "triangle", "circle", "hexagon", "rectangle", "lshape", "parallelogram"];

@@ -1,10 +1,10 @@
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
 import { SHAPES, SHAPE_IDS, inBounds, rotate, sameShape, translate, translatePoint, type Shape } from "@/data/activities/starpath/level5/transforms";
 import type { Point } from "@/data/activities/starpath/level5/coordinates";
+import { balancedOrder as order } from "@/data/activities/starpath/level6/lessonUtils";
 
 type TransformTask = Extract<PracticeTask, { kind: "starpathTransform" }>;
 const BOUNDS = { x: 8, y: 8 };
-const order = <T,>(items: T[], round: number) => (round % 2 ? [...items].reverse() : items);
 const placed = (id: string, bx: number, by: number): Shape => translate(SHAPES[id] ?? [], bx, by);
 const base = (mode: TransformTask["mode"], render: TransformTask["render"], target: number) =>
   ({ kind: "starpathTransform" as const, mode, render, target, bounds: BOUNDS });
@@ -19,8 +19,9 @@ const phrase = (d: Point) => {
 export function transformInOrderTask(round: number, target: number): TransformTask {
   const shape = placed(SHAPE_IDS[round % SHAPE_IDS.length]!, 1, 1);
   const mark = shape[0]!;
-  const d1 = { x: 2 + (round % 2), y: 1 };
-  const d2 = { x: 1, y: 1 + (round % 2) };
+  // Slide amounts step through their own cycles, so no two of five questions in a row match.
+  const d1 = { x: 1 + (round % 3), y: 1 + (Math.floor(round / 3) % 2) };
+  const d2 = { x: 1 + (Math.floor(round / 2) % 2), y: 1 + (round % 2) };
   const answer = translatePoint(translatePoint(mark, d1.x, d1.y), d2.x, d2.y);
   return {
     ...base("sequence", "tap", target), shape, markStart: mark, answer,
@@ -33,7 +34,9 @@ export function transformInOrderTask(round: number, target: number): TransformTa
 // W5 L2 — Does Order Matter? compare a sequence with its reverse.
 export function orderMattersTask(round: number, target: number): TransformTask {
   const shape = placed(SHAPE_IDS[(round + 1) % SHAPE_IDS.length]!, 2, 2);
-  const commute = round % 2 === 0;
+  // Same and different come in pairs (S, S, D, D) while the two buttons swap every round, so neither
+  // the answer nor its button alternates (both were tied to round parity: always the first button).
+  const commute = Math.floor(round / 2) % 2 === 0;
   const centre: Point = { x: 4, y: 4 };
   // First move is always a slide; the second is a slide (commutes) or a turn (does not).
   const slide = (s: Shape) => translate(s, 3, 0);
@@ -68,9 +71,9 @@ export function findChainTask(round: number, target: number): TransformTask {
   ], round);
   return {
     ...base("chain", "options", target), shape, centre, image: safe,
-    prompt: "Which sequence of moves takes the shape to the blue image?",
+    prompt: "Which sequence of moves takes the shape to the purple image?",
     speakText: "Track a corner from the shape to the image. Which two moves, in order, get it there?",
     options, correctOptionIds: ["a"],
-    feedback: { correct: "Correct — that sequence lands on the blue image.", wrong: "Follow one corner through each option's moves and see which reaches the image." },
+    feedback: { correct: "Correct — that sequence lands on the purple image.", wrong: "Follow one corner through each option's moves and see which reaches the image." },
   };
 }

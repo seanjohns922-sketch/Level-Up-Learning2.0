@@ -398,6 +398,22 @@ for (const [id, content] of Object.entries(LEVEL_SIX_LESSON_CONTENT)) {
   const keys = Array.from({ length: 5 }, (_, i) => keyOf(set.activities[i % set.activities.length]!(ctx as never)));
   assert.equal(new Set(keys).size, keys.length, `Starpath ${id}: a question repeats within the first five`);
 }
+// Answer slots spread across Starpath lessons and quizzes (reversing on odd rounds kept answers
+// first or last and alternating; "Does order matter?" was always the first button), and a
+// cross-section prompt never names the object whose base is the answer.
+{
+  const sets: ChoiceSet[] = [];
+  for (const [id, content] of Object.entries(LEVEL_SIX_LESSON_CONTENT)) {
+    const set = content.createTaskSet();
+    for (let i = 0; i < 24; i += 1) {
+      const task = set.activities[i % set.activities.length]!(ctx as never) as PracticeTask & { prompt?: string; mode?: string };
+      sets.push(...choiceSets(task));
+      if (task.kind === "starpathCrossSection" && task.mode === "predict") assert(!/\b(prism|pyramid|cylinder|cone)\b/i.test(task.prompt ?? ""), `Starpath ${id}: "${task.prompt}" names the object`);
+    }
+  }
+  assertBalancedPositions(sets, "Starpath Level 6 lessons");
+  assertBalancedPositions([1, 2, 3, 4, 5, 6, 7].flatMap((week) => choiceSets(getStarpathQuizTasks("level-6", week)!)), "Starpath Level 6 weekly quizzes");
+}
 for (let week = 1; week <= 7; week += 1) {
   const keys = getStarpathQuizTasks("level-6", week)!.map(keyOf);
   assert.equal(new Set(keys).size, keys.length, `Starpath Level 6 Week ${week} quiz repeats a question`);

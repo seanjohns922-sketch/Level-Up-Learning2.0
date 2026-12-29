@@ -1,10 +1,10 @@
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
 import { samePoint, type Point } from "@/data/activities/starpath/level5/coordinates";
 import { CARTESIAN_RANGE, QUADRANT_LABEL, QUADRANT_SIGNS, coordLabel, inRange, moveDescription, quadrant } from "./cartesian";
+import { balancedOrder as order } from "@/data/activities/starpath/level6/lessonUtils";
 
 type CartTask = Extract<PracticeTask, { kind: "starpathCartesian" }>;
 const R = CARTESIAN_RANGE;
-const order = <T,>(items: T[], round: number) => (round % 2 ? [...items].reverse() : items);
 
 // A signed point that rotates through the four quadrants and never lands on an axis.
 function signedPt(round: number, salt = 0): Point {
@@ -32,9 +32,11 @@ function coordOptions(correct: Point, round: number) {
   return { options: tagged.map(({ id, label }) => ({ id, label })), correctId: tagged.find((o) => o.correct)!.id };
 }
 
+// The quadrant asked steps through I–IV with the round, so the choices turn once per cycle of four
+// (turning them every round kept the answer in the same two slots).
 const quadOptions = (round: number) => order([
   { id: "q1", label: "Quadrant I" }, { id: "q2", label: "Quadrant II" }, { id: "q3", label: "Quadrant III" }, { id: "q4", label: "Quadrant IV" },
-], round);
+], Math.floor(round / 4));
 
 // W3 L1/L2 — plot a signed ordered pair.
 export function plotSignedTask(round: number, target: number): CartTask {
@@ -79,7 +81,7 @@ export function quadrantTask(round: number, target: number): CartTask {
 export function reasonTask(round: number, target: number): CartTask {
   const q = ((round % 4) + 1) as 1 | 2 | 3 | 4;
   const reverse = Math.floor(round / 4) % 2 === 1;
-  const signOptions = order(([1, 2, 3, 4] as const).map((n) => ({ id: `q${n}`, label: QUADRANT_SIGNS[n] })), round);
+  const signOptions = order(([1, 2, 3, 4] as const).map((n) => ({ id: `q${n}`, label: QUADRANT_SIGNS[n] })), Math.floor(round / 4));
   return {
     ...base("reason", "options", target),
     prompt: reverse ? `A point is in ${QUADRANT_LABEL[q]}. Which signs do its x and y have?` : `A point has ${QUADRANT_SIGNS[q]}. Which quadrant is it in?`,

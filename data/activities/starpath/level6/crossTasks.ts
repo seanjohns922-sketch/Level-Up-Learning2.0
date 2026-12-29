@@ -1,9 +1,9 @@
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
 import { SECTION_SHAPES, getCrossObject } from "./crossSections";
+import { balancedOrder as order } from "@/data/activities/starpath/level6/lessonUtils";
 
 type CrossTask = Extract<PracticeTask, { kind: "starpathCrossSection" }>;
 
-const order = <T,>(items: T[], round: number) => (round % 2 ? [...items].reverse() : items);
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 // A rotation of objects that mixes prisms, a cylinder and pyramids/cone.
 const OBJ_ORDER = ["rectPrism", "triPrism", "cylinder", "sqPyramid", "hexPrism", "cone"];
@@ -57,7 +57,8 @@ export function predictTask(round: number, target: number): CrossTask {
   const { options, correctId } = shapeOptions(obj.sectionName, round + 1);
   return {
     kind: "starpathCrossSection", mode: "predict", target, objectId: obj.id,
-    prompt: `Before you slice: what shape will a horizontal cut of the ${obj.name.toLowerCase()} make?`,
+    // "this object": the name ("hexagonal prism") would say the answer (hexagon).
+    prompt: "Before you slice: what shape will a horizontal cut of this object make?",
     speakText: "Picture the object's base. A horizontal cut makes the same shape as the base. Predict it, then slide to check.",
     options, correctOptionIds: [correctId],
     feedback: { correct: `Predicted correctly — a horizontal cut matches the base: a ${obj.sectionName}.`, wrong: "A horizontal cut is the same shape as the object's base. Check by slicing." },
