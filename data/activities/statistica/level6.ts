@@ -7,7 +7,7 @@ import {
   shapeVariationTask,
   investigationTask,
 } from "@/data/activities/statistica/level4";
-import { modeReadTask } from "@/data/activities/statistica/level5";
+import { modeFromListTask, modeReadTask } from "@/data/activities/statistica/level5";
 
 // ── Statistica Level 6 (Year 6) — AC9M6ST01 (compare data sets by mode, RANGE
 // and shape using side-by-side displays; nominal/ordinal + discrete/continuous
@@ -337,8 +337,8 @@ export function comparablePairTask(round: number, target: number): PracticeTask 
 
 // ── W2/W3 Range: highest minus lowest value in a set (AC9M6ST01) ─────────────
 const RANGE_CTX = [
-  { q: "Goals scored each game", labels: ["G1", "G2", "G3", "G4", "G5"] },
-  { q: "Books read each week", labels: ["Wk1", "Wk2", "Wk3", "Wk4", "Wk5"] },
+  { q: "Points scored each game", labels: ["G1", "G2", "G3", "G4", "G5"] },
+  { q: "Pages read each day", labels: ["Mon", "Tue", "Wed", "Thu", "Fri"] },
   { q: "Laps run each day", labels: ["Mon", "Tue", "Wed", "Thu", "Fri"] },
   { q: "Points scored each round", labels: ["R1", "R2", "R3", "R4", "R5"] },
   { q: "Cans collected each day", labels: ["Mon", "Tue", "Wed", "Thu", "Fri"] },
@@ -387,7 +387,7 @@ export function rangeTask(round: number, target: number): PracticeTask {
     speakText: "The range is the highest value take away the lowest value.",
     options: rangeNumOptions(r, hi, round),
     correctOptionIds: [`n${r}`],
-    feedback: { correct: `Yes — ${hi} − ${lo} = ${r}.`, wrong: `Find the highest (${hi}) and lowest (${lo}) columns, then subtract.` },
+    feedback: { correct: `Yes — ${hi} − ${lo} = ${r}.`, wrong: `Find the highest (${hi}) and lowest (${lo}) values, then subtract.` },
   };
 }
 // Compare the range of two side-by-side data sets.
@@ -838,7 +838,7 @@ const FOCUSED_GENS: Record<string, [Gen, Gen, Gen, Gen]> = {
 
 const LESSON_GENS: Record<string, [Gen, Gen, Gen]> = {
   // W2 Mode, Range & Shape
-  "y6-statistics-w2-l1": [modeReadTask, rangeTask, modeReadTask],
+  "y6-statistics-w2-l1": [modeReadTask, modeFromListTask, modeReadTask],
   "y6-statistics-w2-l3": [shapeConcentratedTask, shapeSpreadTask, rangeTask],
   // W3 Comparative Displays — side-by-side, compare groups, conclude
   "y6-statistics-w3-l1": [rangeCompareTask, shapeCompareTask, rangeTask],
@@ -899,8 +899,14 @@ export function getStatisticaLevel6TaskSet(lessonId: string): RealmLessonTaskSet
 // the week is skipped, so the quiz never asks the same thing twice.
 const QUIZ_ROUND = 40;
 // The same question with its choices in a different order still counts as a repeat.
+// Two quiz questions are the same when they ask the same thing of the same numbers: the context
+// label and the group order do not make a new question (W2 Q5 and Q6 once shared 15, 7, 20, 11, 4).
 const quizKey = (task: PracticeTask) => {
-  const shown = task as PracticeTask & { options?: unknown[] };
+  const shown = task as PracticeTask & { options?: unknown[]; mode?: string; prompt?: string; categories?: Array<{ count: number }>; categoriesB?: Array<{ count: number }> };
+  const data = [shown.categories, shown.categoriesB].filter((set) => set?.length).map((set) => set!.map((category) => category.count).join(","));
+  // Shape questions on one data set (where is it concentrated, what is its shape) share an answer.
+  if (data.length && shown.kind === "statisticaShape") return JSON.stringify({ kind: shown.kind, data: data.sort() });
+  if (data.length) return JSON.stringify({ kind: shown.kind, mode: shown.mode, asks: shown.prompt?.split(":").slice(1).join(":"), data: data.sort() });
   const options = shown.options?.map((option) => JSON.stringify(option)).sort();
   return JSON.stringify({ ...shown, target: undefined, feedback: undefined, options });
 };
