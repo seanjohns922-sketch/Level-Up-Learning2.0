@@ -525,6 +525,15 @@ for (let week = 1; week <= 7; week += 1) {
   assert(feedbackValue.includes("if (!asEntered && improper") && /studentAnswer=\{<FeedbackValue [^>]*asEntered \/>\}/.test(engine), "The child's fraction must show exactly as typed");
 }
 
+// L5N-09: the fraction bars in Number guides 7:1, 8:2, 10:3 and 12:1 share one whole width, so equal fractions look equal.
+{
+  const guides = JSON.parse(readFileSync(path.join(process.cwd(), "data/lesson-guides/number/level5.json"), "utf8")) as Record<string, { visual?: { rows?: Array<Array<{ type: string; shape?: string; wholeWidth?: number }>> } }>;
+  for (const id of ["7:1", "8:2", "10:3", "12:1"]) {
+    const bars = guides[id]!.visual!.rows!.flat().filter((part) => part.type === "fraction" && part.shape === "bar");
+    assert(bars.length > 0 && bars.every((bar) => bar.wholeWidth === bars[0]!.wholeWidth && bar.wholeWidth! > 0), `Number guide ${id}: every fraction bar needs the same whole width`);
+  }
+}
+
 // PP5-17 / PP5-18 / PP5-22: Pattern Peaks quiz praise reads "Correct!" (Levels 3-6), the lesson home lists no
 // internal activity name, and Lesson 3 leads to the week's quiz, or the post-test in the last week.
 {

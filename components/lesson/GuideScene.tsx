@@ -105,7 +105,9 @@ function Fraction({ p, step }: { p: Extract<ScenePart, { type: "fraction" }>; st
   }
   const cols = p.parts === 100 ? 10 : p.shape === "bar" ? p.parts : p.parts === 4 ? 2 : p.parts;
   const rows = p.shape === "bar" ? 1 : Math.ceil(p.parts / cols);
-  return <div className="grid overflow-hidden rounded-md border-[3px] bg-white" style={{ borderColor: INK, gridTemplateColumns: `repeat(${cols}, ${p.parts === 100 ? "20px" : p.shape === "bar" ? (p.parts > 10 ? "24px" : "38px") : "56px"})`, gridTemplateRows: `repeat(${rows}, ${p.parts === 100 ? "20px" : p.shape === "bar" ? "48px" : "56px"})` }}>
+  const sameWhole = p.shape === "bar" && p.wholeWidth;
+  const cell = sameWhole ? "minmax(0,1fr)" : p.parts === 100 ? "20px" : p.shape === "bar" ? (p.parts > 10 ? "24px" : "38px") : "56px";
+  return <div className="grid overflow-hidden rounded-md border-[3px] bg-white" style={{ borderColor: INK, width: sameWhole ? p.wholeWidth : undefined, gridTemplateColumns: `repeat(${cols}, ${cell})`, gridTemplateRows: `repeat(${rows}, ${p.parts === 100 ? "20px" : p.shape === "bar" ? "48px" : "56px"})` }}>
     {Array.from({ length: p.parts }, (_, i) => <span key={i} className="border transition-colors duration-300" style={{ borderColor: INK, background: i < shaded ? TEAL_LIGHT : "#fff" }} />)}
   </div>;
 }

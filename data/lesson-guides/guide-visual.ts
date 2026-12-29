@@ -54,7 +54,8 @@ export type ScenePart = PartBase & (
   | { type: "seq"; items: string[] }
   | { type: "tally"; n: number }
   | { type: "barModel"; whole: string; parts: string[]; unknown?: "whole" | number; answer?: string; answerStep?: number }
-  | { type: "fraction"; shape: "square" | "circle" | "bar"; parts: number; shaded: number; shadeStep?: number }
+  /** `wholeWidth` (bars): every bar in the scene is the same whole, so equal fractions look equal (L5N-09). */
+  | { type: "fraction"; shape: "square" | "circle" | "bar"; parts: number; shaded: number; shadeStep?: number; wholeWidth?: number }
   | { type: "line"; min: number; max: number; tick: number; labelEvery?: number; jumps?: { from: number; to: number; text?: string; step?: number }[]; marks?: { value: number; text?: string; step?: number; tone?: "answer" | "unknown" }[] }
   | { type: "pictograph"; icon: string; rows: { label: string; n: number }[] }
   | { type: "balance"; object: string; cubes: number; cubeSize?: "big" | "small" }
