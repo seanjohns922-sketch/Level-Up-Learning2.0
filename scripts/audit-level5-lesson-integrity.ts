@@ -411,6 +411,9 @@ for (let week = 1; week <= 7; week += 1) {
   // a factor on the card and, by chance, an answer, which is not a giveaway.)
   const GIVEAWAY_LESSONS = /^y5-algebra-w(2|8)-l\d$|^y5-algebra-w(3-l3|6-l3|7-l2)$/;
   const FACT_FAMILY_LESSONS = /^y5-algebra-w(1|2)-l\d$/;
+  // Cards whose shown number is what the lesson teaches the child to see (Week 6 Lesson 3: the
+  // factor shared by both partial products), so it is not a giveaway.
+  const SKILL_ON_CARD = new Set(["Spot the shared factor"]);
   for (const week of PATTERN_PEAKS_PROGRAMS["Year 5"]) {
     for (const lesson of week.lessons) {
       for (const activity of lesson.activities ?? []) {
@@ -418,7 +421,7 @@ for (let week = 1; week <= 7; week += 1) {
           const question = generatePatternPeaksQuestion(5, lesson, activity) as { kind: string; prompt: string; answer: string; helper?: string; options?: string[]; visual?: unknown };
           if (question.kind === "typed_response") {
             if (FACT_FAMILY_LESSONS.test(lesson.id)) assert(showsKnownFact(question.visual), `Pattern Peaks ${lesson.id}: the card shows no known fact (${question.prompt})`);
-            if (GIVEAWAY_LESSONS.test(lesson.id)) assert(!cardNumbers(question.visual).includes(String(question.answer)), `Pattern Peaks ${lesson.id}: the card shows the answer ${question.answer} (${question.prompt})`);
+            if (GIVEAWAY_LESSONS.test(lesson.id) && !SKILL_ON_CARD.has((question.visual as { title?: string } | undefined)?.title ?? "")) assert(!cardNumbers(question.visual).includes(String(question.answer)), `Pattern Peaks ${lesson.id}: the card shows the answer ${question.answer} (${question.prompt})`);
           } else {
             assert(!question.helper || !question.helper.includes(String(question.answer)), `Pattern Peaks ${lesson.id}: the helper names the answer (${question.helper})`);
             assert(!(question.options ?? []).every((option) => /^\d+$/.test(option)), `Pattern Peaks ${lesson.id}: a number answer is picked, not typed (${question.prompt})`);
@@ -432,6 +435,24 @@ for (let week = 1; week <= 7; week += 1) {
       if (task.kind !== "patternPeaksQuestion" || task.question.kind !== "typed_response" || task.question.visual?.type === "balance_equation_card" && /different order/.test(task.question.visual.title ?? "")) continue;
       assert(!cardNumbers(task.question.visual).includes(String(task.question.answer)), `Pattern Peaks Level 5 Week ${week} quiz card shows the answer ${task.question.answer} (${task.question.prompt})`);
     }
+  }
+}
+
+// Pattern Peaks Level 5 skills each lesson must keep teaching (29 Dec re-check: the audit had
+// stripped them as "giveaways"). Each predicate must hold for at least one draw of the lesson.
+{
+  type Shown = { prompt: string; visual?: { type?: string; cards?: Array<{ tokens?: string[] }>; coveredColumns?: boolean } };
+  const tokenLines = (question: Shown) => (question.visual?.cards ?? []).map((card) => (card.tokens ?? []).join(" "));
+  const REQUIRED: Record<string, { skill: string; shows: (question: Shown) => boolean }> = {
+    "y5-algebra-w6-l3": {
+      skill: "a distributed expression f × 10 + f × c with the shared factor",
+      shows: (question) => tokenLines(question).some((line) => /^(\d+) × 10 \+ \1 × \d+ = \? × \(10 \+ \d+\)$/.test(line)),
+    },
+  };
+  for (const [lessonId, { skill, shows }] of Object.entries(REQUIRED)) {
+    const lesson = PATTERN_PEAKS_PROGRAMS["Year 5"].flatMap((week) => week.lessons).find((item) => item.id === lessonId)!;
+    const draws = (lesson.activities ?? []).flatMap((activity) => Array.from({ length: 60 }, () => generatePatternPeaksQuestion(5, lesson, activity) as Shown));
+    assert(draws.some(shows), `Pattern Peaks ${lessonId} must show ${skill}`);
   }
 }
 

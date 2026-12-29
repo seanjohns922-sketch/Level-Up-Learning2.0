@@ -1694,11 +1694,12 @@ function year5Question(week: number, lessonNumber: number, role: RotationRole): 
         ]),
       );
     }
+    // The distributed equation is the lesson: spot the factor shared by both partial products.
     return typed(
-      "Find the hidden factor.",
+      `${f} × 10 + ${f} × ${c} = ? × (10 + ${c}). What is the shared factor?`,
       f,
-      "Divide the total by the known factor.",
-      promptVisual("Find the hidden factor", [{ tokens: ["?", "×", `${target}`, "=", `${total}`] }]),
+      "The factor that multiplies both parts.",
+      promptVisual("Spot the shared factor", [{ tokens: [`${f}`, "×", "10", "+", `${f}`, "×", `${c}`, "=", "?", "×", `(10 + ${c})`] }]),
     );
   }
 
