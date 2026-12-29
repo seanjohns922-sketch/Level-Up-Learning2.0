@@ -150,6 +150,7 @@ type AnyCard = {
   stages?: Array<{ count: number }>;
   passLabel?: string;
   failLabel?: string;
+  decision?: string;
   activeBranch?: "pass" | "fail";
   cards?: Card[];
 };
@@ -188,9 +189,12 @@ export function recomputeTypedAnswer(prompt: string, visual: unknown, answer: st
     }
     case "function_machine_card":
       return applyRule(Number(card.input), card.rule ?? "");
-    case "decision_path_card":
-      if (!card.activeBranch) return null;
-      return applyStep(Number(card.input), (card.activeBranch === "pass" ? card.passLabel : card.failLabel) ?? "");
+    case "decision_path_card": {
+      // A quiz card may leave the path unlit (deciding is the skill): the audit decides "even?" itself.
+      const branch = card.activeBranch ?? (/\beven\?$/i.test(card.decision ?? "") ? (Number(card.input) % 2 === 0 ? "pass" : "fail") : null);
+      if (!branch) return null;
+      return applyStep(Number(card.input), (branch === "pass" ? card.passLabel : card.failLabel) ?? "");
+    }
     case "input_output_table": {
       const input = promptNumber(/input (\d+)/i);
       if (input === null || !card.title) return null;

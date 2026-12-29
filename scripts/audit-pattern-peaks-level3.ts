@@ -732,4 +732,23 @@ for (const week of PATTERN_PEAKS_PROGRAMS["Year 3"]) {
   }
 }
 
+// PP3-13, PP3-14, PP3-20, PP3-21: Level 3 weekly quizzes give no help and no number trail.
+for (let week = 1; week <= 7; week += 1) {
+  const quiz = getPatternPeaksWeeklyQuizTasks(3, week) ?? [];
+  for (let lesson = 0; lesson < 3; lesson += 1) {
+    const block = quiz.slice(lesson * 5, lesson * 5 + 5).map((task) => (task as unknown as { question: { kind: string; answer: string; options?: string[]; visual?: Record<string, unknown> } }).question);
+    const answers = block.map((question) => Number(question.answer));
+    if (answers.every(Number.isFinite)) assert(!answers.slice(1).every((answer, index) => answer - answers[index]! === 1), `Week ${week} Lesson ${lesson + 1} quiz answers climb by one: ${answers.join(", ")}`);
+    for (const question of block) {
+      const visual = JSON.stringify(question.visual ?? {});
+      assert(!/"activeBranch"/.test(visual), `Week ${week} quiz lights the path the child must choose.`);
+      assert(!/(?:Double|Halve) each term|Multiples of \d|Add one more group/.test(visual), `Week ${week} quiz visual names the rule or method: ${visual.slice(0, 120)}`);
+      if (question.kind === "multiple_choice" && /breaks the rule/.test(JSON.stringify(question))) {
+        const terms = (question.visual?.terms as string[]) ?? [];
+        assert(question.options!.includes(terms[0]!), `Week ${week} broken-step choices leave out the first term.`);
+      }
+    }
+  }
+}
+
 console.log("Pattern Peaks curriculum audit passed: Years 3-6, 32 weeks, 96 lessons, 288 rotations, ACARA ownership, canonical tower entry, Demo Review, and assets verified.");

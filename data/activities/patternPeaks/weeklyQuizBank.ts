@@ -19,39 +19,49 @@ function sequenceQuestion(level: PatternQuizLevel, week: number, lesson: number,
   const seed = level * 100 + week * 20 + lesson * 5 + variant;
 
   if (level === 3) {
+    // Each slot (0-14) steps through its range by a stride coprime with the range size, so the
+    // answers in a lesson's five questions do not climb by one each time.
+    const slot = (lesson - 1) * 5 + variant;
+    const spread = (size: number, stride: number, offset: number) => (slot * stride + offset + week) % size;
+    // Quiz visuals never name the rule or method being tested.
     if (week === 2) {
       if (lesson === 1) {
         const base = [2, 3, 5, 10][variant % 4]!;
-        const start = 2 + variant;
+        const start = 2 + spread(7, 3, 1);
         const values = Array.from({ length: 6 }, (_, index) => base * (start + index));
-        return typed("Type the missing multiple.", values[5]!, { type: "pattern_sequence_strip", title: `Multiples of ${base}`, terms: values.slice(0, 5).map(String).concat("?") });
+        return typed("Type the missing multiple.", values[5]!, { type: "pattern_sequence_strip", title: "Find the missing multiple", terms: values.slice(0, 5).map(String).concat("?") });
       }
       if (lesson === 2) {
-        const input = 14 + (seed % 35);
+        // Deciding odd or even is the skill, so neither path is highlighted.
+        const input = [23, 36, 41, 18, 29][variant]!;
         const even = input % 2 === 0;
         return typed(
           "Follow the odd-or-even path. What is the output?",
           even ? input / 2 : input + 1,
-          { type: "decision_path_card", title: "Odd or even algorithm", input: String(input), decision: "Is the number even?", passLabel: "Yes: halve it", failLabel: "No: add 1", activeBranch: even ? "pass" : "fail" },
+          { type: "decision_path_card", title: "Odd or even algorithm", input: String(input), decision: "Is the number even?", passLabel: "Yes: halve it", failLabel: "No: add 1" },
         );
       }
-      const input = 3 + (seed % 10);
+      const input = 3 + spread(10, 3, 2);
       const add = [2, 3, 5, 10][variant % 4]!;
       return typed("Follow both algorithm steps.", (input + add) * 2, { type: "expression_flow", title: "Two-step algorithm", cards: [{ label: "Input", tokens: [String(input)] }, { label: "Step 1", tokens: ["add", String(add)] }, { label: "Step 2", tokens: ["double"], result: "?" }] });
     }
     if (week <= 2) {
       const doubling = (lesson + variant) % 2 === 0;
-      const start = doubling ? 2 + (seed % 5) : (3 + (seed % 5)) * 8;
+      const start = doubling ? 2 + spread(5, 2, 1) : (3 + spread(5, 2, 3)) * 8;
       const terms = doubling
         ? [start, start * 2, start * 4, start * 8]
         : [start, start / 2, start / 4, start / 8];
-      const title = doubling ? "Double each term" : "Halve each term";
+      const title = lesson === 3 ? "Find the broken step" : "Find the missing term";
       if (lesson === 3) {
-        // "Find the Broken Step": one term breaks the rule, as in the lesson.
-        const broken = 1 + (variant % 2);
-        const shown = terms.map((value, index) => index === broken ? value + (doubling ? 1 : 2) : value);
-        const others = shown.filter((_, index) => index !== broken).slice(1).map(String);
-        return choice("Which term breaks the rule?", String(shown[broken]), others, { type: "pattern_sequence_strip", title, terms: shown.map(String) }, variant);
+        // "Find the Broken Step": one of terms 2-4 is off by 1 or 2, as in the lesson. The first
+        // term is always a choice, so the answer's size does not give it away.
+        const broken = 1 + ((variant + (doubling ? 0 : 1)) % 3);
+        const error = [1, -1, 2, -2, 1][variant]!;
+        // The broken value never repeats another term.
+        const brokenValue = terms.includes(terms[broken]! + error) || terms[broken]! + error <= 0 ? terms[broken]! - error : terms[broken]! + error;
+        const shown = terms.map((value, index) => index === broken ? brokenValue : value);
+        const other = shown.filter((_, index) => index !== broken && index !== 0)[variant % 2]!;
+        return choice("Which term breaks the rule?", String(shown[broken]), [String(shown[0]), String(other)], { type: "pattern_sequence_strip", title, terms: shown.map(String) }, variant);
       }
       const missing = lesson === 2 ? 2 : 3;
       const shown = terms.map((value, index) => index === missing ? "?" : String(value));
@@ -60,7 +70,7 @@ function sequenceQuestion(level: PatternQuizLevel, week: number, lesson: number,
     if (week === 3) {
       const operations = [{ label: "+ 4", run: (n: number) => n + 4 }, { label: "× 2", run: (n: number) => n * 2 }, { label: "− 3", run: (n: number) => n - 3 }];
       const op = operations[(lesson + variant) % operations.length]!;
-      const input = 3 + (seed % 12);
+      const input = 3 + spread(12, 5, 4);
       if (lesson === 2) {
         const pairs = [input, input + 2, input + 5].map((n) => ({ input: String(n), output: String(op.run(n)) }));
         return choice("Which rule matches every input and output?", op.label, operations.filter((item) => item.label !== op.label).map((item) => item.label), { type: "input_output_table", title: "Rule decoder", pairs }, variant);
@@ -69,36 +79,36 @@ function sequenceQuestion(level: PatternQuizLevel, week: number, lesson: number,
     }
     if (week === 4) {
       if (lesson === 1) {
-        const whole = 35 + (seed % 40); const part = 12 + variant * 6;
+        const whole = 35 + spread(40, 13, 7); const part = 12 + spread(5, 3, 1) * 6;
         return typed("Use subtraction to undo the addition. Find the missing addend.", whole - part, { type: "inverse_step_card", title: "Addition and subtraction undo", equation: `${part} + ? = ${whole}`, inverseOperation: `${whole} − ${part}` });
       }
       const factor = [3, 4, 5, 10][(variant + lesson) % 4]!;
-      const groups = 2 + (seed % 7);
+      const groups = 2 + spread(9, 4, 3);
       const product = factor * groups;
       return typed("Use the inverse relationship. What number makes the equation true?", groups, { type: "inverse_step_card", title: "Related multiplication and division", equation: `${factor} × ? = ${product}`, inverseOperation: `${product} ÷ ${factor}` });
     }
     if (week === 5) {
-      const a = 12 + (seed % 18);
-      const b = 7 + (seed % 11);
+      const a = 12 + spread(18, 7, 5);
+      const b = 7 + spread(11, 4, 2);
       // c must differ from b, or the answer is simply the first number turned around (23 + 7 = 7 + 23).
-      const c = 5 + (seed % 9) === b ? b - 2 : 5 + (seed % 9);
+      const c = 5 + spread(9, 2, 6) === b ? b - 2 : 5 + spread(9, 2, 6);
       const target = a + b;
       return typed("Keep both sides equal. What number replaces the question mark?", target - c, { type: "balance_equation_card", title: "Equivalent number sentences", left: `${a} + ${b}`, right: `${c} + ?` });
     }
     if (week === 6) {
       const multiplication = lesson === 2;
-      const known = multiplication ? [3, 4, 5, 10][variant % 4]! : 14 + (seed % 25);
-      const missing = multiplication ? 2 + (seed % 8) : 6 + (seed % 20);
+      const known = multiplication ? [3, 4, 5, 10][variant % 4]! : 14 + spread(25, 7, 3);
+      const missing = multiplication ? 2 + spread(9, 4, 1) : 6 + spread(20, 7, 9);
       const total = multiplication ? known * missing : known + missing;
       return typed("Find the unknown value.", missing, { type: "unknown_tile_equation", title: "Hidden value", left: multiplication ? `${known} × ?` : `${known} + ?`, right: String(total) });
     }
     if (lesson === 1) {
-      const a = 6 + variant; const b = 5 + (seed % 7);
+      const a = 6 + spread(5, 2, 0); const b = 5 + spread(7, 3, 2);
       return typed("Use the smaller known fact to calculate the larger related fact.", (a + b) * 10, { type: "expression_flow", title: "Addition fact pattern", cards: [{ tokens: [String(a), "+", String(b)], result: String(a + b) }, { tokens: [String(a * 10), "+", String(b * 10)], result: "?" }] });
     }
     const factor = [3, 4, 5, 10][(variant + lesson) % 4]!;
-    const knownGroups = 3 + (seed % 7);
-    return typed("Use the known fact to find the next product.", factor * (knownGroups + 1), { type: "expression_flow", title: "Use the next fact", cards: [{ tokens: [String(knownGroups), "×", String(factor)], result: String(knownGroups * factor) }, { tokens: [String(knownGroups + 1), "×", String(factor)], result: "?", note: `Add one more group of ${factor}` }] });
+    const knownGroups = 3 + spread(7, 3, 1);
+    return typed("Use the known fact to find the next product.", factor * (knownGroups + 1), { type: "expression_flow", title: "Use the next fact", cards: [{ tokens: [String(knownGroups), "×", String(factor)], result: String(knownGroups * factor) }, { tokens: [String(knownGroups + 1), "×", String(factor)], result: "?" }] });
   }
 
   if (level === 4) {
