@@ -330,7 +330,7 @@ const assessmentShellSource = fs.readFileSync(path.join(process.cwd(), "componen
 const assessmentQuestionSource = fs.readFileSync(path.join(process.cwd(), "components/assessment/AssessmentQuestionCard.tsx"), "utf8");
 assert(sessionSource.includes("buildYear3NumberNexusWeeklyQuiz"), "Level 3 quiz route does not use the independent bank.");
 assert(sessionSource.includes("isLevelThreeNumberQuiz"), "Level 3 quiz route does not use modern presentation.");
-assert(/next=\{isFinalQuizWeek\s*\?\s*\{ name: "the post-test", label: "Start the post-test"/.test(sessionSource), "Final-week quiz does not use the Post-Test action.");
+assert(/if \(isFinalProgramWeek\(isMeasurementRealm \? "measurement" : "number", year, week\)\) return \[\];/.test(sessionSource) && sessionSource.includes("? buildPostTestRoute({ year, realmId: quizRealmId, teacherPreview: previewMode })"), "A final-week quiz link does not go to the post-test (scripts/final-week-quiz-route-test.ts).");
 assert(!sessionSource.includes("Math.min(12, Number(week) + 1)"), "Final-week quiz can attempt to unlock Week 13.");
 assert(engineSource.includes("number-nexus-level-three"), "Level 3 lesson engine does not expose modern presentation scope.");
 assert(globalStyles.includes(".number-nexus-level-three .rounded-2xl"), "Level 3 legacy cards are not normalised to the modern radius system.");

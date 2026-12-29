@@ -127,8 +127,7 @@ assert(
   "A typed link to the last Level 2 Number week must move the child on to the post-test, not build a quiz.",
 );
 assert(!assessmentApi.includes("data/quizzes/year2NumberNexus"));
-assert(sessionSource.includes('label: "Start the post-test"'), "The final Level 2 quiz must offer the post-test.");
-assert(sessionSource.includes("`/posttest?year=${encodeURIComponent(year)}${realmParam}`"));
+assert(/if \(isFinalProgramWeek\(isMeasurementRealm \? "measurement" : "number", year, week\)\) return \[\];/.test(sessionSource) && sessionSource.includes("? buildPostTestRoute({ year, realmId: quizRealmId, teacherPreview: previewMode })"), "A final-week quiz link does not go to the post-test (scripts/final-week-quiz-route-test.ts).");
 assert(!sessionSource.includes("Math.min(12, Number(week) + 1)"));
 
 console.log(`Year 2 Number Nexus weekly quiz audit passed: 12/12 routes, ${questions} valid questions, exact 5-5-5 allocation, 80% threshold, independent bank, and no Week 13 navigation.`);

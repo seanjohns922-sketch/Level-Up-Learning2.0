@@ -319,7 +319,7 @@ assert(sessionSource.includes("isLevelTwoNumberQuiz") && sessionSource.includes(
 
 assert(sessionSource.includes("saveNumberWeeklyQuizAttempt(") && sessionSource.includes("questionResults: replayQuestionResults"), "Level 2 quizzes do not use canonical saving and replay snapshots.");
 assert(sessionSource.includes("getRecommendedAssignedWeek(") && sessionSource.includes("p.requiredWeeks"), "Level 2 progression does not honour targeted weeks.");
-assert(sessionSource.includes('label: "Start the post-test"'), "The final Level 2 quiz does not present the Post-Test action.");
+assert(/if \(isFinalProgramWeek\(isMeasurementRealm \? "measurement" : "number", year, week\)\) return \[\];/.test(sessionSource) && sessionSource.includes("? buildPostTestRoute({ year, realmId: quizRealmId, teacherPreview: previewMode })"), "A final-week quiz link does not go to the post-test (scripts/final-week-quiz-route-test.ts).");
 assert(!sessionSource.includes("Math.min(12, Number(week) + 1)"), "The final Level 2 quiz still attempts to unlock a non-existent week.");
 
 console.log("Level 2 Number Nexus full-year audit passed.");

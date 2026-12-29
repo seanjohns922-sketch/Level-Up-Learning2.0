@@ -1,4 +1,4 @@
-import { getLastProgramWeek } from "./program-weeks";
+import { getLastProgramWeek, isFinalProgramWeek } from "./program-weeks";
 
 // Single source of truth for where an assessment (pre/post-test) returns to.
 // Realm-aware: Measurelands returns to its 8-week program in realm_id=measurement;
@@ -25,4 +25,19 @@ export function buildAssessmentReturnRoute({ year, realmId, week, legacy = true 
   const legacyParam = legacy ? "&legacy=1" : "";
   const realmParam = realmId ? `&realm_id=${encodeURIComponent(realmId)}` : "";
   return `/program?year=${encodeURIComponent(year)}&week=${targetWeek}${legacyParam}${realmParam}`;
+}
+
+/** The post-test for a level. Number Nexus is the legacy default and carries no realm_id. */
+export function buildPostTestRoute({ year, realmId, teacherPreview = false }: { year: string; realmId?: string | null; teacherPreview?: boolean }): string {
+  const realmParam = realmId && realmId !== "number" ? `&realm_id=${encodeURIComponent(realmId)}` : "";
+  return `/posttest?year=${encodeURIComponent(year)}${realmParam}${teacherPreview ? "&teacher_preview=1" : ""}`;
+}
+
+/**
+ * The final week of every level ends with the post-test and has no weekly quiz. A weekly quiz
+ * link for that week (a typed address or an old route) returns the post-test route; any other
+ * week returns null, so the quiz opens as normal.
+ */
+export function finalWeekQuizRedirect(options: { year: string; realmId: string; week: number | string; teacherPreview?: boolean }): string | null {
+  return isFinalProgramWeek(options.realmId, options.year, options.week) ? buildPostTestRoute(options) : null;
 }

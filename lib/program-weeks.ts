@@ -36,3 +36,11 @@ export function getProgramWeeks(realmId?: string | null, year?: string | null): 
 export function getLastProgramWeek(realmId?: string | null, year?: string | null): number {
   return getProgramWeekCount(realmId, year);
 }
+
+/**
+ * True for a level's final week (or any later week). The final week ends with the post-test,
+ * so it never has a weekly quiz; every quiz route sends it to the post-test instead.
+ */
+export function isFinalProgramWeek(realmId: string | null | undefined, year: string | null | undefined, week: number | string): boolean {
+  return Number(week) >= getLastProgramWeek(realmId, year);
+}

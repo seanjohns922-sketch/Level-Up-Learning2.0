@@ -216,38 +216,6 @@
     "reason": "help in quiz: strategy note · MeasurelandsDaysTrain"
   },
   {
-    "key": "L0|measurement|w8|l1|help|walked to the answer · MeasurelandsMeasureStage",
-    "level": 0,
-    "realm": "measurement",
-    "week": 8,
-    "lesson": 1,
-    "reason": "help in quiz: walked to the answer · MeasurelandsMeasureStage"
-  },
-  {
-    "key": "L0|measurement|w8|l2|help|walked to the answer · MeasurelandsMeasureStage",
-    "level": 0,
-    "realm": "measurement",
-    "week": 8,
-    "lesson": 2,
-    "reason": "help in quiz: walked to the answer · MeasurelandsMeasureStage"
-  },
-  {
-    "key": "L0|measurement|w8|l3|help|strategy note · MeasurelandsDaysTrain",
-    "level": 0,
-    "realm": "measurement",
-    "week": 8,
-    "lesson": 3,
-    "reason": "help in quiz: strategy note · MeasurelandsDaysTrain"
-  },
-  {
-    "key": "L0|measurement|w8|l3|help|walked to the answer · MeasurelandsMeasureStage",
-    "level": 0,
-    "realm": "measurement",
-    "week": 8,
-    "lesson": 3,
-    "reason": "help in quiz: walked to the answer · MeasurelandsMeasureStage"
-  },
-  {
     "key": "L0|number|w1|l2|help|running count · Ground touch count",
     "level": 0,
     "realm": "number",
@@ -462,30 +430,6 @@
     "week": 11,
     "lesson": 2,
     "reason": "other form: quiz form \"build\" is not one the lesson produces (choice)"
-  },
-  {
-    "key": "L0|number|w12|l1|help|running count · Ground touch count",
-    "level": 0,
-    "realm": "number",
-    "week": 12,
-    "lesson": 1,
-    "reason": "help in quiz: running count · Ground touch count"
-  },
-  {
-    "key": "L0|number|w12|l2|help|answer shown · Ground part-whole ten frame",
-    "level": 0,
-    "realm": "number",
-    "week": 12,
-    "lesson": 2,
-    "reason": "help in quiz: answer shown · Ground part-whole ten frame"
-  },
-  {
-    "key": "L0|number|w12|l3|help|walked to the answer · Ground act board",
-    "level": 0,
-    "realm": "number",
-    "week": 12,
-    "lesson": 3,
-    "reason": "help in quiz: walked to the answer · Ground act board"
   },
   {
     "key": "L0|space|w2|l1|kind|starpathBuildMatch",
@@ -968,30 +912,6 @@
     "reason": "help in quiz: running count · Level 1 group board"
   },
   {
-    "key": "L1|number|w12|l3|kind|groups",
-    "level": 1,
-    "realm": "number",
-    "week": 12,
-    "lesson": 3,
-    "reason": "kind mismatch: quiz kind \"groups\" is not one the lesson produces (none)"
-  },
-  {
-    "key": "L1|number|w12|l3|kind|join",
-    "level": 1,
-    "realm": "number",
-    "week": 12,
-    "lesson": 3,
-    "reason": "kind mismatch: quiz kind \"join\" is not one the lesson produces (none)"
-  },
-  {
-    "key": "L1|number|w12|l3|kind|take-away",
-    "level": 1,
-    "realm": "number",
-    "week": 12,
-    "lesson": 3,
-    "reason": "kind mismatch: quiz kind \"take-away\" is not one the lesson produces (none)"
-  },
-  {
     "key": "L2|measurement|w1|l1|help|answer shown · MeasurelandsPathTaskCard counts",
     "level": 2,
     "realm": "measurement",
@@ -1320,22 +1240,6 @@
     "reason": "help in quiz: running count · Level 2 money board"
   },
   {
-    "key": "L2|number|w12|l1|form|choice",
-    "level": 2,
-    "realm": "number",
-    "week": 12,
-    "lesson": 1,
-    "reason": "easier form: quiz form \"choice\" is not one the lesson produces (build)"
-  },
-  {
-    "key": "L2|number|w12|l3|form|choice",
-    "level": 2,
-    "realm": "number",
-    "week": 12,
-    "lesson": 3,
-    "reason": "easier form: quiz form \"choice\" is not one the lesson produces (build)"
-  },
-  {
     "key": "L3|chance|w1|l1|rep|die",
     "level": 3,
     "realm": "chance",
@@ -1432,14 +1336,6 @@
     "reason": "help in quiz: answer shown · MeasurelandsAngleCard corner tester"
   },
   {
-    "key": "L3|measurement|w8|l3|help|answer shown · MeasurelandsAngleCard corner tester",
-    "level": 3,
-    "realm": "measurement",
-    "week": 8,
-    "lesson": 3,
-    "reason": "help in quiz: answer shown · MeasurelandsAngleCard corner tester"
-  },
-  {
     "key": "L3|number|w1|l3|form|choice",
     "level": 3,
     "realm": "number",
@@ -1486,30 +1382,6 @@
     "week": 11,
     "lesson": 2,
     "reason": "foreign representation: quiz rep \"equal groups\" is not one the lesson produces (fraction model)"
-  },
-  {
-    "key": "L3|number|w12|l1|kind|compare",
-    "level": 3,
-    "realm": "number",
-    "week": 12,
-    "lesson": 1,
-    "reason": "kind mismatch: quiz kind \"compare\" is not one the lesson produces (none)"
-  },
-  {
-    "key": "L3|number|w12|l2|form|choice",
-    "level": 3,
-    "realm": "number",
-    "week": 12,
-    "lesson": 2,
-    "reason": "easier form: quiz form \"choice\" is not one the lesson produces (build / number-line)"
-  },
-  {
-    "key": "L3|number|w12|l3|form|choice",
-    "level": 3,
-    "realm": "number",
-    "week": 12,
-    "lesson": 3,
-    "reason": "easier form: quiz form \"choice\" is not one the lesson produces (typed)"
   },
   {
     "key": "L3|pattern|w4|l2|kind|inverse_step_card",
@@ -1766,14 +1638,6 @@
     "week": 10,
     "lesson": 3,
     "reason": "easier form: quiz form \"choice\" is not one the lesson produces (number-line)"
-  },
-  {
-    "key": "L4|number|w12|l2|kind|groups",
-    "level": 4,
-    "realm": "number",
-    "week": 12,
-    "lesson": 2,
-    "reason": "kind mismatch: quiz kind \"groups\" is not one the lesson produces (join)"
   },
   {
     "key": "L4|pattern|w1|l1|kind|balance_equation_card",
@@ -2254,14 +2118,6 @@
     "week": 11,
     "lesson": 2,
     "reason": "kind mismatch: quiz kind \"take-away\" is not one the lesson produces (none)"
-  },
-  {
-    "key": "L5|number|w12|l1|form|choice",
-    "level": 5,
-    "realm": "number",
-    "week": 12,
-    "lesson": 1,
-    "reason": "easier form: quiz form \"choice\" is not one the lesson produces (number-line / typed)"
   },
   {
     "key": "L5|pattern|w3|l1|kind|inverse_step_card",

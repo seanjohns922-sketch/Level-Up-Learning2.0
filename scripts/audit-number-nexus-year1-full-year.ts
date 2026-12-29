@@ -336,8 +336,8 @@ assert(!/[🤖🚀🛸🪐⭐💎🏁✨]/u.test(presentationSource), "A live Le
 const sessionSource = fs.readFileSync(path.join(process.cwd(), "app/session/page.tsx"), "utf8");
 assert(sessionSource.includes("saveNumberWeeklyQuizAttempt(") && sessionSource.includes("questionResults: replayQuestionResults"), "Level 1 quizzes do not use canonical attempt saving and replay snapshots.");
 assert(sessionSource.includes("getRecommendedAssignedWeek(") && sessionSource.includes("p.requiredWeeks"), "Level 1 progression does not honour targeted weeks.");
-// The shared finish screen offers the post-test after the final weekly quiz.
-assert(/next=\{isFinalQuizWeek\s*\?\s*\{ name: "the post-test", label: "Start the post-test"/.test(sessionSource), "The final Level 1 quiz does not present the Post-Test action.");
+// The final week has no weekly quiz: a typed Week 12 quiz link goes to the post-test (scripts/final-week-quiz-route-test.ts).
+assert(/if \(isFinalProgramWeek\(isMeasurementRealm \? "measurement" : "number", year, week\)\) return \[\];/.test(sessionSource), "A final-week quiz link still builds a weekly quiz.");
 assert(!sessionSource.includes("Math.min(12, Number(week) + 1)"), "The final Level 1 quiz still attempts to unlock a non-existent week.");
 
 console.log("Level 1 Number Nexus full-year audit passed.");

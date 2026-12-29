@@ -1,4 +1,5 @@
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
+import { finalWeekQuizRedirect } from "@/lib/assessment-routes";
 import { formatStudentLevelLabel } from "@/lib/studentLevelLabel";
 import StarpathVoyageQuiz from "@/components/starpath/StarpathVoyageQuiz";
 import { CanonicalRealmActivityGate } from "@/components/realms/CanonicalRealmActivityGate";
@@ -25,6 +26,8 @@ export default async function ChanceHollowQuizPage({ params, searchParams }: {
   const route = await params;
   const query = await searchParams;
   const level = parseLevel(route.level);
+  const postTest = level && finalWeekQuizRedirect({ year: `Year ${level}`, realmId: "chance", week: route.week, teacherPreview: query.teacher_preview === "1" });
+  if (postTest) redirect(postTest);
   const week = parseWeek(route.week);
   if (!level || !week) notFound();
 

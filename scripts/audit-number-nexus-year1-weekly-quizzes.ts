@@ -121,9 +121,9 @@ assert(!bankSource.includes("generateWeek"), "Year 1 quiz bank calls lesson gene
 assert(!patternBankSource.includes("generateWeek"), "Week 11 quiz bank calls lesson generation.");
 assert(sessionSource.includes('year === "Year 1"') && sessionSource.includes("buildYear1NumberNexusWeeklyQuiz(Number(week))"), "Live Year 1 quiz routes do not dispatch to the independent bank.");
 assert(!assessmentApi.includes("data/quizzes/year1NumberNexus") && !assessmentApi.includes("year1Week11Patterns"), "A weekly quiz bank leaked into assessment resolution.");
-// The shared finish screen offers the post-test after the final weekly quiz.
-assert(/next=\{isFinalQuizWeek\s*\?\s*\{ name: "the post-test", label: "Start the post-test"/.test(sessionSource), "Final-week quiz does not present the Post-Test action.");
-assert(sessionSource.includes("`/posttest?year=${encodeURIComponent(year)}${realmParam}`"), "Final-week quiz does not route to the Post-Test.");
+// The final week has no weekly quiz: a typed Week 12 quiz link goes to the post-test (scripts/final-week-quiz-route-test.ts).
+assert(/if \(isFinalProgramWeek\(isMeasurementRealm \? "measurement" : "number", year, week\)\) return \[\];/.test(sessionSource), "A final-week quiz link still builds a weekly quiz.");
+assert(sessionSource.includes("? buildPostTestRoute({ year, realmId: quizRealmId, teacherPreview: previewMode })"), "Final-week quiz does not route to the Post-Test.");
 assert(!sessionSource.includes("Math.min(12, Number(week) + 1)"), "Final-week quiz still loops to the final week.");
 
 console.log(`Year 1 Number Nexus weekly quiz audit passed: ${routes}/12 routes, ${questions} questions, exact 5-5-5 allocation, 80% threshold, independent banks, and no Week 13 navigation; ${handsOnChecks} hands-on questions model their question.`);

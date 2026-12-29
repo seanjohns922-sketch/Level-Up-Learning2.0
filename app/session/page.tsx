@@ -64,7 +64,8 @@ import { formatStudentLevelLabel } from "@/lib/studentLevelLabel";
 import { prepareSpeechText, speak, useAutoReadSetting, useSpeakState, useSpeechInteractionReady } from "@/lib/speak";
 import { Volume2, Sparkles, Zap, Check, Gem, Square, ArrowRight } from "lucide-react";
 import { getSkillCoaching, resolveCoachingKey } from "@/lib/skill-coaching";
-import { getLastProgramWeek } from "@/lib/program-weeks";
+import { isFinalProgramWeek } from "@/lib/program-weeks";
+import { buildPostTestRoute } from "@/lib/assessment-routes";
 import type { TeacherAttemptQuestion } from "@/lib/teacher-insights";
 import { buildAssessmentQuestionSnapshots, type ReplayQuestionSource } from "@/lib/assessment-replay";
 import {
@@ -8048,8 +8049,7 @@ function SessionPage({
   const isTeacherReview = useSearchParams().get("review")==="1";
   const isNumber7 = (quizRealmId === "number" || quizRealmId === "measurement") && year === "Year 7";
   const isModernNumberQuiz = (isNumber7 && !isMeasurementRealm) || isGroundNumberQuiz || isLevelTwoNumberQuiz || isLevelThreeNumberQuiz || isLevelFourNumberQuiz || isLevelFiveNumberQuiz || isLevelSixNumberQuiz;
-  const finalProgramWeek = getLastProgramWeek(quizRealmId, year);
-  const isFinalQuizWeek = Number(week) >= finalProgramWeek;
+  const isFinalQuizWeek = isFinalProgramWeek(quizRealmId, year, week);
   const quizStrand = isMeasurementRealm ? "Measurement" : "Number";
   const quizLessonId = `${year}-${quizRealmId}-w${week}-weekly-quiz`;
   const studentLevelLabel = formatStudentLevelLabel(year);
@@ -8281,6 +8281,8 @@ function SessionPage({
   // Level 7 quizzes get fresh questions on every visit; attempt 0 is the fixed quiz used for teacher review.
   const [year7QuizAttempt, setYear7QuizAttempt] = useState(0);
   const buildQuizQuestions = useCallback(() => {
+    // The final week of every level ends with the post-test, so it has no weekly quiz.
+    if (isFinalProgramWeek(isMeasurementRealm ? "measurement" : "number", year, week)) return [];
     const questionsPerLesson = WEEKLY_QUIZ_QUESTIONS_PER_LESSON;
     const weekPlan = quizWeekPlan;
     if(year==='Year 7')return (isMeasurementRealm?measurement7Quiz(Number(week),year7QuizAttempt):number7Quiz(Number(week),year7QuizAttempt)).map(q=>({id:q.id,lessonTag:q.lessonTag,sourceLessonId:q.lessonId,activityType:'multiple_choice' as const,prompt:q.prompt,feedbackCorrect:q.explanation??'Correct.',feedbackIncorrect:q.explanation??'Review this skill and try again.',...({kind:'lessonActivity' as const,activity:{activityType:'multiple_choice' as const,weight:1,config:{}},questionData:q})}));
@@ -8769,8 +8771,8 @@ function SessionPage({
   }, [buildQuizQuestions, quizRealmId, week, year]);
 
   const quizAttemptKey = `${type}|${quizRealmId}|${year}|${week}|${WEEKLY_QUIZ_QUESTIONS_PER_LESSON}`;
-  // A week with no quiz (the last Measurelands week ends with the post-test) is only
-  // reachable by a typed link: move the child on instead of showing an error.
+  // A week with no quiz (the final week of every level ends with the post-test) is only
+  // reachable by a typed link or an old route: move the child on instead of showing an error.
   const [quizQuestions, setQuizQuestions] = useState<QuizQuestion[]>(() =>
     !isLesson && buildQuizQuestions().length === 0 ? [] : buildSafeQuizQuestions()
   );
@@ -8778,9 +8780,9 @@ function SessionPage({
   useEffect(() => {
     if (!weekHasNoQuiz) return;
     router.replace(isFinalQuizWeek
-      ? `/posttest?year=${encodeURIComponent(year)}${realmParam}${previewMode ? "&teacher_preview=1" : ""}`
+      ? buildPostTestRoute({ year, realmId: quizRealmId, teacherPreview: previewMode })
       : `/program?year=${encodeURIComponent(year)}&week=${encodeURIComponent(week)}&legacy=1${realmParam}`);
-  }, [weekHasNoQuiz, isFinalQuizWeek, previewMode, realmParam, router, week, year]);
+  }, [weekHasNoQuiz, isFinalQuizWeek, previewMode, quizRealmId, realmParam, router, week, year]);
 
   const [quizAnswers, setQuizAnswers] = useState<Record<string, number>>({});
   const [quizTyped, setQuizTyped] = useState<Record<string, string>>({});
@@ -8949,12 +8951,10 @@ function SessionPage({
 
   const quizRequiredCorrect = Math.ceil(quizQuestions.length * ((quizConfig?.passPercent ?? 80) / 100));
   const quizPassed = finalScore >= quizRequiredCorrect;
-  /** Where a passed weekly quiz leads: the next week, or the post-test after the last week. */
+  /** Where a passed weekly quiz leads: the next week. The final week has no quiz; it ends with the post-test. */
   function goAfterQuizPass() {
     router.push(isNumber7
-      ? isFinalQuizWeek ? (previewMode ? `/posttest?year=Year%207&realm_id=${quizRealmId}&teacher_preview=1` : level7LiveHref(level7Realm, Number(week), "posttest")) : level7WeekHome(Number(week)+1)
-      : isFinalQuizWeek
-      ? `/posttest?year=${encodeURIComponent(year)}${realmParam}`
+      ? level7WeekHome(Number(week) + 1)
       : `/program?year=${encodeURIComponent(year)}&week=${encodeURIComponent(String(Number(week) + 1))}&legacy=1${realmParam}`);
   }
 
@@ -8968,10 +8968,8 @@ function SessionPage({
       `${quizCompletionMessage}`,
       `You scored ${finalScore} out of ${quizQuestions.length}, ${pct} percent.`,
       passed
-        ? isFinalQuizWeek
-          ? "You passed the final weekly quiz. The post-test is next."
-          : `You passed. Week ${Number(week) + 1} is unlocked.`
-        : `Keep going. You need ${requiredCorrect} out of ${quizQuestions.length} to pass. ${isFinalQuizWeek ? "The post-test" : `Week ${Number(week) + 1}`} is not unlocked yet.`,
+        ? `You passed. Week ${Number(week) + 1} is unlocked.`
+        : `Keep going. You need ${requiredCorrect} out of ${quizQuestions.length} to pass. Week ${Number(week) + 1} is not unlocked yet.`,
     ];
     lessonBreakdown.forEach((b) => parts.push(
       `Lesson ${b.lessonNumber}${b.lessonTitle ? `, ${b.lessonTitle}` : ""}: ${b.correct} out of ${b.total}, ${b.percent} percent. ${getLessonFeedback(b.correct, b.total)}.`
@@ -8987,11 +8985,10 @@ function SessionPage({
     parts.push("Available buttons include Back to Week.");
     if (quizHasMistakes) parts.push("You can choose Review my answers.");
     if (!passed) parts.push("You can choose Try again, or practise the recommended lesson.");
-    if (passed) parts.push(isFinalQuizWeek ? "You can choose Start the post-test." : `You can choose Go to Week ${Number(week) + 1}.`);
+    if (passed) parts.push(`You can choose Go to Week ${Number(week) + 1}.`);
     return parts.join(" ");
   }, [
     finalScore,
-    isFinalQuizWeek,
     lessonBreakdown,
     quizCompletionMessage,
     quizCompletionTitle,
@@ -9477,9 +9474,7 @@ function SessionPage({
         xp={quizXp}
         lessons={lessonBreakdown.map((item) => ({ title: item.lessonTitle, score: item.correct, total: item.total }))}
         coachTip={quizHasMistakes ? quizCoachTip : QUIZ_PERFECT_SCORE_TIP}
-        next={isFinalQuizWeek
-          ? { name: "the post-test", label: "Start the post-test", title: "Post-test unlocked!", go: goAfterQuizPass }
-          : { name: `Week ${Number(week) + 1}`, detail: `Week ${Number(week) + 1} · Lesson 1`, go: goAfterQuizPass }}
+        next={{ name: `Week ${Number(week) + 1}`, detail: `Week ${Number(week) + 1} · Lesson 1`, go: goAfterQuizPass }}
         practise={{
           label: `Practise Lesson ${weakestLessonNumber}`,
           onClick: () => router.push(buildLessonRoute({ yearLabel: year, week: Number(week), lessonNumber: weakestLessonNumber, realmId })),

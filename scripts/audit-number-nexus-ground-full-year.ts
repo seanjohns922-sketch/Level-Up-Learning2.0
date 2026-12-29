@@ -139,8 +139,7 @@ assert(!/activities\/prep|programs\/prep|generatePrepWeek/.test(bankSource), "Gr
 assert(sessionSource.includes('if (!isMeasurementRealm && year === "Prep")') && sessionSource.includes("buildPrepNumberNexusWeeklyQuiz(Number(week))"), "Ground production quiz routes do not use the independent bank.");
 assert(sessionSource.includes("saveNumberWeeklyQuizAttempt(") && sessionSource.includes("questionResults: replayQuestionResults"), "Ground weekly quizzes do not use canonical attempt saving and replay snapshots.");
 assert(sessionSource.includes("getRecommendedAssignedWeek(") && sessionSource.includes("p.requiredWeeks"), "Ground weekly progression does not honour the next required targeted week.");
-assert(sessionSource.includes('isFinalQuizWeek ? "Continue to Post-Test"'), "The final Ground quiz does not present the Post-Test action.");
-assert(sessionSource.includes("`/posttest?year=${encodeURIComponent(year)}${realmParam}`"), "The final Ground quiz does not route to the Post-Test.");
+assert(/if \(isFinalProgramWeek\(isMeasurementRealm \? "measurement" : "number", year, week\)\) return \[\];/.test(sessionSource) && sessionSource.includes("? buildPostTestRoute({ year, realmId: quizRealmId, teacherPreview: previewMode })"), "A final-week quiz link does not go to the post-test (scripts/final-week-quiz-route-test.ts).");
 assert(!sessionSource.includes("Math.min(12, Number(week) + 1)"), "The final Ground quiz still attempts to unlock a non-existent week.");
 assert(!visualSource.includes("rounded-2xl") && !visualSource.includes("rounded-3xl"), "Ground quiz visuals use legacy excessive rounding.");
 const productionVisualSources = [foundationVisualSource, miniGameVisualSource, matchVisualSource, visualSource];

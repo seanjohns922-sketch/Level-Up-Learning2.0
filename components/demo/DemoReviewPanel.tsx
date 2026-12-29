@@ -241,7 +241,9 @@ export default function DemoReviewPanel() {
     ? week <= 5
     : realm === "pattern"
       ? levelNumber >= 3 && levelNumber <= 6 && week < maxWeek
-      : realm !== "space" || selectedStarpathWeek?.quiz?.status === "implemented";
+      : realm === "space"
+        ? selectedStarpathWeek?.quiz?.status === "implemented"
+        : week < maxWeek; // Number and Measurelands: the final week ends with the post-test.
 
   useEffect(() => {
     if (!isDemoPreviewMode() || localStorage.getItem(ACTIVE_STUDENT_KEY) !== "demo-preview") {

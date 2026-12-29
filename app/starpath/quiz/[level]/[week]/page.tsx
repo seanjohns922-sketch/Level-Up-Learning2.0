@@ -1,4 +1,5 @@
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
+import { finalWeekQuizRedirect } from "@/lib/assessment-routes";
 import StarpathDevelopmentQuiz from "@/components/starpath/StarpathDevelopmentQuiz";
 import StarpathVoyageQuiz from "@/components/starpath/StarpathVoyageQuiz";
 import { getStarpathQuizTasks } from "@/data/activities/starpath/ground/week1Quiz";
@@ -26,6 +27,8 @@ export default async function StarpathQuizPage({
   const level = tryNormalizeStarpathLevel(route.level);
   const week = parseWeek(route.week);
   const realmId = typeof query.realm_id === "string" ? query.realm_id : null;
+  const postTest = level && finalWeekQuizRedirect({ year: getStarpathLevel(level).yearLabel, realmId: STARPATH_REALM_ID, week: route.week, teacherPreview: query.teacher_preview === "1" });
+  if (postTest) redirect(postTest);
   if (!level || !week || realmId !== STARPATH_REALM_ID) notFound();
 
   const definition = getStarpathLevel(level);
