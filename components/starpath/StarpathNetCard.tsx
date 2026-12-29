@@ -308,7 +308,10 @@ export default function StarpathNetCard({ task, onCorrect, onWrong, assessmentMo
       <div className="l4sym-stage mx-auto max-w-sm rounded-3xl p-4">
         <FoldStage
           cells={cells}
-          coloured={Boolean(task.coloured)}
+          // Faces are coloured by the cube face they become, so opposite faces always pair the same
+          // colours. In lessons the net stays plain until it is folded, so colour cannot answer
+          // "which face is opposite?". Assessments have no fold button and keep their colours.
+          coloured={Boolean(task.coloured) && (folded || Boolean(assessmentMode))}
           folded={folded}
           size={46}
           focus={task.focusKeys ?? []}
