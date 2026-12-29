@@ -263,6 +263,14 @@ for (const lessonId of STATISTICA_LEVEL5_LESSON_IDS) {
   }
 }
 
+// L5-10: Week 1 Lesson 2 shows that a 1 to 5 rating is ordinal data, with every rating scale in turn.
+{
+  const set = getStatisticaLevel5TaskSet("y5-statistics-w1-l2")!;
+  const ratings = Array.from({ length: 24 }, (_, call) => set.activities[call % 3]!()).filter((task) => /^Rate .* from 1 to 5/.test((task as { prompt?: string }).prompt ?? "")) as Array<Extract<PracticeTask, { kind: "statisticaClassify" }>>;
+  check(ratings.length >= 4 && new Set(ratings.map((task) => task.variable)).size === 4, `Week 1 Lesson 2 must ask about numbered ratings, every scale in turn (${ratings.length})`);
+  check(ratings.every((task) => task.correctOptionIds[0] === "ordinal" && task.options.some((option) => option.id === "discrete")), "A 1 to 5 rating is ordinal, with 'counts something' as the trap");
+}
+
 // ST5-14: every Statistica card shows a friendly activity name, never its code name.
 {
   const taskTypes = fs.readFileSync(path.join(process.cwd(), "data/activities/year1/practice-task.ts"), "utf8");

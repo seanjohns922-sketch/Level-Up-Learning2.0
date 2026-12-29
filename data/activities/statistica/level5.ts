@@ -270,6 +270,33 @@ export function ordinalScaleFixTask(round: number, target: number): PracticeTask
   };
 }
 
+// A numbered rating (1 to 5) is still ordinal data: the numbers rank the answers, they do not count
+// or measure anything (L5-10, AC9M5ST01).
+const RATING_SCALES = [
+  { thing: "this film", variable: "Film rating", low: "1 = poor", high: "5 = great" },
+  { thing: "the school lunch", variable: "Lunch rating", low: "1 = did not like it", high: "5 = loved it" },
+  { thing: "today's excursion", variable: "Excursion rating", low: "1 = boring", high: "5 = amazing" },
+  { thing: "this book", variable: "Book rating", low: "1 = poor", high: "5 = great" },
+];
+
+export function ordinalRatingTask(round: number, target: number): PracticeTask {
+  // Week 1 Lesson 2 asks it on every other round, so step through the scales by halves.
+  const item = pick(RATING_SCALES, Math.floor(round / 2));
+  return {
+    kind: "statisticaClassify", target,
+    prompt: `Rate ${item.thing} from 1 to 5. What type of data are the ratings?`,
+    speakText: "The ratings are numbers, but think about what the numbers mean. Do they count something, or rank the answers in order?",
+    variable: item.variable, examples: `1, 2, 3, 4, 5 (${item.low}, ${item.high})`,
+    options: order([
+      { id: "ordinal", label: "Ordinal: the numbers rank the answers in order" },
+      { id: "discrete", label: "Discrete numerical: the numbers count something" },
+      { id: "nominal", label: "Nominal: the answers have no order" },
+    ], round),
+    correctOptionIds: ["ordinal"],
+    feedback: { correct: "Yes — a 1 to 5 rating ranks the answers, so it is ordinal data, even though it uses numbers.", wrong: "A rating of 4 is better than 3, but it is not a count of anything. The numbers put the answers in order." },
+  };
+}
+
 const DISCRETE_COUNTS = [
   { variable: "Number of siblings", question: "How many siblings do you have?", examples: "0, 1, 2, 3", impossible: "2.5" },
   { variable: "Goals scored in a game", question: "How many goals were scored in the game?", examples: "0, 1, 2, 3, 4", impossible: "1.5" },
@@ -860,7 +887,8 @@ export function displayDesignStudioTask(round: number, target: number): Practice
 const WEEK1_GENS: Record<string, [Gen, Gen, Gen, Gen]> = {
   // Teaching, fast recognition, reasoning/ordering, then application.
   "y5-statistics-w1-l1": [nominalTeachingTask, nominalResponseTask, nominalSortTask, nominalCategoryDesignTask],
-  "y5-statistics-w1-l2": [ordinalTeachingTask, ordinalOrderTask, ordinalReasonTask, ordinalScaleFixTask],
+  // The reason slot takes turns with a numbered rating, so the child meets ordinal data written as numbers.
+  "y5-statistics-w1-l2": [ordinalTeachingTask, ordinalOrderTask, (round, target) => (round % 2 ? ordinalRatingTask(round, target) : ordinalReasonTask(round, target)), ordinalScaleFixTask],
   "y5-statistics-w1-l3": [discreteTeachingTask, discreteQuestionTask, discreteValidResponseTask, dataTypeSortTask],
 };
 
