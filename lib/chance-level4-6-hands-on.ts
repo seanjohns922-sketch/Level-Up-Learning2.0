@@ -3,6 +3,7 @@
 // picked. Pure functions, shared by the cards and the integrity script. The task data is never
 // changed: every placement or typed answer is marked as the matching choice was.
 import { parseTypedNumber } from "@/lib/typed-answers";
+import { diceTapPlan } from "@/lib/chance-level5-hands-on";
 
 /** The colour Level 4 spinners use for red (data/activities/chanceHollow/level4.ts). */
 export const SPINNER_RED = "#e5484d";
@@ -48,10 +49,12 @@ export function optionAtShare(share: number, options: string[]): string | null {
 
 type McqLike = { kind: string; prompt: string; options?: string[]; answer?: string };
 
-/** Counts picked from number choices ("How many outcomes…?", "How many target results…"): typed (Levels 4-5 lessons). */
+const TYPED_COUNT_LESSONS = new Set(["y4-chance-w2-l2", "y5-chance-w3-l1", "y5-chance-w4-l2"]);
+
+/** Counts picked from number choices ("How many outcomes…?", "How many target results…"): typed (Levels 4-5 lessons; in Level 5 Week 3 Lesson 1 the dice-grid taps come first). */
 export function chanceCountTypedTask(lessonId: string | undefined, task: McqLike): boolean {
   if (task.kind !== "mcq" || !task.options?.length || !/\bHow many\b/.test(task.prompt)) return false;
-  if (lessonId !== "y4-chance-w2-l2" && lessonId !== "y5-chance-w4-l2") return false;
+  if (!TYPED_COUNT_LESSONS.has(lessonId ?? "") || diceTapPlan(lessonId, task)) return false;
   return task.options.every((o) => /^\d+$/.test(o)) && task.options.includes(task.answer ?? "");
 }
 

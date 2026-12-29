@@ -94,6 +94,20 @@ function spreadTotal(total: number, buckets: number): number[] {
   ] as number[]);
 }
 
+// A fair tool's results still vary: start from an even spread, then move a count between two
+// random buckets twice, so a fair chart is never perfectly flat (and never close to a loaded spike).
+function fairSpread(total: number, buckets: number): number[] {
+  let counts: number[];
+  do {
+    counts = spreadTotal(total, buckets);
+    for (let move = 0; move < 2; move += 1) {
+      const [from, to] = shuffle(counts.map((_, index) => index)).slice(0, 2) as [number, number];
+      if (counts[from]! > 1) { counts[from]! -= 1; counts[to]! += 1; }
+    }
+  } while (new Set(counts).size === 1);
+  return counts;
+}
+
 // Week 1: the outcome set depends on what the investigation records. Concrete
 // bag example (matches the lesson's concept intro): recording the colour gives
 // fewer outcomes than recording the exact counter.
@@ -114,13 +128,14 @@ const bagLens = fresh(() => {
 });
 
 const dieLens = fresh(() => {
+  // Every choice is a plausible die outcome list: too much detail, too little, or the wrong lens.
   const lens = pick([
-    { question: "whether the roll is odd or even", answer: "odd and even", count: 2 },
-    { question: "the exact number rolled", answer: "1, 2, 3, 4, 5 and 6", count: 6 },
-    { question: "whether the roll is below 4 or at least 4", answer: "below 4 and at least 4", count: 2 },
+    { question: "whether the roll is odd or even", answer: "odd and even", traps: ["1, 2, 3, 4, 5 and 6", "odd only", "1, 3 and 5"] },
+    { question: "the exact number rolled", answer: "1, 2, 3, 4, 5 and 6", traps: ["odd and even", "1, 2, 3, 4 and 5", "below 4 and at least 4"] },
+    { question: "whether the roll is below 4 or at least 4", answer: "below 4 and at least 4", traps: ["1, 2 and 3", "1, 2, 3, 4, 5 and 6", "odd and even"] },
   ] as const);
   return mcq(`A normal die is rolled and we record ${lens.question}. What are the possible outcomes?`, lens.answer,
-    ["heads and tails", "red and black", `${lens.count + 2} identical outcomes`],
+    lens.traps,
     "Yes. Those outcomes answer the investigation question.", "Do not list extra detail that the investigation is not recording.", { type: "die", face: randInt(1, 6) });
 });
 
@@ -137,13 +152,30 @@ const spinnerLens = fresh(() => {
 const listCoinOutcomes = fresh(() => mcq("Which list contains every possible outcome for one coin toss?", "heads, tails",
   ["heads", "tails", "heads, tails, edge"], "Correct. A standard classroom coin has two recorded outcomes.", "A complete list includes both faces once.", { type: "coin", face: pick(["heads", "tails"] as const) }));
 
+// "N or less" lists start at 1; "N or more" lists end at 6. Traps drop an end value, add one value
+// too many, or skip a middle value, so no trap ever lists a number twice.
 const listDieOutcomes = fresh(() => {
   const threshold = randInt(2, 5);
-  const values = Array.from({ length: threshold }, (_, index) => index + 1);
+  const orMore = Math.random() < 0.5;
+  const values = orMore ? Array.from({ length: 7 - threshold }, (_, index) => threshold + index) : Array.from({ length: threshold }, (_, index) => index + 1);
   const answer = values.join(", ");
-  return mcq(`Which list contains every roll of ${threshold} or less on a normal die?`, answer,
-    [values.slice(0, -1).join(", "), `${answer}, ${threshold + 1}`, `${threshold}, ${threshold + 1}, 6`],
-    `Yes. The possible numbers are ${answer}.`, `Start at 1 and include every die face up to ${threshold}.`, { type: "die", face: threshold });
+  const short = orMore ? values.slice(1) : values.slice(0, -1);
+  const long = orMore ? [threshold - 1, ...values] : [...values, threshold + 1];
+  const skipped = values.length >= 3 ? values.filter((_, index) => index !== 1) : orMore ? [threshold - 2, threshold - 1].filter((value) => value >= 1) : [threshold, threshold + 1];
+  return mcq(`Which list contains every roll of ${threshold} or ${orMore ? "more" : "less"} on a normal die?`, answer,
+    [short.join(", "), long.join(", "), skipped.join(", ")],
+    `Yes. The possible numbers are ${answer}.`, orMore ? `Start at ${threshold} and include every die face up to 6.` : `Start at 1 and include every die face up to ${threshold}.`, { type: "die", face: threshold });
+});
+
+// One card from a standard deck: the outcome list depends on what is recorded.
+const listCardOutcomes = fresh(() => {
+  const lens = pick([
+    { record: "its suit", answer: "hearts, diamonds, clubs, spades", traps: ["hearts, diamonds", "red, black", "hearts, diamonds, clubs"] },
+    { record: "its colour", answer: "red, black", traps: ["hearts, diamonds, clubs, spades", "red", "red, black, gold"] },
+    { record: "whether it is a picture card (jack, queen or king)", answer: "picture card, not a picture card", traps: ["jack, queen, king", "picture card", "red, black"] },
+  ] as const);
+  return mcq(`One card is drawn from a standard deck and we record ${lens.record}. Which list contains every outcome?`, lens.answer,
+    lens.traps, "Correct. Each possible result of that record is listed once.", "List every result of what is recorded, once each.");
 });
 
 const listBagOutcomes = fresh(() => {
@@ -156,10 +188,20 @@ const listBagOutcomes = fresh(() => {
 });
 
 const equalNormalDie = fresh(() => {
-  const [a, b] = shuffle([1, 2, 3, 4, 5, 6]).slice(0, 2);
-  return mcq(`Are rolling ${a} and rolling ${b} equally likely on a normal die?`, "Yes, each number appears on one face",
-    ["No, the larger number is more likely", "No, the first roll controls the next", "Yes, because both numbers are even"],
-    "Correct. Each exact number occupies one of six equal faces.", "Compare how many equal faces show each number.", { type: "dicePair", left: a!, right: b! });
+  const [a, b] = shuffle([1, 2, 3, 4, 5, 6]).slice(0, 2) as [number, number];
+  if (Math.random() < 0.5) {
+    return mcq(`Are rolling ${a} and rolling ${b} equally likely on a normal die?`, "Yes, each number appears on one face",
+      ["No, the larger number is more likely", "No, even numbers are more likely", "No, a number that was just rolled is less likely"],
+      "Correct. Each exact number occupies one of six equal faces.", "Compare how many equal faces show each number.", { type: "dicePair", left: a, right: b });
+  }
+  const group = pick([
+    { name: "an even number", faces: 3 },
+    { name: "an odd number", faces: 3 },
+    { name: "a number greater than 4", faces: 2 },
+  ] as const);
+  return mcq(`Are rolling ${a} and rolling ${group.name} equally likely on a normal die?`, `No, ${group.name} is on ${group.faces} faces and ${a} is on 1`,
+    ["Yes, each number appears on one face", `No, ${a} is on ${group.faces} faces and ${group.name} is on 1`, "Yes, every roll is equally likely"],
+    `Correct. ${cap(group.name)} covers ${group.faces} of the six faces, but ${a} covers only one.`, "Count the faces that make each result.", { type: "die", face: a });
 });
 
 const equalBagCheck = fresh(() => {
@@ -169,7 +211,7 @@ const equalBagCheck = fresh(() => {
   const countB = equal ? countA : countA === 1 ? 2 : countA + pick([-1, 1] as const);
   const answer = equal ? "Yes, the counts are equal" : "No, the counts are unequal";
   return mcq(`Are ${NAMES[a]} and ${NAMES[b]} equally likely to be drawn?`, answer,
-    ["Yes, every bag is fair", `${cap(NAMES[a]!)} must be more likely`, `${cap(NAMES[b]!)} is impossible`],
+    ["Yes, every bag is fair", `${cap(NAMES[countA < countB ? a : b]!)} must be more likely`, `${cap(NAMES[b]!)} is impossible`],
     equal ? "Yes. Equal counts give equal chances." : "Correct. Unequal counts give unequal chances.",
     "Count how many counters there are of each colour.", { type: "bag", counters: shuffle([...Array(countA).fill(a), ...Array(countB).fill(b)] as string[]) });
 });
@@ -191,24 +233,34 @@ const equalRegions = fresh(() => {
   const [a, b] = colourPair();
   const each = randInt(2, 4);
   return mcq(`Why are ${NAMES[a]} and ${NAMES[b]} equally likely?`, `Each colour has ${each} equal regions`,
-    ["The colours are equally bright", "The pointer takes turns", `${cap(NAMES[a]!)} was placed first`],
+    [`Each colour has ${each + 1} equal regions`, `${cap(NAMES[a]!)} has more regions than ${NAMES[b]}`, "The pointer takes turns between colours"],
     "Exactly. Equal regions give equal chances.", "Chance comes from the equal region counts, not the colour names.", spinner(each, each * 2, a, b));
 });
 
 const equalCounters = fresh(() => {
   const chosen = shuffle(COLOURS).slice(0, 3);
   const each = randInt(1, 3);
-  const counters = shuffle(chosen.flatMap((colour) => Array(each).fill(colour)) as string[]);
-  return mcq("Which statement is supported by this bag?", "Every colour is equally likely",
-    [`${cap(NAMES[chosen[0]!]!)} is most likely`, `${cap(NAMES[chosen[1]!]!)} is impossible`, "The first colour drawn is certain"],
-    "Correct. Every colour has the same number of counters.", "Compare the count for each colour.", { type: "bag", counters });
+  const equal = Math.random() < 0.5;
+  const counters = shuffle([...chosen.flatMap((colour) => Array(each).fill(colour)), ...(equal ? [] : [chosen[0]!])] as string[]);
+  const equalText = "Every colour is equally likely";
+  const mostText = (colour: string) => `${cap(NAMES[colour]!)} is most likely`;
+  return mcq("Which statement is supported by this bag?", equal ? equalText : mostText(chosen[0]!),
+    [equal ? mostText(chosen[0]!) : equalText, mostText(chosen[1]!), mostText(chosen[2]!)],
+    equal ? "Correct. Every colour has the same number of counters." : `Correct. ${cap(NAMES[chosen[0]!]!)} has one more counter than each other colour.`, "Compare the count for each colour.", { type: "bag", counters });
 });
 
 const equalSingleFaces = fresh(() => {
   const target = randInt(1, 6);
-  return mcq(`What is the chance structure for rolling ${target} on a normal die?`, "1 equally likely face out of 6",
-    ["2 faces out of 6", "The number is certain", "The number is impossible"],
-    "Right. Each exact number appears once on six equal faces.", "Count the faces showing the target number.", { type: "die", face: target });
+  const event = pick([
+    { name: String(target), faces: 1 },
+    { name: "an even number", faces: 3 },
+    { name: "a number less than 3", faces: 2 },
+    { name: "a number greater than 2", faces: 4 },
+  ] as const);
+  const structure = (faces: number) => `${faces} equally likely face${faces === 1 ? "" : "s"} out of 6`;
+  return mcq(`What is the chance structure for rolling ${event.name} on a normal die?`, structure(event.faces),
+    [1, 2, 3, 4].filter((faces) => faces !== event.faces).map(structure),
+    `Right. ${event.faces} of the six equal faces make ${event.name}.`, "Count the faces that make the event.", { type: "die", face: target });
 });
 
 const unequalSpinner = fresh(() => {
@@ -220,12 +272,28 @@ const unequalSpinner = fresh(() => {
     "Correct. More equal regions create more winning outcomes.", "Count the equal regions for each colour.", spinner(big, big + small, a, b));
 });
 
+/** A die's six faces as a chart: how many faces show each number. */
+function dieFaces(faces: readonly number[]): ChanceVisual {
+  const labels = ["1", "2", "3", "4", "5", "6"];
+  return { type: "frequency", labels, counts: labels.map((label) => faces.filter((face) => String(face) === label).length), total: 6, totalLabel: "Faces on the die" };
+}
+
+/** A modified die: one number replaces another, so it is on two faces and the replaced number is on none. */
+function modifiedDie() {
+  const [repeated, missing] = shuffle([1, 2, 3, 4, 5, 6]).slice(0, 2) as [number, number];
+  const faces = [1, 2, 3, 4, 5, 6].map((face) => (face === missing ? repeated : face));
+  const single = pick(faces.filter((face) => face !== repeated));
+  return { repeated, missing, single, faces };
+}
+
 const repeatedFaceDie = fresh(() => {
-  const repeated = randInt(1, 5);
-  const single = repeated === 6 ? 5 : repeated + 1;
-  return mcq(`A modified die shows ${repeated} on 2 faces and ${single} on 1 face. Which is more likely?`, `${repeated} is more likely`,
-    [`${single} is more likely`, "They are equally likely", "Neither can occur"],
-    `Correct. ${repeated} has twice as many winning faces.`, "Compare how many faces display each number.", { type: "dicePair", left: repeated, right: single });
+  const { repeated, single, faces } = modifiedDie();
+  const askMore = Math.random() < 0.5;
+  const [first, second] = Math.random() < 0.5 ? [repeated, single] : [single, repeated];
+  const answer = askMore ? repeated : single;
+  return mcq(`On this modified die, which is ${askMore ? "more" : "less"} likely: rolling ${first} or rolling ${second}?`, `${answer} is ${askMore ? "more" : "less"} likely`,
+    [`${answer === first ? second : first} is ${askMore ? "more" : "less"} likely`, "They are equally likely", "Neither can occur"],
+    `Correct. ${repeated} is on 2 faces and ${single} is on 1.`, "Count how many faces show each number.", dieFaces(faces));
 });
 
 const unequalBag = fresh(() => {
@@ -247,15 +315,48 @@ const promotionBias = fresh(() => {
     "Correct. The more common token has more possible winning items.", "Compare how many copies of each token exist.", frequency([common, rare], [commonCount, rareCount], `${commonCount + rareCount} tokens in each batch`));
 });
 
-const spinnerBias = fresh(() => unequalSpinner());
-const dieBias = fresh(() => repeatedFaceDie());
+// A wheel whose sign says every colour has the same chance, though the colours cover different numbers of parts.
+const hiddenWheelBias = fresh(() => {
+  const [big, mid, small] = shuffle(COLOURS).slice(0, 3) as [string, string, string];
+  const parts = { big: randInt(3, 4), mid: 2, small: 1 };
+  const total = parts.big + parts.mid + parts.small;
+  const favoured = (colour: string, n: number) => `${cap(NAMES[colour]!)} is favoured: it covers ${n} of the ${total} equal parts`;
+  return mcq("The sign on this wheel says every colour has the same chance. What is the hidden bias?", favoured(big, parts.big),
+    [favoured(mid, parts.mid), favoured(small, parts.small), "There is no bias: every colour is on the wheel"],
+    "Correct. The sign is wrong: one colour covers more of the equal parts.", "Count the equal parts each colour covers.",
+    { type: "spinner", wedges: shuffle([...Array(parts.big).fill(big), ...Array(parts.mid).fill(mid), ...Array(parts.small).fill(small)] as string[]) });
+});
+
+// A die sold as normal whose faces repeat one number, shown face by face.
+const hiddenDieBias = fresh(() => {
+  const { repeated, missing, single, faces } = modifiedDie();
+  return mcq("This die is sold as a normal die. The chart shows its faces. What is the hidden bias?", `Rolling ${repeated} is more likely than any other number`,
+    [`Rolling ${single} is more likely than any other number`, `Rolling ${missing} is as likely as any other number`, "Every number is equally likely"],
+    `Correct. ${repeated} is on 2 faces and ${missing} is on none.`, "Count how many faces show each number.", dieFaces(faces));
+});
 
 // Week 3: all 36 ordered pairs reveal the hidden odds in a two-dice race.
 const differenceCounts = [6, 10, 8, 6, 4, 2] as const;
 function sumCount(sum: number) { return sum <= 7 ? sum - 1 : 13 - sum; }
 
 const totalDicePairs = fresh(() => mcq("How many ordered outcomes are possible when two six-sided dice are rolled?", "36",
-  ["12", "6", "18"], "Correct. Each of 6 first-die results pairs with 6 second-die results.", "Use 6 × 6 to count every ordered pair.", { type: "diceGrid", mode: "sum", highlight: randInt(2, 12) }));
+  ["12", "6", "18"], "Correct. Each of 6 first-die results pairs with 6 second-die results.", "Use 6 × 6 to count every ordered pair.", { type: "diceGrid", mode: "sum", highlight: -1 }));
+
+// Two tools together: each result of the first pairs with each result of the second.
+const countTwoTools = fresh(() => {
+  const [first, second] = pick([
+    [{ name: "a coin", n: 2 }, { name: "a normal die", n: 6 }],
+    [{ name: "a 4-sided die", n: 4 }, { name: "a 6-sided die", n: 6 }],
+    [{ name: "a coin", n: 2 }, { name: "another coin", n: 2 }],
+    [{ name: "a 3-colour spinner", n: 3 }, { name: "a coin", n: 2 }],
+    [{ name: "a 4-sided die", n: 4 }, { name: "another 4-sided die", n: 4 }],
+    [{ name: "a 3-colour spinner", n: 3 }, { name: "a normal die", n: 6 }],
+  ] as const);
+  const count = first.n * second.n;
+  return mcq(`How many ordered outcomes are possible when ${first.name} and ${second.name} are used together?`, String(count),
+    [String(first.n + second.n), String(count * 2), String(Math.max(first.n, second.n))],
+    `Correct. ${first.n} × ${second.n} = ${count} ordered outcomes.`, `Each of the ${first.n} first results pairs with each of the ${second.n} second results.`);
+});
 
 const countSumPairs = fresh(() => {
   const sum = randInt(3, 11);
@@ -293,14 +394,22 @@ const mostLikelyDifference = fresh(() => {
   const chosen = [...candidates].sort((a, b) => askMost ? differenceCounts[b]! - differenceCounts[a]! : differenceCounts[a]! - differenceCounts[b]!)[0]!;
   return mcq(`Among differences ${candidates.join(", ")}, which is ${askMost ? "most" : "least"} likely?`, `Difference ${chosen}`,
     [...candidates.map((difference) => `Difference ${difference}`), "They are equally likely"],
-    `Correct. Difference ${chosen} appears in ${differenceCounts[chosen]} of the 36 ordered pairs.`, "Count the ordered pairs for each listed difference.", { type: "diceGrid", mode: "difference", highlight: chosen });
+    `Correct. Difference ${chosen} appears in ${differenceCounts[chosen]} of the 36 ordered pairs.`, "Count the ordered pairs for each listed difference.", { type: "diceGrid", mode: "difference", highlight: -1 });
 });
 
+// Roller claims each difference 0-5 is a 1-out-of-6 chance (6 of 36 pairs). Differences 0 and 3
+// really are 6 pairs; the others are not, so the verdict changes with the difference checked.
 const explainDifferenceOdds = fresh(() => {
   const difference = randInt(0, 5);
-  return mcq(`Why is a difference of ${difference} not automatically a 1-out-of-6 chance?`, "Different differences are made by different numbers of dice pairs",
-    ["One die controls both dice", "Larger differences are always certain", "The dice stop being random together"],
-    "Exactly. Grouped outcomes can contain different numbers of equally likely pairs.", "The six difference labels do not each contain the same number of dice pairs.", { type: "diceGrid", mode: "difference", highlight: difference });
+  const count = differenceCounts[difference]!;
+  const sixPairs = count === 6;
+  const answer = sixPairs ? `Difference ${difference} is 6 of 36 pairs, but other differences are not` : `Roller is wrong: difference ${difference} is ${count} of 36 pairs, not 6`;
+  const nearCount = count === 10 ? 8 : count + 2;
+  const wrongCount = pick([2, 4, 8, 10].filter((n) => n !== count && n !== nearCount));
+  return mcq(`Roller says every difference from 0 to 5 has a 1-out-of-6 chance. Check difference ${difference}.`, answer,
+    [sixPairs ? `Roller is wrong: difference ${difference} is ${wrongCount} of 36 pairs, not 6` : `Difference ${difference} is 6 of 36 pairs, but other differences are not`,
+      "Roller is right: every difference is 6 of 36 pairs", `Roller is wrong: difference ${difference} is ${nearCount} of 36 pairs, not 6`],
+    `Correct. Difference ${difference} appears in ${count} of the 36 ordered pairs.`, "Count the ordered pairs that make the difference, and compare with 6 of 36.", { type: "diceGrid", mode: "difference", highlight: -1 });
 });
 
 function raceTask(): PracticeTask {
@@ -351,7 +460,7 @@ const writeFrequency = fresh(() => {
   const target = randInt(2, total - 2);
   return mcq(`A target outcome occurred ${target} times in ${total} trials. What is its relative frequency?`, `${target}/${total}`,
     [`${total}/${target}`, `${target}/${total - target}`, `${target + 1}/${total}`],
-    "Correct. Frequency is the outcome count over the total number of trials.", "Put the target count above the total trial count.", frequency(["Target", "Other"], [target, total - target]));
+    "Correct. Frequency is the outcome count over the total number of trials.", "Type the target count first, then the total number of trials.", frequency(["Target", "Other"], [target, total - target]));
 });
 
 const readFrequency = fresh(() => {
@@ -382,12 +491,25 @@ const completeFrequency = fresh(() => {
 
 const compareRuns = fresh(() => {
   const total = pick([20, 30] as const);
-  const first = randInt(Math.floor(total * 0.3), Math.floor(total * 0.7));
-  let second = randInt(Math.floor(total * 0.3), Math.floor(total * 0.7));
-  if (second === first) second = Math.min(total - 1, second + 1);
-  return mcq(`Trial A recorded ${first} heads out of ${total}; Trial B recorded ${second} heads out of ${total}. What is the best conclusion?`, "Repeated fair trials can have different frequencies",
-    ["The coin must change between trials", "Both trials must always match", "Heads is now impossible"],
-    "Correct. Chance creates variation between repeated trials.", "Different short-run frequencies can both come from a fair coin.", frequency(["Trial A", "Trial B"], [first, second], `Heads in each trial of ${total} tosses`));
+  const farApart = Math.random() < 0.3;
+  let first: number;
+  let second: number;
+  if (farApart) {
+    first = randInt(Math.floor(total * 0.1), Math.floor(total * 0.2));
+    second = randInt(Math.floor(total * 0.8), Math.floor(total * 0.9));
+    if (Math.random() < 0.5) [first, second] = [second, first];
+  } else {
+    first = randInt(Math.floor(total * 0.35), Math.floor(total * 0.65));
+    second = randInt(Math.floor(total * 0.35), Math.floor(total * 0.65));
+    if (second === first) second = Math.min(total - 1, second + 1);
+  }
+  const variesText = "Repeated fair trials can have different frequencies";
+  const testText = "The runs are very far apart, so test the coin with more trials";
+  const higher = first > second ? "A" : "B";
+  return mcq(`Trial A recorded ${first} heads out of ${total}; Trial B recorded ${second} heads out of ${total}. What is the best conclusion?`, farApart ? testText : variesText,
+    [farApart ? variesText : testText, `Trial ${higher} is the correct run because it has more heads`, `Both trials should have exactly ${total / 2} heads`],
+    farApart ? "Correct. A gap that large is unusual for a fair coin, so gather more evidence." : "Correct. Chance creates variation between repeated trials.",
+    farApart ? "Small differences are normal, but a gap this large is worth testing." : "Different short-run frequencies can both come from a fair coin.", frequency(["Trial A", "Trial B"], [first, second], `Heads in each trial of ${total} tosses`));
 });
 
 const compareTrialsInteractive = fresh(() => {
@@ -398,10 +520,12 @@ const compareTrialsInteractive = fresh(() => {
 const variationReason = fresh(() => {
   const total = pick([20, 30, 40] as const);
   const a = randInt(Math.floor(total * 0.35), Math.floor(total * 0.65));
-  const b = randInt(Math.floor(total * 0.35), Math.floor(total * 0.65));
+  let b = randInt(Math.floor(total * 0.35), Math.floor(total * 0.65));
+  while (b === a) b = randInt(Math.floor(total * 0.35), Math.floor(total * 0.65));
   return mcq(`Two groups used the same fair spinner. Their target frequencies were ${a}/${total} and ${b}/${total}. Why can both be valid?`, "Chance results can vary between repeated experiments",
-    ["One group ignored the spinner", "Fair tools always give exact halves", "The target became certain"],
-    "Right. Repeated random experiments do not have to match exactly.", "Fairness describes the chance structure, not an identical short-run result.", frequency(["Group A", "Group B"], [a, b]));
+    [`Group ${a > b ? "B" : "A"} made a mistake because its count is lower`, `A fair spinner always gives exactly ${total / 2}/${total}`, "Only the first group's result counts"],
+    "Right. Repeated random experiments do not have to match exactly.", "Fairness describes the chance structure, not an identical short-run result.",
+    { type: "frequency", labels: ["Group A", "Group B"], counts: [a, b], total, totalLabel: `${total} trials per group` });
 });
 
 // Week 5: compare designed likelihood with frequency evidence.
@@ -437,12 +561,13 @@ const predictCount = fresh(() => {
 
 const estimateFromFrequency = fresh(() => {
   const total = pick([30, 40, 50] as const);
-  // A must be strictly more than half, or the two outcomes tie.
-  const a = randInt(Math.floor(total / 2) + 1, total - 8);
-  const b = total - a;
-  return mcq(`After ${total} trials, outcome A occurred ${a} times and B occurred ${b} times. Which outcome is estimated to be more likely?`, "Outcome A",
-    ["Outcome B", "They are equally likely", "Neither outcome is possible"],
-    "Correct. A has the greater observed relative frequency.", "Use the recorded frequency as evidence for the estimate.", frequency(["A", "B"], [a, b]));
+  // The larger count is strictly more than half (no tie), and it goes to A or B at random.
+  const larger = randInt(Math.floor(total / 2) + 1, total - 8);
+  const [a, b] = Math.random() < 0.5 ? [larger, total - larger] : [total - larger, larger];
+  const winner = a > b ? "A" : "B";
+  return mcq(`After ${total} trials, outcome A occurred ${a} times and B occurred ${b} times. Which outcome is estimated to be more likely?`, `Outcome ${winner}`,
+    [`Outcome ${winner === "A" ? "B" : "A"}`, "They are equally likely", "Neither outcome is possible"],
+    `Correct. ${winner} has the greater observed relative frequency.`, "Use the recorded frequency as evidence for the estimate.", frequency(["A", "B"], [a, b]));
 });
 
 const compareFrequencyEvidence = fresh(() => {
@@ -474,7 +599,7 @@ const judgeDieEvidence = fresh(() => {
     const face = randInt(0, 5);
     counts = [...rest.slice(0, face), heavy, ...rest.slice(face)];
   } else {
-    counts = spreadTotal(total, 6);
+    counts = fairSpread(total, 6);
   }
   const fairText = "The numbers are fairly evenly spread, so the die looks fair";
   const loadedText = "One number appears far more often, so the die may be loaded";
@@ -494,7 +619,7 @@ const compareFairLoaded2 = fresh(() => {
     const face = randInt(0, 5);
     counts = [...rest.slice(0, face), heavy, ...rest.slice(face)];
   } else {
-    counts = spreadTotal(total, 6);
+    counts = fairSpread(total, 6);
   }
   const balancedText = "Run more trials — the spread is close, so keep the fair verdict for now";
   const suspectText = "Suspect a loaded die and gather more evidence to be sure";
@@ -515,26 +640,29 @@ const compareFairLoaded = fresh(() => {
 const planQuestion = fresh(() => {
   const tool = pick(["coin", "spinner", "die", "bag"] as const);
   const trials = pick([20, 30, 40] as const);
+  // "trials" appears in both kinds of question, so the keyword alone never picks the answer.
   const testable = [
     `Which ${tool} outcome occurs most often in ${trials} trials?`,
-    `How often does each ${tool} outcome appear in ${trials} trials?`,
-    `Which ${tool} outcome is least common in ${trials} trials?`,
+    `Is this ${tool} fair?`,
+    `Does one ${tool} outcome come up about half the time?`,
+    `Which ${tool} outcome is least common?`,
   ];
   const notTestable = [
-    `Which ${tool} looks nicest?`,
+    `Which ${tool} looks nicest after ${trials} trials?`,
     `Who invented the ${tool}?`,
     `How heavy is the ${tool} without weighing it?`,
-    `What is the best colour for the ${tool}?`,
+    `What will the next ${trials} trials of the ${tool} be, in order?`,
   ];
+  const toolVisual: ChanceVisual = tool === "coin" ? { type: "coin" } : tool === "die" ? { type: "die", face: randInt(1, 6) } : tool === "spinner" ? spinner(2, 4) : { type: "bag", counters: [RED, BLUE, RED, GOLD] };
   // Flip which kind of question is the answer so it is not always the testable one.
   if (Math.random() < 0.5) {
     return mcq("Which question CAN be tested with repeated trials?", pick(testable),
       shuffle(notTestable).slice(0, 3),
-      "Correct. It names outcomes we can count across repeated trials.", "Pick the question that repeated chance trials can actually answer.");
+      "Correct. It names outcomes we can count across repeated trials.", "Pick the question that repeated chance trials can actually answer.", toolVisual);
   }
   return mcq("Which question can NOT be answered by repeated trials?", pick(notTestable),
     shuffle(testable).slice(0, 3),
-    "Correct. That question is not about counting outcomes across trials.", "Pick the question that counting outcomes cannot answer.");
+    "Correct. That question is not about counting outcomes across trials.", "Pick the question that counting outcomes cannot answer.", toolVisual);
 });
 const planMethod = fresh(() => {
   const trials = pick([20, 30, 40] as const);
@@ -567,7 +695,7 @@ const planTable = fresh(() => {
   ];
   const bad = [
     "A row only for the predicted winner",
-    "A different total for every row",
+    "Tallies that do not add up to the number of trials",
     "Extra rows for outcomes that cannot happen",
     "Rows only for the outcomes you like",
   ];
@@ -604,7 +732,7 @@ const judgeVerdict = fresh(() => {
     const idx = randInt(0, k - 1);
     counts = [...rest.slice(0, idx), top, ...rest.slice(idx)];
   } else {
-    counts = spreadTotal(total, k);
+    counts = fairSpread(total, k);
   }
   const topName = items[counts.indexOf(Math.max(...counts))]!;
   const winnerText = `${topName} came up most often in this investigation`;
@@ -618,15 +746,15 @@ const grandRace = fresh(raceTask);
 
 const LESSONS: Record<string, LessonSpec> = {
   "1-1": { teaching: bagLens, activities: [bagLens, dieLens, spinnerLens] },
-  "1-2": { teaching: listCoinOutcomes, activities: [listCoinOutcomes, listDieOutcomes, listBagOutcomes] },
+  "1-2": { teaching: listCoinOutcomes, activities: [listCardOutcomes, listDieOutcomes, listBagOutcomes] },
   "1-3": { teaching: equalNormalDie, activities: [equalNormalDie, equalBagCheck, equalSpinnerCheck] },
   "2-1": { teaching: equalRegions, activities: [equalRegions, equalCounters, equalSingleFaces] },
   "2-2": { teaching: unequalSpinner, activities: [unequalSpinner, repeatedFaceDie, unequalBag] },
-  "2-3": { teaching: promotionBias, activities: [promotionBias, spinnerBias, dieBias] },
-  "3-1": { teaching: totalDicePairs, activities: [totalDicePairs, countSumPairs, countDifferencePairs] },
+  "2-3": { teaching: promotionBias, activities: [promotionBias, hiddenWheelBias, hiddenDieBias] },
+  "3-1": { teaching: totalDicePairs, activities: [countTwoTools, countSumPairs, countDifferencePairs] },
   "3-2": { teaching: compareDifferences, activities: [compareDifferences, mostLikelyDifference, explainDifferenceOdds] },
   "3-3": { teaching: explainDifferenceOdds, activities: [repairRaceA, repairRaceB, repairRaceC] },
-  "4-1": { teaching: runCoin, activities: [runSpinner, runCoin, runDie] },
+  "4-1": { teaching: runSpinner, activities: [runSpinner, runCoin, runDie] },
   "4-2": { teaching: writeFrequency, activities: [writeFrequency, readFrequency, completeFrequency] },
   "4-3": { teaching: compareRuns, activities: [compareRuns, compareTrialsInteractive, variationReason] },
   "5-1": { teaching: predictSpinnerDesign, activities: [predictSpinnerDesign, predictBagDesign, predictCount] },

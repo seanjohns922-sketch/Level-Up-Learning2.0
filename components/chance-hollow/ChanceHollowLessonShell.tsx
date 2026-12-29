@@ -72,7 +72,7 @@ function conceptFor(levelNumber: number, week: number): LessonConceptIntroData {
       meaning: "Each simulated outcome must be mapped fairly and reset every trial.",
       example: "A 25% event can use one winning sector on a four-part spinner.",
       exampleExplanation: "The model's winning share matches the real event.",
-      chanceVisual: { type: "spinner", wedges: ["#d946ef", "#22d3ee", "#22d3ee", "#22d3ee"] },
+      chanceVisual: { type: "spinner", wedges: ["#d946ef", "#22c55e", "#22c55e", "#22c55e"] },
     };
     return {
       term: "probability investigation",
@@ -90,7 +90,7 @@ function conceptFor(levelNumber: number, week: number): LessonConceptIntroData {
       meaning: "An outcome set is the full list of results that answer your question — every one, and each listed only once.",
       example: "Draw one counter from this bag. If you ask for the colour there are 3 outcomes (red, blue, green); if you ask for the exact counter there are 6.",
       exampleExplanation: "The same draw gives a different outcome set depending on what you choose to record.",
-      chanceVisual: { type: "bag", counters: ["#ef5b62", "#ef5b62", "#3b82f6", "#22d3ee", "#22d3ee", "#22d3ee"] },
+      chanceVisual: { type: "bag", counters: ["#ef5b62", "#ef5b62", "#3b82f6", "#22c55e", "#22c55e", "#22c55e"] },
     };
     if (week === 2) return {
       term: "unequally likely",
