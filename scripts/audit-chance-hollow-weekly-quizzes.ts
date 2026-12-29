@@ -76,28 +76,68 @@ for (const form of CHANCE_HOLLOW_WEEKLY_QUIZ_FORMS) {
 
 const level5Week1 = getChanceHollowWeeklyQuizTasks(5, 1)!;
 for (const [index, task] of level5Week1.slice(0, 5).entries()) {
-  if (task.kind !== "chanceQuizQuestion" || task.visual?.type !== "bag" || new Set(task.visual.counters).size !== 2) {
-    failures.push(`Level 5 Week 1 question ${index + 1} does not show the stated two-colour bag.`);
+  if (task.kind !== "chanceQuizQuestion" || task.visual?.type !== "bag") {
+    failures.push(`Level 5 Week 1 question ${index + 1} does not show its bag.`);
+    continue;
+  }
+  // The prompt names only what is recorded: the answer is counted from the bag, never stated.
+  const expected = /each counter is recorded separately/.test(task.prompt) ? task.visual.counters.length : new Set(task.visual.counters).size;
+  if (task.answer !== `${expected} outcomes` || /\d/.test(task.prompt)) {
+    failures.push(`Level 5 Week 1 question ${index + 1} states its count or marks "${task.answer}" for ${expected} outcomes.`);
   }
 }
+if (new Set(level5Week1.slice(0, 5).map((task) => task.answer)).size < 4) failures.push("Level 5 Week 1 Lesson 1 questions repeat the same answer.");
 
 const level5Week2 = getChanceHollowWeeklyQuizTasks(5, 2)!;
 for (const [index, task] of level5Week2.slice(0, 5).entries()) {
-  if (task.kind !== "chanceQuizQuestion" || task.visual?.type !== "spinner") {
-    failures.push(`Level 5 Week 2 question ${index + 1} is missing its equal-region spinner.`);
+  if (task.kind !== "chanceQuizQuestion" || !task.visual) {
+    failures.push(`Level 5 Week 2 question ${index + 1} is missing its equal-chance picture.`);
     continue;
   }
+  const items = task.visual.type === "spinner" ? task.visual.wedges : task.visual.type === "bag" ? task.visual.counters : null;
+  if (!items) continue;
   const counts = new Map<string, number>();
-  task.visual.wedges.forEach((colour) => counts.set(colour, (counts.get(colour) ?? 0) + 1));
+  items.forEach((colour) => counts.set(colour, (counts.get(colour) ?? 0) + 1));
   if (counts.size !== 2 || new Set(counts.values()).size !== 1) {
-    failures.push(`Level 5 Week 2 question ${index + 1} claims equal chances but shows unequal region counts.`);
+    failures.push(`Level 5 Week 2 question ${index + 1} claims equal chances but shows unequal counts.`);
   }
 }
-
-const level5Week4Comparisons = getChanceHollowWeeklyQuizTasks(5, 4)!.slice(10, 15);
-if (level5Week4Comparisons.some((task) => task.kind !== "chanceQuizQuestion" || task.visual?.type !== "frequency" || task.visual.totalLabel !== "20 trials per run")) {
-  failures.push("Level 5 Week 4 run-comparison questions do not show both 20-trial runs clearly.");
+// Lessons 1 and 3 each have their own questions: no answer repeats inside a lesson block, and
+// Lesson 3 never reuses Lesson 2's spinners.
+for (const [lesson, block] of [[1, level5Week2.slice(0, 5)], [3, level5Week2.slice(10, 15)]] as const) {
+  if (new Set(block.map((task) => task.answer)).size !== 5) failures.push(`Level 5 Week 2 Lesson ${lesson} repeats an answer.`);
 }
+const lesson2Spinners = new Set(level5Week2.slice(5, 10).map((task) => JSON.stringify("visual" in task ? task.visual : null)));
+if (level5Week2.slice(10, 15).some((task) => lesson2Spinners.has(JSON.stringify("visual" in task ? task.visual : null)))) {
+  failures.push("Level 5 Week 2 Lesson 3 reuses a Lesson 2 spinner.");
+}
+
+// Week 3: the dice grid never lights up the answer, and every Lesson 3 question has exactly one fair repair.
+const level5Week3 = getChanceHollowWeeklyQuizTasks(5, 3)!;
+if (level5Week3.some((task) => task.kind === "chanceQuizQuestion" && task.visual?.type === "diceGrid" && task.visual.highlight !== -1)) {
+  failures.push("Level 5 Week 3 highlights dice-grid cells, which shows the answer.");
+}
+const DIFFERENCE_PAIRS = [6, 10, 8, 6, 4, 2];
+const pairs = (list: string) => list.split(" or ").reduce((sum, d) => sum + DIFFERENCE_PAIRS[Number(d)]!, 0);
+const repairOptions = new Set<string>();
+for (const [index, task] of level5Week3.slice(10, 15).entries()) {
+  if (task.kind !== "chanceQuizQuestion") continue;
+  const fair = task.options.filter((option) => {
+    const match = /^Racer A: differences? ([\d or]+); Racer B: differences? ([\d or]+)$/.exec(option);
+    return match ? pairs(match[1]!) === pairs(match[2]!) : false;
+  });
+  if (fair.length !== 1 || fair[0] !== task.answer) failures.push(`Level 5 Week 3 question ${11 + index} has ${fair.length} fair repairs, or marks the wrong one.`);
+  task.options.forEach((option) => repairOptions.add(option));
+}
+if (repairOptions.size !== 20) failures.push("Level 5 Week 3 Lesson 3 reuses repair options between questions.");
+
+const level5Week4 = getChanceHollowWeeklyQuizTasks(5, 4)!;
+const level5Week4Comparisons = level5Week4.slice(10, 15);
+if (level5Week4Comparisons.some((task) => task.kind !== "chanceQuizQuestion" || task.visual?.type !== "frequency" || task.visual.totalLabel !== "30 trials per run")) {
+  failures.push("Level 5 Week 4 run-comparison questions do not show both 30-trial runs clearly.");
+}
+const week4Charts = level5Week4.map((task) => JSON.stringify("visual" in task ? task.visual : null));
+if (new Set(week4Charts).size !== 15) failures.push("Level 5 Week 4 shows the same chart more than once.");
 
 const level6Week1 = getChanceHollowWeeklyQuizTasks(6, 1)!;
 // The scale prints its marker ("25%") and bolds the chance word, giving the answer; a spinner shows the chance instead.

@@ -209,18 +209,73 @@ function level4(week: number, lesson: number, variant: number): QuizTask {
   return question({ prompt: lesson === 1 ? "A half-purple spinner is used 20 times. What is a sensible prediction?" : lesson === 2 ? "What frequency did the repeated trial record?" : "Which comparison of expected and actual results is correct?", answer, options: [answer, "Purple must occur 20 times", "The next spin is guaranteed", "A fair tool cannot vary"], correct: "Expected and observed frequencies can be compared without expecting an exact match every time.", wrong: "Use half of 20 as the expectation, then compare it with the recorded result.", visual: { type: "expectedObserved", expected, observed, total: 20, eventLabel: "Purple" } }, variant);
 }
 
+/** Level 5 Week 2 Lesson 1: why outcomes are equally likely, on a spinner, a bag or a die. */
+function level5EqualChance(variant: number): QuizTask {
+  if (variant === 1) {
+    const counters = [PURPLE, BLUE, PURPLE, BLUE, PURPLE, BLUE];
+    return question({ prompt: "Why are purple and blue equally likely to be drawn from this bag?", answer: "Each colour has 3 counters", options: ["Each colour has 3 counters", "Each colour has 6 counters", "Purple has 4 counters and blue has 2", "Counters are drawn in turns"], correct: "Equal numbers of counters give equal chances.", wrong: "Count the counters of each colour.", visual: { type: "bag", counters } }, variant, false);
+  }
+  if (variant === 3) {
+    return question({ prompt: "On a normal die, why are rolling 2 and rolling 5 equally likely?", answer: "Each number is on 1 of the 6 equal faces", options: ["Each number is on 1 of the 6 equal faces", "Each number is on 2 of the 6 faces", "5 is more likely because it is larger", "The die takes turns between numbers"], correct: "Each number appears on one face, and the six faces are equally likely.", wrong: "Count how many faces show each number.", visual: { type: "dicePair", left: 2, right: 5 } }, variant, false);
+  }
+  const each = 2 + variant / 2;
+  const answer = `Each colour has ${each} equal regions`;
+  return question({ prompt: "Why are purple and blue equally likely on this spinner?", answer, options: [answer, `Each colour has ${each + 1} equal regions`, `Purple has ${each + 1} regions and blue has ${each - 1}`, "The pointer takes turns between colours"], correct: "Equal regions give equal chances.", wrong: "Count the equal regions for each colour.", visual: countVisual(each, each * 2) }, variant, false);
+}
+
+/** A die's faces as a chart: how many of the 6 faces show each number. */
+function dieFaces(faces: readonly number[]): ChanceVisual {
+  const labels = ["1", "2", "3", "4", "5", "6"];
+  return { type: "frequency", labels, counts: labels.map((label) => faces.filter((face) => String(face) === label).length), total: 6, totalLabel: "Faces on the die" };
+}
+
+/** Level 5 Week 2 Lesson 3: a design that hides a bias (a print run, a repeated die face, a mislabelled bag). */
+function level5HiddenBias(variant: number): QuizTask {
+  if (variant === 0 || variant === 3) {
+    const [common, rare, commonCount, rareCount] = variant === 0 ? ["key", "crown", 8, 2] as const : ["map", "dragon", 9, 3] as const;
+    const answer = `${common.charAt(0).toUpperCase()}${common.slice(1)} tokens are easier to collect`;
+    return question({ prompt: `Each batch has ${commonCount} ${common} tokens and ${rareCount} ${rare} tokens. What hidden bias does this create?`, answer, options: [answer, `${rare.charAt(0).toUpperCase()}${rare.slice(1)} tokens are easier to collect`, "Both tokens are equally easy to collect", "No token can be collected"], correct: "More printed copies give more chances to collect that token.", wrong: "Compare how many of each token are printed.", visual: { type: "frequency", labels: [common, rare], counts: [commonCount, rareCount], total: commonCount + rareCount, totalLabel: `${commonCount + rareCount} tokens in each batch` } }, variant, false);
+  }
+  if (variant === 1 || variant === 4) {
+    const [faces, repeated, missing, other] = variant === 1 ? [[2, 3, 4, 4, 5, 6], 4, 1, 6] as const : [[1, 2, 3, 6, 6, 6], 6, 4, 1] as const;
+    const answer = `Rolling ${repeated} is more likely than any other number`;
+    return question({ prompt: "This die is sold as normal. The chart shows its faces. What is the hidden bias?", answer, options: [answer, `Rolling ${other} is more likely than any other number`, `Rolling ${missing} is as likely as any other number`, "Every number is equally likely"], correct: `${repeated} is on more faces than any other number.`, wrong: "Count how many faces show each number.", visual: dieFaces(faces) }, variant, false);
+  }
+  const counters = [PURPLE, BLUE, PURPLE, PURPLE, BLUE, PURPLE, BLUE, PURPLE];
+  return question({ prompt: "This bag is labelled 'Equal chance'. What does it really hold?", answer: "More purple, so purple is more likely", options: ["More purple, so purple is more likely", "More blue, so blue is more likely", "Equal counts, so the label is right", "Only purple, so blue is impossible"], correct: "5 purple and 3 blue counters: the label is wrong.", wrong: "Count the counters of each colour.", visual: { type: "bag", counters } }, variant, false);
+}
+
+/** Ordered pairs of two dice that give each difference 0-5. */
+const LEVEL5_DIFFERENCE_PAIRS = [6, 10, 8, 6, 4, 2] as const;
+type RaceRepair = { a: readonly number[]; b: readonly number[] };
+const racePairs = (differences: readonly number[]) => differences.reduce((sum, d) => sum + LEVEL5_DIFFERENCE_PAIRS[d]!, 0);
+const differenceList = (differences: readonly number[]) =>
+  differences.length === 1 ? `difference ${differences[0]}` : `differences ${differences.join(" or ")}`;
+/** Level 5 Week 3 Lesson 3: per question, the fair repair first, then three near-miss unfair repairs. */
+export const LEVEL5_RACE_REPAIRS: readonly (readonly RaceRepair[])[] = [
+  [{ a: [0], b: [3] }, { a: [0], b: [4] }, { a: [1], b: [2] }, { a: [2], b: [3] }],
+  [{ a: [0, 5], b: [2] }, { a: [0, 5], b: [3] }, { a: [1], b: [0, 5] }, { a: [4, 5], b: [2] }],
+  [{ a: [4, 5], b: [3] }, { a: [3], b: [4] }, { a: [4], b: [5] }, { a: [2], b: [0] }],
+  [{ a: [2], b: [0, 5] }, { a: [1], b: [3] }, { a: [2], b: [4, 5] }, { a: [0], b: [1] }],
+  [{ a: [3], b: [4, 5] }, { a: [3], b: [0, 4] }, { a: [5], b: [4] }, { a: [1], b: [2, 4] }],
+];
+
 function level5(week: number, lesson: number, variant: number): QuizTask {
   const total = 6 + variant;
   const target = 1 + (variant % Math.max(2, total - 2));
   if (week === 1) {
     // Every choice is a plausible outcome set, so the answer is found by reading the bag.
     if (lesson === 1) {
+      // The prompt names only what is recorded; the child counts the counters or the colours in the bag.
+      // Bags hold 2 to 4 colours, so the colour answer changes too.
       const exact = variant % 2 === 0;
-      const counters = Array.from({ length: total }, (_, i) => i < target ? RED : BLUE);
-      const answer = exact ? `${total} exact-counter outcomes` : "2 colour outcomes";
-      const options = exact ? [answer, "2 colour outcomes", `${total - 1} exact-counter outcomes`, `${total + 1} exact-counter outcomes`] : [answer, `${total} exact-counter outcomes`, "1 colour outcome", "3 colour outcomes"];
-      const prompt = exact ? `Each of the ${total} counters is recorded separately. How many outcomes are possible?` : "Only the colour is recorded from this two-colour bag. How many outcomes are possible?";
-      return question({ prompt, answer, options, correct: "Define what is recorded, then count each outcome once.", wrong: "Separate individual counters from grouped colour outcomes.", visual: { type: "bag", counters } }, variant, false);
+      const colours = rotate(COLOURS, variant).slice(0, [2, 3, 3, 4, 2][variant]!);
+      const counters = Array.from({ length: total }, (_, i) => colours[i < colours.length ? i : (i * 7 + variant) % colours.length]!);
+      const count = exact ? total : colours.length;
+      const outcomes = (n: number) => `${n} outcome${n === 1 ? "" : "s"}`;
+      const traps = exact ? [colours.length, total - 1, total + 1] : [total, colours.length + 1, colours.length - 1];
+      const prompt = exact ? "One counter is drawn, and each counter is recorded separately. How many outcomes are possible?" : "One counter is drawn, and only its colour is recorded. How many outcomes are possible?";
+      return question({ prompt, answer: outcomes(count), options: [outcomes(count), ...traps.map(outcomes)], correct: exact ? `Every counter is its own outcome, so there are ${total}.` : `Each colour is listed once, so there are ${colours.length}.`, wrong: exact ? "Count every counter in the bag, even when colours repeat." : "Count each different colour once, not every counter.", visual: { type: "bag", counters } }, variant, false);
     }
     if (lesson === 2) {
       const names: Record<string, string> = { [RED]: "red", [BLUE]: "blue", [GREEN]: "green", [YELLOW]: "yellow", [PURPLE]: "purple" };
@@ -241,57 +296,58 @@ function level5(week: number, lesson: number, variant: number): QuizTask {
     return question({ prompt: "Are the exact counters and the three colours both equally likely?", answer, options: ["Both: each colour has the same number of counters", "Exact counters are equally likely; colours are not", "Only the colours are equally likely", "Neither is equally likely"], correct: "Each counter is equally likely; a colour's chance depends on how many counters share it.", wrong: "Count the counters of each colour before comparing colour chances.", visual: { type: "bag", counters } }, variant, false);
   }
   if (week === 2) {
-    const equal = lesson === 1;
+    if (lesson === 1) return level5EqualChance(variant);
+    if (lesson === 3) return level5HiddenBias(variant);
     const regionTotal = 4 + variant * 2;
-    // Unequal spinners favour purple or blue in turn, so the answer is read from the spinner.
-    const favoured = variant % 2 === 0 ? "Purple" : "Blue";
-    const purple = regionTotal / 2 + (equal ? 0 : favoured === "Purple" ? 1 : -1);
-    const answer = lesson === 1 ? "Equal regions give equal chances" : lesson === 2 ? `${favoured} is more likely because it has more equal regions` : `The spinner is biased toward ${favoured.toLowerCase()}`;
-    const options = lesson === 1
-      ? [answer, "Colour brightness controls probability", "All visible outcomes are always equal", "The pointer avoids large regions"]
-      : lesson === 2
-        ? [answer, `${favoured === "Purple" ? "Blue" : "Purple"} is more likely because it has more equal regions`, "Both colours are equally likely", "Colour brightness controls probability"]
-        : [answer, `The spinner is biased toward ${favoured === "Purple" ? "blue" : "purple"}`, "The spinner is fair", "The pointer avoids large regions"];
-    return question({ prompt: lesson === 1 ? "Why are the colour outcomes equally likely?" : lesson === 2 ? "How do unequal region counts change the chance?" : "What hidden bias does the design create?", answer, options, correct: "Probability follows the share of equal regions assigned to each outcome.", wrong: "Count equal regions for each colour.", visual: countVisual(purple, regionTotal) }, variant, false);
+    // The favoured colour does not alternate, so it is read from the spinner, not from the question number.
+    const favoured = (["Purple", "Purple", "Blue", "Purple", "Blue"] as const)[variant]!;
+    const purple = regionTotal / 2 + (favoured === "Purple" ? 1 : -1);
+    const answer = `${favoured} is more likely because it has more equal regions`;
+    const options = [answer, `${favoured === "Purple" ? "Blue" : "Purple"} is more likely because it has more equal regions`, "Both colours are equally likely", "Colour brightness controls probability"];
+    return question({ prompt: "How do unequal region counts change the chance?", answer, options, correct: "Probability follows the share of equal regions assigned to each outcome.", wrong: "Count equal regions for each colour.", visual: countVisual(purple, regionTotal) }, variant, false);
   }
   if (week === 3) {
     if (lesson === 1 && variant > 0) {
       // After the 36-pair count, count the pairs for a sum, as the lesson does.
       const sum = [4, 6, 9, 11][variant - 1]!;
       const ways = 6 - Math.abs(7 - sum);
-      return question({ prompt: `How many ordered dice pairs have a sum of ${sum}?`, answer: String(ways), options: [String(ways), String(ways + 1), String(ways + 2), String(Math.max(1, ways - 1) === ways ? ways + 3 : Math.max(1, ways - 1))], correct: `${ways} of the 36 ordered pairs have a sum of ${sum}.`, wrong: "Trace the highlighted diagonal and count every ordered pair.", visual: { type: "diceGrid", mode: "sum", highlight: sum } }, variant, false);
+      return question({ prompt: `How many ordered dice pairs have a sum of ${sum}?`, answer: String(ways), options: [String(ways), String(ways + 1), String(ways + 2), String(Math.max(1, ways - 1) === ways ? ways + 3 : Math.max(1, ways - 1))], correct: `${ways} of the 36 ordered pairs have a sum of ${sum}.`, wrong: `Find every cell where the two dice add to ${sum}, then count them.`, visual: { type: "diceGrid", mode: "sum", highlight: -1 } }, variant, false);
+    }
+    if (lesson === 1) {
+      // Numeric choices, so the answer is not the only count offered; the grid shows no highlight.
+      return question({ prompt: "How many ordered outcomes are possible when two dice are rolled?", answer: "36 ordered pairs", options: ["36 ordered pairs", "6 ordered pairs", "12 ordered pairs", "18 ordered pairs"], correct: "6 first-die results × 6 second-die results = 36 ordered pairs.", wrong: "Each of the 6 first-die results pairs with each of the 6 second-die results: 6 × 6 = 36.", visual: { type: "diceGrid", mode: "sum", highlight: -1 } }, variant, false);
     }
     const difference = variant;
-    const ways = difference === 0 ? 6 : 2 * (6 - difference);
-    const other = difference === 0 ? 5 : difference - 1;
-    const otherWays = other === 0 ? 6 : 2 * (6 - other);
-    const repairs = [
-      "Racer A: difference 0; Racer B: difference 3",
-      "Racer A: differences 0 or 5; Racer B: difference 2",
-      "Racer A: differences 4 or 5; Racer B: difference 3",
-      "Racer A: difference 2; Racer B: differences 0 or 5",
-      "Racer A: difference 3; Racer B: differences 4 or 5",
-    ];
-    // Choices for the 36-pair count are all numbers, so the answer is not the only count offered.
-    const answer = lesson === 1 ? "36 ordered pairs" : lesson === 2 ? `Difference ${difference} has ${ways} ordered pairs` : repairs[variant]!;
-    const prompt = lesson === 1
-      ? "How many ordered outcomes are possible when two dice are rolled?"
-      : lesson === 2
-        ? `How many ordered pairs have a difference of ${difference}?`
-        : `The current rules give the racers ${ways} and ${otherWays} winning pairs. Which replacement is fair?`;
-    // Lesson 3 choices are all repairs, so the fair one is found by counting pairs, not by its wording.
-    const unfairRepairs = ["Racer A: difference 1; Racer B: difference 2", "Racer A: difference 0; Racer B: difference 1", "Racer A: difference 4; Racer B: difference 5"];
-    const otherCounts = [2, 4, 6, 8, 10].filter((n) => n !== ways).slice(variant % 2, (variant % 2) + 3).map((n) => `Difference ${difference} has ${n} ordered pairs`);
-    return question({ prompt, answer, options: lesson === 1 ? [answer, "6 ordered pairs", "12 ordered pairs", "18 ordered pairs"] : lesson === 3 ? [answer, ...unfairRepairs] : [answer, ...otherCounts], correct: "Count all ordered pairs. A fair repair gives both racers the same number.", wrong: "Compare ordered pairs, not just difference labels.", visual: { type: "diceGrid", mode: "difference", highlight: difference } }, variant, false);
+    const ways = LEVEL5_DIFFERENCE_PAIRS[difference]!;
+    if (lesson === 2) {
+      const otherCounts = [2, 4, 6, 8, 10].filter((n) => n !== ways).slice(variant % 2, (variant % 2) + 3).map((n) => `Difference ${difference} has ${n} ordered pairs`);
+      const answer = `Difference ${difference} has ${ways} ordered pairs`;
+      return question({ prompt: `How many ordered pairs have a difference of ${difference}?`, answer, options: [answer, ...otherCounts], correct: `${ways} of the 36 ordered pairs have a difference of ${difference}.`, wrong: `Find every cell where the larger die minus the smaller die is ${difference}, then count them.`, visual: { type: "diceGrid", mode: "difference", highlight: -1 } }, variant, false);
+    }
+    // Lesson 3: every choice is a repair rule, and each question has its own near-miss unfair ones,
+    // so the fair rule is found by counting pairs, not by spotting the one new option.
+    const [fair, ...unfair] = LEVEL5_RACE_REPAIRS[variant]!;
+    const label = (repair: RaceRepair) => `Racer A: ${differenceList(repair.a)}; Racer B: ${differenceList(repair.b)}`;
+    const answer = label(fair!);
+    return question({ prompt: "Which new rule gives both racers the same number of winning dice pairs?", answer, options: [answer, ...unfair.map(label)], correct: `Both racers now win on ${racePairs(fair!.a)} of the 36 ordered pairs.`, wrong: "Add up the ordered pairs for each racer's differences. A fair rule gives both racers the same total.", visual: { type: "diceGrid", mode: "difference", highlight: -1 } }, variant, false);
   }
   if (week === 4) {
-    const observed = 5 + variant;
-    const trials = 20;
-    const answer = lesson === 1 ? `${observed} target results in ${trials} trials` : lesson === 2 ? `${observed}/${trials}` : `Run A: ${observed}/${trials}; Run B: ${observed + 2}/${trials}`;
-    const visual: ChanceVisual = lesson === 3
-      ? { type: "frequency", labels: ["Run A", "Run B"], counts: [observed, observed + 2], total: trials, totalLabel: `${trials} trials per run` }
-      : { type: "frequency", labels: ["Target", "Other"], counts: [observed, trials - observed], total: trials };
-    return question({ prompt: lesson === 1 ? "Which statement records the experiment completely?" : lesson === 2 ? "Write the target outcome's relative frequency." : "Which comparison preserves both run sizes?", answer, options: [answer, `${trials}/${observed}`, `${observed}/${trials - observed}`, "The next outcome is certain"], correct: "Relative frequency is the target count over all completed trials.", wrong: "Put the target count over the total number of trials.", visual }, variant, false);
+    // Each lesson has its own data, and every choice is written in the answer's own form.
+    if (lesson === 1) {
+      const observed = [6, 9, 7, 11, 8][variant]!;
+      const answer = `${observed} target results in 20 trials`;
+      return question({ prompt: "Which statement records the experiment completely?", answer, options: [answer, `${observed} target results`, "20 trials", `${20 - observed} target results in 20 trials`], correct: "A complete record gives the target count and the number of trials.", wrong: "Read the target count, and include how many trials there were.", visual: { type: "frequency", labels: ["Target", "Other"], counts: [observed, 20 - observed], total: 20 } }, variant, false);
+    }
+    if (lesson === 2) {
+      const trials = [25, 40, 25, 40, 25][variant]!;
+      const observed = [9, 14, 11, 23, 17][variant]!;
+      const answer = `${observed}/${trials}`;
+      return question({ prompt: "Which is the target outcome's relative frequency?", answer, options: [answer, `${trials}/${observed}`, `${observed}/${trials - observed}`, `${trials - observed}/${trials}`], correct: "Relative frequency is the target count over all completed trials.", wrong: "Write the target count first, then the total number of trials.", visual: { type: "frequency", labels: ["Target", "Other"], counts: [observed, trials - observed], total: trials } }, variant, false);
+    }
+    const a = [12, 17, 14, 19, 11][variant]!;
+    const b = [15, 13, 18, 16, 14][variant]!;
+    const answer = `Run A: ${a}/30; Run B: ${b}/30`;
+    return question({ prompt: "Each run had 30 trials. Which record shows both runs' relative frequencies?", answer, options: [answer, `Run A: ${b}/30; Run B: ${a}/30`, `Run A: ${a}/${b}; Run B: ${b}/${a}`, `Run A: ${a}/60; Run B: ${b}/60`], correct: "Each run's target count goes over that run's own 30 trials.", wrong: "Put each run's target count over the 30 trials of that run.", visual: { type: "frequency", labels: ["Run A", "Run B"], counts: [a, b], total: 30, totalLabel: "30 trials per run" } }, variant, false);
   }
   if (week === 5) {
     if (lesson === 1) {
@@ -305,10 +361,12 @@ function level5(week: number, lesson: number, variant: number): QuizTask {
     const expected = 8;
     // Lesson 3 mixes close and unusual results, so the verdict changes from question to question.
     const observed = lesson === 3 ? [14, 7, 2, 10, 15][variant]! : 5 + 2 * variant;
-    const answer = lesson === 2 ? `${observed}/${20} estimates the target likelihood` : Math.abs(observed - expected) >= 5 ? "The result is unusual; repeat more trials before deciding it is loaded" : "The result is reasonably close; there is not strong evidence of loading";
+    const unusualVerdict = "The result is unusual; repeat more trials before deciding it is loaded";
+    const closeVerdict = "The result is reasonably close; there is not strong evidence of loading";
+    const answer = lesson === 2 ? `${observed}/${20} estimates the target likelihood` : Math.abs(observed - expected) >= 5 ? unusualVerdict : closeVerdict;
     const estimate = (fraction: string) => `${fraction} estimates the target likelihood`;
     const estimates = [answer, estimate(`${20 - observed}/20`), estimate(`${observed}/${20 - observed}`), estimate(`${observed === expected ? expected + 2 : expected}/20`)];
-    return question({ prompt: lesson === 2 ? "Which estimate uses the recorded results?" : "What is the most careful verdict about fairness?", answer, options: lesson === 2 ? estimates : [answer, "One run proves the tool is loaded", "Observed frequency guarantees the next result", "Ignore the design and trial count"], correct: "Compare design probability with observed frequency and use cautious evidence language.", wrong: "One run provides evidence, not absolute proof.", visual: { type: "expectedObserved", expected, observed, total: 20, eventLabel: "Target" } }, variant, false);
+    return question({ prompt: lesson === 2 ? "Which estimate uses the recorded results?" : "What is the most careful verdict about fairness?", answer, options: lesson === 2 ? estimates : [answer, answer === unusualVerdict ? closeVerdict : unusualVerdict, "One run proves the tool is loaded", "Observed frequency guarantees the next result"], correct: "Compare design probability with observed frequency and use cautious evidence language.", wrong: "One run provides evidence, not absolute proof.", visual: { type: "expectedObserved", expected, observed, total: 20, eventLabel: "Target" } }, variant, false);
   }
   const trials = 30 + variant * 10;
   const expected = Math.round(trials / 3);
