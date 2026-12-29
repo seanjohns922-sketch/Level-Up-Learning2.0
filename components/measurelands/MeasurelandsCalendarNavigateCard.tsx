@@ -641,9 +641,7 @@ function MonthsScene({ task, onCorrect, onWrong }: { task: NavTask; onCorrect: (
               <span className="rounded-full bg-white/70 px-3 py-1 text-xs font-black uppercase tracking-wide text-[#7a5b28]">{bannerSeason.label}</span>
             ) : null}
           </div>
-          {typeof task.days === "number" ? (
-            <CalendarGrid days={task.days} startWeekday={task.startWeekday ?? 0} monthLabel={task.monthName} />
-          ) : null}
+          {/* No month grid here: it would end on the answer to "How many days are in May?". */}
         </div>
       ) : null}
       {useText ? (
