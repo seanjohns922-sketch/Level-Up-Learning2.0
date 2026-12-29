@@ -151,8 +151,8 @@ export default function StatisticaInvestigationCard({ task, onCorrect, onWrong, 
               <>
                 {!assessmentMode && <div className={`mt-1 text-[11px] font-black ${built[i] === cat.count ? "text-emerald-300" : "text-amber-300"}`}>aim {cat.count}</div>}
                 <div className="mt-1 flex gap-1">
-                  <button type="button" onClick={() => addBar(i, -buildStep)} aria-label={`remove ${buildStep} from ${cat.label}`} className="grid h-11 w-11 place-items-center rounded-md border border-white/15 bg-white/5 text-white/70 transition hover:bg-white/10"><Minus className="h-4 w-4" /></button>
-                  <button type="button" onClick={() => addBar(i, buildStep)} aria-label={`add ${buildStep} to ${cat.label}`} className="grid h-11 w-11 place-items-center rounded-md border border-[#f2bc45]/55 bg-[#f2bc45]/15 text-base font-black text-[#fff0c7] transition hover:bg-[#f2bc45]/25">{buildStep > 1 ? `+${buildStep}` : "+"}</button>
+                  <button type="button" onClick={() => addBar(i, -buildStep)} aria-label={`remove ${buildStep} from ${cat.label}`} className="grid h-11 w-11 place-items-center rounded-md border-2 border-[#b9caaa] bg-white text-[#244531] transition hover:border-[#f06b64]"><Minus className="h-4 w-4" /></button>
+                  <button type="button" onClick={() => addBar(i, buildStep)} aria-label={`add ${buildStep} to ${cat.label}`} className="grid h-11 w-11 place-items-center rounded-md border-2 border-[#c74f4b] bg-[#fff0df] text-base font-black text-[#8f302d] transition hover:bg-[#ffe2d5]">{buildStep > 1 ? `+${buildStep}` : "+"}</button>
                 </div>
               </>
             )}
