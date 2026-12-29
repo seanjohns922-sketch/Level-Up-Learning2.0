@@ -337,6 +337,8 @@ const PANEL_FORMULAS: Record<string, { asks: RegExp; value: (v: number[]) => num
   triPrism: { asks: /what is its volume/i, value: ([b, h, l]) => (l != null ? (b! * h! * l) / 2 : null) },
   triangleAngles: { asks: /find the third interior angle/i, value: ([a, b]) => (b != null ? 180 - a! - b : null) },
   quadAngles: { asks: /find the remaining interior angle/i, value: ([a, b, c]) => (c != null ? 360 - a! - b! - c : null) },
+  // Level 7 quadrilaterals drawn as true polygons carry their three given angles as values.
+  polygonAngles: { asks: /find the remaining interior angle/i, value: (v) => (v.length === 3 ? 360 - v[0]! - v[1]! - v[2]! : null) },
   polygonSplit: { asks: /what is its interior angle sum/i, value: ([n]) => (n != null ? (n - 2) * 180 : null) },
   packing: { asks: /how many .*cubes fit/i, value: ([a, b, c, d, e, f]) => (f ? Math.floor(a! / d!) * Math.floor(b! / e!) * Math.floor(c! / f) : null) },
 };

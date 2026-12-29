@@ -3,6 +3,7 @@
  * Built from the prompt's own numbers; an unknown is shown as "?" and never drawn as a value.
  */
 import type { Measurement7Visual } from '@/data/assessments/revisions/year7MeasurementFiveForms';
+import { quadrilateralAngleVisual } from './polygonVisual';
 
 const NOTE = 'Use the labelled measurements. Diagrams are not for measuring by eye.';
 const v = (task: Measurement7Visual['task'], values: number[], extra: Partial<Measurement7Visual> = {}): Measurement7Visual =>
@@ -32,8 +33,9 @@ const RULES: Rule[] = [
   // Angles in triangles and quadrilaterals
   [/triangle has interior angles of (\d+)° and (\d+)°\. Which calculation finds the third/, (m) => v('triangleAngles', [n(m[1]), n(m[2])])],
   [/isosceles triangle has apex angle (\d+)°/, (m) => { const apex = n(m[1]), base = (180 - apex) / 2; return v('triangleAngles', [base, base, apex], { labels: ['isosceles'] }); }],
-  [/quadrilateral has interior angles of (\d+)°, (\d+)° and (\d+)°/, (m) => v('quadAngles', [n(m[1]), n(m[2]), n(m[3])])],
-  [/quadrilateral has angles of (\d+)°, (\d+)°, (\d+)° and x°/, (m) => v('quadAngles', [n(m[1]), n(m[2]), n(m[3])])],
+  // Quadrilaterals are drawn with every corner at its stated size (x at the fourth).
+  [/quadrilateral has interior angles of (\d+)°, (\d+)° and (\d+)°/, (m) => quadrilateralAngleVisual(n(m[1]), n(m[2]), n(m[3]))],
+  [/quadrilateral has angles of (\d+)°, (\d+)°, (\d+)° and x°/, (m) => quadrilateralAngleVisual(n(m[1]), n(m[2]), n(m[3]))],
   // Polygons split into triangles from one vertex
   [/simple polygon has (\d+) sides\. What is its interior angle sum/, (m) => (n(m[1]) <= 12 ? v('polygonSplit', [n(m[1])], { description: 'Diagonals from one corner split the polygon into triangles.' }) : undefined)],
   [/(\d+)-sided convex polygon is split into triangles from one vertex/, (m) => (n(m[1]) <= 12 ? v('polygonSplit', [n(m[1])], { description: 'Diagonals from one corner split the polygon into triangles.' }) : undefined)],

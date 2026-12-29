@@ -1,6 +1,6 @@
 import { withArticle } from '@/lib/level7-text';
 import { groupDigits, tidyDisplayText } from "@/lib/display-text";
-import {polygonAngleVisual} from './polygonVisual';
+import {polygonAngleVisual,quadrilateralAngleVisual} from './polygonVisual';
 import { measurement7PromptVisual } from './pictures';
 import type { Lesson } from '@/data/programs/year1';
 import type { LessonActivity } from '@/data/programs/types';
@@ -143,7 +143,8 @@ export function measurement7Question(week:number,lesson:number,seed:number,role:
   task(`A quadrilateral has three interior angles of ${p}°, ${q}° and ${r}°.${apply?' A straight extension makes an exterior angle at the remaining corner. Find that exterior angle in degrees.':' Find the remaining interior angle in degrees.'}`,apply?180-s:s,'°',apply?`180 − (360 − ${p} − ${q} − ${r})`:`360 − ${p} − ${q} − ${r}`,'A diagonal splits the quadrilateral into two triangles, giving 360 degrees. Subtract known angles; use a straight-angle supplement for an exterior angle.',apply?[s,360-s,180-p]:[s+180,360-p-q,90]);
   if(variant%2)why(`A quadrilateral has interior angles of ${p}°, ${q}° and ${r}°. Which calculation finds the fourth angle?`,`360 − ${p} − ${q} − ${r}`,[`180 − ${p} − ${q} − ${r}`,`${p} + ${q} + ${r} − 180`,`540 − ${p} − ${q} − ${r}`]);
   else {why('Why do the interior angles of a simple quadrilateral sum to 360°?','A diagonal makes two triangles: 180° + 180°.',['Its four sides must all be equal.','Each corner is always a right angle.','It contains four triangles with 90° angle sums.']);reasonVisual=true;}
-  v('quadAngles',[p,q,r,s],{angleSumModel:role==='reasoning'});break;}
+  // The diagonal model stays for the 'why 360°' reasoning; other forms draw the quadrilateral with every angle as given.
+  if(role==='reasoning')v('quadAngles',[p,q,r,s],{angleSumModel:true});else if(!apply)visual=quadrilateralAngleVisual(p,q,r);break;}
  case 29: {const sides=b+3;task(apply?`A polygon has interior angle sum ${(sides-2)*180}°. How many sides does it have?`:`A simple polygon has ${sides} sides. What is its interior angle sum in degrees?`,apply?sides:(sides-2)*180,apply?'sides':'°',apply?`${(sides-2)*180} ÷ 180 + 2`:`(${sides} − 2) × 180`,'A simple polygon with n sides can be split into n − 2 triangles. Reverse that relationship to recover the number of sides.',apply?[sides-2,sides-1,sides+1]:[sides*180,(sides-1)*180,sides*360]);why(`${withArticle(`${sides}`, true)}-sided convex polygon is split into triangles from one vertex. Which expression gives its interior angle sum?`,`(${sides} − 2) × 180°`,[`${sides} × 180°`,`(${sides} − 1) × 180°`,`${sides} × 360°`]);break;}
  case 30: {
   if(apply){const [n,right]=pick([[5,1],[5,2],[5,3],[6,1],[6,2],[6,3]] as const),name=n===5?'pentagon':'hexagon',sum=(n-2)*180,each=(sum-90*right)/(n-right);

@@ -14,3 +14,8 @@ export function polygonAngleVisual(angles:number[],labels:string[]):Measurement7
  const scale=Math.min(400/width,260/height);
  return {type:'measurement_year7_panel',task:'polygonAngles',values:[],polygonPoints:points.map(([x,y])=>[320+(x-left-width/2)*scale,195+(y-top-height/2)*scale]),polygonAngleLabels:labels,description:'Interior angles are labelled at each corner.'};
 }
+
+/** A quadrilateral drawn with its three given angles and x at the fourth corner, which is drawn at its true size. */
+export function quadrilateralAngleVisual(p:number,q:number,r:number):Measurement7Visual{
+ return {...polygonAngleVisual([p,q,r,360-p-q-r],[`${p}°`,`${q}°`,`${r}°`,'x°']),values:[p,q,r]};
+}
