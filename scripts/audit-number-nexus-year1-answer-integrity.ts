@@ -169,9 +169,19 @@ let checks = 0;
   const parts = (week: number) => lessonOf(week, 2).map((question) => (question.visual?.type === "part_whole" ? `${question.visual.whole}/${question.visual.knownPart}` : question.id));
   assert(!parts(8).some((item) => parts(6).includes(item)), "Week 8 Lesson 2 repeats a Week 6 part-whole diagram.");
   assert(new Set(lessonOf(8, 2).map((question) => question.correctValue)).size >= 4, "Week 8 Lesson 2 answers barely vary.");
-  // Week 7 mixes the operations, and not every story has a clue word.
+  // Week 7 Lesson 1 "Choose operation for story problems" (guide 7:1: joining means add, leaving or
+  // giving away means subtract): only join and take-away stories, both operations, not alternating.
+  // Comparison, part-whole and equal-sharing stories are not taught in Week 7 (29 Dec re-check).
   const operations = lessonOf(7, 1).map(answerOf);
-  assert(operations.includes("addition") && operations.includes("subtraction") && lessonOf(7, 1).filter((question) => !/\b(arrive|leave|more arrive)\b/.test(question.prompt)).length >= 2, "Week 7 Lesson 1 stories are decided by a clue word.");
+  assert(operations.every((operation) => operation === "addition" || operation === "subtraction"), `Week 7 Lesson 1 marks an operation it does not teach: ${operations.join(", ")}.`);
+  assert(operations.includes("addition") && operations.includes("subtraction") && operations.some((operation, index) => index > 0 && operation === operations[index - 1]), `Week 7 Lesson 1 operations do not mix well: ${operations.join(", ")}.`);
+  for (const question of lessonOf(7, 1)) {
+    const joins = /\b(got|bought|found|joined)\b/.test(question.prompt);
+    const takes = /\b(lost|ate|gave away)\b/.test(question.prompt);
+    assert(joins !== takes, `${question.id} is not a join or take-away story: ${question.prompt}`);
+    assert.equal(answerOf(question), joins ? "addition" : "subtraction", `${question.id} is keyed against its action: ${question.prompt}`);
+    assert(!/how many more|shared|seats|and \d+ (big|small)/i.test(question.prompt), `${question.id} is a story type Week 7 does not teach: ${question.prompt}`);
+  }
   const story = lessonOf(7, 2);
   assert(story.some((question) => /\b(more|wins)\b/.test(question.prompt)) && story.some((question) => /\b(used|taken|away)\b/.test(question.prompt)), "Week 7 Lesson 2 'Apply addition and subtraction' is one operation.");
   const answers = story.map((question) => Number(question.correctValue));

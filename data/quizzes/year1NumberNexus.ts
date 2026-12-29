@@ -256,13 +256,15 @@ function buildLesson(week: number, lesson: Lesson): DraftQuestion[] {
     }
 
     if (week === 7 && lesson === 1) {
-      // Two stories carry no "arrive"/"leave" clue word, so the child models the story.
-      const stories: Array<[string, "addition" | "subtraction" | "equal sharing"]> = [
-        ["8 astronauts are ready. 3 more arrive. Which operation finds how many there are now?", "addition"],
-        ["Mia has 9 stickers. Leo has 6 stickers. Which operation finds how many more Mia has?", "subtraction"],
-        ["There are 11 seats on the rocket. 4 children sit down. Which operation finds how many seats are empty?", "subtraction"],
-        ["There are 6 big stars and 5 small stars. Which operation finds how many stars there are?", "addition"],
-        ["12 space snacks are shared equally between 3 friends. Which operation finds how many each friend gets?", "equal sharing"],
+      // Join and take-away stories only, in the lesson's words (got, found, joined; lost, ate, gave
+      // away): the child reads the action to choose add or take away. Equal sharing is Week 9, so it
+      // is only ever a wrong choice here.
+      const stories: Array<[string, "addition" | "subtraction"]> = [
+        ["Ava had 7 stickers. Ava got 5 more. Which operation finds how many stickers Ava has now?", "addition"],
+        ["Leo had 12 marbles. Leo lost 4. Which operation finds how many marbles are left?", "subtraction"],
+        ["Mia had 9 grapes. Mia ate 3. Which operation finds how many grapes are left?", "subtraction"],
+        ["There were 6 children playing. 4 more joined. Which operation finds how many children are playing now?", "addition"],
+        ["Sam had 11 shells. Sam gave away 5. Which operation finds how many shells are left?", "subtraction"],
       ];
       const [prompt, answer] = stories[index]!;
       return choice(questionId, lesson, prompt, answer, ["addition", "subtraction", "equal sharing"].filter((option) => option !== answer));
