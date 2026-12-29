@@ -202,3 +202,6 @@ export function angleFromKey(event: { key: string; shiftKey: boolean }, deg: num
   const delta = event.key === "ArrowUp" || event.key === "ArrowLeft" ? step : event.key === "ArrowDown" || event.key === "ArrowRight" ? -step : 0;
   return delta ? Math.max(0, Math.min(180, deg + delta)) : null;
 }
+
+/** Level 5 rows and columns (Week 4 Lesson 1): light them, then type how many; Level 6 keeps tap-and-confirm. */
+export const rowColTypedTask = (level: number | null) => level === 5;

@@ -788,6 +788,21 @@ export function measurelandsRound2Cases() {
     }
     const protractor = { kind: 'protractor', scene: 'read', angle: 70, baselineSide: 'right', guidance: 'full', prompt: 'What is the angle?', options: [70, 110, 40], correctOption: 70 };
     typedMarksAsTapped(PROTRACTOR, 'MeasurelandsProtractorCard', protractor, 5, (n) => `${n}°`);
+    // ML5-11: Level 5 rows are lit (by tap or keyboard), then counted and typed, with no "n of total" counter;
+    // Level 6 keeps tap-every-row-then-confirm.
+    const rows = { kind: 'area', scene: 'rows', prompt: 'How many rows are in this array?', gridW: 4, gridH: 3, correctNumber: 3 };
+    for (const [typed, expected] of [['3', RIGHT], ['4', WRONG], ['12', WRONG]]) {
+      const t = card(AREA, 'MeasurelandsAreaCard', rows, 5);
+      t.find((props) => props['aria-label'] === 'Row 1').props.onKeyDown({ key: 'Enter', preventDefault() {} });
+      t.type(typed);
+      assert.deepEqual(t.result(), expected, `Level 5 rows: typed ${typed} for 3 rows`);
+      checks++;
+    }
+    const levelSix = card(AREA, 'MeasurelandsAreaCard', rows, 6);
+    for (const row of [1, 2, 3]) levelSix.find((props) => props['aria-label'] === `Row ${row}`).props.onClick();
+    levelSix.ui.click('Confirm — 3 rows');
+    assert.deepEqual(levelSix.result(), RIGHT, 'Level 6 rows: tap every row, then confirm');
+    checks++;
     // L5-3: an angle is built by reading the protractor (no live reading, no snap, no target marker) and is
     // marked within 1° of the target, by the lesson's Build and the quiz's Record angle alike.
     const build = { kind: 'protractor', scene: 'construct', targetDeg: 63, context: { label: 'bridge', emoji: 'x' }, prompt: 'Build a 63° angle for the bridge.' };

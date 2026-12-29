@@ -7,7 +7,7 @@ import { boundaryEdges, cellKey, type Side } from "@/data/activities/year3Measur
 import { MeasureTypedNumber } from "@/components/measurelands/MeasureTypedNumber";
 import { DragRectangle } from "@/components/measurelands/DragRectangle";
 import { useLessonLevel } from "@/lib/level1-look";
-import { areaTypedTask, dragRectangleTask, rectangleArea, rectangleRoom } from "@/lib/measurelands-level4-6-hands-on";
+import { areaTypedTask, dragRectangleTask, rectangleArea, rectangleRoom, rowColTypedTask } from "@/lib/measurelands-level4-6-hands-on";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
 
 type AreaTask = Extract<PracticeTask, { kind: "area" }>;
@@ -328,8 +328,9 @@ function ArrayGrid({ gridW, gridH, rowsOn, colsOn, onRowTap, onColTap, reveal, s
         {R.map((r) => C.map((c) => (
           <rect key={`g${c}-${r}`} x={PAD + c * U} y={PAD + r * U} width={U} height={U} rx={5} fill="none" stroke="rgba(124,58,237,0.55)" strokeWidth={1.3} />
         )))}
-        {onRowTap ? R.map((r) => <rect key={`tr${r}`} x={PAD} y={PAD + r * U} width={gridW * U} height={U} fill="transparent" style={{ cursor: "pointer" }} onClick={() => onRowTap(r)} />) : null}
-        {onColTap ? C.map((c) => <rect key={`tc${c}`} x={PAD + c * U} y={PAD} width={U} height={gridH * U} fill="transparent" style={{ cursor: "pointer" }} onClick={() => onColTap(c)} />) : null}
+        {/* Rows and columns are buttons: Tab reaches each, Enter or Space lights it (ML5-25). */}
+        {onRowTap ? R.map((r) => <rect key={`tr${r}`} x={PAD} y={PAD + r * U} width={gridW * U} height={U} fill="transparent" style={{ cursor: "pointer" }} role="button" tabIndex={0} aria-label={`Row ${r + 1}`} aria-pressed={!!rowsOn?.has(r)} className="outline-none focus-visible:stroke-[#7c3aed] focus-visible:[stroke-width:3]" onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); onRowTap(r); } }} onClick={() => onRowTap(r)} />) : null}
+        {onColTap ? C.map((c) => <rect key={`tc${c}`} x={PAD + c * U} y={PAD} width={U} height={gridH * U} fill="transparent" style={{ cursor: "pointer" }} role="button" tabIndex={0} aria-label={`Column ${c + 1}`} aria-pressed={!!colsOn?.has(c)} className="outline-none focus-visible:stroke-[#7c3aed] focus-visible:[stroke-width:3]" onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); onColTap(c); } }} onClick={() => onColTap(c)} />) : null}
       </svg>
     </div>
   );
@@ -346,21 +347,31 @@ function ArrayReadout({ gridH, gridW, unit, showTotal }: { gridH: number; gridW:
   );
 }
 
-function RowColScene({ task, dir, onCorrect }: { task: AreaTask; dir: "rows" | "columns"; onCorrect: () => void }) {
+function RowColScene({ task, dir, onCorrect, onWrong }: { task: AreaTask; dir: "rows" | "columns"; onCorrect: () => void; onWrong: () => void }) {
   const gridW = task.gridW ?? 4, gridH = task.gridH ?? 3;
   const total = dir === "rows" ? gridH : gridW;
+  // Level 5 types the count: no running "n of total" counter, which gave the answer away (ML5-11).
+  const typedCount = rowColTypedTask(useLessonLevel());
   const [on, setOn] = useState<Set<number>>(new Set());
   const done = on.size === total;
   const tap = (i: number) => { if (on.has(i)) return; const n = new Set(on); n.add(i); setOn(n); };
   const word = dir === "rows" ? "row" : "column";
+  const tappable = typedCount || !done;
   return (
     <Shell badge={task.badgeLabel ?? (dir === "rows" ? "Count the Rows" : "Count the Columns")} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
-      <div className="rounded-[26px] border border-[rgba(214,184,108,0.4)] bg-[rgba(255,252,245,0.96)] p-3">
-        {task.context ? <div className="mb-1 text-center text-[12px] font-black uppercase tracking-[0.14em] text-[#a98b52]">{task.emoji} {task.context}</div> : null}
-        <ArrayGrid gridW={gridW} gridH={gridH} rowsOn={dir === "rows" ? on : undefined} colsOn={dir === "columns" ? on : undefined} onRowTap={dir === "rows" && !done ? tap : undefined} onColTap={dir === "columns" && !done ? tap : undefined} />
-        <p className={`mt-2 text-center text-base font-black ${done ? "text-[#16a34a]" : "text-[#a98b52]"}`}>{done ? `🎉 ${total} ${dir}!` : `Tap each ${word} to light it up — ${on.size}/${total}`}</p>
+      <div className={typedCount ? "grid gap-4 md:grid-cols-[minmax(0,1fr)_280px] md:items-center" : undefined}>
+        <div className="rounded-[26px] border border-[rgba(214,184,108,0.4)] bg-[rgba(255,252,245,0.96)] p-3">
+          {task.context ? <div className="mb-1 text-center text-[12px] font-black uppercase tracking-[0.14em] text-[#a98b52]">{task.emoji} {task.context}</div> : null}
+          <ArrayGrid gridW={gridW} gridH={gridH} rowsOn={dir === "rows" ? on : undefined} colsOn={dir === "columns" ? on : undefined} onRowTap={dir === "rows" && tappable ? tap : undefined} onColTap={dir === "columns" && tappable ? tap : undefined} />
+          {typedCount
+            ? <p className="mt-2 text-center text-base font-black text-[#a98b52]">Tap each {word} to light it up, then type how many.</p>
+            : <p className={`mt-2 text-center text-base font-black ${done ? "text-[#16a34a]" : "text-[#a98b52]"}`}>{done ? `🎉 ${total} ${dir}!` : `Tap each ${word} to light it up — ${on.size}`}</p>}
+        </div>
+        {typedCount
+          ? <MeasureTypedNumber label={`How many ${dir}?`} unit="" answer={total} onCorrect={onCorrect} onWrong={onWrong} />
+          : null}
       </div>
-      {done ? (
+      {!typedCount && done ? (
         <button type="button" onClick={onCorrect} className="mx-auto flex min-h-[58px] items-center justify-center rounded-[24px] border-2 border-[#5b21b6] bg-[#5b21b6] px-8 text-lg font-black uppercase text-white shadow-sm transition hover:-translate-y-0.5">Confirm — {total} {dir}</button>
       ) : null}
     </Shell>
@@ -1134,8 +1145,8 @@ export function MeasurelandsAreaCard({ task, onCorrect, onWrong }: { task: AreaT
     case "mistakeDims": return <MistakeDimsScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
     case "intro": return task.arrayReveal ? <ArrayIntroScene task={task} onCorrect={onCorrect} /> : <IntroScene task={task} onCorrect={onCorrect} />;
     case "investigate": return <InvestigateScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
-    case "rows": return <RowColScene task={task} dir="rows" onCorrect={onCorrect} />;
-    case "columns": return <RowColScene task={task} dir="columns" onCorrect={onCorrect} />;
+    case "rows": return <RowColScene task={task} dir="rows" onCorrect={onCorrect} onWrong={onWrong} />;
+    case "columns": return <RowColScene task={task} dir="columns" onCorrect={onCorrect} onWrong={onWrong} />;
     case "arrayArea": return <ArrayAreaScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
     case "calcArea": return <CalcAreaScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
     case "spotMistake": return <SpotMistakeScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
