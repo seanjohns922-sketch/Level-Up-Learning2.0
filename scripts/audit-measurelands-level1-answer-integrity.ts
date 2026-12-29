@@ -56,7 +56,19 @@ const week8 = [
   lessonTasks(generateY1MeasurelandsWeek8Lesson2Task, resetY1MeasurelandsWeek8Lesson2TaskSessionState, "y1-measurement-w8-l2"),
   lessonTasks(generateY1MeasurelandsWeek8Lesson3Task, resetY1MeasurelandsWeek8Lesson3TaskSessionState, "y1-measurement-w8-l3"),
 ];
-assert(week8.flat().every((task) => task.scene !== "meaning"), "A Week 8 lesson still asks 'How did you know?'.");
+assert(week8.flat().every((task) => !task.textOptions?.some((option) => /guess/i.test(option))), "A Week 8 lesson still offers 'I guessed.'.");
+assert(week8[0]!.concat(week8[1]!).every((task) => task.scene !== "meaning"), "Week 8 Lessons 1 and 2 do not explain (their focus has no 'explain'), but one asks 'How did you know?'.");
+// Week 8 Lesson 3 "Sequence Events": "place everyday events in a logical order and explain the
+// sequence". It must keep an explain item about the story's own logic (29 Dec re-check), shown with
+// the two story cards in order, and its answer must be the reason that step comes after the other.
+const explain = week8[2]!.filter((task) => task.scene === "meaning");
+assert(explain.length > 0, "Week 8 Lesson 3 never asks the child to explain the order.");
+for (const task of explain) {
+  const [before, after] = task.items ?? [];
+  assert(before && after && before.order + 1 === after.order, `Week 8 Lesson 3 explain item does not show two steps in order: ${task.prompt}`);
+  assert.equal(task.prompt, `Why does ${after.label} come after ${before.label}?`, "Week 8 Lesson 3 explain item asks about other cards than it shows.");
+  assert(task.textOptions?.includes(task.correctTextOption!) && task.textOptions.length === 3, `Week 8 Lesson 3 explain item has no right answer among three: ${task.prompt}`);
+}
 checks += 1;
 
 // Week 8 Lesson 1 "Fix the timeline" is a real mix: not the answer and not just backwards.

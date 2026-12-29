@@ -13,7 +13,8 @@ const STORY_IMAGE_BASE = "/images/measurelands/story-3d";
 type StoryDefinition = {
   id: string;
   title: string;
-  steps: Array<{ id: string; label: string; image: string }>;
+  /** `because` says why this step comes after the one before it (the first step has none). */
+  steps: Array<{ id: string; label: string; image: string; because?: string }>;
 };
 
 const STORIES: StoryDefinition[] = [
@@ -22,9 +23,9 @@ const STORIES: StoryDefinition[] = [
     title: "Plant the Seed",
     steps: [
       { id: "story-seed-1", label: "Seed", image: "story-seed-1.png" },
-      { id: "story-seed-2", label: "Water the Soil", image: "story-seed-2.png" },
-      { id: "story-seed-3", label: "Sprout", image: "story-seed-3.png" },
-      { id: "story-seed-4", label: "Flower", image: "story-seed-4.png" },
+      { id: "story-seed-2", label: "Water the Soil", image: "story-seed-2.png", because: "The seed is planted before it is watered." },
+      { id: "story-seed-3", label: "Sprout", image: "story-seed-3.png", because: "The seed needs water before it can sprout." },
+      { id: "story-seed-4", label: "Flower", image: "story-seed-4.png", because: "A sprout grows into a flower." },
     ],
   },
   {
@@ -32,9 +33,9 @@ const STORIES: StoryDefinition[] = [
     title: "Butterfly Life Cycle",
     steps: [
       { id: "story-butterfly-1", label: "Egg", image: "story-butterfly-1.png" },
-      { id: "story-butterfly-2", label: "Caterpillar", image: "story-butterfly-2.png" },
-      { id: "story-butterfly-3", label: "Chrysalis", image: "story-butterfly-3.png" },
-      { id: "story-butterfly-4", label: "Butterfly", image: "story-butterfly-4-v2.png" },
+      { id: "story-butterfly-2", label: "Caterpillar", image: "story-butterfly-2.png", because: "A caterpillar hatches out of the egg." },
+      { id: "story-butterfly-3", label: "Chrysalis", image: "story-butterfly-3.png", because: "The caterpillar makes the chrysalis." },
+      { id: "story-butterfly-4", label: "Butterfly", image: "story-butterfly-4-v2.png", because: "The butterfly comes out of the chrysalis." },
     ],
   },
   {
@@ -43,8 +44,8 @@ const STORIES: StoryDefinition[] = [
     // Three steps: each label names what its picture shows.
     steps: [
       { id: "story-teeth-1", label: "Paste on the Brush", image: "story-teeth-1.png" },
-      { id: "story-teeth-2", label: "Brush Teeth", image: "story-teeth-2.png" },
-      { id: "story-teeth-3", label: "Rinse", image: "story-teeth-3.png" },
+      { id: "story-teeth-2", label: "Brush Teeth", image: "story-teeth-2.png", because: "The paste goes on the brush before you brush." },
+      { id: "story-teeth-3", label: "Rinse", image: "story-teeth-3.png", because: "You rinse after you brush." },
     ],
   },
   {
@@ -52,9 +53,9 @@ const STORIES: StoryDefinition[] = [
     title: "Make Toast",
     steps: [
       { id: "story-toast-1", label: "Bread", image: "story-toast-1-v2.png" },
-      { id: "story-toast-2", label: "Into the Toaster", image: "story-toast-2-v2.png" },
-      { id: "story-toast-3", label: "Toast Pops Up", image: "story-toast-3-v2.png" },
-      { id: "story-toast-4", label: "Buttered Toast", image: "story-toast-4-v2.png" },
+      { id: "story-toast-2", label: "Into the Toaster", image: "story-toast-2-v2.png", because: "You need the bread before it goes in the toaster." },
+      { id: "story-toast-3", label: "Toast Pops Up", image: "story-toast-3-v2.png", because: "The bread cooks in the toaster before it pops up." },
+      { id: "story-toast-4", label: "Buttered Toast", image: "story-toast-4-v2.png", because: "You butter the toast after it pops up." },
     ],
   },
 ];
@@ -157,6 +158,25 @@ function otherStorySteps(excludeStoryId: string): RoutineItem[] {
   return STORIES.filter((s) => s.id !== excludeStoryId).flatMap((s) => s.steps.map((step, index) => asItem(step, index)));
 }
 
+// "Explain the sequence", the second half of the lesson focus: why one step comes after another, in
+// the story's own logic. The wrong choices are reasons that are not about the story at all.
+function buildExplainTask(memory: LessonMemory): RoutineTask {
+  const story = chooseStory(memory);
+  const later = 1 + Math.floor(Math.random() * (story.steps.length - 1));
+  const [before, after] = [story.steps[later - 1]!, story.steps[later]!];
+  return {
+    kind: "routineSequence",
+    scene: "meaning",
+    prompt: `Why does ${after.label} come after ${before.label}?`,
+    speakText: `Look at the two story cards. Why does ${after.label} come after ${before.label}?`,
+    badgeLabel: "Explain the Order",
+    items: [asItem(before, later - 1), asItem(after, later)],
+    textOptions: shuffle([after.because!, `${after.label} is the brightest picture.`, `${after.label} was on the left.`]),
+    correctTextOption: after.because!,
+    feedback: { correct: `Yes. ${after.because}`, wrong: `Think about the story: ${after.because}` },
+  };
+}
+
 function buildNextTask(memory: LessonMemory): RoutineTask {
   const story = chooseStory(memory);
   const ordered = story.steps.map((step, index) => asItem(step, index));
@@ -193,6 +213,11 @@ export function generateY1MeasurelandsWeek8Lesson3Task(
   if (!memory.introShown) {
     memory.introShown = true;
     return buildIntroTask();
+  }
+  // Every 7th task explains the order (the focus: "place events in order and explain the sequence").
+  if (memory.cursor % 7 === 6) {
+    memory.cursor += 1;
+    return buildExplainTask(memory);
   }
   const rotation = ROTATION[memory.cursor % ROTATION.length]!;
   memory.cursor += 1;

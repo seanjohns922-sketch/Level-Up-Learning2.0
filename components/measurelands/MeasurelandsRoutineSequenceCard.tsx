@@ -352,8 +352,19 @@ function NextScene({ task, onCorrect, onWrong }: { task: RoutineTask; onCorrect:
 
 function MeaningScene({ task, onCorrect, onWrong }: { task: RoutineTask; onCorrect: () => void; onWrong: () => void }) {
   const options = task.textOptions ?? [];
+  // The story cards being explained, in order, when the question is about them.
+  const shown = task.items ?? [];
   return (
     <Shell badge={task.badgeLabel ?? "What Does It Mean?"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
+      {shown.length ? (
+        <div className="mb-4 flex flex-wrap items-center justify-center gap-3">
+          {shown.map((item) => (
+            <div key={item.id} className="w-[180px]">
+              <RoutineCard item={item} />
+            </div>
+          ))}
+        </div>
+      ) : null}
       <div className="grid grid-cols-1 gap-3">
         {options.map((value) => (
           <button
