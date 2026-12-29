@@ -202,6 +202,24 @@ assert(globalStyles.includes(".number-nexus-level-five .rounded-2xl"), "Level 5 
   for (const mode of ["multi_step_decide", "multi_step_build", "multi_step_solve"]) {
     for (const question of drawMode("y5-w11-l1", mode, 200)) assert(!/%|discount|percent/i.test(JSON.stringify(question)), `y5-w11-l1 ${mode} uses Year 6 percentages: ${question.prompt}`);
   }
+  // W3 L2, W3 L3 and W12 L3 divisibility: no "Type Yes or No"; yes/no choices are balanced.
+  for (const [lessonId, mode] of [["y5-w3-l2", "divisibility_rules"], ["y5-w3-l3", "factor_multiple_algorithm"], ["y5-w12-l3", "factor_multiple_algorithm"]] as const) {
+    const questions = drawMode(lessonId, mode, 1500);
+    for (const question of questions) assert(!/Type Yes or No/.test(question.prompt) && !(question.kind === "typed_response" && /^(Yes|No)$/.test(question.answer ?? "")), `${lessonId} asks to type Yes or No: ${question.prompt}`);
+    const generated = questions.filter((question) => question.options?.length === 2);
+    // Typed-only slots (W12 L3) have no choices to balance.
+    if (questions.some((question) => question.kind === "multiple_choice")) assert(generated.length > 40 && Math.abs(generated.filter((question) => question.answer === "Yes").length / generated.length - 0.5) < 0.15, `${lessonId} yes/no decisions are unbalanced`);
+  }
+  // W6 L2: sharing has one answer; some remainders are shared as fractions or decimals.
+  const sharing = drawMode("y5-w6-l2", "interpreting_remainders_apply", 400);
+  for (const question of sharing) assert(!(question.options ?? []).some((option) => option !== question.answer && option.startsWith(`${question.answer},`)), `${question.prompt} offers "${question.answer}" and a longer version of it`);
+  assert(sharing.some((question) => /\d \d\/\d|\$\d+\.\d\d/.test(question.answer ?? "")), "y5-w6-l2 never shares a remainder as a fraction or decimal");
+  // W9 L2 / W10 L2 "Which is larger": two named values, and "They are equal" is sometimes right.
+  for (const lessonId of ["y5-w9-l2", "y5-w10-l2"]) {
+    const questions = drawMode(lessonId, "benchmark_compare_larger", 300);
+    for (const question of questions) assert(/^Which is larger: .+ or .+\?$/.test(question.prompt), `${lessonId} does not name the two values: ${question.prompt}`);
+    assert(questions.some((question) => question.answer === "They are equal") && questions.some((question) => question.answer !== "They are equal"), `${lessonId} "They are equal" is never or always right`);
+  }
   // W11 L3 and W2 L3: the helper before answering never gives the verdict, and every answer varies.
   for (const [lessonId, mode] of [["y5-w11-l3", "reasonableness_yes_no"], ["y5-w11-l3", "estimate_closer"], ["y5-w11-l3", "quick_estimate"], ["y5-w2-l3", "decimal_reasonableness"]] as const) {
     const questions = drawMode(lessonId, mode, 300).filter((question) => question.kind === "multiple_choice");

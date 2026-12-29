@@ -2654,6 +2654,80 @@ function year5MultiStepCalculationTemplates(mode: string | undefined): MixedOper
 // Level 5 Week 11 Lesson 3 "Estimate & Check": fresh near-round calculations (not the Week 11
 // Lesson 2 strategy items), one neutral helper before answering and the worked estimate only
 // after, and choices in shuffled order. (Level 4 keeps the fixed list below.)
+// Level 5 divisibility (Weeks 3 and 12). Typed items ask for a number the test uses (a digit sum,
+// the last two digits, the one divisor that fits), never "Type Yes or No". Yes/No decisions are two
+// buttons, divisible and not divisible about equally often. Numbers are fresh each time, and the rule
+// box shows every test, so its title never names the answer.
+const YEAR5_DIVISIBILITY_RULES = {
+  type: "rule_box" as const,
+  title: "Divisibility tests",
+  steps: ["2: the last digit is even.", "3 or 9: the digit sum is a multiple of 3 or 9.", "4: the last two digits make a multiple of 4.", "5: the last digit is 0 or 5. 10: it is 0."],
+};
+const YEAR5_TEST_DIVISORS = [2, 3, 4, 5, 6, 9, 10] as const;
+const divides = (value: number, divisor: number) => value % divisor === 0;
+const digitTotal = (value: number) => String(value).split("").reduce((sum, digit) => sum + Number(digit), 0);
+
+function year5DivisibilityTyped(): TypedResponseQuestion {
+  const kind = randInt(0, 2);
+  if (kind === 0) {
+    const value = randInt(312, 9876);
+    const divisor = pickOne([3, 9] as const);
+    return { kind: "typed_response", prompt: `Type the digit sum used to test ${formatMathNumber(value)} for divisibility by ${divisor}.`, answer: String(digitTotal(value)), helper: "Add the digits.", placeholder: "Type the digit sum", visual: YEAR5_DIVISIBILITY_RULES };
+  }
+  if (kind === 1) {
+    const value = randIntWhere(1012, 9987, (candidate) => candidate % 100 >= 10);
+    return { kind: "typed_response", prompt: `Type the two-digit number you would check to test whether ${formatMathNumber(value)} is divisible by 4.`, answer: String(value % 100), helper: "Look at the end of the number.", placeholder: "Type the two digits", visual: YEAR5_DIVISIBILITY_RULES };
+  }
+  const value = randIntWhere(120, 2999, (candidate) => [4, 5, 9].filter((divisor) => divides(candidate, divisor)).length === 1);
+  const divisor = [4, 5, 9].find((candidate) => divides(value, candidate))!;
+  return { kind: "typed_response", prompt: `${formatMathNumber(value)} is divisible by just one of 4, 5 and 9. Type that divisor.`, answer: String(divisor), helper: "Test each one.", placeholder: "Type the divisor", visual: YEAR5_DIVISIBILITY_RULES };
+}
+
+function year5DivisibilityYesNo(): MultipleChoiceQuestion {
+  const divisor = pickOne(YEAR5_TEST_DIVISORS);
+  const divisible = randInt(0, 1) === 0;
+  const value = randIntWhere(120, 9999, (candidate) => divides(candidate, divisor) === divisible && (divisor === 10 || !divides(candidate, 10)));
+  return {
+    kind: "multiple_choice",
+    prompt: `Is ${formatMathNumber(value)} divisible by ${divisor}?`,
+    options: ["Yes", "No"],
+    answer: divisible ? "Yes" : "No",
+    helper: "Use the test, not long division.",
+    explanation: `${formatMathNumber(value)} ÷ ${divisor} ${divisible ? `= ${formatMathNumber(value / divisor)} exactly` : "leaves a remainder"}, so the answer is ${divisible ? "yes" : "no"}.`,
+    visual: YEAR5_DIVISIBILITY_RULES,
+  };
+}
+
+// Level 5 Weeks 9-10 "Which is larger: A or B?": two familiar values written in different forms
+// (fraction, decimal, percentage), sometimes equal, so "They are equal" is a real choice and 1/2 is
+// not the answer by habit.
+const YEAR5_FDP_FORMS: ReadonlyArray<{ value: number; forms: readonly string[] }> = [
+  { value: 0.1, forms: ["1/10", "0.1", "10%"] }, { value: 0.2, forms: ["1/5", "0.2", "20%"] },
+  { value: 0.25, forms: ["1/4", "0.25", "25%"] }, { value: 0.3, forms: ["3/10", "0.3", "30%"] },
+  { value: 0.4, forms: ["2/5", "0.4", "40%"] }, { value: 0.45, forms: ["0.45", "45%"] },
+  { value: 0.5, forms: ["1/2", "0.5", "50%"] }, { value: 0.6, forms: ["3/5", "0.6", "60%"] },
+  { value: 0.65, forms: ["0.65", "65%"] }, { value: 0.7, forms: ["7/10", "0.7", "70%"] },
+  { value: 0.75, forms: ["3/4", "0.75", "75%"] }, { value: 0.8, forms: ["4/5", "0.8", "80%"] },
+  { value: 0.9, forms: ["9/10", "0.9", "90%"] },
+];
+function year5CompareTwoValues(): MultipleChoiceQuestion {
+  const first = pickOne(YEAR5_FDP_FORMS);
+  const equal = randInt(0, 4) === 0;
+  const second = equal ? first : pickOne(YEAR5_FDP_FORMS.filter((entry) => entry !== first));
+  const formA = pickOne(first.forms);
+  const formB = pickOne(second.forms.filter((form) => form !== formA && (form.includes("%") !== formA.includes("%") || form.includes("/") !== formA.includes("/"))));
+  const answer = equal ? "They are equal" : first.value > second.value ? formA : formB;
+  const asPercent = (entry: (typeof YEAR5_FDP_FORMS)[number]) => `${Math.round(entry.value * 100)}%`;
+  return {
+    kind: "multiple_choice",
+    prompt: `Which is larger: ${formA} or ${formB}?`,
+    options: shuffle([formA, formB, "They are equal"]),
+    answer,
+    helper: "Write both in the same form first.",
+    explanation: `${formA} is ${asPercent(first)} and ${formB} is ${asPercent(second)}, so ${equal ? "they are equal" : `${answer} is larger`}.`,
+  };
+}
+
 function year5EstimateAndCheckQuestion(mode: "reasonableness_yes_no" | "estimate_closer" | "quick_estimate"): MultipleChoiceQuestion {
   const near = (base: number, spread: number) => base + pickOne([-1, 1]) * randInt(1, spread);
   const round2 = (value: number) => Math.round(value * 100) / 100;
@@ -14543,6 +14617,7 @@ function generateGenericQuestion(
       },
     ];
     if (asMultipleChoice) {
+      if (lesson.id.startsWith("y5-") && randInt(0, 2) === 0) return year5DivisibilityYesNo();
       const chosen =
         multipleChoiceTemplates[randInt(0, multipleChoiceTemplates.length - 1)] ??
         multipleChoiceTemplates[0]!;
@@ -14556,6 +14631,7 @@ function generateGenericQuestion(
       };
     }
 
+    if (lesson.id.startsWith("y5-")) return year5DivisibilityTyped();
     const chosen = typedTemplates[randInt(0, typedTemplates.length - 1)] ?? typedTemplates[0]!;
     return {
       kind: "typed_response",
@@ -16508,6 +16584,7 @@ function generateGenericQuestion(
       },
     ];
     if (asMultipleChoice) {
+      if (lesson.id.startsWith("y5-") && randInt(0, 2) === 0) return year5DivisibilityYesNo();
       const chosen =
         multipleChoiceTemplates[randInt(0, multipleChoiceTemplates.length - 1)] ??
         multipleChoiceTemplates[0]!;
@@ -16521,6 +16598,7 @@ function generateGenericQuestion(
       };
     }
 
+    if (lesson.id.startsWith("y5-")) return year5DivisibilityTyped();
     const chosen = typedTemplates[randInt(0, typedTemplates.length - 1)] ?? typedTemplates[0]!;
     return {
       kind: "typed_response",
@@ -19667,9 +19745,10 @@ function generateGenericQuestion(
       {
         prompt: "How many lollies does each child get when 34 lollies are shared equally between 5 children?",
         answer: "6 each",
+        // Only one choice answers "how many does each child get": "6 each, 4 left over" was true too.
         options: [
           "6 each",
-          "6 each, 4 left over",
+          "5 each",
           "7 each",
           "Round up to 7 each",
         ],
@@ -19701,10 +19780,31 @@ function generateGenericQuestion(
         answer: "22 each",
         options: [
           "22 each",
-          "22 each, 3 left over",
+          "21 each",
           "23 each",
           "Round up to 23 each",
         ],
+      },
+      // A remainder shared out as a fraction or a decimal (AC9M5N07).
+      {
+        prompt: "13 pizzas are shared equally between 4 families. How much pizza does each family get?",
+        answer: "3 1/4 pizzas",
+        options: ["3 1/4 pizzas", "3 1/2 pizzas", "4 pizzas", "1/4 pizza"],
+      },
+      {
+        prompt: "$13 is shared equally between 4 friends. How much does each friend get?",
+        answer: "$3.25",
+        options: ["$3.25", "$3.20", "$3.40", "$4"],
+      },
+      {
+        prompt: "7 metres of ribbon is cut into 2 equal pieces. How long is each piece?",
+        answer: "3 1/2 m",
+        options: ["3 1/2 m", "3 m", "4 m", "3 1/4 m"],
+      },
+      {
+        prompt: "$22 is shared equally between 4 children. How much does each child get?",
+        answer: "$5.50",
+        options: ["$5.50", "$5.20", "$6", "$5.40"],
       },
       {
         prompt: "How many teams are needed if 125 players are put into teams of 8?",
@@ -19722,7 +19822,7 @@ function generateGenericQuestion(
         options: [
           "8 boxes",
           "7 boxes",
-          "8 boxes, 0 left over",
+          "10 boxes",
           "9 boxes",
         ],
       },
@@ -22547,34 +22647,22 @@ function generateGenericQuestion(
     explicitMode === "benchmark_closest" ||
     explicitMode === "benchmark_compare_larger"
   ) {
-    const templates =
-      explicitMode === "benchmark_compare_larger"
-        ? [
-            { prompt: "Which is larger?", answer: "3/5", options: ["3/5", "1/2", "They are equal", "0"] },
-            { prompt: "Which is larger?", answer: "1/2", options: ["0.45", "1/2", "They are equal", "0.4"] },
-            { prompt: "Which is larger?", answer: "65%", options: ["65%", "3/5", "They are equal", "50%"] },
-            { prompt: "Which is larger?", answer: "1/2", options: ["4/10", "1/2", "They are equal", "40%"] },
-            { prompt: "Which is larger?", answer: "0.55", options: ["0.55", "1/2", "They are equal", "45%"] },
-            { prompt: "Which is larger?", answer: "7/10", options: ["7/10", "60%", "They are equal", "1/2"] },
-          ]
-        : [
-            { prompt: "Which benchmark is 7/10 closest to?", answer: "1/2", options: ["0", "1/2", "1", "It is equal to 1"] },
-            { prompt: "Which benchmark is 0.48 closest to?", answer: "1/2", options: ["0", "1/2", "1", "It is equal to 1"] },
-            { prompt: "Which benchmark is 0.2 closest to?", answer: "0", options: ["0", "1/2", "1", "It is equal to 1/2"] },
-            { prompt: "Which benchmark is 80% closest to?", answer: "1", options: ["0", "1/2", "1", "It is equal to 1/2"] },
-            { prompt: "Which benchmark is 3/8 closest to?", answer: "1/2", options: ["0", "1/2", "1", "It is equal to 1"] },
-            { prompt: "Which benchmark is 12% closest to?", answer: "0", options: ["0", "1/2", "1", "It is equal to 1/2"] },
-          ];
+    if (explicitMode === "benchmark_compare_larger") return year5CompareTwoValues();
+    const templates = [
+      { prompt: "Which benchmark is 7/10 closest to?", answer: "1/2", options: ["0", "1/2", "1", "It is equal to 1"] },
+      { prompt: "Which benchmark is 0.48 closest to?", answer: "1/2", options: ["0", "1/2", "1", "It is equal to 1"] },
+      { prompt: "Which benchmark is 0.2 closest to?", answer: "0", options: ["0", "1/2", "1", "It is equal to 1/2"] },
+      { prompt: "Which benchmark is 80% closest to?", answer: "1", options: ["0", "1/2", "1", "It is equal to 1/2"] },
+      { prompt: "Which benchmark is 3/8 closest to?", answer: "1/2", options: ["0", "1/2", "1", "It is equal to 1"] },
+      { prompt: "Which benchmark is 12% closest to?", answer: "0", options: ["0", "1/2", "1", "It is equal to 1/2"] },
+    ];
     const chosen = templates[randInt(0, templates.length - 1)] ?? templates[0]!;
     return {
       kind: "multiple_choice",
       prompt: chosen.prompt,
       options: shuffle(chosen.options),
       answer: chosen.answer,
-      helper:
-        explicitMode === "benchmark_compare_larger"
-          ? "Think about whether each value is below, equal to, or above 1/2."
-          : "Estimate the position. You do not need exact conversion.",
+      helper: "Estimate the position. You do not need exact conversion.",
     };
   }
 
