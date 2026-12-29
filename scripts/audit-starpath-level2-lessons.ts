@@ -66,6 +66,8 @@ type Task = {
 type Direction = "up" | "down" | "left" | "right";
 const STEP: Record<Direction, Cell> = { up: { r: -1, c: 0 }, down: { r: 1, c: 0 }, left: { r: 0, c: -1 }, right: { r: 0, c: 1 } };
 const debugCorruptions = new Set<Direction>();
+// Yes/No and two-choice shape answers per lesson, in the order drawn.
+const twoChoiceAnswers = new Map<string, string[]>();
 
 // Test and Fix: the route misses the goal, and changing the marked step, and only that step,
 // can make it arrive (the rover stops at the map edge, as the card moves it).
@@ -96,6 +98,8 @@ function checkTask(task: Task, where: string) {
     assert(!blocked.some((cell) => [task.start!, checkpoint, task.goal!].some((spot) => spot.r === cell.r && spot.c === cell.c)), `${where} puts an asteroid on the rover, checkpoint or goal.`);
   }
   if (task.mode === "debug" && task.debugSteps && task.start && task.goal) checkDebug(task, where);
+  assert.doesNotMatch(JSON.stringify((task as { feedback?: unknown }).feedback ?? ""), /\b[Aa] (oval|octagon|irregular)\b/, `${where} says "a" before a vowel.`);
+  if (task.options?.length === 2 && task.correctOptionId) twoChoiceAnswers.set(where, [...(twoChoiceAnswers.get(where) ?? []), task.correctOptionId]);
   if (!task.options?.length) return;
   const ids = task.options.map((option) => option.id);
   assert.equal(new Set(ids).size, ids.length, `${where} repeats an option.`);
@@ -123,10 +127,10 @@ for (const [lessonId, content] of Object.entries(LEVEL_TWO_LESSON_CONTENT)) {
   const taskSet = content.createTaskSet();
   const generators = [taskSet.teaching, ...taskSet.activities];
   for (let round = 0; round < ROUNDS; round += 1) {
-    for (const generate of generators) {
+    generators.forEach((generate, slot) => {
       tasks += 1;
-      checkTask(generate() as unknown as Task, `${lessonId}`);
-    }
+      checkTask(generate() as unknown as Task, slot ? `${lessonId} activity ${slot}` : `${lessonId}`);
+    });
   }
 }
 
@@ -196,5 +200,13 @@ for (const [lessonId, content] of Object.entries(LEVEL_TWO_LESSON_CONTENT)) {
 });
 assert.equal(traceSeen.size, 8, `Trace the shape: only ${traceSeen.size} of the 8 Level 2 shapes were checked.`);
 
+for (const [where, answers] of twoChoiceAnswers) {
+  // Two-choice answers (straight/curved, yes/no) come out near even and never run four alike.
+  for (const answer of answers.length >= 10 ? new Set(answers) : []) {
+    const share = answers.filter((value) => value === answer).length / answers.length;
+    assert(share <= 0.65, `${where}: "${answer}" is right on ${Math.round(share * 100)}% of two-choice questions.`);
+  }
+  answers.forEach((answer, index) => assert(index < 3 || answers.slice(index - 3, index + 1).some((value) => value !== answer), `${where}: "${answer}" is right four times running.`));
+}
 assert(debugCorruptions.size >= 3, `Test and Fix breaks a step the same way every time: ${[...debugCorruptions].join(", ")}.`);
 console.log(`Starpath Level 2 lessons and weekly quizzes: ${Object.keys(LEVEL_TWO_LESSON_CONTENT).length} lessons, ${tasks} generated tasks; options distinct and answered, Australian shape names, no true colour difference marked wrong, one place on the asked side of the map, no repeated quiz questions; every shape traces round and the trace agrees with the answer.`);

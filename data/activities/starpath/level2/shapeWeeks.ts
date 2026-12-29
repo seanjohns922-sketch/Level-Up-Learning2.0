@@ -15,12 +15,19 @@ function rotate<T>(items: readonly T[], by: number): T[] {
 
 const CURVED: L2ShapeId[] = ["circle", "oval"];
 const STRAIGHT: L2ShapeId[] = ["triangle", "square", "rectangle", "pentagon", "hexagon", "trapezoid"];
-const ALL: L2ShapeId[] = [...CURVED, ...STRAIGHT];
 const HAS_PARALLEL: L2ShapeId[] = ["square", "rectangle", "hexagon", "trapezoid"];
 const NO_PARALLEL: L2ShapeId[] = ["triangle", "pentagon"];
 // Circles and ovals have no sides at all, so they have no parallel sides either.
 const NO_PARALLEL_SIDES: L2ShapeId[] = [...NO_PARALLEL, ...CURVED];
-const PARALLEL_YES_NO: L2ShapeId[] = [...HAS_PARALLEL, ...NO_PARALLEL_SIDES];
+// Yes and No answers mixed (never four of one in a row, never strictly alternating).
+const PARALLEL_YES_NO: L2ShapeId[] = ["square", "triangle", "circle", "rectangle", "hexagon", "pentagon", "oval", "trapezoid"];
+// Straight or curved: the two curved shapes come round as often as the six straight ones, so
+// "Straight sides" is right about half the time, not three times in four.
+const EDGE_ORDER: L2ShapeId[] = ["circle", "triangle", "oval", "square", "rectangle", "circle", "pentagon", "oval", "hexagon", "circle", "trapezoid", "oval"];
+
+/** "a triangle", "an oval". */
+const withArticle = (label: string) => `${/^[aeiou]/i.test(label) ? "an" : "a"} ${label}`;
+const withCapitalArticle = (label: string) => `${/^[aeiou]/i.test(label) ? "An" : "A"} ${label}`;
 
 function teaching(
   variant: "featureEdges" | "featureSides" | "featureParallel" | "featureCompare",
@@ -43,7 +50,7 @@ function teaching(
 
 // ── W1 · Straight and Curved ─────────────────────────────────────────────────
 export function edgeTask(round: number, target: number): PracticeTask {
-  const shape = getL2Shape(ALL[round % ALL.length]!);
+  const shape = getL2Shape(EDGE_ORDER[round % EDGE_ORDER.length]!);
   return {
     kind: "starpathShapeFeature",
     mode: "edge",
@@ -57,7 +64,7 @@ export function edgeTask(round: number, target: number): PracticeTask {
     ],
     correctOptionId: shape.curved ? "curved" : "straight",
     feedback: {
-      correct: shape.curved ? `Yes — a ${shape.label} has curved edges.` : `Yes — a ${shape.label} has straight sides.`,
+      correct: shape.curved ? `Yes — ${withArticle(shape.label)} has curved edges.` : `Yes — ${withArticle(shape.label)} has straight sides.`,
       wrong: shape.curved ? "Trace the edge — it curves all the way around." : "Trace the sides — they are straight.",
     },
   };
@@ -106,8 +113,8 @@ export function sidesCountTask(round: number, target: number): PracticeTask {
     options,
     correctOptionId: `n${shape.sides}`,
     feedback: {
-      correct: `Yes — a ${shape.label} has ${shape.sides} sides.`,
-      wrong: `Count each straight side once. A ${shape.label} has ${shape.sides}.`,
+      correct: `Yes — ${withArticle(shape.label)} has ${shape.sides} sides.`,
+      wrong: `Count each straight side once. ${withCapitalArticle(shape.label)} has ${shape.sides}.`,
     },
   };
 }
@@ -166,11 +173,11 @@ export function parallelYesNoTask(round: number, target: number): PracticeTask {
     ],
     correctOptionId: has ? "yes" : "no",
     feedback: {
-      correct: has ? `Yes — this ${shape.label} has parallel sides.` : `Correct — a ${shape.label} has no parallel sides.`,
+      correct: has ? `Yes — this ${shape.label} has parallel sides.` : `Correct — ${withArticle(shape.label)} has no parallel sides.`,
       wrong: has
         ? "Look for two sides that run alongside each other and never meet."
         : shape.curved
-          ? `A ${shape.label} has no straight sides, so it has no parallel sides.`
+          ? `${withCapitalArticle(shape.label)} has no straight sides, so it has no parallel sides.`
           : "None of these sides run alongside each other without meeting.",
     },
   };
