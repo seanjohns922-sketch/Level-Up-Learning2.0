@@ -1,4 +1,4 @@
-import { withArticle } from '@/lib/level7-text';
+import { withArticle, withMinusSigns } from '@/lib/level7-text';
 import { groupDigits, tidyDisplayText } from "@/lib/display-text";
 import type { MultipleChoiceQuestion } from '@/data/activities/year2/lessonEngine';
 import type { Lesson } from '@/data/programs/year1';
@@ -14,8 +14,6 @@ export const gcd=(a:number,b:number):number=>b?gcd(b,a%b):Math.abs(a);
 export const fraction=(n:number,d:number)=>{const f=gcd(n,d);return d/f===1?String(n/f):`${n/f}/${d/f}`;};
 const value=(s:string)=>{const m=s.match(/^(-?)(\d+) (\d+)\/(\d+)$/);if(m)return (Number(m[2])+Number(m[3])/Number(m[4]))*(m[1]?-1:1);const f=s.match(/^(-?\d+)\/(\d+)$/);return f?Number(f[1])/Number(f[2]):Number(s);};
 const decimal=(n:number)=>String(Math.round(n*1000000)/1000000);
-/** Writes negative numbers with a true minus sign (−), as the printed prompts do. */
-const minus=(text:string)=>text.replace(/(^|[\s(,:])-(?=\d)/g,'$1−');
 // Mixed numeral for a positive or negative fraction, e.g. 15/4 → "3 3/4".
 export const mixed=(n:number,d:number)=>{const f=gcd(n,d),N=n/f,D=d/f;if(D===1)return String(N);const w=Math.trunc(N/D),r=Math.abs(N%D);return w?`${w} ${r}/${D}`:`${N}/${D}`;};
 const pow=(n:number,e:number)=>`${n}${String(e).split('').map(d=>'⁰¹²³⁴⁵⁶⁷⁸⁹'[Number(d)]).join('')}`;
@@ -58,8 +56,8 @@ choose(`Which is the prime factorisation of ${v}?`,`${term(first,p)} × ${term(s
  // Mixed forms (a negative fraction, a negative decimal, a positive fraction or decimal) in a shuffled
  // order, so ordering needs a common representation rather than reading points left to right.
  case 15:{const d=pick([4,5,8]),u=coprime(d),f=-u/d,near=Math.round((f+pick([-0.15,-0.1,0.1,0.15]))*100)/100,dec=near<0&&near!==f?near:Math.round((f-0.1)*100)/100,[pn,pd]=pick([[1,4],[1,2],[3,5],[2,5],[3,8],[3,4]]),posDecimal=rnd(0,1)===1;
-  const items:Array<[string,number]>=[[`−${u}/${d}`,f],[minus(decimal(dec)),dec],[posDecimal?decimal(pn/pd):`${pn}/${pd}`,pn/pd]],sorted=[...items].sort((x,y)=>x[1]-y[1]),shown=level7OptionShuffle(items,seed^0x1515),list=(order:number[])=>order.map(k=>sorted[k][0]).join(', ');
-  choose(`Type these values in ascending order: ${shown.map(([t])=>t).join(', ')}.`,list([0,1,2]),[list([2,1,0]),list([1,0,2]),list([0,2,1])],`Write each as a decimal: ${items.map(([t,v])=>t===minus(decimal(v))?t:`${t} = ${minus(decimal(v))}`).join(', ')}. Ascending means smallest to largest: ${list([0,1,2])}.`);break;}
+  const items:Array<[string,number]>=[[`−${u}/${d}`,f],[withMinusSigns(decimal(dec)),dec],[posDecimal?decimal(pn/pd):`${pn}/${pd}`,pn/pd]],sorted=[...items].sort((x,y)=>x[1]-y[1]),shown=level7OptionShuffle(items,seed^0x1515),list=(order:number[])=>order.map(k=>sorted[k][0]).join(', ');
+  choose(`Type these values in ascending order: ${shown.map(([t])=>t).join(', ')}.`,list([0,1,2]),[list([2,1,0]),list([1,0,2]),list([0,2,1])],`Write each as a decimal: ${items.map(([t,v])=>t===withMinusSigns(decimal(v))?t:`${t} = ${withMinusSigns(decimal(v))}`).join(', ')}. Ascending means smallest to largest: ${list([0,1,2])}.`);break;}
  case 16:if(seed%2===1){const place=pick([10,100]),drawn=rnd(1201,9989),amount=drawn%place?drawn:drawn+3,res=Math.round(amount/place)*place,down=Math.floor(amount/place)*place;num(`Round $${amount} to the nearest $${place}.`,res,`Look at the digit after the ${place===10?'tens':'hundreds'} place. $${amount} rounds to $${res}.`,[down===res?res+place:down,res+2*place,res-2*place]);money=true;break;}{const t=rnd(1201,9989),places=pick([1,2]),v=t/1000,unit=10**places,res=Math.floor((t+10**(3-places)/2)/10**(3-places))/unit;num(`Round ${v.toFixed(3)} to ${places} decimal ${places===1?'place':'places'}.`,res,`Look at the digit after the ${places===1?'tenths':'hundredths'} place. The rounded value is ${res.toFixed(places)}.`,[Math.floor(v*unit)/unit,res+1/unit,res-1/unit]);answer=res.toFixed(places);wrong=wrong.map(x=>Number(x).toFixed(places));}break;
  case 17:{const capacity=pick([1,2,5]),need=rnd(21,99)/10,ans=Math.ceil(need/capacity);paintContext={need,capacity};num(`How many whole tins are needed?`,ans,`${need} ÷ ${capacity} = ${decimal(need/capacity)}. Round up to ${ans} tins to have enough.`,[Math.floor(need/capacity),ans+1,ans+2]);answerUnit='tins';break;}
  case 18:{const x=rnd(2,8)*10-0.2,y=rnd(2,8)+0.1,X=Math.round(x/10)*10,Y=Math.round(y);num(`Round ${x} to the nearest ten and ${y} to the nearest whole number. Estimate their product.`,X*Y,`${x} rounds to ${X}; ${y} rounds to ${Y}. Estimated product = ${X} × ${Y} = ${X*Y}.`,[X*Y*10,X*Y/10,X+Y]);break;}
@@ -92,7 +90,7 @@ choose(`Which is the prime factorisation of ${v}?`,`${term(first,p)} × ${term(s
  const options=[answer];for(const w of wrong)if(!options.some(x=>equivalent(x,w))&&(tidy(w)||!tidy(answer)))options.push(w);
  let offset=1;while(options.length<4){const frac=answer.match(/^(\d+)\/(\d+)$/),candidate=frac?`${Number(frac[1])+offset}/${frac[2]}`:Number.isFinite(value(answer))?decimal(value(answer)+offset):`None of these ${offset===1?'':`(${offset})`}`;if(!options.some(x=>equivalent(x,candidate)))options.push(candidate);offset++;}
  // The order comes from its own mixed stream: this LCG's low bits would favour one slot.
- return {readabilityRevision:NUMBER7_READABILITY_REVISION,kind:'multiple_choice',prompt:tidyDisplayText(prompt),answer:groupDigits(answer),options:level7OptionShuffle(options.slice(0,4),seed).map(groupDigits),explanation:tidyDisplayText(explanation),helper:'Choose one answer. Use the skill guide if you need help.',skill:guide.code,seed,lessonId:`y7-w${week}-l${lesson}`,version:2,tier:'fast_thinking',visual,paintContext,diagramSpeech,expectedValue,answerUnit:money?'dollars':answerUnit};
+ return {readabilityRevision:NUMBER7_READABILITY_REVISION,kind:'multiple_choice',prompt:withMinusSigns(tidyDisplayText(prompt)),answer:groupDigits(answer),options:level7OptionShuffle(options.slice(0,4),seed).map(groupDigits),explanation:withMinusSigns(tidyDisplayText(explanation)),helper:'Choose one answer. Use the skill guide if you need help.',skill:guide.code,seed,lessonId:`y7-w${week}-l${lesson}`,version:2,tier:'fast_thinking',visual,paintContext,diagramSpeech,expectedValue,answerUnit:money?'dollars':answerUnit};
 }
 export function generateNumber7Question(_level:unknown,lesson:Lesson,activity:LessonActivity):Number7Question {
  if(!/^y7-w(?:[1-9]|1[0-2])-l[1-3]$/.test(lesson.id))throw new Error('Unsupported Level 7 lesson');

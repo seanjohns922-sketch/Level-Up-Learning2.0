@@ -18,3 +18,8 @@ export function withArticle(phrase: string, capital = false) {
   const article = indefiniteArticle(phrase);
   return `${capital ? article[0].toUpperCase() + article.slice(1) : article} ${phrase}`;
 }
+
+/** Negative numbers with a true minus sign: "-4 °C" → "−4 °C", "(-3)" → "(−3)", "-$15" → "−$15". Hyphens between words or digits stay. */
+export function withMinusSigns(text: string) {
+  return text.replace(/(^|[\s(,:[])-(?=\$?\d)/g, "$1−");
+}

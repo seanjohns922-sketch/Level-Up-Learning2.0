@@ -20,7 +20,7 @@ console.log(`PASS ${checked} generated answer contracts; equivalent fractions, s
 // Comparison inputs must retain all givens, including previously saved questions.
 for(let seed=1;seed<=500;seed++){
  const q=gs.number(5,1,seed,'fast_thinking'),s=level7Answer(q); // Integers are Number week 5.
- const values=s.prompt.match(/-?\d+/g).map(Number);
+ const values=s.prompt.replaceAll('−','-').match(/-?\d+/g).map(Number);
  assert.equal(values.length,4);assert.equal(Number(q.answer),Math.min(...values));
  for(const value of new Set(values))assert.equal(mark(s,String(value)),value===Math.min(...values));
 }

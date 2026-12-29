@@ -1,7 +1,7 @@
 import { groupDigits, tidyDisplayText } from "@/lib/display-text";
 import type { MultipleChoiceQuestion } from '@/data/activities/year2/lessonEngine';
 import { number7Guide, number7ContentKey, NUMBER7_READABILITY_REVISION } from './curriculum';
-import { withArticle } from '@/lib/level7-text';
+import { withArticle, withMinusSigns } from '@/lib/level7-text';
 import { level7OptionShuffle, level7SeedInt } from '@/lib/level7-option-shuffle';
 
 export type Number7Role = 'fast_thinking' | 'reasoning' | 'apply_create';
@@ -380,7 +380,7 @@ export function number7Challenge(week: number, lesson: number, seed: number, rol
   // The order comes from its own mixed stream: this LCG's low bits would favour one slot.
   task.options = level7OptionShuffle(task.options, seed);
   return {
-    ...task, prompt: tidyDisplayText(task.prompt), explanation: tidyDisplayText(task.explanation), answer: groupDigits(task.answer), options: task.options.map(groupDigits), visual, paintContext, diagramSpeech, answerUnit, readabilityRevision: NUMBER7_READABILITY_REVISION, kind: 'multiple_choice' as const, skill: guide.code, seed,
+    ...task, prompt: withMinusSigns(tidyDisplayText(task.prompt)), explanation: withMinusSigns(tidyDisplayText(task.explanation)), answer: groupDigits(task.answer), options: task.options.map(groupDigits), visual, paintContext, diagramSpeech, answerUnit, readabilityRevision: NUMBER7_READABILITY_REVISION, kind: 'multiple_choice' as const, skill: guide.code, seed,
     lessonId: `y7-w${week}-l${lesson}`, version: 2 as const, tier: role,
     helper: 'Choose one answer.',
   } satisfies MultipleChoiceQuestion & {skill:string;seed:number;lessonId:string;version:2;tier:string;diagramSpeech?:string;answerUnit?:string};
