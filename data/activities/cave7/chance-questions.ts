@@ -207,7 +207,8 @@ export function chance7Question(week:number,lesson:number,seed:number,role:Cave7
   else{const d=pick([4,5,8,10]),E=int(5,30);num(`A spinner is claimed to have P(win) = 1/${d}. How many spins are needed to expect ${E} wins?`,d*E,`Expected wins = spins ÷ ${d}, so spins = ${E} × ${d} = ${d*E}.`,[E,E+d]);}
   break;}
  case 23:{
-  const pA=int(2,6)/10,pB=round(pA+pick([-0.2,-0.1,0.1,0.2])),T=pick([100,200,400]),near=int(0,1)?pA:pB,W=Math.round(T*near)+int(-4,4);
+  // Model B is a real probability (never 0), observed wins stay between 1 and T − 1, and they never match Model A exactly.
+  const pA=int(2,6)/10,pB=pick([-0.2,-0.1,0.1,0.2].map(d=>round(pA+d)).filter(p=>p>0&&p<1)),T=pick([100,200,400]),near=int(0,1)?pA:pB,drawn=Math.min(T-1,Math.max(1,Math.round(T*near)+int(-4,4))),W=drawn===pA*T?drawn+1:drawn;
   table('Two models and the recorded results',['Item','Value'],[['Model A: P(win)',pA],['Model B: P(win)',pB],['Observed wins',W],['Trials',T]]);
   if(F){const closer=Math.abs(W/T-pA)<Math.abs(W/T-pB)?'A':'B';choose('Which model is closer to the observed results? Type A or B.',closer,[closer==='A'?'B':'A','Equal','Neither'],`Find the observed share: ${W} ÷ ${T} = ${round(W/T)}. Compare it with each model's probability: ${pA} and ${pB}. The smaller gap is to Model ${closer}.`);}
   else if(R)num('How far is the observed relative frequency from Model A’s probability? Give a decimal.',Math.abs(W/T-pA),`${W} ÷ ${T} = ${round(W/T)}; the gap from ${pA} is ${round(Math.abs(W/T-pA))}.`,[Math.abs(W-pA*T)]);
