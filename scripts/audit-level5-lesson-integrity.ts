@@ -280,7 +280,7 @@ for (let run = 0; run < RUNS; run += 1) {
     }
     if (task.badgeLabel === "Leave a Gate") {
       const gate = Number(/leaving a (\d+)/.exec(task.prompt)![1]);
-      assert.equal(task.correctNumber, task.perimeter - gate, `Gate fencing answer is wrong: ${task.prompt}`);
+      assert.equal(task.correctNumber, task.perimeter! - gate, `Gate fencing answer is wrong: ${task.prompt}`);
       kinds.add("gate");
     }
   }
