@@ -175,8 +175,12 @@ export function recomputeTypedAnswer(prompt: string, visual: unknown, answer: st
     return holds ? Number(answer) : Number.NaN;
   }
   switch (card.type) {
-    case "array":
-      return /product/i.test(prompt) ? card.rows! * card.columns! : null;
+    case "array": {
+      const split = (visual as { splitAfterColumns?: number }).splitAfterColumns;
+      if (split && /teal section/i.test(prompt)) return card.rows! * split;
+      if (split && /violet section/i.test(prompt)) return card.rows! * (card.columns! - split);
+      return /product|total number of dots/i.test(prompt) ? card.rows! * card.columns! : null;
+    }
     case "factor_pair_tree": {
       const open = card.pairs?.find((pair) => pair.left === "?" || pair.right === "?");
       if (!open || !card.product) return null;

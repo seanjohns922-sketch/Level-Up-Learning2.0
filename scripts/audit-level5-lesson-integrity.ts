@@ -468,6 +468,10 @@ for (let week = 1; week <= 7; week += 1) {
     const numbers = String(question.visual?.equation ?? "").match(/\d+/g)!.map(Number);
     assert(numbers.every((n) => n <= 12 || n % 10 === 0), `Pattern Peaks Level 5 Week 3 Lesson 3 quiz is not a scaled small fact: ${question.visual?.equation}`);
   }
+  // Week 6 Lesson 1 "Split an Array": the split array the lesson always shows.
+  for (const question of quizLesson(6, 1)) {
+    assert(question.visual?.type === "array" && question.visual.splitAfterColumns === 10, `Pattern Peaks Level 5 Week 6 Lesson 1 quiz does not show the split array: ${question.prompt}`);
+  }
 }
 
 // Statistica: weekly quizzes come from the lessons, with varied answers, and the faulty entry moves.

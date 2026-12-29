@@ -224,7 +224,14 @@ function sequenceQuestion(level: PatternQuizLevel, week: number, lesson: number,
       const factor = ([[6, 8, 7, 9, 5], [12, 7, 9, 6, 8], [8, 6, 9, 7, 12]] as const)[lesson - 1]![variant]!;
       const extra = ([[3, 2, 5, 4, 3], [4, 6, 2, 5, 3], [5, 3, 4, 2, 6]] as const)[lesson - 1]![variant]!;
       const total = factor * (10 + extra);
-      if (lesson === 1) return typed("Split the factor into friendly parts, then solve.", total, { type: "expression_flow", title: "Split an array", cards: [{ tokens: [String(factor), "×", `(10 + ${extra})`], result: "?" }] });
+      if (lesson === 1) {
+        // The lesson's split array: ten columns in teal, the rest in violet. Most items ask for the whole.
+        const splitArray = { type: "array" as const, rows: factor, columns: 10 + extra, splitAfterColumns: 10 };
+        const part = (["total", "violet", "total", "teal", "total"] as const)[variant]!;
+        if (part === "violet") return typed("How many dots are in the violet section?", factor * extra, splitArray);
+        if (part === "teal") return typed("How many dots are in the teal section?", factor * 10, splitArray);
+        return typed("Find the total number of dots in the split array.", total, splitArray);
+      }
       if (lesson === 2) return typed("Use the ten fact to finish.", total, { type: "expression_flow", title: "Build from friendly numbers", cards: [{ tokens: [`${factor} × 10 = ${factor * 10}`, "so", `${factor} × ${10 + extra}`], result: "?" }] });
       return typed("Find the hidden part.", extra, { type: "expression_flow", title: "Find the hidden factor", cards: [{ tokens: [`${factor} × 10`, "+", `${factor} × ?`, "=", String(total)] }] });
     }
