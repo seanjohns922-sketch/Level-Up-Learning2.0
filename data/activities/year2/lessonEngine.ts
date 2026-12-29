@@ -14197,16 +14197,25 @@ function generateGenericQuestion(
       };
     }
     if (randInt(0, 1) === 0) {
+      // Judge a decimal answer: the exact total (Yes), a place-value slip ten times too big or
+      // small, or a "money" total with three decimal places (No).
       const reasonable = randInt(0, 1) === 0;
-      const off = pickOne([10, 15, 20]);
-      const shownClaim = reasonable ? estimate : estimate > off + 2 && randInt(0, 1) === 0 ? estimate - off : estimate + off;
+      const exact = Math.round((priceA + priceB) * 100) / 100;
+      const slip = pickOne(["bigger", "smaller", "thousandths"] as const);
+      const shown = reasonable ? cents(exact)
+        : slip === "bigger" ? cents(exact * 10)
+          : slip === "smaller" ? cents(Math.round(exact * 10) / 100)
+            : `${cents(exact)}${randInt(1, 9)}`;
+      const verdict = reasonable ? `${shown} is close to that, so it makes sense.`
+        : slip === "thousandths" ? `Money has only two decimal places, for cents, so ${shown} cannot be the total.`
+          : `${shown} is about ten times too ${slip === "bigger" ? "big" : "small"}, so it does not make sense.`;
       return {
         kind: "multiple_choice",
-        prompt: `Use the price board. A student says ${both} cost about ${money(shownClaim)} altogether. Is this reasonable?`,
+        prompt: `Use the price board. A student adds the prices of ${both} and gets ${shown}. Does it make sense?`,
         options: ["Yes", "No"],
         answer: reasonable ? "Yes" : "No",
         helper: "Estimate first.",
-        explanation: worked,
+        explanation: `${worked} ${verdict}`,
         visual,
       };
     }

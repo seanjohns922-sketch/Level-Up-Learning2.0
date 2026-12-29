@@ -132,8 +132,11 @@ function buildLesson(week: number, lesson: Lesson): Draft[] {
       const estimate = Math.round(first) + Math.round(second);
       const worked = `$${first.toFixed(2)} is about $${Math.round(first)} and $${second.toFixed(2)} is about $${Math.round(second)}, so the total is about $${estimate}.`;
       if (index % 2 === 0) return typed(id, lesson, `Round each price to the nearest dollar: $${first.toFixed(2)} + $${second.toFixed(2)}. Type the estimated total.`, estimate, worked);
-      const claim = index === 1 ? estimate : estimate + 20;
-      return choice(id, lesson, `A student says $${first.toFixed(2)} + $${second.toFixed(2)} is about $${claim}. Is this reasonable?`, yesNo(claim === estimate), [yesNo(claim !== estimate)], worked);
+      // Judge a decimal answer, as the lesson does: the exact total, or one ten times too big.
+      const exact = Math.round((first + second) * 100) / 100;
+      const shown = index === 1 ? exact : exact * 10;
+      return choice(id, lesson, `A student adds $${first.toFixed(2)} + $${second.toFixed(2)} and gets $${shown.toFixed(2)}. Does it make sense?`, yesNo(shown === exact), [yesNo(shown !== exact)],
+        `${worked} ${shown === exact ? `$${shown.toFixed(2)} is close to that, so it makes sense.` : `$${shown.toFixed(2)} is about ten times too big, so it does not make sense.`}`);
     }
 
     if (week === 3) {

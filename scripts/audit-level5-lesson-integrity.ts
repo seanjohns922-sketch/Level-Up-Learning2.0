@@ -159,6 +159,18 @@ for (let week = 1; week <= 12; week += 1) {
 const week9 = new Set(buildYear5NumberNexusWeeklyQuiz(9).map(numberQuizKey));
 assert(!buildYear5NumberNexusWeeklyQuiz(10).some((question) => week9.has(numberQuizKey(question))), "Number Level 5 Week 10 quiz repeats Week 9 questions");
 
+// Number Week 2 Lesson 3 "Reasonableness": check whether decimal answers are reasonable (29 Dec
+// re-check). The lesson and its quiz must show a decimal result to judge, and the lesson must
+// include both sensible results and place-value or extra-decimal-place slips.
+{
+  const { lesson, activities } = activitiesFor("y5-w2-l3", "decimal_reasonableness");
+  const judged = activities.flatMap((activity) => Array.from({ length: RUNS }, () => generateQuestion(5, lesson, activity) as NumberQuestion))
+    .filter((question) => /and gets \$\d+\.\d{2,3}\. Does it make sense\?$/.test(question.prompt));
+  assert(judged.some((question) => question.answer === "Yes") && judged.some((question) => question.answer === "No"), "y5-w2-l3 never asks the child to judge a decimal answer both ways");
+  assert(judged.some((question) => /\$\d+\.\d{3}\./.test(question.prompt) && question.answer === "No"), "y5-w2-l3 never shows a money total with three decimal places");
+  assert(buildYear5NumberNexusWeeklyQuiz(2).slice(10).some((question) => /gets \$\d+\.\d{2}\. Does it make sense\?$/.test(question.prompt)), "Number Level 5 Week 2 Lesson 3 quiz never judges a decimal answer");
+}
+
 // Number Week 9 Lesson 2 "Benchmark Fractions": judge against 1/2 without converting (29 Dec
 // re-check). Each pair sits on opposite sides of 1/2, or one value is 1/2, or both are equal.
 {
