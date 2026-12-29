@@ -1007,22 +1007,31 @@ function SplitChooseScene({ task, onCorrect, onWrong }: { task: AreaTask; onCorr
   );
 }
 
-function SplitDragScene({ task, onCorrect }: { task: AreaTask; onCorrect: () => void }) {
+// The Split button is always ready: pressing it on a cut that leaves an L shape is a wrong answer
+// (it used to stay disabled until the slider reached the right cut, so sliding found the answer).
+function SplitDragScene({ task, onCorrect, onWrong }: { task: AreaTask; onCorrect: () => void; onWrong: () => void }) {
   const comp = task.composite!;
   const orient = task.dragOrient ?? "v";
   const max = orient === "h" ? comp.gridH : comp.gridW;
   const [pos, setPos] = useState(Math.max(1, Math.round(max / 2)));
   const [done, setDone] = useState(false);
+  const [wrong, setWrong] = useState(false);
   const atValid = pos === task.dragValidPos;
+  const split = () => {
+    if (atValid) return setDone(true);
+    setWrong(true);
+    onWrong();
+  };
   return (
     <Shell badge={task.badgeLabel ?? "Split the Shape"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
       <div className="rounded-[26px] border border-[rgba(214,184,108,0.4)] bg-[rgba(255,252,245,0.96)] p-3">
-        {done ? <Decomposed gridW={comp.gridW} gridH={comp.gridH} rects={comp.rects} showArea lin={cxLin(task)} /> : <WholeShape gridW={comp.gridW} gridH={comp.gridH} rects={comp.rects} candidates={[{ id: "d", orient, pos, valid: atValid }]} />}
+        {done ? <Decomposed gridW={comp.gridW} gridH={comp.gridH} rects={comp.rects} showArea lin={cxLin(task)} /> : <WholeShape gridW={comp.gridW} gridH={comp.gridH} rects={comp.rects} candidates={[{ id: "d", orient, pos, valid: atValid }]} wrongId={wrong ? "d" : null} />}
       </div>
       {!done ? (
         <div className="space-y-2">
-          <input type="range" min={1} max={max - 1} step={1} value={pos} onChange={(e) => setPos(Number(e.target.value))} className="h-2 w-full cursor-pointer appearance-none rounded-full bg-[rgba(124,58,237,0.18)] accent-[#7c3aed]" />
-          <button type="button" disabled={!atValid} onClick={() => setDone(true)} className={`mx-auto flex min-h-[56px] items-center justify-center rounded-[24px] border-2 px-10 text-lg font-black uppercase shadow-sm transition ${atValid ? "border-[#16a34a] bg-[#16a34a] text-white hover:-translate-y-0.5" : "border-[rgba(214,184,108,0.5)] bg-[#f3ead2] text-[#a98b52]"}`}>{atValid ? "Split here ✓" : "Slide to a rectangle cut"}</button>
+          <input type="range" min={1} max={max - 1} step={1} value={pos} onChange={(e) => { setPos(Number(e.target.value)); setWrong(false); }} className="h-2 w-full cursor-pointer appearance-none rounded-full bg-[rgba(124,58,237,0.18)] accent-[#7c3aed]" />
+          <button type="button" onClick={split} className="mx-auto flex min-h-[56px] items-center justify-center rounded-[24px] border-2 border-[#5b21b6] bg-[#5b21b6] px-10 text-lg font-black uppercase text-white shadow-sm transition hover:-translate-y-0.5">Split here</button>
+          {wrong ? <p className="text-center text-sm font-black text-[#C0564E]">One part is still an L shape.</p> : null}
         </div>
       ) : (
         <>
@@ -1165,7 +1174,7 @@ export function MeasurelandsAreaCard({ task, onCorrect, onWrong, assessmentMode 
   switch (task.scene) {
     case "breakIntro": return <BreakIntroScene task={task} onCorrect={onCorrect} />;
     case "splitChoose": return <SplitChooseScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
-    case "splitDrag": return <SplitDragScene task={task} onCorrect={onCorrect} />;
+    case "splitDrag": return <SplitDragScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
     case "splitWorks": return <SplitWorksScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
     case "compositeSolve": return <CompositeSolveScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
     case "compositeTotal": return <CompositeTotalScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
