@@ -1,16 +1,13 @@
-import { trackCellTask, countTask, relationTask } from "./netTasks";
+import { trackCellTask, relationTask } from "./netTasks";
+import { countVariedTask, varied } from "./lessonVariety";
 import { solidFacesTask, solidPartsTask } from "./solidTasks";
 import { lessonContent, taskSet, teaching } from "./lessonUtils";
 
 const kinds = ["starpathNet", "starpathNet", "starpathNet"] as const;
 
-export const createTrackFaceTaskSet = () => taskSet([trackCellTask, trackCellTask, countTask], teaching("Track a Face", "Follow one face through the fold.", "Pick a face on the net and imagine folding the cube. Opposite faces end up on far sides and never touch."));
-export const createFoldNetTaskSet = () => taskSet([
-  (r, t) => solidPartsTask(r, t, "triPrism"),
-  (r, t) => solidFacesTask(r, t, "pyramid"),
-  (r, t) => solidPartsTask(r, t, "cuboid"),
-], teaching("Parts of a Solid", "Every flat piece of a net becomes a face.", "A solid's net is made of its faces laid out flat. A triangular prism is three rectangles and two triangles; a pyramid is a square and four triangles. Fold it up and count the faces."), 20);
-export const createRelationTaskSet = () => taskSet([relationTask, relationTask, trackCellTask], teaching("Opposite and Adjacent", "Faces are opposite or next to each other.", "Two faces are opposite if they sit across the cube, or next to each other (adjacent) if they share an edge. Fold it up to be sure."), 30);
+export const createTrackFaceTaskSet = () => taskSet([trackCellTask, trackCellTask, countVariedTask], teaching("Track a Face", "Follow one face through the fold.", "Pick a face on the net and imagine folding the cube. Opposite faces end up on far sides and never touch."));
+export const createFoldNetTaskSet = () => taskSet([varied(solidPartsTask), varied(solidFacesTask), varied(solidPartsTask)], teaching("Parts of a Solid", "Every flat piece of a net becomes a face.", "A solid's net is made of its faces laid out flat. A triangular prism is three rectangles and two triangles; a pyramid is a square and four triangles. Fold it up and count the faces."), 20);
+export const createRelationTaskSet = () => taskSet([varied(relationTask), varied(relationTask), trackCellTask], teaching("Opposite and Adjacent", "Faces are opposite or next to each other.", "Two faces are opposite if they sit across the cube, or next to each other (adjacent) if they share an edge. Fold it up to be sure."), 30);
 
 export const TRACK_FACE_CONTENT = lessonContent({
   title: "Track a Face",
