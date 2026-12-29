@@ -81,7 +81,8 @@ const lessonQueue = new Map<string, PracticeTask[]>();
 
 export function generateY5MeasurelandsWeek5Lesson3Task(lessonId: string, _difficulty: Difficulty): PracticeTask {
   const queue = lessonQueue.get(lessonId) ?? [];
-  if (queue.length === 0) queue.push(...jobTasks(choose(JOBS)));
+  // Each step is marked inSequence so the lesson shows it in order instead of rerolling it as a repeat.
+  if (queue.length === 0) queue.push(...jobTasks(choose(JOBS)).map((task) => ({ ...task, inSequence: true })));
   lessonQueue.set(lessonId, queue);
   return queue.shift()!;
 }

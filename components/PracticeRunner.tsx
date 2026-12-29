@@ -569,6 +569,8 @@ export function PracticeRunner({
         continue;
       }
       candidate.difficulty = ctx.difficulty;
+      // A step of a sequence (decide, then solve the same garden) is shown in order, never rerolled away.
+      if (candidate.inSequence) return candidate;
       const repeatKey = buildPracticeTaskRepeatKey(candidate);
       const targetKey = buildPracticeTaskTargetKey(candidate);
       if (!fallbackTask) fallbackTask = candidate;

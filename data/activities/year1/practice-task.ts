@@ -4045,4 +4045,11 @@ export type PracticeTask = (
       route: Array<"up" | "down" | "left" | "right">;
       feedback: { correct: string; wrong: string };
     }
-) & { difficulty?: Difficulty };
+) & {
+  difficulty?: Difficulty;
+  /**
+   * One step of a sequence that must be shown in order, such as "decide the measurement, then solve it
+   * for the same garden" (Level 5 Measurelands Week 5 Lesson 3): the lesson never skips it as a repeat.
+   */
+  inSequence?: boolean;
+};
