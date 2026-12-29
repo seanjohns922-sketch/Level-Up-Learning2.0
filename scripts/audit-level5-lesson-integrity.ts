@@ -171,6 +171,16 @@ assert(!buildYear5NumberNexusWeeklyQuiz(10).some((question) => week9.has(numberQ
   assert(buildYear5NumberNexusWeeklyQuiz(2).slice(10).some((question) => /gets \$\d+\.\d{2}\. Does it make sense\?$/.test(question.prompt)), "Number Level 5 Week 2 Lesson 3 quiz never judges a decimal answer");
 }
 
+// Number Week 4 Lesson 1 "Spot the Pattern": the lesson only uses pairs that share no factor but 1
+// (divisible by 3 and 4 means divisible by 12), so the quiz may not test a pair such as 4 and 6.
+{
+  const gcd = (a: number, b: number): number => (b === 0 ? a : gcd(b, a % b));
+  for (const question of buildYear5NumberNexusWeeklyQuiz(4).slice(0, 5)) {
+    const pair = /divisible by (?:both )?(\d+) and (?:by )?(\d+)/.exec(question.prompt) ?? /multiple of both (\d+) and (\d+)/.exec(question.prompt);
+    if (pair) assert.equal(gcd(Number(pair[1]), Number(pair[2])), 1, `Number Level 5 Week 4 Lesson 1 quiz uses a pair the lesson never teaches: ${question.prompt}`);
+  }
+}
+
 // Number Week 9 Lesson 2 "Benchmark Fractions": judge against 1/2 without converting (29 Dec
 // re-check). Each pair sits on opposite sides of 1/2, or one value is 1/2, or both are equal.
 {

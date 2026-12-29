@@ -168,10 +168,11 @@ function buildLesson(week: number, lesson: Lesson): Draft[] {
         // Spot the Pattern: what divisibility by two numbers does and does not tell you.
         if (index === 0) return choice(id, lesson, "Every multiple of 6 is also a multiple of which number?", 3, [4, 5, 12], "6 = 2 × 3, so every multiple of 6 is a multiple of 3 (and of 2).");
         if (index === 1) return choice(id, lesson, "36 is divisible by 4 and by 9. Must a number divisible by 4 and 9 be divisible by 36?", "Yes", ["No"], "4 and 9 share no factor except 1, so 4 × 9 = 36 must divide it too.");
-        if (index === 2) return choice(id, lesson, "12 is divisible by 4 and by 6. Is 12 divisible by 4 × 6 = 24?", "No", ["Yes"], "4 and 6 share the factor 2, so divisible by both does not mean divisible by 24. 12 is the counterexample.");
-        const [a, b] = index === 3 ? [4, 6] : [6, 9];
-        const lcm = index === 3 ? 12 : 18;
-        return typed(id, lesson, `Type the smallest number that is a multiple of both ${a} and ${b}.`, lcm, `List the multiples of ${b}: ${b}, ${2 * b}, ${3 * b}… The first one that is also a multiple of ${a} is ${lcm}.`);
+        if (index === 2) return choice(id, lesson, "A number is divisible by 3 and by 5. Must it be divisible by 15?", "Yes", ["No"], "3 and 5 share no factor except 1, so 3 × 5 = 15 must divide it too.");
+        // The lesson's typed form, with the pairs it uses (they share no factor except 1).
+        const [a, b, above] = index === 3 ? [3, 4, 100] : [2, 5, 40];
+        const answer = (Math.floor(above / (a * b)) + 1) * a * b;
+        return typed(id, lesson, `Type the smallest number greater than ${above} divisible by both ${a} and ${b}.`, answer, `Divisible by both ${a} and ${b} means divisible by ${a * b}. The first multiple of ${a * b} after ${above} is ${answer}.`);
       }
       if (lesson === 2) {
         const value = 120 + index * 15;
