@@ -20,7 +20,8 @@ const RULES: Rule[] = [
   [/parallelogram has base (\d+) (m|cm), sloping side \d+ \2 and perpendicular height (\d+) \2/, (m) => v('parallelogram', [n(m[1]), n(m[3])], { unit: m[2] })],
   [/Two separate triangular sails have bases (\d+) m and (\d+) m and perpendicular height (\d+) m/, (m) => v('pairTriangles', [n(m[1]), n(m[3]), n(m[2]), n(m[3])], { unit: 'm' })],
   // Prisms
-  [/^A (\d+) cm by (\d+) cm by (\d+) cm box/, (m) => v('rectPrism', [n(m[1]), n(m[2]), n(m[3])], { unit: 'cm' })],
+  [/^An? (\d+) cm by (\d+) cm by (\d+) cm box is filled with 1 cm cubes/, (m) => v('rectPrism', [n(m[1]), n(m[2]), n(m[3])], { unit: 'cm', layers: true })],
+  [/^An? (\d+) cm by (\d+) cm by (\d+) cm box/, (m) => v('rectPrism', [n(m[1]), n(m[2]), n(m[3])], { unit: 'cm' })],
   [/rectangular tank is (\d+) cm by (\d+) cm by (\d+) cm/, (m) => v('rectPrism', [n(m[1]), n(m[2]), n(m[3])], { unit: 'cm', water: true })],
   [/triangular prism has end base (\d+) cm, perpendicular end height (\d+) cm and length (\d+) cm/, (m) => v('triPrism', [n(m[1]), n(m[2]), n(m[3])], { unit: 'cm' })],
   // Circles and wheels

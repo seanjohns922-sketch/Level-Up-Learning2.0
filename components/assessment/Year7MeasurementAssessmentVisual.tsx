@@ -41,6 +41,7 @@ export function measurement7Speech(v:Measurement7Visual){
  if(v.task==='polygonSplit')detail=`A ${n[0]}-sided polygon. Diagonals from one corner split it into triangles.`;
  if(v.task==='circle'&&v.wheel)detail=`A wheel. ${detail}`;
  if(v.task==='rectPrism'&&v.water)detail=`A tank full of water. ${detail}`;
+ if(v.task==='rectPrism'&&v.layers)detail=`${detail} Lines on the box show the 1 ${u} cubes in equal layers.`;
  if(v.task==='pairTriangles')detail=`Sail A: base ${n[0]} metres, perpendicular height ${n[1]} metres. Sail B: base ${n[2]} metres, perpendicular height ${n[3]} metres.`;
  if(v.task==='pairPrisms')detail=`Box A: length ${n[0]}, width ${n[1]}, height ${n[2]} centimetres. Box B: triangular end base ${n[3]}, perpendicular height ${n[4]}, prism length ${n[5]} centimetres.`;
  return [v.description,...labels,detail].join(' ');
@@ -49,7 +50,7 @@ export default function Year7MeasurementAssessmentVisual({visual:v}:{visual:Meas
  const n=v.values,u=v.unit??'cm';let content:ReactNode;
  switch(v.task){
  case 'triangle':case 'parallelogram':content=<AreaPlan b={n[0]} h={n[1]} unit={u} parallel={v.task==='parallelogram'} unknown={v.unknown==='height'}/>;break;
- case 'rectPrism':content=<RectPrismPlan7 n={n} unit={u} water={v.water} unknown={v.unknown==='length'}/>;break;
+ case 'rectPrism':content=<RectPrismPlan7 n={n} unit={u} water={v.water} unknown={v.unknown==='length'} layers={v.layers}/>;break;
  case 'triPrism':content=<TriPrismPlan7 n={n} unit={u}/>;break;
  case 'polygonSplit':content=<PolygonSplitPlan sides={n[0]}/>;break;
  case 'circle':content=<CirclePlan7 value={n[0]} unit={u} measure={v.circleMeasure??'radius'} symbolic={!!v.labels?.includes('symbolic')} wheel={!!v.wheel}/>;break;

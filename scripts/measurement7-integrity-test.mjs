@@ -40,4 +40,8 @@ check('W7L3 (co-interior angles) is mostly about co-interior angles',()=>{
  for(const role of ROLES){const qs=draws(7,3,role),co=qs.filter(q=>q.measurementVisual?.relation==='cointerior').length;assert.ok(co>=qs.length*0.5&&co<qs.length*0.75,`${role}: ${co}/${qs.length}`);}
 });
 
+check('W3L1 boxes are drawn as layers of unit cubes, including "An 8 cm by…" prompts',()=>{
+ for(const role of ROLES)for(const q of draws(3,1,role))if(/cm by \d+ cm by \d+ cm/.test(q.prompt))assert.ok(q.measurementVisual?.task==='rectPrism'&&q.measurementVisual.layers,q.prompt);
+});
+
 console.log(`PASS Measurelands Level 7 integrity: ${checks.join('; ')}.`);

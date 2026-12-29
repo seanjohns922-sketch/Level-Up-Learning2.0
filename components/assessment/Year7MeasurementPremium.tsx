@@ -34,9 +34,20 @@ export function PairTrianglesPlan({ n, unit }: { n: number[]; unit: string }) {
 }
 
 /** Rectangular prism; a tank holds water. The unknown length shows as "?". */
-export function RectPrismPlan7({ n, unit, water = false, unknown = false }: { n: number[]; unit: string; water?: boolean; unknown?: boolean }) {
+export function RectPrismPlan7({ n, unit, water = false, unknown = false, layers = false }: { n: number[]; unit: string; water?: boolean; unknown?: boolean; layers?: boolean }) {
   const k = useKit(), [l, w, h] = n, f = boxFit(l, w, h), x = (W - f.w - f.d * 0.62) / 2 - 10, y = 372;
-  return <Frame k={k}>{Box(k, x, y, f.w, f.h, f.d, water ? { water: 0.72 } : {})}{Dim(x, y + 30, x + f.w, y + 30, unknown ? `? ${unit}` : `${l} ${unit}`)}{Dim(x - 32, y, x - 32, y - f.h, `${h} ${unit}`)}{Dim(x + f.w + 26, y + 12, x + f.w + f.d * 0.62 + 26, y - f.d * 0.42 + 12, `${w} ${unit}`)}</Frame>;
+  return <Frame k={k}>{Box(k, x, y, f.w, f.h, f.d, water ? { water: 0.72 } : {})}{layers && <CubeLayers x={x} y={y} f={f} n={[l, w, h]} />}{Dim(x, y + 30, x + f.w, y + 30, unknown ? `? ${unit}` : `${l} ${unit}`)}{Dim(x - 32, y, x - 32, y - f.h, `${h} ${unit}`)}{Dim(x + f.w + 26, y + 12, x + f.w + f.d * 0.62 + 26, y - f.d * 0.42 + 12, `${w} ${unit}`)}</Frame>;
+}
+
+/** Unit-cube grid on a box's visible faces: one line per cube along each edge, so the equal layers can be counted. */
+function CubeLayers({ x, y, f, n: [l, w, h] }: { x: number; y: number; f: { w: number; h: number; d: number }; n: number[] }) {
+  const dx = f.d * 0.62, dy = -f.d * 0.42, t = y - f.h, line = { stroke: '#fff', strokeOpacity: 0.7, strokeWidth: 1.5 };
+  const steps = (count: number) => Array.from({ length: Math.max(0, count - 1) }, (_, i) => (i + 1) / count);
+  return <g aria-hidden="true">
+    {steps(h).map((s) => <path key={`h${s}`} d={`M${x} ${y - s * f.h}H${x + f.w}L${x + f.w + dx} ${y - s * f.h + dy}`} fill="none" {...line} />)}
+    {steps(l).map((s) => <path key={`l${s}`} d={`M${x + s * f.w} ${y}V${t}L${x + s * f.w + dx} ${t + dy}`} fill="none" {...line} />)}
+    {steps(w).map((s) => <path key={`w${s}`} d={`M${x + s * dx} ${t + s * dy}H${x + f.w + s * dx}V${y + s * dy}`} fill="none" {...line} />)}
+  </g>;
 }
 
 export function TriPrismPlan7({ n, unit }: { n: number[]; unit: string }) {
