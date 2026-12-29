@@ -476,7 +476,7 @@
   "steps": [
    "Find the first place.",
    "Look straight to its left or right.",
-   "Name the place next to it."
+   "Name the place to its left or right in the same row."
   ],
   "tip": "Left and right are as you look at the map.",
   "visual": {

@@ -283,7 +283,7 @@ export function createMapReadingChallengeTaskSet(): RealmLessonTaskSet {
 }
 
 // ── W6 · Positions on a Map — describe how places relate: next-to, above/below ─
-// L1 Next To (left/right), L2 Above and Below (up/down), L3 Position Challenge
+// L1 Left and Right, L2 Above and Below (up/down), L3 Position Detective
 // (both directions, mixed).
 export function createNextToTaskSet(): RealmLessonTaskSet {
   let target = 10;
@@ -293,9 +293,9 @@ export function createNextToTaskSet(): RealmLessonTaskSet {
   return {
     teaching: teaching(
       "mapPositions",
-      "Next To and Beside",
-      "Places sit next to each other, left and right.",
-      "Use the map to work out which place is next to another — on its left or its right."
+      "Left and Right",
+      "Places sit to the left or right of each other.",
+      "Use the map to work out which place is to the left or right of another, in the same row."
     ),
     activities: [
       () => relativeTask(a++, ++target, "horizontal"),
@@ -409,20 +409,20 @@ export const MAP_READING_CHALLENGE_CONTENT = {
 // ── W6 · Positions on a Map ──────────────────────────────────────────────────
 export const NEXT_TO_CONTENT = {
   missionBrief:
-    "Places sit next to each other, left and right. Work out which place is next to another.",
+    "Places sit to the left or right of each other. Work out which place is to the left or right of another.",
   successCriteria: ["find the reference place", "look left and right", "name the place there"],
   artworkSrc: LEVEL_TWO_ARTWORK,
-  teaching: { title: "Next To and Beside", durationMinutes: 1, taskKind: "starpathShapeIntro" },
+  teaching: { title: "Left and Right", durationMinutes: 1, taskKind: "starpathShapeIntro" },
   activities: [
-    { key: "relative-1", title: "Next To", description: "Find the place to the left or right.", taskKinds: ["starpathMapLocate"] },
-    { key: "relative-2", title: "Beside Check", description: "Find another place beside one.", taskKinds: ["starpathMapLocate"] },
-    { key: "relative-3", title: "Beside Master", description: "Reason about left and right.", taskKinds: ["starpathMapLocate"] },
+    { key: "relative-1", title: "Left or Right", description: "Find the place to the left or right.", taskKinds: ["starpathMapLocate"] },
+    { key: "relative-2", title: "Side Check", description: "Find another place to one side.", taskKinds: ["starpathMapLocate"] },
+    { key: "relative-3", title: "Left-Right Master", description: "Reason about left and right.", taskKinds: ["starpathMapLocate"] },
   ],
   reflection: {
     prompt: "How did you find the place?",
     options: ["I found the first place", "I looked left and right", "I named the place there"],
   },
-  practisedSkills: ["Use left and right", "Reason about beside", "Read positions on a map"],
+  practisedSkills: ["Use left and right", "Reason about sides", "Read positions on a map"],
   nextUpLabel: "Above and Below",
   createTaskSet: createNextToTaskSet,
 } satisfies StarpathLessonContent;
