@@ -12,7 +12,7 @@ import { choiceWords, pointWords } from "@/lib/starpath-answer-words";
 import { fewestMoves, runCommands, samePoint, type MoveDir, type Point } from "@/data/activities/starpath/level5/coordinates";
 
 type Task = Extract<PracticeTask, { kind: "starpathCoordinate" }>;
-const STEP = 38, PAD_T = 14, PAD_R = 14;
+const STEP = 38;
 // Building the axes needs room for the typed labels: one box under each tick, one beside each tick, and a
 // single 0 box at the origin, which numbers both axes.
 const LABEL_BOX = { w: 34, h: 30 };
@@ -30,7 +30,8 @@ function StarMark({ cx, cy, colour = "#fcd34d" }: { cx: number; cy: number; colo
 
 export default function StarpathCoordinateCard({ task, onCorrect, onWrong, assessmentMode = false }: { task: Task; assessmentMode?: boolean; onCorrect: (response?: string) => void; onWrong: (answer?: string) => void }) {
   const { bounds } = task;
-  const PAD_L = task.buildAxes ? 44 : 30, PAD_B = task.buildAxes ? 40 : 28;
+  // Typed axis labels need room on every side: a box sits half past the last tick on each axis.
+  const PAD_L = task.buildAxes ? 44 : 30, PAD_B = task.buildAxes ? 40 : 28, PAD_T = task.buildAxes ? 18 : 14, PAD_R = task.buildAxes ? 22 : 14;
   const W = PAD_L + bounds.x * STEP + PAD_R;
   const H = PAD_T + bounds.y * STEP + PAD_B;
   const cx = (x: number) => PAD_L + x * STEP;
