@@ -1528,38 +1528,6 @@
     "reason": "kind mismatch: quiz kind \"protractor:closest\" is not one the lesson produces (protractor:alien / protractor:estimate / protractor:guess)"
   },
   {
-    "key": "L5|number|w1|l2|kind|groups",
-    "level": 5,
-    "realm": "number",
-    "week": 1,
-    "lesson": 2,
-    "reason": "kind mismatch: quiz kind \"groups\" is not one the lesson produces (none)"
-  },
-  {
-    "key": "L5|number|w7|l2|form|choice",
-    "level": 5,
-    "realm": "number",
-    "week": 7,
-    "lesson": 2,
-    "reason": "easier form: quiz form \"choice\" is not one the lesson produces (number-line / typed)"
-  },
-  {
-    "key": "L5|number|w7|l3|form|choice",
-    "level": 5,
-    "realm": "number",
-    "week": 7,
-    "lesson": 3,
-    "reason": "easier form: quiz form \"choice\" is not one the lesson produces (number-line)"
-  },
-  {
-    "key": "L5|number|w11|l2|kind|take-away",
-    "level": 5,
-    "realm": "number",
-    "week": 11,
-    "lesson": 2,
-    "reason": "kind mismatch: quiz kind \"take-away\" is not one the lesson produces (none)"
-  },
-  {
     "key": "L5|pattern|w3|l1|kind|inverse_step_card",
     "level": 5,
     "realm": "pattern",

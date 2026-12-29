@@ -263,6 +263,8 @@ type QuizQuestion = {
   feedbackIncorrect?: string;
   responseType?: "number";
   acceptedValues?: string[];
+  /** Marked on the written form (Level 5 fractions): "11/2" is not "1 1/2", and "34" is not "3/4". */
+  exactText?: boolean;
   placeholder?: string;
   audioText?: string;
   visual?: {
@@ -6243,6 +6245,7 @@ function isQuizQuestionCorrect(
     return quizLessonActivityResults[q.id]?.correct === true;
   }
   if (q.kind === "typed") {
+    if (q.exactText) return isTypedTextExactlyCorrect(quizTyped[q.id] ?? "", [q.correctValue, ...(q.acceptedValues ?? [])]);
     return isTypedAnswerCorrectAgainstAccepted(
       quizTyped[q.id] ?? "",
       q.correctValue,
@@ -6683,6 +6686,24 @@ function isTypedAnswerCorrect(
   }
 
   return false;
+}
+
+/**
+ * A typed answer marked on how it is written: spaces are tidied ("1  1/2", "3 / 4") and a "$" is
+ * ignored, but the digits and the "/" must match one accepted form. Plain numbers still compare as
+ * numbers ("3.250" is "3.25").
+ */
+function isTypedTextExactlyCorrect(rawTyped: string, accepted: Array<string | undefined>) {
+  const tidy = (value: string) => value.trim().toLowerCase().replace(/^\$/, "").replace(/\s*\/\s*/g, "/").replace(/\s+/g, " ");
+  const typed = tidy(rawTyped);
+  if (!typed) return false;
+  const typedNumber = /^-?\d+(\.\d+)?$/.test(typed) ? Number(typed) : null;
+  return accepted.some((value) => {
+    if (!value) return false;
+    const answer = tidy(value);
+    if (typed === answer) return true;
+    return typedNumber !== null && /^-?\d+(\.\d+)?$/.test(answer) && Math.abs(typedNumber - Number(answer)) < 0.000001;
+  });
 }
 
 function isTypedAnswerCorrectAgainstAccepted(
@@ -8952,10 +8973,14 @@ function SessionPage({
       ? [weakestLessonBreakdown.lessonTitle ?? "", (weakestLessonBreakdown.skill ?? "").replace(/_/g, " ")]
       : lessonBreakdown.map((b) => b.lessonTitle ?? "")
     ).filter(Boolean);
-    // Level 5 Measurelands quizzes coach from the weakest lesson's own tip (ML5-16); the quiz id alone fell
-    // through to a length tip ("Compare the ends ...") on the unit, area, time and angle quizzes.
-    const weakestLessonId = year === "Year 5" && quizRealmId === "measurement" && weakestLessonBreakdown
-      ? `y5-measurement-w${week}-l${weakestLessonBreakdown.lessonNumber}`
+    // Level 5 Measurelands and Number quizzes coach from the weakest lesson's own tip (ML5-16, L5N-16); the
+    // quiz id alone fell through to a tip for another skill ("Compare the ends ...", "Count back one step ...").
+    const weakestLessonId = year === "Year 5" && weakestLessonBreakdown
+      ? quizRealmId === "measurement"
+        ? `y5-measurement-w${week}-l${weakestLessonBreakdown.lessonNumber}`
+        : quizRealmId === "number"
+          ? `y5-w${week}-l${weakestLessonBreakdown.lessonNumber}`
+          : null
       : null;
     return getSkillCoaching(resolveCoachingKey({ realmId: quizRealmId, lessonId: weakestLessonId ?? quizLessonId, topicLabels: labels })).tip;
   }, [weakestLessonBreakdown, lessonBreakdown, quizLessonId, quizRealmId, year, week]);

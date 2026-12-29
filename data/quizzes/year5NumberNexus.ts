@@ -10,6 +10,8 @@ export type Year5NumberNexusQuizQuestion = {
   correctValue?: string;
   acceptedValues?: string[];
   responseType?: "number";
+  /** Marked on the written form, so a fraction must be typed as a fraction ("11/2" is not "1 1/2"). */
+  exactText?: boolean;
   audioText?: string;
   /** Why the answer is right, worked from the question's own numbers (shown after a wrong answer). */
   feedbackIncorrect: string;
@@ -29,7 +31,7 @@ function typed(id: string, lessonTag: Lesson, prompt: string, answer: number, fe
 
 /** A typed answer that is not a plain number ("3 1/4"), with the other forms that mean the same. */
 function typedText(id: string, lessonTag: Lesson, prompt: string, answer: string, accepted: string[], feedbackIncorrect: string): Draft {
-  return { id, lessonTag, kind: "typed", prompt, correctValue: answer, acceptedValues: accepted, feedbackIncorrect };
+  return { id, lessonTag, kind: "typed", prompt, correctValue: answer, acceptedValues: accepted, exactText: true, feedbackIncorrect };
 }
 
 // The order of the choices is fixed for each question (so a review shows what was answered) but
@@ -100,10 +102,15 @@ function buildLesson(week: number, lesson: Lesson): Draft[] {
           `${thousandths} thousandths is 0.${String(thousandths).padStart(3, "0")}, so the number is ${value}.`);
       }
       if (lesson === 2) {
-        const packs = 3 + index;
-        const each = 18 + index * 4;
-        return typed(id, lesson, `${packs} packs cost $${each} each. What is the total cost?`, packs * each,
-          `${packs} × $${each} = $${packs * each}.`);
+        // The calculations the lesson asks for, each solved with a strategy of the child's choice.
+        const [prompt, answer, worked] = ([
+          ["26 × 15 =", 390, "26 × 10 = 260 and 26 × 5 = 130, so 26 × 15 = 390."],
+          ["4.5 + 2.35 =", 6.85, "4.50 + 2.35 = 6.85: add the ones, then the tenths and hundredths."],
+          ["384 ÷ 4 + 27 =", 123, "384 ÷ 4 = 96, then 96 + 27 = 123."],
+          ["2,999 + 456 =", 3455, "3,000 + 456 = 3,456, then take away the 1 you added: 3,455."],
+          ["1,203 − 398 =", 805, "1,203 − 400 = 803, then add back 2: 805."],
+        ] as const)[index]!;
+        return typed(id, lesson, prompt, answer, worked);
       }
       const starts = [0.2, 1.1, 2.3, 3.4, 4.05];
       const start = starts[index]!;
@@ -240,17 +247,16 @@ function buildLesson(week: number, lesson: Lesson): Draft[] {
       if (lesson === 1) return choice(id, lesson, `Which fraction is equivalent to ${a}/${b}?`, `${c}/${d}`, [`${a}/${d}`, `${c}/${b}`, `${a + 1}/${b + 1}`],
         `Multiply the top and bottom of ${a}/${b} by ${c / a}: ${c}/${d}.`);
       if (lesson === 2) {
-        const greater = a / b > (c - 1) / d ? `${a}/${b}` : `${c - 1}/${d}`;
-        // a/b is always the greater, so it is named second in some prompts: the answer is not always the first fraction read.
+        // Typed, as the lesson's comparisons are worked: a/b is always the greater, and it is named second
+        // in some prompts. The last item compares a mixed numeral with a proper fraction.
+        if (index === 4) return typedText(id, lesson, "Type the greater fraction: 7/8 or 1 1/4.", "1 1/4", ["5/4"], "7/8 is less than 1 whole, and 1 1/4 is more than 1 whole, so 1 1/4 is greater.");
         const named = index % 2 === 1 ? `${c - 1}/${d} or ${a}/${b}` : `${a}/${b} or ${c - 1}/${d}`;
-        return choice(id, lesson, `Which fraction is greater: ${named}?`, greater, [greater === `${a}/${b}` ? `${c - 1}/${d}` : `${a}/${b}`, "They are equal"],
-          `${a}/${b} = ${c}/${d}, which is more than ${c - 1}/${d}.`);
+        return typedText(id, lesson, `Type the greater fraction: ${named}.`, `${a}/${b}`, [`${c}/${d}`], `${a}/${b} = ${c}/${d}, which is more than ${c - 1}/${d}.`);
       }
-      // Halfway points, including a mixed numeral on a 1-2 line.
-      const halfway = ([["0", "1", "1/2"], ["0", "1/2", "1/4"], ["1/2", "1", "3/4"], ["0", "1/4", "1/8"], ["1", "2", "1 1/2"]] as const)[index]!;
-      const traps = index === 4 ? ["1 1/4", "1 3/4", "2 1/2"] : ["1/2", "1/4", "3/4", "1/8", "1 1/2", "1/3"].filter((value) => value !== halfway[2]).slice(index % 3, (index % 3) + 3);
-      return choice(id, lesson, `Which fraction lies halfway between ${halfway[0]} and ${halfway[1]} on a number line?`, halfway[2], traps,
-        `Halfway between ${halfway[0]} and ${halfway[1]} is ${halfway[2]}.`);
+      // Halfway points on a number line, typed, including a mixed numeral on a 1-2 line.
+      const [from, to, halfway, also] = ([["0", "1", "1/2", "2/4"], ["0", "1/2", "1/4", "2/8"], ["1/2", "1", "3/4", "6/8"], ["0", "1/4", "1/8", "2/16"], ["1", "2", "1 1/2", "3/2"]] as const)[index]!;
+      return typedText(id, lesson, `Type the fraction halfway between ${from} and ${to} on a number line.`, halfway, [also],
+        `Halfway between ${from} and ${to} is ${halfway}.`);
     }
 
     if (week === 8) {
@@ -259,6 +265,8 @@ function buildLesson(week: number, lesson: Lesson): Draft[] {
         `The denominators match, so add the numerators: ${index + 1} + 3 = ${index + 4}.`);
       if (lesson === 2) return typed(id, lesson, `Enter the numerator: 1/2 + 1/${denominator} = ?/${denominator}.`, denominator / 2 + 1,
         `1/2 = ${denominator / 2}/${denominator}, and ${denominator / 2}/${denominator} + 1/${denominator} = ${denominator / 2 + 1}/${denominator}.`);
+      if (index === 4) return typedText(id, lesson, "A ribbon is 2 1/4 m long. 3/4 m is cut off. How many metres are left? Type a mixed numeral.", "1 1/2", ["1 2/4", "3/2", "6/4", "1.5"],
+        "2 1/4 is 9/4, and 9/4 − 3/4 = 6/4 = 1 1/2 m.");
       return typed(id, lesson, `A trail is 1/2 km, then 2/${denominator} km. Enter the numerator of the total in ${denominator}ths.`, denominator / 2 + 2,
         `1/2 km = ${denominator / 2}/${denominator} km, and ${denominator / 2} + 2 = ${denominator / 2 + 2}.`);
     }
@@ -312,10 +320,15 @@ function buildLesson(week: number, lesson: Lesson): Draft[] {
       if (lesson === 1) return typed(id, lesson, `${quantity} tickets cost $${price} each. A $12 fee is added. What is the total?`, quantity * price + 12,
         `${quantity} × $${price} = $${quantity * price}, then add the $12 fee: $${quantity * price + 12}.`);
       if (lesson === 2) {
-        const left = [30, 12, 45, 8, 27][index]!;
-        const budget = quantity * price + left;
-        return typed(id, lesson, `A $${budget} budget pays for ${quantity} items at $${price} each. How much remains?`, left,
-          `${quantity} × $${price} = $${quantity * price}, and $${budget} − $${quantity * price} = $${left}.`);
+        // Strategy Sprint: whole-number and decimal add or subtract, multiply and divide, as the lesson does.
+        const [prompt, answer, worked] = ([
+          ["3,498 + 1,205 =", 4703, "3,500 + 1,205 = 4,705, then take away 2: 4,703."],
+          ["6,012 − 2,998 =", 3014, "6,012 − 3,000 = 3,012, then add back 2: 3,014."],
+          ["7.45 + 2.98 =", 10.43, "7.45 + 3 = 10.45, then take away 0.02: 10.43."],
+          ["48 × 6 =", 288, "50 × 6 = 300, then take away 2 × 6 = 12: 288."],
+          ["672 ÷ 7 =", 96, "7 × 90 = 630 and 7 × 6 = 42, so 672 ÷ 7 = 96."],
+        ] as const)[index]!;
+        return typed(id, lesson, prompt, answer, worked);
       }
       const total = quantity * price;
       // Claims are clearly reasonable (the total to the nearest $10) or clearly not (about double).
@@ -333,9 +346,15 @@ function buildLesson(week: number, lesson: Lesson): Draft[] {
         `${decimal} = ${Math.round(decimal * 100)}/100 = ${numerator}/${denominator}.`);
     }
     if (lesson === 2) {
-      const factor = 125 + index * 25;
-      const multiplier = 12 + index;
-      return typed(id, lesson, `${factor} × ${multiplier} =`, factor * multiplier, `${factor} × 10 = ${fmt(factor * 10)} and ${factor} × ${multiplier - 10} = ${fmt(factor * (multiplier - 10))}; together ${fmt(factor * multiplier)}.`);
+      // Operations & Modelling, as the lesson does: two steps worked left to right, then two-step stories.
+      const [prompt, answer, worked] = ([
+        ["1,450 + 380 − 625 =", 1205, "1,450 + 380 = 1,830, then 1,830 − 625 = 1,205."],
+        ["168 ÷ 8 × 5 =", 105, "168 ÷ 8 = 21, then 21 × 5 = 105."],
+        ["4 packs of 36 pencils are shared equally between 6 tables. How many pencils does each table get?", 24, "4 × 36 = 144 pencils, then 144 ÷ 6 = 24 each."],
+        ["A class has $200. It buys 7 tickets at $24 each. How much money is left?", 32, "7 × $24 = $168, then $200 − $168 = $32."],
+        ["A hall has 12 rows of 18 chairs. 25 chairs are empty. How many chairs are being used?", 191, "12 × 18 = 216 chairs, then 216 − 25 = 191."],
+      ] as const)[index]!;
+      return typed(id, lesson, prompt, answer, worked);
     }
     const candidate = [132, 143, 150, 161, 168][index]!;
     const divisible = candidate % 3 === 0;

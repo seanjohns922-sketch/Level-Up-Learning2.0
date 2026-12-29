@@ -144,8 +144,11 @@ for (let week = 1; week <= 12; week += 1) {
       assert.equal(new Set(item.options).size, item.options.length, `${item.id} has duplicate options.`);
       assert(Number.isInteger(item.correctIndex) && item.correctIndex! >= 0 && item.correctIndex! < item.options.length, `${item.id} has an invalid answer index.`);
     } else {
-      // A mixed-numeral answer ("3 1/4") lists its decimal among the accepted forms.
-      assert(item.correctValue && [item.correctValue, ...(item.acceptedValues ?? [])].some((value) => Number.isFinite(Number(value))), `${item.id} has an invalid constructed answer.`);
+      // A constructed answer is a number, a fraction or a mixed numeral ("2/3", "1 1/2"). A fraction is
+      // marked on how it is written (exactText), so "11/2" is never taken for "1 1/2".
+      const fraction = /^\d+( \d+)?\/\d+$/;
+      assert(item.correctValue && [item.correctValue, ...(item.acceptedValues ?? [])].some((value) => Number.isFinite(Number(value)) || fraction.test(value)), `${item.id} has an invalid constructed answer.`);
+      if (fraction.test(item.correctValue)) assert(item.exactText, `${item.id} is a fraction answer but is not marked on its written form.`);
     }
     quizItems += 1;
   }
@@ -237,6 +240,27 @@ assert(globalStyles.includes(".number-nexus-level-five .rounded-2xl"), "Level 5 
     const verdicts = questions.filter((question) => question.options?.length === 2).map((question) => question.answer);
     if (verdicts.length) assert(Math.abs(verdicts.filter((answer) => answer === "Yes").length / verdicts.length - 0.5) < 0.15, `${lessonId} ${mode} is nearly always ${verdicts[0]}`);
   }
+}
+
+// December 2026 leftovers (L5N-17 to L5N-33): many draws per slot, checked on what the child sees.
+{
+  const lessonById = new Map(YEAR5_PROGRAM.flatMap((week) => week.lessons).map((lesson) => [lesson.id, lesson]));
+  const draws = (lessonId: string, mode: string, count = 300) => {
+    const lesson = lessonById.get(lessonId)!;
+    const activity = buildLessonActivityPool(5, lesson).activities.find((item) => item.config?.mode === mode);
+    assert(activity, `${lessonId} has no ${mode} activity`);
+    return Array.from({ length: count }, () => generateQuestion(5, lesson, activity!) as { prompt: string; answer?: string; options?: string[]; [key: string]: unknown });
+  };
+  const decisions = draws("y5-w4-l1", "spot_pattern_reasoning", 2000).filter((q) => /must it be divisible/.test(q.prompt));
+  assert(decisions.some((q) => String(q.answer).startsWith("No")) && decisions.some((q) => String(q.answer).startsWith("Yes")), "W4 L1: divisible by a and b must sometimes not mean divisible by a × b");
+  for (const q of draws("y5-w9-l3", "real_world_challenge")) assert(!/About|\/(12|15|20|30|60)\b/.test(`${q.prompt} ${q.answer}`), `W9 L3 needs Year 6 denominators or says "about": ${q.prompt}`);
+  for (const q of draws("y5-w12-l2", "multi_step_calc_mixed")) assert(/[a-z]{4}/.test(q.prompt) && !/[×÷]/.test(q.prompt), `W12 L2 modelling item is a bare expression: ${q.prompt}`);
+  for (const lessonId of ["y5-w9-l1", "y5-w10-l1", "y5-w10-l3"]) for (const q of draws(lessonId, "fdp_step_conversion")) assert(!/\/8\b/.test(q.prompt), `${lessonId} converts eighths: ${q.prompt}`);
+  const points = draws("y5-w7-l3", "identify_fraction_point", 900).map((q) => String(q.answer));
+  for (const letter of ["A", "B", "C"]) assert(points.filter((p) => p === letter).length > 200, `W7 L3: point ${letter} is rarely the answer`);
+  for (const lessonId of ["y5-w8-l1", "y5-w8-l2", "y5-w8-l3"]) assert(draws(lessonId, lessonId === "y5-w8-l1" ? "fraction_jump_same" : lessonId === "y5-w8-l2" ? "fraction_jump_related" : "fraction_jump_context", 50).every((q) => typeof q.startFraction === "string" && q.cardLabel !== q.answer), `${lessonId} jumps from a drawn start, and the flag is not the answer`);
+  for (const q of draws("y5-w1-l1", "placement")) assert(!/^Place (0|1) on/.test(q.prompt) && /\d\.\d{2}\b/.test(q.prompt), `W1 L1 places an end or a tenths-only number: ${q.prompt}`);
+  for (const q of draws("y5-w2-l1", "decimal_context")) assert(!/Which item costs more/.test(q.prompt), `W2 L1 asks for an item but marks a price: ${q.prompt}`);
 }
 
 console.log("Level 5 Number Nexus full-year audit passed.");

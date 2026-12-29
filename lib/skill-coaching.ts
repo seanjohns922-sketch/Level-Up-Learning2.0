@@ -7,6 +7,7 @@ import {
   STARPATH_LESSON_COACHING,
   STARPATH_LESSON_COACHING_KEYS,
 } from "@/data/starpath/coaching";
+import { NUMBER_LEVEL5_COACHING, NUMBER_LEVEL5_COACHING_KEYS } from "@/data/number/level5-coaching";
 
 export type SkillCoaching = {
   /** One short rule/strategy ("Coach Tip"). Under 15 words. */
@@ -471,6 +472,7 @@ const TABLE: Record<string, SkillCoaching> = {
   ml_y6_w8_l2: { tip: "Good engineers compare several solutions before choosing the best one." },
   ml_y6_w8_l3: { tip: "The best mathematicians can explain why their solution works." },
   ...STARPATH_LESSON_COACHING,
+  ...NUMBER_LEVEL5_COACHING,
 };
 
 const FALLBACK: SkillCoaching = {
@@ -706,6 +708,7 @@ const LESSON_KEY_MAP: Record<string, string> = {
   "y6-measurement-w8-l2": "ml_y6_w8_l2",
   "y6-measurement-w8-l3": "ml_y6_w8_l3",
   ...STARPATH_LESSON_COACHING_KEYS,
+  ...NUMBER_LEVEL5_COACHING_KEYS,
 };
 
 function normalizeLessonId(lessonId: string): string {
