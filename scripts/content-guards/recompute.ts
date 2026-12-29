@@ -288,7 +288,16 @@ const measurementFieldRule: Rule = (task, _item, draw) => {
   const sides = nums(task.sideLabels);
   if (task.kind === "perimeterCalc" && sides && num(task.perimeter) !== null) {
     add("perimeter-sides", `sides ${sides.join(" + ")}`, sum(sides), [task.perimeter]);
-    if (/^(calc|choose|problem|measureOnce)$/.test(scene)) add("perimeter-answer", `sides ${sides.join(" + ")}`, sum(sides), [task.answerValue, task.correctNumber]);
+    if (/^(calc|choose|problem|measureOnce)$/.test(scene)) {
+      // Level 5 problems (L5-7): the sides drawn as "?" share what the perimeter leaves after the shown
+      // sides, and fencing that leaves a gate is the perimeter less the gate.
+      const hidden = Array.isArray(task.hiddenSides) ? (task.hiddenSides as number[]) : [];
+      const gate = /leaving a (\d+) \w+ gate/.exec(text(task.prompt))?.[1];
+      const shown = sides.filter((_, index) => !hidden.includes(index));
+      if (hidden.length) add("perimeter-answer", `perimeter ${text(task.perimeter)} less ${shown.join(" + ")}, shared by ${hidden.length} sides`, (num(task.perimeter)! - sum(shown)) / hidden.length, [task.answerValue, task.correctNumber]);
+      else if (gate) add("perimeter-answer", `sides ${sides.join(" + ")} less a ${gate} gate`, sum(sides) - Number(gate), [task.answerValue, task.correctNumber]);
+      else add("perimeter-answer", `sides ${sides.join(" + ")}`, sum(sides), [task.answerValue, task.correctNumber]);
+    }
   }
   if (task.kind === "area" && /^(arrayArea|calcArea|calcDims|chooseArea|predictArray|spotMistake)$/.test(scene)) {
     add("area-grid", `${text(task.gridW)} × ${text(task.gridH)}`, product(task.gridW, task.gridH), [task.answerValue, task.correctNumber]);
