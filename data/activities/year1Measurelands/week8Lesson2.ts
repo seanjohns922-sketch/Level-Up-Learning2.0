@@ -131,9 +131,17 @@ function buildBuildTask(memory: LessonMemory): RoutineTask {
   };
 }
 
-// Events that happen before `id` in any day, so they cannot come straight after it.
+// Where an event sits in every child's day: Wake Up, then the DAY_SLOTS in order, then Bed.
+function slotRank(id: string) {
+  if (id === "wakeup") return 0;
+  if (id === "bed") return DAY_SLOTS.length + 1;
+  return DAY_SLOTS.findIndex((slot) => (slot as readonly string[]).includes(id)) + 1;
+}
+
+// Events from an earlier slot than `id`, so they cannot come straight after it in any home. Events
+// from its own slot (dinner and bath) are left out: either can come first.
 function earlierThan(id: string, exclude: readonly string[]) {
-  return ROUTINES.filter((r) => r.order < byId(id).order && !exclude.includes(r.id)).map((r) => r.id);
+  return ROUTINES.filter((r) => slotRank(r.id) < slotRank(id) && !exclude.includes(r.id)).map((r) => r.id);
 }
 
 // Activity C — continue the routine: pick the next event.

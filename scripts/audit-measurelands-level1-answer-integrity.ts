@@ -73,6 +73,10 @@ checks += 1;
       const lastShown = Math.max(...task.items!.map((item) => item.order));
       const wrong = task.buildItems!.filter((item) => item.id !== task.correctTextOption);
       assert(wrong.length === 2 && wrong.every((item) => item.order < lastShown), `What happens next? offers a later event as wrong: ${wrong.map((item) => item.id).join(", ")}.`);
+      // Nor one from the shown event's own slot: after Bath, Dinner could come next in some homes.
+      const sameSlot = (a: string, b: string) => [afterSchool, evening].some((slot) => slot.has(a) && slot.has(b));
+      const last = task.items![task.items!.length - 1]!.id;
+      assert(wrong.every((item) => !sameSlot(last, item.id)), `What happens next? offers ${wrong.map((item) => item.id).join(", ")} after ${last}.`);
     }
   }
   checks += 2;
