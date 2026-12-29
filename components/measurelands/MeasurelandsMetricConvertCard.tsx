@@ -60,7 +60,7 @@ function LabSetScene({ task, onCorrect }: { task: ConvertTask; onCorrect: () => 
       <div className={panel}>
         {ctxLine(task)}
         <MeasurelandsLabInstrument kind={KIND[measure]} value={val} onChange={setVal} max={task.scaleMax ?? 2000} step={task.scaleStep ?? 50} smallUnit={smallU} target={done ? target : null} />
-        <div className={`mx-auto mt-1 w-fit rounded-full px-4 py-1.5 text-lg font-black ${done ? "bg-[rgba(22,163,74,0.14)] text-[#16a34a]" : "bg-[rgba(124,58,237,0.1)] text-[#5b21b6]"}`}>{fmt(val)} {smallU} = {fmt(val / factor)} {bigU}</div>
+        <div className={`mx-auto mt-1 w-fit rounded-full px-4 py-1.5 text-lg font-black ${done ? "bg-[rgba(22,163,74,0.14)] text-[#16a34a]" : "bg-[rgba(124,58,237,0.1)] text-[#5b21b6]"}`}>{fmt(val)} {smallU}{done ? ` = ${fmt(val / factor)} ${bigU}` : ""}</div>
       </div>
       {done ? (
         <button type="button" onClick={onCorrect} className="mx-auto flex min-h-[58px] items-center justify-center rounded-[24px] border-2 border-[#16a34a] bg-[#16a34a] px-10 text-lg font-black uppercase text-white shadow-sm transition hover:-translate-y-0.5">Done — {fmt(task.fromValue ?? 0)} {bigU} ✓</button>

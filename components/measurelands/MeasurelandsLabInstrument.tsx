@@ -29,6 +29,27 @@ export function MeasurelandsLabInstrument({
   const major = Math.max(step, Math.round(max / 4)); // label ~4 values
   const minor = major / 2;
   const rel = (e: React.PointerEvent) => { const r = svgRef.current!.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top, vb: r }; };
+  // Tap anywhere on the instrument to set it, or press and drag from there; the drag holds while the
+  // pointer is down even outside the picture.
+  const startDrag = (e: React.PointerEvent<SVGSVGElement>, move: (e: React.PointerEvent) => void) => {
+    dragging.current = true;
+    e.currentTarget.setPointerCapture?.(e.pointerId);
+    move(e);
+  };
+  const stopDrag = () => { dragging.current = false; };
+  // The handle is a keyboard slider: arrows step one scale step, Home and End jump to the ends.
+  const KEY_STEPS: Record<string, number> = { ArrowUp: step, ArrowRight: step, ArrowDown: -step, ArrowLeft: -step, PageUp: step * 5, PageDown: -step * 5, Home: -max, End: max };
+  const handleProps = {
+    role: "slider",
+    tabIndex: 0,
+    "aria-label": `Set the amount in ${smallUnit}`,
+    "aria-valuemin": 0,
+    "aria-valuemax": max,
+    "aria-valuenow": value,
+    "aria-valuetext": `${fmt(value)} ${smallUnit}`,
+    onKeyDown: (e: React.KeyboardEvent) => { const change = KEY_STEPS[e.key]; if (!change || !onChange) return; e.preventDefault(); onChange(snap(value + change)); },
+    style: { cursor: "grab" },
+  } as const;
 
   if (kind === "jug") {
     const W = 285, H = 300, jx = 40, jw = 108, jTop = 24, jBot = 282, jh = jBot - jTop;
@@ -42,13 +63,13 @@ export function MeasurelandsLabInstrument({
     }
     return (
       <div className="mx-auto" style={{ maxWidth: size }}>
-        <svg ref={svgRef} viewBox={`0 0 ${W} ${H}`} width="100%" style={{ touchAction: "none" }} onPointerMove={onChange ? move : undefined} onPointerUp={() => (dragging.current = false)} onPointerLeave={() => (dragging.current = false)}>
+        <svg ref={svgRef} viewBox={`0 0 ${W} ${H}`} width="100%" style={{ touchAction: "none" }} onPointerDown={onChange ? (e) => startDrag(e, move) : undefined} onPointerMove={onChange ? move : undefined} onPointerUp={stopDrag} onPointerCancel={stopDrag}>
           <rect x={jx} y={jTop} width={jw} height={jh} rx={14} fill="rgba(255,255,255,0.7)" stroke="#7c3aed" strokeWidth={3} />
           <clipPath id="jugclip"><rect x={jx} y={jTop} width={jw} height={jh} rx={14} /></clipPath>
           <g clipPath="url(#jugclip)"><rect x={jx} y={lvl(value)} width={jw} height={jBot - lvl(value)} fill="rgba(59,130,246,0.45)" /><rect x={jx} y={lvl(value)} width={jw} height={6} fill="rgba(59,130,246,0.8)" /></g>
           {target != null ? <><line x1={jx - 6} y1={lvl(target)} x2={jx + jw + 6} y2={lvl(target)} stroke="#16a34a" strokeWidth={3} strokeDasharray="7 5" /><text x={jx - 8} y={lvl(target) + 4} textAnchor="end" fontSize={12} fontWeight={900} fill="#16a34a">target</text></> : null}
           {ticks}
-          {onChange ? <circle cx={jx + jw / 2} cy={lvl(value)} r={13} fill="#7c3aed" stroke="#fff" strokeWidth={3} style={{ cursor: "grab" }} onPointerDown={(e) => { dragging.current = true; (e.target as Element).setPointerCapture?.(e.pointerId); }} /> : null}
+          {onChange ? <circle cx={jx + jw / 2} cy={lvl(value)} r={13} fill="#7c3aed" stroke="#fff" strokeWidth={3} {...handleProps} /> : null}
         </svg>
       </div>
     );
@@ -66,13 +87,13 @@ export function MeasurelandsLabInstrument({
     }
     return (
       <div className="mx-auto" style={{ maxWidth: Math.max(size, 520) /* a long tape needs more width than a jug or dial to stay readable */ }}>
-        <svg ref={svgRef} viewBox={`0 0 ${W} ${H}`} width="100%" style={{ touchAction: "none" }} onPointerMove={onChange ? move : undefined} onPointerUp={() => (dragging.current = false)} onPointerLeave={() => (dragging.current = false)}>
+        <svg ref={svgRef} viewBox={`0 0 ${W} ${H}`} width="100%" style={{ touchAction: "none" }} onPointerDown={onChange ? (e) => startDrag(e, move) : undefined} onPointerMove={onChange ? move : undefined} onPointerUp={stopDrag} onPointerCancel={stopDrag}>
           <rect x={tx} y={tTop} width={tw} height={tHt} rx={8} fill="#fff7df" stroke="#c9962a" strokeWidth={2} />
           <rect x={tx} y={tTop} width={px(value) - tx} height={tHt} rx={8} fill="rgba(124,58,237,0.28)" />
           <text x={tx + tw} y={tTop + tHt + 30} textAnchor="end" fontSize={12} fontWeight={900} fill="#a98b52">{smallUnit}</text>
           {ticks}
           {target != null ? <><line x1={px(target)} y1={tTop - 8} x2={px(target)} y2={tTop + tHt + 8} stroke="#16a34a" strokeWidth={3} strokeDasharray="7 5" /><text x={px(target)} y={tTop - 12} textAnchor="middle" fontSize={12} fontWeight={900} fill="#16a34a">target</text></> : null}
-          {onChange ? <circle cx={px(value)} cy={tTop + tHt / 2} r={13} fill="#7c3aed" stroke="#fff" strokeWidth={3} style={{ cursor: "grab" }} onPointerDown={(e) => { dragging.current = true; (e.target as Element).setPointerCapture?.(e.pointerId); }} /> : null}
+          {onChange ? <circle cx={px(value)} cy={tTop + tHt / 2} r={13} fill="#7c3aed" stroke="#fff" strokeWidth={3} {...handleProps} /> : null}
         </svg>
       </div>
     );
@@ -93,14 +114,14 @@ export function MeasurelandsLabInstrument({
   const [hx, hy] = pt(value, R - 4);
   return (
     <div className="mx-auto" style={{ maxWidth: size }}>
-      <svg ref={svgRef} viewBox={`0 0 ${W} ${H}`} width="100%" style={{ touchAction: "none" }} onPointerMove={onChange ? move : undefined} onPointerUp={() => (dragging.current = false)} onPointerLeave={() => (dragging.current = false)}>
+      <svg ref={svgRef} viewBox={`0 0 ${W} ${H}`} width="100%" style={{ touchAction: "none" }} onPointerDown={onChange ? (e) => startDrag(e, move) : undefined} onPointerMove={onChange ? move : undefined} onPointerUp={stopDrag} onPointerCancel={stopDrag}>
         <path d={`M ${cx - R} ${cy} A ${R} ${R} 0 0 1 ${cx + R} ${cy}`} fill="rgba(124,58,237,0.06)" stroke="#c9962a" strokeWidth={3} />
         {ticks}
         {target != null ? (() => { const [tx1, ty1] = pt(target, R + 2), [tx2, ty2] = pt(target, R - 22); return <line x1={tx1} y1={ty1} x2={tx2} y2={ty2} stroke="#16a34a" strokeWidth={4} strokeLinecap="round" />; })() : null}
         <text x={cx} y={cy + 20} textAnchor="middle" fontSize={12} fontWeight={900} fill="#a98b52">{smallUnit}</text>
         <line x1={cx} y1={cy} x2={hx} y2={hy} stroke="#7c3aed" strokeWidth={5} strokeLinecap="round" />
         <circle cx={cx} cy={cy} r={8} fill="#5b21b6" />
-        {onChange ? <circle cx={hx} cy={hy} r={13} fill="#7c3aed" stroke="#fff" strokeWidth={3} style={{ cursor: "grab" }} onPointerDown={(e) => { dragging.current = true; (e.target as Element).setPointerCapture?.(e.pointerId); }} /> : null}
+        {onChange ? <circle cx={hx} cy={hy} r={13} fill="#7c3aed" stroke="#fff" strokeWidth={3} {...handleProps} /> : null}
       </svg>
     </div>
   );
