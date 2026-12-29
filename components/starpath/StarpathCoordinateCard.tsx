@@ -139,7 +139,10 @@ export default function StarpathCoordinateCard({ task, onCorrect, onWrong }: { t
                 return (
                   <g key={`t${index}`}>
                     {sel ? <circle cx={cx(x)} cy={cy(y)} r="10" fill="none" stroke="#22d3ee" strokeWidth="2.5" /> : null}
-                    <circle cx={cx(x)} cy={cy(y)} r={STEP / 2 - 2} fill="transparent" style={{ cursor: settled ? "default" : "pointer" }} onClick={() => !settled && setSelected({ x, y })} />
+                    <circle cx={cx(x)} cy={cy(y)} r={STEP / 2 - 2} fill="transparent" style={{ cursor: settled ? "default" : "pointer" }}
+                      role="button" tabIndex={settled ? -1 : 0} aria-label={`Point ${x}, ${y}`} aria-pressed={!!sel} className="outline-none focus-visible:stroke-amber-300 focus-visible:[stroke-width:3]"
+                      onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); if (!settled) setSelected({ x, y }); } }}
+                      onClick={() => !settled && setSelected({ x, y })} />
                   </g>
                 );
               })

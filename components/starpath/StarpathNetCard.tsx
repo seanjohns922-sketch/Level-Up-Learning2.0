@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, type CSSProperties } from "react";
+import { useMemo, useState, type CSSProperties, type KeyboardEvent } from "react";
 import { Check, RotateCcw, Star } from "lucide-react";
 import { TaskHeading } from "@/components/starpath/StarpathShapeTaskCard";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
@@ -65,6 +65,12 @@ function NetFaces({
     <div
       style={style}
       onClick={tappable && onTap ? (event) => { event.stopPropagation(); onTap(node.key); } : undefined}
+      // Faces the child taps can be reached with Tab and chosen with Enter or Space.
+      {...(tappable && onTap ? {
+        role: "button", tabIndex: 0, "aria-pressed": isSel, "aria-label": `Face in row ${node.cell.r + 1}, column ${node.cell.c + 1}${isFocus ? ", the marked face" : ""}`,
+        className: "outline-none focus-visible:ring-4 focus-visible:ring-amber-300",
+        onKeyDown: (event: KeyboardEvent<HTMLDivElement>) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); event.stopPropagation(); onTap(node.key); } },
+      } : {})}
     >
       {isFocus ? (
         <span

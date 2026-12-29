@@ -664,6 +664,27 @@ export function starpathCases() {
   slid.ui.click('Check');
   assert.equal(slid.marks.wrong.length, 1, 'a slid triangle is not its reflection');
   checks += 2;
+  // SP5-22: Level 5 grid points and tappable net faces are reached and chosen by keyboard.
+  const COORD = 'components/starpath/StarpathCoordinateCard.tsx';
+  const NET = 'components/starpath/StarpathNetCard.tsx';
+  const plot = { kind: 'starpathCoordinate', mode: 'plot', render: 'tap', target: 3, bounds: { x: 8, y: 8 }, answer: { x: 3, y: 2 }, prompt: 'Plot the point (3, 2).', speakText: 'x', feedback: { correct: 'c', wrong: 'w' } };
+  for (const [x, y, key, right] of [[3, 2, 'Enter', true], [2, 3, ' ', false]]) {
+    const t = harness(COORD, plot, 5);
+    t.find((props) => props['aria-label'] === `Point ${x}, ${y}`).props.onKeyDown({ key, preventDefault() {} });
+    t.ui.click('Check');
+    assert.deepEqual(t.marks, right ? { correct: [JSON.stringify({ x, y })], wrong: [] } : { correct: [], wrong: [`(${x}, ${y})`] }, `keyboard ${JSON.stringify(key)} on point ${x}, ${y}`);
+    checks++;
+  }
+  const cross = [[0, 1], [1, 0], [1, 1], [1, 2], [2, 1], [3, 1]].map(([r, c]) => ({ r, c }));
+  const track = { kind: 'starpathNet', mode: 'trackCell', render: 'single', netId: 'n', target: 1, cells: cross, coloured: true, fold: true, focusKeys: ['0:1'], answerCells: ['2:1'], prompt: 'Tap the face that ends up opposite the marked face.', speakText: 'x', feedback: { correct: 'c', wrong: 'w' } };
+  for (const [face, right] of [['row 3, column 2', true], ['row 2, column 1', false]]) {
+    const t = harness(NET, track, 5);
+    t.find((props) => props['aria-label'] === `Face in ${face}`).props.onKeyDown({ key: 'Enter', preventDefault() {}, stopPropagation() {} });
+    t.ui.click('Check');
+    assert.deepEqual([t.marks.correct.length, t.marks.wrong.length], right ? [1, 0] : [0, 1], `keyboard Enter on the face in ${face}`);
+    if (!right) assert.equal(t.marks.wrong[0], `the face in ${face}`, 'a wrong face is reported by its place');
+    checks++;
+  }
   // 12. Level 6 tessellation: the question waits for a patch of 7; the choice then marks as before.
   const tess = { kind: 'starpathTessellation', mode: 'explain', tileId: 'hexagon', target: 31, prompt: 'Why do these tiles fit together with no gaps?', speakText: 'x',
     options: [{ id: 'angles', label: 'The angles that meet at a corner add to 360 degrees' }, { id: 'colour', label: 'The tiles are different colours' }], correctOptionIds: ['angles'] };
