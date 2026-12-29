@@ -1,7 +1,7 @@
 import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-task";
 import {
   OBJECTS, UNITS, fmtMixed, valueFor, readOptions, comparePair, COMPARE_ITEMS,
-  choose, shuffle, randInt, type Attr,
+  choose, shuffle, type Attr,
 } from "@/data/activities/year5Measurelands/week2Common";
 import { withoutRepeats } from "@/data/activities/year2Measurelands/quizUtils";
 
@@ -91,10 +91,11 @@ function buildMatchTask(): PrecisionTask {
   const o = choose(OBJECTS);
   const u = UNITS[o.attr];
   const real = valueFor(o);
-  // Distractors: far too small, and far too large — clearly unrealistic.
-  const tiny = Math.max(u.step, Math.round((real / 10) / u.step) * u.step);
-  const huge = real + u.ratio * (3 + randInt(3));
-  const options = shuffle([fmtMixed(real, o.attr), fmtMixed(tiny, o.attr), fmtMixed(huge, o.attr)]);
+  // Distractors are clearly unrealistic: a tenth or a fiftieth of the real size, or 20 or 50 times
+  // it. Sometimes both are too small or both too large, so the answer is not always the middle value.
+  const scaled = (factor: number) => Math.max(u.step, Math.round((real * factor) / u.step) * u.step);
+  const [first, second] = choose([[scaled(0.1), scaled(20)], [scaled(0.1), scaled(0.02)], [scaled(20), scaled(50)]] as const);
+  const options = shuffle([...new Set([fmtMixed(real, o.attr), fmtMixed(first, o.attr), fmtMixed(second, o.attr)])]);
   return {
     kind: "precisionMeasure",
     scene: "matchMixed",

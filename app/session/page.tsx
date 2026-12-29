@@ -159,9 +159,7 @@ import { buildY4MeasurelandsWeek6Lesson3QuizTasks } from "@/data/activities/year
 import { buildY4MeasurelandsWeek7Lesson1QuizTasks } from "@/data/activities/year4Measurelands/week7Lesson1";
 import { buildY4MeasurelandsWeek7Lesson2QuizTasks } from "@/data/activities/year4Measurelands/week7Lesson2";
 import { buildY4MeasurelandsWeek7Lesson3QuizTasks } from "@/data/activities/year4Measurelands/week7Lesson3";
-import { buildY5MeasurelandsWeek1Lesson1QuizTasks } from "@/data/activities/year5Measurelands/week1Lesson1";
-import { buildY5MeasurelandsWeek1Lesson2QuizTasks } from "@/data/activities/year5Measurelands/week1Lesson2";
-import { buildY5MeasurelandsWeek1Lesson3QuizTasks } from "@/data/activities/year5Measurelands/week1Lesson3";
+import { buildY5MeasurelandsWeek1QuizTasks } from "@/data/activities/year5Measurelands/week1Quiz";
 import { buildY6MeasurelandsWeek1Lesson1QuizTasks } from "@/data/activities/year6Measurelands/week1Lesson1";
 import { buildY6MeasurelandsWeek1Lesson2QuizTasks } from "@/data/activities/year6Measurelands/week1Lesson2";
 import { buildY6MeasurelandsWeek1Lesson3QuizTasks } from "@/data/activities/year6Measurelands/week1Lesson3";
@@ -183,9 +181,7 @@ import { buildY6MeasurelandsWeek6Lesson3QuizTasks } from "@/data/activities/year
 import { buildY6MeasurelandsWeek7Lesson1QuizTasks } from "@/data/activities/year6Measurelands/week7Lesson1";
 import { buildY6MeasurelandsWeek7Lesson2QuizTasks } from "@/data/activities/year6Measurelands/week7Lesson2";
 import { buildY6MeasurelandsWeek7Lesson3QuizTasks } from "@/data/activities/year6Measurelands/week7Lesson3";
-import { buildY5MeasurelandsWeek2Lesson1QuizTasks } from "@/data/activities/year5Measurelands/week2Lesson1";
-import { buildY5MeasurelandsWeek2Lesson2QuizTasks } from "@/data/activities/year5Measurelands/week2Lesson2";
-import { buildY5MeasurelandsWeek2Lesson3QuizTasks } from "@/data/activities/year5Measurelands/week2Lesson3";
+import { buildY5MeasurelandsWeek2QuizTasks } from "@/data/activities/year5Measurelands/week2Quiz";
 import { buildY5MeasurelandsWeek3Lesson1QuizTasks } from "@/data/activities/year5Measurelands/week3Lesson1";
 import { buildY5MeasurelandsWeek3Lesson2QuizTasks } from "@/data/activities/year5Measurelands/week3Lesson2";
 import { buildY5MeasurelandsWeek3Lesson3QuizTasks } from "@/data/activities/year5Measurelands/week3Lesson3";
@@ -2188,60 +2184,31 @@ function buildY6MeasurelandsWeeklyQuizQuestions(weekNumber: number, questionsPer
 }
 
 function buildY5MeasurelandsWeek1WeeklyQuizQuestions(questionsPerLesson: number): QuizQuestion[] {
-  const lessonTasks: Array<{ lessonNumber: 1 | 2 | 3; tasks: PracticeTask[] }> = [
-    { lessonNumber: 1, tasks: buildY5MeasurelandsWeek1Lesson1QuizTasks().slice(0, questionsPerLesson) },
-    { lessonNumber: 2, tasks: buildY5MeasurelandsWeek1Lesson2QuizTasks().slice(0, questionsPerLesson) },
-    { lessonNumber: 3, tasks: buildY5MeasurelandsWeek1Lesson3QuizTasks().slice(0, questionsPerLesson) },
-  ];
-
-  lessonTasks.forEach(({ lessonNumber, tasks }) => {
-    if (tasks.length !== questionsPerLesson) {
-      throw new Error(
-        `[MeasurelandsWeeklyQuiz] Y5 Week 1 Lesson ${lessonNumber} expected ${questionsPerLesson} questions, received ${tasks.length}.`,
-      );
-    }
-  });
-
-  return lessonTasks.flatMap(({ lessonNumber, tasks }, lessonIndex) =>
-    tasks.map((task, questionIndex) =>
-      buildGroundQuizQuestion(
-        `y5w1mq${lessonIndex * questionsPerLesson + questionIndex + 1}`,
-        lessonNumber,
-        `y5_measurelands_w1_l${lessonNumber}_q${questionIndex + 1}`,
-        task as GroundQuizPracticeTask
-      )
-    )
-  );
+  return buildY5MeasurelandsWholeWeekQuizQuestions(1, questionsPerLesson, buildY5MeasurelandsWeek1QuizTasks());
 }
 
 // Measurelands · Level 5 · Week 2 (Precision Measurement) — 15 questions (5 per
 // lesson): measure more accurately (L1) → mixed metric units (L2) → precision
 // challenges (L3).
 function buildY5MeasurelandsWeek2WeeklyQuizQuestions(questionsPerLesson: number): QuizQuestion[] {
-  const lessonTasks: Array<{ lessonNumber: 1 | 2 | 3; tasks: PracticeTask[] }> = [
-    { lessonNumber: 1, tasks: buildY5MeasurelandsWeek2Lesson1QuizTasks().slice(0, questionsPerLesson) },
-    { lessonNumber: 2, tasks: buildY5MeasurelandsWeek2Lesson2QuizTasks().slice(0, questionsPerLesson) },
-    { lessonNumber: 3, tasks: buildY5MeasurelandsWeek2Lesson3QuizTasks().slice(0, questionsPerLesson) },
-  ];
+  return buildY5MeasurelandsWholeWeekQuizQuestions(2, questionsPerLesson, buildY5MeasurelandsWeek2QuizTasks());
+}
 
-  lessonTasks.forEach(({ lessonNumber, tasks }) => {
-    if (tasks.length !== questionsPerLesson) {
-      throw new Error(
-        `[MeasurelandsWeeklyQuiz] Y5 Week 2 Lesson ${lessonNumber} expected ${questionsPerLesson} questions, received ${tasks.length}.`,
-      );
-    }
+/** Level 5 weeks whose 15 questions are drawn together (5 per lesson, in lesson order). */
+function buildY5MeasurelandsWholeWeekQuizQuestions(week: number, questionsPerLesson: number, tasks: PracticeTask[]): QuizQuestion[] {
+  const totalExpected = questionsPerLesson * 3;
+  if (tasks.length !== totalExpected) {
+    throw new Error(`[MeasurelandsWeeklyQuiz] Y5 Week ${week} expected ${totalExpected} questions, received ${tasks.length}.`);
+  }
+  return tasks.map((task, index) => {
+    const lessonNumber = (Math.floor(index / questionsPerLesson) + 1) as 1 | 2 | 3;
+    return buildGroundQuizQuestion(
+      `y5w${week}mq${index + 1}`,
+      lessonNumber,
+      `y5_measurelands_w${week}_l${lessonNumber}_q${(index % questionsPerLesson) + 1}`,
+      task as GroundQuizPracticeTask
+    );
   });
-
-  return lessonTasks.flatMap(({ lessonNumber, tasks }, lessonIndex) =>
-    tasks.map((task, questionIndex) =>
-      buildGroundQuizQuestion(
-        `y5w2mq${lessonIndex * questionsPerLesson + questionIndex + 1}`,
-        lessonNumber,
-        `y5_measurelands_w2_l${lessonNumber}_q${questionIndex + 1}`,
-        task as GroundQuizPracticeTask
-      )
-    )
-  );
 }
 
 // Measurelands · Level 5 · Week 3 (Perimeter Pro) — 15 questions (5 per lesson):
@@ -2305,43 +2272,17 @@ function buildY5MeasurelandsWeek4WeeklyQuizQuestions(questionsPerLesson: number)
 // Measurelands · Level 5 · Week 5 (Area or Perimeter?) — 15 questions (5 per lesson):
 // area or perimeter (L1) → same area different perimeter (L2) → design challenge (L3).
 function buildY5MeasurelandsWeek5WeeklyQuizQuestions(questionsPerLesson: number): QuizQuestion[] {
-  const totalExpected = questionsPerLesson * 3;
-  const tasks = buildY5MeasurelandsWeek5QuizTasks();
-  if (tasks.length !== totalExpected) {
-    throw new Error(`[MeasurelandsWeeklyQuiz] Y5 Week 5 expected ${totalExpected} questions, received ${tasks.length}.`);
-  }
-  return tasks.map((task, index) => {
-    const lessonNumber = (Math.floor(index / questionsPerLesson) + 1) as 1 | 2 | 3;
-    return buildGroundQuizQuestion(
-      `y5w5mq${index + 1}`,
-      lessonNumber,
-      `y5_measurelands_w5_l${lessonNumber}_q${(index % questionsPerLesson) + 1}`,
-      task as GroundQuizPracticeTask
-    );
-  });
+  return buildY5MeasurelandsWholeWeekQuizQuestions(5, questionsPerLesson, buildY5MeasurelandsWeek5QuizTasks());
 }
 
 // Measurelands · Level 5 · Week 6 (Time Travellers) — 15 questions (5 per lesson):
-// 24-hour time (L1) → read timetables (L2) → plan the journey (L3).
+// 24-hour time (L1) → compare time systems (L2) → time conversion problems (L3).
 function buildY5MeasurelandsWeek6WeeklyQuizQuestions(questionsPerLesson: number): QuizQuestion[] {
-  const totalExpected = questionsPerLesson * 3;
-  const tasks = buildY5MeasurelandsWeek6QuizTasks();
-  if (tasks.length !== totalExpected) {
-    throw new Error(`[MeasurelandsWeeklyQuiz] Y5 Week 6 expected ${totalExpected} questions, received ${tasks.length}.`);
-  }
-  return tasks.map((task, index) => {
-    const lessonNumber = (Math.floor(index / questionsPerLesson) + 1) as 1 | 2 | 3;
-    return buildGroundQuizQuestion(
-      `y5w6mq${index + 1}`,
-      lessonNumber,
-      `y5_measurelands_w6_l${lessonNumber}_q${(index % questionsPerLesson) + 1}`,
-      task as GroundQuizPracticeTask
-    );
-  });
+  return buildY5MeasurelandsWholeWeekQuizQuestions(6, questionsPerLesson, buildY5MeasurelandsWeek6QuizTasks());
 }
 
 // Measurelands · Level 5 · Week 7 (Angle Masters) — 15 questions (5 per lesson):
-// estimate angles (L1) → measure with a protractor (L2) → construct angles (L3).
+// measure angles (L1) → construct angles (L2) → estimate angles (L3).
 function buildY5MeasurelandsWeek7WeeklyQuizQuestions(questionsPerLesson: number): QuizQuestion[] {
   const lessonTasks: Array<{ lessonNumber: 1 | 2 | 3; tasks: PracticeTask[] }> = [
     { lessonNumber: 1, tasks: buildY5MeasurelandsWeek7Lesson1QuizTasks().slice(0, questionsPerLesson) },

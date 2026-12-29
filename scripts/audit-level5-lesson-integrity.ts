@@ -9,6 +9,10 @@ import {
 } from "@/data/activities/year5Measurelands/registry";
 import { buildY5MeasurelandsWeek5QuizTasks } from "@/data/activities/year5Measurelands/week5Quiz";
 import { buildY5MeasurelandsWeek6QuizTasks } from "@/data/activities/year5Measurelands/week6Quiz";
+import { buildY5MeasurelandsWeek1QuizTasks } from "@/data/activities/year5Measurelands/week1Quiz";
+import { buildY5MeasurelandsWeek2QuizTasks } from "@/data/activities/year5Measurelands/week2Quiz";
+import { level5QuizSourceRepeats } from "@/data/activities/year5Measurelands/quizSources";
+import { convertTask } from "@/data/activities/year5Measurelands/week6Common";
 import { typed12Matches, typed24Matches } from "@/lib/time-notation";
 import { checkTask, compareTask, reflectTapTask, rotateTapTask } from "@/data/activities/starpath/level5/transformTasks";
 import { getStarpathQuizTasks } from "@/data/activities/starpath/ground/week1Quiz";
@@ -206,6 +210,45 @@ for (let run = 0; run < RUNS; run += 1) {
     const quiz = buildWeek();
     assert.equal(quiz.length, 15, `Measurement Week ${week} weekly quiz should give fifteen questions`);
     assert.equal(new Set(quiz.map(shownKey)).size, 15, `Measurement Week ${week} weekly quiz repeats a question across lessons`);
+  }
+}
+
+// Measurelands (28 Dec audit): Weeks 1, 2 and 5 never ask about the same object, scenario or pair
+// of gardens twice; answers are not always the first, middle or largest choice; the 24-hour
+// feedback states the rule that applies; Week 8 has no Level 4 temperature tasks.
+{
+  for (let run = 0; run < RUNS; run += 1) {
+    for (const [week, buildWeek] of [[1, buildY5MeasurelandsWeek1QuizTasks], [2, buildY5MeasurelandsWeek2QuizTasks], [5, buildY5MeasurelandsWeek5QuizTasks]] as const) {
+      const quiz = buildWeek();
+      assert.equal(quiz.length, 15, `Measurement Week ${week} weekly quiz should give fifteen questions`);
+      assert.deepEqual(level5QuizSourceRepeats(quiz), [], `Measurement Week ${week} weekly quiz asks about the same thing twice`);
+    }
+  }
+  type Shown = PracticeTask & { scene?: string; prompt?: string; options?: string[]; correctOption?: string; correctSide?: string; correctReason?: string; feedback?: { wrong?: string } };
+  const draw = (lessonId: string, n: number) => Array.from({ length: n }, () => resolveY5MeasurelandsLessonTask(lessonId, "medium") as Shown);
+  const share = (tasks: Shown[], hit: (task: Shown) => boolean) => {
+    assert(tasks.length > 20, "Measurement share check drew too few tasks to judge");
+    return tasks.filter(hit).length / tasks.length;
+  };
+  const value = (text: string) => { const [, whole = "0", , sub = "0"] = /^(?:(\d+) (?:m|kg|L))?\s*(?:((\d+)) (?:cm|g|mL))?$/.exec(text.trim()) ?? []; return Number(whole) * 1000 + Number(sub); };
+  const accuracy = draw("y5-measurement-w1-l2", 600).filter((task) => task.scene === "accuracyPick");
+  assert(share(accuracy, (task) => task.options?.[0] === task.correctOption) < 0.6, "Measurement W1 L2: the first unit is right in most accuracy questions");
+  const match = draw("y5-measurement-w2-l2", 900).filter((task) => task.scene === "matchMixed");
+  const middle = (task: Shown) => { const sorted = [...(task.options ?? [])].sort((a, b) => value(a) - value(b)); return sorted[1] === task.correctOption; };
+  assert(share(match, middle) < 0.6, "Measurement W2 L2: the realistic measurement is nearly always the middle value");
+  const problems = draw("y5-measurement-w2-l3", 900).filter((task) => task.scene === "problem" && task.options?.length);
+  const largest = (task: Shown) => [...(task.options ?? [])].sort((a, b) => value(b) - value(a))[0] === task.correctOption;
+  assert(share(problems, largest) < 0.7, "Measurement W2 L3: the largest option is nearly always right");
+  const compares = [...draw("y5-measurement-w2-l2", 600), ...draw("y5-measurement-w2-l3", 600)].filter((task) => task.scene === "compareMixed");
+  assert(Math.abs(share(compares, (task) => task.correctSide === "b") - 0.5) < 0.15, "Measurement W2: the larger card is nearly always B");
+  const mistakes = draw("y5-measurement-w7-l1", 600).filter((task) => task.scene === "mistake");
+  assert(new Set(mistakes.map((task) => task.correctReason)).size >= 2, "Measurement W7 L1: Professor Gauge always makes the same mistake");
+  for (let n = 0; n < 400; n += 1) {
+    const task = convertTask() as Shown & { minutes: number };
+    if (task.minutes < 13 * 60) assert(!/add 12/.test(task.feedback?.wrong ?? ""), `Measurement W6 convert feedback says "add 12" for ${task.prompt}`);
+  }
+  for (let lesson = 1; lesson <= 3; lesson += 1) {
+    for (const task of draw(`y5-measurement-w8-l${lesson}`, 200)) assert(!/warmest|coldest|temperature|°C/i.test(JSON.stringify(task)), `Measurement W8 L${lesson} pulls a Level 4 temperature task`);
   }
 }
 

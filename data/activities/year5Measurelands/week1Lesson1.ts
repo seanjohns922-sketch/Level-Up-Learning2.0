@@ -1,6 +1,6 @@
 import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-task";
 import {
-  OBJECTS, LADDER, SILLY, UNIT_BIN_LABEL, objectsByUnit,
+  OBJECTS, LADDER, SILLY, UNIT_BIN_LABEL, objectsByUnit, measuredPhrase,
   choose, shuffle, sample, randInt, type Attr, type MetricObject,
 } from "@/data/activities/year5Measurelands/week1Common";
 import { withoutRepeats } from "@/data/activities/year2Measurelands/quizUtils";
@@ -58,8 +58,8 @@ function buildChooseTask(memory: LessonMemory): MetricTask {
     kind: "metricUnit",
     scene: "chooseUnit",
     attribute: o.attr,
-    prompt: `Which unit is best for measuring the ${o.label}?`,
-    speakText: `Which metric unit is the best choice for measuring the ${o.label}?`,
+    prompt: `Which unit is best for measuring ${measuredPhrase(o)}?`,
+    speakText: `Which metric unit is the best choice for measuring ${measuredPhrase(o)}?`,
     badgeLabel: "Which Unit?",
     object: { label: o.label, emoji: o.emoji, context: o.context },
     options: o.options,

@@ -43,20 +43,29 @@ function buildInvestigate(): AreaTask {
 }
 
 // Activity B — same area, different perimeter: which needs more fence?
+// The same question in different places, so the quiz does not ask "Which garden?" three times.
+const FENCED = [
+  { name: "Garden", place: "garden", need: "needs more fencing", item: "fence" },
+  { name: "Paddock", place: "paddock", need: "needs more fencing", item: "fence" },
+  { name: "Pool", place: "pool area", need: "needs a longer safety fence", item: "safety fence" },
+  { name: "Playground", place: "playground", need: "needs a longer border", item: "border" },
+] as const;
+
 function buildMoreFenceTask(): AreaTask {
   const [A, B] = sameAreaPair();
   const periA = 2 * (A[0] + A[1]), periB = 2 * (B[0] + B[1]);
-  const bigger = periA >= periB ? "Garden A" : "Garden B";
+  const place = choose([...FENCED]);
+  const bigger = periA >= periB ? `${place.name} A` : `${place.name} B`;
   return {
     kind: "area",
     scene: "compareArea",
     compareMode: "perimeter",
     areaUnit: "m²",
-    prompt: "Which garden needs more fencing?",
-    speakText: "Both gardens cover the same amount of space. Which one needs more fencing around it?",
+    prompt: `Which ${place.place} ${place.need}?`,
+    speakText: `Both cover the same amount of space. Which ${place.place} ${place.need} around it?`,
     badgeLabel: "Which Needs More Fence?",
-    compareShapes: { a: shape(A, "Garden A", "🚧"), b: shape(B, "Garden B", "🚧") },
-    feedback: { correct: `Yes — ${bigger} has a longer outline, so it needs more fence.`, wrong: "Same space, but a longer, thinner shape needs more fence around it." },
+    compareShapes: { a: shape(A, `${place.name} A`, "🚧"), b: shape(B, `${place.name} B`, "🚧") },
+    feedback: { correct: `Yes — ${bigger} has a longer outline, so it needs more ${place.item}.`, wrong: `Same space, but a longer, thinner shape needs more ${place.item} around it.` },
   };
 }
 

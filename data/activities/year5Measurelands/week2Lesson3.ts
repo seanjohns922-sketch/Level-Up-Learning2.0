@@ -40,28 +40,32 @@ function buildIntroTask(): PrecisionTask {
   };
 }
 
-// Activity A — Construction: which board is long enough (at least X)?
+// Activity A — Construction: a board long enough (at least X), or one that fits a gap (no more
+// than X). Half the time the longest board is wrong, so the need must be read.
 function buildConstructionTask(): PrecisionTask {
   const u = UNITS.length;
   const need = 100 + rangeStep(20, 80, u.step) + (randInt(2) === 0 ? 100 : 0); // e.g. 1 m 40, 2 m 30
-  const correct = need + rangeStep(u.step, 40, u.step); // long enough
-  const short1 = need - rangeStep(u.step, 30, u.step);
-  const short2 = need - rangeStep(35, 60, u.step);
-  const options = shuffle([correct, short1, short2].map((v) => fmtMixed(v, "length")));
+  const fitGap = randInt(2) === 0;
+  const correct = fitGap ? need - rangeStep(u.step, 40, u.step) : need + rangeStep(u.step, 40, u.step);
+  const wrong1 = fitGap ? need + rangeStep(u.step, 30, u.step) : need - rangeStep(u.step, 30, u.step);
+  const wrong2 = fitGap ? need + rangeStep(35, 60, u.step) : need - rangeStep(35, 60, u.step);
+  const options = shuffle([correct, wrong1, wrong2].map((v) => fmtMixed(v, "length")));
+  const limit = fmtMixed(need, "length");
+  const prompt = fitGap ? `Which board fits in a ${limit} gap?` : `Which board is at least ${limit} long?`;
   return {
     kind: "precisionMeasure",
     scene: "problem",
     attribute: "length",
-    prompt: "Which board is long enough?",
-    speakText: `You need a board at least ${fmtMixed(need, "length")} long. Which board is long enough?`,
+    prompt,
+    speakText: fitGap ? `A shelf gap is ${limit} wide. The board must be no longer than the gap. Which board fits?` : `You need a board at least ${limit} long. Which board is long enough?`,
     badgeLabel: "Construction Challenge",
-    object: { label: "timber board", emoji: "🪵", context: `needs at least ${fmtMixed(need, "length")}` },
-    note: `Needs to be at least ${fmtMixed(need, "length")}.`,
+    object: { label: "timber board", emoji: "🪵", context: fitGap ? `gap of ${limit}` : `needs at least ${limit}` },
+    note: fitGap ? `Must be no longer than ${limit}.` : `Needs to be at least ${limit}.`,
     options,
     correctOption: fmtMixed(correct, "length"),
     feedback: {
-      correct: `Yes — ${fmtMixed(correct, "length")} is long enough.`,
-      wrong: `The others are too short — you need at least ${fmtMixed(need, "length")}.`,
+      correct: fitGap ? `Yes — ${fmtMixed(correct, "length")} fits in the ${limit} gap.` : `Yes — ${fmtMixed(correct, "length")} is long enough.`,
+      wrong: fitGap ? `The others are too long — the board must be no more than ${limit}.` : `The others are too short — you need at least ${limit}.`,
     },
   };
 }
@@ -95,46 +99,57 @@ function buildScienceTask(): PrecisionTask {
   };
 }
 
-// Activity C — Mission: which container holds enough, then justify.
+// Activity C — Mission: which container holds enough, or which one is too small; or judge a
+// chosen bottle. The amounts are in the question itself, at body size.
 function buildMissionTask(asJustify = false): PrecisionTask {
   const u = UNITS.capacity;
   const need = 1000 + rangeStep(100, 800, u.step); // e.g. 1 L 500 mL
   if (asJustify) {
+    const enough = randInt(2) === 0;
+    const bottle = enough ? need + rangeStep(u.step, 300, u.step) : need - rangeStep(u.step, 300, u.step);
+    const moreText = "It holds a little more than we need";
+    const lessText = "It holds less than we need";
+    const correctReason = enough ? moreText : lessText;
     return {
       kind: "precisionMeasure",
       scene: "problem",
       attribute: "capacity",
-      prompt: "Why is this a good bottle for the juice?",
-      speakText: `You chose a ${fmtMixed(need + 300, "capacity")} bottle for ${fmtMixed(need, "capacity")} of juice. Why is that a good choice?`,
+      prompt: enough
+        ? `A ${fmtMixed(bottle, "capacity")} bottle was chosen for ${fmtMixed(need, "capacity")} of juice. Why is it a good choice?`
+        : `A ${fmtMixed(bottle, "capacity")} bottle was chosen for ${fmtMixed(need, "capacity")} of juice. What is wrong with it?`,
+      speakText: `A ${fmtMixed(bottle, "capacity")} bottle was chosen for ${fmtMixed(need, "capacity")} of juice. ${enough ? "Why is it a good choice?" : "What is wrong with it?"}`,
       badgeLabel: "Precision Mission",
-      object: { label: "juice bottle", emoji: "🧃", context: `${fmtMixed(need + 300, "capacity")} bottle · ${fmtMixed(need, "capacity")} juice` },
-      reasonOptions: shuffle([
-        "It holds a little more than we need",
-        "It is the biggest bottle",
-        "Bigger bottles are always better",
-      ]),
-      correctReason: "It holds a little more than we need",
-      feedback: { correct: "Yes — it holds just enough, with a little to spare.", wrong: "We want just enough to fit the juice — a little more than we need." },
+      object: { label: "bottle", emoji: "🍶", context: `${fmtMixed(bottle, "capacity")} bottle · ${fmtMixed(need, "capacity")} juice` },
+      reasonOptions: shuffle([moreText, lessText, "It is the biggest bottle"]),
+      correctReason,
+      feedback: enough
+        ? { correct: "Yes — it holds just enough, with a little to spare.", wrong: `Compare ${fmtMixed(bottle, "capacity")} with ${fmtMixed(need, "capacity")}: the bottle holds a little more.` }
+        : { correct: "Yes — the juice would overflow.", wrong: `Compare ${fmtMixed(bottle, "capacity")} with ${fmtMixed(need, "capacity")}: the bottle holds less.` },
     };
   }
-  const correct = need + rangeStep(u.step, 300, u.step);
+  const tooSmall = randInt(2) === 0;
+  const big1 = need + rangeStep(u.step, 300, u.step);
+  const big2 = need + rangeStep(350, 700, u.step);
   const small1 = need - rangeStep(u.step, 300, u.step);
   const small2 = need - rangeStep(350, 700, u.step);
-  const options = shuffle([correct, small1, small2].map((v) => fmtMixed(v, "capacity")));
+  // "Holds enough": one big enough, two too small. "Too small": one too small, two big enough.
+  const [correct, others] = tooSmall ? [small1, [big1, big2]] : [big1, [small1, small2]];
+  const options = shuffle([correct, ...others].map((v) => fmtMixed(v, "capacity")));
+  const amount = fmtMixed(need, "capacity");
   return {
     kind: "precisionMeasure",
     scene: "problem",
     attribute: "capacity",
-    prompt: "Which container holds enough juice?",
-    speakText: `You need to pour ${fmtMixed(need, "capacity")} of juice. Which container holds enough?`,
+    prompt: tooSmall ? `Which container is too small for ${amount} of juice?` : `Which container holds ${amount} of juice?`,
+    speakText: tooSmall ? `You need to pour ${amount} of juice. Which container is too small?` : `You need to pour ${amount} of juice. Which container holds enough?`,
     badgeLabel: "Precision Mission",
-    object: { label: "juice", emoji: "🧃", context: `needs at least ${fmtMixed(need, "capacity")}` },
-    note: `Needs at least ${fmtMixed(need, "capacity")}.`,
+    object: { label: "juice", emoji: "🧃", context: `${amount} of juice` },
+    note: tooSmall ? `Find the one that holds less than ${amount}.` : `Needs at least ${amount}.`,
     options,
     correctOption: fmtMixed(correct, "capacity"),
     feedback: {
-      correct: `Yes — ${fmtMixed(correct, "capacity")} holds enough.`,
-      wrong: `The others are too small — you need at least ${fmtMixed(need, "capacity")}.`,
+      correct: tooSmall ? `Yes — ${fmtMixed(correct, "capacity")} is less than ${amount}.` : `Yes — ${fmtMixed(correct, "capacity")} holds enough.`,
+      wrong: tooSmall ? `The others hold at least ${amount}.` : `The others are too small — you need at least ${amount}.`,
     },
   };
 }

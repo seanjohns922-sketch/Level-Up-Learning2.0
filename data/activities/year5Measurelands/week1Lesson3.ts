@@ -1,5 +1,5 @@
 import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-task";
-import { OBJECTS, choose, shuffle, type Attr, type MetricObject } from "@/data/activities/year5Measurelands/week1Common";
+import { OBJECTS, choose, measuredPhrase, shuffle, type Attr, type MetricObject } from "@/data/activities/year5Measurelands/week1Common";
 import { withoutRepeats } from "@/data/activities/year2Measurelands/quizUtils";
 
 // ── Measurelands · Level 5 · Week 1 · Lesson 3 — "Metric Decisions" (AC9M5M01) ──
@@ -23,9 +23,9 @@ function getMemory(lessonId: string): LessonMemory {
 }
 
 const RULER = { id: "ruler", label: "Ruler", emoji: "📏" };
-const WHEEL = { id: "wheel", label: "Trundle wheel", emoji: "🎡" };
+const WHEEL = { id: "wheel", label: "Trundle wheel", emoji: "🛞" };
 const SCALES = { id: "scales", label: "Kitchen scales", emoji: "⚖️" };
-const JUG = { id: "jug", label: "Measuring jug", emoji: "🥛" };
+const JUG = { id: "jug", label: "Measuring jug", emoji: "🫗" };
 
 function buildIntroTask(): MetricTask {
   return {
@@ -80,8 +80,8 @@ function buildScientistTask(): MetricTask {
     kind: "metricUnit",
     scene: "chooseUnit",
     attribute: o.attr,
-    prompt: `Scientist's log: which unit records the ${o.label} best?`,
-    speakText: `In the science lab, which metric unit records the ${o.label} best?`,
+    prompt: `Scientist's log: which unit records ${measuredPhrase(o)} best?`,
+    speakText: `In the science lab, which metric unit records ${measuredPhrase(o)} best?`,
     badgeLabel: "Scientist's Investigation",
     object: { label: o.label, emoji: o.emoji, context: "in the lab" },
     options: o.options,
@@ -98,31 +98,49 @@ const JUSTIFY: Array<{ label: string; emoji: string; attribute: Attr; prompt: st
   {
     label: "school oval", emoji: "🏟️", attribute: "length",
     prompt: "You measured the oval in metres. Why is that the best unit?",
-    reasons: ["It matches the size — not too big or too small", "Because metres are always best", "So the number has no decimals"],
+    reasons: ["It matches the size — not too big or too small", "Kilometres would be more accurate for an oval", "Centimetres would give a number that is too small"],
     correct: "It matches the size — not too big or too small",
   },
   {
     label: "ring", emoji: "💍", attribute: "length",
     prompt: "You measured the ring in millimetres. Why is that the best unit?",
-    reasons: ["A small unit gives an accurate measurement", "Small units are always better", "Millimetres always give whole numbers"],
+    reasons: ["A small unit gives an accurate measurement", "Metres would show the ring's size more exactly", "Centimetres are too small for a ring"],
     correct: "A small unit gives an accurate measurement",
   },
   {
     label: "swimming pool", emoji: "🏊", attribute: "capacity",
     prompt: "You measured the pool's water in litres. Why is that the best unit?",
-    reasons: ["Litres suit a large amount of water", "Litres are the biggest unit", "Litres are used for every liquid"],
+    reasons: ["Litres suit a large amount of water", "Millilitres would make the number easier to read", "Litres measure how long the pool is"],
     correct: "Litres suit a large amount of water",
   },
   {
     label: "hiking trail", emoji: "🥾", attribute: "length",
     prompt: "You measured the trail in kilometres. Why is that the best unit?",
-    reasons: ["Kilometres suit a long distance", "Kilometres give the most exact measurement", "Metres would give a smaller number"],
+    reasons: ["Kilometres suit a long distance", "Centimetres would make the trail sound shorter", "Kilometres measure how heavy the trail is"],
     correct: "Kilometres suit a long distance",
   },
   {
     label: "strawberry", emoji: "🍓", attribute: "mass",
     prompt: "You measured the strawberry in grams. Why is that the best unit?",
-    reasons: ["Grams suit a light object", "Grams are always best for food", "Kilograms have too many zeros"],
+    reasons: ["Grams suit a light object", "Kilograms would show the strawberry's mass more exactly", "Grams measure how long the strawberry is"],
+  },
+  {
+    label: "bucket", emoji: "🪣", attribute: "capacity",
+    prompt: "You measured the bucket in litres. Why is that the best unit?",
+    reasons: ["A bucket holds a few litres, so the number is easy to use", "Millilitres would make the bucket hold less water", "Litres measure how heavy the bucket is"],
+    correct: "A bucket holds a few litres, so the number is easy to use",
+  },
+  {
+    label: "puppy", emoji: "🐕", attribute: "mass",
+    prompt: "You weighed the puppy in kilograms. Why is that the best unit?",
+    reasons: ["A puppy weighs a few kilograms, so the number is easy to use", "Grams would make the puppy lighter", "Kilograms measure how tall the puppy is"],
+    correct: "A puppy weighs a few kilograms, so the number is easy to use",
+  },
+  {
+    label: "pencil", emoji: "✏️", attribute: "length",
+    prompt: "You measured the pencil in centimetres. Why is that the best unit?",
+    reasons: ["A pencil is a few centimetres long, so the number is easy to use", "Metres would make the pencil longer", "Centimetres measure how heavy the pencil is"],
+    correct: "A pencil is a few centimetres long, so the number is easy to use",
     correct: "Grams suit a light object",
   },
 ];
