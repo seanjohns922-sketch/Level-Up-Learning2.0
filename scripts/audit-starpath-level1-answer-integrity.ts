@@ -6,7 +6,7 @@ import fs from "node:fs";
 import path from "node:path";
 import type { PracticeTask } from "../data/activities/year1/practice-task";
 import { routeDebugTask } from "../data/activities/starpath/level1/route-tasks";
-import { getHuntScene } from "../data/activities/starpath/level1/shape-hunt-scenes";
+import { computeHunts, getHuntScene } from "../data/activities/starpath/level1/shape-hunt-scenes";
 import { listWorldObjects } from "../data/activities/starpath/level1/world-objects";
 import { reclassifyTask, ruleTask } from "../data/activities/starpath/level1/week2Lessons";
 import { LEVEL_ONE_LESSON_CONTENT } from "../data/activities/starpath/level1";
@@ -90,11 +90,21 @@ let checks = 0;
   checks += 2;
 }
 
-// Week 3 quiz: fifteen different hunts (a scene comes back only with a different shape).
+// Week 3 quiz: the lessons' two forms in every block, whole-picture hunts (every kind of shape in
+// the picture) and counting hunts (one shape, count hidden, typed), with no hunt asked twice
+// (29 Dec re-check: the quiz had become fifteen single-shape hunts with the tally showing).
 {
   const hunts = only(buildLevelOneWeek3QuizBank(), "starpathShapeHunt");
-  const keys = hunts.map((task) => `${task.sceneId}:${task.hunts.map((hunt) => hunt.shape).join("+")}`);
+  const keys = hunts.map((task) => `${task.sceneId}:${task.hunts.map((hunt) => hunt.shape).join("+")}:${task.askCount ? "count" : "find"}`);
   assert.equal(new Set(keys).size, 15, `Week 3 quiz repeats a hunt: ${keys.join(", ")}.`);
+  for (let lesson = 0; lesson < 3; lesson += 1) {
+    const block = hunts.slice(lesson * 5, lesson * 5 + 5);
+    const whole = block.filter((task) => !task.askCount && task.hunts.length === computeHunts(getHuntScene(task.sceneId)).length);
+    const counting = block.filter((task) => task.askCount && task.hunts.length === 1);
+    assert(whole.length >= 2, `Week 3 quiz Lesson ${lesson + 1} has ${whole.length} whole-picture hunts; the lessons are mostly whole-picture hunts.`);
+    assert(counting.length >= 1, `Week 3 quiz Lesson ${lesson + 1} never asks the child to type a count.`);
+    assert.equal(whole.length + counting.length, 5, `Week 3 quiz Lesson ${lesson + 1} has a hunt in neither lesson form.`);
+  }
   checks += 1;
 }
 

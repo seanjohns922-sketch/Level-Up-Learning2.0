@@ -2,13 +2,13 @@ import type {
   PracticeTask,
   StarpathShape,
 } from "@/data/activities/year1/practice-task";
-import { computeHunts, getHuntScene } from "./shape-hunt-scenes";
 import {
   getWorldObject,
   worldObjectShape,
 } from "./world-objects";
-import { COLOURS, SHAPES, SHAPE_PLURAL, SIDES, aShape, capitalise, colourFor, rotate } from "./shared";
+import { COLOURS, SHAPES, SIDES, aShape, capitalise, colourFor, rotate } from "./shared";
 import { seededOrder } from "../ground/answer-order";
+import { shapeCountHuntTask, shapeHuntTask } from "./week3ShapeHunt";
 
 // Weekly quizzes use an independently authored bank. They share proven
 // renderers and static artwork with lessons, but never call lesson task-set
@@ -265,23 +265,6 @@ const NON_FEATURE_RULES = [
   { id: "five-six", label: "Shapes with 5 sides and shapes with 6 sides" },
 ];
 
-
-// One shape per question ("Find all the triangles in the castle"), so a scene can come back with a
-// different shape and no two questions are the same hunt.
-function shapeHuntQuestion(sceneId: string, shape: StarpathShape, target: number): PracticeTask {
-  const scene = getHuntScene(sceneId);
-  const hunt = computeHunts(scene).find((candidate) => candidate.shape === shape)!;
-  const name = scene.label.toLowerCase();
-  return {
-    kind: "starpathShapeHunt",
-    prompt: `Find all the ${SHAPE_PLURAL[shape]} in the ${name}.`,
-    speakText: `Find all the ${SHAPE_PLURAL[shape]} in the ${name}. Tap every one.`,
-    target,
-    sceneId,
-    hunts: [hunt],
-    feedback: { correct: `You found every ${shape}.`, wrong: `That piece is not ${aShape(shape)}.` },
-  };
-}
 
 // One set per quiz question, so no two spotter questions show the same objects.
 const OBJECT_SETS = [
@@ -612,24 +595,25 @@ export function buildLevelOneWeek2QuizBank(): PracticeTask[] {
   ];
 }
 
+// Week 3 "Shape Detectives" quiz, in the lessons' own two forms: whole-picture hunts (take the picture
+// apart, every kind of shape) and counting hunts (one shape, count hidden, type how many). Each picture
+// is taken apart once, and no counting hunt repeats a picture's shape. Blocks follow the lessons'
+// pictures: easy and medium, then medium and hard, then the busiest first.
 export function buildLevelOneWeek3QuizBank(): PracticeTask[] {
-  const sceneGroups = [
-    ["sailboat", "rocket", "house", "truck", "robot"],
-    ["truck", "house", "robot", "castle", "train"],
-    ["castle", "train", "robot", "house", "truck"],
+  const blocks: Array<Array<[sceneId: string, form: "whole" | "count"]>> = [
+    [["rocket", "whole"], ["sailboat", "whole"], ["robot", "count"], ["truck", "whole"], ["house", "count"]],
+    [["robot", "whole"], ["castle", "count"], ["house", "whole"], ["train", "count"], ["truck", "count"]],
+    [["castle", "whole"], ["robot", "count"], ["train", "whole"], ["house", "count"], ["castle", "count"]],
   ];
-  const huntShapes: StarpathShape[] = ["triangle", "circle", "square", "rectangle"];
-  const used = new Set<string>();
-  return sceneGroups.flatMap((group, lesson) =>
-    group.map((sceneId, index) => {
-      const position = lesson * 5 + index;
-      // Each question starts one shape further on, and skips shapes this scene lacks or has had.
-      const available = computeHunts(getHuntScene(sceneId)).map((hunt) => hunt.shape);
-      const shape = [0, 1, 2, 3].map((step) => huntShapes[(position + step) % huntShapes.length]!)
-        .find((candidate) => available.includes(candidate) && !used.has(`${sceneId}:${candidate}`));
-      if (!shape) throw new Error(`Week 3 quiz has no unused shape left for the ${sceneId}.`);
-      used.add(`${sceneId}:${shape}`);
-      return shapeHuntQuestion(sceneId, shape, 300 + lesson * 10 + index + 1);
+  const counted = new Map<string, number>();
+  return blocks.flatMap((block, lesson) =>
+    block.map(([sceneId, form], index) => {
+      const target = 300 + lesson * 10 + index + 1;
+      if (form === "whole") return shapeHuntTask(sceneId, target);
+      // The next shape this picture has not been counted for.
+      const shapeIndex = counted.get(sceneId) ?? lesson + index;
+      counted.set(sceneId, shapeIndex + 1);
+      return shapeCountHuntTask(sceneId, shapeIndex, target);
     })
   );
 }

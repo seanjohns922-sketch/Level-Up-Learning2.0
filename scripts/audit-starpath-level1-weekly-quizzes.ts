@@ -60,12 +60,9 @@ for (const { week, descriptor, build, lessonKinds, lessonCols = [4, 4, 4] } of b
     check(slice.every((task) => lessonKinds[lesson]!.includes(task.kind)), `Level 1 Week ${week} Lesson ${lesson + 1} contains a task outside its taught interaction set.`);
   }
 
-  // The same question twice in one quiz (ids and targets aside). Week 3 has only
-  // seven drawn shape-hunt scenes, so its repeats wait on new scene artwork.
-  if (week !== 3) {
-    const bodies = quiz.map((task) => JSON.stringify(task, (key, value) => (key === "target" || key === "id" ? undefined : value)));
-    check(new Set(bodies).size === bodies.length, `Level 1 Week ${week} repeats an identical question.`);
-  }
+  // The same question twice in one quiz (ids and targets aside).
+  const bodies = quiz.map((task) => JSON.stringify(task, (key, value) => (key === "target" || key === "id" ? undefined : value)));
+  check(new Set(bodies).size === bodies.length, `Level 1 Week ${week} repeats an identical question.`);
 
   for (const [index, task] of quiz.entries()) {
     const label = `Level 1 Week ${week} Question ${index + 1}`;
