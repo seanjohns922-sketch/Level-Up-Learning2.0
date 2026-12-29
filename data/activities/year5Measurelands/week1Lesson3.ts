@@ -123,6 +123,7 @@ const JUSTIFY: Array<{ label: string; emoji: string; attribute: Attr; prompt: st
     label: "strawberry", emoji: "🍓", attribute: "mass",
     prompt: "You measured the strawberry in grams. Why is that the best unit?",
     reasons: ["Grams suit a light object", "Kilograms would show the strawberry's mass more exactly", "Grams measure how long the strawberry is"],
+    correct: "Grams suit a light object",
   },
   {
     label: "bucket", emoji: "🪣", attribute: "capacity",
@@ -141,7 +142,6 @@ const JUSTIFY: Array<{ label: string; emoji: string; attribute: Attr; prompt: st
     prompt: "You measured the pencil in centimetres. Why is that the best unit?",
     reasons: ["A pencil is a few centimetres long, so the number is easy to use", "Metres would make the pencil longer", "Centimetres measure how heavy the pencil is"],
     correct: "A pencil is a few centimetres long, so the number is easy to use",
-    correct: "Grams suit a light object",
   },
 ];
 

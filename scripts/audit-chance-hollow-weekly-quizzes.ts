@@ -86,7 +86,7 @@ for (const [index, task] of level5Week1.slice(0, 5).entries()) {
     failures.push(`Level 5 Week 1 question ${index + 1} states its count or marks "${task.answer}" for ${expected} outcomes.`);
   }
 }
-if (new Set(level5Week1.slice(0, 5).map((task) => task.answer)).size < 4) failures.push("Level 5 Week 1 Lesson 1 questions repeat the same answer.");
+if (new Set(level5Week1.slice(0, 5).map((task) => ("answer" in task ? task.answer : ""))).size < 4) failures.push("Level 5 Week 1 Lesson 1 questions repeat the same answer.");
 
 const level5Week2 = getChanceHollowWeeklyQuizTasks(5, 2)!;
 for (const [index, task] of level5Week2.slice(0, 5).entries()) {
@@ -105,7 +105,7 @@ for (const [index, task] of level5Week2.slice(0, 5).entries()) {
 // Lessons 1 and 3 each have their own questions: no answer repeats inside a lesson block, and
 // Lesson 3 never reuses Lesson 2's spinners.
 for (const [lesson, block] of [[1, level5Week2.slice(0, 5)], [3, level5Week2.slice(10, 15)]] as const) {
-  if (new Set(block.map((task) => task.answer)).size !== 5) failures.push(`Level 5 Week 2 Lesson ${lesson} repeats an answer.`);
+  if (new Set(block.map((task) => ("answer" in task ? task.answer : ""))).size !== 5) failures.push(`Level 5 Week 2 Lesson ${lesson} repeats an answer.`);
 }
 const lesson2Spinners = new Set(level5Week2.slice(5, 10).map((task) => JSON.stringify("visual" in task ? task.visual : null)));
 if (level5Week2.slice(10, 15).some((task) => lesson2Spinners.has(JSON.stringify("visual" in task ? task.visual : null)))) {
