@@ -72,7 +72,7 @@ function conceptFor(levelNumber: number, week: number): LessonConceptIntroData {
       meaning: "Each simulated outcome must be mapped fairly and reset every trial.",
       example: "A 25% event can use one winning sector on a four-part spinner.",
       exampleExplanation: "The model's winning share matches the real event.",
-      chanceVisual: { type: "spinner", wedges: ["#d946ef", "#22c55e", "#22c55e", "#22c55e"] },
+      chanceVisual: { type: "spinner", wedges: ["#d946ef", "#22d3ee", "#22d3ee", "#22d3ee"] },
     };
     return {
       term: "probability investigation",
