@@ -333,7 +333,8 @@ function buildLesson(week: number, lesson: Lesson): Draft[] {
         const each = 3;
         return typed(questionId, lesson, "Share fairly. How many in each group?", each, { type: "ground_quiz_share", total: groups * each, groups });
       }
-      return choice(questionId, lesson, "What comes next in the repeating pattern?", "robot", ["star", "crystal"], { type: "ground_quiz_pattern", sequence: ["star", "robot", "star", "?"] });
+      // Two full repeats of the unit before the gap, as the Week 11 lessons show, so the unit is clear.
+      return choice(questionId, lesson, "What comes next in the repeating pattern?", "robot", ["star", "crystal"], { type: "ground_quiz_pattern", sequence: ["star", "robot", "star", "robot", "star", "?"] });
     }
 
     throw new Error(`No Ground Number Nexus quiz content for Week ${week}, Lesson ${lesson}.`);

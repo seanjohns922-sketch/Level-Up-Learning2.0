@@ -106,6 +106,21 @@ for (const question of buildPrepNumberNexusWeeklyQuiz(11)) {
   });
 }
 
+// "What comes next?": the strip shows at least two full repeats of the unit before the gap (as the
+// Week 11 lessons do), and every unit that repeats twice in it points to the marked answer. One and a
+// half repeats ("star, robot, star, ?") also reads as the unit "star robot star", with another answer.
+for (let week = 1; week <= 12; week += 1) {
+  for (const question of buildPrepNumberNexusWeeklyQuiz(week)) {
+    const visual = question.visual;
+    if (visual?.type !== "ground_quiz_pattern" || !visual.sequence.includes("?")) continue;
+    const shown = visual.sequence.slice(0, visual.sequence.indexOf("?"));
+    const periods = Array.from({ length: Math.floor(shown.length / 2) }, (_, index) => index + 1)
+      .filter((period) => shown.every((token, at) => token === shown[at % period]));
+    assert(periods.length > 0, `${question.id} shows less than two full repeats before the gap: ${visual.sequence.join(", ")}.`);
+    for (const period of periods) assert.equal(shown[shown.length % period], answerOf(question), `${question.id}: the unit of ${period} in ${visual.sequence.join(", ")} gives another answer.`);
+  }
+}
+
 // Hands-on quiz forms: each lesson's questions get the interaction approved for it, and every
 // interaction can still give the right answer and a wrong one.
 const HANDS_ON: Record<string, string> = {
