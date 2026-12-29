@@ -51,7 +51,8 @@ function buildRowsTask(ctx: Ctx): AreaTask {
     prompt: "How many rows?",
     speakText: `Tap each row of the ${ctx.label} to light it up, then count. How many rows?`,
     badgeLabel: "Count the Rows",
-    feedback: { correct: `Yes — ${h} rows.`, wrong: "Tap every row." },
+    correctNumber: h,
+    feedback: { correct: `Yes — ${h} rows.`, wrong: `Count each row going across: there are ${h} rows.` },
   };
 }
 
@@ -67,7 +68,8 @@ function buildColumnsTask(ctx: Ctx): AreaTask {
     prompt: "How many columns?",
     speakText: `Tap each column of the ${ctx.label} to light it up, then count. How many columns?`,
     badgeLabel: "Count the Columns",
-    feedback: { correct: `Yes — ${w} columns.`, wrong: "Tap every column." },
+    correctNumber: w,
+    feedback: { correct: `Yes — ${w} columns.`, wrong: `Count each column going up and down: there are ${w} columns.` },
   };
 }
 

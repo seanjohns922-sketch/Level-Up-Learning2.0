@@ -360,7 +360,7 @@ function ArrayReadout({ gridH, gridW, unit, showTotal }: { gridH: number; gridW:
   );
 }
 
-function RowColScene({ task, dir, onCorrect, onWrong }: { task: AreaTask; dir: "rows" | "columns"; onCorrect: () => void; onWrong: () => void }) {
+function RowColScene({ task, dir, onCorrect, onWrong }: { task: AreaTask; dir: "rows" | "columns"; onCorrect: () => void; onWrong: (response?: string, correctAnswer?: string) => void }) {
   const gridW = task.gridW ?? 4, gridH = task.gridH ?? 3;
   const total = dir === "rows" ? gridH : gridW;
   // Level 5 types the count: no running "n of total" counter, which gave the answer away (ML5-11).
@@ -381,7 +381,7 @@ function RowColScene({ task, dir, onCorrect, onWrong }: { task: AreaTask; dir: "
             : <p className={`mt-2 text-center text-base font-black ${done ? "text-[#16a34a]" : "text-[#a98b52]"}`}>{done ? `🎉 ${total} ${dir}!` : `Tap each ${word} to light it up — ${on.size}`}</p>}
         </div>
         {typedCount
-          ? <MeasureTypedNumber label={`How many ${dir}?`} unit="" answer={total} onCorrect={onCorrect} onWrong={onWrong} />
+          ? <MeasureTypedNumber label={`How many ${dir}?`} unit="" answer={total} onCorrect={onCorrect} onWrong={(response) => onWrong(response, String(total))} />
           : null}
       </div>
       {!typedCount && done ? (
@@ -1142,7 +1142,7 @@ function BreakIntroScene({ task, onCorrect }: { task: AreaTask; onCorrect: () =>
   );
 }
 
-export function MeasurelandsAreaCard({ task, onCorrect, onWrong }: { task: AreaTask; onCorrect: () => void; onWrong: () => void }) {
+export function MeasurelandsAreaCard({ task, onCorrect, onWrong }: { task: AreaTask; onCorrect: () => void; onWrong: (response?: string, correctAnswer?: string) => void }) {
   switch (task.scene) {
     case "breakIntro": return <BreakIntroScene task={task} onCorrect={onCorrect} />;
     case "splitChoose": return <SplitChooseScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
