@@ -284,7 +284,7 @@ function year3Question(week: number, lessonNumber: number, role: RotationRole): 
           `Add ${base}`,
           [`Add ${base + 1}`, `Double each number`, `Subtract ${base}`],
           "Check the same rule between every pair.",
-          sequenceVisual(`Multiples of ${base}`, multiples.slice(0, 5)),
+          sequenceVisual("Find the rule", multiples.slice(0, 5)),
         );
       }
       const missingIndex = role === "apply_create" ? 4 : 2;
@@ -336,8 +336,12 @@ function year3Question(week: number, lessonNumber: number, role: RotationRole): 
       ],
     };
     if (role === "reasoning") {
-      const wrongOrder = input * 2 + add;
-      return mcq("Which output follows both steps in order?", output, [wrongOrder, output + add], "Complete Step 1 before Step 2.", flow);
+      // Real slips on both sides of the answer: stopping after Step 1 or doubling first (smaller),
+      // adding again or doubling twice (larger).
+      const below = shuffle([input + add, input * 2 + add]);
+      const above = shuffle([output + add, output * 2]);
+      const fromBelow = rand(0, 2);
+      return mcq("Which output follows both steps in order?", output, [...below.slice(0, fromBelow), ...above.slice(0, 2 - fromBelow)], "Complete Step 1 before Step 2.", flow);
     }
     return typed("Follow both steps. What is the final output?", output, "Keep the steps in the stated order.", flow);
   }
@@ -381,7 +385,10 @@ function year3Question(week: number, lessonNumber: number, role: RotationRole): 
       );
     }
 
-    const shown = lessonNumber === 3 ? [values[0]!, values[1]!, doubling ? values[2]! + 2 : values[2]! - 1, values[3]!] : values;
+    // Lesson 3 breaks one of terms 2-4 by a small amount, so the broken term's place and size vary.
+    const brokenIndex = rand(1, 3);
+    const brokenValue = pick([-2, -1, 1, 2].map((error) => values[brokenIndex]! + error).filter((value) => value > 0 && !values.includes(value)));
+    const shown = lessonNumber === 3 ? values.map((value, index) => (index === brokenIndex ? brokenValue : value)) : values;
     const visual = sequenceVisual(lessonNumber === 3 ? "Find the broken step" : "Follow the pattern", [...shown, "?"], [rule, rule, rule, null]);
     if (role === "fast_thinking") {
       // The arrows stay unlabelled here: the rule is the answer.
@@ -390,10 +397,11 @@ function year3Question(week: number, lessonNumber: number, role: RotationRole): 
     }
     if (role === "reasoning") {
       if (lessonNumber === 3) {
-        const brokenIndex = 2;
-        return mcq("Which term breaks the rule?", shown[brokenIndex]!, [shown[1]!, shown[3]!], "Test every jump using the same operation.", visual);
+        return mcq("Which term breaks the rule?", shown[brokenIndex]!, shown.filter((_, index) => index !== brokenIndex), "Test every jump using the same operation.", visual);
       }
-      return mcq("Why is the next term correct?", `${values[3]} ${doubling ? "doubled" : "halved"} is ${next}`, [`${values[3]} + 2 is ${next}`, `${values[3]} - 2 is ${next}`], "Name the operation and show it works on the last term.", visual);
+      // The arrows are unlabelled and every choice is true arithmetic, so the child must find the rule.
+      const unlabelled = sequenceVisual("Follow the pattern", [...shown, "?"], [null, null, null, null]);
+      return mcq("Which sentence finds the next term?", `${values[3]} ${doubling ? "doubled" : "halved"} is ${next}`, [`${values[3]} + 2 is ${values[3]! + 2}`, `${values[3]} − 2 is ${values[3]! - 2}`], "Find the rule from the terms, then use it on the last term.", unlabelled);
     }
     const missingIndex = lessonNumber === 2 ? 2 : 4;
     const missingAnswer = missingIndex === 2 ? values[2]! : next;
@@ -415,7 +423,9 @@ function year3Question(week: number, lessonNumber: number, role: RotationRole): 
     const tableStart = rand(operation.minimumInput, Math.max(operation.minimumInput, 5));
     const pairs: Array<[number, number]> = [tableStart, tableStart + 1, tableStart + 2].map((value) => [value, operation.apply(value)]);
     if (role === "fast_thinking") {
-      return mcq("What output does the machine make?", output, [output + 1, output + 2, output + 5], "Apply the operation to the input once.", machineVisual("Function machine", input, operation.label, "?"));
+      // Wrong choices are real slips: another rule's output, or the input left unchanged.
+      const slips = [...new Set([...operations.map((item) => item.apply(input)), input])].filter((value) => value !== output && value > 0);
+      return mcq("What output does the machine make?", output, slips.slice(0, 3), "Apply the operation to the input once.", machineVisual("Function machine", input, operation.label, "?"));
     }
     if (role === "reasoning") {
       return mcq("Which rule matches every input-output pair?", operation.label, operations.filter((item) => item.label !== operation.label).map((item) => item.label), "A rule must work for every row, not just one.", tableVisual("Rule decoder", pairs));
@@ -489,7 +499,10 @@ function year3Question(week: number, lessonNumber: number, role: RotationRole): 
     }
     if (role === "apply_create") return typed(`${known} + □ = ${total}. Type the unknown.`, missing, "Subtract the known part from the whole.", visual);
     if (role === "reasoning") return mcq("Which check proves the unknown?", `${total} − ${known} = ${missing}`, [`${known} − ${missing} = ${total}`, `${total} + ${known} = ${missing}`], "Use the inverse and substitute the result.", visual);
-    return mcq("What is the unknown?", missing, [missing - 2, missing + 2, known], "Find the missing part.", visual);
+    // Near values below, either side or above, so the answer is not always the smallest.
+    const fromBelow = rand(0, 2);
+    const near = [...[missing - 1, missing - 2].slice(0, fromBelow), ...[missing + 1, missing + 2].slice(0, 2 - fromBelow)];
+    return mcq("What is the unknown?", missing, near, "Find the missing part.", visual);
   }
 
   if (week === 7) {
@@ -513,19 +526,14 @@ function year3Question(week: number, lessonNumber: number, role: RotationRole): 
       const firstMultiplier = rand(1, 5);
       const multipliers = Array.from({ length: 5 }, (_, index) => firstMultiplier + index);
       const products = multipliers.map((multiplier) => multiplier * factor);
-      const productLadder = sequenceVisual(
-        `${factor} facts product ladder`,
-        products,
-        Array.from({ length: products.length - 1 }, () => `+${factor}`),
-      );
-
       if (role === "fast_thinking") {
+        // The ladder's jumps are unlabelled: the rule is the answer.
         return mcq(
-          `Which rule grows this ${factor} facts pattern?`,
+          `Which rule grows this ${factor} times table pattern?`,
           `Add ${factor} each time`,
           [`Add 1 each time`, `Multiply by ${factor} each time`, `Subtract ${factor} each time`],
-          `Each multiplier increases by 1, so each product increases by ${factor}.`,
-          productLadder,
+          "Compare each product with the next one.",
+          sequenceVisual(`${factor} times table ladder`, products, Array.from({ length: products.length - 1 }, () => null)),
         );
       }
 
@@ -536,7 +544,7 @@ function year3Question(week: number, lessonNumber: number, role: RotationRole): 
           [`The product increases by 1`, `The product doubles`, `The product decreases by ${factor}`],
           "Compare the output in each row with the output directly below it.",
           tableVisual(
-            `${factor} facts relationship table`,
+            `${factor} times table`,
             multipliers.map((multiplier, index) => [multiplier, products[index]!] as [number, number]),
           ),
         );
@@ -546,11 +554,11 @@ function year3Question(week: number, lessonNumber: number, role: RotationRole): 
       const missingProduct = products[missingIndex]!;
       const terms = products.map((product, index) => index === missingIndex ? "?" : product);
       return typed(
-        `Type the missing product in this ${factor} facts pattern.`,
+        `Type the missing product in this ${factor} times table pattern.`,
         missingProduct,
         `The products increase by ${factor} each time. Check the fact ${factor} × ${multipliers[missingIndex]}.`,
         sequenceVisual(
-          `${factor} facts missing product`,
+          `${factor} times table: missing product`,
           terms,
           Array.from({ length: terms.length - 1 }, () => `+${factor}`),
         ),
@@ -667,43 +675,47 @@ function year3Question(week: number, lessonNumber: number, role: RotationRole): 
     const swapRules = rand(0, 1) === 1;
     const stepA = swapRules ? largerStep : smallerStep;
     const stepB = swapRules ? smallerStep : largerStep;
-    const termsA = Array.from({ length: 5 }, (_, index) => start + index * stepA);
-    const termsB = Array.from({ length: 5 }, (_, index) => start + index * stepB);
-    const comparisonVisual = (hideFinalFor?: "A" | "B"): QuestionVisual => ({
+    // The slower rule may start level, far enough ahead to meet the faster one after four steps,
+    // or further ahead still, so "larger" and "equal" both need working out. The gap question
+    // never asks about results that meet.
+    const lead = [0, 4 * (largerStep - smallerStep), 4 * (largerStep - smallerStep) + rand(2, 4)][role === "reasoning" ? pick([0, 2]) : rand(0, 2)]!;
+    const startA = stepA < stepB ? start + lead : start;
+    const startB = stepB < stepA ? start + lead : start;
+    const termsA = Array.from({ length: 5 }, (_, index) => startA + index * stepA);
+    const termsB = Array.from({ length: 5 }, (_, index) => startB + index * stepB);
+    // Results stay hidden when comparing them is the question; the typed item hides only its own rule.
+    const comparisonVisual = (shown?: "A" | "B"): QuestionVisual => ({
       type: "expression_flow",
-      title: "Two rules from the same start",
+      title: "Two rules, four steps each",
       cards: [
-        {
-          label: `Rule A: add ${stepA}`,
-          tokens: [String(start), "+", String(stepA), "+", String(stepA), "+", String(stepA), "+", String(stepA)],
-          result: hideFinalFor === "A" ? "?" : String(termsA[4]),
-        },
-        {
-          label: `Rule B: add ${stepB}`,
-          tokens: [String(start), "+", String(stepB), "+", String(stepB), "+", String(stepB), "+", String(stepB)],
-          result: hideFinalFor === "B" ? "?" : String(termsB[4]),
-        },
+        { label: `Rule A: add ${stepA}`, tokens: [String(startA), "+", String(stepA), "+", String(stepA), "+", String(stepA), "+", String(stepA)], result: shown === "A" ? String(termsA[4]) : "?" },
+        { label: `Rule B: add ${stepB}`, tokens: [String(startB), "+", String(stepB), "+", String(stepB), "+", String(stepB), "+", String(stepB)], result: shown === "B" ? String(termsB[4]) : "?" },
       ],
     });
-    const fasterRule = stepA > stepB ? "Rule A" : "Rule B";
+    const larger = termsA[4]! > termsB[4]! ? "Rule A" : termsB[4]! > termsA[4]! ? "Rule B" : "They are equal";
 
     if (role === "fast_thinking") {
       return mcq(
         "After four steps, which rule produces the larger number?",
-        fasterRule,
-        [fasterRule === "Rule A" ? "Rule B" : "Rule A", "They are equal"],
-        "Both rules start together, so compare how much each one adds.",
+        larger,
+        ["Rule A", "Rule B", "They are equal"].filter((option) => option !== larger),
+        "Work out where each rule ends after four steps, then compare.",
         comparisonVisual(),
       );
     }
 
     if (role === "reasoning") {
       const gap = Math.abs(termsA[4]! - termsB[4]!);
+      const stepGap = Math.abs(stepA - stepB);
+      // Slips on both sides: one step's difference, or a result miscounted by 2.
+      const below = [gap - stepGap, gap - 2].filter((value) => value > 0 && value !== gap);
+      const above = [gap + stepGap, gap + 2];
+      const fromBelow = Math.min(below.length, rand(0, 2));
       return mcq(
         "How far apart are the two results after four steps?",
         gap,
-        [Math.abs(stepA - stepB), gap + 2, gap + 4],
-        "Subtract the smaller final result from the larger final result.",
+        [...shuffle(below).slice(0, fromBelow), ...shuffle(above).slice(0, 3 - fromBelow)],
+        "Work out both results, then subtract the smaller from the larger.",
         comparisonVisual(),
       );
     }
@@ -712,8 +724,8 @@ function year3Question(week: number, lessonNumber: number, role: RotationRole): 
     return typed(
       `Complete Rule ${targetRule} after four steps.`,
       targetRule === "A" ? termsA[4]! : termsB[4]!,
-      `Start at ${start} and add ${targetRule === "A" ? stepA : stepB} four times.`,
-      comparisonVisual(targetRule),
+      `Start at ${targetRule === "A" ? startA : startB} and add ${targetRule === "A" ? stepA : stepB} four times.`,
+      comparisonVisual(targetRule === "A" ? "B" : "A"),
     );
   }
 

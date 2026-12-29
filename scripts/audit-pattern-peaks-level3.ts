@@ -257,8 +257,10 @@ for (const activity of levelThreeMultiplicationPatterns.activities ?? []) {
     } else {
       assert.equal(question.visual.type, "pattern_sequence_strip", "The fact-pattern rotation needs a product ladder.");
       const factorLabel = question.visual.arrowLabels?.[0];
-      assert(typeof factorLabel === "string" && factorLabel.startsWith("+"), "The product ladder must show its constant increase.");
-      multiplicationPatternFactors.add(Number(factorLabel.slice(1)));
+      // PP3-11: "Which rule grows this pattern?" cannot print the rule on the ladder; the typed item can.
+      if (activity.config.rotationRole === "fast_thinking") assert(!question.visual.arrowLabels?.some(Boolean), "The rule question's ladder labels its jumps, which gives the rule away.");
+      else assert(typeof factorLabel === "string" && factorLabel.startsWith("+"), "The product ladder must show its constant increase.");
+      if (typeof factorLabel === "string") multiplicationPatternFactors.add(Number(factorLabel.slice(1)));
       if (question.kind === "typed_response") {
         assert.equal(countInlineMathAnswerSlots(question.visual), 1, "The missing product must use one inline answer field.");
       }
@@ -697,5 +699,37 @@ assert(towerChamber.includes("isLiveRealmId(realmId)") && /LiveRealmId = [^;]*"p
 const towerEntry = fs.readFileSync(path.join(root, "lib/world3d/tower-realm-entry.ts"), "utf8");
 assert(!towerEntry.includes('level=Year%206'), "Pattern Peaks tower entry must not bypass canonical placement with a fixed preview level.");
 assert(towerEntry.includes("resolveRealmEntryRoute"), "Pattern Peaks tower entry must use the canonical placement resolver.");
+
+// PP3-08, PP3-09, PP3-10, PP3-12, PP3-22, PP3-27: Level 3 choices do not give the answer away by
+// its size, a label or the visual. Each lesson's number choices put the answer at different ranks.
+for (const week of PATTERN_PEAKS_PROGRAMS["Year 3"]) {
+  for (const currentLesson of week.lessons) {
+    for (const activity of currentLesson.activities ?? []) {
+      const ranks = new Map<number, number>();
+      let equalAnswers = 0;
+      for (let sample = 0; sample < 150; sample += 1) {
+        const question = generatePatternPeaksQuestion(3, currentLesson, activity);
+        const text = JSON.stringify(question);
+        assert(!/\d facts (?:pattern|product ladder|relationship)/.test(text), `${currentLesson.title}: say "times table", not "N facts pattern".`);
+        assert(!/\d - \d/.test(text), `${currentLesson.title}: subtraction written with a hyphen: ${question.prompt}`);
+        if (question.kind !== "multiple_choice") continue;
+        if (/^Which rule generates every number\?$/.test(question.prompt)) assert(!/Multiples of/.test(text), `${currentLesson.title}: the strip title names the rule it asks for.`);
+        if (/^Which sentence finds the next term\?$/.test(question.prompt)) assert(!JSON.stringify(question.visual).match(/(?:Double|Halve) each term/), `${currentLesson.title}: the arrows name the rule.`);
+        if (/which rule produces the larger number/.test(question.prompt)) {
+          assert(!/"result":"\d/.test(JSON.stringify(question.visual)), `${currentLesson.title}: the card prints both results.`);
+          if (question.answer === "They are equal") equalAnswers += 1;
+        }
+        const values = question.options.map(Number);
+        if (values.length >= 3 && values.every(Number.isFinite)) {
+          const rank = [...values].sort((a, b) => a - b).indexOf(Number(question.answer));
+          ranks.set(rank, (ranks.get(rank) ?? 0) + 1);
+        }
+      }
+      const total = [...ranks.values()].reduce((sum, count) => sum + count, 0);
+      if (total >= 50) assert(Math.max(...ranks.values()) / total <= 0.7, `${currentLesson.title} (${String(activity.config.rotationRole)}): the answer's size gives it away ${JSON.stringify(Object.fromEntries(ranks))}.`);
+      if (currentLesson.week === 8 && currentLesson.lesson === 2 && activity.config.rotationRole === "fast_thinking") assert(equalAnswers > 0, "Compare Two Rules never has equal results.");
+    }
+  }
+}
 
 console.log("Pattern Peaks curriculum audit passed: Years 3-6, 32 weeks, 96 lessons, 288 rotations, ACARA ownership, canonical tower entry, Demo Review, and assets verified.");
