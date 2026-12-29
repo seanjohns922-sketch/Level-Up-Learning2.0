@@ -1,4 +1,5 @@
 "use client";
+import { wallets } from "./confirmed-economy";
 import { ADVENTURE_OUTFIT_CATALOGUE, adventureOutfit } from "@/lib/avatar/adventure-outfits";
 
 import { realmOutfit } from "@/lib/avatar/realm-outfits";
@@ -124,7 +125,7 @@ function normalizeEconomyState(value: unknown): EconomyState {
 const DEMO_BASE_STORAGE_KEY = "lul:demo-preview:avatar_base_v1";
 const DEMO_EQUIPPED_STORAGE_KEY = "lul:demo-preview:equipped_v1";
 const DEMO_PURCHASED_STORAGE_KEY = "lul:demo-preview:purchased_v1";
-const DEMO_WALLET = { xp_earned: 999999, xp_spent: 0, xp_balance: 999999, essence: 999 };
+export const DEMO_WALLET = { xp_earned: 999999, xp_spent: 0, xp_balance: 999999, essence: 999 };
 
 function readDemoJson<T>(key: string, fallback: T): T {
   if (typeof window === "undefined") return fallback;
@@ -238,11 +239,28 @@ export function outfitFromLayers(base: AvatarOutfit, layers: Partial<Record<stri
   return out as AvatarOutfit;
 }
 
-export async function fetchStudentEconomy(studentId: string) {
-  if (isDemoPreviewMode()) return fetchDemoEconomy();
-  const { data, error } = await supabase.rpc("get_student_economy_secure", { p_student_id: studentId });
-  if (error) throw error;
+function checkedEconomy(data: unknown) {
+  const raw = data as Partial<EconomyState> | null;
+  if (!raw?.wallet || !Array.isArray(raw.inventory) ||
+    ![raw.wallet.xp_balance, raw.wallet.xp_spent, raw.wallet.xp_earned].every(Number.isFinite)) {
+    throw new Error("Missing economy data");
+  }
   return normalizeEconomyState(data);
+}
+
+export async function fetchStudentEconomy(studentId: string, fresh = false) {
+  if (isDemoPreviewMode()) return fetchDemoEconomy();
+  return wallets.read(studentId, async () => {
+    const { data, error } = await supabase.rpc("get_student_economy_secure", { p_student_id: studentId })
+      .abortSignal(AbortSignal.timeout(15000));
+    if (error) throw error;
+    return checkedEconomy(data);
+  }, fresh);
+}
+
+export function balanceChange(before: number | null | undefined, state: EconomyState) {
+  const after = state.wallet.xp_balance;
+  return before == null || before === after ? "" : ` ${before} → ${after} XP`;
 }
 
 export function getExplorerRank(lifetimeXp: number): ExplorerRank {
@@ -289,15 +307,18 @@ export async function purchaseEconomyItem(
     writeDemoPurchasedKeys(purchased);
     return buildDemoEconomyState(items);
   }
-  const { data, error } = await supabase.rpc("purchase_economy_item_secure", {
-    p_student_id: studentId,
-    p_item_key: itemKey,
-    p_purchase_key: crypto.randomUUID(),
-  });
-  if (error) throw error;
+  const result = await wallets.buy(studentId, itemKey, async () => {
+    const { data, error } = await supabase.rpc("purchase_economy_item_secure", {
+      p_student_id: studentId,
+      p_item_key: itemKey,
+      p_purchase_key: crypto.randomUUID(),
+    }).abortSignal(AbortSignal.timeout(15000));
+    if (error) throw error;
+    return checkedEconomy(data);
+  }, () => fetchStudentEconomy(studentId, true));
   // Unlocking or upgrading can complete today's build quest.
   void claimXpRewards();
-  return normalizeEconomyState(data);
+  return result;
 }
 
 export async function equipEconomyItem(
@@ -328,9 +349,9 @@ export async function equipEconomyItem(
   const { data, error } = await supabase.rpc("equip_economy_item_secure", {
     p_student_id: studentId,
     p_item_key: itemKey,
-  });
+  }).abortSignal(AbortSignal.timeout(15000));
   if (error) throw error;
-  return normalizeEconomyState(data);
+  return wallets.confirmed(studentId, checkedEconomy(data));
 }
 
 export async function unequipEconomySlot(studentId: string, slot: string) {
@@ -345,7 +366,7 @@ export async function unequipEconomySlot(studentId: string, slot: string) {
     p_slot: slot,
   });
   if (error) throw error;
-  return normalizeEconomyState(data);
+  return wallets.confirmed(studentId, checkedEconomy(data));
 }
 
 export async function saveAvatarBase(studentId: string, base: AvatarOutfit) {
@@ -364,7 +385,9 @@ export async function saveAvatarBase(studentId: string, base: AvatarOutfit) {
 }
 
 export function economyErrorMessage(error: unknown) {
-  const message = error instanceof Error ? error.message : String(error ?? "");
+  const message = String((error as {message?: string} | null)?.message ?? error ?? "");
+  if (message.startsWith("Owned but not fitted")) return message.replace("Owned but not fitted", "You own this item. Select it to fit again for free.");
+  if (/purchase unconfirmed/i.test(message)) return "Waiting for a connection. We’ll check what you own before you buy again.";
   if (/not enough xp/i.test(message)) return "Keep learning to earn enough XP for this item.";
   if (/already owned/i.test(message)) return "You already own this item.";
   if (/finish a level/i.test(message)) return "Finish a level in that realm to unlock this kart.";

@@ -1,4 +1,5 @@
 "use client";
+import { useConfirmedEconomy } from "@/lib/use-confirmed-economy";
 
 import RealmItemFilter from "@/components/economy/RealmItemFilter";
 import { matchesItemRealm, type ItemRealmFilter } from "@/lib/marketplace-realm-filter";
@@ -10,7 +11,7 @@ import { centralWorldCategory, ownedWorldUse, marketplaceDepartment, worldCatego
 import EconomyHeader from "@/components/economy/EconomyHeader";
 import TreehouseBackLink from "@/components/world3d/treehouse/TreehouseBackLink";
 import MarketplaceItemImage from "@/components/economy/MarketplaceItemImage";
-import { AVATAR_LAYER_SLOTS, economyErrorMessage, equipEconomyItem, fetchDemoEconomy, fetchStudentEconomy, getExplorerRank, mergeAvatarOutfit, purchaseEconomyItem, RARITY_STYLES, type EconomyItem, type EconomyState } from "@/lib/economy";
+import { AVATAR_LAYER_SLOTS, balanceChange, economyErrorMessage, equipEconomyItem, fetchDemoEconomy, fetchStudentEconomy, getExplorerRank, mergeAvatarOutfit, purchaseEconomyItem, RARITY_STYLES, type EconomyItem, type EconomyState } from "@/lib/economy";
 import { isMarketplaceItemAvailable, isMarketplaceItemListed } from "@/lib/marketplace-visuals";
 import { DEMO_PREVIEW_SCOPE, useDemoPreviewMode } from "@/lib/demo-mode";
 import { getActiveStudentProfile } from "@/lib/studentIdentity";
@@ -25,8 +26,10 @@ export default function MarketplacePage() {
   const student = useMemo(() => getActiveStudentProfile(), []);
   const preview = useDemoPreviewMode() || student?.studentId === DEMO_PREVIEW_SCOPE;
   const studentId = student?.studentId ?? (preview ? "demo-preview" : null);
+  const confirmed = useConfirmedEconomy(preview ? null : studentId);
   const [realmFilter, setRealmFilter] = useState<ItemRealmFilter>("all");
-  const [state, setState] = useState<EconomyState | null>(null);
+  const [loaded, setState] = useState<EconomyState | null>(null);
+  const state = useMemo(() => confirmed ? mergeCentralWorldCatalogue(confirmed) : loaded, [confirmed, loaded]);
   const [department, setDepartment] = useState<MarketplaceDepartment>("world");
   const [category, setCategory] = useState("all");
   const [selected, setSelected] = useState<EconomyItem | null>(null);
@@ -90,7 +93,7 @@ export default function MarketplacePage() {
       const avatarSlot = String(selected.metadata?.slot ?? '');
       const isAvatarLayer = AVATAR_LAYER_SLOTS.some(slot => slot === avatarSlot);
       if (isAvatarLayer) setOutfitDestination(`/wardrobe#wardrobe-${avatarSlot}`);
-      setMessage(selectedOwned ? `${selected.name} is now equipped.` : `${selected.name} added to your ${isAvatarLayer ? 'outfit collection' : 'collection'}.`);
+      setMessage(selectedOwned ? `${selected.name} is now equipped.` : `${selected.name} added to your ${isAvatarLayer ? 'outfit collection' : 'collection'}.` + balanceChange(state?.wallet.xp_balance, merged));
     } catch (error) { setMessage(economyErrorMessage(error)); }
     finally { setBusy(false); }
   }
@@ -142,8 +145,15 @@ export default function MarketplacePage() {
               <h2 className="mt-1 text-2xl font-black">{selected.name}</h2><p className="mt-2 text-sm leading-6 text-slate-600">{selected.description}</p>
               {selected.metadata?.slot === "avatar_outfit" && ["top", "bottom", "footwear"].some(slot => state?.equipped[slot]) ? <p className="mt-2 text-sm text-slate-600">Your separately equipped clothing overrides parts of this outfit. Remove those pieces in the wardrobe to wear the full set.</p> : null}
               {typeof selected.metadata?.gridSize === "string" ? <p className="mt-3 inline-flex items-center gap-2 rounded bg-slate-100 px-2 py-1 text-[11px] font-black uppercase text-slate-600"><Icons.Grid3X3 className="h-3.5 w-3.5" /> {selected.metadata.gridSize}</p> : null}
+              {!preview && !selectedOwned && !selectedUnavailable && selected.price != null && state && (
+                <p className="mt-3 text-sm font-bold" aria-live="polite">
+                  {state.wallet.xp_balance >= selected.price
+                    ? `After purchase · ${state.wallet.xp_balance} → ${state.wallet.xp_balance - selected.price} XP`
+                    : `Earn ${selected.price - state.wallet.xp_balance} more XP`}
+                </p>
+              )}
               <button type="button" disabled={busy || selectedUnavailable || (!selectedIsWorldReward && selectedEquipped) || (!selectedOwned && (state?.wallet.xp_balance ?? 0) < (selected.price ?? 0))} onClick={act} className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl bg-amber-400 px-4 py-3 text-sm font-black text-slate-950 hover:bg-amber-300 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-500">
-                {selectedUnavailable ? "Artwork unavailable" : selectedWorldUse ? selectedWorldUse.kind === "place" ? <><Icons.Move3D className="h-4 w-4" /> Place in world</> : selectedWorldUse.label : selectedEquipped ? <><Icons.Check className="h-4 w-4" /> Equipped</> : selectedOwned ? "Equip item" : <><Icons.Zap className="h-4 w-4" /> Buy for {selected.price} XP</>}
+                {busy ? "Checking…" : selectedUnavailable ? "Artwork unavailable" : selectedWorldUse ? selectedWorldUse.kind === "place" ? <><Icons.Move3D className="h-4 w-4" /> Place in world</> : selectedWorldUse.label : selectedEquipped ? <><Icons.Check className="h-4 w-4" /> Equipped</> : selectedOwned ? "Equip item" : <><Icons.Zap className="h-4 w-4" /> Buy for {selected.price} XP</>}
               </button>
               {selectedWorldUse?.kind === "go" ? <p className="mt-2 text-sm text-slate-600">{selectedWorldUse.hint}</p> : null}
             </> : <div className="py-16 text-center text-sm font-bold text-slate-500">Select an item to preview it.</div>}

@@ -1,4 +1,5 @@
 "use client";
+import { useConfirmedEconomy } from "@/lib/use-confirmed-economy";
 
 import "./world-hud-phone.css";
 import PatternExtensionLinks from "@/components/assessment/PatternExtensionLinks";
@@ -17,7 +18,7 @@ import { readProgress, type ProgressRealmScope } from "@/data/progress";
 import { formatStudentLevelLabel } from "@/lib/studentLevelLabel";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { fetchStudentEconomy } from "@/lib/economy";
+import { DEMO_WALLET, fetchStudentEconomy } from "@/lib/economy";
 import { CHRONOROK_OPEN_DAYS, CRYSTALS_TO_AWAKEN } from "@/lib/chronorok";
 import type { CanonicalRealmId } from "@/lib/realms/realm-registry";
 import { getActiveStudentProfile } from "@/lib/studentIdentity";
@@ -32,7 +33,7 @@ import { HubQuestCard, type QuestActions } from "@/components/quests/QuestParts"
 import { RealmQuestOverlays } from "@/components/quests/RealmQuestParts";
 import { isQuestRealm, realmQuestsComingSoon, useRealmQuests } from "@/lib/realm-quests";
 import { HUD_BELOW_TOP_BAR_MEDIA, HUD_TOP_BAR_MEDIA } from "@/lib/world3d/hud-layout";
-import { getXpPaidSinceLoad, subscribeXpQuests } from "@/lib/xp-quests";
+
 import { useChronorok } from "@/lib/chronorok-cards";
 
 export type WorldHUDContext = "central" | "tower" | "realm";
@@ -154,10 +155,9 @@ export function WorldHUD({
   const [teleportOpen, setTeleportOpen] = useState(false);
   const [busyRealmId, setBusyRealmId] = useState<CanonicalRealmId | null>(null);
   const [message, setMessage] = useState<string | null>(null);
-  const [loadedXp, setLoadedXp] = useState<{ balance: number; paidBefore: number } | null>(null);
-  // Quest and bonus rewards paid after the balance loaded are added on as they land.
-  const paidSinceLoad = useSyncExternalStore(subscribeXpQuests, getXpPaidSinceLoad, () => 0);
-  const xp = loadedXp ? loadedXp.balance + paidSinceLoad - loadedXp.paidBefore : null;
+  const walletId = preview ? null : getActiveStudentProfile()?.studentId;
+  const economy = useConfirmedEconomy(walletId);
+  const xp = preview ? DEMO_WALLET.xp_balance : economy?.wallet.xp_balance ?? null;
   const streak = useLearningStreak();
   const [streakReminderClosed, setStreakReminderClosed] = useState(false);
   // The one-line bar leaves out Full Screen: the iPad app already fills the screen, laptops get the floating button, and in full screen the floating Exit shows on every screen.
@@ -179,15 +179,8 @@ export function WorldHUD({
   }, [refreshJourney]);
 
   useEffect(() => {
-    const profile = getActiveStudentProfile();
-    if (!profile?.studentId) return;
-    let cancelled = false;
-    void fetchStudentEconomy(profile.studentId)
-      .then((economy) => { if (!cancelled) setLoadedXp({ balance: economy.wallet.xp_balance, paidBefore: getXpPaidSinceLoad() }); })
-      .catch(() => { if (!cancelled) setLoadedXp(null); });
-    return () => { cancelled = true; };
-  }, []);
-
+    if (walletId) void fetchStudentEconomy(walletId).catch(() => undefined);
+  }, [walletId]);
 
   // Tab names and "QUESTS" show only when the bar has room: try the full bar, then icons, then the tight layout.
   // Below the top-bar width the bar is display: contents (no width), so it stays "full" and nothing changes there.
