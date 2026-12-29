@@ -157,7 +157,11 @@ checks += 1;
 // question's answer is not mostly "hour", and the quiz asks "which takes about an hour/day/week" only
 // in Lesson 1's five.
 {
-  for (const activity of DURATION_ACTIVITIES) assert(!new RegExp(`\\b${activity.unit}\\b`, "i").test(activity.label), `"${activity.label}" names its own answer (${activity.unit}).`);
+  for (const activity of DURATION_ACTIVITIES) {
+    for (const text of [activity.label, activity.phrase]) assert(!new RegExp(`\\b${activity.unit}\\b`, "i").test(text), `"${text}" names its own answer (${activity.unit}).`);
+    // "Going to school" reads as the trip there (well under an hour), so a day-long answer has a rival.
+    assert(!/^going to\b/i.test(activity.phrase), `"${activity.phrase}" can mean the trip, not the activity.`);
+  }
   for (const unit of ["hour", "day", "week"]) assert(DURATION_ACTIVITIES.filter((activity) => activity.unit === unit).length >= 2, `Only one 'about a ${unit}' activity.`);
   const classify = lessonTasks<Extract<PracticeTask, { kind: "durationUnit" }>>(generateY1MeasurelandsWeek4Lesson1Task, resetY1MeasurelandsWeek4Lesson1TaskSessionState, "y1-measurement-w4-l1", 600).filter((task) => task.scene === "classify");
   const hourShare = classify.filter((task) => task.activity?.unit === "hour").length / classify.length;

@@ -23,12 +23,13 @@ export function aboutDuration(unit: DurationUnit): string {
 export const DURATION_RANK: Record<Unit, number> = { hour: 1, day: 2, week: 3 };
 const RANK = DURATION_RANK;
 
-/** `phrase` is how a question names the activity ("a zoo trip", "going to school"). */
+/** `phrase` is how a question names the activity ("a zoo trip", "staying at school until home time"). */
 export type DurationActivity = { id: string; label: string; phrase: string; image: string; unit: Unit };
 type Activity = DurationActivity;
 
-// No label names its own answer ("School Day", "Festival Week"), and each fits its unit plainly:
-// school holidays last two weeks or more, so the holiday here is a week-long beach holiday.
+// No label or phrase names its own answer ("School Day", "a day at school"), and each fits its unit
+// plainly: school holidays last two weeks or more, so the holiday here is a week-long beach holiday,
+// and school is the stay until home time ("going to school" also reads as the trip there, under an hour).
 export const DURATION_ACTIVITIES: Activity[] = [
   // about an hour (a party lasts a few hours, not a whole day)
   { id: "movie", label: "Movie Night", phrase: "a movie night", image: `${BASE}/movie.png`, unit: "hour" },
@@ -36,7 +37,7 @@ export const DURATION_ACTIVITIES: Activity[] = [
   { id: "sports-training", label: "Sports Training", phrase: "sports training", image: `${BASE}/sports-training.png`, unit: "hour" },
   { id: "birthday-party", label: "Birthday Party", phrase: "a birthday party", image: `${BASE}/birthday-party.png`, unit: "hour" },
   // about a day
-  { id: "school-day", label: "Going to School", phrase: "going to school", image: `${BASE}/school-day.png`, unit: "day" },
+  { id: "school-day", label: "At School", phrase: "staying at school until home time", image: `${BASE}/school-day.png`, unit: "day" },
   { id: "zoo", label: "Zoo Trip", phrase: "a zoo trip", image: `${BASE}/zoo.png`, unit: "day" },
   { id: "festival", label: "Trip to the Fair", phrase: "a trip to the fair", image: `${BASE}/festival.png`, unit: "day" },
   // about a week
@@ -102,7 +103,7 @@ function buildIntroTask(): DurationTask {
     badgeLabel: "Meazurex Mission",
     teachingItems: [
       { imageSrc: BY_ID.movie!.image, label: "Movie Night", unit: "hour", caption: "A movie takes about an hour." },
-      { imageSrc: BY_ID["school-day"]!.image, label: "Going to School", unit: "day", caption: "Going to school takes about a day." },
+      { imageSrc: BY_ID["school-day"]!.image, label: "At School", unit: "day", caption: "Staying at school until home time takes about a day." },
       { imageSrc: BY_ID.holidays!.image, label: "Beach Holiday", unit: "week", caption: "A beach holiday takes about a week." },
     ],
     feedback: { correct: "Let's explore time!", wrong: "Let's get ready." },
