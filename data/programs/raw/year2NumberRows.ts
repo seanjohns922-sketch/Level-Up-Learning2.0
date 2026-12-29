@@ -77,9 +77,9 @@ export const year2NumberRows: ProgramRow[] = [
   },
   {
     week: 1,
-    focus: "Partitioning & Expanding",
+    focus: "Place Value to 1000",
     lesson: 2,
-    topic: "Using MAB identify unknown numbers",
+    topic: "Use MAB to find unknown numbers",
     activity: scopedActivity(
       "Build and decode numbers using MAB blocks including missing parts.",
       "Rapid place-value drills with hundreds/tens/ones.",
@@ -143,7 +143,7 @@ export const year2NumberRows: ProgramRow[] = [
   },
   {
     week: 2,
-    focus: "Place Value to 1000",
+    focus: "Partitioning & Expanding",
     lesson: 1,
     topic: "Break numbers into hundreds, tens, and ones",
     activity: scopedActivity(

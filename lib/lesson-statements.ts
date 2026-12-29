@@ -71,7 +71,7 @@ function childFacingCriterion(criterion: string) {
 const GOAL_BY_TITLE: Record<string, string> = {
   "Part–part–whole for subtraction": "find a missing part to help me subtract",
   "Targeted revision activities": "practise the skills I am still working on",
-  "Using MAB identify unknown numbers": "use MAB blocks to work out unknown numbers",
+  "Use MAB to find unknown numbers": "use MAB blocks to work out unknown numbers",
   "Giving change": "work out the change from a payment",
   "Halves and quarters": "recognise halves and quarters as equal parts of a shape",
   "Measure It Your Way": "measure objects with big and small blocks and see which gives a closer count",
