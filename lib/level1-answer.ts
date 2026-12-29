@@ -154,8 +154,8 @@ export function level1Answer(task: PracticeTask): string | null {
       return t.buildItems?.find((i: { id: string }) => i.id === t.correctTextOption)?.label ?? t.correctTextOption;
     }
     case "toolChoice":
-      if (t.scene === "best") return t.tools.find((tool: { id: string }) => tool.id === t.correctToolId)?.label ?? null;
-      if (t.scene === "whyBad" || t.scene === "whyBest") return t.correctReason;
+      if (t.scene === "best" || t.scene === "measureUnit") return t.tools.find((tool: { id: string }) => tool.id === t.correctToolId)?.label ?? null;
+      if (t.scene === "whyBad" || t.scene === "whyBest" || t.scene === "sameObject") return t.correctReason;
       if (t.scene === "estimateReveal") return t.measurementRows.map((row: { count: number; unitLabel: string }) => `${row.count} ${row.unitLabel}`).join(", ");
       if (t.scene === "measureIt") return `${t.correctCount} ${t.completeMeasurement.unitLabel}`;
       return null;
