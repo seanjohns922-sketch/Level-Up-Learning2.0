@@ -13,12 +13,13 @@ const alternate = (first: TaskFactory, second: TaskFactory): TaskFactory => (rou
 // What a child sees, ignoring target numbers and net ids, for the within-quiz repeat check.
 const shownKey = (task: PracticeTask) => JSON.stringify({ ...task, target: 0, netId: "" });
 
-// Each attempt starts at a fresh offset, so a retake is not the same fifteen questions in the same
-// order; a draw that repeats a question within the quiz is drawn again.
+// The same fifteen questions on every build of a week's quiz, so a quiz resumed after a reload shows
+// the questions its saved answers belong to. The week's seed fixes the start; a draw that repeats a
+// question within the quiz moves on to the next offset.
 function build(factories: readonly [TaskFactory, TaskFactory, TaskFactory], seed: number): PracticeTask[] {
   let tasks: PracticeTask[] = [];
   for (let draw = 0; draw < 30; draw += 1) {
-    const offset = seed + Math.floor(Math.random() * 400);
+    const offset = seed + draw * 97;
     let target = 0;
     tasks = factories.flatMap((factory, lessonIndex) => Array.from({ length: 5 }, (_, i) => factory(offset + lessonIndex * 10 + i, (target += 1))));
     if (new Set(tasks.map(shownKey)).size === tasks.length) break;

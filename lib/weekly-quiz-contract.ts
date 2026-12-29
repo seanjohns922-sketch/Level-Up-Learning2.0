@@ -15,3 +15,17 @@ export function assertWeeklyQuizQuestionCount<T>(
 
   return questions;
 }
+
+/**
+ * A short fingerprint of a quiz's questions as the child sees them. A saved quiz is resumed only when
+ * its fingerprint matches, so saved answers never sit under questions the child has not seen.
+ */
+export function weeklyQuizFingerprint(questions: readonly unknown[]): string {
+  const text = JSON.stringify(questions);
+  let hash = 2166136261;
+  for (let index = 0; index < text.length; index += 1) {
+    hash ^= text.charCodeAt(index);
+    hash = Math.imul(hash, 16777619);
+  }
+  return `${questions.length}:${(hash >>> 0).toString(36)}`;
+}

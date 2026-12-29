@@ -19,6 +19,7 @@ import { STARPATH_MISCONCEPTION_LIBRARY } from "@/data/assessments/starpathMisco
 import { getStarpathProgram } from "@/data/starpath/program-registry";
 import { ASSESSMENT_THRESHOLDS } from "@/lib/assessment-rules";
 import { isPracticeTaskSafe } from "@/lib/task-safety";
+import { weeklyQuizFingerprint } from "@/lib/weekly-quiz-contract";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
 
 let failures = 0;
@@ -285,7 +286,8 @@ check(/Answer recorded\. You can change it before finishing the quiz\.[\s\S]+Cha
 
 // Level 5 audit, 28 Dec 2026. Lessons and quizzes (not the frozen tests): the right choice is not
 // always the first button, yes/no answers do not alternate, solids are not pinned, "tap all" has
-// 1-3 valid nets of different shapes, quiz Lesson 1 blocks come from Lesson 1, and a retake differs.
+// 1-3 valid nets of different shapes, quiz Lesson 1 blocks come from Lesson 1, and a quiz is the same on every build (29 Dec: a resume must
+// show the questions its saved answers belong to).
 {
   type Shown = PracticeTask & { mode?: string; solid?: string; textOptions?: Array<{ id: string }>; options?: Array<{ id: string }>; correctOptionIds?: string[]; netOptions?: unknown[] };
   for (const lessonId of ["y5-space-w1-l2", "y5-space-w1-l3", "y5-space-w2-l3", "y5-space-w6-l3"]) {
@@ -317,8 +319,17 @@ check(/Answer recorded\. You can change it before finishing the quiz\.[\s\S]+Cha
     const firstBlock = getStarpathQuizTasks("level-5", week)!.slice(0, 5) as Shown[];
     check(firstBlock.every((task) => (modes as readonly string[]).includes(String(task.mode))), `Level 5 Week ${week} quiz Lesson 1 block is not from Lesson 1`);
   }
-  const shown = (tasks: PracticeTask[]) => JSON.stringify(tasks.map((task) => ({ ...task, target: 0 })));
-  check(shown(getStarpathQuizTasks("level-5", 1)!) !== shown(getStarpathQuizTasks("level-5", 1)!) || shown(getStarpathQuizTasks("level-5", 6)!) !== shown(getStarpathQuizTasks("level-5", 6)!), "Level 5 weekly quizzes are identical on every attempt");
+  // A resumed quiz must show the questions its saved answers belong to: every build of a week's quiz
+  // is the same, and the quiz only restores a save whose question fingerprint matches.
+  for (let week = 1; week <= 7; week += 1) {
+    check(JSON.stringify(getStarpathQuizTasks("level-5", week)) === JSON.stringify(getStarpathQuizTasks("level-5", week)), `Level 5 Week ${week} quiz changes between builds, so a resumed quiz shows other questions`);
+  }
+  const quizSource = fs.readFileSync(path.join(process.cwd(), "data/activities/starpath/level5/weeklyQuizzes.ts"), "utf8");
+  check(!/Math\.random/.test(quizSource), "Level 5 weekly quizzes must be seeded from the week, not Math.random()");
+  const week1 = getStarpathQuizTasks("level-5", 1)!;
+  const swapped = [week1[1]!, week1[0]!, ...week1.slice(2)];
+  check(weeklyQuizFingerprint(week1) === weeklyQuizFingerprint(getStarpathQuizTasks("level-5", 1)!) && weeklyQuizFingerprint(week1) !== weeklyQuizFingerprint(swapped) && weeklyQuizFingerprint(week1) !== weeklyQuizFingerprint(getStarpathQuizTasks("level-5", 2)!), "The quiz fingerprint must change whenever the questions do");
+  check(/saved\.fingerprint === weeklyQuizFingerprint\(savedTasks\)/.test(voyageQuizSource), "Weekly quizzes must only resume a save made on the same questions");
 }
 
 if (failures === 0) {

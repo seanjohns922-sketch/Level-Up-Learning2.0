@@ -9,6 +9,7 @@ import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import {useDemoPreviewMode} from "@/lib/demo-mode";
 import {newLevel7QuizAttempt} from "@/lib/level7-quiz";
 import {markQuizComplete} from "@/lib/program-progress";
+import { weeklyQuizFingerprint } from "@/lib/weekly-quiz-contract";
 import { useSearchParams, useRouter } from "next/navigation";
 import {
   ArrowLeft,
@@ -64,6 +65,8 @@ type QuizPhase = "home" | "quiz" | "results" | "review";
 type SavedVoyageQuiz = {
   version: 2;
   attempt?: number;
+  /** weeklyQuizFingerprint of the attempt's questions: a save from other questions is not resumed. */
+  fingerprint?: string;
   order: number[];
   index: number;
   answers: Record<string, boolean>;
@@ -296,42 +299,46 @@ export default function StarpathVoyageQuiz({
     week: quiz.week,
   }) ?? quiz.weekHref;
 
+  // Restores a saved quiz once per quiz, onto the questions it was saved on (the saved attempt's when each
+  // attempt has its own). A save from other questions, or from before saves carried a fingerprint, is
+  // thrown away rather than put under questions the child has not seen.
   useEffect(() => {
     if (previewResults) return;
+    const tasksFor = (savedAttempt: number) => (buildTasks ? buildTasks(savedAttempt) : fixedTasks ?? []);
+    const startFresh = () => setOrder(lessonOrder(tasksFor(0).length));
     try {
       const raw = localStorage.getItem(storageKey);
-      if (!raw) {
-        setOrder(lessonOrder(tasks.length));
-        return;
-      }
+      if (!raw) return startFresh();
       const saved = JSON.parse(raw) as SavedVoyageQuiz;
-      const validOrder =
+      const savedTasks = tasksFor(saved.attempt ?? 0);
+      const count = savedTasks.length;
+      const validSave =
         saved.version === 2 &&
-        saved.order.length === tasks.length &&
-        new Set(saved.order).size === tasks.length &&
-        saved.order.every((taskIndex) => taskIndex >= 0 && taskIndex < tasks.length);
-      if (!validOrder) {
+        saved.fingerprint === weeklyQuizFingerprint(savedTasks) &&
+        saved.order.length === count &&
+        new Set(saved.order).size === count &&
+        saved.order.every((taskIndex) => taskIndex >= 0 && taskIndex < count);
+      if (!validSave) {
         localStorage.removeItem(storageKey);
-        setOrder(lessonOrder(tasks.length));
-        return;
+        return startFresh();
       }
       setOrder(saved.order);
       setAttempt(saved.attempt ?? 0);
-      setIndex(Math.min(saved.index, tasks.length - 1));
+      setIndex(Math.min(saved.index, count - 1));
       setAnswers(saved.answers);
       setResponses(saved.responses ?? {});
       setHasResume(Object.keys(saved.answers).length > 0);
     } catch {
       localStorage.removeItem(storageKey);
-      setOrder(lessonOrder(tasks.length));
+      startFresh();
     }
-  }, [previewResults, storageKey, tasks.length]);
+  }, [previewResults, storageKey, buildTasks, fixedTasks]);
 
   useEffect(() => {
     if (phase !== "quiz") return;
-    const saved: SavedVoyageQuiz = { version: 2, attempt, order, index, answers, responses };
+    const saved: SavedVoyageQuiz = { version: 2, attempt, fingerprint: weeklyQuizFingerprint(tasks), order, index, answers, responses };
     localStorage.setItem(storageKey, JSON.stringify(saved));
-  }, [answers, attempt, index, order, phase, responses, storageKey]);
+  }, [answers, attempt, index, order, phase, responses, storageKey, tasks]);
 
   function answer(ok: boolean, response?: string) {
     if (!task || (!answersAreEditable && currentAnswer !== undefined)) return;
