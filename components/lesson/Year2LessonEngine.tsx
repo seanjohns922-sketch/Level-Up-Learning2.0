@@ -18,7 +18,7 @@ import { ArrowRight, Sigma, Sparkle, Zap } from "lucide-react";
 import { LessonRenderer } from "@/components/lesson/LessonRenderer";
 import QuestionReadAloudBoundary from "@/components/QuestionReadAloudBoundary";
 import Level2HandsOnTask from "@/components/level2/hands-on/Level2HandsOnTask";
-import { level2Answer, level2HandsOn } from "@/lib/level2-hands-on";
+import { level2ActivityLabel, level2Answer, level2HandsOn, level2Prompt } from "@/lib/level2-hands-on";
 import Level3HandsOnTask from "@/components/level3/hands-on/Level3HandsOnTask";
 import { level3HandsOn, level3Typed } from "@/lib/level3-hands-on";
 import PatternHandsOnTask from "@/components/pattern-peaks/PatternHandsOnTask";
@@ -1304,6 +1304,7 @@ export function Year2LessonEngine({
     if (number46Plan) return NUMBER_PLAN_LABEL[number46Plan.kind].toUpperCase();
     if (patternPlan && levelNumber === 4) return patternPlan.kind === "balance" ? "BALANCE BOTH SIDES" : "BAR MODEL";
     if (pattern46Plan) return PATTERN46_LABEL[pattern46Plan.kind].toUpperCase();
+    if (handsOn && currentQuestion) return level2ActivityLabel(handsOn, currentQuestion);
     if(currentQuestion?.kind==='multiple_choice'&&level7Answer(currentQuestion))return "YOUR ANSWER";
     const kind = currentQuestion?.kind;
     if (kind === "multiple_choice" || kind === "typed_response") {
@@ -1784,7 +1785,7 @@ export function Year2LessonEngine({
                       <PatternLevel46Task plan={pattern46Plan} question={currentQuestion as { prompt: string; visual?: unknown }} onCorrect={handleCorrect} onWrong={handleWrong} />
                     </QuestionReadAloudBoundary>
                   ) : handsOn && currentQuestion ? (
-                    <QuestionReadAloudBoundary key={questionKey} text={currentQuestion.prompt} speechKey={`lesson-question-${currentActivity.activityType}`}>
+                    <QuestionReadAloudBoundary key={questionKey} text={level2Prompt(handsOn, currentQuestion)} speechKey={`lesson-question-${currentActivity.activityType}`}>
                       <Level2HandsOnTask plan={handsOn} question={currentQuestion} onCorrect={handleCorrect} onWrong={handleWrong} />
                     </QuestionReadAloudBoundary>
                   ) : <LessonRenderer

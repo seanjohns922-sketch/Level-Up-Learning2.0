@@ -261,6 +261,18 @@ export function level2Answer(plan: Level2HandsOn, question: Year2QuestionData): 
   return { type: "choice", options, answer, prefix };
 }
 
+/** The question as the hands-on card asks it: an order typed as a list is put in order on the podium. */
+export function level2Prompt(plan: Level2HandsOn, question: Year2QuestionData): string {
+  if (plan.kind === "order" && plan.record === "typed") return "Put the numbers in order, smallest first.";
+  return question.prompt;
+}
+
+/** The activity chip names how the child answers: a board, a typed answer or a choice. */
+export function level2ActivityLabel(plan: Level2HandsOn, question: Year2QuestionData): string {
+  const { type } = level2Answer(plan, question);
+  return type === "board" ? "HANDS-ON" : type === "choice" ? "MULTIPLE CHOICE" : "TYPED RESPONSE";
+}
+
 /** The pieces to count, biggest first, as the child is asked to touch them. */
 export function moneyInCountOrder(values: number[]) {
   return [...values].sort((a, b) => b - a);

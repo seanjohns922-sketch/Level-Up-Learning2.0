@@ -23,6 +23,7 @@ import {
   isFlexiblePartition,
   isStandardPartition,
   level2Answer,
+  level2Prompt,
   PLACES,
   PLACE_VALUE,
   quantityExpression,
@@ -331,7 +332,7 @@ function HandsOnCard({ plan, question, onCorrect, onWrong }: { plan: Level2Hands
   })();
 
   return (
-    <DragTaskCard badge={BADGE[plan.kind]} prompt={question.prompt}>
+    <DragTaskCard badge={BADGE[plan.kind]} prompt={level2Prompt(plan, question)}>
       <div data-hands-on={plan.kind} className="contents">
         {operation ? <OperationChoice question={operation} right={operationRight} onRight={() => setOperationRight(true)} /> : null}
         {board}

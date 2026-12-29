@@ -17,8 +17,10 @@ import { factFamilyMatches } from "../lib/fact-family";
 import {
   blocksOf,
   isFlexiblePartition,
+  level2ActivityLabel,
   level2Explanation,
   level2HandsOn,
+  level2Prompt,
   quizMoneyValues,
   quizRollValue,
   rollPlan,
@@ -226,6 +228,11 @@ for (const week of year2Number) {
         const record = question as unknown as { answer?: unknown; expected?: number; answers?: string[] };
         const answer = Number(question.kind === "number_line" ? record.expected : record.answer);
         const label = `${lesson.id} ${plan.kind} "${question.prompt}"`;
+        // The card asks for what the child does: no "Type" on a podium, no "multiple choice" on a typed answer.
+        const shownPrompt = level2Prompt(plan, question);
+        const chip = level2ActivityLabel(plan, question);
+        if (chip !== "TYPED RESPONSE") assert.doesNotMatch(shownPrompt, /^Type /, `${label} says "Type" but the child ${chip === "HANDS-ON" ? "uses the board" : "chooses"}.`);
+        if (["jumps", "roll"].includes(plan.kind) && /^\d+$/.test(String(answer))) assert.equal(chip, "TYPED RESPONSE", `${label} is typed but labelled ${chip}.`);
         if (plan.kind === "money") assert.equal(plan.values.reduce((sum, value) => sum + value, 0), answer, `${label} counts to a different total.`);
         if (plan.kind === "jumps") {
           assert.equal(plan.start + plan.direction * (plan.tens * 10 + plan.ones), answer, `${label} jumps to a different number.`);
