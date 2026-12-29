@@ -8,6 +8,7 @@ import ReadAloudBtn from "@/components/ReadAloudBtn";
 import OptionReadAloudButton from "@/components/OptionReadAloudButton";
 import { MeasurelandsEventBadge, MeasurelandsEventChip } from "@/components/measurelands/MeasurelandsEventBadge";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
+import { introSpeaker } from "@/components/measurelands/introSpeaker";
 
 type EventTask = Extract<PracticeTask, { kind: "calendarEvent" }>;
 type EventMark = { date: number; label: string; icon: string };
@@ -134,7 +135,7 @@ function IntroScene({ task, onCorrect }: { task: EventTask; onCorrect: () => voi
             <Compass className="h-8 w-8" />
           </div>
           <div className="space-y-2">
-            <div className="text-sm font-black uppercase tracking-[0.16em] text-[#5b21b6]">Meazurex</div>
+            <div className="text-sm font-black uppercase tracking-[0.16em] text-[#5b21b6]">{introSpeaker(task.badgeLabel)}</div>
             <p className="text-base font-semibold leading-relaxed text-[#2c1c07]">I use my calendar to remember important events.</p>
             <p className="text-base font-semibold leading-relaxed text-[#5f4725]">Calendars help us know when things happen.</p>
           </div>

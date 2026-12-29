@@ -11,6 +11,7 @@ import type { PracticeTask } from "@/data/activities/year1/practice-task";
 import { ADD_UNIT_TARGET, AddUnitsStage } from "@/components/measurelands/MeasurelandsMeasureStage";
 import { addUnitsKind, orderEnds } from "@/lib/measurelands-level1-hands-on";
 import { OrderPiece, OrderPodium } from "@/components/drag/OrderPodium";
+import { introSpeaker } from "@/components/measurelands/introSpeaker";
 
 type MeasurePathTask = Extract<PracticeTask, { kind: "measurePath" }>;
 
@@ -403,7 +404,7 @@ function IntroScene({ task, onCorrect }: { task: MeasurePathTask; onCorrect: () 
             <Compass className="h-8 w-8" />
           </div>
           <div className="space-y-2">
-            <div className="text-sm font-black uppercase tracking-[0.16em] text-[#5b21b6]">Meazurex</div>
+            <div className="text-sm font-black uppercase tracking-[0.16em] text-[#5b21b6]">{introSpeaker(task.badgeLabel)}</div>
             <p className="text-base font-semibold leading-relaxed text-[#2c1c07]">
               We can measure things using equal blocks.
             </p>

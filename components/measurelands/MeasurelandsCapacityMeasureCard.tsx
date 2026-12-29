@@ -10,6 +10,7 @@ import { useEarlyHandsOn, useLessonLevel } from "@/lib/level1-look";
 import { addUnitsKind, containerWater, hasContainerWater, orderEnds } from "@/lib/measurelands-level1-hands-on";
 import { OrderPiece, OrderPodium } from "@/components/drag/OrderPodium";
 
+import { introSpeaker } from "@/components/measurelands/introSpeaker";
 type CapacityTask = Extract<PracticeTask, { kind: "capacityMeasure" }>;
 type CapacityUnit = NonNullable<CapacityTask["sensibleUnits"]>[number]["unit"];
 const SPOON_IMAGE_SRC = "/images/measurelands/week2-3d/spoon.png";
@@ -229,7 +230,7 @@ function IntroScene({ task, onCorrect }: { task: CapacityTask; onCorrect: () => 
             <Compass className="h-8 w-8" />
           </div>
           <div className="space-y-2">
-            <div className="text-sm font-black uppercase tracking-[0.16em] text-[#5b21b6]">Meazurex</div>
+            <div className="text-sm font-black uppercase tracking-[0.16em] text-[#5b21b6]">{introSpeaker(task.badgeLabel)}</div>
             <p className="text-base font-semibold leading-relaxed text-[#2c1c07]">
               Now we can measure how much a container holds.
             </p>

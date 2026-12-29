@@ -5,6 +5,7 @@ import ReadAloudBtn from "@/components/ReadAloudBtn";
 import OptionReadAloudButton from "@/components/OptionReadAloudButton";
 import { MeasurelandsEventBadge, MeasurelandsEventChip } from "@/components/measurelands/MeasurelandsEventBadge";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
+import { introSpeaker } from "@/components/measurelands/introSpeaker";
 
 type CalendarTask = Extract<PracticeTask, { kind: "calendarFind" }>;
 type EventMark = { date: number; label: string; icon: string };
@@ -128,7 +129,7 @@ function IntroScene({ task, onCorrect }: { task: CalendarTask; onCorrect: () => 
             <Compass className="h-8 w-8" />
           </div>
           <div className="space-y-2">
-            <div className="text-sm font-black uppercase tracking-[0.16em] text-[#5b21b6]">Meazurex</div>
+            <div className="text-sm font-black uppercase tracking-[0.16em] text-[#5b21b6]">{introSpeaker(task.badgeLabel)}</div>
             <p className="text-base font-semibold leading-relaxed text-[#2c1c07]">A calendar helps us organise days and dates.</p>
             <p className="text-base font-semibold leading-relaxed text-[#5f4725]">The date is the number inside the calendar.</p>
           </div>

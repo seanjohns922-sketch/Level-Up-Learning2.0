@@ -100,7 +100,7 @@ function buildIntroTask(): DurationTask {
     prompt: "Some things take an hour, a day, or a week.",
     speakText:
       "Professor Gauge has reached Duration Dunes! Last year we compared which takes longer. Now we use time words. Some things take about an hour, some take about a day, and some take about a week. An hour is short, a day is longer, and a week is the longest.",
-    badgeLabel: "Meazurex Mission",
+    badgeLabel: "Professor Gauge",
     teachingItems: [
       { imageSrc: BY_ID.movie!.image, label: "Movie Night", unit: "hour", caption: "A movie takes about an hour." },
       { imageSrc: BY_ID["school-day"]!.image, label: "At School", unit: "day", caption: "Staying at school until home time takes about a day." },

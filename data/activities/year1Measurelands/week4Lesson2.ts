@@ -56,7 +56,7 @@ function buildIntroTask(): DurationTask {
     prompt: "Now we can compare how long events last.",
     speakText:
       "Professor Gauge says: now that we know about hours, days and weeks, we can compare events. A school day lasts longer than a movie. Remember — think about how long it takes, not how big the picture is!",
-    badgeLabel: "Meazurex Mission",
+    badgeLabel: "Professor Gauge",
     teachingItems: [
       { imageSrc: movie.image, label: "Movie Night", unit: "hour", caption: "A movie is about an hour." },
       { imageSrc: school.image, label: "School Day", unit: "day", caption: "A school day is longer — it lasts about a day." },

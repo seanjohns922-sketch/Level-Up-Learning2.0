@@ -10,6 +10,7 @@ import { ADD_UNIT_TARGET, AddUnitsStage } from "@/components/measurelands/Measur
 import { balanceTilt } from "@/lib/measurelands-ground-scenes";
 import { addUnitsKind, orderEnds } from "@/lib/measurelands-level1-hands-on";
 import { OrderPiece, OrderPodium } from "@/components/drag/OrderPodium";
+import { introSpeaker } from "@/components/measurelands/introSpeaker";
 
 type MassTask = Extract<PracticeTask, { kind: "massMeasure" }>;
 
@@ -199,7 +200,7 @@ function IntroScene({ task, onCorrect }: { task: MassTask; onCorrect: () => void
             <Compass className="h-8 w-8" />
           </div>
           <div className="space-y-2">
-            <div className="text-sm font-black uppercase tracking-[0.16em] text-[#5b21b6]">Meazurex</div>
+            <div className="text-sm font-black uppercase tracking-[0.16em] text-[#5b21b6]">{introSpeaker(task.badgeLabel)}</div>
             <p className="text-base font-semibold leading-relaxed text-[#2c1c07]">
               Now we can measure mass with balance cubes.
             </p>

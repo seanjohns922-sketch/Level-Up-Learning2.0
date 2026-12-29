@@ -10,6 +10,7 @@ import { useLessonLevel } from "@/lib/level1-look";
 import { OrderPiece, OrderPodium } from "@/components/drag/OrderPodium";
 import { orderEnds } from "@/lib/measurelands-level1-hands-on";
 import { aboutDuration } from "@/data/activities/year1Measurelands/week4Lesson1";
+import { introSpeaker } from "@/components/measurelands/introSpeaker";
 
 type DurationTask = Extract<PracticeTask, { kind: "durationUnit" }>;
 type Unit = "hour" | "day" | "week";
@@ -94,7 +95,7 @@ function IntroScene({ task, onCorrect }: { task: DurationTask; onCorrect: () => 
             <Compass className="h-8 w-8" />
           </div>
           <div className="space-y-2">
-            <div className="text-sm font-black uppercase tracking-[0.16em] text-[#5b21b6]">Meazurex</div>
+            <div className="text-sm font-black uppercase tracking-[0.16em] text-[#5b21b6]">{introSpeaker(task.badgeLabel)}</div>
             <p className="text-base font-semibold leading-relaxed text-[#2c1c07]">
               Some things take about an hour, some a day, some a week.
             </p>

@@ -72,7 +72,7 @@ function buildIntroTask(): ValidityTask {
     prompt: "Only one explorer measured correctly.",
     speakText:
       "Professor Gauge found a broken measuring station. Three explorers measured the same pencil. Blocks must touch end to end — no gaps and no overlaps. Only then is the measurement fair. Let's find the correct one!",
-    badgeLabel: "Meazurex Mission",
+    badgeLabel: "Professor Gauge",
     objectImageSrc: obj.image,
     objectLabel: obj.label,
     length: obj.blocks,

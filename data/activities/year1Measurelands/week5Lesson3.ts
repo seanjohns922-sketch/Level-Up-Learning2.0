@@ -88,7 +88,7 @@ function buildIntroTask(): WeekTask {
     prompt: "Months make a year.",
     speakText:
       "Professor Gauge says there are 12 months in every year. The months always repeat in the same order. When December ends, a new year begins with January again.",
-    badgeLabel: "Meazurex Mission",
+    badgeLabel: "Professor Gauge",
     introTitle: "Month Explorer",
     introBody: [
       "There are 12 months in every year.",

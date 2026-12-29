@@ -5,6 +5,7 @@ import { Compass, Check, MoveHorizontal } from "lucide-react";
 import OptionReadAloudButton from "@/components/OptionReadAloudButton";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
 import { BlockRod, MeasuredObject, PathShell, UNIT_PX } from "@/components/measurelands/MeasurelandsPathTaskCard";
+import { introSpeaker } from "@/components/measurelands/introSpeaker";
 
 type ValidityTask = Extract<PracticeTask, { kind: "measureValidity" }>;
 type Flaw = "none" | "gap" | "overlap";
@@ -92,7 +93,7 @@ function IntroScene({ task, onCorrect }: { task: ValidityTask; onCorrect: () => 
             <Compass className="h-8 w-8" />
           </div>
           <div className="space-y-2">
-            <div className="text-sm font-black uppercase tracking-[0.16em] text-[#5b21b6]">Meazurex</div>
+            <div className="text-sm font-black uppercase tracking-[0.16em] text-[#5b21b6]">{introSpeaker(task.badgeLabel)}</div>
             <p className="text-base font-semibold leading-relaxed text-[#2c1c07]">
               Blocks must touch end-to-end.
             </p>

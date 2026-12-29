@@ -70,7 +70,7 @@ function buildIntroTask(): MassTask {
     prompt: "A fair measure uses the same cubes.",
     speakText:
       "Professor Gauge says: to measure fairly, we must use the same balance cube every time. If the cubes are different sizes, the measurement is not fair. Let's check the measurements!",
-    badgeLabel: "Meazurex Mission",
+    badgeLabel: "Professor Gauge",
     teachingItems: [
       { imageSrc: a.image, label: "Apple", cubes: a.cubes, caption: "Fair — every cube is the same." },
     ],

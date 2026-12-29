@@ -101,7 +101,7 @@ function buildIntroTask(): CalendarTask {
     prompt: "A calendar shows the dates.",
     speakText:
       "Professor Gauge has reached Calendar Quest! A calendar helps us organise days and dates. The date is the number inside the calendar. Let's find some dates!",
-    badgeLabel: "Meazurex Mission",
+    badgeLabel: "Professor Gauge",
     days: m.days,
     startWeekday: m.start,
     monthLabel: m.name,

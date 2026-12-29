@@ -11,6 +11,7 @@ import { MeasurelandsEventBadge } from "@/components/measurelands/MeasurelandsEv
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
 import SortHoops from "@/components/drag/SortHoops";
 import { useLessonLevel } from "@/lib/level1-look";
+import { introSpeaker } from "@/components/measurelands/introSpeaker";
 
 type TimeTask = Extract<PracticeTask, { kind: "timeSequence" }>;
 type When = "yesterday" | "today" | "tomorrow";
@@ -147,7 +148,7 @@ function IntroScene({ task, onCorrect }: { task: TimeTask; onCorrect: () => void
             <Compass className="h-8 w-8" />
           </div>
           <div className="space-y-2">
-            <div className="text-sm font-black uppercase tracking-[0.16em] text-[#5b21b6]">Meazurex</div>
+            <div className="text-sm font-black uppercase tracking-[0.16em] text-[#5b21b6]">{introSpeaker(task.badgeLabel)}</div>
             <p className="text-base font-semibold leading-relaxed text-[#2c1c07]">Yesterday means the day before today.</p>
             <p className="text-base font-semibold leading-relaxed text-[#5f4725]">If today is Wednesday, yesterday was Tuesday.</p>
           </div>

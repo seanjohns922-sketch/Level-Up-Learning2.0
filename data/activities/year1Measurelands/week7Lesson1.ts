@@ -59,7 +59,7 @@ function buildIntroTask(): TimeTask {
     prompt: "Yesterday is the day before today.",
     speakText:
       "Professor Gauge is on a time journey! Yesterday means the day before today. If today is Wednesday, yesterday was Tuesday. Yesterday happened before today.",
-    badgeLabel: "Meazurex Mission",
+    badgeLabel: "Professor Gauge",
     feedback: { correct: "Let's explore time!", wrong: "Let's get ready." },
   };
 }

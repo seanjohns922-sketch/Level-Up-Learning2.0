@@ -11,6 +11,7 @@ import ReadAloudBtn from "@/components/ReadAloudBtn";
 import OptionReadAloudButton from "@/components/OptionReadAloudButton";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
 import { useLessonLevel } from "@/lib/level1-look";
+import { introSpeaker } from "@/components/measurelands/introSpeaker";
 
 type ToolTask = Extract<PracticeTask, { kind: "toolChoice" }>;
 
@@ -341,7 +342,7 @@ function IntroScene({ task, onCorrect }: { task: ToolTask; onCorrect: () => void
             <Compass className="h-8 w-8" />
           </div>
           <div className="space-y-2">
-            <div className="text-sm font-black uppercase tracking-[0.16em] text-[#5b21b6]">Meazurex</div>
+            <div className="text-sm font-black uppercase tracking-[0.16em] text-[#5b21b6]">{introSpeaker(task.badgeLabel)}</div>
             {task.introLines?.length ? (
               <>
                 {task.introLines.map((line, i) => (

@@ -8,6 +8,7 @@ import { MeasurelandsEventBadge } from "@/components/measurelands/MeasurelandsEv
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
 import { OrderPiece, PODIUM_NEXT } from "@/components/drag/OrderPodium";
 import { useLessonLevel } from "@/lib/level1-look";
+import { introSpeaker } from "@/components/measurelands/introSpeaker";
 
 type RoutineTask = Extract<PracticeTask, { kind: "routineSequence" }>;
 type RoutineItem = NonNullable<RoutineTask["items"]>[number];
@@ -114,7 +115,7 @@ function IntroScene({ task, onCorrect }: { task: RoutineTask; onCorrect: () => v
             <Compass className="h-8 w-8" />
           </div>
           <div className="space-y-2">
-            <div className="text-sm font-black uppercase tracking-[0.16em] text-[#5b21b6]">Meazurex</div>
+            <div className="text-sm font-black uppercase tracking-[0.16em] text-[#5b21b6]">{introSpeaker(task.badgeLabel)}</div>
             <p className="text-base font-semibold leading-relaxed text-[#2c1c07]">We can put familiar events in order.</p>
             <p className="text-base font-semibold leading-relaxed text-[#5f4725]">Wake up happens first. Then breakfast. Then school.</p>
           </div>

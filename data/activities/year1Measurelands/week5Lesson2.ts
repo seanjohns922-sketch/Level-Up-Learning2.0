@@ -54,7 +54,7 @@ function buildIntroTask(): WeekTask {
     prompt: "About four weeks make a month.",
     speakText:
       "Professor Gauge says: seven days make a week, and about four weeks make a month. On a calendar, each row is one week — week one is days one to seven, week two is eight to fourteen, and so on. A month is bigger than a week.",
-    badgeLabel: "Meazurex Mission",
+    badgeLabel: "Professor Gauge",
     introTitle: "Calendar Grove",
     introBody: [
       "Seven days make a week.",

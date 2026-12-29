@@ -10,6 +10,7 @@ import { OrderPiece, PODIUM_NEXT } from "@/components/drag/OrderPodium";
 import { Engine, Wheels } from "@/components/measurelands/MeasurelandsDaysTrain";
 import { useLessonLevel } from "@/lib/level1-look";
 import { WEEK_DAYS } from "@/lib/measurelands-ground-scenes";
+import { introSpeaker } from "@/components/measurelands/introSpeaker";
 
 type WeekTask = Extract<PracticeTask, { kind: "weekCycle" }>;
 type DayCard = { id: string; imageSrc?: string; label: string };
@@ -265,7 +266,7 @@ function WeekStrip({ days, brace = true }: { days: Array<DayCard | null>; brace?
 /* ── Intro / teaching ── */
 function IntroScene({ task, onCorrect }: { task: WeekTask; onCorrect: () => void }) {
   const days = task.teachingDays ?? [];
-  const introTitle = task.introTitle ?? "Meazurex";
+  const introTitle = task.introTitle ?? introSpeaker(task.badgeLabel);
   const introBody = task.introBody ?? ["A week is made of seven days.", "After Sunday, a new week begins — weeks repeat over and over."];
   const introVisual = task.introVisual ?? (typeof task.weekRows === "number" && task.weekRows > 1 ? "weekToMonth" : "weekCycle");
   return (

@@ -4,6 +4,8 @@
  * Run: node --no-warnings --experimental-strip-types --experimental-loader ./scripts/typescript-alias-loader.mjs scripts/audit-measurelands-level1-wording.ts
  */
 import assert from "node:assert/strict";
+import { readdirSync, readFileSync } from "node:fs";
+import { introSpeaker } from "@/components/measurelands/introSpeaker";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
 import { resolveY1MeasurelandsLessonTask } from "@/data/activities/year1Measurelands/registry";
 import { CLEAR_DAYPART_IDS } from "@/data/activities/year1Measurelands/week8Lesson2";
@@ -86,4 +88,18 @@ quizzes.forEach((build, index) => {
   for (let sample = 0; sample < 20; sample += 1) build().forEach((task, question) => audit(`Week ${index + 1} quiz Q${question + 1}`, task));
 });
 
-console.log(`Measurelands Level 1 wording audit passed: ${checked} lesson and quiz tasks.`);
+// Each intro's badge (and so its header) names the character its speech names,
+// never "Meazurex Mission" over "Professor Gauge has reached...".
+let intros = 0;
+for (const file of readdirSync("data/activities/year1Measurelands").filter((name) => /^week\d+Lesson\d+\.ts$/.test(name))) {
+  const source = readFileSync(`data/activities/year1Measurelands/${file}`, "utf8");
+  for (const [, block] of source.matchAll(/scene: "intro",([\s\S]*?badgeLabel: "[^"]*")/g)) {
+    const named = /\b(Professor Gauge|Meazurex)\b/.exec(block.slice(0, block.lastIndexOf("badgeLabel")))?.[1];
+    const badge = /badgeLabel: "([^"]*)"/.exec(block)?.[1];
+    if (named) assert.equal(introSpeaker(badge), named, `${file}: ${named} speaks the intro but its badge says "${badge}".`);
+    intros += 1;
+  }
+}
+assert(intros >= 24, `Only ${intros} Level 1 intros were checked.`);
+
+console.log(`Measurelands Level 1 wording audit passed: ${checked} lesson and quiz tasks, ${intros} intros.`);

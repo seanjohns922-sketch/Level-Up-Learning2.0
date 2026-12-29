@@ -70,7 +70,7 @@ function buildIntroTask(): CapacityTask {
     prompt: "Better measuring units make capacity easier to measure.",
     speakText:
       "Professor Gauge says: after we measure and compare capacity, we also need to choose measuring units that make sense. A bathtub is easier to measure with cups than with lots and lots of spoons. Good measuring units should make sense for the container.",
-    badgeLabel: "Meazurex Mission",
+    badgeLabel: "Professor Gauge",
     fairComparison: {
       containerImageSrc: bathtub.image,
       label: bathtub.label,

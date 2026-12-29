@@ -11,6 +11,7 @@ import { WEEK_DAYS, dayTrailOnOptions, usesDaysTrain, usesMeasureStage } from "@
 import { DayBand } from "@/components/measurelands/DayCues";
 import { DaysTrain } from "@/components/measurelands/MeasurelandsDaysTrain";
 import { MeasureStage } from "@/components/measurelands/MeasurelandsMeasureStage";
+import { introSpeaker } from "@/components/measurelands/introSpeaker";
 
 type MeasurelandsCompareTask = Extract<PracticeTask, { kind: "measurementCompare" }>;
 type MeasurelandsCompareObject = MeasurelandsCompareTask["objects"][number];
@@ -890,12 +891,6 @@ function FillDragScene({ task, onCorrect, onWrong }: { task: MeasurelandsCompare
       <button type="button" onClick={() => (nearest === target ? onCorrect() : onWrong())} className="min-h-20 rounded-2xl px-10 text-2xl font-black text-[#fff8e1]" style={{ background: "linear-gradient(135deg, rgba(120,53,15,0.96), rgba(180,120,20,0.96))" }}>Check</button>
     </div>
   </MeasurementShell>;
-}
-
-/** The intro names whoever its badge says is speaking; any other badge is a Meazurex intro. */
-const INTRO_SPEAKERS = new Set(["Meazurex", "Professor Gauge"]);
-function introSpeaker(badgeLabel?: string) {
-  return badgeLabel && INTRO_SPEAKERS.has(badgeLabel) ? badgeLabel : "Meazurex";
 }
 
 /** One teaching moment at a time, so young students never have to scroll to reach the button. */
