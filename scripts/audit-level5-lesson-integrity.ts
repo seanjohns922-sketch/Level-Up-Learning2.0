@@ -24,6 +24,7 @@ import { PATTERN_PEAKS_PROGRAMS } from "@/data/programs/patternPeaks";
 import { getStatisticaWeeklyQuizTasks } from "@/data/activities/statistica/weeklyQuizBank";
 import { spotErrorTask } from "@/data/activities/statistica/level5";
 import { getChanceHollowWeeklyQuizTasks } from "@/data/activities/chanceHollow/weeklyQuizBank";
+import { getChanceHollowLevel5TaskSet } from "@/data/activities/chanceHollow/level5";
 import { buildYear5NumberNexusWeeklyQuiz } from "@/data/quizzes/year5NumberNexus";
 
 // Level 5 lesson and weekly-quiz integrity, many draws each. Guards faults found in the
@@ -565,6 +566,15 @@ for (let week = 1; week <= 5; week += 1) {
   for (const task of quiz) {
     if (/\d/.test(task.answer)) assert(task.options.filter((option) => /\d/.test(option)).length >= 3, `Chance Level 5 Week ${week}: "${task.answer}" is the only number among ${task.options.join(" / ")}`);
   }
+}
+
+// Chance Hollow lessons show the tool each outcome question is about, using only tools the realm
+// draws and Level 5 teaches (29 Dec re-check: playing-card lists had no picture and needed deck
+// knowledge that is never taught).
+const chanceDraws = (lessonId: string) => getChanceHollowLevel5TaskSet(lessonId)!.activities.flatMap((activity) => Array.from({ length: 80 }, () => activity() as unknown as { prompt: string; visual?: { type: string } }));
+for (const task of chanceDraws("y5-chance-w1-l2")) {
+  assert(task.visual, `Chance Level 5 Week 1 Lesson 2 has no picture for: ${task.prompt}`);
+  assert(!/\bcard|deck|suit\b/i.test(task.prompt), `Chance Level 5 Week 1 Lesson 2 asks about playing cards: ${task.prompt}`);
 }
 
 console.log("PASS: Level 5 lesson and weekly-quiz integrity (Number decimals, money and weekly quizzes, taught divisibility tests, pick-one prompts that never say type, Measurelands area and quiz repeats, Starpath transformations and quizzes, Pattern Peaks, Statistica and Chance Hollow quizzes).");

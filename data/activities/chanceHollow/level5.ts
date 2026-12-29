@@ -167,15 +167,22 @@ const listDieOutcomes = fresh(() => {
     `Yes. The possible numbers are ${answer}.`, orMore ? `Start at ${threshold} and include every die face up to 6.` : `Start at 1 and include every die face up to ${threshold}.`, { type: "die", face: threshold });
 });
 
-// One card from a standard deck: the outcome list depends on what is recorded.
-const listCardOutcomes = fresh(() => {
-  const lens = pick([
-    { record: "its suit", answer: "hearts, diamonds, clubs, spades", traps: ["hearts, diamonds", "red, black", "hearts, diamonds, clubs"] },
-    { record: "its colour", answer: "red, black", traps: ["hearts, diamonds, clubs, spades", "red", "red, black, gold"] },
-    { record: "whether it is a picture card (jack, queen or king)", answer: "picture card, not a picture card", traps: ["jack, queen, king", "picture card", "red, black"] },
-  ] as const);
-  return mcq(`One card is drawn from a standard deck and we record ${lens.record}. Which list contains every outcome?`, lens.answer,
-    lens.traps, "Correct. Each possible result of that record is listed once.", "List every result of what is recorded, once each.");
+// One spin of a drawn spinner: the outcome list depends on what is recorded (every colour, or
+// only whether it lands on one colour).
+const listSpinnerOutcomes = fresh(() => {
+  const chosen = shuffle(COLOURS).slice(0, randInt(3, 4));
+  const wedges = shuffle(chosen.flatMap((colour) => Array(randInt(1, 2)).fill(colour)) as string[]);
+  const colours = chosen.map((colour) => NAMES[colour]!).sort();
+  const visual = { type: "spinner", wedges } as const;
+  if (Math.random() < 0.5) {
+    return mcq("This spinner is spun and we record its colour. Which list contains every outcome?", colours.join(", "),
+      [colours.slice(0, -1).join(", "), `${colours.join(", ")}, orange`, `${wedges.length} regions, one by one`],
+      "Correct. Each colour the pointer can land on is listed once.", "List every different colour once, not every region.", visual);
+  }
+  const target = NAMES[pick(chosen)]!;
+  return mcq(`This spinner is spun and we record only whether it lands on ${target}. Which list contains every outcome?`, `${target}, not ${target}`,
+    [target, colours.join(", "), `${target}, not ${target}, edge`],
+    `Correct. When only ${target} is recorded, the outcomes are ${target} and not ${target}.`, "List every result of what is recorded, once each.", visual);
 });
 
 const listBagOutcomes = fresh(() => {
@@ -749,7 +756,7 @@ const grandRace = fresh(raceTask);
 
 const LESSONS: Record<string, LessonSpec> = {
   "1-1": { teaching: bagLens, activities: [bagLens, dieLens, spinnerLens] },
-  "1-2": { teaching: listCoinOutcomes, activities: [listCardOutcomes, listDieOutcomes, listBagOutcomes] },
+  "1-2": { teaching: listCoinOutcomes, activities: [listSpinnerOutcomes, listDieOutcomes, listBagOutcomes] },
   "1-3": { teaching: equalNormalDie, activities: [equalNormalDie, equalBagCheck, equalSpinnerCheck] },
   "2-1": { teaching: equalRegions, activities: [equalRegions, equalCounters, equalSingleFaces] },
   "2-2": { teaching: unequalSpinner, activities: [unequalSpinner, repeatedFaceDie, unequalBag] },
