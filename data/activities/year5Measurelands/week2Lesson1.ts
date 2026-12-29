@@ -104,7 +104,12 @@ export function resetY5MeasurelandsWeek2Lesson1TaskSessionState() {
   lessonMemory.clear();
 }
 
+/** The weekly quiz gives no help: the note that a second, smaller unit is more exact is the answer's reason. */
+function withoutNote(task: PrecisionTask): PrecisionTask {
+  return { ...task, note: undefined };
+}
+
 export function buildY5MeasurelandsWeek2Lesson1QuizTasks(): PracticeTask[] {
   // Redraw until no question repeats within this lesson's quiz slots.
-  return withoutRepeats(() => [buildReadTask(), buildAccurateTask(), buildReadTask(), buildAccurateTask(), buildReadTask()]);
+  return withoutRepeats(() => [buildReadTask(), buildAccurateTask(), buildReadTask(), buildAccurateTask(), buildReadTask()].map(withoutNote));
 }

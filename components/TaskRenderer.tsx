@@ -603,7 +603,7 @@ function TaskRendererInner({
     case "perimeter":
       return wrapMeasurelands(<MeasurelandsPerimeterCard key={k} task={t} onCorrect={onC} onWrong={onW} />);
     case "area":
-      return wrapMeasurelands(<MeasurelandsAreaCard key={k} task={t} onCorrect={onC} onWrong={onW} />);
+      return wrapMeasurelands(<MeasurelandsAreaCard key={k} task={t} onCorrect={onC} onWrong={onW} assessmentMode={assessmentMode} />);
     case "volume":
       return wrapMeasurelands(<MeasurelandsVolumeCard key={k} task={t} onCorrect={onC} onWrong={onW} />);
     case "metricConvert":
@@ -627,7 +627,7 @@ function TaskRendererInner({
     case "precisionMeasure":
       return wrapMeasurelands(<MeasurelandsPrecisionCard key={k} task={t} onCorrect={onC} onWrong={onW} />);
     case "time24":
-      return wrapMeasurelands(<MeasurelandsTime24Card key={k} task={t} onCorrect={onC} onWrong={onW} />);
+      return wrapMeasurelands(<MeasurelandsTime24Card key={k} task={t} onCorrect={onC} onWrong={onW} assessmentMode={assessmentMode} />);
     case "timetable":
       return wrapMeasurelands(<MeasurelandsTimetableCard key={k} task={t} onCorrect={onC} onWrong={onW} />);
     case "protractor":

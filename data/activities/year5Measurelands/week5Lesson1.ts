@@ -1,5 +1,5 @@
 import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-task";
-import { BINARY, BOTH, decisionTask, sortTask, choose } from "@/data/activities/year5Measurelands/week5Common";
+import { BINARY, BOTH, decisionTask, sortTask, choose, withoutDefinitions } from "@/data/activities/year5Measurelands/week5Common";
 import { withoutRepeats } from "@/data/activities/year2Measurelands/quizUtils";
 
 // ── Measurelands · Level 5 · Week 5 · Lesson 1 — "Area or Perimeter?" (AC9M5M02) ──
@@ -66,5 +66,5 @@ export function buildY5MeasurelandsWeek5Lesson1QuizTasks(): PracticeTask[] {
     decisionTask(choose([...BOTH, ...BINARY]), true),
     decisionTask(choose(BINARY), false),
     decisionTask(choose([...BOTH, ...BINARY]), true),
-  ]);
+  ].map(withoutDefinitions));
 }

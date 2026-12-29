@@ -18,7 +18,7 @@
 import { usesDaysTrain, usesMeasureStage } from "@/lib/measurelands-ground-scenes";
 import { addUnitsKind } from "@/lib/measurelands-level1-hands-on";
 import { rulerLineUpTask } from "@/lib/measurelands-level3-hands-on";
-import { clockElapsedTask, rectangleArea, rulerTypedTask, turnRayTask } from "@/lib/measurelands-level4-6-hands-on";
+import { clockElapsedTask, rulerTypedTask, turnRayTask } from "@/lib/measurelands-level4-6-hands-on";
 import { groundQuizHandsOn } from "@/lib/ground-hands-on";
 import { level1QuizHandsOn } from "@/lib/level1-hands-on";
 import { quizMoneyValues } from "@/lib/level2-hands-on";
@@ -178,8 +178,6 @@ const MEASURELANDS: Rule[] = [
   { realm: "measurement", levels: [3, 4], kind: "angleQuest", scenes: ["compareRight"], tag: "answer shown", where: "MeasurelandsAngleCard corner tester", text: "\"The green arm sits inside / on the edge of / outside the corner.\"" },
   { realm: "measurement", levels: [4], kind: "angleQuest", scenes: ["classify"], tag: "hint", where: "MeasurelandsAngleCard hint", text: "\"💡 Show a hint\" gallery of named angle types and a right-angle marker" },
   { realm: "measurement", levels: [4], kind: "angleQuest", scenes: ["pickAngle"], tag: "answer shown", where: "angle figure emoji", text: "only the correct figure carries the prompt object's emoji", when: (t) => Array.isArray(t.figures) && t.figures.some((f) => isItem(f) && f.emoji === "📏") },
-  { realm: "measurement", levels: [5, 6], kind: "area", scenes: ["arrayArea"], tag: "running count", where: "MeasurelandsAreaCard drag rectangle", text: "live \"N rows × M columns\" over a dashed target", when: (t) => rectangleArea(asTask(t)) },
-  { realm: "measurement", levels: [5], kind: "area", scenes: ["spotMistake"], tag: "strategy note", where: "MeasurelandsAreaCard array readout", text: "\"N rows × M columns\"" },
   { realm: "measurement", levels: [6], kind: "area", scenes: ["calcDims"], tag: "hint", where: "MeasurelandsAreaCard keypad", text: "\"Rows × columns = area.\"" },
   { realm: "measurement", levels: [6], kind: "area", scenes: ["compositeTotal", "compositeMistake"], tag: "walked to the answer", where: "MeasurelandsAreaCard composite", text: "the shape is already split into labelled rectangles" },
   { realm: "measurement", levels: [6], kind: "area", scenes: ["splitWorks"], tag: "strategy note", where: "MeasurelandsAreaCard split", text: "\"Pick the split where BOTH parts are rectangles.\"" },
@@ -190,8 +188,6 @@ const MEASURELANDS: Rule[] = [
   { realm: "measurement", levels: ALL, kind: "metricUnit", scenes: ["accuracyPick"], tag: "strategy note", where: "task note", text: "note", when: (t) => Boolean(text(t.note)) },
   { realm: "measurement", levels: ALL, kind: "precisionMeasure", scenes: ["whichAccurate"], tag: "strategy note", where: "task note", text: "note", when: (t) => Boolean(text(t.note)) },
   { realm: "measurement", levels: [5, 6], kind: "time24", scenes: ["convert"], tag: "answer shown", where: "MeasurelandsTime24Card placeholder", text: "the box says \"e.g. 19:45\"", when: (t) => answerOf(t) === "19:45" || t.correctDisplay === "19:45" },
-  { realm: "measurement", levels: [5], kind: "time24", scenes: ["departure"], tag: "answer shown", where: "MeasurelandsTime24Card timetable", text: "the asked destination's row is highlighted" },
-  { realm: "measurement", levels: [5], kind: "time24", scenes: ["midnight"], tag: "worked example", where: "MeasurelandsTime24Card midnight", text: "the other card shows its 24-hour value" },
   { realm: "measurement", levels: [6], kind: "angleReason", scenes: ["find", "which"], tag: "strategy note", where: "MeasurelandsAngleReasonCard turn ray", text: "\"Angles on a straight line add to 180°\"; \"Known angles: a + b\"", when: (t, d) => turnRayTask(d.level, asTask(t)) },
   { realm: "measurement", levels: [6], kind: "metricConvert", scenes: ["compare"], tag: "strategy note", where: "MeasurelandsMetricConvertCard", text: "\"Convert to the same unit, then compare.\"" },
   { realm: "measurement", levels: [6], kind: "investigation", tag: "strategy note", where: "MeasurelandsInvestigationCard", text: "a strategy chip per part (Area, Perimeter…) and part notes" },

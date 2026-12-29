@@ -1,5 +1,5 @@
 import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-task";
-import { decisionTask, choose, type Scenario } from "@/data/activities/year5Measurelands/week5Common";
+import { decisionTask, choose, withoutDefinitions, type Scenario } from "@/data/activities/year5Measurelands/week5Common";
 import { rectDims, areaOptions } from "@/data/activities/year5Measurelands/week4Common";
 import { perimeterOptions } from "@/data/activities/year5Measurelands/week3Common";
 import { makeRect } from "@/data/activities/year4Measurelands/week4Common";
@@ -95,5 +95,5 @@ export function buildY5MeasurelandsWeek5Lesson3QuizTasks(): PracticeTask[] {
   // Two jobs decided and solved for their own gardens (one area, one perimeter), then one more solve.
   // Redraw until no question repeats within this lesson's quiz slots.
   const of = (need: Job["need"]) => JOBS.filter((job) => job.need === need);
-  return withoutRepeats(() => [...jobTasks(choose(of("area"))), ...jobTasks(choose(of("perimeter"))), perimeterTask(newGarden(choose(of("both"))))]);
+  return withoutRepeats(() => [...jobTasks(choose(of("area"))), ...jobTasks(choose(of("perimeter"))), perimeterTask(newGarden(choose(of("both"))))].map(withoutDefinitions));
 }

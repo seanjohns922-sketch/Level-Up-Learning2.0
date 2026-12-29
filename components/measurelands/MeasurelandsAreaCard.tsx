@@ -414,9 +414,27 @@ function DragRectangleScene({ task, onCorrect, onWrong }: { task: AreaTask; onCo
   );
 }
 
-function ArrayAreaScene({ task, onCorrect, onWrong }: { task: AreaTask; onCorrect: () => void; onWrong: () => void }) {
+/**
+ * The weekly quiz's rectangle: the grid is the question, and the area is typed. No rectangle to drag
+ * over a dashed outline and no live rows × columns readout, which walk the child to the answer.
+ */
+function QuizArrayAreaScene({ task, onCorrect, onWrong }: { task: AreaTask & { gridW: number; gridH: number; correctNumber: number }; onCorrect: () => void; onWrong: () => void }) {
+  return (
+    <Shell badge={task.badgeLabel ?? "How Many Squares?"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
+      <div className="grid gap-4 md:grid-cols-[minmax(0,1fr)_280px] md:items-center">
+        <div className="space-y-2 rounded-[26px] border border-[rgba(214,184,108,0.4)] bg-[rgba(255,252,245,0.96)] p-3">
+          {task.context ? <div className="text-center text-[12px] font-black uppercase tracking-[0.14em] text-[#a98b52]">{task.emoji} {task.context}</div> : null}
+          <ArrayGrid gridW={task.gridW} gridH={task.gridH} size={320} />
+        </div>
+        <MeasureTypedNumber label="What is the area?" unit={areaUnitLabel(task)} answer={task.correctNumber} onCorrect={onCorrect} onWrong={onWrong} />
+      </div>
+    </Shell>
+  );
+}
+
+function ArrayAreaScene({ task, onCorrect, onWrong, assessmentMode }: { task: AreaTask; onCorrect: () => void; onWrong: () => void; assessmentMode: boolean }) {
   const dragged = dragRectangleTask(useLessonLevel(), task);
-  if (dragged) return <DragRectangleScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
+  if (dragged) return assessmentMode ? <QuizArrayAreaScene task={task} onCorrect={onCorrect} onWrong={onWrong} /> : <DragRectangleScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
   const gridW = task.gridW ?? 4, gridH = task.gridH ?? 3;
   const unit = areaUnitLabel(task);
   const spoken = areaUnitSpoken(task);
@@ -479,7 +497,7 @@ function CalcAreaScene({ task, onCorrect, onWrong }: { task: AreaTask; onCorrect
   );
 }
 
-function SpotMistakeScene({ task, onCorrect, onWrong }: { task: AreaTask; onCorrect: () => void; onWrong: () => void }) {
+function SpotMistakeScene({ task, onCorrect, onWrong, assessmentMode }: { task: AreaTask; onCorrect: () => void; onWrong: () => void; assessmentMode: boolean }) {
   const typedAnswer = areaTypedTask(useLessonLevel(), task);
   const gridW = task.gridW ?? 4, gridH = task.gridH ?? 3;
   const unit = areaUnitLabel(task);
@@ -488,7 +506,8 @@ function SpotMistakeScene({ task, onCorrect, onWrong }: { task: AreaTask; onCorr
     <Shell badge={task.badgeLabel ?? "Professor Gauge's Mistake"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
       <div className="rounded-[26px] border border-[rgba(214,184,108,0.4)] bg-[rgba(255,252,245,0.96)] p-3 space-y-2">
         <ArrayGrid gridW={gridW} gridH={gridH} size={320} />
-        <ArrayReadout gridH={gridH} gridW={gridW} unit={unit} />
+        {/* A quiz shows the grid only: reading its rows and columns is part of the question. */}
+        {assessmentMode ? null : <ArrayReadout gridH={gridH} gridW={gridW} unit={unit} />}
       </div>
       {task.statement ? <div className="rounded-[18px] border border-[rgba(192,86,78,0.28)] bg-[rgba(252,224,224,0.5)] px-4 py-2 text-center text-lg font-black text-[#7c2d12]">{task.statement}</div> : null}
       {typedAnswer ? (
@@ -1142,7 +1161,7 @@ function BreakIntroScene({ task, onCorrect }: { task: AreaTask; onCorrect: () =>
   );
 }
 
-export function MeasurelandsAreaCard({ task, onCorrect, onWrong }: { task: AreaTask; onCorrect: () => void; onWrong: (response?: string, correctAnswer?: string) => void }) {
+export function MeasurelandsAreaCard({ task, onCorrect, onWrong, assessmentMode = false }: { task: AreaTask; onCorrect: () => void; onWrong: (response?: string, correctAnswer?: string) => void; assessmentMode?: boolean }) {
   switch (task.scene) {
     case "breakIntro": return <BreakIntroScene task={task} onCorrect={onCorrect} />;
     case "splitChoose": return <SplitChooseScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
@@ -1161,9 +1180,9 @@ export function MeasurelandsAreaCard({ task, onCorrect, onWrong }: { task: AreaT
     case "investigate": return <InvestigateScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
     case "rows": return <RowColScene task={task} dir="rows" onCorrect={onCorrect} onWrong={onWrong} />;
     case "columns": return <RowColScene task={task} dir="columns" onCorrect={onCorrect} onWrong={onWrong} />;
-    case "arrayArea": return <ArrayAreaScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
+    case "arrayArea": return <ArrayAreaScene task={task} onCorrect={onCorrect} onWrong={onWrong} assessmentMode={assessmentMode} />;
     case "calcArea": return <CalcAreaScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
-    case "spotMistake": return <SpotMistakeScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
+    case "spotMistake": return <SpotMistakeScene task={task} onCorrect={onCorrect} onWrong={onWrong} assessmentMode={assessmentMode} />;
     case "sameDiff": return <SameDiffScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
     case "whichPart": return <WhichPartScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
     case "cover": return <CoverScene task={task} onCorrect={onCorrect} />;

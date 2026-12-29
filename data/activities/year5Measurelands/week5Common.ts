@@ -70,6 +70,14 @@ export function decisionTask(s: Scenario, withBoth: boolean): ToolTask {
   };
 }
 
+/**
+ * The weekly quiz gives no help: its decision buttons say only "Area", "Perimeter" or "Both", without
+ * the captions that say what each one measures, because knowing that is what the question asks.
+ */
+export function withoutDefinitions(task: PracticeTask): PracticeTask {
+  return task.kind === "toolChoice" && task.tools ? { ...task, tools: task.tools.map((tool) => ({ ...tool, focus: undefined })) } : task;
+}
+
 /** A sort-into-bins task (reuses metricUnit sortBins). area / perimeter only. */
 export function sortTask(): MetricTask {
   const picks = shuffle(BINARY).slice(0, 4);

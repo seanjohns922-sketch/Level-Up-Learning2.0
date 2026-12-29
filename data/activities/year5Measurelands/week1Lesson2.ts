@@ -147,7 +147,12 @@ export function resetY5MeasurelandsWeek1Lesson2TaskSessionState() {
   lessonMemory.clear();
 }
 
+/** The weekly quiz gives no help: the note that a smaller unit shows more detail is the answer's reason. */
+function withoutNote(task: MetricTask): MetricTask {
+  return { ...task, note: undefined };
+}
+
 export function buildY5MeasurelandsWeek1Lesson2QuizTasks(): PracticeTask[] {
   // Redraw until no question repeats within this lesson's quiz slots.
-  return withoutRepeats(() => [buildAccuracyTask(), buildBetterTask(), buildChallengeTask(), buildAccuracyTask(), buildBetterTask()]);
+  return withoutRepeats(() => [buildAccuracyTask(), buildBetterTask(), buildChallengeTask(), buildAccuracyTask(), buildBetterTask()].map(withoutNote));
 }

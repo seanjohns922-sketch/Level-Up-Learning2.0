@@ -314,7 +314,8 @@ function OrderScene({ task, onCorrect, onWrong }: { task: Time24Task; onCorrect:
   );
 }
 
-function MiddayMidnightCards({ asked }: { asked: "midday" | "midnight" }) {
+/** `askedOnly`: a quiz shows only the asked card, as the other card's 24-hour time is a worked example. */
+function MiddayMidnightCards({ asked, askedOnly = false }: { asked: "midday" | "midnight"; askedOnly?: boolean }) {
   const card = (which: "midday" | "midnight") => {
     const midday = which === "midday";
     const Icon = midday ? Sun : Moon;
@@ -328,10 +329,10 @@ function MiddayMidnightCards({ asked }: { asked: "midday" | "midnight" }) {
       </div>
     );
   };
-  return <div className={`${PANEL} flex flex-wrap items-center justify-center gap-6`}>{card("midday")}{card("midnight")}</div>;
+  return <div className={`${PANEL} flex flex-wrap items-center justify-center gap-6`}>{askedOnly ? card(asked) : <>{card("midday")}{card("midnight")}</>}</div>;
 }
 
-function Type24Scene({ task, onCorrect, onWrong }: { task: Time24Task; onCorrect: () => void; onWrong: WrongCallback }) {
+function Type24Scene({ task, onCorrect, onWrong, assessmentMode }: { task: Time24Task; onCorrect: () => void; onWrong: WrongCallback; assessmentMode: boolean }) {
   const [hours, setHours] = useState("");
   const [minutes, setMinutes] = useState("");
   const [locked, setLocked] = useState(false);
@@ -345,7 +346,7 @@ function Type24Scene({ task, onCorrect, onWrong }: { task: Time24Task; onCorrect
   return (
     <Shell badge={task.badgeLabel ?? "Write it in 24-hour time"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
       {task.scene === "midnight" ? (
-        <MiddayMidnightCards asked={task.midnightCard ?? "midnight"} />
+        <MiddayMidnightCards asked={task.midnightCard ?? "midnight"} askedOnly={assessmentMode} />
       ) : (
         <div className={`${PANEL} flex flex-wrap items-center justify-center gap-6`}>
           <AnalogClock minutes={min} size={124} />
@@ -359,7 +360,7 @@ function Type24Scene({ task, onCorrect, onWrong }: { task: Time24Task; onCorrect
   );
 }
 
-function DepartureScene({ task, onCorrect, onWrong }: { task: Time24Task; onCorrect: () => void; onWrong: WrongCallback }) {
+function DepartureScene({ task, onCorrect, onWrong, assessmentMode }: { task: Time24Task; onCorrect: () => void; onWrong: WrongCallback; assessmentMode: boolean }) {
   const [hours, setHours] = useState("");
   const [minutes, setMinutes] = useState("");
   const [period, setPeriod] = useState<"am" | "pm" | null>(null);
@@ -379,7 +380,7 @@ function DepartureScene({ task, onCorrect, onWrong }: { task: Time24Task; onCorr
         <div className="w-full max-w-[488px] rounded-[20px] bg-[#1f2a44] px-4 py-4 text-white shadow-sm">
           <div className="flex justify-between px-4 pb-2 text-[12px] font-black uppercase tracking-[0.16em] text-[#9fb3d9]"><span>To</span><span>Departs</span></div>
           {(task.board ?? []).map((row) => (
-            <div key={row.dest} className={`flex items-center justify-between rounded-[12px] px-4 py-2 text-2xl font-black ${row.dest === task.boardDest ? "bg-[#33476b]" : ""}`}>
+            <div key={row.dest} className={`flex items-center justify-between rounded-[12px] px-4 py-2 text-2xl font-black ${row.dest === task.boardDest && !assessmentMode ? "bg-[#33476b]" : ""}`}>
               <span>{row.dest}</span>
               <span className="tabular-nums text-[#fcd34d]">{fmt24(row.minutes)}</span>
             </div>
@@ -440,15 +441,15 @@ function OpenScene({ task, onCorrect, onWrong }: { task: Time24Task; onCorrect: 
   );
 }
 
-export function MeasurelandsTime24Card({ task, onCorrect, onWrong }: { task: Time24Task; onCorrect: () => void; onWrong: WrongCallback }) {
+export function MeasurelandsTime24Card({ task, onCorrect, onWrong, assessmentMode = false }: { task: Time24Task; onCorrect: () => void; onWrong: WrongCallback; assessmentMode?: boolean }) {
   switch (task.scene) {
     case "intro": return <IntroScene task={task} onCorrect={onCorrect} />;
     case "match": return <MatchScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
     case "mistake": return <MistakeScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
     case "same": return <SameScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
     case "order": return <OrderScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
-    case "type24": case "midnight": return <Type24Scene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
-    case "departure": return <DepartureScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
+    case "type24": case "midnight": return <Type24Scene task={task} onCorrect={onCorrect} onWrong={onWrong} assessmentMode={assessmentMode} />;
+    case "departure": return <DepartureScene task={task} onCorrect={onCorrect} onWrong={onWrong} assessmentMode={assessmentMode} />;
     case "open": return <OpenScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
     default: return <ConvertScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
   }
