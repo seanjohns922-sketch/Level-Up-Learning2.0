@@ -1,6 +1,7 @@
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
 import type { Year2QuestionData } from "@/data/activities/year2/lessonEngine";
 import { clockReading } from "@/lib/measurelands-level2-hands-on";
+import { durationAmount, type DurUnit } from "@/data/activities/year3Measurelands/durationActivities";
 import { benchResult, benchSentence, rampTestTask } from "@/lib/starpath-level3-hands-on";
 import { patternLevel3HandsOn } from "@/lib/pattern-level3-hands-on";
 import { getQuestionExplanation } from "@/lib/lesson-answer";
@@ -194,21 +195,23 @@ const capacityL3: Builder = (t, ctx) => {
   return null;
 };
 
+// Durations read "1 minute", never "1 minutes".
+const timeAmount = (value: number, unit: string) => durationAmount(value, unit as DurUnit);
 const durationL3: Builder = (t, ctx) => {
   if (t.scene === "sort" && t.items) return show({ kind: "sort", bins: ["s", "min", "hr"].map((u) => ({ label: UNIT_WORD[u], items: t.items.filter((i: { unit: string }) => i.unit === u).map((i: { label: string }) => i.label) })) }, "Think how long each one takes: a blink is seconds, a lesson is minutes, a night's sleep is hours.");
   const items: { label: string; emoji?: string; value: number; unit: string }[] = t.compareItems ?? [];
-  if (t.scene === "compareLonger" && items.length) return pick({ label: "Which takes longer?" }, items.map((i) => `${i.emoji ?? ""} ${i.label}: about ${withUnit(i.value, UNIT_WORD[i.unit] ?? i.unit)}`.trim()), (() => { const r = items.find((i) => i.label === t.correctLabel)!; return `${r.emoji ?? ""} ${r.label}: about ${withUnit(r.value, UNIT_WORD[r.unit] ?? r.unit)}`.trim(); })(), ctx, `Compare in the same unit (1 minute is 60 seconds, 1 hour is 60 minutes): the ${t.correctLabel} takes longer.`);
+  if (t.scene === "compareLonger" && items.length) return pick({ label: "Which takes longer?" }, items.map((i) => `${i.emoji ?? ""} ${i.label}: about ${timeAmount(i.value, i.unit)}`.trim()), (() => { const r = items.find((i) => i.label === t.correctLabel)!; return `${r.emoji ?? ""} ${r.label}: about ${timeAmount(r.value, r.unit)}`.trim(); })(), ctx, `Compare in the same unit (1 minute is 60 seconds, 1 hour is 60 minutes): the ${t.correctLabel} takes longer.`);
   if (t.scene === "order" && items.length) { const ordered = [...items].sort((a, b) => base(a.value, a.unit) - base(b.value, b.unit)); return show({ kind: "train", cars: ordered.map((i) => ({ label: `${i.emoji ?? ""} ${i.label}: ${withUnit(i.value, i.unit)}`.trim(), value: base(i.value, i.unit) })) }, `Compare the times in the same unit: ${then(ordered.map((i) => i.label))}.`); }
-  if (t.scene === "howMuchLonger" && items.length === 2) { const [a, b] = items; return show({ kind: "jumps", start: b.value, stops: [a.value], answer: "gap", unit: a.unit }, `Count up from ${withUnit(b.value, UNIT_WORD[b.unit] ?? b.unit)} to ${withUnit(a.value, UNIT_WORD[a.unit] ?? a.unit)}: ${a.value} − ${b.value} = ${withUnit(t.answerValue, UNIT_WORD[t.answerUnit] ?? t.answerUnit)}.`); }
+  if (t.scene === "howMuchLonger" && items.length === 2) { const [a, b] = items; return show({ kind: "jumps", start: b.value, stops: [a.value], answer: "gap", unit: a.unit }, `Count up from ${timeAmount(b.value, b.unit)} to ${timeAmount(a.value, a.unit)}: ${a.value} − ${b.value} = ${timeAmount(t.answerValue, t.answerUnit)}.`); }
   if (t.scene === "unitFact") return sensible(t, ctx, "1 minute is 60 seconds. 1 hour is 60 minutes. 1 day is 24 hours.");
-  if (t.scene === "estimate" && t.activity && t.estimateValue) return pick(t.activity, (t.estimateOptions ?? []).map((n: number) => withUnit(n, UNIT_WORD[t.estimateUnit] ?? t.estimateUnit)), withUnit(t.estimateValue, UNIT_WORD[t.estimateUnit] ?? t.estimateUnit), ctx, `Picture doing it and count: about ${withUnit(t.estimateValue, UNIT_WORD[t.estimateUnit] ?? t.estimateUnit)}.`);
+  if (t.scene === "estimate" && t.activity && t.estimateValue) return pick(t.activity, (t.estimateOptions ?? []).map((n: number) => timeAmount(n, t.estimateUnit)), timeAmount(t.estimateValue, t.estimateUnit), ctx, `Picture doing it and count: about ${timeAmount(t.estimateValue, t.estimateUnit)}.`);
   if (["contextEstimate", "spotMistake"].includes(t.scene)) return sensible(t, ctx, `${t.statement ?? (t.sentence ? t.sentence.replace("___", "…") : "")} Picture how long it really takes: ${lower(t.correctOption)}.`.trim());
   return null;
 };
 
 const clockMinute: Builder = (t, ctx) => {
   const right = { hour: t.targetHour, minute: t.targetMinute, label: `${t.targetHour}:${String(t.targetMinute).padStart(2, "0")}`, tone: "right" as const };
-  const line = `Read the minute hand first: it points to ${t.targetMinute} minutes. The hour hand has passed ${t.targetHour}, so it is ${right.label}.`;
+  const line = `Read the minute hand first: it points to ${durationAmount(t.targetMinute, "min")}. The hour hand has passed ${t.targetHour}, so it is ${right.label}.`;
   if (t.scene === "matchClock" && t.clockOptions) return show({ kind: "clock", clocks: t.clockOptions.map((c: { id: string; hour: number; minute: number }) => ({ hour: c.hour, minute: c.minute, label: `${c.hour}:${String(c.minute).padStart(2, "0")}`, tone: tone(c.id === t.correctClockId, isPick(ctx, c.id)) })) }, line);
   if (t.scene === "spotTime") return show({ kind: "clock", clocks: [right] }, `${line} So "${t.claimedTime}" is ${norm(t.correctOption).startsWith("yes") ? "right" : "wrong"}.`);
   if (t.scene === "read" || t.scene === "build") return show({ kind: "clock", clocks: [right] }, line);

@@ -95,6 +95,8 @@ for (const it of items) {
   if (line && RETRY.test(line)) fail(`${key}: asks for a retry: "${line}"`);
   if (line && /\bundefined|\bNaN\b|\[object Object\]|\bnull\b/.test(line)) fail(`${key}: broken line: "${line}"`);
   if (saysCyan(`${line} ${JSON.stringify(plan)}`)) fail(`${key}: says cyan`);
+  // MSR3-21: one of a time unit is singular ("1 minute"), in the line and in the replay's chips.
+  if (/(?:^|[^\d.])1 (?:seconds|minutes|hours)\b/.test(`${line} ${JSON.stringify(plan)}`)) fail(`${key}: says "1 minutes"`);
 }
 // Interactive experiments (chance tallies) and free building (star map creator, rocket build) have no single right picture.
 if (replays < checked * 0.85) fail(`only ${replays} of ${checked} realm questions replay`);

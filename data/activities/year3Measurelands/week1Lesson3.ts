@@ -22,7 +22,7 @@ const OBJECTS: Array<{ label: string; icon: string; min: number; max: number }> 
   { label: "leaf", icon: "🍃", min: 5, max: 12 },
   { label: "feather", icon: "🪶", min: 6, max: 15 },
   { label: "stick", icon: "🪵", min: 8, max: 20 },
-  { label: "scissors", icon: "✂️", min: 9, max: 16 },
+  { label: "pair of scissors", icon: "✂️", min: 9, max: 16 },
 ];
 
 const MAX_RULER = 20;

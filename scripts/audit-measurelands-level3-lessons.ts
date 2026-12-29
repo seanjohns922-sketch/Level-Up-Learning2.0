@@ -32,6 +32,9 @@ function checkTask(where: string, task: Task) {
   for (const text of [...sentences(task), ...optionLabels(task)]) {
     assert(!/\b[Aa] (?:apple|egg|orange|umbrella|eraser|ice)/.test(text), `${where}: "a" before a vowel sound in "${text}"`);
     assert(!/(?:^|[^\d.])1 (?:seconds|minutes|hours|metres|centimetres|grams|kilograms|litres|millilitres)\b/.test(text), `${where}: plural unit after 1 in "${text}"`);
+    // MSR3-21: "How long is the scissors?" reads wrongly; the object is a pair of scissors.
+    assert(!/\bis the scissors\b/.test(text), `${where}: "is the scissors" in "${text}"`);
+    assert(!/(?:^|[^\d.])1 (?:seconds|minutes|hours)\b/.test(text), `${where}: plural unit after 1 in "${text}"`);
     assert(!/take to (?:a |the )?(?:flight|school day|car trip|swimming lesson|football game)\b/.test(text), `${where}: activity name does not read as a sentence in "${text}"`);
   }
   // MSR3-19: a check of Professor Gauge never announces a mistake, and "No" never asks for the unit already used.

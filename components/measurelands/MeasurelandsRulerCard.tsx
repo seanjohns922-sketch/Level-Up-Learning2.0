@@ -63,6 +63,7 @@ const RULER_OBJECT_ART: Record<string, { src: string; aspect: number }> = {
   "glue stick": { src: "/images/measurelands/ruler-objects/glue-stick.svg", aspect: 600 / 140 },
   paintbrush: { src: "/images/measurelands/ruler-objects/paintbrush.svg", aspect: 898 / 90 },
   scissors: { src: "/images/measurelands/ruler-objects/scissors.svg", aspect: 700 / 250 },
+  "pair of scissors": { src: "/images/measurelands/ruler-objects/scissors.svg", aspect: 700 / 250 },
   toothbrush: { src: "/images/measurelands/ruler-objects/toothbrush.svg", aspect: 876 / 110 },
 };
 
