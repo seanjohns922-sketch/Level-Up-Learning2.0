@@ -4,11 +4,6 @@ import type { RealmLessonTaskSet } from "@/data/activities/realm-lesson-blueprin
 type Gen = () => PracticeTask;
 type ChanceMaker = () => ChanceCase;
 
-const rotate = <T,>(items: readonly T[], amount: number) => {
-  const offset = ((amount % items.length) + items.length) % items.length;
-  return [...items.slice(offset), ...items.slice(0, offset)];
-};
-
 // Counter / wedge colours reused across the apparatus visuals.
 const RED = "#e5484d";
 const BLUE = "#3b82f6";
@@ -31,12 +26,19 @@ type ChanceCase = {
 const aNumber = (n: number) => `${n === 8 || n === 11 || n === 18 ? "an" : "a"} ${n}`;
 
 const FOUR_SCALE = ["Certain", "Likely", "Unlikely", "Impossible"] as const;
+/** Chance words always read in the chance line's order, Impossible to Certain. */
+const CHANCE_LINE_ORDER = ["Impossible", "Unlikely", "Even chance", "Likely", "Certain"];
+const isChanceWord = (option: string) => CHANCE_LINE_ORDER.includes(option);
 
-function caseToTask(c: ChanceCase, optionSeed: number, lead?: string): PracticeTask {
+// Makers list the answer first, so other choices are shuffled; chance words keep the line's order.
+function caseToTask(c: ChanceCase, lead?: string): PracticeTask {
+  const options = c.options.every(isChanceWord)
+    ? [...c.options].sort((a, b) => CHANCE_LINE_ORDER.indexOf(a) - CHANCE_LINE_ORDER.indexOf(b))
+    : shuffleArr(c.options);
   return {
     kind: "mcq",
     prompt: lead ? `${lead} ${c.prompt}` : c.prompt,
-    options: rotate([...c.options], optionSeed),
+    options,
     answer: c.answer,
     feedback: { correct: c.correct, wrong: c.wrong },
     ...(c.visual ? { visual: c.visual } : {}),
@@ -49,13 +51,11 @@ function caseToTask(c: ChanceCase, optionSeed: number, lead?: string): PracticeT
 // answer from their selected object or randomised values on every call.
 const randGen = (makers: readonly ChanceMaker[]): Gen => {
   let lastPrompt = "";
-  let optionSeed = 0;
   return () => {
     let c = choice(makers)();
     for (let guard = 0; c.prompt === lastPrompt && guard < 6; guard += 1) c = choice(makers)();
     lastPrompt = c.prompt;
-    optionSeed += 1;
-    return caseToTask(c, optionSeed);
+    return caseToTask(c);
   };
 };
 

@@ -104,6 +104,27 @@ for (const { level, getTaskSet } of levels) {
   }
 }
 
+// CH3-03: Level 3 answers do not walk through the slots (3, 4, 1, 2, ...): a slot one step
+// after the last answer's slot must not be the rule. Chance words keep the line's order.
+for (let week = 1; week <= 6; week += 1) for (let lesson = 1; lesson <= 3; lesson += 1) {
+  const id = `y3-chance-w${week}-l${lesson}`;
+  getChanceHollowLevel3TaskSet(id)!.activities.forEach((generate, index) => {
+    const slots: number[] = [];
+    for (let sample = 0; sample < 200; sample += 1) {
+      const task = generate();
+      if (task.kind !== "mcq" || task.options.length < 3) continue;
+      const words = ["Impossible", "Unlikely", "Even chance", "Likely", "Certain"];
+      if (task.options.every((option) => words.includes(option))) {
+        assert.deepEqual(task.options, [...task.options].sort((a, b) => words.indexOf(a) - words.indexOf(b)), `${id} activity ${index + 1} chance words are out of line order`);
+        continue;
+      }
+      slots.push(task.options.indexOf(task.answer));
+    }
+    const stepping = slots.slice(1).filter((slot, at) => slot === (slots[at]! + 1) % 4).length;
+    assert.ok(slots.length < 20 || stepping / (slots.length - 1) < 0.5, `${id} activity ${index + 1} answers step through the slots (${stepping} of ${slots.length - 1})`);
+  });
+}
+
 // Level 3 "Explain the Chance Word": every chance word must sometimes be the answer,
 // so children cannot learn that "Impossible" is always right.
 const explainWordSet = getChanceHollowLevel3TaskSet("y3-chance-w1-l3")!;
