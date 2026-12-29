@@ -14,12 +14,25 @@ type Gen = (round: number, target: number) => PracticeTask;
 
 const C = { red: "#ef4444", amber: "#f59e0b", orange: "#fb923c", blue: "#3b82f6", green: "#22c55e", purple: "#a855f7", teal: "#14b8a6", pink: "#ec4899", indigo: "#6366f1" };
 const pick = <T,>(arr: T[], i: number) => arr[((i % arr.length) + arr.length) % arr.length]!;
-const order = <T,>(arr: T[], round: number) => (round % 2 ? [...arr].reverse() : arr);
+
+// Answer positions come from a hash of the round, never its parity: the items themselves alternate
+// with the round (categorical, numerical, ...), so a parity rule would make the slot predictable.
+function mix(seed: number) {
+  let hash = Math.imul(seed ^ 0x9e3779b9, 0x85ebca6b);
+  hash = Math.imul(hash ^ (hash >>> 13), 0xc2b2ae35);
+  return (hash ^ (hash >>> 16)) >>> 0;
+}
+const chance = (round: number, salt: number, sides: number) => mix(round * 131 + salt) % sides;
+/** Two choices in either order, decided by the round and the task's own salt. */
+const either = <T,>(arr: T[], round: number, salt: number) => (chance(round, salt, 2) ? [...arr].reverse() : arr);
+/** The choices turned round by a seeded step, so the answer can sit in any slot. */
+const rotated = <T,>(arr: T[], round: number, salt: number) => { const step = chance(round, salt, arr.length); return [...arr.slice(step), ...arr.slice(0, step)]; };
+
+/** Three numbers smallest first: the answer and two near it, below, either side or above it. */
 function numOptions(correct: number, round: number, spread = 1) {
-  const set = new Set<number>([correct]);
-  let d = 1;
-  while (set.size < 3) { set.add(Math.max(1, correct + (d % 2 ? d : -d) * spread)); d += 1; }
-  return order([...set].map((n) => ({ id: `n${n}`, label: String(n) })), round);
+  const patterns = [[-2, -1], [-1, 1], [1, 2]].filter((offsets) => offsets.every((offset) => correct + offset * spread >= 0));
+  const offsets = patterns[chance(round, 11, patterns.length)]!;
+  return [correct, ...offsets.map((offset) => correct + offset * spread)].sort((a, b) => a - b).map((n) => ({ id: `n${n}`, label: String(n) }));
 }
 
 // ── Categorical data (5 categories, Year-3 themes, larger counts) ────────────
@@ -83,7 +96,7 @@ export function classifyTask(round: number, target: number): PracticeTask {
     prompt: "Is this data categorical or numerical?",
     speakText: "Categorical data sorts into named groups. Numerical data is counted with numbers.",
     variable: item.v, examples: item.ex,
-    options: order([{ id: "categorical", label: "Categorical (groups)" }, { id: "numerical", label: "Numerical (numbers)" }], round),
+    options: either([{ id: "categorical", label: "Categorical (groups)" }, { id: "numerical", label: "Numerical (numbers)" }], round, 1),
     correctOptionIds: [item.type],
     feedback: { correct: item.type === "categorical" ? "Yes — named groups, so it's categorical." : "Yes — numbers we count, so it's numerical.", wrong: "Look at the example answers: named groups, or numbers?" },
   };
@@ -110,7 +123,7 @@ export function questionOfInterestTask(round: number, target: number): PracticeT
     speakText: "If different people give different answers, we collect data to answer the question.",
     variable: item.q, examples: item.ex,
     variableLabel: "Question", examplesLabel: "Answers people give",
-    options: order([{ id: "data", label: "Yes — answers will vary" }, { id: "fact", label: "No — there's only one answer" }], round),
+    options: either([{ id: "data", label: "Yes — answers will vary" }, { id: "fact", label: "No — there's only one answer" }], round, 2),
     correctOptionIds: [item.data ? "data" : "fact"],
     feedback: { correct: item.data ? "Yes — people give different answers, so we collect data." : "Right — everyone gives the same answer, so there is nothing to collect.", wrong: "Would different people give different answers?" },
   };
@@ -135,7 +148,7 @@ export function dataNeededTask(round: number, target: number): PracticeTask {
     speakText: "Think about what each person would tell you: a word, or a number?",
     variable: item.q, examples: item.who,
     variableLabel: "Question", examplesLabel: "Who we ask",
-    options: order([{ id: "categorical", label: "Words (groups)" }, { id: "numerical", label: "Numbers (counts)" }], round),
+    options: either([{ id: "categorical", label: "Words (groups)" }, { id: "numerical", label: "Numbers (counts)" }], round, 3),
     correctOptionIds: [item.type],
     feedback: { correct: item.type === "categorical" ? "Yes — each answer is a word, so we sort the answers into groups." : "Yes — each answer is a number we count.", wrong: "Think about what each person would say: a word or a number?" },
   };
@@ -201,7 +214,7 @@ export function numColumnReadTask(round: number, target: number, large = false):
     kind: "statisticaGraph", mode: "read", target, display: "columns", categories,
     prompt: `${survey.q} Which value is the MOST common?`,
     speakText: "Find the tallest bar — that value happened most often.",
-    options: order(categories.map((c) => ({ id: c.id, label: c.label })), round), correctOptionIds: [top.id],
+    options: categories.map((c) => ({ id: c.id, label: c.label })), correctOptionIds: [top.id],
     feedback: { correct: `Yes — ${top.label} is the most common.`, wrong: "The most common value has the tallest bar." },
   };
 }
@@ -227,7 +240,7 @@ export function catColumnReadTask(round: number, target: number, large = false):
     kind: "statisticaGraph", mode: "read", target, display: "columns", categories,
     prompt: askMost ? `${survey.q} Which was chosen MOST?` : `${survey.q} Which was chosen LEAST?`,
     speakText: `Read the column graph and find the ${askMost ? "tallest" : "shortest"} bar.`,
-    options: order(categories.map((c) => ({ id: c.id, label: c.label })), round), correctOptionIds: [answer.id],
+    options: categories.map((c) => ({ id: c.id, label: c.label })), correctOptionIds: [answer.id],
     feedback: { correct: `Yes — ${answer.label}.`, wrong: `Compare all the bars and find the ${askMost ? "tallest" : "shortest"}.` },
   };
 }
@@ -260,7 +273,7 @@ export function catCompareTask(round: number, target: number, large = false): Pr
     kind: "statisticaGraph", mode: "compare", target, display: "columns", categories,
     prompt: `${survey.q} Compare ${a.label} and ${b.label}.`,
     speakText: `Which column is taller, or are they equal?`,
-    options: order([{ id: "a", label: `More chose ${a.label}` }, { id: "b", label: `More chose ${b.label}` }, { id: "eq", label: "They are equal" }], round),
+    options: [{ id: "a", label: `More chose ${a.label}` }, { id: "b", label: `More chose ${b.label}` }, { id: "eq", label: "They are equal" }],
     correctOptionIds: [correct],
     feedback: { correct: "Correct — the taller bar has more.", wrong: "Line the two bars up and compare their heights." },
   };
@@ -269,7 +282,7 @@ export function catClaimTask(round: number, target: number): PracticeTask {
   const { survey, categories } = catCats(round + 1);
   const sorted = [...categories].sort((a, b) => b.count - a.count);
   const most = sorted[0]!, least = sorted[sorted.length - 1]!;
-  const stateTrue = round % 2 === 0;
+  const stateTrue = chance(round, 7, 2) === 0;
   const subject = stateTrue ? most : least;
   const isTrue = subject.id === most.id;
   return {
@@ -354,7 +367,7 @@ export function inferenceTask(round: number, target: number, large = false): Pra
     kind: "statisticaInference", target, display: "columns", categories,
     prompt: `${survey.q} What can we conclude?`,
     speakText: "Read the column graph, then choose the sentence the data supports.",
-    options: order(options, round), correctOptionIds: ["c"],
+    options: rotated(options, round, 5), correctOptionIds: ["c"],
     feedback: { correct: "Yes — that conclusion matches the graph.", wrong: "Read each bar height, then check which sentence is true." },
   };
 }

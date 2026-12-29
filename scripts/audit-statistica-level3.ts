@@ -3,7 +3,7 @@
  * variation. Run: npx tsx scripts/audit-statistica-level3.ts
  */
 import { getStatisticaWeeklyQuizTasks } from "@/data/activities/statistica/weeklyQuizBank";
-import { getStatisticaLevel3TaskSet, STATISTICA_LEVEL3_LESSON_IDS } from "@/data/activities/statistica/level3";
+import { catClaimTask, classifyTask, dataNeededTask, getStatisticaLevel3TaskSet, inferenceTask, numColumnFrequencyTask, questionOfInterestTask, STATISTICA_LEVEL3_LESSON_IDS } from "@/data/activities/statistica/level3";
 import { isPracticeTaskSafe } from "@/lib/task-safety";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
 
@@ -185,6 +185,34 @@ for (let week = 1; week <= 5; week += 1) {
     const asked = quiz.slice((lesson - 1) * 5, lesson * 5);
     check(asked.every((task) => taught.has(task.kind)), `Week ${week} Lesson ${lesson} quiz asks a kind of question the lesson does not teach`);
   }
+}
+
+// S3-01, S3-02: where the answer sits must not follow the round. Lessons step rounds by 1 and
+// quizzes by 3, so both strides are checked: each answer in each slot 35-65% of the time for two
+// choices, every slot at least 20% for three, and true claims 35-65%.
+for (const stride of [1, 3]) {
+  const rounds = Array.from({ length: 120 }, (_, index) => index * stride);
+  const slotOf = (task: PracticeTask) => {
+    const shown = task as { options: Array<{ id: string }>; correctOptionIds: string[] };
+    return shown.options.findIndex((option) => option.id === shown.correctOptionIds[0]);
+  };
+  for (const [name, make] of [["classify", classifyTask], ["question of interest", questionOfInterestTask], ["data needed", dataNeededTask]] as const) {
+    const byAnswer = new Map<string, number[]>();
+    for (const round of rounds) {
+      const task = make(round, 1) as { correctOptionIds: string[] } & PracticeTask;
+      const tally = byAnswer.get(task.correctOptionIds[0]!) ?? [0, 0];
+      tally[slotOf(task)]! += 1;
+      byAnswer.set(task.correctOptionIds[0]!, tally);
+    }
+    for (const [answer, [first, second]] of byAnswer) check(first! / (first! + second!) >= 0.35 && first! / (first! + second!) <= 0.65, `${name} (stride ${stride}): "${answer}" sits first ${first} times and second ${second} times`);
+  }
+  for (const [name, make] of [["number read", numColumnFrequencyTask], ["inference", inferenceTask]] as const) {
+    const slots = [0, 0, 0];
+    for (const round of rounds) slots[slotOf(make(round, 1))]! += 1;
+    check(slots.every((count) => count / rounds.length >= 0.2), `${name} (stride ${stride}): answer slots ${JSON.stringify(slots)}`);
+  }
+  const trueClaims = rounds.filter((round) => (catClaimTask(round, 1) as { correctOptionIds: string[] }).correctOptionIds[0] === "t").length / rounds.length;
+  check(trueClaims >= 0.35 && trueClaims <= 0.65, `claims (stride ${stride}): ${Math.round(trueClaims * 100)}% are true`);
 }
 
 check(STATISTICA_LEVEL3_LESSON_IDS.length === 18, `Level 3 should have 18 lessons (6 weeks), found ${STATISTICA_LEVEL3_LESSON_IDS.length}`);
