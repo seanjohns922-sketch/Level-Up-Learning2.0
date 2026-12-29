@@ -389,14 +389,17 @@ export function DecisionReplay({ plan }: P<"decision">) {
 // ── Fractions ───────────────────────────────────────────────────────────────
 export function FractionReplay({ plan }: P<"fraction">) {
   const width = plan.strips.length > 2 ? 440 : 540;
-  let clock = 200;
+  // Each strip starts when the one above has finished: its cells, then a 300 ms pause.
+  const schedule = plan.strips.reduce<{ begin: number; cellMs: number; end: number }[]>((timings, strip) => {
+    const begin = timings.length ? timings[timings.length - 1].end : 200;
+    const cellMs = Math.max(140, Math.min(360, 2400 / strip.parts));
+    return [...timings, { begin, cellMs, end: begin + (strip.parts + (strip.extra ?? 0)) * cellMs + 300 }];
+  }, []);
   return (
     <div className="flex w-full max-w-[44rem] flex-col gap-2">
       {plan.strips.map((strip, s) => {
         const partW = width / strip.parts;
-        const begin = clock;
-        const cellMs = Math.max(140, Math.min(360, 2400 / strip.parts));
-        clock += (strip.parts + (strip.extra ?? 0)) * cellMs + 300;
+        const { begin, cellMs, end: clock } = schedule[s];
         return (
           <div key={s} className="flex items-center gap-3">
             <div className={`relative flex ${plan.strips.length > 2 ? "h-10" : "h-16"} shrink-0 overflow-hidden rounded-lg border-[3px]`} style={{ width, borderColor: strip.tone ? toneOf(strip.tone) : "rgba(255,255,255,0.7)" }}>
