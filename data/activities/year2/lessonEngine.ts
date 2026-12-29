@@ -24419,269 +24419,161 @@ function generateGenericQuestion(
     return pickTemplateForActivityType(templates, activityType);
   }
 
+  // Week 12 Lesson 2 modelling scenarios. Each question draws one of eight trips, bus bookings or
+  // pack pairs, the cards list only the facts (never the step or the verdict), and the Yes/No
+  // checks go both ways, so the child decides what to work out.
+  const MODELLING_TRIPS = [
+    { budget: 400, students: 20, price: 12, bus: 60, snacks: 40 },
+    { budget: 500, students: 25, price: 14, bus: 80, snacks: 30 },
+    { budget: 400, students: 18, price: 15, bus: 50, snacks: 45 },
+    { budget: 500, students: 24, price: 12, bus: 120, snacks: 60 },
+    { budget: 300, students: 16, price: 13, bus: 20, snacks: 25 },
+    { budget: 480, students: 22, price: 15, bus: 70, snacks: 35 },
+    { budget: 650, students: 30, price: 16, bus: 90, snacks: 20 },
+    { budget: 350, students: 21, price: 11, bus: 45, snacks: 30 },
+  ] as const;
+  const MODELLING_BOOKINGS = [
+    { price: 160, percent: 25 },
+    { price: 200, percent: 20 },
+    { price: 240, percent: 25 },
+    { price: 180, percent: 10 },
+    { price: 300, percent: 20 },
+    { price: 120, percent: 25 },
+    { price: 250, percent: 10 },
+    { price: 400, percent: 15 },
+  ] as const;
+  // Pack pairs: price and count for A and B; the better value is A, B or Same across the list.
+  const MODELLING_PACKS = [
+    { item: "snack", items: "snacks", a: [48, 12], b: [60, 20] },
+    { item: "drink", items: "drinks", a: [18, 6], b: [28, 8] },
+    { item: "pencil", items: "pencils", a: [20, 10], b: [36, 18] },
+    { item: "muffin", items: "muffins", a: [15, 5], b: [32, 8] },
+    { item: "battery", items: "batteries", a: [40, 8], b: [54, 12] },
+    { item: "sticker", items: "stickers", a: [12, 24], b: [20, 40] },
+    { item: "juice box", items: "juice boxes", a: [27, 9], b: [30, 12] },
+    { item: "marker", items: "markers", a: [21, 7], b: [35, 10] },
+  ] as const;
+  const PACK_CHOICES = ["Pack A", "Pack B", "Same"] as const;
+  const modellingPick = <T,>(items: readonly T[]) => items[randInt(0, items.length - 1)]!;
+  const packVerdict = (pack: (typeof MODELLING_PACKS)[number]) => {
+    const [unitA, unitB] = [pack.a[0] / pack.a[1], pack.b[0] / pack.b[1]];
+    return unitA === unitB ? "Same" : unitA < unitB ? "Pack A" : "Pack B";
+  };
+  const packCards = (pack: (typeof MODELLING_PACKS)[number]): BestBuyCardVisualData["cards"] =>
+    (["a", "b"] as const).map((side) => ({
+      label: `Pack ${side.toUpperCase()}`,
+      productName: `${pack.item[0]!.toUpperCase()}${pack.item.slice(1)} Pack ${side.toUpperCase()}`,
+      price: pack[side][0],
+      quantityLabel: `${pack[side][1]} ${pack.items}`,
+      unitRateLabel: "Cost each",
+      unitRate: Number((pack[side][0] / pack[side][1]).toFixed(2)),
+      hideUnitRateUntilReveal: true,
+    }));
+  const modellingChoice = (prompt: string, answer: string, wrong: string[], helper: string, visual?: MultipleChoiceQuestion["visual"]): MultipleChoiceQuestion => ({
+    kind: "multiple_choice",
+    prompt,
+    options: [answer, ...wrong],
+    answer,
+    helper,
+    ...(visual ? { visual } : {}),
+  });
+  const modellingYesNo = (prompt: string, yes: boolean, helper: string, steps: string[]): MultipleChoiceQuestion => ({
+    kind: "multiple_choice",
+    prompt,
+    options: ["Yes", "No"],
+    answer: yes ? "Yes" : "No",
+    helper,
+    visual: { type: "rule_box", title: "Check Reasonableness", steps },
+  });
+  const modellingTyped = (prompt: string, answer: number, placeholder: string, steps: string[], title: string): TypedResponseQuestion => ({
+    kind: "typed_response",
+    prompt,
+    answer: String(answer),
+    acceptedAnswers: [`${answer}.0`, `${answer}.00`],
+    helper: "What do you need to know first?",
+    placeholder,
+    inputType: "integer",
+    visual: { type: "rule_box", title, steps },
+  });
+  const pickModelling = (templates: Array<MultipleChoiceQuestion | TypedResponseQuestion>, templateIndex: number) => {
+    const chosen = pickTemplateOfKindAtIndex(templates, activityType, templateIndex);
+    // Yes/No and Pack A/Pack B/Same keep their order; other choices are shuffled so the answer has no fixed slot.
+    return chosen.kind === "multiple_choice" && !chosen.options.some((option) => option === "Yes" || option === "Pack A") ? { ...chosen, options: shuffle([...chosen.options]) } : chosen;
+  };
+  const modellingIndex = () =>
+    typeof config.templateIndex === "number" && Number.isFinite(config.templateIndex) ? Math.max(0, Math.floor(config.templateIndex)) : randInt(0, 4);
+
   if (explicitMode === "y6_modelling_choose_strategy") {
-    const templateIndex =
-      typeof config.templateIndex === "number" && Number.isFinite(config.templateIndex)
-        ? Math.max(0, Math.floor(config.templateIndex))
-        : randInt(0, 4);
-    const templates: Array<MultipleChoiceQuestion | TypedResponseQuestion> = [
-      {
-        kind: "multiple_choice",
-        prompt: "Which strategy should you use first?",
-        options: ["Multiply 20 × 12", "Add 300 + 12", "Divide 12 by 20"],
-        answer: "Multiply 20 × 12",
-        helper: "Find the total ticket cost first.",
-        visual: {
-          type: "rule_box",
-          title: "Modelling Scenario",
-          steps: ["Budget: $300", "Tickets: 20 students at $12"],
-          decisionLabel: "Find the total ticket cost first",
-        },
-      },
-      {
-        kind: "typed_response",
-        prompt: "How much money is left after buying tickets?",
-        answer: "60",
-        acceptedAnswers: ["60.0", "60.00"],
-        helper: "Find total cost first, then subtract from the budget.",
-        placeholder: "Type the money left",
-        inputType: "integer",
-        visual: {
-          type: "rule_box",
-          title: "Budget Card",
-          steps: ["Budget: $300", "Tickets cost: 20 × $12", "Money left: 300 − 240"],
-          decisionLabel: "Subtract total cost from the budget",
-        },
-      },
-      {
-        kind: "multiple_choice",
-        prompt: "What should you calculate first?",
-        options: ["25% of $160", "$160 + 25", "160 ÷ 25"],
-        answer: "25% of $160",
-        helper: "A discount is a percentage of the original price.",
-        visual: {
-          type: "rule_box",
-          title: "Money Decision",
-          steps: ["Bus booking: $160", "Discount: 25% off"],
-          decisionLabel: "Find the discount amount first",
-        },
-      },
-      {
-        kind: "typed_response",
-        prompt: "What is the final price?",
-        answer: "120",
-        acceptedAnswers: ["120.0", "120.00"],
-        helper: "Find one quarter of $160, then subtract it.",
-        placeholder: "Type the final price",
-        inputType: "integer",
-        visual: {
-          type: "rule_box",
-          title: "Discount Final Price",
-          steps: ["Original price: $160", "25% = 1/4", "Final price = 160 − 40"],
-          decisionLabel: "Discount means subtract",
-        },
-      },
-      {
-        kind: "multiple_choice",
-        prompt: "Is this reasonable?",
-        options: ["Yes", "No"],
-        answer: "No",
-        helper: "The discount amount and final price are different.",
-        visual: {
-          type: "rule_box",
-          title: "Check Reasonableness",
-          steps: ["Claim: 25% off $160 leaves $40 to pay", "$40 is only the discount"],
-          decisionLabel: "Check if the final price makes sense",
-        },
-      },
-    ];
-    return pickTemplateOfKindAtIndex(templates, activityType, templateIndex);
+    const trip = modellingPick(MODELLING_TRIPS);
+    const booking = modellingPick(MODELLING_BOOKINGS);
+    const cost = trip.students * trip.price;
+    const discount = (booking.price * booking.percent) / 100;
+    const final = booking.price - discount;
+    const honest = randInt(0, 1) === 0;
+    const claimed = honest ? final : discount;
+    return pickModelling([
+      modellingChoice("Which strategy should you use first?", `Multiply ${trip.students} × ${trip.price}`, [`Add ${trip.budget} + ${trip.price}`, `Divide ${trip.price} by ${trip.students}`], "What do you need to know first?", {
+        type: "rule_box",
+        title: "Modelling Scenario",
+        steps: [`Budget: $${trip.budget}`, `Tickets: ${trip.students} students at $${trip.price}`],
+      }),
+      modellingTyped("How much money is left after buying tickets?", trip.budget - cost, "Type the money left", [`Budget: $${trip.budget}`, `Tickets: ${trip.students} students at $${trip.price}`], "Budget Card"),
+      modellingChoice("What should you calculate first?", `${booking.percent}% of $${booking.price}`, [`$${booking.price} + ${booking.percent}`, `${booking.price} ÷ ${booking.percent}`], "What do you need to know first?", {
+        type: "rule_box",
+        title: "Money Decision",
+        steps: [`Bus booking: $${booking.price}`, `Discount: ${booking.percent}% off`],
+      }),
+      modellingTyped("What is the final price?", final, "Type the final price", [`Bus booking: $${booking.price}`, `Discount: ${booking.percent}% off`], "Discount Final Price"),
+      modellingYesNo("Is this reasonable?", honest, "Work out the discount and the final price.", [`Claim: ${booking.percent}% off $${booking.price} leaves $${claimed} to pay`]),
+    ], modellingIndex());
   }
 
   if (explicitMode === "y6_modelling_best_value") {
-    const templateIndex =
-      typeof config.templateIndex === "number" && Number.isFinite(config.templateIndex)
-        ? Math.max(0, Math.floor(config.templateIndex))
-        : randInt(0, 4);
-    const templates: Array<MultipleChoiceQuestion | TypedResponseQuestion> = [
-      {
-        kind: "multiple_choice",
-        prompt: "Which is better value?",
-        options: ["Pack A", "Pack B", "Same"],
-        answer: "Pack B",
-        helper: "Compare the cost per snack.",
-        visual: bestBuyVisual("Deal Comparison", [
-          {
-            label: "Pack A",
-            productName: "Snack Pack A",
-            price: 48,
-            quantityLabel: "12 snacks",
-            unitRateLabel: "Cost each",
-            unitRate: 4,
-            hideUnitRateUntilReveal: true,
-          },
-          {
-            label: "Pack B",
-            productName: "Snack Pack B",
-            price: 60,
-            quantityLabel: "20 snacks",
-            unitRateLabel: "Cost each",
-            unitRate: 3,
-            hideUnitRateUntilReveal: true,
-          },
-        ]),
-      },
-      {
-        kind: "multiple_choice",
-        prompt: "What makes the comparison fair?",
-        options: ["Compare cost per item", "Compare total price only", "Choose the bigger pack"],
-        answer: "Compare cost per item",
-        helper: "Different quantities need the same unit.",
-        visual: {
-          type: "rule_box",
-          title: "Strategy Choice",
-          steps: ["Two packs", "Different prices", "Different quantities"],
-          decisionLabel: "Use a unit price",
-        },
-      },
-      {
-        kind: "typed_response",
-        prompt: "How many packs are needed?",
-        answer: "4",
-        acceptedAnswers: ["4.0"],
-        helper: "Divide the number of students by the number of drinks per pack.",
-        placeholder: "Type the number of packs",
-        inputType: "integer",
-        visual: {
-          type: "rule_box",
-          title: "Quantity Planner",
-          steps: ["Students: 32", "Drinks per pack: 8"],
-          decisionLabel: "Divide total people by pack size",
-        },
-      },
-      {
-        kind: "multiple_choice",
-        prompt: "Which is better value?",
-        options: ["Pack A", "Pack B", "Same"],
-        answer: "Pack A",
-        helper: "Find the cost per drink for each pack.",
-        visual: bestBuyVisual("Deal Comparison", [
-          {
-            label: "Pack A",
-            productName: "Drink Pack A",
-            price: 18,
-            quantityLabel: "6 drinks",
-            unitRateLabel: "Cost each",
-            unitRate: 3,
-            hideUnitRateUntilReveal: true,
-          },
-          {
-            label: "Pack B",
-            productName: "Drink Pack B",
-            price: 28,
-            quantityLabel: "8 drinks",
-            unitRateLabel: "Cost each",
-            unitRate: 3.5,
-            hideUnitRateUntilReveal: true,
-          },
-        ]),
-      },
-      {
-        kind: "multiple_choice",
-        prompt: "Is that enough reasoning?",
-        options: ["Yes", "No"],
-        answer: "No",
-        helper: "Bigger packs are not always better value.",
-        visual: {
-          type: "rule_box",
-          title: "Check Reasonableness",
-          steps: ["Claim: Pack B is better because it has more drinks", "Check cost per drink, not just size"],
-          decisionLabel: "Bigger is not always better value",
-        },
-      },
-    ];
-    return pickTemplateOfKindAtIndex(templates, activityType, templateIndex);
+    const pack = modellingPick(MODELLING_PACKS);
+    const other = modellingPick(MODELLING_PACKS.filter((candidate) => candidate !== pack));
+    const trip = modellingPick(MODELLING_TRIPS);
+    const perPack = [4, 5, 6, 8][randInt(0, 3)]!;
+    const packsNeeded = Math.ceil(trip.students / perPack);
+    const unit = (side: readonly [number, number]) => side[0] / side[1];
+    const bigger = pack.b[1] > pack.a[1] ? "Pack B" : "Pack A";
+    const [unitA, unitB] = [unit(pack.a), unit(pack.b)].map((value) => `$${value.toFixed(2)}`);
+    const verdict = packVerdict(pack);
+    // Half the claims give a reason that is enough (the cost of one item); half only say "more".
+    const enough = verdict !== "Same" && randInt(0, 1) === 0;
+    const claim = enough
+      ? `Claim: ${verdict} is better because each ${pack.item} costs ${verdict === "Pack A" ? unitA : unitB}, not ${verdict === "Pack A" ? unitB : unitA}`
+      : `Claim: ${bigger} is better because it has more ${pack.items}`;
+    return pickModelling([
+      { ...modellingChoice("Which is better value?", verdict, [], `Compare the cost per ${pack.item}.`, bestBuyVisual("Deal Comparison", packCards(pack))), options: [...PACK_CHOICES] },
+      modellingChoice("What makes the comparison fair?", "Compare cost per item", ["Compare total price only", "Choose the bigger pack"], "What do you need to know first?", {
+        type: "rule_box",
+        title: "Strategy Choice",
+        steps: [`Pack A: $${pack.a[0]} for ${pack.a[1]}`, `Pack B: $${pack.b[0]} for ${pack.b[1]}`],
+      }),
+      modellingTyped("How many packs are needed?", packsNeeded, "Type the number of packs", [`Students: ${trip.students}`, `Drinks per pack: ${perPack}`, "Every student gets one drink"], "Quantity Planner"),
+      { ...modellingChoice("Which is better value?", packVerdict(other), [], `Compare the cost per ${other.item}.`, bestBuyVisual("Deal Comparison", packCards(other))), options: [...PACK_CHOICES] },
+      modellingYesNo("Is that enough reasoning?", enough, "Ask what a fair comparison needs.", [claim]),
+    ], modellingIndex());
   }
 
   if (explicitMode === "y6_modelling_mini_project") {
-    const templateIndex =
-      typeof config.templateIndex === "number" && Number.isFinite(config.templateIndex)
-        ? Math.max(0, Math.floor(config.templateIndex))
-        : randInt(0, 4);
-    const templates: Array<MultipleChoiceQuestion | TypedResponseQuestion> = [
-      {
-        kind: "typed_response",
-        prompt: "What is the total ticket cost?",
-        answer: "288",
-        acceptedAnswers: ["288.0", "288.00"],
-        helper: "Multiply the number of students by the ticket price.",
-        placeholder: "Type the ticket cost",
-        inputType: "integer",
-        visual: {
-          type: "rule_box",
-          title: "Level Up Expo Planning",
-          steps: ["Tickets: 24 students at $12 each", "Total ticket cost = 24 × 12"],
-          decisionLabel: "Find the ticket total first",
-        },
-      },
-      {
-        kind: "typed_response",
-        prompt: "What is the total cost including bus, tickets and snacks?",
-        answer: "468",
-        acceptedAnswers: ["468.0", "468.00"],
-        helper: "Add all three costs.",
-        placeholder: "Type the total cost",
-        inputType: "integer",
-        visual: {
-          type: "rule_box",
-          title: "Budget Card",
-          steps: ["Bus: $120", "Tickets: $288", "Snacks: $60"],
-          decisionLabel: "Add every known cost",
-        },
-      },
-      {
-        kind: "typed_response",
-        prompt: "How much money is left from the $500 budget?",
-        answer: "32",
-        acceptedAnswers: ["32.0", "32.00"],
-        helper: "Subtract the total cost from the budget.",
-        placeholder: "Type the money left",
-        inputType: "integer",
-        visual: {
-          type: "rule_box",
-          title: "Budget Card",
-          steps: ["Budget: $500", "Total cost: $468", "Money left = 500 − 468"],
-          decisionLabel: "Compare budget and total cost",
-        },
-      },
-      {
-        kind: "multiple_choice",
-        prompt: "Is the activity affordable?",
-        options: ["Yes", "No"],
-        answer: "No",
-        helper: "Compare the remaining money with the extra cost.",
-        visual: {
-          type: "rule_box",
-          title: "Check Reasonableness",
-          steps: ["Money left: $32", "Extra activity: $40"],
-          decisionLabel: "Check if the remaining money covers the cost",
-        },
-      },
-      {
-        kind: "multiple_choice",
-        prompt: "Which statement best explains the final decision?",
-        options: ["The plan works, but only $32 remains", "The plan does not work", "The tickets cost $500"],
-        answer: "The plan works, but only $32 remains",
-        helper: "Use the total cost and remaining budget to justify the decision.",
-        visual: {
-          type: "rule_box",
-          title: "Final Decision",
-          steps: ["Budget: $500", "Total cost: $468", "Money left: $32"],
-          decisionLabel: "Interpret the result, not just the calculation",
-        },
-      },
-    ];
-    return pickTemplateOfKindAtIndex(templates, activityType, templateIndex);
+    const trip = modellingPick(MODELLING_TRIPS);
+    const tickets = trip.students * trip.price;
+    const total = trip.bus + tickets + trip.snacks;
+    const left = trip.budget - total;
+    const affordable = randInt(0, 1) === 0;
+    const extra = affordable ? Math.max(5, Math.floor((left * 0.6) / 5) * 5) : Math.ceil((left + 10) / 5) * 5;
+    return pickModelling([
+      modellingTyped("What is the total ticket cost?", tickets, "Type the ticket cost", [`Tickets: ${trip.students} students at $${trip.price} each`], "Excursion Planning"),
+      modellingTyped("What is the total cost including bus, tickets and snacks?", total, "Type the total cost", [`Bus: $${trip.bus}`, `Tickets: $${tickets}`, `Snacks: $${trip.snacks}`], "Budget Card"),
+      modellingTyped(`How much money is left from the $${trip.budget} budget?`, left, "Type the money left", [`Budget: $${trip.budget}`, `Total cost: $${total}`], "Budget Card"),
+      modellingYesNo("Is the extra activity affordable?", affordable, "What do you need to compare?", [`Money left: $${left}`, `Extra activity: $${extra}`]),
+      modellingChoice("Which statement best explains the final decision?", `The plan works, with $${left} left over`, ["The plan does not work", `The tickets cost $${trip.budget}`], "Use the total cost and the budget.", {
+        type: "rule_box",
+        title: "Final Decision",
+        steps: [`Budget: $${trip.budget}`, `Total cost: $${total}`],
+      }),
+    ], modellingIndex());
   }
 
   if (explicitMode === "y6_final_review_core") {

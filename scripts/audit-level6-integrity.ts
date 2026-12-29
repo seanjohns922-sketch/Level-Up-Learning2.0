@@ -105,8 +105,12 @@ const comparisonWinners = (prompt: string, options: string[]): string[] | undefi
   return undefined;
 };
 
+// Two-way answers (True/False, Yes/No, Correct/Incorrect) go both ways in every lesson: they were
+// True, No or Correct four times in five or more, so a child could learn the pattern.
+const BINARY = new Set(["False|True", "No|Yes", "Correct|Incorrect"]);
 for (const week of YEAR6_PROGRAM) for (const lesson of week.lessons) {
   const level = getLevelForLesson(lesson as never);
+  const binaryAnswers = new Map<string, Map<string, number>>();
   for (const activity of buildLessonActivityPool(level, lesson).activities) {
     for (let draw = 0; draw < DRAWS; draw += 1) {
       const q = generateQuestion(level, lesson, activity) as { prompt: string; answer?: string; options?: string[] };
@@ -121,6 +125,11 @@ for (const week of YEAR6_PROGRAM) for (const lesson of week.lessons) {
         assert.equal((q as { kind?: string }).kind, "multiple_choice", `${where}: a reason is typed, so a right reason in other words is marked wrong`);
         assert.equal(new Set(q.options).size, q.options?.length, `${where}: a reason is offered twice`);
         assert.equal(q.options?.filter((option) => option === q.answer).length, 1, `${where}: the keyed reason is not one of the choices`);
+      }
+      const pair = [...(q.options ?? [])].sort().join("|");
+      if (BINARY.has(pair)) {
+        const counts = binaryAnswers.get(pair) ?? new Map<string, number>();
+        binaryAnswers.set(pair, counts.set(String(q.answer), (counts.get(String(q.answer)) ?? 0) + 1));
       }
       const fractions = (q as { fractions?: string[] }).fractions ?? [];
       assert.equal(new Set(fractions.map((fraction) => evaluate(fraction))).size, fractions.length, `${where}: equal fractions ${fractions.join(", ")} make two right orders`);
@@ -177,6 +186,12 @@ for (const week of YEAR6_PROGRAM) for (const lesson of week.lessons) {
         assert.deepEqual(winners, [answer], `${where}: worked out exactly, the right choice of ${options.join(", ")} is ${winners.join(" and ") || "none"}, keyed ${answer}`);
       }
     }
+  }
+  for (const [pair, counts] of binaryAnswers) {
+    const total = [...counts.values()].reduce((sum, count) => sum + count, 0);
+    if (total < 20) continue;
+    for (const [answer, count] of counts) assert(count / total <= 0.7, `${lesson.id}: ${pair} questions are "${answer}" ${Math.round((100 * count) / total)}% of the time`);
+    assert.equal(counts.size, 2, `${lesson.id}: ${pair} questions are always "${[...counts.keys()][0]}"`);
   }
 }
 
