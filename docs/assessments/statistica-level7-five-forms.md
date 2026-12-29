@@ -12,7 +12,7 @@ Read the user's `mathematics-curriculum-content-7-10-v9.docx`, Year 7 Statistics
 | AC9M7ST02 | 11–20 | Ordered stem-and-leaf interpretation and editable construction, dot-plot construction, skewness, centre and spread comparisons |
 | AC9M7ST03 | 21–30 | Numerical investigation question, comparable continuous measurements, anomaly validation, measured median, frequency construction, performance comparison, outlier-aware reporting and scope limits |
 
-Practical acquisition and full real-world investigations are not simulated as completed fieldwork. These forms assess decisions, organisation, digital construction and analysis of supplied records. The existing Statistica weekly activity bank currently ends at Level 6; no Level 7 lesson coverage is claimed. Review labels say curriculum group rather than lesson week.
+Practical acquisition and full real-world investigations are not simulated as completed fieldwork. These forms assess decisions, organisation, digital construction and analysis of supplied records. The Level 7 weekly programme (10 weeks, 30 lessons) is defined in data/activities/cave7/statistics-curriculum.ts; these frozen forms stay separate from it. Review labels say curriculum group rather than lesson week.
 
 Inspected existing lesson and review graph/media renderers before authoring. Shared numerical-dot plotting and frequency controls are reused. The new ordered stem-and-leaf component preserves exact values, repeated leaves and an explicit key. Construction uses editable rows, not an already-completed plot. Values are shifted between forms with matched sample size and arithmetic demand.
 
