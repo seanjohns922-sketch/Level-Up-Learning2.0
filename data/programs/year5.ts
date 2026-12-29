@@ -557,7 +557,7 @@ const year5Rows: ProgramRow[] = [
     focus: "Solve real-world problems by choosing and combining the right steps",
     lesson: 1,
     topic: "Multi-step Problems",
-    activity: "Use percentages, multiplication, addition and subtraction together to solve practical problems.",
+    activity: "Use multiplication, division, addition and subtraction together to solve practical money and grouping problems.",
     curriculum: ["AC9M5N09"],
     activities: [
       makeActivity("multiple_choice", 1, {
