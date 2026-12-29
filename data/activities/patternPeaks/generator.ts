@@ -17,7 +17,7 @@ import type { Lesson } from "@/data/programs/year1";
 import type { LessonActivity } from "@/data/programs/types";
 
 type QuestionVisual =
-  | { type: "array"; rows: number; columns: number; highlightedRows?: number[]; rotatable?: boolean; splitAfterColumns?: number }
+  | { type: "array"; rows: number; columns: number; highlightedRows?: number[]; rotatable?: boolean; splitAfterColumns?: number; coveredColumns?: boolean }
   | PatternSequenceStripVisualData
   | GrowingPatternVisualData
   | FunctionMachineCardVisualData
@@ -1870,12 +1870,12 @@ function year5Question(week: number, lessonNumber: number, role: RotationRole): 
           promptVisual("Analyse the evidence", [{ tokens: [`${a}`, "×", "?", "=", `${p}`] }]),
         );
       }
-      // A token card, not a drawn array: an array's caption and countable dots gave the answer.
+      // The lesson's array, with each row covered so the columns are worked out, not counted.
       return typed(
         `An array holds ${p} counters in ${a} rows. How many columns?`,
         b,
         "Divide the total by the rows.",
-        promptVisual("Array", [{ tokens: [`${a}`, "rows", "×", "?", "columns", "=", `${p}`] }]),
+        { type: "array" as const, rows: a, columns: b, coveredColumns: true },
       );
     }
 

@@ -448,6 +448,10 @@ for (let week = 1; week <= 7; week += 1) {
       skill: "a distributed expression f × 10 + f × c with the shared factor",
       shows: (question) => tokenLines(question).some((line) => /^(\d+) × 10 \+ \1 × \d+ = \? × \(10 \+ \d+\)$/.test(line)),
     },
+    "y5-algebra-w8-l1": {
+      skill: "an array with its columns covered (arrays and fact families)",
+      shows: (question) => question.visual?.type === "array" && question.visual.coveredColumns === true && /rows\. How many columns\?/.test(question.prompt),
+    },
   };
   for (const [lessonId, { skill, shows }] of Object.entries(REQUIRED)) {
     const lesson = PATTERN_PEAKS_PROGRAMS["Year 5"].flatMap((week) => week.lessons).find((item) => item.id === lessonId)!;

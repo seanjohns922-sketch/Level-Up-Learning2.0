@@ -2866,6 +2866,7 @@ export default function TypedResponseActivity({
           highlightedRows={questionData.visual.highlightedRows}
           rotatable={questionData.visual.rotatable}
           splitAfterColumns={questionData.visual.splitAfterColumns}
+          coveredColumns={questionData.visual.coveredColumns}
           title="Grouped set model"
         />
       ) : null}

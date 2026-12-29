@@ -3597,6 +3597,8 @@ export type MultipleChoiceQuestion = {
         rotatable?: boolean;
         splitAfterColumns?: number;
         leftOver?: number;
+        /** Rows are shown but a cover hides how many are in each row, so the columns are found, not counted. */
+        coveredColumns?: boolean;
       }
     | MABVisualData
     | DecimalVisualData
@@ -3673,6 +3675,8 @@ export type TypedResponseQuestion = {
         rotatable?: boolean;
         splitAfterColumns?: number;
         leftOver?: number;
+        /** Rows are shown but a cover hides how many are in each row, so the columns are found, not counted. */
+        coveredColumns?: boolean;
       }
     | MABVisualData
     | DecimalVisualData

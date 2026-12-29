@@ -10,6 +10,7 @@ export default function ArrayVisual({
   rotatable = false,
   splitAfterColumns,
   leftOver = 0,
+  coveredColumns = false,
 }: {
   rows: number;
   cols: number;
@@ -19,6 +20,8 @@ export default function ArrayVisual({
   splitAfterColumns?: number;
   /** Extra items that do not fill a whole row, shown as a short last row. */
   leftOver?: number;
+  /** Shows every row but covers what is in it, so the number of columns is worked out, not counted. */
+  coveredColumns?: boolean;
 }) {
   const [turned, setTurned] = useState(false);
   const [selectedPart, setSelectedPart] = useState<"left" | "right" | null>(null);
@@ -80,7 +83,16 @@ export default function ArrayVisual({
           </button>
         ) : null}
       </div>
-      {hasSplit ? (
+      {coveredColumns ? (
+        <div className="inline-flex flex-col gap-3 rounded-2xl bg-white p-4 shadow-sm" aria-label={`${rows} rows, with what is in each row covered`}>
+          {Array.from({ length: rows }).map((_, r) => (
+            <div key={r} className="flex items-center gap-2 rounded-xl bg-slate-50 px-2 py-1">
+              <div className="h-5 w-5 rounded-full bg-teal-600" />
+              <div className="flex h-5 w-44 items-center justify-center rounded-full border-2 border-dashed border-amber-400 bg-amber-50 text-xs font-black text-amber-700">?</div>
+            </div>
+          ))}
+        </div>
+      ) : hasSplit ? (
         <div className="flex flex-wrap items-stretch gap-4" aria-label={`${displayRows} by ${displayCols} array split after 10 columns`}>
           {partition("left", splitAfterColumns)}
           {partition("right", rightColumns)}
@@ -120,7 +132,7 @@ export default function ArrayVisual({
         </div>
       )}
       <div className="mt-3 text-sm font-bold text-teal-800" aria-live="polite">
-        {displayRows} rows of {displayCols}{leftOver > 0 && !turned ? ` and ${leftOver} more` : ""}
+        {coveredColumns ? `${rows} rows · ? in each row` : `${displayRows} rows of ${displayCols}`}{leftOver > 0 && !turned ? ` and ${leftOver} more` : ""}
         {rotatable ? (turned ? " — turned" : " — original") : null}
       </div>
       {hasSplit ? (
