@@ -67,7 +67,7 @@ function ShapeSVG({
 function TraceScene({ task, onCorrect, onWrong }: { task: PerimTask; onCorrect: () => void; onWrong: () => void }) {
   const [uid] = useState(() => Math.random().toString(36).slice(2, 8));
   const cells = task.cells ?? [];
-  const edges = useMemo(() => boundaryEdges(cells), [cells]);
+  const edges = useMemo(() => boundaryEdges(task.cells ?? []), [task.cells]);
   const [walked, setWalked] = useState<Set<string>>(() => new Set((task.prefilled ?? []).map(([c, r, s]) => edgeKey(c, r, s))));
   const done = walked.size >= edges.length;
   const tap = (k: string) => {
@@ -112,7 +112,7 @@ function TraceScene({ task, onCorrect, onWrong }: { task: PerimTask; onCorrect: 
 function MissingSideScene({ task, onCorrect, onWrong }: { task: PerimTask; onCorrect: () => void; onWrong: () => void }) {
   const [uid] = useState(() => Math.random().toString(36).slice(2, 8));
   const cells = task.cells ?? [];
-  const edges = useMemo(() => boundaryEdges(cells), [cells]);
+  const edges = useMemo(() => boundaryEdges(task.cells ?? []), [task.cells]);
   const miss = task.missingSide!;
   const missKey = edgeKey(miss[0], miss[1], miss[2]);
   const candidates = [miss, ...(task.decoySides ?? [])];

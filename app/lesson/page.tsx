@@ -349,7 +349,7 @@ function LessonPage() {
     }
     const lastWeek = Array.isArray(weeks) && weeks.length ? weeks.length : 12;
     return week >= lastWeek ? "the Post-Test" : "this week's Quiz";
-  }, [lessonProgram, week, lessonNumber, year]);
+  }, [lessonProgram, week, lessonNumber]);
 
   const [startedLessonId, setStartedLessonId] = useState<string | null>(null);
 

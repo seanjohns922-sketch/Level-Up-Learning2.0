@@ -1032,7 +1032,7 @@ export function PracticeRunner({
 
     lastAutoReadTaskKeyRef.current = currentTaskKey;
     void speak(autoReadPrompt, undefined, "auto");
-  }, [helpOpen, autoReadEnabled, autoReadPrompt, speechInteractionReady, task.kind, taskNonce]);
+  }, [helpOpen, autoReadEnabled, alwaysSpeak, autoReadPrompt, speechInteractionReady, task.kind, taskNonce]);
 
   const correctOrder = useMemo(() => {
     if (task.kind !== "order3") return [];

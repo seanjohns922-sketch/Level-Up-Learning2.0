@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import type { RefObject } from "react";
 import type { TypedResponseQuestion, WrittenMethodLayout } from "@/data/activities/year2/lessonEngine";
 import ReadAloudBtn from "@/components/ReadAloudBtn";
@@ -1883,125 +1883,128 @@ export default function TypedResponseActivity({
     }
   }, [missingRelationshipVisual, questionData.answer, questionData.prompt, questionData.visual?.type]);
 
-  useEffect(() => {
-    const resetTimer = setTimeout(() => {
-      setTyped("");
-      setFractionWholeInput("");
-      setFractionNumeratorInput("");
-      setFractionDenominatorInput(questionData.fixedDenominator ? String(questionData.fixedDenominator) : "");
-      setFractionFormMessage("");
-      setConversionDecimalInput("");
-      setConversionPercentInput("");
-      setPercentMethodStep(0);
-      setPercentMethodInputs(
-        questionData.visual?.type === "percent_structured_method" ||
-          questionData.visual?.type === "discount_step_method" ||
-          questionData.visual?.type === "multi_step_method"
-          ? Array.from({ length: questionData.visual.steps.length }, () => "")
-          : []
-      );
-      setPercentMethodFeedback("");
-      setRelatedDenominatorStep("multiplier");
-      setRelatedDenominatorInputs({
-        multiplier: "",
-        scaledNumerator: "",
-        resultNumerator: "",
-      });
-      setRelatedDenominatorFeedback("");
-      setColumnChartInputs({
-        carry: "",
-        onesDigit: "",
-        onesRowLeading: "",
-        tensRow: "",
-        total: "",
-      });
-      setMultiplicationStep("ones_digit");
-      setMultiplicationFeedback("");
-      if (questionData.visual?.type === "box_method") {
-        const { cells } = getBoxMethodCells(questionData.visual.leftValue, questionData.visual.topValue);
-        setBoxMethodInputs(Array.from({ length: cells.length }, () => ""));
-        setBoxMethodTotal("");
-        setBoxMethodFeedback("");
-      } else if (questionData.visual?.type === "multiplication_strategy") {
-        const { cells } = getBoxMethodCells(questionData.visual.topValue, questionData.visual.bottomValue);
-        setBoxMethodInputs(Array.from({ length: cells.length }, () => ""));
-        setBoxMethodTotal("");
-        setBoxMethodFeedback("");
-      } else {
-        setBoxMethodInputs([]);
-        setBoxMethodTotal("");
-        setBoxMethodFeedback("");
-      }
-      setSelectedStrategy(null);
-      setStrategyLocked(false);
-      setStrategyFeedback("");
-      setOwnershipStrategy(null);
-      setOwnershipReflection(null);
-      setOwnershipFeedback("");
-      setOwnershipSolved(false);
-      setEstimateInput("");
-      setReasonablenessChoice(null);
-      setReasonablenessExplanation("");
-      setStrategyLongInputs({
-        carry: "",
-        onesRow: "",
-        tensRow: "",
-        total: "",
-      });
-      setStrategySplitInputs({
-        tensProduct: "",
-        onesProduct: "",
-        total: "",
-      });
-      setDivisionCheckInputs({
-        quotient: "",
-        remainder: "",
-        checkQuotient: "",
-        checkRemainder: "",
-        checkTotal: "",
-      });
-      setDivisionCheckFeedback("");
-      setRevealedGroupCount(0);
-      setBuildGroupsRemainder("");
-      setBuildGroupsFeedback("");
-      setOrderedInputs(
-        isOrderingResponse ? Array.from({ length: orderingAnswerParts.length }, () => "") : []
-      );
-      setDigitInputs(
-        writtenMethod
-          ? Array.from({ length: writtenMethod.answerLength }, () => "")
-          : []
-      );
-      setWorkingTopDigits(
-        isGuidedSubtraction && writtenMethod
-          ? writtenMethod.top.map((digit) => Number(digit || 0))
-          : []
-      );
-      setBorrowDisplay(
-        isGuidedSubtraction && writtenMethod
-          ? Array.from({ length: writtenMethod.answerLength }, () => "")
-          : []
-      );
-      setCarryDisplay(
-        isGuidedAddition && writtenMethod
-          ? Array.from({ length: writtenMethod.answerLength }, () => "")
-          : []
-      );
-      setCarryValues(
-        isGuidedAddition && writtenMethod
-          ? Array.from({ length: writtenMethod.answerLength }, () => 0)
-          : []
-      );
-      setCrossedDigits(
-        isGuidedSubtraction && writtenMethod
-          ? Array.from({ length: writtenMethod.answerLength }, () => false)
-          : []
-      );
-      setCurrentColumn(isGuidedWrittenMethod ? getLastEditableWrittenMethodColumn(writtenMethod) : -1);
-      setGuidedPhase(isGuidedWrittenMethod && writtenMethod ? "decide" : "done");
-      setGuidedFeedback("");
-    }, 0);
+  // Clears every input for a new question. It reads the question as it is when it runs, so only
+  // resetKey decides when it runs: a genuine question change, never an answer being typed.
+  const resetForNewQuestion = useEffectEvent(() => {
+    setTyped("");
+    setFractionWholeInput("");
+    setFractionNumeratorInput("");
+    setFractionDenominatorInput(questionData.fixedDenominator ? String(questionData.fixedDenominator) : "");
+    setFractionFormMessage("");
+    setConversionDecimalInput("");
+    setConversionPercentInput("");
+    setPercentMethodStep(0);
+    setPercentMethodInputs(
+      questionData.visual?.type === "percent_structured_method" ||
+        questionData.visual?.type === "discount_step_method" ||
+        questionData.visual?.type === "multi_step_method"
+        ? Array.from({ length: questionData.visual.steps.length }, () => "")
+        : []
+    );
+    setPercentMethodFeedback("");
+    setRelatedDenominatorStep("multiplier");
+    setRelatedDenominatorInputs({
+      multiplier: "",
+      scaledNumerator: "",
+      resultNumerator: "",
+    });
+    setRelatedDenominatorFeedback("");
+    setColumnChartInputs({
+      carry: "",
+      onesDigit: "",
+      onesRowLeading: "",
+      tensRow: "",
+      total: "",
+    });
+    setMultiplicationStep("ones_digit");
+    setMultiplicationFeedback("");
+    if (questionData.visual?.type === "box_method") {
+      const { cells } = getBoxMethodCells(questionData.visual.leftValue, questionData.visual.topValue);
+      setBoxMethodInputs(Array.from({ length: cells.length }, () => ""));
+      setBoxMethodTotal("");
+      setBoxMethodFeedback("");
+    } else if (questionData.visual?.type === "multiplication_strategy") {
+      const { cells } = getBoxMethodCells(questionData.visual.topValue, questionData.visual.bottomValue);
+      setBoxMethodInputs(Array.from({ length: cells.length }, () => ""));
+      setBoxMethodTotal("");
+      setBoxMethodFeedback("");
+    } else {
+      setBoxMethodInputs([]);
+      setBoxMethodTotal("");
+      setBoxMethodFeedback("");
+    }
+    setSelectedStrategy(null);
+    setStrategyLocked(false);
+    setStrategyFeedback("");
+    setOwnershipStrategy(null);
+    setOwnershipReflection(null);
+    setOwnershipFeedback("");
+    setOwnershipSolved(false);
+    setEstimateInput("");
+    setReasonablenessChoice(null);
+    setReasonablenessExplanation("");
+    setStrategyLongInputs({
+      carry: "",
+      onesRow: "",
+      tensRow: "",
+      total: "",
+    });
+    setStrategySplitInputs({
+      tensProduct: "",
+      onesProduct: "",
+      total: "",
+    });
+    setDivisionCheckInputs({
+      quotient: "",
+      remainder: "",
+      checkQuotient: "",
+      checkRemainder: "",
+      checkTotal: "",
+    });
+    setDivisionCheckFeedback("");
+    setRevealedGroupCount(0);
+    setBuildGroupsRemainder("");
+    setBuildGroupsFeedback("");
+    setOrderedInputs(
+      isOrderingResponse ? Array.from({ length: orderingAnswerParts.length }, () => "") : []
+    );
+    setDigitInputs(
+      writtenMethod
+        ? Array.from({ length: writtenMethod.answerLength }, () => "")
+        : []
+    );
+    setWorkingTopDigits(
+      isGuidedSubtraction && writtenMethod
+        ? writtenMethod.top.map((digit) => Number(digit || 0))
+        : []
+    );
+    setBorrowDisplay(
+      isGuidedSubtraction && writtenMethod
+        ? Array.from({ length: writtenMethod.answerLength }, () => "")
+        : []
+    );
+    setCarryDisplay(
+      isGuidedAddition && writtenMethod
+        ? Array.from({ length: writtenMethod.answerLength }, () => "")
+        : []
+    );
+    setCarryValues(
+      isGuidedAddition && writtenMethod
+        ? Array.from({ length: writtenMethod.answerLength }, () => 0)
+        : []
+    );
+    setCrossedDigits(
+      isGuidedSubtraction && writtenMethod
+        ? Array.from({ length: writtenMethod.answerLength }, () => false)
+        : []
+    );
+    setCurrentColumn(isGuidedWrittenMethod ? getLastEditableWrittenMethodColumn(writtenMethod) : -1);
+    setGuidedPhase(isGuidedWrittenMethod && writtenMethod ? "decide" : "done");
+    setGuidedFeedback("");
+  });
 
+  useEffect(() => {
+    const resetTimer = setTimeout(() => resetForNewQuestion(), 0);
     return () => clearTimeout(resetTimer);
   }, [resetKey]);
   const selectedCartesianPoint = isCartesianPlotTask ? parseCoordinatePoint(typed) : null;

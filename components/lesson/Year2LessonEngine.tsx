@@ -13,7 +13,7 @@ import {Space7SkillGuideDialog} from "./Space7SkillGuide";
 import { Measurement7SkillGuideDialog } from "@/components/lesson/Measurement7SkillGuide";
 import { Number7SkillGuideDialog } from "@/components/lesson/Number7SkillGuide";
 import type { ReactNode } from "react";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { ArrowRight, Sigma, Sparkle, Zap } from "lucide-react";
 import { LessonRenderer } from "@/components/lesson/LessonRenderer";
 import QuestionReadAloudBoundary from "@/components/QuestionReadAloudBoundary";
@@ -1064,6 +1064,12 @@ export function Year2LessonEngine({
     }
   }, [finished, onTimedComplete, resumeLessonKey]);
 
+  // How far through the lesson the clock is when a question loads. An effect event, so the clock
+  // ticking each second never re-sends the question events below.
+  const lessonProgressPercent = useEffectEvent(() =>
+    Math.max(0, Math.min(100, Math.round(((totalSeconds - secondsLeft) / totalSeconds) * 100))),
+  );
+
   useEffect(() => {
     if (!liveContext || !currentActivity || !currentQuestion) return;
 
@@ -1075,7 +1081,7 @@ export function Year2LessonEngine({
     const activityLabel = formatLessonTopicLabel(mode);
     const activityId = `${liveContext.lessonId}:${currentActivity.activityType}:${currentActivityIndex}`;
     const questionId = `${liveContext.lessonId}-q${currentQuestionSequence}`;
-    const progressPercent = Math.max(0, Math.min(100, Math.round(((totalSeconds - secondsLeft) / totalSeconds) * 100)));
+    const progressPercent = lessonProgressPercent();
     if (lastLoggedActivityIdRef.current !== activityId) {
       lastLoggedActivityIdRef.current = activityId;
       void trackLiveLearningEvent({

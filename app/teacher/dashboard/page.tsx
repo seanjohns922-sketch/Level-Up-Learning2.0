@@ -2,7 +2,7 @@
 
 import { FullscreenToggle } from "@/components/FullscreenToggle";
 import { getProgramWeekCount } from "@/lib/program-weeks";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { ArrowLeft, Check, X, KeyRound, Brain, Building2, ChevronDown, ClipboardList, Copy, Download, Footprints, Printer, Lock, LockOpen, SquareCheck, UserPlus, Users, type LucideIcon } from "lucide-react";
 import { SupportLink } from "@/components/adult/SupportLink";
 import { SendRexDialog } from "@/components/teacher/SendRexDialog";
@@ -309,6 +309,13 @@ export default function TeacherDashboardPage() {
 
   const { user: authUser, loading: authLoading } = useAuthGuard();
 
+  // The first class load, once signed in. An effect event, so the effect below runs only when the
+  // sign-in changes, never because loadClasses is a new function on each render.
+  const loadClassesOnSignIn = useEffectEvent(
+    (teacherId: string, requestedClassId: string | null, requestedSchoolId: string | null) =>
+      loadClasses(teacherId, requestedClassId, requestedSchoolId),
+  );
+
   useEffect(() => {
     if (authLoading || !authUser) return;
     if (mountedRef.current) return;
@@ -323,7 +330,7 @@ export default function TeacherDashboardPage() {
       : null;
     setSchoolPreviewClassId(requestedClassId);
     setSchoolPreviewSchoolId(requestedSchoolId);
-    loadClasses(authUser.id, requestedClassId, requestedSchoolId);
+    loadClassesOnSignIn(authUser.id, requestedClassId, requestedSchoolId);
   }, [authLoading, authUser]);
 
   // Re-fetch students when tab gains focus — uses ref to avoid dep on selectedClassId
