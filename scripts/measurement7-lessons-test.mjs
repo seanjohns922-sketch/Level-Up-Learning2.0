@@ -29,6 +29,7 @@ function expected(key,q){
   if(/semicircular window/.test(p))return 3.14*a/2;
   if(/How many complete turns does it make\? Use pi/.test(p)&&/wheel of radius/.test(p))return Math.round(b/(6.28*a));
   if(/What is its diameter in cm\? Use pi/.test(p))return a/3.14;
+  if(/running track is [\d.]+ m around/.test(p))return a/3.14;
   if(/bicycle wheel has diameter/.test(p))return Math.round(b*100/(3.14*a));
   if(/co-interior angle it makes with the bottom shelf/.test(p))return 180-a;
   if(/What is the interior angle next to it/.test(p))return 180-a;

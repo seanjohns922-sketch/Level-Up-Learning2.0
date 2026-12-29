@@ -25,4 +25,15 @@ check('reasons are not the uniquely longest choice and do not repeat one sentenc
  for(const q of draws(8,2,'reasoning'))assert.ok(q.options.filter(o=>/\d/.test(o)).length!==1||!/\d/.test(q.answer),`${q.prompt} => ${q.answer}`);
 });
 
+check('answers are not numbers printed in the prompt (W2L1 equal-area triangles)',()=>{
+ for(const q of draws(2,1,'apply_create'))if(/Two triangles have the same area/.test(q.prompt))assert.ok(!(q.prompt.match(/\d+(?:\.\d+)?/g)||[]).includes(q.answer),`${q.prompt} => ${q.answer}`);
+});
+check('W6L2 application forms differ from its fluency form',()=>{
+ const fluency=new Set(draws(6,2,'fast_thinking').map(q=>q.prompt.replace(/[\d.]+/g,'#')));
+ for(const q of draws(6,2,'apply_create'))assert.ok(!fluency.has(q.prompt.replace(/[\d.]+/g,'#')),q.prompt);
+});
+check('Level 7 explanations never use the exterior-angle sum of 360° (not taught in AC9M7M05)',()=>{
+ for(const {q} of all)assert.ok(!/exterior angles add to 360/i.test(q.explanation),q.prompt);
+});
+
 console.log(`PASS Measurelands Level 7 integrity: ${checks.join('; ')}.`);
