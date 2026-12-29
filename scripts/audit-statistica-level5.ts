@@ -44,6 +44,13 @@ function auditTask(lessonId: string, task: PracticeTask) {
     case "statisticaGraph": {
       check(task.categories.length >= 2 && task.categories.every((c) => inRangeGraph(c.count)), `${lessonId}: graph counts must be 1..60`);
       const ids = new Set(task.options?.map((o) => o.id));
+      if (task.allModes) {
+        // "Type every mode" (W3 L2): the answers are exactly the tallest stacks, one or two of them.
+        const top = Math.max(...task.categories.map((c) => c.count));
+        const modes = task.categories.filter((c) => c.count === top).map((c) => c.id);
+        check(modes.length <= 2 && modes.length === task.correctOptionIds?.length && modes.every((id) => task.correctOptionIds!.includes(id) && ids.has(id)), `${lessonId}: every-mode read must list exactly the tallest stacks`);
+        break;
+      }
       check(task.correctOptionIds?.length === 1 && ids.has(task.correctOptionIds[0]!), `${lessonId}: graph ${task.mode} needs one valid answer`);
       if (task.mode === "read") {
         const opts = task.options ?? [];

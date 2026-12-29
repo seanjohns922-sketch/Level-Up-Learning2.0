@@ -527,11 +527,12 @@ export function modeFromListTask(round: number, target: number): PracticeTask {
   const choices = [...new Set(item.values)];
   return {
     kind: "statisticaClassify", target,
-    prompt: "Which value is the mode?",
+    prompt: "What is the mode of this data?",
     speakText: "Count how often each value appears. The value that appears most often is the mode.",
     variable: item.values.join(",  "), examples: "Find the value that occurs more often than the others.",
     options: order(choices.map((value) => ({ id: `value-${value}`, label: value })), round),
     correctOptionIds: [`value-${item.mode}`],
+    typedAnswerLabel: "Type the mode",
     feedback: { correct: `Correct — ${item.mode} appears most often, so it is the mode.`, wrong: "Count each value carefully. The mode has the greatest frequency." },
   };
 }
@@ -574,26 +575,23 @@ export function modeCountTask(round: number, target: number): PracticeTask {
   };
 }
 
-// Name the mode or modes: a single tallest stack of dots, or two equal tallest stacks.
+// Name the mode or modes (ST5-12): the child types every mode, one value or two, in any order.
+// Both answer boxes are always shown, so the number of boxes never tells how many modes there are.
 export function modeNameTask(round: number, target: number): PracticeTask {
   const ctx = pick(MODE_CTX, round + 2);
   const bimodal = pick([true, false, true, true, false], round);
   const freq = bimodal ? pick(MODE_BI, round) : pick(MODE_SINGLE, round);
   const categories = modeCats(freq, ctx.color);
   const top = Math.max(...freq);
-  const modes = MODE_VALS.filter((_, i) => freq[i] === top);
-  const byHeight = MODE_VALS.map((value, i) => ({ value, count: freq[i]! })).filter((v) => !modes.includes(v.value)).sort((a, b) => b.count - a.count);
-  const answer = bimodal ? `${modes[0]} and ${modes[1]}` : modes[0]!;
-  const traps = bimodal
-    ? [`${modes[0]} only`, `${modes[1]} only`, "No clear mode"]
-    : [`${modes[0]} and ${byHeight[0]!.value}`, byHeight[0]!.value, "No clear mode"];
+  const modes = categories.filter((category) => category.count === top);
+  const named = modes.map((mode) => mode.label).join(" and ");
   return {
-    kind: "statisticaInference", target, display: "columns", categories,
-    prompt: `${ctx.q}: which value or values are the mode?`,
+    kind: "statisticaGraph", mode: "read", target, display: "columns", categories, allModes: true,
+    prompt: `${ctx.q}: what is the MODE? If two values are equally most common, type both.`,
     speakText: "Find the tallest stack of dots. If two stacks are equally tallest, both values are modes.",
-    options: order([answer, ...traps].map((label, i) => ({ id: `m${i}`, label })), round),
-    correctOptionIds: ["m0"],
-    feedback: { correct: bimodal ? `Yes — ${modes[0]} and ${modes[1]} are equally the most common, so both are modes.` : `Yes — ${modes[0]} has the tallest stack of dots, so it is the mode.`, wrong: "Find every stack of dots that reaches the greatest height. Each of those values is a mode." },
+    options: categories.map((category) => ({ id: category.id, label: category.label })),
+    correctOptionIds: modes.map((mode) => mode.id),
+    feedback: { correct: bimodal ? `Yes — ${named} are equally the most common, so both are modes.` : `Yes — ${named} has the tallest stack of dots, so it is the only mode.`, wrong: "Find every stack of dots that reaches the greatest height. Each of those values is a mode." },
   };
 }
 

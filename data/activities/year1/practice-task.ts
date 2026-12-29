@@ -3139,6 +3139,8 @@ export type PracticeTask = (
       sourceObservations?: string[];
       sourceFrequencies?: Array<{ label: string; count: number }>;
       hideBuildTargets?: boolean;
+      /** Level 5 dot-plot mode: two boxes (the second may stay empty); the child types every mode, in any order. */
+      allModes?: boolean;
       feedback: { correct: string; wrong: string };
     }
   | {
@@ -3231,6 +3233,8 @@ export type PracticeTask = (
       supportingDetails?: Array<{ label: string; value: string }>;
       options: Array<{ id: string; label: string }>;
       correctOptionIds: string[];
+      /** A number answer (Level 5 "mode of a list"): typed in a box, marked as the matching option. */
+      typedAnswerLabel?: string;
       feedback: { correct: string; wrong: string };
     }
   | {

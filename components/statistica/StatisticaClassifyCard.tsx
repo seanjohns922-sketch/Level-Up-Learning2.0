@@ -4,6 +4,8 @@ import { useState } from "react";
 import { Check } from "lucide-react";
 import { TaskHeading } from "@/components/starpath/StarpathShapeTaskCard";
 import OptionReadAloudButton from "@/components/OptionReadAloudButton";
+import { SlimTypedAnswer } from "@/components/drag/SlimTypedAnswer";
+import { optionForTyped } from "@/lib/statistica-level4-6-hands-on";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
 
 type Task = Extract<PracticeTask, { kind: "statisticaClassify" }>;
@@ -19,6 +21,12 @@ export default function StatisticaClassifyCard({ task, onCorrect, onWrong }: { t
     if (settled || !chosen) return;
     setSettled(true);
     if (task.correctOptionIds.includes(chosen)) onCorrect(chosen); else onWrong(chosen);
+  }
+  function submitTyped(text: string) {
+    if (settled || !text.trim()) return;
+    setSettled(true);
+    const option = optionForTyped(text, task.options);
+    if (option && task.correctOptionIds.includes(option.id)) onCorrect(option.id); else onWrong(option?.id ?? text);
   }
 
   return (
@@ -42,19 +50,27 @@ export default function StatisticaClassifyCard({ task, onCorrect, onWrong }: { t
         ) : null}
       </div>
 
-      {/* Short choices sit side by side; long ones (a sentence each) stack in one column so none is squeezed. */}
-      <div className={`mx-auto grid gap-2 ${longChoices ? "max-w-xl" : "max-w-2xl"}`} style={{ gridTemplateColumns: longChoices ? "minmax(0,1fr)" : `repeat(${task.options.length}, minmax(0,1fr))` }}>
-        {task.options.map((option) => (
-          <div key={option.id} className="relative">
-            <button type="button" onClick={() => !settled && setChosen(option.id)} className={["min-h-12 w-full rounded-lg border-2 px-2 py-2 pr-8 text-center text-base font-black transition", chosen === option.id ? "border-[#f06b64] bg-[#fff0df] text-[#5b2e27] ring-2 ring-[#f2bc45]/55" : "border-[#b9caaa] bg-[#fffaf0] text-[#244531] hover:border-[#f06b64]"].join(" ")}>{option.label}</button>
-            <OptionReadAloudButton text={option.label} className="absolute right-1 top-1/2 -translate-y-1/2 scale-90" />
+      {task.typedAnswerLabel ? (
+        <div className="mx-auto max-w-xs">
+          <SlimTypedAnswer tone="statistica" label={task.typedAnswerLabel} units={[""]} ready={!settled} waitingNote="" onSubmit={([typed]) => submitTyped(typed ?? "")} />
+        </div>
+      ) : (
+        <>
+          {/* Short choices sit side by side; long ones (a sentence each) stack in one column so none is squeezed. */}
+          <div className={`mx-auto grid gap-2 ${longChoices ? "max-w-xl" : "max-w-2xl"}`} style={{ gridTemplateColumns: longChoices ? "minmax(0,1fr)" : `repeat(${task.options.length}, minmax(0,1fr))` }}>
+            {task.options.map((option) => (
+              <div key={option.id} className="relative">
+                <button type="button" onClick={() => !settled && setChosen(option.id)} className={["min-h-12 w-full rounded-lg border-2 px-2 py-2 pr-8 text-center text-base font-black transition", chosen === option.id ? "border-[#f06b64] bg-[#fff0df] text-[#5b2e27] ring-2 ring-[#f2bc45]/55" : "border-[#b9caaa] bg-[#fffaf0] text-[#244531] hover:border-[#f06b64]"].join(" ")}>{option.label}</button>
+                <OptionReadAloudButton text={option.label} className="absolute right-1 top-1/2 -translate-y-1/2 scale-90" />
+              </div>
+            ))}
           </div>
-        ))}
-      </div>
 
-      <div className="flex justify-center">
-        <button type="button" onClick={submit} disabled={settled || !chosen} className="flex h-12 items-center gap-2 rounded-lg bg-[#c74f4b] px-7 font-black text-white shadow-md transition hover:bg-[#a93f3c] active:scale-95 disabled:opacity-40"><Check className="h-5 w-5" /> Check</button>
-      </div>
+          <div className="flex justify-center">
+            <button type="button" onClick={submit} disabled={settled || !chosen} className="flex h-12 items-center gap-2 rounded-lg bg-[#c74f4b] px-7 font-black text-white shadow-md transition hover:bg-[#a93f3c] active:scale-95 disabled:opacity-40"><Check className="h-5 w-5" /> Check</button>
+          </div>
+        </>
+      )}
     </div>
   );
 }

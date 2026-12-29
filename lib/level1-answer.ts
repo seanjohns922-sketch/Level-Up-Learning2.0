@@ -208,7 +208,8 @@ export function level1Answer(task: PracticeTask): string | null {
       return t.options.find((o: { id: string }) => t.correctOptionIds.includes(o.id))?.label ?? null;
     case "statisticaGraph":
       if (t.mode === "build") return t.categories.map((c: { label: string; count: number }) => `${c.label} ${c.count}`).join(", ");
-      return t.options.find((o: { id: string }) => t.correctOptionIds.includes(o.id))?.label ?? null;
+      // Every right choice (Level 5 asks for both modes when there are two); one choice reads as before.
+      return t.options.filter((o: { id: string }) => t.correctOptionIds.includes(o.id)).map((o: { label: string }) => o.label).join(" and ") || null;
     case "statisticaTapGraph": return t.categories.find((c: { id: string }) => c.id === t.correctCategoryId)?.label ?? null;
     case "statisticaRank": return then(t.correctOrderIds.map((id: string) => t.categories.find((c: { id: string }) => c.id === id).label));
     case "statisticaGap": return String(t.difference);

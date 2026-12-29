@@ -37,19 +37,31 @@ export default function StatisticaGraphCard(props: Props) {
 function DotPlotMode({ task, onCorrect, onWrong }: Props) {
   const [picked, setPicked] = useState<number | null>(null);
   const [settled, setSettled] = useState(false);
-  function submit(text: string) {
-    if (settled || picked === null || !text.trim()) return;
+  function submit(typed: string[]) {
+    const texts = typed.filter((text) => text.trim());
+    if (settled || picked === null || !texts.length) return;
     setSettled(true);
-    const option = optionForTyped(text, task.options ?? []);
-    if (option && (task.correctOptionIds ?? []).includes(option.id)) onCorrect(option.id); else onWrong(option?.id ?? text);
+    const options = texts.map((text) => optionForTyped(text, task.options ?? []));
+    const correct = new Set(task.correctOptionIds ?? []);
+    if (!task.allModes) {
+      const option = options[0];
+      if (option && correct.has(option.id)) onCorrect(option.id); else onWrong(option?.id ?? texts[0]);
+      return;
+    }
+    // Every mode: each typed value is a mode, and every mode is typed (in any order).
+    const typedIds = new Set(options.map((option) => option?.id));
+    const right = options.every((option) => option && correct.has(option.id)) && typedIds.size === correct.size;
+    if (right) onCorrect(options.map((option) => option!.id).join(","));
+    else onWrong(texts.join(" and "));
   }
   return (
     <div className="space-y-4">
       <TaskHeading prompt={task.prompt} speech={task.speakText === task.prompt ? task.prompt : `${task.prompt}. ${task.speakText}`} />
       <div className="mx-auto grid w-full max-w-4xl items-center gap-4 lg:grid-cols-[minmax(0,1fr)_280px]">
         <StatisticaDotPlot stacks={task.categories} selected={picked} onStackTap={settled ? undefined : setPicked} />
-        <SlimTypedAnswer tone="statistica" label="What is the mode?" units={[""]} ready={picked !== null && !settled}
-          waitingNote="Tap the stack you think is tallest first." onSubmit={([typed]) => submit(typed ?? "")} />
+        <SlimTypedAnswer tone="statistica" label={task.allModes ? "Type the mode, or both modes" : "What is the mode?"} units={task.allModes ? ["and", ""] : [""]}
+          someBlank={task.allModes} ready={picked !== null && !settled}
+          waitingNote="Tap the stack you think is tallest first." onSubmit={submit} />
       </div>
     </div>
   );
