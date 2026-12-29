@@ -37,6 +37,7 @@ type Task = {
   teachingPaths?: Array<{ objectLabel?: string; length: number }>;
   wrongTool?: { label: string };
   correctReason?: string;
+  feedback?: { correct?: string; wrong?: string };
 };
 
 const optionKey = (option: NonNullable<Task["options"]>[number]) =>
@@ -79,6 +80,11 @@ for (let run = 0; run < RUNS; run += 1) {
           // must never be called bad, so the reason is always too small or too big.
           assert.notEqual(task.correctReason, "Hard to use", `${where} calls a sensible tool bad.`);
           assert.notEqual(task.wrongTool?.label, "Cubes", `${where} calls cubes bad for a small object.`);
+        }
+        if (task.scene === "order" && task.feedback?.wrong) {
+          // The wrong-answer tip orders the same way the prompt asks.
+          const biggestFirst = /heaviest to lightest|greatest to least/i.test(task.prompt);
+          assert.equal(/most first|biggest count goes first/i.test(task.feedback.wrong), biggestFirst, `${where}: the tip "${task.feedback.wrong}" orders the other way.`);
         }
         if (task.options?.length) {
           const keys = task.options.map(optionKey);

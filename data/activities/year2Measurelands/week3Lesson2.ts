@@ -102,7 +102,7 @@ function buildOrderTask(memory: LessonMemory, count: 3 | 4 | 5): CapacityTask {
     orderedIds: ordered.map((c) => c.id),
     feedback: {
       correct: "You ordered the measured capacities.",
-      wrong: "Coach tip: order the containers by cup count; the smallest count goes first.",
+      wrong: `Coach tip: order the containers by cup count; the ${descending ? "biggest" : "smallest"} count goes first.`,
     },
   };
 }

@@ -113,7 +113,7 @@ function buildOrderTask(memory: LessonMemory, size: 3 | 4): MassTask {
     badgeLabel: "Order by Mass",
     items: shuffle(chosen.map(toItem)),
     orderedIds: ordered.map((o) => o.id),
-    feedback: { correct: "Perfectly ordered — by the cubes!", wrong: "Count the cubes: fewest first, most last." },
+    feedback: { correct: "Perfectly ordered — by the cubes!", wrong: ascending ? "Count the cubes: fewest first, most last." : "Count the cubes: most first, fewest last." },
   };
 }
 
