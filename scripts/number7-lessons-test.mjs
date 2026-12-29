@@ -26,7 +26,7 @@ function valid(key,q,option){const p=plain(q.prompt),ns=nums(p);option=plain(opt
  case 12:e=100*ns[0]/ns[1];break;
  case 13:e=q.visual.markers[0].position;break;
  case 14:e=q.visual.markers[0].position;break;
- case 15:{const v=option.split(', ').map(Number);return v.every((n,i)=>i===0||v[i-1]<n);}
+ case 15:{const v=option.split(', ').map(calc),given=plain(p.split(': ')[1].replace(/\.$/,'')).split(', ').map(calc);return v.length===3&&v.every(n=>given.some(g=>approx(g,n)))&&v.every((n,i)=>i===0||v[i-1]<n);}
  case 16:if(p.includes('nearest $')){e=Math.round(ns[0]/ns[1])*ns[1];break;}{const raw=p.match(/Round ([0-9.]+)/)[1],places=ns[1];const [whole,dec]=raw.split(".");const kept=Number(whole+dec.slice(0,places));e=(kept+(Number(dec[places])>=5?1:0))/10**places;}break;
  case 17:e=Math.ceil(q.paintContext.need/q.paintContext.capacity);break;
  case 18:e=Math.round(ns[0]/10)*10*Math.round(ns[1]);break;
@@ -54,7 +54,8 @@ for(let w=1;w<=12;w++){
   for(let seed=1;seed<=200;seed++){
    const q=number7Question(w,l,seed*7919,'fast_thinking');
    const correct=q.options.filter(o=>valid(number7ContentKey(w,l),q,o));
-   if(number7ContentWeek(w)===5){assert.equal(q.visual.type,'fraction_number_line');assert.ok(q.diagramSpeech);assert.ok(q.visual.min<=0);for(const point of q.visual.markers){assert.ok(point.position>=q.visual.min&&point.position<=q.visual.max);assert.ok(['P','Q','R'].includes(point.label));}}
+   // Comparing mixed forms (key 15) gives the values in the prompt, not on a line.
+   if(number7ContentWeek(w)===5&&number7ContentKey(w,l)!==15){assert.equal(q.visual.type,'fraction_number_line');assert.ok(q.diagramSpeech);assert.ok(q.visual.min<=0);for(const point of q.visual.markers){assert.ok(point.position>=q.visual.min&&point.position<=q.visual.max);assert.ok(['P','Q','R'].includes(point.label));}}
    assert.equal(q.options.length,4);assert.equal(new Set(q.options).size,4);
    assert.deepEqual(correct,[q.answer],`Week ${w} lesson ${l} seed ${seed}: ${JSON.stringify(q)}`);checked++;
    for(const role of ['fast_thinking','reasoning','apply_create']){const g=number7Question(w,l,seed*7919,role);
