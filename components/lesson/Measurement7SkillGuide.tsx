@@ -12,7 +12,8 @@ export default function Measurement7SkillGuide({week,lesson,onContinue,review=fa
  const guide=measurement7Guide(week,lesson);if(!guide)return null;
  const example=measurement7IntroExample(week,lesson)??measurement7Question(week,lesson,7007);
  const unit='answerUnit' in example?example.answerUnit:undefined;
- const answer=`${example.answer}${unit?` ${unit}`:''}`;
+ // Degrees sit on the number (70°) and dollars read as money ($276).
+ const answer=unit==='°'?`${example.answer}°`:unit==='dollars'?`$${example.answer}`:`${example.answer}${unit?` ${unit}`:''}`;
  const steps=level7WorkedSteps('measurement',week,lesson,example.steps);
  const further=(['reasoning','apply_create'] as const).map(role=>measurement7Question(week,lesson,7007,role));
  return <section className={`${layout.guide} rounded-2xl border border-amber-200 bg-[#fffdf5] p-5 text-[#422e15] shadow-xl sm:p-8`} aria-label="Learn the skill">
