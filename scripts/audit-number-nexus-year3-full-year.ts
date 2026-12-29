@@ -80,6 +80,7 @@ for (const week of YEAR3_PROGRAM) {
     const pool = buildLessonActivityPool(3, lesson);
     assert.equal(pool.violations.length, 0, `${lesson.id}: ${pool.violations.map((item) => item.message).join(" | ")}`);
     assert(pool.activities.length >= 3, `${lesson.id} must provide at least 3 activities.`);
+    if (lesson.id === "y3-w3-l2") assert(pool.activities.every((activity) => activity.activityType !== "number_line"), "Week 3 Lesson 2 (Bridge to 10) must not place numbers on a line (N3-12).");
     for (const activity of pool.activities) {
       for (let sample = 0; sample < 12; sample += 1) {
         const question = generateQuestion(3, lesson, activity);

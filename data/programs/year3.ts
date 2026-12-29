@@ -289,11 +289,12 @@ const YEAR3_PROGRAM_RAW: WeekPlan[] = [
             max: 200,
             mode: "split",
           }),
-          makeActivity("number_line", 1, {
-            min: 0,
+          // Bridge to 10 on the jumps board, with the total typed (a placement line had nothing to do with make 10).
+          makeActivity("typed_response", 1, {
+            min: 10,
             max: 200,
-            step: 10,
-            mode: "placement",
+            mode: "split",
+            sourceActivityType: "addition_strategy",
           }),
           makeActivity("multiple_choice", 1, {
             min: 10,
