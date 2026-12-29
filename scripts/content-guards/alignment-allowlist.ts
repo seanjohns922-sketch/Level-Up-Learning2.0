@@ -24,6 +24,12 @@ export const ALIGNMENT_EXCEPTIONS: Exception[] = [
     // picture of the finished share (or the share board with its running count) is the answer.
     reason: "Level 1 Week 9 Lesson 3 quiz pictures the pile the lesson's sharing cards start from",
   },
+  ...([[8, 1], [8, 2], [11, 2]] as const).map(([week, lesson]) => ({
+    match: { level: 3, realm: "number", week, lesson, axis: "rep", value: "objects" } as const,
+    // The lessons draw the counters already in equal groups. In the quiz that picture is the answer
+    // (count one row), so the quiz shows the whole collection to be shared or grouped (N3-03).
+    reason: `Level 3 Week ${week} Lesson ${lesson} quiz pictures the whole collection; the lesson's grouped picture would show the answer`,
+  })),
 ];
 
 export function allowedBy(violation: AlignmentViolation): Exception | undefined {

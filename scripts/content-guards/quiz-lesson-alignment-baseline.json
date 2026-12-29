@@ -1216,14 +1216,6 @@
     "reason": "easier form: quiz form \"choice\" is not one the lesson produces (build)"
   },
   {
-    "key": "L3|number|w11|l2|rep|equal groups",
-    "level": 3,
-    "realm": "number",
-    "week": 11,
-    "lesson": 2,
-    "reason": "foreign representation: quiz rep \"equal groups\" is not one the lesson produces (fraction model)"
-  },
-  {
     "key": "L3|pattern|w4|l2|kind|inverse_step_card",
     "level": 3,
     "realm": "pattern",
@@ -1248,28 +1240,12 @@
     "reason": "kind mismatch: quiz kind \"expression_flow\" is not one the lesson produces (pattern_sequence_strip)"
   },
   {
-    "key": "L3|pattern|w7|l2|help|strategy note · card note",
-    "level": 3,
-    "realm": "pattern",
-    "week": 7,
-    "lesson": 2,
-    "reason": "help in quiz: strategy note · card note"
-  },
-  {
     "key": "L3|pattern|w7|l2|kind|expression_flow",
     "level": 3,
     "realm": "pattern",
     "week": 7,
     "lesson": 2,
     "reason": "kind mismatch: quiz kind \"expression_flow\" is not one the lesson produces (input_output_table / pattern_sequence_strip)"
-  },
-  {
-    "key": "L3|pattern|w7|l3|help|strategy note · card note",
-    "level": 3,
-    "realm": "pattern",
-    "week": 7,
-    "lesson": 3,
-    "reason": "help in quiz: strategy note · card note"
   },
   {
     "key": "L3|space|w1|l3|kind|starpathObject:compare",
