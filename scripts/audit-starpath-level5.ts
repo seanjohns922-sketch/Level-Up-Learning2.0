@@ -25,6 +25,8 @@ import { buildLevelFiveVoyageQuiz } from "@/data/activities/starpath/level5/week
 import { secondMoveImage, symmetriesOf } from "@/data/activities/starpath/level5/reviewTasks";
 import { STARPATH_LESSON_COACHING } from "@/data/starpath/coaching";
 import { resolveCoachingKey } from "@/lib/skill-coaching";
+import { choiceWords, isStarpathGridTask } from "@/lib/starpath-answer-words";
+import { getPracticeTaskCorrectAnswer } from "@/lib/practice-task-answer";
 
 import { QUIZ_ATTEMPTS } from "./test-support/quiz-attempts";
 
@@ -372,6 +374,23 @@ check(/Answer recorded\. You can change it before finishing the quiz\.[\s\S]+Cha
       check(inBounds(task.shape, task.bounds) && inBounds(task.image ?? task.shape, task.bounds), `${lessonId}: ${mode} figure leaves the grid`);
     }
     if (mode === "symmetry") check(new Set(items.map((task) => symmetriesOf(task.shape))).size === 4, `${lessonId}: every symmetry answer must come up`);
+  }
+}
+
+// SP5-10: the wrong-answer sheet and quiz review give every answer in words, never an id such as "b",
+// "opp" or "n4" and never raw points: choice labels, "Net 2 of 3", "(3, 4)" and face places.
+{
+  const lessonContext = { secondsLeft: 300, totalSeconds: 300, elapsedSeconds: 0, difficulty: "medium" as const };
+  const tasks = [
+    ...Object.values(LEVEL_FIVE_LESSON_CONTENT).flatMap((content) => { const set = content.createTaskSet(); return Array.from({ length: 6 }, (_, call) => set.activities[call % 3]!(lessonContext)); }),
+    ...Array.from({ length: 7 }, (_, week) => buildLevelFiveVoyageQuiz(week + 1, 0)).flat(),
+  ].filter(isStarpathGridTask);
+  for (const task of tasks) {
+    const answer = getPracticeTaskCorrectAnswer(task);
+    const ids = new Set([...(("textOptions" in task && task.textOptions) || []), ...(("options" in task && task.options) || []), ...(("netOptions" in task && task.netOptions) || [])].map((option) => option.id));
+    const routeOrAxes = task.kind === "starpathCoordinate" && (task.render === "commands" || !!task.buildAxes);
+    check(routeOrAxes || (!!answer && !ids.has(answer) && !/[{[]|^\d+,\d+$|\d+:\d+/.test(answer)), `${task.kind} ${task.mode}: correct answer "${answer}" is not in words`);
+    for (const id of ids) check(choiceWords(task, id) !== id, `${task.kind} ${task.mode}: choice ${id} has no words`);
   }
 }
 

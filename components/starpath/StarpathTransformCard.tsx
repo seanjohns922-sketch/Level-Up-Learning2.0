@@ -7,6 +7,7 @@ import { TaskHeading } from "@/components/starpath/StarpathShapeTaskCard";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
 import { samePoint, type Point } from "@/data/activities/starpath/level5/coordinates";
 import { useLessonLevel } from "@/lib/level1-look";
+import { choiceWords, pointsWords, pointWords } from "@/lib/starpath-answer-words";
 import { copyIsRight, flipCopy, markIndex, moveCopyPrompt, moveCopyTask, onGrid, slideCopy, STARPATH_TRANSFORM_LEVEL, turnCopy } from "@/lib/starpath-level5-6-hands-on";
 
 type Task = Extract<PracticeTask, { kind: "starpathTransform" }>;
@@ -79,7 +80,7 @@ function MoveCopyBoard({ task, onCorrect, onWrong }: Props) {
     setSettled(true);
     const right = copyIsRight(task, copy);
     const given = whole ? JSON.stringify(copy) : JSON.stringify(copy[mark]);
-    if (right) onCorrect(given); else onWrong(whole ? given : `${copy[mark]!.x},${copy[mark]!.y}`);
+    if (right) onCorrect(given); else onWrong(pointsWords(copy));
   }
   const tile = (p: Point, fill: string, ring: boolean, key: string) => (
     <rect key={key} x={cx(p.x) - TILE / 2} y={cy(p.y) - TILE / 2} width={TILE} height={TILE} rx="4" fill={fill}
@@ -153,17 +154,17 @@ function TapBoard({ task, onCorrect, onWrong }: Props) {
     if(task.expectedShape){
       if(settled || vertices.length!==task.expectedShape.length)return;
       setSettled(true);
-      if(task.expectedShape.every(p=>vertices.some(v=>samePoint(p,v))))onCorrect(JSON.stringify(vertices));else onWrong(JSON.stringify(vertices));
+      if(task.expectedShape.every(p=>vertices.some(v=>samePoint(p,v))))onCorrect(JSON.stringify(vertices));else onWrong(pointsWords(vertices));
       return;
     }
     if (settled || !selected) return;
     setSettled(true);
-    if (task.answer && samePoint(selected, task.answer)) onCorrect(JSON.stringify(selected)); else onWrong(selected ? `${selected.x},${selected.y}` : "");
+    if (task.answer && samePoint(selected, task.answer)) onCorrect(JSON.stringify(selected)); else onWrong(selected ? pointWords(selected) : "");
   }
   function submitOption() {
     if (settled || !chosen) return;
     setSettled(true);
-    if ((task.correctOptionIds ?? []).includes(chosen)) onCorrect(chosen); else onWrong(chosen);
+    if ((task.correctOptionIds ?? []).includes(chosen)) onCorrect(chosen); else onWrong(choiceWords(task, chosen));
   }
 
   const tile = (p: Point, fill: string, ring = false, key?: string) => (

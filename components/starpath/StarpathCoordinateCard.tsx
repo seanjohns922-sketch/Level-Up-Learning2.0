@@ -8,6 +8,7 @@ import type { PracticeTask } from "@/data/activities/year1/practice-task";
 import StarpathTypedChoice from "@/components/starpath/StarpathTypedChoice";
 import { useLessonLevel } from "@/lib/level1-look";
 import { typedPointTask } from "@/lib/starpath-level4-6-hands-on";
+import { choiceWords, pointWords } from "@/lib/starpath-answer-words";
 import { runCommands, samePoint, shortestSteps, type MoveDir, type Point } from "@/data/activities/starpath/level5/coordinates";
 
 type Task = Extract<PracticeTask, { kind: "starpathCoordinate" }>;
@@ -55,12 +56,12 @@ export default function StarpathCoordinateCard({ task, onCorrect, onWrong }: { t
     }
     if (settled || !selected) return;
     setSettled(true);
-    if (task.answer && samePoint(selected, task.answer)) onCorrect(JSON.stringify(selected)); else onWrong(selected ? `${selected.x},${selected.y}` : "");
+    if (task.answer && samePoint(selected, task.answer)) onCorrect(JSON.stringify(selected)); else onWrong(selected ? pointWords(selected) : "");
   }
   function submitOption() {
     if (settled || !chosen) return;
     setSettled(true);
-    if ((task.correctOptionIds ?? []).includes(chosen)) onCorrect(chosen); else onWrong(chosen);
+    if ((task.correctOptionIds ?? []).includes(chosen)) onCorrect(chosen); else onWrong(choiceWords(task, chosen));
   }
   function runRoute() {
     if (settled || running || !task.start || !commands.length) return;
@@ -74,7 +75,7 @@ export default function StarpathCoordinateCard({ task, onCorrect, onWrong }: { t
           setSettled(true);
           const reached = task.goal ? samePoint(p, task.goal) : false;
           const efficient = task.maxSteps === undefined || commands.length <= task.maxSteps;
-          if (reached && onGrid && !hitBlock && efficient) onCorrect(JSON.stringify(commands)); else onWrong(commands.join(","));
+          if (reached && onGrid && !hitBlock && efficient) onCorrect(JSON.stringify(commands)); else onWrong(commands.map((move) => move.charAt(0).toUpperCase() + move.slice(1)).join(", "));
         }
       }, index * 240);
       timers.current.push(t);
@@ -148,7 +149,7 @@ export default function StarpathCoordinateCard({ task, onCorrect, onWrong }: { t
 
       {typedPoint ? (
         <StarpathTypedChoice kind="point" options={task.options ?? []} locked={settled}
-          onAnswer={(id, typed) => { setSettled(true); if (id && (task.correctOptionIds ?? []).includes(id)) onCorrect(id); else onWrong(id ?? typed); }} />
+          onAnswer={(id, typed) => { setSettled(true); if (id && (task.correctOptionIds ?? []).includes(id)) onCorrect(id); else onWrong(id ? choiceWords(task, id) : typed); }} />
       ) : task.render === "options" ? (
         <>
           <div className="mx-auto grid max-w-md gap-2 sm:grid-cols-3">

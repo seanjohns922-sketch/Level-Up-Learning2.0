@@ -634,7 +634,11 @@ export function starpathCases() {
     const tapped = harness(TRANSFORM, slide, null);
     tapped.find((props) => props['aria-label'] === `Point ${x}, ${y}`).props.onClick();
     tapped.ui.click('Check');
-    assert.deepEqual(moved.marks, tapped.marks, `copy moved to ${x},${y} marks as tapping it`);
+    const outcome = (marks) => [marks.correct.length, marks.wrong.length];
+    assert.deepEqual(outcome(moved.marks), outcome(tapped.marks), `copy moved to ${x},${y} marks as tapping it`);
+    // SP5-10: a wrong copy is reported in words, corner by corner, and a wrong tap as one point.
+    if (moved.marks.wrong.length) assert.match(moved.marks.wrong[0], /^\(\d+, \d+\)(, \(\d+, \d+\))+$/, 'a wrong copy is reported as its corners');
+    if (tapped.marks.wrong.length) assert.equal(tapped.marks.wrong[0], `(${x}, ${y})`, 'a wrong tap is reported as its point');
     checks++;
   }
   const flip = { kind: 'starpathTransform', mode: 'reflect', render: 'tap', target: 1, bounds: { x: 8, y: 8 }, line: { axis: 'vertical', at: 3 }, shape: [{ x: 1, y: 1 }, { x: 2, y: 1 }, { x: 1, y: 2 }], markStart: { x: 1, y: 2 }, answer: { x: 5, y: 2 }, prompt: 'Reflect the shape across the mirror line. Tap where the marked corner lands.', speakText: 'x' };
@@ -645,6 +649,12 @@ export function starpathCases() {
     assert.deepEqual([t.marks.correct.length, t.marks.wrong.length], right ? [1, 0] : [0, 1], `reflect with ${action}`);
     checks++;
   }
+  // L5-12: a copy only slid so its marked corner sits on the answer still faces the wrong way.
+  const slideOnly = harness(TRANSFORM, flip, 5);
+  for (let i = 0; i < 4; i++) slideOnly.find((props) => props.role === 'slider').props.onKeyDown({ key: 'ArrowRight', preventDefault() {} });
+  slideOnly.ui.click('Check');
+  assert.deepEqual([slideOnly.marks.correct.length, slideOnly.marks.wrong.length], [0, 1], 'a reflect done as a slide onto the answer is wrong');
+  checks++;
   const tri = { ...flip, shape: [{ x: 1, y: 1 }, { x: 2, y: 1 }, { x: 1, y: 3 }], markStart: { x: 1, y: 1 }, answer: { x: 5, y: 1 }, expectedShape: [{ x: 5, y: 1 }, { x: 4, y: 1 }, { x: 5, y: 3 }], prompt: 'Reflect the triangle across the mirror line. Tap all three vertices of its image.' };
   const flipped = harness(TRANSFORM, tri, 5);
   flipped.ui.click('Flip'); flipped.ui.click('Check');

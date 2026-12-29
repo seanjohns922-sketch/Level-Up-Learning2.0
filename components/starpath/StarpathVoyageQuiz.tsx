@@ -11,6 +11,7 @@ import {useDemoPreviewMode} from "@/lib/demo-mode";
 import {newLevel7QuizAttempt} from "@/lib/level7-quiz";
 import {markQuizComplete} from "@/lib/program-progress";
 import { weeklyQuizFingerprint } from "@/lib/weekly-quiz-contract";
+import { isStarpathGridTask, starpathGridAnswer } from "@/lib/starpath-answer-words";
 import { useSearchParams, useRouter } from "next/navigation";
 import {
   ArrowLeft,
@@ -135,6 +136,7 @@ function correctAnswerForReview(task: PracticeTask) {
 }
 
 function taskCorrectAnswer(task: PracticeTask): string | null {
+  if (isStarpathGridTask(task)) return starpathGridAnswer(task);
   if ("answer" in task && typeof task.answer === "string") return task.answer;
   if ("correctOptionIds" in task && Array.isArray(task.correctOptionIds) && task.correctOptionIds.length > 0) {
     return task.correctOptionIds.map((optionId) => optionLabel(task, optionId)).join(" or ");

@@ -45,7 +45,7 @@ export function flipCopy(points: Point[], line?: MirrorLine): Point[] {
 export const turnCopy = (points: Point[], centre?: Point): Point[] => rotate(points, centre ?? points[0]!, 90);
 
 /** The shape's image, corner for corner: slid by the marked corner's step, flipped in the mirror line, or turned about the centre. */
-function imageOf(task: TransformLike): Point[] {
+export function copyImage(task: TransformLike): Point[] {
   const shape = task.shape!;
   if (task.expectedShape) return task.expectedShape;
   if (task.mode === "reflect") return flipCopy(shape, task.line);
@@ -63,7 +63,7 @@ function imageOf(task: TransformLike): Point[] {
  * marked wrong even when its marked corner is on the answer.
  */
 export function copyIsRight(task: TransformLike, copy: Point[]): boolean {
-  const image = imageOf(task);
+  const image = copyImage(task);
   return copy.length === image.length && copy.every((p, i) => p.x === image[i]!.x && p.y === image[i]!.y);
 }
 

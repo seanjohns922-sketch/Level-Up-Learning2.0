@@ -6,6 +6,7 @@ import { TaskHeading } from "@/components/starpath/StarpathShapeTaskCard";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
 import { foldClash, foldTree, foldNet, normalise, faceColour, type Cell, type FoldNode } from "@/data/activities/starpath/level5/nets";
 import { buildSolid, SOLID_META, type SolidFace, type HingeDir } from "@/data/activities/starpath/level5/solids";
+import { choicesWords, choiceWords, netCellWords } from "@/lib/starpath-answer-words";
 
 type Task = Extract<PracticeTask, { kind: "starpathNet" }>;
 const CRATE = "#c8a273";
@@ -205,22 +206,22 @@ export default function StarpathNetCard({ task, onCorrect, onWrong, assessmentMo
     setSettled(true);
     const correct = task.correctOptionIds ?? [];
     const ok = chosen.length === correct.length && correct.every((id) => chosen.includes(id));
-    if (ok) onCorrect(JSON.stringify(chosen)); else onWrong(chosen.join(","));
+    if (ok) onCorrect(JSON.stringify(chosen)); else onWrong(choicesWords(task, chosen));
   }
   function submitText() {
     if (settled || !chosen.length) return;
     setSettled(true);
-    if ((task.correctOptionIds ?? []).includes(chosen[0]!)) onCorrect(JSON.stringify(chosen)); else onWrong(chosen[0]);
+    if ((task.correctOptionIds ?? []).includes(chosen[0]!)) onCorrect(JSON.stringify(chosen)); else onWrong(choiceWords(task, chosen[0]!));
   }
   function submitCell() {
     if (settled || !tapped) return;
     setSettled(true);
-    if ((task.answerCells ?? []).includes(tapped)) onCorrect(tapped); else onWrong(tapped);
+    if ((task.answerCells ?? []).includes(tapped)) onCorrect(tapped); else onWrong(netCellWords(tapped));
   }
   function submitBuild() {
     if (settled || built.length !== (task.buildFaces ?? 6)) return;
     setSettled(true);
-    if (foldNet(built).valid) onCorrect(JSON.stringify(built)); else onWrong(built.map(key).join(","));
+    if (foldNet(built).valid) onCorrect(JSON.stringify(built)); else onWrong("A net that does not fold into a cube");
   }
 
   // ── Choose-a-net / select-all (thumbnails) ──
