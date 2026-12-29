@@ -140,7 +140,7 @@ export default function StatisticaInvestigationCard({ task, onCorrect, onWrong, 
 
       {step === "build" && survey && (
         <>
-          <TaskHeading prompt={`Build the column graph to match your ${survey.unit} data.`} speech={`Build the column graph so each bar matches the data. ${buildStep > 1 ? `Each tap is worth ${buildStep}.` : ""}`} />
+          <TaskHeading prompt="Build the column graph to match the survey data." speech={`Build the column graph so each bar matches the data. ${buildStep > 1 ? `Each tap is worth ${buildStep}.` : ""}`} />
           {assessmentMode ? sourceTable : null}
           <StatisticaPlot
             categories={survey.categories}
@@ -151,8 +151,8 @@ export default function StatisticaInvestigationCard({ task, onCorrect, onWrong, 
               <>
                 {!assessmentMode && <div className={`mt-1 text-[11px] font-black ${built[i] === cat.count ? "text-emerald-300" : "text-amber-300"}`}>aim {cat.count}</div>}
                 <div className="mt-1 flex gap-1">
-                  <button type="button" onClick={() => addBar(i, -buildStep)} aria-label={`remove ${buildStep} from ${cat.label}`} className="grid h-7 w-7 place-items-center rounded-md border border-white/15 bg-white/5 text-white/70 transition hover:bg-white/10"><Minus className="h-3.5 w-3.5" /></button>
-                  <button type="button" onClick={() => addBar(i, buildStep)} aria-label={`add ${buildStep} to ${cat.label}`} className="grid h-7 w-10 place-items-center rounded-md border border-[#f2bc45]/55 bg-[#f2bc45]/15 text-base font-black text-[#fff0c7] transition hover:bg-[#f2bc45]/25">{buildStep > 1 ? `+${buildStep}` : "+"}</button>
+                  <button type="button" onClick={() => addBar(i, -buildStep)} aria-label={`remove ${buildStep} from ${cat.label}`} className="grid h-11 w-11 place-items-center rounded-md border border-white/15 bg-white/5 text-white/70 transition hover:bg-white/10"><Minus className="h-4 w-4" /></button>
+                  <button type="button" onClick={() => addBar(i, buildStep)} aria-label={`add ${buildStep} to ${cat.label}`} className="grid h-11 w-11 place-items-center rounded-md border border-[#f2bc45]/55 bg-[#f2bc45]/15 text-base font-black text-[#fff0c7] transition hover:bg-[#f2bc45]/25">{buildStep > 1 ? `+${buildStep}` : "+"}</button>
                 </div>
               </>
             )}

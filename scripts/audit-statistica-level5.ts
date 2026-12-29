@@ -230,6 +230,13 @@ check(sawMode, "Level 5 must use mode reads");
   check(isFinalProgramWeek("statistics", "Year 5", 6) && !isFinalProgramWeek("statistics", "Year 5", 5), "Level 5 Statistica must end at Week 6");
 }
 
+// ST5-32: the investigation's build step reads properly and its −/+ buttons are 44 px touch targets.
+{
+  const card = fs.readFileSync(path.join(process.cwd(), "components/statistica/StatisticaInvestigationCard.tsx"), "utf8");
+  check(card.includes('prompt="Build the column graph to match the survey data."'), "The build step must say 'the survey data'");
+  check((card.match(/aria-label={`(?:add|remove) \$\{buildStep\}[^`]*`} className="grid h-11 w-11/g) ?? []).length === 2, "The build step's −/+ buttons must be 44 px");
+}
+
 // ST5-14: every Statistica card shows a friendly activity name, never its code name.
 {
   const taskTypes = fs.readFileSync(path.join(process.cwd(), "data/activities/year1/practice-task.ts"), "utf8");
