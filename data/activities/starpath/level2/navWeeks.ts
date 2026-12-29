@@ -107,18 +107,33 @@ export function missionMapTask(round: number, target: number): PracticeTask {
 }
 
 // ── L3 · Test & Fix — a route with one wrong step; find which one breaks it ────
-type DebugSpec = { mapId: string; goalId: string; steps: Dir[]; corruptIndex: number; corruptDir: Dir };
+type DebugSpec = { mapId: string; goalId: string; steps: Dir[]; corruptIndex: number; corruptDir: Dir; start?: { r: number; c: number } };
+// Level 3's Navigator Challenge and Final Mission reuse these three routes, unchanged.
 const DEBUGS: DebugSpec[] = [
   { mapId: "sector-1", goalId: "nebula-station", steps: ["up", "up", "right", "right", "right", "right", "right"], corruptIndex: 3, corruptDir: "down" },
   { mapId: "sector-2", goalId: "flag-point", steps: ["up", "up", "up", "right", "right", "right", "right"], corruptIndex: 4, corruptDir: "down" },
   { mapId: "sector-3", goalId: "alien-outpost", steps: ["up", "up", "up", "right", "right", "right", "right"], corruptIndex: 3, corruptDir: "down" },
 ];
+// Level 2 Test and Fix: nine routes from different starts across all three maps, heading every
+// way, with the broken step turned left, right or down, so the answer is not always the one
+// Down arrow. Each has exactly one single-step fix that reaches the goal
+// (scripts/audit-starpath-level2-lessons.ts checks it).
+const LEVEL2_DEBUGS: DebugSpec[] = [
+  { mapId: "sector-1", start: { r: 2, c: 1 }, goalId: "nebula-station", steps: ["right", "right", "right", "right", "up"], corruptIndex: 3, corruptDir: "left" },
+  { mapId: "sector-2", start: { r: 1, c: 0 }, goalId: "asteroid-pass", steps: ["right", "right", "right", "right", "right", "right", "down"], corruptIndex: 4, corruptDir: "left" },
+  { mapId: "sector-3", start: { r: 2, c: 0 }, goalId: "alien-outpost", steps: ["up", "up", "right", "right", "right", "right"], corruptIndex: 3, corruptDir: "down" },
+  { mapId: "sector-1", start: { r: 3, c: 7 }, goalId: "constellation-crossing", steps: ["left", "left", "left", "left", "left", "up", "up"], corruptIndex: 2, corruptDir: "right" },
+  { mapId: "sector-2", start: { r: 2, c: 7 }, goalId: "moon-maze", steps: ["up", "left", "left", "left", "left", "left", "left"], corruptIndex: 2, corruptDir: "right" },
+  { mapId: "sector-3", start: { r: 1, c: 6 }, goalId: "nebula-station", steps: ["left", "left", "left", "left", "down", "down"], corruptIndex: 2, corruptDir: "right" },
+  { mapId: "sector-1", start: { r: 3, c: 1 }, goalId: "rocket-base", steps: ["right", "right", "right", "right", "right", "up"], corruptIndex: 3, corruptDir: "down" },
+  { mapId: "sector-2", start: { r: 3, c: 5 }, goalId: "planet-plaza", steps: ["left", "left", "left", "left", "left", "up"], corruptIndex: 2, corruptDir: "down" },
+  { mapId: "sector-3", start: { r: 0, c: 1 }, goalId: "crystal-caves", steps: ["right", "right", "right", "right", "right", "down", "down"], corruptIndex: 3, corruptDir: "left" },
+];
 
-export function debugMapTask(round: number, target: number): PracticeTask {
-  const spec = DEBUGS[round % DEBUGS.length]!;
+function debugTaskFrom(spec: DebugSpec, target: number): PracticeTask {
   const map = getStarMap(spec.mapId);
   const landmarks = mapLandmarks(map);
-  const start = { r: map.rows - 1, c: 0 };
+  const start = spec.start ?? { r: map.rows - 1, c: 0 };
   const goalLm = lm(map, spec.goalId);
   const debugSteps = spec.steps.map((direction, index) => ({
     id: `dstep-${target}-${index}`,
@@ -145,6 +160,15 @@ export function debugMapTask(round: number, target: number): PracticeTask {
       wrong: `Step ${spec.corruptIndex + 1} is the broken one — it heads ${WORD[spec.corruptDir]}, but should head ${WORD[spec.steps[spec.corruptIndex]!]}.`,
     },
   };
+}
+
+export function debugMapTask(round: number, target: number): PracticeTask {
+  return debugTaskFrom(DEBUGS[round % DEBUGS.length]!, target);
+}
+
+/** Level 2's Test and Fix routes (Week 7 Lesson 3, Week 8 Lesson 3). */
+export function level2DebugMapTask(round: number, target: number): PracticeTask {
+  return debugTaskFrom(LEVEL2_DEBUGS[round % LEVEL2_DEBUGS.length]!, target);
 }
 
 function teaching(variant: "mapRoute" | "mapMission" | "mapDebug", heading: string, prompt: string, speakText: string) {
@@ -174,7 +198,7 @@ export const createFollowThePathTaskSet = (): RealmLessonTaskSet =>
 export const createPlanAMissionTaskSet = (): RealmLessonTaskSet =>
   set([missionMapTask, missionMapTask, missionMapTask], teaching("mapMission", "Plan a Mission", "Plan a route that follows the rules.", "Plan a route that visits the checkpoint, avoids the asteroids, and reaches the goal. Build the moves, then run it."));
 export const createTestAndFixTaskSet = (): RealmLessonTaskSet =>
-  set([debugMapTask, debugMapTask, debugMapTask], teaching("mapDebug", "Test and Fix", "Find the step that breaks the route.", "A route to the place has one wrong step. Follow it from the rover and tap the step that heads the wrong way."));
+  set([level2DebugMapTask, level2DebugMapTask, level2DebugMapTask], teaching("mapDebug", "Test and Fix", "Find the step that breaks the route.", "A route to the place has one wrong step. Follow it from the rover and tap the step that heads the wrong way."));
 
 function content(title: string, brief: string, criteria: [string, string, string], acts: [string, string, string], reflectPrompt: string, reflectOpts: [string, string, string], skills: [string, string, string], nextUp: string, kind: string, createTaskSet: () => RealmLessonTaskSet): StarpathLessonContent {
   return {

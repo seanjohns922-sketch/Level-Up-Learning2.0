@@ -4,7 +4,7 @@ import type { PracticeTask } from "@/data/activities/year1/practice-task";
 import { LEVEL_TWO_ARTWORK } from "./star-maps";
 import { compareTask, edgeTask, parallelYesNoTask, sidesCountTask } from "./shapeWeeks";
 import { findTask, whatIsHereTask } from "./week4StarMaps";
-import { debugMapTask, followMapTask, missionMapTask } from "./navWeeks";
+import { followMapTask, level2DebugMapTask, missionMapTask } from "./navWeeks";
 
 // Level 2 · Week 8 — Master Mapper. Cumulative: shape features, map reading and
 // map navigation together. Completion unlocks the Year 2 Post-Test.
@@ -60,7 +60,7 @@ export function createMasterMissionTaskSet(): RealmLessonTaskSet {
     activities: [
       () => (a % 2 === 0 ? compareTask(a++, ++target, "same") : parallelYesNoTask(a++, ++target)),
       () => missionMapTask(b++ + 1, ++target),
-      () => debugMapTask(c++ + 2, ++target),
+      () => level2DebugMapTask(c++ + 2, ++target),
     ],
   };
 }

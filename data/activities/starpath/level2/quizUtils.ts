@@ -12,12 +12,22 @@ const MAX_DRAWS_PER_LESSON = 60;
 // prompt, same picture and the same choices, in any order.
 const UNSEEN_FIELDS = new Set(["target", "speakText", "feedback"]);
 
+// Test and Fix step ids carry the question number ("dstep-<target>-<index>"), which the child
+// never sees: key the steps by their directions and the broken step by its position.
+const stepIndex = (id: unknown) => (typeof id === "string" ? Number(id.split("-").at(-1)) : id);
+
 export function starpathQuestionKey(task: PracticeTask): string {
   const shown = Object.entries(task)
     .filter(([field]) => !UNSEEN_FIELDS.has(field))
     .map(([field, value]) => [
       field,
-      field === "options" && Array.isArray(value) ? value.map((option) => JSON.stringify(option)).sort() : value,
+      field === "options" && Array.isArray(value)
+        ? value.map((option) => JSON.stringify(option)).sort()
+        : field === "debugSteps" && Array.isArray(value)
+          ? value.map((step: { direction: string }) => step.direction)
+          : field === "wrongStepId"
+            ? stepIndex(value)
+            : value,
     ]);
   return JSON.stringify(Object.fromEntries(shown));
 }

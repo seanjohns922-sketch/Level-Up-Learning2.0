@@ -59,7 +59,30 @@ type Task = {
   blocked?: Cell[];
   checkpoints?: Cell[];
   maxSteps?: number;
+  debugSteps?: Array<{ id: string; direction: Direction }>;
+  wrongStepId?: string;
 };
+
+type Direction = "up" | "down" | "left" | "right";
+const STEP: Record<Direction, Cell> = { up: { r: -1, c: 0 }, down: { r: 1, c: 0 }, left: { r: 0, c: -1 }, right: { r: 0, c: 1 } };
+const debugCorruptions = new Set<Direction>();
+
+// Test and Fix: the route misses the goal, and changing the marked step, and only that step,
+// can make it arrive (the rover stops at the map edge, as the card moves it).
+function checkDebug(task: Task, where: string) {
+  const steps = task.debugSteps!.map((step) => step.direction);
+  const end = (route: Direction[]) => route.reduce((at, direction) => ({
+    r: Math.min(task.rows! - 1, Math.max(0, at.r + STEP[direction].r)),
+    c: Math.min(task.cols! - 1, Math.max(0, at.c + STEP[direction].c)),
+  }), task.start!);
+  const arrives = (route: Direction[]) => { const at = end(route); return at.r === task.goal!.r && at.c === task.goal!.c; };
+  assert(!arrives(steps), `${where} "${task.prompt}": the broken route already reaches the goal.`);
+  const fixes = steps.flatMap((direction, index) => (Object.keys(STEP) as Direction[])
+    .filter((other) => other !== direction && arrives(steps.map((step, at) => (at === index ? other : step))))
+    .map(() => task.debugSteps![index]!.id));
+  assert.deepEqual(fixes, [task.wrongStepId], `${where} "${task.prompt}": the steps that can be fixed are ${fixes.join(", ") || "none"}, not only ${task.wrongStepId}.`);
+  debugCorruptions.add(steps[task.debugSteps!.findIndex((step) => step.id === task.wrongStepId)]!);
+}
 
 function checkTask(task: Task, where: string) {
   const visible = [task.prompt, task.speakText, ...(task.options ?? []).map((option) => option.label)].join(" ");
@@ -72,6 +95,7 @@ function checkTask(task: Task, where: string) {
     assert(steps <= maxSteps, `${where} "${task.prompt}" cannot reach its checkpoint and goal in ${maxSteps} moves.`);
     assert(!blocked.some((cell) => [task.start!, checkpoint, task.goal!].some((spot) => spot.r === cell.r && spot.c === cell.c)), `${where} puts an asteroid on the rover, checkpoint or goal.`);
   }
+  if (task.mode === "debug" && task.debugSteps && task.start && task.goal) checkDebug(task, where);
   if (!task.options?.length) return;
   const ids = task.options.map((option) => option.id);
   assert.equal(new Set(ids).size, ids.length, `${where} repeats an option.`);
@@ -172,4 +196,5 @@ for (const [lessonId, content] of Object.entries(LEVEL_TWO_LESSON_CONTENT)) {
 });
 assert.equal(traceSeen.size, 8, `Trace the shape: only ${traceSeen.size} of the 8 Level 2 shapes were checked.`);
 
+assert(debugCorruptions.size >= 3, `Test and Fix breaks a step the same way every time: ${[...debugCorruptions].join(", ")}.`);
 console.log(`Starpath Level 2 lessons and weekly quizzes: ${Object.keys(LEVEL_TWO_LESSON_CONTENT).length} lessons, ${tasks} generated tasks; options distinct and answered, Australian shape names, no true colour difference marked wrong, one place on the asked side of the map, no repeated quiz questions; every shape traces round and the trace agrees with the answer.`);
