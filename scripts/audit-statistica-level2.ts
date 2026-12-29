@@ -18,6 +18,7 @@ import {
 import { getStatisticaWeeklyQuizTasks } from "@/data/activities/statistica/weeklyQuizBank";
 import { isPracticeTaskSafe } from "@/lib/task-safety";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
+import level2Guides from "@/data/lesson-guides/statistics/level2.json" with { type: "json" };
 import { dealsEachVoteOnce, interleaveVotes, MAX_TALLY_MARKS, MAX_VOTES_IN_COLUMN, votesForCounts } from "@/lib/statistica-level1-hands-on";
 
 let problems = 0;
@@ -256,6 +257,12 @@ for (const [name, gen] of [["compare pictures", l2CompareTask], ["compare column
 
 check(STATISTICA_LEVEL2_LESSON_IDS.length === 18, `Level 2 should have 18 lessons (6 weeks), found ${STATISTICA_LEVEL2_LESSON_IDS.length}`);
 check(sawColumns, "Level 2 must use column graphs somewhere");
+
+// Week 2 teaches lists and tables, so its guides draw a table, never a bar graph.
+for (const key of ["2:2", "2:3"]) {
+  const visual = JSON.stringify((level2Guides as Record<string, { visual?: unknown }>)[key]?.visual ?? {});
+  check(!visual.includes('"kind":"bars"'), `Guide ${key} teaches a table but draws a bar graph.`);
+}
 
 console.log("\nStatistica Level 2 activity coverage");
 console.table(coverage);

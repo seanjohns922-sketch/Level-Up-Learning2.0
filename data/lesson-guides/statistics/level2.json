@@ -270,22 +270,37 @@
    "rows": [
     [
      {
-      "type": "visual",
-      "visual": {
-       "kind": "bars",
-       "title": "Pets chosen",
-       "categories": [
-        "Rabbit",
-        "Mouse"
-       ],
-       "values": [
-        6,
-        2
-       ]
-      },
+      "type": "chips",
+      "items": [
+       "Pet",
+       "Number"
+      ]
+     }
+    ],
+    [
+     {
+      "type": "chips",
+      "items": [
+       "Rabbit",
+       "6"
+      ],
+      "marked": [
+       0,
+       1
+      ],
+      "markStep": 2,
       "focus": [
        1,
        2
+      ]
+     }
+    ],
+    [
+     {
+      "type": "chips",
+      "items": [
+       "Mouse",
+       "2"
       ]
      }
     ],
@@ -314,17 +329,79 @@
   ],
   "tip": "Check the counts add up to the total.",
   "visual": {
-   "kind": "bars",
-   "title": "Breakfast",
-   "categories": [
-    "Egg",
-    "Toast",
-    "Cereal"
-   ],
-   "values": [
-    3,
-    7,
-    5
+   "kind": "scene",
+   "rows": [
+    [
+     {
+      "type": "chips",
+      "items": [
+       "Breakfast",
+       "Number"
+      ]
+     }
+    ],
+    [
+     {
+      "type": "chips",
+      "items": [
+       "Egg",
+       "3"
+      ],
+      "focus": [
+       2
+      ]
+     }
+    ],
+    [
+     {
+      "type": "chips",
+      "items": [
+       "Toast",
+       "7"
+      ],
+      "marked": [
+       0,
+       1
+      ],
+      "markStep": 3,
+      "focus": [
+       2,
+       3
+      ]
+     }
+    ],
+    [
+     {
+      "type": "chips",
+      "items": [
+       "Cereal",
+       "?"
+      ],
+      "focus": [
+       1
+      ]
+     },
+     {
+      "type": "text",
+      "text": "Count: 5",
+      "step": 1,
+      "focus": [
+       1
+      ]
+     }
+    ],
+    [
+     {
+      "type": "text",
+      "text": "Most: Toast",
+      "big": true,
+      "tone": "answer",
+      "step": 3,
+      "focus": [
+       3
+      ]
+     }
+    ]
    ]
   }
  },
