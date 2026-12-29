@@ -56,8 +56,22 @@ function answerOf(task: Task) {
   return raw === undefined ? undefined : String(raw && typeof raw === "object" ? (raw as { label?: unknown }).label : raw);
 }
 
+// MSR3-27: two-way and three-way judgements give each answer a fair share.
+const BALANCED_SCENES: Record<string, { answers: number; field: string }> = {
+  "unitChoice:aboutMetre": { answers: 2, field: "correctOption" },
+  "angleQuest:compareRight": { answers: 3, field: "correctCompare" },
+};
+const answerShares = new Map<string, Map<string, number>>();
+
 function tallyPatterns(task: Task) {
   const scene = `${task.kind}:${task.scene}`;
+  const balanced = BALANCED_SCENES[scene];
+  if (balanced) {
+    const shares = answerShares.get(scene) ?? new Map<string, number>();
+    const value = String(task[balanced.field]);
+    shares.set(value, (shares.get(value) ?? 0) + 1);
+    answerShares.set(scene, shares);
+  }
   const labels = optionLabels(task);
   const answer = answerOf(task);
   const at = answer === undefined ? -1 : labels.indexOf(answer);
@@ -114,6 +128,12 @@ for (let draw = 0; draw < DRAWS; draw += 1) {
       }
     }
   }
+}
+
+for (const [scene, shares] of answerShares) {
+  const total = [...shares.values()].reduce((sum, count) => sum + count, 0);
+  const fair = 1 / BALANCED_SCENES[scene]!.answers;
+  assert(shares.size === BALANCED_SCENES[scene]!.answers && [...shares.values()].every((count) => count / total > fair * 0.6), `${scene} answers are lopsided: ${JSON.stringify(Object.fromEntries(shares))}`);
 }
 
 for (const [scene, tally] of ranks) {

@@ -27,6 +27,7 @@ const OBJECTS: Array<{ label: string; icon: string; metres: number }> = [
   { label: "baseball bat", icon: "🏏", metres: 0.85 },
   { label: "umbrella", icon: "☂️", metres: 0.9 },
   { label: "guitar", icon: "🎸", metres: 1.0 },
+  { label: "hockey stick", icon: "🏑", metres: 0.9 },
   { label: "broom", icon: "🧹", metres: 1.0 }, // about a metre, as in Week 2 Lesson 3 and Week 8 Lesson 1
   { label: "ladder", icon: "🪜", metres: 1.8 },
   { label: "door", icon: "🚪", metres: 2.0 },
@@ -100,8 +101,9 @@ function buildIntroTask(): UnitTask {
 
 // Activity A — Is it about one metre?
 function buildAboutMetreTask(memory: LessonMemory): UnitTask {
-  // Avoid the borderline 0.5–0.8 band so yes/no is unambiguous.
-  const object = pickObject(memory, (m) => m <= 0.5 || m >= 0.8);
+  // Yes and No come up equally often. Avoid the borderline 0.5–0.8 band so the answer is clear.
+  const wantYes = randInt(2) === 0;
+  const object = pickObject(memory, (m) => (wantYes ? isAboutMetre(m) : m <= 0.5 || m > 1.2));
   const yes = isAboutMetre(object.metres);
   return {
     kind: "unitChoice",
