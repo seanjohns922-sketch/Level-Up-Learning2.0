@@ -426,13 +426,14 @@ function explainChanceWordMaker(): ChanceCase {
 const w1l3 = randGen([explainChanceWordMaker]);
 
 // ─────────────────────────── Week 2: Everyday Chance Events ──────────────────
-const LIKELY_DAILY_EVENTS = ["You will eat some food today", "You will sleep tonight", "Your teacher will take the roll", "You will have a drink today"] as const;
+// Likely but not certain: each one could fail to happen on a given day.
+const LIKELY_DAILY_EVENTS = ["You will play outside at lunch", "It will be sunny on a summer day", "Your teacher will take the roll", "You will hear a bird sing today"] as const;
 // Unlikely but possible: none of these can be mistaken for impossible.
 const UNUSUAL_EVENTS = ["You will lose a tooth today", "Everyone will wear identical shoes", "You will see a koala at school today", "It will hail at school today"] as const;
 const IMPOSSIBLE_DAILY_EVENTS = ["You will eat a bicycle", "A real dragon will visit class", "A fish will do your homework", "You will fly home without a machine"] as const;
 
 const EVENT_ICONS: Record<string, string> = {
-  "You will eat some food today": "🍎", "You will sleep tonight": "😴", "Your teacher will take the roll": "📋", "You will have a drink today": "🥤",
+  "You will play outside at lunch": "🛝", "It will be sunny on a summer day": "☀️", "Your teacher will take the roll": "📋", "You will hear a bird sing today": "🐦",
   "You will lose a tooth today": "🦷", "Everyone will wear identical shoes": "👟", "You will see a koala at school today": "🐨", "It will hail at school today": "🌨️",
   "You will eat a bicycle": "🚲", "A real dragon will visit class": "🐉", "A fish will do your homework": "🐟", "You will fly home without a machine": "🦸",
   "The sun will set this evening": "🌅", "You will get one year older on your next birthday": "🎂", "A week will have seven days": "📅", "A normal die will show a number from 1 to 6": "🎲",
@@ -465,7 +466,7 @@ const REASONED_EVENTS = [
   { event: "The school bell will ring at home time", word: "certain", reason: "it is scheduled every school day" },
   { event: "Seeing a living dinosaur on the way to school", word: "impossible", reason: "dinosaurs died out long ago" },
   { event: "Winning with one raffle ticket among many", word: "unlikely", reason: "many other tickets could win" },
-  { event: "Having a drink today", word: "likely", reason: "people usually drink every day" },
+  { event: "Playing outside at lunch", word: "likely", reason: "most school days have outside play at lunch" },
   { event: "The sun rising tomorrow morning", word: "certain", reason: "the sun rises every morning" },
   { event: "Seeing a pig fly over the school", word: "impossible", reason: "pigs cannot fly" },
   { event: "Rolling a 6 on one die", word: "unlikely", reason: "only one of the six faces shows 6" },
@@ -507,7 +508,7 @@ function impossibleOutcomeMaker(): ChanceCase {
     const impossible = randInt(7, 12);
     return { prompt: "You roll one die. Which result is NOT possible?", answer: cap(aNumber(impossible)), options: shuffleArr([cap(aNumber(impossible)), `A ${randInt(1, 2)}`, `A ${randInt(3, 4)}`, `A ${randInt(5, 6)}`]), correct: `Right. A die has no ${impossible}.`, wrong: `A normal die only has 1 to 6, so ${impossible} is not possible.`, visual: { type: "die", face: randInt(1, 6) } };
   }
-  if (mode === "coin") return { prompt: "You toss a coin. Which result is NOT possible?", answer: "It lands on a number", options: ["It lands on a number", "It lands on heads", "It lands on tails", "It shows tails facing up"], correct: "Correct. A coin has heads and tails, not numbers.", wrong: "A coin can show heads or tails; it has no numbered face.", visual: { type: "coin", face: choice(["heads", "tails"] as const) } };
+  if (mode === "coin") return { prompt: "You toss a coin. Which result is NOT possible?", answer: "It lands on a number", options: ["It lands on a number", "It lands on heads", "It lands on tails", "It lands on the floor"], correct: "Correct. A coin has heads and tails, not numbers.", wrong: "A coin can show heads or tails; it has no numbered face.", visual: { type: "coin", face: choice(["heads", "tails"] as const) } };
   const selected = shuffleArr(PAINTS).slice(0, 3);
   const missing = PAINTS.find((paint) => !selected.includes(paint))!;
   const items = shuffleArr(selected.flatMap((paint) => Array(randInt(1, 2)).fill(paint.c)) as string[]);

@@ -111,6 +111,14 @@ for (const { level, getTaskSet } of levels) {
   assert.doesNotMatch(guides, /very likely|equal chance,|grow 10 cm/i, "A Level 3 chance guide uses a word the lessons do not, or calls an impossible event unlikely.");
 }
 
+// CH3-14, CH3-21: a "likely" card is never something nearly everyone would call certain, and
+// no question offers two ways of saying the same outcome.
+{
+  const source = readFileSync(fileURLToPath(new URL("../data/activities/chanceHollow/level3.ts", import.meta.url)), "utf8");
+  assert.doesNotMatch(source, /sleep tonight|eat some food today|have a drink today|Having a drink today/, "A Level 3 'likely' event is one many children would call certain.");
+  assert.doesNotMatch(source, /tails facing up|heads facing up/, "A Level 3 coin question offers a second way of saying heads or tails.");
+}
+
 // CH3-03: Level 3 answers do not walk through the slots (3, 4, 1, 2, ...): a slot one step
 // after the last answer's slot must not be the rule. Chance words keep the line's order.
 for (let week = 1; week <= 6; week += 1) for (let lesson = 1; lesson <= 3; lesson += 1) {
