@@ -487,6 +487,8 @@ export function modeIntroductionTask(round: number, target: number): PracticeTas
     exampleLabel: "Look at this data set",
     exampleValues: item.values,
     highlightValue: item.mode,
+    // Each copy of the mode is labelled as the most common value, not the largest.
+    highlightLabel: "Most often",
     explanation: `${item.mode} appears ${count} times. Every other value appears fewer times, so the mode is ${item.mode}.`,
     continueLabel: "Find the mode",
     feedback: { correct: "Now use that idea to find the mode.", wrong: "The mode is the value that appears most often." },
@@ -507,7 +509,7 @@ export function modeFromListTask(round: number, target: number): PracticeTask {
   };
 }
 
-// Read the mode off a distribution — the value with the tallest column.
+// Read the mode off a distribution — the value with the tallest stack of dots (Levels 5-6 draw it as a dot plot).
 export function modeReadTask(round: number, target: number): PracticeTask {
   const ctx = pick(MODE_CTX, round);
   const freq = pick(MODE_SINGLE, round);
@@ -516,10 +518,10 @@ export function modeReadTask(round: number, target: number): PracticeTask {
   return {
     kind: "statisticaGraph", mode: "read", target, display: "columns", categories,
     prompt: `${ctx.q}: what is the MODE (most common value)?`,
-    speakText: "The mode is the value with the tallest column — it happened most often.",
+    speakText: "The mode is the value with the tallest stack of dots — it happened most often.",
     options: valueOrder(categories.map((c) => ({ id: c.id, label: c.label })), round),
     correctOptionIds: [top.id],
-    feedback: { correct: `Yes — ${top.label} is the mode; it has the tallest column.`, wrong: "The mode is the value that happened most — the tallest column." },
+    feedback: { correct: `Yes — ${top.label} is the mode; it has the tallest stack of dots.`, wrong: "The mode is the value that happened most — the tallest stack of dots." },
   };
 }
 // Judge how many modes a distribution has (one vs two).
@@ -534,18 +536,18 @@ export function modeCountTask(round: number, target: number): PracticeTask {
   return {
     kind: "statisticaInference", target, display: "columns", categories,
     prompt: `${ctx.q}: how many modes does this data have?`,
-    speakText: "Count how many values share the tallest column. One tallest is one mode; two equal tallest is two modes.",
+    speakText: "Count how many values share the tallest stack of dots. One tallest is one mode; two equal tallest is two modes.",
     options: order([
       { id: "one", label: "One mode" },
       { id: "two", label: "Two modes" },
       { id: "none", label: "No clear mode" },
     ], round),
     correctOptionIds: [shape],
-    feedback: { correct: bimodal ? "Yes — two values are equally the tallest, so there are two modes." : shape === "none" ? "Yes — every value is equally common, so no value is the mode." : "Yes — one value stands tallest, so there is one mode.", wrong: "Look for how many columns share the greatest height." },
+    feedback: { correct: bimodal ? "Yes — two values are equally the tallest, so there are two modes." : shape === "none" ? "Yes — every value is equally common, so no value is the mode." : "Yes — one value stands tallest, so there is one mode.", wrong: "Look for how many stacks of dots share the greatest height." },
   };
 }
 
-// Name the mode or modes: a single tallest column, or two equal tallest columns.
+// Name the mode or modes: a single tallest stack of dots, or two equal tallest stacks.
 export function modeNameTask(round: number, target: number): PracticeTask {
   const ctx = pick(MODE_CTX, round + 2);
   const bimodal = pick([true, false, true, true, false], round);
@@ -561,10 +563,10 @@ export function modeNameTask(round: number, target: number): PracticeTask {
   return {
     kind: "statisticaInference", target, display: "columns", categories,
     prompt: `${ctx.q}: which value or values are the mode?`,
-    speakText: "Find the tallest column. If two columns are equally tallest, both values are modes.",
+    speakText: "Find the tallest stack of dots. If two stacks are equally tallest, both values are modes.",
     options: order([answer, ...traps].map((label, i) => ({ id: `m${i}`, label })), round),
     correctOptionIds: ["m0"],
-    feedback: { correct: bimodal ? `Yes — ${modes[0]} and ${modes[1]} are equally the most common, so both are modes.` : `Yes — ${modes[0]} has the tallest column, so it is the mode.`, wrong: "Find every column that reaches the greatest height. Each of those values is a mode." },
+    feedback: { correct: bimodal ? `Yes — ${modes[0]} and ${modes[1]} are equally the most common, so both are modes.` : `Yes — ${modes[0]} has the tallest stack of dots, so it is the mode.`, wrong: "Find every stack of dots that reaches the greatest height. Each of those values is a mode." },
   };
 }
 

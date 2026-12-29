@@ -206,6 +206,22 @@ check(STATISTICA_LEVEL5_LESSON_IDS.length === 18, `Level 5 should have 18 lesson
 check(sawLineGraph, "Level 5 must use line graphs");
 check(sawMode, "Level 5 must use mode reads");
 
+// ST5-16 / ST5-17: Level 5-6 draw mode data as dot plots, so mode feedback speaks of stacks of dots, and
+// the mode's concept card labels the mode "Most often" (5 is the highest in 2, 3, 3, 4, 5, not 3).
+{
+  const modeSet = getStatisticaLevel5TaskSet("y5-statistics-w3-l1")!;
+  const intro = modeSet.teaching() as Extract<PracticeTask, { kind: "statisticaConcept" }>;
+  check(intro.highlightLabel === "Most often", "The mode concept card must label the mode Most often");
+  for (const lessonId of ["y5-statistics-w3-l1", "y5-statistics-w3-l2", "y5-statistics-w3-l3"]) {
+    const set = getStatisticaLevel5TaskSet(lessonId)!;
+    for (let call = 0; call < 9; call += 1) {
+      const task = set.activities[call % 3]!();
+      const words = JSON.stringify([(task as { speakText?: string }).speakText, (task as { feedback?: unknown }).feedback]);
+      if (/mode/i.test(task.prompt ?? "")) check(!/column/i.test(words), `${lessonId}: mode feedback says column on a dot plot: ${words}`);
+    }
+  }
+}
+
 // ST5-14: every Statistica card shows a friendly activity name, never its code name.
 {
   const taskTypes = fs.readFileSync(path.join(process.cwd(), "data/activities/year1/practice-task.ts"), "utf8");

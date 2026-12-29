@@ -3185,6 +3185,9 @@ export type PracticeTask = (
       exampleValues: string[];
       highlightValue: string;
       secondaryHighlightValue?: string;
+      /** The word under the highlighted values: "Highest" and "Lowest" unless the idea needs others ("Most often" for the mode). */
+      highlightLabel?: string;
+      secondaryHighlightLabel?: string;
       explanation: string;
       continueLabel: string;
       feedback: { correct: string; wrong: string };

@@ -35,8 +35,8 @@ export default function StatisticaConceptCard({ task, onContinue }: { task: Task
                   >
                     {value}
                   </div>
-                  {highlighted ? <span className="text-[10px] font-black uppercase text-[#8f302d]">Highest</span> : null}
-                  {secondaryHighlighted ? <span className="text-[10px] font-black uppercase text-[#116354]">Lowest</span> : null}
+                  {highlighted ? <span className="text-[10px] font-black uppercase text-[#8f302d]">{task.highlightLabel ?? "Highest"}</span> : null}
+                  {secondaryHighlighted ? <span className="text-[10px] font-black uppercase text-[#116354]">{task.secondaryHighlightLabel ?? "Lowest"}</span> : null}
                 </div>
               );
             })}
