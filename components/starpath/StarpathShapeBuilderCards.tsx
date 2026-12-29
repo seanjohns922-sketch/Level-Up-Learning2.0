@@ -6,6 +6,7 @@ import {
   type CSSProperties,
   type PointerEvent as ReactPointerEvent,
 } from "react";
+import DragPiece from "@/components/drag/DragPiece";
 import OptionReadAloudButton from "@/components/OptionReadAloudButton";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
 import {
@@ -203,6 +204,11 @@ export function StarpathFinishPictureCard({
   );
 }
 
+/**
+ * Pieces are dragged into "Your build", or tapped (or pressed with Enter or Space) to place them.
+ * A piece fills the next empty space of its shape, so two squares are interchangeable. A piece the
+ * build has no space for (a decoy) shakes and opens the wrong-answer sheet; free builds have none.
+ */
 export function StarpathShapeBuilderCard({
   task,
   onCorrect,
@@ -213,20 +219,33 @@ export function StarpathShapeBuilderCard({
   onWrong: (response?: string) => void;
 }) {
   const [placed, setPlaced] = useState<string[]>([]);
+  const [usedOptions, setUsedOptions] = useState<string[]>([]);
+  const [wrongId, setWrongId] = useState<string | null>(null);
+  const doneRef = useRef(false);
   const object = getBuildObject(task.objectId);
   const placedSet = new Set(placed);
   const remaining = task.requiredPieceIds.filter((pieceId) => !placedSet.has(pieceId));
+  const completeAt = task.mode === "free" ? task.minimumPieces : task.requiredPieceIds.length;
 
-  function choose(pieceId: string | null) {
-    if (!pieceId || !task.requiredPieceIds.includes(pieceId)) {
-      if (task.mode !== "free") onWrong();
+  function choose(option: ShapeBuilderTask["options"][number]) {
+    if (doneRef.current || usedOptions.includes(option.id)) return;
+    const pieceId = option.pieceId && !placedSet.has(option.pieceId)
+      ? option.pieceId
+      : remaining.find((id) => object.pieces.find((item) => item.id === id)?.shape === option.shape);
+    if (!pieceId) {
+      if (task.mode === "free") return;
+      doneRef.current = true;
+      setWrongId(option.id);
+      onWrong(option.shape);
       return;
     }
-    if (placedSet.has(pieceId)) return;
     const next = [...placed, pieceId];
     setPlaced(next);
-    const completeAt = task.mode === "free" ? task.minimumPieces : task.requiredPieceIds.length;
-    if (next.length >= completeAt) window.setTimeout(onCorrect, 260);
+    setUsedOptions([...usedOptions, option.id]);
+    if (next.length >= completeAt) {
+      doneRef.current = true;
+      window.setTimeout(onCorrect, 260);
+    }
   }
 
   const instruction =
@@ -246,7 +265,10 @@ export function StarpathShapeBuilderCard({
             <BuildObjectVisual objectId={task.objectId} className="h-44 w-44" />
           </div>
         ) : null}
-        <div className={`flex min-h-56 flex-col items-center justify-center rounded-xl border-2 border-cyan-300 bg-cyan-50/70 p-4 ${task.mode === "copy" ? "" : "sm:col-span-2"}`}>
+        <div
+          data-drop-target="your-build"
+          className={`flex min-h-56 flex-col items-center justify-center rounded-xl border-2 border-cyan-300 bg-cyan-50/70 p-4 transition data-[drag-over]:border-yellow-300 data-[drag-over]:bg-yellow-50 ${task.mode === "copy" ? "" : "sm:col-span-2"}`}
+        >
           <div className="text-xs font-black uppercase tracking-[0.16em] text-cyan-800">Your build</div>
           <BuildObjectVisual
             objectId={task.objectId}
@@ -259,16 +281,26 @@ export function StarpathShapeBuilderCard({
       </div>
       <div className="mx-auto grid max-w-3xl grid-cols-2 gap-3 sm:grid-cols-4">
         {task.options.map((option) => (
-          <ShapeChoice
-            key={option.id}
-            shape={option.shape}
-            colour={option.colour}
-            label={`Place ${option.shape}`}
-            disabled={option.pieceId ? placedSet.has(option.pieceId) : false}
-            onClick={() => choose(option.pieceId)}
-          />
+          <div key={option.id} className="relative">
+            <DragPiece
+              label={`Place ${option.shape}`}
+              disabled={usedOptions.includes(option.id)}
+              accepts={(target) => target === "your-build"}
+              onPlace={() => choose(option)}
+              className={`flex min-h-32 w-full items-center justify-center rounded-xl border-2 bg-white p-3 shadow-sm transition hover:border-cyan-400 hover:shadow-md disabled:opacity-40 ${wrongId === option.id ? "sp-build-shake border-rose-400 bg-rose-50" : "border-violet-200"}`}
+            >
+              <ShapeVisual shape={option.shape} colour={option.colour} className="h-20 w-20" />
+            </DragPiece>
+            <OptionReadAloudButton text={option.shape} className="absolute right-2 top-2" />
+          </div>
         ))}
       </div>
+      <p className="mt-3 text-center text-sm font-semibold text-slate-600">Drag each shape into your build, or tap it.</p>
+      <style>{`
+        @keyframes sp-build-shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-5px)} 75%{transform:translateX(5px)} }
+        .sp-build-shake { animation: sp-build-shake 0.42s ease-in-out; }
+        @media (prefers-reduced-motion: reduce) { .sp-build-shake { animation: none; } }
+      `}</style>
     </div>
   );
 }

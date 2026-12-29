@@ -47,6 +47,20 @@ export function finishPictureTask(
   };
 }
 
+/** Guided and copy builds offer a piece the build does not need, so a wrong choice is possible. */
+const DECOYS_BY_MODE = { guided: 1, copy: 2, challenge: 1, free: 0 } as const;
+
+/**
+ * Shapes for the pieces a build does not need: shapes it never uses first, then one more of a shape
+ * it uses once (a robot uses every shape, so its decoy is a second square it has no room for).
+ */
+function decoyShapes(pieces: readonly { shape: FoundationShape }[], count: number, round: number): FoundationShape[] {
+  const uses = (shape: FoundationShape) => pieces.filter((item) => item.shape === shape).length;
+  const unused = rotate(SHAPES, round).filter((shape) => uses(shape) === 0);
+  const once = rotate(SHAPES, round).filter((shape) => uses(shape) === 1);
+  return [...unused, ...once].slice(0, count);
+}
+
 export function shapeBuilderTask(
   objectIds: readonly StarpathBuildObjectId[],
   mode: "guided" | "copy" | "challenge" | "free",
@@ -55,49 +69,34 @@ export function shapeBuilderTask(
 ): PracticeTask {
   const objectId = objectIds[round % objectIds.length]!;
   const object = getBuildObject(objectId);
+  const label = object.label.toLowerCase();
   const requiredPieceIds = object.pieces.map((item) => item.id);
-  const options: Array<{
-    id: string;
-    pieceId: string | null;
-    shape: FoundationShape;
-    colour: string;
-  }> = object.pieces.map((item, index) => ({
-    id: `${objectId}-${item.id}-${target}-${index}`,
-    pieceId: item.id,
-    shape: item.shape,
-    colour: item.colour,
-  }));
-
-  if (mode === "challenge") {
-    const used = new Set(object.pieces.map((item) => item.shape));
-    const distractor = SHAPES.find((shape) => !used.has(shape));
-    if (distractor) {
-      options.push({
-        id: `${objectId}-decoy-${target}`,
-        pieceId: null,
-        shape: distractor,
-        colour: COLOURS[(round + 2) % COLOURS.length]!,
-      });
-    }
-  }
+  const decoys = decoyShapes(object.pieces, DECOYS_BY_MODE[mode], round)
+    .map((shape, index) => ({ id: `${objectId}-decoy-${target}-${index}`, pieceId: null, shape, colour: COLOURS[(round + index + 2) % COLOURS.length]! }));
+  const options = [
+    ...object.pieces.map((item, index) => ({ id: `${objectId}-${item.id}-${target}-${index}`, pieceId: item.id, shape: item.shape, colour: item.colour })),
+    ...decoys,
+  ];
+  // A free build always offers more pieces than it asks for, so the child really chooses.
+  const minimumPieces = mode === "free" ? Math.min(3, object.pieces.length - 1) : requiredPieceIds.length;
 
   const verb = mode === "copy" ? "Copy" : mode === "free" ? "Create" : "Build";
   return {
     kind: "starpathShapeBuilder",
-    prompt: `${verb} the ${object.label.toLowerCase()} with shapes.`,
+    prompt: `${verb} the ${label} with shapes.`,
     speakText:
       mode === "free"
-        ? `Create your own ${object.label.toLowerCase()}. Choose any ${Math.min(3, object.pieces.length)} shapes. There is no wrong answer.`
-        : `${verb} the ${object.label.toLowerCase()} by choosing each shape it needs.`,
+        ? `Create your own ${label}. Choose any ${minimumPieces} shapes. There is no wrong answer.`
+        : `${verb} the ${label} by choosing each shape it needs. Drag or tap each shape into your build.`,
     target,
     objectId,
     mode,
     requiredPieceIds,
     options: rotate(options, round),
-    minimumPieces: mode === "free" ? Math.min(3, object.pieces.length) : requiredPieceIds.length,
+    minimumPieces,
     feedback: {
-      correct: `Fantastic building! Your ${object.label.toLowerCase()} is made from familiar shapes.`,
-      wrong: `That piece does not belong in this build. Look closely at the shape spaces.`,
+      correct: `Fantastic building! Your ${label} is made from familiar shapes.`,
+      wrong: `The ${label} has no space for that shape. Look closely at the shape spaces.`,
     },
   };
 }

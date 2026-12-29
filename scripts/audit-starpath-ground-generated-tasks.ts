@@ -133,6 +133,15 @@ function check(task: PracticeTask, label: string) {
   if (t.kind === "starpathPositionWord" && typeof t.anchorObject === "string") {
     assert(String(t.prompt).toLowerCase().includes(String(t.anchorObject).replace("-", " ")) || /\b(explorer|geospin)\b/i.test(String(t.prompt)), `${label} never names ${t.anchorObject} on screen: "${t.prompt}".`);
   }
+  // G6 (Sean, 29 Dec): guided and copy builds offer a piece the build has no space for, and a free
+  // build offers more pieces than it asks for, so the child really chooses.
+  if (t.kind === "starpathShapeBuilder") {
+    const offered = t.options as Array<{ pieceId: string | null; shape: string }>;
+    const needs = (shape: string) => getBuildObject(String(t.objectId)).pieces.filter((piece) => piece.shape === shape).length;
+    const surplus = offered.some((option) => offered.filter((other) => other.shape === option.shape).length > needs(option.shape));
+    if (t.mode === "free") assert(offered.length > Number(t.minimumPieces), `${label} offers exactly the ${t.minimumPieces} pieces it asks for.`);
+    else assert(surplus && offered.some((option) => option.pieceId === null), `${label} offers only the pieces the build needs, so it cannot go wrong.`);
+  }
   if (t.kind === "starpathCollectMission") {
     const items = t.items as Array<{ shape: string }>;
     for (const request of t.requests as Array<{ shape: string; count: number }>) {
@@ -318,6 +327,16 @@ for (let week = 1; week <= 7; week += 1) {
       if (t.kind in ONE_TRY_CARDS) assert(String((t.feedback as { wrong?: string } | undefined)?.wrong ?? "").trim(), `${lessonId} ${t.kind} has no wrong-answer line.`);
     }
   }
+}
+
+// The Shape Builder and Match the Build cards.
+{
+  const builder = fs.readFileSync("components/starpath/StarpathShapeBuilderCards.tsx", "utf8");
+  const between = (from: string, to: string) => builder.slice(builder.indexOf(`export function ${from}(`), builder.indexOf(`export function ${to}(`));
+  // G6: pieces drag into "Your build" (and still tap), and a decoy shakes before the wrong-answer sheet.
+  const shapeBuilder = between("StarpathShapeBuilderCard", "StarpathBuildShapeIdentifyCard");
+  assert(shapeBuilder.includes("<DragPiece") && shapeBuilder.includes('data-drop-target="your-build"'), "Shape Builder pieces cannot be dragged into Your build.");
+  assert(shapeBuilder.includes("onWrong(option.shape)"), "A Shape Builder decoy never reports a wrong try.");
 }
 
 // Across weeks: a Voyage Quiz never repeats a question from another week's quiz.
