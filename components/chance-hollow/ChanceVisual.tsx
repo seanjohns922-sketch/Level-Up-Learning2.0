@@ -2,7 +2,7 @@
 
 import AustralianCoin from "./AustralianCoin";
 
-import type { ChanceVisual as ChanceVisualData } from "@/data/activities/year1/practice-task";
+import type { ChanceToolVisual, ChanceVisual as ChanceVisualData } from "@/data/activities/year1/practice-task";
 
 // Procedural SVG apparatus for Chance Hollow questions: a spinner, coin, die,
 // bag of counters, or a likelihood scale. Drawn above the mcq options so the
@@ -102,6 +102,23 @@ function Die({ face }: { face: number }) {
       {facePips(s1!, D, sub(C, D), sub(D2, D), "left")}
       {facePips(s2!, C, sub(B, C), sub(C2, C), "right")}
     </svg>
+  );
+}
+
+function Tool({ tool }: { tool: ChanceToolVisual }) {
+  if (tool.type === "spinner") return <Spinner wedges={tool.wedges} />;
+  if (tool.type === "coin") return <Coin face={tool.face} />;
+  return <Die face={tool.face} />;
+}
+
+/** Two tools used together, side by side, so "how many ordered outcomes?" shows what is used. */
+function ToolPair({ tools }: { tools: [ChanceToolVisual, ChanceToolVisual] }) {
+  return (
+    <div className="flex flex-wrap items-center justify-center gap-4" role="img" aria-label={`A ${tools[0].type} and a ${tools[1].type}, used together`}>
+      <Tool tool={tools[0]} />
+      <span className="text-3xl font-black text-[#6b5a8e]" aria-hidden>+</span>
+      <Tool tool={tools[1]} />
+    </div>
   );
 }
 
@@ -390,6 +407,7 @@ export default function ChanceVisual({
       {visual.type === "die" && <Die face={visual.face} />}
       {visual.type === "dicePair" && <DicePair left={visual.left} right={visual.right} />}
       {visual.type === "diceGrid" && <DiceGrid mode={visual.mode} highlight={visual.highlight} />}
+      {visual.type === "toolPair" && <ToolPair tools={visual.tools} />}
       {visual.type === "bag" && <Bag counters={visual.counters} />}
       {visual.type === "frequency" && <Frequency labels={visual.labels} counts={visual.counts} total={visual.total} totalLabel={visual.totalLabel} />}
       {visual.type === "expectedObserved" && <ExpectedObserved expected={visual.expected} observed={visual.observed} total={visual.total} eventLabel={visual.eventLabel} />}

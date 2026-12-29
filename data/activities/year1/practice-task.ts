@@ -3,10 +3,14 @@ export type Difficulty = "easy" | "medium" | "hard";
 // Chance Hollow apparatus drawn above an mcq prompt so a probability question
 // shows the real tool it is about (a spinner, coin, die, bag of counters) or a
 // likelihood scale, instead of being text-only.
-export type ChanceVisual =
+/** A single tool a Chance Hollow picture can draw. */
+export type ChanceToolVisual =
   | { type: "spinner"; wedges: string[] } // each entry is one equal wedge colour
   | { type: "coin"; face?: "heads" | "tails" }
-  | { type: "die"; face: number }
+  | { type: "die"; face: number };
+export type ChanceVisual =
+  | ChanceToolVisual
+  | { type: "toolPair"; tools: [ChanceToolVisual, ChanceToolVisual] } // two tools used together
   | { type: "dicePair"; left: number; right: number }
   | { type: "diceGrid"; mode: "sum" | "difference"; highlight: number }
   | { type: "bag"; counters: string[] } // each entry is one counter colour

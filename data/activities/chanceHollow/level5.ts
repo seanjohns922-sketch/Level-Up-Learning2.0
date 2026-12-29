@@ -349,20 +349,25 @@ function sumCount(sum: number) { return sum <= 7 ? sum - 1 : 13 - sum; }
 const totalDicePairs = fresh(() => mcq("How many ordered outcomes are possible when two six-sided dice are rolled?", "36",
   ["12", "6", "18"], "Correct. Each of 6 first-die results pairs with 6 second-die results.", "Use 6 × 6 to count every ordered pair.", { type: "diceGrid", mode: "sum", highlight: -1 }));
 
-// Two tools together: each result of the first pairs with each result of the second.
+// Two tools together: each result of the first pairs with each result of the second. Every pair is
+// drawn (coins, dice and a three-colour spinner), and two dice keep their 36-cell grid.
 const countTwoTools = fresh(() => {
+  const coin = { name: "a coin", n: 2, tool: { type: "coin" } as const };
+  const die = { name: "a normal die", n: 6, tool: { type: "die", face: randInt(1, 6) } as const };
+  const spinner3 = { name: "a 3-colour spinner", n: 3, tool: { type: "spinner", wedges: shuffle([RED, BLUE, GOLD]) } as const };
   const [first, second] = pick([
-    [{ name: "a coin", n: 2 }, { name: "a normal die", n: 6 }],
-    [{ name: "a 4-sided die", n: 4 }, { name: "a 6-sided die", n: 6 }],
-    [{ name: "a coin", n: 2 }, { name: "another coin", n: 2 }],
-    [{ name: "a 3-colour spinner", n: 3 }, { name: "a coin", n: 2 }],
-    [{ name: "a 4-sided die", n: 4 }, { name: "another 4-sided die", n: 4 }],
-    [{ name: "a 3-colour spinner", n: 3 }, { name: "a normal die", n: 6 }],
+    [coin, die],
+    [coin, { ...coin, name: "another coin" }],
+    [spinner3, coin],
+    [spinner3, die],
+    [die, { ...die, name: "another normal die", tool: { type: "die", face: randInt(1, 6) } as const }],
   ] as const);
   const count = first.n * second.n;
+  const twoDice = first.n === 6 && second.n === 6;
   return mcq(`How many ordered outcomes are possible when ${first.name} and ${second.name} are used together?`, String(count),
     [String(first.n + second.n), String(count * 2), String(Math.max(first.n, second.n))],
-    `Correct. ${first.n} × ${second.n} = ${count} ordered outcomes.`, `Each of the ${first.n} first results pairs with each of the ${second.n} second results.`);
+    `Correct. ${first.n} × ${second.n} = ${count} ordered outcomes.`, `Each of the ${first.n} first results pairs with each of the ${second.n} second results.`,
+    twoDice ? { type: "diceGrid", mode: "sum", highlight: -1 } : { type: "toolPair", tools: [first.tool, second.tool] });
 });
 
 const countSumPairs = fresh(() => {

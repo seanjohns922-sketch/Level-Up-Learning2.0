@@ -576,5 +576,9 @@ for (const task of chanceDraws("y5-chance-w1-l2")) {
   assert(task.visual, `Chance Level 5 Week 1 Lesson 2 has no picture for: ${task.prompt}`);
   assert(!/\bcard|deck|suit\b/i.test(task.prompt), `Chance Level 5 Week 1 Lesson 2 asks about playing cards: ${task.prompt}`);
 }
+const week3Lesson1 = chanceDraws("y5-chance-w3-l1");
+for (const task of week3Lesson1) assert(task.visual, `Chance Level 5 Week 3 Lesson 1 has no picture for: ${task.prompt}`);
+assert(week3Lesson1.some((task) => task.visual?.type === "toolPair"), "Chance Level 5 Week 3 Lesson 1 never pictures two tools used together");
+assert(week3Lesson1.some((task) => /used together/.test(task.prompt) && task.visual?.type === "diceGrid"), "Chance Level 5 Week 3 Lesson 1 two-tool activity has no two-dice grid item");
 
 console.log("PASS: Level 5 lesson and weekly-quiz integrity (Number decimals, money and weekly quizzes, taught divisibility tests, pick-one prompts that never say type, Measurelands area and quiz repeats, Starpath transformations and quizzes, Pattern Peaks, Statistica and Chance Hollow quizzes).");
