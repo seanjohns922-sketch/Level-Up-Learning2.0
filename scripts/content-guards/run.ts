@@ -12,7 +12,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { allowedBy } from "@/scripts/content-guards/alignment-allowlist";
-import { alignmentViolations, type AlignmentViolation } from "@/scripts/content-guards/alignment";
+import { CATEGORIES, alignmentViolations, categoryOf, type AlignmentViolation } from "@/scripts/content-guards/alignment";
 import { writeFindings } from "@/scripts/content-guards/findings";
 import { writeSessionQuizModule } from "@/scripts/content-guards/session-quiz-module";
 import type { BaselineEntry, KnownWrongAnswer, LevelSummary, RecomputeGroup, WrongAnswer } from "@/scripts/content-guards/summary";
@@ -69,8 +69,18 @@ const tally = <T extends { level: number; realm: Realm }>(items: T[]) => {
   for (const item of items) counts.set(`${levelName(item.level)} ${REALM_NAMES[item.realm]}`, (counts.get(`${levelName(item.level)} ${REALM_NAMES[item.realm]}`) ?? 0) + 1);
   return [...counts].map(([where, count]) => `${where}: ${count}`).join(", ");
 };
-const describe = (v: AlignmentViolation) => `${levelName(v.level)} ${REALM_NAMES[v.realm]} Week ${v.week} Lesson ${v.lesson}: quiz ${v.axis} "${v.value}" (${v.count} questions) — the lesson only produces ${v.lessonValues.join(" / ") || "nothing comparable"}. e.g. "${v.example}"`;
-const baselineReason = (v: AlignmentViolation) => `quiz ${v.axis} "${v.value}" is not one the lesson produces (${v.lessonValues.join(" / ") || "none"})`;
+const describe = (v: AlignmentViolation) => v.axis === "help"
+  ? `${levelName(v.level)} ${REALM_NAMES[v.realm]} Week ${v.week} Lesson ${v.lesson}: quiz gives help before answering — ${v.value} (${v.count} questions). e.g. "${v.example}"`
+  : `${levelName(v.level)} ${REALM_NAMES[v.realm]} Week ${v.week} Lesson ${v.lesson}: ${categoryOf(v)}, quiz ${v.axis} "${v.value}" (${v.count} questions) — the lesson only produces ${v.lessonValues.join(" / ") || "nothing comparable"}. e.g. "${v.example}"`;
+const baselineReason = (v: AlignmentViolation) => v.axis === "help"
+  ? `help in quiz: ${v.value}`
+  : `${categoryOf(v)}: quiz ${v.axis} "${v.value}" is not one the lesson produces (${v.lessonValues.join(" / ") || "none"})`;
+const byCategory = (items: Array<{ axis: AlignmentViolation["axis"]; value: string }>) =>
+  CATEGORIES.map((category) => `${category} ${items.filter((item) => categoryOf(item) === category).length}`).join(", ");
+const baselineAxis = (entry: BaselineEntry) => {
+  const [, , , , axis, ...value] = entry.key.split("|");
+  return { axis: axis as AlignmentViolation["axis"], value: value.join("|") };
+};
 const recomputeKey = (level: number, g: RecomputeGroup) => `L${level}|${g.realm}|${g.src}|w${g.week}|l${g.lesson}|${g.rule}`;
 
 const started = Date.now();
@@ -93,7 +103,7 @@ if (runsAlignment) {
   if (updateBaseline) {
     const entries: BaselineEntry[] = violations.map((v) => ({ key: v.key, level: v.level, realm: v.realm, week: v.week, lesson: v.lesson, reason: baselineReason(v) }));
     writeJson(ALIGNMENT_BASELINE, entries.sort((a, b) => a.key.localeCompare(b.key, "en", { numeric: true })));
-    console.log(`quiz-lesson-alignment: baseline rewritten with ${entries.length} violations (${ALIGNMENT_BASELINE})`);
+    console.log(`quiz-lesson-alignment: baseline rewritten with ${entries.length} violations (${byCategory(violations)}) (${ALIGNMENT_BASELINE})`);
   } else {
     const known = new Set(baseline.map((entry) => entry.key));
     const current = new Set(violations.map((v) => v.key));
@@ -101,7 +111,7 @@ if (runsAlignment) {
     for (const v of newViolations) fail(`NEW quiz/lesson mismatch: ${describe(v)}`);
     const fixed = baseline.filter((entry) => !current.has(entry.key) && levels.includes(entry.level));
     const checked = alignment.reduce((n, a) => n + a.checked, 0);
-    console.log(`quiz-lesson-alignment: ${checked} quiz question features checked; ${newViolations.length} new; baseline ${baseline.length} known (${tally(baseline)})`);
+    console.log(`quiz-lesson-alignment: ${checked} quiz question features checked; ${newViolations.length} new; baseline ${baseline.length} known (${byCategory(baseline.map(baselineAxis))}; ${tally(baseline)})`);
     if (fixed.length) console.log(`quiz-lesson-alignment: ${fixed.length} baseline entries are fixed — run with --update-baseline to remove them: ${fixed.map((e) => e.key).join("; ")}`);
   }
 }

@@ -16,14 +16,23 @@ Options: `--levels 0,5,7`, `--lesson-seeds N` (default 200 draws per lesson slot
 
 ## CHECK 1 — qa:quiz-lesson-alignment
 
-Every weekly quiz question, at every level and in every realm, must match its source lesson. The
+The rule (Sean, 29 Dec 2026): **lessons teach the skill with explicit instructions and visuals; weekly quizzes give NO help, because children are expected to know the answer.**
+
+Every weekly quiz question, at every level and in every realm, is checked against its source lesson. The
 source lesson is the question's own tag (`lessonTag`, `lessonNumber`, `sourceLessonId`, `lessonId`), or,
 for the realm banks that carry none, its slot: questions 1–5 come from Lesson 1, 6–10 from Lesson 2 and 11–15 from Lesson 3, per docs/weekly-quiz-contract.md.
-Each question is described on three axes, and each value must be one that the source lesson's generators produce over 200 draws:
+Each question is described on three axes, compared with what the source lesson's generators produce over 200 draws, and checked for help:
 
-- **kind**: the task kind, mode or template;
-- **representation**: the picture or card it is shown on;
-- **answer form**: typed, choice, number-line placement, ordering or build (drag/place/tap). Lessons and quiz questions that have a hands-on board before the answer list each step, for example `build+typed`. A quiz question matches when every step it has is one the lesson practises.
+- **kind** (the task kind, mode or template): must be one the lesson produces. Otherwise a *kind mismatch*.
+- **answer form** (typed, choice, number-line placement, ordering or build: drag/place/tap). Lessons and quiz questions that have a hands-on board before the answer list each step, for example `build+typed`.
+  - A quiz answer that is typed, or ends in a typed step, is always allowed, whatever the lesson did.
+  - A choice needs the lesson to choose too. Otherwise it is an *easier form*, unless it is an interpretation or method question: every option is words (a judgement, statement, method or word such as "Unlikely"), not a value. Numbers, measures, fractions, times, lists of numbers, place-value parts ("3 tens and 4 ones"), number words and counts ("4 sides") are values. These quiz forms are recorded as `choice (interpretation)` (features.ts, `interpretationChoice`).
+  - Any other step (number line, ordering, building) must be one the lesson practises. Otherwise an *other form*.
+- **representation** (the picture or card it is shown on): no picture (`text`, `numerals and words`) is always allowed, and so is a plainer picture, one whose parts are all in a picture the lesson uses (`expression_flow · unknown` after `expression_flow · known fact + unknown`). A picture the lesson never shows is a *foreign representation*.
+- **help** (quizzes only, `scripts/content-guards/quiz-help.ts`): any help before answering is a *help in quiz* violation, whatever the lesson does. It is tagged `hint`, `helper line`, `strategy note`, `worked example`, `running count`, `answer shown` or `walked to the answer`, with where it comes from.
+  - Data: `hint`, `hintText`, `tip`, `supportText`, `coaching`, `workedExample` and similar fields; `showWorkedExample`, `showStrategyClue`, `showMeWhy` and similar flags; a `helper` the component shows in quizzes (MultipleChoice, TypedResponse and NumberOrder hide it outside lessons); Pattern Peaks card notes; integer-context notes; Statistica evidence notes; a placeholder or short picture label or caption that contains a numeric answer; coaching in the prompt or read-aloud ("Remember:", "Hint:", "Multiply length by width").
+  - Components: Number Nexus and Measurelands weekly quizzes (Ground to Level 7) are drawn by app/session/page.tsx through TaskRenderer with no `assessmentMode`, so each card's lesson help is on. quiz-help.ts lists that help by task kind and scene (keypad hints, running counts, glowing scales, scenes that act the answer out or cannot be answered wrongly) with the component it comes from. The other realms' quizzes pass `assessmentMode`, so only their ungated help counts.
+  - Never flagged: feedback, explanations and steps shown after answering; read-aloud of the question itself; the known-fact card of a "Use the known fact…" question (Level 5 Pattern Peaks Week 1), where the card is the question; and a caption that lists the question's data.
 
 Each realm has its own adapter, in `scripts/content-guards/features.ts`:
 
@@ -43,9 +52,9 @@ Number Nexus needs the most mapping, because its weekly quizzes are written in t
 
 **Exceptions** live in `scripts/content-guards/alignment-allowlist.ts`, each with a one-line reason. Keep the list tiny. A content fault goes in the baseline, never in the allowlist.
 
-**Baseline:** `scripts/content-guards/quiz-lesson-alignment-baseline.json` has one entry per current violation, keyed `L<level>|<realm>|w<week>|l<lesson>|<axis>|<value>`.
+**Baseline:** `scripts/content-guards/quiz-lesson-alignment-baseline.json` has one entry per current violation, keyed `L<level>|<realm>|w<week>|l<lesson>|<axis>|<value>` (axis `kind`, `rep`, `form` or `help`). Each reason starts with its category.
 - The check fails only on a violation that is not in the baseline.
-- It prints the baseline count by level and realm, and lists entries that are now fixed.
+- It prints the baseline count by category and by level and realm, and lists entries that are now fixed. The findings file has the same split, with an example of each.
 - Run `npm run qa:content-guards:baseline` after a fix, to drop fixed entries. The count should only go down.
 
 ## CHECK 2 — qa:answer-recompute
@@ -70,7 +79,9 @@ A rule only judges an item it can read completely. Anything it cannot read is sk
 
 ## What the checks cannot see
 
-- **Pixels.** The checks read generated data. They cannot see a picture a component draws from its own logic, for example digital readouts, needle labels or a hands-on board's layout.
+- **Pixels.** The checks read generated data. They cannot see a picture a component draws from its own logic, for example digital readouts, needle labels or a hands-on board's layout. Help a component adds by itself is only caught when its kind and scene are listed in quiz-help.ts: a new card, or new help in a card, has to be added there.
+- **Screen-reader labels.** Some aria-labels state the answer (clock, scale, jug, thermometer and fraction-picture labels). They are heard only with assistive technology and are not flagged.
+- **Interpretation signal.** It is read from the option wording. A method question whose options are values ("Which form is most efficient for 12.5% of 96?") is treated as an easier form, and a word answer to a reading question (a shape name, a graph category) as interpretation.
 - **Booster tasks.** Level 1 Week 12 Lesson 2 (targeted revision) runs earlier lessons' tasks as boosters, so its quiz questions are allowlisted.
 - **Number Nexus question kinds without a story.** The kind axis compares only word-problem structure, so a bare-number quiz question is compared on representation and answer form only.
 - **Chance Hollow kinds.** These are not compared; the apparatus and the answer form are.

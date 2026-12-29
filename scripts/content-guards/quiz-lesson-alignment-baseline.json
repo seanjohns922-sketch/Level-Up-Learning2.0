@@ -1,11 +1,59 @@
 [
   {
+    "key": "L0|measurement|w1|l1|help|walked to the answer · MeasurelandsMeasureStage",
+    "level": 0,
+    "realm": "measurement",
+    "week": 1,
+    "lesson": 1,
+    "reason": "help in quiz: walked to the answer · MeasurelandsMeasureStage"
+  },
+  {
+    "key": "L0|measurement|w1|l2|help|strategy note · sequence read-aloud",
+    "level": 0,
+    "realm": "measurement",
+    "week": 1,
+    "lesson": 2,
+    "reason": "help in quiz: strategy note · sequence read-aloud"
+  },
+  {
+    "key": "L0|measurement|w1|l2|help|walked to the answer · MeasurelandsMeasureStage",
+    "level": 0,
+    "realm": "measurement",
+    "week": 1,
+    "lesson": 2,
+    "reason": "help in quiz: walked to the answer · MeasurelandsMeasureStage"
+  },
+  {
     "key": "L0|measurement|w1|l2|kind|measurementCompare:trio",
     "level": 0,
     "realm": "measurement",
     "week": 1,
     "lesson": 2,
-    "reason": "quiz kind \"measurementCompare:trio\" is not one the lesson produces (measurementCompare:intro / measurementCompare:order / measurementCompare:sequence)"
+    "reason": "kind mismatch: quiz kind \"measurementCompare:trio\" is not one the lesson produces (measurementCompare:intro / measurementCompare:order / measurementCompare:sequence)"
+  },
+  {
+    "key": "L0|measurement|w1|l3|help|answer shown · MeasurelandsPathTaskCard counts",
+    "level": 0,
+    "realm": "measurement",
+    "week": 1,
+    "lesson": 3,
+    "reason": "help in quiz: answer shown · MeasurelandsPathTaskCard counts"
+  },
+  {
+    "key": "L0|measurement|w1|l3|help|running count · MeasurelandsPathTaskCard build",
+    "level": 0,
+    "realm": "measurement",
+    "week": 1,
+    "lesson": 3,
+    "reason": "help in quiz: running count · MeasurelandsPathTaskCard build"
+  },
+  {
+    "key": "L0|measurement|w2|l1|help|walked to the answer · MeasurelandsMeasureStage",
+    "level": 0,
+    "realm": "measurement",
+    "week": 2,
+    "lesson": 1,
+    "reason": "help in quiz: walked to the answer · MeasurelandsMeasureStage"
   },
   {
     "key": "L0|measurement|w2|l1|kind|measurementCompare:trio",
@@ -13,7 +61,23 @@
     "realm": "measurement",
     "week": 2,
     "lesson": 1,
-    "reason": "quiz kind \"measurementCompare:trio\" is not one the lesson produces (balanceScale / measurementCompare:intro / measurementCompare:pair / measurementCompare:sort)"
+    "reason": "kind mismatch: quiz kind \"measurementCompare:trio\" is not one the lesson produces (balanceScale / measurementCompare:intro / measurementCompare:pair / measurementCompare:sort)"
+  },
+  {
+    "key": "L0|measurement|w2|l2|help|strategy note · sequence read-aloud",
+    "level": 0,
+    "realm": "measurement",
+    "week": 2,
+    "lesson": 2,
+    "reason": "help in quiz: strategy note · sequence read-aloud"
+  },
+  {
+    "key": "L0|measurement|w2|l2|help|walked to the answer · MeasurelandsMeasureStage",
+    "level": 0,
+    "realm": "measurement",
+    "week": 2,
+    "lesson": 2,
+    "reason": "help in quiz: walked to the answer · MeasurelandsMeasureStage"
   },
   {
     "key": "L0|measurement|w2|l2|kind|measurementCompare:trio",
@@ -21,7 +85,23 @@
     "realm": "measurement",
     "week": 2,
     "lesson": 2,
-    "reason": "quiz kind \"measurementCompare:trio\" is not one the lesson produces (measurementCompare:intro / measurementCompare:order / measurementCompare:sequence)"
+    "reason": "kind mismatch: quiz kind \"measurementCompare:trio\" is not one the lesson produces (measurementCompare:intro / measurementCompare:order / measurementCompare:sequence)"
+  },
+  {
+    "key": "L0|measurement|w2|l3|help|walked to the answer · MeasurelandsBalanceScaleCard pile",
+    "level": 0,
+    "realm": "measurement",
+    "week": 2,
+    "lesson": 3,
+    "reason": "help in quiz: walked to the answer · MeasurelandsBalanceScaleCard pile"
+  },
+  {
+    "key": "L0|measurement|w3|l1|help|walked to the answer · MeasurelandsMeasureStage",
+    "level": 0,
+    "realm": "measurement",
+    "week": 3,
+    "lesson": 1,
+    "reason": "help in quiz: walked to the answer · MeasurelandsMeasureStage"
   },
   {
     "key": "L0|measurement|w3|l1|kind|measurementCompare:trio",
@@ -29,7 +109,15 @@
     "realm": "measurement",
     "week": 3,
     "lesson": 1,
-    "reason": "quiz kind \"measurementCompare:trio\" is not one the lesson produces (measurementCompare:intro / measurementCompare:order / measurementCompare:pair / measurementCompare:sort)"
+    "reason": "kind mismatch: quiz kind \"measurementCompare:trio\" is not one the lesson produces (measurementCompare:intro / measurementCompare:order / measurementCompare:pair / measurementCompare:sort)"
+  },
+  {
+    "key": "L0|measurement|w3|l2|help|walked to the answer · MeasurelandsMeasureStage",
+    "level": 0,
+    "realm": "measurement",
+    "week": 3,
+    "lesson": 2,
+    "reason": "help in quiz: walked to the answer · MeasurelandsMeasureStage"
   },
   {
     "key": "L0|measurement|w3|l2|kind|measurementCompare:trio",
@@ -37,7 +125,15 @@
     "realm": "measurement",
     "week": 3,
     "lesson": 2,
-    "reason": "quiz kind \"measurementCompare:trio\" is not one the lesson produces (measurementCompare:intro / measurementCompare:order / measurementCompare:sequence)"
+    "reason": "kind mismatch: quiz kind \"measurementCompare:trio\" is not one the lesson produces (measurementCompare:intro / measurementCompare:order / measurementCompare:sequence)"
+  },
+  {
+    "key": "L0|measurement|w4|l1|help|walked to the answer · MeasurelandsMeasureStage",
+    "level": 0,
+    "realm": "measurement",
+    "week": 4,
+    "lesson": 1,
+    "reason": "help in quiz: walked to the answer · MeasurelandsMeasureStage"
   },
   {
     "key": "L0|measurement|w4|l1|kind|measurementCompare:trio",
@@ -45,7 +141,15 @@
     "realm": "measurement",
     "week": 4,
     "lesson": 1,
-    "reason": "quiz kind \"measurementCompare:trio\" is not one the lesson produces (measurementCompare:intro / measurementCompare:pair / measurementCompare:sort)"
+    "reason": "kind mismatch: quiz kind \"measurementCompare:trio\" is not one the lesson produces (measurementCompare:intro / measurementCompare:pair / measurementCompare:sort)"
+  },
+  {
+    "key": "L0|measurement|w4|l2|help|walked to the answer · MeasurelandsMeasureStage",
+    "level": 0,
+    "realm": "measurement",
+    "week": 4,
+    "lesson": 2,
+    "reason": "help in quiz: walked to the answer · MeasurelandsMeasureStage"
   },
   {
     "key": "L0|measurement|w4|l2|kind|measurementCompare:trio",
@@ -53,23 +157,119 @@
     "realm": "measurement",
     "week": 4,
     "lesson": 2,
-    "reason": "quiz kind \"measurementCompare:trio\" is not one the lesson produces (measurementCompare:intro / measurementCompare:order / measurementCompare:sequence)"
+    "reason": "kind mismatch: quiz kind \"measurementCompare:trio\" is not one the lesson produces (measurementCompare:intro / measurementCompare:order / measurementCompare:sequence)"
   },
   {
-    "key": "L0|number|w2|l2|form|build+typed",
+    "key": "L0|measurement|w4|l3|help|walked to the answer · MeasurelandsMeasureStage",
+    "level": 0,
+    "realm": "measurement",
+    "week": 4,
+    "lesson": 3,
+    "reason": "help in quiz: walked to the answer · MeasurelandsMeasureStage"
+  },
+  {
+    "key": "L0|measurement|w5|l1|help|strategy note · MeasurelandsDaysTrain",
+    "level": 0,
+    "realm": "measurement",
+    "week": 5,
+    "lesson": 1,
+    "reason": "help in quiz: strategy note · MeasurelandsDaysTrain"
+  },
+  {
+    "key": "L0|measurement|w5|l2|help|strategy note · MeasurelandsDaysTrain",
+    "level": 0,
+    "realm": "measurement",
+    "week": 5,
+    "lesson": 2,
+    "reason": "help in quiz: strategy note · MeasurelandsDaysTrain"
+  },
+  {
+    "key": "L0|measurement|w5|l3|help|strategy note · MeasurelandsDaysTrain",
+    "level": 0,
+    "realm": "measurement",
+    "week": 5,
+    "lesson": 3,
+    "reason": "help in quiz: strategy note · MeasurelandsDaysTrain"
+  },
+  {
+    "key": "L0|measurement|w7|l1|help|strategy note · MeasurelandsDaysTrain",
+    "level": 0,
+    "realm": "measurement",
+    "week": 7,
+    "lesson": 1,
+    "reason": "help in quiz: strategy note · MeasurelandsDaysTrain"
+  },
+  {
+    "key": "L0|measurement|w7|l2|help|strategy note · MeasurelandsDaysTrain",
+    "level": 0,
+    "realm": "measurement",
+    "week": 7,
+    "lesson": 2,
+    "reason": "help in quiz: strategy note · MeasurelandsDaysTrain"
+  },
+  {
+    "key": "L0|measurement|w7|l3|help|strategy note · MeasurelandsDaysTrain",
+    "level": 0,
+    "realm": "measurement",
+    "week": 7,
+    "lesson": 3,
+    "reason": "help in quiz: strategy note · MeasurelandsDaysTrain"
+  },
+  {
+    "key": "L0|measurement|w8|l1|help|walked to the answer · MeasurelandsMeasureStage",
+    "level": 0,
+    "realm": "measurement",
+    "week": 8,
+    "lesson": 1,
+    "reason": "help in quiz: walked to the answer · MeasurelandsMeasureStage"
+  },
+  {
+    "key": "L0|measurement|w8|l2|help|walked to the answer · MeasurelandsMeasureStage",
+    "level": 0,
+    "realm": "measurement",
+    "week": 8,
+    "lesson": 2,
+    "reason": "help in quiz: walked to the answer · MeasurelandsMeasureStage"
+  },
+  {
+    "key": "L0|measurement|w8|l3|help|strategy note · MeasurelandsDaysTrain",
+    "level": 0,
+    "realm": "measurement",
+    "week": 8,
+    "lesson": 3,
+    "reason": "help in quiz: strategy note · MeasurelandsDaysTrain"
+  },
+  {
+    "key": "L0|measurement|w8|l3|help|walked to the answer · MeasurelandsMeasureStage",
+    "level": 0,
+    "realm": "measurement",
+    "week": 8,
+    "lesson": 3,
+    "reason": "help in quiz: walked to the answer · MeasurelandsMeasureStage"
+  },
+  {
+    "key": "L0|number|w1|l2|help|running count · Ground touch count",
+    "level": 0,
+    "realm": "number",
+    "week": 1,
+    "lesson": 2,
+    "reason": "help in quiz: running count · Ground touch count"
+  },
+  {
+    "key": "L0|number|w2|l2|help|running count · Ground touch count",
     "level": 0,
     "realm": "number",
     "week": 2,
     "lesson": 2,
-    "reason": "quiz form \"build+typed\" is not one the lesson produces (build / build+choice / choice)"
+    "reason": "help in quiz: running count · Ground touch count"
   },
   {
-    "key": "L0|number|w3|l1|form|number-line+typed",
+    "key": "L0|number|w3|l1|help|walked to the answer · Ground hop board",
     "level": 0,
     "realm": "number",
     "week": 3,
     "lesson": 1,
-    "reason": "quiz form \"number-line+typed\" is not one the lesson produces (choice / order)"
+    "reason": "help in quiz: walked to the answer · Ground hop board"
   },
   {
     "key": "L0|number|w3|l1|rep|number line",
@@ -77,15 +277,15 @@
     "realm": "number",
     "week": 3,
     "lesson": 1,
-    "reason": "quiz rep \"number line\" is not one the lesson produces (number track / numerals and words / objects)"
+    "reason": "foreign representation: quiz rep \"number line\" is not one the lesson produces (number track / numerals and words / objects)"
   },
   {
-    "key": "L0|number|w3|l2|form|number-line+typed",
+    "key": "L0|number|w3|l2|help|walked to the answer · Ground hop board",
     "level": 0,
     "realm": "number",
     "week": 3,
     "lesson": 2,
-    "reason": "quiz form \"number-line+typed\" is not one the lesson produces (choice / order)"
+    "reason": "help in quiz: walked to the answer · Ground hop board"
   },
   {
     "key": "L0|number|w3|l2|rep|number line",
@@ -93,7 +293,7 @@
     "realm": "number",
     "week": 3,
     "lesson": 2,
-    "reason": "quiz rep \"number line\" is not one the lesson produces (number track / numerals and words)"
+    "reason": "foreign representation: quiz rep \"number line\" is not one the lesson produces (number track / numerals and words)"
   },
   {
     "key": "L0|number|w3|l3|form|number-line+choice",
@@ -101,7 +301,15 @@
     "realm": "number",
     "week": 3,
     "lesson": 3,
-    "reason": "quiz form \"number-line+choice\" is not one the lesson produces (build+choice / choice / order)"
+    "reason": "easier form: quiz form \"number-line+choice\" is not one the lesson produces (build+choice / choice / order)"
+  },
+  {
+    "key": "L0|number|w3|l3|help|walked to the answer · Ground hop board",
+    "level": 0,
+    "realm": "number",
+    "week": 3,
+    "lesson": 3,
+    "reason": "help in quiz: walked to the answer · Ground hop board"
   },
   {
     "key": "L0|number|w3|l3|rep|number line",
@@ -109,23 +317,39 @@
     "realm": "number",
     "week": 3,
     "lesson": 3,
-    "reason": "quiz rep \"number line\" is not one the lesson produces (number track / numerals and words / objects)"
+    "reason": "foreign representation: quiz rep \"number line\" is not one the lesson produces (number track / numerals and words / objects)"
   },
   {
-    "key": "L0|number|w6|l1|form|typed",
+    "key": "L0|number|w5|l1|help|walked to the answer · Ground pair board",
+    "level": 0,
+    "realm": "number",
+    "week": 5,
+    "lesson": 1,
+    "reason": "help in quiz: walked to the answer · Ground pair board"
+  },
+  {
+    "key": "L0|number|w5|l2|help|walked to the answer · Ground pair board",
+    "level": 0,
+    "realm": "number",
+    "week": 5,
+    "lesson": 2,
+    "reason": "help in quiz: walked to the answer · Ground pair board"
+  },
+  {
+    "key": "L0|number|w6|l1|help|answer shown · Ground part-whole ten frame",
     "level": 0,
     "realm": "number",
     "week": 6,
     "lesson": 1,
-    "reason": "quiz form \"typed\" is not one the lesson produces (build)"
+    "reason": "help in quiz: answer shown · Ground part-whole ten frame"
   },
   {
-    "key": "L0|number|w6|l2|form|typed",
+    "key": "L0|number|w6|l2|help|answer shown · Ground part-whole ten frame",
     "level": 0,
     "realm": "number",
     "week": 6,
     "lesson": 2,
-    "reason": "quiz form \"typed\" is not one the lesson produces (build)"
+    "reason": "help in quiz: answer shown · Ground part-whole ten frame"
   },
   {
     "key": "L0|number|w6|l3|form|choice",
@@ -133,23 +357,31 @@
     "realm": "number",
     "week": 6,
     "lesson": 3,
-    "reason": "quiz form \"choice\" is not one the lesson produces (build)"
+    "reason": "easier form: quiz form \"choice\" is not one the lesson produces (build)"
   },
   {
-    "key": "L0|number|w7|l1|form|build+typed",
+    "key": "L0|number|w6|l3|help|answer shown · Ground part-whole ten frame",
+    "level": 0,
+    "realm": "number",
+    "week": 6,
+    "lesson": 3,
+    "reason": "help in quiz: answer shown · Ground part-whole ten frame"
+  },
+  {
+    "key": "L0|number|w7|l1|help|running count · Ground touch count",
     "level": 0,
     "realm": "number",
     "week": 7,
     "lesson": 1,
-    "reason": "quiz form \"build+typed\" is not one the lesson produces (build / build+choice / choice)"
+    "reason": "help in quiz: running count · Ground touch count"
   },
   {
-    "key": "L0|number|w8|l1|form|number-line+typed",
+    "key": "L0|number|w8|l1|help|walked to the answer · Ground hop board",
     "level": 0,
     "realm": "number",
     "week": 8,
     "lesson": 1,
-    "reason": "quiz form \"number-line+typed\" is not one the lesson produces (build+choice / choice / order)"
+    "reason": "help in quiz: walked to the answer · Ground hop board"
   },
   {
     "key": "L0|number|w8|l1|rep|number line",
@@ -157,63 +389,63 @@
     "realm": "number",
     "week": 8,
     "lesson": 1,
-    "reason": "quiz rep \"number line\" is not one the lesson produces (number track / numerals and words / objects)"
+    "reason": "foreign representation: quiz rep \"number line\" is not one the lesson produces (number track / numerals and words / objects)"
   },
   {
-    "key": "L0|number|w8|l2|form|number-line+typed",
+    "key": "L0|number|w8|l2|help|walked to the answer · Ground hop board",
     "level": 0,
     "realm": "number",
     "week": 8,
     "lesson": 2,
-    "reason": "quiz form \"number-line+typed\" is not one the lesson produces (choice / number-line)"
+    "reason": "help in quiz: walked to the answer · Ground hop board"
   },
   {
-    "key": "L0|number|w9|l1|form|build+typed",
+    "key": "L0|number|w9|l1|help|walked to the answer · Ground act board",
     "level": 0,
     "realm": "number",
     "week": 9,
     "lesson": 1,
-    "reason": "quiz form \"build+typed\" is not one the lesson produces (build+choice)"
+    "reason": "help in quiz: walked to the answer · Ground act board"
   },
   {
-    "key": "L0|number|w9|l2|form|build+typed",
+    "key": "L0|number|w9|l2|help|walked to the answer · Ground act board",
     "level": 0,
     "realm": "number",
     "week": 9,
     "lesson": 2,
-    "reason": "quiz form \"build+typed\" is not one the lesson produces (build+choice)"
+    "reason": "help in quiz: walked to the answer · Ground act board"
   },
   {
-    "key": "L0|number|w9|l3|form|build+typed",
+    "key": "L0|number|w9|l3|help|walked to the answer · Ground act board",
     "level": 0,
     "realm": "number",
     "week": 9,
     "lesson": 3,
-    "reason": "quiz form \"build+typed\" is not one the lesson produces (build+choice / choice)"
+    "reason": "help in quiz: walked to the answer · Ground act board"
   },
   {
-    "key": "L0|number|w10|l1|form|build+typed",
+    "key": "L0|number|w10|l1|help|walked to the answer · Ground act board",
     "level": 0,
     "realm": "number",
     "week": 10,
     "lesson": 1,
-    "reason": "quiz form \"build+typed\" is not one the lesson produces (build+choice)"
+    "reason": "help in quiz: walked to the answer · Ground act board"
   },
   {
-    "key": "L0|number|w10|l2|form|build+typed",
+    "key": "L0|number|w10|l2|help|walked to the answer · Ground act board",
     "level": 0,
     "realm": "number",
     "week": 10,
     "lesson": 2,
-    "reason": "quiz form \"build+typed\" is not one the lesson produces (build+choice)"
+    "reason": "help in quiz: walked to the answer · Ground act board"
   },
   {
-    "key": "L0|number|w10|l3|form|build+typed",
+    "key": "L0|number|w10|l3|help|walked to the answer · Ground act board",
     "level": 0,
     "realm": "number",
     "week": 10,
     "lesson": 3,
-    "reason": "quiz form \"build+typed\" is not one the lesson produces (build+choice)"
+    "reason": "help in quiz: walked to the answer · Ground act board"
   },
   {
     "key": "L0|number|w11|l1|form|build",
@@ -221,7 +453,7 @@
     "realm": "number",
     "week": 11,
     "lesson": 1,
-    "reason": "quiz form \"build\" is not one the lesson produces (choice)"
+    "reason": "other form: quiz form \"build\" is not one the lesson produces (choice)"
   },
   {
     "key": "L0|number|w11|l2|form|build",
@@ -229,31 +461,31 @@
     "realm": "number",
     "week": 11,
     "lesson": 2,
-    "reason": "quiz form \"build\" is not one the lesson produces (choice)"
+    "reason": "other form: quiz form \"build\" is not one the lesson produces (choice)"
   },
   {
-    "key": "L0|number|w12|l1|form|build+typed",
+    "key": "L0|number|w12|l1|help|running count · Ground touch count",
     "level": 0,
     "realm": "number",
     "week": 12,
     "lesson": 1,
-    "reason": "quiz form \"build+typed\" is not one the lesson produces (build / build+choice / choice)"
+    "reason": "help in quiz: running count · Ground touch count"
   },
   {
-    "key": "L0|number|w12|l2|form|typed",
+    "key": "L0|number|w12|l2|help|answer shown · Ground part-whole ten frame",
     "level": 0,
     "realm": "number",
     "week": 12,
     "lesson": 2,
-    "reason": "quiz form \"typed\" is not one the lesson produces (build)"
+    "reason": "help in quiz: answer shown · Ground part-whole ten frame"
   },
   {
-    "key": "L0|number|w12|l3|form|build+typed",
+    "key": "L0|number|w12|l3|help|walked to the answer · Ground act board",
     "level": 0,
     "realm": "number",
     "week": 12,
     "lesson": 3,
-    "reason": "quiz form \"build+typed\" is not one the lesson produces (build / build+choice / choice / order)"
+    "reason": "help in quiz: walked to the answer · Ground act board"
   },
   {
     "key": "L0|space|w2|l1|kind|starpathBuildMatch",
@@ -261,7 +493,7 @@
     "realm": "space",
     "week": 2,
     "lesson": 1,
-    "reason": "quiz kind \"starpathBuildMatch\" is not one the lesson produces (starpathBuildShapeIdentify / starpathFinishPicture / starpathShapeBuilder:guided / starpathShapeIntro:intro)"
+    "reason": "kind mismatch: quiz kind \"starpathBuildMatch\" is not one the lesson produces (starpathBuildShapeIdentify / starpathFinishPicture / starpathShapeBuilder:guided / starpathShapeIntro:intro)"
   },
   {
     "key": "L0|space|w2|l2|kind|starpathBuildMatch",
@@ -269,7 +501,7 @@
     "realm": "space",
     "week": 2,
     "lesson": 2,
-    "reason": "quiz kind \"starpathBuildMatch\" is not one the lesson produces (starpathFinishPicture / starpathShapeBuilder:challenge / starpathShapeBuilder:copy / starpathShapeIntro:intro)"
+    "reason": "kind mismatch: quiz kind \"starpathBuildMatch\" is not one the lesson produces (starpathFinishPicture / starpathShapeBuilder:challenge / starpathShapeBuilder:copy / starpathShapeIntro:intro)"
   },
   {
     "key": "L0|space|w2|l2|kind|starpathBuildShapeIdentify",
@@ -277,7 +509,7 @@
     "realm": "space",
     "week": 2,
     "lesson": 2,
-    "reason": "quiz kind \"starpathBuildShapeIdentify\" is not one the lesson produces (starpathFinishPicture / starpathShapeBuilder:challenge / starpathShapeBuilder:copy / starpathShapeIntro:intro)"
+    "reason": "kind mismatch: quiz kind \"starpathBuildShapeIdentify\" is not one the lesson produces (starpathFinishPicture / starpathShapeBuilder:challenge / starpathShapeBuilder:copy / starpathShapeIntro:intro)"
   },
   {
     "key": "L0|space|w3|l3|form|choice",
@@ -285,7 +517,7 @@
     "realm": "space",
     "week": 3,
     "lesson": 3,
-    "reason": "quiz form \"choice\" is not one the lesson produces (build / none / typed)"
+    "reason": "easier form: quiz form \"choice\" is not one the lesson produces (build / none / typed)"
   },
   {
     "key": "L0|space|w3|l3|kind|starpathOddOneOut",
@@ -293,7 +525,7 @@
     "realm": "space",
     "week": 3,
     "lesson": 3,
-    "reason": "quiz kind \"starpathOddOneOut\" is not one the lesson produces (starpathCollectMission / starpathShapeCompare / starpathShapeIntro:intro / starpathShapeSprint)"
+    "reason": "kind mismatch: quiz kind \"starpathOddOneOut\" is not one the lesson produces (starpathCollectMission / starpathShapeCompare / starpathShapeIntro:intro / starpathShapeSprint)"
   },
   {
     "key": "L0|space|w3|l3|kind|starpathWhatChanged",
@@ -301,7 +533,7 @@
     "realm": "space",
     "week": 3,
     "lesson": 3,
-    "reason": "quiz kind \"starpathWhatChanged\" is not one the lesson produces (starpathCollectMission / starpathShapeCompare / starpathShapeIntro:intro / starpathShapeSprint)"
+    "reason": "kind mismatch: quiz kind \"starpathWhatChanged\" is not one the lesson produces (starpathCollectMission / starpathShapeCompare / starpathShapeIntro:intro / starpathShapeSprint)"
   },
   {
     "key": "L0|space|w4|l3|kind|starpathPositionFind",
@@ -309,7 +541,7 @@
     "realm": "space",
     "week": 4,
     "lesson": 3,
-    "reason": "quiz kind \"starpathPositionFind\" is not one the lesson produces (starpathPositionSequence / starpathPositionWord / starpathShapeIntro:intro)"
+    "reason": "kind mismatch: quiz kind \"starpathPositionFind\" is not one the lesson produces (starpathPositionSequence / starpathPositionWord / starpathShapeIntro:intro)"
   },
   {
     "key": "L0|space|w4|l3|kind|starpathPositionPicture",
@@ -317,7 +549,7 @@
     "realm": "space",
     "week": 4,
     "lesson": 3,
-    "reason": "quiz kind \"starpathPositionPicture\" is not one the lesson produces (starpathPositionSequence / starpathPositionWord / starpathShapeIntro:intro)"
+    "reason": "kind mismatch: quiz kind \"starpathPositionPicture\" is not one the lesson produces (starpathPositionSequence / starpathPositionWord / starpathShapeIntro:intro)"
   },
   {
     "key": "L0|space|w5|l2|kind|starpathPositionPicture",
@@ -325,7 +557,7 @@
     "realm": "space",
     "week": 5,
     "lesson": 2,
-    "reason": "quiz kind \"starpathPositionPicture\" is not one the lesson produces (starpathPositionFind / starpathPositionPlace / starpathPositionWord / starpathShapeIntro:intro)"
+    "reason": "kind mismatch: quiz kind \"starpathPositionPicture\" is not one the lesson produces (starpathPositionFind / starpathPositionPlace / starpathPositionWord / starpathShapeIntro:intro)"
   },
   {
     "key": "L0|space|w5|l3|kind|starpathPositionFind",
@@ -333,7 +565,7 @@
     "realm": "space",
     "week": 5,
     "lesson": 3,
-    "reason": "quiz kind \"starpathPositionFind\" is not one the lesson produces (starpathPositionPicture / starpathPositionPlace / starpathPositionWord / starpathShapeIntro:intro)"
+    "reason": "kind mismatch: quiz kind \"starpathPositionFind\" is not one the lesson produces (starpathPositionPicture / starpathPositionPlace / starpathPositionWord / starpathShapeIntro:intro)"
   },
   {
     "key": "L0|space|w7|l1|kind|starpathBuildMatch",
@@ -341,7 +573,7 @@
     "realm": "space",
     "week": 7,
     "lesson": 1,
-    "reason": "quiz kind \"starpathBuildMatch\" is not one the lesson produces (starpathBuildShapeIdentify / starpathFinishPicture / starpathShapeBuilder:guided / starpathShapeIntro:intro)"
+    "reason": "kind mismatch: quiz kind \"starpathBuildMatch\" is not one the lesson produces (starpathBuildShapeIdentify / starpathFinishPicture / starpathShapeBuilder:guided / starpathShapeIntro:intro)"
   },
   {
     "key": "L0|space|w7|l2|kind|starpathBuildMatch",
@@ -349,7 +581,7 @@
     "realm": "space",
     "week": 7,
     "lesson": 2,
-    "reason": "quiz kind \"starpathBuildMatch\" is not one the lesson produces (starpathPositionPicture / starpathPositionPlace / starpathShapeBuilder:guided / starpathShapeIntro:intro)"
+    "reason": "kind mismatch: quiz kind \"starpathBuildMatch\" is not one the lesson produces (starpathPositionPicture / starpathPositionPlace / starpathShapeBuilder:guided / starpathShapeIntro:intro)"
   },
   {
     "key": "L0|space|w7|l3|kind|starpathPositionPicture",
@@ -357,7 +589,87 @@
     "realm": "space",
     "week": 7,
     "lesson": 3,
-    "reason": "quiz kind \"starpathPositionPicture\" is not one the lesson produces (starpathBuildShapeIdentify / starpathPositionFind / starpathPositionWord / starpathShapeIntro:intro)"
+    "reason": "kind mismatch: quiz kind \"starpathPositionPicture\" is not one the lesson produces (starpathBuildShapeIdentify / starpathPositionFind / starpathPositionWord / starpathShapeIntro:intro)"
+  },
+  {
+    "key": "L1|measurement|w1|l1|help|answer shown · MeasurelandsPathTaskCard counts",
+    "level": 1,
+    "realm": "measurement",
+    "week": 1,
+    "lesson": 1,
+    "reason": "help in quiz: answer shown · MeasurelandsPathTaskCard counts"
+  },
+  {
+    "key": "L1|measurement|w1|l1|help|walked to the answer · MeasurelandsMeasureStage add units",
+    "level": 1,
+    "realm": "measurement",
+    "week": 1,
+    "lesson": 1,
+    "reason": "help in quiz: walked to the answer · MeasurelandsMeasureStage add units"
+  },
+  {
+    "key": "L1|measurement|w1|l2|help|answer shown · MeasurelandsPathTaskCard counts",
+    "level": 1,
+    "realm": "measurement",
+    "week": 1,
+    "lesson": 2,
+    "reason": "help in quiz: answer shown · MeasurelandsPathTaskCard counts"
+  },
+  {
+    "key": "L1|measurement|w2|l1|help|answer shown · MeasurelandsMassMeasureCard counts",
+    "level": 1,
+    "realm": "measurement",
+    "week": 2,
+    "lesson": 1,
+    "reason": "help in quiz: answer shown · MeasurelandsMassMeasureCard counts"
+  },
+  {
+    "key": "L1|measurement|w2|l1|help|walked to the answer · MeasurelandsMeasureStage add cubes",
+    "level": 1,
+    "realm": "measurement",
+    "week": 2,
+    "lesson": 1,
+    "reason": "help in quiz: walked to the answer · MeasurelandsMeasureStage add cubes"
+  },
+  {
+    "key": "L1|measurement|w2|l2|help|answer shown · MeasurelandsMassMeasureCard counts",
+    "level": 1,
+    "realm": "measurement",
+    "week": 2,
+    "lesson": 2,
+    "reason": "help in quiz: answer shown · MeasurelandsMassMeasureCard counts"
+  },
+  {
+    "key": "L1|measurement|w3|l1|help|answer shown · MeasurelandsCapacityMeasureCard counts",
+    "level": 1,
+    "realm": "measurement",
+    "week": 3,
+    "lesson": 1,
+    "reason": "help in quiz: answer shown · MeasurelandsCapacityMeasureCard counts"
+  },
+  {
+    "key": "L1|measurement|w3|l1|help|walked to the answer · MeasurelandsMeasureStage add cups",
+    "level": 1,
+    "realm": "measurement",
+    "week": 3,
+    "lesson": 1,
+    "reason": "help in quiz: walked to the answer · MeasurelandsMeasureStage add cups"
+  },
+  {
+    "key": "L1|measurement|w3|l2|help|answer shown · MeasurelandsCapacityMeasureCard counts",
+    "level": 1,
+    "realm": "measurement",
+    "week": 3,
+    "lesson": 2,
+    "reason": "help in quiz: answer shown · MeasurelandsCapacityMeasureCard counts"
+  },
+  {
+    "key": "L1|measurement|w5|l1|help|answer shown · MeasurelandsWeekCycleCard count",
+    "level": 1,
+    "realm": "measurement",
+    "week": 5,
+    "lesson": 1,
+    "reason": "help in quiz: answer shown · MeasurelandsWeekCycleCard count"
   },
   {
     "key": "L1|measurement|w5|l1|kind|weekCycle:missing",
@@ -365,7 +677,7 @@
     "realm": "measurement",
     "week": 5,
     "lesson": 1,
-    "reason": "quiz kind \"weekCycle:missing\" is not one the lesson produces (weekCycle:build / weekCycle:count / weekCycle:intro / weekCycle:next)"
+    "reason": "kind mismatch: quiz kind \"weekCycle:missing\" is not one the lesson produces (weekCycle:build / weekCycle:count / weekCycle:intro / weekCycle:next)"
   },
   {
     "key": "L1|measurement|w5|l1|kind|weekCycle:whichWeek",
@@ -373,7 +685,31 @@
     "realm": "measurement",
     "week": 5,
     "lesson": 1,
-    "reason": "quiz kind \"weekCycle:whichWeek\" is not one the lesson produces (weekCycle:build / weekCycle:count / weekCycle:intro / weekCycle:next)"
+    "reason": "kind mismatch: quiz kind \"weekCycle:whichWeek\" is not one the lesson produces (weekCycle:build / weekCycle:count / weekCycle:intro / weekCycle:next)"
+  },
+  {
+    "key": "L1|measurement|w5|l2|help|answer shown · MeasurelandsWeekCycleCard buildMonth",
+    "level": 1,
+    "realm": "measurement",
+    "week": 5,
+    "lesson": 2,
+    "reason": "help in quiz: answer shown · MeasurelandsWeekCycleCard buildMonth"
+  },
+  {
+    "key": "L1|measurement|w5|l2|help|answer shown · MeasurelandsWeekCycleCard findWeeks",
+    "level": 1,
+    "realm": "measurement",
+    "week": 5,
+    "lesson": 2,
+    "reason": "help in quiz: answer shown · MeasurelandsWeekCycleCard findWeeks"
+  },
+  {
+    "key": "L1|measurement|w5|l2|help|strategy note · MeasurelandsWeekCycleCard whichBigger",
+    "level": 1,
+    "realm": "measurement",
+    "week": 5,
+    "lesson": 2,
+    "reason": "help in quiz: strategy note · MeasurelandsWeekCycleCard whichBigger"
   },
   {
     "key": "L1|measurement|w6|l1|kind|calendarFind:match",
@@ -381,7 +717,31 @@
     "realm": "measurement",
     "week": 6,
     "lesson": 1,
-    "reason": "quiz kind \"calendarFind:match\" is not one the lesson produces (calendarFind:event / calendarFind:find / calendarFind:intro / calendarFind:read)"
+    "reason": "kind mismatch: quiz kind \"calendarFind:match\" is not one the lesson produces (calendarFind:event / calendarFind:find / calendarFind:intro / calendarFind:read)"
+  },
+  {
+    "key": "L1|measurement|w6|l2|help|strategy note · MeasurelandsCalendarNavigateCard explore",
+    "level": 1,
+    "realm": "measurement",
+    "week": 6,
+    "lesson": 2,
+    "reason": "help in quiz: strategy note · MeasurelandsCalendarNavigateCard explore"
+  },
+  {
+    "key": "L1|measurement|w7|l1|help|answer shown · MeasurelandsTimeSequenceCard train",
+    "level": 1,
+    "realm": "measurement",
+    "week": 7,
+    "lesson": 1,
+    "reason": "help in quiz: answer shown · MeasurelandsTimeSequenceCard train"
+  },
+  {
+    "key": "L1|measurement|w7|l1|help|strategy note · MeasurelandsTimeSequenceCard build",
+    "level": 1,
+    "realm": "measurement",
+    "week": 7,
+    "lesson": 1,
+    "reason": "help in quiz: strategy note · MeasurelandsTimeSequenceCard build"
   },
   {
     "key": "L1|measurement|w7|l1|kind|timeSequence:meaning",
@@ -389,7 +749,23 @@
     "realm": "measurement",
     "week": 7,
     "lesson": 1,
-    "reason": "quiz kind \"timeSequence:meaning\" is not one the lesson produces (timeSequence:before / timeSequence:build / timeSequence:intro / timeSequence:which)"
+    "reason": "kind mismatch: quiz kind \"timeSequence:meaning\" is not one the lesson produces (timeSequence:before / timeSequence:build / timeSequence:intro / timeSequence:which)"
+  },
+  {
+    "key": "L1|measurement|w7|l2|help|answer shown · MeasurelandsTimeSequenceCard train",
+    "level": 1,
+    "realm": "measurement",
+    "week": 7,
+    "lesson": 2,
+    "reason": "help in quiz: answer shown · MeasurelandsTimeSequenceCard train"
+  },
+  {
+    "key": "L1|measurement|w7|l2|help|strategy note · MeasurelandsTimeSequenceCard build",
+    "level": 1,
+    "realm": "measurement",
+    "week": 7,
+    "lesson": 2,
+    "reason": "help in quiz: strategy note · MeasurelandsTimeSequenceCard build"
   },
   {
     "key": "L1|measurement|w7|l2|kind|timeSequence:meaning",
@@ -397,7 +773,7 @@
     "realm": "measurement",
     "week": 7,
     "lesson": 2,
-    "reason": "quiz kind \"timeSequence:meaning\" is not one the lesson produces (timeSequence:build / timeSequence:intro / timeSequence:sort / timeSequence:which)"
+    "reason": "kind mismatch: quiz kind \"timeSequence:meaning\" is not one the lesson produces (timeSequence:build / timeSequence:intro / timeSequence:sort / timeSequence:which)"
   },
   {
     "key": "L1|measurement|w7|l3|form|build",
@@ -405,7 +781,23 @@
     "realm": "measurement",
     "week": 7,
     "lesson": 3,
-    "reason": "quiz form \"build\" is not one the lesson produces (choice / none)"
+    "reason": "other form: quiz form \"build\" is not one the lesson produces (choice / none)"
+  },
+  {
+    "key": "L1|measurement|w7|l3|help|answer shown · MeasurelandsTimeSequenceCard train",
+    "level": 1,
+    "realm": "measurement",
+    "week": 7,
+    "lesson": 3,
+    "reason": "help in quiz: answer shown · MeasurelandsTimeSequenceCard train"
+  },
+  {
+    "key": "L1|measurement|w7|l3|help|strategy note · MeasurelandsTimeSequenceCard build",
+    "level": 1,
+    "realm": "measurement",
+    "week": 7,
+    "lesson": 3,
+    "reason": "help in quiz: strategy note · MeasurelandsTimeSequenceCard build"
   },
   {
     "key": "L1|measurement|w7|l3|kind|timeSequence:build",
@@ -413,7 +805,7 @@
     "realm": "measurement",
     "week": 7,
     "lesson": 3,
-    "reason": "quiz kind \"timeSequence:build\" is not one the lesson produces (timeSequence:intro / timeSequence:next / timeSequence:which)"
+    "reason": "kind mismatch: quiz kind \"timeSequence:build\" is not one the lesson produces (timeSequence:intro / timeSequence:next / timeSequence:which)"
   },
   {
     "key": "L1|measurement|w7|l3|kind|timeSequence:meaning",
@@ -421,15 +813,7 @@
     "realm": "measurement",
     "week": 7,
     "lesson": 3,
-    "reason": "quiz kind \"timeSequence:meaning\" is not one the lesson produces (timeSequence:intro / timeSequence:next / timeSequence:which)"
-  },
-  {
-    "key": "L1|number|w1|l2|form|typed",
-    "level": 1,
-    "realm": "number",
-    "week": 1,
-    "lesson": 2,
-    "reason": "quiz form \"typed\" is not one the lesson produces (build / choice)"
+    "reason": "kind mismatch: quiz kind \"timeSequence:meaning\" is not one the lesson produces (timeSequence:intro / timeSequence:next / timeSequence:which)"
   },
   {
     "key": "L1|number|w1|l3|form|choice",
@@ -437,31 +821,31 @@
     "realm": "number",
     "week": 1,
     "lesson": 3,
-    "reason": "quiz form \"choice\" is not one the lesson produces (number-line / order / typed)"
+    "reason": "easier form: quiz form \"choice\" is not one the lesson produces (number-line / order / typed)"
   },
   {
-    "key": "L1|number|w2|l3|form|typed",
+    "key": "L1|number|w3|l2|help|running count · Level 1 split board",
     "level": 1,
     "realm": "number",
-    "week": 2,
-    "lesson": 3,
-    "reason": "quiz form \"typed\" is not one the lesson produces (build / number-line)"
+    "week": 3,
+    "lesson": 2,
+    "reason": "help in quiz: running count · Level 1 split board"
   },
   {
-    "key": "L1|number|w4|l1|form|typed",
+    "key": "L1|number|w4|l1|help|strategy note · rows caption",
     "level": 1,
     "realm": "number",
     "week": 4,
     "lesson": 1,
-    "reason": "quiz form \"typed\" is not one the lesson produces (build / choice)"
+    "reason": "help in quiz: strategy note · rows caption"
   },
   {
-    "key": "L1|number|w4|l2|form|number-line+typed",
+    "key": "L1|number|w4|l2|help|strategy note · Level 1 jump board",
     "level": 1,
     "realm": "number",
     "week": 4,
     "lesson": 2,
-    "reason": "quiz form \"number-line+typed\" is not one the lesson produces (choice)"
+    "reason": "help in quiz: strategy note · Level 1 jump board"
   },
   {
     "key": "L1|number|w4|l2|rep|number line",
@@ -469,15 +853,23 @@
     "realm": "number",
     "week": 4,
     "lesson": 2,
-    "reason": "quiz rep \"number line\" is not one the lesson produces (equal groups / numerals and words)"
+    "reason": "foreign representation: quiz rep \"number line\" is not one the lesson produces (equal groups / numerals and words)"
   },
   {
-    "key": "L1|number|w4|l3|form|typed",
+    "key": "L1|number|w4|l3|help|strategy note · rows caption",
     "level": 1,
     "realm": "number",
     "week": 4,
     "lesson": 3,
-    "reason": "quiz form \"typed\" is not one the lesson produces (build / build+choice / choice)"
+    "reason": "help in quiz: strategy note · rows caption"
+  },
+  {
+    "key": "L1|number|w5|l1|help|strategy note · Level 1 act-out mats",
+    "level": 1,
+    "realm": "number",
+    "week": 5,
+    "lesson": 1,
+    "reason": "help in quiz: strategy note · Level 1 act-out mats"
   },
   {
     "key": "L1|number|w5|l1|rep|change",
@@ -485,23 +877,15 @@
     "realm": "number",
     "week": 5,
     "lesson": 1,
-    "reason": "quiz rep \"change\" is not one the lesson produces (part-whole)"
+    "reason": "foreign representation: quiz rep \"change\" is not one the lesson produces (part-whole)"
   },
   {
-    "key": "L1|number|w5|l3|form|typed",
-    "level": 1,
-    "realm": "number",
-    "week": 5,
-    "lesson": 3,
-    "reason": "quiz form \"typed\" is not one the lesson produces (choice)"
-  },
-  {
-    "key": "L1|number|w6|l2|form|typed",
+    "key": "L1|number|w6|l1|help|strategy note · Level 1 act-out mats",
     "level": 1,
     "realm": "number",
     "week": 6,
-    "lesson": 2,
-    "reason": "quiz form \"typed\" is not one the lesson produces (build / choice)"
+    "lesson": 1,
+    "reason": "help in quiz: strategy note · Level 1 act-out mats"
   },
   {
     "key": "L1|number|w7|l1|kind|compare",
@@ -509,7 +893,7 @@
     "realm": "number",
     "week": 7,
     "lesson": 1,
-    "reason": "quiz kind \"compare\" is not one the lesson produces (join / take-away)"
+    "reason": "kind mismatch: quiz kind \"compare\" is not one the lesson produces (join / take-away)"
   },
   {
     "key": "L1|number|w7|l1|kind|share",
@@ -517,15 +901,7 @@
     "realm": "number",
     "week": 7,
     "lesson": 1,
-    "reason": "quiz kind \"share\" is not one the lesson produces (join / take-away)"
-  },
-  {
-    "key": "L1|number|w7|l2|form|typed",
-    "level": 1,
-    "realm": "number",
-    "week": 7,
-    "lesson": 2,
-    "reason": "quiz form \"typed\" is not one the lesson produces (choice)"
+    "reason": "kind mismatch: quiz kind \"share\" is not one the lesson produces (join / take-away)"
   },
   {
     "key": "L1|number|w7|l2|kind|compare",
@@ -533,71 +909,63 @@
     "realm": "number",
     "week": 7,
     "lesson": 2,
-    "reason": "quiz kind \"compare\" is not one the lesson produces (join / take-away)"
+    "reason": "kind mismatch: quiz kind \"compare\" is not one the lesson produces (join / take-away)"
   },
   {
-    "key": "L1|number|w7|l3|form|typed",
+    "key": "L1|number|w9|l1|help|running count · Level 1 share board",
     "level": 1,
     "realm": "number",
-    "week": 7,
-    "lesson": 3,
-    "reason": "quiz form \"typed\" is not one the lesson produces (build / choice)"
+    "week": 9,
+    "lesson": 1,
+    "reason": "help in quiz: running count · Level 1 share board"
   },
   {
-    "key": "L1|number|w10|l1|form|typed",
+    "key": "L1|number|w9|l2|help|running count · Level 1 share board",
+    "level": 1,
+    "realm": "number",
+    "week": 9,
+    "lesson": 2,
+    "reason": "help in quiz: running count · Level 1 share board"
+  },
+  {
+    "key": "L1|number|w9|l3|help|strategy note · rows caption",
+    "level": 1,
+    "realm": "number",
+    "week": 9,
+    "lesson": 3,
+    "reason": "help in quiz: strategy note · rows caption"
+  },
+  {
+    "key": "L1|number|w9|l3|help|strategy note · week 9 rows outlined",
+    "level": 1,
+    "realm": "number",
+    "week": 9,
+    "lesson": 3,
+    "reason": "help in quiz: strategy note · week 9 rows outlined"
+  },
+  {
+    "key": "L1|number|w10|l1|help|strategy note · rows caption",
     "level": 1,
     "realm": "number",
     "week": 10,
     "lesson": 1,
-    "reason": "quiz form \"typed\" is not one the lesson produces (build+choice / choice)"
+    "reason": "help in quiz: strategy note · rows caption"
   },
   {
-    "key": "L1|number|w10|l2|form|build+typed",
+    "key": "L1|number|w10|l2|help|running count · Level 1 array pile",
     "level": 1,
     "realm": "number",
     "week": 10,
     "lesson": 2,
-    "reason": "quiz form \"build+typed\" is not one the lesson produces (build+choice / choice)"
+    "reason": "help in quiz: running count · Level 1 array pile"
   },
   {
-    "key": "L1|number|w10|l3|form|build+typed",
+    "key": "L1|number|w10|l3|help|running count · Level 1 group board",
     "level": 1,
     "realm": "number",
     "week": 10,
     "lesson": 3,
-    "reason": "quiz form \"build+typed\" is not one the lesson produces (choice)"
-  },
-  {
-    "key": "L1|number|w11|l2|form|choice",
-    "level": 1,
-    "realm": "number",
-    "week": 11,
-    "lesson": 2,
-    "reason": "quiz form \"choice\" is not one the lesson produces (build)"
-  },
-  {
-    "key": "L1|number|w11|l3|form|choice",
-    "level": 1,
-    "realm": "number",
-    "week": 11,
-    "lesson": 3,
-    "reason": "quiz form \"choice\" is not one the lesson produces (build)"
-  },
-  {
-    "key": "L1|number|w12|l1|form|typed",
-    "level": 1,
-    "realm": "number",
-    "week": 12,
-    "lesson": 1,
-    "reason": "quiz form \"typed\" is not one the lesson produces (choice)"
-  },
-  {
-    "key": "L1|number|w12|l3|form|typed",
-    "level": 1,
-    "realm": "number",
-    "week": 12,
-    "lesson": 3,
-    "reason": "quiz form \"typed\" is not one the lesson produces (choice)"
+    "reason": "help in quiz: running count · Level 1 group board"
   },
   {
     "key": "L1|number|w12|l3|kind|groups",
@@ -605,7 +973,7 @@
     "realm": "number",
     "week": 12,
     "lesson": 3,
-    "reason": "quiz kind \"groups\" is not one the lesson produces (none)"
+    "reason": "kind mismatch: quiz kind \"groups\" is not one the lesson produces (none)"
   },
   {
     "key": "L1|number|w12|l3|kind|join",
@@ -613,7 +981,7 @@
     "realm": "number",
     "week": 12,
     "lesson": 3,
-    "reason": "quiz kind \"join\" is not one the lesson produces (none)"
+    "reason": "kind mismatch: quiz kind \"join\" is not one the lesson produces (none)"
   },
   {
     "key": "L1|number|w12|l3|kind|take-away",
@@ -621,7 +989,191 @@
     "realm": "number",
     "week": 12,
     "lesson": 3,
-    "reason": "quiz kind \"take-away\" is not one the lesson produces (none)"
+    "reason": "kind mismatch: quiz kind \"take-away\" is not one the lesson produces (none)"
+  },
+  {
+    "key": "L2|measurement|w1|l1|help|answer shown · MeasurelandsPathTaskCard counts",
+    "level": 2,
+    "realm": "measurement",
+    "week": 1,
+    "lesson": 1,
+    "reason": "help in quiz: answer shown · MeasurelandsPathTaskCard counts"
+  },
+  {
+    "key": "L2|measurement|w1|l1|help|walked to the answer · MeasurelandsMeasureStage add units",
+    "level": 2,
+    "realm": "measurement",
+    "week": 1,
+    "lesson": 1,
+    "reason": "help in quiz: walked to the answer · MeasurelandsMeasureStage add units"
+  },
+  {
+    "key": "L2|measurement|w1|l2|help|answer shown · MeasurelandsPathTaskCard counts",
+    "level": 2,
+    "realm": "measurement",
+    "week": 1,
+    "lesson": 2,
+    "reason": "help in quiz: answer shown · MeasurelandsPathTaskCard counts"
+  },
+  {
+    "key": "L2|measurement|w2|l1|help|answer shown · MeasurelandsMassMeasureCard counts",
+    "level": 2,
+    "realm": "measurement",
+    "week": 2,
+    "lesson": 1,
+    "reason": "help in quiz: answer shown · MeasurelandsMassMeasureCard counts"
+  },
+  {
+    "key": "L2|measurement|w2|l1|help|walked to the answer · MeasurelandsMeasureStage add cubes",
+    "level": 2,
+    "realm": "measurement",
+    "week": 2,
+    "lesson": 1,
+    "reason": "help in quiz: walked to the answer · MeasurelandsMeasureStage add cubes"
+  },
+  {
+    "key": "L2|measurement|w2|l2|help|answer shown · MeasurelandsMassMeasureCard counts",
+    "level": 2,
+    "realm": "measurement",
+    "week": 2,
+    "lesson": 2,
+    "reason": "help in quiz: answer shown · MeasurelandsMassMeasureCard counts"
+  },
+  {
+    "key": "L2|measurement|w2|l3|help|answer shown · MeasurelandsMassMeasureCard counts",
+    "level": 2,
+    "realm": "measurement",
+    "week": 2,
+    "lesson": 3,
+    "reason": "help in quiz: answer shown · MeasurelandsMassMeasureCard counts"
+  },
+  {
+    "key": "L2|measurement|w3|l1|help|answer shown · MeasurelandsCapacityMeasureCard counts",
+    "level": 2,
+    "realm": "measurement",
+    "week": 3,
+    "lesson": 1,
+    "reason": "help in quiz: answer shown · MeasurelandsCapacityMeasureCard counts"
+  },
+  {
+    "key": "L2|measurement|w3|l1|help|walked to the answer · MeasurelandsMeasureStage add cups",
+    "level": 2,
+    "realm": "measurement",
+    "week": 3,
+    "lesson": 1,
+    "reason": "help in quiz: walked to the answer · MeasurelandsMeasureStage add cups"
+  },
+  {
+    "key": "L2|measurement|w3|l2|help|answer shown · MeasurelandsCapacityMeasureCard counts",
+    "level": 2,
+    "realm": "measurement",
+    "week": 3,
+    "lesson": 2,
+    "reason": "help in quiz: answer shown · MeasurelandsCapacityMeasureCard counts"
+  },
+  {
+    "key": "L2|measurement|w4|l1|help|walked to the answer · MeasurelandsPathTaskCard measureYourWay",
+    "level": 2,
+    "realm": "measurement",
+    "week": 4,
+    "lesson": 1,
+    "reason": "help in quiz: walked to the answer · MeasurelandsPathTaskCard measureYourWay"
+  },
+  {
+    "key": "L2|measurement|w4|l1|help|walked to the answer · MeasurelandsPathTaskCard reMeasure",
+    "level": 2,
+    "realm": "measurement",
+    "week": 4,
+    "lesson": 1,
+    "reason": "help in quiz: walked to the answer · MeasurelandsPathTaskCard reMeasure"
+  },
+  {
+    "key": "L2|measurement|w4|l2|help|walked to the answer · MeasurelandsPathTaskCard estimateSlider",
+    "level": 2,
+    "realm": "measurement",
+    "week": 4,
+    "lesson": 2,
+    "reason": "help in quiz: walked to the answer · MeasurelandsPathTaskCard estimateSlider"
+  },
+  {
+    "key": "L2|measurement|w4|l3|help|running count · MeasurelandsToolChoiceCard measureIt",
+    "level": 2,
+    "realm": "measurement",
+    "week": 4,
+    "lesson": 3,
+    "reason": "help in quiz: running count · MeasurelandsToolChoiceCard measureIt"
+  },
+  {
+    "key": "L2|measurement|w4|l3|help|walked to the answer · MeasurelandsToolChoiceCard estimateReveal",
+    "level": 2,
+    "realm": "measurement",
+    "week": 4,
+    "lesson": 3,
+    "reason": "help in quiz: walked to the answer · MeasurelandsToolChoiceCard estimateReveal"
+  },
+  {
+    "key": "L2|measurement|w5|l3|help|running count · MeasurelandsFractionTurnCard dial",
+    "level": 2,
+    "realm": "measurement",
+    "week": 5,
+    "lesson": 3,
+    "reason": "help in quiz: running count · MeasurelandsFractionTurnCard dial"
+  },
+  {
+    "key": "L2|measurement|w6|l1|help|running count · MeasurelandsAnalogClockCard build",
+    "level": 2,
+    "realm": "measurement",
+    "week": 6,
+    "lesson": 1,
+    "reason": "help in quiz: running count · MeasurelandsAnalogClockCard build"
+  },
+  {
+    "key": "L2|measurement|w6|l2|help|running count · MeasurelandsAnalogClockCard build",
+    "level": 2,
+    "realm": "measurement",
+    "week": 6,
+    "lesson": 2,
+    "reason": "help in quiz: running count · MeasurelandsAnalogClockCard build"
+  },
+  {
+    "key": "L2|measurement|w6|l3|help|running count · MeasurelandsFractionTurnCard dial",
+    "level": 2,
+    "realm": "measurement",
+    "week": 6,
+    "lesson": 3,
+    "reason": "help in quiz: running count · MeasurelandsFractionTurnCard dial"
+  },
+  {
+    "key": "L2|measurement|w7|l1|help|answer shown · MeasurelandsCalendarNavigateCard whichCount",
+    "level": 2,
+    "realm": "measurement",
+    "week": 7,
+    "lesson": 1,
+    "reason": "help in quiz: answer shown · MeasurelandsCalendarNavigateCard whichCount"
+  },
+  {
+    "key": "L2|measurement|w7|l1|help|running count · MeasurelandsCalendarNavigateCard",
+    "level": 2,
+    "realm": "measurement",
+    "week": 7,
+    "lesson": 1,
+    "reason": "help in quiz: running count · MeasurelandsCalendarNavigateCard"
+  },
+  {
+    "key": "L2|measurement|w7|l2|help|running count · MeasurelandsCalendarNavigateCard",
+    "level": 2,
+    "realm": "measurement",
+    "week": 7,
+    "lesson": 2,
+    "reason": "help in quiz: running count · MeasurelandsCalendarNavigateCard"
+  },
+  {
+    "key": "L2|measurement|w7|l3|help|answer shown · MeasurelandsCalendarNavigateCard whichCount",
+    "level": 2,
+    "realm": "measurement",
+    "week": 7,
+    "lesson": 3,
+    "reason": "help in quiz: answer shown · MeasurelandsCalendarNavigateCard whichCount"
   },
   {
     "key": "L2|number|w1|l1|form|choice",
@@ -629,23 +1181,7 @@
     "realm": "number",
     "week": 1,
     "lesson": 1,
-    "reason": "quiz form \"choice\" is not one the lesson produces (build / typed)"
-  },
-  {
-    "key": "L2|number|w1|l1|rep|numerals and words",
-    "level": 2,
-    "realm": "number",
-    "week": 1,
-    "lesson": 1,
-    "reason": "quiz rep \"numerals and words\" is not one the lesson produces (number_order / place value blocks)"
-  },
-  {
-    "key": "L2|number|w1|l2|rep|numerals and words",
-    "level": 2,
-    "realm": "number",
-    "week": 1,
-    "lesson": 2,
-    "reason": "quiz rep \"numerals and words\" is not one the lesson produces (partition_expand / place value blocks)"
+    "reason": "easier form: quiz form \"choice\" is not one the lesson produces (build / typed)"
   },
   {
     "key": "L2|number|w1|l3|form|choice",
@@ -653,7 +1189,7 @@
     "realm": "number",
     "week": 1,
     "lesson": 3,
-    "reason": "quiz form \"choice\" is not one the lesson produces (build / typed)"
+    "reason": "easier form: quiz form \"choice\" is not one the lesson produces (build / typed)"
   },
   {
     "key": "L2|number|w3|l2|form|choice",
@@ -661,7 +1197,7 @@
     "realm": "number",
     "week": 3,
     "lesson": 2,
-    "reason": "quiz form \"choice\" is not one the lesson produces (build+typed)"
+    "reason": "easier form: quiz form \"choice\" is not one the lesson produces (build+typed)"
   },
   {
     "key": "L2|number|w5|l1|rep|number line",
@@ -669,7 +1205,7 @@
     "realm": "number",
     "week": 5,
     "lesson": 1,
-    "reason": "quiz rep \"number line\" is not one the lesson produces (addition_strategy / numerals and words)"
+    "reason": "foreign representation: quiz rep \"number line\" is not one the lesson produces (addition_strategy / numerals and words)"
   },
   {
     "key": "L2|number|w6|l1|rep|number line",
@@ -677,15 +1213,15 @@
     "realm": "number",
     "week": 6,
     "lesson": 1,
-    "reason": "quiz rep \"number line\" is not one the lesson produces (numerals and words / subtraction_strategy)"
+    "reason": "foreign representation: quiz rep \"number line\" is not one the lesson produces (numerals and words / subtraction_strategy)"
   },
   {
-    "key": "L2|number|w8|l1|form|typed",
+    "key": "L2|number|w8|l1|help|strategy note · rows caption",
     "level": 2,
     "realm": "number",
     "week": 8,
     "lesson": 1,
-    "reason": "quiz form \"typed\" is not one the lesson produces (build / choice)"
+    "reason": "help in quiz: strategy note · rows caption"
   },
   {
     "key": "L2|number|w8|l1|rep|equal groups",
@@ -693,47 +1229,7 @@
     "realm": "number",
     "week": 8,
     "lesson": 1,
-    "reason": "quiz rep \"equal groups\" is not one the lesson produces (fact_family / skip_count)"
-  },
-  {
-    "key": "L2|number|w8|l1|rep|numerals and words",
-    "level": 2,
-    "realm": "number",
-    "week": 8,
-    "lesson": 1,
-    "reason": "quiz rep \"numerals and words\" is not one the lesson produces (fact_family / skip_count)"
-  },
-  {
-    "key": "L2|number|w8|l2|form|typed",
-    "level": 2,
-    "realm": "number",
-    "week": 8,
-    "lesson": 2,
-    "reason": "quiz form \"typed\" is not one the lesson produces (build)"
-  },
-  {
-    "key": "L2|number|w8|l2|rep|numerals and words",
-    "level": 2,
-    "realm": "number",
-    "week": 8,
-    "lesson": 2,
-    "reason": "quiz rep \"numerals and words\" is not one the lesson produces (skip_count)"
-  },
-  {
-    "key": "L2|number|w8|l3|form|choice",
-    "level": 2,
-    "realm": "number",
-    "week": 8,
-    "lesson": 3,
-    "reason": "quiz form \"choice\" is not one the lesson produces (build)"
-  },
-  {
-    "key": "L2|number|w8|l3|form|typed",
-    "level": 2,
-    "realm": "number",
-    "week": 8,
-    "lesson": 3,
-    "reason": "quiz form \"typed\" is not one the lesson produces (build)"
+    "reason": "foreign representation: quiz rep \"equal groups\" is not one the lesson produces (fact_family / skip_count)"
   },
   {
     "key": "L2|number|w8|l3|rep|additive_pattern",
@@ -741,63 +1237,87 @@
     "realm": "number",
     "week": 8,
     "lesson": 3,
-    "reason": "quiz rep \"additive_pattern\" is not one the lesson produces (skip_count)"
+    "reason": "foreign representation: quiz rep \"additive_pattern\" is not one the lesson produces (skip_count)"
   },
   {
-    "key": "L2|number|w8|l3|rep|numerals and words",
-    "level": 2,
-    "realm": "number",
-    "week": 8,
-    "lesson": 3,
-    "reason": "quiz rep \"numerals and words\" is not one the lesson produces (skip_count)"
-  },
-  {
-    "key": "L2|number|w9|l1|form|typed",
+    "key": "L2|number|w9|l1|help|strategy note · rows caption",
     "level": 2,
     "realm": "number",
     "week": 9,
     "lesson": 1,
-    "reason": "quiz form \"typed\" is not one the lesson produces (build+choice)"
+    "reason": "help in quiz: strategy note · rows caption"
   },
   {
-    "key": "L2|number|w10|l1|form|typed",
+    "key": "L2|number|w9|l1|help|strategy note · week 9 rows outlined",
     "level": 2,
     "realm": "number",
-    "week": 10,
+    "week": 9,
     "lesson": 1,
-    "reason": "quiz form \"typed\" is not one the lesson produces (build+choice / choice)"
+    "reason": "help in quiz: strategy note · week 9 rows outlined"
   },
   {
-    "key": "L2|number|w10|l2|form|typed",
+    "key": "L2|number|w9|l2|help|strategy note · rows caption",
     "level": 2,
     "realm": "number",
-    "week": 10,
+    "week": 9,
     "lesson": 2,
-    "reason": "quiz form \"typed\" is not one the lesson produces (build+choice / choice)"
+    "reason": "help in quiz: strategy note · rows caption"
   },
   {
-    "key": "L2|number|w11|l1|form|build+typed",
+    "key": "L2|number|w9|l2|help|strategy note · week 9 rows outlined",
     "level": 2,
     "realm": "number",
-    "week": 11,
-    "lesson": 1,
-    "reason": "quiz form \"build+typed\" is not one the lesson produces (build+choice)"
-  },
-  {
-    "key": "L2|number|w11|l2|form|typed",
-    "level": 2,
-    "realm": "number",
-    "week": 11,
+    "week": 9,
     "lesson": 2,
-    "reason": "quiz form \"typed\" is not one the lesson produces (build+choice)"
+    "reason": "help in quiz: strategy note · week 9 rows outlined"
   },
   {
-    "key": "L2|number|w11|l3|form|typed",
+    "key": "L2|number|w9|l3|help|strategy note · rows caption",
     "level": 2,
     "realm": "number",
-    "week": 11,
+    "week": 9,
     "lesson": 3,
-    "reason": "quiz form \"typed\" is not one the lesson produces (choice)"
+    "reason": "help in quiz: strategy note · rows caption"
+  },
+  {
+    "key": "L2|number|w9|l3|help|strategy note · week 9 rows outlined",
+    "level": 2,
+    "realm": "number",
+    "week": 9,
+    "lesson": 3,
+    "reason": "help in quiz: strategy note · week 9 rows outlined"
+  },
+  {
+    "key": "L2|number|w10|l1|help|strategy note · rows caption",
+    "level": 2,
+    "realm": "number",
+    "week": 10,
+    "lesson": 1,
+    "reason": "help in quiz: strategy note · rows caption"
+  },
+  {
+    "key": "L2|number|w10|l2|help|strategy note · rows caption",
+    "level": 2,
+    "realm": "number",
+    "week": 10,
+    "lesson": 2,
+    "reason": "help in quiz: strategy note · rows caption"
+  },
+  {
+    "key": "L2|number|w10|l3|help|strategy note · rows caption",
+    "level": 2,
+    "realm": "number",
+    "week": 10,
+    "lesson": 3,
+    "reason": "help in quiz: strategy note · rows caption"
+  },
+  {
+    "key": "L2|number|w11|l1|help|running count · Level 2 money board",
+    "level": 2,
+    "realm": "number",
+    "week": 11,
+    "lesson": 1,
+    "reason": "help in quiz: running count · Level 2 money board"
   },
   {
     "key": "L2|number|w12|l1|form|choice",
@@ -805,23 +1325,7 @@
     "realm": "number",
     "week": 12,
     "lesson": 1,
-    "reason": "quiz form \"choice\" is not one the lesson produces (build)"
-  },
-  {
-    "key": "L2|number|w12|l2|form|choice",
-    "level": 2,
-    "realm": "number",
-    "week": 12,
-    "lesson": 2,
-    "reason": "quiz form \"choice\" is not one the lesson produces (build)"
-  },
-  {
-    "key": "L2|number|w12|l2|form|typed",
-    "level": 2,
-    "realm": "number",
-    "week": 12,
-    "lesson": 2,
-    "reason": "quiz form \"typed\" is not one the lesson produces (build)"
+    "reason": "easier form: quiz form \"choice\" is not one the lesson produces (build)"
   },
   {
     "key": "L2|number|w12|l3|form|choice",
@@ -829,7 +1333,7 @@
     "realm": "number",
     "week": 12,
     "lesson": 3,
-    "reason": "quiz form \"choice\" is not one the lesson produces (build)"
+    "reason": "easier form: quiz form \"choice\" is not one the lesson produces (build)"
   },
   {
     "key": "L3|chance|w1|l1|rep|die",
@@ -837,31 +1341,7 @@
     "realm": "chance",
     "week": 1,
     "lesson": 1,
-    "reason": "quiz rep \"die\" is not one the lesson produces (scale)"
-  },
-  {
-    "key": "L3|chance|w2|l1|rep|text",
-    "level": 3,
-    "realm": "chance",
-    "week": 2,
-    "lesson": 1,
-    "reason": "quiz rep \"text\" is not one the lesson produces (scale)"
-  },
-  {
-    "key": "L3|chance|w2|l2|rep|text",
-    "level": 3,
-    "realm": "chance",
-    "week": 2,
-    "lesson": 2,
-    "reason": "quiz rep \"text\" is not one the lesson produces (scale)"
-  },
-  {
-    "key": "L3|chance|w2|l3|rep|text",
-    "level": 3,
-    "realm": "chance",
-    "week": 2,
-    "lesson": 3,
-    "reason": "quiz rep \"text\" is not one the lesson produces (scale)"
+    "reason": "foreign representation: quiz rep \"die\" is not one the lesson produces (scale)"
   },
   {
     "key": "L3|chance|w5|l1|rep|frequency",
@@ -869,15 +1349,7 @@
     "realm": "chance",
     "week": 5,
     "lesson": 1,
-    "reason": "quiz rep \"frequency\" is not one the lesson produces (coin / die / spinner)"
-  },
-  {
-    "key": "L3|chance|w5|l2|form|choice",
-    "level": 3,
-    "realm": "chance",
-    "week": 5,
-    "lesson": 2,
-    "reason": "quiz form \"choice\" is not one the lesson produces (build)"
+    "reason": "foreign representation: quiz rep \"frequency\" is not one the lesson produces (coin / die / spinner)"
   },
   {
     "key": "L3|chance|w5|l2|rep|frequency",
@@ -885,15 +1357,7 @@
     "realm": "chance",
     "week": 5,
     "lesson": 2,
-    "reason": "quiz rep \"frequency\" is not one the lesson produces (coin / die / spinner)"
-  },
-  {
-    "key": "L3|chance|w5|l3|form|choice",
-    "level": 3,
-    "realm": "chance",
-    "week": 5,
-    "lesson": 3,
-    "reason": "quiz form \"choice\" is not one the lesson produces (build)"
+    "reason": "foreign representation: quiz rep \"frequency\" is not one the lesson produces (coin / die / spinner)"
   },
   {
     "key": "L3|chance|w5|l3|rep|frequency",
@@ -901,15 +1365,79 @@
     "realm": "chance",
     "week": 5,
     "lesson": 3,
-    "reason": "quiz rep \"frequency\" is not one the lesson produces (coin / die / spinner)"
+    "reason": "foreign representation: quiz rep \"frequency\" is not one the lesson produces (coin / die / spinner)"
   },
   {
-    "key": "L3|number|w1|l1|rep|numerals and words",
+    "key": "L3|measurement|w1|l1|help|answer shown · MeasurelandsRulerCard zero mark",
     "level": 3,
-    "realm": "number",
+    "realm": "measurement",
     "week": 1,
     "lesson": 1,
-    "reason": "quiz rep \"numerals and words\" is not one the lesson produces (number line / place value blocks)"
+    "reason": "help in quiz: answer shown · MeasurelandsRulerCard zero mark"
+  },
+  {
+    "key": "L3|measurement|w1|l1|help|walked to the answer · MeasurelandsRulerCard line up",
+    "level": 3,
+    "realm": "measurement",
+    "week": 1,
+    "lesson": 1,
+    "reason": "help in quiz: walked to the answer · MeasurelandsRulerCard line up"
+  },
+  {
+    "key": "L3|measurement|w1|l2|help|answer shown · MeasurelandsRulerCard zero mark",
+    "level": 3,
+    "realm": "measurement",
+    "week": 1,
+    "lesson": 2,
+    "reason": "help in quiz: answer shown · MeasurelandsRulerCard zero mark"
+  },
+  {
+    "key": "L3|measurement|w1|l2|help|walked to the answer · MeasurelandsRulerCard line up",
+    "level": 3,
+    "realm": "measurement",
+    "week": 1,
+    "lesson": 2,
+    "reason": "help in quiz: walked to the answer · MeasurelandsRulerCard line up"
+  },
+  {
+    "key": "L3|measurement|w1|l3|help|walked to the answer · MeasurelandsRulerCard line up",
+    "level": 3,
+    "realm": "measurement",
+    "week": 1,
+    "lesson": 3,
+    "reason": "help in quiz: walked to the answer · MeasurelandsRulerCard line up"
+  },
+  {
+    "key": "L3|measurement|w2|l1|help|worked example · MeasurelandsRulerCard metre stick",
+    "level": 3,
+    "realm": "measurement",
+    "week": 2,
+    "lesson": 1,
+    "reason": "help in quiz: worked example · MeasurelandsRulerCard metre stick"
+  },
+  {
+    "key": "L3|measurement|w7|l2|help|answer shown · MeasurelandsAngleCard corner tester",
+    "level": 3,
+    "realm": "measurement",
+    "week": 7,
+    "lesson": 2,
+    "reason": "help in quiz: answer shown · MeasurelandsAngleCard corner tester"
+  },
+  {
+    "key": "L3|measurement|w7|l3|help|answer shown · MeasurelandsAngleCard corner tester",
+    "level": 3,
+    "realm": "measurement",
+    "week": 7,
+    "lesson": 3,
+    "reason": "help in quiz: answer shown · MeasurelandsAngleCard corner tester"
+  },
+  {
+    "key": "L3|measurement|w8|l3|help|answer shown · MeasurelandsAngleCard corner tester",
+    "level": 3,
+    "realm": "measurement",
+    "week": 8,
+    "lesson": 3,
+    "reason": "help in quiz: answer shown · MeasurelandsAngleCard corner tester"
   },
   {
     "key": "L3|number|w1|l3|form|choice",
@@ -917,7 +1445,7 @@
     "realm": "number",
     "week": 1,
     "lesson": 3,
-    "reason": "quiz form \"choice\" is not one the lesson produces (build / typed)"
+    "reason": "easier form: quiz form \"choice\" is not one the lesson produces (build / typed)"
   },
   {
     "key": "L3|number|w2|l1|rep|objects",
@@ -925,15 +1453,7 @@
     "realm": "number",
     "week": 2,
     "lesson": 1,
-    "reason": "quiz rep \"objects\" is not one the lesson produces (equal groups)"
-  },
-  {
-    "key": "L3|number|w2|l2|form|typed",
-    "level": 3,
-    "realm": "number",
-    "week": 2,
-    "lesson": 2,
-    "reason": "quiz form \"typed\" is not one the lesson produces (build / build+choice / choice / number-line)"
+    "reason": "foreign representation: quiz rep \"objects\" is not one the lesson produces (equal groups)"
   },
   {
     "key": "L3|number|w2|l3|form|choice",
@@ -941,103 +1461,7 @@
     "realm": "number",
     "week": 2,
     "lesson": 3,
-    "reason": "quiz form \"choice\" is not one the lesson produces (build / build+typed / number-line / typed)"
-  },
-  {
-    "key": "L3|number|w3|l2|form|typed",
-    "level": 3,
-    "realm": "number",
-    "week": 3,
-    "lesson": 2,
-    "reason": "quiz form \"typed\" is not one the lesson produces (build / build+choice)"
-  },
-  {
-    "key": "L3|number|w6|l1|form|typed",
-    "level": 3,
-    "realm": "number",
-    "week": 6,
-    "lesson": 1,
-    "reason": "quiz form \"typed\" is not one the lesson produces (build+choice)"
-  },
-  {
-    "key": "L3|number|w6|l1|rep|numerals and words",
-    "level": 3,
-    "realm": "number",
-    "week": 6,
-    "lesson": 1,
-    "reason": "quiz rep \"numerals and words\" is not one the lesson produces (mixed_word_problem)"
-  },
-  {
-    "key": "L3|number|w6|l2|form|typed",
-    "level": 3,
-    "realm": "number",
-    "week": 6,
-    "lesson": 2,
-    "reason": "quiz form \"typed\" is not one the lesson produces (build+choice)"
-  },
-  {
-    "key": "L3|number|w6|l2|rep|numerals and words",
-    "level": 3,
-    "realm": "number",
-    "week": 6,
-    "lesson": 2,
-    "reason": "quiz rep \"numerals and words\" is not one the lesson produces (mixed_word_problem)"
-  },
-  {
-    "key": "L3|number|w6|l3|rep|numerals and words",
-    "level": 3,
-    "realm": "number",
-    "week": 6,
-    "lesson": 3,
-    "reason": "quiz rep \"numerals and words\" is not one the lesson produces (mixed_word_problem)"
-  },
-  {
-    "key": "L3|number|w7|l1|form|typed",
-    "level": 3,
-    "realm": "number",
-    "week": 7,
-    "lesson": 1,
-    "reason": "quiz form \"typed\" is not one the lesson produces (build+choice)"
-  },
-  {
-    "key": "L3|number|w8|l1|form|typed",
-    "level": 3,
-    "realm": "number",
-    "week": 8,
-    "lesson": 1,
-    "reason": "quiz form \"typed\" is not one the lesson produces (build / choice)"
-  },
-  {
-    "key": "L3|number|w9|l1|form|typed",
-    "level": 3,
-    "realm": "number",
-    "week": 9,
-    "lesson": 1,
-    "reason": "quiz form \"typed\" is not one the lesson produces (build+choice)"
-  },
-  {
-    "key": "L3|number|w9|l2|form|typed",
-    "level": 3,
-    "realm": "number",
-    "week": 9,
-    "lesson": 2,
-    "reason": "quiz form \"typed\" is not one the lesson produces (build+choice / choice)"
-  },
-  {
-    "key": "L3|number|w9|l2|rep|numerals and words",
-    "level": 3,
-    "realm": "number",
-    "week": 9,
-    "lesson": 2,
-    "reason": "quiz rep \"numerals and words\" is not one the lesson produces (money / price list)"
-  },
-  {
-    "key": "L3|number|w9|l3|form|typed",
-    "level": 3,
-    "realm": "number",
-    "week": 9,
-    "lesson": 3,
-    "reason": "quiz form \"typed\" is not one the lesson produces (build+choice)"
+    "reason": "easier form: quiz form \"choice\" is not one the lesson produces (build / build+typed / number-line / typed)"
   },
   {
     "key": "L3|number|w9|l3|rep|money",
@@ -1045,47 +1469,7 @@
     "realm": "number",
     "week": 9,
     "lesson": 3,
-    "reason": "quiz rep \"money\" is not one the lesson produces (price list)"
-  },
-  {
-    "key": "L3|number|w10|l1|rep|numerals and words",
-    "level": 3,
-    "realm": "number",
-    "week": 10,
-    "lesson": 1,
-    "reason": "quiz rep \"numerals and words\" is not one the lesson produces (skip_count)"
-  },
-  {
-    "key": "L3|number|w10|l2|form|typed",
-    "level": 3,
-    "realm": "number",
-    "week": 10,
-    "lesson": 2,
-    "reason": "quiz form \"typed\" is not one the lesson produces (build)"
-  },
-  {
-    "key": "L3|number|w10|l2|rep|numerals and words",
-    "level": 3,
-    "realm": "number",
-    "week": 10,
-    "lesson": 2,
-    "reason": "quiz rep \"numerals and words\" is not one the lesson produces (skip_count)"
-  },
-  {
-    "key": "L3|number|w10|l3|form|choice",
-    "level": 3,
-    "realm": "number",
-    "week": 10,
-    "lesson": 3,
-    "reason": "quiz form \"choice\" is not one the lesson produces (typed)"
-  },
-  {
-    "key": "L3|number|w10|l3|rep|numerals and words",
-    "level": 3,
-    "realm": "number",
-    "week": 10,
-    "lesson": 3,
-    "reason": "quiz rep \"numerals and words\" is not one the lesson produces (skip_count)"
+    "reason": "foreign representation: quiz rep \"money\" is not one the lesson produces (price list)"
   },
   {
     "key": "L3|number|w11|l1|form|choice",
@@ -1093,7 +1477,7 @@
     "realm": "number",
     "week": 11,
     "lesson": 1,
-    "reason": "quiz form \"choice\" is not one the lesson produces (build)"
+    "reason": "easier form: quiz form \"choice\" is not one the lesson produces (build)"
   },
   {
     "key": "L3|number|w11|l2|rep|equal groups",
@@ -1101,15 +1485,7 @@
     "realm": "number",
     "week": 11,
     "lesson": 2,
-    "reason": "quiz rep \"equal groups\" is not one the lesson produces (fraction model)"
-  },
-  {
-    "key": "L3|number|w11|l3|rep|numerals and words",
-    "level": 3,
-    "realm": "number",
-    "week": 11,
-    "lesson": 3,
-    "reason": "quiz rep \"numerals and words\" is not one the lesson produces (fraction model)"
+    "reason": "foreign representation: quiz rep \"equal groups\" is not one the lesson produces (fraction model)"
   },
   {
     "key": "L3|number|w12|l1|kind|compare",
@@ -1117,7 +1493,7 @@
     "realm": "number",
     "week": 12,
     "lesson": 1,
-    "reason": "quiz kind \"compare\" is not one the lesson produces (none)"
+    "reason": "kind mismatch: quiz kind \"compare\" is not one the lesson produces (none)"
   },
   {
     "key": "L3|number|w12|l2|form|choice",
@@ -1125,15 +1501,7 @@
     "realm": "number",
     "week": 12,
     "lesson": 2,
-    "reason": "quiz form \"choice\" is not one the lesson produces (build / number-line)"
-  },
-  {
-    "key": "L3|number|w12|l2|rep|numerals and words",
-    "level": 3,
-    "realm": "number",
-    "week": 12,
-    "lesson": 2,
-    "reason": "quiz rep \"numerals and words\" is not one the lesson produces (number line)"
+    "reason": "easier form: quiz form \"choice\" is not one the lesson produces (build / number-line)"
   },
   {
     "key": "L3|number|w12|l3|form|choice",
@@ -1141,15 +1509,7 @@
     "realm": "number",
     "week": 12,
     "lesson": 3,
-    "reason": "quiz form \"choice\" is not one the lesson produces (typed)"
-  },
-  {
-    "key": "L3|number|w12|l3|rep|numerals and words",
-    "level": 3,
-    "realm": "number",
-    "week": 12,
-    "lesson": 3,
-    "reason": "quiz rep \"numerals and words\" is not one the lesson produces (fraction_compare)"
+    "reason": "easier form: quiz form \"choice\" is not one the lesson produces (typed)"
   },
   {
     "key": "L3|pattern|w4|l2|kind|inverse_step_card",
@@ -1157,7 +1517,7 @@
     "realm": "pattern",
     "week": 4,
     "lesson": 2,
-    "reason": "quiz kind \"inverse_step_card\" is not one the lesson produces (array)"
+    "reason": "kind mismatch: quiz kind \"inverse_step_card\" is not one the lesson produces (array)"
   },
   {
     "key": "L3|pattern|w4|l3|kind|inverse_step_card",
@@ -1165,7 +1525,7 @@
     "realm": "pattern",
     "week": 4,
     "lesson": 3,
-    "reason": "quiz kind \"inverse_step_card\" is not one the lesson produces (array)"
+    "reason": "kind mismatch: quiz kind \"inverse_step_card\" is not one the lesson produces (array)"
   },
   {
     "key": "L3|pattern|w7|l1|kind|expression_flow",
@@ -1173,7 +1533,15 @@
     "realm": "pattern",
     "week": 7,
     "lesson": 1,
-    "reason": "quiz kind \"expression_flow\" is not one the lesson produces (pattern_sequence_strip)"
+    "reason": "kind mismatch: quiz kind \"expression_flow\" is not one the lesson produces (pattern_sequence_strip)"
+  },
+  {
+    "key": "L3|pattern|w7|l2|help|strategy note · card note",
+    "level": 3,
+    "realm": "pattern",
+    "week": 7,
+    "lesson": 2,
+    "reason": "help in quiz: strategy note · card note"
   },
   {
     "key": "L3|pattern|w7|l2|kind|expression_flow",
@@ -1181,7 +1549,15 @@
     "realm": "pattern",
     "week": 7,
     "lesson": 2,
-    "reason": "quiz kind \"expression_flow\" is not one the lesson produces (input_output_table / pattern_sequence_strip)"
+    "reason": "kind mismatch: quiz kind \"expression_flow\" is not one the lesson produces (input_output_table / pattern_sequence_strip)"
+  },
+  {
+    "key": "L3|pattern|w7|l3|help|strategy note · card note",
+    "level": 3,
+    "realm": "pattern",
+    "week": 7,
+    "lesson": 3,
+    "reason": "help in quiz: strategy note · card note"
   },
   {
     "key": "L3|space|w1|l3|kind|starpathObject:compare",
@@ -1189,7 +1565,7 @@
     "realm": "space",
     "week": 1,
     "lesson": 3,
-    "reason": "quiz kind \"starpathObject:compare\" is not one the lesson produces (starpathObject:find / starpathShapeIntro:intro)"
+    "reason": "kind mismatch: quiz kind \"starpathObject:compare\" is not one the lesson produces (starpathObject:find / starpathShapeIntro:intro)"
   },
   {
     "key": "L3|space|w3|l1|form|choice",
@@ -1197,7 +1573,7 @@
     "realm": "space",
     "week": 3,
     "lesson": 1,
-    "reason": "quiz form \"choice\" is not one the lesson produces (build / none)"
+    "reason": "easier form: quiz form \"choice\" is not one the lesson produces (build / none)"
   },
   {
     "key": "L3|space|w3|l1|kind|starpathObject:find",
@@ -1205,7 +1581,7 @@
     "realm": "space",
     "week": 3,
     "lesson": 1,
-    "reason": "quiz kind \"starpathObject:find\" is not one the lesson produces (starpathObject:build / starpathShapeIntro:intro)"
+    "reason": "kind mismatch: quiz kind \"starpathObject:find\" is not one the lesson produces (starpathObject:build / starpathShapeIntro:intro)"
   },
   {
     "key": "L3|space|w3|l2|kind|starpathObject:name",
@@ -1213,7 +1589,7 @@
     "realm": "space",
     "week": 3,
     "lesson": 2,
-    "reason": "quiz kind \"starpathObject:name\" is not one the lesson produces (starpathObject:find / starpathShapeIntro:intro)"
+    "reason": "kind mismatch: quiz kind \"starpathObject:name\" is not one the lesson produces (starpathObject:find / starpathShapeIntro:intro)"
   },
   {
     "key": "L3|space|w3|l3|form|build",
@@ -1221,7 +1597,7 @@
     "realm": "space",
     "week": 3,
     "lesson": 3,
-    "reason": "quiz form \"build\" is not one the lesson produces (choice / none)"
+    "reason": "other form: quiz form \"build\" is not one the lesson produces (choice / none)"
   },
   {
     "key": "L3|space|w3|l3|kind|starpathObject:classify",
@@ -1229,7 +1605,7 @@
     "realm": "space",
     "week": 3,
     "lesson": 3,
-    "reason": "quiz kind \"starpathObject:classify\" is not one the lesson produces (starpathObject:name / starpathShapeIntro:intro)"
+    "reason": "kind mismatch: quiz kind \"starpathObject:classify\" is not one the lesson produces (starpathObject:name / starpathShapeIntro:intro)"
   },
   {
     "key": "L3|space|w4|l2|kind|starpathMapLocate:relative",
@@ -1237,7 +1613,7 @@
     "realm": "space",
     "week": 4,
     "lesson": 2,
-    "reason": "quiz kind \"starpathMapLocate:relative\" is not one the lesson produces (starpathMapLocate:viewpoint / starpathShapeIntro:intro)"
+    "reason": "kind mismatch: quiz kind \"starpathMapLocate:relative\" is not one the lesson produces (starpathMapLocate:viewpoint / starpathShapeIntro:intro)"
   },
   {
     "key": "L3|space|w7|l2|kind|starpathMapCreate",
@@ -1245,7 +1621,7 @@
     "realm": "space",
     "week": 7,
     "lesson": 2,
-    "reason": "quiz kind \"starpathMapCreate\" is not one the lesson produces (starpathMapLocate:symbol / starpathMapRoute:mission / starpathObject:name / starpathShapeIntro:intro)"
+    "reason": "kind mismatch: quiz kind \"starpathMapCreate\" is not one the lesson produces (starpathMapLocate:symbol / starpathMapRoute:mission / starpathObject:name / starpathShapeIntro:intro)"
   },
   {
     "key": "L3|space|w7|l3|kind|starpathMapRoute:give",
@@ -1253,7 +1629,7 @@
     "realm": "space",
     "week": 7,
     "lesson": 3,
-    "reason": "quiz kind \"starpathMapRoute:give\" is not one the lesson produces (starpathMapRoute:debug / starpathMapRoute:mission / starpathObject:find / starpathShapeIntro:intro)"
+    "reason": "kind mismatch: quiz kind \"starpathMapRoute:give\" is not one the lesson produces (starpathMapRoute:debug / starpathMapRoute:mission / starpathObject:find / starpathShapeIntro:intro)"
   },
   {
     "key": "L4|chance|w3|l2|rep|bag",
@@ -1261,119 +1637,127 @@
     "realm": "chance",
     "week": 3,
     "lesson": 2,
-    "reason": "quiz rep \"bag\" is not one the lesson produces (text)"
+    "reason": "foreign representation: quiz rep \"bag\" is not one the lesson produces (text)"
   },
   {
-    "key": "L4|chance|w4|l3|form|choice",
+    "key": "L4|measurement|w1|l1|help|strategy note · MeasurelandsRulerCard mm",
     "level": 4,
-    "realm": "chance",
-    "week": 4,
-    "lesson": 3,
-    "reason": "quiz form \"choice\" is not one the lesson produces (build)"
-  },
-  {
-    "key": "L4|chance|w4|l3|rep|text",
-    "level": 4,
-    "realm": "chance",
-    "week": 4,
-    "lesson": 3,
-    "reason": "quiz rep \"text\" is not one the lesson produces (spinner)"
-  },
-  {
-    "key": "L4|number|w1|l1|rep|numerals and words",
-    "level": 4,
-    "realm": "number",
+    "realm": "measurement",
     "week": 1,
     "lesson": 1,
-    "reason": "quiz rep \"numerals and words\" is not one the lesson produces (decimal_model / number line)"
+    "reason": "help in quiz: strategy note · MeasurelandsRulerCard mm"
   },
   {
-    "key": "L4|number|w1|l2|rep|numerals and words",
+    "key": "L4|measurement|w1|l2|help|answer shown · MeasurelandsRulerCard zero mark",
     "level": 4,
-    "realm": "number",
+    "realm": "measurement",
     "week": 1,
     "lesson": 2,
-    "reason": "quiz rep \"numerals and words\" is not one the lesson produces (decimal_model / number line)"
+    "reason": "help in quiz: answer shown · MeasurelandsRulerCard zero mark"
   },
   {
-    "key": "L4|number|w1|l3|rep|numerals and words",
+    "key": "L4|measurement|w1|l2|help|strategy note · MeasurelandsRulerCard mm",
     "level": 4,
-    "realm": "number",
+    "realm": "measurement",
     "week": 1,
-    "lesson": 3,
-    "reason": "quiz rep \"numerals and words\" is not one the lesson produces (decimal_model / number line)"
+    "lesson": 2,
+    "reason": "help in quiz: strategy note · MeasurelandsRulerCard mm"
   },
   {
-    "key": "L4|number|w2|l3|form|typed",
+    "key": "L4|measurement|w3|l1|help|answer shown · MeasurelandsTemperatureCard values",
     "level": 4,
-    "realm": "number",
-    "week": 2,
-    "lesson": 3,
-    "reason": "quiz form \"typed\" is not one the lesson produces (number-line)"
+    "realm": "measurement",
+    "week": 3,
+    "lesson": 1,
+    "reason": "help in quiz: answer shown · MeasurelandsTemperatureCard values"
   },
   {
-    "key": "L4|number|w2|l3|rep|numerals and words",
+    "key": "L4|measurement|w3|l3|help|answer shown · MeasurelandsTemperatureCard values",
     "level": 4,
-    "realm": "number",
-    "week": 2,
+    "realm": "measurement",
+    "week": 3,
     "lesson": 3,
-    "reason": "quiz rep \"numerals and words\" is not one the lesson produces (number line)"
+    "reason": "help in quiz: answer shown · MeasurelandsTemperatureCard values"
   },
   {
-    "key": "L4|number|w6|l2|rep|numerals and words",
+    "key": "L4|measurement|w4|l1|help|strategy note · MeasurelandsRulerCard mm",
     "level": 4,
-    "realm": "number",
+    "realm": "measurement",
+    "week": 4,
+    "lesson": 1,
+    "reason": "help in quiz: strategy note · MeasurelandsRulerCard mm"
+  },
+  {
+    "key": "L4|measurement|w6|l2|help|running count · MeasurelandsTimeline",
+    "level": 4,
+    "realm": "measurement",
     "week": 6,
     "lesson": 2,
-    "reason": "quiz rep \"numerals and words\" is not one the lesson produces (box_method / equal groups)"
+    "reason": "help in quiz: running count · MeasurelandsTimeline"
   },
   {
-    "key": "L4|number|w7|l1|form|typed",
+    "key": "L4|measurement|w6|l2|help|running count · MeasurelandsTimeQuestCard elapsed",
     "level": 4,
-    "realm": "number",
+    "realm": "measurement",
+    "week": 6,
+    "lesson": 2,
+    "reason": "help in quiz: running count · MeasurelandsTimeQuestCard elapsed"
+  },
+  {
+    "key": "L4|measurement|w6|l2|help|walked to the answer · MeasurelandsTimeQuestCard elapsed",
+    "level": 4,
+    "realm": "measurement",
+    "week": 6,
+    "lesson": 2,
+    "reason": "help in quiz: walked to the answer · MeasurelandsTimeQuestCard elapsed"
+  },
+  {
+    "key": "L4|measurement|w6|l3|help|walked to the answer · MeasurelandsTimeQuestCard elapsed",
+    "level": 4,
+    "realm": "measurement",
+    "week": 6,
+    "lesson": 3,
+    "reason": "help in quiz: walked to the answer · MeasurelandsTimeQuestCard elapsed"
+  },
+  {
+    "key": "L4|measurement|w7|l1|help|answer shown · angle figure emoji",
+    "level": 4,
+    "realm": "measurement",
     "week": 7,
     "lesson": 1,
-    "reason": "quiz form \"typed\" is not one the lesson produces (choice / number-line)"
+    "reason": "help in quiz: answer shown · angle figure emoji"
   },
   {
-    "key": "L4|number|w8|l1|rep|numerals and words",
+    "key": "L4|measurement|w7|l2|help|answer shown · MeasurelandsAngleCard corner tester",
     "level": 4,
-    "realm": "number",
-    "week": 8,
-    "lesson": 1,
-    "reason": "quiz rep \"numerals and words\" is not one the lesson produces (price list)"
-  },
-  {
-    "key": "L4|number|w8|l2|form|typed",
-    "level": 4,
-    "realm": "number",
-    "week": 8,
+    "realm": "measurement",
+    "week": 7,
     "lesson": 2,
-    "reason": "quiz form \"typed\" is not one the lesson produces (choice)"
+    "reason": "help in quiz: answer shown · MeasurelandsAngleCard corner tester"
   },
   {
-    "key": "L4|number|w8|l2|rep|numerals and words",
+    "key": "L4|measurement|w7|l2|help|hint · MeasurelandsAngleCard hint",
     "level": 4,
-    "realm": "number",
-    "week": 8,
+    "realm": "measurement",
+    "week": 7,
     "lesson": 2,
-    "reason": "quiz rep \"numerals and words\" is not one the lesson produces (money)"
+    "reason": "help in quiz: hint · MeasurelandsAngleCard hint"
   },
   {
-    "key": "L4|number|w8|l3|rep|numerals and words",
+    "key": "L4|measurement|w7|l3|help|answer shown · MeasurelandsAngleCard corner tester",
     "level": 4,
-    "realm": "number",
-    "week": 8,
+    "realm": "measurement",
+    "week": 7,
     "lesson": 3,
-    "reason": "quiz rep \"numerals and words\" is not one the lesson produces (price list)"
+    "reason": "help in quiz: answer shown · MeasurelandsAngleCard corner tester"
   },
   {
-    "key": "L4|number|w9|l2|rep|numerals and words",
+    "key": "L4|measurement|w7|l3|help|hint · MeasurelandsAngleCard hint",
     "level": 4,
-    "realm": "number",
-    "week": 9,
-    "lesson": 2,
-    "reason": "quiz rep \"numerals and words\" is not one the lesson produces (decimal_model / fraction model)"
+    "realm": "measurement",
+    "week": 7,
+    "lesson": 3,
+    "reason": "help in quiz: hint · MeasurelandsAngleCard hint"
   },
   {
     "key": "L4|number|w10|l3|form|choice",
@@ -1381,87 +1765,7 @@
     "realm": "number",
     "week": 10,
     "lesson": 3,
-    "reason": "quiz form \"choice\" is not one the lesson produces (number-line)"
-  },
-  {
-    "key": "L4|number|w10|l3|rep|numerals and words",
-    "level": 4,
-    "realm": "number",
-    "week": 10,
-    "lesson": 3,
-    "reason": "quiz rep \"numerals and words\" is not one the lesson produces (number line)"
-  },
-  {
-    "key": "L4|number|w11|l1|form|typed",
-    "level": 4,
-    "realm": "number",
-    "week": 11,
-    "lesson": 1,
-    "reason": "quiz form \"typed\" is not one the lesson produces (choice)"
-  },
-  {
-    "key": "L4|number|w11|l1|rep|numerals and words",
-    "level": 4,
-    "realm": "number",
-    "week": 11,
-    "lesson": 1,
-    "reason": "quiz rep \"numerals and words\" is not one the lesson produces (skip_count)"
-  },
-  {
-    "key": "L4|number|w11|l2|form|typed",
-    "level": 4,
-    "realm": "number",
-    "week": 11,
-    "lesson": 2,
-    "reason": "quiz form \"typed\" is not one the lesson produces (choice)"
-  },
-  {
-    "key": "L4|number|w11|l2|rep|numerals and words",
-    "level": 4,
-    "realm": "number",
-    "week": 11,
-    "lesson": 2,
-    "reason": "quiz rep \"numerals and words\" is not one the lesson produces (skip_count)"
-  },
-  {
-    "key": "L4|number|w11|l3|form|choice",
-    "level": 4,
-    "realm": "number",
-    "week": 11,
-    "lesson": 3,
-    "reason": "quiz form \"choice\" is not one the lesson produces (typed)"
-  },
-  {
-    "key": "L4|number|w11|l3|rep|numerals and words",
-    "level": 4,
-    "realm": "number",
-    "week": 11,
-    "lesson": 3,
-    "reason": "quiz rep \"numerals and words\" is not one the lesson produces (skip_count)"
-  },
-  {
-    "key": "L4|number|w12|l1|form|typed",
-    "level": 4,
-    "realm": "number",
-    "week": 12,
-    "lesson": 1,
-    "reason": "quiz form \"typed\" is not one the lesson produces (build / choice / number-line)"
-  },
-  {
-    "key": "L4|number|w12|l1|rep|numerals and words",
-    "level": 4,
-    "realm": "number",
-    "week": 12,
-    "lesson": 1,
-    "reason": "quiz rep \"numerals and words\" is not one the lesson produces (decimal_model / fraction model / number line)"
-  },
-  {
-    "key": "L4|number|w12|l2|form|typed",
-    "level": 4,
-    "realm": "number",
-    "week": 12,
-    "lesson": 2,
-    "reason": "quiz form \"typed\" is not one the lesson produces (choice)"
+    "reason": "easier form: quiz form \"choice\" is not one the lesson produces (number-line)"
   },
   {
     "key": "L4|number|w12|l2|kind|groups",
@@ -1469,7 +1773,7 @@
     "realm": "number",
     "week": 12,
     "lesson": 2,
-    "reason": "quiz kind \"groups\" is not one the lesson produces (join)"
+    "reason": "kind mismatch: quiz kind \"groups\" is not one the lesson produces (join)"
   },
   {
     "key": "L4|pattern|w1|l1|kind|balance_equation_card",
@@ -1477,7 +1781,7 @@
     "realm": "pattern",
     "week": 1,
     "lesson": 1,
-    "reason": "quiz kind \"balance_equation_card\" is not one the lesson produces (unknown_tile_equation)"
+    "reason": "kind mismatch: quiz kind \"balance_equation_card\" is not one the lesson produces (unknown_tile_equation)"
   },
   {
     "key": "L4|pattern|w1|l2|kind|balance_equation_card",
@@ -1485,7 +1789,7 @@
     "realm": "pattern",
     "week": 1,
     "lesson": 2,
-    "reason": "quiz kind \"balance_equation_card\" is not one the lesson produces (unknown_tile_equation)"
+    "reason": "kind mismatch: quiz kind \"balance_equation_card\" is not one the lesson produces (unknown_tile_equation)"
   },
   {
     "key": "L4|pattern|w1|l3|kind|balance_equation_card",
@@ -1493,7 +1797,7 @@
     "realm": "pattern",
     "week": 1,
     "lesson": 3,
-    "reason": "quiz kind \"balance_equation_card\" is not one the lesson produces (unknown_tile_equation)"
+    "reason": "kind mismatch: quiz kind \"balance_equation_card\" is not one the lesson produces (unknown_tile_equation)"
   },
   {
     "key": "L4|pattern|w2|l3|kind|unknown_tile_equation",
@@ -1501,7 +1805,7 @@
     "realm": "pattern",
     "week": 2,
     "lesson": 3,
-    "reason": "quiz kind \"unknown_tile_equation\" is not one the lesson produces (inverse_step_card)"
+    "reason": "kind mismatch: quiz kind \"unknown_tile_equation\" is not one the lesson produces (inverse_step_card)"
   },
   {
     "key": "L4|pattern|w3|l1|kind|inverse_step_card",
@@ -1509,7 +1813,7 @@
     "realm": "pattern",
     "week": 3,
     "lesson": 1,
-    "reason": "quiz kind \"inverse_step_card\" is not one the lesson produces (unknown_tile_equation)"
+    "reason": "kind mismatch: quiz kind \"inverse_step_card\" is not one the lesson produces (unknown_tile_equation)"
   },
   {
     "key": "L4|pattern|w3|l2|kind|inverse_step_card",
@@ -1517,7 +1821,7 @@
     "realm": "pattern",
     "week": 3,
     "lesson": 2,
-    "reason": "quiz kind \"inverse_step_card\" is not one the lesson produces (unknown_tile_equation)"
+    "reason": "kind mismatch: quiz kind \"inverse_step_card\" is not one the lesson produces (unknown_tile_equation)"
   },
   {
     "key": "L4|pattern|w3|l3|kind|inverse_step_card",
@@ -1525,7 +1829,7 @@
     "realm": "pattern",
     "week": 3,
     "lesson": 3,
-    "reason": "quiz kind \"inverse_step_card\" is not one the lesson produces (unknown_tile_equation)"
+    "reason": "kind mismatch: quiz kind \"inverse_step_card\" is not one the lesson produces (unknown_tile_equation)"
   },
   {
     "key": "L4|pattern|w4|l1|kind|expression_flow",
@@ -1533,7 +1837,7 @@
     "realm": "pattern",
     "week": 4,
     "lesson": 1,
-    "reason": "quiz kind \"expression_flow\" is not one the lesson produces (unknown_tile_equation)"
+    "reason": "kind mismatch: quiz kind \"expression_flow\" is not one the lesson produces (unknown_tile_equation)"
   },
   {
     "key": "L4|pattern|w4|l2|kind|expression_flow",
@@ -1541,7 +1845,7 @@
     "realm": "pattern",
     "week": 4,
     "lesson": 2,
-    "reason": "quiz kind \"expression_flow\" is not one the lesson produces (unknown_tile_equation)"
+    "reason": "kind mismatch: quiz kind \"expression_flow\" is not one the lesson produces (unknown_tile_equation)"
   },
   {
     "key": "L4|pattern|w4|l3|kind|expression_flow",
@@ -1549,7 +1853,7 @@
     "realm": "pattern",
     "week": 4,
     "lesson": 3,
-    "reason": "quiz kind \"expression_flow\" is not one the lesson produces (unknown_tile_equation)"
+    "reason": "kind mismatch: quiz kind \"expression_flow\" is not one the lesson produces (unknown_tile_equation)"
   },
   {
     "key": "L4|pattern|w5|l1|kind|inverse_step_card",
@@ -1557,7 +1861,7 @@
     "realm": "pattern",
     "week": 5,
     "lesson": 1,
-    "reason": "quiz kind \"inverse_step_card\" is not one the lesson produces (array)"
+    "reason": "kind mismatch: quiz kind \"inverse_step_card\" is not one the lesson produces (array)"
   },
   {
     "key": "L4|pattern|w5|l2|kind|inverse_step_card",
@@ -1565,7 +1869,7 @@
     "realm": "pattern",
     "week": 5,
     "lesson": 2,
-    "reason": "quiz kind \"inverse_step_card\" is not one the lesson produces (array)"
+    "reason": "kind mismatch: quiz kind \"inverse_step_card\" is not one the lesson produces (array)"
   },
   {
     "key": "L4|pattern|w5|l3|kind|inverse_step_card",
@@ -1573,7 +1877,15 @@
     "realm": "pattern",
     "week": 5,
     "lesson": 3,
-    "reason": "quiz kind \"inverse_step_card\" is not one the lesson produces (array)"
+    "reason": "kind mismatch: quiz kind \"inverse_step_card\" is not one the lesson produces (array)"
+  },
+  {
+    "key": "L4|pattern|w6|l1|help|strategy note · card note",
+    "level": 4,
+    "realm": "pattern",
+    "week": 6,
+    "lesson": 1,
+    "reason": "help in quiz: strategy note · card note"
   },
   {
     "key": "L4|pattern|w6|l1|kind|expression_flow",
@@ -1581,7 +1893,15 @@
     "realm": "pattern",
     "week": 6,
     "lesson": 1,
-    "reason": "quiz kind \"expression_flow\" is not one the lesson produces (array)"
+    "reason": "kind mismatch: quiz kind \"expression_flow\" is not one the lesson produces (array)"
+  },
+  {
+    "key": "L4|pattern|w6|l2|help|strategy note · card note",
+    "level": 4,
+    "realm": "pattern",
+    "week": 6,
+    "lesson": 2,
+    "reason": "help in quiz: strategy note · card note"
   },
   {
     "key": "L4|pattern|w6|l2|kind|expression_flow",
@@ -1589,7 +1909,15 @@
     "realm": "pattern",
     "week": 6,
     "lesson": 2,
-    "reason": "quiz kind \"expression_flow\" is not one the lesson produces (array)"
+    "reason": "kind mismatch: quiz kind \"expression_flow\" is not one the lesson produces (array)"
+  },
+  {
+    "key": "L4|pattern|w6|l3|help|strategy note · card note",
+    "level": 4,
+    "realm": "pattern",
+    "week": 6,
+    "lesson": 3,
+    "reason": "help in quiz: strategy note · card note"
   },
   {
     "key": "L4|pattern|w6|l3|kind|expression_flow",
@@ -1597,7 +1925,15 @@
     "realm": "pattern",
     "week": 6,
     "lesson": 3,
-    "reason": "quiz kind \"expression_flow\" is not one the lesson produces (array)"
+    "reason": "kind mismatch: quiz kind \"expression_flow\" is not one the lesson produces (array)"
+  },
+  {
+    "key": "L4|pattern|w7|l1|help|strategy note · card note",
+    "level": 4,
+    "realm": "pattern",
+    "week": 7,
+    "lesson": 1,
+    "reason": "help in quiz: strategy note · card note"
   },
   {
     "key": "L4|pattern|w7|l1|kind|expression_flow",
@@ -1605,7 +1941,15 @@
     "realm": "pattern",
     "week": 7,
     "lesson": 1,
-    "reason": "quiz kind \"expression_flow\" is not one the lesson produces (array)"
+    "reason": "kind mismatch: quiz kind \"expression_flow\" is not one the lesson produces (array)"
+  },
+  {
+    "key": "L4|pattern|w7|l2|help|strategy note · card note",
+    "level": 4,
+    "realm": "pattern",
+    "week": 7,
+    "lesson": 2,
+    "reason": "help in quiz: strategy note · card note"
   },
   {
     "key": "L4|pattern|w7|l2|kind|expression_flow",
@@ -1613,7 +1957,15 @@
     "realm": "pattern",
     "week": 7,
     "lesson": 2,
-    "reason": "quiz kind \"expression_flow\" is not one the lesson produces (array)"
+    "reason": "kind mismatch: quiz kind \"expression_flow\" is not one the lesson produces (array)"
+  },
+  {
+    "key": "L4|pattern|w7|l3|help|strategy note · card note",
+    "level": 4,
+    "realm": "pattern",
+    "week": 7,
+    "lesson": 3,
+    "reason": "help in quiz: strategy note · card note"
   },
   {
     "key": "L4|pattern|w7|l3|rep|expression_flow · known fact + unknown",
@@ -1621,7 +1973,7 @@
     "realm": "pattern",
     "week": 7,
     "lesson": 3,
-    "reason": "quiz rep \"expression_flow · known fact + unknown\" is not one the lesson produces (expression_flow · known fact / expression_flow · unknown)"
+    "reason": "foreign representation: quiz rep \"expression_flow · known fact + unknown\" is not one the lesson produces (expression_flow · known fact / expression_flow · unknown)"
   },
   {
     "key": "L4|space|w2|l3|kind|starpathComposite:views",
@@ -1629,7 +1981,7 @@
     "realm": "space",
     "week": 2,
     "lesson": 3,
-    "reason": "quiz kind \"starpathComposite:views\" is not one the lesson produces (starpathComposite:hidden / starpathComposite:solid / starpathShapeIntro:intro)"
+    "reason": "kind mismatch: quiz kind \"starpathComposite:views\" is not one the lesson produces (starpathComposite:hidden / starpathComposite:solid / starpathShapeIntro:intro)"
   },
   {
     "key": "L4|space|w4|l1|kind|starpathGridReference:typeReference",
@@ -1637,7 +1989,7 @@
     "realm": "space",
     "week": 4,
     "lesson": 1,
-    "reason": "quiz kind \"starpathGridReference:typeReference\" is not one the lesson produces (starpathGridReference:cellToReference / starpathGridReference:debug / starpathGridReference:referenceToCell / starpathShapeIntro:intro)"
+    "reason": "kind mismatch: quiz kind \"starpathGridReference:typeReference\" is not one the lesson produces (starpathGridReference:cellToReference / starpathGridReference:debug / starpathGridReference:referenceToCell / starpathShapeIntro:intro)"
   },
   {
     "key": "L4|space|w4|l2|kind|starpathGridReference:typeReference",
@@ -1645,7 +1997,55 @@
     "realm": "space",
     "week": 4,
     "lesson": 2,
-    "reason": "quiz kind \"starpathGridReference:typeReference\" is not one the lesson produces (starpathGridReference:landmarkToReference / starpathGridReference:placeAtReference / starpathGridReference:referenceToLandmark / starpathShapeIntro:intro)"
+    "reason": "kind mismatch: quiz kind \"starpathGridReference:typeReference\" is not one the lesson produces (starpathGridReference:landmarkToReference / starpathGridReference:placeAtReference / starpathGridReference:referenceToLandmark / starpathShapeIntro:intro)"
+  },
+  {
+    "key": "L4|statistics|w1|l1|help|strategy note · prompt",
+    "level": 4,
+    "realm": "statistics",
+    "week": 1,
+    "lesson": 1,
+    "reason": "help in quiz: strategy note · prompt"
+  },
+  {
+    "key": "L4|statistics|w1|l2|help|strategy note · prompt",
+    "level": 4,
+    "realm": "statistics",
+    "week": 1,
+    "lesson": 2,
+    "reason": "help in quiz: strategy note · prompt"
+  },
+  {
+    "key": "L4|statistics|w1|l3|help|strategy note · prompt",
+    "level": 4,
+    "realm": "statistics",
+    "week": 1,
+    "lesson": 3,
+    "reason": "help in quiz: strategy note · prompt"
+  },
+  {
+    "key": "L4|statistics|w2|l1|help|strategy note · prompt",
+    "level": 4,
+    "realm": "statistics",
+    "week": 2,
+    "lesson": 1,
+    "reason": "help in quiz: strategy note · prompt"
+  },
+  {
+    "key": "L4|statistics|w2|l2|help|strategy note · prompt",
+    "level": 4,
+    "realm": "statistics",
+    "week": 2,
+    "lesson": 2,
+    "reason": "help in quiz: strategy note · prompt"
+  },
+  {
+    "key": "L4|statistics|w2|l3|help|strategy note · prompt",
+    "level": 4,
+    "realm": "statistics",
+    "week": 2,
+    "lesson": 3,
+    "reason": "help in quiz: strategy note · prompt"
   },
   {
     "key": "L5|chance|w2|l1|rep|dicePair",
@@ -1653,7 +2053,7 @@
     "realm": "chance",
     "week": 2,
     "lesson": 1,
-    "reason": "quiz rep \"dicePair\" is not one the lesson produces (bag / die / spinner)"
+    "reason": "foreign representation: quiz rep \"dicePair\" is not one the lesson produces (bag / die / spinner)"
   },
   {
     "key": "L5|chance|w2|l3|rep|bag",
@@ -1661,7 +2061,7 @@
     "realm": "chance",
     "week": 2,
     "lesson": 3,
-    "reason": "quiz rep \"bag\" is not one the lesson produces (frequency / spinner)"
+    "reason": "foreign representation: quiz rep \"bag\" is not one the lesson produces (frequency / spinner)"
   },
   {
     "key": "L5|chance|w4|l1|form|choice",
@@ -1669,7 +2069,7 @@
     "realm": "chance",
     "week": 4,
     "lesson": 1,
-    "reason": "quiz form \"choice\" is not one the lesson produces (build)"
+    "reason": "easier form: quiz form \"choice\" is not one the lesson produces (build)"
   },
   {
     "key": "L5|chance|w4|l1|rep|frequency",
@@ -1677,7 +2077,7 @@
     "realm": "chance",
     "week": 4,
     "lesson": 1,
-    "reason": "quiz rep \"frequency\" is not one the lesson produces (coin / die / spinner)"
+    "reason": "foreign representation: quiz rep \"frequency\" is not one the lesson produces (coin / die / spinner)"
   },
   {
     "key": "L5|chance|w5|l2|rep|expectedObserved",
@@ -1685,7 +2085,7 @@
     "realm": "chance",
     "week": 5,
     "lesson": 2,
-    "reason": "quiz rep \"expectedObserved\" is not one the lesson produces (frequency / spinner)"
+    "reason": "foreign representation: quiz rep \"expectedObserved\" is not one the lesson produces (frequency / spinner)"
   },
   {
     "key": "L5|chance|w5|l3|rep|expectedObserved",
@@ -1693,7 +2093,127 @@
     "realm": "chance",
     "week": 5,
     "lesson": 3,
-    "reason": "quiz rep \"expectedObserved\" is not one the lesson produces (frequency)"
+    "reason": "foreign representation: quiz rep \"expectedObserved\" is not one the lesson produces (frequency)"
+  },
+  {
+    "key": "L5|measurement|w1|l2|help|strategy note · task note",
+    "level": 5,
+    "realm": "measurement",
+    "week": 1,
+    "lesson": 2,
+    "reason": "help in quiz: strategy note · task note"
+  },
+  {
+    "key": "L5|measurement|w2|l1|help|strategy note · task note",
+    "level": 5,
+    "realm": "measurement",
+    "week": 2,
+    "lesson": 1,
+    "reason": "help in quiz: strategy note · task note"
+  },
+  {
+    "key": "L5|measurement|w4|l1|help|running count · MeasurelandsAreaCard drag rectangle",
+    "level": 5,
+    "realm": "measurement",
+    "week": 4,
+    "lesson": 1,
+    "reason": "help in quiz: running count · MeasurelandsAreaCard drag rectangle"
+  },
+  {
+    "key": "L5|measurement|w4|l2|help|running count · MeasurelandsAreaCard drag rectangle",
+    "level": 5,
+    "realm": "measurement",
+    "week": 4,
+    "lesson": 2,
+    "reason": "help in quiz: running count · MeasurelandsAreaCard drag rectangle"
+  },
+  {
+    "key": "L5|measurement|w4|l2|help|strategy note · MeasurelandsAreaCard array readout",
+    "level": 5,
+    "realm": "measurement",
+    "week": 4,
+    "lesson": 2,
+    "reason": "help in quiz: strategy note · MeasurelandsAreaCard array readout"
+  },
+  {
+    "key": "L5|measurement|w4|l3|help|running count · MeasurelandsAreaCard drag rectangle",
+    "level": 5,
+    "realm": "measurement",
+    "week": 4,
+    "lesson": 3,
+    "reason": "help in quiz: running count · MeasurelandsAreaCard drag rectangle"
+  },
+  {
+    "key": "L5|measurement|w5|l1|help|strategy note · tool focus caption",
+    "level": 5,
+    "realm": "measurement",
+    "week": 5,
+    "lesson": 1,
+    "reason": "help in quiz: strategy note · tool focus caption"
+  },
+  {
+    "key": "L5|measurement|w5|l2|help|strategy note · tool focus caption",
+    "level": 5,
+    "realm": "measurement",
+    "week": 5,
+    "lesson": 2,
+    "reason": "help in quiz: strategy note · tool focus caption"
+  },
+  {
+    "key": "L5|measurement|w5|l3|help|running count · MeasurelandsAreaCard drag rectangle",
+    "level": 5,
+    "realm": "measurement",
+    "week": 5,
+    "lesson": 3,
+    "reason": "help in quiz: running count · MeasurelandsAreaCard drag rectangle"
+  },
+  {
+    "key": "L5|measurement|w5|l3|help|strategy note · tool focus caption",
+    "level": 5,
+    "realm": "measurement",
+    "week": 5,
+    "lesson": 3,
+    "reason": "help in quiz: strategy note · tool focus caption"
+  },
+  {
+    "key": "L5|measurement|w6|l3|help|answer shown · MeasurelandsTime24Card timetable",
+    "level": 5,
+    "realm": "measurement",
+    "week": 6,
+    "lesson": 3,
+    "reason": "help in quiz: answer shown · MeasurelandsTime24Card timetable"
+  },
+  {
+    "key": "L5|measurement|w6|l3|help|worked example · MeasurelandsTime24Card midnight",
+    "level": 5,
+    "realm": "measurement",
+    "week": 6,
+    "lesson": 3,
+    "reason": "help in quiz: worked example · MeasurelandsTime24Card midnight"
+  },
+  {
+    "key": "L5|measurement|w7|l1|help|answer shown · MeasurelandsProtractorCard guidance",
+    "level": 5,
+    "realm": "measurement",
+    "week": 7,
+    "lesson": 1,
+    "reason": "help in quiz: answer shown · MeasurelandsProtractorCard guidance"
+  },
+  {
+    "key": "L5|measurement|w7|l1|help|strategy note · MeasurelandsProtractorCard baseline",
+    "level": 5,
+    "realm": "measurement",
+    "week": 7,
+    "lesson": 1,
+    "reason": "help in quiz: strategy note · MeasurelandsProtractorCard baseline"
+  },
+  {
+    "key": "L5|measurement|w7|l2|help|walked to the answer · MeasurelandsProtractorCard construct",
+    "level": 5,
+    "realm": "measurement",
+    "week": 7,
+    "lesson": 2,
+    "reason": "help in quiz: walked to the answer · MeasurelandsProtractorCard construct"
   },
   {
     "key": "L5|measurement|w7|l3|kind|protractor:closest",
@@ -1701,15 +2221,7 @@
     "realm": "measurement",
     "week": 7,
     "lesson": 3,
-    "reason": "quiz kind \"protractor:closest\" is not one the lesson produces (protractor:alien / protractor:estimate / protractor:guess)"
-  },
-  {
-    "key": "L5|number|w1|l1|rep|numerals and words",
-    "level": 5,
-    "realm": "number",
-    "week": 1,
-    "lesson": 1,
-    "reason": "quiz rep \"numerals and words\" is not one the lesson produces (decimal_model / number line)"
+    "reason": "kind mismatch: quiz kind \"protractor:closest\" is not one the lesson produces (protractor:alien / protractor:estimate / protractor:guess)"
   },
   {
     "key": "L5|number|w1|l2|kind|groups",
@@ -1717,71 +2229,7 @@
     "realm": "number",
     "week": 1,
     "lesson": 2,
-    "reason": "quiz kind \"groups\" is not one the lesson produces (none)"
-  },
-  {
-    "key": "L5|number|w1|l2|rep|numerals and words",
-    "level": 5,
-    "realm": "number",
-    "week": 1,
-    "lesson": 2,
-    "reason": "quiz rep \"numerals and words\" is not one the lesson produces (strategy_ownership)"
-  },
-  {
-    "key": "L5|number|w1|l3|form|typed",
-    "level": 5,
-    "realm": "number",
-    "week": 1,
-    "lesson": 3,
-    "reason": "quiz form \"typed\" is not one the lesson produces (choice / number-line)"
-  },
-  {
-    "key": "L5|number|w2|l1|rep|numerals and words",
-    "level": 5,
-    "realm": "number",
-    "week": 2,
-    "lesson": 1,
-    "reason": "quiz rep \"numerals and words\" is not one the lesson produces (number line / price list)"
-  },
-  {
-    "key": "L5|number|w2|l3|rep|numerals and words",
-    "level": 5,
-    "realm": "number",
-    "week": 2,
-    "lesson": 3,
-    "reason": "quiz rep \"numerals and words\" is not one the lesson produces (number line / price list)"
-  },
-  {
-    "key": "L5|number|w3|l2|rep|numerals and words",
-    "level": 5,
-    "realm": "number",
-    "week": 3,
-    "lesson": 2,
-    "reason": "quiz rep \"numerals and words\" is not one the lesson produces (rule_box)"
-  },
-  {
-    "key": "L5|number|w3|l3|rep|numerals and words",
-    "level": 5,
-    "realm": "number",
-    "week": 3,
-    "lesson": 3,
-    "reason": "quiz rep \"numerals and words\" is not one the lesson produces (rule_box)"
-  },
-  {
-    "key": "L5|number|w4|l2|rep|numerals and words",
-    "level": 5,
-    "realm": "number",
-    "week": 4,
-    "lesson": 2,
-    "reason": "quiz rep \"numerals and words\" is not one the lesson produces (rule_box)"
-  },
-  {
-    "key": "L5|number|w6|l2|form|typed",
-    "level": 5,
-    "realm": "number",
-    "week": 6,
-    "lesson": 2,
-    "reason": "quiz form \"typed\" is not one the lesson produces (choice)"
+    "reason": "kind mismatch: quiz kind \"groups\" is not one the lesson produces (none)"
   },
   {
     "key": "L5|number|w7|l2|form|choice",
@@ -1789,15 +2237,7 @@
     "realm": "number",
     "week": 7,
     "lesson": 2,
-    "reason": "quiz form \"choice\" is not one the lesson produces (number-line / typed)"
-  },
-  {
-    "key": "L5|number|w7|l2|rep|numerals and words",
-    "level": 5,
-    "realm": "number",
-    "week": 7,
-    "lesson": 2,
-    "reason": "quiz rep \"numerals and words\" is not one the lesson produces (fraction_compare / number line)"
+    "reason": "easier form: quiz form \"choice\" is not one the lesson produces (number-line / typed)"
   },
   {
     "key": "L5|number|w7|l3|form|choice",
@@ -1805,15 +2245,7 @@
     "realm": "number",
     "week": 7,
     "lesson": 3,
-    "reason": "quiz form \"choice\" is not one the lesson produces (number-line)"
-  },
-  {
-    "key": "L5|number|w7|l3|rep|numerals and words",
-    "level": 5,
-    "realm": "number",
-    "week": 7,
-    "lesson": 3,
-    "reason": "quiz rep \"numerals and words\" is not one the lesson produces (number line)"
+    "reason": "easier form: quiz form \"choice\" is not one the lesson produces (number-line)"
   },
   {
     "key": "L5|number|w11|l2|kind|take-away",
@@ -1821,15 +2253,7 @@
     "realm": "number",
     "week": 11,
     "lesson": 2,
-    "reason": "quiz kind \"take-away\" is not one the lesson produces (none)"
-  },
-  {
-    "key": "L5|number|w11|l2|rep|numerals and words",
-    "level": 5,
-    "realm": "number",
-    "week": 11,
-    "lesson": 2,
-    "reason": "quiz rep \"numerals and words\" is not one the lesson produces (strategy_ownership)"
+    "reason": "kind mismatch: quiz kind \"take-away\" is not one the lesson produces (none)"
   },
   {
     "key": "L5|number|w12|l1|form|choice",
@@ -1837,15 +2261,7 @@
     "realm": "number",
     "week": 12,
     "lesson": 1,
-    "reason": "quiz form \"choice\" is not one the lesson produces (number-line / typed)"
-  },
-  {
-    "key": "L5|number|w12|l1|rep|numerals and words",
-    "level": 5,
-    "realm": "number",
-    "week": 12,
-    "lesson": 1,
-    "reason": "quiz rep \"numerals and words\" is not one the lesson produces (decimal_model / number line / same_denominator_operation)"
+    "reason": "easier form: quiz form \"choice\" is not one the lesson produces (number-line / typed)"
   },
   {
     "key": "L5|pattern|w3|l1|kind|inverse_step_card",
@@ -1853,7 +2269,7 @@
     "realm": "pattern",
     "week": 3,
     "lesson": 1,
-    "reason": "quiz kind \"inverse_step_card\" is not one the lesson produces (expression_flow)"
+    "reason": "kind mismatch: quiz kind \"inverse_step_card\" is not one the lesson produces (expression_flow)"
   },
   {
     "key": "L5|pattern|w3|l2|kind|inverse_step_card",
@@ -1861,7 +2277,7 @@
     "realm": "pattern",
     "week": 3,
     "lesson": 2,
-    "reason": "quiz kind \"inverse_step_card\" is not one the lesson produces (expression_flow)"
+    "reason": "kind mismatch: quiz kind \"inverse_step_card\" is not one the lesson produces (expression_flow)"
   },
   {
     "key": "L5|pattern|w3|l3|kind|inverse_step_card",
@@ -1869,7 +2285,7 @@
     "realm": "pattern",
     "week": 3,
     "lesson": 3,
-    "reason": "quiz kind \"inverse_step_card\" is not one the lesson produces (expression_flow)"
+    "reason": "kind mismatch: quiz kind \"inverse_step_card\" is not one the lesson produces (expression_flow)"
   },
   {
     "key": "L5|pattern|w4|l1|kind|balance_equation_card",
@@ -1877,7 +2293,7 @@
     "realm": "pattern",
     "week": 4,
     "lesson": 1,
-    "reason": "quiz kind \"balance_equation_card\" is not one the lesson produces (expression_flow)"
+    "reason": "kind mismatch: quiz kind \"balance_equation_card\" is not one the lesson produces (expression_flow)"
   },
   {
     "key": "L5|pattern|w4|l2|kind|balance_equation_card",
@@ -1885,7 +2301,7 @@
     "realm": "pattern",
     "week": 4,
     "lesson": 2,
-    "reason": "quiz kind \"balance_equation_card\" is not one the lesson produces (expression_flow)"
+    "reason": "kind mismatch: quiz kind \"balance_equation_card\" is not one the lesson produces (expression_flow)"
   },
   {
     "key": "L5|pattern|w4|l3|kind|balance_equation_card",
@@ -1893,7 +2309,7 @@
     "realm": "pattern",
     "week": 4,
     "lesson": 3,
-    "reason": "quiz kind \"balance_equation_card\" is not one the lesson produces (expression_flow)"
+    "reason": "kind mismatch: quiz kind \"balance_equation_card\" is not one the lesson produces (expression_flow)"
   },
   {
     "key": "L5|pattern|w5|l3|kind|bracket_equation_card",
@@ -1901,7 +2317,7 @@
     "realm": "pattern",
     "week": 5,
     "lesson": 3,
-    "reason": "quiz kind \"bracket_equation_card\" is not one the lesson produces (expression_flow)"
+    "reason": "kind mismatch: quiz kind \"bracket_equation_card\" is not one the lesson produces (expression_flow)"
   },
   {
     "key": "L5|pattern|w6|l1|kind|expression_flow",
@@ -1909,15 +2325,7 @@
     "realm": "pattern",
     "week": 6,
     "lesson": 1,
-    "reason": "quiz kind \"expression_flow\" is not one the lesson produces (array)"
-  },
-  {
-    "key": "L5|pattern|w6|l2|rep|expression_flow · unknown",
-    "level": 5,
-    "realm": "pattern",
-    "week": 6,
-    "lesson": 2,
-    "reason": "quiz rep \"expression_flow · unknown\" is not one the lesson produces (expression_flow · known fact + unknown)"
+    "reason": "kind mismatch: quiz kind \"expression_flow\" is not one the lesson produces (array)"
   },
   {
     "key": "L5|pattern|w7|l2|kind|pattern_sequence_strip",
@@ -1925,7 +2333,7 @@
     "realm": "pattern",
     "week": 7,
     "lesson": 2,
-    "reason": "quiz kind \"pattern_sequence_strip\" is not one the lesson produces (expression_flow)"
+    "reason": "kind mismatch: quiz kind \"pattern_sequence_strip\" is not one the lesson produces (expression_flow)"
   },
   {
     "key": "L6|chance|w1|l1|form|choice",
@@ -1933,7 +2341,7 @@
     "realm": "chance",
     "week": 1,
     "lesson": 1,
-    "reason": "quiz form \"choice\" is not one the lesson produces (build)"
+    "reason": "easier form: quiz form \"choice\" is not one the lesson produces (build)"
   },
   {
     "key": "L6|chance|w1|l1|rep|spinner",
@@ -1941,7 +2349,7 @@
     "realm": "chance",
     "week": 1,
     "lesson": 1,
-    "reason": "quiz rep \"spinner\" is not one the lesson produces (text)"
+    "reason": "foreign representation: quiz rep \"spinner\" is not one the lesson produces (text)"
   },
   {
     "key": "L6|chance|w1|l2|rep|spinner",
@@ -1949,15 +2357,7 @@
     "realm": "chance",
     "week": 1,
     "lesson": 2,
-    "reason": "quiz rep \"spinner\" is not one the lesson produces (text)"
-  },
-  {
-    "key": "L6|chance|w1|l3|form|choice",
-    "level": 6,
-    "realm": "chance",
-    "week": 1,
-    "lesson": 3,
-    "reason": "quiz form \"choice\" is not one the lesson produces (build)"
+    "reason": "foreign representation: quiz rep \"spinner\" is not one the lesson produces (text)"
   },
   {
     "key": "L6|chance|w1|l3|rep|spinner",
@@ -1965,7 +2365,7 @@
     "realm": "chance",
     "week": 1,
     "lesson": 3,
-    "reason": "quiz rep \"spinner\" is not one the lesson produces (text)"
+    "reason": "foreign representation: quiz rep \"spinner\" is not one the lesson produces (text)"
   },
   {
     "key": "L6|chance|w2|l1|form|choice",
@@ -1973,7 +2373,7 @@
     "realm": "chance",
     "week": 2,
     "lesson": 1,
-    "reason": "quiz form \"choice\" is not one the lesson produces (build)"
+    "reason": "easier form: quiz form \"choice\" is not one the lesson produces (build)"
   },
   {
     "key": "L6|chance|w2|l2|form|choice",
@@ -1981,15 +2381,7 @@
     "realm": "chance",
     "week": 2,
     "lesson": 2,
-    "reason": "quiz form \"choice\" is not one the lesson produces (build)"
-  },
-  {
-    "key": "L6|chance|w2|l3|form|choice",
-    "level": 6,
-    "realm": "chance",
-    "week": 2,
-    "lesson": 3,
-    "reason": "quiz form \"choice\" is not one the lesson produces (build)"
+    "reason": "easier form: quiz form \"choice\" is not one the lesson produces (build)"
   },
   {
     "key": "L6|chance|w3|l1|form|choice",
@@ -1997,15 +2389,7 @@
     "realm": "chance",
     "week": 3,
     "lesson": 1,
-    "reason": "quiz form \"choice\" is not one the lesson produces (build)"
-  },
-  {
-    "key": "L6|chance|w3|l2|form|choice",
-    "level": 6,
-    "realm": "chance",
-    "week": 3,
-    "lesson": 2,
-    "reason": "quiz form \"choice\" is not one the lesson produces (build)"
+    "reason": "easier form: quiz form \"choice\" is not one the lesson produces (build)"
   },
   {
     "key": "L6|chance|w3|l2|rep|expectedObserved",
@@ -2013,7 +2397,7 @@
     "realm": "chance",
     "week": 3,
     "lesson": 2,
-    "reason": "quiz rep \"expectedObserved\" is not one the lesson produces (coin / spinner)"
+    "reason": "foreign representation: quiz rep \"expectedObserved\" is not one the lesson produces (coin / spinner)"
   },
   {
     "key": "L6|chance|w3|l3|form|choice",
@@ -2021,7 +2405,7 @@
     "realm": "chance",
     "week": 3,
     "lesson": 3,
-    "reason": "quiz form \"choice\" is not one the lesson produces (build)"
+    "reason": "easier form: quiz form \"choice\" is not one the lesson produces (build)"
   },
   {
     "key": "L6|chance|w3|l3|rep|expectedObserved",
@@ -2029,7 +2413,7 @@
     "realm": "chance",
     "week": 3,
     "lesson": 3,
-    "reason": "quiz rep \"expectedObserved\" is not one the lesson produces (coin / spinner)"
+    "reason": "foreign representation: quiz rep \"expectedObserved\" is not one the lesson produces (coin / spinner)"
   },
   {
     "key": "L6|chance|w4|l1|form|choice",
@@ -2037,7 +2421,7 @@
     "realm": "chance",
     "week": 4,
     "lesson": 1,
-    "reason": "quiz form \"choice\" is not one the lesson produces (build)"
+    "reason": "easier form: quiz form \"choice\" is not one the lesson produces (build)"
   },
   {
     "key": "L6|chance|w4|l1|rep|convergence",
@@ -2045,15 +2429,7 @@
     "realm": "chance",
     "week": 4,
     "lesson": 1,
-    "reason": "quiz rep \"convergence\" is not one the lesson produces (coin / spinner)"
-  },
-  {
-    "key": "L6|chance|w4|l2|form|choice",
-    "level": 6,
-    "realm": "chance",
-    "week": 4,
-    "lesson": 2,
-    "reason": "quiz form \"choice\" is not one the lesson produces (build)"
+    "reason": "foreign representation: quiz rep \"convergence\" is not one the lesson produces (coin / spinner)"
   },
   {
     "key": "L6|chance|w4|l2|rep|convergence",
@@ -2061,7 +2437,7 @@
     "realm": "chance",
     "week": 4,
     "lesson": 2,
-    "reason": "quiz rep \"convergence\" is not one the lesson produces (coin / spinner)"
+    "reason": "foreign representation: quiz rep \"convergence\" is not one the lesson produces (coin / spinner)"
   },
   {
     "key": "L6|chance|w4|l3|form|choice",
@@ -2069,7 +2445,7 @@
     "realm": "chance",
     "week": 4,
     "lesson": 3,
-    "reason": "quiz form \"choice\" is not one the lesson produces (build)"
+    "reason": "easier form: quiz form \"choice\" is not one the lesson produces (build)"
   },
   {
     "key": "L6|chance|w4|l3|rep|convergence",
@@ -2077,7 +2453,7 @@
     "realm": "chance",
     "week": 4,
     "lesson": 3,
-    "reason": "quiz rep \"convergence\" is not one the lesson produces (coin / spinner)"
+    "reason": "foreign representation: quiz rep \"convergence\" is not one the lesson produces (coin / spinner)"
   },
   {
     "key": "L6|chance|w5|l1|rep|scale",
@@ -2085,23 +2461,7 @@
     "realm": "chance",
     "week": 5,
     "lesson": 1,
-    "reason": "quiz rep \"scale\" is not one the lesson produces (spinner)"
-  },
-  {
-    "key": "L6|chance|w5|l2|form|choice",
-    "level": 6,
-    "realm": "chance",
-    "week": 5,
-    "lesson": 2,
-    "reason": "quiz form \"choice\" is not one the lesson produces (build)"
-  },
-  {
-    "key": "L6|chance|w5|l3|form|choice",
-    "level": 6,
-    "realm": "chance",
-    "week": 5,
-    "lesson": 3,
-    "reason": "quiz form \"choice\" is not one the lesson produces (build)"
+    "reason": "foreign representation: quiz rep \"scale\" is not one the lesson produces (spinner)"
   },
   {
     "key": "L6|measurement|w1|l1|form|choice",
@@ -2109,7 +2469,23 @@
     "realm": "measurement",
     "week": 1,
     "lesson": 1,
-    "reason": "quiz form \"choice\" is not one the lesson produces (build)"
+    "reason": "easier form: quiz form \"choice\" is not one the lesson produces (build)"
+  },
+  {
+    "key": "L6|measurement|w1|l1|help|running count · MeasurelandsAreaCard drag rectangle",
+    "level": 6,
+    "realm": "measurement",
+    "week": 1,
+    "lesson": 1,
+    "reason": "help in quiz: running count · MeasurelandsAreaCard drag rectangle"
+  },
+  {
+    "key": "L6|measurement|w1|l1|help|strategy note · prompt",
+    "level": 6,
+    "realm": "measurement",
+    "week": 1,
+    "lesson": 1,
+    "reason": "help in quiz: strategy note · prompt"
   },
   {
     "key": "L6|measurement|w1|l1|kind|area:arrayArea",
@@ -2117,23 +2493,175 @@
     "realm": "measurement",
     "week": 1,
     "lesson": 1,
-    "reason": "quiz kind \"area:arrayArea\" is not one the lesson produces (area:columns / area:formulaReveal / area:predictArray / area:rows)"
+    "reason": "kind mismatch: quiz kind \"area:arrayArea\" is not one the lesson produces (area:columns / area:formulaReveal / area:predictArray / area:rows)"
   },
   {
-    "key": "L6|number|w1|l1|form|typed",
+    "key": "L6|measurement|w1|l2|help|hint · MeasurelandsAreaCard keypad",
     "level": 6,
-    "realm": "number",
+    "realm": "measurement",
     "week": 1,
-    "lesson": 1,
-    "reason": "quiz form \"typed\" is not one the lesson produces (choice)"
+    "lesson": 2,
+    "reason": "help in quiz: hint · MeasurelandsAreaCard keypad"
   },
   {
-    "key": "L6|number|w4|l2|rep|numerals and words",
+    "key": "L6|measurement|w1|l2|help|strategy note · prompt",
+    "level": 6,
+    "realm": "measurement",
+    "week": 1,
+    "lesson": 2,
+    "reason": "help in quiz: strategy note · prompt"
+  },
+  {
+    "key": "L6|measurement|w1|l3|help|hint · MeasurelandsAreaCard keypad",
+    "level": 6,
+    "realm": "measurement",
+    "week": 1,
+    "lesson": 3,
+    "reason": "help in quiz: hint · MeasurelandsAreaCard keypad"
+  },
+  {
+    "key": "L6|measurement|w1|l3|help|strategy note · prompt",
+    "level": 6,
+    "realm": "measurement",
+    "week": 1,
+    "lesson": 3,
+    "reason": "help in quiz: strategy note · prompt"
+  },
+  {
+    "key": "L6|measurement|w2|l1|help|strategy note · MeasurelandsAreaCard split",
+    "level": 6,
+    "realm": "measurement",
+    "week": 2,
+    "lesson": 1,
+    "reason": "help in quiz: strategy note · MeasurelandsAreaCard split"
+  },
+  {
+    "key": "L6|measurement|w2|l2|help|walked to the answer · MeasurelandsAreaCard composite",
+    "level": 6,
+    "realm": "measurement",
+    "week": 2,
+    "lesson": 2,
+    "reason": "help in quiz: walked to the answer · MeasurelandsAreaCard composite"
+  },
+  {
+    "key": "L6|measurement|w2|l3|help|walked to the answer · MeasurelandsAreaCard composite",
+    "level": 6,
+    "realm": "measurement",
+    "week": 2,
+    "lesson": 3,
+    "reason": "help in quiz: walked to the answer · MeasurelandsAreaCard composite"
+  },
+  {
+    "key": "L6|measurement|w3|l1|help|hint · MeasurelandsAreaCard keypad",
+    "level": 6,
+    "realm": "measurement",
+    "week": 3,
+    "lesson": 1,
+    "reason": "help in quiz: hint · MeasurelandsAreaCard keypad"
+  },
+  {
+    "key": "L6|measurement|w3|l1|help|strategy note · prompt",
+    "level": 6,
+    "realm": "measurement",
+    "week": 3,
+    "lesson": 1,
+    "reason": "help in quiz: strategy note · prompt"
+  },
+  {
+    "key": "L6|measurement|w3|l2|help|walked to the answer · MeasurelandsAreaCard composite",
+    "level": 6,
+    "realm": "measurement",
+    "week": 3,
+    "lesson": 2,
+    "reason": "help in quiz: walked to the answer · MeasurelandsAreaCard composite"
+  },
+  {
+    "key": "L6|measurement|w3|l3|help|walked to the answer · MeasurelandsAreaCard composite",
+    "level": 6,
+    "realm": "measurement",
+    "week": 3,
+    "lesson": 3,
+    "reason": "help in quiz: walked to the answer · MeasurelandsAreaCard composite"
+  },
+  {
+    "key": "L6|measurement|w4|l1|help|strategy note · MeasurelandsMetricConvertCard",
+    "level": 6,
+    "realm": "measurement",
+    "week": 4,
+    "lesson": 1,
+    "reason": "help in quiz: strategy note · MeasurelandsMetricConvertCard"
+  },
+  {
+    "key": "L6|measurement|w4|l2|help|strategy note · MeasurelandsMetricConvertCard",
+    "level": 6,
+    "realm": "measurement",
+    "week": 4,
+    "lesson": 2,
+    "reason": "help in quiz: strategy note · MeasurelandsMetricConvertCard"
+  },
+  {
+    "key": "L6|measurement|w4|l3|help|strategy note · MeasurelandsMetricConvertCard",
+    "level": 6,
+    "realm": "measurement",
+    "week": 4,
+    "lesson": 3,
+    "reason": "help in quiz: strategy note · MeasurelandsMetricConvertCard"
+  },
+  {
+    "key": "L6|measurement|w6|l1|help|strategy note · MeasurelandsAngleReasonCard turn ray",
+    "level": 6,
+    "realm": "measurement",
+    "week": 6,
+    "lesson": 1,
+    "reason": "help in quiz: strategy note · MeasurelandsAngleReasonCard turn ray"
+  },
+  {
+    "key": "L6|measurement|w6|l2|help|strategy note · MeasurelandsAngleReasonCard turn ray",
+    "level": 6,
+    "realm": "measurement",
+    "week": 6,
+    "lesson": 2,
+    "reason": "help in quiz: strategy note · MeasurelandsAngleReasonCard turn ray"
+  },
+  {
+    "key": "L6|measurement|w6|l3|help|strategy note · MeasurelandsAngleReasonCard turn ray",
+    "level": 6,
+    "realm": "measurement",
+    "week": 6,
+    "lesson": 3,
+    "reason": "help in quiz: strategy note · MeasurelandsAngleReasonCard turn ray"
+  },
+  {
+    "key": "L6|measurement|w7|l1|help|strategy note · tool focus caption",
+    "level": 6,
+    "realm": "measurement",
+    "week": 7,
+    "lesson": 1,
+    "reason": "help in quiz: strategy note · tool focus caption"
+  },
+  {
+    "key": "L6|measurement|w7|l2|help|strategy note · tool focus caption",
+    "level": 6,
+    "realm": "measurement",
+    "week": 7,
+    "lesson": 2,
+    "reason": "help in quiz: strategy note · tool focus caption"
+  },
+  {
+    "key": "L6|measurement|w7|l3|help|strategy note · MeasurelandsInvestigationCard",
+    "level": 6,
+    "realm": "measurement",
+    "week": 7,
+    "lesson": 3,
+    "reason": "help in quiz: strategy note · MeasurelandsInvestigationCard"
+  },
+  {
+    "key": "L6|number|w4|l3|help|strategy note · integer context note",
     "level": 6,
     "realm": "number",
     "week": 4,
-    "lesson": 2,
-    "reason": "quiz rep \"numerals and words\" is not one the lesson produces (integer_context / number line)"
+    "lesson": 3,
+    "reason": "help in quiz: strategy note · integer context note"
   },
   {
     "key": "L6|number|w7|l1|form|choice",
@@ -2141,7 +2669,7 @@
     "realm": "number",
     "week": 7,
     "lesson": 1,
-    "reason": "quiz form \"choice\" is not one the lesson produces (typed)"
+    "reason": "easier form: quiz form \"choice\" is not one the lesson produces (typed)"
   },
   {
     "key": "L6|number|w7|l2|form|choice",
@@ -2149,7 +2677,7 @@
     "realm": "number",
     "week": 7,
     "lesson": 2,
-    "reason": "quiz form \"choice\" is not one the lesson produces (typed)"
+    "reason": "easier form: quiz form \"choice\" is not one the lesson produces (typed)"
   },
   {
     "key": "L6|number|w8|l1|kind|take-away",
@@ -2157,7 +2685,7 @@
     "realm": "number",
     "week": 8,
     "lesson": 1,
-    "reason": "quiz kind \"take-away\" is not one the lesson produces (none)"
+    "reason": "kind mismatch: quiz kind \"take-away\" is not one the lesson produces (none)"
   },
   {
     "key": "L6|number|w8|l1|rep|best_buy_card_comparison",
@@ -2165,23 +2693,7 @@
     "realm": "number",
     "week": 8,
     "lesson": 1,
-    "reason": "quiz rep \"best_buy_card_comparison\" is not one the lesson produces (numerals and words)"
-  },
-  {
-    "key": "L6|number|w8|l3|form|typed",
-    "level": 6,
-    "realm": "number",
-    "week": 8,
-    "lesson": 3,
-    "reason": "quiz form \"typed\" is not one the lesson produces (choice)"
-  },
-  {
-    "key": "L6|number|w9|l1|form|typed",
-    "level": 6,
-    "realm": "number",
-    "week": 9,
-    "lesson": 1,
-    "reason": "quiz form \"typed\" is not one the lesson produces (choice / order)"
+    "reason": "foreign representation: quiz rep \"best_buy_card_comparison\" is not one the lesson produces (numerals and words)"
   },
   {
     "key": "L6|number|w9|l2|form|choice",
@@ -2189,39 +2701,7 @@
     "realm": "number",
     "week": 9,
     "lesson": 2,
-    "reason": "quiz form \"choice\" is not one the lesson produces (typed)"
-  },
-  {
-    "key": "L6|number|w9|l3|form|typed",
-    "level": 6,
-    "realm": "number",
-    "week": 9,
-    "lesson": 3,
-    "reason": "quiz form \"typed\" is not one the lesson produces (choice)"
-  },
-  {
-    "key": "L6|number|w10|l1|rep|numerals and words",
-    "level": 6,
-    "realm": "number",
-    "week": 10,
-    "lesson": 1,
-    "reason": "quiz rep \"numerals and words\" is not one the lesson produces (number line)"
-  },
-  {
-    "key": "L6|number|w10|l2|rep|numerals and words",
-    "level": 6,
-    "realm": "number",
-    "week": 10,
-    "lesson": 2,
-    "reason": "quiz rep \"numerals and words\" is not one the lesson produces (integer_context / number line)"
-  },
-  {
-    "key": "L6|number|w11|l3|form|typed",
-    "level": 6,
-    "realm": "number",
-    "week": 11,
-    "lesson": 3,
-    "reason": "quiz form \"typed\" is not one the lesson produces (choice)"
+    "reason": "easier form: quiz form \"choice\" is not one the lesson produces (typed)"
   },
   {
     "key": "L6|number|w11|l3|kind|take-away",
@@ -2229,23 +2709,7 @@
     "realm": "number",
     "week": 11,
     "lesson": 3,
-    "reason": "quiz kind \"take-away\" is not one the lesson produces (none)"
-  },
-  {
-    "key": "L6|number|w12|l2|form|typed",
-    "level": 6,
-    "realm": "number",
-    "week": 12,
-    "lesson": 2,
-    "reason": "quiz form \"typed\" is not one the lesson produces (choice)"
-  },
-  {
-    "key": "L6|number|w12|l2|rep|numerals and words",
-    "level": 6,
-    "realm": "number",
-    "week": 12,
-    "lesson": 2,
-    "reason": "quiz rep \"numerals and words\" is not one the lesson produces (best_buy_card_comparison / rule_box)"
+    "reason": "kind mismatch: quiz kind \"take-away\" is not one the lesson produces (none)"
   },
   {
     "key": "L6|pattern|w1|l2|kind|growing_pattern",
@@ -2253,7 +2717,7 @@
     "realm": "pattern",
     "week": 1,
     "lesson": 2,
-    "reason": "quiz kind \"growing_pattern\" is not one the lesson produces (input_output_table)"
+    "reason": "kind mismatch: quiz kind \"growing_pattern\" is not one the lesson produces (input_output_table)"
   },
   {
     "key": "L6|pattern|w3|l2|kind|input_output_table",
@@ -2261,7 +2725,7 @@
     "realm": "pattern",
     "week": 3,
     "lesson": 2,
-    "reason": "quiz kind \"input_output_table\" is not one the lesson produces (pattern_sequence_strip)"
+    "reason": "kind mismatch: quiz kind \"input_output_table\" is not one the lesson produces (pattern_sequence_strip)"
   },
   {
     "key": "L6|pattern|w4|l2|kind|function_machine_card",
@@ -2269,7 +2733,7 @@
     "realm": "pattern",
     "week": 4,
     "lesson": 2,
-    "reason": "quiz kind \"function_machine_card\" is not one the lesson produces (input_output_table)"
+    "reason": "kind mismatch: quiz kind \"function_machine_card\" is not one the lesson produces (input_output_table)"
   },
   {
     "key": "L6|pattern|w5|l1|rep|expression_flow · unknown",
@@ -2277,7 +2741,7 @@
     "realm": "pattern",
     "week": 5,
     "lesson": 1,
-    "reason": "quiz rep \"expression_flow · unknown\" is not one the lesson produces (bracket_equation_card · single card / expression_flow · known fact)"
+    "reason": "foreign representation: quiz rep \"expression_flow · unknown\" is not one the lesson produces (bracket_equation_card · single card / expression_flow · known fact)"
   },
   {
     "key": "L6|pattern|w6|l3|form|choice",
@@ -2285,15 +2749,7 @@
     "realm": "pattern",
     "week": 6,
     "lesson": 3,
-    "reason": "quiz form \"choice\" is not one the lesson produces (typed)"
-  },
-  {
-    "key": "L6|pattern|w6|l3|rep|expression_flow · known fact",
-    "level": 6,
-    "realm": "pattern",
-    "week": 6,
-    "lesson": 3,
-    "reason": "quiz rep \"expression_flow · known fact\" is not one the lesson produces (expression_flow · known fact + unknown / expression_flow · unknown)"
+    "reason": "easier form: quiz form \"choice\" is not one the lesson produces (typed)"
   },
   {
     "key": "L6|pattern|w7|l1|kind|expression_flow",
@@ -2301,7 +2757,7 @@
     "realm": "pattern",
     "week": 7,
     "lesson": 1,
-    "reason": "quiz kind \"expression_flow\" is not one the lesson produces (decision_path_card)"
+    "reason": "kind mismatch: quiz kind \"expression_flow\" is not one the lesson produces (decision_path_card)"
   },
   {
     "key": "L6|pattern|w7|l2|kind|expression_flow",
@@ -2309,7 +2765,7 @@
     "realm": "pattern",
     "week": 7,
     "lesson": 2,
-    "reason": "quiz kind \"expression_flow\" is not one the lesson produces (decision_path_card)"
+    "reason": "kind mismatch: quiz kind \"expression_flow\" is not one the lesson produces (decision_path_card)"
   },
   {
     "key": "L6|pattern|w7|l3|kind|expression_flow",
@@ -2317,6 +2773,54 @@
     "realm": "pattern",
     "week": 7,
     "lesson": 3,
-    "reason": "quiz kind \"expression_flow\" is not one the lesson produces (decision_path_card)"
+    "reason": "kind mismatch: quiz kind \"expression_flow\" is not one the lesson produces (decision_path_card)"
+  },
+  {
+    "key": "L6|statistics|w4|l1|help|strategy note · evidence note",
+    "level": 6,
+    "realm": "statistics",
+    "week": 4,
+    "lesson": 1,
+    "reason": "help in quiz: strategy note · evidence note"
+  },
+  {
+    "key": "L6|statistics|w4|l3|help|strategy note · evidence note",
+    "level": 6,
+    "realm": "statistics",
+    "week": 4,
+    "lesson": 3,
+    "reason": "help in quiz: strategy note · evidence note"
+  },
+  {
+    "key": "L6|statistics|w5|l1|help|strategy note · evidence note",
+    "level": 6,
+    "realm": "statistics",
+    "week": 5,
+    "lesson": 1,
+    "reason": "help in quiz: strategy note · evidence note"
+  },
+  {
+    "key": "L6|statistics|w5|l2|help|strategy note · evidence note",
+    "level": 6,
+    "realm": "statistics",
+    "week": 5,
+    "lesson": 2,
+    "reason": "help in quiz: strategy note · evidence note"
+  },
+  {
+    "key": "L6|statistics|w5|l3|help|strategy note · evidence note",
+    "level": 6,
+    "realm": "statistics",
+    "week": 5,
+    "lesson": 3,
+    "reason": "help in quiz: strategy note · evidence note"
+  },
+  {
+    "key": "L8|pattern|w2|l2|help|strategy note · prompt",
+    "level": 8,
+    "realm": "pattern",
+    "week": 2,
+    "lesson": 2,
+    "reason": "help in quiz: strategy note · prompt"
   }
 ]

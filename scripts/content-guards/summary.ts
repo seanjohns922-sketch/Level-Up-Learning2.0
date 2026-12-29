@@ -2,7 +2,8 @@
 import type { Draw, Realm } from "@/scripts/content-guards/types";
 import type { SourceError } from "@/scripts/content-guards/sources";
 
-export type Axis = "kind" | "rep" | "form";
+/** kind, rep and form are compared with the source lesson; help (quizzes only) is never allowed. */
+export type Axis = "kind" | "rep" | "form" | "help";
 
 /** Everything one lesson's generators produced, by axis value (with draw counts). */
 export type LessonFeatures = {

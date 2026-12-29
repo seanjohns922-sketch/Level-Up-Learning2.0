@@ -166,11 +166,45 @@ const ADAPTERS: Record<Realm, Adapter> = {
 
 export function featuresOf(draw: Draw): Features {
   const task = unwrap(draw.item);
-  if (draw.level >= 7) {
-    // Level 7 Number and Measurelands quizzes and every Level 8 item reuse the lesson generators.
-    return authored(task, draw);
+  // Level 7 Number and Measurelands quizzes and every Level 8 item reuse the lesson generators.
+  const features = draw.level >= 7 ? authored(task, draw) : ADAPTERS[draw.realm](task, draw);
+  if (draw.src === "quiz" && features.form.split("+").includes("choice") && interpretationChoice(task)) {
+    features.form = features.form.split("+").map((step) => (step === "choice" ? INTERPRETATION_CHOICE : step)).join("+");
   }
-  return ADAPTERS[draw.realm](task, draw);
+  return features;
+}
+
+// ---------- Interpretation and method choices ----------
+/**
+ * A quiz choice whose options are all words (a judgement, a statement, a method, a word like
+ * "Unlikely") is an interpretation or method question, where choosing is the skill. A choice between
+ * values (numbers, measures, fractions, times, lists of numbers, place-value parts, number words) is a
+ * computed answer offered as options, which makes the quiz easier than typing it.
+ */
+export const INTERPRETATION_CHOICE = "choice (interpretation)";
+const VALUE_OPTION = /^[\s$€£−+\-]*\d[\d\s.,:/×÷+−\-]*(\s*(%|°[CF]?|[a-zA-Zµ]{1,3}[²³]?|o'clock|hours?|minutes?|days?|weeks?|cubes?|cups?|blocks?|counters?|outcomes?|units?|squares?))?\s*$/;
+// Values written with words: "3 tens and 4 ones", "4 and 6", "twenty-two thousand three hundred and five".
+const PLACE_VALUE_OPTION = /^(\s*(\d[\d,.]*|hundreds?|tens?|ones?|thousands?|tenths?|hundredths?|thousandths?|and|,|\+))+\s*$/i;
+const NUMBER_WORD_OPTION = /^(\s*(zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand|million|and|-))+\s*$/i;
+// A number with a short unit: "4 sides", "3 non-winning outcomes".
+const COUNTED_OPTION = /^[−-]?\d[\d,.]*\s+[a-z-]+(\s+[a-z-]+){0,2}\.?$/i;
+const isValueOption = (value: string) => [VALUE_OPTION, PLACE_VALUE_OPTION, NUMBER_WORD_OPTION, COUNTED_OPTION].some((pattern) => pattern.test(value));
+const OPTION_LISTS = ["options", "textOptions", "choices", "displayOptions", "unitOptions", "numberOptions", "tickOptions", "differenceOptions", "problemOptions", "reasonOptions", "detectiveOptions", "diagnoseOptions"];
+
+function optionText(option: unknown): string | null {
+  if (typeof option === "string" || typeof option === "number") return String(option);
+  if (!isItem(option)) return null;
+  for (const key of ["label", "text", "value", "display"]) if (typeof option[key] === "string" || typeof option[key] === "number") return String(option[key]);
+  return null;
+}
+
+export function interpretationChoice(task: Item): boolean {
+  const options = OPTION_LISTS.flatMap((key) => (Array.isArray(task[key]) ? (task[key] as unknown[]) : []));
+  if (!options.length) return false;
+  const texts = options.map(optionText);
+  // Pictures with no words (figures, nets, scales) are not judged: they stay ordinary choices.
+  if (texts.some((value) => value === null || !value.trim())) return false;
+  return texts.every((value) => !isValueOption(value!.trim()) && /[a-z]{2,}/i.test(value!));
 }
 
 // ---------- Word-problem structure (Number Nexus) ----------

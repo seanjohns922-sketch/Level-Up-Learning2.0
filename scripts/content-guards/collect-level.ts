@@ -4,9 +4,10 @@
 import fs from "node:fs";
 import { LevelSources, installSeededRandom } from "@/scripts/content-guards/sources";
 import { featuresOf, unwrap, type Features } from "@/scripts/content-guards/features";
+import { quizHelpOf } from "@/scripts/content-guards/quiz-help";
 import { recompute, type Recomputed } from "@/scripts/content-guards/recompute";
 import type { Draw, Realm } from "@/scripts/content-guards/types";
-import type { LevelSummary, LessonFeatures, QuizFeature, RecomputeGroup } from "@/scripts/content-guards/summary";
+import type { Axis, LevelSummary, LessonFeatures, QuizFeature, RecomputeGroup } from "@/scripts/content-guards/summary";
 
 const [levelArg, out, lessonSeeds, quizBuilds, sessionModule] = process.argv.slice(2);
 const level = Number(levelArg);
@@ -39,14 +40,18 @@ function addLesson(draw: Draw, features: Features) {
   lessons.set(key, entry);
 }
 
+function countQuiz(draw: Draw, axis: Axis, value: string, example: string) {
+  const key = `${draw.realm}|${draw.week}|${draw.lesson}|${axis}|${value}`;
+  const entry = quizzes.get(key) ?? { realm: draw.realm as Realm, week: draw.week, lesson: draw.lesson, axis, value, count: 0, slots: [], example };
+  entry.count += 1;
+  if (!entry.slots.includes(draw.slot)) entry.slots.push(draw.slot);
+  quizzes.set(key, entry);
+}
+
 function addQuiz(draw: Draw, features: Features) {
-  for (const axis of AXES) {
-    const key = `${draw.realm}|${draw.week}|${draw.lesson}|${axis}|${features[axis]}`;
-    const entry = quizzes.get(key) ?? { realm: draw.realm as Realm, week: draw.week, lesson: draw.lesson, axis, value: features[axis], count: 0, slots: [], example: promptOf(draw) };
-    entry.count += 1;
-    if (!entry.slots.includes(draw.slot)) entry.slots.push(draw.slot);
-    quizzes.set(key, entry);
-  }
+  for (const axis of AXES) countQuiz(draw, axis, features[axis], promptOf(draw));
+  // Help before answering: one entry per kind of help, with what the child sees as the example.
+  for (const found of quizHelpOf(draw, unwrap(draw.item))) countQuiz(draw, "help", found.value, `${promptOf(draw)} — shows: ${found.text}`);
 }
 
 function addRecompute(draw: Draw, result: Recomputed) {
