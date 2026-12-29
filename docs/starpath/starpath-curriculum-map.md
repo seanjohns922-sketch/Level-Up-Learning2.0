@@ -45,7 +45,7 @@ Young Space Explorers recognise, create, sort and find familiar shapes, then des
 
 ### Assessment Metadata
 
-- Pre-test: not required
+- Pre-test: `ground-space-pre-01` (20 questions; implemented)
 - Post-test: `ground-space-post-01` (20 questions; unlocks after `ground-space-w8-l3`; implemented)
 
 ### Skill Taxonomy
@@ -235,7 +235,7 @@ Young Space Explorers recognise, create, sort and find familiar shapes, then des
 
 **Canonical level:** `level-1`
 **Program ID:** `y1-space`
-**Status:** planned
+**Status:** implemented
 
 Students compare and classify familiar shapes and objects, then give and follow directions within spaces.
 
@@ -489,7 +489,7 @@ Space Mappers recognise shape features using number of sides and spatial terms, 
 | `space-l2-parallel-opposite` | Find parallel and opposite sides | Recognises opposite sides and parallel sides on familiar shapes. | 3 | shape-and-object-reasoning | `space-l2-count-sides` |
 | `space-l2-compare` | Compare two shapes | Compares two familiar shapes and identifies what is the same and what is different about their features. | 4 | shape-and-object-reasoning | `space-l2-parallel-opposite` |
 | `space-l2-map-reading` | Read a star map | Locates a named place on a simple two-dimensional map, and names the place at a marked spot. | 5 | spatial-representation | `space-l2-compare` |
-| `space-l2-positions` | Describe positions on a map | Describes which place is next to, above or below another, and combines two position clues to identify a single place on a two-dimensional map. | 6 | spatial-representation | `space-l2-map-reading` |
+| `space-l2-positions` | Describe positions on a map | Describes which place is to the left or right of, above or below another, and combines two position clues to identify a single place on a two-dimensional map. | 6 | spatial-representation | `space-l2-map-reading` |
 | `space-l2-navigation` | Plan and debug routes | Follows a pathway to a named place, plans a route that visits a checkpoint and avoids hazards, and finds the broken step in a faulty route on a two-dimensional map. | 7 | position-and-navigation | `space-l2-positions` |
 | `space-l2-master-mapper` | Become a Master Mapper | Combines shape features, map reading and pathway following to complete a cumulative mission. | 8 | spatial-representation | `space-l2-compare`, `space-l2-navigation` |
 
@@ -602,13 +602,13 @@ Space Mappers recognise shape features using number of sides and spatial terms, 
 
 #### Week 6: Positions on a Map
 
-**Central concept:** Describe how places sit next to, above and below each other, then combine clues to pin down one place.
+**Central concept:** Describe how places sit to the left or right of, above and below each other, then combine clues to pin down one place.
 **Curriculum alignment:** AC9M2SP02
 **Practised skills:** `space-l2-positions`
 
 | Lesson | Role | Focus | Learning intention | Activity mechanic families |
 | --- | --- | --- | --- | --- |
-| 1. Next To and Beside (`y2-space-w6-l1`) | build | Find the place to the left or right of another. | I can find the place next to another, left or right. | next-to, above-below, position-detective |
+| 1. Left and Right (`y2-space-w6-l1`) | build | Find the place to the left or right of another. | I can find the place to the left or right of another. | next-to, above-below, position-detective |
 | 2. Above and Below (`y2-space-w6-l2`) | develop | Find the place above or below another. | I can find the place above or below another. | next-to, above-below, position-detective |
 | 3. Position Detective (`y2-space-w6-l3`) | apply | Combine two clues to find the one place that fits both. | I can combine two clues to find one place. | next-to, above-below, position-detective |
 
@@ -631,7 +631,7 @@ Space Mappers recognise shape features using number of sides and spatial terms, 
 | --- | --- | --- | --- | --- |
 | 1. Follow the Path (`y2-space-w7-l1`) | build | Follow directions to a place. | I can follow a path to a place on the map. | follow-path, plan-a-mission, test-and-fix |
 | 2. Plan a Mission (`y2-space-w7-l2`) | develop | Plan a route that visits a checkpoint and dodges hazards. | I can plan a route that visits a checkpoint and avoids hazards. | follow-path, plan-a-mission, test-and-fix |
-| 3. Test and Fix (`y2-space-w7-l3`) | apply | Find the step that breaks a route and fix it. | I can test a route and fix the step that breaks it. | follow-path, plan-a-mission, test-and-fix |
+| 3. Test and Fix (`y2-space-w7-l3`) | apply | Find the step that breaks a route. | I can test a route and find the step that breaks it. | follow-path, plan-a-mission, test-and-fix |
 
 **Vocabulary:** path, route, plan, mission, fix
 
@@ -693,7 +693,7 @@ Students become Cosmic Navigators — making, comparing and classifying 3D objec
 
 ### Assessment Metadata
 
-- Pre-test: `y3-space-pre-01` (20 questions; planned)
+- Pre-test: `y3-space-pre-01` (20 questions; implemented)
 - Post-test: `y3-space-post-01` (20 questions; unlocks after `y3-space-w8-l3`; implemented)
 
 ### Skill Taxonomy

@@ -10,7 +10,8 @@ assert.deepEqual(registry.STARPATH_PROGRAMS.map((program) => program.level), exp
 assert.equal(registry.STARPATH_WEEK_COUNT, 8);
 
 const groundProgram = registry.STARPATH_PROGRAM_BY_LEVEL.ground;
-assert.equal(groundProgram.assessments.preTest, null);
+// Ground has a pre-test like every other level (test rules: a Ground child can test into Level 1).
+assert.equal(groundProgram.assessments.preTest?.id, "ground-space-pre-01");
 assert.equal(groundProgram.descriptors.find((item) => item.code === "AC9MFSP01")?.text, "sort, name and create familiar shapes; recognise and describe familiar shapes within objects in the environment, giving reasons");
 assert.equal(groundProgram.descriptors.find((item) => item.code === "AC9MFSP02")?.text, "describe the position and location of themselves and objects in relation to other people and objects within a familiar space");
 assert.deepEqual(
@@ -55,10 +56,10 @@ for (const relativePath of [
 const ids = new Set();
 for (const program of registry.STARPATH_PROGRAMS) {
   assert.equal(program.realmId, "space");
-  assert.equal(program.status, ["ground", "level-2", "level-3", "level-4", "level-5", "level-6"].includes(program.level) ? "implemented" : "planned");
+  assert.equal(program.status, "implemented", `${program.level} must be implemented`);
   assert.equal(program.weeks.length, 8, `${program.level} must have exactly 8 weeks`);
   assert.equal(program.skills.length, 8, `${program.level} must expose one stable reporting skill per week`);
-  assert.equal(program.assessments.preTest === null, program.level === "ground");
+  assert.notEqual(program.assessments.preTest, null, `${program.level} must have a pre-test`);
   assert.equal(program.assessments.postTest.questionCount, 20);
   assert.equal(program.assessments.postTest.unlockAfterLessonId, `${program.programId}-w8-l3`);
 
