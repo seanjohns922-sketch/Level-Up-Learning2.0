@@ -2741,6 +2741,29 @@ function year5CompareTwoValues(): MultipleChoiceQuestion {
   };
 }
 
+// Level 5 Week 9 Lesson 2 "Benchmark Fractions": the two values sit on opposite sides of 1/2, or one
+// is 1/2, so the benchmark decides without converting. Sometimes they are equal, in two forms.
+function year5CompareAgainstHalf(): MultipleChoiceQuestion {
+  const side = (entry: (typeof YEAR5_FDP_FORMS)[number]) => Math.sign(entry.value - 0.5);
+  const first = pickOne(YEAR5_FDP_FORMS);
+  const equal = randInt(0, 4) === 0;
+  const second = equal ? first : pickOne(YEAR5_FDP_FORMS.filter((entry) => side(entry) !== side(first) && (side(entry) !== 0 || side(first) !== 0)));
+  const formA = pickOne(first.forms);
+  const formB = pickOne(second.forms.filter((form) => form !== formA && (form.includes("%") !== formA.includes("%") || form.includes("/") !== formA.includes("/"))));
+  const answer = equal ? "They are equal" : first.value > second.value ? formA : formB;
+  const place = (form: string, entry: (typeof YEAR5_FDP_FORMS)[number]) => (side(entry) === 0 ? `${form} is one half` : `${form} is ${side(entry) > 0 ? "more" : "less"} than 1/2`);
+  return {
+    kind: "multiple_choice",
+    prompt: `Which is larger: ${formA} or ${formB}?`,
+    options: shuffle([formA, formB, "They are equal"]),
+    answer,
+    helper: "Think about whether each value is below, equal to, or above 1/2.",
+    explanation: equal
+      ? `${formA} and ${formB} are the same amount written two ways, so they are equal.`
+      : `${place(formA, first)} and ${place(formB, second)}, so ${answer} is larger.`,
+  };
+}
+
 function year5EstimateAndCheckQuestion(mode: "reasonableness_yes_no" | "estimate_closer" | "quick_estimate"): MultipleChoiceQuestion {
   const near = (base: number, spread: number) => base + pickOne([-1, 1]) * randInt(1, spread);
   const round2 = (value: number) => Math.round(value * 100) / 100;
@@ -22704,8 +22727,10 @@ function generateGenericQuestion(
   if (
     explicitMode === "benchmark_fraction_percent" ||
     explicitMode === "benchmark_closest" ||
-    explicitMode === "benchmark_compare_larger"
+    explicitMode === "benchmark_compare_larger" ||
+    explicitMode === "benchmark_compare_half"
   ) {
+    if (explicitMode === "benchmark_compare_half") return year5CompareAgainstHalf();
     if (explicitMode === "benchmark_compare_larger") return year5CompareTwoValues();
     const templates = [
       { prompt: "Which benchmark is 7/10 closest to?", answer: "1/2", options: ["0", "1/2", "1", "It is equal to 1"] },

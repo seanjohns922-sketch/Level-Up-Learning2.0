@@ -159,6 +159,26 @@ for (let week = 1; week <= 12; week += 1) {
 const week9 = new Set(buildYear5NumberNexusWeeklyQuiz(9).map(numberQuizKey));
 assert(!buildYear5NumberNexusWeeklyQuiz(10).some((question) => week9.has(numberQuizKey(question))), "Number Level 5 Week 10 quiz repeats Week 9 questions");
 
+// Number Week 9 Lesson 2 "Benchmark Fractions": judge against 1/2 without converting (29 Dec
+// re-check). Each pair sits on opposite sides of 1/2, or one value is 1/2, or both are equal.
+{
+  const valueOf = (form: string) => (form.endsWith("%") ? Number(form.slice(0, -1)) / 100 : form.includes("/") ? Number(form.split("/")[0]) / Number(form.split("/")[1]) : Number(form));
+  const { lesson, activities } = activitiesFor("y5-w9-l2", "benchmark_compare_half");
+  for (const activity of activities) {
+    for (let run = 0; run < RUNS; run += 1) {
+      const question = generateQuestion(5, lesson, activity) as NumberQuestion & { helper?: string };
+      const [a, b] = /^Which is larger: (\S+) or (\S+)\?$/.exec(question.prompt)!.slice(1).map(valueOf) as [number, number];
+      assert(a === b || Math.sign(a - 0.5) !== Math.sign(b - 0.5), `y5-w9-l2: 1/2 cannot decide "${question.prompt}"`);
+      assert.equal(question.answer, a === b ? "They are equal" : question.prompt.match(/: (\S+) or (\S+)\?/)![a > b ? 1 : 2], `y5-w9-l2 is keyed wrongly: ${question.prompt}`);
+      assert(/1\/2/.test(question.helper ?? ""), "y5-w9-l2 must point the child to the 1/2 benchmark");
+    }
+  }
+  // The Week 9 Lesson 2 quiz judges against benchmarks too, not conversions.
+  for (const question of buildYear5NumberNexusWeeklyQuiz(9).slice(5, 10)) {
+    assert(/benchmark|Which is larger/.test(question.prompt), `Number Level 5 Week 9 Lesson 2 quiz is not a benchmark judgement: ${question.prompt}`);
+  }
+}
+
 // Measurelands: Professor Gauge's "added instead of multiplied" is always a real mistake.
 for (let run = 0; run < RUNS; run += 1) {
   resetY5MeasurelandsLessonSessionState();

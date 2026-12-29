@@ -215,8 +215,9 @@ assert(globalStyles.includes(".number-nexus-level-five .rounded-2xl"), "Level 5 
   for (const question of sharing) assert(!(question.options ?? []).some((option) => option !== question.answer && option.startsWith(`${question.answer},`)), `${question.prompt} offers "${question.answer}" and a longer version of it`);
   assert(sharing.some((question) => /\d \d\/\d|\$\d+\.\d\d/.test(question.answer ?? "")), "y5-w6-l2 never shares a remainder as a fraction or decimal");
   // W9 L2 / W10 L2 "Which is larger": two named values, and "They are equal" is sometimes right.
-  for (const lessonId of ["y5-w9-l2", "y5-w10-l2"]) {
-    const questions = drawMode(lessonId, "benchmark_compare_larger", 300);
+  // (Week 9 compares across 1/2, the benchmark it teaches; Week 10 compares familiar equivalents.)
+  for (const [lessonId, mode] of [["y5-w9-l2", "benchmark_compare_half"], ["y5-w10-l2", "benchmark_compare_larger"]] as const) {
+    const questions = drawMode(lessonId, mode, 300);
     for (const question of questions) assert(/^Which is larger: .+ or .+\?$/.test(question.prompt), `${lessonId} does not name the two values: ${question.prompt}`);
     assert(questions.some((question) => question.answer === "They are equal") && questions.some((question) => question.answer !== "They are equal"), `${lessonId} "They are equal" is never or always right`);
   }

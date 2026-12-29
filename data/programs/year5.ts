@@ -430,7 +430,7 @@ const year5Rows: ProgramRow[] = [
         rotationRole: "reasoning",
       }),
       makeActivity("multiple_choice", 1, {
-        mode: "benchmark_compare_larger",
+        mode: "benchmark_compare_half",
         rotationRole: "apply_create",
       }),
     ],

@@ -288,7 +288,15 @@ function buildLesson(week: number, lesson: Lesson): Draft[] {
       ] as const;
       const [fraction, decimal, percent] = sets[index]!;
       if (lesson === 1) return typed(id, lesson, `${fraction} is what percentage? Enter the number only.`, percent, `${fraction} = ${decimal} = ${percent}%.`);
-      if (lesson === 2) return choice(id, lesson, `Which decimal is equal to ${percent}%?`, decimal, [String(Number(decimal) + 0.1), String(Number(decimal) / 10), String(percent)], `${percent}% means ${percent} out of 100, which is ${decimal}.`);
+      if (lesson === 2) {
+        // Benchmark Fractions: judge against 0, 1/2 and 1 without converting, as the lesson does.
+        const closest = ([["9/10", "1"], null, ["15%", "0"], null, ["0.55", "1/2"]] as const)[index];
+        if (closest) return choice(id, lesson, `Which benchmark is ${closest[0]} closest to?`, closest[1], ["0", "1/2", "1"].filter((benchmark) => benchmark !== closest[1]),
+          `${closest[0]} is ${closest[1] === "1/2" ? "just over one half" : closest[1] === "1" ? "nearly one whole" : "only a small part of one whole"}, so it is closest to ${closest[1]}.`);
+        const [low, high, why] = index === 1 ? ["2/5", "0.6", "2/5 is less than 1/2 and 0.6 is more than 1/2"] : ["45%", "1/2", "45% is less than 1/2"];
+        const named = index === 1 ? `${low} or ${high}` : `${high} or ${low}`;
+        return choice(id, lesson, `Which is larger: ${named}?`, high, [low, "They are equal"], `${why}, so ${high} is larger.`);
+      }
       // Real-world problems with familiar fractions, decimals and percentages.
       if (index === 0) return typed(id, lesson, "1/4 of a class walks to school. What percentage of the class walks?", 25, "1/4 = 25/100 = 25%.");
       if (index === 1) return typed(id, lesson, "Mia scored 0.5 of her team's points. What percentage is that?", 50, "0.5 = 50/100 = 50%.");
