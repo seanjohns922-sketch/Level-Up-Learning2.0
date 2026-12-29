@@ -450,7 +450,7 @@ export const YEAR6_EQUIVALENT_VISUAL_STRICT_TEMPLATES = [
   { prompt: "Do these bars show the same value?", left: { numerator: 2, denominator: 5 }, right: { numerator: 10, denominator: 20 }, barsEquivalent: false, answer: "no" as const },
   { prompt: "Are these equivalent?", left: { numerator: 3, denominator: 5 }, right: { numerator: 8, denominator: 15 }, barsEquivalent: false, answer: "no" as const },
   { prompt: "True or false: 4/6 and 2/3 represent the same amount.", left: { numerator: 4, denominator: 6 }, right: { numerator: 2, denominator: 3 }, barsEquivalent: true, answer: "yes" as const },
-  { prompt: "A student says, “4/6 and 2/3 are equal because both can be scaled by 2.” Is this correct?", left: { numerator: 4, denominator: 6 }, right: { numerator: 2, denominator: 3 }, barsEquivalent: true, answer: "yes" as const },
+  { prompt: "A student says, “4/6 and 2/3 are equal because 2/3 × 2/2 = 4/6.” Is this correct?", left: { numerator: 4, denominator: 6 }, right: { numerator: 2, denominator: 3 }, barsEquivalent: true, answer: "yes" as const },
   { prompt: "Are these equivalent?", left: { numerator: 3, denominator: 4 }, right: { numerator: 8, denominator: 16 }, barsEquivalent: false, answer: "no" as const },
 ] as const;
 
@@ -21391,7 +21391,7 @@ function generateGenericQuestion(
       {
         kind: "multiple_choice",
         prompt: "Which form is best for comparing 0.6 and 5/8?",
-        options: ["Decimals", "Percentages", "Fractions"],
+        options: ["Decimals", "Fractions with halves", "Whole numbers"],
         answer: "Decimals",
         helper: "Choose the form that makes the values easiest to compare.",
       },
