@@ -413,30 +413,42 @@ export const STATISTICA_LEVEL2_LESSON_IDS = Object.keys(LESSON_GENS);
 const QUIZ_FIRST_ROUND = 40;
 const QUIZ_ROUND_LIMIT = 200;
 
+type ShownData = { kind: string; prompt: string; count?: number; categories?: Array<{ label: string; count?: number }>; rows?: Array<{ label: string; count: number }> };
+const shownData = (task: PracticeTask) => ((task as ShownData).categories ?? (task as ShownData).rows ?? []).map((c) => `${c.label}:${c.count ?? ""}`);
+
 function quizSignature(task: PracticeTask): string {
-  const shown = task as { kind: string; prompt: string; count?: number; categories?: Array<{ label: string; count?: number }>; rows?: Array<{ label: string; count: number }> };
-  const data = (shown.categories ?? shown.rows ?? []).map((c) => `${c.label}:${c.count ?? ""}`);
-  return JSON.stringify([shown.kind, shown.prompt, data, shown.count ?? null]);
+  const shown = task as ShownData;
+  return JSON.stringify([shown.kind, shown.prompt, shownData(task), shown.count ?? null]);
 }
 
-// Built once for all five weeks so no question repeats anywhere in the quizzes.
+/** The counts a question shows, whatever its display: the same data as a table and as a graph match. */
+export function statisticaQuizDataSignature(task: PracticeTask): string | null {
+  const data = shownData(task);
+  return data.length ? JSON.stringify([...data].sort()) : null;
+}
+
+// Built once for all five weeks so no question repeats anywhere in the quizzes, and no data set
+// appears twice in one week's quiz (as a table and then as a graph, say).
 function buildLevel2Quizzes(): PracticeTask[][] {
   const seen = new Set<string>();
-  return [1, 2, 3, 4, 5].map((week) =>
-    [1, 2, 3].flatMap((lesson) => {
+  return [1, 2, 3, 4, 5].map((week) => {
+    const weekData = new Set<string>();
+    return [1, 2, 3].flatMap((lesson) => {
       const gens = LESSON_GENS[`y2-statistics-w${week}-l${lesson}`]!;
       const tasks: PracticeTask[] = [];
       for (let round = QUIZ_FIRST_ROUND; tasks.length < 5; round += 1) {
         if (round > QUIZ_FIRST_ROUND + QUIZ_ROUND_LIMIT) throw new Error(`Statistica Level 2 Week ${week} Lesson ${lesson} cannot build five different quiz questions.`);
         const task = gens[round % gens.length]!(round, tasks.length + 1);
         const signature = quizSignature(task);
-        if (seen.has(signature)) continue;
+        const data = statisticaQuizDataSignature(task);
+        if (seen.has(signature) || (data && weekData.has(data))) continue;
         seen.add(signature);
+        if (data) weekData.add(data);
         tasks.push(task);
       }
       return tasks;
-    }),
-  );
+    });
+  });
 }
 
 let level2Quizzes: PracticeTask[][] | null = null;

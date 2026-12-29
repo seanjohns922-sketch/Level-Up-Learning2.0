@@ -13,6 +13,7 @@ import {
   readColumnsTask,
   sameDataDisplayTask,
   STATISTICA_LEVEL2_LESSON_IDS,
+  statisticaQuizDataSignature,
 } from "@/data/activities/statistica/level2";
 import { getStatisticaWeeklyQuizTasks } from "@/data/activities/statistica/weeklyQuizBank";
 import { isPracticeTaskSafe } from "@/lib/task-safety";
@@ -185,6 +186,8 @@ const answerPositions = new Set<number>();
 for (let week = 1; week <= 5; week += 1) {
   const quiz = getStatisticaWeeklyQuizTasks(2, week) ?? [];
   check(quiz.length === 15, `Level 2 Week ${week} quiz needs 15 questions, found ${quiz.length}`);
+  const weekData = quiz.map(statisticaQuizDataSignature).filter((data): data is string => data !== null);
+  check(new Set(weekData).size === weekData.length, `Level 2 Week ${week} quiz shows the same data set twice`);
   for (const task of quiz) {
     auditTask(`quiz w${week}`, task);
     const shown = task as { prompt: string; categories?: Array<{ label: string; count?: number }>; rows?: Array<{ label: string; count: number }>; options?: Array<{ id: string }>; correctOptionIds?: string[] };
