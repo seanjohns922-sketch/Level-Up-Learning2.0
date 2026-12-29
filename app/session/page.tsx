@@ -162,6 +162,7 @@ import { buildY4MeasurelandsWeek7Lesson1QuizTasks } from "@/data/activities/year
 import { buildY4MeasurelandsWeek7Lesson2QuizTasks } from "@/data/activities/year4Measurelands/week7Lesson2";
 import { buildY4MeasurelandsWeek7Lesson3QuizTasks } from "@/data/activities/year4Measurelands/week7Lesson3";
 import { buildY5MeasurelandsWeek1QuizTasks } from "@/data/activities/year5Measurelands/week1Quiz";
+import { distinctWeekQuizTasks } from "@/data/activities/year6Measurelands/quizUtils";
 import { buildY6MeasurelandsWeek1Lesson1QuizTasks } from "@/data/activities/year6Measurelands/week1Lesson1";
 import { buildY6MeasurelandsWeek1Lesson2QuizTasks } from "@/data/activities/year6Measurelands/week1Lesson2";
 import { buildY6MeasurelandsWeek1Lesson3QuizTasks } from "@/data/activities/year6Measurelands/week1Lesson3";
@@ -2159,11 +2160,7 @@ function buildY6MeasurelandsWeeklyQuizQuestions(weekNumber: number, questionsPer
   };
   const builders = perWeek[weekNumber];
   if (!builders) return [];
-  const lessonTasks: Array<{ lessonNumber: 1 | 2 | 3; tasks: PracticeTask[] }> = [
-    { lessonNumber: 1, tasks: builders[0]().slice(0, questionsPerLesson) },
-    { lessonNumber: 2, tasks: builders[1]().slice(0, questionsPerLesson) },
-    { lessonNumber: 3, tasks: builders[2]().slice(0, questionsPerLesson) },
-  ];
+  const lessonTasks = distinctWeekQuizTasks(builders).map((tasks, index) => ({ lessonNumber: (index + 1) as 1 | 2 | 3, tasks: tasks.slice(0, questionsPerLesson) }));
   lessonTasks.forEach(({ lessonNumber, tasks }) => {
     if (tasks.length !== questionsPerLesson) {
       throw new Error(`[MeasurelandsWeeklyQuiz] Y6 Week ${weekNumber} Lesson ${lessonNumber} expected ${questionsPerLesson} questions, received ${tasks.length}.`);

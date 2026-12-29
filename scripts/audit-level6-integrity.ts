@@ -5,7 +5,7 @@ import { YEAR6_PROGRAM } from "@/data/programs/year6";
 import { getYear6WeeklyQuiz } from "@/data/quizzes/year6";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
 import { getY6MeasurelandsLessonQuizContribution, resolveY6MeasurelandsLessonTask } from "@/data/activities/year6Measurelands/registry";
-import { quizTaskKey } from "@/data/activities/year6Measurelands/quizUtils";
+import { distinctWeekQuizTasks, quizTaskKey } from "@/data/activities/year6Measurelands/quizUtils";
 import { firstAfterTask, latestTask } from "@/data/activities/year6Measurelands/week5Common";
 import { LEVEL_SIX_LESSON_CONTENT } from "@/data/activities/starpath/level6";
 import { getStarpathQuizTasks } from "@/data/activities/starpath/ground/week1Quiz";
@@ -303,6 +303,12 @@ for (let draw = 0; draw < DRAWS; draw += 1) {
     const quiz = getY6MeasurelandsLessonQuizContribution(`y6-measurement-w${week}-l${lesson}`);
     const keys = quiz.map(quizTaskKey);
     assert.equal(new Set(keys).size, keys.length, `Measurelands Week ${week} Lesson ${lesson} quiz repeats a question`);
+  }
+  // The whole week's 15 questions, as the session builds them, never repeat one (keys ignore the
+  // hidden typed-answer distractors, which once made a repeated 5 × 2 rectangle look new).
+  for (let week = 1; week <= 7; week += 1) {
+    const keys = distinctWeekQuizTasks([1, 2, 3].map((lesson) => () => getY6MeasurelandsLessonQuizContribution(`y6-measurement-w${week}-l${lesson}`))).flat().map(quizTaskKey);
+    assert.equal(new Set(keys).size, keys.length, `Measurelands Week ${week} quiz repeats a question`);
   }
   for (const lessonId of ["y6-measurement-w7-l1", "y6-measurement-w7-l2"]) {
     const task = resolveY6MeasurelandsLessonTask(lessonId, "medium") as Extract<PracticeTask, { kind: "toolChoice" }>;
