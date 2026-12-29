@@ -31,12 +31,13 @@ function buildIntro(): DurTask {
   return { kind: "duration", scene: "intro", prompt: "Not every activity takes the same time!", speakText: "Professor Gauge says: not every activity takes the same amount of time. A blink takes seconds, brushing your teeth takes minutes, and a school day takes hours.", badgeLabel: "Meazurex Mission", feedback: { correct: "Let's go!", wrong: "Let's go!" } };
 }
 
-/** The next time fact in a shuffled cycle, so the same fact never comes up twice in a row. */
+/** Three wrong values: 0 to 3 smaller than the answer, at random, and the rest larger. */
 function wrongValues(f: (typeof FACTS)[number]) {
   const below = randInt(4);
   return [...pickSome(f.smaller, below), ...pickSome(f.larger, 3 - below)];
 }
 
+/** The next time fact in a shuffled cycle, so the same fact never comes up twice in a row. */
 function nextFact(m: Mem): (typeof FACTS)[number] {
   if (m.factQueue.length === 0) m.factQueue = shuffle(FACTS.map((_, index) => index));
   return FACTS[m.factQueue.shift()!]!;

@@ -81,7 +81,6 @@ function buildMatchJug(_memory: LessonMemory): CapTask {
   };
 }
 
-/** A small millilitre amount that is not the object's own number, so no two choices read the same. */
 function buildWhichJug(memory: LessonMemory): CapTask {
   let o: CapObject = choose(ALL_CAP_OBJECTS);
   for (let k = 0; k < 20 && memory.recent.includes(o.label); k++) o = choose(ALL_CAP_OBJECTS);
