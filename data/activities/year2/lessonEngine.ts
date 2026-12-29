@@ -312,11 +312,15 @@ function year5DecimalPlacement(config: GenericConfig, min: number, max: number, 
   const needsFinestStep = (value: number) => value > min && value < max && decimalsOf(value) === places;
   if (roundFirst !== null) {
     const fine = roundFirst === 1 ? 0.05 : 0.001;
+    // Rounded in whole fine steps (0.465 is 465 thousandths), so a 5 always rounds up; dividing the
+    // float (0.465 / 0.01 = 46.4999…) would round it down.
+    const perTarget = Math.round(roundFirst / fine);
+    const roundUp = (value: number) => Number((Math.floor((Math.round(value / fine) + perTarget / 2) / perTarget) * roundFirst).toFixed(places));
     let source = randomStepValue(min + roundFirst, max - roundFirst, fine);
-    let rounded = Number((Math.round(source / roundFirst) * roundFirst).toFixed(places));
+    let rounded = roundUp(source);
     while (!needsFinestStep(rounded) || decimalsOf(source) !== decimalPlacesForStep(fine)) {
       source = randomStepValue(min + roundFirst, max - roundFirst, fine);
-      rounded = Number((Math.round(source / roundFirst) * roundFirst).toFixed(places));
+      rounded = roundUp(source);
     }
     const money = roundFirst === 1;
     return {
@@ -13366,12 +13370,13 @@ function generateGenericQuestion(
         thousandths: parts.hundredths,
       });
       const shiftAllRightTwice = decimalFromParts({ ones: 0, tenths: 0, hundredths: parts.ones, thousandths: parts.tenths });
-      // Fallbacks for sparse charts (0.004): the digits one place to the left, and one more whole.
+      // Fallbacks for sparse charts (0.004): the digits one or two places to the left, and one more whole.
       const shiftAllLeft = String(Number((Number(shown) * 10).toFixed(3)));
+      const shiftAllLeftTwice = String(Number((Number(shown) * 100).toFixed(3)));
       const oneMore = decimalFromParts({ ...parts, ones: parts.ones + 1 });
       const values = new Set([Number(shown)]);
 
-      return [swapHundredthsThousandths, shiftTenths, mergedWhole, shiftAllRight, shiftAllRightTwice, shiftAllLeft, oneMore]
+      return [swapHundredthsThousandths, shiftTenths, mergedWhole, shiftAllRight, shiftAllRightTwice, shiftAllLeft, shiftAllLeftTwice, oneMore]
         .filter((value) => {
           if (values.has(Number(value)) || Number(value) === 0) return false;
           values.add(Number(value));
@@ -14183,7 +14188,9 @@ function generateGenericQuestion(
     let value = randomStepValue(0.111, 9.9999, step);
     while (value.toFixed(sourcePlaces).endsWith("0")) value = randomStepValue(0.111, 9.9999, step);
     const promptValue = value.toFixed(sourcePlaces);
-    const answerNumber = Number(value.toFixed(targetPlaces));
+    // Round in whole steps, not with toFixed on the float: 8.495 is stored as 8.4949… and toFixed(2)
+    // would give 8.49. A 5 in the last place rounds up.
+    const answerNumber = Math.round(Math.round(value * 10 ** sourcePlaces) / 10) / 10 ** targetPlaces;
     const answer = answerNumber.toFixed(targetPlaces);
     const placeName = roundToThousandth ? "thousandth" : "hundredth";
     return asMultipleChoice
