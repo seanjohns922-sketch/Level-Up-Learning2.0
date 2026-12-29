@@ -165,7 +165,8 @@ function ConstructScene({
   // The released tests keep their exact marking; the lesson and the weekly quiz allow 1°.
   const tolerance = assessmentMode ? 0 : ANGLE_BUILD_TOLERANCE;
   const handleSubmit = () => {
-    const response = JSON.stringify({ degrees: deg });
+    // The wrong-answer sheet shows "52°"; the released tests keep recording their saved response format.
+    const response = assessmentMode ? JSON.stringify({ degrees: deg }) : `${deg}°`;
     if (Math.abs(deg - target) <= tolerance) onCorrect(response);
     else onWrong(response);
   };
