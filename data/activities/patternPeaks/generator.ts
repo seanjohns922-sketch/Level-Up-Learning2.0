@@ -1256,9 +1256,15 @@ function year5Question(week: number, lessonNumber: number, role: RotationRole): 
         "Multiplication and division undo each other. Keep the whole and the two factors connected.",
         promptVisual("Connected facts", [known]),
       );
-      return typed("Use the known fact to complete the related division.", b,
-        "The product is the whole. Dividing by one factor gives the other factor.",
-        promptVisual("Fact family", [known, { tokens: [`${total}`, "÷", `${left}`, "=", "?"] }]),
+      // No card shows the answer: Week 1 shows only the division, and Week 2 shows the unscaled
+      // fact while asking for a scaled quotient that is never printed.
+      if (week === 1) return typed("Complete the division.", b,
+        `Think: ${a} × ? = ${product}.`,
+        promptVisual("Related division", [{ tokens: [`${product}`, "÷", `${a}`, "=", "?"] }]),
+      );
+      return typed("Use the known fact to complete the scaled division.", b * 10,
+        "The whole is ten times as big, so the quotient is too.",
+        promptVisual("Scale a known fact", [known, { tokens: [`${product * 10}`, "÷", `${a}`, "=", "?"] }]),
       );
     }
     if (lessonNumber === 2) {
@@ -1266,31 +1272,38 @@ function year5Question(week: number, lessonNumber: number, role: RotationRole): 
         `Which multiplication checks ${total} ÷ ${b} = ${left}?`,
         `${left} × ${b} = ${total}`,
         [`${total} × ${b} = ${left}`, `${left} + ${b} = ${total}`],
-        "Multiply the quotient by the divisor to check the original whole.",
+        "Which operation undoes division?",
         promptVisual("Check the inverse", [{ tokens: [`${total}`, "÷", `${b}`, "=", `${left}`] }]),
       );
-      return typed("Complete the multiplication using the given division fact.", total,
-        "Use the inverse relationship between the division and multiplication facts.",
-        promptVisual("Related multiplication", [{ tokens: [`${total}`, "÷", `${b}`, "=", `${left}`] }, { tokens: [`${left}`, "×", `${b}`, "=", "?"] }]),
+      if (week === 1) return typed(`Which number divided by ${b} gives ${a}? Check with multiplication.`, product,
+        "Multiplication undoes division.",
+        promptVisual("Check with multiplication", [{ tokens: ["?", "÷", `${b}`, "=", `${a}`] }]),
+      );
+      return typed("Use the known fact to complete the scaled multiplication.", product * 10,
+        "Ten times one factor makes ten times the product.",
+        promptVisual("Scale a known fact", [known, { tokens: [`${a * 10}`, "×", `${b}`, "=", "?"] }]),
       );
     }
     if (role === "reasoning") return mcq(
       `A student says ${b} ÷ ${total} = ${left}. Which repair belongs to this fact family?`,
       `${total} ÷ ${b} = ${left}`,
       [`${total} + ${b} = ${left}`, `${left} ÷ ${b} = ${total}`],
-      "In a division fact, start with the whole and divide by one factor.",
+      "Which number is the whole in this fact family?",
       promptVisual("Repair the family", [{ tokens: [`${left}`, "×", `${b}`, "=", `${total}`] }]),
     );
+    // Week 1 leaves out the known fact here: it would show the number of groups.
     return typed(`There are ${total} counters, with ${b} in each group. How many groups?`, left,
-      "Use the related multiplication fact to identify how many equal groups make the whole.",
-      promptVisual("Use a fact family", [known, { tokens: ["?", "×", `${b}`, "=", `${total}`] }]),
+      "Use the related division fact.",
+      promptVisual("Use a fact family", week === 2 ? [known, { tokens: ["?", "×", `${b}`, "=", `${total}`] }] : [{ tokens: ["?", "×", `${b}`, "=", `${total}`] }]),
     );
   }
 
   // Week 3 — Unknown Multiplicative Parts (AC9M5A02).
   if (week === 3) {
+    // Two different factors, so the unknown is never a number already on the card.
     const a = rand(4, 11);
-    const b = rand(4, 11);
+    let b = rand(4, 11);
+    while (b === a) b = rand(4, 11);
     const p = a * b;
 
     if (lessonNumber === 1) {
@@ -1308,7 +1321,7 @@ function year5Question(week: number, lessonNumber: number, role: RotationRole): 
           `In ${a} × ? = ${p}, which operation finds the unknown?`,
           `${p} ÷ ${a}`,
           [`${p} × ${a}`, `${p} − ${a}`],
-          "Divide the product by the known factor.",
+          "Which operation undoes ×?",
           promptVisual("Choose the inverse", [{ tokens: [`${a}`, "×", "?", "=", `${p}`] }]),
         );
       }
@@ -1335,7 +1348,7 @@ function year5Question(week: number, lessonNumber: number, role: RotationRole): 
           `In ? ÷ ${b} = ${a}, how do you find the dividend?`,
           `${a} × ${b}`,
           [`${a} ÷ ${b}`, `${a} + ${b}`],
-          "Multiply the quotient by the divisor.",
+          "Which operation undoes ÷?",
           promptVisual("Choose the inverse", [{ tokens: ["?", "÷", `${b}`, "=", `${a}`] }]),
         );
       }
@@ -1359,12 +1372,11 @@ function year5Question(week: number, lessonNumber: number, role: RotationRole): 
       );
     }
     if (role === "reasoning") {
-      return mcq(
+      return typed(
         `You know ${a} × ${b} = ${p}. What is ${tens} × ${b}?`,
         bigP,
-        [p * 10 + b, p + tens, p * 2],
-        "Ten times the factor gives ten times the product.",
-        promptVisual("Scale the fact", [{ tokens: [`${a}`, "×", `${b}`, "=", `${p}`] }]),
+        "Ten times one factor gives ten times the product.",
+        promptVisual("Scale the fact", [{ label: "You know", tokens: [`${a}`, "×", `${b}`, "=", `${p}`] }, { tokens: [`${tens}`, "×", `${b}`, "=", "?"] }]),
       );
     }
     return typed(
@@ -1377,8 +1389,11 @@ function year5Question(week: number, lessonNumber: number, role: RotationRole): 
 
   // Week 4 — Equivalent Multiplicative Equations (AC9M5A02).
   if (week === 4) {
-    const a = rand(3, 9);
-    const b = 2 * rand(2, 5); // even, so double/halve stays whole
+    // b is even, so double/halve stays whole; b never equals a or 2a, where reordering or
+    // double/halve would just swap the two factors.
+    let a = rand(3, 9);
+    let b = 2 * rand(2, 5);
+    while (b === a || b === 2 * a) { a = rand(3, 9); b = 2 * rand(2, 5); }
     const p = a * b;
 
     if (lessonNumber === 1) {
@@ -1396,30 +1411,37 @@ function year5Question(week: number, lessonNumber: number, role: RotationRole): 
           `Which expression has the same value as ${a} × ${b}?`,
           `${b} × ${a}`,
           [`${a} + ${b}`, `${a} × ${b + 1}`],
-          "Reordering factors keeps the product.",
+          "Test each option: does it give the same product?",
           promptVisual("Same value", [{ tokens: [`${a}`, "×", `${b}`] }]),
         );
       }
+      // True or not true: a reordered product, a sum, or a changed factor pair.
+      const options = [
+        { right: `${b} × ${a}`, value: b * a },
+        { right: `${a} + ${b}`, value: a + b },
+        { right: `${a + 1} × ${b - 1}`, value: (a + 1) * (b - 1) },
+        { right: `${b} × ${a}`, value: b * a },
+      ];
+      const chosen = pick(options);
+      const claim = { right: chosen.right, holds: chosen.value === p };
       return mcq(
-        "Does changing the order of factors change the product?",
-        "No",
-        ["Yes", "Sometimes"],
-        "Multiplication is commutative.",
-        promptVisual("Same value, different order", [
-          { tokens: [`${a}`, "×", `${b}`, "=", `${p}`] },
-          { tokens: [`${b}`, "×", `${a}`, "=", `${p}`] },
-        ]),
+        `Is ${a} × ${b} equal to ${claim.right}?`,
+        claim.holds ? "Yes" : "No",
+        claim.holds ? ["No"] : ["Yes"],
+        "Work out both sides.",
+        promptVisual("Same value?", [{ tokens: [`${a}`, "×", `${b}`, "=", claim.right] }]),
       );
     }
 
     if (lessonNumber === 2) {
       // True or False Relationships.
       if (role === "apply_create") {
+        // Division equivalence: doubling the whole needs double the divisor.
         return typed(
           "Find the value that makes both sides equal.",
-          b,
-          "Both sides must have the same product.",
-          promptVisual("Make it true", [{ tokens: [`${a}`, "×", "?", "=", `${b}`, "×", `${a}`] }]),
+          2 * a,
+          "Both sides must have the same value.",
+          promptVisual("Make it true", [{ tokens: [`${p}`, "÷", `${a}`, "=", `${2 * p}`, "÷", "?"] }]),
         );
       }
       if (role === "reasoning") {
@@ -1427,8 +1449,9 @@ function year5Question(week: number, lessonNumber: number, role: RotationRole): 
           `Which statement about ${a} × ${b} is true?`,
           `${a} × ${b} = ${a} × ${b - 1} + ${a}`,
           [`${a} × ${b} = ${a} × ${b - 1}`, `${a} × ${b} = ${a} × ${b - 1} − ${a}`],
-          `${a} groups of ${b} is ${a} groups of ${b - 1}, plus one more ${a}.`,
+          "Work out each side and compare.",
           promptVisual("True or false?", [{ tokens: [`${a}`, "×", `${b}`] }]),
+          `${a} groups of ${b} is ${a} groups of ${b - 1}, plus one more ${a}.`,
         );
       }
       return mcq(
@@ -1454,7 +1477,7 @@ function year5Question(week: number, lessonNumber: number, role: RotationRole): 
         `Which keeps the same value as ${a} × ${b}?`,
         `${a * 2} × ${b / 2}`,
         [`${a * 2} × ${b}`, `${a + 2} × ${b}`],
-        "Double one factor, halve the other.",
+        "Which pair still multiplies to the same product?",
         promptVisual("Construct an equivalent", [{ tokens: [`${a}`, "×", `${b}`] }]),
       );
     }
@@ -1503,31 +1526,32 @@ function year5Question(week: number, lessonNumber: number, role: RotationRole): 
 
     if (lessonNumber === 2) {
       // Regroup Three Factors — calculate both bracketed paths instead of judging a preferred strategy.
+      // Exactly one pair in each trio multiplies to a multiple of ten: the easy pair to start with.
       const trio = pick([
-        [2, 7, 5],
-        [4, 7, 5],
-        [3, 8, 5],
-        [4, 6, 5],
-        [2, 9, 6],
-        [6, 4, 5],
-        [3, 7, 6],
+        [2, 7, 5], [4, 7, 5], [5, 9, 2], [2, 13, 5], [6, 3, 5], [5, 11, 4],
+        [5, 7, 6], [25, 3, 4], [2, 9, 5], [5, 8, 3], [3, 4, 5], [4, 9, 5],
       ]);
       const [x, y, z] = trio as [number, number, number];
       const answer = x * y * z;
+      if (role === "reasoning") {
+        // The child chooses the grouping: only one pair makes a multiple of ten, and its product is typed.
+        const pairs = [[x, y], [y, z], [x, z]] as const;
+        const easy = pairs.find(([m, n]) => (m * n) % 10 === 0)!;
+        return typed(
+          "Which two factors make a multiple of ten? Multiply that pair first and type its product.",
+          easy[0] * easy[1],
+          "Factors can be grouped in any order.",
+          promptVisual("Choose the easy pair", [{ tokens: [`${x}`, "×", `${y}`, "×", `${z}`] }, { label: "Easy pair", tokens: ["?"] }]),
+          undefined,
+          `${easy[0]} × ${easy[1]} = ${easy[0] * easy[1]}, and multiplying by a multiple of ten is quick.`,
+        );
+      }
       if (role === "apply_create") {
         return typed(
           "Calculate the full product.",
           answer,
           "Work inside the brackets first, then multiply by the remaining factor.",
           promptVisual("Regroup three factors", [{ tokens: [`(${x}`, "×", `${y})`, "×", `${z}`, "=", "?"] }]),
-        );
-      }
-      if (role === "reasoning") {
-        return typed(
-          "Calculate the value inside the brackets.",
-          y * z,
-          "Multiply the two factors inside the brackets and enter that subtotal.",
-          promptVisual("Group the last two factors", [{ tokens: [`${x}`, "×", `(${y}`, "×", `${z})`, "=", `${x}`, "×", "?"] }]),
         );
       }
       return typed(
@@ -1539,11 +1563,15 @@ function year5Question(week: number, lessonNumber: number, role: RotationRole): 
     }
 
     // L3 Why Division Is Different — calculate both paths and compare their values.
-    const m = rand(2, 4);
-    const n = m * rand(2, 3);
-    const leftAnswer = rand(2, 5);
-    const start = n * m * leftAnswer;
-    const rightAnswer = start / (n / m);
+    // Redrawn until no answer (either result or their difference) is a number already on its card.
+    let m: number, n: number, leftAnswer: number, start: number, rightAnswer: number;
+    do {
+      m = rand(2, 4);
+      n = m * rand(2, 3);
+      leftAnswer = rand(2, 5);
+      start = n * m * leftAnswer;
+      rightAnswer = start / (n / m);
+    } while ([m, n, leftAnswer, start, rightAnswer].includes(rightAnswer - leftAnswer) || [m, n].includes(leftAnswer) || [m, n].includes(rightAnswer));
     if (role === "apply_create") {
       return typed(
         "Calculate the left-grouped division.",
@@ -1574,8 +1602,10 @@ function year5Question(week: number, lessonNumber: number, role: RotationRole): 
 
   // Week 6 — Distributive Reasoning (AC9M5A02).
   if (week === 6) {
+    // c never equals f, or "f × 10 + f × f" would print the hidden factor twice.
     const f = rand(3, 8);
-    const c = rand(2, 6);
+    let c = rand(2, 6);
+    while (c === f) c = rand(2, 6);
     const target = 10 + c;
     const total = f * target;
 
@@ -1631,10 +1661,13 @@ function year5Question(week: number, lessonNumber: number, role: RotationRole): 
         );
       }
       return typed(
-        "Calculate the friendly ten fact.",
-        f * 10,
-        "Multiply the shared factor by 10 before adding the extra part.",
-        promptVisual("Start with a friendly fact", [{ tokens: [`${f}`, "×", "10", "=", "?"] }]),
+        "Add the two parts.",
+        total,
+        "Work out each part, then add.",
+        promptVisual("Build from friendly numbers", [
+          { label: "You know", tokens: [`${f}`, "×", "10", "=", `${f * 10}`] },
+          { tokens: [`${f}`, "×", "10", "+", `${f}`, "×", `${c}`, "=", "?"] },
+        ]),
       );
     }
 
@@ -1650,24 +1683,21 @@ function year5Question(week: number, lessonNumber: number, role: RotationRole): 
       );
     }
     if (role === "reasoning") {
-      return mcq(
-        `? × 10 + ? × ${c} = ${total}, and both ? are equal. What is the hidden factor?`,
+      return typed(
+        "Both boxes hold the same number. Find the hidden factor.",
         f,
-        [f + 1, f - 1],
-        "The factor is shared by both parts.",
+        `The hidden factor multiplies 10 + ${c}.`,
         promptVisual("Find the shared factor", [
-          { tokens: ["?", "×", "10", "+", "?", "×", `${c}`, "=", `${total}`], note: "Both question marks have the same value." },
+          { tokens: ["□", "×", "10", "+", "□", "×", `${c}`, "=", `${total}`], note: "Both boxes hold the same number." },
+          { tokens: ["□", "=", "?"] },
         ]),
       );
     }
-    return mcq(
-      `In ${f} × 10 + ${f} × ${c}, what is the shared factor?`,
+    return typed(
+      "Find the hidden factor.",
       f,
-      [10, c !== f ? c : c + 1],
-      "The factor sits outside both parts.",
-      promptVisual("Spot the shared factor", [
-        { tokens: [`${f}`, "×", "10", "+", `${f}`, "×", `${c}`] },
-      ]),
+      "Divide the total by the known factor.",
+      promptVisual("Find the hidden factor", [{ tokens: ["?", "×", `${target}`, "=", `${total}`] }]),
     );
   }
 
@@ -1726,7 +1756,6 @@ function year5Question(week: number, lessonNumber: number, role: RotationRole): 
       const factor = pick([4, 6, 7, 8, 9]);
       const k = rand(5, 12);
       const target = factor * k;
-      const hi = target + factor;
       if (role === "apply_create") {
         const smallest = factor * (Math.floor(target / factor) + 1);
         return typed(
@@ -1739,46 +1768,56 @@ function year5Question(week: number, lessonNumber: number, role: RotationRole): 
         );
       }
       if (role === "reasoning") {
-        return mcq(
-          `Which value is a multiple of ${factor} AND less than ${hi}?`,
+        // The bound is never itself a multiple, so exactly one value fits both clues.
+        const below = target + rand(1, factor - 1);
+        return typed(
+          `Type the largest multiple of ${factor} that is less than ${below}.`,
           target,
-          [hi, target - 1],
           "Both clues must be true.",
           promptVisual("Use both clues", [
             { label: "Clue 1", tokens: ["multiple", "of", `${factor}`] },
-            { label: "Clue 2", tokens: ["value", "<", `${hi}`] },
+            { label: "Clue 2", tokens: ["value", "<", `${below}`] },
           ]),
         );
       }
-      return mcq(
-        `Which is a multiple of ${factor}?`,
+      // Exactly one multiple of the factor lies between the two bounds; no chain shows it.
+      const lo = target - rand(1, factor - 1);
+      const top = target + rand(1, factor - 1);
+      return typed(
+        `Type the multiple of ${factor} between ${lo} and ${top}.`,
         target,
-        [target + 1, target - 1],
-        `It is in the ${factor} times table.`,
-        promptVisual("Follow the multiples", [
-          { tokens: [`${target - factor}`, "→", `${target}`, "→", `${target + factor}`] },
+        "Both clues must be true.",
+        promptVisual("Use both clues", [
+          { label: "Clue 1", tokens: ["multiple", "of", `${factor}`] },
+          { label: "Clue 2", tokens: [`${lo}`, "<", "value", "<", `${top}`] },
         ]),
       );
     }
 
     // L3 Find All Solutions.
     const set = pick([
+      { n: 18, pairs: [[1, 18], [2, 9], [3, 6]] },
       { n: 24, pairs: [[1, 24], [2, 12], [3, 8], [4, 6]] },
+      { n: 30, pairs: [[1, 30], [2, 15], [3, 10], [5, 6]] },
       { n: 36, pairs: [[1, 36], [2, 18], [3, 12], [4, 9], [6, 6]] },
+      { n: 40, pairs: [[1, 40], [2, 20], [4, 10], [5, 8]] },
       { n: 48, pairs: [[1, 48], [2, 24], [3, 16], [4, 12], [6, 8]] },
       { n: 60, pairs: [[1, 60], [2, 30], [3, 20], [4, 15], [5, 12], [6, 10]] },
+      { n: 72, pairs: [[1, 72], [2, 36], [3, 24], [4, 18], [6, 12], [8, 9]] },
     ]);
     const count = set.pairs.length;
     if (role === "apply_create") {
+      // One or two branches are left off the tree, so the child must find every pair, not count lines.
+      const hidden = new Set(shuffle(set.pairs.map((_, index) => index).slice(1)).slice(0, rand(1, 2)));
       return typed(
-        `How many factor pairs does ${set.n} have?`,
+        `Some branches are missing. How many factor pairs does ${set.n} have in total?`,
         count,
-        "Follow the branches in order. Stop when the two factors meet or cross.",
+        "Test each factor in order. Stop when the two factors meet or cross.",
         {
           type: "factor_pair_tree",
-          title: "Count every factor-pair branch",
+          title: "Find the missing branches",
           product: set.n,
-          pairs: set.pairs.map(([left, right]) => ({ left: String(left), right: String(right) })),
+          pairs: set.pairs.filter((_, index) => !hidden.has(index)).map(([left, right]) => ({ left: String(left), right: String(right) })),
         },
       );
     }
@@ -1804,8 +1843,10 @@ function year5Question(week: number, lessonNumber: number, role: RotationRole): 
   // Week 8 — Multiplicative Mystery (AC9M5A02, AC9M5N10): integrate inverse,
   // property and equivalence reasoning across a connected investigation.
   if (week === 8) {
+    // Two different factors, so the unknown is never a number already on the card.
     const a = rand(4, 10);
-    const b = rand(4, 10);
+    let b = rand(4, 10);
+    while (b === a) b = rand(4, 10);
     const p = a * b;
 
     if (lessonNumber === 1) {
@@ -1823,55 +1864,63 @@ function year5Question(week: number, lessonNumber: number, role: RotationRole): 
           `Which fact recovers the missing factor in ${a} × ? = ${p}?`,
           `${p} ÷ ${a}`,
           [`${p} × ${a}`, `${p} − ${a}`],
-          "Divide to recover the factor.",
+          "Which operation undoes ×?",
           promptVisual("Analyse the evidence", [{ tokens: [`${a}`, "×", "?", "=", `${p}`] }]),
         );
       }
-      return mcq(
-        `The array holds ${p} counters in ${a} rows. How many columns?`,
+      // A token card, not a drawn array: an array's caption and countable dots gave the answer.
+      return typed(
+        `An array holds ${p} counters in ${a} rows. How many columns?`,
         b,
-        [b + 1, b - 1, a],
         "Divide the total by the rows.",
-        { type: "array" as const, rows: a, columns: b },
+        promptVisual("Array", [{ tokens: [`${a}`, "rows", "×", "?", "columns", "=", `${p}`] }]),
       );
     }
 
     if (lessonNumber === 2) {
-      // Solve the Connected Equations — the first result feeds the second.
-      const m = rand(4, 9);
+      // Solve the Connected Equations: the same box links the two equations, so the second
+      // can only be finished once the first is solved.
+      let m = rand(4, 9);
+      while (m === a || m === b) m = rand(4, 9);
       const second = b * m;
-      // Card 1 is already solved (only card 2 holds the "?" the student types).
-      const chain = promptVisual("Connected equations", [
-        { label: "First (solved)", tokens: [`${a}`, "×", `${b}`, "=", `${p}`] },
-        { label: "Second", tokens: [`${b}`, "×", "?", "=", `${second}`] },
-      ]);
       if (role === "apply_create") {
         return typed(
-          "Solve the second equation.",
-          m,
-          `The first equation gives ${b}; now divide ${second} ÷ ${b}.`,
-          chain,
+          "Solve the first equation, then use □ to finish the second.",
+          second,
+          "Find □ first.",
+          promptVisual("Connected equations", [
+            { label: "First", tokens: [`${a}`, "×", "□", "=", `${p}`] },
+            { label: "Second", tokens: ["□", "×", `${m}`, "=", "?"] },
+          ]),
         );
       }
       if (role === "reasoning") {
-        return mcq(
-          "Why solve the first equation first?",
-          "Its answer is the factor in the next equation",
-          ["It uses the biggest numbers", "It is a division"],
-          "Each solved unknown feeds the next.",
-          chain,
+        return typed(
+          "Use □ from the first equation to find ?.",
+          m,
+          "Find □ first.",
+          promptVisual("Connected equations", [
+            { label: "First", tokens: [`${a}`, "×", "□", "=", `${p}`] },
+            { label: "Second", tokens: ["□", "×", "?", "=", `${second}`] },
+          ]),
         );
       }
       return typed(
-        "Find the first factor.",
+        "Find □, the number that links both equations.",
         b,
-        `Divide ${p} ÷ ${a} to start the chain.`,
-        promptVisual("Connected equations", [{ tokens: [`${a}`, "×", "?", "=", `${p}`] }]),
+        "Which operation undoes ×?",
+        promptVisual("Connected equations", [
+          { label: "First", tokens: [`${a}`, "×", "□", "=", `${p}`] },
+          { label: "Second", tokens: ["□", "×", `${m}`, "=", `${second}`] },
+          { tokens: ["□", "=", "?"] },
+        ]),
       );
     }
 
     // L3 Expose the Flawed Argument — repair a distributive error with concise calculations.
-    const extraColumns = rand(2, 4);
+    // The partial product is never a number already on the card (5 × 2 = 10 beside a 10).
+    let extraColumns = rand(2, 4);
+    while ([a, b, p].includes(a * extraColumns)) extraColumns = rand(2, 4);
     const target = b + extraColumns;
     const extraProduct = a * extraColumns;
     const correctTotal = a * target;
@@ -1899,8 +1948,9 @@ function year5Question(week: number, lessonNumber: number, role: RotationRole): 
     return typed(
       `What should replace + ${extraColumns}?`,
       extraProduct,
-      `The outside factor ${a} must multiply the extra part too.`,
+      "The outside factor must multiply the extra part too.",
       promptVisual("Replace the incorrect term", [
+        { label: "Original", tokens: [`${a}`, "×", `(${b}`, "+", `${extraColumns})`] },
         { label: "Incorrect", tokens: [`${p}`, "+", `${extraColumns}`] },
         { label: "Correct", tokens: [`${p}`, "+", "?"] },
       ]),

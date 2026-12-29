@@ -94,22 +94,22 @@
  },
  "1:3": {
   "idea": "Use fact families in equal groups, and fix reversed divisions.",
-  "example": "117 counters, 13 per group → 117 ÷ 13 = 9 groups",
+  "example": "48 counters, 12 per group → 48 ÷ 12 = 4 groups",
   "steps": [
-   "The total is 117; each group has 13.",
+   "The total is 48; each group has 12.",
    "Divide the total by the group size.",
-   "117 ÷ 13 = 9."
+   "48 ÷ 12 = 4."
   ],
-  "tip": "Division starts with the total: 13 ÷ 91 is backwards.",
+  "tip": "Division starts with the total: 12 ÷ 48 is backwards.",
   "visual": {
    "kind": "scene",
    "rows": [
     [
      {
       "type": "groups",
-      "groups": 9,
-      "each": 13,
-      "label": "117 in groups of 13",
+      "groups": 4,
+      "each": 12,
+      "label": "48 in groups of 12",
       "focus": [
        1,
        2
@@ -119,7 +119,7 @@
     [
      {
       "type": "text",
-      "text": "9 groups",
+      "text": "4 groups",
       "big": true,
       "tone": "answer",
       "step": 3,
@@ -288,11 +288,11 @@
  },
  "3:2": {
   "idea": "In division, find a missing dividend or divisor.",
-  "example": "? ÷ 7 = 9 → ? = 9 × 7 = 63",
+  "example": "? ÷ 4 = 6 → ? = 6 × 4 = 24",
   "steps": [
    "Missing dividend: multiply quotient × divisor.",
    "Missing divisor: divide dividend ÷ quotient.",
-   "9 × 7 = 63."
+   "6 × 4 = 24."
   ],
   "tip": "Dividend ÷ divisor = quotient.",
   "visual": {
@@ -301,9 +301,9 @@
     [
      {
       "type": "groups",
-      "groups": 7,
-      "each": 9,
-      "label": "7 groups of 9",
+      "groups": 6,
+      "each": 4,
+      "label": "6 groups of 4",
       "focus": [
        1,
        2
@@ -313,7 +313,7 @@
     [
      {
       "type": "text",
-      "text": "? = 63",
+      "text": "? = 24",
       "big": true,
       "tone": "answer",
       "step": 3,
@@ -357,7 +357,7 @@
  },
  "4:1": {
   "idea": "Different expressions can have the same value.",
-  "example": "3 × 8 = 8 × 3 = 6 × 4 = 24",
+  "example": "2 × 6 = 6 × 2 = 3 × 4 = 12",
   "steps": [
    "Work out the value of each expression.",
    "Order of factors doesn't change the product.",
@@ -370,27 +370,27 @@
     [
      {
       "type": "array",
-      "rows": 3,
-      "cols": 8,
-      "label": "3 × 8"
-     },
-     {
-      "type": "array",
-      "rows": 8,
-      "cols": 3,
-      "label": "8 × 3"
+      "rows": 2,
+      "cols": 6,
+      "label": "2 × 6"
      },
      {
       "type": "array",
       "rows": 6,
+      "cols": 2,
+      "label": "6 × 2"
+     },
+     {
+      "type": "array",
+      "rows": 3,
       "cols": 4,
-      "label": "6 × 4"
+      "label": "3 × 4"
      }
     ],
     [
      {
       "type": "text",
-      "text": "All make 24",
+      "text": "All make 12",
       "big": true,
       "tone": "answer",
       "step": 3,
@@ -495,31 +495,31 @@
  },
  "5:1": {
   "idea": "Turning an array swaps rows and columns but keeps the product.",
-  "example": "6 rows of 9 = 9 rows of 6 = 54",
+  "example": "3 rows of 6 = 6 rows of 3 = 18",
   "steps": [
    "Count rows and columns before turning.",
    "After turning, they swap.",
-   "The total stays 54."
+   "The total stays 18."
   ],
-  "tip": "Division doesn't work this way: 54 ÷ 6 ≠ 6 ÷ 54.",
+  "tip": "Division doesn't work this way: 18 ÷ 3 ≠ 3 ÷ 18.",
   "visual": {
    "kind": "scene",
    "rows": [
     [
      {
       "type": "array",
-      "rows": 6,
-      "cols": 9,
-      "label": "6 rows of 9",
+      "rows": 3,
+      "cols": 6,
+      "label": "3 rows of 6",
       "focus": [
        1
       ]
      },
      {
       "type": "array",
-      "rows": 9,
-      "cols": 6,
-      "label": "9 rows of 6",
+      "rows": 6,
+      "cols": 3,
+      "label": "6 rows of 3",
       "focus": [
        2
       ]
@@ -528,7 +528,7 @@
     [
      {
       "type": "text",
-      "text": "Both 54",
+      "text": "Both 18",
       "big": true,
       "tone": "answer",
       "step": 3,
@@ -621,11 +621,11 @@
  },
  "6:1": {
   "idea": "Split an array into two easier parts.",
-  "example": "4 × 13 = 4 × 10 + 4 × 3 = 40 + 12 = 52",
+  "example": "3 × 13 = 3 × 10 + 3 × 3 = 30 + 9 = 39",
   "steps": [
    "Split the 13 columns into 10 and 3.",
-   "Find each part: 40 and 12.",
-   "Add the parts: 52."
+   "Find each part: 30 and 9.",
+   "Add the parts: 39."
   ],
   "tip": "Split at 10 to make an easy part.",
   "visual": {
@@ -634,9 +634,9 @@
     [
      {
       "type": "array",
-      "rows": 4,
+      "rows": 3,
       "cols": 10,
-      "label": "4 × 10 = 40",
+      "label": "3 × 10 = 30",
       "focus": [
        1,
        2
@@ -648,9 +648,9 @@
      },
      {
       "type": "array",
-      "rows": 4,
+      "rows": 3,
       "cols": 3,
-      "label": "4 × 3 = 12",
+      "label": "3 × 3 = 9",
       "focus": [
        1,
        2
@@ -660,7 +660,7 @@
     [
      {
       "type": "text",
-      "text": "52",
+      "text": "39",
       "big": true,
       "tone": "answer",
       "step": 3,

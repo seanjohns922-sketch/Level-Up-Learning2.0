@@ -15,6 +15,8 @@ import { getStarpathQuizTasks } from "@/data/activities/starpath/ground/week1Qui
 import { LEVEL_FIVE_LESSON_CONTENT } from "@/data/activities/starpath/level5";
 import type { Point } from "@/data/activities/starpath/level5/coordinates";
 import { getPatternPeaksWeeklyQuizTasks } from "@/data/activities/patternPeaks/weeklyQuizBank";
+import { generatePatternPeaksQuestion } from "@/data/activities/patternPeaks/generator";
+import { PATTERN_PEAKS_PROGRAMS } from "@/data/programs/patternPeaks";
 import { getStatisticaWeeklyQuizTasks } from "@/data/activities/statistica/weeklyQuizBank";
 import { spotErrorTask } from "@/data/activities/statistica/level5";
 import { getChanceHollowWeeklyQuizTasks } from "@/data/activities/chanceHollow/weeklyQuizBank";
@@ -341,6 +343,41 @@ for (let week = 1; week <= 7; week += 1) {
     assert(question && !/sequence/i.test(question.prompt), `Pattern Peaks Level 5 Week ${week} quiz asks about sequences, not the fact families taught: ${question?.prompt}`);
     const shownNumbers: string[] = JSON.stringify(question.visual).match(/\d+/g) ?? [];
     if (/How many groups/.test(question.prompt) && week === 1) assert(!shownNumbers.includes(String(question.answer)), `Pattern Peaks Level 5 Week 1 card shows the answer ${question.answer}`);
+  }
+}
+
+// Pattern Peaks Level 5 (28 Dec audit): no typed answer is printed on its own card (the fact
+// family cards showed "8 × 12 = 96" beside "96 ÷ 8 = ?"), no choice helper names the answer, and
+// number answers are typed, not picked.
+{
+  const cardNumbers = (visual: unknown): string[] => {
+    const text = JSON.stringify(visual ?? {});
+    // Only token cards and captions count: the factor-pair tree's own product is the question.
+    return (text.match(/"tokens":\[[^\]]*\]|"label":"[^"]*"|"note":"[^"]*"|"terms":\[[^\]]*\]/g) ?? []).flatMap((part) => part.match(/\d+/g) ?? []);
+  };
+  // The lessons whose cards printed the answer. (Elsewhere a small number such as 10 can be both
+  // a factor on the card and, by chance, an answer, which is not a giveaway.)
+  const GIVEAWAY_LESSONS = /^y5-algebra-w(1|2|8)-l\d$|^y5-algebra-w(3-l3|6-l3|7-l2)$/;
+  for (const week of PATTERN_PEAKS_PROGRAMS["Year 5"]) {
+    for (const lesson of week.lessons) {
+      for (const activity of lesson.activities ?? []) {
+        for (let draw = 0; draw < 60; draw += 1) {
+          const question = generatePatternPeaksQuestion(5, lesson, activity) as { kind: string; prompt: string; answer: string; helper?: string; options?: string[]; visual?: unknown };
+          if (question.kind === "typed_response") {
+            if (GIVEAWAY_LESSONS.test(lesson.id)) assert(!cardNumbers(question.visual).includes(String(question.answer)), `Pattern Peaks ${lesson.id}: the card shows the answer ${question.answer} (${question.prompt})`);
+          } else {
+            assert(!question.helper || !question.helper.includes(String(question.answer)), `Pattern Peaks ${lesson.id}: the helper names the answer (${question.helper})`);
+            assert(!(question.options ?? []).every((option) => /^\d+$/.test(option)), `Pattern Peaks ${lesson.id}: a number answer is picked, not typed (${question.prompt})`);
+          }
+        }
+      }
+    }
+  }
+  for (let week = 1; week <= 7; week += 1) {
+    for (const task of getPatternPeaksWeeklyQuizTasks(5, week)!) {
+      if (task.kind !== "patternPeaksQuestion" || task.question.kind !== "typed_response" || task.question.visual?.type === "balance_equation_card" && /different order/.test(task.question.visual.title ?? "")) continue;
+      assert(!cardNumbers(task.question.visual).includes(String(task.question.answer)), `Pattern Peaks Level 5 Week ${week} quiz card shows the answer ${task.question.answer} (${task.question.prompt})`);
+    }
   }
 }
 
