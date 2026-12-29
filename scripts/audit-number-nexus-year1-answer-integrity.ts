@@ -116,7 +116,12 @@ let checks = 0;
   const revision = read("components/week12/TargetedRevision.tsx");
   const render = revision.slice(revision.indexOf("function renderBooster()"), revision.indexOf("  return (\n    <div"));
   assert(render.length > 0 && !render.includes("Math.random") && render.includes("seededDraws("), "Targeted Revision boosters are drawn afresh on every render.");
-  checks += 1;
+  // Subtraction boosters: the part taken away (or known) is drawn below the total, so no booster asks
+  // a Level 1 child for 0 or a negative missing part (8 - 9).
+  const subtraction = render.slice(render.indexOf('area === "Subtraction"'), render.indexOf("<SubtractMissingPart"));
+  const draws = [...subtraction.matchAll(/const (\w+) = randInt\(draw, (\d+), ([^;]+)\);/g)].map((match) => ({ name: match[1]!, max: match[3]! }));
+  assert(draws.length === 2 && draws[0]!.name === "total" && /^Math\.min\(\d+, total - 1\)$/.test(draws[1]!.max), `Targeted Revision subtraction can take away the whole total or more: ${JSON.stringify(draws)}`);
+  checks += 2;
 }
 
 // Weekly quizzes (Week 11 has its own pattern bank).

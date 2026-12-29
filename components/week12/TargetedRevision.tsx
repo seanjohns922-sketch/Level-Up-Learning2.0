@@ -167,44 +167,41 @@ export default function TargetedRevision({
 
     if (area === "Subtraction") {
       const mode = boosterSeed % 3;
+      // The part taken (or known) is always less than the total, so the answer is at least 1.
+      const total = randInt(draw, 8, 20);
+      const taken = randInt(draw, 2, Math.min(9, total - 1));
       if (mode === 0) {
-        const total = randInt(draw, 8, 20);
-        const remove = randInt(draw, 2, 9);
         return (
           <SubtractTakeAway
             key={`booster-sub-take-${boosterSeed}`}
             total={total}
-            remove={remove}
+            remove={taken}
             mode="takeAway"
             onCorrect={advanceBooster}
-            onWrong={() => onWrong?.(null, String(total - remove))}
+            onWrong={() => onWrong?.(null, String(total - taken))}
           />
         );
       }
       if (mode === 1) {
-        const total = randInt(draw, 8, 20);
-        const remove = randInt(draw, 2, 9);
         return (
           <SubtractMoveToTaken
             key={`booster-sub-move-${boosterSeed}`}
             total={total}
-            remove={remove}
+            remove={taken}
             onCorrect={advanceBooster}
-            onWrong={() => onWrong?.(null, String(total - remove))}
+            onWrong={() => onWrong?.(null, String(total - taken))}
           />
         );
       }
-      const total = randInt(draw, 8, 20);
-      const part = randInt(draw, 2, 9);
-      const options = buildOptions(total - part, draw).map(String);
+      const options = buildOptions(total - taken, draw).map(String);
       return (
         <SubtractMissingPart
           key={`booster-sub-miss-${boosterSeed}`}
           total={total}
-          part={part}
+          part={taken}
           options={options}
           onCorrect={advanceBooster}
-          onWrong={() => onWrong?.(null, String(total - part))}
+          onWrong={() => onWrong?.(null, String(total - taken))}
         />
       );
     }
