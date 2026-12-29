@@ -268,7 +268,7 @@ export default function NumberLinePlace({
             {renderMode === "lesson" ? (
               <div className="mb-3 text-sm font-bold text-emerald-700">
                 {isPointPick
-                  ? `Find ${targetFraction} on the data rail.`
+                  ? `Find ${targetFraction} on the number line.`
                   : showPartitions
                   ? `${denominator * maxWhole} equal jumps from 0 to ${maxWhole}`
                   : `Estimate where ${targetFraction} belongs between 0 and ${maxWhole}`}
@@ -277,12 +277,12 @@ export default function NumberLinePlace({
             {dragCard && !isPointPick ? (
               <div className="mb-2 flex items-center gap-3">
                 <DragPiece
-                  label={`The card ${targetFraction}. Drag it onto the number line`}
+                  label={`The card ${questionData.cardLabel ?? targetFraction}. Drag it onto the number line`}
                   accepts={(target) => target === "fraction-line"}
                   onPlace={(_, at) => { if (at) placeDot(at.x); }}
                   className="grid h-[58px] min-w-[70px] place-items-center rounded-xl border-2 border-b-[5px] border-[#c2410c] bg-[#f97316] px-3 text-[24px] font-black text-white"
                 >
-                  <MathFormattedText text={targetFraction} />
+                  <MathFormattedText text={questionData.cardLabel ?? targetFraction} />
                 </DragPiece>
                 <span className="text-[16px] font-bold text-emerald-800">{placedFraction ? "Drag it again or tap the line to move it." : "Drag the card onto the line, or tap the line."}</span>
               </div>
@@ -327,6 +327,17 @@ export default function NumberLinePlace({
                   ) : null}
                 </div>
               ))}
+              {questionData.startFraction ? (
+                <div
+                  className="absolute top-[30px] flex -translate-x-1/2 flex-col items-center"
+                  style={{ left: `${(parseFraction(questionData.startFraction).value / maxWhole) * 100}%` }}
+                >
+                  <span className="h-8 w-8 rounded-full border-4 border-white bg-sky-600 shadow" aria-hidden />
+                  <span className="mt-6 rounded-md bg-sky-600 px-2 py-0.5 text-xs font-black text-white">
+                    Start <FractionText value={questionData.startFraction} compact />
+                  </span>
+                </div>
+              ) : null}
               {isPointPick
                 ? (questionData.pointOptions ?? []).map((point) => {
                     const pointValue = parseFraction(point.fraction).value / maxWhole;

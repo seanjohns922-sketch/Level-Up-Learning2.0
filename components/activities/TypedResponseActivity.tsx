@@ -1044,6 +1044,54 @@ function numericWrittenMethodDigits(cells: string[]) {
   return cells.map((digit) => (/^\d$/.test(digit) ? Number(digit) : 0));
 }
 
+/** Short multiplication by one digit, carrying as you go: 236 × 4 (or 418 × 3 when that is the task). */
+function ShortMultiplicationWorkedExample({ avoid }: { avoid: number }) {
+  const [top, factor] = avoid === 236 ? [418, 3] : [236, 4];
+  const product = top * factor;
+  const ones = (top % 10) * factor;
+  const tens = (Math.floor(top / 10) % 10) * factor + Math.floor(ones / 10);
+  return (
+    <div className="rounded-2xl border border-emerald-100 bg-white p-4 shadow-sm">
+      <div className="text-[11px] font-bold uppercase tracking-[0.18em] text-emerald-700">
+        Worked Example
+      </div>
+      <p className="mt-2 text-sm font-semibold text-slate-700">
+        Multiply the ones, then the tens, then the hundreds. Carry to the next column as you go.
+      </p>
+      <div className="mt-4 w-fit rounded-xl bg-emerald-50/70 p-4">
+        <div className="grid w-fit grid-flow-col gap-2">
+          <div className="w-8" />
+          {digitCells(top, 4).map((digit, index) => (
+            <div key={`short-top-${index}`} className="flex h-10 w-10 items-center justify-center text-2xl font-black text-slate-900">
+              {digit.trim()}
+            </div>
+          ))}
+        </div>
+        <div className="mt-1 grid w-fit grid-flow-col gap-2">
+          <div className="flex h-10 w-8 items-center justify-center text-3xl font-black text-slate-700">×</div>
+          {digitCells(factor, 4).map((digit, index) => (
+            <div key={`short-bottom-${index}`} className="flex h-10 w-10 items-center justify-center text-2xl font-black text-slate-900">
+              {digit.trim()}
+            </div>
+          ))}
+        </div>
+        <div className="mt-2 h-1 w-full rounded bg-slate-300" />
+        <div className="mt-2 grid w-fit grid-flow-col gap-2">
+          <div className="w-8" />
+          {digitCells(product, 4).map((digit, index) => (
+            <div key={`short-total-${index}`} className="flex h-10 w-10 items-center justify-center text-2xl font-black text-slate-900">
+              {digit.trim()}
+            </div>
+          ))}
+        </div>
+        <p className="mt-3 text-sm font-semibold text-slate-600">
+          {top % 10} × {factor} = {ones}, write {ones % 10} and carry {Math.floor(ones / 10)}. Then {Math.floor(top / 10) % 10} × {factor} + {Math.floor(ones / 10)} = {tens}, and so on.
+        </p>
+      </div>
+    </div>
+  );
+}
+
 function ColumnMultiplicationWorkedExample() {
   return (
     <div className="rounded-2xl border border-emerald-100 bg-white p-4 shadow-sm">
@@ -3378,7 +3426,13 @@ export default function TypedResponseActivity({
       ) : null}
       {questionData.visual?.type === "column_multiplication" ? (
         <div className="mt-4 space-y-4">
-          {questionData.visual.showWorkedExample ? <ColumnMultiplicationWorkedExample /> : null}
+          {questionData.visual.showWorkedExample ? (
+            questionData.visual.shortWorkedExample ? (
+              <ShortMultiplicationWorkedExample avoid={questionData.visual.topValue} />
+            ) : (
+              <ColumnMultiplicationWorkedExample />
+            )
+          ) : null}
           <div className="rounded-2xl border border-teal-100 bg-teal-50 p-5">
             <ColumnMultiplicationWorkspace
               topValue={questionData.visual.topValue}

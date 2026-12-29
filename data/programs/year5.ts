@@ -13,7 +13,7 @@ const year5Rows: ProgramRow[] = [
   {
     week: 1,
     weekTopic: "Place Value & Decimals",
-    focus: "Place value to thousandths and decimal renaming",
+    focus: "Read decimals to thousandths and rename them",
     lesson: 1,
     topic: "Read/Write/Rename Decimals",
     activity: "Read decimals to thousandths, rename them, and expand or recombine place value parts.",
@@ -29,7 +29,7 @@ const year5Rows: ProgramRow[] = [
     focus: "Choose a strategy, solve accurately, and reflect on efficiency",
     lesson: 2,
     topic: "Choose Your Strategy",
-    activity: "Pick a strategy that works for you, solve the problem, and reflect on your thinking.",
+    activity: "Pick a strategy that works for me, solve the problem, and reflect on my thinking.",
     curriculum: ["AC9M5N08", "AC9M5N09"],
     activities: [
       makeActivity("typed_response", 1, {
@@ -60,7 +60,6 @@ const year5Rows: ProgramRow[] = [
     activity: "Estimate and place decimals on number lines using 0, 0.5, and 1 as benchmarks.",
     curriculum: ["AC9M5N01"],
     activities: [
-      makeActivity("number_line", 1, { min: 0, max: 1, step: 0.01, mode: "placement", displayStyle: "full_range" }),
       makeActivity("number_line", 1, { min: 0, max: 1, step: 0.001, mode: "placement", displayStyle: "full_range" }),
       makeActivity("number_line", 2, { min: 0, max: 6, step: 0.01, mode: "placement" }),
       makeActivity("multiple_choice", 1, { mode: "decimals_between_benchmarks" }),
@@ -88,7 +87,7 @@ const year5Rows: ProgramRow[] = [
     activity: "Round decimals to the nearest hundredth or thousandth and estimate sensible answers.",
     curriculum: ["AC9M5N08"],
     activities: [
-      makeActivity("number_line", 1, { min: 0, max: 1, step: 0.01, mode: "placement", displayStyle: "full_range" }),
+      makeActivity("number_line", 1, { min: 0, max: 1, step: 0.01, mode: "placement", displayStyle: "full_range", roundFirst: 0.01 }),
       makeActivity("multiple_choice", 2, { mode: "decimal_rounding_estimation" }),
       makeActivity("typed_response", 2, { mode: "decimal_rounding_estimation" }),
     ],
@@ -101,7 +100,7 @@ const year5Rows: ProgramRow[] = [
     activity: "Estimate, judge whether decimal answers make sense, and check financial totals in context.",
     curriculum: ["AC9M5N08", "AC9M5N09"],
     activities: [
-      makeActivity("number_line", 1, { min: 0, max: 10, step: 0.01, mode: "placement" }),
+      makeActivity("number_line", 1, { min: 0, max: 10, step: 1, mode: "placement", roundFirst: 1 }),
       makeActivity("multiple_choice", 2, { mode: "decimal_reasonableness" }),
       makeActivity("typed_response", 1, { mode: "decimal_reasonableness" }),
     ],
@@ -176,7 +175,7 @@ const year5Rows: ProgramRow[] = [
     focus: "Identify patterns in multiples and explain why those patterns happen",
     lesson: 3,
     topic: "Explain Patterns and Rules",
-    activity: "Move from spotting number patterns quickly to explaining why they work and creating your own clear pattern rules.",
+    activity: "Move from spotting number patterns quickly to explaining why they work and creating my own clear pattern rules.",
     curriculum: ["AC9M5N02", "AC9M5N10"],
     activities: [
       makeActivity("multiple_choice", 1, { mode: "pattern_fast_thinking" }),
@@ -332,7 +331,7 @@ const year5Rows: ProgramRow[] = [
     curriculum: ["AC9M5N05"],
     activities: [
       makeActivity("number_line_place", 1, {
-        mode: "place_fraction_number_line",
+        mode: "fraction_jump_same",
         rotationRole: "fast_thinking",
       }),
       makeActivity("multiple_choice", 1, {
@@ -354,7 +353,7 @@ const year5Rows: ProgramRow[] = [
     curriculum: ["AC9M5N05"],
     activities: [
       makeActivity("number_line_place", 1, {
-        mode: "place_fraction_number_line",
+        mode: "fraction_jump_related",
         rotationRole: "fast_thinking",
       }),
       makeActivity("multiple_choice", 1, {
@@ -376,7 +375,7 @@ const year5Rows: ProgramRow[] = [
     curriculum: ["AC9M5N05"],
     activities: [
       makeActivity("number_line_place", 1, {
-        mode: "place_fraction_number_line",
+        mode: "fraction_jump_context",
         rotationRole: "fast_thinking",
       }),
       makeActivity("typed_response", 1, {
@@ -441,7 +440,7 @@ const year5Rows: ProgramRow[] = [
     focus: "Apply fractions, decimals, and percentages to solve real-life maths problems",
     lesson: 3,
     topic: "Real-World Problem Solving",
-    activity: "Use what you know to solve real-world problems with confidence.",
+    activity: "Use what I know about fractions, decimals and percentages to solve real-world problems.",
     curriculum: ["AC9M5N04"],
     activities: [
       makeActivity("fraction_decimal_percent_match", 1, {
@@ -485,11 +484,11 @@ const year5Rows: ProgramRow[] = [
         rotationLabel: "Write the Match",
         rotationPurpose: "Write a familiar equivalent percentage, decimal or fraction.",
       }),
-      makeActivity("multiple_choice", 1, {
-        mode: "fdp_which_correct",
+      makeActivity("typed_response", 1, {
+        mode: "percent_whole_complement",
         rotationRole: "reasoning",
-        rotationLabel: "Check the Whole",
-        rotationPurpose: "Decide whether representations preserve one whole.",
+        rotationLabel: "Complete the Whole",
+        rotationPurpose: "Use 100% as one whole to find the missing part.",
       }),
     ],
   },
@@ -499,7 +498,7 @@ const year5Rows: ProgramRow[] = [
     focus: "Compare familiar percentages using fraction and decimal equivalents",
     lesson: 2,
     topic: "Compare Familiar Percentages",
-    activity: "Use 0%, 25%, 50%, 75% and 100% to compare parts of the same whole.",
+    activity: "Compare familiar fractions, decimals and percentages as parts of the same whole.",
     curriculum: ["AC9M5N04"],
     activities: [
       makeActivity("benchmark_sort", 1, {
@@ -543,11 +542,11 @@ const year5Rows: ProgramRow[] = [
         rotationLabel: "Write the Equivalent",
         rotationPurpose: "Write an equivalent representation for a familiar part of a whole.",
       }),
-      makeActivity("multiple_choice", 1, {
-        mode: "fdp_which_correct",
+      makeActivity("typed_response", 1, {
+        mode: "percent_parts_of_whole",
         rotationRole: "reasoning",
-        rotationLabel: "Which Is Correct?",
-        rotationPurpose: "Check whether a percentage, decimal and fraction describe the same part.",
+        rotationLabel: "Parts of 100%",
+        rotationPurpose: "Find the percentage shown by equal parts of one whole.",
       }),
     ],
   },
@@ -585,44 +584,26 @@ const year5Rows: ProgramRow[] = [
     focus: "Choose a calculation strategy, solve, and improve efficiency",
     lesson: 2,
     topic: "Strategy Sprint",
-    activity: "Choose your own strategy, type the final answer, and reflect on whether the method was fast or clear.",
+    activity: "Choose my own strategy, type the final answer, and reflect on whether the method was fast or clear.",
     curriculum: ["AC9M5N08", "AC9M5N09"],
     activities: [
       makeActivity("typed_response", 1, {
-        mode: "strategy_fluency_addition",
+        mode: "strategy_fluency_add_sub",
         rotationRole: "fast_thinking",
-        rotationLabel: "Addition",
-        rotationPurpose: "Choose a strategy and solve a whole-number addition problem.",
+        rotationLabel: "Add & Subtract",
+        rotationPurpose: "Choose a strategy and solve a whole-number addition or subtraction problem.",
       }),
       makeActivity("typed_response", 1, {
-        mode: "strategy_fluency_subtraction",
-        rotationRole: "fast_thinking",
-        rotationLabel: "Subtraction",
-        rotationPurpose: "Choose a strategy and solve a whole-number subtraction problem.",
-      }),
-      makeActivity("typed_response", 1, {
-        mode: "strategy_fluency_decimal_addition",
+        mode: "strategy_fluency_decimal_add_sub",
         rotationRole: "reasoning",
-        rotationLabel: "Decimal Add",
-        rotationPurpose: "Choose a strategy and solve a decimal addition problem.",
+        rotationLabel: "Decimals",
+        rotationPurpose: "Choose a strategy and solve a decimal addition or subtraction problem.",
       }),
       makeActivity("typed_response", 1, {
-        mode: "strategy_fluency_decimal_subtraction",
-        rotationRole: "reasoning",
-        rotationLabel: "Decimal Subtract",
-        rotationPurpose: "Choose a strategy and solve a decimal subtraction problem.",
-      }),
-      makeActivity("typed_response", 1, {
-        mode: "strategy_fluency_multiplication",
+        mode: "strategy_fluency_mult_div",
         rotationRole: "apply_create",
-        rotationLabel: "Multiply",
-        rotationPurpose: "Choose a strategy and solve a whole-number multiplication problem.",
-      }),
-      makeActivity("typed_response", 1, {
-        mode: "strategy_fluency_division",
-        rotationRole: "apply_create",
-        rotationLabel: "Divide",
-        rotationPurpose: "Choose a strategy and solve a clean whole-number division problem.",
+        rotationLabel: "Multiply & Divide",
+        rotationPurpose: "Choose a strategy and solve a multiplication or a clean division problem.",
       }),
     ],
   },
@@ -681,12 +662,6 @@ const year5Rows: ProgramRow[] = [
         rotationLabel: "Equivalent Forms",
         rotationPurpose: "Connect familiar fractions, decimals and percentages.",
       }),
-      makeActivity("typed_response", 1, {
-        mode: "related_denominator_build",
-        rotationRole: "apply_create",
-        rotationLabel: "Fraction Operations",
-        rotationPurpose: "Add or subtract fractions with related denominators.",
-      }),
     ],
   },
   {
@@ -713,8 +688,8 @@ const year5Rows: ProgramRow[] = [
       makeActivity("typed_response", 1, {
         mode: "multi_step_calc_mixed",
         rotationRole: "fast_thinking",
-        rotationLabel: "Mixed Steps",
-        rotationPurpose: "Solve two-step mixed-operation calculations with implicit order of operations.",
+        rotationLabel: "Model It",
+        rotationPurpose: "Solve two-step story problems, working each step in the order the story gives it.",
       }),
     ],
   },

@@ -96,6 +96,8 @@ export type ColumnMultiplicationVisualData = {
   topValue: number;
   bottomValue: number;
   showWorkedExample?: boolean;
+  /** The worked example is short multiplication by one digit (Level 5 Week 5 Lesson 1), not 23 × 45. */
+  shortWorkedExample?: boolean;
 };
 
 export type BoxMethodVisualData = {
@@ -299,6 +301,53 @@ function decimalPlacesForStep(step: number) {
   return text.split(".")[1]?.length ?? 0;
 }
 
+// Level 5 Weeks 1-2 decimal number lines. The target is never an end of the line and always needs the
+// line's finest step (no 0.4 on a hundredths line), so the helper names the marks the child sees.
+// "roundFirst" (Week 2): the child rounds a decimal (to the nearest hundredth, or a price to the
+// nearest dollar), then places the rounded value.
+function year5DecimalPlacement(config: GenericConfig, min: number, max: number, step: number, displayStyle: "full_range" | "auto"): NumberLineQuestion {
+  const decimalsOf = (value: number) => (String(value).split(".")[1] ?? "").length;
+  const places = decimalPlacesForStep(step);
+  const roundFirst = typeof config.roundFirst === "number" ? config.roundFirst : null;
+  const needsFinestStep = (value: number) => value > min && value < max && decimalsOf(value) === places;
+  if (roundFirst !== null) {
+    const fine = roundFirst === 1 ? 0.05 : 0.001;
+    let source = randomStepValue(min + roundFirst, max - roundFirst, fine);
+    let rounded = Number((Math.round(source / roundFirst) * roundFirst).toFixed(places));
+    while (!needsFinestStep(rounded) || decimalsOf(source) !== decimalPlacesForStep(fine)) {
+      source = randomStepValue(min + roundFirst, max - roundFirst, fine);
+      rounded = Number((Math.round(source / roundFirst) * roundFirst).toFixed(places));
+    }
+    const money = roundFirst === 1;
+    return {
+      kind: "number_line",
+      prompt: money
+        ? `Round $${source.toFixed(2)} to the nearest dollar. Place the rounded amount on the number line.`
+        : `Round ${formatMathNumber(source)} to the nearest hundredth. Place the rounded number on the number line.`,
+      helper: money ? "Look at the cents: 50c or more rounds up." : "Look at the thousandths digit: 5 or more rounds up.",
+      expected: rounded,
+      min,
+      max,
+      step,
+      mode: "placement",
+      displayStyle,
+    };
+  }
+  let value = randomStepValue(min, max, step);
+  while (!needsFinestStep(value)) value = randomStepValue(min, max, step);
+  return {
+    kind: "number_line",
+    prompt: `Place ${formatMathNumber(value)} on the number line.`,
+    helper: `Each small mark shows ${formatMathNumber(step)}.`,
+    expected: value,
+    min,
+    max,
+    step,
+    mode: "placement",
+    displayStyle,
+  };
+}
+
 function randomStepValue(min: number, max: number, step: number) {
   if (step >= 1) return randInt(min, max);
 
@@ -396,6 +445,10 @@ export type NumberLinePlaceQuestion = {
   }>;
   showPartitions?: boolean;
   showSupportModel?: boolean;
+  /** A jump on the line (Level 5 Week 8): where the jump starts, drawn on the line. */
+  startFraction?: string;
+  /** What the drag card shows when it is not the target itself (a jump's landing flag). */
+  cardLabel?: string;
 };
 
 export type FractionCompareQuestion = {
@@ -1036,12 +1089,92 @@ export const YEAR5_FRACTION_ORDER_SETS = {
     ["1/4", "3/8", "1/2"], ["1/2", "2/3", "5/6"], ["3/10", "2/5", "1/2"], ["1/3", "5/12", "1/2"],
     ["5/8", "3/4", "7/8"], ["1/6", "1/3", "1/2"], ["2/5", "1/2", "7/10"], ["5/12", "2/3", "3/4"],
     ["1/4", "1/3", "5/12"], ["3/10", "1/2", "4/5"],
+    // Mixed numerals (AC9M5N03): a proper fraction and two mixed numerals with related denominators.
+    ["7/8", "1 1/4", "1 1/2"], ["2/3", "1 1/6", "1 1/3"], ["9/10", "1 1/5", "1 1/2"],
   ],
   lines: [
     ["1/4", "3/8", "3/4"], ["1/3", "1/2", "5/6"], ["1/5", "1/2", "7/10"], ["3/8", "1/2", "3/4"],
     ["1/6", "2/3", "5/6"], ["1/4", "1/2", "5/8"], ["3/10", "3/5", "9/10"], ["1/3", "7/12", "3/4"],
+    ["3/4", "1 1/4", "1 1/2"], ["5/8", "1 1/2", "1 3/4"],
   ],
 } as const satisfies Record<string, ReadonlyArray<readonly [string, string, string]>>;
+
+// Level 5 Week 8: add and subtract fractions as jumps on a number line (an AC9M5N05 elaboration).
+// The jump starts at a drawn point; the child places the flag where it lands. Lesson 1 uses one
+// denominator, Lesson 2 related denominators (the line is cut in the smaller parts), and Lesson 3 a
+// story with mixed numerals ("2 1/4 m of ribbon, 3/4 m cut off").
+type FractionJumpMode = "fraction_jump_same" | "fraction_jump_related" | "fraction_jump_context";
+// Same-denominator jumps keep their parts as written (4/8, not 1/2); the others are in simplest form.
+const fractionJumpLabel = (parts: number, denominator: number, simplest: boolean) => {
+  const divisor = simplest ? greatestCommonFactor(parts, denominator) : 1;
+  const [n, d] = [parts / divisor, denominator / divisor];
+  return mixedNumeralLabel(Math.floor(n / d), n % d, d);
+};
+const FRACTION_JUMP_STORIES = [
+  { forward: false, text: (start: string, jump: string) => `A ribbon is ${start} m long. ${jump} m is cut off. How long is it now?` },
+  { forward: true, text: (start: string, jump: string) => `Ava walks ${start} km, then ${jump} km more. How far has she walked?` },
+  { forward: false, text: (start: string, jump: string) => `A movie is ${start} hours long. You have watched ${jump} of an hour. How much is left?` },
+  { forward: true, text: (start: string, jump: string) => `A recipe uses ${start} cups of flour, then ${jump} cup more. How much flour is that?` },
+] as const;
+
+function year5FractionJump(mode: FractionJumpMode): NumberLinePlaceQuestion {
+  let denominator: number;
+  let startParts: number;
+  let jumpParts: number;
+  let forward: boolean;
+  let maxWhole = 1;
+  let story: (typeof FRACTION_JUMP_STORIES)[number] | null = null;
+  if (mode === "fraction_jump_same") {
+    denominator = pickOne([5, 6, 8, 10]);
+    forward = Math.random() < 0.5;
+    jumpParts = randInt(1, denominator - 2);
+    startParts = forward ? randInt(1, denominator - jumpParts) : randInt(jumpParts + 1, denominator);
+  } else if (mode === "fraction_jump_related") {
+    const [big, small] = pickOne([[2, 4], [2, 8], [4, 8], [5, 10], [3, 6], [2, 6], [2, 10]] as const);
+    denominator = small;
+    const scale = small / big;
+    forward = Math.random() < 0.5;
+    // The start is in the larger parts (1/2, 3/4) and the jump in the smaller ones (3/8).
+    const starts = Array.from({ length: big - 1 }, (_, index) => (index + 1) * scale);
+    startParts = pickOne(starts);
+    const jumps = Array.from({ length: small - 1 }, (_, index) => index + 1).filter(
+      (parts) => parts % scale !== 0 && (forward ? startParts + parts <= small : startParts - parts >= 0)
+    );
+    if (!jumps.length) return year5FractionJump(mode);
+    jumpParts = pickOne(jumps);
+  } else {
+    story = pickOne(FRACTION_JUMP_STORIES);
+    forward = story.forward;
+    denominator = pickOne([2, 3, 4]);
+    maxWhole = 3;
+    jumpParts = randInt(1, denominator - 1);
+    startParts = forward
+      ? randInt(denominator + 1, denominator * maxWhole - jumpParts)
+      : randInt(Math.max(jumpParts + 1, denominator + 1), denominator * maxWhole - 1);
+    if (startParts % denominator === 0) return year5FractionJump(mode);
+  }
+  const simplest = mode !== "fraction_jump_same";
+  const start = fractionJumpLabel(startParts, denominator, simplest);
+  const jump = fractionJumpLabel(jumpParts, denominator, simplest);
+  const land = fractionJumpLabel(forward ? startParts + jumpParts : startParts - jumpParts, denominator, simplest);
+  const prompt = story
+    ? `${story.text(start, jump)} Jump on the line, then put the flag where you land.`
+    : `Start at ${start}. Jump ${forward ? "forward" : "back"} ${jump}. Put the flag where you land.`;
+  return {
+    kind: "number_line_place",
+    prompt,
+    mode: "place_fraction",
+    denominator,
+    partitionDenominator: denominator,
+    targetFraction: land,
+    answer: land,
+    maxWhole,
+    showPartitions: true,
+    showSupportModel: false,
+    startFraction: start,
+    cardLabel: "🚩",
+  };
+}
 
 function relatedDenominatorResult(template: RelatedDenominatorTemplate) {
   const denominator = commonRelatedDenominator(template);
@@ -1083,88 +1216,34 @@ function year5RelatedDenominatorTemplates(): RelatedDenominatorTemplate[] {
   ];
 }
 
+// Level 5 Week 8 Lesson 3 stories. Every pair has related denominators (one is a multiple of the
+// other, AC9M5N05), so the child renames one fraction and never needs twelfths or twentieths.
+const realWorldFraction = (context: string, a: [number, number], operation: "+" | "-", b: [number, number]): RealWorldFractionTemplate => ({
+  context,
+  numeratorA: a[0],
+  denominatorA: a[1],
+  numeratorB: b[0],
+  denominatorB: b[1],
+  operation,
+});
+
 function year5RealWorldFractionTemplates(): RealWorldFractionTemplate[] {
   return [
-    {
-      context: "The pool was 2/3 full. 1/6 drained away. How full is it now?",
-      numeratorA: 2,
-      denominatorA: 3,
-      numeratorB: 1,
-      denominatorB: 6,
-      operation: "-",
-    },
-    {
-      context: "Mia ate 3/5 of a chocolate bar. Sam ate another 1/10. How much was eaten altogether?",
-      numeratorA: 3,
-      denominatorA: 5,
-      numeratorB: 1,
-      denominatorB: 10,
-      operation: "+",
-    },
-    {
-      context: "A tank was 3/4 full. 1/8 leaked out. How full is it now?",
-      numeratorA: 3,
-      denominatorA: 4,
-      numeratorB: 1,
-      denominatorB: 8,
-      operation: "-",
-    },
-    {
-      context: "A ribbon was 3/4 m long. 1/3 m was cut off. How much is left?",
-      numeratorA: 3,
-      denominatorA: 4,
-      numeratorB: 1,
-      denominatorB: 3,
-      operation: "-",
-    },
-    {
-      context: "A jug had 2/5 L of juice. 1/2 L was added. How much juice is there now?",
-      numeratorA: 2,
-      denominatorA: 5,
-      numeratorB: 1,
-      denominatorB: 2,
-      operation: "+",
-    },
-    {
-      context: "Mia read 5/6 of a chapter. Noah read 1/4 of a chapter. How much more did Mia read?",
-      numeratorA: 5,
-      denominatorA: 6,
-      numeratorB: 1,
-      denominatorB: 4,
-      operation: "-",
-    },
-    {
-      context: "A recipe uses 1/2 cup of oats and 1/6 cup of seeds. How much is that altogether?",
-      numeratorA: 1,
-      denominatorA: 2,
-      numeratorB: 1,
-      denominatorB: 6,
-      operation: "+",
-    },
-    {
-      context: "A path is 7/8 km. 1/4 km has been painted. How much is not painted?",
-      numeratorA: 7,
-      denominatorA: 8,
-      numeratorB: 1,
-      denominatorB: 4,
-      operation: "-",
-    },
-    {
-      context: "A container is 2/3 full. Another 1/4 is added. How full is it now?",
-      numeratorA: 2,
-      denominatorA: 3,
-      numeratorB: 1,
-      denominatorB: 4,
-      operation: "+",
-    },
-    {
-      context: "A cake had 4/5 left. 3/10 was eaten. How much is left?",
-      numeratorA: 4,
-      denominatorA: 5,
-      numeratorB: 3,
-      denominatorB: 10,
-      operation: "-",
-    },
+    realWorldFraction("The pool was 2/3 full. 1/6 drained away. How full is it now?", [2, 3], "-", [1, 6]),
+    realWorldFraction("Mia ate 3/5 of a chocolate bar. Sam ate another 1/10. How much was eaten altogether?", [3, 5], "+", [1, 10]),
+    realWorldFraction("A tank was 3/4 full. 1/8 leaked out. How full is it now?", [3, 4], "-", [1, 8]),
+    realWorldFraction("A ribbon was 3/4 m long. 3/8 m was cut off. How much is left?", [3, 4], "-", [3, 8]),
+    realWorldFraction("A jug had 3/10 L of juice. 1/2 L was added. How much juice is there now?", [3, 10], "+", [1, 2]),
+    realWorldFraction("Mia read 5/6 of a chapter. Noah read 1/3 of a chapter. How much more did Mia read?", [5, 6], "-", [1, 3]),
+    realWorldFraction("A recipe uses 1/2 cup of oats and 1/6 cup of seeds. How much is that altogether?", [1, 2], "+", [1, 6]),
+    realWorldFraction("A path is 7/8 km. 1/4 km has been painted. How much is not painted?", [7, 8], "-", [1, 4]),
+    realWorldFraction("A container is 1/4 full. Another 5/8 is added. How full is it now?", [1, 4], "+", [5, 8]),
+    realWorldFraction("A cake had 4/5 left. 3/10 was eaten. How much is left?", [4, 5], "-", [3, 10]),
+    realWorldFraction("Ella ran 1/2 km, then 3/8 km more. How far did she run?", [1, 2], "+", [3, 8]),
+    realWorldFraction("A bottle was 3/4 full of water. Leo drank 1/2 of a bottle. How much is left?", [3, 4], "-", [1, 2]),
+    realWorldFraction("Practice took 1/2 of an hour, then 1/4 of an hour more. How long was that altogether?", [1, 2], "+", [1, 4]),
+    realWorldFraction("A fence is 9/10 painted. 2/5 was painted today. How much was painted before today?", [9, 10], "-", [2, 5]),
+    realWorldFraction("A garden is 1/3 planted with beans and 1/6 with carrots. How much is planted?", [1, 3], "+", [1, 6]),
   ];
 }
 
@@ -1388,78 +1467,30 @@ function year5RealWorldFdpStructuredTemplates(): RealWorldFractionTemplate[] {
   ];
 }
 
+// Level 5 Week 9 Lesson 3 challenges: familiar fractions, decimals and percentages (halves, quarters,
+// fifths, tenths) that rename into the same parts, so no item needs twentieths or sixtieths (Year 6),
+// and every total stays at or below one whole.
 function year5RealWorldFdpChallengeTemplates(): RealWorldFdpChoiceTemplate[] {
+  const item = (id: string, prompt: string, answer: string, distractors: string[], helper: string): RealWorldFdpChoiceTemplate => ({
+    id,
+    prompt,
+    answer,
+    options: [answer, ...distractors],
+    helper,
+  });
   return [
-    {
-      id: "pool-three-fifths-plus-quarter",
-      prompt: "A full pool loses 3/5 of its water. Heavy rain adds 1/4 of full capacity. How much is full?",
-      answer: "13/20",
-      options: ["13/20", "4/9", "7/20", "17/20"],
-      helper: "Start from the amount left after the loss, then add 1/4.",
-    },
-    {
-      id: "fundraiser-60-plus-35",
-      prompt: "A fundraiser reaches 60% of its goal. On the final day, it raises 35% more. Does it reach the goal?",
-      answer: "No, 95%",
-      options: ["No, 95%", "Yes, 105%", "Yes, exactly 100%", "No, 25%"],
-      helper: "Add the percentages and compare with 100%.",
-    },
-    {
-      id: "container-seven-eighths-minus-quarter-plus-half",
-      prompt: "A container is 7/8 full. Then 1/4 is removed and 0.5 is added. What is the final amount?",
-      answer: "9/8",
-      options: ["9/8", "5/8", "1", "6/8"],
-      helper: "Convert 1/4 and 0.5 into eighths.",
-    },
-    {
-      id: "homework-45-plus-third",
-      prompt: "A student completes 45% of homework, then 1/3 more. About how much is complete?",
-      answer: "47/60",
-      options: ["47/60", "46/100", "4/5", "2/3"],
-      helper: "45% is 9/20. Use sixtieths to add 1/3.",
-    },
-    {
-      id: "water-08-minus-quarter",
-      prompt: "A bottle is 0.8 full. You drink 1/4 of full capacity. How much is left?",
-      answer: "11/20",
-      options: ["11/20", "3/5", "0.75", "1/4"],
-      helper: "0.8 is 4/5. Convert to twentieths before subtracting.",
-    },
-    {
-      id: "project-two-thirds-plus-30",
-      prompt: "A project is 2/3 complete. You finish another 30%. Is the project complete?",
-      answer: "No, 29/30",
-      options: ["No, 29/30", "Yes, 1", "Yes, 19/15", "No, 3/10"],
-      helper: "30% is 3/10. Compare the total with 1 whole.",
-    },
-    {
-      id: "tank-70-minus-fifth",
-      prompt: "A tank is 70% full. It loses 1/5 of full capacity. What percent is left?",
-      answer: "50%",
-      options: ["50%", "60%", "90%", "1/5"],
-      helper: "1/5 is 20%. Subtract from 70%.",
-    },
-    {
-      id: "race-half-plus-40",
-      prompt: "A race tracker shows 1/2 complete. Another 40% is completed. How much is complete?",
-      answer: "9/10",
-      options: ["9/10", "45%", "1/10", "5/6"],
-      helper: "1/2 is 50%. Add 40%.",
-    },
-    {
-      id: "recipe-three-quarters-minus-02",
-      prompt: "A recipe uses 3/4 cup. You reduce it by 0.2 cup. How much is used now?",
-      answer: "11/20",
-      options: ["11/20", "1/2", "3/5", "7/10"],
-      helper: "0.2 is 1/5. Convert to twentieths.",
-    },
-    {
-      id: "map-two-fifths-plus-35",
-      prompt: "A map route is 2/5 marked. Another 35% is marked. How much is marked now?",
-      answer: "3/4",
-      options: ["3/4", "37/100", "7/10", "1/4"],
-      helper: "2/5 is 40%. Add 35%.",
-    },
+    item("pool-three-fifths-plus-tenth", "A full pool loses 3/5 of its water. Rain adds 1/10 of a full pool. How full is it now?", "1/2", ["4/15", "3/10", "7/10"], "After the loss, 2/5 is left. Write it in tenths, then add 1/10."),
+    item("fundraiser-60-plus-35", "A fundraiser reaches 60% of its goal. On the final day, it raises 35% more. Does it reach the goal?", "No, 95%", ["Yes, 105%", "Yes, exactly 100%", "No, 25%"], "Add the percentages and compare with 100%."),
+    item("container-three-eighths-plus-quarter-plus-025", "A container is 3/8 full. Then 1/4 of a container is poured in, and another 0.25. How full is it now?", "7/8", ["5/8", "1", "3/4"], "Write 1/4 and 0.25 in eighths."),
+    item("homework-45-plus-quarter", "A student completes 45% of their homework, then another 1/4. How much is complete?", "70%", ["46%", "20%", "49%"], "1/4 is 25%. Add the percentages."),
+    item("water-08-minus-three-tenths", "A bottle is 0.8 full. You drink 3/10 of a full bottle. How much is left?", "1/2", ["3/5", "1/10", "11/10"], "0.8 is 8/10. Subtract 3/10."),
+    item("project-half-plus-30", "A project is 1/2 complete. You finish another 30%. Is the project complete?", "No, 80%", ["Yes, 100%", "No, 20%", "No, 35%"], "1/2 is 50%. Compare the total with 100%."),
+    item("tank-70-minus-fifth", "A tank is 70% full. It loses 1/5 of a full tank. What percent is left?", "50%", ["60%", "90%", "69%"], "1/5 is 20%. Subtract from 70%."),
+    item("race-half-plus-40", "A race tracker shows 1/2 complete. Another 40% is completed. How much is complete?", "9/10", ["45%", "1/10", "5/6"], "1/2 is 50%. Add 40%."),
+    item("recipe-three-quarters-minus-025", "A recipe uses 3/4 cup of milk. You use 0.25 cup less. How much milk do you use?", "1/2", ["2/3", "1/4", "7/10"], "0.25 is 1/4. Subtract quarters."),
+    item("map-two-fifths-plus-35", "A map route is 2/5 marked. Another 35% is marked. How much is marked now?", "3/4", ["37/100", "7/10", "1/4"], "2/5 is 40%. Add 35%."),
+    item("book-three-tenths-plus-04", "A class has read 3/10 of a book. This week they read another 0.4 of it. How much have they read?", "7/10", ["0.34", "7/20", "1/10"], "0.4 is 4/10. Add the tenths."),
+    item("garden-25-plus-half", "A garden is 25% planted. Another 1/2 of it is planted today. How much is planted now?", "3/4", ["26%", "1/4", "3/6"], "1/2 is 50%. Add 25%."),
   ];
 }
 
@@ -2471,6 +2502,35 @@ function year5ChooseYourStrategyTemplates(mode: string | undefined): StrategyOwn
   ];
 }
 
+// Level 5 Week 11 Lesson 2 "Strategy Sprint": a fresh calculation each time (near-round numbers, so a
+// strategy choice matters), one activity per pair of operations: whole-number add or subtract,
+// decimal add or subtract, and multiply or a clean divide.
+function year5StrategyFluencyProblem(mode: string | undefined): { prompt: string; answer: string } {
+  const nearRound = (round: number) => round + pickOne([-2, -1, 1, 2]);
+  if (mode === "strategy_fluency_decimal_add_sub") {
+    const first = randInt(150, 1950) / 100;
+    const second = nearRound(randInt(1, 9) * 100) / 100;
+    if (Math.random() < 0.5) return { prompt: `${formatDecimal(first)} + ${formatDecimal(second)}`, answer: formatDecimal(Math.round((first + second) * 100) / 100) };
+    const start = Math.max(first, second) + randInt(1, 9);
+    return { prompt: `${formatDecimal(start)} - ${formatDecimal(second)}`, answer: formatDecimal(Math.round((start - second) * 100) / 100) };
+  }
+  if (mode === "strategy_fluency_mult_div") {
+    if (Math.random() < 0.5) {
+      const factor = pickOne([nearRound(randInt(2, 9) * 10), randInt(2, 9) * 25, randInt(12, 49)]);
+      const multiplier = randInt(3, 9);
+      return { prompt: `${formatMathNumber(factor)} × ${multiplier}`, answer: String(factor * multiplier) };
+    }
+    const divisor = randInt(3, 9);
+    const quotient = randIntWhere(21, 250, (value) => value % 10 !== 0);
+    return { prompt: `${formatMathNumber(divisor * quotient)} ÷ ${divisor}`, answer: String(quotient) };
+  }
+  const first = randInt(120, 4800);
+  const second = nearRound(randInt(1, 30) * 100);
+  if (Math.random() < 0.5) return { prompt: `${formatMathNumber(first)} + ${formatMathNumber(second)}`, answer: String(first + second) };
+  const start = Math.max(first, second) + randInt(50, 900);
+  return { prompt: `${formatMathNumber(start)} - ${formatMathNumber(second)}`, answer: String(start - second) };
+}
+
 function year5StrategyFluencyTemplates(mode: string | undefined): StrategyOwnershipTemplate[] {
   const strategies: StrategyOwnershipTemplate["strategies"] = [
     strategyChoice("Mental maths", "FAST", "Nice if you can hold the parts in your head. Check the calculation carefully."),
@@ -2480,59 +2540,7 @@ function year5StrategyFluencyTemplates(mode: string | undefined): StrategyOwners
   ];
   const reflectionPrompt = "Was your method fast, clear, or worth trying another way?";
   const reflectionOptions = ["Fast", "Clear", "Both", "Try another way"];
-
-  const byMode: Record<string, StrategyOwnershipTemplate[]> = {
-    strategy_fluency_addition: [
-      { prompt: "398 + 47", answer: "445", strategies, reflectionPrompt, reflectionOptions },
-      { prompt: "999 + 246", answer: "1245", strategies, reflectionPrompt, reflectionOptions },
-      { prompt: "1,250 + 375", answer: "1625", strategies, reflectionPrompt, reflectionOptions },
-      { prompt: "2,499 + 518", answer: "3017", strategies, reflectionPrompt, reflectionOptions },
-      { prompt: "3,750 + 1,250", answer: "5000", strategies, reflectionPrompt, reflectionOptions },
-      { prompt: "1,998 + 307", answer: "2305", strategies, reflectionPrompt, reflectionOptions },
-    ],
-    strategy_fluency_subtraction: [
-      { prompt: "602 - 198", answer: "404", strategies, reflectionPrompt, reflectionOptions },
-      { prompt: "1,000 - 376", answer: "624", strategies, reflectionPrompt, reflectionOptions },
-      { prompt: "1,204 - 399", answer: "805", strategies, reflectionPrompt, reflectionOptions },
-      { prompt: "3,005 - 998", answer: "2007", strategies, reflectionPrompt, reflectionOptions },
-      { prompt: "2,500 - 1,245", answer: "1255", strategies, reflectionPrompt, reflectionOptions },
-      { prompt: "4,010 - 1,999", answer: "2011", strategies, reflectionPrompt, reflectionOptions },
-    ],
-    strategy_fluency_decimal_addition: [
-      { prompt: "5.98 + 2.4", answer: "8.38", strategies, reflectionPrompt, reflectionOptions },
-      { prompt: "3.75 + 1.25", answer: "5", strategies, reflectionPrompt, reflectionOptions },
-      { prompt: "12.5 + 0.75", answer: "13.25", strategies, reflectionPrompt, reflectionOptions },
-      { prompt: "4.099 + 0.901", answer: "5", strategies, reflectionPrompt, reflectionOptions },
-      { prompt: "7.6 + 2.45", answer: "10.05", strategies, reflectionPrompt, reflectionOptions },
-      { prompt: "18.375 + 1.625", answer: "20", strategies, reflectionPrompt, reflectionOptions },
-    ],
-    strategy_fluency_decimal_subtraction: [
-      { prompt: "6.02 - 1.98", answer: "4.04", strategies, reflectionPrompt, reflectionOptions },
-      { prompt: "10.5 - 2.75", answer: "7.75", strategies, reflectionPrompt, reflectionOptions },
-      { prompt: "8.000 - 3.125", answer: "4.875", strategies, reflectionPrompt, reflectionOptions },
-      { prompt: "12.4 - 0.99", answer: "11.41", strategies, reflectionPrompt, reflectionOptions },
-      { prompt: "5.75 - 1.25", answer: "4.5", strategies, reflectionPrompt, reflectionOptions },
-      { prompt: "20.05 - 4.5", answer: "15.55", strategies, reflectionPrompt, reflectionOptions },
-    ],
-    strategy_fluency_multiplication: [
-      { prompt: "49 × 6", answer: "294", strategies, reflectionPrompt, reflectionOptions },
-      { prompt: "25 × 16", answer: "400", strategies, reflectionPrompt, reflectionOptions },
-      { prompt: "50 × 18", answer: "900", strategies, reflectionPrompt, reflectionOptions },
-      { prompt: "125 × 8", answer: "1000", strategies, reflectionPrompt, reflectionOptions },
-      { prompt: "99 × 11", answer: "1089", strategies, reflectionPrompt, reflectionOptions },
-      { prompt: "24 × 15", answer: "360", strategies, reflectionPrompt, reflectionOptions },
-    ],
-    strategy_fluency_division: [
-      { prompt: "450 ÷ 6", answer: "75", strategies, reflectionPrompt, reflectionOptions },
-      { prompt: "1,000 ÷ 8", answer: "125", strategies, reflectionPrompt, reflectionOptions },
-      { prompt: "900 ÷ 12", answer: "75", strategies, reflectionPrompt, reflectionOptions },
-      { prompt: "1,250 ÷ 5", answer: "250", strategies, reflectionPrompt, reflectionOptions },
-      { prompt: "864 ÷ 9", answer: "96", strategies, reflectionPrompt, reflectionOptions },
-      { prompt: "2,400 ÷ 50", answer: "48", strategies, reflectionPrompt, reflectionOptions },
-    ],
-  };
-
-  return byMode[mode ?? ""] ?? byMode.strategy_fluency_addition;
+  return [{ ...year5StrategyFluencyProblem(mode), strategies, reflectionPrompt, reflectionOptions }];
 }
 
 type MixedOperationsChallengeTemplate = {
@@ -2621,63 +2629,55 @@ function year5MixedOperationsChallengeTemplates(mode: string | undefined): Mixed
   ];
 }
 
-function year5MultiStepCalculationTemplates(mode: string | undefined): MixedOperationsChallengeTemplate[] {
-  const byMode: Record<string, MixedOperationsChallengeTemplate[]> = {
-    multi_step_calc_add_sub: [
-      mixedOperationTemplate("addition", "250 + 375 - 125", "500"),
-      mixedOperationTemplate("addition", "600 - 198 + 45", "447"),
-      mixedOperationTemplate("addition", "900 + 246 - 100", "1046"),
-      mixedOperationTemplate("addition", "1,250 + 480 - 275", "1455"),
-      mixedOperationTemplate("addition", "999 + 367 - 200", "1166"),
-      mixedOperationTemplate("addition", "602 - 398 + 75", "279"),
-      mixedOperationTemplate("addition", "1,800 - 975 + 240", "1065"),
-      mixedOperationTemplate("addition", "4,250 + 680 - 999", "3931"),
-      mixedOperationTemplate("addition", "3.75 + 1.25 - 2.5", "2.5"),
-      mixedOperationTemplate("addition", "5.98 - 2.49 + 1.2", "4.69"),
-      mixedOperationTemplate("addition", "12.4 + 3.65 - 4.2", "11.85"),
-      mixedOperationTemplate("addition", "18.75 - 9.5 + 2.25", "11.5"),
-      mixedOperationTemplate("addition", "7.8 + 4.35 - 1.9", "10.25"),
-      mixedOperationTemplate("addition", "20.05 - 8.75 + 1.2", "12.5"),
-    ],
-    multi_step_calc_mult_div: [
-      mixedOperationTemplate("multiplication", "48 × 25 ÷ 5", "240"),
-      mixedOperationTemplate("multiplication", "125 × 8 ÷ 4", "250"),
-      mixedOperationTemplate("multiplication", "360 ÷ 9 × 5", "200"),
-      mixedOperationTemplate("multiplication", "84 × 6 ÷ 7", "72"),
-      mixedOperationTemplate("multiplication", "96 ÷ 12 × 25", "200"),
-      mixedOperationTemplate("multiplication", "144 ÷ 8 × 15", "270"),
-      mixedOperationTemplate("multiplication", "72 × 25 ÷ 6", "300"),
-      mixedOperationTemplate("multiplication", "450 ÷ 15 × 8", "240"),
-      mixedOperationTemplate("multiplication", "64 × 125 ÷ 8", "1000"),
-      mixedOperationTemplate("multiplication", "240 ÷ 6 × 18", "720"),
-      mixedOperationTemplate("multiplication", "1,200 ÷ 24 × 9", "450"),
-      mixedOperationTemplate("multiplication", "225 × 12 ÷ 9", "300"),
-      mixedOperationTemplate("multiplication", "560 ÷ 14 × 11", "440"),
-      mixedOperationTemplate("multiplication", "1,500 ÷ 25 × 16", "960"),
-    ],
-    multi_step_calc_mixed: [
-      mixedOperationTemplate("multiplication", "12 + 6 × 4", "36"),
-      mixedOperationTemplate("multiplication", "20 - 4 × 3", "8"),
-      mixedOperationTemplate("multiplication", "18 + 7 × 5", "53"),
-      mixedOperationTemplate("multiplication", "90 - 8 × 9", "18"),
-      mixedOperationTemplate("multiplication", "35 + 12 × 6", "107"),
-      mixedOperationTemplate("multiplication", "150 - 11 × 12", "18"),
-      mixedOperationTemplate("multiplication", "48 + 25 × 8", "248"),
-      mixedOperationTemplate("multiplication", "400 - 24 × 15", "40"),
-      mixedOperationTemplate("division", "144 ÷ 12 + 38", "50"),
-      mixedOperationTemplate("division", "250 - 96 ÷ 8", "238"),
-      mixedOperationTemplate("division", "1,200 ÷ 6 + 175", "375"),
-      mixedOperationTemplate("division", "999 - 360 ÷ 9", "959"),
-      mixedOperationTemplate("division", "84 + 540 ÷ 6", "174"),
-      mixedOperationTemplate("division", "602 - 144 ÷ 12", "590"),
-    ],
-  };
-
-  return byMode[mode ?? ""] ?? [
-    ...byMode.multi_step_calc_add_sub,
-    ...byMode.multi_step_calc_mult_div,
-    ...byMode.multi_step_calc_mixed,
-  ];
+// Level 5 Week 12 Lesson 2 "Operations & Modelling": fresh two-step calculations worked left to right
+// (add and subtract; multiply and divide), and two-step stories where each step follows the story's
+// order, so no item depends on the order-of-operations convention (a Year 6 idea, AC9M6A02).
+function year5MultiStepCalculation(mode: string | undefined): { prompt: string; answer: string } {
+  if (mode === "multi_step_calc_add_sub") {
+    if (Math.random() < 0.5) {
+      const [a, b] = [randInt(120, 3900), randInt(45, 990)];
+      const c = randInt(20, a + b - 10);
+      return { prompt: `${formatMathNumber(a)} + ${formatMathNumber(b)} - ${formatMathNumber(c)}`, answer: String(a + b - c) };
+    }
+    const [a, b, c] = [randInt(150, 2000) / 100, randInt(25, 900) / 100, randInt(10, 500) / 100];
+    const [high, low] = a > b ? [a, b] : [b, a];
+    return { prompt: `${formatDecimal(high)} - ${formatDecimal(low)} + ${formatDecimal(c)}`, answer: formatDecimal(Math.round((high - low + c) * 100) / 100) };
+  }
+  if (mode === "multi_step_calc_mult_div") {
+    const divisor = randInt(3, 9);
+    if (Math.random() < 0.5) {
+      const a = randInt(4, 60) * divisor;
+      const b = randInt(2, 9);
+      return { prompt: `${formatMathNumber(a)} ÷ ${divisor} × ${b}`, answer: String((a / divisor) * b) };
+    }
+    const a = randInt(12, 99);
+    const multipliers = Array.from({ length: 11 }, (_, index) => index + 2).filter((value) => value !== divisor && (a * value) % divisor === 0);
+    if (!multipliers.length) return year5MultiStepCalculation(mode);
+    const b = pickOne(multipliers);
+    return { prompt: `${a} × ${b} ÷ ${divisor}`, answer: String((a * b) / divisor) };
+  }
+  const story = randInt(0, 4);
+  if (story === 0) {
+    const [packs, each, tables] = [randInt(2, 6), pickOne([12, 24, 36, 48]), pickOne([2, 3, 4, 6, 8])];
+    // 3 packs of 24 shared by 8 tables is guide 12:2's worked example.
+    if ((packs * each) % tables !== 0 || (packs === 3 && each === 24 && tables === 8)) return year5MultiStepCalculation(mode);
+    return { prompt: `${packs} packs of ${each} pencils are shared equally between ${tables} tables. How many pencils does each table get?`, answer: String((packs * each) / tables) };
+  }
+  if (story === 1) {
+    const [tickets, price] = [randInt(3, 9), randInt(12, 45)];
+    const budget = Math.ceil((tickets * price + randInt(5, 80)) / 10) * 10;
+    return { prompt: `A class has $${budget}. It buys ${tickets} tickets at $${price} each. How much money is left?`, answer: String(budget - tickets * price) };
+  }
+  if (story === 2) {
+    const [boxes, loose] = [randInt(8, 25), randInt(3, 11)];
+    return { prompt: `A farm fills ${boxes} boxes with 12 eggs each, and has ${loose} eggs left over. How many eggs are there altogether?`, answer: String(boxes * 12 + loose) };
+  }
+  if (story === 3) {
+    const [children, share, extra] = [pickOne([4, 5, 6, 8]), randInt(6, 25), randInt(2, 9)];
+    return { prompt: `${children * share} stickers are shared equally between ${children} children. Then each child is given ${extra} more. How many stickers does each child have now?`, answer: String(share + extra) };
+  }
+  const [rows, seats, empty] = [randInt(6, 15), randInt(12, 24), randInt(5, 40)];
+  return { prompt: `A hall has ${rows} rows of ${seats} chairs. ${empty} chairs are empty. How many chairs are being used?`, answer: String(rows * seats - empty) };
 }
 
 // Level 5 Week 11 Lesson 3 "Estimate & Check": fresh near-round calculations (not the Week 11
@@ -2978,20 +2978,17 @@ function year5FractionDecimalPercentSets(
   usage?: "match" | "convert" | "reasoning"
 ): FractionDecimalPercentSet[] {
   const sets: Array<FractionDecimalPercentSet & { usage: Array<"match" | "convert" | "reasoning"> }> = [
-    { id: "half", fraction: "1/2", decimal: "0.5", percent: "50%", usage: ["match"] },
-    { id: "quarter", fraction: "1/4", decimal: "0.25", percent: "25%", usage: ["match"] },
-    { id: "three-quarters", fraction: "3/4", decimal: "0.75", percent: "75%", usage: ["match"] },
+    { id: "half", fraction: "1/2", decimal: "0.5", percent: "50%", usage: ["match", "convert"] },
+    { id: "quarter", fraction: "1/4", decimal: "0.25", percent: "25%", usage: ["match", "convert"] },
+    { id: "three-quarters", fraction: "3/4", decimal: "0.75", percent: "75%", usage: ["match", "convert"] },
     { id: "fifth", fraction: "1/5", decimal: "0.2", percent: "20%", usage: ["match"] },
-    { id: "three-fifths", fraction: "3/5", decimal: "0.6", percent: "60%", usage: ["match"] },
+    { id: "three-fifths", fraction: "3/5", decimal: "0.6", percent: "60%", usage: ["match", "convert"] },
     { id: "tenth", fraction: "1/10", decimal: "0.1", percent: "10%", usage: ["match"] },
     { id: "two-fifths", fraction: "2/5", decimal: "0.4", percent: "40%", usage: ["convert"] },
-    { id: "eighth", fraction: "1/8", decimal: "0.125", percent: "12.5%", usage: ["convert"] },
     { id: "three-tenths", fraction: "3/10", decimal: "0.3", percent: "30%", usage: ["convert"] },
     { id: "four-fifths", fraction: "4/5", decimal: "0.8", percent: "80%", usage: ["convert"] },
-    { id: "three-eighths", fraction: "3/8", decimal: "0.375", percent: "37.5%", usage: ["convert"] },
-    { id: "five-eighths", fraction: "5/8", decimal: "0.625", percent: "62.5%", usage: ["convert"] },
-    { id: "seven-tenths", fraction: "7/10", decimal: "0.7", percent: "70%", usage: ["reasoning"] },
-    { id: "nine-tenths", fraction: "9/10", decimal: "0.9", percent: "90%", usage: ["reasoning"] },
+    { id: "seven-tenths", fraction: "7/10", decimal: "0.7", percent: "70%", usage: ["reasoning", "convert"] },
+    { id: "nine-tenths", fraction: "9/10", decimal: "0.9", percent: "90%", usage: ["reasoning", "convert"] },
     { id: "twentieth", fraction: "1/20", decimal: "0.05", percent: "5%", usage: ["reasoning"] },
     { id: "three-twentieths", fraction: "3/20", decimal: "0.15", percent: "15%", usage: ["reasoning"] },
     { id: "hundredth", fraction: "1/100", decimal: "0.01", percent: "1%", usage: ["reasoning"] },
@@ -4039,6 +4036,9 @@ const BASE_ACTIVITY_POLICY: Record<ActivityType, ActivityPolicy> = {
       "order_number_line_fractions",
       "skip_count_fraction",
       "mixed_numerals",
+      "fraction_jump_same",
+      "fraction_jump_related",
+      "fraction_jump_context",
     ],
     requiresVisual: true,
   },
@@ -4448,53 +4448,61 @@ type Year5MoneyContextTemplate = {
   prompt: string;
   answer: string;
   helper: string;
-  itemAnswers?: string[];
   options?: string[];
   visual: Extract<MoneyVisualData, { type: "shopping_list" | "receipt" }>;
   writtenMethodTop?: string;
   writtenMethodBottom?: string;
 };
 
-const YEAR5_SHOPS = [
-  { title: "Stationery Shop", items: [["Notebook", "A5", "notebooks"], ["Marker", "Black", "markers"], ["Glue Stick", "Small", "glue sticks"], ["Pencil Pack", "HB", "pencil packs"], ["Ruler", "30 cm", "rulers"], ["Eraser", "Soft", "erasers"]] },
-  { title: "School Canteen", items: [["Juice Bottle", "250 mL", "juice bottles"], ["Fruit Cup", "Fresh", "fruit cups"], ["Yoghurt", "Vanilla", "yoghurts"], ["Muffin", "Blueberry", "muffins"], ["Sandwich", "Cheese", "sandwiches"], ["Water Bottle", "600 mL", "water bottles"]] },
-  { title: "Art Store", items: [["Sketch Pad", "A4", "sketch pads"], ["Pen Set", "Fine-tip", "pen sets"], ["Paint Brush", "Round", "paint brushes"], ["Tape", "Clear", "rolls of tape"], ["Crayon Box", "24 pack", "crayon boxes"], ["Glitter Glue", "Gold", "glitter glues"]] },
-  { title: "Book Fair", items: [["Bookmark", "Foil", "bookmarks"], ["Mini Book", "Mystery", "mini books"], ["Hardcover Novel", "Adventure", "hardcover novels"], ["Reference Guide", "Study Skills", "reference guides"], ["Poster", "Space", "posters"], ["Comic", "Issue 1", "comics"]] },
-] as const;
+// Each item has a realistic shelf-price band in cents [lowest, highest], so a bookmark never costs more
+// than a novel. Board items cost $1 to $10; receipts carry dearer items ($10 to $30).
+type Year5ShopItem = readonly [label: string, detail: string, plural: string, lowest: number, highest: number];
+const YEAR5_SHOPS: ReadonlyArray<{ title: string; items: readonly Year5ShopItem[] }> = [
+  { title: "Stationery Shop", items: [["Notebook", "A5", "notebooks", 250, 600], ["Marker", "Black", "markers", 150, 400], ["Glue Stick", "Small", "glue sticks", 150, 350], ["Pencil Pack", "HB", "pencil packs", 300, 800], ["Ruler", "30 cm", "rulers", 150, 400], ["Eraser", "Soft", "erasers", 105, 250]] },
+  { title: "School Canteen", items: [["Juice Bottle", "250 mL", "juice bottles", 200, 450], ["Fruit Cup", "Fresh", "fruit cups", 200, 450], ["Yoghurt", "Vanilla", "yoghurts", 150, 350], ["Muffin", "Blueberry", "muffins", 250, 500], ["Sandwich", "Cheese", "sandwiches", 450, 900], ["Water Bottle", "600 mL", "water bottles", 150, 350]] },
+  { title: "Art Store", items: [["Sketch Pad", "A4", "sketch pads", 500, 995], ["Pen Set", "Fine-tip", "pen sets", 600, 995], ["Paint Brush", "Round", "paint brushes", 200, 500], ["Tape", "Clear", "rolls of tape", 150, 400], ["Crayon Box", "24 pack", "crayon boxes", 300, 700], ["Glitter Glue", "Gold", "glitter glues", 200, 450]] },
+  { title: "Book Fair", items: [["Bookmark", "Foil", "bookmarks", 105, 300], ["Mini Book", "Mystery", "mini books", 400, 800], ["Activity Book", "Puzzles", "activity books", 500, 995], ["Sticker Book", "Animals", "sticker books", 400, 900], ["Poster", "Space", "posters", 300, 700], ["Comic", "Issue 1", "comics", 400, 800]] },
+];
 
-// Receipts carry dearer items ($10 to $30), so they come from shops that sell them.
-const YEAR5_RECEIPT_SHOPS = [
-  { title: "Campus Store", items: [["Notebook Bundle", "Study Pack", "notebook bundles"], ["Marker Set", "Assorted", "marker sets"], ["Calculator", "Scientific", "calculators"], ["Pencil Case", "Large", "pencil cases"]] },
-  { title: "Book Fair", items: [["Hardcover Novel", "Adventure", "hardcover novels"], ["Reference Guide", "Study Skills", "reference guides"], ["Atlas", "World", "atlases"], ["Puzzle Book", "Mega", "puzzle books"]] },
-  { title: "Art Store", items: [["Paint Set", "24 colours", "paint sets"], ["Easel", "Tabletop", "easels"], ["Sketchbook Bundle", "3 pack", "sketchbook bundles"], ["Clay Kit", "Air-dry", "clay kits"]] },
-] as const;
+const YEAR5_RECEIPT_SHOPS: ReadonlyArray<{ title: string; items: readonly Year5ShopItem[] }> = [
+  { title: "Campus Store", items: [["Notebook Bundle", "Study Pack", "notebook bundles", 1000, 1800], ["Marker Set", "Assorted", "marker sets", 1000, 2000], ["Calculator", "Scientific", "calculators", 1500, 2999], ["Pencil Case", "Large", "pencil cases", 1000, 1800]] },
+  { title: "Book Fair", items: [["Hardcover Novel", "Adventure", "hardcover novels", 1800, 2999], ["Reference Guide", "Study Skills", "reference guides", 1200, 2500], ["Atlas", "World", "atlases", 1800, 2999], ["Puzzle Book", "Mega", "puzzle books", 1000, 1600]] },
+  { title: "Art Store", items: [["Paint Set", "24 colours", "paint sets", 1200, 2500], ["Easel", "Tabletop", "easels", 2000, 2999], ["Sketchbook Bundle", "3 pack", "sketchbook bundles", 1200, 2000], ["Clay Kit", "Air-dry", "clay kits", 1000, 2000]] },
+];
 
 // Prices are whole cents, so every total is exact.
 const centsToDollars = (cents: number) => (cents / 100).toFixed(2);
 const randomCents = (minCents: number, maxCents: number, stepCents: number) =>
   randInt(Math.ceil(minCents / stepCents), Math.floor(maxCents / stepCents)) * stepCents;
 
-function year5ShopItems(count: number, shops: typeof YEAR5_SHOPS | typeof YEAR5_RECEIPT_SHOPS = YEAR5_SHOPS) {
-  const shop = pickOne<(typeof shops)[number]>(shops);
-  const items = shuffle([...shop.items]).slice(0, count).map(([label, detail, plural]) => ({ label, detail, plural, name: label.toLowerCase() }));
+function year5ShopItems(count: number, shops = YEAR5_SHOPS) {
+  const shop = pickOne(shops);
+  const items = shuffle([...shop.items]).slice(0, count).map(([label, detail, plural, lowest, highest]) => ({ label, detail, plural, lowest, highest, name: label.toLowerCase() }));
   return { title: shop.title, items };
+}
+
+type Year5PricedItem = ReturnType<typeof year5ShopItems>["items"][number];
+
+/** A different price for each item, inside the item's own band. */
+function itemCents(items: Year5PricedItem[], stepCents: number) {
+  const cents: number[] = [];
+  for (const item of items) {
+    let price = randomCents(item.lowest, item.highest, stepCents);
+    while (cents.includes(price)) price = randomCents(item.lowest, item.highest, stepCents);
+    cents.push(price);
+  }
+  return cents;
 }
 
 function year5PriceBoard(title: string, items: Array<{ label: string; detail: string }>, cents: number[]): Year5MoneyContextTemplate["visual"] {
   return { type: "shopping_list", title, items: items.map((item, index) => ({ label: item.label, detail: item.detail, price: cents[index]! / 100 })) };
 }
 
-function distinctCents(count: number, minCents: number, maxCents: number, stepCents: number) {
-  const cents = new Set<number>();
-  while (cents.size < count) cents.add(randomCents(minCents, maxCents, stepCents));
-  return [...cents];
-}
-
 // Level 5 Week 2 Lesson 1 "Decimals in Money": price boards and receipts with fresh prices each time.
 function year5MoneyContextTemplate(asMultipleChoice: boolean): Year5MoneyContextTemplate {
   const boardTotal = (): Year5MoneyContextTemplate => {
     const { title, items } = year5ShopItems(4);
-    const cents = distinctCents(4, 105, 995, 5);
+    const cents = itemCents(items, 5);
     const [first, second] = shuffle([0, 1, 2, 3]);
     return {
       prompt: `Use the price board. What is the total cost of the ${items[first!]!.name} and ${items[second!]!.name}?`,
@@ -4505,7 +4513,7 @@ function year5MoneyContextTemplate(asMultipleChoice: boolean): Year5MoneyContext
   };
   const boardDouble = (): Year5MoneyContextTemplate => {
     const { title, items } = year5ShopItems(4);
-    const cents = [randomCents(210, 490, 10), ...distinctCents(3, 105, 495, 5)];
+    const cents = itemCents(items, 5);
     return {
       prompt: `Use the shop board. A student buys 2 ${items[0]!.plural}. What is the total cost?`,
       answer: centsToDollars(cents[0]! * 2),
@@ -4514,17 +4522,25 @@ function year5MoneyContextTemplate(asMultipleChoice: boolean): Year5MoneyContext
     };
   };
   const boardCompare = (): Year5MoneyContextTemplate => {
-    const { title, items } = year5ShopItems(4);
-    const dollarsPart = randInt(2, 8) * 100;
+    // Two items whose bands share a whole-dollar amount, priced $D.T0 and $D.0T, so the tenths decide.
+    let { title, items } = year5ShopItems(4);
+    let dollars = Array.from({ length: 9 }, (_, index) => index + 1).filter((d) => d * 100 + 90 <= Math.min(items[0]!.highest, items[1]!.highest) && d * 100 + 1 >= Math.max(items[0]!.lowest, items[1]!.lowest));
+    while (!dollars.length) {
+      ({ title, items } = year5ShopItems(4));
+      dollars = Array.from({ length: 9 }, (_, index) => index + 1).filter((d) => d * 100 + 90 <= Math.min(items[0]!.highest, items[1]!.highest) && d * 100 + 1 >= Math.max(items[0]!.lowest, items[1]!.lowest));
+    }
+    const dollarsPart = pickOne(dollars) * 100;
     const tenths = randInt(1, 9);
     const higher = dollarsPart + tenths * 10;
     const lower = dollarsPart + tenths;
     const higherIndex = randInt(0, 1);
-    const cents = [higherIndex === 0 ? higher : lower, higherIndex === 0 ? lower : higher, ...distinctCents(2, 105, 195, 5)];
+    const others = itemCents(items.slice(2), 5);
+    const cents = [higherIndex === 0 ? higher : lower, higherIndex === 0 ? lower : higher, ...others];
     return {
-      prompt: `Use the price board. Which item costs more: the ${items[0]!.name} or the ${items[1]!.name}?`,
+      prompt: asMultipleChoice
+        ? `Use the price board. Which price is higher: the ${items[0]!.name} or the ${items[1]!.name}?`
+        : `Use the price board. Type the higher price: the ${items[0]!.name} or the ${items[1]!.name}.`,
       answer: `$${centsToDollars(higher)}`,
-      itemAnswers: [items[higherIndex]!.name, `the ${items[higherIndex]!.name}`],
       helper: "Compare the dollars first, then compare the tenths and hundredths.",
       options: [`$${centsToDollars(higher)}`, `$${centsToDollars(lower)}`, "They cost the same", "Cannot tell"],
       visual: year5PriceBoard(title, items, cents),
@@ -4532,7 +4548,7 @@ function year5MoneyContextTemplate(asMultipleChoice: boolean): Year5MoneyContext
   };
   const receiptPair = (): Year5MoneyContextTemplate => {
     const { title, items } = year5ShopItems(2, YEAR5_RECEIPT_SHOPS);
-    const cents = distinctCents(2, 1001, 2999, 1).map((value) => (value % 10 === 0 ? value + 3 : value));
+    const cents = itemCents(items, 1).map((value) => (value % 10 === 0 ? value + 3 : value));
     return {
       prompt: "Use the receipt. Work out the total cost.",
       answer: centsToDollars(cents[0]! + cents[1]!),
@@ -4544,8 +4560,7 @@ function year5MoneyContextTemplate(asMultipleChoice: boolean): Year5MoneyContext
   };
   const receiptWithDouble = (): Year5MoneyContextTemplate => {
     const { title, items } = year5ShopItems(2);
-    const single = randomCents(105, 495, 5);
-    const each = randomCents(205, 495, 5);
+    const [single, each] = itemCents(items, 5) as [number, number];
     return {
       prompt: "Use the receipt. Work out the total cost.",
       answer: centsToDollars(single + each * 2),
@@ -7914,6 +7929,8 @@ function generateInteractiveQuestion(
       };
     }
 
+    if (lesson.id.startsWith("y5-") && mode === "placement") return year5DecimalPlacement(config, min, max, step, displayStyle);
+
     const value = randomStepValue(min, max, step);
     return {
       kind: "number_line",
@@ -8323,6 +8340,10 @@ function generateInteractiveQuestion(
       };
     }
 
+    if (explicitMode === "fraction_jump_same" || explicitMode === "fraction_jump_related" || explicitMode === "fraction_jump_context") {
+      return year5FractionJump(explicitMode);
+    }
+
     if (explicitMode === "place_fraction_number_line") {
       const placementBank = [
         { target: "1/4", denominator: 4, maxWhole: 1, showPartitions: true },
@@ -8334,6 +8355,8 @@ function generateInteractiveQuestion(
         { target: "3/5", denominator: 5, maxWhole: 1, showPartitions: false },
         { target: "7/10", denominator: 10, maxWhole: 1, showPartitions: false },
         { target: "5/4", denominator: 4, maxWhole: 2, showPartitions: true },
+        { target: "1 1/4", denominator: 4, maxWhole: 2, showPartitions: true },
+        { target: "1 2/3", denominator: 3, maxWhole: 2, showPartitions: true },
       ] as const;
       const chosen = placementBank[randInt(0, placementBank.length - 1)] ?? placementBank[0]!;
       return {
@@ -8351,32 +8374,24 @@ function generateInteractiveQuestion(
     }
 
     if (explicitMode === "identify_fraction_point") {
-      const pointBank = [
-        { target: "1/2", denominator: 2, points: ["1/4", "1/2", "3/4"] },
-        { target: "3/4", denominator: 4, points: ["1/4", "1/2", "3/4"] },
-        { target: "2/3", denominator: 3, points: ["1/3", "2/3", "1"] },
-        { target: "3/5", denominator: 5, points: ["2/5", "3/5", "4/5"] },
-        { target: "5/8", denominator: 8, points: ["3/8", "5/8", "7/8"] },
-        { target: "7/10", denominator: 10, points: ["3/10", "7/10", "9/10"] },
-        { target: "2/3", denominator: 15, points: ["3/5", "2/3", "4/5"] },
-      ] as const;
-      const chosen = pointBank[randInt(0, pointBank.length - 1)] ?? pointBank[0]!;
+      // Level 5 Week 7: three points on a line marked in equal parts. The target is any of the three
+      // points (left, middle or right), so its letter is never a pattern, and every part is ticked.
+      const denominator = pickOne([4, 5, 6, 8, 10]);
+      const numerators = shuffle(Array.from({ length: denominator - 1 }, (_, index) => index + 1)).slice(0, 3).sort((a, b) => a - b);
       const ids = ["A", "B", "C"] as const;
-      const answerIndex = chosen.points.findIndex((fraction) => fraction === chosen.target);
+      const points = numerators.map((numerator, index) => ({ id: ids[index]!, fraction: `${numerator}/${denominator}` }));
+      const target = pickOne(points).fraction;
       return {
         kind: "number_line_place",
-        prompt: `Which point shows ${chosen.target}?`,
+        prompt: `Which point shows ${target}?`,
         mode: "pick_point",
-        denominator: chosen.denominator,
-        partitionDenominator: chosen.denominator,
-        targetFraction: chosen.target,
-        pointOptions: chosen.points.map((fraction, index) => ({
-          id: ids[index] ?? "A",
-          fraction,
-        })),
-        answer: ids[answerIndex] ?? "A",
+        denominator,
+        partitionDenominator: denominator,
+        targetFraction: target,
+        pointOptions: points,
+        answer: points.find((point) => point.fraction === target)!.id,
         maxWhole: 1,
-        showPartitions: chosen.denominator <= 8,
+        showPartitions: true,
         showSupportModel: false,
       };
     }
@@ -13351,26 +13366,25 @@ function generateGenericQuestion(
         thousandths: parts.hundredths,
       });
       const shiftAllRightTwice = decimalFromParts({ ones: 0, tenths: 0, hundredths: parts.ones, thousandths: parts.tenths });
+      // Fallbacks for sparse charts (0.004): the digits one place to the left, and one more whole.
+      const shiftAllLeft = String(Number((Number(shown) * 10).toFixed(3)));
+      const oneMore = decimalFromParts({ ...parts, ones: parts.ones + 1 });
       const values = new Set([Number(shown)]);
 
-      return [swapHundredthsThousandths, shiftTenths, mergedWhole, shiftAllRight, shiftAllRightTwice]
+      return [swapHundredthsThousandths, shiftTenths, mergedWhole, shiftAllRight, shiftAllRightTwice, shiftAllLeft, oneMore]
         .filter((value) => {
-          if (values.has(Number(value))) return false;
+          if (values.has(Number(value)) || Number(value) === 0) return false;
           values.add(Number(value));
           return true;
         })
         .slice(0, 3);
     }
 
-    const templates = [
-      { ones: 2, tenths: 3, hundredths: 0, thousandths: 0, renameTo: 3 as const },
-      { ones: 0, tenths: 8, hundredths: 0, thousandths: 0, renameTo: 3 as const },
-      { ones: 2, tenths: 3, hundredths: 5, thousandths: 0, renameTo: 3 as const },
-      { ones: 2, tenths: 3, hundredths: 3, thousandths: 6, renameTo: 3 as const },
-      { ones: 4, tenths: 2, hundredths: 0, thousandths: 4, renameTo: 3 as const },
-    ];
-
-    const chosen = templates[randInt(0, templates.length - 1)] ?? templates[0]!;
+    // A fresh chart each time: tenths only (2.3), hundredths (2.35) or thousandths, sometimes with a
+    // zero inside (4.205), always with a digit after the point.
+    const filled = pickOne([1, 2, 3, 3] as const);
+    const digit = (place: number) => (place > filled ? 0 : place === filled ? randInt(1, 9) : randInt(0, 9));
+    const chosen = { ones: randInt(0, 9), tenths: digit(1), hundredths: digit(2), thousandths: digit(3), renameTo: 3 as const };
     const baseText = decimalFromParts(chosen);
     const renamedText = decimalFromParts(chosen, chosen.renameTo);
     const visual: DecimalVisualData = {
@@ -14139,7 +14153,7 @@ function generateGenericQuestion(
       };
     }
 
-    const acceptedAnswers = [...moneyAnswerAlternatives(chosen.answer), ...(chosen.itemAnswers ?? [])];
+    const acceptedAnswers = moneyAnswerAlternatives(chosen.answer);
     return {
       kind: "typed_response",
       prompt: chosen.prompt,
@@ -14314,9 +14328,9 @@ function generateGenericQuestion(
         options: ["5 and 6", "4 and 6", "3 and 12", "8 and 10"],
       },
       {
-        prompt: "Which number has exactly 3 as a factor and 27 as a multiple?",
-        answer: "27",
-        options: ["18", "24", "27", "30"],
+        prompt: "Which number is a factor of 24 and a multiple of 8?",
+        answer: "8",
+        options: ["8", "12", "16", "32"],
       },
       {
         prompt: "Which set shows all the multiples of 6 below 40?",
@@ -14344,30 +14358,24 @@ function generateGenericQuestion(
         ],
       },
     ];
-    const typedTemplates = [
-      {
-        prompt: "Type the missing number in this factor pair: 6 × __ = 48",
-        answer: "8",
+    // Typed items use fresh numbers in the same five forms each time.
+    const typedBuilders = [
+      () => { const [a, b] = [randInt(3, 9), randInt(4, 12)]; return { prompt: `Type the missing number in this factor pair: ${a} × __ = ${a * b}`, answer: String(b) }; },
+      () => { const [step, count] = [randInt(6, 12), randInt(3, 8)]; return { prompt: `Type the next multiple of ${step} after ${step * count}.`, answer: String(step * (count + 1)) }; },
+      () => { const [a, b] = [randInt(4, 9), randInt(6, 12)]; return { prompt: `Type the number that has factor pair ${a} and ${b}.`, answer: String(a * b) }; },
+      () => {
+        const [step, start, gap] = [randInt(6, 15), randInt(1, 4), randInt(1, 3)];
+        const terms = Array.from({ length: 5 }, (_, index) => String(step * (start + index)));
+        const answer = terms[gap]!;
+        terms[gap] = "__";
+        return { prompt: `Type the missing multiple: ${terms.join(", ")}`, answer };
       },
-      {
-        prompt: "Type the next multiple of 9 after 45.",
-        answer: "54",
-      },
-      {
-        prompt: "Type the number that has factor pair 7 and 8.",
-        answer: "56",
-      },
-      {
-        prompt: "Type the missing multiple: 12, 24, 36, __, 60",
-        answer: "48",
-      },
-      {
-        prompt: "Type the missing factor in this pair for 42: 3 × __ = 42",
-        answer: "14",
-      },
-      {
-        prompt: "Type one common multiple of 3 and 5 that is greater than 10 and less than 20.",
-        answer: "15",
+      () => {
+        const [a, b] = pickOne([[2, 3], [3, 4], [2, 5], [3, 5], [4, 5], [4, 6], [6, 8]] as const);
+        // Only one common multiple lies between the two bounds.
+        const common = (a * b) / greatestCommonFactor(a, b);
+        const [above, below] = [common - randInt(1, 4), common + randInt(1, common - 1)];
+        return { prompt: `Type the common multiple of ${a} and ${b} that is greater than ${above} and less than ${below}.`, answer: String(common) };
       },
     ];
     if (asMultipleChoice) {
@@ -14383,7 +14391,7 @@ function generateGenericQuestion(
       };
     }
 
-    const chosen = typedTemplates[randInt(0, typedTemplates.length - 1)] ?? typedTemplates[0]!;
+    const chosen = pickOne(typedBuilders)();
     return {
       kind: "typed_response",
       prompt: chosen.prompt,
@@ -14948,11 +14956,12 @@ function generateGenericQuestion(
         const divisor = pickOne([4, 8]);
         const n = divisor === 4 ? randIntWhere(112, 996, (v) => v % 4 === 0 && v % 100 >= 12) : randIntWhere(1104, 2992, (v) => v % 8 === 0 && v % 1000 >= 104);
         const tail = divisor === 4 ? n % 100 : n % 1000;
+        // The child names the digits the test uses; the divisor is never left for them to copy.
         return typed(
-          `Type the missing number: ${formatMathNumber(n)} is divisible by ${divisor} because its last ${divisor === 4 ? "two" : "three"} digits, ${tail}, are divisible by __.`,
-          divisor,
-          `The last ${divisor === 4 ? "two" : "three"} digits test must match the same divisor.`,
-          "Type the missing number",
+          `${formatMathNumber(n)} is divisible by ${divisor}. Type the number made by its last ${divisor === 4 ? "two" : "three"} digits, which proves it.`,
+          tail,
+          `The test for ${divisor} uses only the last ${divisor === 4 ? "two" : "three"} digits.`,
+          `Type the last ${divisor === 4 ? "two" : "three"} digits`,
           ruleBox("Explain Why", [`Look at the last ${divisor === 4 ? "two" : "three"} digits.`, "Use the same divisor in the explanation."])
         );
       },
@@ -17016,12 +17025,24 @@ function generateGenericQuestion(
           });
         },
         () => {
-          const [a, b] = pickOne([[3, 4], [2, 3], [2, 5], [3, 5], [4, 5], [2, 9], [4, 9], [5, 6]] as const);
+          // Pairs that share a factor (4 and 6) make the answer "No", so the child never learns that
+          // "divisible by a and b" always means "divisible by a × b". The counterexample is the
+          // smallest number both divide (their lowest common multiple).
+          const [a, b] = pickOne([[3, 4], [2, 3], [2, 5], [3, 5], [4, 5], [2, 9], [4, 9], [5, 6], [2, 4], [4, 6], [6, 9], [2, 6], [3, 6], [6, 8]] as const);
+          const lcm = (a * b) / greatestCommonFactor(a, b);
+          const must = lcm === a * b;
           return year5Choice(
             `If a number is divisible by ${a} and ${b}, must it be divisible by ${a * b}?`,
-            "Yes",
-            ["No — the two rules never work together", `No — divisibility by ${b} cancels divisibility by ${a}`, "Yes, but only below 100"],
-            { helper: `Think about what numbers divisible by both ${a} and ${b} must have in common.` }
+            must ? `Yes — ${a} and ${b} share no factor except 1` : `No — ${lcm} is divisible by ${a} and ${b}, but not by ${a * b}`,
+            must
+              ? [`No — ${a * b * 2} is divisible by ${a} and ${b}, but not by ${a * b}`, `No — only even numbers can be divisible by ${a * b}`, `Yes — but only numbers below ${a * b * 10}`]
+              : [`Yes — ${a} × ${b} = ${a * b}, so it always works`, `Yes — every multiple of ${b} is a multiple of ${a}`, `No — no number is divisible by both ${a} and ${b}`],
+            {
+              helper: `Think about the smallest number divisible by both ${a} and ${b}.`,
+              explanation: must
+                ? `${a} and ${b} share no factor except 1, so any number divisible by both is divisible by ${a * b}.`
+                : `${lcm} is divisible by ${a} and by ${b}, but ${lcm} is not divisible by ${a * b}. ${a} and ${b} share a factor, so the rule does not always work.`,
+            }
           );
         },
         () => {
@@ -19291,13 +19312,15 @@ function generateGenericQuestion(
   }
 
   if (explicitMode === "multiplication_1digit_fast") {
+    // "Large numbers": a basic fact scaled by 100 or 1,000 (7 × 800, 6 × 4,000). The lesson types the
+    // answer (hands-on), so the prompt asks "What is…?", never "Which answer matches…?".
     const digit = randInt(2, 9);
-    const factor = randInt(2, 9);
-    const scale = pickOne([10, 100]);
+    const factor = randInt(3, 9);
+    const scale = pickOne([100, 1000]);
     const big = digit * scale;
     const product = big * factor;
     const [left, right] = randInt(0, 1) === 0 ? [big, factor] : [factor, big];
-    const prompt = pickOne([`What is ${formatMathNumber(left)} × ${right}?`, `Which answer matches ${formatMathNumber(left)} × ${right}?`]);
+    const prompt = `What is ${formatMathNumber(left)} × ${formatMathNumber(right)}?`;
     const added = (digit + factor) * scale === product ? product + scale : (digit + factor) * scale;
     return year5Choice(prompt, formatMathNumber(product), [product / 10, product * 10, added].map(formatMathNumber), {
       helper: `Use ${digit} × ${factor} = ${digit * factor}, then scale by ${scale}.`,
@@ -19411,6 +19434,7 @@ function generateGenericQuestion(
         topValue: top,
         bottomValue: factor,
         showWorkedExample: true,
+        shortWorkedExample: true,
       },
     };
   }
@@ -20852,7 +20876,7 @@ function generateGenericQuestion(
     if (explicitMode === "real_world_fraction_decision") {
       return {
         kind: "multiple_choice",
-        prompt: `${relatedDenominatorExpression(chosen)} = ?`,
+        prompt: chosen.context,
         options: fractionOperationDecisionOptions(chosen),
         answer: simplifiedAnswer,
         helper: "Watch for denominator and numerator mistakes.",
@@ -20861,7 +20885,7 @@ function generateGenericQuestion(
 
     return {
       kind: "typed_response",
-      prompt: "Complete the working",
+      prompt: `${chosen.context} Complete the working.`,
       answer: relatedDenominatorAnswer(chosen),
       helper: "Match the denominators, rewrite, then solve.",
       placeholder: "Type numerator",
@@ -20903,7 +20927,7 @@ function generateGenericQuestion(
       kind: "typed_response",
       prompt: `Convert ${chosen.fraction}`,
       answer: `${chosen.decimal},${chosen.percent}`,
-      helper: "Step 1: divide numerator by denominator. Step 2: multiply the decimal by 100.",
+      helper: "Rename the fraction in hundredths. Then write it as a decimal and as a percentage.",
       placeholder: "Type the decimal and percent",
       visual: {
         type: "fraction_decimal_percent_conversion",
@@ -20913,6 +20937,80 @@ function generateGenericQuestion(
         decimalAnswer: chosen.decimal,
         percentAnswer: chosen.percent,
       },
+    };
+  }
+
+  // Level 5 Week 10 Lesson 1: 100% is the whole, so the part that is not shown is 100% minus the part that is.
+  if (explicitMode === "percent_whole_complement") {
+    const kind = randInt(0, 2);
+    const part = randInt(1, 19) * 5;
+    if (kind === 0) {
+      return {
+        kind: "typed_response",
+        prompt: `The whole grid is 100%. ${part}% is shaded. What percentage is not shaded?`,
+        answer: String(100 - part),
+        acceptedAnswers: [`${100 - part}%`],
+        helper: "The shaded part and the unshaded part make 100%.",
+        placeholder: "Type the percentage",
+        visual: { type: "decimal_model", model: "hundredths_grid", numerator: part, denominator: 100 },
+      };
+    }
+    if (kind === 1) {
+      const walk = randInt(2, 12) * 5;
+      const bike = randInt(2, 18 - walk / 5) * 5;
+      return {
+        kind: "typed_response",
+        prompt: `In a class, ${walk}% walk to school and ${bike}% ride a bike. Everyone else comes by car. What percentage come by car?`,
+        answer: String(100 - walk - bike),
+        acceptedAnswers: [`${100 - walk - bike}%`],
+        helper: "The whole class is 100%.",
+        placeholder: "Type the percentage",
+      };
+    }
+    return {
+      kind: "typed_response",
+      prompt: `A water tank is ${part}% full. How much of the tank is still empty? Type the percentage.`,
+      answer: String(100 - part),
+      acceptedAnswers: [`${100 - part}%`],
+      helper: "A full tank is 100%.",
+      placeholder: "Type the percentage",
+    };
+  }
+
+  // Level 5 Week 10 Lesson 3: a whole cut into 2, 4, 5 or 10 equal parts, and the percentage each part shows.
+  if (explicitMode === "percent_parts_of_whole") {
+    const kind = randInt(0, 2);
+    if (kind === 0) {
+      const shaded = randInt(1, 9);
+      return {
+        kind: "typed_response",
+        prompt: `The bar is one whole, cut into 10 equal parts. ${shaded} ${shaded === 1 ? "part is" : "parts are"} shaded. What percentage is shaded?`,
+        answer: String(shaded * 10),
+        acceptedAnswers: [`${shaded * 10}%`],
+        helper: "Each part is 10% of the whole.",
+        placeholder: "Type the percentage",
+        visual: { type: "decimal_model", model: "tenths_bar", numerator: shaded, denominator: 10 },
+      };
+    }
+    const parts = kind === 1 ? pickOne([2, 4, 5, 10]) : pickOne([4, 5, 10]);
+    const each = 100 / parts;
+    const count = randInt(1, parts - 1);
+    if (kind === 1) {
+      return {
+        kind: "typed_response",
+        prompt: `100% is split into ${parts} equal parts. How many parts make ${count * each}%?`,
+        answer: String(count),
+        helper: `Each part is ${each}%.`,
+        placeholder: "Type the number of parts",
+      };
+    }
+    return {
+      kind: "typed_response",
+      prompt: `A pizza is cut into ${parts} equal slices. Sam eats ${count} ${count === 1 ? "slice" : "slices"}. What percentage did Sam eat?`,
+      answer: String(count * each),
+      acceptedAnswers: [`${count * each}%`],
+      helper: `The whole pizza is 100%, so each slice is ${each}%.`,
+      placeholder: "Type the percentage",
     };
   }
 
@@ -24826,12 +24924,9 @@ function generateGenericQuestion(
     explicitMode === "choose_strategy_quick" ||
     explicitMode === "choose_strategy_reflect" ||
     explicitMode === "choose_strategy_apply" ||
-    explicitMode === "strategy_fluency_addition" ||
-    explicitMode === "strategy_fluency_subtraction" ||
-    explicitMode === "strategy_fluency_decimal_addition" ||
-    explicitMode === "strategy_fluency_decimal_subtraction" ||
-    explicitMode === "strategy_fluency_multiplication" ||
-    explicitMode === "strategy_fluency_division"
+    explicitMode === "strategy_fluency_add_sub" ||
+    explicitMode === "strategy_fluency_decimal_add_sub" ||
+    explicitMode === "strategy_fluency_mult_div"
   ) {
     const isFluencyMode = explicitMode.startsWith("strategy_fluency_");
     const templates = isFluencyMode
@@ -24886,8 +24981,7 @@ function generateGenericQuestion(
     explicitMode === "multi_step_calc_mult_div" ||
     explicitMode === "multi_step_calc_mixed"
   ) {
-    const templates = year5MultiStepCalculationTemplates(explicitMode);
-    const chosen = templates[randInt(0, templates.length - 1)] ?? templates[0]!;
+    const chosen = year5MultiStepCalculation(explicitMode);
 
     return {
       kind: "typed_response",

@@ -114,12 +114,12 @@ function barPlan(question: Year2QuestionData): NumberHandsOn | null {
 }
 
 /** "What is 900 × 2?" with number choices (Level 5 W5 L1 fast multiplication): typed instead of picked. */
-const FAST_MULTIPLY = /^(?:What is|Which answer matches) (\d+) × (\d+)\?$/;
+const FAST_MULTIPLY = /^(?:What is|Which answer matches) ([\d,]+) × ([\d,]+)\?$/;
 function typedPlan(question: Year2QuestionData): NumberHandsOn | null {
   if (question.kind !== "multiple_choice" || typeof question.answer !== "string") return null;
   const match = FAST_MULTIPLY.exec(question.prompt);
   const value = num(question.answer);
-  if (!match || value === null || Number(match[1]) * Number(match[2]) !== value) return null;
+  if (!match || value === null || (num(match[1]!) ?? NaN) * (num(match[2]!) ?? NaN) !== value) return null;
   return (question.options ?? []).every((option) => num(option) !== null) ? { kind: "typed", answer: question.answer } : null;
 }
 

@@ -78,13 +78,16 @@ const activitiesFor = (lessonId: string, mode: string) => {
     const question = generateQuestion(5, equivalence.lesson, activity) as { prompt: string };
     assert(!/which pair/i.test(question.prompt), `Week 7 Lesson 1 asks for a pair but offers single fractions: ${question.prompt}`);
   }
+  const mixedSets = new Set<string>();
   for (const [lessonId, mode] of [["y5-w7-l2", "order_compare_fractions"], ["y5-w7-l3", "order_number_line_fractions"]] as const) {
     const { lesson, activities } = activitiesFor(lessonId, mode);
     assert(activities.length > 0, `${lessonId} has its ordering activity`);
     for (const activity of activities) for (let run = 0; run < RUNS; run += 1) {
       const question = generateQuestion(5, lesson, activity) as { fractions: string[]; showSupportModel?: boolean };
-      const values = question.fractions.map((fraction) => { const [n, d] = fraction.split("/").map(Number); return n! / d!; });
+      // "1 1/4" is a mixed numeral (L5N-08): its value is the whole plus the fraction.
+      const values = question.fractions.map((fraction) => { const [whole, part] = fraction.includes(" ") ? fraction.split(" ") : ["0", fraction]; const [n, d] = part!.split("/").map(Number); return Number(whole) + n! / d!; });
       const denominators = question.fractions.map((fraction) => Number(fraction.split("/")[1]));
+      if (question.fractions.some((fraction) => fraction.includes(" "))) mixedSets.add(lessonId);
       assert.equal(new Set(values.map((v) => v.toFixed(6))).size, values.length, `${lessonId}: ordering set has equal values (${question.fractions})`);
       assert(new Set(denominators).size > 1, `${lessonId}: ordering set shares one denominator (${question.fractions})`);
       const largest = Math.max(...denominators);
@@ -92,6 +95,7 @@ const activitiesFor = (lessonId: string, mode: string) => {
       assert.equal(question.showSupportModel, false, `${lessonId}: ordering shows bars under the fractions`);
     }
   }
+  assert.equal(mixedSets.size, 2, "Week 7 Lessons 2 and 3 order mixed numerals too (AC9M5N03)");
 }
 
 // L5-2: "Write it to thousandths" (Week 1 Lesson 1 and Week 12 Lesson 1) wants exactly three decimal places.
