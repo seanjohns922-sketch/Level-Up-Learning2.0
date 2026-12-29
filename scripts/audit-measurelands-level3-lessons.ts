@@ -34,12 +34,19 @@ function checkTask(where: string, task: Task) {
     assert(!/(?:^|[^\d.])1 (?:seconds|minutes|hours|metres|centimetres|grams|kilograms|litres|millilitres)\b/.test(text), `${where}: plural unit after 1 in "${text}"`);
     assert(!/take to (?:a |the )?(?:flight|school day|car trip|swimming lesson|football game)\b/.test(text), `${where}: activity name does not read as a sentence in "${text}"`);
   }
+  // MSR3-19: a check of Professor Gauge never announces a mistake, and "No" never asks for the unit already used.
+  assert(!/mistake/i.test(String(task.badgeLabel ?? "")), `${where} ${task.kind}:${task.scene} badge "${task.badgeLabel}" says there is a mistake.`);
+  if (task.scene === "mistakeCheck") {
+    const shownUnit = / (kg|g)\.$/.exec(String(task.statement))?.[1];
+    const named = shownUnit === "g" ? "grams" : "kilograms";
+    assert(!optionLabels(task).some((label) => label.startsWith(`No — ${named}`)), `${where} offers ${named} for "${task.statement}".`);
+  }
   // Year 3 compares angles with a right angle; naming them (acute, obtuse, reflex) is Year 4.
   assert(!(task.kind === "angleQuest" && task.scene === "classify"), `${where} asks a Year 4 angle-naming question.`);
 }
 
 // Answer patterns, tallied per kind:scene over every draw (MSR3-01): where the answer ranks among
-// numeric choices of one unit.
+// numeric choices of one unit, and where a Yes/No answer sits.
 const TYPED_SCENES = new Set(["capacity:howMuchMore", "duration:howMuchLonger"]);
 const ranks = new Map<string, number[]>();
 const NUMERIC_CHOICE = /^(\d+(?:\.\d+)?)\s*([a-zA-Z]*)$/;
@@ -55,6 +62,10 @@ function tallyPatterns(task: Task) {
   const answer = answerOf(task);
   const at = answer === undefined ? -1 : labels.indexOf(answer);
   if (at < 0) return;
+  const yes = labels.findIndex((label) => /^Yes\b/.test(label));
+  const no = labels.findIndex((label) => /^No\b/.test(label));
+  // MSR3-02: Yes is always the first button, so the answer's place says nothing.
+  if (yes >= 0 && no >= 0) assert(yes < no, `${scene} lists No before Yes: ${labels.join(" | ")}`);
   const parsed = labels.map((label) => NUMERIC_CHOICE.exec(label));
   if (labels.length < 3 || TYPED_SCENES.has(scene) || !parsed.every(Boolean)) return;
   const units = parsed.map((match) => match![2]);

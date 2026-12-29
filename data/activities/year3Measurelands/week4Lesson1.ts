@@ -97,7 +97,7 @@ function buildSpotMistake(memory: LessonMemory): CapTask {
     badgeLabel: "Does That Make Sense?",
     object: { label: o.label, emoji: o.emoji },
     statement: `${withCapitalArticle(o.label)} holds ${sillyVal} ${wrongUnit}.`,
-    options: ["No, that's not sensible", "Yes, that makes sense"],
+    options: ["Yes, that makes sense", "No, that's not sensible"],
     correctOption: "No, that's not sensible",
     feedback: { correct: `Yes — ${withArticle(o.label)} should be measured in ${o.unit}, about ${o.capacity} ${o.unit}.`, wrong: `Think about how much it holds — ${sillyVal} ${wrongUnit} is silly for ${withArticle(o.label)}. It holds about ${o.capacity} ${o.unit}.` },
   };

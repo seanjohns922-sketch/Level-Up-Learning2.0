@@ -127,21 +127,21 @@ function buildMistakeTask(memory: LessonMemory, forceCorrectStatement = false): 
   const object = pickObject(memory);
   const statementIsCorrect = forceCorrectStatement || randInt(4) === 0;
   const shownMass = statementIsCorrect ? object.sensibleMass : object.distractorMass;
-  const correctOption = statementIsCorrect
-    ? "Yes."
-    : object.unit === "g"
-      ? "No — grams would be more sensible."
-      : "No — kilograms would be more sensible.";
+  // "No" always names the unit the statement does not use, so it never offers the unit already shown.
+  const otherUnit = object.unit === "g" ? "kilograms" : "grams";
+  const realUnit = object.unit === "g" ? "grams" : "kilograms";
+  const noOption = `No — ${statementIsCorrect ? otherUnit : realUnit} would be more sensible.`;
+  const correctOption = statementIsCorrect ? "Yes." : noOption;
 
   return {
     kind: "massUnit",
     scene: "mistakeCheck",
     prompt: "Is Professor Gauge correct?",
     speakText: `Professor Gauge says: this ${object.label} weighs ${shownMass}. Is he correct?`,
-    badgeLabel: "Gauge's Mistake",
+    badgeLabel: "Check Professor Gauge",
     object: taskObject(object),
     statement: `This ${object.label} weighs ${shownMass}.`,
-    options: shuffle(["Yes.", "No — grams would be more sensible.", "No — kilograms would be more sensible."]),
+    options: ["Yes.", noOption],
     correctOption,
     feedback: {
       correct: statementIsCorrect
