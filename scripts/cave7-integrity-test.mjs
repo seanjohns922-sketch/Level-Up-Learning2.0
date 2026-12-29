@@ -15,5 +15,6 @@ check('Statistica Week 3 and 4 quizzes build for every attempt',()=>{
 });
 
 check('Statistica W4L2 homework card is in minutes',()=>{for(const q of draws('statistics',4,2,'apply_create'))if(q.cave7Visual?.title==='Minutes of homework recorded')assert.equal(q.cave7Visual.unit,'minutes');});
+check('Statistica W4L1 counts and marks stay whole',()=>{for(const q of draws('statistics',4,1,'fast_thinking'))if(['goals','marks','bpm'].includes(q.cave7Visual?.unit))assert.ok(q.cave7Visual.values.every(Number.isInteger),q.prompt);});
 console.log(`PASS Level 7 caves integrity: ${checks.join('; ')}.`);
 void level7Answer;void markLevel7Answer;
