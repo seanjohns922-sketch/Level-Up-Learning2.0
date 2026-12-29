@@ -52,9 +52,12 @@ function checkDropSpots(spots: PositionSpot[], label: string) {
     assert(1 - inFront.ofAnchor >= 0.6, `${scene.name}: an in-front object covers ${Math.round(inFront.ofAnchor * 100)}% of the anchor.`);
   }
   assert.equal(placementStyle("behind").left, "50%", "A behind object is not straight behind the anchor.");
-  // The app-wide tap wiggle animates transform and would slide these translate-centred buttons out from under a tap.
-  const cardSource = fs.readFileSync(new URL("../components/starpath/StarpathPositionCards.tsx", import.meta.url), "utf8");
-  assert.equal(cardSource.match(/^\s*data-tap-feedback="false"$/gm)?.length, 3, "A position scene button wiggles on tap and moves away from the finger.");
+  // Scene objects and drop spots are centred with an inline translate, so the app-wide tap bounce
+  // must animate the individual scale/rotate properties: animating transform would replace that
+  // translate and slide the button out from under the finger.
+  const css = fs.readFileSync(new URL("../app/globals.css", import.meta.url), "utf8");
+  const tapBounce = css.match(/@keyframes global-tap-wiggle \{[\s\S]*?\n\}/)?.[0] ?? "";
+  assert(/\bscale:/.test(tapBounce) && !/\btransform\s*:/.test(tapBounce), "The tap bounce animates transform and moves translate-centred buttons away from the finger.");
   assert.equal(placementStyle("in-front").left, "50%", "An in-front object is not straight in front of the anchor.");
 }
 

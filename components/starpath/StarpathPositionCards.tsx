@@ -265,11 +265,6 @@ export function PositionObjectVisual({
 }
 
 // ── Shared scene renderer ────────────────────────────────────────────────────
-/**
- * Scene objects and drop spots are centred with an inline translate. The app-wide tap wiggle
- * (GlobalTapFeedback) animates `transform`, which would drop that translate mid-tap and slide the
- * button out from under the finger, so the tap missed. They opt out with data-tap-feedback="false".
- */
 function PositionScene({
   anchorObject,
   placements,
@@ -356,7 +351,6 @@ function PositionScene({
                 type="button"
                 aria-label={positionObjectLabel(placement.object)}
                 data-behind-hit={placement.id}
-                data-tap-feedback="false"
                 onClick={() => onTap(placement)}
                 className="absolute h-11 w-16 rounded-2xl focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-cyan-200/70"
                 style={{ left: geo.left, top: `calc(50% + ${BEHIND_HIT_DY}px)`, transform: "translate(-50%,-50%)", zIndex: 35 }}
@@ -371,7 +365,6 @@ function PositionScene({
               key={placement.id}
               type="button"
               aria-label={positionObjectLabel(placement.object)}
-              data-tap-feedback="false"
               onClick={() => onTap(placement)}
               className={`absolute flex items-center justify-center rounded-2xl border-2 border-transparent p-1 transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-cyan-200/70 active:scale-95 ${stateRing}`}
               style={boxStyle}
@@ -500,7 +493,6 @@ function PositionDropScene({ anchorObject, moverObject, spots, placed, locked, m
               key={spot.relation}
               type="button"
               data-slot={spot.relation}
-              data-tap-feedback="false"
               data-drop-target={`pos-${spot.relation}`}
               aria-label={`${RELATION_WORD[spot.relation]} ${theObject(anchorObject)}`}
               onClick={() => onDrop(spot.relation)}
