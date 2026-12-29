@@ -118,6 +118,12 @@ function numberLine(min: number, max: number, marker: number, ticks: number[]): 
   return { type: "number_line", min, max, marker, ticks };
 }
 
+/** The coins and notes for each of two prices, one price after the other. */
+function twoPrices(first: number, second: number): Year2NumberNexusQuizQuestion["visual"] {
+  const items = (amount: number) => (money(amount) as Extract<Year2NumberNexusQuizQuestion["visual"], { type: "money" }>).items;
+  return { type: "money", items: [...items(first), ...items(second)] };
+}
+
 function money(amount: number): Year2NumberNexusQuizQuestion["visual"] {
   const denominations = [20, 10, 5, 2, 1] as const;
   const items: Array<{ value: number; label: string; image: string; kind: "coin" | "note" }> = [];
@@ -414,8 +420,9 @@ function buildLesson(week: number, lesson: Lesson): DraftQuestion[] {
       }
       const first = [3, 5, 7][index]!;
       const second = [4, 6, 8][index]!;
-      // No money picture: one of the total would let the child count the answer off the screen.
-      return typed(questionId, lesson, `One item costs $${first} and another costs $${second}. What is the total in dollars?`, first + second);
+      // The money for each price, as the lesson's purse shows it: the child joins the two prices.
+      // (A picture of the total itself would let the child count the answer off the screen.)
+      return typed(questionId, lesson, `One item costs $${first} and another costs $${second}. What is the total in dollars?`, first + second, twoPrices(first, second));
     }
     if (week === 11 && lesson === 3) {
       const paid = [5, 10, 10, 20, 20][index]!;

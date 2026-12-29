@@ -79,7 +79,13 @@ for (let week = 1; week <= 12; week += 1) {
       assert(visual?.type !== "rows", `${item.id} pictures the finished share or groups.`);
       if (visual?.type === "dots") assert(visual.cols !== answer && visual.rows !== answer, `${item.id} has ${answer} in a row or column of its picture.`);
     }
-    if (item.visual?.type === "money" && !/how much money is shown/i.test(item.prompt)) {
+    // Two prices are pictured as each price's own money (the lesson's purse), never the total's.
+    const prices = /costs \$(\d+) and another costs \$(\d+)/.exec(item.prompt);
+    if (item.visual?.type === "money" && prices) {
+      const values = item.visual.items.map((coin) => coin.value);
+      const own = (amount: number) => [20, 10, 5, 2, 1].flatMap((value) => { const n = Math.floor(amount / value); amount -= n * value; return Array.from({ length: n }, () => value); });
+      assert.deepEqual(values, [...own(Number(prices[1])), ...own(Number(prices[2]))], `${item.id} does not picture each price's own money.`);
+    } else if (item.visual?.type === "money" && !/how much money is shown/i.test(item.prompt)) {
       const pictured = item.visual.items.reduce((sum, coin) => sum + coin.value, 0);
       assert.notEqual(pictured, answer, `${item.id} pictures the money answer.`);
     }
