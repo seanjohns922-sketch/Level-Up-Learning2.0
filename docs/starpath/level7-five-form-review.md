@@ -15,7 +15,7 @@ Checked against the local Australian Curriculum v9 Years 7–10 document, `mathe
 
 The allocation is 8 / 8 / 7 / 7; only seven questions use Cartesian diagrams. This is descriptor coverage, not a claim that every optional elaboration is separately assessed. The structured decision-tree construction samples algorithm design, but does not replace open-ended classroom creation and explanation.
 
-The checked-in weekly Starpath lesson components currently stop at Level 6. Level 7 lesson alignment cannot yet be claimed. Existing cube-net geometry from Level 5 and cube artwork from Level 3 are reused; polygon and coordinate graphics preserve controlled mathematical geometry.
+The Level 7 weekly Starpath programme (10 weeks, 30 lessons) is in data/activities/year7Space; these frozen forms stay separate from it. Existing cube-net geometry from Level 5 and cube artwork from Level 3 are reused; polygon and coordinate graphics preserve controlled mathematical geometry.
 
 ## Assessment and presentation decisions
 

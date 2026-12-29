@@ -4,7 +4,8 @@ import {loadSpace7} from './space7-loader.mjs';
 const {SPACE7_WEEKS,space7Guide}=loadSpace7('curriculum');
 const {space7Question}=loadSpace7('questions');
 const rows=[['Level','Strand','Week','Topic','Activity','Title','Learning intention','Curriculum','Teaching support','Worked example','Reasoning example','Application example','Student progression','Release']];
-const example=q=>`${q.prompt} Answer: ${q.answer}. ${q.explanation}`;
+// Answers that already end in a full stop do not get a second one.
+const example=q=>`${q.prompt} Answer: ${q.answer.replace(/[.]$/,"")}. ${q.explanation}`;
 SPACE7_WEEKS.forEach((w,i)=>{
  w.lessons.forEach((l,j)=>{const g=space7Guide(i+1,j+1);rows.push([7,'Space',i+1,w.title,`Lesson ${j+1}`,g.title,`I am learning to ${g.goal}`,g.code,g.idea,...['fast_thinking','reasoning','apply_create'].map(role=>example(space7Question(i+1,j+1,7007,role))),j?'Complete the previous lesson':i?'Pass all earlier weekly quizzes at 80% or higher':'Available from the start','Demo only; all activities unlocked for review']);});
  rows.push([7,'Space',i+1,w.title,i===SPACE7_WEEKS.length-1?'Post-Test':'Weekly Quiz',i===SPACE7_WEEKS.length-1?'Existing Level 7 Post-Test':'Weekly Quiz',i===SPACE7_WEEKS.length-1?'Demonstrate Level 7 mastery':'Apply the three weekly lesson skills',i===SPACE7_WEEKS.length-1?'AC9M7SP01–AC9M7SP04':w.code,i===SPACE7_WEEKS.length-1?'Existing post-test unchanged':'15 questions: 5 per lesson (2 fluency, 1 reasoning, 2 application)','','','',i===SPACE7_WEEKS.length-1?'Existing 85% post-test requirement':'Complete all three lessons; 12/15 (80%) to pass','Demo only; all activities unlocked for review']);

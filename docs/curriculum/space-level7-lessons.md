@@ -51,5 +51,6 @@ an actual student-session end-to-end check; this demo build does not claim one.
 - `node scripts/generate-space7-scope.mjs --check`: 30 lesson rows, 9 quiz rows,
   existing Week 10 post-test row.
 - Number and Measurement lesson regression scripts, TypeScript and prebuild QA.
-- Rendered SVG inspection of reused diagram configurations. Browser control was
-  unavailable in this session, so a full interactive walkthrough is not claimed.
+- Rendered SVG inspection of reused diagram configurations. The 28–30 Dec 2026
+  deep audit then walked every lesson and weekly quiz in a browser at 1440×1000 and
+  1180×820 (reports in /Volumes/ReliqSSD/reliq-audit-2026-12-28/level-7/space).
