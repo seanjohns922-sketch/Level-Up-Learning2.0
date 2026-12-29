@@ -289,7 +289,7 @@ function Part({ p, step }: { p: ScenePart; step: Step }) {
     case "visual": body = <div className="w-full max-w-[360px]"><GuideVisualView visual={p.visual as GuideVisual} /></div>; break;
   }
   if (p.type === "sign") return <div className="self-center transition-opacity duration-300" style={{ opacity: shown(p, step) ? 1 : 0 }}>{body}</div>;
-  return <div data-scene-part className={`flex max-w-full min-w-0 flex-col items-center gap-1.5 rounded-2xl p-2 ${["line", "visual", "barModel", "pictograph", "chance", "starmap", "plot", "linegraph"].includes(p.type) ? "w-full" : ""} transition-all duration-300 ${lit(p, step) ? "bg-[#fff6d6] shadow-[0_0_0_3px_#ffd95a]" : ""}`} style={{ opacity: shown(p, step) ? 1 : 0 }}>
+  return <div data-scene-part className={`flex max-w-full min-w-0 flex-col items-center gap-1.5 rounded-2xl p-2 ${p.share ? "flex-1 basis-0" : ["line", "visual", "barModel", "pictograph", "chance", "starmap", "plot", "linegraph"].includes(p.type) ? "w-full" : ""} transition-all duration-300 ${lit(p, step) ? "bg-[#fff6d6] shadow-[0_0_0_3px_#ffd95a]" : ""}`} style={{ opacity: shown(p, step) ? 1 : 0 }}>
     {body}
     {p.label && <span className="text-sm font-bold" style={{ color: INK }}>{p.label}</span>}
   </div>;

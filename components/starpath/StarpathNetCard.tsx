@@ -38,9 +38,12 @@ function NetFaces({
   const isSel = selected.has(node.key);
   const clashing = folded && !!clash && (node.key === clash.stop || node.key === clash.covered);
   const stopped = folded && clash?.stop === node.key;
+  // While a clash shows, the other faces turn see-through so both red faces can be seen. (A see-through
+  // colour, not opacity: opacity would flatten the 3D fold.)
+  const faceFill = coloured ? faceColour(node.faceId) : CRATE;
   const style: CSSProperties = {
     position: "absolute", width: size, height: size, boxSizing: "border-box",
-    background: clashing ? CLASH : coloured ? faceColour(node.faceId) : CRATE,
+    background: clashing ? CLASH : folded && clash ? `${faceFill}55` : faceFill,
     borderRadius: 3,
     // Edge drawn as an inset ring (no border box → tiles butt together exactly);
     // a soft inner shade adds depth without darkening the joins.
@@ -107,20 +110,23 @@ export function FoldStage({
   const rows = norm.length ? Math.max(...norm.map((c) => c.r)) + 1 : 1;
   const box = height ?? Math.max(rows, cols) * size + size;
   if (!tree) return null;
+  const caption = folded && clash ? <p role="status" className="m-0 pt-2 text-center text-sm font-black text-red-300">These two faces land on the same side.</p> : null;
   // The fold turns about the root face, so the folded cube sits on the stage's centre; the flat net is
   // shifted so its own middle sits there instead (SP5-29).
   const shiftX = folded ? 0 : (tree.cell.c - (cols - 1) / 2) * size;
   const shiftY = folded ? 0 : (tree.cell.r - (rows - 1) / 2) * size;
   return (
-    <div className="relative mx-auto" style={{ perspective: 1000, perspectiveOrigin: "50% 42%", width: compact && folded ? size * 3 : cols * size + size, height: box }}>
-      <div
-        className="absolute left-1/2 top-1/2"
-        style={{ transformStyle: "preserve-3d", transform: `translate(-50%,-50%) translate(${shiftX}px, ${shiftY}px) ${folded ? "rotateX(-24deg) rotateY(-30deg)" : "rotateX(0deg) rotateY(0deg)"}`, transition: "transform 0.85s ease" }}
-      >
-        <NetFaces node={tree} folded={folded} size={size} coloured={coloured} focus={new Set(focus)} tappable={tappable} selected={new Set(selected)} onTap={onTap} clash={clash} />
+    <>
+      <div className="relative mx-auto" style={{ perspective: 1000, perspectiveOrigin: "50% 42%", width: compact && folded ? size * 3 : cols * size + size, height: box }}>
+        <div
+          className="absolute left-1/2 top-1/2"
+          style={{ transformStyle: "preserve-3d", transform: `translate(-50%,-50%) translate(${shiftX}px, ${shiftY}px) ${folded ? "rotateX(-24deg) rotateY(-30deg)" : "rotateX(0deg) rotateY(0deg)"}`, transition: "transform 0.85s ease" }}
+        >
+          <NetFaces node={tree} folded={folded} size={size} coloured={coloured} focus={new Set(focus)} tappable={tappable} selected={new Set(selected)} onTap={onTap} clash={clash} />
+        </div>
       </div>
-      {folded && clash ? <p role="status" className="absolute inset-x-0 bottom-0 m-0 text-center text-sm font-black text-red-300">These two faces land on the same side.</p> : null}
-    </div>
+      {caption}
+    </>
   );
 }
 

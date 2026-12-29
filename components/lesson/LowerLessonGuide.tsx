@@ -73,7 +73,10 @@ export default function LowerLessonGuide({ guide, title, realm, onContinue, revi
       </li>)}</ol></div>
     </div>
     <div className="mt-5 flex items-start justify-between gap-4 rounded-xl border bg-white p-4" style={{ borderColor: theme.borderRing }}><p><strong>Tip: </strong>{guide.tip}</p><ReadAloudBtn text={said.tip} /></div>
-    <div className="mt-6 flex flex-wrap items-center justify-center gap-3"><button ref={continueButton} type="button" onClick={onContinue} className="min-h-12 rounded-xl px-7 py-3 font-bold text-white focus-visible:outline focus-visible:outline-offset-4" style={{ background: theme.ctaGradientCss }}>{action} →</button><ReadAloudBtn text={said.instructions} label="Read instructions" /></div>
-    <p className="mt-3 text-center text-sm text-slate-600">{timerText}</p>
+    {/* The way back stays on screen at the foot of a tall guide (iPad landscape), rather than below the fold. */}
+    <div className="sticky bottom-0 -mx-5 -mb-5 mt-6 bg-[#fffdf5]/95 px-5 pb-5 pt-3 backdrop-blur sm:-mx-8 sm:-mb-8 sm:px-8 sm:pb-6">
+      <div className="flex flex-wrap items-center justify-center gap-3"><button ref={continueButton} type="button" onClick={onContinue} className="min-h-12 rounded-xl px-7 py-3 font-bold text-white focus-visible:outline focus-visible:outline-offset-4" style={{ background: theme.ctaGradientCss }}>{action} →</button><ReadAloudBtn text={said.instructions} label="Read instructions" /></div>
+      <p className="mt-2 text-center text-sm text-slate-600">{timerText}</p>
+    </div>
   </section>;
 }

@@ -1020,7 +1020,8 @@
       "label": "Cube net",
       "focus": [
        1
-      ]
+      ],
+      "share": true
      },
      {
       "type": "visual",
@@ -1039,7 +1040,8 @@
       "focus": [
        2,
        3
-      ]
+      ],
+      "share": true
      }
     ]
    ]
@@ -1092,7 +1094,8 @@
       "label": "Build and test",
       "focus": [
        1
-      ]
+      ],
+      "share": true
      },
      {
       "type": "visual",
@@ -1116,7 +1119,8 @@
       "focus": [
        2,
        3
-      ]
+      ],
+      "share": true
      }
     ]
    ]

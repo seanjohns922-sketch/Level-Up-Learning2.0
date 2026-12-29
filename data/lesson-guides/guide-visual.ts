@@ -30,7 +30,8 @@ export type GuideVisual =
  * Every part is visible at rest. `step` hides a part until that step is chosen; `focus` lists the steps
  * that light it up. Numbers here must match the guide's example and steps (checked by the guide test).
  */
-type PartBase = { step?: number; focus?: number[]; label?: string };
+/** `share`: a wide part (a grid, a net) sits beside the row's other shared parts instead of taking the whole width. */
+type PartBase = { step?: number; focus?: number[]; label?: string; share?: boolean };
 export type ScenePart = PartBase & (
   | { type: "counters"; n: number; icon?: string; cols?: number; second?: number; crossed?: number; crossStep?: number; frame?: boolean; ring?: number; ringStep?: number }
   | { type: "groups"; groups: number; each: number; fillStep?: number; object?: "counter" | "cube" }
