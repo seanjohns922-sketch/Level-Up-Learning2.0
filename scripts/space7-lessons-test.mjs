@@ -122,12 +122,12 @@ function check(key,q){
  else if(!alt)switch(key){
   case 1:if(A){const solids={'one square and four triangles':'Square pyramid','two triangles and three rectangles':'Triangular prism','six rectangles in three matching pairs':'Rectangular prism','four triangles':'Triangular pyramid','two pentagons and five rectangles':'Pentagonal prism'};answer=solids[p.match(/made from (.*)\. What/)[1]];}break;
   case 2:if(true){const cells=v.cells,fold=foldNet(cells),target=cells.findIndex(c=>relationBetween(fold,cells[v.marked],c)==='opposite');answer=String.fromCharCode(65+target);}break;
-  case 3:if(F)answer=String(n[0]);else if(R)answer=String(n[0]+2);else{const s=n[0];answer=String(p.includes('faces')?s+2:p.includes('edges')?3*s:2*s);}break;
+  case 3:if(F)answer=String(v.prism);else if(R)answer=String(n[0]+2);else{const s=n[0];answer=String(p.includes('faces')?s+2:p.includes('edges')?3*s:2*s);}break;
   case 4:answer=String(R?total-occ:occ);break;
   case 5:answer=(A?front.slice().reverse():front).join(', ');break;
   case 6:if(A){const nx=h.slice();nx[3]+=1;answer=[Math.max(...nx.slice(0,3)),Math.max(...nx.slice(3))].join(', ');}else answer=side.join(', ');break;
   case 7:answer=String(A?6*Math.max(...h)-total:total);break;
-  case 8:answer=String(F?n[0]:R?n[0]*n[2]-n[0]+1:n[0]*n[2]);break;
+  case 8:answer=String(F?v.footprint.occupied.length:R?n[0]*n[2]-n[0]+1:n[0]*n[2]);break;
   case 9:if(!R)answer=/stack heights|number of blocks|rebuild/.test(p)?'Height plan':/sheet|fold|cut/.test(p)?'Net':'Isometric drawing';break;
   case 10:if(F){const d=new Set(n.slice(0,3)).size;answer=d===1?'Equilateral':d===2?'Isosceles':'Scalene';}else if(R)answer='Isosceles';else{answer=String(n[1]-2*n[0]);assert.notEqual(n[1]-2*n[0],n[0],'isosceles, not equilateral');}break;
   case 11:{const ang=A?[n[0],n[1],180-n[0]-n[1]]:n.slice(0,3);answer=Math.max(...ang)>90?'Obtuse':ang.includes(90)?'Right-angled':'Acute';break;}

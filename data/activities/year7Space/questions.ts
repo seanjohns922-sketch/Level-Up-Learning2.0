@@ -140,7 +140,7 @@ export function space7Question(week:number,lesson:number,seed:number,role:Space7
   break;}
  case 3:{
   const sides=b+3;visual={mode:'choice',diagram:'none',instruction:'Back edges are dashed. Every corner is marked with a dot.',prism:sides};
-  if(F)numeric(`A right prism has ${sides}-sided polygon ends. How many rectangular side faces does its net need?`,sides,`Each edge of an end polygon joins to one rectangular side face. An end with ${sides} sides has ${sides} edges. So the net needs ${sides} rectangles, plus the 2 ends.`,[sides+2,sides*2]);
+  if(F)numeric('Count the edges of one end of this right prism. How many rectangular side faces does its net need?',sides,`Each edge of an end polygon joins to one rectangular side face. An end with ${sides} sides has ${sides} edges. So the net needs ${sides} rectangles, plus the 2 ends.`,[sides+2,sides*2]);
   else if(R)numeric(`A student says a prism with ${sides}-sided ends has ${sides+1} faces. How many faces does it really have?`,sides+2,`${sides} rectangular sides plus two matching ends: ${sides+2} faces. The student forgot one end.`,[sides+1,sides,sides*2]);
   else{const ask=pick(['faces','edges','vertices'] as const),value=ask==='faces'?sides+2:ask==='edges'?3*sides:2*sides;numeric(`A designer makes a box shaped like a prism with ${sides}-sided ends. How many ${ask} does the box have?`,value,ask==='faces'?`${sides} sides plus 2 ends.`:ask==='edges'?`${sides} edges on each end plus ${sides} edges joining them: ${3*sides}.`:`${sides} corners on each of the two ends: ${2*sides}.`,[sides+2,3*sides,2*sides,sides]);}
   break;}
@@ -171,7 +171,7 @@ export function space7Question(week:number,lesson:number,seed:number,role:Space7
   break;}
  case 8:{
   footprint(a);
-  if(F)numeric(`A footprint has ${a} occupied positions. Each occupied stack is at least 1 cube tall. What is the least possible cube total?`,a,`The fewest cubes means every stack is as short as possible. Each occupied position needs at least 1 cube. So the least total is ${a} × 1 = ${a}.`,[a+1,a*2]);
+  if(F)numeric('Each shaded square in this footprint is an occupied position, and each occupied stack is at least 1 cube tall. What is the least possible cube total?',a,`The fewest cubes means every stack is as short as possible. Each occupied position needs at least 1 cube. So the least total is ${a} × 1 = ${a}.`,[a+1,a*2]);
   else if(R)numeric(`A footprint has ${a} occupied positions and each stack is 1 to ${k} cubes tall. How many different cube totals are possible?`,a*k-a+1,`Totals run from ${a} to ${a*k}, every whole number in between: ${a*k} − ${a} + 1 = ${a*k-a+1}. One view does not fix the object.`,[a*k,a*k-a,k]);
   else numeric(`A footprint has ${a} occupied positions. Each stack is at least 1 and at most ${k} cubes tall. What is the greatest possible cube total?`,a*k,'Use the upper height limit at every occupied position.',[a+k,a*(k-1),k]);
   break;}
