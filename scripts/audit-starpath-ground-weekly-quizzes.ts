@@ -69,9 +69,9 @@ const builders: Array<{ week: number; build: Builder; lessonKinds: readonly (rea
     week: 7,
     build: buildGroundWeek7VoyageQuiz,
     lessonKinds: [
-      ["starpathBuildShapeIdentify", "starpathBuildMatch"],
-      ["starpathPositionPicture", "starpathBuildMatch"],
-      ["starpathPositionWord", "starpathPositionFind", "starpathPositionPicture"],
+      ["starpathShapeBuilder", "starpathFinishPicture", "starpathBuildShapeIdentify"],
+      ["starpathShapeBuilder", "starpathPositionPicture"],
+      ["starpathPositionWord", "starpathPositionFind", "starpathBuildShapeIdentify"],
     ],
   },
 ];
@@ -100,7 +100,7 @@ for (const { week, build, lessonKinds } of builders) {
   }
 
   // Weeks 5-7 are built from their lessons: no question (or clue trail) is read twice in one quiz.
-  if (week === 5 || week === 6) {
+  if (week >= 5) {
     const read = quiz.map((task) => `${task.kind}|${"prompt" in task ? task.prompt : ""}|${"steps" in task ? JSON.stringify(task.steps) : ""}`);
     check(new Set(read).size === read.length, `Ground Week ${week} asks the same question twice.`);
   }
@@ -134,6 +134,16 @@ const asked = (task: Task) => task.subjectObject ?? /(?:shows|Where is) (?:the )
   check(quiz.slice(0, 5).every((task) => about(task) === "explorer"), "Ground Week 6 Lesson 1 quiz is not about finding the explorer.");
   check(quiz.slice(5, 10).every((task) => about(task) === "geospin"), "Ground Week 6 Lesson 2 quiz is not about Geospin.");
   check(quiz.slice(10).some((task) => task.kind === "starpathPositionSequence" && (task.steps?.length ?? 0) >= 2), "Ground Week 6 Lesson 3 quiz never follows two linked clues to the treasure.");
+}
+
+{
+  const quiz = buildGroundWeek7VoyageQuiz() as Array<Task & { objectId?: string; mode?: string; options?: Array<{ pieceId?: string | null }> }>;
+  const PLANETS = ["planet", "flag-planet", "striped-planet", "two-moon-planet"];
+  const SCENE = ["rocket", "satellite", "alien"];
+  check(quiz.slice(0, 5).every((task) => PLANETS.includes(task.objectId ?? "")), "Ground Week 7 Lesson 1 quiz builds something other than a planet.");
+  check(quiz.slice(5, 10).every((task) => task.kind === "starpathShapeBuilder" ? SCENE.includes(task.objectId ?? "") : /(rocket above|satellite below|alien beside) the planet/.test(task.prompt ?? "")), "Ground Week 7 Lesson 2 quiz is not the rocket, satellite and alien around the planet.");
+  check(quiz.slice(10).every((task) => (task.anchorObject ?? "planet") === "planet" && (task.objectId === undefined || SCENE.includes(task.objectId))), "Ground Week 7 Lesson 3 quiz is not about the Week 7 scene.");
+  check(quiz.every((task) => task.kind !== "starpathShapeBuilder" || (task.options ?? []).some((option) => option.pieceId === null)), "A Ground Week 7 quiz build has no wrong piece, so it can never be marked wrong.");
 }
 
 console.log(`Ground Starpath weekly-quiz audit: ${passed} passed, ${failures.length} failed.`);
