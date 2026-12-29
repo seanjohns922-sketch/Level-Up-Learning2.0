@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import ReadAloudBtn from "@/components/ReadAloudBtn";
 import OptionReadAloudButton from "@/components/OptionReadAloudButton";
 import { useDialDrag } from "@/components/measurelands/useDialDrag";
@@ -104,12 +104,19 @@ export function FractionDialScene({ task, onCorrect, onWrong }: { task: Task; on
   const clockwise = task.clockwise !== false;
   const start = isTurn ? DIRECTION_ANGLES[task.startDirection ?? "up"] : 0;
   const finish = isTurn ? turnEndAngle(task.startDirection ?? "up", task.turnFraction ?? "quarter", clockwise) : 0;
-  const [sweep, setSweep] = useState(0);
-  const [woke, setWoke] = useState(false);
+  // The answers wake the first time the dial is done and stay awake after, so the latch moves with
+  // the sweep in one update.
+  const [{ sweep, woke }, setDial] = useState({ sweep: 0, woke: false });
   // Equal parts are counted going round one way, so that hand never runs back past 12.
   const clamp = (value: number) => (isTurn ? value : Math.max(0, value));
-  const done = isTurn ? turnReachesFinish(start, sweep, finish) : sweep >= 359.5;
-  useEffect(() => { if (done) setWoke(true); }, [done]);
+  const reaches = (value: number) => (isTurn ? turnReachesFinish(start, value, finish) : value >= 359.5);
+  const done = reaches(sweep);
+  const setSweep = (next: (current: number) => number) =>
+    setDial((dial) => {
+      const turned = next(dial.sweep);
+      const awake = dial.woke || reaches(turned);
+      return turned === dial.sweep && awake === dial.woke ? dial : { sweep: turned, woke: awake };
+    });
 
   const dial = useDialDrag({
     onGrab: () => true,
