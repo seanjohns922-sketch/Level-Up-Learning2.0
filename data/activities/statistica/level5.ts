@@ -28,6 +28,9 @@ const order = <T,>(arr: T[], round: number): T[] => {
   const turned = [...arr.slice(r), ...arr.slice(0, r)];
   return Math.floor(round / n) % 2 ? turned.reverse() : turned;
 };
+// Number choices read in value order (up or down): the data decides where the answer sits.
+// (Level 6 shares modeReadTask, so its choices stay as they were.)
+const valueOrder = <T,>(arr: T[], round: number): T[] => (round % 2 ? [...arr].reverse() : arr);
 
 // ── W1 Data types: nominal / ordinal / discrete numerical (AC9M5ST01) ────────
 type DataTypeItem = { v: string; ex: string; type: "nominal" | "ordinal" | "numerical" };
@@ -513,7 +516,7 @@ export function modeReadTask(round: number, target: number): PracticeTask {
     kind: "statisticaGraph", mode: "read", target, display: "columns", categories,
     prompt: `${ctx.q}: what is the MODE (most common value)?`,
     speakText: "The mode is the value with the tallest column — it happened most often.",
-    options: order(categories.map((c) => ({ id: c.id, label: c.label })), round),
+    options: valueOrder(categories.map((c) => ({ id: c.id, label: c.label })), round),
     correctOptionIds: [top.id],
     feedback: { correct: `Yes — ${top.label} is the mode; it has the tallest column.`, wrong: "The mode is the value that happened most — the tallest column." },
   };
