@@ -14,7 +14,6 @@ const CLASH = "#ef4444";
 /** A fold that cannot close stops partway at the clash, so the two faces are seen meeting. */
 const STOPPED_ANGLE = "50deg";
 type Clash = { stop: string; covered: string } | null;
-const key = (cell: Cell) => `${cell.r}:${cell.c}`;
 
 // Hinge data per fold direction — the child sits one cell away, hinges on the
 // shared edge, and swings up 90° to build the cube. Approved fold values.
