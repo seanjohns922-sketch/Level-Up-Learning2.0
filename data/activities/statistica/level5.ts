@@ -640,7 +640,7 @@ function lineNumOptions(correct: number, round: number, step: number): Array<{ i
   const wrongs = cands.filter((n) => (seen.has(n) ? false : (seen.add(n), true))).slice(0, 2);
   return order([correct, ...wrongs].map((n) => ({ id: `n${n}`, label: String(n) })), round);
 }
-function lineTask(mode: "read" | "trend" | "infer", ctx: LineCtx, points: Array<{ label: string; value: number }>, extra: Partial<PracticeTask> & { prompt: string; speakText: string; options: Array<{ id: string; label: string }>; correctOptionIds: string[]; feedback: { correct: string; wrong: string } }): PracticeTask {
+function lineTask(mode: Extract<PracticeTask, { kind: "statisticaLineGraph" }>["mode"], ctx: LineCtx, points: Array<{ label: string; value: number }>, extra: Partial<PracticeTask> & { prompt: string; speakText: string; options: Array<{ id: string; label: string }>; correctOptionIds: string[]; feedback: { correct: string; wrong: string } }): PracticeTask {
   return {
     kind: "statisticaLineGraph", mode, target: 0, unit: ctx.unit, yLabel: ctx.y, color: ctx.color, points,
     ...extra,
