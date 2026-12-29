@@ -220,7 +220,7 @@ function classifyQuestion(
   return {
     kind: "starpathShapeClassify",
     mode,
-    prompt: "Choose another sensible way to sort this set.",
+    prompt: "These shapes are sorted by colour. Choose another sensible way to sort them.",
     speakText: "The shapes were sorted by colour. Choose another rule about their shape features.",
     target,
     specimens: set.map((shape, index) => ({
