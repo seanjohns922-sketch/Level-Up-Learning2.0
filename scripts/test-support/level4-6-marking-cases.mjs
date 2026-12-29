@@ -1117,7 +1117,7 @@ export function numberRound2Cases() {
   }
   // 3. Fraction wall: each choice is built on its strip, then picked; the pick marks as tapping it did.
   {
-    const plan = { kind: 'wall', source: { numerator: 3, denominator: 4 }, options: ['6/8', '7/8', '12/16', '9/12'], answer: '7/8', odd: true };
+    const plan = { kind: 'wall', source: { numerator: 3, denominator: 4 }, options: ['6/8', '7/8', '12/16', '9/12'], answer: '7/8', odd: true, revealAfterPick: false };
     const early = scene('WallScene', { plan });
     assert.equal(early.find((p) => p['data-wall-pick'] === '7/8').props.disabled, true, 'a choice is shut until its strip is built');
     for (const option of plan.options) {
@@ -1129,6 +1129,20 @@ export function numberRound2Cases() {
       assert.deepEqual(t.result(), tap(option, plan.answer), `wall: ${option}`);
       checks++;
     }
+  }
+  // L5-1: at Level 5 a built strip does not say whether it lines up until a fraction is picked; Level 4 still does.
+  {
+    const notes = (revealAfterPick, pick) => {
+      const plan = { kind: 'wall', source: { numerator: 3, denominator: 4 }, options: ['6/8', '7/8'], answer: '6/8', odd: false, revealAfterPick };
+      const t = scene('WallScene', { plan });
+      for (let i = 0; i < 6; i++) t.find((p) => p['data-wall-strip'] === '6/8').props.children[1].props.onKeyDown(key('ArrowRight'));
+      if (pick) t.find((p) => p['data-wall-pick'] === '6/8').props.onClick();
+      return t.find((p, node) => node.type?.name === 'WallStrip' && p.label === '6/8').props.note;
+    };
+    assert.match(notes(true, false), /Built: compare it with 3\/4/, 'Level 5: no line-up shown before the pick');
+    assert.match(notes(true, true), /Lines up with 3\/4/, 'Level 5: the line-up shows after the pick');
+    assert.match(notes(false, false), /Lines up with 3\/4/, 'Level 4: the line-up shows once built');
+    checks += 3;
   }
   // 4. Area model: split 45 and 23 into tens and ones, then type the total (or the asked box).
   {

@@ -196,9 +196,11 @@ export default function NumberLinePlace({
                 <div className="text-lg font-black text-slate-900">
                   <FractionText value={value} />
                 </div>
-                <div className="mt-3">
-                  <FractionBar fraction={value} showLabel={false} large tone="emerald" />
-                </div>
+                {questionData.showSupportModel === false ? null : (
+                  <div className="mt-3">
+                    <FractionBar fraction={value} showLabel={false} large tone="emerald" />
+                  </div>
+                )}
               </button>
             ))}
           </div>

@@ -20,7 +20,8 @@ export type NumberHandsOn =
   /** Shade the hundredths grid to the fraction, then type the decimal (and the percentage). */
   | { kind: "grid"; fraction: string; hundredths: number; answer: string; convert?: { decimalAnswer: string; percentAnswer: string } }
   /** The fraction wall: the fraction's strip is shaded; each choice is built on its own strip, then picked. */
-  | { kind: "wall"; source: { numerator: number; denominator: number }; options: string[]; answer: string; odd: boolean }
+  /** `revealAfterPick` (Level 5): whether a strip lines up is shown only after the pick, so the child judges it (L5-1). */
+  | { kind: "wall"; source: { numerator: number; denominator: number }; options: string[]; answer: string; odd: boolean; revealAfterPick: boolean }
   /** The area model for a 2-digit × 2-digit product: split both sides into tens and ones, then type. */
   | { kind: "area"; left: number; top: number; answer: string; ask: { row: number; col: number } | null }
   /** Real Australian money: pay the total, or give the change (or the money left), by dragging notes and coins. */
@@ -152,7 +153,7 @@ const FRACTION = /^(\d+)\/(\d+)$/;
 export const WALL_MAX_PARTS = 24;
 const WALL_PROMPT = /^(?:Choose the equivalent fraction for|Which fraction is equivalent to|Which fraction matches|Which fraction shows the same value as|Which fraction does not belong with|Which one does not match) (\d+)\/(\d+)[.?]$/;
 /** "Which fraction is equivalent to 1/4?" (or "does not belong with 3/4") with fraction choices: built on the wall. */
-function wallPlan(q: Loose): NumberHandsOn | null {
+function wallPlan(q: Loose, revealAfterPick: boolean): NumberHandsOn | null {
   const match = WALL_PROMPT.exec(q.prompt);
   if (!match || q.kind !== "multiple_choice") return null;
   const options = optionStrings(q);
@@ -160,7 +161,7 @@ function wallPlan(q: Loose): NumberHandsOn | null {
   if (!fractions.every((f) => f && Number(f[2]) >= 2 && Number(f[2]) <= WALL_MAX_PARTS && Number(f[1]) <= Number(f[2]))) return null;
   const source = { numerator: Number(match[1]), denominator: Number(match[2]) };
   if (source.denominator > WALL_MAX_PARTS || !options.includes(answerOf(q))) return null;
-  return { kind: "wall", source, options, answer: answerOf(q), odd: /does not/.test(q.prompt) };
+  return { kind: "wall", source, options, answer: answerOf(q), odd: /does not/.test(q.prompt), revealAfterPick };
 }
 
 /** The tens and ones of a 2-digit number: 39 -> [30, 9]; a whole number of tens stays whole (50 -> [50]). */
@@ -290,7 +291,7 @@ export function numberLevel46HandsOn(lessonId: string, question: Year2QuestionDa
   const q = question as Loose;
   const at = (level: number, week: number, lessons: number[]) => lesson.level === level && lesson.week === week && lessons.includes(lesson.lesson);
   if (at(4, 9, [2]) || at(4, 12, [1]) || at(5, 9, [1]) || at(5, 10, [1, 3])) { const plan = gridPlan(q); if (plan) return plan; }
-  if (at(4, 9, [1, 3]) || at(5, 7, [1])) { const plan = wallPlan(q); if (plan) return plan; }
+  if (at(4, 9, [1, 3]) || at(5, 7, [1])) { const plan = wallPlan(q, lesson.level === 5); if (plan) return plan; }
   if (at(4, 6, [2]) || at(5, 5, [2])) { const plan = areaPlan(q); if (plan) return plan; }
   { const plan = moneyPlan(lesson, q); if (plan) return plan; }
   if (at(6, 2, [1])) { const plan = tilesPlan(q); if (plan) return plan; }

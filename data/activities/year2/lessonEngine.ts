@@ -1027,6 +1027,22 @@ function scaleToDenominator(numerator: number, denominator: number, targetDenomi
   return numerator * (targetDenominator / denominator);
 }
 
+/**
+ * Level 5 Week 7 ordering sets (L5-1): related denominators (one is a multiple of another), never the same
+ * denominator throughout, and never two equal values, so the order is found by renaming or a benchmark.
+ */
+export const YEAR5_FRACTION_ORDER_SETS = {
+  compare: [
+    ["1/4", "3/8", "1/2"], ["1/2", "2/3", "5/6"], ["3/10", "2/5", "1/2"], ["1/3", "5/12", "1/2"],
+    ["5/8", "3/4", "7/8"], ["1/6", "1/3", "1/2"], ["2/5", "1/2", "7/10"], ["5/12", "2/3", "3/4"],
+    ["1/4", "1/3", "5/12"], ["3/10", "1/2", "4/5"],
+  ],
+  lines: [
+    ["1/4", "3/8", "3/4"], ["1/3", "1/2", "5/6"], ["1/5", "1/2", "7/10"], ["3/8", "1/2", "3/4"],
+    ["1/6", "2/3", "5/6"], ["1/4", "1/2", "5/8"], ["3/10", "3/5", "9/10"], ["1/3", "7/12", "3/4"],
+  ],
+} as const satisfies Record<string, ReadonlyArray<readonly [string, string, string]>>;
+
 function relatedDenominatorResult(template: RelatedDenominatorTemplate) {
   const denominator = commonRelatedDenominator(template);
   const numeratorA = scaleToDenominator(template.numeratorA, template.denominatorA, denominator);
@@ -8368,29 +8384,9 @@ function generateInteractiveQuestion(
     if (mode === "order_fractions") {
       const candidateSets = (
         explicitMode === "order_number_line_fractions"
-          ? [
-              ["1/4", "2/4", "3/4"],
-              ["2/6", "4/6", "5/6"],
-              ["1/3", "1/2", "2/3"],
-              ["1/3", "1/2", "1/4"],
-              ["2/3", "3/5", "4/6"],
-              ["3/10", "1/2", "7/10"],
-              ["3/8", "5/8", "7/8"],
-              ["1/4", "3/5", "2/3"],
-            ]
+          ? YEAR5_FRACTION_ORDER_SETS.lines
           : explicitMode === "order_compare_fractions"
-          ? [
-              ["1/8", "3/8", "6/8"],
-              ["2/8", "5/8", "7/8"],
-              ["1/3", "1/2", "1/4"],
-              ["2/3", "3/5", "4/6"],
-              ["1/6", "1/3", "1/2"],
-              ["2/5", "3/5", "4/10"],
-              ["3/8", "1/2", "5/8"],
-              ["3/4", "5/8", "6/10"],
-              ["2/6", "1/2", "5/6"],
-              ["1/4", "3/8", "2/3"],
-            ]
+          ? YEAR5_FRACTION_ORDER_SETS.compare
           : year3FractionOrderSets()
       ).filter((set) =>
         !allowedDenominators || set.every((value) => allowedDenominators.includes(Number(value.split("/")[1] ?? 0)))
@@ -8401,12 +8397,15 @@ function generateInteractiveQuestion(
         year3FractionOrderSets()[0] ??
         ["1/5", "1/2", "4/5"];
       const orderedSet = [...chosenSet].sort((a, b) => fractionNumericValue(a) - fractionNumericValue(b));
+      const year5Order = explicitMode === "order_compare_fractions" || explicitMode === "order_number_line_fractions";
       return {
         kind: "number_line_place",
         prompt: "Put the fractions in order from smallest to largest.",
         mode,
         fractions: shuffle([...orderedSet]),
         answer: orderedSet.join(","),
+        // Level 5 orders by reasoning about the fractions, so no bar is drawn under each one (L5-1).
+        ...(year5Order ? { showSupportModel: false } : {}),
       };
     }
 
@@ -8683,7 +8682,8 @@ function generateInteractiveQuestion(
         ? [
             `Which fraction is equal to ${targetLabel}?`,
             `Which bar model matches ${targetLabel}?`,
-            `Which pair is equivalent to ${targetLabel}?`,
+            // The choices are single fractions, so the question asks for one (L5-1).
+            `Which fraction is equivalent to ${targetLabel}?`,
           ]
         : [`Which bar model is equivalent to ${targetLabel}?`];
     return {

@@ -83,10 +83,12 @@ export function WallScene({ plan, ...mark }: { plan: Plan<"wall"> } & Mark) {
       <WallStrip label={source} parts={plan.source.denominator} shaded={plan.source.numerator} locked tone="#0f766e" note="The fraction" />
       {plan.options.map((option, i) => {
         const lines = built(i) && sameFraction({ numerator: parts[i]![0], denominator: parts[i]![1] }, plan.source);
+        // Level 5 judges the strips itself: whether one lines up shows only once a fraction is picked.
+        const shown = built(i) && (picked || !plan.revealAfterPick);
         return (
           <WallStrip key={option} label={option} parts={parts[i]![1]} shaded={shaded[i]!} onShade={(n) => setRow(i, n)} locked={picked} tone="#f97316"
-            note={!built(i) ? `Shade ${parts[i]![0]} of ${parts[i]![1]}` : lines ? `Lines up with ${source}` : `Does not line up with ${source}`}
-            lit={built(i) ? (lines ? "same" : "different") : undefined}
+            note={!built(i) ? `Shade ${parts[i]![0]} of ${parts[i]![1]}` : !shown ? `Built: compare it with ${source}` : lines ? `Lines up with ${source}` : `Does not line up with ${source}`}
+            lit={shown ? (lines ? "same" : "different") : undefined}
             pick={<button type="button" disabled={!built(i) || picked} data-wall-pick={option} onClick={() => { setPicked(true); markChoice(option, plan.answer, mark); }}
               className="min-h-[44px] shrink-0 rounded-lg bg-[#0f766e] px-4 text-[15px] font-black text-white disabled:opacity-35">Pick {option}</button>} />
         );

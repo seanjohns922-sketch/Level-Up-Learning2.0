@@ -69,6 +69,31 @@ const activitiesFor = (lessonId: string, mode: string) => {
   return { lesson, activities };
 };
 
+// L5-1: Week 7 asks for one equivalent fraction (never "which pair"), and orders related-denominator sets with no
+// equal values and no bars under the fractions.
+{
+  const equivalence = activitiesFor("y5-w7-l1", "equivalent_fraction_visual");
+  assert(equivalence.activities.length > 0, "Week 7 Lesson 1 has its equivalent-fraction activity");
+  for (const activity of equivalence.activities) for (let run = 0; run < RUNS; run += 1) {
+    const question = generateQuestion(5, equivalence.lesson, activity) as { prompt: string };
+    assert(!/which pair/i.test(question.prompt), `Week 7 Lesson 1 asks for a pair but offers single fractions: ${question.prompt}`);
+  }
+  for (const [lessonId, mode] of [["y5-w7-l2", "order_compare_fractions"], ["y5-w7-l3", "order_number_line_fractions"]] as const) {
+    const { lesson, activities } = activitiesFor(lessonId, mode);
+    assert(activities.length > 0, `${lessonId} has its ordering activity`);
+    for (const activity of activities) for (let run = 0; run < RUNS; run += 1) {
+      const question = generateQuestion(5, lesson, activity) as { fractions: string[]; showSupportModel?: boolean };
+      const values = question.fractions.map((fraction) => { const [n, d] = fraction.split("/").map(Number); return n! / d!; });
+      const denominators = question.fractions.map((fraction) => Number(fraction.split("/")[1]));
+      assert.equal(new Set(values.map((v) => v.toFixed(6))).size, values.length, `${lessonId}: ordering set has equal values (${question.fractions})`);
+      assert(new Set(denominators).size > 1, `${lessonId}: ordering set shares one denominator (${question.fractions})`);
+      const largest = Math.max(...denominators);
+      assert(denominators.every((d) => largest % d === 0), `${lessonId}: denominators are not related (${question.fractions})`);
+      assert.equal(question.showSupportModel, false, `${lessonId}: ordering shows bars under the fractions`);
+    }
+  }
+}
+
 // L5-2: "Write it to thousandths" (Week 1 Lesson 1 and Week 12 Lesson 1) wants exactly three decimal places.
 for (const lessonId of ["y5-w1-l1", "y5-w12-l1"]) {
   const { lesson, activities } = activitiesFor(lessonId, "read_write_rename_decimals");
