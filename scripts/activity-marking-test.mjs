@@ -117,7 +117,6 @@ for (const type of ['percent_structured_method', 'discount_step_method', 'multi_
   // The harness stands in for imported components; a default import (DragPiece) arrives as "default".
   const pieces = (ui) => ui.nodes('default').filter((node) => typeof node.props.onPlace === 'function');
   const marks = () => { const m = { correct: 0, wrong: [] }; return [m, { onCorrect: () => m.correct++, onWrong: (answer) => m.wrong.push(answer) }]; };
-  const tapAll = (ui, labelStart) => { for (let guard = 0; guard < 99; guard++) { const piece = pieces(ui).find((node) => node.props.label.startsWith(labelStart)); if (!piece) return; piece.props.onPlace(null); } };
   // The share board is drawn by ShareGroupBoard; its state (lib/share-group) is what the card marks.
   const board = (ui) => ui.nodes('default').find((node) => node.props.state)?.props.state;
   const tapShare = (ui) => { for (let guard = 0; guard < 99; guard++) { const s = board(ui); if (s.ready || s.left === 0) return; if (s.setup.mode === 'sharing') s.share(s.dealTo); else s.group(); } };
