@@ -33,7 +33,8 @@ const PATTERN: Rule[] = [
   [/isosceles triangle has two equal sides of n cm and a base of (\d+) cm/, (m) => ({ kind: 'perimeter', title: 'Isosceles triangle', shape: 'triangle', sideLabels: ['n cm', 'n cm', `${m[1]} cm`], perimeter: null, unit: 'cm' })],
   [/rectangle has width (\d+) cm and length \(n \+ (\d+)\) cm\. Write an expression for its area/, (m) => ({ kind: 'perimeter', title: 'Rectangle', shape: 'rectangle', sideLabels: [`(n + ${m[2]}) cm`, `${m[1]} cm`, '', ''], perimeter: null, unit: 'cm²', measure: 'area' })],
   // Week 6 Lesson 2: equations from stories
-  [/^(\d+) equally priced tickets(?: \(p dollars each\))? and a \$(\d+) booking fee cost \$(\d+)/, (m) => table('Ticket order', ['Item', 'Cost'], [[`${m[1]} tickets`, `${m[1]} × p`], ['Booking fee', `$${m[2]}`], ['Total', `$${m[3]}`]])],
+  // The tickets' cost stays '?': writing it as N × p would form the equation for the student.
+  [/^(\d+) equally priced tickets(?: \(p dollars each\))? and an? \$(\d+) booking fee cost \$(\d+)/, (m) => table('Ticket order', ['Item', 'Cost'], [[`${m[1]} tickets`, '?'], ['Booking fee', `$${m[2]}`], ['Total', `$${m[3]}`]])],
   [/candle is (\d+) cm tall and burns down (\d+) cm each hour\. After how many hours is it (\d+) cm/, (m) => story('Candle height', 'Hours', 'Height (cm)', n(m[1]), -n(m[2]), '?')],
   [/^Sam has \$(\d+) and saves \$(\d+) each week\. After how many weeks will Sam have \$(\d+)/, (m) => story("Sam's savings", 'Weeks', 'Savings', n(m[1]), n(m[2]), '?', '$')],
 ];
