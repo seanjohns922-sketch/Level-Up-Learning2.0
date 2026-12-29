@@ -380,6 +380,13 @@ for (let week = 1; week <= 12; week += 1) {
   console.log(`Weekly quiz answer slots across the year: ${JSON.stringify(quizAnswerSlots)}.`);
 }
 
+{
+  // N3-21: the Week 10 Lesson 2 guide asks the decision questions in the lesson's rule order.
+  const guides = JSON.parse(fs.readFileSync(path.join(process.cwd(), "data/lesson-guides/number/level3.json"), "utf8")) as Record<string, { example: string }>;
+  const order = ["Ends in 0?", "Even?", "Ends in 5?"].map((question) => guides["10:2"]!.example.indexOf(question));
+  assert(order.every((at, index) => at >= 0 && (index === 0 || at > order[index - 1]!)), `Guide 10:2 does not follow the rule order (ends in 0, even, ends in 5): ${guides["10:2"]!.example}`);
+}
+
 const blueprint = NUMBER_NEXUS_ASSESSMENT_BLUEPRINTS.find((item) => item.level === 3);
 assert(blueprint, "Level 3 assessment blueprint is missing.");
 assert(blueprint.descriptors.every((item) => item.curriculumMapping.implementationStatus === "aligned"), "Level 3 blueprint still contains a curriculum gap.");
