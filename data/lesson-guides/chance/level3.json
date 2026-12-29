@@ -77,7 +77,7 @@
   "example": "Bag with no yellow → yellow is impossible, because there is no yellow",
   "steps": [
    "Look at the tool: what can it give?",
-   "Pick the word: impossible, unlikely, equal chance, likely or certain.",
+   "Pick the word: impossible, unlikely, even chance, likely or certain.",
    "Give a reason that uses what you can see."
   ],
   "tip": "Your reason should point to the tool, not a guess.",
@@ -132,7 +132,7 @@
  },
  "2:1": {
   "idea": "Everyday events can be more likely or less likely.",
-  "example": "'Your teacher will take the roll' is very likely",
+  "example": "'Your teacher will take the roll' is likely",
   "steps": [
    "Think about how often the event happens.",
    "Things that happen nearly every day are likely.",
@@ -169,7 +169,7 @@
     [
      {
       "type": "text",
-      "text": "Very likely",
+      "text": "Likely",
       "big": true,
       "tone": "answer",
       "step": 3,
@@ -183,7 +183,7 @@
  },
  "2:2": {
   "idea": "Sort events into impossible, unlikely, likely and certain piles.",
-  "example": "'Grow 10 cm taller today' → unlikely",
+  "example": "'It will hail at school today' → unlikely",
   "steps": [
    "Read each event card.",
    "Ask how often it could really happen.",
@@ -197,8 +197,8 @@
      {
       "type": "counters",
       "n": 1,
-      "icon": "📏",
-      "label": "Grow 10 cm taller today",
+      "icon": "🌨️",
+      "label": "It will hail at school today",
       "focus": [
        1
       ]

@@ -104,6 +104,13 @@ for (const { level, getTaskSet } of levels) {
   }
 }
 
+// CH3-15, CH3-24: Level 3 guides use the lesson's own chance words and never call an
+// impossible event unlikely.
+{
+  const guides = readFileSync(fileURLToPath(new URL("../data/lesson-guides/chance/level3.json", import.meta.url)), "utf8");
+  assert.doesNotMatch(guides, /very likely|equal chance,|grow 10 cm/i, "A Level 3 chance guide uses a word the lessons do not, or calls an impossible event unlikely.");
+}
+
 // CH3-03: Level 3 answers do not walk through the slots (3, 4, 1, 2, ...): a slot one step
 // after the last answer's slot must not be the rule. Chance words keep the line's order.
 for (let week = 1; week <= 6; week += 1) for (let lesson = 1; lesson <= 3; lesson += 1) {
