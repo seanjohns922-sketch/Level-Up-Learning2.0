@@ -24,6 +24,8 @@ function auditTask(lessonId: string, task: PracticeTask) {
       check(task.options.length === 2 && task.correctOptionIds.length === 1 && ids.has(task.correctOptionIds[0]!), `${lessonId}: classify needs one valid answer`);
       const answers = task.variableLabel === "Question" && task.options.some((o) => o.id === "data") ? ["data", "fact"] : ["categorical", "numerical"];
       check(answers.includes(task.correctOptionIds[0]!), `${lessonId}: classify answer must be ${answers.join("/")}`);
+      // S3-04: a question-of-interest card never lists the answers people give; that would answer it.
+      if (answers[0] === "data") check(!/everyone says|,/i.test(String(task.examples)), `${lessonId}: question-of-interest card shows answers: "${task.examples}"`);
       break;
     }
     case "statisticaInference": {

@@ -106,14 +106,14 @@ export function classifyTask(round: number, target: number): PracticeTask {
 // A question of interest is one whose answers vary from person to person, so we
 // answer it by collecting data. A fact has one answer, so there is nothing to collect.
 const QUESTIONS_OF_INTEREST = [
-  { q: "How do students in our class get to school?", ex: "car, bus, walk, bike", data: true },
-  { q: "How many days are in a week?", ex: "Everyone says 7", data: false },
-  { q: "How many pets does each family in our class have?", ex: "0, 1, 2, 3", data: true },
-  { q: "How many legs does a spider have?", ex: "Everyone says 8", data: false },
-  { q: "What is the favourite sport in our class?", ex: "soccer, netball, footy, cricket", data: true },
-  { q: "What is the name of our school?", ex: "Everyone says the same name", data: false },
-  { q: "How many books did each student read this term?", ex: "2, 5, 8, 3", data: true },
-  { q: "How many months are in a year?", ex: "Everyone says 12", data: false },
+  { q: "How do students in our class get to school?", data: true },
+  { q: "How many days are in a week?", data: false },
+  { q: "How many pets does each family in our class have?", data: true },
+  { q: "How many legs does a spider have?", data: false },
+  { q: "What is the favourite sport in our class?", data: true },
+  { q: "What is the name of our school?", data: false },
+  { q: "How many books did each student read this term?", data: true },
+  { q: "How many months are in a year?", data: false },
 ];
 export function questionOfInterestTask(round: number, target: number): PracticeTask {
   const item = pick(QUESTIONS_OF_INTEREST, round);
@@ -121,8 +121,9 @@ export function questionOfInterestTask(round: number, target: number): PracticeT
     kind: "statisticaClassify", target,
     prompt: "Can we answer this question by collecting data?",
     speakText: "If different people give different answers, we collect data to answer the question.",
-    variable: item.q, examples: item.ex,
-    variableLabel: "Question", examplesLabel: "Answers people give",
+    // The card says who is asked, never their answers: whether answers vary is the question.
+    variable: item.q, examples: "Each student in our class",
+    variableLabel: "Question", examplesLabel: "Who we ask",
     options: either([{ id: "data", label: "Yes — answers will vary" }, { id: "fact", label: "No — there's only one answer" }], round, 2),
     correctOptionIds: [item.data ? "data" : "fact"],
     feedback: { correct: item.data ? "Yes — people give different answers, so we collect data." : "Right — everyone gives the same answer, so there is nothing to collect.", wrong: "Would different people give different answers?" },
