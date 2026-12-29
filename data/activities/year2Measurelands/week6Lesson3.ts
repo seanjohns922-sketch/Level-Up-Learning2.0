@@ -1,4 +1,5 @@
 import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-task";
+import { shuffled } from "@/data/activities/year2Measurelands/quizUtils";
 
 type Task = Extract<PracticeTask, { kind: "fractionTurn" }>;
 type Turn = NonNullable<Task["turnFraction"]>;
@@ -33,5 +34,7 @@ export function generateY2MeasurelandsWeek6Lesson3Task(lessonId: string, _diffic
 
 export function resetY2MeasurelandsWeek6Lesson3TaskSessionState() { memory.clear(); }
 export function buildY2MeasurelandsWeek6Lesson3QuizTasks(): PracticeTask[] {
-  return [buildTurn(0), buildTurn(1), buildTurn(2), buildTurn(3), buildTurn(4)];
+  // Five of the eight different turns, in a new order each attempt, so the
+  // right choice does not sit in the same slots every time.
+  return shuffled([0, 1, 2, 3, 4, 5, 6, 7]).slice(0, 5).map((index) => buildTurn(index));
 }

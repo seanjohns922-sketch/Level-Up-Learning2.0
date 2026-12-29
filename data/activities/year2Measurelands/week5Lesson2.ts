@@ -5,6 +5,7 @@ import {
   getClockMemory,
   type ClockSpec,
 } from "@/data/activities/year2Measurelands/week5ClockCore";
+import { shuffled } from "@/data/activities/year2Measurelands/quizUtils";
 
 // Measurelands · Level 2 · Week 5 · Lesson 2 — Half Past Time.
 // The key misconception is the hour hand: at half past it sits between the
@@ -56,5 +57,5 @@ export function resetY2MeasurelandsWeek5Lesson2TaskSessionState() {
 }
 
 export function buildY2MeasurelandsWeek5Lesson2QuizTasks(): PracticeTask[] {
-  return READ_SEQUENCE.slice(0, 5).map((spec) => buildReadClockTask({ ...spec, badgeLabel: "Half Past Quiz" }));
+  return shuffled(READ_SEQUENCE).slice(0, 5).map((spec) => buildReadClockTask({ ...spec, badgeLabel: "Half Past Quiz" }));
 }

@@ -7,6 +7,7 @@ import {
   getClockMemory,
   type ClockSpec,
 } from "@/data/activities/year2Measurelands/week5ClockCore";
+import { shuffled } from "@/data/activities/year2Measurelands/quizUtils";
 
 // Measurelands · Level 2 · Week 6 · Lesson 1 — Quarter Past Time.
 // Isolates the rule: minute hand at 3 means quarter past.
@@ -99,11 +100,14 @@ export function resetY2MeasurelandsWeek6Lesson1TaskSessionState() {
 }
 
 export function buildY2MeasurelandsWeek6Lesson1QuizTasks(): PracticeTask[] {
+  const [firstRead, secondRead] = shuffled(READ_SEQUENCE);
+  const [firstFind, secondFind] = shuffled([0, 1, 2]);
+  const [build] = shuffled(BUILD_SEQUENCE);
   return [
-    buildReadClockTask({ ...READ_SEQUENCE[0]!, badgeLabel: "Quarter Past Quiz" }),
-    buildFindTask(0),
-    buildReadClockTask({ ...READ_SEQUENCE[1]!, badgeLabel: "Quarter Past Quiz" }),
-    buildFindTask(1),
-    buildBuildClockTask({ ...BUILD_SEQUENCE[0]!, badgeLabel: "Quarter Past Quiz" }),
+    buildReadClockTask({ ...firstRead!, badgeLabel: "Quarter Past Quiz" }),
+    buildFindTask(firstFind!),
+    buildReadClockTask({ ...secondRead!, badgeLabel: "Quarter Past Quiz" }),
+    buildFindTask(secondFind!),
+    buildBuildClockTask({ ...build!, badgeLabel: "Quarter Past Quiz" }),
   ];
 }

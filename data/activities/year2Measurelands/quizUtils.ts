@@ -34,6 +34,16 @@ export function measurelandsQuizRepeats(quiz: readonly PracticeTask[]): Practice
   });
 }
 
+/** A new random order of the items, so a quiz is not the same clocks or turns every attempt. */
+export function shuffled<T>(items: readonly T[]): T[] {
+  const next = [...items];
+  for (let i = next.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [next[i], next[j]] = [next[j]!, next[i]!];
+  }
+  return next;
+}
+
 export function withoutRepeats(build: () => PracticeTask[]): PracticeTask[] {
   let quiz = build();
   for (let draw = 1; draw < MAX_QUIZ_DRAWS && measurelandsQuizRepeats(quiz).length > 0; draw += 1) {

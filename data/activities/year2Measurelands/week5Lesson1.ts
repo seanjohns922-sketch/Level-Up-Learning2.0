@@ -5,6 +5,7 @@ import {
   getClockMemory,
   type ClockSpec,
 } from "@/data/activities/year2Measurelands/week5ClockCore";
+import { shuffled } from "@/data/activities/year2Measurelands/quizUtils";
 
 // Measurelands · Level 2 · Week 5 · Lesson 1 — O'Clock Time.
 // The first analog-clock lesson isolates one rule: minute hand at 12 means
@@ -63,5 +64,5 @@ export function resetY2MeasurelandsWeek5Lesson1TaskSessionState() {
 }
 
 export function buildY2MeasurelandsWeek5Lesson1QuizTasks(): PracticeTask[] {
-  return READ_SEQUENCE.slice(0, 5).map((spec) => buildReadClockTask({ ...spec, badgeLabel: "O'Clock Quiz" }));
+  return shuffled(READ_SEQUENCE).slice(0, 5).map((spec) => buildReadClockTask({ ...spec, badgeLabel: "O'Clock Quiz" }));
 }

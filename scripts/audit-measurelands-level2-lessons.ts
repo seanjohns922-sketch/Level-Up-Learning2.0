@@ -10,7 +10,7 @@ import { buildY2MeasurelandsWeek4QuizTasks } from "../data/activities/year2Measu
 import { buildY2MeasurelandsWeek5QuizTasks } from "../data/activities/year2Measurelands/week5Quiz";
 import { buildY2MeasurelandsWeek6QuizTasks } from "../data/activities/year2Measurelands/week6Quiz";
 import { buildY2MeasurelandsWeek7QuizTasks } from "../data/activities/year2Measurelands/week7Quiz";
-import { measurelandsQuizRepeats } from "../data/activities/year2Measurelands/quizUtils";
+import { measurelandsQuizRepeats, measurelandsShownKey } from "../data/activities/year2Measurelands/quizUtils";
 import { Y2_CAPACITY_CONTAINERS } from "../data/activities/year2Measurelands/week3Lesson1";
 import { MASS_OBJECTS } from "../data/activities/year1Measurelands/week2Lesson1";
 import guides from "../data/lesson-guides/measurement/level2.json" with { type: "json" };
@@ -195,6 +195,24 @@ for (const [week, build] of quizzes) {
   }
 }
 assert(readClockAnswerSlots.size >= 2, "Clock-reading answers always sit in the same option slot.");
+// The clock and turn quizzes draw again each attempt: not one fixed quiz with fixed answer slots.
+for (const [week, build] of quizzes.filter(([week]) => week === 5 || week === 6)) {
+  const drawn = new Set<string>();
+  const slotsBySlot = new Map<number, Set<string>>();
+  for (let draw = 0; draw < 50; draw += 1) {
+    const quiz = build() as Task[];
+    drawn.add(measurelandsShownKey(quiz.map((task) => ({ ...task, options: undefined }))));
+    quiz.forEach((task, slot) => {
+      const answer = task.kind === "fractionTurn" ? task.correctOption : task.kind === "analogClock" ? String(task.correctOptionId) : null;
+      if (!answer || !task.options) return;
+      const position = task.options.map(optionKey).indexOf(answer);
+      slotsBySlot.set(slot, (slotsBySlot.get(slot) ?? new Set()).add(String(position)));
+    });
+  }
+  assert(drawn.size > 1, `Week ${week} quiz is the same quiz every attempt.`);
+  const fixed = [...slotsBySlot].filter(([, positions]) => positions.size === 1).map(([slot]) => slot + 1);
+  assert(fixed.length === 0, `Week ${week} quiz questions ${fixed.join(", ")} always have the answer in the same slot.`);
+}
 // "Teddy" in a guide is the lessons' "Teddy Bear", so match on the first word.
 const pooled = [
   ...MASS_OBJECTS.map((o) => ({ label: o.label, count: o.cubes, unit: "cubes" })),

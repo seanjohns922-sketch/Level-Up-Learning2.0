@@ -1,4 +1,5 @@
 import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-task";
+import { shuffled } from "@/data/activities/year2Measurelands/quizUtils";
 
 type Task = Extract<PracticeTask, { kind: "fractionTurn" }>;
 type Memory = { cursor: number };
@@ -33,5 +34,7 @@ export function generateY2MeasurelandsWeek5Lesson3Task(lessonId: string, _diffic
 
 export function resetY2MeasurelandsWeek5Lesson3TaskSessionState() { memory.clear(); }
 export function buildY2MeasurelandsWeek5Lesson3QuizTasks(): PracticeTask[] {
-  return [buildFraction(0), buildFraction(1), buildFraction(2), buildFraction(1), buildFraction(2)];
+  // Only three pictures exist (halves, quarters, eighths), so all three appear
+  // and two come again, in a new order each attempt.
+  return shuffled([0, 1, 2, ...shuffled([0, 1, 2]).slice(0, 2)]).map((index) => buildFraction(index));
 }

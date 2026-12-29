@@ -8,6 +8,7 @@ import {
   normalizeHour,
   type ClockSpec,
 } from "@/data/activities/year2Measurelands/week5ClockCore";
+import { shuffled } from "@/data/activities/year2Measurelands/quizUtils";
 
 // Measurelands · Level 2 · Week 6 · Lesson 2 — Quarter To Time.
 // The key misconception is naming the hour the hand came from instead of the
@@ -82,6 +83,13 @@ function buildFindTask(index: number): PracticeTask {
 
 function buildMovingTowardTask(spec: ClockSpec): PracticeTask {
   const nextHour = normalizeHour(spec.hour + 1);
+  const hourOption = (id: string, hour: number) => ({ id, label: String(normalizeHour(hour)), hour: normalizeHour(hour), minute: 45 as const });
+  // Three hours in counting order. The hour after next or the hour before the
+  // one it came from fills the third place, so the right hour moves between
+  // the middle and the end.
+  const options = Math.random() < 0.5
+    ? [hourOption("came-from", spec.hour), hourOption("correct", nextHour), hourOption("after-next", nextHour + 1)]
+    : [hourOption("before", spec.hour - 1), hourOption("came-from", spec.hour), hourOption("correct", nextHour)];
   return {
     kind: "analogClock",
     scene: "read",
@@ -92,11 +100,7 @@ function buildMovingTowardTask(spec: ClockSpec): PracticeTask {
     prompt: "The hour hand is moving toward...",
     speakText: "Look at the short hour hand. Which hour is it moving toward?",
     badgeLabel: "Next Hour",
-    options: [
-      { id: "came-from", label: String(normalizeHour(spec.hour)), hour: normalizeHour(spec.hour), minute: 45 },
-      { id: "correct", label: String(nextHour), hour: nextHour, minute: 45 },
-      { id: "after-next", label: String(normalizeHour(nextHour + 1)), hour: normalizeHour(nextHour + 1), minute: 45 },
-    ],
+    options,
     correctOptionId: "correct",
     feedback: {
       correct: `Yes — the hour hand is moving toward ${nextHour}.`,
@@ -127,11 +131,14 @@ export function resetY2MeasurelandsWeek6Lesson2TaskSessionState() {
 }
 
 export function buildY2MeasurelandsWeek6Lesson2QuizTasks(): PracticeTask[] {
+  const [firstRead, secondRead, toward] = shuffled(READ_SEQUENCE);
+  const [find] = shuffled([0, 1, 2]);
+  const [build] = shuffled(BUILD_SEQUENCE);
   return [
-    buildReadClockTask({ ...READ_SEQUENCE[0]!, badgeLabel: "Quarter To Quiz" }),
-    buildFindTask(0),
-    buildMovingTowardTask(READ_SEQUENCE[0]!),
-    buildReadClockTask({ ...READ_SEQUENCE[1]!, badgeLabel: "Quarter To Quiz" }),
-    buildBuildClockTask({ ...BUILD_SEQUENCE[0]!, badgeLabel: "Quarter To Quiz" }),
+    buildReadClockTask({ ...firstRead!, badgeLabel: "Quarter To Quiz" }),
+    buildFindTask(find!),
+    buildMovingTowardTask(toward!),
+    buildReadClockTask({ ...secondRead!, badgeLabel: "Quarter To Quiz" }),
+    buildBuildClockTask({ ...build!, badgeLabel: "Quarter To Quiz" }),
   ];
 }
