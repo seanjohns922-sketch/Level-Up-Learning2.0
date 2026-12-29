@@ -6,10 +6,10 @@
 //
 // Two sources, both read from the generated question:
 //   - data: fields the question carries (hint, helper, notes, labels, placeholders, the prompt itself);
-//   - components: help a component draws by itself for a task kind and scene. Number Nexus and
-//     Measurelands weekly quizzes (Ground to Level 7) are drawn by app/session/page.tsx with
-//     TaskRenderer and NO assessmentMode, so the lesson-mode help of each card is on. The other realms'
-//     quizzes (StarpathVoyageQuiz) pass assessmentMode, so their gated help is off.
+//   - components: help a component draws by itself for a task kind and scene. Every weekly quiz passes
+//     assessmentMode (and weeklyQuiz) to TaskRenderer: Number Nexus and Measurelands (Ground to Level 7)
+//     from app/session/page.tsx, the other realms from StarpathVoyageQuiz. Help a card hides in
+//     assessmentMode is off; the table lists the help Measurelands cards still show in a quiz.
 // The component table was checked against components/ on 29 Dec 2026; each entry names its file.
 //
 // Never flagged: feedback and explanations shown after answering (feedback*, explanation, steps,
@@ -189,9 +189,6 @@ const MEASURELANDS: Rule[] = [
   { realm: "measurement", levels: [4], kind: "timeQuest", scenes: ["timeline"], tag: "running count", where: "MeasurelandsTimeline", text: "the duration bracket updates as the child taps" },
   { realm: "measurement", levels: ALL, kind: "metricUnit", scenes: ["accuracyPick"], tag: "strategy note", where: "task note", text: "note", when: (t) => Boolean(text(t.note)) },
   { realm: "measurement", levels: ALL, kind: "precisionMeasure", scenes: ["whichAccurate"], tag: "strategy note", where: "task note", text: "note", when: (t) => Boolean(text(t.note)) },
-  { realm: "measurement", levels: [5], kind: "protractor", scenes: ["construct"], tag: "walked to the answer", where: "MeasurelandsProtractorCard construct", text: "target ghost, live degrees, snap; Build opens only at the target" },
-  { realm: "measurement", levels: [5], kind: "protractor", scenes: ["read"], tag: "answer shown", where: "MeasurelandsProtractorCard guidance", text: "the correct scale glows: \"Read from the 0° on your baseline arm.\"", when: (t) => (t.guidance ?? "full") === "full" },
-  { realm: "measurement", levels: [5], kind: "protractor", scenes: ["read", "whichScale", "mistake"], tag: "strategy note", where: "MeasurelandsProtractorCard baseline", text: "baseline arm glows: \"Read from the 0° on your baseline arm.\"", when: (t) => t.scene !== "read" || t.guidance === "baseline" },
   { realm: "measurement", levels: [5, 6], kind: "time24", scenes: ["convert"], tag: "answer shown", where: "MeasurelandsTime24Card placeholder", text: "the box says \"e.g. 19:45\"", when: (t) => answerOf(t) === "19:45" || t.correctDisplay === "19:45" },
   { realm: "measurement", levels: [5], kind: "time24", scenes: ["departure"], tag: "answer shown", where: "MeasurelandsTime24Card timetable", text: "the asked destination's row is highlighted" },
   { realm: "measurement", levels: [5], kind: "time24", scenes: ["midnight"], tag: "worked example", where: "MeasurelandsTime24Card midnight", text: "the other card shows its 24-hour value" },

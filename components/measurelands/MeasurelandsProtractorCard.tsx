@@ -148,11 +148,14 @@ function ConstructScene({
   onCorrect,
   onWrong,
   assessmentMode,
+  releasedTest,
 }: {
   task: ProtractorTask;
   onCorrect: (response?: string) => void;
   onWrong: (response?: string) => void;
   assessmentMode: boolean;
+  /** A released test (not a weekly quiz): exact marking and the saved response format. */
+  releasedTest: boolean;
 }) {
   const target = task.targetDeg ?? 45;
   const record = assessmentMode || Boolean(task.record);
@@ -163,10 +166,10 @@ function ConstructScene({
     setDeg(value);
   };
   // The released tests keep their exact marking; the lesson and the weekly quiz allow 1°.
-  const tolerance = assessmentMode ? 0 : ANGLE_BUILD_TOLERANCE;
+  const tolerance = releasedTest ? 0 : ANGLE_BUILD_TOLERANCE;
   const handleSubmit = () => {
     // The wrong-answer sheet shows "52°"; the released tests keep recording their saved response format.
-    const response = assessmentMode ? JSON.stringify({ degrees: deg }) : `${deg}°`;
+    const response = releasedTest ? JSON.stringify({ degrees: deg }) : `${deg}°`;
     if (Math.abs(deg - target) <= tolerance) onCorrect(response);
     else onWrong(response);
   };
@@ -317,7 +320,7 @@ function AlienScene({ task, onCorrect, onWrong }: { task: ProtractorTask; onCorr
   );
 }
 
-export function MeasurelandsProtractorCard({ task, onCorrect, onWrong, assessmentMode = false }: { task: ProtractorTask; onCorrect: (response?: string) => void; onWrong: (response?: string) => void; assessmentMode?: boolean }) {
+export function MeasurelandsProtractorCard({ task, onCorrect, onWrong, assessmentMode = false, weeklyQuiz = false }: { task: ProtractorTask; onCorrect: (response?: string) => void; onWrong: (response?: string) => void; assessmentMode?: boolean; weeklyQuiz?: boolean }) {
   switch (task.scene) {
     case "intro": return <IntroScene task={task} onCorrect={onCorrect} />;
     case "learn": return <LearnScene task={task} onCorrect={onCorrect} />;
@@ -328,6 +331,6 @@ export function MeasurelandsProtractorCard({ task, onCorrect, onWrong, assessmen
     case "read": return <ReadScene task={task} onCorrect={onCorrect} onWrong={onWrong} badge="Read the Protractor" assessmentMode={assessmentMode} />;
     case "whichScale": return <ReadScene task={task} onCorrect={onCorrect} onWrong={onWrong} badge="Which Scale?" assessmentMode={assessmentMode} />;
     case "mistake": return <MistakeScene task={task} onCorrect={onCorrect} onWrong={onWrong} assessmentMode={assessmentMode} />;
-    default: return <ConstructScene task={task} onCorrect={onCorrect} onWrong={onWrong} assessmentMode={assessmentMode} />;
+    default: return <ConstructScene task={task} onCorrect={onCorrect} onWrong={onWrong} assessmentMode={assessmentMode} releasedTest={assessmentMode && !weeklyQuiz} />;
   }
 }

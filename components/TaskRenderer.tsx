@@ -366,7 +366,10 @@ function TaskRendererInner({
   assessmentMode?: boolean;
   editableAssessmentMode?: boolean;
   assessmentAnswer?: string;
-  /** A weekly quiz records answers like a test, but keeps the lessons' hands-on activities. */
+  /**
+   * A weekly quiz (with assessmentMode): no lesson help, like a test, but it keeps the lessons'
+   * hands-on activities and marking. assessmentMode alone is a released test.
+   */
   weeklyQuiz?: boolean;
 }) {
   const { markCorrect, markCorrectSoft, markWrong, advanceIntro, markAttempted, recordAssessmentAnswer } = callbacks;
@@ -614,7 +617,7 @@ function TaskRendererInner({
     case "perimeterCalc":
       return wrapMeasurelands(<MeasurelandsSurveyorCard key={k} task={t} onCorrect={onC} onWrong={onW} assessmentMode={assessmentMode} />);
     case "timeQuest":
-      return wrapMeasurelands(<MeasurelandsTimeQuestCard key={k} task={t} onCorrect={onC} onWrong={onW} assessmentMode={assessmentMode} />);
+      return wrapMeasurelands(<MeasurelandsTimeQuestCard key={k} task={t} onCorrect={onC} onWrong={onW} assessmentMode={assessmentMode} weeklyQuiz={weeklyQuiz} />);
     case "fractionTurn":
       return wrapMeasurelands(<MeasurelandsFractionTurnCard key={k} task={t} onCorrect={onC} onWrong={onW} />);
     case "angleQuest":
@@ -628,7 +631,7 @@ function TaskRendererInner({
     case "timetable":
       return wrapMeasurelands(<MeasurelandsTimetableCard key={k} task={t} onCorrect={onC} onWrong={onW} />);
     case "protractor":
-      return wrapMeasurelands(<MeasurelandsProtractorCard key={k} task={t} onCorrect={onC} onWrong={onW} assessmentMode={assessmentMode} />);
+      return wrapMeasurelands(<MeasurelandsProtractorCard key={k} task={t} onCorrect={onC} onWrong={onW} assessmentMode={assessmentMode} weeklyQuiz={weeklyQuiz} />);
     case "massMeasure":
       return wrapMeasurelands(<MeasurelandsMassMeasureCard key={k} task={t} onCorrect={onC} onWrong={onW} />);
     case "massUnit":

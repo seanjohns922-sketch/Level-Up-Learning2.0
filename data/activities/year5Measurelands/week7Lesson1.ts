@@ -10,6 +10,7 @@ import { withoutRepeats } from "@/data/activities/year2Measurelands/quizUtils";
 //   B. whichScale — read from the glowing baseline (student picks the scale).
 //   C. mistake    — what mistake did Professor Gauge make?
 
+type ProtractorTask = Extract<PracticeTask, { kind: "protractor" }>;
 type LessonMemory = { introShown: boolean; cursor: number };
 const lessonMemory = new Map<string, LessonMemory>();
 const ROTATION: Array<"read" | "whichScale" | "mistake"> = ["read", "whichScale", "mistake", "read", "whichScale", "mistake"];
@@ -36,7 +37,16 @@ export function resetY5MeasurelandsWeek7Lesson1TaskSessionState() {
   lessonMemory.clear();
 }
 
+/**
+ * The weekly quiz asks the reading plainly: the protractor shows no glowing scale (assessmentMode),
+ * so the prompt and read-aloud do not mention one or say where to start.
+ */
+function quizReading(task: ProtractorTask): ProtractorTask {
+  const prompt = "What is the angle on the protractor?";
+  return { ...task, prompt, speakText: prompt, badgeLabel: "Read the Protractor" };
+}
+
 export function buildY5MeasurelandsWeek7Lesson1QuizTasks(): PracticeTask[] {
   // Redraw until no question repeats within this lesson's quiz slots.
-  return withoutRepeats(() => [readTask(), whichScaleTask(), mistakeTask(), readTask(), whichScaleTask()]);
+  return withoutRepeats(() => [quizReading(readTask()), quizReading(whichScaleTask()), mistakeTask(), quizReading(readTask()), quizReading(whichScaleTask())]);
 }

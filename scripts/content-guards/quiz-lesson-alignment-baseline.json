@@ -1872,30 +1872,6 @@
     "reason": "help in quiz: worked example · MeasurelandsTime24Card midnight"
   },
   {
-    "key": "L5|measurement|w7|l1|help|answer shown · MeasurelandsProtractorCard guidance",
-    "level": 5,
-    "realm": "measurement",
-    "week": 7,
-    "lesson": 1,
-    "reason": "help in quiz: answer shown · MeasurelandsProtractorCard guidance"
-  },
-  {
-    "key": "L5|measurement|w7|l1|help|strategy note · MeasurelandsProtractorCard baseline",
-    "level": 5,
-    "realm": "measurement",
-    "week": 7,
-    "lesson": 1,
-    "reason": "help in quiz: strategy note · MeasurelandsProtractorCard baseline"
-  },
-  {
-    "key": "L5|measurement|w7|l2|help|walked to the answer · MeasurelandsProtractorCard construct",
-    "level": 5,
-    "realm": "measurement",
-    "week": 7,
-    "lesson": 2,
-    "reason": "help in quiz: walked to the answer · MeasurelandsProtractorCard construct"
-  },
-  {
     "key": "L5|measurement|w7|l3|kind|protractor:closest",
     "level": 5,
     "realm": "measurement",

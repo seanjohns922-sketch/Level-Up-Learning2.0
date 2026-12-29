@@ -439,9 +439,9 @@ function ItineraryScene({ task, onCorrect, onWrong }: { task: TimeTask; onCorrec
   );
 }
 
-export function MeasurelandsTimeQuestCard({ task, onCorrect, onWrong, assessmentMode = false }: { task: TimeTask; onCorrect: () => void; onWrong: () => void; assessmentMode?: boolean }) {
+export function MeasurelandsTimeQuestCard({ task, onCorrect, onWrong, assessmentMode = false, weeklyQuiz = false }: { task: TimeTask; onCorrect: () => void; onWrong: () => void; assessmentMode?: boolean; weeklyQuiz?: boolean }) {
   // Level 4 lessons and weekly quizzes: elapsed time on a clock you turn, conversions typed.
-  const level4 = useLessonLevel() === MEASURELANDS_L4_HANDS_ON_LEVEL && !assessmentMode;
+  const level4 = useLessonLevel() === MEASURELANDS_L4_HANDS_ON_LEVEL && (!assessmentMode || weeklyQuiz);
   if (level4 && clockElapsedTask(task)) return <TypedElapsedScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
   if (level4 && conversionTypedTask(task)) return <TypedConvertScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
   switch (task.scene) {

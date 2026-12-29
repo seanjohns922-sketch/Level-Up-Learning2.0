@@ -9789,6 +9789,8 @@ function SessionPage({
                         <TaskRenderer
                           task={currentQuiz.practiceTask}
                           taskNonce={quizIndex}
+                          assessmentMode
+                          weeklyQuiz
                           callbacks={{
                             markCorrect: () =>
                               setQuizLessonActivityResults((prev) => ({
