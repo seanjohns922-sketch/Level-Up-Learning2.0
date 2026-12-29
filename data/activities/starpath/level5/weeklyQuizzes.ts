@@ -4,14 +4,12 @@ import { buildTask, chooseNetTask, classifyTask, foldPredictTask, relationTask, 
 import { nameSolidTask, solidFacesTask, solidPartsTask } from "./solidTasks";
 import { countVariedTask, reasonVariedTask, selectValidVariedTask, varied } from "./lessonVariety";
 import { checkTask, compareTask, describeTask, translateTapTask, reflectTapTask, rotateTapTask } from "./transformTasks";
+import { quizQuestionKey } from "@/lib/weekly-quiz-contract";
 
 type TaskFactory = (round: number, target: number) => PracticeTask;
 
 /** Two generators taking turns in one lesson block (a lesson that practises both). */
 const alternate = (first: TaskFactory, second: TaskFactory): TaskFactory => (round, target) => (round % 2 ? second(round, target) : first(round, target));
-
-// What a child sees, ignoring target numbers and net ids, for the within-quiz repeat check.
-const shownKey = (task: PracticeTask) => JSON.stringify({ ...task, target: 0, netId: "" });
 
 // The same fifteen questions on every build of a week's quiz, so a quiz resumed after a reload shows
 // the questions its saved answers belong to. The week's seed fixes the start; a draw that repeats a
@@ -22,7 +20,7 @@ function build(factories: readonly [TaskFactory, TaskFactory, TaskFactory], seed
     const offset = seed + draw * 97;
     let target = 0;
     tasks = factories.flatMap((factory, lessonIndex) => Array.from({ length: 5 }, (_, i) => factory(offset + lessonIndex * 10 + i, (target += 1))));
-    if (new Set(tasks.map(shownKey)).size === tasks.length) break;
+    if (new Set(tasks.map(quizQuestionKey)).size === tasks.length) break;
   }
   return tasks;
 }

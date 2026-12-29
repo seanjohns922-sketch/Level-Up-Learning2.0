@@ -26,6 +26,7 @@ import { spotErrorTask } from "@/data/activities/statistica/level5";
 import { getChanceHollowWeeklyQuizTasks } from "@/data/activities/chanceHollow/weeklyQuizBank";
 import { getChanceHollowLevel5TaskSet } from "@/data/activities/chanceHollow/level5";
 import { buildYear5NumberNexusWeeklyQuiz } from "@/data/quizzes/year5NumberNexus";
+import { quizQuestionKey } from "@/lib/weekly-quiz-contract";
 
 // Level 5 lesson and weekly-quiz integrity, many draws each. Guards faults found in the
 // December 2026 Level 5 audit: a place value chart of 2.3 that offered both "2.3" and
@@ -241,11 +242,7 @@ for (let run = 0; run < 60; run += 1) {
 }
 
 // Measurelands weekly quizzes: no lesson's five questions repeat one another, and no week repeats across lessons.
-const shownKey = (task: PracticeTask) => {
-  const { feedback: _feedback, speakText: _speak, ...rest } = task as PracticeTask & { feedback?: unknown; speakText?: unknown };
-  const options = "options" in rest && Array.isArray(rest.options) ? [...rest.options].map((option) => JSON.stringify(option)).sort() : undefined;
-  return JSON.stringify({ ...rest, options });
-};
+const shownKey = quizQuestionKey;
 for (let run = 0; run < RUNS; run += 1) {
   for (let week = 1; week <= 7; week += 1) {
     for (let lesson = 1; lesson <= 3; lesson += 1) {
@@ -415,14 +412,14 @@ for (const [lessonId, content] of Object.entries(LEVEL_FIVE_LESSON_CONTENT)) {
   if (lessonId === "y5-space-w4-l1") continue;
   const set = content.createTaskSet();
   const seen: string[] = [];
-  for (let call = 0; call < 4; call += 1) seen.push(shownKey({ ...set.activities[call % 3]!(lessonContext), target: 0 } as PracticeTask));
+  for (let call = 0; call < 4; call += 1) seen.push(shownKey(set.activities[call % 3]!(lessonContext)));
   assert.equal(new Set(seen).size, 4, `Starpath ${lessonId} repeats a question within its first four`);
 }
 
 // Starpath weekly quizzes: fifteen different questions every week.
 for (let week = 1; week <= 7; week += 1) {
   const quiz = getStarpathQuizTasks("level-5", week) as PracticeTask[];
-  assert.equal(new Set(quiz.map((task) => shownKey({ ...task, target: 0 } as PracticeTask))).size, quiz.length, `Starpath Level 5 Week ${week} quiz repeats a question`);
+  assert.equal(new Set(quiz.map(shownKey)).size, quiz.length, `Starpath Level 5 Week ${week} quiz repeats a question`);
 }
 
 // Pattern Peaks Level 5 Weeks 1–2 teach fact families, so every card shows a whole known fact

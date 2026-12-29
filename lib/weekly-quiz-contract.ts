@@ -29,3 +29,19 @@ export function weeklyQuizFingerprint(questions: readonly unknown[]): string {
   }
   return `${questions.length}:${(hash >>> 0).toString(36)}`;
 }
+
+/** Fields that never tell two questions apart: their feedback, read-aloud text and target number. */
+const NON_QUESTION_FIELDS = new Set(["feedback", "speakText", "target"]);
+
+/**
+ * A question's identity for repeat checks: everything but its feedback, read-aloud text and target
+ * number, with answer choices compared in any order (the same choices shuffled are the same question).
+ */
+export function quizQuestionKey(question: object): string {
+  const shown = Object.fromEntries(Object.entries(question).filter(([field]) => !NON_QUESTION_FIELDS.has(field)));
+  for (const field of ["options", "textOptions"]) {
+    const choices = shown[field];
+    if (Array.isArray(choices)) shown[field] = choices.map((choice: unknown) => JSON.stringify(choice)).sort();
+  }
+  return JSON.stringify(shown);
+}
