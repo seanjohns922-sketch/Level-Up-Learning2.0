@@ -405,6 +405,12 @@ export function LessonConceptIntro({
 
 const TOP_BAR_PILL = "inline-flex min-h-12 items-center gap-2 rounded-full border border-white/20 bg-black/40 px-5 text-base font-bold text-white backdrop-blur-md transition hover:bg-black/55";
 const HERO_FADE = "linear-gradient(180deg, #000 55%, transparent 100%)";
+/**
+ * On short screens (school iPads in landscape: 1180 × 820, 1024 × 768 and shorter) the Begin bar
+ * is pinned to the bottom of the window, in one row, so the start button is never below the fold.
+ * Taller screens keep the bar where it is.
+ */
+const SHORT_SCREEN_START_BAR = "[@media(max-height:860px)]:sticky [@media(max-height:860px)]:bottom-2 [@media(max-height:860px)]:z-20 [@media(max-height:860px)]:flex-row [@media(max-height:860px)]:items-center [@media(max-height:860px)]:backdrop-blur-md [@media(max-height:860px)]:shadow-[0_-14px_36px_rgba(0,0,0,0.5)]";
 
 export function RealmLessonHome({
   realm,
@@ -615,7 +621,7 @@ export function RealmLessonHome({
           </section>
         </div>
 
-        <section className="flex flex-col gap-4 rounded-[28px] border p-4 sm:p-5 2xl:flex-row 2xl:items-center" style={{ background: theme.panelBg, borderColor: theme.panelBorder }}>
+        <section data-lesson-start-bar className={`flex flex-col gap-4 rounded-[28px] border p-4 sm:p-5 2xl:flex-row 2xl:items-center ${SHORT_SCREEN_START_BAR}`} style={{ background: theme.panelBg, borderColor: theme.panelBorder }}>
           <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
             <span className="mr-1 font-[family-name:var(--font-display)] text-xs font-black uppercase tracking-[0.12em]" style={{ color: theme.accent }}>{theme.rewardLabel}</span>
             {[
@@ -633,7 +639,7 @@ export function RealmLessonHome({
             ))}
           </div>
 
-          <div className="flex flex-col items-stretch gap-3 sm:flex-row sm:items-center sm:justify-end 2xl:shrink-0">
+          <div className="flex flex-col items-stretch gap-3 sm:flex-row sm:items-center sm:justify-end 2xl:shrink-0 [@media(max-height:860px)]:shrink-0">
             <div className="flex items-center justify-center gap-2 px-2 font-bold" style={{ color: theme.accentSoft }}>
               <Clock3 className="h-5 w-5" style={{ color: theme.accent }} />
               <span className="whitespace-nowrap">Approximately 9 minutes</span>
