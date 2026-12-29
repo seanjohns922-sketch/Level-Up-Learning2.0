@@ -376,6 +376,15 @@ for (let week = 1; week <= 7; week += 1) {
   assert.equal(new Set(quiz.map((task) => shownKey({ ...task, target: 0 } as PracticeTask))).size, quiz.length, `Starpath Level 5 Week ${week} quiz repeats a question`);
 }
 
+// Pattern Peaks Level 5 Weeks 1–2 teach fact families, so every card shows a whole known fact
+// (no "?"), such as 7 × 12 = 84 or 84 ÷ 12 = 7, beside the fact to complete.
+const showsKnownFact = (visual: unknown): boolean =>
+  ((visual as { cards?: Array<{ tokens: string[]; result?: string }> }).cards ?? []).some(({ tokens, result }) => {
+    if (result !== undefined || tokens.length !== 5 || tokens[3] !== "=") return false;
+    const [x, y, z] = [tokens[0], tokens[2], tokens[4]].map(Number) as [number, number, number];
+    return (tokens[1] === "×" && x * y === z) || (tokens[1] === "÷" && y * z === x);
+  });
+
 // Pattern Peaks weekly quizzes: fifteen different questions, and Weeks 1–2 test the fact families taught.
 for (let week = 1; week <= 7; week += 1) {
   const quiz = getPatternPeaksWeeklyQuizTasks(5, week)!;
@@ -384,14 +393,14 @@ for (let week = 1; week <= 7; week += 1) {
   if (week > 2) continue;
   for (const question of questions) {
     assert(question && !/sequence/i.test(question.prompt), `Pattern Peaks Level 5 Week ${week} quiz asks about sequences, not the fact families taught: ${question?.prompt}`);
-    const shownNumbers: string[] = JSON.stringify(question.visual).match(/\d+/g) ?? [];
-    if (/How many groups/.test(question.prompt) && week === 1) assert(!shownNumbers.includes(String(question.answer)), `Pattern Peaks Level 5 Week 1 card shows the answer ${question.answer}`);
+    assert(showsKnownFact(question.visual), `Pattern Peaks Level 5 Week ${week} quiz card shows no known fact: ${question.prompt}`);
   }
 }
 
-// Pattern Peaks Level 5 (28 Dec audit): no typed answer is printed on its own card (the fact
-// family cards showed "8 × 12 = 96" beside "96 ÷ 8 = ?"), no choice helper names the answer, and
-// number answers are typed, not picked.
+// Pattern Peaks Level 5 (28 Dec audit): no typed answer is printed on its own card (the Week 2
+// scaled cards must not show it beside "960 ÷ 8 = ?"), no choice helper names the answer, and
+// number answers are typed, not picked. Week 1 is the exception: its known fact beside the
+// related fact (7 × 12 = 84 beside 84 ÷ 7 = ?) is the skill, so it must be shown.
 {
   const cardNumbers = (visual: unknown): string[] => {
     const text = JSON.stringify(visual ?? {});
@@ -400,13 +409,15 @@ for (let week = 1; week <= 7; week += 1) {
   };
   // The lessons whose cards printed the answer. (Elsewhere a small number such as 10 can be both
   // a factor on the card and, by chance, an answer, which is not a giveaway.)
-  const GIVEAWAY_LESSONS = /^y5-algebra-w(1|2|8)-l\d$|^y5-algebra-w(3-l3|6-l3|7-l2)$/;
+  const GIVEAWAY_LESSONS = /^y5-algebra-w(2|8)-l\d$|^y5-algebra-w(3-l3|6-l3|7-l2)$/;
+  const FACT_FAMILY_LESSONS = /^y5-algebra-w(1|2)-l\d$/;
   for (const week of PATTERN_PEAKS_PROGRAMS["Year 5"]) {
     for (const lesson of week.lessons) {
       for (const activity of lesson.activities ?? []) {
         for (let draw = 0; draw < 60; draw += 1) {
           const question = generatePatternPeaksQuestion(5, lesson, activity) as { kind: string; prompt: string; answer: string; helper?: string; options?: string[]; visual?: unknown };
           if (question.kind === "typed_response") {
+            if (FACT_FAMILY_LESSONS.test(lesson.id)) assert(showsKnownFact(question.visual), `Pattern Peaks ${lesson.id}: the card shows no known fact (${question.prompt})`);
             if (GIVEAWAY_LESSONS.test(lesson.id)) assert(!cardNumbers(question.visual).includes(String(question.answer)), `Pattern Peaks ${lesson.id}: the card shows the answer ${question.answer} (${question.prompt})`);
           } else {
             assert(!question.helper || !question.helper.includes(String(question.answer)), `Pattern Peaks ${lesson.id}: the helper names the answer (${question.helper})`);
@@ -416,7 +427,7 @@ for (let week = 1; week <= 7; week += 1) {
       }
     }
   }
-  for (let week = 1; week <= 7; week += 1) {
+  for (let week = 2; week <= 7; week += 1) {
     for (const task of getPatternPeaksWeeklyQuizTasks(5, week)!) {
       if (task.kind !== "patternPeaksQuestion" || task.question.kind !== "typed_response" || task.question.visual?.type === "balance_equation_card" && /different order/.test(task.question.visual.title ?? "")) continue;
       assert(!cardNumbers(task.question.visual).includes(String(task.question.answer)), `Pattern Peaks Level 5 Week ${week} quiz card shows the answer ${task.question.answer} (${task.question.prompt})`);
