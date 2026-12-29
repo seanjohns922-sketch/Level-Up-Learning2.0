@@ -149,18 +149,19 @@ function buildPlaceTask(memory: LessonMemory): EventTask {
 }
 
 // Activity C — which comes first / last? (compare event dates)
-function buildCompareTask(memory: LessonMemory, mode: "first" | "last"): EventTask {
+function buildCompareTask(memory: LessonMemory, mode: "first" | "last" | "middle"): EventTask {
   const m = pickMonth();
   const events = placeEvents(m.days, 3);
   const sorted = [...events].sort((a, b) => a.date - b.date);
-  const answer = mode === "first" ? sorted[0]! : sorted[sorted.length - 1]!;
+  const answer = mode === "first" ? sorted[0]! : mode === "middle" ? sorted[1]! : sorted[sorted.length - 1]!;
+  const question = mode === "first" ? "Which event happens first?" : mode === "middle" ? "Which event happens between the other two?" : "Which event happens last?";
   memory.lastDate = answer.date;
   return {
     kind: "calendarEvent",
     scene: "compare",
-    prompt: mode === "first" ? "Which event happens first?" : "Which event happens last?",
-    speakText: mode === "first" ? "Look at the dates. Which event happens first?" : "Look at the dates. Which event happens last?",
-    badgeLabel: mode === "first" ? "Which Comes First?" : "Which Comes Last?",
+    prompt: question,
+    speakText: `Look at the dates. ${question}`,
+    badgeLabel: mode === "first" ? "Which Comes First?" : mode === "middle" ? "Which Comes Between?" : "Which Comes Last?",
     days: m.days,
     startWeekday: m.start,
     monthLabel: m.name,
@@ -169,8 +170,10 @@ function buildCompareTask(memory: LessonMemory, mode: "first" | "last"): EventTa
     textOptions: shuffle(events.map((e) => e.label)),
     correctTextOption: answer.label,
     feedback: {
-      correct: `Yes — ${answer.label} on the ${ordinal(answer.date)} is ${mode === "first" ? "the earliest" : "the latest"} date!`,
-      wrong: mode === "first" ? "The first event has the smallest date." : "The last event has the biggest date.",
+      correct: mode === "middle"
+        ? `Yes — ${answer.label} on the ${ordinal(answer.date)} comes between the other two dates!`
+        : `Yes — ${answer.label} on the ${ordinal(answer.date)} is ${mode === "first" ? "the earliest" : "the latest"} date!`,
+      wrong: mode === "first" ? "The first event has the smallest date." : mode === "middle" ? "Put the dates in order. The middle date comes between the other two." : "The last event has the biggest date.",
     },
   };
 }
@@ -205,6 +208,6 @@ export function buildY1MeasurelandsWeek6Lesson3QuizTasks(): PracticeTask[] {
     buildPlaceTask(seed),
     buildCompareTask(seed, "first"),
     buildCompareTask(seed, "last"),
-    buildCompareTask(seed, "first"),
+    buildCompareTask(seed, "middle"),
   ];
 }
