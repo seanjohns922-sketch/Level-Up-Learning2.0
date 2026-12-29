@@ -322,6 +322,23 @@ for (let week = 1; week <= 12; week += 1) {
       }
     }
   }
+  if (week === 3) {
+    // N3-02: each lesson's items invite its strategy, not a generic column sum.
+    for (const item of quiz) {
+      const [, x, y] = /^Calculate (\d+) \+ (\d+)\.$/.exec(item.prompt) ?? [];
+      assert(x && y, `${item.id} is not an addition: ${item.prompt}`);
+      const [a, b] = [Number(x), Number(y)];
+      if (item.lessonTag === 1) assert(Math.abs(a - b) <= 2, `${item.id} is not a near double: ${item.prompt}`);
+      if (item.lessonTag === 2) assert(b < 10 && (a % 10) + b > 10, `${item.id} does not bridge a ten: ${item.prompt}`);
+      if (item.lessonTag === 3) assert(b % 10 >= 8, `${item.id} has nothing to round and adjust: ${item.prompt}`);
+    }
+  }
+  if (week === 4) {
+    const lessonPrompt = [/^Calculate \d+ − \d+\.$/, /^(How much more is|What is the difference between) /, /^If \d+ \+ \d+ = \d+, what is \d+ − \d+\?$/];
+    for (const item of quiz) assert(lessonPrompt[item.lessonTag - 1]!.test(item.prompt), `${item.id} does not test its lesson: ${item.prompt}`);
+  }
+  if (week === 6) assert(quiz.filter((item) => item.lessonTag === 2).every((item) => /, then /.test(item.prompt)), "Week 6 Lesson 2 quiz items must be two-step stories.");
+  if (week === 7) assert(quiz.filter((item) => item.lessonTag === 3).every((item) => item.kind === "typed" && /[×÷].*\?$/.test(item.prompt)), "Week 7 Lesson 3 must turn the array around or divide with it.");
   if (week === 9) assert(quiz.some((item) => item.visual?.type === "money"), "Week 9 quiz omits Australian money visuals.");
   if (week === 10) assert(quiz.some((item) => item.prompt.includes("If the input is even")), "Week 10 quiz omits decision algorithms.");
   if (week === 11 || week === 12) assert(quiz.some((item) => item.visual?.type === "fraction"), `Week ${week} quiz omits fraction visuals.`);

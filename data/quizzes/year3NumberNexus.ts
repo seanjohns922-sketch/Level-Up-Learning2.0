@@ -83,6 +83,26 @@ function descriptorsFor(week: number, lesson: Lesson) {
   return ["AC9M3N02"];
 }
 
+/** Week 3 addition pairs: Lesson 1 near doubles, Lesson 2 bridges to the next ten, Lesson 3 adds a number just under a ten. */
+const WEEK3_ADDITION: Record<Lesson, ReadonlyArray<readonly [number, number]>> = {
+  1: [[46, 47], [38, 39], [125, 126], [65, 67], [240, 241]],
+  2: [[38, 7], [47, 8], [56, 9], [129, 6], [265, 8]],
+  3: [[83, 19], [146, 29], [57, 38], [234, 99], [168, 49]],
+};
+
+/** Week 4 subtraction pairs: Lesson 1 counts up across close numbers or back a little, Lesson 2 finds a difference, Lesson 3 uses a known addition fact. */
+const WEEK4_SUBTRACTION: Record<Lesson, ReadonlyArray<readonly [number, number]>> = {
+  1: [[203, 197], [342, 5], [402, 396], [610, 8], [150, 144]],
+  2: [[85, 47], [132, 96], [250, 175], [318, 290], [406, 358]],
+  3: [[48, 68], [75, 26], [137, 45], [209, 64], [153, 98]],
+};
+
+/** Week 6 Lesson 2 two-step stories: an amount added and an amount taken away. */
+const WEEK6_TWO_STEP: ReadonlyArray<readonly [number, number]> = [[48, 30], [64, 45], [37, 80], [55, 120], [72, 64]];
+
+/** Week 7 Lesson 3 arrays: rows and counters in each row. */
+const WEEK7_LINKED_ARRAYS: ReadonlyArray<readonly [number, number]> = [[4, 6], [3, 7], [5, 8], [2, 9], [6, 4]];
+
 /** Week 5 "Use regrouping" pairs: Lesson 1 adds with a carry, Lesson 2 subtracts with a regroup, Lesson 3 subtracts across a zero. */
 const WEEK5_REGROUPING: Record<Lesson, ReadonlyArray<readonly [number, number]>> = {
   1: [[544, 138], [563, 145], [582, 152], [601, 159], [627, 168]],
@@ -133,11 +153,26 @@ function buildLesson(week: number, lesson: Lesson): Draft[] {
       return choice(qid, lesson, `${a} + ${b} was reported as ${a + b + 1_000}. Which estimate best checks that result?`, estimate, [estimate - 200, estimate + 200, a + b + 1_000]);
     }
 
-    if (week >= 3 && week <= 5) {
-      const a = 146 + week * 37 + lesson * 28 + index * 19;
-      const b = 58 + lesson * 13 + index * 7;
-      if (week === 3) return typed(qid, lesson, `Calculate ${a} + ${b}.`, a + b);
-      if (week === 4) return typed(qid, lesson, `Calculate ${a + b + 90} - ${b}.`, a + 90);
+    if (week === 3) {
+      // Each lesson's numbers invite its strategy: near doubles, bridge to 10, round and adjust.
+      const [a, b] = WEEK3_ADDITION[lesson][index]!;
+      return typed(qid, lesson, `Calculate ${a} + ${b}.`, a + b);
+    }
+
+    if (week === 4) {
+      const [a, b] = WEEK4_SUBTRACTION[lesson][index]!;
+      if (lesson === 1) return typed(qid, lesson, `Calculate ${a} − ${b}.`, a - b);
+      if (lesson === 2) {
+        return index % 2 === 0
+          ? typed(qid, lesson, `How much more is ${a} than ${b}?`, a - b)
+          : typed(qid, lesson, `What is the difference between ${a} and ${b}?`, a - b);
+      }
+      // Lesson 3: a known addition fact gives both related subtraction facts.
+      const takeFirst = index % 2 === 0;
+      return typed(qid, lesson, `If ${a} + ${b} = ${a + b}, what is ${a + b} − ${takeFirst ? a : b}?`, takeFirst ? b : a);
+    }
+
+    if (week === 5) {
       // Every Week 5 item needs the skill it checks: L1 carries, L2 regroups, L3 regroups across a zero.
       const [top, bottom] = WEEK5_REGROUPING[lesson][index]!;
       return lesson === 1
@@ -149,7 +184,13 @@ function buildLesson(week: number, lesson: Lesson): Draft[] {
       const start = 185 + index * 37;
       const change = 48 + lesson * 11 + index * 5;
       if (lesson === 1) return typed(qid, lesson, `A library had ${start} books and received ${change} more. How many books are there now?`, start + change);
-      if (lesson === 2) return typed(qid, lesson, `A hall had ${start + change} chairs. ${change} were moved. How many remain?`, start);
+      if (lesson === 2) {
+        const [first, second] = WEEK6_TWO_STEP[index]!;
+        const story = index % 2 === 0
+          ? `A hall had ${start} chairs. ${first} more were brought in, then ${second} were packed away. How many chairs are in the hall now?`
+          : `A library had ${start} books. It lent out ${second} books, then received ${first} new ones. How many books does it have now?`;
+        return typed(qid, lesson, story, start + first - second);
+      }
       const reported = start + change + 500;
       return choice(qid, lesson, `A calculation for ${start} + ${change} gives ${reported}. Is that result reasonable?`, "No, it is far too large.", ["Yes, it is close enough.", "No, it is too small.", "There is not enough information."]);
     }
@@ -159,7 +200,11 @@ function buildLesson(week: number, lesson: Lesson): Draft[] {
       const c = index + 4;
       if (lesson === 1) return typed(qid, lesson, "How many counters are in the array?", r * c, rows(r, c));
       if (lesson === 2) return typed(qid, lesson, `${r} rows of ${c} counters make how many counters?`, r * c, rows(r, c));
-      return choice(qid, lesson, `Which number sentence matches this array?`, `${r} × ${c} = ${r * c}`, [`${r} + ${c} = ${r + c}`, `${r * c} - ${r} = ${c}`, `${c} - ${r} = ${c - r}`], rows(r, c));
+      // Lesson 3: turn the array around, or use it to divide.
+      const [rowCount, rowSize] = WEEK7_LINKED_ARRAYS[index]!;
+      return index % 2 === 0
+        ? typed(qid, lesson, `${rowCount} × ${rowSize} = ${rowCount * rowSize}. What is ${rowSize} × ${rowCount}?`, rowCount * rowSize, rows(rowCount, rowSize))
+        : typed(qid, lesson, `The array has ${rowCount} equal rows. What is ${rowCount * rowSize} ÷ ${rowCount}?`, rowSize, rows(rowCount, rowSize));
     }
 
     if (week === 8) {
