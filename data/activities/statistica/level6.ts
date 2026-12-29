@@ -4,7 +4,6 @@ import {
   shapeConcentratedTask,
   shapeSpreadTask,
   shapeCompareTask,
-  shapeVariationTask,
   investigationTask,
 } from "@/data/activities/statistica/level4";
 import { modeFromListTask, modeReadTask } from "@/data/activities/statistica/level5";
@@ -407,6 +406,32 @@ export function rangeCompareTask(round: number, target: number): PracticeTask {
     options: order([{ id: "a", label: "Group A has the bigger range" }, { id: "b", label: "Group B has the bigger range" }], round),
     correctOptionIds: [answer],
     feedback: { correct: `Yes — its highest and lowest values are furthest apart (range ${range(answer === "a" ? a : b)}).`, wrong: "Find the highest and lowest bar in each group; the bigger gap is the bigger range." },
+  };
+}
+
+// Which group varies more? One group is tightly bunched and the other widely spread, so the range
+// (the spread measure Weeks 2 and 3 teach) decides it; the Level 4 dot-plot pairs all had range 4.
+const VARIATION_PAIRS: Array<[number[], number[]]> = [
+  [[11, 12, 10, 12, 11], [4, 18, 9, 15, 6]],
+  [[3, 17, 8, 14, 5], [9, 10, 9, 11, 10]],
+  [[20, 22, 21, 20, 22], [12, 25, 17, 29, 14]],
+  [[6, 21, 10, 3, 16], [13, 12, 14, 13, 12]],
+  [[15, 16, 15, 17, 16], [5, 20, 11, 24, 8]],
+  [[2, 14, 6, 19, 9], [8, 9, 7, 8, 9]],
+];
+export function spreadVariationTask(round: number, target: number): PracticeTask {
+  const ctx = pick(RANGE_CTX, round + 2);
+  const [a, b] = pick(VARIATION_PAIRS, round);
+  const answer = range(a) > range(b) ? "a" : "b";
+  return {
+    kind: "statisticaShape", mode: "variation", target, display: "columns",
+    categories: rangeCats(ctx.labels, a, C.teal), categoriesB: rangeCats(ctx.labels, b, C.pink),
+    setLabelA: "Group A", setLabelB: "Group B",
+    prompt: `${ctx.q}: which group has MORE variation (more spread out)?`,
+    speakText: "Look at how far apart each group's values are. Work out each range and compare them.",
+    options: order([{ id: "a", label: "Group A varies more" }, { id: "b", label: "Group B varies more" }], round),
+    correctOptionIds: [answer],
+    feedback: { correct: `Yes — its values spread from ${Math.min(...(answer === "a" ? a : b))} to ${Math.max(...(answer === "a" ? a : b))} (range ${range(answer === "a" ? a : b)}).`, wrong: "Find each group's highest and lowest values; the bigger range varies more." },
   };
 }
 
@@ -849,7 +874,7 @@ const LESSON_GENS: Record<string, [Gen, Gen, Gen]> = {
   "y6-statistics-w2-l3": [shapeConcentratedTask, shapeSpreadTask, rangeTask],
   // W3 Comparative Displays — side-by-side, compare groups, conclude
   "y6-statistics-w3-l1": [rangeCompareTask, shapeCompareTask, rangeTask],
-  "y6-statistics-w3-l2": [shapeCompareTask, rangeCompareTask, shapeVariationTask],
+  "y6-statistics-w3-l2": [shapeCompareTask, rangeCompareTask, spreadVariationTask],
   "y6-statistics-w3-l3": [rangeCompareTask, rangeTask, shapeCompareTask],
   // W6 Investigation — L1 & L2 run the full investigation; L3 is quick review
   "y6-statistics-w6-l1": [investigationTask, investigationTask, investigationTask],
