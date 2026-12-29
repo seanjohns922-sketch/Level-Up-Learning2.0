@@ -15,6 +15,11 @@ function choice(prompt: string, answer: string, distractors: string[], visual: M
   return { kind: "multiple_choice", prompt, answer, options, visual };
 }
 
+// One equation on the lessons' expression card, with nothing beside it: no inverse, no step.
+function equationCard(title: string, equation: string): TypedResponseQuestion["visual"] {
+  return { type: "expression_flow", title, cards: [{ tokens: equation.split(" ") }] };
+}
+
 function sequenceQuestion(level: PatternQuizLevel, week: number, lesson: number, variant: number): PatternQuestion {
   const seed = level * 100 + week * 20 + lesson * 5 + variant;
 
@@ -185,35 +190,35 @@ function sequenceQuestion(level: PatternQuizLevel, week: number, lesson: number,
       const product = factor * other;
       if (lesson === 1) {
         const unknownProduct = variant % 2 === 0;
-        return typed(unknownProduct ? "Find the missing product." : "Find the unknown factor.", unknownProduct ? product : factor, { type: "inverse_step_card", title: unknownProduct ? "Unknown product" : "Unknown factor", equation: unknownProduct ? `${factor} × ${other} = ?` : `? × ${other} = ${product}`, inverseOperation: unknownProduct ? `${factor} × ${other}` : `${product} ÷ ${other}` });
+        return typed(unknownProduct ? "Find the missing product." : "Find the unknown factor.", unknownProduct ? product : factor, equationCard(unknownProduct ? "Unknown product" : "Unknown factor", unknownProduct ? `${factor} × ${other} = ?` : `? × ${other} = ${product}`));
       }
       if (lesson === 2) {
         const unknownDividend = variant % 2 === 1;
-        return typed(unknownDividend ? "Find the unknown dividend." : "Find the unknown divisor.", unknownDividend ? product : factor, { type: "inverse_step_card", title: unknownDividend ? "Unknown dividend" : "Unknown divisor", equation: unknownDividend ? `? ÷ ${other} = ${factor}` : `${product} ÷ ? = ${other}`, inverseOperation: unknownDividend ? `${factor} × ${other}` : `${product} ÷ ${other}` });
+        return typed(unknownDividend ? "Find the unknown dividend." : "Find the unknown divisor.", unknownDividend ? product : factor, equationCard(unknownDividend ? "Unknown dividend" : "Unknown divisor", unknownDividend ? `? ÷ ${other} = ${factor}` : `${product} ÷ ? = ${other}`));
       }
       // Large-number inverses, in the lesson's form: a small fact scaled by ten (6 × 6 = 36 → 60 × 6 = 360).
-      const [equation, inverse, answer] = ([
-        ["240 ÷ ? = 20", "240 ÷ 20", 12],
-        ["70 × ? = 560", "560 ÷ 70", 8],
-        ["450 ÷ 50 = ?", "450 ÷ 50", 9],
-        ["60 × 7 = ?", "60 × 7", 420],
-        ["90 × ? = 630", "630 ÷ 90", 7],
+      const [equation, answer] = ([
+        ["240 ÷ ? = 20", 12],
+        ["70 × ? = 560", 8],
+        ["450 ÷ 50 = ?", 9],
+        ["60 × 7 = ?", 420],
+        ["90 × ? = 630", 7],
       ] as const)[variant]!;
-      return typed("Use the inverse operation. Find the unknown.", answer, { type: "inverse_step_card", title: "Large-number inverse", equation, inverseOperation: inverse });
+      return typed("Use the inverse operation. Find the unknown.", answer, equationCard("Large-number inverse", equation));
     }
     if (week === 4) {
       // L1 reorders factors, L2 judges and completes "a × b = a × (b − 1) + a", L3 doubles and halves.
       const factor = 2 * (2 + ((variant * 3 + lesson) % 5));
       const other = [5, 9, 7, 11, 13][(variant + lesson) % 5]!;
       const product = factor * other;
-      if (lesson === 1) return typed("Complete the equivalent equation.", other, { type: "balance_equation_card", title: "Same value, different order", left: `${factor} × ${other}`, right: `? × ${factor}` });
+      if (lesson === 1) return typed("Complete the equivalent equation.", other, equationCard("Same value, different order", `${factor} × ${other} = ? × ${factor}`));
       if (lesson === 2) {
         // As in the lesson: complete the relationship, or judge which statement is true or false.
         if (variant === 1) return choice(`Which statement about ${factor} × ${other} is true?`, `${factor} × ${other} = ${factor} × ${other - 1} + ${factor}`, [`${factor} × ${other} = ${factor} × ${other - 1}`, `${factor} × ${other} = ${factor} × ${other - 1} − ${factor}`], { type: "expression_flow", title: "True or false?", cards: [{ tokens: [String(factor), "×", String(other)] }] }, 2);
         if (variant === 3) return choice("Which statement is FALSE?", `${factor} × ${other} = ${factor} + ${other}`, [`${factor} × ${other} = ${other} × ${factor}`, `${factor} × ${other} = ${product}`], { type: "expression_flow", title: "Test the relationship", cards: [{ tokens: [String(factor), "×", String(other), "=", String(product)] }] }, 0);
-        return typed("Make both sides equal.", factor, { type: "balance_equation_card", title: "Make it true", left: `${factor} × ${other}`, right: `${factor} × ${other - 1} + ?` });
+        return typed("Make both sides equal.", factor, equationCard("Make it true", `${factor} × ${other} = ${factor} × ${other - 1} + ?`));
       }
-      return typed("Complete the equivalent multiplicative equation.", product / 2, { type: "balance_equation_card", title: "Same product, different form", left: `${factor} × ${other}`, right: `2 × ?` });
+      return typed("Complete the equivalent multiplicative equation.", product / 2, equationCard("Same product, different form", `${factor} × ${other} = 2 × ?`));
     }
     if (week === 5) {
       const a = 2 + (seed % 5);
@@ -228,9 +233,9 @@ function sequenceQuestion(level: PatternQuizLevel, week: number, lesson: number,
       if (lesson === 3) {
         const quotient = [5, 2, 6, 3, 4][variant]!;
         const first = [2, 3, 2, 4, 3][variant]!;
-        const second = [3, 2, 4, 2, 5][variant]!;
+        const second = [3, 5, 4, 2, 5][variant]!; // the quotient is never a number on the card
         const dividend = quotient * first * second;
-        return typed("Work inside the brackets first. What is the value?", quotient, { type: "bracket_equation_card", title: "Division order matters", left: `(${dividend} ÷ ${first}) ÷ ${second}`, right: "?", bracketGroup: `${dividend} ÷ ${first}`, outsideFactor: `÷ ${second}` });
+        return typed("Work inside the brackets first. What is the value?", quotient, equationCard("Division order matters", `(${dividend} ÷ ${first}) ÷ ${second} = ?`));
       }
       return typed("Regroup the factors and calculate the product.", a * b * c, { type: "expression_flow", title: "Properties of multiplication", cards: [{ tokens: [String(a), "×", String(b), "×", String(c)] }, { tokens: [String(a), "×", `(${b} × ${c})`], result: "?" }] });
     }
@@ -254,11 +259,11 @@ function sequenceQuestion(level: PatternQuizLevel, week: number, lesson: number,
     const pairs: Array<[number, number]> = [];
     for (let n = 1; n <= Math.sqrt(product); n += 1) if (product % n === 0) pairs.push([n, product / n]);
     if (lesson === 2) {
-      // The bound is not a multiple, and the strip stops before it, so the answer is never shown.
+      // The lesson's two clue cards. The bound is not a multiple, and no multiples are listed.
       const base = [4, 5, 6][variant % 3]!;
       const multiple = base * (4 + variant);
       const bound = multiple - base + 1 + (variant % (base - 1));
-      return typed(`What is the smallest multiple of ${base} greater than ${bound}?`, multiple, { type: "pattern_sequence_strip", title: `Multiples of ${base}`, terms: Array.from({ length: 4 }, (_, index) => String(base * (index + variant))).filter((term) => Number(term) > 0).concat("…") });
+      return typed(`What is the smallest multiple of ${base} greater than ${bound}?`, multiple, { type: "expression_flow", title: "Use both clues", cards: [{ label: "Clue 1", tokens: ["multiple", "of", String(base)] }, { label: "Clue 2", tokens: ["value", ">", String(bound)] }] });
     }
     const missing = (variant + lesson) % pairs.length;
     const [left, right] = pairs[missing]!;

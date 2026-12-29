@@ -634,7 +634,9 @@ for (let week = 1; week <= 7; week += 1) {
   }
   for (let week = 2; week <= 7; week += 1) {
     for (const task of getPatternPeaksWeeklyQuizTasks(5, week)!) {
-      if (task.kind !== "patternPeaksQuestion" || task.question.kind !== "typed_response" || task.question.visual?.type === "balance_equation_card" && /different order/.test(task.question.visual.title ?? "")) continue;
+      // Week 4 relational cards show the factor the child must see: "a × b = ? × a" (commutative)
+      // and "a × b = a × (b − 1) + ?" (one more group), as in the lessons.
+      if (task.kind !== "patternPeaksQuestion" || task.question.kind !== "typed_response" || /^(Same value, different order|Make it true)$/.test((task.question.visual as { title?: string } | undefined)?.title ?? "")) continue;
       assert(!cardNumbers(task.question.visual).includes(String(task.question.answer)), `Pattern Peaks Level 5 Week ${week} quiz card shows the answer ${task.question.answer} (${task.question.prompt})`);
     }
   }
@@ -674,13 +676,15 @@ for (let week = 1; week <= 7; week += 1) {
 {
   const quizLesson = (week: number, lesson: number) => getPatternPeaksWeeklyQuizTasks(5, week)!.slice((lesson - 1) * 5, lesson * 5).map((task) => (task as PracticeTask & { question: { prompt: string; visual?: Record<string, unknown> } }).question);
   // Week 3 Lesson 3 "Large-Number Inverses": a small fact scaled by ten, never 2-digit by 2-digit.
+  // The equation on the lesson's expression card, as one line.
+  const cardEquation = (question: { visual?: Record<string, unknown> }) => ((question.visual?.cards ?? []) as Array<{ tokens: string[] }>).map((card) => card.tokens.join(" ")).join(" ");
   for (const question of quizLesson(3, 3)) {
-    const numbers = String(question.visual?.equation ?? "").match(/\d+/g)!.map(Number);
-    assert(numbers.every((n) => n <= 12 || n % 10 === 0), `Pattern Peaks Level 5 Week 3 Lesson 3 quiz is not a scaled small fact: ${question.visual?.equation}`);
+    const numbers = cardEquation(question).match(/\d+/g)!.map(Number);
+    assert(numbers.every((n) => n <= 12 || n % 10 === 0), `Pattern Peaks Level 5 Week 3 Lesson 3 quiz is not a scaled small fact: ${cardEquation(question)}`);
   }
   // Week 4 Lesson 2 "True or False Relationships": complete a × b = a × (b − 1) + ?, and judge statements.
   const week4Lesson2 = quizLesson(4, 2);
-  assert(week4Lesson2.some((question) => /^(\d+) × \d+ = \1 × \d+ \+ \?$/.test(`${question.visual?.left} = ${question.visual?.right}`)), "Pattern Peaks Level 5 Week 4 Lesson 2 quiz has no make-it-true item from the lesson");
+  assert(week4Lesson2.some((question) => /^(\d+) × \d+ = \1 × \d+ \+ \?$/.test(cardEquation(question))), "Pattern Peaks Level 5 Week 4 Lesson 2 quiz has no make-it-true item from the lesson");
   assert(week4Lesson2.some((question) => /statement/.test(question.prompt)), "Pattern Peaks Level 5 Week 4 Lesson 2 quiz has no true-or-false judgement from the lesson");
   assert(!week4Lesson2.some((question) => /÷/.test(JSON.stringify(question.visual))), "Pattern Peaks Level 5 Week 4 Lesson 2 quiz tests a division equivalence the lesson does not teach");
   // Week 6 Lesson 1 "Split an Array": the split array the lesson always shows.
