@@ -44,6 +44,7 @@ type Task = {
   paths?: Array<{ objectLabel?: string; label?: string }>;
   problemOptions?: string[];
   correctProblem?: string;
+  estimateMeasurement?: { closeRange: [number, number] };
 };
 // Where the right reason sits in "What's wrong?" / "Why this unit?" (fairJudge) questions.
 const fairJudgeSlots = new Set<number>();
@@ -81,6 +82,7 @@ let introsChecked = 0;
 // "Which count is correct?": the right count is said first sometimes and second other times,
 // and the wrong count is sometimes higher, sometimes lower.
 const whichCountRight = new Set<string>();
+const estimateRanks = new Set<number>();
 for (let run = 0; run < RUNS; run += 1) {
   resetY2MeasurelandsLessonSessionState();
   for (let week = 1; week <= 8; week += 1) {
@@ -113,6 +115,14 @@ for (let run = 0; run < RUNS; run += 1) {
         if (task.scene === "fairJudge" && task.problemOptions && task.correctProblem) {
           fairJudgeSlots.add(task.problemOptions.indexOf(task.correctProblem));
           assert(!task.problemOptions.some((option) => /disappeared|broken|looks nicer|too tall/i.test(option)), `${where} offers a joke reason: ${task.problemOptions.join(" / ")}.`);
+        }
+        if (task.scene === "estimateGuess" && task.options) {
+          // "About how many?": only one choice is a sensible estimate, and it is not always the middle one.
+          const answer = Number(task.correctAnswer);
+          const [low, high] = task.estimateMeasurement?.closeRange ?? [answer, answer];
+          const near = (task.options as number[]).filter((option) => option >= low && option <= high);
+          assert.deepEqual(near, [answer], `${where}: ${near.join(", ")} are all close estimates.`);
+          estimateRanks.add([...(task.options as number[])].sort((a, b) => a - b).indexOf(answer));
         }
         if (task.scene === "whichCount") {
           const [first, second] = [...task.prompt.matchAll(/counted (\d+)/g)].map((match) => Number(match[1]));
@@ -151,6 +161,7 @@ for (let run = 0; run < RUNS; run += 1) {
 
 assert(introsChecked > 0, "No intro narration was checked.");
 assert(fairJudgeSlots.size >= 3, `The right reason always sits in the same slots: ${[...fairJudgeSlots].join(", ")}.`);
+assert.equal(estimateRanks.size, 3, `The right estimate is always the ${[...estimateRanks].join("/")} smallest choice.`);
 assert.equal(whichCountRight.size, 4, `"Which count is correct?" always has the same child right or the same slip: ${[...whichCountRight].join(", ")}.`);
 
 const readClockAnswerSlots = new Set<number>();

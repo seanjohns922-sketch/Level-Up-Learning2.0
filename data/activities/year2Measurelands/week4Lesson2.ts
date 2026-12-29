@@ -83,15 +83,19 @@ function buildMeasurementSpec(objectLengthUnits: number): EstimateMeasurement {
   };
 }
 
-function buildCloseOptions(correct: number): number[] {
-  const options = new Set<number>([correct]);
-  const offsets = shuffle([-1, 1, -2, 2]);
-  for (const offset of offsets) {
-    if (options.size >= 3) break;
-    const next = correct + offset;
-    if (next >= 1) options.add(next);
-  }
-  return shuffle([...options]);
+// The estimate choices sit well apart (at least 3 blocks), so only one of them is
+// a sensible guess and the closeRange around the answer holds no other choice.
+// The right estimate may be the smallest, middle or largest choice.
+const MIN_ESTIMATE_GAP = 3;
+
+function buildEstimateOptions(correct: number): number[] {
+  const gap = Math.max(MIN_ESTIMATE_GAP, Math.ceil(correct / 2));
+  const layouts = [
+    [correct - gap, correct, correct + gap],
+    [correct, correct + gap, correct + 2 * gap],
+    [correct - 2 * MIN_ESTIMATE_GAP, correct - MIN_ESTIMATE_GAP, correct],
+  ].filter((layout) => layout.every((value) => value >= 1));
+  return shuffle(layouts[randInt(layouts.length)]!);
 }
 
 function closeFeedback(label: string, correct: number) {
@@ -107,8 +111,8 @@ function auditTask(task: MeasurePathTask): MeasurePathTask {
     const options = task.options ?? [];
     const correctCount = options.filter((option) => option === correct).length;
     if (correctCount !== 1) problems.push("estimateGuess must include exactly one correct answer option");
-    if (typeof correct === "number" && options.some((option) => Math.abs(option - correct) > 2)) {
-      problems.push("estimateGuess options must stay close to the correct estimate");
+    if (typeof correct === "number" && options.some((option) => option !== correct && Math.abs(option - correct) < MIN_ESTIMATE_GAP)) {
+      problems.push("estimateGuess wrong choices must sit well away from the correct estimate");
     }
   }
 
@@ -166,7 +170,7 @@ function buildIntroTask(): MeasurePathTask {
 function buildGuessTask(memory: LessonMemory): MeasurePathTask {
   const o = pickObj(memory);
   const measurement = buildMeasurementSpec(o.blocks);
-  const options = buildCloseOptions(measurement.correctAnswer);
+  const options = buildEstimateOptions(measurement.correctAnswer);
   return auditTask({
     kind: "measurePath",
     scene: "estimateGuess",
