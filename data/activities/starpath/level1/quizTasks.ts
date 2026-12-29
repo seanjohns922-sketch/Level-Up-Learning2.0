@@ -7,7 +7,7 @@ import {
   getWorldObject,
   worldObjectShape,
 } from "./world-objects";
-import { COLOURS, SHAPES, SIDES, aShape, capitalise, colourFor, rotate } from "./shared";
+import { COLOURS, SHAPES, SHAPE_PLURAL, SIDES, aShape, capitalise, colourFor, rotate } from "./shared";
 import { seededOrder } from "../ground/answer-order";
 
 // Weekly quizzes use an independently authored bank. They share proven
@@ -265,7 +265,6 @@ const NON_FEATURE_RULES = [
   { id: "five-six", label: "Shapes with 5 sides and shapes with 6 sides" },
 ];
 
-const HUNT_PLURAL: Record<StarpathShape, string> = { circle: "circles", oval: "ovals", triangle: "triangles", square: "squares", rectangle: "rectangles" };
 
 // One shape per question ("Find all the triangles in the castle"), so a scene can come back with a
 // different shape and no two questions are the same hunt.
@@ -275,8 +274,8 @@ function shapeHuntQuestion(sceneId: string, shape: StarpathShape, target: number
   const name = scene.label.toLowerCase();
   return {
     kind: "starpathShapeHunt",
-    prompt: `Find all the ${HUNT_PLURAL[shape]} in the ${name}.`,
-    speakText: `Find all the ${HUNT_PLURAL[shape]} in the ${name}. Tap every one.`,
+    prompt: `Find all the ${SHAPE_PLURAL[shape]} in the ${name}.`,
+    speakText: `Find all the ${SHAPE_PLURAL[shape]} in the ${name}. Tap every one.`,
     target,
     sceneId,
     hunts: [hunt],
@@ -406,6 +405,7 @@ function workshopQuestion(round: number, target: number, mode: "construct" | "re
     constructionRule: diagram.label === "square" ? "square" : diagram.label === "rectangle" ? "rectangle" : "polygon",
     points: diagram.points,
     missingEdgeIndex: mode === "repair" ? (round + 1) % diagram.points.length : undefined,
+    keyboardPoints: true,
     feedback: { correct: "The shape is complete.", wrong: "Follow the outside corners of the shape." },
   };
 }
@@ -413,27 +413,8 @@ function workshopQuestion(round: number, target: number, mode: "construct" | "re
 type Direction = "up" | "down" | "left" | "right";
 type Cell = { r: number; c: number };
 
-const QUIZ_ROUTE_CASES: Array<{ start: Cell; goal: Cell; preset: Direction[] }> = [
-  { start: { r: 3, c: 0 }, goal: { r: 0, c: 2 }, preset: ["up"] },
-  { start: { r: 0, c: 0 }, goal: { r: 2, c: 3 }, preset: ["right"] },
-  { start: { r: 3, c: 3 }, goal: { r: 1, c: 0 }, preset: ["left"] },
-  { start: { r: 1, c: 0 }, goal: { r: 3, c: 3 }, preset: ["down"] },
-  { start: { r: 3, c: 1 }, goal: { r: 0, c: 3 }, preset: ["up"] },
-  // Extra cases so the mixed Week 7 lesson never repeats a Lesson 2 route.
-  { start: { r: 0, c: 3 }, goal: { r: 3, c: 1 }, preset: ["down"] },
-  { start: { r: 2, c: 0 }, goal: { r: 0, c: 3 }, preset: ["right"] },
-  { start: { r: 0, c: 1 }, goal: { r: 3, c: 2 }, preset: ["down"] },
-];
-
-const QUIZ_RECORDED_ROUTES: Array<{ start: Cell; route: Direction[] }> = [
-  { start: { r: 3, c: 0 }, route: ["right", "up", "right", "up"] },
-  { start: { r: 0, c: 0 }, route: ["down", "right", "down", "right"] },
-  { start: { r: 3, c: 3 }, route: ["left", "up", "left", "up"] },
-  { start: { r: 1, c: 0 }, route: ["right", "right", "down", "right"] },
-  { start: { r: 3, c: 1 }, route: ["up", "right", "up", "right"] },
-];
-
-const QUIZ_MISSIONS: Array<{
+type RouteCase = { start: Cell; goal: Cell; preset: Direction[] };
+type Mission = {
   start: Cell;
   goal: Cell;
   blocked: Cell[];
@@ -441,38 +422,86 @@ const QUIZ_MISSIONS: Array<{
   /** What the rule names as the goal, so the board draws the same thing. */
   goalObject: "flag" | "star";
   rule: string;
-}> = [
+};
+type DebugCase = { start: Cell; route: Direction[]; wrongIndex: number };
+
+// Week 6 Lesson 1: build a route on the 4 by 4 grid.
+const QUIZ_ROUTE_CASES: RouteCase[] = [
+  { start: { r: 3, c: 0 }, goal: { r: 0, c: 2 }, preset: ["up"] },
+  { start: { r: 0, c: 0 }, goal: { r: 2, c: 3 }, preset: ["right"] },
+  { start: { r: 3, c: 3 }, goal: { r: 1, c: 0 }, preset: ["left"] },
+  { start: { r: 1, c: 0 }, goal: { r: 3, c: 3 }, preset: ["down"] },
+  { start: { r: 3, c: 1 }, goal: { r: 0, c: 3 }, preset: ["up"] },
+  { start: { r: 0, c: 3 }, goal: { r: 3, c: 1 }, preset: ["down"] },
+];
+
+// Week 7 Lessons 2 and 3: finish a started route on the wide 8 by 4 grid.
+const QUIZ_WIDE_ROUTE_CASES: RouteCase[] = [
+  { start: { r: 3, c: 0 }, goal: { r: 0, c: 6 }, preset: ["right", "right", "up"] },
+  { start: { r: 0, c: 1 }, goal: { r: 3, c: 7 }, preset: ["down", "right"] },
+  { start: { r: 3, c: 7 }, goal: { r: 1, c: 1 }, preset: ["left", "up", "left"] },
+  { start: { r: 1, c: 0 }, goal: { r: 2, c: 7 }, preset: ["right", "right", "right"] },
+  { start: { r: 0, c: 6 }, goal: { r: 3, c: 0 }, preset: ["down", "left"] },
+  { start: { r: 2, c: 0 }, goal: { r: 0, c: 7 }, preset: ["right", "up"] },
+  { start: { r: 1, c: 7 }, goal: { r: 3, c: 1 }, preset: ["left", "left", "down"] },
+];
+
+// Week 7 Lesson 1 (4 by 4) routes. The wrong step is the only step its way, so it is the only fix,
+// and turning it round keeps the rover on the grid.
+const QUIZ_DEBUG: DebugCase[] = [
+  { start: { r: 3, c: 0 }, route: ["right", "up", "right", "up"], wrongIndex: 2 },
+  { start: { r: 0, c: 0 }, route: ["down", "right", "down", "right"], wrongIndex: 2 },
+  { start: { r: 3, c: 3 }, route: ["left", "up", "left", "up"], wrongIndex: 3 },
+  { start: { r: 1, c: 0 }, route: ["right", "right", "down", "right"], wrongIndex: 2 },
+  { start: { r: 3, c: 1 }, route: ["up", "right", "up", "right"], wrongIndex: 1 },
+];
+
+// Week 7 Lesson 3: the same kind of broken route on the wide grid.
+const QUIZ_WIDE_DEBUG: DebugCase[] = [
+  { start: { r: 3, c: 0 }, route: ["right", "up", "right", "right", "up", "right", "right"], wrongIndex: 4 },
+  { start: { r: 0, c: 0 }, route: ["right", "right", "down", "right", "right", "down", "right"], wrongIndex: 5 },
+  { start: { r: 3, c: 7 }, route: ["left", "left", "up", "left", "left", "up", "left"], wrongIndex: 6 },
+];
+
+// Week 6 Lesson 2: one mission rule on the 4 by 4 grid.
+const QUIZ_ONE_RULE_MISSIONS: Mission[] = [
+  { start: { r: 3, c: 0 }, goal: { r: 0, c: 3 }, blocked: [], checkpoints: [{ r: 1, c: 1, object: "crystal" }], goalObject: "star", rule: "Collect the crystal, then reach the star." },
+  { start: { r: 0, c: 0 }, goal: { r: 3, c: 3 }, blocked: [{ r: 1, c: 1 }, { r: 2, c: 2 }], checkpoints: [], goalObject: "flag", rule: "Avoid the asteroids and reach the flag." },
+  { start: { r: 3, c: 3 }, goal: { r: 0, c: 1 }, blocked: [], checkpoints: [{ r: 2, c: 1, object: "satellite" }], goalObject: "star", rule: "Visit the satellite, then reach the star." },
+  { start: { r: 0, c: 3 }, goal: { r: 3, c: 0 }, blocked: [{ r: 1, c: 2 }, { r: 2, c: 1 }], checkpoints: [], goalObject: "flag", rule: "Avoid the asteroids and reach the flag." },
+  { start: { r: 3, c: 1 }, goal: { r: 0, c: 2 }, blocked: [], checkpoints: [{ r: 1, c: 3, object: "crystal" }], goalObject: "star", rule: "Collect the crystal, then reach the star." },
+];
+
+// Week 6 Lesson 3: every rule at once on the wide 8 by 4 grid.
+const QUIZ_WIDE_MISSIONS: Mission[] = [
   {
-    start: { r: 3, c: 0 }, goal: { r: 0, c: 3 }, blocked: [{ r: 2, c: 0 }],
-    checkpoints: [{ r: 2, c: 2, object: "crystal" }],
-    goalObject: "flag",
-    rule: "Collect the crystal, avoid the asteroid and reach the flag.",
+    start: { r: 3, c: 0 }, goal: { r: 0, c: 7 }, blocked: [{ r: 3, c: 3 }, { r: 1, c: 5 }],
+    checkpoints: [{ r: 2, c: 2, object: "crystal" }, { r: 0, c: 4, object: "satellite" }],
+    goalObject: "flag", rule: "Collect the crystal, visit the satellite, avoid the asteroids and reach the flag.",
   },
   {
-    start: { r: 0, c: 0 }, goal: { r: 3, c: 3 }, blocked: [{ r: 1, c: 1 }],
-    checkpoints: [{ r: 1, c: 2, object: "satellite" }],
-    goalObject: "star",
-    rule: "Visit the satellite, avoid the asteroid and reach the star.",
+    start: { r: 0, c: 0 }, goal: { r: 3, c: 7 }, blocked: [{ r: 0, c: 3 }, { r: 2, c: 5 }],
+    checkpoints: [{ r: 1, c: 2, object: "satellite" }, { r: 3, c: 5, object: "crystal" }],
+    goalObject: "star", rule: "Visit the satellite, collect the crystal, avoid the asteroids and reach the star.",
   },
   {
-    start: { r: 3, c: 3 }, goal: { r: 0, c: 0 }, blocked: [{ r: 2, c: 2 }],
-    checkpoints: [{ r: 1, c: 2, object: "crystal" }],
-    goalObject: "star",
-    rule: "Collect the crystal, avoid the asteroid and reach the star.",
+    start: { r: 3, c: 7 }, goal: { r: 0, c: 0 }, blocked: [{ r: 3, c: 4 }, { r: 1, c: 2 }],
+    checkpoints: [{ r: 2, c: 5, object: "crystal" }, { r: 0, c: 3, object: "satellite" }],
+    goalObject: "flag", rule: "Collect the crystal, visit the satellite, avoid the asteroids and reach the flag.",
   },
   {
-    start: { r: 0, c: 3 }, goal: { r: 3, c: 0 }, blocked: [{ r: 1, c: 2 }],
-    checkpoints: [{ r: 2, c: 2, object: "satellite" }],
-    goalObject: "flag",
-    rule: "Visit the satellite, avoid the asteroid and reach the flag.",
+    start: { r: 0, c: 7 }, goal: { r: 3, c: 0 }, blocked: [{ r: 0, c: 4 }, { r: 2, c: 2 }],
+    checkpoints: [{ r: 1, c: 5, object: "satellite" }, { r: 3, c: 3, object: "crystal" }],
+    goalObject: "star", rule: "Visit the satellite, collect the crystal, avoid the asteroids and reach the star.",
   },
   {
-    start: { r: 3, c: 1 }, goal: { r: 0, c: 2 }, blocked: [{ r: 2, c: 2 }],
-    checkpoints: [{ r: 1, c: 1, object: "crystal" }],
-    goalObject: "star",
-    rule: "Collect the crystal, avoid the asteroid and reach the star.",
+    start: { r: 2, c: 0 }, goal: { r: 1, c: 7 }, blocked: [{ r: 2, c: 3 }, { r: 1, c: 5 }],
+    checkpoints: [{ r: 3, c: 2, object: "crystal" }, { r: 0, c: 6, object: "satellite" }],
+    goalObject: "flag", rule: "Collect the crystal, visit the satellite, avoid the asteroids and reach the flag.",
   },
 ];
+
+const OPPOSITE: Record<Direction, Direction> = { up: "down", down: "up", left: "right", right: "left" };
 
 function routeEndpoint(start: Cell, route: Direction[]): Cell {
   return route.reduce((cell, direction) => {
@@ -484,9 +513,13 @@ function routeEndpoint(start: Cell, route: Direction[]): Cell {
   }, start);
 }
 
-function quizRouteBuildQuestion(round: number, target: number, mode: "build" | "improve"): PracticeTask {
-  const routeCase = QUIZ_ROUTE_CASES[round % QUIZ_ROUTE_CASES.length]!;
+const gridSize = (grid: "standard" | "wide") => ({ cols: grid === "wide" ? 8 : 4, rows: 4 });
+
+function quizRouteBuildQuestion(round: number, target: number, mode: "build" | "improve", grid: "standard" | "wide" = "standard"): PracticeTask {
+  const cases = grid === "wide" ? QUIZ_WIDE_ROUTE_CASES : QUIZ_ROUTE_CASES;
+  const routeCase = cases[round % cases.length]!;
   const goalObject = ["flag", "star", "crystal"][round % 3]!;
+  const { cols, rows } = gridSize(grid);
   return {
     kind: "starpathRouteBuild",
     mode,
@@ -495,8 +528,8 @@ function quizRouteBuildQuestion(round: number, target: number, mode: "build" | "
       ? `Choose directions in order. Run them to check that the rover reaches the ${goalObject}.`
       : `Some directions are already shown. Add the moves needed to reach the ${goalObject}.`,
     target,
-    cols: 4,
-    rows: 4,
+    cols,
+    rows,
     object: "rover",
     start: routeCase.start,
     goal: { ...routeCase.goal, object: goalObject },
@@ -504,39 +537,23 @@ function quizRouteBuildQuestion(round: number, target: number, mode: "build" | "
     preset: mode === "improve" ? routeCase.preset : undefined,
     // A quiz route is run once: a failed run is recorded, not retried until it works.
     singleAttempt: true,
-    maxSteps: 16,
+    maxSteps: cols * rows,
     feedback: { correct: "The directions reach the goal.", wrong: "Check each move from the starting square." },
   };
 }
 
-function quizRouteRecordQuestion(round: number, target: number): PracticeTask {
-  const routeCase = QUIZ_RECORDED_ROUTES[round % QUIZ_RECORDED_ROUTES.length]!;
-  const goal = routeEndpoint(routeCase.start, routeCase.route);
-  return {
-    kind: "starpathRouteRecord",
-    prompt: "Record the shown path for another explorer.",
-    speakText: "Read the numbered path from the rover. Enter the directions in the same order.",
-    target,
-    cols: 4,
-    rows: 4,
-    object: "rover",
-    start: routeCase.start,
-    goal: { ...goal, object: "star" },
-    route: routeCase.route,
-    feedback: { correct: "Your directions match the path.", wrong: "Start at step one and check the order." },
-  };
-}
-
-function quizRouteMissionQuestion(round: number, target: number): PracticeTask {
-  const mission = QUIZ_MISSIONS[round % QUIZ_MISSIONS.length]!;
+function quizRouteMissionQuestion(round: number, target: number, grid: "standard" | "wide"): PracticeTask {
+  const missions = grid === "wide" ? QUIZ_WIDE_MISSIONS : QUIZ_ONE_RULE_MISSIONS;
+  const mission = missions[round % missions.length]!;
+  const { cols, rows } = gridSize(grid);
   return {
     kind: "starpathRouteBuild",
     mode: "mission",
     prompt: "Give directions that complete the mission.",
     speakText: mission.rule,
     target,
-    cols: 4,
-    rows: 4,
+    cols,
+    rows,
     object: "rover",
     start: mission.start,
     goal: { ...mission.goal, object: mission.goalObject },
@@ -545,32 +562,32 @@ function quizRouteMissionQuestion(round: number, target: number): PracticeTask {
     checkpoints: mission.checkpoints,
     missionRule: mission.rule,
     singleAttempt: true,
-    maxSteps: 16,
+    maxSteps: cols * rows,
     feedback: { correct: "The route follows every mission rule.", wrong: "Check the checkpoint, asteroid and goal." },
   };
 }
 
-function quizRouteDebugQuestion(round: number, target: number): PracticeTask {
-  const base = QUIZ_RECORDED_ROUTES[round % QUIZ_RECORDED_ROUTES.length]!;
-  const wrongIndex = (round + 1) % base.route.length;
-  const opposite: Record<Direction, Direction> = { up: "down", down: "up", left: "right", right: "left" };
+function quizRouteDebugQuestion(round: number, target: number, grid: "standard" | "wide" = "standard"): PracticeTask {
+  const cases = grid === "wide" ? QUIZ_WIDE_DEBUG : QUIZ_DEBUG;
+  const base = cases[round % cases.length]!;
   const steps = base.route.map((direction, index) => ({
     id: `quiz-step-${target}-${index}`,
-    direction: index === wrongIndex ? opposite[direction] : direction,
+    direction: index === base.wrongIndex ? OPPOSITE[direction] : direction,
   }));
   const goal = routeEndpoint(base.start, base.route);
+  const { cols, rows } = gridSize(grid);
   return {
     kind: "starpathRouteDebug",
     prompt: "Which direction breaks this route?",
     speakText: "Follow the directions from the start. Tap the one direction that sends the rover the wrong way.",
     target,
-    cols: 4,
-    rows: 4,
+    cols,
+    rows,
     object: "rover",
     start: base.start,
     goal: { ...goal, object: "flag" },
     steps,
-    wrongStepId: `quiz-step-${target}-${wrongIndex}`,
+    wrongStepId: `quiz-step-${target}-${base.wrongIndex}`,
     feedback: { correct: "You found the direction that breaks the route.", wrong: "Trace every direction from the start." },
   };
 }
@@ -636,20 +653,19 @@ export function buildLevelOneWeek5QuizBank(): PracticeTask[] {
 export function buildLevelOneWeek6QuizBank(): PracticeTask[] {
   return [
     ...five((index, target) => quizRouteBuildQuestion(index + 1, target, "build"), 600),
-    ...five((index, target) => quizRouteRecordQuestion(index + 2, target), 610),
-    ...five((index, target) => quizRouteMissionQuestion(index + 1, target), 620),
+    ...five((index, target) => quizRouteMissionQuestion(index, target, "standard"), 610),
+    ...five((index, target) => quizRouteMissionQuestion(index, target, "wide"), 620),
   ];
 }
 
 export function buildLevelOneWeek7QuizBank(): PracticeTask[] {
   return [
     ...five((index, target) => quizRouteDebugQuestion(index + 1, target), 700),
-    ...five((index, target) => quizRouteBuildQuestion(index + 2, target, "improve"), 710),
+    ...five((index, target) => quizRouteBuildQuestion(index, target, "improve", "wide"), 710),
     ...five(
-      // Offsets chosen so no question repeats one from Lessons 1 and 2.
       (index, target) => index % 2 === 0
-        ? quizRouteDebugQuestion(index + 7, target)
-        : quizRouteBuildQuestion(index + 6, target, "improve"),
+        ? quizRouteDebugQuestion(index / 2, target, "wide")
+        : quizRouteBuildQuestion(5 + (index - 1) / 2, target, "improve", "wide"),
       720
     ),
   ];

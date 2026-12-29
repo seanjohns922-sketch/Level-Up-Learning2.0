@@ -280,136 +280,139 @@ export function StarpathRouteBuildCard({
   return (
     <div>
       <TaskHeading prompt={task.prompt} speech={task.speakText} />
-      <div className="relative">
-        <DirectionGrid cols={task.cols} rows={task.rows}>
-          {task.blocked?.map((blocked) => (
-            <GridMarker key={`blocked-${cellKey(blocked)}`} cell={blocked} cols={task.cols} rows={task.rows} z={8}>
-              <div className="flex h-3/4 w-3/4 items-center justify-center rounded-xl border-2 border-rose-300 bg-rose-950/80 text-rose-200 shadow-inner">
-                <X className="h-1/2 w-1/2" strokeWidth={3} />
+      {/* On wide screens the moves and Run sit beside the grid, so an iPad never scrolls to run. */}
+      <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start lg:gap-5">
+        <div className="relative">
+          <DirectionGrid cols={task.cols} rows={task.rows}>
+            {task.blocked?.map((blocked) => (
+              <GridMarker key={`blocked-${cellKey(blocked)}`} cell={blocked} cols={task.cols} rows={task.rows} z={8}>
+                <div className="flex h-3/4 w-3/4 items-center justify-center rounded-xl border-2 border-rose-300 bg-rose-950/80 text-rose-200 shadow-inner">
+                  <X className="h-1/2 w-1/2" strokeWidth={3} />
+                </div>
+              </GridMarker>
+            ))}
+            {task.checkpoints?.map((checkpoint) => (
+              <GridMarker key={`checkpoint-${cellKey(checkpoint)}`} cell={checkpoint} cols={task.cols} rows={task.rows} z={9}>
+                <div className="flex h-3/4 w-3/4 items-center justify-center rounded-xl border-2 border-dashed border-cyan-300 bg-cyan-300/10">
+                  <PositionObjectVisual objectId={checkpoint.object} className="h-3/4 w-3/4" />
+                </div>
+              </GridMarker>
+            ))}
+            <GridMarker cell={task.goal} cols={task.cols} rows={task.rows} z={5}>
+              <div className="flex h-4/5 w-4/5 items-center justify-center rounded-xl border-2 border-dashed border-amber-300/70 bg-amber-300/10">
+                <PositionObjectVisual objectId={task.goal.object} className="h-3/4 w-3/4" />
               </div>
             </GridMarker>
-          ))}
-          {task.checkpoints?.map((checkpoint) => (
-            <GridMarker key={`checkpoint-${cellKey(checkpoint)}`} cell={checkpoint} cols={task.cols} rows={task.rows} z={9}>
-              <div className="flex h-3/4 w-3/4 items-center justify-center rounded-xl border-2 border-dashed border-cyan-300 bg-cyan-300/10">
-                <PositionObjectVisual objectId={checkpoint.object} className="h-3/4 w-3/4" />
-              </div>
+            <GridMarker cell={cell} cols={task.cols} rows={task.rows} z={20}>
+              <PositionObjectVisual objectId={task.object} className="h-4/5 w-4/5" />
             </GridMarker>
-          ))}
-          <GridMarker cell={task.goal} cols={task.cols} rows={task.rows} z={5}>
-            <div className="flex h-4/5 w-4/5 items-center justify-center rounded-xl border-2 border-dashed border-amber-300/70 bg-amber-300/10">
-              <PositionObjectVisual objectId={task.goal.object} className="h-3/4 w-3/4" />
+          </DirectionGrid>
+          {status === "done" ? (
+            <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
+              <div className="sp-path-pop flex flex-col items-center gap-1 rounded-2xl bg-white/90 px-5 py-3 text-center shadow-xl">
+                <Sparkles className="h-8 w-8 text-amber-500" />
+                <span className="text-lg font-black text-indigo-950">Route complete!</span>
+              </div>
             </div>
-          </GridMarker>
-          <GridMarker cell={cell} cols={task.cols} rows={task.rows} z={20}>
-            <PositionObjectVisual objectId={task.object} className="h-4/5 w-4/5" />
-          </GridMarker>
-        </DirectionGrid>
-        {status === "done" ? (
-          <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-            <div className="sp-path-pop flex flex-col items-center gap-1 rounded-2xl bg-white/90 px-5 py-3 text-center shadow-xl">
-              <Sparkles className="h-8 w-8 text-amber-500" />
-              <span className="text-lg font-black text-indigo-950">Route complete!</span>
-            </div>
-          </div>
-        ) : null}
-      </div>
+          ) : null}
+        </div>
 
-      <div className="mx-auto mt-4 max-w-xl">
-        {task.missionRule ? (
-          <div className="mb-3 rounded-xl border-2 border-amber-300 bg-amber-50 px-4 py-3 text-center text-sm font-black text-amber-900">
-            Mission rule: {task.missionRule}
-          </div>
-        ) : null}
-        <div className="mb-2 flex items-center justify-between">
-          <div>
-            <span className="block text-xs font-black uppercase tracking-[0.16em] text-violet-700">{paletteWord}</span>
-            <span className="mt-1 block text-xs font-semibold text-slate-500">
-              {task.mode === "mission"
-                ? "Follow every mission rule and reach the goal. You can run this route once."
-                : "Any route works if it stays on the grid and reaches the goal."}
+        <div className="mx-auto mt-4 max-w-xl lg:mt-0">
+          {task.missionRule ? (
+            <div className="mb-3 rounded-xl border-2 border-amber-300 bg-amber-50 px-4 py-3 text-center text-sm font-black text-amber-900">
+              Mission rule: {task.missionRule}
+            </div>
+          ) : null}
+          <div className="mb-2 flex items-center justify-between">
+            <div>
+              <span className="block text-xs font-black uppercase tracking-[0.16em] text-violet-700">{paletteWord}</span>
+              <span className="mt-1 block text-xs font-semibold text-slate-500">
+                {task.mode === "mission"
+                  ? "Follow every mission rule and reach the goal. You can run this route once."
+                  : "Any route works if it stays on the grid and reaches the goal."}
+              </span>
+            </div>
+            <span className="whitespace-nowrap text-xs font-black text-slate-500">
+              {moves.length}/{task.maxSteps} maximum
             </span>
           </div>
-          <span className="text-xs font-black text-slate-500">
-            {moves.length}/{task.maxSteps} maximum
-          </span>
-        </div>
-        <div className="mb-3 flex min-h-14 flex-wrap items-center gap-2 rounded-2xl border-2 border-dashed border-violet-200 bg-violet-50/60 p-2">
-          {moves.length === 0 ? (
-            <span className="px-2 text-sm font-semibold text-slate-500">Add moves to guide the traveller.</span>
-          ) : (
-            moves.map((direction, index) => {
+          <div className="mb-3 flex min-h-14 flex-wrap items-center gap-2 rounded-2xl border-2 border-dashed border-violet-200 bg-violet-50/60 p-2">
+            {moves.length === 0 ? (
+              <span className="px-2 text-sm font-semibold text-slate-500">Add moves to guide the traveller.</span>
+            ) : (
+              moves.map((direction, index) => {
+                const Icon = ARROW_ICON[direction];
+                return (
+                  <span
+                    key={`${direction}-${index}`}
+                    className="flex items-center gap-1 rounded-xl border-2 border-violet-200 bg-white px-2.5 py-1.5 text-sm font-black text-indigo-950"
+                  >
+                    <span className="text-xs text-violet-500">{index + 1}</span>
+                    <Icon className="h-4 w-4" strokeWidth={2.75} />
+                  </span>
+                );
+              })
+            )}
+          </div>
+
+          <div className="flex flex-wrap items-center justify-center gap-2">
+            {task.palette.map((direction) => {
               const Icon = ARROW_ICON[direction];
+              const disabled = status === "running" || status === "done" || attemptLocked || moves.length >= task.maxSteps;
               return (
-                <span
-                  key={`${direction}-${index}`}
-                  className="flex items-center gap-1 rounded-xl border-2 border-violet-200 bg-white px-2.5 py-1.5 text-sm font-black text-indigo-950"
+                <button
+                  key={direction}
+                  type="button"
+                  aria-label={`Add ${DIRECTION_WORD[direction]}`}
+                  disabled={disabled}
+                  onClick={() => add(direction)}
+                  className="flex h-12 min-w-12 items-center justify-center gap-1 rounded-xl border-2 border-violet-300 bg-white px-3 text-indigo-950 transition hover:-translate-y-0.5 hover:border-cyan-400 hover:shadow-md active:scale-95 disabled:opacity-30"
                 >
-                  <span className="text-xs text-violet-500">{index + 1}</span>
-                  <Icon className="h-4 w-4" strokeWidth={2.75} />
-                </span>
+                  <Icon className="h-5 w-5" strokeWidth={2.75} />
+                  <span className="text-sm font-black">{DIRECTION_WORD[direction]}</span>
+                </button>
               );
-            })
-          )}
-        </div>
+            })}
+          </div>
 
-        <div className="flex flex-wrap items-center justify-center gap-2">
-          {task.palette.map((direction) => {
-            const Icon = ARROW_ICON[direction];
-            const disabled = status === "running" || status === "done" || attemptLocked || moves.length >= task.maxSteps;
-            return (
-              <button
-                key={direction}
-                type="button"
-                aria-label={`Add ${DIRECTION_WORD[direction]}`}
-                disabled={disabled}
-                onClick={() => add(direction)}
-                className="flex h-12 min-w-12 items-center justify-center gap-1 rounded-xl border-2 border-violet-300 bg-white px-3 text-indigo-950 transition hover:-translate-y-0.5 hover:border-cyan-400 hover:shadow-md active:scale-95 disabled:opacity-30"
-              >
-                <Icon className="h-5 w-5" strokeWidth={2.75} />
-                <span className="text-sm font-black">{DIRECTION_WORD[direction]}</span>
-              </button>
-            );
-          })}
-        </div>
+          <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
+            <button
+              type="button"
+              onClick={undo}
+              disabled={status === "running" || status === "done" || attemptLocked || moves.length === 0}
+              className="flex min-h-11 items-center gap-1.5 rounded-xl border-2 border-slate-200 bg-white px-4 font-black text-slate-700 transition hover:border-slate-300 active:scale-95 disabled:opacity-30"
+            >
+              <X className="h-4 w-4" strokeWidth={3} /> Undo
+            </button>
+            <button
+              type="button"
+              onClick={reset}
+              disabled={status === "running" || status === "done" || attemptLocked}
+              className="flex min-h-11 items-center gap-1.5 rounded-xl border-2 border-slate-200 bg-white px-4 font-black text-slate-700 transition hover:border-slate-300 active:scale-95 disabled:opacity-30"
+            >
+              <RotateCcw className="h-4 w-4" strokeWidth={3} /> Reset
+            </button>
+            <button
+              type="button"
+              onClick={run}
+              disabled={status === "running" || status === "done" || attemptLocked || moves.length === 0}
+              className="flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-xl bg-violet-700 px-6 font-black text-white shadow-lg transition hover:bg-violet-600 active:scale-95 disabled:opacity-40"
+            >
+              <Play className="h-4 w-4 fill-white" strokeWidth={3} /> Run route
+            </button>
+          </div>
 
-        <div className="mt-3 flex items-center justify-center gap-2">
-          <button
-            type="button"
-            onClick={undo}
-            disabled={status === "running" || status === "done" || attemptLocked || moves.length === 0}
-            className="flex min-h-11 items-center gap-1.5 rounded-xl border-2 border-slate-200 bg-white px-4 font-black text-slate-700 transition hover:border-slate-300 active:scale-95 disabled:opacity-30"
-          >
-            <X className="h-4 w-4" strokeWidth={3} /> Undo
-          </button>
-          <button
-            type="button"
-            onClick={reset}
-            disabled={status === "running" || status === "done" || attemptLocked}
-            className="flex min-h-11 items-center gap-1.5 rounded-xl border-2 border-slate-200 bg-white px-4 font-black text-slate-700 transition hover:border-slate-300 active:scale-95 disabled:opacity-30"
-          >
-            <RotateCcw className="h-4 w-4" strokeWidth={3} /> Reset
-          </button>
-          <button
-            type="button"
-            onClick={run}
-            disabled={status === "running" || status === "done" || attemptLocked || moves.length === 0}
-            className="flex min-h-11 items-center gap-1.5 rounded-xl bg-violet-700 px-6 font-black text-white shadow-lg transition hover:bg-violet-600 active:scale-95 disabled:opacity-40"
-          >
-            <Play className="h-4 w-4 fill-white" strokeWidth={3} /> Run route
-          </button>
+          {status === "fail" ? (
+            <p className="sp-path-shake mt-3 flex items-center justify-center gap-1.5 text-center text-sm font-black text-rose-600">
+              <X className="h-4 w-4" strokeWidth={3} /> {task.feedback.wrong}
+            </p>
+          ) : null}
+          {status === "done" ? (
+            <p className="mt-3 flex items-center justify-center gap-1.5 text-center text-sm font-black text-emerald-600">
+              <Check className="h-4 w-4" strokeWidth={3} /> {task.feedback.correct}
+            </p>
+          ) : null}
         </div>
-
-        {status === "fail" ? (
-          <p className="sp-path-shake mt-3 flex items-center justify-center gap-1.5 text-center text-sm font-black text-rose-600">
-            <X className="h-4 w-4" strokeWidth={3} /> {task.feedback.wrong}
-          </p>
-        ) : null}
-        {status === "done" ? (
-          <p className="mt-3 flex items-center justify-center gap-1.5 text-center text-sm font-black text-emerald-600">
-            <Check className="h-4 w-4" strokeWidth={3} /> {task.feedback.correct}
-          </p>
-        ) : null}
       </div>
       {PATH_STYLE}
     </div>
