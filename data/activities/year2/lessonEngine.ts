@@ -10458,6 +10458,12 @@ function generateGenericQuestion(
         ],
         helper: "The reason must compare fraction values, not just whole numbers.",
       },
+      {
+        prompt: "A student says, “When two fractions have the same denominator, the bigger numerator means the bigger fraction.” Is this always true?",
+        answer: "Yes",
+        options: ["Yes", "No"],
+        helper: "A denominator only matters with the numerator and the whole fraction value.",
+      },
     ];
     const chosen = pickBalancedTemplate(templates);
     return {
@@ -11044,7 +11050,7 @@ function generateGenericQuestion(
         prompt: "A student rewrites 2/3 as 8/12 to match 5/12. Is this efficient?",
         options: ["Yes", "No"],
         answer: "Yes",
-        helper: "Twelve is the lowest common denominator here, so the method is efficient.",
+        helper: "Check whether a smaller common denominator would work.",
       },
       {
         kind: "multiple_choice",
@@ -11181,6 +11187,13 @@ function generateGenericQuestion(
         answer: "Because 24 already works",
         helper: "Use the lowest common denominator when you can.",
       },
+      {
+        kind: "multiple_choice",
+        prompt: "A student rewrites 1/4 and 1/6 with denominator 24. Is this efficient?",
+        options: ["Yes", "No"],
+        answer: "No",
+        helper: "Check whether a smaller common denominator would work.",
+      },
     ];
     const chosen = pickBalancedTemplate(templates);
     return {
@@ -11256,7 +11269,7 @@ function generateGenericQuestion(
         prompt: "A student says 3/4 + 2/5 = 5/9. Is this correct?",
         options: ["Yes", "No"],
         answer: "No",
-        helper: "You cannot add denominators like whole numbers.",
+        helper: "Work out the answer yourself, then compare it with the student's.",
       },
       {
         kind: "multiple_choice",
@@ -11320,7 +11333,7 @@ function generateGenericQuestion(
         prompt: "A student writes 1 1/2 + 3/4 = 4 1/4. Is this correct?",
         options: ["Yes", "No"],
         answer: "No",
-        helper: "Check the total size after converting or matching denominators.",
+        helper: "Work out the answer yourself, then compare it with the student's.",
       },
       {
         kind: "multiple_choice",
@@ -11352,7 +11365,7 @@ function generateGenericQuestion(
         prompt: "A student says 11/10 - 3/5 = 8/5. Is this correct?",
         options: ["Yes", "No"],
         answer: "No",
-        helper: "Rename 3/5 before subtracting.",
+        helper: "Work out the answer yourself, then compare it with the student's.",
       },
       {
         kind: "multiple_choice",
@@ -11406,6 +11419,27 @@ function generateGenericQuestion(
         options: ["3/4 + 5/6 = 19/12", "7/8 - 1/6 = 17/24", "2/3 + 5/12 = 7/15"],
         answer: "2/3 + 5/12 = 7/15",
         helper: "Check which result comes from combining fractions incorrectly.",
+      },
+      {
+        kind: "multiple_choice",
+        prompt: "A student says 2/3 + 1/6 = 5/6. Is this correct?",
+        options: ["Yes", "No"],
+        answer: "Yes",
+        helper: "Work out the answer yourself, then compare it with the student's.",
+      },
+      {
+        kind: "multiple_choice",
+        prompt: "A student writes 1 1/2 + 3/4 = 2 1/4. Is this correct?",
+        options: ["Yes", "No"],
+        answer: "Yes",
+        helper: "Work out the answer yourself, then compare it with the student's.",
+      },
+      {
+        kind: "multiple_choice",
+        prompt: "A student says 7/10 - 2/5 = 3/10. Is this correct?",
+        options: ["Yes", "No"],
+        answer: "Yes",
+        helper: "Work out the answer yourself, then compare it with the student's.",
       },
     ];
     const chosen = pickBalancedTemplate(templates);
@@ -13943,6 +13977,14 @@ function generateGenericQuestion(
       { prompt: "15.004 - 8.276 = 6.728", answer: "Correct", options: ["Correct", "Incorrect"] },
       { prompt: "0.406 + 0.54 = 0.946", answer: "Correct", options: ["Correct", "Incorrect"] },
       { prompt: "11.09 - 4.88 = 7.21", answer: "Too big", options: ["Too big", "Too small", "Correct"] },
+      { prompt: "4.75 + 2.6 = 6.81", answer: "Incorrect", options: ["Correct", "Incorrect"] },
+      { prompt: "9.3 - 4.56 = 5.86", answer: "Incorrect", options: ["Correct", "Incorrect"] },
+      { prompt: "3.08 + 4.7 = 7.15", answer: "Incorrect", options: ["Correct", "Incorrect"] },
+      { prompt: "12.4 - 3.75 = 9.75", answer: "Incorrect", options: ["Correct", "Incorrect"] },
+      { prompt: "6.09 + 0.8 = 6.17", answer: "Incorrect", options: ["Correct", "Incorrect"] },
+      { prompt: "8.5 - 2.35 = 6.25", answer: "Incorrect", options: ["Correct", "Incorrect"] },
+      { prompt: "5.6 + 3.47 = 8.53", answer: "Incorrect", options: ["Correct", "Incorrect"] },
+      { prompt: "7.03 - 2.8 = 5.77", answer: "Incorrect", options: ["Correct", "Incorrect"] },
     ] as const;
     const chosen = pickBalancedTemplate(templates);
     return {
@@ -15115,6 +15157,8 @@ function generateGenericQuestion(
       { prompt: "Which is prime?", answer: "79", options: ["77", "79", "81"] },
       { prompt: "Which number is neither prime nor composite?", answer: "1", options: ["0", "1", "2"] },
       { prompt: "Which cannot be prime?", answer: "39", options: ["37", "39", "41"] },
+      { prompt: "True or false: Every odd number is prime.", answer: "False", options: ["True", "False"] },
+      { prompt: "True or false: 1 is a prime number.", answer: "False", options: ["True", "False"] },
     ] as const;
     const chosen = pickBalancedTemplate(templates);
     return {
@@ -15199,6 +15243,10 @@ function generateGenericQuestion(
       { prompt: "Which number is a common factor of 14 and 21?", answer: "7", options: ["5", "6", "7"] },
       { prompt: "Which number is a multiple of both 2 and 7?", answer: "42", options: ["28", "35", "42"] },
       { prompt: "If a number is a multiple of 3 and 4, it must be a multiple of 12.", answer: "True", options: ["True", "False"] },
+      { prompt: "If a number is divisible by 5, it must also be divisible by 10.", answer: "False", options: ["True", "False"] },
+      { prompt: "If a number is even, 6 must be a factor of it.", answer: "False", options: ["True", "False"] },
+      { prompt: "If a number is a multiple of 4 and 6, it must be a multiple of 24.", answer: "False", options: ["True", "False"] },
+      { prompt: "If 4 is a factor of a number, 8 must also be a factor of it.", answer: "False", options: ["True", "False"] },
     ] as const;
     const chosen = pickBalancedTemplate(templates);
     return {
@@ -15451,6 +15499,8 @@ function generateGenericQuestion(
       { prompt: "-12 is less than -5.", answer: "True", options: ["True", "False"], helper: "The more negative value is smaller.", visual: { type: "integer_number_line", min: -12, max: 2, highlights: [-12, -5], emphasis: "compare" } },
       { prompt: "Which is closer to zero?", answer: "1", options: ["1", "-4"], helper: "Compare the distance to zero.", visual: { type: "integer_number_line", min: -6, max: 4, highlights: [1, -4, 0], emphasis: "distance" } },
       { prompt: "Which number is further right?", answer: "5", options: ["-2", "5"], helper: "Right is greater.", visual: { type: "integer_number_line", min: -4, max: 6, highlights: [-2, 5], emphasis: "compare" } },
+      { prompt: "-2 is less than -7.", answer: "False", options: ["True", "False"], helper: "Check which point is further left.", visual: { type: "integer_number_line", min: -8, max: 2, highlights: [-7, -2], emphasis: "compare" } },
+      { prompt: "-10 is greater than -1.", answer: "False", options: ["True", "False"], helper: "Check which point is further right.", visual: { type: "integer_number_line", min: -10, max: 2, highlights: [-10, -1], emphasis: "compare" } },
     ] as const;
     const chosen = pickBalancedTemplate(templates);
     return {
@@ -15936,6 +15986,7 @@ function generateGenericQuestion(
       { prompt: "What is the next difference after +7 in the square pattern?", answer: "+9", options: ["+8", "+9", "+10"] },
       { prompt: "Which statement is true?", answer: "The next square after 81 is 100", options: ["The next square after 81 is 90", "The next square after 81 is 100", "The next square after 81 is 99"] },
       { prompt: "What is the next square after 9²?", answer: "100", options: ["90", "99", "100"] },
+      { prompt: "The square numbers increase by the same amount each time.", answer: "False", options: ["True", "False"] },
     ] as const;
     const chosen = pickBalancedTemplate(templates);
     const needsPatternStrip = /pattern|increase|comes next/i.test(chosen.prompt);
@@ -20705,7 +20756,7 @@ function generateGenericQuestion(
         prompt: "Removing part of 7/8 gives 3/2.\nLikely correct?",
         options: ["Yes", "No"],
         answer: "No",
-        helper: "Removing part from less than 1 should not make the answer larger than 1.",
+        helper: "Think about whether removing a part should leave more or less than you started with.",
       },
       {
         kind: "multiple_choice",
@@ -20724,6 +20775,27 @@ function generateGenericQuestion(
         options: ["1/3 remains", "7/6 remains", "5/6 remains"],
         answer: "1/3 remains",
         helper: "Two amounts are being removed from the starting level.",
+      },
+      {
+        kind: "multiple_choice",
+        prompt: "2/3 + 1/4 - 1/2 = 5/12\nReasonable?",
+        options: ["Yes", "No"],
+        answer: "Yes",
+        helper: "Estimate the size before trusting the exact answer.",
+      },
+      {
+        kind: "multiple_choice",
+        prompt: "3/4 + 1/6 = 11/12\nCorrect?",
+        options: ["Yes", "No"],
+        answer: "Yes",
+        helper: "Check whether the common denominator step was done properly.",
+      },
+      {
+        kind: "multiple_choice",
+        prompt: "Removing part of 9/10 gives 2/5.\nLikely correct?",
+        options: ["Yes", "No"],
+        answer: "Yes",
+        helper: "Think about whether removing a part should leave more or less than you started with.",
       },
     ];
     const chosen = pickBalancedTemplate(templates);
@@ -21327,6 +21399,34 @@ function generateGenericQuestion(
         answer: "Find 3/4 of 64",
         helper: "Think about the fraction equivalent.",
       },
+      {
+        kind: "multiple_choice",
+        prompt: "A student uses 1/4 to find 25% of 48. Is that an efficient method?",
+        options: ["Yes", "No"],
+        answer: "Yes",
+        helper: "Choose the form that makes the number easier.",
+      },
+      {
+        kind: "multiple_choice",
+        prompt: "A student says 0.6 and 3/5 are equal because 3/5 = 6/10. Is this correct?",
+        options: ["Yes", "No"],
+        answer: "Yes",
+        helper: "Compare the values, not just the symbols.",
+      },
+      {
+        kind: "multiple_choice",
+        prompt: "A student says 7/8 is greater than 0.8 because 7/8 = 0.875. Is this correct?",
+        options: ["Yes", "No"],
+        answer: "Yes",
+        helper: "Compare the values, not just the symbols.",
+      },
+      {
+        kind: "multiple_choice",
+        prompt: "A student uses 1/10 to find 10% of 90. Is that an efficient method?",
+        options: ["Yes", "No"],
+        answer: "Yes",
+        helper: "Choose the form that makes the number easier.",
+      },
     ];
     return pickTemplateForActivityType(templates, activityType);
   }
@@ -21794,6 +21894,34 @@ function generateGenericQuestion(
         ],
         answer: "The best deal depends on the actual values",
         helper: "Good decisions come from comparing the actual outcomes.",
+      },
+      {
+        kind: "multiple_choice",
+        prompt: "You have $80. A jacket costs $100 with 15% off. Can you afford it?",
+        options: ["Yes", "No"],
+        answer: "No",
+        helper: "Compare the final price with your budget.",
+      },
+      {
+        kind: "multiple_choice",
+        prompt: "You have $40. A game costs $50 with 10% off. Can you afford it?",
+        options: ["Yes", "No"],
+        answer: "No",
+        helper: "Compare the final price with your budget.",
+      },
+      {
+        kind: "multiple_choice",
+        prompt: "You have $120. A bike helmet costs $150 with 15% off. Can you afford it?",
+        options: ["Yes", "No"],
+        answer: "No",
+        helper: "Compare the final price with your budget.",
+      },
+      {
+        kind: "multiple_choice",
+        prompt: "You have $65. A pair of shoes costs $90 with 25% off. Can you afford it?",
+        options: ["Yes", "No"],
+        answer: "No",
+        helper: "Compare the final price with your budget.",
       },
     ];
     return pickTemplateForActivityType(templates, activityType);
@@ -22298,7 +22426,7 @@ function generateGenericQuestion(
         prompt: "A student says, “The cheaper total price is always the best deal.” Is this correct?",
         options: ["Yes", "No"],
         answer: "No",
-        helper: "Compare per unit, not just totals.",
+        helper: "Think about packs that hold different amounts.",
       },
       {
         kind: "multiple_choice",
@@ -22522,6 +22650,13 @@ function generateGenericQuestion(
         answer: "Compare using the same unit",
         helper: "Unit rates make value comparisons fair.",
       },
+      {
+        kind: "multiple_choice",
+        prompt: "A student says, “To compare packs of different sizes, work out the price of one item in each.” Is this correct?",
+        options: ["Yes", "No"],
+        answer: "Yes",
+        helper: "Think about packs that hold different amounts.",
+      },
     ];
     return pickTemplateForActivityType(templates, activityType);
   }
@@ -22542,7 +22677,7 @@ function generateGenericQuestion(
         prompt: "$54 vs $72\nIs “cheaper total” enough?",
         options: ["Yes", "No"],
         answer: "No",
-        helper: "Check the value per bar, not just the total price.",
+        helper: "Check whether the packs hold the same amount.",
         visual: bestBuyVisual("Spot the Thinking", [
           { label: "First", productName: "Protein Bars A", price: 54, quantityLabel: "9 bars", unitRateLabel: "Per bar", unitRate: 6, hideUnitRateUntilReveal: true },
           { label: "Second", productName: "Protein Bars B", price: 72, quantityLabel: "12 bars", unitRateLabel: "Per bar", unitRate: 6, hideUnitRateUntilReveal: true },
@@ -22575,7 +22710,7 @@ function generateGenericQuestion(
         prompt: "“The bigger pack is always better value.” Correct?",
         options: ["Yes", "No"],
         answer: "No",
-        helper: "More items only helps if the price per item is better.",
+        helper: "Compare the price of one item in each pack.",
         visual: bestBuyVisual("Spot the Thinking", [
           { label: "First", productName: "Battery Pack A", price: 88, quantityLabel: "8 batteries", unitRateLabel: "Per battery", unitRate: 11, hideUnitRateUntilReveal: true },
           { label: "Second", productName: "Battery Pack B", price: 117, quantityLabel: "13 batteries", unitRateLabel: "Per battery", unitRate: 9, hideUnitRateUntilReveal: true },
@@ -22598,6 +22733,28 @@ function generateGenericQuestion(
         options: ["Smaller total always means better value", "Same-unit comparisons lead to fair decisions", "Bigger pack always wins"],
         answer: "Same-unit comparisons lead to fair decisions",
         helper: "Look for the principle that always gives a fair comparison.",
+      },
+      {
+        kind: "multiple_choice",
+        prompt: "$18 vs $24\nIs “cheaper total” enough?",
+        options: ["Yes", "No"],
+        answer: "Yes",
+        helper: "Check whether the packs hold the same amount.",
+        visual: bestBuyVisual("Spot the Thinking", [
+          { label: "First", productName: "Muesli Bars A", price: 18, quantityLabel: "6 bars", unitRateLabel: "Per bar", unitRate: 3, hideUnitRateUntilReveal: true },
+          { label: "Second", productName: "Muesli Bars B", price: 24, quantityLabel: "6 bars", unitRateLabel: "Per bar", unitRate: 4, hideUnitRateUntilReveal: true },
+        ]),
+      },
+      {
+        kind: "multiple_choice",
+        prompt: "“The pack with the lower price per item is better value.” Correct?",
+        options: ["Yes", "No"],
+        answer: "Yes",
+        helper: "Compare the price of one item in each pack.",
+        visual: bestBuyVisual("Spot the Thinking", [
+          { label: "First", productName: "Pencil Pack A", price: 30, quantityLabel: "10 pencils", unitRateLabel: "Per pencil", unitRate: 3, hideUnitRateUntilReveal: true },
+          { label: "Second", productName: "Pencil Pack B", price: 50, quantityLabel: "20 pencils", unitRateLabel: "Per pencil", unitRate: 2.5, hideUnitRateUntilReveal: true },
+        ]),
       },
     ];
     return pickTemplateForActivityType(templates, activityType);
