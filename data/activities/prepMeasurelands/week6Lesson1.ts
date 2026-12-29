@@ -9,7 +9,7 @@ import {
 } from "@/data/activities/prepMeasurelands/week6TimesOfDay";
 
 // ── Measurelands · Ground Level · Week 6 · Lesson 1 ──
-// "Morning, Afternoon, Evening, Night" (AC9MFM02): name the parts of the day (with lunchtime) and
+// "Parts of the Day" (AC9MFM02): name the parts of the day (with lunchtime) and
 // match familiar activities to them. The SCENE carries the answer (sky / sun /
 // moon, and a time-window cue on each activity); label + speaker support.
 // Routines are framed as "usually". Reuses measurementCompare (axis "timeofday"):

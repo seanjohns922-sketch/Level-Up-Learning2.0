@@ -174,9 +174,9 @@ const PREP_MEASURELANDS_RAW: WeekPlan[] = [
       buildLesson(
         4,
         3,
-        "Quick or Slow?",
+        "Short Time or Long Time?",
         "Duration: compare activities using quick, slow, short, and long duration language.",
-        ["Quick or slow?", "Estimate the time", "Fast and slow sorting"],
+        ["Short time or long time?", "Estimate the time", "Fast and slow sorting"],
         ["AC9MFM01"],
       ),
     ],
@@ -222,7 +222,7 @@ const PREP_MEASURELANDS_RAW: WeekPlan[] = [
       buildLesson(
         6,
         1,
-        "Morning, Afternoon, Evening, Night",
+        "Parts of the Day",
         "Time of Day: use time-of-day language to describe familiar daily routines.",
         ["Morning or night?", "Daily routine sort", "Time of day matching"],
         ["AC9MFM02"],

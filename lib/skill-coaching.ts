@@ -319,7 +319,7 @@ const TABLE: Record<string, SkillCoaching> = {
   ml_prep_w3_l3: { tip: "Look for empty, half full, nearly full, or full." },
   ml_prep_w4_l1: { tip: "Choose the activity that usually takes more time." },
   ml_prep_w4_l2: { tip: "Order activities from quickest to longest in real life." },
-  ml_prep_w4_l3: { tip: "Sort quick or slow by how long the activity takes." },
+  ml_prep_w4_l3: { tip: "Sort by how long the activity takes: a short time or a long time." },
   ml_prep_w5_l1: { tip: "Use the day name and week-trail cue together." },
   ml_prep_w5_l2: { tip: "Days follow the same order every week." },
   ml_prep_w5_l3: { tip: "Weekdays are school days; weekends are Saturday and Sunday." },
