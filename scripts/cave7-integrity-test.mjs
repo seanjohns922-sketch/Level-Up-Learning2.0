@@ -28,5 +28,6 @@ check('Chance W8L2 models are real probabilities and wins are possible',()=>{for
 check('Chance W6L2 percentage answers accept %',()=>{for(const q of draws('chance',6,2,'apply_create'))if(/as a percentage/.test(q.prompt)){const s=level7Answer(q);assert.equal(s.unit,'%',q.prompt);assert.ok(markLevel7Answer(s,`${q.answer}%`),q.prompt);}});
 check('Chance W5L3 coin gap is never 0',()=>{for(const q of draws('chance',5,3,'apply_create'))if(/How far is the observed relative frequency from 0.5/.test(q.prompt))assert.notEqual(Number(q.answer),0,q.prompt);});
 check('Chance W1L3 duplicate is not always beside itself',()=>{const qs=draws('chance',1,3,'reasoning').filter(q=>/listed twice/.test(q.prompt));const beside=qs.filter(q=>{const v=q.prompt.match(/sample space is ([\d, ]+)\./)[1].split(', ');return v.some((x,i)=>i&&x===v[i-1]);});assert.ok(beside.length<qs.length*0.4,`${beside.length}/${qs.length}`);});
+check('Chance W6L1 reasoning varies',()=>{assert.ok(new Set(draws('chance',6,1,'reasoning').map(q=>q.prompt)).size>=6);});
 console.log(`PASS Level 7 caves integrity: ${checks.join('; ')}.`);
 void level7Answer;void markLevel7Answer;
