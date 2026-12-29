@@ -10,9 +10,9 @@ import { activityHarness } from './activity-harness.mjs';
 const atLevel = (level) => (c) => (c.defaultValue === null ? level : c.defaultValue);
 
 /** Renders a card at a level and records what it marks. */
-export function card(file, exportName, task, level) {
+export function card(file, exportName, task, level, extraProps = {}) {
   const marks = { correct: 0, wrong: [] };
-  const ui = activityHarness(file, { task, onCorrect: () => { marks.correct++; }, onWrong: (given) => { marks.wrong.push(given ?? '') } }, exportName, { context: atLevel(level) });
+  const ui = activityHarness(file, { task, ...extraProps, onCorrect: () => { marks.correct++; }, onWrong: (given) => { marks.wrong.push(given ?? '') } }, exportName, { context: atLevel(level) });
   /** The first element (same-file components followed, as the harness does) whose props pass the test. */
   const find = (test) => {
     let found;
@@ -788,6 +788,54 @@ export function measurelandsRound2Cases() {
     }
     const protractor = { kind: 'protractor', scene: 'read', angle: 70, baselineSide: 'right', guidance: 'full', prompt: 'What is the angle?', options: [70, 110, 40], correctOption: 70 };
     typedMarksAsTapped(PROTRACTOR, 'MeasurelandsProtractorCard', protractor, 5, (n) => `${n}°`);
+    // L5-3: an angle is built by reading the protractor (no live reading, no snap, no target marker) and is
+    // marked within 1° of the target, by the lesson's Build and the quiz's Record angle alike.
+    const build = { kind: 'protractor', scene: 'construct', targetDeg: 63, context: { label: 'bridge', emoji: 'x' }, prompt: 'Build a 63° angle for the bridge.' };
+    for (const record of [false, true]) {
+      const early = card(PROTRACTOR, 'MeasurelandsProtractorCard', { ...build, record }, 5);
+      early.ui.click(record ? 'Record angle' : 'Build');
+      assert.deepEqual(early.result(), NONE, 'Build before the arm moves marks nothing');
+      const arm = early.find((props, node) => node.type === 'MeasurelandsProtractor').props;
+      assert(arm.showInteractiveReading === false && arm.targetDeg === undefined, 'the build shows no live reading and no target');
+      for (const [deg, expected] of [[63, RIGHT], [64, RIGHT], [62, RIGHT], [65, WRONG], [61, WRONG], [117, WRONG]]) {
+        const t = card(PROTRACTOR, 'MeasurelandsProtractorCard', { ...build, record }, 5);
+        t.find((props, node) => node.type === 'MeasurelandsProtractor').props.onDeg(deg);
+        t.ui.click(record ? 'Record angle' : 'Build');
+        assert.deepEqual(t.result(), expected, `${record ? 'record' : 'build'} ${deg}° for 63°`);
+        checks++;
+      }
+    }
+    // The released tests' builds keep their exact marking.
+    for (const [deg, expected] of [[63, RIGHT], [64, WRONG]]) {
+      const t = card(PROTRACTOR, 'MeasurelandsProtractorCard', build, 5, { assessmentMode: true });
+      t.find((props, node) => node.type === 'MeasurelandsProtractor').props.onDeg(deg);
+      t.ui.click('Record angle');
+      assert.deepEqual(t.result(), expected, `test build ${deg}° for 63° stays exact`);
+      checks++;
+    }
+    // L5-4: the alien beam is marked within 15° (the one-star band); it is aimed here by keyboard (ML5-25).
+    const alien = { kind: 'protractor', scene: 'alien', targetDeg: 60, prompt: 'Aim the beam at the target angle.', feedback: { correct: 'c', wrong: 'w' } };
+    for (const [deg, expected] of [[60, RIGHT], [75, RIGHT], [45, RIGHT], [76, WRONG], [44, WRONG], [160, WRONG]]) {
+      const t = card(PROTRACTOR, 'MeasurelandsProtractorCard', alien, 5);
+      const turn = (key, shiftKey) => t.find((props) => props.role === 'slider').props.onKeyDown({ key, shiftKey, preventDefault() {} });
+      let at = 90;
+      while (at - deg >= 10) { turn('ArrowDown', true); at -= 10; }
+      while (deg - at >= 10) { turn('ArrowUp', true); at += 10; }
+      while (at > deg) { turn('ArrowRight', false); at -= 1; }
+      while (at < deg) { turn('ArrowLeft', false); at += 1; }
+      t.ui.click('Estimate! →');
+      t.ui.click('Next →');
+      assert.deepEqual(t.result(), expected, `alien beam at ${deg}° for 60°`);
+      checks++;
+    }
+    // ML5-25: the protractor arm turns by keyboard: 1° per arrow, 10° with Shift, kept from 0° to 180°.
+    const turned = [];
+    const protractorUi = activityHarness('components/measurelands/MeasurelandsProtractor.tsx', { interactive: true, baselineSide: 'right', currentDeg: 5, onDeg: (d) => turned.push(d) }, 'MeasurelandsProtractor');
+    const slider = protractorUi.render().props;
+    assert.equal(slider.role, 'slider', 'the protractor arm is a keyboard slider');
+    for (const [key, shiftKey] of [['ArrowUp', false], ['ArrowUp', true], ['ArrowDown', false], ['ArrowDown', true]]) slider.onKeyDown({ key, shiftKey, preventDefault() {} });
+    assert.deepEqual(turned, [6, 15, 4, 0], 'arrows turn the arm 1° or 10° and stop at 0°');
+    checks++;
     const journey = { kind: 'timetable', scene: 'mcq', prompt: 'How long is the journey?', rows: [{ id: 'a', label: 'Train A', departMin: 540, arriveMin: 615 }], options: ['1 h 30 min', '1 h 45 min', '1 h 15 min'], correctOption: '1 h 15 min' };
     for (const [boxes, expected] of [[['1', '15'], RIGHT], [['', '75'], RIGHT], [['1', '30'], WRONG], [['1', '45'], WRONG]]) {
       const t = card(TIMETABLE, 'MeasurelandsTimetableCard', journey, 6);

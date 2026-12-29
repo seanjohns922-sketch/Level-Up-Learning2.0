@@ -1,5 +1,5 @@
 import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-task";
-import { constructTask, CONTEXTS, choose } from "@/data/activities/year5Measurelands/week7Common";
+import { constructTask, recordConstructTask, CONTEXTS, choose, shuffle } from "@/data/activities/year5Measurelands/week7Common";
 import { withoutRepeats } from "@/data/activities/year2Measurelands/quizUtils";
 
 // ── Measurelands · Level 5 · Week 7 · Lesson 2 — "Construct Angles" (AC9M5M04) ──
@@ -33,9 +33,10 @@ export function resetY5MeasurelandsWeek7Lesson2TaskSessionState() {
   lessonMemory.clear();
 }
 
-// Construct is interactive but determinate (must hit the target to Build), so it
-// is quiz-safe.
+// The quiz builds five different angles, from 10° to 170° to the degree, with no target marker or live
+// reading: the child reads the protractor to build each one and records it (L5-3).
+const QUIZ_BUILD_ANGLES = Array.from({ length: 161 }, (_, index) => index + 10);
 export function buildY5MeasurelandsWeek7Lesson2QuizTasks(): PracticeTask[] {
   // Redraw until no question repeats within this lesson's quiz slots.
-  return withoutRepeats(() => [constructTask(45), constructTask(90), constructTask(120), constructTask(60), constructTask(135)]);
+  return withoutRepeats(() => shuffle(QUIZ_BUILD_ANGLES).slice(0, 5).map(recordConstructTask));
 }

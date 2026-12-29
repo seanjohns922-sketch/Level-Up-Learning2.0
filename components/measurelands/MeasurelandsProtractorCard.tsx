@@ -7,7 +7,7 @@ import { MeasurelandsAngle } from "@/components/measurelands/MeasurelandsAngle";
 import { MeasurelandsProtractor } from "@/components/measurelands/MeasurelandsProtractor";
 import { MeasureTypedNumber } from "@/components/measurelands/MeasureTypedNumber";
 import { useLessonLevel } from "@/lib/level1-look";
-import { protractorTypedTask } from "@/lib/measurelands-level4-6-hands-on";
+import { ANGLE_AIM_TOLERANCE, ANGLE_BUILD_TOLERANCE, angleFromKey, protractorTypedTask } from "@/lib/measurelands-level4-6-hands-on";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
 
 type ProtractorTask = Extract<PracticeTask, { kind: "protractor" }>;
@@ -138,7 +138,11 @@ function MistakeScene({ task, onCorrect, onWrong, assessmentMode }: { task: Prot
   );
 }
 
-/* ── L3 Construct (drag) ── */
+/* ── L2 Construct (drag) ──
+ * The child builds the angle by reading the protractor: no live reading, no snap to the target and no
+ * green "on target" arm. The lesson's Build and the quiz's Record angle work at any time once the arm
+ * has moved, and either is marked within 1° of the target (L5-3); the released tests stay exact.
+ */
 function ConstructScene({
   task,
   onCorrect,
@@ -151,29 +155,28 @@ function ConstructScene({
   assessmentMode: boolean;
 }) {
   const target = task.targetDeg ?? 45;
+  const record = assessmentMode || Boolean(task.record);
   const [deg, setDeg] = useState(0);
   const [hasMoved, setHasMoved] = useState(false);
-  const atTarget = deg === target;
   const handleDegreeChange = (value: number) => {
     setHasMoved(true);
     setDeg(value);
   };
+  // The released tests keep their exact marking; the lesson and the weekly quiz allow 1°.
+  const tolerance = assessmentMode ? 0 : ANGLE_BUILD_TOLERANCE;
   const handleSubmit = () => {
-    if (deg === target) onCorrect(JSON.stringify({ degrees: deg }));
-    else onWrong(JSON.stringify({ degrees: deg }));
+    const response = JSON.stringify({ degrees: deg });
+    if (Math.abs(deg - target) <= tolerance) onCorrect(response);
+    else onWrong(response);
   };
   return (
     <Shell badge={task.badgeLabel ?? "Build the Angle"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
       <div className="flex flex-col items-center gap-1 rounded-[26px] border border-[rgba(214,184,108,0.4)] bg-[rgba(255,252,245,0.96)] p-2">
         <ContextLine task={task} />
-        <MeasurelandsProtractor interactive baselineSide="right" targetDeg={assessmentMode ? undefined : target} currentDeg={deg} onDeg={handleDegreeChange} guidance="none" showInteractiveReading={!assessmentMode} />
-        {!assessmentMode ? <p className="text-center text-[13px] font-black text-[#5b21b6]">Target: {target}° — drag the purple arm to build it.</p> : null}
+        <MeasurelandsProtractor interactive baselineSide="right" currentDeg={deg} onDeg={handleDegreeChange} guidance="none" showInteractiveReading={false} />
+        {!record ? <p className="text-center text-[13px] font-black text-[#5b21b6]">Drag the purple arm. Read the scale from 0 to {target}°, then press Build.</p> : null}
       </div>
-      {assessmentMode ? (
-        <button type="button" disabled={!hasMoved} onClick={handleSubmit} className={`mx-auto flex min-h-[60px] items-center justify-center rounded-[24px] border-2 px-10 text-xl font-black uppercase shadow-sm transition ${hasMoved ? "border-[#5b21b6] bg-[#5b21b6] text-white hover:-translate-y-0.5" : "border-[rgba(214,184,108,0.5)] bg-[#f3ead2] text-[#a98b52]"}`}>Record angle</button>
-      ) : (
-        <button type="button" disabled={!atTarget} onClick={() => onCorrect()} className={`mx-auto flex min-h-[60px] items-center justify-center rounded-[24px] border-2 px-10 text-xl font-black uppercase shadow-sm transition ${atTarget ? "border-[#16a34a] bg-[#16a34a] text-white hover:-translate-y-0.5" : "border-[rgba(214,184,108,0.5)] bg-[#f3ead2] text-[#a98b52]"}`}>{atTarget ? `Build ${target}° ✓` : `Build (${deg}°)`}</button>
-      )}
+      <button type="button" disabled={!hasMoved} onClick={handleSubmit} className={`mx-auto flex min-h-[60px] items-center justify-center rounded-[24px] border-2 px-10 text-xl font-black uppercase shadow-sm transition ${hasMoved ? "border-[#5b21b6] bg-[#5b21b6] text-white hover:-translate-y-0.5" : "border-[rgba(214,184,108,0.5)] bg-[#f3ead2] text-[#a98b52]"}`}>{record ? "Record angle" : "Build"}</button>
     </Shell>
   );
 }
@@ -235,7 +238,8 @@ function apt(deg: number, len: number): [number, number] {
 function alienStars(diff: number): number { return diff <= 3 ? 3 : diff <= 8 ? 2 : diff <= 15 ? 1 : 0; }
 function alienMedal(diff: number): string { return diff === 0 ? "🎯 Bullseye!" : diff <= 3 ? "🎯 Brilliant aim!" : diff <= 8 ? "👏 Great estimating!" : diff <= 15 ? "👍 Close!" : "Keep practising your angle sense!"; }
 
-function AlienScene({ task, onCorrect }: { task: ProtractorTask; onCorrect: (response?: string) => void }) {
+/* The beam is marked: within 15° (the one-star band) is right, further is wrong; the stars still show how close (L5-4). */
+function AlienScene({ task, onCorrect, onWrong }: { task: ProtractorTask; onCorrect: (response?: string) => void; onWrong: (response?: string) => void }) {
   const target = task.targetDeg ?? 45;
   const [deg, setDeg] = useState(90);
   const [revealed, setRevealed] = useState(false);
@@ -267,7 +271,10 @@ function AlienScene({ task, onCorrect }: { task: ProtractorTask; onCorrect: (res
 
       {!revealed ? (
         <div className="flex justify-center rounded-[26px] border border-[rgba(214,184,108,0.4)] bg-[rgba(255,252,245,0.96)] p-2">
-          <svg ref={svgRef} viewBox="0 0 480 300" width="100%" style={{ maxWidth: 460, touchAction: "none" }} role="img" aria-label="aim the beam"
+          <svg ref={svgRef} viewBox="0 0 480 300" width="100%" style={{ maxWidth: 460, touchAction: "none" }} role="slider" tabIndex={0}
+            aria-label="Aim the beam. Arrow keys turn it by 1 degree, Shift and an arrow by 10" aria-valuemin={0} aria-valuemax={180} aria-valuenow={deg}
+            className="outline-none focus-visible:ring-4 focus-visible:ring-[#7c3aed]/50"
+            onKeyDown={(event) => { const next = angleFromKey(event, deg); if (next !== null) { event.preventDefault(); setDeg(next); } }}
             onPointerMove={move} onPointerUp={() => { dragging.current = false; }} onPointerLeave={() => { dragging.current = false; }}>
             {/* baseline (launch pad) */}
             <line x1={AVX} y1={AVY} x2={bx} y2={by} stroke="#2c1c07" strokeWidth={6} strokeLinecap="round" />
@@ -302,7 +309,7 @@ function AlienScene({ task, onCorrect }: { task: ProtractorTask; onCorrect: (res
             <div className="text-lg font-black text-[#2c1c07]">Target <span className="text-[#16a34a]">{target}°</span> · you aimed <span className="text-[#7c3aed]">{deg}°</span></div>
             <div className="text-base font-black text-[#16a34a]">{diff === 0 ? "Spot on!" : `${diff}° away`} — {alienMedal(diff)}</div>
           </div>
-          <button type="button" onClick={() => onCorrect()} className="mx-auto flex min-h-[60px] items-center justify-center rounded-[24px] border-2 border-[#16a34a] bg-[#16a34a] px-10 text-xl font-black uppercase text-white shadow-sm transition hover:-translate-y-0.5">Next →</button>
+          <button type="button" onClick={() => (diff <= ANGLE_AIM_TOLERANCE ? onCorrect(`${deg}°`) : onWrong(`${deg}°`))} className="mx-auto flex min-h-[60px] items-center justify-center rounded-[24px] border-2 border-[#16a34a] bg-[#16a34a] px-10 text-xl font-black uppercase text-white shadow-sm transition hover:-translate-y-0.5">Next →</button>
         </>
       )}
     </Shell>
@@ -313,7 +320,7 @@ export function MeasurelandsProtractorCard({ task, onCorrect, onWrong, assessmen
   switch (task.scene) {
     case "intro": return <IntroScene task={task} onCorrect={onCorrect} />;
     case "learn": return <LearnScene task={task} onCorrect={onCorrect} />;
-    case "alien": return <AlienScene task={task} onCorrect={onCorrect} />;
+    case "alien": return <AlienScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
     case "estimate": return <EstimateScene task={task} onCorrect={onCorrect} onWrong={onWrong} badge="Estimate the Angle" />;
     case "closest": return <EstimateScene task={task} onCorrect={onCorrect} onWrong={onWrong} badge="Which Is Closest?" />;
     case "guess": return <GuessScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;

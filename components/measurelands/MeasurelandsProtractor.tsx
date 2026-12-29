@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef } from "react";
+import { angleFromKey } from "@/lib/measurelands-level4-6-hands-on";
 
 // The permanent Measurelands protractor (Levels 5-6). Dual-scale (inner + outer),
 // premium styling, optional scale/baseline highlighting, and an optional
@@ -89,7 +90,14 @@ export function MeasurelandsProtractor({
   const atTarget = interactive && targetDeg != null && currentDeg === targetDeg;
 
   return (
-    <svg ref={svgRef} viewBox={`0 0 ${W} ${H}`} width="100%" style={{ maxWidth: size, touchAction: "none" }} role="img" aria-label="protractor"
+    <svg ref={svgRef} viewBox={`0 0 ${W} ${H}`} width="100%" style={{ maxWidth: size, touchAction: "none" }}
+      // A protractor the child turns is a slider: arrow keys turn the arm by 1°, Shift and an arrow by 10° (ML5-25).
+      {...(interactive && onDeg ? {
+        role: "slider", tabIndex: 0, "aria-valuemin": 0, "aria-valuemax": 180, "aria-valuenow": currentDeg ?? 0,
+        "aria-label": "Protractor arm. Arrow keys turn it by 1 degree, Shift and an arrow by 10",
+        className: "outline-none focus-visible:ring-4 focus-visible:ring-[#7c3aed]/50",
+        onKeyDown: (event: React.KeyboardEvent) => { const next = angleFromKey(event, currentDeg ?? 0); if (next !== null) { event.preventDefault(); onDeg(next); } },
+      } : { role: "img", "aria-label": "protractor" })}
       onPointerMove={interactive ? move : undefined}
       onPointerUp={interactive ? () => { dragging.current = false; } : undefined}
       onPointerLeave={interactive ? () => { dragging.current = false; } : undefined}

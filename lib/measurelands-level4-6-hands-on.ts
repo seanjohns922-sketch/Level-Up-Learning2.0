@@ -187,3 +187,18 @@ export function journeyTypedTask(level: number | null, task: PracticeTask): task
   const parts = quantityParts(task.correctOption);
   return parts.length > 0 && parts.every((part) => /^(h|min)$/.test(part.unit));
 }
+
+/** Level 5 angles: a built angle counts within 1° of the target (a protractor is read to the nearest degree). */
+export const ANGLE_BUILD_TOLERANCE = 1;
+/** Level 5 Alien Angles: an aimed beam counts within 15°, the one-star band. */
+export const ANGLE_AIM_TOLERANCE = 15;
+
+/**
+ * Arrow keys turn an angle by 1°, or 10° with Shift, kept between 0° and 180° (ML5-25). Up and left turn
+ * the arm away from the baseline on the right (a bigger angle); down and right turn it back.
+ */
+export function angleFromKey(event: { key: string; shiftKey: boolean }, deg: number): number | null {
+  const step = event.shiftKey ? 10 : 1;
+  const delta = event.key === "ArrowUp" || event.key === "ArrowLeft" ? step : event.key === "ArrowDown" || event.key === "ArrowRight" ? -step : 0;
+  return delta ? Math.max(0, Math.min(180, deg + delta)) : null;
+}

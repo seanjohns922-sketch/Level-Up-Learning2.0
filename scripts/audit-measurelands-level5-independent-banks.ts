@@ -247,7 +247,8 @@ const protractorSource = fs.readFileSync(
   "utf8",
 );
 check(
-  protractorCardSource.includes("showInteractiveReading={!assessmentMode}")
+  // Every build hides the live reading now (L5-3), the assessments' included.
+  protractorCardSource.includes("showInteractiveReading={false}")
     && protractorSource.includes("interactive && showInteractiveReading"),
   "Assessment protractor construction must hide the live numerical angle readout.",
 );

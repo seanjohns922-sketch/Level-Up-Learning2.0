@@ -1809,6 +1809,8 @@ export type PracticeTask = (
       correctReason?: string;
       /** "construct": the target angle to build. */
       targetDeg?: number;
+      /** "construct" in a quiz: the child builds with no target marker and records the angle (marked within 1°). */
+      record?: boolean;
       feedback?: { correct: string; wrong: string };
     }
   | {

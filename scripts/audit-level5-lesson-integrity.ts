@@ -262,6 +262,22 @@ for (let run = 0; run < RUNS; run += 1) {
   }
 }
 
+// L5-3: the Week 7 quiz builds five different angles, from 10° to 170°, recorded with no help; across quizzes
+// the targets change (not always 45, 90, 120, 60 and 135). The lesson's builds are not recorded.
+{
+  const targets = new Set<number>();
+  for (let run = 0; run < RUNS; run += 1) {
+    const builds = getY5MeasurelandsLessonQuizContribution("y5-measurement-w7-l2") as Array<Extract<PracticeTask, { kind: "protractor" }>>;
+    assert.equal(builds.length, 5, "Measurement Week 7 Lesson 2 gives five quiz builds");
+    assert(builds.every((task) => task.scene === "construct" && task.record === true && task.targetDeg! >= 10 && task.targetDeg! <= 170), "Week 7 quiz builds are recorded, from 10° to 170°");
+    assert.equal(new Set(builds.map((task) => task.targetDeg)).size, 5, "Week 7 quiz builds five different angles");
+    builds.forEach((task) => targets.add(task.targetDeg!));
+  }
+  assert(targets.size >= 20, `Week 7 quiz build targets barely change (${targets.size})`);
+  const lesson = resolveY5MeasurelandsLessonTask("y5-measurement-w7-l2", "medium") as Extract<PracticeTask, { kind: "protractor" }>;
+  assert(lesson.scene === "construct" && !lesson.record, "The Week 7 Lesson 2 build is not a recorded quiz build");
+}
+
 // Measurelands (28 Dec audit): Weeks 1, 2 and 5 never ask about the same object, scenario or pair
 // of gardens twice; answers are not always the first, middle or largest choice; the 24-hour
 // feedback states the rule that applies; Week 8 has no Level 4 temperature tasks.

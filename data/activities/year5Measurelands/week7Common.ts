@@ -217,7 +217,7 @@ export function mistakeTask(): ProtractorTask {
   };
 }
 
-// ── Lesson 3: construct ───────────────────────────────────────────────────────
+// ── Lesson 2: construct ───────────────────────────────────────────────────────
 export function constructTask(fixed?: number, context?: { label: string; emoji: string }): ProtractorTask {
   const target = fixed ?? choose(BUILD_ANGLES);
   const ctx = context ?? choose(CONTEXTS);
@@ -229,6 +229,12 @@ export function constructTask(fixed?: number, context?: { label: string; emoji: 
     prompt: `Build a ${target}° angle for the ${ctx.label}.`,
     speakText: `Drag the arm to build a ${target} degree angle for the ${ctx.label}, then press Build.`,
     badgeLabel: "Engineer Challenge",
-    feedback: { correct: `Yes — a perfect ${target}° angle!`, wrong: "Drag the arm to the target degree." },
+    feedback: { correct: `Yes — that is a ${target}° angle.`, wrong: `Line the baseline up with 0, then count around the scale that starts at 0 until you reach ${target}°.` },
   };
+}
+
+/** The quiz's build: a target from 10° to 170° (not only the lesson's tens), built and recorded with no help. */
+export function recordConstructTask(target: number): ProtractorTask {
+  const task = constructTask(target);
+  return { ...task, record: true, prompt: `Build a ${target}° angle for the ${task.context!.label}, then record it.`, speakText: `Use the protractor to build a ${target} degree angle for the ${task.context!.label}, then press Record angle.` };
 }
