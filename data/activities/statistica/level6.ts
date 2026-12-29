@@ -760,9 +760,10 @@ const mediaDefendPictureTask = (round: number, target: number) => defendDistorti
 const mediaDefendOmittedOrWholeTask = (round: number, target: number) => defendDistortionTask(pick([...OMITTED_DISTORTION_CASES, ...WHOLE_DISTORTION_CASES], round), round, target);
 
 // ── W5 Misleading statistics: name the flaw in the representation (ST02) ──────
-type FlawItem = { desc: string; detail: string; flaw: "axis" | "scale" | "cherry" | "total" };
+type FlawItem = { desc: string; detail: string; flaw: "axis" | "uneven" | "scale" | "cherry" | "total" };
 const FLAW_LABEL: Record<FlawItem["flaw"], string> = {
   axis: "Truncated axis (doesn't start at 0)",
+  uneven: "Uneven scale (gaps not equal)",
   scale: "Pictures not drawn to scale",
   cherry: "Cherry-picked data (some left out)",
   total: "Parts don't add to the whole",
@@ -772,7 +773,7 @@ const FLAWS: FlawItem[] = [
   { desc: "The 'more sales' picture is drawn twice as wide AND twice as tall", detail: "for only double the value", flaw: "scale" },
   { desc: "A line graph only shows Mon–Wed", detail: "hiding the big drop on Thursday", flaw: "cherry" },
   { desc: "A pie chart's slices add up to 130%", detail: "more than a whole", flaw: "total" },
-  { desc: "A bar chart's scale jumps 0, 10, 50, 100", detail: "with uneven gaps", flaw: "axis" },
+  { desc: "A bar chart's scale jumps 0, 10, 50, 100", detail: "the 10-to-50 gap is drawn the same size as 0-to-10", flaw: "uneven" },
   { desc: "Only the 3 best months are shown", detail: "the poor months are removed", flaw: "cherry" },
   { desc: "The 'winner' symbol is a giant trophy", detail: "much bigger than its true value", flaw: "scale" },
   { desc: "A survey graph's slices total only 85%", detail: "some people are missing", flaw: "total" },
@@ -783,7 +784,7 @@ const FLAWS: FlawItem[] = [
 ];
 export function misleadingTask(round: number, target: number): PracticeTask {
   const item = pick(FLAWS, round);
-  const all: FlawItem["flaw"][] = ["axis", "scale", "cherry", "total"];
+  const all: FlawItem["flaw"][] = ["axis", "uneven", "scale", "cherry", "total"];
   const distractors = all.filter((f) => f !== item.flaw);
   const wrong2 = [pick(distractors, round), pick(distractors, round + 1)];
   const uniqueWrong = wrong2[0] === wrong2[1] ? [distractors[0]!, distractors[1]!] : wrong2;
@@ -795,7 +796,7 @@ export function misleadingTask(round: number, target: number): PracticeTask {
     variable: item.desc, examples: item.detail,
     options: opts,
     correctOptionIds: [item.flaw],
-    feedback: { correct: `Yes — ${FLAW_LABEL[item.flaw].toLowerCase()}.`, wrong: "Look at what the graph changes: the axis, the picture sizes, the data shown, or the totals." },
+    feedback: { correct: `Yes — ${FLAW_LABEL[item.flaw].toLowerCase()}.`, wrong: "Look at what the graph changes: where the axis starts, the gaps on the scale, the picture sizes, the data shown, or the totals." },
   };
 }
 
