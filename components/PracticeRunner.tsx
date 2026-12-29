@@ -171,6 +171,16 @@ const ACTIVITY_BADGE: Partial<Record<PracticeTask["kind"], string>> = {
   statisticaTapGraph: "Tap the Graph",
   statisticaRank: "Order the Data",
   statisticaGap: "How Many More?",
+  // Every Statistica card has a friendly name, never its code name ("Statistica Classify").
+  statisticaClassify: "Data Detective",
+  statisticaConcept: "Big Idea",
+  statisticaDisplayStudio: "Display Studio",
+  statisticaInference: "Read the Graph",
+  statisticaInvestigation: "Investigation",
+  statisticaLineGraph: "Line Graph",
+  statisticaMediaAnalysis: "Check the Claim",
+  statisticaPictograph: "Pictograph",
+  statisticaShape: "Shape of the Data",
 };
 
 const GROUND_FOUNDATION_BADGE: Record<Extract<PracticeTask, { kind: "groundFoundation" }>["mode"], string> = {

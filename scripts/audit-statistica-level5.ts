@@ -7,6 +7,8 @@
 import { buildStatisticaLevel5WeeklyQuiz, getStatisticaLevel5TaskSet, STATISTICA_LEVEL5_LESSON_IDS } from "@/data/activities/statistica/level5";
 import { isPracticeTaskSafe } from "@/lib/task-safety";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
+import fs from "node:fs";
+import path from "node:path";
 
 let problems = 0;
 const check = (condition: boolean, message: string) => {
@@ -203,6 +205,16 @@ for (let week = 1; week <= 5; week += 1) {
 check(STATISTICA_LEVEL5_LESSON_IDS.length === 18, `Level 5 should have 18 lessons (6 weeks), found ${STATISTICA_LEVEL5_LESSON_IDS.length}`);
 check(sawLineGraph, "Level 5 must use line graphs");
 check(sawMode, "Level 5 must use mode reads");
+
+// ST5-14: every Statistica card shows a friendly activity name, never its code name.
+{
+  const taskTypes = fs.readFileSync(path.join(process.cwd(), "data/activities/year1/practice-task.ts"), "utf8");
+  const runner = fs.readFileSync(path.join(process.cwd(), "components/PracticeRunner.tsx"), "utf8");
+  const badges = runner.slice(runner.indexOf("const ACTIVITY_BADGE"), runner.indexOf("};", runner.indexOf("const ACTIVITY_BADGE")));
+  for (const kind of new Set([...taskTypes.matchAll(/kind: "(statistica[A-Za-z]+)"/g)].map((match) => match[1]!))) {
+    check(new RegExp(`\\b${kind}: "[^"]+"`).test(badges), `${kind} needs a friendly activity badge`);
+  }
+}
 
 console.log("\nStatistica Level 5 activity coverage");
 console.table(coverage);
