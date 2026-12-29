@@ -15268,16 +15268,21 @@ function generateGenericQuestion(
       { prompt: "60 stickers are packed in groups of 12. How many packs are made?", answer: "5" },
       { prompt: "Two alarms ring every 5 minutes and 10 minutes. After how many minutes will they first ring together?", answer: "10" },
       { prompt: "36 marbles are split into equal groups of 9. How many groups?", answer: "4" },
-      { prompt: "A number has both 3 and 5 as factors and is less than 20. Type one possible number.", answer: "15" },
+      { prompt: "A number has both 3 and 5 as factors and is less than 20. What is the number?", answer: "15" },
       { prompt: "A number can be split into equal groups of 4 and 5. Type the smallest possible number greater than 10.", answer: "20" },
       { prompt: "54 books are arranged in equal stacks of 6. How many stacks?", answer: "9" },
       { prompt: "Two taps drip every 3 seconds and 8 seconds. After how many seconds will they first drip together?", answer: "24" },
       { prompt: "72 beads are sorted into equal groups of 9. How many groups?", answer: "8" },
-      { prompt: "A number has both 2 and 7 as factors and is less than 30. Type one possible number.", answer: "14" },
+      { prompt: "A number has both 2 and 7 as factors and is less than 20. What is the number?", answer: "14" },
       { prompt: "45 counters are shared into equal groups of 5. How many groups?", answer: "9" },
       { prompt: "Two timers beep every 4 minutes and 10 minutes. After how many minutes will they first beep together?", answer: "20" },
       { prompt: "63 pencils are packed into equal boxes of 7. How many boxes?", answer: "9" },
-      { prompt: "A number has both 4 and 6 as factors and is less than 30. Type one possible number.", answer: "12" },
+      { prompt: "A number has both 4 and 6 as factors and is less than 20. What is the number?", answer: "12" },
+      // Properties that simplify a calculation (AC9M6N02): rearrange the factors.
+      { prompt: "25 × 36 = 25 × 4 × 9 = ?", answer: "900" },
+      { prompt: "15 × 16 = 20 × ?", answer: "12" },
+      { prompt: "5 × 28 = 10 × ?", answer: "14" },
+      { prompt: "4 × 35 = 2 × ?", answer: "70" },
     ] as const;
     const chosen = pickBalancedTemplate(templates);
     return {
@@ -16430,6 +16435,13 @@ function generateGenericQuestion(
       { prompt: "49 ÷ 100 = ?", answer: "0.49", visual: { type: "decimal_shift", original: "49", factor: 100, result: "0.49", hideResult: true } },
       { prompt: "5.02 ÷ 10 = ?", answer: "0.502", visual: { type: "decimal_shift", original: "5.02", factor: 10, result: "0.502", hideResult: true } },
       { prompt: "0.63 × 1000 = ?", answer: "630", visual: { type: "decimal_shift", original: "0.63", factor: 1000, result: "630", hideResult: true } },
+      // Multiples of powers of ten (AC9M6N06): no slide chart, the child splits the multiplier.
+      { prompt: "0.3 × 40 = ?", answer: "12" },
+      { prompt: "2.4 × 300 = ?", answer: "720" },
+      { prompt: "3.6 ÷ 40 = ?", answer: "0.09" },
+      { prompt: "4.8 × 20 = ?", answer: "96" },
+      { prompt: "1.5 × 200 = ?", answer: "300" },
+      { prompt: "8.4 ÷ 20 = ?", answer: "0.42" },
     ];
     const chosen = pickBalancedTemplate(templates);
     return {
