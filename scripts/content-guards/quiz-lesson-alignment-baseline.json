@@ -496,46 +496,6 @@
     "reason": "kind mismatch: quiz kind \"starpathPositionPicture\" is not one the lesson produces (starpathPositionSequence / starpathPositionWord / starpathShapeIntro:intro)"
   },
   {
-    "key": "L0|space|w5|l2|kind|starpathPositionPicture",
-    "level": 0,
-    "realm": "space",
-    "week": 5,
-    "lesson": 2,
-    "reason": "kind mismatch: quiz kind \"starpathPositionPicture\" is not one the lesson produces (starpathPositionFind / starpathPositionPlace / starpathPositionWord / starpathShapeIntro:intro)"
-  },
-  {
-    "key": "L0|space|w5|l3|kind|starpathPositionFind",
-    "level": 0,
-    "realm": "space",
-    "week": 5,
-    "lesson": 3,
-    "reason": "kind mismatch: quiz kind \"starpathPositionFind\" is not one the lesson produces (starpathPositionPicture / starpathPositionPlace / starpathPositionWord / starpathShapeIntro:intro)"
-  },
-  {
-    "key": "L0|space|w7|l1|kind|starpathBuildMatch",
-    "level": 0,
-    "realm": "space",
-    "week": 7,
-    "lesson": 1,
-    "reason": "kind mismatch: quiz kind \"starpathBuildMatch\" is not one the lesson produces (starpathBuildShapeIdentify / starpathFinishPicture / starpathShapeBuilder:guided / starpathShapeIntro:intro)"
-  },
-  {
-    "key": "L0|space|w7|l2|kind|starpathBuildMatch",
-    "level": 0,
-    "realm": "space",
-    "week": 7,
-    "lesson": 2,
-    "reason": "kind mismatch: quiz kind \"starpathBuildMatch\" is not one the lesson produces (starpathPositionPicture / starpathPositionPlace / starpathShapeBuilder:guided / starpathShapeIntro:intro)"
-  },
-  {
-    "key": "L0|space|w7|l3|kind|starpathPositionPicture",
-    "level": 0,
-    "realm": "space",
-    "week": 7,
-    "lesson": 3,
-    "reason": "kind mismatch: quiz kind \"starpathPositionPicture\" is not one the lesson produces (starpathBuildShapeIdentify / starpathPositionFind / starpathPositionWord / starpathShapeIntro:intro)"
-  },
-  {
     "key": "L1|measurement|w1|l1|help|answer shown · MeasurelandsPathTaskCard counts",
     "level": 1,
     "realm": "measurement",
@@ -830,30 +790,6 @@
     "week": 6,
     "lesson": 1,
     "reason": "help in quiz: strategy note · Level 1 act-out mats"
-  },
-  {
-    "key": "L1|number|w7|l1|kind|compare",
-    "level": 1,
-    "realm": "number",
-    "week": 7,
-    "lesson": 1,
-    "reason": "kind mismatch: quiz kind \"compare\" is not one the lesson produces (join / take-away)"
-  },
-  {
-    "key": "L1|number|w7|l1|kind|share",
-    "level": 1,
-    "realm": "number",
-    "week": 7,
-    "lesson": 1,
-    "reason": "kind mismatch: quiz kind \"share\" is not one the lesson produces (join / take-away)"
-  },
-  {
-    "key": "L1|number|w7|l2|kind|compare",
-    "level": 1,
-    "realm": "number",
-    "week": 7,
-    "lesson": 2,
-    "reason": "kind mismatch: quiz kind \"compare\" is not one the lesson produces (join / take-away)"
   },
   {
     "key": "L1|number|w9|l1|help|running count · Level 1 share board",
@@ -2174,14 +2110,6 @@
     "week": 5,
     "lesson": 3,
     "reason": "kind mismatch: quiz kind \"bracket_equation_card\" is not one the lesson produces (expression_flow)"
-  },
-  {
-    "key": "L5|pattern|w6|l1|kind|expression_flow",
-    "level": 5,
-    "realm": "pattern",
-    "week": 6,
-    "lesson": 1,
-    "reason": "kind mismatch: quiz kind \"expression_flow\" is not one the lesson produces (array)"
   },
   {
     "key": "L5|pattern|w7|l2|kind|pattern_sequence_strip",
