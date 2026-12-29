@@ -353,6 +353,12 @@ for (let week = 1; week <= 12; week += 1) {
   }
   if (week === 9) assert(quiz.some((item) => item.visual?.type === "money"), "Week 9 quiz omits Australian money visuals.");
   if (week === 10) assert(quiz.some((item) => item.prompt.includes("If the input is even")), "Week 10 quiz omits decision algorithms.");
+  if (week === 10) {
+    // N3-08: the right instructions must not be the only choice with a different shape.
+    for (const item of quiz.filter((entry) => entry.kind === "mcq")) {
+      assert(item.options!.every((option) => /^Start at \d+; add \d+; repeat\.$/.test(option)), `${item.id} has choices of different shapes: ${item.options!.join(" | ")}`);
+    }
+  }
   if (week === 11 || week === 12) assert(quiz.some((item) => item.visual?.type === "fraction"), `Week ${week} quiz omits fraction visuals.`);
 }
 

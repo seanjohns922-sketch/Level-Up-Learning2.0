@@ -255,7 +255,9 @@ function buildLesson(week: number, lesson: Lesson): Draft[] {
         return typed(qid, lesson, `If the input is even, halve it. Otherwise add 1. What is the output for ${input}?`, answer);
       }
       const step = [3, 4, 5, 6, 10][index]!;
-      return choice(qid, lesson, `Which instructions create ${step}, ${step * 2}, ${step * 3}, ${step * 4}?`, `Start at ${step}; record; add ${step}; repeat.`, [`Start at 0; add 1; repeat.`, `Start at ${step}; double every term.`, `Start at ${step * 4}; subtract 1; repeat.`]);
+      // Every choice has the same shape, so only the start and the step tell them apart.
+      const plan = (start: number, add: number) => `Start at ${start}; add ${add}; repeat.`;
+      return choice(qid, lesson, `Which instructions create ${step}, ${step * 2}, ${step * 3}, ${step * 4}?`, plan(step, step), [plan(0, step), plan(step, step + 1), plan(step * 2, step)]);
     }
 
     if (week === 11) {
