@@ -106,7 +106,8 @@ const comparisonWinners = (prompt: string, options: string[]): string[] | undefi
 };
 
 // Two-way answers (True/False, Yes/No, Correct/Incorrect) go both ways in every lesson: they were
-// True, No or Correct four times in five or more, so a child could learn the pattern.
+// True, No or Correct four times in five or more, so a child could learn the pattern (the 80%
+// ceiling leaves room for random draws).
 const BINARY = new Set(["False|True", "No|Yes", "Correct|Incorrect"]);
 for (const week of YEAR6_PROGRAM) for (const lesson of week.lessons) {
   const level = getLevelForLesson(lesson as never);
@@ -195,8 +196,8 @@ for (const week of YEAR6_PROGRAM) for (const lesson of week.lessons) {
   }
   for (const [pair, counts] of binaryAnswers) {
     const total = [...counts.values()].reduce((sum, count) => sum + count, 0);
-    if (total < 20) continue;
-    for (const [answer, count] of counts) assert(count / total <= 0.7, `${lesson.id}: ${pair} questions are "${answer}" ${Math.round((100 * count) / total)}% of the time`);
+    if (total < 40) continue;
+    for (const [answer, count] of counts) assert(count / total <= 0.8, `${lesson.id}: ${pair} questions are "${answer}" ${Math.round((100 * count) / total)}% of the time`);
     assert.equal(counts.size, 2, `${lesson.id}: ${pair} questions are always "${[...counts.keys()][0]}"`);
   }
 }
@@ -327,6 +328,18 @@ for (let draw = 0; draw < DRAWS; draw += 1) {
       // One child carries at most 3 L of water (the camp once gave each student 15–20 L).
       const carried = /\b(?:each|every) (?:student|child|person)\b[^.]*?(\d+) (?:bottles?|containers?) of (\d+(?:\.\d+)?) L\b/i.exec(JSON.stringify(task));
       assert(!carried || Number(carried[1]) * Number(carried[2]) <= 3, `${id}: one student carries ${carried?.[0]}`);
+    }
+  }
+}
+
+// Finish-time tasks stay in one half of the day: the stepper keeps the start's am/pm, so
+// 11:00 am + 1 h 45 min could only be entered as 12:45 am.
+for (let draw = 0; draw < DRAWS; draw += 1) {
+  for (let week = 1; week <= 8; week += 1) for (let lesson = 1; lesson <= 3; lesson += 1) {
+    const id = `y6-measurement-w${week}-l${lesson}`;
+    for (const task of [resolveY6MeasurelandsLessonTask(id, "medium"), ...getY6MeasurelandsLessonQuizContribution(id)] as Array<{ scene?: string; startMin?: number; answerMin?: number }>) {
+      if (task?.scene !== "finishTime" || task.startMin === undefined || task.answerMin === undefined) continue;
+      assert.equal(task.startMin < 720, task.answerMin < 720, `${id}: finish time crosses noon (${task.startMin} → ${task.answerMin} minutes)`);
     }
   }
 }

@@ -161,9 +161,17 @@ export function howLongTask(): TimeTask {
     feedback: { correct: `Yes — ${fmtDur(dur)}.`, wrong: "Count on from the start time to the finish." },
   };
 }
+// The finish-time stepper keeps the start's am/pm, so a task never crosses noon (11:00 am + 1 h 45 min
+// could only be entered as 12:45 am).
+const sameHalfOfDay = (a: number, b: number) => a < 12 * 60 === b < 12 * 60;
+
 export function finishTask(): TimeTask {
-  const start = choose([9, 10, 11, 13, 14]) * 60 + choose([0, 15, 30]);
-  const dur = choose([45, 60, 90, 105]);
+  let start: number;
+  let dur: number;
+  do {
+    start = choose([9, 10, 11, 13, 14]) * 60 + choose([0, 15, 30]);
+    dur = choose([45, 60, 90, 105]);
+  } while (!sameHalfOfDay(start, start + dur));
   return {
     kind: "timeQuest", scene: "finishTime", startMin: start, durationMin: dur, answerMin: start + dur,
     prompt: "What time does it finish?",
