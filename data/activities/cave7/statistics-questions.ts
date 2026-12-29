@@ -118,7 +118,7 @@ export function statistics7Question(week:number,lesson:number,seed:number,role:C
    break;}
   break;}
  case 7:{
-  if(F){const v=dataSet(pick([9,11,13,15]),ctx.lo,ctx.hi);strip(v);num('What is the median?',median(v),`Order the values: ${join(sorted(v))}. The middle (value ${(v.length+1)/2}) is ${median(v)}.`,ctx.unit,[v[(v.length-1)/2],mean(v)]);}
+  if(F){const v=dataSet(pick([9,11,13,15]),ctx.lo,ctx.hi);strip(v);num('What is the median?',median(v),`Order the values: ${join(sorted(v))}. The middle value is number ${(v.length+1)/2} in order: ${median(v)}.`,ctx.unit,[v[(v.length-1)/2],mean(v)]);}
   else if(R){for(;;){const v=dataSet(pick([9,11,13]),ctx.lo,ctx.hi),x=v[(v.length-1)/2];if(x===median(v))continue;strip(v);num(`A student said the median is ${x} because it is in the middle of the list. Type the correct median.`,median(v),`The data must be ordered first: ${join(sorted(v))}. The middle value is ${median(v)}.`,ctx.unit,[x]);break;}}
   else{const v=dataSet(12,48,75),rest=sorted(v).slice(0,11);strip(v,'Finishing times for 12 runners','seconds');num('The slowest runner’s time is removed because they tripped. What is the median of the other 11 times?',median(rest),`Remove the largest time, ${Math.max(...v)}. The remaining ordered times are ${join(rest)}; the middle one is ${median(rest)}.`,'seconds',[median(v)]);}
   break;}
