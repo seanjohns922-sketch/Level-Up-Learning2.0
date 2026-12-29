@@ -45,6 +45,7 @@ export function KartGarage({ style, parts, owned, finishedRealms, xp, busy, mess
 }) {
   // What the learner is trying on; starts as what they drive.
   const [trial, setTrial] = useState<{ style: KartStyle; parts: KartParts }>({ style, parts });
+  const priceLabel = (price: number) => xp === null || xp < price ? `${price} XP` : `${price} XP · ${xp - price} left`;
   const fittedPart = (group: KartPartGroup) => KART_PARTS.find((p) => p.group === group && Object.entries(p.parts).every(([k, v]) => parts[k as keyof KartParts] === v)) ?? null;
 
   const kartCard = (kart: KartStyle) => {
@@ -52,7 +53,7 @@ export function KartGarage({ style, parts, owned, finishedRealms, xp, busy, mess
     const status = kart === "starter" ? (style === "starter" ? "driving" : "owned") : kartAvailability(kart, style, owned, finishedRealms ?? new Set());
     const action = status === "owned" ? (kart === "starter" ? () => actions.unequip(KART_SLOT) : () => actions.equip(kartItemKey(kart)))
       : status === "buy" && kart !== "starter" ? () => actions.buy(kartItemKey(kart)) : null;
-    const label = status === "driving" ? "Driving" : status === "owned" ? "Drive" : status === "buy" ? `${KART_PRICE} XP` : finishedRealms === null ? "Checking…" : `Finish a level in ${KART_REALM_NAMES[kart as keyof typeof KART_REALM_NAMES]}`;
+    const label = status === "driving" ? "Driving" : status === "owned" ? "Drive" : status === "buy" ? priceLabel(KART_PRICE) : finishedRealms === null ? "Checking…" : `Finish a level in ${KART_REALM_NAMES[kart as keyof typeof KART_REALM_NAMES]}`;
     const trying = trial.style === kart;
     return (
       <div key={kart} data-kart={kart} style={{ display: "grid", gap: 6, padding: 8, borderRadius: 12, background: trying ? "rgba(63,208,255,.16)" : "rgba(255,255,255,.05)", border: `2px solid ${trying ? NEON : "rgba(255,255,255,.12)"}` }}>
@@ -60,7 +61,7 @@ export function KartGarage({ style, parts, owned, finishedRealms, xp, busy, mess
           <span aria-hidden="true" style={{ height: 34, borderRadius: 8, background: `linear-gradient(135deg, ${colours.body} 0 55%, ${colours.trim} 55% 80%, ${colours.accent} 80%)` }} />
           <span style={{ fontSize: 13, fontWeight: 900, lineHeight: 1.15 }}>{colours.name}</span>
         </button>
-        <button type="button" disabled={!action || busy} onClick={action ? () => { setTrial({ ...trial, style: kart }); void action(); } : undefined} style={statusButton(status)}>
+        <button type="button" disabled={!action || busy || (status === "buy" && (xp === null || xp < KART_PRICE))} onClick={action ? () => { setTrial({ ...trial, style: kart }); void action(); } : undefined} style={statusButton(status)}>
           {status === "locked" ? <Lock size={13} aria-hidden="true" /> : status === "driving" ? <Check size={13} aria-hidden="true" /> : status === "buy" ? <Zap size={13} aria-hidden="true" /> : null}{label}
         </button>
       </div>
@@ -78,8 +79,8 @@ export function KartGarage({ style, parts, owned, finishedRealms, xp, busy, mess
       return (
         <div key={part?.id ?? "none"} style={{ display: "grid", gap: 6, padding: 8, borderRadius: 12, minWidth: 0, background: trying ? "rgba(255,79,216,.14)" : "rgba(255,255,255,.05)", border: `2px solid ${trying ? PINK : "rgba(255,255,255,.12)"}` }}>
           <button type="button" onClick={() => setTrial({ ...trial, parts: partsWith(trial.parts, group, part) })} aria-label={`Try ${part?.name ?? `no ${KART_PART_GROUP_NAMES[group].toLowerCase()}`}`} style={{ all: "unset", cursor: "pointer", fontSize: 13, fontWeight: 900 }}>{part?.name ?? "None"}</button>
-          <button type="button" disabled={!action || busy} onClick={action ? () => { setTrial({ ...trial, parts: partsWith(trial.parts, group, part) }); void action(); } : undefined} style={statusButton(isFitted ? "driving" : isOwned ? "owned" : "buy")}>
-            {isFitted ? <><Check size={13} aria-hidden="true" />Fitted</> : isOwned ? "Fit" : <><Zap size={13} aria-hidden="true" />{part!.price} XP</>}
+          <button type="button" disabled={!action || busy || (!isOwned && (xp === null || xp < part!.price))} onClick={action ? () => { setTrial({ ...trial, parts: partsWith(trial.parts, group, part) }); void action(); } : undefined} style={statusButton(isFitted ? "driving" : isOwned ? "owned" : "buy")}>
+            {isFitted ? <><Check size={13} aria-hidden="true" />Fitted</> : isOwned ? "Fit" : <><Zap size={13} aria-hidden="true" />{priceLabel(part!.price)}</>}
           </button>
         </div>
       );

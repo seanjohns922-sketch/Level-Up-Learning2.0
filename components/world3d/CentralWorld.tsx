@@ -1,4 +1,5 @@
 "use client";
+import { useConfirmedEconomy } from "@/lib/use-confirmed-economy";
 
 import "./world-editor-mobile.css";
 
@@ -97,7 +98,7 @@ import {
 import { WorldTouchControls } from "@/components/world3d/WorldTouchControls";
 import { WorldKeyHints } from "@/components/world3d/WorldKeyHints";
 import { isDemoPreviewMode } from "@/lib/demo-mode";
-import { economyErrorMessage, equipEconomyItem, fetchDemoEconomy, fetchStudentEconomy, purchaseEconomyItem, unequipEconomySlot, type EconomyItem, type EconomyState } from "@/lib/economy";
+import { DEMO_WALLET, balanceChange, economyErrorMessage, equipEconomyItem, fetchDemoEconomy, fetchStudentEconomy, purchaseEconomyItem, unequipEconomySlot, type EconomyItem, type EconomyState } from "@/lib/economy";
 import { getActiveStudentProfile } from "@/lib/studentIdentity";
 import {
   CENTRAL_WORLD_ANCHORS,
@@ -1206,7 +1207,7 @@ export default function CentralWorld() {
     try {
       const state = await purchaseEconomyItem(student?.studentId ?? "demo-preview", itemKey, CENTRAL_WORLD_SHOP_ROWS, preview);
       setOwnedItemKeys(new Set(state.inventory.map((entry) => entry.item_key)));
-      setEconomyMessage(success);
+      setEconomyMessage(success + balanceChange(xpBalance, state));
     } catch (error) {
       setEconomyMessage(economyErrorMessage(error));
     } finally {
@@ -1256,7 +1257,13 @@ export default function CentralWorld() {
   const keepRaceRecord = useCallback((record: RaceRecord) => { saveRaceRecord(placementScope, record); }, [placementScope]);
   // The kart garage: the kart and parts in use are equipped slots; realm karts need a finished level there.
   const [equipped, setEquipped] = useState<Record<string, string>>({});
-  const [xpBalance, setXpBalance] = useState<number | null>(null);
+  const account = useConfirmedEconomy(preview ? null : student?.studentId);
+  const xpBalance = preview ? DEMO_WALLET.xp_balance : account?.wallet.xp_balance ?? null;
+  useEffect(() => {
+    if (!account || visitId) return;
+    setOwnedItemKeys(new Set(account.inventory.map(entry => entry.item_key)));
+    setEquipped(account.equipped);
+  }, [account, visitId]);
   const [garageOpen, setGarageOpen] = useState(false);
   const [garageBusy, setGarageBusy] = useState(false);
   const [garageMessage, setGarageMessage] = useState<string | null>(null);
@@ -1274,12 +1281,12 @@ export default function CentralWorld() {
   async function garageStep(run: (studentId: string) => Promise<EconomyState>, success: string) {
     if (garageBusy || (!preview && !student?.studentId)) return;
     setGarageBusy(true);
+    setGarageMessage("Checking…");
     try {
       const state = await run(student?.studentId ?? "demo-preview");
       setOwnedItemKeys(new Set(state.inventory.map((entry) => entry.item_key)));
       setEquipped(state.equipped);
-      setXpBalance(state.wallet.xp_balance);
-      setGarageMessage(success);
+      setGarageMessage(success + balanceChange(xpBalance, state));
     } catch (error) {
       setGarageMessage(economyErrorMessage(error));
     } finally {
@@ -1290,8 +1297,15 @@ export default function CentralWorld() {
   const garageActions: KartGarageActions = {
     // Buying fits it straight away.
     buy: (itemKey) => garageStep(async (id) => {
-      await purchaseEconomyItem(id, itemKey, CENTRAL_WORLD_SHOP_ROWS, preview);
-      return equipEconomyItem(id, itemKey, CENTRAL_WORLD_SHOP_ROWS, preview);
+      const bought = await purchaseEconomyItem(id, itemKey, CENTRAL_WORLD_SHOP_ROWS, preview);
+      setOwnedItemKeys(new Set(bought.inventory.map(entry => entry.item_key)));
+      try {
+        return await equipEconomyItem(id, itemKey, CENTRAL_WORLD_SHOP_ROWS, preview);
+      } catch {
+        const checked = preview ? null : await fetchStudentEconomy(id, true).catch(() => null);
+        if (checked && Object.values(checked.equipped).includes(itemKey)) return checked;
+        throw new Error("Owned but not fitted" + balanceChange(xpBalance, bought));
+      }
     }, `${itemName(itemKey)} is yours!`),
     equip: (itemKey) => garageStep((id) => equipEconomyItem(id, itemKey, CENTRAL_WORLD_SHOP_ROWS, preview), `${itemName(itemKey)} fitted.`),
     unequip: (slot) => garageStep(async (id) => {
@@ -1565,7 +1579,6 @@ export default function CentralWorld() {
         // Visiting a friend, their items count (set when their world loads), not yours.
         if (!visitId || preview) setOwnedItemKeys(ownedKeys);
         setEquipped(merged.equipped);
-        setXpBalance(merged.wallet.xp_balance);
 
         const requestedItem = requestedBuildItemKey ? nextItemsById.get(requestedBuildItemKey) : undefined;
         const requestedUse = requestedItem ? ownedWorldUse(requestedItem) : null;
