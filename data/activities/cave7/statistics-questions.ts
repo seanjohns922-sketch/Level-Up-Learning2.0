@@ -191,7 +191,7 @@ export function statistics7Question(week:number,lesson:number,seed:number,role:C
  case 19:{
   const a=int(1,5),v=dataSet(int(10,14),a,a+5);
   if(F){const x=pick(v),c=v.filter(y=>y===x).length;strip(v,'Number of pets owned by students','pets');num(`When you draw a dot plot of this data, how many dots go above ${x}?`,c,`A dot plot draws one dot for every observation. Count how many times ${x} appears in the data: ${c}. So ${c} dots go above ${x}.`,'',[c+1,c-1]);}
-  else if(R){const x=pick(v),shown=[...v];shown.splice(shown.indexOf(x),1);dots('A student’s dot plot','Number of pets',[{values:shown}]);num(`This dot plot should show the data ${join(sorted(v))}. One dot is missing. Above which value?`,x,`Count the dots above each value and compare with the data. There should be ${v.filter(y=>y===x).length} above ${x}, but only ${shown.filter(y=>y===x).length} are shown.`,'',[modes(v)[0]===x?x+1:modes(v)[0]]);}
+  else if(R){const x=pick(v),shown=[...v];shown.splice(shown.indexOf(x),1);dots('A student’s dot plot','Number of pets',[{values:shown}]);if(visual?.kind==='dotplot')visual={...visual,min:Math.min(...v),max:Math.max(...v)};num(`This dot plot should show the data ${join(sorted(v))}. One dot is missing. Above which value?`,x,`Count the dots above each value and compare with the data. There should be ${v.filter(y=>y===x).length} above ${x}, but only ${shown.filter(y=>y===x).length} are shown.`,'',[modes(v)[0]===x?x+1:modes(v)[0]]);}
   else{dots('Number of pets owned by students','Number of pets',[{values:v}]);num('What is the median number of pets?',median(v),`There are ${v.length} dots. Count along from the left to the middle ${v.length%2?'dot':'two dots'}: the median is ${median(v)}.`,'',[modes(v)[0],a+2.5]);}
   break;}
  case 20:{
