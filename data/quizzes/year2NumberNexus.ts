@@ -390,7 +390,7 @@ function buildLesson(week: number, lesson: Lesson): DraftQuestion[] {
     }
     if (week === 10 && lesson === 2) {
       const groupSize = [2, 5, 10, 2, 5][index]!;
-      const groupCount = [7, 4, 3, 9, 6][index]!;
+      const groupCount = [7, 3, 4, 9, 8][index]!;
       return typed(questionId, lesson, `Put these ${groupCount * groupSize} counters into groups of ${groupSize}. How many groups will there be?`, groupCount, unsharedSet(groupCount * groupSize, groupCount, groupSize));
     }
     if (week === 10 && lesson === 3) {

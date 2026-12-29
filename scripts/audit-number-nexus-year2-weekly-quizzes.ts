@@ -39,6 +39,10 @@ for (let week = 1; week <= 12; week += 1) {
       .map((item) => JSON.stringify([item.visual, item.options?.[item.correctIndex ?? -1] ?? item.correctValue]));
     assert.equal(new Set(pictures).size, pictures.length, `Week ${week} Lesson ${lesson} repeats the same picture and answer.`);
   }
+  const weekPictures = quiz
+    .filter((item) => item.visual)
+    .map((item) => JSON.stringify([item.visual, item.options?.[item.correctIndex ?? -1] ?? item.correctValue]));
+  if (week !== 12) assert.equal(new Set(weekPictures).size, weekPictures.length, `Week ${week} repeats the same picture and answer in two lessons.`);
 
   // Where the right answer sits must not be learnable: no slot collects the answers, no slot
   // repeats three times running, and no lesson block follows a fixed cycle.
