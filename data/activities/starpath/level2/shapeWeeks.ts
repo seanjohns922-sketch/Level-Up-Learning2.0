@@ -127,7 +127,7 @@ function pairs<T>(items: readonly T[]): Array<[T, T]> {
 // Each round alternates 3 and 4 sides and steps through every shape that
 // matches with every pair of shapes that do not, so a lesson or quiz does not
 // meet the same three shapes twice.
-const SIDES_CHOICES = ([3, 4] as const).map((n) => {
+const SIDES_CHOICES = ([3, 4, 5, 6] as const).map((n) => {
   const matches = STRAIGHT.filter((id) => getL2Shape(id).sides === n);
   const others = STRAIGHT.filter((id) => getL2Shape(id).sides !== n);
   return { n, choices: matches.flatMap((match) => pairs(others).map((distractors) => ({ match, distractors }))) };
@@ -325,7 +325,7 @@ export const SORT_BY_EDGE_CONTENT = content("Sort by Edge", "Find shapes by thei
 export const EDGE_CHALLENGE_CONTENT = content("Edge Challenge", "Mixed review — straight sides and curved edges together.", ["tell straight from curved", "find shapes by edge", "answer independently"], ["Edge Quiz", "Edge Hunt", "Edge Champion"], "What did you learn about edges?", ["Sides can be straight", "Edges can be curved", "I can tell them apart"], ["Distinguish edges", "Recognise by edge", "Reason about edges"], "Week 1 Voyage Quiz", createEdgeChallengeTaskSet);
 
 export const COUNT_THE_SIDES_CONTENT = content("Count the Sides", "Count the straight sides on each shape.", ["count each side", "count once", "say the number"], ["Count the Sides", "Side Count", "Count Master"], "How did you count?", ["I counted each side once", "I did not miss any", "I said the number"], ["Count sides", "Count carefully", "Say the number of sides"], "Sides Sort", createCountTheSidesTaskSet);
-export const SIDES_SORT_CONTENT = content("Sides Sort", "Find the shape with the number of sides asked for.", ["read the number", "count each shape", "find the match"], ["Find 3 Sides", "Find 4 Sides", "Sides Sorter"], "How did you find it?", ["I counted the sides", "I matched the number", "I checked each shape"], ["Match by side count", "Count sides", "Classify by sides"], "Sides Challenge", createSidesSortTaskSet);
+export const SIDES_SORT_CONTENT = content("Sides Sort", "Find the shape with the number of sides asked for.", ["read the number", "count each shape", "find the match"], ["Find by Sides", "Side Match", "Sides Sorter"], "How did you find it?", ["I counted the sides", "I matched the number", "I checked each shape"], ["Match by side count", "Count sides", "Classify by sides"], "Sides Challenge", createSidesSortTaskSet);
 export const SIDES_CHALLENGE_CONTENT = content("Sides Challenge", "Mixed review — counting and matching by number of sides.", ["count sides", "match by sides", "answer independently"], ["Side Quiz", "Side Hunt", "Side Champion"], "What did you learn about sides?", ["Shapes have different numbers of sides", "I can count them", "I can sort by sides"], ["Count sides", "Classify by sides", "Reason about sides"], "Week 2 Voyage Quiz", createSidesChallengeTaskSet);
 
 export const OPPOSITE_SIDES_CONTENT = content("Opposite Sides", "Parallel sides run alongside each other and never meet. Decide if each shape has any.", ["look for parallel sides", "sides that never meet", "decide for each shape"], ["Parallel or Not?", "Track Check", "Parallel Master"], "How did you decide?", ["I looked for sides like train tracks", "Parallel sides never meet", "I checked each shape"], ["Recognise parallel sides", "Understand 'never meet'", "Decide about a shape"], "Parallel Tracks", createOppositeSidesTaskSet);
