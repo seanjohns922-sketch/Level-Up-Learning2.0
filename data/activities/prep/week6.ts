@@ -197,6 +197,7 @@ function createSingleBuildTask({
   target,
   objectType,
   referenceGroup,
+  referenceRole,
   feedback,
 }: {
   lessonId: string;
@@ -205,6 +206,7 @@ function createSingleBuildTask({
   target: number;
   objectType?: GroundObjectType;
   referenceGroup?: GroundBuildTask["referenceGroup"];
+  referenceRole?: GroundBuildTask["referenceRole"];
   feedback: NonNullable<GroundBuildTask["feedback"]>;
 }): PracticeTask {
   const memory = getMemory(lessonId);
@@ -216,6 +218,7 @@ function createSingleBuildTask({
     compareMode: "exact",
     maxBuild: 10,
     referenceGroup,
+    referenceRole,
     feedback,
   });
 }
@@ -374,6 +377,7 @@ function createFillFrameTask(lessonId: string, difficulty: Difficulty): Practice
       objectType: "dots",
       patternLayout: "ten_frame",
     },
+    referenceRole: "givenPart",
     feedback: { correct: "You filled the frame!", wrong: "Build the missing part that joins to make ten." },
   });
 }
@@ -408,6 +412,7 @@ function createFixTheBuildTask(lessonId: string, difficulty: Difficulty): Practi
       objectType: pickObject(memory),
       patternLayout: pickLayout(memory, shown),
     },
+    referenceRole: "givenPart",
     feedback: { correct: "You fixed the build!", wrong: "Build the missing part that completes the whole." },
   });
 }
@@ -512,6 +517,7 @@ function createFillTo10Task(lessonId: string, difficulty: Difficulty): PracticeT
       objectType: "dots",
       patternLayout: "ten_frame",
     },
+    referenceRole: "givenPart",
     feedback: { correct: "You filled to ten!", wrong: "Build the missing part that makes ten." },
   });
 }
@@ -600,7 +606,7 @@ function createPartSwapTask(lessonId: string): PracticeTask {
     total: 10,
     exampleParts,
     requireDifferentFromExample: true,
-    feedback: { correct: "The parts still make ten!", wrong: "Try a different order or new pair that still makes ten." },
+    feedback: { correct: "The parts still make ten!", wrong: "Swap the two parts around. They still make ten." },
   });
 }
 
@@ -618,7 +624,7 @@ function createMatchAllTensTask(lessonId: string): PracticeTask {
     total: 10,
     exampleParts,
     requireDifferentFromExample: false,
-    feedback: { correct: "That build makes ten!", wrong: "Use two non-zero parts that join to make ten." },
+    feedback: { correct: "That build makes ten!", wrong: "Use two parts that join to make ten. No zero." },
   });
 }
 

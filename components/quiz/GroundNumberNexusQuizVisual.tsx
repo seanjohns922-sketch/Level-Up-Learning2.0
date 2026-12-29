@@ -19,6 +19,32 @@ function Tokens({ count, structured = false, columns }: { count: number; structu
   return <div className={`grid w-fit justify-center gap-2 ${layout}`}>{Array.from({ length: count }, (_, index) => <Token key={index} />)}</div>;
 }
 
+/** Where the dots sit on a dice face (cells of a 3 by 3 grid, read left to right). */
+const DICE_CELLS: Record<number, number[]> = { 0: [], 1: [4], 2: [2, 6], 3: [2, 4, 6], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
+
+function DiceFace({ count }: { count: number }) {
+  const cells = DICE_CELLS[count] ?? [];
+  return <div className="grid h-28 w-28 grid-cols-3 grid-rows-3 place-items-center rounded-2xl border-2 border-slate-300 bg-white p-2 shadow-sm">{Array.from({ length: 9 }, (_, index) => cells.includes(index) ? <Token key={index} /> : <span key={index} />)}</div>;
+}
+
+/** A domino: the amount split over two dice faces, larger half first. */
+function Domino({ count }: { count: number }) {
+  const left = Math.ceil(count / 2);
+  return <div className="flex items-center gap-1 rounded-2xl border-2 border-slate-400 bg-slate-100 p-1"><DiceFace count={left} /><span className="h-24 w-0.5 bg-slate-400" /><DiceFace count={count - left} /></div>;
+}
+
+/** A compact ten-frame (rows of five). `filled` cells hold a counter; with `slots` set, only that many cells are drawn. */
+function TenFrame({ filled, slots = 10 }: { filled: number; slots?: number }) {
+  return <div className="grid w-fit grid-cols-5 gap-1 rounded-lg border-2 border-slate-500 bg-slate-500 p-1">{Array.from({ length: slots }, (_, index) => <span key={index} className="grid h-12 w-12 place-items-center rounded bg-white">{index < filled ? <Token /> : null}</span>)}</div>;
+}
+
+function Collection({ count, structured, columns, layout }: { count: number; structured?: boolean; columns?: number; layout?: "dice" | "domino" | "ten_frame" }) {
+  if (layout === "dice") return <DiceFace count={count} />;
+  if (layout === "domino") return <Domino count={count} />;
+  if (layout === "ten_frame") return <TenFrame filled={count} />;
+  return <Tokens count={count} structured={structured} columns={columns} />;
+}
+
 function PatternToken({ token }: { token: string }) {
   if (token === "?") return <span className="grid h-12 w-12 place-items-center rounded-lg border-2 border-dashed border-slate-400 bg-white text-2xl font-black">?</span>;
   return <Token token={token} />;
@@ -26,7 +52,7 @@ function PatternToken({ token }: { token: string }) {
 
 export default function GroundNumberNexusQuizVisual({ visual }: { visual: PrepNumberNexusQuizVisual }) {
   if (visual.type === "ground_quiz_collection") {
-    return <Surface><div className="flex flex-wrap items-start justify-center gap-5">{visual.groups.map((count, index) => <div key={index} className="flex min-w-32 flex-col items-center gap-3 rounded-lg border border-cyan-800/20 bg-white p-4">{visual.labels?.[index] ? <div className="text-sm font-black text-slate-700">{visual.labels[index]}</div> : null}<Tokens count={count} structured={visual.structured} columns={visual.columns?.[index]} /></div>)}</div></Surface>;
+    return <Surface><div className="flex flex-wrap items-start justify-center gap-5">{visual.groups.map((count, index) => <div key={index} className="flex min-w-32 flex-col items-center gap-3 rounded-lg border border-cyan-800/20 bg-white p-4">{visual.labels?.[index] ? <div className="text-sm font-black text-slate-700">{visual.labels[index]}</div> : null}<Collection count={count} structured={visual.structured} columns={visual.columns?.[index]} layout={visual.layout} /></div>)}</div></Surface>;
   }
 
   if (visual.type === "ground_quiz_sequence") {
@@ -34,7 +60,7 @@ export default function GroundNumberNexusQuizVisual({ visual }: { visual: PrepNu
   }
 
   if (visual.type === "ground_quiz_part_whole") {
-    return <Surface><div className="flex flex-col items-center gap-4"><span className="grid h-16 min-w-20 place-items-center rounded-lg border border-emerald-700/30 bg-emerald-50 px-4 text-3xl font-black">{visual.whole}</span><div className="h-5 w-px bg-cyan-900/30" /><div className="flex gap-4">{visual.parts.map((part, index) => <span key={index} className={`grid h-16 min-w-20 place-items-center rounded-lg border px-4 text-3xl font-black ${part === null ? "border-dashed border-slate-400 bg-white text-slate-500" : "border-cyan-700/30 bg-cyan-50"}`}>{part ?? "?"}</span>)}</div></div></Surface>;
+    return <Surface><div className="flex flex-col items-center gap-4"><span className="grid h-16 min-w-20 place-items-center rounded-lg border border-emerald-700/30 bg-emerald-50 px-4 text-3xl font-black">{visual.whole}</span><div className="h-5 w-px bg-cyan-900/30" /><div className="flex gap-4">{visual.parts.map((part, index) => <span key={index} className={`grid h-16 min-w-20 place-items-center rounded-lg border px-4 text-3xl font-black ${part === null ? "border-dashed border-slate-400 bg-white text-slate-500" : "border-cyan-700/30 bg-cyan-50"}`}>{part ?? "?"}</span>)}</div>{visual.whole <= 10 ? <TenFrame filled={visual.parts.find((part): part is number => part !== null) ?? visual.whole} slots={visual.whole} /> : null}</div></Surface>;
   }
 
   if (visual.type === "ground_quiz_change") {

@@ -19,7 +19,18 @@ type Gen = (round: number, target: number) => PracticeTask;
 
 const C = { red: "#ef4444", amber: "#f59e0b", orange: "#fb923c", blue: "#3b82f6", green: "#22c55e", purple: "#a855f7", teal: "#14b8a6", pink: "#ec4899", indigo: "#6366f1" };
 const pick = <T,>(arr: T[], i: number) => arr[((i % arr.length) + arr.length) % arr.length]!;
-const order = <T,>(arr: T[], round: number) => (round % 2 ? [...arr].reverse() : arr);
+// Options turn one slot each round and flip after every full turn, so the correct option (listed
+// first in each generator) visits every slot instead of only the first and last.
+const order = <T,>(arr: T[], round: number): T[] => {
+  const n = arr.length;
+  if (n < 2) return arr;
+  const r = ((round % n) + n) % n;
+  const turned = [...arr.slice(r), ...arr.slice(0, r)];
+  return Math.floor(round / n) % 2 ? turned.reverse() : turned;
+};
+// Number choices read in value order (up or down): the data decides where the answer sits.
+// (Level 6 shares modeReadTask, so its choices stay as they were.)
+const valueOrder = <T,>(arr: T[], round: number): T[] => (round % 2 ? [...arr].reverse() : arr);
 
 // ── W1 Data types: nominal / ordinal / discrete numerical (AC9M5ST01) ────────
 type DataTypeItem = { v: string; ex: string; type: "nominal" | "ordinal" | "numerical" };
@@ -77,11 +88,12 @@ export function dataTypeSortTask(round: number, target: number): PracticeTask {
   // Two of each type so the three bins stay balanced; the pair chosen per type
   // rotates so the mix rarely repeats.
   const chosen: Array<{ label: string; category: "nominal" | "ordinal" | "numerical" }> = [];
-  (["nominal", "ordinal", "numerical"] as const).forEach((type, k) => {
-    const pool = SORT_ITEMS[type];
-    chosen.push({ label: pick(pool, round + k), category: type });
-    chosen.push({ label: pick(pool, round + k + 3), category: type });
-  });
+  // Interleaved (nominal, ordinal, numerical, nominal, ...) so neighbouring cards never share a bin.
+  for (const offset of [0, 3]) {
+    (["nominal", "ordinal", "numerical"] as const).forEach((type, k) => {
+      chosen.push({ label: pick(SORT_ITEMS[type], round + k + offset), category: type });
+    });
+  }
   const items = order(chosen, round).map((it, i) => ({ id: `it${i}`, label: it.label, category: it.category }));
   return {
     kind: "statisticaSort", target,
@@ -100,6 +112,10 @@ const NOMINAL_SURVEYS = [
   { question: "What is your favourite fruit?", good: "Apple / Banana / Mango / Pear", ordered: "Not ripe / Ripe / Very ripe", count: "1 / 2 / 3 / 4" },
   { question: "How do you travel to school?", good: "Walk / Bike / Bus / Car", ordered: "Near / Medium / Far", count: "0 / 1 / 2 / 3" },
   { question: "Which music style do you prefer?", good: "Pop / Rock / Jazz / Classical", ordered: "Quiet / Medium / Loud", count: "1 / 2 / 3 / 4" },
+  { question: "Which sport do you play most?", good: "Soccer / Netball / Cricket / Swimming", ordered: "Never / Sometimes / Often", count: "0 / 1 / 2 / 3" },
+  { question: "What is your favourite season?", good: "Summer / Autumn / Winter / Spring", ordered: "Cold / Mild / Hot", count: "1 / 2 / 3 / 4" },
+  { question: "Which lunch would you choose?", good: "Sandwich / Salad / Pasta / Sushi", ordered: "Small / Medium / Large", count: "0 / 1 / 2 / 3" },
+  { question: "Which Australian animal is your favourite?", good: "Koala / Kangaroo / Wombat / Echidna", ordered: "Not keen / Like / Love", count: "1 / 2 / 3 / 4" },
 ];
 
 export function nominalTeachingTask(round: number, target: number): PracticeTask {
@@ -136,13 +152,18 @@ export function nominalResponseTask(round: number, target: number): PracticeTask
   };
 }
 
+// Nominal and not-nominal surveys alternate, so a run of six cards always mixes both bins.
 const NOMINAL_CHECK_ITEMS = [
-  { label: "Favourite colour", category: "nominal" }, { label: "Eye colour", category: "nominal" }, { label: "Football team", category: "nominal" },
-  { label: "Star rating", category: "other" }, { label: "Books read", category: "other" }, { label: "T-shirt size", category: "other" },
+  { label: "Favourite colour", category: "nominal" }, { label: "Star rating", category: "other" },
+  { label: "Eye colour", category: "nominal" }, { label: "Books read", category: "other" },
+  { label: "Football team", category: "nominal" }, { label: "T-shirt size", category: "other" },
   { label: "Music genre", category: "nominal" }, { label: "Race place", category: "other" },
+  { label: "Favourite fruit", category: "nominal" }, { label: "Spice level", category: "other" },
+  { label: "Way to school", category: "nominal" }, { label: "Goals scored", category: "other" },
+  { label: "Pet type", category: "nominal" }, { label: "Medal won", category: "other" },
 ];
 export function nominalSortTask(round: number, target: number): PracticeTask {
-  const start = (round * 2) % NOMINAL_CHECK_ITEMS.length;
+  const start = (round * 3) % NOMINAL_CHECK_ITEMS.length;
   const chosen = Array.from({ length: 6 }, (_, index) => NOMINAL_CHECK_ITEMS[(start + index) % NOMINAL_CHECK_ITEMS.length]!);
   return {
     kind: "statisticaSort", target,
@@ -158,6 +179,10 @@ const NOMINAL_CATEGORY_SETS = [
   { q: "Favourite school lunch", good: "Sandwich / Salad / Pasta / Other", overlap: "Hot food / Pasta / Other", ordered: "Dislike / Okay / Love" },
   { q: "Main way to school", good: "Walk / Bike / Bus / Car / Other", overlap: "Wheels / Bike / Car", ordered: "Near / Medium / Far" },
   { q: "Favourite book genre", good: "Fantasy / Sport / Mystery / Other", overlap: "Fiction / Fantasy / Mystery", ordered: "Good / Better / Best" },
+  { q: "Favourite drink", good: "Water / Milk / Juice / Other", overlap: "Cold drinks / Milk / Juice", ordered: "Small / Medium / Large" },
+  { q: "Favourite kind of pet", good: "Dog / Cat / Fish / Bird / Other", overlap: "Animals with fur / Dog / Cat", ordered: "Easy / Medium / Hard to care for" },
+  { q: "Favourite playground activity", good: "Swings / Slide / Ball games / Other", overlap: "Equipment / Swings / Slide", ordered: "Boring / Fun / Very fun" },
+  { q: "Favourite weekend activity", good: "Sport / Reading / Gaming / Other", overlap: "Outdoor fun / Sport / Gaming", ordered: "Rarely / Sometimes / Always" },
 ];
 export function nominalCategoryDesignTask(round: number, target: number): PracticeTask {
   const item = pick(NOMINAL_CATEGORY_SETS, round);
@@ -278,8 +303,8 @@ export function discreteQuestionTask(round: number, target: number): PracticeTas
     variable: "Planning a class survey", examples: "Which question should the class ask?",
     options: order([
       { id: "count", label: item.question },
-      { id: "name", label: "What is your favourite colour?" },
-      { id: "rank", label: "How satisfied are you: low, medium or high?" },
+      { id: "much", label: "How much do you like reading: a little, some or a lot?" },
+      { id: "name", label: "Which sport do you play most?" },
     ], round),
     correctOptionIds: ["count"],
     feedback: { correct: "Correct — how many produces a whole-number count.", wrong: "Look for the question answered with a number you can count." },
@@ -294,9 +319,9 @@ export function discreteValidResponseTask(round: number, target: number): Practi
     prompt: "Which could be a valid response to this count question?",
     speakText: "A count uses a whole number. You cannot have part of one counted object or person.",
     variable: item.variable, examples: "Choose a possible whole-number count.",
-    options: order([{ id: "valid", label: valid }, { id: "decimal", label: item.impossible }, { id: "category", label: "Blue" }], round),
+    options: order([{ id: "valid", label: valid }, { id: "decimal", label: item.impossible }, { id: "negative", label: `−${valid}` }], round),
     correctOptionIds: ["valid"],
-    feedback: { correct: `Yes — ${valid} is a possible whole-number count.`, wrong: "A discrete count must be a whole number that answers how many." },
+    feedback: { correct: `Yes — ${valid} is a possible whole-number count.`, wrong: "A discrete count must be a whole number, zero or more, that answers how many." },
   };
 }
 
@@ -311,14 +336,23 @@ type SpotItem = {
 };
 const SPOT_ERRORS: SpotItem[] = [
   { rule: "Star ratings must be whole numbers from 1 to 5", vals: ["4", "2", "5", "8", "3"], badIndex: 3, issue: "range", fix: "Ask the student to give a rating from 1 to 5", unsafeFix: "Change 8 to 5 without asking" },
-  { rule: "Every student must record one pet choice", vals: ["Dog", "Cat", "—", "Fish", "Dog"], badIndex: 2, issue: "missing", fix: "Ask the student for the missing response", unsafeFix: "Fill the blank with Dog because it is common" },
+  { rule: "Every student must record one pet choice", vals: ["Dog", "Cat", "—", "Fish", "Bird"], badIndex: 2, issue: "missing", fix: "Ask the student for the missing response", unsafeFix: "Fill the blank with Dog because it is common" },
   { rule: "Travel choices are Walk, Bike, Bus or Car", vals: ["Walk", "Bus", "Buss", "Bike", "Car"], badIndex: 2, issue: "category", fix: "Check that Buss was meant to be Bus", unsafeFix: "Create a new category called Buss" },
   { rule: "Number of pets must be a whole-number count", vals: ["2", "0", "many", "1", "3"], badIndex: 2, issue: "type", fix: "Ask for the actual whole-number count", unsafeFix: "Treat many as 10" },
   { rule: "All heights must be recorded in centimetres", vals: ["142 cm", "135 cm", "1.48 m", "151 cm"], badIndex: 2, issue: "units", fix: "Convert 1.48 m to 148 cm", unsafeFix: "Remove the units from every height" },
   { rule: "Choose one main way of travelling to school", vals: ["Walk", "Bus", "Bike and car", "Car"], badIndex: 2, issue: "multiple", fix: "Ask the student to choose their main way", unsafeFix: "Count the response in both categories" },
   { rule: "Favourite fruit choices are Apple, Banana, Mango or Pear", vals: ["Apple", "Mango", "7", "Pear"], badIndex: 2, issue: "type", fix: "Ask the student to choose one listed fruit", unsafeFix: "Add 7 as a fruit category" },
-  { rule: "Sport names must use the agreed category labels", vals: ["Soccer", "Netball", "soccer", "Tennis"], badIndex: 2, issue: "category", fix: "Standardise soccer to the Soccer category", unsafeFix: "Count soccer as a different sport" },
+  { rule: "Use the labels Soccer, Netball or Tennis", vals: ["Soccer", "Netball", "soccer", "Tennis"], badIndex: 2, issue: "category", fix: "Standardise soccer to the Soccer category", unsafeFix: "Count soccer as a different sport" },
+  { rule: "Ages must be whole years from 9 to 12", vals: ["10", "11", "110", "9", "12"], badIndex: 2, issue: "range", fix: "Check whether 110 was meant to be 10 or 11", unsafeFix: "Change 110 to 11 without asking" },
+  { rule: "Every student must record their year level", vals: ["Year 4", "Year 6", "Year 5", "—"], badIndex: 3, issue: "missing", fix: "Ask the student for their year level", unsafeFix: "Fill the blank with Year 5" },
+  { rule: "Lunch choices are Sandwich, Salad, Pasta or Sushi", vals: ["Pasta", "Sandwhich", "Salad", "Sushi"], badIndex: 1, issue: "category", fix: "Check that Sandwhich was meant to be Sandwich", unsafeFix: "Make Sandwhich a new lunch choice" },
+  { rule: "Books read must be a whole-number count", vals: ["3", "5", "lots", "2", "4"], badIndex: 2, issue: "type", fix: "Ask for the actual number of books", unsafeFix: "Treat lots as 10" },
+  { rule: "All distances must be recorded in metres", vals: ["25 m", "40 m", "3 km", "18 m"], badIndex: 2, issue: "units", fix: "Convert 3 km to 3000 m", unsafeFix: "Remove the units from every distance" },
+  { rule: "Choose one favourite season", vals: ["Summer", "Winter", "Spring and Autumn", "Autumn"], badIndex: 2, issue: "multiple", fix: "Ask the student to choose one season", unsafeFix: "Count the response in both seasons" },
+  { rule: "Goals scored must be from 0 to 10", vals: ["2", "0", "4", "15", "1"], badIndex: 3, issue: "range", fix: "Check the score sheet for that game", unsafeFix: "Change 15 to 10 without checking" },
+  { rule: "Every student must record a bedtime", vals: ["8:00 pm", "8:30 pm", "—", "9:00 pm"], badIndex: 2, issue: "missing", fix: "Ask the student for their bedtime", unsafeFix: "Fill the blank with 8:30 pm because it is common" },
 ];
+const SPOT_RULES = new Set(SPOT_ERRORS.map((item) => item.rule));
 
 const ISSUE_LABELS: Record<SpotItem["issue"], string> = {
   missing: "A response is missing",
@@ -348,8 +382,9 @@ export function mixedErrorTeachingTask(round: number, target: number): PracticeT
 export function spotErrorTask(round: number, target: number): PracticeTask {
   const item = pick(SPOT_ERRORS, round);
   const bad = item.vals[item.badIndex]!;
-  // Nearly every set lists its faulty entry third, so turn the list to move it around.
-  const shift = Math.floor(round / SPOT_ERRORS.length) % item.vals.length;
+  // Nearly every set lists its faulty entry in the same place, so turn the list to move it around.
+  // The buttons follow the data line's order, so the two always match.
+  const shift = (round + Math.floor(round / SPOT_ERRORS.length)) % item.vals.length;
   const entries = item.vals.map((value, index) => ({ id: `entry-${index}`, label: value }));
   const listed = [...entries.slice(shift), ...entries.slice(0, shift)];
   return {
@@ -357,9 +392,10 @@ export function spotErrorTask(round: number, target: number): PracticeTask {
     prompt: "Which entry needs checking?",
     speakText: "One entry breaks the data collection rule. It could be a number, a word, a blank, a unit or more than one answer.",
     variable: listed.map((entry) => entry.label).join(",  "), examples: item.rule,
-    options: order(listed, round),
+    variableLabel: "Entries", examplesLabel: "Rule",
+    options: listed,
     correctOptionIds: [`entry-${item.badIndex}`],
-    feedback: { correct: `Yes — ${bad} needs checking because ${ISSUE_LABELS[item.issue].toLowerCase()}.`, wrong: `Check every entry against this rule: ${item.rule.toLowerCase()}.` },
+    feedback: { correct: `Yes — ${bad} needs checking because ${ISSUE_LABELS[item.issue].toLowerCase()}.`, wrong: `Check every entry against this rule: ${item.rule}.` },
   };
 }
 
@@ -373,6 +409,7 @@ export function errorReasonTask(round: number, target: number): PracticeTask {
     prompt: `Why does “${item.vals[item.badIndex]}” need checking?`,
     speakText: "Use the survey rule to explain the type of data error.",
     variable: item.vals.join(",  "), examples: item.rule,
+    variableLabel: "Entries", examplesLabel: "Rule",
     options: order(options.map((issue) => ({ id: issue, label: ISSUE_LABELS[issue] })), round),
     correctOptionIds: [item.issue],
     feedback: { correct: `Correct — ${ISSUE_LABELS[item.issue].toLowerCase()}.`, wrong: "Compare the entry with the collection rule, then name exactly what does not match." },
@@ -386,6 +423,7 @@ export function cleanErrorTask(round: number, target: number): PracticeTask {
     prompt: "What is the most responsible way to clean this entry?",
     speakText: "Cleaning data should preserve the truth. Correct an obvious format only when it is certain. Otherwise, ask the person who supplied the response.",
     variable: `${item.vals[item.badIndex]} needs checking`, examples: item.rule,
+    variableLabel: "Entry to check", examplesLabel: "Rule",
     options: order([
       { id: "fix", label: item.fix },
       { id: "guess", label: item.unsafeFix },
@@ -416,11 +454,20 @@ const MODE_BI = [
   [2, 8, 3, 8, 2], [1, 6, 2, 6, 3], [7, 3, 2, 3, 7], [2, 9, 4, 9, 1],
   [1, 5, 8, 5, 8], [6, 2, 6, 3, 1],
 ];
+// Every value equally common: no clear mode.
+const MODE_NONE = [
+  [4, 4, 4, 4, 4], [3, 3, 3, 3, 3], [6, 6, 6, 6, 6], [5, 5, 5, 5, 5],
+];
 const MODE_LISTS = [
   { values: ["2", "3", "3", "4", "5"], mode: "3" },
   { values: ["1", "4", "2", "4", "3", "4"], mode: "4" },
   { values: ["0", "2", "1", "2", "3", "2"], mode: "2" },
   { values: ["5", "3", "5", "2", "5", "4"], mode: "5" },
+  { values: ["1", "3", "1", "2", "4", "1", "3"], mode: "1" },
+  { values: ["6", "4", "4", "5", "6", "4"], mode: "4" },
+  { values: ["3", "0", "2", "0", "1", "0"], mode: "0" },
+  { values: ["7", "8", "6", "8", "9", "8", "7"], mode: "8" },
+  { values: ["2", "5", "2", "4", "2", "3"], mode: "2" },
 ];
 type ModeCat = { id: string; label: string; color: string; count: number };
 function modeCats(freq: number[], color: string): ModeCat[] {
@@ -469,7 +516,7 @@ export function modeReadTask(round: number, target: number): PracticeTask {
     kind: "statisticaGraph", mode: "read", target, display: "columns", categories,
     prompt: `${ctx.q}: what is the MODE (most common value)?`,
     speakText: "The mode is the value with the tallest column — it happened most often.",
-    options: order(categories.map((c) => ({ id: c.id, label: c.label })), round),
+    options: valueOrder(categories.map((c) => ({ id: c.id, label: c.label })), round),
     correctOptionIds: [top.id],
     feedback: { correct: `Yes — ${top.label} is the mode; it has the tallest column.`, wrong: "The mode is the value that happened most — the tallest column." },
   };
@@ -477,10 +524,11 @@ export function modeReadTask(round: number, target: number): PracticeTask {
 // Judge how many modes a distribution has (one vs two).
 export function modeCountTask(round: number, target: number): PracticeTask {
   const ctx = pick(MODE_CTX, round + 1);
-  const bimodal = round % 2 === 1;
-  // Step the freq pool by half-round so consecutive same-parity rounds land on
-  // consecutive (distinct) sets instead of repeating a stride.
-  const freq = bimodal ? pick(MODE_BI, Math.floor(round / 2)) : pick(MODE_SINGLE, Math.floor(round / 2));
+  // One mode, two modes or no clear mode, in an order that does not simply alternate.
+  const shape = pick(["one", "two", "one", "none", "two", "two", "one", "none"] as const, round);
+  const bimodal = shape === "two";
+  // Step the freq pool by the round so consecutive rounds land on distinct sets.
+  const freq = shape === "two" ? pick(MODE_BI, Math.floor(round / 2)) : shape === "none" ? pick(MODE_NONE, Math.floor(round / 3)) : pick(MODE_SINGLE, Math.floor(round / 2));
   const categories = modeCats(freq, ctx.color);
   return {
     kind: "statisticaInference", target, display: "columns", categories,
@@ -491,8 +539,31 @@ export function modeCountTask(round: number, target: number): PracticeTask {
       { id: "two", label: "Two modes" },
       { id: "none", label: "No clear mode" },
     ], round),
-    correctOptionIds: [bimodal ? "two" : "one"],
-    feedback: { correct: bimodal ? "Yes — two values are equally the tallest, so there are two modes." : "Yes — one value stands tallest, so there is one mode.", wrong: "Look for how many columns share the greatest height." },
+    correctOptionIds: [shape],
+    feedback: { correct: bimodal ? "Yes — two values are equally the tallest, so there are two modes." : shape === "none" ? "Yes — every value is equally common, so no value is the mode." : "Yes — one value stands tallest, so there is one mode.", wrong: "Look for how many columns share the greatest height." },
+  };
+}
+
+// Name the mode or modes: a single tallest column, or two equal tallest columns.
+export function modeNameTask(round: number, target: number): PracticeTask {
+  const ctx = pick(MODE_CTX, round + 2);
+  const bimodal = pick([true, false, true, true, false], round);
+  const freq = bimodal ? pick(MODE_BI, round) : pick(MODE_SINGLE, round);
+  const categories = modeCats(freq, ctx.color);
+  const top = Math.max(...freq);
+  const modes = MODE_VALS.filter((_, i) => freq[i] === top);
+  const byHeight = MODE_VALS.map((value, i) => ({ value, count: freq[i]! })).filter((v) => !modes.includes(v.value)).sort((a, b) => b.count - a.count);
+  const answer = bimodal ? `${modes[0]} and ${modes[1]}` : modes[0]!;
+  const traps = bimodal
+    ? [`${modes[0]} only`, `${modes[1]} only`, "No clear mode"]
+    : [`${modes[0]} and ${byHeight[0]!.value}`, byHeight[0]!.value, "No clear mode"];
+  return {
+    kind: "statisticaInference", target, display: "columns", categories,
+    prompt: `${ctx.q}: which value or values are the mode?`,
+    speakText: "Find the tallest column. If two columns are equally tallest, both values are modes.",
+    options: order([answer, ...traps].map((label, i) => ({ id: `m${i}`, label })), round),
+    correctOptionIds: ["m0"],
+    feedback: { correct: bimodal ? `Yes — ${modes[0]} and ${modes[1]} are equally the most common, so both are modes.` : `Yes — ${modes[0]} has the tallest column, so it is the mode.`, wrong: "Find every column that reaches the greatest height. Each of those values is a mode." },
   };
 }
 
@@ -507,17 +578,30 @@ const LINE_CTX: LineCtx[] = [
     series: [[5, 12, 20, 8, 3], [8, 4, 15, 22, 10], [12, 18, 6, 2, 14]] },
   { y: "Plant height", unit: "cm", x: ["Wk1", "Wk2", "Wk3", "Wk4", "Wk5"], color: C.green,
     series: [[2, 5, 9, 14, 20], [3, 6, 10, 13, 18], [1, 4, 8, 15, 22]] },
-  { y: "Website visits", unit: "hits", x: ["Jan", "Feb", "Mar", "Apr", "May"], color: C.pink,
-    series: [[20, 35, 30, 45, 50], [40, 30, 25, 35, 20], [15, 25, 40, 30, 45]] },
+  { y: "Website visits", unit: "visits", x: ["Jan", "Feb", "Mar", "Apr", "May"], color: C.pink,
+    series: [[20, 35, 50, 45, 30], [40, 30, 25, 35, 20], [15, 25, 40, 30, 45]] },
   { y: "Temperature", unit: "°C", x: ["Mon", "Tue", "Wed", "Thu", "Fri"], color: C.amber,
     series: [[22, 25, 28, 24, 20], [18, 21, 16, 23, 26], [24, 22, 19, 25, 27]] },
 ];
 // Flatten every context's series into one pool so consecutive rounds land on
 // distinct (context, data) pairs — nesting made the series index repeat.
 const LINE_SERIES = LINE_CTX.flatMap((ctx) => ctx.series.map((values) => ({ ctx, values })));
-function lineData(round: number): { ctx: LineCtx; points: Array<{ label: string; value: number }> } {
-  const { ctx, values } = pick(LINE_SERIES, round);
+// "When was it highest/lowest?" only uses series that rise and fall, so the answer is not always the
+// first or last time (a plant that always grows would make it so).
+const LINE_INFER_SERIES = LINE_SERIES.filter(({ values }) => values.some((v, i) => i > 0 && v > values[i - 1]!) && values.some((v, i) => i > 0 && v < values[i - 1]!));
+function lineData(round: number, pool = LINE_SERIES): { ctx: LineCtx; points: Array<{ label: string; value: number }> } {
+  const { ctx, values } = pick(pool, round);
   return { ctx, points: ctx.x.map((label, i) => ({ label, value: values[i]! })) };
+}
+const DAYS: Record<string, string> = { Mon: "Monday", Tue: "Tuesday", Wed: "Wednesday", Thu: "Thursday", Fri: "Friday" };
+const MONTHS: Record<string, string> = { Jan: "January", Feb: "February", Mar: "March", Apr: "April", May: "May" };
+/** A graph's short time label in full: "Tue" → "Tuesday", "Wk2" → "Week 2", "9am" → "9 am". */
+function timeName(label: string): string {
+  return DAYS[label] ?? MONTHS[label] ?? label.replace(/^Wk(\d+)$/, "Week $1").replace(/^(\d+)(am|pm)$/, "$1 $2");
+}
+/** The time with its preposition: "on Tuesday", "in Week 2", "in March", "at 9 am". */
+function atTime(label: string): string {
+  return `${DAYS[label] ? "on" : MONTHS[label] || /^Wk/.test(label) ? "in" : "at"} ${timeName(label)}`;
 }
 function lineNumOptions(correct: number, round: number, step: number): Array<{ id: string; label: string }> {
   const cands = [correct + step, correct - step, correct + 2 * step].filter((n) => n > 0 && n !== correct);
@@ -539,11 +623,11 @@ export function lineReadTask(round: number, target: number): PracticeTask {
   const step = ctx.unit === "°C" ? 2 : 5;
   return lineTask("read", ctx, points, {
     target,
-    prompt: `${ctx.y}: what was the reading at ${p.label}?`,
-    speakText: `Find ${p.label} on the bottom, go up to the line, then across to the scale.`,
+    prompt: `${ctx.y}: what was the reading ${atTime(p.label)}?`,
+    speakText: `Find ${timeName(p.label)} on the bottom, go up to the line, then across to the scale.`,
     options: lineNumOptions(p.value, round, step),
     correctOptionIds: [`n${p.value}`],
-    feedback: { correct: `Yes — at ${p.label} it was ${p.value} ${ctx.unit}.`, wrong: `Go up from ${p.label} to the line, then read across to the scale.` },
+    feedback: { correct: `Yes — ${atTime(p.label)} it was ${p.value} ${ctx.unit}.`, wrong: `Go up from ${timeName(p.label)} to the line, then read across to the scale.` },
   });
 }
 // Describe the trend between two points — rose, fell or stayed the same.
@@ -554,7 +638,7 @@ export function lineTrendTask(round: number, target: number): PracticeTask {
   const dir = b.value > a.value ? "up" : b.value < a.value ? "down" : "same";
   return lineTask("trend", ctx, points, {
     target,
-    prompt: `${ctx.y}: what happened between ${a.label} and ${b.label}?`,
+    prompt: `${ctx.y}: what happened between ${timeName(a.label)} and ${timeName(b.label)}?`,
     speakText: "Compare the two points. If the line goes up it rose, down it fell, flat it stayed the same.",
     options: order([
       { id: "up", label: "It went up" },
@@ -562,12 +646,12 @@ export function lineTrendTask(round: number, target: number): PracticeTask {
       { id: "same", label: "It stayed the same" },
     ], round),
     correctOptionIds: [dir],
-    feedback: { correct: dir === "up" ? `Yes — it rose from ${a.value} to ${b.value}.` : dir === "down" ? `Yes — it fell from ${a.value} to ${b.value}.` : "Yes — it stayed the same.", wrong: `Compare ${a.label} (${a.value}) with ${b.label} (${b.value}).` },
+    feedback: { correct: dir === "up" ? `Yes — it rose from ${a.value} to ${b.value}.` : dir === "down" ? `Yes — it fell from ${a.value} to ${b.value}.` : "Yes — it stayed the same.", wrong: `Compare ${timeName(a.label)} (${a.value}) with ${timeName(b.label)} (${b.value}).` },
   });
 }
 // Infer when the value peaked or bottomed out.
 export function lineInferTask(round: number, target: number): PracticeTask {
-  const { ctx, points } = lineData(round);
+  const { ctx, points } = lineData(round, LINE_INFER_SERIES);
   const askHigh = round % 2 === 0;
   const idx = points.reduce((best, p, i) => (askHigh ? (p.value > points[best]!.value ? i : best) : (p.value < points[best]!.value ? i : best)), 0);
   const ans = points[idx]!;
@@ -575,9 +659,10 @@ export function lineInferTask(round: number, target: number): PracticeTask {
     target,
     prompt: `${ctx.y}: when was the reading ${askHigh ? "HIGHEST" : "LOWEST"}?`,
     speakText: askHigh ? "Find the highest point on the line, then read the time below it." : "Find the lowest point on the line, then read the time below it.",
-    options: order(points.map((p) => ({ id: p.label, label: p.label })), round),
+    // Times stay in their natural order, as on the graph's axis.
+    options: points.map((p) => ({ id: p.label, label: timeName(p.label) })),
     correctOptionIds: [ans.label],
-    feedback: { correct: `Yes — the ${askHigh ? "highest" : "lowest"} point (${ans.value} ${ctx.unit}) was at ${ans.label}.`, wrong: `Look for the ${askHigh ? "highest" : "lowest"} point on the line.` },
+    feedback: { correct: `Yes — the ${askHigh ? "highest" : "lowest"} point (${ans.value} ${ctx.unit}) was ${atTime(ans.label)}.`, wrong: `Look for the ${askHigh ? "highest" : "lowest"} point on the line.` },
   });
 }
 
@@ -618,36 +703,60 @@ export function displayChoiceTask(round: number, target: number): PracticeTask {
 type StudioDisplay = "line" | "column" | "table";
 type StudioItem = {
   question: string;
+  /** The reader's need, in words that never name a display or its parts (bars, rows, lines). */
   brief: string;
   labels: string[];
   values: number[];
   unit: string;
   best: StudioDisplay;
   title: string;
+  /** A plausible title for different data: the wrong title in the design task. */
+  wrongTitle: string;
+  /** Labels are times in order. Only then is a line graph an accurate display. */
+  ordered: boolean;
 };
 
+// Listed line, column, table in turn, so consecutive rounds cover all three displays.
 const STUDIO_ITEMS: StudioItem[] = [
-  { question: "How did the temperature change during the day?", brief: "Connect consecutive times so the overall trend is explicit.", labels: ["6am", "9am", "12pm", "3pm", "6pm"], values: [12, 17, 24, 22, 16], unit: "°C", best: "line", title: "Temperature through the day" },
-  { question: "Which class sport received the most votes?", brief: "Use separate bars so category frequencies can be compared at a glance.", labels: ["Soccer", "Netball", "Cricket", "Tennis"], values: [12, 9, 6, 4], unit: "votes", best: "column", title: "Class votes for favourite sport" },
-  { question: "What was the exact rainfall on Wednesday?", brief: "Print every exact daily measurement in rows for direct lookup.", labels: ["Mon", "Tue", "Wed", "Thu", "Fri"], values: [4, 9, 13, 7, 5], unit: "mm", best: "table", title: "Daily rainfall this week" },
-  { question: "How did the bean plant grow over five weeks?", brief: "Join each weekly measurement to emphasise continuous growth.", labels: ["W1", "W2", "W3", "W4", "W5"], values: [3, 7, 11, 16, 22], unit: "cm", best: "line", title: "Bean plant growth by week" },
-  { question: "Which type of pet is most common?", brief: "Use separate bars to emphasise differences between pet categories.", labels: ["Dog", "Cat", "Fish", "Bird"], values: [11, 8, 5, 3], unit: "pets", best: "column", title: "Pets owned by the class" },
-  { question: "Exactly how many books were borrowed from each genre?", brief: "Print every exact frequency so none must be estimated from an axis.", labels: ["Fantasy", "Sport", "History", "Science"], values: [18, 11, 7, 14], unit: "books", best: "table", title: "Library books borrowed by genre" },
-  { question: "How did website visits change from January to May?", brief: "Connect the ordered months to make the overall trend explicit.", labels: ["Jan", "Feb", "Mar", "Apr", "May"], values: [20, 28, 25, 39, 47], unit: "visits", best: "line", title: "Website visits from January to May" },
-  { question: "Which way of travelling to school is least common?", brief: "Use separate bars to compare the travel categories at a glance.", labels: ["Walk", "Bike", "Bus", "Car"], values: [8, 4, 10, 13], unit: "students", best: "column", title: "How students travel to school" },
-  { question: "What exact time did each runner record?", brief: "Print every runner's exact time so the values can be copied without estimation.", labels: ["Ari", "Bea", "Chen", "Dani"], values: [14, 12, 16, 13], unit: "sec", best: "table", title: "Runner times for the class race" },
+  { question: "How did the temperature change during the day?", brief: "The reader wants to see how the temperature rose and fell across the day.", labels: ["6am", "9am", "12pm", "3pm", "6pm"], values: [12, 17, 24, 22, 16], unit: "°C", best: "line", title: "Temperature through the day", wrongTitle: "Favourite sports of the class", ordered: true },
+  { question: "Which class sport received the most votes?", brief: "The reader wants to see at a glance which sport got the most votes.", labels: ["Soccer", "Netball", "Cricket", "Tennis"], values: [12, 9, 6, 4], unit: "votes", best: "column", title: "Class votes for favourite sport", wrongTitle: "Rainfall this week", ordered: false },
+  { question: "What was the exact rainfall on Wednesday?", brief: "The reader needs Wednesday's exact rainfall, without estimating from a scale.", labels: ["Mon", "Tue", "Wed", "Thu", "Fri"], values: [4, 9, 13, 7, 5], unit: "mm", best: "table", title: "Daily rainfall this week", wrongTitle: "Temperature through the day", ordered: true },
+  { question: "How did the bean plant grow over five weeks?", brief: "The reader wants to follow the plant's growth from week to week.", labels: ["W1", "W2", "W3", "W4", "W5"], values: [3, 7, 11, 16, 22], unit: "cm", best: "line", title: "Bean plant growth by week", wrongTitle: "Pets owned by the class", ordered: true },
+  { question: "Which type of pet is most common?", brief: "The reader wants to compare the pet types quickly.", labels: ["Dog", "Cat", "Fish", "Bird"], values: [11, 8, 5, 3], unit: "pets", best: "column", title: "Pets owned by the class", wrongTitle: "How students travel to school", ordered: false },
+  { question: "Exactly how many books were borrowed from each genre?", brief: "The reader needs the exact number of books for each genre.", labels: ["Fantasy", "Sport", "History", "Science"], values: [18, 11, 7, 14], unit: "books", best: "table", title: "Library books borrowed by genre", wrongTitle: "Books read each month", ordered: false },
+  { question: "How did website visits change from January to May?", brief: "The reader wants to see whether visits went up or down over the months.", labels: ["Jan", "Feb", "Mar", "Apr", "May"], values: [20, 28, 25, 39, 47], unit: "visits", best: "line", title: "Website visits from January to May", wrongTitle: "Favourite websites of the class", ordered: true },
+  { question: "Which way of travelling to school is least common?", brief: "The reader wants to spot the least common way to travel, quickly.", labels: ["Walk", "Bike", "Bus", "Car"], values: [8, 4, 10, 13], unit: "students", best: "column", title: "How students travel to school", wrongTitle: "Distance from home to school", ordered: false },
+  { question: "What exact time did each runner record?", brief: "The reader needs to copy each runner's exact time.", labels: ["Ari", "Bea", "Chen", "Dani"], values: [14, 12, 16, 13], unit: "sec", best: "table", title: "Runner times for the class race", wrongTitle: "Favourite running shoes", ordered: false },
+  { question: "How did library visitors change through the week?", brief: "The reader wants to see whether visitor numbers rose or fell across the week.", labels: ["Mon", "Tue", "Wed", "Thu", "Fri"], values: [22, 30, 27, 35, 41], unit: "visitors", best: "line", title: "Library visitors this week", wrongTitle: "Favourite library books", ordered: true },
+  { question: "Which fruit did the class choose most often?", brief: "The reader wants to see quickly which fruit was most popular.", labels: ["Apple", "Banana", "Mango", "Pear"], values: [9, 12, 6, 5], unit: "votes", best: "column", title: "Class votes for favourite fruit", wrongTitle: "Fruit prices this week", ordered: false },
+  { question: "Exactly how many tickets did each class sell?", brief: "The reader needs each class's exact ticket total.", labels: ["5A", "5B", "5C", "5D"], values: [34, 28, 41, 25], unit: "tickets", best: "table", title: "Tickets sold by each class", wrongTitle: "Favourite class subjects", ordered: false },
+  { question: "How did the puppy's mass change each month?", brief: "The reader wants to follow the puppy's growth month by month.", labels: ["Feb", "Mar", "Apr", "May", "Jun"], values: [3, 5, 8, 10, 12], unit: "kg", best: "line", title: "Puppy's mass each month", wrongTitle: "Pets owned by the class", ordered: true },
+  { question: "Which colour of car passed the school most often?", brief: "The reader wants to compare how many cars of each colour passed.", labels: ["White", "Black", "Red", "Silver"], values: [14, 9, 5, 7], unit: "cars", best: "column", title: "Colours of cars passing the school", wrongTitle: "Car speeds this morning", ordered: false },
+  { question: "What was the exact temperature at 3 pm?", brief: "The reader needs the exact temperature at one time, without estimating.", labels: ["9am", "12pm", "3pm", "6pm"], values: [16, 21, 24, 19], unit: "°C", best: "table", title: "Temperatures today", wrongTitle: "Rainfall today", ordered: true },
+  { question: "How did the water in the tank change over the week?", brief: "The reader wants to see when the water level dropped and when it rose.", labels: ["Mon", "Tue", "Wed", "Thu", "Fri"], values: [80, 72, 65, 70, 58], unit: "L", best: "line", title: "Water tank level this week", wrongTitle: "Rainfall this year", ordered: true },
+  { question: "Which school house has the most points?", brief: "The reader wants to see which house is ahead, at a glance.", labels: ["Gold", "Red", "Green", "Purple"], values: [45, 38, 52, 30], unit: "points", best: "column", title: "House points this term", wrongTitle: "Students in each class", ordered: false },
+  { question: "What exact score did each team get?", brief: "The reader needs to copy each team's exact score.", labels: ["Kookaburras", "Wombats", "Possums", "Echidnas"], values: [18, 24, 15, 21], unit: "points", best: "table", title: "Team scores in the quiz", wrongTitle: "Team colours", ordered: false },
 ];
+// Guide cards show all three displays, so they use data in time order, where a line is accurate too.
+const ORDERED_STUDIO_ITEMS = STUDIO_ITEMS.filter((item) => item.ordered);
+const REASONS: Record<StudioDisplay, string> = {
+  line: "It makes change over time easy to follow.",
+  column: "It makes category frequencies easy to compare.",
+  table: "It makes exact values quick to find.",
+};
+/** A line joining separate categories is not an accurate display, so category data offers column and table only. */
+const studioDisplays = (item: StudioItem): StudioDisplay[] => (item.ordered ? ["line", "column", "table"] : ["column", "table"]);
 
 function studioData(item: StudioItem) {
   return { labels: item.labels, values: item.values, unit: item.unit };
 }
 
 export function displayMatchGuideTask(round: number, target: number): PracticeTask {
-  const item = pick(STUDIO_ITEMS, round);
+  const item = pick(ORDERED_STUDIO_ITEMS, round);
   return {
     kind: "statisticaDisplayStudio", mode: "guide", scene: "intro", target,
     prompt: "Choose a display that fits the job",
-    speakText: "More than one display can show data accurately. Choose a line graph when the job needs connected change, a column graph for separate category bars, and a table for printed exact values.",
+    speakText: "More than one display can show data accurately. Choose a line graph to show change over time, a column graph to compare categories, and a table to look up exact values.",
     question: "What does this display need to do?", purpose: "Several displays may be accurate. The display job tells us which feature matters most.",
     data: studioData(item), displayOptions: ["line", "column", "table"], correctDisplay: item.best,
     guideItems: [
@@ -666,13 +775,13 @@ export function displayMatchStudioTask(round: number, target: number): PracticeT
     prompt: "Which display has the feature needed for this job?",
     speakText: `${item.question} The display job is: ${item.brief} Choose the display with that specific feature.`,
     question: item.question, purpose: item.brief, data: studioData(item),
-    displayOptions: ["line", "column", "table"], correctDisplay: item.best,
+    displayOptions: studioDisplays(item), correctDisplay: item.best,
     feedback: { correct: `Correct — the ${item.best} display has the feature needed for this job.`, wrong: "Several displays could be accurate. Look for the one feature this display job specifically needs." },
   };
 }
 
 export function displayCompareGuideTask(round: number, target: number): PracticeTask {
-  const item = pick(STUDIO_ITEMS, round + 2);
+  const item = pick(ORDERED_STUDIO_ITEMS, round + 2);
   return {
     kind: "statisticaDisplayStudio", mode: "guide", scene: "intro", target,
     prompt: "Accurate displays can serve different purposes",
@@ -697,12 +806,12 @@ export function displayCompareStudioTask(round: number, target: number): Practic
     speakText: `Both displays use the same accurate data. ${item.question} The display job is: ${item.brief} Choose the display with that requested feature.`,
     question: item.question, purpose: item.brief, data: studioData(item),
     displayOptions: round % 2 ? [challenger, item.best] : [item.best, challenger], correctDisplay: item.best,
-    feedback: { correct: "Yes — both displays are accurate, but that one provides the feature needed for this job.", wrong: "Both displays may be accurate. Check whether the job needs connected change, separate bars or printed exact values." },
+    feedback: { correct: "Yes — both displays are accurate, but that one provides the feature needed for this job.", wrong: "Both displays may be accurate. Check whether the reader needs to see change over time, compare categories or find exact values." },
   };
 }
 
 export function displayDesignGuideTask(round: number, target: number): PracticeTask {
-  const item = pick(STUDIO_ITEMS, round + 4);
+  const item = pick(ORDERED_STUDIO_ITEMS, round + 4);
   return {
     kind: "statisticaDisplayStudio", mode: "guide", scene: "intro", target,
     prompt: "Plan a display that communicates clearly",
@@ -720,25 +829,24 @@ export function displayDesignGuideTask(round: number, target: number): PracticeT
 
 export function displayDesignStudioTask(round: number, target: number): PracticeTask {
   const item = pick(STUDIO_ITEMS, round + 2);
-  const correctReason = item.best === "line" ? "It makes change over time easy to follow."
-    : item.best === "column" ? "It makes category frequencies easy to compare."
-    : "It makes exact values quick to find.";
+  // The wrong reasons are the other displays' true reasons: plausible, but not this job's.
+  const [otherA, otherB] = (["line", "column", "table"] as const).filter((display) => display !== item.best);
   return {
     kind: "statisticaDisplayStudio", mode: "design", target,
     prompt: "Design the clearest display",
     speakText: `${item.question} The display job is: ${item.brief} Choose the display with that feature, then select a precise title and justification.`,
     question: item.question, purpose: item.brief, data: studioData(item),
-    displayOptions: ["line", "column", "table"], correctDisplay: item.best,
+    displayOptions: studioDisplays(item), correctDisplay: item.best,
     titleOptions: order([
       { id: "clear", label: item.title },
       { id: "vague", label: "Our data" },
-      { id: "wrong", label: "Class temperature results" },
+      { id: "wrong", label: item.wrongTitle },
     ], round),
     correctTitleId: "clear",
     reasonOptions: order([
-      { id: "purpose", label: correctReason },
-      { id: "colour", label: "It will look best in my favourite colour." },
-      { id: "always", label: "This display is always the best for every data set." },
+      { id: "purpose", label: REASONS[item.best] },
+      { id: "other-a", label: REASONS[otherA!] },
+      { id: "other-b", label: REASONS[otherB!] },
     ], round + 1),
     correctReasonId: "purpose",
     feedback: { correct: "Strong design — the display, title and justification all serve the investigation question.", wrong: "Check all three decisions: display purpose, specific title and evidence-based justification." },
@@ -763,11 +871,11 @@ const FOCUSED_GENS: Record<string, [Gen, Gen, Gen, Gen]> = {
 };
 
 const LESSON_GENS: Record<string, [Gen, Gen, Gen]> = {
-  // W2 Valid Data — Lessons 2 and 3 retain repeated validation practice.
-  "y5-statistics-w2-l2": [spotErrorTask, spotErrorTask, spotErrorTask],
-  "y5-statistics-w2-l3": [spotErrorTask, spotErrorTask, spotErrorTask],
+  // W2 Valid Data — L2 checks and explains errors; L3 cleans them, then checks and explains.
+  "y5-statistics-w2-l2": [spotErrorTask, errorReasonTask, spotErrorTask],
+  "y5-statistics-w2-l3": [cleanErrorTask, spotErrorTask, errorReasonTask],
   // W3 Mode & Shape — find the mode, more than one mode, describe the shape
-  "y5-statistics-w3-l2": [modeCountTask, modeReadTask, shapeSpreadTask],
+  "y5-statistics-w3-l2": [modeCountTask, modeNameTask, shapeSpreadTask],
   "y5-statistics-w3-l3": [shapeConcentratedTask, shapeSpreadTask, modeReadTask],
   // W4 Line Graphs — read, change over time, make inferences (Year-5 star)
   "y5-statistics-w4-l1": [lineReadTask, lineReadTask, lineTrendTask],
@@ -792,9 +900,11 @@ function focusedTaskSet(gens: [Gen, Gen, Gen, Gen], seed: number): RealmLessonTa
   };
 }
 
+// Activity rounds start past the teaching round (seed), and are 7 apart, so a generator used in
+// two slots does not replay the other slot's questions within a lesson.
 function taskSet(gens: [Gen, Gen, Gen], seed: number): RealmLessonTaskSet {
   let t = 10;
-  const rounds = [seed, seed + 1, seed + 2];
+  const rounds = [seed + 3, seed + 10, seed + 17];
   return {
     teaching: () => gens[0](seed, ++t),
     activities: [
@@ -822,6 +932,14 @@ export const STATISTICA_LEVEL5_LESSON_IDS = [...Object.keys(FOCUSED_GENS), ...Ob
 // Weekly quiz: each lesson's five questions come from that lesson's own practice generators
 // (not its teaching card), on rounds past the lesson's opening rounds. A round that would
 // repeat an earlier question in the same quiz moves on to the next round.
+// Two questions on the same data set (one error list, one display scenario) count as a repeat,
+// even when the entries are listed in a different order or a different question is asked of it.
+function quizSourceKey(task: PracticeTask): string {
+  if (task.kind === "statisticaClassify" && SPOT_RULES.has(task.examples)) return `spot:${task.examples}`;
+  if (task.kind === "statisticaDisplayStudio") return `studio:${task.question}`;
+  return JSON.stringify({ ...task, target: 0 });
+}
+
 export function buildStatisticaLevel5WeeklyQuiz(week: number): PracticeTask[] {
   if (!Number.isInteger(week) || week < 1 || week > 5) throw new Error(`[StatisticaLevel5Quiz] No weekly quiz for Week ${week}.`);
   const seen = new Set<string>();
@@ -834,8 +952,8 @@ export function buildStatisticaLevel5WeeklyQuiz(week: number): PracticeTask[] {
       const gen = gens[variant % gens.length]!;
       let round = 40 + week * 11 + lesson * 5 + variant;
       let task = gen(round, target);
-      while (seen.has(JSON.stringify({ ...task, target: 0 }))) task = gen((round += 1), target);
-      seen.add(JSON.stringify({ ...task, target: 0 }));
+      while (seen.has(quizSourceKey(task))) task = gen((round += 1), target);
+      seen.add(quizSourceKey(task));
       return task;
     });
   });

@@ -35,7 +35,7 @@ const ADD_STORIES: { noun: string; clause: (b: number) => string; people?: boole
   { noun: "stickers", clause: (b) => `got ${b} more` },
   { noun: "marbles", clause: (b) => `bought ${b} more` },
   { noun: "shells", clause: (b) => `found ${b} more` },
-  { noun: "friends", clause: (b) => `${b} more friends joined`, people: true },
+  { noun: "children", clause: (b) => `${b} more joined`, people: true },
 ];
 const SUB_STORIES: { noun: string; clause: (b: number) => string }[] = [
   { noun: "stickers", clause: (b) => `gave away ${b}` },
@@ -58,7 +58,7 @@ function makeStory(op: "add" | "subtract", d: Difficulty) {
   if (op === "add") {
     const s = ADD_STORIES[randInt(0, ADD_STORIES.length - 1)];
     const story = s.people
-      ? `${name} was playing with ${a} ${s.noun}. ${s.clause(b)}. How many now?`
+      ? `There were ${a} ${s.noun} playing. ${s.clause(b)}. How many ${s.noun} are playing now?`
       : `${name} had ${a} ${s.noun}. ${name} ${s.clause(b)}. How many altogether?`;
     return { story, a, b, op, answer: a + b };
   }

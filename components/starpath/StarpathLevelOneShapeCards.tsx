@@ -35,10 +35,13 @@ function ShapeChoice({
       onClick={onClick}
       className="relative flex min-h-36 flex-col items-center justify-center rounded-lg border-2 border-violet-200 bg-white p-3 shadow-sm transition hover:-translate-y-1 hover:border-cyan-400 hover:shadow-lg active:scale-[0.98]"
     >
-      <OptionReadAloudButton
-        text={option.label ?? option.shape}
-        className="absolute right-2 top-2"
-      />
+      {/* With the name hidden (match mode), a speaker saying it would give the answer away. */}
+      {showLabel ? (
+        <OptionReadAloudButton
+          text={option.label ?? option.shape}
+          className="absolute right-2 top-2"
+        />
+      ) : null}
       <div style={{ transform: `rotate(${option.rotation}deg)` }}>
         <ShapeVisual
           shape={option.shape}
@@ -91,7 +94,8 @@ export function StarpathShapeDisguiseCard({
           </div>
           <div
             className={[
-              "mx-auto flex h-40 w-48 items-center justify-center transition duration-500",
+              // The turned shape can reach over the button below; taps pass through it.
+              "pointer-events-none mx-auto flex h-40 w-48 items-center justify-center transition duration-500",
               task.mode === "hologram" && !scannerReady
                 ? "scale-75 opacity-30 blur-md"
                 : "opacity-100 blur-0",
@@ -111,7 +115,7 @@ export function StarpathShapeDisguiseCard({
               setScannerReady(true);
               if (task.mode === "turntable") setTurn((value) => value + 55);
             }}
-            className="mt-2 inline-flex min-h-12 items-center gap-2 rounded-lg bg-cyan-300 px-5 py-3 font-black text-indigo-950 transition hover:bg-cyan-200 active:scale-[0.98]"
+            className="relative z-10 mt-2 inline-flex min-h-12 items-center gap-2 rounded-lg bg-cyan-300 px-5 py-3 font-black text-indigo-950 transition hover:bg-cyan-200 active:scale-[0.98]"
           >
             {task.mode === "hologram" ? (
               <Sparkles className="h-5 w-5" />

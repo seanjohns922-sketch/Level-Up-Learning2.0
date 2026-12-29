@@ -8,6 +8,42 @@ import { NUMBER_NEXUS_ASSESSMENT_BLUEPRINTS } from "../data/assessments/numberNe
 import { buildYear3NumberNexusWeeklyQuiz } from "../data/quizzes/year3NumberNexus";
 import { YEAR3_PROGRAM } from "../data/programs/year3";
 import { isLessonQuestionSafe } from "../lib/task-safety";
+import { factFamilyMatches } from "../lib/fact-family";
+import {
+  columnNeedsTrade,
+  currentColumn,
+  expectedDigit,
+  jumpLine,
+  level3HandsOn,
+  PLACE_VALUE,
+  tradePartition,
+  stoppingRule,
+  startColumn,
+  tradeColumn,
+  writeDigit,
+  writtenAnswer,
+  type ColumnPlan,
+} from "../lib/level3-hands-on";
+
+/** Works a W5 column task the way a child must on the mat: trade until the column has enough, then write. */
+function workColumn(plan: ColumnPlan) {
+  let state = startColumn(plan);
+  let trades = 0;
+  for (let column = currentColumn(state); column >= 0; column = currentColumn(state)) {
+    while (columnNeedsTrade(plan, state)) {
+      const froms = plan.operation === "-" ? [column - 1, column - 2] : [column];
+      const result = froms.map((from) => tradeColumn(plan, state, from)).find((attempt) => attempt.ok);
+      assert(result?.ok, `No trade helps column ${column} of ${plan.top.join("")} ${plan.operation} ${plan.bottom.join("")}.`);
+      state = result.state;
+      trades += 1;
+    }
+    const written = writeDigit(plan, state, expectedDigit(plan, state, column));
+    assert(written.right && expectedDigit(plan, state, column) <= 9, `Column ${column} cannot be written as one digit.`);
+    state = written.state;
+  }
+  return { answer: writtenAnswer(state), trades };
+}
+const handsOnCounts = new Map<string, number>();
 
 const expectedWeekCodes: Record<number, readonly string[]> = {
   1: ["AC9M3N01"],
@@ -60,6 +96,104 @@ for (const week of YEAR3_PROGRAM) {
         if ("mode" in question && typeof question.mode === "string") generatedModes.add(question.mode);
         if (week.week === 1 && "target" in question && typeof question.target === "number") {
           assert(question.target > 10_000, `${lesson.id} generated ${question.target}, which is not beyond 10 000.`);
+        }
+        const handsOn = level3HandsOn(lesson.id, question);
+        if (handsOn) handsOnCounts.set(handsOn.kind, (handsOnCounts.get(handsOn.kind) ?? 0) + 1);
+        if (week.week === 5) {
+          assert(handsOn?.kind === "column", `${lesson.id} W5 task has no place-value mat: "${question.prompt}"`);
+          const worked = workColumn(handsOn);
+          assert.equal(String(worked.answer), "answer" in question ? String(question.answer) : "", `${lesson.id} mat gives a different answer: "${question.prompt}"`);
+          assert.equal(handsOn.check, lesson.lesson === 3, `${lesson.id} inverse check belongs to Lesson 3 only.`);
+          // A trade the column does not need is refused, never applied.
+          const refused = tradeColumn(handsOn, startColumn(handsOn), 0);
+          if (!columnNeedsTrade(handsOn, startColumn(handsOn)) && handsOn.operation === "-") assert(!refused.ok, `${lesson.id} accepts a trade nobody needs.`);
+        }
+        if (question.kind === "build_the_whole" && question.mode !== "pick_whole") {
+          // Copy the part: the strip is full at `denominator` copies, and the answer must be what it shows.
+          const shown = question.mode === "build_whole" ? question.denominator : question.denominator * (question.unitValue ?? NaN);
+          assert.equal(question.answer, shown, `${lesson.id} full strip does not show the answer: "${question.prompt}"`);
+          if (question.mode === "fill_total") assert(question.options?.some((option) => option.total === question.answer), `${lesson.id} whole choices omit the answer.`);
+        }
+        if (lesson.id === "y3-w4-l3" || (week.week === 6 && question.kind === "mixed_word_problem")) {
+          assert(handsOn?.kind === "bar", `${lesson.id} task has no bar model: "${question.prompt}"`);
+          handsOn.steps.forEach((step, index) => {
+            assert.equal(step.sign === "+" ? step.from + step.change : step.from - step.change, step.result, `${lesson.id} bar step does not add up.`);
+            if (index) assert.equal(step.from, handsOn.steps[index - 1]!.result, `${lesson.id} second bar does not start from the first.`);
+          });
+          assert.equal(String(handsOn.steps.at(-1)!.result), String(handsOn.response.answer), `${lesson.id} bar model does not lead to the answer: "${question.prompt}"`);
+          assert.equal(handsOn.steps.length, week.week === 6 ? 2 : 1, `${lesson.id} has the wrong number of bars.`);
+        }
+        if (question.kind === "skip_count" && (question.mode === "algorithm_follow" || question.mode === "algorithm_decision")) {
+          assert(handsOn?.kind === (question.mode === "algorithm_follow" ? "machine" : "decision"), `${lesson.id} algorithm has no machine: "${question.prompt}"`);
+          if (handsOn.kind === "machine") assert.equal(handsOn.outputs[3], question.answer, `${lesson.id} machine tape does not end on the answer.`);
+          if (handsOn.kind === "decision") {
+            assert.equal(handsOn.rules[stoppingRule(handsOn.rules, handsOn.value)]!.output, question.answer, `${lesson.id} decision path stops at the wrong rule.`);
+            assert(handsOn.options.includes(handsOn.answer), `${lesson.id} codes omit the answer.`);
+          }
+        }
+        if (week.week === 7 && (question.kind === "equal_groups" || question.kind === "arrays" || / groups of \d+(?: makes how many)?\?$/.test(question.prompt))) {
+          assert(handsOn?.kind === "rows", `${lesson.id} groups task has no rows to touch: "${question.prompt}"`);
+          const shown = handsOn.sentence ? Array(handsOn.rows).fill(handsOn.perRow).join(" + ") : String(handsOn.rows * handsOn.perRow);
+          assert.equal(shown, String(handsOn.response.answer), `${lesson.id} rows do not show the answer: "${question.prompt}"`);
+          if (handsOn.response.type === "choice") assert(handsOn.response.options.includes(String(handsOn.response.answer)), `${lesson.id} choices omit the answer.`);
+        }
+        if (week.week === 9 && question.kind === "mixed_word_problem" && question.mode === "money_equivalence") {
+          // Real Australian money only: every piece must have its real picture, or the task is reported here.
+          assert(handsOn?.kind === "money", `${lesson.id} money task has no real notes and coins to count: "${question.prompt}" ${JSON.stringify(question.visual)}`);
+          assert(handsOn.response.type === "choice" && handsOn.response.options.includes(String(question.answer)), `${lesson.id} cents choices omit the answer.`);
+        }
+        if (week.week === 9 && question.kind === "mixed_word_problem" && /How much change/.test(question.prompt)) {
+          assert(handsOn?.kind === "change", `${lesson.id} change task has no count-up: "${question.prompt}"`);
+          assert.equal(Math.round((handsOn.paid - handsOn.cost) * 100), Math.round(question.answer * 100), `${lesson.id} counting up does not make the change.`);
+        }
+        if ((question.kind === "number_line" && question.mode !== "rounding") || (question.kind === "number_line_place" && question.mode === "place_fraction")) assert.equal(handsOn?.kind, "flag", `${lesson.id} number line has nothing to drag.`);
+        if (question.kind === "number_order" && !question.fractions) assert(handsOn?.kind === "order" && handsOn.numbers.length === question.numbers.length, `${lesson.id} ordering has no podium.`);
+        if (lesson.id === "y3-w3-l1" && /\d+ \+ \d+/.test(question.prompt)) {
+          assert(handsOn?.kind === "join", `${lesson.id} double has no blocks to join: "${question.prompt}"`);
+          assert.equal(String(handsOn.a + handsOn.b), String(handsOn.response.answer), `${lesson.id} joined blocks do not make the answer.`);
+        }
+        // A number that is already a multiple has nothing to roll, so it keeps the plain card.
+        const roundingNumbers = (question.prompt.match(/\d[\d,]*/g) ?? []).map((text) => Number(text.replace(/,/g, "")));
+        const alreadyRound = roundingNumbers.length >= 2 && roundingNumbers[0]! % roundingNumbers.at(-1)! === 0;
+        if ((lesson.id === "y3-w2-l2" || lesson.id === "y3-w2-l3") && /rounded to the nearest|to the nearest \d/.test(question.prompt) && question.kind !== "number_line" && !alreadyRound) {
+          assert(handsOn?.kind === "roll", `${lesson.id} rounding task has no hill: "${question.prompt}"`);
+          const lo = Math.floor(handsOn.value / handsOn.unit) * handsOn.unit;
+          assert.equal(String(handsOn.value >= lo + handsOn.unit / 2 ? lo + handsOn.unit : lo), String(handsOn.response.answer), `${lesson.id} the hill rolls the wrong way: "${question.prompt}"`);
+        }
+        if (question.kind === "fact_family" && question.mode === "write_sentences") {
+          assert(handsOn?.kind === "factFamily", `${lesson.id} fact family has no frames to build.`);
+          // Every answer must be buildable in its frame from copies of the three family numbers.
+          const built = question.answers.map((sentence, index) => {
+            const numbers = (sentence.match(/\d+/g) ?? []).map(Number);
+            assert(numbers.length === 3 && numbers.every((n) => handsOn.family.includes(n)), `${lesson.id} answer uses a number outside the family: ${sentence}`);
+            return `${numbers[0]} ${handsOn.frames[index]} ${numbers[1]} = ${numbers[2]}`;
+          });
+          assert(factFamilyMatches(built, question.answers), `${lesson.id} frames cannot build the family.`);
+        }
+        if (week.week === 9 && question.kind === "mixed_word_problem" && /^One .+ You buy \d+\./.test(question.prompt)) {
+          assert(handsOn?.kind === "priceLine", `${lesson.id} equal-price task has no price line: "${question.prompt}"`);
+          assert.equal(Math.round(handsOn.price * handsOn.quantity * 100), Math.round(question.answer * 100), `${lesson.id} the price line does not reach the total.`);
+        }
+        if (question.kind === "partition_expand" && question.mode === "flexible_partition") {
+          assert(handsOn?.kind === "partition", `${lesson.id} flexible partition has no trade mat.`);
+          const traded = handsOn.places.slice(0, -1).map((_, from) => tradePartition(handsOn.places, handsOn.standard, from)).find((result) => result.ok);
+          assert(traded?.ok, `${lesson.id} offers no trade for ${question.target}.`);
+          assert.equal(traded.counts.reduce((sum, count, index) => sum + count * PLACE_VALUE[handsOn.places[index]!], 0), question.target, `${lesson.id} a trade changes the number.`);
+        }
+        const jumpLesson = ["y3-w3-l2", "y3-w3-l3", "y3-w4-l1", "y3-w4-l2"].includes(lesson.id);
+        if (jumpLesson && question.kind !== "number_line") {
+          assert(handsOn?.kind === "jumps", `${lesson.id} strategy task has no jump line: "${question.prompt}"`);
+          for (const mode of handsOn.decide ? (["back", "up"] as const) : [handsOn.mode]) {
+            const line = jumpLine(mode, handsOn.total, handsOn.part);
+            const found = mode === "up" ? line.goal : line.end;
+            assert.equal(String(found), String(handsOn.response.answer), `${lesson.id} jump line does not lead to the answer: "${question.prompt}"`);
+          }
+          if (lesson.id === "y3-w4-l1") assert(handsOn.decide, `${lesson.id} never asks to decide count back or count up.`);
+        }
+        // A number with 0 hundreds has no hundred on the mat to trade, so it keeps the plain card.
+        const regroupNumber = Number(question.prompt.match(/in ([\d,]+)\./)?.[1]?.replace(/,/g, "") ?? NaN);
+        if (lesson.id === "y3-w1-l2" && question.kind === "typed_response" && question.prompt.startsWith("Regroup 1 hundred") && Math.floor(regroupNumber / 100) % 10 > 0) {
+          assert(handsOn?.kind === "regroup" && String(handsOn.answer) === question.answer, `${lesson.id} regroup task has no mat: "${question.prompt}"`);
         }
         if (lesson.id === "y3-w1-l2" && activity.activityType === "typed_response" && question.kind === "typed_response") {
           assert.match(question.prompt, /^Regroup 1 hundred as 10 tens in [\d,]+\. How many tens now\?$/);
@@ -153,6 +287,23 @@ for (let week = 1; week <= 12; week += 1) {
     assert(numeralWritingItems.every((item) => item.kind === "typed"), "Week 1 Lesson 1 must require independently written numerals.");
     assert(numeralWritingItems.every((item) => !/\d/.test(item.prompt)), "Week 1 Lesson 1 must show the complete number in words without numeral clues.");
   }
+  if (week === 5) {
+    // Each "Use regrouping" item needs its lesson's skill: a carry, a regroup, or a regroup across a zero.
+    for (const item of quiz) {
+      const [, x, sign, y] = /^Use regrouping to calculate (\d+) ([+-]) (\d+)\.$/.exec(item.prompt) ?? [];
+      assert(x && y, `${item.id} is not a regrouping calculation.`);
+      const top = String(x).padStart(3, "0").split("").map(Number);
+      const bottom = String(y).padStart(3, "0").split("").map(Number);
+      if (item.lessonTag === 1) {
+        assert.equal(sign, "+", `${item.id} should add.`);
+        assert(top.some((digit, place) => digit + bottom[place]! + (place < 2 && top[place + 1]! + bottom[place + 1]! >= 10 ? 1 : 0) >= 10), `${item.id} needs no carry: ${item.prompt}`);
+      } else {
+        assert.equal(sign, "-", `${item.id} should subtract.`);
+        assert(top[2]! < bottom[2]! || top[1]! < bottom[1]!, `${item.id} needs no regrouping: ${item.prompt}`);
+        if (item.lessonTag === 3) assert(top.slice(1).includes(0), `${item.id} has no zero to regroup across: ${item.prompt}`);
+      }
+    }
+  }
   if (week === 9) assert(quiz.some((item) => item.visual?.type === "money"), "Week 9 quiz omits Australian money visuals.");
   if (week === 10) assert(quiz.some((item) => item.prompt.includes("If the input is even")), "Week 10 quiz omits decision algorithms.");
   if (week === 11 || week === 12) assert(quiz.some((item) => item.visual?.type === "fraction"), `Week ${week} quiz omits fraction visuals.`);
@@ -188,7 +339,24 @@ assert(assessmentQuestionSource.includes('question.id?.startsWith("y3-a-")'), "L
 assert(assessmentQuestionSource.includes('question.id?.startsWith("y3-b-")'), "Level 3 Post-Test items do not use modern response controls.");
 assert(assessmentQuestionSource.includes('aria-label="Clear fraction order"'), "Level 3 fraction ordering has not been modernised.");
 
+assert((handsOnCounts.get("column") ?? 0) > 0 && (handsOnCounts.get("regroup") ?? 0) > 0, "Level 3 hands-on tasks were never generated.");
+
+// Word problems never have a negative answer or choice ("328 tickets available, 206 sold in the
+// morning and 145 in the afternoon" left -23). The fault was 1 draw in 200, so draw many.
+for (const week of YEAR3_PROGRAM) for (const lesson of week.lessons) {
+  for (const activity of buildLessonActivityPool(3, lesson).activities) {
+    if (activity.activityType !== "mixed_word_problem") continue;
+    for (let sample = 0; sample < 2000; sample += 1) {
+      const question = generateQuestion(3, lesson, activity) as { prompt: string; answer?: unknown; options?: unknown[] };
+      const values = [question.answer, ...(question.options ?? [])].filter((value) => typeof value === "number") as number[];
+      assert(values.every((value) => value >= 0), `${lesson.id} "${question.prompt}": answer ${question.answer}, choices ${question.options?.join(", ")} include a negative number.`);
+      if (/tickets are left/.test(question.prompt)) assert(Number(question.answer) > 0, `${lesson.id} "${question.prompt}": no tickets are left (${question.answer}).`);
+    }
+  }
+}
+
 console.log("Level 3 Number Nexus full-year audit passed.");
+console.log(`Hands-on: ${[...handsOnCounts].map(([kind, count]) => `${kind} ${count}`).join(", ")}.`);
 console.log("Curriculum: 12/12 weeks and 36/36 lessons aligned; Algebra owned by Pattern Peaks.");
 console.log(`Lesson experience: ${generated}/${generated} generated questions valid.`);
 console.log(`Weekly quizzes: 12/12 routes and ${quizItems}/180 questions valid; exact 5-5-5; 80% pass threshold.`);

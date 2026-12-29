@@ -2,12 +2,13 @@
 
 import { useRef, useState } from "react";
 import DragPiece from "@/components/drag/DragPiece";
-import { Rabbit, Turtle, Volume2, School, House, Sunrise, Sun, Sunset, Moon, Star, CalendarDays, ArrowLeft, ArrowRight } from "lucide-react";
+import { Volume2, School, House, Sunrise, Sun, Sunset, Moon, Star, CalendarDays, ArrowLeft, ArrowRight, Sandwich } from "lucide-react";
 import OptionReadAloudButton from "@/components/OptionReadAloudButton";
 import ReadAloudBtn from "@/components/ReadAloudBtn";
 import { speak } from "@/lib/speak";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
-import { usesDaysTrain, usesMeasureStage } from "@/lib/measurelands-ground-scenes";
+import { WEEK_DAYS, dayTrailOnOptions, usesDaysTrain, usesMeasureStage } from "@/lib/measurelands-ground-scenes";
+import { DayBand } from "@/components/measurelands/DayCues";
 import { DaysTrain } from "@/components/measurelands/MeasurelandsDaysTrain";
 import { MeasureStage } from "@/components/measurelands/MeasurelandsMeasureStage";
 
@@ -121,6 +122,8 @@ function CompareVisual({
   compact = false,
   showWater = false,
   animateFill = false,
+  dayTrail = false,
+  hideTitle = false,
 }: {
   item: MeasurelandsCompareObject | TeachingMoment["left"] | TeachingMoment["right"];
   compact?: boolean;
@@ -129,6 +132,10 @@ function CompareVisual({
   showWater?: boolean;
   /** Intro demo only: water pours up to the brim to model "how much it can hold". */
   animateFill?: boolean;
+  /** Day cards: light the day's own dot on the week trail. Off wherever the lit dot would be the answer. */
+  dayTrail?: boolean;
+  /** Leave the printed name off (the picture and read-aloud stay), where the name is the answer. */
+  hideTitle?: boolean;
 }) {
   const accent = ACCENT_STYLES[item.accent];
   const axis = item.axis;
@@ -237,47 +244,35 @@ function CompareVisual({
     }
 
     // Compare (A) / order (B) / sequence / intro: ONLY the flat container image.
+    // A day card wears its day's colour (border, band and chip) so every screen shows a day the same way.
+    const day = isDayAxis ? WEEK_DAYS[item.compareValue] : undefined;
     return (
       <div
-        className="measurelands-compare-visual rounded-[26px] border px-4 py-4 text-center"
+        className={`measurelands-compare-visual rounded-[26px] text-center ${day ? "border-[3px] px-3 py-3" : "border px-4 py-4"}`}
         style={{
-          borderColor: accent.border,
+          borderColor: day?.colour ?? accent.border,
           background: "linear-gradient(180deg, rgba(255,255,255,0.96), rgba(255,248,232,0.96))",
-          boxShadow: accent.glow,
+          boxShadow: day ? "0 12px 28px rgba(60,42,99,0.16)" : accent.glow,
         }}
       >
-        <div className="mb-3 text-sm font-black uppercase tracking-[0.14em] text-[#5f4725]">{item.label}</div>
+        {day ? (
+          <div className="mb-3"><DayBand dayIndex={item.compareValue} label={item.label} trail={dayTrail} /></div>
+        ) : (
+          <div className="mb-3 min-h-5 text-sm font-black uppercase tracking-[0.14em] text-[#5f4725]">{hideTitle ? null : item.label}</div>
+        )}
         <div className="measurelands-visual-stage flex h-[160px] items-end justify-center">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={item.imageSrc}
-            alt={item.label}
+            alt={hideTitle ? "" : item.label}
             draggable={false}
             style={{ width: imageBox, height: imageBox, objectFit: "contain" }}
           />
         </div>
-        {isDayAxis ? (
-          <div className="mt-2 flex flex-col items-center gap-2">
-            <div className="flex items-center gap-1.5">
-              {Array.from({ length: 7 }, (_, index) => (
-                <span
-                  key={`${item.label}-day-${index}`}
-                  className="rounded-full transition-all"
-                  style={{
-                    width: index === item.compareValue ? 14 : 8,
-                    height: index === item.compareValue ? 14 : 8,
-                    background: index === item.compareValue ? accent.chip : "rgba(120,53,15,0.18)",
-                    boxShadow: index === item.compareValue ? accent.glow : "none",
-                  }}
-                />
-              ))}
-            </div>
-          </div>
-        ) : null}
         <div className="mt-3 flex items-center justify-center gap-2">
           <div
             className="inline-flex rounded-full px-3 py-1 text-[10px] font-black uppercase tracking-[0.16em]"
-            style={{ background: accent.chip, color: accent.text }}
+            style={{ background: day?.colour ?? accent.chip, color: day?.ink ?? accent.text }}
           >
             {axisLabel}
           </div>
@@ -478,6 +473,16 @@ function TeachingMomentRow({ moment }: { moment: TeachingMoment }) {
   );
 }
 
+/* Short time / long time bins: a short bar and a long bar on the same track, the way the
+   duration race shows how long something takes. */
+function TimeBarGlyph({ long }: { long: boolean }) {
+  return (
+    <div className="h-5 w-28 overflow-hidden rounded-full border-[3px] border-[#cbb078] bg-[#fffaf0]" aria-hidden>
+      <div className="h-full rounded-full bg-[#b45309]" style={{ width: long ? "92%" : "26%" }} />
+    </div>
+  );
+}
+
 /* Mini container glyph for fill-state bins — a small jar filled to `fill` (0..1)
    so the option visually matches the container the student is reading. */
 function FillGlyph({ fill }: { fill: number }) {
@@ -540,7 +545,7 @@ function SortScene({
           </DragPiece>
         </div>
       ) : null}
-      {bins.every((bin) => ["morning", "afternoon", "evening", "night"].includes(String(bin.icon))) ? <SunSlider bins={bins} onChoose={(id) => (id === task.correctOptionId ? onCorrect() : onWrong())} /> : <div className={`mt-4 grid gap-4 ${bins.length >= 4 ? "grid-cols-2 md:grid-cols-4" : "grid-cols-2"}`}>
+      {bins.every((bin) => Object.hasOwn(SUN_PARTS, bin.icon)) ? <SunSlider bins={bins} onChoose={(id) => (id === task.correctOptionId ? onCorrect() : onWrong())} /> : <div className={`mt-4 grid gap-4 ${bins.length >= 4 ? "grid-cols-2 md:grid-cols-4" : "grid-cols-2"}`}>
         {bins.map((bin) => (
           <div key={bin.id} className="relative" data-drop-target={bin.id}>
             <button
@@ -554,10 +559,8 @@ function SortScene({
             >
               {typeof bin.fill === "number" ? (
                 <FillGlyph fill={bin.fill} />
-              ) : bin.icon === "quick" ? (
-                <Rabbit className="h-12 w-12 text-[#5f4725]" />
-              ) : bin.icon === "slow" ? (
-                <Turtle className="h-12 w-12 text-[#5f4725]" />
+              ) : bin.icon === "short-time" || bin.icon === "long-time" ? (
+                <TimeBarGlyph long={bin.icon === "long-time"} />
               ) : bin.icon === "weekday" ? (
                 <School className="h-12 w-12 text-[#5f4725]" />
               ) : bin.icon === "weekend" ? (
@@ -709,7 +712,7 @@ function OrderScene({
                 }}
               >
                 {item ? (
-                  <CompareVisual item={item} compact showWater={isFill} />
+                  <CompareVisual item={item} compact showWater={isFill} dayTrail={allCorrect} />
                 ) : (
                   <div className="measurelands-empty-slot flex h-[200px] items-center justify-center text-5xl text-[#c4b5fd]">
                     {index + 1}
@@ -811,8 +814,7 @@ function SequenceScene({
 /** Ground times of day in pairs: the child carries the answer to the stage. Measurable pairs use MeasureStage. */
 function PairStage() {
   return <div data-drop-target="pair-stage" className="relative mb-4 flex min-h-[116px] items-center justify-center overflow-hidden rounded-[26px] border-4 border-dashed border-[#d6b86c] bg-[#fff5dc]">
-    <div className="absolute inset-y-2 left-6 w-2 rounded bg-[#3c2a63]" />
-    <span className="absolute bottom-1 text-sm font-black text-[#5f4725]">Bring it to the start line</span>
+    <span className="text-lg font-black text-[#5f4725]">Bring it here</span>
   </div>;
 }
 
@@ -824,18 +826,40 @@ function sceneKey(task: object): number {
   return sceneKeys.get(task)!;
 }
 
+const SUN_HINT = "Drag the sun to when we do this.";
+/**
+ * The parts of the day the sun slider knows: the icon under each part, the sky colour, and how high
+ * the sun (or moon) sits. A sort uses the slider only when every bin is one of these, so any other
+ * sort keeps its basket buttons.
+ */
+const SUN_PARTS: Record<string, { icon: typeof Sun; sky: string; top: number; moon?: boolean }> = {
+  morning: { icon: Sunrise, sky: "#ffd9a8", top: 49 },
+  lunchtime: { icon: Sandwich, sky: "#b8e4ff", top: 16 },
+  afternoon: { icon: Sun, sky: "#8fd3ff", top: 27 },
+  evening: { icon: Sunset, sky: "#ff9d6e", top: 49 },
+  night: { icon: Moon, sky: "#1e2a5a", top: 49, moon: true },
+};
+
 /** Ground times of day: the sun moves across the sky and the child stops it at the right part of the day. */
 function SunSlider({ bins, onChoose }: { bins: NonNullable<MeasurelandsCompareTask["bins"]>; onChoose: (id: string) => void }) {
   const [spot, setSpot] = useState(0);
   const sky = useRef<HTMLDivElement>(null);
   const move = (x: number) => { const r = sky.current?.getBoundingClientRect(); if (r) setSpot(Math.max(0, Math.min(bins.length - 1, Math.floor(((x - r.left) / r.width) * bins.length)))); };
-  const colours = ["#ffd9a8", "#8fd3ff", "#ff9d6e", "#1e2a5a"];
+  const part = SUN_PARTS[String(bins[spot]?.icon)] ?? SUN_PARTS.morning!;
   return <div className="mt-4">
+    <div className="mb-3 flex items-center justify-center gap-3"><span className="text-xl font-black text-[#3c2a63]">{SUN_HINT}</span><ReadAloudBtn text={SUN_HINT} /></div>
     <div ref={sky} data-sun-sky role="slider" tabIndex={0} aria-label="Time of day" aria-valuemin={1} aria-valuemax={bins.length} aria-valuenow={spot + 1} aria-valuetext={bins[spot]?.label}
       onKeyDown={(e) => { if (e.key === "ArrowRight") setSpot((v) => Math.min(bins.length - 1, v + 1)); if (e.key === "ArrowLeft") setSpot((v) => Math.max(0, v - 1)); }}
       onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); move(e.clientX); }} onPointerMove={(e) => { if (e.buttons || e.pointerType === "touch") move(e.clientX); }}
-      className="relative h-36 cursor-grab touch-none select-none overflow-hidden rounded-[26px] transition-colors duration-300" style={{ background: colours[spot] ?? colours[0] }}>
-      <span className="absolute h-20 w-20 -translate-x-1/2 rounded-full shadow-lg transition-all duration-200" style={{ left: `${((spot + .5) / bins.length) * 100}%`, top: `${16 + Math.abs(spot - (bins.length - 1) / 2) * 22}px`, background: spot === bins.length - 1 ? "#e5e7eb" : "radial-gradient(circle at 35% 30%,#fff3a0,#ffc62e 65%,#f08c00)" }} />
+      className="relative h-36 cursor-grab touch-none select-none overflow-hidden rounded-[26px] transition-colors duration-300" style={{ background: part.sky }}>
+      <span className="absolute h-20 w-20 -translate-x-1/2 rounded-full shadow-lg transition-all duration-200" style={{ left: `${((spot + .5) / bins.length) * 100}%`, top: `${part.top}px`, background: part.moon ? "#e5e7eb" : "radial-gradient(circle at 35% 30%,#fff3a0,#ffc62e 65%,#f08c00)" }} />
+    </div>
+    {/* A small sky picture under each part of the day, so the band reads without words. */}
+    <div className="mt-2 grid" style={{ gridTemplateColumns: `repeat(${bins.length}, minmax(0, 1fr))` }} aria-hidden="true">
+      {bins.map((bin, index) => {
+        const Icon = SUN_PARTS[String(bin.icon)]?.icon ?? Sun;
+        return <span key={bin.id} className={`flex justify-center ${index === spot ? "text-[#3c2a63]" : "text-[#3c2a63]/40"}`}><Icon className="h-8 w-8" /></span>;
+      })}
     </div>
     <div className="mt-3 flex flex-wrap items-center justify-center gap-4"><span className="text-3xl font-black text-[#3c2a63]">{bins[spot]?.label}</span>
       <button type="button" onClick={() => onChoose(bins[spot]!.id)} className="min-h-16 rounded-2xl px-10 text-xl font-black text-[#fff8e1]" style={{ background: "linear-gradient(135deg, rgba(120,53,15,0.96), rgba(180,120,20,0.96))" }}>This one</button></div>
@@ -866,6 +890,12 @@ function FillDragScene({ task, onCorrect, onWrong }: { task: MeasurelandsCompare
       <button type="button" onClick={() => (nearest === target ? onCorrect() : onWrong())} className="min-h-20 rounded-2xl px-10 text-2xl font-black text-[#fff8e1]" style={{ background: "linear-gradient(135deg, rgba(120,53,15,0.96), rgba(180,120,20,0.96))" }}>Check</button>
     </div>
   </MeasurementShell>;
+}
+
+/** The intro names whoever its badge says is speaking; any other badge is a Meazurex intro. */
+const INTRO_SPEAKERS = new Set(["Meazurex", "Professor Gauge"]);
+function introSpeaker(badgeLabel?: string) {
+  return badgeLabel && INTRO_SPEAKERS.has(badgeLabel) ? badgeLabel : "Meazurex";
 }
 
 /** One teaching moment at a time, so young students never have to scroll to reach the button. */
@@ -928,7 +958,7 @@ export function MeasurelandsCompareTaskCard({
             </div>
             <div className="space-y-1">
               <div className="text-sm font-black uppercase tracking-[0.16em] text-[#5b21b6]">
-                Meazurex
+                {introSpeaker(task.badgeLabel)}
               </div>
               {(task.introBody ?? [
                 "The Fog of Forgetfulness has mixed up all the lengths in Length Lands.",
@@ -960,6 +990,9 @@ export function MeasurelandsCompareTaskCard({
     );
   }
   const playable = task.scene === "pair";
+  const dayTrail = dayTrailOnOptions(task);
+  // "Which is Morning?" must be judged from the picture, so a time-of-day pair does not print its names.
+  const hideTitle = playable && ["timeofday", "day"].includes(task.objects[0]?.axis ?? "");
   const pick = (id: string) => {
     if (id !== task.correctOptionId) return onWrong(task.objects.find((o) => o.id === id)?.label);
     onCorrect();
@@ -982,13 +1015,13 @@ export function MeasurelandsCompareTaskCard({
               className="w-full rounded-[28px]"
               onPlace={(target) => { if (target === "pair-stage" || target === null) pick(item.id); }}
             >
-              <CompareVisual item={item} showWater={Boolean(task.fillState)} />
+              <CompareVisual item={item} showWater={Boolean(task.fillState)} dayTrail={dayTrail} hideTitle={hideTitle} />
             </DragPiece> : <button
               type="button"
               onClick={() => pick(item.id)}
               className="group w-full rounded-[28px] border border-transparent text-left transition hover:-translate-y-1 focus:outline-none focus:ring-4 focus:ring-[rgba(124,58,237,0.3)]"
             >
-              <CompareVisual item={item} showWater={Boolean(task.fillState)} />
+              <CompareVisual item={item} showWater={Boolean(task.fillState)} dayTrail={dayTrail} />
             </button>}
             <OptionReadAloudButton text={item.label} className="absolute right-3 top-3 z-10" />
           </div>

@@ -3,6 +3,7 @@ import type { StarpathLessonContent } from "@/data/activities/starpath/lesson-bl
 import type { RealmLessonTaskSet } from "@/data/activities/realm-lesson-blueprint";
 import { SHAPE_FACTS, type FoundationShape } from "@/data/activities/starpath/ground/week1Lesson1";
 import { SHAPE_OBJECTS, OBJECTS_BY_SHAPE, buildObjectScene } from "@/data/activities/starpath/ground/shape-objects";
+import { seededOrder } from "@/data/activities/starpath/ground/answer-order";
 
 const SHAPES: FoundationShape[] = ["circle", "triangle", "square", "rectangle"];
 const SHAPE_COLOURS = ["#67e8f9", "#f9a8d4", "#fde047", "#86efac", "#c4b5fd"] as const;
@@ -18,9 +19,10 @@ export function objectMatchTask(round: number, target: number): PracticeTask {
   const objectId = objectOptions[round % objectOptions.length]!;
   const label = SHAPE_OBJECTS[objectId].label.toLowerCase();
   const others = SHAPES.filter((shape) => shape !== targetShape).slice(0, 2);
-  const options = [targetShape, ...others]
-    .map((shape, index) => ({ id: `${shape}-${target}-${index}`, shape, colour: colour(round + index) }))
-    .sort((left, right) => ((SHAPES.indexOf(left.shape) + round) % 3) - ((SHAPES.indexOf(right.shape) + round * 2) % 3));
+  const options = seededOrder(
+    [targetShape, ...others].map((shape, index) => ({ id: `${shape}-${target}-${index}`, shape, colour: colour(round + index) })),
+    `object-shape-${round}-${target}`,
+  );
   const correct = options.find((option) => option.shape === targetShape)!;
   return {
     kind: "starpathObjectShape",
@@ -32,8 +34,9 @@ export function objectMatchTask(round: number, target: number): PracticeTask {
     options,
     correctOptionId: correct.id,
     feedback: {
-      correct: `Yes! The ${label} is a ${targetShape}. ${SHAPE_FACTS[targetShape]}`,
-      wrong: `Look at the ${label} again — it is a ${targetShape}. ${SHAPE_FACTS[targetShape]}`,
+      // The object's own part sentence: "The rocket nose is a triangle", not "The rocket is a triangle".
+      correct: `Yes! ${SHAPE_OBJECTS[objectId].part} ${SHAPE_FACTS[targetShape]}`,
+      wrong: `${SHAPE_OBJECTS[objectId].part} ${SHAPE_FACTS[targetShape]}`,
     },
   };
 }
@@ -52,8 +55,8 @@ export function shapeExplorerTask(round: number, target: number): PracticeTask {
     objects,
     correctObjectId,
     feedback: {
-      correct: `Great spotting! The ${label} is shaped like a ${targetShape}. ${SHAPE_FACTS[targetShape]}`,
-      wrong: `The ${label} is the one shaped like a ${targetShape}.`,
+      correct: `Great spotting! ${SHAPE_OBJECTS[correctObjectId].part} ${SHAPE_FACTS[targetShape]}`,
+      wrong: `Look at the ${label}. ${SHAPE_OBJECTS[correctObjectId].part}`,
     },
   };
 }

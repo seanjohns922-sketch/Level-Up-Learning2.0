@@ -86,6 +86,11 @@ function numberToWords(value: number): string {
   return String(value);
 }
 
+/** "fifth" or "fifths": the word for one or more parts of a whole cut into `denominator` parts. */
+export function fractionPartWord(denominator: number, plural: boolean) {
+  return ordinalDenominatorWord(denominator, plural);
+}
+
 function ordinalDenominatorWord(denominator: number, plural: boolean) {
   const map: Record<number, { singular: string; plural: string }> = {
     2: { singular: "half", plural: "halves" },

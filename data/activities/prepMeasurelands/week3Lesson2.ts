@@ -7,7 +7,7 @@ import { WEEK3_CONTAINERS, type Week3Container } from "@/data/activities/prepMea
 // Reuses the shared measurementCompare scenes:
 //   A — Smallest → Largest (order 4)
 //   B — Which Comes Next?  (sequence)
-//   C — Sort Into Order    (order 4)
+//   C — Largest to Smallest (order 4, the other way round from A)
 
 type CompareTask = Extract<PracticeTask, { kind: "measurementCompare" }>;
 type MObj = CompareTask["objects"][number];
@@ -58,8 +58,8 @@ const ORDER_SETS: ContainerSet[] = [
     items: [CONTAINERS.mug, CONTAINERS.kettle, CONTAINERS.bucket, CONTAINERS.bathtub],
   },
   {
-    setId: "cup-bottle-jug-bucket-2",
-    items: [CONTAINERS.cup, CONTAINERS.bottle, CONTAINERS.jug, CONTAINERS.bucket],
+    setId: "cup-jug-watering-fishtank",
+    items: [CONTAINERS.cup, CONTAINERS.jug, CONTAINERS.wateringCan, CONTAINERS.fishTank],
   },
 ];
 
@@ -208,13 +208,23 @@ function buildSmallestToLargestTask(memory: LessonMemory): CompareTask {
   };
 }
 
+/**
+ * Wrong choices for "Which container comes next?": two containers that hold no more than the last one
+ * shown, picked at random from every Week 3 container, so they vary in size and are not just the two
+ * shown. Any that held more would also continue the pattern.
+ */
+function smallerContainers(lastShown: MObj, suffix: string): MObj[] {
+  const smaller = Object.values(CONTAINERS).filter((thing) => thing.capacityRank <= lastShown.compareValue);
+  const accents = shuffle(ACCENTS);
+  return shuffle(smaller).slice(0, 2).map((thing, index) => toObj(thing, accents[index]!, `${suffix}-d${index}`));
+}
+
 function buildWhichComesNextTask(memory: LessonMemory): CompareTask {
   const set = chooseWithoutRepeat(ORDER_SETS, memory);
   const ordered = buildAscendingObjects(set, "-seq");
   const prefix = [ordered[0]!, ordered[1]!];
   const correct = ordered[2]!;
-  const distractorA = { ...ordered[0]!, id: `${ordered[0]!.id}-dA` };
-  const distractorB = { ...ordered[1]!, id: `${ordered[1]!.id}-dB` };
+  const [distractorA, distractorB] = smallerContainers(prefix[1]!, "-seq");
   return {
     kind: "measurementCompare",
     scene: "sequence",
@@ -228,19 +238,20 @@ function buildWhichComesNextTask(memory: LessonMemory): CompareTask {
   };
 }
 
-function buildSortIntoOrderTask(memory: LessonMemory): CompareTask {
+function buildLargestToSmallestTask(memory: LessonMemory): CompareTask {
   const set = chooseWithoutRepeat(ORDER_SETS, memory);
-  const ordered = buildAscendingObjects(set, "-sort");
+  const ordered = buildAscendingObjects(set, "-sort").reverse();
   return {
     kind: "measurementCompare",
     scene: "order",
-    prompt: "Put the containers in order: smallest to largest.",
-    speakText: "Put the containers in order from smallest to largest.",
-    badgeLabel: "Sort Into Order",
+    prompt: "Put the containers in order: largest to smallest.",
+    speakText: "Put the containers in order from largest to smallest.",
+    badgeLabel: "Largest to Smallest",
     objects: shuffle(ordered),
     orderedIds: ordered.map((item) => item.id),
+    orderLabels: ["Largest", "Next", "Next", "Smallest"],
     correctOptionId: ordered[ordered.length - 1]!.id,
-    feedback: { correct: "Excellent sorting!", wrong: "Try the smallest container first." },
+    feedback: { correct: "Excellent sorting!", wrong: "Start with the largest container." },
   };
 }
 
@@ -252,8 +263,7 @@ export function buildMeasurelandsWeek3Lesson2QuizTasks(): PracticeTask[] {
   const q5Set = buildAscendingObjects(ORDER_SETS[4]!, "-q5");
 
   const q4Correct = q4Set[2]!;
-  const q4DistractorA = { ...q4Set[0]!, id: `${q4Set[0]!.id}-dA` };
-  const q4DistractorB = { ...q4Set[1]!, id: `${q4Set[1]!.id}-dB` };
+  const [q4DistractorA, q4DistractorB] = smallerContainers(q4Set[1]!, "-q4");
 
   return [
     {
@@ -262,8 +272,9 @@ export function buildMeasurelandsWeek3Lesson2QuizTasks(): PracticeTask[] {
       prompt: "Which container is the smallest?",
       speakText: "Which container is the smallest?",
       badgeLabel: "Capacity Quiz",
-      objects: shuffle([q1Set[0]!, q1Set[1]!, q1Set[2]!]),
-      correctOptionId: q1Set[0]!.id,
+      // Bottle, jug and bucket: the Lesson 1 quiz already asks about the cup, bottle and jug.
+      objects: shuffle([q1Set[1]!, q1Set[2]!, q1Set[3]!]),
+      correctOptionId: q1Set[1]!.id,
       feedback: { correct: "Yes!", wrong: "Look for the smallest container." },
     },
     {
@@ -307,7 +318,7 @@ export function buildMeasurelandsWeek3Lesson2QuizTasks(): PracticeTask[] {
       objects: shuffle(q5Set),
       orderedIds: q5Set.map((item) => item.id),
       correctOptionId: q5Set[3]!.id,
-      feedback: { correct: "Excellent ordering!", wrong: "Try the smallest one first." },
+      feedback: { correct: "Excellent ordering!", wrong: "Start with the smallest one." },
     },
   ];
 }
@@ -327,7 +338,7 @@ export function generatePrepMeasurelandsWeek3Lesson2Task(
 
   if (rotation === "A") return buildSmallestToLargestTask(memory);
   if (rotation === "B") return buildWhichComesNextTask(memory);
-  return buildSortIntoOrderTask(memory);
+  return buildLargestToSmallestTask(memory);
 }
 
 export function resetPrepMeasurelandsWeek3Lesson2TaskSessionState() {

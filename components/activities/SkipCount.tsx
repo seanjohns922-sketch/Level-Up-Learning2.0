@@ -4,15 +4,20 @@ import { useState } from "react";
 import { Box, Diamond, GitBranch, Play, RotateCcw, Undo2, Workflow } from "lucide-react";
 import type { SkipCountQuestion } from "@/data/activities/year2/lessonEngine";
 import ReadAloudBtn from "@/components/ReadAloudBtn";
+import { SlimTypedAnswer } from "@/components/drag/SlimTypedAnswer";
+import { parseTypedNumber } from "@/lib/typed-answers";
 
 export default function SkipCount({
   questionData,
   onCorrect,
   onWrong,
+  typedOutput = false,
 }: {
   questionData: SkipCountQuestion;
   onCorrect?: () => void;
   onWrong?: (studentAnswer?: string) => void;
+  /** Levels 4-6: the algorithm's output is typed instead of picked from four (the pattern is still chosen after). */
+  typedOutput?: boolean;
 }) {
   const [picked, setPicked] = useState<number | null>(null);
   const [builtTerms, setBuiltTerms] = useState<number[]>([]);
@@ -185,7 +190,16 @@ export default function SkipCount({
           </div>
         </div>
 
-        <div className="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-4">
+        {typedOutput ? (
+          <div className="mt-5 max-w-[420px]">
+            <SlimTypedAnswer tone="number" label={questionData.prompt.replace(/^.*\. /, "")} units={[""]} ready={!algorithmOutputCorrect} waitingNote=""
+              onSubmit={([typed = ""]) => {
+                const value = parseTypedNumber(typed.replace(/,/g, ""));
+                if (value === null) return onWrong?.(typed);
+                chooseAlgorithmOutput(value);
+              }} />
+          </div>
+        ) : <div className="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-4">
           {questionData.options.map((option) => (
             <button
               key={option}
@@ -196,7 +210,7 @@ export default function SkipCount({
               {option}
             </button>
           ))}
-        </div>
+        </div>}
 
         {algorithmOutputCorrect ? (
           <div className="mt-5 rounded-lg border border-emerald-100 bg-emerald-50 p-4">

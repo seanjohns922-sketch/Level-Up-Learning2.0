@@ -78,6 +78,15 @@ function normalizePoints(pointsStr: string, extent = POLY_EXTENT): string {
     .join(" ");
 }
 
+/** A straight-sided shape's corners in drawing order (clockwise), exactly where they are drawn; null for a curve. */
+export function l2ShapeVertices(shape: L2Shape): Array<[number, number]> | null {
+  const r = shape.render;
+  if (r.kind === "ellipse") return null;
+  if (r.kind === "rect") return [[r.x, r.y], [r.x + r.w, r.y], [r.x + r.w, r.y + r.h], [r.x, r.y + r.h]];
+  const points = normalizePoints(r.kind === "points" ? r.points : polyPoints(24, 24, r.r, r.n, r.rot));
+  return points.split(" ").map((point) => point.split(",").map(Number) as [number, number]);
+}
+
 export function l2ShapeInner(shape: L2Shape, opts?: { colour?: string; strokeWidth?: number }): string {
   const fill = opts?.colour ?? shape.colour;
   const sw = opts?.strokeWidth ?? 1.4;

@@ -4,13 +4,19 @@ import NarratedLessonGuide from "@/components/lesson/NarratedLessonGuide";
 import { taskNeedsPagePrompt } from "@/lib/task-prompt";
 import LowerLessonGuide, { LessonHelpDialog } from "@/components/lesson/LowerLessonGuide";
 import { level1Answer, level1Speech } from "@/lib/level1-answer";
-import { Level1LookContext } from "@/lib/level1-look";
+import { Level1LookContext, LessonLevelContext, lessonLevelFromId } from "@/lib/level1-look";
+import { skipJumpPlan, skipJumpPrompt } from "@/lib/level1-hands-on";
+import SkipJumpChoice from "@/components/level1/hands-on/SkipJumpChoice";
+import TouchGroupsChoice from "@/components/level1/hands-on/TouchGroupsChoice";
+import PodiumOrder from "@/components/level1/hands-on/PodiumOrder";
 import GroupPicture from "@/components/week4/GroupPicture";
 import { getLowerLessonGuide, isNativeLessonIntro, lessonNumberFromId } from "@/data/lesson-guides/lower-level";
 import { getGroundGuide } from "@/data/lesson-guides/ground";
 import GroundLessonGuide from "@/components/lesson/GroundLessonGuide";
 import GroundCheer from "@/components/ground/GroundCheer";
 import { groundAnswer } from "@/lib/ground-answer";
+import { showMeWhy, wrongSheetSpeech, wrongSheetText } from "@/lib/show-me-why";
+import { showMeWhyRealmTask } from "@/lib/show-me-why-realms";
 import { Volume2 } from "lucide-react";
 import type { ComponentType, CSSProperties, ReactNode } from "react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -28,7 +34,7 @@ import LessonReflection from "@/components/lesson/LessonReflection";
 import LessonCoachReview from "@/components/lesson/LessonCoachReview";
 import LessonMistakesStep from "@/components/lesson/LessonMistakesStep";
 import { buildCoachReview } from "@/lib/lesson-coach";
-import { buildIncorrectFeedbackSpeech } from "@/lib/incorrect-feedback";
+import { answerInSentence, buildIncorrectFeedbackSpeech } from "@/lib/incorrect-feedback";
 import LessonResumeGate from "@/components/lesson/LessonResumeGate";
 import MistakeReviewPanel, { type MistakeReviewItem } from "@/components/review/MistakeReviewPanel";
 import {
@@ -45,6 +51,12 @@ import { pickBrainBreak, type BrainBreakPick, type BreakId } from "@/lib/brain-b
 import { getBrainBreakSchedule, type BrainBreakFrequency } from "@/lib/brain-break-settings";
 import { isPracticeTaskSafe } from "@/lib/task-safety";
 import ChanceVisual from "@/components/chance-hollow/ChanceVisual";
+import ChanceLineBoard, { ChanceOutcomeHoops } from "@/components/chance-hollow/ChanceLineBoard";
+import { chanceLinePlan } from "@/lib/chance-level3-hands-on";
+import { diceTapPlan } from "@/lib/chance-level5-hands-on";
+import DiceTapGrid from "@/components/chance-hollow/DiceTapGrid";
+import ChanceTypedAnswer from "@/components/chance-hollow/ChanceTypedAnswer";
+import { chanceTypedKind } from "@/lib/chance-level4-6-hands-on";
 import OptionReadAloudButton from "@/components/OptionReadAloudButton";
 import { MathFormattedText } from "@/components/FractionText";
 import type { LessonPerformanceSummary } from "@/components/lesson/Year2LessonEngine";
@@ -86,9 +98,95 @@ const MEASURE_AXIS_TOPIC: Record<MeasureAxis, string> = {
   calendar: "Calendar Keeper",
 };
 
+/** On-screen names for activities whose saved label is a code name ("Split Stepper", "Ppw"). */
+const ACTIVITY_BADGE: Partial<Record<PracticeTask["kind"], string>> = {
+  groundMatch: "Match It",
+  groundCollect: "Collect It",
+  groundBuild: "Build It",
+  groundFlash: "Quick Look",
+  groundCompare: "Compare Groups",
+  starpathPositionPicture: "Put It There",
+  numberLineTap: "Number Line",
+  numberLineJump: "Number Line Jumps",
+  chartFill: "Number Chart",
+  addDots: "Add the Dots",
+  whatHappened: "What Happened?",
+  twoStepGrouping: "Two-Step Groups",
+  tensOnesMcq: "Tens and Ones",
+  targetedRevision: "Choose Your Practice",
+  tapGroupsSkipCount: "Skip Count the Groups",
+  subtractTakeAway: "Take Away",
+  subtractMoveToTaken: "Take Away",
+  subtractMissingPart: "Missing Part",
+  subtractBar: "Take Away Bar",
+  strategyChoice: "Pick a Strategy",
+  strategySelect: "Pick a Strategy",
+  storyOpChoice: "Add or Take Away?",
+  storySolve: "Story Problem",
+  splitStepper: "Split the Number",
+  shareFair: "Fair Share?",
+  shareDrag: "Share It Out",
+  shareDeal: "Deal It Out",
+  partitionTwoWays: "Split Two Ways",
+  ppw: "Part-Part-Whole",
+  moneyMakeAmount: "Make the Amount",
+  moneyHowMuchMore: "How Much More?",
+  moneyEnough: "Enough Money?",
+  moneyChangeUp: "Count Up the Change",
+  moneyAddPrices: "Add the Prices",
+  missingOperation: "Plus or Minus?",
+  missingGroupSize: "How Many in Each?",
+  missingGroupCount: "How Many Groups?",
+  mentalAdd: "Mental Adding",
+  mentalSubtract: "Mental Take Away",
+  mabTrade: "Trade the Blocks",
+  mabBuild: "Build with Blocks",
+  howManyGroupsStory: "Group Story",
+  howManyGroups: "How Many Groups?",
+  groupingEstimate: "Bundle and Count",
+  groupGrabBags: "Fill the Bags",
+  groupBoxesTap: "Share into Groups",
+  groupBoxesInput: "Share into Groups",
+  groupBoxes: "Make Groups",
+  fillTheJar: "Fill the Jar",
+  equalGroupsMcq: "Equal Groups",
+  countCircle: "Count and Circle",
+  chooseSkipCount: "Which Skip Count?",
+  buildStory: "Act Out the Story",
+  buildGroupsSkipCount: "Build and Skip Count",
+  barGroupModel: "Group Bar Model",
+  typeNumber: "Type the Number",
+  twoMats: "Story Mats",
+  timeSequence: "Before and After",
+  routineSequence: "Daily Routine",
+  calendarNavigate: "Calendar Explorer",
+  calendarEvent: "Calendar Events",
+  toolChoice: "Best Tool",
+  statisticaGraph: "Graphs",
+  statisticaTally: "Tally Marks",
+  statisticaTable: "Read the Table",
+  statisticaSort: "Sort the Data",
+  statisticaCollect: "Collect Data",
+  statisticaTapGraph: "Tap the Graph",
+  statisticaRank: "Order the Data",
+  statisticaGap: "How Many More?",
+};
+
+const GROUND_FOUNDATION_BADGE: Record<Extract<PracticeTask, { kind: "groundFoundation" }>["mode"], string> = {
+  add_to: "Add More",
+  take_away: "Take Away",
+  which_change: "What Changed?",
+  equal_share: "Share Fairly",
+  equal_group: "Equal Groups",
+  identify_pattern: "Patterns",
+  continue_pattern: "Patterns",
+  create_pattern: "Patterns",
+};
+
 /** The activity badge on screen: a comparison task is named for what it compares, not always length. */
 function formatActivityBadge(task: PracticeTask) {
-  if (task.kind !== "measurementCompare") return formatPracticeTopicLabel(task.kind);
+  if (task.kind === "groundFoundation") return GROUND_FOUNDATION_BADGE[task.mode];
+  if (task.kind !== "measurementCompare") return ACTIVITY_BADGE[task.kind] ?? formatPracticeTopicLabel(task.kind);
   const axis = task.objects[0]?.axis ?? task.sequencePrefix?.[0]?.axis ?? task.teachingMoments?.[0]?.left.axis;
   return MEASURE_AXIS_TOPIC[axis ?? "length"];
 }
@@ -150,7 +248,7 @@ function formatPracticeTopicLabel(kind: PracticeTask["kind"]) {
   if (kind === "starpathPositionFind") return "Find It";
   if (kind === "starpathPositionWord") return "Say Where";
   if (kind === "starpathPositionPlace") return "Place It";
-  if (kind === "starpathPositionPicture") return "Which Picture";
+  if (kind === "starpathPositionPicture") return "Put It There";
   if (kind === "starpathPositionSequence") return "Follow the Clues";
   if (kind === "starpathDirectionPath") return "Follow the Directions";
   if (kind === "starpathDirectionChoice") return "Which Way?";
@@ -684,8 +782,9 @@ export function PracticeRunner({
   // A step inside a multi-step activity: only the finished activity needs Next Question.
   const [softCorrect, setSoftCorrect] = useState(false);
   const [currentWrongFeedback, setCurrentWrongFeedback] = useState<MistakeReviewItem | null>(null);
+  // What the child actually picked or built (an option id, a number or a label), for the replay.
+  const [wrongPick, setWrongPick] = useState<string | number | null>(null);
   const [typed, setTyped] = useState("");
-  const [order, setOrder] = useState<number[]>([]);
   const [hasPlayed, setHasPlayed] = useState(false);
   const [taskNonce, setTaskNonce] = useState(0);
   const elapsedSeconds = totalSeconds - secondsLeft;
@@ -699,6 +798,15 @@ export function PracticeRunner({
   // Level 3 Statistics shares the bright graphs; the look is scoped by its own attribute.
   const brightPlots = isLevel1Lesson || (isStatistics && (levelNumber ?? 0) >= 3 && (levelNumber ?? 0) <= 6);
   const autoReadPrompt = getPracticeTaskSpeechText(task);
+  const skipJump = skipJumpPlan(task);
+  // Level 3 Chance Hollow Weeks 1-2: the event cards go on the chance line before the answer.
+  const chanceLine = isChance && task.kind === "mcq" ? chanceLinePlan(liveContext?.lessonId, task) : null;
+  const [chanceLineReady, setChanceLineReady] = useState(-1);
+  const chanceAsleep = chanceLine?.mode === "place" && chanceLineReady !== taskNonce;
+  // Level 5 Week 3 Lesson 1: tap the dice-grid cells that make the total, then type how many.
+  const diceTap = isChance && task.kind === "mcq" ? diceTapPlan(liveContext?.lessonId, task as McqTask) : null;
+  // Levels 4-5: counts and relative-frequency fractions are typed, not picked.
+  const chanceTyped = isChance && task.kind === "mcq" && !chanceLine && !diceTap ? chanceTypedKind(liveContext?.lessonId, task as McqTask) : null;
   const isIntroTask = isStructuredRealm && isNativeLessonIntro(task);
   const lessonStage: MeasurelandsLessonStage = transitionError
     ? "transition_error"
@@ -1023,7 +1131,6 @@ export function PracticeRunner({
     setAwaitingWrongNext(false);
     setCurrentWrongFeedback(null);
     setTyped("");
-    setOrder([]);
     setHasPlayed(false);
     scoredThisTurnRef.current = false;
     if (generatedTransition && generatedTransition.key !== currentTransition?.key) {
@@ -1115,6 +1222,7 @@ export function PracticeRunner({
     };
     setLessonMistakes((current) => [...current, mistake]);
     setCurrentWrongFeedback(mistake);
+    setWrongPick(studentAnswer ?? null);
     setAwaitingWrongNext(true);
     setAttemptLog((current) => [
       ...current,
@@ -1211,11 +1319,6 @@ export function PracticeRunner({
       if (!Number.isFinite(n)) return markWrong(typed);
       return n === task.count ? markCorrect() : markWrong(typed);
     }
-    if (task.kind === "order3") {
-      if (order.length !== task.numbers.length) return markWrong(order.length ? order.join(", ") : "Incomplete order");
-      const ok = order.every((v, i) => v === correctOrder[i]);
-      return ok ? markCorrect() : markWrong(order.join(", "));
-    }
   }
 
   const isBuiltinKind = taskNeedsPagePrompt(task.kind);
@@ -1304,9 +1407,23 @@ export function PracticeRunner({
     });
   }, [completionMode, correctAnswers, finished, liveContext, minutes, safeQuestionsAnswered]);
 
+  // "Show me why" (Ground, Level 1, and the Level 2 and 3 realms): replay the method, then say how and what the answer is.
+  const showMeWhyLevel = alwaysSpeak ? "ground" : /^y1-/.test(liveContext?.lessonId ?? "") ? "level1" : /^y[23]-(measurement|space|statistics|chance)-/.test(liveContext?.lessonId ?? "") ? "realm" : null;
+  const notQuiteSheet = showMeWhyLevel === "level1" || showMeWhyLevel === "realm";
+  const why = useMemo(() => {
+    if (!showMeWhyLevel || !awaitingWrongNext) return null;
+    const ctx = { picked: wrongPick, correctAnswer: currentWrongFeedback?.correctAnswer };
+    return showMeWhyLevel === "realm" ? showMeWhyRealmTask(task, ctx, liveContext?.lessonId) : showMeWhy(task, ctx);
+  }, [awaitingWrongNext, currentWrongFeedback?.correctAnswer, liveContext?.lessonId, showMeWhyLevel, task, wrongPick]);
   const groundWrongAnswer = alwaysSpeak ? groundAnswer(task) : null;
-  const groundWrongLine = `Good try! ${groundWrongAnswer?.say ?? "Have another look."}`;
-  const level1WrongLine = /^y[12]-/.test(liveContext?.lessonId ?? "") && currentWrongFeedback?.correctAnswer ? `Not quite. The answer is ${currentWrongFeedback.correctAnswer}.` : null;
+  const groundWrongText = wrongSheetText("ground", task, why, groundWrongAnswer?.say) ?? "Have another look.";
+  const groundWrongLine = `Good try! ${groundWrongText}`;
+  const level1WrongText = notQuiteSheet ? wrongSheetText("level1", task, why) : null;
+  // Level 2 keeps its answer-only read-aloud.
+  const level2WrongLine = /^y2-/.test(liveContext?.lessonId ?? "") && currentWrongFeedback?.correctAnswer ? `Not quite. The answer is ${answerInSentence(currentWrongFeedback.correctAnswer)}.` : null;
+  const level1WrongLine = notQuiteSheet
+    ? wrongSheetSpeech(currentWrongFeedback?.correctAnswer, level1WrongText)
+    : level2WrongLine;
   useEffect(() => {
     if (alwaysSpeak && awaitingWrongNext && currentWrongFeedback) void speak(groundWrongLine, undefined, "auto");
   }, [alwaysSpeak, awaitingWrongNext, currentWrongFeedback, groundWrongLine]);
@@ -1497,6 +1614,7 @@ export function PracticeRunner({
         };
 
   return (
+    <LessonLevelContext.Provider value={lessonLevelFromId(liveContext?.lessonId)}>
     <Level1LookContext.Provider value={brightPlots}>
     <div
       className="relative"
@@ -1591,15 +1709,6 @@ export function PracticeRunner({
           )}
 
           {(isGroundLesson || /^ground-space-/.test(liveContext?.lessonId ?? "")) && status === "correct" ? <GroundCheer key={questionsAnswered} kind={task.kind} seed={questionsAnswered} /> : null}
-          {awaitingWrongNext && currentWrongFeedback && alwaysSpeak ? (
-            <div className="rounded-xl border-2 border-amber-300 bg-amber-50 px-4 py-2 font-bold text-amber-950 shadow-sm">
-              <div className="flex items-center justify-between gap-3">
-                <p className="text-xl leading-snug"><span className="font-black">Good try!</span> {groundWrongAnswer?.say ?? "Have another look."}</p>
-                <ReadAloudBtn text={groundWrongLine} speechKey={`incorrect-feedback:${currentWrongFeedback.id}`} size="md" className="shrink-0 border-amber-300 bg-white text-amber-900" />
-              </div>
-              {groundWrongAnswer?.pictures ? <div className="mt-2 flex items-end justify-center gap-4">{groundWrongAnswer.pictures.map((picture, index) => <img key={index} src={picture.src} alt={picture.label} className="object-contain" style={{ height: 36 + picture.size * 5 }} />)}</div> : null}
-            </div>
-          ) : null}
 
           {transitionError ? (
             <div className="rounded-lg border-2 border-amber-300 bg-amber-50 px-4 py-4 text-center text-amber-950 shadow-sm">
@@ -1620,8 +1729,8 @@ export function PracticeRunner({
             className={`rounded-lg border p-4 shadow-sm transition-all duration-300 sm:p-6 ${statusBorder} ${statusMotion}`}
             style={taskSurfaceStyle}
           >
-        {/* Activity type label */}
-        <div className="mb-3">
+        {/* Activity type label. Ground and Level 1 Measurelands cards carry their own badge, so they skip this one. */}
+        {isMeasurement && (showMeWhyLevel === "ground" || showMeWhyLevel === "level1") && "badgeLabel" in task && typeof task.badgeLabel === "string" ? null : <div className="mb-3">
           <span
             className="inline-block rounded-full px-3 py-1 text-[10px] font-bold uppercase tracking-[0.18em]"
             style={isMeasurement ? {
@@ -1637,33 +1746,51 @@ export function PracticeRunner({
               color: "#15803d",
             }}
           >
-            {`${isStarpath ? activityNoun : "Activity"}: ${formatActivityBadge(task)}`}
+            {`${isStarpath ? activityNoun : "Activity"}: ${diceTap ? "Tap the outcomes" : chanceTyped ? "Typed answer" : formatActivityBadge(task)}`}
           </span>
-        </div>
+        </div>}
 
         {/* Prompt with read-aloud for builtin kinds */}
         {isBuiltinKind && "prompt" in task && task.prompt && (
           <div className="mb-4 flex items-center gap-2">
             <div className="text-xl font-extrabold leading-tight text-foreground md:text-2xl">
-              {task.kind === "mcq" ? <MathFormattedText text={task.prompt} /> : task.prompt}
+              {task.kind === "mcq" ? <MathFormattedText text={skipJump ? skipJumpPrompt(task as McqTask, skipJump) : task.prompt} /> : task.prompt}
             </div>
             <ReadAloudBtn text={autoReadPrompt || task.prompt} />
           </div>
         )}
 
         {/* ── Builtin task renderers ── */}
+        {/* Level 1 skip counting: Numbot jumps, and where he lands is the answer. */}
+        {skipJump ? <SkipJumpChoice key={taskNonce} plan={skipJump} onAnswer={(value) => (value === skipJump.answer ? markCorrect() : markWrong(String(value)))} /> : null}
         {task.kind === "mcq" && (task as McqTask).groupPicture && <GroupPicture {...(task as McqTask).groupPicture!} />}
-        {task.kind === "mcq" && (task as McqTask).visual && (
+        {task.kind === "mcq" && (task as McqTask).visual && !(chanceLine && chanceLine.mode !== "possible") && !diceTap && (
           <ChanceVisual visual={(task as McqTask).visual!} />
         )}
-        {task.kind === "mcq" && (
+        {diceTap ? <DiceTapGrid key={taskNonce} plan={diceTap} locked={status !== "idle"} onAnswer={(typed, correct) => (correct ? markCorrect() : markWrong(typed))} /> : null}
+        {chanceLine?.mode === "possible" ? (
+          <ChanceOutcomeHoops key={taskNonce} plan={chanceLine} icons={(task as McqTask).optionIcons} locked={status !== "idle"}
+            onAnswer={(label) => (label === (task as McqTask).answer ? markCorrect() : markWrong(label))} />
+        ) : chanceLine ? (
+          <ChanceLineBoard key={taskNonce} plan={chanceLine} icons={(task as McqTask).optionIcons} locked={status !== "idle"}
+            aside={(task as McqTask).visual && (task as McqTask).visual!.type !== "scale" ? <ChanceVisual visual={(task as McqTask).visual!} /> : undefined}
+            onReady={() => setChanceLineReady(taskNonce)}
+            onPile={(label) => (label === (task as McqTask).answer ? markCorrect() : markWrong(label))} />
+        ) : null}
+        {chanceAsleep ? <p className="mb-2 text-center text-[15px] font-bold text-[#4c3d75]">The answers wake up once the cards are on the line.</p> : null}
+        {chanceTyped ? (
+          <ChanceTypedAnswer key={taskNonce} kind={chanceTyped} options={(task as McqTask).options} locked={status !== "idle"}
+            onAnswer={(response) => (response === (task as McqTask).answer ? markCorrect() : markWrong(response))} />
+        ) : null}
+        {task.kind === "mcq" && !skipJump && !diceTap && !chanceTyped && (!chanceLine || chanceLine.mode === "place") && (
           <div className={`grid gap-3 ${(task as McqTask).optionIcons ? "sm:grid-cols-2" : ""}`}>
             {(task as McqTask).options.map((opt: string, idx: number) => (
               <button
                 key={`${opt}-${idx}`}
+                disabled={chanceAsleep}
                 onClick={() => opt === (task as McqTask).answer ? markCorrect() : markWrong(opt)}
                 className={[
-                  "w-full text-left px-5 py-4 rounded-lg border transition text-xl font-bold",
+                  "w-full text-left px-5 py-4 rounded-lg border transition text-xl font-bold disabled:opacity-50",
                   isChance ? "flex items-center justify-between gap-3" : "",
                   awaitingWrongNext && opt === currentWrongFeedback?.studentAnswer
                     ? "border-red-400 bg-red-50 text-red-800"
@@ -1688,39 +1815,7 @@ export function PracticeRunner({
 
         {task.kind === "groupCountVisual" && (() => {
           const t = task as GroupCountVisualTask;
-          return (
-            <div className="grid gap-4">
-              <div className="rounded-lg border border-border bg-card p-4">
-                <div className="grid gap-3">
-                  {Array.from({ length: t.groups }).map((_: unknown, gi: number) => (
-                    <div key={gi} className="flex items-center gap-2">
-                      {Array.from({ length: t.perGroup }).map((__: unknown, di: number) => (
-                        <span key={di} className={`inline-block h-5 w-5 rounded-full ${isMeasurement ? "bg-amber-700" : isStatistics ? "bg-[#f06b64]" : "bg-teal-600"}`} />
-                      ))}
-                    </div>
-                  ))}
-                </div>
-              </div>
-              <div className="grid gap-3">
-                {t.options.map((opt: string, idx: number) => (
-                  <button key={`${opt}-${idx}`} onClick={() => opt === t.answer ? markCorrect() : markWrong(opt)} className={[
-                    "w-full text-left px-5 py-4 rounded-lg border transition text-xl font-bold",
-                    awaitingWrongNext && opt === currentWrongFeedback?.studentAnswer
-                      ? "border-red-400 bg-red-50 text-red-800"
-                      : awaitingWrongNext && opt === t.answer
-                        ? "border-emerald-400 bg-emerald-50 text-emerald-800"
-                        : isMeasurement
-                          ? "border-amber-900/20 bg-[#fffaf0] hover:bg-[#fff4dd]"
-                          : isStatistics
-                            ? "border-[#b9caaa] bg-[#fffaf0] hover:bg-[#f4ead4]"
-                          : "border-border bg-card hover:bg-muted",
-                  ].join(" ")}>
-                    {opt}
-                  </button>
-                ))}
-              </div>
-            </div>
-          );
+          return <TouchGroupsChoice key={taskNonce} groups={t.groups} perGroup={t.perGroup} options={t.options} onChoose={(opt) => (opt === t.answer ? markCorrect() : markWrong(opt))} />;
         })()}
 
         {task.kind === "count" && (
@@ -1736,24 +1831,12 @@ export function PracticeRunner({
         {task.kind === "order3" && (() => {
           const t = task as OrderTask;
           return (
-            <div className="grid gap-4">
-              <div className="flex gap-3 flex-wrap">
-                {t.numbers.map((n: number) => {
-                  const used = order.includes(n);
-                  return (
-                    <button key={n} onClick={() => !used && setOrder((prev) => [...prev, n])} className={["px-6 py-4 rounded-lg border text-xl font-extrabold transition", used ? "border-border bg-muted text-muted-foreground" : "border-border bg-card hover:bg-muted"].join(" ")}>{n}</button>
-                  );
-                })}
-              </div>
-              <div className="rounded-lg border border-border bg-muted p-4">
-                <div className="text-sm font-bold text-muted-foreground mb-2">Your order</div>
-                <div className="text-2xl font-extrabold text-foreground">{order.length ? order.join(" , ") : "—"}</div>
-              </div>
-              <div className="flex items-center gap-3">
-                <button onClick={() => setOrder([])} className="px-5 py-3 rounded-lg bg-muted text-foreground font-extrabold text-xl hover:bg-muted/80 transition">Reset</button>
-                <button onClick={check} className={`flex-1 px-5 py-3 rounded-lg text-white font-extrabold text-xl transition ${primaryActionClass}`}>Check</button>
-              </div>
-            </div>
+            <PodiumOrder
+              key={taskNonce}
+              numbers={t.numbers}
+              descending={t.direction === "DESC"}
+              onCheck={(built) => (built.every((v, idx) => v === correctOrder[idx]) ? markCorrect() : markWrong(built.join(", ")))}
+            />
           );
         })()}
 
@@ -1795,16 +1878,33 @@ export function PracticeRunner({
         {!isBuiltinKind && (
           isIntroTask && levelNumber && levelNumber >= 1 && levelNumber <= 6 ? <NarratedLessonGuide title={lessonTitle}><TaskRenderer task={task} taskNonce={taskNonce} callbacks={callbacks} /></NarratedLessonGuide> : <TaskRenderer task={task} taskNonce={taskNonce} callbacks={callbacks} />
         )}
-        {awaitingWrongNext && currentWrongFeedback && !alwaysSpeak ? (
+        {awaitingWrongNext && currentWrongFeedback && alwaysSpeak ? (
+          <LessonWrongSheet
+            realmId={realmId}
+            answerLabel="Your answer"
+            explanation={groundWrongText}
+            speech={{ text: groundWrongLine, speechKey: `incorrect-feedback:${currentWrongFeedback.id}` }}
+            nextLabel="Next Question"
+            onNext={continueAfterWrong}
+            showMeWhy={{
+              heading: "Good try!",
+              subheading: "Let's see why.",
+              replay: why?.plan ?? null,
+              fallback: groundWrongAnswer?.pictures ? <div className="flex items-end justify-center gap-4 rounded-xl bg-white/90 p-3">{groundWrongAnswer.pictures.map((picture, index) => <img key={index} src={picture.src} alt={picture.label} className="object-contain" style={{ height: 36 + picture.size * 5 }} />)}</div> : undefined,
+              speechLabel: "Hear it again",
+            }}
+          />
+        ) : awaitingWrongNext && currentWrongFeedback ? (
           <LessonWrongSheet
             realmId={realmId}
             answerLabel="Your answer"
             studentAnswer={currentWrongFeedback.studentAnswer && currentWrongFeedback.studentAnswer !== "Incorrect attempt" ? currentWrongFeedback.studentAnswer : undefined}
             correctAnswer={currentCorrectAnswer ? (typeof currentCorrectAnswer === "string" ? <MathFormattedText text={currentCorrectAnswer} /> : currentCorrectAnswer) : undefined}
-            explanation={level1WrongLine && currentWrongExplanation === GENERIC_WRONG_EXPLANATION ? undefined : currentWrongExplanation}
+            explanation={notQuiteSheet ? level1WrongText ?? undefined : level2WrongLine && currentWrongExplanation === GENERIC_WRONG_EXPLANATION ? undefined : currentWrongExplanation}
             speech={{ text: level1WrongLine ?? incorrectFeedbackSpeech, speechKey: `incorrect-feedback:${currentWrongFeedback.id}` }}
             nextLabel="Next Question"
             onNext={continueAfterWrong}
+            showMeWhy={notQuiteSheet ? { heading: "Not quite.", subheading: "Keep going!", replay: why?.plan ?? null, speechLabel: "Read feedback" } : undefined}
           />
         ) : awaitingWrongNext ? (
           <div className="mt-5 flex justify-end">
@@ -1836,5 +1936,6 @@ export function PracticeRunner({
       </div>
     </div>
     </Level1LookContext.Provider>
+    </LessonLevelContext.Provider>
   );
 }

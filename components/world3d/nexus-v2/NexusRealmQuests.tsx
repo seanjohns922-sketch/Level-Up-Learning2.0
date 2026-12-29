@@ -16,31 +16,26 @@ const CITY_SPOTS: QuestSpot[] = [
   [18, 6], [-18, -6], [18, -30], [-18, -40], [18, -66], [-18, -78], [-40, -18], [40, 18], [-30, 18], [30, -54],
   [-44, -54], [44, -90], [5.5, -30], [-5.5, -64], [5.5, -100], [-7, -7], [7, 6], [54, -10], [-54, -30], [-18, 24],
 ];
-/** Ground and Level 1 are a trail of week stones seen from above: crystals sit beside the boulevard, tapped to collect. */
-const TRAIL_SPOTS: QuestSpot[] = [
-  [6, -16], [-7, -40], [7, -62], [-7, -86], [7, -108], [-5, -12], [8, -32], [-8, -54], [8, -80], [-8, -100], [5, -118], [-9, -66],
-];
-const VILLAGER_CITY: QuestSpot = [-4.5, 10.5];
-const VILLAGER_TRAIL: QuestSpot = [-7, -6];
+const VILLAGER: QuestSpot = [-4.5, 10.5];
 const RIVET_LOOK = citizenOutfit(11);
 const cityGround = () => SLAB;
 const lostGear: RealmQuestWorld["lostThing"] = (at) => <Gear at={at} r={0.9} colour={GOLD} spin={1.2} glow={4} />;
 
 /**
  * The Number Nexus realm quests for the world: `scene` goes inside the Canvas, `overlay` over it.
- * `player` is the walking explorer (absent on the Ground and Level 1 trail, where things are tapped).
+ * `player` is the walking explorer (every level walks, Ground and Level 1 included).
  * `fallbackLesson` is used when the opening lesson is unknown (Demo): the world's own level and week.
  */
-export function useNexusRealmQuests({ level, trail, canStandAt, player, fallbackLesson }: {
-  level: NexusLevel; trail: boolean; canStandAt: (x: number, z: number) => boolean; player: PlayerRef; fallbackLesson: { level: string; week: number };
+export function useNexusRealmQuests({ level, canStandAt, player, fallbackLesson }: {
+  level: NexusLevel; canStandAt: (x: number, z: number) => boolean; player: PlayerRef; fallbackLesson: { level: string; week: number };
 }) {
   const avoid = useMemo(() => powerUpSpots(level).map(({ at }) => [at[0], at[2]] as QuestSpot), [level]);
   return useRealmQuestPlay({
-    realm: "number", levelKey: level, trail, player, canStandAt, groundAt: cityGround,
-    spots: trail ? TRAIL_SPOTS : CITY_SPOTS, avoid, trailCentre: [0, -20],
+    realm: "number", levelKey: level, trail: false, player, canStandAt, groundAt: cityGround,
+    spots: CITY_SPOTS, avoid, trailCentre: [0, -20],
     explore: { kind: "hunt", shape: "crystal", glow: REALM_BADGES.number.colour, body: "#d8fffa", where: "the city" },
     fog: { at: [0, 0], radius: 15, place: "the plaza" },
-    villager: { at: trail ? VILLAGER_TRAIL : VILLAGER_CITY, face: 0.3, look: RIVET_LOOK, where: "near the plaza" },
+    villager: { at: VILLAGER, face: 0.3, look: RIVET_LOOK, where: "near the plaza" },
     lostThing: lostGear,
     fallbackLesson,
   });

@@ -139,7 +139,7 @@ function buildBuildTask(memory: LessonMemory, difficulty: Difficulty): MeasurePa
     unitLabel: unit.plural,
     targetLength: target,
     maxUnits: target + 3,
-    feedback: { correct: "Path repaired!", wrong: "Count your pieces and try again." },
+    feedback: { correct: "Path repaired!", wrong: "Count the pieces one by one, and stop at the number." },
   };
 }
 

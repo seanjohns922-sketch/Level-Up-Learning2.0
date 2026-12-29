@@ -8,8 +8,10 @@ export type GuideVisual =
   | { kind: "ruler"; length: number; end: number; start?: number; label?: string }
   | { kind: "gauge"; tool: "scale" | "jug"; max: number; step: number; value: number; unit: string }
   | { kind: "angle"; degrees: number; protractor?: boolean; label?: string }
-  | { kind: "grid"; min: number; max: number; points?: { x: number; y: number; label?: string }[]; shapes?: { points: [number, number][]; dashed?: boolean; label?: string }[]; mirror?: { axis: "x" | "y"; at: number } }
-  | { kind: "gridRef"; cols: number; rows: number; marks: { ref: string; label?: string }[]; path?: string[] }
+  /** plain: no axes or numbers, a bare dot grid like the Level 1 shape workshop. */
+  | { kind: "grid"; min: number; max: number; points?: { x: number; y: number; label?: string }[]; shapes?: { points: [number, number][]; dashed?: boolean; label?: string }[]; mirror?: { axis: "x" | "y"; at: number }; plain?: boolean }
+  /** plain: no column letters or row numbers, like the unlabelled Level 1 route boards; `say` is a mark's spoken name. */
+  | { kind: "gridRef"; cols: number; rows: number; marks: { ref: string; label?: string; say?: string }[]; path?: string[]; plain?: boolean }
   | { kind: "shapes"; items: { shape: ShapeName; label?: string; color?: string; scale?: number }[] }
   | { kind: "net"; cells: [number, number][]; labels?: string[]; marked?: number[] }
   | { kind: "spinner"; sectors: string[]; highlight?: string }
@@ -116,8 +118,10 @@ export function guideVisualSpeech(v: GuideVisual): string {
     case "ruler": return `A ruler in centimetres. ${v.label ?? "The object"} starts at ${v.start ?? 0} and ends at ${v.end}.`;
     case "gauge": return v.tool === "scale" ? `A scale up to ${v.max} ${v.unit}, marked every ${v.step}. The needle points to ${v.value} ${v.unit}.` : `A measuring jug up to ${v.max} ${v.unit}, marked every ${v.step}. The water reaches ${v.value} ${v.unit}.`;
     case "angle": return `${v.protractor ? "A protractor measuring an angle" : "An angle"} of ${v.degrees} degrees${v.label ? `, labelled ${v.label}` : ""}.`;
-    case "grid": return `A coordinate grid from ${said(v.min)} to ${said(v.max)}. ${(v.points ?? []).map((p) => `${p.label ?? "A point"} at ${said(p.x)}, ${said(p.y)}`).join(". ")}${v.shapes?.length ? `. ${v.shapes.map((s) => `${s.label ?? (s.dashed ? "The image" : "A shape")} with corners ${s.points.map(([x, y]) => `${said(x)}, ${said(y)}`).join("; ")}`).join(". ")}` : ""}${v.mirror ? `. A mirror line on ${v.mirror.axis} = ${v.mirror.at}` : ""}.`;
-    case "gridRef": return `A grid with columns A to ${String.fromCharCode(64 + v.cols)} and rows 1 to ${v.rows}. ${v.marks.map((m) => `${m.label ?? "A mark"} in ${m.ref}`).join(". ")}${v.path ? `. A route through ${v.path.join(", ")}` : ""}.`;
+    case "grid": if (v.plain) return `A dot grid with ${plural(v.points?.length ?? 0, "corner")} marked.`;
+      return `A coordinate grid from ${said(v.min)} to ${said(v.max)}. ${(v.points ?? []).map((p) => `${p.label ?? "A point"} at ${said(p.x)}, ${said(p.y)}`).join(". ")}${v.shapes?.length ? `. ${v.shapes.map((s) => `${s.label ?? (s.dashed ? "The image" : "A shape")} with corners ${s.points.map(([x, y]) => `${said(x)}, ${said(y)}`).join("; ")}`).join(". ")}` : ""}${v.mirror ? `. A mirror line on ${v.mirror.axis} = ${v.mirror.at}` : ""}.`;
+    case "gridRef": if (v.plain) return `A ${v.cols} by ${v.rows} grid with ${v.marks.map((m) => m.say ?? m.label ?? "a mark").join(", ")}${v.path ? ". A dashed line shows the route" : ""}.`;
+      return `A grid with columns A to ${String.fromCharCode(64 + v.cols)} and rows 1 to ${v.rows}. ${v.marks.map((m) => `${m.label ?? "A mark"} in ${m.ref}`).join(". ")}${v.path ? `. A route through ${v.path.join(", ")}` : ""}.`;
     case "shapes": return `${v.items.length === 1 ? "Shape shown" : "Shapes shown"}: ${v.items.map((s) => (s.label ? `${s.shape}, ${s.label}` : s.shape)).join("; ")}.`;
     case "net": return `A net of ${plural(v.cells.length, "square")}${v.marked?.length ? `, with ${v.marked.map((i) => v.labels?.[i] ?? `square ${i + 1}`).join(" and ")} marked` : ""}.`;
     case "spinner": return `A spinner with ${plural(v.sectors.length, "equal section")}: ${countWords(v.sectors)}.`;

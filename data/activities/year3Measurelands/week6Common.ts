@@ -50,7 +50,7 @@ export function buildSpotTime(step: number): ClockTask {
     correctOption: correct ? "Yes, that's correct" : "No, that's wrong",
     feedback: {
       correct: correct ? `Right — it really is ${real}.` : `Correct — it's actually ${real}, not ${claim}.`,
-      wrong: correct ? `Look again — it is ${real}.` : `Look again — it's ${real}, not ${claim}.`,
+      wrong: correct ? `Read the minute hand, then the hour hand — it is ${real}.` : `Read the minute hand, then the hour hand — it's ${real}, not ${claim}.`,
     },
   };
 }

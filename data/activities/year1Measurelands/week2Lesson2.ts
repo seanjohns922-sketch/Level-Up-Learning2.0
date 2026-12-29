@@ -123,7 +123,7 @@ function buildOrderTask(memory: LessonMemory): MassTask {
     badgeLabel: "Order the Masses",
     items: shuffle(chosen.map(toItem)),
     orderedIds: ordered.map((o) => o.id),
-    feedback: { correct: "Perfectly ordered!", wrong: "Count the cubes and order them again." },
+    feedback: { correct: "Perfectly ordered!", wrong: "Count the cubes for each object, then put them in order." },
   };
 }
 

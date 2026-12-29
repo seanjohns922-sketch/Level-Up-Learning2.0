@@ -28,6 +28,7 @@ import { FitToScreen } from "@/components/FitToScreen";
 import ReadAloudBtn from "@/components/ReadAloudBtn";
 import { TaskRenderer } from "@/components/TaskRenderer";
 import { NewLookScope } from "@/lib/level1-look";
+import { ShapeFeatureReviewPicture } from "@/components/starpath/StarpathShapeFeatureCard";
 import { weeklyQuizMinimumCorrect, weeklyQuizPassed, ASSESSMENT_THRESHOLDS } from "@/lib/assessment-rules";
 import { writeStarpathDemoJourney } from "@/lib/starpath-demo-state";
 import { restoreStudentStateFromServer, saveNumberWeeklyQuizAttempt } from "@/lib/student-progress-sync";
@@ -37,6 +38,9 @@ import type { StudentProgressRealmId } from "@/lib/student-progress-sync";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
 import { buildAssessmentQuestionSnapshots, type ReplayQuestionSource } from "@/lib/assessment-replay";
 import { buildIncorrectFeedbackSpeech } from "@/lib/incorrect-feedback";
+import { ReviewReplay } from "@/components/show-me-why/ReviewReplay";
+import { showMeWhyReview } from "@/lib/show-me-why";
+import { showMeWhyRealmReview } from "@/lib/show-me-why-realms";
 import { getWorld3DReturnPathForQuiz } from "@/lib/world3d/return-context";
 import QuizFinish from "@/components/finish/QuizFinish";
 
@@ -88,7 +92,9 @@ function categoryLabel(task: PracticeTask, categoryId: string) {
     ? task.categories
     : "rows" in task && Array.isArray(task.rows)
       ? task.rows
-      : [];
+      : "landmarks" in task && Array.isArray(task.landmarks)
+        ? task.landmarks
+        : [];
   const row = rows.find((candidate) => candidate.id === categoryId);
   return row && "label" in row && typeof row.label === "string" ? row.label : categoryId;
 }
@@ -109,11 +115,28 @@ function studentAnswerForReview(task: PracticeTask, response?: string) {
   return option === response ? categoryLabel(task, response) : option;
 }
 
+/** The real answer to a star-map question: the place to find, the moves to follow, or the step that breaks a route. */
+function starMapAnswer(task: PracticeTask): string | null {
+  if (task.kind === "starpathMapLocate" && task.correctLandmarkId) return categoryLabel(task, task.correctLandmarkId);
+  if (task.kind !== "starpathMapRoute") return null;
+  const move = (direction: string) => direction.charAt(0).toUpperCase() + direction.slice(1);
+  if (task.mode === "follow" && task.steps?.length) return `${task.steps.map((step) => move(step.direction)).join(", ")} to ${task.goal.label}`;
+  if (task.mode === "debug" && task.wrongStepId) {
+    const index = task.debugSteps?.findIndex((step) => step.id === task.wrongStepId) ?? -1;
+    return index >= 0 ? `Step ${index + 1} (${move(task.debugSteps![index]!.direction)})` : null;
+  }
+  if (task.mode === "mission") return task.missionRule ?? `Reach ${task.goal.label}`;
+  return null;
+}
+
 function correctAnswerForReview(task: PracticeTask) {
   if ("answer" in task && typeof task.answer === "string") return task.answer;
   if ("correctOptionIds" in task && Array.isArray(task.correctOptionIds) && task.correctOptionIds.length > 0) {
     return task.correctOptionIds.map((optionId) => optionLabel(task, optionId)).join(" or ");
   }
+  if ("correctOptionId" in task && typeof task.correctOptionId === "string") return optionLabel(task, task.correctOptionId);
+  const mapAnswer = starMapAnswer(task);
+  if (mapAnswer) return mapAnswer;
   if ("correctCategoryId" in task && typeof task.correctCategoryId === "string") {
     return categoryLabel(task, task.correctCategoryId);
   }
@@ -179,6 +202,8 @@ export default function StarpathVoyageQuiz({
   const unitLabel = isLessonRealm ? "lesson" : "mission";
   const realmTitle = realm === "number" ? "Number Nexus Quiz" : realm === "measurement" ? "Measurelands Quiz" : isStatistica ? "Statistica Data Quiz" : isPattern ? "Pattern Peaks Quiz" : isChance ? "Chance Hollow Quiz" : "Starpath Voyage Quiz";
   const levelNumber = quiz.level === "Prep" ? 0 : Number(quiz.level.replace(/\D/g, "")) || 0;
+  // Ground to Level 3 review cards replay the method ("Show me why") and say the real line.
+  const showMeWhyCards = levelNumber <= 3;
   const answersAreEditable = true;
   const storageKey = `${realm}-weekly-quiz:${level8?"level8-v2":cave7?"v6":"v2"}:${level8&&demoMode?"demo":getActiveStudentIdentity().studentId ?? "demo"}:${quiz.level}:${quiz.week}`;
 
@@ -652,6 +677,9 @@ export default function StarpathVoyageQuiz({
               <div className="mt-6 space-y-3">
                 {wrongIndexes.map((questionIndex) => {
                   const reviewTask = orderedTasks[questionIndex]!;
+                  const reviewCtx = { picked: responses[String(questionIndex)], correctAnswer: correctAnswerForReview(reviewTask) };
+                  const why = !showMeWhyCards ? null : levelNumber >= 2 ? showMeWhyRealmReview(reviewTask, reviewCtx) : showMeWhyReview(reviewTask, reviewCtx);
+                  const reviewLine = why?.line ?? taskFeedback(reviewTask)?.wrong ?? "Review this question and try the quiz again.";
                   return (
                     <div key={questionIndex} className="rounded-2xl border-2 bg-white p-5 shadow-[0_5px_0_rgba(15,23,42,0.06)] border-[var(--quiz-border)] text-[var(--quiz-ink)]">
                       <div className="flex items-center justify-between gap-3">
@@ -663,9 +691,7 @@ export default function StarpathVoyageQuiz({
                             prompt: taskPrompt(reviewTask),
                             studentAnswer: studentAnswerForReview(reviewTask, responses[String(questionIndex)]),
                             correctAnswer: correctAnswerForReview(reviewTask),
-                            explanation:
-                              taskFeedback(reviewTask)?.wrong ??
-                              "Review this question and try the quiz again.",
+                            explanation: reviewLine,
                           })}
                           speechKey={`${realm}-quiz-review:${quiz.level}:${quiz.week}:${questionIndex}`}
                           label="Read feedback"
@@ -681,9 +707,11 @@ export default function StarpathVoyageQuiz({
                           <span className="font-black">Correct answer:</span> <FeedbackValue value={correctAnswerForReview(reviewTask)} unit={reviewUnit(reviewTask)} labels={reviewLabels(reviewTask)} />
                         </div>
                       </div>
+                      {why?.plan ? <ReviewReplay plan={why.plan} /> : null}
                       <div className="mt-2 rounded-xl px-4 py-3 font-semibold bg-[var(--quiz-tint)] text-[var(--quiz-ink)]">
-                        <MathFormattedText text={taskFeedback(reviewTask)?.wrong ?? "Review this question and try the quiz again."} compactFractions />
+                        <MathFormattedText text={reviewLine} compactFractions />
                       </div>
+                      {reviewTask.kind === "starpathShapeFeature" ? <ShapeFeatureReviewPicture task={reviewTask} /> : null}
                     </div>
                   );
                 })}

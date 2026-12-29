@@ -67,11 +67,11 @@
  },
  "2:1": {
   "idea": "Shapes join a family by what they share, like their number of sides.",
-  "example": "Triangle → the 3-sides family; circle → the curved family",
+  "example": "Triangle → the 3 straight sides family; circle → the no straight sides family",
   "steps": [
    "Count the straight sides.",
    "Find the family with that number of sides.",
-   "Curved shapes with no straight sides go together."
+   "Shapes with no straight sides go together."
   ],
   "tip": "Count each side once.",
   "visual": {
@@ -88,7 +88,7 @@
  },
  "2:2": {
   "idea": "A sorting rule is what every shape in a group shares.",
-  "example": "Square, rectangle, kite → rule: 4 sides",
+  "example": "Square and rectangle → rule: 4 straight sides",
   "steps": [
    "Look at all the shapes in the group.",
    "Find what is the same about every one.",
@@ -103,9 +103,6 @@
     },
     {
      "shape": "rectangle"
-    },
-    {
-     "shape": "kite"
     }
    ]
   }
@@ -303,43 +300,20 @@
   ],
   "tip": "Look at the object's front face.",
   "visual": {
-   "kind": "scene",
-   "rows": [
-    [
-     {
-      "type": "counters",
-      "n": 1,
-      "icon": "🕐",
-      "label": "circle",
-      "focus": [
-       1,
-       2,
-       3
-      ]
-     },
-     {
-      "type": "counters",
-      "n": 1,
-      "icon": "🚪",
-      "label": "rectangle",
-      "focus": [
-       1,
-       2,
-       3
-      ]
-     },
-     {
-      "type": "counters",
-      "n": 1,
-      "icon": "🪟",
-      "label": "square",
-      "focus": [
-       1,
-       2,
-       3
-      ]
-     }
-    ]
+   "kind": "shapes",
+   "items": [
+    {
+     "shape": "circle",
+     "label": "clock"
+    },
+    {
+     "shape": "rectangle",
+     "label": "door"
+    },
+    {
+     "shape": "square",
+     "label": "window"
+    }
    ]
   }
  },
@@ -392,7 +366,7 @@
  },
  "4:3": {
   "idea": "Objects that share a shape make a pair.",
-  "example": "Pizza and clock → circles",
+  "example": "Clock and wheel → circles",
   "steps": [
    "Name each object's shape.",
    "Find another object with the same shape.",
@@ -405,16 +379,23 @@
     [
      {
       "type": "picture",
-      "name": "pizza",
-      "label": "Pizza",
+      "name": "clock",
+      "label": "Clock",
       "focus": [
        1
       ]
      },
      {
-      "type": "picture",
-      "name": "clock",
-      "label": "Clock",
+      "type": "visual",
+      "visual": {
+       "kind": "shapes",
+       "items": [
+        {
+         "shape": "circle",
+         "label": "wheel"
+        }
+       ]
+      },
       "focus": [
        2
       ]
@@ -472,26 +453,23 @@
        "kind": "grid",
        "min": 0,
        "max": 4,
+       "plain": true,
        "points": [
         {
          "x": 1,
-         "y": 1,
-         "label": "A"
+         "y": 1
         },
         {
          "x": 3,
-         "y": 1,
-         "label": "B"
+         "y": 1
         },
         {
          "x": 3,
-         "y": 3,
-         "label": "C"
+         "y": 3
         },
         {
          "x": 1,
-         "y": 3,
-         "label": "D"
+         "y": 3
         }
        ]
       },
@@ -504,7 +482,7 @@
     [
      {
       "type": "text",
-      "text": "Join D to A",
+      "text": "Join the two corners beside the gap",
       "big": true,
       "tone": "answer",
       "step": 3,
@@ -543,25 +521,27 @@
  },
  "6:1": {
   "idea": "Build a route by choosing moves in order.",
-  "example": "Rover → 2 right, 1 up → star",
+  "example": "Rover → right, right, up → star",
   "steps": [
    "Find where the rover starts and where the goal is.",
    "Choose each move in order.",
    "Run the route to test it."
   ],
-  "tip": "Count the squares carefully.",
+  "tip": "Add one move for each square.",
   "visual": {
    "kind": "gridRef",
-   "cols": 5,
+   "cols": 4,
    "rows": 4,
    "marks": [
     {
      "ref": "A1",
-     "label": "Rover"
+     "label": "🤖",
+     "say": "the rover"
     },
     {
      "ref": "C2",
-     "label": "★"
+     "label": "★",
+     "say": "a star"
     }
    ],
    "path": [
@@ -569,12 +549,13 @@
     "B1",
     "C1",
     "C2"
-   ]
+   ],
+   "plain": true
   }
  },
  "6:2": {
   "idea": "A mission route must reach the goal and follow the rule.",
-  "example": "Visit the checkpoint, then the flag",
+  "example": "Collect the crystal, then reach the flag",
   "steps": [
    "Read the mission rule.",
    "Plan moves that follow the rule.",
@@ -589,20 +570,23 @@
       "type": "visual",
       "visual": {
        "kind": "gridRef",
-       "cols": 5,
+       "cols": 4,
        "rows": 4,
        "marks": [
         {
          "ref": "A1",
-         "label": "🤖"
+         "label": "🤖",
+         "say": "the rover"
         },
         {
          "ref": "C1",
-         "label": "✅"
+         "label": "💎",
+         "say": "a crystal"
         },
         {
-         "ref": "E3",
-         "label": "🚩"
+         "ref": "D3",
+         "label": "🚩",
+         "say": "a flag"
         }
        ],
        "path": [
@@ -610,10 +594,10 @@
         "B1",
         "C1",
         "D1",
-        "E1",
-        "E2",
-        "E3"
-       ]
+        "D2",
+        "D3"
+       ],
+       "plain": true
       },
       "focus": [
        1,
@@ -625,7 +609,7 @@
     [
      {
       "type": "text",
-      "text": "Checkpoint first, then the flag",
+      "text": "Crystal first, then the flag",
       "focus": [
        1
       ]
@@ -636,10 +620,10 @@
  },
  "6:3": {
   "idea": "Plan a route that collects checkpoints and avoids blocked squares.",
-  "example": "Go around the asteroid, through the checkpoint, to the goal",
+  "example": "Go around the asteroid, collect the crystal, then reach the flag",
   "steps": [
-   "Mark the checkpoints and blocked squares.",
-   "Plan a path around the blocks and through the checkpoints.",
+   "Find the crystals and the asteroids.",
+   "Plan a path around the asteroids and through the crystals.",
    "Run it to test."
   ],
   "tip": "More than one route can work.",
@@ -651,24 +635,28 @@
       "type": "visual",
       "visual": {
        "kind": "gridRef",
-       "cols": 5,
+       "cols": 8,
        "rows": 4,
        "marks": [
         {
          "ref": "A1",
-         "label": "🤖"
+         "label": "🤖",
+         "say": "the rover"
         },
         {
          "ref": "C1",
-         "label": "🪨"
+         "label": "✕",
+         "say": "an asteroid"
         },
         {
          "ref": "C3",
-         "label": "✅"
+         "label": "💎",
+         "say": "a crystal"
         },
         {
-         "ref": "E3",
-         "label": "🚩"
+         "ref": "H3",
+         "label": "🚩",
+         "say": "a flag"
         }
        ],
        "path": [
@@ -678,8 +666,12 @@
         "B3",
         "C3",
         "D3",
-        "E3"
-       ]
+        "E3",
+        "F3",
+        "G3",
+        "H3"
+       ],
+       "plain": true
       },
       "focus": [
        1,
@@ -693,7 +685,7 @@
  },
  "7:1": {
   "idea": "A route with one wrong step won't reach the goal. Find the step.",
-  "example": "Steps: right, right, down… but the goal is up → step 3 is wrong",
+  "example": "Right, right, down… but the star is up → step 3 is wrong",
   "steps": [
    "Follow the route one step at a time.",
    "Find where it starts heading away from the goal.",
@@ -708,16 +700,18 @@
       "type": "visual",
       "visual": {
        "kind": "gridRef",
-       "cols": 5,
+       "cols": 4,
        "rows": 4,
        "marks": [
         {
          "ref": "A2",
-         "label": "🤖"
+         "label": "🤖",
+         "say": "the rover"
         },
         {
          "ref": "C4",
-         "label": "★"
+         "label": "★",
+         "say": "a star"
         }
        ],
        "path": [
@@ -725,7 +719,8 @@
         "B2",
         "C2",
         "C1"
-       ]
+       ],
+       "plain": true
       },
       "focus": [
        1,
@@ -737,9 +732,9 @@
      {
       "type": "chips",
       "items": [
-       "right",
-       "right",
-       "down"
+       "Right",
+       "Right",
+       "Down"
       ],
       "marked": [
        2
@@ -771,23 +766,26 @@
       "type": "visual",
       "visual": {
        "kind": "gridRef",
-       "cols": 5,
+       "cols": 4,
        "rows": 4,
        "marks": [
         {
          "ref": "A1",
-         "label": "🤖"
+         "label": "🤖",
+         "say": "the rover"
         },
         {
          "ref": "C3",
-         "label": "★"
+         "label": "★",
+         "say": "a star"
         }
        ],
        "path": [
         "A1",
         "B1",
         "C1"
-       ]
+       ],
+       "plain": true
       },
       "focus": [
        1,
@@ -799,8 +797,8 @@
      {
       "type": "chips",
       "items": [
-       "right",
-       "right"
+       "Right",
+       "Right"
       ],
       "focus": [
        1
@@ -809,8 +807,8 @@
      {
       "type": "chips",
       "items": [
-       "up",
-       "up"
+       "Up",
+       "Up"
       ],
       "step": 3,
       "focus": [
@@ -855,14 +853,14 @@
   }
  },
  "8:1": {
-  "idea": "Landmarks can be named by their shape.",
-  "example": "The round landmark → circle",
+  "idea": "Use shape rules to name and sort shapes.",
+  "example": "No straight sides → circle; 4 equal sides → square",
   "steps": [
-   "Look at the landmark's outline.",
-   "Count its sides or check if it is curved.",
-   "Name its shape family."
+   "Look at the outline.",
+   "Count the straight sides and corners.",
+   "Name the shape or its family."
   ],
-  "tip": "Use the same shape rules as before.",
+  "tip": "Colour, size and turning never change a shape's name.",
   "visual": {
    "kind": "scene",
    "rows": [
@@ -874,7 +872,11 @@
        "items": [
         {
          "shape": "circle",
-         "label": "round landmark"
+         "label": "no straight sides"
+        },
+        {
+         "shape": "square",
+         "label": "4 equal sides"
         }
        ]
       },
@@ -887,7 +889,7 @@
     [
      {
       "type": "text",
-      "text": "Circle",
+      "text": "Circle and square",
       "big": true,
       "tone": "answer",
       "step": 3,
@@ -932,9 +934,9 @@
  },
  "8:3": {
   "idea": "Record a clear route someone else could follow.",
-  "example": "Right 2, up 1, right 1",
+  "example": "Right, right, up, right",
   "steps": [
-   "Write each move with its direction and number of squares.",
+   "Add one arrow for each square the rover moves.",
    "Keep the moves in order.",
    "Check the route reaches the goal."
   ],
@@ -947,16 +949,18 @@
       "type": "visual",
       "visual": {
        "kind": "gridRef",
-       "cols": 5,
+       "cols": 4,
        "rows": 4,
        "marks": [
         {
          "ref": "A1",
-         "label": "🤖"
+         "label": "🤖",
+         "say": "the rover"
         },
         {
          "ref": "D2",
-         "label": "🚩"
+         "label": "🚩",
+         "say": "a flag"
         }
        ],
        "path": [
@@ -965,7 +969,8 @@
         "C1",
         "C2",
         "D2"
-       ]
+       ],
+       "plain": true
       },
       "focus": [
        3
@@ -976,9 +981,10 @@
      {
       "type": "chips",
       "items": [
-       "Right 2",
-       "Up 1",
-       "Right 1"
+       "Right",
+       "Right",
+       "Up",
+       "Right"
       ],
       "focus": [
        1,

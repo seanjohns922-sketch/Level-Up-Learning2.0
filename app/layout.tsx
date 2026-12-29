@@ -58,7 +58,7 @@ export default function RootLayout({
           <ChronoCrystalReveal />
           <StreakRewardReveal />
           <XpRewardReveal />
-          <SchoolsOutGate />
+          {(process.env.VERCEL_ENV !== "production" || process.env.RELIQ_HOME_LAUNCH === "true") && <SchoolsOutGate />}
         </ErrorBoundary>
       </body>
     </html>

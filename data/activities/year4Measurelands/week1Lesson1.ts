@@ -11,8 +11,8 @@ import { withoutRepeats } from "@/data/activities/year2Measurelands/quizUtils";
 // Philosophy: Interpret → Solve → Apply.
 // THREE rotating activities:
 //   A. read        — read the length of one object (half-cm options).
-//   B. whichReading — choose the correct reading; options BRACKET the half
-//                     (whole below · the half · whole above) to beat round-down.
+//   B. whichReading — choose the correct reading from three half-cm readings
+//                     (one centimetre too few or too many are the distractors).
 //   C. spotAccurate — Professor Gauge states a reading; is he correct? (mix of
 //                     correct answers and the classic round-to-whole error.)
 
@@ -129,11 +129,20 @@ function buildReadTask(memory: LessonMemory): RulerTask {
   };
 }
 
-// Activity B — Which Reading Is Correct? (options bracket the half).
+// Activity B — Which Reading Is Correct? Every option is a half-centimetre
+// reading, so "pick the one that isn't whole" never gives the answer away. The
+// wrong readings are the usual slips: counting one centimetre too few or too
+// many, or starting the count at the 1 mark instead of 0. Three neighbouring
+// readings sit low, middle or high around the answer, so the middle value is
+// not always right, and no reading runs past the end of the ruler.
 function buildWhichReadingTask(memory: LessonMemory): RulerTask {
   const object = pickObject(memory);
   const len = object.lengthCm; // e.g. 7.5
-  const options = shuffle([Math.floor(len), len, Math.ceil(len)]); // 7 · 7.5 · 8
+  const rulerCm = rulerFor(len);
+  const windows = [-2, -1, 0]
+    .map((start) => [start, start + 1, start + 2].map((offset) => len + offset))
+    .filter((window) => window[0]! >= 1 && window[2]! <= rulerCm);
+  const options = shuffle(windows[randInt(windows.length)]!); // e.g. 6.5 · 7.5 · 8.5
   return {
     kind: "rulerMeasure",
     scene: "measure",
@@ -141,13 +150,13 @@ function buildWhichReadingTask(memory: LessonMemory): RulerTask {
     prompt: `Which reading is correct for the ${object.label}?`,
     speakText: `Which reading is correct for the ${object.label}? Don't round — read the mark it lands on.`,
     badgeLabel: "Which Reading Is Correct?",
-    rulerCm: rulerFor(len),
+    rulerCm,
     object,
     options,
     correctAnswer: len,
     feedback: {
       correct: `Yes — it lands on the half mark, so it's ${len} cm.`,
-      wrong: `Not a whole number — the end sits on the half mark. It's ${len} cm.`,
+      wrong: `Count the whole centimetres from 0, then the half mark. It's ${len} cm.`,
     },
   };
 }

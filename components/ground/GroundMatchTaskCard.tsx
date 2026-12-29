@@ -28,7 +28,7 @@ const OBJECT_META = {
   energy_orbs: { label: "energy orbs", emoji: "⬤" },
   crystals: { label: "crystals", emoji: "✦" },
   bolts: { label: "bolts", emoji: "⚡︎" },
-  futuristic_coins: { label: "coins", emoji: "◉" },
+  futuristic_coins: { label: "gold tokens", emoji: "◉" },
   planets: { label: "planets", emoji: "◍" },
   rockets: { label: "rockets", emoji: "▲" },
   number_orbs: { label: "number orbs", emoji: "◎" },
@@ -431,7 +431,8 @@ export default function GroundMatchTaskCard({
           <GroundOptionButton
             key={option.id}
             onClick={() => (option.id === task.correctOptionId ? onCorrect() : onWrong(getOptionSpeech(option)))}
-            speakText={getOptionSpeech(option)}
+            // A group of objects is counted, not read aloud: the speaker would say the answer and cover the last object.
+            speakText={option.kind === "quantity" ? undefined : getOptionSpeech(option)}
           >
             {renderOption(option)}
           </GroundOptionButton>

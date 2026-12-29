@@ -120,7 +120,7 @@ for (let week = 1; week <= 12; week += 1) {
     for (const item of items) {
       assert(item.descriptorCodes.every((code) => lesson.curriculum.some((lessonCode) => lessonCode === code)), `${item.id} is not aligned with ${lesson.id}.`);
       if (week === 4 && lessonTag === 3) {
-        assert(item.prompt.includes("fifth output"), `${item.id} does not define how outputs are counted.`);
+        assert(/starts at \d+ and adds \d+ each time/.test(item.prompt), `${item.id} does not define the pattern rule it asks about.`);
       }
     }
   }
@@ -134,18 +134,36 @@ for (let week = 1; week <= 12; week += 1) {
     if (week === 10) {
       assert(!/discount|sale price|percentage of|% of|find \d+% of/i.test(item.prompt), `${item.id} leaks Year 6 percentage-of-quantity content.`);
     }
+    // Each missed question explains itself with its own numbers, never one generic line.
+    assert(item.feedbackIncorrect && !/Review the key idea/.test(item.feedbackIncorrect), `${item.id} has no explanation of its answer.`);
     if (item.kind === "mcq") {
-      assert(item.options && item.options.length >= 3, `${item.id} has too few options.`);
+      // Two buttons for a yes/no decision; otherwise at least three choices.
+      const binary = item.options?.length === 2 && ["No,Yes", "Divisible,Not divisible"].includes([...item.options].sort().join(","));
+      assert(item.options && (item.options.length >= 3 || binary), `${item.id} has too few options.`);
       assert.equal(new Set(item.options).size, item.options.length, `${item.id} has duplicate options.`);
       assert(Number.isInteger(item.correctIndex) && item.correctIndex! >= 0 && item.correctIndex! < item.options.length, `${item.id} has an invalid answer index.`);
     } else {
-      assert(item.correctValue && Number.isFinite(Number(item.correctValue)), `${item.id} has an invalid constructed answer.`);
+      // A mixed-numeral answer ("3 1/4") lists its decimal among the accepted forms.
+      assert(item.correctValue && [item.correctValue, ...(item.acceptedValues ?? [])].some((value) => Number.isFinite(Number(value))), `${item.id} has an invalid constructed answer.`);
     }
     quizItems += 1;
   }
 }
 
 assert.throws(() => buildYear5NumberNexusWeeklyQuiz(13), /week from 1 to 12/, "The quiz bank accepts a non-existent Week 13.");
+
+// Correct-choice positions across every weekly quiz: no slot holds more than 40% of the answers
+// (a rotation by question number once put them in slots 4, 3, 2, 1, 4 in every lesson block).
+{
+  const slots: number[] = [];
+  for (let week = 1; week <= 12; week += 1) {
+    for (const item of buildYear5NumberNexusWeeklyQuiz(week)) if (item.kind === "mcq" && item.options!.length >= 3) slots.push(item.correctIndex!);
+  }
+  for (let slot = 0; slot < 4; slot += 1) {
+    const share = slots.filter((value) => value === slot).length / slots.length;
+    assert(share <= 0.4, `Level 5 Number weekly quizzes put ${Math.round(share * 100)}% of correct answers in slot ${slot + 1}.`);
+  }
+}
 
 const blueprint = NUMBER_NEXUS_ASSESSMENT_BLUEPRINTS.find((item) => item.level === 5);
 assert(blueprint, "Level 5 assessment blueprint is missing.");
@@ -163,6 +181,56 @@ assert(sessionSource.includes('label: "Start the post-test"') && sessionSource.i
 assert(!sessionSource.includes("Math.min(12, Number(week) + 1)"), "Final-week quiz can attempt to unlock Week 13.");
 assert(engineSource.includes("number-nexus-level-five"), "Level 5 lessons do not expose modern presentation scope.");
 assert(globalStyles.includes(".number-nexus-level-five .rounded-2xl"), "Level 5 legacy cards are not normalised to the modern radius system.");
+
+// Level 5 audit, 28 Dec 2026: faults that were fixed in place.
+{
+  const lessonById = new Map(YEAR5_PROGRAM.flatMap((week) => week.lessons.map((lesson) => [lesson.id, lesson] as const)));
+  const drawMode = (lessonId: string, mode: string, count: number) => {
+    const lesson = lessonById.get(lessonId)!;
+    const activities = (lesson.activities ?? []).filter((activity) => (activity.config as { mode?: string }).mode === mode);
+    assert(activities.length, `${lessonId} has no ${mode} activity`);
+    return Array.from({ length: count }, (_, index) => generateQuestion(5, lesson, activities[index % activities.length]!) as { kind: string; prompt: string; answer?: string; options?: string[]; helper?: string });
+  };
+  const value = (text: string) => Number(text.replace(/[$,]/g, ""));
+  // W5 L3 best estimate: no choice is ever closer to the exact product than the marked answer.
+  for (const question of drawMode("y5-w5-l3", "multiplication_quick_estimate", 500)) {
+    const [, a, b] = /for (\d+) × (\d+)/.exec(question.prompt)!.map(Number);
+    const exact = a! * b!;
+    for (const option of question.options!) assert(Math.abs(value(option) - exact) >= Math.abs(value(question.answer!) - exact), `${question.prompt} offers ${option}, closer than the marked ${question.answer}`);
+  }
+  // W11 L1 multi-step: Year 5 money and grouping models only, no percentages or discounts.
+  for (const mode of ["multi_step_decide", "multi_step_build", "multi_step_solve"]) {
+    for (const question of drawMode("y5-w11-l1", mode, 200)) assert(!/%|discount|percent/i.test(JSON.stringify(question)), `y5-w11-l1 ${mode} uses Year 6 percentages: ${question.prompt}`);
+  }
+  // W3 L2, W3 L3 and W12 L3 divisibility: no "Type Yes or No"; yes/no choices are balanced.
+  for (const [lessonId, mode] of [["y5-w3-l2", "divisibility_rules"], ["y5-w3-l3", "factor_multiple_algorithm"], ["y5-w12-l3", "factor_multiple_algorithm"]] as const) {
+    const questions = drawMode(lessonId, mode, 1500);
+    for (const question of questions) assert(!/Type Yes or No/.test(question.prompt) && !(question.kind === "typed_response" && /^(Yes|No)$/.test(question.answer ?? "")), `${lessonId} asks to type Yes or No: ${question.prompt}`);
+    const generated = questions.filter((question) => question.options?.length === 2);
+    // Typed-only slots (W12 L3) have no choices to balance.
+    if (questions.some((question) => question.kind === "multiple_choice")) assert(generated.length > 40 && Math.abs(generated.filter((question) => question.answer === "Yes").length / generated.length - 0.5) < 0.15, `${lessonId} yes/no decisions are unbalanced`);
+  }
+  // W6 L2: sharing has one answer; some remainders are shared as fractions or decimals.
+  const sharing = drawMode("y5-w6-l2", "interpreting_remainders_apply", 400);
+  for (const question of sharing) assert(!(question.options ?? []).some((option) => option !== question.answer && option.startsWith(`${question.answer},`)), `${question.prompt} offers "${question.answer}" and a longer version of it`);
+  assert(sharing.some((question) => /\d \d\/\d|\$\d+\.\d\d/.test(question.answer ?? "")), "y5-w6-l2 never shares a remainder as a fraction or decimal");
+  // W9 L2 / W10 L2 "Which is larger": two named values, and "They are equal" is sometimes right.
+  for (const lessonId of ["y5-w9-l2", "y5-w10-l2"]) {
+    const questions = drawMode(lessonId, "benchmark_compare_larger", 300);
+    for (const question of questions) assert(/^Which is larger: .+ or .+\?$/.test(question.prompt), `${lessonId} does not name the two values: ${question.prompt}`);
+    assert(questions.some((question) => question.answer === "They are equal") && questions.some((question) => question.answer !== "They are equal"), `${lessonId} "They are equal" is never or always right`);
+  }
+  // W11 L3 and W2 L3: the helper before answering never gives the verdict, and every answer varies.
+  for (const [lessonId, mode] of [["y5-w11-l3", "reasonableness_yes_no"], ["y5-w11-l3", "estimate_closer"], ["y5-w11-l3", "quick_estimate"], ["y5-w2-l3", "decimal_reasonableness"]] as const) {
+    const questions = drawMode(lessonId, mode, 300).filter((question) => question.kind === "multiple_choice");
+    for (const question of questions) assert(!/^(Yes|No)\b|\d/.test(question.helper ?? ""), `${lessonId} ${mode} helper gives the answer away: ${question.helper}`);
+    assert(new Set(questions.map((question) => question.prompt)).size > 100, `${lessonId} ${mode} repeats a small fixed list`);
+    const slots = questions.filter((question) => (question.options?.length ?? 0) >= 3).map((question) => question.options!.indexOf(question.answer!));
+    for (const slot of new Set(slots)) assert(slots.filter((value) => value === slot).length / Math.max(1, slots.length) < 0.6, `${lessonId} ${mode} answer sits in slot ${slot + 1} most of the time`);
+    const verdicts = questions.filter((question) => question.options?.length === 2).map((question) => question.answer);
+    if (verdicts.length) assert(Math.abs(verdicts.filter((answer) => answer === "Yes").length / verdicts.length - 0.5) < 0.15, `${lessonId} ${mode} is nearly always ${verdicts[0]}`);
+  }
+}
 
 console.log("Level 5 Number Nexus full-year audit passed.");
 console.log("Curriculum: 12/12 weeks and 36/36 lessons aligned to AC9M5N01-AC9M5N10; Algebra owned by Pattern Peaks.");

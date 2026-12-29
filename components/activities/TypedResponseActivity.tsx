@@ -48,6 +48,7 @@ import { Fraction, MathFormattedText } from "@/components/FractionText";
 import { hasRequiredRelationshipVisual } from "@/lib/relationship-visual";
 import { countInlineMathAnswerSlots } from "@/lib/inline-math-answer";
 import { getPatternQuestionReadAloudText } from "@/lib/pattern-question-read-aloud";
+import { conversionTypedMatches } from "@/lib/number-level4-6-hands-on";
 
 function normalize(value: string) {
   return value.trim().toLowerCase().replace(/,/g, "").replace(/\s+/g, " ");
@@ -840,6 +841,43 @@ function mixedNumeralsEquivalent(
   const leftImproper = left.whole * left.denominator + left.numerator;
   const rightImproper = right.whole * right.denominator + right.numerator;
   return leftImproper * right.denominator === rightImproper * left.denominator;
+}
+
+type MixedNumeral = { whole: number; numerator: number; denominator: number };
+
+function greatestCommonFactor(a: number, b: number): number {
+  return b === 0 ? a : greatestCommonFactor(b, a % b);
+}
+
+function isSimplestForm(value: MixedNumeral) {
+  return (
+    greatestCommonFactor(value.numerator, value.denominator) === 1 &&
+    (value.whole === 0 || value.numerator < value.denominator)
+  );
+}
+
+const SIMPLEST_FORM_PROMPT = /\b(simplify|simplest form|lowest terms)\b/i;
+const NAMED_DENOMINATOR_PROMPT = /\bwith (?:a )?denominator (\d+)\b/i;
+
+/**
+ * Feedback when an equal fraction is not in the form the question asks for:
+ * simplest form ("Simplify 8/12.") or a named denominator ("... with denominator 20.").
+ * A rule applies only when the stored answer is itself in that form.
+ */
+function fractionFormFeedback(prompt: string, submitted: MixedNumeral, expected: MixedNumeral) {
+  if (SIMPLEST_FORM_PROMPT.test(prompt) && isSimplestForm(expected) && !isSimplestForm(submitted)) {
+    return "That is equal, but it is not in simplest form yet. Divide the top and bottom by a common factor again.";
+  }
+  const denominator = Number(prompt.match(NAMED_DENOMINATOR_PROMPT)?.[1]);
+  if (
+    denominator &&
+    expected.whole === 0 &&
+    expected.denominator === denominator &&
+    (submitted.whole !== 0 || submitted.denominator !== denominator)
+  ) {
+    return `That is equal, but the question asks for denominator ${denominator}. Multiply the top and bottom by the same number.`;
+  }
+  return null;
 }
 
 function parseFlexibleFraction(value: string) {
@@ -1671,7 +1709,9 @@ export default function TypedResponseActivity({
     orderingAnswerParts.length >= 4 &&
     /Type the numbers from (smallest to largest|largest to smallest)/i.test(questionData.prompt) &&
     orderingAnswerParts.every((part) => /^\d+$/.test(part));
-  const isFractionInput = declaredInputType === "fraction";
+  // One fraction box cannot hold an answer such as "15/36 and 14/36", so those use the typed field.
+  const answerHasSeveralFractions = (questionData.answer.match(/\d+\s*\/\s*\d+/g) ?? []).length > 1;
+  const isFractionInput = declaredInputType === "fraction" && !answerHasSeveralFractions;
   const isMixedNumberInput = declaredInputType === "mixed";
   const isFlexibleFractionInput = declaredInputType === "flexible_fraction";
   const isStructuredFractionResponse =
@@ -1708,6 +1748,7 @@ export default function TypedResponseActivity({
   const [fractionWholeInput, setFractionWholeInput] = useState("");
   const [fractionNumeratorInput, setFractionNumeratorInput] = useState("");
   const [fractionDenominatorInput, setFractionDenominatorInput] = useState("");
+  const [fractionFormMessage, setFractionFormMessage] = useState("");
   const [conversionDecimalInput, setConversionDecimalInput] = useState("");
   const [conversionPercentInput, setConversionPercentInput] = useState("");
   const [percentMethodStep, setPercentMethodStep] = useState(0);
@@ -1848,6 +1889,7 @@ export default function TypedResponseActivity({
       setFractionWholeInput("");
       setFractionNumeratorInput("");
       setFractionDenominatorInput(questionData.fixedDenominator ? String(questionData.fixedDenominator) : "");
+      setFractionFormMessage("");
       setConversionDecimalInput("");
       setConversionPercentInput("");
       setPercentMethodStep(0);
@@ -2225,17 +2267,9 @@ export default function TypedResponseActivity({
 
   function check() {
     if (isFractionDecimalPercentConversion && fractionDecimalPercentConversionVisual) {
-      const decimalMatches =
-        normalizeDecimalEquivalent(conversionDecimalInput) ===
-        normalizeDecimalEquivalent(fractionDecimalPercentConversionVisual.decimalAnswer);
       const normalizedPercent = conversionPercentInput.trim().replace(/\s+/g, "");
-      const expectedPercent = fractionDecimalPercentConversionVisual.percentAnswer;
-      const percentMatches =
-        normalizedPercent === expectedPercent ||
-        normalizedPercent === expectedPercent.replace("%", "");
-
       const submittedConversion = `${conversionDecimalInput.trim()}; ${normalizedPercent.replace(/%$/, "")}%`;
-      if (decimalMatches && percentMatches) {
+      if (conversionTypedMatches(conversionDecimalInput, conversionPercentInput, fractionDecimalPercentConversionVisual)) {
         onCorrect?.(submittedConversion);
       } else {
         onWrong?.(submittedConversion);
@@ -2587,6 +2621,7 @@ export default function TypedResponseActivity({
     }
 
     if (isStructuredFractionResponse) {
+      setFractionFormMessage("");
       const whole = normalizeNumberInput(fractionWholeInput);
       const numerator = normalizeNumberInput(fractionNumeratorInput);
       const denominator = normalizeNumberInput(
@@ -2629,15 +2664,19 @@ export default function TypedResponseActivity({
         return;
       }
 
-      const matchesAcceptedFraction = acceptedAnswerList.some((answerOption) => {
-        const expectedFraction =
-          parseStructuredFraction(answerOption) ?? parseFlexibleFraction(answerOption);
-        return expectedFraction ? mixedNumeralsEquivalent(parsed, expectedFraction) : false;
-      });
+      const equalAcceptedFractions = acceptedAnswerList
+        .map((answerOption) => parseStructuredFraction(answerOption) ?? parseFlexibleFraction(answerOption))
+        .filter((expectedFraction): expectedFraction is MixedNumeral =>
+          expectedFraction !== null && mixedNumeralsEquivalent(parsed, expectedFraction)
+        );
+      const formFeedback = equalAcceptedFractions.map((expectedFraction) =>
+        fractionFormFeedback(questionData.prompt, parsed, expectedFraction)
+      );
 
-      if (matchesAcceptedFraction) {
+      if (formFeedback.some((feedback) => feedback === null)) {
         onCorrect?.(submittedFraction);
       } else {
+        setFractionFormMessage(formFeedback[0] ?? "");
         onWrong?.(submittedFraction);
       }
       return;
@@ -3839,6 +3878,11 @@ export default function TypedResponseActivity({
                       <span className="text-slate-400">complete the fraction</span>
                     )}
                   </div>
+                ) : null}
+                {fractionFormMessage ? (
+                  <p role="status" className="mt-3 rounded-2xl bg-amber-50 px-3 py-2 text-sm font-semibold text-amber-800">
+                    {fractionFormMessage}
+                  </p>
                 ) : null}
               </div>
             </div>

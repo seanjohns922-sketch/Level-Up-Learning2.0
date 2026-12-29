@@ -1,7 +1,8 @@
 "use client";
 
-import { Check, Hand } from "lucide-react";
-import { useMemo, useState } from "react";
+import { Check, Flag } from "lucide-react";
+import { useMemo, useRef, useState } from "react";
+import DragPiece from "@/components/drag/DragPiece";
 
 const fmt = (n: number) => n.toLocaleString();
 
@@ -43,6 +44,7 @@ export default function NumberLineTap({
 }) {
   const [value, setValue] = useState<number | null>(null);
   const [correct, setCorrect] = useState(false);
+  const lineRef = useRef<HTMLDivElement>(null);
 
   const range = max - min || 1;
 
@@ -71,14 +73,16 @@ export default function NumberLineTap({
     return values;
   }, [min, max]);
 
-  function handlePointerDown(e: React.PointerEvent<HTMLDivElement>) {
-    if (correct) return;
-    const rect = e.currentTarget.getBoundingClientRect();
-    const pct = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+  /** Where a tap or a dropped flag lands, snapped to the nearest whole number (with a little give near the target). */
+  function placeAt(clientX: number, pointerType: string) {
+    const line = lineRef.current;
+    if (correct || !line) return;
+    const rect = line.getBoundingClientRect();
+    const pct = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
     const raw = min + pct * range;
     const snapped = Math.round(raw);
     const clamped = Math.max(min, Math.min(max, snapped));
-    const hitRadiusPx = e.pointerType === "touch" ? 24 : e.pointerType === "pen" ? 20 : 16;
+    const hitRadiusPx = pointerType === "touch" ? 24 : pointerType === "pen" ? 20 : 16;
     const pixelTolerance = Math.ceil((range / Math.max(1, rect.width)) * hitRadiusPx);
     const hitTolerance = Math.max(1, Math.min(Math.ceil(range * 0.025), pixelTolerance));
     const acceptedValue = Math.abs(clamped - target) <= hitTolerance ? target : clamped;
@@ -96,9 +100,20 @@ export default function NumberLineTap({
 
   return (
     <div className="w-full">
-      <div className="text-sm text-muted-foreground mb-3">
-        <Hand className="inline-block h-4 w-4 align-[-3px]" /> Tap on the number line to place{" "}
-        <span className="font-bold text-foreground">{target}</span>
+      <div className="mb-3 flex flex-wrap items-center gap-3">
+        {correct ? null : (
+          <DragPiece
+            label={`Flag for ${target}. Drag it onto the number line`}
+            accepts={(id) => id === "number-line"}
+            onPlace={(id, at) => { if (id && at) placeAt(at.x, "touch"); }}
+            className="flex items-center gap-1.5 rounded-xl border-2 border-b-[5px] border-amber-400 bg-amber-50 px-3 py-2 text-xl font-black text-amber-900"
+          >
+            <Flag aria-hidden className="h-6 w-6 fill-amber-400 text-amber-700" />{target}
+          </DragPiece>
+        )}
+        <span className="text-base font-bold text-muted-foreground">
+          Drag the flag to where <span className="text-foreground">{target}</span> belongs, or tap the line.
+        </span>
       </div>
 
       <div
@@ -122,8 +137,10 @@ export default function NumberLineTap({
 
         {/* Inner container for ticks & markers, inset to match line */}
         <div
-          className="absolute left-6 right-6 top-0 bottom-0 cursor-pointer touch-none"
-          onPointerDown={handlePointerDown}
+          ref={lineRef}
+          data-drop-target="number-line"
+          className="absolute left-6 right-6 top-0 bottom-0 cursor-pointer touch-none rounded-lg data-[drag-over]:bg-amber-100/60"
+          onPointerDown={(e) => placeAt(e.clientX, e.pointerType)}
         >
           {/* Minor ticks */}
           {minorTicks.map((t) => {

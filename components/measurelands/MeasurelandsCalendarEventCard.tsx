@@ -1,6 +1,9 @@
 "use client";
 
+import { useState } from "react";
 import { Compass } from "lucide-react";
+import DragPiece from "@/components/drag/DragPiece";
+import { useLessonLevel } from "@/lib/level1-look";
 import ReadAloudBtn from "@/components/ReadAloudBtn";
 import OptionReadAloudButton from "@/components/OptionReadAloudButton";
 import { MeasurelandsEventBadge } from "@/components/measurelands/MeasurelandsEventBadge";
@@ -10,6 +13,7 @@ type EventTask = Extract<PracticeTask, { kind: "calendarEvent" }>;
 type EventMark = { date: number; label: string; icon: string };
 
 const WEEKDAYS = ["M", "T", "W", "T", "F", "S", "S"];
+const DATE_PREFIX = "date-";
 
 /* ── Gold/violet Meazurex shell (matches the other Calendar Quest cards) ── */
 function Shell({
@@ -56,6 +60,7 @@ function CalendarGrid({
   events = [],
   highlightDate,
   onTapDate,
+  dropDates = false,
 }: {
   days: number;
   startWeekday: number;
@@ -63,6 +68,8 @@ function CalendarGrid({
   events?: EventMark[];
   highlightDate?: number;
   onTapDate?: (date: number) => void;
+  /** Each date also takes a dragged sticker. */
+  dropDates?: boolean;
 }) {
   const eventByDate = new Map(events.map((e) => [e.date, e]));
   const cells: Array<number | null> = [
@@ -91,7 +98,8 @@ function CalendarGrid({
               type="button"
               onClick={() => onTapDate?.(date)}
               disabled={!tappable}
-              className="relative flex aspect-square items-center justify-center rounded-[14px] border-2 text-lg font-black transition disabled:cursor-default"
+              data-drop-target={dropDates ? `${DATE_PREFIX}${date}` : undefined}
+              className="relative flex aspect-square items-center justify-center rounded-[14px] border-2 text-lg font-black transition disabled:cursor-default data-[drag-over]:ring-4 data-[drag-over]:ring-[#7c3aed]/40"
               style={{
                 borderColor: isHi ? "rgba(91,33,182,0.8)" : "rgba(214,184,108,0.5)",
                 background: isHi ? "rgba(124,58,237,0.16)" : "rgba(255,255,255,0.9)",
@@ -167,6 +175,34 @@ function WhenScene({ task, onCorrect, onWrong }: { task: EventTask; onCorrect: (
 }
 
 /* ── Activity B: place the event (tap the date to drop it on) ── */
+/* ── Level 1: drag the event sticker onto its date (or tap the date) ── */
+function StickerPlaceScene({ task, onCorrect, onWrong }: { task: EventTask; onCorrect: () => void; onWrong: (answer?: string) => void }) {
+  const [stuck, setStuck] = useState(false);
+  const label = task.placeLabel ?? "Event";
+  const icon = task.placeIcon ?? "party";
+  function place(date: number) {
+    if (stuck) return;
+    if (date !== task.targetDate) return onWrong(String(date));
+    setStuck(true);
+    window.setTimeout(onCorrect, 750);
+  }
+  return (
+    <Shell badge={task.badgeLabel ?? "Place the Event"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
+      {stuck ? null : <div className="mx-auto mb-3 flex max-w-[480px] items-center justify-center gap-3">
+        <DragPiece label={`Drag the ${label} sticker`} accepts={(target) => target.startsWith(DATE_PREFIX)} onPlace={(target) => { if (target) place(Number(target.slice(DATE_PREFIX.length))); }}
+          className="flex items-center gap-3 rounded-[22px] border-[3px] border-dashed border-[rgba(124,58,237,0.55)] bg-white px-4 py-3 shadow-[0_10px_22px_rgba(60,42,99,0.15)]">
+          <MeasurelandsEventBadge iconKey={icon} label={label} size="lg" />
+          <span className="text-lg font-black text-[#5b21b6]">{label}</span>
+        </DragPiece>
+        <span className="max-w-[200px] text-sm font-bold leading-tight text-[#5f4725]">Drag the sticker onto the date, or tap the date.</span>
+      </div>}
+      <CalendarGrid days={task.days} startWeekday={task.startWeekday} monthLabel={task.monthLabel} dropDates={!stuck}
+        events={stuck ? [{ date: task.targetDate ?? 0, label, icon }] : []}
+        onTapDate={stuck ? undefined : place} />
+    </Shell>
+  );
+}
+
 function PlaceScene({ task, onCorrect, onWrong }: { task: EventTask; onCorrect: () => void; onWrong: () => void }) {
   return (
     <Shell badge={task.badgeLabel ?? "Place the Event"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
@@ -217,10 +253,11 @@ export function MeasurelandsCalendarEventCard({
 }: {
   task: EventTask;
   onCorrect: () => void;
-  onWrong: () => void;
+  onWrong: (answer?: string) => void;
 }) {
+  const lessonLevel = useLessonLevel();
   if (task.scene === "intro") return <IntroScene task={task} onCorrect={onCorrect} />;
-  if (task.scene === "place") return <PlaceScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
+  if (task.scene === "place") return lessonLevel === 1 ? <StickerPlaceScene task={task} onCorrect={onCorrect} onWrong={onWrong} /> : <PlaceScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
   if (task.scene === "compare") return <CompareScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
   return <WhenScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
 }

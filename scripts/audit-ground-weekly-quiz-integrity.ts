@@ -54,6 +54,58 @@ for (let week = 1; week <= 12; week += 1) {
   }
 }
 
+// Answer positions: in each quiz no slot collects more than half the answers, and the slots never
+// fall into a run a child could learn (one slot three times, 1-2-1-2, or a staircase like 3-2-1-3).
+const READING_ORDER = new Set(["Yes|No", "Group A|Group B|equal"]);
+for (let week = 1; week <= 12; week += 1) {
+  const bySize = new Map<number, number[]>();
+  for (const question of buildPrepNumberNexusWeeklyQuiz(week)) {
+    if (!question.options || READING_ORDER.has(question.options.join("|"))) continue;
+    bySize.set(question.options.length, [...(bySize.get(question.options.length) ?? []), question.correctIndex!]);
+  }
+  for (const [size, slots] of bySize) {
+    if (slots.length < 4) continue;
+    const most = Math.max(...Array.from({ length: size }, (_, slot) => slots.filter((value) => value === slot).length));
+    assert(most <= Math.ceil(slots.length / 2), `Week ${week} quiz puts ${most} of ${slots.length} answers in one slot.`);
+    const run = slots.findIndex((slot, index) => {
+      const next = slots.slice(index, index + 4);
+      const steps = next.slice(1).map((value, step) => (value - next[step]! + size) % size);
+      return (next.length >= 3 && steps[0] === 0 && steps[1] === 0)
+        || (next.length === 4 && ((steps[0] !== 0 && steps.every((value) => value === steps[0])) || (next[0] === next[2] && next[1] === next[3])));
+    });
+    assert.equal(run, -1, `Week ${week} quiz answer slots (${slots.map((slot) => slot + 1).join(" ")}) fall into a pattern at question ${run + 1}.`);
+  }
+}
+
+// No picture is asked about twice in one quiz with the same answer, whatever the wording.
+for (let week = 1; week <= 12; week += 1) {
+  const seen = new Map<string, string>();
+  for (const question of buildPrepNumberNexusWeeklyQuiz(week)) {
+    if (!question.visual) continue;
+    const { choices: _choices, ...picture } = question.visual as Record<string, unknown>;
+    const key = JSON.stringify([picture, answerOf(question)]);
+    assert(!seen.has(key), `${question.id} repeats ${seen.get(key)}: the same picture with the same answer.`);
+    seen.set(key, question.id);
+  }
+}
+
+// Pattern choices: a wrong choice never repeats correctly, so a child who picks it is truly wrong.
+const repeats = (tokens: readonly string[]) => Array.from({ length: Math.floor(tokens.length / 2) }, (_, index) => index + 1)
+  .some((period) => tokens.length % period === 0 && tokens.every((token, index) => token === tokens[index % period]));
+for (const question of buildPrepNumberNexusWeeklyQuiz(11)) {
+  const visual = question.visual;
+  if (visual?.type !== "ground_quiz_pattern") continue;
+  question.options!.forEach((option, index) => {
+    if (index === question.correctIndex) return;
+    const tokens = patternOptionTokens(option, visual.choices);
+    if (visual.choices) assert(!repeats(tokens), `${question.id} wrong choice ${option} is itself a repeating pattern.`);
+    else if (!visual.sequence.includes("?")) {
+      const shown = visual.sequence;
+      assert(!shown.every((token, at) => token === tokens[at % tokens.length]) || shown.length % tokens.length !== 0, `${question.id} wrong unit ${option} also builds the shown pattern.`);
+    }
+  });
+}
+
 // Hands-on quiz forms: each lesson's questions get the interaction approved for it, and every
 // interaction can still give the right answer and a wrong one.
 const HANDS_ON: Record<string, string> = {

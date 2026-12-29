@@ -99,16 +99,16 @@ const TEACHING_MOMENTS: NonNullable<CompareTask["teachingMoments"]> = [
     narration: "Leaf goes first. Boot goes next. Rock goes last because it is heaviest.",
   },
   {
-    id: "coin-chair-watermelon",
+    id: "pencil-chair-watermelon",
     title: "Heaviest Goes Last",
     objects: [
-      { ...toWeek2MassCompareObject(WEEK2_MASS_OBJECTS.coin, "rose") },
+      { ...toWeek2MassCompareObject(WEEK2_MASS_OBJECTS.pencil, "rose") },
       { ...toWeek2MassCompareObject(WEEK2_MASS_OBJECTS.chair, "gold") },
       { ...toWeek2MassCompareObject(WEEK2_MASS_OBJECTS.watermelon, "leaf") },
     ],
-    left: { ...toWeek2MassCompareObject(WEEK2_MASS_OBJECTS.coin, "rose") },
+    left: { ...toWeek2MassCompareObject(WEEK2_MASS_OBJECTS.pencil, "rose") },
     right: { ...toWeek2MassCompareObject(WEEK2_MASS_OBJECTS.watermelon, "leaf") },
-    narration: "Coin is lightest. Watermelon is heaviest. We line them up from lightest to heaviest.",
+    narration: "Pencil is lightest. Watermelon is heaviest. We line them up from lightest to heaviest.",
   },
 ];
 
@@ -146,7 +146,7 @@ function buildLightestToHeaviestTask(memory: LessonMemory): CompareTask {
     objects: shuffle(ordered),
     orderedIds: ordered.map((item) => item.id),
     correctOptionId: ordered[ordered.length - 1]!.id,
-    feedback: { correct: "Great ordering!", wrong: "Try the lightest one first." },
+    feedback: { correct: "Great ordering!", wrong: "Start with the lightest one." },
   };
 }
 
@@ -155,8 +155,11 @@ function buildBalanceBridgeTask(memory: LessonMemory): CompareTask {
   const ordered = buildAscendingObjects(set);
   const prefix = [ordered[0]!, ordered[1]!, ordered[2]!];
   const correct = ordered[3]!;
-  const distractorA = toWeek2MassCompareObject(set.items[0]!, choose(ACCENTS), "-dA");
-  const distractorB = toWeek2MassCompareObject(set.items[1]!, choose(ACCENTS), "-dB");
+  // Wrong choices are two of the shown sizes, picked at random so they vary. None is bigger than the
+  // answer: a bigger one would also continue the pattern, so there would be two right answers.
+  const [shownA, shownB] = shuffle(prefix).slice(0, 2);
+  const distractorA = { ...shownA!, id: `${shownA!.id}-dA`, accent: choose(ACCENTS) };
+  const distractorB = { ...shownB!, id: `${shownB!.id}-dB`, accent: choose(ACCENTS) };
 
   return {
     kind: "measurementCompare",
@@ -197,8 +200,9 @@ export function buildMeasurelandsWeek2Lesson2QuizTasks(): PracticeTask[] {
   const q5Set = buildAscendingObjects(WEEK2_QUAD_SETS[1]!);
 
   const q4Correct = q4Set[3]!;
-  const q4DistractorA = { ...q4Set[0]!, id: `${q4Set[0]!.id}-qa` };
-  const q4DistractorB = { ...q4Set[1]!, id: `${q4Set[1]!.id}-qb` };
+  const [q4ShownA, q4ShownB] = shuffle(q4Set.slice(0, 3)).slice(0, 2);
+  const q4DistractorA = { ...q4ShownA!, id: `${q4ShownA!.id}-qa` };
+  const q4DistractorB = { ...q4ShownB!, id: `${q4ShownB!.id}-qb` };
 
   return [
     {
@@ -211,7 +215,7 @@ export function buildMeasurelandsWeek2Lesson2QuizTasks(): PracticeTask[] {
       objects: shuffle(q1Set),
       orderedIds: q1Set.map((item) => item.id),
       correctOptionId: q1Set[2]!.id,
-      feedback: { correct: "Great ordering!", wrong: "Try the lightest one first." },
+      feedback: { correct: "Great ordering!", wrong: "Start with the lightest one." },
     },
     {
       kind: "measurementCompare",

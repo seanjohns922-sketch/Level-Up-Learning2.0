@@ -16,37 +16,58 @@ const BRASS = { lo: "#B8860B", hi: "#F0D888", mid: "#D9B25A" };
 const GLASS = { top: "#F4FAFF", mid: "#E6F1F8", bot: "#D4E4EE" };
 const LIQUID = { hi: "#F26D4E", mid: "#E4472E", lo: "#B5301C" }; // one consistent warm colour
 
-// Portrait geometry (SVG units). Scale runs 0 (bottom) → max (top).
+// Portrait geometry (SVG units). Scale runs `min` (bottom, 0 by default) → max (top).
 const CX = 40;
-const TOP_Y = 40; // y of `max`
-const BOT_Y = 268; // y of 0
+export const THERMO_TOP_Y = 40; // y of `max`
+export const THERMO_BOT_Y = 268; // y of `min`
+const TOP_Y = THERMO_TOP_Y;
+const BOT_Y = THERMO_BOT_Y;
 const BULB_CY = 292;
 const BULB_R = 17;
 const TUBE_W = 15;
 
 export function MeasurelandsThermometer({
   value,
+  min = 0,
   max = 50,
   display = "analog",
   size = 150,
+  maxHeight,
+  rise = false,
+  marker,
+  grip,
 }: {
   value: number;
+  /** Bottom of the scale: 0, or below zero for Level 6 temperatures (−10). */
+  min?: number;
+  /** The liquid rises to a new reading instead of jumping (a Level 4 reading is taken). */
+  rise?: boolean;
+  /** A blue line marking an earlier reading, such as the morning temperature. */
+  marker?: { value: number; label: string };
+  /** An orange grip on the liquid's top, for a thermometer the child sets by dragging. */
+  grip?: boolean;
   /** Top of the scale. Labels every 10°, a longer mark every 5°, minors every 1°. */
   max?: number;
   display?: "analog" | "digital";
   size?: number;
+  /** A CSS height the thermometer must fit inside (it narrows to keep its shape), e.g. "60vh". */
+  maxHeight?: string;
 }) {
+  const aspect = marker ? 134 : 90;
+  const width = maxHeight ? `min(${size}px, calc(${maxHeight} * ${aspect} / 320))` : size;
   const [uid] = useState(() => Math.random().toString(36).slice(2, 9));
-  const yFor = (v: number) => BOT_Y - (Math.max(0, Math.min(max, v)) / max) * (BOT_Y - TOP_Y);
+  const yFor = (v: number) => BOT_Y - ((Math.max(min, Math.min(max, v)) - min) / (max - min)) * (BOT_Y - TOP_Y);
+  // A wide scale (more than 30 degrees below and above) labels every 10; a short one every 5.
+  const labelEvery = max - min > 30 ? 10 : 5;
 
   if (display === "digital") {
-    return <DigitalThermometer value={value} size={size} uid={uid} />;
+    return <DigitalThermometer value={value} size={width} uid={uid} />;
   }
 
   const ticks = [];
-  for (let v = 0; v <= max; v += 1) {
+  for (let v = min; v <= max; v += 1) {
     const y = yFor(v);
-    const isMajor = v % 10 === 0;
+    const isMajor = v % labelEvery === 0;
     const isFive = !isMajor && v % 5 === 0;
     const len = isMajor ? 15 : isFive ? 9 : 5;
     ticks.push(
@@ -65,7 +86,7 @@ export function MeasurelandsThermometer({
     if (isMajor) {
       ticks.push(
         <text key={`n${v}`} x={CX + TUBE_W / 2 + 21} y={y + 4} fontSize={12} fontWeight={800} fill={MARK}>
-          {v}
+          {v < 0 ? `−${-v}` : v}
         </text>,
       );
     }
@@ -74,8 +95,8 @@ export function MeasurelandsThermometer({
   const liquidTopY = yFor(value);
 
   return (
-    <div className="mx-auto" style={{ width: size }}>
-      <svg viewBox="0 0 90 320" width="100%" role="img" aria-label={`A thermometer reading ${value} degrees Celsius`}>
+    <div className="mx-auto" style={{ width }}>
+      <svg viewBox={marker ? "-44 0 134 320" : "0 0 90 320"} width="100%" role="img" aria-label={`A thermometer reading ${value} degrees Celsius`}>
         <defs>
           <linearGradient id={`glass-${uid}`} x1="0" y1="0" x2="1" y2="0">
             <stop offset="0" stopColor={GLASS.bot} />
@@ -87,6 +108,10 @@ export function MeasurelandsThermometer({
             <stop offset="0.5" stopColor={LIQUID.hi} />
             <stop offset="1" stopColor={LIQUID.mid} />
           </linearGradient>
+          {/* The sliding liquid stays inside the tube: it never shows below the bulb while it rises. */}
+          <clipPath id={`tube-${uid}`}>
+            <rect x={CX - TUBE_W / 2} y={TOP_Y - 8} width={TUBE_W} height={BULB_CY - (TOP_Y - 8)} />
+          </clipPath>
           <linearGradient id={`brass-${uid}`} x1="0" y1="0" x2="0" y2="1">
             <stop offset="0" stopColor={BRASS.hi} />
             <stop offset="0.5" stopColor={BRASS.mid} />
@@ -104,18 +129,32 @@ export function MeasurelandsThermometer({
 
         {/* liquid: bulb + column up to the reading */}
         <circle cx={CX} cy={BULB_CY} r={BULB_R - 3} fill={`url(#liquid-${uid})`} />
-        <rect x={CX - (TUBE_W - 7) / 2} y={liquidTopY} width={TUBE_W - 7} height={BULB_CY - liquidTopY} fill={`url(#liquid-${uid})`} rx={(TUBE_W - 7) / 2} />
+        {rise || grip ? (
+          // Drawn full and slid down to the reading, so a reading can rise to it instead of jumping.
+          <g clipPath={`url(#tube-${uid})`}>
+            <g style={{ transform: `translateY(${liquidTopY - TOP_Y}px)`, transition: rise ? "transform 1100ms ease-out" : undefined }} data-thermometer-liquid={value}>
+              <rect x={CX - (TUBE_W - 7) / 2} y={TOP_Y} width={TUBE_W - 7} height={BULB_CY - TOP_Y} fill={`url(#liquid-${uid})`} rx={(TUBE_W - 7) / 2} />
+            </g>
+          </g>
+        ) : <rect x={CX - (TUBE_W - 7) / 2} y={liquidTopY} width={TUBE_W - 7} height={BULB_CY - liquidTopY} fill={`url(#liquid-${uid})`} rx={(TUBE_W - 7) / 2} />}
         {/* glass highlight */}
         <rect x={CX - TUBE_W / 2 + 2} y={TOP_Y - 4} width={2.4} height={BULB_CY - TOP_Y} rx={1.2} fill="#FFFFFF" opacity={0.5} />
 
         {ticks}
         <text x={CX + TUBE_W / 2 + 21} y={TOP_Y - 14} fontSize={12} fontWeight={900} fill={MARK}>°C</text>
+        {marker ? (
+          <g aria-hidden="true">
+            <line x1={CX - TUBE_W / 2 - 12} x2={CX + TUBE_W / 2 + 2} y1={yFor(marker.value)} y2={yFor(marker.value)} stroke="#2563eb" strokeWidth={2.4} strokeLinecap="round" />
+            <text x={CX - TUBE_W / 2 - 14} y={yFor(marker.value) + 4} textAnchor="end" fontSize={10} fontWeight={800} fill="#1d4ed8">{marker.label}</text>
+          </g>
+        ) : null}
+        {grip ? <rect x={CX - 13} y={liquidTopY - 5} width={26} height={10} rx={5} fill="#f97316" stroke="#9a3412" strokeWidth={1.2} aria-hidden="true" /> : null}
       </svg>
     </div>
   );
 }
 
-function DigitalThermometer({ value, size, uid }: { value: number; size: number; uid: string }) {
+function DigitalThermometer({ value, size, uid }: { value: number; size: number | string; uid: string }) {
   return (
     <div className="mx-auto" style={{ width: size }}>
       <svg viewBox="0 0 120 320" width="100%" role="img" aria-label={`A digital thermometer reading ${value} degrees Celsius`}>

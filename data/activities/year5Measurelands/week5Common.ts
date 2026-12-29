@@ -100,7 +100,7 @@ function factorPairs(area: number, maxDim = 9): Array<[number, number]> {
 
 /** Two rectangles with the SAME area but DIFFERENT perimeter. */
 export function sameAreaPair(): [[number, number], [number, number]] {
-  const areas = shuffle([12, 16, 18, 20, 24]);
+  const areas = shuffle([12, 16, 18, 24, 36]);
   for (const a of areas) {
     const pairs = factorPairs(a);
     const distinct = pairs.filter((p, i) => pairs.findIndex((q) => q[0] + q[1] === p[0] + p[1]) === i);

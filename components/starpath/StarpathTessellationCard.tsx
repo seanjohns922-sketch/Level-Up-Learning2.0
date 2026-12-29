@@ -1,10 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Check } from "lucide-react";
 import { TaskHeading } from "@/components/starpath/StarpathShapeTaskCard";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
 import { getTile } from "@/data/activities/starpath/level6/tessellation";
+import DragPiece from "@/components/drag/DragPiece";
+import { useLessonLevel } from "@/lib/level1-look";
+import { PATCH_MIN_TILES, patchTask, STARPATH_TESSELLATION_LEVEL } from "@/lib/starpath-level5-6-hands-on";
 
 type Task = Extract<PracticeTask, { kind: "starpathTessellation" }>;
 type P = [number, number];
@@ -51,14 +54,55 @@ export function tileNodes(id: string): Node[] {
   return out;
 }
 
+/** Where a node sits: its middle, for ordering the patch outwards from the centre. */
+const centreOf = (n: Node): P => (n.pts ? [n.pts.reduce((s, p) => s + p[0], 0) / n.pts.length, n.pts.reduce((s, p) => s + p[1], 0) / n.pts.length] : [n.cx!, n.cy!]);
+const distance = (a: P, b: P) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+/** The places a patch fills, nearest the middle first: the first is laid for the child, the rest are dragged in. */
+const PATCH_SLOTS = 12;
+function patchSlots(nodes: Node[]): number[] {
+  const middle: P = [VW / 2, VH / 2];
+  return nodes.map((n, i) => ({ i, d: distance(centreOf(n), middle) })).sort((a, b) => a.d - b.d).slice(0, PATCH_SLOTS).map((x) => x.i);
+}
+
+/** A node moved so its middle is at 0,0: the tile on the piece the child drags. */
+function centred(n: Node): Node {
+  const [mx, my] = centreOf(n);
+  return n.pts ? { ...n, pts: n.pts.map((p) => [p[0] - mx, p[1] - my] as P) } : { ...n, cx: 0, cy: 0 };
+}
+
+function TileShape({ n, faint = false }: { n: Node; faint?: boolean }) {
+  const look = faint
+    ? { fill: "none", stroke: "rgba(148,163,255,0.35)", strokeDasharray: "4 3", strokeWidth: 1 }
+    : { fill: n.fill, fillOpacity: 0.82, stroke: "rgba(11,10,36,0.55)", strokeWidth: 1.1 };
+  return n.pts ? <polygon points={ptsStr(n.pts)} strokeLinejoin="round" {...look} /> : <circle cx={n.cx} cy={n.cy} r={n.r} {...look} />;
+}
+
 export default function StarpathTessellationCard({ task, onCorrect, onWrong }: { task: Task; onCorrect: (response?: string) => void; onWrong: (answer?: string) => void }) {
   const tile = getTile(task.tileId);
   const [chosen, setChosen] = useState<string | null>(null);
   const [settled, setSettled] = useState(false);
   const nodes = tileNodes(tile.id);
+  // Level 6: copies of the tile are dragged into a patch first; the question wakes once the patch is built.
+  const patch = useLessonLevel() === STARPATH_TESSELLATION_LEVEL && patchTask(task);
+  const slots = patchSlots(nodes);
+  const [placed, setPlaced] = useState<number[]>(() => slots.slice(0, 1));
+  const asleep = patch && placed.length < PATCH_MIN_TILES;
+  const svgRef = useRef<SVGSVGElement>(null);
+  /** A copy goes in the empty place nearest where it was let go (or, tapped, nearest the patch's middle). */
+  function placeCopy(at?: { x: number; y: number }) {
+    if (settled) return;
+    const open = slots.filter((i) => !placed.includes(i));
+    if (!open.length) return;
+    let point: P | null = null;
+    const box = svgRef.current?.getBoundingClientRect();
+    if (at && box && box.width) point = [((at.x - box.left) / box.width) * VW, ((at.y - box.top) / box.height) * VH];
+    const next = point ? open.reduce((best, i) => (distance(centreOf(nodes[i]!), point!) < distance(centreOf(nodes[best]!), point!) ? i : best), open[0]!) : open[0]!;
+    setPlaced((current) => [...current, next]);
+  }
+  const lift = (i: number) => { if (!settled && placed.length > 1) setPlaced((current) => current.filter((x) => x !== i)); };
 
   function submit() {
-    if (settled || !chosen) return;
+    if (settled || !chosen || asleep) return;
     setSettled(true);
     if (task.correctOptionIds.includes(chosen)) onCorrect(chosen); else onWrong(chosen);
   }
@@ -66,6 +110,35 @@ export default function StarpathTessellationCard({ task, onCorrect, onWrong }: {
   return (
     <div className="space-y-4">
       <TaskHeading prompt={task.prompt} speech={task.speakText} />
+      {patch ? (
+        <div className="mx-auto grid max-w-3xl items-center gap-4 md:grid-cols-[minmax(0,1fr)_210px]">
+          <div className="mx-auto w-fit rounded-2xl border border-cyan-300/25 bg-slate-950 p-2 shadow-[0_16px_40px_-20px_rgba(8,145,178,0.5)]">
+            <svg ref={svgRef} viewBox={`0 0 ${VW} ${VH}`} className="h-auto w-[min(24rem,82vw)]" role="img" aria-label={`A patch of ${placed.length} ${tile.name} tiles`} data-drop-target="tess-patch" data-tess-patch={placed.length}>
+              <clipPath id="tessclip"><rect x="0" y="0" width={VW} height={VH} rx="10" /></clipPath>
+              <g clipPath="url(#tessclip)">
+                {slots.filter((i) => !placed.includes(i)).map((i) => <TileShape key={`o${i}`} n={nodes[i]!} faint />)}
+                {placed.map((i) => (
+                  <g key={`t${i}`} role="button" tabIndex={0} aria-label={`Lift this ${tile.name} off`} className="cursor-pointer outline-none"
+                    onClick={() => lift(i)} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); lift(i); } }}>
+                    <TileShape n={nodes[i]!} />
+                  </g>
+                ))}
+              </g>
+            </svg>
+          </div>
+          <div className="flex flex-col gap-2">
+            <DragPiece label={`A ${tile.name} tile. Drag it into the patch, or tap to add it`} disabled={settled || placed.length >= slots.length}
+              accepts={(target) => target === "tess-patch"} onPlace={(_target, at) => placeCopy(at)}
+              className="flex min-h-[64px] items-center justify-center gap-2 rounded-xl border-2 border-violet-200 bg-white px-3 text-[15px] font-black text-indigo-950 shadow-sm">
+              <svg viewBox="-32 -32 64 64" width="44" height="44" aria-hidden="true"><TileShape n={centred(nodes[slots[0]!]!)} /></svg>
+              {tile.name}
+            </DragPiece>
+            <p className="m-0 text-[14px] font-bold leading-snug text-indigo-950" aria-live="polite">
+              {asleep ? `Drag copies into the patch. ${placed.length} of ${PATCH_MIN_TILES} placed. Tap a tile to lift it off.` : `${placed.length} tiles in the patch. Look at the gaps and the corners, then answer.`}
+            </p>
+          </div>
+        </div>
+      ) : (
       <div className="mx-auto w-fit rounded-2xl border border-cyan-300/25 bg-slate-950 p-2 shadow-[0_16px_40px_-20px_rgba(8,145,178,0.5)]">
         <svg viewBox={`0 0 ${VW} ${VH}`} className="h-auto w-[min(21rem,82vw)]" role="img" aria-label={`${tile.name} tiling`}>
           <clipPath id="tessclip"><rect x="0" y="0" width={VW} height={VH} rx="10" /></clipPath>
@@ -76,9 +149,11 @@ export default function StarpathTessellationCard({ task, onCorrect, onWrong }: {
           </g>
         </svg>
       </div>
+      )}
+      {asleep ? <p className="text-center text-[14px] font-bold text-indigo-900">The answers wake up once the patch has {PATCH_MIN_TILES} tiles.</p> : null}
       <div className="mx-auto grid max-w-md gap-2 sm:grid-cols-2">
         {task.options.map((option) => (
-          <button key={option.id} type="button" onClick={() => !settled && setChosen(option.id)} className={["rounded-2xl border-2 p-3 text-center text-sm font-black transition", chosen === option.id ? "border-cyan-500 bg-cyan-50 text-indigo-950 ring-2 ring-cyan-300" : "border-violet-200 bg-white text-indigo-900 hover:border-cyan-400"].join(" ")}>{option.label}</button>
+          <button key={option.id} type="button" disabled={asleep} onClick={() => !settled && !asleep && setChosen(option.id)} className={["rounded-2xl border-2 p-3 text-center text-sm font-black transition disabled:opacity-45", chosen === option.id ? "border-cyan-500 bg-cyan-50 text-indigo-950 ring-2 ring-cyan-300" : "border-violet-200 bg-white text-indigo-900 hover:border-cyan-400"].join(" ")}>{option.label}</button>
         ))}
       </div>
       <div className="flex justify-center">

@@ -9,7 +9,7 @@ import { COINS, moneyClass, type MoneyPiece } from "@/lib/money-pieces";
 /** Enough room for $20 in $1 coins; past that the purse is just being filled for fun. */
 const PURSE_LIMIT = 20;
 
-function MoneyPicture({ piece }: { piece: MoneyPiece }) {
+export function MoneyPicture({ piece }: { piece: MoneyPiece }) {
   return <img src={piece.src} alt="" draggable={false} className={moneyClass(piece)} />;
 }
 

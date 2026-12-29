@@ -283,6 +283,44 @@ const voyageQuizSource = fs.readFileSync(path.join(process.cwd(), "components/st
 check(/function changeAnswer\(\)[\s\S]+delete next\[answerKey\][\s\S]+setNonce/.test(voyageQuizSource), "Level 5 weekly quizzes must reopen the current task when an answer is changed");
 check(/Answer recorded\. You can change it before finishing the quiz\.[\s\S]+Change answer/.test(voyageQuizSource), "Level 5 weekly quizzes must offer immediate answer changes without revealing correctness");
 
+// Level 5 audit, 28 Dec 2026. Lessons and quizzes (not the frozen tests): the right choice is not
+// always the first button, yes/no answers do not alternate, solids are not pinned, "tap all" has
+// 1-3 valid nets of different shapes, quiz Lesson 1 blocks come from Lesson 1, and a retake differs.
+{
+  type Shown = PracticeTask & { mode?: string; solid?: string; textOptions?: Array<{ id: string }>; options?: Array<{ id: string }>; correctOptionIds?: string[]; netOptions?: unknown[] };
+  for (const lessonId of ["y5-space-w1-l2", "y5-space-w1-l3", "y5-space-w2-l3", "y5-space-w6-l3"]) {
+    const set = LEVEL_FIVE_LESSON_CONTENT[lessonId]!.createTaskSet();
+    const firsts: boolean[] = [];
+    const answers: string[] = [];
+    for (let call = 0; call < 30; call += 1) for (const make of set.activities) {
+      const task = make() as Shown;
+      const choices = task.textOptions ?? task.options;
+      if (!choices || choices.length !== 2 || !task.correctOptionIds) continue;
+      firsts.push(choices[0]!.id === task.correctOptionIds[0]);
+      answers.push(task.correctOptionIds[0]!);
+    }
+    check(firsts.length > 10 && firsts.filter(Boolean).length / firsts.length < 0.75, `${lessonId}: the right two-way choice is nearly always the first button`);
+    const alternates = answers.every((answer, index) => index === 0 || answer !== answers[index - 1]);
+    check(!alternates, `${lessonId}: two-way answers strictly alternate`);
+  }
+  for (const lessonId of ["y5-space-w1-l1", "y5-space-w2-l1", "y5-space-w3-l1"]) {
+    const set = LEVEL_FIVE_LESSON_CONTENT[lessonId]!.createTaskSet();
+    const solids = new Set<string>();
+    for (let call = 0; call < 12; call += 1) for (const make of set.activities) solids.add(String((make() as Shown).solid));
+    check(solids.size >= 3, `${lessonId}: the solid is pinned (${[...solids].join(", ")})`);
+  }
+  const select = LEVEL_FIVE_LESSON_CONTENT["y5-space-w3-l3"]!.createTaskSet().activities[2]!;
+  const validCounts = new Set<number>();
+  for (let call = 0; call < 40; call += 1) validCounts.add(((select() as Shown).correctOptionIds ?? []).length);
+  check(validCounts.size >= 2, "y5-space-w3-l3: 'Tap ALL' always has the same number of valid nets");
+  for (const [week, modes] of [[1, ["nameSolid"]], [2, ["solidParts", "solidFaces"]], [3, ["nameSolid", "solidFaces"]]] as const) {
+    const firstBlock = getStarpathQuizTasks("level-5", week)!.slice(0, 5) as Shown[];
+    check(firstBlock.every((task) => (modes as readonly string[]).includes(String(task.mode))), `Level 5 Week ${week} quiz Lesson 1 block is not from Lesson 1`);
+  }
+  const shown = (tasks: PracticeTask[]) => JSON.stringify(tasks.map((task) => ({ ...task, target: 0 })));
+  check(shown(getStarpathQuizTasks("level-5", 1)!) !== shown(getStarpathQuizTasks("level-5", 1)!) || shown(getStarpathQuizTasks("level-5", 6)!) !== shown(getStarpathQuizTasks("level-5", 6)!), "Level 5 weekly quizzes are identical on every attempt");
+}
+
 if (failures === 0) {
   console.log(`Starpath Level 5 audit passed: ${lessons} lessons, ${generators} generated lesson tasks, 105 weekly quiz questions and 40 independent assessment items validated.`);
 } else {

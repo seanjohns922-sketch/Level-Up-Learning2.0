@@ -1,16 +1,13 @@
-import { buildTask, classifyTask, selectValidTask } from "./netTasks";
+import { buildTask, classifyTask } from "./netTasks";
+import { selectValidVariedTask, varied } from "./lessonVariety";
 import { nameSolidTask, solidFacesTask } from "./solidTasks";
 import { lessonContent, taskSet, teaching } from "./lessonUtils";
 
 const kinds = ["starpathNet", "starpathNet", "starpathNet"] as const;
 
-export const createArrangeTaskSet = () => taskSet([buildTask, classifyTask, buildTask], teaching("Arrange the Faces", "Build your own net that folds into a cube.", "Place six faces edge to edge so they fold up into a cube with no overlaps. Use Fold it to test your net and fix it if two faces clash."));
-export const createTestFoldTaskSet = () => taskSet([classifyTask, classifyTask, selectValidTask], teaching("Test the Fold", "Test a net for overlaps and gaps.", "A net fails if two faces overlap, or if a face is missing. Fold it up and watch what happens."), 20);
-export const createCompareNetsTaskSet = () => taskSet([
-  (r, t) => nameSolidTask(r, t, "triPrism"),
-  (r, t) => solidFacesTask(r, t, "pyramid"),
-  (r, t) => nameSolidTask(r, t, "cuboid"),
-], teaching("Name the Solid", "Tell the solids apart by their nets.", "A rectangular prism, a triangular prism and a square pyramid each fold from their own net. Fold each one up and name the solid it makes."), 10);
+export const createArrangeTaskSet = () => taskSet([buildTask, varied(classifyTask), buildTask], teaching("Arrange the Faces", "Build your own net that folds into a cube.", "Place six faces edge to edge so they fold up into a cube with no overlaps. Use Fold it to test your net and fix it if two faces clash."));
+export const createTestFoldTaskSet = () => taskSet([varied(classifyTask), varied(classifyTask), selectValidVariedTask], teaching("Test the Fold", "Test a net for overlaps and gaps.", "A net fails if two faces overlap, or if a face is missing. Fold it up and watch what happens."), 20);
+export const createCompareNetsTaskSet = () => taskSet([varied(nameSolidTask), varied(solidFacesTask), varied(nameSolidTask)], teaching("Name the Solid", "Tell the solids apart by their nets.", "A rectangular prism, a triangular prism and a square pyramid each fold from their own net. Fold each one up and name the solid it makes."), 10);
 
 export const ARRANGE_CONTENT = lessonContent({
   title: "Arrange the Faces",

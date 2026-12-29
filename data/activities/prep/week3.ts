@@ -75,23 +75,25 @@ const backwardRotationPattern = [
   "power_drain",
 ] as const;
 
+// Lesson 3 sits in the counting-order week, so counting-order sequences (shared with Lesson 1)
+// sit between the word matches instead of repeating the same word-match kinds.
 const nameMatchRotationPattern = [
   "listen_tap",
   "match_the_word",
   "three_way_match",
   "word_number_match",
+  "missing_number",
   "hear_find",
   "match_group",
+  "tap_in_order",
   "flash_number",
   "fix_match",
   "count_match",
-  "listen_tap",
-  "word_number_match",
+  "number_train",
   "speech_bubble",
   "word_sequence",
-  "three_way_match",
+  "number_path",
   "numbot_says",
-  "match_the_word",
 ] as const;
 
 const memoryByLesson = new Map<string, Week3Memory>();
@@ -143,7 +145,7 @@ function objectLabel(objectType: GroundObjectType) {
   if (objectType === "robot_tokens") return "robots";
   if (objectType === "energy_orbs") return "energy cells";
   if (objectType === "number_orbs") return "number orbs";
-  if (objectType === "futuristic_coins") return "coins";
+  if (objectType === "futuristic_coins") return "gold tokens";
   return objectType;
 }
 
@@ -319,7 +321,7 @@ function sequenceTask(
     sequence,
     options,
     correctOptionId,
-    feedback: feedback ?? { correct: "Awesome counting!", wrong: "Try that one again." },
+    feedback: feedback ?? { correct: "Awesome counting!", wrong: "Count on from the first number to find what comes next." },
   };
 }
 
@@ -439,7 +441,7 @@ function createCountRocketsTask(lessonId: string, difficulty: Difficulty): Groun
   pushRecent(memory.recentObjects, objectType, 4);
   pushRecent(memory.recentKinds, "count_rockets", 4);
   const { options, correctOptionId } = buildNumeralOptions(target, memory, difficultyMaxTarget(difficulty), 3);
-  return { kind: "groundGrowingCount", prompt: `How many ${objectLabel(objectType)} now?`, speakText: `Count the ${objectLabel(objectType)}. How many now?`, targetNumber: target, objectType, revealMs: 420, options, correctOptionId, feedback: { correct: "Rocket count complete!", wrong: "Count again slowly." } };
+  return { kind: "groundGrowingCount", prompt: `How many ${objectLabel(objectType)} now?`, speakText: `Count the ${objectLabel(objectType)}. How many now?`, targetNumber: target, objectType, revealMs: 420, options, correctOptionId, feedback: { correct: "Rocket count complete!", wrong: "Count slowly, one for each object." } };
 }
 
 function createFastFlashCountTask(lessonId: string, difficulty: Difficulty): GroundFlashTask {
@@ -448,7 +450,7 @@ function createFastFlashCountTask(lessonId: string, difficulty: Difficulty): Gro
   const objectType = pickObject(memory);
   const { options, correctOptionId } = buildNumeralOptions(target, memory, difficultyMaxTarget(difficulty), 3);
   pushRecent(memory.recentKinds, "fast_flash_count", 4);
-  return { kind: "groundFlash", prompt: "What number did you see?", speakText: "What number did you see?", targetNumber: target, objectType, revealType: "numeral", revealMs: difficulty === "easy" ? 1200 : difficulty === "medium" ? 950 : 800, options, correctOptionId, feedback: { correct: "Fast finding!", wrong: "Watch the flash again." } };
+  return { kind: "groundFlash", prompt: "What number did you see?", speakText: "What number did you see?", targetNumber: target, objectType, revealType: "numeral", revealMs: difficulty === "easy" ? 1200 : difficulty === "medium" ? 950 : 800, options, correctOptionId, feedback: { correct: "Fast finding!", wrong: "Look for small groups you know, then put them together." } };
 }
 
 function createRocketCountdownTask(lessonId: string, difficulty: Difficulty): GroundSequenceTask {
@@ -560,7 +562,7 @@ function createListenAndTapNameTask(lessonId: string, difficulty: Difficulty): G
   const target = pickNameMatchTarget(memory, difficulty);
   const { options, correctOptionId } = buildGroundNumeralOptions(target, memory, 10, 3);
   pushRecent(memory.recentKinds, "listen_tap", 4);
-  return { kind: "groundMatch", prompt: "Listen and tap.", speakText: `Tap ${numberWord(target)}.`, targetNumber: target, visualType: "ground-number-card", promptType: "number_to_numeral", helperVariant: "speech_bubble", options, correctOptionId, feedback: { correct: "Great listening!", wrong: "Listen again and tap the number." } };
+  return { kind: "groundMatch", prompt: "Listen and tap.", speakText: `Tap ${numberWord(target)}.`, targetNumber: target, visualType: "ground-number-card", promptType: "number_to_numeral", helperVariant: "speech_bubble", options, correctOptionId, feedback: { correct: "Great listening!", wrong: "Say the number out loud, then find the one that matches." } };
 }
 
 function createWordNumberMatchTask(lessonId: string, difficulty: Difficulty): GroundMatchTask {
@@ -572,11 +574,11 @@ function createWordNumberMatchTask(lessonId: string, difficulty: Difficulty): Gr
 
   if (promptKind === "numeral_to_word") {
     const { options, correctOptionId } = buildGroundWordOptions(target, memory, 10, 3);
-    return { kind: "groundMatch", prompt: "Match the number.", speakText: `${numberWord(target)} matches number ${numberWord(target)}.`, targetNumber: target, targetNumberName: numberWord(target), visualType: "ground-number-card", promptType: "numeral_to_word", shownNumeral: target, options, correctOptionId, feedback: { correct: `Correct — ${numberWord(target)} matches ${target}.`, wrong: "Listen again and find the word." } };
+    return { kind: "groundMatch", prompt: "Match the number.", speakText: "Find the word for this number.", targetNumber: target, targetNumberName: numberWord(target), visualType: "ground-number-card", promptType: "numeral_to_word", shownNumeral: target, options, correctOptionId, feedback: { correct: `Correct — ${numberWord(target)} matches ${target}.`, wrong: "Say the number out loud, then find the word that says it." } };
   }
 
   const { options, correctOptionId } = buildGroundNumeralOptions(target, memory, 10, 3);
-  return { kind: "groundMatch", prompt: "Find the number.", speakText: `This word is ${numberWord(target)}. Find number ${numberWord(target)}.`, targetNumber: target, targetNumberName: numberWord(target), visualType: "ground-number-card", promptType: "word_to_numeral", shownWord: numberWord(target), options, correctOptionId, feedback: { correct: `Yes — ${numberWord(target)} is ${target}.`, wrong: "Listen again and find the number." } };
+  return { kind: "groundMatch", prompt: "Find the number.", speakText: `This word is ${numberWord(target)}. Find number ${numberWord(target)}.`, targetNumber: target, targetNumberName: numberWord(target), visualType: "ground-number-card", promptType: "word_to_numeral", shownWord: numberWord(target), options, correctOptionId, feedback: { correct: `Yes — ${numberWord(target)} is ${target}.`, wrong: "Say the number out loud, then find the one that matches." } };
 }
 
 function createMatchGroupTask(lessonId: string, difficulty: Difficulty): GroundMatchTask {
@@ -593,7 +595,7 @@ function createMatchTheWordTask(lessonId: string, difficulty: Difficulty): Groun
   const { options, correctOptionId } = buildGroundWordOptions(target, memory, 10, 3);
   pushRecent(memory.recentKinds, "match_the_word", 4);
   pushRecent(memory.recentPromptKinds, "match_the_word", 3);
-  return { kind: "groundMatch", prompt: "Find the word.", speakText: `Find the word ${numberWord(target)}.`, targetNumber: target, targetNumberName: numberWord(target), visualType: "ground-number-card", promptType: "word_audio_match", options, correctOptionId, feedback: { correct: `Yes — that word says ${numberWord(target)}.`, wrong: "Listen again and find the word." } };
+  return { kind: "groundMatch", prompt: "Find the word.", speakText: `Find the word ${numberWord(target)}.`, targetNumber: target, targetNumberName: numberWord(target), visualType: "ground-number-card", promptType: "word_audio_match", options, correctOptionId, feedback: { correct: `Yes — that word says ${numberWord(target)}.`, wrong: "Say the number out loud, then find the word that says it." } };
 }
 
 function createNumbotSaysNameTask(lessonId: string, difficulty: Difficulty): GroundMatchTask {
@@ -605,11 +607,11 @@ function createNumbotSaysNameTask(lessonId: string, difficulty: Difficulty): Gro
 
   if (promptKind === "word_audio_match") {
     const { options, correctOptionId } = buildGroundWordOptions(target, memory, 10, 3);
-    return { kind: "groundMatch", prompt: "Numbot says: find the word.", speakText: `Numbot says find the word ${numberWord(target)}.`, targetNumber: target, targetNumberName: numberWord(target), visualType: "ground-number-card", promptType: "word_audio_match", helperVariant: "numbot", options, correctOptionId, feedback: { correct: "Numbot powered up!", wrong: "Listen to Numbot again." } };
+    return { kind: "groundMatch", prompt: "Numbot says: find the word.", speakText: `Numbot says find the word ${numberWord(target)}.`, targetNumber: target, targetNumberName: numberWord(target), visualType: "ground-number-card", promptType: "word_audio_match", helperVariant: "numbot", options, correctOptionId, feedback: { correct: "Numbot powered up!", wrong: "Say Numbot's number out loud, then find the one that matches." } };
   }
 
   const { options, correctOptionId } = buildGroundNumeralOptions(target, memory, 10, 3);
-  return { kind: "groundMatch", prompt: "Numbot says: tap the number.", speakText: `Numbot says tap number ${numberWord(target)}.`, targetNumber: target, targetNumberName: numberWord(target), visualType: "ground-number-card", promptType: "number_to_numeral", helperVariant: "numbot", options, correctOptionId, feedback: { correct: "Numbot is happy!", wrong: "Listen to Numbot again." } };
+  return { kind: "groundMatch", prompt: "Listen to Numbot, then tap the number you hear.", speakText: `Numbot says tap number ${numberWord(target)}.`, targetNumber: target, targetNumberName: numberWord(target), visualType: "ground-number-card", promptType: "number_to_numeral", helperVariant: "numbot", options, correctOptionId, feedback: { correct: "Numbot is happy!", wrong: "Say Numbot's number out loud, then find the one that matches." } };
 }
 
 function createHearAndFindTask(lessonId: string, difficulty: Difficulty): GroundMatchTask {
@@ -621,15 +623,15 @@ function createHearAndFindTask(lessonId: string, difficulty: Difficulty): Ground
 
   if (promptKind === "quantity") {
     const { options, correctOptionId } = buildQuantityOptions(target, memory, 3);
-    return { kind: "groundMatch", prompt: "Listen. Which group matches?", speakText: `Find ${numberWord(target)}.`, targetNumber: target, targetNumberName: numberWord(target), visualType: "ground-quantity-card", promptType: "numeral_to_group", options, correctOptionId, feedback: { correct: "You found the right group!", wrong: "Count the group and listen again." } };
+    return { kind: "groundMatch", prompt: "Listen. Which group matches?", speakText: `Find ${numberWord(target)}.`, targetNumber: target, targetNumberName: numberWord(target), visualType: "ground-quantity-card", promptType: "numeral_to_group", options, correctOptionId, feedback: { correct: "You found the right group!", wrong: "Count the group, then match it to the number you hear." } };
   }
   if (promptKind === "word") {
     const { options, correctOptionId } = buildGroundWordOptions(target, memory, 10, 3);
-    return { kind: "groundMatch", prompt: "Listen and find the word.", speakText: `Find the word ${numberWord(target)}.`, targetNumber: target, targetNumberName: numberWord(target), visualType: "ground-number-card", promptType: "word_audio_match", options, correctOptionId, feedback: { correct: `Yes — that word says ${numberWord(target)}.`, wrong: "Listen again." } };
+    return { kind: "groundMatch", prompt: "Listen and find the word.", speakText: `Find the word ${numberWord(target)}.`, targetNumber: target, targetNumberName: numberWord(target), visualType: "ground-number-card", promptType: "word_audio_match", options, correctOptionId, feedback: { correct: `Yes — that word says ${numberWord(target)}.`, wrong: "Say the number out loud, then find the one that matches." } };
   }
 
   const { options, correctOptionId } = buildGroundNumeralOptions(target, memory, 10, 3);
-  return { kind: "groundMatch", prompt: "Find the number.", speakText: `Find ${numberWord(target)}.`, targetNumber: target, targetNumberName: numberWord(target), visualType: "ground-number-card", promptType: "number_to_numeral", options, correctOptionId, feedback: { correct: "Nice finding!", wrong: "Listen again." } };
+  return { kind: "groundMatch", prompt: "Listen, then tap the number you hear.", speakText: `Find ${numberWord(target)}.`, targetNumber: target, targetNumberName: numberWord(target), visualType: "ground-number-card", promptType: "number_to_numeral", options, correctOptionId, feedback: { correct: "Nice finding!", wrong: "Say the number out loud, then find the one that matches." } };
 }
 
 function createThreeWayMatchTask(lessonId: string, difficulty: Difficulty): GroundMatchTask {
@@ -669,16 +671,16 @@ function createSpeechBubbleMatchTask(lessonId: string, difficulty: Difficulty): 
 
   if (promptKind === "group") {
     const { options, correctOptionId } = buildQuantityOptions(target, memory, 3);
-    return { kind: "groundMatch", prompt: "Match the number bubble.", speakText: `Numbot says ${numberWord(target)}. Find the matching group.`, targetNumber: target, targetNumberName: numberWord(target), visualType: "ground-quantity-card", promptType: "numeral_to_group", helperVariant: "speech_bubble", options, correctOptionId, feedback: { correct: "Bubble matched!", wrong: "Count the group carefully." } };
+    return { kind: "groundMatch", prompt: "Listen, then tap the group with that many.", speakText: `Numbot says ${numberWord(target)}. Find the matching group.`, targetNumber: target, targetNumberName: numberWord(target), visualType: "ground-quantity-card", promptType: "numeral_to_group", helperVariant: "speech_bubble", options, correctOptionId, feedback: { correct: "Bubble matched!", wrong: "Count the group carefully." } };
   }
 
   if (promptKind === "word") {
     const { options, correctOptionId } = buildGroundWordOptions(target, memory, 10, 3);
-    return { kind: "groundMatch", prompt: "Match the number bubble.", speakText: `Numbot says ${numberWord(target)}. Find the word ${numberWord(target)}.`, targetNumber: target, targetNumberName: numberWord(target), visualType: "ground-number-card", promptType: "word_audio_match", helperVariant: "speech_bubble", options, correctOptionId, feedback: { correct: "Bubble matched!", wrong: "Listen again and find the word." } };
+    return { kind: "groundMatch", prompt: "Listen, then tap the word you hear.", speakText: `Numbot says ${numberWord(target)}. Find the word ${numberWord(target)}.`, targetNumber: target, targetNumberName: numberWord(target), visualType: "ground-number-card", promptType: "word_audio_match", helperVariant: "speech_bubble", options, correctOptionId, feedback: { correct: "Bubble matched!", wrong: "Say the number out loud, then find the word that says it." } };
   }
 
   const { options, correctOptionId } = buildGroundNumeralOptions(target, memory, 10, 3);
-  return { kind: "groundMatch", prompt: "Match the number bubble.", speakText: `Numbot says ${numberWord(target)}. Find the number.`, targetNumber: target, targetNumberName: numberWord(target), visualType: "ground-number-card", promptType: "number_to_numeral", helperVariant: "speech_bubble", options, correctOptionId, feedback: { correct: "Nice match!", wrong: "Listen again." } };
+  return { kind: "groundMatch", prompt: "Listen, then tap the number you hear.", speakText: `Numbot says ${numberWord(target)}. Find the number.`, targetNumber: target, targetNumberName: numberWord(target), visualType: "ground-number-card", promptType: "number_to_numeral", helperVariant: "speech_bubble", options, correctOptionId, feedback: { correct: "Nice match!", wrong: "Say the number out loud, then find the one that matches." } };
 }
 
 function createFlashNumberNameTask(lessonId: string, difficulty: Difficulty): GroundFlashTask {
@@ -687,7 +689,7 @@ function createFlashNumberNameTask(lessonId: string, difficulty: Difficulty): Gr
   const objectType = pickObject(memory);
   const { options, correctOptionId } = buildNumeralOptions(target, memory, 10, 3);
   pushRecent(memory.recentKinds, "flash_number", 4);
-  return { kind: "groundFlash", prompt: "What number did you see?", speakText: "What number did you see?", targetNumber: target, objectType, revealType: "numeral", revealMs: difficulty === "easy" ? 1200 : difficulty === "medium" ? 950 : 820, options, correctOptionId, feedback: { correct: "Fast finding!", wrong: "Watch again." } };
+  return { kind: "groundFlash", prompt: "What number did you see?", speakText: "What number did you see?", targetNumber: target, objectType, revealType: "numeral", revealMs: difficulty === "easy" ? 1200 : difficulty === "medium" ? 950 : 820, options, correctOptionId, feedback: { correct: "Fast finding!", wrong: "Look for small groups you know, then put them together." } };
 }
 
 function createMatchCountdownTask(lessonId: string, difficulty: Difficulty): GroundSequenceTask {
@@ -706,7 +708,7 @@ function createWordRevealTask(lessonId: string, difficulty: Difficulty): GroundM
   const target = pickNameMatchTarget(memory, difficulty);
   const { options, correctOptionId } = buildGroundNumeralOptions(target, memory, 10, 3);
   pushRecent(memory.recentKinds, "word_reveal", 4);
-  return { kind: "groundMatch", prompt: "Uncover the number.", speakText: `Find ${numberWord(target)}.`, targetNumber: target, targetNumberName: numberWord(target), visualType: "ground-number-card", promptType: "word_to_numeral", helperVariant: "memory", shownWord: numberWord(target), options, correctOptionId, feedback: { correct: `Yes — ${numberWord(target)} is ${target}.`, wrong: "Listen again and find the number." } };
+  return { kind: "groundMatch", prompt: "Uncover the number.", speakText: `Find ${numberWord(target)}.`, targetNumber: target, targetNumberName: numberWord(target), visualType: "ground-number-card", promptType: "word_to_numeral", helperVariant: "memory", shownWord: numberWord(target), options, correctOptionId, feedback: { correct: `Yes — ${numberWord(target)} is ${target}.`, wrong: "Say the number out loud, then find the one that matches." } };
 }
 
 function createFixTheMatchTask(lessonId: string, difficulty: Difficulty): GroundMatchTask {
@@ -715,7 +717,7 @@ function createFixTheMatchTask(lessonId: string, difficulty: Difficulty): Ground
   const { options, correctOptionId } = buildGroundWordOptions(target, memory, 10, 3);
   pushRecent(memory.recentKinds, "fix_match", 4);
   pushRecent(memory.recentPromptKinds, "fix_match", 3);
-  return { kind: "groundMatch", prompt: "What should the word be?", speakText: `Number ${numberWord(target)} needs the matching word. What should the word be?`, targetNumber: target, targetNumberName: numberWord(target), visualType: "ground-number-card", promptType: "numeral_to_word", shownNumeral: target, options, correctOptionId, feedback: { correct: `Correct — ${numberWord(target)} matches ${target}.`, wrong: "Look for the word that matches the number." } };
+  return { kind: "groundMatch", prompt: "What should the word be?", speakText: "This number needs its word. What should the word be?", targetNumber: target, targetNumberName: numberWord(target), visualType: "ground-number-card", promptType: "numeral_to_word", shownNumeral: target, options, correctOptionId, feedback: { correct: `Correct — ${numberWord(target)} matches ${target}.`, wrong: "Look for the word that matches the number." } };
 }
 
 function createWordSequenceTask(lessonId: string, difficulty: Difficulty): GroundMatchTask {
@@ -780,6 +782,10 @@ export function generatePrepWeek3Task(lessonId: string, difficulty: Difficulty =
       case "three_way_match": return createThreeWayMatchTask(lessonId, difficulty);
       case "word_reveal": return createWordRevealTask(lessonId, difficulty);
       case "word_sequence": return createWordSequenceTask(lessonId, difficulty);
+      case "missing_number": return createMissingNumberTask(lessonId, difficulty);
+      case "number_train": return createNumberTrainTask(lessonId, difficulty);
+      case "tap_in_order": return createTapInOrderTask(lessonId, difficulty);
+      case "number_path": return createNumberPathTask(lessonId, difficulty);
       default: return createListenAndTapNameTask(lessonId, difficulty);
     }
   }

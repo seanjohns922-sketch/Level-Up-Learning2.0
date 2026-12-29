@@ -105,7 +105,7 @@ function buildOrderTask(memory: LessonMemory): CapacityTask {
     badgeLabel: "Order the Capacities",
     items: shuffle(chosen.map(toItem)),
     orderedIds: ordered.map((c) => c.id),
-    feedback: { correct: "Perfectly ordered!", wrong: "Count the cups and try again." },
+    feedback: { correct: "Perfectly ordered!", wrong: "Count the cups for each container, then put them in order." },
   };
 }
 

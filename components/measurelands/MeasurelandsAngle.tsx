@@ -32,6 +32,7 @@ export function MeasurelandsAngle({
   arm2 = 95,
   benchmark = false,
   rightMark = false,
+  paper,
   size = 220,
 }: {
   kind?: "angle" | "line" | "ray";
@@ -43,6 +44,11 @@ export function MeasurelandsAngle({
   benchmark?: boolean;
   /** Draw the little right-angle square when this IS a right angle. */
   rightMark?: boolean;
+  /**
+   * The Level 3 right-angle tester: "target" rings the vertex as the place to drop a paper corner;
+   * "placed" lays the paper corner there, one edge along the first arm.
+   */
+  paper?: "target" | "placed";
   size?: number;
 }) {
   const [uid] = useState(() => Math.random().toString(36).slice(2, 9));
@@ -103,6 +109,17 @@ export function MeasurelandsAngle({
         </g>
       ) : null}
 
+      {/* paper corner: a square of paper, one edge on the first arm, the other a quarter turn round */}
+      {paper === "placed" ? (() => {
+        const side = Math.min(arm1, arm2, 92);
+        const [e1x, e1y] = pt(rot, side);
+        const [e2x, e2y] = pt(rot + 90, side);
+        return <g data-paper-corner="placed">
+          <path d={`M ${VX} ${VY} L ${e1x} ${e1y} L ${e1x + e2x - VX} ${e1y + e2y - VY} L ${e2x} ${e2y} Z`} fill="#fffbeb" fillOpacity={0.88} stroke="#c9a24f" strokeWidth={2} />
+          <path d={`M ${s1x} ${s1y} L ${scx} ${scy} L ${s2x} ${s2y}`} fill="none" stroke={BENCH} strokeWidth={2.5} />
+        </g>;
+      })() : null}
+
       {/* arms */}
       <line x1={VX} y1={VY} x2={a1x} y2={a1y} stroke={ARM} strokeWidth={7} strokeLinecap="round" />
       <line x1={VX} y1={VY} x2={a2x} y2={a2y} stroke={ARM2} strokeWidth={7} strokeLinecap="round" />
@@ -115,6 +132,9 @@ export function MeasurelandsAngle({
       )}
 
       <circle cx={VX} cy={VY} r={6.5} fill={VERTEX} />
+      {paper === "target" ? (
+        <circle cx={VX} cy={VY} r={24} fill="rgba(180,83,9,0.08)" stroke={BENCH} strokeWidth={2.5} strokeDasharray="6 5" data-drop-target="angle-vertex" className="data-[drag-over]:fill-[rgba(180,83,9,0.25)]" />
+      ) : null}
     </svg>
   );
 }

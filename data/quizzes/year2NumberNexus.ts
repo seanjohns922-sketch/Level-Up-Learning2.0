@@ -163,7 +163,8 @@ function buildLesson(week: number, lesson: Lesson): DraftQuestion[] {
       const h = Math.floor(target / 100);
       const t = Math.floor((target % 100) / 10);
       const o = target % 10;
-      return choice(questionId, lesson, `How is ${target} partitioned into place-value parts?`, `${h} hundreds, ${t} tens, ${o} ones`, [`${t} hundreds, ${h} tens, ${o} ones`, `${h} hundreds, ${o} tens, ${t} ones`, `${h - 1} hundreds, ${t} tens, ${o} ones`]);
+      const parts = (hundreds: number, tens: number, ones: number) => `${count(hundreds, "hundred")}, ${count(tens, "ten")}, ${count(ones, "one")}`;
+      return choice(questionId, lesson, `How is ${target} partitioned into place-value parts?`, parts(h, t, o), [parts(t, h, o), parts(h, o, t), parts(h - 1, t, o)]);
     }
     if (week === 2 && lesson === 2) {
       const target = [426, 709, 581, 340, 968][index]!;
@@ -265,8 +266,8 @@ function buildLesson(week: number, lesson: Lesson): DraftQuestion[] {
       return typed(questionId, lesson, "Where does the open number-line path finish?", a - b, { type: "jump_line", start: a, jumps: [tens, ones] });
     }
     if (week === 6 && lesson === 2) {
-      const a = [76, 84, 93, 105, 117][index]!;
-      const b = [24, 32, 41, 53, 68][index]!;
+      const a = [76, 85, 93, 64, 82][index]!;
+      const b = [24, 31, 47, 29, 56][index]!;
       return typed(questionId, lesson, `Subtract by splitting tens and ones: ${a} - ${b}.`, a - b);
     }
     if (week === 6 && lesson === 3) {

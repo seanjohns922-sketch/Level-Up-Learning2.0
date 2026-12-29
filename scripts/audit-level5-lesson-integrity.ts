@@ -9,12 +9,18 @@ import {
 } from "@/data/activities/year5Measurelands/registry";
 import { buildY5MeasurelandsWeek5QuizTasks } from "@/data/activities/year5Measurelands/week5Quiz";
 import { buildY5MeasurelandsWeek6QuizTasks } from "@/data/activities/year5Measurelands/week6Quiz";
+import { buildY5MeasurelandsWeek1QuizTasks } from "@/data/activities/year5Measurelands/week1Quiz";
+import { buildY5MeasurelandsWeek2QuizTasks } from "@/data/activities/year5Measurelands/week2Quiz";
+import { level5QuizSourceRepeats } from "@/data/activities/year5Measurelands/quizSources";
+import { convertTask } from "@/data/activities/year5Measurelands/week6Common";
 import { typed12Matches, typed24Matches } from "@/lib/time-notation";
 import { checkTask, compareTask, reflectTapTask, rotateTapTask } from "@/data/activities/starpath/level5/transformTasks";
 import { getStarpathQuizTasks } from "@/data/activities/starpath/ground/week1Quiz";
 import { LEVEL_FIVE_LESSON_CONTENT } from "@/data/activities/starpath/level5";
 import type { Point } from "@/data/activities/starpath/level5/coordinates";
 import { getPatternPeaksWeeklyQuizTasks } from "@/data/activities/patternPeaks/weeklyQuizBank";
+import { generatePatternPeaksQuestion } from "@/data/activities/patternPeaks/generator";
+import { PATTERN_PEAKS_PROGRAMS } from "@/data/programs/patternPeaks";
 import { getStatisticaWeeklyQuizTasks } from "@/data/activities/statistica/weeklyQuizBank";
 import { spotErrorTask } from "@/data/activities/statistica/level5";
 import { getChanceHollowWeeklyQuizTasks } from "@/data/activities/chanceHollow/weeklyQuizBank";
@@ -111,6 +117,17 @@ for (const lessonId of ["y5-w1-l2", "y5-w2-l1", "y5-w4-l1", "y5-w4-l2", "y5-w4-l
   assert(seen.size >= 40, `${lessonId} has only ${seen.size} different questions`);
 }
 
+// Number: a question shown as choices never tells the child to type ("Type Yes or No" once sat
+// on the Week 2 Lesson 3 pick-one reasonableness question).
+for (const week of YEAR5_PROGRAM) for (const lesson of week.lessons) {
+  for (const activity of lesson.activities ?? []) {
+    for (let run = 0; run < 40; run += 1) {
+      const question = generateQuestion(5, lesson, activity) as NumberQuestion;
+      if (question.kind === "multiple_choice") assert(!/\btype\b/i.test(question.prompt), `${lesson.id}: a pick-one question says "${question.prompt}"`);
+    }
+  }
+}
+
 // Number weekly quizzes: no repeated question, no lesson with one answer five times, and Week 10 is its own.
 const numberQuizKey = (question: { prompt: string; options?: string[] }) => `${question.prompt}|${(question.options ?? []).slice().sort().join("/")}`;
 for (let week = 1; week <= 12; week += 1) {
@@ -119,6 +136,24 @@ for (let week = 1; week <= 12; week += 1) {
   for (let lesson = 0; lesson < 3; lesson += 1) {
     const answers = quiz.slice(lesson * 5, lesson * 5 + 5).map((question) => question.correctValue ?? question.options?.[question.correctIndex ?? -1]);
     assert(new Set(answers).size > 1, `Number Level 5 Week ${week} Lesson ${lesson + 1} quiz answers "${answers[0]}" five times`);
+  }
+}
+// Divisibility questions only use tests the lessons teach (no test for 7 is taught), are marked
+// correctly, and their Yes/No answers do not simply alternate.
+for (let week = 1; week <= 12; week += 1) {
+  for (let lesson = 0; lesson < 3; lesson += 1) {
+    const questions = buildYear5NumberNexusWeeklyQuiz(week).slice(lesson * 5, lesson * 5 + 5);
+    const verdicts: string[] = [];
+    for (const question of questions) {
+      const asked = /^Is ([\d,]+) divisible by (\d+)\?$/.exec(question.prompt);
+      if (!asked) continue;
+      const [value, divisor] = [Number(asked[1]!.replaceAll(",", "")), Number(asked[2])];
+      assert([2, 3, 4, 5, 6, 8, 9, 10].includes(divisor), `Number Level 5 Week ${week}: "${question.prompt}" uses a divisibility test the lessons never teach`);
+      const keyed = question.options?.[question.correctIndex ?? -1];
+      assert.equal(keyed, value % divisor === 0 ? "Yes" : "No", `Number Level 5 Week ${week}: "${question.prompt}" is keyed ${keyed}`);
+      verdicts.push(keyed!);
+    }
+    if (verdicts.length === 5) assert(verdicts.some((verdict, i) => i > 0 && verdict === verdicts[i - 1]), `Number Level 5 Week ${week} Lesson ${lesson + 1}: divisibility answers alternate (${verdicts.join(", ")})`);
   }
 }
 const week9 = new Set(buildYear5NumberNexusWeeklyQuiz(9).map(numberQuizKey));
@@ -175,6 +210,45 @@ for (let run = 0; run < RUNS; run += 1) {
     const quiz = buildWeek();
     assert.equal(quiz.length, 15, `Measurement Week ${week} weekly quiz should give fifteen questions`);
     assert.equal(new Set(quiz.map(shownKey)).size, 15, `Measurement Week ${week} weekly quiz repeats a question across lessons`);
+  }
+}
+
+// Measurelands (28 Dec audit): Weeks 1, 2 and 5 never ask about the same object, scenario or pair
+// of gardens twice; answers are not always the first, middle or largest choice; the 24-hour
+// feedback states the rule that applies; Week 8 has no Level 4 temperature tasks.
+{
+  for (let run = 0; run < RUNS; run += 1) {
+    for (const [week, buildWeek] of [[1, buildY5MeasurelandsWeek1QuizTasks], [2, buildY5MeasurelandsWeek2QuizTasks], [5, buildY5MeasurelandsWeek5QuizTasks]] as const) {
+      const quiz = buildWeek();
+      assert.equal(quiz.length, 15, `Measurement Week ${week} weekly quiz should give fifteen questions`);
+      assert.deepEqual(level5QuizSourceRepeats(quiz), [], `Measurement Week ${week} weekly quiz asks about the same thing twice`);
+    }
+  }
+  type Shown = PracticeTask & { scene?: string; prompt?: string; options?: string[]; correctOption?: string; correctSide?: string; correctReason?: string; feedback?: { wrong?: string } };
+  const draw = (lessonId: string, n: number) => Array.from({ length: n }, () => resolveY5MeasurelandsLessonTask(lessonId, "medium") as Shown);
+  const share = (tasks: Shown[], hit: (task: Shown) => boolean) => {
+    assert(tasks.length > 20, "Measurement share check drew too few tasks to judge");
+    return tasks.filter(hit).length / tasks.length;
+  };
+  const value = (text: string) => { const [, whole = "0", , sub = "0"] = /^(?:(\d+) (?:m|kg|L))?\s*(?:((\d+)) (?:cm|g|mL))?$/.exec(text.trim()) ?? []; return Number(whole) * 1000 + Number(sub); };
+  const accuracy = draw("y5-measurement-w1-l2", 600).filter((task) => task.scene === "accuracyPick");
+  assert(share(accuracy, (task) => task.options?.[0] === task.correctOption) < 0.6, "Measurement W1 L2: the first unit is right in most accuracy questions");
+  const match = draw("y5-measurement-w2-l2", 900).filter((task) => task.scene === "matchMixed");
+  const middle = (task: Shown) => { const sorted = [...(task.options ?? [])].sort((a, b) => value(a) - value(b)); return sorted[1] === task.correctOption; };
+  assert(share(match, middle) < 0.6, "Measurement W2 L2: the realistic measurement is nearly always the middle value");
+  const problems = draw("y5-measurement-w2-l3", 900).filter((task) => task.scene === "problem" && task.options?.length);
+  const largest = (task: Shown) => [...(task.options ?? [])].sort((a, b) => value(b) - value(a))[0] === task.correctOption;
+  assert(share(problems, largest) < 0.7, "Measurement W2 L3: the largest option is nearly always right");
+  const compares = [...draw("y5-measurement-w2-l2", 600), ...draw("y5-measurement-w2-l3", 600)].filter((task) => task.scene === "compareMixed");
+  assert(Math.abs(share(compares, (task) => task.correctSide === "b") - 0.5) < 0.15, "Measurement W2: the larger card is nearly always B");
+  const mistakes = draw("y5-measurement-w7-l1", 600).filter((task) => task.scene === "mistake");
+  assert(new Set(mistakes.map((task) => task.correctReason)).size >= 2, "Measurement W7 L1: Professor Gauge always makes the same mistake");
+  for (let n = 0; n < 400; n += 1) {
+    const task = convertTask() as Shown & { minutes: number };
+    if (task.minutes < 13 * 60) assert(!/add 12/.test(task.feedback?.wrong ?? ""), `Measurement W6 convert feedback says "add 12" for ${task.prompt}`);
+  }
+  for (let lesson = 1; lesson <= 3; lesson += 1) {
+    for (const task of draw(`y5-measurement-w8-l${lesson}`, 200)) assert(!/warmest|coldest|temperature|°C/i.test(JSON.stringify(task)), `Measurement W8 L${lesson} pulls a Level 4 temperature task`);
   }
 }
 
@@ -315,6 +389,41 @@ for (let week = 1; week <= 7; week += 1) {
   }
 }
 
+// Pattern Peaks Level 5 (28 Dec audit): no typed answer is printed on its own card (the fact
+// family cards showed "8 × 12 = 96" beside "96 ÷ 8 = ?"), no choice helper names the answer, and
+// number answers are typed, not picked.
+{
+  const cardNumbers = (visual: unknown): string[] => {
+    const text = JSON.stringify(visual ?? {});
+    // Only token cards and captions count: the factor-pair tree's own product is the question.
+    return (text.match(/"tokens":\[[^\]]*\]|"label":"[^"]*"|"note":"[^"]*"|"terms":\[[^\]]*\]/g) ?? []).flatMap((part) => part.match(/\d+/g) ?? []);
+  };
+  // The lessons whose cards printed the answer. (Elsewhere a small number such as 10 can be both
+  // a factor on the card and, by chance, an answer, which is not a giveaway.)
+  const GIVEAWAY_LESSONS = /^y5-algebra-w(1|2|8)-l\d$|^y5-algebra-w(3-l3|6-l3|7-l2)$/;
+  for (const week of PATTERN_PEAKS_PROGRAMS["Year 5"]) {
+    for (const lesson of week.lessons) {
+      for (const activity of lesson.activities ?? []) {
+        for (let draw = 0; draw < 60; draw += 1) {
+          const question = generatePatternPeaksQuestion(5, lesson, activity) as { kind: string; prompt: string; answer: string; helper?: string; options?: string[]; visual?: unknown };
+          if (question.kind === "typed_response") {
+            if (GIVEAWAY_LESSONS.test(lesson.id)) assert(!cardNumbers(question.visual).includes(String(question.answer)), `Pattern Peaks ${lesson.id}: the card shows the answer ${question.answer} (${question.prompt})`);
+          } else {
+            assert(!question.helper || !question.helper.includes(String(question.answer)), `Pattern Peaks ${lesson.id}: the helper names the answer (${question.helper})`);
+            assert(!(question.options ?? []).every((option) => /^\d+$/.test(option)), `Pattern Peaks ${lesson.id}: a number answer is picked, not typed (${question.prompt})`);
+          }
+        }
+      }
+    }
+  }
+  for (let week = 1; week <= 7; week += 1) {
+    for (const task of getPatternPeaksWeeklyQuizTasks(5, week)!) {
+      if (task.kind !== "patternPeaksQuestion" || task.question.kind !== "typed_response" || task.question.visual?.type === "balance_equation_card" && /different order/.test(task.question.visual.title ?? "")) continue;
+      assert(!cardNumbers(task.question.visual).includes(String(task.question.answer)), `Pattern Peaks Level 5 Week ${week} quiz card shows the answer ${task.question.answer} (${task.question.prompt})`);
+    }
+  }
+}
+
 // Statistica: weekly quizzes come from the lessons, with varied answers, and the faulty entry moves.
 for (let week = 1; week <= 5; week += 1) {
   const quiz = getStatisticaWeeklyQuizTasks(5, week)!;
@@ -347,4 +456,4 @@ for (let week = 1; week <= 5; week += 1) {
   }
 }
 
-console.log("PASS: Level 5 lesson and weekly-quiz integrity (Number decimals, money and weekly quizzes, Measurelands area and quiz repeats, Starpath transformations and quizzes, Pattern Peaks, Statistica and Chance Hollow quizzes).");
+console.log("PASS: Level 5 lesson and weekly-quiz integrity (Number decimals, money and weekly quizzes, taught divisibility tests, pick-one prompts that never say type, Measurelands area and quiz repeats, Starpath transformations and quizzes, Pattern Peaks, Statistica and Chance Hollow quizzes).");

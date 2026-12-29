@@ -1,53 +1,32 @@
 "use client";
 
-import { StaticDotGrid } from "@/components/StaticDots";
+import { ChoiceRow, DragTaskCard } from "@/components/drag/DragTaskKit";
+import ArrayRows, { useArrayBuild } from "@/components/level1/hands-on/ArrayRows";
 
-export default function ArrayBuilder({
-  rows,
-  cols,
-  options,
-  answer,
-  onCorrect,
-  onWrong,
-}: {
+/**
+ * Build the array: counters are dragged from the pile into the next row (or the pile is tapped).
+ * Each full row glows and counts on aloud (2, 4, 6), then the total is chosen. The pile size and the
+ * last running total are the answer, so neither is written.
+ */
+export default function ArrayBuilder({ rows, cols, options, answer, onCorrect, onWrong }: {
   rows: number;
   cols: number;
   options: string[];
   answer: string;
   onCorrect?: () => void;
-  onWrong?: () => void;
+  onWrong?: (studentAnswer?: string) => void;
 }) {
-  const total = rows * cols;
-
-  function choose(opt: string) {
-    if (opt === answer) onCorrect?.();
-    else onWrong?.();
-  }
+  const array = useArrayBuild(rows, cols);
 
   return (
-    <div className="rounded-lg border border-slate-200 bg-white p-5">
-      <div className="text-lg font-extrabold text-slate-900 mb-3">
-        Array: {rows} rows and {cols} columns. How many dots?
-      </div>
-      <div className="rounded-lg border border-slate-200 bg-slate-50 p-4 mb-3">
-        {/* w-fit keeps the rows and columns together so the array reads as one block. */}
-        <div className="mx-auto w-fit">
-          <StaticDotGrid count={total} cols={cols} rows={rows} dotSize={18} gap={8} />
-        </div>
-      </div>
-
-      <div className="grid gap-2">
-        {options.map((opt, i) => (
-          <button
-            key={`${opt}-${i}`}
-            type="button"
-            onClick={() => choose(opt)}
-            className="w-full text-left px-4 py-3 rounded-xl border border-slate-200 hover:bg-slate-50 font-bold"
-          >
-            {opt}
-          </button>
-        ))}
-      </div>
-    </div>
+    <DragTaskCard badge="Array builder" prompt={`Array: ${rows} rows and ${cols} columns. How many dots?`}>
+      <ArrayRows {...array.rows} showPileCount={false} hideFinalTotal />
+      <ChoiceRow
+        options={options}
+        ready={array.done}
+        waitingNote={`Drag a counter into the next row, or tap the pile. Each full row counts on: ${cols}, ${cols * 2}...`}
+        onChoose={(option) => (option === answer ? onCorrect?.() : onWrong?.(option))}
+      />
+    </DragTaskCard>
   );
 }

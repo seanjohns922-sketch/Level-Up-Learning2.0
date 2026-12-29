@@ -6,12 +6,96 @@ import { TaskHeading } from "@/components/starpath/StarpathShapeTaskCard";
 import DataIcon from "@/components/statistica/DataIcon";
 import OptionReadAloudButton from "@/components/OptionReadAloudButton";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
+import SortHoops from "@/components/drag/SortHoops";
+import { movePlacement } from "@/lib/sort-placement";
+import { useEarlyHandsOn, useLessonLevel } from "@/lib/level1-look";
+import { OrderPiece, OrderPodium } from "@/components/drag/OrderPodium";
+import { placementFromOrder, podiumOrderTask, slimHoopSortTask } from "@/lib/statistica-level4-6-hands-on";
 
 type Task = Extract<PracticeTask, { kind: "statisticaSort" }>;
 
+type Props = { task: Task; onCorrect: (response?: string) => void; onWrong: (answer?: string) => void };
+
+export default function StatisticaSortCard(props: Props) {
+  const early = useEarlyHandsOn();
+  const level = useLessonLevel();
+  if (early) return <HoopSort {...props} />;
+  // Levels 5 and 6: the ordinal order goes on a slim podium; other data sorts into slim hoops.
+  if (podiumOrderTask(level, props.task)) return <PodiumOrder {...props} />;
+  if (slimHoopSortTask(level, props.task)) return <HoopSort {...props} slim />;
+  return <BinSort {...props} />;
+}
+
+/**
+ * Levels 5-6 "Put the categories in order": each card goes onto the next podium step, lowest first.
+ * The finished podium is marked as the three bins always were: first step Lowest, then Middle, then Highest.
+ */
+function PodiumOrder({ task, ...callbacks }: Props) {
+  const [order, setOrder] = useState<string[]>([]);
+  const [settled, setSettled] = useState(false);
+  const left = task.items.filter((it) => !order.includes(it.id));
+  const done = left.length === 0;
+  const label = (id: string) => task.items.find((it) => it.id === id)?.label ?? id;
+  return (
+    <div className="space-y-4">
+      <TaskHeading prompt={task.prompt} speech={task.speakText === task.prompt ? task.prompt : `${task.prompt}. ${task.speakText}`} />
+      <div className="mx-auto grid max-w-2xl items-end gap-4 sm:grid-cols-[minmax(0,1fr)_200px]">
+        <OrderPodium slim count={task.items.length} placed={order.map(label)} ends={["Lowest", "Highest"]} />
+        <div className="flex flex-col gap-2">
+          {left.map((it) => (
+            <OrderPiece key={it.id} handsOn label={`Put ${it.label} on the next step`} disabled={settled} onPick={() => setOrder((current) => (current.includes(it.id) ? current : [...current, it.id]))}
+              className="flex min-h-[44px] items-center rounded-lg border-2 border-[#b9caaa] bg-[#fffaf0] py-1.5 pl-3 pr-9 text-sm font-black text-[#244531] shadow-sm" speak={{ text: it.label, className: "right-1 top-1/2 -translate-y-1/2" }}>
+              {it.label}
+            </OrderPiece>
+          ))}
+          {done ? <p className="m-0 text-sm font-bold text-[#496253]">All on the podium. Check the order.</p> : null}
+        </div>
+      </div>
+      <div className="flex flex-wrap items-center justify-center gap-3">
+        <span className="text-sm font-bold text-[#496253]">{done ? "" : "Drag each card onto the next step, lowest first, or tap it."}</span>
+        <button type="button" onClick={() => setOrder([])} disabled={settled || order.length === 0} className="h-12 rounded-lg border-2 border-[#b9caaa] bg-white px-5 font-black text-[#244531] disabled:opacity-40">Start again</button>
+        <button type="button" onClick={() => { if (settled || !done) return; setSettled(true); markSort(task, placementFromOrder(order), callbacks); }} disabled={settled || !done} className="flex h-12 items-center gap-2 rounded-lg bg-[#c74f4b] px-7 font-black text-white shadow-md transition hover:bg-[#a93f3c] active:scale-95 disabled:opacity-40"><Check className="h-5 w-5" /> Check</button>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Correct when every item sits in its own category. A mistake records where each item went, written
+ * like the correct answer ("Land: Car, Bus. Water: Boat") so the review can show them side by side.
+ */
+function markSort(task: Task, placement: Record<string, string>, { onCorrect, onWrong }: Omit<Props, "task">) {
+  const ok = task.items.every((it) => placement[it.id] === it.category);
+  if (ok) onCorrect(JSON.stringify(placement));
+  else onWrong(task.categories.map((cat) => `${cat.label}: ${task.items.filter((it) => placement[it.id] === cat.id).map((it) => it.label).join(", ")}`).join(". "));
+}
+
+// Levels 1 and 2: drag each card into its labelled hoop (or tap the card, then the hoop), then Check.
+// Levels 5 and 6 use the same hoops, slim: word cards in plain labelled columns.
+function HoopSort({ task, slim = false, ...callbacks }: Props & { slim?: boolean }) {
+  const [placement, setPlacement] = useState<Record<string, string>>({});
+  const [settled, setSettled] = useState(false);
+  const left = task.items.length - Object.keys(placement).length;
+  return (
+    <div className="space-y-4">
+      <TaskHeading prompt={task.prompt} speech={task.speakText === task.prompt ? task.prompt : `${task.prompt}. ${task.speakText}`} />
+      <SortHoops items={task.items} hoops={task.categories} placement={placement} locked={settled} slim={slim}
+        onPlace={(id, hoop) => setPlacement((current) => movePlacement(current, id, hoop))}
+        statusOf={(it) => (settled ? (placement[it.id] === it.category ? "correct" : "wrong") : null)}
+        renderItem={(it) => slim
+          ? <span className="text-sm font-black leading-tight text-[#244531]">{it.label}</span>
+          : <><DataIcon name={it.label} color="#496253" size={40} /><span className="text-base font-black leading-tight text-[#244531]">{it.label}</span></>} />
+      <div className="flex flex-wrap items-center justify-center gap-3">
+        <span className="text-sm font-bold text-[#496253]">{left ? "Drag each card into its group, or tap a card and then a group." : "Every card has a group. Check your sorting."}</span>
+        <button type="button" onClick={() => { if (settled || left) return; setSettled(true); markSort(task, placement, callbacks); }} disabled={settled || left > 0} className="flex h-12 items-center gap-2 rounded-lg bg-[#c74f4b] px-7 font-black text-white shadow-md transition hover:bg-[#a93f3c] active:scale-95 disabled:opacity-40"><Check className="h-5 w-5" /> Check</button>
+      </div>
+    </div>
+  );
+}
+
 // Sort each item into its category bin: tap an item to pick it up, tap a bin to
 // drop it in. Correct when every item sits in its own category.
-export default function StatisticaSortCard({ task, onCorrect, onWrong }: { task: Task; onCorrect: (response?: string) => void; onWrong: (answer?: string) => void }) {
+function BinSort({ task, onCorrect, onWrong }: Props) {
   const [placement, setPlacement] = useState<Record<string, string>>({});
   const [selected, setSelected] = useState<string | null>(null);
   const [settled, setSettled] = useState(false);
@@ -31,8 +115,7 @@ export default function StatisticaSortCard({ task, onCorrect, onWrong }: { task:
     if (settled) return;
     if (Object.keys(placement).length !== task.items.length) return;
     setSettled(true);
-    const ok = task.items.every((it) => placement[it.id] === it.category);
-    if (ok) onCorrect(JSON.stringify(placement)); else onWrong(task.items.map((it) => `${it.id}:${placement[it.id]}`).join(","));
+    markSort(task, placement, { onCorrect, onWrong });
   }
 
   // After checking, mark each placed card right (green) or wrong (red).

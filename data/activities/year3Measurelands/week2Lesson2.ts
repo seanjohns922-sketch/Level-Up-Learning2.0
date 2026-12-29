@@ -178,7 +178,7 @@ function buildSpotMistakeTask(memory: LessonMemory): UnitTask {
     correctOption: `No — use ${rightWord}`,
     feedback: {
       correct: `Yes — ${withArticle(object.label)} should be measured in ${rightWord}, not ${wrongWord}.`,
-      wrong: `Look again — ${size} ${wrongWord} is silly for ${withArticle(object.label)}. Use ${rightWord}.`,
+      wrong: `Think about the size — ${size} ${wrongWord} is silly for ${withArticle(object.label)}. Use ${rightWord}.`,
     },
   };
 }

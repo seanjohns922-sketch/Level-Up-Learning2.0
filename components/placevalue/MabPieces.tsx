@@ -1,13 +1,26 @@
 import type { ReactNode } from "react";
 
 /** A ten rod: ten one-cubes joined in a column, so it can be counted as ten. */
-export function TenRod({ height = 120 }: { height?: number }) {
+export function TenRod({ height = 120, width = 26 }: { height?: number; width?: number }) {
   const cube = height / 10;
   return (
     <span
       aria-hidden
-      className="block w-[26px] rounded-[4px] border-2 border-[#0e7490] bg-[#67e8f9]"
-      style={{ height, backgroundImage: `repeating-linear-gradient(to bottom, transparent 0 ${cube - 2}px, #0e7490 ${cube - 2}px ${cube}px)` }}
+      className="block rounded-[4px] border-2 border-[#0e7490] bg-[#67e8f9]"
+      style={{ width, height, backgroundImage: `repeating-linear-gradient(to bottom, transparent 0 ${cube - 2}px, #0e7490 ${cube - 2}px ${cube}px)` }}
+    />
+  );
+}
+
+/** A hundred flat: ten ten-rods side by side, ruled into 100 small squares. */
+export function HundredFlat({ size = 72 }: { size?: number }) {
+  const cell = size / 10;
+  const line = `#047857 ${cell - 1}px ${cell}px`;
+  return (
+    <span
+      aria-hidden
+      className="block rounded-[4px] border-2 border-[#047857] bg-[#6ee7b7]"
+      style={{ width: size, height: size, backgroundImage: `repeating-linear-gradient(to bottom, transparent 0 ${cell - 1}px, ${line}), repeating-linear-gradient(to right, transparent 0 ${cell - 1}px, ${line})` }}
     />
   );
 }

@@ -4,7 +4,7 @@ import { ACTIVITY_BY_ID, type DayActivity } from "@/data/activities/prepMeasurel
 // ── Measurelands · Ground Level · Week 6 · Lesson 3 — "My Daily Routine" ──
 // Foundation time (AC9MFM02): sequence daily events using first / next / last.
 // Connects back to Week 5 sequencing. Uses ONE clear event per time of day
-// (breakfast=morning, lunch=afternoon, dinner=evening, sleeping=night) so every
+// (breakfast=morning, lunch=lunchtime, dinner=evening, sleeping=night) so every
 // ordering is unambiguous from the scene's time-window cue. Reuses
 // measurementCompare (axis "timeofday"):
 //   A — Put the Day in Order  (order)
@@ -156,8 +156,9 @@ function buildNextTask(memory: LessonMemory): CompareTask {
   return {
     kind: "measurementCompare",
     scene: "trio",
-    prompt: `What do we do after ${current.label.toLowerCase()}?`,
-    speakText: `What do we do after ${current.label.toLowerCase()}?`,
+    // "Next" makes one answer right: everything later in the day also comes after.
+    prompt: `What do we do next, after ${current.label.toLowerCase()}?`,
+    speakText: `What do we do next, after ${current.label.toLowerCase()}?`,
     badgeLabel: "What Comes Next?",
     objects,
     correctOptionId: `${answer.id}-t`,
@@ -201,17 +202,18 @@ export function buildMeasurelandsWeek6Lesson3QuizTasks(): PracticeTask[] {
     },
     {
       kind: "measurementCompare", scene: "trio",
-      prompt: "What do we do after breakfast?", speakText: "What do we do after breakfast?", badgeLabel: "What Comes Next?",
+      prompt: "What do we do next, after breakfast?", speakText: "What do we do next, after breakfast?", badgeLabel: "What Comes Next?",
       objects: trio(a.lunch!, a.dinner!, a.sleeping!, "q4"),
       correctOptionId: "lunch-q4t",
       feedback: { correct: "Yes! Lunch comes next.", wrong: "After breakfast we eat lunch." },
     },
     {
       kind: "measurementCompare", scene: "trio",
-      prompt: "What do we do after dinner?", speakText: "What do we do after dinner?", badgeLabel: "What Comes Next?",
-      objects: trio(a.sleeping!, a.breakfast!, a.lunch!, "q5"),
-      correctOptionId: "sleeping-q5t",
-      feedback: { correct: "Yes! We go to sleep.", wrong: "After dinner we go to sleep." },
+      // Sleeping is already the answer to "What happens last?", so this one asks about lunch.
+      prompt: "What do we do next, after lunch?", speakText: "What do we do next, after lunch?", badgeLabel: "What Comes Next?",
+      objects: trio(a.dinner!, a.breakfast!, a.sleeping!, "q5"),
+      correctOptionId: "dinner-q5t",
+      feedback: { correct: "Yes! Dinner comes next.", wrong: "After lunch we eat dinner." },
     },
   ];
 }

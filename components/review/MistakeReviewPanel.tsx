@@ -2,7 +2,9 @@
 
 import { BookOpen, CheckCircle2, Lightbulb, XCircle } from "lucide-react";
 import ReadAloudBtn from "@/components/ReadAloudBtn";
+import { ReviewReplay } from "@/components/show-me-why/ReviewReplay";
 import { buildIncorrectFeedbackSpeech } from "@/lib/incorrect-feedback";
+import type { ReplayPlan } from "@/lib/show-me-why";
 
 export type ReviewMode = "lesson" | "quiz" | "pretest" | "posttest";
 
@@ -19,6 +21,8 @@ export type MistakeReviewItem = {
   skillLabel?: string | null;
   taskId?: string | null;
   taskData?: unknown;
+  /** The "Show me why" replay for this question (Ground to Level 3 quiz review, Level 2 and 3 Number lessons). */
+  replay?: ReplayPlan | null;
 };
 
 type MistakeReviewPanelProps = {
@@ -180,6 +184,8 @@ export default function MistakeReviewPanel({
                       {copy.answerLabel}
                     </div>
                   )}
+
+                  {item.replay ? <ReviewReplay plan={item.replay} /> : null}
 
                   {(item.week || item.lesson || item.lessonTitle || item.skillLabel) ? (
                     <div className="rounded-2xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm font-bold text-slate-700">

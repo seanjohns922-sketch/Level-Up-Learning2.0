@@ -9,7 +9,7 @@ const require = createRequire(import.meta.url);
 const root = process.cwd();
 const compiled = new Map();
 const jsx = (type, props) => ({ type, props: props ?? {} });
-export function activityHarness(file, props, exportName = 'default') {
+export function activityHarness(file, props, exportName = 'default', { context } = {}) {
   const slots = []; const timers = []; let effects = []; let cursor = 0;
   const hooks = {
     useState(initial) {
@@ -19,6 +19,8 @@ export function activityHarness(file, props, exportName = 'default') {
     },
     useRef(value) { const index = cursor++; return slots[index] ??= { current: value }; },
     useMemo(fn) { return fn(); }, useCallback(fn) { return fn; }, useEffect(fn) { effects.push(fn); },
+    // No provider is rendered here, so a context reads its default value unless the fixture supplies one.
+    createContext: (value) => ({ defaultValue: value }), useContext: (c) => (context ? context(c) : c.defaultValue),
     createElement: (type, props, ...children) => jsx(type, { ...props, children }),
     Fragment: 'fragment',
   };

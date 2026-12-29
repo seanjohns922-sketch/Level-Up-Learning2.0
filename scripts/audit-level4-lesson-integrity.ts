@@ -8,6 +8,7 @@ import type { PracticeTask } from "@/data/activities/year1/practice-task";
 import { buildYear4NumberNexusWeeklyQuiz } from "@/data/quizzes/year4NumberNexus";
 import { generateQuestion } from "@/data/activities/year2/lessonEngine";
 import { YEAR4_PROGRAM } from "@/data/programs/year4";
+import { missingCorrect } from "./test-support/answer-key-checks";
 
 // Level 4 lesson and weekly-quiz integrity, many draws each. Guards faults found in the
 // December 2026 Level 4 audit: a "which reading is correct?" claim that equals the true
@@ -39,6 +40,26 @@ for (let run = 0; run < RUNS; run += 1) {
     const claim = Number(/read ([\d.]+)/.exec(task.statement)?.[1]);
     assert.notEqual(claim, task.jug.value, `Jug claim equals the true reading: ${task.statement}`);
   }
+}
+
+// Measurelands "Which reading is correct?": every option is a half-centimetre reading on the
+// ruler, so the answer is never "the only one that isn't whole", and it is not always the middle one.
+{
+  const rank = [0, 0, 0];
+  for (let run = 0; run < RUNS; run += 1) {
+    resetY4MeasurelandsLessonSessionState();
+    const tasks = [...Array.from({ length: 12 }, () => resolveY4MeasurelandsLessonTask("y4-measurement-w1-l1", "medium")), ...getY4MeasurelandsLessonQuizContribution("y4-measurement-w1-l1")];
+    for (const task of tasks) {
+      if (task?.kind !== "rulerMeasure" || task.badgeLabel !== "Which Reading Is Correct?") continue;
+      const options = (task.options ?? []).map(Number);
+      assert.equal(options.length, 3, `Which reading: three options (${options})`);
+      assert(options.every((value) => value % 1 === 0.5 && value >= 1 && value <= task.rulerCm), `Which reading: options ${options} are not all half-centimetre readings on a ${task.rulerCm} cm ruler`);
+      assert(options.includes(Number(task.correctAnswer)), `Which reading: ${task.correctAnswer} is not an option`);
+      rank[[...options].sort((a, b) => a - b).indexOf(Number(task.correctAnswer))]! += 1;
+    }
+  }
+  const total = rank.reduce((sum, n) => sum + n, 0);
+  assert(total > 100 && rank.every((n) => n / total > 0.15), `Which reading: the answer is lowest/middle/highest ${rank.join("/")} times`);
 }
 
 // Measurelands weekly quizzes: no question appears twice in one quiz.
@@ -102,6 +123,42 @@ for (let run = 0; run < RUNS; run += 1) {
   assert(start >= 100 && start <= 2000, `Week 12 sticker story starts at ${start}: ${question.prompt}`);
 }
 
+// Number Week 4 Lesson 1 "After multiplying by 10, 100 or 1000": every wrong choice is a
+// place-value slip (one place too far or too few, the wrong way, or the factor written on the
+// end), never the starting number or base + factor.
+// Number Week 5 Lessons 2–3 (partition and compensate, efficient strategies) use Year 4 numbers:
+// a 3-digit number with a 2-digit one that is not a multiple of ten, and "inverse addition"
+// subtracts a number just below a hundred. They once served 28 + 10, 21 + 16 and 8809 − 3.
+for (const lesson of YEAR4_PROGRAM[4]!.lessons.slice(1)) {
+  for (const activity of lesson.activities ?? []) {
+    for (let run = 0; run < RUNS; run += 1) {
+      const question = generateQuestion(4, lesson, activity) as { prompt?: string };
+      const sum = /^Solve (\d+) ([+-]) (\d+)\.$/.exec(question.prompt ?? "");
+      if (!sum) continue;
+      const [big, small] = [Number(sum[1]), Number(sum[3])];
+      if (activity.config?.mode === "fact_strategy") assert(big >= 100 && small >= 97 && (small + 3) % 100 <= 2, `${lesson.id}: "${question.prompt}" does not subtract a number just below a hundred`);
+      else assert(big >= 100 && small >= 11 && small <= 99 && small % 10 !== 0, `${lesson.id}: "${question.prompt}" is too easy for the Year 4 strategy`);
+    }
+  }
+}
+
+const shiftLesson = YEAR4_PROGRAM[3]!.lessons[0]!;
+const shiftActivity = (shiftLesson.activities ?? []).find((activity) => activity.config?.mode === "multiply_by_powers_shift")!;
+for (let run = 0; run < RUNS; run += 1) {
+  const question = generateQuestion(4, shiftLesson, shiftActivity) as { prompt?: string; options?: string[]; answer?: string };
+  const [, factorText, baseText] = /multiplying by (\d+), ([\d,]+) becomes/.exec(question.prompt ?? "") ?? [];
+  const [factor, base] = [Number(factorText), Number(String(baseText).replace(/,/g, ""))];
+  const value = (option: string) => Number(option.replace(/,/g, ""));
+  const answer = base * factor;
+  assert.equal(value(question.answer ?? ""), answer, `Shift: ${question.prompt} answer ${question.answer}`);
+  const slips = new Set([answer * 10, answer / 10, base / factor, Number(`${base}${factor}`)]);
+  const options = question.options ?? [];
+  assert.equal(new Set(options).size, 4, `Shift: ${question.prompt} needs four different choices, got ${options.join(" / ")}`);
+  for (const option of options.filter((option) => value(option) !== answer)) {
+    assert(slips.has(value(option)) && value(option) !== base, `Shift: ${question.prompt} offers ${option}, which is not a place-value slip`);
+  }
+}
+
 // Statistica lessons: no practice question repeats the teaching question.
 const lessonCtx = { secondsLeft: 300, totalSeconds: 300, elapsedSeconds: 0, difficulty: "medium" as const };
 for (const lessonId of STATISTICA_LEVEL4_LESSON_IDS) {
@@ -136,6 +193,34 @@ for (let run = 0; run < RUNS; run += 1) {
   assert(!result.includes("?") && result.split("□").length === 2, `Missing digit is not one clear box: ${question.prompt}`);
 }
 
+// Number lessons: no choice has the same value as the keyed answer, worked out exactly ("count by
+// 1/2: 1/2, __" offered 1 and 2/2 and marked 2/2 wrong), and the fraction count's choices are all
+// different values.
+const fractionValue = (text: string) => {
+  const match = /^(?:(\d+) )?(\d+)(?:\/(\d+))?$/.exec(text.trim());
+  if (!match || (match[1] && !match[3])) return undefined;
+  const denominator = Number(match[3] ?? "1");
+  const numerator = Number(match[1] ?? "0") * denominator + Number(match[2]!);
+  const gcd = (a: number, b: number): number => (b === 0 ? a : gcd(b, a % b));
+  const divisor = gcd(numerator, denominator) || 1;
+  return `${numerator / divisor}/${denominator / divisor}`;
+};
+for (const week of YEAR4_PROGRAM) for (const lesson of week.lessons) for (const activity of lesson.activities ?? []) {
+  if (activity.activityType !== "multiple_choice") continue;
+  for (let run = 0; run < RUNS; run += 1) {
+    const question = generateQuestion(4, lesson, activity) as { prompt: string; options?: unknown[]; answer?: unknown };
+    const options = (question.options ?? []).map(String);
+    const answer = fractionValue(String(question.answer ?? ""));
+    if (!answer) continue;
+    const twins = options.filter((option) => option !== String(question.answer) && fractionValue(option) === answer);
+    assert.deepEqual(twins, [], `${lesson.id} "${question.prompt}": ${twins.join(", ")} is the same value as the answer ${question.answer} but marked wrong`);
+    if (activity.config?.mode === "skip_count_fraction") {
+      const values = options.map(fractionValue);
+      assert.equal(new Set(values).size, options.length, `${lesson.id} "${question.prompt}": two of ${options.join(", ")} are the same value`);
+    }
+  }
+}
+
 // Chance weekly quizzes: colours named match the spinner, and every lesson's answers vary.
 const COLOUR_HEX: Record<string, string> = { red: "#e5484d", blue: "#3b82f6", purple: "#a855f7" };
 for (let week = 1; week <= 5; week += 1) {
@@ -158,4 +243,27 @@ for (let week = 1; week <= 5; week += 1) {
   }
 }
 
-console.log(`PASS: Level 4 lesson integrity — ${RUNS} runs: jug claims are misreadings; Measurement weekly quizzes never repeat a question; Pattern Peaks, Statistica, Number and Chance quizzes have distinct questions with varied answers.`);
+// Measurelands: every choice shows the correct answer. Professor Gauge's thermometer claim used to
+// overwrite the last choice, which was sometimes the true reading. The same task is served in Week 3
+// Lesson 2, Week 8 Lesson 2 and the Week 3 weekly quiz (built from buildY4MeasurelandsWeek3Lesson2QuizTasks,
+// the Lesson 2 quiz contribution checked here).
+for (let run = 0; run < RUNS; run += 1) {
+  resetY4MeasurelandsLessonSessionState();
+  for (let week = 1; week <= 8; week += 1) {
+    for (let lesson = 1; lesson <= 3; lesson += 1) {
+      const id = `y4-measurement-w${week}-l${lesson}`;
+      const tasks = [...Array.from({ length: 12 }, () => resolveY4MeasurelandsLessonTask(id, "medium")), ...getY4MeasurelandsLessonQuizContribution(id)];
+      for (const task of tasks) {
+        const missing = missingCorrect(task);
+        assert.equal(missing.length, 0, `${id}: the answer ${missing[0]?.correct} is not among the choices ${JSON.stringify(missing[0]?.options)}`);
+        // Wording suits 9–10 year olds: no "a right angle is our measuring friend".
+        const words = `${(task as { prompt?: string })?.prompt ?? ""} ${(task as { speakText?: string })?.speakText ?? ""}`;
+        assert(!/\b(?:our|my|your) (?:\w+ )?friends?\b/i.test(words), `${id}: young wording in "${words}"`);
+        // A thermometer the child must read never has a digital display: it would show the answer.
+        if (task?.kind === "temperature" && task.scene === "read") assert.notEqual(task.display, "digital", `${id}: a thermometer reading task shows a digital display`);
+      }
+    }
+  }
+}
+
+console.log(`PASS: Level 4 lesson integrity — ${RUNS} runs: jug claims are misreadings; every Measurement choice shows its answer; thermometer readings are never digital and the wording suits 9–10 year olds; Week 5 strategy sums use Year 4 numbers; Measurement weekly quizzes never repeat a question; Pattern Peaks, Statistica, Number and Chance quizzes have distinct questions with varied answers.`);

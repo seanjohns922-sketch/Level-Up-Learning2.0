@@ -6,7 +6,7 @@ import ReadAloudBtn from "@/components/ReadAloudBtn";
 import GroundObjectToken from "@/components/ground/GroundObjectToken";
 import { pairUnits, possiblePairs } from "@/lib/ground-hands-on";
 
-type Group = { quantity: number; objectType: string };
+type Group = { quantity: number; objectType: string; /** Shown in place of "Group A" / "Group B". */ name?: string };
 type Unit = "ten" | "one";
 
 /** One object, or a whole ten drawn as a small ten-frame of the same objects. */
@@ -50,11 +50,12 @@ export default function PairUpBoard({ groupA, groupB, startPaired = false, onRea
     setPartnerOf(partnerOf.map((partner, index) => (index === slot ? a : partner)));
   }
 
+  const toPair = groupA.name && groupB.name ? `Pair each of ${groupA.name}'s with one of ${groupB.name}'s.` : TO_PAIR;
   const waiting = unitsA.map((unit, index) => ({ unit, index })).filter(({ index }) => !pairedA.has(index));
   return (
     <div className="space-y-3 rounded-2xl border-2 border-[#cdebe4] bg-[#f8fdfc] p-4">
       <div className="flex flex-wrap items-center gap-3">
-        <span className="rounded-full bg-violet-100 px-3 py-1 text-base font-extrabold text-violet-800">Group A</span>
+        <span className="rounded-full bg-violet-100 px-3 py-1 text-base font-extrabold text-violet-800">{groupA.name ?? "Group A"}</span>
         <div className="flex min-h-[64px] flex-1 flex-wrap items-center gap-2">
           {waiting.map(({ unit, index }) => (
             <DragPiece
@@ -93,9 +94,9 @@ export default function PairUpBoard({ groupA, groupB, startPaired = false, onRea
         </div>
       </div>
       <div className="flex items-center gap-3">
-        <span className="rounded-full bg-sky-100 px-3 py-1 text-base font-extrabold text-sky-800">Group B</span>
-        <span className="text-base font-bold text-[#3f5f59]">{ready ? PAIRED : TO_PAIR}</span>
-        <ReadAloudBtn text={ready ? PAIRED : TO_PAIR} size="sm" />
+        <span className="rounded-full bg-sky-100 px-3 py-1 text-base font-extrabold text-sky-800">{groupB.name ?? "Group B"}</span>
+        <span className="text-base font-bold text-[#3f5f59]">{ready ? PAIRED : toPair}</span>
+        <ReadAloudBtn text={ready ? PAIRED : toPair} size="sm" />
       </div>
     </div>
   );

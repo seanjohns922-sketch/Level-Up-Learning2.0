@@ -76,6 +76,6 @@ export const SPACE_BUILDERS_CONTENT = {
     "Match a model to a finished build",
     "Use visual shape reasoning",
   ],
-  nextUpLabel: "Shape Sorters",
+  nextUpLabel: "Voyage Quiz",
   createTaskSet: createSpaceBuildersTaskSet,
 } satisfies StarpathLessonContent;

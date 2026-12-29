@@ -1,5 +1,5 @@
 import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-task";
-import { choose } from "@/data/activities/year5Measurelands/week1Common";
+import { choose, shuffle } from "@/data/activities/year5Measurelands/week1Common";
 import { withoutRepeats } from "@/data/activities/year2Measurelands/quizUtils";
 
 // ── Measurelands · Level 5 · Week 1 · Lesson 2 — "Smaller Units for Accuracy" (AC9M5M01) ──
@@ -63,7 +63,7 @@ function buildAccuracyTask(): MetricTask {
     badgeLabel: "Most Accurate Unit",
     object: { label: p.label, emoji: p.emoji, context: p.context },
     note: "For small, precise things, a smaller unit shows more detail.",
-    options: p.options,
+    options: shuffle(p.options),
     correctOption: p.best,
     feedback: {
       correct: `Yes — ${p.best} gives the most accurate measurement for a ${p.label}.`,
@@ -76,7 +76,11 @@ function buildAccuracyTask(): MetricTask {
 const BETTER: Array<{ scenario: string; emoji: string; context: string; options: string[]; correct: string; why: string }> = [
   { scenario: "measuring a shelf so a book fits", emoji: "📚", context: "at home", options: ["cm", "m"], correct: "cm", why: "cm gives the accuracy you need for a book to fit" },
   { scenario: "measuring a running track", emoji: "🏃", context: "at the oval", options: ["cm", "m"], correct: "m", why: "a track is long — metres are efficient" },
-  { scenario: "measuring a garden bed for soil", emoji: "🌱", context: "in the garden", options: ["mm", "m"], correct: "m", why: "a garden bed is big — metres suit it" },
+  { scenario: "measuring the length of a garden bed", emoji: "🌱", context: "in the garden", options: ["mm", "m"], correct: "m", why: "a garden bed is big — metres suit it" },
+  { scenario: "measuring a netball court", emoji: "🏐", context: "at school", options: ["cm", "m"], correct: "m", why: "a court is long — metres are efficient" },
+  { scenario: "measuring the distance to the next town", emoji: "🛣️", context: "on a road trip", options: ["m", "km"], correct: "km", why: "towns are far apart — kilometres suit the distance" },
+  { scenario: "measuring a swimming pool lap", emoji: "🏊", context: "at the pool", options: ["cm", "m"], correct: "m", why: "a lap is long — metres are efficient" },
+  { scenario: "measuring a hallway for new carpet", emoji: "🚪", context: "at home", options: ["mm", "m"], correct: "m", why: "a hallway is long — metres suit it" },
   { scenario: "measuring a phone screen", emoji: "📱", context: "in the shop", options: ["mm", "m"], correct: "mm", why: "a screen is small — millimetres are accurate" },
   { scenario: "cutting a piece of ribbon for a gift", emoji: "🎀", context: "wrapping presents", options: ["cm", "km"], correct: "cm", why: "ribbon is short — centimetres fit" },
 ];
@@ -91,7 +95,7 @@ function buildBetterTask(): MetricTask {
     speakText: `Which unit is better for ${b.scenario}?`,
     badgeLabel: "Better Measurement",
     object: { label: b.scenario, emoji: b.emoji, context: b.context },
-    options: b.options,
+    options: shuffle(b.options),
     correctOption: b.correct,
     feedback: { correct: `Yes — ${b.why}.`, wrong: `Think about the size — ${b.why}.` },
   };
@@ -117,7 +121,7 @@ function buildChallengeTask(): MetricTask {
     badgeLabel: "Accuracy Challenge",
     object: { label: c.label, emoji: c.emoji, context: c.context },
     note: "The smaller unit shows finer detail.",
-    options: c.options,
+    options: shuffle(c.options),
     correctOption: c.correct,
     feedback: {
       correct: `Yes — ${c.correct} shows finer detail than the bigger unit.`,

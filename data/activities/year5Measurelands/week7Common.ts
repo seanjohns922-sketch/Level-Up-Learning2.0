@@ -189,10 +189,17 @@ export function whichScaleTask(): ProtractorTask {
   };
 }
 
+// Two mistakes that the numbers tell apart: reading the other scale (the two readings add to 180°)
+// and miscounting one 10° step (the readings are 10° apart).
+const WRONG_SCALE = "Read the other scale, starting from the wrong zero";
+const MISCOUNT = "Miscounted the 10° marks by one";
+const NOT_A_PROTRACTOR = "Measured the arm's length instead of the turn";
+
 export function mistakeTask(): ProtractorTask {
   const angle = choose(READ_ANGLES);
   const side: "left" | "right" = randInt(2) === 0 ? "left" : "right";
-  const wrong = 180 - angle;
+  const otherScale = randInt(2) === 0;
+  const wrong = otherScale ? 180 - angle : angle + (randInt(2) === 0 ? 10 : -10);
   return {
     kind: "protractor",
     scene: "mistake",
@@ -202,9 +209,11 @@ export function mistakeTask(): ProtractorTask {
     speakText: `Professor Gauge read ${wrong} degrees, but the angle is ${angle} degrees. What mistake did he make?`,
     badgeLabel: "Professor Gauge's Mistake",
     statement: `Gauge read ${wrong}° (it's really ${angle}°)`,
-    reasonOptions: shuffle(["Started from the wrong zero", "Put the centre in the wrong place", "Counted backwards from 180"]),
-    correctReason: "Started from the wrong zero",
-    feedback: { correct: "Yes — he read the opposite scale, starting from the wrong zero.", wrong: `He used the wrong scale — start from the 0 on the baseline arm to get ${angle}°.` },
+    reasonOptions: shuffle([WRONG_SCALE, MISCOUNT, NOT_A_PROTRACTOR]),
+    correctReason: otherScale ? WRONG_SCALE : MISCOUNT,
+    feedback: otherScale
+      ? { correct: `Yes — ${wrong}° + ${angle}° = 180°, so he read the opposite scale.`, wrong: `${wrong}° and ${angle}° add to 180°: he used the other scale. Start from the 0 on the baseline arm.` }
+      : { correct: `Yes — ${wrong}° is one 10° mark away from ${angle}°.`, wrong: `${wrong}° is 10° away from ${angle}°: he miscounted one 10° mark.` },
   };
 }
 

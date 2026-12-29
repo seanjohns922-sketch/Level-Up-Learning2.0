@@ -175,7 +175,7 @@ export function routeBuildTask(
     maxSteps: cols * rows,
     feedback: {
       correct: "Your route reaches the goal — one of many routes that can work!",
-      wrong: "The route must stay on the grid and finish on the goal. Adjust your moves and run it again.",
+      wrong: "The route must stay on the grid and finish on the goal. Follow each move from the start square.",
     },
   };
 }
@@ -235,7 +235,7 @@ export function routeMissionTask(
     maxSteps: cols * rows,
     feedback: {
       correct: "Mission complete. Your planned route followed every rule!",
-      wrong: "This route did not complete the mission. Check every rule before planning the next route.",
+      wrong: "This route did not complete the mission. Check each rule, one move at a time.",
     },
   };
 }
@@ -250,8 +250,11 @@ type DebugCase = {
 };
 const DEBUG_CASES: DebugCase[] = [
   { start: { r: 3, c: 0 }, goal: { r: 1, c: 2 }, steps: ["up", "right", "up", "right"], corruptIndex: 2, corruptDir: "down" },
-  { start: { r: 3, c: 0 }, goal: { r: 0, c: 1 }, steps: ["up", "up", "right", "up"], corruptIndex: 1, corruptDir: "right" },
+  { start: { r: 3, c: 0 }, goal: { r: 0, c: 1 }, steps: ["up", "up", "right", "up"], corruptIndex: 1, corruptDir: "down" },
   { start: { r: 3, c: 3 }, goal: { r: 1, c: 1 }, steps: ["up", "left", "up", "left"], corruptIndex: 2, corruptDir: "down" },
+  { start: { r: 0, c: 0 }, goal: { r: 2, c: 3 }, steps: ["right", "down", "right", "right", "down"], corruptIndex: 4, corruptDir: "up" },
+  { start: { r: 3, c: 3 }, goal: { r: 0, c: 2 }, steps: ["up", "up", "left", "up"], corruptIndex: 1, corruptDir: "down" },
+  { start: { r: 0, c: 3 }, goal: { r: 2, c: 0 }, steps: ["left", "down", "left", "left", "down"], corruptIndex: 2, corruptDir: "right" },
 ];
 
 const WIDE_DEBUG_CASES: DebugCase[] = [

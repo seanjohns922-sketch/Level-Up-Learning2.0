@@ -45,7 +45,7 @@ export const PREP_MEASURELANDS_WEEKLY_QUIZZES: MeasurelandsWeeklyQuizMeta[] = [
     realm: "Measurelands",
     levelLabel: "Ground Level",
     curriculum: ["AC9MFM01"],
-    coverage: ["Which takes longer?", "Order the activities", "Quick or slow?"],
+    coverage: ["Which takes longer?", "Order the activities", "Short time or long time?"],
   },
   {
     week: 5,

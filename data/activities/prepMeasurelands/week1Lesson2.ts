@@ -73,7 +73,7 @@ const FAMILIES: Family[] = [
 // Three different creatures/objects naturally ordered by length (smallest → biggest).
 const CREATURE_SETS: Array<Array<{ label: string; icon: string }>> = [
   [{ label: "Worm", icon: "🪱" }, { label: "Snake", icon: "🐍" }, { label: "Dragon", icon: "🐉" }],
-  [{ label: "Twig", icon: "🌱" }, { label: "Stick", icon: "🪵" }, { label: "Log", icon: "🌳" }],
+  [{ label: "Caterpillar", icon: "🐛" }, { label: "Lizard", icon: "🦎" }, { label: "Crocodile", icon: "🐊" }],
   [{ label: "Mouse", icon: "🐭" }, { label: "Cat", icon: "🐈" }, { label: "Horse", icon: "🐎" }],
   [{ label: "Canoe", icon: "🛶" }, { label: "Boat", icon: "⛵" }, { label: "Ship", icon: "🚢" }],
 ];
@@ -205,7 +205,7 @@ function buildLineThemUpTask(memory: LessonMemory): MeasurelandsTask {
     objects: shuffle(trio),
     orderedIds,
     correctOptionId: longest.id,
-    feedback: { correct: "Excellent sorting!", wrong: "Let's try again." },
+    feedback: { correct: "Excellent sorting!", wrong: "Line them up at the same start, then compare the ends." },
   };
 }
 
@@ -241,7 +241,7 @@ function buildSortingMachineTask(difficulty: Difficulty, memory: LessonMemory): 
     correctOptionId: target.id,
     feedback: {
       correct: "Wonderful sorting!",
-      wrong: difficulty === "hard" ? "Check the order carefully and try again." : "Let's try again.",
+      wrong: difficulty === "hard" ? "Line them up at the same start, then order them one by one." : "Line them up at the same start, then compare the ends.",
     },
   };
 }
@@ -256,13 +256,16 @@ function buildWhichComesNextTask(memory: LessonMemory): MeasurelandsTask {
 
   // Show the first THREE (so the "getting bigger" pattern is unambiguous), then
   // ask for the fourth. The correct answer is the only option larger than the
-  // last shown item — both distractors are smaller — so there is exactly one
+  // last shown item — neither distractor is bigger — so there is exactly one
   // defensible answer.
   const prefix = [quad[0]!, quad[1]!, quad[2]!];
   const correct = quad[3]!;
 
-  const distractorA: MeasurelandsObject = { ...quad[0]!, id: `${family.setId}-dA` };
-  const distractorB: MeasurelandsObject = { ...quad[1]!, id: `${family.setId}-dB` };
+  // Wrong choices are two of the shown sizes, picked at random so they vary. None is bigger than the
+  // answer: a bigger one would also continue the pattern, so there would be two right answers.
+  const [shownA, shownB] = shuffle(prefix).slice(0, 2);
+  const distractorA: MeasurelandsObject = { ...shownA!, id: `${family.setId}-dA` };
+  const distractorB: MeasurelandsObject = { ...shownB!, id: `${family.setId}-dB` };
 
   return {
     kind: "measurementCompare",

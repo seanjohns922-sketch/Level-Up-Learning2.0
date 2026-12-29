@@ -358,44 +358,44 @@
  },
  "4:1": {
   "idea": "A line graph shows how something changes over time.",
-  "example": "Tue point at 12 mm → rainfall on Tuesday was 12 mm",
+  "example": "Wed point at 25 °C → the temperature on Wednesday was 25 °C",
   "steps": [
    "Find the time on the bottom axis.",
    "Go up to the point on the line.",
    "Read across to the scale."
   ],
-  "tip": "Read the scale's units, like mm or cm.",
+  "tip": "Read the scale's units, like °C or mm.",
   "visual": {
    "kind": "scene",
    "rows": [
     [
      {
       "type": "linegraph",
-      "title": "Rainfall (mm)",
+      "title": "Temperature (°C)",
       "points": [
        {
         "label": "Mon",
-        "value": 5
+        "value": 15
        },
        {
         "label": "Tue",
-        "value": 12
-       },
-       {
-        "label": "Wed",
         "value": 20
        },
        {
+        "label": "Wed",
+        "value": 25
+       },
+       {
         "label": "Thu",
-        "value": 8
+        "value": 22
        },
        {
         "label": "Fri",
-        "value": 3
+        "value": 18
        }
       ],
-      "max": 20,
-      "mark": 1,
+      "max": 25,
+      "mark": 2,
       "markStep": 2,
       "focus": [
        1,
@@ -408,7 +408,7 @@
     [
      {
       "type": "text",
-      "text": "12 mm on Tuesday",
+      "text": "25 °C on Wednesday",
       "big": true,
       "tone": "answer",
       "step": 3,

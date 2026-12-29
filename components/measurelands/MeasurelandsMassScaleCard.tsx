@@ -1,10 +1,17 @@
 "use client";
 
 import { useState } from "react";
+import { MEASURELANDS_HANDS_ON_LEVEL } from "@/lib/measurelands-level3-hands-on";
+import { useLessonLevel } from "@/lib/level1-look";
+import { OrderPiece, OrderPodium } from "@/components/drag/OrderPodium";
 import ReadAloudBtn from "@/components/ReadAloudBtn";
 import OptionReadAloudButton from "@/components/OptionReadAloudButton";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
 import { MeasurelandsScale } from "@/components/measurelands/MeasurelandsScale";
+import { SlimTypedAnswer } from "@/components/drag/SlimTypedAnswer";
+import DragPiece from "@/components/drag/DragPiece";
+import { MEASURELANDS_L4_HANDS_ON_LEVEL, readingOf, weighTypedTask } from "@/lib/measurelands-level4-6-hands-on";
+import { typedQuantityMatches } from "@/lib/typed-answers";
 
 type MassScaleTask = Extract<PracticeTask, { kind: "massScale" }>;
 type MassItem = NonNullable<MassScaleTask["object"]>;
@@ -80,11 +87,17 @@ function ScaleView({
   size = 230,
   precision,
   display,
+  empty = false,
+  weighing = false,
 }: {
   item: MassItem;
   size?: number;
   precision?: boolean;
   display?: "dial" | "digital";
+  /** Nothing on the pan yet: the needle rests on 0 and swings to the reading once the object goes on. */
+  empty?: boolean;
+  /** A Level 4 weighing: the needle swings to the reading. */
+  weighing?: boolean;
 }) {
   const config = scaleConfig(item.unit, item.mass, precision);
   // Level 4 reads the analog dial by default (the interpreting skill); a digital
@@ -92,14 +105,15 @@ function ScaleView({
   const resolvedDisplay = display ?? (precision ? "dial" : item.unit === "g" ? "dial" : "digital");
   return (
     <MeasurelandsScale
-      value={item.mass}
+      value={empty ? 0 : item.mass}
       unit={item.unit}
       max={config.max}
       majorStep={config.majorStep}
       minorStep={config.minorStep}
       display={resolvedDisplay}
-      object={{ label: item.label, emoji: item.emoji }}
+      object={empty ? undefined : { label: item.label, emoji: item.emoji }}
       size={size}
+      swing={weighing}
     />
   );
 }
@@ -289,8 +303,61 @@ function IntroScene({ task, onCorrect }: { task: MassScaleTask; onCorrect: () =>
   );
 }
 
-function ReadScene({ task, onCorrect, onWrong }: { task: MassScaleTask; onCorrect: () => void; onWrong: () => void }) {
+/* ── Level 4: weigh it, then type the reading ──
+ * The scale starts empty. The child puts the object on the pan (drag it, tap it, or Enter), the needle
+ * swings to its mass, and the child types the reading off the dial. Typed "150", "150 g" and
+ * "150 grams" are all the reading the choices marked as right; anything else is wrong.
+ * ───────────────────────────────────────────────────────────────────────────*/
+function TypedWeighScene({ task, onCorrect, onWrong }: { task: MassScaleTask; onCorrect: () => void; onWrong: () => void }) {
+  const [onPan, setOnPan] = useState(false);
+  if (!weighTypedTask(task)) return null;
   const item = task.object;
+  const reading = readingOf(task.correctOption)!;
+  const check = ([typed]: string[]) => {
+    if (!onPan) return;
+    if (typedQuantityMatches(typed ?? "", reading.value, reading.unit)) onCorrect();
+    else onWrong();
+  };
+  return (
+    <Shell badge={task.badgeLabel ?? "Read the Scale"} prompt={task.prompt} speakText={task.speakText}>
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_280px] lg:items-center">
+        <div className="grid items-center gap-3 rounded-[28px] border border-[rgba(214,184,108,0.45)] bg-white p-4 shadow-sm sm:grid-cols-[150px_minmax(0,1fr)]">
+          <div className="flex flex-col items-center gap-2">
+            {onPan ? (
+              <p className="m-0 text-center text-[14px] font-bold text-[#7a5d33]">On the scale. Read where the needle stops.</p>
+            ) : (
+              <DragPiece label={`Put the ${item.label} on the scale`} onPlace={() => setOnPan(true)} className="cursor-grab touch-none rounded-[22px] outline-none focus-visible:ring-4 focus-visible:ring-[rgba(214,184,108,0.55)]">
+                <div className="grid h-24 w-24 place-items-center rounded-[22px] border-2 border-[rgba(214,184,108,0.55)] bg-[#fff7df] text-5xl shadow-sm">{item.emoji}</div>
+                <div className="mt-1 text-center text-[15px] font-black text-[#2c1c07]">{item.label}</div>
+              </DragPiece>
+            )}
+          </div>
+          <div data-drop-target="scale-pan" className="rounded-[22px] data-[drag-over]:bg-[rgba(214,184,108,0.18)]">
+            <ScaleView item={item} precision={task.precision} display={task.scaleType} empty={!onPan} weighing size={270} />
+          </div>
+        </div>
+        <div className="flex flex-col gap-3">
+          {task.statement ? (
+            <div className="rounded-[18px] border border-[rgba(192,86,78,0.28)] bg-[rgba(252,224,224,0.5)] px-4 py-2 text-center text-lg font-black text-[#7c2d12]">{task.statement}</div>
+          ) : null}
+          <SlimTypedAnswer
+            tone="measure"
+            label={task.statement ? "What does the scale really read?" : `How much does the ${item.label} weigh?`}
+            units={[reading.unit]}
+            ready={onPan}
+            waitingNote={`Drag the ${item.label} onto the scale first.`}
+            onSubmit={check}
+          />
+        </div>
+      </div>
+    </Shell>
+  );
+}
+
+function ReadScene({ task, onCorrect, onWrong }: { task: MassScaleTask; onCorrect: () => void; onWrong: () => void }) {
+  const typed = useLessonLevel() === MEASURELANDS_L4_HANDS_ON_LEVEL && weighTypedTask(task);
+  const item = task.object;
+  if (typed) return <TypedWeighScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
   if (!item) return null;
   return (
     <Shell badge={task.badgeLabel ?? "Read the Scale"} prompt={task.prompt} speakText={task.speakText}>
@@ -387,10 +454,22 @@ function OrderScene({ task, onCorrect, onWrong }: { task: MassScaleTask; onCorre
   const [wrong, setWrong] = useState<string | null>(null);
   const placed = ordered.slice(0, position);
   const remaining = items.filter((item) => !placed.includes(item.label));
+  const podium = useLessonLevel() === MEASURELANDS_HANDS_ON_LEVEL;
+  const pick = (label: string) => {
+    if (label === ordered[position]) {
+      const next = position + 1;
+      setPosition(next);
+      if (next === ordered.length) onCorrect();
+      return;
+    }
+    setWrong(label);
+    onWrong();
+    window.setTimeout(() => setWrong(null), 650);
+  };
 
   return (
     <Shell badge={task.badgeLabel ?? "Order the Masses"} prompt={task.prompt} speakText={task.speakText}>
-      <div className="rounded-[24px] border border-[rgba(214,184,108,0.45)] bg-white p-3">
+      {podium ? <OrderPodium count={ordered.length} placed={placed} ends={["Lightest", "Heaviest"]} /> : <div className="rounded-[24px] border border-[rgba(214,184,108,0.45)] bg-white p-3">
         <div className="mb-2 text-center text-xs font-black uppercase tracking-[0.16em] text-[#a98b52]">Lightest to Heaviest</div>
         <div className="flex min-h-[58px] flex-wrap justify-center gap-2">
           {placed.map((label) => (
@@ -399,30 +478,23 @@ function OrderScene({ task, onCorrect, onWrong }: { task: MassScaleTask; onCorre
             </span>
           ))}
         </div>
-      </div>
+      </div>}
       <div className="grid gap-3 sm:grid-cols-3">
-        {remaining.map((item) => (
-          <button
-            key={item.label}
-            type="button"
-            onClick={() => {
-              if (item.label === ordered[position]) {
-                const next = position + 1;
-                setPosition(next);
-                if (next === ordered.length) onCorrect();
-                return;
-              }
-              setWrong(item.label);
-              onWrong();
-              window.setTimeout(() => setWrong(null), 650);
-            }}
-            className={`rounded-[26px] border-2 bg-white p-3 shadow-sm transition hover:-translate-y-0.5 ${
-              wrong === item.label ? "border-[#C0564E] bg-[#FCE0E0]" : "border-[rgba(214,184,108,0.55)]"
-            }`}
-          >
-            <ObjectBadge item={item} showMass />
-          </button>
-        ))}
+        {remaining.map((item) => {
+          const look = `rounded-[26px] border-2 bg-white p-3 shadow-sm transition hover:-translate-y-0.5 ${
+            wrong === item.label ? "border-[#C0564E] bg-[#FCE0E0]" : "border-[rgba(214,184,108,0.55)]"
+          }`;
+          return podium ? (
+            <OrderPiece key={item.label} handsOn label={`Put ${item.label} on the podium`} disabled={false} onPick={() => pick(item.label)} className={look}
+              speak={{ text: item.label, className: "right-2 top-2" }}>
+              <ObjectBadge item={item} showMass />
+            </OrderPiece>
+          ) : (
+            <button key={item.label} type="button" onClick={() => pick(item.label)} className={look}>
+              <ObjectBadge item={item} showMass />
+            </button>
+          );
+        })}
       </div>
     </Shell>
   );

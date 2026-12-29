@@ -132,7 +132,7 @@ function objectLabel(objectType: GroundObjectType) {
   if (objectType === "robot_tokens") return "robots";
   if (objectType === "energy_orbs") return "energy cells";
   if (objectType === "number_orbs") return "glowing orbs";
-  if (objectType === "futuristic_coins") return "coins";
+  if (objectType === "futuristic_coins") return "gold tokens";
   return objectType;
 }
 
@@ -263,7 +263,7 @@ function createFlashDotRecognitionTask(lessonId: string, difficulty: Difficulty)
     revealMs: difficulty === "easy" ? 2180 : difficulty === "medium" ? 1860 : 1620,
     options,
     correctOptionId,
-    feedback: { correct: "Quick spotting!", wrong: "Look again, then recognise it." },
+    feedback: { correct: "Quick spotting!", wrong: "Look for the dot pattern you know." },
   };
 }
 
@@ -306,7 +306,7 @@ function createWhichCardMatchesTask(lessonId: string, difficulty: Difficulty): G
     patternLayout: layout,
     options,
     correctOptionId,
-    feedback: { correct: "You recognised it instantly!", wrong: "Quick eyes. Try again." },
+    feedback: { correct: "You recognised it instantly!", wrong: "Look for the dot pattern you know, without counting each one." },
   };
 }
 
@@ -341,7 +341,7 @@ function createFindFastMatchTask(lessonId: string, difficulty: Difficulty): Grou
   pushRecent(memory.recentKinds, "fast_match", 4);
   return {
     kind: "groundMatch",
-    prompt: "Find the fast match",
+    prompt: `Look fast! Which one shows ${target}?`,
     speakText: `Which one shows ${numberWord(target)}? Quick eyes.`,
     targetNumber: target,
     targetNumberName: numberWord(target),
@@ -352,7 +352,7 @@ function createFindFastMatchTask(lessonId: string, difficulty: Difficulty): Grou
     patternLayout: layout,
     options,
     correctOptionId,
-    feedback: { correct: "Fast spotting!", wrong: "Notice the pattern, not one-by-one counting." },
+    feedback: { correct: "Quick eyes!", wrong: "Notice the pattern, not one-by-one counting." },
   };
 }
 
@@ -364,7 +364,7 @@ function createSubitisingRaceTask(lessonId: string, difficulty: Difficulty): Gro
   pushRecent(memory.recentKinds, "subitising_race", 4);
   return {
     kind: "groundFlash",
-    prompt: "Subitising race!",
+    prompt: "Look fast! How many?",
     speakText: "Quick eyes. Spot it before it fades.",
     targetNumber: target,
     objectType: "dots",
@@ -373,7 +373,7 @@ function createSubitisingRaceTask(lessonId: string, difficulty: Difficulty): Gro
     revealMs: difficulty === "easy" ? 1820 : difficulty === "medium" ? 1620 : 1460,
     options,
     correctOptionId,
-    feedback: { correct: "FAST SPOTTING!", wrong: "Blink and spot it again." },
+    feedback: { correct: "Quick eyes!", wrong: "Look for small groups you know, then put them together." },
   };
 }
 
@@ -385,7 +385,7 @@ function createDotsToNumbersTask(lessonId: string, difficulty: Difficulty): Grou
   pushRecent(memory.recentKinds, "dots_to_numbers", 4);
   return {
     kind: "groundMatch",
-    prompt: "Dots to number",
+    prompt: "Look fast! How many?",
     speakText: "How many instantly? Tap the matching number.",
     targetNumber: target,
     targetNumberName: numberWord(target),
@@ -407,7 +407,7 @@ function createTenFrameMatchTask(lessonId: string, difficulty: Difficulty): Grou
   pushRecent(memory.recentKinds, "ten_frame_match", 4);
   return {
     kind: "groundMatch",
-    prompt: "Ten frame match",
+    prompt: "Which number matches the ten-frame?",
     speakText: "Spot the ten frame and tap the number.",
     targetNumber: target,
     targetNumberName: numberWord(target),
@@ -500,7 +500,7 @@ function createQuickBuildTask(lessonId: string, difficulty: Difficulty): GroundB
     speakText: `Build ${numberWord(target)} fast. Fill the frame.`,
     targetNumber: target,
     objectType,
-    feedback: { correct: "Fast builder!", wrong: "Fill to the target, then try again." },
+    feedback: { correct: "Fast builder!", wrong: "Fill the boxes one at a time, and stop at the target." },
   };
 }
 
@@ -604,7 +604,7 @@ function createFastGroupMatchTask(lessonId: string, difficulty: Difficulty): Gro
   pushRecent(memory.recentKinds, "fast_group_match", 4);
   return {
     kind: "groundMatch",
-    prompt: "Find the fast match",
+    prompt: `Look fast! Find the group with ${target}.`,
     speakText: `Find the group with ${numberWord(target)}.`,
     targetNumber: target,
     targetNumberName: numberWord(target),
@@ -652,6 +652,7 @@ function createTrueOrFalseGroupTask(lessonId: string, difficulty: Difficulty): G
   pushRecent(memory.recentKinds, "true_false_group", 4);
   return {
     kind: "groundMatch",
+    quickLook: true,
     prompt: `Does this group show ${shownNumeral}?`,
     speakText: `Does this group show ${numberWord(shownNumeral)}?`,
     targetNumber: target,
@@ -663,7 +664,7 @@ function createTrueOrFalseGroupTask(lessonId: string, difficulty: Difficulty): G
     patternLayout: layout,
     options,
     correctOptionId,
-    feedback: { correct: "You checked it fast!", wrong: "Compare the group to the number again." },
+    feedback: { correct: "You checked it fast!", wrong: "Count the group, then check it matches the number." },
   };
 }
 
@@ -712,7 +713,7 @@ function createNumbotQuickEyesTask(lessonId: string, difficulty: Difficulty): Gr
     patternLayout: layout,
     options,
     correctOptionId,
-    feedback: { correct: "Numbot is impressed!", wrong: "Listen again and spot the group." },
+    feedback: { correct: "Numbot is impressed!", wrong: "Say the number out loud, then find the group with that many." },
   };
 }
 
@@ -749,7 +750,7 @@ function createGroupRaceTask(lessonId: string, difficulty: Difficulty): GroundFl
     revealMs: difficulty === "easy" ? 1760 : difficulty === "medium" ? 1540 : 1420,
     options,
     correctOptionId,
-    feedback: { correct: "FAST SPOTTING!", wrong: "Try another fast look." },
+    feedback: { correct: "Quick eyes!", wrong: "Look for small groups you know, then put them together." },
   };
 }
 
@@ -766,8 +767,9 @@ function createSameOrDifferentTask(lessonId: string, difficulty: Difficulty): Gr
   pushRecent(memory.recentKinds, "same_or_different", 4);
   return {
     kind: "groundMatch",
-    prompt: "Same or different?",
-    speakText: "Do these groups show the same amount?",
+    quickLook: true,
+    prompt: "Do both groups show the same amount?",
+    speakText: "Do both groups show the same amount?",
     targetNumber: target,
     targetNumberName: numberWord(target),
     visualType: "ground-quantity-card",
@@ -780,7 +782,7 @@ function createSameOrDifferentTask(lessonId: string, difficulty: Difficulty): Gr
     shownSecondPatternLayout: secondLayout,
     options,
     correctOptionId,
-    feedback: { correct: "You noticed the amounts!", wrong: "Compare the group shapes again." },
+    feedback: { correct: "You noticed the amounts!", wrong: "Groups with the same pattern show the same number." },
   };
 }
 
@@ -839,6 +841,7 @@ function createTrueOrFalsePatternMatchTask(lessonId: string, difficulty: Difficu
   pushRecent(memory.recentKinds, "true_false_pattern_match", 4);
   return {
     kind: "groundMatch",
+    quickLook: true,
     prompt: `Does this match ${shownNumeral}?`,
     speakText: `Does this pattern match ${numberWord(shownNumeral)}?`,
     targetNumber: target,
@@ -883,7 +886,7 @@ function createTenFramePatternMatchTask(lessonId: string, difficulty: Difficulty
   pushRecent(memory.recentKinds, "ten_frame_pattern_match", 4);
   return {
     kind: "groundMatch",
-    prompt: "Ten frame match",
+    prompt: "Which number matches the ten-frame?",
     speakText: "Which number matches the frame?",
     targetNumber: target,
     targetNumberName: numberWord(target),
@@ -915,7 +918,7 @@ function createQuickEyesRaceMatchTask(lessonId: string, difficulty: Difficulty):
     revealMs: difficulty === "easy" ? 1820 : difficulty === "medium" ? 1620 : 1460,
     options,
     correctOptionId,
-    feedback: { correct: "Amazing eyes!", wrong: "Blink and spot it again." },
+    feedback: { correct: "Amazing eyes!", wrong: "Look for small groups you know, then put them together." },
   };
 }
 
@@ -930,8 +933,9 @@ function createSameOrDifferentPatternsTask(lessonId: string, difficulty: Difficu
   pushRecent(memory.recentKinds, "same_or_different_patterns", 4);
   return {
     kind: "groundMatch",
-    prompt: "Same or different?",
-    speakText: "Do these patterns show the same amount?",
+    quickLook: true,
+    prompt: "Do both patterns show the same amount?",
+    speakText: "Do both patterns show the same amount?",
     targetNumber: target,
     targetNumberName: numberWord(target),
     visualType: "ground-quantity-card",
@@ -944,7 +948,7 @@ function createSameOrDifferentPatternsTask(lessonId: string, difficulty: Difficu
     shownSecondPatternLayout: secondLayout,
     options,
     correctOptionId,
-    feedback: { correct: "You matched the amounts!", wrong: "Compare the two structures again." },
+    feedback: { correct: "You matched the amounts!", wrong: "The same number makes the same pattern. Match the patterns." },
   };
 }
 
@@ -956,7 +960,7 @@ function createFindFastPatternMatchTask(lessonId: string, difficulty: Difficulty
   pushRecent(memory.recentKinds, "find_fast_pattern_match", 4);
   return {
     kind: "groundMatch",
-    prompt: "Find the fast match",
+    prompt: `Look fast! Which pattern shows ${target}?`,
     speakText: `Which pattern shows ${numberWord(target)}?`,
     targetNumber: target,
     targetNumberName: numberWord(target),
@@ -1069,7 +1073,7 @@ function createNumbotSpotterTask(lessonId: string, difficulty: Difficulty): Grou
     patternLayout: layout,
     options,
     correctOptionId,
-    feedback: { correct: "Numbot is cheering!", wrong: "Listen again and find the pattern." },
+    feedback: { correct: "Numbot is cheering!", wrong: "Say the number out loud, then find the pattern with that many." },
   };
 }
 

@@ -3,6 +3,7 @@ import type { PracticeTask } from "@/data/activities/year1/practice-task";
 import { buildY5MeasurelandsWeek1Lesson1QuizTasks } from "@/data/activities/year5Measurelands/week1Lesson1";
 import { buildY5MeasurelandsWeek2Lesson1QuizTasks } from "@/data/activities/year5Measurelands/week2Lesson1";
 import { buildY5MeasurelandsWeek2Lesson2QuizTasks } from "@/data/activities/year5Measurelands/week2Lesson2";
+import { buildY5MeasurelandsWeek2Lesson3QuizTasks } from "@/data/activities/year5Measurelands/week2Lesson3";
 import { buildY5MeasurelandsWeek3Lesson3QuizTasks } from "@/data/activities/year5Measurelands/week3Lesson3";
 import { buildY5MeasurelandsWeek4Lesson3QuizTasks } from "@/data/activities/year5Measurelands/week4Lesson3";
 import { buildY5MeasurelandsWeek5Lesson2QuizTasks } from "@/data/activities/year5Measurelands/week5Lesson2";
@@ -10,17 +11,14 @@ import { buildY5MeasurelandsWeek6Lesson2QuizTasks } from "@/data/activities/year
 import { buildY5MeasurelandsWeek6Lesson3QuizTasks } from "@/data/activities/year5Measurelands/week6Lesson3";
 import { buildY5MeasurelandsWeek7Lesson1QuizTasks } from "@/data/activities/year5Measurelands/week7Lesson1";
 import { buildY5MeasurelandsWeek7Lesson2QuizTasks } from "@/data/activities/year5Measurelands/week7Lesson2";
-// Level 4 instruments for mass / capacity / temperature.
-import { buildY4MeasurelandsWeek2Lesson1QuizTasks } from "@/data/activities/year4Measurelands/week2Lesson1";
-import { buildY4MeasurelandsWeek2Lesson2QuizTasks } from "@/data/activities/year4Measurelands/week2Lesson2";
-import { buildY4MeasurelandsWeek3Lesson3QuizTasks } from "@/data/activities/year4Measurelands/week3Lesson3";
 // The Week 5 "Measurement Choice" decision (area / perimeter / both).
 import { BINARY, BOTH, decisionTask } from "@/data/activities/year5Measurelands/week5Common";
 
 // ── Measurelands · Level 5 · Week 8 — shared helpers (Master Measurement Missions) ──
 // The Level 5 capstone. NO new mechanics — every activity either poses a "which
 // measurement / tool?" decision or pulls a render-safe solve task from an earlier
-// Level 3-5 week. Students choose the mathematics, then solve.
+// Level 5 week (mass and capacity come from the Week 2 mixed-unit reads and precision
+// problems; temperature is Level 4, not Year 5). Students choose the mathematics, then solve.
 
 type ToolTask = Extract<PracticeTask, { kind: "toolChoice" }>;
 
@@ -54,9 +52,8 @@ export const AREA = [buildY5MeasurelandsWeek4Lesson3QuizTasks];
 export const AREA_OR_PERIM = [buildY5MeasurelandsWeek5Lesson2QuizTasks];
 export const TIME = [buildY5MeasurelandsWeek6Lesson2QuizTasks, buildY5MeasurelandsWeek6Lesson3QuizTasks];
 export const ANGLE = [buildY5MeasurelandsWeek7Lesson1QuizTasks, buildY5MeasurelandsWeek7Lesson2QuizTasks];
-export const MASS = [buildY4MeasurelandsWeek2Lesson1QuizTasks];
-export const CAPACITY = [buildY4MeasurelandsWeek2Lesson2QuizTasks];
-export const TEMPERATURE = [buildY4MeasurelandsWeek3Lesson3QuizTasks];
+/** Week 2 precision challenges: boards, containers and bottles measured in mixed units. */
+export const PRECISION_PROBLEMS = [buildY5MeasurelandsWeek2Lesson3QuizTasks];
 
 /** A "Measurement Choice" decision (area / perimeter / both). */
 export function measurementDecision(): PracticeTask {
@@ -88,7 +85,7 @@ const PARK_TOOLS: ToolSpec[] = [
   },
   {
     prompt: "You need to measure a play-equipment bolt precisely. Which tool is best?",
-    object: { label: "bolt", iconKey: "book" },
+    object: { label: "bolt", iconKey: "bolt" },
     tools: [
       { id: "ruler", label: "Precision ruler", iconKey: "m-length" },
       { id: "wheel", label: "Trundle wheel", iconKey: "wheel" },
@@ -99,8 +96,8 @@ const PARK_TOOLS: ToolSpec[] = [
     wrong: "A trundle wheel is for big spaces — a bolt needs a precision ruler.",
   },
   {
-    prompt: "You want to know how much soil the garden beds need. What should you measure?",
-    object: { label: "garden soil", iconKey: "tree" },
+    prompt: "How heavy is the bag of soil for the garden beds? What should you measure?",
+    object: { label: "bag of soil", iconKey: "tree" },
     tools: [
       { id: "mass", label: "Mass (scales)", iconKey: "m-mass" },
       { id: "length", label: "Length (ruler)", iconKey: "m-length" },
@@ -108,7 +105,7 @@ const PARK_TOOLS: ToolSpec[] = [
     ],
     correctToolId: "mass",
     correct: "Yes — how heavy the soil is means mass, on scales.",
-    wrong: "The clue is 'how much soil' by weight — that's mass.",
+    wrong: "The clue is 'how heavy' — that's mass, on scales.",
   },
   {
     prompt: "You want to know how much water the splash pad holds. What should you measure?",

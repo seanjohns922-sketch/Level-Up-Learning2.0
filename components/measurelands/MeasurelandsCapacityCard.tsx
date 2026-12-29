@@ -1,9 +1,17 @@
 "use client";
 
 import { useState } from "react";
+import { OrderPiece, OrderPodium } from "@/components/drag/OrderPodium";
+import { MEASURELANDS_HANDS_ON_LEVEL } from "@/lib/measurelands-level3-hands-on";
+import { useLessonLevel } from "@/lib/level1-look";
+import UnitSortHoops from "@/components/measurelands/UnitSortHoops";
 import ReadAloudBtn from "@/components/ReadAloudBtn";
 import OptionReadAloudButton from "@/components/OptionReadAloudButton";
 import { MeasurelandsJug } from "@/components/measurelands/MeasurelandsJug";
+import { SlimTypedAnswer } from "@/components/drag/SlimTypedAnswer";
+import DragPiece from "@/components/drag/DragPiece";
+import { MEASURELANDS_L4_HANDS_ON_LEVEL, pourTypedTask } from "@/lib/measurelands-level4-6-hands-on";
+import { typedQuantityMatches } from "@/lib/typed-answers";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
 
 type CapTask = Extract<PracticeTask, { kind: "capacity" }>;
@@ -93,10 +101,17 @@ function IntroScene({ task, onCorrect }: { task: CapTask; onCorrect: () => void 
 
 function SortScene({ task, onCorrect, onWrong }: { task: CapTask; onCorrect: () => void; onWrong: () => void }) {
   const items = task.items ?? [];
+  const dragSort = useLessonLevel() === MEASURELANDS_HANDS_ON_LEVEL;
   const [placed, setPlaced] = useState<Record<string, "mL" | "L">>({});
   const [selected, setSelected] = useState<string | null>(null);
   const [wrong, setWrong] = useState<string | null>(null);
   const unplaced = items.filter((it) => !(it.label in placed));
+  if (dragSort) return (
+    <Shell badge={task.badgeLabel ?? "Sort the Containers"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
+      <UnitSortHoops items={items} trayLabel="Containers" onCorrect={onCorrect} onWrong={onWrong}
+        bins={[{ unit: "mL", title: "Millilitres", glyph: "🥤", color: "#7c3aed" }, { unit: "L", title: "Litres", glyph: "🪣", color: "#0f766e" }]} />
+    </Shell>
+  );
 
   const pick = (bin: "mL" | "L") => {
     if (!selected) return;
@@ -159,7 +174,65 @@ function SpotMistakeScene({ task, onCorrect, onWrong }: { task: CapTask; onCorre
   );
 }
 
+/* ── Level 4: pour it, then type the level ──
+ * The jug starts empty. The child pours the water in (drag the water onto the jug, tap it, or Enter),
+ * it rises to its level, and the child types the reading off the marks. Typed "2.5", "2.5 L" and
+ * "2.5 litres" are all the reading the choices marked as right; anything else is wrong.
+ * ───────────────────────────────────────────────────────────────────────────*/
+function TypedPourScene({ task, onCorrect, onWrong }: { task: CapTask; onCorrect: () => void; onWrong: () => void }) {
+  const [poured, setPoured] = useState(false);
+  if (!pourTypedTask(task)) return null;
+  const jug = task.jug;
+  const unit = task.readUnit ?? jug.unit;
+  const check = ([typed]: string[]) => {
+    if (!poured) return;
+    if (typedQuantityMatches(typed ?? "", task.correctNumber, unit)) onCorrect();
+    else onWrong();
+  };
+  return (
+    <Shell badge={task.badgeLabel ?? "Read the Jug"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_280px] lg:items-center">
+        <div className="grid items-center gap-3 rounded-[26px] border border-[rgba(214,184,108,0.4)] bg-[rgba(255,252,245,0.96)] p-3 sm:grid-cols-[150px_minmax(0,1fr)]">
+          <div className="flex flex-col items-center gap-2">
+            {poured ? (
+              <p className="m-0 text-center text-[14px] font-bold text-[#7a5d33]">All poured in. Read the mark at the top of the water.</p>
+            ) : (
+              <DragPiece label="Pour the water into the jug" onPlace={() => setPoured(true)} className="cursor-grab touch-none rounded-[22px] outline-none focus-visible:ring-4 focus-visible:ring-[rgba(111,190,224,0.55)]">
+                <div className="grid h-24 w-24 place-items-center rounded-[22px] border-2 border-[rgba(91,143,176,0.55)] bg-[#eef8fd] shadow-sm">
+                  <svg viewBox="0 0 48 48" width="52" height="52" aria-hidden="true">
+                    <path d="M24 6 C 24 6 11 22 11 30 a 13 13 0 0 0 26 0 C 37 22 24 6 24 6 Z" fill="#6FBEE0" stroke="#33566B" strokeWidth="2" />
+                    <path d="M18 31 a 6 6 0 0 0 6 6" fill="none" stroke="#ffffff" strokeWidth="2.5" strokeLinecap="round" opacity="0.8" />
+                  </svg>
+                </div>
+                <div className="mt-1 text-center text-[15px] font-black text-[#2c1c07]">Water</div>
+              </DragPiece>
+            )}
+          </div>
+          <div data-drop-target="jug" className="rounded-[22px] data-[drag-over]:bg-[rgba(111,190,224,0.14)]">
+            <MeasurelandsJug value={poured ? jug.value : 0} unit={jug.unit} max={jug.max} majorStep={jug.majorStep} minorStep={jugMinorStep(jug.unit, task.precision)} size={240} pour />
+          </div>
+        </div>
+        <div className="flex flex-col gap-3">
+          {task.statement ? (
+            <div className="rounded-[18px] border border-[rgba(192,86,78,0.28)] bg-[rgba(252,224,224,0.5)] px-4 py-2 text-center text-lg font-black text-[#7c2d12]">{task.statement}</div>
+          ) : null}
+          <SlimTypedAnswer
+            tone="measure"
+            label={task.statement ? "What does the jug really read?" : "How much water is in the jug?"}
+            units={[unit]}
+            ready={poured}
+            waitingNote="Pour the water into the jug first."
+            onSubmit={check}
+          />
+        </div>
+      </div>
+    </Shell>
+  );
+}
+
 function ReadJugScene({ task, onCorrect, onWrong }: { task: CapTask; onCorrect: () => void; onWrong: () => void }) {
+  const typed = useLessonLevel() === MEASURELANDS_L4_HANDS_ON_LEVEL && pourTypedTask(task);
+  if (typed) return <TypedPourScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
   const jug = task.jug!;
   return (
     <Shell badge={task.badgeLabel ?? "Read the Jug"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
@@ -225,6 +298,7 @@ function OrderScene({ task, onCorrect, onWrong }: { task: CapTask; onCorrect: ()
   const [tapped, setTapped] = useState<string[]>([]);
   const [wrong, setWrong] = useState<string | null>(null);
   const remaining = items.filter((it) => !tapped.includes(it.label));
+  const podium = useLessonLevel() === MEASURELANDS_HANDS_ON_LEVEL;
 
   const tap = (label: string) => {
     const item = items.find((i) => i.label === label)!;
@@ -243,16 +317,20 @@ function OrderScene({ task, onCorrect, onWrong }: { task: CapTask; onCorrect: ()
 
   return (
     <Shell badge={task.badgeLabel ?? "Order by Capacity"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
-      <p className="text-center text-base font-black text-[#5b21b6]">Tap from least → greatest</p>
+      {podium ? <OrderPodium count={items.length} placed={tapped.map((label) => { const it = items.find((c) => c.label === label)!; return `${it.value} ${it.unit}`; })} ends={["Least", "Greatest"]} /> : <p className="text-center text-base font-black text-[#5b21b6]">Tap from least → greatest</p>}
       <div className="grid grid-cols-4 gap-2">
         {items.map((it) => {
           const order = tapped.indexOf(it.label);
-          return (
-            <button key={it.label} type="button" disabled={order >= 0} onClick={() => tap(it.label)} className={`relative flex flex-col items-center gap-1 rounded-[22px] border-2 px-2 py-4 transition ${wrong === it.label ? "border-[#C0564E] bg-[#FCE0E0]" : order >= 0 ? "border-[rgba(15,118,110,0.6)] bg-[rgba(15,118,110,0.12)]" : "border-[rgba(214,184,108,0.55)] bg-[rgba(255,252,245,0.96)] hover:-translate-y-0.5"}`}>
-              {order >= 0 ? <span className="absolute -right-2 -top-2 flex h-6 w-6 items-center justify-center rounded-full bg-[#0f766e] text-xs font-black text-white">{order + 1}</span> : null}
-              <span className="text-3xl leading-none">{it.emoji}</span>
-              <span className="text-sm font-black text-[#2c1c07]">{it.value} {it.unit}</span>
-            </button>
+          const look = `relative flex flex-col items-center gap-1 rounded-[22px] border-2 px-2 py-4 transition ${wrong === it.label ? "border-[#C0564E] bg-[#FCE0E0]" : order >= 0 ? "border-[rgba(15,118,110,0.6)] bg-[rgba(15,118,110,0.12)]" : "border-[rgba(214,184,108,0.55)] bg-[rgba(255,252,245,0.96)] hover:-translate-y-0.5"}`;
+          const body = <>
+            {order >= 0 ? <span className="absolute -right-2 -top-2 flex h-6 w-6 items-center justify-center rounded-full bg-[#0f766e] text-xs font-black text-white">{order + 1}</span> : null}
+            <span className="text-3xl leading-none">{it.emoji}</span>
+            <span className="text-sm font-black text-[#2c1c07]">{it.value} {it.unit}</span>
+          </>;
+          return podium ? (
+            <OrderPiece key={it.label} handsOn label={`Put ${it.value} ${it.unit} on the podium`} disabled={order >= 0} onPick={() => tap(it.label)} className={`w-full ${look}`} speak={{ text: `${it.value} ${it.unit}`, className: "left-1 top-1 scale-75" }}>{body}</OrderPiece>
+          ) : (
+            <button key={it.label} type="button" disabled={order >= 0} onClick={() => tap(it.label)} className={look}>{body}</button>
           );
         })}
       </div>

@@ -1,4 +1,4 @@
-import { getStatisticaLevel6TaskSet, mediaClaimTask } from "@/data/activities/statistica/level6";
+import { getStatisticaLevel6TaskSet, mediaCalculateTask, mediaClaimTask } from "@/data/activities/statistica/level6";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
 import { isPracticeTaskSafe } from "@/lib/task-safety";
 
@@ -38,6 +38,19 @@ check(Boolean(always?.examples.includes("96 of 100") && always.correctOptionIds[
 
 const verdicts = new Set(tasks.map((task) => task.correctOptionIds[0]));
 check(["fair", "misleading", "insufficient"].every((verdict) => verdicts.has(verdict)), "Week 4 must practise all three evidence verdicts");
+
+// "Calculate the share": every choice is a bare percentage (none names its own mistake),
+// the choices differ, and the right one is the leader's share of the total.
+for (let round = 0; round < 12; round += 1) {
+  const task = mediaCalculateTask(round, round + 1);
+  if (task.kind !== "statisticaMediaAnalysis") { check(false, "Calculate task must be media analysis"); continue; }
+  const labels = task.options.map((option) => option.label);
+  check(labels.length === 4 && labels.every((label) => /^\d{1,3}%$/.test(label)), `Calculate round ${round}: choices must be bare percentages, got ${labels.join(" / ")}`);
+  check(new Set(labels).size === labels.length, `Calculate round ${round}: two choices match (${labels.join(" / ")})`);
+  const total = task.data.values.reduce((sum, value) => sum + value, 0);
+  const share = `${Math.round((Math.max(...task.data.values) / total) * 100)}%`;
+  check(task.options.find((option) => option.id === task.correctOptionIds[0])?.label === share, `Calculate round ${round}: the right choice must be ${share}`);
+}
 
 const expectedModes = [
   ["calculate", "compare", "conclusion"],

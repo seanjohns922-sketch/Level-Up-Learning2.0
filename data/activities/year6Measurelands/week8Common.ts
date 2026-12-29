@@ -40,6 +40,9 @@ export const GRADUATION_REFLECTION: NonNullable<InvestigationTask["reflection"]>
   ],
 };
 
+// Area choices are all in m², so the unit never gives the answer away: the wrong
+// ones are the perimeter and the two sides added.
+
 // ── Lesson 1 · Design the Community Park (Plan) ───────────────────────────────
 // Identify the maths first, then do it. Each context pairs a "Plan" decision
 // with the matching calculation, carried forward.
@@ -51,7 +54,7 @@ export function parkPlan(): InvestigationTask {
     facts: [`Lawn: ${L} m × ${W} m rectangle`, "The lawn needs new grass and a fence.", "You are the Lead Engineer — plan before you calculate."],
     parts: [
       { strategy: "Plan", spec: "Lawn needs", q: "The lawn needs new grass across its whole surface. Which measurement do you need?", options: shuffle(["Area", "Perimeter", "Length"]), answer: "Area" },
-      { strategy: "Area", spec: "Grass", note: "Grass covers the surface inside the edge.", q: `The lawn is ${L} m × ${W} m. How much grass is that?`, options: shuffle([`${area} m²`, `${per} m`, `${L + W} m`]), answer: `${area} m²` },
+      { strategy: "Area", spec: "Grass", note: "Grass covers the surface inside the edge.", q: `The lawn is ${L} m × ${W} m. How much grass is that?`, options: shuffle([`${area} m²`, `${per} m²`, `${L + W} m²`]), answer: `${area} m²` },
       { strategy: "Plan", spec: "Edge needs", q: "The lawn needs a fence around its edge. Which measurement now?", options: shuffle(["Perimeter", "Area", "Volume"]), answer: "Perimeter" },
       { strategy: "Perimeter", spec: "Fence", note: "Fencing follows the edge all the way around.", q: `Fence the ${L} m × ${W} m lawn. How much fencing?`, options: shuffle([`${per} m`, `${area} m²`, `${L} m`]), answer: `${per} m` },
     ],
@@ -66,7 +69,7 @@ export function sportsGroundPlan(): InvestigationTask {
     facts: [`Court: ${L} m × ${W} m rectangle`, `Long-jump pit: 4 m × 2 m × ${ph} m`, "Plan the turf and the sand yourself."],
     parts: [
       { strategy: "Plan", spec: "Court needs", q: "You must re-turf the whole court surface. Which measurement?", options: shuffle(["Area", "Perimeter", "Length"]), answer: "Area" },
-      { strategy: "Area", spec: "Turf", note: "Turf covers the surface of the court.", q: `The court is ${L} m × ${W} m. How much turf?`, options: shuffle([`${area} m²`, `${2 * (L + W)} m`, `${L + W} m`]), answer: `${area} m²` },
+      { strategy: "Area", spec: "Turf", note: "Turf covers the surface of the court.", q: `The court is ${L} m × ${W} m. How much turf?`, options: shuffle([`${area} m²`, `${2 * (L + W)} m²`, `${L + W} m²`]), answer: `${area} m²` },
       { strategy: "Plan", spec: "Pit needs", q: "You must fill the long-jump pit with sand. Which measurement?", options: shuffle(["Volume", "Area", "Perimeter"]), answer: "Volume" },
       { strategy: "Volume", spec: "Sand", note: "Filling a pit is three-dimensional.", q: `Fill the 4 m × 2 m × ${ph} m pit. How much sand?`, options: shuffle([`${pvol} m³`, `${4 * 2} m²`, `${pvol + 4} m³`]), answer: `${pvol} m³` },
     ],
@@ -99,7 +102,7 @@ export function classroomEngineer(): InvestigationTask {
     prompt: "Engineer the classroom.",
     facts: [`Floor: ${L} m × ${W} m rectangle`, `Storage cupboard: 2 m × 1 m × ${ch} m`, "Balance accuracy with practicality."],
     parts: [
-      { strategy: "Area", spec: "Vinyl", q: `New vinyl covers the ${L} m × ${W} m floor. How much is needed?`, options: shuffle([`${area} m²`, `${per} m`, `${L + W} m`]), answer: `${area} m²` },
+      { strategy: "Area", spec: "Vinyl", q: `New vinyl covers the ${L} m × ${W} m floor. How much is needed?`, options: shuffle([`${area} m²`, `${per} m²`, `${L + W} m²`]), answer: `${area} m²` },
       { strategy: "Perimeter", spec: "Skirting", note: "Skirting board runs around the edge of that same floor.", q: "How much skirting board runs around the floor?", options: shuffle([`${per} m`, `${area} m²`, `${L} m`]), answer: `${per} m` },
       { strategy: "Volume", spec: "Cupboard", note: "Storage space is three-dimensional.", q: `The cupboard is 2 m × 1 m × ${ch} m. What is its storage volume?`, options: shuffle([`${cvol} m³`, `${2 * 1} m²`, `${cvol + 2} m³`]), answer: `${cvol} m³` },
     ],
@@ -113,7 +116,7 @@ export function libraryEngineer(): InvestigationTask {
     prompt: "Engineer the library.",
     facts: [`Reading room: ${L} m × ${W} m rectangle`, `Shelf unit: 3 m × 1 m × ${sh} m`, "Design the reading room and its storage."],
     parts: [
-      { strategy: "Area", spec: "Carpet", q: `New carpet covers the ${L} m × ${W} m reading room. How much?`, options: shuffle([`${area} m²`, `${per} m`, `${L + W} m`]), answer: `${area} m²` },
+      { strategy: "Area", spec: "Carpet", q: `New carpet covers the ${L} m × ${W} m reading room. How much?`, options: shuffle([`${area} m²`, `${per} m²`, `${L + W} m²`]), answer: `${area} m²` },
       { strategy: "Perimeter", spec: "Rail", note: "A display rail runs around the edge of the same room.", q: "How long is the display rail around the room?", options: shuffle([`${per} m`, `${area} m²`, `${W} m`]), answer: `${per} m` },
       { strategy: "Volume", spec: "Shelf", note: "Shelf capacity is three-dimensional.", q: `The shelf unit is 3 m × 1 m × ${sh} m. What is its volume?`, options: shuffle([`${svol} m³`, `${3 * 1} m²`, `${svol + 3} m³`]), answer: `${svol} m³` },
     ],
@@ -127,7 +130,7 @@ export function hallEngineer(): InvestigationTask {
     prompt: "Engineer the school hall.",
     facts: [`Hall floor: ${L} m × ${W} m rectangle`, `Equipment box: 2 m × 2 m × ${bh} m`, "Design the floor, the safety line and the store."],
     parts: [
-      { strategy: "Area", spec: "Floor polish", q: `Floor polish covers the ${L} m × ${W} m hall. How much surface?`, options: shuffle([`${area} m²`, `${per} m`, `${L + W} m`]), answer: `${area} m²` },
+      { strategy: "Area", spec: "Floor polish", q: `Floor polish covers the ${L} m × ${W} m hall. How much surface?`, options: shuffle([`${area} m²`, `${per} m²`, `${L + W} m²`]), answer: `${area} m²` },
       { strategy: "Perimeter", spec: "Safety line", note: "A safety line is taped around the edge of the hall.", q: "How long is the safety line around the hall?", options: shuffle([`${per} m`, `${area} m²`, `${L} m`]), answer: `${per} m` },
       { strategy: "Volume", spec: "Store box", note: "Storage space is three-dimensional.", q: `The equipment box is 2 m × 2 m × ${bh} m. What is its volume?`, options: shuffle([`${bvol} m³`, `${2 * 2} m²`, `${bvol + 2} m³`]), answer: `${bvol} m³` },
     ],
@@ -148,7 +151,7 @@ export function outdoorCentreMission(): InvestigationTask {
     prompt: "Build the outdoor learning centre.",
     facts: [`Learning garden: ${L} m × ${W} m`, `Entry path: ${pathM} m · Water tank: 2 m × 2 m × ${th} m`, `Build starts ${fmt12(start)}; a brace meets the deck at ${known}°.`],
     parts: [
-      { strategy: "Area", spec: "Garden", q: `Prepare the soil across the ${L} m × ${W} m garden. How much surface?`, options: shuffle([`${area} m²`, `${per} m`, `${L + W} m`]), answer: `${area} m²` },
+      { strategy: "Area", spec: "Garden", q: `Prepare the soil across the ${L} m × ${W} m garden. How much surface?`, options: shuffle([`${area} m²`, `${per} m²`, `${L + W} m²`]), answer: `${area} m²` },
       { strategy: "Perimeter", spec: "Fence", note: "The fence follows the edge of the garden you just prepared.", q: "How much fencing surrounds the garden?", options: shuffle([`${per} m`, `${area} m²`, `${L} m`]), answer: `${per} m` },
       { strategy: "Convert", spec: "Path", note: "Pavers are sold in centimetres. 1 m = 100 cm.", q: `The entry path is ${pathM} m long. How many centimetres?`, options: shuffle([`${pathM * 100} cm`, `${pathM * 10} cm`, `${pathM * 1000} cm`]), answer: `${pathM * 100} cm` },
       { strategy: "Volume", spec: "Tank", q: `The water tank is 2 m × 2 m × ${th} m. What is its volume?`, options: shuffle([`${tvol} m³`, `${2 * 2} m²`, `${tvol + 2} m³`]), answer: `${tvol} m³` },
@@ -169,7 +172,7 @@ export function sportsFacilityMission(): InvestigationTask {
     prompt: "Build the sports facility.",
     facts: [`Oval infield: ${L} m × ${W} m`, `Run-up: ${runM} m · Water store: 3 m × 2 m × ${th} m`, `Fit-out starts ${fmt12(start)}; a floodlight arm turns ${known}° on a straight beam.`],
     parts: [
-      { strategy: "Area", spec: "Turf", q: `Lay turf across the ${L} m × ${W} m infield. How much turf?`, options: shuffle([`${area} m²`, `${per} m`, `${L + W} m`]), answer: `${area} m²` },
+      { strategy: "Area", spec: "Turf", q: `Lay turf across the ${L} m × ${W} m infield. How much turf?`, options: shuffle([`${area} m²`, `${per} m²`, `${L + W} m²`]), answer: `${area} m²` },
       { strategy: "Perimeter", spec: "Track", note: "The running track follows the edge of the infield.", q: "How long is the track around the infield?", options: shuffle([`${per} m`, `${area} m²`, `${W} m`]), answer: `${per} m` },
       { strategy: "Convert", spec: "Run-up", note: "Line paint is marked in centimetres. 1 m = 100 cm.", q: `The run-up is ${runM} m long. How many centimetres?`, options: shuffle([`${runM * 100} cm`, `${runM * 10} cm`, `${runM * 1000} cm`]), answer: `${runM * 100} cm` },
       { strategy: "Volume", spec: "Store", q: `The water store is 3 m × 2 m × ${th} m. What is its volume?`, options: shuffle([`${tvol} m³`, `${3 * 2} m²`, `${tvol + 3} m³`]), answer: `${tvol} m³` },
@@ -190,7 +193,7 @@ export function adventureCampMission(): InvestigationTask {
     prompt: "Build the adventure camp.",
     facts: [`Cabin floor: ${L} m × ${W} m`, `Trail: ${trailKm} km · Water tank: 2 m × 2 m × ${th} m`, `Bus departs ${fmt12(dep)}; a roof brace sits ${known}° on a straight ridge.`],
     parts: [
-      { strategy: "Area", spec: "Decking", q: `Deck the ${L} m × ${W} m cabin floor. How much decking?`, options: shuffle([`${area} m²`, `${per} m`, `${L + W} m`]), answer: `${area} m²` },
+      { strategy: "Area", spec: "Decking", q: `Deck the ${L} m × ${W} m cabin floor. How much decking?`, options: shuffle([`${area} m²`, `${per} m²`, `${L + W} m²`]), answer: `${area} m²` },
       { strategy: "Perimeter", spec: "Gutter", note: "Guttering runs around the edge of the cabin roof.", q: "How much guttering runs around the cabin?", options: shuffle([`${per} m`, `${area} m²`, `${L} m`]), answer: `${per} m` },
       { strategy: "Convert", spec: "Trail", note: "The map marks the trail in metres. 1 km = 1000 m.", q: `The trail is ${trailKm} km. How many metres is that?`, options: shuffle([`${trailKm * 1000} m`, `${trailKm * 100} m`, `${trailKm * 10} m`]), answer: `${trailKm * 1000} m` },
       { strategy: "Volume", spec: "Tank", q: `The water tank is 2 m × 2 m × ${th} m. What is its volume?`, options: shuffle([`${tvol} m³`, `${2 * 2} m²`, `${tvol + 2} m³`]), answer: `${tvol} m³` },

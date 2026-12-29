@@ -83,7 +83,8 @@ function buildVerifyTask(): TempTask {
   const delta = shuffle([4, -4, 5, -5, 3, -3]).find((d) => value + d >= 0 && value + d <= 45)!;
   const claim = value + delta;
   const { options, correct } = readOptions(value);
-  if (!options.includes(claim) && options.length >= 3) options[options.length - 1] = claim; // make his claim tappable-wrong
+  // His claim is always one of the wrong choices; the true reading always stays.
+  if (!options.includes(claim)) options[options[options.length - 1] === correct ? options.length - 2 : options.length - 1] = claim;
   return {
     kind: "temperature",
     scene: "read",

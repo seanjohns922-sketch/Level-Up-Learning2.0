@@ -1,81 +1,61 @@
 import type { RealmLessonTaskSet } from "@/data/activities/realm-lesson-blueprint";
 import type { StarpathLessonContent } from "@/data/activities/starpath/lesson-blueprint";
-import type { PracticeTask } from "@/data/activities/year1/practice-task";
-import { LEVEL_ONE_ARTWORK } from "./shared";
+import { LEVEL_ONE_ARTWORK, lessonActivities } from "./shared";
+import { lessonTeaching } from "./teach-cards";
 import { routeBuildTask, routeDebugTask } from "./route-tasks";
 
 // Level 1 · Week 7 — Test & Fix. Run a route, find the step that breaks it, and
 // improve a started route until it reaches the goal. The debugging/repair skill
 // that Foundation never covered.
 
-function teaching(heading: string, prompt: string, speakText: string) {
-  let target = 0;
-  return () =>
-    ({
-      kind: "starpathShapeIntro",
-      scene: "intro",
-      variant: "directions",
-      heading,
-      prompt,
-      speakText,
-      target: ++target,
-    }) satisfies PracticeTask;
-}
-
 export function createFindTheErrorTaskSet(): RealmLessonTaskSet {
-  let target = 10;
-  let a = 0;
-  let b = 0;
-  let c = 0;
   return {
-    teaching: teaching(
+    teaching: lessonTeaching(
+      "y1-space-w7-l1",
+      "directions",
       "Find the Error",
       "A route can have a wrong step. Find it.",
       "Sometimes a route has one wrong step. Follow it in your head and find the step that heads the wrong way."
     ),
-    activities: [
-      () => routeDebugTask(a++, ++target),
-      () => routeDebugTask(b++ + 1, ++target),
-      () => routeDebugTask(c++ + 2, ++target),
-    ],
+    activities: lessonActivities([
+      (round, target) => routeDebugTask(round, target),
+      (round, target) => routeDebugTask(round, target),
+      (round, target) => routeDebugTask(round, target),
+    ], 10),
   };
 }
 
 export function createFixTheRouteTaskSet(): RealmLessonTaskSet {
-  let target = 20;
-  let a = 0;
-  let b = 0;
-  let c = 0;
   return {
-    teaching: teaching(
+    teaching: lessonTeaching(
+      "y1-space-w7-l2",
+      "directions",
       "Fix the Route",
       "Finish a route that was started for you.",
       "A route was started but it is not finished. Add the moves it needs and run it to reach the goal."
     ),
-    activities: [
-      () => routeBuildTask(a++, ++target, "improve", "rover", "wide"),
-      () => routeBuildTask(b++ + 1, ++target, "improve", "rover", "wide"),
-      () => routeBuildTask(c++ + 2, ++target, "improve", "rover", "wide"),
-    ],
+    activities: lessonActivities([
+      (round, target) => routeBuildTask(round, target, "improve", "rover", "wide"),
+      (round, target) => routeBuildTask(round, target, "improve", "rover", "wide"),
+      (round, target) => routeBuildTask(round, target, "improve", "rover", "wide"),
+    ], 20),
   };
 }
 
 export function createTestAndImproveTaskSet(): RealmLessonTaskSet {
-  let target = 30;
-  let a = 0;
-  let b = 0;
-  let c = 0;
   return {
-    teaching: teaching(
+    teaching: lessonTeaching(
+      "y1-space-w7-l3",
+      "directions",
       "Test and Improve",
       "Run a route, then fix it until it works.",
       "Find broken steps and finish started routes. Run each one and improve it until the rover reaches the goal."
     ),
-    activities: [
-      () => routeDebugTask(a++ + 1, ++target, "rover", "wide"),
-      () => routeBuildTask(b++ + 3, ++target, "improve", "rover", "wide"),
-      () => routeDebugTask(c++ + 2, ++target, "rover", "wide"),
-    ],
+    activities: lessonActivities([
+      (round, target) => routeDebugTask(round + 1, target, "rover", "wide"),
+      (round, target) => routeBuildTask(round + 3, target, "improve", "rover", "wide"),
+      (round, target) => routeDebugTask(round + 1, target, "rover", "wide"),
+    ], 30),
   };
 }
 

@@ -33,6 +33,7 @@ type Week11Memory = {
   recentPositions: number[];
   recentObjects: GroundObjectType[];
   recentLayouts: GroundPatternLayout[];
+  lastUnit?: string;
 };
 
 const OBJECTS: GroundObjectType[] = [
@@ -949,15 +950,30 @@ function generateLesson1Task(lessonId: string, difficulty: Difficulty, kind: Les
   }
 }
 
+/** Repeating units drawn from four pictures: AB, then AAB and ABB, then ABC. */
+const AB_UNITS = [["star", "crystal"], ["robot", "star"], ["planet", "robot"], ["crystal", "planet"], ["star", "robot"], ["crystal", "robot"]];
+const AAB_ABB_UNITS = [["star", "star", "crystal"], ["robot", "robot", "planet"], ["robot", "crystal", "crystal"], ["planet", "star", "star"]];
+const ABC_UNITS = [["star", "robot", "crystal"], ["planet", "crystal", "robot"], ["crystal", "planet", "star"]];
+const PATTERN_TOKENS = ["star", "robot", "crystal", "planet"];
+
+function unitPool(lessonId: string, difficulty: Difficulty) {
+  if (difficulty === "easy") return AB_UNITS;
+  if (difficulty === "hard" && lessonId !== "y0-w11-l1") return [...AAB_ABB_UNITS, ...ABC_UNITS];
+  return [...AB_UNITS, ...AAB_ABB_UNITS];
+}
+
+/** A unit picked at random, never the one used just before, so a lesson does not ask the same pattern twice running. */
+function pickUnit(memory: Week11Memory, pool: readonly string[][]) {
+  const fresh = pool.filter((unit) => unit.join("|") !== memory.lastUnit);
+  const unit = fresh[randInt(0, fresh.length - 1)]!;
+  memory.lastUnit = unit.join("|");
+  return unit;
+}
+
 export function generatePrepWeek11Task(lessonId: string, difficulty: Difficulty): PracticeTask {
   const memory = getMemory(lessonId);
   nextKind(memory, lessonId === "y0-w11-l3" ? LESSON3_ROTATION : lessonId === "y0-w11-l2" ? LESSON2_ROTATION : ROTATION);
-  const units = lessonId === "y0-w11-l1"
-    ? [["star", "crystal"], ["robot", "star"]]
-    : difficulty === "easy"
-      ? [["star", "crystal"], ["robot", "crystal"]]
-      : [["star", "star", "crystal"], ["robot", "crystal", "crystal"], ["star", "robot", "crystal"]];
-  const repeatUnit = units[memory.cursor % units.length]!;
+  const repeatUnit = pickUnit(memory, unitPool(lessonId, difficulty));
 
   if (lessonId === "y0-w11-l3") {
     return {
@@ -971,29 +987,34 @@ export function generatePrepWeek11Task(lessonId: string, difficulty: Difficulty)
   }
 
   if (lessonId === "y0-w11-l1") {
+    // Both wrong units break the repeat: one is too short, one carries an extra picture.
     const shortened = repeatUnit.slice(0, -1);
-    const reversed = [...repeatUnit].reverse();
+    const extended = [...repeatUnit, repeatUnit[0]!];
     return {
       kind: "groundFoundation",
       mode: "identify_pattern",
       prompt: "Which group is the repeating unit?",
       speakText: "Which group is the repeating unit?",
       sequence: Array.from({ length: 3 }, () => repeatUnit).flat(),
-      options: shuffle([repeatUnit, shortened, reversed]),
+      options: shuffle([repeatUnit, shortened, extended]),
       answer: repeatUnit,
     };
   }
 
-  const complete = Array.from({ length: difficulty === "hard" ? 3 : 2 }, () => repeatUnit).flat();
-  const answer = complete.at(-1)!;
-  const sequence = [...complete.slice(0, -1), "?"];
+  // The strip stops at any point inside the unit, so the answer can be any of its pictures.
+  const cut = randInt(0, repeatUnit.length - 1);
+  const answer = repeatUnit[cut]!;
+  const repeats = difficulty === "hard" ? 3 : 2;
+  const sequence = [...Array.from({ length: repeats }, () => repeatUnit).flat(), ...repeatUnit.slice(0, cut), "?"];
+  const unitTokens = [...new Set(repeatUnit)];
+  const options = [...unitTokens, ...shuffle(PATTERN_TOKENS.filter((token) => !unitTokens.includes(token)))].slice(0, 3);
   return {
     kind: "groundFoundation",
     mode: "continue_pattern",
     prompt: "What comes next in the repeating pattern?",
     speakText: "What comes next in the repeating pattern?",
     sequence,
-    options: shuffle(["star", "crystal", "robot"]),
+    options: shuffle(options),
     answer,
   };
 }

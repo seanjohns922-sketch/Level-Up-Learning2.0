@@ -235,7 +235,7 @@ function tightenFlashTask(task: PracticeTask, memory: Week12Memory, difficulty: 
     ...task,
     prompt: mode === "memory" ? "Remember the quantity." : "How many did you see?",
     speakText: mode === "memory" ? "Remember the quantity." : "How many did you see?",
-    introPrompt: mode === "memory" ? "Hold the number image." : "See it fast.",
+    introPrompt: mode === "memory" ? "Look, then remember how many." : "See it fast.",
     targetNumber: target,
     displayNumber: target,
     objectType: pickObject(memory),
@@ -245,7 +245,7 @@ function tightenFlashTask(task: PracticeTask, memory: Week12Memory, difficulty: 
     revealMs: Math.max(560, scaledReveal),
     feedback: {
       correct: mode === "memory" ? "You held the number image!" : "Legend reflexes!",
-      wrong: mode === "memory" ? "Picture the structure again." : "Look for the structure, not each dot.",
+      wrong: mode === "memory" ? "Remember the shape the dots made." : "Look for the structure, not each dot.",
     },
   } satisfies PracticeTask;
 }
@@ -272,7 +272,7 @@ function createRepresentationSwitchTask(lessonId: string, difficulty: Difficulty
       ...task,
       prompt: chooseVariant(["Which number matches?", "Find the matching number."]),
       speakText: "Which number matches?",
-      introPrompt: "Switch the representation.",
+      introPrompt: "Show it a new way.",
       feedback: { correct: "Switch complete!", wrong: "Match the structure to the number." },
     } satisfies PracticeTask;
   }
@@ -337,6 +337,7 @@ function createMissingPartChallengeTask(lessonId: string, difficulty: Difficulty
         objectType,
         patternLayout: "ten_frame",
       },
+      referenceRole: "givenPart",
       buildMode: "single",
       showExample: false,
       feedback: { correct: "Missing part found!", wrong: "Build the part that completes the whole." },
@@ -360,6 +361,7 @@ function createMissingPartChallengeTask(lessonId: string, difficulty: Difficulty
       objectType,
       patternLayout: total >= 10 ? "ten_frame" : pickLayout(memory),
     },
+    referenceRole: "givenPart",
     buildMode: "single",
     showExample: false,
     feedback: { correct: "Great missing-part reasoning!", wrong: "Find the amount that completes the whole." },
@@ -427,7 +429,7 @@ function createSameWholeDifferentPartsTask(lessonId: string, difficulty: Difficu
     ...task,
     prompt: "Build the same whole in a new way.",
     speakText: "Build the same whole in a new way.",
-    introPrompt: "Match the whole, not the look.",
+    introPrompt: "Find the same number, even if it looks different.",
     targetNumber,
     objectType: pickObject(memory),
     visualStyle: pickBuildStyle(memory, ["double_ten_frame", "reactor_cells", "build_trays"]),
@@ -459,13 +461,13 @@ function createOrderingMasteryTask(lessonId: string): PracticeTask {
   return makeOrderTapTask({
     prompt: direction === "ASC" ? "Order the numbers from smallest to largest." : "Order the numbers from largest to smallest.",
     speakText: direction === "ASC" ? "Order the numbers from smallest to largest." : "Order the numbers from largest to smallest.",
-    introPrompt: "Mastery floor: sort without hints.",
+    introPrompt: "Sort them on your own.",
     targetNumber: ordered[0]!,
     direction,
     uiMode: "order",
     badgeLabel: "Ordering Mastery",
     tiles: shuffled.map((numeral, index) => ({ id: `w12-order-${numeral}-${index}`, numeral })),
-    feedback: { correct: "Ordering mastery complete!", wrong: "Check the full order again." },
+    feedback: { correct: "Ordering mastery complete!", wrong: "Start with the smallest number, then count up." },
   });
 }
 

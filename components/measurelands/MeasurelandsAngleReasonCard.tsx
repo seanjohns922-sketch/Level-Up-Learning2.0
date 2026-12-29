@@ -1,10 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import ReadAloudBtn from "@/components/ReadAloudBtn";
 import OptionReadAloudButton from "@/components/OptionReadAloudButton";
 import { MeasurelandsProtractor } from "@/components/measurelands/MeasurelandsProtractor";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
+import { MeasureTypedNumber } from "@/components/measurelands/MeasureTypedNumber";
+import { useLessonLevel } from "@/lib/level1-look";
+import { knownSweep, settleRay, turnRayTask } from "@/lib/measurelands-level4-6-hands-on";
 
 type AngleTask = Extract<PracticeTask, { kind: "angleReason" }>;
 type Sector = { deg: number; label: string; unknown?: boolean };
@@ -89,6 +92,109 @@ function Keypad({ answer, onCorrect, onWrong }: { answer: number; onCorrect: () 
   );
 }
 
+/**
+ * Turn the ray: one ray turns about the vertex from the start of the line (or from straight down,
+ * around a point). The angle the child sets is purple and shows its size as it grows; what is left
+ * of 180° or 360° is orange, with no number. Drag the orange end, tap where the ray should point,
+ * or use the arrow keys (5° a press). The ray clicks onto every 5°, as every angle here is.
+ */
+function TurnRay({ type, value, onChange }: { type: "line" | "point"; value: number; onChange: (deg: number) => void }) {
+  const isLine = type === "line";
+  const total = isLine ? 180 : 360;
+  const W = isLine ? 360 : 300, H = isLine ? 208 : 300;
+  const vx = W / 2, vy = isLine ? H - 22 : H / 2, R = isLine ? 152 : 120;
+  const startA = isLine ? 0 : -90;
+  const P = (deg: number, rr: number): [number, number] => [vx + rr * Math.cos((deg * Math.PI) / 180), vy - rr * Math.sin((deg * Math.PI) / 180)];
+  const svgRef = useRef<SVGSVGElement>(null);
+  const drag = useRef<{ id: number; frame: number; next: number } | null>(null);
+  const degAt = (event: { clientX: number; clientY: number }) => {
+    const box = svgRef.current?.getBoundingClientRect();
+    if (!box || !box.width) return value;
+    const x = ((event.clientX - box.left) / box.width) * W, y = ((event.clientY - box.top) / box.height) * H;
+    const pointer = (Math.atan2(vy - y, x - vx) * 180) / Math.PI;
+    const swept = isLine ? (pointer < -90 ? 180 : Math.max(0, pointer)) : (((pointer - startA) % 360) + 360) % 360;
+    return settleRay(swept, total);
+  };
+  const push = (next: number) => { const d = drag.current; if (!d) return; d.next = next; if (!d.frame) d.frame = requestAnimationFrame(() => { d.frame = 0; onChange(d.next); }); };
+  const onPointerDown = (event: PointerEvent<SVGSVGElement>) => {
+    if (drag.current || (event.pointerType === "mouse" && event.button !== 0)) return;
+    event.currentTarget.setPointerCapture(event.pointerId);
+    drag.current = { id: event.pointerId, frame: 0, next: value };
+    push(degAt(event));
+  };
+  const onPointerMove = (event: PointerEvent<SVGSVGElement>) => { if (drag.current?.id === event.pointerId) push(degAt(event)); };
+  const onPointerEnd = (event: PointerEvent<SVGSVGElement>) => { const d = drag.current; if (!d || d.id !== event.pointerId) return; drag.current = null; if (d.frame) { cancelAnimationFrame(d.frame); onChange(d.next); } };
+  const onKeyDown = (event: KeyboardEvent<SVGSVGElement>) => {
+    const delta = event.key === "ArrowLeft" || event.key === "ArrowUp" ? 5 : event.key === "ArrowRight" || event.key === "ArrowDown" ? -5 : 0;
+    if (!delta) return;
+    event.preventDefault();
+    onChange(settleRay(value + delta, total));
+  };
+  const wedge = (a1: number, a2: number, rr: number) => {
+    const steps = Math.max(2, Math.round(Math.abs(a2 - a1) / 6));
+    const pts = [`${vx},${vy}`];
+    for (let i = 0; i <= steps; i++) { const a = a1 + ((a2 - a1) * i) / steps; const [x, y] = P(a, rr); pts.push(`${x.toFixed(1)},${y.toFixed(1)}`); }
+    return `M ${pts.join(" L ")} Z`;
+  };
+  const end = startA + value;
+  const [ex, ey] = P(end, R);
+  const [mx, my] = P(startA + value / 2, R * 0.58);
+  const [ox, oy] = P(end + (total - value) / 2, R * 0.58);
+  const [sx, sy] = P(startA, R);
+  const [fx, fy] = P(startA + total, R);
+  return (
+    <div className="mx-auto" style={{ maxWidth: isLine ? 440 : 340 }}>
+      <svg ref={svgRef} viewBox={`0 0 ${W} ${H}`} width="100%" style={{ maxHeight: 280 }} role="slider" tabIndex={0}
+        aria-label={`A ray to turn. Your angle is ${value} degrees`} aria-valuemin={0} aria-valuemax={total} aria-valuenow={value} data-turn-ray={value}
+        className="cursor-grab touch-none select-none rounded-xl outline-none focus-visible:ring-4 focus-visible:ring-[rgba(214,184,108,0.55)]"
+        onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerEnd} onPointerCancel={onPointerEnd} onKeyDown={onKeyDown}>
+        {value > 0 ? <path d={wedge(startA, end, R)} fill="rgba(124,58,237,0.16)" stroke="#7c3aed" strokeWidth={1.5} /> : null}
+        {value < total ? <path d={wedge(end, startA + total, R)} fill="rgba(245,158,11,0.22)" stroke="#b45309" strokeWidth={1.5} /> : null}
+        {value >= 15 ? <text x={mx} y={my + 6} textAnchor="middle" fontSize={20} fontWeight={900} fill="#5b21b6">{value}°</text> : null}
+        {total - value >= 15 ? <text x={ox} y={oy + 7} textAnchor="middle" fontSize={22} fontWeight={900} fill="#b45309">?</text> : null}
+        <line x1={vx} y1={vy} x2={sx} y2={sy} stroke="#2c1c07" strokeWidth={4} strokeLinecap="round" />
+        {isLine ? <line x1={vx} y1={vy} x2={fx} y2={fy} stroke="#2c1c07" strokeWidth={4} strokeLinecap="round" /> : null}
+        <line x1={vx} y1={vy} x2={ex} y2={ey} stroke="#2c1c07" strokeWidth={3.5} strokeLinecap="round" />
+        <circle cx={ex} cy={ey} r={11} fill="#f97316" stroke="#9a3412" strokeWidth={2} />
+        <circle cx={vx} cy={vy} r={6} fill="#2c1c07" />
+      </svg>
+    </div>
+  );
+}
+
+/* ── Level 6: turn the ray to the known angles, then type the orange angle ──
+ * The known angles are listed; the child turns the ray until their angle matches them all together,
+ * and the angle left over (orange, unlabelled) is the one to find. The box opens once the ray is set.
+ * Marked against the same answer as before ("65", "65°", "65 degrees").
+ * ───────────────────────────────────────────────────────────────────────────*/
+function TurnRayScene({ task, onCorrect, onWrong }: { task: AngleTask; onCorrect: () => void; onWrong: () => void }) {
+  const [deg, setDeg] = useState(0);
+  const d = task.diagram!;
+  const known = d.sectors.filter((sector) => !sector.unknown);
+  const sweep = knownSweep(d);
+  const answer = (task.scene === "find" ? task.answerDeg : task.correctNumber) ?? 0;
+  const set = deg === sweep;
+  return (
+    <Shell badge={task.badgeLabel ?? "Turn the Ray"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
+      <div className="grid gap-4 md:grid-cols-[minmax(0,1fr)_280px] md:items-center">
+        <div className={panel}>
+          {ctxLine(task)}
+          <TurnRay type={d.type} value={deg} onChange={setDeg} />
+          <p className="mt-1 text-center text-[13px] font-black text-[#a98b52]">{d.type === "line" ? "Angles on a straight line add to 180°." : "Angles around a point add to 360°."}</p>
+        </div>
+        <div className="grid gap-3">
+          <div className="rounded-[18px] border border-[rgba(214,184,108,0.5)] bg-white px-4 py-3 text-[15px] font-bold leading-snug text-[#2c1c07]">
+            <div className="text-[12px] font-black uppercase tracking-[0.12em] text-[#7c4a12]">Known angles</div>
+            <div className="mt-1 text-xl font-black text-[#5b21b6]">{known.map((sector) => sector.label).join(" + ")}</div>
+            <div className={`mt-1 text-[14px] font-bold ${set ? "text-[#15803d]" : "text-[#7a5d33]"}`} aria-live="polite">{set ? "Set. The orange angle is the one to find." : "Turn the ray until your purple angle is all the known angles together."}</div>
+          </div>
+          <MeasureTypedNumber label="What is the orange angle?" unit="°" answer={answer} ready={set} waitingNote="Turn the ray first." onCorrect={onCorrect} onWrong={onWrong} />
+        </div>
+      </div>
+    </Shell>
+  );
+}
+
 function FindScene({ task, onCorrect, onWrong }: { task: AngleTask; onCorrect: () => void; onWrong: () => void }) {
   const d = task.diagram!;
   const answer = task.answerDeg ?? 0;
@@ -169,6 +275,8 @@ function IntroScene({ task, onCorrect }: { task: AngleTask; onCorrect: () => voi
 }
 
 export function MeasurelandsAngleReasonCard({ task, onCorrect, onWrong }: { task: AngleTask; onCorrect: () => void; onWrong: () => void }) {
+  // Level 6 lessons and weekly quizzes turn the ray before typing the missing angle.
+  if (turnRayTask(useLessonLevel(), task)) return <TurnRayScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
   switch (task.scene) {
     case "intro": return <IntroScene task={task} onCorrect={onCorrect} />;
     case "find": return <FindScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;

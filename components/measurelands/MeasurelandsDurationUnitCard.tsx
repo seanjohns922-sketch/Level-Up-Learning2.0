@@ -5,6 +5,10 @@ import { Compass, Clock, Sun, CalendarRange } from "lucide-react";
 import ReadAloudBtn from "@/components/ReadAloudBtn";
 import OptionReadAloudButton from "@/components/OptionReadAloudButton";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
+import SortHoops, { movePlacement } from "@/components/drag/SortHoops";
+import { useLessonLevel } from "@/lib/level1-look";
+import { OrderPiece, OrderPodium } from "@/components/drag/OrderPodium";
+import { orderEnds } from "@/lib/measurelands-level1-hands-on";
 import { aboutDuration } from "@/data/activities/year1Measurelands/week4Lesson1";
 
 type DurationTask = Extract<PracticeTask, { kind: "durationUnit" }>;
@@ -172,11 +176,13 @@ function CompareScene({ task, onCorrect, onWrong }: { task: DurationTask; onCorr
 }
 
 /* ── Activity C: order by duration (tap shortest→longest) ── */
-function OrderScene({ task, onCorrect, onWrong }: { task: DurationTask; onCorrect: () => void; onWrong: () => void }) {
+function OrderScene({ task, onCorrect, onWrong }: { task: DurationTask; onCorrect: () => void; onWrong: (answer?: string) => void }) {
   const items = task.items ?? [];
   const expected = task.orderedIds ?? [];
   const [picked, setPicked] = useState<string[]>([]);
   const [locked, setLocked] = useState(false);
+  const handsOn = useLessonLevel() === 1;
+  const labelOf = (id: string) => items.find((c) => c.id === id)?.label ?? id;
 
   function pick(id: string) {
     if (locked || picked.includes(id)) return;
@@ -187,13 +193,13 @@ function OrderScene({ task, onCorrect, onWrong }: { task: DurationTask; onCorrec
     setLocked(true);
     window.setTimeout(() => {
       if (correct) onCorrect();
-      else { setPicked([]); setLocked(false); onWrong(); }
+      else { setPicked([]); setLocked(false); onWrong(next.map(labelOf).join(", ")); }
     }, 350);
   }
 
   return (
     <Shell badge={task.badgeLabel ?? "Sort by Duration"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
-      <div className="mb-3 flex min-h-[52px] flex-wrap items-center justify-center gap-2 rounded-[22px] border border-[rgba(214,184,108,0.4)] bg-[rgba(255,248,232,0.75)] px-4 py-3">
+      {handsOn ? <OrderPodium count={expected.length} placed={picked.map(labelOf)} ends={orderEnds(task.prompt)} /> : <div className="mb-3 flex min-h-[52px] flex-wrap items-center justify-center gap-2 rounded-[22px] border border-[rgba(214,184,108,0.4)] bg-[rgba(255,248,232,0.75)] px-4 py-3">
         {picked.length === 0 ? (
           <span className="text-sm font-bold text-[#a98b52]">Tap the scenes from shortest to longest.</span>
         ) : (
@@ -207,25 +213,26 @@ function OrderScene({ task, onCorrect, onWrong }: { task: DurationTask; onCorrec
             );
           })
         )}
-      </div>
+      </div>}
       <div className="grid gap-3 sm:grid-cols-3">
         {items.map((item) => {
           const step = picked.indexOf(item.id);
           const chosen = step >= 0;
           return (
-            <button
+            <OrderPiece
               key={item.id}
-              type="button"
-              onClick={() => pick(item.id)}
+              handsOn={handsOn}
+              label={`Put ${item.label} on the podium`}
+              onPick={() => pick(item.id)}
               disabled={locked || chosen}
               className="relative rounded-[26px] border border-[rgba(214,184,108,0.3)] bg-[rgba(255,252,245,0.9)] p-3 text-left transition hover:-translate-y-1 disabled:opacity-70"
+              speak={{ text: item.label, className: "left-2 top-2" }}
             >
-              <span className="absolute left-2 top-2 z-10"><OptionReadAloudButton text={item.label} /></span>
               {chosen ? (
                 <div className="absolute right-2 top-2 z-10 inline-flex h-8 w-8 items-center justify-center rounded-full bg-[#0f766e] text-sm font-black text-white">{step + 1}</div>
               ) : null}
               <ActivityScene imageSrc={item.imageSrc} label={item.label} compact />
-            </button>
+            </OrderPiece>
           );
         })}
       </div>
@@ -324,6 +331,41 @@ function SortScene({ task, onCorrect, onWrong }: { task: DurationTask; onCorrect
   );
 }
 
+const HOOP_COLOUR: Record<Unit, string> = { hour: "#7c3aed", day: "#c2410c", week: "#0f766e" };
+
+/* ── Level 1: drag each activity into the Hour, Day or Week hoop ── */
+function HoopSortScene({ task, onCorrect, onWrong }: { task: DurationTask; onCorrect: () => void; onWrong: (answer?: string) => void }) {
+  const items = task.items ?? [];
+  const [placement, setPlacement] = useState<Record<string, string>>({});
+  const [locked, setLocked] = useState(false);
+
+  // Same marking as the tap version: once every activity has a hoop, all right moves on;
+  // otherwise the hoops empty for another go and the answer given is recorded.
+  function place(id: string, hoop: string | null) {
+    if (locked) return;
+    const next = movePlacement(placement, id, hoop);
+    setPlacement(next);
+    if (items.some((it) => !next[it.id])) return;
+    setLocked(true);
+    const allCorrect = items.every((it) => next[it.id] === it.unit);
+    window.setTimeout(() => {
+      if (allCorrect) return onCorrect();
+      setPlacement({});
+      setLocked(false);
+      onWrong(items.map((it) => `${it.label}: ${UNIT_LABEL[next[it.id] as Unit]}`).join(", "));
+    }, 400);
+  }
+
+  return (
+    <Shell badge={task.badgeLabel ?? "Sort the Activities"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
+      <SortHoops items={items} placement={placement} onPlace={place} locked={locked} trayLabel="Activities"
+        hoops={(["hour", "day", "week"] as Unit[]).map((u) => { const Icon = BIN_ICON[u]; return { id: u, label: UNIT_LABEL[u], color: HOOP_COLOUR[u], icon: <Icon className="h-5 w-5" /> }; })}
+        renderItem={(it) => <ActivityScene imageSrc={it.imageSrc} label={it.label} tiny />} />
+      <p className="text-center text-sm font-bold text-[#7c4a12]">Drag each activity into its hoop, or tap it and then a hoop.</p>
+    </Shell>
+  );
+}
+
 export function MeasurelandsDurationUnitCard({
   task,
   onCorrect,
@@ -331,11 +373,12 @@ export function MeasurelandsDurationUnitCard({
 }: {
   task: DurationTask;
   onCorrect: () => void;
-  onWrong: () => void;
+  onWrong: (answer?: string) => void;
 }) {
+  const lessonLevel = useLessonLevel();
   if (task.scene === "intro") return <IntroScene task={task} onCorrect={onCorrect} />;
   if (task.scene === "classify") return <ClassifyScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
   if (task.scene === "order") return <OrderScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
-  if (task.scene === "sort") return <SortScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
+  if (task.scene === "sort") return lessonLevel === 1 ? <HoopSortScene task={task} onCorrect={onCorrect} onWrong={onWrong} /> : <SortScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
   return <CompareScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
 }

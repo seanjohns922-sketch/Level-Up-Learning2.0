@@ -1,5 +1,6 @@
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
 import { SHAPE_FACTS, type FoundationShape } from "./week1Lesson1";
+import { seededOrder, seededPick } from "@/data/activities/starpath/ground/answer-order";
 
 export const WEEK3_SHAPES: FoundationShape[] = ["circle", "triangle", "square", "rectangle"];
 export const WEEK3_COLOURS = ["#67e8f9", "#f9a8d4", "#fde047", "#86efac", "#c4b5fd"] as const;
@@ -25,7 +26,7 @@ export function familySortTask(round: number, target: number, mode: "drag" | "gr
 
 export function compareShapeTask(round: number, target: number): PracticeTask {
   const leftShape = WEEK3_SHAPES[round % WEEK3_SHAPES.length]!;
-  const isSame = round % 2 === 0;
+  const isSame = seededPick([true, false], `compare-${round}-${target}`);
   const rightShape = isSame
     ? leftShape
     : WEEK3_SHAPES[(round + 1 + (round % 2)) % WEEK3_SHAPES.length]!;
@@ -73,16 +74,16 @@ export function oddShapeTask(round: number, target: number): PracticeTask {
       shape: entry.shape,
       colour: WEEK3_COLOURS[(round + index) % WEEK3_COLOURS.length]!,
       odd: entry.odd,
-      order: (index * 5 + round * 3) % entries.length,
-    }))
-    .sort((left, right) => left.order - right.order);
+    }));
+  const shuffled = seededOrder(options, `odd-${round}-${target}`);
   return {
     kind: "starpathOddOneOut",
+    silentOptions: true,
     prompt: "Which shape does not belong?",
     speakText: "Which shape does not belong? Find the one shape that is different from the other three.",
     target,
-    options: options.map(({ id, shape, colour }) => ({ id, shape, colour })),
-    oddOptionId: options.find((option) => option.odd)!.id,
+    options: shuffled.map(({ id, shape, colour }) => ({ id, shape, colour })),
+    oddOptionId: shuffled.find((option) => option.odd)!.id,
     feedback: {
       correct: `Correct! The ${oddShape} does not belong. The others are ${commonShape}s.`,
       wrong: `Three shapes are ${commonShape}s. Find the ${oddShape}.`,
@@ -121,7 +122,7 @@ export function familyStationTask(round: number, target: number): PracticeTask {
     items,
     feedback: {
       correct: "Sorting station cleared! Every shape is with its family.",
-      wrong: "Look at the shape again and find the family it belongs to.",
+      wrong: "Look at its sides and corners, not its colour or size, to find its family.",
     },
   };
 }
@@ -166,18 +167,13 @@ export function collectFamilyTask(round: number, target: number): PracticeTask {
 export function twinMatchTask(round: number, target: number): PracticeTask {
   const shape = WEEK3_SHAPES[round % WEEK3_SHAPES.length]!;
   const others = WEEK3_SHAPES.filter((candidate) => candidate !== shape).slice(0, 2);
-  const options = [shape, ...others]
+  const options = seededOrder([shape, ...others]
     .map((candidate, index) => ({
       id: `twin-${target}-${index}`,
       shape: candidate,
       colour: WEEK3_COLOURS[(round * 2 + index + 1) % WEEK3_COLOURS.length]!,
       scale: candidate === shape ? 0.66 + (round % 3) * 0.14 : 0.92,
-    }))
-    .sort(
-      (left, right) =>
-        ((WEEK3_SHAPES.indexOf(left.shape) + round) % 3) -
-        ((WEEK3_SHAPES.indexOf(right.shape) + round * 2) % 3)
-    );
+    })), `twin-${round}-${target}`);
   const correct = options.find((option) => option.shape === shape)!;
   return {
     kind: "starpathShapeMatch",
@@ -196,7 +192,7 @@ export function twinMatchTask(round: number, target: number): PracticeTask {
 
 // W3 L2 activity 3 — What Changed? One attribute changes between two views.
 export function whatChangedTask(round: number, target: number): PracticeTask {
-  const change = (["colour", "size", "shape"] as const)[round % 3]!;
+  const change = seededPick(["colour", "size", "shape"] as const, `changed-${round}-${target}`);
   const shape = WEEK3_SHAPES[round % WEEK3_SHAPES.length]!;
   const baseColour = WEEK3_COLOURS[round % WEEK3_COLOURS.length]!;
   const before = { shape, colour: baseColour, scale: 0.95 };
@@ -218,7 +214,7 @@ export function whatChangedTask(round: number, target: number): PracticeTask {
     answer: change,
     feedback: {
       correct: `Yes! ${capitalise(changeText)}.`,
-      wrong: `Look again. ${capitalise(changeText)}.`,
+      wrong: `Compare the two shapes one thing at a time. ${capitalise(changeText)}.`,
     },
   };
 }
@@ -250,7 +246,7 @@ export function shapeSprintTask(round: number, target: number): PracticeTask {
     items,
     feedback: {
       correct: "Amazing speed exploring!",
-      wrong: "Great try, Explorer!",
+      wrong: "Look at the sides and corners to spot the shape.",
     },
   };
 }
@@ -285,7 +281,7 @@ export function mixedShapeHuntTask(round: number, target: number): PracticeTask 
     items,
     feedback: {
       correct: "Excellent shape hunting! You collected every shape on the list.",
-      wrong: "Check Geospin's list and try another shape.",
+      wrong: "Check Geospin's list. Collect only the shapes on it.",
     },
   };
 }

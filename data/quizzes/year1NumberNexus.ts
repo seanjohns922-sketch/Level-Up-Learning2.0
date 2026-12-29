@@ -1,4 +1,5 @@
 import { tensAndOnes } from "@/data/activities/year1/number-words";
+import { choiceSlot } from "@/lib/choice-order";
 
 export type Year1NumberNexusQuizQuestion = {
   id: string;
@@ -31,6 +32,8 @@ export type Year1NumberNexusQuizQuestion = {
     max: number;
     marker: number;
     ticks: number[];
+    /** Ticks that carry a number; the rest are plain marks. All ticks are labelled when absent. */
+    labels?: number[];
   } | {
     type: "number_chart";
     values: Array<number | null>;
@@ -69,8 +72,13 @@ function choice(
   const correct = String(answer);
   const unique = [...new Set([correct, ...distractors.map(String)])].slice(0, 4);
   if (unique.length < 3) throw new Error(`${id} requires at least three unique options.`);
-  const rotation = Number(id.slice(-1)) % unique.length;
-  const options = [...unique.slice(rotation), ...unique.slice(0, rotation)];
+  // Shuffled by the question id: the same question always looks the same, but the answer's slot
+  // does not walk a fixed cycle through the quiz.
+  const options = [...unique];
+  for (let index = options.length - 1; index > 0; index -= 1) {
+    const swap = choiceSlot(`${id}:${index}`, index + 1);
+    [options[index], options[swap]] = [options[swap]!, options[index]!];
+  }
   return { id, lessonTag, kind: "mcq", prompt, options, correctIndex: options.indexOf(correct), ...(visual ? { visual } : {}) };
 }
 
@@ -91,15 +99,18 @@ function rows(groupCount: number, groupSize: number): Year1NumberNexusQuizQuesti
   return { type: "rows", rows: Array.from({ length: groupCount }, () => groupSize), dotSize: 20, gap: 7, rowGap: 10 };
 }
 
-function money(amount: number): Year1NumberNexusQuizQuestion["visual"] {
+/** The fewest Australian notes and coins for each amount, one amount after another. */
+function money(...amounts: number[]): Year1NumberNexusQuizQuestion["visual"] {
   const denominations = [20, 10, 5, 2, 1] as const;
   const items: Array<{ value: number; label: string; image: string; kind: "coin" | "note" }> = [];
-  let remaining = amount;
-  for (const value of denominations) {
-    while (remaining >= value) {
-      const kind = value >= 5 ? "note" : "coin";
-      items.push({ value, label: `$${value}`, image: kind === "note" ? `/coins/note-${value}.png` : `/coins/coin-${value}.png`, kind });
-      remaining -= value;
+  for (const amount of amounts) {
+    let remaining = amount;
+    for (const value of denominations) {
+      while (remaining >= value) {
+        const kind = value >= 5 ? "note" : "coin";
+        items.push({ value, label: `$${value}`, image: kind === "note" ? `/coins/note-${value}.png` : `/coins/coin-${value}.png`, kind });
+        remaining -= value;
+      }
     }
   }
   return { type: "money", items };
@@ -132,7 +143,9 @@ function buildLesson(week: number, lesson: Lesson): DraftQuestion[] {
 
     if (week === 1 && lesson === 1) {
       const target = [16, 23, 31, 44, 49][index]!;
-      return audio(questionId, lesson, target, [target - 2, target + 1, target + 3]);
+      // Near numbers on both sides, so the answer is not always the second smallest.
+      const near = [[1, -2, 3], [-1, -3, 2], [2, 4, 1], [-2, -4, -1], [10, -1, 1]][index]!;
+      return audio(questionId, lesson, target, near.map((step) => target + step));
     }
     if (week === 1 && lesson === 2) {
       const count = [12, 17, 24, 33, 41][index]!;
@@ -147,10 +160,12 @@ function buildLesson(week: number, lesson: Lesson): DraftQuestion[] {
 
     if (week === 2 && lesson === 1) {
       const target = [58, 73, 86, 104, 117][index]!;
-      return audio(questionId, lesson, target, [target - 10, target - 1, target + (target < 118 ? 2 : -2)]);
+      const near = [[-10, -1, 2], [10, 1, -2], [-1, 1, 10], [-10, -2, -1], [-10, 1, 2]][index]!;
+      return audio(questionId, lesson, target, near.map((step) => target + step));
     }
     if (week === 2 && lesson === 2) {
-      const values = [42 + offset * 11, 47 + offset * 11, 39 + offset * 11];
+      // The greatest number sits in a different place in each list.
+      const values = [[42, 47, 39], [58, 53, 61], [75, 64, 70], [86, 98, 89], [109, 90, 103]][index]!;
       const answer = Math.max(...values);
       return choice(questionId, lesson, `Which number is greatest: ${values.join(", ")}?`, answer, values.filter((value) => value !== answer));
     }
@@ -159,7 +174,8 @@ function buildLesson(week: number, lesson: Lesson): DraftQuestion[] {
       if (index < 3) {
         const lower = Math.floor(target / 10) * 10;
         const upper = lower + 10;
-        return typed(questionId, lesson, "Which number is marked on the number line?", target, { type: "number_line", min: lower, max: upper, marker: target, ticks: [lower, lower + 5, upper] });
+        const ticks = Array.from({ length: 11 }, (_, step) => lower + step);
+        return typed(questionId, lesson, "Which number is marked on the number line?", target, { type: "number_line", min: lower, max: upper, marker: target, ticks, labels: [lower, lower + 5, upper] });
       }
       return typed(questionId, lesson, "Which number belongs in the empty chart cell?", target, { type: "number_chart", values: [target - 10, target - 9, target - 8, target - 1, null, target + 1, target + 10, target + 11, target + 12] });
     }
@@ -176,7 +192,7 @@ function buildLesson(week: number, lesson: Lesson): DraftQuestion[] {
       const ones = target - tens;
       if (index < 3) return choice(questionId, lesson, `Which partition makes ${target}?`, `${tens} + ${ones}`, [`${tens - 10} + ${ones}`, `${tens} + ${Math.min(9, ones + 1)}`, `${tens + 10} + ${ones}`]);
       const first = tens - 10;
-      return typed(questionId, lesson, `${target} = ${first} + __. Enter the missing flexible part.`, target - first);
+      return typed(questionId, lesson, `${target} = ${first} + __. Find the missing part.`, target - first);
     }
     if (week === 3 && lesson === 3) {
       const tens = [2, 4, 5, 7, 8][index]!;
@@ -225,42 +241,64 @@ function buildLesson(week: number, lesson: Lesson): DraftQuestion[] {
       return typed(questionId, lesson, "How many objects remain after the crossed group is removed?", start - remove, { type: "collection_change", start, change: remove, action: "remove" });
     }
     if (week === 6 && lesson === 2) {
-      const whole = 13 + offset;
-      const known = 5 + (index % 3);
+      const [whole, known] = [[13, 5], [14, 9], [16, 7], [12, 6], [17, 10]][index]!;
       return typed(questionId, lesson, "Find the missing part in the model.", whole - known, { type: "part_whole", whole, knownPart: known });
     }
     if (week === 6 && lesson === 3) {
       const whole = 10 + offset * 2;
       const part = 4 + offset;
-      return choice(questionId, lesson, `Which subtraction fact belongs with ${part} + ${whole - part} = ${whole}?`, `${whole} - ${part} = ${whole - part}`, [`${whole} - ${whole - part} = ${whole - part}`, `${whole - part} - ${part} = ${whole}`, `${whole} + ${part} = ${whole - part}`]);
+      return choice(questionId, lesson, `Which subtraction fact belongs with ${part} + ${whole - part} = ${whole}?`, `${whole} - ${part} = ${whole - part}`, [
+        // True facts with other numbers, so the child must match the family, not spot the true one.
+        `${whole} - ${part + 1} = ${whole - part - 1}`,
+        `${whole + 1} - ${part} = ${whole - part + 1}`,
+        `${whole - 1} - ${whole - part} = ${part - 1}`,
+      ]);
     }
 
     if (week === 7 && lesson === 1) {
-      const start = 8 + offset;
-      const change = 2 + (index % 3);
-      const adding = index % 2 === 0;
-      return choice(questionId, lesson, `${start} astronauts are ready. ${change} ${adding ? "more arrive" : "leave"}. Which operation matches?`, adding ? "addition" : "subtraction", [adding ? "subtraction" : "addition", "equal sharing"]);
+      // Two stories carry no "arrive"/"leave" clue word, so the child models the story.
+      const stories: Array<[string, "addition" | "subtraction" | "equal sharing"]> = [
+        ["8 astronauts are ready. 3 more arrive. Which operation finds how many there are now?", "addition"],
+        ["Mia has 9 stickers. Leo has 6 stickers. Which operation finds how many more Mia has?", "subtraction"],
+        ["There are 11 seats on the rocket. 4 children sit down. Which operation finds how many seats are empty?", "subtraction"],
+        ["There are 6 big stars and 5 small stars. Which operation finds how many stars there are?", "addition"],
+        ["12 space snacks are shared equally between 3 friends. Which operation finds how many each friend gets?", "equal sharing"],
+      ];
+      const [prompt, answer] = stories[index]!;
+      return choice(questionId, lesson, prompt, answer, ["addition", "subtraction", "equal sharing"].filter((option) => option !== answer));
     }
     if (week === 7 && lesson === 2) {
-      const start = 9 + offset * 2;
-      const change = 2 + offset;
-      return typed(questionId, lesson, `A game has ${start} tokens. ${change} are used. How many tokens remain?`, start - change);
+      const stories: Array<[string, number]> = [
+        ["A game has 13 tokens. 5 are used. How many tokens remain?", 8],
+        ["Sam has 7 tokens and wins 6 more. How many tokens does Sam have now?", 13],
+        ["There are 15 tokens in the box. 9 are taken out. How many are left in the box?", 6],
+        ["Ana has 8 tokens. Ben has 4 more than Ana. How many tokens does Ben have?", 12],
+        ["There are 14 tokens on the board. 4 roll away. How many are still on the board?", 10],
+      ];
+      const [prompt, answer] = stories[index]!;
+      return typed(questionId, lesson, prompt, answer);
     }
     if (week === 7 && lesson === 3) {
       const first = 4 + offset;
       const second = 2 + (index % 4);
-      return typed(questionId, lesson, `A badge costs $${first} and a map costs $${second}. What is the total cost?`, first + second, money(first + second));
+      // The money for each price, not the total (which is the answer).
+      return typed(questionId, lesson, `A badge costs $${first} and a map costs $${second}. What is the total cost?`, first + second, money(first, second));
     }
 
     if (week === 8 && lesson === 1) {
       const first = 5 + offset;
       const second = 3 + (index % 3);
       const total = first + second;
-      return choice(questionId, lesson, "Which equation models the two groups?", `${first} + ${second} = ${total}`, [`${total} - ${first} = ${total}`, `${first} - ${second} = ${total}`, `${first} + ${total} = ${second}`], { type: "collection_change", start: first, change: second, action: "add" });
+      return choice(questionId, lesson, "Which equation models the two groups?", `${first} + ${second} = ${total}`, [
+        // True equations for other groups, so the child must match the picture.
+        `${first} + ${second + 1} = ${total + 1}`,
+        `${first - 1} + ${second} = ${total - 1}`,
+        `${first + 1} + ${second + 1} = ${total + 2}`,
+      ], { type: "collection_change", start: first, change: second, action: "add" });
     }
     if (week === 8 && lesson === 2) {
-      const whole = 14 + offset;
-      const known = 6 + (index % 3);
+      // Its own diagrams, not Week 6's, with answers from 4 to 14.
+      const [whole, known] = [[19, 6], [12, 8], [18, 7], [15, 5], [20, 6]][index]!;
       return typed(questionId, lesson, "What is the missing part in the diagram?", whole - known, { type: "part_whole", whole, knownPart: known });
     }
     if (week === 8 && lesson === 3) {

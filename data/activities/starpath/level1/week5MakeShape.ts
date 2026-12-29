@@ -1,7 +1,9 @@
 import type { RealmLessonTaskSet } from "@/data/activities/realm-lesson-blueprint";
 import type { StarpathLessonContent } from "@/data/activities/starpath/lesson-blueprint";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
-import { LEVEL_ONE_ARTWORK } from "./shared";
+import { seededOrder } from "../ground/answer-order";
+import { LEVEL_ONE_ARTWORK, lessonActivities } from "./shared";
+import { lessonTeaching } from "./teach-cards";
 
 type Point = { r: number; c: number };
 type Diagram = { label: string; points: Point[] };
@@ -122,20 +124,31 @@ const COMPARISONS = [
   },
 ];
 
-export function constructTask(index: number, target: number): PracticeTask {
+/**
+ * Join the corners of a familiar shape. Guided: the corners are drawn and either neighbour of the
+ * glowing start may come next. Free: only the start is drawn on the 25-star grid, as in the quiz.
+ */
+export function constructTask(index: number, target: number, grid: "guided" | "free" = "guided"): PracticeTask {
   const diagram = CONSTRUCT_POOL[index % CONSTRUCT_POOL.length]!;
+  const free = grid === "free";
   return {
     kind: "starpathShapeWorkshop",
     mode: "construct",
-    prompt: `Connect the stars to make a ${diagram.label}.`,
-    speakText: `Start at the glowing star. Join the corners in order and return to the start to make a ${diagram.label}.`,
+    prompt: free ? `Make a ${diagram.label} on the star grid.` : `Connect the stars to make a ${diagram.label}.`,
+    speakText: free
+      ? `Start at the glowing star. Tap the corners of a ${diagram.label} in order, then tap the glowing star again to close it.`
+      : `Start at the glowing star. Join the corners in order, either way around, and return to the start to make a ${diagram.label}.`,
     target,
     shapeLabel: diagram.label,
     constructionRule: diagram.label === "square" ? "square" : diagram.label === "rectangle" ? "rectangle" : "polygon",
     points: diagram.points,
+    ...(free ? { freeGrid: true } : { eitherDirection: true }),
+    keyboardPoints: true,
     feedback: {
       correct: `You constructed a ${diagram.label}.`,
-      wrong: `Try the next corner around the ${diagram.label}.`,
+      wrong: free
+        ? `A ${diagram.label} needs its corners joined in order, back to the start.`
+        : `Go to the next corner around the ${diagram.label}.`,
     },
   };
 }
@@ -153,6 +166,7 @@ export function repairTask(index: number, target: number): PracticeTask {
     constructionRule: diagram.label === "square" ? "square" : diagram.label === "rectangle" ? "rectangle" : "polygon",
     points: diagram.points,
     missingEdgeIndex,
+    keyboardPoints: true,
     feedback: {
       correct: `You repaired the ${diagram.label}.`,
       wrong: `Those corners already have a side. Find the dashed missing side.`,
@@ -174,7 +188,7 @@ export function workshopCompareTask(index: number, target: number): PracticeTask
       label: comparison.right.label,
       points: comparison.right.points,
     },
-    options: comparison.options,
+    options: seededOrder(comparison.options, `workshop-compare-${index}-${target}`),
     correctOptionId: comparison.correctOptionId,
     feedback: {
       correct: "You compared the shapes carefully.",
@@ -183,65 +197,46 @@ export function workshopCompareTask(index: number, target: number): PracticeTask
   };
 }
 
-function teaching(heading: string, prompt: string, speakText: string) {
-  let target = 0;
-  return () =>
-    ({
-      kind: "starpathShapeIntro",
-      scene: "intro",
-      variant: "builders",
-      heading,
-      prompt,
-      speakText,
-      target: ++target,
-    }) satisfies PracticeTask;
-}
-
-function rotatingActivities(
-  task: (index: number, target: number) => PracticeTask,
-  targetStart: number
-) {
-  let a = 0;
-  let b = 1;
-  let c = 2;
-  let target = targetStart;
-  return [
-    () => task(a += 3, ++target),
-    () => task(b += 3, ++target),
-    () => task(c += 3, ++target),
-  ] as const;
-}
-
 export function createConnectTheStarsTaskSet(): RealmLessonTaskSet {
   return {
-    teaching: teaching(
+    teaching: lessonTeaching(
+      "y1-space-w5-l1",
+      "builders",
       "Connect the Stars",
       "A shape can be made by joining its corners.",
       "Start at one corner, join each corner in order, then return to the start. The joined lines make a familiar shape."
     ),
-    activities: rotatingActivities(constructTask, 10),
+    activities: lessonActivities([
+      constructTask,
+      constructTask,
+      (index, target) => constructTask(index, target, "free"),
+    ], 10),
   };
 }
 
 export function createShapeRepairTaskSet(): RealmLessonTaskSet {
   return {
-    teaching: teaching(
+    teaching: lessonTeaching(
+      "y1-space-w5-l2",
+      "builders",
       "Shape Repair Crew",
       "An unfinished shape needs its missing side.",
       "Look for the gap in the shape. Join the two corners beside the gap to repair the missing side."
     ),
-    activities: rotatingActivities(repairTask, 20),
+    activities: lessonActivities([repairTask, repairTask, repairTask], 20),
   };
 }
 
 export function createBuildAndCompareTaskSet(): RealmLessonTaskSet {
   return {
-    teaching: teaching(
+    teaching: lessonTeaching(
+      "y1-space-w5-l3",
+      "builders",
       "Build and Compare",
       "Constructed shapes can be compared by what is the same and different.",
       "Look at the sides and overall shape. A shape stays the same when it is made larger, smaller or turned."
     ),
-    activities: rotatingActivities(workshopCompareTask, 30),
+    activities: lessonActivities([workshopCompareTask, workshopCompareTask, workshopCompareTask], 30),
   };
 }
 
@@ -254,7 +249,7 @@ export const CONNECT_THE_STARS_CONTENT = {
   activities: [
     { key: "construct-1", title: "Triangle Trails", description: "Join stars to construct triangles.", taskKinds: ["starpathShapeWorkshop"] },
     { key: "construct-2", title: "Four-Side Flight", description: "Construct squares and rectangles.", taskKinds: ["starpathShapeWorkshop"] },
-    { key: "construct-3", title: "Constellation Builder", description: "Construct familiar shapes independently.", taskKinds: ["starpathShapeWorkshop"] },
+    { key: "construct-3", title: "Constellation Builder", description: "Construct a familiar shape on the open star grid.", taskKinds: ["starpathShapeWorkshop"] },
   ],
   reflection: {
     prompt: "What helped you construct each shape?",

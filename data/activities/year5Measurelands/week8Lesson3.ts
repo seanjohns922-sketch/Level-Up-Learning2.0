@@ -1,5 +1,5 @@
 import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-task";
-import { pullFrom, measurementDecision, briefingIntro, TIME, CAPACITY, AREA, PERIMETER, ANGLE, UNITS } from "@/data/activities/year5Measurelands/week8Common";
+import { pullFrom, measurementDecision, briefingIntro, TIME, PRECISION_PROBLEMS, AREA, PERIMETER, ANGLE, UNITS } from "@/data/activities/year5Measurelands/week8Common";
 
 // ── Measurelands · Level 5 · Week 8 · Lesson 3 — "Master Builder Mission" ─────
 // The final challenge before the Level 5 Post-Test.
@@ -19,7 +19,7 @@ function getMemory(lessonId: string): LessonMemory {
   return created;
 }
 
-const CAMP_SOURCES = [...TIME, ...CAPACITY];
+const CAMP_SOURCES = [...TIME, ...PRECISION_PROBLEMS];
 const MASTER_SOURCES = [...AREA, ...PERIMETER, ...ANGLE, ...TIME, ...UNITS];
 
 export function generateY5MeasurelandsWeek8Lesson3Task(lessonId: string, _difficulty: Difficulty): PracticeTask {

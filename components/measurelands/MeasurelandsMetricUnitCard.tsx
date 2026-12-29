@@ -141,7 +141,7 @@ function ToolUnitScene({ task, onCorrect, onWrong }: { task: MetricTask; onCorre
         <div className="grid grid-cols-3 gap-3">
           {(task.tools ?? []).map((t) => (
             <button key={t.id} type="button" onClick={() => pickTool(t.id)} className={`flex min-h-[80px] flex-col items-center justify-center gap-1 rounded-[22px] border-2 px-2 text-center text-sm font-black text-[#2c1c07] shadow-sm transition hover:-translate-y-0.5 ${wrongTool === t.id ? "border-[#C0564E] bg-[#FCE0E0]" : tool === t.id ? "border-[#5b21b6] bg-[rgba(91,33,182,0.1)]" : "border-[rgba(214,184,108,0.55)] bg-[#fffaf0]"}`}>
-              <span className="text-3xl">{t.emoji}</span>{t.label}
+              <MeasurelandsObjectArt name={t.label} emoji={t.emoji} size={40} />{t.label}
             </button>
           ))}
         </div>

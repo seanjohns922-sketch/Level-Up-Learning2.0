@@ -9,6 +9,7 @@ import { number7Quiz } from "@/data/activities/year7Number/questions";
 import { newLevel7QuizAttempt } from "@/lib/level7-quiz";
 import { cavernWeekHref } from "@/lib/world3d/shattered-realms";
 import { LEVEL7_LIVE, level7LiveHref } from "@/lib/level7-release";
+import { level8SessionHref } from "@/lib/level8-release";
 import Image from "next/image";
 import { useRouter, useSearchParams, usePathname } from "next/navigation";
 import { ACTIVE_STUDENT_KEY, isPlacementComplete, readProgress, updateProgress } from "@/data/progress";
@@ -48,6 +49,9 @@ import { QUIZ_BUTTON, QuizRuneProgress } from "@/components/quiz/QuizUi";
 import { FitToScreen } from "@/components/FitToScreen";
 import { getWeeklyQuizTheme } from "@/lib/weekly-quiz-theme";
 import MistakeReviewPanel, { type MistakeReviewItem } from "@/components/review/MistakeReviewPanel";
+import { joinLines, showMeWhyForQuizVisual, showMeWhyReview, type QuizVisual } from "@/lib/show-me-why";
+import { showMeWhyNumberQuiz } from "@/lib/show-me-why-level2-3";
+import { showMeWhyRealmReview } from "@/lib/show-me-why-realms";
 import { clearIdleLiveEventTimer, scheduleIdleLiveEvent, trackLiveLearningEvent } from "@/lib/live-class-client";
 import {
   buildLessonCompletionActivityKey,
@@ -95,7 +99,7 @@ import type { Lesson, WeekPlan } from "@/data/programs/year1";
 import type { LessonActivity } from "@/data/programs/types";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
 import { level1Answer } from "@/lib/level1-answer";
-import type { Year1PatternToken } from "@/data/activities/year1/practice-task";
+import { patternTokensFromRowLabel, type Year1PatternToken } from "@/data/activities/year1/practice-task";
 import { buildYear1Week11PatternQuizItems } from "@/data/quizzes/year1Week11Patterns";
 import { buildYear1NumberNexusWeeklyQuiz } from "@/data/quizzes/year1NumberNexus";
 import { buildYear2NumberNexusWeeklyQuiz } from "@/data/quizzes/year2NumberNexus";
@@ -106,6 +110,12 @@ import { buildPrepNumberNexusWeeklyQuiz, type PrepNumberNexusQuizVisual } from "
 import GroundNumberNexusQuizVisual from "@/components/quiz/GroundNumberNexusQuizVisual";
 import GroundNumberQuizHandsOn from "@/components/quiz/GroundNumberQuizHandsOn";
 import { groundQuizHandsOn, groundQuizOwnsAnswer, groundQuizPodium } from "@/lib/ground-hands-on";
+import Level1NumberQuizHandsOn from "@/components/quiz/Level1NumberQuizHandsOn";
+import { level1QuizHandsOn } from "@/lib/level1-hands-on";
+import type { Year1NumberNexusQuizQuestion } from "@/data/quizzes/year1NumberNexus";
+import Level2NumberQuizHandsOn from "@/components/quiz/Level2NumberQuizHandsOn";
+import { quizMoneyValues } from "@/lib/level2-hands-on";
+import type { Year2NumberNexusQuizQuestion } from "@/data/quizzes/year2NumberNexus";
 import type { PrepNumberNexusQuizQuestion } from "@/data/quizzes/prepNumberNexus";
 import { RepeatingPatternStrip } from "@/components/number-nexus/RepeatingPatternVisual";
 import { generatePrepWeek8TaskByKind } from "@/data/activities/prep/week8";
@@ -122,6 +132,9 @@ import { buildY1MeasurelandsWeek6QuizTasks } from "@/data/activities/year1Measur
 import { buildY2MeasurelandsWeek1QuizTasks } from "@/data/activities/year2Measurelands/week1Quiz";
 import { buildY2MeasurelandsWeek2QuizTasks } from "@/data/activities/year2Measurelands/week2Quiz";
 import { buildY2MeasurelandsWeek3QuizTasks } from "@/data/activities/year2Measurelands/week3Quiz";
+import { buildY2MeasurelandsWeek4Lesson1QuizTasks } from "@/data/activities/year2Measurelands/week4Lesson1";
+import { buildY2MeasurelandsWeek4Lesson2QuizTasks } from "@/data/activities/year2Measurelands/week4Lesson2";
+import { buildY2MeasurelandsWeek4Lesson3QuizTasks } from "@/data/activities/year2Measurelands/week4Lesson3";
 import { buildY2MeasurelandsWeek5QuizTasks } from "@/data/activities/year2Measurelands/week5Quiz";
 import { buildY2MeasurelandsWeek6QuizTasks } from "@/data/activities/year2Measurelands/week6Quiz";
 import { buildY2MeasurelandsWeek7QuizTasks } from "@/data/activities/year2Measurelands/week7Quiz";
@@ -146,9 +159,7 @@ import { buildY4MeasurelandsWeek6Lesson3QuizTasks } from "@/data/activities/year
 import { buildY4MeasurelandsWeek7Lesson1QuizTasks } from "@/data/activities/year4Measurelands/week7Lesson1";
 import { buildY4MeasurelandsWeek7Lesson2QuizTasks } from "@/data/activities/year4Measurelands/week7Lesson2";
 import { buildY4MeasurelandsWeek7Lesson3QuizTasks } from "@/data/activities/year4Measurelands/week7Lesson3";
-import { buildY5MeasurelandsWeek1Lesson1QuizTasks } from "@/data/activities/year5Measurelands/week1Lesson1";
-import { buildY5MeasurelandsWeek1Lesson2QuizTasks } from "@/data/activities/year5Measurelands/week1Lesson2";
-import { buildY5MeasurelandsWeek1Lesson3QuizTasks } from "@/data/activities/year5Measurelands/week1Lesson3";
+import { buildY5MeasurelandsWeek1QuizTasks } from "@/data/activities/year5Measurelands/week1Quiz";
 import { buildY6MeasurelandsWeek1Lesson1QuizTasks } from "@/data/activities/year6Measurelands/week1Lesson1";
 import { buildY6MeasurelandsWeek1Lesson2QuizTasks } from "@/data/activities/year6Measurelands/week1Lesson2";
 import { buildY6MeasurelandsWeek1Lesson3QuizTasks } from "@/data/activities/year6Measurelands/week1Lesson3";
@@ -170,9 +181,7 @@ import { buildY6MeasurelandsWeek6Lesson3QuizTasks } from "@/data/activities/year
 import { buildY6MeasurelandsWeek7Lesson1QuizTasks } from "@/data/activities/year6Measurelands/week7Lesson1";
 import { buildY6MeasurelandsWeek7Lesson2QuizTasks } from "@/data/activities/year6Measurelands/week7Lesson2";
 import { buildY6MeasurelandsWeek7Lesson3QuizTasks } from "@/data/activities/year6Measurelands/week7Lesson3";
-import { buildY5MeasurelandsWeek2Lesson1QuizTasks } from "@/data/activities/year5Measurelands/week2Lesson1";
-import { buildY5MeasurelandsWeek2Lesson2QuizTasks } from "@/data/activities/year5Measurelands/week2Lesson2";
-import { buildY5MeasurelandsWeek2Lesson3QuizTasks } from "@/data/activities/year5Measurelands/week2Lesson3";
+import { buildY5MeasurelandsWeek2QuizTasks } from "@/data/activities/year5Measurelands/week2Quiz";
 import { buildY5MeasurelandsWeek3Lesson1QuizTasks } from "@/data/activities/year5Measurelands/week3Lesson1";
 import { buildY5MeasurelandsWeek3Lesson2QuizTasks } from "@/data/activities/year5Measurelands/week3Lesson2";
 import { buildY5MeasurelandsWeek3Lesson3QuizTasks } from "@/data/activities/year5Measurelands/week3Lesson3";
@@ -205,6 +214,9 @@ import { buildY3MeasurelandsWeek6Lesson3QuizTasks } from "@/data/activities/year
 import { buildY3MeasurelandsWeek7Lesson1QuizTasks } from "@/data/activities/year3Measurelands/week7Lesson1";
 import { buildY3MeasurelandsWeek7Lesson2QuizTasks } from "@/data/activities/year3Measurelands/week7Lesson2";
 import { buildY3MeasurelandsWeek7Lesson3QuizTasks } from "@/data/activities/year3Measurelands/week7Lesson3";
+import { buildY3MeasurelandsWeek8Lesson1QuizTasks } from "@/data/activities/year3Measurelands/week8Lesson1";
+import { buildY3MeasurelandsWeek8Lesson2QuizTasks } from "@/data/activities/year3Measurelands/week8Lesson2";
+import { buildY3MeasurelandsWeek8Lesson3QuizTasks } from "@/data/activities/year3Measurelands/week8Lesson3";
 import { buildY1MeasurelandsWeek7QuizTasks } from "@/data/activities/year1Measurelands/week7Quiz";
 import { buildMeasurelandsWeek2QuizTasks } from "@/data/activities/prepMeasurelands/week2Quiz";
 import { buildMeasurelandsWeek3QuizTasks } from "@/data/activities/prepMeasurelands/week3Quiz";
@@ -217,6 +229,7 @@ import { isLessonQuestionSafe, isPracticeTaskSafe } from "@/lib/task-safety";
 import { buildLessonRoute, isGroundLevelYear, normalizeStudentYearLabel } from "@/lib/lesson-routing";
 import { useBankedXp } from "@/components/lesson/useBankedXp";
 import QuizFinish from "@/components/finish/QuizFinish";
+import { QuizPicksContext } from "@/lib/quiz-picks";
 
 type QuizQuestion = {
   id: string;
@@ -286,6 +299,7 @@ type QuizQuestion = {
     max: number;
     marker: number;
     ticks: number[];
+    labels?: number[];
   } | {
     type: "number_chart";
     values: Array<number | null>;
@@ -354,20 +368,8 @@ type QuizQuestion = {
   };
 };
 
-const YEAR1_PATTERN_TOKENS = new Set<Year1PatternToken>([
-  "amber-star",
-  "cyan-gem",
-  "rose-robot",
-  "blue-circle",
-  "green-square",
-  "violet-triangle",
-]);
-
 function patternTokensFromQuizOption(option: string): Year1PatternToken[] {
-  return option
-    .split("·")
-    .map((part) => part.trim().replace(" ", "-") as Year1PatternToken)
-    .filter((token) => YEAR1_PATTERN_TOKENS.has(token));
+  return patternTokensFromRowLabel(option).filter((token): token is Year1PatternToken => token !== undefined);
 }
 
 function isQuizChoiceQuestionSafe(question: QuizQuestion) {
@@ -2038,6 +2040,29 @@ function buildY2MeasurelandsWeek3WeeklyQuizQuestions(questionsPerLesson: number)
   });
 }
 
+// Measurelands · Level 2 · Week 4 (Closer Count) — 15 questions, 5 from each lesson's own quiz builder:
+// measure it your way (L1) → estimate it (L2) → different units, different counts (L3).
+function buildY2MeasurelandsWeek4WeeklyQuizQuestions(questionsPerLesson: number): QuizQuestion[] {
+  const totalExpected = questionsPerLesson * 3;
+  const tasks = [
+    ...buildY2MeasurelandsWeek4Lesson1QuizTasks(),
+    ...buildY2MeasurelandsWeek4Lesson2QuizTasks(),
+    ...buildY2MeasurelandsWeek4Lesson3QuizTasks(),
+  ];
+  if (tasks.length !== totalExpected) {
+    throw new Error(`[MeasurelandsWeeklyQuiz] Y2 Week 4 expected ${totalExpected} questions, received ${tasks.length}.`);
+  }
+  return tasks.map((task, index) => {
+    const lessonNumber = (Math.floor(index / questionsPerLesson) + 1) as 1 | 2 | 3;
+    return buildGroundQuizQuestion(
+      `y2w4mq${index + 1}`,
+      lessonNumber,
+      `y2_measurelands_w4_l${lessonNumber}_q${(index % questionsPerLesson) + 1}`,
+      task as GroundQuizPracticeTask
+    );
+  });
+}
+
 function buildY2MeasurelandsWeek5WeeklyQuizQuestions(questionsPerLesson: number): QuizQuestion[] {
   const totalExpected = questionsPerLesson * 3;
   const tasks = buildY2MeasurelandsWeek5QuizTasks();
@@ -2159,60 +2184,31 @@ function buildY6MeasurelandsWeeklyQuizQuestions(weekNumber: number, questionsPer
 }
 
 function buildY5MeasurelandsWeek1WeeklyQuizQuestions(questionsPerLesson: number): QuizQuestion[] {
-  const lessonTasks: Array<{ lessonNumber: 1 | 2 | 3; tasks: PracticeTask[] }> = [
-    { lessonNumber: 1, tasks: buildY5MeasurelandsWeek1Lesson1QuizTasks().slice(0, questionsPerLesson) },
-    { lessonNumber: 2, tasks: buildY5MeasurelandsWeek1Lesson2QuizTasks().slice(0, questionsPerLesson) },
-    { lessonNumber: 3, tasks: buildY5MeasurelandsWeek1Lesson3QuizTasks().slice(0, questionsPerLesson) },
-  ];
-
-  lessonTasks.forEach(({ lessonNumber, tasks }) => {
-    if (tasks.length !== questionsPerLesson) {
-      throw new Error(
-        `[MeasurelandsWeeklyQuiz] Y5 Week 1 Lesson ${lessonNumber} expected ${questionsPerLesson} questions, received ${tasks.length}.`,
-      );
-    }
-  });
-
-  return lessonTasks.flatMap(({ lessonNumber, tasks }, lessonIndex) =>
-    tasks.map((task, questionIndex) =>
-      buildGroundQuizQuestion(
-        `y5w1mq${lessonIndex * questionsPerLesson + questionIndex + 1}`,
-        lessonNumber,
-        `y5_measurelands_w1_l${lessonNumber}_q${questionIndex + 1}`,
-        task as GroundQuizPracticeTask
-      )
-    )
-  );
+  return buildY5MeasurelandsWholeWeekQuizQuestions(1, questionsPerLesson, buildY5MeasurelandsWeek1QuizTasks());
 }
 
 // Measurelands · Level 5 · Week 2 (Precision Measurement) — 15 questions (5 per
 // lesson): measure more accurately (L1) → mixed metric units (L2) → precision
 // challenges (L3).
 function buildY5MeasurelandsWeek2WeeklyQuizQuestions(questionsPerLesson: number): QuizQuestion[] {
-  const lessonTasks: Array<{ lessonNumber: 1 | 2 | 3; tasks: PracticeTask[] }> = [
-    { lessonNumber: 1, tasks: buildY5MeasurelandsWeek2Lesson1QuizTasks().slice(0, questionsPerLesson) },
-    { lessonNumber: 2, tasks: buildY5MeasurelandsWeek2Lesson2QuizTasks().slice(0, questionsPerLesson) },
-    { lessonNumber: 3, tasks: buildY5MeasurelandsWeek2Lesson3QuizTasks().slice(0, questionsPerLesson) },
-  ];
+  return buildY5MeasurelandsWholeWeekQuizQuestions(2, questionsPerLesson, buildY5MeasurelandsWeek2QuizTasks());
+}
 
-  lessonTasks.forEach(({ lessonNumber, tasks }) => {
-    if (tasks.length !== questionsPerLesson) {
-      throw new Error(
-        `[MeasurelandsWeeklyQuiz] Y5 Week 2 Lesson ${lessonNumber} expected ${questionsPerLesson} questions, received ${tasks.length}.`,
-      );
-    }
+/** Level 5 weeks whose 15 questions are drawn together (5 per lesson, in lesson order). */
+function buildY5MeasurelandsWholeWeekQuizQuestions(week: number, questionsPerLesson: number, tasks: PracticeTask[]): QuizQuestion[] {
+  const totalExpected = questionsPerLesson * 3;
+  if (tasks.length !== totalExpected) {
+    throw new Error(`[MeasurelandsWeeklyQuiz] Y5 Week ${week} expected ${totalExpected} questions, received ${tasks.length}.`);
+  }
+  return tasks.map((task, index) => {
+    const lessonNumber = (Math.floor(index / questionsPerLesson) + 1) as 1 | 2 | 3;
+    return buildGroundQuizQuestion(
+      `y5w${week}mq${index + 1}`,
+      lessonNumber,
+      `y5_measurelands_w${week}_l${lessonNumber}_q${(index % questionsPerLesson) + 1}`,
+      task as GroundQuizPracticeTask
+    );
   });
-
-  return lessonTasks.flatMap(({ lessonNumber, tasks }, lessonIndex) =>
-    tasks.map((task, questionIndex) =>
-      buildGroundQuizQuestion(
-        `y5w2mq${lessonIndex * questionsPerLesson + questionIndex + 1}`,
-        lessonNumber,
-        `y5_measurelands_w2_l${lessonNumber}_q${questionIndex + 1}`,
-        task as GroundQuizPracticeTask
-      )
-    )
-  );
 }
 
 // Measurelands · Level 5 · Week 3 (Perimeter Pro) — 15 questions (5 per lesson):
@@ -2276,43 +2272,17 @@ function buildY5MeasurelandsWeek4WeeklyQuizQuestions(questionsPerLesson: number)
 // Measurelands · Level 5 · Week 5 (Area or Perimeter?) — 15 questions (5 per lesson):
 // area or perimeter (L1) → same area different perimeter (L2) → design challenge (L3).
 function buildY5MeasurelandsWeek5WeeklyQuizQuestions(questionsPerLesson: number): QuizQuestion[] {
-  const totalExpected = questionsPerLesson * 3;
-  const tasks = buildY5MeasurelandsWeek5QuizTasks();
-  if (tasks.length !== totalExpected) {
-    throw new Error(`[MeasurelandsWeeklyQuiz] Y5 Week 5 expected ${totalExpected} questions, received ${tasks.length}.`);
-  }
-  return tasks.map((task, index) => {
-    const lessonNumber = (Math.floor(index / questionsPerLesson) + 1) as 1 | 2 | 3;
-    return buildGroundQuizQuestion(
-      `y5w5mq${index + 1}`,
-      lessonNumber,
-      `y5_measurelands_w5_l${lessonNumber}_q${(index % questionsPerLesson) + 1}`,
-      task as GroundQuizPracticeTask
-    );
-  });
+  return buildY5MeasurelandsWholeWeekQuizQuestions(5, questionsPerLesson, buildY5MeasurelandsWeek5QuizTasks());
 }
 
 // Measurelands · Level 5 · Week 6 (Time Travellers) — 15 questions (5 per lesson):
-// 24-hour time (L1) → read timetables (L2) → plan the journey (L3).
+// 24-hour time (L1) → compare time systems (L2) → time conversion problems (L3).
 function buildY5MeasurelandsWeek6WeeklyQuizQuestions(questionsPerLesson: number): QuizQuestion[] {
-  const totalExpected = questionsPerLesson * 3;
-  const tasks = buildY5MeasurelandsWeek6QuizTasks();
-  if (tasks.length !== totalExpected) {
-    throw new Error(`[MeasurelandsWeeklyQuiz] Y5 Week 6 expected ${totalExpected} questions, received ${tasks.length}.`);
-  }
-  return tasks.map((task, index) => {
-    const lessonNumber = (Math.floor(index / questionsPerLesson) + 1) as 1 | 2 | 3;
-    return buildGroundQuizQuestion(
-      `y5w6mq${index + 1}`,
-      lessonNumber,
-      `y5_measurelands_w6_l${lessonNumber}_q${(index % questionsPerLesson) + 1}`,
-      task as GroundQuizPracticeTask
-    );
-  });
+  return buildY5MeasurelandsWholeWeekQuizQuestions(6, questionsPerLesson, buildY5MeasurelandsWeek6QuizTasks());
 }
 
 // Measurelands · Level 5 · Week 7 (Angle Masters) — 15 questions (5 per lesson):
-// estimate angles (L1) → measure with a protractor (L2) → construct angles (L3).
+// measure angles (L1) → construct angles (L2) → estimate angles (L3).
 function buildY5MeasurelandsWeek7WeeklyQuizQuestions(questionsPerLesson: number): QuizQuestion[] {
   const lessonTasks: Array<{ lessonNumber: 1 | 2 | 3; tasks: PracticeTask[] }> = [
     { lessonNumber: 1, tasks: buildY5MeasurelandsWeek7Lesson1QuizTasks().slice(0, questionsPerLesson) },
@@ -2725,6 +2695,35 @@ function buildY3MeasurelandsWeek7WeeklyQuizQuestions(questionsPerLesson: number)
         `y3w7mq${lessonIndex * questionsPerLesson + questionIndex + 1}`,
         lessonNumber,
         `y3_measurelands_w7_l${lessonNumber}_q${questionIndex + 1}`,
+        task as GroundQuizPracticeTask
+      )
+    )
+  );
+}
+
+// Measurelands · Level 3 · Week 8 (Measurement Mastery) — 15 questions (5 per lesson), from the week's
+// own lessons: estimate and check (L1) → time reasoning (L2) → angle mission (L3).
+function buildY3MeasurelandsWeek8WeeklyQuizQuestions(questionsPerLesson: number): QuizQuestion[] {
+  const lessonTasks: Array<{ lessonNumber: 1 | 2 | 3; tasks: PracticeTask[] }> = [
+    { lessonNumber: 1, tasks: buildY3MeasurelandsWeek8Lesson1QuizTasks().slice(0, questionsPerLesson) },
+    { lessonNumber: 2, tasks: buildY3MeasurelandsWeek8Lesson2QuizTasks().slice(0, questionsPerLesson) },
+    { lessonNumber: 3, tasks: buildY3MeasurelandsWeek8Lesson3QuizTasks().slice(0, questionsPerLesson) },
+  ];
+
+  lessonTasks.forEach(({ lessonNumber, tasks }) => {
+    if (tasks.length !== questionsPerLesson) {
+      throw new Error(
+        `[MeasurelandsWeeklyQuiz] Y3 Week 8 Lesson ${lessonNumber} expected ${questionsPerLesson} questions, received ${tasks.length}.`,
+      );
+    }
+  });
+
+  return lessonTasks.flatMap(({ lessonNumber, tasks }, lessonIndex) =>
+    tasks.map((task, questionIndex) =>
+      buildGroundQuizQuestion(
+        `y3w8mq${lessonIndex * questionsPerLesson + questionIndex + 1}`,
+        lessonNumber,
+        `y3_measurelands_w8_l${lessonNumber}_q${questionIndex + 1}`,
         task as GroundQuizPracticeTask
       )
     )
@@ -6450,7 +6449,9 @@ function buildQuizMistakeReviewItems(
   quizMoneyAnswers: Record<string, { attempted: boolean; correct: boolean }>,
   quizLessonActivityResults: Record<string, { attempted: boolean; correct: boolean; response?: string }>,
   weekNumber: number,
-  lessonTitleLookup?: Record<number, string>
+  lessonTitleLookup?: Record<number, string>,
+  /** Review cards that replay the method and say the real line: Ground and Level 1, or Level 2 and 3 Number. */
+  showMeWhyCards: false | "ground-level1" | "level2-3" | "realm" = false
 ): MistakeReviewItem[] {
   return buildQuizQuestionResults(
     questions,
@@ -6469,19 +6470,36 @@ function buildQuizMistakeReviewItems(
       question?.lessonTag ??
       (result.lessonTag ? Number(result.lessonTag) : null);
     const safeLessonNumber = typeof lessonNumber === "number" && Number.isFinite(lessonNumber) ? lessonNumber : null;
+    const why = showMeWhyCards ? quizShowMeWhy(showMeWhyCards, question, result.selectedAnswer, result.correctAnswer) : null;
     return [{
       id: result.questionId ?? question?.id ?? `quiz-mistake-${index + 1}`,
       questionNumber: index + 1,
       prompt: result.prompt || question?.prompt || "Quiz question",
       studentAnswer: result.selectedAnswer ?? "Incorrect attempt",
       correctAnswer: result.correctAnswer ?? "See the correct option",
-      explanation: question?.feedbackIncorrect ?? "Review the key idea, then continue your adventure.",
+      explanation: why
+        ? joinLines([why.line, question?.feedbackIncorrect]) || (result.correctAnswer ? `The answer is ${result.correctAnswer}.` : null)
+        : question?.feedbackIncorrect ?? "Review the key idea, then continue your adventure.",
+      replay: why?.plan ?? null,
       week: weekNumber,
       lesson: safeLessonNumber,
       lessonTitle: safeLessonNumber ? lessonTitleLookup?.[safeLessonNumber] ?? null : null,
       skillLabel: result.skillTag ?? question?.skill ?? null,
     }];
   });
+}
+
+/**
+ * The replay and line for one quiz question: Ground and Level 1 from its task or its picture;
+ * Level 2 and 3 Number from its prompt and picture.
+ */
+function quizShowMeWhy(cards: "ground-level1" | "level2-3" | "realm", question: QuizQuestion | undefined, picked: string | null | undefined, correctAnswer: string | null | undefined) {
+  if (!question) return null;
+  if (cards === "level2-3") { const why = showMeWhyNumberQuiz(question); return { plan: why.plan, line: why.say }; }
+  if (cards === "realm") return question.practiceTask ? showMeWhyRealmReview(question.practiceTask, { picked, correctAnswer }) : null;
+  if (question.practiceTask) return showMeWhyReview(question.practiceTask, { picked, correctAnswer });
+  const why = showMeWhyForQuizVisual(question.visual as QuizVisual | undefined, correctAnswer);
+  return { plan: why.plan, line: why.say };
 }
 
 function getWeakestLessonBreakdown(items: LessonBreakdown[]): LessonBreakdown | null {
@@ -7992,7 +8010,15 @@ function SessionPageRouteInstance() {
   const n = Number(sp.get("n") ?? "1");
   const realmId = sp.get("realm_id") ?? "number";
   const routeKey = `${year}|${week}|${type}|${n}|${realmId}`;
+  // Level 8 lessons and quizzes have their own pages; this page only knows the lower levels' questions.
+  const level8Href = year === "Year 8" ? level8SessionHref(realmId, week, type, n) : null;
+  // A full page load: a client-side replace during this page's first render can be dropped.
+  useEffect(() => {
+    if (level8Href) window.location.replace(level8Href);
+  }, [level8Href]);
   if (!inBrowser) return SESSION_LOADING;
+  if (year === "Year 8")
+    return level8Href ? SESSION_LOADING : <main className="p-20">This Level 8 activity is not available here.</main>;
 
   if(year==='Year 7') {
     const liveQuiz=LEVEL7_LIVE&&pathname==='/level7/quiz';
@@ -8301,6 +8327,11 @@ function SessionPage({
       return buildY2MeasurelandsWeek3WeeklyQuizQuestions(questionsPerLesson);
     }
 
+    // Level 2 Week 4 has its own Measurelands quiz; without this it fell through to the Number Nexus quiz below.
+    if (isMeasurementRealm && year === "Year 2" && Number(week) === 4) {
+      return buildY2MeasurelandsWeek4WeeklyQuizQuestions(questionsPerLesson);
+    }
+
     if (isMeasurementRealm && year === "Year 2" && Number(week) === 5) {
       return buildY2MeasurelandsWeek5WeeklyQuizQuestions(questionsPerLesson);
     }
@@ -8341,6 +8372,11 @@ function SessionPage({
       return buildY3MeasurelandsWeek7WeeklyQuizQuestions(questionsPerLesson);
     }
 
+    // Level 3 Week 8 has its own Measurelands quiz; without this it fell through to the Number Nexus quiz below.
+    if (isMeasurementRealm && year === "Year 3" && Number(week) === 8) {
+      return buildY3MeasurelandsWeek8WeeklyQuizQuestions(questionsPerLesson);
+    }
+
     if (isMeasurementRealm && year === "Year 1" && Number(week) === 7) {
       return buildY1MeasurelandsWeek7WeeklyQuizQuestions(questionsPerLesson);
     }
@@ -8375,6 +8411,13 @@ function SessionPage({
 
     if (isMeasurementRealm && year === "Prep" && Number(week) === 8) {
       return buildMeasurelandsWeek8WeeklyQuizQuestions(questionsPerLesson);
+    }
+
+    // Any other Ground to Level 3 Measurelands week has no weekly quiz (Levels 1 and 2 end Week 8
+    // with the post-test). Return none, so the page moves the child on, rather than falling
+    // through to the Number Nexus quiz below.
+    if (isMeasurementRealm && (year === "Prep" || year === "Year 1" || year === "Year 2" || year === "Year 3")) {
+      return [];
     }
 
     if (!isMeasurementRealm && year === "Prep") {
@@ -9036,7 +9079,8 @@ function SessionPage({
         quizMoneyAnswers,
         quizLessonActivityResults,
         Number(week),
-        lessonTitleLookup
+        lessonTitleLookup,
+        year === "Prep" || year === "Year 1" ? "ground-level1" : year === "Year 2" || year === "Year 3" ? (quizRealmId === "number" ? "level2-3" : "realm") : false
       );
 
     const quizCompletionKey = `quiz:${quizRealmId}:${year}:${week}`;
@@ -9116,6 +9160,13 @@ function SessionPage({
   const groundQuiz = isGroundNumberQuiz && currentQuiz ? (currentQuiz as unknown as PrepNumberNexusQuizQuestion) : null;
   const groundHandsOn = groundQuiz ? groundQuizHandsOn(groundQuiz) : null;
   const groundQuizPrompt = groundQuiz ? groundQuizPodium(groundQuiz)?.prompt : undefined;
+  // Level 1 Number quiz questions worked out by hand first (see lib/level1-hands-on). The picture
+  // they replace drew the finished share or groups, so it is not shown as well.
+  const level1Quiz = quizRealmId === "number" && year === "Year 1" && currentQuiz ? (currentQuiz as unknown as Year1NumberNexusQuizQuestion) : null;
+  const level1HandsOn = level1Quiz ? level1QuizHandsOn(level1Quiz) : null;
+  const isLevel2NumberQuiz = quizRealmId === "number" && year === "Year 2";
+  const level2Quiz = isLevel2NumberQuiz && currentQuiz ? (currentQuiz as unknown as Year2NumberNexusQuizQuestion) : null;
+  const level2Money = level2Quiz ? quizMoneyValues(level2Quiz) : null;
   function recordGroundBuiltAnswer(question: { id: string; options?: string[] }, answer: string | null) {
     if (quizSubmitted) return;
     const index = answer ? question.options?.indexOf(answer) ?? -1 : -1;
@@ -9725,34 +9776,36 @@ function SessionPage({
                   ) : null}
 
                   {currentQuiz?.kind === "practiceTask" && currentQuiz.practiceTask ? (
-                    <NewLookScope level={newLookLevel} realm={quizRealmId}>
-                      <TaskRenderer
-                        task={currentQuiz.practiceTask}
-                        taskNonce={quizIndex}
-                        callbacks={{
-                          markCorrect: () =>
-                            setQuizLessonActivityResults((prev) => ({
-                              ...prev,
-                              [currentQuiz.id]: { attempted: true, correct: true },
-                            })),
-                          markCorrectSoft: () =>
-                            setQuizLessonActivityResults((prev) => ({
-                              ...prev,
-                              [currentQuiz.id]: { attempted: true, correct: true },
-                            })),
-                          markWrong: () =>
-                            setQuizLessonActivityResults((prev) => ({
-                              ...prev,
-                              [currentQuiz.id]: { attempted: true, correct: false },
-                            })),
-                          markAttempted: () =>
-                            setQuizLessonActivityResults((prev) => ({
-                              ...prev,
-                              [currentQuiz.id]: { attempted: true, correct: prev[currentQuiz.id]?.correct ?? false },
-                            })),
-                        }}
-                      />
-                    </NewLookScope>
+                    <QuizPicksContext.Provider value>
+                      <NewLookScope level={newLookLevel} realm={quizRealmId}>
+                        <TaskRenderer
+                          task={currentQuiz.practiceTask}
+                          taskNonce={quizIndex}
+                          callbacks={{
+                            markCorrect: () =>
+                              setQuizLessonActivityResults((prev) => ({
+                                ...prev,
+                                [currentQuiz.id]: { attempted: true, correct: true },
+                              })),
+                            markCorrectSoft: () =>
+                              setQuizLessonActivityResults((prev) => ({
+                                ...prev,
+                                [currentQuiz.id]: { attempted: true, correct: true },
+                              })),
+                            markWrong: () =>
+                              setQuizLessonActivityResults((prev) => ({
+                                ...prev,
+                                [currentQuiz.id]: { attempted: true, correct: false },
+                              })),
+                            markAttempted: () =>
+                              setQuizLessonActivityResults((prev) => ({
+                                ...prev,
+                                [currentQuiz.id]: { attempted: true, correct: prev[currentQuiz.id]?.correct ?? false },
+                              })),
+                          }}
+                        />
+                      </NewLookScope>
+                    </QuizPicksContext.Provider>
                   ) : null}
 
                   {currentQuiz?.kind === "lessonActivity" && currentQuiz.activity && currentQuiz.questionData ? (
@@ -9825,7 +9878,9 @@ function SessionPage({
                   ) : currentQuiz?.visual?.type.startsWith("ground_quiz_") ? (
                     <GroundNumberNexusQuizVisual visual={currentQuiz.visual as PrepNumberNexusQuizVisual} />
                   ) : null}
-                  {currentQuiz?.visual?.type === "money" ? (
+                  {level1Quiz && level1HandsOn ? <Level1NumberQuizHandsOn key={level1Quiz.id} question={level1Quiz} /> : null}
+                  {level2Quiz && level2Money ? <Level2NumberQuizHandsOn key={level2Quiz.id} question={level2Quiz} /> : null}
+                  {currentQuiz?.visual?.type === "money" && !level2Money ? (
                     <div className="mb-3 rounded-lg border border-teal-200 bg-[#f8fbfc] p-4 shadow-sm">
                       <div className="flex min-h-20 flex-wrap items-center justify-center gap-4">
                         {currentQuiz.visual.items.map((item, index) => (
@@ -9870,16 +9925,17 @@ function SessionPage({
                       >
                         <div className="absolute left-0 right-0 top-10 h-1 rounded bg-slate-600" />
                         {currentQuiz.visual.ticks.map((tick) => {
-                          const line = currentQuiz.visual as { type: "number_line"; min: number; max: number };
+                          const line = currentQuiz.visual as { type: "number_line"; min: number; max: number; labels?: number[] };
                           const position = ((tick - line.min) / (line.max - line.min)) * 100;
+                          const labelled = !line.labels || line.labels.includes(tick);
                           return (
                             <div
                               key={`${currentQuiz.id}-tick-${tick}`}
                               className="absolute top-7 -translate-x-1/2 text-center"
                               style={{ left: `${position}%` }}
                             >
-                              <div className="mx-auto h-7 w-0.5 bg-slate-600" />
-                              <div className="mt-2 text-base font-bold text-slate-700">{tick}</div>
+                              <div className={`mx-auto w-0.5 bg-slate-600 ${labelled ? "h-7" : "mt-1.5 h-4"}`} />
+                              {labelled ? <div className="mt-2 text-base font-bold text-slate-700">{tick}</div> : null}
                             </div>
                           );
                         })}
@@ -9957,7 +10013,7 @@ function SessionPage({
                       </div>
                     </div>
                   ) : null}
-                  {currentQuiz?.visual?.type === "collection_change" ? (
+                  {currentQuiz?.visual?.type === "collection_change" && !level1HandsOn ? (
                     <div className="mb-3 rounded-lg border border-teal-200 bg-[#f8fbfc] p-5 shadow-sm">
                       <div
                         className="mx-auto flex max-w-3xl flex-wrap items-center justify-center gap-5"
@@ -10031,7 +10087,7 @@ function SessionPage({
                       </div>
                     </div>
                   ) : null}
-                  {currentQuiz?.visual?.type === "rows" ? (
+                  {currentQuiz?.visual?.type === "rows" && !level1HandsOn ? (
                     <div className="rounded-2xl border bg-white p-4 mb-3">
                       <div className="mx-auto" style={{ maxWidth: 520 }}>
                         {isTapSkipQuiz ? (

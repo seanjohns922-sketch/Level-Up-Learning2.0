@@ -37,7 +37,7 @@ export const AROUND_STARPATH_CONTENT = {
   activities: [
     { key: "hide-and-seek", title: "Hide and Seek", description: "Look at the scene and choose the word for where the object is.", taskKinds: ["starpathPositionWord"] },
     { key: "space-explorer", title: "Space Explorer", description: "Follow the clue and tap the object in the right place.", taskKinds: ["starpathPositionFind"] },
-    { key: "match-the-position", title: "Match the Position", description: "Choose the picture that shows the described position.", taskKinds: ["starpathPositionPicture"] },
+    { key: "match-the-position", title: "Put It There", description: "Put the object where the clue says.", taskKinds: ["starpathPositionPicture"] },
   ],
   reflection: { prompt: "Which new position word did you use?", options: ["Behind", "In front", "Inside"] },
   practisedSkills: ["Say where an object is using a position word", "Find an object that is behind, in front or inside", "Match a described position to a picture"],

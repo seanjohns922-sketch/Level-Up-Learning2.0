@@ -1,7 +1,9 @@
 import type { RealmLessonTaskSet } from "@/data/activities/realm-lesson-blueprint";
 import type { StarpathLessonContent } from "@/data/activities/starpath/lesson-blueprint";
 import type { PracticeTask, StarpathShape } from "@/data/activities/year1/practice-task";
-import { LEVEL_ONE_ARTWORK, SHAPES, SIDES, aShape, capitalise, colourFor } from "./shared";
+import { COLOURS, LEVEL_ONE_ARTWORK, SHAPES, SIDES, aShape, capitalise, colourFor, lessonActivities } from "./shared";
+import { lessonTeaching } from "./teach-cards";
+import { seededOrder } from "../ground/answer-order";
 
 // Level 1 · Week 2 — Shape Families. Students classify familiar shapes by a
 // shared feature (number of straight sides), infer a sorting rule, then find a
@@ -29,7 +31,7 @@ export function belongsTask(round: number, target: number): PracticeTask {
     correctOptionId: family.id,
     feedback: {
       correct: `Yes — ${aShape(shape)} belongs in the "${family.label}" family.`,
-      wrong: `Count the straight sides again. ${capitalise(aShape(shape))} has ${SIDES[shape] === 0 ? "no straight sides" : `${SIDES[shape]} straight sides`}.`,
+      wrong: `Count the straight sides. ${capitalise(aShape(shape))} has ${SIDES[shape] === 0 ? "no straight sides" : `${SIDES[shape]} straight sides`}.`,
     },
   };
 }
@@ -68,15 +70,6 @@ const RULE_GROUPS: RuleGroup[] = [
       { id: "sides3", label: "They all have 3 sides" },
     ],
   },
-  {
-    shapes: ["triangle"],
-    correct: "sides3",
-    options: [
-      { id: "sides3", label: "It has 3 straight sides" },
-      { id: "sides4", label: "It has 4 straight sides" },
-      { id: "round", label: "It is round" },
-    ],
-  },
 ];
 
 export function ruleTask(round: number, target: number): PracticeTask {
@@ -93,7 +86,8 @@ export function ruleTask(round: number, target: number): PracticeTask {
       colour: colourFor(round + index),
       scale: 0.9,
     })),
-    options: group.options,
+    // Shuffled by question, so the true rule is not always the first choice.
+    options: seededOrder(group.options, `rule-${round}-${target}`),
     correctOptionId: group.correct,
     feedback: {
       correct: "That rule fits every shape in the group.",
@@ -109,6 +103,8 @@ type ReclassifyGroup = {
   correct: string;
   options: Array<{ id: string; label: string }>;
 };
+// The set is shown in two colours (its current sort). Wrong choices are shape-like rules that do not
+// work for this set: colour is the sort already used, every shape is one size, and none has 5 or 6 sides.
 const RECLASSIFY_GROUPS: ReclassifyGroup[] = [
   {
     shapes: ["circle", "square", "triangle", "rectangle"],
@@ -116,18 +112,18 @@ const RECLASSIFY_GROUPS: ReclassifyGroup[] = [
     correct: "sides",
     options: [
       { id: "sides", label: "By number of sides" },
-      { id: "loud", label: "By how loud they are" },
-      { id: "taste", label: "By how they taste" },
+      { id: "colour", label: "By colour" },
+      { id: "size", label: "Big shapes and small shapes" },
     ],
   },
   {
     shapes: ["oval", "circle", "square", "triangle"],
-    sortedBy: "size",
+    sortedBy: "colour",
     correct: "round",
     options: [
       { id: "round", label: "Round shapes and shapes with corners" },
-      { id: "smell", label: "By how they smell" },
-      { id: "age", label: "By how old they are" },
+      { id: "colour", label: "By colour" },
+      { id: "five-six", label: "Shapes with 5 sides and shapes with 6 sides" },
     ],
   },
 ];
@@ -143,10 +139,10 @@ export function reclassifyTask(round: number, target: number): PracticeTask {
     specimens: group.shapes.map((shape, index) => ({
       id: `r-${target}-${index}`,
       shape,
-      colour: colourFor(round + index * 2),
+      colour: COLOURS[index % 2]!,
       scale: 0.85,
     })),
-    options: group.options,
+    options: seededOrder(group.options, `reclassify-${round}-${target}`),
     correctOptionId: group.correct,
     feedback: {
       correct: "Great — the same set can be sorted a different, sensible way.",
@@ -155,73 +151,54 @@ export function reclassifyTask(round: number, target: number): PracticeTask {
   };
 }
 
-function teaching(heading: string, prompt: string, speakText: string) {
-  let target = 0;
-  return () =>
-    ({
-      kind: "starpathShapeIntro",
-      scene: "intro",
-      variant: "levelOneShapes",
-      heading,
-      prompt,
-      speakText,
-      target: ++target,
-    }) satisfies PracticeTask;
-}
-
 export function createMeetTheFamiliesTaskSet(): RealmLessonTaskSet {
-  let target = 10;
-  let a = 0;
-  let b = 0;
-  let c = 0;
   return {
-    teaching: teaching(
+    teaching: lessonTeaching(
+      "y1-space-w2-l1",
+      "levelOneShapes",
       "Shape Families",
       "Shapes join a family by what they share.",
       "Shapes can be sorted into families. Count the straight sides to decide which family a shape joins."
     ),
-    activities: [
-      () => belongsTask(a++, ++target),
-      () => belongsTask(b++ + 1, ++target),
-      () => belongsTask(c++ + 3, ++target),
-    ],
+    activities: lessonActivities([
+      belongsTask,
+      belongsTask,
+      belongsTask,
+    ], 10),
   };
 }
 
 export function createMakeYourOwnRuleTaskSet(): RealmLessonTaskSet {
-  let target = 20;
-  let a = 0;
-  let b = 0;
-  let c = 0;
   return {
-    teaching: teaching(
+    teaching: lessonTeaching(
+      "y1-space-w2-l2",
+      "levelOneShapes",
       "Make Your Own Rule",
       "A rule is what every shape in a family shares.",
       "When shapes are grouped, there is a rule behind it. Find what every shape has in common."
     ),
-    activities: [
-      () => ruleTask(a++, ++target),
-      () => ruleTask(b++ + 1, ++target),
-      () => ruleTask(c++ + 2, ++target),
-    ],
+    activities: lessonActivities([
+      ruleTask,
+      ruleTask,
+      ruleTask,
+    ], 20),
   };
 }
 
 export function createTwoWaysToSortTaskSet(): RealmLessonTaskSet {
-  let target = 30;
-  let a = 0;
-  let b = 0;
   return {
-    teaching: teaching(
+    teaching: lessonTeaching(
+      "y1-space-w2-l3",
+      "levelOneShapes",
       "Two Ways to Sort",
       "The same shapes can be sorted more than one way.",
       "A set of shapes does not have only one grouping. Find a second sensible way to sort the same shapes."
     ),
-    activities: [
-      () => reclassifyTask(a++, ++target),
-      () => reclassifyTask(b++ + 1, ++target),
-      () => ruleTask(a + 2, ++target),
-    ],
+    activities: lessonActivities([
+      reclassifyTask,
+      reclassifyTask,
+      ruleTask,
+    ], 30),
   };
 }
 

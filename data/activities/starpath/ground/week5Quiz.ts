@@ -8,8 +8,8 @@ const RELATIONS: PositionRelation[] = ["above", "below", "beside", "behind", "in
 export function buildGroundWeek5VoyageQuiz(): PracticeTask[] {
   const tasks: PracticeTask[] = [];
   let target = 0;
-  for (let i = 0; i < 5; i += 1) tasks.push(quizPositionWordTask(i, ++target, RELATIONS));
-  for (let i = 0; i < 5; i += 1) tasks.push(quizPositionPictureTask(i + 2, ++target, RELATIONS));
-  for (let i = 0; i < 5; i += 1) tasks.push(quizPositionFindTask(i + 4, ++target, RELATIONS));
+  for (let i = 0; i < 5; i += 1) tasks.push(quizPositionWordTask(i, ++target, RELATIONS, 1));
+  for (let i = 0; i < 5; i += 1) tasks.push(quizPositionPictureTask(i + 2, ++target, RELATIONS, 1));
+  for (let i = 0; i < 5; i += 1) tasks.push(quizPositionFindTask(i + 4, ++target, RELATIONS, 1));
   return tasks;
 }

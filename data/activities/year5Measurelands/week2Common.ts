@@ -58,7 +58,7 @@ export const OBJECTS: PObj[] = [
   // capacity (mL)
   { label: "drink bottle", emoji: "🍶", attr: "capacity", context: "from the fridge", min: 550, max: 1900 },
   { label: "measuring jug", emoji: "🥛", attr: "capacity", context: "for the recipe", min: 550, max: 1900 },
-  { label: "watering can", emoji: "🚿", attr: "capacity", context: "in the garden", min: 1050, max: 1950 },
+  { label: "watering can", emoji: "🫗", attr: "capacity", context: "in the garden", min: 1050, max: 1950 },
   { label: "juice carton", emoji: "🧃", attr: "capacity", context: "at the shop", min: 1050, max: 1950 },
 ];
 
@@ -94,9 +94,10 @@ export function comparePair(attr: Attr): { a: number; b: number } {
   const w = attr === "length" ? 1 + randInt(2) : 1 + randInt(2);
   if (randInt(2) === 0) {
     // cross-boundary trap: a = w m 85–95, b = (w+1) m 5–20 → b is larger
-    const a = w * u.ratio + rangeStep(u.ratio - 3 * u.medium, u.ratio - u.medium, u.step);
-    const b = (w + 1) * u.ratio + rangeStep(u.step, 2 * u.medium, u.step);
-    return { a, b };
+    // Either side can hold the larger value.
+    const below = w * u.ratio + rangeStep(u.ratio - 3 * u.medium, u.ratio - u.medium, u.step);
+    const above = (w + 1) * u.ratio + rangeStep(u.step, 2 * u.medium, u.step);
+    return randInt(2) === 0 ? { a: below, b: above } : { a: above, b: below };
   }
   // same whole, different sub
   const s1 = rangeStep(u.step, u.ratio - u.step, u.medium);

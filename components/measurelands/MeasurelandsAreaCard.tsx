@@ -4,6 +4,10 @@ import { useState } from "react";
 import ReadAloudBtn from "@/components/ReadAloudBtn";
 import OptionReadAloudButton from "@/components/OptionReadAloudButton";
 import { boundaryEdges, cellKey, type Side } from "@/data/activities/year3Measurelands/perimeterShapes";
+import { MeasureTypedNumber } from "@/components/measurelands/MeasureTypedNumber";
+import { DragRectangle } from "@/components/measurelands/DragRectangle";
+import { useLessonLevel } from "@/lib/level1-look";
+import { areaTypedTask, dragRectangleTask, rectangleArea, rectangleRoom } from "@/lib/measurelands-level4-6-hands-on";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
 
 type AreaTask = Extract<PracticeTask, { kind: "area" }>;
@@ -118,6 +122,7 @@ function areaUnitSpoken(task: AreaTask): string {
 }
 
 function CountScene({ task, onCorrect, onWrong }: { task: AreaTask; onCorrect: () => void; onWrong: () => void }) {
+  const typedAnswer = areaTypedTask(useLessonLevel(), task);
   const cells = task.cells ?? [];
   const unit = areaUnitLabel(task);
   const spoken = areaUnitSpoken(task);
@@ -126,6 +131,9 @@ function CountScene({ task, onCorrect, onWrong }: { task: AreaTask; onCorrect: (
       <div className="rounded-[26px] border border-[rgba(214,184,108,0.4)] bg-[rgba(255,252,245,0.96)] p-3">
         <Tiles cells={cells} gridW={task.gridW ?? 4} gridH={task.gridH ?? 3} filled={new Set(cells.map(([c, r]) => cellKey(c, r)))} outline size={330} />
       </div>
+      {typedAnswer ? (
+        <MeasureTypedNumber label="How many squares?" unit={areaUnitLabel(task)} answer={task.correctNumber!} onCorrect={onCorrect} onWrong={onWrong} />
+      ) : (
       <div className="grid grid-cols-3 gap-3">
         {(task.options ?? []).map((n) => (
           <button key={n} type="button" onClick={() => (n === task.correctNumber ? onCorrect() : onWrong())} className="relative flex min-h-[66px] items-center justify-center rounded-[22px] border-2 border-[rgba(214,184,108,0.55)] bg-[#fffaf0] text-xl font-black text-[#2c1c07] shadow-sm transition hover:-translate-y-0.5 active:scale-[0.98] sm:text-2xl">
@@ -133,6 +141,7 @@ function CountScene({ task, onCorrect, onWrong }: { task: AreaTask; onCorrect: (
           </button>
         ))}
       </div>
+      )}
     </Shell>
   );
 }
@@ -358,7 +367,32 @@ function RowColScene({ task, dir, onCorrect }: { task: AreaTask; dir: "rows" | "
   );
 }
 
+/* ── Levels 5-6: drag the rectangle to cover the dashed outline, then type its area ──
+ * The rectangle grows from one corner as the child drags; the readout counts rows and columns, not
+ * the area. Once it covers the dashed outline the box opens, and the typed area is marked against
+ * the same answer the choices were ("36", "36 m²").
+ * ───────────────────────────────────────────────────────────────────────────*/
+function DragRectangleScene({ task, onCorrect, onWrong }: { task: AreaTask; onCorrect: () => void; onWrong: () => void }) {
+  const [size, setSize] = useState({ cols: 1, rows: 1 });
+  if (!rectangleArea(task)) return null;
+  const fits = size.cols === task.gridW && size.rows === task.gridH;
+  return (
+    <Shell badge={task.badgeLabel ?? "Drag the Rectangle"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
+      <div className="grid gap-4 md:grid-cols-[minmax(0,1fr)_280px] md:items-center">
+        <div className="space-y-2 rounded-[26px] border border-[rgba(214,184,108,0.4)] bg-[rgba(255,252,245,0.96)] p-3">
+          {task.context ? <div className="text-center text-[12px] font-black uppercase tracking-[0.14em] text-[#a98b52]">{task.emoji} {task.context}</div> : null}
+          <DragRectangle cols={size.cols} rows={size.rows} room={rectangleRoom(task.gridW, task.gridH)} target={{ cols: task.gridW, rows: task.gridH }} onResize={(cols, rows) => setSize({ cols, rows })} />
+        </div>
+        <MeasureTypedNumber label="What is the area?" unit={areaUnitLabel(task)} answer={task.correctNumber} ready={fits}
+          waitingNote="Drag the rectangle to cover the dashed outline first." onCorrect={onCorrect} onWrong={onWrong} />
+      </div>
+    </Shell>
+  );
+}
+
 function ArrayAreaScene({ task, onCorrect, onWrong }: { task: AreaTask; onCorrect: () => void; onWrong: () => void }) {
+  const dragged = dragRectangleTask(useLessonLevel(), task);
+  if (dragged) return <DragRectangleScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
   const gridW = task.gridW ?? 4, gridH = task.gridH ?? 3;
   const unit = areaUnitLabel(task);
   const spoken = areaUnitSpoken(task);
@@ -422,6 +456,7 @@ function CalcAreaScene({ task, onCorrect, onWrong }: { task: AreaTask; onCorrect
 }
 
 function SpotMistakeScene({ task, onCorrect, onWrong }: { task: AreaTask; onCorrect: () => void; onWrong: () => void }) {
+  const typedAnswer = areaTypedTask(useLessonLevel(), task);
   const gridW = task.gridW ?? 4, gridH = task.gridH ?? 3;
   const unit = areaUnitLabel(task);
   const spoken = areaUnitSpoken(task);
@@ -432,6 +467,9 @@ function SpotMistakeScene({ task, onCorrect, onWrong }: { task: AreaTask; onCorr
         <ArrayReadout gridH={gridH} gridW={gridW} unit={unit} />
       </div>
       {task.statement ? <div className="rounded-[18px] border border-[rgba(192,86,78,0.28)] bg-[rgba(252,224,224,0.5)] px-4 py-2 text-center text-lg font-black text-[#7c2d12]">{task.statement}</div> : null}
+      {typedAnswer ? (
+        <MeasureTypedNumber label="What is the correct area?" unit={areaUnitLabel(task)} answer={task.correctNumber!} onCorrect={onCorrect} onWrong={onWrong} />
+      ) : (
       <div className="grid grid-cols-3 gap-3">
         {(task.options ?? []).map((n) => (
           <button key={n} type="button" onClick={() => (n === task.correctNumber ? onCorrect() : onWrong())} className="relative flex min-h-[64px] items-center justify-center rounded-[22px] border-2 border-[rgba(214,184,108,0.55)] bg-[#fffaf0] text-xl font-black text-[#2c1c07] shadow-sm transition hover:-translate-y-0.5 active:scale-[0.98]">
@@ -439,6 +477,7 @@ function SpotMistakeScene({ task, onCorrect, onWrong }: { task: AreaTask; onCorr
           </button>
         ))}
       </div>
+      )}
     </Shell>
   );
 }
@@ -710,6 +749,7 @@ function CalcDimsScene({ task, onCorrect, onWrong }: { task: AreaTask; onCorrect
 
 /* L2/L3 — choose the correct area (distractors = perimeter / wrong sides). */
 function ChooseAreaScene({ task, onCorrect, onWrong }: { task: AreaTask; onCorrect: () => void; onWrong: () => void }) {
+  const typedAnswer = areaTypedTask(useLessonLevel(), task);
   const length = task.gridW ?? 5, width = task.gridH ?? 3;
   const unit = areaUnitLabel(task);
   const spoken = areaUnitSpoken(task);
@@ -720,6 +760,9 @@ function ChooseAreaScene({ task, onCorrect, onWrong }: { task: AreaTask; onCorre
         <ContextLine task={task} />
         <DimRect length={length} width={width} unit={linearUnit(task)} />
       </div>
+      {typedAnswer ? (
+        <MeasureTypedNumber label="What is the area?" unit={areaUnitLabel(task)} answer={task.correctNumber!} onCorrect={onCorrect} onWrong={onWrong} />
+      ) : (
       <div className="grid grid-cols-3 gap-3">
         {(task.options ?? []).map((n) => (
           <button key={n} type="button" onClick={() => (n === task.correctNumber ? onCorrect() : (setWrong(n), onWrong(), window.setTimeout(() => setWrong(null), 600)))} className={`relative flex min-h-[66px] items-center justify-center rounded-[22px] border-2 text-xl font-black text-[#2c1c07] shadow-sm transition hover:-translate-y-0.5 active:scale-[0.98] ${wrong === n ? "border-[#C0564E] bg-[#FCE0E0]" : "border-[rgba(214,184,108,0.55)] bg-[#fffaf0]"}`}>
@@ -727,6 +770,7 @@ function ChooseAreaScene({ task, onCorrect, onWrong }: { task: AreaTask; onCorre
           </button>
         ))}
       </div>
+      )}
     </Shell>
   );
 }
@@ -1000,6 +1044,7 @@ function CompositeSolveScene({ task, onCorrect, onWrong }: { task: AreaTask; onC
 }
 
 function CompositeTotalScene({ task, onCorrect, onWrong }: { task: AreaTask; onCorrect: () => void; onWrong: () => void }) {
+  const typedAnswer = areaTypedTask(useLessonLevel(), task);
   const comp = task.composite!;
   const unit = areaUnitLabel(task);
   const spoken = areaUnitSpoken(task);
@@ -1010,6 +1055,9 @@ function CompositeTotalScene({ task, onCorrect, onWrong }: { task: AreaTask; onC
         {task.context ? <ContextLine task={task} /> : null}
         <Decomposed gridW={comp.gridW} gridH={comp.gridH} rects={comp.rects} lin={cxLin(task)} measured />
       </div>
+      {typedAnswer ? (
+        <MeasureTypedNumber label="What is the total area?" unit={areaUnitLabel(task)} answer={task.correctNumber!} onCorrect={onCorrect} onWrong={onWrong} />
+      ) : (
       <div className="grid grid-cols-3 gap-3">
         {(task.options ?? []).map((n) => (
           <button key={n} type="button" onClick={() => (n === task.correctNumber ? onCorrect() : (setWrong(n), onWrong(), window.setTimeout(() => setWrong(null), 600)))} className={`relative flex min-h-[64px] items-center justify-center rounded-[22px] border-2 text-xl font-black text-[#2c1c07] shadow-sm transition hover:-translate-y-0.5 ${wrong === n ? "border-[#C0564E] bg-[#FCE0E0]" : "border-[rgba(214,184,108,0.55)] bg-[#fffaf0]"}`}>
@@ -1017,6 +1065,7 @@ function CompositeTotalScene({ task, onCorrect, onWrong }: { task: AreaTask; onC
           </button>
         ))}
       </div>
+      )}
     </Shell>
   );
 }

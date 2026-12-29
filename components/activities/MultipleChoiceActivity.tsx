@@ -2,6 +2,7 @@
 
 import Space8Visual from '@/components/lesson/level8/SpaceVisual';
 import Number8Visual from '@/components/lesson/level8/NumberVisual';
+import { moneyShowsCents, prefixedOption } from '@/lib/money-pieces';
 import Algebra8Visual from '@/components/lesson/level8/AlgebraVisual';
 import Chance8Visual from '@/components/lesson/level8/ChanceVisual';
 import Number7RatioVisual from './Number7RatioVisual';
@@ -191,6 +192,7 @@ export default function MultipleChoiceActivity({
   const isPattern = realmId === "pattern";
   // Money questions set a prefix such as "$" on their numeric options.
   const optionPrefix = (questionData as { optionPrefix?: string }).optionPrefix ?? "";
+  const optionCents = moneyShowsCents(questionData.prompt, questionData.options ?? []);
   const isSpace = realmId === "space";
   const ratioVisual=number7RatioVisual(questionData as MultipleChoiceQuestion & {lessonId?:string});
   // Level 7 Number pictures are drawn from the question's own numbers and sit beside the answer.
@@ -539,7 +541,7 @@ export default function MultipleChoiceActivity({
               ].join(" ")}
             >
               <span className="absolute right-3 top-3 z-10">
-                <OptionReadAloudButton text={`${optionPrefix}${option}`} />
+                <OptionReadAloudButton text={prefixedOption(option, optionPrefix, optionCents)} />
               </span>
               {/* Left accent bar */}
               <span
@@ -562,7 +564,7 @@ export default function MultipleChoiceActivity({
               />
               {isCoreHunt && <span data-core-answer-letter aria-hidden="true">{String.fromCharCode(65 + index)}</span>}
               <div className="pr-10">
-                <MathFormattedText text={`${optionPrefix}${option}`} fractionSize="md" />
+                <MathFormattedText text={prefixedOption(option, optionPrefix, optionCents)} fractionSize="md" />
               </div>
             </button>
           );

@@ -1,33 +1,15 @@
 "use client";
 
-import MoneyCountUp from "./MoneyCountUp";
+import CountUpChange from "@/components/activities/CountUpChange";
 
-export default function MoneyChangeUp({
-  paid,
-  cost,
-  options,
-  answer,
-  onCorrect,
-  onWrong,
-}: {
+/** Change by counting up: drag coins from the price up to the money paid, then type the change. */
+export default function MoneyChangeUp({ paid, cost, answer, onCorrect, onWrong }: {
   paid: number;
   cost: number;
-  options: string[];
+  options?: string[];
   answer: number;
   onCorrect?: () => void;
-  onWrong?: () => void;
+  onWrong?: (studentAnswer?: string) => void;
 }) {
-  return (
-    <MoneyCountUp
-      have={paid}
-      cost={cost}
-      haveLabel="You pay"
-      costLabel="It costs"
-      options={options}
-      answer={answer}
-      onCorrect={onCorrect}
-      onWrong={onWrong}
-      prompt={`You pay $${paid} for a $${cost} toy. How much change do you get?`}
-    />
-  );
+  return <CountUpChange prompt={`You pay $${paid} for a $${cost} toy. How much change do you get?`} answer={answer} countUp={{ item: "toy", cost, payment: paid }} onCorrect={onCorrect} onWrong={onWrong} />;
 }

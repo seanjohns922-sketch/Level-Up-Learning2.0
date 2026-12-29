@@ -5,6 +5,9 @@ import ReadAloudBtn from "@/components/ReadAloudBtn";
 import OptionReadAloudButton from "@/components/OptionReadAloudButton";
 import { MeasurelandsAngle } from "@/components/measurelands/MeasurelandsAngle";
 import { MeasurelandsProtractor } from "@/components/measurelands/MeasurelandsProtractor";
+import { MeasureTypedNumber } from "@/components/measurelands/MeasureTypedNumber";
+import { useLessonLevel } from "@/lib/level1-look";
+import { protractorTypedTask } from "@/lib/measurelands-level4-6-hands-on";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
 
 type ProtractorTask = Extract<PracticeTask, { kind: "protractor" }>;
@@ -27,6 +30,15 @@ function Shell({ badge, prompt, speakText, children }: { badge: string; prompt: 
 function ContextLine({ task }: { task: ProtractorTask }) {
   if (!task.context) return null;
   return <div className="text-center text-[12px] font-black uppercase tracking-[0.14em] text-[#a98b52]">{task.context.emoji} {task.context.label}</div>;
+}
+
+/** Level 5 types a protractor reading instead of picking it (read and which-scale scenes). */
+function TypedDegrees({ correct, onCorrect, onWrong, onWrongPick }: { correct: number; onCorrect: (response?: string) => void; onWrong: (response?: string) => void; onWrongPick?: () => void }) {
+  return (
+    <div className="mx-auto w-full max-w-[420px]">
+      <MeasureTypedNumber label="What does the protractor read?" unit="°" answer={correct} onCorrect={onCorrect} onWrong={(response) => { onWrongPick?.(); onWrong(response); }} />
+    </div>
+  );
 }
 
 function DegRow({ options, correct, onCorrect, onWrong, onWrongPick }: { options: number[]; correct: number; onCorrect: (response?: string) => void; onWrong: (response?: string) => void; onWrongPick?: () => void }) {
@@ -90,6 +102,7 @@ function GuessScene({ task, onCorrect, onWrong }: { task: ProtractorTask; onCorr
 /* ── L2 Measure (protractor) ── */
 function ReadScene({ task, onCorrect, onWrong, badge, assessmentMode }: { task: ProtractorTask; onCorrect: (response?: string) => void; onWrong: (response?: string) => void; badge: string; assessmentMode: boolean }) {
   const [revealed, setRevealed] = useState(false);
+  const level = useLessonLevel();
   const guidance = assessmentMode ? "none" : revealed ? "full" : task.guidance ?? "full";
   return (
     <Shell badge={task.badgeLabel ?? badge} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
@@ -99,7 +112,9 @@ function ReadScene({ task, onCorrect, onWrong, badge, assessmentMode }: { task: 
         {!assessmentMode && revealed ? <p className="text-center text-[13px] font-bold text-[#b45309]">Start at the glowing 0° and read that scale.</p> : null}
         {!assessmentMode && !revealed ? <p className="text-center text-[12px] font-bold text-[#a98b52]">Read from the 0° on your baseline arm.</p> : null}
       </div>
-      <DegRow options={task.options ?? []} correct={task.correctOption ?? 0} onCorrect={onCorrect} onWrong={onWrong} onWrongPick={() => setRevealed(true)} />
+      {protractorTypedTask(level, task)
+        ? <TypedDegrees correct={task.correctOption} onCorrect={onCorrect} onWrong={onWrong} onWrongPick={() => setRevealed(true)} />
+        : <DegRow options={task.options ?? []} correct={task.correctOption ?? 0} onCorrect={onCorrect} onWrong={onWrong} onWrongPick={() => setRevealed(true)} />}
     </Shell>
   );
 }

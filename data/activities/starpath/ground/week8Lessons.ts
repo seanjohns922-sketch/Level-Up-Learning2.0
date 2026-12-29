@@ -122,12 +122,12 @@ export const FINAL_MISSION_CONTENT = {
   teaching: { title: "Geospin's Final Mission", durationMinutes: 1, taskKind: "starpathShapeIntro" },
   activities: [
     { key: "sort-shapes", title: "Sort the Shapes", description: "Sort each shape into its family.", taskKinds: ["starpathFamilySort"] },
-    { key: "which-picture", title: "Which Picture?", description: "Choose the scene that matches the position.", taskKinds: ["starpathPositionPicture"] },
+    { key: "which-picture", title: "Put It There", description: "Put the object where the clue says.", taskKinds: ["starpathPositionPicture"] },
     { key: "compare", title: "Compare", description: "Decide if two shapes are the same.", taskKinds: ["starpathShapeCompare"] },
     { key: "final-clues", title: "Final Clues", description: "Use several relative-position clues to finish the mission.", taskKinds: ["starpathPositionSequence"] },
   ],
   reflection: { prompt: "You did it! What are you proudest of?", options: ["My shape skills", "My position skills", "My clue skills"] },
   practisedSkills: ["Sort shapes into families", "Apply position and comparison", "Interpret several relative-position clues"],
-  nextUpLabel: "Ground Graduate",
+  nextUpLabel: "Post-Test",
   createTaskSet: createFinalMissionTaskSet,
 } satisfies StarpathLessonContent;

@@ -43,7 +43,7 @@ export const OBJECTS: MetricObject[] = [
   { label: "crayon", emoji: "🖍️", attr: "length", best: "cm", options: ["mm", "cm", "m"], context: "on the desk" },
   { label: "textbook", emoji: "📗", attr: "length", best: "cm", options: ["mm", "cm", "m"], context: "on the shelf" },
   { label: "smartphone", emoji: "📱", attr: "length", best: "cm", options: ["mm", "cm", "m"], context: "in your hand" },
-  { label: "school desk", emoji: "🪑", attr: "length", best: "cm", options: ["mm", "cm", "m"], context: "in the classroom" },
+  { label: "skateboard", emoji: "🛹", attr: "length", best: "cm", options: ["mm", "cm", "m"], context: "at the skate park" },
   { label: "doorway", emoji: "🚪", attr: "length", best: "m", options: ["cm", "m", "km"], context: "into the room" },
   { label: "flagpole", emoji: "🚩", attr: "length", best: "m", options: ["cm", "m", "km"], context: "in the yard" },
   { label: "classroom", emoji: "🏫", attr: "length", best: "m", options: ["cm", "m", "km"], context: "wall to wall" },
@@ -109,10 +109,26 @@ export const SILLY: SillyClaim[] = [
   { label: "backpack", emoji: "🎒", attr: "mass", statement: "The full backpack weighs 3 grams.", options: ["g", "kg"], correctOption: "kg" },
   { label: "swimming pool", emoji: "🏊", attr: "capacity", statement: "The swimming pool holds 800 millilitres.", options: ["mL", "L"], correctOption: "L" },
   { label: "medicine spoon", emoji: "🥄", attr: "capacity", statement: "The medicine spoon holds 5 litres.", options: ["mL", "L"], correctOption: "mL" },
+  { label: "doorway", emoji: "🚪", attr: "length", statement: "The doorway is 2 kilometres tall.", options: ["cm", "m", "km"], correctOption: "m" },
+  { label: "grape", emoji: "🍇", attr: "mass", statement: "The grape weighs 6 kilograms.", options: ["g", "kg"], correctOption: "g" },
+  { label: "bucket", emoji: "🪣", attr: "capacity", statement: "The bucket holds 9 millilitres.", options: ["mL", "L"], correctOption: "L" },
+  { label: "puppy", emoji: "🐕", attr: "mass", statement: "The puppy weighs 7 grams.", options: ["g", "kg"], correctOption: "kg" },
+  { label: "juice box", emoji: "🧃", attr: "capacity", statement: "The juice box holds 250 litres.", options: ["mL", "L"], correctOption: "mL" },
+  { label: "textbook", emoji: "📗", attr: "length", statement: "The textbook is 30 metres long.", options: ["mm", "cm", "m"], correctOption: "cm" },
 ];
 
 export const ATTR_LABEL: Record<Attr, string> = { length: "length", mass: "mass", capacity: "capacity" };
+// Scale words, so a desk (measured in cm) is never filed under "small things".
 export const UNIT_BIN_LABEL: Record<string, string> = {
-  mm: "tiny things", cm: "small things", m: "big things", km: "very far",
-  g: "light things", kg: "heavy things", mL: "small amounts", L: "large amounts",
+  mm: "tiny lengths", cm: "hand to desk size", m: "room to field size", km: "long distances",
+  g: "light", kg: "heavy", mL: "small amounts", L: "large amounts",
 };
+const ATTRIBUTE_PHRASE: Record<Attr, (label: string) => string> = {
+  length: (label) => `the length of the ${label}`,
+  mass: (label) => `the mass of the ${label}`,
+  capacity: (label) => `how much the ${label} holds`,
+};
+/** What is measured, named in the question: "the mass of the egg", not just "the egg". */
+export function measuredPhrase(object: { label: string; attr: Attr }): string {
+  return ATTRIBUTE_PHRASE[object.attr](object.label);
+}

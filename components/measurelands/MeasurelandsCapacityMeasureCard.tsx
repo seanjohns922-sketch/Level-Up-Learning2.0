@@ -5,6 +5,10 @@ import { useState } from "react";
 import OptionReadAloudButton from "@/components/OptionReadAloudButton";
 import ReadAloudBtn from "@/components/ReadAloudBtn";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
+import { ADD_UNIT_TARGET, AddUnitsStage } from "@/components/measurelands/MeasurelandsMeasureStage";
+import { useEarlyHandsOn, useLessonLevel } from "@/lib/level1-look";
+import { addUnitsKind, containerWater, hasContainerWater, orderEnds } from "@/lib/measurelands-level1-hands-on";
+import { OrderPiece, OrderPodium } from "@/components/drag/OrderPodium";
 
 type CapacityTask = Extract<PracticeTask, { kind: "capacityMeasure" }>;
 type CapacityUnit = NonNullable<CapacityTask["sensibleUnits"]>[number]["unit"];
@@ -269,8 +273,42 @@ function IntroScene({ task, onCorrect }: { task: CapacityTask; onCorrect: () => 
 }
 
 /* ── Activity A/B: count the cups ── */
-function CountScene({ task, onCorrect, onWrong }: { task: CapacityTask; onCorrect: () => void; onWrong: () => void }) {
+/* ── "Fill with Cups" (Level 1) and "Count the Cups" (Level 2): each cup poured raises the water until the container is full ── */
+function PourScene({ container, count }: { container: NonNullable<CapacityTask["container"]>; count: number }) {
+  const src = container.imageSrc ?? "";
+  const water = containerWater(src, count / container.cups)!;
+  const rowsOfTen = container.cups > 10;
+  const mask = { WebkitMaskImage: `url(${src})`, maskImage: `url(${src})`, WebkitMaskSize: "100% 100%", maskSize: "100% 100%" };
+  return <div className="flex flex-col items-center gap-3" data-pour-scene>
+    <div data-drop-target={ADD_UNIT_TARGET} aria-label={`Pour into the ${container.label}`} className="relative rounded-[22px] p-2 data-[drag-over]:bg-[#ede9fe]">
+      <div className="relative h-[210px]" style={{ aspectRatio: water.aspect }}>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={src} alt={container.label} draggable={false} className="absolute inset-0 h-full w-full drop-shadow-[0_8px_14px_rgba(76,40,10,0.18)]" />
+        <div className="absolute inset-0" style={mask} aria-hidden="true">
+          <div data-water-height={water.height.toFixed(3)} className={`absolute inset-x-0 border-white/90 ${count ? "border-t-[5px]" : ""} bg-gradient-to-b from-sky-300/80 to-blue-600/80`}
+            style={{ bottom: `${water.bottom * 100}%`, height: `${water.height * 100}%`, transition: "height 500ms ease-out" }} />
+        </div>
+      </div>
+    </div>
+    {/* Past ten, the poured cups stack in rows of ten so a big count reads as tens and ones. */}
+    <div className={`min-h-[44px] items-center justify-center gap-1 rounded-[18px] border-2 border-[rgba(214,184,108,0.55)] bg-white/90 px-3 py-1 ${rowsOfTen ? "grid grid-cols-10" : "flex flex-wrap"}`} aria-label={`${count} cups poured`} data-cup-rows={rowsOfTen ? Math.ceil(count / 10) : undefined}>
+      {count ? Array.from({ length: count }, (_, i) => <CupUnit key={i} size={rowsOfTen ? 28 : 36} />) : <span className={`text-sm font-bold text-[#a98b52] ${rowsOfTen ? "col-span-10 text-center" : ""}`}>Cups poured go here</span>}
+    </div>
+  </div>;
+}
+
+function CountScene({ task, onCorrect, onWrong }: { task: CapacityTask; onCorrect: () => void; onWrong: (answer?: string) => void }) {
   const c = task.container;
+  const pourCups = addUnitsKind(task, useLessonLevel()) === "cup" && Boolean(c?.imageSrc && hasContainerWater(c.imageSrc));
+  if (pourCups && c) {
+    return (
+      <Shell badge={task.badgeLabel ?? "Fill with Cups"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
+        <AddUnitsStage kind="cup" target={c.cups} objectLabel={c.label} unitName="cup" unitArt={<CupUnit size={56} />} bulk={c.cups > 10 ? 10 : undefined}
+          renderScene={(count) => <PourScene container={c} count={count} />}
+          options={task.options} correctAnswer={task.correctAnswer} onCorrect={onCorrect} onWrong={onWrong} />
+      </Shell>
+    );
+  }
   return (
     <Shell badge={task.badgeLabel ?? "Fill with Cups"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
       <div className="rounded-[24px] border border-[rgba(214,184,108,0.4)] bg-white p-4 shadow-sm">
@@ -319,11 +357,13 @@ function CompareScene({ task, onCorrect, onWrong }: { task: CapacityTask; onCorr
   );
 }
 
-function OrderScene({ task, onCorrect, onWrong }: { task: CapacityTask; onCorrect: () => void; onWrong: () => void }) {
+function OrderScene({ task, onCorrect, onWrong }: { task: CapacityTask; onCorrect: () => void; onWrong: (answer?: string) => void }) {
   const items = task.items ?? [];
   const expected = task.orderedIds ?? [];
   const [picked, setPicked] = useState<string[]>([]);
   const [locked, setLocked] = useState(false);
+  const handsOn = useEarlyHandsOn();
+  const labelOf = (id: string) => items.find((c) => c.id === id)?.label ?? id;
   const orderHint = task.prompt.toLowerCase().includes("greatest to least")
     ? "Tap the containers from greatest to least capacity."
     : "Tap the containers from least to greatest capacity.";
@@ -340,14 +380,14 @@ function OrderScene({ task, onCorrect, onWrong }: { task: CapacityTask; onCorrec
       else {
         setPicked([]);
         setLocked(false);
-        onWrong();
+        onWrong(next.map(labelOf).join(", "));
       }
     }, 350);
   }
 
   return (
     <Shell badge={task.badgeLabel ?? "Order the Capacities"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
-      <div className="mb-3 flex min-h-[52px] flex-wrap items-center justify-center gap-2 rounded-[22px] border border-[rgba(214,184,108,0.4)] bg-[rgba(255,248,232,0.75)] px-4 py-3">
+      {handsOn ? <OrderPodium count={expected.length} placed={picked.map(labelOf)} ends={orderEnds(task.prompt)} /> : <div className="mb-3 flex min-h-[52px] flex-wrap items-center justify-center gap-2 rounded-[22px] border border-[rgba(214,184,108,0.4)] bg-[rgba(255,248,232,0.75)] px-4 py-3">
         {picked.length === 0 ? (
           <span className="text-sm font-bold text-[#a98b52]">{orderHint}</span>
         ) : (
@@ -361,27 +401,26 @@ function OrderScene({ task, onCorrect, onWrong }: { task: CapacityTask; onCorrec
             );
           })
         )}
-      </div>
+      </div>}
       <div className="grid gap-3 sm:grid-cols-3">
         {items.map((item) => {
           const step = picked.indexOf(item.id);
           const chosen = step >= 0;
           return (
-            <button
+            <OrderPiece
               key={item.id}
-              type="button"
-              onClick={() => pick(item.id)}
+              handsOn={handsOn}
+              label={`Put ${item.label} on the podium`}
+              onPick={() => pick(item.id)}
               disabled={locked || chosen}
               className="relative rounded-[26px] border border-[rgba(214,184,108,0.3)] bg-[rgba(255,252,245,0.9)] p-3 text-left transition hover:-translate-y-1 disabled:opacity-70"
+              speak={{ text: `${item.label}, ${item.cups} cups`, className: "right-3 top-3" }}
             >
-              <span className="absolute right-3 top-3 z-10">
-                <OptionReadAloudButton text={`${item.label}, ${item.cups} cups`} />
-              </span>
               {chosen ? (
                 <div className="absolute right-2 top-2 z-10 inline-flex h-8 w-8 items-center justify-center rounded-full bg-[#0f766e] text-sm font-black text-white">{step + 1}</div>
               ) : null}
               <CapacityMeasure imageSrc={item.imageSrc} label={item.label} cups={item.cups} showCount compact />
-            </button>
+            </OrderPiece>
           );
         })}
       </div>
@@ -538,7 +577,7 @@ export function MeasurelandsCapacityMeasureCard({
 }: {
   task: CapacityTask;
   onCorrect: () => void;
-  onWrong: () => void;
+  onWrong: (answer?: string) => void;
 }) {
   if (task.scene === "intro") return <IntroScene task={task} onCorrect={onCorrect} />;
   if (task.scene === "compare") return <CompareScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;

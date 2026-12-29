@@ -18,14 +18,16 @@ const builders: Array<{
   descriptor: "AC9M1SP01" | "AC9M1SP02";
   build: Builder;
   lessonKinds: readonly (readonly string[])[];
+  /** Grid columns each lesson teaches (Week 6 Lesson 3 and Week 7 Lessons 2-3 use the wide 8 by 4 grid). */
+  lessonCols?: readonly [number, number, number];
 }> = [
   { week: 1, descriptor: "AC9M1SP01", build: buildLevelOneWeek1VoyageQuiz, lessonKinds: [["starpathShapeDisguise"], ["starpathShapeFaceOff"], ["starpathMysteryShape"]] },
   { week: 2, descriptor: "AC9M1SP01", build: buildLevelOneWeek2VoyageQuiz, lessonKinds: [["starpathShapeClassify"], ["starpathShapeClassify"], ["starpathShapeClassify"]] },
   { week: 3, descriptor: "AC9M1SP01", build: buildLevelOneWeek3VoyageQuiz, lessonKinds: [["starpathShapeHunt"], ["starpathShapeHunt"], ["starpathShapeHunt"]] },
   { week: 4, descriptor: "AC9M1SP01", build: buildLevelOneWeek4VoyageQuiz, lessonKinds: [["starpathObjectSpotter"], ["starpathObjectCompare"], ["starpathObjectMatch"]] },
   { week: 5, descriptor: "AC9M1SP01", build: buildLevelOneWeek5VoyageQuiz, lessonKinds: [["starpathShapeWorkshop"], ["starpathShapeWorkshop"], ["starpathShapeWorkshop"]] },
-  { week: 6, descriptor: "AC9M1SP02", build: buildLevelOneWeek6VoyageQuiz, lessonKinds: [["starpathRouteBuild"], ["starpathRouteRecord"], ["starpathRouteBuild"]] },
-  { week: 7, descriptor: "AC9M1SP02", build: buildLevelOneWeek7VoyageQuiz, lessonKinds: [["starpathRouteDebug"], ["starpathRouteBuild"], ["starpathRouteDebug", "starpathRouteBuild"]] },
+  { week: 6, descriptor: "AC9M1SP02", build: buildLevelOneWeek6VoyageQuiz, lessonKinds: [["starpathRouteBuild"], ["starpathRouteBuild"], ["starpathRouteBuild"]], lessonCols: [4, 4, 8] },
+  { week: 7, descriptor: "AC9M1SP02", build: buildLevelOneWeek7VoyageQuiz, lessonKinds: [["starpathRouteDebug"], ["starpathRouteBuild"], ["starpathRouteDebug", "starpathRouteBuild"]], lessonCols: [4, 8, 8] },
 ];
 
 const failures: string[] = [];
@@ -46,7 +48,7 @@ function optionIds(task: PracticeTask): string[] {
   });
 }
 
-for (const { week, descriptor, build, lessonKinds } of builders) {
+for (const { week, descriptor, build, lessonKinds, lessonCols = [4, 4, 4] } of builders) {
   const quiz = build();
   check(quiz.length === 15, `Level 1 Week ${week} must build exactly 15 questions.`);
   check(lessonKinds.length === 3, `Level 1 Week ${week} must define three lesson allocations.`);
@@ -78,7 +80,9 @@ for (const { week, descriptor, build, lessonKinds } of builders) {
       check(!task.kind.toLowerCase().includes("route"), `${label} leaks direction work into AC9M1SP01.`);
     } else {
       check(task.kind.toLowerCase().includes("route"), `${label} does not assess AC9M1SP02 direction work.`);
-      if ("cols" in task && typeof task.cols === "number") check(task.cols <= 4, `${label} uses a grid wider than the Year 1 interaction.`);
+      // A quiz question uses the grid its lesson taught: never wider, and the wide lessons are tested wide.
+      const taughtCols = lessonCols[Math.floor(index / 5)]!;
+      if ("cols" in task && typeof task.cols === "number") check(task.cols === taughtCols, `${label} uses a ${task.cols}-column grid but its lesson teaches ${taughtCols} columns.`);
       if ("rows" in task && typeof task.rows === "number") check(task.rows <= 4, `${label} uses a grid taller than the Year 1 interaction.`);
     }
   }

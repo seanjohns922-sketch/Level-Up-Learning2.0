@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import * as p1 from "@/data/activities/prepMeasurelands/week1Quiz";
 import * as p2 from "@/data/activities/prepMeasurelands/week2Quiz";
 import * as p3 from "@/data/activities/prepMeasurelands/week3Quiz";
@@ -26,6 +27,15 @@ import { getY3MeasurelandsLessonQuizContribution } from "@/data/activities/year3
 import { getY4MeasurelandsLessonQuizContribution } from "@/data/activities/year4Measurelands/registry";
 import { getY5MeasurelandsLessonQuizContribution } from "@/data/activities/year5Measurelands/registry";
 import { getY6MeasurelandsLessonQuizContribution } from "@/data/activities/year6Measurelands/registry";
+import { resolveY1MeasurelandsLessonTask } from "@/data/activities/year1Measurelands/registry";
+import { resolveY2MeasurelandsLessonTask } from "@/data/activities/year2Measurelands/registry";
+import { timeLabel } from "@/data/activities/year2Measurelands/week5ClockCore";
+import {
+  clockHandAngles, clockMinuteStops, clockReading, DIRECTION_ANGLES, hourFromHandAngle, partsPassed, snapMinute, TURN_QUARTERS, turnEndAngle,
+  turnProgress, turnReachesFinish,
+} from "@/lib/measurelands-level2-hands-on";
+import type { PracticeTask } from "@/data/activities/year1/practice-task";
+import { addUnitsKind, containerWater, orderEnds } from "@/lib/measurelands-level1-hands-on";
 
 type QuizModule = Record<string, unknown>;
 const y24 = { buildWeek4QuizTasks: () => [
@@ -73,4 +83,119 @@ for (let level = 3; level <= 6; level += 1) {
   }
 }
 
-console.log(`Measurelands weekly quiz audit passed: ${routes}/49 routes build 15 valid questions in a 5-5-5 split.`);
+// ── Level 1 and 2 hands-on: every lesson task and quiz question the hands-on scenes take is one they can show truthfully.
+const handsOnSeen = new Map<string, number>();
+const LIGHT_FIRST = /^(Lightest|Shortest|Smallest|Least)$/;
+function checkHandsOn(task: PracticeTask, where: string, level: 1 | 2) {
+  const seeHandsOn = (key: string) => handsOnSeen.set(`L${level} ${key}`, (handsOnSeen.get(`L${level} ${key}`) ?? 0) + 1);
+  const units = addUnitsKind(task, level);
+  if (units) seeHandsOn(`${where.split(" ")[0]} ${units}`);
+  if (units === "cube" && task.kind === "massMeasure") {
+    // The scale locks level at the object's cube count, so the right number must be one of the choices.
+    assert.ok(task.object!.cubes >= 1 && task.object!.cubes <= 12, `${where}: the cube pan holds 12 cubes, not ${task.object!.cubes}.`);
+    assert.equal(task.correctAnswer, task.object!.cubes, `${where}: the level scale shows ${task.object!.cubes} cubes but the answer is ${task.correctAnswer}.`);
+    assert.ok(task.options?.includes(task.correctAnswer!), `${where}: the cube count is not a choice.`);
+  }
+  if (units === "cup" && task.kind === "capacityMeasure") {
+    assert.ok(containerWater(task.container!.imageSrc ?? "", 1), `${where}: ${task.container!.label} has no water outline, so it cannot fill.`);
+    assert.equal(task.correctAnswer, task.container!.cups, `${where}: the full container shows ${task.container!.cups} cups but the answer is ${task.correctAnswer}.`);
+    assert.ok(task.options?.includes(task.correctAnswer!), `${where}: the cup count is not a choice.`);
+  }
+  if (units === "block" && task.kind === "measurePath") {
+    const blocks = task.targetLength ?? task.pathLength!;
+    assert.ok(blocks >= 1 && blocks <= 20, `${where}: ${blocks} blocks do not fit along the object.`);
+    if (task.scene === "count") {
+      assert.equal(task.correctAnswer, blocks, `${where}: the blocks reach the end at ${blocks} but the answer is ${task.correctAnswer}.`);
+      assert.ok(task.options?.includes(blocks), `${where}: the block count is not a choice.`);
+    }
+  }
+  if (units === "cup" && task.kind === "capacityMeasure") assert.ok(task.container!.cups <= 40, `${where}: ${task.container!.cups} cups do not fit in four rows of ten.`);
+  // Level 2 clock: the hands can be dragged to the time asked for, and the steps name it.
+  if (level === 2 && task.kind === "analogClock" && task.scene === "build") {
+    assert.ok(clockMinuteStops(task.granularity).includes(task.targetMinute), `${where}: the minute hand cannot stop at ${task.targetMinute}.`);
+    assert.equal(clockReading(task.targetHour, task.targetMinute).toLowerCase(), timeLabel(task.targetHour, task.targetMinute).toLowerCase(), `${where}: the clock would read the time differently from the question.`);
+    const hands = clockHandAngles(task.targetHour, task.targetMinute);
+    assert.equal(hourFromHandAngle(hands.hour, task.targetMinute), task.targetHour, `${where}: the hour hand at the asked time reads as another hour.`);
+    assert.equal(snapMinute(hands.minute, task.granularity), task.targetMinute, `${where}: the minute hand at the asked time snaps elsewhere.`);
+    seeHandsOn("clock");
+  }
+  // Level 2 dial: the asked turn ends at its finish, and the lesson names it as the right choice.
+  if (level === 2 && task.kind === "fractionTurn" && task.scene === "turn") {
+    const start = DIRECTION_ANGLES[task.startDirection ?? "up"];
+    const sweep = TURN_QUARTERS[task.turnFraction ?? "quarter"] * 90 * (task.clockwise === false ? -1 : 1);
+    assert.ok(turnReachesFinish(start, sweep, turnEndAngle(task.startDirection ?? "up", task.turnFraction ?? "quarter", task.clockwise !== false)), `${where}: the turn never reaches its finish.`);
+    assert.ok(turnProgress(sweep, task.clockwise !== false).endsWith(`a ${task.correctOption}`), `${where}: the dial names the turn differently from "${task.correctOption}".`);
+    seeHandsOn("turn");
+  }
+  if (level === 2 && task.kind === "fractionTurn" && task.scene === "fraction") {
+    assert.equal(partsPassed(360, task.parts ?? 4), task.parts ?? 4, `${where}: one turn does not pass every part.`);
+    assert.ok(task.options.includes(task.correctOption), `${where}: the answer is not a choice.`);
+    seeHandsOn("parts");
+  }
+  // Podium ordering: the steps are named from the question, and the expected order runs that way.
+  if (task.kind === "massMeasure" && task.scene === "order") {
+    const [first] = orderEnds(task.prompt);
+    const cubes = task.orderedIds!.map((id) => task.items!.find((item) => item.id === id)!.cubes);
+    assert.equal(cubes[0]! < cubes[cubes.length - 1]!, LIGHT_FIRST.test(first), `${where}: the podium starts "${first}" but the order runs the other way.`);
+    seeHandsOn("podium");
+  }
+  if ((task.kind === "measurePath" || task.kind === "capacityMeasure" || task.kind === "durationUnit") && task.scene === "order") {
+    assert.notDeepEqual(orderEnds(task.prompt), ["First", "Last"], `${where}: the podium cannot name its ends from "${task.prompt}".`);
+    seeHandsOn("podium");
+  }
+  // Hoops: every card belongs to one of the hoops on screen.
+  if (task.kind === "durationUnit" && task.scene === "sort") assert.ok(task.items!.every((item) => ["hour", "day", "week"].includes(item.unit)), `${where}: an activity has no hoop.`);
+  if (task.kind === "timeSequence" && task.scene === "sort") assert.ok(task.buildItems!.every((item) => task.orderedWhen!.includes(item.when)), `${where}: an event has no hoop.`);
+  // Days train: every choice the flag can land on is a carriage, and the gap is one carriage.
+  if (task.kind === "timeSequence" && (task.scene === "which" || task.scene === "before")) {
+    const onTrain = new Set(task.slots!.map((slot) => slot.label));
+    assert.ok(task.textOptions!.every((option) => onTrain.has(option)) && onTrain.has(task.correctTextOption!), `${where}: an answer is not on the train.`);
+    seeHandsOn("train");
+  }
+  if (task.kind === "weekCycle" && (task.scene === "next" || task.scene === "missing")) {
+    const gaps = task.scene === "next" ? 1 : task.strip!.filter((day) => day === null).length;
+    assert.equal(gaps, 1, `${where}: the train must have exactly one empty carriage.`);
+    assert.ok(task.choices!.some((choice) => choice.id === task.correctOptionId), `${where}: the answer is not a card by the train.`);
+    seeHandsOn("train");
+  }
+  if (task.kind === "calendarEvent" && task.scene === "place") {
+    assert.ok(task.targetDate! >= 1 && task.targetDate! <= task.days, `${where}: the sticker's date is not on the calendar.`);
+    seeHandsOn("sticker");
+  }
+}
+for (const [level, resolve] of [[1, resolveY1MeasurelandsLessonTask], [2, resolveY2MeasurelandsLessonTask]] as const) {
+  for (let week = 1; week <= 8; week += 1) {
+    for (let lesson = 1; lesson <= 3; lesson += 1) {
+      for (let round = 0; round < 60; round += 1) {
+        const task = resolve(`y${level}-measurement-w${week}-l${lesson}`, "medium");
+        assert.ok(task, `Level ${level} W${week}L${lesson} built no task.`);
+        checkHandsOn(task, `lesson W${week}L${lesson}`, level);
+      }
+    }
+  }
+  modules[level]!.forEach((module, index) => {
+    (buildFromModule(module) as PracticeTask[]).forEach((task, q) => checkHandsOn(task, `quiz W${index + 1}Q${q + 1}`, level));
+  });
+}
+for (const key of ["L1 lesson cube", "L1 lesson cup", "L1 lesson block", "L1 quiz cube", "L1 quiz cup", "L1 podium", "L1 train", "L1 sticker",
+  "L2 lesson cube", "L2 lesson cup", "L2 lesson block", "L2 quiz cube", "L2 quiz cup", "L2 quiz block", "L2 podium", "L2 clock", "L2 turn", "L2 parts"]) {
+  assert.ok(handsOnSeen.get(key), `Hands-on: no task reached "${key}", so the scene was never checked.`);
+}
+
+// Quiz dispatch: every Measurelands level, Ground to Level 6, has a branch for the level as a
+// whole (no week) before the shared Number Nexus quiz builders, so a week with no Measurelands
+// quiz (a typed or stale link) gets no questions, never Number Nexus ones. Level 1 and 2 Week 8
+// fell through and served "3 + ? = 19" under the Measurelands banner.
+{
+  const session = readFileSync("app/session/page.tsx", "utf8");
+  const start = session.indexOf("const buildQuizQuestions = useCallback(");
+  const numberFallback = session.indexOf("buildStructuredWeeklyQuizQuestions(weekPlan", start);
+  assert.ok(start >= 0 && numberFallback > start, "Quiz dispatch: buildQuizQuestions or its Number Nexus fallback was not found.");
+  const dispatch = session.slice(start, numberFallback);
+  const wholeLevel = [...dispatch.matchAll(/if \((isMeasurementRealm && [^{]*?)\) \{/g)].map((match) => match[1]!).filter((condition) => !/week/i.test(condition));
+  for (const year of ["Prep", "Year 1", "Year 2", "Year 3", "Year 4", "Year 5", "Year 6"]) {
+    assert.ok(wholeLevel.some((condition) => condition.includes(`year === "${year}"`)), `Quiz dispatch: Measurelands ${year} has no whole-level branch, so a week without its own quiz falls through to Number Nexus.`);
+  }
+}
+
+console.log(`Measurelands weekly quiz audit passed: ${routes}/49 routes build 15 valid questions in a 5-5-5 split. Level 1 and 2 hands-on scenes checked: ${[...handsOnSeen].map(([key, n]) => `${key} ${n}`).join(", ")}.`);

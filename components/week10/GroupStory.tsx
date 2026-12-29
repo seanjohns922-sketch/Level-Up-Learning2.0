@@ -1,5 +1,6 @@
 "use client";
 
+import { singularNoun } from "@/data/activities/year1/number-words";
 import { StaticDotRow } from "@/components/StaticDots";
 
 export default function GroupStory({
@@ -36,7 +37,7 @@ export default function GroupStory({
           {Array.from({ length: groups }).map((_, i) => (
             <div key={i} className="rounded-xl border border-slate-200 bg-white p-3">
               <div className="text-xs font-bold text-slate-600 mb-2">
-                {containerLabel.slice(0, 1).toUpperCase() + containerLabel.slice(1)} {i + 1}
+                {singularNoun(containerLabel).replace(/^./, (first) => first.toUpperCase())} {i + 1}
               </div>
               <StaticDotRow count={perGroup} dotSize={18} gap={6} />
             </div>

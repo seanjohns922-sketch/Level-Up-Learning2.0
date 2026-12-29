@@ -7,6 +7,7 @@ import ReadAloudBtn from "@/components/ReadAloudBtn";
 import GroundObjectToken from "@/components/ground/GroundObjectToken";
 import HopTrack from "@/components/ground/hands-on/HopTrack";
 import PairUpBoard from "@/components/ground/hands-on/PairUpBoard";
+import PodiumBoard from "@/components/ground/hands-on/PodiumBoard";
 import { TouchCountChip, TouchCountToken, useTouchCount } from "@/components/ground/hands-on/TouchCount";
 import { groundQuizHandsOn, groundQuizPodium, patternOptionTokens } from "@/lib/ground-hands-on";
 import type { PrepNumberNexusQuizQuestion, PrepNumberNexusQuizVisual } from "@/data/quizzes/prepNumberNexus";
@@ -97,11 +98,8 @@ function Podium({ question, built, onBuilt }: { question: PrepNumberNexusQuizQue
   // The numbers wait in the tray out of order, so the asked-for order is never already there.
   const tray = [podium.values[1]!, podium.values[2]!, podium.values[0]!];
   const [steps, setSteps] = useState<Array<number | null>>(() => built ? built.split(", ").map(Number) : tray.map(() => null));
-  const labels = podium.descending ? ["Greatest", "", "Least"] : ["Least", "", "Most"];
-  function place(value: number, step: number | null) {
-    const index = step ?? steps.indexOf(null);
-    if (index < 0 || steps[index] !== null) return;
-    const next = steps.map((current, i) => (i === index ? value : current));
+  function place(value: number, step: number) {
+    const next = steps.map((current, i) => (i === step ? value : current));
     setSteps(next);
     if (next.every((v) => v !== null)) onBuilt(next.join(", "));
   }
@@ -111,29 +109,7 @@ function Podium({ question, built, onBuilt }: { question: PrepNumberNexusQuizQue
   }
   return (
     <Surface hint="Drag each number onto a step, or tap it to fill the next step.">
-      <div className="flex items-end justify-center gap-3">
-        {steps.map((value, step) => (
-          <div key={step} className="flex w-28 flex-col items-center gap-1">
-            <div className="h-7 text-lg font-black text-teal-900">{labels[step]}</div>
-            <div
-              data-drop-target={value === null ? `step-${step}` : undefined}
-              className={`grid w-full place-items-center rounded-t-xl border-2 border-amber-500 bg-gradient-to-b from-amber-200 to-amber-400 data-[drag-over]:ring-4 data-[drag-over]:ring-teal-300`}
-              style={{ height: 64 + (podium.descending ? 2 - step : step) * 22 }}
-            >
-              {value === null ? <span className="text-base font-extrabold text-amber-900/70">{step + 1}{["st", "nd", "rd"][step]}</span> : (
-                <button type="button" aria-label={`Take ${value} off`} onClick={() => lift(step)} className="grid h-14 w-16 place-items-center rounded-xl bg-white text-3xl font-black text-teal-900 shadow">{value}</button>
-              )}
-            </div>
-          </div>
-        ))}
-      </div>
-      <div className="flex justify-center gap-3">
-        {tray.filter((value) => !steps.includes(value)).map((value) => (
-          <DragPiece key={value} label={`Number ${value}`} accepts={(target) => target.startsWith("step-")} onPlace={(target) => place(value, target ? Number(target.slice(5)) : null)} className="grid h-20 w-20 place-items-center rounded-2xl border-2 border-b-[6px] border-teal-400 bg-white text-4xl font-black text-teal-900">
-            {value}
-          </DragPiece>
-        ))}
-      </div>
+      <PodiumBoard tray={tray} steps={steps} descending={podium.descending} onPlace={place} onLift={lift} />
     </Surface>
   );
 }

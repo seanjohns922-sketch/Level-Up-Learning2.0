@@ -10,12 +10,17 @@ in Vercel needs a redeploy.
 
 | Screen | Where | Notes |
 | --- | --- | --- |
-| Who's here? | `/login` with no `?as=`, `?recovery=`, `?code=`, `?error=` or `?demo=1` | Student half (valley, violet) and grown-up half (white, lime). "Start a free trial" opens the parent Create Account form. |
+| Who's here? | Native iPad app only, `/login` with no `?as=`, `?recovery=`, `?code=`, `?error=` or `?demo=1` | Student half (valley, violet) and grown-up half (white, lime). "Start a free trial" opens the parent Create Account form. |
 | Explorer sign-in | Student side, or `/login?as=student`, or a class-code link | School / Home switch, class code, username, 4-digit password. Same `handleStudentLogin` and login RPCs as the Tower screen. The five-tap demo door sits on the logo. |
 | Welcome back | Student side when this device remembers children | Pick a child, type the password, Go. "Someone else" opens the Explorer sign-in. Each child can be removed from the device. |
 | Parent & educator sign in | Right-hand side | One card with one switch: Parent / Educator. The two logins stay separate (they route differently after sign-in). Under the Sign in button: parents get "New family? Start a free trial" (Create Account), educators get "Teachers: your school sends your invite. Activate it here" (Activate Invite); each step links back to signing in, and the heading names the step. "Student? Explorer sign-in" sits under the card. `?as=parent`, `?as=educator`, invite (`&invite=1`) and reset links open the same steps as before; password reset screens are unchanged. With the flag off, the old Log In / Create Account and Log In / Activate Invite switches come back. |
 
 ### Student side on load
+
+In browsers, including iPad Safari, plain `/login` opens the student flow.
+Back from the top of that flow returns to [RELIQ](https://reliq.au). In the
+iPad app it returns to the chooser. With remembered children, Back from
+Explorer sign-in still goes to Welcome back first.
 
 Which children a device remembers is only known in the browser. Until it has
 been read (the server render and the first browser render), the student side

@@ -6,6 +6,11 @@ import OptionReadAloudButton from "@/components/OptionReadAloudButton";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
 import { ClockFace } from "@/components/measurelands/MeasurelandsAnalogClockCard";
 import { MeasurelandsTimeline, fmtTime, fmtDur } from "@/components/measurelands/MeasurelandsTimeline";
+import { ElapsedClock } from "@/components/measurelands/ElapsedClock";
+import { SlimTypedAnswer } from "@/components/drag/SlimTypedAnswer";
+import { useLessonLevel } from "@/lib/level1-look";
+import { clockElapsedTask, conversionTypedTask, elapsedWords, MEASURELANDS_L4_HANDS_ON_LEVEL } from "@/lib/measurelands-level4-6-hands-on";
+import { parseTypedClockTime, parseTypedNumber, quantityParts, typedPartsMatch } from "@/lib/typed-answers";
 
 type TimeTask = Extract<PracticeTask, { kind: "timeQuest" }>;
 
@@ -194,6 +199,87 @@ function HowLongScene({ task, onCorrect, onWrong, assessmentMode }: { task: Time
   );
 }
 
+/* ── Level 4: turn the minute hand on, then type ──
+ * Finish time: the clock starts at the start time; the child turns the minute hand on while the time
+ * passed counts up, stops at the duration, then types the finish time read off the clock ("10:25";
+ * the half of the day is the start's). How long: the child turns the hand on until the clock matches
+ * the finish clock, with the time passed shaded on the face, then types the hours and minutes.
+ * Both are marked against the same answer the steppers were.
+ * ───────────────────────────────────────────────────────────────────────────*/
+function TypedElapsedScene({ task, onCorrect, onWrong }: { task: TimeTask; onCorrect: () => void; onWrong: () => void }) {
+  const [elapsed, setElapsed] = useState(0);
+  if (!clockElapsedTask(task)) return null;
+  const finding = task.scene === "finishTime";
+  const startMin = task.startMin;
+  const pm = Math.floor(startMin / 60) >= 12;
+  const reached = elapsed === task.durationMin;
+  const check = (typed: string[]) => {
+    if (!reached) return;
+    if (finding) {
+      if (parseTypedClockTime(typed[0] ?? "", pm) === task.answerMin) onCorrect();
+      else onWrong();
+      return;
+    }
+    const [hours, minutes] = typed.map((value) => (value.trim() ? parseTypedNumber(value.replace(/[a-zA-Z\s]+$/, "")) : 0));
+    if (hours !== null && minutes !== null && (hours ?? 0) * 60 + (minutes ?? 0) === task.durationMin) onCorrect();
+    else onWrong();
+  };
+  return (
+    <Shell badge={task.badgeLabel ?? (finding ? "Finish Time" : "How Long?")} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_290px] lg:items-center">
+        <div className="flex flex-wrap items-center justify-center gap-4 rounded-[24px] border border-[rgba(214,184,108,0.4)] bg-[rgba(255,252,245,0.96)] p-3">
+          <ElapsedClock startMin={startMin} elapsed={elapsed} size={250} onChange={setElapsed} />
+          <div className="flex min-w-[150px] flex-col items-center gap-2">
+            <div className="rounded-[16px] border-2 border-[rgba(22,163,74,0.35)] bg-white px-4 py-2 text-center">
+              <div className="text-[11px] font-black uppercase tracking-[0.12em] text-[#15803d]">Start</div>
+              <div className="text-xl font-black text-[#2c1c07]">{fmtTime(startMin)}</div>
+            </div>
+            {finding ? (
+              <>
+                <div className="rounded-[16px] border-2 border-[rgba(91,33,182,0.3)] bg-white px-4 py-2 text-center">
+                  <div className="text-[11px] font-black uppercase tracking-[0.12em] text-[#a98b52]">Duration</div>
+                  <div className="text-xl font-black text-[#5b21b6]">{fmtDur(task.durationMin)}</div>
+                </div>
+                <div className={`rounded-[16px] border-2 px-4 py-2 text-center ${reached ? "border-[#16a34a] bg-[#dcfce7]" : "border-[rgba(245,158,11,0.45)] bg-[#fff7e6]"}`} aria-live="polite">
+                  <div className="text-[11px] font-black uppercase tracking-[0.12em] text-[#b45309]">Time passed</div>
+                  <div className="text-xl font-black text-[#2c1c07]">{elapsedWords(elapsed)}</div>
+                </div>
+              </>
+            ) : (
+              <ClockWithLabel min={task.finishMin ?? 0} label="Finish" size={120} />
+            )}
+          </div>
+        </div>
+        <SlimTypedAnswer
+            tone="measure"
+          label={finding ? "What time does it finish?" : "How long did it take?"}
+          units={finding ? [pm ? "pm" : "am"] : ["h", "min"]}
+          someBlank={!finding}
+          placeholder={finding ? "e.g. 10:25" : ""}
+          ready={reached}
+          waitingNote={finding
+            ? `Drag the minute hand clockwise until ${fmtDur(task.durationMin)} has passed.`
+            : "Drag the minute hand clockwise until the clock matches the finish time."}
+          onSubmit={check}
+        />
+      </div>
+    </Shell>
+  );
+}
+
+/* ── Level 4: "14 days = ?" typed, one box per unit of the answer ── */
+function TypedConvertScene({ task, onCorrect, onWrong }: { task: TimeTask; onCorrect: () => void; onWrong: () => void }) {
+  if (!conversionTypedTask(task)) return null;
+  const units = quantityParts(task.correctOption).map((part) => part.unit);
+  return (
+    <Shell badge={task.badgeLabel ?? "Convert It"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
+      <div className="mx-auto w-full max-w-[420px]">
+        <SlimTypedAnswer tone="measure" label={task.prompt.replace(/\s*=\s*\?$/, " is how many?")} units={units} ready waitingNote="" onSubmit={(typed) => (typedPartsMatch(typed, task.correctOption) ? onCorrect() : onWrong())} />
+      </div>
+    </Shell>
+  );
+}
+
 /* ── L2 B — Finish Time (set the finish clock) ── */
 function FinishTimeScene({ task, onCorrect, onWrong, assessmentMode }: { task: TimeTask; onCorrect: () => void; onWrong: () => void; assessmentMode: boolean }) {
   const startMin = task.startMin ?? 0;
@@ -354,6 +440,10 @@ function ItineraryScene({ task, onCorrect, onWrong }: { task: TimeTask; onCorrec
 }
 
 export function MeasurelandsTimeQuestCard({ task, onCorrect, onWrong, assessmentMode = false }: { task: TimeTask; onCorrect: () => void; onWrong: () => void; assessmentMode?: boolean }) {
+  // Level 4 lessons and weekly quizzes: elapsed time on a clock you turn, conversions typed.
+  const level4 = useLessonLevel() === MEASURELANDS_L4_HANDS_ON_LEVEL && !assessmentMode;
+  if (level4 && clockElapsedTask(task)) return <TypedElapsedScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
+  if (level4 && conversionTypedTask(task)) return <TypedConvertScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
   switch (task.scene) {
     case "itinerary": return <ItineraryScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
     case "intro": return <IntroScene task={task} onCorrect={onCorrect} />;

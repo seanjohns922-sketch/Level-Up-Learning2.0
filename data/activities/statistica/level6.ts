@@ -461,7 +461,7 @@ const MEDIA_DATA_CASES: MediaDataCase[] = [
   { title: "Preferred lunch", labels: ["Pizza", "Pasta", "Salad"], values: [45, 30, 25], unit: "students", claim: "Nearly everyone chose pizza.", sample: "100 students selected across all year levels.", method: "Each student selected one option in the same anonymous survey." },
   { title: "Travel to school", labels: ["Active", "Car"], values: [36, 24], unit: "students", claim: "Three quarters of students use active travel.", sample: "60 students randomly selected from the school roll.", method: "Travel method was recorded on the same school day." },
   { title: "Device choice", labels: ["Tablet", "Laptop"], values: [48, 32], unit: "students", claim: "Twice as many students chose tablets.", sample: "80 students completed the technology survey.", method: "Every participant selected exactly one device." },
-  { title: "After-school activity", labels: ["Sport", "Music", "Reading"], values: [21, 9, 5], unit: "students", claim: "Sport was chosen by 60% of students.", sample: "All 35 students in two classes responded.", method: "Students nominated their main activity for the same week." },
+  { title: "After-school activity", labels: ["Sport", "Music", "Reading"], values: [21, 9, 5], unit: "students", claim: "Two thirds of students chose sport.", sample: "All 35 students in two classes responded.", method: "Students nominated their main activity for the same week." },
   { title: "Library borrowing", labels: ["Fiction", "Non-fiction", "Graphic"], values: [27, 12, 6], unit: "books", claim: "Fiction borrowing was greater than the other categories combined.", sample: "All 45 books borrowed by the class during one week.", method: "Each loan was exported once from the library system." },
   { title: "Park preference", labels: ["Adventure", "Nature", "Sports"], values: [44, 36, 20], unit: "responses", claim: "A majority preferred the adventure park.", sample: "100 residents randomly selected from the council register.", method: "Residents selected one preferred park design." },
 ];
@@ -489,12 +489,19 @@ export function mediaCalculateTask(round: number, target: number): PracticeTask 
     prompt: `Calculate the share who chose ${leader}.`,
     speakText: `Add the frequencies to find the total, then divide ${largest} by that total and convert the result to a percentage.`,
     evidenceNote: `${largest} chose ${leader}. First calculate the total number represented.`,
+    // Every choice is a bare percentage, so none names its own mistake. The wrong ones are
+    // the largest count read as a percent, everyone outside the leading group, an estimate
+    // from the tallest bar, and the leader compared with the rest instead of the total.
     options: order([
-      { id: "correct", label: `${percent}% — ${largest} out of ${total}` },
-      { id: "largest", label: `${largest}% — use the largest frequency as the percent` },
-      { id: "remainder", label: `${100 - percent}% — use everyone outside the leading group` },
-      { id: "double", label: `${Math.min(100, percent + 20)}% — estimate from the tallest display` },
-    ], round),
+      { id: "correct", value: percent },
+      { id: "largest", value: largest },
+      { id: "remainder", value: 100 - percent },
+      { id: "double", value: Math.min(100, percent + 20) },
+      { id: "rest", value: Math.round((largest / (total - largest)) * 100) },
+    ]
+      .filter((option, index, all) => option.value <= 100 && all.findIndex((other) => other.value === option.value) === index)
+      .slice(0, 4)
+      .map(({ id, value }) => ({ id, label: `${value}%` })), round),
     correctOptionIds: ["correct"],
     feedback: { correct: `Correct — ${largest} ÷ ${total} = ${percent}%.`, wrong: `Find the total first, then calculate ${largest} out of that total.` },
   };

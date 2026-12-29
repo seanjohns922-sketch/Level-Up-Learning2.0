@@ -100,7 +100,7 @@ export function buildBuildClockTask(spec: ClockSpec): ClockTask {
     badgeLabel: spec.badgeLabel ?? "Build the Time",
     feedback: {
       correct: `Yes — you built ${label}.`,
-      wrong: `Correct answer: ${label}. Choose the hour, then choose the matching minute hand position.`,
+      wrong: `Correct answer: ${label}. Drag the long hand to show the minutes, then the short hand to the hour.`,
     },
   };
 }

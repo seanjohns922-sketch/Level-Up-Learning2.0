@@ -17,7 +17,7 @@ const lesson = makeMixedLesson({
     prompt: "The Length, Mass and Capacity Challenge!",
     speakText:
       "Professor Gauge says it's time for the Timewielder Trial! Show what you know about length, mass and capacity. Which is longer? Which is heavier? Which holds more?",
-    badgeLabel: "Timewielder Trial",
+    badgeLabel: "Professor Gauge",
     introBody: [
       "Time for the Measurement Challenge!",
       "Which is longer? Which is heavier?",

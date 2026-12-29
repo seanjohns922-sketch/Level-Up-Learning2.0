@@ -88,7 +88,7 @@ function buildCountTask(): WeekTask {
 
 // Quiz — complete the week by choosing the missing final day.
 function buildCompleteWeekTask(): WeekTask {
-  const missing = WEEK5_DAYS[6]!;
+  const missing = WEEK5_DAYS[randInt(7)]!;
   const strip = WEEK5_DAYS.map((d) => (d.id === missing.id ? null : toCard(d)));
   const distractors = shuffle(WEEK5_DAYS.filter((d) => d.id !== missing.id)).slice(0, 2);
   return {
@@ -100,7 +100,7 @@ function buildCompleteWeekTask(): WeekTask {
     strip,
     choices: shuffle([toCard(missing), ...distractors.map(toCard)]),
     correctOptionId: missing.id,
-    feedback: { correct: "Yes — Sunday completes the week!", wrong: "A full week ends with Sunday." },
+    feedback: { correct: `Yes — ${missing.label} completes the week!`, wrong: `The missing day is ${missing.label}. Say the days in order to find it.` },
   };
 }
 

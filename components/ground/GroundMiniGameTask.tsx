@@ -186,21 +186,24 @@ function GroundToken({
   );
 }
 
-function GroundNumeralOption({
+export function GroundNumeralOption({
   numeral,
   onClick,
   speakText,
+  disabled = false,
 }: {
   numeral: number;
   onClick: () => void;
   speakText?: string;
+  disabled?: boolean;
 }) {
   return (
     <button
       type="button"
       data-ground-numeral
       onClick={onClick}
-      className="relative flex min-h-[112px] items-center justify-center rounded-2xl border-2 border-cyan-200 bg-white text-5xl font-black text-teal-900 shadow-sm transition hover:-translate-y-0.5 hover:border-cyan-300 hover:shadow-[0_0_18px_rgba(34,211,238,0.14)] active:scale-[0.98]"
+      disabled={disabled}
+      className="relative flex min-h-[112px] items-center justify-center rounded-2xl border-2 border-cyan-200 bg-white text-5xl font-black text-teal-900 shadow-sm transition hover:-translate-y-0.5 hover:border-cyan-300 hover:shadow-[0_0_18px_rgba(34,211,238,0.14)] active:scale-[0.98] disabled:pointer-events-none disabled:opacity-40"
     >
       {speakText ? (
         <span className="absolute right-3 top-3 z-10">
@@ -459,8 +462,8 @@ export function GroundBuildTaskCard({
     <GroundMiniShell badge="Build Game" prompt={task.prompt} speakText={task.speakText}>
       <div className="space-y-4 rounded-lg border border-cyan-200 bg-white p-4 shadow-sm">
         {task.referenceGroup ? (
-          <div data-ground-reference className="w-full rounded-lg border-2 border-cyan-200 bg-cyan-50 p-2">
-            <div className="mb-1 text-center text-sm font-black text-teal-800">Match this group</div>
+          <div data-ground-reference className={`rounded-lg border-2 border-cyan-200 bg-cyan-50 p-2 ${task.referenceRole === "givenPart" ? "mx-auto w-full max-w-sm" : "w-full"}`}>
+            <div className="mb-1 text-center text-sm font-black text-teal-800">{task.referenceRole === "givenPart" ? "Already here" : "Match this group"}</div>
             <CompareGroupCard
               quantity={task.referenceGroup.quantity}
               objectType={task.referenceGroup.objectType}
@@ -939,7 +942,7 @@ export function GroundTapCountTaskCard({
   return (
     <GroundMiniShell badge="Tap Count" prompt={task.prompt} speakText={task.speakText}>
       <div className="rounded-lg border border-cyan-200 bg-white p-4 shadow-sm">
-        <GroundCountBadge count={tappedIds.length} target={task.targetNumber} />
+        <GroundCountBadge count={tappedIds.length} />
         <div className="grid grid-cols-3 gap-3 sm:grid-cols-5">
           {Array.from({ length: task.targetNumber }).map((_, index) => {
             const popped = tappedIds.includes(index);
@@ -967,18 +970,12 @@ export function GroundTapCountTaskCard({
         </div>
         <div className="grid grid-cols-3 gap-3">
           {task.options.map((option) => (
-              <GroundNumeralOption
-                key={option.id}
-                numeral={option.numeral}
-                speakText={String(option.numeral)}
-                onClick={() => {
-                if (!allTapped) {
-                  onWrong();
-                  return;
-                }
-                if (option.id === task.correctOptionId) onCorrect();
-                else onWrong();
-              }}
+            <GroundNumeralOption
+              key={option.id}
+              numeral={option.numeral}
+              speakText={String(option.numeral)}
+              disabled={!allTapped}
+              onClick={() => (option.id === task.correctOptionId ? onCorrect() : onWrong())}
             />
           ))}
         </div>
@@ -1008,7 +1005,7 @@ export function GroundMoveCountTaskCard({
     <GroundMiniShell badge="Move To Count" prompt={task.prompt} speakText={task.speakText}>
       <div className="grid gap-4 lg:grid-cols-[1fr_220px]">
         <div className="rounded-lg border border-cyan-200 bg-white p-4 shadow-sm">
-          <GroundCountBadge count={movedIds.length} target={task.targetNumber} />
+          <GroundCountBadge count={movedIds.length} />
           <div className="grid grid-cols-3 gap-3 sm:grid-cols-5">
             {Array.from({ length: task.targetNumber }).map((_, index) => (
               <GroundToken
@@ -1043,18 +1040,12 @@ export function GroundMoveCountTaskCard({
         </div>
         <div className="grid grid-cols-3 gap-3">
           {task.options.map((option) => (
-              <GroundNumeralOption
-                key={option.id}
-                numeral={option.numeral}
-                speakText={String(option.numeral)}
-                onClick={() => {
-                if (!allMoved) {
-                  onWrong();
-                  return;
-                }
-                if (option.id === task.correctOptionId) onCorrect();
-                else onWrong();
-              }}
+            <GroundNumeralOption
+              key={option.id}
+              numeral={option.numeral}
+              speakText={String(option.numeral)}
+              disabled={!allMoved}
+              onClick={() => (option.id === task.correctOptionId ? onCorrect() : onWrong())}
             />
           ))}
         </div>

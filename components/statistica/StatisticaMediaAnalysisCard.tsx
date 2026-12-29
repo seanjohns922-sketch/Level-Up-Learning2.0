@@ -4,6 +4,10 @@ import { useState } from "react";
 import { BarChart3, Check, Circle, Table2 } from "lucide-react";
 import OptionReadAloudButton from "@/components/OptionReadAloudButton";
 import { TaskHeading } from "@/components/starpath/StarpathShapeTaskCard";
+import { HundredthsGrid } from "@/components/drag/HundredthsGrid";
+import { SlimTypedAnswer } from "@/components/drag/SlimTypedAnswer";
+import { useLessonLevel } from "@/lib/level1-look";
+import { optionForPercent, shareGridTask } from "@/lib/statistica-level4-6-hands-on";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
 
 type Task = Extract<PracticeTask, { kind: "statisticaMediaAnalysis" }>;
@@ -111,6 +115,16 @@ function EvidenceDisplay({ task }: { task: Task }) {
 export default function StatisticaMediaAnalysisCard({ task, onCorrect, onWrong }: { task: Task; onCorrect: (response?: string) => void; onWrong: (answer?: string) => void }) {
   const [chosen, setChosen] = useState<string | null>(null);
   const [settled, setSettled] = useState(false);
+  const [shaded, setShaded] = useState(0);
+  // Level 6 "Calculate the share": shade it on the hundredths grid, then type the percentage.
+  const grid = shareGridTask(useLessonLevel(), task);
+  function submitTyped(text: string) {
+    if (settled || shaded === 0 || !text.trim()) return;
+    setSettled(true);
+    const option = optionForPercent(text, task.options);
+    // A wrong answer is recorded as a choice's label (or the typed text), as the choices were.
+    if (option && task.correctOptionIds.includes(option.id)) onCorrect(option.id); else onWrong(option?.label ?? text);
+  }
 
   function submit() {
     if (!chosen || settled) return;
@@ -141,6 +155,16 @@ export default function StatisticaMediaAnalysisCard({ task, onCorrect, onWrong }
         ) : null}
       </div>
 
+      {grid ? (
+        <div className="mx-auto grid max-w-3xl items-center gap-4 sm:grid-cols-[minmax(0,1fr)_280px]">
+          <div className="flex flex-col items-center gap-1 rounded-xl border-2 border-[#b9caaa] bg-[#fffaf0] p-3">
+            <HundredthsGrid shaded={shaded} onChange={setShaded} locked={settled} tone="#2f855a" label="Hundredths grid. Shade the share: each square is 1 percent" />
+            <span className="text-sm font-black text-[#244531]" aria-live="polite">{shaded} of 100 squares shaded</span>
+          </div>
+          <SlimTypedAnswer tone="statistica" label="What percentage chose it?" units={["%"]} ready={shaded > 0 && !settled}
+            waitingNote="Shade the share on the grid first. Each square is 1%." onSubmit={([typed]) => submitTyped(typed ?? "")} />
+        </div>
+      ) : <>
       <div className="mx-auto grid max-w-3xl gap-2 sm:grid-cols-2">
         {task.options.map((option) => (
           <div key={option.id} className="relative">
@@ -150,6 +174,7 @@ export default function StatisticaMediaAnalysisCard({ task, onCorrect, onWrong }
         ))}
       </div>
       <div className="flex justify-center"><button type="button" onClick={submit} disabled={!chosen || settled} className="flex h-11 items-center gap-2 rounded-lg bg-[#c74f4b] px-7 font-black text-white shadow-md transition active:scale-95 disabled:opacity-40"><Check className="h-5 w-5" /> Check evidence</button></div>
+      </>}
     </div>
   );
 }

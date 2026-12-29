@@ -3,6 +3,9 @@
 import { useState } from "react";
 import ReadAloudBtn from "@/components/ReadAloudBtn";
 import OptionReadAloudButton from "@/components/OptionReadAloudButton";
+import { MeasureTypedMixed } from "@/components/measurelands/MeasureTypedNumber";
+import { useLessonLevel } from "@/lib/level1-look";
+import { mixedReadingTypedTask } from "@/lib/measurelands-level4-6-hands-on";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
 
 type PrecisionTask = Extract<PracticeTask, { kind: "precisionMeasure" }>;
@@ -129,11 +132,18 @@ function OptionRow({ task, onCorrect, onWrong }: { task: PrecisionTask; onCorrec
 }
 
 function ReadMixedScene({ task, onCorrect, onWrong }: { task: PrecisionTask; onCorrect: () => void; onWrong: () => void }) {
+  // Level 5 types the reading in two boxes ("1 m" and "60 cm") instead of picking it.
+  const typed = mixedReadingTypedTask(useLessonLevel(), task) && task.correctOption === fmtMixed(task.valueSmall ?? 0, task.attribute ?? "length");
+  const u = UNITS[task.attribute ?? "length"];
   return (
     <Shell badge={task.badgeLabel ?? "Read the Measurement"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
       {task.object ? <div className="text-center text-lg font-black text-[#2c1c07]">{task.object.emoji} {task.object.label}</div> : null}
       <GraduatedBar attr={task.attribute ?? "length"} valueSmall={task.valueSmall ?? 0} />
-      <OptionRow task={task} onCorrect={onCorrect} onWrong={onWrong} />
+      {typed ? (
+        <div className="mx-auto w-full max-w-[460px]">
+          <MeasureTypedMixed label="What does it measure?" units={[u.big, u.small]} ratio={u.ratio} answerSmall={task.valueSmall ?? 0} onCorrect={onCorrect} onWrong={onWrong} />
+        </div>
+      ) : <OptionRow task={task} onCorrect={onCorrect} onWrong={onWrong} />}
     </Shell>
   );
 }

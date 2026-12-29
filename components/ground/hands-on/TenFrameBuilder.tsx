@@ -9,7 +9,7 @@ const PART_STYLE: Record<CounterPart, { counter: string; pile: string; label: st
   b: { counter: "border-[#c2410c] bg-[radial-gradient(circle_at_35%_30%,#fdba74,#ea580c)]", pile: "border-[#fed7aa] bg-[#fff7ed]", label: "text-[#c2410c]", text: "text-[#ea580c]" },
 };
 
-function Counter({ part, size }: { part: CounterPart; size: number }) {
+export function Counter({ part, size }: { part: CounterPart; size: number }) {
   return <span aria-hidden className={`block rounded-full border-[3px] shadow-[inset_0_-4px_0_rgba(0,0,0,0.18)] ${PART_STYLE[part].counter}`} style={{ width: size, height: size }} />;
 }
 
@@ -18,13 +18,15 @@ function Counter({ part, size }: { part: CounterPart; size: number }) {
  * pile drops a counter in the next space; a tap on a placed counter takes it back off.
  * Split builds use two colours, one for each part, and say "6 and 3 make 9" as they grow.
  */
-export default function TenFrameBuilder({ cells, parts, capacity, max, onAdd, onRemove }: {
+export default function TenFrameBuilder({ cells, parts, capacity, max, showTotal = true, onAdd, onRemove }: {
   /** The colour of each placed counter, in the order the spaces fill. */
   cells: CounterPart[];
   parts: CounterPart[];
   capacity: 10 | 20;
   /** No more counters go in once this many are placed. */
   max: number;
+  /** Shows the total ("6 and 3 make 9"). Off when the child is to say the total. */
+  showTotal?: boolean;
   onAdd: (part: CounterPart) => void;
   onRemove: (index: number) => void;
 }) {
@@ -79,8 +81,8 @@ export default function TenFrameBuilder({ cells, parts, capacity, max, onAdd, on
       </div>
       <div aria-live="polite" className="flex flex-wrap items-center justify-center gap-3 rounded-2xl bg-[#f0fbf8] px-4 py-2 font-[family-name:var(--font-display)] text-[28px] font-black text-[#0f2f2a]">
         {split
-          ? <span><span className={PART_STYLE.a.text}>{counts[0]}</span> and <span className={PART_STYLE.b.text}>{counts[1]}</span> make {cells.length}</span>
-          : <span>{cells.length}</span>}
+          ? <span><span className={PART_STYLE.a.text}>{counts[0]}</span> and <span className={PART_STYLE.b.text}>{counts[1]}</span>{showTotal ? ` make ${cells.length}` : null}</span>
+          : showTotal ? <span>{cells.length}</span> : null}
       </div>
     </div>
   );

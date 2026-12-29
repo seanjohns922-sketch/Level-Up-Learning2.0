@@ -1,9 +1,10 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useRef, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 import DataIcon from "@/components/statistica/DataIcon";
 import OptionReadAloudButton from "@/components/OptionReadAloudButton";
-import { useLevel1Look } from "@/lib/level1-look";
+import { useLessonLevel, useLevel1Look } from "@/lib/level1-look";
+import { snapBar } from "@/lib/statistica-level3-hands-on";
 
 export type PlotCat = { id: string; label: string; color: string; count: number };
 
@@ -26,29 +27,41 @@ type Props = {
   axisMax?: number;
   // Narrower columns/gaps so two plots fit side by side without overflowing.
   dense?: boolean;
+  // Gridlines every this many (Level 4 builds in 5s draw a line every 5); defaults to the data's own step.
+  axisStep?: number;
+  // Level 3 build: drag each bar's top to its value (or tap the height, or use the arrow keys).
+  dragBars?: { step: number; disabled: boolean; onChange: (index: number, value: number) => void };
 };
 
 // The shared premium data-plot used by every Statistica graph card: column
 // tracks, a grounded baseline, interval gridlines and adaptive cell sizing so
 // small data gets big icons and tall columns still fit.
-export default function StatisticaPlot({ categories, display, values, onColumnClick, selectedIds = [], statusById = {}, footer, cell, labelReadAloud = true, axisMax, dense = false }: Props) {
+export default function StatisticaPlot({ categories, display, values, onColumnClick, selectedIds = [], statusById = {}, footer, cell, labelReadAloud = true, axisMax, dense = false, axisStep, dragBars }: Props) {
   const bright = useLevel1Look();
+  // Level 1 picture graphs that count past 12 get taller rows, so each picture is big enough to count on an iPad.
+  const lessonLevel = useLessonLevel();
+  const levelOne = lessonLevel === 1;
+  // Level 3-6 graphs fit iPad screens by being shorter, not by shrinking: wide columns and big labels stay readable.
+  const largePlot = lessonLevel !== null && lessonLevel >= 3 && lessonLevel <= 6;
   const heights = categories.map((c, i) => values?.[i] ?? c.count);
   const maxVal = Math.max(1, axisMax ?? 0, ...categories.map((c) => c.count), ...heights);
   // Round the axis top up to a whole number of steps so the scale is always
   // consistent (…5, 10, 15) instead of snapping the top gridline to the data's
   // max value (which produced odd labels like 13).
-  const step = maxVal <= 6 ? 1 : maxVal <= 12 ? 2 : maxVal <= 24 ? 5 : 10;
+  const step = axisStep ?? (maxVal <= 6 ? 1 : maxVal <= 12 ? 2 : maxVal <= 24 ? 5 : 10);
   const rows = Math.ceil(maxVal / step) * step;
   // Columns can pack tighter than object/picture icons, so a tall by-10s scale
   // (rows up to ~40) still renders at the same ~360px height as a small graph.
   const minUnit = display === "columns" ? 9 : 14;
-  const unit = Math.max(minUnit, Math.min(bright ? 46 : 34, Math.floor((bright ? 420 : 360) / rows)));
+  const tallPictures = levelOne && bright && display === "pictures" && rows > 12;
+  const unit = Math.max(tallPictures ? 25 : minUnit, Math.min(bright ? 46 : 34, Math.floor((largePlot ? 300 : bright ? 420 : 360) / rows)));
   const cellGap = bright ? 0 : Math.max(2, Math.min(6, Math.round(unit * 0.16)));
   const cellSize = unit - cellGap;
   const plotH = rows * unit;
   const isColumns = display === "columns";
-  const colWidth = isColumns ? Math.min(dense ? 38 : 64, cellSize + (dense ? 22 : 40)) : bright ? Math.max(84, cellSize + 22) : cellSize + 22;
+  // Levels 4-6 columns widen to fill the card (up to 120px); Level 3 keeps its 84px columns.
+  const wideColumns = largePlot && !dense && (lessonLevel ?? 0) >= 4 ? Math.max(84, Math.min(120, Math.floor(620 / Math.max(1, categories.length)) - 20)) : 84;
+  const colWidth = isColumns ? (largePlot ? (dense ? 52 : wideColumns) : Math.min(dense ? 38 : 64, cellSize + (dense ? 22 : 40))) : bright ? Math.max(84, cellSize + 22) : cellSize + 22;
   const AXIS = 24;
   const COL_GAP = dense ? 10 : 20; // spacing between columns, so every graph matches
   const stops: number[] = [];
@@ -58,7 +71,7 @@ export default function StatisticaPlot({ categories, display, values, onColumnCl
   // Bright graphs fill each space between two lines with one picture tile, so the top tile reads off the scale.
   const defaultCell = (cat: PlotCat, key: number) =>
     bright && display === "pictures" ? (
-      <div key={key} className="grid place-items-center rounded-md" style={{ height: unit - 2, width: "88%", margin: "1px 0", background: `${cat.color}22`, boxShadow: `inset 0 0 0 1.5px ${cat.color}77` }}><DataIcon name={cat.label} color={cat.color} size={Math.round(unit * 0.72)} /></div>
+      <div key={key} className="grid place-items-center rounded-md" style={{ height: unit - 2, width: "88%", margin: "1px 0", background: `${cat.color}22`, boxShadow: `inset 0 0 0 1.5px ${cat.color}77` }}><DataIcon name={cat.label} color={cat.color} size={Math.round(unit * (tallPictures ? 0.84 : 0.72))} /></div>
     ) : display === "pictures" ? (
       <div key={key} className="grid place-items-center drop-shadow-[0_1px_1px_rgba(0,0,0,0.25)]" style={{ height: cellSize, width: cellSize }}><DataIcon name={cat.label} color={cat.color} size={cellSize} /></div>
     ) : (
@@ -66,7 +79,7 @@ export default function StatisticaPlot({ categories, display, values, onColumnCl
     );
 
   return (
-    <div data-statistica-plot={bright ? "bright" : undefined} className={`mx-auto ${dense ? "max-w-[300px]" : "max-w-lg"} rounded-2xl border border-[#f2bc45]/35 bg-gradient-to-b from-[#1c3226] to-[#101d15] ${dense ? "p-3 pt-2" : "p-4 pt-3"} shadow-[inset_0_1px_0_rgba(255,240,199,0.14),0_12px_32px_rgba(0,0,0,0.32)]`}>
+    <div data-statistica-plot={bright ? "bright" : undefined} data-statistica-plot-size={largePlot ? "large" : undefined} className={`mx-auto ${dense ? (largePlot ? "max-w-[380px]" : "max-w-[300px]") : largePlot ? "max-w-2xl" : "max-w-lg"} rounded-2xl border border-[#f2bc45]/35 bg-gradient-to-b from-[#1c3226] to-[#101d15] ${dense ? "p-3 pt-2" : "p-4 pt-3"} shadow-[inset_0_1px_0_rgba(255,240,199,0.14),0_12px_32px_rgba(0,0,0,0.32)]`}>
       <div className="relative mx-auto" style={{ height: plotH }}>
         {stops.map((v) => (
           <div key={v} className="pointer-events-none absolute right-0 flex items-center" style={{ left: AXIS, bottom: v * unit }}>
@@ -91,6 +104,10 @@ export default function StatisticaPlot({ categories, display, values, onColumnCl
                 )}
               </div>
             );
+            if (dragBars) return (
+              <DragBar key={cat.id} label={cat.label} color={cat.color} value={value} max={rows} unit={unit} height={plotH} width={colWidth} shadow={shadow}
+                step={dragBars.step} disabled={dragBars.disabled} onChange={(next) => dragBars.onChange(i, next)}>{track}</DragBar>
+            );
             return onColumnClick ? (
               <button key={cat.id} type="button" onClick={() => onColumnClick(cat.id, i)} aria-pressed={selected} className="rounded-t-lg transition active:scale-[0.98]" style={{ height: plotH, width: colWidth, boxShadow: shadow }}>{track}</button>
             ) : (
@@ -110,6 +127,62 @@ export default function StatisticaPlot({ categories, display, values, onColumnCl
             {footer ? footer(cat, i) : null}
           </div>
         ))}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * One column whose top the child drags. Pressing anywhere on the column sets the bar to that height,
+ * so a tap works as well as a drag; it then follows the finger and clicks onto whole steps. The value
+ * rides on the bar's top. Only the moving bar re-renders, once a frame at most, for old iPads.
+ */
+function DragBar({ label, color, value, max, unit, height, width, shadow, step, disabled, onChange, children }: {
+  label: string; color: string; value: number; max: number; unit: number; height: number; width: number; shadow: string;
+  step: number; disabled: boolean; onChange: (value: number) => void; children: ReactNode;
+}) {
+  // Measured on screen, so a zoomed graph (short iPad screens) still maps the finger to the right value.
+  const drag = useRef<{ id: number; bottom: number; perUnit: number; frame: number; next: number } | null>(null);
+  const valueAt = (clientY: number, d: { bottom: number; perUnit: number }) => snapBar((d.bottom - clientY) / d.perUnit, step, max);
+  const push = (next: number) => {
+    const d = drag.current;
+    if (!d) return;
+    d.next = next;
+    if (!d.frame) d.frame = requestAnimationFrame(() => { d.frame = 0; onChange(d.next); });
+  };
+  const onPointerDown = (event: PointerEvent<HTMLDivElement>) => {
+    if (disabled || drag.current || (event.pointerType === "mouse" && event.button !== 0)) return;
+    event.currentTarget.setPointerCapture(event.pointerId);
+    const box = event.currentTarget.getBoundingClientRect();
+    const d = { id: event.pointerId, bottom: box.bottom, perUnit: box.height / max, frame: 0, next: value };
+    drag.current = d;
+    push(valueAt(event.clientY, d));
+  };
+  const onPointerMove = (event: PointerEvent<HTMLDivElement>) => {
+    const d = drag.current;
+    if (d && d.id === event.pointerId) push(valueAt(event.clientY, d));
+  };
+  const onPointerEnd = (event: PointerEvent<HTMLDivElement>) => {
+    const d = drag.current;
+    if (!d || d.id !== event.pointerId) return;
+    drag.current = null;
+    if (d.frame) { cancelAnimationFrame(d.frame); onChange(d.next); }
+  };
+  const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (disabled) return;
+    const delta = event.key === "ArrowUp" || event.key === "ArrowRight" ? step : event.key === "ArrowDown" || event.key === "ArrowLeft" ? -step : 0;
+    if (!delta) return;
+    event.preventDefault();
+    onChange(snapBar(value + delta, step, max));
+  };
+  return (
+    <div role="slider" tabIndex={disabled ? -1 : 0} aria-label={`${label} bar`} aria-valuemin={0} aria-valuemax={max} aria-valuenow={value} aria-disabled={disabled}
+      data-drag-bar={label} className={`relative rounded-t-lg outline-none focus-visible:ring-4 focus-visible:ring-[#f2bc45]/60 ${disabled ? "" : "cursor-ns-resize touch-none"}`}
+      style={{ height, width, boxShadow: shadow }}
+      onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerEnd} onPointerCancel={onPointerEnd} onKeyDown={onKeyDown}>
+      {children}
+      <div className="pointer-events-none absolute left-1/2 grid -translate-x-1/2 place-items-center" style={{ bottom: Math.max(0, value * unit - 13) }}>
+        <span className="grid h-[26px] min-w-[38px] place-items-center rounded-full border-2 bg-white px-2 text-base font-black tabular-nums text-[#1c3226] shadow-md" style={{ borderColor: color }}>{value}</span>
       </div>
     </div>
   );

@@ -19,7 +19,7 @@ const lesson = makeMixedLesson({
     prompt: "The Measurelands Adventure Challenge!",
     speakText:
       "Professor Gauge says this is the final challenge! Days, calendars, time and measurement — all together. You are a true Measurelands explorer. Let's finish strong!",
-    badgeLabel: "Final Challenge",
+    badgeLabel: "Professor Gauge",
     introBody: [
       "The final Measurelands challenge!",
       "Days, calendars, time and measurement.",

@@ -1,8 +1,8 @@
 "use client";
 // Measurelands realm quests in the town: Beat the Clock (eight time orbs along the high street before the clock
 // runs out), Banish the Fog over the town square, and Help Tilly, one of the townsfolk, find her ruler. The play
-// is shared by every realm (useRealmQuestPlay); this is the town's part. Ground and Level 1 are a trail of week
-// stones seen from above: the orbs ring the stone in view and are tapped.
+// is shared by every realm (useRealmQuestPlay); this is the town's part. On Ground and Level 1 (a trail of week
+// stones up the high street) everything gathers round this week's stone, a short walk away.
 import { useMemo } from "react";
 import { useRealmQuestPlay, type RealmQuestWorld } from "@/components/world3d/realm-quests/useRealmQuestPlay";
 import { LostThingMesh, type GroundAt, type PlayerRef } from "@/components/world3d/realm-quests/RealmQuestScene";
@@ -25,6 +25,7 @@ const TILLY: QuestSpot = [-5, 34];
 const ruler: RealmQuestWorld["lostThing"] = (at) => <LostThingMesh kind="ruler" at={at} />;
 const ORB_RING = 8;
 
+/** `trail`: Ground and Level 1's week-stone layout; `standAt`: this week's stone there. Every level walks. */
 export function useMeasureRealmQuests({ level, trail, standAt, canStandAt, groundAt, player, fallbackLesson }: {
   level: MeasureLevel; trail: boolean; standAt: number; canStandAt: (x: number, z: number) => boolean; groundAt: GroundAt; player: PlayerRef;
   fallbackLesson: { level: string; week: number };
@@ -38,7 +39,7 @@ export function useMeasureRealmQuests({ level, trail, standAt, canStandAt, groun
     : CLOCK_ROUTE), [trail, centre]);
   const avoid = useMemo<QuestSpot[]>(() => [...LOST_TOOLS, ...TRAIL_TOOLS.map((at) => ({ at }))].map(({ at }) => [at[0], at[2]]), []);
   return useRealmQuestPlay({
-    realm: "measurement", levelKey: level, trail, player, canStandAt, groundAt,
+    realm: "measurement", levelKey: level, trail: false, player, canStandAt, groundAt,
     spots: trail ? TRAIL_SPOTS : TOWN_SPOTS, avoid, trailCentre: centre,
     explore: { kind: "clock", route, seconds: trail ? 60 : 75, glow: "#ffb020", body: "#ffd970", where: trail ? "the path" : "the high street" },
     fog: trail ? { at: [centre[0] - 6, centre[1] - 4], radius: 10, place: "the path" } : { at: [0, 0], radius: 13, place: "the town square" },

@@ -3,6 +3,9 @@
 import { useMemo, useState } from "react";
 import ReadAloudBtn from "@/components/ReadAloudBtn";
 import OptionReadAloudButton from "@/components/OptionReadAloudButton";
+import { MeasureTypedNumber } from "@/components/measurelands/MeasureTypedNumber";
+import { useLessonLevel } from "@/lib/level1-look";
+import { TYPED_PERIMETER_LEVELS } from "@/lib/measurelands-level4-6-hands-on";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
 
 type SurveyorTask = Extract<PracticeTask, { kind: "perimeterCalc" }>;
@@ -253,6 +256,11 @@ function Keypad({ answer, unit, hint, addends, onCorrect, onWrong }: { answer: n
 
 function McqRow({ options, correct, unit, onCorrect, onWrong }: { options: number[]; correct: number; unit: string; onCorrect: (response?: string) => void; onWrong: (response?: string) => void }) {
   const [wrong, setWrong] = useState<number | null>(null);
+  // Levels 4 and 5 type the perimeter total instead of picking it.
+  const level = useLessonLevel();
+  if (level !== null && TYPED_PERIMETER_LEVELS.includes(level) && options.includes(correct)) {
+    return <div className="mx-auto w-full max-w-[420px]"><MeasureTypedNumber label="What is the perimeter?" unit={unit} answer={correct} onCorrect={onCorrect} onWrong={onWrong} /></div>;
+  }
   return (
     <div className="grid grid-cols-3 gap-3">
       {options.map((n) => (

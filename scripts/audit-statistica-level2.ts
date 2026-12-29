@@ -6,6 +6,7 @@ import { getStatisticaLevel2TaskSet, STATISTICA_LEVEL2_LESSON_IDS } from "@/data
 import { getStatisticaWeeklyQuizTasks } from "@/data/activities/statistica/weeklyQuizBank";
 import { isPracticeTaskSafe } from "@/lib/task-safety";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
+import { dealsEachVoteOnce, interleaveVotes, MAX_TALLY_MARKS, MAX_VOTES_IN_COLUMN, votesForCounts } from "@/lib/statistica-level1-hands-on";
 
 let problems = 0;
 const check = (condition: boolean, message: string) => {
@@ -25,6 +26,9 @@ function auditTask(lessonId: string, task: PracticeTask) {
       const counts = task.categories.map((c) => ({ id: c.id, n: task.items.filter((it) => it.category === c.id).length }));
       const want = /MOST/.test(task.question) ? [...counts].sort((a, b) => b.n - a.n)[0]!.id : [...counts].sort((a, b) => a.n - b.n)[0]!.id;
       check(task.correctOptionIds[0] === want, `${lessonId}: collect answer must match gathered counts`);
+      // Votes onto the picture graph: every item becomes one vote card, and every column fits its pictures.
+      check(dealsEachVoteOnce(interleaveVotes(task.items, task.categories), task.items), `${lessonId}: collect votes must be every item once`);
+      check(counts.every((c) => c.n <= MAX_VOTES_IN_COLUMN), `${lessonId}: collect has a column too tall for the picture graph`);
       break;
     }
     case "statisticaSort": {
@@ -36,10 +40,12 @@ function auditTask(lessonId: string, task: PracticeTask) {
       // An animal people also eat fits a food group as well as Animals.
       const eaten = new Set(["fish", "chicken", "prawn", "lamb"]);
       check(!(labels.some((label) => label.includes("food")) && task.items.some((item) => eaten.has(item.label.toLowerCase()))), `${lessonId}: an item fits both Animals and a food group`);
+      // Drag into the groups: at most four hoops, so they sit two by two.
+      check(task.categories.length <= 4, `${lessonId}: sort has more groups than the hoops can show`);
       break;
     }
     case "statisticaTally": {
-      check(task.count >= 1 && task.count <= 25, `${lessonId}: tally count out of range`);
+      check(task.count >= 1 && task.count <= MAX_TALLY_MARKS, `${lessonId}: tally count out of range for the tap-to-draw box`);
       if (task.mode === "read") {
         const ans = task.options?.find((o) => o.id === task.correctOptionIds?.[0]);
         check(task.correctOptionIds?.length === 1 && ans?.label === String(task.count), `${lessonId}: tally read answer must match marks`);
@@ -50,6 +56,12 @@ function auditTask(lessonId: string, task: PracticeTask) {
       check(task.categories.length >= 2 && task.categories.every((c) => inRange(c.count)), `${lessonId}: graph counts must be 1..12`);
       // Only one display is drawn, so the prompt must not point at another one.
       check(!/(picture|column) graph and this/i.test(task.prompt), `${lessonId}: prompt points at a display that is not shown`);
+      if (task.mode === "build" && task.display !== "columns") {
+        // Votes onto the picture graph: one vote card for each vote, so the finished graph matches the data.
+        const votes = votesForCounts(task.categories);
+        check(task.categories.every((c) => votes.filter((v) => v.category === c.id).length === c.count), `${lessonId}: build votes must match the data`);
+        check(task.categories.every((c) => c.count <= MAX_VOTES_IN_COLUMN), `${lessonId}: build has a column too tall for the picture graph`);
+      }
       if (task.mode !== "build") {
         const ids = new Set(task.options?.map((o) => o.id));
         check(task.correctOptionIds?.length === 1 && ids.has(task.correctOptionIds[0]!), `${lessonId}: graph ${task.mode} needs one valid answer`);

@@ -14,7 +14,7 @@ import { DEFAULT_OUTFIT, type AvatarOutfit } from "@/lib/avatar/outfit";
 import { WORLD_AVATAR_SCALE, WORLD_AVATAR_SCALE_OFFSET } from "@/lib/world3d/world-scale";
 import { CAMERA_CLEARANCE, blocksFollowView, pickNearestDrawn } from "@/lib/world3d/camera-clearance";
 import { getStarpathDistrictDefinitions } from "@/lib/world3d/starpath-world-state";
-import { FogGuardian, TapAvatar } from "@/components/world3d/nexus-v2/NexusWorlds";
+import { FogGuardian } from "@/components/world3d/nexus-v2/NexusWorlds";
 import {
   Baked, Baker, CloudPuffs, CloudSea, Constellations, FloatingRocks, PLANAR, Planets, ShootingStars, SkyLanterns, SkySkiffs, SkyTramCabins, StarFalls, StarGate, StarMotes, StarSky,
   bakeGateFrame, bakeTramLine,
@@ -101,13 +101,17 @@ export type Layout = { signpost: V3; pads: V3[]; beacon: V3; trams: [V3, V3][]; 
 
 const angleTo = (a: V3, b: V3) => Math.atan2(b[2] - a[2], b[0] - a[0]);
 
+/** Ground and Level 1: the star bridge's width (walked from the landing to the finale) and how far out to each side its week stones sit. */
+const TRAIL_WALK_W = 4;
+const TRAIL_STONE_X = 3.6;
+
 export function makeLayout(s: Spec): Layout {
   const k = s.k, islands: Island[] = [];
   islands.push({ at: [0, 0, 0], r: s.plazaR, kind: "plaza" });
   let stones: V3[] = [];
   if (s.trail) {
     const z0 = -(s.plazaR + 5);
-    stones = Array.from({ length: WEEKS }, (_, i) => [(i % 2 ? 1 : -1) * 2.6, 0.2 + i * 0.22, z0 - i * 7.2] as V3);
+    stones = Array.from({ length: WEEKS }, (_, i) => [(i % 2 ? 1 : -1) * TRAIL_STONE_X, 0.2 + i * 0.22, z0 - i * 7.2] as V3);
     islands.push({ at: [0, 2.2, z0 - 7 * 7.2 - 13], r: 10, kind: "finale" });
     islands.push({ at: [0, -0.4, s.plazaR + 14], r: 6.5, kind: "dock", parent: 0 });
     const side: [number, number, number, number][] = [[-23, -1, -16, 9], [24, -2, -30, 8.5], [-25, 1.5, -46, 9.5], [26, 0.5, -58, 9.5], [-27, 3, -72, 8], [28, 4, -84, 8]];
@@ -143,6 +147,9 @@ export function makeLayout(s: Spec): Layout {
   if (!s.trail) {
     join(0, 1); join(0, 2); join(0, 3, 5.5); join(3, 4); join(3, 5); join(3, 6, 5.5);
     if (s.loops) { join(1, 4); join(2, 5); }
+  } else {
+    // Ground and Level 1: a star bridge from the landing to the finale, with the week stones along its sides.
+    join(0, islands.findIndex((isl) => isl.kind === "finale"), TRAIL_WALK_W);
   }
   islands.forEach((isl, i) => { if (isl.parent != null) join(isl.parent, i, isl.kind === "dock" ? 5 : 3.6); });
   const finale = islands.find((i) => i.kind === "finale")!;
@@ -156,8 +163,14 @@ export function makeLayout(s: Spec): Layout {
     const base = br ? (br.a === i ? angleTo(isl.at, islands[br.b].at) : angleTo(isl.at, islands[br.a].at)) : 0;
     return [isl.at[0] + Math.cos(base + off) * (isl.r - rr), isl.at[1] + 1.4, isl.at[2] + Math.sin(base + off) * (isl.r - rr)];
   };
+  // On the trail the lost shapes sit on the star bridge, between the stones.
+  const walkway = bridges[0];
+  const onWalkway = (x: number, z: number, lift: number): V3 => {
+    const t = THREE.MathUtils.clamp((z - walkway.pa[2]) / (walkway.pb[2] - walkway.pa[2]), 0, 1);
+    return [x, walkway.pa[1] + (walkway.pb[1] - walkway.pa[1]) * t + lift, z];
+  };
   const pickups: V3[] = s.trail
-    ? [[-7, 2, stones[1][2]], [7.5, 2.4, stones[3][2]], [-7.5, 2.8, stones[5][2]], [7, 3, stones[6][2] - 3], [0, 2.5, s.plazaR - 4.5]]
+    ? [onWalkway(-0.9, stones[1][2] - 3.6, 1.6), onWalkway(0.9, stones[3][2] - 3.6, 1.6), onWalkway(-0.9, stones[5][2] - 3.6, 1.6), onWalkway(0.9, stones[6][2] - 3.6, 1.6), [-5, 2.5, s.plazaR - 4.5]]
     : [pickupNear(0, 0.34), pickupNear(1, -0.36), s.hamlets >= 3 ? pickupNear(islands.findIndex((i) => i.kind === "hamlet" && i.parent === 1), 0, 7.5 + s.g * 0.3) : pickupNear(3, 1.4, 3.2), pickupNear(2, 0.36), pickupNear(5, -0.36)];
   // Cable cars (Level 3+): offset to one side of the bridges, pylons near the island edges.
   const trams: [V3, V3][] = [];
@@ -346,17 +359,6 @@ export function bakeLevel(s: Spec, L: Layout) {
   if (!s.trail) bakeSignpost(b, L.signpost);
   bakeStarWellBase(b, [0, 0, 0]);
   L.bridges.forEach((br) => bakeBridge(b, br.pa, br.pb, br.w, br.w > 5 ? "lamp" : "lampIce"));
-  // Little floating pebbles between the stepping stones (Ground, Level 1).
-  L.stones.slice(0, -1).forEach((a, i) => {
-    const c = L.stones[i + 1];
-    for (let q = 1; q <= 3; q++) { const t = q / 4; b.add(s.g ? "glass" : "sand", new THREE.CylinderGeometry(0.55, 0.45, 0.22, 7), [a[0] + (c[0] - a[0]) * t, a[1] + (c[1] - a[1]) * t, a[2] + (c[2] - a[2]) * t], [0, q, 0]); }
-  });
-  if (L.stones.length) {
-    const first = L.stones[0], last = L.stones[L.stones.length - 1];
-    for (let q = 1; q <= 2; q++) b.add(s.g ? "glass" : "sand", new THREE.CylinderGeometry(0.6, 0.5, 0.22, 7), [first[0] * (1 - q / 3), first[1] * (q / 3), (s.plazaR - 0.5) + (first[2] - s.plazaR + 0.5) * (q / 3)], [0, q, 0]);
-    const fz = L.finale.at[2] + L.finale.r - 0.5;
-    for (let q = 1; q <= 2; q++) b.add(s.g ? "glass" : "sand", new THREE.CylinderGeometry(0.6, 0.5, 0.22, 7), [last[0] * (1 - q / 3), last[1] + (L.finale.at[1] - last[1]) * (q / 3), last[2] + (fz - last[2]) * (q / 3)], [0, q, 0]);
-  }
   return { geos: b.build(PLANAR), obstacles, cameraColumns };
 }
 
@@ -501,9 +503,9 @@ export function StarLights({ cleared }: { cleared: number }) {
 
 /* ───────────── The whole Starpath for a level ───────────── */
 
-export function StarpathLevel({ level, data, progress, shattering, found, onFind, standAt, onTapStone, playerRef, route }: {
+export function StarpathLevel({ level, data, progress, shattering, found, onFind, onTapStone, playerRef, route }: {
   level: StarLevel; data: ReturnType<typeof useLevel>; progress: StarProgress; route: V3[]; shattering: boolean; found: boolean[]; onFind: (i: number) => void;
-  standAt: number; onTapStone: (i: number, state: StoneState) => void; playerRef?: React.MutableRefObject<{ x: number; z: number }>;
+  onTapStone: (i: number, state: StoneState) => void; playerRef?: React.MutableRefObject<{ x: number; z: number }>;
 }) {
   const { s, layout: L, geos } = data;
   const mats = starMaterials();
@@ -535,7 +537,8 @@ export function StarpathLevel({ level, data, progress, shattering, found, onFind
   const wisp = victory ? 0 : 0.14;
   const fogOf = (idx: number): number => {
     const isl = L.islands[idx];
-    if (isl.kind === "plaza" || isl.kind === "dock") return weeks === 0 ? 1 : wisp * 1.5;
+    // Ground and Level 1 walk out from the landing, so it only ever has wisps (the stones and the finale keep their Fog).
+    if (isl.kind === "plaza" || isl.kind === "dock") return weeks === 0 && !s.trail ? 1 : wisp * 1.5;
     if (isl.kind === "district") { const d = isl.d ?? 0, st = gateLooks[d]; return st === "completed" ? wisp : st === "current" ? 0.8 - restored[d] * 0.5 : 1; }
     if (isl.kind === "mid") return weeks >= 4 || victory ? wisp : 1 - weeks / 8;
     if (isl.kind === "hamlet" && isl.parent != null) return fogOf(isl.parent);
@@ -561,7 +564,7 @@ export function StarpathLevel({ level, data, progress, shattering, found, onFind
   return (
     <>
       <StarSky fog={1 - cleared} aurora={s.aurora} />
-      {s.trail ? null : <CameraObstacleColumns columns={data.cameraColumns} />}
+      <CameraObstacleColumns columns={data.cameraColumns} />
       <StarLights cleared={cleared} />
       <CloudSea fog={1 - cleared} />
       <CloudPuffs spots={puffs} opacity={s.trail ? 0.22 : 0.38} />
@@ -582,10 +585,7 @@ export function StarpathLevel({ level, data, progress, shattering, found, onFind
       <Citizens s={s} L={L} open={open} />
 
       {s.trail ? (
-        <>
-          {L.stones.map((at, k) => <StarStone key={k} at={at} week={k + 1} state={stones[k]} glass={s.g > 0} onTap={() => onTapStone(k, stones[k])} />)}
-          <TapAvatar target={[L.stones[standAt][0], L.stones[standAt][1] + 0.28, L.stones[standAt][2]]} />
-        </>
+        L.stones.map((at, k) => <StarStone key={k} at={at} week={k + 1} state={stones[k]} glass={s.g > 0} onTap={() => onTapStone(k, stones[k])} />)
       ) : (
         <>
           {districts.map((d, i) => {

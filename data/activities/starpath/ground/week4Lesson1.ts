@@ -36,7 +36,7 @@ export const WHERE_IS_IT_CONTENT = {
   activities: [
     { key: "find-it", title: "Find It", description: "Tap the object the positional clue describes.", taskKinds: ["starpathPositionFind"] },
     { key: "place-it", title: "Place It", description: "Drag an object into the position Geospin asks for.", taskKinds: ["starpathPositionPlace"] },
-    { key: "which-picture", title: "Which Picture?", description: "Choose the picture that shows the correct position.", taskKinds: ["starpathPositionPicture"] },
+    { key: "which-picture", title: "Put It There", description: "Put the object where the clue says.", taskKinds: ["starpathPositionPicture"] },
   ],
   reflection: { prompt: "Which position word did you use today?", options: ["Above", "Below", "Beside"] },
   practisedSkills: ["Find an object from a positional clue", "Place an object above, below or beside another", "Match a described position to a picture"],

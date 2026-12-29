@@ -1,6 +1,7 @@
 // Ground Number Nexus lesson generators, sampled across many seeds: every generated question has one
 // right answer, no repeated or equivalent choices, a solvable picture, and no spoken or flashed giveaway.
 import assert from "node:assert/strict";
+import fs from "node:fs";
 import type { PracticeTask } from "../data/activities/year1/practice-task";
 import { generatePrepWeek1Task } from "../data/activities/prep/week1";
 import { generatePrepWeek2Task } from "../data/activities/prep/week2";
@@ -11,8 +12,8 @@ import { generatePrepWeek6Task } from "../data/activities/prep/week6";
 import { generatePrepWeek7Task } from "../data/activities/prep/week7";
 import { generatePrepWeek8Task } from "../data/activities/prep/week8";
 import { generatePrepWeek9Task } from "../data/activities/prep/week9";
-import { generatePrepWeek10Task } from "../data/activities/prep/week10";
-import { generatePrepWeek11Task } from "../data/activities/prep/week11";
+import { generatePrepWeek10Task, resetPrepWeek10TaskSessionState } from "../data/activities/prep/week10";
+import { generatePrepWeek11Task, resetPrepWeek11TaskSessionState } from "../data/activities/prep/week11";
 import { generatePrepWeek12Task } from "../data/activities/prep/week12";
 import { groundAnswer } from "../lib/ground-answer";
 import { hopTrackPlan, isHopTask, isPairUpTask, isTouchCountTask, pairUnits, possiblePairs } from "../lib/ground-hands-on";
@@ -87,9 +88,29 @@ for (let week = 1; week <= 12; week += 1) {
       }
       assert(!/(^|[^0-9])1 (gems|stars|crystals|robots|cubes|dots) (are|is)\b/i.test(`${t.prompt} ${t.speakText ?? ""}`), `${label} uses a plural after 1: "${t.prompt}".`);
       assert(!/\beach (gems|stars|blocks|cubes|dots|glowing dots|bolts|crystals|planets|rockets|robots|robot tokens|energy orbs|energy cells)\b/i.test(`${t.prompt} ${t.speakText ?? ""}`), `${label} says "each" with a plural: "${t.speakText}".`);
+      const shown = (t.shownSequence as Array<number | string> | undefined)?.filter((value): value is number => typeof value === "number") ?? [];
+      assert(shown.every((value) => value >= 0 && value <= 20), `${label} shows ${shown.join(", ")}, outside Ground's 0-20.`);
+      if (/biggest|smallest|comes first/i.test(String(t.prompt)) && t.kind === "groundMatch" && shown.length > 2) {
+        const rising = shown.every((value, index) => index === 0 || value > shown[index - 1]!);
+        const falling = shown.every((value, index) => index === 0 || value < shown[index - 1]!);
+        assert(!rising && !falling, `${label} shows ${shown.join(", ")} in order, so the answer is always the first or last card.`);
+      }
+      if (t.kind === "groundMatch" && /\bstart at\b|\bmove (back|forward)\b/i.test(String(t.speakText ?? ""))) {
+        assert(/\d/.test(String(t.prompt)), `${label} gives the move only by sound: "${t.speakText}".`);
+      }
+      if (t.kind === "groundMatch" && (t.promptType === "number_to_numeral" || (t.promptType === "numeral_to_group" && typeof t.shownNumeral !== "number")) && !shown.length && !/\d/.test(String(t.prompt)) && typeof t.targetNumber === "number" && say(t.targetNumber).test(String(t.speakText ?? ""))) {
+        assert(/listen|hear|said/i.test(String(t.prompt)), `${label} names its number only by sound, but the screen does not say to listen.`);
+      }
+      if (t.kind === "groundMatch" && t.promptType === "numeral_to_word" && typeof t.targetNumber === "number") {
+        assert(!new RegExp(`\\b${WORDS[t.targetNumber]}\\b`, "i").test(String(t.speakText ?? "")), `${label} reads the answer word aloud: "${t.speakText}".`);
+      }
+      assert(!/\b(six|sixteen)s\b/i.test(String(t.speakText ?? "")), `${label} says "${t.speakText}" (the plural is "sixes").`);
       const lessonKey = `${week}.${lesson}`;
+      if (t.kind === "groundSequence" || t.kind === "groundOrderTap") reach("counting order", lessonKey);
       if (t.kind === "groundMatch") {
         const match = task as Extract<PracticeTask, { kind: "groundMatch" }>;
+        const yesNo = match.options.every((option) => option.kind === "word" && /^(yes|no)$/i.test(option.word ?? ""));
+        if (week === 4 && yesNo) assert(!isTouchCountTask(match), `${label} is a quick-look yes/no item but tells the child to touch and count each one.`);
         if (isTouchCountTask(match)) {
           reach("touch", lessonKey);
           assert(!/instantly|quick|fast|spot|try not to count/i.test(`${match.prompt} ${match.speakText ?? ""}`), `${label} is a quick-look item but asks the child to count one by one.`);
@@ -123,6 +144,9 @@ for (let week = 1; week <= 12; week += 1) {
       if (t.kind === "groundBuild") {
         const build = task as Extract<PracticeTask, { kind: "groundBuild" }>;
         reach("build", lessonKey);
+        if (build.referenceGroup && build.buildMode !== "split" && /more to make|missing|more\b.*\bmake/i.test(build.prompt)) {
+          assert.equal(build.referenceRole, "givenPart", `${label} labels the part already there "Match this group", so a child copies it.`);
+        }
         const split = build.buildMode === "split";
         const traySize = Math.max(5, Math.min(20, build.maxBuild ?? build.targetNumber));
         const capacity = (split ? build.targetNumber : traySize) > 10 ? 20 : 10;
@@ -138,10 +162,47 @@ const expected: Record<string, string[]> = {
   touch: ["1.1", "1.2", "2.1", "2.2", "2.3", "4.2", "4.3", "7.1", "7.2", "7.3", "12.1"],
   pair: ["5.1", "5.2", "7.2", "7.3"],
   hop: ["8.2"],
+  "counting order": ["3.1", "3.2", "3.3"],
   build: ["1.1", "1.2", "2.2", "4.1", "4.2", "4.3", "5.1", "5.2", "6.1", "6.2", "6.3", "7.1", "7.2", "7.3", "12.1", "12.2"],
 };
 for (const [pattern, lessons] of Object.entries(expected)) {
   for (const lesson of lessons) assert(handsOn.get(pattern)?.has(lesson), `Week ${lesson.replace(".", " Lesson ")} lost its ${pattern} interaction.`);
 }
+
+// Sharing and pattern lessons: a session never asks the same question twice running, offers
+// real variety, and a wrong pattern choice never repeats correctly.
+const patternTokens = new Set<string>();
+const repeatsCorrectly = (tokens: readonly string[], unit: readonly string[]) => tokens.length % unit.length === 0 && tokens.every((token, index) => token === unit[index % unit.length]);
+for (const [week, reset] of [[10, resetPrepWeek10TaskSessionState], [11, resetPrepWeek11TaskSessionState]] as const) {
+  for (let lesson = 1; lesson <= 3; lesson += 1) {
+    for (const difficulty of ["easy", "hard"] as const) {
+      const where = `Week ${week} Lesson ${lesson} (${difficulty})`;
+      const answers = new Set<string>();
+      for (let session = 0; session < 200; session += 1) {
+        reset();
+        const looks = Array.from({ length: 10 }, () => {
+          const task = GENERATORS[week - 1]!(`y0-w${week}-l${lesson}`, difficulty) as unknown as Record<string, unknown>;
+          if (task.mode === "continue_pattern") answers.add(String(task.answer));
+          if (task.mode === "continue_pattern" || task.mode === "identify_pattern") {
+            for (const token of [task.sequence, task.options].flat(2) as string[]) if (token !== "?") patternTokens.add(token);
+          }
+          if (task.mode === "identify_pattern") {
+            const sequence = task.sequence as string[];
+            const wrong = (task.options as string[][]).filter((option) => option.join() !== (task.answer as string[]).join());
+            for (const option of wrong) assert(!repeatsCorrectly(sequence, option), `Week 11 Lesson 1 wrong unit ${option.join("-")} also builds ${sequence.join("-")}.`);
+          }
+          return JSON.stringify([task.prompt, task.sequence, task.total, task.groups, task.groupSize]);
+        });
+        looks.forEach((look, index) => assert(index === 0 || look !== looks[index - 1], `${where} asks the same question twice running: ${look}.`));
+        assert(new Set(looks).size >= 3, `${where} has only ${new Set(looks).size} different questions in 10.`);
+      }
+      if (week === 11 && lesson === 2) assert(answers.size >= 2, `${where} always has the same answer.`);
+    }
+  }
+}
+
+// Every pattern picture has its own drawing: a name the token art does not know falls back to a plain dot.
+const tokenSource = fs.readFileSync(new URL("../components/ground/GroundObjectToken.tsx", import.meta.url), "utf8");
+for (const token of patternTokens) assert.match(tokenSource, new RegExp(`\\b${token}: "`), `Pattern picture "${token}" has no drawing, so it shows as a plain dot.`);
 
 console.log(`Ground Number Nexus generated lessons: ${checks} sampled questions across 12 weeks pass (options, paths, comparisons, spoken giveaways).`);

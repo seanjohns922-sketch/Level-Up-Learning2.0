@@ -5,6 +5,9 @@ import { ArrowUp, ArrowDown, ArrowLeft, ArrowRight, Check, RotateCcw, Play } fro
 import ReadAloudBtn from "@/components/ReadAloudBtn";
 import { TaskHeading } from "@/components/starpath/StarpathShapeTaskCard";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
+import StarpathTypedChoice from "@/components/starpath/StarpathTypedChoice";
+import { useLessonLevel } from "@/lib/level1-look";
+import { typedPointTask } from "@/lib/starpath-level4-6-hands-on";
 import { runCommands, samePoint, shortestSteps, type MoveDir, type Point } from "@/data/activities/starpath/level5/coordinates";
 
 type Task = Extract<PracticeTask, { kind: "starpathCoordinate" }>;
@@ -28,6 +31,8 @@ export default function StarpathCoordinateCard({ task, onCorrect, onWrong }: { t
   const cx = (x: number) => PAD_L + x * STEP;
   const cy = (y: number) => PAD_T + (bounds.y - y) * STEP;
 
+  // Level 5: a point's coordinates are typed, x then y, not picked.
+  const typedPoint = typedPointTask(useLessonLevel(), task);
   const [axisLabels, setAxisLabels] = useState<Record<string,string>>({});
   const [selected, setSelected] = useState<Point | null>(null);
   const [chosen, setChosen] = useState<string | null>(null);
@@ -141,7 +146,10 @@ export default function StarpathCoordinateCard({ task, onCorrect, onWrong }: { t
         </svg>
       </div>
 
-      {task.render === "options" ? (
+      {typedPoint ? (
+        <StarpathTypedChoice kind="point" options={task.options ?? []} locked={settled}
+          onAnswer={(id, typed) => { setSettled(true); if (id && (task.correctOptionIds ?? []).includes(id)) onCorrect(id); else onWrong(id ?? typed); }} />
+      ) : task.render === "options" ? (
         <>
           <div className="mx-auto grid max-w-md gap-2 sm:grid-cols-3">
             {task.options?.map((option) => (

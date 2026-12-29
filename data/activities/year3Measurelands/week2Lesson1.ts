@@ -114,7 +114,7 @@ function buildAboutMetreTask(memory: LessonMemory): UnitTask {
     correctOption: yes ? "Yes, about 1 metre" : "No",
     feedback: {
       correct: yes ? `Yes — ${withArticle(object.label)} is about one metre.` : `That's right — ${withArticle(object.label)} is not about a metre.`,
-      wrong: yes ? `Look again — ${withArticle(object.label)} is about one metre long.` : `${withCapitalArticle(object.label)} is not about a metre long.`,
+      wrong: yes ? `Picture a metre stick — ${withArticle(object.label)} is about one metre long.` : `${withCapitalArticle(object.label)} is not about a metre long.`,
     },
   };
 }

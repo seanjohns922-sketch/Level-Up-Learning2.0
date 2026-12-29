@@ -1,5 +1,6 @@
 import { tensAndOnes } from "@/data/activities/year1/number-words";
 import { patternTokenName, type PracticeTask, type Year1PatternToken } from "@/data/activities/year1/practice-task";
+import { skipJumpPlan, skipJumpPrompt } from "@/lib/level1-hands-on";
 
 const then = (items: unknown[]) => items.join(", then ");
 const each = (n: number, word: string) => `${n} ${n === 1 ? word.replace(/s$/, "") : word}`;
@@ -52,11 +53,15 @@ export function level1Answer(task: PracticeTask): string | null {
   const itemLabel = () => (t.items ?? []).find((o: { id: string }) => o.id === t.correctOptionId)?.label ?? null;
   const orderedItems = () => then(t.orderedIds.map((id: string) => t.items.find((o: { id: string }) => o.id === id)?.label));
   const byOrder = (items: { label: string; order: number }[]) => [...items].sort((a, b) => a.order - b.order);
-  const groupsAnswer = (perGroup: number) => `${perGroup} in each group`;
+  // Sharing marks the whole number in each group; any that cannot go round are left over.
+  const groupsAnswer = (total: number, groups: number) => {
+    const leftOver = total % groups;
+    return `${Math.floor(total / groups)} in each group${leftOver ? ` with ${leftOver} left over` : ""}`;
+  };
   switch (task.kind) {
     case "numberLineTap": return String(t.target);
     case "equalGroups": return `${t.perGroup} in each group`;
-    case "addDots": return `${t.a} dots and ${t.b} dots`;
+    case "addDots": return `${each(t.a, "dots")} and ${each(t.b, "dots")}`;
     case "ppw":
       if (t.mode === "build") return `${t.a} and ${t.b}`;
       return String(t.mode === "missingWhole" ? t.whole : t.missing === "a" ? t.a : t.b);
@@ -71,7 +76,7 @@ export function level1Answer(task: PracticeTask): string | null {
     case "moneyEnough": return t.answer === "YES" ? "Yes" : "No";
     case "moneyHowMuchMore": case "moneyChangeUp": case "moneyAddPrices": return `$${t.answer}`;
     case "whatHappened": return `${t.before} ${t.answerOp === "add" ? "+" : "-"} ${Math.abs(t.before - t.after)} = ${t.after}`;
-    case "shareDrag": case "shareDeal": case "groupBoxesTap": case "groupBoxesInput": return groupsAnswer(t.total / t.groups);
+    case "shareDrag": case "shareDeal": case "groupBoxesTap": case "groupBoxesInput": return groupsAnswer(t.total, t.groups);
     case "shareFair": return t.isFair ? "Yes" : "No";
     case "packBoxes": return `${each(t.total / t.perBox, "boxes")} with ${t.perBox} in each`;
     case "groupGrabBags": return `${each(t.total / t.size, "bags")} with ${t.size} in each`;
@@ -109,6 +114,7 @@ export function level1Answer(task: PracticeTask): string | null {
       return itemLabel();
     case "capacityMeasure":
       if (t.scene === "count" || t.scene === "difference") return each(t.correctAnswer, "cups");
+      if (t.scene === "fairChoose") return "The one that uses the same unit both times";
       if (t.scene === "fairJudge") return t.correctProblem;
       if (t.scene === "order") return orderedItems();
       if (t.scene === "betterUnit") return t.sensibleUnits.find((u: { id: string }) => u.id === t.correctOptionId)?.label ?? null;
@@ -181,6 +187,7 @@ export function level1Answer(task: PracticeTask): string | null {
       if (t.mode === "compare") return optionLabel();
       return t.mode === "repair" ? `The two corners with the gap between them` : `Join the stars around the ${t.shapeLabel}, one corner at a time`;
     case "starpathRouteBuild": return fullRoute(t);
+    case "starpathRouteRecord": return t.route.join(", ");
     case "starpathRouteDebug": { const i = t.steps.findIndex((s: { id: string }) => s.id === t.wrongStepId); return `Step ${i + 1}, ${t.steps[i].direction}`; }
     case "starpathDirectionPath": return t.steps.map((s: { direction: string }) => s.direction).join(", ");
     case "starpathDirectionChoice": return t.options.find((o: { id: string }) => o.id === t.correctOptionId)?.direction ?? null;
@@ -207,6 +214,7 @@ export function level1Speech(task: PracticeTask): string {
   const story = typeof t.story === "string" ? t.story : "";
   switch (task.kind) {
     case "numberLadder": return `Climb from ${t.start} to ${t.target}.`;
+    case "mcq": { const jump = skipJumpPlan(task); return jump && task.kind === "mcq" ? skipJumpPrompt(task, jump) : ""; }
     case "tensOnesMcq": return "Tap the tens and ones that match the number.";
     case "equalGroups": return `Share ${t.groups * t.perGroup} counters equally into ${t.groups} groups.`;
     case "addDots": return `Show ${t.a} and ${t.b} with dots.`;
@@ -218,7 +226,7 @@ export function level1Speech(task: PracticeTask): string {
     case "storyOpChoice": return `${story} Should you add or take away?`;
     case "missingOperation": return `${story} Is it plus or minus?`;
     case "storySolve": case "twoMats": case "buildStory": case "compareBars": return story;
-    case "whatHappened": return `It started with ${t.before}. Now there are ${t.after}. What happened?`;
+    case "whatHappened": return `It started with ${t.before}. Now there are ${t.after}. How many were added or taken away?`;
     case "barModel": return `The whole is ${t.total}. One part is ${t.part}. What is the missing part?`;
     case "moneyMakeAmount": return `Put ${t.target} dollars in the purse.`;
     case "moneyEnough": return `You have ${t.have} dollars. The toy costs ${t.cost} dollars. Do you have enough?`;

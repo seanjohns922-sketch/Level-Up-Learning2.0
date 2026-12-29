@@ -3,6 +3,7 @@
 import { useState } from "react";
 import type { BuildTheWholeQuestion } from "@/data/activities/year2/lessonEngine";
 import ReadAloudBtn from "@/components/ReadAloudBtn";
+import CopyThePart from "@/components/level3/hands-on/CopyThePart";
 
 function WholeBar({ parts, activeParts }: { parts: number; activeParts: number }) {
   return (
@@ -43,9 +44,23 @@ export default function BuildTheWhole({
   onCorrect?: () => void;
   onWrong?: (studentAnswer?: string) => void;
 }) {
-  const [selectedParts, setSelectedParts] = useState(1);
   const [pickedId, setPickedId] = useState<string | null>(null);
-  const [pickedTotal, setPickedTotal] = useState<number | null>(null);
+
+  // Building the whole, or finding it from what one part is worth: copy the part along a whole strip.
+  if ((questionData.mode === "build_whole" || questionData.mode === "fill_total") && typeof questionData.answer === "number") {
+    return (
+      <CopyThePart
+        prompt={questionData.prompt}
+        denominator={questionData.denominator}
+        fractionLabel={questionData.fractionLabel}
+        unitValue={questionData.mode === "fill_total" ? questionData.unitValue : undefined}
+        answer={questionData.answer}
+        choices={questionData.mode === "fill_total" ? questionData.options?.flatMap((option) => (option.total === undefined ? [] : [option.total])) : undefined}
+        onCorrect={onCorrect}
+        onWrong={onWrong}
+      />
+    );
+  }
 
   return (
     <div className="rounded-3xl border border-gray-200 bg-white p-6 shadow-sm">
@@ -54,62 +69,6 @@ export default function BuildTheWhole({
         <ReadAloudBtn text={questionData.prompt} />
       </div>
       <p className="mt-2 text-sm text-slate-600">Use the part to work out the whole.</p>
-
-      {questionData.mode === "build_whole" ? (
-        <div className="mt-6 rounded-2xl border border-amber-100 bg-amber-50 p-4">
-          <WholeBar parts={questionData.denominator} activeParts={selectedParts} />
-          <div className="mt-4 flex items-center gap-3">
-            <button
-              type="button"
-              onClick={() => setSelectedParts((value) => Math.max(1, value - 1))}
-              className="rounded-xl border border-gray-300 bg-white px-4 py-2 font-black"
-            >
-              - Part
-            </button>
-            <div className="text-lg font-black text-slate-900">{selectedParts} parts selected</div>
-            <button
-              type="button"
-              onClick={() => setSelectedParts((value) => Math.min(questionData.denominator + 1, value + 1))}
-              className="rounded-xl border border-gray-300 bg-white px-4 py-2 font-black"
-            >
-              + Part
-            </button>
-          </div>
-          <button
-            type="button"
-            onClick={() => (selectedParts === questionData.answer ? onCorrect?.() : onWrong?.(String(selectedParts)))}
-            className="mt-4 w-full rounded-2xl bg-amber-500 px-5 py-3 font-black text-white hover:bg-amber-600"
-          >
-            Check whole
-          </button>
-        </div>
-      ) : null}
-
-      {questionData.mode === "fill_total" ? (
-        <div className="mt-6 grid gap-3">
-          {questionData.options?.map((option) => (
-            <button
-              key={option.id}
-              type="button"
-              onClick={() => setPickedTotal(option.total ?? null)}
-              className={[
-                "rounded-2xl border px-5 py-4 text-left text-xl font-black",
-                pickedTotal === option.total ? "border-amber-400 bg-amber-50" : "border-gray-200 bg-white",
-              ].join(" ")}
-            >
-              {option.total}
-            </button>
-          ))}
-          <button
-            type="button"
-            onClick={() => (pickedTotal === questionData.answer ? onCorrect?.() : onWrong?.(String(pickedTotal)))}
-            disabled={pickedTotal === null}
-            className="rounded-2xl bg-amber-500 px-5 py-3 font-black text-white hover:bg-amber-600 disabled:opacity-40"
-          >
-            Check answer
-          </button>
-        </div>
-      ) : null}
 
       {questionData.mode === "pick_whole" ? (
         <div className="mt-6">

@@ -15,6 +15,15 @@ export type ChanceVisual =
   | { type: "convergence"; expected: number; samples: { trials: number; value: number }[]; eventLabel?: string }
   | { type: "scale"; highlight?: "certain" | "likely" | "even" | "unlikely" | "impossible"; value?: number };
 export type StarpathShape = "circle" | "oval" | "triangle" | "square" | "rectangle";
+
+/** One Level 1 Starpath teach card: a title, a tip, and either shapes or a row of route arrows. */
+export type StarpathTeachCard = {
+  title: string;
+  tip: string;
+  shapes?: Array<{ shape: StarpathShape; colour: string; rotation?: number; scale?: number }>;
+  /** Route steps in order; a step marked wrong is drawn as the broken one. */
+  arrows?: Array<{ direction: "up" | "down" | "left" | "right"; wrong?: boolean }>;
+};
 export type Year1PatternToken =
   | "amber-star"
   | "cyan-gem"
@@ -26,6 +35,27 @@ export type Year1PatternToken =
 /** What a child hears and reads for each pattern token: the gem is light blue, and children call that blue. */
 export function patternTokenName(token: Year1PatternToken): string {
   return token === "cyan-gem" ? "blue gem" : token.replace("-", " ");
+}
+
+export const YEAR1_PATTERN_TOKENS: readonly Year1PatternToken[] = [
+  "amber-star",
+  "cyan-gem",
+  "rose-robot",
+  "blue-circle",
+  "green-square",
+  "violet-triangle",
+];
+
+const PATTERN_TOKEN_BY_NAME = new Map(YEAR1_PATTERN_TOKENS.map((token) => [patternTokenName(token), token] as const));
+
+/** Reverse of patternTokenName: "blue gem" -> "cyan-gem". Unknown names give undefined. */
+export function patternTokenFromName(name: string): Year1PatternToken | undefined {
+  return PATTERN_TOKEN_BY_NAME.get(name.trim());
+}
+
+/** Turns a pattern row label ("blue gem · rose robot") back into its tokens; unknown parts give undefined. */
+export function patternTokensFromRowLabel(label: string): (Year1PatternToken | undefined)[] {
+  return label.split("·").map(patternTokenFromName);
 }
 
 export type StarpathObjectSceneItem = {
@@ -138,6 +168,13 @@ export function diffPick(
   if (difficulty === "medium") return medium;
   return hard;
 }
+
+/** Ground W9/W10: after the hands-on step the child taps how many. Both steps must be right. */
+export type GroundCountCheck = {
+  prompt: string;
+  options: number[];
+  answer: number;
+};
 
 export type PracticeTask = (
   | {kind:"level8Question";realm:import("@/lib/level8-config").Level8Realm;prompt:string;speakText:string;options:string[];answer:string;question:import("@/data/activities/level8/shared").Level8Question;feedback:{correct:string;wrong:string}}
@@ -482,6 +519,8 @@ export type PracticeTask = (
       introPrompt?: string;
       targetNumber: number;
       targetNumberName?: string;
+      /** A subitising (quick-look) item: the amount is seen at once, never touched and counted one by one. */
+      quickLook?: boolean;
       visualType: "ground-number-card" | "ground-quantity-card" | "ground-flash-match-card";
       promptType:
         | "number_to_numeral"
@@ -549,6 +588,8 @@ export type PracticeTask = (
         objectType: "dots" | "gems" | "stars" | "blocks" | "robot_tokens" | "energy_orbs" | "crystals" | "bolts" | "futuristic_coins" | "planets" | "rockets" | "number_orbs";
         patternLayout?: "dice" | "ten_frame" | "domino" | "finger" | "symmetry";
       };
+      /** "givenPart": the reference is the part already there and the child builds the rest, not a copy. */
+      referenceRole?: "copy" | "givenPart";
       buildMode?: "single" | "split";
       exampleParts?: number[];
       showExample?: boolean;
@@ -784,6 +825,7 @@ export type PracticeTask = (
       start: number;
       change: number;
       object: "crystals" | "robots" | "stars";
+      countCheck?: GroundCountCheck;
     }
   | {
       kind: "groundFoundation";
@@ -793,6 +835,16 @@ export type PracticeTask = (
       total: number;
       change: number;
       object: "crystals" | "robots" | "stars";
+      countCheck?: GroundCountCheck;
+    }
+  | {
+      kind: "groundFoundation";
+      mode: "which_change";
+      prompt: string;
+      speakText?: string;
+      before: number;
+      after: number;
+      object: "crystals" | "robots" | "stars";
     }
   | {
       kind: "groundFoundation";
@@ -801,6 +853,7 @@ export type PracticeTask = (
       speakText?: string;
       total: number;
       groups: number;
+      countCheck?: GroundCountCheck;
     }
   | {
       kind: "groundFoundation";
@@ -809,6 +862,7 @@ export type PracticeTask = (
       speakText?: string;
       total: number;
       groupSize: number;
+      countCheck?: GroundCountCheck;
     }
   | {
       kind: "groundFoundation";
@@ -2618,7 +2672,7 @@ export type PracticeTask = (
       before: number;
       after: number;
       answerOp: "add" | "subtract";
-      options: string[];
+      /** How many were added or taken away. */
       answer: number;
     }
   | {
@@ -2702,6 +2756,8 @@ export type PracticeTask = (
       /** Which teaching layout to render. Defaults to "shapes". */
       variant?: "shapes" | "objects" | "clues" | "levelOneShapes" | "builders" | "positions" | "positionsDepth" | "directions" | "maps" | "masterShapeMap" | "masterPathway" | "masterMission" | "featureEdges" | "featureSides" | "featureParallel" | "featureCompare" | "mapLocate" | "mapPositions" | "mapRoute" | "mapMission" | "mapDebug" | "objects3d" | "objectFeatures" | "l4Composite" | "l4Solids" | "l4Model" | "l4GridRef" | "l4GridRoute" | "l4LineSym" | "l4RotSym" | "l4Integrate" | "l5Nets" | "l5Coord" | "l5Trans" | "l5Integrate" | "l6Cross" | "l6Coord" | "l6Trans" | "l6Integrate";
       heading?: string;
+      /** Level 1: the lesson's own teach cards, drawn in place of the variant's fixed cards. */
+      cards?: StarpathTeachCard[];
     }
   | {
       // Level 2 · W1-4 — Shape Feature. Year 2 shape reasoning: straight vs
@@ -3392,6 +3448,8 @@ export type PracticeTask = (
       speakText: string;
       target: number;
       targetShape: StarpathShape;
+      /** The shape is found from its name or a clue: no silhouette to match, and option speakers say "Shape 1", not the name. */
+      nameOnly?: boolean;
       options: Array<{
         id: string;
         shape: StarpathShape;
@@ -3486,6 +3544,8 @@ export type PracticeTask = (
       prompt: string;
       speakText: string;
       target: number;
+      /** Read-aloud on the options would say "circle, circle, square": give no speaker and a neutral label. */
+      silentOptions?: boolean;
       options: Array<{
         id: string;
         shape: StarpathShape;
@@ -3797,6 +3857,12 @@ export type PracticeTask = (
       constructionRule?: "polygon" | "square" | "rectangle" | "parallel-pair" | "two-parallel-pairs";
       points: Array<{ r: number; c: number }>;
       missingEdgeIndex?: number;
+      /** Level 1 lessons: guided construction may go either way around from the start. */
+      eitherDirection?: boolean;
+      /** Level 1 lessons: build on the open 25-star grid with only the start drawn, as in the quiz. */
+      freeGrid?: boolean;
+      /** Level 1: each star is a button a keyboard or screen reader can reach and press. */
+      keyboardPoints?: boolean;
       secondShape?: {
         label: string;
         points: Array<{ r: number; c: number }>;
@@ -3853,6 +3919,8 @@ export type PracticeTask = (
       target: number;
       sceneId: string;
       hunts: Array<{ shape: StarpathShape; count: number }>;
+      /** Hide the count while hunting; once every shape is found the child types how many. */
+      askCount?: boolean;
       feedback: { correct: string; wrong: string };
     }
   | {

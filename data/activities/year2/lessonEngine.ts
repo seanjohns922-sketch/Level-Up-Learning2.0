@@ -1,5 +1,7 @@
 import type { Lesson } from "@/data/programs/year1";
 import type { ActivityType, LessonActivity } from "@/data/programs/types";
+import { LEVEL8_LESSON_MODE } from "@/lib/level8-config";
+import { choiceSlot, hasMeaningfulOrder, placeAnswer } from "@/lib/choice-order";
 
 export type PlaceValueName =
   | "hundred_thousands"
@@ -2125,251 +2127,155 @@ function year5PercentRealWorldMultiTemplates(): PercentAmountChoiceTemplate[] {
   ];
 }
 
+// Level 5 Week 11 Lesson 1 "Multi-step Problems" (AC9M5N09): additive and multiplicative money and
+// grouping stories with fresh numbers. Percentages of a quantity and discounts are Year 6
+// (AC9M6N07), so none appear here. Each story gives the number sentence that models it, plausible
+// wrong models and answers, and the steps in story order. A later step never prints the result of
+// an earlier one ("Your answer + 6 ="), so the child carries their own number forward.
+type Year5MultiStepStory = {
+  title: string;
+  prompt: string;
+  model: string;
+  wrongModels: string[];
+  answer: string;
+  wrongAnswers: string[];
+  steps: MultiStepMethodVisualData["steps"];
+  helper: string;
+  /** What the number sentence finds, so the decide question names the goal without a second question. */
+  finds: string;
+};
+
+function year5MultiStepStory(): Year5MultiStepStory {
+  const money = (value: number) => `$${formatMathNumber(value)}`;
+  const kind = randInt(0, 6);
+  if (kind === 0) {
+    const n = randInt(3, 6), price = pickOne([12, 15, 18, 20, 25]), fee = pickOne([4, 5, 6, 8]);
+    return {
+      title: "Tickets and a booking fee",
+      prompt: `A family buys ${n} tickets at ${money(price)} each and pays a ${money(fee)} booking fee. What is the total cost?`,
+      model: `${n} × ${money(price)} + ${money(fee)}`,
+      wrongModels: [`${n} + ${money(price)} + ${money(fee)}`, `${n} × (${money(price)} + ${money(fee)})`, `${n} × ${money(price)} − ${money(fee)}`],
+      answer: money(n * price + fee),
+      wrongAnswers: [money(n * price), money(n * (price + fee)), money(n * price - fee)],
+      steps: [{ prompt: `${n} × ${price} =`, answer: String(n * price) }, { prompt: `Your answer + ${fee} =`, answer: String(n * price + fee) }],
+      helper: "Find the cost of the tickets first.",
+      finds: "the total cost",
+    };
+  }
+  if (kind === 1) {
+    const n = randInt(3, 5), price = pickOne([16, 18, 24, 30, 35]), voucher = pickOne([5, 10, 15]);
+    return {
+      title: "Using a voucher",
+      prompt: `Mia buys ${n} books at ${money(price)} each and uses a ${money(voucher)} voucher. How much does she pay?`,
+      model: `${n} × ${money(price)} − ${money(voucher)}`,
+      wrongModels: [`${n} × (${money(price)} − ${money(voucher)})`, `${n} × ${money(price)} + ${money(voucher)}`, `${money(price)} − ${money(voucher)}`],
+      answer: money(n * price - voucher),
+      wrongAnswers: [money(n * (price - voucher)), money(n * price + voucher), money(n * price)],
+      steps: [{ prompt: `${n} × ${price} =`, answer: String(n * price) }, { prompt: `Your answer − ${voucher} =`, answer: String(n * price - voucher) }],
+      helper: "Find the cost of the books before using the voucher.",
+      finds: "how much Mia pays",
+    };
+  }
+  if (kind === 2) {
+    // The budget always covers the games, so the money left is never negative.
+    const n = randInt(3, 6), price = pickOne([6, 7, 8, 9, 12]);
+    const budget = pickOne([50, 60, 80, 100].filter((amount) => amount > n * price + 5));
+    return {
+      title: "Money left over",
+      prompt: `Leo has ${money(budget)}. He buys ${n} games at ${money(price)} each. How much money is left?`,
+      model: `${money(budget)} − ${n} × ${money(price)}`,
+      wrongModels: [`${money(budget)} − ${n} − ${money(price)}`, `${money(budget)} + ${n} × ${money(price)}`, `${money(budget)} ÷ ${n}`],
+      answer: money(budget - n * price),
+      wrongAnswers: [money(budget - n - price), money(n * price), money(budget - price)],
+      steps: [{ prompt: `${n} × ${price} =`, answer: String(n * price) }, { prompt: `${budget} − your answer =`, answer: String(budget - n * price) }],
+      helper: "Find what the games cost first.",
+      finds: "the money left",
+    };
+  }
+  if (kind === 3) {
+    const size = pickOne([4, 5, 6]), groups = randInt(6, 9), leave = randInt(2, 4), total = size * groups;
+    return {
+      title: "Groups remaining",
+      prompt: `${total} students form groups of ${size}. Then ${leave} groups leave for sport. How many groups remain?`,
+      model: `${total} ÷ ${size} − ${leave}`,
+      wrongModels: [`${total} − ${leave} ÷ ${size}`, `${total} ÷ (${size} − ${leave})`, `${total} × ${size} − ${leave}`],
+      answer: String(groups - leave),
+      wrongAnswers: [String(groups), String(total - leave), String(groups + leave)],
+      steps: [{ prompt: `${total} ÷ ${size} =`, answer: String(groups) }, { prompt: `Your answer − ${leave} =`, answer: String(groups - leave) }],
+      helper: "Find how many groups there are first.",
+      finds: "how many groups remain",
+    };
+  }
+  if (kind === 4) {
+    const serves = pickOne([4, 6]), times = randInt(2, 3), removed = randInt(2, 3);
+    return {
+      title: "Scale a recipe",
+      prompt: `A recipe serves ${serves} people. Sam makes it ${times} times, then gives away ${removed} serves. How many serves are left?`,
+      model: `${serves} × ${times} − ${removed}`,
+      wrongModels: [`${serves} + ${times} − ${removed}`, `${serves} × (${times} − ${removed})`, `${serves} × ${times} + ${removed}`],
+      answer: String(serves * times - removed),
+      wrongAnswers: [String(serves * times), String(serves + times - removed), String(serves * times + removed)],
+      steps: [{ prompt: `${serves} × ${times} =`, answer: String(serves * times) }, { prompt: `Your answer − ${removed} =`, answer: String(serves * times - removed) }],
+      helper: "Scale the recipe first.",
+      finds: "how many serves are left",
+    };
+  }
+  if (kind === 5) {
+    const n = 3, single = pickOne([7, 8, 9, 12]), pack = n * single - pickOne([2, 3, 4, 5]);
+    const saving = n * single - pack;
+    return {
+      title: "Compare two offers",
+      prompt: `Juice costs ${money(single)} a bottle, or ${money(pack)} for a pack of ${n}. How much do you save by buying the pack?`,
+      model: `${n} × ${money(single)} − ${money(pack)}`,
+      wrongModels: [`${money(pack)} − ${money(single)}`, `${n} × ${money(pack)} − ${money(single)}`, `${money(pack)} ÷ ${n}`],
+      answer: money(saving),
+      wrongAnswers: [money(pack - single), money(n * single), money(saving + single)],
+      steps: [{ prompt: `${n} × ${single} =`, answer: String(n * single) }, { prompt: `Your answer − ${pack} =`, answer: String(saving) }],
+      helper: "Find the cost of 3 single bottles first.",
+      finds: "the saving from buying the pack",
+    };
+  }
+  const shelves = randInt(4, 7), per = pickOne([6, 8, 9, 12]), extra = randInt(5, 15);
+  return {
+    title: "Books on shelves",
+    prompt: `A library has ${shelves} shelves with ${per} books on each, and ${extra} books on a trolley. How many books are there altogether?`,
+    model: `${shelves} × ${per} + ${extra}`,
+    wrongModels: [`${shelves} + ${per} + ${extra}`, `${shelves} × (${per} + ${extra})`, `${shelves} × ${per} − ${extra}`],
+    answer: String(shelves * per + extra),
+    wrongAnswers: [String(shelves * per), String(shelves + per + extra), String(shelves * per - extra)],
+    steps: [{ prompt: `${shelves} × ${per} =`, answer: String(shelves * per) }, { prompt: `Your answer + ${extra} =`, answer: String(shelves * per + extra) }],
+    helper: "Find the books on the shelves first.",
+    finds: "the number of books altogether",
+  };
+}
+
+// Decide: choose the number sentence that models the story (the N09 verb), not its answer.
 function year5MultiStepDecideTemplates(): MultiStepChoiceTemplate[] {
-  return [
-    {
-      prompt: "A jacket costs $200. It is 15% off, then a $10 fee is added. Which amount do you need to work out first?",
-      answer: "$170 sale price",
-      options: ["$170 sale price", "$30 final fee", "$210 starting cost", "$15 final price"],
-      helper: "Find the discount and sale price before adding the fee.",
-      visual: discountVisual({ item: "jacket", price: 200, percent: 15, ask: "discount" }, "price_tag", true),
-    },
-    {
-      prompt: "A game costs $60. It is 20% off. You buy 3 games. What single-game price do you use?",
-      answer: "$48",
-      options: ["$48", "$12", "$180", "$36"],
-      helper: "Find the discounted cost of one game before multiplying by 3.",
-      visual: discountVisual({ item: "game", price: 60, percent: 20, ask: "discount" }, "shop_item", true),
-    },
-    {
-      prompt: "Shop A gives 20% off $100. Shop B gives $25 off $100. Which final prices should be compared?",
-      answer: "$80 and $75",
-      options: ["$80 and $75", "$20 and $25", "$100 and $100", "$120 and $125"],
-      helper: "Compare final prices, not discount amounts.",
-      visual: discountVisual({ item: "shop offer", price: 100, percent: 20, ask: "discount" }, "percent_bar", true),
-    },
-    {
-      prompt: "A $120 item is 25% off. You have a $100 budget. What final price decides affordability?",
-      answer: "$90",
-      options: ["$90", "$30", "$100", "$145"],
-      helper: "Find the sale price before comparing with the budget.",
-      visual: discountVisual({ item: "budget item", price: 120, percent: 25, ask: "discount" }, "price_tag", true),
-    },
-    {
-      prompt: "A box holds 40 items. 25% are damaged, then 6 more are removed. How many good items remain?",
-      answer: "24",
-      options: ["24", "30", "10", "34"],
-      helper: "Find the damaged amount, then remove 6 more.",
-    },
-    {
-      prompt: "A recipe serves 4 people. You triple it, then remove 2 portions. How many portions are left?",
-      answer: "10",
-      options: ["10", "12", "6", "14"],
-      helper: "Scale first, then subtract.",
-    },
-    {
-      prompt: "A ticket costs $30. A family buys 4 tickets, then uses a $20 voucher. What is the amount paid?",
-      answer: "$100",
-      options: ["$100", "$120", "$50", "$80"],
-      helper: "Multiply the ticket cost first, then subtract the voucher.",
-    },
-    {
-      prompt: "A class has 32 students. They form groups of 4, then 2 groups leave. How many groups remain?",
-      answer: "6",
-      options: ["6", "8", "30", "4"],
-      helper: "Divide into groups first, then subtract groups.",
-    },
-    {
-      prompt: "A $75 bundle has $15 off, then 10% off the new price. What is the final price?",
-      answer: "$54",
-      options: ["$54", "$60", "$52.50", "$67.50"],
-      helper: "Subtract the fixed discount before applying 10%.",
-      visual: discountVisual({ item: "bundle", price: 75, percent: 10, ask: "discount" }, "price_tag", true),
-    },
-    {
-      prompt: "After a 25% discount, an item costs $75. What was the original price?",
-      answer: "$100",
-      options: ["$100", "$75", "$25", "$93.75"],
-      helper: "After 25% off, the final price is 75% of the original.",
-    },
-  ];
+  return Array.from({ length: 4 }, () => {
+    const story = year5MultiStepStory();
+    return {
+      // The goal stays in the question: without it ("the saving") more than one number sentence
+      // would fit the story, for example the pack price ÷ 3.
+      prompt: `${story.prompt.replace(/ (What|How)[^?]*\?$/, "")} Which number sentence finds ${story.finds}?`,
+      answer: story.model,
+      options: [...new Set([story.model, ...story.wrongModels])],
+      helper: "Follow the story in order.",
+    };
+  });
 }
 
 function year5MultiStepBuildTemplates(): MultiStepMethodTemplate[] {
-  return [
-    {
-      title: "Bike final cost",
-      prompt: "A bike costs $300. It is reduced by 20%, then a $15 service fee is added.",
-      contextLabel: "Find the discount, subtract it, then add the fee.",
-      visual: discountVisual({ item: "bike", price: 300, percent: 20, ask: "discount" }, "price_tag", true),
-      steps: [
-        { prompt: "Find 20% of 300", answer: "60" },
-        { prompt: "300 - 60 =", answer: "240" },
-        { prompt: "240 + 15 =", answer: "255" },
-      ],
-    },
-    {
-      title: "Three sale items",
-      prompt: "A $50 item is 20% off. You buy 3 items.",
-      contextLabel: "Find the sale price of one item, then multiply by 3.",
-      visual: discountVisual({ item: "sale item", price: 50, percent: 20, ask: "discount" }, "shop_item", true),
-      steps: [
-        { prompt: "Find 20% of 50", answer: "10" },
-        { prompt: "50 - 10 =", answer: "40" },
-        { prompt: "40 × 3 =", answer: "120" },
-      ],
-    },
-    {
-      title: "Budget shortfall",
-      prompt: "A game costs $80. It is 25% off. You have a $50 budget.",
-      contextLabel: "Find the sale price, then compare with the budget.",
-      visual: discountVisual({ item: "game", price: 80, percent: 25, ask: "discount" }, "price_tag", true),
-      steps: [
-        { prompt: "Find 25% of 80", answer: "20" },
-        { prompt: "80 - 20 =", answer: "60" },
-        { prompt: "60 - 50 =", answer: "10" },
-      ],
-    },
-    {
-      title: "Good items remain",
-      prompt: "A box holds 40 items. 25% are damaged. Then 6 more are removed.",
-      contextLabel: "Find damaged items, then remove 6 more from the good items.",
-      steps: [
-        { prompt: "Find 25% of 40", answer: "10" },
-        { prompt: "40 - 10 =", answer: "30" },
-        { prompt: "30 - 6 =", answer: "24" },
-      ],
-    },
-    {
-      title: "Shop comparison",
-      prompt: "Shop A gives 20% off $100. Shop B gives $25 off $100.",
-      contextLabel: "Calculate both final prices, then choose the cheaper one.",
-      visual: discountVisual({ item: "shop comparison", price: 100, percent: 20, ask: "discount" }, "percent_bar", true),
-      steps: [
-        { prompt: "Shop A discount: 20% of 100", answer: "20" },
-        { prompt: "Shop A final: 100 - 20", answer: "80" },
-        { prompt: "Shop B final: 100 - 25", answer: "75" },
-      ],
-    },
-    {
-      title: "Ticket voucher",
-      prompt: "A ticket costs $30. A family buys 4 tickets, then uses a $20 voucher.",
-      contextLabel: "Find the total ticket cost, then subtract the voucher.",
-      steps: [
-        { prompt: "30 × 4 =", answer: "120" },
-        { prompt: "120 - 20 =", answer: "100" },
-      ],
-    },
-    {
-      title: "Reverse price",
-      prompt: "After a 25% discount, an item costs $75.",
-      contextLabel: "The final price is 75% of the original.",
-      steps: [
-        { prompt: "75% of the original is 75. What is 25%?", answer: "25" },
-        { prompt: "75 + 25 =", answer: "100" },
-      ],
-    },
-    {
-      title: "Groups remaining",
-      prompt: "A class has 32 students. They form groups of 4, then 2 groups leave.",
-      contextLabel: "Find the number of groups first, then subtract groups.",
-      steps: [
-        { prompt: "32 ÷ 4 =", answer: "8" },
-        { prompt: "8 - 2 =", answer: "6" },
-      ],
-    },
-    {
-      title: "Fixed then percent discount",
-      prompt: "A $75 bundle has $15 off, then 10% off the new price.",
-      contextLabel: "Apply the fixed discount before the percentage discount.",
-      visual: discountVisual({ item: "bundle", price: 75, percent: 10, ask: "discount" }, "price_tag", true),
-      steps: [
-        { prompt: "75 - 15 =", answer: "60" },
-        { prompt: "Find 10% of 60", answer: "6" },
-        { prompt: "60 - 6 =", answer: "54" },
-      ],
-    },
-    {
-      title: "Scale and subtract",
-      prompt: "A recipe serves 4 people. You triple it, then remove 2 portions.",
-      contextLabel: "Scale the amount, then subtract the removed portions.",
-      steps: [
-        { prompt: "4 × 3 =", answer: "12" },
-        { prompt: "12 - 2 =", answer: "10" },
-      ],
-    },
-  ];
+  return Array.from({ length: 4 }, () => {
+    const story = year5MultiStepStory();
+    return { title: story.title, prompt: story.prompt, contextLabel: story.helper, steps: story.steps };
+  });
 }
 
 function year5MultiStepSolveTemplates(): MultiStepChoiceTemplate[] {
-  return [
-    {
-      prompt: "A $200 item has $30 taken off, then 20% off the new price. What is the final price?",
-      answer: "$136",
-      options: ["$136", "$130", "$160", "$150"],
-      helper: "Subtract $30 first, then apply 20% to the new price.",
-      visual: discountVisual({ item: "order matters", price: 200, percent: 20, ask: "discount" }, "price_tag", true),
-    },
-    {
-      prompt: "A $50 item is 20% off. You buy 3 items. What is the total cost?",
-      answer: "$120",
-      options: ["$120", "$150", "$90", "$40"],
-      helper: "Find one sale price, then multiply by 3.",
-      visual: discountVisual({ item: "3 items", price: 50, percent: 20, ask: "discount" }, "shop_item", true),
-    },
-    {
-      prompt: "Shop A gives 20% off $100. Shop B gives $25 off $100. Which is cheaper?",
-      answer: "Shop B",
-      options: ["Shop B", "Shop A", "They are equal", "Cannot tell"],
-      helper: "Compare the final prices.",
-      visual: discountVisual({ item: "shop offers", price: 100, percent: 20, ask: "discount" }, "percent_bar", true),
-    },
-    {
-      prompt: "After a 25% discount, an item costs $75. What was the original price?",
-      answer: "$100",
-      options: ["$100", "$75", "$25", "$93.75"],
-      helper: "75 is 75% of the original.",
-    },
-    {
-      prompt: "A $120 item is 25% off. You have a $100 budget. Can you afford it?",
-      answer: "Yes, $10 left",
-      options: ["Yes, $10 left", "No, $10 short", "Yes, $30 left", "No, $20 short"],
-      helper: "Find the final price, then compare with $100.",
-      visual: discountVisual({ item: "budget check", price: 120, percent: 25, ask: "discount" }, "price_tag", true),
-    },
-    {
-      prompt: "A box has 40 items. 25% are damaged, then 6 more are removed. How many good items remain?",
-      answer: "24",
-      options: ["24", "30", "34", "10"],
-      helper: "Find damaged items, then subtract the extra removed items.",
-    },
-    {
-      prompt: "A ticket costs $30. A family buys 4 tickets, then uses a $20 voucher. How much do they pay?",
-      answer: "$100",
-      options: ["$100", "$120", "$80", "$50"],
-      helper: "Multiply first, then subtract the voucher.",
-    },
-    {
-      prompt: "A $300 bike is 20% off, then a $15 fee is added. What is the final cost?",
-      answer: "$255",
-      options: ["$255", "$240", "$275", "$225"],
-      helper: "Find the sale price, then add the fee.",
-      visual: discountVisual({ item: "bike", price: 300, percent: 20, ask: "discount" }, "shop_item", true),
-    },
-    {
-      prompt: "A class has 32 students. They form groups of 4, then 2 groups leave. How many groups remain?",
-      answer: "6",
-      options: ["6", "8", "4", "30"],
-      helper: "Divide into groups, then subtract groups.",
-    },
-    {
-      prompt: "A $75 bundle has $15 off, then 10% off the new price. What is the final price?",
-      answer: "$54",
-      options: ["$54", "$60", "$52.50", "$67.50"],
-      helper: "The percent discount applies after the fixed discount.",
-      visual: discountVisual({ item: "bundle", price: 75, percent: 10, ask: "discount" }, "price_tag", true),
-    },
-  ];
+  return Array.from({ length: 4 }, () => {
+    const story = year5MultiStepStory();
+    return { prompt: story.prompt, answer: story.answer, options: [...new Set([story.answer, ...story.wrongAnswers])], helper: story.helper };
+  });
 }
 
 function strategyChoice(
@@ -2756,6 +2662,142 @@ function year5MultiStepCalculationTemplates(mode: string | undefined): MixedOper
     ...byMode.multi_step_calc_mult_div,
     ...byMode.multi_step_calc_mixed,
   ];
+}
+
+// Level 5 Week 11 Lesson 3 "Estimate & Check": fresh near-round calculations (not the Week 11
+// Lesson 2 strategy items), one neutral helper before answering and the worked estimate only
+// after, and choices in shuffled order. (Level 4 keeps the fixed list below.)
+// Level 5 divisibility (Weeks 3 and 12). Typed items ask for a number the test uses (a digit sum,
+// the last two digits, the one divisor that fits), never "Type Yes or No". Yes/No decisions are two
+// buttons, divisible and not divisible about equally often. Numbers are fresh each time, and the rule
+// box shows every test, so its title never names the answer.
+const YEAR5_DIVISIBILITY_RULES = {
+  type: "rule_box" as const,
+  title: "Divisibility tests",
+  steps: ["2: the last digit is even.", "3 or 9: the digit sum is a multiple of 3 or 9.", "4: the last two digits make a multiple of 4.", "5: the last digit is 0 or 5. 10: it is 0.", "6: it passes the tests for 2 and 3."],
+};
+const YEAR5_TEST_DIVISORS = [2, 3, 4, 5, 6, 9, 10] as const;
+const divides = (value: number, divisor: number) => value % divisor === 0;
+const digitTotal = (value: number) => String(value).split("").reduce((sum, digit) => sum + Number(digit), 0);
+
+function year5DivisibilityTyped(): TypedResponseQuestion {
+  const kind = randInt(0, 2);
+  if (kind === 0) {
+    const value = randInt(312, 9876);
+    const divisor = pickOne([3, 9] as const);
+    return { kind: "typed_response", prompt: `Type the digit sum used to test ${formatMathNumber(value)} for divisibility by ${divisor}.`, answer: String(digitTotal(value)), helper: "Add the digits.", placeholder: "Type the digit sum", visual: YEAR5_DIVISIBILITY_RULES };
+  }
+  if (kind === 1) {
+    const value = randIntWhere(1012, 9987, (candidate) => candidate % 100 >= 10);
+    return { kind: "typed_response", prompt: `Type the two-digit number you would check to test whether ${formatMathNumber(value)} is divisible by 4.`, answer: String(value % 100), helper: "Look at the end of the number.", placeholder: "Type the two digits", visual: YEAR5_DIVISIBILITY_RULES };
+  }
+  const value = randIntWhere(120, 2999, (candidate) => [4, 5, 9].filter((divisor) => divides(candidate, divisor)).length === 1);
+  const divisor = [4, 5, 9].find((candidate) => divides(value, candidate))!;
+  return { kind: "typed_response", prompt: `${formatMathNumber(value)} is divisible by just one of 4, 5 and 9. Type that divisor.`, answer: String(divisor), helper: "Test each one.", placeholder: "Type the divisor", visual: YEAR5_DIVISIBILITY_RULES };
+}
+
+function year5DivisibilityYesNo(): MultipleChoiceQuestion {
+  const divisor = pickOne(YEAR5_TEST_DIVISORS);
+  const divisible = randInt(0, 1) === 0;
+  const value = randIntWhere(120, 9999, (candidate) => divides(candidate, divisor) === divisible && (divisor === 10 || !divides(candidate, 10)));
+  return {
+    kind: "multiple_choice",
+    prompt: `Is ${formatMathNumber(value)} divisible by ${divisor}?`,
+    options: ["Yes", "No"],
+    answer: divisible ? "Yes" : "No",
+    helper: "Use the test, not long division.",
+    explanation: `${formatMathNumber(value)} ÷ ${divisor} ${divisible ? `= ${formatMathNumber(value / divisor)} exactly` : "leaves a remainder"}, so the answer is ${divisible ? "yes" : "no"}.`,
+    visual: YEAR5_DIVISIBILITY_RULES,
+  };
+}
+
+// Level 5 Weeks 9-10 "Which is larger: A or B?": two familiar values written in different forms
+// (fraction, decimal, percentage), sometimes equal, so "They are equal" is a real choice and 1/2 is
+// not the answer by habit.
+const YEAR5_FDP_FORMS: ReadonlyArray<{ value: number; forms: readonly string[] }> = [
+  { value: 0.1, forms: ["1/10", "0.1", "10%"] }, { value: 0.2, forms: ["1/5", "0.2", "20%"] },
+  { value: 0.25, forms: ["1/4", "0.25", "25%"] }, { value: 0.3, forms: ["3/10", "0.3", "30%"] },
+  { value: 0.4, forms: ["2/5", "0.4", "40%"] }, { value: 0.45, forms: ["0.45", "45%"] },
+  { value: 0.5, forms: ["1/2", "0.5", "50%"] }, { value: 0.6, forms: ["3/5", "0.6", "60%"] },
+  { value: 0.65, forms: ["0.65", "65%"] }, { value: 0.7, forms: ["7/10", "0.7", "70%"] },
+  { value: 0.75, forms: ["3/4", "0.75", "75%"] }, { value: 0.8, forms: ["4/5", "0.8", "80%"] },
+  { value: 0.9, forms: ["9/10", "0.9", "90%"] },
+];
+function year5CompareTwoValues(): MultipleChoiceQuestion {
+  const first = pickOne(YEAR5_FDP_FORMS);
+  const equal = randInt(0, 4) === 0;
+  const second = equal ? first : pickOne(YEAR5_FDP_FORMS.filter((entry) => entry !== first));
+  const formA = pickOne(first.forms);
+  const formB = pickOne(second.forms.filter((form) => form !== formA && (form.includes("%") !== formA.includes("%") || form.includes("/") !== formA.includes("/"))));
+  const answer = equal ? "They are equal" : first.value > second.value ? formA : formB;
+  const asPercent = (entry: (typeof YEAR5_FDP_FORMS)[number]) => `${Math.round(entry.value * 100)}%`;
+  return {
+    kind: "multiple_choice",
+    prompt: `Which is larger: ${formA} or ${formB}?`,
+    options: shuffle([formA, formB, "They are equal"]),
+    answer,
+    helper: "Write both in the same form first.",
+    explanation: `${formA} is ${asPercent(first)} and ${formB} is ${asPercent(second)}, so ${equal ? "they are equal" : `${answer} is larger`}.`,
+  };
+}
+
+function year5EstimateAndCheckQuestion(mode: "reasonableness_yes_no" | "estimate_closer" | "quick_estimate"): MultipleChoiceQuestion {
+  const near = (base: number, spread: number) => base + pickOne([-1, 1]) * randInt(1, spread);
+  const round2 = (value: number) => Math.round(value * 100) / 100;
+  const kind = pickOne(["add", "subtract", "multiply", "divide", "decimal"] as const);
+  let a: number, b: number, exact: number, estimate: number, step: number, op: string, about: string;
+  if (kind === "add") {
+    a = near(randInt(2, 9) * 100, 4); b = near(randInt(2, 8) * 10, 3); exact = a + b; op = "+";
+    estimate = Math.round(a / 100) * 100 + Math.round(b / 10) * 10; step = 50;
+    about = `${formatMathNumber(a)} is about ${formatMathNumber(Math.round(a / 100) * 100)} and ${b} is about ${Math.round(b / 10) * 10}`;
+  } else if (kind === "subtract") {
+    const top = randInt(5, 9), low = randInt(1, top - 2);
+    a = near(top * 100, 4); b = near(low * 100, 4); exact = a - b; op = "−";
+    estimate = (top - low) * 100; step = 100;
+    about = `${formatMathNumber(a)} is about ${top * 100} and ${formatMathNumber(b)} is about ${low * 100}`;
+  } else if (kind === "multiply") {
+    const tens = randInt(2, 9);
+    a = near(tens * 10, 2); b = randInt(3, 9); exact = a * b; op = "×";
+    estimate = tens * 10 * b; step = 100;
+    about = `${a} is about ${tens * 10}`;
+  } else if (kind === "divide") {
+    b = randInt(3, 9);
+    const quotient = randIntWhere(21, 89, (value) => value % 10 !== 0 && value % 10 !== 5);
+    a = b * quotient; exact = quotient; op = "÷";
+    estimate = Math.round(quotient / 10) * 10; step = 10;
+    about = `${formatMathNumber(a)} is about ${formatMathNumber(estimate * b)}, and ${formatMathNumber(estimate * b)} ÷ ${b} = ${estimate}`;
+  } else {
+    const whole = randInt(3, 8), other = randInt(1, 4);
+    a = round2(whole - randInt(1, 4) / 100); b = round2(other + pickOne([0.4, 0.5, 0.6])); exact = round2(a + b); op = "+";
+    estimate = Math.round(exact); step = 1;
+    about = `${formatDecimal(a)} is about ${whole}, so the total is about ${whole} + ${formatDecimal(b)}`;
+  }
+  const show = (value: number) => (kind === "decimal" ? formatDecimal(value) : formatMathNumber(value));
+  const calc = `${show(a)} ${op} ${show(b)}`;
+  if (mode === "reasonableness_yes_no") {
+    const sensible = randInt(0, 1) === 0;
+    // A wrong result is two steps off, upward when going down would leave nothing.
+    const off = kind === "decimal" ? 2 : step * 2;
+    const shown = sensible ? exact : round2(exact + (exact - off > 0 ? pickOne([-1, 1]) : 1) * off);
+    return {
+      kind: "multiple_choice",
+      prompt: `${calc} = ${show(shown)}. Does it make sense?`,
+      options: ["Yes", "No"],
+      answer: sensible ? "Yes" : "No",
+      helper: "Estimate first.",
+      explanation: `${about}, so the answer is about ${show(estimate)}. ${show(shown)} is ${sensible ? "close to that, so it makes sense" : "too far from that, so it does not make sense"}.`,
+    };
+  }
+  const spread = mode === "quick_estimate" ? step * 2 : step;
+  const options = [estimate - spread, estimate, estimate + spread].map(show);
+  return {
+    kind: "multiple_choice",
+    prompt: mode === "quick_estimate" ? `Quick estimate: ${calc}` : `Which estimate is closer for ${calc}?`,
+    options: shuffle(options),
+    answer: show(estimate),
+    helper: "Estimate first.",
+    explanation: `${about}, so the answer is about ${show(estimate)}.`,
+  };
 }
 
 function year5EstimateReasonablenessTemplates(mode: string | undefined): ReasonablenessChoiceTemplate[] {
@@ -4808,6 +4850,59 @@ function buildYear3Week5AdditionQuestion(config: GenericConfig): AdditionStrateg
   };
 }
 
+/** Year 4 Week 5 Lessons 2–3 (partition and compensate, choosing a strategy). */
+function isYear4Week5StrategyLesson(level: SupportedMathLevel, lesson: Lesson): boolean {
+  return level === 4 && lesson.week === 5 && lesson.lesson >= 2;
+}
+
+/** A 2-digit number just below a ten (17–89 ending in 7, 8 or 9), the kind compensation suits. */
+function nearTen() {
+  return randInt(1, 8) * 10 + randInt(7, 9);
+}
+
+// Year 4 sums for the strategies: a 3-digit number plus a 2-digit one, so making a friendly ten
+// (356 + 4 = 360, then + 25) or splitting into tens and ones (356 + 40 + 7) does real work.
+function buildYear4Week5AdditionQuestion(mode: "friendly_numbers" | "split"): AdditionStrategyQuestion {
+  let a = randInt(101, 989);
+  if (a % 10 === 0) a += randInt(1, 9);
+  const b = mode === "friendly_numbers" ? nearTen() : randInt(2, 8) * 10 + randInt(3, 9);
+  return {
+    kind: "addition_strategy",
+    prompt: `Solve ${a} + ${b}.`,
+    hint: mode === "friendly_numbers" ? "Make a friendly ten first, then add the rest." : `Split ${b} into tens and ones.`,
+    a,
+    b,
+    answer: a + b,
+    options: uniqueNumberOptions(a + b).map(Number),
+    mode,
+  };
+}
+
+// Year 4 differences for the strategies: splitting a 2-digit number that needs regrouping
+// (432 − 57), or taking a number just below a hundred, where counting up works (425 − 198).
+function buildYear4Week5SubtractionQuestion(mode: "split" | "fact_strategy"): SubtractionStrategyQuestion {
+  let total: number;
+  let remove: number;
+  if (mode === "split") {
+    remove = randInt(2, 8) * 10 + randInt(3, 9);
+    total = randInt(12, 99) * 10 + randInt(0, remove % 10 - 1);
+  } else {
+    remove = randInt(1, 6) * 100 - randInt(1, 3);
+    total = randInt(remove + 12, Math.min(999, remove + 320));
+  }
+  const answer = total - remove;
+  return {
+    kind: "subtraction_strategy",
+    prompt: `Solve ${total} - ${remove}.`,
+    hint: mode === "split" ? `Split ${remove} into tens and ones, then subtract each part.` : "Use a known fact or inverse addition fact.",
+    total,
+    remove,
+    answer,
+    options: uniqueNumberOptions(answer, 10).map(Number),
+    mode,
+  };
+}
+
 /** A random whole number in [min, max] other than `excluded`, so a second change never exactly undoes the first. */
 function randIntExcept(min: number, max: number, excluded: number) {
   if (excluded < min || excluded > max) return randInt(min, max);
@@ -4924,9 +5019,12 @@ function buildYear3Week6TwoStepWordProblem(
 
   const addSub = () => {
     if (useStretch) {
-      const total = randInt(320, 540);
+      const drawnTotal = randInt(320, 540);
       const morning = randInt(118, 210);
       const afternoon = randInt(62, 145);
+      // Never more tickets sold than there were (morning + afternoon can reach 355), and always
+      // some left over, so the answer and the bar model's leftover part are never 0 or negative.
+      const total = Math.max(drawnTotal, morning + afternoon + 20);
       const answer = total - (morning + afternoon);
       return {
         prompt: `There were ${total} tickets available. ${morning} were sold in the morning and ${afternoon} in the afternoon. How many tickets are left?`,
@@ -6426,9 +6524,17 @@ function roundingWordProblem(
   ];
 
   const style = randInt(1, 3);
-  if (style === 1) return style1Templates[randInt(0, style1Templates.length - 1)];
-  if (style === 2) return style2Templates[randInt(0, style2Templates.length - 1)];
-  return style3Templates[randInt(0, style3Templates.length - 1)];
+  const picked =
+    style === 1 ? style1Templates[randInt(0, style1Templates.length - 1)]
+      : style === 2 ? style2Templates[randInt(0, style2Templates.length - 1)]
+        : style3Templates[randInt(0, style3Templates.length - 1)];
+  // A crowd, a shop or a library "rounded to 0" reads oddly (and "1 toys" is wrong), so a number
+  // that rounds to 0 sits on a number line instead. The pick above still runs, so every other
+  // number keeps the context it always had.
+  if (roundToNearest(value, targetUnit) === 0) {
+    return { prompt: `Numbot is standing on ${fmt(value)} on a number line. What is ${fmt(value)} rounded to the nearest ${unitLabel}?`, helper: picked.helper };
+  }
+  return picked;
 }
 
 function supportedPlaces(config: GenericConfig) {
@@ -6513,6 +6619,10 @@ function generateAdditionStrategyQuestion(
 ): AdditionStrategyQuestion {
   if (isYear3Week5Lesson(level, lesson) && lesson.lesson === 1) {
     return buildYear3Week5AdditionQuestion(config);
+  }
+
+  if (isYear4Week5StrategyLesson(level, lesson) && (config.mode === "friendly_numbers" || config.mode === "split")) {
+    return buildYear4Week5AdditionQuestion(config.mode);
   }
 
   const profile = getDifficultyProfile(level, lesson.week);
@@ -8968,6 +9078,10 @@ function generateInteractiveQuestion(
       return buildYear3Week5SubtractionQuestion(lesson, config);
     }
 
+    if (isYear4Week5StrategyLesson(level, lesson) && mode !== "jump") {
+      return buildYear4Week5SubtractionQuestion(mode);
+    }
+
     let total = randInt(Math.max(12, min), Math.max(20, max));
     let remove = randInt(2, Math.min(18, total - 1));
 
@@ -9633,8 +9747,30 @@ function pickTemplateForActivityType<T extends { kind: string }>(
   activityType: "multiple_choice" | "typed_response"
 ): T {
   const matching = templates.filter((template) => template.kind === activityType);
-  const pool = matching.length > 0 ? matching : templates;
-  return pool[randInt(0, pool.length - 1)] ?? pool[0]!;
+  return pickBalancedTemplate(matching.length > 0 ? matching : templates);
+}
+
+function pickBalancedTemplate<T>(templates: readonly T[]): T {
+  return withBalancedChoices(templates, randInt(0, templates.length - 1));
+}
+
+// Level 6 choices were mostly written with the answer first. The templates whose choices can move
+// take the answer slots in turn, starting from a slot set by the list's first prompt, so a mode's
+// answers spread over the positions and a question always looks the same (choices whose order
+// means something stay as written).
+function withBalancedChoices<T>(templates: readonly T[], index: number): T {
+  const choicesOf = (template: T | undefined) => {
+    const { options, answer } = (template ?? {}) as { options?: unknown; answer?: unknown };
+    return Array.isArray(options) && typeof answer === "string" && options.every((option) => typeof option === "string") && !hasMeaningfulOrder(options)
+      ? { options: options as string[], answer }
+      : null;
+  };
+  const template = templates[index] ?? templates[0]!;
+  const choices = choicesOf(template);
+  if (!choices) return template;
+  const start = choiceSlot(String((templates[0] as { prompt?: unknown }).prompt ?? ""), 12);
+  const turn = templates.slice(0, index).filter((earlier) => choicesOf(earlier)).length;
+  return { ...template, options: placeAnswer(choices.options, choices.answer, start + turn) };
 }
 
 // Collect `count` distinct positive integers from a generator, excluding a set
@@ -9663,7 +9799,7 @@ function pickTemplateOfKindAtIndex<T extends { kind: string }>(
 ): T {
   const matching = templates.filter((template) => template.kind === activityType);
   const pool = matching.length > 0 ? matching : templates;
-  return pool[index % pool.length] ?? pool[0]!;
+  return withBalancedChoices(pool, index % pool.length);
 }
 
 function generateGenericQuestion(
@@ -9869,7 +10005,7 @@ function generateGenericQuestion(
         helper: "Use denominator 18.",
       },
     ] as const;
-    const chosen = templates[randInt(0, templates.length - 1)] ?? templates[0]!;
+    const chosen = pickBalancedTemplate(templates);
     return {
       kind: "multiple_choice",
       prompt: chosen.prompt,
@@ -9960,7 +10096,7 @@ function generateGenericQuestion(
         helper: "Compare the values, not just the numerators.",
       },
     ];
-    const chosen = templates[randInt(0, templates.length - 1)] ?? templates[0]!;
+    const chosen = pickBalancedTemplate(templates);
     return {
       kind: "multiple_choice",
       prompt: chosen.prompt,
@@ -10097,11 +10233,11 @@ function generateGenericQuestion(
       {
         prompt: "Which fraction sits closest to 3/4?",
         answer: "7/10",
-        options: ["5/8", "7/10", "4/5"],
+        options: ["5/8", "7/10", "5/6"],
         helper: "Compare each fraction's distance from 3/4.",
       },
     ];
-    const chosen = templates[randInt(0, templates.length - 1)] ?? templates[0]!;
+    const chosen = pickBalancedTemplate(templates);
     return {
       kind: "multiple_choice",
       prompt: chosen.prompt,
@@ -10252,7 +10388,7 @@ function generateGenericQuestion(
         helper: "The reason must compare fraction values, not just whole numbers.",
       },
     ];
-    const chosen = templates[randInt(0, templates.length - 1)] ?? templates[0]!;
+    const chosen = pickBalancedTemplate(templates);
     return {
       kind: "multiple_choice",
       prompt: chosen.prompt,
@@ -10361,7 +10497,7 @@ function generateGenericQuestion(
         helper: "Only one pair does not keep the same value.",
       },
     ];
-    const chosen = templates[randInt(0, templates.length - 1)] ?? templates[0]!;
+    const chosen = pickBalancedTemplate(templates);
     return { ...chosen, options: shuffle([...chosen.options]) };
   }
 
@@ -10417,9 +10553,9 @@ function generateGenericQuestion(
       {
         prompt: "Which is between 2 and 3?",
         answer: "13/6",
-        options: ["7/2", "11/4", "13/6"],
+        options: ["7/2", "13/4", "13/6"],
         helper: "Only one fraction lies after 2 but before 3.",
-        visual: makeFractionNumberLineVisual(["13/6", "11/4", "7/2"], "Fractions between 2 and 4", 4),
+        visual: makeFractionNumberLineVisual(["13/6", "13/4", "7/2"], "Fractions between 2 and 4", 4),
       },
       {
         prompt: "Which is larger: 13/6 or 2 1/6?",
@@ -10442,7 +10578,7 @@ function generateGenericQuestion(
       {
         prompt: "Which mixed or improper fraction is closest to 2?",
         answer: "11/6",
-        options: ["1 7/8", "9/4", "11/6"],
+        options: ["1 2/3", "9/4", "11/6"],
         helper: "Think about the distance from 2.",
       },
       {
@@ -10460,7 +10596,7 @@ function generateGenericQuestion(
       {
         prompt: "Which is largest?",
         answer: "2 2/5",
-        options: ["2 2/5", "12/5", "5/2"],
+        options: ["2 2/5", "9/5", "7/3"],
         helper: "Two fractions may be above 2, but one is closer to 2 1/2.",
       },
       {
@@ -10505,7 +10641,7 @@ function generateGenericQuestion(
         visual: makeFractionNumberLineVisual(["1 3/4", "9/5"], "Compare the two fractions", 3),
       },
     ];
-    const chosen = templates[randInt(0, templates.length - 1)] ?? templates[0]!;
+    const chosen = pickBalancedTemplate(templates);
     return {
       kind: "multiple_choice",
       prompt: chosen.prompt,
@@ -10659,7 +10795,7 @@ function generateGenericQuestion(
         placeholder: "Type the denominator",
       },
     ];
-    const chosen = templates[randInt(0, templates.length - 1)] ?? templates[0]!;
+    const chosen = pickBalancedTemplate(templates);
     return {
       ...chosen,
       inputType: "integer",
@@ -10809,7 +10945,7 @@ function generateGenericQuestion(
         placeholder: "Type both fractions",
       },
     ];
-    const chosen = templates[randInt(0, templates.length - 1)] ?? templates[0]!;
+    const chosen = pickBalancedTemplate(templates);
     return {
       ...chosen,
       inputType: "fraction",
@@ -10975,7 +11111,7 @@ function generateGenericQuestion(
         helper: "Use the lowest common denominator when you can.",
       },
     ];
-    const chosen = templates[randInt(0, templates.length - 1)] ?? templates[0]!;
+    const chosen = pickBalancedTemplate(templates);
     return {
       ...chosen,
       options: shuffle([...chosen.options]),
@@ -11005,7 +11141,7 @@ function generateGenericQuestion(
       { kind: "typed_response", prompt: "Solve 13/18 - 1/4.", answer: "17/36", helper: "A quarter can be renamed efficiently here.", placeholder: "Type a fraction or mixed number" },
       { kind: "typed_response", prompt: "Solve 5/12 + 7/8.", answer: "31/24", helper: "Choose one denominator, then combine.", placeholder: "Type a fraction or mixed number" },
     ];
-    const chosen = templates[randInt(0, templates.length - 1)] ?? templates[0]!;
+    const chosen = pickBalancedTemplate(templates);
     return {
       ...chosen,
       inputType: "flexible_fraction",
@@ -11035,7 +11171,7 @@ function generateGenericQuestion(
       { kind: "typed_response", prompt: "Solve 3 1/4 - 7/8.", answer: "19/8", helper: "Use eighths to keep the subtraction efficient.", placeholder: "Type a fraction or mixed number" },
       { kind: "typed_response", prompt: "Solve 5/3 + 2 1/6.", answer: "23/6", helper: "Convert both numbers into sixths if that is the cleanest route.", placeholder: "Type a fraction or mixed number" },
     ];
-    const chosen = templates[randInt(0, templates.length - 1)] ?? templates[0]!;
+    const chosen = pickBalancedTemplate(templates);
     return {
       ...chosen,
       inputType: "flexible_fraction",
@@ -11201,7 +11337,7 @@ function generateGenericQuestion(
         helper: "Check which result comes from combining fractions incorrectly.",
       },
     ];
-    const chosen = templates[randInt(0, templates.length - 1)] ?? templates[0]!;
+    const chosen = pickBalancedTemplate(templates);
     return {
       ...chosen,
       options: shuffle([...chosen.options]),
@@ -12670,11 +12806,14 @@ function generateGenericQuestion(
       ? {
           kind: "multiple_choice",
           prompt: `Fill the missing fraction when you count by 1/${denominator}: ${sequence.join(", ")}`,
+          // The count names one whole "1" (as the sequence does), never also d/d; spare steps of the
+          // same count fill any gap before the shared fallbacks, which could repeat a value (1/2 = 2/4).
           options: uniqueStringOptions(missingLabel, [
             `${Math.max(1, missingIndex - 1)}/${denominator}`,
             `${Math.min(denominator - 1, missingIndex + 1)}/${denominator}`,
-            nextAnswer,
+            nextStep === denominator ? "1" : nextAnswer,
             "1",
+            ...Array.from({ length: denominator - 1 }, (_, index) => `${index + 1}/${denominator}`),
           ]),
           answer: missingLabel,
           helper: `Keep adding another 1/${denominator} each time.`,
@@ -12859,7 +12998,7 @@ function generateGenericQuestion(
         placeholder: "Type the fraction",
       },
     ] as const;
-    const chosen = templates[randInt(0, templates.length - 1)] ?? templates[0]!;
+    const chosen = pickBalancedTemplate(templates);
     return {
       kind: "typed_response",
       prompt: chosen.prompt,
@@ -13015,7 +13154,7 @@ function generateGenericQuestion(
         },
       },
     ];
-    const chosen = templates[randInt(0, templates.length - 1)] ?? templates[0]!;
+    const chosen = pickBalancedTemplate(templates);
     return {
       kind: "typed_response",
       prompt: chosen.prompt,
@@ -13254,7 +13393,7 @@ function generateGenericQuestion(
         options: ["4", "0.4", "0.04", "0.004"],
       },
     ] as const;
-    const chosen = templates[randInt(0, templates.length - 1)] ?? templates[0]!;
+    const chosen = pickBalancedTemplate(templates);
     return {
       kind: "multiple_choice",
       prompt: chosen.prompt,
@@ -13332,7 +13471,7 @@ function generateGenericQuestion(
         options: ["3 + 0.2", "3 + 0.02", "3 + 0.002", "30 + 0.02"],
       },
     ] as const;
-    const chosen = templates[randInt(0, templates.length - 1)] ?? templates[0]!;
+    const chosen = pickBalancedTemplate(templates);
     return {
       kind: "multiple_choice",
       prompt: chosen.prompt,
@@ -13417,7 +13556,7 @@ function generateGenericQuestion(
         helper: "Compare tenths first, then hundredths.",
       },
     ] as const;
-    const chosen = templates[randInt(0, templates.length - 1)] ?? templates[0]!;
+    const chosen = pickBalancedTemplate(templates);
     return {
       kind: "multiple_choice",
       prompt: chosen.prompt,
@@ -13442,7 +13581,7 @@ function generateGenericQuestion(
       { prompt: "0.875 + 3.4 =", answer: "4.275" },
       { prompt: "15 - 8.945 =", answer: "6.055" },
     ] as const;
-    const chosen = templates[randInt(0, templates.length - 1)] ?? templates[0]!;
+    const chosen = pickBalancedTemplate(templates);
     return {
       kind: "typed_response",
       prompt: chosen.prompt,
@@ -13604,7 +13743,7 @@ function generateGenericQuestion(
       { prompt: "18.003 - 9.998 =", answer: "8.005" },
       { prompt: "5.607 + 8.908 =", answer: "14.515" },
     ] as const;
-    const chosen = templates[randInt(0, templates.length - 1)] ?? templates[0]!;
+    const chosen = pickBalancedTemplate(templates);
     return {
       kind: "typed_response",
       prompt: chosen.prompt,
@@ -13624,7 +13763,7 @@ function generateGenericQuestion(
       { kind: "typed_response", prompt: "Calculate 42.6 − 7.085.", answer: "35.515", helper: "Align decimal places.", placeholder: "Type the answer" },
       { kind: "typed_response", prompt: "Calculate 53.2 ÷ 100.", answer: "0.532", helper: "Use place value to scale the number.", placeholder: "Type the answer" },
     ];
-    return templates[randInt(0, templates.length - 1)] ?? templates[0]!;
+    return pickBalancedTemplate(templates);
   }
 
   if (explicitMode === "y6_number_operations_reasoning") {
@@ -13634,7 +13773,7 @@ function generateGenericQuestion(
       { kind: "typed_response", prompt: "The temperature is −7°C and rises 13°C. What is it now?", answer: "6", helper: "A rise moves right on the number line.", placeholder: "Type the temperature", inputType: "integer" },
       { kind: "typed_response", prompt: "A diver is at −18 m and rises 11 m. Enter the new elevation.", answer: "-7", helper: "A rise moves toward zero.", placeholder: "Type the elevation", inputType: "integer" },
     ];
-    return templates[randInt(0, templates.length - 1)] ?? templates[0]!;
+    return pickBalancedTemplate(templates);
   }
 
   if (explicitMode === "y6_number_operations_application") {
@@ -13644,7 +13783,7 @@ function generateGenericQuestion(
       { kind: "typed_response", prompt: "Find 12.5% of 480.", answer: "60", helper: "12.5% is one eighth.", placeholder: "Type the amount" },
       { kind: "typed_response", prompt: "A $750 budget pays for 18 tickets at $27 each. Enter the amount left.", answer: "264", helper: "Find the ticket cost before subtracting it.", placeholder: "Type the amount" },
     ];
-    return templates[randInt(0, templates.length - 1)] ?? templates[0]!;
+    return pickBalancedTemplate(templates);
   }
 
   if (explicitMode === "y6_number_review_fluency") {
@@ -13654,7 +13793,7 @@ function generateGenericQuestion(
       { prompt: "Which number is composite?", answer: "91", options: ["83", "89", "91", "97"] },
       { prompt: "Which order is correct from least to greatest?", answer: "-4, -1, 0, 3", options: ["-4, -1, 0, 3", "-1, -4, 0, 3", "3, 0, -1, -4"] },
     ] as const;
-    const chosen = templates[randInt(0, templates.length - 1)] ?? templates[0]!;
+    const chosen = pickBalancedTemplate(templates);
     return { kind: "multiple_choice", prompt: chosen.prompt, answer: chosen.answer, options: shuffle([...chosen.options]), helper: "Use number properties or integer order." };
   }
 
@@ -13665,7 +13804,7 @@ function generateGenericQuestion(
       { kind: "multiple_choice", prompt: "Which coordinate is point P?", answer: "(-3, -4)", options: ["(-3, -4)", "(3, 4)", "(-4, -3)"], helper: "Read x first, then y.", visual: { type: "cartesian_grid", title: "Point P", xMin: -5, xMax: 5, yMin: -5, yMax: 5, points: [{ x: -3, y: -4, label: "P" }] } },
       { kind: "multiple_choice", prompt: "Point Q is (2, −3). It moves 4 left. Where is it now?", answer: "(-2, -3)", options: ["(-2, -3)", "(6, -3)", "(2, 1)"], helper: "A horizontal move changes x only.", visual: { type: "cartesian_grid", title: "Point Q", xMin: -5, xMax: 5, yMin: -5, yMax: 5, points: [{ x: 2, y: -3, label: "Q" }] } },
     ];
-    const chosen = templates[randInt(0, templates.length - 1)] ?? templates[0]!;
+    const chosen = pickBalancedTemplate(templates);
     return { ...chosen, options: shuffle([...chosen.options]) };
   }
 
@@ -13676,7 +13815,7 @@ function generateGenericQuestion(
       { prompt: "A result of $9 for 30% of $300 is:", answer: "Unreasonable; it should be $90", options: ["Unreasonable; it should be $90", "Reasonable", "Unreasonable; it should be $900"] },
       { prompt: "Which is the best estimate for 5/8 of 402?", answer: "250", options: ["25", "250", "2,500"] },
     ] as const;
-    const chosen = templates[randInt(0, templates.length - 1)] ?? templates[0]!;
+    const chosen = pickBalancedTemplate(templates);
     return { kind: "multiple_choice", prompt: chosen.prompt, answer: chosen.answer, options: shuffle([...chosen.options]), helper: "Use a nearby benchmark before deciding." };
   }
 
@@ -13701,7 +13840,7 @@ function generateGenericQuestion(
       { prompt: "19.95 + 4.08 ≈ ?", answer: "24", options: ["23", "24", "25"] },
       { prompt: "6.809 - 2.395 ≈ ?", answer: "4", options: ["3", "4", "5"] },
     ] as const;
-    const chosen = templates[randInt(0, templates.length - 1)] ?? templates[0]!;
+    const chosen = pickBalancedTemplate(templates);
     return {
       kind: "multiple_choice",
       prompt: chosen.prompt,
@@ -13732,7 +13871,7 @@ function generateGenericQuestion(
       { prompt: "0.406 + 0.54 = 0.946", answer: "Correct", options: ["Correct", "Incorrect"] },
       { prompt: "11.09 - 4.88 = 7.21", answer: "Too big", options: ["Too big", "Too small", "Correct"] },
     ] as const;
-    const chosen = templates[randInt(0, templates.length - 1)] ?? templates[0]!;
+    const chosen = pickBalancedTemplate(templates);
     return {
       kind: "multiple_choice",
       prompt: chosen.prompt,
@@ -13835,7 +13974,7 @@ function generateGenericQuestion(
         options: ["Benchmark judgement error", "Thousandths misread", "Nothing wrong"],
       },
     ] as const;
-    const chosen = templates[randInt(0, templates.length - 1)] ?? templates[0]!;
+    const chosen = pickBalancedTemplate(templates);
     return {
       kind: "multiple_choice",
       prompt: chosen.prompt,
@@ -13945,169 +14084,72 @@ function generateGenericQuestion(
   }
 
   if (explicitMode === "decimal_reasonableness") {
-    const templates = [
-      {
-        prompt: "Use the price board. About how much should the notebook and marker cost altogether?",
-        answer: "$40",
-        options: ["$30", "$40", "$60", "$80"],
-        helper: "Round $14.56 to about $15 and $24.68 to about $25 first.",
-        visual: {
-          type: "shopping_list" as const,
-          title: "Campus Store",
-          items: [
-            { label: "Notebook", detail: "A4", price: 14.56 },
-            { label: "Marker", detail: "Fine-tip", price: 24.68 },
-            { label: "Glue Pen", detail: "Clear", price: 3.45 },
-            { label: "Folder", detail: "Plastic", price: 2.95 },
-          ],
-        },
-      },
-      {
-        prompt: "Use the price board. A student says the notebook and marker cost $70. Is this reasonable?",
-        answer: "No",
-        options: ["Yes", "No", "Only if rounded", "Cannot tell"],
-        helper: "Estimate first. A total near $40 makes sense here, not $70.",
-        visual: {
-          type: "shopping_list" as const,
-          title: "Campus Store",
-          items: [
-            { label: "Notebook", detail: "A4", price: 14.56 },
-            { label: "Marker", detail: "Fine-tip", price: 24.68 },
-          ],
-        },
-      },
-      {
-        prompt: "Use the prices. Which amount is greater?",
-        answer: "$5.40",
-        options: ["$5.04", "$5.40", "They are the same", "Cannot tell"],
-        helper: "Compare the money amounts as dollars and cents, not just the digits.",
-        visual: {
-          type: "shopping_list" as const,
-          title: "Stationery Prices",
-          items: [
-            { label: "Pen Set", detail: "Colour", price: 5.04 },
-            { label: "Sketch Pad", detail: "A4", price: 5.4 },
-          ],
-        },
-      },
-      {
-        prompt: "Use the prices. Which estimate is best for the total of the ruler and calculator?",
-        answer: "$20",
-        options: ["$10", "$20", "$30", "$40"],
-        helper: "Round $8.95 to about $9 and $11.35 to about $11 or $12.",
-        visual: {
-          type: "shopping_list" as const,
-          title: "Maths Supplies",
-          items: [
-            { label: "Ruler Set", detail: "30 cm", price: 8.95 },
-            { label: "Calculator", detail: "Basic", price: 11.35 },
-            { label: "Compass", detail: "Metal", price: 6.75 },
-          ],
-        },
-      },
-      {
-        prompt: "A student adds these prices and gets $38.124. Is this reasonable?",
-        answer: "No",
-        options: ["Yes", "No", "Only if rounded", "Not enough information"],
-        helper: "Money totals should line up to dollars and cents only.",
-        visual: {
-          type: "receipt" as const,
-          title: "Book Fair",
-          hideComputedTotals: true,
-          lines: [
-            { label: "Notebook", detail: "A4", price: 14.56, quantity: 1 },
-            { label: "Marker", detail: "Fine-tip", price: 24.68, quantity: 1 },
-          ],
-        },
-      },
-      {
-        prompt: "A student says $18.95 + $7.80 is about $27. Is this a sensible estimate?",
-        answer: "Yes",
-        options: ["Yes", "No", "Only if exact", "Cannot tell"],
-        helper: "Think of $19 + $8.",
-      },
-      {
-        prompt: "A total of $2.60 + $0.40 is $3.00. Does that make sense?",
-        answer: "Yes",
-        options: ["Yes", "No", "Only if rounded", "Not sure"],
-        helper: "Think about what happens when cents make a whole dollar.",
-      },
-      {
-        prompt: "Use the ticket prices. Which cinema total is more reasonable for 2 adult tickets?",
-        answer: "$27.50",
-        options: ["$2.75", "$27.50", "$275.00", "$20.05"],
-        helper: "Two tickets near $14 each should be close to $28.",
-        visual: {
-          type: "shopping_list" as const,
-          title: "Cinema Tickets",
-          items: [
-            { label: "Adult Ticket", detail: "Standard", price: 13.75 },
-            { label: "Child Ticket", detail: "Standard", price: 9.6 },
-          ],
-        },
-      },
-      {
-        prompt: "A student claims $12.56 + $24.68 is about $20. Is that reasonable?",
-        answer: "No",
+    // Level 5 Week 2 Lesson 3 "Reasonableness": fresh prices on a price board. The helper before
+    // answering is neutral and the worked rounding comes after. Choices: is a claimed total
+    // reasonable (Yes / No, each right about half the time), or which estimate is closest. Typed:
+    // round each price to the nearest dollar and type the estimated total.
+    const STOCK = [
+      { label: "Notebook", detail: "A4", min: 3, max: 6 },
+      { label: "Marker set", detail: "Fine-tip", min: 4, max: 8 },
+      { label: "Ruler", detail: "30 cm", min: 1, max: 3 },
+      { label: "Calculator", detail: "Basic", min: 9, max: 15 },
+      { label: "Glue stick", detail: "Clear", min: 2, max: 4 },
+      { label: "Pencil case", detail: "Zip", min: 6, max: 12 },
+      { label: "Scissors", detail: "Safety", min: 4, max: 8 },
+      { label: "Paint set", detail: "12 colours", min: 10, max: 18 },
+    ] as const;
+    const [first, second] = shuffle([...STOCK]).slice(0, 2) as [(typeof STOCK)[number], (typeof STOCK)[number]];
+    // Cents never .50, so "nearest dollar" has one answer.
+    const price = (item: (typeof STOCK)[number]) => randInt(item.min, item.max - 1) + randIntWhere(1, 99, (cents) => cents !== 50) / 100;
+    const priceA = price(first), priceB = price(second);
+    const estimate = Math.round(priceA) + Math.round(priceB);
+    const money = (value: number) => `$${formatMathNumber(value)}`;
+    const cents = (value: number) => `$${value.toFixed(2)}`;
+    const visual = {
+      type: "shopping_list" as const,
+      title: "School Shop",
+      items: [
+        { label: first.label, detail: first.detail, price: priceA },
+        { label: second.label, detail: second.detail, price: priceB },
+      ],
+    };
+    const worked = `${cents(priceA)} rounds to ${money(Math.round(priceA))} and ${cents(priceB)} rounds to ${money(Math.round(priceB))}, so the total is about ${money(estimate)}.`;
+    const both = `the ${first.label.toLowerCase()} and ${second.label.toLowerCase()}`;
+    if (!asMultipleChoice) {
+      return {
+        kind: "typed_response",
+        prompt: `Use the price board. Round each price to the nearest dollar and type the estimated total for ${both}.`,
+        answer: money(estimate),
+        acceptedAnswers: moneyAnswerAlternatives(money(estimate)),
+        helper: "Round each price first.",
+        placeholder: "Type the estimate",
+        explanation: worked,
+        visual,
+      };
+    }
+    if (randInt(0, 1) === 0) {
+      const reasonable = randInt(0, 1) === 0;
+      const off = pickOne([10, 15, 20]);
+      const shownClaim = reasonable ? estimate : estimate > off + 2 && randInt(0, 1) === 0 ? estimate - off : estimate + off;
+      return {
+        kind: "multiple_choice",
+        prompt: `Use the price board. A student says ${both} cost about ${money(shownClaim)} altogether. Is this reasonable?`,
         options: ["Yes", "No"],
-        helper: "Estimate with $13 + $25.",
-      },
-      {
-        prompt: "Use the prices. Which is the better estimate for the total of the diary and folder?",
-        answer: "$17",
-        options: ["$17", "$16", "$27", "$10"],
-        helper: "Round $9.45 to about $9 or $10 and $7.35 to about $7.",
-        visual: {
-          type: "shopping_list" as const,
-          title: "School Shop",
-          items: [
-            { label: "Diary", detail: "Hardcover", price: 9.45 },
-            { label: "Folder", detail: "Expanding", price: 7.35 },
-          ],
-        },
-      },
-      {
-        prompt: "A student says $6.75 + $3.25 = $10.00. Type Yes or No: is this reasonable?",
-        answer: "Yes",
-        helper: "Quarter-dollar amounts can combine to make whole dollars.",
-      },
-      {
-        prompt: "Use the receipt. A student says the total should be about $50. Is that reasonable?",
-        answer: "No",
-        helper: "Estimate the two prices before deciding.",
-        visual: {
-          type: "receipt" as const,
-          title: "Museum Shop",
-          hideComputedTotals: true,
-          lines: [
-            { label: "Guide Book", detail: "Pocket", price: 12.45, quantity: 1 },
-            { label: "Postcards", detail: "Pack", price: 6.85, quantity: 1 },
-          ],
-        },
-      },
-    ];
-    const chosen = templates[randInt(0, templates.length - 1)] ?? templates[0]!;
-    return asMultipleChoice
-      ? {
-          kind: "multiple_choice",
-          prompt: chosen.prompt,
-          options: chosen.options ?? ["Yes", "No"],
-          answer: chosen.answer,
-          helper: chosen.helper ?? "Check whether the decimal places and size make sense.",
-          visual: "visual" in chosen ? chosen.visual : undefined,
-        }
-      : {
-          kind: "typed_response",
-          prompt: chosen.prompt,
-          answer: chosen.answer,
-          ...(moneyAnswerAlternatives(chosen.answer).length ? { acceptedAnswers: moneyAnswerAlternatives(chosen.answer) } : {}),
-          helper: chosen.helper ?? "Decide whether the statement is reasonable.",
-          placeholder:
-            chosen.answer === "Yes" || chosen.answer === "No"
-              ? "Type Yes or No"
-              : "Type the answer",
-          visual: "visual" in chosen ? chosen.visual : undefined,
-        };
+        answer: reasonable ? "Yes" : "No",
+        helper: "Estimate first.",
+        explanation: worked,
+        visual,
+      };
+    }
+    return {
+      kind: "multiple_choice",
+      prompt: `Use the price board. Which estimate is closest to the total for ${both}?`,
+      options: shuffle([estimate, estimate + 10, estimate + 20, estimate > 12 ? estimate - 10 : estimate + 30].map(money)),
+      answer: money(estimate),
+      helper: "Estimate first.",
+      explanation: worked,
+      visual,
+    };
   }
 
   if (explicitMode === "factors_multiples") {
@@ -14588,6 +14630,7 @@ function generateGenericQuestion(
       },
     ];
     if (asMultipleChoice) {
+      if (lesson.id.startsWith("y5-") && randInt(0, 2) === 0) return year5DivisibilityYesNo();
       const chosen =
         multipleChoiceTemplates[randInt(0, multipleChoiceTemplates.length - 1)] ??
         multipleChoiceTemplates[0]!;
@@ -14601,6 +14644,7 @@ function generateGenericQuestion(
       };
     }
 
+    if (lesson.id.startsWith("y5-")) return year5DivisibilityTyped();
     const chosen = typedTemplates[randInt(0, typedTemplates.length - 1)] ?? typedTemplates[0]!;
     return {
       kind: "typed_response",
@@ -14856,7 +14900,7 @@ function generateGenericQuestion(
       { prompt: "Is 64 prime, composite, or neither?", answer: "Composite", options: ["Prime", "Composite", "Neither"] },
       { prompt: "Is 89 prime, composite, or neither?", answer: "Prime", options: ["Prime", "Composite", "Neither"] },
     ] as const;
-    const chosen = templates[randInt(0, templates.length - 1)] ?? templates[0]!;
+    const chosen = pickBalancedTemplate(templates);
     return {
       kind: "multiple_choice",
       prompt: chosen.prompt,
@@ -14959,7 +15003,7 @@ function generateGenericQuestion(
         options: ["55", "57", "59"],
       },
     ] as const;
-    const chosen = templates[randInt(0, templates.length - 1)] ?? templates[0]!;
+    const chosen = pickBalancedTemplate(templates);
     return {
       kind: "multiple_choice",
       prompt: chosen.prompt,
@@ -14990,7 +15034,7 @@ function generateGenericQuestion(
       { prompt: "Which number is neither prime nor composite?", answer: "1", options: ["0", "1", "2"] },
       { prompt: "Which cannot be prime?", answer: "39", options: ["37", "39", "41"] },
     ] as const;
-    const chosen = templates[randInt(0, templates.length - 1)] ?? templates[0]!;
+    const chosen = pickBalancedTemplate(templates);
     return {
       kind: "multiple_choice",
       prompt: chosen.prompt,
@@ -15074,7 +15118,7 @@ function generateGenericQuestion(
       { prompt: "Which number is a multiple of both 2 and 7?", answer: "42", options: ["28", "35", "42"] },
       { prompt: "If a number is a multiple of 3 and 4, it must be a multiple of 12.", answer: "True", options: ["True", "False"] },
     ] as const;
-    const chosen = templates[randInt(0, templates.length - 1)] ?? templates[0]!;
+    const chosen = pickBalancedTemplate(templates);
     return {
       kind: "multiple_choice",
       prompt: chosen.prompt,
@@ -15105,7 +15149,7 @@ function generateGenericQuestion(
       { prompt: "63 pencils are packed into equal boxes of 7. How many boxes?", answer: "9" },
       { prompt: "A number has both 4 and 6 as factors and is less than 30. Type one possible number.", answer: "12" },
     ] as const;
-    const chosen = templates[randInt(0, templates.length - 1)] ?? templates[0]!;
+    const chosen = pickBalancedTemplate(templates);
     return {
       kind: "typed_response",
       prompt: chosen.prompt,
@@ -15292,7 +15336,7 @@ function generateGenericQuestion(
         helper: "Count right from zero carefully.",
       },
     ];
-    const chosen = templates[randInt(0, templates.length - 1)] ?? templates[0]!;
+    const chosen = pickBalancedTemplate(templates);
     return {
       kind: "multiple_choice",
       prompt: chosen.prompt,
@@ -15326,7 +15370,7 @@ function generateGenericQuestion(
       { prompt: "Which is closer to zero?", answer: "1", options: ["1", "-4"], helper: "Compare the distance to zero.", visual: { type: "integer_number_line", min: -6, max: 4, highlights: [1, -4, 0], emphasis: "distance" } },
       { prompt: "Which number is further right?", answer: "5", options: ["-2", "5"], helper: "Right is greater.", visual: { type: "integer_number_line", min: -4, max: 6, highlights: [-2, 5], emphasis: "compare" } },
     ] as const;
-    const chosen = templates[randInt(0, templates.length - 1)] ?? templates[0]!;
+    const chosen = pickBalancedTemplate(templates);
     return {
       kind: "multiple_choice",
       prompt: chosen.prompt,
@@ -15362,7 +15406,7 @@ function generateGenericQuestion(
       { prompt: "What number is 3 spaces from zero on the left?", answer: "-3", visual: { type: "integer_number_line", min: -6, max: 6, start: 0, jump: -3, showArrow: true, emphasis: "movement" } },
       { prompt: "Enter the missing number: 2, 1, 0, __, -2", answer: "-1", visual: { type: "integer_number_line", min: -3, max: 3, highlights: [2, 1, 0, -1, -2], emphasis: "position" } },
     ] as const;
-    const chosen = templates[randInt(0, templates.length - 1)] ?? templates[0]!;
+    const chosen = pickBalancedTemplate(templates);
     return {
       kind: "typed_response",
       prompt: chosen.prompt,
@@ -15398,7 +15442,7 @@ function generateGenericQuestion(
       { prompt: "Start at 10 and move 15 spaces left. Where do you land?", answer: "-5", start: 10, movement: -15, min: -15, max: 15 },
       { prompt: "Start at -1 and move 12 spaces right. Where do you land?", answer: "11", start: -1, movement: 12, min: -12, max: 12 },
     ] as const;
-    const chosen = templates[randInt(0, templates.length - 1)] ?? templates[0]!;
+    const chosen = pickBalancedTemplate(templates);
     return {
       kind: "typed_response",
       prompt: chosen.prompt,
@@ -15444,7 +15488,7 @@ function generateGenericQuestion(
       { prompt: "10 - 15 = ?", answer: "-5", start: 10, movement: -15, min: -15, max: 15 },
       { prompt: "-1 + 12 = ?", answer: "11", start: -1, movement: 12, min: -12, max: 12 },
     ] as const;
-    const chosen = templates[randInt(0, templates.length - 1)] ?? templates[0]!;
+    const chosen = pickBalancedTemplate(templates);
     return {
       kind: "typed_response",
       prompt: chosen.prompt,
@@ -15505,7 +15549,7 @@ function generateGenericQuestion(
       { prompt: "Which movement matches -4 + 9?", answer: "Start at -4 and move 9 right", options: ["Start at -4 and move 9 right", "Start at -4 and move 9 left", "Start at 9 and move 4 left"], helper: "Adding a positive means move right.", start: -4, movement: 9, min: -12, max: 12 },
       { prompt: "Which movement matches 3 - 8?", answer: "Start at 3 and move 8 left", options: ["Start at 3 and move 8 left", "Start at 3 and move 8 right", "Start at -8 and move 3 right"], helper: "Subtracting a positive means move left.", start: 3, movement: -8, min: -12, max: 12 },
     ];
-    const chosen = templates[randInt(0, templates.length - 1)] ?? templates[0]!;
+    const chosen = pickBalancedTemplate(templates);
 
     const numberLineVisual: IntegerNumberLineVisualData = {
       type: "integer_number_line",
@@ -15578,7 +15622,7 @@ function generateGenericQuestion(
       { prompt: "An elevation changes from -1 m to 7 m. What happened?", answer: "Rose 8 m", options: ["Rose 8 m", "Dropped 8 m", "Rose 6 m", "Dropped 6 m"], helper: "The end value is higher than the start.", context: "elevation", title: "Elevation change", start: -1, end: 7, min: -12, max: 12, unitSuffix: " m" },
       { prompt: "A bank balance goes from -$3 to $2. What happened?", answer: "Increased by $5", options: ["Decreased by $5", "Increased by $5", "Increased by $1", "Spent $5"], helper: "The balance crosses zero.", context: "balance", title: "Bank balance", start: -3, end: 2, min: -12, max: 12, unitPrefix: "$" },
     ];
-    const chosen = templates[randInt(0, templates.length - 1)] ?? templates[0]!;
+    const chosen = pickBalancedTemplate(templates);
     const delta = chosen.end - chosen.start;
     return {
       kind: "multiple_choice",
@@ -15645,7 +15689,7 @@ function generateGenericQuestion(
       { prompt: "A lift moves from floor 3 to floor -9. What is the change?", answer: "-12", helper: "The lift ends 12 floors lower.", context: "elevator", title: "Lift movement", start: 3, end: -9, min: -12, max: 12 },
       { prompt: "A player's score goes from -11 to -1. What is the change?", answer: "10", helper: "Less negative means a positive change.", context: "score", title: "Score change", start: -11, end: -1, min: -15, max: 15 },
     ];
-    const chosen = templates[randInt(0, templates.length - 1)] ?? templates[0]!;
+    const chosen = pickBalancedTemplate(templates);
     return {
       kind: "typed_response",
       prompt: chosen.prompt,
@@ -15719,7 +15763,7 @@ function generateGenericQuestion(
       { prompt: "A diver ends at -5 m after moving 9 m deeper. Where did they start?", answer: "4", helper: "Reverse the movement to find the earlier depth.", context: "elevation", title: "Depth reverse", end: -5, change: -9, min: -15, max: 15, currentLabel: "End", changeLabel: "Deeper", unitSuffix: " m", noteText: "Work backwards from the final depth.", numberLine: { type: "integer_number_line", min: -15, max: 15, markerValue: -5, emphasis: "position" } },
       { prompt: "A temperature starts at 7°C. It drops 9°C, then drops 3°C more. What is the final temperature?", answer: "-5", helper: "Both changes are drops.", context: "temperature", title: "Temperature path", start: 7, change: -9, secondaryChange: -3, min: -15, max: 15, changeLabel: "Drop", secondaryChangeLabel: "Then drop", unitSuffix: "°C", noteText: "Track both drops in sequence.", numberLine: { type: "integer_number_line", min: -15, max: 15, markerValue: 7, emphasis: "movement" } },
     ];
-    const chosen = templates[randInt(0, templates.length - 1)] ?? templates[0]!;
+    const chosen = pickBalancedTemplate(templates);
     return {
       kind: "typed_response",
       prompt: chosen.prompt,
@@ -15811,7 +15855,7 @@ function generateGenericQuestion(
       { prompt: "Which statement is true?", answer: "The next square after 81 is 100", options: ["The next square after 81 is 90", "The next square after 81 is 100", "The next square after 81 is 99"] },
       { prompt: "What is the next square after 9²?", answer: "100", options: ["90", "99", "100"] },
     ] as const;
-    const chosen = templates[randInt(0, templates.length - 1)] ?? templates[0]!;
+    const chosen = pickBalancedTemplate(templates);
     const needsPatternStrip = /pattern|increase|comes next/i.test(chosen.prompt);
     return {
       kind: "multiple_choice",
@@ -15851,7 +15895,7 @@ function generateGenericQuestion(
       { prompt: "A square tile has an area of 36cm². What is the side length?", answer: "6" },
       { prompt: "Which square number is closest to 140?", answer: "144" },
     ] as const;
-    const chosen = templates[randInt(0, templates.length - 1)] ?? templates[0]!;
+    const chosen = pickBalancedTemplate(templates);
     return {
       kind: "typed_response",
       prompt: chosen.prompt,
@@ -15907,7 +15951,7 @@ function generateGenericQuestion(
       { prompt: "0.47 × 100 = ?", answer: "47", options: ["4.7", "47", "470"] },
       { prompt: "9.006 × 100 = ?", answer: "900.6", options: ["90.06", "900.6", "9006"] },
     ] as const;
-    const chosen = templates[randInt(0, templates.length - 1)] ?? templates[0]!;
+    const chosen = pickBalancedTemplate(templates);
     return {
       kind: "multiple_choice",
       prompt: chosen.prompt,
@@ -15963,7 +16007,7 @@ function generateGenericQuestion(
         options: ["Shifted too many places", "Calculation correct", "Number should be smaller"],
       },
     ] as const;
-    const chosen = templates[randInt(0, templates.length - 1)] ?? templates[0]!;
+    const chosen = pickBalancedTemplate(templates);
     return {
       kind: "multiple_choice",
       prompt: chosen.prompt,
@@ -16022,7 +16066,7 @@ function generateGenericQuestion(
         visual: { type: "decimal_shift", original: "4.305", factor: 10, result: "43.05", hideResult: true },
       },
     ];
-    const chosen = templates[randInt(0, templates.length - 1)] ?? templates[0]!;
+    const chosen = pickBalancedTemplate(templates);
     return {
       kind: "typed_response",
       prompt: chosen.prompt,
@@ -16069,7 +16113,7 @@ function generateGenericQuestion(
       { prompt: "47 ÷ 100 = ?", answer: "0.47", options: ["4.7", "0.47", "0.047"] },
       { prompt: "900.6 ÷ 100 = ?", answer: "9.006", options: ["90.06", "9.006", "0.9006"] },
     ];
-    const chosen = templates[randInt(0, templates.length - 1)] ?? templates[0]!;
+    const chosen = pickBalancedTemplate(templates);
     return {
       kind: "multiple_choice",
       prompt: chosen.prompt,
@@ -16125,7 +16169,7 @@ function generateGenericQuestion(
         options: ["Decimal moved wrong way", "Calculation correct", "Divided incorrectly"],
       },
     ] as const;
-    const chosen = templates[randInt(0, templates.length - 1)] ?? templates[0]!;
+    const chosen = pickBalancedTemplate(templates);
     return {
       kind: "multiple_choice",
       prompt: chosen.prompt,
@@ -16184,7 +16228,7 @@ function generateGenericQuestion(
         visual: { type: "decimal_shift", original: "43.05", factor: 10, result: "4.305", hideResult: true },
       },
     ];
-    const chosen = templates[randInt(0, templates.length - 1)] ?? templates[0]!;
+    const chosen = pickBalancedTemplate(templates);
     return {
       kind: "typed_response",
       prompt: chosen.prompt,
@@ -16216,7 +16260,7 @@ function generateGenericQuestion(
       { prompt: "What operation? 0.004 → 4", answer: "×1000", options: ["×100", "×1000", "÷1000"] },
       { prompt: "What operation? 43.05 → 4.305", answer: "÷10", options: ["×10", "÷10", "÷100"] },
     ] as const;
-    const chosen = templates[randInt(0, templates.length - 1)] ?? templates[0]!;
+    const chosen = pickBalancedTemplate(templates);
     return {
       kind: "multiple_choice",
       prompt: chosen.prompt,
@@ -16251,7 +16295,7 @@ function generateGenericQuestion(
       { prompt: "5.02 ÷ 10 = ?", answer: "0.502", visual: { type: "decimal_shift", original: "5.02", factor: 10, result: "0.502", hideResult: true } },
       { prompt: "0.63 × 1000 = ?", answer: "630", visual: { type: "decimal_shift", original: "0.63", factor: 1000, result: "630", hideResult: true } },
     ];
-    const chosen = templates[randInt(0, templates.length - 1)] ?? templates[0]!;
+    const chosen = pickBalancedTemplate(templates);
     return {
       kind: "typed_response",
       prompt: chosen.prompt,
@@ -16299,7 +16343,7 @@ function generateGenericQuestion(
       { prompt: "Which makes sense?", answer: "56 ÷ 100 = 0.56", options: ["56 ÷ 100 = 5.6", "56 ÷ 100 = 0.56", "56 ÷ 100 = 56"] },
       { prompt: "Is this reasonable? 0.49 × 100 = 49", answer: "Yes", options: ["Yes", "No"] },
     ] as const;
-    const chosen = templates[randInt(0, templates.length - 1)] ?? templates[0]!;
+    const chosen = pickBalancedTemplate(templates);
     return {
       kind: "multiple_choice",
       prompt: chosen.prompt,
@@ -16553,6 +16597,7 @@ function generateGenericQuestion(
       },
     ];
     if (asMultipleChoice) {
+      if (lesson.id.startsWith("y5-") && randInt(0, 2) === 0) return year5DivisibilityYesNo();
       const chosen =
         multipleChoiceTemplates[randInt(0, multipleChoiceTemplates.length - 1)] ??
         multipleChoiceTemplates[0]!;
@@ -16566,6 +16611,7 @@ function generateGenericQuestion(
       };
     }
 
+    if (lesson.id.startsWith("y5-")) return year5DivisibilityTyped();
     const chosen = typedTemplates[randInt(0, typedTemplates.length - 1)] ?? typedTemplates[0]!;
     return {
       kind: "typed_response",
@@ -19067,7 +19113,9 @@ function generateGenericQuestion(
     return year5Choice(
       `Which is the best estimate for ${a} × ${b}?`,
       formatMathNumber(estimate),
-      [estimate + roundedA * 10, estimate - roundedB * 10, estimate + roundedA * roundedB].map(formatMathNumber),
+      // Place-value and strategy slips (ten times too big or small, adding instead of multiplying):
+      // none of them can be closer to the exact product than the rounded estimate.
+      [estimate * 10, estimate / 10, roundedA + roundedB, estimate * 100].map(formatMathNumber),
       { helper: `Round ${a} to ${roundedA} and ${b} to ${roundedB}, then multiply.` }
     );
   }
@@ -19710,9 +19758,10 @@ function generateGenericQuestion(
       {
         prompt: "How many lollies does each child get when 34 lollies are shared equally between 5 children?",
         answer: "6 each",
+        // Only one choice answers "how many does each child get": "6 each, 4 left over" was true too.
         options: [
           "6 each",
-          "6 each, 4 left over",
+          "5 each",
           "7 each",
           "Round up to 7 each",
         ],
@@ -19744,10 +19793,31 @@ function generateGenericQuestion(
         answer: "22 each",
         options: [
           "22 each",
-          "22 each, 3 left over",
+          "21 each",
           "23 each",
           "Round up to 23 each",
         ],
+      },
+      // A remainder shared out as a fraction or a decimal (AC9M5N07).
+      {
+        prompt: "13 pizzas are shared equally between 4 families. How much pizza does each family get?",
+        answer: "3 1/4 pizzas",
+        options: ["3 1/4 pizzas", "3 1/2 pizzas", "4 pizzas", "1/4 pizza"],
+      },
+      {
+        prompt: "$13 is shared equally between 4 friends. How much does each friend get?",
+        answer: "$3.25",
+        options: ["$3.25", "$3.20", "$3.40", "$4"],
+      },
+      {
+        prompt: "7 metres of ribbon is cut into 2 equal pieces. How long is each piece?",
+        answer: "3 1/2 m",
+        options: ["3 1/2 m", "3 m", "4 m", "3 1/4 m"],
+      },
+      {
+        prompt: "$22 is shared equally between 4 children. How much does each child get?",
+        answer: "$5.50",
+        options: ["$5.50", "$5.20", "$6", "$5.40"],
       },
       {
         prompt: "How many teams are needed if 125 players are put into teams of 8?",
@@ -19765,7 +19835,7 @@ function generateGenericQuestion(
         options: [
           "8 boxes",
           "7 boxes",
-          "8 boxes, 0 left over",
+          "10 boxes",
           "9 boxes",
         ],
       },
@@ -20058,7 +20128,7 @@ function generateGenericQuestion(
         placeholder: "Type a fraction or mixed number",
       },
     ];
-    const chosen = templates[randInt(0, templates.length - 1)] ?? templates[0]!;
+    const chosen = pickBalancedTemplate(templates);
     return {
       ...chosen,
       inputType: "flexible_fraction",
@@ -20383,7 +20453,7 @@ function generateGenericQuestion(
         }),
       },
     ];
-    const chosen = templates[randInt(0, templates.length - 1)] ?? templates[0]!;
+    const chosen = pickBalancedTemplate(templates);
     return {
       ...chosen,
       inputType: "flexible_fraction",
@@ -20574,7 +20644,7 @@ function generateGenericQuestion(
         helper: "Two amounts are being removed from the starting level.",
       },
     ];
-    const chosen = templates[randInt(0, templates.length - 1)] ?? templates[0]!;
+    const chosen = pickBalancedTemplate(templates);
     return {
       ...chosen,
       options: shuffle([...chosen.options]),
@@ -22590,34 +22660,22 @@ function generateGenericQuestion(
     explicitMode === "benchmark_closest" ||
     explicitMode === "benchmark_compare_larger"
   ) {
-    const templates =
-      explicitMode === "benchmark_compare_larger"
-        ? [
-            { prompt: "Which is larger?", answer: "3/5", options: ["3/5", "1/2", "They are equal", "0"] },
-            { prompt: "Which is larger?", answer: "1/2", options: ["0.45", "1/2", "They are equal", "0.4"] },
-            { prompt: "Which is larger?", answer: "65%", options: ["65%", "3/5", "They are equal", "50%"] },
-            { prompt: "Which is larger?", answer: "1/2", options: ["4/10", "1/2", "They are equal", "40%"] },
-            { prompt: "Which is larger?", answer: "0.55", options: ["0.55", "1/2", "They are equal", "45%"] },
-            { prompt: "Which is larger?", answer: "7/10", options: ["7/10", "60%", "They are equal", "1/2"] },
-          ]
-        : [
-            { prompt: "Which benchmark is 7/10 closest to?", answer: "1/2", options: ["0", "1/2", "1", "It is equal to 1"] },
-            { prompt: "Which benchmark is 0.48 closest to?", answer: "1/2", options: ["0", "1/2", "1", "It is equal to 1"] },
-            { prompt: "Which benchmark is 0.2 closest to?", answer: "0", options: ["0", "1/2", "1", "It is equal to 1/2"] },
-            { prompt: "Which benchmark is 80% closest to?", answer: "1", options: ["0", "1/2", "1", "It is equal to 1/2"] },
-            { prompt: "Which benchmark is 3/8 closest to?", answer: "1/2", options: ["0", "1/2", "1", "It is equal to 1"] },
-            { prompt: "Which benchmark is 12% closest to?", answer: "0", options: ["0", "1/2", "1", "It is equal to 1/2"] },
-          ];
+    if (explicitMode === "benchmark_compare_larger") return year5CompareTwoValues();
+    const templates = [
+      { prompt: "Which benchmark is 7/10 closest to?", answer: "1/2", options: ["0", "1/2", "1", "It is equal to 1"] },
+      { prompt: "Which benchmark is 0.48 closest to?", answer: "1/2", options: ["0", "1/2", "1", "It is equal to 1"] },
+      { prompt: "Which benchmark is 0.2 closest to?", answer: "0", options: ["0", "1/2", "1", "It is equal to 1/2"] },
+      { prompt: "Which benchmark is 80% closest to?", answer: "1", options: ["0", "1/2", "1", "It is equal to 1/2"] },
+      { prompt: "Which benchmark is 3/8 closest to?", answer: "1/2", options: ["0", "1/2", "1", "It is equal to 1"] },
+      { prompt: "Which benchmark is 12% closest to?", answer: "0", options: ["0", "1/2", "1", "It is equal to 1/2"] },
+    ];
     const chosen = templates[randInt(0, templates.length - 1)] ?? templates[0]!;
     return {
       kind: "multiple_choice",
       prompt: chosen.prompt,
       options: shuffle(chosen.options),
       answer: chosen.answer,
-      helper:
-        explicitMode === "benchmark_compare_larger"
-          ? "Think about whether each value is below, equal to, or above 1/2."
-          : "Estimate the position. You do not need exact conversion.",
+      helper: "Estimate the position. You do not need exact conversion.",
     };
   }
 
@@ -24813,6 +24871,7 @@ function generateGenericQuestion(
     explicitMode === "estimate_closer" ||
     explicitMode === "quick_estimate"
   ) {
+    if (lesson.id.startsWith("y5-")) return year5EstimateAndCheckQuestion(explicitMode);
     const templates = year5EstimateReasonablenessTemplates(explicitMode);
     const chosen = templates[randInt(0, templates.length - 1)] ?? templates[0]!;
     return {
@@ -24890,11 +24949,16 @@ function generateGenericQuestion(
       ? {
           kind: "multiple_choice",
           prompt: `After multiplying by ${factor}, ${formatMathNumber(base)} becomes which number?`,
+          // Place-value slips: one place too far, one place too few, shifting the wrong way
+          // (into tenths or hundredths, as taught in Weeks 1–2) and writing the factor on the end.
+          // × 10 skips "one too few", which would leave the number unchanged; × 1000 skips the
+          // wrong way, which would need thousandths.
           options: shuffle([
             formatMathNumber(shifted),
-            formatMathNumber(base * factor * 10),
-            formatMathNumber(base + factor),
-            formatMathNumber(base),
+            formatMathNumber(shifted * 10),
+            ...(factor === 1000
+              ? [formatMathNumber(shifted / 10), formatMathNumber(Number(`${base}${factor}`))]
+              : [formatMathNumber(base / factor), formatMathNumber(factor === 10 ? Number(`${base}${factor}`) : shifted / 10)]),
           ]),
           answer: formatMathNumber(shifted),
           helper: `Multiplying by ${factor} moves every digit ${String(factor).length - 1} place${factor === 10 ? "" : "s"} to the left.`,
@@ -25761,7 +25825,9 @@ function generateGenericQuestion(
           }
         : {
             kind: "typed_response",
-            prompt: `Regroup 1 hundred as 10 tens in ${formatMathNumber(target)}. How many tens now?`,
+            // Only a number with at least 1 hundred has a hundred to regroup: 2,045 becomes 2,145 (same tens,
+            // no extra random draw, so every other task stays the same).
+            prompt: `Regroup 1 hundred as 10 tens in ${formatMathNumber(standard.hundreds >= 100 ? target : target + 100)}. How many tens now?`,
             answer: String(tensCount + 10),
             placeholder: "Type the number of tens",
           };
@@ -26568,7 +26634,11 @@ export function getLessonQuestionFingerprint(
   const templateFingerprint = [activity.activityType, mode, question.kind, contextType, templatePrompt].join("::");
   const keyNumbers = extractQuestionFingerprintNumbers(question);
   const numberSetFingerprint = keyNumbers.join(",");
-  const fingerprint = [templateFingerprint, keyNumbers.join(",")].join("::");
+  // Level 8 reads identical wording as the same question whatever the numbers in its picture, as its weekly quizzes do.
+  const fingerprint = [
+    templateFingerprint,
+    mode === LEVEL8_LESSON_MODE && "prompt" in question ? question.prompt : keyNumbers.join(","),
+  ].join("::");
 
   return {
     fingerprint,

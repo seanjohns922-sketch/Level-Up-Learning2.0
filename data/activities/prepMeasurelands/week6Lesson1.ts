@@ -9,13 +9,13 @@ import {
 } from "@/data/activities/prepMeasurelands/week6TimesOfDay";
 
 // ── Measurelands · Ground Level · Week 6 · Lesson 1 ──
-// "Morning, Afternoon, Evening, Night" (AC9MFM02): name the times of day and
+// "Parts of the Day" (AC9MFM02): name the parts of the day (with lunchtime) and
 // match familiar activities to them. The SCENE carries the answer (sky / sun /
 // moon, and a time-window cue on each activity); label + speaker support.
 // Routines are framed as "usually". Reuses measurementCompare (axis "timeofday"):
 //   A — Which Time of Day?   (pair — tap the named time scene)
 //   B — When Does This Happen? (sort — activity → 3 time bins)
-//   C — Sort the Day          (sort — activity → 4 time bins)
+//   C — Sort the Day          (sort — activity → 5 time bins)
 
 type CompareTask = Extract<PracticeTask, { kind: "measurementCompare" }>;
 type MObj = CompareTask["objects"][number];
@@ -81,7 +81,7 @@ function toActivityObj(act: DayActivity, accent: Accent, suffix = ""): MObj {
 }
 
 const TIME_BINS = WEEK6_TIMES.map((t) => ({ id: t.id, label: t.label, icon: t.id }));
-const TIME_BINS_3 = ["morning", "afternoon", "night"].map((id) => {
+const TIME_BINS_3 = ["morning", "lunchtime", "night"].map((id) => {
   const t = TIME_BY_ID[id]!;
   return { id: t.id, label: t.label, icon: t.id };
 });
@@ -92,12 +92,13 @@ function buildIntroTask(): CompareTask {
     scene: "intro",
     prompt: "Let's learn the times of the day!",
     speakText:
-      "Professor Gauge says the day has four times. In the morning the sun rises. In the afternoon the sun is high. In the evening the sun sets. At night we see the moon. We usually eat breakfast in the morning and sleep at night.",
+      "Professor Gauge says the day has five parts. In the morning the sun rises. At lunchtime the sun is high and we eat lunch. In the afternoon we play. In the evening the sun sets. At night we see the moon. We usually eat breakfast in the morning and sleep at night.",
     badgeLabel: "Professor Gauge",
     introIcon: "",
     introBody: [
       "In the morning, the sun rises.",
-      "In the afternoon, the sun is high.",
+      "At lunchtime, the sun is high and we eat lunch.",
+      "In the afternoon, we play.",
       "In the evening, the sun sets.",
       "At night, we see the moon.",
       "We usually eat breakfast in the morning and sleep at night.",
@@ -130,8 +131,8 @@ function buildWhichTask(memory: LessonMemory): CompareTask {
 
 // ── Activity B — When Does This Happen? (sort, 3 time bins) ──────────────────
 function buildMatchTask(memory: LessonMemory): CompareTask {
-  // Activities whose time is one of the 3 bins (morning/afternoon/night).
-  const pool = WEEK6_ACTIVITIES.filter((a) => a.timeId !== "evening");
+  // Activities whose time is one of the 3 bins (morning/lunchtime/night).
+  const pool = WEEK6_ACTIVITIES.filter((a) => TIME_BINS_3.some((bin) => bin.id === a.timeId));
   let act = choose(pool);
   let guard = 0;
   while (act.id === memory.lastId && guard++ < 10) act = choose(pool);
@@ -146,7 +147,7 @@ function buildMatchTask(memory: LessonMemory): CompareTask {
     bins: TIME_BINS_3,
     correctOptionId: act.timeId,
     feedback: {
-      correct: `Yes! We usually ${act.label.toLowerCase()} in the ${TIME_BY_ID[act.timeId]!.label.toLowerCase()}.`,
+      correct: `Yes! We usually do this ${TIME_BY_ID[act.timeId]!.phrase}.`,
       wrong: "Look for the time we usually do this.",
     },
   };
@@ -168,7 +169,7 @@ function buildSortTask(memory: LessonMemory): CompareTask {
     bins: TIME_BINS,
     correctOptionId: act.timeId,
     feedback: {
-      correct: `Yes! Usually in the ${TIME_BY_ID[act.timeId]!.label.toLowerCase()}.`,
+      correct: `Yes! Usually ${TIME_BY_ID[act.timeId]!.phrase}.`,
       wrong: "Look at what is happening and pick the time.",
     },
   };

@@ -1,10 +1,10 @@
 import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-task";
-import { pullFrom, briefingIntro, UNITS, PRECISION, PERIMETER, AREA, ANGLE, MASS, TEMPERATURE } from "@/data/activities/year5Measurelands/week8Common";
+import { pullFrom, briefingIntro, UNITS, PRECISION, PRECISION_PROBLEMS, PERIMETER, AREA, ANGLE } from "@/data/activities/year5Measurelands/week8Common";
 
 // ── Measurelands · Level 5 · Week 8 · Lesson 2 — "Engineering Challenge" ──────
 //   A. material — measure materials: choose the unit / read precisely.
 //   B. plan     — construction planning: area / perimeter / angle.
-//   C. mission  — engineering mission: mixed (mass / temperature).
+//   C. mission  — engineering mission: mixed-unit reads and precision problems.
 
 type LessonMemory = { introShown: boolean; cursor: number };
 const lessonMemory = new Map<string, LessonMemory>();
@@ -19,7 +19,7 @@ function getMemory(lessonId: string): LessonMemory {
 }
 
 const PLAN_SOURCES = [...PERIMETER, ...AREA, ...ANGLE];
-const MISSION_SOURCES = [...MASS, ...TEMPERATURE, ...PRECISION];
+const MISSION_SOURCES = [...PRECISION_PROBLEMS, ...PRECISION];
 
 export function generateY5MeasurelandsWeek8Lesson2Task(lessonId: string, _difficulty: Difficulty): PracticeTask {
   const memory = getMemory(lessonId);

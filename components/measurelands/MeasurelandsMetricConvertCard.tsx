@@ -6,6 +6,10 @@ import OptionReadAloudButton from "@/components/OptionReadAloudButton";
 import { MeasurelandsLabInstrument, type LabKind } from "@/components/measurelands/MeasurelandsLabInstrument";
 import { convert, fmt, measureOf, type Measure } from "@/data/activities/year6Measurelands/metricLadders";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
+import { SlimTypedAnswer } from "@/components/drag/SlimTypedAnswer";
+import { useLessonLevel } from "@/lib/level1-look";
+import { metricTypedTask, TYPED_METRIC_LEVEL } from "@/lib/measurelands-level4-6-hands-on";
+import { typedQuantityMatches } from "@/lib/typed-answers";
 
 type ConvertTask = Extract<PracticeTask, { kind: "metricConvert" }>;
 
@@ -72,6 +76,7 @@ function LabReadScene({ task, onCorrect, onWrong }: { task: ConvertTask; onCorre
   const measure = task.measure ?? "capacity";
   const smallU = task.scaleUnit ?? task.fromUnit ?? "mL";
   const reading = task.fromValue ?? 0;
+  const typed = useLessonLevel() === TYPED_METRIC_LEVEL;
   return (
     <Shell badge={task.badgeLabel ?? "Read the Instrument"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
       <div className={panel}>
@@ -79,8 +84,16 @@ function LabReadScene({ task, onCorrect, onWrong }: { task: ConvertTask; onCorre
         <MeasurelandsLabInstrument kind={KIND[measure]} value={reading} max={task.scaleMax ?? 2000} step={task.scaleStep ?? 50} smallUnit={smallU} />
         <div className="mx-auto mt-1 w-fit rounded-full bg-[rgba(124,58,237,0.1)] px-4 py-1.5 text-lg font-black text-[#5b21b6]">it reads {fmt(reading)} {smallU}</div>
       </div>
-      <p className="text-center text-[13px] font-black text-[#a98b52]">Convert to {task.toUnit}:</p>
-      <OptionRow options={task.options ?? []} correct={task.answerValue ?? 0} unit={task.toUnit ?? ""} onCorrect={onCorrect} onWrong={onWrong} />
+      {typed && metricTypedTask(task) ? (
+        // Level 6 types the conversion ("0.325", "0.325 L") instead of picking it.
+        <div className="mx-auto w-full max-w-[420px]">
+          <SlimTypedAnswer tone="measure" label={`${fmt(reading)} ${smallU} is how many ${task.toUnit}?`} units={[task.toUnit]} ready waitingNote=""
+            onSubmit={([answer]) => (typedQuantityMatches(answer ?? "", task.answerValue, task.toUnit) ? onCorrect() : onWrong())} />
+        </div>
+      ) : <>
+        <p className="text-center text-[13px] font-black text-[#a98b52]">Convert to {task.toUnit}:</p>
+        <OptionRow options={task.options ?? []} correct={task.answerValue ?? 0} unit={task.toUnit ?? ""} onCorrect={onCorrect} onWrong={onWrong} />
+      </>}
     </Shell>
   );
 }

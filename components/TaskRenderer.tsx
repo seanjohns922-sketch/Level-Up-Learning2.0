@@ -421,7 +421,7 @@ function TaskRendererInner({
     case "typeNumber":
       return <TypeTheNumber key={k} min={t.min} max={t.max} rounds={1} answer={t.answer} mode="number" onComplete={onC} onWrong={onW} />;
     case "numberLadder":
-      return <NumberLadder key={k} start={t.start} target={t.target} onComplete={onC} />;
+      return <NumberLadder key={k} start={t.start} target={t.target} min={t.min} max={t.max} onComplete={onC} />;
     case "numberLineTap":
       return <NumberLineTap key={k} min={t.min} max={t.max} target={t.target} onComplete={onC} onWrong={onW} />;
     case "numberLineJump":
@@ -433,7 +433,7 @@ function TaskRendererInner({
     case "partitionTwoWays":
       return <PartitionTwoWays key={k} min={t.min} max={t.max} onCorrect={onC} onWrong={onW} />;
     case "splitStepper":
-      return <SplitStepper key={k} target={t.target} max={t.max ?? t.target} onCorrect={onC} onWrong={onW} />;
+      return <SplitStepper key={k} target={t.target} onCorrect={onC} onWrong={onW} />;
     case "mabBuild":
       return <MabBuild key={k} target={t.target} maxTens={Math.min(t.maxTens ?? 9, 9)} maxOnes={Math.min(t.maxOnes ?? 9, 9)} onCorrect={onC} onWrong={onW} />;
     case "mabTrade":
@@ -495,7 +495,7 @@ function TaskRendererInner({
     case "twoMats":
       return <TwoMats key={k} story={t.story} mode={t.mode} a={t.a} b={t.b} options={t.options} answer={t.answer} onCorrect={onC} onWrong={onW} />;
     case "whatHappened":
-      return <WhatHappened key={k} before={t.before} after={t.after} answerOp={t.answerOp} options={t.options} answer={t.answer} onCorrect={onC} onWrong={onW} />;
+      return <WhatHappened key={k} before={t.before} after={t.after} answerOp={t.answerOp} answer={t.answer} onCorrect={onC} onWrong={onW} />;
     case "barModel":
       return <BarModelBuilder key={k} total={t.total} part={t.part} missing={t.missing} options={t.options} answer={t.answer} onCorrect={onC} onWrong={onW} />;
     case "compareBars":
@@ -750,11 +750,11 @@ function TaskRendererInner({
     case "starpathRouteRecord":
       return <StarpathRouteRecordCard key={k} task={t} onCorrect={onC} onWrong={onW} />;
     case "starpathShapeHunt":
-      return <StarpathShapeHuntCard key={k} task={t} onComplete={onC} />;
+      return <StarpathShapeHuntCard key={k} task={t} onComplete={onC} onWrong={onW} assessmentMode={assessmentMode} />;
     case "starpathShapeWorkshop":
       return <StarpathShapeWorkshopCard key={k} task={t} onCorrect={onC} onWrong={onW} assessmentMode={assessmentMode} />;
     case "starpathObjectSpotter":
-      return <StarpathObjectSpotterCard key={k} task={t} onComplete={onC} />;
+      return <StarpathObjectSpotterCard key={k} task={t} onComplete={onC} onWrong={onW} assessmentMode={assessmentMode} />;
     case "starpathObjectCompare":
       return <StarpathObjectCompareCard key={k} task={t} onCorrect={onC} onWrong={onW} />;
     case "starpathObjectMatch":

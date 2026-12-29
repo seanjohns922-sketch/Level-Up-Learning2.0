@@ -167,7 +167,8 @@ export function generatePrepMeasurelandsWeek2Lesson3Task(
   }
 
   const rotation = ROTATION[memory.cursor % ROTATION.length]!;
-  const diff = DIFFICULTY_CYCLE[memory.cursor % DIFFICULTY_CYCLE.length]!;
+  // The two cycles are the same length, so shift the difficulty by one each round: every activity meets every difficulty.
+  const diff = DIFFICULTY_CYCLE[(memory.cursor + Math.floor(memory.cursor / ROTATION.length)) % DIFFICULTY_CYCLE.length]!;
   memory.cursor += 1;
 
   if (rotation === "A") return buildFind(memory, diff);

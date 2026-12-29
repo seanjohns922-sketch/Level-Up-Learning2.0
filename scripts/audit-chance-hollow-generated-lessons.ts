@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import type { PracticeTask } from "@/data/activities/year1/practice-task";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { getChanceHollowLevel3TaskSet } from "@/data/activities/chanceHollow/level3";
@@ -140,6 +141,111 @@ for (const lessonId of ["y3-chance-w3-l1", "y3-chance-w3-l2"]) {
     const task = outcomeSet.activities[0]!();
     if (task.kind !== "mcq") continue;
     for (const option of task.options) assert.doesNotMatch(option, /(?:,| or) [A-Z]/, `${lessonId} capitalises a colour mid-list: "${option}"`);
+  }
+}
+
+// Level 5 Week 4 Lesson 2: the blue count is found, never read off the prompt or the chart.
+const frequencySet = getChanceHollowLevel5TaskSet("y5-chance-w4-l2")!;
+for (let sample = 0; sample < 1000; sample += 1) {
+  const task = frequencySet.activities[2]!();
+  if (task.kind !== "mcq" || !/How many blue results/.test(task.prompt)) continue;
+  assert.doesNotMatch(task.prompt, new RegExp(`(^|\\D)${task.answer}(\\D|$)`), `y5-chance-w4-l2 prompt states its answer ${task.answer}: "${task.prompt}"`);
+  if (task.visual?.type === "frequency") assert.ok(!task.visual.labels.includes("Blue"), `y5-chance-w4-l2 chart shows the blue count ${task.answer}`);
+}
+
+// Level 5 Week 4 Lesson 2: equal counts mark "They had equal frequency" right, never Outcome B.
+let ties = 0;
+for (let sample = 0; sample < 1000; sample += 1) {
+  const task = frequencySet.activities[1]!();
+  const counts = task.kind === "mcq" ? /A occurred (\d+) times and B occurred (\d+) times/.exec(task.prompt) : null;
+  if (task.kind !== "mcq" || !counts) continue;
+  const [a, b] = [Number(counts[1]), Number(counts[2])];
+  const expected = a === b ? "They had equal frequency" : a > b ? "Outcome A" : "Outcome B";
+  assert.equal(task.answer, expected, `y5-chance-w4-l2 marks "${task.answer}" right for ${a} and ${b}`);
+  assert.ok(task.options.includes(expected), `y5-chance-w4-l2 hides the answer "${expected}"`);
+  if (a === b) ties += 1;
+}
+assert.ok(ties > 0, "y5-chance-w4-l2 tie case was never drawn, so equal marking went untested");
+
+// Level 5 Week 5 Lesson 1 bag comparison: Bag A and Bag B are each right 40–60% of the time,
+// and the answer always matches each bag's target share.
+const bagSet = getChanceHollowLevel5TaskSet("y5-chance-w5-l1")!;
+const bagWins = { "Bag A": 0, "Bag B": 0 };
+let bagTasks = 0;
+while (bagTasks < 1000) {
+  const task = bagSet.activities[1]!();
+  if (task.kind !== "chanceCompare" || !task.tools.every((tool) => tool.visual.type === "bag")) continue;
+  bagTasks += 1;
+  const [shareA, shareB] = task.tools.map((tool) => {
+    const [target, total] = (/^(\d+)\/(\d+) /.exec(tool.caption ?? "") ?? []).slice(1).map(Number) as [number, number];
+    assert.equal(total, tool.visual.type === "bag" ? tool.visual.counters.length : -1, `y5-chance-w5-l1 caption "${tool.caption}" does not match the bag`);
+    return target / total;
+  }) as [number, number];
+  assert.equal(task.answer, shareA > shareB ? "Bag A" : shareA < shareB ? "Bag B" : "They have the same chance", `y5-chance-w5-l1 marks "${task.answer}" for shares ${shareA} and ${shareB}`);
+  if (task.answer in bagWins) bagWins[task.answer as keyof typeof bagWins] += 1;
+}
+for (const [bag, wins] of Object.entries(bagWins)) assert.ok(wins >= 400 && wins <= 600, `y5-chance-w5-l1: ${bag} is the answer ${wins} times in 1,000`);
+
+// Level 4 Weeks 1–2 are read by 9 and 10 year olds: no babyish choices such as "The die likes both numbers".
+for (const lessonId of ["y4-chance-w1-l1", "y4-chance-w1-l2", "y4-chance-w1-l3", "y4-chance-w2-l1", "y4-chance-w2-l2", "y4-chance-w2-l3"]) {
+  const set = getChanceHollowLevel4TaskSet(lessonId)!;
+  for (let sample = 0; sample < 200; sample += 1) {
+    const task = set.activities[sample % set.activities.length]!();
+    const shown = "options" in task && Array.isArray(task.options) ? task.options.join(" | ") : "";
+    assert.doesNotMatch(shown, /\blikes\b|nicer colour|is shiny|always comes first|numbers come first|bag is small/i, `${lessonId} reads young: ${shown}`);
+  }
+}
+
+// Level 5 audit 28 Dec: answers that were fixed in place, giveaways, and charts that must vary.
+{
+  const draw = (lessonId: string, slot: number | "teaching", n = 400) => {
+    const set = getChanceHollowLevel5TaskSet(lessonId)!;
+    return Array.from({ length: n }, () => (slot === "teaching" ? set.teaching() : set.activities[slot]!()));
+  };
+  const mcqs = (tasks: PracticeTask[]) => tasks.filter((task): task is Extract<PracticeTask, { kind: "mcq" }> => task.kind === "mcq");
+  // W3 L2 "most/least likely difference" and the 36-pair count never light up the answer's cells.
+  for (const task of [...mcqs(draw("y5-chance-w3-l2", 1)), ...mcqs(draw("y5-chance-w3-l1", "teaching")), ...mcqs(draw("y5-chance-w3-l2", 2))]) {
+    if (task.visual?.type === "diceGrid") assert.equal(task.visual.highlight, -1, `Level 5 dice grid highlights the answer: "${task.prompt}"`);
+  }
+  // W3 L2 Roller's 1-in-6 claim: the verdict changes with the difference checked.
+  assert.ok(new Set(mcqs(draw("y5-chance-w3-l2", 2)).map((task) => task.answer.startsWith("Roller is wrong"))).size === 2, "y5-chance-w3-l2 Roller check always has the same verdict");
+  // W5 L2 estimate: A and B are each the answer, and the answer always has the larger count.
+  const estimates = mcqs(draw("y5-chance-w5-l2", "teaching"));
+  for (const task of estimates) {
+    const [, a, b] = /A occurred (\d+) times and B occurred (\d+) times/.exec(task.prompt)!.map(Number);
+    assert.equal(task.answer, a! > b! ? "Outcome A" : "Outcome B", `y5-chance-w5-l2 marks ${task.answer} for ${a} and ${b}`);
+  }
+  assert.equal(new Set(estimates.map((task) => task.answer)).size, 2, "y5-chance-w5-l2 estimate answer is always the same outcome");
+  // W1 L3 bag check: the "must be more likely" trap always names the colour with fewer counters (never a second true answer).
+  for (const task of mcqs(draw("y5-chance-w1-l3", 1))) {
+    if (task.visual?.type !== "bag") continue;
+    const tally = new Map<string, number>();
+    task.visual.counters.forEach((colour) => tally.set(colour, (tally.get(colour) ?? 0) + 1));
+    const trap = task.options.find((option) => option.endsWith("must be more likely"));
+    if (!trap || new Set(tally.values()).size === 1) continue;
+    const [fewer] = [...tally.entries()].sort((x, y) => x[1] - y[1])[0]!;
+    const NAMES: Record<string, string> = { "#ef5b62": "Red", "#3b82f6": "Blue", "#d946ef": "Pink", "#f5b942": "Gold", "#22c55e": "Green" };
+    assert.equal(trap, `${NAMES[fewer]} must be more likely`, `y5-chance-w1-l3 offers a second true answer: "${trap}"`);
+  }
+  // W1 L2 die lists never repeat a number; W1 L2 no longer repeats the coin item as its first activity.
+  for (const task of mcqs(draw("y5-chance-w1-l2", 1))) for (const option of task.options) {
+    const values = option.split(", ");
+    assert.equal(new Set(values).size, values.length, `y5-chance-w1-l2 lists a die number twice: "${option}"`);
+  }
+  assert.ok(mcqs(draw("y5-chance-w1-l2", 0)).every((task) => !/coin/.test(task.prompt)), "y5-chance-w1-l2 activity 1 repeats the coin teaching item");
+  // W4 L3 two-group chart: the total is the trials per group, and the two frequencies differ.
+  for (const task of mcqs(draw("y5-chance-w4-l3", 2))) {
+    assert.ok(task.visual?.type === "frequency" && task.visual.totalLabel?.endsWith("trials per group") && task.visual.counts[0] !== task.visual.counts[1], `y5-chance-w4-l3 group chart is wrong: ${JSON.stringify(task.visual)}`);
+  }
+  // W6 L1 plan table: "different totals for every row" is true of real tables, so it is never a wrong choice.
+  for (const task of mcqs(draw("y5-chance-w6-l1", 2))) assert.ok(!task.options.some((option) => /different total for every row/.test(option)), "y5-chance-w6-l1 treats different row totals as wrong");
+  // W2 L3 hidden bias is its own lesson: no W2 L2 "which colour is more likely, and why" items.
+  for (const slot of [1, 2] as const) for (const task of mcqs(draw("y5-chance-w2-l3", slot))) assert.match(task.prompt, /hidden bias/, `y5-chance-w2-l3 repeats a W2 L2 item: "${task.prompt}"`);
+  // W5 L3 / W6 L3 fair charts are never perfectly flat.
+  for (const [lessonId, slot] of [["y5-chance-w5-l3", 0], ["y5-chance-w5-l3", 1], ["y5-chance-w6-l3", 0]] as const) {
+    for (const task of mcqs(draw(lessonId, slot))) {
+      if (task.visual?.type === "frequency") assert.ok(new Set(task.visual.counts).size > 1, `${lessonId} shows a perfectly flat fair chart`);
+    }
   }
 }
 

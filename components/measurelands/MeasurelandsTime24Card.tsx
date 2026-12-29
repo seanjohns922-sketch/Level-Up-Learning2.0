@@ -7,6 +7,10 @@ import OptionReadAloudButton from "@/components/OptionReadAloudButton";
 import DragPiece from "@/components/drag/DragPiece";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
 import { fmt12, fmt24, typed12Matches, typed24Matches } from "@/lib/time-notation";
+import { SlimTypedAnswer } from "@/components/drag/SlimTypedAnswer";
+import { useLessonLevel } from "@/lib/level1-look";
+import { time24TypedTask, TYPED_24_HOUR_LEVELS } from "@/lib/measurelands-level4-6-hands-on";
+import { typed24HourMatches } from "@/lib/typed-answers";
 
 type Time24Task = Extract<PracticeTask, { kind: "time24" }>;
 // A wrong answer can carry what the child gave and the right answer, for the "Not quite" sheet.
@@ -62,6 +66,17 @@ function Digital({ text, tint }: { text: string; tint?: "am" | "pm" | "24" }) {
 
 function OptionRow({ task, onCorrect, onWrong }: { task: Time24Task; onCorrect: () => void; onWrong: WrongCallback }) {
   const [wrong, setWrong] = useState<string | null>(null);
+  // Levels 5 and 6 type the 24-hour time ("19:45", "1945" or "19.45") instead of picking it.
+  const level = useLessonLevel();
+  if (level !== null && TYPED_24_HOUR_LEVELS.includes(level) && time24TypedTask(task)) {
+    const answer = task.correctOption;
+    return (
+      <div className="mx-auto w-full max-w-[420px]">
+        <SlimTypedAnswer tone="measure" label="Type the 24-hour time" units={[""]} placeholder="e.g. 19:45" ready waitingNote=""
+          onSubmit={([typed]) => (typed24HourMatches(typed ?? "", answer) ? onCorrect() : onWrong(typed, answer))} />
+      </div>
+    );
+  }
   return (
     <div className="grid grid-cols-3 gap-3">
       {(task.options ?? []).map((o) => (

@@ -1,4 +1,7 @@
 import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+import type { GroundCountCheck } from "../data/activities/year1/practice-task";
 import { NUMBER_NEXUS_ASSESSMENT_BLUEPRINTS } from "../data/assessments/numberNexusAssessmentBlueprint";
 import { generatePrepWeek4Task, resetPrepWeek4TaskSessionState } from "../data/activities/prep/week4";
 import { generatePrepWeek9Task, resetPrepWeek9TaskSessionState } from "../data/activities/prep/week9";
@@ -45,37 +48,77 @@ for (const lesson of [1, 2, 3]) {
   }
 }
 
+/** GN-10 / GN-11: the "How many?" step has three different tiles, one right, and the right one moves. */
+function assertCountCheck(label: string, check: GroundCountCheck | undefined, answer: number, slots: Set<number>) {
+  assert(check, `${label} has no "How many?" step.`);
+  assert.equal(check.answer, answer, `${label} "How many?" answer is wrong.`);
+  assert.equal(check.options.length, 3, `${label} "How many?" needs three tiles.`);
+  assert.equal(new Set(check.options).size, 3, `${label} "How many?" repeats a tile.`);
+  assert(check.options.every((value) => Number.isInteger(value) && value >= 0), `${label} "How many?" has a bad tile.`);
+  slots.add(check.options.indexOf(answer));
+}
+
 resetPrepWeek9TaskSessionState();
 for (const lesson of [1, 2, 3]) {
   const seen = new Set<string>();
+  const slots = new Set<number>();
   for (let index = 0; index < 60; index += 1) {
     const task = generatePrepWeek9Task(`y0-w9-l${lesson}`, "hard");
     assert.equal(task.kind, "groundFoundation");
-    assert(task.mode === "add_to" || task.mode === "take_away");
+    assert(task.mode === "add_to" || task.mode === "take_away" || task.mode === "which_change");
     seen.add(task.mode);
-    if (task.mode === "add_to") assert(task.start > 0 && task.change > 0 && task.start + task.change <= 10);
-    if (task.mode === "take_away") assert(task.change > 0 && task.change < task.total && task.total <= 10);
+    if (task.mode === "add_to") {
+      assert(task.start > 0 && task.change > 0 && task.start + task.change <= 10);
+      assert.equal(task.countCheck?.prompt, "How many now?");
+      assertCountCheck(`W9 L${lesson} add`, task.countCheck, task.start + task.change, slots);
+    }
+    if (task.mode === "take_away") {
+      assert(task.change > 0 && task.change < task.total && task.total <= 10);
+      assert.equal(task.countCheck?.prompt, "How many are left?");
+      assertCountCheck(`W9 L${lesson} take`, task.countCheck, task.total - task.change, slots);
+    }
+    if (task.mode === "which_change") {
+      assert(task.before !== task.after && task.before > 0 && task.after > 0 && Math.max(task.before, task.after) <= 10, "W9 L3 'What changed?' needs a real change.");
+      assert.equal(task.prompt, "Did more come or did some go?");
+    }
   }
+  assert.equal(slots.size, 3, `W9 L${lesson} "How many?" answer sits in the same tile every time.`);
   if (lesson === 1) assert.deepEqual([...seen], ["add_to"]);
   if (lesson === 2) assert.deepEqual([...seen], ["take_away"]);
-  if (lesson === 3) assert.deepEqual([...seen].sort(), ["add_to", "take_away"]);
+  if (lesson === 3) assert.deepEqual([...seen].sort(), ["add_to", "take_away", "which_change"]);
 }
 
 resetPrepWeek10TaskSessionState();
 for (const lesson of [1, 2, 3]) {
   const seen = new Set<string>();
+  const slots = new Set<number>();
   for (let index = 0; index < 60; index += 1) {
     const task = generatePrepWeek10Task(`y0-w10-l${lesson}`, "hard");
     assert.equal(task.kind, "groundFoundation");
     assert(task.mode === "equal_share" || task.mode === "equal_group");
     seen.add(task.mode);
-    if (task.mode === "equal_share") assert.equal(task.total % task.groups, 0);
-    if (task.mode === "equal_group") assert.equal(task.total % task.groupSize, 0);
+    if (task.mode === "equal_share") {
+      assert.equal(task.total % task.groups, 0);
+      assert.match(task.prompt, /teams/);
+      assert.equal(task.countCheck?.prompt, "How many in each team?");
+      assertCountCheck(`W10 L${lesson} share`, task.countCheck, task.total / task.groups, slots);
+    }
+    if (task.mode === "equal_group") {
+      assert.equal(task.total % task.groupSize, 0);
+      assert.equal(task.countCheck?.prompt, "How many groups?");
+      assertCountCheck(`W10 L${lesson} group`, task.countCheck, task.total / task.groupSize, slots);
+    }
   }
+  assert.equal(slots.size, 3, `W10 L${lesson} "How many?" answer sits in the same tile every time.`);
   if (lesson === 1) assert.deepEqual([...seen], ["equal_share"]);
   if (lesson === 2) assert.deepEqual([...seen], ["equal_group"]);
   if (lesson === 3) assert.deepEqual([...seen].sort(), ["equal_group", "equal_share"]);
 }
+
+const foundationCardSource = fs.readFileSync(path.join(process.cwd(), "components/ground/GroundFoundationTaskCard.tsx"), "utf8");
+assert(foundationCardSource.includes("data-ground-count-check") && foundationCardSource.includes("answerCount("), "Ground hands-on card does not ask the \"How many?\" step.");
+assert(foundationCardSource.includes("TAP_CLICK_MS"), "A tapped take-away piece can be put straight back by the tap's own click.");
+assert(foundationCardSource.includes('"Team" : "Group"'), "Sharing boxes are not labelled Team 1, Team 2 to match the prompt.");
 
 resetPrepWeek11TaskSessionState();
 for (const lesson of [1, 2, 3]) {

@@ -1,6 +1,7 @@
 import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-task";
 import {
   WEEK4_ACTIVITIES,
+  buildShortLongTimeSort,
   type DurationActivity,
 } from "@/data/activities/prepMeasurelands/week4Activities";
 
@@ -33,7 +34,7 @@ const ACCENTS: Accent[] = ["sky", "teal", "violet", "gold", "rose", "leaf"];
 
 const A = WEEK4_ACTIVITIES;
 
-const QUICK_SLOW_POOL: DurationActivity[] = [
+const SHORT_LONG_POOL: DurationActivity[] = [
   A.washHands,
   A.shoes,
   A.brushTeeth,
@@ -75,9 +76,9 @@ const SCENARIO_SETS: ScenarioSet[] = [
     correctId: A.movie.id,
   },
   {
-    setId: "quick-before-dinner",
-    prompt: "You need something quick before dinner. Which activity is best?",
-    speakText: "You need something quick before dinner. Which activity is best?",
+    setId: "quick-before-bed",
+    prompt: "You need something quick before bed. Which activity is best?",
+    speakText: "You need something quick before bed. Which activity is best?",
     options: [A.sleeping, A.brushTeeth, A.movie],
     correctId: A.brushTeeth.id,
   },
@@ -144,7 +145,7 @@ function toTeachingObj(activity: DurationActivity, accent: Accent) {
 const TEACHING_MOMENTS: NonNullable<CompareTask["teachingMoments"]> = [
   {
     id: "wash-brush-sleep",
-    title: "Quick and Slow",
+    title: "Short Time and Long Time",
     objects: [
       toTeachingObj(A.washHands, "sky"),
       toTeachingObj(A.brushTeeth, "teal"),
@@ -152,7 +153,7 @@ const TEACHING_MOMENTS: NonNullable<CompareTask["teachingMoments"]> = [
     ],
     left: toTeachingObj(A.washHands, "sky"),
     right: toTeachingObj(A.sleeping, "gold"),
-    narration: "Washing hands is quick. Sleeping is slow.",
+    narration: "Washing hands takes a short time. Sleeping takes a long time.",
   },
   {
     id: "wash-lunch-movie",
@@ -172,15 +173,15 @@ function buildIntroTask(): CompareTask {
   return {
     kind: "measurementCompare",
     scene: "intro",
-    prompt: "Let’s talk about quick and slow activities!",
+    prompt: "Let’s talk about short and long activities!",
     speakText:
-      "Professor Gauge says some activities are quick. Some activities are slow. We can think about which activities take a short time and which activities take a long time.",
+      "Professor Gauge says some activities take a short time. Some activities take a long time. Washing hands takes a short time. Sleeping takes a long time.",
     badgeLabel: "Professor Gauge",
     introIcon: "",
     introBody: [
-      "Some activities are quick.",
-      "Some activities are slow.",
-      "We can think about which activities take a short time and which activities take a long time.",
+      "Some activities take a short time.",
+      "Some activities take a long time.",
+      "Washing hands takes a short time. Sleeping takes a long time.",
     ],
     objects: [],
     teachingMoments: TEACHING_MOMENTS,
@@ -189,31 +190,14 @@ function buildIntroTask(): CompareTask {
   };
 }
 
-function buildQuickSlowTask(memory: LessonMemory): CompareTask {
-  let activity = choose(QUICK_SLOW_POOL);
+function buildShortLongTask(memory: LessonMemory): CompareTask {
+  let activity = choose(SHORT_LONG_POOL);
   let guard = 0;
   while (activity.id === memory.lastSetId && guard++ < 20) {
-    activity = choose(QUICK_SLOW_POOL);
+    activity = choose(SHORT_LONG_POOL);
   }
   memory.lastSetId = activity.id;
-  const isQuick = activity.durationValue <= 3;
-  return {
-    kind: "measurementCompare",
-    scene: "sort",
-    prompt: "Quick or slow?",
-    speakText: `Is ${activity.label.toLowerCase()} quick or slow?`,
-    badgeLabel: "Quick or Slow?",
-    objects: [toActObj(activity, choose(ACCENTS))],
-    bins: [
-      { id: "quick", label: "Quick", icon: "quick" },
-      { id: "slow", label: "Slow", icon: "slow" },
-    ],
-    correctOptionId: isQuick ? "quick" : "slow",
-    feedback: {
-      correct: isQuick ? "Yes! That is quick." : "Yes! That is slow.",
-      wrong: "Think about how long it usually takes.",
-    },
-  };
+  return buildShortLongTimeSort(activity, choose(ACCENTS));
 }
 
 function buildDurationOrderTask(memory: LessonMemory): CompareTask {
@@ -267,8 +251,9 @@ export function buildMeasurelandsWeek4Lesson3QuizTasks(): PracticeTask[] {
     toActObj(A.sleeping, "violet", "-q1c"),
   ];
   const q2 = [
+    // Building a sandcastle is taught as a long time, so it cannot be a wrong answer to "long time".
     toActObj(A.brushTeeth, "teal", "-q2a"),
-    toActObj(A.sandcastle, "rose", "-q2b"),
+    toActObj(A.shoes, "rose", "-q2b"),
     toActObj(A.sleeping, "gold", "-q2c"),
   ];
   const q3 = [
@@ -283,7 +268,7 @@ export function buildMeasurelandsWeek4Lesson3QuizTasks(): PracticeTask[] {
   ];
   const q5 = [
     toActObj(A.movie, "rose", "-q5a"),
-    toActObj(A.washHands, "leaf", "-q5b"),
+    toActObj(A.shoes, "leaf", "-q5b"),
     toActObj(A.sleeping, "violet", "-q5c"),
   ];
 
@@ -291,8 +276,8 @@ export function buildMeasurelandsWeek4Lesson3QuizTasks(): PracticeTask[] {
     {
       kind: "measurementCompare",
       scene: "trio",
-      prompt: "Which activity is quick?",
-      speakText: "Which activity is quick?",
+      prompt: "Which activity takes a short time?",
+      speakText: "Which activity takes a short time?",
       badgeLabel: "Duration Quiz",
       objects: shuffle(q1),
       correctOptionId: "wash-hands-q1a",
@@ -301,8 +286,8 @@ export function buildMeasurelandsWeek4Lesson3QuizTasks(): PracticeTask[] {
     {
       kind: "measurementCompare",
       scene: "trio",
-      prompt: "Which activity is slow?",
-      speakText: "Which activity is slow?",
+      prompt: "Which activity takes a long time?",
+      speakText: "Which activity takes a long time?",
       badgeLabel: "Duration Quiz",
       objects: shuffle(q2),
       correctOptionId: "sleeping-q2c",
@@ -335,7 +320,7 @@ export function buildMeasurelandsWeek4Lesson3QuizTasks(): PracticeTask[] {
       speakText: "You only have a short time. Which activity is best?",
       badgeLabel: "Duration Quiz",
       objects: shuffle(q5),
-      correctOptionId: "wash-hands-q5b",
+      correctOptionId: "shoes-q5b",
       feedback: { correct: "Good choice!", wrong: "Pick the activity that takes the least time." },
     },
   ];
@@ -354,7 +339,7 @@ export function generatePrepMeasurelandsWeek4Lesson3Task(
   const rotation = ROTATION[memory.cursor % ROTATION.length]!;
   memory.cursor += 1;
 
-  if (rotation === "A") return buildQuickSlowTask(memory);
+  if (rotation === "A") return buildShortLongTask(memory);
   if (rotation === "B") return buildDurationOrderTask(memory);
   return buildBestActivityTask(memory);
 }

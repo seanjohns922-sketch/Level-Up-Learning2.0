@@ -1,6 +1,15 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
+import { useEarlyHandsOn, useLessonLevel } from "@/lib/level1-look";
+import StatisticaVoteGraph from "@/components/statistica/StatisticaVoteGraph";
+import { votesForCounts } from "@/lib/statistica-level1-hands-on";
+import { dragBarsAt } from "@/lib/statistica-level3-hands-on";
+import { buildAxisStep, dotPlotModeTask } from "@/lib/statistica-level4-6-hands-on";
+import { StatisticaDotPlot } from "@/components/statistica/StatisticaDotPlot";
+import { SlimTypedAnswer } from "@/components/drag/SlimTypedAnswer";
+import { optionForTyped, typedGraphRead } from "@/lib/statistica-level4-6-hands-on";
+import { typedLevel1Count } from "@/lib/statistica-level1-hands-on";
 import { Check, Minus } from "lucide-react";
 import { TaskHeading } from "@/components/starpath/StarpathShapeTaskCard";
 import OptionReadAloudButton from "@/components/OptionReadAloudButton";
@@ -9,10 +18,80 @@ import type { PracticeTask } from "@/data/activities/year1/practice-task";
 
 type Task = Extract<PracticeTask, { kind: "statisticaGraph" }>;
 
+type Props = { task: Task; onCorrect: (response?: string) => void; onWrong: (answer?: string) => void };
+
+export default function StatisticaGraphCard(props: Props) {
+  const { task } = props;
+  const level = useLessonLevel();
+  const early = useEarlyHandsOn();
+  // Levels 5-6 modes are found on a dot plot: tap the stacks, then type the mode.
+  if (dotPlotModeTask(level, task)) return <DotPlotMode {...props} />;
+  const voteBuild = early && task.mode === "build" && task.display !== "columns" && !task.sourceObservations?.length && !task.sourceFrequencies?.length;
+  return voteBuild ? <VoteBuild {...props} /> : <GraphCard {...props} />;
+}
+
+/**
+ * Levels 5-6 "What is the MODE?": the data as a dot plot. The child taps the stacks to compare them
+ * (the picked one turns red), then types the mode. The typed value is marked as the matching choice.
+ */
+function DotPlotMode({ task, onCorrect, onWrong }: Props) {
+  const [picked, setPicked] = useState<number | null>(null);
+  const [settled, setSettled] = useState(false);
+  function submit(text: string) {
+    if (settled || picked === null || !text.trim()) return;
+    setSettled(true);
+    const option = optionForTyped(text, task.options ?? []);
+    if (option && (task.correctOptionIds ?? []).includes(option.id)) onCorrect(option.id); else onWrong(option?.id ?? text);
+  }
+  return (
+    <div className="space-y-4">
+      <TaskHeading prompt={task.prompt} speech={task.speakText === task.prompt ? task.prompt : `${task.prompt}. ${task.speakText}`} />
+      <div className="grid items-center gap-4 lg:grid-cols-[minmax(0,1fr)_280px]">
+        <StatisticaDotPlot stacks={task.categories} selected={picked} onStackTap={settled ? undefined : setPicked} />
+        <SlimTypedAnswer tone="statistica" label="What is the mode?" units={[""]} ready={picked !== null && !settled}
+          waitingNote="Tap the stack you think is tallest first." onSubmit={([typed]) => submit(typed ?? "")} />
+      </div>
+    </div>
+  );
+}
+
+// Levels 1 and 2 build: one vote card for each vote in the data. Each card dragged into a column becomes one
+// picture (or object), so the child builds the display one-to-one. Any column takes any vote; Check
+// compares every column with the data, exactly as the +/- version did.
+function VoteBuild({ task, onCorrect, onWrong }: Props) {
+  const [placement, setPlacement] = useState<Record<string, string>>({});
+  const [settled, setSettled] = useState(false);
+  const votes = useMemo(() => votesForCounts(task.categories), [task.categories]);
+  const done = Object.keys(placement).length === votes.length;
+  function submit() {
+    if (settled || !done) return;
+    setSettled(true);
+    const built = task.categories.map((cat) => votes.filter((vote) => placement[vote.id] === cat.id).length);
+    if (task.categories.every((cat, i) => built[i] === cat.count)) onCorrect(JSON.stringify(built)); else onWrong(built.join(","));
+  }
+  return (
+    <div className="space-y-4">
+      <TaskHeading prompt={task.prompt} speech={task.speakText === task.prompt ? task.prompt : `${task.prompt}. ${task.speakText}`} />
+      <StatisticaVoteGraph title={task.display === "objects" ? "Our object display" : "Our picture graph"} votes={votes} columns={task.categories} display={task.display === "objects" ? "objects" : "pictures"}
+        placement={placement} strict={false} locked={settled}
+        onPlace={(voteId, columnId) => setPlacement((current) => (current[voteId] ? current : { ...current, [voteId]: columnId }))}
+        onRemove={(voteId) => setPlacement((current) => Object.fromEntries(Object.entries(current).filter(([id]) => id !== voteId)))} />
+      <div className="flex flex-wrap items-center justify-center gap-3">
+        <span className="text-sm font-bold text-[#496253]">{done ? "Every vote is on. Check your graph." : "Drag each vote up into its column, or tap it. Tap a picture to take it off."}</span>
+        <SubmitButton disabled={settled || !done} onClick={submit} />
+      </div>
+    </div>
+  );
+}
+
 // One-to-one displays (objects), picture graphs and column graphs. build = fill
 // each column to its target; read/compare/claim = answer about the display.
-export default function StatisticaGraphCard({ task, onCorrect, onWrong }: { task: Task; onCorrect: (response?: string) => void; onWrong: (answer?: string) => void }) {
+function GraphCard({ task, onCorrect, onWrong }: Props) {
   const isBuild = task.mode === "build";
+  // Level 2 and 3 column graphs: drag each bar's top instead of tapping + and −.
+  const level = useLessonLevel();
+  const dragBars = dragBarsAt(level, task);
+  const typed = typedGraphRead(level, task) || typedLevel1Count(level, task);
   const buildStep = task.buildStep ?? 1;
   const rows = Math.max(1, ...task.categories.map((c) => c.count));
   const [built, setBuilt] = useState<number[]>(() => task.categories.map(() => 0));
@@ -28,6 +107,13 @@ export default function StatisticaGraphCard({ task, onCorrect, onWrong }: { task
     setSettled(true);
     const ok = task.categories.every((c, i) => built[i] === c.count);
     if (ok) onCorrect(JSON.stringify(built)); else onWrong(built.join(","));
+  }
+  // Level 1 counts and Levels 4-6 graph reads that work out a number: typed, then marked as the matching choice.
+  function submitTyped(text: string) {
+    if (settled || !text.trim()) return;
+    setSettled(true);
+    const option = optionForTyped(text, task.options ?? []);
+    if (option && (task.correctOptionIds ?? []).includes(option.id)) onCorrect(option.id); else onWrong(option?.id ?? text);
   }
   function submitOption() {
     if (settled || !chosen) return;
@@ -64,7 +150,25 @@ export default function StatisticaGraphCard({ task, onCorrect, onWrong }: { task
         </div>
       ) : null}
 
-      <StatisticaPlot
+      {dragBars ? (
+        <>
+          {/* Levels 4-6: the graph fills the card with the frequency table beside it. */}
+          <div className={level !== null && level >= 4 ? "grid items-center gap-4 lg:grid-cols-[minmax(0,1fr)_260px]" : "flex flex-wrap items-start justify-center gap-4"}>
+            <StatisticaPlot categories={task.categories} display={task.display} values={built} axisStep={buildAxisStep(level, task.buildStep)}
+              dragBars={{ step: buildStep, disabled: settled, onChange: (index, value) => setBuilt((b) => b.map((v, j) => (j === index ? value : v))) }} />
+            {!task.hideBuildTargets ? <FrequencyTable categories={task.categories} built={built} /> : null}
+          </div>
+          <p className="text-center text-sm font-bold text-[#496253]">{buildStep > 1
+            ? `Drag the top of each bar up to its value. Each grid line is ${buildStep}, and the bar clicks onto every ${buildStep}.`
+            : "Drag the top of each bar up. It clicks onto whole numbers and shows the number as you go."}</p>
+        </>
+      ) : typed ? (
+        // A number read off the graph is typed beside it.
+        <div className="grid items-center gap-4 lg:grid-cols-[minmax(0,1fr)_280px]">
+          <StatisticaPlot categories={task.categories} display={task.display} />
+          <SlimTypedAnswer tone="statistica" label="Type your answer" units={[""]} ready={!settled} waitingNote="" onSubmit={([typed]) => submitTyped(typed ?? "")} />
+        </div>
+      ) : <StatisticaPlot
         categories={task.categories}
         display={task.display}
         values={isBuild ? built : undefined}
@@ -77,11 +181,11 @@ export default function StatisticaGraphCard({ task, onCorrect, onWrong }: { task
             </div>
           </>
         ) : undefined}
-      />
+      />}
 
       {isBuild ? (
         <div className="flex justify-center"><SubmitButton disabled={settled} onClick={submitBuild} /></div>
-      ) : (
+      ) : typed ? null : (
         <>
           <div className="mx-auto grid max-w-lg gap-2" style={{ gridTemplateColumns: `repeat(${task.options?.length ?? 2}, minmax(0,1fr))` }}>
             {task.options?.map((option) => (
@@ -94,6 +198,25 @@ export default function StatisticaGraphCard({ task, onCorrect, onWrong }: { task
           <div className="flex justify-center"><SubmitButton disabled={settled || !chosen} onClick={submitOption} /></div>
         </>
       )}
+    </div>
+  );
+}
+
+/** The data the bars are built from. A row lights with a tick once its bar matches it. */
+function FrequencyTable({ categories, built }: { categories: Task["categories"]; built: number[] }) {
+  return (
+    <div className="w-full max-w-[260px] overflow-hidden rounded-xl border-2 border-[#b9caaa] bg-[#fffaf0] text-[#244531]" data-frequency-table>
+      <div className="grid grid-cols-[1fr_auto] bg-[#e7f0e2] px-4 py-2 text-xs font-black uppercase tracking-[0.12em]"><span>Frequency table</span><span /></div>
+      {categories.map((cat, i) => {
+        const matched = built[i] === cat.count;
+        return (
+          <div key={cat.id} data-row-matched={matched || undefined} className={`grid grid-cols-[1fr_auto_1.5rem] items-center gap-2 border-t border-[#d7dfd2] px-4 py-2 text-base font-bold transition-colors ${matched ? "bg-emerald-50" : ""}`}>
+            <span className="flex items-center gap-2"><span className="h-3 w-3 shrink-0 rounded-sm" style={{ background: cat.color }} />{cat.label}</span>
+            <span className="tabular-nums">{cat.count}</span>
+            {matched ? <Check className="h-5 w-5 text-emerald-600" aria-label="matches" /> : <span />}
+          </div>
+        );
+      })}
     </div>
   );
 }

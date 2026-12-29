@@ -1,9 +1,13 @@
 // ── Measurelands · Week 4 · Duration Dunes — shared activity registry ──
 // Familiar Foundation events with a relative duration rank (lower = quicker).
 // Ranks are spaced so "obviously different" pairs are easy to enforce: a compare
-// pair must differ by >= 4, and Quick/Slow only uses ranks <=3 or >=7 (the
-// ambiguous middle is never sorted). Foundation duration is experienced, not
-// measured — no minutes, clocks or timers.
+// pair must differ by >= 4, and the short time / long time sort only uses ranks
+// <=3 or >=7 (the ambiguous middle is never sorted). Foundation duration is
+// experienced, not measured — no minutes, clocks or timers.
+import type { PracticeTask } from "@/data/activities/year1/practice-task";
+
+type CompareTask = Extract<PracticeTask, { kind: "measurementCompare" }>;
+type Accent = CompareTask["objects"][number]["accent"];
 
 export type DurationActivity = {
   id: string;
@@ -29,3 +33,33 @@ export const WEEK4_ACTIVITIES: Record<string, DurationActivity> = {
 };
 
 export const WEEK4_ACTIVITY_LIST: DurationActivity[] = Object.values(WEEK4_ACTIVITIES);
+
+/** A short time is a rank of 3 or less, a long time 7 or more. */
+export const SHORT_TIME_MAX = 3;
+export const LONG_TIME_MIN = 7;
+
+/**
+ * "Short time or long time?": one activity into a short-time or long-time basket. Says how long
+ * something takes, never "quick" or "slow", which are speed words (a movie is not slow).
+ */
+export function buildShortLongTimeSort(activity: DurationActivity, accent: Accent): CompareTask {
+  if (activity.durationValue > SHORT_TIME_MAX && activity.durationValue < LONG_TIME_MIN) throw new Error(`${activity.label} is neither a short nor a long time.`);
+  const short = activity.durationValue <= SHORT_TIME_MAX;
+  return {
+    kind: "measurementCompare",
+    scene: "sort",
+    prompt: "Short time or long time?",
+    speakText: `Does ${activity.label.toLowerCase()} take a short time or a long time?`,
+    badgeLabel: "Short Time or Long Time?",
+    objects: [{ id: activity.id, label: activity.label, icon: "", imageSrc: activity.imageSrc, compareValue: activity.durationValue, axis: "duration", accent }],
+    bins: [
+      { id: "short", label: "Short time", icon: "short-time" },
+      { id: "long", label: "Long time", icon: "long-time" },
+    ],
+    correctOptionId: short ? "short" : "long",
+    feedback: {
+      correct: short ? "Yes! That takes a short time." : "Yes! That takes a long time.",
+      wrong: "Think about how long it usually takes.",
+    },
+  };
+}

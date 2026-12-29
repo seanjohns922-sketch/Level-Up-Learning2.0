@@ -1,7 +1,7 @@
 "use client";
 
 import { Check, RotateCcw, Undo2, Wrench } from "lucide-react";
-import { useMemo, useState } from "react";
+import { type KeyboardEvent, useMemo, useState } from "react";
 import OptionReadAloudButton from "@/components/OptionReadAloudButton";
 import { TaskHeading } from "@/components/starpath/StarpathShapeTaskCard";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
@@ -30,6 +30,27 @@ function samePoint(a: Point, b: Point) {
   return a.r === b.r && a.c === b.c;
 }
 
+/** Button semantics for one tappable star, so Enter or Space presses it like a tap. */
+function starButtonProps(point: Point, onPress: () => void, isStart: boolean) {
+  return {
+    role: "button" as const,
+    tabIndex: 0,
+    "aria-label": `Star in row ${point.r + 1}, column ${point.c + 1}${isStart ? ", the start" : ""}`,
+    onKeyDown: (event: KeyboardEvent) => {
+      if (event.key !== "Enter" && event.key !== " ") return;
+      event.preventDefault();
+      onPress();
+    },
+  };
+}
+
+const STAR_FOCUS_STYLE = (
+  <style>{`
+    .sp-workshop-star { outline: none; }
+    .sp-workshop-star:focus-visible { stroke: #f59e0b; stroke-width: 2.5px; }
+  `}</style>
+);
+
 
 function ShapeGrid({
   points,
@@ -38,6 +59,7 @@ function ShapeGrid({
   onPoint,
   selectedRepairPoints = [],
   label,
+  keyboard = false,
 }: {
   points: Point[];
   selectedCount?: number;
@@ -45,6 +67,7 @@ function ShapeGrid({
   onPoint?: (index: number) => void;
   selectedRepairPoints?: number[];
   label: string;
+  keyboard?: boolean;
 }) {
   const drawnEdges = points.map((point, index) => {
     const next = points[(index + 1) % points.length]!;
@@ -55,9 +78,10 @@ function ShapeGrid({
     <svg
       viewBox="0 0 100 100"
       className="mx-auto h-auto w-full max-w-[280px]"
-      role="img"
+      role={keyboard && onPoint ? "group" : "img"}
       aria-label={`${label} construction grid`}
     >
+      {keyboard && onPoint ? STAR_FOCUS_STYLE : null}
       <defs>
         <linearGradient id={`workshop-fill-${label.replace(/\W/g, "")}`} x1="0" y1="0" x2="1" y2="1">
           <stop offset="0%" stopColor="#a78bfa" stopOpacity="0.28" />
@@ -120,8 +144,9 @@ function ShapeGrid({
                 cy={y}
                 r="10"
                 fill="transparent"
-                className="cursor-pointer"
+                className={keyboard ? "sp-workshop-star cursor-pointer" : "cursor-pointer"}
                 onClick={() => onPoint(index)}
+                {...(keyboard ? starButtonProps(point, () => onPoint(index), index === 0) : {})}
               />
             ) : null}
           </g>
@@ -135,14 +160,17 @@ function AssessmentConstructionGrid({
   selectedPoints,
   onPoint,
   label,
+  keyboard = false,
 }: {
   selectedPoints: Point[];
   onPoint: (point: Point) => void;
   label: string;
+  keyboard?: boolean;
 }) {
   const start = selectedPoints[0]!;
   return (
-    <svg viewBox="0 0 100 100" className="mx-auto h-auto w-full max-w-[280px]" role="img" aria-label={`${label} construction grid`}>
+    <svg viewBox="0 0 100 100" className="mx-auto h-auto w-full max-w-[280px]" role={keyboard ? "group" : "img"} aria-label={`${label} construction grid`}>
+      {keyboard ? STAR_FOCUS_STYLE : null}
       {selectedPoints.slice(1).map((point, index) => {
         const from = coordinate(selectedPoints[index]!);
         const to = coordinate(point);
@@ -164,7 +192,7 @@ function AssessmentConstructionGrid({
               strokeWidth={selectedIndex >= 0 ? 2.5 : 0}
               opacity={selectedIndex >= 0 ? 1 : 0.55}
             />
-            <circle cx={x} cy={y} r="8" fill="transparent" className="cursor-pointer" onClick={() => onPoint(point)} />
+            <circle cx={x} cy={y} r="8" fill="transparent" className={keyboard ? "sp-workshop-star cursor-pointer" : "cursor-pointer"} onClick={() => onPoint(point)} {...(keyboard ? starButtonProps(point, () => onPoint(point), isStart) : {})} />
           </g>
         );
       })}
@@ -196,10 +224,22 @@ export function StarpathShapeWorkshopCard({
     ].sort((a, b) => a - b);
   }, [task.missingEdgeIndex, task.points.length]);
 
+  // Guided construction: corners are visited in order. With eitherDirection the first corner after
+  // the start may be either neighbour, and the rest follow that way around.
+  const [reversed, setReversed] = useState(false);
+  const constructOrder = useMemo(
+    () => (reversed ? [task.points[0]!, ...task.points.slice(1).reverse()] : task.points),
+    [reversed, task.points]
+  );
+
   function chooseConstructPoint(index: number) {
     if (complete || task.mode !== "construct") return;
-    const expectedIndex = constructStep === task.points.length ? 0 : constructStep;
-    if (index !== expectedIndex) {
+    const chosen = constructOrder[index]!;
+    const expected = constructOrder[constructStep === task.points.length ? 0 : constructStep]!;
+    const lastCorner = task.points[task.points.length - 1]!;
+    const otherWayRound = task.eitherDirection === true && constructStep === 1 && !reversed && samePoint(chosen, lastCorner);
+    if (otherWayRound) setReversed(true);
+    else if (!samePoint(chosen, expected)) {
       onWrong(`Point ${index + 1}`);
       return;
     }
@@ -230,7 +270,8 @@ export function StarpathShapeWorkshopCard({
       return;
     }
     setRepairPoints([]);
-    onWrong(chosen.map((value) => `point ${value + 1}`).join(" and "));
+    // The corners carry no numbers on screen, so the feedback names what went wrong instead.
+    onWrong(chosen.length === 2 ? "Those two corners already have a side" : "Tap two different corners");
   }
 
   function chooseAssessmentPoint(point: Point) {
@@ -248,6 +289,8 @@ export function StarpathShapeWorkshopCard({
   }
 
   const assessmentConstruct = assessmentMode && task.mode === "construct";
+  // Level 1's open-grid lesson builds on the quiz's 25-star grid with only the start drawn.
+  const openGridConstruct = assessmentConstruct || (task.freeGrid === true && task.mode === "construct");
 
   return (
     <div>
@@ -293,19 +336,20 @@ export function StarpathShapeWorkshopCard({
             {task.mode === "repair" ? <Wrench className="h-4 w-4" /> : null}
             {task.mode === "repair" ? "Shape repair grid" : "Connect the stars"}
           </div>
-          {assessmentConstruct ? (
-            <AssessmentConstructionGrid selectedPoints={assessmentPoints} onPoint={chooseAssessmentPoint} label={task.shapeLabel} />
+          {openGridConstruct ? (
+            <AssessmentConstructionGrid selectedPoints={assessmentPoints} onPoint={chooseAssessmentPoint} label={task.shapeLabel} keyboard={task.keyboardPoints === true} />
           ) : (
             <ShapeGrid
-              points={task.points}
+              points={task.mode === "construct" ? constructOrder : task.points}
               selectedCount={task.mode === "construct" ? constructStep : undefined}
               missingEdgeIndex={complete ? undefined : task.missingEdgeIndex}
               onPoint={task.mode === "construct" ? chooseConstructPoint : chooseRepairPoint}
               selectedRepairPoints={repairPoints}
               label={task.shapeLabel}
+              keyboard={task.keyboardPoints === true}
             />
           )}
-          {assessmentConstruct ? (
+          {openGridConstruct ? (
             <div className="mt-3 flex justify-center gap-2">
               <button
                 type="button"
@@ -331,7 +375,7 @@ export function StarpathShapeWorkshopCard({
                 <Check className="h-5 w-5" />
                 {task.feedback.correct}
               </span>
-            ) : assessmentConstruct ? (
+            ) : openGridConstruct ? (
               "Choose the corners in order. Tap the blue starting point to close and submit your shape."
             ) : task.mode === "construct" ? (
               constructStep === 1

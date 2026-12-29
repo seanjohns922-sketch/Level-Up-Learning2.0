@@ -290,7 +290,7 @@ function createQuickCompareTask(lessonId: string, difficulty: Difficulty): Pract
     helperVariant: "flash",
     groups: [left, right],
     correctGroupId: wantsMore ? (a > b ? left.id : right.id) : (a < b ? left.id : right.id),
-    feedback: { correct: "Amazing noticing!", wrong: "Quick eyes. Look again." },
+    feedback: { correct: "Amazing noticing!", wrong: "Pair them up. The group with spare ones has more." },
   });
 }
 
@@ -444,7 +444,7 @@ function createTrueFalseTask(lessonId: string, difficulty: Difficulty): Practice
   const wantsTrue = Math.random() < 0.5;
   const [a, b] = wantsTrue ? comparePair(memory, difficulty, "more") : comparePair(memory, difficulty, Math.random() < 0.5 ? "equal" : "less");
   return makeCompareTask({
-    prompt: "This group has more. Yes or no?",
+    prompt: "Does the first group have more?",
     speakText: "Does the first group have more?",
     targetNumber: Math.max(a, b),
     comparisonType: "statement",
@@ -478,8 +478,8 @@ function createEqualYesNoTask(lessonId: string, difficulty: Difficulty): Practic
   const isEqual = Math.random() < 0.6;
   const second = isEqual ? target : Math.max(1, Math.min(10, target + (Math.random() < 0.5 ? -1 : 1)));
   return makeCompareTask({
-    prompt: "Do these show the same amount?",
-    speakText: "Do these show the same amount?",
+    prompt: "Do both groups show the same amount?",
+    speakText: "Do both groups show the same amount?",
     targetNumber: target,
     comparisonType: "equal",
     groups: [makeGroup(memory, target), makeGroup(memory, second)],
@@ -623,7 +623,7 @@ function createQuickEqualFlashTask(lessonId: string, difficulty: Difficulty): Pr
     comparisonType: "equal",
     helperVariant: "flash",
     groups: [makeGroup(memory, target), makeGroup(memory, other)],
-    feedback: { correct: "Quick eyes!", wrong: "Look again for the same amount." },
+    feedback: { correct: "Quick eyes!", wrong: "Count each group. The same amount means the same number." },
   });
 }
 
@@ -710,8 +710,8 @@ function createEqualOrMoreTask(lessonId: string, difficulty: Difficulty): Practi
   const isEqual = Math.random() < 0.5;
   const second = isEqual ? target : Math.min(10, target + 1);
   return makeCompareTask({
-    prompt: "Are they equal, or does one have more?",
-    speakText: "Are they equal, or does one have more?",
+    prompt: "Do both groups show the same amount?",
+    speakText: "Do both groups show the same amount?",
     targetNumber: target,
     comparisonType: "statement",
     statementRelation: "equal",
@@ -751,7 +751,7 @@ function createOrderGroupsTask(lessonId: string, difficulty: Difficulty, directi
     orderDirection: direction,
     groups,
     correctOrderIds,
-    feedback: { correct: "You sorted them perfectly!", wrong: "Try the order again." },
+    feedback: { correct: "You sorted them perfectly!", wrong: "Count each group, then start with the smallest." },
   });
 }
 

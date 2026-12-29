@@ -157,7 +157,7 @@ export function tallyFromListTask(round: number, target: number): PracticeTask {
     kind: "statisticaTally", mode: "record", target, count, label: `${value}`,
     prompt: `${survey.q} Answers: ${list.join(", ")}. Make a tally of every ${value}.`,
     speakText: "Read the list one answer at a time. Make a tally mark for each one that matches.",
-    feedback: { correct: `Yes — ${value} is in the list ${count} times.`, wrong: `Go through the list again and make a mark for every ${value}.` },
+    feedback: { correct: `Yes — ${value} is in the list ${count} times.`, wrong: `Go through the list one item at a time and make a mark for every ${value}.` },
   };
 }
 export function tallyRecordTask(round: number, target: number): PracticeTask {
@@ -168,7 +168,7 @@ export function tallyRecordTask(round: number, target: number): PracticeTask {
     kind: "statisticaTally", mode: "record", target, count, label: cat.label.toLowerCase(),
     prompt: `${survey.q} ${count} students said ${cat.label}. Record it with a tally.`,
     speakText: "Record the count with tally marks. Every fifth mark goes across the bundle.",
-    feedback: { correct: "Great tally — the marks bundle in fives.", wrong: `Add or remove marks until there are ${count}.` },
+    feedback: { correct: "Great tally — the marks bundle in fives.", wrong: `Draw one mark at a time, bundling every fifth, until there are ${count}.` },
   };
 }
 export function tallyReadTask(round: number, target: number): PracticeTask {
@@ -277,7 +277,7 @@ export function catClaimTask(round: number, target: number): PracticeTask {
     prompt: `${survey.q} "${subject.label} was chosen the most." True or false?`,
     speakText: "Look at the bars and decide if the statement is true.",
     options: [{ id: "t", label: "True" }, { id: "f", label: "False" }], correctOptionIds: [isTrue ? "t" : "f"],
-    feedback: { correct: "Right — you checked the bars.", wrong: "Compare the bar heights again." },
+    feedback: { correct: "Right — you checked the bars.", wrong: "Compare the bar heights: the taller bar has more." },
   };
 }
 
@@ -316,7 +316,7 @@ export function rankTask(round: number, target: number): PracticeTask {
     kind: "statisticaRank", target, direction, categories: three, correctOrderIds: ordered.map((c) => c.id),
     prompt: direction === "most-to-least" ? `${survey.q} Order them MOST to LEAST.` : `${survey.q} Order them LEAST to MOST.`,
     speakText: `Tap the bars in order, ${direction === "most-to-least" ? "tallest first" : "shortest first"}.`,
-    feedback: { correct: "Perfect order — ranked by frequency.", wrong: "Compare the heights and order them again." },
+    feedback: { correct: "Perfect order — ranked by frequency.", wrong: "Compare the heights, then order them one by one." },
   };
 }
 const GAP_PAIRS = [[9, 6], [7, 10], [11, 8], [5, 8], [10, 12], [8, 6]];
@@ -355,7 +355,7 @@ export function inferenceTask(round: number, target: number, large = false): Pra
     prompt: `${survey.q} What can we conclude?`,
     speakText: "Read the column graph, then choose the sentence the data supports.",
     options: order(options, round), correctOptionIds: ["c"],
-    feedback: { correct: "Yes — that conclusion matches the graph.", wrong: "Read the bar heights again and check which sentence is true." },
+    feedback: { correct: "Yes — that conclusion matches the graph.", wrong: "Read each bar height, then check which sentence is true." },
   };
 }
 

@@ -1,37 +1,7 @@
 "use client";
 
 import { useState } from "react";
-
-function DotRow({
-  count,
-  selectedCount,
-  setSelectedCount,
-}: {
-  count: number;
-  selectedCount: number;
-  setSelectedCount: (n: number) => void;
-}) {
-  return (
-    <div className="flex flex-wrap gap-2 justify-center">
-      {Array.from({ length: count }).map((_, i) => {
-        const on = i < selectedCount;
-        return (
-          <button
-            key={i}
-            onClick={() => setSelectedCount(i + 1)}
-            className={[
-              "w-9 h-9 rounded-full border-2 transition",
-              on
-                ? "border-teal-600 bg-teal-100"
-                : "border-slate-300 bg-white hover:bg-slate-50",
-            ].join(" ")}
-            type="button"
-          />
-        );
-      })}
-    </div>
-  );
-}
+import TwoPartBuild from "@/components/level1/hands-on/TwoPartBuild";
 
 export default function PartPartWhole({
   mode,
@@ -51,9 +21,9 @@ export default function PartPartWhole({
   onWrong?: () => void;
 }) {
   const [typed, setTyped] = useState("");
-  const [leftSel, setLeftSel] = useState(0);
-  const [rightSel, setRightSel] = useState(0);
   const [showDots, setShowDots] = useState(true);
+
+  if (mode === "build") return <TwoPartBuild badge="Part, part, whole" prompt={`Build the two parts: ${a} and ${b} make ${whole}.`} a={a} b={b} onCorrect={onCorrect} onWrong={onWrong} />;
 
   const showA = !(mode === "missingPart" && missing === "a");
   const showB = !(mode === "missingPart" && missing === "b");
@@ -68,11 +38,6 @@ export default function PartPartWhole({
         ? n === a
         : n === b;
     if (ok) onCorrect?.();
-    else onWrong?.();
-  }
-
-  function checkBuild() {
-    if (leftSel === a && rightSel === b) onCorrect?.();
     else onWrong?.();
   }
 
@@ -147,60 +112,22 @@ export default function PartPartWhole({
         </div>
       </div>
 
-      {mode === "build" ? (
-        <div className="mt-6 grid md:grid-cols-3 gap-4 items-center">
-          <div className="rounded-lg border border-slate-200 bg-slate-50 p-4">
-            <div className="text-xs font-bold text-slate-600 mb-3 text-center">
-              Left dots (0–10)
-            </div>
-            <DotRow count={10} selectedCount={leftSel} setSelectedCount={setLeftSel} />
-            <div className="mt-3 text-center font-extrabold text-slate-800">
-              Selected: {leftSel}
-            </div>
-          </div>
-
-          <div className="text-center text-5xl font-black text-slate-700">+</div>
-
-          <div className="rounded-lg border border-slate-200 bg-slate-50 p-4">
-            <div className="text-xs font-bold text-slate-600 mb-3 text-center">
-              Right dots (0–10)
-            </div>
-            <DotRow count={10} selectedCount={rightSel} setSelectedCount={setRightSel} />
-            <div className="mt-3 text-center font-extrabold text-slate-800">
-              Selected: {rightSel}
-            </div>
-          </div>
-        </div>
-      ) : (
-        <div className="mt-6 flex items-center gap-3">
-          <input
-            value={typed}
-            onChange={(e) => setTyped(e.target.value.replace(/[^\d]/g, ""))}
-            inputMode="numeric"
-            placeholder="Type the missing number"
-            className="w-full max-w-xs px-4 py-3 rounded-xl border border-slate-300 text-lg font-bold"
-          />
-          <button
-            onClick={checkTyped}
-            className="px-5 py-3 rounded-xl bg-teal-600 text-white font-extrabold hover:bg-teal-700 transition"
-            type="button"
-          >
-            Check
-          </button>
-        </div>
-      )}
-
-      {mode === "build" ? (
-        <div className="mt-6 flex items-center justify-end">
-          <button
-            onClick={checkBuild}
-            className="px-5 py-3 rounded-xl bg-teal-600 text-white font-extrabold hover:bg-teal-700 transition"
-            type="button"
-          >
-            Check
-          </button>
-        </div>
-      ) : null}
+      <div className="mt-6 flex items-center gap-3">
+        <input
+          value={typed}
+          onChange={(e) => setTyped(e.target.value.replace(/[^\d]/g, ""))}
+          inputMode="numeric"
+          placeholder="Type the missing number"
+          className="w-full max-w-xs px-4 py-3 rounded-xl border border-slate-300 text-lg font-bold"
+        />
+        <button
+          onClick={checkTyped}
+          className="px-5 py-3 rounded-xl bg-teal-600 text-white font-extrabold hover:bg-teal-700 transition"
+          type="button"
+        >
+          Check
+        </button>
+      </div>
     </div>
   );
 }

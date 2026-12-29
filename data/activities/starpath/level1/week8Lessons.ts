@@ -1,93 +1,77 @@
 import type { RealmLessonTaskSet } from "@/data/activities/realm-lesson-blueprint";
 import type { StarpathLessonContent } from "@/data/activities/starpath/lesson-blueprint";
-import type { PracticeTask } from "@/data/activities/year1/practice-task";
 import { directionChoiceTask, directionPathTask } from "@/data/activities/starpath/ground/directionTasks";
-import { LEVEL_ONE_ARTWORK } from "./shared";
+import { LEVEL_ONE_ARTWORK, lessonActivities } from "./shared";
+import { lessonTeaching } from "./teach-cards";
 import { belongsTask, reclassifyTask, ruleTask } from "./week2Lessons";
 import { shapeHuntTask } from "./week3ShapeHunt";
 import { scenesByDifficulty } from "./shape-hunt-scenes";
 import { compareTask } from "./week4WorldObjects";
 import { workshopCompareTask } from "./week5MakeShape";
-import { routeBuildTask, routeDebugTask } from "./route-tasks";
+import { routeBuildTask, routeDebugTask, routeRecordTask } from "./route-tasks";
+import { seededPick } from "../ground/answer-order";
+
+/** A round whose direction is picked by a seed, so "which way" answers do not walk up, down, left, right. */
+const scrambledRound = (round: number) => round * 4 + seededPick([0, 1, 2, 3], `level-one-direction-${round}`);
 
 // Level 1 · Week 8 — Pathfinder Challenge. Cumulative: shape classification and
 // views serve as landmarks, then routes are planned, tested and repaired.
 // Completion unlocks the Level 1 Post-Test. Each lesson mixes skills from the
 // whole level so nothing feels like a repeat of a single week.
 
-function teaching(heading: string, prompt: string, speakText: string) {
-  let target = 0;
-  return () =>
-    ({
-      kind: "starpathShapeIntro",
-      scene: "intro",
-      variant: "directions",
-      heading,
-      prompt,
-      speakText,
-      target: ++target,
-    }) satisfies PracticeTask;
-}
-
 // L1 — Find the Shape Landmark: use shape reasoning to identify landmarks.
 export function createFindLandmarkTaskSet(): RealmLessonTaskSet {
-  let target = 10;
-  let a = 0;
-  let b = 0;
-  let c = 0;
   const scenes = scenesByDifficulty("easy", "medium");
   return {
-    teaching: teaching(
+    teaching: lessonTeaching(
+      "y1-space-w8-l1",
+      "directions",
       "Find the Shape Landmark",
       "Shapes help you name landmarks.",
       "Landmarks on a route can be named by their shape. Use your shape skills to classify, compare and find them."
     ),
-    activities: [
-      () => belongsTask(a++, ++target),
-      () => compareTask(b++ + 1, ++target, "sameDiff"),
-      () => workshopCompareTask(a++, ++target),
-      () => shapeHuntTask(scenes[c++ % scenes.length]!, ++target),
-    ],
+    activities: lessonActivities([
+      belongsTask,
+      (round, target) => compareTask(round, target, "sameDiff"),
+      workshopCompareTask,
+      (round, target) => shapeHuntTask(scenes[round % scenes.length]!, target),
+    ], 10),
   };
 }
 
 // L2 — Plan Around Obstacles: build and repair valid pathways.
 export function createPlanAroundObstaclesTaskSet(): RealmLessonTaskSet {
-  let target = 20;
-  let a = 0;
-  let b = 0;
-  let c = 0;
   return {
-    teaching: teaching(
+    teaching: lessonTeaching(
+      "y1-space-w8-l2",
+      "directions",
       "Plan Around Obstacles",
       "Plan a route, then check it works.",
       "Now plan a pathway to the goal. Build a route, test it, and fix any step that heads the wrong way."
     ),
-    activities: [
-      () => routeBuildTask(a++, ++target, "build"),
-      () => routeDebugTask(b++ + 1, ++target),
-      () => directionPathTask(c++ + 2, ++target, { steps: 4, object: "rover", trail: true }),
-    ],
+    activities: lessonActivities([
+      (round, target) => routeBuildTask(round, target, "build"),
+      routeDebugTask,
+      (round, target) => directionPathTask(round, target, { steps: 4, object: "rover", trail: true }),
+    ], 20),
   };
 }
 
 // L3 — Explain Your Path: record routes and reason about moves and rules.
 export function createExplainYourPathTaskSet(): RealmLessonTaskSet {
-  let target = 30;
-  let a = 0;
-  let b = 0;
-  let c = 0;
   return {
-    teaching: teaching(
+    teaching: lessonTeaching(
+      "y1-space-w8-l3",
+      "directions",
       "Explain Your Path",
       "Give clear directions and explain your choices.",
       "Finish your Pathfinder training: record a clear route, describe a move, and reason about shapes."
     ),
-    activities: [
-      () => routeBuildTask(a++, ++target, "record"),
-      () => directionChoiceTask(b++ + 1, ++target, "goal", "rover"),
-      () => (c % 2 === 0 ? ruleTask(c++, ++target) : reclassifyTask(c++, ++target)),
-    ],
+    activities: lessonActivities([
+      routeRecordTask,
+      (round, target) => directionChoiceTask(scrambledRound(round), target, "goal", "rover"),
+      (round, target) => (round % 2 === 0 ? ruleTask(round, target) : reclassifyTask(round, target)),
+    ], 30),
   };
 }
 
@@ -138,7 +122,7 @@ export const EXPLAIN_PATH_CONTENT = {
   artworkSrc: LEVEL_ONE_ARTWORK,
   teaching: { title: "Explain Your Path", durationMinutes: 1, taskKind: "starpathShapeIntro" },
   activities: [
-    { key: "explain-route", title: "Give the Route", description: "Record a clear route.", taskKinds: ["starpathRouteBuild"] },
+    { key: "explain-route", title: "Give the Route", description: "Record a clear route.", taskKinds: ["starpathRouteRecord"] },
     { key: "explain-move", title: "Name the Move", description: "Describe a turn or move.", taskKinds: ["starpathTurnMove"] },
     { key: "explain-shape", title: "Shape Reasoning", description: "Reason about a shape rule.", taskKinds: ["starpathShapeClassify"] },
   ],

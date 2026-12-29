@@ -105,9 +105,14 @@ function buildBuildTask(memory: LessonMemory): RoutineTask {
   };
 }
 
+// A random mix that is neither the right order nor simply backwards.
 function scrambleSet(items: RoutineItem[]) {
-  const reversed = [...items].reverse();
-  if (!reversed.every((item, index) => item.id === items[index]?.id)) return reversed;
+  const key = (list: RoutineItem[]) => list.map((item) => item.id).join(",");
+  const avoid = new Set([key(items), key([...items].reverse())]);
+  for (let attempt = 0; attempt < 20; attempt += 1) {
+    const mixed = shuffle(items);
+    if (!avoid.has(key(mixed))) return mixed;
+  }
   return [items[1]!, items[0]!, ...items.slice(2)];
 }
 
@@ -125,22 +130,6 @@ function buildFixTask(memory: LessonMemory): RoutineTask {
   };
 }
 
-function buildMeaningTask(): RoutineTask {
-  return {
-    kind: "routineSequence",
-    scene: "meaning",
-    prompt: "How did you know what happened first?",
-    speakText: "How did you know what happened first?",
-    badgeLabel: "How Did You Know?",
-    textOptions: shuffle([
-      "I thought about my day.",
-      "I picked the biggest picture.",
-      "I guessed.",
-    ]),
-    correctTextOption: "I thought about my day.",
-    feedback: { correct: "Yes — routines help us think about order.", wrong: "Think about the order the events really happen in." },
-  };
-}
 
 export function generateY1MeasurelandsWeek8Lesson1Task(
   lessonId: string,

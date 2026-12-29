@@ -2,6 +2,7 @@ import type { PracticeTask } from "@/data/activities/year1/practice-task";
 import type { StarpathLessonContent } from "@/data/activities/starpath/lesson-blueprint";
 import type { RealmLessonTaskSet } from "@/data/activities/realm-lesson-blueprint";
 import type { FoundationShape } from "@/data/activities/starpath/ground/types";
+import { seededOrder } from "@/data/activities/starpath/ground/answer-order";
 
 export type { FoundationShape } from "@/data/activities/starpath/ground/types";
 
@@ -20,8 +21,7 @@ function rotatedShapes(target: FoundationShape, round: number) {
   const distractors = round < 2
     ? otherShapes.filter((shape) => !(target === "square" && shape === "rectangle")).slice(0, 2)
     : otherShapes.slice(round % otherShapes.length).concat(otherShapes).slice(0, 2);
-  return [target, ...distractors]
-    .sort((left, right) => ((SHAPES.indexOf(left) + round * 2) % 5) - ((SHAPES.indexOf(right) + round * 3) % 5));
+  return seededOrder([target, ...distractors], `shape-match-${target}-${round}`);
 }
 
 export function shapeMatchTask(round: number, target: number): PracticeTask {
@@ -35,6 +35,7 @@ export function shapeMatchTask(round: number, target: number): PracticeTask {
   const correctOption = options.find((option) => option.shape === targetShape)!;
   return {
     kind: "starpathShapeMatch",
+    nameOnly: true,
     prompt: `Find the ${targetShape}.`,
     speakText: `Find the ${targetShape}. ${SHAPE_FACTS[targetShape]}`,
     target,
@@ -69,9 +70,10 @@ function shapeSortTask(round: number, target: number): PracticeTask {
 export function shapeNameTask(round: number, target: number): PracticeTask {
   const shape = SHAPES[round % SHAPES.length]!;
   const others = SHAPES.filter((candidate) => candidate !== shape).slice(0, 2);
-  const options = [shape, ...others]
-    .map((name, index) => ({ id: `${name}-${target}-${index}`, name }))
-    .sort((left, right) => ((SHAPES.indexOf(left.name) + round) % 3) - ((SHAPES.indexOf(right.name) + round * 2) % 3));
+  const options = seededOrder(
+    [shape, ...others].map((name, index) => ({ id: `${name}-${target}-${index}`, name })),
+    `shape-name-${round}-${target}`,
+  );
   const correct = options.find((option) => option.name === shape)!;
   return {
     kind: "starpathShapeName",

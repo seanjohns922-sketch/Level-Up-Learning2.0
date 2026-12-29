@@ -63,12 +63,12 @@ export function l2CollectTask(round: number, target: number): PracticeTask {
   const sorted = [...categories].sort((a, b) => b.count - a.count);
   const answer = ask === "most" ? sorted[0]! : sorted[sorted.length - 1]!;
   return {
-    kind: "statisticaCollect", target, prompt: `Collect the data — tap each one to count it. ${survey.question}`,
-    speakText: "Gather every answer into its group across the four counters, then read the counters.",
+    kind: "statisticaCollect", target, prompt: `Collect the data — put each answer on the picture graph. ${survey.question}`,
+    speakText: "Drag each answer up into its column, or tap it. Each answer becomes one picture. Then read the graph.",
     items, categories: bare(categories),
     question: ask === "most" ? "Which did you count the MOST of?" : "Which did you count the FEWEST of?",
     correctOptionIds: [answer.id],
-    feedback: { correct: `Yes — the ${ask} was ${answer.label}.`, wrong: `Look at the four counters — which number is the ${ask === "most" ? "biggest" : "smallest"}?` },
+    feedback: { correct: `Yes — the ${ask} was ${answer.label}.`, wrong: `Look at the picture graph — which column is the ${ask === "most" ? "tallest" : "shortest"}?` },
   };
 }
 
@@ -93,7 +93,7 @@ export function l2TallyRecordTask(round: number, target: number): PracticeTask {
     kind: "statisticaTally", mode: "record", target, count, label: cat.label.toLowerCase(),
     prompt: `Make a tally to record ${count} for "${cat.label}".`,
     speakText: "Record the count with tally marks. Every fifth mark goes across the bundle.",
-    feedback: { correct: "Great tally — the marks bundle in fives.", wrong: `Add or remove marks until there are ${count}.` },
+    feedback: { correct: "Great tally — the marks bundle in fives.", wrong: `Draw one mark at a time, bundling every fifth, until there are ${count}.` },
   };
 }
 
@@ -174,7 +174,7 @@ export function l2ClaimTask(round: number, target: number): PracticeTask {
     prompt: `${subject.label} had the most votes. Is that true or false?`,
     speakText: `${survey.question} Look at the four columns and decide if the statement is true.`,
     options: [{ id: "t", label: "True" }, { id: "f", label: "False" }], correctOptionIds: [isTrue ? "t" : "f"],
-    feedback: { correct: "Right — you checked the columns.", wrong: "Compare the column heights again." },
+    feedback: { correct: "Right — you checked the columns.", wrong: "Compare the column heights: the taller column has more." },
   };
 }
 
@@ -188,7 +188,7 @@ export function l2RankTask(round: number, target: number): PracticeTask {
     kind: "statisticaRank", target, direction, categories: three, correctOrderIds: ordered.map((c) => c.id),
     prompt: direction === "most-to-least" ? "Put them in order from MOST to LEAST." : "Put them in order from LEAST to MOST.",
     speakText: `${survey.question} Tap the columns in order, ${direction === "most-to-least" ? "tallest first" : "shortest first"}.`,
-    feedback: { correct: "Perfect order — you ranked them by frequency.", wrong: "Compare the heights and order them again." },
+    feedback: { correct: "Perfect order — you ranked them by frequency.", wrong: "Compare the heights, then order them one by one." },
   };
 }
 
@@ -301,7 +301,7 @@ export function columnClaimTask(round: number, target: number): PracticeTask {
     prompt: `${subject.label} has the tallest column. Is that true or false?`,
     speakText: `${survey.question} Look at the bars and decide if the statement is true.`,
     options: [{ id: "t", label: "True" }, { id: "f", label: "False" }], correctOptionIds: [isTrue ? "t" : "f"],
-    feedback: { correct: "Right — you checked the bars.", wrong: "Compare the bar heights again." },
+    feedback: { correct: "Right — you checked the bars.", wrong: "Compare the bar heights: the taller bar has more." },
   };
 }
 export function sameDataDisplayTask(round: number, target: number): PracticeTask {

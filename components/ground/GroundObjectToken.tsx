@@ -4,7 +4,7 @@ type TokenSize = "sm" | "md" | "lg";
 
 const FAMILY: Record<string, string> = {
   dots: "dot", gems: "gem", crystals: "gem", crystal: "gem", blocks: "block", robot_tokens: "robot", robots: "robot", robot: "robot",
-  stars: "star", star: "star", energy_orbs: "orb", number_orbs: "orb", bolts: "bolt", futuristic_coins: "coin", planets: "planet", rockets: "rocket",
+  stars: "star", star: "star", energy_orbs: "orb", number_orbs: "orb", bolts: "bolt", futuristic_coins: "coin", planets: "planet", planet: "planet", rockets: "rocket",
 };
 const SIZES: Record<TokenSize, string> = { sm: "h-9 w-9", md: "h-12 w-12", lg: "h-16 w-16" };
 

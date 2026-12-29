@@ -9,6 +9,9 @@ import { buildLevelTwoWeek6VoyageQuiz } from "../data/activities/starpath/level2
 import { buildLevelTwoWeek7VoyageQuiz } from "../data/activities/starpath/level2/week7Quiz";
 import { starpathQuestionKey } from "../data/activities/starpath/level2/quizUtils";
 import { createAboveBelowTaskSet, createNextToTaskSet } from "../data/activities/starpath/level2/week4StarMaps";
+import { getL2Shape } from "../data/activities/starpath/level2/l2-shapes";
+import type { PracticeTask } from "../data/activities/year1/practice-task";
+import { advanceTrace, nextStop, parallelSidePairs, pointAt, sidesTraced, traceOutline, traceStatus } from "../lib/starpath-trace";
 
 // Starpath Level 2 lessons, many rounds each: options are distinct and include
 // the answer, shape names use Australian terms, and a compare question never
@@ -125,4 +128,48 @@ for (const [create, axis] of [[createNextToTaskSet, /to the (left|right) of/], [
   }
 }
 
-console.log(`Starpath Level 2 lessons and weekly quizzes: ${Object.keys(LEVEL_TWO_LESSON_CONTENT).length} lessons, ${tasks} generated tasks; options distinct and answered, Australian shape names, no true colour difference marked wrong, one place on the asked side of the map, no repeated quiz questions.`);
+
+// Trace the shape (Weeks 1-4 lessons, and the quiz review picture): every shape a task shows traces
+// all the way round by finger and by taps, numbers exactly its own sides, and the finished trace
+// tells the same story as the answer: curved glows orange, the side count matches, parallel sides
+// get rails only when the shape has them.
+type FeatureTask = Extract<PracticeTask, { kind: "starpathShapeFeature" }>;
+const traceSeen = new Set<string>();
+function checkTrace(task: FeatureTask, where: string) {
+  const shapeIds = task.shapes.length ? task.shapes.map((shape) => shape.id) : task.options.map((option) => option.shapeId!);
+  for (const id of shapeIds) {
+    const shape = getL2Shape(id);
+    const outline = traceOutline(id);
+    let finger = 0;
+    for (let step = 1; step <= 120; step += 1) finger = advanceTrace(outline, finger, pointAt(outline, (outline.total * step) / 120));
+    assert.equal(finger, outline.total, `${where}: a finger round the ${shape.label} does not finish the trace.`);
+    let taps = 0;
+    for (let at = 0; at < outline.total; taps += 1) at = nextStop(outline, at);
+    assert.equal(taps, shape.curved ? 4 : shape.sides, `${where}: tapping round the ${shape.label} takes ${taps} taps.`);
+    assert.equal(sidesTraced(outline, outline.total), shape.sides, `${where}: the ${shape.label} numbers ${sidesTraced(outline, outline.total)} sides, not ${shape.sides}.`);
+    assert.equal(outline.curved, shape.curved, `${where}: the ${shape.label} trail would glow the wrong colour.`);
+    assert.equal(parallelSidePairs(outline).length, shape.parallelPairs, `${where}: the ${shape.label} shows the wrong number of parallel pairs.`);
+    traceSeen.add(id);
+  }
+  if (task.shapes.length !== 1) return;
+  const outline = traceOutline(task.shapes[0]!.id);
+  const shown = traceStatus(outline, task.mode, outline.total, null);
+  if (task.mode === "edge") assert.equal(task.correctOptionId === "curved", outline.curved, `${where}: the trace says "${shown}" but the answer is ${task.correctOptionId}.`);
+  if (task.mode === "sides") assert.equal(task.options.find((option) => option.id === task.correctOptionId)!.label, `${sidesTraced(outline, outline.total)} sides`, `${where}: the trace numbers a different count from the answer.`);
+  if (task.mode === "parallel") assert.equal(task.correctOptionId === "yes", parallelSidePairs(outline).length > 0, `${where}: the rails disagree with the answer.`);
+}
+for (const [lessonId, content] of Object.entries(LEVEL_TWO_LESSON_CONTENT)) {
+  const taskSet = content.createTaskSet();
+  for (let round = 0; round < ROUNDS; round += 1) {
+    for (const generate of taskSet.activities) {
+      const task = generate() as PracticeTask;
+      if (task.kind === "starpathShapeFeature") checkTrace(task, `${lessonId} round ${round + 1}`);
+    }
+  }
+}
+[buildLevelTwoWeek1VoyageQuiz, buildLevelTwoWeek2VoyageQuiz, buildLevelTwoWeek3VoyageQuiz, buildLevelTwoWeek4VoyageQuiz].forEach((build, index) => {
+  build().forEach((task, question) => { if (task.kind === "starpathShapeFeature") checkTrace(task, `Week ${index + 1} quiz Question ${question + 1}`); });
+});
+assert.equal(traceSeen.size, 8, `Trace the shape: only ${traceSeen.size} of the 8 Level 2 shapes were checked.`);
+
+console.log(`Starpath Level 2 lessons and weekly quizzes: ${Object.keys(LEVEL_TWO_LESSON_CONTENT).length} lessons, ${tasks} generated tasks; options distinct and answered, Australian shape names, no true colour difference marked wrong, one place on the asked side of the map, no repeated quiz questions; every shape traces round and the trace agrees with the answer.`);

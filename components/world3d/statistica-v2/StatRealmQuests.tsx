@@ -1,8 +1,8 @@
 "use client";
 // Statistica realm quests in the valley: the Explorer's Map (visit three survey points down the riverwalk),
 // Banish the Fog over the riverwalk, and Help Dot, one of the valley's citizens, find her survey clipboard. The
-// play is shared by every realm (useRealmQuestPlay); this is the valley's part. Level 1 is a trail of week stones
-// seen from above: the survey flags stand around the stone in view and are tapped.
+// play is shared by every realm (useRealmQuestPlay); this is the valley's part. On Level 1 (week stones across the
+// valley) the survey flags, the Fog and Dot gather round this week's stone, a short walk away.
 import { useMemo } from "react";
 import { useRealmQuestPlay, type RealmQuestWorld } from "@/components/world3d/realm-quests/useRealmQuestPlay";
 import { LostThingMesh, type GroundAt, type PlayerRef } from "@/components/world3d/realm-quests/RealmQuestScene";
@@ -26,6 +26,7 @@ const DOT_LOOK = citizenOutfit(12);
 const clipboard: RealmQuestWorld["lostThing"] = (at) => <LostThingMesh kind="clipboard" at={at} />;
 const AVOID: QuestSpot[] = [...LOST_DATA.map(({ at }) => at), ...TRAIL_FINDS].map(([x, , z]) => [x, z]);
 
+/** `trail`: Level 1's week-stone layout; `standAt`: this week's stone there. Every level walks. */
 export function useStatRealmQuests({ level, trail, standAt, canStandAt, groundAt, player, fallbackLesson }: {
   level: StatLevel; trail: boolean; standAt: number; canStandAt: (x: number, z: number) => boolean; groundAt: GroundAt; player: PlayerRef;
   fallbackLesson: { level: string; week: number };
@@ -39,7 +40,7 @@ export function useStatRealmQuests({ level, trail, standAt, canStandAt, groundAt
       : SURVEY_POINTS,
   }), [trail, centre]);
   return useRealmQuestPlay({
-    realm: "statistics", levelKey: level, trail, player, canStandAt, groundAt,
+    realm: "statistics", levelKey: level, trail: false, player, canStandAt, groundAt,
     spots: trail ? TRAIL_SPOTS : VALLEY_SPOTS, avoid: AVOID, trailCentre: centre,
     explore,
     fog: trail ? { at: [centre[0] - 4, centre[1] - 8], radius: 10, place: "the path" } : { at: [-13, -22], radius: 12, place: "the riverwalk" },

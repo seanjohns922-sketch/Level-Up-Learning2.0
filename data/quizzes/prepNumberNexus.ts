@@ -1,5 +1,7 @@
+import { choiceSlot } from "@/lib/choice-order";
+
 export type PrepNumberNexusQuizVisual =
-  | { type: "ground_quiz_collection"; groups: number[]; labels?: string[]; structured?: boolean; columns?: number[] }
+  | { type: "ground_quiz_collection"; groups: number[]; labels?: string[]; structured?: boolean; columns?: number[]; layout?: "dice" | "domino" | "ten_frame" }
   | { type: "ground_quiz_sequence"; values: Array<number | null>; direction?: "forward" | "backward" }
   | { type: "ground_quiz_part_whole"; whole: number; parts: Array<number | null> }
   | { type: "ground_quiz_change"; start: number; change: number; action: "add" | "remove" }
@@ -28,13 +30,77 @@ function id(week: number, lesson: Lesson, index: number) {
   return `ground-number-w${String(week).padStart(2, "0")}-l${lesson}-q${index + 1}`;
 }
 
+/** The answer comes first here; spreadAnswers() later moves it to a slot balanced across the whole quiz. */
 function choice(questionId: string, lessonTag: Lesson, prompt: string, answer: string | number, distractors: readonly (string | number)[], visual?: PrepNumberNexusQuizVisual): Draft {
-  const correct = String(answer);
-  const unique = [...new Set([correct, ...distractors.map(String)])].slice(0, 4);
-  if (unique.length < 2) throw new Error(`${questionId} requires at least two options.`);
-  const rotation = Number(questionId.slice(-1)) % unique.length;
-  const options = [...unique.slice(rotation), ...unique.slice(0, rotation)];
-  return { id: questionId, lessonTag, kind: "mcq", prompt, options, correctIndex: options.indexOf(correct), ...(visual ? { visual } : {}) };
+  const options = [...new Set([String(answer), ...distractors.map(String)])].slice(0, 4);
+  if (options.length < 2) throw new Error(`${questionId} requires at least two options.`);
+  return { id: questionId, lessonTag, kind: "mcq", prompt, options, correctIndex: 0, ...(visual ? { visual } : {}) };
+}
+
+/** Choices that name a fixed thing keep this reading order: Yes before No, Group A, Group B, then equal. */
+const READING_ORDER = ["Yes", "No", "Group A", "Group B", "equal"];
+const hasReadingOrder = (options: readonly string[]) => options.every((option) => READING_ORDER.includes(option));
+
+/** Moves `item` from `from` to `to`, keeping the others in their written order. */
+function moveTo<T>(items: readonly T[], from: number, to: number): T[] {
+  const others = items.filter((_, index) => index !== from);
+  return [...others.slice(0, to), items[from]!, ...others.slice(to)];
+}
+
+/**
+ * True when the answer slots fall into a pattern a child could learn: one slot three times
+ * running, a back-and-forth (1,2,1,2) or a staircase (1,2,3,1 or 3,2,1,3).
+ */
+export function hasSlotRun(slots: readonly number[], size: number): boolean {
+  const step = (index: number) => (slots[index + 1]! - slots[index]! + size) % size;
+  return slots.some((slot, index) => {
+    if (index + 2 >= slots.length) return false;
+    if (slot === slots[index + 1] && slot === slots[index + 2]) return true;
+    if (index + 3 >= slots.length) return false;
+    const backAndForth = slot === slots[index + 2] && slots[index + 1] === slots[index + 3] && slot !== slots[index + 1];
+    const staircase = step(index) !== 0 && step(index) === step(index + 1) && step(index) === step(index + 2);
+    return backAndForth || staircase;
+  });
+}
+
+/** An even share of answer slots for `count` questions, shuffled from `seed` until no run shows. */
+function slotPlan(seed: string, count: number, size: number): number[] {
+  let slots: number[] = [];
+  for (let salt = 0; salt < 64; salt += 1) {
+    slots = Array.from({ length: count }, (_, index) => index % size);
+    for (let index = slots.length - 1; index > 0; index -= 1) {
+      const swap = choiceSlot(`${seed}:${salt}:${index}`, index + 1);
+      [slots[index], slots[swap]] = [slots[swap]!, slots[index]!];
+    }
+    if (!hasSlotRun(slots, size)) break;
+  }
+  return slots;
+}
+
+/**
+ * Places every answer by a shuffled, even plan for the whole quiz, so the correct choice never
+ * walks a fixed staircase. Picture-pattern choices (Pattern A, B, C) keep their labels; the
+ * pictures behind them move instead. Yes/No and Group A/B/equal keep their reading order.
+ */
+function spreadAnswers(week: number, questions: Draft[]): Draft[] {
+  const movable = (question: Draft) => question.options && question.correctIndex !== undefined && !hasReadingOrder(question.options);
+  const plans = new Map<number, number[]>();
+  for (const size of new Set(questions.filter(movable).map((question) => question.options!.length))) {
+    plans.set(size, slotPlan(`ground-number-w${week}:${size}`, questions.filter((question) => movable(question) && question.options!.length === size).length, size));
+  }
+  return questions.map((question) => {
+    const { options, correctIndex, visual } = question;
+    if (!options || correctIndex === undefined) return question;
+    if (!movable(question)) {
+      const ordered = [...options].sort((a, b) => READING_ORDER.indexOf(a) - READING_ORDER.indexOf(b));
+      return { ...question, options: ordered, correctIndex: ordered.indexOf(options[correctIndex]!) };
+    }
+    const slot = plans.get(options.length)!.shift()!;
+    if (visual?.type === "ground_quiz_pattern" && visual.choices) {
+      return { ...question, correctIndex: slot, visual: { ...visual, choices: moveTo(visual.choices, correctIndex, slot) } };
+    }
+    return { ...question, options: moveTo(options, correctIndex, slot), correctIndex: slot };
+  });
 }
 
 /** Two distinct neighbours of `target` inside [min, max], closest first, so every choice has three options. */
@@ -56,6 +122,9 @@ function typed(questionId: string, lessonTag: Lesson, prompt: string, answer: nu
 function audio(questionId: string, lessonTag: Lesson, answer: number, pool: readonly number[]): Draft {
   return { ...choice(questionId, lessonTag, "Listen. Tap the numeral.", answer, pool.filter((value) => value !== answer).slice(0, 3)), kind: "audio", audioText: String(answer) };
 }
+
+const PATTERN_TOKENS = ["star", "robot", "crystal", "planet"] as const;
+const otherToken = (token: string) => PATTERN_TOKENS.find((candidate) => candidate !== token)!;
 
 const words = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen", "twenty"];
 const word = (value: number) => words[value] ?? String(value);
@@ -116,26 +185,26 @@ function buildLesson(week: number, lesson: Lesson): Draft[] {
 
     if (week === 4 && lesson === 1) {
       const target = [4, 2, 5, 3, 1][index]!;
-      return choice(questionId, lesson, "How many gems? Try not to count one by one.", target, near(target, 1, 5), { type: "ground_quiz_collection", groups: [target], structured: true });
+      return choice(questionId, lesson, "How many gems? Try not to count one by one.", target, near(target, 1, 5), { type: "ground_quiz_collection", groups: [target], layout: "dice" });
     }
     if (week === 4 && lesson === 2) {
       const target = [3, 5, 2, 4, 1][index]!;
-      return choice(questionId, lesson, "How many gems can you see?", target, near(target, 1, 5), { type: "ground_quiz_collection", groups: [target], structured: true });
+      return choice(questionId, lesson, "How many gems can you see?", target, near(target, 1, 5), { type: "ground_quiz_collection", groups: [target], layout: "ten_frame" });
     }
     if (week === 4 && lesson === 3) {
       const target = [5, 1, 4, 2, 3][index]!;
-      return choice(questionId, lesson, "Which numeral matches this pattern?", target, near(target, 1, 5), { type: "ground_quiz_collection", groups: [target], structured: true });
+      return choice(questionId, lesson, "Which numeral matches this pattern?", target, near(target, 1, 5), { type: "ground_quiz_collection", groups: [target], layout: "domino" });
     }
 
     if (week === 5 && lesson === 1) {
-      const left = [4, 7, 5, 9, 6][index]!;
-      const right = [6, 3, 8, 5, 6][index]!;
+      const left = [4, 7, 8, 5, 6][index]!;
+      const right = [6, 3, 5, 9, 6][index]!;
       const answer = left === right ? "equal" : left > right ? "Group A" : "Group B";
       return choice(questionId, lesson, "Which group has more, or are they equal?", answer, ["Group A", "Group B", "equal"].filter((value) => value !== answer), { type: "ground_quiz_collection", groups: [left, right], labels: ["Group A", "Group B"] });
     }
     if (week === 5 && lesson === 2) {
       const target = [6, 8, 5, 9, 7][index]!;
-      const same = index % 2 === 0;
+      const same = [true, false, false, true, false][index]!;
       return choice(questionId, lesson, "Do both groups show the same amount?", same ? "Yes" : "No", [same ? "No" : "Yes"], { type: "ground_quiz_collection", groups: [target, same ? target : target - 1], labels: ["Group A", "Group B"], columns: index % 2 === 0 ? [5, 3] : [3, 5] });
     }
     if (week === 5 && lesson === 3) {
@@ -167,8 +236,8 @@ function buildLesson(week: number, lesson: Lesson): Draft[] {
       return choice(questionId, lesson, `Ten and how many more make ${target}?`, target - 10, near(target - 10, 1, 9), { type: "ground_quiz_collection", groups: [10, target - 10], labels: ["Ten", "More"], structured: true });
     }
     if (week === 7 && lesson === 3) {
-      const target = [14, 18, 12, 16, 19][index]!;
-      return choice(questionId, lesson, "Which numeral matches the collection?", target, near(target, 11, 20), { type: "ground_quiz_collection", groups: [10, target - 10], structured: index % 2 === 0 });
+      const target = [16, 13, 19, 11, 17][index]!;
+      return choice(questionId, lesson, "Which numeral matches the collection?", target, near(target, 11, 20), { type: "ground_quiz_collection", groups: [10, target - 10], structured: false });
     }
 
     if (week === 8 && lesson === 1) {
@@ -196,8 +265,8 @@ function buildLesson(week: number, lesson: Lesson): Draft[] {
       return typed(questionId, lesson, "Some objects leave. How many remain?", total - change, { type: "ground_quiz_change", start: total, change, action: "remove" });
     }
     if (week === 9 && lesson === 3) {
-      const start = [3, 8, 4, 9, 5][index]!;
-      const change = [2, 3, 4, 2, 1][index]!;
+      const start = [3, 9, 4, 7, 6][index]!;
+      const change = [2, 3, 4, 4, 2][index]!;
       const action = index % 2 === 0 ? "add" : "remove";
       return typed(questionId, lesson, action === "add" ? "Objects join the group. Find the new total." : "Objects leave the group. Find what remains.", action === "add" ? start + change : start - change, { type: "ground_quiz_change", start, change, action });
     }
@@ -214,7 +283,7 @@ function buildLesson(week: number, lesson: Lesson): Draft[] {
     }
     if (week === 10 && lesson === 3) {
       const groups = [2, 3, 2, 2, 3][index]!;
-      const each = [4, 2, 5, 5, 3][index]!;
+      const each = [6, 2, 2, 5, 4][index]!;
       const sharing = index % 2 === 0;
       return typed(questionId, lesson, sharing ? "Share between the shown teams. How many does each get?" : `Make groups of ${each}. How many groups can you make?`, sharing ? each : groups, { type: "ground_quiz_share", total: groups * each, ...(sharing ? { groups } : { groupSize: each }) });
     }
@@ -222,18 +291,25 @@ function buildLesson(week: number, lesson: Lesson): Draft[] {
     const units = [["star", "crystal"], ["robot", "star"], ["star", "star", "crystal"], ["robot", "crystal", "crystal"], ["star", "robot", "crystal"]];
     if (week === 11 && lesson === 1) {
       const unit = units[index]!;
-      return choice(questionId, lesson, "Which group is the repeating unit?", unit.join(" then "), [unit.slice(0, -1).join(" then "), [...unit].reverse().join(" then ")], { type: "ground_quiz_pattern", sequence: [...unit, ...unit] });
+      // Both wrong units break the repeat: one is too short, one carries an extra picture.
+      return choice(questionId, lesson, "Which group is the repeating unit?", unit.join(" then "), [unit.slice(0, -1).join(" then "), [...unit, unit[0]!].join(" then ")], { type: "ground_quiz_pattern", sequence: [...unit, ...unit] });
     }
     if (week === 11 && lesson === 2) {
       const unit = units[index]!;
-      const sequence = [...unit, ...unit, "?"];
-      return choice(questionId, lesson, "What comes next?", unit[0]!, unit.slice(1).concat(["planet"]), { type: "ground_quiz_pattern", sequence });
+      // The strip stops part-way through the unit, so the answer can be any picture in it.
+      const cut = index % unit.length;
+      const answer = unit[cut]!;
+      const sequence = [...unit, ...unit, ...unit.slice(0, cut), "?"];
+      const others = [...new Set(unit.filter((token) => token !== answer))];
+      const spare = PATTERN_TOKENS.filter((token) => token !== answer && !others.includes(token));
+      return choice(questionId, lesson, "What comes next?", answer, [...others, ...spare].slice(0, 2), { type: "ground_quiz_pattern", sequence });
     }
     if (week === 11 && lesson === 3) {
       const unit = units[index]!;
       const correct = [...unit, ...unit];
       const wrongA = [...unit, ...unit.slice(1), unit[0]!];
-      const wrongB = [...unit, ...unit].reverse();
+      // Last picture of the second repeat swapped: looks close, but the unit no longer repeats.
+      const wrongB = [...unit, ...unit.slice(0, -1), unit.at(-1) === unit[0] ? otherToken(unit[0]!) : unit[0]!];
       return choice(questionId, lesson, "Which choice repeats the unit correctly?", "Pattern A", ["Pattern B", "Pattern C"], { type: "ground_quiz_pattern", sequence: unit, choices: [correct, wrongA, wrongB] });
     }
 
@@ -257,7 +333,7 @@ function buildLesson(week: number, lesson: Lesson): Draft[] {
         const each = 3;
         return typed(questionId, lesson, "Share fairly. How many in each group?", each, { type: "ground_quiz_share", total: groups * each, groups });
       }
-      return choice(questionId, lesson, "What comes next in the repeating pattern?", "star", ["robot", "crystal"], { type: "ground_quiz_pattern", sequence: ["star", "robot", "star", "robot", "?"] });
+      return choice(questionId, lesson, "What comes next in the repeating pattern?", "robot", ["star", "crystal"], { type: "ground_quiz_pattern", sequence: ["star", "robot", "star", "?"] });
     }
 
     throw new Error(`No Ground Number Nexus quiz content for Week ${week}, Lesson ${lesson}.`);
@@ -266,5 +342,6 @@ function buildLesson(week: number, lesson: Lesson): Draft[] {
 
 export function buildPrepNumberNexusWeeklyQuiz(week: number): PrepNumberNexusQuizQuestion[] {
   if (!Number.isInteger(week) || week < 1 || week > 12) throw new Error(`Unsupported Ground quiz week: ${week}`);
-  return ([1, 2, 3] as const).flatMap((lesson) => buildLesson(week, lesson).map((question) => ({ ...question, descriptorCodes: descriptorsFor(week, lesson), skillId: `ground-number-w${week}-l${lesson}` })));
+  return spreadAnswers(week, ([1, 2, 3] as const).flatMap((lesson) => buildLesson(week, lesson)))
+    .map((question) => ({ ...question, descriptorCodes: descriptorsFor(week, question.lessonTag), skillId: `ground-number-w${week}-l${question.lessonTag}` }));
 }

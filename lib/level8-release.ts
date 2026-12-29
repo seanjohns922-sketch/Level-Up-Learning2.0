@@ -25,6 +25,14 @@ export function level8LiveHref(realm: Level8Realm, week: number, activity: numbe
   return `/lesson?${base}&week=${week}&lessonId=${level8LessonId(realm, week, activity)}`;
 }
 
+/** Where an old /session link for Level 8 belongs (its live lesson or quiz), or null when there is no such activity. */
+export function level8SessionHref(realmId: string, week: string, type: string, lesson: number) {
+  const weekNumber = Number(week);
+  if (!LEVEL8_LIVE || !isLevel8Realm(realmId) || !Number.isInteger(weekNumber) || weekNumber < 1 || weekNumber > LEVEL8_WEEK_COUNTS[realmId]) return null;
+  if (type === "quiz") return level8LiveHref(realmId, weekNumber, "quiz");
+  return type === "lesson" && [1, 2, 3].includes(lesson) ? level8LiveHref(realmId, weekNumber, lesson) : null;
+}
+
 /** A student's own stronghold; `week` returns them to that week's portal, `victory` plays the seal shattering. */
 export function level8StrongholdHref(realm: Level8Realm, options: { week?: number; victory?: boolean } = {}) {
   const query = options.victory ? "?victory=1" : options.week ? `?week=${options.week}` : "";

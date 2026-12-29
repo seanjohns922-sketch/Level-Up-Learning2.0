@@ -116,12 +116,15 @@ function qWhichLonger(used: Set<string>): CompareTask {
     kind: "measurementCompare", scene: "pair", targetMode: "longer",
     prompt: "Which is longer?", speakText: "Which is longer?", badgeLabel: "Length Explorer",
     objects, correctOptionId: "long",
-    feedback: { correct: "Nice comparing!", wrong: "Let's try another one." },
+    feedback: { correct: "Nice comparing!", wrong: "Line them up at the same start. The longer one goes further." },
   };
 }
 
-function qWhichShorter(): CompareTask {
-  const pair = choose(PAIRS_LENGTH);
+function qWhichShorter(used: Set<string>): CompareTask {
+  let pair = choose(PAIRS_LENGTH);
+  let guard = 0;
+  while (used.has(pair.longLabel) && guard++ < 10) pair = choose(PAIRS_LENGTH);
+  used.add(pair.longLabel);
   const [big, small] = bigSmall();
   const acc = shuffle(ACCENTS);
   const objects = shuffle([
@@ -129,10 +132,11 @@ function qWhichShorter(): CompareTask {
     makeObj("short", pair.shortLabel, pair.shortIcon, small, "length", acc[1]!, pair.shortImageSrc),
   ]);
   return {
-    kind: "measurementCompare", scene: "pair", targetMode: "longer",
+    // No targetMode: Show me why reads "shorter" from the prompt.
+    kind: "measurementCompare", scene: "pair",
     prompt: "Which is shorter?", speakText: "Which is shorter?", badgeLabel: "Length Explorer",
     objects, correctOptionId: "short",
-    feedback: { correct: "Nice comparing!", wrong: "Let's try another one." },
+    feedback: { correct: "Nice comparing!", wrong: "Line them up at the same start. The shorter one stops first." },
   };
 }
 
@@ -148,7 +152,7 @@ function qWhichTaller(): CompareTask {
     kind: "measurementCompare", scene: "pair", targetMode: "taller",
     prompt: "Which is taller?", speakText: "Which is taller?", badgeLabel: "Tallest Tower",
     objects, correctOptionId: "tall",
-    feedback: { correct: "Towering work!", wrong: "Let's try another one." },
+    feedback: { correct: "Towering work!", wrong: "Stand them on the same floor. The taller one reaches higher." },
   };
 }
 
@@ -164,11 +168,12 @@ function qSameLength(): CompareTask {
     makeObj("c", fam.label, fam.icon, diff, fam.axis, acc[2]!, fam.imageSrc),
   ]);
   return {
-    kind: "measurementCompare", scene: "trio", targetMode: "longest",
+    // The different one is always the short one, so Show me why names it shortest.
+    kind: "measurementCompare", scene: "trio", targetMode: "shortest",
     prompt: "Two are the same length. Tap the one that is different.",
     speakText: "Two are the same length. Tap the one that is different.",
     badgeLabel: "Same or Different", objects, correctOptionId: "c",
-    feedback: { correct: "Great spotting!", wrong: "Let's try another one." },
+    feedback: { correct: "Great spotting!", wrong: "Line them up at the same start. Two ends match. Find the one that does not." },
   };
 }
 
@@ -198,7 +203,7 @@ function qTapShortest(): CompareTask {
     kind: "measurementCompare", scene: "trio", targetMode: "shortest",
     prompt: "Tap the shortest.", speakText: "Tap the shortest.", badgeLabel: "Sorting Machine",
     objects: shuffle(trio), correctOptionId: shortest.id,
-    feedback: { correct: "Wonderful sorting!", wrong: "Let's try another one." },
+    feedback: { correct: "Wonderful sorting!", wrong: "Line them up at the same start. The shortest one stops first." },
   };
 }
 
@@ -209,7 +214,7 @@ function qTapLongest(): CompareTask {
     kind: "measurementCompare", scene: "trio", targetMode: "longest",
     prompt: "Tap the longest.", speakText: "Tap the longest.", badgeLabel: "Sorting Machine",
     objects: shuffle(trio), correctOptionId: longest.id,
-    feedback: { correct: "Wonderful sorting!", wrong: "Let's try another one." },
+    feedback: { correct: "Wonderful sorting!", wrong: "Line them up at the same start. The longest one goes furthest." },
   };
 }
 
@@ -223,7 +228,7 @@ function qOrder(descending: boolean): CompareTask {
     speakText: descending ? "Put the objects in order, from longest to shortest." : "Put the objects in order, from shortest to longest.",
     badgeLabel: "Sorting Machine", objects: shuffle(trio),
     orderedIds: ordered.map((o) => o.id), correctOptionId: target.id,
-    feedback: { correct: "Excellent sorting!", wrong: "Let's try another one." },
+    feedback: { correct: "Excellent sorting!", wrong: "Line them up at the same start, then order them one by one." },
   };
 }
 
@@ -234,14 +239,17 @@ function qSequence(): CompareTask {
   const quad = vals.map((v, i) => makeObj(`${fam.id}-${["xs", "s", "m", "l"][i]}`, fam.label, fam.icon, v, fam.axis, acc[i]!, fam.imageSrc));
   const prefix = [quad[0]!, quad[1]!, quad[2]!];
   const correct = quad[3]!;
-  const distractorA: MObj = { ...quad[0]!, id: `${fam.id}-dA` };
-  const distractorB: MObj = { ...quad[1]!, id: `${fam.id}-dB` };
+  // Wrong choices are two of the shown sizes, picked at random so they vary. None is bigger than the
+  // answer: a bigger one would also continue the pattern, so there would be two right answers.
+  const [shownA, shownB] = shuffle(prefix).slice(0, 2);
+  const distractorA: MObj = { ...shownA!, id: `${fam.id}-dA` };
+  const distractorB: MObj = { ...shownB!, id: `${fam.id}-dB` };
   return {
     kind: "measurementCompare", scene: "sequence", targetMode: "longest",
     prompt: "Which object comes next?", speakText: "Look at the pattern. They are getting bigger. Which object comes next?",
     badgeLabel: "Which Comes Next?", sequencePrefix: prefix,
     objects: shuffle([correct, distractorA, distractorB]), correctOptionId: correct.id,
-    feedback: { correct: "Great pattern spotting!", wrong: "Let's try another one." },
+    feedback: { correct: "Great pattern spotting!", wrong: "Look at how each one grows. The next one is bigger still." },
   };
 }
 
@@ -264,11 +272,11 @@ function qCount(unit: Unit): PathTask {
     prompt: `Count the ${unit.plural}.`, speakText: `How many ${unit.plural} long is the path?`,
     badgeLabel: "Count the Path", unitEmoji: unit.emoji, unitLabel: unit.plural,
     pathLength: length, options, correctAnswer: length,
-    feedback: { correct: "Great measuring!", wrong: "Let's try another one." },
+    feedback: { correct: "Great measuring!", wrong: "Count the pieces one by one." },
   };
 }
 
-function qComparePaths(prompt: string): PathTask {
+function qComparePaths(prompt: string, answer: "longer" | "shorter" = "longer"): PathTask {
   const unit = choose(UNITS);
   const shortLen = 2 + randInt(4); // 2–5
   const longLen = shortLen + 2 + randInt(3); // ≥2 longer
@@ -277,8 +285,8 @@ function qComparePaths(prompt: string): PathTask {
   return {
     kind: "measurePath", scene: "compare",
     prompt, speakText: prompt, badgeLabel: "Compare Paths",
-    paths: shuffle([shortPath, longPath]), correctPathId: longPath.id,
-    feedback: { correct: "Nice comparing!", wrong: "Let's try another one." },
+    paths: shuffle([shortPath, longPath]), correctPathId: answer === "longer" ? longPath.id : shortPath.id,
+    feedback: { correct: "Nice comparing!", wrong: answer === "longer" ? "Count the pieces in each path. More pieces means longer." : "Count the pieces in each path. Fewer pieces means shorter." },
   };
 }
 
@@ -290,7 +298,7 @@ function qBuild(): PathTask {
     prompt: `Build a path ${target} ${unit.plural} long.`, speakText: `Build a path ${target} ${unit.plural} long.`,
     badgeLabel: "Build the Path", unitEmoji: unit.emoji, unitLabel: unit.plural,
     targetLength: target, maxUnits: target + 2,
-    feedback: { correct: "Path repaired!", wrong: "Let's try another one." },
+    feedback: { correct: "Path repaired!", wrong: "Count as you build, and stop at the number." },
   };
 }
 
@@ -299,7 +307,7 @@ export function buildMeasurelandsWeek1QuizTasks(): PracticeTask[] {
   const usedLonger = new Set<string>();
   const lesson1: PracticeTask[] = [
     qWhichLonger(usedLonger),
-    qWhichShorter(),
+    qWhichShorter(usedLonger),
     qWhichTaller(),
     qWhichLonger(usedLonger),
     qSameLength(),
@@ -316,7 +324,7 @@ export function buildMeasurelandsWeek1QuizTasks(): PracticeTask[] {
     qCount(UNITS[1]!), // blocks
     qComparePaths("Which path is longer?"),
     qBuild(),
-    qComparePaths("Which path uses more units?"),
+    qComparePaths("Which path is shorter?", "shorter"),
   ];
   return [...lesson1, ...lesson2, ...lesson3];
 }

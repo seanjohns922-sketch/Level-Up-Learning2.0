@@ -3,12 +3,16 @@
 import { useState } from "react";
 import { Plus, Minus } from "lucide-react";
 import { StaticDotRow } from "@/components/StaticDots";
+import { TypedAnswerRow } from "@/components/drag/DragTaskKit";
 
+/**
+ * What happened? Before and After rows are shown. The child says whether some were added or taken
+ * away, then types how many: the change, which neither row shows.
+ */
 export default function WhatHappened({
   before,
   after,
   answerOp,
-  options,
   answer,
   onCorrect,
   onWrong,
@@ -16,24 +20,20 @@ export default function WhatHappened({
   before: number;
   after: number;
   answerOp: "add" | "subtract";
-  options: string[];
+  /** How many were added or taken away. */
   answer: number;
   onCorrect?: () => void;
-  onWrong?: () => void;
+  onWrong?: (studentAnswer?: string) => void;
 }) {
   const [pickedOp, setPickedOp] = useState<"add" | "subtract" | null>(null);
 
-  function chooseOp(op: "add" | "subtract") {
-    setPickedOp(op);
-  }
-
-  function chooseAnswer(opt: string) {
+  function submit(value: number) {
     if (!pickedOp) return;
-    const correctOp = pickedOp === answerOp;
-    const correctAnswer = Number(opt) === answer;
-    if (correctOp && correctAnswer) onCorrect?.();
-    else onWrong?.();
+    if (pickedOp === answerOp && value === answer) onCorrect?.();
+    else onWrong?.(`${pickedOp === "add" ? "Added" : "Taken away"} ${value}`);
   }
+  const opButton = (op: "add" | "subtract") =>
+    `px-4 py-3 rounded-xl border-2 font-extrabold ${pickedOp === op ? "border-teal-600 bg-teal-50 text-teal-900" : "border-slate-200 hover:bg-slate-50"}`;
 
   return (
     <div className="rounded-lg border border-slate-200 bg-white p-5">
@@ -52,33 +52,29 @@ export default function WhatHappened({
       <div className="mt-4 grid grid-cols-2 gap-3">
         <button
           type="button"
-          onClick={() => chooseOp("add")}
-          className="px-4 py-3 rounded-xl border border-slate-200 hover:bg-slate-50 font-extrabold"
+          aria-pressed={pickedOp === "add"}
+          onClick={() => setPickedOp("add")}
+          className={opButton("add")}
         >
           <span className="inline-flex items-center gap-1.5"><Plus className="h-5 w-5" /> Added</span>
         </button>
         <button
           type="button"
-          onClick={() => chooseOp("subtract")}
-          className="px-4 py-3 rounded-xl border border-slate-200 hover:bg-slate-50 font-extrabold"
+          aria-pressed={pickedOp === "subtract"}
+          onClick={() => setPickedOp("subtract")}
+          className={opButton("subtract")}
         >
           <span className="inline-flex items-center gap-1.5"><Minus className="h-5 w-5" /> Taken away</span>
         </button>
       </div>
 
-      <div className="mt-4 text-sm font-bold text-slate-700">How many are there now?</div>
-      <div className="mt-2 grid gap-2">
-        {options.map((opt, i) => (
-          <button
-            key={`${opt}-${i}`}
-            onClick={() => chooseAnswer(opt)}
-            className="w-full text-left px-4 py-3 rounded-xl border border-slate-200 hover:bg-slate-50 font-bold"
-            type="button"
-            disabled={!pickedOp}
-          >
-            {opt}
-          </button>
-        ))}
+      <div className="mt-4">
+        <TypedAnswerRow
+          label={pickedOp === "subtract" ? "How many were taken away?" : pickedOp === "add" ? "How many were added?" : "How many changed?"}
+          ready={pickedOp !== null}
+          waitingNote="First choose Added or Taken away."
+          onSubmit={submit}
+        />
       </div>
     </div>
   );

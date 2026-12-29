@@ -1,0 +1,181 @@
+// Level 1 Number Nexus answer integrity: each check here guards a fault found on screen in the
+// 28 Dec 2026 audit (a question whose answer was already shown, could be skipped, or always sat
+// in the same place), so it cannot come back.
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+import type { Difficulty, PracticeTask } from "../data/activities/year1/practice-task";
+import { genY1W1L3_NumberLadder } from "../data/activities/year1/week1";
+import { generateWeek4Task } from "../data/activities/year1/week4";
+import { generateWeek5Task } from "../data/activities/year1/week5";
+import { generateWeek8Task } from "../data/activities/year1/week8";
+import { generateWeek9Task } from "../data/activities/year1/week9";
+import { buildYear1NumberNexusWeeklyQuiz, type Year1NumberNexusQuizQuestion } from "../data/quizzes/year1NumberNexus";
+
+const DIFFICULTIES: readonly Difficulty[] = ["easy", "medium", "hard"];
+const read = (file: string) => fs.readFileSync(path.join(process.cwd(), file), "utf8");
+
+function sample<K extends PracticeTask["kind"]>(generate: (difficulty: Difficulty) => PracticeTask, kind: K, count = 600): Array<Extract<PracticeTask, { kind: K }>> {
+  const found: Array<Extract<PracticeTask, { kind: K }>> = [];
+  for (const difficulty of DIFFICULTIES) {
+    for (let index = 0; index < count; index += 1) {
+      const task = generate(difficulty);
+      if (task.kind === kind) found.push(task as Extract<PracticeTask, { kind: K }>);
+    }
+  }
+  assert(found.length > 0, `No ${kind} task was generated.`);
+  return found;
+}
+
+let checks = 0;
+
+// Week 1 Lesson 3: the ladder always has somewhere to climb ("Climb from 0 to 0" froze the lesson).
+{
+  const ladders = sample((d) => genY1W1L3_NumberLadder(d), "numberLadder", 2000);
+  for (const task of ladders) {
+    assert(task.target !== task.start && task.target >= task.min && task.target <= task.max, `Number ladder climbs from ${task.start} to ${task.target} on ${task.min}-${task.max}.`);
+  }
+  checks += 1;
+}
+
+// Week 4: Lesson 2 "Skip count by 2s, 5s and 10s" only groups in 2s, 5s and 10s, and no counting
+// card writes its answer before the child answers (the last running total, the pile, or the
+// counters left to bundle).
+{
+  const groups = sample((d) => generateWeek4Task("y1-w4-l2", undefined, d), "groupCountVisual");
+  assert(groups.every((task) => [2, 5, 10].includes(task.perGroup)), "Week 4 Lesson 2 groups by a number it does not teach.");
+  assert(read("components/level1/hands-on/TouchGroupsChoice.tsx").includes("hideFinalTotal"), "Touch-to-count groups write the answer beside the last row.");
+  assert(read("components/week10/ArrayBuilder.tsx").includes("showPileCount={false} hideFinalTotal"), "The Week 10 array builder writes its total as the pile or the last row.");
+  assert(!read("components/week4/GroupingEstimate.tsx").includes("left to bundle"), "Week 4 bundling shows how many counters there are before they are counted.");
+  checks += 4;
+}
+
+// Week 8 Lesson 1 "What happened?": the After row is on screen, so the question is the change.
+{
+  const changes = sample((d) => generateWeek8Task("y1-w8-l1", d), "whatHappened");
+  assert(changes.every((task) => task.answer === Math.abs(task.after - task.before)), "Week 8 'What happened?' asks for a number already drawn.");
+  checks += 1;
+}
+
+// Week 5 Lesson 3 "Make 10 fast!" bridges through 10, so 10 is never the answer.
+{
+  const make10 = sample((d) => generateWeek5Task("y1-w5-l3", undefined, d), "mentalAdd").filter((task) => task.strategy === "make10");
+  assert(make10.length > 0 && make10.every((task) => task.answer > 10), "Week 5 Lesson 3 'Make 10 fast!' has 10 as its answer.");
+  checks += 1;
+}
+
+// Week 8: every choice sits near the answer, so the answer is never the odd one out.
+{
+  const near = (task: { options: string[]; answer: number }) => task.options.every((option) => Math.abs(Number(option) - task.answer) <= 4);
+  for (const [lesson, kind] of [["y1-w8-l2", "compareBars"], ["y1-w8-l3", "moneyAddPrices"], ["y1-w8-l3", "moneyHowMuchMore"]] as const) {
+    assert(sample((d) => generateWeek8Task(lesson, d), kind).every(near), `${lesson} ${kind} has a choice far from the answer.`);
+  }
+  checks += 1;
+}
+
+// Week 9 Lesson 2: equal sharing has nothing left over (remainders are Year 2+).
+{
+  for (const kind of ["groupBoxesInput", "groupBoxesTap"] as const) {
+    assert(sample((d) => generateWeek9Task("y1-w9-l2", d), kind).every((task) => task.total % task.groups === 0), `Week 9 Lesson 2 ${kind} leaves counters over.`);
+  }
+  checks += 1;
+}
+
+// Week 5 Lesson 1 and Week 6 Lesson 1: the child builds the sum or acts out the take-away, then
+// types the total or what is left; no live line works it out for them.
+{
+  assert(read("components/week5/AddDotsMatch.tsx").includes("askTotal"), "Week 5 'Add dots' shows '4 and 3 make 7' and never asks the total.");
+  assert(read("components/week6/SubtractTakeAway.tsx").includes("askLeft"), "Week 6 'Take away' shows how many are left and never asks.");
+  checks += 2;
+}
+
+// Week 9 Lesson 1: "Is this shared equally?" is sometimes fair and sometimes not, at every difficulty,
+// and never one fixed share.
+{
+  const shares = sample((d) => generateWeek9Task("y1-w9-l1", d), "shareFair");
+  for (const difficulty of DIFFICULTIES) {
+    const own = shares.filter((task) => task.difficulty === difficulty);
+    assert(own.some((task) => task.isFair) && own.some((task) => !task.isFair), `Week 9 Lesson 1 ${difficulty} shareFair is always ${own[0]?.isFair ? "fair" : "unfair"}.`);
+  }
+  for (const task of shares) {
+    assert.equal(task.distribution.reduce((sum, n) => sum + n, 0), task.total, `shareFair ${task.distribution.join("/")} does not add to ${task.total}.`);
+    assert.equal(task.isFair, task.distribution.every((n) => n === task.distribution[0]), `shareFair ${task.distribution.join("/")} is marked ${task.isFair ? "fair" : "unfair"}.`);
+  }
+  assert(new Set(shares.map((task) => task.distribution.join("/"))).size >= 8, "Week 9 Lesson 1 shareFair has too few different shares.");
+  // Sharing by dragging or dealing only ends with "how many does each child get?", so the fair/unfair
+  // buttons cannot be pressed before sharing.
+  const card = read("components/level1/hands-on/ShareCards.tsx");
+  assert(!card.includes("judgeWhenDone") && /TypedAnswerRow[^\n]*label="Each child gets"/.test(card), "The Week 9 share card can be judged before sharing, or never asks how many each child gets.");
+  checks += 2;
+}
+
+// Week 12 Lesson 2 boosters draw from a seed, so a redraw keeps the question the child is working on.
+{
+  const revision = read("components/week12/TargetedRevision.tsx");
+  const render = revision.slice(revision.indexOf("function renderBooster()"), revision.indexOf("  return (\n    <div"));
+  assert(render.length > 0 && !render.includes("Math.random") && render.includes("seededDraws("), "Targeted Revision boosters are drawn afresh on every render.");
+  checks += 1;
+}
+
+// Weekly quizzes (Week 11 has its own pattern bank).
+{
+  const quizWeeks = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12];
+  const lessonOf = (week: number, lesson: number) => buildYear1NumberNexusWeeklyQuiz(week).filter((question) => question.lessonTag === lesson);
+  const answerOf = (question: Year1NumberNexusQuizQuestion) => question.options![question.correctIndex!]!;
+  // The answer's slot never walks a fixed cycle (4, 3, 2, 1) or stays put through a lesson's choices.
+  for (const week of quizWeeks) {
+    for (const lesson of [1, 2, 3]) {
+      const choices = lessonOf(week, lesson).filter((question) => question.options && question.options.length >= 3);
+      if (choices.length < 3) continue;
+      const slots = choices.map((question) => question.correctIndex!);
+      const size = choices[0]!.options!.length;
+      const steps = new Set(slots.slice(1).map((slot, index) => (slot - slots[index]! + size) % size));
+      assert(steps.size > 1, `Week ${week} Lesson ${lesson} quiz answers sit in slots ${slots.join(", ")}.`);
+    }
+  }
+  // Listening and "greatest" items: the answer is not always the same size among its choices or
+  // in the same place in the list.
+  const rank = (question: Year1NumberNexusQuizQuestion) => [...question.options!].map(Number).sort((a, b) => a - b).indexOf(Number(answerOf(question)));
+  for (const [week, lesson] of [[1, 1], [2, 1]] as const) {
+    assert(new Set(lessonOf(week, lesson).map(rank)).size > 1, `Week ${week} Lesson ${lesson} audio answer is always the same size among its choices.`);
+  }
+  const greatestAt = lessonOf(2, 2).map((question) => {
+    const listed = /greatest: (.+)\?$/.exec(question.prompt)![1]!.split(", ");
+    return listed.indexOf(answerOf(question));
+  });
+  assert(new Set(greatestAt).size > 1, "Week 2 Lesson 2 always lists the greatest number in the same place.");
+  // Number line: unit marks, numbers only at the ends and the middle, never at the marker.
+  for (const question of lessonOf(2, 3)) {
+    if (question.visual?.type !== "number_line") continue;
+    const { min, max, marker, ticks, labels } = question.visual;
+    assert(ticks.length === max - min + 1 && labels && !labels.includes(marker), `${question.id} number line cannot be read to the exact number, or labels the answer.`);
+  }
+  // "Which fact belongs?" items: every choice is a true equation, so being true does not give it away.
+  const isTrue = (equation: string) => {
+    const match = /^(\d+) ([+-]) (\d+) = (\d+)$/.exec(equation);
+    return Boolean(match) && (match![2] === "+" ? Number(match![1]) + Number(match![3]) : Number(match![1]) - Number(match![3])) === Number(match![4]);
+  };
+  for (const question of [...lessonOf(6, 3), ...lessonOf(8, 1)]) {
+    assert(question.options!.every(isTrue), `${question.id} has a false equation beside the answer: ${question.options!.join(" | ")}.`);
+  }
+  // Week 8's diagrams are its own, not Week 6's again.
+  const parts = (week: number) => lessonOf(week, 2).map((question) => (question.visual?.type === "part_whole" ? `${question.visual.whole}/${question.visual.knownPart}` : question.id));
+  assert(!parts(8).some((item) => parts(6).includes(item)), "Week 8 Lesson 2 repeats a Week 6 part-whole diagram.");
+  assert(new Set(lessonOf(8, 2).map((question) => question.correctValue)).size >= 4, "Week 8 Lesson 2 answers barely vary.");
+  // Week 7 mixes the operations, and not every story has a clue word.
+  const operations = lessonOf(7, 1).map(answerOf);
+  assert(operations.includes("addition") && operations.includes("subtraction") && lessonOf(7, 1).filter((question) => !/\b(arrive|leave|more arrive)\b/.test(question.prompt)).length >= 2, "Week 7 Lesson 1 stories are decided by a clue word.");
+  const story = lessonOf(7, 2);
+  assert(story.some((question) => /\b(more|wins)\b/.test(question.prompt)) && story.some((question) => /\b(used|taken|away)\b/.test(question.prompt)), "Week 7 Lesson 2 'Apply addition and subtraction' is one operation.");
+  const answers = story.map((question) => Number(question.correctValue));
+  assert(answers.some((answer, index) => index > 0 && answer < answers[index - 1]!), "Week 7 Lesson 2 answers count up in order.");
+  // Money pictures show each price, never one note or coin worth the answer.
+  for (const question of lessonOf(7, 3)) {
+    if (question.visual?.type !== "money") continue;
+    const answer = Number(question.correctValue);
+    assert(question.visual.items.every((item) => item.value !== answer), `${question.id} shows a $${answer} note or coin, the answer.`);
+  }
+  checks += 9;
+}
+
+console.log(`Level 1 Number Nexus answer integrity passed: ${checks} checks.`);

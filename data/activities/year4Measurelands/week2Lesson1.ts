@@ -56,12 +56,12 @@ function buildIntroTask(): MassScaleTask {
 function buildReadTask(memory: LessonMemory): MassScaleTask {
   const object = pickMass(memory);
   const { options, correct } = massOptions(object.mass, object.unit);
-  const scaleType = randInt(4) === 0 ? "digital" : "dial"; // mostly analog (the skill)
   return {
     kind: "massScale",
     scene: "read",
     precision: true,
-    scaleType,
+    // Always the dial: a digital readout would print the very number the child is asked to read.
+    scaleType: "dial",
     prompt: `How much does the ${object.label} weigh?`,
     speakText: `Read the scale. How much does the ${object.label} weigh?`,
     badgeLabel: "Read the Scale",

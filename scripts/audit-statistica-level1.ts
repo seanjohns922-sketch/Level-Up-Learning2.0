@@ -6,6 +6,9 @@ import { getStatisticaLevel1TaskSet, STATISTICA_LEVEL1_LESSON_IDS } from "@/data
 import { getStatisticaWeeklyQuizTasks } from "@/data/activities/statistica/weeklyQuizBank";
 import { isPracticeTaskSafe } from "@/lib/task-safety";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
+import { dealsEachVoteOnce, interleaveVotes, MAX_TALLY_MARKS, MAX_VOTES_IN_COLUMN, typedLevel1Count, votesForCounts } from "@/lib/statistica-level1-hands-on";
+import { claimStatedTrue } from "@/data/activities/statistica/level1";
+import fs from "node:fs";
 
 let problems = 0;
 const check = (condition: boolean, message: string) => {
@@ -29,6 +32,9 @@ function auditTask(lessonId: string, task: PracticeTask) {
       const counts = task.categories.map((c) => ({ id: c.id, n: task.items.filter((it) => it.category === c.id).length }));
       const want = /MOST/.test(task.question) ? [...counts].sort((a, b) => b.n - a.n)[0]!.id : [...counts].sort((a, b) => a.n - b.n)[0]!.id;
       check(task.correctOptionIds[0] === want, `${lessonId}: collect answer must match gathered counts`);
+      // Votes onto the picture graph: every item becomes one vote card, and every column fits its pictures.
+      check(dealsEachVoteOnce(interleaveVotes(task.items, task.categories), task.items), `${lessonId}: collect votes must be every item once`);
+      check(counts.every((c) => c.n <= MAX_VOTES_IN_COLUMN), `${lessonId}: collect has a column too tall for the picture graph`);
       break;
     }
     case "statisticaSort": {
@@ -37,7 +43,7 @@ function auditTask(lessonId: string, task: PracticeTask) {
       break;
     }
     case "statisticaTally": {
-      check(task.count >= 1 && task.count <= 25, `${lessonId}: tally count out of range`);
+      check(task.count >= 1 && task.count <= MAX_TALLY_MARKS, `${lessonId}: tally count out of range (the tally box draws up to ${MAX_TALLY_MARKS} marks)`);
       if (task.mode === "read") {
         const ans = task.options?.find((o) => o.id === task.correctOptionIds?.[0]);
         check(task.correctOptionIds?.length === 1 && ans?.label === String(task.count), `${lessonId}: tally read answer must match marks`);
@@ -46,6 +52,12 @@ function auditTask(lessonId: string, task: PracticeTask) {
     }
     case "statisticaGraph": {
       check(task.categories.length >= 2 && task.categories.every((c) => inRange(c.count)), `${lessonId}: graph counts must be 1..20`);
+      if (task.mode === "build") {
+        // Vote cards for building: one per vote, so a column filled with its own votes matches the data.
+        const votes = votesForCounts(task.categories);
+        check(task.categories.every((c) => votes.filter((v) => v.category === c.id).length === c.count), `${lessonId}: build vote cards must match each column's count`);
+        check(task.categories.every((c) => c.count <= MAX_VOTES_IN_COLUMN), `${lessonId}: build has a column too tall for the picture graph`);
+      }
       if (task.mode !== "build") {
         const ids = new Set(task.options?.map((o) => o.id));
         check(task.correctOptionIds?.length === 1 && ids.has(task.correctOptionIds[0]!), `${lessonId}: graph ${task.mode} needs one valid answer`);
@@ -148,6 +160,49 @@ for (let week = 1; week <= 5; week += 1) {
   });
 }
 check(getStatisticaWeeklyQuizTasks(1, 6) === null, "Week 6 leads to the post-test, so it has no weekly quiz");
+
+// Every Level 1 count ("How many does this tally show?", "How many chose X?") is typed, so a child
+// cannot pick the slot the answer always sat in (first or last, alternating). The cards honour it.
+for (const lessonId of STATISTICA_LEVEL1_LESSON_IDS) {
+  for (const make of getStatisticaLevel1TaskSet(lessonId)!.activities) {
+    const task = make();
+    const numeric = (task.kind === "statisticaTally" || task.kind === "statisticaGraph") && (task.options ?? []).length > 0 && (task.options ?? []).every((option) => /^\d+$/.test(option.label));
+    if (numeric) check(typedLevel1Count(1, task), `${lessonId}: a ${task.kind} count is pressed from buttons instead of typed`);
+  }
+}
+for (const card of ["components/statistica/StatisticaGraphCard.tsx", "components/statistica/StatisticaTallyCard.tsx"]) {
+  check(fs.readFileSync(card, "utf8").includes("typedLevel1Count(level, task)"), `${card} does not type Level 1 counts`);
+}
+// True/false claims do not alternate, and never run more than four the same.
+{
+  const truths = Array.from({ length: 400 }, (_, round) => claimStatedTrue(round));
+  const alternations = truths.slice(1).filter((value, index) => value !== truths[index]).length;
+  check(alternations < truths.length * 0.8, `Claims alternate true/false on ${alternations} of ${truths.length - 1} steps`);
+  check(!/(?:TTTTT|FFFFF)/.test(truths.map((value) => (value ? "T" : "F")).join("")), "Five claims in a row are all true or all false");
+}
+
+// No question comes twice: not within a lesson session (teaching card included), not within a
+// quiz, not from last week's quiz; quiz neighbours use different data; one "They are equal" at most.
+{
+  const key = (task: PracticeTask) => JSON.stringify({ ...task, target: 0 });
+  const data = (task: PracticeTask) => ("categories" in task ? JSON.stringify(task.categories.map((category) => category.label)) : key(task));
+  for (const lessonId of STATISTICA_LEVEL1_LESSON_IDS) {
+    const set = getStatisticaLevel1TaskSet(lessonId)!;
+    // A lesson session: the teaching card and four rounds of each activity.
+    const session = [set.teaching!(), ...Array.from({ length: 4 }, () => set.activities.map((make) => make())).flat()];
+    check(new Set(session.map(key)).size === session.length, `${lessonId}: a lesson session shows the same question twice`);
+  }
+  let lastWeek: string[] = [];
+  for (let week = 1; week <= 5; week += 1) {
+    const quiz = getStatisticaWeeklyQuizTasks(1, week) ?? [];
+    const keys = quiz.map(key);
+    check(new Set(keys).size === keys.length, `Week ${week} quiz asks the same question twice`);
+    check(!keys.some((k) => lastWeek.includes(k)), `Week ${week} quiz repeats a Week ${week - 1} question`);
+    check(quiz.every((task, index) => index === 0 || data(task) !== data(quiz[index - 1]!)), `Week ${week} quiz asks two questions in a row on the same data`);
+    check(quiz.filter((task) => "correctOptionIds" in task && (task.correctOptionIds ?? []).includes("eq")).length <= 1, `Week ${week} quiz has more than one "They are equal"`);
+    lastWeek = keys;
+  }
+}
 
 console.log("\nStatistica Level 1 activity coverage");
 console.table(coverage);

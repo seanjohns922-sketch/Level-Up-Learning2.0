@@ -462,7 +462,7 @@ const LEVEL5_WEEK7_MULTIPLE_INTRO: PatternPeaksLessonConceptIntro = {
   title: "Multiples grow in equal jumps",
   meaning: "A multiple is the product you get when you multiply a number by a whole number. Starting at 0, you can find multiples by repeatedly adding the same number. Multiples continue forever.",
   example: "6 × 4 = 24",
-  exampleExplanation: "24 is a multiple of 6 because 6 multiplied by the whole number 4 equals 24. It also appears in the 6 times table.",
+  exampleExplanation: "24 is a multiple of 6 because 6 multiplied by the whole number 4 equals 24. With two clues, both must be true: the only multiple of 6 between 15 and 20 is 18.",
   multipleModel: {
     base: 6,
     multipliers: [0, 1, 2, 3, 4, 5],

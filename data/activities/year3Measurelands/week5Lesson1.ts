@@ -64,7 +64,7 @@ function buildSpotMistake(m: Mem): DurTask {
   const sillyVal = 2 + randInt(28);
   const amount = durationAmount(a.value, a.unit);
   const silly = durationAmount(sillyVal, sillyUnit);
-  return { kind: "duration", scene: "spotMistake", prompt: "Does that make sense?", speakText: `Professor Gauge says ${a.event} takes ${silly}. Does that make sense?`, badgeLabel: "Does That Make Sense?", activity: { label: a.label, emoji: a.emoji }, statement: capitalise(`${a.event} takes ${silly}.`), options: ["No, that's not sensible", "Yes, that makes sense"], correctOption: "No, that's not sensible", feedback: { correct: `Yes — ${a.event} takes about ${amount}, not ${silly}.`, wrong: `Look again — ${silly} is silly. ${capitalise(a.event)} takes about ${amount}.` } };
+  return { kind: "duration", scene: "spotMistake", prompt: "Does that make sense?", speakText: `Professor Gauge says ${a.event} takes ${silly}. Does that make sense?`, badgeLabel: "Does That Make Sense?", activity: { label: a.label, emoji: a.emoji }, statement: capitalise(`${a.event} takes ${silly}.`), options: ["No, that's not sensible", "Yes, that makes sense"], correctOption: "No, that's not sensible", feedback: { correct: `Yes — ${a.event} takes about ${amount}, not ${silly}.`, wrong: `Think how long it really takes — ${silly} is silly. ${capitalise(a.event)} takes about ${amount}.` } };
 }
 
 export function generateY3MeasurelandsWeek5Lesson1Task(lessonId: string, _d: Difficulty): PracticeTask {
