@@ -72,7 +72,7 @@ export function chance7Question(week:number,lesson:number,seed:number,role:Cave7
   break;}
  case 5:{
   const red=int(3,9),blue=pick([-3,-2,-1,1,2,3].map(d=>red+d).filter(x=>x>=2)),green=int(1,4);
-  if(F){bag({red,blue,green});choose('Which colour is more likely to be picked? Type red or blue.',red>blue?'Red':'Blue',[red>blue?'Blue':'Red','Equal','Neither'],`There are ${red} red and ${blue} blue counters; the colour with more counters is more likely.`);}
+  if(F){bag({red,blue,green});choose('Is red or blue more likely to be picked? Type red or blue.',red>blue?'Red':'Blue',[red>blue?'Blue':'Red','Equal','Neither'],`There are ${red} red and ${blue} blue counters; the colour with more counters is more likely.`);}
   else if(R){bag({red,blue,green});fr('A student says each colour is equally likely because each colour is one outcome. What is the probability of red? Give a fraction.',red,red+blue+green,`There are ${red} red counters out of ${red+blue+green} altogether.`,[[1,3],[red,blue+green]]);}
   else if(!alt){for(;;){const [r1,n1,r2,n2]=[int(2,9),int(10,20),int(2,9),int(10,20)];if(r1*n2===r2*n1)continue;table('Two bags',['Bag','Red counters','Total counters'],[['A',r1,n1],['B',r2,n2]]);const best=r1/n1>r2/n2?'A':'B';choose('Which bag gives the better chance of picking red? Type A or B.',best,[best==='A'?'B':'A','Equal','Neither'],`Compare probabilities: A = ${frac(r1,n1)}, B = ${frac(r2,n2)}. ${best} is larger.`);break;}}
   else{const rr=Math.min(red,blue),bb=Math.max(red,blue)+1;bag({red:rr,blue:bb});num('How many red counters must be added so that red and blue are equally likely?',bb-rr,`Red needs to match blue: ${bb} − ${rr} = ${bb-rr}.`,[bb,rr]);}
