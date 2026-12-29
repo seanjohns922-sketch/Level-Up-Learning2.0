@@ -15,9 +15,10 @@ const ZONES: Array<{ zone: SplitZone; title: string; box: string; badge: string;
  * Split the blocks: the number starts built with tens and ones in the middle. Pieces are dragged
  * into Part 1 and Part 2 (or back), and each part's value updates as it grows. Tapping a ten in
  * the middle breaks it into 10 ones; tapping a one deals it to the smaller part; tapping a piece in
- * a part sends it back to the middle.
+ * a part sends it back to the middle. In a weekly quiz (assessmentMode) it shows the blocks only, with
+ * no running values, block counts or "a + b so far" sum.
  */
-export default function SplitBlocksBoard({ target, state, onChange }: { target: number; state: SplitState; onChange: (next: SplitState) => void }) {
+export default function SplitBlocksBoard({ target, state, onChange, assessmentMode = false }: { target: number; state: SplitState; onChange: (next: SplitState) => void; assessmentMode?: boolean }) {
   const [note, setNote] = useState("");
   const parts = { part1: valueOf(state.part1), part2: valueOf(state.part2) };
   const left = valueOf(state.whole);
@@ -63,26 +64,30 @@ export default function SplitBlocksBoard({ target, state, onChange }: { target: 
             >
               <div className="flex items-center justify-between gap-2">
                 <span className={`text-[15px] font-extrabold uppercase tracking-[0.1em] ${label}`}>{zone === "whole" ? `${title}: ${target}` : title}</span>
-                <span className={`rounded-full px-3 py-0.5 font-[family-name:var(--font-display)] text-[22px] font-black text-white ${badge}`}>{zone === "whole" ? `${value} left` : value}</span>
+                {assessmentMode ? null : <span className={`rounded-full px-3 py-0.5 font-[family-name:var(--font-display)] text-[22px] font-black text-white ${badge}`}>{zone === "whole" ? `${value} left` : value}</span>}
               </div>
               <div className="flex flex-1 flex-wrap content-start items-end justify-center gap-x-3 gap-y-2">
                 {blocks.tens ? <div className="flex flex-wrap gap-1.5">{pieces(zone, "tens")}</div> : null}
                 {blocks.ones ? <div className={`grid gap-1 ${blocks.ones > 10 ? "grid-cols-[repeat(5,26px)]" : "grid-cols-[repeat(3,26px)]"}`}>{pieces(zone, "ones")}</div> : null}
               </div>
               <div className={`text-center text-[15px] font-bold ${label}`}>
-                {value ? blocksLabel(blocks) : zone === "whole" ? "All moved!" : "Drop blocks here"}
+                {value ? (assessmentMode ? null : blocksLabel(blocks)) : zone === "whole" ? "All moved!" : "Drop blocks here"}
               </div>
             </div>
           );
         })}
       </div>
-      <div aria-live="polite" className="flex flex-wrap items-baseline justify-center gap-x-3 rounded-xl bg-[#f0fbf8] px-4 py-2 text-center">
-        <span className="font-[family-name:var(--font-display)] text-[28px] font-black text-[#0f2f2a]">
-          <span className="text-[#0f766e]">{parts.part1}</span> + <span className="text-[#ea580c]">{parts.part2}</span>{left ? " so far" : ` = ${target}`}
-        </span>
-        {left ? <span className="text-[17px] font-bold text-[#3f5f59]">{left} still in the middle</span> : null}
-        {note ? <span className="basis-full text-[16px] font-bold text-[#b45309]">{note}</span> : null}
-      </div>
+      {assessmentMode ? (
+        note ? <p className="m-0 text-center text-[16px] font-bold text-[#b45309]">{note}</p> : null
+      ) : (
+        <div aria-live="polite" className="flex flex-wrap items-baseline justify-center gap-x-3 rounded-xl bg-[#f0fbf8] px-4 py-2 text-center">
+          <span className="font-[family-name:var(--font-display)] text-[28px] font-black text-[#0f2f2a]">
+            <span className="text-[#0f766e]">{parts.part1}</span> + <span className="text-[#ea580c]">{parts.part2}</span>{left ? " so far" : ` = ${target}`}
+          </span>
+          {left ? <span className="text-[17px] font-bold text-[#3f5f59]">{left} still in the middle</span> : null}
+          {note ? <span className="basis-full text-[16px] font-bold text-[#b45309]">{note}</span> : null}
+        </div>
+      )}
     </div>
   );
 }

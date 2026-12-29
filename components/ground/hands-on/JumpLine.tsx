@@ -9,7 +9,7 @@ import { speak } from "@/lib/speak";
  * tapped). Every jump so far is drawn as an arc, and the number he lands on is said aloud, so a
  * count by 5s is a row of equal jumps. Ground's hop track, grown to longer lines and bigger jumps.
  */
-export default function JumpLine({ lo, hi, path, labels, canLand, onLand, tick = 1, level = 1 }: {
+export default function JumpLine({ lo, hi, path, labels, canLand, onLand, tick = 1, level = 1, assessmentMode = false }: {
   lo: number;
   hi: number;
   /** Where Numbot started, then every mark he has landed on; the last one is where he stands. */
@@ -22,19 +22,21 @@ export default function JumpLine({ lo, hi, path, labels, canLand, onLand, tick =
   /** The gap between marks drawn on the line. */
   tick?: number;
   level?: number;
+  /** A weekly quiz: a mark he lands on is neither labelled nor said aloud, so the number is the child's to find. */
+  assessmentMode?: boolean;
 }) {
   const position = path[path.length - 1]!;
   const span = Math.max(1, hi - lo);
   const x = (value: number) => ((value - lo) / span) * 100;
   const marks = Array.from({ length: Math.floor(span / tick) + 1 }, (_, index) => lo + index * tick);
-  const shown = new Set([...labels, ...path]);
+  const shown = new Set(assessmentMode ? labels : [...labels, ...path]);
   // Marks sit this far apart on the line, so each one is a strip a finger can land in.
   const strip = 100 / (marks.length - 1 || 1);
 
   function land(value: number) {
     if (!canLand(value) || value === position) return;
     onLand(value);
-    void speak(String(value));
+    if (!assessmentMode) void speak(String(value));
   }
 
   return (

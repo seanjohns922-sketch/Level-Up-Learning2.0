@@ -456,30 +456,6 @@
     "reason": "easier form: quiz form \"choice\" is not one the lesson produces (number-line / order / typed)"
   },
   {
-    "key": "L1|number|w3|l2|help|running count · Level 1 split board",
-    "level": 1,
-    "realm": "number",
-    "week": 3,
-    "lesson": 2,
-    "reason": "help in quiz: running count · Level 1 split board"
-  },
-  {
-    "key": "L1|number|w4|l1|help|strategy note · rows caption",
-    "level": 1,
-    "realm": "number",
-    "week": 4,
-    "lesson": 1,
-    "reason": "help in quiz: strategy note · rows caption"
-  },
-  {
-    "key": "L1|number|w4|l2|help|strategy note · Level 1 jump board",
-    "level": 1,
-    "realm": "number",
-    "week": 4,
-    "lesson": 2,
-    "reason": "help in quiz: strategy note · Level 1 jump board"
-  },
-  {
     "key": "L1|number|w4|l2|rep|number line",
     "level": 1,
     "realm": "number",
@@ -488,36 +464,12 @@
     "reason": "foreign representation: quiz rep \"number line\" is not one the lesson produces (equal groups / numerals and words)"
   },
   {
-    "key": "L1|number|w4|l3|help|strategy note · rows caption",
-    "level": 1,
-    "realm": "number",
-    "week": 4,
-    "lesson": 3,
-    "reason": "help in quiz: strategy note · rows caption"
-  },
-  {
-    "key": "L1|number|w5|l1|help|strategy note · Level 1 act-out mats",
-    "level": 1,
-    "realm": "number",
-    "week": 5,
-    "lesson": 1,
-    "reason": "help in quiz: strategy note · Level 1 act-out mats"
-  },
-  {
     "key": "L1|number|w5|l1|rep|change",
     "level": 1,
     "realm": "number",
     "week": 5,
     "lesson": 1,
     "reason": "foreign representation: quiz rep \"change\" is not one the lesson produces (part-whole)"
-  },
-  {
-    "key": "L1|number|w6|l1|help|strategy note · Level 1 act-out mats",
-    "level": 1,
-    "realm": "number",
-    "week": 6,
-    "lesson": 1,
-    "reason": "help in quiz: strategy note · Level 1 act-out mats"
   },
   {
     "key": "L1|number|w9|l1|help|running count · Level 1 share board",
@@ -534,22 +486,6 @@
     "week": 9,
     "lesson": 2,
     "reason": "help in quiz: running count · Level 1 share board"
-  },
-  {
-    "key": "L1|number|w10|l1|help|strategy note · rows caption",
-    "level": 1,
-    "realm": "number",
-    "week": 10,
-    "lesson": 1,
-    "reason": "help in quiz: strategy note · rows caption"
-  },
-  {
-    "key": "L1|number|w10|l2|help|running count · Level 1 array pile",
-    "level": 1,
-    "realm": "number",
-    "week": 10,
-    "lesson": 2,
-    "reason": "help in quiz: running count · Level 1 array pile"
   },
   {
     "key": "L1|number|w10|l3|help|running count · Level 1 group board",

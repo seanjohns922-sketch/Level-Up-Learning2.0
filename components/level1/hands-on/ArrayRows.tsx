@@ -22,7 +22,7 @@ export const countRow = (counted: number[], row: number) => (counted[row] ? coun
  * tapped to fill the next space), and each row that fills glows and counts on aloud (2, 4, 6).
  * Touch: the rows are already full, and touching each one in turn counts on the same way.
  */
-export default function ArrayRows({ size, filled, counted, pile, label = "Row", slot = SLOT, showPileCount = true, hideFinalTotal = false, onAdd, onTake, onTouch }: {
+export default function ArrayRows({ size, filled, counted, pile, label = "Row", slot = SLOT, showPileCount = true, hideFinalTotal = false, assessmentMode = false, onAdd, onTake, onTouch }: {
   /** Spaces in each row. */
   size: number[];
   /** Counters in each row. */
@@ -38,12 +38,14 @@ export default function ArrayRows({ size, filled, counted, pile, label = "Row", 
   showPileCount?: boolean;
   /** Leaves the last running total unwritten once every row is counted, when that total is the answer. */
   hideFinalTotal?: boolean;
+  /** A weekly quiz: no pile count, no running totals and no numbered row names, which count for the child. */
+  assessmentMode?: boolean;
   onAdd?: () => void;
   onTake?: (row: number) => void;
   onTouch?: (row: number) => void;
 }) {
   const lastTurn = counted.every(Boolean) ? Math.max(...counted) : 0;
-  const totals = countedOn(size, counted).map((total, row) => (hideFinalTotal && counted[row] === lastTurn ? null : total));
+  const totals = countedOn(size, counted).map((total, row) => (assessmentMode || (hideFinalTotal && counted[row] === lastTurn) ? null : total));
   // Rows fill in order, so the running totals read 2, 4, 6 down the page.
   const nextRow = filled.findIndex((count, row) => count < size[row]!);
   const lastFilled = filled.reduce((last, count, row) => (count ? row : last), -1);
@@ -60,7 +62,7 @@ export default function ArrayRows({ size, filled, counted, pile, label = "Row", 
               </DragPiece>
             ) : <span className="text-[17px] font-bold text-[#92400e]">All in!</span>}
           </div>
-          {showPileCount ? <span className="text-[15px] font-bold text-[#92400e]">{pile} left in the pile</span> : null}
+          {showPileCount && !assessmentMode ? <span className="text-[15px] font-bold text-[#92400e]">{pile} left in the pile</span> : null}
         </div>
       ) : null}
       <div className="flex flex-col items-center gap-2 rounded-xl border-2 border-[#cdebe4] bg-[#f8fdfc] p-3">
@@ -80,13 +82,13 @@ export default function ArrayRows({ size, filled, counted, pile, label = "Row", 
           });
           return (
             <div key={row} className="flex items-center gap-3">
-              <span className="w-16 text-right text-[16px] font-extrabold text-[#3f5f59]">{label} {row + 1}</span>
+              {assessmentMode ? null : <span className="w-16 text-right text-[16px] font-extrabold text-[#3f5f59]">{label} {row + 1}</span>}
               {build ? (
                 <div data-drop-target={open ? `row-${row}` : undefined} className={`${rowBox} data-[drag-over]:ring-4 data-[drag-over]:ring-amber-300`}>{cells}</div>
               ) : (
                 <button type="button" data-count-row={row} aria-label={`Count ${label.toLowerCase()} ${row + 1}`} disabled={Boolean(counted[row])} onClick={() => onTouch?.(row)} className={`${rowBox} transition active:scale-95 disabled:cursor-default`}>{cells}</button>
               )}
-              <span aria-live="polite" className="w-12 font-[family-name:var(--font-display)] text-[30px] font-black text-[#0f766e]">{totals[row] ?? ""}</span>
+              {assessmentMode ? null : <span aria-live="polite" className="w-12 font-[family-name:var(--font-display)] text-[30px] font-black text-[#0f766e]">{totals[row] ?? ""}</span>}
             </div>
           );
         })}
@@ -103,9 +105,9 @@ export function sayRowTotal(size: number[], counted: number[], row: number) {
 
 /**
  * Building an array row by row: rows fill in order from one pile, each full row is counted on its
- * turn, and the running total (2, 4, 6) is said as a row fills.
+ * turn, and the running total (2, 4, 6) is said as a row fills (not in a weekly quiz: assessmentMode).
  */
-export function useArrayBuild(rows: number, cols: number) {
+export function useArrayBuild(rows: number, cols: number, assessmentMode = false) {
   const [placed, setPlaced] = useState(0);
   const total = rows * cols;
   const size = Array<number>(rows).fill(cols);
@@ -120,7 +122,7 @@ export function useArrayBuild(rows: number, cols: number) {
       onAdd() {
         if (placed >= total) return;
         setPlaced(placed + 1);
-        if ((placed + 1) % cols === 0) void speak(String(placed + 1));
+        if (!assessmentMode && (placed + 1) % cols === 0) void speak(String(placed + 1));
       },
       onTake: () => setPlaced(Math.max(0, placed - 1)),
     },

@@ -10168,11 +10168,7 @@ function SessionPage({
                                 : "—";
                             })()}
                           </div>
-                        ) : (
-                          <div className="mt-3 text-xs font-bold text-gray-500">
-                            Each row is one group.
-                          </div>
-                        )}
+                        ) : null}
                       </div>
                     </div>
                   ) : null}

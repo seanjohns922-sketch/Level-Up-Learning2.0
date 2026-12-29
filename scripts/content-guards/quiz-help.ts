@@ -197,7 +197,6 @@ function numberScreenHelp(item: Item, draw: Draw): QuizHelp[] {
   const level1Board = draw.level === 1 ? level1QuizHandsOn(item as Parameters<typeof level1QuizHandsOn>[0]) : null;
   if (visual?.type === "rows" && !level1Board) {
     if (prompt.startsWith("tap the groups")) found.push(help("running count", "skip-count readout", "\"Skip count: 5 → 10 → 15\" grows as groups are tapped"));
-    else found.push(help("strategy note", "rows caption", "\"Each row is one group.\""));
     if (draw.week === 9) found.push(help("strategy note", "week 9 rows outlined", "every group is outlined in amber"));
   }
   if (draw.level === 0) {
@@ -207,10 +206,8 @@ function numberScreenHelp(item: Item, draw: Draw): QuizHelp[] {
     if (board === "pair" || board === "hop") found.push(help("walked to the answer", `Ground ${board} board`, board === "pair" ? "leftovers glow after pairing" : "Numbot hops along the stones"));
     if (board === "act" && visual?.type === "ground_quiz_share") found.push(help("walked to the answer", "Ground act board", "a tap deals each object to the emptiest tray, and a full tray opens the next"));
   }
-  if (level1Board === "array") found.push(help("running count", "Level 1 array pile", "\"{total} left in the pile\" and running row totals"));
-  if (level1Board === "share" || level1Board === "group" || level1Board === "split") found.push(help("running count", `Level 1 ${level1Board} board`, "a live total per group or \"a + b so far\""));
-  if (level1Board === "jump") found.push(help("strategy note", "Level 1 jump board", "\"Drag Numbot one jump of {step}\""));
-  if (level1Board === "join" || level1Board === "takeAway") found.push(help("strategy note", "Level 1 act-out mats", "\"started with N\", \"Now count…\""));
+  // Level 1's split, jump, act-out and array boards give no counts, totals or step in a quiz (assessmentMode).
+  if (level1Board === "share" || level1Board === "group") found.push(help("running count", `Level 1 ${level1Board} board`, "a tap deals each counter for the child; groups show \"2 of 3\" and \"Full · 3\", and sharing says when it is not fair"));
   if (draw.level === 2 && quizMoneyValues(item as Parameters<typeof quizMoneyValues>[0])) found.push(help("running count", "Level 2 money board", "running-total badges as each note and coin is touched"));
   return found;
 }

@@ -56,7 +56,7 @@ const Slot = () => <span aria-hidden className="h-12 w-12 rounded-full border-[3
  * new ones are dragged across to join it. Either way a piece can be dragged back if the child
  * changes their mind, and empty spaces show how many the story moves when it says so.
  */
-export default function ActOutMats({ mode, start, change, moved, onMove, item = "counter", homeTitle, awayTitle, showSlots = true, crossed = false, limit }: {
+export default function ActOutMats({ mode, start, change, moved, onMove, item = "counter", homeTitle, awayTitle, showSlots = true, crossed = false, limit, assessmentMode = false }: {
   mode: "take" | "join";
   start: number;
   change: number;
@@ -71,8 +71,11 @@ export default function ActOutMats({ mode, start, change, moved, onMove, item = 
   crossed?: boolean;
   /** The most that can be moved (taking away defaults to all of them). */
   limit?: number;
+  /** A weekly quiz: the mats carry no counts ("started with 5", "2 to join"), so the counting is the child's. */
+  assessmentMode?: boolean;
 }) {
   const most = limit ?? (mode === "take" ? start : change);
+  const count = (note: string) => (assessmentMode ? undefined : note);
   const piece = (key: string, label: string, accepts: string, delta: 1 | -1, art: ReactNode) => (
     <DragPiece key={key} label={label} disabled={delta === 1 && moved >= most} accepts={(target) => target === accepts} onPlace={() => onMove(delta)} className="grid place-items-center rounded-full">
       {art}
@@ -83,11 +86,11 @@ export default function ActOutMats({ mode, start, change, moved, onMove, item = 
   if (mode === "take") {
     return (
       <div className="flex flex-col gap-3 sm:flex-row">
-        <Mat id="home" title={homeTitle} note={`started with ${start}`} tone="home">
+        <Mat id="home" title={homeTitle} note={count(`started with ${start}`)} tone="home">
           {Array.from({ length: start - moved }, (_, index) => piece(`home-${index}`, `Drag this one to ${awayTitle.toLowerCase()}, or tap it`, "away", 1, crossed && index >= start - change ? <Crossed><ItemArt item={item} /></Crossed> : <ItemArt item={item} />))}
           {slots(Math.min(moved, change))}
         </Mat>
-        <Mat id="away" title={awayTitle} note={showSlots ? `${moved} of ${change}` : String(moved)} tone="away">
+        <Mat id="away" title={awayTitle} note={count(showSlots ? `${moved} of ${change}` : String(moved))} tone="away">
           {Array.from({ length: moved }, (_, index) => piece(`away-${index}`, "Drag this one back, or tap it", "home", -1, <ItemArt item={item} gone />))}
           {slots(change - moved)}
         </Mat>
@@ -96,11 +99,11 @@ export default function ActOutMats({ mode, start, change, moved, onMove, item = 
   }
   return (
     <div className="flex flex-col gap-3 sm:flex-row">
-      <Mat id="home" title={homeTitle} note={`started with ${start}`} tone="home">
+      <Mat id="home" title={homeTitle} note={count(`started with ${start}`)} tone="home">
         {Array.from({ length: start }, (_, index) => <span key={`start-${index}`} className="grid place-items-center"><ItemArt item={item} /></span>)}
         {Array.from({ length: moved }, (_, index) => piece(`joined-${index}`, "Drag this one back, or tap it", "new", -1, <ItemArt item={item} joined />))}
       </Mat>
-      <Mat id="new" title={awayTitle} note={`${change - moved} to join`} tone="new">
+      <Mat id="new" title={awayTitle} note={count(`${change - moved} to join`)} tone="new">
         {Array.from({ length: change - moved }, (_, index) => piece(`new-${index}`, "Drag this one onto the mat, or tap it", "home", 1, <ItemArt item={item} joined />))}
         {change === moved ? <span className="text-[17px] font-bold text-[#9a3412]">All joined!</span> : null}
       </Mat>
