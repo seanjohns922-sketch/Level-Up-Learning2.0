@@ -67,6 +67,8 @@ export function level7Answer(q:Question):Level7Answer|null{
  if(q.lessonId.startsWith('y7-space-')){
   const family=expected.match(/^(Rhombus|Parallelogram|Isosceles) \(.*\)$/);
   if(family)return {...base,kind:'text',expected:family[1]};
+  // The W4L2 brace item says 'Type the shape name', so its answer is typed (only this item: other Triangle answers stay choices).
+  if(expected==='Triangle'&&/What shape does the brace create\?/.test(p))return {...base,kind:'text'};
  }
  if(q.lessonId.startsWith('y7-statistics-')){
   if(/^(Discrete|Continuous):/.test(expected))return {...base,unit:undefined,kind:'text',expected:expected.split(':')[0],prompt:p+' Write discrete or continuous.'};
