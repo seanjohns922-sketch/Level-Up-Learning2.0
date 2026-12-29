@@ -9,15 +9,44 @@
   ],
   "tip": "'How many more' means find the difference.",
   "visual": {
-   "kind": "bars",
-   "title": "Length in blocks",
-   "categories": [
-    "Snake",
-    "Crayon"
-   ],
-   "values": [
-    9,
-    4
+   "kind": "scene",
+   "rows": [
+    [
+     {
+      "type": "units",
+      "unit": "block",
+      "n": 9,
+      "width": 270,
+      "label": "Snake: 9 blocks",
+      "focus": [
+       1
+      ]
+     }
+    ],
+    [
+     {
+      "type": "units",
+      "unit": "block",
+      "n": 4,
+      "width": 120,
+      "label": "Crayon: 4 blocks",
+      "focus": [
+       1
+      ]
+     }
+    ],
+    [
+     {
+      "type": "text",
+      "text": "5 more blocks",
+      "big": true,
+      "tone": "answer",
+      "step": 3,
+      "focus": [
+       3
+      ]
+     }
+    ]
    ]
   }
  },
@@ -31,17 +60,47 @@
   ],
   "tip": "Trust the blocks, not the picture.",
   "visual": {
-   "kind": "bars",
-   "title": "Length in blocks",
-   "categories": [
-    "Crayon",
-    "Pencil",
-    "Ruler"
-   ],
-   "values": [
-    5,
-    7,
-    10
+   "kind": "scene",
+   "rows": [
+    [
+     {
+      "type": "units",
+      "unit": "block",
+      "n": 5,
+      "width": 150,
+      "label": "Crayon: 5 blocks",
+      "focus": [
+       1,
+       3
+      ]
+     }
+    ],
+    [
+     {
+      "type": "units",
+      "unit": "block",
+      "n": 7,
+      "width": 210,
+      "label": "Pencil: 7 blocks",
+      "focus": [
+       1,
+       3
+      ]
+     }
+    ],
+    [
+     {
+      "type": "units",
+      "unit": "block",
+      "n": 10,
+      "width": 300,
+      "label": "Ruler: 10 blocks",
+      "focus": [
+       1,
+       3
+      ]
+     }
+    ]
    ]
   }
  },
@@ -122,15 +181,40 @@
   ],
   "tip": "Measure; don't guess.",
   "visual": {
-   "kind": "bars",
-   "title": "Mass in cubes",
-   "categories": [
-    "Backpack",
-    "Feather"
-   ],
-   "values": [
-    7,
-    1
+   "kind": "scene",
+   "rows": [
+    [
+     {
+      "type": "balance",
+      "object": "🎒 Backpack",
+      "cubes": 7,
+      "focus": [
+       1
+      ]
+     }
+    ],
+    [
+     {
+      "type": "balance",
+      "object": "Feather",
+      "cubes": 1,
+      "focus": [
+       1
+      ]
+     }
+    ],
+    [
+     {
+      "type": "text",
+      "text": "6 more cubes",
+      "big": true,
+      "tone": "answer",
+      "step": 3,
+      "focus": [
+       3
+      ]
+     }
+    ]
    ]
   }
  },
@@ -144,15 +228,42 @@
   ],
   "tip": "More cubes means more mass.",
   "visual": {
-   "kind": "bars",
-   "title": "Mass in cubes",
-   "categories": [
-    "Chair",
-    "Shoe"
-   ],
-   "values": [
-    10,
-    5
+   "kind": "scene",
+   "rows": [
+    [
+     {
+      "type": "balance",
+      "object": "🪑 Chair",
+      "cubes": 10,
+      "focus": [
+       1,
+       2
+      ]
+     }
+    ],
+    [
+     {
+      "type": "balance",
+      "object": "👟 Shoe",
+      "cubes": 5,
+      "focus": [
+       1,
+       2
+      ]
+     }
+    ],
+    [
+     {
+      "type": "text",
+      "text": "5 more cubes",
+      "big": true,
+      "tone": "answer",
+      "step": 3,
+      "focus": [
+       3
+      ]
+     }
+    ]
    ]
   }
  },
@@ -166,15 +277,42 @@
   ],
   "tip": "Big things can be light.",
   "visual": {
-   "kind": "bars",
-   "title": "Mass in cubes",
-   "categories": [
-    "Rock",
-    "Balloon"
-   ],
-   "values": [
-    8,
-    2
+   "kind": "scene",
+   "rows": [
+    [
+     {
+      "type": "balance",
+      "object": "🪨 Rock",
+      "cubes": 8,
+      "focus": [
+       1,
+       2
+      ]
+     }
+    ],
+    [
+     {
+      "type": "balance",
+      "object": "🎈 Balloon",
+      "cubes": 2,
+      "focus": [
+       1,
+       2
+      ]
+     }
+    ],
+    [
+     {
+      "type": "text",
+      "text": "The rock is heavier",
+      "big": true,
+      "tone": "answer",
+      "step": 3,
+      "focus": [
+       3
+      ]
+     }
+    ]
    ]
   }
  },
@@ -188,15 +326,42 @@
   ],
   "tip": "Use the same cup for every container.",
   "visual": {
-   "kind": "bars",
-   "title": "Capacity in cups",
-   "categories": [
-    "Watering can",
-    "Teapot"
-   ],
-   "values": [
-    16,
-    6
+   "kind": "scene",
+   "rows": [
+    [
+     {
+      "type": "counters",
+      "n": 16,
+      "icon": "🥤",
+      "label": "Watering can: 16 cups",
+      "focus": [
+       1
+      ]
+     }
+    ],
+    [
+     {
+      "type": "counters",
+      "n": 6,
+      "icon": "🥤",
+      "label": "Teapot: 6 cups",
+      "focus": [
+       1
+      ]
+     }
+    ],
+    [
+     {
+      "type": "text",
+      "text": "10 more cups",
+      "big": true,
+      "tone": "answer",
+      "step": 3,
+      "focus": [
+       3
+      ]
+     }
+    ]
    ]
   }
  },
@@ -210,17 +375,44 @@
   ],
   "tip": "Two containers with the same count hold the same.",
   "visual": {
-   "kind": "bars",
-   "title": "Capacity in cups",
-   "categories": [
-    "Bottle",
-    "Jug",
-    "Bucket"
-   ],
-   "values": [
-    4,
-    8,
-    20
+   "kind": "scene",
+   "rows": [
+    [
+     {
+      "type": "counters",
+      "n": 4,
+      "icon": "🥤",
+      "label": "Bottle: 4 cups",
+      "focus": [
+       1,
+       3
+      ]
+     }
+    ],
+    [
+     {
+      "type": "counters",
+      "n": 8,
+      "icon": "🥤",
+      "label": "Jug: 8 cups",
+      "focus": [
+       1,
+       3
+      ]
+     }
+    ],
+    [
+     {
+      "type": "counters",
+      "n": 20,
+      "icon": "🥤",
+      "label": "Bucket: 20 cups",
+      "focus": [
+       1,
+       3
+      ]
+     }
+    ]
    ]
   }
  },
@@ -445,11 +637,11 @@
  },
  "5:3": {
   "idea": "A fraction of a shape uses equal parts.",
-  "example": "Split into 4 equal parts, 1 shaded → 1/4",
+  "example": "Split into 4 equal parts, 1 shaded → one quarter",
   "steps": [
    "Check the parts are all the same size.",
-   "Count the equal parts: that is the bottom number.",
-   "Count the shaded parts: that is the top number."
+   "Count the equal parts: 4 equal parts are quarters.",
+   "One part is shaded: that is one quarter."
   ],
   "tip": "Unequal parts are not halves or quarters.",
   "visual": {
@@ -472,7 +664,7 @@
     [
      {
       "type": "text",
-      "text": "1/4",
+      "text": "one quarter",
       "big": true,
       "tone": "answer",
       "step": 3,
@@ -630,7 +822,7 @@
      {
       "type": "balance",
       "object": "🪨 Rock",
-      "cubes": 6,
+      "cubes": 8,
       "focus": [
        2,
        3

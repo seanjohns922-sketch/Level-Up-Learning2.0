@@ -230,16 +230,33 @@ const pooled = [
   ...Y2_CAPACITY_CONTAINERS.map((c) => ({ label: c.label, count: c.cups, unit: "cups" })),
 ];
 let guideCounts = 0;
-for (const [key, guide] of Object.entries(guides as Record<string, { visual?: { title?: string; categories?: string[]; values?: number[] } }>)) {
-  const visual = guide.visual;
-  const unit = visual?.title === "Mass in cubes" ? "cubes" : visual?.title === "Capacity in cups" ? "cups" : null;
-  if (!unit || !visual?.categories || !visual.values) continue;
-  visual.categories.forEach((category, index) => {
-    const match = pooled.find((item) => item.unit === unit && item.label.toLowerCase().split(" ")[0] === category.toLowerCase().split(" ")[0]);
-    if (!match) return;
-    guideCounts += 1;
-    assert.equal(visual.values![index], match.count, `Guide ${key}: ${category} is ${visual.values![index]} ${unit}, but the lessons show ${match.count}.`);
+type GuidePart = { type?: string; object?: string; cubes?: number; n?: number; label?: string; icon?: string };
+type GuideEntry = { visual?: { kind?: string; title?: string; categories?: string[]; values?: number[]; rows?: GuidePart[][] } };
+// Each guide object with its count: a column graph's bars, a balance of cubes or a labelled row of cups.
+function guideObjectCounts(visual: NonNullable<GuideEntry["visual"]>): Array<{ label: string; count: number; unit: string }> {
+  if (visual.kind === "bars") {
+    // The lessons draw blocks, cubes and cups, never a column graph.
+    assert(!/Mass in cubes|Capacity in cups|Length in blocks/.test(visual.title ?? ""), `A guide draws ${visual.title} as a column graph.`);
+    return [];
+  }
+  return (visual.rows ?? []).flat().flatMap((part) => {
+    if (part.type === "balance" && part.object && part.cubes !== undefined) return [{ label: part.object.replace(/^\P{L}+/u, ""), count: part.cubes, unit: "cubes" }];
+    const cups = part.type === "counters" ? /^(.+): (\d+) cups$/.exec(part.label ?? "") : null;
+    if (cups) {
+      assert.equal(Number(cups[2]), part.n, `A guide labels ${cups[1]} ${cups[2]} cups but draws ${part.n}.`);
+      return [{ label: cups[1]!, count: part.n!, unit: "cups" }];
+    }
+    return [];
   });
+}
+for (const [key, guide] of Object.entries(guides as Record<string, GuideEntry>)) {
+  if (!guide.visual) continue;
+  for (const { label, count, unit } of guideObjectCounts(guide.visual)) {
+    const match = pooled.find((item) => item.unit === unit && item.label.toLowerCase().split(" ")[0] === label.toLowerCase().split(" ")[0]);
+    if (!match) continue;
+    guideCounts += 1;
+    assert.equal(count, match.count, `Guide ${key}: ${label} is ${count} ${unit}, but the lessons show ${match.count}.`);
+  }
 }
 assert(guideCounts > 0, "No guide counts were checked.");
 
