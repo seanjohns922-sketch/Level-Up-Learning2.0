@@ -48,4 +48,8 @@ check('W9L1 triangles vary (independent angle draws)',()=>{
  assert.ok(new Set(draws(9,1,'fast_thinking',400).map(q=>q.prompt)).size>=40,'W9L1 has too few different triangles');
 });
 
+check('W6L2 circles show the unknown as a symbol, not its value',()=>{
+ for(const role of ['fast_thinking','apply_create'])for(const q of draws(6,2,role))if(/A circle has circumference/.test(q.prompt))assert.ok(q.measurementVisual?.task==='circle'&&q.measurementVisual.labels?.includes('symbolic'),q.prompt);
+});
+
 console.log(`PASS Measurelands Level 7 integrity: ${checks.join('; ')}.`);
