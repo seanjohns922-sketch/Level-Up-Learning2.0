@@ -66,7 +66,8 @@ import { Volume2, Sparkles, Zap, Check, Gem, Square, ArrowRight } from "lucide-r
 import { getSkillCoaching, resolveCoachingKey } from "@/lib/skill-coaching";
 import { isFinalProgramWeek } from "@/lib/program-weeks";
 import { buildPostTestRoute } from "@/lib/assessment-routes";
-import { practiceTaskReview, recordReviewAnswer, reviewAnswerText, type RecordedReviewAnswer } from "@/lib/practice-task-answer";
+import { practiceTaskReview, recordReviewAnswer, reviewAnswerText } from "@/lib/practice-task-answer";
+import { recordFirstQuizAnswer, recordQuizInteraction, type QuizActivityResult } from "@/lib/quiz-first-answer";
 import type { TeacherAttemptQuestion } from "@/lib/teacher-insights";
 import { buildAssessmentQuestionSnapshots, type ReplayQuestionSource } from "@/lib/assessment-replay";
 import {
@@ -6231,9 +6232,6 @@ function buildYear2WeeklyQuizQuestions(
   return buildStructuredWeeklyQuizQuestions(weekPlan, questionsPerLesson);
 }
 
-/** One hands-on or lesson-activity quiz answer. `review` stays on the device: it is shown in the quiz review only. */
-type QuizActivityResult = { attempted: boolean; correct: boolean; response?: string; review?: RecordedReviewAnswer };
-
 function isQuizQuestionCorrect(
   q: QuizQuestion,
   quizAnswers: Record<string, number>,
@@ -9786,34 +9784,22 @@ function SessionPage({
                   {currentQuiz?.kind === "practiceTask" && currentQuiz.practiceTask ? (
                     <QuizPicksContext.Provider value>
                       <NewLookScope level={newLookLevel} realm={quizRealmId}>
-                        <TaskRenderer
-                          task={currentQuiz.practiceTask}
-                          taskNonce={quizIndex}
-                          assessmentMode
-                          weeklyQuiz
-                          callbacks={{
-                            markCorrect: () =>
-                              setQuizLessonActivityResults((prev) => ({
-                                ...prev,
-                                [currentQuiz.id]: { attempted: true, correct: true },
-                              })),
-                            markCorrectSoft: () =>
-                              setQuizLessonActivityResults((prev) => ({
-                                ...prev,
-                                [currentQuiz.id]: { attempted: true, correct: true },
-                              })),
-                            markWrong: (studentAnswer, correctAnswer) =>
-                              setQuizLessonActivityResults((prev) => ({
-                                ...prev,
-                                [currentQuiz.id]: { attempted: true, correct: false, review: recordReviewAnswer(studentAnswer, correctAnswer) },
-                              })),
-                            markAttempted: () =>
-                              setQuizLessonActivityResults((prev) => ({
-                                ...prev,
-                                [currentQuiz.id]: { ...prev[currentQuiz.id], attempted: true, correct: prev[currentQuiz.id]?.correct ?? false },
-                              })),
-                          }}
-                        />
+                        {/* The first answer is scored and reviewed: once given, the card takes no retry. */}
+                        <div className={quizLessonActivityResults[currentQuiz.id]?.answered ? "pointer-events-none opacity-75" : undefined}>
+                          <TaskRenderer
+                            task={currentQuiz.practiceTask}
+                            taskNonce={quizIndex}
+                            assessmentMode
+                            weeklyQuiz
+                            callbacks={{
+                              markCorrect: () => setQuizLessonActivityResults((prev) => recordFirstQuizAnswer(prev, currentQuiz.id, { correct: true })),
+                              markCorrectSoft: () => setQuizLessonActivityResults((prev) => recordFirstQuizAnswer(prev, currentQuiz.id, { correct: true })),
+                              markWrong: (studentAnswer, correctAnswer) =>
+                                setQuizLessonActivityResults((prev) => recordFirstQuizAnswer(prev, currentQuiz.id, { correct: false, review: recordReviewAnswer(studentAnswer, correctAnswer) })),
+                              markAttempted: () => setQuizLessonActivityResults((prev) => recordQuizInteraction(prev, currentQuiz.id)),
+                            }}
+                          />
+                        </div>
                       </NewLookScope>
                     </QuizPicksContext.Provider>
                   ) : null}

@@ -51,6 +51,7 @@
     "qa:quiz-lesson-look": "node scripts/quiz-lesson-look-audit.mjs",
     "qa:final-week-quiz-routes": "node --no-warnings --experimental-strip-types --experimental-loader ./scripts/typescript-alias-loader.mjs scripts/final-week-quiz-route-test.ts",
     "qa:lesson-start-bar": "node scripts/lesson-start-bar-test.mjs",
+    "qa:quiz-first-answer": "node --no-warnings --experimental-strip-types --experimental-loader ./scripts/typescript-alias-loader.mjs scripts/quiz-first-answer-test.ts",
     "qa:quiz-review-answers": "node --no-warnings --experimental-strip-types --experimental-loader ./scripts/typescript-alias-loader.mjs scripts/quiz-review-answers-test.ts",
     "qa:weekly-quiz-contract": "node --no-warnings --experimental-strip-types scripts/weekly-quiz-contract-audit.mjs",
     "qa:content-guards": "node --no-warnings --experimental-strip-types --experimental-loader ./scripts/typescript-alias-loader.mjs scripts/content-guards/run.ts",
