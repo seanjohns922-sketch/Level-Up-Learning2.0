@@ -114,6 +114,7 @@ export function level1Answer(task: PracticeTask): string | null {
       return itemLabel();
     case "capacityMeasure":
       if (t.scene === "count" || t.scene === "difference") return each(t.correctAnswer, "cups");
+      if (t.scene === "fairChoose") return "The one that uses the same unit both times";
       if (t.scene === "fairJudge") return t.correctProblem;
       if (t.scene === "order") return orderedItems();
       if (t.scene === "betterUnit") return t.sensibleUnits.find((u: { id: string }) => u.id === t.correctOptionId)?.label ?? null;
