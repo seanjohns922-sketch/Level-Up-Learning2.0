@@ -117,7 +117,7 @@ const YEAR2_MEASURELANDS_RAW: WeekPlan[] = [
     curriculum: YEAR2_MEASURELANDS_CURRICULUM,
     lessons: [
       buildLesson(8, 1, "Measurement Mission", "Capstone mission: choose the right measurement skill, pick the best strategy, and solve mixed mini challenges.", ["Choose the skill", "Best strategy", "Mixed measurement mission"], YEAR2_MEASURELANDS_CURRICULUM),
-      buildLesson(8, 2, "Measurement Missions", "Capstone missions: read real-world problems, choose the right measurement strategy, and solve mixed challenges.", ["Real-world missions", "Choose the strategy", "Solve mixed challenges"], YEAR2_MEASURELANDS_CURRICULUM),
+      buildLesson(8, 2, "Real-World Missions", "Capstone missions: read real-world problems, choose the right measurement strategy, and solve mixed challenges.", ["Real-world missions", "Choose the strategy", "Solve mixed challenges"], YEAR2_MEASURELANDS_CURRICULUM),
       buildLesson(8, 3, "Master Measurer Trial", "Final capstone trial: complete measurement, fractions, clock, calendar and turn challenges before the post-test.", ["Final trial", "Mixed challenges", "Post-test ready"], YEAR2_MEASURELANDS_CURRICULUM),
     ],
   },

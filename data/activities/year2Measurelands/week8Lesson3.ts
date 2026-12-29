@@ -3,6 +3,7 @@ import { buildY2MeasurelandsWeek1Lesson1QuizTasks } from "@/data/activities/year
 import { buildY2MeasurelandsWeek2Lesson2QuizTasks } from "@/data/activities/year2Measurelands/week2Lesson2";
 import { buildY2MeasurelandsWeek3Lesson2QuizTasks } from "@/data/activities/year2Measurelands/week3Lesson2";
 import { buildY2MeasurelandsWeek4Lesson2QuizTasks } from "@/data/activities/year2Measurelands/week4Lesson2";
+import { buildY2MeasurelandsWeek6Lesson2QuizTasks } from "@/data/activities/year2Measurelands/week6Lesson2";
 import { buildY2MeasurelandsWeek6Lesson3QuizTasks } from "@/data/activities/year2Measurelands/week6Lesson3";
 import { buildY2MeasurelandsWeek7Lesson2QuizTasks } from "@/data/activities/year2Measurelands/week7Lesson2";
 import { buildY2MeasurelandsWeek7Lesson3QuizTasks } from "@/data/activities/year2Measurelands/week7Lesson3";
@@ -63,6 +64,7 @@ function buildTrialTasks(): PracticeTask[] {
   const accuracyChamber = buildY2MeasurelandsWeek4Lesson2QuizTasks();
   const calendarChamber = buildY2MeasurelandsWeek7Lesson2QuizTasks();
   const calendarChallenge = buildY2MeasurelandsWeek7Lesson3QuizTasks();
+  const clockTower = buildY2MeasurelandsWeek6Lesson2QuizTasks();
 
   const gate: PracticeTask[] = [
     lengthGate[0]!,
@@ -76,7 +78,9 @@ function buildTrialTasks(): PracticeTask[] {
     accuracyChamber[0]!,
     capacityChamber[3]!,
     calendarChallenge[2]!,
-    timeTower[3]!,
+    // The trial reads and builds a clock (AC9M2M04), as its focus says.
+    clockTower[0]!,
+    clockTower[4]!,
     lengthGate[3]!,
   ]);
 

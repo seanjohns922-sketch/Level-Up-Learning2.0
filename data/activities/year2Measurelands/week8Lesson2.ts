@@ -4,11 +4,12 @@ import { buildY2MeasurelandsWeek2Lesson2QuizTasks } from "@/data/activities/year
 import { buildY2MeasurelandsWeek3Lesson2QuizTasks } from "@/data/activities/year2Measurelands/week3Lesson2";
 import { buildY2MeasurelandsWeek4Lesson2QuizTasks } from "@/data/activities/year2Measurelands/week4Lesson2";
 import { buildY2MeasurelandsWeek4Lesson3QuizTasks } from "@/data/activities/year2Measurelands/week4Lesson3";
+import { buildY2MeasurelandsWeek6Lesson1QuizTasks } from "@/data/activities/year2Measurelands/week6Lesson1";
 import { buildY2MeasurelandsWeek6Lesson3QuizTasks } from "@/data/activities/year2Measurelands/week6Lesson3";
 import { buildY2MeasurelandsWeek7Lesson2QuizTasks } from "@/data/activities/year2Measurelands/week7Lesson2";
 import { buildY2MeasurelandsWeek7Lesson3QuizTasks } from "@/data/activities/year2Measurelands/week7Lesson3";
 
-// ── Measurelands · Level 2 (Year 2) · Week 8 · Lesson 2 — "Measurement Missions" ──
+// ── Measurelands · Level 2 (Year 2) · Week 8 · Lesson 2 — "Real-World Missions" ──
 // Capstone application lesson. No new mechanics or curriculum: students read a
 // real-world situation, choose the measurement strategy, then solve mixed tasks.
 
@@ -70,7 +71,7 @@ function buildIntroTask(): ToolTask {
   return {
     kind: "toolChoice",
     scene: "intro",
-    prompt: "Measurement Missions",
+    prompt: "Real-World Missions",
     speakText:
       "Professor Gauge says: real measurers do not always know what type of problem is coming. Read the mission, choose the measurement skill, then solve it.",
     badgeLabel: "Master Measurer",
@@ -191,7 +192,8 @@ function buildMissionChain(): PracticeTask[] {
     buildY2MeasurelandsWeek4Lesson2QuizTasks()[0]!,
     buildY2MeasurelandsWeek3Lesson2QuizTasks()[3]!,
     buildY2MeasurelandsWeek7Lesson3QuizTasks()[2]!,
-    buildY2MeasurelandsWeek6Lesson3QuizTasks()[3]!,
+    // The capstone reads a clock too (AC9M2M04), not only turns.
+    buildY2MeasurelandsWeek6Lesson1QuizTasks()[0]!,
     buildY2MeasurelandsWeek4Lesson3QuizTasks()[1]!,
     buildY2MeasurelandsWeek1Lesson1QuizTasks()[3]!,
     buildY2MeasurelandsWeek2Lesson2QuizTasks()[3]!,
