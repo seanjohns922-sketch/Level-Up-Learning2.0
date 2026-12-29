@@ -149,7 +149,7 @@ export function level1Answer(task: PracticeTask): string | null {
       return then(ordered.map((i: { label: string }) => i.label));
     }
     case "routineSequence": {
-      if (t.scene === "first") return byOrder(t.items)[0].label;
+      if (t.scene === "first") { const ordered = byOrder(t.items); return (t.ask === "last" ? ordered[ordered.length - 1] : ordered[0])?.label ?? null; }
       if (t.scene === "build" || t.scene === "fix") return then(byOrder(t.scene === "fix" ? t.brokenItems : t.buildItems).map((i) => i.label));
       return t.buildItems?.find((i: { id: string }) => i.id === t.correctTextOption)?.label ?? t.correctTextOption;
     }
