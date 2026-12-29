@@ -18,5 +18,6 @@ check('Statistica W4L2 homework card is in minutes',()=>{for(const q of draws('s
 check('Statistica W4L1 counts and marks stay whole',()=>{for(const q of draws('statistics',4,1,'fast_thinking'))if(['goals','marks','bpm'].includes(q.cave7Visual?.unit))assert.ok(q.cave7Visual.values.every(Number.isInteger),q.prompt);});
 check('Statistica W6L1 key never prints the answer',()=>{for(const role of ['fast_thinking','reasoning'])for(const q of draws('statistics',6,1,role))assert.ok(!q.cave7Visual.key.includes(`= ${q.answer} `),`${q.cave7Visual.key} / ${q.prompt}`);});
 check('Statistica means have at most two decimal places',()=>{for(const [w,l,role] of [[2,3,'fast_thinking'],[2,3,'reasoning'],[7,2,'apply_create']])for(const q of draws('statistics',w,l,role))if(/mean/i.test(q.prompt)&&/^-?\d+(\.\d+)?$/.test(q.answer))assert.ok(!/\.\d{3,}/.test(q.answer),`${q.prompt} => ${q.answer}`);});
+check('Statistica W10L2 evidence choices all quote a number',()=>{for(const q of draws('statistics',10,2,'reasoning'))assert.ok(q.options.every(o=>/\d/.test(o)),q.options.join(' | '));});
 console.log(`PASS Level 7 caves integrity: ${checks.join('; ')}.`);
 void level7Answer;void markLevel7Answer;
