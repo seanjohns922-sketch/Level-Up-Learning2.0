@@ -23,5 +23,6 @@ check('Statistica W1L2 opinion and no-measurement rows never offer each other',(
 check('Statistica W1L1 and W8L1 reasoning quote no verdict',()=>{for(const [w,l] of [[1,1],[8,1]])for(const q of draws('statistics',w,l,'reasoning'))assert.ok(!/says|said/.test(q.prompt),q.prompt);});
 check('Statistica extra values stay possible (no marks over 100, no 40-goal games)',()=>{for(const [w,l,role] of [[3,2,'apply_create'],[4,3,'fast_thinking']])for(const q of draws('statistics',w,l,role))assert.ok(!/goals|marks/.test(q.cave7Visual?.unit??'')||!/value|added|replaced/.test(q.prompt),q.prompt);});
 check('Statistica W7L1 missing-dot answer is on the axis',()=>{for(const q of draws('statistics',7,1,'reasoning'))if(/One dot is missing/.test(q.prompt)){const v=q.cave7Visual,a=Number(q.answer);assert.ok(a>=v.min&&a<=v.max,q.prompt);}});
+check('Statistica W2L1 quotes the wrong mean to one decimal place',()=>{for(const q of draws('statistics',2,1,'reasoning'))assert.ok(!/getting (about )?-?\d+\.\d{2,}/.test(q.prompt),q.prompt);});
 console.log(`PASS Level 7 caves integrity: ${checks.join('; ')}.`);
 void level7Answer;void markLevel7Answer;

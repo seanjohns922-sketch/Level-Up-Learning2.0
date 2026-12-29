@@ -98,9 +98,9 @@ export function statistics7Question(week:number,lesson:number,seed:number,role:C
   break;}
  case 4:{
   if(F){const v=meanSet(int(6,10),ctx.lo,ctx.hi);strip(v);num('What is the mean?',mean(v),`Total = ${total(v)}. There are ${v.length} values, so the mean is ${total(v)} ÷ ${v.length} = ${mean(v)}.`,ctx.unit,[total(v)/(v.length-1),median(v)]);}
-  else if(R){const v=meanSet(int(6,8),ctx.lo,ctx.hi),m=mean(v),wrongMean=round(total(v)/Math.max(...v));strip(v);
+  else if(R){const v=meanSet(int(6,8),ctx.lo,ctx.hi),m=mean(v),wrongMean=Math.round(total(v)/Math.max(...v)*10)/10,about=Math.abs(wrongMean-total(v)/Math.max(...v))>1e-9?'about ':'';strip(v);
    if(int(0,1)){const k=int(2,9);num(`The mean of these values is ${m}. If every value increased by ${k}, what would the new mean be?`,m+k,`Every value rises by ${k}, so the total rises by ${v.length} × ${k} and the mean rises by ${k}: ${m} + ${k} = ${m+k}.`,ctx.unit,[m+k*v.length,m]);}
-   else num(`A student added these values and divided by the largest value, getting ${wrongMean}. Type the correct mean.`,m,`Divide the total by the number of values, not the largest value: ${total(v)} ÷ ${v.length} = ${m}.`,ctx.unit,[wrongMean,total(v)/(v.length-1)]);}
+   else num(`A student added these values and divided by the largest value, getting ${about}${wrongMean}. Type the correct mean.`,m,`Divide the total by the number of values, not the largest value: ${total(v)} ÷ ${v.length} = ${m}.`,ctx.unit,[wrongMean,total(v)/(v.length-1)]);}
   else{const c=pick([['Litres of fuel used per trip','L',20,45,'trips'],['Minutes of reading per day','minutes',15,50,'days'],['Kilometres cycled per week','km',20,60,'weeks']] as const),v=meanSet(int(6,8),c[2],c[3]),t=int(10,20);strip(v,c[0],c[1]);num(`At this mean rate, how much would ${t} ${c[4]} total?`,mean(v)*t,`Mean = ${total(v)} ÷ ${v.length} = ${mean(v)}. For ${t} ${c[4]}: ${mean(v)} × ${t} = ${mean(v)*t}.`,c[1],[total(v)*t,mean(v)+t]);}
   break;}
  case 5:{
