@@ -308,7 +308,9 @@ export function level2Explanation(plan: Level2HandsOn, question: Year2QuestionDa
       const end = afterTens + plan.direction * plan.ones;
       const tens = plan.tens ? `${plan.start} ${Array.from({ length: plan.tens }, () => `${sign} 10`).join(" ")} = ${afterTens}` : "";
       const ones = plan.ones ? `${afterTens} ${sign} ${plan.ones} = ${end}` : "";
-      return `Start at ${plan.start}. Jump the tens, then the ones: ${[tens, ones].filter(Boolean).join(", then ")}.`;
+      // Name only the jumps there are: "Jump the ones" when there are no tens to jump.
+      const what = tens && ones ? "Jump the tens, then the ones" : tens ? "Jump the tens" : "Jump the ones";
+      return `Start at ${plan.start}. ${what}: ${[tens, ones].filter(Boolean).join(", then ")}.`;
     }
     case "join": {
       const tens = (Math.floor(plan.a / 10) + Math.floor(plan.b / 10)) * 10;

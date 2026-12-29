@@ -17,6 +17,7 @@ import { factFamilyMatches } from "../lib/fact-family";
 import {
   blocksOf,
   isFlexiblePartition,
+  level2Explanation,
   level2HandsOn,
   quizMoneyValues,
   quizRollValue,
@@ -228,7 +229,12 @@ for (const week of year2Number) {
         const answer = Number(question.kind === "number_line" ? record.expected : record.answer);
         const label = `${lesson.id} ${plan.kind} "${question.prompt}"`;
         if (plan.kind === "money") assert.equal(plan.values.reduce((sum, value) => sum + value, 0), answer, `${label} counts to a different total.`);
-        if (plan.kind === "jumps") assert.equal(plan.start + plan.direction * (plan.tens * 10 + plan.ones), answer, `${label} jumps to a different number.`);
+        if (plan.kind === "jumps") {
+          assert.equal(plan.start + plan.direction * (plan.tens * 10 + plan.ones), answer, `${label} jumps to a different number.`);
+          const line = level2Explanation(plan, question) ?? "";
+          assert(plan.tens > 0 || !/jump the tens/i.test(line), `${label} explains tens jumps it does not make: ${line}`);
+          assert(plan.ones > 0 || !/the ones/i.test(line), `${label} explains ones jumps it does not make: ${line}`);
+        }
         if (plan.kind === "join") assert.equal(plan.a + plan.b, answer, `${label} joins to a different total.`);
         if (plan.kind === "takeAway") assert.equal(plan.total - plan.remove, answer, `${label} leaves a different number.`);
         if (plan.kind === "missingPart") {
