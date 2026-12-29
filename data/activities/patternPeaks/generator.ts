@@ -1437,12 +1437,14 @@ function year5Question(week: number, lessonNumber: number, role: RotationRole): 
     if (lessonNumber === 2) {
       // True or False Relationships.
       if (role === "apply_create") {
-        // Division equivalence: doubling the whole needs double the divisor.
+        // The reasoning item's own relationship: a groups of b is a groups of (b − 1) and one more a.
         return typed(
           "Find the value that makes both sides equal.",
-          2 * a,
-          "Both sides must have the same value.",
-          promptVisual("Make it true", [{ tokens: [`${p}`, "÷", `${a}`, "=", `${2 * p}`, "÷", "?"] }]),
+          a,
+          "Work out each side. What must be added to make them equal?",
+          promptVisual("Make it true", [{ tokens: [`${a}`, "×", `${b}`, "=", `${a}`, "×", `${b - 1}`, "+", "?"] }]),
+          undefined,
+          `${a} groups of ${b} is ${a} groups of ${b - 1}, plus one more ${a}.`,
         );
       }
       if (role === "reasoning") {

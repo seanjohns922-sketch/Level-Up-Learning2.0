@@ -192,12 +192,17 @@ function sequenceQuestion(level: PatternQuizLevel, week: number, lesson: number,
       return typed("Use the inverse operation. Find the unknown.", answer, { type: "inverse_step_card", title: "Large-number inverse", equation, inverseOperation: inverse });
     }
     if (week === 4) {
-      // L1 reorders factors, L2 checks a division equivalence, L3 doubles and halves.
+      // L1 reorders factors, L2 judges and completes "a × b = a × (b − 1) + a", L3 doubles and halves.
       const factor = 2 * (2 + ((variant * 3 + lesson) % 5));
       const other = [5, 9, 7, 11, 13][(variant + lesson) % 5]!;
       const product = factor * other;
       if (lesson === 1) return typed("Complete the equivalent equation.", other, { type: "balance_equation_card", title: "Same value, different order", left: `${factor} × ${other}`, right: `? × ${factor}` });
-      if (lesson === 2) return typed("Make both sides equal.", factor * 2, { type: "balance_equation_card", title: "Make it true", left: `${product} ÷ ${factor}`, right: `${product * 2} ÷ ?` });
+      if (lesson === 2) {
+        // As in the lesson: complete the relationship, or judge which statement is true or false.
+        if (variant === 1) return choice(`Which statement about ${factor} × ${other} is true?`, `${factor} × ${other} = ${factor} × ${other - 1} + ${factor}`, [`${factor} × ${other} = ${factor} × ${other - 1}`, `${factor} × ${other} = ${factor} × ${other - 1} − ${factor}`], { type: "expression_flow", title: "True or false?", cards: [{ tokens: [String(factor), "×", String(other)] }] }, 2);
+        if (variant === 3) return choice("Which statement is FALSE?", `${factor} × ${other} = ${factor} + ${other}`, [`${factor} × ${other} = ${other} × ${factor}`, `${factor} × ${other} = ${product}`], { type: "expression_flow", title: "Test the relationship", cards: [{ tokens: [String(factor), "×", String(other), "=", String(product)] }] }, 0);
+        return typed("Make both sides equal.", factor, { type: "balance_equation_card", title: "Make it true", left: `${factor} × ${other}`, right: `${factor} × ${other - 1} + ?` });
+      }
       return typed("Complete the equivalent multiplicative equation.", product / 2, { type: "balance_equation_card", title: "Same product, different form", left: `${factor} × ${other}`, right: `2 × ?` });
     }
     if (week === 5) {

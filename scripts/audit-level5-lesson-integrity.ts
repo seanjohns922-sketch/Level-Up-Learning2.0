@@ -448,6 +448,10 @@ for (let week = 1; week <= 7; week += 1) {
       skill: "a distributed expression f × 10 + f × c with the shared factor",
       shows: (question) => tokenLines(question).some((line) => /^(\d+) × 10 \+ \1 × \d+ = \? × \(10 \+ \d+\)$/.test(line)),
     },
+    "y5-algebra-w4-l2": {
+      skill: "the make-it-true item a × b = a × (b − 1) + ?, the relationship its reasoning item judges",
+      shows: (question) => tokenLines(question).some((line) => /^(\d+) × \d+ = \1 × \d+ \+ \?$/.test(line)),
+    },
     "y5-algebra-w8-l1": {
       skill: "an array with its columns covered (arrays and fact families)",
       shows: (question) => question.visual?.type === "array" && question.visual.coveredColumns === true && /rows\. How many columns\?/.test(question.prompt),
@@ -468,6 +472,11 @@ for (let week = 1; week <= 7; week += 1) {
     const numbers = String(question.visual?.equation ?? "").match(/\d+/g)!.map(Number);
     assert(numbers.every((n) => n <= 12 || n % 10 === 0), `Pattern Peaks Level 5 Week 3 Lesson 3 quiz is not a scaled small fact: ${question.visual?.equation}`);
   }
+  // Week 4 Lesson 2 "True or False Relationships": complete a × b = a × (b − 1) + ?, and judge statements.
+  const week4Lesson2 = quizLesson(4, 2);
+  assert(week4Lesson2.some((question) => /^(\d+) × \d+ = \1 × \d+ \+ \?$/.test(`${question.visual?.left} = ${question.visual?.right}`)), "Pattern Peaks Level 5 Week 4 Lesson 2 quiz has no make-it-true item from the lesson");
+  assert(week4Lesson2.some((question) => /statement/.test(question.prompt)), "Pattern Peaks Level 5 Week 4 Lesson 2 quiz has no true-or-false judgement from the lesson");
+  assert(!week4Lesson2.some((question) => /÷/.test(JSON.stringify(question.visual))), "Pattern Peaks Level 5 Week 4 Lesson 2 quiz tests a division equivalence the lesson does not teach");
   // Week 6 Lesson 1 "Split an Array": the split array the lesson always shows.
   for (const question of quizLesson(6, 1)) {
     assert(question.visual?.type === "array" && question.visual.splitAfterColumns === 10, `Pattern Peaks Level 5 Week 6 Lesson 1 quiz does not show the split array: ${question.prompt}`);
