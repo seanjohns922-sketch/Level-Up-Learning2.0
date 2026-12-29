@@ -216,15 +216,17 @@ type CompareCase = {
 };
 // Shapes are drawn in their own colours, so a colour difference is always true
 // and can never be a wrong option.
+// Each wrong option is a plausible feature that is false for the pair, and no two options say the
+// same thing ("One is round" and "One has curved edges" were both offered).
 const COMPARE_CASES: CompareCase[] = [
-  { a: "triangle", b: "square", same: { correct: "Both have straight sides", wrong: ["Both are round", "Both have 4 sides"] }, diff: { correct: "The number of sides", wrong: ["One is round", "One has curved edges"] } },
-  { a: "circle", b: "oval", same: { correct: "Both are round", wrong: ["Both have straight sides", "Both have 4 sides"] }, diff: { correct: "One is longer than it is tall", wrong: ["The number of sides", "One has corners"] } },
-  { a: "square", b: "hexagon", same: { correct: "Both have parallel sides", wrong: ["Both are round", "Both have 3 sides"] }, diff: { correct: "The number of sides", wrong: ["One is round", "One has curved edges"] } },
-  { a: "rectangle", b: "triangle", same: { correct: "Both have straight sides", wrong: ["Both are round", "Both have 4 sides"] }, diff: { correct: "The number of sides", wrong: ["One is round", "One has curved edges"] } },
-  { a: "square", b: "rectangle", same: { correct: "Both have 4 sides", wrong: ["Both are round", "Both have 3 sides"] }, diff: { correct: "One has all its sides the same length", wrong: ["The number of sides", "One has curved edges"] } },
-  { a: "triangle", b: "pentagon", same: { correct: "Both have straight sides", wrong: ["Both are round", "Both have parallel sides"] }, diff: { correct: "The number of sides", wrong: ["One is round", "One has parallel sides"] } },
-  { a: "trapezoid", b: "rectangle", same: { correct: "Both have 4 sides", wrong: ["Both are round", "Both have 6 sides"] }, diff: { correct: "One has sloping sides", wrong: ["The number of sides", "One is round"] } },
-  { a: "pentagon", b: "hexagon", same: { correct: "Both have straight sides", wrong: ["Both are round", "Both have 5 sides"] }, diff: { correct: "The number of sides", wrong: ["One is round", "One has curved edges"] } },
+  { a: "triangle", b: "square", same: { correct: "Both have straight sides", wrong: ["Both have parallel sides", "Both have 4 sides"] }, diff: { correct: "The number of sides", wrong: ["One has no corners", "Both have parallel sides"] } },
+  { a: "circle", b: "oval", same: { correct: "Both are round", wrong: ["Both have straight sides", "Both have 4 sides"] }, diff: { correct: "One is wider than it is tall", wrong: ["The number of sides", "One has corners"] } },
+  { a: "square", b: "hexagon", same: { correct: "Both have parallel sides", wrong: ["Both are round", "Both have 3 sides"] }, diff: { correct: "The number of sides", wrong: ["One is round", "Both have 4 sides"] } },
+  { a: "triangle", b: "hexagon", same: { correct: "Both have straight sides", wrong: ["Both have parallel sides", "Both have 6 sides"] }, diff: { correct: "One has parallel sides", wrong: ["One is round", "One has no corners"] } },
+  { a: "square", b: "rectangle", same: { correct: "Both have 4 sides", wrong: ["Both are round", "Both have 3 sides"] }, diff: { correct: "One has all its sides the same length", wrong: ["The number of sides", "One has no corners"] } },
+  { a: "triangle", b: "pentagon", same: { correct: "Both have straight sides", wrong: ["Both have 4 sides", "Both have parallel sides"] }, diff: { correct: "The number of sides", wrong: ["One is round", "One has parallel sides"] } },
+  { a: "trapezoid", b: "rectangle", same: { correct: "Both have 4 sides", wrong: ["Both have 3 sides", "Both have 6 sides"] }, diff: { correct: "One has sloping sides", wrong: ["The number of sides", "One is round"] } },
+  { a: "pentagon", b: "hexagon", same: { correct: "Both have straight sides", wrong: ["Both are round", "Both have 5 sides"] }, diff: { correct: "The number of sides", wrong: ["One is round", "One has no corners"] } },
 ];
 
 export function compareTask(round: number, target: number, kind: "same" | "diff"): PracticeTask {

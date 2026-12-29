@@ -106,6 +106,11 @@ function checkTask(task: Task, where: string) {
   const labels = task.options.map((option) => option.label ?? option.id);
   assert.equal(new Set(labels).size, labels.length, `${where} repeats an option label.`);
   if (task.correctOptionId) assert(ids.includes(task.correctOptionId), `${where} does not offer its answer.`);
+  if (task.mode === "compare") {
+    // "One is round" and "One has curved edges" say the same thing: never offer both.
+    const roundish = labels.filter((label) => /\bround\b|curved/i.test(label));
+    assert(roundish.length <= 1, `${where} offers two options that say the same thing: ${roundish.join(" / ")}.`);
+  }
   if (task.mode === "compare" && task.shapes?.every((shape) => !shape.colour)) {
     const wrong = task.options.filter((option) => option.id !== task.correctOptionId);
     assert(!wrong.some((option) => /colou?r/i.test(option.label ?? "")), `${where} marks a true colour difference wrong.`);
