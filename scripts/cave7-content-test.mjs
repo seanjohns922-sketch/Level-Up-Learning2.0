@@ -119,7 +119,7 @@ function verify(q){
   else if(/ranges of the two groups differ/.test(pr))expected=Math.abs(rng(Left)-rng(D));
   else if(/lie before the gap/.test(pr)){const u=[...new Set(D)].sort((a,b)=>a-b),i=u.findIndex((x,j)=>j&&x-u[j-1]>1);expected=D.filter(x=>x<u[i]).length;}
   else if(/mean minus the median/.test(pr))expected=mean(D)-med(D);
-  else if(/Design A had a median flight/.test(pr))expected=med(D)-P[0];
+  else if(/For a fair comparison, both designs need the same number of flights/.test(pr))expected=P[0]-P[1];
   else if(/range of the heights/.test(pr))expected=rng(D.map(x=>x<10?Math.round(x*100):x));
   else if(/difference between the two designs’ ranges/.test(pr))expected=Math.abs(rng(group(0))-rng(group(1)));
   else alt=false;
