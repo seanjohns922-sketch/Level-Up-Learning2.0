@@ -23,7 +23,7 @@ for (let week = 1; week <= 12; week += 1) {
   for (const lesson of [1, 2, 3] as const) {
     assert.equal(quiz.filter((item) => item.lessonTag === lesson).length, 5, `Week ${week} Lesson ${lesson} must contribute five questions.`);
   }
-  // Option order rotates with the question number, so compare the options as a
+  // Option order rotates with the question, so compare the options as a
   // set and the correct answer by its text, not by its index.
   const contentSignatures = quiz.map((item) => JSON.stringify([
     item.prompt,
@@ -38,6 +38,25 @@ for (let week = 1; week <= 12; week += 1) {
       .filter((item) => item.lessonTag === lesson && item.visual)
       .map((item) => JSON.stringify([item.visual, item.options?.[item.correctIndex ?? -1] ?? item.correctValue]));
     assert.equal(new Set(pictures).size, pictures.length, `Week ${week} Lesson ${lesson} repeats the same picture and answer.`);
+  }
+
+  // Where the right answer sits must not be learnable: no slot collects the answers, no slot
+  // repeats three times running, and no lesson block follows a fixed cycle.
+  const slots = quiz.filter((item) => item.options).map((item) => item.correctIndex!);
+  if (slots.length >= 5) {
+    for (const slot of new Set(slots)) {
+      assert(slots.filter((value) => value === slot).length / slots.length <= 0.4, `Week ${week} puts over 40% of answers in slot ${slot + 1}: ${slots.join("")}.`);
+    }
+  }
+  slots.forEach((slot, index) => {
+    assert(!(index >= 2 && slot === slots[index - 1] && slot === slots[index - 2]), `Week ${week} puts three answers running in slot ${slot + 1}: ${slots.join("")}.`);
+  });
+  for (const lesson of [1, 2, 3] as const) {
+    const block = quiz.filter((item) => item.lessonTag === lesson && item.options);
+    if (block.length < 4) continue;
+    const step = (block[1]!.correctIndex! - block[0]!.correctIndex! + block[0]!.options!.length) % block[0]!.options!.length;
+    const cycles = block.every((item, index) => index === 0 || item.correctIndex === (block[0]!.correctIndex! + step * index) % item.options!.length);
+    assert(!cycles, `Week ${week} Lesson ${lesson} answers follow a fixed cycle: ${block.map((item) => item.correctIndex).join("")}.`);
   }
 
   for (const item of quiz) {
