@@ -79,9 +79,11 @@ function Angle({ v }: { v: Extract<Visual, { kind: "angle" }> }) {
 function Grid({ v }: { v: Extract<Visual, { kind: "grid" }> }) {
   const n = v.max - v.min, S = Math.min(28, 260 / n), P = 26, W = P * 2 + n * S, X = (x: number) => P + (x - v.min) * S, Y = (y: number) => P + (v.max - y) * S;
   return <Svg w={W} h={W} v={v}>
-    {ticks(v.min, v.max, 1).map((t) => <g key={t}><line x1={X(t)} x2={X(t)} y1={Y(v.min)} y2={Y(v.max)} stroke={LINE} /><line x1={X(v.min)} x2={X(v.max)} y1={Y(t)} y2={Y(t)} stroke={LINE} /></g>)}
-    {v.min <= 0 && <><line x1={X(0)} x2={X(0)} y1={Y(v.min)} y2={Y(v.max)} stroke={INK} strokeWidth={1.8} /><line x1={X(v.min)} x2={X(v.max)} y1={Y(0)} y2={Y(0)} stroke={INK} strokeWidth={1.8} /></>}
-    {ticks(v.min, v.max, n > 10 ? 2 : 1).filter((t) => t !== 0 || v.min === 0).map((t) => <g key={`l${t}`}><T x={X(t)} y={Y(Math.max(v.min, 0)) + 16} fontSize={12} fill={MUTED}>{minus(t)}</T>{t !== 0 && <T x={X(Math.max(v.min, 0)) - 10} y={Y(t) + 4} fontSize={12} fill={MUTED}>{minus(t)}</T>}</g>)}
+    {v.plain
+      ? ticks(v.min, v.max, 1).flatMap((x) => ticks(v.min, v.max, 1).map((y) => <circle key={`d${x},${y}`} cx={X(x)} cy={Y(y)} r={2.5} fill={LINE} />))
+      : ticks(v.min, v.max, 1).map((t) => <g key={t}><line x1={X(t)} x2={X(t)} y1={Y(v.min)} y2={Y(v.max)} stroke={LINE} /><line x1={X(v.min)} x2={X(v.max)} y1={Y(t)} y2={Y(t)} stroke={LINE} /></g>)}
+    {!v.plain && v.min <= 0 && <><line x1={X(0)} x2={X(0)} y1={Y(v.min)} y2={Y(v.max)} stroke={INK} strokeWidth={1.8} /><line x1={X(v.min)} x2={X(v.max)} y1={Y(0)} y2={Y(0)} stroke={INK} strokeWidth={1.8} /></>}
+    {!v.plain && ticks(v.min, v.max, n > 10 ? 2 : 1).filter((t) => t !== 0 || v.min === 0).map((t) => <g key={`l${t}`}><T x={X(t)} y={Y(Math.max(v.min, 0)) + 16} fontSize={12} fill={MUTED}>{minus(t)}</T>{t !== 0 && <T x={X(Math.max(v.min, 0)) - 10} y={Y(t) + 4} fontSize={12} fill={MUTED}>{minus(t)}</T>}</g>)}
     {v.mirror && (v.mirror.axis === "x" ? <line x1={X(v.mirror.at)} x2={X(v.mirror.at)} y1={Y(v.min)} y2={Y(v.max)} stroke={WARM} strokeWidth={2.5} strokeDasharray="6 4" /> : <line x1={X(v.min)} x2={X(v.max)} y1={Y(v.mirror.at)} y2={Y(v.mirror.at)} stroke={WARM} strokeWidth={2.5} strokeDasharray="6 4" />)}
     {v.shapes?.map((s, i) => <polygon key={i} points={s.points.map(([x, y]) => `${X(x)},${Y(y)}`).join(" ")} fill={s.dashed ? "#fff7ed" : FILL} fillOpacity={0.85} stroke={s.dashed ? WARM : ACCENT} strokeWidth={2.5} strokeDasharray={s.dashed ? "6 4" : undefined} />)}
     {v.points?.map((p, i) => <g key={i}><circle cx={X(p.x)} cy={Y(p.y)} r={5.5} fill={INK} />{p.label && <T x={X(p.x) + 8} y={Y(p.y) - 8} textAnchor="start" fontWeight={700} stroke="#fff" strokeWidth={3} paintOrder="stroke">{p.label}</T>}</g>)}
@@ -93,8 +95,8 @@ function GridRef({ v }: { v: Extract<Visual, { kind: "gridRef" }> }) {
   const cell = (ref: string) => ({ c: ref.charCodeAt(0) - 65, r: Number(ref.slice(1)) - 1 }), mid = (ref: string) => { const { c, r } = cell(ref); return { x: P + c * S + S / 2, y: P + (v.rows - 1 - r) * S + S / 2 }; };
   return <Svg w={W} h={H} v={v}>
     {Array.from({ length: v.cols }, (_, c) => Array.from({ length: v.rows }, (_, r) => <rect key={`${c}${r}`} x={P + c * S} y={P + r * S} width={S} height={S} fill="#fff" stroke={LINE} />))}
-    {Array.from({ length: v.cols }, (_, c) => <T key={`c${c}`} x={P + c * S + S / 2} y={P - 8} fontWeight={700}>{String.fromCharCode(65 + c)}</T>)}
-    {Array.from({ length: v.rows }, (_, r) => <T key={`r${r}`} x={P - 12} y={P + (v.rows - 1 - r) * S + S / 2 + 5} fontWeight={700}>{r + 1}</T>)}
+    {!v.plain && Array.from({ length: v.cols }, (_, c) => <T key={`c${c}`} x={P + c * S + S / 2} y={P - 8} fontWeight={700}>{String.fromCharCode(65 + c)}</T>)}
+    {!v.plain && Array.from({ length: v.rows }, (_, r) => <T key={`r${r}`} x={P - 12} y={P + (v.rows - 1 - r) * S + S / 2 + 5} fontWeight={700}>{r + 1}</T>)}
     {v.path && v.path.length > 1 && <polyline points={v.path.map((ref) => { const m = mid(ref); return `${m.x},${m.y}`; }).join(" ")} fill="none" stroke={WARM} strokeWidth={3} strokeDasharray="6 4" />}
     {v.marks.map((m, i) => { const p = mid(m.ref); return <g key={i}><rect x={p.x - S / 2 + 2} y={p.y - S / 2 + 2} width={S - 4} height={S - 4} fill={FILL} stroke={ACCENT} strokeWidth={2} /><T x={p.x} y={p.y + 5} fontSize={12} fontWeight={700}>{m.label ?? m.ref}</T></g>; })}
   </Svg>;
