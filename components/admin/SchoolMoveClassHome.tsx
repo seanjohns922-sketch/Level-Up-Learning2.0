@@ -42,7 +42,7 @@ export default function SchoolMoveClassHome({ schoolName, classes }: { schoolNam
   async function move(schoolClass: PlatformSchoolClass) {
     const why = reason.trim();
     if (!why) return;
-    if (!window.confirm(`Move ${schoolClass.name} (${children(schoolClass.students)}) from ${schoolName} to home?\n\nThey leave the school and can no longer sign in with the class code. Their progress is kept. Each child gets Home access once a parent links them (${schoolClass.parentLinked} already linked).`)) return;
+    if (!window.confirm(`Move ${schoolClass.name} (${children(schoolClass.students)}) from ${schoolName} to home?\n\nThey leave the school and can no longer sign in with the class code. Their progress is kept. Each child gets Home access once a parent with a RELIQ at Home plan links them (${schoolClass.parentLinked} already linked).`)) return;
     setBusyClassId(schoolClass.classId);
     setError(null);
     setResult(null);
@@ -61,11 +61,11 @@ export default function SchoolMoveClassHome({ schoolName, classes }: { schoolNam
   return (
     <AdminCard
       title="Move a class to home"
-      detail="When a school stops using RELIQ, its children can carry on at home. Everything they've done is kept; they get Home access as soon as a parent links them with their Explorer Code. Do this only after the school's last day."
+      detail="When a school stops using RELIQ, its children can carry on at home. Everything they've done is kept; they get Home access when a parent with a RELIQ at Home plan links them with their Explorer Code. Do this only after the school's last day."
     >
       {result ? (
         <div className={`${ADMIN_SUCCESS} mb-4`}>
-          <p>Moved {children(result.outcome.moved)} from {result.className}. {result.outcome.homeAccessNow} already linked by a parent now {result.outcome.homeAccessNow === 1 ? "has" : "have"} Home access.</p>
+          <p>Moved {children(result.outcome.moved)} from {result.className}. {result.outcome.homeAccessNow} {result.outcome.homeAccessNow === 1 ? "has" : "have"} Home access now from a family&apos;s plan.</p>
           {result.outcome.renamed.length ? (
             <>
               <p className="mt-2 font-normal text-[#121314]">These usernames were shared with another child, so each has a new one for signing in at home. Parents see it on the child&apos;s Login page.</p>
