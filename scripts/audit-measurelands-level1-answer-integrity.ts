@@ -212,12 +212,17 @@ checks += 1;
   checks += 3;
 }
 
-// Week 6 quiz: the fifth items of Lessons 2 and 3 are new questions, not a repeat of an earlier one.
+// Week 6 quiz: every item is in its lesson's own form (29 Dec re-check: "two weeks later" and
+// "Which event happens between the other two?" are never practised), and no item repeats another.
 {
-  const nav = buildY1MeasurelandsWeek6Lesson2QuizTasks() as Array<PracticeTask & { stepDays?: number }>;
-  assert.equal(nav[4]!.stepDays, 14, "Week 6 quiz Q10 repeats 'one week later'.");
-  const events = buildY1MeasurelandsWeek6Lesson3QuizTasks() as Array<PracticeTask & { compareMode?: string }>;
-  assert.deepEqual(events.slice(2).map((task) => task.compareMode), ["first", "last", "middle"], "Week 6 quiz Q13-15 repeat 'which happens first'.");
+  for (let run = 0; run < 40; run += 1) {
+    const nav = buildY1MeasurelandsWeek6Lesson2QuizTasks() as Array<PracticeTask & { stepDays?: number; prompt: string }>;
+    assert(nav.every((task) => task.stepDays === 1 || task.stepDays === 7), "Week 6 quiz asks a step Lesson 2 never practises (a day or a week).");
+    assert.equal(new Set(nav.map((task) => task.prompt)).size, nav.length, `Week 6 quiz Lesson 2 repeats a question: ${nav.map((task) => task.prompt).join(" | ")}`);
+    const events = buildY1MeasurelandsWeek6Lesson3QuizTasks() as Array<PracticeTask & { compareMode?: string; events?: unknown }>;
+    assert(events.every((task) => task.compareMode === undefined || task.compareMode === "first" || task.compareMode === "last"), "Week 6 quiz asks a compare Lesson 3 never practises.");
+    assert.equal(new Set(events.map((task) => JSON.stringify(task.events))).size, events.length, "Week 6 quiz Lesson 3 repeats a set of events.");
+  }
   checks += 2;
 }
 

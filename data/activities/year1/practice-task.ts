@@ -1402,7 +1402,7 @@ export type PracticeTask = (
       placeIcon?: string;
       targetDate?: number;
       /** "compare": pick the event that happens first or last. */
-      compareMode?: "first" | "last" | "middle";
+      compareMode?: "first" | "last";
       textOptions?: string[];
       correctTextOption?: string;
       feedback?: { correct: string; wrong: string };
