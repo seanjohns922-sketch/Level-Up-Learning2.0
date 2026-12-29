@@ -8,8 +8,8 @@ import type { Cave7Visual } from './shared';
 const n = Number;
 const table = (title: string, headers: string[], rows: string[][], caption?: string): Cave7Visual => ({ kind: 'table', title, headers, rows, ...(caption ? { caption } : {}) });
 /** First rows of a linear story, then the general row with "?". */
-const story = (title: string, xLabel: string, yLabel: string, start: number, step: number, letter: string, unit = ''): Cave7Visual =>
-  table(title, [xLabel, yLabel], [...[1, 2, 3].map((x) => [String(x), `${unit}${start + step * x}`]), [letter, '?']]);
+const story = (title: string, xLabel: string, yLabel: string, start: number, step: number, letter: string, unit = '', rows = [1, 2, 3]): Cave7Visual =>
+  table(title, [xLabel, yLabel], [...rows.map((x) => [String(x), `${unit}${start + step * x}`]), [letter, '?']]);
 
 type Rule = [RegExp, (m: RegExpMatchArray) => Cave7Visual | undefined];
 const PATTERN: Rule[] = [
@@ -35,8 +35,9 @@ const PATTERN: Rule[] = [
   // Week 6 Lesson 2: equations from stories
   // The tickets' cost stays '?': writing it as N × p would form the equation for the student.
   [/^(\d+) equally priced tickets(?: \(p dollars each\))? and an? \$(\d+) booking fee cost \$(\d+)/, (m) => table('Ticket order', ['Item', 'Cost'], [[`${m[1]} tickets`, '?'], ['Booking fee', `$${m[2]}`], ['Total', `$${m[3]}`]])],
-  [/candle is (\d+) cm tall and burns down (\d+) cm each hour\. After how many hours is it (\d+) cm/, (m) => story('Candle height', 'Hours', 'Height (cm)', n(m[1]), -n(m[2]), '?')],
-  [/^Sam has \$(\d+) and saves \$(\d+) each week\. After how many weeks will Sam have \$(\d+)/, (m) => story("Sam's savings", 'Weeks', 'Savings', n(m[1]), n(m[2]), '?', '$')],
+  [/candle is (\d+) cm tall and burns down (\d+) cm each hour\. After how many hours is it (\d+) cm/, (m) => story('Candle height', 'Hours', 'Height (cm)', n(m[1]), -n(m[2]), '?', '', [0, 1])],
+  [/^Sam has \$(\d+) and saves \$(\d+) each week\. After how many weeks will Sam have \$(\d+)/, (m) => story("Sam's savings", 'Weeks', 'Savings', n(m[1]), n(m[2]), '?', '$', [0, 1])],
+  // (Rows 0 and 1 only: the answer is often 2 or 3, which rows 1–3 would print.)
 ];
 
 const CHANCE: Rule[] = [
