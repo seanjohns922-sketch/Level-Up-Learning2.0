@@ -59,6 +59,13 @@ for (let week = 1; week <= 12; week += 1) {
     assert(!cycles, `Week ${week} Lesson ${lesson} answers follow a fixed cycle: ${block.map((item) => item.correctIndex).join("")}.`);
   }
 
+  // A fact-family set is chosen by checking its facts, not by counting them: every option has
+  // the same number of facts.
+  for (const item of quiz.filter((question) => /fact family/i.test(question.prompt) && question.options)) {
+    const factCounts = new Set(item.options!.map((option) => option.split(";").length));
+    assert.equal(factCounts.size, 1, `${item.id} gives the fact family away by its length: ${item.options!.join(" | ")}.`);
+  }
+
   for (const item of quiz) {
     assert(!allIds.has(item.id), `Duplicate quiz ID: ${item.id}`);
     allIds.add(item.id);

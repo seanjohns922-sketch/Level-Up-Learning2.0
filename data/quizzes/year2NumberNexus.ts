@@ -285,7 +285,14 @@ function buildLesson(week: number, lesson: Lesson): DraftQuestion[] {
     if (week === 7 && lesson === 2) {
       const a = [8, 11, 13, 15, 17][index]!;
       const b = [6, 7, 9, 8, 5][index]!;
-      return choice(questionId, lesson, `Which set is the complete fact family for ${a}, ${b} and ${a + b}?`, `${a}+${b}=${a + b}; ${b}+${a}=${a + b}; ${a + b}-${a}=${b}; ${a + b}-${b}=${a}`, [`${a}+${b}=${a + b}; ${a + b}-${a}=${a}`, `${a}-${b}=${a + b}; ${b}-${a}=${a + b}`, `${a}+${a}=${a + b}; ${b}+${b}=${a + b}`]);
+      const total = a + b;
+      // Every set has four facts; each wrong set has exactly one false fact, so the child checks them all.
+      const family = (facts: string[]) => facts.join("; ");
+      return choice(questionId, lesson, `Which set is the complete fact family for ${a}, ${b} and ${total}?`, family([`${a} + ${b} = ${total}`, `${b} + ${a} = ${total}`, `${total} - ${a} = ${b}`, `${total} - ${b} = ${a}`]), [
+        family([`${a} + ${b} = ${total}`, `${b} + ${a} = ${total}`, `${total} - ${a} = ${b}`, `${total} - ${b} = ${b}`]),
+        family([`${a} + ${b} = ${total}`, `${b} - ${a} = ${total}`, `${total} - ${a} = ${b}`, `${total} - ${b} = ${a}`]),
+        family([`${a} + ${b} = ${total}`, `${b} + ${a} = ${total}`, `${a} - ${b} = ${total}`, `${total} - ${b} = ${a}`]),
+      ]);
     }
     if (week === 7 && lesson === 3) {
       const total = [24, 31, 38, 42, 49][index]!;
