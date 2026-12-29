@@ -97,16 +97,16 @@ export function validChallenge(key,q,option) {
     case 3: return option.startsWith('Between')&&o[0]+1===o[1]&&o[0]**2<v[0]&&v[0]<o[1]**2&&o[2]===o[0]**2&&o[3]===v[0]&&o[4]===o[1]**2;
     case 4: return option.includes('each exponent counts')&&eq(calculate(option.split(';')[0]),v[0]);
     case 5: answer=calculate(p.match(/writes (.*?) =/)[1]);break;
-    case 6: return option==='Find the highest common factor.';
+    case 6: return option===(p.includes('together')?'Find the lowest common multiple.':'Find the highest common factor.');
     case 7: {const [big,small]=[...p.matchAll(/10([⁰¹²³⁴⁵⁶⁷⁸⁹]+)/g)].map(m=>calculate(`10${m[1]}`));answer=big/small;break;}
     case 8: answer=calculate(p.match(/wrote (.*?)\. What/)[1]);break;
     case 9: answer=v[0]-v[1]*9000;break;
-    case 10: return option.startsWith('Divide the top and bottom')&&o[0]===v[0]/v[2]&&eq(v[0]/v[1],v[2]/v[3]);
+    case 10: {const down=v[0]>v[2];return option.startsWith(down?'Divide the top and bottom':'Multiply the top and bottom')&&o[0]===(down?v[0]/v[2]:v[2]/v[0])&&eq(v[0]/v[1],v[2]/v[3]);}
     case 11: answer=v[0]/v[1];break;
     case 12: return eq(o[0],v[0]/100)&&eq(o[1]/o[2],v[0]/100);
     case 13: return eq(calculate(option),q.visual.markers[0].position);
     case 14: return eq(calculate(option),q.visual.markers[0].position);
-    case 15: return option.includes(' < ')&&o[0]<o[1]&&option.includes('farther left');
+    case 15: return (option.includes(' < ')&&o[0]<o[1]&&option.includes('farther left'))||(option.includes(' > ')&&o[0]>o[1]&&option.includes('farther right'));
     case 16: {const x=Number(p.match(/What is (\d+\.\d+) to 1 decimal/)[1]);return eq(Number(option),Math.round(x*10)/10);}
     case 17: return Number(option)===Math.ceil(q.paintContext.need/q.paintContext.capacity);
     case 18: answer=Math.round(v[0])*Math.round(v[1]);break;
@@ -124,7 +124,7 @@ export function validChallenge(key,q,option) {
     case 30: answer=v[2]*v[1]/(v[0]+v[1]);break;
     case 31: answer=v[0]*(1-v[1]/100)+v[2];break;
     case 32: answer=(v[1]-v[0])/v[0]*100;break;
-    case 33: return option.startsWith('B is cheaper:')&&eq(o[0],v[3]/v[2])&&eq(o[1],v[1]/v[0])&&o[0]<o[1];
+    case 33: {const [a,b]=[v[1]/v[0],v[3]/v[2]];return option.startsWith(`${a<b?'A':'B'} is cheaper:`)&&eq(o[0],Math.min(a,b))&&eq(o[1],Math.max(a,b));}
     case 34: answer=v[0]-v[1]*v[2]-v[3];break;
     case 35: answer=v[0]+v[1]-v[2];break;
     case 36: answer=v[0]/100*v[1]*v[2];break;

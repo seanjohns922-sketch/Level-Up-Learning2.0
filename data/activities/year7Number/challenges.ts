@@ -79,10 +79,12 @@ export function number7Challenge(week: number, lesson: number, seed: number, rol
         `A side is the square root of the area. The consecutive perfect squares around ${area} are ${n*n} and ${(n+1)**2}.`); break;
     }
     case 4: {
-      const p = int(3,4), q = int(2,3), value = 2**p*3**q;
+      // Counts come from a mixed draw (consecutive LCG draws are linked), and one wrong choice
+      // shares the right wording with the counts swapped, so the sentence alone gives nothing away.
+      const q = level7SeedInt(seed,4,2,3), p0 = level7SeedInt(seed,41,2,5), p = p0 === q ? p0+1 : p0, value = 2**p*3**q;
       choice(`A factor tree for ${value} ends with ${p} factors of 2 and ${q} factors of 3. Which explanation correctly groups the factors?`,
         `${power(2,p)} × ${power(3,q)}; each exponent counts occurrences of its prime factor.`,
-        [`${power(p,2)} × ${power(q,3)}; each base counts occurrences of its prime factor.`,`${2*p} × ${3*q}; repeated prime factors should be added before multiplying.`,`${power(2,p+1)} × ${power(3,q)}; the starting number counts as an extra factor of 2.`],
+        [`${power(2,q)} × ${power(3,p)}; each exponent counts occurrences of its prime factor.`,`${power(p,2)} × ${power(q,3)}; each base counts occurrences of its prime factor.`,`${2*p} × ${3*q}; repeated prime factors should be added before multiplying.`],
         `The leaves multiply to ${value}. There are ${p} twos and ${q} threes, so the prime factorisation is ${power(2,p)} × ${power(3,q)}.`); break;
     }
     case 5: {
@@ -92,8 +94,13 @@ export function number7Challenge(week: number, lesson: number, seed: number, rol
         `The exponent counts equal factors, not groups to add. ${power(base,exponent)} means ${exponent} factors of ${base}, giving ${base**exponent}.`); break;
     }
     case 6: {
+      // Half the items are 'next time together' contexts, where the lowest common multiple is the method.
       const x = a*3, y = a*4;
-      choice(`Share ${x} blue and ${y} gold crystals into as many identical packs as possible. None are left. Which method finds the number of packs?`,
+      if (level7SeedInt(seed,6,0,1)) choice(`Two buses leave the station every ${x} and ${y} minutes. They leave together now. Which method finds when they next leave together?`,
+        'Find the lowest common multiple.',
+        ['Find the highest common factor.','Add the two amounts.','Multiply the two amounts.'],
+        `Use the lowest common multiple of ${x} and ${y}: ${12*a} minutes.`);
+      else choice(`Share ${x} blue and ${y} gold crystals into as many identical packs as possible. None are left. Which method finds the number of packs?`,
         'Find the highest common factor.',
         ['Find the lowest common multiple.','Add the two amounts.','Multiply the two amounts.'],
         `Use the highest common factor: ${a}. Each pack has 3 blue and 4 gold crystals.`); break;
@@ -115,10 +122,11 @@ export function number7Challenge(week: number, lesson: number, seed: number, rol
         `Only the ${a}'s contribution changes: replace ${a*10000} with ${a*1000}. Dividing the entire number by 10 would change every contribution.`); break;
     }
     case 10: {
-      const den = a+1, scale = b+1;
-      choice(`How can you change ${a*scale}/${den*scale} to ${a}/${den}?`,
-        `Divide the top and bottom by ${scale}.`,
-        [`Subtract ${scale} from the top and bottom.`,`Divide only the top by ${scale}.`,`Divide only the bottom by ${scale}.`],
+      // Half the items build the equivalent fraction up instead of simplifying it.
+      const den = a+1, scale = b+1, up = level7SeedInt(seed,10,0,1) === 1, act = up ? 'Multiply' : 'Divide';
+      choice(up ? `How can you change ${a}/${den} to ${a*scale}/${den*scale}?` : `How can you change ${a*scale}/${den*scale} to ${a}/${den}?`,
+        `${act} the top and bottom by ${scale}.`,
+        [up ? `Add ${scale} to the top and bottom.` : `Subtract ${scale} from the top and bottom.`,`${act} only the top by ${scale}.`,`${act} only the bottom by ${scale}.`],
         `Equivalent fractions are formed by multiplying or dividing both parts by the same nonzero factor. Here that factor is ${scale}.`); break;
     }
     case 11: {
@@ -149,9 +157,10 @@ export function number7Challenge(week: number, lesson: number, seed: number, rol
         `P is left of 0, so it is negative. Each space is 1/${d}. Its value is ${frac(u,d)}.`); break;
     }
     case 15: {
-      const x=-a/4,y=-(a+1)/4;
-      choice(`Which comparison and explanation are correct for ${fmt(x)} and ${fmt(y)}?`,
-        `${fmt(y)} < ${fmt(x)} because ${fmt(y)} is farther left on the number line.`,
+      // The two numbers are listed in either order, and half the right statements use 'greater than'.
+      const x=-a/4,y=-(a+1)/4,[first,second]=level7SeedInt(seed,15,0,1)?[y,x]:[x,y],greater=level7SeedInt(seed,151,0,1)===1;
+      choice(`Which comparison and explanation are correct for ${fmt(first)} and ${fmt(second)}?`,
+        greater?`${fmt(x)} > ${fmt(y)} because ${fmt(x)} is farther right on the number line.`:`${fmt(y)} < ${fmt(x)} because ${fmt(y)} is farther left on the number line.`,
         [`${fmt(y)} > ${fmt(x)} because its distance from zero is greater.`,`${fmt(y)} = ${fmt(x)} because both numbers are negative.`,`${fmt(x)} < ${fmt(y)} because a smaller magnitude always means a smaller value.`],
         `For negative numbers, greater magnitude means farther left and therefore smaller value. ${fmt(y)} is one quarter less than ${fmt(x)}.`); break;
     }
@@ -210,18 +219,19 @@ export function number7Challenge(week: number, lesson: number, seed: number, rol
         `37.5% = 0.375 = 3/8. One eighth of ${total} is ${n}, so three eighths is ${n*3}.`); break;
     }
     case 25: {
-      const x=-n,y=-a-20;
-      choice(`Which statement distinguishes value from magnitude for ${x} and ${y}?`,
+      const x=-n,y=-a-20,[first,second]=level7SeedInt(seed,25,0,1)?[y,x]:[x,y];
+      choice(`Which statement distinguishes value from magnitude for ${first} and ${second}?`,
         `${y} has the greater magnitude but the smaller value.`,
         [`${y} has the greater magnitude and the greater value.`,`${x} has the greater magnitude but the smaller value.`,`${x} and ${y} have equal values because both are negative.`],
         `Magnitude is distance from zero. ${y} is farther from zero but lies farther left, so it is smaller.`); break;
     }
     case 26: {
-      const x=-n,y=-a;
-      choice(`Which number-line move represents ${x} + (${y})?`,
-        `Start at ${x} and move ${a} places left to ${x+y}.`,
-        [`Start at ${x} and move ${a} places right to ${x-y}.`,`Start at ${n} and move ${a} places left to ${n-a}.`,`Start at ${n} and move ${a} places right to ${n+a}.`],
-        `Adding a negative moves left. Starting at ${x}, another ${a} steps left gives ${x+y}.`); break;
+      // Half the items add a positive, so 'move left' is not always the answer.
+      const x=-n,right=level7SeedInt(seed,26,0,1)===1,[go,back]=right?['right','left']:['left','right'],end=right?x+a:x-a;
+      choice(`Which number-line move represents ${x} + ${right?a:`(${-a})`}?`,
+        `Start at ${x} and move ${a} places ${go} to ${end}.`,
+        [`Start at ${x} and move ${a} places ${back} to ${right?x-a:x+a}.`,`Start at ${n} and move ${a} places left to ${n-a}.`,`Start at ${n} and move ${a} places right to ${n+a}.`],
+        `Adding a ${right?'positive':'negative'} moves ${go}. Starting at ${x}, ${a} steps ${go} gives ${end}.`); break;
     }
     case 27: {
       const x=-n,y=-a;
@@ -253,11 +263,12 @@ export function number7Challenge(week: number, lesson: number, seed: number, rol
         `Profit is revenue minus cost. Compare that profit with the original cost, not revenue, then multiply by 100.`); break;
     }
     case 33: {
-      const unit=a+.5,pack=4*unit,large=6*(unit-.25);
+      // On half the items the smaller pack is the better buy.
+      const aWins=level7SeedInt(seed,33,0,1)===1,unit=a+.5,each=aWins?unit+.25:unit-.25,pack=4*unit,large=6*each,[win,lose,winEach,loseEach]=aWins?['A','B',unit,each]:['B','A',each,unit];
       choice(`Pack A: 4 notebooks for $${pack.toFixed(2)}. Pack B: 6 for $${large.toFixed(2)}. Which comparison correctly identifies the lower unit price?`,
-        `B is cheaper: $${(large/6).toFixed(2)} each versus A: $${unit.toFixed(2)} each.`,
-        [`A is cheaper: $${unit.toFixed(2)} each versus B: $${(large/6).toFixed(2)} each.`,`A is better because its total pack price is smaller.`,`Both have equal unit prices because both contain notebooks.`],
-        `Divide each pack's price by its quantity. B is $0.25 cheaper per notebook; total pack price alone does not compare equal quantities.`); break;
+        `${win} is cheaper: $${winEach.toFixed(2)} each versus ${lose}: $${loseEach.toFixed(2)} each.`,
+        [`${lose} is cheaper: $${loseEach.toFixed(2)} each versus ${win}: $${winEach.toFixed(2)} each.`,aWins?`B is better because it has more notebooks.`:`A is better because its total pack price is smaller.`,`Both have equal unit prices because both contain notebooks.`],
+        `Divide each pack's price by its quantity. ${win} is $0.25 cheaper per notebook; the pack price or pack size alone does not compare equal quantities.`); break;
     }
     case 34: {
       const price=a+.75,count=b+3,fee=c,budget=50+n;
