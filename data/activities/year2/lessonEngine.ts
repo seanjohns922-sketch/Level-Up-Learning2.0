@@ -4341,6 +4341,8 @@ function pickOne<T>(items: readonly T[]): T {
 
 /** The Level 2 rule for adding odd and even numbers, as the sorting hoops state it. */
 const ODD_EVEN_SUM_RULE = "Odd + odd = even, even + even = even, odd + even = odd.";
+/** The rule as Level 4 Week 3 Lesson 2 states it (its content is released and fingerprinted). */
+const ODD_EVEN_SUM_RULE_LEVEL4 = "Even + even = even, odd + odd = even, and odd + even = odd.";
 
 function randIntWhere(min: number, max: number, test: (value: number) => boolean) {
   const candidates = Array.from({ length: max - min + 1 }, (_, index) => min + index).filter(test);
@@ -9508,7 +9510,7 @@ function generateInteractiveQuestion(
             "Odd numbers always end in 0 or 5.",
             "Even numbers cannot be next to each other.",
           ])
-        : mode === "odd_even_sums"
+        : mode === "odd_even_sums" && level === 2
         ? // Every rule names all three sums, with one wrong part in each wrong rule, so the
           // right one cannot be picked by its length.
           shuffle([
@@ -9516,6 +9518,13 @@ function generateInteractiveQuestion(
             "Odd + odd = odd, even + even = even, odd + even = odd.",
             "Odd + odd = even, even + even = odd, odd + even = odd.",
             "Odd + odd = even, even + even = even, odd + even = even.",
+          ])
+        : mode === "odd_even_sums"
+        ? shuffle([
+            ODD_EVEN_SUM_RULE_LEVEL4,
+            "Odd + odd is always odd.",
+            "Even + odd is always even.",
+            "Even + even is always odd.",
           ])
         : mode === "odd_even_products"
         ? shuffle([
@@ -9548,7 +9557,7 @@ function generateInteractiveQuestion(
         mode === "pattern"
           ? "Odd and even numbers alternate one after the other."
           : mode === "odd_even_sums"
-          ? ODD_EVEN_SUM_RULE
+          ? (level === 2 ? ODD_EVEN_SUM_RULE : ODD_EVEN_SUM_RULE_LEVEL4)
           : mode === "odd_even_products"
           ? "Even × any number = even, and odd × odd = odd."
           : undefined,
