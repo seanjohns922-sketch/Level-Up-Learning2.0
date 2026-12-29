@@ -2,6 +2,7 @@ import { notFound, redirect } from "next/navigation";
 import { finalWeekQuizRedirect } from "@/lib/assessment-routes";
 import StarpathDevelopmentQuiz from "@/components/starpath/StarpathDevelopmentQuiz";
 import StarpathVoyageQuiz from "@/components/starpath/StarpathVoyageQuiz";
+import Level5AttemptQuiz from "@/components/quiz/Level5AttemptQuiz";
 import { getStarpathQuizTasks } from "@/data/activities/starpath/ground/week1Quiz";
 import { getStarpathProgram } from "@/data/starpath/program-registry";
 import { getStarpathLevel, tryNormalizeStarpathLevel } from "@/lib/starpath-levels";
@@ -38,34 +39,21 @@ export default async function StarpathQuizPage({
 
   const quizTasks = getStarpathQuizTasks(level, week);
   if (quizTasks && quizTasks.length > 0) {
+    const quiz = {
+      level: definition.yearLabel,
+      levelLabel: definition.displayLabel,
+      week,
+      title: `${weekPlan.title} Voyage Quiz`,
+      coverage: weekPlan.quiz.coverage,
+      lessonTitles: weekPlan.lessons.map((lesson) => lesson.title) as [string, string, string],
+      lessonCurriculumCodes: weekPlan.lessons.map(() => [...weekPlan.descriptorCodes]) as [string[], string[], string[]],
+      lessonSkillIds: weekPlan.lessons.map((lesson) => [...lesson.skillIds]) as [string[], string[], string[]],
+      weekHref: buildStarpathProgramHref({ selectedLevel: level }, week),
+      nextWeekHref: week < program.weeks.length ? buildStarpathProgramHref({ selectedLevel: level }, week + 1) : undefined,
+    };
     return (
       <CanonicalRealmActivityGate realmId="space" year={definition.yearLabel} week={week} activity="quiz">
-        <StarpathVoyageQuiz
-          quiz={{
-          level: definition.yearLabel,
-          levelLabel: definition.displayLabel,
-          week,
-          title: `${weekPlan.title} Voyage Quiz`,
-          coverage: weekPlan.quiz.coverage,
-          lessonTitles: weekPlan.lessons.map((lesson) => lesson.title) as [string, string, string],
-          lessonCurriculumCodes: weekPlan.lessons.map(() => [...weekPlan.descriptorCodes]) as [
-            string[],
-            string[],
-            string[],
-          ],
-          lessonSkillIds: weekPlan.lessons.map((lesson) => [...lesson.skillIds]) as [
-            string[],
-            string[],
-            string[],
-          ],
-          weekHref: buildStarpathProgramHref({ selectedLevel: level }, week),
-          nextWeekHref:
-            week < program.weeks.length
-              ? buildStarpathProgramHref({ selectedLevel: level }, week + 1)
-              : undefined,
-          }}
-          tasks={quizTasks}
-        />
+        {level === "level-5" ? <Level5AttemptQuiz realm="space" quiz={quiz} /> : <StarpathVoyageQuiz quiz={quiz} tasks={quizTasks} />}
       </CanonicalRealmActivityGate>
     );
   }

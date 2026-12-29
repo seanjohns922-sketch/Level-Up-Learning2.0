@@ -22,11 +22,14 @@ import { getPatternPeaksWeeklyQuizTasks } from "@/data/activities/patternPeaks/w
 import { generatePatternPeaksQuestion } from "@/data/activities/patternPeaks/generator";
 import { PATTERN_PEAKS_PROGRAMS } from "@/data/programs/patternPeaks";
 import { getStatisticaWeeklyQuizTasks } from "@/data/activities/statistica/weeklyQuizBank";
-import { spotErrorTask } from "@/data/activities/statistica/level5";
 import { getChanceHollowWeeklyQuizTasks } from "@/data/activities/chanceHollow/weeklyQuizBank";
 import { getChanceHollowLevel5TaskSet } from "@/data/activities/chanceHollow/level5";
 import { buildYear5NumberNexusWeeklyQuiz } from "@/data/quizzes/year5NumberNexus";
 import { quizQuestionKey } from "@/lib/weekly-quiz-contract";
+import { buildLevelFiveVoyageQuiz } from "@/data/activities/starpath/level5/weeklyQuizzes";
+import { buildStatisticaLevel5WeeklyQuiz, spotErrorTask } from "@/data/activities/statistica/level5";
+
+import { QUIZ_ATTEMPTS } from "./test-support/quiz-attempts";
 
 // Level 5 lesson and weekly-quiz integrity, many draws each. Guards faults found in the
 // December 2026 Level 5 audit: a place value chart of 2.3 that offered both "2.3" and
@@ -416,10 +419,13 @@ for (const [lessonId, content] of Object.entries(LEVEL_FIVE_LESSON_CONTENT)) {
   assert.equal(new Set(seen).size, 4, `Starpath ${lessonId} repeats a question within its first four`);
 }
 
-// Starpath weekly quizzes: fifteen different questions every week.
+// Starpath weekly quizzes: fifteen different questions every week, on every attempt.
 for (let week = 1; week <= 7; week += 1) {
-  const quiz = getStarpathQuizTasks("level-5", week) as PracticeTask[];
-  assert.equal(new Set(quiz.map(shownKey)).size, quiz.length, `Starpath Level 5 Week ${week} quiz repeats a question`);
+  assert.deepEqual(getStarpathQuizTasks("level-5", week), buildLevelFiveVoyageQuiz(week), `Starpath Level 5 Week ${week}: attempt 0 is not the fixed quiz`);
+  for (const attempt of QUIZ_ATTEMPTS) {
+    const quiz = buildLevelFiveVoyageQuiz(week, attempt);
+    assert.equal(new Set(quiz.map(shownKey)).size, quiz.length, `Starpath Level 5 Week ${week} attempt ${attempt} quiz repeats a question`);
+  }
 }
 
 // Pattern Peaks Level 5 Weeks 1–2 teach fact families, so every card shows a whole known fact
@@ -534,16 +540,22 @@ for (let week = 1; week <= 7; week += 1) {
 }
 
 // Statistica: weekly quizzes come from the lessons, with varied answers, and the faulty entry moves.
+// A retake (a new attempt number) draws other questions; every attempt is checked the same way.
 for (let week = 1; week <= 5; week += 1) {
-  const quiz = getStatisticaWeeklyQuizTasks(5, week)!;
-  assert.equal(new Set(quiz.map((task) => JSON.stringify({ ...task, target: 0 }))).size, 15, `Statistica Level 5 Week ${week} quiz repeats a question`);
+  assert.deepEqual(getStatisticaWeeklyQuizTasks(5, week), buildStatisticaLevel5WeeklyQuiz(week), `Statistica Level 5 Week ${week}: attempt 0 is not the fixed quiz`);
+  assert.notDeepEqual(buildStatisticaLevel5WeeklyQuiz(week, 2), buildStatisticaLevel5WeeklyQuiz(week, 1), `Statistica Level 5 Week ${week}: the next attempt repeats the identical quiz`);
+}
+for (let week = 1; week <= 5; week += 1) for (const attempt of QUIZ_ATTEMPTS) {
+  const quiz = buildStatisticaLevel5WeeklyQuiz(week, attempt);
+  assert.deepEqual(quiz, buildStatisticaLevel5WeeklyQuiz(week, attempt), `Statistica Level 5 Week ${week} attempt ${attempt} changes between builds, so a resume shows other questions`);
+  assert.equal(new Set(quiz.map(shownKey)).size, 15, `Statistica Level 5 Week ${week} attempt ${attempt} quiz repeats a question`);
   // What the child picks: the correct choice's wording, so ids such as "entry-2" do not count as one answer.
   const answers = quiz.map((task) => {
     const { options, correctOptionIds } = task as PracticeTask & { options?: Array<{ id: string; label: string }>; correctOptionIds?: string[] };
     return options?.find((option) => option.id === correctOptionIds?.[0])?.label ?? "";
   }).filter(Boolean);
   const mostCommon = Math.max(...answers.map((answer) => answers.filter((other) => other === answer).length));
-  assert(answers.length === 0 || mostCommon < answers.length * 0.6, `Statistica Level 5 Week ${week} quiz gives the same answer ${mostCommon} times of ${answers.length}`);
+  assert(answers.length === 0 || mostCommon < answers.length * 0.6, `Statistica Level 5 Week ${week} attempt ${attempt} quiz gives the same answer ${mostCommon} times of ${answers.length}`);
 }
 const faultyPositions = new Set<number>();
 for (let round = 0; round < 80; round += 1) {

@@ -21,6 +21,9 @@ import { ASSESSMENT_THRESHOLDS } from "@/lib/assessment-rules";
 import { isPracticeTaskSafe } from "@/lib/task-safety";
 import { weeklyQuizFingerprint } from "@/lib/weekly-quiz-contract";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
+import { buildLevelFiveVoyageQuiz } from "@/data/activities/starpath/level5/weeklyQuizzes";
+
+import { QUIZ_ATTEMPTS } from "./test-support/quiz-attempts";
 
 let failures = 0;
 const fail = (message: string) => { console.error("FAIL:", message); failures += 1; };
@@ -250,11 +253,16 @@ for (let week = 1; week <= 8; week += 1) {
 for (let week = 1; week <= 7; week += 1) {
   const quiz = getStarpathQuizTasks("level-5", week);
   check(Boolean(quiz), `Level 5 Week ${week} quiz must resolve through production dispatcher`);
-  check(quiz?.length === 15, `Level 5 Week ${week} quiz must contain 15 questions`);
-  quiz?.forEach((task, index) => {
-    check("target" in task && task.target === index + 1, `Level 5 Week ${week} quiz question ${index + 1} must keep target order`);
-    assertTask(task, `Level 5 Week ${week} quiz question ${index + 1}`);
-  });
+  check(JSON.stringify(quiz) === JSON.stringify(buildLevelFiveVoyageQuiz(week, 0)), `Level 5 Week ${week}: attempt 0 must be the fixed quiz the dispatcher serves`);
+  // Every attempt is a whole valid quiz: a retake draws other questions, never a broken one.
+  for (const attempt of QUIZ_ATTEMPTS) {
+    const tasks = buildLevelFiveVoyageQuiz(week, attempt);
+    check(tasks.length === 15, `Level 5 Week ${week} attempt ${attempt} quiz must contain 15 questions`);
+    tasks.forEach((task, index) => {
+      check("target" in task && task.target === index + 1, `Level 5 Week ${week} attempt ${attempt} question ${index + 1} must keep target order`);
+      assertTask(task, `Level 5 Week ${week} attempt ${attempt} question ${index + 1}`);
+    });
+  }
 }
 check(getStarpathQuizTasks("level-5", 8) === null, "Level 5 Week 8 must not resolve a weekly quiz");
 check(program.status === "implemented", "Level 5 program must be implemented");
@@ -281,6 +289,8 @@ check(JSON.stringify((getPosttestForLevel(5, "space")?.questions ?? []).map((ite
 check(ASSESSMENT_THRESHOLDS.pretestPassPercent === 85 && ASSESSMENT_THRESHOLDS.posttestPassPercent === 85, "Level 5 assessment thresholds must remain 85%");
 
 const voyageQuizSource = fs.readFileSync(path.join(process.cwd(), "components/starpath/StarpathVoyageQuiz.tsx"), "utf8");
+const level5AttemptQuizSource = fs.readFileSync(path.join(process.cwd(), "components/quiz/Level5AttemptQuiz.tsx"), "utf8");
+const starpathQuizPageSource = fs.readFileSync(path.join(process.cwd(), "app/starpath/quiz/[level]/[week]/page.tsx"), "utf8");
 check(/function changeAnswer\(\)[\s\S]+delete next\[answerKey\][\s\S]+setNonce/.test(voyageQuizSource), "Level 5 weekly quizzes must reopen the current task when an answer is changed");
 check(/Answer recorded\. You can change it before finishing the quiz\.[\s\S]+Change answer/.test(voyageQuizSource), "Level 5 weekly quizzes must offer immediate answer changes without revealing correctness");
 
@@ -316,16 +326,24 @@ check(/Answer recorded\. You can change it before finishing the quiz\.[\s\S]+Cha
   for (let call = 0; call < 40; call += 1) validCounts.add(((select() as Shown).correctOptionIds ?? []).length);
   check(validCounts.size >= 2, "y5-space-w3-l3: 'Tap ALL' always has the same number of valid nets");
   for (const [week, modes] of [[1, ["nameSolid"]], [2, ["solidParts", "solidFaces"]], [3, ["nameSolid", "solidFaces"]]] as const) {
-    const firstBlock = getStarpathQuizTasks("level-5", week)!.slice(0, 5) as Shown[];
-    check(firstBlock.every((task) => (modes as readonly string[]).includes(String(task.mode))), `Level 5 Week ${week} quiz Lesson 1 block is not from Lesson 1`);
+    for (const attempt of QUIZ_ATTEMPTS) {
+      const firstBlock = buildLevelFiveVoyageQuiz(week, attempt).slice(0, 5) as Shown[];
+      check(firstBlock.every((task) => (modes as readonly string[]).includes(String(task.mode))), `Level 5 Week ${week} attempt ${attempt} quiz Lesson 1 block is not from Lesson 1`);
+    }
   }
-  // A resumed quiz must show the questions its saved answers belong to: every build of a week's quiz
-  // is the same, and the quiz only restores a save whose question fingerprint matches.
+  // A resumed quiz must show the questions its saved answers belong to: every build of an attempt's quiz
+  // is the same, and the quiz only restores a save whose question fingerprint matches. A retake (a new
+  // attempt number) gets its own questions, so it checks the skill rather than memory.
   for (let week = 1; week <= 7; week += 1) {
-    check(JSON.stringify(getStarpathQuizTasks("level-5", week)) === JSON.stringify(getStarpathQuizTasks("level-5", week)), `Level 5 Week ${week} quiz changes between builds, so a resumed quiz shows other questions`);
+    const sets = QUIZ_ATTEMPTS.map((attempt) => weeklyQuizFingerprint(buildLevelFiveVoyageQuiz(week, attempt)));
+    QUIZ_ATTEMPTS.forEach((attempt, index) => check(sets[index] === weeklyQuizFingerprint(buildLevelFiveVoyageQuiz(week, attempt)), `Level 5 Week ${week} attempt ${attempt} quiz changes between builds, so a resumed quiz shows other questions`));
+    const retakes = new Set(Array.from({ length: 200 }, (_, attempt) => weeklyQuizFingerprint(buildLevelFiveVoyageQuiz(week, attempt + 1))));
+    check(weeklyQuizFingerprint(buildLevelFiveVoyageQuiz(week, 1)) !== sets[0] && weeklyQuizFingerprint(buildLevelFiveVoyageQuiz(week, 2)) !== weeklyQuizFingerprint(buildLevelFiveVoyageQuiz(week, 1)), `Level 5 Week ${week}: the next attempt got the identical quiz, so a retake repeats it`);
+    check(retakes.size >= 10, `Level 5 Week ${week}: retakes draw only ${retakes.size} different quizzes`);
   }
   const quizSource = fs.readFileSync(path.join(process.cwd(), "data/activities/starpath/level5/weeklyQuizzes.ts"), "utf8");
-  check(!/Math\.random/.test(quizSource), "Level 5 weekly quizzes must be seeded from the week, not Math.random()");
+  check(!/Math\.random/.test(quizSource), "Level 5 weekly quizzes must be seeded from the week and attempt, not Math.random()");
+  check(/space: buildLevelFiveVoyageQuiz/.test(level5AttemptQuizSource) && /level === "level-5" \? <Level5AttemptQuiz realm="space"/.test(starpathQuizPageSource), "The Level 5 Starpath quiz page must build each attempt's own questions");
   const week1 = getStarpathQuizTasks("level-5", 1)!;
   const swapped = [week1[1]!, week1[0]!, ...week1.slice(2)];
   check(weeklyQuizFingerprint(week1) === weeklyQuizFingerprint(getStarpathQuizTasks("level-5", 1)!) && weeklyQuizFingerprint(week1) !== weeklyQuizFingerprint(swapped) && weeklyQuizFingerprint(week1) !== weeklyQuizFingerprint(getStarpathQuizTasks("level-5", 2)!), "The quiz fingerprint must change whenever the questions do");

@@ -45,3 +45,11 @@ export function quizQuestionKey(question: object): string {
   }
   return JSON.stringify(shown);
 }
+
+/**
+ * The round offset a quiz attempt draws its questions from. Attempt 0 is the fixed quiz (tests and teacher
+ * review); any other attempt number maps to one of 997 offsets, kept small so seeded generators stay exact.
+ */
+export function quizAttemptRound(attempt: number): number {
+  return attempt === 0 ? 0 : 1009 * (1 + (Math.abs(Math.trunc(attempt)) % 997));
+}

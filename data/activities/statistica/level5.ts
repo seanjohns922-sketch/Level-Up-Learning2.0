@@ -1,5 +1,6 @@
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
 import type { RealmLessonTaskSet } from "@/data/activities/realm-lesson-blueprint";
+import { quizAttemptRound } from "@/lib/weekly-quiz-contract";
 import {
   shapeConcentratedTask,
   shapeSpreadTask,
@@ -940,7 +941,8 @@ function quizSourceKey(task: PracticeTask): string {
   return JSON.stringify({ ...task, target: 0 });
 }
 
-export function buildStatisticaLevel5WeeklyQuiz(week: number): PracticeTask[] {
+/** A week's quiz for one attempt: each attempt draws its own rounds, and attempt 0 is the fixed quiz. */
+export function buildStatisticaLevel5WeeklyQuiz(week: number, attempt = 0): PracticeTask[] {
   if (!Number.isInteger(week) || week < 1 || week > 5) throw new Error(`[StatisticaLevel5Quiz] No weekly quiz for Week ${week}.`);
   const seen = new Set<string>();
   return [1, 2, 3].flatMap((lesson) => {
@@ -950,7 +952,7 @@ export function buildStatisticaLevel5WeeklyQuiz(week: number): PracticeTask[] {
     return Array.from({ length: 5 }, (_, variant) => {
       const target = (lesson - 1) * 5 + variant + 1;
       const gen = gens[variant % gens.length]!;
-      let round = 40 + week * 11 + lesson * 5 + variant;
+      let round = 40 + week * 11 + lesson * 5 + variant + quizAttemptRound(attempt);
       let task = gen(round, target);
       while (seen.has(quizSourceKey(task))) task = gen((round += 1), target);
       seen.add(quizSourceKey(task));
