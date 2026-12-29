@@ -37,13 +37,21 @@ function ActionButton({ onClick, children, disabled = false }: { onClick: () => 
 }
 
 export function ChanceScalePortalCard({ task, onCorrect, onWrong }: CardProps<ScaleTask>) {
-  const [selected, setSelected] = useState(0.5);
+  // Start away from the target, so a 1/2 target is never right before the child moves the slider.
+  const [selected, setSelected] = useState(() => (Math.abs(task.targetValue - 0.5) > 0.2 ? 0.5 : task.targetValue < 0.5 ? 1 : 0));
   const marks = [0, 0.25, 0.5, 0.75, 1];
   const label = (value: number) => task.displayMode === "percent" ? `${Math.round(value * 100)}%` : String(Number(value.toFixed(2)));
   const sourceFraction = /^(\d+)\/(\d+)$/.exec(task.sourceLabel);
+  // The live reading uses a different form from the target (a 0.8 target reads in percent), so the
+  // child places it by size and converts, rather than sliding until two strings match.
+  const sourceForm = task.sourceLabel.endsWith("%") ? "percent" : sourceFraction ? "fraction" : "decimal";
+  const readingForm = sourceForm === "percent" ? "decimal" : sourceForm === "decimal" ? "percent" : task.displayMode === "percent" ? "percent" : "decimal";
+  const reading = (value: number) => readingForm === "percent" ? `${Math.round(value * 100)}%` : String(Number(value.toFixed(2)));
+  // A picture is estimated by eye, so it accepts anywhere near the true share.
+  const tolerance = task.scene ? 0.1 : EPSILON;
 
   function check() {
-    if (Math.abs(selected - task.targetValue) <= EPSILON) onCorrect(label(selected));
+    if (Math.abs(selected - task.targetValue) <= tolerance) onCorrect(label(selected));
     else onWrong(label(selected));
   }
 
@@ -51,9 +59,9 @@ export function ChanceScalePortalCard({ task, onCorrect, onWrong }: CardProps<Sc
     <TaskHeading text={task.prompt} />
     <div className="overflow-hidden rounded-lg border-2 border-[#c89cff] bg-gradient-to-br from-[#25143a] via-[#322051] to-[#102b3e] p-5 text-white shadow-xl">
       <div className="mb-6 flex items-center justify-between gap-3"><span className="text-xs font-black uppercase text-[#f7b6ff]">Portal target</span>{task.scene ? null : <span className="rounded-md border border-fuchsia-300/40 bg-black/25 px-4 py-2 text-2xl font-black">{sourceFraction ? <Fraction numerator={Number(sourceFraction[1])} denominator={Number(sourceFraction[2])} /> : task.sourceLabel}</span>}</div>
-      {task.scene ? <div className="mb-4 flex flex-col items-center gap-2"><ToolVisual tool={task.scene.tool} winning={task.scene.winning} total={task.scene.total} /><span className="text-sm font-bold text-white/70">{task.scene.winning} of {task.scene.total} are winning outcomes</span></div> : null}
+      {task.scene ? <div className="mb-4 flex flex-col items-center gap-2"><ToolVisual tool={task.scene.tool} winning={task.scene.winning} total={task.scene.total} /></div> : null}
       <div className="px-2 pb-3 pt-6">
-        <div className="mb-4 flex items-center justify-center gap-2 text-2xl font-black"><Sparkles className="text-cyan-300" /><span>{label(selected)}</span><OptionReadAloudButton text={label(selected)} /></div>
+        <div className="mb-4 flex items-center justify-center gap-2 text-2xl font-black"><Sparkles className="text-cyan-300" /><span>{reading(selected)}</span><OptionReadAloudButton text={reading(selected)} /></div>
         <input aria-label="Probability scale" type="range" min={0} max={100} step={task.scaleStep * 100} value={selected * 100} onChange={(event) => setSelected(Number(event.target.value) / 100)} className="h-3 w-full cursor-pointer accent-fuchsia-500" />
         <div className="mt-3 flex justify-between">{marks.map((value) => { const markLabel = task.displayMode === "decimal" ? label(value) : `${Math.round(value * 100)}%`; return <div key={value} className="flex flex-col items-center gap-1"><button type="button" onClick={() => setSelected(value)} className="text-[10px] font-black text-white/80 sm:text-xs">{markLabel}</button><OptionReadAloudButton text={markLabel} /></div>; })}</div>
       </div>
