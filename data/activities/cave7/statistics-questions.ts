@@ -10,7 +10,8 @@ const modes=(xs:number[])=>{const c=new Map<number,number>();xs.forEach(x=>c.set
 const join=(xs:(string|number)[])=>xs.join(', ');
 const sorted=(xs:number[])=>[...xs].sort((a,b)=>a-b);
 const evenlySpaced=(xs:number[])=>{const s=sorted(xs);return s.every((n,i)=>i<2||n-s[i-1]===s[1]-s[0]);};
-const terminates=(n:number)=>Math.abs(round(n*100)-n*100)<1e-9;
+// A mean students can type exactly: at most two decimal places.
+const terminates=(n:number)=>Math.abs(Math.round(n*100)-n*100)<1e-9;
 
 // Contexts give every data set a real unit and a believable range.
 const CONTEXTS=[
