@@ -180,7 +180,14 @@ checks += 1;
   assert(hourShare < 0.45, `Week 4 'hour, day or week?' is 'hour' ${Math.round(hourShare * 100)}% of the time.`);
   const prompts = [...buildY1MeasurelandsWeek4Lesson2QuizTasks(), ...buildY1MeasurelandsWeek4Lesson3QuizTasks()].map((task) => ("prompt" in task ? task.prompt : ""));
   assert(prompts.every((prompt) => !/takes about|belongs in the (hour|day|week) group/.test(prompt)), "Week 4 quiz Lessons 2 and 3 repeat Lesson 1's 'which takes about' question.");
-  assert.equal(buildY1MeasurelandsWeek4Lesson1QuizTasks().filter((task) => "prompt" in task && /takes about/.test(task.prompt)).length, 3, "Week 4 quiz Lesson 1 lost its hour, day and week picks.");
+  // Week 4 Lesson 1 quiz: only the lesson's practice forms (29 Dec re-check: "Which activity takes
+  // about an hour?" was never practised), with hour, day and week each the answer once.
+  const practised = new Set(lessonTasks<Extract<PracticeTask, { kind: "durationUnit" }>>(generateY1MeasurelandsWeek4Lesson1Task, resetY1MeasurelandsWeek4Lesson1TaskSessionState, "y1-measurement-w4-l1", 60).filter((task) => task.scene !== "intro").map((task) => task.scene));
+  for (let run = 0; run < 40; run += 1) {
+    const quiz = buildY1MeasurelandsWeek4Lesson1QuizTasks() as Array<Extract<PracticeTask, { kind: "durationUnit" }>>;
+    assert(quiz.every((task) => practised.has(task.scene) && !/Which activity takes/.test(task.prompt)), `Week 4 quiz Lesson 1 asks a form the lesson does not practise: ${quiz.map((task) => task.prompt).join(" | ")}`);
+    assert.deepEqual(quiz.filter((task) => task.scene === "classify").map((task) => task.activity!.unit).sort(), ["day", "hour", "week"], "Week 4 quiz Lesson 1 does not ask hour, day and week once each.");
+  }
   checks += 4;
 }
 

@@ -110,9 +110,10 @@ function buildIntroTask(): DurationTask {
   };
 }
 
-// Activity A — classify hour / day / week.
-function buildClassifyTask(memory: LessonMemory): DurationTask {
-  const a = pickActivity(memory);
+// Activity A — classify hour / day / week. The quiz names the unit it wants, so each is asked once.
+function buildClassifyTask(memory: LessonMemory, unit?: Unit): DurationTask {
+  const a = unit ? choose(DURATION_BY_UNIT[unit].filter((candidate) => candidate.id !== memory.lastId)) : pickActivity(memory);
+  memory.lastId = a.id;
   return {
     kind: "durationUnit",
     scene: "classify",
@@ -166,24 +167,6 @@ function buildOrderTask(memory: LessonMemory): DurationTask {
   };
 }
 
-// Quiz helper — "which activity takes about an hour / a <unit>?" (3 activities, one per unit).
-function buildPickByUnit(memory: LessonMemory, target: Unit): DurationTask {
-  const hour = choose(DURATION_BY_UNIT.hour);
-  const day = choose(DURATION_BY_UNIT.day);
-  const week = choose(DURATION_BY_UNIT.week);
-  const byUnit: Record<Unit, Activity> = { hour, day, week };
-  return {
-    kind: "durationUnit",
-    scene: "compare",
-    prompt: `Which activity takes ${aboutDuration(target)}?`,
-    speakText: `Which activity takes ${aboutDuration(target)}?`,
-    badgeLabel: "Which Takes About...",
-    items: shuffle([toItem(hour), toItem(day), toItem(week)]),
-    correctOptionId: byUnit[target].id,
-    feedback: { correct: "Yes — that's about right!", wrong: `Find the one that takes ${aboutDuration(target)}.` },
-  };
-}
-
 export function generateY1MeasurelandsWeek4Lesson1Task(
   lessonId: string,
   _difficulty: Difficulty,
@@ -204,14 +187,13 @@ export function resetY1MeasurelandsWeek4Lesson1TaskSessionState() {
   lessonMemory.clear();
 }
 
-// 5 fixed tasks for the Week 4 weekly quiz (Lesson 1's contribution):
-// about an hour, about a day, about a week, which lasts longer, order by duration.
+// 5 tasks for the Week 4 weekly quiz (Lesson 1's contribution), all in the lesson's practice forms:
+// hour, day or week for three activities (one of each, in a mixed order), which lasts longer, and
+// order by duration.
 export function buildY1MeasurelandsWeek4Lesson1QuizTasks(): PracticeTask[] {
   const seed: LessonMemory = { introShown: true, cursor: 0, lastId: null };
   return [
-    buildPickByUnit(seed, "hour"),
-    buildPickByUnit(seed, "day"),
-    buildPickByUnit(seed, "week"),
+    ...shuffle(["hour", "day", "week"] as Unit[]).map((unit) => buildClassifyTask(seed, unit)),
     buildCompareTask(seed),
     buildOrderTask(seed),
   ];
