@@ -99,7 +99,7 @@ export default function BalanceIt({ plan, onCorrect, onWrong }: { plan: Plan; on
 
       <TypedAnswerRow label={`${plan.left[0]} + ${plan.left[1]} = ${plan.known} +`} ready={level}
         waitingNote="When the beam is level, both sides are equal."
-        onSubmit={(typed) => { if (level) (typed === plan.answer ? onCorrect?.(String(typed)) : onWrong?.(String(typed))); }} />
+        onSubmit={(typed) => { if (!level) return; if (typed === plan.answer) onCorrect?.(String(typed)); else onWrong?.(String(typed)); }} />
     </div>
   );
 }

@@ -755,13 +755,15 @@ function CompareScene({ task, onCorrect, onWrong }: { task: RulerTask; onCorrect
             tabIndex={isDifferenceQuestion ? undefined : 0}
             onClick={() => {
               if (!isDifferenceQuestion) {
-                obj.label === task.correctLabel ? onCorrect() : onWrong();
+                if (obj.label === task.correctLabel) onCorrect();
+                else onWrong();
               }
             }}
             onKeyDown={(event) => {
               if (!isDifferenceQuestion && (event.key === "Enter" || event.key === " ")) {
                 event.preventDefault();
-                obj.label === task.correctLabel ? onCorrect() : onWrong();
+                if (obj.label === task.correctLabel) onCorrect();
+                else onWrong();
               }
             }}
             className={`rounded-[26px] border-2 border-[rgba(214,184,108,0.55)] bg-[rgba(255,252,245,0.96)] p-3 text-left ${
@@ -821,7 +823,12 @@ function WhichRulerScene({ task, onCorrect, onWrong }: { task: RulerTask; onCorr
               onKeyDown={(e) => {
                 if (e.key === "Enter" || e.key === " ") {
                   e.preventDefault();
-                  opt.correct ? onCorrect() : (setWrongId(opt.id), onWrong());
+                  if (opt.correct) {
+                    onCorrect();
+                  } else {
+                    setWrongId(opt.id);
+                    onWrong();
+                  }
                 }
               }}
               className={`cursor-pointer rounded-[22px] border-2 p-2.5 transition hover:-translate-y-0.5 active:scale-[0.99] ${
@@ -926,7 +933,12 @@ function SpotWrongScene({ task, onCorrect, onWrong }: { task: RulerTask; onCorre
               onKeyDown={(e) => {
                 if (e.key === "Enter" || e.key === " ") {
                   e.preventDefault();
-                  obj.isWrong ? onCorrect() : (setWrongPick(obj.label), onWrong());
+                  if (obj.isWrong) {
+                    onCorrect();
+                  } else {
+                    setWrongPick(obj.label);
+                    onWrong();
+                  }
                 }
               }}
               className={`cursor-pointer rounded-[22px] border-2 p-2.5 transition hover:-translate-y-0.5 active:scale-[0.99] ${

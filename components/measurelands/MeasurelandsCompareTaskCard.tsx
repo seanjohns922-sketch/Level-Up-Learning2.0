@@ -539,7 +539,7 @@ function SortScene({
           <DragPiece
             label={`Drag ${item.label} to a basket`}
             className="w-full rounded-[28px]"
-            onPlace={(target) => { if (target) (target === task.correctOptionId ? onCorrect() : onWrong()); }}
+            onPlace={(target) => { if (!target) return; if (target === task.correctOptionId) onCorrect(); else onWrong(); }}
           >
             <CompareVisual item={item} showWater />
           </DragPiece>
