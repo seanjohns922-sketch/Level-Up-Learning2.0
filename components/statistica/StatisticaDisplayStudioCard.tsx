@@ -58,8 +58,11 @@ export default function StatisticaDisplayStudioCard({ task, onCorrect, onWrong, 
     setSettled(true);
     const correct = display === task.correctDisplay
       && (task.mode !== "design" || (titleId === task.correctTitleId && reasonId === task.correctReasonId));
-    if (correct) onCorrect(JSON.stringify({ display, titleId, reasonId }));
-    else onWrong(JSON.stringify({ display, titleId, reasonId }));
+    // The wrong-answer sheet shows this to the child, so it is the readable choice, not data.
+    const label = (options: typeof task.titleOptions, id: string | null) => options?.find((option) => option.id === id)?.label;
+    const answer = [DISPLAY_LABELS[display], ...(task.mode === "design" ? [label(task.titleOptions, titleId), label(task.reasonOptions, reasonId)] : [])].filter(Boolean).join(" · ");
+    if (correct) onCorrect(answer);
+    else onWrong(answer);
   }
 
   return (

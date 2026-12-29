@@ -16,7 +16,9 @@ type Task = Extract<PracticeTask, { kind: "statisticaLineGraph" }>;
 // data points, matching the column-graph plot's dark-glass styling.
 type Plot = { values: number[]; step: number; focus: number; onFocus: (index: number) => void; onChange: (index: number, value: number) => void };
 
-function LineChart({ points, unit, yLabel, color, plot }: { points: Task["points"]; unit: string; yLabel: string; color: string; plot?: Plot }) {
+// minorStep adds faint unlabelled lines between the labelled ones, so an exact reading (12 on a
+// 0, 5, 10, 15 scale) can be counted off the graph.
+function LineChart({ points, unit, yLabel, color, plot, minorStep }: { points: Task["points"]; unit: string; yLabel: string; color: string; plot?: Plot; minorStep?: number }) {
   const W = 460, H = 300, padL = 50, padR = 18, padT = 16, padB = 44;
   const maxVal = Math.max(1, ...points.map((p) => p.value));
   const dataStep = maxVal <= 6 ? 1 : maxVal <= 12 ? 2 : maxVal <= 24 ? 5 : 10;
@@ -28,6 +30,10 @@ function LineChart({ points, unit, yLabel, color, plot }: { points: Task["points
   const y = (v: number) => padT + plotH - (plotH * v) / top;
   const stops: number[] = [];
   for (let v = 0; v <= top; v += step) stops.push(v);
+  const minorStops: number[] = [];
+  if (!plot && minorStep && minorStep < step && top / minorStep <= 30) {
+    for (let v = minorStep; v < top; v += minorStep) if (v % step !== 0) minorStops.push(v);
+  }
   const shown = plot ? plot.values : points.map((p) => p.value);
   const linePath = shown.map((v, i) => `${i === 0 ? "M" : "L"} ${x(i).toFixed(1)} ${y(v).toFixed(1)}`).join(" ");
   const svgRef = useRef<SVGSVGElement>(null);
@@ -73,6 +79,7 @@ function LineChart({ points, unit, yLabel, color, plot }: { points: Task["points
         {...(plot
           ? { role: "slider", tabIndex: 0, "aria-label": `Plot the line graph. Point ${points[plot.focus]?.label} is at ${plot.values[plot.focus]}. Left and right choose a point, up and down move it`, "aria-valuenow": plot.values[plot.focus], className: "cursor-ns-resize touch-none select-none outline-none focus-visible:ring-4 focus-visible:ring-[#f2bc45]/60", onPointerDown, onPointerMove, onPointerUp: onPointerEnd, onPointerCancel: onPointerEnd, onKeyDown, "data-plot-line": shown.join(",") }
           : { role: "img", "aria-label": `Line graph of ${yLabel} in ${unit}` })}>
+        {minorStops.map((v) => <line key={`minor-${v}`} x1={padL} x2={W - padR} y1={y(v)} y2={y(v)} stroke="rgba(242,188,69,0.09)" />)}
         {stops.map((v) => (
           <g key={v}>
             <line x1={padL} x2={W - padR} y1={y(v)} y2={y(v)} stroke="rgba(242,188,69,0.16)" strokeDasharray="4 4" />
@@ -116,6 +123,9 @@ export default function StatisticaLineGraphCard({ task, onCorrect, onWrong }: { 
   const [values, setValues] = useState<number[]>(() => task.points.map(() => 0));
   const [focus, setFocus] = useState(0);
   const plotted = !plotting || values.every((v, i) => v === task.points[i]!.value);
+  // A read question after plotting gets a line on every plotted step, so the value can be read
+  // off the graph rather than remembered from the table.
+  const minorStep = plotting && task.mode === "read" ? plotStep(task.points.map((p) => p.value)) : undefined;
   const plot = plotting && !plotted ? { values, step: plotStep(task.points.map((p) => p.value)), focus, onFocus: setFocus, onChange: (i: number, v: number) => setValues((current) => current.map((old, j) => (j === i ? v : old))) } : undefined;
 
   // Levels 4-6 graph reads that work out a number: typed, then marked as the matching choice.
@@ -134,7 +144,10 @@ export default function StatisticaLineGraphCard({ task, onCorrect, onWrong }: { 
 
   return (
     <div className="space-y-4">
-      <TaskHeading prompt={task.prompt} speech={task.speakText === task.prompt ? task.prompt : `${task.prompt}. ${task.speakText}`} />
+      {/* While plotting, the question stays hidden: the table beside the graph would answer a read question. */}
+      {plot
+        ? <TaskHeading prompt="First, plot the line from the table." speech="First, plot the line from the table. Then the question opens." />
+        : <TaskHeading prompt={task.prompt} speech={task.speakText === task.prompt ? task.prompt : `${task.prompt}. ${task.speakText}`} />}
 
       {plot ? (
         <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_240px]">
@@ -148,10 +161,10 @@ export default function StatisticaLineGraphCard({ task, onCorrect, onWrong }: { 
       {/* A reading off the graph is typed beside it. */}
       {plot ? null : typed ? (
         <div className="grid items-center gap-4 lg:grid-cols-[minmax(0,1fr)_280px]">
-          <LineChart points={task.points} unit={task.unit} yLabel={task.yLabel} color={task.color} />
+          <LineChart points={task.points} unit={task.unit} yLabel={task.yLabel} color={task.color} minorStep={minorStep} />
           <SlimTypedAnswer tone="statistica" label="Type the reading" units={[task.unit]} ready={!settled} waitingNote="" onSubmit={([typed]) => submitTyped(typed ?? "")} />
         </div>
-      ) : <LineChart points={task.points} unit={task.unit} yLabel={task.yLabel} color={task.color} />}
+      ) : <LineChart points={task.points} unit={task.unit} yLabel={task.yLabel} color={task.color} minorStep={minorStep} />}
 
       {typed || plot ? null : <>
       <div className="mx-auto grid max-w-lg gap-2" style={{ gridTemplateColumns: `repeat(${Math.min(task.options.length, 3)}, minmax(0,1fr))` }}>
