@@ -6362,6 +6362,13 @@ function placeCountLabel(place: PlaceValueName, count: number | null) {
   return count === 1 ? "one" : "ones";
 }
 
+/** A place to hide on the mat: never one whose digit is 0, because that leaves nothing missing. */
+function missingMabPlace(places: PlaceValueName[], value: number): PlaceValueName {
+  const filled = places.filter((place) => digitForPlace(value, place) > 0);
+  const pool = filled.length > 0 ? filled : places;
+  return pool[randInt(0, pool.length - 1)] ?? "ones";
+}
+
 function relevantPlaceValues(places: PlaceValueName[], value: number) {
   const highestUsedIndex = places.findIndex((place) => digitForPlace(value, place) > 0);
   return highestUsedIndex >= 0
@@ -7316,14 +7323,16 @@ function generateInteractiveQuestion(
     const tens = digitForPlace(target, "tens");
     const ones = digitForPlace(target, "ones");
     const activePlaces = relevantPlaceValues(places, target);
-    const place =
-      activePlaces[randInt(0, activePlaces.length - 1)] ?? "ones";
     const mode =
       config.hideOnePlaceValue === true
         ? "missing_mab_part"
         : config.mode === "identify_place"
         ? "identify_place"
         : "identify_number";
+    const place =
+      mode === "missing_mab_part"
+        ? missingMabPlace(activePlaces, target)
+        : activePlaces[randInt(0, activePlaces.length - 1)] ?? "ones";
 
     if (mode === "identify_place") {
       return {
@@ -25585,12 +25594,15 @@ function generateGenericQuestion(
     const target = randInt(Math.max(100, min || 100), Math.max(200, max || 999));
     const places = supportedPlaces(config);
     const activePlaces = relevantPlaceValues(places, target);
-    const place = activePlaces[randInt(0, activePlaces.length - 1)] ?? "ones";
     const partition = partitionNumber(target);
     const mode =
       config.mode === "identify_place" || config.mode === "missing_mab_part"
         ? config.mode
         : "identify_number";
+    const place =
+      mode === "missing_mab_part"
+        ? missingMabPlace(activePlaces, target)
+        : activePlaces[randInt(0, activePlaces.length - 1)] ?? "ones";
     const hundredThousands = digitForPlace(target, "hundred_thousands");
     const tenThousands = digitForPlace(target, "ten_thousands");
     const thousands = digitForPlace(target, "thousands");

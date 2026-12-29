@@ -43,6 +43,7 @@ let checked = 0;
 let betweenChecked = 0;
 let arraysChecked = 0;
 let factFamiliesChecked = 0;
+let missingPartsChecked = 0;
 
 for (const week of PROGRAMS_BY_YEAR["Year 2"]) {
   for (const lesson of week.lessons) {
@@ -52,6 +53,12 @@ for (const week of PROGRAMS_BY_YEAR["Year 2"]) {
         const where = `${lesson.id} ${question.kind}:${question.mode ?? ""} "${question.prompt}"`;
         checked += 1;
         assert.doesNotMatch(question.prompt, /NaN|undefined|null|Infinity/, `${where} shows a broken value.`);
+
+        const missingMab = question.mode === "missing_mab_part" || (question.kind === "typed_response" && /missing/i.test(question.prompt) && (question as { visual?: { type?: string } }).visual?.type === "mab");
+        if (missingMab) {
+          missingPartsChecked += 1;
+          assert.notEqual(Number(question.answer), 0, `${where} hides a place that has no blocks, so the mat already makes the number.`);
+        }
 
         if (question.kind === "number_line" && question.mode !== "rounding") {
           const gaps = (question.max! - question.min!) / question.step!;
@@ -126,9 +133,11 @@ for (const year of ["Year 2", "Year 3"] as const) {
 }
 assert(handsOnChecked > 0, "No hands-on division or change questions were generated.");
 
+assert(missingPartsChecked > 0, "The missing MAB part questions were not generated.");
 assert(betweenChecked > 0, "The Week 3 between questions were not generated.");
 assert(arraysChecked > 0 && factFamiliesChecked > 0, "The array and fact family word problems were not generated.");
 console.log(`Number Nexus Level 2 question integrity: ${checked} generated questions, no repeated options.`);
+console.log(`${missingPartsChecked} missing MAB part questions each hide a place that has blocks.`);
 console.log(`All ${betweenChecked} "belongs between" questions have exactly one option inside the interval.`);
 console.log(`${arraysChecked} array and ${factFamiliesChecked} fact family questions offer no second true answer.`);
 console.log(`${handsOnChecked} hands-on division and count-up change questions are dragged, small and explained.`);
