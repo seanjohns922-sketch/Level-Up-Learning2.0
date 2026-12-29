@@ -9114,7 +9114,12 @@ function generateInteractiveQuestion(
       remove = randInt(12, Math.min(39, total - 1));
     }
 
-    if (mode === "fact_strategy") {
+    // Level 2 Week 6 Lesson 3 thinks addition with facts to 20: 16 - 9 = 7 because 9 + 7 = 16.
+    const thinkAddition = mode === "fact_strategy" && level === 2 && lesson.week === 6 && lesson.lesson === 3;
+    if (thinkAddition) {
+      remove = randInt(3, 9);
+      total = remove + randInt(3, 10);
+    } else if (mode === "fact_strategy") {
       total = randInt(20, Math.max(30, max));
       remove = randInt(3, 12);
     }
@@ -9128,6 +9133,8 @@ function generateInteractiveQuestion(
           ? `Start at ${total} and jump back ${remove}.`
           : mode === "split"
           ? `Split ${remove} into tens and ones, then subtract each part.`
+          : thinkAddition
+          ? `Think addition: ${remove} + ? = ${total}.`
           : "Use a known fact or inverse addition fact.",
       total,
       remove,

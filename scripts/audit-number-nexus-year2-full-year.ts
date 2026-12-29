@@ -239,6 +239,11 @@ for (const week of year2Number) {
           const line = level2Explanation(plan, question) ?? "";
           assert(plan.tens > 0 || !/jump the tens/i.test(line), `${label} explains tens jumps it does not make: ${line}`);
           assert(plan.ones > 0 || !/the ones/i.test(line), `${label} explains ones jumps it does not make: ${line}`);
+          // Week 6 Lesson 3 subtracts with facts to 20 by thinking addition, not Lesson 1's open jumps again.
+          if (where === "6.3") {
+            assert(plan.start <= 20 && plan.tens === 0, `${label} is not a subtraction fact to 20.`);
+            assert.match(line, /^Think addition: /, `${label} explains "${line}" instead of thinking addition.`);
+          }
         }
         if (plan.kind === "join") assert.equal(plan.a + plan.b, answer, `${label} joins to a different total.`);
         if (plan.kind === "takeAway") assert.equal(plan.total - plan.remove, answer, `${label} leaves a different number.`);

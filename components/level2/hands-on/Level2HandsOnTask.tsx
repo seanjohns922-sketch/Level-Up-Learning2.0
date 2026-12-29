@@ -332,7 +332,7 @@ function HandsOnCard({ plan, question, onCorrect, onWrong }: { plan: Level2Hands
   })();
 
   return (
-    <DragTaskCard badge={BADGE[plan.kind]} prompt={level2Prompt(plan, question)}>
+    <DragTaskCard badge={plan.kind === "jumps" && plan.thinkAddition ? "Think addition" : BADGE[plan.kind]} prompt={level2Prompt(plan, question)}>
       <div data-hands-on={plan.kind} className="contents">
         {operation ? <OperationChoice question={operation} right={operationRight} onRight={() => setOperationRight(true)} /> : null}
         {board}

@@ -15,7 +15,7 @@ export type Level2HandsOn =
   /** W11 L1: touch each note and coin, biggest first, counting on. */
   | { kind: "money"; values: number[] }
   /** W5 L1, W6 L1, W6 L3: drag +10 / +1 (or -10 / -1) jumps onto an open number line. */
-  | { kind: "jumps"; start: number; tens: number; ones: number; direction: 1 | -1 }
+  | { kind: "jumps"; start: number; tens: number; ones: number; direction: 1 | -1; thinkAddition?: true }
   /** W5 L2: join both numbers' tens, then ones, into the total. */
   | { kind: "join"; a: number; b: number }
   /** W6 L2: drag the tens and ones being taken away off the number. */
@@ -125,7 +125,9 @@ export function level2HandsOn(lessonId: string, question: Year2QuestionData): Le
     const pair = sum(q.prompt, add ? "+" : "-");
     if (!pair || (lesson === "6.3" && q.kind === "subtraction_strategy" && q.mode !== "fact_strategy")) return null;
     const [start, change] = pair;
-    return { kind: "jumps", start, tens: Math.floor(change / 10), ones: change % 10, direction: add ? 1 : -1 };
+    // Week 6 Lesson 3 subtracts by thinking addition; its jumps check the answer.
+    const thinkAddition = lesson === "6.3" ? ({ thinkAddition: true } as const) : {};
+    return { kind: "jumps", start, tens: Math.floor(change / 10), ones: change % 10, direction: add ? 1 : -1, ...thinkAddition };
   }
 
   if (lesson === "5.2" && STRATEGY_KINDS.has(q.kind)) {
@@ -316,6 +318,8 @@ export function level2Explanation(plan: Level2HandsOn, question: Year2QuestionDa
     }
     case "jumps": {
       const sign = plan.direction === 1 ? "+" : "−";
+      const change = plan.tens * 10 + plan.ones;
+      if (plan.thinkAddition) return `Think addition: ${change} + ${plan.start - change} = ${plan.start}, so ${plan.start} − ${change} = ${plan.start - change}.`;
       const afterTens = plan.start + plan.direction * plan.tens * 10;
       const end = afterTens + plan.direction * plan.ones;
       const tens = plan.tens ? `${plan.start} ${Array.from({ length: plan.tens }, () => `${sign} 10`).join(" ")} = ${afterTens}` : "";
