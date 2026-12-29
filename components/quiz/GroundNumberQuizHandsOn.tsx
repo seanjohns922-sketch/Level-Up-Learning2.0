@@ -8,7 +8,6 @@ import GroundObjectToken from "@/components/ground/GroundObjectToken";
 import HopTrack from "@/components/ground/hands-on/HopTrack";
 import PairUpBoard from "@/components/ground/hands-on/PairUpBoard";
 import PodiumBoard from "@/components/ground/hands-on/PodiumBoard";
-import { TouchCountChip, TouchCountToken, useTouchCount } from "@/components/ground/hands-on/TouchCount";
 import { groundQuizHandsOn, groundQuizPodium, patternOptionTokens } from "@/lib/ground-hands-on";
 import type { PrepNumberNexusQuizQuestion, PrepNumberNexusQuizVisual } from "@/data/quizzes/prepNumberNexus";
 
@@ -48,13 +47,17 @@ function ChoiceButton({ selected, disabled = false, speakText, onClick, children
 }
 
 // ── Touch to count ─────────────────────────────────────────────────────────────────────────────
+/**
+ * A quiz keeps touch to count's one-to-one marking, so no object is counted twice, but the counting
+ * is the child's: no numbers on the objects, no count said aloud and no running total (Sean, 29 Dec).
+ */
 function TouchCollection({ visual }: { visual: Visual<"ground_quiz_collection"> }) {
-  const counter = useTouchCount();
-  // Counting runs on across the groups (ten, then the extras), so each object has one place in the count.
+  const [touched, setTouched] = useState<ReadonlySet<number>>(() => new Set());
+  const touch = (index: number) => setTouched((current) => (current.has(index) ? current : new Set(current).add(index)));
+  // Each object keeps one index across the groups (ten, then the extras).
   const firsts = visual.groups.map((_, group) => visual.groups.slice(0, group).reduce((sum, count) => sum + count, 0));
   return (
-    <Surface hint="Touch each one to count it.">
-      <div className="flex justify-end"><TouchCountChip counter={counter} /></div>
+    <Surface hint="Touch each one as you count it.">
       <div className="flex flex-wrap items-start justify-center gap-5">
         {visual.groups.map((count, group) => {
           const layout = (visual.columns?.[group] && COLUMNS[visual.columns[group]!]) ?? (visual.structured ? "grid-cols-5" : "grid-cols-4 sm:grid-cols-5");
@@ -62,7 +65,16 @@ function TouchCollection({ visual }: { visual: Visual<"ground_quiz_collection"> 
             <div key={group} className="flex min-w-32 flex-col items-center gap-3 rounded-lg border border-cyan-800/20 bg-white p-4">
               {visual.labels?.[group] ? <div className="text-sm font-black text-slate-700">{visual.labels[group]}</div> : null}
               <div className={`grid w-fit justify-center gap-x-2 gap-y-3 ${layout}`}>
-                {Array.from({ length: count }, (_, index) => <TouchCountToken key={index} objectType={TOKEN} index={firsts[group]! + index} counter={counter} size="sm" />)}
+                {Array.from({ length: count }, (_, index) => {
+                  const at = firsts[group]! + index;
+                  const marked = touched.has(at);
+                  return (
+                    <button key={index} type="button" data-touch-mark={marked ? "touched" : "ready"} aria-label={marked ? "Touched" : "Touch it as you count it"} aria-pressed={marked} onClick={() => touch(at)}
+                      className={`inline-grid place-items-center rounded-full p-1 transition active:scale-95 ${marked ? "bg-amber-100 shadow-[0_0_0_5px_#fde68a]" : "hover:bg-teal-50"}`}>
+                      <GroundObjectToken objectType={TOKEN} size="sm" />
+                    </button>
+                  );
+                })}
               </div>
             </div>
           );
@@ -127,6 +139,8 @@ function HopVisual({ visual }: { visual: Visual<"ground_quiz_sequence"> }) {
 }
 
 // ── Act it out ─────────────────────────────────────────────────────────────────────────────────
+// Acting the story out with objects is what Weeks 9 and 10 teach. Once it is acted out the quiz says
+// nothing more: no "Now count them all", because working out the answer is the child's part.
 function Tray({ id, children, className = "" }: { id?: string; children: ReactNode; className?: string }) {
   return <div data-drop-target={id} className={`flex min-h-20 min-w-32 flex-wrap content-center items-center justify-center gap-2 rounded-xl border-2 border-dashed p-3 data-[drag-over]:ring-4 data-[drag-over]:ring-amber-300 ${className}`}>{children}</div>;
 }
@@ -142,7 +156,7 @@ function ChangeActOut({ visual }: { visual: Visual<"ground_quiz_change"> }) {
   const tokens = (count: number) => Array.from({ length: count }, (_, index) => <GroundObjectToken key={index} objectType={TOKEN} size="sm" />);
   if (adding) {
     return (
-      <Surface hint={moved < visual.change ? "Drag the new ones into the group." : "Now count them all."}>
+      <Surface hint={moved < visual.change ? "Drag the new ones into the group." : undefined}>
         <div className="flex flex-wrap items-center justify-center gap-5">
           <Tray id="group" className="border-cyan-800/25 bg-white">{tokens(visual.start + moved)}</Tray>
           <Tray className="border-emerald-700/30 bg-emerald-50">
@@ -153,7 +167,7 @@ function ChangeActOut({ visual }: { visual: Visual<"ground_quiz_change"> }) {
     );
   }
   return (
-    <Surface hint={moved < visual.change ? "Drag some away to fill the empty spaces." : "Now count the ones left."}>
+    <Surface hint={moved < visual.change ? "Drag some away to fill the empty spaces." : undefined}>
       <div className="flex flex-wrap items-center justify-center gap-5">
         <Tray className="border-cyan-800/25 bg-white">
           {Array.from({ length: visual.start - moved }, (_, index) => moved < visual.change
@@ -187,7 +201,7 @@ function ShareActOut({ visual }: { visual: Visual<"ground_quiz_share"> }) {
     setTrays(next);
   }
   return (
-    <Surface hint={left ? (visual.groupSize ? "Drag them into trays. A full tray makes a new one." : "Share them out, one at a time.") : "Now count."}>
+    <Surface hint={left ? (visual.groupSize ? "Drag them into trays. A full tray makes a new one." : "Share them out, one at a time.") : undefined}>
       <div className="flex min-h-12 flex-wrap justify-center gap-2">
         {Array.from({ length: left }, (_, index) => <Piece key={index} label="Put this one in a tray" target={(id) => id.startsWith("tray-")} onPlace={put} />)}
       </div>

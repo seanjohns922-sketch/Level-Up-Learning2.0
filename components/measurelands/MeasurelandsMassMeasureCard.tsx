@@ -193,6 +193,9 @@ function BalanceScale({
   );
 }
 
+/** What a scale's read-aloud says: its object, and its cube count only when the count is printed. */
+const scaleSpeech = (item: { label: string; cubes: number }, withCount: boolean) => (withCount ? `${item.label}, ${item.cubes} cubes` : item.label);
+
 /* ── Intro / teaching ── */
 function IntroScene({ task, onCorrect }: { task: MassTask; onCorrect: () => void }) {
   return (
@@ -304,8 +307,9 @@ function CountScene({ task, onCorrect, onWrong }: { task: MassTask; onCorrect: (
 }
 
 /* ── Activity C: which object has greater / less mass? ── */
-function CompareScene({ task, onCorrect, onWrong }: { task: MassTask; onCorrect: () => void; onWrong: () => void }) {
+function CompareScene({ task, onCorrect, onWrong, assessmentMode }: { task: MassTask; onCorrect: () => void; onWrong: () => void; assessmentMode: boolean }) {
   const items = task.items ?? [];
+  const showCount = !task.hideCounts && !assessmentMode;
   return (
     <Shell badge={task.badgeLabel ?? "Who Has Greater Mass?"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
       <div className="grid gap-4 sm:grid-cols-2">
@@ -317,9 +321,9 @@ function CompareScene({ task, onCorrect, onWrong }: { task: MassTask; onCorrect:
             className="relative rounded-[26px] border border-transparent text-left transition hover:-translate-y-1 focus:outline-none focus:ring-4 focus:ring-[rgba(167,139,250,0.25)]"
           >
             <span className="absolute right-2 top-2 z-10">
-              <OptionReadAloudButton text={`${item.label}, ${item.cubes} cubes`} />
+              <OptionReadAloudButton text={scaleSpeech(item, showCount)} />
             </span>
-            <BalanceScale imageSrc={item.imageSrc} label={item.label} cubes={item.cubes} showCount={!task.hideCounts} compact />
+            <BalanceScale imageSrc={item.imageSrc} label={item.label} cubes={item.cubes} showCount={showCount} compact />
           </button>
         ))}
       </div>
@@ -328,8 +332,9 @@ function CompareScene({ task, onCorrect, onWrong }: { task: MassTask; onCorrect:
 }
 
 /* ── Order the measured masses (tap lightest→heaviest, mirrors length realm) ── */
-function OrderScene({ task, onCorrect, onWrong }: { task: MassTask; onCorrect: () => void; onWrong: (answer?: string) => void }) {
+function OrderScene({ task, onCorrect, onWrong, assessmentMode }: { task: MassTask; onCorrect: () => void; onWrong: (answer?: string) => void; assessmentMode: boolean }) {
   const items = task.items ?? [];
+  const showCount = !assessmentMode;
   const expected = task.orderedIds ?? [];
   const [picked, setPicked] = useState<string[]>([]);
   const [locked, setLocked] = useState(false);
@@ -378,12 +383,12 @@ function OrderScene({ task, onCorrect, onWrong }: { task: MassTask; onCorrect: (
               onPick={() => pick(item.id)}
               disabled={locked || chosen}
               className="relative rounded-[26px] text-left transition hover:-translate-y-1 disabled:opacity-70"
-              speak={{ text: `${item.label}, ${item.cubes} cubes`, className: "right-2 top-2" }}
+              speak={{ text: scaleSpeech(item, showCount), className: "right-2 top-2" }}
             >
               {chosen ? (
                 <div className="absolute right-2 top-2 z-10 inline-flex h-8 w-8 items-center justify-center rounded-full bg-[#0f766e] text-sm font-black text-white">{step + 1}</div>
               ) : null}
-              <BalanceScale imageSrc={item.imageSrc} label={item.label} cubes={item.cubes} showCount compact />
+              <BalanceScale imageSrc={item.imageSrc} label={item.label} cubes={item.cubes} showCount={showCount} compact />
             </OrderPiece>
           );
         })}
@@ -393,14 +398,15 @@ function OrderScene({ task, onCorrect, onWrong }: { task: MassTask; onCorrect: (
 }
 
 /* ── Find the object with the same mass as the target ── */
-function EqualScene({ task, onCorrect, onWrong }: { task: MassTask; onCorrect: () => void; onWrong: () => void }) {
+function EqualScene({ task, onCorrect, onWrong, assessmentMode }: { task: MassTask; onCorrect: () => void; onWrong: () => void; assessmentMode: boolean }) {
   const items = task.items ?? [];
+  const showCount = !assessmentMode;
   // Level 1 on a wide screen: the scale to match sits beside the choices, so all of them fit on an iPad.
   const beside = useLessonLevel() === 1;
   const target = task.target ? (
     <div className="rounded-[24px] border border-[rgba(167,139,250,0.35)] bg-[rgba(109,40,217,0.06)] p-3">
       <div className="mb-1 text-center text-xs font-black uppercase tracking-[0.16em] text-[#5b21b6]">Match this mass</div>
-      <BalanceScale imageSrc={task.target.imageSrc} label={task.target.label} cubes={task.target.cubes} showCount compact />
+      <BalanceScale imageSrc={task.target.imageSrc} label={task.target.label} cubes={task.target.cubes} showCount={showCount} compact />
     </div>
   ) : null;
   const choices = (
@@ -413,9 +419,9 @@ function EqualScene({ task, onCorrect, onWrong }: { task: MassTask; onCorrect: (
           className="relative rounded-[26px] text-left transition hover:-translate-y-1 focus:outline-none focus:ring-4 focus:ring-[rgba(167,139,250,0.25)]"
         >
           <span className="absolute right-2 top-2 z-10">
-            <OptionReadAloudButton text={`${item.label}, ${item.cubes} cubes`} />
+            <OptionReadAloudButton text={scaleSpeech(item, showCount)} />
           </span>
-          <BalanceScale imageSrc={item.imageSrc} label={item.label} cubes={item.cubes} showCount compact />
+          <BalanceScale imageSrc={item.imageSrc} label={item.label} cubes={item.cubes} showCount={showCount} compact />
         </button>
       ))}
     </div>
@@ -511,19 +517,25 @@ function FairFixScene({ task, onCorrect }: { task: MassTask; onCorrect: () => vo
   );
 }
 
+/**
+ * assessmentMode (weekly quizzes and tests): measured scales print no cube count, so the child counts
+ * the cubes on the pan.
+ */
 export function MeasurelandsMassMeasureCard({
   task,
   onCorrect,
   onWrong,
+  assessmentMode = false,
 }: {
   task: MassTask;
   onCorrect: () => void;
   onWrong: (answer?: string) => void;
+  assessmentMode?: boolean;
 }) {
   if (task.scene === "intro") return <IntroScene task={task} onCorrect={onCorrect} />;
-  if (task.scene === "compare") return <CompareScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
-  if (task.scene === "order") return <OrderScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
-  if (task.scene === "equal") return <EqualScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
+  if (task.scene === "compare") return <CompareScene task={task} onCorrect={onCorrect} onWrong={onWrong} assessmentMode={assessmentMode} />;
+  if (task.scene === "order") return <OrderScene task={task} onCorrect={onCorrect} onWrong={onWrong} assessmentMode={assessmentMode} />;
+  if (task.scene === "equal") return <EqualScene task={task} onCorrect={onCorrect} onWrong={onWrong} assessmentMode={assessmentMode} />;
   if (task.scene === "fairChoose") return <FairChooseScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
   if (task.scene === "fairJudge") return <FairJudgeScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
   if (task.scene === "fairFix") return <FairFixScene task={task} onCorrect={onCorrect} />;

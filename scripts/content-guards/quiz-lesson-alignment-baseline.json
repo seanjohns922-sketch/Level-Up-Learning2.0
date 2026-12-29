@@ -8,14 +8,6 @@
     "reason": "help in quiz: walked to the answer · MeasurelandsMeasureStage"
   },
   {
-    "key": "L0|measurement|w1|l2|help|strategy note · sequence read-aloud",
-    "level": 0,
-    "realm": "measurement",
-    "week": 1,
-    "lesson": 2,
-    "reason": "help in quiz: strategy note · sequence read-aloud"
-  },
-  {
     "key": "L0|measurement|w1|l2|help|walked to the answer · MeasurelandsMeasureStage",
     "level": 0,
     "realm": "measurement",
@@ -32,22 +24,6 @@
     "reason": "kind mismatch: quiz kind \"measurementCompare:trio\" is not one the lesson produces (measurementCompare:intro / measurementCompare:order / measurementCompare:sequence)"
   },
   {
-    "key": "L0|measurement|w1|l3|help|answer shown · MeasurelandsPathTaskCard counts",
-    "level": 0,
-    "realm": "measurement",
-    "week": 1,
-    "lesson": 3,
-    "reason": "help in quiz: answer shown · MeasurelandsPathTaskCard counts"
-  },
-  {
-    "key": "L0|measurement|w1|l3|help|running count · MeasurelandsPathTaskCard build",
-    "level": 0,
-    "realm": "measurement",
-    "week": 1,
-    "lesson": 3,
-    "reason": "help in quiz: running count · MeasurelandsPathTaskCard build"
-  },
-  {
     "key": "L0|measurement|w2|l1|help|walked to the answer · MeasurelandsMeasureStage",
     "level": 0,
     "realm": "measurement",
@@ -62,14 +38,6 @@
     "week": 2,
     "lesson": 1,
     "reason": "kind mismatch: quiz kind \"measurementCompare:trio\" is not one the lesson produces (balanceScale / measurementCompare:intro / measurementCompare:pair / measurementCompare:sort)"
-  },
-  {
-    "key": "L0|measurement|w2|l2|help|strategy note · sequence read-aloud",
-    "level": 0,
-    "realm": "measurement",
-    "week": 2,
-    "lesson": 2,
-    "reason": "help in quiz: strategy note · sequence read-aloud"
   },
   {
     "key": "L0|measurement|w2|l2|help|walked to the answer · MeasurelandsMeasureStage",
@@ -216,22 +184,6 @@
     "reason": "help in quiz: strategy note · MeasurelandsDaysTrain"
   },
   {
-    "key": "L0|number|w1|l2|help|running count · Ground touch count",
-    "level": 0,
-    "realm": "number",
-    "week": 1,
-    "lesson": 2,
-    "reason": "help in quiz: running count · Ground touch count"
-  },
-  {
-    "key": "L0|number|w2|l2|help|running count · Ground touch count",
-    "level": 0,
-    "realm": "number",
-    "week": 2,
-    "lesson": 2,
-    "reason": "help in quiz: running count · Ground touch count"
-  },
-  {
     "key": "L0|number|w3|l1|help|walked to the answer · Ground hop board",
     "level": 0,
     "realm": "number",
@@ -304,44 +256,12 @@
     "reason": "help in quiz: walked to the answer · Ground pair board"
   },
   {
-    "key": "L0|number|w6|l1|help|answer shown · Ground part-whole ten frame",
-    "level": 0,
-    "realm": "number",
-    "week": 6,
-    "lesson": 1,
-    "reason": "help in quiz: answer shown · Ground part-whole ten frame"
-  },
-  {
-    "key": "L0|number|w6|l2|help|answer shown · Ground part-whole ten frame",
-    "level": 0,
-    "realm": "number",
-    "week": 6,
-    "lesson": 2,
-    "reason": "help in quiz: answer shown · Ground part-whole ten frame"
-  },
-  {
     "key": "L0|number|w6|l3|form|choice",
     "level": 0,
     "realm": "number",
     "week": 6,
     "lesson": 3,
     "reason": "easier form: quiz form \"choice\" is not one the lesson produces (build)"
-  },
-  {
-    "key": "L0|number|w6|l3|help|answer shown · Ground part-whole ten frame",
-    "level": 0,
-    "realm": "number",
-    "week": 6,
-    "lesson": 3,
-    "reason": "help in quiz: answer shown · Ground part-whole ten frame"
-  },
-  {
-    "key": "L0|number|w7|l1|help|running count · Ground touch count",
-    "level": 0,
-    "realm": "number",
-    "week": 7,
-    "lesson": 1,
-    "reason": "help in quiz: running count · Ground touch count"
   },
   {
     "key": "L0|number|w8|l1|help|walked to the answer · Ground hop board",
@@ -366,30 +286,6 @@
     "week": 8,
     "lesson": 2,
     "reason": "help in quiz: walked to the answer · Ground hop board"
-  },
-  {
-    "key": "L0|number|w9|l1|help|walked to the answer · Ground act board",
-    "level": 0,
-    "realm": "number",
-    "week": 9,
-    "lesson": 1,
-    "reason": "help in quiz: walked to the answer · Ground act board"
-  },
-  {
-    "key": "L0|number|w9|l2|help|walked to the answer · Ground act board",
-    "level": 0,
-    "realm": "number",
-    "week": 9,
-    "lesson": 2,
-    "reason": "help in quiz: walked to the answer · Ground act board"
-  },
-  {
-    "key": "L0|number|w9|l3|help|walked to the answer · Ground act board",
-    "level": 0,
-    "realm": "number",
-    "week": 9,
-    "lesson": 3,
-    "reason": "help in quiz: walked to the answer · Ground act board"
   },
   {
     "key": "L0|number|w10|l1|help|walked to the answer · Ground act board",
@@ -496,36 +392,12 @@
     "reason": "kind mismatch: quiz kind \"starpathPositionPicture\" is not one the lesson produces (starpathPositionSequence / starpathPositionWord / starpathShapeIntro:intro)"
   },
   {
-    "key": "L1|measurement|w1|l1|help|answer shown · MeasurelandsPathTaskCard counts",
-    "level": 1,
-    "realm": "measurement",
-    "week": 1,
-    "lesson": 1,
-    "reason": "help in quiz: answer shown · MeasurelandsPathTaskCard counts"
-  },
-  {
     "key": "L1|measurement|w1|l1|help|walked to the answer · MeasurelandsMeasureStage add units",
     "level": 1,
     "realm": "measurement",
     "week": 1,
     "lesson": 1,
     "reason": "help in quiz: walked to the answer · MeasurelandsMeasureStage add units"
-  },
-  {
-    "key": "L1|measurement|w1|l2|help|answer shown · MeasurelandsPathTaskCard counts",
-    "level": 1,
-    "realm": "measurement",
-    "week": 1,
-    "lesson": 2,
-    "reason": "help in quiz: answer shown · MeasurelandsPathTaskCard counts"
-  },
-  {
-    "key": "L1|measurement|w2|l1|help|answer shown · MeasurelandsMassMeasureCard counts",
-    "level": 1,
-    "realm": "measurement",
-    "week": 2,
-    "lesson": 1,
-    "reason": "help in quiz: answer shown · MeasurelandsMassMeasureCard counts"
   },
   {
     "key": "L1|measurement|w2|l1|help|walked to the answer · MeasurelandsMeasureStage add cubes",
@@ -536,44 +408,12 @@
     "reason": "help in quiz: walked to the answer · MeasurelandsMeasureStage add cubes"
   },
   {
-    "key": "L1|measurement|w2|l2|help|answer shown · MeasurelandsMassMeasureCard counts",
-    "level": 1,
-    "realm": "measurement",
-    "week": 2,
-    "lesson": 2,
-    "reason": "help in quiz: answer shown · MeasurelandsMassMeasureCard counts"
-  },
-  {
-    "key": "L1|measurement|w3|l1|help|answer shown · MeasurelandsCapacityMeasureCard counts",
-    "level": 1,
-    "realm": "measurement",
-    "week": 3,
-    "lesson": 1,
-    "reason": "help in quiz: answer shown · MeasurelandsCapacityMeasureCard counts"
-  },
-  {
     "key": "L1|measurement|w3|l1|help|walked to the answer · MeasurelandsMeasureStage add cups",
     "level": 1,
     "realm": "measurement",
     "week": 3,
     "lesson": 1,
     "reason": "help in quiz: walked to the answer · MeasurelandsMeasureStage add cups"
-  },
-  {
-    "key": "L1|measurement|w3|l2|help|answer shown · MeasurelandsCapacityMeasureCard counts",
-    "level": 1,
-    "realm": "measurement",
-    "week": 3,
-    "lesson": 2,
-    "reason": "help in quiz: answer shown · MeasurelandsCapacityMeasureCard counts"
-  },
-  {
-    "key": "L1|measurement|w5|l1|help|answer shown · MeasurelandsWeekCycleCard count",
-    "level": 1,
-    "realm": "measurement",
-    "week": 5,
-    "lesson": 1,
-    "reason": "help in quiz: answer shown · MeasurelandsWeekCycleCard count"
   },
   {
     "key": "L1|measurement|w5|l1|kind|weekCycle:missing",
@@ -592,44 +432,12 @@
     "reason": "kind mismatch: quiz kind \"weekCycle:whichWeek\" is not one the lesson produces (weekCycle:build / weekCycle:count / weekCycle:intro / weekCycle:next)"
   },
   {
-    "key": "L1|measurement|w5|l2|help|answer shown · MeasurelandsWeekCycleCard buildMonth",
-    "level": 1,
-    "realm": "measurement",
-    "week": 5,
-    "lesson": 2,
-    "reason": "help in quiz: answer shown · MeasurelandsWeekCycleCard buildMonth"
-  },
-  {
-    "key": "L1|measurement|w5|l2|help|answer shown · MeasurelandsWeekCycleCard findWeeks",
-    "level": 1,
-    "realm": "measurement",
-    "week": 5,
-    "lesson": 2,
-    "reason": "help in quiz: answer shown · MeasurelandsWeekCycleCard findWeeks"
-  },
-  {
-    "key": "L1|measurement|w5|l2|help|strategy note · MeasurelandsWeekCycleCard whichBigger",
-    "level": 1,
-    "realm": "measurement",
-    "week": 5,
-    "lesson": 2,
-    "reason": "help in quiz: strategy note · MeasurelandsWeekCycleCard whichBigger"
-  },
-  {
     "key": "L1|measurement|w6|l1|kind|calendarFind:match",
     "level": 1,
     "realm": "measurement",
     "week": 6,
     "lesson": 1,
     "reason": "kind mismatch: quiz kind \"calendarFind:match\" is not one the lesson produces (calendarFind:event / calendarFind:find / calendarFind:intro / calendarFind:read)"
-  },
-  {
-    "key": "L1|measurement|w6|l2|help|strategy note · MeasurelandsCalendarNavigateCard explore",
-    "level": 1,
-    "realm": "measurement",
-    "week": 6,
-    "lesson": 2,
-    "reason": "help in quiz: strategy note · MeasurelandsCalendarNavigateCard explore"
   },
   {
     "key": "L1|measurement|w7|l1|help|strategy note · MeasurelandsTimeSequenceCard build",

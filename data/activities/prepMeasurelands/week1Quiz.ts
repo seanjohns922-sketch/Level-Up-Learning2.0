@@ -246,7 +246,8 @@ function qSequence(): CompareTask {
   const distractorB: MObj = { ...shownB!, id: `${fam.id}-dB` };
   return {
     kind: "measurementCompare", scene: "sequence", targetMode: "longest",
-    prompt: "Which object comes next?", speakText: "Look at the pattern. They are getting bigger. Which object comes next?",
+    // The quiz does not say the pattern ("They are getting bigger"): spotting it is the question.
+    prompt: "Which object comes next?", speakText: "Which object comes next?",
     badgeLabel: "Which Comes Next?", sequencePrefix: prefix,
     objects: shuffle([correct, distractorA, distractorB]), correctOptionId: correct.id,
     feedback: { correct: "Great pattern spotting!", wrong: "Look at how each one grows. The next one is bigger still." },

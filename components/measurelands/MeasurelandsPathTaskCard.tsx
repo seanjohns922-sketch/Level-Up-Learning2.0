@@ -391,6 +391,12 @@ function MeasurementText({
   );
 }
 
+/** What a measured path's read-aloud says: its name, and its length only when the length is printed. */
+function pathSpeech(path: { objectLabel?: string; length: number; unitLabel?: string }, task: MeasurePathTask, withLength: boolean) {
+  const name = path.objectLabel ?? "Path";
+  return withLength ? `${name}, ${path.length} ${path.unitLabel ?? task.unitLabel ?? "blocks"}` : name;
+}
+
 // Use one unit size for every object in a comparison; independent shrinking
 // can otherwise make a long and short object appear the same length.
 function commonPathUnit(paths: Array<{ length: number }>, extraLength = 0) {
@@ -487,35 +493,38 @@ function CountScene({ task, onCorrect, onWrong }: { task: MeasurePathTask; onCor
 }
 
 /* ── Activity B: which path is longer? ── */
-function CompareScene({ task, onCorrect, onWrong }: { task: MeasurePathTask; onCorrect: () => void; onWrong: (studentAnswer?: string) => void }) {
+function CompareScene({ task, onCorrect, onWrong, assessmentMode }: { task: MeasurePathTask; onCorrect: () => void; onWrong: (studentAnswer?: string) => void; assessmentMode: boolean }) {
   const level1 = useLevel1Look();
   const unitPx = level1 ? Math.min(40, 420 / Math.max(1, ...(task.paths ?? []).map((path) => path.length))) : commonPathUnit(task.paths ?? []);
   const paths = task.paths ?? [];
   return (
     <PathShell badge={task.badgeLabel ?? "Which Is Longer?"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
       <div className={`measurelands-path-compare-list grid grid-cols-1! gap-4 ${level1 ? "" : "sm:grid-cols-2!"}`}>
-        {paths.map((path, idx) => (
-          <button
-            key={path.id}
-            type="button"
-            onClick={() => (path.id === task.correctPathId ? onCorrect() : onWrong(measurePathLabel(path)))}
-            className="relative rounded-[26px] border border-transparent text-left transition hover:-translate-y-1 focus:outline-none focus:ring-4 focus:ring-[rgba(167,139,250,0.25)]"
-          >
-            <span className="absolute right-3 top-3 z-10">
-              <OptionReadAloudButton text={`${path.objectLabel ?? `Path ${idx === 0 ? "A" : "B"}`}, ${path.length} ${path.unitLabel ?? "blocks"}`} />
-            </span>
-            <div className="mb-1 px-1 text-xs font-black uppercase tracking-[0.16em] text-[#7c3aed]">
-              {path.objectLabel ?? `Path ${idx === 0 ? "A" : "B"}`}
-            </div>
-            <div className="rounded-[26px] border border-[rgba(214,184,108,0.3)] bg-[rgba(255,252,245,0.9)] p-3">
-              {path.objectImageSrc ? (
-                <MeasuredObject unitPx={unitPx} imageSrc={path.objectImageSrc} length={path.length} />
-              ) : null}
-              <UnitsDisplay unitPx={unitPx} length={path.length} unitLabel={path.unitLabel} unitEmoji={path.unitEmoji} />
-              <MeasurementText length={path.length} unitLabel={path.unitLabel} />
-            </div>
-          </button>
-        ))}
+        {paths.map((path, idx) => {
+          const name = path.objectLabel ?? `Path ${idx === 0 ? "A" : "B"}`;
+          return (
+            <button
+              key={path.id}
+              type="button"
+              onClick={() => (path.id === task.correctPathId ? onCorrect() : onWrong(measurePathLabel(path)))}
+              className="relative rounded-[26px] border border-transparent text-left transition hover:-translate-y-1 focus:outline-none focus:ring-4 focus:ring-[rgba(167,139,250,0.25)]"
+            >
+              <span className="absolute right-3 top-3 z-10">
+                <OptionReadAloudButton text={assessmentMode ? name : `${name}, ${path.length} ${path.unitLabel ?? "blocks"}`} />
+              </span>
+              <div className="mb-1 px-1 text-xs font-black uppercase tracking-[0.16em] text-[#7c3aed]">
+                {name}
+              </div>
+              <div className="rounded-[26px] border border-[rgba(214,184,108,0.3)] bg-[rgba(255,252,245,0.9)] p-3">
+                {path.objectImageSrc ? (
+                  <MeasuredObject unitPx={unitPx} imageSrc={path.objectImageSrc} length={path.length} />
+                ) : null}
+                <UnitsDisplay unitPx={unitPx} length={path.length} unitLabel={path.unitLabel} unitEmoji={path.unitEmoji} />
+                {assessmentMode ? null : <MeasurementText length={path.length} unitLabel={path.unitLabel} />}
+              </div>
+            </button>
+          );
+        })}
       </div>
     </PathShell>
   );
@@ -584,7 +593,7 @@ function StripScene({ task, onCorrect, onWrong }: { task: MeasurePathTask; onCor
   );
 }
 
-function OrderScene({ task, onCorrect, onWrong }: { task: MeasurePathTask; onCorrect: () => void; onWrong: (answer?: string) => void }) {
+function OrderScene({ task, onCorrect, onWrong, assessmentMode }: { task: MeasurePathTask; onCorrect: () => void; onWrong: (answer?: string) => void; assessmentMode: boolean }) {
   const unitPx = commonPathUnit(task.paths ?? []);
   const paths = task.paths ?? [];
   const expected = task.correctOrderIds ?? [];
@@ -649,7 +658,7 @@ function OrderScene({ task, onCorrect, onWrong }: { task: MeasurePathTask; onCor
                 borderColor: chosen ? "rgba(94,234,212,0.8)" : "rgba(214,184,108,0.3)",
                 background: chosen ? "rgba(204,251,241,0.45)" : "rgba(255,252,245,0.9)",
               }}
-              speak={{ text: `${path.objectLabel ?? "Path"}, ${path.length} ${path.unitLabel ?? task.unitLabel ?? "blocks"}`, className: "right-3 top-3" }}
+              speak={{ text: pathSpeech(path, task, !assessmentMode), className: "right-3 top-3" }}
             >
               <div className="relative p-3">
                 {chosen ? (
@@ -661,7 +670,7 @@ function OrderScene({ task, onCorrect, onWrong }: { task: MeasurePathTask; onCor
                   <MeasuredObject unitPx={unitPx} imageSrc={path.objectImageSrc} label={path.objectLabel} length={path.length} compact />
                 ) : null}
                 <UnitsDisplay unitPx={unitPx} length={path.length} unitLabel={path.unitLabel} unitEmoji={path.unitEmoji} compact />
-                <MeasurementText length={path.length} unitLabel={path.unitLabel} />
+                {assessmentMode ? null : <MeasurementText length={path.length} unitLabel={path.unitLabel} />}
               </div>
             </OrderPiece>
           );
@@ -671,7 +680,7 @@ function OrderScene({ task, onCorrect, onWrong }: { task: MeasurePathTask; onCor
   );
 }
 
-function SameScene({ task, onCorrect, onWrong }: { task: MeasurePathTask; onCorrect: () => void; onWrong: (studentAnswer?: string) => void }) {
+function SameScene({ task, onCorrect, onWrong, assessmentMode }: { task: MeasurePathTask; onCorrect: () => void; onWrong: (studentAnswer?: string) => void; assessmentMode: boolean }) {
   const unitPx = commonPathUnit(task.paths ?? [], task.pathLength ?? 0);
   const paths = task.paths ?? [];
   return (
@@ -681,7 +690,7 @@ function SameScene({ task, onCorrect, onWrong }: { task: MeasurePathTask; onCorr
           <MeasuredObject unitPx={unitPx} imageSrc={task.objectImageSrc} label={task.objectLabel} length={task.pathLength ?? 0} />
         ) : null}
         <UnitsDisplay unitPx={unitPx} length={task.pathLength ?? 0} unitLabel={task.unitLabel} unitEmoji={task.unitEmoji} />
-        <MeasurementText length={task.pathLength ?? 0} unitLabel={task.unitLabel} />
+        {assessmentMode ? null : <MeasurementText length={task.pathLength ?? 0} unitLabel={task.unitLabel} />}
       </div>
       <div className="measurelands-option-bank grid gap-4 md:grid-cols-3">
         {paths.map((path) => (
@@ -692,13 +701,13 @@ function SameScene({ task, onCorrect, onWrong }: { task: MeasurePathTask; onCorr
             className="relative rounded-[26px] border border-[rgba(214,184,108,0.3)] bg-[rgba(255,252,245,0.9)] p-3 text-left transition hover:-translate-y-1"
           >
             <span className="absolute right-3 top-3 z-10">
-              <OptionReadAloudButton text={`${path.objectLabel ?? "Path"}, ${path.length} ${path.unitLabel ?? task.unitLabel ?? "blocks"}`} />
+              <OptionReadAloudButton text={pathSpeech(path, task, !assessmentMode)} />
             </span>
             {path.objectImageSrc ? (
               <MeasuredObject unitPx={unitPx} imageSrc={path.objectImageSrc} label={path.objectLabel} length={path.length} compact />
             ) : null}
             <UnitsDisplay unitPx={unitPx} length={path.length} unitLabel={path.unitLabel} unitEmoji={path.unitEmoji} compact />
-            <MeasurementText length={path.length} unitLabel={path.unitLabel} />
+            {assessmentMode ? null : <MeasurementText length={path.length} unitLabel={path.unitLabel} />}
           </button>
         ))}
       </div>
@@ -709,8 +718,10 @@ function SameScene({ task, onCorrect, onWrong }: { task: MeasurePathTask; onCorr
 /* ── Activity C: build a path of a given number of units ──
  * Prep-friendly construction: the path is correct the moment the right number
  * of units is placed (auto-success, no wrong-answer penalty). Remove lets a
- * child undo and recount while building. */
-function BuildScene({ task, onCorrect }: { task: MeasurePathTask; onCorrect: () => void; onWrong: (studentAnswer?: string) => void }) {
+ * child undo and recount while building. In a quiz (assessmentMode) there is no
+ * "{count} / {target}" readout and the path does not finish by itself: the child
+ * counts the units and presses Check, which can be wrong. */
+function BuildScene({ task, onCorrect, onWrong, assessmentMode }: { task: MeasurePathTask; onCorrect: () => void; onWrong: (studentAnswer?: string) => void; assessmentMode: boolean }) {
   const target = task.targetLength ?? 0;
   const maxUnits = task.maxUnits ?? target + 2;
   const kind = unitKindFromHints(task.unitLabel, task.unitEmoji);
@@ -718,7 +729,7 @@ function BuildScene({ task, onCorrect }: { task: MeasurePathTask; onCorrect: () 
   const [locked, setLocked] = useState(false);
 
   function succeedIfComplete(next: number) {
-    if (next === target) {
+    if (!assessmentMode && next === target) {
       setLocked(true);
       window.setTimeout(() => onCorrect(), 450);
     }
@@ -737,7 +748,13 @@ function BuildScene({ task, onCorrect }: { task: MeasurePathTask; onCorrect: () 
     setCount((c) => c - 1);
   }
 
-  const complete = locked || count === target;
+  const complete = !assessmentMode && (locked || count === target);
+  function check() {
+    if (locked || count === 0) return;
+    setLocked(true);
+    if (count === target) onCorrect();
+    else onWrong(`${count} ${task.unitLabel ?? "blocks"}`);
+  }
 
   return (
     <PathShell badge={task.badgeLabel ?? "Build the Path"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
@@ -745,10 +762,12 @@ function BuildScene({ task, onCorrect }: { task: MeasurePathTask; onCorrect: () 
         {task.objectImageSrc ? (
           <MeasuredObject imageSrc={task.objectImageSrc} label={task.objectLabel} length={target} />
         ) : null}
-        <div className="mb-3 flex items-center justify-center gap-2 text-sm font-black uppercase tracking-[0.16em] text-[#5f4725]">
-          <span className="text-2xl font-black text-[#2c1c07]">{count}</span>
-          <span>/ {target} {task.unitLabel ?? "blocks"}</span>
-        </div>
+        {assessmentMode ? null : (
+          <div className="mb-3 flex items-center justify-center gap-2 text-sm font-black uppercase tracking-[0.16em] text-[#5f4725]">
+            <span className="text-2xl font-black text-[#2c1c07]">{count}</span>
+            <span>/ {target} {task.unitLabel ?? "blocks"}</span>
+          </div>
+        )}
         <div
           data-drop-target="path"
           className="flex min-h-[88px] flex-wrap items-center justify-center gap-1.5 rounded-[22px] border-2 border-dashed px-3 py-4"
@@ -799,6 +818,16 @@ function BuildScene({ task, onCorrect }: { task: MeasurePathTask; onCorrect: () 
           <Undo2 className="h-6 w-6" /> Remove
         </button>
       </div>
+      {assessmentMode ? (
+        <button
+          type="button"
+          onClick={check}
+          disabled={locked || count === 0}
+          className="mx-auto flex min-h-[60px] items-center justify-center rounded-[24px] border-2 border-[#5b21b6] bg-[#5b21b6] px-10 text-xl font-black uppercase text-white shadow-sm transition hover:-translate-y-0.5 disabled:opacity-40"
+        >
+          Check
+        </button>
+      ) : null}
     </PathShell>
   );
 }
@@ -1568,14 +1597,20 @@ function EstimateLongerScene({ task, onCorrect, onWrong }: { task: MeasurePathTa
   );
 }
 
+/**
+ * assessmentMode (weekly quizzes and tests): measured paths print no length, so the child counts the
+ * units laid along each one.
+ */
 export function MeasurelandsPathTaskCard({
   task,
   onCorrect,
   onWrong,
+  assessmentMode = false,
 }: {
   task: MeasurePathTask;
   onCorrect: () => void;
   onWrong: (answer?: string) => void;
+  assessmentMode?: boolean;
 }) {
   const layBlocks = addUnitsKind(task, useLessonLevel()) === "block";
   // Remount question-specific scenes before rendering a replacement task.
@@ -1588,10 +1623,10 @@ export function MeasurelandsPathTaskCard({
   if (task.scene === "intro") return <IntroScene task={task} onCorrect={onCorrect} />;
   if (layBlocks) return <LayBlocksScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
   if (task.scene === "count") return <CountScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
-  if (task.scene === "compare") return <CompareScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
+  if (task.scene === "compare") return <CompareScene task={task} onCorrect={onCorrect} onWrong={onWrong} assessmentMode={assessmentMode} />;
   if (task.scene === "strip") return <StripScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
-  if (task.scene === "order") return <OrderScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
-  if (task.scene === "same") return <SameScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
+  if (task.scene === "order") return <OrderScene task={task} onCorrect={onCorrect} onWrong={onWrong} assessmentMode={assessmentMode} />;
+  if (task.scene === "same") return <SameScene task={task} onCorrect={onCorrect} onWrong={onWrong} assessmentMode={assessmentMode} />;
   if (task.scene === "difference") return <DifferenceScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
   if (task.scene === "reMeasure") return <ReMeasureScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
   if (task.scene === "moreOrFewer") return <MoreOrFewerScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
@@ -1603,5 +1638,5 @@ export function MeasurelandsPathTaskCard({
   if (task.scene === "estimateGuess") return <EstimateGuessScene key={sceneVersion} task={task} onCorrect={onCorrect} onWrong={onWrong} />;
   if (task.scene === "estimateSlider") return <EstimateSliderScene key={sceneVersion} task={task} onCorrect={onCorrect} onWrong={onWrong} />;
   if (task.scene === "estimateLonger") return <EstimateLongerScene key={sceneVersion} task={task} onCorrect={onCorrect} onWrong={onWrong} />;
-  return <BuildScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
+  return <BuildScene task={task} onCorrect={onCorrect} onWrong={onWrong} assessmentMode={assessmentMode} />;
 }

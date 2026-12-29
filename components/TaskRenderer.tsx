@@ -585,7 +585,7 @@ function TaskRendererInner({
     case "measurementCompare":
       return wrapMeasurelands(<MeasurelandsCompareTaskCard key={k} task={t} onCorrect={onC} onWrong={onW} />);
     case "measurePath":
-      return wrapMeasurelands(<MeasurelandsPathTaskCard key={k} task={t} onCorrect={onC} onWrong={onW} />);
+      return wrapMeasurelands(<MeasurelandsPathTaskCard key={k} task={t} onCorrect={onC} onWrong={onW} assessmentMode={assessmentMode} />);
     case "measureValidity":
       return wrapMeasurelands(<MeasurelandsValidityTaskCard key={k} task={t} onCorrect={onC} onWrong={onW} />);
     case "rulerMeasure":
@@ -633,21 +633,21 @@ function TaskRendererInner({
     case "protractor":
       return wrapMeasurelands(<MeasurelandsProtractorCard key={k} task={t} onCorrect={onC} onWrong={onW} assessmentMode={assessmentMode} weeklyQuiz={weeklyQuiz} />);
     case "massMeasure":
-      return wrapMeasurelands(<MeasurelandsMassMeasureCard key={k} task={t} onCorrect={onC} onWrong={onW} />);
+      return wrapMeasurelands(<MeasurelandsMassMeasureCard key={k} task={t} onCorrect={onC} onWrong={onW} assessmentMode={assessmentMode} />);
     case "massUnit":
       return wrapMeasurelands(<MeasurelandsMassUnitCard key={k} task={t} onCorrect={onC} onWrong={onW} />);
     case "massScale":
       return wrapMeasurelands(<MeasurelandsMassScaleCard key={k} task={t} onCorrect={onC} onWrong={onW} />);
     case "capacityMeasure":
-      return wrapMeasurelands(<MeasurelandsCapacityMeasureCard key={k} task={t} onCorrect={onC} onWrong={onW} />);
+      return wrapMeasurelands(<MeasurelandsCapacityMeasureCard key={k} task={t} onCorrect={onC} onWrong={onW} assessmentMode={assessmentMode} />);
     case "durationUnit":
       return wrapMeasurelands(<MeasurelandsDurationUnitCard key={k} task={t} onCorrect={onC} onWrong={onW} />);
     case "weekCycle":
-      return wrapMeasurelands(<MeasurelandsWeekCycleCard key={k} task={t} onCorrect={onC} onWrong={onW} />);
+      return wrapMeasurelands(<MeasurelandsWeekCycleCard key={k} task={t} onCorrect={onC} onWrong={onW} assessmentMode={assessmentMode} />);
     case "calendarFind":
       return wrapMeasurelands(<MeasurelandsCalendarFindCard key={k} task={t} onCorrect={onC} onWrong={onW} />);
     case "calendarNavigate":
-      return wrapMeasurelands(<MeasurelandsCalendarNavigateCard key={k} task={t} onCorrect={onC} onWrong={onW} />);
+      return wrapMeasurelands(<MeasurelandsCalendarNavigateCard key={k} task={t} onCorrect={onC} onWrong={onW} assessmentMode={assessmentMode} />);
     case "calendarEvent":
       return wrapMeasurelands(<MeasurelandsCalendarEventCard key={k} task={t} onCorrect={onC} onWrong={onW} />);
     case "toolChoice":

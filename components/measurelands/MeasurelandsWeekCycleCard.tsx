@@ -202,11 +202,14 @@ function CalendarPage({
   highlightRow,
   caption,
   numbered = false,
+  rowLabels = true,
 }: {
   rows: number;
   highlightRow?: number;
   caption?: string;
   numbered?: boolean;
+  /** "Week 1", "Week 2"… on each row. Off in a quiz that asks how many weeks there are. */
+  rowLabels?: boolean;
 }) {
   const dayLabels = ["M", "T", "W", "T", "F", "S", "S"];
   return (
@@ -227,9 +230,11 @@ function CalendarPage({
                 background: isHighlighted ? "rgba(109,40,217,0.08)" : "rgba(255,255,255,0.72)",
               }}
             >
-              <div className="mb-1 text-left text-[9px] font-black uppercase tracking-[0.16em] text-[#a98b52]">
-                Week {rowIndex + 1}
-              </div>
+              {rowLabels ? (
+                <div className="mb-1 text-left text-[9px] font-black uppercase tracking-[0.16em] text-[#a98b52]">
+                  Week {rowIndex + 1}
+                </div>
+              ) : null}
               <div className="flex flex-wrap items-center justify-center gap-1.5">
                 {dayLabels.map((label, cellIndex) => (
                   <MiniDayCell
@@ -404,12 +409,15 @@ function BuildScene({ task, onCorrect, onWrong }: { task: WeekTask; onCorrect: (
 }
 
 /* ── Activity B: how many days in a week? ── */
-function CountScene({ task, onCorrect, onWrong }: { task: WeekTask; onCorrect: () => void; onWrong: () => void }) {
+function CountScene({ task, onCorrect, onWrong, assessmentMode }: { task: WeekTask; onCorrect: () => void; onWrong: () => void; assessmentMode: boolean }) {
   return (
     <Shell badge={task.badgeLabel ?? "How Many Days?"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
-      <div className="rounded-[24px] border border-[rgba(214,184,108,0.4)] bg-white p-4 shadow-sm">
-        <WeekStrip days={task.items ?? []} />
-      </div>
+      {/* A quiz asks from memory: the strip of one week's days, under its "1 Week" brace, is the answer. */}
+      {assessmentMode ? null : (
+        <div className="rounded-[24px] border border-[rgba(214,184,108,0.4)] bg-white p-4 shadow-sm">
+          <WeekStrip days={task.items ?? []} />
+        </div>
+      )}
       <div className="grid grid-cols-3 gap-3">
         {(task.options ?? []).map((value) => (
           <button
@@ -538,14 +546,16 @@ function WeekOrMonthScene({ task, onCorrect, onWrong }: { task: WeekTask; onCorr
   );
 }
 
-function FindWeeksScene({ task, onCorrect, onWrong }: { task: WeekTask; onCorrect: () => void; onWrong: () => void }) {
+function FindWeeksScene({ task, onCorrect, onWrong, assessmentMode }: { task: WeekTask; onCorrect: () => void; onWrong: () => void; assessmentMode: boolean }) {
   return (
     <Shell badge={task.badgeLabel ?? "Find the Weeks"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
+      {/* A quiz shows the month's rows with no "Week 1…" labels and no tip to count them. */}
       <CalendarPage
         rows={task.weekRows ?? 4}
         highlightRow={typeof task.highlightRow === "number" ? task.highlightRow : undefined}
-        caption={task.visualLabel ?? "A month has several week rows"}
+        caption={assessmentMode ? undefined : task.visualLabel ?? "A month has several week rows"}
         numbered={task.numbered}
+        rowLabels={!assessmentMode}
       />
       <div className="grid grid-cols-3 gap-3">
         {(task.options ?? []).map((value) => (
@@ -564,14 +574,17 @@ function FindWeeksScene({ task, onCorrect, onWrong }: { task: WeekTask; onCorrec
   );
 }
 
-function WhichBiggerScene({ task, onCorrect, onWrong }: { task: WeekTask; onCorrect: () => void; onWrong: () => void }) {
+function WhichBiggerScene({ task, onCorrect, onWrong, assessmentMode }: { task: WeekTask; onCorrect: () => void; onWrong: () => void; assessmentMode: boolean }) {
   const options = task.textOptions ?? [];
   return (
     <Shell badge={task.badgeLabel ?? "Which Is Bigger?"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
-      <div className="grid gap-3 sm:grid-cols-2">
-        <CalendarPage rows={1} caption="1 Week" numbered={task.numbered} />
-        <CalendarPage rows={task.weekRows ?? 4} caption="1 Month" numbered={task.numbered} />
-      </div>
+      {/* A quiz asks from memory: week and month pages drawn to size show which is longer. */}
+      {assessmentMode ? null : (
+        <div className="grid gap-3 sm:grid-cols-2">
+          <CalendarPage rows={1} caption="1 Week" numbered={task.numbered} />
+          <CalendarPage rows={task.weekRows ?? 4} caption="1 Month" numbered={task.numbered} />
+        </div>
+      )}
       <TextChoiceButtons
         options={options}
         onPick={(value) => (value === task.correctTextOption ? onCorrect() : onWrong())}
@@ -581,7 +594,7 @@ function WhichBiggerScene({ task, onCorrect, onWrong }: { task: WeekTask; onCorr
 }
 
 /* ── Activity A: build a month by stacking 4 week-rows (in date order) ── */
-function MonthBuildScene({ task, onCorrect, onWrong }: { task: WeekTask; onCorrect: () => void; onWrong: () => void }) {
+function MonthBuildScene({ task, onCorrect, onWrong, assessmentMode }: { task: WeekTask; onCorrect: () => void; onWrong: () => void; assessmentMode: boolean }) {
   const weeks = task.monthWeeks ?? [];
   const expected = task.orderedIds ?? [];
   const [placed, setPlaced] = useState<string[]>([]);
@@ -609,7 +622,8 @@ function MonthBuildScene({ task, onCorrect, onWrong }: { task: WeekTask; onCorre
         <div className="mx-auto w-full max-w-[520px] rounded-[28px] border border-[rgba(214,184,108,0.4)] bg-[linear-gradient(180deg,rgba(255,252,245,0.98),rgba(252,244,225,0.98))] p-4 shadow-[0_18px_38px_rgba(180,120,20,0.08)]">
           <div className="mb-3 flex items-center justify-between rounded-[18px] bg-[rgba(109,40,217,0.08)] px-4 py-2">
             <div className="text-xs font-black uppercase tracking-[0.18em] text-[#5b21b6]">Calendar Page</div>
-            <div className="text-[11px] font-bold text-[#7c4a12]">1 Month = 4 weeks</div>
+            {/* A quiz does not state the fact or number the slots. */}
+            {assessmentMode ? null : <div className="text-[11px] font-bold text-[#7c4a12]">1 Month = 4 weeks</div>}
           </div>
           <div className="grid gap-2">
             {expected.map((_, i) => {
@@ -626,7 +640,7 @@ function MonthBuildScene({ task, onCorrect, onWrong }: { task: WeekTask; onCorre
                     minHeight: 52,
                   }}
                 >
-                  <div className="mb-1 text-left text-[9px] font-black uppercase tracking-[0.16em] text-[#a98b52]">Week {i + 1}</div>
+                  {assessmentMode ? null : <div className="mb-1 text-left text-[9px] font-black uppercase tracking-[0.16em] text-[#a98b52]">Week {i + 1}</div>}
                   {wk ? <NumberedWeekRow dates={wk.dates} /> : <div className="text-center text-xs font-bold text-[#a98b52]">tap a week to add it</div>}
                 </div>
               );
@@ -759,22 +773,24 @@ export function MeasurelandsWeekCycleCard({
   task,
   onCorrect,
   onWrong,
+  assessmentMode = false,
 }: {
   task: WeekTask;
   onCorrect: () => void;
   onWrong: (answer?: string) => void;
+  assessmentMode?: boolean;
 }) {
   const train = useLessonLevel() === 1;
   if (task.scene === "intro") return <IntroScene task={task} onCorrect={onCorrect} />;
-  if (task.scene === "buildMonth") return <MonthBuildScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
+  if (task.scene === "buildMonth") return <MonthBuildScene task={task} onCorrect={onCorrect} onWrong={onWrong} assessmentMode={assessmentMode} />;
   if (task.scene === "build") return train ? <TrainBuildScene task={task} onCorrect={onCorrect} onWrong={onWrong} /> : <BuildScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
-  if (task.scene === "count") return <CountScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
+  if (task.scene === "count") return <CountScene task={task} onCorrect={onCorrect} onWrong={onWrong} assessmentMode={assessmentMode} />;
   if (task.scene === "next" || task.scene === "missing") {
     if (train) return <TrainGapScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
     return task.scene === "next" ? <NextScene task={task} onCorrect={onCorrect} onWrong={onWrong} /> : <MissingScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
   }
   if (task.scene === "weekOrMonth") return <WeekOrMonthScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
-  if (task.scene === "findWeeks") return <FindWeeksScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
-  if (task.scene === "whichBigger") return <WhichBiggerScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
+  if (task.scene === "findWeeks") return <FindWeeksScene task={task} onCorrect={onCorrect} onWrong={onWrong} assessmentMode={assessmentMode} />;
+  if (task.scene === "whichBigger") return <WhichBiggerScene task={task} onCorrect={onCorrect} onWrong={onWrong} assessmentMode={assessmentMode} />;
   return <WhichWeekScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
 }

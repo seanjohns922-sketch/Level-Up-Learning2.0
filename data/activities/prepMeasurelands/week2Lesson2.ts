@@ -244,7 +244,8 @@ export function buildMeasurelandsWeek2Lesson2QuizTasks(): PracticeTask[] {
       scene: "sequence",
       targetMode: "heaviest",
       prompt: "Which object comes next?",
-      speakText: "The objects are getting heavier. Which one comes next?",
+      // The quiz does not say the pattern ("getting heavier"): spotting it is the question.
+      speakText: "Which object comes next?",
       badgeLabel: "Mass Quiz",
       sequencePrefix: [q4Set[0]!, q4Set[1]!, q4Set[2]!],
       objects: shuffle([q4Correct, q4DistractorA, q4DistractorB]),

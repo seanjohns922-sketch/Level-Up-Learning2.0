@@ -131,6 +131,9 @@ function CapacityMeasure({
   );
 }
 
+/** What a container's read-aloud says: its name, and its cup count only when the count is printed. */
+const containerSpeech = (item: { label: string; cups: number }, withCount: boolean) => (withCount ? `${item.label}, ${item.cups} cups` : item.label);
+
 function unitLabel(unit: CapacityUnit) {
   if (unit === "measuringJug") return "measuring jugs";
   if (unit === "bucket") return "bucket units";
@@ -326,8 +329,9 @@ function CountScene({ task, onCorrect, onWrong }: { task: CapacityTask; onCorrec
 }
 
 /* ── Activity C: which holds more / less? ── */
-function CompareScene({ task, onCorrect, onWrong }: { task: CapacityTask; onCorrect: () => void; onWrong: () => void }) {
+function CompareScene({ task, onCorrect, onWrong, assessmentMode }: { task: CapacityTask; onCorrect: () => void; onWrong: () => void; assessmentMode: boolean }) {
   const items = task.items ?? [];
+  const showCount = !task.hideCounts && !assessmentMode;
   return (
     <Shell badge={task.badgeLabel ?? "Which Holds More?"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
       <div className="grid gap-4 sm:grid-cols-2">
@@ -339,9 +343,9 @@ function CompareScene({ task, onCorrect, onWrong }: { task: CapacityTask; onCorr
             className="relative rounded-[26px] border border-[rgba(214,184,108,0.3)] bg-[rgba(255,252,245,0.9)] p-3 text-left transition hover:-translate-y-1 focus:outline-none focus:ring-4 focus:ring-[rgba(167,139,250,0.25)]"
           >
             <span className="absolute right-3 top-3 z-10">
-              <OptionReadAloudButton text={`${item.label}, ${item.cups} cups`} />
+              <OptionReadAloudButton text={containerSpeech(item, showCount)} />
             </span>
-            <CapacityMeasure imageSrc={item.imageSrc} label={item.label} cups={item.cups} showCount={!task.hideCounts} compact />
+            <CapacityMeasure imageSrc={item.imageSrc} label={item.label} cups={item.cups} showCount={showCount} compact />
           </button>
         ))}
       </div>
@@ -349,8 +353,9 @@ function CompareScene({ task, onCorrect, onWrong }: { task: CapacityTask; onCorr
   );
 }
 
-function OrderScene({ task, onCorrect, onWrong }: { task: CapacityTask; onCorrect: () => void; onWrong: (answer?: string) => void }) {
+function OrderScene({ task, onCorrect, onWrong, assessmentMode }: { task: CapacityTask; onCorrect: () => void; onWrong: (answer?: string) => void; assessmentMode: boolean }) {
   const items = task.items ?? [];
+  const showCount = !assessmentMode;
   const expected = task.orderedIds ?? [];
   const [picked, setPicked] = useState<string[]>([]);
   const [locked, setLocked] = useState(false);
@@ -406,12 +411,12 @@ function OrderScene({ task, onCorrect, onWrong }: { task: CapacityTask; onCorrec
               onPick={() => pick(item.id)}
               disabled={locked || chosen}
               className="relative rounded-[26px] border border-[rgba(214,184,108,0.3)] bg-[rgba(255,252,245,0.9)] p-3 text-left transition hover:-translate-y-1 disabled:opacity-70"
-              speak={{ text: `${item.label}, ${item.cups} cups`, className: "right-3 top-3" }}
+              speak={{ text: containerSpeech(item, showCount), className: "right-3 top-3" }}
             >
               {chosen ? (
                 <div className="absolute right-2 top-2 z-10 inline-flex h-8 w-8 items-center justify-center rounded-full bg-[#0f766e] text-sm font-black text-white">{step + 1}</div>
               ) : null}
-              <CapacityMeasure imageSrc={item.imageSrc} label={item.label} cups={item.cups} showCount compact />
+              <CapacityMeasure imageSrc={item.imageSrc} label={item.label} cups={item.cups} showCount={showCount} compact />
             </OrderPiece>
           );
         })}
@@ -420,14 +425,15 @@ function OrderScene({ task, onCorrect, onWrong }: { task: CapacityTask; onCorrec
   );
 }
 
-function EqualScene({ task, onCorrect, onWrong }: { task: CapacityTask; onCorrect: () => void; onWrong: () => void }) {
+function EqualScene({ task, onCorrect, onWrong, assessmentMode }: { task: CapacityTask; onCorrect: () => void; onWrong: () => void; assessmentMode: boolean }) {
   const items = task.items ?? [];
+  const showCount = !assessmentMode;
   return (
     <Shell badge={task.badgeLabel ?? "Find the Same Capacity"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
       {task.target ? (
         <div className="rounded-[24px] border border-[rgba(167,139,250,0.35)] bg-[rgba(109,40,217,0.06)] p-3">
           <div className="mb-1 text-center text-xs font-black uppercase tracking-[0.16em] text-[#5b21b6]">Match this capacity</div>
-          <CapacityMeasure imageSrc={task.target.imageSrc} label={task.target.label} cups={task.target.cups} showCount compact />
+          <CapacityMeasure imageSrc={task.target.imageSrc} label={task.target.label} cups={task.target.cups} showCount={showCount} compact />
         </div>
       ) : null}
       <div className="grid gap-3 sm:grid-cols-3">
@@ -439,9 +445,9 @@ function EqualScene({ task, onCorrect, onWrong }: { task: CapacityTask; onCorrec
             className="relative rounded-[26px] border border-[rgba(214,184,108,0.3)] bg-[rgba(255,252,245,0.9)] p-3 text-left transition hover:-translate-y-1 focus:outline-none focus:ring-4 focus:ring-[rgba(167,139,250,0.25)]"
           >
             <span className="absolute right-3 top-3 z-10">
-              <OptionReadAloudButton text={`${item.label}, ${item.cups} cups`} />
+              <OptionReadAloudButton text={containerSpeech(item, showCount)} />
             </span>
-            <CapacityMeasure imageSrc={item.imageSrc} label={item.label} cups={item.cups} showCount compact />
+            <CapacityMeasure imageSrc={item.imageSrc} label={item.label} cups={item.cups} showCount={showCount} compact />
           </button>
         ))}
       </div>
@@ -562,19 +568,25 @@ function BetterUnitScene({ task, onCorrect, onWrong }: { task: CapacityTask; onC
   );
 }
 
+/**
+ * assessmentMode (weekly quizzes and tests): measured containers print no cup count, so the child
+ * counts the cups under each one.
+ */
 export function MeasurelandsCapacityMeasureCard({
   task,
   onCorrect,
   onWrong,
+  assessmentMode = false,
 }: {
   task: CapacityTask;
   onCorrect: () => void;
   onWrong: (answer?: string) => void;
+  assessmentMode?: boolean;
 }) {
   if (task.scene === "intro") return <IntroScene task={task} onCorrect={onCorrect} />;
-  if (task.scene === "compare") return <CompareScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
-  if (task.scene === "order") return <OrderScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
-  if (task.scene === "equal") return <EqualScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
+  if (task.scene === "compare") return <CompareScene task={task} onCorrect={onCorrect} onWrong={onWrong} assessmentMode={assessmentMode} />;
+  if (task.scene === "order") return <OrderScene task={task} onCorrect={onCorrect} onWrong={onWrong} assessmentMode={assessmentMode} />;
+  if (task.scene === "equal") return <EqualScene task={task} onCorrect={onCorrect} onWrong={onWrong} assessmentMode={assessmentMode} />;
   if (task.scene === "difference") return <DifferenceScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
   if (task.scene === "fairChoose") return <FairChooseScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
   if (task.scene === "fairJudge") return <FairJudgeScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;

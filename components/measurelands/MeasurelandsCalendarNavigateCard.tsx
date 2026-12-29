@@ -290,14 +290,17 @@ function StepScene({ task, onCorrect, onWrong }: { task: NavTask; onCorrect: () 
 }
 
 /* ── Activity C: calendar explorer — jump one week later/earlier (tap the date) ── */
-function ExploreScene({ task, onCorrect, onWrong }: { task: NavTask; onCorrect: () => void; onWrong: () => void }) {
+function ExploreScene({ task, onCorrect, onWrong, assessmentMode }: { task: NavTask; onCorrect: () => void; onWrong: () => void; assessmentMode: boolean }) {
   const earlier = task.direction === "earlier";
   return (
     <Shell badge={task.badgeLabel ?? "Calendar Explorer"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
-      <div className="mx-auto mb-3 flex max-w-[480px] items-center justify-center gap-2 rounded-full border border-[rgba(167,139,250,0.34)] bg-[rgba(109,40,217,0.08)] px-4 py-2 text-sm font-black text-[#5b21b6]">
-        {earlier ? <ArrowUp className="h-5 w-5" strokeWidth={3} /> : <ArrowDown className="h-5 w-5" strokeWidth={3} />}
-        One week {earlier ? "earlier" : "later"} is one row {earlier ? "up" : "down"}.
-      </div>
+      {/* The lesson's tip; a quiz asks for the date without it. */}
+      {assessmentMode ? null : (
+        <div className="mx-auto mb-3 flex max-w-[480px] items-center justify-center gap-2 rounded-full border border-[rgba(167,139,250,0.34)] bg-[rgba(109,40,217,0.08)] px-4 py-2 text-sm font-black text-[#5b21b6]">
+          {earlier ? <ArrowUp className="h-5 w-5" strokeWidth={3} /> : <ArrowDown className="h-5 w-5" strokeWidth={3} />}
+          One week {earlier ? "earlier" : "later"} is one row {earlier ? "up" : "down"}.
+        </div>
+      )}
       <CalendarGrid
         days={task.days}
         startWeekday={task.startWeekday}
@@ -680,13 +683,15 @@ export function MeasurelandsCalendarNavigateCard({
   task,
   onCorrect,
   onWrong,
+  assessmentMode = false,
 }: {
   task: NavTask;
   onCorrect: () => void;
   onWrong: () => void;
+  assessmentMode?: boolean;
 }) {
   if (task.scene === "intro") return <IntroScene task={task} onCorrect={onCorrect} />;
-  if (task.scene === "explore") return <ExploreScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
+  if (task.scene === "explore") return <ExploreScene task={task} onCorrect={onCorrect} onWrong={onWrong} assessmentMode={assessmentMode} />;
   if (task.scene === "between") return <BetweenScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
   if (task.scene === "whichCount") return <WhichCountScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
   if (task.scene === "until") return <UntilScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;

@@ -145,24 +145,15 @@ const MEASURELANDS: Rule[] = [
   { realm: "measurement", levels: [0], kind: "measurementCompare", tag: "walked to the answer", where: "MeasurelandsMeasureStage", text: "the scene tips, grows or fills to show the answer before the answer buttons wake", when: (t) => usesMeasureStage(compareTask(t)) },
   { realm: "measurement", levels: [0], kind: "measurementCompare", tag: "strategy note", where: "MeasurelandsDaysTrain", text: "the days train has an empty carriage where the answer goes", when: (t) => usesDaysTrain(compareTask(t)) },
   { realm: "measurement", levels: [0], kind: "measurementCompare", scenes: ["sequence"], tag: "strategy note", where: "sequence read-aloud", text: "\"Look at the pattern. They are getting …\"", when: (t) => /getting/i.test(text(t.speakText)) || !text(t.speakText) },
-  { realm: "measurement", levels: [0], kind: "measurePath", scenes: ["build"], tag: "running count", where: "MeasurelandsPathTaskCard build", text: "\"{count} / {target}\" readout; succeeds by itself at the target" },
   { realm: "measurement", levels: [1, 2], kind: "measurePath", scenes: ["build", "count"], tag: "walked to the answer", where: "MeasurelandsMeasureStage add units", text: "blocks stop at the exact length (dashed outline at the target)", when: (t, d) => addUnitsKind(asTask(t), d.level) === "block" },
-  { realm: "measurement", levels: [0, 1, 2], kind: "measurePath", scenes: ["compare", "order", "same"], tag: "answer shown", where: "MeasurelandsPathTaskCard counts", text: "\"{n} blocks\" printed and read under every path" },
   { realm: "measurement", levels: [2], kind: "measurePath", scenes: ["reMeasure"], tag: "walked to the answer", where: "MeasurelandsPathTaskCard reMeasure", text: "guided steps: \"Try smaller blocks →\", then the blocks are laid for the child" },
   { realm: "measurement", levels: [2], kind: "measurePath", scenes: ["measureYourWay"], tag: "walked to the answer", where: "MeasurelandsPathTaskCard measureYourWay", text: "dashed cells show the gap; \"{n} more to fill\"; succeeds by itself" },
   { realm: "measurement", levels: [2], kind: "measurePath", scenes: ["estimateSlider"], tag: "walked to the answer", where: "MeasurelandsPathTaskCard estimateSlider", text: "the slider starts within the marking tolerance of the answer" },
-  { realm: "measurement", levels: ALL, kind: "massMeasure", scenes: ["compare", "equal", "order"], tag: "answer shown", where: "MeasurelandsMassMeasureCard counts", text: "\"· N cubes\" on each scale (read aloud even when hidden)" },
-  { realm: "measurement", levels: ALL, kind: "capacityMeasure", scenes: ["compare", "equal", "order"], tag: "answer shown", where: "MeasurelandsCapacityMeasureCard counts", text: "\"· N cups\" on each container (read aloud even when hidden)" },
   { realm: "measurement", levels: [1, 2], kind: "massMeasure", scenes: ["count"], tag: "walked to the answer", where: "MeasurelandsMeasureStage add cubes", text: "the beam levels at the exact count: \"Level! Count the cubes\"", when: (t, d) => addUnitsKind(asTask(t), d.level) !== null },
   { realm: "measurement", levels: [1, 2], kind: "capacityMeasure", scenes: ["count"], tag: "walked to the answer", where: "MeasurelandsMeasureStage add cups", text: "the container stops at the exact count: \"Full! Count the cups\"", when: (t, d) => addUnitsKind(asTask(t), d.level) !== null },
-  { realm: "measurement", levels: [1], kind: "calendarNavigate", scenes: ["explore"], tag: "strategy note", where: "MeasurelandsCalendarNavigateCard explore", text: "\"One week later is one row down.\"" },
   { realm: "measurement", levels: [2], kind: "calendarNavigate", scenes: ["between", "until"], tag: "running count", where: "MeasurelandsCalendarNavigateCard", text: "\"Days counted: N\" with the path highlighted" },
   { realm: "measurement", levels: [2], kind: "calendarNavigate", scenes: ["whichCount"], tag: "answer shown", where: "MeasurelandsCalendarNavigateCard whichCount", text: "exactly the counted days are drawn dashed" },
   { realm: "measurement", levels: [1], kind: "timeSequence", scenes: ["build"], tag: "strategy note", where: "MeasurelandsTimeSequenceCard build", text: "the gap shows which day's carriage is next" },
-  { realm: "measurement", levels: [1], kind: "weekCycle", scenes: ["count"], tag: "answer shown", where: "MeasurelandsWeekCycleCard count", text: "a strip of exactly 7 day cards under a \"1 WEEK\" brace" },
-  { realm: "measurement", levels: [1], kind: "weekCycle", scenes: ["findWeeks"], tag: "answer shown", where: "MeasurelandsWeekCycleCard findWeeks", text: "rows labelled \"Week 1…Week N\"" },
-  { realm: "measurement", levels: [1], kind: "weekCycle", scenes: ["buildMonth"], tag: "answer shown", where: "MeasurelandsWeekCycleCard buildMonth", text: "\"1 Month = 4 weeks\" with slots Week 1–4" },
-  { realm: "measurement", levels: [1], kind: "weekCycle", scenes: ["whichBigger"], tag: "strategy note", where: "MeasurelandsWeekCycleCard whichBigger", text: "\"1 Week\" and \"1 Month\" pages drawn to size" },
   { realm: "measurement", levels: [0], kind: "balanceScale", tag: "walked to the answer", where: "MeasurelandsBalanceScaleCard pile", text: "live \"Balanced!\" verdict; succeeds by itself once balanced", when: (t) => t.scales == null && t.judge == null && t.fixActions == null },
   { realm: "measurement", levels: [2], kind: "toolChoice", scenes: ["measureIt"], tag: "running count", where: "MeasurelandsToolChoiceCard measureIt", text: "exactly `target` dashed slots and \"0 / {target}\"; succeeds by itself" },
   { realm: "measurement", levels: [2], kind: "toolChoice", scenes: ["estimateReveal"], tag: "walked to the answer", where: "MeasurelandsToolChoiceCard estimateReveal", text: "Reveal shows the counts and Continue always marks it correct" },
@@ -210,10 +201,11 @@ function numberScreenHelp(item: Item, draw: Draw): QuizHelp[] {
     if (draw.week === 9) found.push(help("strategy note", "week 9 rows outlined", "every group is outlined in amber"));
   }
   if (draw.level === 0) {
+    // Touch to count marks objects without counting them; acting out a change says nothing once it is
+    // done; the part-whole picture draws only the known part (no ten-frame cells to count).
     const board = groundQuizHandsOn(item as Parameters<typeof groundQuizHandsOn>[0]);
-    if (board === "touch") found.push(help("running count", "Ground touch count", "a count chip goes up with each touch"));
-    if (board === "pair" || board === "act" || board === "hop") found.push(help("walked to the answer", `Ground ${board} board`, board === "pair" ? "leftovers glow after pairing" : board === "act" ? "\"Now count them all\"; trays fill" : "Numbot hops along the stones"));
-    if (visual?.type === "ground_quiz_part_whole" && typeof visual.whole === "number" && visual.whole <= 10) found.push(help("answer shown", "Ground part-whole ten frame", "the empty ten-frame cells are the missing part"));
+    if (board === "pair" || board === "hop") found.push(help("walked to the answer", `Ground ${board} board`, board === "pair" ? "leftovers glow after pairing" : "Numbot hops along the stones"));
+    if (board === "act" && visual?.type === "ground_quiz_share") found.push(help("walked to the answer", "Ground act board", "a tap deals each object to the emptiest tray, and a full tray opens the next"));
   }
   if (level1Board === "array") found.push(help("running count", "Level 1 array pile", "\"{total} left in the pile\" and running row totals"));
   if (level1Board === "share" || level1Board === "group" || level1Board === "split") found.push(help("running count", `Level 1 ${level1Board} board`, "a live total per group or \"a + b so far\""));
