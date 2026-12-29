@@ -171,8 +171,13 @@ let checks = 0;
     const match = /^(\d+) ([+-]) (\d+) = (\d+)$/.exec(equation);
     return Boolean(match) && (match![2] === "+" ? Number(match![1]) + Number(match![3]) : Number(match![1]) - Number(match![3])) === Number(match![4]);
   };
-  for (const question of [...lessonOf(6, 3), ...lessonOf(8, 1)]) {
+  for (const question of lessonOf(8, 1)) {
     assert(question.options!.every(isTrue), `${question.id} has a false equation beside the answer: ${question.options!.join(" | ")}.`);
+  }
+  // Week 6 Lesson 3 (typed, L1-1): the known addition fact is given and the subtraction is typed from it.
+  for (const question of lessonOf(6, 3)) {
+    const match = /^(\d+) \+ (\d+) = (\d+)\. So (\d+) − (\d+) = __$/.exec(question.prompt);
+    assert(question.kind === "typed" && match && isTrue(`${match[1]} + ${match[2]} = ${match[3]}`) && match[4] === match[3] && match[5] === match[1] && question.correctValue === match[2], `${question.id} does not derive the subtraction from its addition fact: "${question.prompt}".`);
   }
   // Week 8's diagrams are its own, not Week 6's again.
   const parts = (week: number) => lessonOf(week, 2).map((question) => (question.visual?.type === "part_whole" ? `${question.visual.whole}/${question.visual.knownPart}` : question.id));
