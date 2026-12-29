@@ -119,16 +119,40 @@ export function sortTaskHard(round: number, target: number): PracticeTask {
   return makeSortTask(round, target, 10);
 }
 
+// Record data with tally marks: the answers are shown as pictures, and the child tallies one of them
+// (one mark per picture, every fifth across the bundle) without a running number to copy.
 export function tallyRecordTask(round: number, target: number): PracticeTask {
   const survey = pick(SURVEYS, round);
   const cat = pick(survey.cats, round + 1);
-  const count = tallyCountFor(round);
+  const count = pick([6, 7, 8, 9, 10, 11, 12], round);
+  const others = survey.cats.filter((other) => other.id !== cat.id);
+  const groups = [
+    { cat, n: count },
+    { cat: others[0]!, n: 2 + (round % 4) },
+    { cat: others[1]!, n: 3 + ((round + 2) % 3) },
+  ];
+  const observations = interleaveObservations(groups, round);
+  const plural = isDays(survey) ? `${cat.label} days` : `answers for ${cat.label}`;
   return {
-    kind: "statisticaTally", mode: "record", target, count, label: cat.label.toLowerCase(),
-    prompt: `Make a tally to record ${count} for "${cat.label}".`,
-    speakText: "A tally records data with marks. Every fifth mark goes across the bundle so the marks are easy to count in fives.",
-    feedback: { correct: "Great tally — you recorded the data.", wrong: `Make one mark for each, and cross every fifth mark: ${count} in all.` },
+    kind: "statisticaTally", mode: "record", target, count, label: cat.label.toLowerCase(), observations,
+    prompt: `${survey.question} Make a tally of the ${plural}.`,
+    speakText: `Look at each picture. Make one tally mark for each ${cat.label}. Every fifth mark goes across the bundle.`,
+    feedback: { correct: "Great tally — you recorded the data.", wrong: `There are ${count} ${cat.label} pictures: one mark each, crossing every fifth.` },
   };
+}
+
+/** The answers in the order they came in: categories mixed, the same for a given round. */
+function interleaveObservations(groups: Array<{ cat: Cat; n: number }>, round: number) {
+  const left = groups.map((group) => group.n);
+  const total = left.reduce((a, b) => a + b, 0);
+  const out: Array<{ label: string; color: string }> = [];
+  for (let step = 0; out.length < total; step += 1) {
+    const at = (step * 2 + round) % groups.length;
+    const pickAt = left[at]! > 0 ? at : left.findIndex((n) => n > 0);
+    left[pickAt]! -= 1;
+    out.push({ label: groups[pickAt]!.cat.label, color: groups[pickAt]!.cat.color });
+  }
+  return out;
 }
 
 export function tallyReadTask(round: number, target: number): PracticeTask {
