@@ -1805,7 +1805,7 @@ export function Year2LessonEngine({
                     showMeWhy={sheetShowMeWhy ? { heading: "Not quite.", subheading: "Keep going!", replay: wrongReplay, speechLabel: "Read feedback" } : undefined}
                     realmId={realmId}
                     answerLabel={isConstructedAnswer || currentQuestion?.kind === "typed_response" || handsOnTyped || (level3Plan && level3Typed(level3Plan)) || (number46Plan && numberPlanTyped(number46Plan)) || (pattern46Plan && pattern46Typed(pattern46Plan)) ? "You entered" : "You chose"}
-                    studentAnswer={<FeedbackValue value={withCommas(wrongFeedback.studentAnswer, `${currentQuestion?.prompt ?? ""} ${wrongFeedback.explanation}`)} unit={feedbackUnit} labels={feedbackLabels} />}
+                    studentAnswer={<FeedbackValue value={withCommas(wrongFeedback.studentAnswer, `${currentQuestion?.prompt ?? ""} ${wrongFeedback.explanation}`)} unit={feedbackUnit} labels={feedbackLabels} asEntered />}
                     correctAnswer={<FeedbackValue value={withCommas(wrongFeedback.correctAnswer, `${currentQuestion?.prompt ?? ""} ${wrongFeedback.explanation}`)} unit={feedbackUnit} labels={feedbackLabels} />}
                     explanation={wrongFeedback.explanation}
                     speech={{

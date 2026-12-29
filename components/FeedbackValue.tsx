@@ -2,7 +2,8 @@
 import { MathFormattedText } from "@/components/FractionText";
 
 /** Feedback values read like the question: true minus signs and stacked fractions. */
-export default function FeedbackValue({ value, unit, labels }: { value: unknown; unit?: string; labels?: string[] }) {
+/** `asEntered`: the child's own answer, shown exactly as typed (no "= 1111" after "9999/9", L5N-13). */
+export default function FeedbackValue({ value, unit, labels, asEntered = false }: { value: unknown; unit?: string; labels?: string[]; asEntered?: boolean }) {
   let text = String(value ?? "").trim();
   // Two-box times and durations read as a time, not a list: "17, 0" → "17:00", "12, 15" → "12 min 15 s".
   const pair = labels?.length === 2 ? text.match(/^(\d+),\s*(\d+)$/) : null;
@@ -21,7 +22,7 @@ export default function FeedbackValue({ value, unit, labels }: { value: unknown;
   }
   // An improper fraction also shows its mixed number, so it matches working that ends "= −4 11/12".
   const improper = text.match(/^(-?)(\d+)\/(\d+)$/);
-  if (improper && Number(improper[2]) > Number(improper[3])) {
+  if (!asEntered && improper && Number(improper[2]) > Number(improper[3])) {
     const [n, d] = [Number(improper[2]), Number(improper[3])];
     text = `${text} = ${improper[1]}${Math.floor(n / d)}${n % d ? ` ${n % d}/${d}` : ""}`;
   }

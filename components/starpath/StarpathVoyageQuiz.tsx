@@ -720,7 +720,7 @@ export default function StarpathVoyageQuiz({
                       <div className="mt-2 font-[family-name:var(--font-display)] text-xl font-black text-slate-950"><MathFormattedText text={taskPrompt(reviewTask)} compactFractions /></div>
                       <div className="mt-3 grid gap-2 sm:grid-cols-2">
                         <div className="rounded-xl border-2 border-orange-200 bg-orange-50 px-4 py-3 text-base font-bold text-orange-900">
-                          <span className="font-black">Your answer:</span> <FeedbackValue value={studentAnswerForReview(reviewTask, responses[String(questionIndex)])} unit={reviewUnit(reviewTask)} labels={reviewLabels(reviewTask)} />
+                          <span className="font-black">Your answer:</span> <FeedbackValue value={studentAnswerForReview(reviewTask, responses[String(questionIndex)])} unit={reviewUnit(reviewTask)} labels={reviewLabels(reviewTask)} asEntered />
                         </div>
                         <div className="rounded-xl border-2 border-emerald-300 bg-emerald-50 px-4 py-3 text-base font-bold text-emerald-900">
                           <span className="font-black">Correct answer:</span> <FeedbackValue value={correctAnswerForReview(reviewTask)} unit={reviewUnit(reviewTask)} labels={reviewLabels(reviewTask)} />

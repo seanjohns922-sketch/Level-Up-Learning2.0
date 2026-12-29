@@ -505,6 +505,13 @@ for (let week = 1; week <= 7; week += 1) {
   assert(engine.includes('answerLabel={isConstructedAnswer || currentQuestion?.kind === "typed_response" ||'), "A typed answer's sheet must say You entered");
 }
 
+// L5N-13: the child's own fraction shows as typed ("9999/9", not "9999/9 = 1111"); the right answer keeps its mixed form.
+{
+  const feedbackValue = readFileSync(path.join(process.cwd(), "components/FeedbackValue.tsx"), "utf8");
+  const engine = readFileSync(path.join(process.cwd(), "components/lesson/Year2LessonEngine.tsx"), "utf8");
+  assert(feedbackValue.includes("if (!asEntered && improper") && /studentAnswer=\{<FeedbackValue [^>]*asEntered \/>\}/.test(engine), "The child's fraction must show exactly as typed");
+}
+
 // PP5-17 / PP5-18 / PP5-22: Pattern Peaks quiz praise reads "Correct!" (Levels 3-6), the lesson home lists no
 // internal activity name, and Lesson 3 leads to the week's quiz, or the post-test in the last week.
 {
