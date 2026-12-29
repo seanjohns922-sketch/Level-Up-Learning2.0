@@ -559,6 +559,7 @@ const statistica: Builder = (t, ctx) => {
   const counts = (list: Category[]) => listAnd(list.map((c) => `${c.label} ${c.count}`));
   switch (t.kind) {
     case "statisticaTally":
+      if (t.mode === "list") return show(null, `Point to each answer in the list and count only ${t.label}: there are ${t.count}.`);
       return show({ kind: "columns", tally: true, things: [{ label: t.label ?? "Tally", value: t.count, tone: "right" }] }, `Count the bundles by 5s${t.count % 5 ? ", then count on the extra marks" : ""}: ${t.count}.`);
     case "statisticaGraph": case "statisticaTapGraph": case "statisticaRank": case "statisticaGap": {
       if (!cats.length) return null;
@@ -567,10 +568,17 @@ const statistica: Builder = (t, ctx) => {
       const ask = t.kind === "statisticaGap" ? ` The difference is ${t.difference}.` : t.ask === "most" || /MOST/.test(t.prompt ?? "") ? " The tallest column has the most." : t.ask === "least" || /FEWEST|LEAST/.test(t.prompt ?? "") ? " The shortest column has the fewest." : "";
       return show({ kind: "columns", things: columns(ordered, right, ctx) }, `Count each column: ${counts(ordered)}.${ask}`);
     }
-    case "statisticaCollect": case "statisticaSort": {
+    case "statisticaCollect": {
+      // The column the question asks about (tallest or shortest) is the one marked right.
       const items: { category: string }[] = t.items ?? [];
       const withCounts = cats.map((c) => ({ ...c, count: items.filter((i) => i.category === c.id).length }));
-      return withCounts.length ? show({ kind: "columns", things: columns(withCounts, [], ctx) }, `Put each one in its group: ${counts(withCounts)}.`) : null;
+      return withCounts.length ? show({ kind: "columns", things: columns(withCounts, t.correctOptionIds ?? [], ctx) }, `Count each column: ${counts(withCounts)}.`) : null;
+    }
+    case "statisticaSort": {
+      // Which card goes where (STAT1-22), not only how many in each group.
+      const items: { label: string; category: string }[] = t.items ?? [];
+      const groups = cats.map((c) => ({ ...c, count: items.filter((i) => i.category === c.id).length, names: items.filter((i) => i.category === c.id).map((i) => i.label) }));
+      return groups.length ? show({ kind: "columns", things: columns(groups, [], ctx) }, `Each card goes in its own group. ${groups.map((g) => `${g.label}: ${g.names.join(", ")}`).join(". ")}.`) : null;
     }
     default: return null;
   }

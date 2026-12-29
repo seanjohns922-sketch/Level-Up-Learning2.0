@@ -24,7 +24,7 @@
      {
       "type": "counters",
       "n": 1,
-      "icon": "🍎",
+      "icon": "data:apple",
       "focus": [
        2
       ]
@@ -32,7 +32,7 @@
      {
       "type": "counters",
       "n": 1,
-      "icon": "🍎",
+      "icon": "data:apple",
       "focus": [
        2
       ]
@@ -40,7 +40,7 @@
      {
       "type": "counters",
       "n": 1,
-      "icon": "🍌",
+      "icon": "data:banana",
       "focus": [
        2
       ]
@@ -48,7 +48,7 @@
      {
       "type": "counters",
       "n": 1,
-      "icon": "🍎",
+      "icon": "data:apple",
       "focus": [
        2
       ]
@@ -57,7 +57,7 @@
     [
      {
       "type": "pictograph",
-      "icon": "🍎",
+      "icon": "data:apple",
       "rows": [
        {
         "label": "Apple",
@@ -71,7 +71,7 @@
      },
      {
       "type": "pictograph",
-      "icon": "🍌",
+      "icon": "data:banana",
       "rows": [
        {
         "label": "Banana",
@@ -147,7 +147,7 @@
      {
       "type": "counters",
       "n": 1,
-      "icon": "☀️",
+      "icon": "data:sunny",
       "focus": [
        1
       ]
@@ -155,7 +155,7 @@
      {
       "type": "counters",
       "n": 1,
-      "icon": "☀️",
+      "icon": "data:sunny",
       "focus": [
        1
       ]
@@ -163,7 +163,7 @@
      {
       "type": "counters",
       "n": 1,
-      "icon": "☁️",
+      "icon": "data:cloudy",
       "focus": [
        1
       ]
@@ -171,7 +171,7 @@
      {
       "type": "counters",
       "n": 1,
-      "icon": "☀️",
+      "icon": "data:sunny",
       "focus": [
        1
       ]
@@ -180,7 +180,7 @@
     [
      {
       "type": "pictograph",
-      "icon": "☀️",
+      "icon": "data:sunny",
       "rows": [
        {
         "label": "Sunny",
@@ -195,7 +195,7 @@
      },
      {
       "type": "pictograph",
-      "icon": "☁️",
+      "icon": "data:cloudy",
       "rows": [
        {
         "label": "Cloudy",
@@ -228,7 +228,7 @@
      {
       "type": "counters",
       "n": 1,
-      "icon": "🐱",
+      "icon": "data:cat",
       "label": "cat",
       "focus": [
        1
@@ -237,7 +237,7 @@
      {
       "type": "counters",
       "n": 1,
-      "icon": "🐶",
+      "icon": "data:dog",
       "label": "dog",
       "focus": [
        1
@@ -246,7 +246,7 @@
      {
       "type": "counters",
       "n": 1,
-      "icon": "🐱",
+      "icon": "data:cat",
       "label": "cat",
       "focus": [
        1
@@ -255,7 +255,7 @@
      {
       "type": "counters",
       "n": 1,
-      "icon": "🐟",
+      "icon": "data:fish",
       "label": "fish",
       "focus": [
        1
@@ -385,7 +385,7 @@
     [
      {
       "type": "pictograph",
-      "icon": "🍎",
+      "icon": "data:apple",
       "rows": [
        {
         "label": "Apples",
@@ -429,15 +429,17 @@
     [
      {
       "type": "pictograph",
-      "icon": "⭐",
+      "icon": "data:swimming",
       "rows": [
        {
         "label": "Swimming",
-        "n": 5
+        "n": 5,
+        "icon": "data:swimming"
        },
        {
-        "label": "Tennis",
-        "n": 2
+        "label": "Running",
+        "n": 2,
+        "icon": "data:running"
        }
       ],
       "focus": [
@@ -477,7 +479,7 @@
     [
      {
       "type": "pictograph",
-      "icon": "☀️",
+      "icon": "data:sunny",
       "rows": [
        {
         "label": "Sunny",
@@ -490,7 +492,7 @@
      },
      {
       "type": "pictograph",
-      "icon": "🌧️",
+      "icon": "data:rainy",
       "rows": [
        {
         "label": "Rainy",
@@ -675,7 +677,7 @@
     [
      {
       "type": "pictograph",
-      "icon": "🚶",
+      "icon": "data:walk",
       "rows": [
        {
         "label": "Walk",
@@ -865,7 +867,7 @@
  },
  "6:2": {
   "idea": "Show the data in a display so it is easy to read.",
-  "example": "Soccer 4, Netball 2 → 4 pictures, 2 pictures",
+  "example": "Soccer 4, Running 2 → 4 pictures, 2 pictures",
   "steps": [
    "Draw one picture for each vote.",
    "Put each answer in its own row or column.",
@@ -878,26 +880,17 @@
     [
      {
       "type": "pictograph",
-      "icon": "⚽",
+      "icon": "data:soccer",
       "rows": [
        {
         "label": "Soccer",
-        "n": 4
-       }
-      ],
-      "focus": [
-       1,
-       2,
-       3
-      ]
-     },
-     {
-      "type": "pictograph",
-      "icon": "🏐",
-      "rows": [
+        "n": 4,
+        "icon": "data:soccer"
+       },
        {
-        "label": "Netball",
-        "n": 2
+        "label": "Running",
+        "n": 2,
+        "icon": "data:running"
        }
       ],
       "focus": [

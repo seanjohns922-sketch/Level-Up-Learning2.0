@@ -17,7 +17,8 @@ export { movePlacement } from "@/lib/sort-placement";
 /**
  * Drag into the groups: cards wait in a tray and are dragged into labelled hoops. A tap (or Enter)
  * picks a card up, then a tap on a hoop drops it there, so no child is stuck if dragging is hard.
- * A card already in a hoop goes back to the tray when tapped. The tray disappears once it is empty.
+ * A card already in a hoop goes back to the tray when tapped, unless a card is held: then the tap drops
+ * the held card in that hoop. The tray disappears once it is empty.
  * Marking stays with the card that uses this: it decides when to check and what a mistake means.
  */
 export default function SortHoops<T extends HoopItem>({ items, hoops, placement, onPlace, renderItem, statusOf, locked = false, trayLabel = "To sort", slim = false }: {
@@ -61,8 +62,8 @@ export default function SortHoops<T extends HoopItem>({ items, hoops, placement,
       {inHoop
         ? <button type="button" disabled={locked} aria-label={`Take ${item.label} out`} onClick={(event) => {
             event.stopPropagation();
-            // Slim hoops fill with cards: while a card is held, a tap on any card in a hoop drops it in that hoop.
-            if (slim && holding) tapHoop(placement[item.id]!);
+            // While a card is held, a tap on a card already in a hoop drops the held card in that hoop.
+            if (holding) tapHoop(placement[item.id]!);
             else onPlace(item.id, null);
           }} className={look}>{renderItem(item)}</button>
         : <DragPiece label={`Sort ${item.label}`} disabled={locked} accepts={(target) => target.startsWith(HOOP_PREFIX)} onPlace={(target) => drop(item.id, target)} className={look}>{renderItem(item)}</DragPiece>}

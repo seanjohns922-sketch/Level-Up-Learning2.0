@@ -31,15 +31,17 @@ type Props = {
   axisStep?: number;
   // Level 3 build: drag each bar's top to its value (or tap the height, or use the arrow keys).
   dragBars?: { step: number; disabled: boolean; onChange: (index: number, value: number) => void };
+  // The graph's heading ("Favourite Fruit"), so "children" and "days" say what was counted.
+  title?: string;
 };
 
 // The shared premium data-plot used by every Statistica graph card: column
 // tracks, a grounded baseline, interval gridlines and adaptive cell sizing so
 // small data gets big icons and tall columns still fit.
-export default function StatisticaPlot({ categories, display, values, onColumnClick, selectedIds = [], statusById = {}, footer, cell, labelReadAloud = true, axisMax, dense = false, axisStep, dragBars }: Props) {
+export default function StatisticaPlot({ categories, display, values, onColumnClick, selectedIds = [], statusById = {}, footer, cell, labelReadAloud = true, axisMax, dense = false, axisStep, dragBars, title }: Props) {
   const bright = useLevel1Look();
-  // Level 1 picture graphs that count past 12 get taller rows, so each picture is big enough to count on an iPad.
   const lessonLevel = useLessonLevel();
+  // Level 1 displays are one-to-one: the pictures are counted, so the axis has no numbers to read (L1-13).
   const levelOne = lessonLevel === 1;
   // Level 3-6 graphs fit iPad screens by being shorter, not by shrinking: wide columns and big labels stay readable.
   const largePlot = lessonLevel !== null && lessonLevel >= 3 && lessonLevel <= 6;
@@ -53,8 +55,8 @@ export default function StatisticaPlot({ categories, display, values, onColumnCl
   // Columns can pack tighter than object/picture icons, so a tall by-10s scale
   // (rows up to ~40) still renders at the same ~360px height as a small graph.
   const minUnit = display === "columns" ? 9 : 14;
-  const tallPictures = levelOne && bright && display === "pictures" && rows > 12;
-  const unit = Math.max(tallPictures ? 25 : minUnit, Math.min(bright ? 46 : 34, Math.floor((largePlot ? 300 : bright ? 420 : 360) / rows)));
+  // Level 1 graphs (10 or fewer per column) stay short enough that Check fits on an iPad.
+  const unit = Math.max(minUnit, Math.min(bright ? 46 : 34, Math.floor((largePlot ? 300 : levelOne ? 340 : bright ? 420 : 360) / rows)));
   const cellGap = bright ? 0 : Math.max(2, Math.min(6, Math.round(unit * 0.16)));
   const cellSize = unit - cellGap;
   const plotH = rows * unit;
@@ -71,7 +73,7 @@ export default function StatisticaPlot({ categories, display, values, onColumnCl
   // Bright graphs fill each space between two lines with one picture tile, so the top tile reads off the scale.
   const defaultCell = (cat: PlotCat, key: number) =>
     bright && display === "pictures" ? (
-      <div key={key} className="grid place-items-center rounded-md" style={{ height: unit - 2, width: "88%", margin: "1px 0", background: `${cat.color}22`, boxShadow: `inset 0 0 0 1.5px ${cat.color}77` }}><DataIcon name={cat.label} color={cat.color} size={Math.round(unit * (tallPictures ? 0.84 : 0.72))} /></div>
+      <div key={key} className="grid place-items-center rounded-md" style={{ height: unit - 2, width: "88%", margin: "1px 0", background: `${cat.color}22`, boxShadow: `inset 0 0 0 1.5px ${cat.color}77` }}><DataIcon name={cat.label} color={cat.color} size={Math.round(unit * 0.72)} /></div>
     ) : display === "pictures" ? (
       <div key={key} className="grid place-items-center drop-shadow-[0_1px_1px_rgba(0,0,0,0.25)]" style={{ height: cellSize, width: cellSize }}><DataIcon name={cat.label} color={cat.color} size={cellSize} /></div>
     ) : (
@@ -80,10 +82,11 @@ export default function StatisticaPlot({ categories, display, values, onColumnCl
 
   return (
     <div data-statistica-plot={bright ? "bright" : undefined} data-statistica-plot-size={largePlot ? "large" : undefined} className={`mx-auto ${dense ? (largePlot ? "max-w-[380px]" : "max-w-[300px]") : largePlot ? "max-w-2xl" : "max-w-lg"} rounded-2xl border border-[#f2bc45]/35 bg-gradient-to-b from-[#1c3226] to-[#101d15] ${dense ? "p-3 pt-2" : "p-4 pt-3"} shadow-[inset_0_1px_0_rgba(255,240,199,0.14),0_12px_32px_rgba(0,0,0,0.32)]`}>
+      {title ? <div className="mb-2 text-center text-sm font-black uppercase tracking-[0.12em] text-[#fff0c7]" data-plot-title>{title}</div> : null}
       <div className="relative mx-auto" style={{ height: plotH }}>
         {stops.map((v) => (
           <div key={v} className="pointer-events-none absolute right-0 flex items-center" style={{ left: AXIS, bottom: v * unit }}>
-            <span className="absolute -translate-x-full -translate-y-1/2 pr-1.5 text-right text-[9px] font-black tabular-nums text-[#f2bc45]/60" style={{ left: 0 }}>{v}</span>
+            {levelOne ? null : <span className="absolute -translate-x-full -translate-y-1/2 pr-1.5 text-right text-[9px] font-black tabular-nums text-[#f2bc45]/60" style={{ left: 0 }}>{v}</span>}
             <div className="h-px w-full" style={{ borderTop: bright ? "1.5px solid #dbe7d3" : "1px dashed rgba(242,188,69,0.16)" }} />
           </div>
         ))}

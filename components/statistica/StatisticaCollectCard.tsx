@@ -25,8 +25,9 @@ function useCollectAnswer({ task, onCorrect, onWrong }: Props, collected: () => 
   function submit() {
     if (settled || !chosen) return;
     setSettled(true);
-    const response = JSON.stringify({ collected: collected(), chosen });
-    if (task.correctOptionIds.includes(chosen)) onCorrect(response); else onWrong(response);
+    // The record keeps what was collected; a mistake shows the child's answer in words (STAT1-01).
+    if (task.correctOptionIds.includes(chosen)) onCorrect(JSON.stringify({ collected: collected(), chosen }));
+    else onWrong(task.categories.find((cat) => cat.id === chosen)?.label ?? chosen);
   }
   const answer = (
     <>

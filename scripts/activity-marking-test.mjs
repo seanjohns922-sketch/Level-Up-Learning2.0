@@ -436,7 +436,8 @@ for (const type of ['percent_structured_method', 'discount_step_method', 'multi_
   for (const values of [[4, 2, 6], [4, 2, 5], [0, 0, 0], [6, 2, 4]]) {
     const buttons = build(null, values);
     for (const level of [2, 3]) assert.deepEqual(build(level, values), buttons, `Level ${level} drag marks ${values} like the + and − buttons`);
-    assert.deepEqual(buttons, values.join() === '4,2,6' ? { correct: ['[4,2,6]'], wrong: [] } : { correct: [], wrong: [values.join(',')] });
+    // A mistake is recorded in words, as the review shows it: "Apple 4, Banana 2, Grapes 5".
+    assert.deepEqual(buttons, values.join() === '4,2,6' ? { correct: ['[4,2,6]'], wrong: [] } : { correct: [], wrong: [task.categories.map((c, i) => `${c.label} ${values[i]}`).join(', ')] });
     checks += 3;
   }
   assert.equal(activityHarness('components/statistica/StatisticaGraphCard.tsx', { task, onCorrect() {}, onWrong() {} }, 'default', { context: atLevel(1) }).nodes('default').find((node) => node.props.categories === task.categories).props.dragBars, undefined, 'Level 1 keeps + and −');

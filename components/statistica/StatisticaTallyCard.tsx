@@ -38,7 +38,41 @@ function TallyMarks({ n, size }: { n: number; size?: number }) {
   );
 }
 
-export default function StatisticaTallyCard({ task, onCorrect, onWrong }: { task: Task; onCorrect: (response?: string) => void; onWrong: (answer?: string) => void }) {
+type Props = { task: Task; onCorrect: (response?: string) => void; onWrong: (answer?: string) => void };
+
+/** Level 1 "Lists": the answers written one after another, numbered, and the child types how many said one of them. */
+function ListCount({ task, onCorrect, onWrong }: Props) {
+  const [settled, setSettled] = useState(false);
+  const observations = task.observations ?? [];
+  function submit(text: string) {
+    if (settled || !text.trim()) return;
+    setSettled(true);
+    if (Number(text) === task.count) onCorrect(text); else onWrong(text);
+  }
+  return (
+    <div className="space-y-4">
+      <TaskHeading prompt={task.prompt} speech={`${task.prompt} ${observations.map((o) => o.label).join(", ")}.`} />
+      <div className="mx-auto grid w-full max-w-3xl items-start gap-4 lg:grid-cols-[minmax(0,1fr)_280px]">
+        <ol className="grid grid-cols-2 gap-x-6 gap-y-1.5 rounded-xl border-2 border-[#b9caaa] bg-[#fffaf0] px-5 py-4 sm:grid-cols-3" aria-label="The list of answers">
+          {observations.map((observation, index) => (
+            <li key={index} className="flex items-center gap-2 text-lg font-black text-[#244531]">
+              <span className="w-6 text-right text-sm text-[#7a5d33]">{index + 1}.</span>
+              <DataIcon name={observation.label} size={26} />
+              {observation.label}
+            </li>
+          ))}
+        </ol>
+        <SlimTypedAnswer tone="statistica" label={task.prompt.replace(/^Here is a list of answers\. /, "")} units={[""]} ready={!settled} waitingNote="" onSubmit={([typed]) => submit(typed ?? "")} />
+      </div>
+    </div>
+  );
+}
+
+export default function StatisticaTallyCard(props: Props) {
+  return props.task.mode === "list" ? <ListCount {...props} /> : <TallyCard {...props} />;
+}
+
+function TallyCard({ task, onCorrect, onWrong }: Props) {
   const isRecord = task.mode === "record";
   // Levels 1 to 3 draw each tally mark with a tap.
   const level = useLessonLevel();

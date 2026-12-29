@@ -193,12 +193,13 @@ export function level1Answer(task: PracticeTask): string | null {
     case "starpathRouteDebug": { const i = t.steps.findIndex((s: { id: string }) => s.id === t.wrongStepId); return `Step ${i + 1}, ${t.steps[i].direction}`; }
     case "starpathDirectionPath": return t.steps.map((s: { direction: string }) => s.direction).join(", ");
     case "starpathDirectionChoice": return t.options.find((o: { id: string }) => o.id === t.correctOptionId)?.direction ?? null;
-    case "statisticaCollect":
-      return t.categories.map((c: { id: string; label: string }) => `${c.label} ${t.items.filter((i: { category: string }) => i.category === c.id).length}`).join(", ");
+    // The answer to the question asked about the collected data (STAT1-01), not the counts.
+    case "statisticaCollect": return t.categories.find((c: { id: string }) => c.id === t.correctOptionIds[0])?.label ?? null;
     case "statisticaSort":
       return t.categories.map((c: { id: string; label: string }) => `${c.label}: ${t.items.filter((i: { category: string }) => i.category === c.id).map((i: { label: string }) => i.label).join(", ")}`).join(". ");
     case "statisticaTally":
       if (t.mode === "record") return each(t.count, "marks");
+      if (t.mode === "list") return String(t.count);
       return t.options.find((o: { id: string }) => t.correctOptionIds.includes(o.id))?.label ?? null;
     case "statisticaGraph":
       if (t.mode === "build") return t.categories.map((c: { label: string; count: number }) => `${c.label} ${c.count}`).join(", ");

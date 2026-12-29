@@ -2,7 +2,7 @@ import { notFound, redirect } from "next/navigation";
 import { finalWeekQuizRedirect } from "@/lib/assessment-routes";
 import StarpathDevelopmentQuiz from "@/components/starpath/StarpathDevelopmentQuiz";
 import StarpathVoyageQuiz from "@/components/starpath/StarpathVoyageQuiz";
-import Level5AttemptQuiz from "@/components/quiz/Level5AttemptQuiz";
+import AttemptQuiz from "@/components/quiz/AttemptQuiz";
 import { getStarpathQuizTasks } from "@/data/activities/starpath/ground/week1Quiz";
 import { getStarpathProgram } from "@/data/starpath/program-registry";
 import { getStarpathLevel, tryNormalizeStarpathLevel } from "@/lib/starpath-levels";
@@ -53,7 +53,7 @@ export default async function StarpathQuizPage({
     };
     return (
       <CanonicalRealmActivityGate realmId="space" year={definition.yearLabel} week={week} activity="quiz">
-        {level === "level-5" ? <Level5AttemptQuiz realm="space" quiz={quiz} /> : <StarpathVoyageQuiz quiz={quiz} tasks={quizTasks} />}
+        {level === "level-5" ? <AttemptQuiz realm="space" level={5} quiz={quiz} /> : <StarpathVoyageQuiz quiz={quiz} tasks={quizTasks} />}
       </CanonicalRealmActivityGate>
     );
   }

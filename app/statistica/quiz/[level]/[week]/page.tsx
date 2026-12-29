@@ -2,7 +2,7 @@ import { notFound, redirect } from "next/navigation";
 import { finalWeekQuizRedirect } from "@/lib/assessment-routes";
 import { formatStudentLevelLabel } from "@/lib/studentLevelLabel";
 import StarpathVoyageQuiz from "@/components/starpath/StarpathVoyageQuiz";
-import Level5AttemptQuiz from "@/components/quiz/Level5AttemptQuiz";
+import AttemptQuiz from "@/components/quiz/AttemptQuiz";
 import { CanonicalRealmActivityGate } from "@/components/realms/CanonicalRealmActivityGate";
 import { getStatisticaWeeklyQuizTasks } from "@/data/activities/statistica/weeklyQuizBank";
 import { STATISTICA_PROGRAMS } from "@/data/programs/statistica";
@@ -55,7 +55,7 @@ export default async function StatisticaQuizPage({
   };
   return (
     <CanonicalRealmActivityGate realmId="statistics" year={year} week={week} activity="quiz">
-      {level === 5 ? <Level5AttemptQuiz realm="statistics" quiz={quiz} /> : <StarpathVoyageQuiz realm="statistics" quiz={quiz} tasks={tasks} />}
+      {level === 1 || level === 5 ? <AttemptQuiz realm="statistics" level={level} quiz={quiz} /> : <StarpathVoyageQuiz realm="statistics" quiz={quiz} tasks={tasks} />}
     </CanonicalRealmActivityGate>
   );
 }

@@ -294,7 +294,7 @@ check(JSON.stringify((getPosttestForLevel(5, "space")?.questions ?? []).map((ite
 check(ASSESSMENT_THRESHOLDS.pretestPassPercent === 85 && ASSESSMENT_THRESHOLDS.posttestPassPercent === 85, "Level 5 assessment thresholds must remain 85%");
 
 const voyageQuizSource = fs.readFileSync(path.join(process.cwd(), "components/starpath/StarpathVoyageQuiz.tsx"), "utf8");
-const level5AttemptQuizSource = fs.readFileSync(path.join(process.cwd(), "components/quiz/Level5AttemptQuiz.tsx"), "utf8");
+const attemptQuizSource = fs.readFileSync(path.join(process.cwd(), "components/quiz/AttemptQuiz.tsx"), "utf8");
 const starpathQuizPageSource = fs.readFileSync(path.join(process.cwd(), "app/starpath/quiz/[level]/[week]/page.tsx"), "utf8");
 check(/function changeAnswer\(\)[\s\S]+delete next\[answerKey\][\s\S]+setNonce/.test(voyageQuizSource), "Level 5 weekly quizzes must reopen the current task when an answer is changed");
 check(/Answer recorded\. You can change it before finishing the quiz\.[\s\S]+Change answer/.test(voyageQuizSource), "Level 5 weekly quizzes must offer immediate answer changes without revealing correctness");
@@ -348,7 +348,7 @@ check(/Answer recorded\. You can change it before finishing the quiz\.[\s\S]+Cha
   }
   const quizSource = fs.readFileSync(path.join(process.cwd(), "data/activities/starpath/level5/weeklyQuizzes.ts"), "utf8");
   check(!/Math\.random/.test(quizSource), "Level 5 weekly quizzes must be seeded from the week and attempt, not Math.random()");
-  check(/space: buildLevelFiveVoyageQuiz/.test(level5AttemptQuizSource) && /level === "level-5" \? <Level5AttemptQuiz realm="space"/.test(starpathQuizPageSource), "The Level 5 Starpath quiz page must build each attempt's own questions");
+  check(/space: \{[^}]*5: buildLevelFiveVoyageQuiz/.test(attemptQuizSource) && /level === "level-5" \? <AttemptQuiz realm="space" level=\{5\}/.test(starpathQuizPageSource), "The Level 5 Starpath quiz page must build each attempt's own questions");
   const week1 = getStarpathQuizTasks("level-5", 1)!;
   const swapped = [week1[1]!, week1[0]!, ...week1.slice(2)];
   check(weeklyQuizFingerprint(week1) === weeklyQuizFingerprint(getStarpathQuizTasks("level-5", 1)!) && weeklyQuizFingerprint(week1) !== weeklyQuizFingerprint(swapped) && weeklyQuizFingerprint(week1) !== weeklyQuizFingerprint(getStarpathQuizTasks("level-5", 2)!), "The quiz fingerprint must change whenever the questions do");

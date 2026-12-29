@@ -59,6 +59,8 @@ function DotPlotMode({ task, onCorrect, onWrong }: Props) {
 // picture (or object), so the child builds the display one-to-one. Any column takes any vote; Check
 // compares every column with the data, exactly as the +/- version did.
 function VoteBuild({ task, onCorrect, onWrong }: Props) {
+  // Level 1 (L1-11): a tap picks a vote up and a tap on a column drops it, and the counts wait for Check.
+  const pickThenDrop = useLessonLevel() === 1;
   const [placement, setPlacement] = useState<Record<string, string>>({});
   const [settled, setSettled] = useState(false);
   const votes = useMemo(() => votesForCounts(task.categories), [task.categories]);
@@ -67,17 +69,18 @@ function VoteBuild({ task, onCorrect, onWrong }: Props) {
     if (settled || !done) return;
     setSettled(true);
     const built = task.categories.map((cat) => votes.filter((vote) => placement[vote.id] === cat.id).length);
-    if (task.categories.every((cat, i) => built[i] === cat.count)) onCorrect(JSON.stringify(built)); else onWrong(built.join(","));
+    if (task.categories.every((cat, i) => built[i] === cat.count)) onCorrect(JSON.stringify(built));
+    else onWrong(task.categories.map((cat, i) => `${cat.label} ${built[i]}`).join(", "));
   }
   return (
     <div className="space-y-4">
       <TaskHeading prompt={task.prompt} speech={task.speakText === task.prompt ? task.prompt : `${task.prompt}. ${task.speakText}`} />
       <StatisticaVoteGraph title={task.display === "objects" ? "Our object display" : "Our picture graph"} votes={votes} columns={task.categories} display={task.display === "objects" ? "objects" : "pictures"}
-        placement={placement} strict={false} locked={settled}
+        placement={placement} strict={false} locked={settled} pickThenDrop={pickThenDrop}
         onPlace={(voteId, columnId) => setPlacement((current) => (current[voteId] ? current : { ...current, [voteId]: columnId }))}
         onRemove={(voteId) => setPlacement((current) => Object.fromEntries(Object.entries(current).filter(([id]) => id !== voteId)))} />
       <div className="flex flex-wrap items-center justify-center gap-3">
-        <span className="text-sm font-bold text-[#496253]">{done ? "Every vote is on. Check your graph." : "Drag each vote up into its column, or tap it. Tap a picture to take it off."}</span>
+        <span className="text-sm font-bold text-[#496253]">{done ? "Every vote is on. Check your graph." : pickThenDrop ? "Drag each vote into its column, or tap a vote and then its column. Tap a picture to take it off." : "Drag each vote up into its column, or tap it. Tap a picture to take it off."}</span>
         <SubmitButton disabled={settled || !done} onClick={submit} />
       </div>
     </div>
@@ -106,7 +109,7 @@ function GraphCard({ task, onCorrect, onWrong }: Props) {
     if (settled) return;
     setSettled(true);
     const ok = task.categories.every((c, i) => built[i] === c.count);
-    if (ok) onCorrect(JSON.stringify(built)); else onWrong(built.join(","));
+    if (ok) onCorrect(JSON.stringify(built)); else onWrong(task.categories.map((c, i) => `${c.label} ${built[i]}`).join(", "));
   }
   // Level 1 counts and Levels 4-6 graph reads that work out a number: typed, then marked as the matching choice.
   function submitTyped(text: string) {
@@ -165,12 +168,13 @@ function GraphCard({ task, onCorrect, onWrong }: Props) {
       ) : typed ? (
         // A number read off the graph is typed beside it.
         <div className="grid items-center gap-4 lg:grid-cols-[minmax(0,1fr)_280px]">
-          <StatisticaPlot categories={task.categories} display={task.display} />
+          <StatisticaPlot categories={task.categories} display={task.display} title={task.title} />
           <SlimTypedAnswer tone="statistica" label="Type your answer" units={[""]} ready={!settled} waitingNote="" onSubmit={([typed]) => submitTyped(typed ?? "")} />
         </div>
       ) : <StatisticaPlot
         categories={task.categories}
         display={task.display}
+        title={task.title}
         values={isBuild ? built : undefined}
         footer={isBuild ? (cat, i) => (
           <>

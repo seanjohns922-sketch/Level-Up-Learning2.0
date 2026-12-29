@@ -10,7 +10,7 @@ export const STATISTICA_STATEMENTS: Record<string, StatisticaLessonStatements> =
   "y1-statistics-w1-l1": { goal: "notice data all around us", criteria: ["collect each answer on a picture graph", "say which answer we counted the most"] },
   "y1-statistics-w1-l2": { goal: "sort things into groups called categories", criteria: ["sort objects into categories", "say which group has the most"] },
   "y1-statistics-w1-l3": { goal: "collect data by asking a simple question", criteria: ["ask a question and collect answers", "keep track of each answer"] },
-  "y1-statistics-w2-l1": { goal: "record data by sorting it and keeping count", criteria: ["sort each answer into its group", "make and read a tally of how many"] },
+  "y1-statistics-w2-l1": { goal: "read a list of answers and keep count", criteria: ["count how many times an answer is in a list", "make and read a tally of how many"] },
   "y1-statistics-w2-l2": { goal: "record data using tally marks", criteria: ["make a tally mark for each item", "count tally marks in groups of five"] },
   "y1-statistics-w2-l3": { goal: "read a tally to find how many", criteria: ["count the marks in a tally in fives", "read how many from a graph"] },
   "y1-statistics-w3-l1": { goal: "build a picture graph where one picture stands for one thing", criteria: ["put one picture for each item", "line the pictures up neatly in a column"] },

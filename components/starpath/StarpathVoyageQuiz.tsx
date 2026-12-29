@@ -32,6 +32,7 @@ import { FitToScreen } from "@/components/FitToScreen";
 import ReadAloudBtn from "@/components/ReadAloudBtn";
 import { TaskRenderer } from "@/components/TaskRenderer";
 import { NewLookScope } from "@/lib/level1-look";
+import { QuizPicksContext } from "@/lib/quiz-picks";
 import { ShapeFeatureReviewPicture } from "@/components/starpath/StarpathShapeFeatureCard";
 import { weeklyQuizMinimumCorrect, weeklyQuizPassed, ASSESSMENT_THRESHOLDS } from "@/lib/assessment-rules";
 import { writeStarpathDemoJourney } from "@/lib/starpath-demo-state";
@@ -585,6 +586,8 @@ export default function StarpathVoyageQuiz({
               {task ? (
                 <div className={!answersAreEditable && currentAnswer !== undefined ? "pointer-events-none opacity-75" : ""}>
                   <NewLookScope level={levelNumber} realm={realm}>
+                  {/* Level 1 Statistica quizzes show the child's picks only, never right or wrong (L1-9). */}
+                  <QuizPicksContext.Provider value={realm === "statistics" && levelNumber === 1}>
                   <div data-premium-task>
                   <TaskRenderer
                     key={`${index}-${nonce}`}
@@ -602,6 +605,7 @@ export default function StarpathVoyageQuiz({
                     }}
                   />
                   </div>
+                  </QuizPicksContext.Provider>
                   </NewLookScope>
                 </div>
               ) : null}

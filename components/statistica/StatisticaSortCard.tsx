@@ -9,6 +9,7 @@ import type { PracticeTask } from "@/data/activities/year1/practice-task";
 import SortHoops from "@/components/drag/SortHoops";
 import { movePlacement } from "@/lib/sort-placement";
 import { useEarlyHandsOn, useLessonLevel } from "@/lib/level1-look";
+import { useQuizPicks } from "@/lib/quiz-picks";
 import { OrderPiece, OrderPodium } from "@/components/drag/OrderPodium";
 import { placementFromOrder, podiumOrderTask, slimHoopSortTask } from "@/lib/statistica-level4-6-hands-on";
 
@@ -73,6 +74,8 @@ function markSort(task: Task, placement: Record<string, string>, { onCorrect, on
 // Levels 1 and 2: drag each card into its labelled hoop (or tap the card, then the hoop), then Check.
 // Levels 5 and 6 use the same hoops, slim: word cards in plain labelled columns.
 function HoopSort({ task, slim = false, ...callbacks }: Props & { slim?: boolean }) {
+  // A weekly quiz shows only where the child put each card, never ticks and crosses (L1-9).
+  const quizPicks = useQuizPicks();
   const [placement, setPlacement] = useState<Record<string, string>>({});
   const [settled, setSettled] = useState(false);
   const left = task.items.length - Object.keys(placement).length;
@@ -81,10 +84,10 @@ function HoopSort({ task, slim = false, ...callbacks }: Props & { slim?: boolean
       <TaskHeading prompt={task.prompt} speech={task.speakText === task.prompt ? task.prompt : `${task.prompt}. ${task.speakText}`} />
       <SortHoops items={task.items} hoops={task.categories} placement={placement} locked={settled} slim={slim}
         onPlace={(id, hoop) => setPlacement((current) => movePlacement(current, id, hoop))}
-        statusOf={(it) => (settled ? (placement[it.id] === it.category ? "correct" : "wrong") : null)}
+        statusOf={(it) => (settled && !quizPicks ? (placement[it.id] === it.category ? "correct" : "wrong") : null)}
         renderItem={(it) => slim
           ? <span className="text-sm font-black leading-tight text-[#244531]">{it.label}</span>
-          : <><DataIcon name={it.label} color="#496253" size={40} /><span className="text-base font-black leading-tight text-[#244531]">{it.label}</span></>} />
+          : <><DataIcon name={it.label} size={40} /><span className="text-base font-black leading-tight text-[#244531]">{it.label}</span></>} />
       <div className="flex flex-wrap items-center justify-center gap-3">
         <span className="text-sm font-bold text-[#496253]">{left ? "Drag each card into its group, or tap a card and then a group." : "Every card has a group. Check your sorting."}</span>
         <button type="button" onClick={() => { if (settled || left) return; setSettled(true); markSort(task, placement, callbacks); }} disabled={settled || left > 0} className="flex h-12 items-center gap-2 rounded-lg bg-[#c74f4b] px-7 font-black text-white shadow-md transition hover:bg-[#a93f3c] active:scale-95 disabled:opacity-40"><Check className="h-5 w-5" /> Check</button>
@@ -139,7 +142,7 @@ function BinSort({ task, onCorrect, onWrong }: Props) {
           disabled={settled}
           className={["flex min-h-11 items-center gap-1.5 rounded-lg border-2 py-1.5 pl-2.5 pr-11 text-sm font-black transition disabled:opacity-100", stateCls].join(" ")}
         >
-          {status === "correct" ? <Check className="h-5 w-5 text-emerald-600" /> : status === "wrong" ? <X className="h-5 w-5 text-red-600" /> : <DataIcon name={it.label} color="#496253" size={20} />}
+          {status === "correct" ? <Check className="h-5 w-5 text-emerald-600" /> : status === "wrong" ? <X className="h-5 w-5 text-red-600" /> : <DataIcon name={it.label} size={20} />}
           {it.label}
         </button>
         {!settled ? <OptionReadAloudButton text={it.label} className="absolute right-1 top-1/2 -translate-y-1/2" /> : null}

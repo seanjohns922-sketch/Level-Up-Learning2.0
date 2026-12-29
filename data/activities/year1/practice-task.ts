@@ -3090,13 +3090,14 @@ export type PracticeTask = (
       // Statistica Level 1 — tally marks (AC9M1ST01). "record": tap to add tally
       // marks up to a count. "read": read a shown tally and choose the number.
       kind: "statisticaTally";
-      mode: "record" | "read";
+      /** "list" (Level 1 Week 2 Lesson 1): the answers written one after another; type how many said one of them. */
+      mode: "record" | "read" | "list";
       prompt: string;
       speakText: string;
       target: number;
       count: number;
       label: string;
-      /** Level 1 record: the data to tally, one picture per answer. The running count stays hidden. */
+      /** Level 1 record and list: the data, one picture per answer. The running count stays hidden. */
       observations?: Array<{ label: string; color: string }>;
       options?: Array<{ id: string; label: string }>;
       correctOptionIds?: string[];
@@ -3109,6 +3110,8 @@ export type PracticeTask = (
       // completed display (how many, most/least, more/less/equal). "claim": judge
       // whether a statement about the data is true or false.
       kind: "statisticaGraph";
+      /** Level 1: the survey's name, shown as the graph's heading ("Favourite Fruit"). */
+      title?: string;
       mode: "build" | "read" | "compare" | "claim";
       prompt: string;
       speakText: string;
@@ -3135,6 +3138,8 @@ export type PracticeTask = (
       // Statistica Level 1 — order categories by frequency by tapping the
       // displayed categories into rank slots (AC9M1ST02).
       kind: "statisticaRank";
+      /** Level 1: the survey's name, shown as the graph's heading ("Favourite Fruit"). */
+      title?: string;
       prompt: string;
       speakText: string;
       target: number;
@@ -3147,6 +3152,8 @@ export type PracticeTask = (
       // Statistica Level 1 — compare two frequencies and actively count the
       // unmatched part of the taller one-to-one display (AC9M1ST02).
       kind: "statisticaGap";
+      /** Level 1: the survey's name, shown as the graph's heading ("Favourite Fruit"). */
+      title?: string;
       prompt: string;
       speakText: string;
       target: number;
@@ -3159,6 +3166,8 @@ export type PracticeTask = (
       // Statistica Level 1 — answer by tapping a category column in the graph,
       // rather than selecting a detached text option (AC9M1ST02).
       kind: "statisticaTapGraph";
+      /** Level 1: the survey's name, shown as the graph's heading ("Favourite Fruit"). */
+      title?: string;
       prompt: string;
       speakText: string;
       target: number;

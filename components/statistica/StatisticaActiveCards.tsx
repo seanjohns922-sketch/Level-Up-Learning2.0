@@ -7,6 +7,8 @@ import { TaskHeading } from "@/components/starpath/StarpathShapeTaskCard";
 import StatisticaPlot from "@/components/statistica/StatisticaPlot";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
 import { useLessonLevel } from "@/lib/level1-look";
+import { useQuizPicks } from "@/lib/quiz-picks";
+import { SlimTypedAnswer } from "@/components/drag/SlimTypedAnswer";
 import { STATISTICA_HANDS_ON_LEVEL } from "@/lib/statistica-level3-hands-on";
 
 type RankTask = Extract<PracticeTask, { kind: "statisticaRank" }>;
@@ -26,6 +28,9 @@ function SubmitButton({ disabled, onClick }: { disabled: boolean; onClick: () =>
 }
 
 export function StatisticaRankCard({ task, onCorrect, onWrong }: { task: RankTask } & ResultProps) {
+  // Level 1 ranks one-to-one picture columns, not solid bars (L1-13).
+  const pictures = useLessonLevel() === 1;
+  const labelOf = (id: string) => task.categories.find((category) => category.id === id)?.label ?? id;
   const [order, setOrder] = useState<string[]>([]);
   const [settled, setSettled] = useState(false);
 
@@ -36,13 +41,13 @@ export function StatisticaRankCard({ task, onCorrect, onWrong }: { task: RankTas
     if (settled || order.length !== task.categories.length) return;
     setSettled(true);
     if (order.every((id, index) => id === task.correctOrderIds[index])) onCorrect(JSON.stringify(order));
-    else onWrong(order.join(","));
+    else onWrong(order.map(labelOf).join(", then "));
   }
 
   return (
     <div className="space-y-4">
       <TaskHeading prompt={task.prompt} speech={task.speakText === task.prompt ? task.prompt : `${task.prompt}. ${task.speakText}`} />
-      <StatisticaPlot categories={task.categories} display="columns" onColumnClick={choose} selectedIds={order} />
+      <StatisticaPlot categories={task.categories} display={pictures ? "pictures" : "columns"} title={task.title} onColumnClick={choose} selectedIds={order} />
       <div className="mx-auto grid max-w-lg grid-cols-3 gap-2" aria-label="Ranked order">
         {task.categories.map((_, index) => {
           const category = task.categories.find((item) => item.id === order[index]);
@@ -50,7 +55,7 @@ export function StatisticaRankCard({ task, onCorrect, onWrong }: { task: RankTas
             <div key={index} className="relative">
               <button type="button" disabled={!category || settled} onClick={() => !settled && setOrder((current) => current.filter((__, i) => i !== index))} className="min-h-16 w-full rounded-lg border-2 border-dashed border-[#b9caaa] bg-[#fffaf0] p-2 pr-9 text-center text-sm font-black text-[#244531] disabled:opacity-100">
                 <span className="block text-[10px] uppercase text-[#c65b1a]">{index + 1}</span>
-                {category?.label ?? "Tap a bar"}
+                {category?.label ?? (pictures ? "Tap a column" : "Tap a bar")}
               </button>
               <OptionReadAloudButton text={`${index + 1}. ${category?.label ?? "Empty position"}`} className="absolute right-1 top-1/2 -translate-y-1/2 scale-90" />
             </div>
@@ -65,7 +70,33 @@ export function StatisticaRankCard({ task, onCorrect, onWrong }: { task: RankTas
   );
 }
 
-export function StatisticaGapCard({ task, onCorrect, onWrong }: { task: GapTask } & ResultProps) {
+export function StatisticaGapCard(props: { task: GapTask } & ResultProps) {
+  return useLessonLevel() === 1 ? <TypedGap {...props} /> : <TapGap {...props} />;
+}
+
+/**
+ * Level 1 "How many more?" (L1-10): the two columns side by side on one baseline, every picture the
+ * same, nothing to tap and no counter. The child matches them up by eye and types how many more.
+ */
+function TypedGap({ task, onCorrect, onWrong }: { task: GapTask } & ResultProps) {
+  const [settled, setSettled] = useState(false);
+  function submit(text: string) {
+    if (settled || !text.trim()) return;
+    setSettled(true);
+    if (Number(text) === task.difference) onCorrect(text); else onWrong(text);
+  }
+  return (
+    <div className="space-y-4">
+      <TaskHeading prompt={task.prompt} speech={task.speakText === task.prompt ? task.prompt : `${task.prompt}. ${task.speakText}`} />
+      <div className="grid items-center gap-4 lg:grid-cols-[minmax(0,1fr)_280px]">
+        <StatisticaPlot categories={task.categories} display="pictures" title={task.title} />
+        <SlimTypedAnswer tone="statistica" label="How many more?" units={[""]} ready={!settled} waitingNote="" onSubmit={([typed]) => submit(typed ?? "")} />
+      </div>
+    </div>
+  );
+}
+
+function TapGap({ task, onCorrect, onWrong }: { task: GapTask } & ResultProps) {
   const smaller = Math.min(...task.categories.map((category) => category.count));
   const [selected, setSelected] = useState<string[]>([]);
   const [settled, setSettled] = useState(false);
@@ -107,16 +138,18 @@ export function StatisticaGapCard({ task, onCorrect, onWrong }: { task: GapTask 
 }
 
 export function StatisticaTapGraphCard({ task, onCorrect, onWrong }: { task: TapGraphTask } & ResultProps) {
+  // A weekly quiz shows only the child's pick, never which column was right (L1-9).
+  const quizPicks = useQuizPicks();
   const [chosen, setChosen] = useState<string | null>(null);
   const [settled, setSettled] = useState(false);
 
   function submit() {
     if (settled || !chosen) return;
     setSettled(true);
-    if (chosen === task.correctCategoryId) onCorrect(chosen); else onWrong(chosen);
+    if (chosen === task.correctCategoryId) onCorrect(chosen); else onWrong(task.categories.find((category) => category.id === chosen)?.label ?? chosen);
   }
 
-  const statusById: Record<string, "correct" | "wrong"> = settled
+  const statusById: Record<string, "correct" | "wrong"> = settled && !quizPicks
     ? { [task.correctCategoryId]: "correct", ...(chosen && chosen !== task.correctCategoryId ? { [chosen]: "wrong" as const } : {}) }
     : {};
 
@@ -126,6 +159,7 @@ export function StatisticaTapGraphCard({ task, onCorrect, onWrong }: { task: Tap
       <StatisticaPlot
         categories={task.categories}
         display={task.display}
+        title={task.title}
         onColumnClick={(id) => { if (!settled) setChosen(id); }}
         selectedIds={chosen ? [chosen] : []}
         statusById={statusById}

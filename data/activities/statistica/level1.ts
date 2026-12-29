@@ -1,6 +1,7 @@
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
 import type { RealmLessonTaskSet } from "@/data/activities/realm-lesson-blueprint";
 import { choiceSlot } from "@/lib/choice-order";
+import { quizAttemptRound } from "@/lib/weekly-quiz-contract";
 
 // ── Statistica Level 1 (Year 1) — playable activities on the blueprint ───────
 // Covers AC9M1ST01 (acquire & record data) and AC9M1ST02 (represent categorical
@@ -40,9 +41,11 @@ const order = <T,>(items: T[], round: number) => (round % 2 ? [...items].reverse
 
 type CountPool = readonly number[];
 
+// Picture graphs stay small enough to count one to one, and below Level 2's (L1-12, 30 Dec):
+// Weeks 1-3 2 to 6, Week 4 5 to 9, Week 5 6 to 10.
 const BASE_COUNTS = [2, 3, 4, 5, 6] as const;
-const WEEK_6_COUNTS = [9, 10, 11, 12] as const;
-const WEEK_7_COUNTS = [15, 16, 17, 18, 19, 20] as const;
+const WEEK_4_COUNTS = [5, 6, 7, 8, 9] as const;
+const WEEK_5_COUNTS = [6, 7, 8, 9, 10] as const;
 
 // Distinct one-to-one frequencies from the requested lesson range. Repeated
 // attempts cycle ordered combinations while preserving the lesson's demand.
@@ -155,6 +158,23 @@ function interleaveObservations(groups: Array<{ cat: Cat; n: number }>, round: n
   return out;
 }
 
+// L1-14 "Lists" (AC9M1ST01): the answers written down one after another, as a list. The child counts
+// one answer in the list and types how many.
+export function listCountTask(round: number, target: number): PracticeTask {
+  const survey = pick(SURVEYS, round + 2);
+  const cat = pick(survey.cats, round);
+  const others = survey.cats.filter((other) => other.id !== cat.id);
+  const count = pick([3, 4, 5, 6, 7], round);
+  const observations = interleaveObservations([{ cat, n: count }, { cat: others[0]!, n: 2 + (round % 3) }, { cat: others[1]!, n: 1 + ((round + 1) % 3) }], round);
+  const ask = isDays(survey) ? `How many days were ${cat.label}?` : `How many said ${cat.label.toLowerCase()}?`;
+  return {
+    kind: "statisticaTally", mode: "list", target, count, label: cat.label.toLowerCase(), observations,
+    prompt: `Here is a list of answers. ${ask}`,
+    speakText: `${survey.question} Here is the list of answers. Count the ${cat.label} answers in the list.`,
+    feedback: { correct: `Yes. The list has ${count} ${cat.label}.`, wrong: `Point to each answer in the list and count only ${cat.label}. There are ${count}.` },
+  };
+}
+
 export function tallyReadTask(round: number, target: number): PracticeTask {
   const count = tallyCountFor(round + 4);
   return {
@@ -186,6 +206,7 @@ function makeTapGraphTask(round: number, target: number, display: "objects" | "p
   const answer = ordered[0]!;
   return {
     kind: "statisticaTapGraph", target, ask,
+    title: survey.title,
     display,
     categories,
     correctCategoryId: answer.id,
@@ -208,13 +229,13 @@ export function tapPictureGraphTask(round: number, target: number): PracticeTask
 }
 
 function makeRankTask(round: number, target: number, countPool: CountPool = BASE_COUNTS): PracticeTask {
-  const { categories } = surveyCats(round + 3, false, countPool);
+  const { survey, categories } = surveyCats(round + 3, false, countPool);
   const direction = round % 2 === 0 ? "most-to-least" : "least-to-most";
   const correctOrderIds = [...categories]
     .sort((a, b) => direction === "most-to-least" ? b.count - a.count : a.count - b.count)
     .map((category) => category.id);
   return {
-    kind: "statisticaRank", target, direction, categories, correctOrderIds,
+    kind: "statisticaRank", target, direction, categories, correctOrderIds, title: survey.title,
     prompt: direction === "most-to-least" ? "Rank the categories from MOST to LEAST." : "Rank the categories from LEAST to MOST.",
     speakText: "Compare all three columns. Tap the category names in the requested order. You can remove one and change your order before checking.",
     feedback: { correct: "Correct — your ranking follows the data from one end to the other.", wrong: "Compare the column heights, starting with the first rank slot." },
@@ -231,10 +252,10 @@ function makeGapTask(round: number, target: number, countPool: CountPool = BASE_
   const larger = pair[0]!.count > pair[1]!.count ? pair[0]! : pair[1]!;
   const difference = Math.abs(pair[0]!.count - pair[1]!.count);
   return {
-    kind: "statisticaGap", target, categories: pair,
+    kind: "statisticaGap", target, categories: pair, title: survey.title,
     largerCategoryId: larger.id, difference,
-    prompt: `${isDays(survey) ? `How many MORE days were ${larger.label}` : `How many MORE chose ${larger.label}`}? Tap the extra marks.`,
-    speakText: "Line up the two displays. The unmatched marks show how many more. Tap each extra mark, then check your count.",
+    prompt: `${isDays(survey) ? `How many MORE days were ${larger.label}` : `How many MORE chose ${larger.label}`}?`,
+    speakText: "The two columns are lined up. Count the pictures that have no partner, then type how many more.",
     feedback: { correct: `Right — there are ${difference} more ${larger.label} ${tallies(survey)}.`, wrong: "Only count the marks that do not have a matching mark in the other column." },
   };
 }
@@ -279,7 +300,7 @@ export function tableSelectTask(round: number, target: number): PracticeTask {
 export function buildTask(round: number, target: number, display: "objects" | "pictures"): PracticeTask {
   const { survey, categories } = surveyCats(round);
   return {
-    kind: "statisticaGraph", mode: "build", target, display, categories,
+    kind: "statisticaGraph", mode: "build", target, display, categories, title: survey.title,
     prompt: `${display === "objects" ? "Build the display: one object" : "Build the picture graph: one picture"} for each ${isDays(survey) ? "day" : "vote"}.`,
     speakText: `${survey.question} Add one ${display === "objects" ? "object" : "picture"} for every ${isDays(survey) ? "day" : "vote"} so each column matches its number.`,
     feedback: { correct: "Your display matches the data exactly.", wrong: `Check each column — one symbol stands for one ${isDays(survey) ? "day" : "vote"}.` },
@@ -293,7 +314,7 @@ function makeReadGraphTask(round: number, target: number, display: "objects" | "
   const answer = askMost ? sorted[0]! : sorted[sorted.length - 1]!;
   const options = order(categories.map((c) => ({ id: c.id, label: c.label })), round);
   return {
-    kind: "statisticaGraph", mode: "read", target, display, categories,
+    kind: "statisticaGraph", mode: "read", target, display, categories, title: survey.title,
     prompt: askMost ? `Which had the MOST ${tallies(survey)}?` : `Which had the FEWEST ${tallies(survey)}?`,
     speakText: `${survey.question} Read the picture graph and find the ${askMost ? "tallest" : "shortest"} column.`,
     options, correctOptionIds: [answer.id],
@@ -314,7 +335,7 @@ function makeFrequencyTask(round: number, target: number, display: "objects" | "
   const { survey, categories } = surveyCats(round + 3, false, countPool);
   const cat = pick(categories, round);
   return {
-    kind: "statisticaGraph", mode: "read", target, display, categories,
+    kind: "statisticaGraph", mode: "read", target, display, categories, title: survey.title,
     prompt: howMany(survey, cat.label),
     speakText: `${survey.question} Count the pictures in the ${cat.label} column.`,
     options: numOptions(cat.count, round), correctOptionIds: [`n${cat.count}`],
@@ -342,7 +363,7 @@ function makeCompareTask(round: number, target: number, countPool: CountPool = B
     { id: "eq", label: "They are equal" },
   ], round);
   return {
-    kind: "statisticaGraph", mode: "compare", target, display: "pictures", categories,
+    kind: "statisticaGraph", mode: "compare", target, display: "pictures", categories, title: survey.title,
     prompt: `Compare ${a.label} and ${b.label}. What does the data show?`,
     speakText: `${survey.question} Compare the ${a.label} and ${b.label} columns — which is taller, or are they equal?`,
     options, correctOptionIds: [correct],
@@ -395,7 +416,7 @@ function makeClaimTask(round: number, target: number, display: "objects" | "pict
     isActuallyTrue = x.count > y.count;
   }
   return {
-    kind: "statisticaGraph", mode: "claim", target, display, categories,
+    kind: "statisticaGraph", mode: "claim", target, display, categories, title: survey.title,
     prompt: `${statement} Is that true or false?`,
     speakText: "Read the graph, then decide: does the picture graph show that this is true, or false?",
     options: [{ id: "t", label: "True" }, { id: "f", label: "False" }],
@@ -418,11 +439,60 @@ export function interpretTask(round: number, target: number): PracticeTask {
   const top = [...categories].sort((x, y) => y.count - x.count)[0]!;
   const options = order(categories.map((c) => ({ id: c.id, label: c.label })), round);
   return {
-    kind: "statisticaGraph", mode: "read", target, display: "pictures", categories,
+    kind: "statisticaGraph", mode: "read", target, display: "pictures", categories, title: survey.title,
     prompt: `${survey.question} ${isDays(survey) ? "Which weather happened most often?" : "Which is the most popular answer?"}`,
     speakText: `Use the data as evidence. The ${isDays(survey) ? "weather that happened most often" : "most popular answer"} is the one with the tallest column.`,
     options, correctOptionIds: [top.id],
     feedback: { correct: `Yes — the data shows ${top.label} ${isDays(survey) ? "happened most often" : "is most popular"}.`, wrong: `The answer with the most ${tallies(survey)} has the tallest column.` },
+  };
+}
+
+// ── Week 6 Mini Investigation (L1-15, small fix) ───────────────────────────────
+// Lesson 1 opens by choosing the question to ask, Lesson 2 chooses how to show the data, and
+// Lesson 3 finishes with what was found. The lessons' existing activities stay.
+const GOOD_QUESTIONS = ["What is your favourite fruit?", "What is your favourite pet?", "How do you get to school?", "What is your favourite sport?"];
+const POOR_QUESTIONS: Array<[string, string]> = [["Do you like apples?", "What colour is grass?"], ["Is a cat an animal?", "How old are you today, exactly?"], ["Do you go to school?", "What day is it?"], ["Can you run?", "Is the sun hot?"]];
+
+/** "Which question shall we ask?": one question whose answers can be sorted and counted. */
+export function questionChoiceTask(round: number): PracticeTask {
+  const good = pick(GOOD_QUESTIONS, round);
+  const [poorA, poorB] = pick(POOR_QUESTIONS, round + 1);
+  const options = [good, poorA, poorB];
+  const slot = choiceSlot(`statistica-1-question:${round}`, 3);
+  [options[0], options[slot]] = [options[slot]!, options[0]!];
+  return {
+    kind: "mcq", prompt: "Our class investigation: which question shall we ask?", options, answer: good,
+    feedback: { correct: `Yes! "${good}" gets different answers that we can sort and count.`, wrong: `Choose a question with a few different answers we can count, like "${good}".` },
+  };
+}
+
+const DISPLAYS: Array<[purpose: string, display: string]> = [
+  ["write each answer down as we hear it, one after another", "A list"],
+  ["make one mark for each answer, and cross every fifth", "A tally"],
+  ["show one picture for each answer, in columns", "A picture graph"],
+];
+
+/** "List, tally or picture graph?": the display that does what the class wants. */
+export function displayChoiceTask(round: number): PracticeTask {
+  const [purpose, display] = pick(DISPLAYS, round);
+  const options = DISPLAYS.map(([, name]) => name);
+  return {
+    kind: "mcq", prompt: `We want to ${purpose}. Which display shall we use?`, options, answer: display,
+    feedback: { correct: `Yes! ${display} does that.`, wrong: `To ${purpose}, we use ${display.toLowerCase()}.` },
+  };
+}
+
+/** Lesson 3 ends with what we found: "Most children chose ___." */
+export function findingTask(round: number, target: number): PracticeTask {
+  const { survey, categories } = surveyCats(round + 6);
+  const top = [...categories].sort((x, y) => y.count - x.count)[0]!;
+  const options = order(categories.map((c) => ({ id: c.id, label: c.label })), round);
+  return {
+    kind: "statisticaGraph", mode: "read", target, display: "pictures", categories, title: survey.title,
+    prompt: isDays(survey) ? "Finish what we found: most days were ___." : "Finish what we found: most children chose ___.",
+    speakText: `${survey.question} Look at our picture graph and finish the sentence about what we found.`,
+    options, correctOptionIds: [top.id],
+    feedback: { correct: `Yes! We found that ${isDays(survey) ? `most days were ${top.label}` : `most children chose ${top.label}`}.`, wrong: isDays(survey) ? "The tallest column shows the weather on most days." : "The tallest column shows what most children chose." },
   };
 }
 
@@ -433,7 +503,7 @@ function teachGraphTask(round: number, target: number, display: "objects" | "pic
   const { survey, categories } = surveyCats(round);
   const top = [...categories].sort((x, y) => y.count - x.count)[0]!;
   return {
-    kind: "statisticaGraph", mode: "read", target, display, categories,
+    kind: "statisticaGraph", mode: "read", target, display, categories, title: survey.title,
     prompt: "Let's read the graph. Which column is the tallest?",
     speakText: `This is a one-to-one ${display === "objects" ? "object display" : "picture graph"}. Each ${display === "objects" ? "object" : "picture"} stands for one ${isDays(survey) ? "day" : "vote"}. The tallest column had the most ${tallies(survey)}. Tap it.`,
     options: order(categories.map((c) => ({ id: c.id, label: c.label })), round), correctOptionIds: [top.id],
@@ -487,6 +557,7 @@ function teachFor(gens: [Gen, Gen, Gen], seed: number, target: number): Practice
   if (probe.kind === "statisticaCollect") return teachCollectTask(seed, target);
   if (probe.kind === "statisticaSort") return teachSortTask(seed, target);
   if (probe.kind === "statisticaTally") {
+    if (probe.mode === "list") return listCountTask(seed + 1000 - 13, target);
     return probe.mode === "record" ? teachTallyRecordTask(seed, target) : teachTallyReadTask(seed, target);
   }
   if (probe.kind === "statisticaGraph") return teachGraphTask(seed, target, probe.display);
@@ -506,12 +577,12 @@ type Gen = (round: number, target: number) => PracticeTask;
 // card) never shows the same data twice. A per-session offset makes a replayed
 // lesson show new data.
 const SLOT_STRIDE = 101;
-function taskSet(gens: [Gen, Gen, Gen], seed: number): RealmLessonTaskSet {
+function taskSet(gens: [Gen, Gen, Gen], seed: number, opening?: (round: number) => PracticeTask): RealmLessonTaskSet {
   let t = 10;
   const base = seed * 31 + Math.floor(Math.random() * 12) * 7;
   const rounds = [0, 1, 2].map((slot) => base + 1000 + slot * SLOT_STRIDE);
   return {
-    teaching: () => teachFor(gens, base, ++t),
+    teaching: () => (opening ? opening(base) : teachFor(gens, base, ++t)),
     activities: [
       () => gens[0](rounds[0]++, ++t),
       () => gens[1](rounds[1]++, ++t),
@@ -521,14 +592,18 @@ function taskSet(gens: [Gen, Gen, Gen], seed: number): RealmLessonTaskSet {
 }
 const buildObjects: Gen = (r, t) => buildTask(r, t, "objects");
 const buildPics: Gen = (r, t) => buildTask(r, t, "pictures");
-const week6TapGraph: Gen = (r, t) => makeTapGraphTask(r, t, r % 3 === 0 ? "objects" : "pictures", WEEK_6_COUNTS);
-const week6Rank: Gen = (r, t) => makeRankTask(r, t, WEEK_6_COUNTS);
-const week6Gap: Gen = (r, t) => makeGapTask(r, t, WEEK_6_COUNTS);
-const week6Compare: Gen = (r, t) => makeCompareTask(r, t, WEEK_6_COUNTS);
-const week7TapGraph: Gen = (r, t) => makeTapGraphTask(r, t, r % 3 === 0 ? "objects" : "pictures", WEEK_7_COUNTS);
-const week7Frequency: Gen = (r, t) => makeFrequencyTask(r, t, "pictures", WEEK_7_COUNTS);
-const week7Claim: Gen = (r, t) => makeClaimTask(r, t, "pictures", WEEK_7_COUNTS);
-const week7Rank: Gen = (r, t) => makeRankTask(r, t, WEEK_7_COUNTS);
+const week4TapGraph: Gen = (r, t) => makeTapGraphTask(r, t, r % 3 === 0 ? "objects" : "pictures", WEEK_4_COUNTS);
+const week4Rank: Gen = (r, t) => makeRankTask(r, t, WEEK_4_COUNTS);
+const week4Gap: Gen = (r, t) => makeGapTask(r, t, WEEK_4_COUNTS);
+const week4Compare: Gen = (r, t) => makeCompareTask(r, t, WEEK_4_COUNTS);
+const week5TapGraph: Gen = (r, t) => makeTapGraphTask(r, t, r % 3 === 0 ? "objects" : "pictures", WEEK_5_COUNTS);
+const week5Frequency: Gen = (r, t) => makeFrequencyTask(r, t, "pictures", WEEK_5_COUNTS);
+const week5Claim: Gen = (r, t) => makeClaimTask(r, t, "pictures", WEEK_5_COUNTS);
+const week5Rank: Gen = (r, t) => makeRankTask(r, t, WEEK_5_COUNTS);
+
+// Week 6 Lesson 2 adds choosing the display; Lesson 3 finishes with the finding. Each takes turns in a slot.
+const week6DisplayOrBuild: Gen = (r, t) => (r % 2 ? displayChoiceTask(r) : buildObjects(r, t));
+const week6ClaimOrFinding: Gen = (r, t) => (r % 2 ? findingTask(r, t) : claimTask(r, t));
 
 // 6-week Year 1: Collect -> Record -> Represent -> Compare -> Interpret ->
 // Investigate. Week 1 is the gentle intro; every later lesson mixes at least two
@@ -539,7 +614,7 @@ const LESSON_GENS: Record<string, [Gen, Gen, Gen]> = {
   "y1-statistics-w1-l2": [sortTaskHard, sortTask, collectTask],
   "y1-statistics-w1-l3": [collectTask, sortTask, tapPictureGraphTask],
   // W2 Recording Data — lists and tally marks.
-  "y1-statistics-w2-l1": [sortTask, tallyRecordTask, tallyReadTask],
+  "y1-statistics-w2-l1": [listCountTask, tallyRecordTask, tallyReadTask],
   "y1-statistics-w2-l2": [tallyRecordTask, tallyRecordTask, tallyReadTask],
   "y1-statistics-w2-l3": [tallyReadTask, tallyReadTask, frequencyTask],
   // W3 One-to-One Displays — build object/picture graphs and read them.
@@ -547,17 +622,22 @@ const LESSON_GENS: Record<string, [Gen, Gen, Gen]> = {
   "y1-statistics-w3-l2": [tapPictureGraphTask, frequencyTask, tapObjectGraphTask],
   "y1-statistics-w3-l3": [frequencyTask, tapPictureGraphTask, compareTask],
   // W4 Comparing Frequencies — rank, compare and count the gap (larger data 9-12).
-  "y1-statistics-w4-l1": [week6Rank, week6TapGraph, week6Gap],
-  "y1-statistics-w4-l2": [week6Compare, week6Gap, week6Compare],
-  "y1-statistics-w4-l3": [week6Compare, week6Gap, week6TapGraph],
+  "y1-statistics-w4-l1": [week4Rank, week4TapGraph, week4Gap],
+  "y1-statistics-w4-l2": [week4Compare, week4Gap, week4Compare],
+  "y1-statistics-w4-l3": [week4Compare, week4Gap, week4TapGraph],
   // W5 Interpreting Data — read evidence and judge true/false claims (data 15-20).
-  "y1-statistics-w5-l1": [week7Frequency, week7TapGraph, week7Claim],
-  "y1-statistics-w5-l2": [week7Claim, week7Frequency, week7Claim],
-  "y1-statistics-w5-l3": [interpretTask, week7Rank, week7Claim],
+  "y1-statistics-w5-l1": [week5Frequency, week5TapGraph, week5Claim],
+  "y1-statistics-w5-l2": [week5Claim, week5Frequency, week5Claim],
+  "y1-statistics-w5-l3": [interpretTask, week5Rank, week5Claim],
   // W6 Mini Investigation — the full cycle: collect -> represent -> interpret.
   "y1-statistics-w6-l1": [collectTask, sortTask, tallyRecordTask],
-  "y1-statistics-w6-l2": [buildPics, buildObjects, tapPictureGraphTask],
-  "y1-statistics-w6-l3": [rankTask, gapTask, claimTask],
+  "y1-statistics-w6-l2": [buildPics, week6DisplayOrBuild, tapPictureGraphTask],
+  "y1-statistics-w6-l3": [rankTask, gapTask, week6ClaimOrFinding],
+};
+
+// Lessons that open with their own first task instead of a teaching card.
+const LESSON_OPENING: Record<string, (round: number) => PracticeTask> = {
+  "y1-statistics-w6-l1": questionChoiceTask,
 };
 
 export function getStatisticaLevel1TaskSet(lessonId: string): RealmLessonTaskSet | null {
@@ -568,7 +648,7 @@ export function getStatisticaLevel1TaskSet(lessonId: string): RealmLessonTaskSet
   const lesson = m ? Number(m[2]) : 1;
   // Spread topics across weeks/lessons so the same task type varies its subject.
   const seed = week * 3 + lesson;
-  return taskSet(gens, seed);
+  return taskSet(gens, seed, LESSON_OPENING[lessonId]);
 }
 
 export const STATISTICA_LEVEL1_LESSON_IDS = Object.keys(LESSON_GENS);
@@ -585,7 +665,8 @@ const questionKey = (task: PracticeTask) => JSON.stringify({ ...task, target: 0 
 const dataKey = (task: PracticeTask) => ("categories" in task ? JSON.stringify(task.categories.map((category) => category.label)) : questionKey(task));
 const isTie = (task: PracticeTask) => "correctOptionIds" in task && (task.correctOptionIds ?? []).includes("eq");
 
-export function buildStatisticaLevel1WeeklyQuiz(week: number): PracticeTask[] | null {
+/** A week's quiz for one attempt (X2): each attempt draws its own rounds; attempt 0 is the fixed quiz. */
+export function buildStatisticaLevel1WeeklyQuiz(week: number, attempt = 0): PracticeTask[] | null {
   const lessons = [1, 2, 3].map((lesson) => LESSON_GENS[`y1-statistics-w${week}-l${lesson}`]);
   if (week > 5 || lessons.some((gens) => !gens)) return null;
   // Each question takes the first round from its starting point that gives a new question, on
@@ -597,7 +678,7 @@ export function buildStatisticaLevel1WeeklyQuiz(week: number): PracticeTask[] | 
     for (let question = 0; question < 5; question += 1) {
       const position = lessonIndex * 5 + question;
       const generate = gens![question % 3]!;
-      let round = QUIZ_FIRST_ROUND + week * 15 + position;
+      let round = QUIZ_FIRST_ROUND + week * 15 + position + quizAttemptRound(attempt);
       let task = generate(round, 11 + position);
       for (let step = 0; step < 60; step += 1) {
         const previous = quiz[quiz.length - 1];

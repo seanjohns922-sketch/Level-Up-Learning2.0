@@ -9,6 +9,7 @@ import ChanceTool from "@/components/chance-hollow/ChanceVisual";
 import { DirectionGrid, GridMarker } from "@/components/starpath/StarpathDirectionCards";
 import { PositionObjectVisual } from "@/components/starpath/StarpathPositionCards";
 import StatisticaPlot from "@/components/statistica/StatisticaPlot";
+import DataIcon from "@/components/statistica/DataIcon";
 import { Level1LookContext } from "@/lib/level1-look";
 
 // Picture-led worked examples for Levels 1–2, drawn with the lessons' own objects (glossy counters,
@@ -26,10 +27,15 @@ const shown = (p: { step?: number }, step: Step) => step === null || !p.step || 
 const lit = (p: { focus?: number[] }, step: Step) => step !== null && !!p.focus?.includes(step);
 const after = (at: number | undefined, step: Step) => at === undefined || step === null || step >= at;
 
+/** A guide picture: an emoji, or "data:apple" for the Statistica lessons' own drawn icon. */
+function GuideIcon({ icon, size }: { icon: string; size: number }) {
+  return icon.startsWith("data:") ? <DataIcon name={icon.slice(5)} size={size} /> : <>{icon}</>;
+}
+
 function Counter({ teal, crossed, ringed, size = 34, icon }: { teal?: boolean; crossed?: boolean; ringed?: boolean; size?: number; icon?: string }) {
   return <span className="relative inline-block" style={{ width: size, height: size }}>
     {icon
-      ? <span className="grid h-full w-full place-items-center leading-none transition-opacity duration-300" style={{ fontSize: size * 0.82, opacity: crossed ? 0.32 : 1 }} aria-hidden>{icon}</span>
+      ? <span className="grid h-full w-full place-items-center leading-none transition-opacity duration-300" style={{ fontSize: size * 0.82, opacity: crossed ? 0.32 : 1 }} aria-hidden><GuideIcon icon={icon} size={Math.round(size * 0.9)} /></span>
       : <span className="block h-full w-full rounded-full shadow-[0_3px_3px_rgba(0,0,0,0.2)] transition-opacity duration-300" style={{ background: teal ? GLOSS_TEAL : GLOSS, opacity: crossed ? 0.32 : 1, outline: ringed ? `3px solid ${TEAL}` : undefined, outlineOffset: 2 }} />}
     {crossed && <svg viewBox="0 0 10 10" className="absolute inset-0" aria-hidden><path d="M1.5 1.5l7 7M8.5 1.5l-7 7" stroke={CROSS} strokeWidth="1.6" strokeLinecap="round" /></svg>}
   </span>;
@@ -129,7 +135,7 @@ function Tally({ n }: { n: number }) {
 }
 
 function Pictograph({ p }: { p: Extract<ScenePart, { type: "pictograph" }> }) {
-  return <div className="grid w-full gap-1.5 overflow-x-auto rounded-xl bg-white p-3">{p.rows.map((r) => <div key={r.label} className="flex items-center gap-3"><span className="w-20 shrink-0 text-right text-base font-bold" style={{ color: INK }}>{r.label}</span><span className="flex shrink-0 gap-1 text-2xl leading-none">{Array.from({ length: r.n }, (_, i) => <span key={i}>{p.icon}</span>)}</span></div>)}</div>;
+  return <div className="grid w-full gap-1.5 overflow-x-auto rounded-xl bg-white p-3">{p.rows.map((r) => <div key={r.label} className="flex items-center gap-3"><span className="w-20 shrink-0 text-right text-base font-bold" style={{ color: INK }}>{r.label}</span><span className="flex shrink-0 gap-1 text-2xl leading-none">{Array.from({ length: r.n }, (_, i) => <span key={i}><GuideIcon icon={r.icon ?? p.icon} size={28} /></span>)}</span></div>)}</div>;
 }
 
 function Balance({ p }: { p: Extract<ScenePart, { type: "balance" }> }) {

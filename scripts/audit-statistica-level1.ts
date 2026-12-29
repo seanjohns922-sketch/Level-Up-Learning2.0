@@ -7,7 +7,8 @@ import { getStatisticaWeeklyQuizTasks } from "@/data/activities/statistica/weekl
 import { isPracticeTaskSafe } from "@/lib/task-safety";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
 import { dealsEachVoteOnce, interleaveVotes, MAX_TALLY_MARKS, MAX_VOTES_IN_COLUMN, typedLevel1Count, votesForCounts } from "@/lib/statistica-level1-hands-on";
-import { claimStatedTrue } from "@/data/activities/statistica/level1";
+import { buildStatisticaLevel1WeeklyQuiz, claimStatedTrue } from "@/data/activities/statistica/level1";
+import { QUIZ_ATTEMPTS } from "@/scripts/test-support/quiz-attempts";
 import fs from "node:fs";
 import { STATISTICA_STATEMENTS } from "@/data/programs/statistica-statements";
 
@@ -210,9 +211,8 @@ console.table(coverage);
 
 // Statements promise only what the lessons practise (28 Dec audit STAT1-23), and every column-graph
 // skill guide has a Show me replay that ends on the answer (STAT1-21).
-// "write each answer in a list" (29 Dec re-check): the Week 2 Lesson 1 tasks sort, record a tally and
-// read a tally, and nothing is written in a list.
-for (const promise of [/everyday places/, /which tally shows the most/, /how the graph helped/, /explain why it is true or false/, /write each answer in a list|in the list/]) {
+// Week 2 Lesson 1 "Lists" counts answers in a list again (L1-14, 30 Dec), so its statement may say so.
+for (const promise of [/everyday places/, /which tally shows the most/, /how the graph helped/, /explain why it is true or false/, /write each answer in a list/]) {
   check(!Object.entries(STATISTICA_STATEMENTS).some(([id, statement]) => id.startsWith("y1-") && statement.criteria.some((line) => promise.test(line))), `A Level 1 statement still promises ${promise}, which no lesson practises.`);
 }
 // Tally record shows the data to tally: the asked answer appears exactly `count` times among the pictures.
@@ -226,6 +226,27 @@ for (const lessonId of ["y1-statistics-w2-l1", "y1-statistics-w2-l2", "y1-statis
       check(shown === task.count && (task.observations?.length ?? 0) > task.count, `${lessonId}: tally ${task.target} asks for ${task.count} ${task.label} but shows ${shown} among ${task.observations?.length ?? 0} pictures.`);
     }
   }
+}
+// Lists (L1-14): the asked answer appears exactly `count` times in the list, among other answers.
+{
+  const set = getStatisticaLevel1TaskSet("y1-statistics-w2-l1")!;
+  for (let draw = 0; draw < 30; draw += 1) {
+    const task = set.activities[0]!();
+    check(task.kind === "statisticaTally" && task.mode === "list", "Week 2 Lesson 1 no longer opens its activities with a list.");
+    if (task.kind !== "statisticaTally" || task.mode !== "list") break;
+    const shown = (task.observations ?? []).filter((observation) => observation.label.toLowerCase() === task.label).length;
+    check(shown === task.count && (task.observations?.length ?? 0) > task.count, `Week 2 Lesson 1 list asks for ${task.count} ${task.label} but shows ${shown}.`);
+  }
+}
+// X2: each retake draws its own quiz, the same on every build, and still a valid Week quiz.
+for (let week = 1; week <= 5; week += 1) {
+  const key = (quiz: PracticeTask[] | null) => JSON.stringify((quiz ?? []).map((task) => ({ ...task, target: 0 })));
+  for (const attempt of QUIZ_ATTEMPTS) {
+    const quiz = buildStatisticaLevel1WeeklyQuiz(week, attempt);
+    check(quiz?.length === 15 && key(quiz) === key(buildStatisticaLevel1WeeklyQuiz(week, attempt)), `Week ${week} attempt ${attempt} quiz is not a fixed 15-question quiz`);
+  }
+  check(key(buildStatisticaLevel1WeeklyQuiz(week, 0)) === key(getStatisticaWeeklyQuizTasks(1, week)), `Week ${week} attempt 0 is not the fixed quiz`);
+  check(key(buildStatisticaLevel1WeeklyQuiz(week, 1)) !== key(buildStatisticaLevel1WeeklyQuiz(week, 0)) && key(buildStatisticaLevel1WeeklyQuiz(week, 2)) !== key(buildStatisticaLevel1WeeklyQuiz(week, 1)), `Week ${week}: a retake repeats the last quiz`);
 }
 {
   const guides = JSON.parse(fs.readFileSync("data/lesson-guides/statistics/level1.json", "utf8")) as Record<string, { visual?: { kind: string; rows?: unknown[][] } }>;

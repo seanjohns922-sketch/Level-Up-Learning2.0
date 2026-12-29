@@ -199,6 +199,7 @@ const GROUND_FOUNDATION_BADGE: Record<Extract<PracticeTask, { kind: "groundFound
 /** The activity badge on screen: a comparison task is named for what it compares, not always length. */
 function formatActivityBadge(task: PracticeTask) {
   if (task.kind === "groundFoundation") return GROUND_FOUNDATION_BADGE[task.mode];
+  if (task.kind === "statisticaTally" && task.mode === "list") return "Lists";
   if (task.kind !== "measurementCompare") return ACTIVITY_BADGE[task.kind] ?? formatPracticeTopicLabel(task.kind);
   const axis = task.objects[0]?.axis ?? task.sequencePrefix?.[0]?.axis ?? task.teachingMoments?.[0]?.left.axis;
   return MEASURE_AXIS_TOPIC[axis ?? "length"];

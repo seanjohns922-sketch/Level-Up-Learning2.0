@@ -2,7 +2,8 @@ import type { CSSProperties } from "react";
 
 // Simple, friendly picture-icons for Statistica data labels so sorting animals
 // looks nothing like sorting fruit or reading a weather graph. Each icon draws in
-// a 24x24 box. Labels without a bespoke icon fall back to a colored lettered chip.
+// a 24x24 box, in its natural colour unless a graph gives it its category's colour.
+// Labels without a bespoke icon fall back to a coloured lettered chip.
 
 type IconProps = { name: string; color?: string; size?: number; className?: string; style?: CSSProperties };
 
@@ -58,18 +59,69 @@ const ICONS: Record<string, (c: string) => React.ReactNode> = {
   rabbit: (c) => (<G><ellipse cx="9.5" cy="6" rx="1.8" ry="4" fill={c} /><ellipse cx="14.5" cy="6" rx="1.8" ry="4" fill={c} /><ellipse cx="9.5" cy="6.5" rx="0.8" ry="2.4" fill="#f7c9d0" /><ellipse cx="14.5" cy="6.5" rx="0.8" ry="2.4" fill="#f7c9d0" /><circle cx="12" cy="14.5" r="5.3" fill={c} /><circle cx="10.3" cy="13.5" r="0.8" fill="#3a2410" /><circle cx="13.7" cy="13.5" r="0.8" fill="#3a2410" /><path d="M12 15.3v1.2M10.6 15.8h2.8" stroke="#a34" strokeWidth="0.7" strokeLinecap="round" /></G>),
   horse: (c) => (<G><path d="M9 5l-1 3M13.5 5l.8 2.4" stroke={c} strokeWidth="2" strokeLinecap="round" /><path d="M8 8.5c0-2 1.8-3.2 4-3.2s4 1.2 4 3.2v5.5c0 3-1.8 4.8-4 5.8-2.2-1-4-2.8-4-5.8z" fill={c} /><path d="M8 8.5c-1.2.2-2 1.3-2 3l2 .8z" fill="#5b3b1a" /><circle cx="10" cy="11" r="0.8" fill="#3a2410" /><circle cx="14" cy="11" r="0.8" fill="#3a2410" /><ellipse cx="12" cy="18.2" rx="2" ry="1.4" fill="#3a2410" opacity="0.35" /></G>),
   hamster: (c) => (<G><circle cx="8.5" cy="9" r="1.9" fill={c} /><circle cx="15.5" cy="9" r="1.9" fill={c} /><circle cx="12" cy="14" r="6.5" fill={c} /><circle cx="7.6" cy="15.4" r="1.7" fill="#f7c9d0" opacity="0.75" /><circle cx="16.4" cy="15.4" r="1.7" fill="#f7c9d0" opacity="0.75" /><circle cx="9.7" cy="13" r="0.9" fill="#3a2410" /><circle cx="14.3" cy="13" r="0.9" fill="#3a2410" /><circle cx="12" cy="15" r="1" fill="#3a2410" /></G>),
+  // transport
+  boat: (c) => (<G><path d="M4 14h16l-2.5 4.5h-11z" fill={c} /><path d="M12 4v10" stroke="#5b3b1a" strokeWidth="1.3" /><path d="M12.6 5l5 7.5h-5z" fill="#f8fafc" stroke="#cbd5e1" strokeWidth="0.6" /><path d="M11.4 6.5l-4 6h4z" fill="#f8fafc" stroke="#cbd5e1" strokeWidth="0.6" /><path d="M3 20c2-1 3 1 5 0s3-1 5 0 3 1 5 0" stroke="#3b82f6" strokeWidth="1.2" fill="none" strokeLinecap="round" /></G>),
+  plane: (c) => (<G><path d="M3 13.5l7-1 3.5-7.5h2l-1.5 7.2 5.5-.7c1.2-.1 1.8 1.6 0 2l-5.5.7 1.5 6.3h-2l-3.5-6.3-7 .7z" fill={c} /><circle cx="15.5" cy="12" r="0.7" fill="#dbeeff" /></G>),
+  ferry: (c) => (<G><path d="M3 14h18l-2.5 4.5h-13z" fill={c} /><rect x="6" y="9" width="11" height="5" rx="1" fill="#f8fafc" stroke="#cbd5e1" strokeWidth="0.6" /><g fill="#7dd3fc"><rect x="7.5" y="10.5" width="2" height="1.8" rx="0.4" /><rect x="10.7" y="10.5" width="2" height="1.8" rx="0.4" /><rect x="13.9" y="10.5" width="2" height="1.8" rx="0.4" /></g><rect x="11" y="6" width="2.6" height="3" fill="#ef4444" /><path d="M2 20.5c2-1 3 1 5 0s3-1 5 0 3 1 5 0 3-1 5 0" stroke="#3b82f6" strokeWidth="1.2" fill="none" strokeLinecap="round" /></G>),
+  helicopter: (c) => (<G><path d="M4 5.5h14" stroke="#334155" strokeWidth="1.4" strokeLinecap="round" /><path d="M11 5.5v2.5" stroke="#334155" strokeWidth="1.4" /><path d="M6 13c0-3 2.5-5 6-5 3 0 5 2 5 5 0 2-1.5 3-4 3H9c-2 0-3-1-3-3z" fill={c} /><path d="M12 9.5c2 0 3.5 1.2 3.8 3.5H12z" fill="#dbeeff" /><path d="M17 12h3.5l1-2" stroke={c} strokeWidth="1.8" strokeLinecap="round" fill="none" /><path d="M7 18.5h9M9 16v2.5M14 16v2.5" stroke="#334155" strokeWidth="1.3" strokeLinecap="round" /></G>),
+  bike: (c) => (<G><circle cx="6.5" cy="15" r="3.6" fill="none" stroke="#334155" strokeWidth="1.5" /><circle cx="17.5" cy="15" r="3.6" fill="none" stroke="#334155" strokeWidth="1.5" /><path d="M6.5 15l4-6.5h5.5l1.5 6.5M10.5 8.5l2.5 6.5h-6.5M16 8.5l1-2h2" stroke={c} strokeWidth="1.7" fill="none" strokeLinecap="round" strokeLinejoin="round" /><path d="M9.5 7h3" stroke="#334155" strokeWidth="1.5" strokeLinecap="round" /></G>),
+  canoe: (c) => (<G><path d="M3 13.5c4 2 14 2 18 0-1 3-4 4.5-9 4.5s-8-1.5-9-4.5z" fill={c} /><path d="M7 6l9 12" stroke="#5b3b1a" strokeWidth="1.4" strokeLinecap="round" /><path d="M15 16.5l2.5 3" stroke="#5b3b1a" strokeWidth="2.6" strokeLinecap="round" /><path d="M2 20.5c2-1 3 1 5 0s3-1 5 0 3 1 5 0 3-1 5 0" stroke="#3b82f6" strokeWidth="1.2" fill="none" strokeLinecap="round" /></G>),
+  glider: (c) => (<G><path d="M1.5 11.5l10-1.2 10 1.2-10 1.4z" fill={c} /><path d="M9 12.5c0-1.6 1.3-2.4 3-2.4s3 .8 3 2.4l-1 5h-4z" fill={c} /><path d="M10.5 17.5h3l-1.5 2.5z" fill={c} /><path d="M10.8 11.2c.4-.8 2-.8 2.4 0" stroke="#dbeeff" strokeWidth="1.3" fill="none" /></G>),
+  train: (c) => (<G><rect x="5" y="4" width="14" height="13" rx="3" fill={c} /><rect x="7" y="6.5" width="10" height="4.5" rx="1" fill="#dbeeff" /><circle cx="8.5" cy="14" r="1.1" fill="#fde68a" /><circle cx="15.5" cy="14" r="1.1" fill="#fde68a" /><path d="M7 20l2-3M17 20l-2-3" stroke="#334155" strokeWidth="1.5" strokeLinecap="round" /></G>),
+  // rooms
+  spoon: (c) => (<G><ellipse cx="12" cy="7.5" rx="3.6" ry="4.5" fill={c} /><ellipse cx="11.2" cy="6.5" rx="1.2" ry="2" fill="#fff" opacity="0.6" /><rect x="11" y="11.5" width="2" height="9" rx="1" fill={c} /></G>),
+  pillow: (c) => (<G><path d="M5 7c2 1 12 1 14 0 1 3 1 7 0 10-2-1-12-1-14 0-1-3-1-7 0-10z" fill={c} /><path d="M7.5 9.5c3 .8 6 .8 9 0" stroke="#fff" strokeWidth="1" opacity="0.7" fill="none" strokeLinecap="round" /></G>),
+  soap: (c) => (<G><rect x="5" y="10" width="14" height="8" rx="3.5" fill={c} /><rect x="7.5" y="12" width="9" height="2" rx="1" fill="#fff" opacity="0.55" /><circle cx="9" cy="7" r="1.8" fill="#e0f2fe" stroke="#93c5fd" strokeWidth="0.6" /><circle cx="13.5" cy="5.5" r="1.3" fill="#e0f2fe" stroke="#93c5fd" strokeWidth="0.6" /><circle cx="16" cy="8" r="1" fill="#e0f2fe" stroke="#93c5fd" strokeWidth="0.6" /></G>),
+  plate: (c) => (<G><ellipse cx="12" cy="13" rx="9" ry="5.5" fill={c} /><ellipse cx="12" cy="12.6" rx="5.6" ry="3.2" fill="#fff" opacity="0.7" /></G>),
+  bed: (c) => (<G><rect x="3" y="11" width="18" height="5" rx="1" fill={c} /><rect x="3" y="7" width="3" height="12" rx="1" fill="#8b5a2b" /><rect x="18" y="10" width="3" height="9" rx="1" fill="#8b5a2b" /><rect x="6.5" y="8.5" width="5" height="3" rx="1.2" fill="#f8fafc" stroke="#cbd5e1" strokeWidth="0.6" /></G>),
+  toothbrush: (c) => (<G><rect x="4" y="12" width="13" height="2.6" rx="1.3" fill={c} transform="rotate(-25 10 13)" /><g transform="rotate(-25 10 13)"><rect x="15" y="9" width="5" height="3" rx="0.6" fill="#f8fafc" stroke="#93c5fd" strokeWidth="0.7" /><path d="M16 9V7.5M17.3 9V7.5M18.6 9V7.5" stroke="#93c5fd" strokeWidth="0.9" /></g></G>),
+  pot: (c) => (<G><path d="M5 10h14v6a3 3 0 01-3 3H8a3 3 0 01-3-3z" fill={c} /><rect x="4" y="9" width="16" height="2" rx="1" fill={c} /><path d="M2.5 11.5H5M19 11.5h2.5" stroke="#334155" strokeWidth="1.6" strokeLinecap="round" /><path d="M10 6c0-1 1-1 1-2M13.5 6.5c0-1 1-1 1-2" stroke="#94a3b8" strokeWidth="1" fill="none" strokeLinecap="round" /></G>),
+  blanket: (c) => (<G><path d="M4 6h16v10c-2 2-3 2-4 0s-3-2-4 0-3 2-4 0-3-2-4 0z" fill={c} /><path d="M4 9h16M4 12h16M9 6v8M15 6v8" stroke="#fff" strokeWidth="0.8" opacity="0.55" /></G>),
+  shampoo: (c) => (<G><rect x="7" y="9" width="10" height="12" rx="2.5" fill={c} /><rect x="9.5" y="5" width="5" height="4" rx="0.8" fill="#334155" /><path d="M13 5.5h3" stroke="#334155" strokeWidth="1.4" strokeLinecap="round" /><rect x="9" y="12.5" width="6" height="4" rx="1" fill="#fff" opacity="0.6" /></G>),
+  cup: (c) => (<G><path d="M5 8h11l-1 10a2 2 0 01-2 2H8a2 2 0 01-2-2z" fill={c} /><path d="M16 10h1.5a2.5 2.5 0 010 5H15.5" stroke={c} strokeWidth="1.8" fill="none" /><path d="M9 5c0-1 1-1 1-2M12 5c0-1 1-1 1-2" stroke="#94a3b8" strokeWidth="1" fill="none" strokeLinecap="round" /></G>),
+  // garden
+  rose: (c) => (<G><path d="M12 13v8" stroke="#3f9e4d" strokeWidth="1.6" /><path d="M12 17c-2-1-3.5-.5-4 .5 1.5.8 3 .5 4-.5z" fill="#57a04a" /><circle cx="12" cy="9" r="4.8" fill={c} /><path d="M12 6.2c1.6 0 2.4 1.4 1.8 2.6-.6 1.2-2.6 1.2-3.2 0M9.8 9.6c.6 1.6 2.6 2 4 1" stroke="#9f1239" strokeWidth="0.9" fill="none" strokeLinecap="round" /></G>),
+  bee: (c) => (<G><ellipse cx="9" cy="8" rx="3" ry="2.2" fill="#e0f2fe" opacity="0.9" transform="rotate(-25 9 8)" /><ellipse cx="15" cy="8" rx="3" ry="2.2" fill="#e0f2fe" opacity="0.9" transform="rotate(25 15 8)" /><ellipse cx="12" cy="14" rx="6" ry="4.5" fill={c} /><path d="M10 10.2v7.6M13.5 10v8" stroke="#1f2937" strokeWidth="1.6" /><circle cx="17" cy="13" r="0.8" fill="#1f2937" /></G>),
+  spade: (c) => (<G><path d="M12 3v11" stroke="#8b5a2b" strokeWidth="1.8" strokeLinecap="round" /><path d="M9.5 3h5" stroke="#8b5a2b" strokeWidth="1.8" strokeLinecap="round" /><path d="M8 13h8v3.5c0 2.5-1.8 4.5-4 4.5s-4-2-4-4.5z" fill={c} /></G>),
+  daisy: (c) => (<G><path d="M12 13v8" stroke="#3f9e4d" strokeWidth="1.6" /><g fill="#fff" stroke="#e5e7eb" strokeWidth="0.5">{Array.from({ length: 8 }, (_, k) => { const a = (k / 8) * Math.PI * 2; return <ellipse key={k} cx={12 + 3.6 * Math.cos(a)} cy={9 + 3.6 * Math.sin(a)} rx="1.9" ry="1.2" transform={`rotate(${(k / 8) * 360} ${12 + 3.6 * Math.cos(a)} ${9 + 3.6 * Math.sin(a)})`} />; })}</g><circle cx="12" cy="9" r="2.2" fill={c} /></G>),
+  ant: (c) => (<G><circle cx="6.5" cy="12" r="2.4" fill={c} /><circle cx="11.5" cy="12.5" r="2" fill={c} /><ellipse cx="17" cy="13" rx="3.4" ry="2.8" fill={c} /><path d="M9 14.5l-2 4M11.5 14.5v4M14 15l1.5 3.5M9 10.5l-2-3M11.5 10.5V7M14 11l1.5-3.5M5 10l-1.5-3M6.5 9.7l.5-3.2" stroke={c} strokeWidth="1" strokeLinecap="round" /></G>),
+  rake: (c) => (<G><path d="M12 3v13" stroke="#8b5a2b" strokeWidth="1.8" strokeLinecap="round" /><path d="M6 16h12" stroke={c} strokeWidth="2" strokeLinecap="round" /><path d="M7 16v4M9.5 16v4M12 16v4M14.5 16v4M17 16v4" stroke={c} strokeWidth="1.4" strokeLinecap="round" /></G>),
+  tulip: (c) => (<G><path d="M12 13v8" stroke="#3f9e4d" strokeWidth="1.6" /><path d="M12 18c2-2 4.5-2 5-1-1.5 2-3.5 2-5 1z" fill="#57a04a" /><path d="M7.5 6l2.2 2.2L12 5l2.3 3.2L16.5 6v4.5c0 2.5-2 4-4.5 4s-4.5-1.5-4.5-4z" fill={c} /></G>),
+  butterfly: (c) => (<G><path d="M12 12c-2-5-7-6-8-4-1 3 3 5 8 4zM12 12c2-5 7-6 8-4 1 3-3 5-8 4z" fill={c} /><path d="M12 12c-2 2-6 4-6 6 1 1.5 4 0 6-6zM12 12c2 2 6 4 6 6-1 1.5-4 0-6-6z" fill={c} opacity="0.8" /><path d="M12 8v9" stroke="#1f2937" strokeWidth="1.4" strokeLinecap="round" /><path d="M12 8l-1.5-2.5M12 8l1.5-2.5" stroke="#1f2937" strokeWidth="0.9" strokeLinecap="round" /></G>),
+  trowel: (c) => (<G><path d="M12 3v7" stroke="#8b5a2b" strokeWidth="2.2" strokeLinecap="round" /><path d="M8.5 10h7l-1 6.5L12 21l-2.5-4.5z" fill={c} /></G>),
+  sunflower: (c) => (<G><path d="M12 14v7" stroke="#3f9e4d" strokeWidth="1.6" /><g fill={c}>{Array.from({ length: 10 }, (_, k) => { const a = (k / 10) * Math.PI * 2; return <circle key={k} cx={12 + 4.2 * Math.cos(a)} cy={9 + 4.2 * Math.sin(a)} r="1.9" />; })}</g><circle cx="12" cy="9" r="3" fill="#78350f" /></G>),
   // colours — a filled swatch in the category's own colour
   red: (c) => <circle cx="12" cy="12" r="8" fill={c} />,
   blue: (c) => <circle cx="12" cy="12" r="8" fill={c} />,
   green: (c) => <circle cx="12" cy="12" r="8" fill={c} />,
 };
 
+
+// Each object's own colour, for cards that picture the thing itself (sorting, lists).
+const NATURAL: Record<string, string> = {
+  apple: "#ef4444", banana: "#facc15", orange: "#fb923c", grapes: "#8b5cf6", pear: "#a3e635",
+  carrot: "#f97316", peas: "#22c55e", corn: "#facc15", juice: "#fb923c", water: "#38bdf8", bread: "#d9a066", cheese: "#fcd34d",
+  ball: "#ef4444", kite: "#ec4899", teddy: "#b7794b", blocks: "#3b82f6", hat: "#2563eb", sock: "#ef4444", shoe: "#7c3aed",
+  sunny: "#f59e0b", cloudy: "#94a3b8", rainy: "#94a3b8",
+  car: "#ef4444", bus: "#f59e0b", walk: "#475569", boat: "#ef4444", plane: "#94a3b8", ferry: "#1e3a8a", helicopter: "#f59e0b",
+  bike: "#ef4444", canoe: "#d97706", glider: "#94a3b8", train: "#2563eb",
+  soccer: "#1f2937", swimming: "#f59e0b", running: "#475569",
+  dog: "#b7794b", cat: "#f59e0b", fish: "#fb923c", cow: "#e5e7eb", lion: "#d97706", sheep: "#475569", tiger: "#f97316",
+  rabbit: "#d6d3d1", horse: "#92400e", hamster: "#fbbf24",
+  spoon: "#94a3b8", pillow: "#a5b4fc", soap: "#f9a8d4", plate: "#cbd5e1", bed: "#60a5fa", toothbrush: "#3b82f6", pot: "#64748b",
+  blanket: "#f472b6", shampoo: "#22c55e", cup: "#f97316",
+  rose: "#e11d48", bee: "#facc15", spade: "#94a3b8", daisy: "#facc15", ant: "#7c2d12", rake: "#64748b", tulip: "#ec4899",
+  butterfly: "#a855f7", trowel: "#94a3b8", sunflower: "#facc15",
+  red: "#ef4444", blue: "#3b82f6", green: "#22c55e",
+};
+
 // Category-level fallbacks so even un-iconed items look themed, not blank.
 const CATEGORY_HINT: Record<string, string> = {};
 
-export default function DataIcon({ name, color = "#c65b4e", size = 22, className, style }: IconProps) {
+export default function DataIcon({ name, color: given, size = 22, className, style }: IconProps) {
   const key = name.trim().toLowerCase();
   const draw = ICONS[key];
+  const color = given ?? NATURAL[key] ?? "#c65b4e";
   if (draw) {
     return (
       <svg viewBox="0 0 24 24" width={size} height={size} className={className} style={style} role="img" aria-label={name}>
