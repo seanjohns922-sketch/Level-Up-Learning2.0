@@ -1,15 +1,10 @@
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
-import { quizPositionFindTask, quizPositionPictureTask, quizPositionWordTask } from "@/data/activities/starpath/ground/quizTasks";
-import type { PositionRelation } from "./position-objects";
+import { POSITION_MISSION_CONTENT, WHERE_AM_I_CONTENT, WHERE_ARE_WE_CONTENT } from "./week5Lessons";
+import { voyageQuizFromLessons } from "./lessonQuiz";
 
-const RELATIONS: PositionRelation[] = ["above", "below", "beside", "behind", "in-front"];
-
-// Independent 5-5-5 quiz bank matching Where Am I, Where Are We and Position Mission.
+// Week 5 Voyage Quiz, built from the rebuilt Week 5 lessons: the explorer against Geospin and the
+// landmarks (Where Am I?), people around one shared reference (Where Are We?), then people and
+// objects from clues (Position Mission).
 export function buildGroundWeek5VoyageQuiz(): PracticeTask[] {
-  const tasks: PracticeTask[] = [];
-  let target = 0;
-  for (let i = 0; i < 5; i += 1) tasks.push(quizPositionWordTask(i, ++target, RELATIONS, 1));
-  for (let i = 0; i < 5; i += 1) tasks.push(quizPositionPictureTask(i + 2, ++target, RELATIONS, 1));
-  for (let i = 0; i < 5; i += 1) tasks.push(quizPositionFindTask(i + 4, ++target, RELATIONS, 1));
-  return tasks;
+  return voyageQuizFromLessons([WHERE_AM_I_CONTENT, WHERE_ARE_WE_CONTENT, POSITION_MISSION_CONTENT]);
 }

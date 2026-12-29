@@ -51,9 +51,9 @@ const builders: Array<{ week: number; build: Builder; lessonKinds: readonly (rea
     week: 5,
     build: buildGroundWeek5VoyageQuiz,
     lessonKinds: [
-      ["starpathPositionWord"],
-      ["starpathPositionPicture"],
-      ["starpathPositionFind"],
+      ["starpathPositionWord", "starpathPositionPicture"],
+      ["starpathPositionFind", "starpathPositionWord"],
+      ["starpathPositionWord", "starpathPositionPicture"],
     ],
   },
   {
@@ -107,6 +107,18 @@ for (const { week, build, lessonKinds } of builders) {
     check(task.kind !== "starpathDirectionChoice" && task.kind !== "starpathDirectionPath", `${label} leaks Year 1 direction work.`);
     check(!(task.kind === "starpathGroundAssessment" && task.mode === "route"), `${label} leaks Year 1 route work.`);
   }
+}
+
+// Weeks 5-7 quizzes test what the rebuilt lessons teach (29 Dec re-check): each block is about the
+// lesson's own people, scene or builds, not Week 2 or Week 4 objects.
+type Task = PracticeTask & { prompt?: string; subjectObject?: string; anchorObject?: string; placements?: Array<{ object: string; relation?: string }> };
+const people = (task: Task) => [task.subjectObject, ...(task.placements ?? []).map((placement) => placement.object)].filter(Boolean) as string[];
+const asked = (task: Task) => task.subjectObject ?? /(?:shows|Where is) (?:the )?(\w+)/i.exec(task.prompt ?? "")?.[1]?.toLowerCase();
+{
+  const quiz = buildGroundWeek5VoyageQuiz() as Task[];
+  check(quiz.slice(0, 5).every((task) => asked(task) === "explorer"), "Ground Week 5 Lesson 1 quiz is not about the explorer (Where Am I?).");
+  check(quiz.slice(5, 10).some((task) => task.kind === "starpathPositionFind" && ["explorer", "geospin"].every((person) => people(task).includes(person))), "Ground Week 5 Lesson 2 quiz never compares people around one shared reference.");
+  check(quiz.slice(5, 10).every((task) => people(task).some((person) => person === "explorer" || person === "geospin")), "Ground Week 5 Lesson 2 quiz has an item without a person.");
 }
 
 console.log(`Ground Starpath weekly-quiz audit: ${passed} passed, ${failures.length} failed.`);
