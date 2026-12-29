@@ -265,6 +265,38 @@ for (let run = 0; run < RUNS; run += 1) {
   }
 }
 
+// L5-7: Week 3 Lesson 3 solves missing sides and fencing that leaves a gate; Week 5 Lesson 3 decides the
+// measurement, then solves it for the same garden.
+{
+  resetY5MeasurelandsLessonSessionState();
+  const kinds = new Set<string>();
+  for (let call = 0; call < 24; call += 1) {
+    const task = resolveY5MeasurelandsLessonTask("y5-measurement-w3-l3", "medium") as Extract<PracticeTask, { kind: "perimeterCalc" }>;
+    if (task.badgeLabel === "Missing Side") {
+      const [w, h] = task.sideLabels as [number, number];
+      assert.deepEqual(task.hiddenSides, [1, 3], "A missing-side problem hides the sides it asks for");
+      assert(task.correctNumber === h && task.perimeter === 2 * (w + h) && task.prompt.includes(`perimeter of ${task.perimeter}`), `Missing side answer is wrong: ${task.prompt}`);
+      kinds.add("missing");
+    }
+    if (task.badgeLabel === "Leave a Gate") {
+      const gate = Number(/leaving a (\d+)/.exec(task.prompt)![1]);
+      assert.equal(task.correctNumber, task.perimeter - gate, `Gate fencing answer is wrong: ${task.prompt}`);
+      kinds.add("gate");
+    }
+  }
+  assert.deepEqual([...kinds].sort(), ["gate", "missing"], "Week 3 Lesson 3 must ask missing-side and gate problems");
+  for (let call = 0; call < 30; call += 1) {
+    const decide = resolveY5MeasurelandsLessonTask("y5-measurement-w5-l3", "medium") as Extract<PracticeTask, { kind: "toolChoice" }>;
+    assert.equal(decide.kind, "toolChoice", "Week 5 Lesson 3 starts each job with the decision");
+    const place = /The (.+?) needs/.exec(decide.prompt)![1]!;
+    const solves = (decide.correctToolId === "both" ? [0, 1] : [0]).map(() => resolveY5MeasurelandsLessonTask("y5-measurement-w5-l3", "medium") as PracticeTask & { prompt: string; gridW?: number; gridH?: number; sideLabels?: number[] });
+    const needs = solves.map((task) => (task.kind === "area" ? "area" : "perimeter"));
+    assert.deepEqual(needs, decide.correctToolId === "both" ? ["area", "perimeter"] : [decide.correctToolId], `Week 5 Lesson 3 solves a different measurement from the one decided: ${decide.prompt}`);
+    assert(solves.every((task) => task.prompt.includes(`the ${place}?`)), `Week 5 Lesson 3 solves a different garden: ${decide.prompt}`);
+    if (solves.length === 2) assert.deepEqual([solves[1]!.sideLabels![0], solves[1]!.sideLabels![1]], [solves[0]!.gridW, solves[0]!.gridH], "Both measurements are for the same garden");
+  }
+}
+
 // ML5-18: Level 5 perimeter places are fields, not ovals; side labels read "13 m"; Level 5 shapes are larger.
 {
   const contexts = readFileSync(path.join(process.cwd(), "data/activities/year5Measurelands/week3Common.ts"), "utf8");

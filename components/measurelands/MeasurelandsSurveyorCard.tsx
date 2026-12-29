@@ -192,7 +192,8 @@ function SurveyorShape({
 
         {/* edges: tap targets + labels */}
         {geo.edges.map((e, i) => {
-          const shown = showLabels && (!revealed || revealed.has(i));
+          const asked = task.hiddenSides?.includes(i) ?? false;
+          const shown = showLabels && !asked && (!revealed || revealed.has(i));
           return (
             <g key={i}>
               {tappable ? (
@@ -215,7 +216,7 @@ function SurveyorShape({
                   <rect x={e.ox - LABEL_W / 2} y={e.oy - LABEL_H / 2} width={LABEL_W} height={LABEL_H} rx={11} fill="#fffdf8" stroke="rgba(201,150,42,0.85)" strokeWidth={1.5} />
                   <text x={e.ox} y={e.oy + 5} textAnchor="middle" fontSize={12.5} fontWeight={900} fill="#2c1c07">{task.sideLabels[i]} {task.unit}</text>
                 </g>
-              ) : tappable && !revealed?.has(i) ? (
+              ) : asked || (tappable && !revealed?.has(i)) ? (
                 <text x={e.ox} y={e.oy + 5} textAnchor="middle" fontSize={16} fontWeight={900} fill="#7c4a12">?</text>
               ) : null}
             </g>
@@ -263,12 +264,12 @@ function Keypad({ answer, unit, hint, addends, onCorrect, onWrong }: { answer: n
   );
 }
 
-function McqRow({ options, correct, unit, onCorrect, onWrong }: { options: number[]; correct: number; unit: string; onCorrect: (response?: string) => void; onWrong: (response?: string) => void }) {
+function McqRow({ options, correct, unit, label = "What is the perimeter?", onCorrect, onWrong }: { options: number[]; correct: number; unit: string; label?: string; onCorrect: (response?: string) => void; onWrong: (response?: string) => void }) {
   const [wrong, setWrong] = useState<number | null>(null);
   // Levels 4 and 5 type the perimeter total instead of picking it.
   const level = useLessonLevel();
   if (level !== null && TYPED_PERIMETER_LEVELS.includes(level) && options.includes(correct)) {
-    return <div className="mx-auto w-full max-w-[420px]"><MeasureTypedNumber label="What is the perimeter?" unit={unit} answer={correct} onCorrect={onCorrect} onWrong={onWrong} /></div>;
+    return <div className="mx-auto w-full max-w-[420px]"><MeasureTypedNumber label={label} unit={unit} answer={correct} onCorrect={onCorrect} onWrong={onWrong} /></div>;
   }
   return (
     <div className="grid grid-cols-3 gap-3">
@@ -397,7 +398,7 @@ function ProblemScene({ task, onCorrect, onWrong }: { task: SurveyorTask; onCorr
       {useMcq ? (
         <div className={shapeSize ? BESIDE_ANSWER : "contents"}>
           <div className="rounded-[26px] border border-[rgba(214,184,108,0.4)] bg-[rgba(255,252,245,0.96)] p-3"><SurveyorShape task={task} size={shapeSize} /></div>
-          <McqRow options={task.options ?? []} correct={task.correctNumber ?? 0} unit={task.answerUnit ?? task.unit} onCorrect={onCorrect} onWrong={onWrong} />
+          <McqRow options={task.options ?? []} correct={task.correctNumber ?? 0} unit={task.answerUnit ?? task.unit} label={task.answerLabel} onCorrect={onCorrect} onWrong={onWrong} />
         </div>
       ) : (
         <div className="grid gap-3 md:grid-cols-[minmax(0,1fr)_300px]">

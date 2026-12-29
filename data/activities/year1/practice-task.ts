@@ -1953,6 +1953,10 @@ export type PracticeTask = (
       correctNumber?: number;
       /** "spotMissed": Professor Gauge's (wrong) total. */
       statement?: string;
+      /** Sides drawn as "?" because the question asks for them (Level 5 missing-side problems). */
+      hiddenSides?: number[];
+      /** The typed answer's label when it is not the perimeter ("How much fencing?"). */
+      answerLabel?: string;
       feedback?: { correct: string; wrong: string };
     }
   | {

@@ -1,5 +1,5 @@
 import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-task";
-import { regularShape, irregularShape, perimeterOptions, randInt, type Shape } from "@/data/activities/year5Measurelands/week3Common";
+import { regularShape, irregularShape, rectShape, perimeterOptions, randInt, randRange, shuffle, type Shape } from "@/data/activities/year5Measurelands/week3Common";
 import { withoutRepeats } from "@/data/activities/year2Measurelands/quizUtils";
 
 // ── Measurelands · Level 5 · Week 3 · Lesson 3 — "Perimeter Problems" (AC9M5M02) ──
@@ -12,7 +12,8 @@ type SurveyorTask = Extract<PracticeTask, { kind: "perimeterCalc" }>;
 
 type LessonMemory = { introShown: boolean; cursor: number };
 const lessonMemory = new Map<string, LessonMemory>();
-const ROTATION: Array<"fence" | "trail" | "mission"> = ["fence", "trail", "mission", "fence", "trail", "mission"];
+// Real fencing problems (L5-7): a missing side from the perimeter, and fencing that leaves a gate.
+const ROTATION: Array<"fence" | "trail" | "mission" | "missing" | "gate"> = ["fence", "missing", "trail", "gate", "mission", "missing"];
 
 function getMemory(lessonId: string): LessonMemory {
   const existing = lessonMemory.get(lessonId);
@@ -97,6 +98,59 @@ function buildMissionTask(): SurveyorTask {
   };
 }
 
+/** Three different numbers, the answer among them, in a shuffled order (typed at Level 5; matched to a choice). */
+function numberChoices(correct: number, wrongs: number[]): number[] {
+  const distinct = [...new Set(wrongs.filter((n) => n > 0 && n !== correct))].slice(0, 2);
+  while (distinct.length < 2) distinct.push(correct + distinct.length + 1);
+  return shuffle([correct, ...distinct]);
+}
+
+// The perimeter and one pair of sides are known; the other pair is the question, drawn as "?".
+function buildMissingSideTask(): SurveyorTask {
+  const s = rectShape(8, 20);
+  const [w, h] = [s.sideLabels[0]!, s.sideLabels[1]!];
+  return {
+    kind: "perimeterCalc",
+    scene: "problem",
+    prompt: `The ${s.shapeName} has a perimeter of ${s.perimeter} ${s.unit}. How long is each side marked "?"?`,
+    speakText: `The ${s.shapeName} is a rectangle with a perimeter of ${s.perimeter} ${s.unit}. Two sides are ${w} ${s.unit} each. How long is each of the other two sides?`,
+    badgeLabel: "Missing Side",
+    ...core(s),
+    hiddenSides: [1, 3],
+    options: numberChoices(h, [s.perimeter - 2 * w, s.perimeter / 2, s.perimeter - w]),
+    correctNumber: h,
+    answerUnit: s.unit,
+    answerLabel: "How long is each missing side?",
+    feedback: {
+      correct: `Yes — ${w} + ${w} = ${2 * w}, and ${s.perimeter} − ${2 * w} = ${2 * h}, so each missing side is ${h} ${s.unit}.`,
+      wrong: `Take the two known sides from the perimeter: ${s.perimeter} − ${2 * w} = ${2 * h}. That is shared by two sides, so each is ${h} ${s.unit}.`,
+    },
+  };
+}
+
+// Fencing all the way around except a gate: the perimeter, take away the gate.
+function buildGateTask(): SurveyorTask {
+  const s = randInt(2) === 0 ? irregularShape(8, 18) : regularShape(8, 22);
+  const gate = randRange(2, 4);
+  const fencing = s.perimeter - gate;
+  return {
+    kind: "perimeterCalc",
+    scene: "problem",
+    prompt: `Fence the ${s.shapeName} all the way around, leaving a ${gate} ${s.unit} gate. How much fencing is needed?`,
+    speakText: `The ${s.shapeName} needs a fence all the way around, except for a ${gate} ${s.unit} gate. How much fencing is needed?`,
+    badgeLabel: "Leave a Gate",
+    ...core(s),
+    options: numberChoices(fencing, [s.perimeter, s.perimeter + gate, fencing - gate]),
+    correctNumber: fencing,
+    answerUnit: s.unit,
+    answerLabel: "How much fencing?",
+    feedback: {
+      correct: `Yes — the perimeter is ${s.perimeter} ${s.unit}; take away the ${gate} ${s.unit} gate: ${fencing} ${s.unit}.`,
+      wrong: `Find the perimeter (${s.perimeter} ${s.unit}), then take away the ${gate} ${s.unit} gate: ${fencing} ${s.unit}.`,
+    },
+  };
+}
+
 export function generateY5MeasurelandsWeek3Lesson3Task(lessonId: string, _difficulty: Difficulty): PracticeTask {
   const memory = getMemory(lessonId);
   if (!memory.introShown) { memory.introShown = true; return buildIntroTask(); }
@@ -104,6 +158,8 @@ export function generateY5MeasurelandsWeek3Lesson3Task(lessonId: string, _diffic
   memory.cursor += 1;
   if (activity === "trail") return buildTrailTask();
   if (activity === "mission") return buildMissionTask();
+  if (activity === "missing") return buildMissingSideTask();
+  if (activity === "gate") return buildGateTask();
   return buildFenceTask(randInt(2) === 0);
 }
 
@@ -113,5 +169,5 @@ export function resetY5MeasurelandsWeek3Lesson3TaskSessionState() {
 
 export function buildY5MeasurelandsWeek3Lesson3QuizTasks(): PracticeTask[] {
   // Redraw until no question repeats within this lesson's quiz slots.
-  return withoutRepeats(() => [buildFenceTask(true), buildTrailTask(), buildMissionTask(), buildTrailTask(), buildMissionTask()]);
+  return withoutRepeats(() => [buildFenceTask(true), buildMissingSideTask(), buildGateTask(), buildTrailTask(), buildMissionTask()]);
 }
