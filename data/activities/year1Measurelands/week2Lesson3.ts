@@ -42,8 +42,11 @@ function choose<T>(items: T[]): T {
   return items[randInt(items.length)]!;
 }
 
+// Objects of 3 to 6 cubes, measured at their real count (a feather never balances 5 cubes).
+const FAIR_OBJECTS = MASS_OBJECTS.filter((o) => o.cubes >= 3 && o.cubes <= 6);
+
 function pickObject(memory: LessonMemory): MassObject {
-  const obj = choose(MASS_OBJECTS.filter((o) => o.id !== memory.lastId));
+  const obj = choose(FAIR_OBJECTS.filter((o) => o.id !== memory.lastId));
   memory.lastId = obj.id;
   return obj;
 }
@@ -69,7 +72,7 @@ function buildIntroTask(): MassTask {
       "Professor Gauge says: to measure fairly, we must use the same balance cube every time. If the cubes are different sizes, the measurement is not fair. Let's check the measurements!",
     badgeLabel: "Meazurex Mission",
     teachingItems: [
-      { imageSrc: a.image, label: "Apple", cubes: 4, caption: "Fair — every cube is the same." },
+      { imageSrc: a.image, label: "Apple", cubes: a.cubes, caption: "Fair — every cube is the same." },
     ],
     feedback: { correct: "Let's check for fairness!", wrong: "Let's get ready." },
   };
@@ -78,7 +81,7 @@ function buildIntroTask(): MassTask {
 // Activity A — Which measurement is fair?
 function buildChooseTask(memory: LessonMemory): MassTask {
   const obj = pickObject(memory);
-  const n = 3 + randInt(3); // 3–5 cubes
+  const n = obj.cubes;
   const arrangements = shuffle([
     { id: "fair", imageSrc: obj.image, label: obj.label, units: fairUnits(n) },
     { id: "bad1", imageSrc: obj.image, label: obj.label, units: unfairUnits(n) },
@@ -99,7 +102,7 @@ function buildChooseTask(memory: LessonMemory): MassTask {
 // Activity B — Fair or unfair?
 function buildJudgeTask(memory: LessonMemory): MassTask {
   const obj = pickObject(memory);
-  const n = 3 + randInt(3);
+  const n = obj.cubes;
   const fair = randInt(2) === 0;
   return {
     kind: "massMeasure",
@@ -117,7 +120,7 @@ function buildJudgeTask(memory: LessonMemory): MassTask {
 // Activity C — Fix the measurement.
 function buildFixTask(memory: LessonMemory): MassTask {
   const obj = pickObject(memory);
-  const n = 3 + randInt(3);
+  const n = obj.cubes;
   return {
     kind: "massMeasure",
     scene: "fairFix",

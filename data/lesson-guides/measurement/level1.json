@@ -102,7 +102,7 @@
  },
  "2:1": {
   "idea": "Measure mass with balance cubes.",
-  "example": "Book balances 8 cubes → mass of 8 cubes",
+  "example": "Book balances 4 cubes → mass of 4 cubes",
   "steps": [
    "Put the object on one side of the balance.",
    "Add cubes to the other side until it is level.",
@@ -116,7 +116,7 @@
      {
       "type": "balance",
       "object": "📕 Book",
-      "cubes": 8,
+      "cubes": 4,
       "focus": [
        1,
        2
@@ -126,7 +126,7 @@
     [
      {
       "type": "text",
-      "text": "8 cubes",
+      "text": "4 cubes",
       "big": true,
       "tone": "answer",
       "step": 3,
@@ -140,7 +140,7 @@
  },
  "2:2": {
   "idea": "Compare masses by comparing cube counts.",
-  "example": "Pumpkin 9 cubes, apple 4 cubes → pumpkin is heavier",
+  "example": "Pumpkin 8 cubes, apple 4 cubes → pumpkin is heavier",
   "steps": [
    "Measure each object in cubes.",
    "Compare the numbers.",
@@ -155,7 +155,7 @@
     "Apple"
    ],
    "values": [
-    9,
+    8,
     4
    ]
   }
@@ -288,7 +288,7 @@
  },
  "3:2": {
   "idea": "Compare capacities by comparing cup counts.",
-  "example": "Kettle 6 cups, mug 2 cups → kettle holds more",
+  "example": "Kettle 5 cups, mug 3 cups → kettle holds more",
   "steps": [
    "Measure each container in cups.",
    "Compare the numbers.",
@@ -303,8 +303,8 @@
     "Mug"
    ],
    "values": [
-    6,
-    2
+    5,
+    3
    ]
   }
  },
@@ -358,7 +358,7 @@
  },
  "4:1": {
   "idea": "Some things last about an hour, some a day, some a week.",
-  "example": "A movie → about an hour; school holidays → weeks",
+  "example": "A movie → about an hour; a beach holiday → about a week",
   "steps": [
    "Think about how long the activity really takes.",
    "Match it to hour, day or week.",
@@ -383,9 +383,9 @@
      {
       "type": "image",
       "src": "duration-3d/holidays.png",
-      "alt": "School holidays",
+      "alt": "A beach holiday",
       "size": 100,
-      "label": "School holidays: weeks",
+      "label": "A beach holiday: about a week",
       "focus": [
        1,
        2
@@ -453,7 +453,7 @@
  },
  "4:3": {
   "idea": "Sort activities into hour, day and week groups.",
-  "example": "Brushing teeth → less than an hour; a camp → days",
+  "example": "A movie → about an hour; a camping trip → about a week",
   "steps": [
    "Read each activity.",
    "Decide how long it lasts.",
@@ -466,10 +466,10 @@
     [
      {
       "type": "image",
-      "src": "duration-3d/brush-teeth.png",
-      "alt": "Brushing teeth",
+      "src": "duration-3d/movie.png",
+      "alt": "A movie",
       "size": 100,
-      "label": "Less than an hour",
+      "label": "Hour",
       "focus": [
        2,
        3
@@ -478,9 +478,9 @@
      {
       "type": "image",
       "src": "duration-3d/camping.png",
-      "alt": "A camp",
+      "alt": "A camping trip",
       "size": 100,
-      "label": "Days",
+      "label": "Week",
       "focus": [
        2,
        3
