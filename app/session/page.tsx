@@ -8431,6 +8431,9 @@ function SessionPage({
     }
 
     if (!isMeasurementRealm && year === "Year 2") {
+      // The last Level 2 Number week ends with the post-test and has no weekly quiz: return
+      // none, so a typed link moves the child on to the post-test.
+      if (isFinalQuizWeek) return [];
       return buildYear2NumberNexusWeeklyQuiz(Number(week)) as QuizQuestion[];
     }
 
