@@ -283,7 +283,8 @@ function Moves({ p }: { p: Extract<Picture, { kind: "moves" }> }) {
   const stops = p.moves.reduce<number[]>((acc, m) => [...acc, acc[acc.length - 1] + m], [p.start]);
   const lo = Math.min(...stops, 0), hi = Math.max(...stops, 0), pad = Math.max(1, (hi - lo) * 0.08), X = (v: number) => 30 + ((v - lo + pad) / (hi - lo + 2 * pad)) * 340;
   const rise = 36;
-  return <svg viewBox={`0 0 400 ${130 + p.moves.length * rise}`} className="mx-auto block h-auto max-h-[260px] w-full" role="img" aria-label={number7PictureSpeech(p)}>
+  // The extra height keeps the orange ask chip under the line inside the picture.
+  return <svg viewBox={`0 0 400 ${146 + p.moves.length * rise}`} className="mx-auto block h-auto max-h-[260px] w-full" role="img" aria-label={number7PictureSpeech(p)}>
     <defs><marker id="n7-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#d48a10" /></marker></defs>
     {(() => { const y = 70 + p.moves.length * rise; return <g>
       <line x1={20} y1={y} x2={380} y2={y} stroke={INK} strokeWidth={2.5} />
@@ -292,7 +293,7 @@ function Moves({ p }: { p: Extract<Picture, { kind: "moves" }> }) {
       <circle cx={X(stops[stops.length - 1])} cy={y} r={7} fill={UNKNOWN} stroke="#b86e00" />
       {p.moves.map((m, i) => { const yy = 40 + i * rise; return <g key={i}>
         <line x1={X(stops[i])} y1={yy} x2={X(stops[i + 1])} y2={yy} stroke="#d48a10" strokeWidth={3} markerEnd="url(#n7-arrow)" />
-        <text x={(X(stops[i]) + X(stops[i + 1])) / 2} y={yy - 6} textAnchor="middle" fontSize={12} fill="#7a3e00" {...FONT}>{p.moveLabels[i]}</text>
+        <text x={(X(stops[i]) + X(stops[i + 1])) / 2} y={yy - 13} textAnchor="middle" fontSize={12} fill="#7a3e00" {...FONT}>{p.moveLabels[i]}</text>
       </g>; })}
       <Chip x={200} y={y + 58} text={`? ${p.ask}`} size={13} />
     </g>; })()}
