@@ -1,6 +1,7 @@
 import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-task";
 import { SEC_ACTIVITIES, MIN_ACTIVITIES, HR_ACTIVITIES, ALL_ACTIVITIES, capitalise, durationAmount, type DurActivity, type DurUnit } from "@/data/activities/year3Measurelands/durationActivities";
 import { drawWithoutRepeats } from "./quizDraw";
+import { pickSome } from "./nearOptions";
 
 // ── Measurelands · L3 · Week 5 · Lesson 1 — "Minutes and Seconds" (Understand) ──
 // AC9M3M03: recognise which unit (seconds/minutes/hours) describes an activity.
@@ -13,10 +14,12 @@ const mem = new Map<string, Mem>();
 const ROTATION: Array<"unitFact" | "sort" | "spotMistake"> = ["unitFact", "sort", "spotMistake", "unitFact", "spotMistake", "sort"];
 
 // AC9M3M03 "use the relationship between units": recall the time facts.
+// Each fact draws 3 wrong values, some smaller and the rest larger (0 to 3 smaller, at random),
+// so the answer is as often the smallest or largest choice as a middle one.
 const FACTS = [
-  { q: "How many seconds are in one minute?", correct: "60 seconds", distractors: ["100 seconds", "30 seconds", "20 seconds"], fact: "60 seconds make 1 minute" },
-  { q: "How many minutes are in one hour?", correct: "60 minutes", distractors: ["100 minutes", "30 minutes", "24 minutes"], fact: "60 minutes make 1 hour" },
-  { q: "How many hours are in one day?", correct: "24 hours", distractors: ["12 hours", "10 hours", "60 hours"], fact: "24 hours make 1 day" },
+  { q: "How many seconds are in one minute?", correct: "60 seconds", smaller: ["10 seconds", "30 seconds", "50 seconds"], larger: ["90 seconds", "100 seconds", "120 seconds"], fact: "60 seconds make 1 minute" },
+  { q: "How many minutes are in one hour?", correct: "60 minutes", smaller: ["12 minutes", "24 minutes", "30 minutes"], larger: ["90 minutes", "100 minutes", "120 minutes"], fact: "60 minutes make 1 hour" },
+  { q: "How many hours are in one day?", correct: "24 hours", smaller: ["10 hours", "12 hours", "20 hours"], larger: ["48 hours", "60 hours", "100 hours"], fact: "24 hours make 1 day" },
 ];
 
 function get(id: string): Mem { const e = mem.get(id); if (e) return e; const c: Mem = { introShown: false, cursor: 0, recent: [], factQueue: [] }; mem.set(id, c); return c; }
@@ -29,6 +32,11 @@ function buildIntro(): DurTask {
 }
 
 /** The next time fact in a shuffled cycle, so the same fact never comes up twice in a row. */
+function wrongValues(f: (typeof FACTS)[number]) {
+  const below = randInt(4);
+  return [...pickSome(f.smaller, below), ...pickSome(f.larger, 3 - below)];
+}
+
 function nextFact(m: Mem): (typeof FACTS)[number] {
   if (m.factQueue.length === 0) m.factQueue = shuffle(FACTS.map((_, index) => index));
   return FACTS[m.factQueue.shift()!]!;
@@ -40,7 +48,7 @@ function buildUnitFact(f: (typeof FACTS)[number]): DurTask {
     prompt: f.q,
     speakText: f.q,
     badgeLabel: "Time Facts",
-    options: shuffle([f.correct, ...f.distractors]),
+    options: shuffle([f.correct, ...wrongValues(f)]),
     correctOption: f.correct,
     feedback: { correct: `Yes — ${f.fact}.`, wrong: `Remember: ${f.fact}.` },
   };

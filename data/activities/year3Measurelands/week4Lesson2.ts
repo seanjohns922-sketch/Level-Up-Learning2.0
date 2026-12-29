@@ -2,6 +2,7 @@ import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-
 import { ALL_CAP_OBJECTS, type CapObject } from "@/data/activities/year3Measurelands/capacityObjects";
 import { withArticle } from "./wording";
 import { drawWithoutRepeats } from "./quizDraw";
+import { nearOptions } from "./nearOptions";
 
 // ── Measurelands · L3 · Week 4 · Lesson 2 — "Read the Jug" (Read) ──
 // AC9M3M02: read a measuring jug (an instrument with labelled markings).
@@ -45,8 +46,7 @@ function buildReadJug(memory: LessonMemory): CapTask {
   const spec = choose(JUGS);
   const value = choose(spec.values);
   const step = spec.majorStep;
-  const nearby = [value - step, value + step, value - 2 * step, value + 2 * step].filter((n) => n > 0 && n <= spec.max).slice(0, 2);
-  const numberOptions = [value, ...nearby];
+  const numberOptions = nearOptions(value, { step, min: step, max: spec.max });
   memory.recent = [`${value}${spec.unit}`];
   return {
     kind: "capacity", scene: "readJug",
@@ -54,7 +54,7 @@ function buildReadJug(memory: LessonMemory): CapTask {
     speakText: "How much liquid is in the jug? Read where the water reaches on the scale.",
     badgeLabel: "Read the Jug",
     jug: { value, unit: spec.unit, max: spec.max, majorStep: spec.majorStep },
-    numberOptions: shuffle(numberOptions),
+    numberOptions,
     correctNumber: value,
     readUnit: spec.unit,
     // quiz-compatible MCQ mirror:

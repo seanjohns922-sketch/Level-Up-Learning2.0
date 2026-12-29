@@ -1,6 +1,7 @@
 import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-task";
 import { drawWithoutRepeats } from "./quizDraw";
 import { differentObject } from "./rulerObjects";
+import { nearOptions } from "./nearOptions";
 
 // ── Measurelands · Level 3 · Week 1 · Lesson 3 — "Measurement Detective" ──
 // Application lesson: students use ruler measurements to compare, find
@@ -83,16 +84,7 @@ function rulerFor(lengthCm: number): number {
 }
 
 function optionsAround(answer: number, min = 1, max = MAX_RULER): number[] {
-  const candidates = new Set<number>([answer]);
-  [answer - 2, answer - 1, answer + 1, answer + 2].forEach((value) => {
-    if (value >= min && value <= max) candidates.add(value);
-  });
-  let fill = 1;
-  while (candidates.size < 3) {
-    candidates.add(Math.min(max, Math.max(min, answer + fill)));
-    fill += 1;
-  }
-  return shuffle(Array.from(candidates).slice(0, 3));
+  return nearOptions(answer, { min, max });
 }
 
 function buildIntroTask(): RulerTask {

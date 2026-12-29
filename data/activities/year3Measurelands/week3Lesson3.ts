@@ -1,5 +1,6 @@
 import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-task";
 import { drawWithoutRepeats } from "./quizDraw";
+import { nearOptions } from "./nearOptions";
 
 // Measurelands · Level 3 · Week 3 · Lesson 3 — Compare Mass.
 // AC9M3M01/AC9M3M02: use measured masses to compare, order, and find differences.
@@ -132,11 +133,7 @@ function buildDifferenceTask(memory: LessonMemory): MassScaleTask {
   const heavier = first.mass > second.mass ? first : second;
   const lighter = heavier === first ? second : first;
   const difference = heavier.mass - lighter.mass;
-  const options = shuffle([
-    `${difference} ${heavier.unit}`,
-    `${difference > 1 ? difference - 1 : difference + 2} ${heavier.unit}`,
-    `${difference + 1} ${heavier.unit}`,
-  ]);
+  const options = nearOptions(difference).map((value) => `${value} ${heavier.unit}`);
   return {
     kind: "massScale",
     scene: "difference",

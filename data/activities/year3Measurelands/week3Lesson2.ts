@@ -1,6 +1,7 @@
 import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-task";
 import { withArticle } from "./wording";
 import { drawWithoutRepeats } from "./quizDraw";
+import { nearOptions } from "./nearOptions";
 
 // Measurelands · Level 3 · Week 3 · Lesson 2 — Read the Scale.
 // AC9M3M01/AC9M3M02: read formal mass from marked scales.
@@ -69,11 +70,8 @@ function pickObject(memory: LessonMemory, pool = SCALE_OBJECTS): MassItem {
 }
 
 function distractorMasses(object: MassItem): MassItem[] {
-  const masses =
-    object.unit === "g"
-      ? shuffle([object.mass - 250, object.mass + 250, object.mass + 500].filter((mass) => mass > 0 && mass <= 1000))
-      : shuffle([object.mass - 1, object.mass + 1, object.mass + 3].filter((mass) => mass > 0 && mass <= 20));
-  return masses.slice(0, 2).map((mass) => ({ ...object, mass }));
+  const near = object.unit === "g" ? nearOptions(object.mass, { step: 250, min: 250, max: 1000 }) : nearOptions(object.mass, { max: 20 });
+  return near.filter((mass) => mass !== object.mass).map((mass) => ({ ...object, mass }));
 }
 
 function buildIntroTask(): MassScaleTask {

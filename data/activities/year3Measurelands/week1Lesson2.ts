@@ -1,6 +1,7 @@
 import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-task";
 import { drawWithoutRepeats } from "./quizDraw";
 import { differentObject } from "./rulerObjects";
+import { nearOptions } from "./nearOptions";
 
 // ── Measurelands · Level 3 · Week 1 · Lesson 2 — "Measure in Centimetres" ──
 // Students now actively read whole-centimetre measurements from the reusable
@@ -82,16 +83,7 @@ function rulerFor(lengthCm: number): number {
 }
 
 function optionsAround(answer: number): number[] {
-  const candidates = new Set<number>([answer]);
-  [answer - 2, answer - 1, answer + 1, answer + 2].forEach((value) => {
-    if (value >= 1 && value <= MAX_RULER) candidates.add(value);
-  });
-  let fill = 1;
-  while (candidates.size < 3) {
-    candidates.add(Math.min(MAX_RULER, Math.max(1, answer + fill)));
-    fill += 1;
-  }
-  return shuffle(Array.from(candidates).slice(0, 3));
+  return nearOptions(answer, { max: MAX_RULER });
 }
 
 function buildIntroTask(): RulerTask {

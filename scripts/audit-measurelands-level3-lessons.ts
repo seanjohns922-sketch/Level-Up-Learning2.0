@@ -38,6 +38,34 @@ function checkTask(where: string, task: Task) {
   assert(!(task.kind === "angleQuest" && task.scene === "classify"), `${where} asks a Year 4 angle-naming question.`);
 }
 
+// Answer patterns, tallied per kind:scene over every draw (MSR3-01): where the answer ranks among
+// numeric choices of one unit.
+const TYPED_SCENES = new Set(["capacity:howMuchMore", "duration:howMuchLonger"]);
+const ranks = new Map<string, number[]>();
+const NUMERIC_CHOICE = /^(\d+(?:\.\d+)?)\s*([a-zA-Z]*)$/;
+
+function answerOf(task: Task) {
+  const raw = task.correctOption ?? task.correctAnswer;
+  return raw === undefined ? undefined : String(raw && typeof raw === "object" ? (raw as { label?: unknown }).label : raw);
+}
+
+function tallyPatterns(task: Task) {
+  const scene = `${task.kind}:${task.scene}`;
+  const labels = optionLabels(task);
+  const answer = answerOf(task);
+  const at = answer === undefined ? -1 : labels.indexOf(answer);
+  if (at < 0) return;
+  const parsed = labels.map((label) => NUMERIC_CHOICE.exec(label));
+  if (labels.length < 3 || TYPED_SCENES.has(scene) || !parsed.every(Boolean)) return;
+  const units = parsed.map((match) => match![2]);
+  if (new Set(units).size !== 1) return;
+  const values = parsed.map((match) => Number(match![1]));
+  const rank = [...values].sort((a, b) => a - b).indexOf(values[at]!);
+  const tally = ranks.get(scene) ?? Array.from({ length: labels.length }, () => 0);
+  tally[rank]! += 1;
+  ranks.set(scene, tally);
+}
+
 let checked = 0;
 for (let draw = 0; draw < DRAWS; draw += 1) {
   resetY3MeasurelandsLessonSessionState();
@@ -48,6 +76,7 @@ for (let draw = 0; draw < DRAWS; draw += 1) {
         const task = resolveY3MeasurelandsLessonTask(lessonId, difficulties[index % 3]!) as Task | null;
         assert(task, `${lessonId} produced no task.`);
         checkTask(lessonId, task);
+        tallyPatterns(task);
         checked += 1;
       }
     }
@@ -72,6 +101,12 @@ for (let draw = 0; draw < DRAWS; draw += 1) {
       }
     }
   }
+}
+
+for (const [scene, tally] of ranks) {
+  const total = tally.reduce((sum, count) => sum + count, 0);
+  const ends = (tally[0]! + tally.at(-1)!) / total;
+  assert(total < 30 || (ends > 0.25 && Math.max(...tally) / total < 0.6), `${scene}: the answer's size gives it away (ranks smallest to largest ${JSON.stringify(tally)}).`);
 }
 
 const guides = readFileSync(new URL("../data/lesson-guides/measurement/level3.json", import.meta.url), "utf8");

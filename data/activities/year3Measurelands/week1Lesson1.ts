@@ -1,6 +1,7 @@
 import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-task";
 import { drawWithoutRepeats } from "./quizDraw";
 import { differentObject } from "./rulerObjects";
+import { nearOptions } from "./nearOptions";
 
 // ── Measurelands · Level 3 (Year 3) · Week 1 · Lesson 1 — "Meet the Ruler" ──
 // AC9M3M01 / AC9M3M02: measure objects in WHOLE centimetres with a ruler that
@@ -118,9 +119,6 @@ function buildStartZeroTask(memory: LessonMemory): RulerTask {
 function buildMeasureTask(memory: LessonMemory): RulerTask {
   const object = pickObject(memory);
   const len = object.lengthCm;
-  // Three whole-cm options centred on the true length, clamped to 1..20.
-  let opts = [len - 1, len, len + 1];
-  if (opts[0]! < 1) opts = [len, len + 1, len + 2];
   return {
     kind: "rulerMeasure",
     scene: "measure",
@@ -129,7 +127,8 @@ function buildMeasureTask(memory: LessonMemory): RulerTask {
     badgeLabel: "Measure the Object",
     rulerCm: rulerFor(len),
     object,
-    options: shuffle(opts),
+    // Three whole-cm options next to the true length, the wrong ones on either side.
+    options: nearOptions(len, { max: MAX_RULER }),
     correctAnswer: len,
     feedback: {
       correct: `Yes — the ${object.label} is ${len} cm long.`,
