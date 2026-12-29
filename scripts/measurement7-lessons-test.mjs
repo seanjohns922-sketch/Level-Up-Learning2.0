@@ -82,10 +82,10 @@ function expected(key,q){
 function reasonOk(key,q){
  const ans=q.answer,n=(q.prompt.match(/\d+(?:\.\d+)?/g)||[]).map(Number),vis=q.measurementVisual,has=(...xs)=>xs.some(x=>typeof x==='string'?ans.includes(x):x.test(ans));
  switch(key){
- case 1:return has('Two copies');
+ case 1:return has('Two copies','half of a rectangle');
  case 2:return has('because it is perpendicular');
  case 3:return has('Move one end triangle')||ans===`${n[0]} × ${n[2]}`;
- case 4:return has('Double the area');
+ case 4:return has('Double the area, then divide','Divide twice the area','Multiply the area by 2, then divide');
  case 5:{if(has('It stays the same'))return true;const m=ans.match(/Base (\d+(?:\.\d+)?) cm and perpendicular height (\d+(?:\.\d+)?) cm/);return !!m&&Number(m[1])*Number(m[2])===n[0]*n[1];}
  case 6:return has('Add half base',/^\(\d+ × \d+ ÷ 2 \+ \d+ × \d+ ÷ 2\) × \d+$/);
  case 7:return has('layers contains');
@@ -97,7 +97,7 @@ function reasonOk(key,q){
  case 13:return q.prompt.includes('curved distance')?ans==='The circumference.':q.prompt.includes('centre of a circle to a point')?ans==='A radius.':Number(ans)===Number(q.prompt.match(/diameter (\d+) cm/)[1])/2;
  case 14:{if(q.prompt.startsWith('Ancient')){const best=q.options.reduce((x,y)=>Math.abs(PI_TABLE[y]-Math.PI)<Math.abs(PI_TABLE[x]-Math.PI)?y:x);return ans===best;}return has('Circumference divided by diameter','Measurements are estimates');}
  case 15:return ans===`${n[0]} × π`;
- case 16:return has('needs diameter');
+ case 16:return has('needs diameter','It needs the diameter');
  case 17:return has('Divide circumference by twice pi')||ans===`${n[0]} ÷ (2 × 3.14)`;
  case 18:return has('Circumference × number')||ans===`3.14 × ${n[0]} × ${n[1]}`;
  case 19:case 20:case 21:{const r=vis.relation,x=r==='cointerior'?180-vis.values[0]:vis.values[0];return ans===`${x}°, because ${r==='corresponding'?'corresponding angles are equal':r==='alternate'?'alternate angles are equal':'co-interior angles sum to 180°'}.`;}
@@ -105,14 +105,14 @@ function reasonOk(key,q){
  case 23:{const equal=!q.prompt.includes('co-interior'),par=equal?n[0]===n[1]:n[0]+n[1]===180;return ans.startsWith(par?'Yes':'No')&&ans.includes(equal?'equal':'sum to 180°');}
  case 24:return (has('because the rails are still parallel')&&ans.includes(`${n[0]}°`))||has('not parallel, because alternate angles would be equal');
  case 25:return has('sum to 180')||ans===`180 − ${n[0]} − ${n[1]}`;
- case 26:return has('divide by 2');
+ case 26:return has('divide by 2','Halve what is left');
  case 27:return has('after subtracting the adjacent')||ans===`${n[0]} − ${n[1]}`;
  case 28:return has('two triangles')||ans===`360 − ${n[0]} − ${n[1]} − ${n[2]}`;
  case 29:return has('− 2');
  case 30:{if(q.prompt.startsWith('What is each')){const sides={pentagon:5,hexagon:6,octagon:8}[q.prompt.match(/regular (\w+)/)[1]];return ans.startsWith(`${(sides-2)*180/sides}°`);}return has('Only if its interior angles are all equal');}
  case 31:return ans===`1/${n[1]+1}`;
  case 32:return ans===`${n[0]} + ${n[1]} gives ${n[0]+n[1]} equal ratio parts.`;
- case 33:return ans.startsWith(n[2]/n[0]<n[3]/n[1]?'Blue':'Yellow')&&ans.includes('smaller scale');
+ case 33:return ans.startsWith(n[2]/n[0]<n[3]/n[1]?'Blue':'Yellow')&&ans.includes('fewer complete ratio parts');
  case 34:return q.prompt.startsWith('Extra water')?ans.startsWith(`One ${{3:'third',4:'quarter',5:'fifth'}[n[2]]} of the extra water`):ans.startsWith(`${n[1]} times the extra concentrate`);
  case 35:return has('cm in reality');
  case 36:return has('cost of each share')||ans===`${n[2]} ÷ ${n[0]+n[1]} × ${n[0]} × ${n[3]} + ${n[2]} ÷ ${n[0]+n[1]} × ${n[1]} × ${n[4]}`;

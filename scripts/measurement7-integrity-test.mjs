@@ -14,4 +14,15 @@ check('exterior angles have no interior-angle diagram',()=>{
  for(const {w,l,q} of all)if(/exterior angle/i.test(q.prompt)&&q.tier!=='reasoning')assert.ok(!q.measurementVisual||!['triangleAngles','quadAngles','polygonAngles'].includes(q.measurementVisual.task),`W${w}L${l}: ${q.prompt}`);
 });
 
+check('reasons are not the uniquely longest choice and do not repeat one sentence',()=>{
+ const longest=q=>{const len=q.options.map(o=>o.length),max=Math.max(...len);return q.answer.length===max&&len.filter(x=>x===max).length===1;};
+ for(const [w,l] of [[1,1],[2,1],[4,3],[6,1],[8,2],[8,3],[9,2],[11,3]]){const qs=draws(w,l,'reasoning');
+  assert.ok(qs.filter(longest).length<=qs.length*0.6,`W${w}L${l}: the right reason is usually the longest choice`);
+  assert.ok(new Set(qs.map(q=>q.answer)).size>=2,`W${w}L${l}: the right reason never changes`);}
+ // W6L1: every choice writes pi the same way, so the right one is not the only one with π.
+ for(const q of draws(6,1,'reasoning'))assert.ok(q.options.every(o=>o.includes('π')),q.prompt);
+ // W8L2: a 'not parallel' answer is not the only choice with a number in it.
+ for(const q of draws(8,2,'reasoning'))assert.ok(q.options.filter(o=>/\d/.test(o)).length!==1||!/\d/.test(q.answer),`${q.prompt} => ${q.answer}`);
+});
+
 console.log(`PASS Measurelands Level 7 integrity: ${checks.join('; ')}.`);
