@@ -78,7 +78,9 @@ export function statistics7Question(week:number,lesson:number,seed:number,role:C
    ['“What is the favourite sport in our class?”','It gives categories, not numerical data.'],
    ['“Do people like exercise?”','It does not say what will be measured, so it gives no numerical data.'],
    ['“Is the school day too long?”','It asks for an opinion, not a measurement.']
-  ] as const,row=pick(rows);choose(`A student plans to investigate the question ${row[0]} What is the main problem with this question?`,row[1],[...rows.filter(r=>r!==row).map(r=>r[1]),'Nothing; it is ready to investigate.'],'An investigable statistical question names a numerical variable that varies across the people or objects measured.');}
+  ] as const,row=pick(rows),partner=row===rows[2]?rows[3]:row===rows[3]?rows[2]:undefined;
+  // Rows 3 and 4 both lack a measurement and both ask for an opinion, so neither offers the other's reason.
+  choose(`A student plans to investigate the question ${row[0]} What is the main problem with this question?`,row[1],[...rows.filter(r=>r!==row&&r!==partner).map(r=>r[1]),'It uses too many words.','Nothing; it is ready to investigate.'],'An investigable statistical question names a numerical variable that varies across the people or objects measured.');}
   else{const p=int(8,20),t=int(2,5);num(`To compare the reaction times of Year 7 students and adults, you will test ${p} people from each group, with ${t} attempts per person. How many reaction times will you record altogether?`,2*p*t,`Each group gives ${p} × ${t} = ${p*t} times, and there are two groups: 2 × ${p*t} = ${2*p*t}.`,'',[p*t,p+t,2*p]);}
   break;}
  case 3:{
