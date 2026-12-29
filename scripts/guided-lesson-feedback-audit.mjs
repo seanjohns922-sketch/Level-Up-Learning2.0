@@ -109,7 +109,8 @@ check(
 );
 check(
   "Typed responses pass the student's submitted value to the shared engine",
-  typed.includes("onWrong?.(typed)") &&
+  // The value typed (or the parts typed, for a written method or a fraction's working: L5N-12).
+  typed.includes("onWrong?.(enteredAnswer())") && typed.includes("if (typed.trim()) return typed.trim();") &&
     engine.includes("<fieldset") &&
     engine.includes("disabled={taskLocked&&!isConstructedAnswer}")
 );

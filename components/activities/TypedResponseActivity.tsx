@@ -2009,6 +2009,26 @@ export default function TypedResponseActivity({
   }, [resetKey]);
   const selectedCartesianPoint = isCartesianPlotTask ? parseCoordinatePoint(typed) : null;
 
+  /**
+   * What the child has typed, for the wrong-answer sheet: the answer box, or the boxes of a written method,
+   * a division check or a fraction's working when the question is answered in parts (L5N-12). Without it
+   * the sheet showed "Submitted response".
+   */
+  function enteredAnswer() {
+    if (typed.trim()) return typed.trim();
+    const digits = normalizedDigitAnswer();
+    if (digits) return digits;
+    return [
+      ...Object.values(relatedDenominatorInputs),
+      ...Object.values(columnChartInputs),
+      ...Object.values(divisionCheckInputs),
+      ...boxMethodInputs,
+      boxMethodTotal,
+      ...percentMethodInputs,
+      ...orderedInputs,
+    ].map((entry) => String(entry).trim()).filter(Boolean).join(", ");
+  }
+
   function normalizedDigitAnswer() {
     const joined = digitInputs.join("").replace(/\s+/g, "");
     return joined.replace(/^0+(?=\d)/, "");
@@ -2086,7 +2106,7 @@ export default function TypedResponseActivity({
           ? `You cannot do ${workingTopDigits[currentColumn]} - ${bottomDigits[currentColumn]} without regrouping.`
           : `You can already do ${workingTopDigits[currentColumn]} - ${bottomDigits[currentColumn]} without regrouping.`
       );
-      onWrong?.(typed);
+      onWrong?.(enteredAnswer());
       return;
     }
 
@@ -2094,7 +2114,7 @@ export default function TypedResponseActivity({
       const didRegroup = applyRegroup();
       if (!didRegroup) {
         setGuidedFeedback("There is no column available to regroup from.");
-        onWrong?.(typed);
+        onWrong?.(enteredAnswer());
         return;
       }
       setGuidedFeedback("Good. The top number has updated after regrouping.");
@@ -2122,7 +2142,7 @@ export default function TypedResponseActivity({
           ? `${leftExpression} makes ${columnSum}, so you need to carry.`
           : `${leftExpression} makes ${columnSum}, so no carry is needed.`
       );
-      onWrong?.(typed);
+      onWrong?.(enteredAnswer());
       return;
     }
 
@@ -2155,7 +2175,7 @@ export default function TypedResponseActivity({
 
       if (typedDigit !== String(expectedDigit)) {
         setGuidedFeedback(`Try the ${columnLabel(writtenMethod.placeValueLabels[currentColumn] ?? "")} column again.`);
-        onWrong?.(typed);
+        onWrong?.(enteredAnswer());
         return;
       }
 
@@ -2188,7 +2208,7 @@ export default function TypedResponseActivity({
 
     if (typedDigit !== String(expectedDigit)) {
       setGuidedFeedback(`Try the ${columnLabel(writtenMethod.placeValueLabels[currentColumn] ?? "")} column again.`);
-      onWrong?.(typed);
+      onWrong?.(enteredAnswer());
       return;
     }
 
@@ -2290,7 +2310,7 @@ export default function TypedResponseActivity({
         setBuildGroupsFeedback(
           `Reveal the groups until the next multiple is too large, then type what is left.`
         );
-        onWrong?.(typed);
+        onWrong?.(enteredAnswer());
       }
       return;
     }
@@ -2312,7 +2332,7 @@ export default function TypedResponseActivity({
         onCorrect?.(typed);
       } else {
         setDivisionCheckFeedback(`That doesn't match ${dividend}. Try again.`);
-        onWrong?.(typed);
+        onWrong?.(enteredAnswer());
       }
       return;
     }
@@ -2366,7 +2386,7 @@ export default function TypedResponseActivity({
     if ((isStrategyMultiplication || isEstimateStrategyMultiplication) && strategyVisual) {
       if (!selectedStrategy) {
         setStrategyFeedback("Choose one method before you start solving.");
-        onWrong?.(typed);
+        onWrong?.(enteredAnswer());
         return;
       }
 
@@ -2377,7 +2397,7 @@ export default function TypedResponseActivity({
         const expectedEstimate = String(roundedTop * roundedBottom);
         if (normalizeNumberInput(estimateInput) !== expectedEstimate) {
           setStrategyFeedback(`Estimate first by rounding to ${roundedTop} × ${roundedBottom}.`);
-          onWrong?.(typed);
+          onWrong?.(enteredAnswer());
           return;
         }
       }
@@ -2391,7 +2411,7 @@ export default function TypedResponseActivity({
 
         if (!boxesMatch || !totalMatches) {
           setStrategyFeedback("Check each box value and make sure the total matches the full product.");
-          onWrong?.(typed);
+          onWrong?.(enteredAnswer());
           return;
         }
       }
@@ -2414,7 +2434,7 @@ export default function TypedResponseActivity({
 
         if (!(carryMatches && onesRowMatches && tensRowMatches && totalMatches)) {
           setStrategyFeedback("Check the carry, both partial-product rows, and then the final total.");
-          onWrong?.(typed);
+          onWrong?.(enteredAnswer());
           return;
         }
       }
@@ -2428,7 +2448,7 @@ export default function TypedResponseActivity({
 
         if (!(tensMatches && onesMatches && totalMatches)) {
           setStrategyFeedback("Check the tens product, the ones product, and then the total.");
-          onWrong?.(typed);
+          onWrong?.(enteredAnswer());
           return;
         }
       }
@@ -2436,12 +2456,12 @@ export default function TypedResponseActivity({
       if (isEstimateStrategyMultiplication) {
         if (reasonablenessChoice !== "yes") {
           setStrategyFeedback("After estimating and solving, this answer should be marked as reasonable.");
-          onWrong?.(typed);
+          onWrong?.(enteredAnswer());
           return;
         }
         if (reasonablenessExplanation.trim().length < 8) {
           setStrategyFeedback("Explain why the answer is reasonable by linking it to your estimate.");
-          onWrong?.(typed);
+          onWrong?.(enteredAnswer());
           return;
         }
       }
@@ -2469,7 +2489,7 @@ export default function TypedResponseActivity({
           setMultiplicationFeedback(
             `Multiply ${stepData.topOnes} × ${stepData.bottomOnes} and enter only the ones digit.`
           );
-          onWrong?.(typed);
+          onWrong?.(enteredAnswer());
         }
         return;
       }
@@ -2480,7 +2500,7 @@ export default function TypedResponseActivity({
           setMultiplicationStep("ones_row");
         } else {
           setMultiplicationFeedback("Carry the extra above the next column.");
-          onWrong?.(typed);
+          onWrong?.(enteredAnswer());
         }
         return;
       }
@@ -2493,7 +2513,7 @@ export default function TypedResponseActivity({
           setMultiplicationFeedback(
             `Now multiply ${stepData.topTens} × ${stepData.bottomOnes} and add the carry.`
           );
-          onWrong?.(typed);
+          onWrong?.(enteredAnswer());
         }
         return;
       }
@@ -2504,7 +2524,7 @@ export default function TypedResponseActivity({
           setMultiplicationStep("total");
         } else {
           setMultiplicationFeedback("Complete the tens row and remember the place-value shift.");
-          onWrong?.(typed);
+          onWrong?.(enteredAnswer());
         }
         return;
       }
@@ -2516,7 +2536,7 @@ export default function TypedResponseActivity({
           onCorrect?.(typed);
         } else {
           setMultiplicationFeedback("Add the rows carefully to find the final total.");
-          onWrong?.(typed);
+          onWrong?.(enteredAnswer());
         }
         return;
       }
@@ -2582,7 +2602,7 @@ export default function TypedResponseActivity({
           setRelatedDenominatorFeedback(
             `Check what multiplies ${relatedDenominatorWorking.denominatorToChange} to make ${sameDenominatorOperationVisual.denominator}.`
           );
-          onWrong?.(typed);
+          onWrong?.(enteredAnswer());
         }
         return;
       }
@@ -2596,7 +2616,7 @@ export default function TypedResponseActivity({
           setRelatedDenominatorStep("solve");
         } else {
           setRelatedDenominatorFeedback("Use the same multiplier on the numerator.");
-          onWrong?.(typed);
+          onWrong?.(enteredAnswer());
         }
         return;
       }
@@ -2615,7 +2635,7 @@ export default function TypedResponseActivity({
               ? "Now add the numerators."
               : "Now subtract the numerators."
           );
-          onWrong?.(typed);
+          onWrong?.(enteredAnswer());
         }
         return;
       }
@@ -2688,7 +2708,7 @@ export default function TypedResponseActivity({
     if (isFlexibleFractionInput) {
       const parsedInput = parseFlexibleFraction(typed);
       if (!parsedInput) {
-        onWrong?.(typed);
+        onWrong?.(enteredAnswer());
         return;
       }
 
@@ -2700,7 +2720,7 @@ export default function TypedResponseActivity({
       if (matchesAcceptedFraction) {
         onCorrect?.(typed);
       } else {
-        onWrong?.(typed);
+        onWrong?.(enteredAnswer());
       }
       return;
     }
@@ -2710,7 +2730,7 @@ export default function TypedResponseActivity({
       if (acceptedAnswerList.some((answerOption) => normalizedTyped === String(answerOption))) {
         onCorrect?.(typed);
       } else {
-        onWrong?.(typed);
+        onWrong?.(enteredAnswer());
       }
       return;
     }
@@ -2719,7 +2739,7 @@ export default function TypedResponseActivity({
       if (acceptedAnswerList.some((answerOption) => numericInputsMatch(typed, answerOption))) {
         onCorrect?.(typed);
       } else {
-        onWrong?.(typed);
+        onWrong?.(enteredAnswer());
       }
       return;
     }

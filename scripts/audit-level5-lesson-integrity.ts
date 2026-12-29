@@ -496,6 +496,15 @@ for (let week = 1; week <= 7; week += 1) {
   }
 }
 
+// L5N-12 / PP5-21: a typed answer's wrong-answer sheet says "You entered" and shows what was typed, also when
+// the question is answered in parts (a written method, a division check, a fraction's working).
+{
+  const typedActivity = readFileSync(path.join(process.cwd(), "components/activities/TypedResponseActivity.tsx"), "utf8");
+  assert(!typedActivity.includes("onWrong?.(typed);") && typedActivity.includes("onWrong?.(enteredAnswer());"), "Typed answers in parts must report what was typed");
+  const engine = readFileSync(path.join(process.cwd(), "components/lesson/Year2LessonEngine.tsx"), "utf8");
+  assert(engine.includes('answerLabel={isConstructedAnswer || currentQuestion?.kind === "typed_response" ||'), "A typed answer's sheet must say You entered");
+}
+
 // PP5-17 / PP5-18 / PP5-22: Pattern Peaks quiz praise reads "Correct!" (Levels 3-6), the lesson home lists no
 // internal activity name, and Lesson 3 leads to the week's quiz, or the post-test in the last week.
 {
