@@ -41,8 +41,10 @@ const OBJECTS: Obj[] = [
 
 type LessonMemory = { introShown: boolean; cursor: number; recent: string[] };
 const lessonMemory = new Map<string, LessonMemory>();
-const ROTATION: Array<"estimateReveal" | "measureIt"> = [
-  "estimateReveal", "measureIt", "estimateReveal", "measureIt", "estimateReveal", "measureIt",
+// The estimate and measure scenes are practice; the which-unit and why-it-changed questions are
+// marked, and the weekly quiz asks those in the same form.
+const ROTATION: Array<"estimateReveal" | "measureIt" | "whichUnit" | "whyCount"> = [
+  "estimateReveal", "whichUnit", "measureIt", "whyCount", "estimateReveal", "measureIt",
 ];
 
 function getMemory(lessonId: string): LessonMemory {
@@ -132,6 +134,8 @@ export function generateY2MeasurelandsWeek4Lesson3Task(
   const activity = ROTATION[memory.cursor % ROTATION.length]!;
   memory.cursor += 1;
   if (activity === "measureIt") return buildMeasureItTask(memory);
+  if (activity === "whichUnit") return buildWhichUnitTask(memory, randInt(2) === 0);
+  if (activity === "whyCount") return buildWhyCountTask(memory);
   return buildEstimateRevealTask(memory);
 }
 
@@ -148,8 +152,8 @@ function shuffle<T>(items: T[]): T[] {
   return next;
 }
 
-// Quiz only — the lesson's estimate and measure scenes are practice and cannot be got wrong,
-// so the quiz asks the same idea in a marked form.
+// The lesson's estimate and measure scenes are practice and cannot be got wrong, so these ask
+// the same idea in a marked form, in the lesson and the weekly quiz.
 
 // Which unit gives the biggest (or smallest) count? The counts are not shown: the child reasons
 // from the unit sizes pictured on the cards.
