@@ -13,6 +13,7 @@ import { getStatisticaLevel4TaskSet } from "@/data/activities/statistica/level4"
 import { getStatisticaLevel5TaskSet } from "@/data/activities/statistica/level5";
 import { getStatisticaLevel6TaskSet } from "@/data/activities/statistica/level6";
 import { buildRealmProgramHref } from "@/lib/realms/realm-journey";
+import { isFinalProgramWeek } from "@/lib/program-weeks";
 import { getWorld3DReturnPathForLesson, preserveWorld3DReturnContextForLesson } from "@/lib/world3d/return-context";
 import { useDemoPreviewMode } from "@/lib/demo-mode";
 import { getActiveStudentIdentity } from "@/lib/studentIdentity";
@@ -176,7 +177,8 @@ export default function StatisticaLessonShell({ level, levelNumber, week, lesson
               realmId="statistics"
               levelNumber={levelNumber}
               practisedSkills={[...successCriteria]}
-              nextUpLabel={lessonNumber < 3 ? `Week ${week} lesson ${lessonNumber + 1}` : `Week ${week} quiz`}
+              // The last week has no weekly quiz: its Lesson 3 leads to the post-test.
+              nextUpLabel={lessonNumber < 3 ? `Week ${week} lesson ${lessonNumber + 1}` : isFinalProgramWeek("statistics", level, week) ? "Post-test" : `Week ${week} quiz`}
               activityNoun="Investigation"
               showResultsAfterReflection
               showMistakeReview={false}

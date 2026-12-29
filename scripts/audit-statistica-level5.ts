@@ -8,6 +8,7 @@ import { buildStatisticaLevel5WeeklyQuiz, getStatisticaLevel5TaskSet, STATISTICA
 import { isPracticeTaskSafe } from "@/lib/task-safety";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
 import fs from "node:fs";
+import { isFinalProgramWeek } from "@/lib/program-weeks";
 import path from "node:path";
 
 let problems = 0;
@@ -220,6 +221,13 @@ check(sawMode, "Level 5 must use mode reads");
       if (/mode/i.test(task.prompt ?? "")) check(!/column/i.test(words), `${lessonId}: mode feedback says column on a dot plot: ${words}`);
     }
   }
+}
+
+// ST5-27: the last week's Lesson 3 leads to the post-test, not to a Week 6 quiz that does not exist.
+{
+  const shell = fs.readFileSync(path.join(process.cwd(), "components/statistica/StatisticaLessonShell.tsx"), "utf8");
+  check(shell.includes('isFinalProgramWeek("statistics", level, week) ? "Post-test"'), "The last Statistica lesson must name the post-test as next");
+  check(isFinalProgramWeek("statistics", "Year 5", 6) && !isFinalProgramWeek("statistics", "Year 5", 5), "Level 5 Statistica must end at Week 6");
 }
 
 // ST5-14: every Statistica card shows a friendly activity name, never its code name.
