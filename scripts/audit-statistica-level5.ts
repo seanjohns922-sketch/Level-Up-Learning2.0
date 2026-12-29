@@ -309,6 +309,17 @@ for (const lessonId of STATISTICA_LEVEL5_LESSON_IDS) {
   check(buildStatisticaLevel5WeeklyQuiz(4).some((task) => task.kind === "statisticaLineGraph" && task.mode === "change"), "The Week 4 quiz must ask how much it changed");
 }
 
+// ST5-23: long classify choices stack in one wider column, and the Level 5 typed mode and line-graph
+// answers sit beside the graph in a capped row rather than far to the right.
+{
+  const classify = fs.readFileSync(path.join(process.cwd(), "components/statistica/StatisticaClassifyCard.tsx"), "utf8");
+  check(/const longChoices = task\.options\.some\(\(option\) => option\.label\.length > 24\);/.test(classify) && classify.includes('longChoices ? "minmax(0,1fr)"'), "Long classify choices must stack in one column");
+  for (const file of ["components/statistica/StatisticaGraphCard.tsx", "components/statistica/StatisticaLineGraphCard.tsx"]) {
+    const source = fs.readFileSync(path.join(process.cwd(), file), "utf8");
+    check(source.includes('mx-auto grid w-full max-w-4xl items-center gap-4 lg:grid-cols-[minmax(0,1fr)_280px]'), `${file}: the Level 5 typed answer must sit beside the graph`);
+  }
+}
+
 // ST5-14: every Statistica card shows a friendly activity name, never its code name.
 {
   const taskTypes = fs.readFileSync(path.join(process.cwd(), "data/activities/year1/practice-task.ts"), "utf8");

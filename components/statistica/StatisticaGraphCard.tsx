@@ -46,7 +46,7 @@ function DotPlotMode({ task, onCorrect, onWrong }: Props) {
   return (
     <div className="space-y-4">
       <TaskHeading prompt={task.prompt} speech={task.speakText === task.prompt ? task.prompt : `${task.prompt}. ${task.speakText}`} />
-      <div className="grid items-center gap-4 lg:grid-cols-[minmax(0,1fr)_280px]">
+      <div className="mx-auto grid w-full max-w-4xl items-center gap-4 lg:grid-cols-[minmax(0,1fr)_280px]">
         <StatisticaDotPlot stacks={task.categories} selected={picked} onStackTap={settled ? undefined : setPicked} />
         <SlimTypedAnswer tone="statistica" label="What is the mode?" units={[""]} ready={picked !== null && !settled}
           waitingNote="Tap the stack you think is tallest first." onSubmit={([typed]) => submit(typed ?? "")} />

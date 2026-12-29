@@ -160,7 +160,7 @@ export default function StatisticaLineGraphCard({ task, onCorrect, onWrong }: { 
       ) : null}
       {/* A reading off the graph is typed beside it. */}
       {plot ? null : typed ? (
-        <div className="grid items-center gap-4 lg:grid-cols-[minmax(0,1fr)_280px]">
+        <div className="mx-auto grid w-full max-w-4xl items-center gap-4 lg:grid-cols-[minmax(0,1fr)_280px]">
           <LineChart points={task.points} unit={task.unit} yLabel={task.yLabel} color={task.color} minorStep={minorStep} />
           <SlimTypedAnswer tone="statistica" label={task.mode === "change" ? "Type the change" : "Type the reading"} units={[task.unit]} ready={!settled} waitingNote="" onSubmit={([typed]) => submitTyped(typed ?? "")} />
         </div>
