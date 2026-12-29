@@ -25,5 +25,6 @@ check('Statistica extra values stay possible (no marks over 100, no 40-goal game
 check('Statistica W7L1 missing-dot answer is on the axis',()=>{for(const q of draws('statistics',7,1,'reasoning'))if(/One dot is missing/.test(q.prompt)){const v=q.cave7Visual,a=Number(q.answer);assert.ok(a>=v.min&&a<=v.max,q.prompt);}});
 check('Statistica W2L1 quotes the wrong mean to one decimal place',()=>{for(const q of draws('statistics',2,1,'reasoning'))assert.ok(!/getting (about )?-?\d+\.\d{2,}/.test(q.prompt),q.prompt);});
 check('Chance W8L2 models are real probabilities and wins are possible',()=>{for(const role of ['fast_thinking','reasoning','apply_create'])for(const q of draws('chance',8,2,role)){const rows=Object.fromEntries(q.cave7Visual.rows),b=Number(rows['Model B: P(win)']),w=Number(rows['Observed wins']),t=Number(rows['Trials']);assert.ok(b>0&&b<1&&w>0&&w<t,JSON.stringify(rows));if(role==='reasoning')assert.notEqual(Number(q.answer),0);}});
+check('Chance W6L2 percentage answers accept %',()=>{for(const q of draws('chance',6,2,'apply_create'))if(/as a percentage/.test(q.prompt)){const s=level7Answer(q);assert.equal(s.unit,'%',q.prompt);assert.ok(markLevel7Answer(s,`${q.answer}%`),q.prompt);}});
 console.log(`PASS Level 7 caves integrity: ${checks.join('; ')}.`);
 void level7Answer;void markLevel7Answer;
