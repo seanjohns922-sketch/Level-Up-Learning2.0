@@ -342,3 +342,21 @@ export function practiceTaskReview(task: PracticeTask, recorded?: RecordedReview
     explanation: getPracticeTaskWrongExplanation(task),
   };
 }
+
+/**
+ * The data a Statistica card asks about, in words (its listed entries, its survey, or its counts), for a
+ * review heading, so cards that ask the same question of different data read differently (ST5-22).
+ */
+export function reviewQuestionContext(task: PracticeTask): string | null {
+  if (task.kind === "statisticaClassify") {
+    const isData = (text: string) => /[,→]/.test(text);
+    if (isData(task.variable)) return `${task.examples}: ${task.variable}`;
+    if (isData(task.examples)) return `${task.variable}: ${task.examples}`;
+    return task.variable;
+  }
+  if (task.kind === "statisticaDisplayStudio") return task.question;
+  if ((task.kind === "statisticaGraph" || task.kind === "statisticaInference" || task.kind === "statisticaShape") && task.categories?.length) {
+    return task.categories.map((category) => `${category.label}: ${category.count}`).join(", ");
+  }
+  return null;
+}

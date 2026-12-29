@@ -12,6 +12,7 @@ import {newLevel7QuizAttempt} from "@/lib/level7-quiz";
 import {markQuizComplete} from "@/lib/program-progress";
 import { weeklyQuizFingerprint } from "@/lib/weekly-quiz-contract";
 import { isStarpathGridTask, starpathGridAnswer } from "@/lib/starpath-answer-words";
+import { reviewQuestionContext } from "@/lib/practice-task-answer";
 import { useSearchParams, useRouter } from "next/navigation";
 import {
   ArrowLeft,
@@ -80,8 +81,15 @@ function taskFeedback(task: PracticeTask) {
   return (task as { feedback?: { correct: string; wrong: string } }).feedback;
 }
 
+/**
+ * A question's heading in the review and the saved results. Statistica cards that ask the same question
+ * of different data carry their data, so no two cards read alike (ST5-22): "Which entry needs checking?
+ * (Number of pets must be a whole-number count: 0, many, 1, 3, 2)".
+ */
 function taskPrompt(task: PracticeTask) {
-  return "prompt" in task && typeof task.prompt === "string" ? task.prompt : "Starpath quiz question";
+  const prompt = "prompt" in task && typeof task.prompt === "string" ? task.prompt : "Starpath quiz question";
+  const context = reviewQuestionContext(task);
+  return context ? `${prompt} (${context})` : prompt;
 }
 
 function optionLabel(task: PracticeTask, optionId: string) {

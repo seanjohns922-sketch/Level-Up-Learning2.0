@@ -9,7 +9,7 @@ import { isPracticeTaskSafe } from "@/lib/task-safety";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
 import fs from "node:fs";
 import { isFinalProgramWeek } from "@/lib/program-weeks";
-import { getPracticeTaskCorrectAnswer } from "@/lib/practice-task-answer";
+import { getPracticeTaskCorrectAnswer, reviewQuestionContext } from "@/lib/practice-task-answer";
 import path from "node:path";
 
 let problems = 0;
@@ -249,6 +249,17 @@ for (const lessonId of STATISTICA_LEVEL5_LESSON_IDS) {
       const expected = choices.correctOptionIds?.length ? choices.options?.find((option) => option.id === choices.correctOptionIds![0])?.label : undefined;
       check(!!answer && (!expected || answer.includes(expected)), `${lessonId}: ${task.kind} wrong-answer sheet has no right answer (${answer})`);
     }
+  }
+}
+
+// ST5-22: the quiz review heads each card with its own data, so no two cards about different data read
+// alike (the Week 2 entries to check and the Week 5 display jobs were all the same heading).
+{
+  const quizSource = fs.readFileSync(path.join(process.cwd(), "components/starpath/StarpathVoyageQuiz.tsx"), "utf8");
+  check(/const context = reviewQuestionContext\(task\);/.test(quizSource), "The quiz review must add each Statistica card's data to its heading");
+  for (const week of [2, 3, 5]) {
+    const headings = buildStatisticaLevel5WeeklyQuiz(week).map((task) => `${task.prompt} (${reviewQuestionContext(task)})`);
+    check(new Set(headings).size === headings.length, `Week ${week} quiz review has cards that read the same: ${headings.filter((h, i) => headings.indexOf(h) !== i).join(" | ")}`);
   }
 }
 
