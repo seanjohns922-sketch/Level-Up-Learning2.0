@@ -61,6 +61,8 @@ import { BoatRider } from "@/components/world3d/premium-items/BoatRider";
 import { hubCanStand, hubGroundHeight, hubSpeedFactor, hubSwimSurfaceAt, hubV2Spot, hubWaterDepth, HUB_V2_WATER_Y, HUB_V2_BUILD_RULES, HUB_V2_HOME_CARPORT, HUB_V2_PLAY_RADIUS, HUB_V2_TREEHOUSE_ANCHORS, isCentralWorldV2Enabled } from "@/lib/world3d/central-world-v2";
 import { isPlaceableWorldItem, ownedWorldUse } from "@/lib/marketplace-categories";
 import { fetchServerWorldLayout, hasPendingWorldLayoutSave, isSyncedWorldScope, onWorldSaved } from "@/lib/world3d/central-world-sync";
+import { WorldSaveStatus } from "./WorldSaveStatus";
+import { worldQueue } from "@/lib/world3d/world-autosave";
 import { WorldHUD } from "@/components/world3d/WorldHUD";
 import { FriendRequestToast, FriendsPanel } from "@/components/world3d/friends/FriendsPanel";
 import { KnockDoor, KnockToast, VisitOverCard, VisitorsCard } from "@/components/world3d/friends/VisitDoor";
@@ -847,7 +849,7 @@ export default function CentralWorld() {
   const student = useMemo(() => getActiveStudentProfile(), []);
   // Visiting a friend (?visit=<their id>) shows their world in a separate copy that never saves over yours.
   const visitId = searchParams.get("visit");
-  const placementScope = visitId ? visitScope(visitId) : preview ? "demo-preview" : student?.studentId ?? "guest";
+  const placementScope = visitId ? `${visitScope(visitId)}:${preview ? "demo" : student?.studentId ?? "guest"}` : preview ? "demo-preview" : student?.studentId ?? "guest";
   const [placedCustomisations, setPlacedCustomisations] = useState<CentralWorldPlacement[]>(() => readCentralWorldPlacements(placementScope));
   const [smartStreetsChosen, setSmartStreetsChosen] = useState(() => { try { return localStorage.getItem(`${SMART_STREETS_KEY}:${placementScope}`) !== "0"; } catch { return true; } });
   const homePlacement = getCentralWorldHome(placedCustomisations);
@@ -903,11 +905,14 @@ export default function CentralWorld() {
   // The learner's world lives on their account: load it here (so it follows them
   // to any device), or move a world built before that up to the account.
   useEffect(() => {
-    if (preview || visitId || !isSyncedWorldScope(placementScope)) return;
+    if (preview || !isSyncedWorldScope(placementScope)) return;
+    if (visitId) return;
     let cancelled = false;
-    void fetchServerWorldLayout(placementScope)
+    const refresh = () => {
+      if (document.visibilityState === "hidden" || hasPendingWorldLayoutSave(placementScope)) return;
+      void fetchServerWorldLayout(placementScope)
       .then((layout) => {
-        if (cancelled) return;
+        if (cancelled || !worldQueue(placementScope)?.accept(layout?.revision ?? 0)) return;
         if (!layout) {
           if (hasLocalCentralWorld(placementScope)) uploadLocalCentralWorld(placementScope);
           return;
@@ -919,7 +924,15 @@ export default function CentralWorld() {
         setGroundTiles(readCentralWorldGroundTiles(placementScope));
       })
       .catch((error) => console.warn("[central-world] account world could not be loaded; using this browser's copy", error));
-    return () => { cancelled = true; };
+    };
+    refresh();
+    window.addEventListener("online", refresh);
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      cancelled = true;
+      window.removeEventListener("online", refresh);
+      document.removeEventListener("visibilitychange", refresh);
+    };
   }, [placementScope, preview, visitId]);
   // A friend's world, once they've let you in (knock first): their layout, the items they own (so their homes
   // show their levels and, if they've said BUILD, your build bar holds their items) and whether you may build.
@@ -939,7 +952,7 @@ export default function CentralWorld() {
         if (cancelled || !world) return;
         // The demo has no real friends: it shows its own world as the friend's.
         // An edit of yours still waiting to save wins; it's about to be sent anyway.
-        if (!hasPendingWorldLayoutSave(placementScope)) showLayout(preview ? { placements: readCentralWorldPlacements("demo-preview"), groundTiles: readCentralWorldGroundTiles("demo-preview") } : world);
+        if (preview || worldQueue(placementScope)?.accept((world as typeof world & { revision: number }).revision)) showLayout(preview ? { placements: readCentralWorldPlacements("demo-preview"), groundTiles: readCentralWorldGroundTiles("demo-preview") } : world);
         setFriendWorld({ visitId: world.visitId, name: world.name, outfit: world.outfit, canBuild: world.canBuild, owned: world.owned });
         if (!preview) setOwnedItemKeys(new Set(world.owned));
       })
@@ -1059,7 +1072,7 @@ export default function CentralWorld() {
       else if (nudge === "answer" && visiting) checkVisit();
       else if (nudge === "layout") {
         if (visiting) loadFriendWorld();
-        else if (studentId && !hasPendingWorldLayoutSave(placementScope)) void fetchServerWorldLayout(studentId).then((layout) => { if (layout && !hasPendingWorldLayoutSave(placementScope)) showLayout(layout); }).catch(() => undefined);
+        else if (studentId && !hasPendingWorldLayoutSave(placementScope)) void fetchServerWorldLayout(studentId).then((layout) => { if (layout && worldQueue(placementScope)?.accept(layout.revision)) showLayout(layout); }).catch(() => undefined);
       }
     };
   });
@@ -2542,6 +2555,8 @@ export default function CentralWorld() {
       {!editorOpen && !race && !drive && !boat && hubV2 && !visiting ? <RexHud rex={rex} level={rexLevelFrom(lessonRoute, student?.yearLevel)} /> : null}
       {/* The veil lives here, not in the bar, so leaving build mode, a race or a drive doesn't show it again. */}
       <WorldLoadingVeil />
+      {!preview && (!visitId || friendWorld?.canBuild) && <WorldSaveStatus key={placementScope} scope={placementScope}
+        current={{ placements: placedCustomisations, groundTiles }} apply={showLayout} />}
       {!editorOpen && !race && !drive && !boat && !fairRide && !playSession ? <WorldHUD context="central" loadingVeil={false} preview={preview} accent="#efbd61" hideStreakReminder={visiting || walkBuild} primaryAction={walkBuild || !canBuildHere ? undefined : { label: "BUILD", icon: "edit", onClick: startBuilding }} contextAction={hasAvailableAction && !walkBuild ? (activeTargetId === CENTRAL_WORLD_ANCHORS.myHomeEntrance ? { label: "ENTER MY HOME", icon: "home", onClick: runActiveAction } : nearRaceStart ? { label: "RACE", icon: "flag", onClick: runActiveAction } : nearCourt ? { label: courtPlay.aim?.held ? "LET GO!" : nearCourt.kind === "basketball" ? "SHOOT" : SPORT_ACTION[nearCourt.kind], icon: "ball", onClick: runActiveAction, onHold: { press: () => courtPlay.press(nearCourt), release: courtPlay.letGo } } : nearCarport ? { label: "DRIVE", icon: "car", onClick: runActiveAction } : nearFair ? { label: "RIDE", icon: "ride", onClick: runActiveAction } : nearPlayPlace ? { label: "PLAY", icon: "play", onClick: runActiveAction } : activeTargetId === CENTRAL_WORLD_ANCHORS.towerMainEntrance ? { label: "ENTER TOWER", icon: "door", onClick: runActiveAction } : { label: "BOAT", icon: "car", onClick: runActiveAction }) : undefined} navActions={[
         { key: "home", label: "Home", icon: <Home size={15} />, onClick: () => teleport(homeAnchors.exit, homeAnchors.rotationY) },
         { key: "tower", label: "Tower", icon: <Castle size={15} />, onClick: () => teleport(CENTRAL_WORLD_CONFIG.towerPlaza) },

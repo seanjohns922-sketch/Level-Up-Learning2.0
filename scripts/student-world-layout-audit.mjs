@@ -42,6 +42,6 @@ assert.match(world, /if \(preview \|\| !isSyncedWorldScope\(placementScope\)\) r
 assert.match(layout, /syncWorldToAccount\(scope\)/, "every save queues an account save");
 assert.match(sync, /save_student_world_layout_secure/);
 assert.match(sync, /addEventListener\("pagehide", flushWorldLayoutSaves\)/, "a waiting save is sent when the learner leaves");
-assert.match(sync, /UUID\.test\(scope\)/, "only real learner ids sync");
+assert.match(readFileSync("lib/world3d/world-autosave.ts", "utf8"), /UUID\.test\(scope\)/, "only real learner ids sync");
 
 console.log("PASS student world layout: account storage, read/write boundaries, limits, grants and app wiring");

@@ -1,3 +1,4 @@
+import { worldQueue } from "./world-autosave";
 import { isRealmBuilding } from "./realm-building-collections";
 import { isPremiumHome } from "./premium-homes";
 import { isTrainAsset } from "./train-catalogue";
@@ -306,10 +307,21 @@ export function retireCastlePieces(placements: readonly CentralWorldPlacement[])
   });
 }
 
-export function readCentralWorldPlacements(scope: string) {
+// If WebKit refuses a cache write, retain the edit in memory for the server send.
+const volatileCache = new Map<string,string>();
+function cacheWrite(key: string, value: string) {
+  try { window.localStorage.setItem(key,value); volatileCache.delete(key); }
+  catch { volatileCache.set(key,value); }
+}
+function cacheRead(key: string) {
+  if (volatileCache.has(key)) return volatileCache.get(key)!;
+  try { return window.localStorage.getItem(key); } catch { return null; }
+}
+
+export function readCentralWorldPlacements(scope: string, edited = false) {
   if (typeof window === "undefined") return normaliseHomes([]);
   try {
-    const parsed = JSON.parse(window.localStorage.getItem(`${STORAGE_PREFIX}:${scope}`) ?? "[]");
+    const parsed = (!edited && worldQueue(scope)?.draft?.placements) || JSON.parse(cacheRead(`${STORAGE_PREFIX}:${scope}`) ?? "[]");
     if (!Array.isArray(parsed)) return normaliseHomes([]);
     return normaliseHomes(retireCastlePieces(parsed
       .filter((entry): entry is CentralWorldPlacement => typeof entry?.itemId === "string" && Number.isInteger(entry?.gridX) && Number.isInteger(entry?.gridZ) && [0, 90, 180, 270].includes(entry?.rotation))
@@ -322,32 +334,29 @@ export function readCentralWorldPlacements(scope: string) {
 
 export function writeCentralWorldPlacements(scope: string, placements: CentralWorldPlacement[]) {
   if (typeof window === "undefined") return;
-  window.localStorage.setItem(`${STORAGE_PREFIX}:${scope}`, JSON.stringify(normaliseHomes(placements)));
-  syncWorldToAccount(scope);
+  cacheWrite(`${STORAGE_PREFIX}:${scope}`, JSON.stringify(normaliseHomes(placements)));
+  syncWorldToAccount(scope, "placements");
 }
 
 /** Queues a save of this learner's whole world to their account (browser copy stays as the cache). */
-function syncWorldToAccount(scope: string) {
-  void import("./central-world-sync").then(({ isSyncedWorldScope, scheduleWorldLayoutSave }) => {
-    if (!isSyncedWorldScope(scope)) return;
-    scheduleWorldLayoutSave(scope, () => ({
-      placements: readCentralWorldPlacements(scope),
-      groundTiles: readCentralWorldGroundTiles(scope),
-    }));
-  }).catch(() => undefined);
+function syncWorldToAccount(scope: string, edited?: "placements" | "tiles") {
+  worldQueue(scope)?.edit({
+    placements: readCentralWorldPlacements(scope, edited === "placements"),
+    groundTiles: readCentralWorldGroundTiles(scope, edited === "tiles"),
+  });
 }
 
 /** Whether this browser holds a world for the scope (used to move an existing build to the account). */
 export function hasLocalCentralWorld(scope: string) {
   if (typeof window === "undefined") return false;
-  return window.localStorage.getItem(`${STORAGE_PREFIX}:${scope}`) !== null || window.localStorage.getItem(`${GROUND_STORAGE_PREFIX}:${scope}`) !== null;
+  return cacheRead(`${STORAGE_PREFIX}:${scope}`) !== null || cacheRead(`${GROUND_STORAGE_PREFIX}:${scope}`) !== null;
 }
 
 /** Replaces the browser copy with the account copy, without queuing another save. */
 export function applyAccountCentralWorld(scope: string, layout: { placements: unknown[]; groundTiles: unknown[] }) {
   if (typeof window === "undefined") return;
-  window.localStorage.setItem(`${STORAGE_PREFIX}:${scope}`, JSON.stringify(layout.placements));
-  window.localStorage.setItem(`${GROUND_STORAGE_PREFIX}:${scope}`, JSON.stringify(layout.groundTiles));
+  cacheWrite(`${STORAGE_PREFIX}:${scope}`, JSON.stringify(layout.placements));
+  cacheWrite(`${GROUND_STORAGE_PREFIX}:${scope}`, JSON.stringify(layout.groundTiles));
 }
 
 /** Queues a save of whatever this browser holds (first visit after the account save arrived). */
@@ -363,7 +372,7 @@ export function validateCentralWorldGroundCell(gridX: number, gridZ: number, pla
   return tileType !== "water" || !homeAccessCells(home).includes(`${gridX}:${gridZ}`);
 }
 
-export function readCentralWorldGroundTiles(scope: string) {
+export function readCentralWorldGroundTiles(scope: string, edited = false) {
   if (typeof window === "undefined") return centralWorldStarterPaths();
   const clean = (raw: string): CentralWorldGroundTile[] => {
     const parsed = JSON.parse(raw);
@@ -371,9 +380,11 @@ export function readCentralWorldGroundTiles(scope: string) {
     return parsed.filter((entry): entry is CentralWorldGroundTile => Number.isInteger(entry?.gridX) && Number.isInteger(entry?.gridZ) && ["path", "road", "stone", "water", "track"].includes(entry?.tileType));
   };
   try {
-    const current = window.localStorage.getItem(`${GROUND_STORAGE_PREFIX}:${scope}`);
+    const draft = worldQueue(scope)?.draft;
+    if (!edited && draft) return clean(JSON.stringify(draft.groundTiles));
+    const current = cacheRead(`${GROUND_STORAGE_PREFIX}:${scope}`);
     if (current !== null) return clean(current);
-    const legacy = clean(window.localStorage.getItem(`${LEGACY_GROUND_STORAGE_PREFIX}:${scope}`) ?? "[]");
+    const legacy = clean(cacheRead(`${LEGACY_GROUND_STORAGE_PREFIX}:${scope}`) ?? "[]");
     const merged = new Map(centralWorldStarterPaths().map(tile => [`${tile.gridX}:${tile.gridZ}`, tile]));
     for (const tile of legacy) merged.set(`${tile.gridX}:${tile.gridZ}`, tile);
     return [...merged.values()];
@@ -382,8 +393,8 @@ export function readCentralWorldGroundTiles(scope: string) {
 
 export function writeCentralWorldGroundTiles(scope: string, tiles: CentralWorldGroundTile[]) {
   if (typeof window === "undefined") return;
-  window.localStorage.setItem(`${GROUND_STORAGE_PREFIX}:${scope}`, JSON.stringify(tiles));
-  syncWorldToAccount(scope);
+  cacheWrite(`${GROUND_STORAGE_PREFIX}:${scope}`, JSON.stringify(tiles));
+  syncWorldToAccount(scope, "tiles");
 }
 
 /** Start fresh affects the layout only; ownership and the current home are retained. */
