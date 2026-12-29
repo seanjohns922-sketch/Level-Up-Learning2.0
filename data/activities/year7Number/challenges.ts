@@ -242,7 +242,7 @@ export function number7Challenge(week: number, lesson: number, seed: number, rol
         `Subtracting ${y} means adding its opposite, +${a}. Keep the starting value ${x}.`); break;
     }
     case 28: {
-      choice(`Blue:gold crystals = ${ra}:${rb}. Which fraction of all crystals is blue?`,`${ra}/${ra+rb}`,[`${ra}/${rb}`,`${ra}/${ra+rb+1}`,`${ra+rb}/${ra}`],
+      choice(`Blue:gold crystals = ${ra}:${rb}. What fraction of all the crystals is blue?`,`${ra}/${ra+rb}`,[`${ra}/${rb}`,`${ra}/${ra+rb+1}`,`${ra+rb}/${ra}`],
         `There are ${ra+rb} total parts, of which ${ra} ${ra===1?'is':'are'} blue. A part-to-part ratio is different from a fraction of the whole.`); break;
     }
     case 29: {
@@ -306,7 +306,7 @@ export function number7Challenge(week: number, lesson: number, seed: number, rol
     case 14: { const d=pick([2,4,5]),u=-(d+a+(a%d===0?1:0)),direction=seed%2===0?1:-1;numberLine(u,d,direction);numeric(`Move 1/${d} ${direction>0?'right':'left'} from P. Give the new decimal.`,(u+direction)/d,[(u-direction)/d,u/d,-(u+direction)/d],`P is ${fmt(u/d)}. Moving ${direction>0?'right adds':'left subtracts'} ${fmt(1/d)}. You reach ${fmt((u+direction)/d)}.`); break; }
     case 15: { const q=pick([1,3]),low=-(Math.floor(a/2)+q/4),high=b/2; numeric(`At dawn it is −${mixed(-low*4,4)} °C. At noon it is ${high} °C. By how many degrees has the temperature risen?`,high-low,[high+low,high,Math.abs(low)],`Use comparable decimals: dawn ${fmt(low)} °C. Rise = ${high} − (${fmt(low)}) = ${fmt(high-low)} °C.`, false, '°C'); break; }
     case 16: { const unit=(n*1000+345)/1000,count=b; const exactCents=Math.round((n*1000+345)*count/10); numeric(`Fabric: ${count} m at $${unit.toFixed(3)} per metre. Find the total cost, rounded to cents.`,exactCents/100,[Math.round(unit*100)/100*count,Math.floor(unit*count*100)/100,exactCents/100+.1,exactCents/100+1],`Multiply before rounding: ${count} × ${unit.toFixed(3)} = ${(unit*count).toFixed(3)}. Round that total once to $${(exactCents/100).toFixed(2)}.`, true); break; }
-    case 17: { const need=n+.4,price=a*5; paintContext={need,capacity:3,price}; numeric(`What is the cheapest total cost in dollars?`,Math.ceil(need/3)*price,[Math.floor(need/3)*price,need/3*price,Math.ceil(need)*price],`At least ${Math.ceil(need/3)} whole tins are needed. Multiply by $${price}: $${Math.ceil(need/3)*price}.`, true); break; }
+    case 17: { const need=n+.4,price=a*5; paintContext={need,capacity:3,price}; numeric(`What do the tins cost altogether, in dollars?`,Math.ceil(need/3)*price,[Math.floor(need/3)*price,need/3*price,Math.ceil(need)*price],`At least ${Math.ceil(need/3)} whole tins are needed. Multiply by $${price}: $${Math.ceil(need/3)*price}.`, true); break; }
     case 18: { const price=n*10-.2,qty=b+1,delivery=c*10; numeric(`Estimate the cost of ${qty} items at $${price.toFixed(2)} each plus $${delivery} delivery. Round the item price to the nearest ten before calculating. What is the estimate in dollars?`,qty*n*10+delivery,[qty*(n*10+delivery),qty*n+delivery,qty*n*10-delivery],`Use $${n*10} per item: ${qty} × ${n*10} + ${delivery} = $${qty*n*10+delivery}. Add delivery once.`); break; }
     case 19: { const d=pick([3,4,6]),e=d+1,sub=seed%2===0,u=sub?d-1:1,v=1,top=sub?u*e-v*d:u*e+v*d;
       choice(`A jug holds ${u}/${d} L. ${sub?'Use':'Add'} ${v}/${e} L. How many litres ${sub?'remain':'are there now'}? Give a fraction.`,frac(top,d*e),[frac(top+1,d*e),frac(top-1,d*e),frac(top+d,d*e)],
