@@ -137,7 +137,7 @@ export function statistics7Question(week:number,lesson:number,seed:number,role:C
  case 11:{
   if(F){for(;;){const n=int(8,11),v=meanSet(n,ctx.lo,ctx.hi),m=mean(v),d=int(3,6),x=m+(n+1)*d;if(x<=Math.max(...v)+3)continue;strip(v);num(`An unusually large value of ${x} is added. By how much does the mean increase?`,d,`Old mean = ${total(v)} ÷ ${n} = ${m}. New mean = (${total(v)} + ${x}) ÷ ${n+1} = ${m+d}. Increase = ${d}.`,ctx.unit,[x-m,x/(n+1)]);break;}}
   else if(R){const n=int(8,12),m=int(10,30),M=m+int(3,8),x=(n+1)*M-n*m;num(`${n+1} values have a mean of ${M}. One of them is an outlier of ${x}. What is the mean of the other ${n} values?`,m,`Total of all ${n+1} = ${n+1} × ${M} = ${(n+1)*M}. Remove ${x}: ${(n+1)*M-x}. Mean of the other ${n} = ${(n+1)*M-x} ÷ ${n} = ${m}.`,'',[M,M-x/(n+1),((n+1)*M-x)/(n+1)]);}
-  else{const n=int(8,10),x=n*int(2,6),v=dataSet(n-1,10,40),typo=[...v,x*10];strip(shuffle(typo),'Minutes of homework recorded');num(`One value was typed as ${x*10} instead of ${x}. By how much does the mean decrease when it is corrected?`,9*x/n,`The total falls by ${x*10} − ${x} = ${9*x}. Spread over ${n} values, the mean falls by ${9*x} ÷ ${n} = ${round(9*x/n)}.`,'minutes',[9*x,x*10-x/n]);}
+  else{const n=int(8,10),x=n*int(2,6),v=dataSet(n-1,10,40),typo=[...v,x*10];strip(shuffle(typo),'Minutes of homework recorded','minutes');num(`One value was typed as ${x*10} instead of ${x}. By how much does the mean decrease when it is corrected?`,9*x/n,`The total falls by ${x*10} − ${x} = ${9*x}. Spread over ${n} values, the mean falls by ${9*x} ÷ ${n} = ${round(9*x/n)}.`,'minutes',[9*x,x*10-x/n]);}
   break;}
  case 12:{
   if(F){const v=dataSet(int(8,11),ctx.lo,ctx.hi),x=ctx.hi+int(15,60);strip(v);

@@ -14,5 +14,6 @@ check('Statistica Week 3 and 4 quizzes build for every attempt',()=>{
  for(const w of [3,4])for(const attempt of [...known,...Array.from({length:150},(_,i)=>i+1)])assert.equal(cave7Quiz('statistics',w,attempt).length,15,`W${w} attempt ${attempt}`);
 });
 
+check('Statistica W4L2 homework card is in minutes',()=>{for(const q of draws('statistics',4,2,'apply_create'))if(q.cave7Visual?.title==='Minutes of homework recorded')assert.equal(q.cave7Visual.unit,'minutes');});
 console.log(`PASS Level 7 caves integrity: ${checks.join('; ')}.`);
 void level7Answer;void markLevel7Answer;
