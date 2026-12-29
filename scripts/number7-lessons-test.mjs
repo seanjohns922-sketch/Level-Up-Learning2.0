@@ -75,6 +75,14 @@ const draws=(w,l,role,count=300)=>Array.from({length:count},(_,i)=>number7Questi
 const lessonOf=key=>{for(let w=1;w<=12;w++)for(let l=1;l<=3;l++)if(number7ContentKey(w,l)===key)return [w,l];};
 {const threePart=draws(...lessonOf(28),'fast_thinking').filter(q=>q.answer.split(':').length===3);assert.ok(new Set(threePart.map(q=>q.answer)).size>=6,'Three-part ratios must not all simplify to the same ratio');}
 {const smallest=draws(...lessonOf(25),'fast_thinking').map(q=>nums(q.prompt));assert.ok(smallest.every(v=>new Set(v).size===4),'Integers to order are all different');assert.ok(smallest.filter(v=>v[0]===Math.min(...v)).length<smallest.length*0.4,'The smallest integer is not usually listed first');}
+// Typed answers with a natural unit show that unit and accept it typed ($4870, 11 °C, 50 mL, 3 tins).
+{const {level7Answer,markLevel7Answer}=await import('./cave7-loader.mjs').then(m=>m.loadCave7('lib/level7-answer.ts'));
+ const UNIT_PROMPTS=[[/^Round \$|^Fabric:|How much is left after buying|A grant is|How many dollars|How much remains from \$|deposit/,'$'],[/°C/,'°C'],[/How many mL|extra water/,'mL'],[/tins (?:are )?(?:actually )?needed|How many are actually needed/,'tins'],[/How many floors/,'floors']];
+ let units=0;
+ for(let w=1;w<=12;w++)for(let l=1;l<=3;l++)for(const role of ['fast_thinking','reasoning','apply_create'])for(let i=1;i<=60;i++){const q=number7Question(w,l,Math.imul(i,40503)+w*l,role),spec=level7Answer(q);if(spec?.kind!=='number')continue;
+  const rule=UNIT_PROMPTS.find(([re])=>re.test(q.prompt));if(!rule)continue;units++;
+  assert.equal(spec.unit,rule[1],`Unit beside the box: ${q.prompt}`);assert.ok(markLevel7Answer(spec,rule[1]==='$'?`$${q.answer}`:`${q.answer} ${rule[1]}`),`Answer typed with its unit: ${q.prompt}`);}
+ assert.ok(units>500);}
 const getWeekProgress=(store,_year,w)=>store[w]??{lessonsCompleted:[false,false,false]};
 const rules=load('lib/number7-demo.ts',{'@/lib/program-progress':{getWeekProgress},'@/lib/assessment-rules':{weeklyQuizMinimumCorrect:n=>Math.ceil(n*.8)}});
 for(let w=1;w<=12;w++)for(const activity of [1,2,3,'quiz']){assert.equal(rules.number7DemoActivityAllowed(true,w,activity),!(w===12&&activity==='quiz'));assert.equal(rules.number7DemoActivityAllowed(false,w,activity),false);}
