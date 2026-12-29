@@ -66,10 +66,12 @@ const NUM_SURVEYS = [
   { id: "goals", q: "How many goals scored each game?", who: "games", color: C.green },
   { id: "screens", q: "How many hours of screen time?", who: "children", color: C.teal },
 ];
-const NUM_FREQ = [[3, 7, 12, 9, 5], [5, 11, 8, 14, 6], [8, 4, 13, 10, 7], [2, 9, 15, 11, 6], [6, 12, 9, 7, 13], [4, 8, 14, 10, 5]];
+// The most common value moves around 0-4 (no value peaks in more than two rows), and the tallest
+// bar beats the next by at least 3 (at least 5 on the large rows), so it is clear on the graph.
+export const NUM_FREQ = [[3, 7, 12, 9, 5], [5, 8, 6, 14, 9], [13, 4, 8, 10, 7], [2, 15, 9, 11, 6], [6, 9, 7, 4, 13], [4, 8, 14, 10, 5]];
 const NUM_FREQ_SMALL = [[3, 5, 7, 4, 2], [5, 7, 3, 6, 2], [6, 3, 7, 4, 5], [2, 6, 4, 7, 3], [7, 4, 6, 2, 5], [4, 7, 5, 3, 6]];
 // Weeks 3-4 numerical distributions scaled into the 30-40s (distinct max per row).
-const NUM_FREQ_LARGE = [[13, 27, 40, 34, 18], [20, 38, 30, 39, 22], [31, 16, 40, 36, 26], [12, 33, 39, 35, 21], [24, 37, 31, 28, 40], [17, 30, 38, 32, 19]];
+export const NUM_FREQ_LARGE = [[13, 27, 40, 34, 18], [20, 38, 30, 26, 22], [40, 16, 31, 34, 26], [12, 33, 27, 39, 21], [24, 31, 28, 19, 40], [17, 30, 38, 32, 19]];
 
 function numCats(round: number, small = false, large = false) {
   const survey = pick(NUM_SURVEYS, round);

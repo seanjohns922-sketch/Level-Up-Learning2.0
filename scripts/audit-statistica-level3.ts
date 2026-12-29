@@ -4,7 +4,7 @@
  */
 import { readFileSync } from "node:fs";
 import { getStatisticaWeeklyQuizTasks } from "@/data/activities/statistica/weeklyQuizBank";
-import { catClaimTask, classifyTask, dataNeededTask, getStatisticaLevel3TaskSet, inferenceTask, numColumnFrequencyTask, questionOfInterestTask, STATISTICA_LEVEL3_LESSON_IDS } from "@/data/activities/statistica/level3";
+import { catClaimTask, classifyTask, dataNeededTask, getStatisticaLevel3TaskSet, inferenceTask, NUM_FREQ, NUM_FREQ_LARGE, numColumnFrequencyTask, questionOfInterestTask, STATISTICA_LEVEL3_LESSON_IDS } from "@/data/activities/statistica/level3";
 import { isPracticeTaskSafe } from "@/lib/task-safety";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
 
@@ -216,6 +216,13 @@ for (const stride of [1, 3]) {
   }
   const trueClaims = rounds.filter((round) => (catClaimTask(round, 1) as { correctOptionIds: string[] }).correctOptionIds[0] === "t").length / rounds.length;
   check(trueClaims >= 0.35 && trueClaims <= 0.65, `claims (stride ${stride}): ${Math.round(trueClaims * 100)}% are true`);
+}
+
+// S3-18: "Which value is the MOST common?" has a clear winner that is not always the same value.
+for (const [rows, gap] of [[NUM_FREQ, 3], [NUM_FREQ_LARGE, 5]] as const) {
+  const peaks = rows.map((row) => row.indexOf(Math.max(...row)));
+  rows.forEach((row) => { const [top, next] = [...row].sort((a, b) => b - a); check(top! - next! >= gap, `frequency row ${row.join(",")} has a near tie for most common`); });
+  check([0, 1, 2, 3, 4].every((value) => peaks.filter((peak) => peak === value).length <= 2), `the most common value repeats: peaks ${peaks.join(",")}`);
 }
 
 // S3-20: the most popular choice is not "most students" unless more than half chose it.
