@@ -18,11 +18,12 @@ const PATTERN: Rule[] = [
   // Week 2 Lesson 1: function machines and repeated n
   [/^Start with n, multiply by (\d+), then add (\d+)/, (m) => ({ kind: 'machine', title: 'Number machine', input: 'n', steps: [`× ${m[1]}`, `+ ${m[2]}`] })],
   [/^Add (\d+) to n, then multiply the whole result by (\d+)/, (m) => ({ kind: 'machine', title: 'Number machine', input: 'n', steps: [`+ ${m[1]}`, `× ${m[2]}`] })],
-  [/^Write an expression for: (\d+) less than (\d+) times a number n/, (m) => ({ kind: 'machine', title: 'Number machine', input: 'n', steps: [`× ${m[2]}`, `− ${m[1]}`] })],
+  // No machine for 'b less than a times n': putting the steps in order is the skill (W2L1 caution).
   [/^Think of a number n\. Double it, add (\d+), then multiply the result by (\d+)/, (m) => ({ kind: 'machine', title: 'Number machine', input: 'n', steps: ['× 2', `+ ${m[1]}`, `× ${m[2]}`] })],
   [/Write (n(?: \+ n)+) as a product/, (m) => ({ kind: 'groups', title: 'Equal groups of n', label: 'n', count: m[1].split('+').length })],
   [/baker makes n trays of (\d+) muffins and then gives away (\d+) muffins/, (m) => ({ kind: 'machine', title: 'Muffins', input: 'n trays', steps: [`× ${m[1]} muffins`, `− ${m[2]} given away`] })],
-  [/Each of (\d+) teams has n players and (\d+) coaches/, (m) => ({ kind: 'groups', title: 'Teams', label: `n + ${m[2]}`, count: n(m[1]) })],
+  // Each team is labelled with its people, not 'n + b', which would be the bracket the student writes.
+  [/Each of (\d+) teams has n players and (\d+) coaches/, (m) => ({ kind: 'groups', title: 'Teams', label: `n players, ${m[2]} coaches`, count: n(m[1]) })],
   // Week 2 Lesson 2: stories as tables
   [/^A trip costs \$(\d+) to book plus \$(\d+) per kilometre/, (m) => story('Trip cost', 'Kilometres', 'Cost', n(m[1]), n(m[2]), 'n', '$')],
   [/water tank holds (\d+) L and loses (\d+) L each hour/, (m) => story('Water in the tank', 'Hours', 'Litres left', n(m[1]), -n(m[2]), 'h')],
