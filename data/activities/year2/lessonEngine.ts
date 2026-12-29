@@ -4339,6 +4339,9 @@ function pickOne<T>(items: readonly T[]): T {
   return items[randInt(0, items.length - 1)]!;
 }
 
+/** The Level 2 rule for adding odd and even numbers, as the sorting hoops state it. */
+const ODD_EVEN_SUM_RULE = "Odd + odd = even, even + even = even, odd + even = odd.";
+
 function randIntWhere(min: number, max: number, test: (value: number) => boolean) {
   const candidates = Array.from({ length: max - min + 1 }, (_, index) => min + index).filter(test);
   if (!candidates.length) throw new Error(`[lessonEngine] No number from ${min} to ${max} fits the rule.`);
@@ -9499,11 +9502,13 @@ function generateInteractiveQuestion(
             "Even numbers cannot be next to each other.",
           ])
         : mode === "odd_even_sums"
-        ? shuffle([
-            "Even + even = even, odd + odd = even, and odd + even = odd.",
-            "Odd + odd is always odd.",
-            "Even + odd is always even.",
-            "Even + even is always odd.",
+        ? // Every rule names all three sums, with one wrong part in each wrong rule, so the
+          // right one cannot be picked by its length.
+          shuffle([
+            ODD_EVEN_SUM_RULE,
+            "Odd + odd = odd, even + even = even, odd + even = odd.",
+            "Odd + odd = even, even + even = odd, odd + even = odd.",
+            "Odd + odd = even, even + even = even, odd + even = even.",
           ])
         : mode === "odd_even_products"
         ? shuffle([
@@ -9536,7 +9541,7 @@ function generateInteractiveQuestion(
         mode === "pattern"
           ? "Odd and even numbers alternate one after the other."
           : mode === "odd_even_sums"
-          ? "Even + even = even, odd + odd = even, and odd + even = odd."
+          ? ODD_EVEN_SUM_RULE
           : mode === "odd_even_products"
           ? "Even × any number = even, and odd × odd = odd."
           : undefined,
@@ -25964,6 +25969,27 @@ function generateGenericQuestion(
     // being tested. Typed questions never ask the child to pick from choices they cannot see.
     if (config.mode === "sum_rule" || config.mode === "product_rule") {
       return buildParityRuleQuestion(config.mode === "sum_rule" ? "+" : "×", asMultipleChoice);
+    }
+
+    // Level 2 Week 4 Lesson 2 continues an odd or even pattern; Lesson 3 decides a sum's parity.
+    if (config.mode === "pattern") {
+      const parity = randInt(0, 1) === 0 ? "odd" : "even";
+      const low = Math.max(min, 1);
+      const first = randIntWhere(low, Math.max(low + 2, max - 6), (value) => (value % 2 === 0) === (parity === "even"));
+      const answer = first + 6;
+      const prompt = `What is the next ${parity} number? ${first}, ${first + 2}, ${first + 4}, __`;
+      return asMultipleChoice
+        ? { kind: "multiple_choice", prompt, options: shuffle([answer, answer - 1, answer + 1, answer + 2].map(String)), answer: String(answer) }
+        : { kind: "typed_response", prompt, answer: String(answer), placeholder: "Type the number" };
+    }
+    if (config.mode === "odd_even_sums") {
+      const half = Math.max(9, Math.floor(max / 2));
+      const a = randInt(3, half);
+      const b = randInt(3, half);
+      const answer = (a + b) % 2 === 0 ? "even" : "odd";
+      return asMultipleChoice
+        ? { kind: "multiple_choice", prompt: `Is ${a} + ${b} odd or even?`, options: ["odd", "even"], answer }
+        : { kind: "typed_response", prompt: `Type "odd" or "even" for ${a} + ${b}.`, answer, placeholder: "odd or even" };
     }
 
     const value = randInt(min, Math.max(min + 10, max));

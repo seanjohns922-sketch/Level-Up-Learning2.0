@@ -60,6 +60,17 @@ for (const week of PROGRAMS_BY_YEAR["Year 2"]) {
           assert.notEqual(Number(question.answer), 0, `${where} hides a place that has no blocks, so the mat already makes the number.`);
         }
 
+        // Week 4 Lessons 2 and 3 practise their own skill, not Lesson 1's "Is N odd or even?":
+        // Lesson 2 continues an odd or even pattern, Lesson 3 decides the parity of a sum.
+        if ((lesson.id === "y2-w4-l2" || lesson.id === "y2-w4-l3") && (question.kind === "multiple_choice" || question.kind === "typed_response")) {
+          const skill = lesson.id === "y2-w4-l2" ? /^What is the next (odd|even) number\? \d+, \d+, \d+, __$/ : /\b\d+ \+ \d+\b/;
+          assert.match(question.prompt, skill, `${where} does not practise its lesson's odd and even skill.`);
+        }
+        if (question.kind === "odd_even_sort" && question.mode === "odd_even_sums") {
+          const rules = (question as { patternOptions?: string[] }).patternOptions ?? [];
+          assert(rules.every((rule) => rule.split(",").length === 3), `${where} has a rule that can be picked by its length.`);
+        }
+
         if (question.kind === "number_line" && question.mode !== "rounding") {
           const gaps = (question.max! - question.min!) / question.step!;
           assert(gaps <= 20, `${where}: "${question.helper}" claims ${gaps} marker gaps; the line draws at most 20.`);

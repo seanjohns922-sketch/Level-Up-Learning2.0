@@ -202,7 +202,7 @@ const approvedHandsOn: Record<Level2HandsOn["kind"], string[]> = {
   trade: ["1.2", "2.3"],
   regroup: ["2.3"],
   roll: ["3.2"],
-  pairs: ["4.1", "4.2", "4.3"],
+  pairs: ["4.1"],
   rows: ["9.1", "9.2"],
   factFamily: ["7.2"],
   order: ["1.1", "1.3"],

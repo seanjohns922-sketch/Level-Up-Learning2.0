@@ -169,7 +169,7 @@ export function level2HandsOn(lessonId: string, question: Year2QuestionData): Le
     return value === null ? null : { kind: "roll", value };
   }
 
-  if ((lesson === "4.1" || lesson === "4.2" || lesson === "4.3") && (q.kind === "multiple_choice" || q.kind === "typed_response")) {
+  if (lesson === "4.1" && (q.kind === "multiple_choice" || q.kind === "typed_response")) {
     const value = oddEvenValue(q.prompt);
     return value !== null && value <= 99 ? { kind: "pairs", value } : null;
   }
