@@ -165,7 +165,26 @@ export function getPracticeTaskCorrectAnswer(task: PracticeTask): string | null 
       return key === "targetDeg" ? `${value}°` : String(value);
     }
   }
-  return null;
+  return statisticaChoiceAnswer(task);
+}
+
+const STATISTICA_DISPLAY_NAMES = { line: "Line graph", column: "Column graph", table: "Table" } as const;
+
+/**
+ * A Statistica choice card's right answer (ST5-13): the label of its correct choice, or for the display
+ * studio the display (and, when designing, the title and reason), as the card reports a choice.
+ */
+function statisticaChoiceAnswer(task: PracticeTask): string | null {
+  if (!task.kind.startsWith("statistica")) return null;
+  if (task.kind === "statisticaDisplayStudio") {
+    const label = (options: typeof task.titleOptions, id?: string) => options?.find((option) => option.id === id)?.label;
+    const design = task.mode === "design" ? [label(task.titleOptions, task.correctTitleId), label(task.reasonOptions, task.correctReasonId)] : [];
+    return [STATISTICA_DISPLAY_NAMES[task.correctDisplay], ...design].filter(Boolean).join(" · ");
+  }
+  const { options, correctOptionIds } = task as { options?: Labelled[]; correctOptionIds?: string[] };
+  if (!Array.isArray(options) || !correctOptionIds?.length) return null;
+  const labels = correctOptionIds.map((id) => options.find((option) => option.id === id)?.label).filter((label): label is string => typeof label === "string");
+  return labels.length === correctOptionIds.length ? labels.join(" and ") : null;
 }
 
 export const GENERIC_WRONG_EXPLANATION = "Look at the clue in the question, then try again.";

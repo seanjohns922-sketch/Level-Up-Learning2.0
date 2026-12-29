@@ -9,6 +9,7 @@ import { isPracticeTaskSafe } from "@/lib/task-safety";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
 import fs from "node:fs";
 import { isFinalProgramWeek } from "@/lib/program-weeks";
+import { getPracticeTaskCorrectAnswer } from "@/lib/practice-task-answer";
 import path from "node:path";
 
 let problems = 0;
@@ -235,6 +236,20 @@ check(sawMode, "Level 5 must use mode reads");
   const card = fs.readFileSync(path.join(process.cwd(), "components/statistica/StatisticaInvestigationCard.tsx"), "utf8");
   check(card.includes('prompt="Build the column graph to match the survey data."'), "The build step must say 'the survey data'");
   check((card.match(/aria-label={`(?:add|remove) \$\{buildStep\}[^`]*`} className="grid h-11 w-11/g) ?? []).length === 2, "The build step's −/+ buttons must be 44 px");
+}
+
+// ST5-13: every Level 5 choice card's wrong-answer sheet shows the right answer, in words.
+for (const lessonId of STATISTICA_LEVEL5_LESSON_IDS) {
+  const set = getStatisticaLevel5TaskSet(lessonId)!;
+  for (let call = 0; call < 12; call += 1) {
+    const task = set.activities[call % 3]!();
+    const choices = (task as { options?: Array<{ id: string; label: string }>; correctOptionIds?: string[] });
+    if (task.kind === "statisticaDisplayStudio" || (choices.options?.length && choices.correctOptionIds?.length)) {
+      const answer = getPracticeTaskCorrectAnswer(task);
+      const expected = choices.correctOptionIds?.length ? choices.options?.find((option) => option.id === choices.correctOptionIds![0])?.label : undefined;
+      check(!!answer && (!expected || answer.includes(expected)), `${lessonId}: ${task.kind} wrong-answer sheet has no right answer (${answer})`);
+    }
+  }
 }
 
 // ST5-14: every Statistica card shows a friendly activity name, never its code name.
