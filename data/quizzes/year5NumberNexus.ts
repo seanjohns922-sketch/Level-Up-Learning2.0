@@ -180,17 +180,14 @@ function buildLesson(week: number, lesson: Lesson): Draft[] {
         const divisor = ([3, 5, 10, 5, 3] as const)[index]!;
         return choice(id, lesson, `Which test proves ${value} is divisible by ${divisor}?`, tests[divisor], Object.values(tests).filter((test) => test !== tests[divisor]), `The test for ${divisor}: ${tests[divisor].toLowerCase()}.`);
       }
-      // Explain Patterns and Rules: use a rule to decide or predict.
-      const [start, add] = ([[7, 6], [5, 4], [3, 7], [4, 9], [6, 6]] as const)[index]!;
-      if (index === 0 || index === 2) {
-        const test = index === 0 ? 43 : 50;
-        const inPattern = (test - start) % add === 0;
-        return choice(id, lesson, `A pattern starts at ${start} and adds ${add} each time. Is ${test} in the pattern?`, yesNo(inPattern), [yesNo(!inPattern)],
-          `${test} − ${start} = ${test - start}, which ${inPattern ? "is" : "is not"} a multiple of ${add}, so ${test} ${inPattern ? "is" : "is not"} in the pattern.`);
-      }
-      const term = index === 4 ? 5 : index === 1 ? 10 : 6;
-      return typed(id, lesson, `A pattern starts at ${start} and adds ${add} each time. What is term ${term}?`, start + (term - 1) * add,
-        `Term ${term} is ${term - 1} jumps of ${add} after ${start}: ${start} + ${term - 1} × ${add} = ${start + (term - 1) * add}.`);
+      // Explain Patterns and Rules, in the lesson's forms: the next term, the nth multiple, the
+      // increase, which list follows a step, and which statements about multiples are true.
+      if (index === 0) return typed(id, lesson, "What number comes next: 18, 27, 36, __?", 45, "The pattern increases by 9 each time: 36 + 9 = 45.");
+      if (index === 1) return typed(id, lesson, "What is the seventh positive multiple of 8?", 56, "Count 7 equal jumps of 8: 7 × 8 = 56.");
+      if (index === 2) return choice(id, lesson, "Which list increases by 6 each time?", "23, 29, 35, 41", ["23, 30, 37, 44", "23, 35, 47, 59", "23, 28, 33, 38"], "23, 29, 35, 41: each term is 6 more than the one before.");
+      if (index === 3) return typed(id, lesson, "How much does this pattern increase each time: 40, 65, 90, 115?", 25, "65 − 40 = 25, and every step is the same.");
+      return choice(id, lesson, "Multiples of 9: which statement is true?", "Only “digit sum is a multiple of 9” is correct", ["Only “all are odd” is correct", "Both are correct", "Neither is correct"],
+        "18 is a multiple of 9 and it is even, so “all are odd” is false. The digits of every multiple of 9 add to a multiple of 9.");
     }
 
     if (week === 5) {

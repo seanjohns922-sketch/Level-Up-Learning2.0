@@ -181,6 +181,12 @@ assert(!buildYear5NumberNexusWeeklyQuiz(10).some((question) => week9.has(numberQ
   }
 }
 
+// Number Week 4 Lesson 3 "Explain Patterns and Rules": the quiz asks the lesson's forms (next
+// term, nth multiple, increase, which list, which statement), not pattern membership or term n.
+for (const question of buildYear5NumberNexusWeeklyQuiz(4).slice(10)) {
+  assert(/comes next|positive multiple|increase each time|increases by|which statement is true/i.test(question.prompt), `Number Level 5 Week 4 Lesson 3 quiz asks a form the lesson does not teach: ${question.prompt}`);
+}
+
 // Number Week 9 Lesson 2 "Benchmark Fractions": judge against 1/2 without converting (29 Dec
 // re-check). Each pair sits on opposite sides of 1/2, or one value is 1/2, or both are equal.
 {

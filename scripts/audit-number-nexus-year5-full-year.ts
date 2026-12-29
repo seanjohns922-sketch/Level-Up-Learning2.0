@@ -120,7 +120,8 @@ for (let week = 1; week <= 12; week += 1) {
     for (const item of items) {
       assert(item.descriptorCodes.every((code) => lesson.curriculum.some((lessonCode) => lessonCode === code)), `${item.id} is not aligned with ${lesson.id}.`);
       if (week === 4 && lessonTag === 3) {
-        assert(/starts at \d+ and adds \d+ each time/.test(item.prompt), `${item.id} does not define the pattern rule it asks about.`);
+        // The pattern is shown (its terms) or named (multiples of n, increases by n), as in the lesson.
+        assert(/\d+, \d+, \d+|multiple of \d+|Multiples of \d+|increases by \d+/.test(item.prompt), `${item.id} does not define the pattern rule it asks about.`);
       }
     }
   }
