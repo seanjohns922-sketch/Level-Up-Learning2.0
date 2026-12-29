@@ -1910,8 +1910,8 @@ const year6WeeklyQuizWeeks: Record<number, Year6WeeklyQuizWeek> = {
         answerType: "multipleChoice",
         options: [
           "The packs hold different amounts, so the totals do not show the cost of each item",
-          "A bigger total price always means better value",
-          "The total price already includes every discount",
+          "A bigger total price always means the pack is better value for money",
+          "The total price already includes the discount, so there is nothing to compare",
         ],
         correctAnswer: "The packs hold different amounts, so the totals do not show the cost of each item",
         feedbackCorrect: "Correct — total price alone ignores quantity.",
