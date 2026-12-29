@@ -486,7 +486,7 @@ for (const { level, id, task } of realmRows("space")) {
     assert(moveCopyTask(task), `${id}: "${task.prompt}" moves a copy`);
     const shape = task.shape;
     const done = task.mode === "reflect" ? flipCopy(shape, task.line)
-      : task.mode === "rotate" ? (task.rotation === 180 ? turnCopy(turnCopy(shape, task.centre), task.centre) : turnCopy(shape, task.centre))
+      : task.mode === "rotate" ? Array.from({ length: (task.rotation ?? 90) / 90 - 1 }).reduce<typeof shape>((turned) => turnCopy(turned, task.centre), turnCopy(shape, task.centre))
         : slideCopy(shape, task.answer!.x - task.markStart!.x, task.answer!.y - task.markStart!.y, task.bounds);
     assert(onGrid(done, task.bounds), `${id}: the image fits on the grid`);
     assert(copyIsRight(task, done), `${id}: the ${task.mode} of the copy lands on the answer`);
