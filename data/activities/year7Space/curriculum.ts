@@ -303,7 +303,9 @@ export const SPACE7_SKILL_GROUPS = [
 // Bump whenever lesson content changes so saved resume snapshots are discarded.
 export const SPACE7_READABILITY_REVISION = 14;
 // Rotations preserving shape properties belong with transformations (SP03), not classifiers.
-const CODE_OVERRIDES:Record<number,(typeof SPACE7_SOURCE_WEEKS)[number]['code']|undefined>={34:'AC9M7SP03'};
+// Week 9 classifies triangles, quadrilaterals and polygons with reasons: that is SP02 (shape properties);
+// the classification algorithms of SP04 are Week 10.
+const CODE_OVERRIDES:Record<number,(typeof SPACE7_SOURCE_WEEKS)[number]['code']|undefined>={34:'AC9M7SP03',28:'AC9M7SP02',29:'AC9M7SP02',30:'AC9M7SP02'};
 export function space7SourceGuide(key:number){const w=SPACE7_SOURCE_WEEKS[Math.floor((key-1)/3)],l=w.lessons[(key-1)%3];return {title:l[0],goal:l[1],idea:l[2],caution:l[3],code:CODE_OVERRIDES[key]??w.code};}
 // One clear title for lessons that combine two skills.
 const LESSON_TITLES:Record<string,string>={'4-1':'Classify triangles by sides and angles','7-1':'Reflect in an axis'};
