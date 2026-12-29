@@ -5,7 +5,7 @@ import ReadAloudBtn from "@/components/ReadAloudBtn";
 import OptionReadAloudButton from "@/components/OptionReadAloudButton";
 import { MeasureTypedNumber } from "@/components/measurelands/MeasureTypedNumber";
 import { useLessonLevel } from "@/lib/level1-look";
-import { TYPED_PERIMETER_LEVELS } from "@/lib/measurelands-level4-6-hands-on";
+import { perimeterOnceTypedTask, TYPED_PERIMETER_LEVELS } from "@/lib/measurelands-level4-6-hands-on";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
 
 type SurveyorTask = Extract<PracticeTask, { kind: "perimeterCalc" }>;
@@ -40,8 +40,8 @@ const NAME_ICON: Record<string, string> = {
   pool: "🏊",
   // Level 5 survey contexts
   "farm field": "🚜",
-  "sports oval": "🏟️",
-  "school oval": "🏟️",
+  "sports field": "🏟️",
+  "school field": "🏟️",
   "vegetable garden": "🥕",
   "castle wall": "🏰",
   "walking track": "🥾",
@@ -66,7 +66,7 @@ function Shell({ badge, prompt, speakText, children }: { badge: string; prompt: 
 }
 
 // Side labels are pills this size, kept this far off the fence and from each other.
-const LABEL_W = 38;
+const LABEL_W = 46;
 const LABEL_H = 24;
 const LABEL_CLEARANCE = 9;
 const LABEL_GAP = 4;
@@ -149,6 +149,11 @@ function useGeometry(poly: Array<[number, number]>, maxW = 300, maxH = 210) {
   }, [poly, maxW, maxH]);
 }
 
+/** Level 5 draws its perimeter shapes larger, with the answer beside them (ML5-18). */
+const LEVEL5_SHAPE_SIZE = 440;
+const useShapeSize = () => (useLessonLevel() === 5 ? LEVEL5_SHAPE_SIZE : undefined);
+const BESIDE_ANSWER = "grid gap-3 md:grid-cols-[minmax(0,1fr)_300px] md:items-center";
+
 function SurveyorShape({
   task,
   size = 300,
@@ -165,7 +170,7 @@ function SurveyorShape({
   selecting?: number | null;
 }) {
   const [uid] = useState(() => Math.random().toString(36).slice(2, 9));
-  const geo = useGeometry(task.poly, size);
+  const geo = useGeometry(task.poly, size, size * 0.7);
   const theme = THEME[task.theme ?? "garden"] ?? THEME.garden!;
   const path = geo.pts.map((p, i) => `${i === 0 ? "M" : "L"} ${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join(" ") + " Z";
   const tappable = !!onEdgeTap;
@@ -198,13 +203,17 @@ function SurveyorShape({
                   strokeLinecap="round"
                   style={{ cursor: "pointer" }}
                   opacity={selecting === i ? 0.75 : revealed?.has(i) ? 0.5 : 0.55}
+                  // Each side is a button: Tab reaches it, Enter or Space taps it (ML5-25).
+                  role="button" tabIndex={0} aria-label={`Side ${i + 1}${revealed?.has(i) ? `, ${task.sideLabels[i]} ${task.unit}` : ""}`}
+                  className="outline-none focus-visible:[stroke:#C0564E]"
+                  onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); onEdgeTap?.(i); } }}
                   onClick={() => onEdgeTap?.(i)}
                 />
               ) : null}
               {shown ? (
                 <g style={{ filter: "drop-shadow(0 1.5px 1.5px rgba(120,80,20,0.22))" }}>
                   <rect x={e.ox - LABEL_W / 2} y={e.oy - LABEL_H / 2} width={LABEL_W} height={LABEL_H} rx={11} fill="#fffdf8" stroke="rgba(201,150,42,0.85)" strokeWidth={1.5} />
-                  <text x={e.ox} y={e.oy + 5} textAnchor="middle" fontSize={12.5} fontWeight={900} fill="#2c1c07">{task.sideLabels[i]}{task.unit}</text>
+                  <text x={e.ox} y={e.oy + 5} textAnchor="middle" fontSize={12.5} fontWeight={900} fill="#2c1c07">{task.sideLabels[i]} {task.unit}</text>
                 </g>
               ) : tappable && !revealed?.has(i) ? (
                 <text x={e.ox} y={e.oy + 5} textAnchor="middle" fontSize={16} fontWeight={900} fill="#7c4a12">?</text>
@@ -315,6 +324,7 @@ function IntroScene({ task, onCorrect }: { task: SurveyorTask; onCorrect: (respo
 }
 
 function MeasureEveryScene({ task, onCorrect, onWrong }: { task: SurveyorTask; onCorrect: (response?: string) => void; onWrong: (response?: string) => void }) {
+  const shapeSize = useShapeSize();
   const [revealed, setRevealed] = useState<Set<number>>(new Set());
   const total = task.sideLabels.length;
   const tap = (i: number) => {
@@ -327,7 +337,7 @@ function MeasureEveryScene({ task, onCorrect, onWrong }: { task: SurveyorTask; o
   return (
     <Shell badge={task.badgeLabel ?? "Measure Every Side"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
       <div className="rounded-[26px] border border-[rgba(214,184,108,0.4)] bg-[rgba(255,252,245,0.96)] p-3">
-        <SurveyorShape task={task} onEdgeTap={tap} revealed={revealed} />
+        <SurveyorShape task={task} onEdgeTap={tap} revealed={revealed} size={shapeSize} />
         <p className="text-center text-[12px] font-bold uppercase tracking-[0.14em] text-[#a98b52]">Tap every side to measure it — {revealed.size}/{total} measured</p>
       </div>
     </Shell>
@@ -335,10 +345,11 @@ function MeasureEveryScene({ task, onCorrect, onWrong }: { task: SurveyorTask; o
 }
 
 function CalcScene({ task, onCorrect, onWrong, assessmentMode = false }: { assessmentMode?: boolean; task: SurveyorTask; onCorrect: (response?: string) => void; onWrong: (response?: string) => void }) {
+  const shapeSize = useShapeSize();
   return (
     <Shell badge={task.badgeLabel ?? "Find the Perimeter"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
       <div className="grid gap-3 md:grid-cols-[minmax(0,1fr)_300px]">
-        <div className="rounded-[26px] border border-[rgba(214,184,108,0.4)] bg-[rgba(255,252,245,0.96)] p-3"><SurveyorShape task={task} /></div>
+        <div className="rounded-[26px] border border-[rgba(214,184,108,0.4)] bg-[rgba(255,252,245,0.96)] p-3"><SurveyorShape task={task} size={shapeSize} /></div>
         <Keypad answer={task.answerValue ?? task.perimeter ?? 0} unit={task.answerUnit ?? task.unit} hint={assessmentMode ? "Enter your answer." : "Add every side to find the total."} addends={assessmentMode ? undefined : task.sideLabels} onCorrect={onCorrect} onWrong={onWrong} />
       </div>
     </Shell>
@@ -346,10 +357,13 @@ function CalcScene({ task, onCorrect, onWrong, assessmentMode = false }: { asses
 }
 
 function ChooseScene({ task, onCorrect, onWrong }: { task: SurveyorTask; onCorrect: (response?: string) => void; onWrong: (response?: string) => void }) {
+  const shapeSize = useShapeSize();
   return (
     <Shell badge={task.badgeLabel ?? "Choose the Perimeter"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
-      <div className="rounded-[26px] border border-[rgba(214,184,108,0.4)] bg-[rgba(255,252,245,0.96)] p-3"><SurveyorShape task={task} /></div>
-      <McqRow options={task.options ?? []} correct={task.correctNumber ?? 0} unit={task.unit} onCorrect={onCorrect} onWrong={onWrong} />
+      <div className={shapeSize ? BESIDE_ANSWER : "contents"}>
+        <div className="rounded-[26px] border border-[rgba(214,184,108,0.4)] bg-[rgba(255,252,245,0.96)] p-3"><SurveyorShape task={task} size={shapeSize} /></div>
+        <McqRow options={task.options ?? []} correct={task.correctNumber ?? 0} unit={task.unit} onCorrect={onCorrect} onWrong={onWrong} />
+      </div>
     </Shell>
   );
 }
@@ -361,9 +375,10 @@ function SpotMissedScene({ task, onCorrect, onWrong }: { task: SurveyorTask; onC
     { id: "yes", label: "Yes — that's right", correct: gaugeRight },
     { id: "no", label: "No — a side was missed", correct: !gaugeRight },
   ];
+  const shapeSize = useShapeSize();
   return (
     <Shell badge={task.badgeLabel ?? "Professor Gauge's Mistake"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
-      <div className="rounded-[26px] border border-[rgba(214,184,108,0.4)] bg-[rgba(255,252,245,0.96)] p-3"><SurveyorShape task={task} /></div>
+      <div className="rounded-[26px] border border-[rgba(214,184,108,0.4)] bg-[rgba(255,252,245,0.96)] p-3"><SurveyorShape task={task} size={shapeSize} /></div>
       {task.statement ? <div className="rounded-[18px] border border-[rgba(192,86,78,0.28)] bg-[rgba(252,224,224,0.5)] px-4 py-2 text-center text-lg font-black text-[#7c2d12]">{task.statement}</div> : null}
       <div className="grid grid-cols-2 gap-3">
         {opts.map((o) => (
@@ -376,16 +391,17 @@ function SpotMissedScene({ task, onCorrect, onWrong }: { task: SurveyorTask; onC
 
 function ProblemScene({ task, onCorrect, onWrong }: { task: SurveyorTask; onCorrect: (response?: string) => void; onWrong: (response?: string) => void }) {
   const useMcq = (task.options?.length ?? 0) > 0;
+  const shapeSize = useShapeSize();
   return (
     <Shell badge={task.badgeLabel ?? "Surveyor Mission"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
       {useMcq ? (
-        <>
-          <div className="rounded-[26px] border border-[rgba(214,184,108,0.4)] bg-[rgba(255,252,245,0.96)] p-3"><SurveyorShape task={task} /></div>
+        <div className={shapeSize ? BESIDE_ANSWER : "contents"}>
+          <div className="rounded-[26px] border border-[rgba(214,184,108,0.4)] bg-[rgba(255,252,245,0.96)] p-3"><SurveyorShape task={task} size={shapeSize} /></div>
           <McqRow options={task.options ?? []} correct={task.correctNumber ?? 0} unit={task.answerUnit ?? task.unit} onCorrect={onCorrect} onWrong={onWrong} />
-        </>
+        </div>
       ) : (
         <div className="grid gap-3 md:grid-cols-[minmax(0,1fr)_300px]">
-          <div className="rounded-[26px] border border-[rgba(214,184,108,0.4)] bg-[rgba(255,252,245,0.96)] p-3"><SurveyorShape task={task} /></div>
+          <div className="rounded-[26px] border border-[rgba(214,184,108,0.4)] bg-[rgba(255,252,245,0.96)] p-3"><SurveyorShape task={task} size={shapeSize} /></div>
           <Keypad answer={task.answerValue ?? task.perimeter ?? 0} unit={task.answerUnit ?? task.unit} hint="Add every side to find the total." addends={task.sideLabels} onCorrect={onCorrect} onWrong={onWrong} />
         </div>
       )}
@@ -396,6 +412,9 @@ function ProblemScene({ task, onCorrect, onWrong }: { task: SurveyorTask; onCorr
 /* "Measure once, use twice" — two adjacent sides are pre-measured; tap each
  * opposite "?" side and choose its (equal) length, then confirm the perimeter. */
 function MeasureOnceScene({ task, onCorrect, onWrong }: { task: SurveyorTask; onCorrect: (response?: string) => void; onWrong: (response?: string) => void }) {
+  // Level 5 adds the sides itself: the sum is not printed, the perimeter is typed (ML5-12). Level 4 keeps it.
+  const typedTotal = perimeterOnceTypedTask(useLessonLevel());
+  const shapeSize = useShapeSize();
   const measured = task.measuredSides ?? [0, 1];
   const total = task.sideLabels.length;
   const [revealed, setRevealed] = useState<Set<number>>(() => new Set(measured));
@@ -425,7 +444,7 @@ function MeasureOnceScene({ task, onCorrect, onWrong }: { task: SurveyorTask; on
   return (
     <Shell badge={task.badgeLabel ?? "Measure Once, Use Twice"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
       <div className="rounded-[26px] border border-[rgba(214,184,108,0.4)] bg-[rgba(255,252,245,0.96)] p-3">
-        <SurveyorShape task={task} onEdgeTap={(i) => { if (!revealed.has(i)) setSel(i); }} revealed={revealed} selecting={sel} />
+        <SurveyorShape task={task} onEdgeTap={(i) => { if (!revealed.has(i)) setSel(i); }} revealed={revealed} selecting={sel} size={shapeSize} />
         {!done ? (
           <p className="text-center text-[12px] font-bold uppercase tracking-[0.14em] text-[#a98b52]">Opposite sides are equal — tap a <span className="text-[#7c4a12]">?</span> side, then choose its length</p>
         ) : null}
@@ -437,7 +456,9 @@ function MeasureOnceScene({ task, onCorrect, onWrong }: { task: SurveyorTask; on
           ))}
         </div>
       ) : null}
-      {done ? (
+      {done && typedTotal ? (
+        <div className="mx-auto w-full max-w-[420px]"><MeasureTypedNumber label="What is the perimeter?" unit={task.unit} answer={sum} onCorrect={onCorrect} onWrong={onWrong} /></div>
+      ) : done ? (
         <div className="space-y-3">
           <div className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 rounded-[18px] border border-[rgba(214,184,108,0.5)] bg-[rgba(255,250,240,0.9)] px-3 py-2 text-lg font-black text-[#2c1c07]">
             {task.sideLabels.map((n, i) => (

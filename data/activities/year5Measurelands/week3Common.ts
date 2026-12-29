@@ -16,8 +16,9 @@ export type { Shape, Unit };
 const L5_CONTEXTS: Array<{ theme: Theme; name: string }> = [
   { theme: "paddock", name: "paddock" },
   { theme: "paddock", name: "farm field" },
-  { theme: "playground", name: "sports oval" },
-  { theme: "park", name: "school oval" },
+  // L-shapes and rectangles are fields, not ovals (ML5-18).
+  { theme: "playground", name: "sports field" },
+  { theme: "park", name: "school field" },
   { theme: "playground", name: "playground" },
   { theme: "garden", name: "vegetable garden" },
   { theme: "park", name: "dog park" },

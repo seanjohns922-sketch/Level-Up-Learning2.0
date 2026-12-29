@@ -205,3 +205,6 @@ export function angleFromKey(event: { key: string; shiftKey: boolean }, deg: num
 
 /** Level 5 rows and columns (Week 4 Lesson 1): light them, then type how many; Level 6 keeps tap-and-confirm. */
 export const rowColTypedTask = (level: number | null) => level === 5;
+
+/** Level 5 "Measure once, use twice": once every side is known, the child adds them and types the perimeter. */
+export const perimeterOnceTypedTask = (level: number | null) => level !== null && level >= 5;

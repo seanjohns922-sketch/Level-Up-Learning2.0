@@ -788,6 +788,27 @@ export function measurelandsRound2Cases() {
     }
     const protractor = { kind: 'protractor', scene: 'read', angle: 70, baselineSide: 'right', guidance: 'full', prompt: 'What is the angle?', options: [70, 110, 40], correctOption: 70 };
     typedMarksAsTapped(PROTRACTOR, 'MeasurelandsProtractorCard', protractor, 5, (n) => `${n}°`);
+    // ML5-12: Level 5 "measure once" finds the missing sides (here by keyboard), then types the perimeter with
+    // no printed sum; Level 4 still confirms the printed total.
+    const once = { kind: 'perimeterCalc', scene: 'measureOnce', prompt: 'Find the perimeter of the paddock.', poly: [[0, 0], [17, 0], [17, 16], [0, 16]], sideLabels: [17, 16, 17, 16], measuredSides: [0, 1], unit: 'm', perimeter: 66 };
+    const finishSides = (t) => {
+      for (const side of [2, 3]) {
+        t.find((props) => props['aria-label'] === `Side ${side + 1}`).props.onKeyDown({ key: 'Enter', preventDefault() {} });
+        t.ui.click(`${once.sideLabels[side]} m`);
+      }
+    };
+    for (const [typed, expected] of [['66', RIGHT], ['33', WRONG], ['64', WRONG]]) {
+      const t = card(SURVEYOR, 'MeasurelandsSurveyorCard', once, 5);
+      finishSides(t);
+      t.type(typed);
+      assert.deepEqual(t.result(), expected, `Level 5 measure once: typed ${typed} for 66 m`);
+      checks++;
+    }
+    const levelFour = card(SURVEYOR, 'MeasurelandsSurveyorCard', once, 4);
+    finishSides(levelFour);
+    levelFour.ui.click('Confirm — 66 m');
+    assert.deepEqual(levelFour.result(), RIGHT, 'Level 4 measure once still confirms the printed total');
+    checks++;
     // ML5-11: Level 5 rows are lit (by tap or keyboard), then counted and typed, with no "n of total" counter;
     // Level 6 keeps tap-every-row-then-confirm.
     const rows = { kind: 'area', scene: 'rows', prompt: 'How many rows are in this array?', gridW: 4, gridH: 3, correctNumber: 3 };

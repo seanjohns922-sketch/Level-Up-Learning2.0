@@ -265,6 +265,14 @@ for (let run = 0; run < RUNS; run += 1) {
   }
 }
 
+// ML5-18: Level 5 perimeter places are fields, not ovals; side labels read "13 m"; Level 5 shapes are larger.
+{
+  const contexts = readFileSync(path.join(process.cwd(), "data/activities/year5Measurelands/week3Common.ts"), "utf8");
+  assert(!/name: "[^"]*oval"/.test(contexts), "Level 5 perimeter shapes must not be called ovals");
+  const surveyor = readFileSync(path.join(process.cwd(), "components/measurelands/MeasurelandsSurveyorCard.tsx"), "utf8");
+  assert(surveyor.includes("{task.sideLabels[i]} {task.unit}</text>") && surveyor.includes("const LEVEL5_SHAPE_SIZE = 440;"), "Perimeter labels need a space before the unit, and Level 5 shapes need their larger size");
+}
+
 // ML5-16: a Level 5 Measurelands quiz coaches from its weakest lesson's own tip, and every lesson has one.
 {
   const session = readFileSync(path.join(process.cwd(), "app/session/page.tsx"), "utf8");
