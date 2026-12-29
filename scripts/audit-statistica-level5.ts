@@ -4,7 +4,7 @@
  * and investigation tasks, renderer safety, interaction variety and
  * repeated-call variation. Run: npx tsx scripts/audit-statistica-level5.ts
  */
-import { buildStatisticaLevel5WeeklyQuiz, getStatisticaLevel5TaskSet, STATISTICA_LEVEL5_LESSON_IDS } from "@/data/activities/statistica/level5";
+import { buildStatisticaLevel5WeeklyQuiz, displayChoiceTask, getStatisticaLevel5TaskSet, STATISTICA_LEVEL5_LESSON_IDS } from "@/data/activities/statistica/level5";
 import { isPracticeTaskSafe } from "@/lib/task-safety";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
 import fs from "node:fs";
@@ -269,6 +269,22 @@ for (const lessonId of STATISTICA_LEVEL5_LESSON_IDS) {
   const ratings = Array.from({ length: 24 }, (_, call) => set.activities[call % 3]!()).filter((task) => /^Rate .* from 1 to 5/.test((task as { prompt?: string }).prompt ?? "")) as Array<Extract<PracticeTask, { kind: "statisticaClassify" }>>;
   check(ratings.length >= 4 && new Set(ratings.map((task) => task.variable)).size === 4, `Week 1 Lesson 2 must ask about numbered ratings, every scale in turn (${ratings.length})`);
   check(ratings.every((task) => task.correctOptionIds[0] === "ordinal" && task.options.some((option) => option.id === "discrete")), "A 1 to 5 rating is ordinal, with 'counts something' as the trap");
+}
+
+// L5-11: Week 6 Lesson 3 reports: "finish the finding" items whose right ending names the tallest column
+// and its count, and the daily display item is a reading (temperature at 9 am), not a daily total.
+{
+  const set = getStatisticaLevel5TaskSet("y5-statistics-w6-l3")!;
+  const findings = Array.from({ length: 24 }, (_, call) => set.activities[call % 3]!()).filter((task) => /^Finish the finding/.test((task as { prompt?: string }).prompt ?? "")) as Array<Extract<PracticeTask, { kind: "statisticaInference" }>>;
+  check(findings.length >= 4 && new Set(findings.map((task) => task.prompt)).size === 4, `Week 6 Lesson 3 must finish findings from every survey (${findings.length})`);
+  for (const task of findings) {
+    const top = [...task.categories].sort((a, b) => b.count - a.count)[0]!;
+    const right = task.options.find((option) => option.id === task.correctOptionIds[0])!.label;
+    check(right.startsWith(`${top.label}, chosen by ${top.count} `), `Finding answer "${right}" must name the tallest column and its count`);
+    check(new Set(task.categories.map((category) => category.count)).size === task.categories.length, "A finding's survey has one clear tallest column");
+  }
+  const display = Array.from({ length: 60 }, (_, round) => displayChoiceTask(round, 1) as Extract<PracticeTask, { kind: "statisticaClassify" }>);
+  check(!display.some((task) => /Rainfall each day/.test(task.variable)) && display.some((task) => task.variable === "Temperature at 9 am each day"), "Daily rainfall totals must not be marked as a line graph");
 }
 
 // ST5-14: every Statistica card shows a friendly activity name, never its code name.

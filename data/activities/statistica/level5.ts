@@ -703,7 +703,8 @@ const DISPLAYS: DisplayItem[] = [
   { v: "How a plant grew each week", ex: "Week 1 to Week 8", best: "line" },
   { v: "Website visits each month", ex: "Jan, Feb, Mar, Apr", best: "line" },
   { v: "A swimmer's time each race", ex: "Race 1 to Race 6", best: "line" },
-  { v: "Rainfall each day this week", ex: "Mon to Sun", best: "line" },
+  // Daily rainfall totals are usually a column graph, so the daily item is a reading taken each day (L5-11).
+  { v: "Temperature at 9 am each day", ex: "Mon to Fri", best: "line" },
   { v: "Your height on each birthday", ex: "age 5, 6, 7, 8", best: "line" },
   { v: "Favourite sport of the class", ex: "Soccer, Netball, Cricket", best: "column" },
   { v: "Number of each type of pet", ex: "Dog, Cat, Fish, Bird", best: "column" },
@@ -727,6 +728,39 @@ export function displayChoiceTask(round: number, target: number): PracticeTask {
     ], round),
     correctOptionIds: [item.best],
     feedback: { correct: `Yes — ${why}`, wrong: "Does the data change over time (line graph) or compare groups (column graph)?" },
+  };
+}
+
+// ── W6 L3 Report: finish the finding from the results (L5-11) ──────────────
+/** `question` names the survey in a sentence: "In our favourite sport survey". */
+type FindingSurvey = { question: string; noun: string; results: Array<[string, number]> };
+const FINDING_SURVEYS: FindingSurvey[] = [
+  { question: "Favourite sport", noun: "students", results: [["Soccer", 9], ["Netball", 6], ["Cricket", 4], ["Swimming", 3]] },
+  { question: "Travel to school", noun: "students", results: [["Walk", 5], ["Car", 11], ["Bus", 7], ["Bike", 2]] },
+  { question: "Favourite fruit", noun: "students", results: [["Apple", 4], ["Banana", 6], ["Mango", 10], ["Grapes", 5]] },
+  { question: "Pets at home", noun: "families", results: [["Dog", 8], ["Cat", 12], ["Fish", 3], ["None", 6]] },
+];
+const FINDING_COLOURS = [C.blue, C.amber, C.pink, C.teal];
+
+export function reportFindingTask(round: number, target: number): PracticeTask {
+  const survey = pick(FINDING_SURVEYS, round);
+  const categories = survey.results.map(([label, count], index) => ({ id: `f${index}`, label, color: FINDING_COLOURS[index]!, count }));
+  const [top, second] = [...categories].sort((a, b) => b.count - a.count) as [typeof categories[number], typeof categories[number]];
+  return {
+    kind: "statisticaInference", target, display: "columns", categories,
+    prompt: `Finish the finding: "In our ${survey.question.toLowerCase()} survey, the most common answer was ..."`,
+    speakText: "A finding says what the data shows, and no more. Find the tallest column and read its value.",
+    options: order([
+      { id: "right", label: `${top.label}, chosen by ${top.count} ${survey.noun}.` },
+      { id: "second", label: `${second.label}, chosen by ${second.count} ${survey.noun}.` },
+      { id: "count", label: `${top.label}, chosen by ${top.count + 2} ${survey.noun}.` },
+      { id: "claim", label: `${top.label}, so every one of the ${survey.noun} chose ${top.label}.` },
+    ], round),
+    correctOptionIds: ["right"],
+    feedback: {
+      correct: `Yes — ${top.label} has the tallest column, ${top.count} ${survey.noun}. That is the finding.`,
+      wrong: `Find the tallest column and read its value. A finding only says what the data shows: ${top.label}, ${top.count} ${survey.noun}.`,
+    },
   };
 }
 
@@ -912,10 +946,10 @@ const LESSON_GENS: Record<string, [Gen, Gen, Gen]> = {
   "y5-statistics-w4-l1": [lineReadTask, lineReadTask, lineTrendTask],
   "y5-statistics-w4-l2": [lineTrendTask, lineReadTask, lineTrendTask],
   "y5-statistics-w4-l3": [lineInferTask, lineTrendTask, lineReadTask],
-  // W6 Investigation — L1 & L2 run the full investigation; L3 is quick review
+  // W6 Investigation — L1 & L2 run the full investigation; L3 reviews, and finishes a finding from results
   "y5-statistics-w6-l1": [investigationTask, investigationTask, investigationTask],
   "y5-statistics-w6-l2": [investigationTask, investigationTask, investigationTask],
-  "y5-statistics-w6-l3": [lineReadTask, modeReadTask, displayChoiceTask],
+  "y5-statistics-w6-l3": [lineReadTask, modeReadTask, (round, target) => (round % 2 ? reportFindingTask((round - 1) / 2, target) : displayChoiceTask(round, target))],
 };
 
 function focusedTaskSet(gens: [Gen, Gen, Gen, Gen], seed: number): RealmLessonTaskSet {
