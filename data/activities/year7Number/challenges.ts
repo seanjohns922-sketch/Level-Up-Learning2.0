@@ -87,7 +87,8 @@ export function number7Challenge(week: number, lesson: number, seed: number, rol
       const q = level7SeedInt(seed,4,2,3), p0 = level7SeedInt(seed,41,2,5), p = p0 === q ? p0+1 : p0, value = 2**p*3**q;
       choice(`A factor tree for ${value} ends with ${p} factors of 2 and ${q} factors of 3. Which explanation correctly groups the factors?`,
         `${power(2,p)} × ${power(3,q)}; each exponent counts occurrences of its prime factor.`,
-        [`${power(2,q)} × ${power(3,p)}; each exponent counts occurrences of its prime factor.`,`${power(p,2)} × ${power(q,3)}; each base counts occurrences of its prime factor.`,`${2*p} × ${3*q}; repeated prime factors should be added before multiplying.`],
+        // When p² × q³ equals the number (2 and 3 factors either way, or 4 twos and 3 threes), that choice would be a correct factorisation.
+        [`${power(2,q)} × ${power(3,p)}; each exponent counts occurrences of its prime factor.`,p**2*q**3===value?`${power(2,p+1)} × ${power(3,q)}; the starting number counts as an extra factor of 2.`:`${power(p,2)} × ${power(q,3)}; each base counts occurrences of its prime factor.`,`${2*p} × ${3*q}; repeated prime factors should be added before multiplying.`],
         `The leaves multiply to ${value}. There are ${p} twos and ${q} threes, so the prime factorisation is ${power(2,p)} × ${power(3,q)}.`); break;
     }
     case 5: {

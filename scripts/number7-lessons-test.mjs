@@ -75,6 +75,8 @@ const draws=(w,l,role,count=300)=>Array.from({length:count},(_,i)=>number7Questi
 const lessonOf=key=>{for(let w=1;w<=12;w++)for(let l=1;l<=3;l++)if(number7ContentKey(w,l)===key)return [w,l];};
 {const threePart=draws(...lessonOf(28),'fast_thinking').filter(q=>q.answer.split(':').length===3);assert.ok(new Set(threePart.map(q=>q.answer)).size>=6,'Three-part ratios must not all simplify to the same ratio');}
 {const smallest=draws(...lessonOf(25),'fast_thinking').map(q=>nums(q.prompt));assert.ok(smallest.every(v=>new Set(v).size===4),'Integers to order are all different');assert.ok(smallest.filter(v=>v[0]===Math.min(...v)).length<smallest.length*0.4,'The smallest integer is not usually listed first');}
+// Factor-tree reasons: no wrong choice writes a correct factorisation of the number.
+{for(const q of draws(...lessonOf(4),'reasoning')){if(!/factor tree/.test(q.prompt))continue;const value=nums(plain(q.prompt))[0];for(const o of q.options)if(o!==q.answer)assert.ok(!approx(calc(o.split(';')[0]),value),`Wrong choice is a correct factorisation: ${q.prompt} => ${o}`);}}
 // Typed answers with a natural unit show that unit and accept it typed ($4870, 11 °C, 50 mL, 3 tins).
 {const {level7Answer,markLevel7Answer}=await import('./cave7-loader.mjs').then(m=>m.loadCave7('lib/level7-answer.ts'));
  const UNIT_PROMPTS=[[/^Round \$|^Fabric:|How much is left after buying|A grant is|How many dollars|How much remains from \$|deposit/,'$'],[/°C/,'°C'],[/How many mL|extra water/,'mL'],[/tins (?:are )?(?:actually )?needed|How many are actually needed/,'tins'],[/How many floors/,'floors']];
