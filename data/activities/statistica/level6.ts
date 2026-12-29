@@ -560,11 +560,11 @@ export function mediaSupportedConclusionTask(round: number, target: number): Pra
 
 type MethodCase = MediaDataCase & { flaw: string; repair: string; cautious: string };
 const METHOD_CASES: MethodCase[] = [
-  { ...MEDIA_DATA_CASES[0]!, claim: "Most Australian students choose pizza.", sample: "20 customers leaving one pizza shop.", method: "The shop owner asked customers at Friday dinner time.", flaw: "The convenience sample already favours pizza customers.", repair: "Randomly sample students from different schools, regions and year levels.", cautious: "In this pizza-shop sample, 45% selected pizza." },
+  { ...MEDIA_DATA_CASES[0]!, values: [9, 6, 5], unit: "customers", claim: "Most Australian students choose pizza.", sample: "20 customers leaving one pizza shop.", method: "The shop owner asked customers at Friday dinner time.", flaw: "The convenience sample already favours pizza customers.", repair: "Randomly sample students from different schools, regions and year levels.", cautious: "In this pizza-shop sample, 9 of 20 customers (45%) selected pizza." },
   { ...MEDIA_DATA_CASES[1]!, claim: "Students never want to travel by car.", sample: "Members of the school's cycling club.", method: "Students answered by raising their hands during a cycling meeting.", flaw: "Cycling club members are unlikely to represent all students.", repair: "Randomly select students from the full school roll and survey them privately.", cautious: "In the cycling-club sample, active travel was more common than car travel." },
   { ...MEDIA_DATA_CASES[2]!, claim: "Tablets are the best device for learning.", sample: "80 students who had just received free tablets.", method: "The tablet supplier asked, 'How much do you love your new tablet?'", flaw: "The leading question and supplier-selected context can influence responses.", repair: "Use a neutral question and randomly sample students with experience using both devices.", cautious: "In this sample, 48 of 80 students selected tablets." },
-  { ...MEDIA_DATA_CASES[3]!, claim: "students in our school spend all their free time playing sport.", sample: "35 students attending an interschool sports day.", method: "Students named one activity while waiting for their event.", flaw: "The event-based sample over-represents students interested in sport.", repair: "Survey all classes in our school on an ordinary day using the same neutral question.", cautious: "Sport was the most common response in this sports-day sample." },
-  { ...MEDIA_DATA_CASES[4]!, claim: "Children only want fiction books.", sample: "Loans recorded from the fiction floor display.", method: "The report omitted loans from classrooms and the digital library.", flaw: "Part of the relevant borrowing data was omitted.", repair: "Combine fiction, non-fiction, graphic, classroom and digital loans for the same period.", cautious: "Fiction was largest among the three loan categories shown." },
+  { ...MEDIA_DATA_CASES[3]!, claim: "Students in our school spend all their free time playing sport.", sample: "35 students attending an interschool sports day.", method: "Students named one activity while waiting for their event.", flaw: "The event-based sample over-represents students interested in sport.", repair: "Survey all classes in our school on an ordinary day using the same neutral question.", cautious: "Sport was the most common response in this sports-day sample." },
+  { ...MEDIA_DATA_CASES[4]!, claim: "Children only want fiction books.", sample: "Loans scanned at the main desk only.", method: "Loans were counted from the main-desk scanner for one week.", flaw: "Part of the relevant borrowing data was omitted.", repair: "Combine fiction, non-fiction, graphic, classroom and digital loans for the same period.", cautious: "Fiction was largest among the three loan categories shown." },
   { ...MEDIA_DATA_CASES[5]!, claim: "The whole town demands an adventure park.", sample: "100 responses to a link posted in an adventure-sports group.", method: "People chose whether to open the link and complete the survey.", flaw: "The voluntary online sample is likely to over-represent adventure-sports supporters.", repair: "Randomly contact residents from the council register and follow up non-responses.", cautious: "Adventure was the largest choice among people who answered this link." },
 ];
 
@@ -660,7 +660,11 @@ const PICTURE_DISTORTION_CASES = GRAPHIC_DISTORTION_CASES.filter((item) => item.
 const OMITTED_DISTORTION_CASES = GRAPHIC_DISTORTION_CASES.filter((item) => item.display === "selected");
 const WHOLE_DISTORTION_CASES = GRAPHIC_DISTORTION_CASES.filter((item) => item.display === "parts");
 
-function distortionBase(item: DistortionCase, target: number) {
+// The evidence note sits above the question, so only the quantify task (which names the flaw and
+// asks for its size) shows the case's own note; the others get a neutral reading prompt, or the
+// note would state the flaw the child is asked to find.
+const NEUTRAL_DISTORTION_NOTE = "Read the exact values, then look at how the display shows them.";
+function distortionBase(item: DistortionCase, target: number, evidenceNote = NEUTRAL_DISTORTION_NOTE) {
   return {
     kind: "statisticaMediaAnalysis" as const,
     target,
@@ -668,7 +672,7 @@ function distortionBase(item: DistortionCase, target: number) {
     data: { title: item.title, labels: item.labels, values: item.values, unit: item.unit, visualMultipliers: item.visualMultipliers, source: item.source },
     display: item.display,
     axisMin: item.axisMin,
-    evidenceNote: item.note,
+    evidenceNote,
   };
 }
 
@@ -693,18 +697,21 @@ export function mediaQuantifyDistortionTask(round: number, target: number): Prac
   const item = pick(AXIS_DISTORTION_CASES, round + 1);
   const difference = Math.abs(item.values[1]! - item.values[0]!);
   const percent = Math.round(difference / item.values[0]! * 100);
+  // A change between two percentages is in percentage points ("6 %" once read like a percent).
+  const amount = (value: number) => (item.unit === "%" ? `${value} percentage points` : `${value} ${item.unit}`);
+  const visible = item.values.map((value) => value - item.axisMin!);
   return {
-    ...distortionBase(item, target), mode: "quantify",
+    ...distortionBase(item, target, item.note), mode: "quantify",
     prompt: "Which calculation describes the real change?",
     speakText: "Subtract the exact values, then compare the difference with the earlier value. Do not use the visible column heights as the totals.",
     options: order([
-      { id: "correct", label: `${difference} ${item.unit}, about ${percent}% of the earlier value` },
-      { id: "sum", label: `${item.values[0]! + item.values[1]!} ${item.unit}` },
-      { id: "axis", label: `${Math.abs(item.values[1]! - item.axisMin!)} ${item.unit}, using the axis baseline as the earlier value` },
-      { id: "double", label: `${difference * 2} ${item.unit}, because two columns are shown` },
+      { id: "correct", label: `${amount(difference)}, about ${percent}% of ${item.values[0]}` },
+      { id: "sum", label: `About ${Math.round((Math.max(...visible) / Math.min(...visible)) * 10) / 10} times as much, comparing the visible column heights` },
+      { id: "axis", label: `${amount(Math.abs(item.values[1]! - item.axisMin!))}, using the axis baseline as the earlier value` },
+      { id: "double", label: `${amount(difference * 2)}, because two columns are shown` },
     ], round),
     correctOptionIds: ["correct"],
-    feedback: { correct: `Correct — the actual change is ${difference} ${item.unit}.`, wrong: "Subtract one displayed value from the other; do not subtract the axis minimum." },
+    feedback: { correct: `Correct — the actual change is ${amount(difference)}.`, wrong: "Subtract one displayed value from the other; do not subtract the axis minimum." },
   };
 }
 
