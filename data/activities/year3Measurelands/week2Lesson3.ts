@@ -147,7 +147,7 @@ function buildBestEstimateTask(memory: LessonMemory): UnitTask {
     distractors = [`${15 + randInt(21)} cm`, `${object.length * 10 + randInt(8)} m`]; // small cm, huge m
   } else {
     correct = `${object.length} cm`;
-    distractors = [`${2 + randInt(3)} m`, `${object.length} m`]; // both clearly too big
+    distractors = [`${object.length * 10} cm`, `${object.length} m`]; // both clearly too big; one shares the unit
   }
   return {
     kind: "unitChoice",

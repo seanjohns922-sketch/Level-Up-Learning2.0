@@ -16,17 +16,18 @@ const VALUE_SET: Record<DurUnit, number[]> = {
 
 // Real-world "complete the estimation" cloze scenarios (mixed-unit distractors,
 // including days/weeks) — concrete contexts that match classroom assessment.
+// At least one wrong choice shares the answer's unit, so the unit alone never gives it away.
 const SCENARIOS: Array<{ emoji: string; sentence: string; correct: string; distractors: string[] }> = [
   { emoji: "✈️", sentence: "It takes about ___ to fly from Sydney to London.", correct: "24 hours", distractors: ["8 hours", "4 days", "2 weeks"] },
-  { emoji: "🚗", sentence: "It takes about ___ to drive from Adelaide to Melbourne.", correct: "8 hours", distractors: ["90 minutes", "8 minutes", "8 days"] },
-  { emoji: "🍿", sentence: "A movie is about ___ long.", correct: "2 hours", distractors: ["240 seconds", "2 minutes", "24 minutes"] },
-  { emoji: "🥪", sentence: "A jam sandwich takes about ___ to make.", correct: "2 minutes", distractors: ["2 seconds", "20 seconds", "2 hours"] },
+  { emoji: "🚗", sentence: "It takes about ___ to drive from Adelaide to Melbourne.", correct: "8 hours", distractors: ["80 hours", "8 minutes", "8 days"] },
+  { emoji: "🍿", sentence: "A movie is about ___ long.", correct: "2 hours", distractors: ["20 hours", "2 minutes", "24 minutes"] },
+  { emoji: "🥪", sentence: "A jam sandwich takes about ___ to make.", correct: "2 minutes", distractors: ["2 seconds", "90 minutes", "2 hours"] },
   { emoji: "🩺", sentence: "A doctor's appointment is usually about ___ long.", correct: "10 minutes", distractors: ["60 seconds", "100 minutes", "1 day"] },
-  { emoji: "🏫", sentence: "A school day is about ___ long.", correct: "6 hours", distractors: ["6 minutes", "6 days", "60 minutes"] },
-  { emoji: "😴", sentence: "You sleep for about ___ each night.", correct: "8 hours", distractors: ["8 minutes", "8 days", "80 minutes"] },
+  { emoji: "🏫", sentence: "A school day is about ___ long.", correct: "6 hours", distractors: ["6 minutes", "6 days", "60 hours"] },
+  { emoji: "😴", sentence: "You sleep for about ___ each night.", correct: "8 hours", distractors: ["8 minutes", "8 days", "80 hours"] },
   { emoji: "🪥", sentence: "You should brush your teeth for about ___.", correct: "2 minutes", distractors: ["2 seconds", "2 hours", "20 minutes"] },
-  { emoji: "⚽", sentence: "A football game lasts about ___.", correct: "90 minutes", distractors: ["90 seconds", "9 hours", "9 days"] },
-  { emoji: "🏊", sentence: "A swimming lesson is about ___ long.", correct: "45 minutes", distractors: ["45 seconds", "45 hours", "4 days"] },
+  { emoji: "⚽", sentence: "A soccer match lasts about ___.", correct: "90 minutes", distractors: ["90 seconds", "9 minutes", "9 days"] },
+  { emoji: "🏊", sentence: "A swimming lesson is about ___ long.", correct: "45 minutes", distractors: ["45 seconds", "45 hours", "4 minutes"] },
 ];
 
 type Mem = { introShown: boolean; cursor: number; recent: string[] };

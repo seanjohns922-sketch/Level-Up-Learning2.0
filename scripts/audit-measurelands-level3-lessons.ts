@@ -69,6 +69,8 @@ function tallyPatterns(task: Task) {
   const parsed = labels.map((label) => NUMERIC_CHOICE.exec(label));
   if (labels.length < 3 || TYPED_SCENES.has(scene) || !parsed.every(Boolean)) return;
   const units = parsed.map((match) => match![2]);
+  // MSR3-03: the answer is never the only choice in its unit.
+  assert(units.filter((unit) => unit === units[at]).length > 1 || new Set(units).size === 1, `${scene}: "${answer}" is the only choice in ${units[at]} (${labels.join(" | ")}).`);
   if (new Set(units).size !== 1) return;
   const values = parsed.map((match) => Number(match![1]));
   const rank = [...values].sort((a, b) => a - b).indexOf(values[at]!);

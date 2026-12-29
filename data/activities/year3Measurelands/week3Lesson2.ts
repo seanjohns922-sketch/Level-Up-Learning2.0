@@ -133,7 +133,8 @@ function buildRealisticTask(memory: LessonMemory): MassScaleTask {
   const object = pickObject(memory);
   const wrongUnit = object.unit === "g" ? "kg" : "g";
   const wrongMass = `${object.mass} ${wrongUnit}`;
-  const wildMass = object.unit === "g" ? `${Math.max(2, Math.round(object.mass / 100))} kg` : `${object.mass * 50} kg`;
+  // The silly size keeps the object's own unit, so the unit alone never picks out the answer.
+  const wildMass = object.unit === "g" ? `${Math.max(2, Math.round(object.mass / 50))} g` : `${object.mass * 50} kg`;
   return {
     kind: "massScale",
     scene: "realistic",

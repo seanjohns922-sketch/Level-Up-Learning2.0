@@ -82,19 +82,16 @@ function buildMatchJug(_memory: LessonMemory): CapTask {
 }
 
 /** A small millilitre amount that is not the object's own number, so no two choices read the same. */
-function otherMillilitres(capacity: number) {
-  const value = 20 + randInt(60);
-  return value === capacity ? value + 5 : value;
-}
-
 function buildWhichJug(memory: LessonMemory): CapTask {
   let o: CapObject = choose(ALL_CAP_OBJECTS);
   for (let k = 0; k < 20 && memory.recent.includes(o.label); k++) o = choose(ALL_CAP_OBJECTS);
   memory.recent.push(o.label); if (memory.recent.length > 6) memory.recent.shift();
   const correct = `${o.capacity} ${o.unit}`;
   const wrongUnit = o.unit === "mL" ? "L" : "mL";
-  const smallLitres = [1, 2, 3, 4, 5].filter((litres) => litres !== o.capacity);
-  const distractors = [`${o.capacity} ${wrongUnit}`, o.unit === "mL" ? `${choose(smallLitres)} L` : `${otherMillilitres(o.capacity)} mL`];
+  // One wrong choice keeps the number but changes the unit; the other keeps the unit at a silly
+  // size, so the unit alone never picks out the answer.
+  const sillySize = o.unit === "mL" && o.capacity >= 100 ? Math.max(1, Math.round(o.capacity / 50)) : o.capacity * 20;
+  const distractors = [`${o.capacity} ${wrongUnit}`, `${sillySize} ${o.unit}`];
   return {
     kind: "capacity", scene: "whichJug",
     prompt: `Which is a sensible amount for ${withArticle(o.label)}?`,
