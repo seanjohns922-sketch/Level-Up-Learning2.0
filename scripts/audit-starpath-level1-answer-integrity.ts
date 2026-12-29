@@ -9,6 +9,8 @@ import { routeDebugTask } from "../data/activities/starpath/level1/route-tasks";
 import { getHuntScene } from "../data/activities/starpath/level1/shape-hunt-scenes";
 import { listWorldObjects } from "../data/activities/starpath/level1/world-objects";
 import { reclassifyTask, ruleTask } from "../data/activities/starpath/level1/week2Lessons";
+import { LEVEL_ONE_LESSON_CONTENT } from "../data/activities/starpath/level1";
+import { createRandomRealmLessonGenerator } from "../data/activities/realm-lesson-blueprint";
 import {
   buildLevelOneWeek1QuizBank,
   buildLevelOneWeek2QuizBank,
@@ -148,6 +150,136 @@ let checks = 0;
   assert(objects.filter((answer) => answer === "same").length <= 3 && objects.includes("different"), `Week 4 quiz Q6-10 answers are ${objects.join(", ")}.`);
   assert(new Set(shapes.map((task) => task.correctOptionId)).size === 2 && new Set(shapes.map((task) => task.options.findIndex((option) => option.id === task.correctOptionId))).size > 1, "Week 5 quiz Q11-15 always has the same answer or slot.");
   checks += 2;
+}
+
+// Lessons: 60 questions in a row never show the same item twice running (colours and choice order
+// aside), and Week 1 Lesson 1's first three questions are three different shapes.
+const lessonDraws = (lessonId: string, count: number) => {
+  const next = createRandomRealmLessonGenerator(LEVEL_ONE_LESSON_CONTENT[lessonId]!.createTaskSet());
+  next();
+  return Array.from({ length: count }, () => next());
+};
+{
+  const look = (task: PracticeTask) => JSON.stringify(task, (key, value: unknown) => {
+    if (key === "colour" || key === "target") return undefined;
+    if (typeof value === "string") return value.replace(/-\d+(?=-|$)/g, "");
+    if (Array.isArray(value) && value.every((entry) => entry && typeof entry === "object" && "id" in entry)) return [...value].sort((a, b) => String(a.id).localeCompare(String(b.id)));
+    return value;
+  });
+  for (const lessonId of Object.keys(LEVEL_ONE_LESSON_CONTENT)) {
+    const draws = lessonDraws(lessonId, 60).map(look);
+    const repeat = draws.findIndex((item, index) => index > 0 && item === draws[index - 1]);
+    assert.equal(repeat, -1, `${lessonId} shows the same item twice in a row (questions ${repeat} and ${repeat + 1}).`);
+  }
+  for (let run = 0; run < 20; run += 1) {
+    const shapes = lessonDraws("y1-space-w1-l1", 3).map((task) => (task as Task<"starpathShapeDisguise">).shape);
+    assert.equal(new Set(shapes).size, 3, `Week 1 Lesson 1 opens with ${shapes.join(", ")}.`);
+  }
+  checks += 2;
+}
+
+// Warm-ups teach their lesson: no lesson outside Weeks 1 and 6 opens with another week's cards, Week 4
+// shows everyday objects, and every card set has a tip for each card.
+{
+  const warmUp = (lessonId: string) => LEVEL_ONE_LESSON_CONTENT[lessonId]!.createTaskSet().teaching() as Task<"starpathShapeIntro">;
+  for (const lessonId of Object.keys(LEVEL_ONE_LESSON_CONTENT)) {
+    const intro = warmUp(lessonId);
+    const week = Number(/-w(\d+)-/.exec(lessonId)![1]);
+    if (week === 4) assert.equal(intro.variant, "objects", `${lessonId} warm-up does not show everyday objects.`);
+    else if (week !== 1 && !(week === 6 || (week === 8 && lessonId !== "y1-space-w8-l1"))) assert(intro.cards?.length, `${lessonId} warm-up shows another lesson's cards.`);
+    for (const card of intro.cards ?? []) assert(card.tip.trim() && (card.shapes?.length || card.arrows?.length), `${lessonId} card "${card.title}" has nothing to show.`);
+  }
+  checks += 1;
+}
+
+// Choices move between slots in lessons, and "which way" answers do not walk a fixed cycle.
+{
+  type Choice = PracticeTask & { options: Array<{ id: string; direction?: string }>; correctOptionId: string };
+  const slots = (lessonId: string, kind: PracticeTask["kind"]) => lessonDraws(lessonId, 45).filter((task) => task.kind === kind).map((task) => (task as Choice).options.findIndex((option) => option.id === (task as Choice).correctOptionId));
+  for (const [lessonId, kind] of [["y1-space-w1-l1", "starpathShapeDisguise"], ["y1-space-w1-l2", "starpathShapeFaceOff"], ["y1-space-w1-l3", "starpathMysteryShape"], ["y1-space-w4-l2", "starpathObjectCompare"], ["y1-space-w5-l3", "starpathShapeWorkshop"]] as const) {
+    assert(new Set(slots(lessonId, kind)).size > 1, `${lessonId} keeps its answer in one slot.`);
+  }
+  const directions = lessonDraws("y1-space-w8-l3", 45).filter((task) => task.kind === "starpathDirectionChoice").map((task) => (task as Choice).options.find((option) => option.id === (task as Choice).correctOptionId)!.direction);
+  assert(directions.some((direction, index) => index >= 4 && direction !== directions[index - 4]), `Week 8 Lesson 3 direction answers repeat every four: ${directions.join(", ")}.`);
+  const answers = lessonDraws("y1-space-w1-l2", 45).filter((task) => task.kind === "starpathShapeFaceOff" && task.mode !== "close-pair").map((task) => (task as Choice).correctOptionId);
+  assert(new Set(answers).size >= 3, `Week 1 Lesson 2 "same" and "different" answers are always ${[...new Set(answers)].join(" or ")}.`);
+  checks += 3;
+}
+
+// Week 1 labels and clues: only a shape with a look-alike gets a wrong name (its look-alike's), and
+// no clue is true of every shape.
+{
+  const tasks = lessonDraws("y1-space-w1-l3", 60) as Array<Task<"starpathMysteryShape">>;
+  for (const task of tasks.filter((item) => item.mode === "label-repair")) {
+    const wrong = task.options.find((option) => option.id === task.correctOptionId)!;
+    const partner: Record<string, string> = { circle: "Oval", oval: "Circle", square: "Rectangle", rectangle: "Square" };
+    assert.equal(wrong.label, partner[wrong.shape], `A ${wrong.shape} is wrongly labelled "${wrong.label}", not as its look-alike.`);
+  }
+  assert(tasks.every((task) => task.clues.every((clue) => !/can be turned/i.test(clue))), "A Week 1 clue ('I can be turned') is true of every shape.");
+  checks += 2;
+}
+
+// Week 3: each lesson has a counting hunt (one shape, count hidden, typed at the end); small hunt
+// pieces get a bigger tap target; pieces are keyboard buttons.
+{
+  for (const lessonId of ["y1-space-w3-l1", "y1-space-w3-l2", "y1-space-w3-l3"]) {
+    const counting = (lessonDraws(lessonId, 12) as Array<Task<"starpathShapeHunt">>).filter((task) => task.askCount);
+    assert(counting.length > 0 && counting.every((task) => task.hunts.length === 1), `${lessonId} has no counting hunt.`);
+  }
+  const card = read("components/starpath/StarpathShapeHuntCard.tsx");
+  assert(/const MIN_TARGET = 8;/.test(card) && card.includes("data-hit-target"), "Small hunt pieces have no enlarged tap target.");
+  assert(card.includes('role="button"') && card.includes("onKeyDown={onKeyDown}") && !card.includes('role="img"'), "Hunt pieces cannot be reached by keyboard.");
+  assert(/hideCount \? null : <div/.test(card), "A counting hunt shows its count.");
+  checks += 3;
+}
+
+// Week 5: guided construction goes either way round, one activity uses the open quiz grid, and Level 1
+// stars are keyboard buttons.
+{
+  const tasks = lessonDraws("y1-space-w5-l1", 12) as Array<Task<"starpathShapeWorkshop">>;
+  assert(tasks.some((task) => task.freeGrid) && tasks.filter((task) => !task.freeGrid).every((task) => task.eitherDirection), "Week 5 Lesson 1 lacks the open grid or one-way-only construction.");
+  const workshops = [...tasks, ...lessonDraws("y1-space-w5-l2", 6), ...only(buildLevelOneWeek5QuizBank(), "starpathShapeWorkshop").filter((task) => task.mode !== "compare")] as Array<Task<"starpathShapeWorkshop">>;
+  assert(workshops.every((task) => task.mode === "compare" || task.keyboardPoints), "A Level 1 construction star cannot be reached by keyboard.");
+  checks += 2;
+}
+
+// Weeks 6 and 7 quizzes test what each lesson taught: missions are solvable within the step limit
+// (any checkpoint order, around every asteroid), and a broken route never leaves the grid.
+{
+  const solvable = (task: Task<"starpathRouteBuild">) => {
+    const key = (cell: { r: number; c: number }) => `${cell.r}:${cell.c}`;
+    const blocked = new Set((task.blocked ?? []).map(key));
+    const checkpoints = (task.checkpoints ?? []).map(key);
+    const all = (1 << checkpoints.length) - 1;
+    const seen = new Set<string>();
+    let frontier = [{ cell: task.start, mask: 0 }];
+    for (let step = 0; step <= task.maxSteps; step += 1) {
+      if (frontier.some(({ cell, mask }) => mask === all && cell.r === task.goal.r && cell.c === task.goal.c)) return true;
+      frontier = frontier.flatMap(({ cell, mask }) => Object.values(MOVE).map((move) => ({ r: cell.r + move.r, c: cell.c + move.c }))
+        .filter((next) => next.r >= 0 && next.c >= 0 && next.r < task.rows && next.c < task.cols && !blocked.has(key(next)))
+        .map((next) => ({ cell: next, mask: mask | (checkpoints.includes(key(next)) ? 1 << checkpoints.indexOf(key(next)) : 0) }))
+        .filter(({ cell, mask }) => !seen.has(`${key(cell)}/${mask}`) && seen.add(`${key(cell)}/${mask}`)));
+    }
+    return false;
+  };
+  for (const task of only([...buildLevelOneWeek6QuizBank(), ...buildLevelOneWeek7QuizBank()], "starpathRouteBuild")) {
+    assert(solvable(task), `Quiz route ${task.target} cannot be completed within ${task.maxSteps} moves.`);
+  }
+  const debugs = [...only(buildLevelOneWeek7QuizBank(), "starpathRouteDebug"), ...Array.from({ length: 8 }, (_, round) => routeDebugTask(round, round + 1)), ...Array.from({ length: 8 }, (_, round) => routeDebugTask(round, round + 1, "rover", "wide"))] as Array<Task<"starpathRouteDebug">>;
+  for (const task of debugs) {
+    let cell = task.start;
+    for (const step of task.steps) {
+      cell = { r: cell.r + MOVE[step.direction as Direction].r, c: cell.c + MOVE[step.direction as Direction].c };
+      assert(cell.r >= 0 && cell.c >= 0 && cell.r < task.rows && cell.c < task.cols, `Broken route ${task.target} sends the rover off the grid.`);
+    }
+  }
+  checks += 2;
+}
+
+// The route builder puts the moves and Run beside the grid on wide screens (iPad landscape).
+{
+  assert(read("components/starpath/StarpathLevelOnePathCards.tsx").includes("lg:grid lg:grid-cols-[minmax(0,1fr)_20rem]"), "On an iPad the Run button sits below the route grid.");
+  checks += 1;
 }
 
 console.log(`Starpath Level 1 answer integrity passed: ${checks} checks.`);
