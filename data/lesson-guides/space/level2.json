@@ -307,7 +307,8 @@
          "ref": "A1",
          "label": "🛰️"
         }
-       ]
+       ],
+       "plain": true
       },
       "focus": [
        2,
@@ -370,7 +371,8 @@
          "ref": "A1",
          "label": "🛰️"
         }
-       ]
+       ],
+       "plain": true
       },
       "focus": [
        1
@@ -444,7 +446,8 @@
          "ref": "A1",
          "label": "🛰️"
         }
-       ]
+       ],
+       "plain": true
       },
       "focus": [
        2,
@@ -507,7 +510,8 @@
          "ref": "A1",
          "label": "🛰️"
         }
-       ]
+       ],
+       "plain": true
       },
       "focus": [
        1,
@@ -583,7 +587,8 @@
          "ref": "A1",
          "label": "🛰️"
         }
-       ]
+       ],
+       "plain": true
       },
       "focus": [
        1,
@@ -659,7 +664,8 @@
          "ref": "A1",
          "label": "🛰️"
         }
-       ]
+       ],
+       "plain": true
       },
       "focus": [
        1,
@@ -726,7 +732,8 @@
         "B2",
         "B3",
         "C3"
-       ]
+       ],
+       "plain": true
       },
       "focus": [
        2
@@ -806,7 +813,8 @@
         "C3",
         "D3",
         "E3"
-       ]
+       ],
+       "plain": true
       },
       "focus": [
        1,
@@ -853,7 +861,8 @@
         "A3",
         "B3",
         "B2"
-       ]
+       ],
+       "plain": true
       },
       "focus": [
        1,
@@ -927,7 +936,8 @@
          "ref": "C2",
          "label": "🚩"
         }
-       ]
+       ],
+       "plain": true
       },
       "focus": [
        2
@@ -971,7 +981,8 @@
         "B1",
         "C1",
         "C2"
-       ]
+       ],
+       "plain": true
       },
       "focus": [
        1,
@@ -1036,7 +1047,8 @@
         "B1",
         "C1",
         "C2"
-       ]
+       ],
+       "plain": true
       },
       "focus": [
        2,
