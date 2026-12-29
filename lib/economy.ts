@@ -65,6 +65,7 @@ export type EconomyItem = {
   realm_id: "number" | "measurement" | null;
   rarity: EconomyRarity;
   price: number | null;
+  firstBuild?: boolean;
   icon: string;
   accent: string;
   purchasable: boolean;
@@ -101,7 +102,8 @@ export const EMPTY_ECONOMY: EconomyState = {
 
 function normalizeEconomyState(value: unknown): EconomyState {
   if (!value || typeof value !== "object") return EMPTY_ECONOMY;
-  const row = value as Partial<EconomyState> & { avatar_base?: AvatarOutfit };
+  const row = value as Partial<EconomyState> & { avatar_base?: AvatarOutfit; first_build_keys?: string[] };
+  const offers = new Set(Array.isArray(row.first_build_keys) ? row.first_build_keys : []);
   const base = row.avatar_base ?? row.avatarBase;
   return {
     wallet: {
@@ -110,7 +112,9 @@ function normalizeEconomyState(value: unknown): EconomyState {
       xp_balance: Number(row.wallet?.xp_balance ?? 0),
       essence: Number(row.wallet?.essence ?? 0),
     },
-    items: Array.isArray(row.items) ? row.items : [],
+    items: Array.isArray(row.items) ? row.items.map(item =>
+      offers.has(item.item_key) ? { ...item, price: 40, firstBuild: true } : item
+    ) : [],
     inventory: Array.isArray(row.inventory) ? row.inventory : [],
     equipped: row.equipped && typeof row.equipped === "object" ? row.equipped : {},
     avatarBase: base && typeof base === "object" ? base : {},
@@ -293,6 +297,7 @@ export async function purchaseEconomyItem(
   itemKey: string,
   fallbackItems: EconomyItem[] = [],
   forceDemo = false,
+  firstBuild = false,
 ) {
   if (forceDemo || isDemoPreviewMode()) {
     let catalog: EconomyItem[] = [];
@@ -308,7 +313,10 @@ export async function purchaseEconomyItem(
     return buildDemoEconomyState(items);
   }
   const result = await wallets.buy(studentId, itemKey, async () => {
-    const { data, error } = await supabase.rpc("purchase_economy_item_secure", {
+    // Use the quote the learner saw, even if another device has redeemed it.
+    // A refused starter purchase must never retry at full price.
+    const endpoint = firstBuild ? "purchase_first_build_secure" : "purchase_economy_item_secure";
+    const { data, error } = await supabase.rpc(endpoint, {
       p_student_id: studentId,
       p_item_key: itemKey,
       p_purchase_key: crypto.randomUUID(),
@@ -387,6 +395,7 @@ export async function saveAvatarBase(studentId: string, base: AvatarOutfit) {
 export function economyErrorMessage(error: unknown) {
   const message = String((error as {message?: string} | null)?.message ?? error ?? "");
   if (message.startsWith("Owned but not fitted")) return message.replace("Owned but not fitted", "You own this item. Select it to fit again for free.");
+  if (/first build unavailable/i.test(message)) return "That first build offer is no longer available. Check the updated price.";
   if (/purchase unconfirmed/i.test(message)) return "Waiting for a connection. We’ll check what you own before you buy again.";
   if (/not enough xp/i.test(message)) return "Keep learning to earn enough XP for this item.";
   if (/already owned/i.test(message)) return "You already own this item.";

@@ -32,7 +32,9 @@ export default function MarketplacePage() {
   const state = useMemo(() => confirmed ? mergeCentralWorldCatalogue(confirmed) : loaded, [confirmed, loaded]);
   const [department, setDepartment] = useState<MarketplaceDepartment>("world");
   const [category, setCategory] = useState("all");
-  const [selected, setSelected] = useState<EconomyItem | null>(null);
+  const [selection, setSelected] = useState<EconomyItem | null>(null);
+  // Resolve against the refreshed catalogue so the action and shelf agree.
+  const selected = state?.items.find(item => item.item_key === selection?.item_key) ?? null;
   const [brokenArtworkIds, setBrokenArtworkIds] = useState<Set<string>>(new Set());
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
@@ -86,7 +88,7 @@ export default function MarketplacePage() {
       }
       const next = selectedOwned
         ? await equipEconomyItem(studentId, selected.item_key, CENTRAL_WORLD_SHOP_ROWS, preview)
-        : await purchaseEconomyItem(studentId, selected.item_key, CENTRAL_WORLD_SHOP_ROWS, preview);
+        : await purchaseEconomyItem(studentId, selected.item_key, CENTRAL_WORLD_SHOP_ROWS, preview, selected.firstBuild);
       const merged = mergeCentralWorldCatalogue(next);
       setState(merged);
       persistCanonicalAvatarAppearance(studentId, merged);
