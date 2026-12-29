@@ -339,6 +339,13 @@ for (let week = 1; week <= 12; week += 1) {
   }
   if (week === 6) assert(quiz.filter((item) => item.lessonTag === 2).every((item) => /, then /.test(item.prompt)), "Week 6 Lesson 2 quiz items must be two-step stories.");
   if (week === 7) assert(quiz.filter((item) => item.lessonTag === 3).every((item) => item.kind === "typed" && /[×÷].*\?$/.test(item.prompt)), "Week 7 Lesson 3 must turn the array around or divide with it.");
+  if (week === 8 || week === 11) {
+    // N3-03: a division picture shows the whole collection, never the groups already made.
+    for (const item of quiz.filter((entry) => /shared|groups of/.test(entry.prompt))) {
+      const visual = item.visual;
+      assert(visual?.type === "dots" && visual.count % visual.cols !== 0, `${item.id} draws the groups it asks for: ${item.prompt}`);
+    }
+  }
   if (week === 9) assert(quiz.some((item) => item.visual?.type === "money"), "Week 9 quiz omits Australian money visuals.");
   if (week === 10) assert(quiz.some((item) => item.prompt.includes("If the input is even")), "Week 10 quiz omits decision algorithms.");
   if (week === 11 || week === 12) assert(quiz.some((item) => item.visual?.type === "fraction"), `Week ${week} quiz omits fraction visuals.`);

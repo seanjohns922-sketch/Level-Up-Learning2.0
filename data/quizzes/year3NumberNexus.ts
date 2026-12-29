@@ -48,6 +48,15 @@ function dots(count: number): Year3NumberNexusQuizVisual {
   return { type: "dots", count, cols, rows: Math.ceil(count / cols), dotSize: 14, gap: 7 };
 }
 
+/**
+ * A whole collection to share or group. The row length never divides the total, so the rows
+ * cannot be read as the equal groups the child is asked to find.
+ */
+function collection(total: number): Year3NumberNexusQuizVisual {
+  const cols = [8, 9, 7, 10, 6].find((width) => total % width !== 0) ?? 8;
+  return { type: "dots", count: total, cols, rows: Math.ceil(total / cols), dotSize: 14, gap: 7 };
+}
+
 function fraction(parts: number, selected: number): Year3NumberNexusQuizVisual {
   return { type: "fraction", parts, selected, label: `${selected} of ${parts} equal parts shaded` };
 }
@@ -211,8 +220,8 @@ function buildLesson(week: number, lesson: Lesson): Draft[] {
       const groups = lesson + 2;
       const size = index + 3;
       const total = groups * size;
-      if (lesson === 1) return typed(qid, lesson, `${total} counters are shared equally into ${groups} groups. How many are in each group?`, size, rows(groups, size));
-      if (lesson === 2) return typed(qid, lesson, `${total} counters are arranged in groups of ${size}. How many groups are made?`, groups, rows(groups, size));
+      if (lesson === 1) return typed(qid, lesson, `${total} counters are shared equally into ${groups} groups. How many are in each group?`, size, collection(total));
+      if (lesson === 2) return typed(qid, lesson, `${total} counters are arranged in groups of ${size}. How many groups are made?`, groups, collection(total));
       return choice(qid, lesson, `Which multiplication fact checks ${total} ÷ ${groups} = ${size}?`, `${groups} × ${size} = ${total}`, [`${total} × ${groups} = ${size}`, `${groups} + ${size} = ${total}`, `${total} - ${groups} = ${size}`]);
     }
 
@@ -250,7 +259,7 @@ function buildLesson(week: number, lesson: Lesson): Draft[] {
       }
       if (lesson === 2) {
         const size = [4, 5, 3, 4, 2][index]!;
-        return typed(qid, lesson, `${parts * size} counters are shared equally into ${parts} groups. How many counters are in 1/${parts} of the collection?`, size, rows(parts, size));
+        return typed(qid, lesson, `${parts * size} counters are shared equally into ${parts} groups. How many counters are in 1/${parts} of the collection?`, size, collection(parts * size));
       }
       const unit = [6, 4, 5, 3, 2][index]!;
       return typed(qid, lesson, `1/${parts} of a collection is ${unit} counters. How many counters are in the whole collection?`, parts * unit);
