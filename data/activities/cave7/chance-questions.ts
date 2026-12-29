@@ -59,7 +59,7 @@ export function chance7Question(week:number,lesson:number,seed:number,role:Cave7
   break;}
  case 3:{
   if(F){const a=int(1,12),b=a+int(9,15),missing=int(a,b),shown=range(b).filter(x=>x>=a&&x!==missing);num(`A spinner has sections numbered ${a} to ${b}. A proposed sample space is ${join(shown)}. Which outcome is missing?`,missing,`A complete sample space lists every possible outcome once. Count up from ${a} to ${b} and check each number against the list. ${missing} is not there, so it is missing.`,[b+1]);}
-  else if(R){const t=int(10,15),dup=int(1,t),listed=[...range(t).slice(0,dup),dup,...range(t).slice(dup)];num(`One tile is picked from tiles numbered 1 to ${t}. A student’s sample space is ${join(listed)}. Which outcome is listed twice?`,dup,`Each outcome should appear once; ${dup} appears twice.`,[t]);}
+  else if(R){const t=int(10,15),dup=int(1,t-1),listed=[...range(t)];listed.splice(int(dup,t-1)+1,0,dup);num(`One tile is picked from tiles numbered 1 to ${t}. A student’s sample space is ${join(listed)}. Which outcome is listed twice?`,dup,`Each outcome should appear once; ${dup} appears twice.`,[t]);}
   else if(!alt){const {pool,counts}=colourBag();bag(counts);num('How many different outcomes are in the sample space for one pick from this bag?',pool.length,`The different colours are ${join((Object.keys(COLOURS) as Colour[]).filter(c=>pool.includes(c)))}.`,[Object.values(counts).reduce((s,c)=>s+(c??0),0)]);}
   else{const t=int(10,20);num(`A spinner’s sample space is 1 to ${t}. Three new sections are added, numbered ${t+1}, ${t} and ${t+2}. How many outcomes are in the new sample space?`,t+2,`${t} is already an outcome; only ${t+1} and ${t+2} are new, giving ${t+2} outcomes.`,[t+3,t]);}
   break;}
