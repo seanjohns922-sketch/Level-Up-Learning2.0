@@ -20,5 +20,6 @@ check('Statistica W6L1 key never prints the answer',()=>{for(const role of ['fas
 check('Statistica means have at most two decimal places',()=>{for(const [w,l,role] of [[2,3,'fast_thinking'],[2,3,'reasoning'],[7,2,'apply_create']])for(const q of draws('statistics',w,l,role))if(/mean/i.test(q.prompt)&&/^-?\d+(\.\d+)?$/.test(q.answer))assert.ok(!/\.\d{3,}/.test(q.answer),`${q.prompt} => ${q.answer}`);});
 check('Statistica W10L2 evidence choices all quote a number',()=>{for(const q of draws('statistics',10,2,'reasoning'))assert.ok(q.options.every(o=>/\d/.test(o)),q.options.join(' | '));});
 check('Statistica W1L2 opinion and no-measurement rows never offer each other',()=>{for(const q of draws('statistics',1,2,'reasoning')){const opinion='It asks for an opinion, not a measurement.',vague='It does not say what will be measured, so it gives no numerical data.';if([opinion,vague].includes(q.answer))assert.ok(!(q.options.includes(opinion)&&q.options.includes(vague)),q.prompt);}});
+check('Statistica W1L1 and W8L1 reasoning quote no verdict',()=>{for(const [w,l] of [[1,1],[8,1]])for(const q of draws('statistics',w,l,'reasoning'))assert.ok(!/says|said/.test(q.prompt),q.prompt);});
 console.log(`PASS Level 7 caves integrity: ${checks.join('; ')}.`);
 void level7Answer;void markLevel7Answer;
