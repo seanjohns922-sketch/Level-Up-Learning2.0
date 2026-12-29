@@ -732,6 +732,13 @@ for (const week of PATTERN_PEAKS_PROGRAMS["Year 3"]) {
   }
 }
 
+// PP3-30: guides 2:3 and 8:2 model what their lessons ask: add then double, and two adding rules.
+{
+  const guides = JSON.parse(fs.readFileSync(path.join(process.cwd(), "data/lesson-guides/pattern/level3.json"), "utf8")) as Record<string, { example: string }>;
+  assert(/^\d+ → \+ \d+ → \d+ → × 2/.test(guides["2:3"]!.example), `Guide 2:3 must add, then double: ${guides["2:3"]!.example}`);
+  assert(!/×/.test(guides["8:2"]!.example), `Guide 8:2 compares two adding rules, as the lesson does: ${guides["8:2"]!.example}`);
+}
+
 // PP3-13, PP3-14, PP3-20, PP3-21: Level 3 weekly quizzes give no help and no number trail.
 for (let week = 1; week <= 7; week += 1) {
   const quiz = getPatternPeaksWeeklyQuizTasks(3, week) ?? [];

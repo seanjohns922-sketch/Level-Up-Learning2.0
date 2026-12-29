@@ -296,13 +296,13 @@
  },
  "2:3": {
   "idea": "Follow a two-step algorithm in order.",
-  "example": "8 → × 2 → 16 → + 6 → 22",
+  "example": "8 → + 6 → 14 → × 2 → 28",
   "steps": [
-   "Do the first step: 8 × 2 = 16.",
-   "Do the second step on the new number: 16 + 6 = 22.",
-   "The output is 22."
+   "Do the first step: 8 + 6 = 14.",
+   "Do the second step on the new number: 14 × 2 = 28.",
+   "The output is 28."
   ],
-  "tip": "The order matters: + 6 then × 2 gives 28, not 22.",
+  "tip": "The order matters: × 2 then + 6 gives 22, not 28.",
   "visual": {
    "kind": "scene",
    "rows": [
@@ -310,8 +310,8 @@
      {
       "type": "machine",
       "input": "8",
-      "rule": "× 2",
-      "output": "16",
+      "rule": "+ 6",
+      "output": "14",
       "outputStep": 1,
       "focus": [
        1
@@ -321,9 +321,9 @@
     [
      {
       "type": "machine",
-      "input": "16",
-      "rule": "+ 6",
-      "output": "22",
+      "input": "14",
+      "rule": "× 2",
+      "output": "28",
       "outputStep": 2,
       "step": 2,
       "focus": [
@@ -334,7 +334,7 @@
     [
      {
       "type": "text",
-      "text": "Output: 22",
+      "text": "Output: 28",
       "big": true,
       "tone": "answer",
       "step": 3,
@@ -1131,13 +1131,13 @@
  },
  "8:2": {
   "idea": "Compare two rules by running both for the same number of steps.",
-  "example": "From 4: Rule A + 3 → 16; Rule B × 2 → 64",
+  "example": "From 4: Rule A + 3 → 16; Rule B + 5 → 24",
   "steps": [
    "Run Rule A four times: 7, 10, 13, 16.",
-   "Run Rule B four times: 8, 16, 32, 64.",
-   "Compare: Rule B is larger by 48."
+   "Run Rule B four times: 9, 14, 19, 24.",
+   "Compare: Rule B is larger by 8."
   ],
-  "tip": "Multiplying usually overtakes adding.",
+  "tip": "Work out both results before you compare. A rule that starts lower can catch up if it adds more each step.",
   "visual": {
    "kind": "scene",
    "rows": [
@@ -1163,13 +1163,13 @@
       "type": "chips",
       "items": [
        "4",
-       "8",
-       "16",
-       "32",
-       "64"
+       "9",
+       "14",
+       "19",
+       "24"
       ],
       "arrows": true,
-      "label": "Rule B: × 2",
+      "label": "Rule B: + 5",
       "step": 2,
       "focus": [
        2
@@ -1179,7 +1179,7 @@
     [
      {
       "type": "text",
-      "text": "64 − 16 = 48",
+      "text": "24 − 16 = 8",
       "big": true,
       "tone": "answer",
       "step": 3,
