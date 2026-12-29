@@ -205,6 +205,11 @@ for (let week = 1; week <= 12; week += 1) {
       assert.equal(/nothing/i.test(q.correctAnswer), correct, `${q.id}: "${q.questionText}" is keyed "${q.correctAnswer}"`);
     }
     if (q.answerType === "numeric" && !q.correctAnswer.includes("/")) assert(q.placeholder && !(q.correctAnswer.includes(".") && /integer/i.test(q.placeholder)), `${q.id}: answer ${q.correctAnswer} is asked for as "${q.placeholder ?? "Type the integer"}"`);
+    // A jump drawn to its landing dot shows the answer (−3 + 8 drew a dot at 5).
+    const line = (q as { visual?: { numberLine?: { startValue?: number; movement?: number; hideEnd?: boolean } } }).visual?.numberLine;
+    if (line && typeof line.startValue === "number" && typeof line.movement === "number" && !line.hideEnd) {
+      assert.notEqual(String(line.startValue + line.movement), q.correctAnswer, `${q.id}: the number line lands on the answer ${q.correctAnswer}`);
+    }
     const full = /is (\d+)\/(\d+) full/.exec(q.questionText);
     if (full) assert(Number(full[1]) <= Number(full[2]), `${q.id}: a container cannot be ${full[1]}/${full[2]} full`);
   }
