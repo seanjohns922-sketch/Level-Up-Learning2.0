@@ -164,7 +164,7 @@ function buildSameTask(memory: LessonMemory): MeasurePathTask {
   // two distractors with distinct lengths
   const distractors: Obj[] = [];
   for (const o of shuffle(distractorPool)) {
-    if (distractors.some((d) => d.blocks === o.blocks)) continue;
+    if (distractors.some((d) => d.blocks === o.blocks || d.familyId === o.familyId)) continue;
     distractors.push(o);
     if (distractors.length === 2) break;
   }

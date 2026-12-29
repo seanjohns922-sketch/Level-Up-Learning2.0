@@ -40,6 +40,7 @@ type Task = {
   feedback?: { correct?: string; wrong?: string };
   monthLabel?: string;
   days?: number;
+  paths?: Array<{ objectLabel?: string; label?: string }>;
 };
 
 const MONTH_DAYS: Record<string, number> = {
@@ -99,6 +100,11 @@ for (let run = 0; run < RUNS; run += 1) {
           assert.notEqual(task.wrongTool?.label, "Cubes", `${where} calls cubes bad for a small object.`);
         }
         assertMonthDays(task, where);
+        if (task.kind === "measurePath" && task.paths && task.paths.length > 1) {
+          // Two cards with the same object name differ only by their count: a guessing pair.
+          const names = task.paths.map((path) => path.objectLabel ?? path.label ?? "");
+          assert.equal(new Set(names).size, names.length, `${where} shows the same object twice: ${names.join(", ")}.`);
+        }
         if (task.scene === "whichCount") {
           const [first, second] = [...task.prompt.matchAll(/counted (\d+)/g)].map((match) => Number(match[1]));
           const answer = Number(task.correctAnswer);
