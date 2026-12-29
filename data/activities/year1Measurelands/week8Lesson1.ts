@@ -77,17 +77,22 @@ function buildIntroTask(): RoutineTask {
   };
 }
 
+// Every other "first" question asks for the last event instead, so both ends of a routine are practised.
 function buildFirstTask(memory: LessonMemory): RoutineTask {
   const set = buildSet(FIRST_SETS[memory.firstCursor % FIRST_SETS.length]!);
+  const ask = memory.firstCursor % 2 === 0 ? "first" : "last";
   memory.firstCursor += 1;
   return {
     kind: "routineSequence",
     scene: "first",
-    prompt: "What comes first?",
-    speakText: "Look at the routine cards. What comes first?",
-    badgeLabel: "What Comes First?",
+    ask,
+    prompt: `What comes ${ask}?`,
+    speakText: `Look at the routine cards. What comes ${ask}?`,
+    badgeLabel: ask === "first" ? "What Comes First?" : "What Comes Last?",
     items: shuffle(set),
-    feedback: { correct: "Yes — that happens first!", wrong: "Think about what happens earliest in the day." },
+    feedback: ask === "first"
+      ? { correct: "Yes — that happens first!", wrong: "Think about what happens earliest in the day." }
+      : { correct: "Yes — that happens last!", wrong: "Think about what happens latest in the day." },
   };
 }
 

@@ -1,6 +1,5 @@
 import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-task";
 
-const withArticle = (label: string) => `${label.endsWith("s") ? "the" : "a"} ${label.toLowerCase()}`;
 
 // ── Measurelands · Level 1 · Week 4 · Lesson 1 — "Hour, Day, Week" ──
 // AC9M1M03: describe duration using hour/day/week. Ground Level asked "which
@@ -24,24 +23,25 @@ export function aboutDuration(unit: DurationUnit): string {
 export const DURATION_RANK: Record<Unit, number> = { hour: 1, day: 2, week: 3 };
 const RANK = DURATION_RANK;
 
-export type DurationActivity = { id: string; label: string; image: string; unit: Unit };
+/** `phrase` is how a question names the activity ("a zoo trip", "going to school"). */
+export type DurationActivity = { id: string; label: string; phrase: string; image: string; unit: Unit };
 type Activity = DurationActivity;
 
+// No label names its own answer ("School Day", "Festival Week"), and each fits its unit plainly:
+// school holidays last two weeks or more, so the holiday here is a week-long beach holiday.
 export const DURATION_ACTIVITIES: Activity[] = [
-  // about an hour
-  { id: "movie", label: "Movie Night", image: `${BASE}/movie.png`, unit: "hour" },
-  { id: "swimming-lesson", label: "Swimming Lesson", image: `${BASE}/swimming-lesson.png`, unit: "hour" },
-  { id: "sports-training", label: "Sports Training", image: `${BASE}/sports-training.png`, unit: "hour" },
-  { id: "library", label: "Library Visit", image: `${BASE}/library.png`, unit: "hour" },
-  // A party lasts a few hours, not a whole day.
-  { id: "birthday-party", label: "Birthday Party", image: `${BASE}/birthday-party.png`, unit: "hour" },
+  // about an hour (a party lasts a few hours, not a whole day)
+  { id: "movie", label: "Movie Night", phrase: "a movie night", image: `${BASE}/movie.png`, unit: "hour" },
+  { id: "swimming-lesson", label: "Swimming Lesson", phrase: "a swimming lesson", image: `${BASE}/swimming-lesson.png`, unit: "hour" },
+  { id: "sports-training", label: "Sports Training", phrase: "sports training", image: `${BASE}/sports-training.png`, unit: "hour" },
+  { id: "birthday-party", label: "Birthday Party", phrase: "a birthday party", image: `${BASE}/birthday-party.png`, unit: "hour" },
   // about a day
-  { id: "school-day", label: "School Day", image: `${BASE}/school-day.png`, unit: "day" },
-  { id: "zoo", label: "Zoo Trip", image: `${BASE}/zoo.png`, unit: "day" },
+  { id: "school-day", label: "Going to School", phrase: "going to school", image: `${BASE}/school-day.png`, unit: "day" },
+  { id: "zoo", label: "Zoo Trip", phrase: "a zoo trip", image: `${BASE}/zoo.png`, unit: "day" },
+  { id: "festival", label: "Trip to the Fair", phrase: "a trip to the fair", image: `${BASE}/festival.png`, unit: "day" },
   // about a week
-  { id: "holidays", label: "School Holidays", image: `${BASE}/holidays.png`, unit: "week" },
-  { id: "camping", label: "Camping Trip", image: `${BASE}/camping.png`, unit: "week" },
-  { id: "festival", label: "Festival Week", image: `${BASE}/festival.png`, unit: "week" },
+  { id: "holidays", label: "Beach Holiday", phrase: "a beach holiday", image: `${BASE}/holidays.png`, unit: "week" },
+  { id: "camping", label: "Camping Trip", phrase: "a camping trip", image: `${BASE}/camping.png`, unit: "week" },
 ];
 
 const BY_ID: Record<string, Activity> = Object.fromEntries(DURATION_ACTIVITIES.map((a) => [a.id, a]));
@@ -78,8 +78,14 @@ function choose<T>(items: T[]): T {
   return items[randInt(items.length)]!;
 }
 
+/** An activity whose unit is picked first, so hour, day and week are each the answer a third of the time. */
+export function pickBalancedActivity(lastId: string | null): Activity {
+  const unit = choose(["hour", "day", "week"] as Unit[]);
+  return choose(DURATION_BY_UNIT[unit].filter((o) => o.id !== lastId));
+}
+
 function pickActivity(memory: LessonMemory): Activity {
-  const a = choose(DURATION_ACTIVITIES.filter((o) => o.id !== memory.lastId));
+  const a = pickBalancedActivity(memory.lastId);
   memory.lastId = a.id;
   return a;
 }
@@ -96,8 +102,8 @@ function buildIntroTask(): DurationTask {
     badgeLabel: "Meazurex Mission",
     teachingItems: [
       { imageSrc: BY_ID.movie!.image, label: "Movie Night", unit: "hour", caption: "A movie takes about an hour." },
-      { imageSrc: BY_ID["school-day"]!.image, label: "School Day", unit: "day", caption: "School takes about a day." },
-      { imageSrc: BY_ID.holidays!.image, label: "School Holidays", unit: "week", caption: "The holidays take about a week." },
+      { imageSrc: BY_ID["school-day"]!.image, label: "Going to School", unit: "day", caption: "Going to school takes about a day." },
+      { imageSrc: BY_ID.holidays!.image, label: "Beach Holiday", unit: "week", caption: "A beach holiday takes about a week." },
     ],
     feedback: { correct: "Let's explore time!", wrong: "Let's get ready." },
   };
@@ -109,8 +115,8 @@ function buildClassifyTask(memory: LessonMemory): DurationTask {
   return {
     kind: "durationUnit",
     scene: "classify",
-    prompt: `How long does ${withArticle(a.label)} usually take?`,
-    speakText: `How long does ${withArticle(a.label)} usually take? An hour, a day, or a week?`,
+    prompt: `How long does ${a.phrase} usually take?`,
+    speakText: `How long does ${a.phrase} usually take? An hour, a day, or a week?`,
     badgeLabel: "Hour, Day or Week?",
     activity: { imageSrc: a.image, label: a.label, unit: a.unit },
     feedback: { correct: "That's about right!", wrong: "Think about how long it usually takes." },

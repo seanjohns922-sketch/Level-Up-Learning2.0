@@ -9,6 +9,7 @@ import { optionForTyped } from "@/lib/statistica-level4-6-hands-on";
 import { SlimTypedAnswer } from "@/components/drag/SlimTypedAnswer";
 import { TaskHeading } from "@/components/starpath/StarpathShapeTaskCard";
 import OptionReadAloudButton from "@/components/OptionReadAloudButton";
+import DataIcon from "@/components/statistica/DataIcon";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
 
 type Task = Extract<PracticeTask, { kind: "statisticaTally" }>;
@@ -70,6 +71,18 @@ export default function StatisticaTallyCard({ task, onCorrect, onWrong }: { task
     <div className="space-y-4">
       <TaskHeading prompt={task.prompt} speech={task.speakText === task.prompt ? task.prompt : `${task.prompt}. ${task.speakText}`} />
 
+      {task.observations ? (
+        // Level 1: the data to record, one picture per answer.
+        <div className="mx-auto flex max-w-2xl flex-wrap justify-center gap-2 rounded-xl border-2 border-[#b9caaa] bg-[#fffaf0] p-3" aria-label={`The data: ${task.observations.map((o) => o.label).join(", ")}`}>
+          {task.observations.map((observation, index) => (
+            <span key={index} className="flex w-14 flex-col items-center gap-0.5 rounded-lg bg-white px-1 py-1 text-[11px] font-black text-[#244531] shadow-sm">
+              <DataIcon name={observation.label} color={observation.color} size={26} />
+              {observation.label}
+            </span>
+          ))}
+        </div>
+      ) : null}
+
       {tapToDraw ? null : <div className="mx-auto flex min-h-[96px] max-w-md items-center justify-center rounded-lg border border-[#f2bc45]/45 bg-[#17281f] p-4">
         <TallyMarks n={isRecord ? built : task.count} />
       </div>}
@@ -84,7 +97,8 @@ export default function StatisticaTallyCard({ task, onCorrect, onWrong }: { task
           </button>
           <div className="flex items-center justify-center gap-3">
             <button type="button" onClick={() => !settled && setBuilt((v) => Math.max(0, v - 1))} disabled={settled || built === 0} className="flex h-12 items-center gap-2 rounded-lg border-2 border-[#b9caaa] bg-[#fffaf0] px-4 font-black text-[#244531] disabled:opacity-40"><Undo2 className="h-5 w-5" /> Rub one out</button>
-            <div className="min-w-[3ch] text-center font-mono text-2xl font-black text-[#c74f4b] tabular-nums" aria-label={`${built} marks`}>{built}</div>
+            {/* With data to tally, the child counts the marks; a running number would do it for them. */}
+            {task.observations ? null : <div className="min-w-[3ch] text-center font-mono text-2xl font-black text-[#c74f4b] tabular-nums" aria-label={`${built} marks`}>{built}</div>}
             <SubmitButton disabled={settled} onClick={submitRecord} />
           </div>
         </>
@@ -92,7 +106,7 @@ export default function StatisticaTallyCard({ task, onCorrect, onWrong }: { task
         <>
           <div className="flex items-center justify-center gap-3">
             <button type="button" onClick={() => !settled && setBuilt((v) => Math.max(0, v - 1))} disabled={settled} aria-label="remove a tally" className="grid h-11 w-11 place-items-center rounded-lg border-2 border-[#b9caaa] bg-[#fffaf0] text-[#244531] disabled:opacity-40"><Minus className="h-5 w-5" /></button>
-            <div className="min-w-[3ch] text-center font-mono text-2xl font-black text-[#c74f4b] tabular-nums">{built}</div>
+            {task.observations ? null : <div className="min-w-[3ch] text-center font-mono text-2xl font-black text-[#c74f4b] tabular-nums">{built}</div>}
             <button type="button" onClick={() => !settled && setBuilt((v) => Math.min(MAX_TALLY_MARKS, v + 1))} disabled={settled} aria-label={`add a tally for ${task.label}`} className="grid h-11 w-14 place-items-center rounded-lg border-2 border-[#f2bc45] bg-[#fff0df] text-[#5b2e27] disabled:opacity-40"><Plus className="h-5 w-5" /></button>
           </div>
           <div className="flex justify-center"><SubmitButton disabled={settled} onClick={submitRecord} /></div>

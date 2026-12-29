@@ -95,8 +95,8 @@ function buildIntroTask(): CapacityTask {
       "Professor Gauge has reached Capacity Springs! Last year we compared containers. Now we can measure how much they hold. Fill with the same cup each time and count the cups. You can't always tell just by looking — count the cups to be sure!",
     badgeLabel: "Meazurex Mission",
     teachingItems: [
-      { imageSrc: BY_ID.jug!.image, label: "Jug", cups: 5, caption: "The jug holds 5 cups." },
-      { imageSrc: BY_ID["watering-can"]!.image, label: "Watering Can", cups: 6, caption: "The watering can looks similar but holds 6 cups — count the cups to be sure!" },
+      { imageSrc: BY_ID.jug!.image, label: "Jug", cups: BY_ID.jug!.cups, caption: `The jug holds ${BY_ID.jug!.cups} cups.` },
+      { imageSrc: BY_ID["watering-can"]!.image, label: "Watering Can", cups: BY_ID["watering-can"]!.cups, caption: `The watering can looks similar but holds ${BY_ID["watering-can"]!.cups} cups — count the cups to be sure!` },
     ],
     feedback: { correct: "Let's start measuring!", wrong: "Let's get ready." },
   };

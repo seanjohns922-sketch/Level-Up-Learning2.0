@@ -147,26 +147,28 @@ function buildBeforeTask(memory: LessonMemory): NavTask {
 }
 
 // Activity C — calendar explorer: one week later (+7) or earlier (-7), tap it.
-function buildExploreTask(memory: LessonMemory, dir: "later" | "earlier"): NavTask {
+function buildExploreTask(memory: LessonMemory, dir: "later" | "earlier", weeks: 1 | 2 = 1): NavTask {
   const m = pickMonth();
-  const from = dir === "later" ? pickFrom(memory, 1, m.days - 7) : pickFrom(memory, 8, m.days);
-  const target = dir === "later" ? from + 7 : from - 7;
+  const step = 7 * weeks;
+  const from = dir === "later" ? pickFrom(memory, 1, m.days - step) : pickFrom(memory, step + 1, m.days);
+  const target = dir === "later" ? from + step : from - step;
+  const span = weeks === 1 ? "one week" : "two weeks";
   return {
     kind: "calendarNavigate",
     scene: "explore",
-    prompt: `Professor Gauge is on the ${ordinal(from)}. Tap the date one week ${dir}.`,
-    speakText: `Professor Gauge is on the ${ordinal(from)}. Tap the date one week ${dir}.`,
+    prompt: `Professor Gauge is on the ${ordinal(from)}. Tap the date ${span} ${dir}.`,
+    speakText: `Professor Gauge is on the ${ordinal(from)}. Tap the date ${span} ${dir}.`,
     badgeLabel: "Calendar Explorer",
     days: m.days,
     startWeekday: m.start,
     monthLabel: m.name,
     fromDate: from,
     direction: dir,
-    stepDays: 7,
+    stepDays: step,
     targetDate: target,
     feedback: {
-      correct: `Yes — one week ${dir} is the ${ordinal(target)}!`,
-      wrong: `A week is 7 days — move one row ${dir === "later" ? "down" : "up"}.`,
+      correct: `Yes — ${span} ${dir} is the ${ordinal(target)}!`,
+      wrong: `A week is 7 days — move ${weeks === 1 ? "one row" : "two rows"} ${dir === "later" ? "down" : "up"}.`,
     },
   };
 }
@@ -201,6 +203,6 @@ export function buildY1MeasurelandsWeek6Lesson2QuizTasks(): PracticeTask[] {
     buildBeforeTask(seed),
     buildExploreTask(seed, "later"),
     buildExploreTask(seed, "earlier"),
-    buildExploreTask(seed, "later"),
+    buildExploreTask(seed, "later", 2),
   ];
 }

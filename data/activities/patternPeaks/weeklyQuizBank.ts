@@ -147,29 +147,26 @@ function sequenceQuestion(level: PatternQuizLevel, week: number, lesson: number,
   }
 
   if (level === 5) {
-    // Weeks 1–2 teach multiplication and division fact families (Week 2 scales them by 10):
-    // complete a related division, complete the checking multiplication, then solve equal groups.
+    // Weeks 1–2 teach multiplication and division fact families: complete a related division,
+    // complete the checking multiplication, then solve equal groups. Week 1 (related facts) shows
+    // the known fact beside the related fact to complete: reading one fact family is the skill.
+    // Week 2 (extend the family) shows the known fact and asks a ten-times related fact that is
+    // never printed.
     if (week === 1 || week === 2) {
       const pick = (lesson * 5 + variant * 3) % 16;
       const a = [6, 7, 8, 9][pick % 4]!;
       const b = [11, 12, 13, 14][Math.floor(pick / 4)]!;
-      const scale = week === 2 ? 10 : 1;
-      const left = a * scale;
-      const total = a * b * scale;
-      const known = { tokens: [String(a), "×", String(b), "=", String(a * b)] };
-      // No card prints the answer: Week 1 shows only the unknown equation; Week 2 shows the
-      // unscaled fact and asks for a scaled value that is never printed.
-      if (lesson === 1) {
-        if (week === 1) return typed("Complete the division.", b, { type: "expression_flow", title: "Related division", cards: [{ tokens: [String(a * b), "÷", String(a)], result: "?" }] }, `Think: ${a} × ? = ${a * b}.`);
-        return typed("Use the known fact to complete the scaled division.", b * 10, { type: "expression_flow", title: "Scale a known fact", cards: [known, { tokens: [String(a * b * 10), "÷", String(a)], result: "?" }] });
+      const product = a * b;
+      const known = { tokens: [String(a), "×", String(b), "=", String(product)] };
+      const family = (title: string, cards: Array<{ tokens: string[]; result?: string }>) => ({ type: "expression_flow" as const, title, cards });
+      if (week === 1) {
+        if (lesson === 1) return typed("Use the known fact to complete the related division.", b, family("Fact family", [known, { tokens: [String(product), "÷", String(a)], result: "?" }]));
+        if (lesson === 2) return typed("Complete the multiplication that checks the division.", product, family("Check with the inverse", [{ tokens: [String(product), "÷", String(b), "=", String(a)] }, { tokens: [String(a), "×", String(b)], result: "?" }]));
+        return typed(`There are ${product} counters, with ${b} in each group. How many groups?`, a, family("Use a fact family", [known, { tokens: ["?", "×", String(b), "=", String(product)] }]));
       }
-      if (lesson === 2) {
-        if (week === 1) return typed(`Which number divided by ${b} gives ${a}? Check with multiplication.`, a * b, { type: "expression_flow", title: "Check with multiplication", cards: [{ tokens: ["?", "÷", String(b), "=", String(a)] }] });
-        return typed("Use the known fact to complete the scaled multiplication.", a * b * 10, { type: "expression_flow", title: "Scale a known fact", cards: [known, { tokens: [String(a * 10), "×", String(b)], result: "?" }] });
-      }
-      // Week 1 leaves out the known fact here: it would show the number of groups.
-      const groups = { tokens: ["?", "×", String(b), "=", String(total)] };
-      return typed(`There are ${total} counters, with ${b} in each group. How many groups?`, left, { type: "expression_flow", title: "Use a fact family", cards: week === 2 ? [known, groups] : [groups] });
+      if (lesson === 1) return typed("Use the known fact to complete the scaled division.", b * 10, family("Scale a known fact", [known, { tokens: [String(product * 10), "÷", String(a)], result: "?" }]));
+      if (lesson === 2) return typed("Use the known fact to complete the scaled multiplication.", product * 10, family("Scale a known fact", [known, { tokens: [String(a * 10), "×", String(b)], result: "?" }]));
+      return typed(`There are ${product * 10} counters, with ${b} in each group. How many groups?`, a * 10, family("Use a fact family", [known, { tokens: ["?", "×", String(b), "=", String(product * 10)] }]));
     }
     if (week === 3) {
       // Numbers jump around rather than climb by one, and each lesson asks its own kind of unknown.

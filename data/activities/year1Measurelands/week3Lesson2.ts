@@ -61,8 +61,8 @@ function buildIntroTask(): CapacityTask {
       "Professor Gauge says: now that we can measure capacity using cups, we can compare our measurements. The container that needs more cups holds more. Count the cups, not just the container shape.",
     badgeLabel: "Meazurex Mission",
     teachingItems: [
-      { imageSrc: BY_ID.jug!.image, label: "Jug", cups: 4, caption: "The jug holds 4 cups." },
-      { imageSrc: BY_ID.bucket!.image, label: "Bucket", cups: 8, caption: "The bucket holds 8 cups — more cups means greater capacity." },
+      { imageSrc: BY_ID.jug!.image, label: "Jug", cups: BY_ID.jug!.cups, caption: `The jug holds ${BY_ID.jug!.cups} cups.` },
+      { imageSrc: BY_ID.bucket!.image, label: "Bucket", cups: BY_ID.bucket!.cups, caption: `The bucket holds ${BY_ID.bucket!.cups} cups — more cups means greater capacity.` },
     ],
     feedback: { correct: "Let's start comparing!", wrong: "Let's get ready." },
   };

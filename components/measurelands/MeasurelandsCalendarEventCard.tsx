@@ -6,7 +6,7 @@ import DragPiece from "@/components/drag/DragPiece";
 import { useLessonLevel } from "@/lib/level1-look";
 import ReadAloudBtn from "@/components/ReadAloudBtn";
 import OptionReadAloudButton from "@/components/OptionReadAloudButton";
-import { MeasurelandsEventBadge } from "@/components/measurelands/MeasurelandsEventBadge";
+import { MeasurelandsEventBadge, MeasurelandsEventChip } from "@/components/measurelands/MeasurelandsEventBadge";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
 
 type EventTask = Extract<PracticeTask, { kind: "calendarEvent" }>;
@@ -107,12 +107,15 @@ function CalendarGrid({
                 boxShadow: tappable ? "0 2px 0 rgba(180,120,20,0.12)" : undefined,
               }}
             >
-              <span className={ev ? "text-sm leading-none text-[#5f4725]" : ""}>{date}</span>
+              {/* An event's picture sits under its date, never over the number. */}
               {ev ? (
-                <span className="absolute -right-2 -top-2">
+                <span className="flex flex-col items-center gap-0.5">
+                  <span className="text-sm leading-none text-[#5f4725]">{date}</span>
                   <MeasurelandsEventBadge iconKey={ev.icon} label={ev.label} size="sm" />
                 </span>
-              ) : null}
+              ) : (
+                date
+              )}
             </button>
           );
         })}
@@ -154,8 +157,10 @@ function IntroScene({ task, onCorrect }: { task: EventTask; onCorrect: () => voi
 
 /* ── Activity A: when is the event? (number MCQ) ── */
 function WhenScene({ task, onCorrect, onWrong }: { task: EventTask; onCorrect: () => void; onWrong: () => void }) {
+  const asked = task.events?.find((e) => e.label === task.askEventLabel);
   return (
     <Shell badge={task.badgeLabel ?? "When Is the Event?"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
+      {asked ? <MeasurelandsEventChip iconKey={asked.icon} label={asked.label} /> : null}
       <CalendarGrid days={task.days} startWeekday={task.startWeekday} monthLabel={task.monthLabel} events={task.events} />
       <div className="grid grid-cols-3 gap-3">
         {(task.options ?? []).map((value) => (

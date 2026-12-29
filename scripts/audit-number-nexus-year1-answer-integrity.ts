@@ -10,6 +10,8 @@ import { generateWeek4Task } from "../data/activities/year1/week4";
 import { generateWeek5Task } from "../data/activities/year1/week5";
 import { generateWeek8Task } from "../data/activities/year1/week8";
 import { generateWeek9Task } from "../data/activities/year1/week9";
+import { buildOptions, makeQuestion } from "../data/activities/year1/week12-sprint";
+import { partitionTwoWaysCards, pickPartitionTarget } from "../data/activities/year1/partition-two-ways";
 import { buildYear1NumberNexusWeeklyQuiz, type Year1NumberNexusQuizQuestion } from "../data/quizzes/year1NumberNexus";
 
 const DIFFICULTIES: readonly Difficulty[] = ["easy", "medium", "hard"];
@@ -176,6 +178,34 @@ let checks = 0;
     assert(question.visual.items.every((item) => item.value !== answer), `${question.id} shows a $${answer} note or coin, the answer.`);
   }
   checks += 9;
+}
+
+// Week 12 review sprint checks every Level 1 number topic, not only adding, taking away, sharing and
+// grouping; every question has four different choices with the answer among them.
+{
+  const prompts = Array.from({ length: 11 }, (_, kind) => Array.from({ length: 40 }, () => makeQuestion(kind))).flat();
+  for (const topic of [/tens and \d+ ones/, /comes (after|before) \d{3}/, /Count by (2|5|10)s/, /\$2 coins/, /What comes next\?/]) {
+    assert(prompts.some((question) => topic.test(question.prompt)), `The Week 12 sprint never asks ${topic}.`);
+  }
+  for (const question of prompts) {
+    const options = buildOptions(question.answer, question.near);
+    assert(options.length === 4 && new Set(options).size === 4 && options.includes(question.answer) && options.every((n) => n >= 0), `Sprint "${question.prompt}" offers ${options.join(", ")}.`);
+  }
+  assert(prompts.filter((question) => question.twoDollarCoins).every((question) => question.answer === question.twoDollarCoins! * 2), "A sprint coin question has the wrong total.");
+  checks += 3;
+}
+
+// Week 3 "Split two ways": two different right splits (tens and ones, and one ten traded for ones),
+// two near-miss wrong cards, and never a multiple of ten.
+{
+  for (let run = 0; run < 300; run += 1) {
+    const target = pickPartitionTarget(20, 99);
+    assert(target % 10 !== 0, `Split two ways asks to split ${target}.`);
+    const { right, nearMisses } = partitionTwoWaysCards(target);
+    assert(right.every((pair) => pair.a + pair.b === target && pair.a >= 10) && right[0]!.a !== right[1]!.a, `Split two ways for ${target} lacks two different right splits.`);
+    assert(nearMisses.every((pair) => pair.a + pair.b !== target && Math.abs(pair.a + pair.b - target) <= 10), `Split two ways for ${target} has a random wrong card.`);
+  }
+  checks += 2;
 }
 
 console.log(`Level 1 Number Nexus answer integrity passed: ${checks} checks.`);

@@ -16,6 +16,18 @@ import { generateY1MeasurelandsWeek8Lesson1Task, resetY1MeasurelandsWeek8Lesson1
 import { generateY1MeasurelandsWeek8Lesson2Task, resetY1MeasurelandsWeek8Lesson2TaskSessionState } from "../data/activities/year1Measurelands/week8Lesson2";
 import { generateY1MeasurelandsWeek8Lesson3Task, resetY1MeasurelandsWeek8Lesson3TaskSessionState } from "../data/activities/year1Measurelands/week8Lesson3";
 
+import { DURATION_ACTIVITIES, generateY1MeasurelandsWeek4Lesson1Task, resetY1MeasurelandsWeek4Lesson1TaskSessionState, buildY1MeasurelandsWeek4Lesson1QuizTasks } from "../data/activities/year1Measurelands/week4Lesson1";
+import { buildY1MeasurelandsWeek4Lesson2QuizTasks } from "../data/activities/year1Measurelands/week4Lesson2";
+import { buildY1MeasurelandsWeek4Lesson3QuizTasks } from "../data/activities/year1Measurelands/week4Lesson3";
+import { MASS_OBJECTS } from "../data/activities/year1Measurelands/week2Lesson1";
+import { generateY1MeasurelandsWeek2Lesson1Task, resetY1MeasurelandsWeek2Lesson1TaskSessionState } from "../data/activities/year1Measurelands/week2Lesson1";
+import { generateY1MeasurelandsWeek2Lesson2Task, resetY1MeasurelandsWeek2Lesson2TaskSessionState } from "../data/activities/year1Measurelands/week2Lesson2";
+import { generateY1MeasurelandsWeek2Lesson3Task, resetY1MeasurelandsWeek2Lesson3TaskSessionState } from "../data/activities/year1Measurelands/week2Lesson3";
+import { CONTAINERS, generateY1MeasurelandsWeek3Lesson1Task, resetY1MeasurelandsWeek3Lesson1TaskSessionState } from "../data/activities/year1Measurelands/week3Lesson1";
+import { generateY1MeasurelandsWeek3Lesson2Task, resetY1MeasurelandsWeek3Lesson2TaskSessionState } from "../data/activities/year1Measurelands/week3Lesson2";
+import { buildY1MeasurelandsWeek6Lesson2QuizTasks } from "../data/activities/year1Measurelands/week6Lesson2";
+import { buildY1MeasurelandsWeek6Lesson3QuizTasks } from "../data/activities/year1Measurelands/week6Lesson3";
+
 type Routine = Extract<PracticeTask, { kind: "routineSequence" }>;
 
 const read = (file: string) => fs.readFileSync(path.join(process.cwd(), file), "utf8");
@@ -140,5 +152,69 @@ checks += 1;
 // Week 2 Lesson 3: unfair cube sets mix clearly small and clearly big cubes.
 assert(/const MIXED_SIZES = \[16, 36\];/.test(read("data/activities/year1Measurelands/week2Lesson3.ts")), "Week 2 unfair cubes are too close in size to see on an old iPad.");
 checks += 1;
+
+// Week 4 durations: no label names its own answer, each unit has more than one activity, a classify
+// question's answer is not mostly "hour", and the quiz asks "which takes about an hour/day/week" only
+// in Lesson 1's five.
+{
+  for (const activity of DURATION_ACTIVITIES) assert(!new RegExp(`\\b${activity.unit}\\b`, "i").test(activity.label), `"${activity.label}" names its own answer (${activity.unit}).`);
+  for (const unit of ["hour", "day", "week"]) assert(DURATION_ACTIVITIES.filter((activity) => activity.unit === unit).length >= 2, `Only one 'about a ${unit}' activity.`);
+  const classify = lessonTasks<Extract<PracticeTask, { kind: "durationUnit" }>>(generateY1MeasurelandsWeek4Lesson1Task, resetY1MeasurelandsWeek4Lesson1TaskSessionState, "y1-measurement-w4-l1", 600).filter((task) => task.scene === "classify");
+  const hourShare = classify.filter((task) => task.activity?.unit === "hour").length / classify.length;
+  assert(hourShare < 0.45, `Week 4 'hour, day or week?' is 'hour' ${Math.round(hourShare * 100)}% of the time.`);
+  const prompts = [...buildY1MeasurelandsWeek4Lesson2QuizTasks(), ...buildY1MeasurelandsWeek4Lesson3QuizTasks()].map((task) => ("prompt" in task ? task.prompt : ""));
+  assert(prompts.every((prompt) => !/takes about|belongs in the (hour|day|week) group/.test(prompt)), "Week 4 quiz Lessons 2 and 3 repeat Lesson 1's 'which takes about' question.");
+  assert.equal(buildY1MeasurelandsWeek4Lesson1QuizTasks().filter((task) => "prompt" in task && /takes about/.test(task.prompt)).length, 3, "Week 4 quiz Lesson 1 lost its hour, day and week picks.");
+  checks += 4;
+}
+
+// Weeks 2 and 3: an intro or fairness task gives an object the cube or cup count it has everywhere else.
+{
+  const cubes = new Map(MASS_OBJECTS.map((object) => [object.label, object.cubes]));
+  const cups = new Map(CONTAINERS.map((container) => [container.label, container.cups]));
+  type Intro = { scene: string; teachingItems?: Array<{ label: string; cubes?: number; cups?: number }> };
+  const intros = [
+    [generateY1MeasurelandsWeek2Lesson1Task, resetY1MeasurelandsWeek2Lesson1TaskSessionState, "y1-measurement-w2-l1"],
+    [generateY1MeasurelandsWeek2Lesson2Task, resetY1MeasurelandsWeek2Lesson2TaskSessionState, "y1-measurement-w2-l2"],
+    [generateY1MeasurelandsWeek2Lesson3Task, resetY1MeasurelandsWeek2Lesson3TaskSessionState, "y1-measurement-w2-l3"],
+    [generateY1MeasurelandsWeek3Lesson1Task, resetY1MeasurelandsWeek3Lesson1TaskSessionState, "y1-measurement-w3-l1"],
+    [generateY1MeasurelandsWeek3Lesson2Task, resetY1MeasurelandsWeek3Lesson2TaskSessionState, "y1-measurement-w3-l2"],
+  ] as const;
+  for (const [generate, reset, lessonId] of intros) {
+    const intro = lessonTasks<PracticeTask & Intro>(generate, reset, lessonId, 1)[0]!;
+    for (const item of intro.teachingItems ?? []) {
+      if (item.cubes !== undefined) assert.equal(item.cubes, cubes.get(item.label), `${lessonId} intro gives the ${item.label} ${item.cubes} cubes.`);
+      if (item.cups !== undefined) assert.equal(item.cups, cups.get(item.label), `${lessonId} intro gives the ${item.label} ${item.cups} cups.`);
+    }
+  }
+  type Fair = { object?: { label: string; cubes: number } };
+  for (const task of lessonTasks<PracticeTask & Fair>(generateY1MeasurelandsWeek2Lesson3Task, resetY1MeasurelandsWeek2Lesson3TaskSessionState, "y1-measurement-w2-l3", 200)) {
+    if (task.object) assert.equal(task.object.cubes, cubes.get(task.object.label), `Week 2 Lesson 3 measures the ${task.object.label} at ${task.object.cubes} cubes.`);
+  }
+  const guides = json("data/lesson-guides/measurement/level1.json") as Record<string, { example: string }>;
+  assert(guides["2:2"]!.example.includes(`Pumpkin ${cubes.get("Pumpkin")} cubes`) && guides["3:2"]!.example.includes(`Kettle ${cups.get("Kettle")} cups, mug ${cups.get("Mug")} cups`), "Guides 2:2 and 3:2 disagree with the lesson counts.");
+  checks += 3;
+}
+
+// Week 6 quiz: the fifth items of Lessons 2 and 3 are new questions, not a repeat of an earlier one.
+{
+  const nav = buildY1MeasurelandsWeek6Lesson2QuizTasks() as Array<PracticeTask & { stepDays?: number }>;
+  assert.equal(nav[4]!.stepDays, 14, "Week 6 quiz Q10 repeats 'one week later'.");
+  const events = buildY1MeasurelandsWeek6Lesson3QuizTasks() as Array<PracticeTask & { compareMode?: string }>;
+  assert.deepEqual(events.slice(2).map((task) => task.compareMode), ["first", "last", "middle"], "Week 6 quiz Q13-15 repeat 'which happens first'.");
+  checks += 2;
+}
+
+// Week 8 Lesson 1 asks for the last event as well as the first; calendar badges sit under dates and
+// the asked event is shown with its picture.
+{
+  const asks = new Set(lessonTasks(generateY1MeasurelandsWeek8Lesson1Task, resetY1MeasurelandsWeek8Lesson1TaskSessionState, "y1-measurement-w8-l1", 60).filter((task) => task.scene === "first").map((task) => task.ask ?? "first"));
+  assert(asks.has("first") && asks.has("last"), "Week 8 Lesson 1 never asks 'What comes last?'.");
+  for (const file of ["components/measurelands/MeasurelandsCalendarFindCard.tsx", "components/measurelands/MeasurelandsCalendarEventCard.tsx"]) {
+    const card = read(file);
+    assert(!card.includes("absolute -right-2 -top-2") && card.includes("<MeasurelandsEventChip"), `${file}: event badges cover the dates, or the asked event has no picture.`);
+  }
+  checks += 2;
+}
 
 console.log(`Measurelands Level 1 answer integrity passed: ${checks} checks.`);

@@ -291,11 +291,12 @@ function StepScene({ task, onCorrect, onWrong }: { task: NavTask; onCorrect: () 
 /* ── Activity C: calendar explorer — jump one week later/earlier (tap the date) ── */
 function ExploreScene({ task, onCorrect, onWrong }: { task: NavTask; onCorrect: () => void; onWrong: () => void }) {
   const earlier = task.direction === "earlier";
+  const twoWeeks = task.stepDays === 14;
   return (
     <Shell badge={task.badgeLabel ?? "Calendar Explorer"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
       <div className="mx-auto mb-3 flex max-w-[480px] items-center justify-center gap-2 rounded-full border border-[rgba(167,139,250,0.34)] bg-[rgba(109,40,217,0.08)] px-4 py-2 text-sm font-black text-[#5b21b6]">
         {earlier ? <ArrowUp className="h-5 w-5" strokeWidth={3} /> : <ArrowDown className="h-5 w-5" strokeWidth={3} />}
-        One week {earlier ? "earlier" : "later"} is one row {earlier ? "up" : "down"}.
+        {twoWeeks ? "Two weeks" : "One week"} {earlier ? "earlier" : "later"} is {twoWeeks ? "two rows" : "one row"} {earlier ? "up" : "down"}.
       </div>
       <CalendarGrid
         days={task.days}
