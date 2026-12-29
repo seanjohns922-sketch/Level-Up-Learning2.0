@@ -507,7 +507,7 @@ const year6WeeklyQuizWeeks: Record<number, Year6WeeklyQuizWeek> = {
       {
         id: "y6w2q10",
         lessonTag: 2,
-        questionText: "Two events happen every 4 and 10 minutes. When do they happen together?",
+        questionText: "Two events happen every 4 and 10 minutes. After how many minutes do they first happen together?",
         answerType: "multipleChoice",
         options: ["10", "20", "40"],
         correctAnswer: "20",
