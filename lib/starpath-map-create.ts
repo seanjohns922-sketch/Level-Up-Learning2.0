@@ -4,9 +4,9 @@ export type StarpathMapCreateTask = Extract<PracticeTask, { kind: "starpathMapCr
 export type StarpathMapPlacement = { r: number; c: number };
 
 function satisfies(subject: StarpathMapPlacement, reference: StarpathMapPlacement, relation: StarpathMapCreateTask["constraints"][number]["relation"]): boolean {
-  // "above/below/left/right of" means anywhere along that axis, not exactly one
-  // cell away. The condition wording ("above") never promises adjacency, and a
-  // map-creation task should accept every layout that reads as correct.
+  // "above/below/left/right of" means in the same column (or row), any distance
+  // away, never diagonally. The Level 3 condition wording says "directly above",
+  // so a layout that reads as correct is always accepted.
   if (relation === "above") return subject.c === reference.c && subject.r < reference.r;
   if (relation === "below") return subject.c === reference.c && subject.r > reference.r;
   if (relation === "leftOf") return subject.r === reference.r && subject.c < reference.c;

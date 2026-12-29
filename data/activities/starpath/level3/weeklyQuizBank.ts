@@ -199,9 +199,9 @@ function mapClues(index: number, target: number): PracticeTask {
 
 function mapCreate(index: number, target: number, count: 1 | 2 | 3): PracticeTask {
   const relations: Array<{ subjectId: string; relation: Relation; referenceId: string; text: string }> = [
-    { subjectId: "workshop", relation: "above", referenceId: "launchpad", text: "The Workshop is above the Launchpad." },
-    { subjectId: "garden", relation: "rightOf", referenceId: "launchpad", text: "The Moon Garden is right of the Launchpad." },
-    { subjectId: "shelter", relation: "below", referenceId: "garden", text: "The Shelter is below the Moon Garden." },
+    { subjectId: "workshop", relation: "above", referenceId: "launchpad", text: "The Workshop is directly above the Launchpad." },
+    { subjectId: "garden", relation: "rightOf", referenceId: "launchpad", text: "The Moon Garden is directly right of the Launchpad." },
+    { subjectId: "shelter", relation: "below", referenceId: "garden", text: "The Shelter is directly below the Moon Garden." },
   ];
   const shifted = rotate(relations, index).slice(0, count);
   const used = new Set(shifted.flatMap((constraint) => [constraint.subjectId, constraint.referenceId]));

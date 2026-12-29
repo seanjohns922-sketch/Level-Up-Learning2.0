@@ -17,16 +17,16 @@ const ALL: Record<string, Landmark> = {
 
 const SPECS: Spec[][] = [
   [
-    { landmarks: [ALL.tent!, ALL.fire!], constraints: [{ subjectId: "tent", relation: "above", referenceId: "fire", text: "The Space Tent is above the Signal Fire." }] },
-    { landmarks: [ALL.rover!, ALL.dome!, ALL.flag!], constraints: [{ subjectId: "rover", relation: "leftOf", referenceId: "dome", text: "The Rover is left of the Moon Dome." }, { subjectId: "flag", relation: "below", referenceId: "rover", text: "The Flag is below the Rover." }] },
+    { landmarks: [ALL.tent!, ALL.fire!], constraints: [{ subjectId: "tent", relation: "above", referenceId: "fire", text: "The Space Tent is directly above the Signal Fire." }] },
+    { landmarks: [ALL.rover!, ALL.dome!, ALL.flag!], constraints: [{ subjectId: "rover", relation: "leftOf", referenceId: "dome", text: "The Rover is directly left of the Moon Dome." }, { subjectId: "flag", relation: "below", referenceId: "rover", text: "The Flag is directly below the Rover." }] },
   ],
   [
-    { landmarks: [ALL.rover!, ALL.dome!, ALL.flag!], constraints: [{ subjectId: "rover", relation: "leftOf", referenceId: "dome", text: "The Rover is left of the Moon Dome." }, { subjectId: "flag", relation: "below", referenceId: "rover", text: "The Flag is below the Rover." }] },
-    { landmarks: [ALL.observatory!, ALL.dome!, ALL.fire!], constraints: [{ subjectId: "observatory", relation: "above", referenceId: "dome", text: "The Observatory is above the Moon Dome." }, { subjectId: "fire", relation: "rightOf", referenceId: "dome", text: "The Signal Fire is right of the Moon Dome." }] },
+    { landmarks: [ALL.rover!, ALL.dome!, ALL.flag!], constraints: [{ subjectId: "rover", relation: "leftOf", referenceId: "dome", text: "The Rover is directly left of the Moon Dome." }, { subjectId: "flag", relation: "below", referenceId: "rover", text: "The Flag is directly below the Rover." }] },
+    { landmarks: [ALL.observatory!, ALL.dome!, ALL.fire!], constraints: [{ subjectId: "observatory", relation: "above", referenceId: "dome", text: "The Observatory is directly above the Moon Dome." }, { subjectId: "fire", relation: "rightOf", referenceId: "dome", text: "The Signal Fire is directly right of the Moon Dome." }] },
   ],
   [
-    { landmarks: [ALL.rover!, ALL.dome!, ALL.flag!, ALL.observatory!], constraints: [{ subjectId: "rover", relation: "leftOf", referenceId: "dome", text: "The Rover is left of the Moon Dome." }, { subjectId: "flag", relation: "below", referenceId: "rover", text: "The Flag is below the Rover." }, { subjectId: "observatory", relation: "above", referenceId: "dome", text: "The Observatory is above the Moon Dome." }] },
-    { landmarks: [ALL.tent!, ALL.fire!, ALL.rover!, ALL.flag!], constraints: [{ subjectId: "tent", relation: "above", referenceId: "fire", text: "The Space Tent is above the Signal Fire." }, { subjectId: "rover", relation: "rightOf", referenceId: "fire", text: "The Rover is right of the Signal Fire." }, { subjectId: "flag", relation: "below", referenceId: "rover", text: "The Flag is below the Rover." }] },
+    { landmarks: [ALL.rover!, ALL.dome!, ALL.flag!, ALL.observatory!], constraints: [{ subjectId: "rover", relation: "leftOf", referenceId: "dome", text: "The Rover is directly left of the Moon Dome." }, { subjectId: "flag", relation: "below", referenceId: "rover", text: "The Flag is directly below the Rover." }, { subjectId: "observatory", relation: "above", referenceId: "dome", text: "The Observatory is directly above the Moon Dome." }] },
+    { landmarks: [ALL.tent!, ALL.fire!, ALL.rover!, ALL.flag!], constraints: [{ subjectId: "tent", relation: "above", referenceId: "fire", text: "The Space Tent is directly above the Signal Fire." }, { subjectId: "rover", relation: "rightOf", referenceId: "fire", text: "The Rover is directly right of the Signal Fire." }, { subjectId: "flag", relation: "below", referenceId: "rover", text: "The Flag is directly below the Rover." }] },
   ],
 ];
 

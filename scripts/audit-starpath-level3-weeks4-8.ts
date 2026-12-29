@@ -44,6 +44,20 @@ assert.equal(getStarpathQuizTasks("level-3", 8), null, "Week 8 must not launch a
 const production = getPosttestForLevel(3, "space")?.questions ?? [];
 assert.deepEqual(production.map((item) => item.id), LEVEL3_STARPATH_INDEPENDENT_POSTTEST_ITEMS.map((item) => item.id), "Week 8 must launch the independent production Post-Test");
 
+// SP3-15: map-creation clues say "directly", because the marking wants the same row or column.
+for (const week of [5, 7]) {
+  for (const task of (getStarpathQuizTasks("level-3", week) ?? []).filter((item) => item.kind === "starpathMapCreate")) {
+    for (const constraint of (task as unknown as { constraints: Array<{ text: string }> }).constraints) assert(/ is directly /.test(constraint.text), `Week ${week} quiz clue "${constraint.text}" does not say "directly".`);
+  }
+}
+for (const id of Object.keys(LEVEL_THREE_LESSON_CONTENT)) {
+  for (const activity of LEVEL_THREE_LESSON_CONTENT[id]!.createTaskSet().activities) {
+    const task = activity();
+    if (task.kind !== "starpathMapCreate") continue;
+    for (const constraint of task.constraints) assert(/ is directly /.test(constraint.text), `${id} clue "${constraint.text}" does not say "directly".`);
+  }
+}
+
 // SP3-01, SP3-02, SP3-11, SP3-18: Week 6 steering. The heading answer is any direction and rarely
 // the start; the first move is left, forward or right about equally; the read-aloud never says
 // where the landmark is; the rover is drawn as a rover.
