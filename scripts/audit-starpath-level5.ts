@@ -23,6 +23,8 @@ import { weeklyQuizFingerprint } from "@/lib/weekly-quiz-contract";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
 import { buildLevelFiveVoyageQuiz } from "@/data/activities/starpath/level5/weeklyQuizzes";
 import { secondMoveImage, symmetriesOf } from "@/data/activities/starpath/level5/reviewTasks";
+import { STARPATH_LESSON_COACHING } from "@/data/starpath/coaching";
+import { resolveCoachingKey } from "@/lib/skill-coaching";
 
 import { QUIZ_ATTEMPTS } from "./test-support/quiz-attempts";
 
@@ -370,6 +372,17 @@ check(/Answer recorded\. You can change it before finishing the quiz\.[\s\S]+Cha
       check(inBounds(task.shape, task.bounds) && inBounds(task.image ?? task.shape, task.bounds), `${lessonId}: ${mode} figure leaves the grid`);
     }
     if (mode === "symmetry") check(new Set(items.map((task) => symmetriesOf(task.shape))).size === 4, `${lessonId}: every symmetry answer must come up`);
+  }
+}
+
+// L5-16: every Level 5 lesson has its own written coaching, as Ground and Level 1 do, with a short tip.
+for (let week = 1; week <= 8; week += 1) {
+  for (let lesson = 1; lesson <= 3; lesson += 1) {
+    const lessonId = `y5-space-w${week}-l${lesson}`;
+    const key = resolveCoachingKey({ realmId: "space", lessonId });
+    const authored = STARPATH_LESSON_COACHING[lessonId];
+    check(key === lessonId && !!authored && Object.values(authored).every((line) => line.trim().length > 0), `${lessonId}: needs its own written coaching`);
+    check(!!authored && authored.tip.split(/\s+/).length <= 15 && !/cyan/i.test(Object.values(authored).join(" ")), `${lessonId}: coaching tip must be under 15 words and never say cyan`);
   }
 }
 
