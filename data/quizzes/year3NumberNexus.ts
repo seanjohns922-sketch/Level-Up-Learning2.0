@@ -1,3 +1,5 @@
+import { choiceSlot } from "@/lib/choice-order";
+
 export type Year3NumberNexusQuizVisual =
   | { type: "dots"; count: number; cols: number; rows: number; dotSize: number; gap: number }
   | { type: "rows"; rows: number[]; dotSize: number; gap: number; rowGap: number }
@@ -33,10 +35,8 @@ function choice(questionId: string, lessonTag: Lesson, prompt: string, answer: s
   const correct = String(answer);
   const values = [...new Set([correct, ...distractors.map(String)])];
   if (values.length < 3) throw new Error(`${questionId} requires at least 3 unique options.`);
-  const rotation = Number(questionId.at(-1)) % Math.min(4, values.length);
-  const base = values.slice(0, 4);
-  const options = [...base.slice(rotation), ...base.slice(0, rotation)];
-  return { id: questionId, lessonTag, kind: "mcq", prompt, options, correctIndex: options.indexOf(correct), ...(visual ? { visual } : {}) };
+  // The answer is listed first here; placeAnswers moves it to its slot for the week.
+  return { id: questionId, lessonTag, kind: "mcq", prompt, options: values.slice(0, 4), correctIndex: 0, ...(visual ? { visual } : {}) };
 }
 
 function rows(rowCount: number, rowSize: number): Year3NumberNexusQuizVisual {
@@ -252,10 +252,34 @@ const WEEK12_COMPARISON_SETS: Array<{ largest: boolean; options: string[] }> = [
   { largest: true, options: ["1/3", "1/4", "1/5", "1/10"] },
 ];
 
+/**
+ * Rotates each question's choices so the answers spread across the slots of the week: every
+ * answer goes to a slot used least so far, never a third time running, with ties broken by a
+ * hash of the question. The result is the same on every build, so saved option indexes hold.
+ */
+function placeAnswers(questions: Draft[]): Draft[] {
+  const used = [0, 0, 0, 0];
+  const recent: number[] = [];
+  return questions.map((question) => {
+    if (!question.options || question.correctIndex === undefined) return question;
+    const count = question.options.length;
+    const start = choiceSlot(`${question.id}|${question.prompt}`, count);
+    const order = Array.from({ length: count }, (_, step) => (start + step) % count);
+    const allowed = order.filter((slot) => !(recent.length >= 2 && recent.at(-1) === slot && recent.at(-2) === slot));
+    const slot = allowed.reduce((best, candidate) => (used[candidate]! < used[best]! ? candidate : best));
+    used[slot]! += 1;
+    recent.push(slot);
+    const shift = (question.correctIndex - slot + count) % count;
+    const options = [...question.options.slice(shift), ...question.options.slice(0, shift)];
+    return { ...question, options, correctIndex: slot };
+  });
+}
+
 export function buildYear3NumberNexusWeeklyQuiz(week: number): Year3NumberNexusQuizQuestion[] {
   if (!Number.isInteger(week) || week < 1 || week > 12) throw new Error(`Unsupported Year 3 Number Nexus week: ${week}`);
+  const drafts = placeAnswers(([1, 2, 3] as const).flatMap((lesson) => buildLesson(week, lesson)));
   return ([1, 2, 3] as const).flatMap((lesson) =>
-    buildLesson(week, lesson).map((question, index) => ({
+    drafts.filter((question) => question.lessonTag === lesson).map((question, index) => ({
       ...question,
       descriptorCodes: descriptorsFor(week, lesson),
       skillId: `y3-number-w${week}-l${lesson}-skill-${index + 1}`,

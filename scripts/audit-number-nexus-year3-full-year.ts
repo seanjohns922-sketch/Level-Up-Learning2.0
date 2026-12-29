@@ -65,6 +65,8 @@ let quizItems = 0;
 const generatedModes = new Set<string>();
 const fractionDenominators = new Set<number>();
 const quizIds = new Set<string>();
+const quizAnswerSlots = [0, 0, 0, 0];
+const quizBlockPatterns = new Map<string, number>();
 
 assert.equal(YEAR3_PROGRAM.length, 12, "Level 3 must contain exactly 12 weeks.");
 for (const week of YEAR3_PROGRAM) {
@@ -281,6 +283,22 @@ for (let week = 1; week <= 12; week += 1) {
     quizItems += 1;
   }
 
+  // N3-01: no answer slot may repeat three times running, and answers spread over the year.
+  const slots = quiz.filter((item) => item.kind === "mcq").map((item) => item.correctIndex!);
+  slots.forEach((slot, index) => {
+    quizAnswerSlots[slot]! += 1;
+    assert(index < 2 || slot !== slots[index - 1] || slot !== slots[index - 2], `Week ${week} puts three answers running in slot ${slot + 1}.`);
+  });
+  for (const lessonTag of [1, 2, 3] as const) {
+    const block = quiz.filter((item) => item.lessonTag === lessonTag && item.kind === "mcq");
+    if (block.length === 5) {
+      const pattern = block.map((item) => item.correctIndex).join("");
+      quizBlockPatterns.set(pattern, (quizBlockPatterns.get(pattern) ?? 0) + 1);
+    }
+  }
+  const again = buildYear3NumberNexusWeeklyQuiz(week);
+  assert.deepEqual(again.map((item) => item.options ?? null), quiz.map((item) => item.options ?? null), `Week ${week} quiz options change between builds.`);
+
   if (week === 2) assert(quiz.slice(0, 5).every((item) => item.visual?.type === "dots"), "Week 2 collection-estimation quiz items require collection visuals.");
   if (week === 1) {
     const numeralWritingItems = quiz.filter((item) => item.lessonTag === 1);
@@ -307,6 +325,15 @@ for (let week = 1; week <= 12; week += 1) {
   if (week === 9) assert(quiz.some((item) => item.visual?.type === "money"), "Week 9 quiz omits Australian money visuals.");
   if (week === 10) assert(quiz.some((item) => item.prompt.includes("If the input is even")), "Week 10 quiz omits decision algorithms.");
   if (week === 11 || week === 12) assert(quiz.some((item) => item.visual?.type === "fraction"), `Week ${week} quiz omits fraction visuals.`);
+}
+
+{
+  const total = quizAnswerSlots.reduce((sum, count) => sum + count, 0);
+  const fourOption = quizAnswerSlots.slice(0, 3).map((count) => count / total);
+  assert(fourOption.every((share) => share >= 0.18 && share <= 0.4), `Weekly quiz answers bunch in some slots: ${JSON.stringify(quizAnswerSlots)}.`);
+  const blocks = [...quizBlockPatterns.values()].reduce((sum, count) => sum + count, 0);
+  assert(Math.max(...quizBlockPatterns.values()) <= Math.max(1, blocks / 3), `Multiple-choice lesson blocks repeat one answer-slot pattern: ${JSON.stringify(Object.fromEntries(quizBlockPatterns))}.`);
+  console.log(`Weekly quiz answer slots across the year: ${JSON.stringify(quizAnswerSlots)}.`);
 }
 
 const blueprint = NUMBER_NEXUS_ASSESSMENT_BLUEPRINTS.find((item) => item.level === 3);
