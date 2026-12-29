@@ -146,9 +146,10 @@ function buildWhatsWrongTask(memory: LessonMemory): CapacityTask {
         ? { unit: "measuringJug", count: Math.max(2, Math.round(target.cups / 4)) }
         : { unit: "cup", count: target.cups },
     },
-    problemOptions: spoonProblem
-      ? ["Too many measurements", "The container is broken", "Water disappeared"]
-      : ["The measuring unit is too large", "It gives a bigger number", "The cup is too tall"],
+    // Believable wrong reasons, in a fresh order each time (the answer was always first).
+    problemOptions: shuffle(spoonProblem
+      ? ["Too many measurements", "The spoon is too big", "Spoons are the wrong shape"]
+      : ["The measuring unit is too large", "It gives a bigger number", "The container is the wrong shape"]),
     correctProblem: spoonProblem ? "Too many measurements" : "The measuring unit is too large",
     feedback: {
       correct: "Yes — the unit makes the job harder.",
@@ -176,7 +177,7 @@ function buildProTask(memory: LessonMemory): CapacityTask {
         count: correct === "bucket" ? Math.max(2, Math.round(target.cups / 8)) : Math.max(2, Math.round(target.cups / 4)),
       },
     },
-    problemOptions: ["It is quicker and easier.", "It makes a bigger number.", "It looks nicer."],
+    problemOptions: shuffle(["It is quicker and easier.", "It makes a bigger number.", "It holds less each time."]),
     correctProblem: "It is quicker and easier.",
     feedback: {
       correct: "It is quicker and easier.",
@@ -192,7 +193,7 @@ function buildWhyTask(): CapacityTask {
     prompt: "Why should we choose a sensible measuring unit?",
     speakText: "Why should we choose a sensible measuring unit?",
     badgeLabel: "Why This Unit?",
-    problemOptions: ["It makes measuring easier.", "It gives a bigger number.", "It looks nicer."],
+    problemOptions: shuffle(["It makes measuring easier.", "It gives a bigger number.", "It uses the most units."]),
     correctProblem: "It makes measuring easier.",
     feedback: {
       correct: "Yes — sensible units make measuring easier.",

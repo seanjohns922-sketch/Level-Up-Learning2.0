@@ -42,7 +42,11 @@ type Task = {
   monthLabel?: string;
   days?: number;
   paths?: Array<{ objectLabel?: string; label?: string }>;
+  problemOptions?: string[];
+  correctProblem?: string;
 };
+// Where the right reason sits in "What's wrong?" / "Why this unit?" (fairJudge) questions.
+const fairJudgeSlots = new Set<number>();
 
 const MONTH_DAYS: Record<string, number> = {
   January: 31, February: 28, March: 31, April: 30, May: 31, June: 30,
@@ -106,6 +110,10 @@ for (let run = 0; run < RUNS; run += 1) {
           const names = task.paths.map((path) => path.objectLabel ?? path.label ?? "");
           assert.equal(new Set(names).size, names.length, `${where} shows the same object twice: ${names.join(", ")}.`);
         }
+        if (task.scene === "fairJudge" && task.problemOptions && task.correctProblem) {
+          fairJudgeSlots.add(task.problemOptions.indexOf(task.correctProblem));
+          assert(!task.problemOptions.some((option) => /disappeared|broken|looks nicer|too tall/i.test(option)), `${where} offers a joke reason: ${task.problemOptions.join(" / ")}.`);
+        }
         if (task.scene === "whichCount") {
           const [first, second] = [...task.prompt.matchAll(/counted (\d+)/g)].map((match) => Number(match[1]));
           const answer = Number(task.correctAnswer);
@@ -142,6 +150,7 @@ for (let run = 0; run < RUNS; run += 1) {
 }
 
 assert(introsChecked > 0, "No intro narration was checked.");
+assert(fairJudgeSlots.size >= 3, `The right reason always sits in the same slots: ${[...fairJudgeSlots].join(", ")}.`);
 assert.equal(whichCountRight.size, 4, `"Which count is correct?" always has the same child right or the same slip: ${[...whichCountRight].join(", ")}.`);
 
 const readClockAnswerSlots = new Set<number>();
