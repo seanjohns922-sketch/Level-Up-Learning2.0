@@ -274,7 +274,7 @@ function buildLesson(week: number, lesson: Lesson): DraftQuestion[] {
         ["A game has 13 tokens. 5 are used. How many tokens remain?", 8],
         ["Sam has 7 tokens and wins 6 more. How many tokens does Sam have now?", 13],
         ["There are 15 tokens in the box. 9 are taken out. How many are left in the box?", 6],
-        ["Ana has 8 tokens. Ben has 4 more than Ana. How many tokens does Ben have?", 12],
+        ["Ana has 8 tokens. Ana wins 4 more. How many tokens does Ana have now?", 12],
         ["There are 14 tokens on the board. 4 roll away. How many are still on the board?", 10],
       ];
       const [prompt, answer] = stories[index]!;

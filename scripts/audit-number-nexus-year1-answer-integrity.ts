@@ -183,6 +183,8 @@ let checks = 0;
     assert(!/how many more|shared|seats|and \d+ (big|small)/i.test(question.prompt), `${question.id} is a story type Week 7 does not teach: ${question.prompt}`);
   }
   const story = lessonOf(7, 2);
+  // Week 7 Lesson 2 practises join and take-away stories, never "more than" comparisons (29 Dec re-check).
+  for (const question of story) assert(!/more than/.test(question.prompt), `${question.id} is a comparison story Week 7 does not teach: ${question.prompt}`);
   assert(story.some((question) => /\b(more|wins)\b/.test(question.prompt)) && story.some((question) => /\b(used|taken|away)\b/.test(question.prompt)), "Week 7 Lesson 2 'Apply addition and subtraction' is one operation.");
   const answers = story.map((question) => Number(question.correctValue));
   assert(answers.some((answer, index) => index > 0 && answer < answers[index - 1]!), "Week 7 Lesson 2 answers count up in order.");
