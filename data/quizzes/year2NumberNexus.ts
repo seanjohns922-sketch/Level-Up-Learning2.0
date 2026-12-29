@@ -377,7 +377,7 @@ function buildLesson(week: number, lesson: Lesson): DraftQuestion[] {
       return choice(questionId, lesson, "Which multiplication sentence matches the array?", `${groupCount} × ${groupSize} = ${groupCount * groupSize}`, [`${groupCount} + ${groupSize} = ${groupCount * groupSize}`, `${groupCount * groupSize} ÷ ${groupSize} = ${groupSize}`, `${groupCount} × ${groupCount} = ${groupCount * groupSize}`], rows(groupCount, groupSize));
     }
     if (week === 9 && lesson === 3) {
-      const groups = [3, 4, 5, 6, 3][index]!;
+      const groups = [3, 4, 5, 7, 3][index]!;
       const each = [2, 5, 10, 2, 10][index]!;
       const repeated = Array.from({ length: groups }, () => each).join(" + ");
       return choice(questionId, lesson, `Which multiplication sentence matches ${repeated}?`, `${groups} × ${each} = ${groups * each}`, [`${groups} + ${each} = ${groups * each}`, `${each} × ${each} = ${groups * each}`, `${groups * each} ÷ ${groups} = ${groups}`], rows(groups, each));
