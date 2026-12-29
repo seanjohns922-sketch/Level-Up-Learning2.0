@@ -111,7 +111,7 @@ const JUSTIFY: Justify[] = [
   { objectId: "cone", prompt: "Why is the Rocket Nose the best tip?", correct: "Because it comes to a point", wrong: ["Because it stacks", "Because it is a flat box"] },
   { objectId: "cube", prompt: "Why is the Cargo Crate a good storage box?", correct: "Its flat surfaces let it stack", wrong: ["Its curved surface makes it roll", "It has a point"] },
   { objectId: "cylinder", prompt: "Why can the Fuel Tank roll and stack?", correct: "It has one curved surface and two flat ends", wrong: ["It has only flat surfaces", "It has a pointed end"] },
-  { objectId: "prism", prompt: "Why is the long Supply Block useful as a platform?", correct: "It is long, flat and stable", wrong: ["It rolls in every direction", "It has a pointed end"] },
+  { objectId: "prism", prompt: "Why is the long Supply Box useful as a platform?", correct: "It is long, flat and stable", wrong: ["It rolls in every direction", "It has a pointed end"] },
   { objectId: "sphere", prompt: "Why is the Planet Ball useful as a signal globe?", correct: "It looks round from every direction", wrong: ["It stacks neatly", "It has a long flat surface"] },
   { objectId: "pyramid", prompt: "Why is the Beacon Pyramid useful for a pointed marker?", correct: "Its triangular faces meet at a top vertex", wrong: ["It has one curved surface", "It has no edges"] },
 ];

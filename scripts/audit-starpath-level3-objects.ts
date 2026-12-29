@@ -108,4 +108,22 @@ assert.equal(
   "The weekly quiz must use independent construction decisions, not whole-model lesson interactions"
 );
 
+// SP3-07, SP3-12, SP3-13: naming tasks show the picture only; a clue never fits two objects shown.
+{
+  const meet = createMeetTheObjectsTaskSet();
+  const find = createFindTheObjectTaskSet();
+  const shown = [
+    ...[0, 1, 2].flatMap(() => meet.activities.map((activity) => activity() as PracticeTask)),
+    ...[0, 1, 2, 3, 4, 5, 6, 7].flatMap(() => find.activities.map((activity) => activity() as PracticeTask)),
+    ...buildLevelThreeWeek1VoyageQuiz(),
+    ...buildLevelThreeWeek3VoyageQuiz(),
+  ].filter((task): task is StarpathObjectTask => task.kind === "starpathObject");
+  for (const task of shown) {
+    if (task.mode === "name" && /^(?:What 3D object is this\?|Name this object)/.test(task.prompt)) assert(task.scene.every((item) => !item.spaceName) && !/faces?\b/.test(task.prompt), `A naming task names the answer: "${task.prompt}" ${JSON.stringify(task.scene.map((item) => item.spaceName))}`);
+    const ids = task.scene.map((item) => item.id);
+    if (/cargo crate/.test(task.prompt)) assert(!ids.includes("prism"), "The cargo-crate clue shows both the cube and the rectangular prism.");
+    if (/ends at one point|narrows to one point/.test(task.prompt)) assert(!/(?:^|\s)a nose piece that ends/.test(task.prompt) || !ids.includes("pyramid"), `"${task.prompt}" fits the cone and the square pyramid.`);
+  }
+}
+
 console.log("Starpath Level 3 objects audit passed: 9 lessons and 3 weekly quizzes checked.");

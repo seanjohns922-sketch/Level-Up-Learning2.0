@@ -29,17 +29,19 @@ export function nameObjectTask(round: number, target: number): PracticeTask {
     prompt: "What 3D object is this?",
     speakText: "Look at the space object. What is it called?",
     target,
-    scene: [sceneOf(obj)],
+    // No Starpath name under the picture: "Beacon Pyramid" would name the answer.
+    scene: [{ ...sceneOf(obj), spaceName: undefined }],
     options,
     correctOptionId: obj.id,
-    feedback: { correct: `Yes — that is a ${obj.label}.`, wrong: `Look at its shape — this one is a ${obj.label}.` },
+    feedback: { correct: `Yes — that is a ${obj.label}.`, wrong: `Look at its faces, edges and vertices: this one is a ${obj.label}.` },
   };
 }
 
 /** `alsoFits` lists objects the clue also describes; they are left out of the scene so only one object fits. */
 type ObjectClue = { objectId: L3ObjectId; prompt: string; speakText: string; alsoFits?: readonly L3ObjectId[] };
 const CONTEXT_CLUES: ObjectClue[] = [
-  { objectId: "cube", prompt: "Find the object shaped like a cargo crate.", speakText: "Find the solid block shaped like a cargo crate." },
+  // A crate can be a cube or a longer box, so the rectangular prism is never shown beside it.
+  { objectId: "cube", prompt: "Find the object shaped like a cargo crate.", speakText: "Find the solid block shaped like a cargo crate.", alsoFits: ["prism"] },
   { objectId: "sphere", prompt: "Find the object shaped like a planet.", speakText: "Find the object that is round all over, like a planet." },
   { objectId: "cylinder", prompt: "Find the object shaped like a fuel tank.", speakText: "Find the object shaped like a fuel tank, with a curved surface and two flat ends." },
   { objectId: "cone", prompt: "Find the object shaped like a rocket nose.", speakText: "Find the object shaped like a rocket nose, with one point." },

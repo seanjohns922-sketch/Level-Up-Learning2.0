@@ -44,9 +44,10 @@ function objectName(index: number, target: number): PracticeTask {
   const alternatives = rotate(OBJECT_IDS.filter((candidate) => candidate !== id), index).slice(0, 2);
   return {
     kind: "starpathObject", mode: "name", target,
-    prompt: `Name this object with ${object.faceDescription}.`,
-    speakText: `Name the object. It has ${object.faceDescription}.`,
-    scene: [scene(id)],
+    // The picture alone: no Starpath name and no face count that names the answer.
+    prompt: "Name this object.",
+    speakText: "Look at the object. What is it called?",
+    scene: [{ ...scene(id), spaceName: undefined }],
     options: rotate([{ id, label: object.label }, ...alternatives.map((candidate) => ({ id: candidate, label: getL3Object(candidate).label }))], index),
     correctOptionId: id, feedback: FEEDBACK,
   };
@@ -117,7 +118,8 @@ const JOBS = [
   { job: "a wheel that rolls forward and stays on an axle", answer: "cylinder", reason: "Its curved surface rolls and its flat ends fit an axle" },
   { job: "a storage block that stacks without rolling", answer: "cube", reason: "Its flat square faces sit on top of each other" },
   { job: "a marker whose flat triangular faces meet at one top vertex", answer: "pyramid", reason: "Its four triangular faces meet at one vertex" },
-  { job: "a nose piece that ends at one point", answer: "cone", reason: "Its curved surface narrows to one vertex" },
+  // "Round" and "curved" rule out the square pyramid, which also ends at one point.
+  { job: "a round nose piece whose curved surface narrows to one point", answer: "cone", reason: "Its curved surface narrows to one vertex" },
   { job: "a signal globe that looks round from every direction", answer: "sphere", reason: "Its one curved surface has no edges or vertices" },
 ] as const;
 
