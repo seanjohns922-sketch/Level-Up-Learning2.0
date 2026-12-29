@@ -1,15 +1,11 @@
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
-import { quizPositionFindTask, quizPositionPictureTask, quizPositionWordTask } from "@/data/activities/starpath/ground/quizTasks";
-import type { PositionRelation } from "./position-objects";
+import { GUIDE_THE_ROVER_CONTENT, HELP_GEOSPIN_CONTENT, HIDDEN_TREASURE_CONTENT } from "./week6Lessons";
+import { voyageQuizFromLessons } from "./lessonQuiz";
+import { buildGroundWeek5VoyageQuiz } from "./week5Quiz";
 
-const RELATIONS: PositionRelation[] = ["above", "below", "beside", "behind", "in-front", "inside"];
-
-// Independent 5-5-5 quiz bank matching Find the Explorer, Help Geospin and Hidden Treasure.
+// Week 6 Voyage Quiz, built from the rebuilt Week 6 lessons: the explorer is the one to find in
+// Find the Explorer, Geospin in Help Geospin, and Hidden Treasure follows two linked clues to the
+// treasure crystal. No question repeats one from the Week 5 quiz.
 export function buildGroundWeek6VoyageQuiz(): PracticeTask[] {
-  const tasks: PracticeTask[] = [];
-  let target = 0;
-  for (let i = 0; i < 5; i += 1) tasks.push(quizPositionFindTask(i + 1, ++target, RELATIONS, 2));
-  for (let i = 0; i < 5; i += 1) tasks.push(quizPositionWordTask(i + 3, ++target, RELATIONS, 2));
-  for (let i = 0; i < 5; i += 1) tasks.push(quizPositionPictureTask(i + 6, ++target, RELATIONS, 2));
-  return tasks;
+  return voyageQuizFromLessons([GUIDE_THE_ROVER_CONTENT, HELP_GEOSPIN_CONTENT, HIDDEN_TREASURE_CONTENT], buildGroundWeek5VoyageQuiz());
 }

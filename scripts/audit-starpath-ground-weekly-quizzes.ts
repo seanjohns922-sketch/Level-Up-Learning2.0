@@ -60,9 +60,9 @@ const builders: Array<{ week: number; build: Builder; lessonKinds: readonly (rea
     week: 6,
     build: buildGroundWeek6VoyageQuiz,
     lessonKinds: [
-      ["starpathPositionFind"],
-      ["starpathPositionWord"],
-      ["starpathPositionPicture"],
+      ["starpathPositionFind", "starpathPositionWord", "starpathPositionPicture"],
+      ["starpathPositionFind", "starpathPositionWord", "starpathPositionPicture"],
+      ["starpathPositionSequence", "starpathPositionPicture"],
     ],
   },
   {
@@ -99,6 +99,12 @@ for (const { week, build, lessonKinds } of builders) {
     );
   }
 
+  // Weeks 5-7 are built from their lessons: no question (or clue trail) is read twice in one quiz.
+  if (week === 5 || week === 6) {
+    const read = quiz.map((task) => `${task.kind}|${"prompt" in task ? task.prompt : ""}|${"steps" in task ? JSON.stringify(task.steps) : ""}`);
+    check(new Set(read).size === read.length, `Ground Week ${week} asks the same question twice.`);
+  }
+
   for (const [index, task] of quiz.entries()) {
     const label = `Ground Week ${week} Question ${index + 1}`;
     check(isPracticeTaskSafe(task), `${label} is blocked by the task-safety gate.`);
@@ -119,6 +125,15 @@ const asked = (task: Task) => task.subjectObject ?? /(?:shows|Where is) (?:the )
   check(quiz.slice(0, 5).every((task) => asked(task) === "explorer"), "Ground Week 5 Lesson 1 quiz is not about the explorer (Where Am I?).");
   check(quiz.slice(5, 10).some((task) => task.kind === "starpathPositionFind" && ["explorer", "geospin"].every((person) => people(task).includes(person))), "Ground Week 5 Lesson 2 quiz never compares people around one shared reference.");
   check(quiz.slice(5, 10).every((task) => people(task).some((person) => person === "explorer" || person === "geospin")), "Ground Week 5 Lesson 2 quiz has an item without a person.");
+}
+
+{
+  const quiz = buildGroundWeek6VoyageQuiz() as Array<Task & { steps?: unknown[]; correctId?: string }>;
+  // Find It names the person it hides; Say Where and Put It There carry the person as the subject.
+  const about = (task: Task & { correctId?: string }) => asked(task) ?? task.placements?.find((placement) => (placement as { id?: string }).id === task.correctId)?.object;
+  check(quiz.slice(0, 5).every((task) => about(task) === "explorer"), "Ground Week 6 Lesson 1 quiz is not about finding the explorer.");
+  check(quiz.slice(5, 10).every((task) => about(task) === "geospin"), "Ground Week 6 Lesson 2 quiz is not about Geospin.");
+  check(quiz.slice(10).some((task) => task.kind === "starpathPositionSequence" && (task.steps?.length ?? 0) >= 2), "Ground Week 6 Lesson 3 quiz never follows two linked clues to the treasure.");
 }
 
 console.log(`Ground Starpath weekly-quiz audit: ${passed} passed, ${failures.length} failed.`);
