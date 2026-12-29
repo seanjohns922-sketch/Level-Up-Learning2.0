@@ -65,8 +65,17 @@ export function convertTask(): Time24Task {
     badgeLabel: "Convert the Time",
     options: to24Options(min),
     correctOption: fmt24(min),
-    feedback: { correct: `Yes — ${fmt12(min)} is ${fmt24(min)}.`, wrong: `After midday, add 12 hours — ${fmt12(min)} is ${fmt24(min)}.` },
+    feedback: { correct: `Yes — ${fmt12(min)} is ${fmt24(min)}.`, wrong: `${to24Rule(min)} — ${fmt12(min)} is ${fmt24(min)}.` },
   };
+}
+
+/** The 12- to 24-hour rule that applies to this time: the "add 12" rule is only true from 1 pm to 11 pm. */
+export function to24Rule(min: number): string {
+  const h24 = Math.floor(min / 60);
+  if (h24 === 0) return "Just after midnight, the hour is 00";
+  if (h24 < 12) return "Before midday, keep the hour";
+  if (h24 === 12) return "Midday hours stay 12";
+  return "After midday, add 12 hours";
 }
 
 export function matchTask(): Time24Task {
@@ -85,8 +94,8 @@ export function matchTask(): Time24Task {
 }
 
 export function mistakeTask(): Time24Task {
-  // Choose a pm time so the "forgot to add 12" trap applies.
-  const h = 12 + randInt(11); // 12..22
+  // Choose a 1 pm to 11 pm time so the "forgot to add 12" trap (and its feedback) is true.
+  const h = 13 + randInt(10); // 13..22
   const min = h * 60 + randInt(12) * 5;
   const wrong = fmt24(min - 720);
   return {
