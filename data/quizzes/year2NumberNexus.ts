@@ -394,7 +394,8 @@ function buildLesson(week: number, lesson: Lesson): DraftQuestion[] {
       }
       const first = [3, 5, 7][index]!;
       const second = [4, 6, 8][index]!;
-      return { ...typed(questionId, lesson, `One item costs $${first} and another costs $${second}. What is the total in dollars?`, first + second), visual: money(first + second) };
+      // No money picture: one of the total would let the child count the answer off the screen.
+      return typed(questionId, lesson, `One item costs $${first} and another costs $${second}. What is the total in dollars?`, first + second);
     }
     if (week === 11 && lesson === 3) {
       const paid = [5, 10, 10, 20, 20][index]!;
