@@ -44,6 +44,7 @@ function workColumn(plan: ColumnPlan) {
   return { answer: writtenAnswer(state), trades };
 }
 const handsOnCounts = new Map<string, number>();
+let compensationTasks = 0;
 
 const expectedWeekCodes: Record<number, readonly string[]> = {
   1: ["AC9M3N01"],
@@ -106,6 +107,12 @@ for (const week of YEAR3_PROGRAM) {
         }
         const handsOn = level3HandsOn(lesson.id, question);
         if (handsOn) handsOnCounts.set(handsOn.kind, (handsOnCounts.get(handsOn.kind) ?? 0) + 1);
+        if (handsOn?.kind === "jumps") {
+          // N3-13: only the compensation lesson rounds up, by a friendly ten at most 5 above the part.
+          if (lesson.id === "y3-w3-l3" && handsOn.part % 10 >= 5) assert(handsOn.roundUp === Math.ceil(handsOn.part / 10) * 10, `${lesson.id} cannot round ${handsOn.part} up on the jumps board.`);
+          if (lesson.id !== "y3-w3-l3") assert.equal(handsOn.roundUp, undefined, `${lesson.id} offers a compensation jump outside Week 3 Lesson 3.`);
+          if (handsOn.roundUp) compensationTasks += 1;
+        }
         if (week.week === 5) {
           assert(handsOn?.kind === "column", `${lesson.id} W5 task has no place-value mat: "${question.prompt}"`);
           const worked = workColumn(handsOn);
@@ -245,6 +252,7 @@ for (const lesson of YEAR3_PROGRAM[5]!.lessons) {
   }
 }
 
+assert(compensationTasks > 0, "Week 3 Lesson 3 never offers a round-up-and-adjust jump (N3-13).");
 assert(generatedModes.has("quantity_estimation"), "Week 2 does not estimate a collection.");
 assert(generatedModes.has("money_equivalence"), "Week 9 does not represent dollar-cent equivalence.");
 assert(generatedModes.has("algorithm_follow") && generatedModes.has("algorithm_decision") && generatedModes.has("algorithm_create"), "Week 10 does not cover all algorithm modes.");

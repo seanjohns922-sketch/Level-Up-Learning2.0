@@ -9,6 +9,11 @@ import { JUMP_SIZES, jumpLine, type JumpMode, type Level3HandsOn } from "@/lib/l
 import { speak } from "@/lib/speak";
 
 const LINE = "jump-line";
+/** Jumps back after rounding up (compensation): never more than the 5 a part is rounded by. */
+const BACK_SIZES = [1, 2, 3, 4, 5] as const;
+
+/** "20 − 1", "3 + 30": the jumps as a number sentence. */
+const signedSum = (jumps: number[]) => jumps.map((size, index) => (index === 0 ? String(size) : `${size < 0 ? "−" : "+"} ${Math.abs(size)}`)).join(" ");
 type Plan = Extract<Level3HandsOn, { kind: "jumps" }>;
 
 /**
@@ -16,8 +21,10 @@ type Plan = Extract<Level3HandsOn, { kind: "jumps" }>;
  * decide to count back or count up (the lesson's real question); then they drag jumps of their own
  * choosing (+3 to the next ten, then +30 ...) onto an open number line, or tap a jump to make it.
  * Each landing is labelled and said aloud, and the jumps add up beside the line. A jump that would
- * go too far is refused with how many are left. The answer is then typed or chosen as the lesson
- * has always asked; the question and its answer are unchanged.
+ * go too far is refused with how many are left. In Week 3 Lesson 3 (compensation) the child may
+ * instead round the part up to a friendly ten (+20 for 19) and then jump back the extra (−1).
+ * The answer is then typed or chosen as the lesson has always asked; the question and its answer
+ * are unchanged.
  */
 export default function ChooseJumps({ plan, onCorrect, onWrong }: {
   plan: Plan;
@@ -25,6 +32,7 @@ export default function ChooseJumps({ plan, onCorrect, onWrong }: {
   onWrong?: (studentAnswer?: string) => void;
 }) {
   const [mode, setMode] = useState<JumpMode | null>(plan.decide ? null : plan.mode);
+  /** Each jump made, signed: a jump back after rounding up is negative. */
   const [jumps, setJumps] = useState<number[]>([]);
   const [refusal, setRefusal] = useState("");
 
@@ -42,8 +50,13 @@ export default function ChooseJumps({ plan, onCorrect, onWrong }: {
 
   function jump(size: number) {
     if (!line || ready) return;
-    if (size > left) {
-      setRefusal(mode === "up" ? `Too far: that jumps past ${line.end}. Only ${left} more to go.` : `Too far: only ${left} more to jump.`);
+    const isRoundUp = size === plan.roundUp && left > 0 && size - left <= 9;
+    if (size > 0 && size > left && !isRoundUp) {
+      setRefusal(left < 0 ? `You are past ${line.end}. Jump back ${-left}.` : mode === "up" ? `Too far: that jumps past ${line.end}. Only ${left} more to go.` : `Too far: only ${left} more to jump.`);
+      return;
+    }
+    if (size < 0 && (left >= 0 || -size > -left)) {
+      setRefusal(left >= 0 ? `Jump back only after you round up past ${line.end}.` : `Too far back: jump back ${-left}.`);
       return;
     }
     setRefusal("");
@@ -92,7 +105,7 @@ export default function ChooseJumps({ plan, onCorrect, onWrong }: {
         <div className="flex flex-col gap-2 rounded-xl bg-[#f0fbf8] px-4 py-3">
           <div className="flex flex-wrap items-center gap-2">
             <span className="w-[86px] text-[14px] font-extrabold uppercase tracking-[0.1em] text-[#0f766e]">{plan.decide ? "2 · Jump" : "Jump"}</span>
-            {JUMP_SIZES.map((size) => (
+            {[...JUMP_SIZES, ...(plan.roundUp && !JUMP_SIZES.includes(plan.roundUp as (typeof JUMP_SIZES)[number]) ? [plan.roundUp] : [])].map((size) => (
               <DragPiece
                 key={size}
                 label={`A jump of ${sign}${size}. Drag it onto the line, or tap to jump`}
@@ -105,11 +118,29 @@ export default function ChooseJumps({ plan, onCorrect, onWrong }: {
               </DragPiece>
             ))}
           </div>
+          {plan.roundUp ? (
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="w-[86px] text-[14px] font-extrabold uppercase tracking-[0.1em] text-[#c2410c]">Back</span>
+              {BACK_SIZES.map((size) => (
+                <DragPiece
+                  key={size}
+                  label={`A jump back of ${size}. Drag it onto the line, or tap to jump back`}
+                  accepts={(target) => target === LINE}
+                  disabled={ready || left >= 0}
+                  onPlace={() => jump(-size)}
+                  className="grid h-[50px] w-[52px] place-items-center rounded-xl border-2 border-b-[5px] border-[#fdba74] bg-white font-[family-name:var(--font-display)] text-[20px] font-black text-[#c2410c] disabled:opacity-40"
+                >
+                  −{size}
+                </DragPiece>
+              ))}
+              <span className="text-[16px] font-bold text-[#3f5f59]">Rounded up past {line.end}? Jump back the extra.</span>
+            </div>
+          ) : null}
           <div className="flex flex-wrap items-center gap-3">
             <span aria-live="polite" className="min-w-0 flex-1 font-[family-name:var(--font-display)] text-[22px] font-black text-[#0f2f2a]">
-              {jumps.length ? `${line.direction === -1 ? "Jumped back" : "Jumps"}: ${jumps.join(" + ")} = ${jumped}` : "No jumps yet"}
+              {jumps.length ? `${line.direction === -1 ? "Jumped back" : "Jumps"}: ${signedSum(jumps)} = ${jumped}` : "No jumps yet"}
               <span className={`ml-2 font-sans text-[17px] font-bold ${refusal ? "text-[#c2410c]" : "text-[#3f5f59]"}`}>
-                {refusal || (ready ? (mode === "up" ? "· The gap is the answer." : `· You landed on ${line.end}.`) : `· ${left} more to ${mode === "up" ? "reach " + line.end : "jump"}`)}
+                {refusal || (ready ? (mode === "up" ? "· The gap is the answer." : `· You landed on ${line.end}.`) : left < 0 ? `· ${-left} past ${line.end}: jump back` : `· ${left} more to ${mode === "up" ? "reach " + line.end : "jump"}`)}
               </span>
             </span>
             <DragSecondaryButton onClick={() => { setJumps(jumps.slice(0, -1)); setRefusal(""); }} disabled={!jumps.length}>Take back</DragSecondaryButton>
@@ -131,10 +162,11 @@ export default function ChooseJumps({ plan, onCorrect, onWrong }: {
 
 /** The open number line with every jump drawn as an arc, its size above and its landing below. */
 function JumpTrack({ start, end, direction, jumps, showEnd }: { start: number; end: number; direction: 1 | -1; jumps: number[]; showEnd: boolean }) {
-  const lo = Math.min(start, end);
-  const span = Math.max(1, Math.abs(end - start));
-  const x = (value: number) => 4 + ((value - lo) / span) * 92;
   const path = jumps.reduce((landed, size) => [...landed, landed[landed.length - 1]! + direction * size], [start]);
+  // A rounded-up jump can pass the end, so the line stretches to every landing.
+  const lo = Math.min(start, end, ...path);
+  const span = Math.max(1, Math.max(start, end, ...path) - lo);
+  const x = (value: number) => 4 + ((value - lo) / span) * 92;
   // Landings closer than this share the line in two staggered rows so their numbers never overlap.
   const labelRow = path.reduce<number[]>((rows, value, index) => {
     const close = index > 0 && Math.abs(x(value) - x(path[index - 1]!)) < 7;
@@ -150,15 +182,15 @@ function JumpTrack({ start, end, direction, jumps, showEnd }: { start: number; e
         {path.slice(1).map((to, index) => {
           const from = path[index]!;
           const rise = Math.min(90, 34 + Math.abs(x(to) - x(from)) * 1.6);
-          return <path key={index} d={`M${x(from)} 128 Q${(x(from) + x(to)) / 2} ${128 - rise} ${x(to)} 128`} fill="none" stroke={jumps[index]! >= 10 ? "#0f9f8f" : "#f97316"} strokeWidth="3.5" strokeLinecap="round" vectorEffect="non-scaling-stroke" />;
+          return <path key={index} d={`M${x(from)} 128 Q${(x(from) + x(to)) / 2} ${128 - rise} ${x(to)} 128`} fill="none" stroke={Math.abs(jumps[index]!) >= 10 ? "#0f9f8f" : "#f97316"} strokeWidth="3.5" strokeLinecap="round" vectorEffect="non-scaling-stroke" />;
         })}
       </svg>
       {path.slice(1).map((to, index) => {
         const from = path[index]!;
         const rise = Math.min(90, 34 + Math.abs(x(to) - x(from)) * 1.6);
         return (
-          <span key={`size-${index}`} className={`absolute -translate-x-1/2 -translate-y-full rounded-full px-2 font-[family-name:var(--font-display)] text-[15px] font-black text-white ${jumps[index]! >= 10 ? "bg-[#0f9f8f]" : "bg-[#f97316]"}`} style={{ left: `${(x(from) + x(to)) / 2}%`, top: 128 - rise / 2 - 4 }}>
-            {direction === 1 ? "+" : "−"}{jumps[index]}
+          <span key={`size-${index}`} className={`absolute -translate-x-1/2 -translate-y-full rounded-full px-2 font-[family-name:var(--font-display)] text-[15px] font-black text-white ${Math.abs(jumps[index]!) >= 10 ? "bg-[#0f9f8f]" : "bg-[#f97316]"}`} style={{ left: `${(x(from) + x(to)) / 2}%`, top: 128 - rise / 2 - 4 }}>
+            {direction * jumps[index]! > 0 ? "+" : "−"}{Math.abs(jumps[index]!)}
           </span>
         );
       })}

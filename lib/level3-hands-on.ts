@@ -19,9 +19,10 @@ export type Level3HandsOn =
   /**
    * W3 L2-L3, W4 L1-L2: drag chosen jumps onto an open number line. "add" jumps on by `part` from
    * `total`; "back" jumps back by `part` from `total`; "up" counts up from `part` to `total` (the gap
-   * is the answer). W4 L1 asks the child to decide between counting back and up first.
+   * is the answer). W4 L1 asks the child to decide between counting back and up first. W3 L3
+   * (compensation) also offers `roundUp`, the next ten above the part, then a jump back to fix it.
    */
-  | { kind: "jumps"; mode: JumpMode; total: number; part: number; decide?: { quicker: "back" | "up"; reason: string }; response: Level3Response }
+  | { kind: "jumps"; mode: JumpMode; total: number; part: number; decide?: { quicker: "back" | "up"; reason: string }; roundUp?: number; response: Level3Response }
   /** W4 L3, W6: one part-part-whole bar per step. A take-away step puts its start in the whole; an add step puts both numbers in the parts. */
   | { kind: "bar"; steps: BarStep[]; knownFact?: string; response: Level3Response }
   /** W7: equal groups as rows; touching each row counts on (and builds the repeated addition), then answer. */
@@ -165,7 +166,10 @@ function jumpsPlan(week: number, lesson: number, question: Year2QuestionData): L
     const match = /^Solve (\d+) \+ (\d+)\.$/.exec(prompt);
     if (!match) return null;
     const [a, b] = [Number(match[1]), Number(match[2])];
-    return a + b === answer ? { kind: "jumps", mode: "add", total: a, part: b, response } : null;
+    if (a + b !== answer) return null;
+    // Compensation (Lesson 3): a part just under a ten can be rounded up, then the extra taken back.
+    const roundUp = lesson === 3 ? compensationJump(b) : null;
+    return { kind: "jumps", mode: "add", total: a, part: b, ...(roundUp ? { roundUp } : {}), response };
   }
   if (lesson === 1) {
     const match = /^Solve (\d+) - (\d+)\. Decide first: count back or count up\.$/.exec(prompt);
@@ -330,6 +334,12 @@ export function jumpLine(mode: JumpMode, total: number, part: number) {
   if (mode === "add") return { start: total, end: total + part, direction: 1 as const, goal: part };
   if (mode === "back") return { start: total, end: total - part, direction: -1 as const, goal: part };
   return { start: part, end: total, direction: 1 as const, goal: total - part };
+}
+
+/** The friendly ten a part rounds up to when it is 5 or less below it (19 -> 20, 8 -> 10), or null. */
+export function compensationJump(part: number) {
+  const roundUp = Math.ceil(part / 10) * 10;
+  return roundUp - part >= 1 && roundUp - part <= 5 ? roundUp : null;
 }
 
 /** The jump sizes on offer: every one-digit jump, and tens to bridge quickly. */
