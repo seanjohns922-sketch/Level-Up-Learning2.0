@@ -937,55 +937,55 @@
   },
   "7/measurement/1/1": {
     "title": "Derive triangle area",
-    "signature": "558a1ebf9cdd7638561b4b32903bd6035482c6eba65a97de0573d9de0120100b"
+    "signature": "1bfcdc335243c4e8ac649a618cc97af2cce35b450820d7019d973875e9fd667c"
   },
   "7/measurement/1/2": {
     "title": "Use perpendicular height",
-    "signature": "13eb393888667f0756f330e6e75ef3eb17c27d90b5f08c83328851468ba347dc"
+    "signature": "487cfad529164d5ecff9f20c38180435bd896e320894e87d6ff92890452b31d9"
   },
   "7/measurement/1/3": {
     "title": "Build parallelogram area",
-    "signature": "f4bf80d982cc320cf3270f9b69e9e164e5589325223d7a97017c184083bb8bdc"
+    "signature": "a3c77aa35d96a00c400dfafab72c50d11284ba4de90f26b3b55bc51f9b6a8773"
   },
   "7/measurement/2/1": {
     "title": "Recover a missing height",
-    "signature": "2f047416aea904bf04ad7959798f202d10050f8af6fcd8e1cfa49d830b2f924e"
+    "signature": "2daccac446c413096eefb603ebae93e2d8813f44a570fc64473b18db39ba27f0"
   },
   "7/measurement/2/2": {
     "title": "Compare area models",
-    "signature": "f676fb816ec4a171355a8538378fc9c0aaf193b80ccebc8acd44f3b1a20cc503"
+    "signature": "77f42aa6f4c9af11b60ff5e6ad4214fa003ffae39e90bd3d13769c8e0fc40491"
   },
   "7/measurement/2/3": {
     "title": "Plan materials and costs",
-    "signature": "80f73cc565d54e397b92b37106fcece22bbe894fc7571fe3a4cfbb145a2e7924"
+    "signature": "ec764384bc23c8b40fc4b25d2b1cd32ce30af4004dc36c68fe4e0a93092b1e3f"
   },
   "7/measurement/3/1": {
     "title": "Count equal layers",
-    "signature": "459955f9af8bce4211c1b7b34e341b8bbd3f985a48e9af0282aabb7f6b5c1a5d"
+    "signature": "6f190b7a7603ce1897269412e4f006ebd41ca63b658ae91302da91647183feb3"
   },
   "7/measurement/3/2": {
     "title": "Use a constant cross-section",
-    "signature": "9c91cc9ea37f8a49759b4b09389c31efc3dc2d170af9affa38640785771d3a70"
+    "signature": "332689e0bc713d5f36cf3fa4b65233782db10855fcdee03f98f8176635dc061d"
   },
   "7/measurement/3/3": {
     "title": "Build triangular prism volume",
-    "signature": "396ddf701e675e33b43c21b0b7fdffe50e4db04a82210ddd930cd5c1bb822e5d"
+    "signature": "5a1c62d70cc0e4c28468b8fd1b866b9cf4ac013ce317a80804815cb0757440d9"
   },
   "7/measurement/4/1": {
     "title": "Find an unknown prism length",
-    "signature": "a9ede52f6662a0f0268f353295c9e0bea49ac19e6fa4b956cc0f832cda1a7c57"
+    "signature": "028c2e7e1d75d6b3a291d4060fe5f153a4735868dd40c3bb09278d3d6ff67034"
   },
   "7/measurement/4/2": {
     "title": "Connect volume and capacity",
-    "signature": "72e75f944816def0acde07c44a31f1d38d45aec0cc34ef9299f34250a150e989"
+    "signature": "cef97f3932b4cec5f951b1be16bcc32fc8b17dc75772b4cb3655e2b5f8775d28"
   },
   "7/measurement/4/3": {
     "title": "Compare storage designs",
-    "signature": "8bf1b230f9a583137de15b350a5a720ab13f11722bf7b5027b031e5ce3e8f409"
+    "signature": "163359b75f5c4390b8d38cc57cee28de08b7d479aa2c3f6e97b4d48e1a0ca5fb"
   },
   "7/measurement/5/1": {
     "title": "Connect radius and diameter",
-    "signature": "72aa78b05a7016a073fc804a84c466ddf1e05ac29df3a3ab1b9c5fc9813bbc6b"
+    "signature": "cb2f31db5660034048eb1c90153000ea81f2033a364bb8e2d1a88bcfab2b53cc"
   },
   "7/measurement/5/2": {
     "title": "Understand pi",
@@ -993,59 +993,59 @@
   },
   "7/measurement/5/3": {
     "title": "Find circumference from diameter",
-    "signature": "d54eac4827fc00cdf288e72af67d697e4e8c2b85ce52650e7adc5d51ad27cdb2"
+    "signature": "e523942972b0030ecc68a351c4dd93364a7ff62dd60d664974bd4f581719600c"
   },
   "7/measurement/6/1": {
     "title": "Find circumference from radius",
-    "signature": "6730afe4527141c0206d5f8bd1d63854419dcdb07ba9bc96d05274daa624a999"
+    "signature": "e72f9ce66c2b3af2716e844dd585d8db844ae79a997daafd275f485f7050bfb6"
   },
   "7/measurement/6/2": {
     "title": "Work backwards around a circle",
-    "signature": "02bbbed3cfd37be8a22d804305c9aa1f2a7974c24a277db6aad8edfa43a2e3c2"
+    "signature": "7c5b71284824e81915368d44c45b991fc38c8b0e98161f5d8060fae31003889d"
   },
   "7/measurement/6/3": {
     "title": "Model circular journeys",
-    "signature": "50da5bc823494909171ee3d77ab9315f5e664c59b06fb7a2fee007d0e7625c68"
+    "signature": "f47638024c45661dbf31e9e64a94229763adcce17416330157cd16ff34ef07c5"
   },
   "7/measurement/7/1": {
     "title": "Recognise corresponding angles",
-    "signature": "4914b7042e0c9cb500715e15d367cc8d13e96171b763819f2747f56ef6998084"
+    "signature": "3b35a4fb1f36056c0193fe94038f4c032b2441a345839fd1e9a34c8c542472e4"
   },
   "7/measurement/7/2": {
     "title": "Recognise alternate angles",
-    "signature": "bb821a4592c2f3f12ea4ad0ef75ad025a2f6a8d4ee794c32ae5e1e2d01d97e2b"
+    "signature": "57e558fc93dd5e6bfd9091f8fff551aa5b23a5fb7770691aefb0fc00daaf33b0"
   },
   "7/measurement/7/3": {
     "title": "Use co-interior angles",
-    "signature": "116b030ce813e36f5d78616c820dc74a920f126768d4e8eb01d2ca2a43531a0c"
+    "signature": "60d6b92f8b376abb938520b98be9456a81dd3d61eff5d9c320d8775e74c71981"
   },
   "7/measurement/8/1": {
     "title": "Find angles with algebra",
-    "signature": "68c2ded7f3c343c89c9b7ccf75b6c3ab6474b5121abf11957592cd67af1cb3cb"
+    "signature": "8b9b602afff41a238f96ccc2f7f6bb3a12504f68a93b278eaf479f04a2874112"
   },
   "7/measurement/8/2": {
     "title": "Test for parallel lines",
-    "signature": "7da21d60e79c1944fe9dff938b250c1febf761bb0acfd910b6cd0a246cdf9385"
+    "signature": "8ce696bea0bd16bcb99f2d28ee5a7e7f3c90f5fd709293939b21c24f4b30164e"
   },
   "7/measurement/8/3": {
     "title": "Model parallel supports",
-    "signature": "4a0a7ae7fb8f7560940327d6abdd9bfeddf0571f5314c0409dba0cfd818d7de8"
+    "signature": "465282d3336decce7935aad7cb42d823903f3839aa61a9051cdcec5bd711b4b8"
   },
   "7/measurement/9/1": {
     "title": "Derive the triangle angle sum",
-    "signature": "3e04fcdf3a355160a4c01df7b628a2263fe46bcc5faeb1e86e398de3709948ca"
+    "signature": "71a065d6a4ea9d5cb1053f88d05ba3cf6b998062c0d62a7e90952a4f45517894"
   },
   "7/measurement/9/2": {
     "title": "Use equal sides and angles",
-    "signature": "9ef6b9b49ae2d2e705e7a57fedb42e0435d1193b80b8be19f3035c55b33f513d"
+    "signature": "72167c9fe7f667df6a21be6443fc5623c113786a1d8ebba6b0823f21c229868a"
   },
   "7/measurement/9/3": {
     "title": "Connect interior and exterior angles",
-    "signature": "f9b9ab3596f6460ec43277134f7f5683621d6e21540a47ebd2960ab39c29df51"
+    "signature": "0ae93d36bcb3f858e68c58fdec4d5910941072738220be135009f43759f76aa1"
   },
   "7/measurement/10/1": {
     "title": "Split a quadrilateral",
-    "signature": "543e4c5f0c0b0fc4a079d593f7efa49989e6978b04406169cb530769b7893de0"
+    "signature": "6af7004969fcc097fd0c85c32571599bd69632c284c9d59046a8ede9b191ba95"
   },
   "7/measurement/10/2": {
     "title": "Generalise polygon sums",
@@ -1057,27 +1057,27 @@
   },
   "7/measurement/11/1": {
     "title": "Scale a recipe",
-    "signature": "3c819bc163646b65e3c03ffa370bc480b00ac76107dec8a1434dcf57ba826842"
+    "signature": "284bc8085f445b59a6dcd154beddd14fcdb7930fab4f400631353e84b01f3c4e"
   },
   "7/measurement/11/2": {
     "title": "Share a measured total",
-    "signature": "03a94e94af8a80657d14d5e1c41e6292c36f6c2bc7a95facd6966c532a3a0eff"
+    "signature": "d8c20298e20d91165616a8c228e7c4b607abebec8f2ac0505ef8ddbc045debff"
   },
   "7/measurement/11/3": {
     "title": "Compare feasible mixtures",
-    "signature": "3ba8d44c43be73730d1a427972506b5b6609ab299f6c30012775231c47234596"
+    "signature": "04bc4648e30b5670ecb383e1367b47d7db2e8875facc32b578fe210ce88e5c02"
   },
   "7/measurement/12/1": {
     "title": "Restore a mixture",
-    "signature": "25356bb2b3f0c15aaa46bd6c549e65039f9052e7b43de9836d9dd9d9ecdac87e"
+    "signature": "8bff95e32389ce98e281a6b76774617a254589c2fdfea2fcafc65b2390b86422"
   },
   "7/measurement/12/2": {
     "title": "Scale a construction plan",
-    "signature": "9dbd2576fe855ac25f0d4d34c1c9e13685c27536a7555eabdd081bdf3d8dc2c1"
+    "signature": "0d19cdfee255ffb42397f6fcf5b9b8038154ddd18c2b3d721ac52e2bbd4c5165"
   },
   "7/measurement/12/3": {
     "title": "Justify a practical plan",
-    "signature": "dd33966749f1191fc6bb9824260141bac227ab0de165ab8fef270276acccc942"
+    "signature": "1e3b7decfaa9e801fe03690d18a0460f7180300bf90dfcc4c231233587988ac8"
   },
   "7/space/1/1": {
     "title": "Recognise cube nets",
