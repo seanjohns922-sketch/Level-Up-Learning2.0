@@ -8,7 +8,7 @@ import { chosenOptionLabel, GENERIC_WRONG_EXPLANATION, getPracticeTaskCorrectAns
 import { Level1LookContext, LessonLevelContext, lessonLevelFromId } from "@/lib/level1-look";
 import { skipJumpPlan, skipJumpPrompt } from "@/lib/level1-hands-on";
 import SkipJumpChoice from "@/components/level1/hands-on/SkipJumpChoice";
-import TouchGroupsChoice from "@/components/level1/hands-on/TouchGroupsChoice";
+import TouchGroupsCount from "@/components/level1/hands-on/TouchGroupsCount";
 import PodiumOrder from "@/components/level1/hands-on/PodiumOrder";
 import GroupPicture from "@/components/week4/GroupPicture";
 import { getLowerLessonGuide, isNativeLessonIntro, lessonNumberFromId } from "@/data/lesson-guides/lower-level";
@@ -145,13 +145,15 @@ const ACTIVITY_BADGE: Partial<Record<PracticeTask["kind"], string>> = {
   howManyGroupsStory: "Group Story",
   howManyGroups: "How Many Groups?",
   groupingEstimate: "Bundle and Count",
+  skipCountNext: "What Comes Next?",
   groupGrabBags: "Fill the Bags",
   groupBoxesTap: "Share into Groups",
   groupBoxesInput: "Share into Groups",
   groupBoxes: "Make Groups",
-  fillTheJar: "Fill the Jar",
+  fillTheJar: "Make the Number",
+  countObjects: "How Many Counters?",
   equalGroupsMcq: "Equal Groups",
-  countCircle: "Count and Circle",
+  countCircle: "Count Out Counters",
   chooseSkipCount: "Which Skip Count?",
   buildStory: "Act Out the Story",
   buildGroupsSkipCount: "Build and Skip Count",
@@ -1656,7 +1658,7 @@ export function PracticeRunner({
 
         {task.kind === "groupCountVisual" && (() => {
           const t = task as GroupCountVisualTask;
-          return <TouchGroupsChoice key={taskNonce} groups={t.groups} perGroup={t.perGroup} options={t.options} onChoose={(opt) => (opt === t.answer ? markCorrect() : markWrong(opt))} />;
+          return <TouchGroupsCount key={taskNonce} groups={t.groups} perGroup={t.perGroup} onSubmit={(n) => (String(n) === t.answer ? markCorrect() : markWrong(String(n)))} />;
         })()}
 
         {task.kind === "count" && (

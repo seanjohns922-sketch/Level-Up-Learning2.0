@@ -99,8 +99,12 @@ function checkHandsOn(task: PracticeTask, lesson: string) {
     case "placeValueDice": reach("mab", lesson); break;
     case "groupingEstimate":
       reach("bundle", lesson);
-      assert(task.answer === String(task.tensGroups * 10 + task.ones) && task.options.includes(task.answer), `${label} bundles into a number its choices do not give.`);
-      assert(task.tensGroups * 10 + task.ones <= 70, `${label} has too many loose counters to bundle by hand.`);
+      assert(task.answer === String(task.tensGroups * 10 + task.ones), `${label} bundles into a different number than it asks.`);
+      // Up to 120 (AC9M1N03) without dragging more than 69 counters: the hard band (70 to 120) starts
+      // with ready-made tens, so only 10 to 29 loose counters are bundled.
+      assert(task.tensGroups * 10 + task.ones <= 120, `${label} goes past 120.`);
+      assert(task.tensGroups * 10 + task.ones - (task.readyTens ?? 0) * 10 <= 69, `${label} has too many loose counters to bundle by hand.`);
+      if (task.difficulty === "hard") assert(task.tensGroups * 10 + task.ones >= 70 && task.tensGroups * 10 + task.ones - (task.readyTens ?? 0) * 10 <= 29, `${label} hard band is not 70 to 120 with ready-made tens.`);
       break;
     case "fillTheJar": case "countCircle":
       reach("bundle", lesson);
@@ -141,7 +145,7 @@ function checkHandsOn(task: PracticeTask, lesson: string) {
       break;
     case "arrayBuilder":
       reach("array", lesson);
-      assert(task.rows * task.cols <= 20 && task.answer === String(task.rows * task.cols) && task.options.includes(task.answer), `${label} builds a different total than it asks.`);
+      assert(task.rows * task.cols <= 20 && task.answer === String(task.rows * task.cols), `${label} builds a different total than it asks.`);
       break;
     case "groupCountVisual":
       reach("touchGroups", lesson);
@@ -290,8 +294,13 @@ for (let week = 1; week <= 12; week += 1) {
     assert(lessonItems(2).every((item) => visualType(item) === "part_whole"), "Week 8 Lesson 2 must assess part-whole diagrams.");
     assert(lessonItems(3).every((item) => visualType(item) === "money"), "Week 8 Lesson 3 must retain the taught money representation.");
   }
-  if (week === 9 || week === 10) {
-    assert(quiz.every((item) => visualType(item) === "rows"), `Week ${week} must assess sharing and grouping with visible equal-group models.`);
+  if (week === 9) {
+    assert([...lessonItems(1), ...lessonItems(2)].every((item) => visualType(item) === "rows"), "Week 9 Lessons 1-2 must assess sharing with visible equal-group models.");
+    // Lesson 3 "Model sharing using materials" (L1-2): the counters arrive unshared and the child shares them.
+    assert(lessonItems(3).every((item) => visualType(item) === "dots" && /^Share \d+ counters equally onto \d+ plates/.test(item.prompt)), "Week 9 Lesson 3 must assess sharing a collection of counters.");
+  }
+  if (week === 10) {
+    assert(quiz.every((item) => visualType(item) === "rows"), "Week 10 must assess grouping with visible equal-group models.");
   }
   if (week === 11) {
     assert(quiz.every((item) => "sequence" in item && Array.isArray(item.sequence) && item.sequence.length >= 2), "Week 11 must assess patterns with visible repeating sequences.");

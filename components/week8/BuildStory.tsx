@@ -8,7 +8,6 @@ export default function BuildStory({ story, mode, start, change, answer, onCorre
   mode: "add" | "subtract";
   start: number;
   change: number;
-  options?: string[];
   answer: number;
   onCorrect?: () => void;
   onWrong?: (studentAnswer?: string) => void;

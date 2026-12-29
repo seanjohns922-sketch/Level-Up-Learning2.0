@@ -101,8 +101,8 @@ export function genY1W1L3_Order(d: Difficulty): PracticeTask {
     kind: "order3",
     prompt:
       direction === "ASC"
-        ? "Put the numbers in order (smallest → largest)."
-        : "Put the numbers in order (largest → smallest).",
+        ? "Put the numbers in order, from least to most."
+        : "Put the numbers in order, from most to least.",
     numbers: nums,
     direction,
     difficulty: d,
@@ -226,7 +226,7 @@ export function genY1W1L2_FillTheJar(d: Difficulty): PracticeTask {
   const [lo, hi] = diffRange(d, [5, 20], [10, 35], [10, 50]);
   return {
     kind: "fillTheJar",
-    prompt: "Fill the jar to the target.",
+    prompt: "Make the number in the ten-frames.",
     config: { minTarget: lo, maxTarget: hi, rounds: 1, increments: [1, 2, 5, 10] },
     difficulty: d,
   };
@@ -237,7 +237,7 @@ export function genY1W1L2(d: Difficulty): PracticeTask {
   return {
     kind: "countObjects",
     prompt: "How many counters?",
-    config: { min: lo, max: hi, rounds: 1, optionsCount: 4 },
+    config: { min: lo, max: hi },
     difficulty: d,
   };
 }
@@ -246,7 +246,7 @@ export function genY1W1L2_CountCircle(d: Difficulty): PracticeTask {
   const [lo, hi] = diffRange(d, [3, 15], [5, 30], [5, 50]);
   return {
     kind: "countCircle",
-    prompt: "Circle the counters.",
+    prompt: "Count out the counters into the ten-frames.",
     config: { minTarget: lo, maxTarget: hi, totalDots: d === "easy" ? 20 : 36, rounds: 1 },
     difficulty: d,
   };

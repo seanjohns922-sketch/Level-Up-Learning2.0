@@ -1,5 +1,6 @@
 "use client";
 
+import { TypedAnswerRow } from "@/components/drag/DragTaskKit";
 import { singularNoun } from "@/data/activities/year1/number-words";
 import { StaticDotRow } from "@/components/StaticDots";
 
@@ -9,7 +10,6 @@ export default function TwoStepGrouping({
   broken,
   itemLabel,
   containerLabel,
-  options,
   answer,
   onCorrect,
   onWrong,
@@ -19,17 +19,11 @@ export default function TwoStepGrouping({
   broken: number;
   itemLabel: string;
   containerLabel: string;
-  options: string[];
   answer: string;
   onCorrect?: () => void;
-  onWrong?: () => void;
+  onWrong?: (studentAnswer?: string) => void;
 }) {
   const total = groups * perGroup;
-
-  function choose(opt: string) {
-    if (opt === answer) onCorrect?.();
-    else onWrong?.();
-  }
 
   return (
     <div className="rounded-lg border border-slate-200 bg-white p-5">
@@ -61,18 +55,7 @@ export default function TwoStepGrouping({
           Total: {total}
         </div>
       </div>
-      <div className="grid gap-2">
-        {options.map((opt, i) => (
-          <button
-            key={`${opt}-${i}`}
-            type="button"
-            onClick={() => choose(opt)}
-            className="w-full text-left px-4 py-3 rounded-xl border border-slate-200 hover:bg-slate-50 font-bold"
-          >
-            {opt}
-          </button>
-        ))}
-      </div>
+      <TypedAnswerRow label="How many are left?" ready waitingNote="" onSubmit={(n) => (String(n) === answer ? onCorrect?.() : onWrong?.(String(n)))} />
     </div>
   );
 }

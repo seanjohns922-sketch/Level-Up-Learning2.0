@@ -16,9 +16,9 @@ function randInt(min: number, max: number) {
 }
 
 /**
- * Fill the jar to a number: counters (one at a time, or a whole ten at once) are dragged into the
- * jar's ten-frames. Full frames close as tens, and the jar is done when it holds exactly the target.
- * A whole ten that would go past the target cannot be picked up, so there is no "too high" to undo.
+ * Make the number: counters (one at a time, or a whole ten at once) are dragged into the ten-frames.
+ * Full frames close as tens, and it is done when the frames hold exactly the target. A whole ten
+ * that would go past the target cannot be picked up, so there is no "too high" to undo.
  */
 export default function FillTheJar({
   config,
@@ -40,11 +40,11 @@ export default function FillTheJar({
   }
 
   return (
-    <DragTaskCard badge="Fill the jar" prompt={`Fill the jar to ${target}.`}>
+    <DragTaskCard badge="Make the number" prompt={`Make ${target} in the ten-frames.`}>
       <BundleTens placed={placed} supply max={target} onAdd={add} onTake={() => setPlaced(Math.max(0, placed - 1))} />
-      <DragHintBar actions={<DragSecondaryButton onClick={() => setPlaced(0)} disabled={placed === 0 || placed === target}>Empty the jar</DragSecondaryButton>}>
-        <span aria-live="polite" className="font-[family-name:var(--font-display)] text-[24px] font-black text-[#0f2f2a]">{placed === target ? `${target}! The jar is full.` : `${placed} in the jar`}</span>
-        <span className="block text-[16px]">{placed ? bundleSummary(placed) : "Drag a counter or a whole ten into the jar, or tap one."}</span>
+      <DragHintBar actions={<DragSecondaryButton onClick={() => setPlaced(0)} disabled={placed === 0 || placed === target}>Start again</DragSecondaryButton>}>
+        <span aria-live="polite" className="font-[family-name:var(--font-display)] text-[24px] font-black text-[#0f2f2a]">{placed === target ? `${target}! You made it.` : `${placed} in the frames`}</span>
+        <span className="block text-[16px]">{placed ? bundleSummary(placed) : "Drag a counter or a whole ten into the frames, or tap one."}</span>
       </DragHintBar>
     </DragTaskCard>
   );

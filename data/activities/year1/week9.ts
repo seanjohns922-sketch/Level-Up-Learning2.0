@@ -5,23 +5,6 @@ function randInt(min: number, max: number) {
   return Math.floor(Math.random() * (max - min + 1)) + min;
 }
 
-function shuffle<T>(arr: T[]) {
-  const a = [...arr];
-  for (let i = a.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [a[i], a[j]] = [a[j], a[i]];
-  }
-  return a;
-}
-
-function makeOptions(answer: number, min = 1, max = 10) {
-  const pool: number[] = [];
-  for (let x = min; x <= max; x += 1) {
-    if (x !== answer) pool.push(x);
-  }
-  return shuffle([answer, ...shuffle(pool).slice(0, 3)]).map(String);
-}
-
 /** A share for "Is this shared equally?": equal plates, or one counter moved from one child to another. */
 export function makeShareFairSplit(groups: number, each: number, isFair: boolean, draw: (count: number) => number = (count) => randInt(0, count - 1)) {
   const distribution = Array.from({ length: groups }, () => each);
@@ -72,24 +55,18 @@ export function generateWeek9Task(lessonId: string, d: Difficulty = "easy"): Pra
     const groups = randInt(gLo, gHi);
     const perGroup = randInt(pLo, pHi);
     const total = groups * perGroup;
-    return { kind: "missingGroupSize", total, groups, options: makeOptions(perGroup, 1, 10), answer: perGroup, difficulty: d };
+    return { kind: "missingGroupSize", total, groups, answer: perGroup, difficulty: d };
   }
 
+  // Lesson 3 "Model sharing using materials": the counters are dealt, dragged onto plates, or a share
+  // is checked for fairness, with up to 20 counters (grouping is Week 10).
   if (lessonId === "y1-w9-l3") {
     const mode = randInt(0, 2);
-    if (mode === 0) {
-      const perBox = randInt(pLo, pHi);
-      const groups = randInt(gLo, gHi);
-      return { kind: "packBoxes", total: perBox * groups, perBox, difficulty: d };
-    }
-    if (mode === 1) {
-      const size = randInt(pLo, pHi);
-      const groups = randInt(gLo, gHi + 1);
-      return { kind: "groupGrabBags", total: size * groups, size, difficulty: d };
-    }
-    const size = randInt(pLo, pHi);
-    const groups = randInt(gLo, gHi + 1);
-    return { kind: "howManyGroups", total: size * groups, size, difficulty: d };
+    const groups = randInt(gLo, gHi);
+    const each = randInt(pLo, Math.min(pHi + 1, Math.floor(20 / groups)));
+    if (mode === 0) return { kind: "shareDeal", total: groups * each, groups, difficulty: d };
+    if (mode === 1) return { kind: "shareDrag", total: groups * each, groups, difficulty: d };
+    return { kind: "shareFair", ...makeShareFairSplit(Math.min(groups, 4), each, Math.random() < 0.5), difficulty: d };
   }
 
   return generateWeek9Task("y1-w9-l1", d);

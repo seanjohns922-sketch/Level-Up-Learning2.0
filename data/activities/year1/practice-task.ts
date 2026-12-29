@@ -442,13 +442,9 @@ export type PracticeTask = (
   | {
       kind: "countObjects";
       prompt: string;
-      options?: number[];
-      answer?: number;
       config?: {
         min?: number;
         max?: number;
-        rounds?: number;
-        optionsCount?: number;
       };
     }
   | {
@@ -2373,7 +2369,6 @@ export type PracticeTask = (
       prompt: string;
       groups: number;
       perGroup: number;
-      options: string[];
       answer: string;
     }
   | {
@@ -2387,8 +2382,17 @@ export type PracticeTask = (
       prompt: string;
       tensGroups: number;
       ones: number;
-      options: string[];
+      /** Tens already bundled when a large collection (70 to 120) starts. */
+      readyTens?: number;
       answer: string;
+    }
+  | {
+      // Level 1 Week 4 Lesson 2: continue a skip count ("15, 20, 25, __") by typing the next number.
+      kind: "skipCountNext";
+      prompt: string;
+      sequence: number[];
+      step: number;
+      answer: number;
     }
   | {
       kind: "addDots";
@@ -2413,7 +2417,6 @@ export type PracticeTask = (
       strategy: "make10" | "double" | "nearDouble";
       a: number;
       b: number;
-      options: number[];
       answer: number;
     }
   | {
@@ -2431,20 +2434,17 @@ export type PracticeTask = (
       kind: "subtractMissingPart";
       total: number;
       part: number;
-      options: string[];
     }
   | {
       kind: "tapGroupsSkipCount";
       groups: number;
       perGroup: number;
-      options: string[];
       answer: string;
     }
   | {
       kind: "buildGroupsSkipCount";
       total: number;
       perGroup: number;
-      options: string[];
       answer: string;
     }
   | {
@@ -2458,21 +2458,18 @@ export type PracticeTask = (
       kind: "arrayBuilder";
       rows: number;
       cols: number;
-      options: string[];
       answer: string;
     }
   | {
       kind: "barGroupModel";
       groups: number;
       perGroup: number;
-      options: string[];
       answer: string;
     }
   | {
       kind: "missingGroupCount";
       perGroup: number;
       total: number;
-      options: string[];
       answer: string;
     }
   | {
@@ -2481,7 +2478,6 @@ export type PracticeTask = (
       perGroup: number;
       itemLabel: string;
       containerLabel: string;
-      options: string[];
       answer: string;
     }
   | {
@@ -2490,7 +2486,6 @@ export type PracticeTask = (
       perGroup: number;
       itemLabel: string;
       containerLabel: string;
-      options: string[];
       answer: string;
     }
   | {
@@ -2500,7 +2495,6 @@ export type PracticeTask = (
       broken: number;
       itemLabel: string;
       containerLabel: string;
-      options: string[];
       answer: string;
     }
   | {
@@ -2539,7 +2533,6 @@ export type PracticeTask = (
       kind: "strategyChoice";
       total: number;
       remove: number;
-      options: number[];
       answer: number;
     }
   | {
@@ -2552,14 +2545,12 @@ export type PracticeTask = (
       kind: "subtractBar";
       total: number;
       remove: number;
-      options: string[];
     }
   | {
       kind: "mentalSubtract";
       strategy: "make10" | "factFamily" | "countUp";
       total: number;
       remove: number;
-      options: string[];
       answer: number;
     }
   | {
@@ -2586,7 +2577,6 @@ export type PracticeTask = (
       op: "add" | "subtract";
       answer: number;
       requireOpChoice?: boolean;
-      options: string[];
       hideEquation?: boolean;
       allowEquationInput?: boolean;
     }
@@ -2644,21 +2634,18 @@ export type PracticeTask = (
       itemB: string;
       priceA: number;
       priceB: number;
-      options: string[];
       answer: number;
     }
   | {
       kind: "moneyHowMuchMore";
       have: number;
       cost: number;
-      options: string[];
       answer: number;
     }
   | {
       kind: "moneyChangeUp";
       paid: number;
       cost: number;
-      options: string[];
       answer: number;
     }
   | {
@@ -2667,7 +2654,6 @@ export type PracticeTask = (
       mode: "add" | "subtract";
       start: number;
       change: number;
-      options: string[];
       answer: number;
     }
   | {
@@ -2677,7 +2663,6 @@ export type PracticeTask = (
       a: number;
       b: number;
       total?: number;
-      options: string[];
       answer: number;
     }
   | {
@@ -2692,7 +2677,6 @@ export type PracticeTask = (
       total: number;
       part: number;
       missing: number;
-      options: string[];
       answer: number;
     }
   | {
@@ -2700,7 +2684,6 @@ export type PracticeTask = (
       story: string;
       a: number;
       b: number;
-      options: string[];
       answer: number;
     }
   | {
@@ -2741,7 +2724,6 @@ export type PracticeTask = (
       kind: "missingGroupSize";
       total: number;
       groups: number;
-      options: string[];
       answer: number;
     }
   | {

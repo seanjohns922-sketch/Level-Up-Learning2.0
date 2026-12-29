@@ -5,7 +5,8 @@ import DragPiece from "@/components/drag/DragPiece";
 /**
  * Order numbers on a podium: each number in the tray is dragged onto a step (or tapped to fill the
  * next empty step), and a placed number is tapped to lift it off again. The steps rise or fall with
- * the order asked for, so the biggest number sits highest when ordering from greatest.
+ * the order asked for, so the biggest number sits highest when ordering from most. Every podium
+ * names its ends "Least" and "Most".
  */
 export default function PodiumBoard({ tray, steps, descending, onPlace, onLift }: {
   /** The numbers to place, in the order they wait. */
@@ -16,7 +17,7 @@ export default function PodiumBoard({ tray, steps, descending, onPlace, onLift }
   onPlace: (value: number, step: number) => void;
   onLift: (step: number) => void;
 }) {
-  const [first, last] = descending ? ["Greatest", "Least"] : ["Least", "Most"];
+  const [first, last] = descending ? ["Most", "Least"] : ["Least", "Most"];
   const place = (value: number, step: number | null) => {
     const index = step ?? steps.indexOf(null);
     if (index >= 0 && steps[index] === null) onPlace(value, index);

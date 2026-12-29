@@ -74,7 +74,7 @@ function genOrderCompare(d: Difficulty, min = 0, max = 120): PracticeTask {
   const count = d === "easy" ? 3 : Math.random() < 0.5 ? 3 : 4;
   const nums = uniqueInts(count, lo, hi);
   const direction = Math.random() < 0.5 ? "ASC" : "DESC";
-  return { kind: "order3", prompt: direction === "ASC" ? "Put the numbers in order (smallest → largest)." : "Put the numbers in order (largest → smallest).", numbers: nums, direction, difficulty: d };
+  return { kind: "order3", prompt: direction === "ASC" ? "Put the numbers in order, from least to most." : "Put the numbers in order, from most to least.", numbers: nums, direction, difficulty: d };
 }
 
 function genBeforeAfter(d: Difficulty, min = 0, max = 120): PracticeTask {

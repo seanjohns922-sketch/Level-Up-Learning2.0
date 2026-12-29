@@ -1,29 +1,20 @@
 "use client";
 
-import { useState } from "react";
+import { TypedAnswerRow } from "@/components/drag/DragTaskKit";
 
 export default function SubtractBar({
   total,
   remove,
-  options,
   onCorrect,
   onWrong,
 }: {
   total: number;
   remove: number;
-  options: string[];
   onCorrect?: () => void;
-  onWrong?: () => void;
+  onWrong?: (studentAnswer?: string) => void;
 }) {
-  const [picked, setPicked] = useState<string | null>(null);
   const answer = total - remove;
   const showFullLabels = total <= 12;
-
-  function choose(opt: string) {
-    setPicked(opt);
-    if (opt === String(answer)) onCorrect?.();
-    else onWrong?.();
-  }
 
   const segments = Array.from({ length: total });
 
@@ -55,10 +46,7 @@ export default function SubtractBar({
             {Array.from({ length: total }).map((_, i) => (
               <div
                 key={i}
-                className={[
-                  "text-center",
-                  i + 1 === answer ? "font-bold text-teal-700" : "",
-                ].join(" ")}
+                className="text-center"
               >
                 {i + 1}
               </div>
@@ -73,22 +61,8 @@ export default function SubtractBar({
         )}
       </div>
 
-      <div className="mt-6 grid gap-3">
-        {options.map((opt, i) => (
-          <button
-            key={`${opt}-${i}`}
-            onClick={() => choose(opt)}
-            className={[
-              "w-full text-left px-5 py-4 rounded-lg border text-2xl font-black transition",
-              picked === opt
-                ? "border-teal-600 bg-teal-50"
-                : "border-slate-200 hover:bg-slate-50",
-            ].join(" ")}
-            type="button"
-          >
-            {opt}
-          </button>
-        ))}
+      <div className="mt-6">
+        <TypedAnswerRow label="How many are left?" ready waitingNote="" onSubmit={(n) => (n === answer ? onCorrect?.() : onWrong?.(String(n)))} />
       </div>
     </div>
   );

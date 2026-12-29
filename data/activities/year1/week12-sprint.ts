@@ -3,6 +3,7 @@
 
 import { patternTokenName, type Year1PatternToken } from "./practice-task";
 import { YEAR1_PATTERN_TOKENS, YEAR1_PATTERN_UNITS } from "./week11";
+import { shuffled } from "./shuffle";
 
 function randInt(min: number, max: number) {
   return Math.floor(Math.random() * (max - min + 1)) + min;
@@ -28,12 +29,12 @@ export function buildOptions(answer: number, near: number[] = []) {
   for (let spread = 1; set.size < 4; spread += 1) {
     for (const n of [answer + spread, answer - spread]) if (n >= 0 && set.size < 4) set.add(n);
   }
-  return Array.from(set).sort(() => Math.random() - 0.5);
+  return shuffled(Array.from(set));
 }
 
 /** The choices for a question: four numbers, or each of a pattern question's token choices once. */
 export function sprintOptions(question: SprintQ): number[] {
-  if (question.pattern) return question.pattern.choices.map((_, index) => index).sort(() => Math.random() - 0.5);
+  if (question.pattern) return shuffled(question.pattern.choices.map((_, index) => index));
   return buildOptions(question.answer, question.near);
 }
 

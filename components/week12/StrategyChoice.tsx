@@ -1,6 +1,7 @@
 "use client";
 
 import { Volume2 } from "lucide-react";
+import { TypedAnswerRow } from "@/components/drag/DragTaskKit";
 import { useState } from "react";
 import { speak } from "@/lib/speak";
 
@@ -11,25 +12,18 @@ type Strategy = (typeof strategies)[number];
 export default function StrategyChoice({
   total,
   remove,
-  options,
   answer,
   onCorrect,
   onWrong,
 }: {
   total: number;
   remove: number;
-  options: number[];
   answer: number;
   onCorrect?: () => void;
-  onWrong?: () => void;
+  onWrong?: (studentAnswer?: string) => void;
 }) {
   const [strategy, setStrategy] = useState<Strategy | null>(null);
   const prompt = `Choose a strategy for ${total} − ${remove}.`;
-
-  function choose(opt: number) {
-    if (opt === answer) onCorrect?.();
-    else onWrong?.();
-  }
 
   return (
     <div className="rounded-lg border border-slate-200 bg-white p-5">
@@ -68,18 +62,8 @@ export default function StrategyChoice({
         </div>
       ) : null}
 
-      <div className="mt-4 grid gap-2">
-        {options.map((opt, i) => (
-          <button
-            key={`${opt}-${i}`}
-            onClick={() => choose(opt)}
-            className="w-full text-left px-4 py-3 rounded-xl border border-slate-200 hover:bg-slate-50 font-bold"
-            type="button"
-            disabled={!strategy}
-          >
-            {opt}
-          </button>
-        ))}
+      <div className="mt-4">
+        <TypedAnswerRow label="Answer" before={`${total} − ${remove} =`} ready={Boolean(strategy)} waitingNote="Choose a strategy first." onSubmit={(n) => (n === answer ? onCorrect?.() : onWrong?.(String(n)))} />
       </div>
     </div>
   );

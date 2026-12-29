@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { TypedAnswerRow } from "@/components/drag/DragTaskKit";
 
 export default function MentalAdd({
   prompt,
@@ -8,7 +8,6 @@ export default function MentalAdd({
   strategy,
   a,
   b,
-  options,
   answer,
   onCorrect,
   onWrong,
@@ -18,13 +17,10 @@ export default function MentalAdd({
   strategy: "make10" | "double" | "nearDouble";
   a: number;
   b: number;
-  options: number[];
   answer: number;
   onCorrect?: () => void;
-  onWrong?: () => void;
+  onWrong?: (studentAnswer?: string) => void;
 }) {
-  const [picked, setPicked] = useState<number | null>(null);
-
   function DotGrid({
     count,
     highlightIndex,
@@ -136,12 +132,6 @@ export default function MentalAdd({
     );
   }
 
-  function choose(v: number) {
-    setPicked(v);
-    if (v === answer) onCorrect?.();
-    else onWrong?.();
-  }
-
   return (
     <div className="rounded-lg border border-slate-200 bg-white p-5">
       <div className="text-sm font-bold text-slate-600">{prompt}</div>
@@ -151,22 +141,8 @@ export default function MentalAdd({
 
       {renderVisual()}
 
-      <div className="mt-6 grid gap-3">
-        {options.map((v, i) => (
-          <button
-            key={`${v}-${i}`}
-            onClick={() => choose(v)}
-            className={[
-              "w-full text-left px-5 py-4 rounded-lg border text-2xl font-black transition",
-              picked === v
-                ? "border-teal-600 bg-teal-50"
-                : "border-slate-200 hover:bg-slate-50",
-            ].join(" ")}
-            type="button"
-          >
-            {v}
-          </button>
-        ))}
+      <div className="mt-6">
+        <TypedAnswerRow label="Total" before={`${equation} =`} ready waitingNote="" onSubmit={(n) => (n === answer ? onCorrect?.() : onWrong?.(String(n)))} />
       </div>
     </div>
   );

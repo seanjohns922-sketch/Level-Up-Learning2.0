@@ -5,15 +5,6 @@ function randInt(min: number, max: number) {
   return Math.floor(Math.random() * (max - min + 1)) + min;
 }
 
-function shuffle<T>(arr: T[]) {
-  const a = [...arr];
-  for (let i = a.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [a[i], a[j]] = [a[j], a[i]];
-  }
-  return a;
-}
-
 const NAMES = ["Tom", "Mia", "Ava", "Leo", "Noah", "Zoe"];
 
 /** The fewest notes and coins from the money tray that make an amount, biggest first. */
@@ -66,14 +57,6 @@ function makeStory(op: "add" | "subtract", d: Difficulty) {
   return { story: `${name} had ${a} ${s.noun}. ${name} ${s.clause(b)}. How many left?`, a, b, op, answer: a - b };
 }
 
-function makeStoryOptions(answer: number) {
-  const pool: number[] = [];
-  for (let x = 0; x <= 20; x += 1) {
-    if (x !== answer) pool.push(x);
-  }
-  return shuffle([answer, ...shuffle(pool).slice(0, 3)]).map(String);
-}
-
 export function generateWeek7Task(
   lessonId: string,
   ctx?: { secondsLeft: number; totalSeconds: number; elapsedSeconds: number },
@@ -98,23 +81,23 @@ export function generateWeek7Task(
       const a = randInt(lo, hi); const b = randInt(lo, hi);
       const story = `You buy an apple ($${a}) and a banana ($${b}). How much altogether?`;
       const answer = a + b;
-      return { kind: "storySolve", story, a, b, op: "add", answer, options: makeStoryOptions(answer), hideEquation: true, allowEquationInput: false, moneyItems: [{ label: "Apple", price: a }, { label: "Banana", price: b }], difficulty: d };
+      return { kind: "storySolve", story, a, b, op: "add", answer, hideEquation: true, allowEquationInput: false, moneyItems: [{ label: "Apple", price: a }, { label: "Banana", price: b }], difficulty: d };
     }
     if (modePick === 1) {
       if (Math.random() < 0.5) {
         const [lo, hi] = diffRange(d, [3, 8], [5, 10], [5, 12]);
         const a = randInt(lo, hi); const b = randInt(1, Math.min(hi, 20 - a));
         const story = `There were ${a} kids on the playground. ${b} more came. How many altogether?`;
-        return { kind: "storySolve", story, a, b, op: "add", answer: a + b, options: makeStoryOptions(a + b), hideEquation: true, allowEquationInput: false, difficulty: d };
+        return { kind: "storySolve", story, a, b, op: "add", answer: a + b, hideEquation: true, allowEquationInput: false, difficulty: d };
       }
       const [lo, hi] = diffRange(d, [5, 10], [8, 13], [8, 15]);
       const a = randInt(lo, hi); const b = randInt(1, Math.min(8, a));
       const story = `There were ${a} birds in a tree. ${b} flew away. How many left?`;
-      return { kind: "storySolve", story, a, b, op: "subtract", answer: a - b, options: makeStoryOptions(a - b), hideEquation: true, allowEquationInput: false, difficulty: d };
+      return { kind: "storySolve", story, a, b, op: "subtract", answer: a - b, hideEquation: true, allowEquationInput: false, difficulty: d };
     }
     const op2: "add" | "subtract" = Math.random() < 0.5 ? "add" : "subtract";
     const s = makeStory(op2, d);
-    return { kind: "storySolve", story: s.story, a: s.a, b: s.b, op: s.op, answer: s.answer, options: makeStoryOptions(s.answer), requireOpChoice: true, hideEquation: true, allowEquationInput: false, difficulty: d };
+    return { kind: "storySolve", story: s.story, a: s.a, b: s.b, op: s.op, answer: s.answer, requireOpChoice: true, hideEquation: true, allowEquationInput: false, difficulty: d };
   }
 
   if (lessonId === "y1-w7-l3") {

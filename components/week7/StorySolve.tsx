@@ -3,6 +3,7 @@
 import { renderCoins } from "./moneyAssets";
 import { Volume2, Plus, Minus } from "lucide-react";
 import { useState } from "react";
+import { TypedAnswerRow } from "@/components/drag/DragTaskKit";
 import { speak } from "@/lib/speak";
 
 export default function StorySolve({
@@ -11,7 +12,6 @@ export default function StorySolve({
   b,
   op,
   answer,
-  options,
   requireOpChoice,
   hideEquation,
   allowEquationInput,
@@ -24,28 +24,20 @@ export default function StorySolve({
   b: number;
   op: "add" | "subtract";
   answer: number;
-  options: string[];
   requireOpChoice?: boolean;
   hideEquation?: boolean;
   allowEquationInput?: boolean;
   moneyItems?: { label: string; price: number }[];
   onCorrect?: () => void;
-  onWrong?: () => void;
+  onWrong?: (studentAnswer?: string) => void;
 }) {
   const [pickedOp, setPickedOp] = useState<"add" | "subtract" | null>(
     requireOpChoice ? null : op
   );
-  const [picked, setPicked] = useState<string | null>(null);
   const [equationText, setEquationText] = useState("");
 
   function chooseOp(v: "add" | "subtract") {
     setPickedOp(v);
-  }
-
-  function chooseAnswer(v: string) {
-    setPicked(v);
-    if (v === String(answer)) onCorrect?.();
-    else onWrong?.();
   }
 
   return (
@@ -124,33 +116,13 @@ export default function StorySolve({
             />
           </div>
         ) : null}
-        {requireOpChoice && !pickedOp ? (
-          <div className="text-sm text-slate-500 mb-2">
-            Choose + or −, then answer the question.
-          </div>
-        ) : null}
-        <div
-          className={[
-            "grid gap-3",
-            requireOpChoice && !pickedOp ? "opacity-50 pointer-events-none" : "",
-          ].join(" ")}
-        >
-          {options.map((opt, i) => (
-            <button
-              key={`${opt}-${i}`}
-              onClick={() => chooseAnswer(opt)}
-              className={[
-                "w-full text-left px-5 py-4 rounded-lg border text-2xl font-black transition",
-                picked === opt
-                  ? "border-teal-600 bg-teal-50"
-                  : "border-slate-200 hover:bg-slate-50",
-              ].join(" ")}
-              type="button"
-            >
-              {moneyItems ? `$${opt}` : opt}
-            </button>
-          ))}
-        </div>
+        <TypedAnswerRow
+          label="Answer"
+          before={moneyItems ? "Answer: $" : undefined}
+          ready={Boolean(pickedOp)}
+          waitingNote="Choose + or −, then answer the question."
+          onSubmit={(n) => (n === answer ? onCorrect?.() : onWrong?.(moneyItems ? `$${n}` : String(n)))}
+        />
       </div>
     </div>
   );

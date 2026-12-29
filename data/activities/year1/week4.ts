@@ -130,6 +130,14 @@ function genSkipCountTrack(d: Difficulty): PracticeTask {
   return { kind: "mcq", prompt: `Tap the next number. Start at ${current}, count by ${step}s.`, options, answer: String(answer), difficulty: d };
 }
 
+/** "What comes next? 15, 20, 25, __": the child makes the next number of a skip count by 2s, 5s or 10s. */
+function genSkipCountNext(d: Difficulty, step = [2, 5, 10][randInt(0, 2)]!): PracticeTask {
+  const [lo, hi] = diffRange(d, [0, 20], [0, 40], [20, 90]);
+  const first = pickStartForStep(step, lo, hi);
+  const sequence = [first, first + step, first + step * 2];
+  return { kind: "skipCountNext", prompt: `What comes next? ${sequence.join(", ")}, __`, sequence, step, answer: first + step * 3, difficulty: d };
+}
+
 /** `skipSizes` limits the group size to the counts a lesson teaches (Lesson 2: 2s, 5s and 10s). */
 function genCountGroupsVisual(d: Difficulty, skipSizes?: readonly number[]): PracticeTask {
   const [gLo, gHi] = diffRange(d, [2, 3], [3, 5], [4, 6]);
@@ -137,10 +145,7 @@ function genCountGroupsVisual(d: Difficulty, skipSizes?: readonly number[]): Pra
   const perGroup = skipSizes ? skipSizes[randInt(0, skipSizes.length - 1)]! : randInt(pLo, pHi);
   // Rows of 10 stay short enough to fit on screen.
   const groups = perGroup === 10 ? randInt(2, 3) : randInt(gLo, gHi);
-  const total = groups * perGroup;
-  const distractors = uniqueInts(3, Math.max(0, total - 6), total + 6, [total]).map((n) => Math.max(0, n));
-  const options = shuffle([total, ...distractors]).map(String);
-  return { kind: "groupCountVisual", prompt: "How many altogether?", groups, perGroup, options, answer: String(total), difficulty: d };
+  return { kind: "groupCountVisual", prompt: "How many altogether?", groups, perGroup, answer: String(groups * perGroup), difficulty: d };
 }
 
 function genGroupBoxes(d: Difficulty): PracticeTask {
@@ -152,12 +157,17 @@ function genGroupBoxes(d: Difficulty): PracticeTask {
 }
 
 function genGroupingEstimate(d: Difficulty): PracticeTask {
+  if (d === "hard") {
+    // 70 to 120 (AC9M1N03): most tens come ready-made, so only 10 to 29 loose counters are bundled.
+    const tensGroups = randInt(7, 11);
+    const ones = randInt(1, 9);
+    const readyTens = tensGroups - randInt(1, 2);
+    return { kind: "groupingEstimate", prompt: "What number is shown?", tensGroups, ones, readyTens, answer: String(tensGroups * 10 + ones), difficulty: d };
+  }
   const [tLo, tHi] = diffRange(d, [2, 3], [2, 5], [2, 6]);
   const tensGroups = randInt(tLo, tHi);
   const ones = randInt(1, 9);
-  const total = tensGroups * 10 + ones;
-  const options = shuffle(uniqueInts(3, Math.max(10, total - 8), total + 8, [total]).concat([total])).map(String);
-  return { kind: "groupingEstimate", prompt: "What number is shown?", tensGroups, ones, options, answer: String(total), difficulty: d };
+  return { kind: "groupingEstimate", prompt: "What number is shown?", tensGroups, ones, answer: String(tensGroups * 10 + ones), difficulty: d };
 }
 
 export function generateWeek4Task(
@@ -175,10 +185,11 @@ export function generateWeek4Task(
         () => genSkipCountMissing(d, { step: 2, start: 0, length: 6, minOption: 0, maxOption: 30 }),
         () => genSkipCountMissing(d, { step: 5, start: 5, length: 6, minOption: 0, maxOption: 40 }),
         () => genSkipCountMissing(d, { step: 10, start: 60, length: 5, minOption: 60, maxOption: 100 }),
+        () => genSkipCountNext(d),
       ];
       return modes[pickFromBag(`${lessonId}-hard`, modes.length)]();
     }
-    const kinds = [() => genSkipCountMissing(d), () => genSkipCountTrack(d), () => genCountGroupsVisual(d, [2, 5, 10])];
+    const kinds = [() => genSkipCountMissing(d), () => genSkipCountTrack(d), () => genSkipCountNext(d), () => genCountGroupsVisual(d, [2, 5, 10])];
     return kinds[pickFromBag(lessonId, kinds.length)]();
   }
   if (lessonId === "y1-w4-l3") {

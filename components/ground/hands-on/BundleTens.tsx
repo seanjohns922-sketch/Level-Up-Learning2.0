@@ -4,6 +4,8 @@ import DragPiece from "@/components/drag/DragPiece";
 import { Counter } from "@/components/ground/hands-on/TenFrameBuilder";
 
 const CELL = 36;
+/** Smaller cells once a collection needs more than six frames, so up to 120 still fits an iPad. */
+const SMALL_CELL = 26;
 const tens = (n: number) => `${n} ${n === 1 ? "ten" : "tens"}`;
 
 /** A small scatter for loose counters that is the same on every render (no Math.random). */
@@ -21,9 +23,10 @@ export function bundleSummary(placed: number): string {
  * Bundle into tens: counters are dragged (or tapped) into ten-frames. A full frame closes with a
  * "10" badge and a new one opens, so 34 is seen as 3 tens and 4 more before it is named. Counters
  * come from a loose collection (each one dragged in) or from a supply that never runs out, which
- * also offers a whole ten at once. Tapping a counter in a frame takes one back out.
+ * also offers a whole ten at once. Tapping a counter in a frame takes one back out, except in the
+ * ready-made tens a large collection starts with.
  */
-export default function BundleTens({ placed, loose = 0, supply = false, max = Infinity, onAdd, onTake }: {
+export default function BundleTens({ placed, loose = 0, supply = false, max = Infinity, readyTens = 0, onAdd, onTake }: {
   placed: number;
   /** Loose counters still to bundle, drawn one by one. */
   loose?: number;
@@ -31,6 +34,8 @@ export default function BundleTens({ placed, loose = 0, supply = false, max = In
   supply?: boolean;
   /** No more counters go in once this many are placed. */
   max?: number;
+  /** Tens already bundled when the task starts: they stay closed and cannot be taken apart. */
+  readyTens?: number;
   onAdd: (count: 1 | 10) => void;
   onTake: () => void;
 }) {
@@ -38,6 +43,7 @@ export default function BundleTens({ placed, loose = 0, supply = false, max = In
   // A new frame opens only once the last one is full, so the frames never give away how many tens to expect.
   const frames = placed < max && (loose > 0 || supply) ? full + 1 : Math.ceil(placed / 10) || 1;
   const accepts = (target: string) => target === "frames";
+  const cell = Number.isFinite(max) && max > 60 ? SMALL_CELL : CELL;
   return (
     <div className="flex flex-col gap-3">
       {supply ? (
@@ -76,10 +82,10 @@ export default function BundleTens({ placed, loose = 0, supply = false, max = In
                   const filled = offset < inFrame;
                   const next = offset === inFrame && placed < max;
                   return (
-                    <div key={offset} style={{ width: CELL, height: CELL }} className={`grid place-items-center rounded-lg ${next ? "border-[3px] border-dashed border-[#f97316] bg-[#fff7ed]" : "bg-white"}`}>
-                      {filled ? (
+                    <div key={offset} style={{ width: cell, height: cell }} className={`grid place-items-center rounded-lg ${next ? "border-[3px] border-dashed border-[#f97316] bg-[#fff7ed]" : "bg-white"}`}>
+                      {filled && frame < readyTens ? <Counter part="b" size={cell - 8} /> : filled ? (
                         <button type="button" aria-label="Take this counter back out" onClick={onTake} className="grid h-full w-full place-items-center">
-                          <Counter part="b" size={CELL - 8} />
+                          <Counter part="b" size={cell - 8} />
                         </button>
                       ) : null}
                     </div>

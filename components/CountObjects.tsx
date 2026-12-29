@@ -1,38 +1,13 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { TypedAnswerRow } from "@/components/drag/DragTaskKit";
 import { TouchCountChip, TouchCountToken, useTouchCount } from "@/components/ground/hands-on/TouchCount";
 
-type CountConfig = {
-  min?: number;
-  max?: number;
-  rounds?: number;
-  optionsCount?: number;
-};
+type CountConfig = { min?: number; max?: number };
 
 function randInt(min: number, max: number) {
   return Math.floor(Math.random() * (max - min + 1)) + min;
-}
-
-function shuffle<T>(arr: T[]) {
-  const a = [...arr];
-  for (let i = a.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [a[i], a[j]] = [a[j], a[i]];
-  }
-  return a;
-}
-
-function uniqueOptions(correct: number, min: number, max: number, n: number) {
-  const set = new Set<number>([correct]);
-  while (set.size < n) {
-    const delta = randInt(-8, 8);
-    let v = correct + delta;
-    if (v < min) v = min;
-    if (v > max) v = max;
-    set.add(v);
-  }
-  return shuffle(Array.from(set));
 }
 
 function makeLayout(max: number) {
@@ -41,66 +16,21 @@ function makeLayout(max: number) {
   return { cols: 10, rows: 5, dotSize: 14, gap: 9 };
 }
 
+/** "How many counters?": touch each counter once to count it, then type how many. */
 export default function CountObjects({
   config,
   onComplete,
+  onWrong,
 }: {
   config?: CountConfig;
-  onComplete?: (summary: { roundsCompleted: number; correct: number; attempts: number }) => void;
+  onComplete?: () => void;
+  onWrong?: (studentAnswer?: string, correctAnswer?: string) => void;
 }) {
   const min = config?.min ?? 5;
   const max = config?.max ?? 50;
-  const rounds = config?.rounds ?? 12;
-  const optionsCount = config?.optionsCount ?? 4;
-
-  const [round, setRound] = useState(1);
-  const [count, setCount] = useState(() => randInt(min, max));
-  const [picked, setPicked] = useState<number | null>(null);
-  const [locked, setLocked] = useState(false);
-
-  const [attempts, setAttempts] = useState(0);
-  const [correctTotal, setCorrectTotal] = useState(0);
-
-  const options = useMemo(
-    () => uniqueOptions(count, min, max, optionsCount),
-    [count, min, max, optionsCount]
-  );
-
+  const [count] = useState(() => randInt(min, max));
   const layout = useMemo(() => makeLayout(max), [max]);
   const counter = useTouchCount();
-
-  function nextRound() {
-    const next = round + 1;
-    if (next > rounds) {
-      onComplete?.({ roundsCompleted: rounds, correct: correctTotal, attempts });
-      return;
-    }
-    setRound(next);
-    setCount(randInt(min, max));
-    setPicked(null);
-    setLocked(false);
-  }
-
-  function choose(v: number) {
-    if (locked) return;
-    setAttempts((a) => a + 1);
-    setPicked(v);
-    setLocked(true);
-
-    const isCorrect = v === count;
-    if (isCorrect) setCorrectTotal((c) => c + 1);
-
-    if (isCorrect) {
-      setTimeout(() => {
-        nextRound();
-      }, 450);
-    } else {
-      setTimeout(() => {
-        setPicked(null);
-        setLocked(false);
-      }, 650);
-    }
-  }
 
   return (
     <div className="w-full">
@@ -113,7 +43,7 @@ export default function CountObjects({
       <div className="rounded-lg border bg-white p-5 mb-4">
         <div className="mb-2 flex min-h-10 justify-end"><TouchCountChip counter={counter} /></div>
         <div className="mx-auto grid w-fit gap-x-1 gap-y-2" style={{ gridTemplateColumns: `repeat(${layout.cols}, auto)` }}>
-          {Array.from({ length: count }, (_, i) => <TouchCountToken key={`${round}-${count}-${i}`} objectType="dots" index={i} counter={counter} size="sm" />)}
+          {Array.from({ length: count }, (_, i) => <TouchCountToken key={i} objectType="dots" index={i} counter={counter} size="sm" />)}
         </div>
 
         <div className="mt-4 text-sm text-slate-500">
@@ -121,32 +51,10 @@ export default function CountObjects({
         </div>
       </div>
 
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-        {options.map((v) => {
-          const isPicked = picked === v;
-          const showWrong = locked && isPicked && v !== count;
-          const showRight = locked && isPicked && v === count;
-
-          return (
-            <button
-              key={v}
-              onClick={() => choose(v)}
-              disabled={locked}
-              className={[
-                "rounded-lg border px-4 py-4 text-lg font-extrabold transition",
-                "active:scale-[0.98]",
-                locked ? "cursor-not-allowed" : "hover:bg-slate-50",
-                showRight
-                  ? "bg-green-50 border-green-300 text-green-900"
-                  : "bg-white border-slate-200 text-slate-900",
-                showWrong ? "bg-red-50 border-red-300 text-red-900" : "",
-              ].join(" ")}
-            >
-              {v}
-            </button>
-          );
-        })}
-      </div>
+      <TypedAnswerRow label="How many counters?" ready waitingNote="" onSubmit={(n) => {
+        if (n === count) setTimeout(() => onComplete?.(), 450);
+        else onWrong?.(String(n), String(count));
+      }} />
     </div>
   );
 }

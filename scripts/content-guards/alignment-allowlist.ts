@@ -18,6 +18,12 @@ export const ALIGNMENT_EXCEPTIONS: Exception[] = [
     // pictures that pile (a block of dots) because a picture of the finished share is the answer.
     reason: "Level 2 Week 10 quiz pictures the pile the lessons' sharing and grouping board starts from",
   },
+  {
+    match: { level: 1, realm: "number", week: 9, lesson: 3, axis: "rep", value: "objects" },
+    // Lesson 3 shares real counters onto plates (L1-2). The quiz pictures the unshared pile, because a
+    // picture of the finished share (or the share board with its running count) is the answer.
+    reason: "Level 1 Week 9 Lesson 3 quiz pictures the pile the lesson's sharing cards start from",
+  },
 ];
 
 export function allowedBy(violation: AlignmentViolation): Exception | undefined {

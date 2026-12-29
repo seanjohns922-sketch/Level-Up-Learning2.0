@@ -38,7 +38,7 @@ export default function CountAndCircle({
   }
 
   return (
-    <DragTaskCard badge="Count and collect" prompt={`Put ${target} counters into the ten-frames.`}>
+    <DragTaskCard badge="Count out counters" prompt={`Put ${target} counters into the ten-frames.`}>
       <BundleTens placed={placed} loose={totalDots - placed} max={totalDots} onAdd={() => setPlaced(Math.min(totalDots, placed + 1))} onTake={() => setPlaced(Math.max(0, placed - 1))} />
       <DragHintBar actions={<>
         <DragSecondaryButton onClick={() => setPlaced(0)} disabled={placed === 0}>Start again</DragSecondaryButton>

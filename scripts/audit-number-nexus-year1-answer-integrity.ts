@@ -46,7 +46,7 @@ let checks = 0;
 {
   const groups = sample((d) => generateWeek4Task("y1-w4-l2", undefined, d), "groupCountVisual");
   assert(groups.every((task) => [2, 5, 10].includes(task.perGroup)), "Week 4 Lesson 2 groups by a number it does not teach.");
-  assert(read("components/level1/hands-on/TouchGroupsChoice.tsx").includes("hideFinalTotal"), "Touch-to-count groups write the answer beside the last row.");
+  assert(read("components/level1/hands-on/TouchGroupsCount.tsx").includes("hideFinalTotal"), "Touch-to-count groups write the answer beside the last row.");
   assert(read("components/week10/ArrayBuilder.tsx").includes("showPileCount={false} hideFinalTotal"), "The Week 10 array builder writes its total as the pile or the last row.");
   assert(!read("components/week4/GroupingEstimate.tsx").includes("left to bundle"), "Week 4 bundling shows how many counters there are before they are counted.");
   checks += 4;
@@ -71,13 +71,17 @@ let checks = 0;
   checks += 1;
 }
 
-// Week 8: every choice sits near the answer, so the answer is never the odd one out.
+// L1-1 (approved 30 Dec): every number answer is typed, so no Level 1 number lesson card offers number
+// buttons; strategy and add-or-take-away choices stay buttons.
 {
-  const near = (task: { options: string[]; answer: number }) => task.options.every((option) => Math.abs(Number(option) - task.answer) <= 4);
-  for (const [lesson, kind] of [["y1-w8-l2", "compareBars"], ["y1-w8-l3", "moneyAddPrices"], ["y1-w8-l3", "moneyHowMuchMore"]] as const) {
-    assert(sample((d) => generateWeek8Task(lesson, d), kind).every(near), `${lesson} ${kind} has a choice far from the answer.`);
+  const typedCards = ["week5/MentalAdd", "week6/SubtractMissingPart", "week6/SubtractBar", "week6/MentalSubtract", "week7/StorySolve", "week8/CompareBars", "week8/MoneyAddPrices", "week9/MissingGroupSize", "week10/TapGroupsSkipCount", "week10/BuildGroupsSkipCount", "week10/ArrayBuilder", "week10/BarGroupModel", "week10/MissingGroupCount", "week10/GroupStory", "week10/HowManyGroupsStory", "week10/TwoStepGrouping", "week12/StrategyChoice", "week4/GroupingEstimate", "week4/SkipCountNext", "level1/hands-on/TouchGroupsCount"];
+  for (const card of typedCards) {
+    const source = read(`components/${card}.tsx`);
+    assert(source.includes("TypedAnswerRow") && !/options\.map|ChoiceRow/.test(source), `${card} gives a number answer by pressing a button again.`);
   }
-  checks += 1;
+  assert(read("components/CountObjects.tsx").includes("TypedAnswerRow"), "Week 1 'How many counters?' is pressed, not typed, again.");
+  assert(/strategies\.map/.test(read("components/week12/StrategyChoice.tsx")) && /chooseOp\("add"\)/.test(read("components/week7/StorySolve.tsx")), "A strategy or add-or-take-away choice is no longer a button.");
+  checks += typedCards.length + 2;
 }
 
 // Week 9 Lesson 2: equal sharing has nothing left over (remainders are Year 2+).

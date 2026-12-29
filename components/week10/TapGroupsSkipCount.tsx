@@ -1,22 +1,21 @@
 "use client";
 
+import { TypedAnswerRow } from "@/components/drag/DragTaskKit";
 import { useMemo, useState } from "react";
 import { StaticDotRows } from "@/components/StaticDots";
 
 export default function TapGroupsSkipCount({
   groups,
   perGroup,
-  options,
   answer,
   onCorrect,
   onWrong,
 }: {
   groups: number;
   perGroup: number;
-  options: string[];
   answer: string;
   onCorrect?: () => void;
-  onWrong?: () => void;
+  onWrong?: (studentAnswer?: string) => void;
 }) {
   const [tapped, setTapped] = useState<boolean[]>(
     Array.from({ length: groups }, () => false)
@@ -29,11 +28,6 @@ export default function TapGroupsSkipCount({
 
   function toggle(i: number) {
     setTapped((prev) => prev.map((v, idx) => (idx === i ? !v : v)));
-  }
-
-  function choose(opt: string) {
-    if (opt === answer) onCorrect?.();
-    else onWrong?.();
   }
 
   return (
@@ -78,24 +72,7 @@ export default function TapGroupsSkipCount({
       <div className="text-sm font-bold text-slate-700 mb-2">
         How many altogether?
       </div>
-      <div className="grid gap-2">
-        {options.map((opt, i) => (
-          <button
-            key={`${opt}-${i}`}
-            type="button"
-            disabled={tappedCount !== groups}
-            onClick={() => choose(opt)}
-            className={[
-              "w-full text-left px-4 py-3 rounded-xl border font-bold",
-              tappedCount !== groups
-                ? "border-slate-200 text-slate-400"
-                : "border-slate-200 hover:bg-slate-50",
-            ].join(" ")}
-          >
-            {opt}
-          </button>
-        ))}
-      </div>
+      <TypedAnswerRow label="How many altogether?" ready={tappedCount === groups} waitingNote="Tap every group to skip count first." onSubmit={(n) => (String(n) === answer ? onCorrect?.() : onWrong?.(String(n)))} />
     </div>
   );
 }

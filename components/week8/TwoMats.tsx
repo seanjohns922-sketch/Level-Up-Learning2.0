@@ -8,7 +8,6 @@ export default function TwoMats({ story, mode, a, b, answer, onCorrect, onWrong 
   mode: "add" | "subtract";
   a: number;
   b: number;
-  options?: string[];
   answer: number;
   onCorrect?: () => void;
   onWrong?: (studentAnswer?: string) => void;

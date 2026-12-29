@@ -19,7 +19,6 @@ export default function BarModelBuilder({ total, part, answer, onCorrect, onWron
   total: number;
   part: number;
   missing?: number;
-  options?: string[];
   answer: number;
   onCorrect?: () => void;
   onWrong?: (studentAnswer?: string) => void;

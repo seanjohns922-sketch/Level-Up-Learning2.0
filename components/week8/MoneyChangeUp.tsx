@@ -6,7 +6,6 @@ import CountUpChange from "@/components/activities/CountUpChange";
 export default function MoneyChangeUp({ paid, cost, answer, onCorrect, onWrong }: {
   paid: number;
   cost: number;
-  options?: string[];
   answer: number;
   onCorrect?: () => void;
   onWrong?: (studentAnswer?: string) => void;

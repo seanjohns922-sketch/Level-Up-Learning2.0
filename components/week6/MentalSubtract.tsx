@@ -1,12 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { TypedAnswerRow } from "@/components/drag/DragTaskKit";
 
 export default function MentalSubtract({
   strategy,
   total,
   remove,
-  options,
   answer,
   onCorrect,
   onWrong,
@@ -14,19 +13,10 @@ export default function MentalSubtract({
   strategy: "make10" | "factFamily" | "countUp";
   total: number;
   remove: number;
-  options: string[];
   answer: number;
   onCorrect?: () => void;
-  onWrong?: () => void;
+  onWrong?: (studentAnswer?: string) => void;
 }) {
-  const [picked, setPicked] = useState<string | null>(null);
-
-  function choose(opt: string) {
-    setPicked(opt);
-    if (opt === String(answer)) onCorrect?.();
-    else onWrong?.();
-  }
-
   function renderVisual() {
     if (strategy === "make10") {
       const jumpToTen = total - 10;
@@ -90,22 +80,8 @@ export default function MentalSubtract({
       </div>
       {renderVisual()}
 
-      <div className="mt-6 grid gap-3">
-        {options.map((opt, i) => (
-          <button
-            key={`${opt}-${i}`}
-            onClick={() => choose(opt)}
-            className={[
-              "w-full text-left px-5 py-4 rounded-lg border text-2xl font-black transition",
-              picked === opt
-                ? "border-teal-600 bg-teal-50"
-                : "border-slate-200 hover:bg-slate-50",
-            ].join(" ")}
-            type="button"
-          >
-            {opt}
-          </button>
-        ))}
+      <div className="mt-6">
+        <TypedAnswerRow label="Answer" before={`${total} − ${remove} =`} ready waitingNote="" onSubmit={(n) => (n === answer ? onCorrect?.() : onWrong?.(String(n)))} />
       </div>
     </div>
   );

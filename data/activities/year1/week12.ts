@@ -8,19 +8,7 @@ function buildStrategyChoice(d: Difficulty): PracticeTask {
   const maxTotal = d === "easy" ? 14 : d === "medium" ? 17 : 20;
   const total = randInt(d === "easy" ? 8 : 12, maxTotal);
   const remove = randInt(d === "easy" ? 1 : 3, Math.min(9, total - 1));
-  const answer = total - remove;
-  const options = Array.from(new Set([answer, answer + 1, answer - 1, answer + 2]))
-    .filter((n) => n >= 0 && n <= 20)
-    .slice(0, 4);
-  while (options.length < 4) options.push(randInt(0, 20));
-  return {
-    kind: "strategyChoice",
-    total,
-    remove,
-    options: options.sort(() => Math.random() - 0.5),
-    answer,
-    difficulty: d,
-  };
+  return { kind: "strategyChoice", total, remove, answer: total - remove, difficulty: d };
 }
 
 export function generateWeek12Task(lessonId: string, d: Difficulty = "easy"): PracticeTask {

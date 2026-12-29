@@ -1,25 +1,19 @@
 "use client";
 
+import { TypedAnswerRow } from "@/components/drag/DragTaskKit";
 export default function BarGroupModel({
   groups,
   perGroup,
-  options,
   answer,
   onCorrect,
   onWrong,
 }: {
   groups: number;
   perGroup: number;
-  options: string[];
   answer: string;
   onCorrect?: () => void;
-  onWrong?: () => void;
+  onWrong?: (studentAnswer?: string) => void;
 }) {
-  function choose(opt: string) {
-    if (opt === answer) onCorrect?.();
-    else onWrong?.();
-  }
-
   return (
     <div className="rounded-lg border border-slate-200 bg-white p-5">
       <div className="text-lg font-extrabold text-slate-900 mb-3">
@@ -40,18 +34,7 @@ export default function BarGroupModel({
         </div>
       </div>
 
-      <div className="grid gap-2">
-        {options.map((opt, i) => (
-          <button
-            key={`${opt}-${i}`}
-            type="button"
-            onClick={() => choose(opt)}
-            className="w-full text-left px-4 py-3 rounded-xl border border-slate-200 hover:bg-slate-50 font-bold"
-          >
-            {opt}
-          </button>
-        ))}
-      </div>
+      <TypedAnswerRow label="How many altogether?" ready waitingNote="" onSubmit={(n) => (String(n) === answer ? onCorrect?.() : onWrong?.(String(n)))} />
     </div>
   );
 }

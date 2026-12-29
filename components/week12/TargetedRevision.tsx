@@ -157,10 +157,9 @@ export default function TargetedRevision({
           strategy="make10"
           a={a}
           b={b}
-          options={buildOptions(answer, draw)}
           answer={answer}
           onCorrect={advanceBooster}
-          onWrong={() => onWrong?.(null, String(answer))}
+          onWrong={(typed) => onWrong?.(typed, String(answer))}
         />
       );
     }
@@ -193,15 +192,13 @@ export default function TargetedRevision({
           />
         );
       }
-      const options = buildOptions(total - taken, draw).map(String);
       return (
         <SubtractMissingPart
           key={`booster-sub-miss-${boosterSeed}`}
           total={total}
           part={taken}
-          options={options}
           onCorrect={advanceBooster}
-          onWrong={() => onWrong?.(null, String(total - taken))}
+          onWrong={(typed) => onWrong?.(typed, String(total - taken))}
         />
       );
     }
@@ -267,10 +264,9 @@ export default function TargetedRevision({
           key={`booster-group-tap-${boosterSeed}`}
           groups={groups}
           perGroup={perGroup}
-          options={buildOptions(answer, draw).map(String)}
           answer={String(answer)}
           onCorrect={advanceBooster}
-          onWrong={() => onWrong?.(null, String(answer))}
+          onWrong={(typed) => onWrong?.(typed, String(answer))}
         />
       );
     }
@@ -283,10 +279,9 @@ export default function TargetedRevision({
           key={`booster-group-build-${boosterSeed}`}
           total={total}
           perGroup={perGroup}
-          options={buildOptions(total, draw).map(String)}
           answer={String(total)}
           onCorrect={advanceBooster}
-          onWrong={() => onWrong?.(null, String(total))}
+          onWrong={(typed) => onWrong?.(typed, String(total))}
         />
       );
     }

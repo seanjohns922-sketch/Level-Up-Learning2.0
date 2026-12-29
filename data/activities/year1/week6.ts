@@ -31,14 +31,6 @@ function makeSubtractPair(d: Difficulty): { total: number; remove: number; answe
   return { total, remove, answer: total - remove };
 }
 
-function makeOptions(answer: number, min = 0, max = 20) {
-  const pool: number[] = [];
-  for (let x = min; x <= max; x += 1) {
-    if (x !== answer) pool.push(x);
-  }
-  return [answer, ...pool.sort(() => Math.random() - 0.5).slice(0, 3)].sort(() => Math.random() - 0.5).map(String);
-}
-
 export function generateWeek6Task(
   lessonId: string,
   ctx?: { secondsLeft: number; totalSeconds: number },
@@ -54,9 +46,9 @@ export function generateWeek6Task(
   if (lessonId === "y1-w6-l2") {
     const { total, remove } = makeSubtractPair(d);
     const modePick = randInt(0, 2);
-    if (modePick === 0) return { kind: "subtractMissingPart", total, part: remove, options: makeOptions(total - remove), difficulty: d };
+    if (modePick === 0) return { kind: "subtractMissingPart", total, part: remove, difficulty: d };
     if (modePick === 1) return { kind: "subtractMoveToTaken", total, remove, difficulty: d };
-    return { kind: "subtractBar", total, remove, options: makeOptions(total - remove), difficulty: d };
+    return { kind: "subtractBar", total, remove, difficulty: d };
   }
 
   if (lessonId === "y1-w6-l3") {
@@ -66,17 +58,17 @@ export function generateWeek6Task(
       const total = randInt(11, maxTotal);
       const jumpToTen = total - 10;
       const remove = randInt(Math.max(2, jumpToTen), Math.min(9, total - 1));
-      return { kind: "mentalSubtract", strategy: "make10", total, remove, options: makeOptions(total - remove), answer: total - remove, difficulty: d };
+      return { kind: "mentalSubtract", strategy: "make10", total, remove, answer: total - remove, difficulty: d };
     }
     if (pick === 1) {
       const { total, remove } = makeSubtractPair(d);
-      return { kind: "mentalSubtract", strategy: "factFamily", total, remove, options: makeOptions(total - remove), answer: total - remove, difficulty: d };
+      return { kind: "mentalSubtract", strategy: "factFamily", total, remove, answer: total - remove, difficulty: d };
     }
     const maxTotal = d === "easy" ? 14 : 20;
     const total = randInt(10, maxTotal);
     const remove = randInt(4, Math.min(10, total - 1));
     const answer = total - remove;
-    return { kind: "mentalSubtract", strategy: "countUp", total, remove, options: makeOptions(answer), answer, difficulty: d };
+    return { kind: "mentalSubtract", strategy: "countUp", total, remove, answer, difficulty: d };
   }
 
   return generateWeek6Task("y1-w6-l1", ctx, d);

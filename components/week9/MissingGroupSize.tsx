@@ -1,27 +1,21 @@
 "use client";
 
+import { TypedAnswerRow } from "@/components/drag/DragTaskKit";
 import { ClickableDotRow } from "@/components/ClickableDots";
 
 export default function MissingGroupSize({
   total,
   groups,
-  options,
   answer,
   onCorrect,
   onWrong,
 }: {
   total: number;
   groups: number;
-  options: string[];
   answer: number;
   onCorrect?: () => void;
-  onWrong?: () => void;
+  onWrong?: (studentAnswer?: string) => void;
 }) {
-  function choose(opt: string) {
-    if (Number(opt) === answer) onCorrect?.();
-    else onWrong?.();
-  }
-
   return (
     <div className="rounded-lg border border-slate-200 bg-white p-5">
       <div className="text-lg font-extrabold text-slate-900 mb-3">
@@ -45,18 +39,7 @@ export default function MissingGroupSize({
           ))}
         </div>
       </div>
-      <div className="grid gap-2">
-        {options.map((opt, i) => (
-          <button
-            key={`${opt}-${i}`}
-            onClick={() => choose(opt)}
-            className="w-full text-left px-4 py-3 rounded-xl border border-slate-200 hover:bg-slate-50 font-bold"
-            type="button"
-          >
-            {opt}
-          </button>
-        ))}
-      </div>
+      <TypedAnswerRow label="Each group has" ready waitingNote="" onSubmit={(n) => (n === answer ? onCorrect?.() : onWrong?.(String(n)))} />
     </div>
   );
 }

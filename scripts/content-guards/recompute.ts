@@ -230,8 +230,12 @@ function quizPictureValue(visual: Item, prompt: string): number | null {
       if (groups && !Array.isArray(visual.labels) && /how many|count|write the number|which numeral|number shown/i.test(prompt)) return sum(groups);
       if (groups && Array.isArray(visual.labels) && visual.labels[0] === "Ten" && /how many more/i.test(prompt)) return groups[1] ?? null;
       return null;
-    case "dots":
+    case "dots": {
+      // "Share 12 counters equally onto 3 plates. How many go on each plate?" pictures the pile to share.
+      const share = /^share \d+ .*?(?:onto|between|into) (\d+) /i.exec(prompt);
+      if (share) return quotient(visual.count, Number(share[1]));
       return /how many/i.test(prompt) ? num(visual.count) : null;
+    }
     case "rows":
       if (!rows) return null;
       if (/how many (equal )?(groups|boxes|rows|bags)/i.test(prompt)) return rows.length;

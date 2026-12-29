@@ -1,28 +1,19 @@
 "use client";
 
-import { useState } from "react";
+import { TypedAnswerRow } from "@/components/drag/DragTaskKit";
 
 export default function SubtractMissingPart({
   total,
   part,
-  options,
   onCorrect,
   onWrong,
 }: {
   total: number;
   part: number;
-  options: string[];
   onCorrect?: () => void;
-  onWrong?: () => void;
+  onWrong?: (studentAnswer?: string) => void;
 }) {
-  const [picked, setPicked] = useState<string | null>(null);
   const missing = total - part;
-
-  function choose(opt: string) {
-    setPicked(opt);
-    if (opt === String(missing)) onCorrect?.();
-    else onWrong?.();
-  }
 
   return (
     <div className="rounded-lg border border-slate-200 bg-white p-5">
@@ -47,22 +38,8 @@ export default function SubtractMissingPart({
         </div>
       </div>
 
-      <div className="mt-6 grid gap-3">
-        {options.map((opt, i) => (
-          <button
-            key={`${opt}-${i}`}
-            onClick={() => choose(opt)}
-            className={[
-              "w-full text-left px-5 py-4 rounded-lg border text-2xl font-black transition",
-              picked === opt
-                ? "border-teal-600 bg-teal-50"
-                : "border-slate-200 hover:bg-slate-50",
-            ].join(" ")}
-            type="button"
-          >
-            {opt}
-          </button>
-        ))}
+      <div className="mt-6">
+        <TypedAnswerRow label="Missing part" ready waitingNote="" onSubmit={(n) => (n === missing ? onCorrect?.() : onWrong?.(String(n)))} />
       </div>
     </div>
   );

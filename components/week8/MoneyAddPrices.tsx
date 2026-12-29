@@ -1,6 +1,7 @@
 "use client";
 
 import { Volume2 } from "lucide-react";
+import { TypedAnswerRow } from "@/components/drag/DragTaskKit";
 import { renderCoins } from "@/components/week7/moneyAssets";
 import { speak } from "@/lib/speak";
 import { shopItem } from "@/lib/level1-answer";
@@ -10,7 +11,6 @@ export default function MoneyAddPrices({
   itemB,
   priceA,
   priceB,
-  options,
   answer,
   onCorrect,
   onWrong,
@@ -19,17 +19,11 @@ export default function MoneyAddPrices({
   itemB: string;
   priceA: number;
   priceB: number;
-  options: string[];
   answer: number;
   onCorrect?: () => void;
-  onWrong?: () => void;
+  onWrong?: (studentAnswer?: string) => void;
 }) {
   const prompt = `You buy ${shopItem(itemA)} for $${priceA} and ${shopItem(itemB)} for $${priceB}. How much altogether?`;
-
-  function choose(opt: string) {
-    if (Number(opt) === answer) onCorrect?.();
-    else onWrong?.();
-  }
 
   return (
     <div className="rounded-lg border border-slate-200 bg-white p-5">
@@ -61,17 +55,8 @@ export default function MoneyAddPrices({
         </div>
       </div>
 
-      <div className="mt-4 grid gap-2">
-        {options.map((opt, i) => (
-          <button
-            key={`${opt}-${i}`}
-            onClick={() => choose(opt)}
-            className="w-full text-left px-4 py-3 rounded-xl border border-slate-200 hover:bg-slate-50 font-bold"
-            type="button"
-          >
-            ${opt}
-          </button>
-        ))}
+      <div className="mt-4">
+        <TypedAnswerRow label="Total" before="Total: $" ready waitingNote="" onSubmit={(n) => (n === answer ? onCorrect?.() : onWrong?.(`$${n}`))} />
       </div>
     </div>
   );

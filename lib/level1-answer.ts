@@ -67,6 +67,7 @@ export function level1Answer(task: PracticeTask): string | null {
       return String(t.mode === "missingWhole" ? t.whole : t.missing === "a" ? t.a : t.b);
     case "subtractTakeAway": case "subtractMoveToTaken": case "subtractBar": return String(t.total - t.remove);
     case "subtractMissingPart": return String(t.total - t.part);
+    case "skipCountNext": return String(t.answer);
     case "storyOpChoice": return t.answer === "add" ? "Add" : "Subtract";
     case "missingOperation": return t.answer === "+" ? "Plus" : "Minus";
     case "storySolve": return /\$/.test(t.story) ? `$${t.answer}` : String(t.answer);
@@ -248,7 +249,8 @@ export function level1Speech(task: PracticeTask): string {
     case "groupStory": return `There are ${t.groups} ${t.containerLabel}. Each has ${t.perGroup} ${t.itemLabel}. How many ${t.itemLabel} altogether?`;
     case "howManyGroupsStory": return `There are ${t.total} ${t.itemLabel}. Put ${t.perGroup} in each of the ${t.containerLabel}. How many ${t.containerLabel}?`;
     case "twoStepGrouping": return `There are ${t.groups} ${t.containerLabel} with ${t.perGroup} ${t.itemLabel} in each. ${t.broken} break. How many are left?`;
-    case "strategyChoice": return `Choose a strategy for ${t.total} take away ${t.remove}. Then tap the answer.`;
+    case "strategyChoice": return `Choose a strategy for ${t.total} take away ${t.remove}. Then type the answer.`;
+    case "skipCountNext": return `What comes next? ${t.sequence.join(", ")}.`;
     case "targetedRevision": return "Choose your practice area.";
     case "funGames": return "Let's play a number game.";
     case "mixedReviewSprint": return "Answer as many as you can.";

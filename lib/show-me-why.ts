@@ -607,6 +607,7 @@ const level1Number: Builder = (t, ctx) => {
     case "numberLineJump": { const step = Math.sign(t.target - t.start) * Math.abs(t.steps?.[0] ?? 1); return step ? show({ kind: "hop", from: t.start, to: t.target, step, picked: numberIn(ctx.picked) }, `Start on ${t.start}. Jump ${Math.abs(step)}${step < 0 ? " back" : ""} each time to ${t.target}.`) : null; }
     case "numberLadder": return show({ kind: "hop", from: t.start, to: t.target, step: t.target >= t.start ? 1 : -1 }, `Start on ${t.start}. Count ${t.target >= t.start ? "on" : "back"} to ${t.target}.`);
     case "mcq": return level1Mcq(t, ctx);
+    case "skipCountNext": { const last = t.sequence[t.sequence.length - 1]; return show({ kind: "hop", from: last, to: t.answer, step: t.step, land: t.answer, picked: numberIn(ctx.picked) }, `Count by ${t.step}s: ${[...t.sequence, t.answer].join(", ")}. After ${last} comes ${t.answer}.`); }
     case "audioPick": case "numberHunt": return countOrBlocks(t.targetNumber, `${t.targetNumber} looks like this.`);
     case "funGames": case "mixedReviewSprint": case "targetedRevision": return show(null, "Say the numbers out loud and work it through one step at a time.");
     case "countObjects": { const n = numberIn(ctx.correctAnswer); return n != null && n <= 30 ? show({ kind: "count", total: n, token: "dots", picked: numberIn(ctx.picked) }, `Count each one once. There are ${n}.`) : show(null, "Count each one once, then say the last number."); }
@@ -618,7 +619,9 @@ const level1Number: Builder = (t, ctx) => {
     case "fillTheJar": return show(null, "Add on each amount and keep a running total until you reach the target.");
     case "countCircle": return show(null, "Touch and count each counter once. Stop when you reach the number.");
     case "addDots": case "mentalAdd": return actOut(t.a, t.b, "add");
-    case "subtractTakeAway": case "subtractMoveToTaken": case "mentalSubtract": case "strategyChoice": return actOut(t.total, t.remove, "take");
+    case "subtractTakeAway": case "subtractMoveToTaken": case "strategyChoice": return actOut(t.total, t.remove, "take");
+    // Week 6 Lesson 3 teaches thinking addition and counting up (6 + ? = 14); only "make 10" takes away.
+    case "mentalSubtract": return t.strategy === "make10" ? actOut(t.total, t.remove, "take") : show({ kind: "hop", from: t.remove, to: t.total, step: 1, picked: numberIn(ctx.picked) }, `Count up from ${t.remove} to ${t.total}: that is ${t.total - t.remove} jumps. ${t.remove} + ${t.total - t.remove} = ${t.total}, so ${t.total} − ${t.remove} = ${t.total - t.remove}.`);
     case "twoMats": return actOut(t.a, t.b, t.mode === "add" ? "add" : "take");
     case "buildStory": return actOut(t.start, t.change, t.mode === "add" ? "add" : "take");
     case "missingOperation": return actOut(t.a, t.b, t.answer === "+" ? "add" : "take");
@@ -651,7 +654,9 @@ const level1Number: Builder = (t, ctx) => {
       const unit: string[] = t.mode === "identify_unit" ? t.answerUnit : t.mode === "create" ? t.repeatUnit : unitOf(t.sequence ?? []);
       if (!unit?.length) return null;
       const names = unit.map((token) => (token === "cyan-gem" ? "blue gem" : token.replace("-", " ")));
-      return show({ kind: "pattern", sequence: Array.from({ length: unit.length * 3 }, (_, i) => unit[i % unit.length]) as Year1PatternToken[], unit: unit.length, tokens: "level1" }, `The part that repeats is ${names.join(", ")}.`);
+      // A "build 2 repeats" task replays the repeats it asked for; the others show three.
+      const repeats = t.mode === "create" ? t.repeats : 3;
+      return show({ kind: "pattern", sequence: Array.from({ length: unit.length * repeats }, (_, i) => unit[i % unit.length]) as Year1PatternToken[], unit: unit.length, tokens: "level1" }, `The part that repeats is ${names.join(", ")}.`);
     }
     default: return null;
   }
@@ -688,7 +693,7 @@ const BUILDERS: Partial<Record<PracticeTask["kind"], Builder>> = {
   statisticaTally: statistica, statisticaGraph: statistica, statisticaTapGraph: statistica, statisticaRank: statistica, statisticaGap: statistica, statisticaCollect: statistica, statisticaSort: statistica,
 };
 for (const kind of ["starpathShapeMatch", "starpathObjectShape", "starpathShapeScene", "starpathShapeTapAll", "starpathShapeSprint", "starpathShapeName", "starpathShapeSort", "starpathOddOneOut", "starpathShapeCompare", "starpathWhatChanged", "starpathFinishPicture", "starpathCollectMission", "starpathFamilySort", "starpathBuildShapeIdentify", "starpathShapeBuilder", "starpathBuildMatch", "starpathSpaceMuseum", "starpathShapeHunt", "starpathObjectSpotter", "starpathShapeClassify", "starpathShapeFeature", "starpathObjectCompare", "starpathShapeDisguise", "starpathShapeFaceOff", "starpathMysteryShape", "starpathShapeWorkshop"] as const) BUILDERS[kind] = starpathShapes;
-for (const kind of ["mabBuild", "splitStepper", "mabTrade", "groupingEstimate", "tensOnesMcq", "placeValueDice", "partitionTwoWays", "typeNumber", "numberLineTap", "numberLineJump", "numberLadder", "mcq", "addDots", "mentalAdd", "subtractTakeAway", "subtractMoveToTaken", "mentalSubtract", "strategyChoice", "twoMats", "buildStory", "missingOperation", "whatHappened", "storySolve", "ppw", "barModel", "subtractBar", "subtractMissingPart", "compareBars", "equalGroups", "groupBoxes", "shareDrag", "shareDeal", "groupBoxesTap", "groupBoxesInput", "missingGroupSize", "shareFair", "packBoxes", "groupGrabBags", "howManyGroups", "missingGroupCount", "howManyGroupsStory", "arrayBuilder", "barGroupModel", "groupStory", "groupCountVisual", "tapGroupsSkipCount", "chooseSkipCount", "buildGroupsSkipCount", "twoStepGrouping", "moneyMakeAmount", "moneyAddPrices", "moneyHowMuchMore", "moneyChangeUp", "moneyEnough", "repeatingPattern", "audioPick", "numberHunt", "countObjects", "order3", "equalGroupsMcq", "storyOpChoice", "chartFill", "matchPairs", "fillTheJar", "countCircle", "funGames", "mixedReviewSprint", "targetedRevision"] as const) BUILDERS[kind] = level1Number;
+for (const kind of ["mabBuild", "splitStepper", "mabTrade", "groupingEstimate", "skipCountNext", "tensOnesMcq", "placeValueDice", "partitionTwoWays", "typeNumber", "numberLineTap", "numberLineJump", "numberLadder", "mcq", "addDots", "mentalAdd", "subtractTakeAway", "subtractMoveToTaken", "mentalSubtract", "strategyChoice", "twoMats", "buildStory", "missingOperation", "whatHappened", "storySolve", "ppw", "barModel", "subtractBar", "subtractMissingPart", "compareBars", "equalGroups", "groupBoxes", "shareDrag", "shareDeal", "groupBoxesTap", "groupBoxesInput", "missingGroupSize", "shareFair", "packBoxes", "groupGrabBags", "howManyGroups", "missingGroupCount", "howManyGroupsStory", "arrayBuilder", "barGroupModel", "groupStory", "groupCountVisual", "tapGroupsSkipCount", "chooseSkipCount", "buildGroupsSkipCount", "twoStepGrouping", "moneyMakeAmount", "moneyAddPrices", "moneyHowMuchMore", "moneyChangeUp", "moneyEnough", "repeatingPattern", "audioPick", "numberHunt", "countObjects", "order3", "equalGroupsMcq", "storyOpChoice", "chartFill", "matchPairs", "fillTheJar", "countCircle", "funGames", "mixedReviewSprint", "targetedRevision"] as const) BUILDERS[kind] = level1Number;
 
 /** The replay and line for a lesson or quiz task, or nothing when there is no picture to show. */
 export function showMeWhy(task: PracticeTask, ctx: ShowMeWhyContext = {}): ShowMeWhy {

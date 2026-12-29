@@ -1,4 +1,5 @@
 import { patternTokenName, type Difficulty, type PracticeTask, type Year1PatternToken } from "./practice-task";
+import { shuffled } from "./shuffle";
 
 export const YEAR1_PATTERN_UNITS: readonly Year1PatternToken[][] = [
   ["amber-star", "cyan-gem"],
@@ -49,7 +50,7 @@ function identifyUnitTask(difficulty: Difficulty): PracticeTask {
     prompt: "Tap the complete part that repeats.",
     speakText: "Tap the complete part that repeats.",
     sequence,
-    unitOptions: [answerUnit, ...distractors].sort(() => Math.random() - 0.5),
+    unitOptions: shuffled([answerUnit, ...distractors]),
     answerUnit,
   };
 }

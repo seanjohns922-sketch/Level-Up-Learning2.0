@@ -100,10 +100,7 @@ function makeMentalAddTask(d: Difficulty) {
     strategy = "nearDouble";
   }
 
-  const set = new Set<number>([answer]);
-  while (set.size < 4) set.add(Math.max(0, answer + randInt(-3, 3)));
-  const options = Array.from(set).sort(() => Math.random() - 0.5);
-  return { equation, answer, options, prompt, strategy, a, b };
+  return { equation, answer, prompt, strategy, a, b };
 }
 
 export function generateWeek5Task(
@@ -127,7 +124,7 @@ export function generateWeek5Task(
   }
   if (lessonId === "y1-w5-l3") {
     const mental = makeMentalAddTask(d);
-    return { kind: "mentalAdd", prompt: mental.prompt, equation: mental.equation, strategy: mental.strategy, a: mental.a, b: mental.b, options: mental.options, answer: mental.answer, difficulty: d };
+    return { kind: "mentalAdd", prompt: mental.prompt, equation: mental.equation, strategy: mental.strategy, a: mental.a, b: mental.b, answer: mental.answer, difficulty: d };
   }
 
   const { a, b } = makeParts(d);

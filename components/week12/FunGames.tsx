@@ -3,6 +3,7 @@
 import { Volume2 } from "lucide-react";
 import { useMemo, useState } from "react";
 import { speak } from "@/lib/speak";
+import { shuffled } from "@/data/activities/year1/shuffle";
 
 function randInt(min: number, max: number) {
   return Math.floor(Math.random() * (max - min + 1)) + min;
@@ -18,7 +19,7 @@ function buildOptions(answer: number) {
     const n = Math.max(0, Math.min(20, answer + (Math.floor(Math.random() * 7) - 3)));
     set.add(n);
   }
-  return Array.from(set).sort(() => Math.random() - 0.5);
+  return shuffled(Array.from(set));
 }
 
 function makeEq(): Eq {

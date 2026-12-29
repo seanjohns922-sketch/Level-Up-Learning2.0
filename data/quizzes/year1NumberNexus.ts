@@ -198,7 +198,7 @@ function buildLesson(week: number, lesson: Lesson): DraftQuestion[] {
       const tens = [2, 4, 5, 7, 8][index]!;
       const ones = [6, 3, 8, 1, 5][index]!;
       const target = tens * 10 + ones;
-      return choice(questionId, lesson, "Which number is built with these materials?", target, [ones * 10 + tens, target - 10, target + 1], { type: "place_value", tens, ones });
+      return typed(questionId, lesson, "What number is built with these materials?", target, { type: "place_value", tens, ones });
     }
 
     if (week === 4 && lesson === 1) {
@@ -245,14 +245,10 @@ function buildLesson(week: number, lesson: Lesson): DraftQuestion[] {
       return typed(questionId, lesson, "Find the missing part in the model.", whole - known, { type: "part_whole", whole, knownPart: known });
     }
     if (week === 6 && lesson === 3) {
+      // Thinking addition (6 + ? = 14) is what the lesson teaches, so the known addition fact stays.
       const whole = 10 + offset * 2;
       const part = 4 + offset;
-      return choice(questionId, lesson, `Which subtraction fact belongs with ${part} + ${whole - part} = ${whole}?`, `${whole} - ${part} = ${whole - part}`, [
-        // True facts with other numbers, so the child must match the family, not spot the true one.
-        `${whole} - ${part + 1} = ${whole - part - 1}`,
-        `${whole + 1} - ${part} = ${whole - part + 1}`,
-        `${whole - 1} - ${whole - part} = ${part - 1}`,
-      ]);
+      return typed(questionId, lesson, `${part} + ${whole - part} = ${whole}. So ${whole} − ${part} = __`, whole - part);
     }
 
     if (week === 7 && lesson === 1) {
@@ -320,9 +316,10 @@ function buildLesson(week: number, lesson: Lesson): DraftQuestion[] {
       return typed(questionId, lesson, "How many counters are in each equal group?", each, rows(bins, each));
     }
     if (week === 9 && lesson === 3) {
-      const bins = 3 + (index % 3);
-      const each = 2 + (index % 4);
-      return typed(questionId, lesson, "How many counters are in the equal-sharing model altogether?", bins * each, rows(bins, each));
+      // Lesson 3 shares real counters onto plates. The counters arrive unshared, with no share board
+      // or running count, so the child does the sharing.
+      const [plates, each] = [[3, 4], [2, 7], [4, 3], [5, 2], [3, 6]][index]!;
+      return typed(questionId, lesson, `Share ${plates * each} counters equally onto ${plates} plates. How many go on each plate?`, each, dots(plates * each));
     }
 
     if (week === 10 && lesson === 1) {
@@ -345,7 +342,7 @@ function buildLesson(week: number, lesson: Lesson): DraftQuestion[] {
       const prompts = [
         () => choice(questionId, lesson, "Which number is greatest?", 87, [78, 69, 86]),
         () => choice(questionId, lesson, "How many tens and ones are in 64?", "6 tens and 4 ones", ["4 tens and 6 ones", "6 tens and 3 ones", "5 tens and 4 ones"]),
-        () => choice(questionId, lesson, "Continue: 25, 30, 35, __", 40, [36, 45, 50]),
+        () => typed(questionId, lesson, "Continue: 25, 30, 35, __", 40),
         () => choice(questionId, lesson, "Which list is ordered from smallest to largest?", "19, 41, 73", ["73, 41, 19", "19, 73, 41", "41, 19, 73"]),
         () => typed(questionId, lesson, "Enter the number after 109.", 110),
       ];
@@ -366,7 +363,7 @@ function buildLesson(week: number, lesson: Lesson): DraftQuestion[] {
         () => typed(questionId, lesson, "A game costs $7 and a puzzle costs $6. What is the total cost?", 13),
         () => choice(questionId, lesson, "What comes next: star, gem, star, gem, __?", "star", ["gem", "robot"]),
         () => typed(questionId, lesson, "You have $18 and spend $9. How many dollars remain?", 9),
-        () => choice(questionId, lesson, "Which total makes 4 equal groups of 3?", 12, [7, 9, 16]),
+        () => typed(questionId, lesson, "4 equal groups of 3 make how many altogether?", 12),
         () => typed(questionId, lesson, "There are 6 red tokens and 8 blue tokens. How many tokens altogether?", 14),
       ];
       return prompts[index]!();

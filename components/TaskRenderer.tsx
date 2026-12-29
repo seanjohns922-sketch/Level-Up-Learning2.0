@@ -25,6 +25,7 @@ import EqualGroupsMaker from "@/components/week4/EqualGroupsMaker";
 import EqualGroupsMCQ from "@/components/week4/EqualGroupsMCQ";
 import GroupBoxesBuilder from "@/components/week4/GroupBoxesBuilder";
 import GroupingEstimate from "@/components/week4/GroupingEstimate";
+import SkipCountNext from "@/components/week4/SkipCountNext";
 import AddDotsMatch from "@/components/week5/AddDotsMatch";
 import PartPartWhole from "@/components/week5/PartPartWhole";
 import MentalAdd from "@/components/week5/MentalAdd";
@@ -413,7 +414,7 @@ function TaskRendererInner({
     case "matchPairs":
       return <MatchThePair key={k} config={t.config} onComplete={onC} />;
     case "countObjects":
-      return <CountObjects key={k} config={t.config} onComplete={onC} />;
+      return <CountObjects key={k} config={t.config} onComplete={onC} onWrong={onW} />;
     case "fillTheJar":
       return <FillTheJar key={k} config={t.config} onComplete={onC} />;
     case "countCircle":
@@ -447,29 +448,31 @@ function TaskRendererInner({
     case "groupBoxes":
       return <GroupBoxesBuilder key={k} groups={t.groups} perGroup={t.perGroup} onCorrect={onC} onWrong={onW} />;
     case "groupingEstimate":
-      return <GroupingEstimate key={k} tensGroups={t.tensGroups} ones={t.ones} options={t.options} answer={t.answer} onCorrect={onC} onWrong={onW} />;
+      return <GroupingEstimate key={k} tensGroups={t.tensGroups} ones={t.ones} readyTens={t.readyTens} answer={t.answer} onCorrect={onC} onWrong={onW} />;
+    case "skipCountNext":
+      return <SkipCountNext key={k} sequence={t.sequence} answer={t.answer} onCorrect={onC} onWrong={onW} />;
     case "addDots":
       return <AddDotsMatch key={k} a={t.a} b={t.b} maxDots={t.maxDots} onCorrect={onC} onWrong={onW} />;
     case "ppw":
       return <PartPartWhole key={k} mode={t.mode} a={t.a} b={t.b} whole={t.whole} missing={t.missing} onCorrect={onC} onWrong={onW} />;
     case "mentalAdd":
-      return <MentalAdd key={k} prompt={t.prompt} equation={t.equation} strategy={t.strategy} a={t.a} b={t.b} options={t.options} answer={t.answer} onCorrect={onC} onWrong={onW} />;
+      return <MentalAdd key={k} prompt={t.prompt} equation={t.equation} strategy={t.strategy} a={t.a} b={t.b} answer={t.answer} onCorrect={onC} onWrong={onW} />;
     case "subtractTakeAway":
       return <SubtractTakeAway key={k} total={t.total} remove={t.remove} mode={t.mode} onCorrect={onC} onWrong={onW} />;
     case "subtractMoveToTaken":
       return <SubtractMoveToTaken key={k} total={t.total} remove={t.remove} onCorrect={onC} onWrong={onW} />;
     case "subtractMissingPart":
-      return <SubtractMissingPart key={k} total={t.total} part={t.part} options={t.options} onCorrect={onC} onWrong={onW} />;
+      return <SubtractMissingPart key={k} total={t.total} part={t.part} onCorrect={onC} onWrong={onW} />;
     case "subtractBar":
-      return <SubtractBar key={k} total={t.total} remove={t.remove} options={t.options} onCorrect={onC} onWrong={onW} />;
+      return <SubtractBar key={k} total={t.total} remove={t.remove} onCorrect={onC} onWrong={onW} />;
     case "mentalSubtract":
-      return <MentalSubtract key={k} strategy={t.strategy} total={t.total} remove={t.remove} options={t.options} answer={t.answer} onCorrect={onC} onWrong={onW} />;
+      return <MentalSubtract key={k} strategy={t.strategy} total={t.total} remove={t.remove} answer={t.answer} onCorrect={onC} onWrong={onW} />;
     case "storyOpChoice":
       return <StoryOpChoice key={k} story={t.story} answer={t.answer} variant={t.variant} onCorrect={onC} onWrong={onW} />;
     case "missingOperation":
       return <MissingOperation key={k} story={t.story} a={t.a} b={t.b} result={t.result} answer={t.answer} onCorrect={onC} onWrong={onW} />;
     case "storySolve":
-      return <StorySolve key={k} moneyItems={t.moneyItems} story={t.story} a={t.a} b={t.b} op={t.op} answer={t.answer} options={t.options} requireOpChoice={t.requireOpChoice} hideEquation={t.hideEquation} allowEquationInput={t.allowEquationInput} onCorrect={onC} onWrong={onW} />;
+      return <StorySolve key={k} moneyItems={t.moneyItems} story={t.story} a={t.a} b={t.b} op={t.op} answer={t.answer} requireOpChoice={t.requireOpChoice} hideEquation={t.hideEquation} allowEquationInput={t.allowEquationInput} onCorrect={onC} onWrong={onW} />;
     case "moneyMakeAmount":
       return <MoneyMakeAmount key={k} target={t.target} allowTen={t.allowTen} onCorrect={onC} onWrong={onW} />;
     case "moneyChange":
@@ -485,21 +488,21 @@ function TaskRendererInner({
     case "make20Visual":
       return <Make20Visual key={k} a={t.a} b={t.b} options={t.options} answer={t.answer} onCorrect={onC} onWrong={onW} />;
     case "moneyAddPrices":
-      return <MoneyAddPrices key={k} itemA={t.itemA} itemB={t.itemB} priceA={t.priceA} priceB={t.priceB} options={t.options} answer={t.answer} onCorrect={onC} onWrong={onW} />;
+      return <MoneyAddPrices key={k} itemA={t.itemA} itemB={t.itemB} priceA={t.priceA} priceB={t.priceB} answer={t.answer} onCorrect={onC} onWrong={onW} />;
     case "moneyHowMuchMore":
-      return <MoneyCountUp key={k} have={t.have} cost={t.cost} options={t.options} answer={t.answer} onCorrect={onC} onWrong={onW} />;
+      return <MoneyCountUp key={k} have={t.have} cost={t.cost} answer={t.answer} onCorrect={onC} onWrong={onW} />;
     case "moneyChangeUp":
-      return <MoneyChangeUp key={k} paid={t.paid} cost={t.cost} options={t.options} answer={t.answer} onCorrect={onC} onWrong={onW} />;
+      return <MoneyChangeUp key={k} paid={t.paid} cost={t.cost} answer={t.answer} onCorrect={onC} onWrong={onW} />;
     case "buildStory":
-      return <BuildStory key={k} story={t.story} mode={t.mode} start={t.start} change={t.change} options={t.options} answer={t.answer} onCorrect={onC} onWrong={onW} />;
+      return <BuildStory key={k} story={t.story} mode={t.mode} start={t.start} change={t.change} answer={t.answer} onCorrect={onC} onWrong={onW} />;
     case "twoMats":
-      return <TwoMats key={k} story={t.story} mode={t.mode} a={t.a} b={t.b} options={t.options} answer={t.answer} onCorrect={onC} onWrong={onW} />;
+      return <TwoMats key={k} story={t.story} mode={t.mode} a={t.a} b={t.b} answer={t.answer} onCorrect={onC} onWrong={onW} />;
     case "whatHappened":
       return <WhatHappened key={k} before={t.before} after={t.after} answerOp={t.answerOp} onCorrect={onC} onWrong={onW} />;
     case "barModel":
-      return <BarModelBuilder key={k} total={t.total} part={t.part} missing={t.missing} options={t.options} answer={t.answer} onCorrect={onC} onWrong={onW} />;
+      return <BarModelBuilder key={k} total={t.total} part={t.part} missing={t.missing} answer={t.answer} onCorrect={onC} onWrong={onW} />;
     case "compareBars":
-      return <CompareBars key={k} story={t.story} a={t.a} b={t.b} options={t.options} answer={t.answer} onCorrect={onC} onWrong={onW} />;
+      return <CompareBars key={k} story={t.story} a={t.a} b={t.b} answer={t.answer} onCorrect={onC} onWrong={onW} />;
     case "strategySelect":
       return <StrategySelect key={k} total={t.total} remove={t.remove} options={t.options} answer={t.answer} onCorrect={onC} onWrong={onW} />;
     case "shareDrag":
@@ -513,7 +516,7 @@ function TaskRendererInner({
     case "groupBoxesTap":
       return <GroupBoxesTap key={k} total={t.total} groups={t.groups} onCorrect={onC} onWrong={onW} />;
     case "missingGroupSize":
-      return <MissingGroupSize key={k} total={t.total} groups={t.groups} options={t.options} answer={t.answer} onCorrect={onC} onWrong={onW} />;
+      return <MissingGroupSize key={k} total={t.total} groups={t.groups} answer={t.answer} onCorrect={onC} onWrong={onW} />;
     case "packBoxes":
       return <PackBoxes key={k} total={t.total} perBox={t.perBox} onCorrect={onC} onWrong={onW} />;
     case "groupGrabBags":
@@ -521,23 +524,23 @@ function TaskRendererInner({
     case "howManyGroups":
       return <HowManyGroups key={k} total={t.total} size={t.size} onCorrect={onC} onWrong={onW} />;
     case "tapGroupsSkipCount":
-      return <TapGroupsSkipCount key={k} groups={t.groups} perGroup={t.perGroup} options={t.options} answer={t.answer} onCorrect={onC} onWrong={onW} />;
+      return <TapGroupsSkipCount key={k} groups={t.groups} perGroup={t.perGroup} answer={t.answer} onCorrect={onC} onWrong={onW} />;
     case "buildGroupsSkipCount":
-      return <BuildGroupsSkipCount key={k} total={t.total} perGroup={t.perGroup} options={t.options} answer={t.answer} onCorrect={onC} onWrong={onW} />;
+      return <BuildGroupsSkipCount key={k} total={t.total} perGroup={t.perGroup} answer={t.answer} onCorrect={onC} onWrong={onW} />;
     case "chooseSkipCount":
       return <ChooseSkipCount key={k} groups={t.groups} perGroup={t.perGroup} options={t.options} answer={t.answer} onCorrect={onC} onWrong={onW} />;
     case "arrayBuilder":
-      return <ArrayBuilder key={k} rows={t.rows} cols={t.cols} options={t.options} answer={t.answer} onCorrect={onC} onWrong={onW} />;
+      return <ArrayBuilder key={k} rows={t.rows} cols={t.cols} answer={t.answer} onCorrect={onC} onWrong={onW} />;
     case "barGroupModel":
-      return <BarGroupModel key={k} groups={t.groups} perGroup={t.perGroup} options={t.options} answer={t.answer} onCorrect={onC} onWrong={onW} />;
+      return <BarGroupModel key={k} groups={t.groups} perGroup={t.perGroup} answer={t.answer} onCorrect={onC} onWrong={onW} />;
     case "missingGroupCount":
-      return <MissingGroupCount key={k} perGroup={t.perGroup} total={t.total} options={t.options} answer={t.answer} onCorrect={onC} onWrong={onW} />;
+      return <MissingGroupCount key={k} perGroup={t.perGroup} total={t.total} answer={t.answer} onCorrect={onC} onWrong={onW} />;
     case "groupStory":
-      return <GroupStory key={k} groups={t.groups} perGroup={t.perGroup} itemLabel={t.itemLabel} containerLabel={t.containerLabel} options={t.options} answer={t.answer} onCorrect={onC} onWrong={onW} />;
+      return <GroupStory key={k} groups={t.groups} perGroup={t.perGroup} itemLabel={t.itemLabel} containerLabel={t.containerLabel} answer={t.answer} onCorrect={onC} onWrong={onW} />;
     case "howManyGroupsStory":
-      return <HowManyGroupsStory key={k} total={t.total} perGroup={t.perGroup} itemLabel={t.itemLabel} containerLabel={t.containerLabel} options={t.options} answer={t.answer} onCorrect={onC} onWrong={onW} />;
+      return <HowManyGroupsStory key={k} total={t.total} perGroup={t.perGroup} itemLabel={t.itemLabel} containerLabel={t.containerLabel} answer={t.answer} onCorrect={onC} onWrong={onW} />;
     case "twoStepGrouping":
-      return <TwoStepGrouping key={k} groups={t.groups} perGroup={t.perGroup} broken={t.broken} itemLabel={t.itemLabel} containerLabel={t.containerLabel} options={t.options} answer={t.answer} onCorrect={onC} onWrong={onW} />;
+      return <TwoStepGrouping key={k} groups={t.groups} perGroup={t.perGroup} broken={t.broken} itemLabel={t.itemLabel} containerLabel={t.containerLabel} answer={t.answer} onCorrect={onC} onWrong={onW} />;
     case "flashFacts":
       return <FlashFacts key={k} durationSeconds={t.durationSeconds} onCorrect={onC} onStepCorrect={onCS} onWrong={onW} />;
     case "make10Builder":
@@ -559,7 +562,7 @@ function TaskRendererInner({
     case "mixedReviewSprint":
       return <MixedReviewSprint key={k} durationSeconds={t.durationSeconds} onCorrect={onC} onStepCorrect={onCS} onWrong={onW} />;
     case "strategyChoice":
-      return <StrategyChoice key={k} total={t.total} remove={t.remove} options={t.options} answer={t.answer} onCorrect={onC} onWrong={onW} />;
+      return <StrategyChoice key={k} total={t.total} remove={t.remove} answer={t.answer} onCorrect={onC} onWrong={onW} />;
     case "targetedRevision":
       return <TargetedRevision key={k} onCorrect={onC} onWrong={onW} />;
     case "funGames":

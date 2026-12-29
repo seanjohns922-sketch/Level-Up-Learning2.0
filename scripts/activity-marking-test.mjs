@@ -206,14 +206,25 @@ for (const type of ['percent_structured_method', 'discount_step_method', 'multi_
     assert.deepEqual([m.correct, m.wrong], [1, ['20 + 13']], 'Split marks the two parts'); checks++;
   }
   {
-    // What number is shown? The choices sleep until every counter is bundled.
+    // What number is shown? The answer box waits until every counter is bundled, then marks the typed number.
     const [m, callbacks] = marks();
-    const ui = activityHarness('components/week4/GroupingEstimate.tsx', { tensGroups: 2, ones: 3, options: ['23', '32', '25', '21'], answer: '23', ...callbacks });
-    assert.equal(ui.nodes('ChoiceRow')[0].props.ready, false, 'Choices wait for the bundling');
+    const ui = activityHarness('components/week4/GroupingEstimate.tsx', { tensGroups: 2, ones: 3, answer: '23', ...callbacks });
+    assert.equal(ui.nodes('TypedAnswerRow')[0].props.ready, false, 'The box waits for the bundling');
     for (let i = 0; i < 23; i++) ui.nodes('default').find((node) => node.props.onAdd).props.onAdd(1);
-    const row = ui.nodes('ChoiceRow')[0];
-    assert.equal(row.props.ready, true); row.props.onChoose('32'); row.props.onChoose('23');
+    const row = ui.nodes('TypedAnswerRow')[0];
+    assert.equal(row.props.ready, true); row.props.onSubmit(32); row.props.onSubmit(23);
     assert.deepEqual([m.correct, m.wrong], [1, ['32']]); checks += 2;
+  }
+  {
+    // 70 to 120: some tens come ready-made, so only the loose counters are bundled (95 = 8 ready tens + 15 loose).
+    const [m, callbacks] = marks();
+    const ui = activityHarness('components/week4/GroupingEstimate.tsx', { tensGroups: 9, ones: 5, readyTens: 8, answer: '95', ...callbacks });
+    for (let i = 0; i < 14; i++) ui.nodes('default').find((node) => node.props.onAdd).props.onAdd(1);
+    assert.equal(ui.nodes('TypedAnswerRow')[0].props.ready, false, 'One loose counter is still out');
+    ui.nodes('default').find((node) => node.props.onAdd).props.onAdd(1);
+    const row = ui.nodes('TypedAnswerRow')[0];
+    assert.equal(row.props.ready, true); row.props.onSubmit(95);
+    assert.deepEqual([m.correct, m.wrong], [1, []]); checks += 2;
   }
   {
     // Act out "9 eats 7": the box opens once 7 are eaten, then marks the typed number.
@@ -245,20 +256,22 @@ for (const type of ['percent_structured_method', 'discount_step_method', 'multi_
     assert.deepEqual([m.correct, m.wrong], [1, ['6']]); checks += 2;
   }
 }
-// Level 1 counting card: there is no Skip (it used to finish the question as right); only the true count completes it.
+// Level 1 counting card: there is no Skip (it used to finish the question as right); the count is typed,
+// a wrong count is marked with what was typed, and only the true count completes it.
 {
   let completed = 0;
-  const ui = activityHarness('components/CountObjects.tsx', { config: { min: 5, max: 15, rounds: 1, optionsCount: 4 }, onComplete: () => completed++ });
+  const wrong = [];
+  const ui = activityHarness('components/CountObjects.tsx', { config: { min: 5, max: 15 }, onComplete: () => completed++, onWrong: (answer) => wrong.push(answer) });
   const labels = () => ui.nodes('button').map((node) => ui.text(node).trim());
   assert(!labels().some((label) => /skip|new counters/i.test(label)), `No Skip or New counters: ${labels()}`);
-  const count = String(ui.nodes('TouchCountToken').length);
-  // The harness redraws the shuffled choices on every render, so press a button from one render.
-  const press = (want) => ui.nodes('button').find((node) => want(ui.text(node).trim())).props.onClick();
-  press((label) => label !== count); ui.flushTimers();
+  const count = ui.nodes('TouchCountToken').length;
+  const row = ui.nodes('TypedAnswerRow')[0];
+  row.props.onSubmit(count + 1); ui.flushTimers();
   assert.equal(completed, 0, 'A wrong count does not complete the card');
-  press((label) => label === count); ui.flushTimers();
+  assert.deepEqual(wrong, [String(count + 1)], 'A wrong count is marked with what was typed');
+  row.props.onSubmit(count); ui.flushTimers();
   assert.equal(completed, 1, 'The true count completes the card');
-  checks += 3;
+  checks += 4;
 }
 // Level 1 sharing with leftovers: the card marks the whole number in each group, and the answer shown agrees.
 {
