@@ -106,8 +106,8 @@ export function sidesCountTask(round: number, target: number): PracticeTask {
   return {
     kind: "starpathShapeFeature",
     mode: "sides",
-    prompt: `How many sides does this ${shape.label} have?`,
-    speakText: `Count the straight sides on this ${shape.label}.`,
+    prompt: "How many sides does this shape have?",
+    speakText: "Count the straight sides on this shape.",
     target,
     shapes: [{ id: shape.id }],
     options,
