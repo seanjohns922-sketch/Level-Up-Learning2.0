@@ -5817,21 +5817,31 @@ function buildYear3MoneyQuestion(lesson: Lesson): MixedWordProblemQuestion {
   };
 }
 
-const YEAR2_MONEY_ITEMS = [
-  "pencil",
-  "apple",
-  "drink",
-  "muffin",
-  "ball",
-  "book",
-  "sticker pack",
-  "toy car",
-  "banana",
-  "cupcake",
-] as const;
+/** Things a Year 2 child might buy, each with a believable whole-dollar price range. */
+const YEAR2_MONEY_ITEMS = {
+  pencil: [2, 3],
+  apple: [2, 3],
+  banana: [2, 3],
+  "sticker pack": [2, 5],
+  drink: [2, 5],
+  muffin: [3, 5],
+  cupcake: [3, 5],
+  "toy car": [4, 9],
+  ball: [5, 9],
+  book: [5, 9],
+} as const satisfies Record<string, readonly [number, number]>;
+type Year2MoneyItem = keyof typeof YEAR2_MONEY_ITEMS;
 
-function pickYear2MoneyItems(count: number) {
-  return shuffle([...YEAR2_MONEY_ITEMS]).slice(0, count);
+/** `count` different items whose price range reaches between `min` and `max` dollars. */
+function pickYear2MoneyItems(count: number, min = 2, max = 9): Year2MoneyItem[] {
+  const fits = (Object.keys(YEAR2_MONEY_ITEMS) as Year2MoneyItem[]).filter((item) => YEAR2_MONEY_ITEMS[item][0] <= max && YEAR2_MONEY_ITEMS[item][1] >= min);
+  return shuffle(fits).slice(0, count);
+}
+
+/** A price for `item` inside its own range and inside `min`..`max`. */
+function year2Price(item: Year2MoneyItem, min = 2, max = 9) {
+  const [low, high] = YEAR2_MONEY_ITEMS[item];
+  return randInt(Math.max(low, min), Math.min(high, max));
 }
 
 function moneyArticle(word: string, capital = false) {
@@ -5847,8 +5857,8 @@ function buildYear2MoneyQuestion(lesson: Lesson): MixedWordProblemQuestion {
 
   if (style === "total") {
     if (Math.random() < 0.4) {
-      const item = pickYear2MoneyItems(1)[0] ?? "pencil";
-      const price = randInt(2, 5);
+      const item = pickYear2MoneyItems(1, 2, 5)[0] ?? "pencil";
+      const price = year2Price(item, 2, 5);
       const quantity = randInt(2, 5);
       const answer = price * quantity;
       return {
@@ -5875,13 +5885,13 @@ function buildYear2MoneyQuestion(lesson: Lesson): MixedWordProblemQuestion {
       };
     }
 
-    const [itemA, itemB] = pickYear2MoneyItems(2);
-    const a = randInt(2, 9);
-    const b = randInt(2, 9);
+    const [itemA = "pencil", itemB = "apple"] = pickYear2MoneyItems(2);
+    const a = year2Price(itemA);
+    const b = year2Price(itemB);
     const answer = a + b;
     return {
       kind: "mixed_word_problem",
-      prompt: `${moneyArticle(itemA ?? "pencil", true)} ${itemA} costs $${a}. ${moneyArticle(itemB ?? "apple", true)} ${itemB} costs $${b}. How much do they cost altogether?`,
+      prompt: `${moneyArticle(itemA, true)} ${itemA} costs $${a}. ${moneyArticle(itemB, true)} ${itemB} costs $${b}. How much do they cost altogether?`,
       answer,
       options: uniqueNumberOptions(answer, 6).map(Number),
       operationLabel: "Add the prices",
@@ -5901,8 +5911,8 @@ function buildYear2MoneyQuestion(lesson: Lesson): MixedWordProblemQuestion {
   }
 
   if (style === "change") {
-    const item = pickYear2MoneyItems(1)[0] ?? "toy car";
-    const cost = randInt(3, 9);
+    const item = pickYear2MoneyItems(1, 3, 9)[0] ?? "toy car";
+    const cost = year2Price(item, 3, 9);
     const payment = [5, 10, 20].find((p) => p > cost) ?? 10;
     const answer = payment - cost;
     return {
