@@ -86,7 +86,8 @@ export function pattern7Question(week:number,lesson:number,seed:number,role:Cave
   break;}
  case 8:{
   if(F){formula(`A = ${a}(n + ${b}); B = ${a}n + ${b}`,'Compare both expressions at the same n.');num(`When n = ${x}, how much larger is A than B?`,(a-1)*b,`A = ${a*(x+b)} and B = ${a*x+b}; A multiplies the ${b} by ${a}. Difference ${(a-1)*b}.`,[a*b,b,0]);}
-  else if(R){const equal=seed%2===0,other=equal?`${a}n + ${a*b}`:`${a}n + ${b}`;choose(`Are ${a}(n + ${b}) and ${other} always equal?`,equal?`Yes, because the ${a} multiplies both n and ${b}.`:`No, because in ${other} the ${b} is not multiplied by ${a}.`,equal?[`No, because brackets always change the value.`,`No, because only n is multiplied by ${a}.`,'Yes, but only when n = 0.']:[`Yes, because they use the same numbers.`,'Yes, because brackets can be ignored.',`No, because brackets always double the value.`],`Expand ${a}(n + ${b}) = ${a}n + ${a*b}, then compare with ${other}.`);}
+  else if(R){const equal=seed%2===0,other=equal?`${a}n + ${a*b}`:`${a}n + ${b}`;choose(`Are ${a}(n + ${b}) and ${other} always equal?`,equal?`Yes, because the ${a} multiplies both n and ${b}.`:`No, because in ${other} the ${b} is not multiplied by ${a}.`,// Wrong choices quote the expressions too, so the right one is not the only choice with numbers.
+   equal?[`No, because ${a}(n + ${b}) = ${a}n + ${b}.`,`No, because only n is multiplied by ${a}.`,'Yes, but only when n = 0.']:[`Yes, because ${a}(n + ${b}) = ${a}n + ${b} when you expand.`,`No, because ${a}(n + ${b}) = ${a}n + ${a+b}.`,`Yes, because both equal ${a+b} when n = 1.`],`Expand ${a}(n + ${b}) = ${a}n + ${a*b}, then compare with ${other}.`);}
   else num(`${a}(n + ${b}) = ${a}n + □. What number goes in the box?`,a*b,`The ${a} multiplies both terms in the bracket: ${a} × ${b} = ${a*b}.`,[b,a+b,a]);
   break;}
  case 9:{
