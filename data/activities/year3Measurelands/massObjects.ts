@@ -29,6 +29,8 @@ export const Y3_GRAM_MASS_OBJECTS: Y3MassObject[] = [
   { label: "egg", emoji: "🥚", unit: "g", sensibleMass: "60 g", distractorMass: "60 kg", benchmark: "lighter" },
   { label: "slice of bread", emoji: "🍞", unit: "g", sensibleMass: "40 g", distractorMass: "40 kg", benchmark: "lighter" },
   { label: "small book", emoji: "📕", unit: "g", sensibleMass: "450 g", distractorMass: "450 kg", benchmark: "lighter" },
+  // A real basketball is about 600 g, lighter than 1 kg.
+  { label: "basketball", emoji: "🏀", unit: "g", sensibleMass: "600 g", distractorMass: "600 kg", benchmark: "lighter" },
 ];
 
 export const Y3_KILOGRAM_MASS_OBJECTS: Y3MassObject[] = [
@@ -46,7 +48,6 @@ export const Y3_KILOGRAM_MASS_OBJECTS: Y3MassObject[] = [
   { label: "child", emoji: "🧒", unit: "kg", sensibleMass: "28 kg", distractorMass: "28 g", benchmark: "heavier" },
   { label: "television", emoji: "📺", unit: "kg", sensibleMass: "10 kg", distractorMass: "10 g", benchmark: "heavier" },
   { label: "bicycle", emoji: "🚲", unit: "kg", sensibleMass: "14 kg", distractorMass: "14 g", benchmark: "heavier" },
-  { label: "basketball", emoji: "🏀", unit: "kg", sensibleMass: "1 kg", distractorMass: "1 g", benchmark: "about" },
   { label: "cat", emoji: "🐈", unit: "kg", sensibleMass: "4 kg", distractorMass: "4 g", benchmark: "heavier" },
   { label: "school table", emoji: "🪵", unit: "kg", sensibleMass: "18 kg", distractorMass: "18 g", benchmark: "heavier" },
   { label: "full bucket", emoji: "🪣", unit: "kg", sensibleMass: "8 kg", distractorMass: "8 g", benchmark: "heavier" },

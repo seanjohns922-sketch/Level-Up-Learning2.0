@@ -27,7 +27,7 @@ const OBJECTS: Array<{ label: string; icon: string; metres: number }> = [
   { label: "baseball bat", icon: "🏏", metres: 0.85 },
   { label: "umbrella", icon: "☂️", metres: 0.9 },
   { label: "guitar", icon: "🎸", metres: 1.0 },
-  { label: "broom", icon: "🧹", metres: 1.3 },
+  { label: "broom", icon: "🧹", metres: 1.0 }, // about a metre, as in Week 2 Lesson 3 and Week 8 Lesson 1
   { label: "ladder", icon: "🪜", metres: 1.8 },
   { label: "door", icon: "🚪", metres: 2.0 },
 ];

@@ -122,6 +122,13 @@ for (const [scene, tally] of ranks) {
   assert(total < 30 || (ends > 0.25 && Math.max(...tally) / total < 0.6), `${scene}: the answer's size gives it away (ranks smallest to largest ${JSON.stringify(tally)}).`);
 }
 
+// MSR3-15: real-world facts agree across lessons. A basketball (about 600 g) is grams; the broom
+// is about a metre in Week 2 Lesson 1, as Week 2 Lesson 3 and Week 8 Lesson 1 say.
+const source = (file: string) => readFileSync(new URL(`../data/activities/year3Measurelands/${file}`, import.meta.url), "utf8");
+assert(/label: "basketball", emoji: "[^"]+", unit: "g"/.test(source("massObjects.ts")), "A basketball must be measured in grams (about 600 g).");
+const broomMetres = Number(/label: "broom", icon: "[^"]+", metres: ([\d.]+)/.exec(source("week2Lesson1.ts"))?.[1]);
+assert(broomMetres >= 0.8 && broomMetres <= 1.2, `Week 2 Lesson 1 says a broom is ${broomMetres} m, but Week 2 Lesson 3 says about 1 m.`);
+
 const guides = readFileSync(new URL("../data/lesson-guides/measurement/level3.json", import.meta.url), "utf8");
 assert(!/\b(?:acute|obtuse|reflex)\b/i.test(guides), "Level 3 Measurelands guides name angle types, which is Year 4 content.");
 
