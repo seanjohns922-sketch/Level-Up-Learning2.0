@@ -1,6 +1,7 @@
 // Level 7 Space transformations: a lettered triangle on the −6 to 6 grid. A lopsided shape shows
 // what a turn or a flip does, which a single dot cannot. The worked image is drawn dashed with
 // a guide from each corner to its image, and a turn arc for rotations.
+import {useRef, useState} from 'react';
 import type {Level7Plane} from '@/lib/level7-answer';
 type P = {x: number; y: number};
 
@@ -54,11 +55,35 @@ export function LessonPlane({spec, reveal = false, placed, onPick, disabled = fa
     <Shape ps={spec.shape} labels={spec.labels} colour={SHAPE} />
     {image && <Shape ps={image} labels={spec.labels.map(prime)} colour={IMAGE} dash="7 5" />}
     {placed && placed.length > 0 && <Shape ps={placed} labels={spec.labels.map(prime)} colour={PLACED} dash="5 4" />}
-    {onPick && Array.from({length: 169}, (_, i) => ({x: (i % 13) - 6, y: Math.floor(i / 13) - 6})).map(p => {
-      const on = placed?.some(q => q.x === p.x && q.y === p.y);
-      return <circle key={`${p.x},${p.y}`} data-point={`${p.x},${p.y}`} cx={px(p.x)} cy={py(p.y)} r="11" fill="transparent" role="button" aria-label={`Point ${p.x}, ${p.y}`} aria-pressed={on} aria-disabled={disabled} className={disabled ? '' : 'cursor-pointer hover:fill-amber-500/20'} onClick={() => !disabled && onPick(p)} />;
-    })}
+    {onPick && <PickPoints placed={placed} onPick={onPick} disabled={disabled} />}
   </svg>;
+}
+
+const clamp = (n: number) => Math.max(-6, Math.min(6, n));
+const STEP: Record<string, P> = {ArrowRight: {x: 1, y: 0}, ArrowLeft: {x: -1, y: 0}, ArrowUp: {x: 0, y: 1}, ArrowDown: {x: 0, y: -1}};
+
+/**
+ * The 169 grid points as buttons. One point at a time is in the tab order (roving tabindex, starting at
+ * the origin): arrow keys move along the grid, Enter or Space places the point, and a ring shows where
+ * the keyboard is. Mouse and touch still pick any point directly.
+ */
+function PickPoints({placed, onPick, disabled}: {placed?: P[]; onPick: (p: P) => void; disabled: boolean}) {
+  const [cursor, setCursor] = useState<P>({x: 0, y: 0});
+  const [keyboard, setKeyboard] = useState(false);
+  const group = useRef<SVGGElement>(null);
+  const move = (p: P) => { setCursor(p); group.current?.querySelector<SVGCircleElement>(`[data-point="${p.x},${p.y}"]`)?.focus(); };
+  const onKey = (p: P, e: React.KeyboardEvent) => {
+    const step = STEP[e.key];
+    if (step) { e.preventDefault(); move({x: clamp(p.x + step.x), y: clamp(p.y + step.y)}); }
+    else if ((e.key === 'Enter' || e.key === ' ') && !disabled) { e.preventDefault(); onPick(p); }
+  };
+  return <g ref={group}>
+    {Array.from({length: 169}, (_, i) => ({x: (i % 13) - 6, y: Math.floor(i / 13) - 6})).map(p => {
+      const on = placed?.some(q => q.x === p.x && q.y === p.y), current = p.x === cursor.x && p.y === cursor.y;
+      return <circle key={`${p.x},${p.y}`} data-point={`${p.x},${p.y}`} cx={px(p.x)} cy={py(p.y)} r="11" fill="transparent" role="button" aria-label={`Point ${p.x}, ${p.y}`} aria-pressed={on} aria-disabled={disabled} tabIndex={current && !disabled ? 0 : -1} className={`outline-none ${disabled ? '' : 'cursor-pointer hover:fill-amber-500/20'}`} onClick={() => !disabled && onPick(p)} onKeyDown={e => onKey(p, e)} onFocus={() => { setCursor(p); setKeyboard(true); }} onBlur={() => setKeyboard(false)} />;
+    })}
+    {keyboard && <circle cx={px(cursor.x)} cy={py(cursor.y)} r="12" fill="none" stroke={PLACED} strokeWidth="3" pointerEvents="none" />}
+  </g>;
 }
 
 /** Plain-language description of the grid for read-aloud. */
