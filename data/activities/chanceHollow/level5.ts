@@ -737,9 +737,12 @@ const judgeVerdict = fresh(() => {
   const topName = items[counts.indexOf(Math.max(...counts))]!;
   const winnerText = `${topName} came up most often in this investigation`;
   const closeText = "The results were close — no outcome clearly stood out";
+  // A close chart usually still has one bar a count or two higher, so "came up most often" would be
+  // true there too; the close case's trap is the overclaim a child might make from that small lead.
+  const overclaimText = `${topName} clearly beat the others, so it is more likely to come up`;
   const answer = winner ? winnerText : closeText;
   return mcq("Read the results. Which verdict fits the evidence?", answer,
-    [winner ? closeText : winnerText, `${topName} is certain to come up next time`, "The other outcomes are now impossible"],
+    [winner ? closeText : overclaimText, `${topName} is certain to come up next time`, "The other outcomes are now impossible"],
     "Correct. The verdict matches the frequencies without overclaiming.", "Pick the conclusion that matches the chart and does not overclaim.", frequency(items, counts));
 });
 const grandRace = fresh(raceTask);

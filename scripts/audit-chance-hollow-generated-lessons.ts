@@ -227,6 +227,18 @@ for (const lessonId of ["y4-chance-w1-l1", "y4-chance-w1-l2", "y4-chance-w1-l3",
     const NAMES: Record<string, string> = { "#ef5b62": "Red", "#3b82f6": "Blue", "#d946ef": "Pink", "#f5b942": "Gold", "#22c55e": "Green" };
     assert.equal(trap, `${NAMES[fewer]} must be more likely`, `y5-chance-w1-l3 offers a second true answer: "${trap}"`);
   }
+  // W6 L3 verdict: "<x> came up most often" is only offered when it is the answer and true, so a close
+  // chart (which usually still has one bar a count higher) never has two true verdicts.
+  for (const task of [...mcqs(draw("y5-chance-w6-l3", "teaching")), ...mcqs(draw("y5-chance-w6-l3", 0)), ...mcqs(draw("y5-chance-w6-l3", 1))]) {
+    if (task.visual?.type !== "frequency") continue;
+    const { labels, counts } = task.visual;
+    const top = Math.max(...counts);
+    for (const option of task.options.filter((text) => text.endsWith("came up most often in this investigation"))) {
+      assert.equal(option, task.answer, `y5-chance-w6-l3 offers a true "most often" verdict as a wrong choice: "${option}" for ${counts.join("/")}`);
+      assert.equal(counts.filter((count) => count === top).length, 1, `y5-chance-w6-l3 names a winner for a tied chart: ${counts.join("/")}`);
+      assert.ok(option.startsWith(labels[counts.indexOf(top)]!), `y5-chance-w6-l3 "most often" names the wrong bar: "${option}" for ${counts.join("/")}`);
+    }
+  }
   // W1 L2 die lists never repeat a number; W1 L2 no longer repeats the coin item as its first activity.
   for (const task of mcqs(draw("y5-chance-w1-l2", 1))) for (const option of task.options) {
     const values = option.split(", ");
