@@ -6,7 +6,10 @@ type Facing = "N" | "E" | "S" | "W";
 type Relation = "above" | "below" | "leftOf" | "rightOf";
 
 const FEEDBACK = { correct: "Answer recorded.", wrong: "Check each position word: it tells you which way to look on the map." } as const;
-const SYMBOLS = ["star", "crescent", "diamond", "triangle", "square", "circle"] as const;
+// The lesson's map symbols, one per quiz landmark in QUIZ_MAP order, with the names said aloud. The
+// star symbol belongs to Star Garden, so the key never contradicts a landmark's picture.
+const SYMBOLS = ["▲", "●", "■", "◆", "☾", "✦"] as const;
+const SYMBOL_NAMES = ["triangle", "circle", "square", "diamond", "crescent", "star"] as const;
 const OBJECT_IDS: L3ObjectId[] = ["cube", "sphere", "cylinder", "cone", "prism", "pyramid"];
 
 const QUIZ_MAP = [
@@ -162,10 +165,11 @@ function mapOptions(answerId: string, index: number, named: readonly string[] = 
 
 function mapSymbol(index: number, target: number): PracticeTask {
   const legend = mapLegend();
-  const wanted = legend[index % legend.length]!;
+  const at = index % legend.length;
+  const wanted = legend[at]!;
   return {
     kind: "starpathMapLocate", mode: "symbol", target, mapId: `quiz-symbol-${index}`, cols: 8, rows: 4,
-    prompt: `Use the key. Which place uses the ${wanted.symbol} symbol?`, speakText: `Use the map key. Which place uses the ${wanted.symbol} symbol?`,
+    prompt: `Use the key. Which place uses the ${wanted.symbol} symbol?`, speakText: `Use the map key. Which place uses the ${SYMBOL_NAMES[at]} symbol?`,
     landmarks: [...QUIZ_MAP], legend, options: mapOptions(wanted.landmarkId, index),
     correctOptionId: wanted.landmarkId, feedback: FEEDBACK,
   };
@@ -182,7 +186,7 @@ function mapRelative(index: number, target: number): PracticeTask {
   ] as const;
   const item = cases[index % cases.length]!;
   const options = mapOptions(item.answer, index, item.named);
-  return { kind: "starpathMapLocate", mode: "relative", target, mapId: `quiz-relative-${index}`, cols: 8, rows: 4, prompt: item.prompt, speakText: item.prompt, landmarks: [...QUIZ_MAP], legend: mapLegend(), options, correctOptionId: item.answer, feedback: FEEDBACK };
+  return { kind: "starpathMapLocate", mode: "relative", target, mapId: `quiz-relative-${index}`, cols: 8, rows: 4, prompt: item.prompt, speakText: item.prompt, landmarks: [...QUIZ_MAP], options, correctOptionId: item.answer, feedback: FEEDBACK };
 }
 
 function mapClues(index: number, target: number): PracticeTask {
@@ -194,7 +198,7 @@ function mapClues(index: number, target: number): PracticeTask {
     { answer: "rover-bay", clues: ["It is below Solar Lab.", "It is left of Star Garden."] },
   ] as const;
   const item = cases[index % cases.length]!;
-  return { kind: "starpathMapLocate", mode: "clues", target, mapId: `quiz-clues-${index}`, cols: 8, rows: 4, prompt: "Which place matches both clues?", speakText: `Which place matches both clues? ${item.clues.join(" ")}`, landmarks: [...QUIZ_MAP], legend: mapLegend(), clues: [...item.clues], options: mapOptions(item.answer, index), correctOptionId: item.answer, feedback: FEEDBACK };
+  return { kind: "starpathMapLocate", mode: "clues", target, mapId: `quiz-clues-${index}`, cols: 8, rows: 4, prompt: "Which place matches both clues?", speakText: `Which place matches both clues? ${item.clues.join(" ")}`, landmarks: [...QUIZ_MAP], clues: [...item.clues], options: mapOptions(item.answer, index), correctOptionId: item.answer, feedback: FEEDBACK };
 }
 
 function mapCreate(index: number, target: number, count: 1 | 2 | 3): PracticeTask {

@@ -1,5 +1,6 @@
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
 import { getStarMap, listStarMaps, mapLandmarks } from "@/data/activities/starpath/level2/star-maps";
+import { mix } from "./lessonUtils";
 
 // Level 3 · Week 6 — "Egocentric Steering" (AC9M3SP02). The movement version of
 // W4's Explorer's View: the rover has a HEADING, and it is driven with turn-left /
@@ -61,13 +62,6 @@ function emptyCells(landmarks: Landmark[], cols: number, rows: number): Cell[] {
 }
 
 const MAP_IDS = listStarMaps().map((map) => map.id);
-
-/** A well-mixed number from the round, so a task's parts do not move in step with each other. */
-function mix(seed: number) {
-  let hash = Math.imul(seed ^ 0x9e3779b9, 0x85ebca6b);
-  hash = Math.imul(hash ^ (hash >>> 13), 0xc2b2ae35);
-  return (hash ^ (hash >>> 16)) >>> 0;
-}
 
 /**
  * Turn sequences for "Which way now?": two or three quarter turns. Two of the twelve end on the

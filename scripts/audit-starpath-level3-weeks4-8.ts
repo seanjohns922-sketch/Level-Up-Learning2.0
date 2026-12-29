@@ -6,6 +6,7 @@ import { LEVEL3_STARPATH_INDEPENDENT_POSTTEST_ITEMS } from "../data/assessments/
 import { isPracticeTaskSafe } from "../lib/task-safety";
 import { isStarpathMapCreationValid } from "../lib/starpath-map-create";
 import { steerFirstMoveTask, steerHeadingTask } from "../data/activities/starpath/level3/mapSteer";
+import { mapExplorerTask } from "../data/activities/starpath/level3/week4";
 
 function solveCreate(task: Extract<ReturnType<(typeof LEVEL_THREE_LESSON_CONTENT)[string]["createTaskSet"]>["activities"][number] extends () => infer T ? T : never, { kind: "starpathMapCreate" }>) {
   const ids = task.landmarks.map((landmark) => landmark.id);
@@ -43,6 +44,23 @@ for (const week of [4, 5, 6, 7]) assert.equal(getStarpathQuizTasks("level-3", we
 assert.equal(getStarpathQuizTasks("level-3", 8), null, "Week 8 must not launch a weekly quiz");
 const production = getPosttestForLevel(3, "space")?.questions ?? [];
 assert.deepEqual(production.map((item) => item.id), LEVEL3_STARPATH_INDEPENDENT_POSTTEST_ITEMS.map((item) => item.id), "Week 8 must launch the independent production Post-Test");
+
+// SP3-03, SP3-20, SP3-11 (Week 4): the quiz key shows real map symbols, and only symbol questions
+// show a key; Map Explorer's answers sit in every slot.
+for (const task of (getStarpathQuizTasks("level-3", 4) ?? []).filter((item) => item.kind === "starpathMapLocate")) {
+  const located = task as unknown as { mode: string; legend?: Array<{ symbol: string }> };
+  if (located.mode === "symbol") assert(located.legend?.every((entry) => !/^[a-z]+$/i.test(entry.symbol)), "Week 4 quiz key spells symbols as words.");
+  else assert(!located.legend, `Week 4 quiz ${located.mode} item shows a key it does not use.`);
+}
+{
+  const slots = new Map<number, number>();
+  for (let round = 1; round < 240; round += 3) {
+    const task = mapExplorerTask(round, 1) as unknown as { options: Array<{ id: string }>; correctOptionId: string };
+    const slot = task.options.findIndex((option) => option.id === task.correctOptionId);
+    slots.set(slot, (slots.get(slot) ?? 0) + 1);
+  }
+  assert(slots.size >= 3 && Math.max(...slots.values()) <= 80 * 0.5, `Map Explorer relative answers bunch in one slot: ${JSON.stringify(Object.fromEntries(slots))}`);
+}
 
 // SP3-15: map-creation clues say "directly", because the marking wants the same row or column.
 for (const week of [5, 7]) {

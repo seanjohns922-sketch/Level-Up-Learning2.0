@@ -2,7 +2,7 @@ import type { PracticeTask } from "@/data/activities/year1/practice-task";
 import { getStarMap, listStarMaps, mapLandmarks } from "@/data/activities/starpath/level2/star-maps";
 import { positionDetectiveTask, relativeTask, whatIsHereTask } from "@/data/activities/starpath/level2/week4StarMaps";
 import { explorerFacingTask, explorerAheadTask, explorerSideTask } from "./mapViewpoint";
-import { lessonContent, taskSet, teaching } from "./lessonUtils";
+import { lessonContent, seededRotate, taskSet, teaching } from "./lessonUtils";
 
 const SYMBOLS = ["✦", "●", "◆", "▲", "■", "☾"];
 const MAP_IDS = listStarMaps().map((map) => map.id);
@@ -26,7 +26,12 @@ export function mapSymbolTask(round: number, target: number): PracticeTask {
   };
 }
 
-export const mapExplorerTask = (round: number, target: number) => withKey([whatIsHereTask, relativeTask, positionDetectiveTask][round % 3]!(round, target));
+// Level 2's relative task always puts its answer second on these rounds, so the choices are turned
+// round here by a seeded step (Level 2 is unchanged).
+export const mapExplorerTask = (round: number, target: number) => {
+  const task = withKey([whatIsHereTask, relativeTask, positionDetectiveTask][round % 3]!(round, target));
+  return task.kind === "starpathMapLocate" ? { ...task, options: seededRotate(task.options, round) } : task;
+};
 
 export const createMapSymbolsTaskSet = () => taskSet([mapSymbolTask, mapSymbolTask, mapSymbolTask], teaching("mapLocate", "Map Symbols", "A symbol stands for a real place.", "Use the key to match each map symbol to the landmark it represents."));
 export const createExplorerViewTaskSet = () => taskSet([explorerFacingTask, explorerAheadTask, explorerSideTask], teaching("mapPositions", "Explorer's View", "See the map from the explorer's place.", "Stand where the explorer stands and face the way they face. Then read what is straight ahead, and what is on their left and right."), 20);

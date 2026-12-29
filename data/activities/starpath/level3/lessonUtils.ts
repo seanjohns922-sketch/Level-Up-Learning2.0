@@ -41,3 +41,16 @@ export function lessonContent(params: {
     createTaskSet: params.createTaskSet,
   };
 }
+
+/** A well-mixed number from a round, so a task's parts (and its answer's place) do not move in step. */
+export function mix(seed: number) {
+  let hash = Math.imul(seed ^ 0x9e3779b9, 0x85ebca6b);
+  hash = Math.imul(hash ^ (hash >>> 13), 0xc2b2ae35);
+  return (hash ^ (hash >>> 16)) >>> 0;
+}
+
+/** The items turned round by a step taken from the round, so the answer can sit in any slot. */
+export function seededRotate<T>(items: readonly T[], round: number): T[] {
+  const shift = items.length ? mix(round * 5 + 3) % items.length : 0;
+  return [...items.slice(shift), ...items.slice(0, shift)];
+}
