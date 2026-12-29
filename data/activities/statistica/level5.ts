@@ -527,14 +527,18 @@ export function modeFromListTask(round: number, target: number): PracticeTask {
   const choices = [...new Set(item.values)];
   return {
     kind: "statisticaClassify", target,
-    prompt: "What is the mode of this data?",
+    prompt: "Which value is the mode?",
     speakText: "Count how often each value appears. The value that appears most often is the mode.",
     variable: item.values.join(",  "), examples: "Find the value that occurs more often than the others.",
     options: order(choices.map((value) => ({ id: `value-${value}`, label: value })), round),
     correctOptionIds: [`value-${item.mode}`],
-    typedAnswerLabel: "Type the mode",
     feedback: { correct: `Correct — ${item.mode} appears most often, so it is the mode.`, wrong: "Count each value carefully. The mode has the greatest frequency." },
   };
+}
+
+// Level 5 (ST5-31): the mode of a list is typed, like the dot-plot mode. Level 6 keeps the choice above.
+export function modeFromListTypedTask(round: number, target: number): PracticeTask {
+  return { ...(modeFromListTask(round, target) as Extract<PracticeTask, { kind: "statisticaClassify" }>), prompt: "What is the mode of this data?", typedAnswerLabel: "Type the mode" };
 }
 
 // Read the mode off a distribution — the value with the tallest stack of dots (Levels 5-6 draw it as a dot plot).
@@ -947,7 +951,7 @@ const WEEK1_GENS: Record<string, [Gen, Gen, Gen, Gen]> = {
 const FOCUSED_GENS: Record<string, [Gen, Gen, Gen, Gen]> = {
   ...WEEK1_GENS,
   "y5-statistics-w2-l1": [mixedErrorTeachingTask, spotErrorTask, errorReasonTask, cleanErrorTask],
-  "y5-statistics-w3-l1": [modeIntroductionTask, modeReadTask, modeFromListTask, modeReadTask],
+  "y5-statistics-w3-l1": [modeIntroductionTask, modeReadTask, modeFromListTypedTask, modeReadTask],
   "y5-statistics-w5-l1": [displayMatchGuideTask, displayMatchStudioTask, displayMatchStudioTask, displayMatchStudioTask],
   "y5-statistics-w5-l2": [displayCompareGuideTask, displayCompareStudioTask, displayCompareStudioTask, displayCompareStudioTask],
   "y5-statistics-w5-l3": [displayDesignGuideTask, displayDesignStudioTask, displayDesignStudioTask, displayDesignStudioTask],
