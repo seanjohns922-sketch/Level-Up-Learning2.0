@@ -14,7 +14,7 @@ Source: the user's `mathematics-curriculum-content-7-10-v9.docx`, Year 7 Probabi
 | 24–27 | AC9M7P02 | Digital model, spinner simulation to 8000 trials, variation and evidence of bias |
 | 28–30 | AC9M7P02 | Equal theoretical models with differing observations, complete recording, evaluating a prediction |
 
-The six coverage blocks are assessment planning groups, not a claim that Year 7 weekly lessons are built. Existing Chance Hollow activities cover Levels 3–6; Year 7 weekly lessons remain future work. This map should guide that lesson work. No Year 8 compound-event sample spaces or conditional-probability calculations are introduced.
+The six coverage blocks are assessment planning groups. The Year 7 weekly programme is now built (8 weeks, 24 lessons) in data/activities/cave7/chance-curriculum.ts: Week 1 outcomes and sample spaces, Week 2 assigning probabilities, Week 3 probability representations and fairness, Week 4 predicting frequencies (AC9M7P01); Week 5 recording and comparing experiments, Week 6 digital simulations, Week 7 variation and larger samples, Week 8 investigating and reporting chance (AC9M7P02). No Year 8 compound-event sample spaces or conditional-probability calculations are introduced.
 
 There are 28 four-option questions and two genuine cumulative simulations per form. Die snapshots use 60, 600 and 6000 rolls; spinner snapshots use 80, 800 and 8000 spins. The final counts are scored against actual generated results, not expected counts. Increasing trials usually stabilises proportions; no claim says every extra trial improves accuracy or removes variation.
 
