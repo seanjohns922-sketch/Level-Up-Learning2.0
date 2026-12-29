@@ -202,6 +202,7 @@ export function ChanceSimulationLabCard({ task, onCorrect, onWrong, assessmentMo
   // stable across re-renders.
   const expectedPct = Math.round(probability * 100);
   const relPct = results.map((observed, i) => Math.round((observed / task.stages[i]!) * 100));
+  const runOffset = results.reduce((sum, count) => sum + count, 0);
   let analysisQuestion: string | null = null;
   let analysisOptions: { label: string; correct: boolean }[] = [];
   if (allRun && task.analysis) {
@@ -212,13 +213,15 @@ export function ChanceSimulationLabCard({ task, onCorrect, onWrong, assessmentMo
         ? `Which run landed closest to the expected ${expectedPct}%?`
         : `Which run swung furthest from the expected ${expectedPct}%?`;
       // A tie (two runs equally close/far) marks both correct so neither is graded wrong.
-      analysisOptions = task.stages.map((trials, i) => ({ label: `${trials} trials — ${relPct[i]}%`, correct: gaps[i] === target }));
+      // Turned by the run's own counts, so the 200-trial run is not always last or first.
+      analysisOptions = rotateChoices(task.stages.map((trials, i) => ({ label: `${trials} trials — ${relPct[i]}%`, correct: gaps[i] === target })), runOffset);
     } else {
       const last = task.stages.length - 1;
       const gap = gaps[last]!;
-      const candidates = [gap, gap + 5, gap + 10, Math.abs(gap - 5), Math.abs(gap - 10)].filter((v) => v <= 100);
-      const others = [...new Set(candidates)].filter((v) => v !== gap).slice(0, 2);
-      const values = [gap, ...others].sort((a, b) => a - b);
+      // Distractors sit either side of the gap where they can, and the order turns with the run,
+      // so the answer is not always the smallest, first choice.
+      const others = rotateChoices([gap - 5, gap + 5, gap - 10, gap + 10].filter((v) => v >= 0 && v <= 100), runOffset).slice(0, 2);
+      const values = rotateChoices([gap, ...others], runOffset);
       analysisQuestion = `The ${task.stages[last]}-trial run hit ${relPct[last]}%. How far is that from the expected ${expectedPct}%?`;
       analysisOptions = values.map((v) => ({ label: `${v}%`, correct: v === gap }));
     }
@@ -230,11 +233,11 @@ export function ChanceSimulationLabCard({ task, onCorrect, onWrong, assessmentMo
   const part2Heading = task.analysis ? "Read the results" : "Choose the evidence claim";
 
   function launch() {
-    if (task.challenge === "predict" && prediction !== expectedFirst) { onWrong(JSON.stringify({ prediction, results, claim }), String(expectedFirst)); return; }
+    if (task.challenge === "predict" && prediction !== expectedFirst) { onWrong(String(prediction), String(expectedFirst)); return; }
     const nextIndex = results.length;
     if (nextIndex < task.stages.length) setResults((current) => [...current, randomCount(task.stages[nextIndex]!, probability)]);
   }
-  function finish() { if (claim && part2CorrectSet.includes(claim)) onCorrect(JSON.stringify({ prediction, results, claim })); else onWrong(JSON.stringify({ prediction, results, claim }), part2CorrectSet[0]); }
+  function finish() { if (claim && part2CorrectSet.includes(claim)) onCorrect(JSON.stringify({ prediction, results, claim })); else onWrong(claim ?? "No answer", part2CorrectSet[0]); }
 
   return <div className="space-y-5">
     <TaskHeading text={task.prompt} />
@@ -266,14 +269,16 @@ export function ChanceMasterTrialCard({ task, onCorrect, onWrong }: CardProps<Ma
   const shieldPower = Math.max(0, 100 - stage * 34);
   const equivalentChoices = rotateChoices([Math.round(probability * 100), Math.min(100, Math.round(probability * 100) + 10), Math.max(0, Math.round(probability * 100) - 10)], task.targetWinning);
   const expectedChoices = rotateChoices([expected, Math.min(task.trials, expected + Math.max(2, Math.round(task.trials * 0.1))), Math.max(0, expected - Math.max(2, Math.round(task.trials * 0.1)))], task.total);
-  const verdicts = ["The difference is normal variation; repeat more trials for stronger evidence.", "The observed result must equal the expected result.", "One result proves the machine is unfair."];
+  const fairVerdict = "The difference is normal variation; repeat more trials for stronger evidence.";
+  const verdicts = rotateChoices([fairVerdict, "The observed result must equal the expected result.", "One result proves the machine is unfair."], task.observed + task.trials);
 
   function strike(correct: boolean, answer: string) {
     const next = [...responses, answer];
-    if (!correct) { setWrong(true); onWrong(JSON.stringify(next)); return; }
+    // The wrong-answer sheet shows the child's own choice, not the recorded list of strikes.
+    if (!correct) { setWrong(true); onWrong(answer); return; }
     setResponses(next);
     setWrong(false);
     if (stage === 2) onCorrect(JSON.stringify(next)); else setStage((value) => value + 1);
   }
-  return <div className="space-y-4"><TaskHeading text={task.prompt} /><div className="grid overflow-hidden rounded-lg border-2 border-fuchsia-400 bg-gradient-to-br from-[#130d20] via-[#2b1641] to-[#071f2b] text-white shadow-2xl md:grid-cols-[minmax(220px,34%)_1fr]"><div className="relative flex min-h-[360px] items-end justify-center overflow-hidden bg-[radial-gradient(circle_at_50%_45%,rgba(217,70,239,.45),transparent_58%)] p-4 pt-20"><Image src={task.opponentImage} alt={task.opponentName} width={527} height={746} className="h-auto w-full max-w-[280px] object-contain" priority /><div className="absolute left-3 right-3 top-3 rounded-md border border-fuchsia-300/30 bg-black/55 p-3 backdrop-blur"><div className="flex items-center justify-between text-xs font-black uppercase"><span>{task.opponentName}</span><span>{shieldPower}% shield</span></div><div className="mt-2 h-2 overflow-hidden rounded-full bg-white/15"><div className="h-full bg-gradient-to-r from-cyan-400 to-fuchsia-500 transition-all" style={{ width: `${shieldPower}%` }} /></div></div></div><div className="p-5 md:p-7"><div className="mb-4 flex items-center gap-3"><Shield className="h-8 w-8 text-amber-300" /><div><div className="text-xs font-black uppercase text-fuchsia-300">Strike {stage + 1} of 3</div><div className="text-xl font-black">{stage === 0 ? "Crack the scale seal" : stage === 1 ? "Predict the pulse" : "Defend the verdict"}</div></div></div>{stage === 0 ? <><p className="mb-4 font-bold">Which percentage equals <Fraction numerator={task.targetWinning} denominator={task.total} />?</p><div className="grid gap-3 sm:grid-cols-3">{equivalentChoices.map((value) => <button key={value} type="button" onClick={() => strike(value === Math.round(probability * 100), `${value}%`)} className="flex items-center justify-between gap-2 rounded-lg border-2 border-white/20 bg-white/10 p-4 text-xl font-black hover:border-cyan-300 hover:bg-cyan-400/20"><span>{value}%</span><OptionReadAloudButton text={`${value} percent`} /></button>)}</div></> : stage === 1 ? <><p className="mb-4 font-bold">About how many wins are expected in {task.trials} trials?</p><div className="grid gap-3 sm:grid-cols-3">{expectedChoices.map((value) => <button key={value} type="button" onClick={() => strike(value === expected, String(value))} className="flex items-center justify-between gap-2 rounded-lg border-2 border-white/20 bg-white/10 p-4 text-xl font-black hover:border-cyan-300 hover:bg-cyan-400/20"><span>{value}</span><OptionReadAloudButton text={`${value} wins`} /></button>)}</div></> : <><p className="mb-4 font-bold">The simulation recorded {task.observed} wins; expected was about {expected}. Which verdict holds?</p><div className="space-y-3">{verdicts.map((verdict, index) => <button key={verdict} type="button" onClick={() => strike(index === 0, verdict)} className="flex w-full items-center justify-between gap-3 rounded-lg border-2 border-white/20 bg-white/10 p-3 text-left font-bold hover:border-amber-300"><span>{verdict}</span><OptionReadAloudButton text={verdict} /></button>)}</div></>}{wrong ? <p className="mt-4 font-bold text-rose-300">The shield held. Recheck the evidence.</p> : null}</div></div></div>;
+  return <div className="space-y-4"><TaskHeading text={task.prompt} /><div className="grid overflow-hidden rounded-lg border-2 border-fuchsia-400 bg-gradient-to-br from-[#130d20] via-[#2b1641] to-[#071f2b] text-white shadow-2xl md:grid-cols-[minmax(220px,34%)_1fr]"><div className="relative flex min-h-[360px] items-end justify-center overflow-hidden bg-[radial-gradient(circle_at_50%_45%,rgba(217,70,239,.45),transparent_58%)] p-4 pt-20"><Image src={task.opponentImage} alt={task.opponentName} width={527} height={746} className="h-auto w-full max-w-[280px] object-contain" priority /><div className="absolute left-3 right-3 top-3 rounded-md border border-fuchsia-300/30 bg-black/55 p-3 backdrop-blur"><div className="flex items-center justify-between text-xs font-black uppercase"><span>{task.opponentName}</span><span>{shieldPower}% shield</span></div><div className="mt-2 h-2 overflow-hidden rounded-full bg-white/15"><div className="h-full bg-gradient-to-r from-cyan-400 to-fuchsia-500 transition-all" style={{ width: `${shieldPower}%` }} /></div></div></div><div className="p-5 md:p-7"><div className="mb-4 flex items-center gap-3"><Shield className="h-8 w-8 text-amber-300" /><div><div className="text-xs font-black uppercase text-fuchsia-300">Strike {stage + 1} of 3</div><div className="text-xl font-black">{stage === 0 ? "Crack the scale seal" : stage === 1 ? "Predict the pulse" : "Defend the verdict"}</div></div></div>{stage === 0 ? <><p className="mb-4 font-bold">Which percentage equals <Fraction numerator={task.targetWinning} denominator={task.total} />?</p><div className="grid gap-3 sm:grid-cols-3">{equivalentChoices.map((value) => <button key={value} type="button" onClick={() => strike(value === Math.round(probability * 100), `${value}%`)} className="flex items-center justify-between gap-2 rounded-lg border-2 border-white/20 bg-white/10 p-4 text-xl font-black hover:border-cyan-300 hover:bg-cyan-400/20"><span>{value}%</span><OptionReadAloudButton text={`${value} percent`} /></button>)}</div></> : stage === 1 ? <><p className="mb-4 font-bold">About how many wins are expected in {task.trials} trials?</p><div className="grid gap-3 sm:grid-cols-3">{expectedChoices.map((value) => <button key={value} type="button" onClick={() => strike(value === expected, String(value))} className="flex items-center justify-between gap-2 rounded-lg border-2 border-white/20 bg-white/10 p-4 text-xl font-black hover:border-cyan-300 hover:bg-cyan-400/20"><span>{value}</span><OptionReadAloudButton text={`${value} wins`} /></button>)}</div></> : <><p className="mb-4 font-bold">The simulation recorded {task.observed} wins; expected was about {expected}. Which verdict holds?</p><div className="space-y-3">{verdicts.map((verdict) => <button key={verdict} type="button" onClick={() => strike(verdict === fairVerdict, verdict)} className="flex w-full items-center justify-between gap-3 rounded-lg border-2 border-white/20 bg-white/10 p-3 text-left font-bold hover:border-amber-300"><span>{verdict}</span><OptionReadAloudButton text={verdict} /></button>)}</div></>}{wrong ? <p className="mt-4 font-bold text-rose-300">The shield held. Recheck the evidence.</p> : null}</div></div></div>;
 }

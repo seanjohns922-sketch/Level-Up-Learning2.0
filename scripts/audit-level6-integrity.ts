@@ -12,6 +12,7 @@ import { getStarpathQuizTasks } from "@/data/activities/starpath/ground/week1Qui
 import { getStatisticaLevel6TaskSet, mediaCalculateTask, mediaCompareTask, mediaSupportedConclusionTask, STATISTICA_LEVEL6_LESSON_IDS } from "@/data/activities/statistica/level6";
 import { getStatisticaWeeklyQuizTasks } from "@/data/activities/statistica/weeklyQuizBank";
 import { getChanceHollowWeeklyQuizTasks } from "@/data/activities/chanceHollow/weeklyQuizBank";
+import { getChanceHollowLevel6TaskSet } from "@/data/activities/chanceHollow/level6";
 import { generatePatternPeaksQuestion } from "@/data/activities/patternPeaks/generator";
 import { PATTERN_PEAKS_LEVEL6_PROGRAM } from "@/data/programs/patternPeaks";
 import { answerPositions, assertBalancedPositions, choiceSets, duplicateChoices, unitGiveaways, type ChoiceSet } from "./test-support/answer-key-checks";
@@ -448,6 +449,21 @@ for (let week = 1; week <= 5; week += 1) {
     if (/not identical/.test(task.prompt)) assert.notEqual(task.visual?.expected, task.visual?.observed, `Chance Week ${week}: "${task.prompt}" when the counts are identical`);
     if (/=.*=/.test(task.answer)) assert(task.options.every((option) => /=.*=/.test(option)), `Chance Week ${week}: "${task.answer}" is the only three-form choice`);
     if (/^\d*\.?\d+$/.test(task.answer)) assert(task.options.every((option) => /^\d*\.?\d+$/.test(option)), `Chance Week ${week}: "${task.answer}" has a choice that is not a number (a repeated distractor was padded)`);
+  }
+}
+
+// Chance Hollow Level 6 lessons: a prediction's expected count is a whole number (1/4 of 30 = 7.5
+// accepted only 8), a master trial's observed count differs from the expected one (the verdict is
+// about the difference), and outcomes have plain names (heads, or a colour; not "portal").
+for (let week = 1; week <= 6; week += 1) for (let lesson = 1; lesson <= 3; lesson += 1) {
+  const set = getChanceHollowLevel6TaskSet(`y6-chance-w${week}-l${lesson}`);
+  for (const activity of set?.activities ?? []) for (let draw = 0; draw < 40; draw += 1) {
+    const task = activity(ctx as never) as { kind: string; challenge?: string; stages?: number[]; winning?: number; total?: number; targetName?: string; trials?: number; targetWinning?: number; observed?: number };
+    if (task.kind === "chanceSimulationLab") {
+      if (task.challenge === "predict") assert.equal((task.stages![0]! * task.winning!) % task.total!, 0, `Chance W${week} L${lesson}: ${task.winning}/${task.total} of ${task.stages![0]} trials is not a whole number`);
+      assert.match(task.targetName ?? "", /^(heads|purple|blue|green|orange)$/, `Chance W${week} L${lesson}: outcome named "${task.targetName}"`);
+    }
+    if (task.kind === "chanceMasterTrial") assert.notEqual(task.observed, Math.round((task.trials! * task.targetWinning!) / task.total!), `Chance W${week} L${lesson}: observed equals expected`);
   }
 }
 

@@ -140,8 +140,14 @@ function simulation(
 ): Gen {
   return fresh(() => {
     const f = pick(FRACTIONS.filter((item) => item.total <= 10));
-    const trialStages = stages ?? (challenge === "predict" ? [pick([20, 30, 40, 50])] : challenge === "compare" ? [pick([20, 30]), pick([80, 100, 120])] : [10, 50, pick([200, 300, 500])]);
-    return { kind: "chanceSimulationLab", prompt, tool: f.total === 2 ? pick(["spinner", "coin"] as const) : "spinner" as const, winning: f.winning, total: f.total, stages: trialStages, targetName: pick(["glow", "shield", "portal", "crystal"]), challenge, ...(analysis ? { analysis } : {}) };
+    // A prediction is only asked where the expected count is a whole number (1/4 of 30 is 7.5, and
+    // only 8 was accepted).
+    const wholePredictions = [20, 30, 40, 50].filter((trials) => (trials * f.winning) % f.total === 0);
+    const predictStage = wholePredictions.length ? pick(wholePredictions) : f.total * pick([4, 5, 6]);
+    const trialStages = stages ?? (challenge === "predict" ? [predictStage] : challenge === "compare" ? [pick([20, 30]), pick([80, 100, 120])] : [10, 50, pick([200, 300, 500])]);
+    const tool = f.total === 2 ? pick(["spinner", "coin"] as const) : "spinner" as const;
+    // The outcome is named plainly: heads on a coin, a colour on a spinner (not "portal" or "shield").
+    return { kind: "chanceSimulationLab", prompt, tool, winning: f.winning, total: f.total, stages: trialStages, targetName: tool === "coin" ? "heads" : pick(["purple", "blue", "green", "orange"]), challenge, ...(analysis ? { analysis } : {}) };
   });
 }
 
@@ -194,7 +200,9 @@ const masterTrial = fresh(() => {
   const f = pick(FRACTIONS.filter((item) => item.total <= 10));
   const trials = pick([40, 50, 80, 100] as const);
   const expected = Math.round(trials * f.winning / f.total);
-  const observed = Math.max(0, Math.min(trials, expected + randInt(-Math.max(2, Math.round(trials * 0.08)), Math.max(2, Math.round(trials * 0.08)))));
+  const drawn = Math.max(0, Math.min(trials, expected + randInt(-Math.max(2, Math.round(trials * 0.08)), Math.max(2, Math.round(trials * 0.08)))));
+  // Never exactly the expected count: the verdict is about a difference, so there must be one.
+  const observed = drawn !== expected ? drawn : expected < trials ? expected + 1 : expected - 1;
   return { kind: "chanceMasterTrial", prompt: "Break Chanzia's probability shield in three moves.", targetWinning: f.winning, total: f.total, trials, observed, opponentName: "Master Chanzia", opponentImage: "/images/chanzia-master-cutout.png" };
 });
 
