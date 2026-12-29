@@ -500,6 +500,7 @@ function DragClockScene({ task, onCorrect, onWrong }: { task: AnalogClockTask; o
           {(["hour", "minute"] as const).map((hand) => {
             const tip = handTip(angles[hand], HAND[hand]);
             return <button key={hand} type="button" role="slider" aria-label={hand === "minute" ? "Minute hand, the long hand" : "Hour hand, the short hand"}
+              aria-valuenow={hand === "minute" ? minute : hour} aria-valuemin={hand === "minute" ? 0 : 1} aria-valuemax={hand === "minute" ? 59 : 12}
               aria-valuetext={reading} data-clock-hand={hand} onKeyDown={keys(hand)}
               className="absolute h-11 w-11 -translate-x-1/2 -translate-y-1/2 rounded-full focus:outline-none focus-visible:ring-4 focus-visible:ring-[#a78bfa]"
               style={{ left: tip.x, top: tip.y }} />;

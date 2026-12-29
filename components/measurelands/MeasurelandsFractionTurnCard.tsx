@@ -166,7 +166,8 @@ export function FractionDialScene({ task, onCorrect, onWrong }: { task: Task; on
           <circle cx={hand.x} cy={hand.y} r={15} fill="#6d28d9" stroke="#fff" strokeWidth={3} />
           <circle cx={DIAL_C} cy={DIAL_C} r={11} fill="#2a1c0c" />
         </svg>
-        <button type="button" role="slider" aria-label={isTurn ? "Turn the purple hand" : "Turn the hand round the parts"} aria-valuetext={status} onKeyDown={onKey}
+        <button type="button" role="slider" aria-label={isTurn ? "Turn the purple hand" : "Turn the hand round the parts"} onKeyDown={onKey}
+          aria-valuenow={Math.round(sweep)} aria-valuemin={isTurn ? -360 : 0} aria-valuemax={360} aria-valuetext={status}
           className="absolute h-12 w-12 -translate-x-1/2 -translate-y-1/2 rounded-full focus:outline-none focus-visible:ring-4 focus-visible:ring-[#a78bfa]" style={{ left: hand.x, top: hand.y }} />
       </div>
       <div className="flex min-w-0 flex-col gap-3">
