@@ -185,11 +185,11 @@ function debuggerTask(prompt: string, purpose: "choose" | "debug" | "audit"): Ge
       scenario: `Model ${target}.`,
       // Shuffle first, THEN label A/B/C by position, so the correct machine's
       // label is not always the same (otherwise kids just learn to pick it).
-      machines: [
+      machines: shuffle([
         { id: wrongA, detail: w1!, fair: false },
         { id: answerId, detail: correct, fair: true },
         { id: wrongB, detail: w2!, fair: false },
-      ].sort(() => Math.random() - 0.5).map((machine, index) => ({ ...machine, title: `Machine ${String.fromCharCode(65 + index)}` })),
+      ]).map((machine, index) => ({ ...machine, title: `Machine ${String.fromCharCode(65 + index)}` })),
       answerId,
       reason: correct,
     };
