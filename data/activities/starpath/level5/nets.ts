@@ -155,3 +155,23 @@ export function foldTree(cells: Cell[], rootKey?: string): FoldNode | null {
   };
   return build(root);
 }
+
+/**
+ * Where a net that cannot fold first clashes: walking the fold in order, the first face that lands on a
+ * side another face already covers (`stop`), and that face (`covered`). Null when no two faces clash,
+ * which includes a net with a face missing.
+ */
+export function foldClash(tree: FoldNode): { stop: string; covered: string } | null {
+  const sides = new Map<FaceId, string>();
+  const walk = (node: FoldNode): { stop: string; covered: string } | null => {
+    const covered = sides.get(node.faceId);
+    if (covered) return { stop: node.key, covered };
+    sides.set(node.faceId, node.key);
+    for (const child of node.children) {
+      const clash = walk(child);
+      if (clash) return clash;
+    }
+    return null;
+  };
+  return walk(tree);
+}

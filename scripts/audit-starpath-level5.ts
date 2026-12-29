@@ -3,7 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { LEVEL_FIVE_LESSON_CONTENT } from "@/data/activities/starpath/level5";
 import { getStarpathQuizTasks } from "@/data/activities/starpath/ground/week1Quiz";
-import { foldNet } from "@/data/activities/starpath/level5/nets";
+import { foldClash, foldNet, foldTree, HEXOMINOES, INVALID_NET_IDS, VALID_NET_IDS } from "@/data/activities/starpath/level5/nets";
 import { samePoint, shortestSteps, type Point } from "@/data/activities/starpath/level5/coordinates";
 import { inBounds, reflectPoint, rotatePoint } from "@/data/activities/starpath/level5/transforms";
 import { isAssessmentAnswerCorrect } from "@/data/assessments/analysis";
@@ -348,6 +348,22 @@ check(/Answer recorded\. You can change it before finishing the quiz\.[\s\S]+Cha
   const swapped = [week1[1]!, week1[0]!, ...week1.slice(2)];
   check(weeklyQuizFingerprint(week1) === weeklyQuizFingerprint(getStarpathQuizTasks("level-5", 1)!) && weeklyQuizFingerprint(week1) !== weeklyQuizFingerprint(swapped) && weeklyQuizFingerprint(week1) !== weeklyQuizFingerprint(getStarpathQuizTasks("level-5", 2)!), "The quiz fingerprint must change whenever the questions do");
   check(/saved\.fingerprint === weeklyQuizFingerprint\(savedTasks\)/.test(voyageQuizSource), "Weekly quizzes must only resume a save made on the same questions");
+}
+
+// L5-13: "Fold it up" tells the truth. A six-face net that cannot fold stops at a clash (two faces on
+// one side, shown in red); a net that folds, or one with a face missing, never shows a clash. The
+// lessons' fold stages show it; the released tests' fold pictures do not.
+{
+  for (const id of INVALID_NET_IDS) {
+    const cells = HEXOMINOES[id]!;
+    if (cells.length === 6) check(foldClash(foldTree(cells)!) !== null, `Net ${id} cannot fold but its fold shows no clash`);
+  }
+  for (const id of VALID_NET_IDS) check(foldClash(foldTree(HEXOMINOES[id]!)!) === null, `Net ${id} folds but its fold shows a clash`);
+  check(foldClash(foldTree(HEXOMINOES[VALID_NET_IDS[0]!]!.slice(0, 5))!) === null, "A net with a face missing must not show a clash");
+  const netCardSource = fs.readFileSync(path.join(process.cwd(), "components/starpath/StarpathNetCard.tsx"), "utf8");
+  check((netCardSource.match(/showClash \/>|showClash\n/g) ?? []).length >= 2 && netCardSource.includes("These two faces land on the same side."), "The lesson fold stages (single net and build) must stop at the clash");
+  const assessmentSource = fs.readFileSync(path.join(process.cwd(), "components/starpath/Level5StarpathAssessmentCard.tsx"), "utf8");
+  check(!assessmentSource.includes("showClash"), "The released tests' fold pictures must not show the clash");
 }
 
 if (failures === 0) {

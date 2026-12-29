@@ -4,11 +4,15 @@ import { useMemo, useState, type CSSProperties } from "react";
 import { Check, RotateCcw, Star } from "lucide-react";
 import { TaskHeading } from "@/components/starpath/StarpathShapeTaskCard";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
-import { foldTree, foldNet, normalise, faceColour, type Cell, type FoldNode } from "@/data/activities/starpath/level5/nets";
+import { foldClash, foldTree, foldNet, normalise, faceColour, type Cell, type FoldNode } from "@/data/activities/starpath/level5/nets";
 import { buildSolid, SOLID_META, type SolidFace, type HingeDir } from "@/data/activities/starpath/level5/solids";
 
 type Task = Extract<PracticeTask, { kind: "starpathNet" }>;
 const CRATE = "#c8a273";
+const CLASH = "#ef4444";
+/** A fold that cannot close stops partway at the clash, so the two faces are seen meeting. */
+const STOPPED_ANGLE = "50deg";
+type Clash = { stop: string; covered: string } | null;
 const key = (cell: Cell) => `${cell.r}:${cell.c}`;
 
 // Hinge data per fold direction — the child sits one cell away, hinges on the
@@ -21,17 +25,21 @@ const HINGE: Record<string, { dx: number; dy: number; origin: string; folded: st
 };
 
 function NetFaces({
-  node, folded, size, coloured, focus, tappable, selected, onTap,
+  node, folded, size, coloured, focus, tappable, selected, onTap, clash = null,
 }: {
   node: FoldNode; folded: boolean; size: number; coloured: boolean;
   focus: Set<string>; tappable: boolean; selected: Set<string>; onTap?: (k: string) => void;
+  /** Shown when folded: the two faces that land on the same side, in red; the fold stops at the second. */
+  clash?: Clash;
 }) {
   const hinge = node.dir ? HINGE[node.dir]! : null;
   const isFocus = focus.has(node.key);
   const isSel = selected.has(node.key);
+  const clashing = folded && !!clash && (node.key === clash.stop || node.key === clash.covered);
+  const stopped = folded && clash?.stop === node.key;
   const style: CSSProperties = {
     position: "absolute", width: size, height: size, boxSizing: "border-box",
-    background: coloured ? faceColour(node.faceId) : CRATE,
+    background: clashing ? CLASH : coloured ? faceColour(node.faceId) : CRATE,
     borderRadius: 3,
     // Edge drawn as an inset ring (no border box → tiles butt together exactly);
     // a soft inner shade adds depth without darkening the joins.
@@ -46,7 +54,7 @@ function NetFaces({
     style.left = hinge.dx * size;
     style.top = hinge.dy * size;
     style.transformOrigin = hinge.origin;
-    style.transform = folded ? hinge.folded : "none";
+    style.transform = !folded ? "none" : stopped ? hinge.folded.replace("90deg", STOPPED_ANGLE) : hinge.folded;
   } else {
     style.left = "50%";
     style.top = "50%";
@@ -70,19 +78,23 @@ function NetFaces({
         </span>
       ) : null}
       {node.children.map((child) => (
-        <NetFaces key={child.key} node={child} folded={folded} size={size} coloured={coloured} focus={focus} tappable={tappable} selected={selected} onTap={onTap} />
+        // Past the clash the fold has stopped, so the faces beyond it stay flat.
+        <NetFaces key={child.key} node={child} folded={folded && !stopped} size={size} coloured={coloured} focus={focus} tappable={tappable} selected={selected} onTap={onTap} clash={clash} />
       ))}
     </div>
   );
 }
 
 export function FoldStage({
-  cells, coloured, folded, size = 46, focus = [], tappable = false, selected = [], onTap, height, compact = false,
+  cells, coloured, folded, size = 46, focus = [], tappable = false, selected = [], onTap, height, compact = false, showClash = false,
 }: {
   cells: Cell[]; coloured: boolean; folded: boolean; size?: number;
   focus?: string[]; tappable?: boolean; selected?: string[]; onTap?: (k: string) => void; height?: number; compact?: boolean;
+  /** Lessons' "Fold it up": a net that cannot fold stops at the clash and shows the two faces in red. */
+  showClash?: boolean;
 }) {
   const tree = useMemo(() => foldTree(cells), [cells]);
+  const clash = useMemo(() => (showClash && tree ? foldClash(tree) : null), [showClash, tree]);
   const norm = useMemo(() => normalise(cells), [cells]);
   const cols = norm.length ? Math.max(...norm.map((c) => c.c)) + 1 : 1;
   const rows = norm.length ? Math.max(...norm.map((c) => c.r)) + 1 : 1;
@@ -94,8 +106,9 @@ export function FoldStage({
         className="absolute left-1/2 top-1/2"
         style={{ transformStyle: "preserve-3d", transform: `translate(-50%,-50%) ${folded ? "rotateX(-24deg) rotateY(-30deg)" : "rotateX(0deg) rotateY(0deg)"}`, transition: "transform 0.85s ease" }}
       >
-        <NetFaces node={tree} folded={folded} size={size} coloured={coloured} focus={new Set(focus)} tappable={tappable} selected={new Set(selected)} onTap={onTap} />
+        <NetFaces node={tree} folded={folded} size={size} coloured={coloured} focus={new Set(focus)} tappable={tappable} selected={new Set(selected)} onTap={onTap} clash={clash} />
       </div>
+      {folded && clash ? <p role="status" className="absolute inset-x-0 bottom-0 m-0 text-center text-sm font-black text-red-300">These two faces land on the same side.</p> : null}
     </div>
   );
 }
@@ -256,7 +269,7 @@ export default function StarpathNetCard({ task, onCorrect, onWrong, assessmentMo
         <style>{`.l4sym-stage{background:radial-gradient(120% 90% at 50% 2%, #2a2a6e 0%, #16123f 45%, #0b0a24 100%);box-shadow:0 14px 34px -16px rgba(10,8,40,.6), inset 0 0 0 1px rgba(148,163,255,.14);}`}</style>
         <div className="l4sym-stage mx-auto max-w-xs rounded-3xl p-4">
           {folded && ready ? (
-            <FoldStage cells={built} coloured folded size={44} height={210} />
+            <FoldStage cells={built} coloured folded size={44} height={210} showClash />
           ) : (
             <div className="grid gap-1.5" style={{ gridTemplateColumns: `repeat(${GRID}, minmax(0,1fr))` }}>
               {Array.from({ length: GRID * GRID }, (_, index) => {
@@ -314,6 +327,7 @@ export default function StarpathNetCard({ task, onCorrect, onWrong, assessmentMo
           // The released tests draw nets with Level5StarpathAssessmentCard, which is unchanged.)
           coloured={Boolean(task.coloured) && folded}
           folded={folded}
+          showClash
           size={46}
           focus={task.focusKeys ?? []}
           tappable={isTap && !settled}
