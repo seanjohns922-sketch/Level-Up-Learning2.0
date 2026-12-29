@@ -111,7 +111,7 @@ export function validChallenge(key,q,option) {
     case 17: return Number(option)===Math.ceil(q.paintContext.need/q.paintContext.capacity);
     case 18: answer=Math.round(v[0])*Math.round(v[1]);break;
     case 19: answer=v[0]/v[1]+v[2]/v[3];break;
-    case 20: return v[2]/v[3]>0&&v[2]/v[3]<1&&option.startsWith('It is smaller because')&&option.includes('positive and less than 1');
+    case 20: return option===(v[2]<v[3]?`It is smaller because ${v[2]}/${v[3]} is less than 1.`:`It is larger because ${v[2]}/${v[3]} is greater than 1.`);
     case 21: answer=v[0]/v[1]/(v[2]/v[3]);break;
     case 22: answer=v[0]+v[1];break;
     case 23: answer=v[0]/v[1]*v[2];break; // 3.6 ÷ 0.3 = ■ ÷ 3, so ■ = (3.6 ÷ 0.3) × 3

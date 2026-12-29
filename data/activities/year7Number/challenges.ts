@@ -2,7 +2,7 @@ import { groupDigits, tidyDisplayText } from "@/lib/display-text";
 import type { MultipleChoiceQuestion } from '@/data/activities/year2/lessonEngine';
 import { number7Guide, number7ContentKey, NUMBER7_READABILITY_REVISION } from './curriculum';
 import { withArticle } from '@/lib/level7-text';
-import { level7OptionShuffle } from '@/lib/level7-option-shuffle';
+import { level7OptionShuffle, level7SeedInt } from '@/lib/level7-option-shuffle';
 
 export type Number7Role = 'fast_thinking' | 'reasoning' | 'apply_create';
 
@@ -178,11 +178,12 @@ export function number7Challenge(week: number, lesson: number, seed: number, rol
         `The student added the denominators, but 1/${d} and 1/${e} are different-sized parts. Rename both: ${u*e}/${d*e} + ${v*d}/${d*e} = ${frac(u*e+v*d,d*e)}.`); break;
     }
     case 20: {
-      const d=a+1,e=b+1;
-      choice(`Without multiplying exactly, how does ${a}/${d} × ${b}/${e} compare with ${a}/${d}?`,
-        `It is smaller because ${b}/${e} is positive and less than 1.`,
-        [`It is larger because multiplication always increases a quantity.`,`It is equal because multiplying fractions never changes the first factor.`,`It is negative because both numerators are smaller than their denominators.`],
-        `Multiplying by ${b}/${e} takes only a fraction of the first quantity. Both factors are positive, so the result is positive and smaller than ${a}/${d}.`); break;
+      // Half the items multiply by an improper fraction, so "smaller" is not always the answer.
+      const d=a+1,e=b+1,larger=level7SeedInt(seed,20,0,1)===1,second=larger?`${e+1}/${e}`:`${b}/${e}`;
+      choice(`Without multiplying exactly, how does ${a}/${d} × ${second} compare with ${a}/${d}?`,
+        larger?`It is larger because ${second} is greater than 1.`:`It is smaller because ${second} is less than 1.`,
+        [larger?`It is smaller because ${second} is less than 1.`:`It is larger because ${second} is greater than 1.`,`It is smaller because the product has a larger denominator than ${a}/${d}.`,`It is equal because ${second} × ${e}/${e} = ${second}.`],
+        `Compare the second factor with 1. ${second} is ${larger?'greater':'less'} than 1, so the product takes ${larger?'more than all':'only part'} of ${a}/${d}: it is ${larger?'larger':'smaller'} than ${a}/${d}.`); break;
     }
     case 21: {
       const d=a+1,e=b+1;
