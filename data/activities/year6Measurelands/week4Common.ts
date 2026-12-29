@@ -19,7 +19,7 @@ const r5 = (n: number) => Math.round(n * 100000) / 100000;
 
 type Cfg = { small: string; big: string; factor: number; max: number; step: number; setBig: number[]; readSmall: number[]; readDec: number[]; compareBig: number[] };
 const CFG: Record<Measure, Cfg> = {
-  length: { small: "cm", big: "m", factor: 100, max: 200, step: 10, setBig: [0.5, 0.7, 1, 1.2, 1.5, 1.8, 2], readSmall: [50, 100, 150, 200], readDec: [70, 90, 120, 130, 180], compareBig: [1, 1.5, 2, 0.5, 1.2, 1.8] },
+  length: { small: "cm", big: "m", factor: 100, max: 200, step: 10, setBig: [0.4, 0.5, 0.6, 0.7, 0.9, 1, 1.1, 1.2, 1.4, 1.5, 1.6, 1.8, 2], readSmall: [40, 50, 60, 80, 100, 110, 140, 150, 160, 170, 190, 200], readDec: [70, 90, 120, 130, 180], compareBig: [1, 1.5, 2, 0.5, 1.2, 1.8] },
   mass: { small: "g", big: "kg", factor: 1000, max: 2000, step: 50, setBig: [0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75], readSmall: [250, 500, 750, 1000, 1250, 1500, 1750], readDec: [1075, 325, 1250, 750, 1875, 225], compareBig: [1, 1.5, 2, 0.5, 1.25, 0.75] },
   capacity: { small: "mL", big: "L", factor: 1000, max: 2000, step: 50, setBig: [0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75], readSmall: [250, 500, 750, 1000, 1250, 1500, 1750], readDec: [1075, 325, 1250, 750, 1875, 225], compareBig: [1, 1.5, 2, 0.5, 1.25, 0.75] },
 };
