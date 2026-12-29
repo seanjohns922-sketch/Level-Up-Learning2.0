@@ -1,7 +1,9 @@
 import type { RealmLessonTaskSet } from "@/data/activities/realm-lesson-blueprint";
 import type { StarpathLessonContent } from "@/data/activities/starpath/lesson-blueprint";
 import type { PracticeTask, StarpathShape } from "@/data/activities/year1/practice-task";
-import { LEVEL_ONE_ARTWORK, capitalise, rotate } from "./shared";
+import { seededOrder } from "../ground/answer-order";
+import { LEVEL_ONE_ARTWORK, capitalise, lessonActivities } from "./shared";
+import { lessonTeaching } from "./teach-cards";
 import { getWorldObject, worldObjectShape } from "./world-objects";
 
 // Level 1 · Week 4 — Shapes in the World. Recognise familiar shapes in everyday
@@ -22,6 +24,9 @@ const SPOTTER_SETS: string[][] = [
   ["clock", "ball", "wheel", "window", "present", "door", "book", "flag", "hat"],
   ["wheel", "clock", "frame", "window", "tv", "book", "pizza", "flag", "ball"],
   ["ball", "wheel", "present", "frame", "door", "tv", "hat", "pizza", "clock"],
+  ["window", "hat", "clock", "door", "pizza", "frame", "tv", "wheel", "flag"],
+  ["tv", "present", "pizza", "ball", "book", "hat", "window", "door", "wheel"],
+  ["frame", "flag", "book", "clock", "present", "tv", "ball", "pizza", "door"],
 ];
 
 function computeSpotterHunts(objectIds: string[]): Array<{ shape: StarpathShape; count: number }> {
@@ -70,7 +75,7 @@ export function compareTask(round: number, target: number, mode: "sameDiff" | "w
     const [left, right] = SAME_PAIRS[round % SAME_PAIRS.length]!;
     const shared = worldObjectShape(left);
     const distractors = HUNT_ORDER.filter((s) => s !== shared).slice(0, 3);
-    const optionShapes = rotate([shared, ...distractors], round);
+    const optionShapes = seededOrder([shared, ...distractors], `what-same-${round}-${target}`);
     return {
       kind: "starpathObjectCompare",
       mode,
@@ -147,74 +152,54 @@ export function matchTask(round: number, target: number, mode: "open" | "memory"
   };
 }
 
-function teaching(heading: string, prompt: string, speakText: string) {
-  let target = 0;
-  return () =>
-    ({
-      kind: "starpathShapeIntro",
-      scene: "intro",
-      variant: "levelOneShapes",
-      heading,
-      prompt,
-      speakText,
-      target: ++target,
-    }) satisfies PracticeTask;
-}
-
 export function createShapeSpotterTaskSet(): RealmLessonTaskSet {
-  let target = 10;
-  let a = 0;
-  let b = 0;
-  let c = 0;
   return {
-    teaching: teaching(
+    teaching: lessonTeaching(
+      "y1-space-w4-l1",
+      "objects",
       "Shapes Around Us",
       "Everyday things are made of familiar shapes.",
       "A clock is a circle, a door is a rectangle, a window is a square. Spot the shapes in the objects around us."
     ),
-    activities: [
-      () => spotterTask(a++, ++target),
-      () => spotterTask(b++ + 1, ++target),
-      () => spotterTask(c++ + 2, ++target),
-    ],
+    activities: lessonActivities([
+      spotterTask,
+      spotterTask,
+      spotterTask,
+    ], 10),
   };
 }
 
 export function createSameOrDifferentTaskSet(): RealmLessonTaskSet {
-  let target = 20;
-  let a = 0;
-  let b = 0;
-  let c = 0;
   return {
-    teaching: teaching(
+    teaching: lessonTeaching(
+      "y1-space-w4-l2",
+      "objects",
       "Same or Different?",
       "Two objects can be the same shape or different.",
       "Compare two objects. Are they the same shape, or different? Say what is the same and what is different."
     ),
-    activities: [
-      () => compareTask(a++, ++target, "sameDiff"),
-      () => compareTask(b++ + 1, ++target, "whatSame"),
-      () => compareTask(c++ + 2, ++target, "sameDiff"),
-    ],
+    activities: lessonActivities([
+      (round, target) => compareTask(round, target, "sameDiff"),
+      (round, target) => compareTask(round, target, "whatSame"),
+      (round, target) => compareTask(round, target, "sameDiff"),
+    ], 20),
   };
 }
 
 export function createShapeMatchTaskSet(): RealmLessonTaskSet {
-  let target = 30;
-  let a = 0;
-  let b = 0;
-  let c = 0;
   return {
-    teaching: teaching(
+    teaching: lessonTeaching(
+      "y1-space-w4-l3",
+      "objects",
       "Shape Match",
       "Objects that share a shape make a pair.",
       "Some objects are the same shape even though they are different things. Pair up the objects that share a shape — first face up, then from memory."
     ),
-    activities: [
-      () => matchTask(a++, ++target, "open"),
-      () => matchTask(b++ + 2, ++target, "memory"),
-      () => matchTask(c++ + 4, ++target, "memory"),
-    ],
+    activities: lessonActivities([
+      (round, target) => matchTask(round, target, "open"),
+      (round, target) => matchTask(round, target, "memory"),
+      (round, target) => matchTask(round, target, "memory"),
+    ], 30),
   };
 }
 

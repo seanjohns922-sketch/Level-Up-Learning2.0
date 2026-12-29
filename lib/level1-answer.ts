@@ -187,6 +187,7 @@ export function level1Answer(task: PracticeTask): string | null {
       if (t.mode === "compare") return optionLabel();
       return t.mode === "repair" ? `The two corners with the gap between them` : `Join the stars around the ${t.shapeLabel}, one corner at a time`;
     case "starpathRouteBuild": return fullRoute(t);
+    case "starpathRouteRecord": return t.route.join(", ");
     case "starpathRouteDebug": { const i = t.steps.findIndex((s: { id: string }) => s.id === t.wrongStepId); return `Step ${i + 1}, ${t.steps[i].direction}`; }
     case "starpathDirectionPath": return t.steps.map((s: { direction: string }) => s.direction).join(", ");
     case "starpathDirectionChoice": return t.options.find((o: { id: string }) => o.id === t.correctOptionId)?.direction ?? null;

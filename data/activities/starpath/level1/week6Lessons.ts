@@ -1,7 +1,7 @@
 import type { RealmLessonTaskSet } from "@/data/activities/realm-lesson-blueprint";
 import type { StarpathLessonContent } from "@/data/activities/starpath/lesson-blueprint";
-import type { PracticeTask } from "@/data/activities/year1/practice-task";
-import { LEVEL_ONE_ARTWORK } from "./shared";
+import { LEVEL_ONE_ARTWORK, lessonActivities } from "./shared";
+import { lessonTeaching } from "./teach-cards";
 import {
   routeBuildTask,
   routeMissionTask,
@@ -11,74 +11,54 @@ import {
 // the child CREATES an ordered set of moves (an algorithm) to carry the rover
 // to a goal, and records a route another explorer could follow.
 
-function teaching(heading: string, prompt: string, speakText: string) {
-  let target = 0;
-  return () =>
-    ({
-      kind: "starpathShapeIntro",
-      scene: "intro",
-      variant: "directions",
-      heading,
-      prompt,
-      speakText,
-      target: ++target,
-    }) satisfies PracticeTask;
-}
-
 export function createBuildARouteTaskSet(): RealmLessonTaskSet {
-  let target = 10;
-  let a = 0;
-  let b = 0;
-  let c = 0;
   return {
-    teaching: teaching(
+    teaching: lessonTeaching(
+      "y1-space-w6-l1",
+      "directions",
       "Build a Route",
       "You can make the route, not just follow it.",
       "Now you build the route. Choose moves in order that carry the rover to the goal, then run it to test."
     ),
-    activities: [
-      () => routeBuildTask(a++, ++target, "build"),
-      () => routeBuildTask(b++ + 1, ++target, "build"),
-      () => routeBuildTask(c++ + 2, ++target, "build"),
-    ],
+    activities: lessonActivities([
+      (round, target) => routeBuildTask(round, target, "build"),
+      (round, target) => routeBuildTask(round, target, "build"),
+      (round, target) => routeBuildTask(round, target, "build"),
+    ], 10),
   };
 }
 
 export function createMissionRoutesTaskSet(): RealmLessonTaskSet {
-  let target = 20;
-  let a = 0;
-  let b = 0;
-  let c = 0;
   return {
-    teaching: teaching(
+    teaching: lessonTeaching(
+      "y1-space-w6-l2",
+      "directions",
       "Mission Routes",
       "A route can reach a goal while following a mission rule.",
       "Plan a route to the goal. Check the mission rule before you run it. Your route may need to visit a checkpoint or avoid an asteroid."
     ),
-    activities: [
-      () => routeMissionTask(a++, ++target, "standard"),
-      () => routeMissionTask(b++ + 1, ++target, "standard"),
-      () => routeMissionTask(c++ + 2, ++target, "standard"),
-    ],
+    activities: lessonActivities([
+      (round, target) => routeMissionTask(round, target, "standard"),
+      (round, target) => routeMissionTask(round, target, "standard"),
+      (round, target) => routeMissionTask(round, target, "standard"),
+    ], 20),
   };
 }
 
 export function createRouteDesignerTaskSet(): RealmLessonTaskSet {
-  let target = 30;
-  let a = 0;
-  let b = 0;
-  let c = 0;
   return {
-    teaching: teaching(
+    teaching: lessonTeaching(
+      "y1-space-w6-l3",
+      "directions",
       "Route Designer",
       "A mission route must reach its goal and follow every rule.",
       "Plan a route that collects checkpoints, avoids blocked squares and reaches the goal. More than one route can work."
     ),
-    activities: [
-      () => routeMissionTask(a++, ++target, "wide"),
-      () => routeMissionTask(b++ + 1, ++target, "wide"),
-      () => routeMissionTask(c++ + 2, ++target, "wide"),
-    ],
+    activities: lessonActivities([
+      (round, target) => routeMissionTask(round, target, "wide"),
+      (round, target) => routeMissionTask(round, target, "wide"),
+      (round, target) => routeMissionTask(round, target, "wide"),
+    ], 30),
   };
 }
 

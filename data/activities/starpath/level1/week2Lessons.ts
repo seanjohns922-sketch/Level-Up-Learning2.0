@@ -1,7 +1,8 @@
 import type { RealmLessonTaskSet } from "@/data/activities/realm-lesson-blueprint";
 import type { StarpathLessonContent } from "@/data/activities/starpath/lesson-blueprint";
 import type { PracticeTask, StarpathShape } from "@/data/activities/year1/practice-task";
-import { COLOURS, LEVEL_ONE_ARTWORK, SHAPES, SIDES, aShape, capitalise, colourFor } from "./shared";
+import { COLOURS, LEVEL_ONE_ARTWORK, SHAPES, SIDES, aShape, capitalise, colourFor, lessonActivities } from "./shared";
+import { lessonTeaching } from "./teach-cards";
 import { seededOrder } from "../ground/answer-order";
 
 // Level 1 · Week 2 — Shape Families. Students classify familiar shapes by a
@@ -150,73 +151,54 @@ export function reclassifyTask(round: number, target: number): PracticeTask {
   };
 }
 
-function teaching(heading: string, prompt: string, speakText: string) {
-  let target = 0;
-  return () =>
-    ({
-      kind: "starpathShapeIntro",
-      scene: "intro",
-      variant: "levelOneShapes",
-      heading,
-      prompt,
-      speakText,
-      target: ++target,
-    }) satisfies PracticeTask;
-}
-
 export function createMeetTheFamiliesTaskSet(): RealmLessonTaskSet {
-  let target = 10;
-  let a = 0;
-  let b = 0;
-  let c = 0;
   return {
-    teaching: teaching(
+    teaching: lessonTeaching(
+      "y1-space-w2-l1",
+      "levelOneShapes",
       "Shape Families",
       "Shapes join a family by what they share.",
       "Shapes can be sorted into families. Count the straight sides to decide which family a shape joins."
     ),
-    activities: [
-      () => belongsTask(a++, ++target),
-      () => belongsTask(b++ + 1, ++target),
-      () => belongsTask(c++ + 3, ++target),
-    ],
+    activities: lessonActivities([
+      belongsTask,
+      belongsTask,
+      belongsTask,
+    ], 10),
   };
 }
 
 export function createMakeYourOwnRuleTaskSet(): RealmLessonTaskSet {
-  let target = 20;
-  let a = 0;
-  let b = 0;
-  let c = 0;
   return {
-    teaching: teaching(
+    teaching: lessonTeaching(
+      "y1-space-w2-l2",
+      "levelOneShapes",
       "Make Your Own Rule",
       "A rule is what every shape in a family shares.",
       "When shapes are grouped, there is a rule behind it. Find what every shape has in common."
     ),
-    activities: [
-      () => ruleTask(a++, ++target),
-      () => ruleTask(b++ + 1, ++target),
-      () => ruleTask(c++ + 2, ++target),
-    ],
+    activities: lessonActivities([
+      ruleTask,
+      ruleTask,
+      ruleTask,
+    ], 20),
   };
 }
 
 export function createTwoWaysToSortTaskSet(): RealmLessonTaskSet {
-  let target = 30;
-  let a = 0;
-  let b = 0;
   return {
-    teaching: teaching(
+    teaching: lessonTeaching(
+      "y1-space-w2-l3",
+      "levelOneShapes",
       "Two Ways to Sort",
       "The same shapes can be sorted more than one way.",
       "A set of shapes does not have only one grouping. Find a second sensible way to sort the same shapes."
     ),
-    activities: [
-      () => reclassifyTask(a++, ++target),
-      () => reclassifyTask(b++ + 1, ++target),
-      () => ruleTask(a + 2, ++target),
-    ],
+    activities: lessonActivities([
+      reclassifyTask,
+      reclassifyTask,
+      ruleTask,
+    ], 30),
   };
 }
 

@@ -1,7 +1,8 @@
 import type { RealmLessonTaskSet } from "@/data/activities/realm-lesson-blueprint";
 import type { StarpathLessonContent } from "@/data/activities/starpath/lesson-blueprint";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
-import { LEVEL_ONE_ARTWORK } from "./shared";
+import { LEVEL_ONE_ARTWORK, SHAPE_PLURAL, lessonActivities } from "./shared";
+import { lessonTeaching } from "./teach-cards";
 import { computeHunts, getHuntScene, scenesByDifficulty } from "./shape-hunt-scenes";
 
 // Level 1 · Week 3 — Take a picture apart into its familiar shapes. Every lesson
@@ -25,66 +26,73 @@ export function shapeHuntTask(sceneId: string, target: number): PracticeTask {
   };
 }
 
-function teaching(heading: string, prompt: string, speakText: string) {
-  let target = 0;
-  return () =>
-    ({
-      kind: "starpathShapeIntro",
-      scene: "intro",
-      variant: "levelOneShapes",
-      heading,
-      prompt,
-      speakText,
-      target: ++target,
-    }) satisfies PracticeTask;
+/** One shape in a picture with its count hidden: find them all, then type how many. */
+export function shapeCountHuntTask(sceneId: string, shapeIndex: number, target: number): PracticeTask {
+  const scene = getHuntScene(sceneId);
+  const hunts = computeHunts(scene);
+  const hunt = hunts[shapeIndex % hunts.length]!;
+  const plural = SHAPE_PLURAL[hunt.shape];
+  return {
+    kind: "starpathShapeHunt",
+    prompt: `Find all the ${plural} in the ${scene.label.toLowerCase()}. Then say how many.`,
+    speakText: `Tap every ${hunt.shape} in the ${scene.label.toLowerCase()} and count as you go. Then type how many ${plural} you found.`,
+    target,
+    sceneId: scene.id,
+    hunts: [hunt],
+    askCount: true,
+    feedback: {
+      correct: `Yes. There are ${hunt.count} ${plural} in the ${scene.label.toLowerCase()}.`,
+      wrong: `Count the ${plural} with a tick: there are ${hunt.count}.`,
+    },
+  };
 }
 
-// Rotating pool of scene ids for a lesson's three activity generators.
-function huntActivities(pool: string[], start: number) {
-  let a = start;
-  let b = start + 1;
-  let c = start + 2;
-  let target = 10;
-  return [
-    () => shapeHuntTask(pool[a++ % pool.length]!, ++target),
-    () => shapeHuntTask(pool[b++ % pool.length]!, ++target),
-    () => shapeHuntTask(pool[c++ % pool.length]!, ++target),
-  ] as const;
+// A lesson's three activities: two whole-picture hunts and one counting hunt, from the lesson's scenes.
+function huntActivities(pool: string[], targetStart: number) {
+  return lessonActivities([
+    (round, target) => shapeHuntTask(pool[round % pool.length]!, target),
+    (round, target) => shapeHuntTask(pool[round % pool.length]!, target),
+    (round, target) => shapeCountHuntTask(pool[round % pool.length]!, Math.floor(round / pool.length), target),
+  ], targetStart);
 }
 
 export function createShapeDetectivesPictureTaskSet(): RealmLessonTaskSet {
-  const pool = scenesByDifficulty("easy", "medium");
   return {
-    teaching: teaching(
-      "Shape Detectives",
+    teaching: lessonTeaching(
+      "y1-space-w3-l1",
+      "levelOneShapes",
+      "Picture Shape Hunt",
       "Every picture is made from shapes.",
       "A picture can be taken apart into the shapes that make it. Find and tap all of one shape, then move on to the next kind."
     ),
-    activities: huntActivities(pool, 0),
+    activities: huntActivities(scenesByDifficulty("easy", "medium"), 10),
   };
 }
 
 export function createHiddenShapeHuntTaskSet(): RealmLessonTaskSet {
-  const pool = scenesByDifficulty("medium", "hard");
   return {
-    teaching: teaching(
+    teaching: lessonTeaching(
+      "y1-space-w3-l2",
+      "levelOneShapes",
       "Hidden Shape Hunt",
       "Busier pictures hide more shapes.",
       "These pictures have more shapes hidden inside. Hunt carefully and count every shape of each kind."
     ),
-    activities: huntActivities(pool, 1),
+    activities: huntActivities(scenesByDifficulty("medium", "hard"), 10),
   };
 }
 
 export function createMasterDetectiveTaskSet(): RealmLessonTaskSet {
-  const pool = scenesByDifficulty("hard");
   return {
-    teaching: teaching(
+    teaching: lessonTeaching(
+      "y1-space-w3-l3",
+      "levelOneShapes",
       "Master Detective",
       "Find every shape in the busiest pictures.",
       "This is the big challenge. Take apart the busiest pictures and find every single shape."
     ),
-    activities: huntActivities(pool, 0),
+    // The two busiest pictures first, then the medium ones, so the lesson has more than two cases.
+    activities: huntActivities([...scenesByDifficulty("hard"), ...scenesByDifficulty("medium")], 10),
   };
 }
 

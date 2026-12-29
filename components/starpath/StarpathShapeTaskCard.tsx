@@ -5,7 +5,7 @@ import { useRef, useState, type PointerEvent as ReactPointerEvent } from "react"
 import { ArrowUp, ArrowDown, ArrowLeft, ArrowRight, X } from "lucide-react";
 import OptionReadAloudButton from "@/components/OptionReadAloudButton";
 import ReadAloudBtn from "@/components/ReadAloudBtn";
-import type { PracticeTask, StarpathShape } from "@/data/activities/year1/practice-task";
+import type { PracticeTask, StarpathShape, StarpathTeachCard } from "@/data/activities/year1/practice-task";
 import { SHAPE_FACTS, type FoundationShape } from "@/data/activities/starpath/ground/week1Lesson1";
 import { SHAPE_OBJECTS, type ShapeObjectId } from "@/data/activities/starpath/ground/shape-objects";
 import { PositionObjectVisual } from "@/components/starpath/StarpathPositionCards";
@@ -94,7 +94,7 @@ const TEACH_CLUES: Array<{ title: string; shape: FoundationShape; colour: string
   { title: "4 straight sides", shape: "square", colour: "#86efac", tip: "Squares and rectangles have 4 straight sides." },
 ];
 
-const LEVEL_ONE_SHAPE_PAIRS = [
+const LEVEL_ONE_SHAPE_PAIRS: readonly StarpathTeachCard[] = [
   {
     title: "Circle and oval",
     tip: "Both are round. An oval is longer in one direction.",
@@ -184,6 +184,47 @@ function DirectionTeachGrid() {
           </div>
         );
       })}
+    </div>
+  );
+}
+
+const TEACH_ARROW = { up: ArrowUp, down: ArrowDown, left: ArrowLeft, right: ArrowRight } as const;
+
+/** Level 1 teach cards: each shows shapes or a row of route arrows, a title and a tip. */
+function LevelOneTeachCards({ cards }: { cards: readonly StarpathTeachCard[] }) {
+  return (
+    <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+      {cards.map((card) => (
+        <div key={card.title} className="relative flex min-h-48 flex-col items-center justify-center rounded-2xl border-2 border-white bg-white/90 p-3 text-center shadow-sm">
+          <OptionReadAloudButton text={`${card.title}. ${card.tip}`} className="absolute right-2 top-2" />
+          {card.shapes ? (
+            <div className="flex items-center gap-2">
+              {card.shapes.map((shape, index) => (
+                <div key={`${shape.shape}-${index}`} style={{ transform: `rotate(${shape.rotation ?? 0}deg) scale(${shape.scale ?? 1})` }}>
+                  <ShapeVisual shape={shape.shape} colour={shape.colour} className="h-16 w-20 sm:h-20 sm:w-24" />
+                </div>
+              ))}
+            </div>
+          ) : null}
+          {card.arrows ? (
+            <div className="flex flex-wrap items-center justify-center gap-1.5" aria-hidden="true">
+              {card.arrows.map((arrow, index) => {
+                const Icon = TEACH_ARROW[arrow.direction];
+                return (
+                  <span
+                    key={index}
+                    className={`flex h-12 w-12 items-center justify-center rounded-xl ${arrow.wrong ? "border-2 border-rose-400 bg-rose-50 text-rose-600" : "bg-gradient-to-b from-indigo-950 to-violet-900 text-cyan-200"}`}
+                  >
+                    <Icon className="h-7 w-7" strokeWidth={2.75} />
+                  </span>
+                );
+              })}
+            </div>
+          ) : null}
+          <div className={`${card.arrows ? "mt-2" : "mt-1"} text-base font-black text-indigo-950`}>{card.title}</div>
+          <div className="mt-1 text-xs font-semibold leading-5 text-slate-600">{card.tip}</div>
+        </div>
+      ))}
     </div>
   );
 }
@@ -652,7 +693,9 @@ export function StarpathShapeIntroCard({
     <div className="rounded-2xl border border-violet-200 bg-gradient-to-b from-violet-50 to-cyan-50 p-5 sm:p-7">
       <TaskHeading prompt={heading} speech={task.speakText} />
 
-      {variant === "l5Nets" ? (
+      {task.cards ? (
+        <LevelOneTeachCards cards={task.cards} />
+      ) : variant === "l5Nets" ? (
         <L5NetsTeachGrid />
       ) : variant === "l5Coord" ? (
         <L5CoordTeachGrid />
@@ -714,28 +757,7 @@ export function StarpathShapeIntroCard({
       ) : variant === "directions" ? (
         <DirectionTeachGrid />
       ) : variant === "levelOneShapes" ? (
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-          {LEVEL_ONE_SHAPE_PAIRS.map((item) => (
-            <div
-              key={item.title}
-              className="relative flex min-h-48 flex-col items-center justify-center rounded-2xl border-2 border-white bg-white/90 p-3 text-center shadow-sm"
-            >
-              <OptionReadAloudButton text={`${item.title}. ${item.tip}`} className="absolute right-2 top-2" />
-              <div className="flex items-center gap-2">
-                {item.shapes.map((shape, index) => (
-                  <div
-                    key={`${shape.shape}-${index}`}
-                    style={{ transform: `rotate(${shape.rotation}deg)` }}
-                  >
-                    <ShapeVisual shape={shape.shape} colour={shape.colour} className="h-16 w-20 sm:h-20 sm:w-24" />
-                  </div>
-                ))}
-              </div>
-              <div className="mt-1 text-base font-black text-indigo-950">{item.title}</div>
-              <div className="mt-1 text-xs font-semibold leading-5 text-slate-600">{item.tip}</div>
-            </div>
-          ))}
-        </div>
+        <LevelOneTeachCards cards={LEVEL_ONE_SHAPE_PAIRS} />
       ) : variant === "clues" ? (
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           {TEACH_CLUES.map((clue) => (

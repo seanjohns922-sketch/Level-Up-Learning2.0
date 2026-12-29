@@ -15,6 +15,15 @@ export type ChanceVisual =
   | { type: "convergence"; expected: number; samples: { trials: number; value: number }[]; eventLabel?: string }
   | { type: "scale"; highlight?: "certain" | "likely" | "even" | "unlikely" | "impossible"; value?: number };
 export type StarpathShape = "circle" | "oval" | "triangle" | "square" | "rectangle";
+
+/** One Level 1 Starpath teach card: a title, a tip, and either shapes or a row of route arrows. */
+export type StarpathTeachCard = {
+  title: string;
+  tip: string;
+  shapes?: Array<{ shape: StarpathShape; colour: string; rotation?: number; scale?: number }>;
+  /** Route steps in order; a step marked wrong is drawn as the broken one. */
+  arrows?: Array<{ direction: "up" | "down" | "left" | "right"; wrong?: boolean }>;
+};
 export type Year1PatternToken =
   | "amber-star"
   | "cyan-gem"
@@ -2747,6 +2756,8 @@ export type PracticeTask = (
       /** Which teaching layout to render. Defaults to "shapes". */
       variant?: "shapes" | "objects" | "clues" | "levelOneShapes" | "builders" | "positions" | "positionsDepth" | "directions" | "maps" | "masterShapeMap" | "masterPathway" | "masterMission" | "featureEdges" | "featureSides" | "featureParallel" | "featureCompare" | "mapLocate" | "mapPositions" | "mapRoute" | "mapMission" | "mapDebug" | "objects3d" | "objectFeatures" | "l4Composite" | "l4Solids" | "l4Model" | "l4GridRef" | "l4GridRoute" | "l4LineSym" | "l4RotSym" | "l4Integrate" | "l5Nets" | "l5Coord" | "l5Trans" | "l5Integrate" | "l6Cross" | "l6Coord" | "l6Trans" | "l6Integrate";
       heading?: string;
+      /** Level 1: the lesson's own teach cards, drawn in place of the variant's fixed cards. */
+      cards?: StarpathTeachCard[];
     }
   | {
       // Level 2 · W1-4 — Shape Feature. Year 2 shape reasoning: straight vs
@@ -3846,6 +3857,12 @@ export type PracticeTask = (
       constructionRule?: "polygon" | "square" | "rectangle" | "parallel-pair" | "two-parallel-pairs";
       points: Array<{ r: number; c: number }>;
       missingEdgeIndex?: number;
+      /** Level 1 lessons: guided construction may go either way around from the start. */
+      eitherDirection?: boolean;
+      /** Level 1 lessons: build on the open 25-star grid with only the start drawn, as in the quiz. */
+      freeGrid?: boolean;
+      /** Level 1: each star is a button a keyboard or screen reader can reach and press. */
+      keyboardPoints?: boolean;
       secondShape?: {
         label: string;
         points: Array<{ r: number; c: number }>;
@@ -3902,6 +3919,8 @@ export type PracticeTask = (
       target: number;
       sceneId: string;
       hunts: Array<{ shape: StarpathShape; count: number }>;
+      /** Hide the count while hunting; once every shape is found the child types how many. */
+      askCount?: boolean;
       feedback: { correct: string; wrong: string };
     }
   | {

@@ -4,38 +4,31 @@ import type {
   PracticeTask,
   StarpathShape,
 } from "@/data/activities/year1/practice-task";
-import { aShape } from "./shared";
+import { seededOrder } from "../ground/answer-order";
+import { COLOURS, LEVEL_ONE_ARTWORK, SHAPES, aShape, capitalise, lessonActivities, rotate } from "./shared";
+import { lessonTeaching } from "./teach-cards";
 
-const LEVEL_ONE_ARTWORK = "/images/starpath-home-bg-y1.png";
-const SHAPES: StarpathShape[] = [
-  "circle",
-  "oval",
-  "triangle",
-  "square",
-  "rectangle",
-];
-const COLOURS = ["#67e8f9", "#c4b5fd", "#fde047", "#86efac", "#f9a8d4"] as const;
-
+// The shape a child is most likely to mix each shape up with. Wrong labels and decoys use it, so a
+// question tests the close-shape idea instead of an obvious mismatch.
 const CLOSE_SHAPE: Record<StarpathShape, StarpathShape> = {
   circle: "oval",
   oval: "circle",
-  triangle: "oval",
+  triangle: "rectangle",
   square: "rectangle",
   rectangle: "square",
 };
+/** Shapes with a true look-alike partner: only these are given a wrong label. */
+const HAS_CLOSE_PARTNER: ReadonlySet<StarpathShape> = new Set(["circle", "oval", "square", "rectangle"]);
 
+// Every clue is true of its shape and helps tell it apart; the first clues fit the close partner too,
+// so a child has to use them all.
 const SHAPE_CLUES: Record<StarpathShape, string[]> = {
-  circle: ["I am round", "I am equally wide and tall", "I have no straight sides"],
-  oval: ["I am round", "I am longer in one direction", "I am not a circle"],
-  triangle: ["I have 3 straight sides", "I have 3 corners", "I can be turned"],
-  square: ["I have 4 equal sides", "I have 4 corners", "All my sides look equal"],
-  rectangle: ["I have 4 straight sides", "2 sides are longer", "I have 4 corners"],
+  circle: ["I am round", "I have no straight sides", "I am the same width every way"],
+  oval: ["I am round", "I have no straight sides", "I am longer in one direction"],
+  triangle: ["I have straight sides", "I have 3 corners", "I have 3 sides"],
+  square: ["I have 4 straight sides", "I have 4 corners", "All my sides are the same length"],
+  rectangle: ["I have 4 straight sides", "I have 4 corners", "2 of my sides are longer"],
 };
-
-function rotate<T>(items: readonly T[], by: number): T[] {
-  const shift = ((by % items.length) + items.length) % items.length;
-  return [...items.slice(shift), ...items.slice(0, shift)];
-}
 
 function disguiseTask(
   mode: "hologram" | "turntable" | "match",
@@ -48,7 +41,7 @@ function disguiseTask(
     (candidate) => candidate !== shape && candidate !== closeShape
   )!;
   const correctId = `correct-${target}`;
-  const options = rotate(
+  const options = seededOrder(
     [
       {
         id: correctId,
@@ -72,7 +65,7 @@ function disguiseTask(
         rotation: 16,
       },
     ],
-    round
+    `disguise-${mode}-${round}-${target}`
   );
 
   return {
@@ -147,52 +140,54 @@ function faceOffTask(
     };
   }
 
+  // Each comparison changes some features and keeps others, so "what stayed the same" and "what is
+  // different" have different right answers from question to question.
   const shape = SHAPES[round % SHAPES.length]!;
-  const changedShape = CLOSE_SHAPE[shape];
   const isSimilarity = mode === "similarity";
+  // The one feature that stays the same (similarity) or the one that changes (difference).
+  const feature = (["outline", "colour", "size"] as const)[Math.floor(round / SHAPES.length) % 3]!;
+  const rightShape = (isSimilarity ? feature === "outline" : feature !== "outline") ? shape : CLOSE_SHAPE[shape];
+  const sameColour = isSimilarity ? feature === "colour" : feature !== "colour";
+  const sameSize = isSimilarity ? feature === "size" : feature !== "size";
+  const answer = isSimilarity ? feature : feature === "outline" ? "shape" : feature;
+  const featureWord = { outline: "outline", shape: "shape", colour: "colour", size: "size" } as const;
   return {
     kind: "starpathShapeFaceOff",
     mode,
-    prompt: isSimilarity
-      ? "What stayed the same?"
-      : "What is different?",
+    prompt: isSimilarity ? "What stayed the same?" : "What is different?",
     speakText: isSimilarity
       ? "Compare both shapes. What stayed the same: the outline, colour or size?"
       : "Compare both shapes. What is different: the shape, colour or size?",
     target,
-    left: {
-      shape,
-      colour: COLOURS[round % COLOURS.length]!,
-      scale: 0.92,
-      rotation: -10,
-    },
+    left: { shape, colour: COLOURS[round % COLOURS.length]!, scale: 0.92, rotation: -10 },
     right: {
-      shape: isSimilarity ? shape : changedShape,
-      colour: isSimilarity
-        ? COLOURS[(round + 2) % COLOURS.length]!
-        : COLOURS[round % COLOURS.length]!,
-      scale: isSimilarity ? 0.68 : 0.92,
+      shape: rightShape,
+      colour: sameColour ? COLOURS[round % COLOURS.length]! : COLOURS[(round + 2) % COLOURS.length]!,
+      scale: sameSize ? 0.92 : 0.62,
       rotation: isSimilarity ? 32 : -10,
     },
-    options: isSimilarity
-      ? [
-          { id: "outline", label: "The outline" },
-          { id: "colour", label: "The colour" },
-          { id: "size", label: "The size" },
-        ]
-      : [
-          { id: "shape", label: "The shape" },
-          { id: "colour", label: "The colour" },
-          { id: "size", label: "The size" },
-        ],
-    correctOptionId: isSimilarity ? "outline" : "shape",
+    options: seededOrder(
+      isSimilarity
+        ? [
+            { id: "outline", label: "The outline" },
+            { id: "colour", label: "The colour" },
+            { id: "size", label: "The size" },
+          ]
+        : [
+            { id: "shape", label: "The shape" },
+            { id: "colour", label: "The colour" },
+            { id: "size", label: "The size" },
+          ],
+      `face-off-${mode}-${round}-${target}`
+    ),
+    correctOptionId: answer,
     feedback: {
       correct: isSimilarity
-        ? `Correct. Both outlines are ${shape}s.`
-        : `Correct. The ${shape} changed into ${aShape(changedShape)}.`,
+        ? `Correct. The ${featureWord[answer]} stayed the same.`
+        : `Correct. The ${featureWord[answer]} is different.`,
       wrong: isSimilarity
-        ? "The colour, size and direction changed, but the outline stayed the same."
-        : `The colour and size stayed the same. The ${shape} became ${aShape(changedShape)}.`,
+        ? `Check each one: the outline, the colour and the size. Only the ${featureWord[answer]} stayed the same.`
+        : `Check each one: the shape, the colour and the size. Only the ${featureWord[answer]} changed.`,
     },
   };
 }
@@ -207,14 +202,13 @@ function mysteryTask(
 
   if (mode === "label-repair") {
     const visibleShapes = rotate(SHAPES, round).slice(0, 4);
-    const wrongIndex = round % visibleShapes.length;
+    // Only a shape with a look-alike gets the wrong name, and the name is its look-alike's.
+    const mislabelled = visibleShapes.map((shape, index) => ({ shape, index })).filter(({ shape }) => HAS_CLOSE_PARTNER.has(shape));
+    const wrongIndex = mislabelled[round % mislabelled.length]!.index;
     const options = visibleShapes.map((shape, index) => ({
       id: index === wrongIndex ? answerId : `correct-label-${target}-${index}`,
       shape,
-      label:
-        index === wrongIndex
-          ? CLOSE_SHAPE[shape].charAt(0).toUpperCase() + CLOSE_SHAPE[shape].slice(1)
-          : shape.charAt(0).toUpperCase() + shape.slice(1),
+      label: capitalise(index === wrongIndex ? CLOSE_SHAPE[shape] : shape),
       colour: COLOURS[(round + index) % COLOURS.length]!,
       rotation: shape === "circle" ? 0 : (index - 1) * 12,
     }));
@@ -229,7 +223,7 @@ function mysteryTask(
       options,
       correctOptionId: answerId,
       feedback: {
-        correct: "You found and repaired the incorrect shape name.",
+        correct: "You found the wrong label.",
         wrong: "That name matches its picture. Check the other scanner cards.",
       },
     };
@@ -240,15 +234,15 @@ function mysteryTask(
     closeShape,
     ...SHAPES.filter((shape) => shape !== answerShape && shape !== closeShape),
   ].slice(0, 3);
-  const options = rotate(
+  const options = seededOrder(
     [answerShape, ...otherShapes].map((shape, index) => ({
       id: shape === answerShape ? answerId : `option-${target}-${index}`,
       shape,
-      label: shape.charAt(0).toUpperCase() + shape.slice(1),
+      label: capitalise(shape),
       colour: COLOURS[(round + index) % COLOURS.length]!,
       rotation: shape === "circle" ? 0 : (round + index) * 11,
     })),
-    round
+    `mystery-${mode}-${round}-${target}`
   );
   return {
     kind: "starpathMysteryShape",
@@ -273,26 +267,19 @@ function mysteryTask(
 }
 
 export function createShapeReviewMissionTaskSet(): RealmLessonTaskSet {
-  let target = 0;
-  let hologramRound = 0;
-  let turntableRound = 0;
-  let matchRound = 0;
   return {
-    teaching: () => ({
-      kind: "starpathShapeIntro",
-      scene: "intro",
-      variant: "levelOneShapes",
-      heading: "Welcome to the Shape Disguise Lab",
-      prompt: "Colour, size and turning do not change a shape.",
-      speakText:
-        "A shape can be recoloured, resized or turned and still keep its identity. Train the scanner to see through every disguise.",
-      target: ++target,
-    }),
-    activities: [
-      () => disguiseTask("hologram", hologramRound++, ++target),
-      () => disguiseTask("turntable", turntableRound++, ++target),
-      () => disguiseTask("match", matchRound++, ++target),
-    ],
+    teaching: lessonTeaching(
+      "y1-space-w1-l1",
+      "levelOneShapes",
+      "Welcome to the Shape Disguise Lab",
+      "Colour, size and turning do not change a shape.",
+      "A shape can be recoloured, resized or turned and still keep its identity. Train the scanner to see through every disguise."
+    ),
+    activities: lessonActivities([
+      (round, target) => disguiseTask("hologram", round, target),
+      (round, target) => disguiseTask("turntable", round, target),
+      (round, target) => disguiseTask("match", round, target),
+    ], 0),
   };
 }
 
@@ -321,26 +308,19 @@ export const SHAPE_REVIEW_MISSION_CONTENT = {
 } satisfies StarpathLessonContent;
 
 export function createCompareTheShapesTaskSet(): RealmLessonTaskSet {
-  let target = 0;
-  let closePairRound = 0;
-  let similarityRound = 0;
-  let differenceRound = 0;
   return {
-    teaching: () => ({
-      kind: "starpathShapeIntro",
-      scene: "intro",
-      variant: "levelOneShapes",
-      heading: "Shape Face-Off",
-      prompt: "Compare close shapes carefully.",
-      speakText:
-        "Circle or oval? Square or rectangle? Compare the outlines and decide what stayed the same and what is different.",
-      target: ++target,
-    }),
-    activities: [
-      () => faceOffTask("close-pair", closePairRound++, ++target),
-      () => faceOffTask("similarity", similarityRound++, ++target),
-      () => faceOffTask("difference", differenceRound++, ++target),
-    ],
+    teaching: lessonTeaching(
+      "y1-space-w1-l2",
+      "levelOneShapes",
+      "Shape Face-Off",
+      "Compare close shapes carefully.",
+      "Circle or oval? Square or rectangle? Compare the outlines and decide what stayed the same and what is different."
+    ),
+    activities: lessonActivities([
+      (round, target) => faceOffTask("close-pair", round, target),
+      (round, target) => faceOffTask("similarity", round, target),
+      (round, target) => faceOffTask("difference", round, target),
+    ], 0),
   };
 }
 
@@ -369,26 +349,19 @@ export const COMPARE_THE_SHAPES_CONTENT = {
 } satisfies StarpathLessonContent;
 
 export function createShapeDetectiveChallengeTaskSet(): RealmLessonTaskSet {
-  let target = 0;
-  let clueRound = 0;
-  let eliminationRound = 0;
-  let repairRound = 0;
   return {
-    teaching: () => ({
-      kind: "starpathShapeIntro",
-      scene: "intro",
-      variant: "levelOneShapes",
-      heading: "Mystery Shape Rescue",
-      prompt: "Use every clue before choosing.",
-      speakText:
-        "Geospin's shape records are scrambled. Decode clues, eliminate impossible choices and repair incorrect scanner labels.",
-      target: ++target,
-    }),
-    activities: [
-      () => mysteryTask("clue-decoder", clueRound++, ++target),
-      () => mysteryTask("elimination", eliminationRound++, ++target),
-      () => mysteryTask("label-repair", repairRound++, ++target),
-    ],
+    teaching: lessonTeaching(
+      "y1-space-w1-l3",
+      "levelOneShapes",
+      "Mystery Shape Rescue",
+      "Use every clue before choosing.",
+      "Geospin's shape records are scrambled. Decode clues, eliminate impossible choices and find the wrong scanner labels."
+    ),
+    activities: lessonActivities([
+      (round, target) => mysteryTask("clue-decoder", round, target),
+      (round, target) => mysteryTask("elimination", round, target),
+      (round, target) => mysteryTask("label-repair", round, target),
+    ], 0),
   };
 }
 
@@ -405,7 +378,7 @@ export const SHAPE_DETECTIVE_CHALLENGE_CONTENT = {
   activities: [
     { key: "clue-decoder", title: "Clue Decoder", description: "Identify a mystery shape from several clues.", taskKinds: ["starpathMysteryShape"] },
     { key: "shape-elimination", title: "Shape Elimination", description: "Reveal clues and remove impossible answers.", taskKinds: ["starpathMysteryShape"] },
-    { key: "label-repair", title: "Scanner Repair", description: "Find and repair an incorrect shape label.", taskKinds: ["starpathMysteryShape"] },
+    { key: "label-repair", title: "Find the Wrong Label", description: "Find the shape with the wrong name.", taskKinds: ["starpathMysteryShape"] },
   ],
   reflection: {
     prompt: "How did you solve the mystery?",
