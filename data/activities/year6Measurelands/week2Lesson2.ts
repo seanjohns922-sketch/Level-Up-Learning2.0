@@ -11,9 +11,9 @@ import { distinctQuizTasks } from "@/data/activities/year6Measurelands/quizUtils
 type LessonMemory = { introShown: boolean; cursor: number };
 const lessonMemory = new Map<string, LessonMemory>();
 const ROTATION: Array<() => PracticeTask> = [
-  () => compositeSolveTask("cells", "m²"),
-  () => compositeTotalTask("cells", "m²"),
-  () => compositeMistakeTask("cells", "m²"),
+  () => compositeSolveTask("dims", "m²"),
+  () => compositeTotalTask("dims", "m²"),
+  () => compositeMistakeTask("dims", "m²"),
 ];
 
 function getMemory(lessonId: string): LessonMemory {
@@ -38,10 +38,10 @@ export function resetY6MeasurelandsWeek2Lesson2TaskSessionState() {
 
 export function buildY6MeasurelandsWeek2Lesson2QuizTasks(): PracticeTask[] {
   return distinctQuizTasks([
-    () => compositeTotalTask("cells", "m²"),
-    () => compositeMistakeTask("cells", "m²"),
-    () => compositeTotalTask("cells", "m²"),
-    () => compositeMistakeTask("cells", "m²"),
-    () => compositeTotalTask("cells", "m²"),
+    () => compositeTotalTask("dims", "m²"),
+    () => compositeMistakeTask("dims", "m²"),
+    () => compositeTotalTask("dims", "m²"),
+    () => compositeMistakeTask("dims", "m²"),
+    () => compositeTotalTask("dims", "m²"),
   ]);
 }
