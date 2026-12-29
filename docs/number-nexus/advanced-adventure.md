@@ -12,7 +12,7 @@ For the future student release, the retained eligibility logic qualifies a stude
 
 Student entry is currently disabled regardless of assessment results. Re-enabling it requires an explicit release decision when the weekly programmes are ready. The eligibility helpers remain available for that future release. No new database functions or grants are required.
 
-Level 7–8 weekly programmes, final bosses and Core rewards are still to be built. Demo lesson gates clearly say that lessons are coming soon; this release enables demo world exploration only. Neither exploration nor preview controls award results or rewards.
+Update (30 Dec 2026): the Level 7 weekly programmes are built for all six realms (Number Nexus and Measurelands 12 weeks, Starpath and Statistica 10, Pattern Peaks 12, Chance Hollow 8; see docs/curriculum/level7-realm-lengths.md). In demo review their lessons, weekly quizzes and post-tests open from the cavern doorways. Student access follows the Level 7 release switch (`NEXT_PUBLIC_LEVEL7_LIVE`, lib/level7-release.ts). Final bosses and Core rewards are still to be built. Neither exploration nor preview controls award results or rewards.
 
 ## Presentation and performance
 
@@ -36,7 +36,7 @@ A dark instanced storm cloud with irregular billows and a batched layer of soft 
 
 Each Level 7 trail portal opens `/demo-review/shattered-realms/[realm]`, guarded by the existing server demo-session check. All six realms use one shared walkable cavern structure: twelve weekly doorways, Week 1 near the entrance, increasingly dark scenery, consistently lit labels, and a captive Core beyond the final doorway. Realm details vary: counting stones, measuring markers, constellations, grouped crystal records, repeating arches, and dice stones/water channels. Pattern Peaks uses the canonical `pattern` realm ID.
 
-A doorway or “Continue your mission” opens the existing `/program` week-home component inside the server-authorised `/demo-review/shattered-realms/[realm]/week` route, with the same realm presentation and a Level 7 preview scaffold. The week selector stays within that preview, and Back returns to the matching cavern doorway. Only the last reviewed week is remembered in realm-specific demo session storage; this is not student learning progress. All lesson, quiz and post-test cards are unavailable until the actual Level 7 programme is authored. No lower-level curriculum is substituted, and exploring awards no XP, results, Cores or completion.
+A doorway or “Continue your mission” opens the existing `/program` week-home component inside the server-authorised `/demo-review/shattered-realms/[realm]/week` route, with the same realm presentation and a Level 7 preview scaffold. The week selector stays within that preview, and Back returns to the matching cavern doorway. Only the last reviewed week is remembered in realm-specific demo session storage; this is not student learning progress. The week home opens that week's Level 7 lessons, weekly quiz and, in the final week, the post-test (the programmes are now authored). No lower-level curriculum is substituted, and exploring awards no XP, results, Cores or completion.
 
 Student release remains disabled. When the programmes launch, progression must use canonical completed weeks rather than the demo resume pointer. The first qualifying Level 7 result opens the shared volcano; each realm’s Level 8 entrance unlocks separately at 85% or above. Core recovery belongs after the Level 8 final battle.
 
