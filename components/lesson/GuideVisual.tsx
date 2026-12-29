@@ -161,11 +161,28 @@ function AreaGrid({ v }: { v: Extract<Visual, { kind: "areaGrid" }> }) {
 
 function Perimeter({ v }: { v: Extract<Visual, { kind: "perimeter" }> }) {
   if (v.shape === "triangle") return <Svg w={260} h={190} v={v}><polygon points="40,160 220,160 130,30" fill={FILL} stroke={ACCENT} strokeWidth={3} /><T x={130} y={182}>{v.sides[0]} {v.unit}</T><T x={196} y={92} textAnchor="start">{v.sides[1]} {v.unit}</T><T x={64} y={92} textAnchor="end">{v.sides[2]} {v.unit}</T></Svg>;
+  if (v.shape === "lShape") return <LShape v={v} />;
   const [a, b] = v.sides, k = Math.min(200 / a, 110 / b), w = a * k, h = b * k;
   return <Svg w={w + 120} h={h + 60} v={v}>
     <rect x={60} y={24} width={w} height={h} fill={FILL} stroke={ACCENT} strokeWidth={3} />
     <T x={60 + w / 2} y={18}>{a} {v.unit}</T><T x={60 + w / 2} y={h + 46}>{v.sides[2] ?? a} {v.unit}</T>
     <T x={54} y={24 + h / 2 + 5} textAnchor="end">{b} {v.unit}</T><T x={66 + w} y={24 + h / 2 + 5} textAnchor="start">{v.sides[3] ?? b} {v.unit}</T>
+  </Svg>;
+}
+
+/** An L-shape drawn to scale from its six sides (top, right, step in, down, bottom, left), each labelled once. */
+function LShape({ v }: { v: Extract<Visual, { kind: "perimeter" }> }) {
+  const [top, right, step, down, bottom, left] = v.sides, k = Math.min(200 / top, 150 / left);
+  const X = 60, Y = 24, W = top * k, H = left * k, h1 = right * k, w2 = bottom * k;
+  const points = [[X, Y], [X + W, Y], [X + W, Y + h1], [X + w2, Y + h1], [X + w2, Y + H], [X, Y + H]].map((p) => p.join(",")).join(" ");
+  return <Svg w={W + 120} h={H + 60} v={v}>
+    <polygon points={points} fill={FILL} stroke={ACCENT} strokeWidth={3} />
+    <T x={X + W / 2} y={Y - 6}>{top} {v.unit}</T>
+    <T x={X + W + 6} y={Y + h1 / 2 + 5} textAnchor="start">{right} {v.unit}</T>
+    <T x={X + w2 + (W - w2) / 2} y={Y + h1 + 20}>{step} {v.unit}</T>
+    <T x={X + w2 + 6} y={Y + h1 + (H - h1) / 2 + 5} textAnchor="start">{down} {v.unit}</T>
+    <T x={X + w2 / 2} y={Y + H + 22}>{bottom} {v.unit}</T>
+    <T x={X - 6} y={Y + H / 2 + 5} textAnchor="end">{left} {v.unit}</T>
   </Svg>;
 }
 

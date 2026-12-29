@@ -290,15 +290,20 @@
    "rows": [
     [
      {
-      "type": "chips",
-      "items": [
-       "5 m",
-       "3 m",
-       "2 m",
-       "4 m",
-       "3 m",
-       "7 m"
-      ],
+      "type": "visual",
+      "visual": {
+       "kind": "perimeter",
+       "shape": "lShape",
+       "sides": [
+        5,
+        3,
+        2,
+        4,
+        3,
+        7
+       ],
+       "unit": "m"
+      },
       "label": "Every side of the L-shape",
       "focus": [
        1,

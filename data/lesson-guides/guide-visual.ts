@@ -18,7 +18,8 @@ export type GuideVisual =
   | { kind: "diceGrid"; highlight: [number, number][] }
   | { kind: "blocks"; count: number; object: string; extra?: number }
   | { kind: "areaGrid"; rows: number; cols: number; unit?: string }
-  | { kind: "perimeter"; sides: number[]; unit: string; shape?: "rectangle" | "triangle" }
+  // An L-shape lists its six sides clockwise from the top: top, right, step in, down, bottom, left.
+  | { kind: "perimeter"; sides: number[]; unit: string; shape?: "rectangle" | "triangle" | "lShape" }
   | { kind: "calendar"; days: number; startDay: number; highlight: number[]; label?: string }
   | { kind: "numberLine"; min: number; max: number; step: number; marks: { value: number; label: string }[]; labelEvery?: number }
   | { kind: "bars"; title: string; categories: string[]; values: number[] }
@@ -130,7 +131,7 @@ export function guideVisualSpeech(v: GuideVisual): string {
     case "diceGrid": return `A 6 by 6 grid of two-dice pairs, with ${plural(v.highlight.length, "pair")} highlighted.`;
     case "blocks": return `${v.object} measured with blocks: ${plural(v.count, "block")}${v.extra ? ` and ${v.extra} small blocks` : ""}.`;
     case "areaGrid": return `A rectangle made of ${v.rows} rows of ${v.cols} squares.`;
-    case "perimeter": return `A ${v.shape ?? "rectangle"} with sides ${v.sides.join(", ")} ${v.unit}.`;
+    case "perimeter": return `${v.shape === "lShape" ? "An L-shape" : `A ${v.shape ?? "rectangle"}`} with sides ${v.sides.join(", ")} ${v.unit}.`;
     case "calendar": return `A calendar month with ${v.days} days. ${v.label ?? "Highlighted dates"}: ${v.highlight.join(", ")}.`;
     case "numberLine": return `A number line from ${said(v.min)} to ${said(v.max)}. ${v.marks.map((m) => `${m.label} at ${said(m.value)}`).join(". ")}.`;
     case "bars": return `${v.title}. ${v.categories.map((c, i) => `${c}: ${v.values[i]}`).join(", ")}.`;
