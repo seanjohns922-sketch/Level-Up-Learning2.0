@@ -1557,6 +1557,15 @@ function year5Question(week: number, lessonNumber: number, role: RotationRole): 
           promptVisual("Regroup three factors", [{ tokens: [`(${x}`, "×", `${y})`, "×", `${z}`, "=", "?"] }]),
         );
       }
+      // Both groupings are practised: about half the draws bracket the last two factors.
+      if (rand(0, 1) === 1) {
+        return typed(
+          "Calculate the value inside the brackets.",
+          y * z,
+          "Multiply the two factors inside the brackets and enter that subtotal.",
+          promptVisual("Group the last two factors", [{ tokens: [`${x}`, "×", `(${y}`, "×", `${z})`, "=", `${x}`, "×", "?"] }]),
+        );
+      }
       return typed(
         "Calculate the value inside the brackets.",
         x * y,

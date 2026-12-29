@@ -452,6 +452,10 @@ for (let week = 1; week <= 7; week += 1) {
       skill: "the make-it-true item a × b = a × (b − 1) + ?, the relationship its reasoning item judges",
       shows: (question) => tokenLines(question).some((line) => /^(\d+) × \d+ = \1 × \d+ \+ \?$/.test(line)),
     },
+    "y5-algebra-w5-l2": {
+      skill: "both bracket groupings, (x × y) × z and x × (y × z), beside the easy-pair item",
+      shows: (question) => tokenLines(question).some((line) => /^\d+ × \(\d+ × \d+\) = \d+ × \?$/.test(line)),
+    },
     "y5-algebra-w8-l1": {
       skill: "an array with its columns covered (arrays and fact families)",
       shows: (question) => question.visual?.type === "array" && question.visual.coveredColumns === true && /rows\. How many columns\?/.test(question.prompt),
