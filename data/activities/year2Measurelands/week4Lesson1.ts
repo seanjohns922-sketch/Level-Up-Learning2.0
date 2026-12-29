@@ -173,11 +173,12 @@ export function resetY2MeasurelandsWeek4Lesson1TaskSessionState() {
 // 5 fixed tasks for the weekly quiz: covers all three activities.
 export function buildY2MeasurelandsWeek4Lesson1QuizTasks(): PracticeTask[] {
   const seed: LessonMemory = { introShown: true, cursor: 0, recent: [] };
+  // Measure-your-way is open-ended practice with no wrong answer, so the quiz re-measures instead.
   return [
     buildReMeasureTask(seed),
-    buildMeasureYourWayTask(seed),
     buildSameLengthTask(seed),
     buildReMeasureTask(seed),
     buildSameLengthTask(seed),
+    buildReMeasureTask(seed),
   ];
 }

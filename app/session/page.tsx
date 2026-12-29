@@ -132,9 +132,7 @@ import { buildY1MeasurelandsWeek6QuizTasks } from "@/data/activities/year1Measur
 import { buildY2MeasurelandsWeek1QuizTasks } from "@/data/activities/year2Measurelands/week1Quiz";
 import { buildY2MeasurelandsWeek2QuizTasks } from "@/data/activities/year2Measurelands/week2Quiz";
 import { buildY2MeasurelandsWeek3QuizTasks } from "@/data/activities/year2Measurelands/week3Quiz";
-import { buildY2MeasurelandsWeek4Lesson1QuizTasks } from "@/data/activities/year2Measurelands/week4Lesson1";
-import { buildY2MeasurelandsWeek4Lesson2QuizTasks } from "@/data/activities/year2Measurelands/week4Lesson2";
-import { buildY2MeasurelandsWeek4Lesson3QuizTasks } from "@/data/activities/year2Measurelands/week4Lesson3";
+import { buildY2MeasurelandsWeek4QuizTasks } from "@/data/activities/year2Measurelands/week4Quiz";
 import { buildY2MeasurelandsWeek5QuizTasks } from "@/data/activities/year2Measurelands/week5Quiz";
 import { buildY2MeasurelandsWeek6QuizTasks } from "@/data/activities/year2Measurelands/week6Quiz";
 import { buildY2MeasurelandsWeek7QuizTasks } from "@/data/activities/year2Measurelands/week7Quiz";
@@ -2044,11 +2042,7 @@ function buildY2MeasurelandsWeek3WeeklyQuizQuestions(questionsPerLesson: number)
 // measure it your way (L1) → estimate it (L2) → different units, different counts (L3).
 function buildY2MeasurelandsWeek4WeeklyQuizQuestions(questionsPerLesson: number): QuizQuestion[] {
   const totalExpected = questionsPerLesson * 3;
-  const tasks = [
-    ...buildY2MeasurelandsWeek4Lesson1QuizTasks(),
-    ...buildY2MeasurelandsWeek4Lesson2QuizTasks(),
-    ...buildY2MeasurelandsWeek4Lesson3QuizTasks(),
-  ];
+  const tasks = buildY2MeasurelandsWeek4QuizTasks();
   if (tasks.length !== totalExpected) {
     throw new Error(`[MeasurelandsWeeklyQuiz] Y2 Week 4 expected ${totalExpected} questions, received ${tasks.length}.`);
   }

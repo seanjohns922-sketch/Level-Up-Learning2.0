@@ -6,6 +6,7 @@ import {
 import { buildY2MeasurelandsWeek1QuizTasks } from "../data/activities/year2Measurelands/week1Quiz";
 import { buildY2MeasurelandsWeek2QuizTasks } from "../data/activities/year2Measurelands/week2Quiz";
 import { buildY2MeasurelandsWeek3QuizTasks } from "../data/activities/year2Measurelands/week3Quiz";
+import { buildY2MeasurelandsWeek4QuizTasks } from "../data/activities/year2Measurelands/week4Quiz";
 import { buildY2MeasurelandsWeek5QuizTasks } from "../data/activities/year2Measurelands/week5Quiz";
 import { buildY2MeasurelandsWeek6QuizTasks } from "../data/activities/year2Measurelands/week6Quiz";
 import { buildY2MeasurelandsWeek7QuizTasks } from "../data/activities/year2Measurelands/week7Quiz";
@@ -148,6 +149,7 @@ const quizzes: Array<[number, () => unknown[]]> = [
   [1, buildY2MeasurelandsWeek1QuizTasks],
   [2, buildY2MeasurelandsWeek2QuizTasks],
   [3, buildY2MeasurelandsWeek3QuizTasks],
+  [4, buildY2MeasurelandsWeek4QuizTasks],
   [5, buildY2MeasurelandsWeek5QuizTasks],
   [6, buildY2MeasurelandsWeek6QuizTasks],
   [7, buildY2MeasurelandsWeek7QuizTasks],
@@ -163,6 +165,8 @@ for (const [week, build] of quizzes) {
     if (task.kind === "analogClock" && task.scene === "read" && task.options && task.options.length > 2) {
       readClockAnswerSlots.add(task.options.map(optionKey).indexOf(String(task.correctOptionId)));
     }
+    // Every weekly quiz question can be got wrong: practice-only scenes stay in the lessons.
+    assert(!["measureYourWay", "estimateReveal", "measureIt"].includes(task.scene), `${where} cannot be got wrong.`);
     const { target: _target, ...content } = task as Task & { target?: number };
     const signature = JSON.stringify(content);
     // Week 5 Lesson 3 has only three distinct fraction pictures (halves,

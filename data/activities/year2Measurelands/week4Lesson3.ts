@@ -139,13 +139,82 @@ export function resetY2MeasurelandsWeek4Lesson3TaskSessionState() {
   lessonMemory.clear();
 }
 
+function shuffle<T>(items: T[]): T[] {
+  const next = [...items];
+  for (let i = next.length - 1; i > 0; i -= 1) {
+    const j = randInt(i + 1);
+    [next[i], next[j]] = [next[j]!, next[i]!];
+  }
+  return next;
+}
+
+// Quiz only — the lesson's estimate and measure scenes are practice and cannot be got wrong,
+// so the quiz asks the same idea in a marked form.
+
+// Which unit gives the biggest (or smallest) count? The counts are not shown: the child reasons
+// from the unit sizes pictured on the cards.
+function buildWhichUnitTask(memory: LessonMemory, most: boolean): ToolTask {
+  const o = pick(memory, OBJECTS);
+  const answer = most ? PAPERCLIP : ESTIMATE_UNITS[ESTIMATE_UNITS.length - 1]!;
+  return {
+    kind: "toolChoice",
+    scene: "measureUnit",
+    prompt: `Which unit gives the ${most ? "biggest" : "smallest"} count for the ${o.label.toLowerCase()}?`,
+    speakText: `We measure the ${o.label.toLowerCase()} with paper clips, cubes and dominoes. Which unit gives the ${most ? "biggest" : "smallest"} count?`,
+    badgeLabel: most ? "Biggest Count" : "Smallest Count",
+    object: objectCard(o),
+    tools: shuffle(ESTIMATE_UNITS).map((u) => ({ id: u.id, label: u.label, iconKey: u.iconKey, imageSrc: u.imageSrc })),
+    correctToolId: answer.id,
+    feedback: {
+      correct: most ? "Yes — the smallest unit fits the most times." : "Yes — the biggest unit fits the fewest times.",
+      wrong: most ? "Smaller units fit more times, so paper clips give the biggest count." : "Bigger units fit fewer times, so dominoes give the smallest count.",
+    },
+  };
+}
+
+const WHY_COUNT_CHANGED = "The units are different sizes.";
+const WHY_COUNT_WRONG = [
+  "The object got longer.",
+  "Someone counted wrongly.",
+  "The units were spread out.",
+  "The object was turned around.",
+];
+
+// The same object measured three ways: why did the count change?
+function buildWhyCountTask(memory: LessonMemory): ToolTask {
+  const o = pick(memory, OBJECTS);
+  return {
+    kind: "toolChoice",
+    scene: "sameObject",
+    prompt: `The ${o.label.toLowerCase()} was measured three ways. Why did the count change?`,
+    speakText: `The same ${o.label.toLowerCase()} was measured with paper clips, cubes and dominoes. Why did the count change?`,
+    badgeLabel: "Why Did It Change?",
+    object: objectCard(o),
+    objectLengthUnits: o.len,
+    measurementRows: ESTIMATE_UNITS.map((u) => ({
+      id: u.id,
+      unitLabel: u.label,
+      unitIconKey: u.iconKey,
+      unitImageSrc: u.imageSrc,
+      count: o.len / u.size,
+    })),
+    reasonOptions: shuffle([WHY_COUNT_CHANGED, ...shuffle(WHY_COUNT_WRONG).slice(0, 2)]),
+    correctReason: WHY_COUNT_CHANGED,
+    feedback: {
+      correct: `Yes — the ${o.label.toLowerCase()} stayed the same length. Smaller units make a bigger count.`,
+      wrong: `The ${o.label.toLowerCase()} stayed the same length. The units are different sizes, so the counts are different.`,
+    },
+  };
+}
+
 export function buildY2MeasurelandsWeek4Lesson3QuizTasks(): PracticeTask[] {
   const seed: LessonMemory = { introShown: true, cursor: 0, recent: [] };
+  const mostFirst = randInt(2) === 0;
   return [
-    buildEstimateRevealTask(seed),
-    buildMeasureItTask(seed),
-    buildEstimateRevealTask(seed),
-    buildMeasureItTask(seed),
-    buildEstimateRevealTask(seed),
+    buildWhichUnitTask(seed, mostFirst),
+    buildWhyCountTask(seed),
+    buildWhichUnitTask(seed, !mostFirst),
+    buildWhyCountTask(seed),
+    buildWhichUnitTask(seed, randInt(2) === 0),
   ];
 }
