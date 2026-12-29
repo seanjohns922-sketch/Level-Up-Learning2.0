@@ -227,6 +227,11 @@ assert(globalStyles.includes(".number-nexus-level-five .rounded-2xl"), "Level 5 
     assert(new Set(questions.map((question) => question.prompt)).size > 100, `${lessonId} ${mode} repeats a small fixed list`);
     const slots = questions.filter((question) => (question.options?.length ?? 0) >= 3).map((question) => question.options!.indexOf(question.answer!));
     for (const slot of new Set(slots)) assert(slots.filter((value) => value === slot).length / Math.max(1, slots.length) < 0.6, `${lessonId} ${mode} answer sits in slot ${slot + 1} most of the time`);
+    // Estimates of positive numbers: every choice is above zero, and no two choices are the same.
+    for (const question of questions.filter((item) => (item.options?.length ?? 0) >= 3)) {
+      assert(question.options!.every((option) => Number(option.replace(/[$,]/g, "")) > 0), `${lessonId} ${mode} offers an estimate of zero or less: ${question.prompt} [${question.options!.join(", ")}]`);
+      assert.equal(new Set(question.options).size, question.options!.length, `${lessonId} ${mode} repeats a choice: ${question.prompt}`);
+    }
     const verdicts = questions.filter((question) => question.options?.length === 2).map((question) => question.answer);
     if (verdicts.length) assert(Math.abs(verdicts.filter((answer) => answer === "Yes").length / verdicts.length - 0.5) < 0.15, `${lessonId} ${mode} is nearly always ${verdicts[0]}`);
   }

@@ -2789,7 +2789,9 @@ function year5EstimateAndCheckQuestion(mode: "reasonableness_yes_no" | "estimate
     };
   }
   const spread = mode === "quick_estimate" ? step * 2 : step;
-  const options = [estimate - spread, estimate, estimate + spread].map(show);
+  // Every choice stays above zero: when the lower choice would be 0 or less, the third choice goes higher.
+  const lower = estimate - spread > 0 ? estimate - spread : estimate + spread * 2;
+  const options = [lower, estimate, estimate + spread].map(show);
   return {
     kind: "multiple_choice",
     prompt: mode === "quick_estimate" ? `Quick estimate: ${calc}` : `Which estimate is closer for ${calc}?`,
