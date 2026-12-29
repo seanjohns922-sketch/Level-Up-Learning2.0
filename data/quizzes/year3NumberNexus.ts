@@ -24,6 +24,9 @@ export type Year3NumberNexusQuizQuestion = {
 type Lesson = 1 | 2 | 3;
 type Draft = Omit<Year3NumberNexusQuizQuestion, "descriptorCodes" | "skillId">;
 
+/** A number as the lessons write it, with a comma between thousands and hundreds. */
+const num = (value: number) => value.toLocaleString("en-AU");
+
 const id = (week: number, lesson: Lesson, index: number) =>
   `y3-number-w${String(week).padStart(2, "0")}-l${lesson}-q${index + 1}`;
 
@@ -141,12 +144,14 @@ function buildLesson(week: number, lesson: Lesson): Draft[] {
       const n = 12_345 + lesson * 10_000 + index * 3_217;
       if (lesson === 2) {
         const missing = Math.floor((n % 10_000) / 1000) * 1000;
-        return typed(qid, lesson, `${n} = ${Math.floor(n / 10_000) * 10_000} + ___ + ${n % 1000}. Enter the missing part.`, missing);
+        return typed(qid, lesson, `${num(n)} = ${num(Math.floor(n / 10_000) * 10_000)} + ___ + ${n % 1000}. Enter the missing part.`, missing);
       }
       const a = n;
       const b = n + 430;
       const c = n - 270;
-      return choice(qid, lesson, "Which list is ordered from least to greatest?", `${c}, ${a}, ${b}`, [`${b}, ${a}, ${c}`, `${a}, ${c}, ${b}`, `${c}, ${b}, ${a}`]);
+      // Semicolons separate the numbers, because each number already has a comma.
+      const list = (...values: number[]) => values.map(num).join("; ");
+      return choice(qid, lesson, "Which list is ordered from least to greatest?", list(c, a, b), [list(b, a, c), list(a, c, b), list(c, b, a)]);
     }
 
     if (week === 2) {
@@ -157,12 +162,12 @@ function buildLesson(week: number, lesson: Lesson): Draft[] {
       }
       if (lesson === 2) {
         const n = [348, 762, 1_249, 2_651, 4_482][index]!;
-        return typed(qid, lesson, `Estimate ${n} to the nearest hundred.`, Math.round(n / 100) * 100);
+        return typed(qid, lesson, `Round ${num(n)} to the nearest hundred.`, Math.round(n / 100) * 100);
       }
       const a = [287, 462, 738, 1_146, 2_381][index]!;
       const b = [319, 251, 184, 827, 1_642][index]!;
       const estimate = Math.round(a / 100) * 100 + Math.round(b / 100) * 100;
-      return choice(qid, lesson, `${a} + ${b} was reported as ${a + b + 1_000}. Which estimate best checks that result?`, estimate, [estimate - 200, estimate + 200, a + b + 1_000]);
+      return choice(qid, lesson, `${num(a)} + ${num(b)} was reported as ${num(a + b + 1_000)}. Which estimate best checks that result?`, num(estimate), [estimate - 200, estimate + 200, a + b + 1_000].map(num));
     }
 
     if (week === 3) {
@@ -189,7 +194,7 @@ function buildLesson(week: number, lesson: Lesson): Draft[] {
       const [top, bottom] = WEEK5_REGROUPING[lesson][index]!;
       return lesson === 1
         ? typed(qid, lesson, `Use regrouping to calculate ${top} + ${bottom}.`, top + bottom)
-        : typed(qid, lesson, `Use regrouping to calculate ${top} - ${bottom}.`, top - bottom);
+        : typed(qid, lesson, `Use regrouping to calculate ${top} − ${bottom}.`, top - bottom);
     }
 
     if (week === 6) {
@@ -228,7 +233,7 @@ function buildLesson(week: number, lesson: Lesson): Draft[] {
       const total = groups * size;
       if (lesson === 1) return typed(qid, lesson, `${total} counters are shared equally into ${groups} groups. How many are in each group?`, size, collection(total));
       if (lesson === 2) return typed(qid, lesson, `${total} counters are arranged in groups of ${size}. How many groups are made?`, groups, collection(total));
-      return choice(qid, lesson, `Which multiplication fact checks ${total} ÷ ${groups} = ${size}?`, `${groups} × ${size} = ${total}`, [`${total} × ${groups} = ${size}`, `${groups} + ${size} = ${total}`, `${total} - ${groups} = ${size}`]);
+      return choice(qid, lesson, `Which multiplication fact checks ${total} ÷ ${groups} = ${size}?`, `${groups} × ${size} = ${total}`, [`${total} × ${groups} = ${size}`, `${groups} + ${size} = ${total}`, `${total} − ${groups} = ${size}`]);
     }
 
     if (week === 9) {

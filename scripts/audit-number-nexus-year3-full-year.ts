@@ -280,6 +280,11 @@ for (let week = 1; week <= 12; week += 1) {
     } else {
       assert(item.correctValue && Number.isFinite(Number(item.correctValue)), `${item.id} has an invalid constructed answer.`);
     }
+    // N3-20: numbers of 1,000 or more carry a thousands comma; subtraction uses the minus sign.
+    for (const text of [item.prompt, ...(item.options ?? [])]) {
+      assert(!/(?<![\d,/])\d{4,}/.test(text), `${item.id} writes a large number without a comma: ${text}`);
+      assert(!/\d - \d/.test(text), `${item.id} writes subtraction with a hyphen: ${text}`);
+    }
     quizItems += 1;
   }
 
@@ -308,7 +313,7 @@ for (let week = 1; week <= 12; week += 1) {
   if (week === 5) {
     // Each "Use regrouping" item needs its lesson's skill: a carry, a regroup, or a regroup across a zero.
     for (const item of quiz) {
-      const [, x, sign, y] = /^Use regrouping to calculate (\d+) ([+-]) (\d+)\.$/.exec(item.prompt) ?? [];
+      const [, x, sign, y] = /^Use regrouping to calculate (\d+) ([+−]) (\d+)\.$/.exec(item.prompt) ?? [];
       assert(x && y, `${item.id} is not a regrouping calculation.`);
       const top = String(x).padStart(3, "0").split("").map(Number);
       const bottom = String(y).padStart(3, "0").split("").map(Number);
@@ -316,7 +321,7 @@ for (let week = 1; week <= 12; week += 1) {
         assert.equal(sign, "+", `${item.id} should add.`);
         assert(top.some((digit, place) => digit + bottom[place]! + (place < 2 && top[place + 1]! + bottom[place + 1]! >= 10 ? 1 : 0) >= 10), `${item.id} needs no carry: ${item.prompt}`);
       } else {
-        assert.equal(sign, "-", `${item.id} should subtract.`);
+        assert.equal(sign, "−", `${item.id} should subtract.`);
         assert(top[2]! < bottom[2]! || top[1]! < bottom[1]!, `${item.id} needs no regrouping: ${item.prompt}`);
         if (item.lessonTag === 3) assert(top.slice(1).includes(0), `${item.id} has no zero to regroup across: ${item.prompt}`);
       }
