@@ -44,4 +44,8 @@ check('W3L1 boxes are drawn as layers of unit cubes, including "An 8 cm by…" p
  for(const role of ROLES)for(const q of draws(3,1,role))if(/cm by \d+ cm by \d+ cm/.test(q.prompt))assert.ok(q.measurementVisual?.task==='rectPrism'&&q.measurementVisual.layers,q.prompt);
 });
 
+check('W9L1 triangles vary (independent angle draws)',()=>{
+ assert.ok(new Set(draws(9,1,'fast_thinking',400).map(q=>q.prompt)).size>=40,'W9L1 has too few different triangles');
+});
+
 console.log(`PASS Measurelands Level 7 integrity: ${checks.join('; ')}.`);
