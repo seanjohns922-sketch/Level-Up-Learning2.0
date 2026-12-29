@@ -12,7 +12,8 @@ import { MASS_OBJECTS, type MassObject } from "@/data/activities/year1Measurelan
 
 type MassTask = Extract<PracticeTask, { kind: "massMeasure" }>;
 
-const POOL: MassObject[] = MASS_OBJECTS.filter((o) => o.cubes >= 1 && o.cubes <= 12);
+// The Level 1 coin weighs 3 cubes, more than a soccer ball, so Level 2 leaves it out.
+const POOL: MassObject[] = MASS_OBJECTS.filter((o) => o.cubes >= 1 && o.cubes <= 12 && o.id !== "coin");
 // Cube values shared by 2+ objects → valid "find the same mass" targets.
 const EQUAL_GROUPS: MassObject[][] = (() => {
   const byCubes = new Map<number, MassObject[]>();

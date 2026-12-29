@@ -16,7 +16,7 @@ export const Y2_CAPACITY_CONTAINERS: Y2CapacityContainer[] = [
   { id: "bottle", label: "Bottle", image: `${BASE}/bottle.png`, cups: 4, look: 2 },
   { id: "measuring-jug", label: "Measuring Jug", image: `${BASE}/measuring-jug.png`, cups: 4, look: 3 },
   { id: "teapot", label: "Teapot", image: `${BASE}/teapot.png`, cups: 6, look: 3 },
-  { id: "kettle", label: "Kettle", image: `${BASE}/kettle.png`, cups: 7, look: 3 },
+  { id: "kettle", label: "Kettle", image: `${BASE}/kettle.png`, cups: 6, look: 3 },
   { id: "jug", label: "Jug", image: `${BASE}/jug.png`, cups: 8, look: 3 },
   { id: "pot", label: "Pot", image: `${BASE}/pot.png`, cups: 12, look: 4 },
   { id: "watering-can", label: "Watering Can", image: `${BASE}/watering-can.png`, cups: 16, look: 4 },

@@ -130,10 +130,9 @@ function buildMostLeastTask(memory: LessonMemory, mode: "most" | "least"): Capac
 
 function buildEqualTask(memory: LessonMemory): CapacityTask {
   const equalPairs: Array<[Y2CapacityContainer, Y2CapacityContainer, number]> = [
-    [BY_ID.bottle!, BY_ID["measuring-jug"]!, 4],
-    [BY_ID.teapot!, BY_ID.kettle!, 7],
-    [BY_ID.jug!, BY_ID.pot!, 12],
-    [BY_ID.bucket!, BY_ID["watering-can"]!, 16],
+    // Only containers that hold the same number of cups in every lesson.
+    [BY_ID.bottle!, BY_ID["measuring-jug"]!, BY_ID.bottle!.cups],
+    [BY_ID.teapot!, BY_ID.kettle!, BY_ID.teapot!.cups],
   ];
   const [target, match, cups] = choose(equalPairs);
   memory.lastKey = `${target.id}|${match.id}`;

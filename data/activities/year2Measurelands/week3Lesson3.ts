@@ -93,9 +93,11 @@ function buildIntroTask(): CapacityTask {
 
 function buildChooseBetterUnitTask(memory: LessonMemory): CapacityTask {
   const target = choose([
-    pickContainer(memory, (c) => ["bottle", "mug", "cup"].includes(c.id)),
-    pickContainer(memory, (c) => ["jug", "kettle", "pot", "watering-can"].includes(c.id)),
-    pickContainer(memory, (c) => ["storage-tub", "fish-tank", "bathtub", "bucket"].includes(c.id)),
+    // Clear-cut containers only: a mug or bottle (3-4 cups) is measured in cups and a
+    // tub, tank or bath (28 cups and over) in bigger units. Medium containers suit
+    // cups and jugs equally, and a cup is never measured with itself.
+    pickContainer(memory, (c) => ["bottle", "mug"].includes(c.id)),
+    pickContainer(memory, (c) => ["storage-tub", "fish-tank", "bathtub"].includes(c.id)),
   ]);
   const correct = sensibleUnit(target);
   const options = shuffle([

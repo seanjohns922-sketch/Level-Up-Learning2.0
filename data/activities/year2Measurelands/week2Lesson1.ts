@@ -15,7 +15,8 @@ import { MASS_OBJECTS, type MassObject } from "@/data/activities/year1Measurelan
 type MassTask = Extract<PracticeTask, { kind: "massMeasure" }>;
 
 // Reuse the shared (mass-audited) pool, full 1..12 range.
-const POOL: MassObject[] = MASS_OBJECTS.filter((o) => o.cubes >= 1 && o.cubes <= 12);
+// The Level 1 coin weighs 3 cubes, more than a soccer ball, so Level 2 leaves it out.
+const POOL: MassObject[] = MASS_OBJECTS.filter((o) => o.cubes >= 1 && o.cubes <= 12 && o.id !== "coin");
 
 type LessonMemory = { introShown: boolean; cursor: number; lastKey: string | null };
 const lessonMemory = new Map<string, LessonMemory>();
