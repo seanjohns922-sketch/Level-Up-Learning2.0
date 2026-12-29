@@ -33,5 +33,7 @@ check('Chance W7L1, W8L1 and W8L3 method choices are not the uniquely longest or
 check('Pattern W6L2 ticket table never writes N × p',()=>{for(const role of ['fast_thinking','reasoning'])for(const q of draws('pattern',6,2,role))if(/booking fee/.test(q.prompt)){assert.equal(q.cave7Visual?.kind,'table',q.prompt);assert.ok(!JSON.stringify(q.cave7Visual).includes('× p'),q.prompt);}});
 check('Pattern W6L2 story tables never print the target',()=>{for(const q of draws('pattern',6,2,'apply_create'))if(/^Sam has|candle is/.test(q.prompt)&&q.cave7Visual?.kind==='table'){const target=q.prompt.match(/(\$?\d+)(?: cm)?\?$/)?.[1];if(target)assert.ok(!q.cave7Visual.rows.some(r=>r[1]===target||r[1]===`$${target}`),q.prompt);}});
 check('Pattern W2L1 and W3L1 pictures do not order or bracket the expression',()=>{for(const [w,l,role] of [[2,1,'reasoning'],[2,1,'fast_thinking'],[3,1,'apply_create']])for(const q of draws('pattern',w,l,role)){if(/less than \d+ times a number n/.test(q.prompt))assert.notEqual(q.cave7Visual?.kind,'machine',q.prompt);if(/teams has n players/.test(q.prompt))assert.ok(!/n \+/.test(q.cave7Visual?.label??''),q.prompt);}});
+const lone=(q)=>{const withDigit=q.options.filter(o=>/\d/.test(o));return withDigit.length===1&&withDigit[0]===q.answer;};
+check('Pattern W8L3 stage choices all show working',()=>{for(const q of draws('pattern',8,3,'reasoning'))assert.ok(q.options.every(o=>/\d/.test(o)),q.options.join(' | '));});
 console.log(`PASS Level 7 caves integrity: ${checks.join('; ')}.`);
 void level7Answer;void markLevel7Answer;
