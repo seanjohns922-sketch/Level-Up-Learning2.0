@@ -104,11 +104,11 @@
  },
  "1:3": {
   "idea": "Write a rule for any stage, then predict a later one.",
-  "example": "Start 2, add 3 each stage → Stage 11 = 2 + 3 × 11 = 35",
+  "example": "Start 2, add 3 each stage → Stage 11 = 2 + 3 × (11 − 1) = 32",
   "steps": [
    "Find the jump: 3.",
-   "Find the starting value (Stage 0): 2.",
-   "Tiles = 2 + 3 × stage."
+   "Find Stage 1: 2.",
+   "Tiles = 2 + 3 × (stage − 1)."
   ],
   "tip": "Use the rule instead of drawing every stage.",
   "visual": {
@@ -119,7 +119,7 @@
       "type": "chips",
       "items": [
        "Jump: 3",
-       "Start (Stage 0): 2"
+       "Stage 1: 2"
       ],
       "focus": [
        1,
@@ -130,7 +130,7 @@
     [
      {
       "type": "text",
-      "text": "Tiles = 2 + 3 × stage",
+      "text": "Tiles = 2 + 3 × (stage − 1)",
       "focus": [
        3
       ]
@@ -139,7 +139,7 @@
     [
      {
       "type": "text",
-      "text": "Stage 11 = 35",
+      "text": "Stage 11 = 32",
       "big": true,
       "tone": "answer",
       "step": 3,
@@ -1047,11 +1047,11 @@
  },
  "8:1": {
   "idea": "Model a growing structure with a rule, then test it.",
-  "example": "Start 4, add 5 each stage → Stage 13 = 4 + 5 × 13 = 69",
+  "example": "Start 4, add 5 each stage → Stage 13 = 4 + 5 × (13 − 1) = 64",
   "steps": [
    "Find what is added each stage.",
-   "Find the starting value.",
-   "Use start + jump × stage, then check with a drawn stage."
+   "Find Stage 1: the starting value.",
+   "Use start + jump × (stage − 1), then check with a drawn stage."
   ],
   "tip": "Test the rule on a stage you can count.",
   "visual": {
@@ -1062,7 +1062,7 @@
       "type": "chips",
       "items": [
        "Jump: 5",
-       "Start: 4"
+       "Stage 1: 4"
       ],
       "focus": [
        1,
@@ -1073,7 +1073,7 @@
     [
      {
       "type": "text",
-      "text": "4 + 5 × 13",
+      "text": "4 + 5 × (13 − 1)",
       "focus": [
        3
       ]
@@ -1082,7 +1082,7 @@
     [
      {
       "type": "text",
-      "text": "Stage 13 = 69",
+      "text": "Stage 13 = 64",
       "big": true,
       "tone": "answer",
       "step": 3,

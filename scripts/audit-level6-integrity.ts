@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { buildLessonActivityPool, generateQuestion, getLevelForLesson } from "@/data/activities/year2/lessonEngine";
 import { YEAR6_PROGRAM } from "@/data/programs/year6";
 import { getYear6WeeklyQuiz } from "@/data/quizzes/year6";
@@ -430,6 +431,18 @@ for (const week of PATTERN_PEAKS_LEVEL6_PROGRAM) for (const lesson of week.lesso
     const multiply = q.options?.find((option) => /^Multiply the stage by (\d+)$/.test(option));
     const factor = Number(/(\d+)$/.exec(multiply ?? "")?.[1]);
     if (multiply) assert(!counts.every((count, index) => count === factor * (index + 1)), `${lesson.id}: "${multiply}" also fits ${counts.join(", ")}`);
+  }
+}
+
+// Pattern Peaks guides use the lessons' meaning of "start" (the Stage 1 count), so their worked
+// examples are start + jump × (stage − 1) (guide 1:3 once taught 2 + 3 × 11 = 35 for a lesson keyed 32).
+{
+  const guides = JSON.parse(readFileSync(new URL("../data/lesson-guides/pattern/level6.json", import.meta.url), "utf8")) as Record<string, { example?: string }>;
+  for (const [key, guide] of Object.entries(guides)) {
+    const worked = /Start (\d+), add (\d+) each stage → Stage (\d+) = .* = (\d+)$/.exec(guide.example ?? "");
+    if (!worked) continue;
+    const [start, jump, stage, value] = worked.slice(1).map(Number) as [number, number, number, number];
+    assert.equal(value, start + jump * (stage - 1), `Pattern guide ${key}: "${guide.example}" does not match the lessons' Stage 1 start`);
   }
 }
 
