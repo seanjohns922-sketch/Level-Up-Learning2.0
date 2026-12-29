@@ -467,6 +467,14 @@ for (const { level, source, id, task } of realmRows("chance")) {
     const right = kind === "fraction" ? task.answer.split("/") : [task.answer];
     assert.equal(chanceTypedResponse(kind, right, task.options), task.answer, `${id}: typing ${task.answer} is right`);
     for (const option of task.options) if (option !== task.answer) assert.notEqual(chanceTypedResponse(kind, kind === "fraction" ? option.split("/") : [option], task.options), task.answer, `${id}: ${option} must stay wrong`);
+    if (kind === "fraction") {
+      // A relative frequency is a value: the simplified and doubled forms are the same answer.
+      const [n, d] = right.map(Number) as [number, number];
+      const gcd = (a: number, b: number): number => (b ? gcd(b, a % b) : a);
+      const g = gcd(n, d);
+      for (const same of [[n / g, d / g], [n * 2, d * 2]]) assert.equal(chanceTypedResponse(kind, same.map(String), task.options), task.answer, `${id}: ${same.join("/")} equals ${task.answer}`);
+      assert.notEqual(chanceTypedResponse(kind, [String(n), String(d - n)], task.options), task.answer, `${id}: ${n}/${d - n} must stay wrong`);
+    }
     count(`L${level} chance ${kind} typed`);
   }
 }

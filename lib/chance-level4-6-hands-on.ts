@@ -64,10 +64,20 @@ export function chanceFractionTypedTask(lessonId: string | undefined, task: McqL
     && task.options.every((o) => /^\d+\/\d+$/.test(o));
 }
 
-/** The choice two typed boxes stand for: the fraction written exactly so ("12" over "20" is "12/20"), or null. */
+/**
+ * The choice two typed boxes stand for: the fraction written exactly so ("12" over "20" is "12/20"), else
+ * the choice of equal value ("3" over "5" is also "12/20"). A relative frequency is a value, so a correctly
+ * simplified one is the same answer. Null when no choice matches.
+ */
 export function optionForFraction(numerator: string, denominator: string, options: string[]): string | null {
-  const label = `${Number(numerator.trim())}/${Number(denominator.trim())}`;
-  return /^\d+$/.test(numerator.trim()) && /^\d+$/.test(denominator.trim()) && options.includes(label) ? label : null;
+  const [n, d] = [numerator.trim(), denominator.trim()];
+  if (!/^\d+$/.test(n) || !/^\d+$/.test(d) || Number(d) === 0) return null;
+  const label = `${Number(n)}/${Number(d)}`;
+  if (options.includes(label)) return label;
+  return options.find((option) => {
+    const [on, od] = option.split("/").map(Number);
+    return od! > 0 && on! * Number(d) === Number(n) * od!;
+  }) ?? null;
 }
 
 export type ChanceTypedKind = "count" | "fraction";

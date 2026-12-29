@@ -916,9 +916,12 @@ export function chanceRound2Cases() {
     assert.deepEqual(run('count', counts, ['3']), ['3'], 'a number that is no choice stays wrong');
     const fractions = ['13/20', '12/20', '12/8', '20/12'];
     for (const option of fractions) { assert.deepEqual(run('fraction', fractions, option.split('/')), [option], `fraction: typed ${option} is that choice`); checks++; }
-    assert.deepEqual(run('fraction', fractions, ['3', '5']), ['3/5'], 'an equivalent fraction is not the written choice, as before');
+    // A relative frequency is a value: 3/5 and 24/40 are the same answer as 12/20 (Level 5 Week 4 Lesson 2).
+    for (const [typed, choice] of [[['3', '5'], '12/20'], [['24', '40'], '12/20'], [['3', '2'], '12/8'], [['3', '4'], '3/4'], [['3', '0'], '3/0']]) {
+      assert.deepEqual(run('fraction', fractions, typed), [choice], `fraction: typed ${typed.join('/')} answers ${choice}`); checks++;
+    }
     assert.deepEqual(run('count', counts, ['2'], true), [], 'a marked question takes no more answers');
-    checks += 4;
+    checks += 3;
   }
   return checks;
 }
