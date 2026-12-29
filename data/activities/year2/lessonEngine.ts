@@ -13895,7 +13895,7 @@ function generateGenericQuestion(
   if (explicitMode === "y6_decimal_quick_estimate") {
     const templates = [
       { prompt: "3.456 + 5.678 ≈ ?", answer: "9", options: ["8", "9", "10"] },
-      { prompt: "7.82 - 3.47 ≈ ?", answer: "4", options: ["3", "4", "5"] },
+      { prompt: "7.82 - 3.27 ≈ ?", answer: "5", options: ["4", "5", "6"] },
       { prompt: "6.3 + 2.9 ≈ ?", answer: "9", options: ["8", "9", "10"] },
       { prompt: "12.6 - 7.89 ≈ ?", answer: "5", options: ["4", "5", "6"] },
       { prompt: "8.904 - 2.678 ≈ ?", answer: "6", options: ["5", "6", "7"] },
@@ -13906,12 +13906,12 @@ function generateGenericQuestion(
       { prompt: "9.08 - 3.456 ≈ ?", answer: "6", options: ["5", "6", "7"] },
       { prompt: "15.004 - 8.276 ≈ ?", answer: "7", options: ["6", "7", "8"] },
       { prompt: "7.005 + 6.78 ≈ ?", answer: "14", options: ["13", "14", "15"] },
-      { prompt: "18.3 - 9.7 ≈ ?", answer: "9", options: ["8", "9", "10"] },
+      { prompt: "18.3 - 9.2 ≈ ?", answer: "9", options: ["8", "9", "10"] },
       { prompt: "2.48 + 6.52 ≈ ?", answer: "9", options: ["8", "9", "10"] },
       { prompt: "11.09 - 4.88 ≈ ?", answer: "6", options: ["5", "6", "7"] },
       { prompt: "0.498 + 0.503 ≈ ?", answer: "1", options: ["0", "1", "2"] },
       { prompt: "19.95 + 4.08 ≈ ?", answer: "24", options: ["23", "24", "25"] },
-      { prompt: "6.809 - 2.395 ≈ ?", answer: "4", options: ["3", "4", "5"] },
+      { prompt: "6.809 - 2.195 ≈ ?", answer: "5", options: ["4", "5", "6"] },
     ] as const;
     const chosen = pickBalancedTemplate(templates);
     return {
@@ -13957,7 +13957,7 @@ function generateGenericQuestion(
   if (explicitMode === "y6_decimal_spot_error") {
     const templates = [
       {
-        prompt: "4.56 + 2.3 = 6.86",
+        prompt: "4.56 + 2.3 = 4.79",
         answer: "Decimal places not aligned",
         options: ["Decimal places not aligned", "Multiplied", "Nothing wrong"],
       },
@@ -13978,8 +13978,8 @@ function generateGenericQuestion(
       },
       {
         prompt: "8.04 + 1.6 = 8.20",
-        answer: "Ones incorrect",
-        options: ["Ones incorrect", "Hundredths ignored", "Nothing wrong"],
+        answer: "Decimal places not aligned",
+        options: ["Decimal places not aligned", "Regrouping error", "Nothing wrong"],
       },
       {
         prompt: "10 - 3.456 = 7.456",
@@ -14007,7 +14007,7 @@ function generateGenericQuestion(
         options: ["Addition error", "Decimal missing", "Nothing wrong"],
       },
       {
-        prompt: "0.406 = 4 tenths and 6 thousandths",
+        prompt: "0.406 = 4 tenths and 6 hundredths",
         answer: "Zero placeholder mistake",
         options: ["Zero placeholder mistake", "Ones incorrect", "Nothing wrong"],
       },

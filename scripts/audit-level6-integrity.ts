@@ -127,6 +127,22 @@ for (const week of YEAR6_PROGRAM) for (const lesson of week.lessons) {
       const options = q.options ?? [];
       assert(readsChoicesInOrder(q as never), `${where}: the read-aloud lists the choices in a different order from the screen`);
       const answer = String(q.answer ?? "");
+      // "Spot the error" and "Is it right?" sums: a true sum is keyed Nothing wrong / Correct and a
+      // false one never is (4.56 + 2.3 = 6.86 was keyed "Decimal places not aligned").
+      const sum = /^([\d.]+) ([+-]) ([\d.]+) = ([\d.]+)$/.exec(q.prompt);
+      if (sum && options.some((option) => /^(Nothing wrong|Correct)$/.test(option))) {
+        const exact = sum[2] === "+" ? Number(sum[1]) + Number(sum[3]) : Number(sum[1]) - Number(sum[3]);
+        assert.equal(/^(Nothing wrong|Correct)$/.test(answer), close(exact, Number(sum[4])), `${where}: keyed "${answer}"`);
+      }
+      // Quick estimates: rounding each number to a whole number first and rounding the exact answer
+      // agree on the keyed estimate (18.3 − 9.7 gave 8 one way and 9 the other).
+      const estimate = /^([\d.]+) ([+-]) ([\d.]+) ≈ \?$/.exec(q.prompt);
+      if (estimate) {
+        const [a, b] = [Number(estimate[1]), Number(estimate[3])];
+        const roundedFirst = estimate[2] === "+" ? Math.round(a) + Math.round(b) : Math.round(a) - Math.round(b);
+        const exact = Math.round(estimate[2] === "+" ? a + b : a - b);
+        assert(roundedFirst === exact && String(exact) === answer, `${where}: rounding first gives ${roundedFirst}, the exact answer rounds to ${exact}, keyed ${answer}`);
+      }
       const deals = options.map((option) => /^(?:[AB]: )?\$(\d+) with (\d+)% off$/.exec(option));
       if (deals.filter(Boolean).length === 2) {
         const prices = deals.map((deal) => (deal ? finalPrice(Number(deal[1]), Number(deal[2])) : Number.POSITIVE_INFINITY));
