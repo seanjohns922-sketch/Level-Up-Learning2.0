@@ -1245,7 +1245,7 @@
   },
   "7/pattern/4/3": {
     "title": "Verify a solution",
-    "signature": "2517d27e71dae0ef99d8fbd8de28bb7d3a2efd4a00f158eabc6d0338ec854202"
+    "signature": "8302b764c38fb80e0189c5b3f2c571d7de63b2fec22016a2cf86566179fd7171"
   },
   "7/pattern/5/1": {
     "title": "Backtrack through two steps",
@@ -1265,7 +1265,7 @@
   },
   "7/pattern/6/2": {
     "title": "Form an equation from a story",
-    "signature": "c5dd9b6286ed84e3079c1fa8b132a0ed73a7c3077abf71ef0bd4a71013bd284f"
+    "signature": "94e906968683273c3fe3446be10f961c35ab2856cf41490e790bf0ab1bfd8501"
   },
   "7/pattern/6/3": {
     "title": "Diagnose an equation error",
@@ -1481,7 +1481,7 @@
   },
   "7/chance/2/2": {
     "title": "Reason about unequal likelihood",
-    "signature": "ff377b57af3b94cc4dba18983bf92d560747b8ee334dc8cae5da9f2cadd72ff7"
+    "signature": "145f42af4ffc991a82540a315250372dee0ff1d975e7611688721d82ca4ee61a"
   },
   "7/chance/2/3": {
     "title": "Find a not-event",
@@ -1537,11 +1537,11 @@
   },
   "7/chance/7/1": {
     "title": "Explain variation between runs",
-    "signature": "0142ef9367bd991f7276a6507e1a952b9961706f4370463d7ef73086a90af58b"
+    "signature": "0994e51f1845cdd43464afbc736fc0762f5611b5e02282010ab57eb6c242fed8"
   },
   "7/chance/7/2": {
     "title": "Compare small and large runs",
-    "signature": "318cf6168476437b0f7607e5602f82b905ab2498776503e1c620050a6bc18f07"
+    "signature": "2b7cd7839c51b864f128ce234e408fe15167130009ac039ace2d15c2c9075673"
   },
   "7/chance/7/3": {
     "title": "Challenge chance misconceptions",
@@ -1549,7 +1549,7 @@
   },
   "7/chance/8/1": {
     "title": "Plan a chance investigation",
-    "signature": "64c37a100d2186c357bb9083ac94ab8f9b4553a87a002f2576d91c5951fa2f93"
+    "signature": "42be9ec5f83c0fb66091ea743ebd5571fe381e93ae1f7eeea8381dcb58906a7e"
   },
   "7/chance/8/2": {
     "title": "Compare experimental evidence",
@@ -1557,6 +1557,6 @@
   },
   "7/chance/8/3": {
     "title": "Report a simulation conclusion",
-    "signature": "67e18fcc0a2dd45e7d0845c30d417205271edcc5bf8fcdd6e4791720584af645"
+    "signature": "46ba99a9bf6500af8d7752480da77648039e1e7d0c195b8271ef823d5fdfa055"
   }
 }
