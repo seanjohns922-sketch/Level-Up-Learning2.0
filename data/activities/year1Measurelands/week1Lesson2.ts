@@ -36,7 +36,8 @@ type LessonMemory = {
 };
 
 const lessonMemory = new Map<string, LessonMemory>();
-const ROTATION: Array<"A" | "B" | "C"> = ["A", "B", "C", "A", "C", "B"];
+// D is the paper-strip (indirect comparison) item, once in each round of activities.
+const ROTATION: Array<"A" | "B" | "C" | "D"> = ["A", "B", "C", "D", "A", "C", "B"];
 
 function getMemory(lessonId: string): LessonMemory {
   const existing = lessonMemory.get(lessonId);
@@ -138,6 +139,7 @@ function buildIntroTask(): MeasurePathTask {
     speakText:
       "Now that we know how to measure with blocks, we can compare our measurements. The pencil is 5 blocks. The crayon is 3 blocks. 5 blocks is longer than 3 blocks.",
     badgeLabel: "Professor Gauge",
+    introLines: ["We can compare measurements in blocks.", "The pencil is 5 blocks. The crayon is 3 blocks. 5 blocks is longer than 3 blocks."],
     teachingPaths: [
       {
         length: pencil.blocks,
@@ -240,6 +242,34 @@ function buildSameLengthTask(memory: LessonMemory): MeasurePathTask {
   };
 }
 
+// L1-8 (AC9M1M01, indirect comparison): the two objects cannot sit side by side, so a paper strip is
+// held against the first, its end marked, and then held against the second. No block counts are shown.
+const STRIP_PAIRS: Array<[string, string]> = [["pencil", "carrot"], ["cucumber", "plank"], ["crayon", "worm"], ["vine", "snake"], ["carrot", "cucumber"]];
+
+function buildStripTask(): MeasurePathTask {
+  const ids = choose(STRIP_PAIRS);
+  const [a, b] = ids.map((id) => OBJECTS.find((object) => object.id === id)!);
+  // Lengths at least 2 blocks apart, so the difference shows clearly past the mark.
+  const pairs = a!.blocks.flatMap((la) => b!.blocks.filter((lb) => Math.abs(la - lb) >= 2).map((lb) => [la, lb] as const));
+  const [la, lb] = choose(pairs);
+  const [first, second] = shuffle([measure(a!.id, la), measure(b!.id, lb)]);
+  const longer = first!.blocks > second!.blocks ? first! : second!;
+  const name = (option: MeasuredOption) => option.label.toLowerCase();
+  return {
+    kind: "measurePath",
+    scene: "strip",
+    prompt: `Use the paper strip. Which is longer, the ${name(first!)} or the ${name(second!)}?`,
+    speakText: `The ${name(first!)} and the ${name(second!)} are far apart. Hold the paper strip against the ${name(first!)} and mark its end. Then hold the strip against the ${name(second!)}. Which is longer?`,
+    badgeLabel: "Paper Strip",
+    paths: [first!, second!].map((item) => ({ id: item.id, length: item.blocks, unitEmoji: "block", unitLabel: "blocks", objectImageSrc: item.image, objectLabel: item.label })),
+    correctPathId: longer.id,
+    feedback: {
+      correct: longer === second ? `Yes! The ${name(second!)} goes past the mark, so it is longer.` : `Yes! The ${name(second!)} stops before the mark, so the ${name(first!)} is longer.`,
+      wrong: `Look at the red mark. ${longer === second ? `The ${name(second!)} goes past it.` : `The ${name(second!)} does not reach it.`}`,
+    },
+  };
+}
+
 export function generateY1MeasurelandsWeek1Lesson2Task(
   lessonId: string,
   _difficulty: Difficulty,
@@ -255,6 +285,7 @@ export function generateY1MeasurelandsWeek1Lesson2Task(
 
   if (rotation === "A") return buildWhichIsLongerTask(memory);
   if (rotation === "B") return buildOrderTask(memory);
+  if (rotation === "D") return buildStripTask();
   return buildSameLengthTask(memory);
 }
 

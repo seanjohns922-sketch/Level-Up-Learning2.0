@@ -12,6 +12,9 @@ import { ContainerWater } from "@/components/measurelands/ContainerWater";
 import { OrderPiece, OrderPodium } from "@/components/drag/OrderPodium";
 import { introSpeaker } from "@/components/measurelands/introSpeaker";
 
+/** The intro helper's words when a lesson gives none of its own (task.introLines). */
+const DEFAULT_INTRO_LINES = ["Now we can measure how much a container holds.", "Fill it with the same cup each time, then count the cups. More cups means it holds more."];
+
 type CapacityTask = Extract<PracticeTask, { kind: "capacityMeasure" }>;
 type CapacityUnit = NonNullable<CapacityTask["sensibleUnits"]>[number]["unit"];
 const SPOON_IMAGE_SRC = "/images/measurelands/week2-3d/spoon.png";
@@ -232,12 +235,9 @@ function IntroScene({ task, onCorrect }: { task: CapacityTask; onCorrect: () => 
           </div>
           <div className="space-y-2">
             <div className="text-sm font-black uppercase tracking-[0.16em] text-[#5b21b6]">{introSpeaker(task.badgeLabel)}</div>
-            <p className="text-base font-semibold leading-relaxed text-[#2c1c07]">
-              Now we can measure how much a container holds.
-            </p>
-            <p className="text-base font-semibold leading-relaxed text-[#5f4725]">
-              Fill it with the same cup each time, then count the cups. More cups means it holds more.
-            </p>
+            {(task.introLines ?? DEFAULT_INTRO_LINES).map((line, index) => (
+              <p key={line} className={`text-base font-semibold leading-relaxed ${index === 0 ? "text-[#2c1c07]" : "text-[#5f4725]"}`}>{line}</p>
+            ))}
           </div>
         </div>
 
@@ -259,7 +259,7 @@ function IntroScene({ task, onCorrect }: { task: CapacityTask; onCorrect: () => 
           </div>
         )}
 
-        <div className="mt-5 flex justify-center">
+        <div data-intro-start className="mt-5 flex justify-center">
           <button
             type="button"
             onClick={onCorrect}

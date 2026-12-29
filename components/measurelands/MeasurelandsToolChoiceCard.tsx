@@ -372,7 +372,7 @@ function IntroScene({ task, onCorrect }: { task: ToolTask; onCorrect: () => void
             </div>
           ))}
         </div>
-        <div className="mt-5 flex justify-center">
+        <div data-intro-start className="mt-5 flex justify-center">
           <button type="button" onClick={onCorrect} className="rounded-full px-6 py-3 text-lg font-black uppercase tracking-[0.12em] text-[#fff8e1] shadow-[0_16px_32px_rgba(180,120,20,0.22)] transition hover:-translate-y-0.5" style={{ background: "linear-gradient(135deg, rgba(120,53,15,0.96), rgba(180,120,20,0.96), rgba(214,184,108,0.92))" }}>
             Start
           </button>

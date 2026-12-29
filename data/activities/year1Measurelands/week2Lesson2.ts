@@ -72,6 +72,7 @@ function buildIntroTask(): MassTask {
     speakText:
       "Professor Gauge says: now that we can measure mass with balance cubes, we can compare our measurements. The object that needs more cubes is heavier. Remember — count the cubes, don't just look at the picture!",
     badgeLabel: "Professor Gauge",
+    introLines: ["We can compare masses in balance cubes.", "The object that needs more cubes is heavier. Count the cubes, not the picture."],
     teachingItems: [
       { imageSrc: BY_ID.apple!.image, label: "Apple", cubes: BY_ID.apple!.cubes, caption: `The apple is ${BY_ID.apple!.cubes} balance cubes.` },
       { imageSrc: BY_ID.rock!.image, label: "Rock", cubes: BY_ID.rock!.cubes, caption: `The rock is ${BY_ID.rock!.cubes} cubes — more cubes, so it is heavier.` },

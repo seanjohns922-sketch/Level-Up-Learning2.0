@@ -89,6 +89,7 @@ function buildIntroTask(): RoutineTask {
     speakText:
       "A day has different parts. We do different things in the morning, afternoon and evening. This is one example of a daily routine.",
     badgeLabel: "Meazurex Mission",
+    introLines: ["A day has different parts.", "We do different things in the morning, afternoon, evening and night."],
     items: ["wakeup", "breakfast", "school", "dinner", "bed"].map((id) => asItem(byId(id))),
     feedback: { correct: "Let's build a day!", wrong: "Let's get ready." },
   };

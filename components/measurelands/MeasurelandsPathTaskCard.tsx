@@ -14,6 +14,9 @@ import { addUnitsKind, orderEnds } from "@/lib/measurelands-level1-hands-on";
 import { OrderPiece, OrderPodium } from "@/components/drag/OrderPodium";
 import { introSpeaker } from "@/components/measurelands/introSpeaker";
 
+/** The intro helper's words when a lesson gives none of its own (task.introLines). */
+const DEFAULT_INTRO_LINES = ["We can measure things using equal blocks.", "We line them up end-to-end and count the blocks."];
+
 type MeasurePathTask = Extract<PracticeTask, { kind: "measurePath" }>;
 
 /* ── Illustrated measuring units (no emoji) ──
@@ -406,12 +409,9 @@ function IntroScene({ task, onCorrect }: { task: MeasurePathTask; onCorrect: () 
           </div>
           <div className="space-y-2">
             <div className="text-sm font-black uppercase tracking-[0.16em] text-[#5b21b6]">{introSpeaker(task.badgeLabel)}</div>
-            <p className="text-base font-semibold leading-relaxed text-[#2c1c07]">
-              We can measure things using equal blocks.
-            </p>
-            <p className="text-base font-semibold leading-relaxed text-[#5f4725]">
-              We line them up end-to-end and count the blocks.
-            </p>
+            {(task.introLines ?? DEFAULT_INTRO_LINES).map((line, index) => (
+              <p key={line} className={`text-base font-semibold leading-relaxed ${index === 0 ? "text-[#2c1c07]" : "text-[#5f4725]"}`}>{line}</p>
+            ))}
           </div>
         </div>
 
@@ -441,7 +441,7 @@ function IntroScene({ task, onCorrect }: { task: MeasurePathTask; onCorrect: () 
           ) : null}
         </div>
 
-        <div className="mt-5 flex justify-center">
+        <div data-intro-start className="mt-5 flex justify-center">
           <button
             type="button"
             onClick={onCorrect}
@@ -517,6 +517,69 @@ function CompareScene({ task, onCorrect, onWrong }: { task: MeasurePathTask; onC
           </button>
         ))}
       </div>
+    </PathShell>
+  );
+}
+
+/* ── Level 1 indirect comparison: the objects sit apart, so a paper strip is held against the first,
+ * its end is marked, and it is held against the second. Which is longer? No units are shown. ── */
+function StripScene({ task, onCorrect, onWrong }: { task: MeasurePathTask; onCorrect: () => void; onWrong: (studentAnswer?: string) => void }) {
+  const [first, second] = task.paths ?? [];
+  const [at, setAt] = useState<"tray" | "first" | "second">("tray");
+  if (!first || !second) return null;
+  const unitPx = Math.min(40, 420 / Math.max(first.length, second.length));
+  const firstName = (first.objectLabel ?? "first").toLowerCase();
+  const secondName = (second.objectLabel ?? "second").toLowerCase();
+  const strip = (
+    <span aria-hidden className="relative block h-7 rounded-[4px] border-2 border-[#b45309] bg-[#fde68a]" style={{ width: first.length * unitPx }}>
+      {at !== "tray" ? <span className="absolute -right-[3px] -top-2 h-11 w-[5px] rounded-full bg-[#dc2626]" /> : null}
+    </span>
+  );
+  const move = (target: string | null) => setAt((now) => (now === "tray" && (target ?? "strip-first") === "strip-first" ? "first" : now === "first" && (target ?? "strip-second") === "strip-second" ? "second" : now));
+  const panel = (path: typeof first, key: "first" | "second") => (
+    <div data-drop-target={`strip-${key}`} className="flex min-h-[170px] flex-col justify-end gap-2 rounded-[26px] border border-[rgba(214,184,108,0.4)] bg-[rgba(255,252,245,0.92)] p-4 data-[drag-over]:ring-4 data-[drag-over]:ring-amber-300">
+      <div className="text-xs font-black uppercase tracking-[0.16em] text-[#7c3aed]">{path.objectLabel}</div>
+      {/* The strip lies along the object's left end, as a child would hold it. */}
+      <div className="w-fit">
+        {path.objectImageSrc ? <MeasuredObject unitPx={unitPx} imageSrc={path.objectImageSrc} length={path.length} /> : null}
+        <div className="flex min-h-[36px] items-center">
+          {at === key ? (
+            key === "first"
+              ? <DragPiece label={`Drag the marked strip to the ${secondName}, or tap it`} accepts={(target) => target === "strip-second"} onPlace={move} className="rounded-[4px]">{strip}</DragPiece>
+              : strip
+          ) : null}
+        </div>
+      </div>
+    </div>
+  );
+  return (
+    <PathShell badge={task.badgeLabel ?? "Paper Strip"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
+      <div className="grid gap-4 sm:grid-cols-2">
+        {panel(first, "first")}
+        {panel(second, "second")}
+      </div>
+      {at === "tray" ? (
+        <div className="flex flex-wrap items-center justify-center gap-4 rounded-[22px] border-2 border-dashed border-[rgba(214,184,108,0.55)] bg-[#fffaf0] px-4 py-3">
+          <DragPiece label={`Drag the paper strip to the ${firstName}, or tap it`} accepts={(target) => target === "strip-first"} onPlace={move} className="rounded-[4px]">{strip}</DragPiece>
+          <span className="text-lg font-black text-[#3c2a63]">Hold the strip against the {firstName}.</span>
+        </div>
+      ) : at === "first" ? (
+        <p className="text-center text-lg font-black text-[#3c2a63]">The red mark shows the end of the {firstName}. Now hold the strip against the {secondName}.</p>
+      ) : (
+        <div className="grid grid-cols-2 gap-3">
+          {[first, second].map((path) => (
+            <button
+              key={path.id}
+              type="button"
+              onClick={() => (path.id === task.correctPathId ? onCorrect() : onWrong(`The ${(path.objectLabel ?? "").toLowerCase()} is longer`))}
+              className="relative flex min-h-[72px] items-center justify-center rounded-[24px] border-2 border-[rgba(214,184,108,0.55)] bg-[#fffaf0] px-3 text-center text-lg font-black text-[#2c1c07] shadow-sm transition hover:-translate-y-0.5 active:scale-[0.98]"
+            >
+              <span className="absolute right-2 top-2 z-10"><OptionReadAloudButton text={`The ${(path.objectLabel ?? "").toLowerCase()} is longer`} /></span>
+              The {(path.objectLabel ?? "").toLowerCase()} is longer
+            </button>
+          ))}
+        </div>
+      )}
     </PathShell>
   );
 }
@@ -1526,6 +1589,7 @@ export function MeasurelandsPathTaskCard({
   if (layBlocks) return <LayBlocksScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
   if (task.scene === "count") return <CountScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
   if (task.scene === "compare") return <CompareScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
+  if (task.scene === "strip") return <StripScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
   if (task.scene === "order") return <OrderScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
   if (task.scene === "same") return <SameScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
   if (task.scene === "difference") return <DifferenceScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;

@@ -121,7 +121,7 @@ function IntroScene({ task, onCorrect }: { task: ValidityTask; onCorrect: () => 
           ))}
         </div>
 
-        <div className="mt-5 flex justify-center">
+        <div data-intro-start className="mt-5 flex justify-center">
           <button
             type="button"
             onClick={onCorrect}
@@ -142,7 +142,8 @@ function ChooseScene({ task, onCorrect, onWrong }: { task: ValidityTask; onCorre
     <PathShell badge={task.badgeLabel ?? "Which Is Correct?"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
       {task.objectImageSrc ? (
         <div className="rounded-[24px] border border-[rgba(214,184,108,0.4)] bg-white p-3 shadow-sm">
-          <MeasuredObject imageSrc={task.objectImageSrc} label={task.objectLabel} length={task.length} unitPx={28} />
+          {/* Drawn at the rods' unit size, so the object is exactly as long as a correct row of blocks. */}
+          <MeasuredObject imageSrc={task.objectImageSrc} label={task.objectLabel} length={task.length} unitPx={32} />
         </div>
       ) : null}
       <div className="grid gap-3">
@@ -178,7 +179,7 @@ function DiagnoseScene({ task, onCorrect, onWrong }: { task: ValidityTask; onCor
     <PathShell badge={task.badgeLabel ?? "Find the Problem"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
       <div className="rounded-[24px] border border-[rgba(214,184,108,0.4)] bg-white p-4 shadow-sm">
         {task.objectImageSrc ? (
-          <MeasuredObject imageSrc={task.objectImageSrc} label={task.objectLabel} length={task.length} unitPx={28} />
+          <MeasuredObject imageSrc={task.objectImageSrc} label={task.objectLabel} length={task.length} unitPx={34} />
         ) : null}
         <RodFrame>
           <FlawedRod length={task.length} flaw={task.flaw ?? "none"} flawIndex={task.flawIndex} unitPx={34} />

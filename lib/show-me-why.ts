@@ -4,6 +4,7 @@ import { pourAnswer, pourLevels, pourOutcome, pourSeen } from "@/data/activities
 import { RELATION_PHRASE, theObject, type PositionRelation } from "@/data/activities/starpath/ground/position-objects";
 import { skipJumpPlan } from "@/lib/level1-hands-on";
 import { answerInSentence } from "@/lib/incorrect-feedback";
+import { dayFrom } from "@/data/activities/year1Measurelands/week7Days";
 
 /**
  * "Show me why": after a wrong answer, a short replay of the method on the same
@@ -358,6 +359,12 @@ const measurePath: Builder = (t, ctx) => {
   }
   const paths: { id: string; length: number; objectLabel?: string; objectImageSrc?: string; unitLabel?: string }[] = t.paths ?? [];
   if (!paths.length) return null;
+  if (t.scene === "strip") {
+    // The paper strip is as long as the first object; the second goes past its mark or stops short. No units.
+    const [first, second] = paths.map((p) => lower(p.objectLabel ?? ""));
+    const longer = lower(paths.find((p) => p.id === t.correctPathId)?.objectLabel ?? "");
+    return show(null, `The strip is as long as the ${first}. The ${second} ${longer === second ? "goes past the mark" : "stops before the mark"}, so the ${longer} is longer.`);
+  }
   if (t.scene === "order" && t.correctOrderIds) {
     const ordered = (t.correctOrderIds as string[]).map((id) => paths.find((p) => p.id === id)!).filter(Boolean);
     return show({ kind: "lineUp", axis: "length", unit, things: ordered.map((p) => unitThing(p)) }, `Count the ${unit}: ${then(ordered.map((p) => p.length))}.`);
@@ -415,12 +422,25 @@ const sequenceTrain: Builder = (t, ctx) => {
     const rightId = t.scene === "first" ? (t.ask === "last" ? ordered.at(-1) : ordered[0])?.id : t.scene === "next" ? t.correctTextOption : undefined;
     return show({ kind: "train", cars: dayCars(ordered, rightId, ctx) }, `The order is ${then(ordered.map((i) => lower(i.label)))}.`);
   }
-  if (t.kind === "timeSequence" && t.buildItems && ["build", "next"].includes(t.scene)) {
-    const order = ["yesterday", "today", "tomorrow"];
-    const ordered = [...t.buildItems].sort((a: { when: string }, b: { when: string }) => order.indexOf(a.when) - order.indexOf(b.when));
-    return show({ kind: "train", cars: ordered.map((i: { label: string; when: string }) => ({ label: `${i.when[0].toUpperCase()}${i.when.slice(1)}: ${i.label}`, value: 0, tone: t.scene === "next" && i.when === "tomorrow" ? ("right" as const) : undefined })) }, "Yesterday, then today, then tomorrow.");
-  }
   return null;
+};
+
+/** Level 1 Week 7: the three days around today, then where the answer sits. */
+const timeSequence: Builder = (t) => {
+  if (!t.today) return null;
+  const days = { yesterday: dayFrom(t.today, -1), today: t.today, tomorrow: dayFrom(t.today, 1) };
+  const around = `Today is ${t.today}, so yesterday was ${days.yesterday} and tomorrow is ${days.tomorrow}.`;
+  const order = ["yesterday", "today", "tomorrow"];
+  if (t.scene === "build" && t.buildItems) {
+    const ordered = [...t.buildItems].sort((a: { when: string }, b: { when: string }) => order.indexOf(a.when) - order.indexOf(b.when));
+    return show({ kind: "train", cars: ordered.map((i: { label: string; day: string }) => ({ label: `${i.day}: ${i.label}`, value: 0 })) }, around);
+  }
+  if (t.scene === "which" || t.scene === "before") {
+    const cars = [...(t.slots ?? [])].sort((a: { offset: number }, b: { offset: number }) => a.offset - b.offset);
+    return show({ kind: "train", cars: cars.map((c: { day: string; label: string }) => ({ label: `${c.day}: ${c.label}`, value: 0, tone: c.label === t.correctTextOption ? ("right" as const) : undefined })) }, t.scene === "before" ? `${cars[0]?.day} comes before ${cars[1]?.day}.` : around);
+  }
+  if (t.scene === "next") return show(null, `${around} ${t.correctTextOption} is tomorrow.`);
+  return show(null, around);
 };
 
 const calendarHop: Builder = (t, ctx) => {
@@ -687,7 +707,7 @@ const BUILDERS: Partial<Record<PracticeTask["kind"], Builder>> = {
   groundBuild, groundCompare, groundOrderTap: groundTrack, groundSequence: groundTrack, groundFoundation,
   measurementCompare, balanceScale, measurePath,
   massMeasure: unitsCompare("cubes", "cubes"), capacityMeasure: unitsCompare("cups", "cups"), durationUnit, weekCycle,
-  routineSequence: sequenceTrain, timeSequence: sequenceTrain, calendarNavigate: calendarHop,
+  routineSequence: sequenceTrain, timeSequence, calendarNavigate: calendarHop,
   starpathPositionFind: starpathPosition, starpathPositionPlace: starpathPosition, starpathPositionPicture: starpathPosition, starpathPositionWord: starpathPosition, starpathPositionSequence: starpathPosition,
   starpathRouteBuild: starpathRoute, starpathRouteDebug: starpathRoute, starpathDirectionPath: starpathRoute, starpathDirectionChoice: starpathRoute, starpathMapRoute: starpathRoute,
   statisticaTally: statistica, statisticaGraph: statistica, statisticaTapGraph: statistica, statisticaRank: statistica, statisticaGap: statistica, statisticaCollect: statistica, statisticaSort: statistica,

@@ -141,7 +141,7 @@ function IntroScene({ task, onCorrect }: { task: EventTask; onCorrect: () => voi
           </div>
         </div>
         <CalendarGrid days={task.days} startWeekday={task.startWeekday} monthLabel={task.monthLabel} events={task.events} />
-        <div className="mt-5 flex justify-center">
+        <div data-intro-start className="mt-5 flex justify-center">
           <button
             type="button"
             onClick={onCorrect}

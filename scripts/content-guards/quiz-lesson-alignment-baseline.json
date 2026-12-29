@@ -632,92 +632,12 @@
     "reason": "help in quiz: strategy note · MeasurelandsCalendarNavigateCard explore"
   },
   {
-    "key": "L1|measurement|w7|l1|help|answer shown · MeasurelandsTimeSequenceCard train",
-    "level": 1,
-    "realm": "measurement",
-    "week": 7,
-    "lesson": 1,
-    "reason": "help in quiz: answer shown · MeasurelandsTimeSequenceCard train"
-  },
-  {
     "key": "L1|measurement|w7|l1|help|strategy note · MeasurelandsTimeSequenceCard build",
     "level": 1,
     "realm": "measurement",
     "week": 7,
     "lesson": 1,
     "reason": "help in quiz: strategy note · MeasurelandsTimeSequenceCard build"
-  },
-  {
-    "key": "L1|measurement|w7|l1|kind|timeSequence:meaning",
-    "level": 1,
-    "realm": "measurement",
-    "week": 7,
-    "lesson": 1,
-    "reason": "kind mismatch: quiz kind \"timeSequence:meaning\" is not one the lesson produces (timeSequence:before / timeSequence:build / timeSequence:intro / timeSequence:which)"
-  },
-  {
-    "key": "L1|measurement|w7|l2|help|answer shown · MeasurelandsTimeSequenceCard train",
-    "level": 1,
-    "realm": "measurement",
-    "week": 7,
-    "lesson": 2,
-    "reason": "help in quiz: answer shown · MeasurelandsTimeSequenceCard train"
-  },
-  {
-    "key": "L1|measurement|w7|l2|help|strategy note · MeasurelandsTimeSequenceCard build",
-    "level": 1,
-    "realm": "measurement",
-    "week": 7,
-    "lesson": 2,
-    "reason": "help in quiz: strategy note · MeasurelandsTimeSequenceCard build"
-  },
-  {
-    "key": "L1|measurement|w7|l2|kind|timeSequence:meaning",
-    "level": 1,
-    "realm": "measurement",
-    "week": 7,
-    "lesson": 2,
-    "reason": "kind mismatch: quiz kind \"timeSequence:meaning\" is not one the lesson produces (timeSequence:build / timeSequence:intro / timeSequence:sort / timeSequence:which)"
-  },
-  {
-    "key": "L1|measurement|w7|l3|form|build",
-    "level": 1,
-    "realm": "measurement",
-    "week": 7,
-    "lesson": 3,
-    "reason": "other form: quiz form \"build\" is not one the lesson produces (choice / none)"
-  },
-  {
-    "key": "L1|measurement|w7|l3|help|answer shown · MeasurelandsTimeSequenceCard train",
-    "level": 1,
-    "realm": "measurement",
-    "week": 7,
-    "lesson": 3,
-    "reason": "help in quiz: answer shown · MeasurelandsTimeSequenceCard train"
-  },
-  {
-    "key": "L1|measurement|w7|l3|help|strategy note · MeasurelandsTimeSequenceCard build",
-    "level": 1,
-    "realm": "measurement",
-    "week": 7,
-    "lesson": 3,
-    "reason": "help in quiz: strategy note · MeasurelandsTimeSequenceCard build"
-  },
-  {
-    "key": "L1|measurement|w7|l3|kind|timeSequence:build",
-    "level": 1,
-    "realm": "measurement",
-    "week": 7,
-    "lesson": 3,
-    "reason": "kind mismatch: quiz kind \"timeSequence:build\" is not one the lesson produces (timeSequence:intro / timeSequence:next / timeSequence:which)"
-  },
-  {
-    "key": "L1|measurement|w7|l3|kind|timeSequence:meaning",
-    "level": 1,
-    "realm": "measurement",
-    "week": 7,
-    "lesson": 3,
-    "reason": "kind mismatch: quiz kind \"timeSequence:meaning\" is not one the lesson produces (timeSequence:intro / timeSequence:next / timeSequence:which)"
   },
   {
     "key": "L1|number|w1|l3|form|choice",

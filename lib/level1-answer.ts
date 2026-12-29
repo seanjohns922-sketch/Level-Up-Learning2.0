@@ -90,6 +90,7 @@ export function level1Answer(task: PracticeTask): string | null {
       const label = (p: { objectLabel: string; length: number }) => `${p.objectLabel}, ${each(p.length, "blocks")}`;
       if (t.scene === "count") return each(t.correctAnswer, "blocks");
       if (t.scene === "build") return each(t.targetLength, "blocks");
+      if (t.scene === "strip") return `The ${t.paths.find((p: { id: string }) => p.id === t.correctPathId)?.objectLabel.toLowerCase()} is longer`;
       if (t.scene === "compare" && t.correctPathId) { const hit = t.paths.find((p: { id: string }) => p.id === t.correctPathId); return hit ? label(hit) : null; }
       if (t.scene === "order" && t.correctOrderIds) return then(t.correctOrderIds.map((id: string) => t.paths.find((p: { id: string }) => p.id === id).objectLabel));
       if (t.scene === "same") { const hit = t.paths.find((p: { length: number }) => p.length === t.pathLength); return hit ? label(hit) : null; }

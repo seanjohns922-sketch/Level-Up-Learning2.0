@@ -10,6 +10,9 @@ import { OrderPiece, PODIUM_NEXT } from "@/components/drag/OrderPodium";
 import { useLessonLevel } from "@/lib/level1-look";
 import { introSpeaker } from "@/components/measurelands/introSpeaker";
 
+/** The intro helper's words when a lesson gives none of its own (task.introLines). */
+const DEFAULT_INTRO_LINES = ["We can put familiar events in order.", "Wake up happens first. Then breakfast. Then school."];
+
 type RoutineTask = Extract<PracticeTask, { kind: "routineSequence" }>;
 type RoutineItem = NonNullable<RoutineTask["items"]>[number];
 
@@ -94,8 +97,9 @@ function IntroScene({ task, onCorrect }: { task: RoutineTask; onCorrect: () => v
           </div>
           <div className="space-y-2">
             <div className="text-sm font-black uppercase tracking-[0.16em] text-[#5b21b6]">{introSpeaker(task.badgeLabel)}</div>
-            <p className="text-base font-semibold leading-relaxed text-[#2c1c07]">We can put familiar events in order.</p>
-            <p className="text-base font-semibold leading-relaxed text-[#5f4725]">Wake up happens first. Then breakfast. Then school.</p>
+            {(task.introLines ?? DEFAULT_INTRO_LINES).map((line, index) => (
+              <p key={line} className={`text-base font-semibold leading-relaxed ${index === 0 ? "text-[#2c1c07]" : "text-[#5f4725]"}`}>{line}</p>
+            ))}
           </div>
         </div>
         <div className="flex flex-wrap items-center justify-center gap-2 rounded-[24px] border border-[rgba(214,184,108,0.32)] bg-[rgba(255,252,245,0.9)] p-4">
@@ -108,7 +112,7 @@ function IntroScene({ task, onCorrect }: { task: RoutineTask; onCorrect: () => v
             </div>
           ))}
         </div>
-        <div className="mt-5 flex justify-center">
+        <div data-intro-start className="mt-5 flex justify-center">
           <button
             type="button"
             onClick={onCorrect}

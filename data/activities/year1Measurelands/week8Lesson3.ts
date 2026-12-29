@@ -119,6 +119,7 @@ function buildIntroTask(): RoutineTask {
     speakText:
       "Professor Gauge says some events happen in a special order. First we plant the seed. Then we water it. Next it sprouts. Last it becomes a flower.",
     badgeLabel: "Professor Gauge",
+    introLines: ["Some events happen in a special order.", "Look at what happens first, next and last."],
     items: story.steps.map((step, index) => asItem(step, index)),
     feedback: { correct: "Let's sequence the story!", wrong: "Look at what happens first, next and last." },
   };

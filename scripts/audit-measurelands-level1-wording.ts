@@ -10,7 +10,7 @@ import type { PracticeTask } from "@/data/activities/year1/practice-task";
 import { resolveY1MeasurelandsLessonTask } from "@/data/activities/year1Measurelands/registry";
 import { CLEAR_DAYPART_IDS } from "@/data/activities/year1Measurelands/week8Lesson2";
 import { DURATION_ACTIVITIES } from "@/data/activities/year1Measurelands/week4Lesson1";
-import { timeStoryLine } from "@/data/activities/year1Measurelands/week7Story";
+import { dayFrom, dayLine, timeLine, WHEN_WORD } from "@/data/activities/year1Measurelands/week7Days";
 import { buildY1MeasurelandsWeek1QuizTasks } from "@/data/activities/year1Measurelands/week1Quiz";
 import { buildY1MeasurelandsWeek2QuizTasks } from "@/data/activities/year1Measurelands/week2Quiz";
 import { buildY1MeasurelandsWeek3QuizTasks } from "@/data/activities/year1Measurelands/week3Quiz";
@@ -49,18 +49,39 @@ function audit(where: string, task: PracticeTask | null) {
   if (task.kind === "routineSequence" && task.scene === "partOfDay") {
     for (const item of task.items ?? []) assert(CLEAR_DAYPART_IDS.has(item.id), `${where} asks when "${item.label}" happens, which differs between children.`);
   }
-  // Random events ("Soccer", "Swimming") carry no time of their own, so a build, sort
-  // or "what comes next?" question must tell the child which day each event is on.
-  if (task.kind === "timeSequence" && (task.scene === "build" || task.scene === "sort" || task.scene === "next")) {
-    const items = task.buildItems ?? [];
-    assert.equal(items.length, 3, `${where} needs one event for each day.`);
-    for (const item of items) {
-      assert(task.story?.includes(timeStoryLine(item.when, item.label)), `${where} never says when "${item.label}" happens.`);
+  // Week 7 (L1-7, approved 30 Dec): every question names a day, the train shows day names, and no
+  // line names the answer. Random events carry no time of their own, so the story says each one's day.
+  if (task.kind === "timeSequence" && task.scene !== "intro" && task.scene !== "meaning") {
+    const today = task.today;
+    // Every question names a day: today, or (when the answer is today) yesterday or tomorrow.
+    const named = today && [`Today is ${today}.`, `Yesterday was ${dayFrom(today, -1)}.`, `Tomorrow is ${dayFrom(today, 1)}.`].some((clue) => task.prompt.startsWith(clue));
+    if (task.badgeLabel !== "Which Day Is Today?") assert(named, `${where} does not name a day: "${task.prompt}".`);
+    for (const slot of task.slots ?? []) assert.equal(slot.day, dayFrom(today!, slot.offset), `${where} puts the wrong day on a carriage.`);
+    if (task.scene === "which") {
+      const answer = task.slots!.find((slot) => slot.label === task.correctTextOption)!;
+      assert.equal(answer.offset, { yesterday: -1, today: 0, tomorrow: 1 }[task.askWhen!], `${where} marks the wrong carriage.`);
+      assert(task.slots!.length === 4 && new Set(task.slots!.map((slot) => slot.offset)).size === 4, `${where} needs four different days on the train.`);
+      assert(!task.prompt.includes(answer.day), `${where} names the answer's day: "${task.prompt}".`);
+    }
+    if (task.scene === "build") {
+      assert.equal(task.buildItems!.length, 3, `${where} needs one event for each day.`);
+      for (const item of task.buildItems!) {
+        assert(task.story!.includes(timeLine(item.when, item.label)), `${where} never says when "${item.label}" happens.`);
+        assert.equal(item.day, dayFrom(today!, { yesterday: -1, today: 0, tomorrow: 1 }[item.when]), `${where} puts "${item.label}" on the wrong day.`);
+      }
+    }
+    if (task.scene === "sort") {
+      // The hoops are the time words, so the story gives days, never "Yesterday was ...".
+      for (const item of task.buildItems!) assert(task.story!.includes(dayLine(item.label, { yesterday: -1, today: 0, tomorrow: 1 }[item.when], today!)), `${where} never says which day "${item.label}" is on.`);
+      assert(!task.story!.some((line) => /^(Yesterday|Today|Tomorrow)\b/.test(line)), `${where} names a hoop in its story.`);
     }
     if (task.scene === "next") {
-      const tomorrow = items.find((item) => item.when === "tomorrow");
-      assert.equal(task.correctTextOption, tomorrow?.label, `${where} marks an event that is not tomorrow's as right.`);
+      const tomorrow = dayFrom(today!, 1);
+      assert(task.story!.includes(dayLine(task.correctTextOption!, 1, today!)), `${where} marks an event that is not tomorrow's as right.`);
+      assert(!task.story!.some((line) => /tomorrow/i.test(line)) && !task.prompt.includes(tomorrow), `${where} names tomorrow's day for the child.`);
+      assert(task.textOptions!.length === 3 && task.textOptions!.every((option) => task.story!.some((line) => line.toLowerCase().includes(option.toLowerCase()))), `${where} has a choice the story says nothing about.`);
     }
+    if (task.scene === "when" && task.today) assert(Object.values(WHEN_WORD).includes(task.correctTextOption as never), `${where} answer is not a time word.`);
   }
   for (const text of childText(task)) {
     for (const [pattern, problem] of PROBLEMS) {

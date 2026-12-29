@@ -638,6 +638,7 @@ export function PracticeRunner({
   // Ground students may not read yet, so their questions are always spoken.
   const alwaysSpeak = /^(y0-|ground-space-)/.test(liveContext?.lessonId ?? "");
   const isLevel1Lesson = /^y[12]-/.test(liveContext?.lessonId ?? "");
+  const lessonLevel = lessonLevelFromId(liveContext?.lessonId);
   // Level 3 Statistics shares the bright graphs; the look is scoped by its own attribute.
   const brightPlots = isLevel1Lesson || (isStatistics && (levelNumber ?? 0) >= 3 && (levelNumber ?? 0) <= 6);
   const autoReadPrompt = getPracticeTaskSpeechText(task);
@@ -1457,7 +1458,7 @@ export function PracticeRunner({
         };
 
   return (
-    <LessonLevelContext.Provider value={lessonLevelFromId(liveContext?.lessonId)}>
+    <LessonLevelContext.Provider value={lessonLevel}>
     <Level1LookContext.Provider value={brightPlots}>
     <div
       className="relative"
@@ -1466,6 +1467,7 @@ export function PracticeRunner({
       data-statistica-level={isStatistics && (levelNumber ?? 0) >= 3 && (levelNumber ?? 0) <= 6 ? String(levelNumber) : undefined}
       data-l3-look={(levelNumber ?? 0) >= 3 && (levelNumber ?? 0) <= 6 && (isStarpath || isMeasurement) ? (isStarpath ? "space" : "measurement") : undefined}
       data-level1-look={brightPlots ? (isMeasurement ? "measurement" : isStarpath ? "space" : isStatistics ? "statistics" : "number") : undefined}
+      data-lesson-level={lessonLevel ?? undefined}
     >
       {helpOpen && <LessonHelpDialog onClose={closeHelp}>
         {/* A written lesson guide explains the method, so it comes before a one-line intro scene. */}

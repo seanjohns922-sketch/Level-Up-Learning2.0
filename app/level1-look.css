@@ -23,6 +23,10 @@
 [data-level1-look="number"] button.w-10.h-10.border-teal-600 { background: linear-gradient(135deg, #ffcf6b, #f59e0b); box-shadow: inset 2px 2px 0 rgba(255, 255, 255, 0.55); }
 
 /* Measurelands */
+/* Level 1 on a short screen (an iPad in landscape): the intro's Start button stays in view. */
+@media (max-height: 900px) {
+  [data-lesson-level="1"][data-level1-look="measurement"] [data-intro-start] { position: sticky; bottom: 12px; z-index: 20; }
+}
 [data-level1-look="measurement"] .measurelands-path-compare-list [data-level1-object] { margin-left: 0; }
 [data-level1-look="measurement"] .measurelands-path-compare-list > button > div:last-child { padding-left: 0; border-radius: 0 20px 20px 0; border: 0; border-left: 3px dashed #c98d3a; background: #fff; }
 

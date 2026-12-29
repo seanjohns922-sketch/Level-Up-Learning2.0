@@ -12,6 +12,9 @@ import { addUnitsKind, orderEnds } from "@/lib/measurelands-level1-hands-on";
 import { OrderPiece, OrderPodium } from "@/components/drag/OrderPodium";
 import { introSpeaker } from "@/components/measurelands/introSpeaker";
 
+/** The intro helper's words when a lesson gives none of its own (task.introLines). */
+const DEFAULT_INTRO_LINES = ["Now we can measure mass with balance cubes.", "Using the same cube each time keeps it fair. More cubes means greater mass."];
+
 type MassTask = Extract<PracticeTask, { kind: "massMeasure" }>;
 
 /* ── The Level 1 mass unit: a brass/stone balance cube ── */
@@ -201,12 +204,9 @@ function IntroScene({ task, onCorrect }: { task: MassTask; onCorrect: () => void
           </div>
           <div className="space-y-2">
             <div className="text-sm font-black uppercase tracking-[0.16em] text-[#5b21b6]">{introSpeaker(task.badgeLabel)}</div>
-            <p className="text-base font-semibold leading-relaxed text-[#2c1c07]">
-              Now we can measure mass with balance cubes.
-            </p>
-            <p className="text-base font-semibold leading-relaxed text-[#5f4725]">
-              Using the same cube each time keeps it fair. More cubes means greater mass.
-            </p>
+            {(task.introLines ?? DEFAULT_INTRO_LINES).map((line, index) => (
+              <p key={line} className={`text-base font-semibold leading-relaxed ${index === 0 ? "text-[#2c1c07]" : "text-[#5f4725]"}`}>{line}</p>
+            ))}
           </div>
         </div>
 
@@ -219,7 +219,7 @@ function IntroScene({ task, onCorrect }: { task: MassTask; onCorrect: () => void
           ))}
         </div>
 
-        <div className="mt-5 flex justify-center">
+        <div data-intro-start className="mt-5 flex justify-center">
           <button
             type="button"
             onClick={onCorrect}
@@ -395,29 +395,34 @@ function OrderScene({ task, onCorrect, onWrong }: { task: MassTask; onCorrect: (
 /* ── Find the object with the same mass as the target ── */
 function EqualScene({ task, onCorrect, onWrong }: { task: MassTask; onCorrect: () => void; onWrong: () => void }) {
   const items = task.items ?? [];
+  // Level 1 on a wide screen: the scale to match sits beside the choices, so all of them fit on an iPad.
+  const beside = useLessonLevel() === 1;
+  const target = task.target ? (
+    <div className="rounded-[24px] border border-[rgba(167,139,250,0.35)] bg-[rgba(109,40,217,0.06)] p-3">
+      <div className="mb-1 text-center text-xs font-black uppercase tracking-[0.16em] text-[#5b21b6]">Match this mass</div>
+      <BalanceScale imageSrc={task.target.imageSrc} label={task.target.label} cubes={task.target.cubes} showCount compact />
+    </div>
+  ) : null;
+  const choices = (
+    <div className={`grid gap-3 sm:grid-cols-3 ${beside ? "lg:col-span-3" : ""}`}>
+      {items.map((item) => (
+        <button
+          key={item.id}
+          type="button"
+          onClick={() => (item.id === task.correctOptionId ? onCorrect() : onWrong())}
+          className="relative rounded-[26px] text-left transition hover:-translate-y-1 focus:outline-none focus:ring-4 focus:ring-[rgba(167,139,250,0.25)]"
+        >
+          <span className="absolute right-2 top-2 z-10">
+            <OptionReadAloudButton text={`${item.label}, ${item.cubes} cubes`} />
+          </span>
+          <BalanceScale imageSrc={item.imageSrc} label={item.label} cubes={item.cubes} showCount compact />
+        </button>
+      ))}
+    </div>
+  );
   return (
     <Shell badge={task.badgeLabel ?? "Find the Same Mass"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
-      {task.target ? (
-        <div className="rounded-[24px] border border-[rgba(167,139,250,0.35)] bg-[rgba(109,40,217,0.06)] p-3">
-          <div className="mb-1 text-center text-xs font-black uppercase tracking-[0.16em] text-[#5b21b6]">Match this mass</div>
-          <BalanceScale imageSrc={task.target.imageSrc} label={task.target.label} cubes={task.target.cubes} showCount compact />
-        </div>
-      ) : null}
-      <div className="grid gap-3 sm:grid-cols-3">
-        {items.map((item) => (
-          <button
-            key={item.id}
-            type="button"
-            onClick={() => (item.id === task.correctOptionId ? onCorrect() : onWrong())}
-            className="relative rounded-[26px] text-left transition hover:-translate-y-1 focus:outline-none focus:ring-4 focus:ring-[rgba(167,139,250,0.25)]"
-          >
-            <span className="absolute right-2 top-2 z-10">
-              <OptionReadAloudButton text={`${item.label}, ${item.cubes} cubes`} />
-            </span>
-            <BalanceScale imageSrc={item.imageSrc} label={item.label} cubes={item.cubes} showCount compact />
-          </button>
-        ))}
-      </div>
+      {beside ? <div className="grid gap-3 lg:grid-cols-4 lg:items-center">{target}{choices}</div> : <>{target}{choices}</>}
     </Shell>
   );
 }

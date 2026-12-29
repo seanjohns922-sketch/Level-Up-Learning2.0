@@ -57,6 +57,7 @@ function buildIntroTask(): DurationTask {
     speakText:
       "Professor Gauge says: now that we know about hours, days and weeks, we can compare events. Going to school takes longer than a movie night. Remember — think about how long it takes, not how big the picture is!",
     badgeLabel: "Professor Gauge",
+    introLines: ["We can compare how long events last.", "Think about how long it takes, not how big the picture is."],
     // The same labels and durations as Lesson 1 (a movie night takes about an hour, going to school about a day).
     teachingItems: [
       { imageSrc: movie.image, label: movie.label, unit: movie.unit, caption: "A movie night takes about an hour." },

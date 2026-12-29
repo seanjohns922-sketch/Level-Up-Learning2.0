@@ -250,7 +250,7 @@ function IntroScene({ task, onCorrect }: { task: NavTask; onCorrect: () => void 
             ))}
           </div>
         )}
-        <div className="mt-5 flex justify-center">
+        <div data-intro-start className="mt-5 flex justify-center">
           <button
             type="button"
             onClick={onCorrect}

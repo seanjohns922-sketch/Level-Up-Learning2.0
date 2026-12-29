@@ -980,6 +980,8 @@ export type PracticeTask = (
       prompt: string;
       speakText?: string;
       badgeLabel?: string;
+      /** "intro": this lesson's own helper lines (the card has its first lesson's lines otherwise). */
+      introLines?: string[];
       // Year 2 adds "difference": two measured objects shown, MCQ on "how many
       // more / fewer units" (quantifying the gap, not just "which is longer").
       // Year 2 W4 L1 accuracy activities: "reMeasure" (measure with big blocks →
@@ -994,7 +996,9 @@ export type PracticeTask = (
       // a big block won't fit a 1-unit gap, so small blocks finish it off).
       // W4 L2 "Estimate It": estimateGuess (pick a sensible guess), estimateSlider
       // (drag your guess, then check), estimateLonger (guess which is longer).
-      scene: "intro" | "count" | "compare" | "build" | "order" | "same" | "difference" | "reMeasure" | "moreOrFewer" | "countSmall" | "compareAccuracy" | "finishGap" | "fillSmall" | "measureYourWay" | "estimateGuess" | "estimateSlider" | "estimateLonger";
+      // Level 1 W1 L2 "strip": indirect comparison — a paper strip is held against the first path's
+      // object, marked, then held against the second; which is longer? No units are shown.
+      scene: "intro" | "count" | "compare" | "build" | "order" | "same" | "difference" | "reMeasure" | "moreOrFewer" | "countSmall" | "compareAccuracy" | "finishGap" | "fillSmall" | "measureYourWay" | "estimateGuess" | "estimateSlider" | "estimateLonger" | "strip";
       /** W4 L2 estimate activities: real object photo(s) to estimate by eye. */
       estimatePair?: Array<{ id: string; imageSrc: string; label: string; blocks: number }>;
       estimateMin?: number;
@@ -1115,6 +1119,8 @@ export type PracticeTask = (
       prompt: string;
       speakText?: string;
       badgeLabel?: string;
+      /** "intro": this lesson's own helper lines (the card has its first lesson's lines otherwise). */
+      introLines?: string[];
       // Year 2 adds "difference" (MCQ on "how many more cubes") and "reason"
       // (two measured objects + a text MCQ justifying which has greater mass).
       scene: "intro" | "count" | "compare" | "order" | "equal" | "fairChoose" | "fairJudge" | "fairFix" | "difference" | "reason";
@@ -1198,6 +1204,8 @@ export type PracticeTask = (
       prompt: string;
       speakText?: string;
       badgeLabel?: string;
+      /** "intro": this lesson's own helper lines (the card has its first lesson's lines otherwise). */
+      introLines?: string[];
       scene: "intro" | "count" | "compare" | "order" | "equal" | "difference" | "fairChoose" | "fairJudge" | "betterUnit";
       /** "count": one container holding this many cups; MCQ on the cup count. */
       container?: { imageSrc?: string; label: string; cups: number };
@@ -1242,6 +1250,8 @@ export type PracticeTask = (
       prompt: string;
       speakText?: string;
       badgeLabel?: string;
+      /** "intro": this lesson's own helper lines (the card has its first lesson's lines otherwise). */
+      introLines?: string[];
       scene: "intro" | "classify" | "compare" | "order" | "sort";
       /** "classify": one activity scene; tap Hour / Day / Week. */
       activity?: { imageSrc?: string; label: string; unit: "hour" | "day" | "week" };
@@ -1411,20 +1421,29 @@ export type PracticeTask = (
       prompt: string;
       speakText?: string;
       badgeLabel?: string;
-      scene: "intro" | "which" | "before" | "build" | "meaning" | "sort" | "next";
-      /** Events placed on the timeline, each tagged with when it happens. */
-      slots?: Array<{ when: "yesterday" | "today" | "tomorrow"; label: string; icon: string }>;
-      /** "which": which time slot the student must identify the event for. */
+      scene: "intro" | "which" | "before" | "build" | "meaning" | "when" | "sort" | "next";
+      /** Level 1 Week 7: every question names today ("Today is Wednesday."). */
+      today?: string;
+      /** "intro": the helper's lines and the days it draws, each tagged with its time word. */
+      introLines?: string[];
+      introDays?: Array<{ day: string; when: "yesterday" | "today" | "tomorrow" }>;
+      /** Events on the days train: each carriage's day name and its distance from today (-1 = yesterday). */
+      slots?: Array<{ offset: number; day: string; label: string; icon: string }>;
+      /** "which": which time word the student must find the event for. */
       askWhen?: "yesterday" | "today" | "tomorrow";
-      /** "which"/"before"/"meaning"/"next": text answer options. */
+      /** "which"/"before"/"meaning"/"when"/"next": text answer options. */
       textOptions?: string[];
       correctTextOption?: string;
-      /** "build"/"sort": shuffled event cards (each tagged with its day).
-       *  "next": the answer options (icons looked up here; correct = tomorrow). */
-      buildItems?: Array<{ label: string; icon: string; when: "yesterday" | "today" | "tomorrow" }>;
-      /** "build": the expected order; "sort": the columns to sort into. */
+      /** "when": the event the question is about. */
+      eventIcon?: string;
+      /** "next": the picture for each answer option. */
+      optionIcons?: Record<string, string>;
+      /** "build"/"sort": shuffled event cards, each tagged with its time word and day name. */
+      buildItems?: Array<{ label: string; icon: string; when: "yesterday" | "today" | "tomorrow"; day: string }>;
+      /** "build": the expected order; "sort": the hoops to sort into. */
       orderedWhen?: Array<"yesterday" | "today" | "tomorrow">;
-      /** "build"/"sort"/"next": the story that says when each event happens. */
+      /** "build"/"sort"/"next": the story. Build gives each event's time word (the carriages show days);
+       *  sort and next give each event's day (the child works out the time word). */
       story?: string[];
       feedback?: { correct: string; wrong: string };
     }
@@ -1466,6 +1485,8 @@ export type PracticeTask = (
       prompt: string;
       speakText?: string;
       badgeLabel?: string;
+      /** "intro": this lesson's own helper lines (the card has its first lesson's lines otherwise). */
+      introLines?: string[];
       // W8 L2 "Build My Day" adds: "partOfDay" (classify one event as
       // morning/afternoon/evening/night) and "next" (continue a routine chain).
       scene: "intro" | "first" | "build" | "fix" | "meaning" | "partOfDay" | "next";

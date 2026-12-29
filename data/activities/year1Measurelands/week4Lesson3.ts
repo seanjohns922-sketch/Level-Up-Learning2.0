@@ -61,6 +61,7 @@ function buildIntroTask(): DurationTask {
     speakText:
       "Professor Gauge says: we can use hours, days and weeks to organise activities. Different activities belong in different groups. Remember — think about how long it takes, not how exciting it is!",
     badgeLabel: "Professor Gauge",
+    introLines: ["We can sort activities into hour, day and week groups.", "Think about how long it takes, not how exciting it is."],
     teachingItems: [
       { imageSrc: hour.image, label: hour.label, unit: "hour", caption: "This belongs in the Hour group." },
       { imageSrc: day.image, label: day.label, unit: "day", caption: "This belongs in the Day group." },
