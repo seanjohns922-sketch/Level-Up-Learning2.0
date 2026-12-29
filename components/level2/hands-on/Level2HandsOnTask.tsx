@@ -249,19 +249,27 @@ function OddEvenHoops({ question, onCorrect, onWrong }: { question: OddEvenSortQ
 const OPERATION_LABEL: Record<string, string> = { "+": "Addition", "-": "Subtraction", x: "Multiplication" };
 
 /** Choose the operation first, as the money stories always asked; a wrong pick is a nudge, not a mark. */
+/** Paying the same price again and again can be added or multiplied, so both are right for it. */
+function operationFits(question: MixedWordProblemQuestion, operation: string) {
+  return operation === question.correctOperation || (question.correctOperation === "x" && operation === "+");
+}
+
 function OperationChoice({ question, right, onRight }: { question: MixedWordProblemQuestion; right: boolean; onRight: () => void }) {
   const [picked, setPicked] = useState<string | null>(null);
+  const nudge = question.operationChoices!.includes("x")
+    ? "Try again. Are you joining prices, taking away, or paying the same price again and again?"
+    : "Try again. Read the story carefully and decide whether it is combining or taking away.";
   return (
     <div className="flex flex-col gap-2 rounded-xl border-2 border-[#cdebe4] bg-[#f0fdfa] p-3">
       <span className="text-sm font-extrabold uppercase tracking-[0.12em] text-[#0f766e]">Choose the operation</span>
       <div className="flex flex-wrap gap-2">
         {question.operationChoices!.map((operation) => (
-          <button key={operation} type="button" data-operation={operation} disabled={right} onClick={() => { setPicked(operation); if (operation === question.correctOperation) onRight(); }} className={`min-h-[52px] rounded-xl border-2 px-4 text-[18px] font-extrabold ${picked === operation ? (operation === question.correctOperation ? "border-[#0f9f8f] bg-white text-[#0f766e]" : "border-[#fca5a5] bg-white text-[#b91c1c]") : "border-[#cdebe4] bg-white text-[#134e4a]"} disabled:opacity-100`}>
+          <button key={operation} type="button" data-operation={operation} disabled={right} onClick={() => { setPicked(operation); if (operationFits(question, operation)) onRight(); }} className={`min-h-[52px] rounded-xl border-2 px-4 text-[18px] font-extrabold ${picked === operation ? (operationFits(question, operation) ? "border-[#0f9f8f] bg-white text-[#0f766e]" : "border-[#fca5a5] bg-white text-[#b91c1c]") : "border-[#cdebe4] bg-white text-[#134e4a]"} disabled:opacity-100`}>
             {operation === "x" ? "×" : operation} {OPERATION_LABEL[operation] ?? "Division"}
           </button>
         ))}
       </div>
-      {picked && !right ? <span className="text-[16px] font-bold text-[#b91c1c]">Try again. Read the story carefully and decide whether it is combining or taking away.</span> : null}
+      {picked && !right ? <span className="text-[16px] font-bold text-[#b91c1c]">{nudge}</span> : null}
     </div>
   );
 }
