@@ -73,7 +73,7 @@ function liveHall(realm:ExpeditionRealm,weeks:number,recovered:boolean):Hall|nul
 export default function RealmStronghold({realm,live=false,recovered:serverRecovered=false}:{realm:ExpeditionRealm;live?:boolean;recovered?:boolean}){
  const router=useRouter();
  const info=STRONGHOLD_REALMS[realm],story_=strongholdStory(realm),Guardian=info.guardian[0].toUpperCase()+info.guardian.slice(1);
- const layout=strongholdLayout(realm),portals=layout.portals,coreId=layout.coreId,weeks=layout.weeks;
+ const layout=useMemo(()=>strongholdLayout(realm),[realm]),portals=layout.portals,coreId=layout.coreId,weeks=layout.weeks;
  const recoveredKey=`reliq:demo:${realm}-core-recovered`,progressKey=`reliq:demo:${realm}-stronghold:progress`;
  const weekHref=(w:number)=>live?level8LiveHref(realm,w,'week'):level8DemoHref(realm,w,'week');
  const [arrival]=useState(()=>returnWeek(weeks)),[victory]=useState(wonBattle);
