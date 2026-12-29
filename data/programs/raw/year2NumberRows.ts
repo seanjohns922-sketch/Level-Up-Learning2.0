@@ -853,9 +853,12 @@ export const year2NumberRows: ProgramRow[] = [
         allowedGroupSizes: [2, 5, 10],
         mode: "sharing",
       }),
-      makeActivity("arrays", 1, {
+      // Every activity in a division lesson divides (a counting-the-array task used to sit here).
+      makeActivity("division_groups", 1, {
+        minTotal: 6,
+        maxTotal: 30,
         allowedGroupSizes: [2, 5, 10],
-        mode: "arrays",
+        mode: "sharing",
       }),
       makeActivity("division_groups", 1, {
         minTotal: 6,
@@ -883,9 +886,12 @@ export const year2NumberRows: ProgramRow[] = [
         allowedGroupSizes: [2, 5, 10],
         mode: "grouping",
       }),
-      makeActivity("arrays", 1, {
+      // Every activity in a division lesson divides (a counting-the-array task used to sit here).
+      makeActivity("division_groups", 1, {
+        minTotal: 6,
+        maxTotal: 30,
         allowedGroupSizes: [2, 5, 10],
-        mode: "arrays",
+        mode: "grouping",
       }),
       makeActivity("division_groups", 1, {
         minTotal: 6,

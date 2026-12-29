@@ -174,7 +174,7 @@ export function level2HandsOn(lessonId: string, question: Year2QuestionData): Le
     return value !== null && value <= 99 ? { kind: "pairs", value } : null;
   }
 
-  if (["9.1", "9.2", "10.1", "10.2"].includes(lesson)) {
+  if (["9.1", "9.2"].includes(lesson)) {
     if (q.kind === "equal_groups" && q.prompt === "How many objects are in all the equal groups?") return { kind: "rows", rows: q.groups, perRow: q.itemsPerGroup, label: "Group" };
     if (q.kind === "arrays" && q.mode === "arrays" && q.prompt === "How many dots are in the array?") return { kind: "rows", rows: q.rows, perRow: q.columns, label: "Row" };
   }
