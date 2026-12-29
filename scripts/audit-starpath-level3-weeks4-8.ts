@@ -5,6 +5,7 @@ import { getPosttestForLevel } from "../data/assessments/api";
 import { LEVEL3_STARPATH_INDEPENDENT_POSTTEST_ITEMS } from "../data/assessments/level3StarpathIndependentAssessments";
 import { isPracticeTaskSafe } from "../lib/task-safety";
 import { isStarpathMapCreationValid } from "../lib/starpath-map-create";
+import { steerFirstMoveTask, steerHeadingTask } from "../data/activities/starpath/level3/mapSteer";
 
 function solveCreate(task: Extract<ReturnType<(typeof LEVEL_THREE_LESSON_CONTENT)[string]["createTaskSet"]>["activities"][number] extends () => infer T ? T : never, { kind: "starpathMapCreate" }>) {
   const ids = task.landmarks.map((landmark) => landmark.id);
@@ -42,5 +43,33 @@ for (const week of [4, 5, 6, 7]) assert.equal(getStarpathQuizTasks("level-3", we
 assert.equal(getStarpathQuizTasks("level-3", 8), null, "Week 8 must not launch a weekly quiz");
 const production = getPosttestForLevel(3, "space")?.questions ?? [];
 assert.deepEqual(production.map((item) => item.id), LEVEL3_STARPATH_INDEPENDENT_POSTTEST_ITEMS.map((item) => item.id), "Week 8 must launch the independent production Post-Test");
+
+// SP3-01, SP3-02, SP3-11, SP3-18: Week 6 steering. The heading answer is any direction and rarely
+// the start; the first move is left, forward or right about equally; the read-aloud never says
+// where the landmark is; the rover is drawn as a rover.
+{
+  type Steer = { prompt: string; speakText: string; object: string; start: { facing: string }; options: Array<{ id: string }>; correctOptionId: string };
+  const headings = Array.from({ length: 240 }, (_, round) => steerHeadingTask(round, 1) as unknown as Steer);
+  const answers = new Map<string, number>();
+  for (const task of headings) answers.set(task.correctOptionId, (answers.get(task.correctOptionId) ?? 0) + 1);
+  assert([...answers.values()].length === 4 && [...answers.values()].every((count) => count >= 240 * 0.15), `Which Way Now? answers are lopsided: ${JSON.stringify(Object.fromEntries(answers))}`);
+  assert(headings.filter((task) => task.correctOptionId === task.start.facing).length <= 240 * 0.25, "Which Way Now? too often ends on the heading in the prompt.");
+  assert(new Set(headings.map((task) => task.prompt)).size >= 20, "Which Way Now? has too few different questions.");
+  const firstMoves = Array.from({ length: 240 }, (_, round) => steerFirstMoveTask(round, 1) as unknown as Steer);
+  const slots = [0, 0, 0];
+  for (const task of firstMoves) slots[task.options.findIndex((option) => option.id === task.correctOptionId)]! += 1;
+  assert(slots.every((count) => count >= 240 * 0.2), `First Move answers bunch in one slot: ${JSON.stringify(slots)}`);
+  const quizSteer = (getStarpathQuizTasks("level-3", 6) ?? []).filter((task) => task.kind === "starpathSteer") as unknown as Array<Steer & { options?: Array<{ id: string; label: string }> }>;
+  for (const task of quizSteer) {
+    assert(!/on the rover's|straight ahead/.test(`${task.prompt} ${task.speakText}`), `Week 6 quiz says where the target is: ${task.prompt}`);
+    for (const option of task.options ?? []) assert(/^[A-Z]/.test(option.label), `Week 6 quiz choice "${option.label}" is not capitalised.`);
+  }
+  const quizHeadings = quizSteer.filter((task) => /Which way does it face now/.test(task.prompt));
+  assert(new Set(quizHeadings.map((task) => task.correctOptionId)).size >= 3, "Week 6 quiz headings barely vary.");
+  for (const task of [...headings, ...firstMoves]) {
+    assert.equal(task.object, "rover", "Week 6 steering draws the rover as a rocket.");
+    assert(!/on their (?:left|right)|straight ahead/.test(task.speakText), `First Move read-aloud gives the answer: ${task.speakText}`);
+  }
+}
 
 console.log("Starpath Level 3 Weeks 4-8 audit passed: 15 lessons, 4 independent weekly quizzes, and the 20-item production Post-Test checked.");

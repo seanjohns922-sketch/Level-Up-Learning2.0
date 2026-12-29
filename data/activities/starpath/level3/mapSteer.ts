@@ -60,13 +60,24 @@ function emptyCells(landmarks: Landmark[], cols: number, rows: number): Cell[] {
   return cells;
 }
 
-function rotate<T>(items: T[], by: number): T[] {
-  if (items.length === 0) return items;
-  const shift = ((by % items.length) + items.length) % items.length;
-  return [...items.slice(shift), ...items.slice(0, shift)];
+const MAP_IDS = listStarMaps().map((map) => map.id);
+
+/** A well-mixed number from the round, so a task's parts do not move in step with each other. */
+function mix(seed: number) {
+  let hash = Math.imul(seed ^ 0x9e3779b9, 0x85ebca6b);
+  hash = Math.imul(hash ^ (hash >>> 13), 0xc2b2ae35);
+  return (hash ^ (hash >>> 16)) >>> 0;
 }
 
-const MAP_IDS = listStarMaps().map((map) => map.id);
+/**
+ * Turn sequences for "Which way now?": two or three quarter turns. Two of the twelve end on the
+ * starting heading, so the heading in the prompt is rarely the answer.
+ */
+const TURN_SEQUENCES: Turn[][] = [
+  ["right", "right"], ["left", "left"], ["right", "left"], ["left", "right"],
+  ["right", "right", "right"], ["left", "left", "left"], ["right", "left", "left"], ["left", "right", "right"],
+  ["right", "right", "left"], ["left", "left", "right"], ["right", "left", "right"], ["left", "right", "left"],
+];
 const cap = (word: string) => word[0]!.toUpperCase() + word.slice(1);
 
 // Steps to steer from (cell,facing) to `goal` — turn onto each needed axis, then
@@ -93,9 +104,9 @@ function headingTask(round: number, target: number): PracticeTask {
   const map = getStarMap(MAP_IDS[round % MAP_IDS.length]!);
   const landmarks = mapLandmarks(map) as Landmark[];
   const cell = emptyCells(landmarks, map.cols, map.rows)[round % Math.max(1, emptyCells(landmarks, map.cols, map.rows).length)]!;
-  const startFacing = ORDER[round % 4]!;
-  // Two turns keep it tractable but genuinely require tracking the heading.
-  const turns: Turn[] = [round % 2 === 0 ? "right" : "left", (round >> 1) % 2 === 0 ? "right" : "left"];
+  // The start and the turns come from separate hashes, so the answer is not tied to the start.
+  const startFacing = ORDER[mix(round * 2 + 1) % 4]!;
+  const turns = TURN_SEQUENCES[mix(round * 2 + 2) % TURN_SEQUENCES.length]!;
   const finalFacing = applyTurns(startFacing, turns);
   const turnWords = turns.map((t) => `turns ${t}`).join(", then ");
   return {
@@ -106,12 +117,13 @@ function headingTask(round: number, target: number): PracticeTask {
     cols: map.cols,
     rows: map.rows,
     landmarks,
-    object: "rocket",
+    object: "rover",
     start: { r: cell.r, c: cell.c, facing: startFacing },
     turns,
     prompt: `The rover is facing ${DIR_WORD[startFacing]}. It ${turnWords}. Which way is it facing now?`,
     speakText: `The rover starts facing ${DIR_WORD[startFacing]}. It ${turnWords}. Which way is it facing now?`,
-    options: rotate(ORDER.map((f) => ({ id: f, label: cap(DIR_WORD[f]) })), round % 4),
+    // Compass order (north, east, south, west) every time; the answer moves because the heading does.
+    options: ORDER.map((f) => ({ id: f, label: cap(DIR_WORD[f]) })),
     correctOptionId: finalFacing,
     feedback: {
       correct: `Yes — after those turns it faces ${DIR_WORD[finalFacing]}.`,
@@ -137,12 +149,14 @@ function firstMoveTask(round: number, target: number): PracticeTask {
   const cols = map.cols;
   const rows = map.rows;
   const cells = emptyCells(landmarks, cols, rows);
+  // The answer (left, ahead or right) is chosen first, evenly, then a cell and facing that fit it.
   const rels: Array<"ahead" | "left" | "right"> = ["ahead", "left", "right"];
-  for (let i = 0; i < cells.length; i += 1) {
+  const wanted = rels[mix(round * 3 + 1) % 3]!;
+  const tryOrder = [wanted, ...rels.filter((rel) => rel !== wanted)];
+  for (const rel of tryOrder) for (let i = 0; i < cells.length; i += 1) {
     const cell = cells[(round + i) % cells.length]!;
     for (let j = 0; j < 4; j += 1) {
-      const facing = ORDER[(round + j) % 4]!;
-      const rel = rels[(round + i + j) % 3]!;
+      const facing = ORDER[(mix(round * 3 + 2) + j) % 4]!;
       const goal = soleAlong(cell, egoDir(facing, rel), landmarks, cols, rows);
       if (!goal) continue;
       const cmd = REL_COMMAND[rel];
@@ -154,19 +168,18 @@ function firstMoveTask(round: number, target: number): PracticeTask {
         cols,
         rows,
         landmarks,
-        object: "rocket",
+        object: "rover",
         start: { r: cell.r, c: cell.c, facing },
         goal: { r: goal.r, c: goal.c, object: goal.object, label: goal.label },
         prompt: `The rover is facing ${DIR_WORD[facing]}. To head for ${goal.label}, what is the first move?`,
-        speakText: `The rover faces ${DIR_WORD[facing]}. ${goal.label} is ${cmd.verb}. What is the first move to head for it?`,
-        options: rotate(
-          [
-            { id: "forward", label: "Go forward" },
-            { id: "left", label: "Turn left" },
-            { id: "right", label: "Turn right" },
-          ],
-          round % 3,
-        ),
+        // Read aloud without saying where the landmark is: working that out is the question.
+        speakText: `The rover faces ${DIR_WORD[facing]}. What is the first move to head for ${goal.label}?`,
+        // Left, forward, right: the order the moves point.
+        options: [
+          { id: "left", label: "Turn left" },
+          { id: "forward", label: "Go forward" },
+          { id: "right", label: "Turn right" },
+        ],
         correctOptionId: cmd.id,
         feedback: {
           correct: `Yes — ${goal.label} is ${cmd.verb}, so ${cmd.label.toLowerCase()}.`,
@@ -211,7 +224,7 @@ function driveTask(round: number, target: number): PracticeTask {
         cols,
         rows,
         landmarks,
-        object: "rocket",
+        object: "rover",
         start,
         goal: { r: goal.r, c: goal.c, object: goal.object, label: goal.label },
         palette: ["left", "forward", "right"],

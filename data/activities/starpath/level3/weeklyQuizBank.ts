@@ -214,24 +214,36 @@ function turn(facing: Facing, direction: "left" | "right"): Facing {
   return FACINGS[(FACINGS.indexOf(facing) + (direction === "right" ? 1 : 3)) % 4]!;
 }
 
+const capital = (word: string) => word[0]!.toUpperCase() + word.slice(1);
+
+// Five different starts and turn lists; the answers are W, N, N, E, S, and only one is the start.
+const HEADING_ITEMS: Array<{ start: Facing; turns: Array<"left" | "right"> }> = [
+  { start: "E", turns: ["right", "right"] },
+  { start: "W", turns: ["right", "left", "right"] },
+  { start: "S", turns: ["left", "left"] },
+  { start: "N", turns: ["left", "left", "left"] },
+  { start: "S", turns: ["right", "left"] },
+];
+
 function steerHeading(index: number, target: number): PracticeTask {
-  const start = FACINGS[index % 4]!;
-  const turns = index % 2 ? ["left", "right", "left"] as const : ["right", "right"] as const;
+  const { start, turns } = HEADING_ITEMS[index % HEADING_ITEMS.length]!;
   const answer = turns.reduce((facing, direction) => turn(facing, direction), start);
-  return { kind: "starpathSteer", mode: "heading", target, mapId: `quiz-heading-${index}`, cols: 8, rows: 4, landmarks: [...QUIZ_MAP], object: "rover", start: { r: 2, c: 2, facing: start }, turns: [...turns], prompt: `The rover faces ${FACING_WORD[start]}. Track the turns. Which way does it face now?`, speakText: `The rover faces ${FACING_WORD[start]}. It turns ${turns.join(", then ")}. Which way does it face now?`, options: rotate(FACINGS.map((id) => ({ id, label: FACING_WORD[id] })), index), correctOptionId: answer, feedback: FEEDBACK };
+  // Compass order every time; the answer moves because the heading does.
+  return { kind: "starpathSteer", mode: "heading", target, mapId: `quiz-heading-${index}`, cols: 8, rows: 4, landmarks: [...QUIZ_MAP], object: "rover", start: { r: 2, c: 2, facing: start }, turns: [...turns], prompt: `The rover faces ${FACING_WORD[start]}. Track the turns. Which way does it face now?`, speakText: `The rover faces ${FACING_WORD[start]}. It turns ${turns.join(", then ")}. Which way does it face now?`, options: FACINGS.map((id) => ({ id, label: capital(FACING_WORD[id]) })), correctOptionId: answer, feedback: FEEDBACK };
 }
 
+const FIRST_MOVES: Array<"left" | "forward" | "right"> = ["right", "forward", "left", "left", "right"];
+
 function steerFirst(index: number, target: number): PracticeTask {
-  const facing = FACINGS[index % 4]!;
-  const correct = index % 3 === 0 ? "forward" : index % 3 === 1 ? "left" : "right";
-  const label = correct === "forward" ? "straight ahead" : `on the rover's ${correct}`;
+  const facing = FACINGS[(index * 3 + 1) % 4]!;
+  const correct = FIRST_MOVES[index % FIRST_MOVES.length]!;
   const targetFacing = correct === "forward" ? facing : turn(facing, correct);
   const delta: Record<Facing, { r: number; c: number }> = {
     N: { r: -1, c: 0 }, E: { r: 0, c: 1 }, S: { r: 1, c: 0 }, W: { r: 0, c: -1 },
   };
   const start = { r: 2, c: 3, facing };
   const move = delta[targetFacing];
-  return { kind: "starpathSteer", mode: "firstMove", target, mapId: `quiz-first-${index}`, cols: 8, rows: 4, landmarks: [...QUIZ_MAP], object: "rover", start, goal: { r: start.r + move.r, c: start.c + move.c, object: "star", label: "Target Beacon" }, prompt: `The target is ${label}. What should the rover do first?`, speakText: `The rover faces ${FACING_WORD[facing]}. The target is ${label}. What should it do first?`, options: rotate([{ id: "left", label: "Turn left" }, { id: "forward", label: "Go forward" }, { id: "right", label: "Turn right" }], index), correctOptionId: correct, feedback: FEEDBACK };
+  return { kind: "starpathSteer", mode: "firstMove", target, mapId: `quiz-first-${index}`, cols: 8, rows: 4, landmarks: [...QUIZ_MAP], object: "rover", start, goal: { r: start.r + move.r, c: start.c + move.c, object: "star", label: "Target Beacon" }, prompt: `The rover faces ${FACING_WORD[facing]}. What should it do first to reach the Target Beacon?`, speakText: `The rover faces ${FACING_WORD[facing]}. What should it do first to reach the Target Beacon?`, options: [{ id: "left", label: "Turn left" }, { id: "forward", label: "Go forward" }, { id: "right", label: "Turn right" }], correctOptionId: correct, feedback: FEEDBACK };
 }
 
 function steerDrive(index: number, target: number): PracticeTask {
