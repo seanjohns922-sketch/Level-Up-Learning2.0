@@ -15,7 +15,8 @@ function valid(key,q,option){const p=plain(q.prompt),ns=nums(p);option=plain(opt
  case 1:e=ns[0]**2;break;
  case 2:e=Math.sqrt(ns[0]);break;
  case 3:e=p.includes('perimeter')?Math.sqrt(ns[0])*4:Math.floor(Math.sqrt(ns[0]));break;
- case 4:return approx(calc(option),ns[0]);
+ // A prime factorisation has the right value and only prime bases.
+ case 4:return approx(calc(option),ns[0])&&option.split(' × ').every(t=>[2,3,5,7].includes(Number(t.replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹]/g,''))));
  case 5:e=calc(p.replace('Evaluate ','').replace(/\.$/,''));break;
  case 6:{const [a,b]=ns;const common=Array.from({length:Math.min(a,b)},(_,i)=>i+1).filter(n=>a%n===0&&b%n===0);e=p.includes('lowest')?Array.from({length:a*b},(_,i)=>i+1).find(n=>n%a===0&&n%b===0):Math.max(...common);break;}
  case 7:e=calc(p.replace('What is ','').replace('?',''));break;
