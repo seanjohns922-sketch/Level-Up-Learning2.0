@@ -1081,7 +1081,7 @@
   },
   "7/space/1/1": {
     "title": "Recognise cube nets",
-    "signature": "30bcadfe1e97596ddf42d3f568b002a542f5526cedf4270926d0df33d68be5dd"
+    "signature": "df4ddd43b31d7bfadc325ecb13567f18f5d5e720aa339787879c3acc50c87619"
   },
   "7/space/1/2": {
     "title": "Track faces when folding",
@@ -1089,7 +1089,7 @@
   },
   "7/space/1/3": {
     "title": "Represent prisms with nets",
-    "signature": "b3bcc136d9a5f34636a54c15c1d4d4ef1bedb1376ad54a5bf13a34b3088e7dcf"
+    "signature": "6de692ce89460d87e3d86bd825a2d83ba6ad71b53c990544dedbbf5880e68d36"
   },
   "7/space/2/1": {
     "title": "Read a footprint",
@@ -1109,7 +1109,7 @@
   },
   "7/space/3/2": {
     "title": "Identify missing information",
-    "signature": "48eefe19db7a884a5294990f0c86c4bc2d62e2b08cf149a0a22687e0cc542716"
+    "signature": "4fc4e1f0689e4e7af524fc9ea3204a1cd4e1bb8269221085608a3123b2086c04"
   },
   "7/space/3/3": {
     "title": "Choose a representation",
@@ -1125,15 +1125,15 @@
   },
   "7/space/4/3": {
     "title": "Connect quadrilateral properties",
-    "signature": "f2e193a0b75c1deba6e0e08672139c02d40b21c202fb02753cb93152bb4e1b57"
+    "signature": "628f9a64fea26a09b6d8be8dd7fbb3ce3654155927fed62922f9fc585abed2f3"
   },
   "7/space/5/1": {
     "title": "Build the quadrilateral family tree",
-    "signature": "c77d8646582a3b3e4189e6d1cb7d9ddec3a74c6ed57b215f7a0859de948b2653"
+    "signature": "d26080e160aa5e4d0ca00c532a429439f39850735e3f5da72c57b00334410a22"
   },
   "7/space/5/2": {
     "title": "Compare kites and trapeziums",
-    "signature": "aafd1d40b2d12d06cba433268cbf024a0b7036055123d06582155576c8d22ddb"
+    "signature": "9179b44d4164a4c66c50bb2784d73b83e7652481c06dc60b8558efa9c364fc41"
   },
   "7/space/5/3": {
     "title": "Test regularity",
@@ -1177,19 +1177,19 @@
   },
   "7/space/9/1": {
     "title": "Classify triangles with reasons",
-    "signature": "91b6fd92658bdf73c22988a56ab8ffaccd5c49fb13f86e5bedc44a21d0cdc7f4"
+    "signature": "02c7834ee2aa372a396a9d4bb3a704cd7d70dec1dbe0ce9d4c557303a94f3504"
   },
   "7/space/9/2": {
     "title": "Classify quadrilaterals with reasons",
-    "signature": "fbe2e13761e0ac50fbd123bc64a162cf34b2fd22ca8763976c7e1024d6611d38"
+    "signature": "f5cef3db2ce5cd0a5153906f4fb47094404868d475a0de710d37263600d33370"
   },
   "7/space/9/3": {
     "title": "Classify polygons with reasons",
-    "signature": "6bbb84c24923daa50d8e2858cf42b5beaab83107baeff151daf48f8de91fc453"
+    "signature": "72f8e2a9163edf24b8dd3f2ae356bd0e57d3575c644eab0440d09cc98c4b0e69"
   },
   "7/space/10/1": {
     "title": "Sort polygons",
-    "signature": "151cd362a1bb5794cb1655900665a65011908abc6acb9df812993b1b6be625ac"
+    "signature": "091cd928dae8ea605417a3ecb2e72e32cdd309e5ce3263a8aa894051a5c0a953"
   },
   "7/space/10/2": {
     "title": "Fix a broken sorter",
