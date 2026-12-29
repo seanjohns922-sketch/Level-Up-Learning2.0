@@ -75,7 +75,7 @@ for (const answer of [6,5]) {
 for(const [values,expected] of [[['2','3','8','10'],true],[['10','8','3','2'],false],[['2','','8','10'],false]]) {
  submit('TypedResponseActivity',{kind:'typed_response',prompt:'Type the numbers from smallest to largest.',answer:'2, 3, 8, 10'},values,expected);
 }
-for (const [values,expected] of [[['0.5','50'],true],[['.5','50%'],true],[['0.5','5'],false],[['','50'],null]]) {
+for (const [values,expected] of [[['0.5','50'],true],[['.5','50%'],true],[['0.50','50'],true],[['0.500','50.0%'],true],[['0.5','5'],false],[['0.05','50'],false],[['','50'],null]]) {
  const correct=[],wrong=[];
  const ui=activityHarness('components/activities/TypedResponseActivity.tsx',{questionData:{kind:'typed_response',prompt:'Convert one half to a decimal and a percentage.',answer:'0.5',visual:{type:'fraction_decimal_percent_conversion',fraction:'1/2',numerator:1,denominator:2,decimalAnswer:'0.5',percentAnswer:'50%'}},onCorrect:v=>correct.push(v),onWrong:v=>wrong.push(v)});
  values.forEach((v,i)=>ui.input(i,v));ui.click('Check answer');

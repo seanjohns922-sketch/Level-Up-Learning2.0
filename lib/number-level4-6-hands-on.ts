@@ -318,14 +318,14 @@ export const NUMBER_PLAN_LABEL: Record<NumberHandsOn["kind"], string> = {
 /** True when the answer is typed (the wrong-answer sheet then says "You entered"). */
 export const numberPlanTyped = (plan: NumberHandsOn) => ["slide", "bar", "typed", "grid", "area", "algorithm"].includes(plan.kind) || (plan.kind === "thermo" && plan.typed);
 
-/** The decimal and percentage typed for "Convert 4/5", marked as the conversion card marks them. */
+/**
+ * The decimal and percentage typed for "Convert 4/5", marked as the conversion card marks them. Both are
+ * compared as numbers, so "0.8", "0.80" and ".8" all pass (the hundredths grid shows 80 squares, which
+ * leads to "0.80"), and the percentage may be typed with or without its "%".
+ */
 export function conversionTypedMatches(decimal: string, percent: string, expected: { decimalAnswer: string; percentAnswer: string }): boolean {
-  const normalized = (value: string) => {
-    const n = value.trim().toLowerCase().replace(/,/g, "").replace(/\s+/g, " ");
-    return /^\.\d+$/.test(n) ? `0${n}` : /^-\.\d+$/.test(n) ? n.replace("-.", "-0.") : n;
-  };
-  const typedPercent = percent.trim().replace(/\s+/g, "");
-  return normalized(decimal) === normalized(expected.decimalAnswer) && (typedPercent === expected.percentAnswer || typedPercent === expected.percentAnswer.replace("%", ""));
+  const withoutPercent = (value: string) => value.trim().replace(/\s*%$/, "");
+  return typedNumberMatches(decimal, expected.decimalAnswer) && typedNumberMatches(withoutPercent(percent), withoutPercent(expected.percentAnswer));
 }
 
 /** Two fractions with the same value. */

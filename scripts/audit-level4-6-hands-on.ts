@@ -336,6 +336,8 @@ function checkNumberRound2(id: string, plan: NumberHandsOn, q: Year2QuestionData
     case "grid":
       if (plan.convert) {
         assert(conversionTypedMatches(plan.convert.decimalAnswer, plan.convert.percentAnswer, plan.convert), `${id}: the conversion answer marks right`);
+        // The grid shows hundredths, so the child often types "0.40" for 0.4: that is the same decimal.
+        assert(conversionTypedMatches((plan.hundredths / 100).toFixed(2), plan.convert.percentAnswer.replace("%", ""), plan.convert), `${id}: the hundredths form marks right`);
         assert(typedNumberMatches(String(plan.hundredths / 100), plan.convert.decimalAnswer), `${id}: the shaded grid is the decimal`);
       } else assert(typedNumberMatches(String(plan.hundredths / 100), answer), `${id}: the shaded grid is the answer`);
       break;

@@ -969,7 +969,7 @@ export function numberRound2Cases() {
     }
     // Convert 4/5: the decimal and percentage, marked as the conversion card marks them.
     const convert = { kind: 'grid', fraction: '4/5', hundredths: 80, answer: '0.8,80%', convert: { decimalAnswer: '0.8', percentAnswer: '80%' } };
-    for (const [typed, expected] of [[['0.8', '80'], RIGHT], [['0.8', '80%'], RIGHT], [['.8', '80'], RIGHT], [['0.8', '8'], WRONG], [['0.08', '80'], WRONG]]) {
+    for (const [typed, expected] of [[['0.8', '80'], RIGHT], [['0.8', '80%'], RIGHT], [['.8', '80'], RIGHT], [['0.80', '80'], RIGHT], [['.80', '80 %'], RIGHT], [['0.8', '8'], WRONG], [['0.08', '80'], WRONG], [['0.80', '0.8'], WRONG], [['', '80'], WRONG]]) {
       const t = scene('GridScene', { plan: convert });
       t.find((p) => typeof p.onChange === 'function' && 'shaded' in p).props.onChange(80);
       t.box().props.onSubmit(typed);
