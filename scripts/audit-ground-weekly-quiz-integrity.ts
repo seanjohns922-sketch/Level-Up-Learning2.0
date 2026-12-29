@@ -157,4 +157,11 @@ assert.match(visualSource, /const trayCount = visual\.groupSize \? 1 :/, "Groupi
 const handsOnSource = fs.readFileSync(path.join(process.cwd(), "components/quiz/GroundNumberQuizHandsOn.tsx"), "utf8");
 assert.match(handsOnSource, /length: visual\.groupSize \? 1 :/, "Grouping act-it-out must start with one tray, not every finished group.");
 
+// Week 10 sharing says "team", as the lessons do after 84f1c691 ("How many in each team?", boxes
+// Team 1, Team 2), never "group" (29 Dec re-check).
+for (const question of buildPrepNumberNexusWeeklyQuiz(10)) {
+  if (question.visual?.type !== "ground_quiz_share" || question.visual.groupSize) continue;
+  assert(/\bteams?\b/.test(question.prompt) && !/\bgroup\b/.test(question.prompt), `${question.id} shares into groups, not teams: ${question.prompt}`);
+}
+
 console.log(`Ground Number Nexus weekly quiz integrity: ${checks} questions pass (options, gaps, giveaways, wording).`);

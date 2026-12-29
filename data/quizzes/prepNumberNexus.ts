@@ -274,7 +274,7 @@ function buildLesson(week: number, lesson: Lesson): Draft[] {
     if (week === 10 && lesson === 1) {
       const groups = [2, 3, 2, 3, 2][index]!;
       const each = [3, 2, 4, 3, 5][index]!;
-      return typed(questionId, lesson, "Share fairly. How many go in each group?", each, { type: "ground_quiz_share", total: groups * each, groups });
+      return typed(questionId, lesson, "Share fairly. How many does each team get?", each, { type: "ground_quiz_share", total: groups * each, groups });
     }
     if (week === 10 && lesson === 2) {
       const groupSize = [2, 3, 2, 4, 3][index]!;
