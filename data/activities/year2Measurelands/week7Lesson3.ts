@@ -7,7 +7,7 @@ const nth = (n: number) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? "th" : ["th",
 
 type NavTask = Extract<PracticeTask, { kind: "calendarNavigate" }>;
 
-const GRID = { days: 30, startWeekday: 0, monthLabel: "July" };
+const GRID = { days: 30, startWeekday: 0, monthLabel: "June" };
 
 const EVENTS = [
   { label: "Birthday", icon: "birthday" },

@@ -38,7 +38,21 @@ type Task = {
   wrongTool?: { label: string };
   correctReason?: string;
   feedback?: { correct?: string; wrong?: string };
+  monthLabel?: string;
+  days?: number;
 };
+
+const MONTH_DAYS: Record<string, number> = {
+  January: 31, February: 28, March: 31, April: 30, May: 31, June: 30,
+  July: 31, August: 31, September: 30, October: 31, November: 30, December: 31,
+};
+
+/** A calendar named after a real month has that month's days (February may have 29). */
+function assertMonthDays(task: Task, where: string) {
+  const days = task.monthLabel ? MONTH_DAYS[task.monthLabel] : undefined;
+  if (days === undefined || task.days === undefined) return;
+  assert(task.days === days || (task.monthLabel === "February" && task.days === 29), `${where}: ${task.monthLabel} is drawn with ${task.days} days.`);
+}
 
 const optionKey = (option: NonNullable<Task["options"]>[number]) =>
   typeof option === "object" ? option.id : String(option);
@@ -81,6 +95,7 @@ for (let run = 0; run < RUNS; run += 1) {
           assert.notEqual(task.correctReason, "Hard to use", `${where} calls a sensible tool bad.`);
           assert.notEqual(task.wrongTool?.label, "Cubes", `${where} calls cubes bad for a small object.`);
         }
+        assertMonthDays(task, where);
         if (task.scene === "order" && task.feedback?.wrong) {
           // The wrong-answer tip orders the same way the prompt asks.
           const biggestFirst = /heaviest to lightest|greatest to least/i.test(task.prompt);
@@ -128,6 +143,7 @@ for (const [week, build] of quizzes) {
   for (const task of quiz) {
     const where = `Week ${week} quiz ${task.kind}:${task.scene} "${task.prompt}"`;
     assert.doesNotMatch(task.prompt, /split into \d+ equal parts/, `${where} tells the child the number of parts.`);
+    assertMonthDays(task, where);
     if (task.kind === "analogClock" && task.scene === "read" && task.options && task.options.length > 2) {
       readClockAnswerSlots.add(task.options.map(optionKey).indexOf(String(task.correctOptionId)));
     }
