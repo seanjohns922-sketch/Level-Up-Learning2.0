@@ -6,6 +6,7 @@ import type { LessonActivity } from '@/data/programs/types';
 import { number7Guide, number7ContentKey, NUMBER7_READABILITY_REVISION } from './curriculum';
 import { number7Challenge, type Number7Role } from './challenges';
 import { pickLevel7LessonQuiz, distinctQuizPrompts } from '@/lib/level7-quiz';
+import { level7OptionShuffle } from '@/lib/level7-option-shuffle';
 export type Number7Question = MultipleChoiceQuestion & { skill:string; seed:number; lessonId:string; version:2; tier:Number7Role; diagramSpeech?:string; expectedValue?:number };
 export const gcd=(a:number,b:number):number=>b?gcd(b,a%b):Math.abs(a);
 export const fraction=(n:number,d:number)=>{const f=gcd(n,d);return d/f===1?String(n/f):`${n/f}/${d/f}`;};
@@ -76,8 +77,8 @@ export function number7Question(week:number,lesson:number,seed:number,role='fast
  const tidy=(x:string)=>!/\.\d{5,}/.test(x);
  const options=[answer];for(const w of wrong)if(!options.some(x=>equivalent(x,w))&&(tidy(w)||!tidy(answer)))options.push(w);
  let offset=1;while(options.length<4){const frac=answer.match(/^(\d+)\/(\d+)$/),candidate=frac?`${Number(frac[1])+offset}/${frac[2]}`:Number.isFinite(value(answer))?decimal(value(answer)+offset):`None of these ${offset===1?'':`(${offset})`}`;if(!options.some(x=>equivalent(x,candidate)))options.push(candidate);offset++;}
- for(let i=options.length-1;i>0;i--){const j=rnd(0,i);[options[i],options[j]]=[options[j],options[i]];}
- return {readabilityRevision:NUMBER7_READABILITY_REVISION,kind:'multiple_choice',prompt:tidyDisplayText(prompt),answer:groupDigits(answer),options:options.slice(0,4).map(groupDigits),explanation:tidyDisplayText(explanation),helper:'Choose one answer. Use the skill guide if you need help.',skill:guide.code,seed,lessonId:`y7-w${week}-l${lesson}`,version:2,tier:'fast_thinking',visual,paintContext,diagramSpeech,expectedValue};
+ // The order comes from its own mixed stream: this LCG's low bits would favour one slot.
+ return {readabilityRevision:NUMBER7_READABILITY_REVISION,kind:'multiple_choice',prompt:tidyDisplayText(prompt),answer:groupDigits(answer),options:level7OptionShuffle(options.slice(0,4),seed).map(groupDigits),explanation:tidyDisplayText(explanation),helper:'Choose one answer. Use the skill guide if you need help.',skill:guide.code,seed,lessonId:`y7-w${week}-l${lesson}`,version:2,tier:'fast_thinking',visual,paintContext,diagramSpeech,expectedValue};
 }
 export function generateNumber7Question(_level:unknown,lesson:Lesson,activity:LessonActivity):Number7Question {
  if(!/^y7-w(?:[1-9]|1[0-2])-l[1-3]$/.test(lesson.id))throw new Error('Unsupported Level 7 lesson');

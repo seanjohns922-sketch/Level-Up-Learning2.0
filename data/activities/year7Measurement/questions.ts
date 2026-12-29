@@ -9,6 +9,7 @@ import type { Measurement7Visual } from '@/data/assessments/revisions/year7Measu
 import { measurement7Guide, MEASUREMENT7_READABILITY_REVISION } from './curriculum';
 import { pickLevel7LessonQuiz } from '@/lib/level7-quiz';
 import { distinctQuizPrompts } from '@/lib/level7-quiz';
+import { level7OptionShuffle } from '@/lib/level7-option-shuffle';
 /** Real-world scenes: tanks hold water; railway, road and brace questions show tracks or timber rails. */
 function withScene(visual:Measurement7Visual|undefined,prompt:string):Measurement7Visual|undefined{
  if(!visual)return undefined;
@@ -217,7 +218,8 @@ export function measurement7Question(week:number,lesson:number,seed:number,role:
   options=[result,...wrong];
  }
  if(!prompt||options.length!==4||new Set(options).size!==4)throw Error(`Invalid question ${key}/${role}`);
- for(let i=options.length-1;i>0;i--){const j=int(0,i);[options[i],options[j]]=[options[j],options[i]];}
+ // The order comes from its own mixed stream: this LCG's low bits would favour one slot.
+ options=level7OptionShuffle(options,seed);
  const steps=role==='reasoning'?[guide.idea,reasonAnswer,'Check that the stated relationship applies to the given measurements.']:[guide.idea,`${formula} = ${fmt(answer)}${unit==='°'?'°':unit?' '+unit:''}.`,explanation];
  return {readabilityRevision:MEASUREMENT7_READABILITY_REVISION,kind:'multiple_choice',prompt:tidyDisplayText(prompt),options:options.map(groupDigits),answer:groupDigits(result),explanation:tidyDisplayText(role==='reasoning'?explanation:`${formula} = ${fmt(answer)}${unit==='°'?'°':unit?' '+unit:''}. ${explanation}`),measurementVisual:withScene(visual??measurement7PromptVisual(prompt),prompt),lessonId:`y7-measurement-w${week}-l${lesson}`,version:1,tier:role,steps:steps.map(groupDigits),answerUnit:role==='reasoning'||!unit?undefined:unit};
 }
