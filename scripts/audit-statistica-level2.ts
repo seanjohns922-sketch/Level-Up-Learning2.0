@@ -244,6 +244,16 @@ for (const [name, gen] of [["compare pictures", l2CompareTask], ["compare column
   }
 }
 
+// Week 4 Lesson 1 builds the same data two ways: each column graph rebuilds the picture graph before it.
+{
+  const set = getStatisticaLevel2TaskSet("y2-statistics-w4-l1")!;
+  for (let draw = 0; draw < 6; draw += 1) {
+    const [pictures, columns] = [set.activities[0]!(), set.activities[1]!()] as Array<{ display?: string; categories?: Array<{ label: string; count: number }> }>;
+    const data = (task: typeof pictures) => JSON.stringify(task.categories?.map((c) => `${c.label}:${c.count}`));
+    check(pictures.display === "pictures" && columns.display === "columns" && data(pictures) === data(columns), `w4-l1 draw ${draw + 1}: the column graph does not rebuild the picture graph's data`);
+  }
+}
+
 check(STATISTICA_LEVEL2_LESSON_IDS.length === 18, `Level 2 should have 18 lessons (6 weeks), found ${STATISTICA_LEVEL2_LESSON_IDS.length}`);
 check(sawColumns, "Level 2 must use column graphs somewhere");
 

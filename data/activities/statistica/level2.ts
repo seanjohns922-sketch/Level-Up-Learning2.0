@@ -283,6 +283,15 @@ export function buildColumnsTask(round: number, target: number): PracticeTask {
     feedback: { correct: "Your column graph matches the data.", wrong: "Check each bar against the scale on the side." },
   };
 }
+/**
+ * Week 4 Lesson 1: the column graph rebuilds the data of the picture graph built just before it.
+ * The lesson steps each activity through its own rounds, ten apart (ACTIVITY_ROUND_GAP), so this
+ * activity's round less the gap is the picture-graph activity's round.
+ */
+export function sameDataColumnsTask(round: number, target: number): PracticeTask {
+  const task = buildColumnsTask(round - ACTIVITY_ROUND_GAP, target);
+  return { ...task, prompt: "Show the same data as a column graph — make each bar reach its number." };
+}
 export function readColumnsTask(round: number, target: number): PracticeTask {
   const { survey, categories: drawn } = cats(round + 1);
   const categories = rotated(drawn, "read-columns", round);
@@ -364,7 +373,7 @@ const LESSON_GENS: Record<string, [Gen, Gen, Gen]> = {
   "y2-statistics-w3-l2": [buildColumnsTask, readColumnsTask, columnFrequencyTask],
   "y2-statistics-w3-l3": [readColumnsTask, l2FrequencyTask, l2TableFrequencyTask],
   // W4 Different Displays — build the same data two ways, then compare/choose.
-  "y2-statistics-w4-l1": [l2BuildPicsTask, buildColumnsTask, sameDataDisplayTask],
+  "y2-statistics-w4-l1": [l2BuildPicsTask, sameDataColumnsTask, sameDataDisplayTask],
   "y2-statistics-w4-l2": [sameDataDisplayTask, compareColumnsTask, l2TapPictureGraphTask],
   "y2-statistics-w4-l3": [sameDataDisplayTask, l2RankTask, columnClaimTask],
   // W5 Interpreting Displays — spread the distinct reasoning interactions
