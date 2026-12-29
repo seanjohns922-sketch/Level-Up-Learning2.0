@@ -21,5 +21,6 @@ check('Statistica means have at most two decimal places',()=>{for(const [w,l,rol
 check('Statistica W10L2 evidence choices all quote a number',()=>{for(const q of draws('statistics',10,2,'reasoning'))assert.ok(q.options.every(o=>/\d/.test(o)),q.options.join(' | '));});
 check('Statistica W1L2 opinion and no-measurement rows never offer each other',()=>{for(const q of draws('statistics',1,2,'reasoning')){const opinion='It asks for an opinion, not a measurement.',vague='It does not say what will be measured, so it gives no numerical data.';if([opinion,vague].includes(q.answer))assert.ok(!(q.options.includes(opinion)&&q.options.includes(vague)),q.prompt);}});
 check('Statistica W1L1 and W8L1 reasoning quote no verdict',()=>{for(const [w,l] of [[1,1],[8,1]])for(const q of draws('statistics',w,l,'reasoning'))assert.ok(!/says|said/.test(q.prompt),q.prompt);});
+check('Statistica extra values stay possible (no marks over 100, no 40-goal games)',()=>{for(const [w,l,role] of [[3,2,'apply_create'],[4,3,'fast_thinking']])for(const q of draws('statistics',w,l,role))assert.ok(!/goals|marks/.test(q.cave7Visual?.unit??'')||!/value|added|replaced/.test(q.prompt),q.prompt);});
 console.log(`PASS Level 7 caves integrity: ${checks.join('; ')}.`);
 void level7Answer;void markLevel7Answer;
