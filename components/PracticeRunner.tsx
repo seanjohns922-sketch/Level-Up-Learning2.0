@@ -60,6 +60,7 @@ import { chanceTypedKind } from "@/lib/chance-level4-6-hands-on";
 import OptionReadAloudButton from "@/components/OptionReadAloudButton";
 import { MathFormattedText } from "@/components/FractionText";
 import type { LessonPerformanceSummary } from "@/components/lesson/Year2LessonEngine";
+import { POUR_SAME_ID } from "@/data/activities/prepMeasurelands/pour";
 
 type McqTask = Extract<PracticeTask, { kind: "mcq" }>;
 type CountTask = Extract<PracticeTask, { kind: "count" }>;
@@ -361,6 +362,7 @@ function getPracticeTaskCorrectAnswer(task: PracticeTask) {
       : correctOption.label;
   }
   if (task.kind === "measurementCompare") {
+    if (task.correctOptionId === POUR_SAME_ID && task.scene === "pour") return "They hold the same";
     return task.objects.find((item) => item.id === task.correctOptionId)?.label ?? task.correctOptionId;
   }
   if (task.kind === "measurePath") {

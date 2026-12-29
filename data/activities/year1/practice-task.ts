@@ -895,7 +895,8 @@ export type PracticeTask = (
       prompt: string;
       speakText?: string;
       badgeLabel?: string;
-      scene: "intro" | "pair" | "trio" | "order" | "sequence" | "sort";
+      /** "pour": objects are [pour from, pour into]; correctOptionId is the one that holds more, or "same". */
+      scene: "intro" | "pair" | "trio" | "order" | "sequence" | "sort" | "pour";
       /** Intro scene: themeable Meazurex copy (falls back to the length copy). */
       introBody?: string[];
       introIcon?: string;

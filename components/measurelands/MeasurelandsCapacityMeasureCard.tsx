@@ -7,10 +7,11 @@ import ReadAloudBtn from "@/components/ReadAloudBtn";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
 import { ADD_UNIT_TARGET, AddUnitsStage } from "@/components/measurelands/MeasurelandsMeasureStage";
 import { useEarlyHandsOn, useLessonLevel } from "@/lib/level1-look";
-import { addUnitsKind, containerWater, hasContainerWater, orderEnds } from "@/lib/measurelands-level1-hands-on";
+import { addUnitsKind, hasContainerWater, orderEnds } from "@/lib/measurelands-level1-hands-on";
+import { ContainerWater } from "@/components/measurelands/ContainerWater";
 import { OrderPiece, OrderPodium } from "@/components/drag/OrderPodium";
-
 import { introSpeaker } from "@/components/measurelands/introSpeaker";
+
 type CapacityTask = Extract<PracticeTask, { kind: "capacityMeasure" }>;
 type CapacityUnit = NonNullable<CapacityTask["sensibleUnits"]>[number]["unit"];
 const SPOON_IMAGE_SRC = "/images/measurelands/week2-3d/spoon.png";
@@ -276,20 +277,10 @@ function IntroScene({ task, onCorrect }: { task: CapacityTask; onCorrect: () => 
 /* ── Activity A/B: count the cups ── */
 /* ── "Fill with Cups" (Level 1) and "Count the Cups" (Level 2): each cup poured raises the water until the container is full ── */
 function PourScene({ container, count }: { container: NonNullable<CapacityTask["container"]>; count: number }) {
-  const src = container.imageSrc ?? "";
-  const water = containerWater(src, count / container.cups)!;
   const rowsOfTen = container.cups > 10;
-  const mask = { WebkitMaskImage: `url(${src})`, maskImage: `url(${src})`, WebkitMaskSize: "100% 100%", maskSize: "100% 100%" };
   return <div className="flex flex-col items-center gap-3" data-pour-scene>
     <div data-drop-target={ADD_UNIT_TARGET} aria-label={`Pour into the ${container.label}`} className="relative rounded-[22px] p-2 data-[drag-over]:bg-[#ede9fe]">
-      <div className="relative h-[210px]" style={{ aspectRatio: water.aspect }}>
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={src} alt={container.label} draggable={false} className="absolute inset-0 h-full w-full drop-shadow-[0_8px_14px_rgba(76,40,10,0.18)]" />
-        <div className="absolute inset-0" style={mask} aria-hidden="true">
-          <div data-water-height={water.height.toFixed(3)} className={`absolute inset-x-0 border-white/90 ${count ? "border-t-[5px]" : ""} bg-gradient-to-b from-sky-300/80 to-blue-600/80`}
-            style={{ bottom: `${water.bottom * 100}%`, height: `${water.height * 100}%`, transition: "height 500ms ease-out" }} />
-        </div>
-      </div>
+      <ContainerWater src={container.imageSrc ?? ""} label={container.label} share={count / container.cups} heightPx={210} />
     </div>
     {/* Past ten, the poured cups stack in rows of ten so a big count reads as tens and ones. */}
     <div className={`min-h-[44px] items-center justify-center gap-1 rounded-[18px] border-2 border-[rgba(214,184,108,0.55)] bg-white/90 px-3 py-1 ${rowsOfTen ? "grid grid-cols-10" : "flex flex-wrap"}`} aria-label={`${count} cups poured`} data-cup-rows={rowsOfTen ? Math.ceil(count / 10) : undefined}>

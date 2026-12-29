@@ -16,6 +16,8 @@ import { buildMeasurelandsWeek6QuizTasks } from "../data/activities/prepMeasurel
 import { buildMeasurelandsWeek7QuizTasks } from "../data/activities/prepMeasurelands/week7Quiz";
 import { buildMeasurelandsWeek8QuizTasks } from "../data/activities/prepMeasurelands/week8Quiz";
 import { groundAnswer } from "../lib/ground-answer";
+import { containerWater } from "../lib/measurelands-level1-hands-on";
+import { POUR_PAIRS, POUR_SAME_ID, pourOutcome } from "../data/activities/prepMeasurelands/pour";
 import { showMeWhy } from "../lib/show-me-why";
 import { CALENDAR_SPOTS, WEEK_DAYS, balanceTilt, dayTrailOnOptions, daysTrainStop, usesDaysTrain, usesMeasureStage } from "../lib/measurelands-ground-scenes";
 
@@ -269,6 +271,32 @@ for (const [lessonId, check] of [
     const prompts = quiz.map((task) => (task as Compare).prompt);
     assert.equal(new Set(prompts).size, prompts.length, "The Week 7 quiz repeats a question.");
   }
+}
+
+// G3 (Sean, 29 Dec): Week 3 Lesson 1 pours one container into another (as the lesson plan and the frozen
+// test's pouring item ask), each outcome happens, the answer follows the pour, and the quiz asks it too.
+{
+  const outcomes = new Set<string>();
+  const checkPour = (task: Compare, label: string) => {
+    const [from, into] = task.objects;
+    assert(from && into && task.objects.length === 2, `${label} does not pour one container into another.`);
+    for (const object of [from, into]) assert(containerWater(object.imageSrc ?? "", 1), `${label}: the ${object.label} has no water outline, so it cannot fill.`);
+    const outcome = pourOutcome(from.compareValue, into.compareValue);
+    const answer = { overflow: from.id, room: into.id, exact: POUR_SAME_ID }[outcome];
+    assert.equal(task.correctOptionId, answer, `${label} marks an answer the pour does not show.`);
+    outcomes.add(outcome);
+  };
+  for (const [from, into] of POUR_PAIRS) assert(from.id !== into.id, `A pour pours the ${from.label} into itself.`);
+  for (let sample = 0; sample < 400; sample += 1) {
+    const task = resolvePrepMeasurelandsLessonTask("y0-measurement-w3-l1", "hard")!;
+    if (task.kind === "measurementCompare" && task.scene === "pour") checkPour(task, `Week 3 Lesson 1 pour ${sample}`);
+  }
+  assert.deepEqual([...outcomes].sort(), ["exact", "overflow", "room"], "Week 3 Lesson 1 never shows one of spill over, room left and just full.");
+  const quizPours = buildMeasurelandsWeek3QuizTasks().filter((task): task is Compare => task.kind === "measurementCompare" && task.scene === "pour");
+  assert.equal(quizPours.length, 1, "The Week 3 quiz does not ask the pouring question its lesson teaches.");
+  quizPours.forEach((task) => checkPour(task, "Week 3 quiz pour"));
+  const card = fs.readFileSync(new URL("../components/measurelands/MeasurelandsCompareTaskCard.tsx", import.meta.url), "utf8");
+  assert(/<DragPiece label=\{`Pour the/.test(card) && card.includes('data-drop-target="pour-into"'), "The pour cannot be dragged onto the second container.");
 }
 
 // The week train with a gap writes only Monday and the named day: a full train leaves the answer as the only day missing.

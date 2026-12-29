@@ -1,5 +1,6 @@
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
 import { buildPlanWords, getBuildObject } from "@/data/activities/starpath/ground/shape-builds";
+import { pourAnswer, pourOutcome, pourSeen } from "@/data/activities/prepMeasurelands/pour";
 import { RELATION_PHRASE, theObject, type PositionRelation } from "@/data/activities/starpath/ground/position-objects";
 
 export type GroundAnswer = {
@@ -57,6 +58,11 @@ export function groundAnswer(task: PracticeTask): GroundAnswer | null {
   switch (task.kind) {
     case "measurementCompare": {
       if (t.scene === "intro") return null;
+      if (t.scene === "pour") {
+        const [from, into] = t.objects as { label: string; compareValue: number }[];
+        const outcome = pourOutcome(from!.compareValue, into!.compareValue);
+        return { say: `${pourSeen(from!.label, into!.label, outcome)} ${pourAnswer(from!.label, into!.label, outcome)}` };
+      }
       const fillWord = (level: number) => (level === 0 ? "Empty" : level < 0.3 ? "Nearly empty" : level < 0.7 ? "Half full" : level < 1 ? "Nearly full" : "Full");
       // Springs all share one picture, so the water level is the only true name for them.
       const objects: { id: string; label: string; compareValue: number; imageSrc?: string }[] = t.objects.map((o: { label: string; waterLevel?: number }) => (t.fillState && typeof o.waterLevel === "number" ? { ...o, label: fillWord(o.waterLevel) } : o));

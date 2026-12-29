@@ -12,6 +12,8 @@ import { DayBand } from "@/components/measurelands/DayCues";
 import { DaysTrain } from "@/components/measurelands/MeasurelandsDaysTrain";
 import { MeasureStage } from "@/components/measurelands/MeasurelandsMeasureStage";
 import { introSpeaker } from "@/components/measurelands/introSpeaker";
+import { ContainerWater } from "@/components/measurelands/ContainerWater";
+import { POUR_SAME_ID, pourLevels, pourOutcome, pourSeen } from "@/data/activities/prepMeasurelands/pour";
 
 type MeasurelandsCompareTask = Extract<PracticeTask, { kind: "measurementCompare" }>;
 type MeasurelandsCompareObject = MeasurelandsCompareTask["objects"][number];
@@ -917,6 +919,89 @@ function IntroMoments({ moments, onDone, header }: { moments: NonNullable<Measur
   );
 }
 
+/** How long the water takes to pour. */
+const POUR_MS = 1400;
+/** Container pictures grow with how much they hold, as on the other capacity cards. */
+const pourHeight = (capacity: number) => 96 + capacity * 12;
+
+/**
+ * Ground Pour and Compare: the child drags (or taps, or presses Enter on) the full container to tip it
+ * into the empty one. The water drains from one and rises in the other; the second one spills over,
+ * still has room, or is just full. Then the child says which holds more, or that they hold the same.
+ */
+function PourScene({ task, onCorrect, onWrong }: { task: MeasurelandsCompareTask; onCorrect: () => void; onWrong: (answer?: string) => void }) {
+  const [from, into] = task.objects as [MeasurelandsCompareTask["objects"][number], MeasurelandsCompareTask["objects"][number]];
+  const [stage, setStage] = useState<"ready" | "pouring" | "poured">("ready");
+  const [ms, setMs] = useState(POUR_MS);
+  const levels = pourLevels(from.compareValue, into.compareValue);
+  const outcome = pourOutcome(from.compareValue, into.compareValue);
+  const poured = stage !== "ready";
+
+  function pour() {
+    if (poured) return;
+    const still = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ? 0 : POUR_MS;
+    setMs(still);
+    setStage("pouring");
+    window.setTimeout(() => setStage("poured"), still);
+  }
+
+  const choices = [
+    { id: from.id, label: from.label, imageSrc: from.imageSrc },
+    { id: into.id, label: into.label, imageSrc: into.imageSrc },
+    { id: POUR_SAME_ID, label: "They hold the same", imageSrc: undefined },
+  ];
+  return <MeasurementShell badge={task.badgeLabel ?? "Pour and Compare"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
+    <div className="rounded-[26px] bg-[#e8f7ff] p-4 pt-12" data-pour-compare={outcome}>
+      <div className="flex flex-wrap items-end justify-center gap-6 sm:gap-12">
+        <div className="flex flex-col items-center gap-2">
+          <div className="transition-transform ease-in-out" style={{ transitionDuration: `${Math.min(ms, 500)}ms`, transform: poured ? "translateX(28%) rotate(38deg)" : undefined, transformOrigin: "85% 20%" }}>
+            <DragPiece label={`Pour the ${from.label.toLowerCase()}`} disabled={poured} accepts={(target) => target === "pour-into"} onPlace={pour}
+              className="rounded-[22px] p-2 disabled:cursor-default">
+              <ContainerWater src={from.imageSrc ?? ""} label={from.label} share={poured ? levels.from : 1} heightPx={pourHeight(from.compareValue)} transitionMs={ms} />
+            </DragPiece>
+          </div>
+          <span className="text-sm font-black uppercase tracking-[0.14em] text-[#5f4725]">{from.label}</span>
+        </div>
+        <div className="flex flex-col items-center gap-2">
+          <div data-drop-target="pour-into" aria-label={`Pour into the ${into.label.toLowerCase()}`} className="relative rounded-[22px] p-2 transition data-[drag-over]:bg-[#ede9fe]">
+            {stage === "pouring" && ms > 0 ? <span className="pour-stream absolute left-1/2 top-[-36px] z-10 h-[70%] w-3 -translate-x-1/2 rounded-full bg-gradient-to-b from-sky-300 to-blue-500" aria-hidden="true" /> : null}
+            {outcome === "overflow" && poured ? <span className="pour-spill pointer-events-none absolute inset-x-[-14px] top-[8%] z-10" aria-hidden="true"><span /><span /></span> : null}
+            <ContainerWater src={into.imageSrc ?? ""} label={into.label} share={poured ? levels.into : 0} heightPx={pourHeight(into.compareValue)} transitionMs={ms} />
+            {outcome === "overflow" && stage === "poured" ? <span className="absolute bottom-0 left-1/2 h-3 w-[110%] -translate-x-1/2 rounded-[50%] bg-sky-400/50" aria-hidden="true" /> : null}
+          </div>
+          <span className="text-sm font-black uppercase tracking-[0.14em] text-[#5f4725]">{into.label}</span>
+        </div>
+      </div>
+      {stage === "poured" ? (
+        <>
+          <p className="mt-4 text-center text-lg font-black text-[#2c1c07]" data-pour-seen>{pourSeen(from.label, into.label, outcome)}</p>
+          <div className="mt-4 grid grid-cols-3 gap-3">
+            {choices.map((choice) => (
+              <button key={choice.id} type="button" onClick={() => (choice.id === task.correctOptionId ? onCorrect() : onWrong(choice.label))}
+                className="flex min-h-24 flex-col items-center justify-center gap-1 rounded-2xl border-2 border-[#ead6a8] bg-white p-2 text-base font-black text-[#2c1c07] shadow-sm transition hover:border-[#b47814] active:scale-[0.98]">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                {choice.imageSrc ? <img src={choice.imageSrc} alt="" className="h-14 w-14 object-contain" /> : <span className="text-5xl font-black leading-none text-[#b47814]" aria-hidden="true">=</span>}
+                {choice.label}
+              </button>
+            ))}
+          </div>
+        </>
+      ) : (
+        <p className="mt-4 text-center text-base font-bold text-[#5f4725]">{stage === "ready" ? `Drag the ${from.label.toLowerCase()} onto the ${into.label.toLowerCase()}, or tap it.` : "Pouring…"}</p>
+      )}
+    </div>
+    <style>{`
+      .pour-stream { transform-origin: top; animation: pour-stream ${POUR_MS}ms ease-in-out; }
+      @keyframes pour-stream { 0% { transform: translateX(-50%) scaleY(0); } 15%, 85% { transform: translateX(-50%) scaleY(1); } 100% { transform: translateX(-50%) scaleY(0); opacity: 0; } }
+      .pour-spill > span { position: absolute; top: 0; width: 12px; height: 16px; border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%; background: #38bdf8; animation: pour-drip 900ms ease-in 3 both; }
+      .pour-spill > span:first-child { left: 0; }
+      .pour-spill > span:last-child { right: 0; animation-delay: 300ms; }
+      @keyframes pour-drip { from { transform: translateY(0); opacity: 1; } to { transform: translateY(120px); opacity: 0; } }
+      @media (prefers-reduced-motion: reduce) { .pour-stream, .pour-spill > span { animation: none; } }
+    `}</style>
+  </MeasurementShell>;
+}
+
 export function MeasurelandsCompareTaskCard({
   task,
   onCorrect,
@@ -926,6 +1011,9 @@ export function MeasurelandsCompareTaskCard({
   onCorrect: () => void;
   onWrong: (answer?: string) => void;
 }) {
+  if (task.scene === "pour") {
+    return <PourScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
+  }
   if (task.scene === "trio" && task.fillState) {
     return <FillDragScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;
   }

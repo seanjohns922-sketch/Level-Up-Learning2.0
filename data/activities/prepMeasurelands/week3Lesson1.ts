@@ -1,5 +1,6 @@
 import type { Difficulty, PracticeTask } from "@/data/activities/year1/practice-task";
 import { WEEK3_CONTAINERS, type Week3Container } from "@/data/activities/prepMeasurelands/week3Containers";
+import { POUR_PAIRS, POUR_SAME_ID, pourOutcome } from "@/data/activities/prepMeasurelands/pour";
 
 // ── Measurelands · Ground Level · Week 3 · Lesson 1 — "Which Holds More?" ──
 // Foundation Measurement: compare familiar containers by capacity using
@@ -8,6 +9,7 @@ import { WEEK3_CONTAINERS, type Week3Container } from "@/data/activities/prepMea
 //   A — Holds More?           (pair compare)
 //   B — Sort the Containers   (order 4)
 //   C — Fill the Container    (sort into empty / nearly empty / nearly full / full)
+//   D — Pour and Compare      (tip one container into another, then say which holds more)
 
 type CompareTask = Extract<PracticeTask, { kind: "measurementCompare" }>;
 type MObj = CompareTask["objects"][number];
@@ -20,7 +22,7 @@ type LessonMemory = {
 };
 
 const lessonMemory = new Map<string, LessonMemory>();
-const ROTATION: Array<"A" | "B" | "C"> = ["A", "B", "C", "A", "C", "B"];
+const ROTATION: Array<"A" | "B" | "C" | "D"> = ["A", "D", "B", "C", "A", "D", "C", "B"];
 const ACCENTS: Accent[] = ["rose", "gold", "teal", "sky", "violet", "leaf"];
 
 function getMemory(lessonId: string): LessonMemory {
@@ -281,19 +283,39 @@ function buildFillContainerTask(memory: LessonMemory): CompareTask {
   };
 }
 
+/** D — Pour and Compare: the pour, not the look of the containers, shows which holds more. */
+function buildPourTask(from: Week3Container, into: Week3Container, suffix = ""): CompareTask {
+  const outcome = pourOutcome(from.capacity, into.capacity);
+  const prompt = `Pour the ${from.label.toLowerCase()} into the ${into.label.toLowerCase()}. Which holds more?`;
+  return {
+    kind: "measurementCompare",
+    scene: "pour",
+    prompt,
+    speakText: `${prompt} Drag the ${from.label.toLowerCase()} to pour it, then choose.`,
+    badgeLabel: "Pour and Compare",
+    objects: [toObj(from, "sky", 1, `${suffix}-from`), toObj(into, "gold", 0, `${suffix}-into`)],
+    correctOptionId: outcome === "overflow" ? `${from.id}${suffix}-from` : outcome === "room" ? `${into.id}${suffix}-into` : POUR_SAME_ID,
+    feedback: { correct: "Yes! The pour showed you.", wrong: "Watch where the water goes, then choose." },
+  };
+}
+
+function buildPourCompareTask(memory: LessonMemory): CompareTask {
+  let pair = choose([...POUR_PAIRS]);
+  let guard = 0;
+  while (`pour-${pair[0].id}-${pair[1].id}` === memory.lastSetId && guard++ < 20) pair = choose([...POUR_PAIRS]);
+  memory.lastSetId = `pour-${pair[0].id}-${pair[1].id}`;
+  return buildPourTask(pair[0], pair[1]);
+}
+
 export function buildMeasurelandsWeek3Lesson1QuizTasks(): PracticeTask[] {
   const moreSet = PAIR_SETS[0]!;
   const lessSet = PAIR_SETS[5]!;
   const greatestSet = [CONTAINERS.mug, CONTAINERS.kettle, CONTAINERS.fishTank];
-  const smallestSet = [CONTAINERS.cup, CONTAINERS.bottle, CONTAINERS.jug];
   const emptyState = FILL_STATES[0]!;
 
   // Capacity comparison/order questions show EMPTY containers (waterLevel 0).
   const greatestObjects = greatestSet.map((item, index) =>
     toObj(item, ACCENTS[index]!, 0, `-greatest-${index}`),
-  );
-  const smallestObjects = smallestSet.map((item, index) =>
-    toObj(item, ACCENTS[index + 2]!, 0, `-smallest-${index}`),
   );
 
   return [
@@ -333,16 +355,8 @@ export function buildMeasurelandsWeek3Lesson1QuizTasks(): PracticeTask[] {
       correctOptionId: greatestObjects[2]!.id,
       feedback: { correct: "Great job!", wrong: "Look for the biggest container." },
     },
-    {
-      kind: "measurementCompare",
-      scene: "trio",
-      prompt: "Which container holds the least?",
-      speakText: "Which container holds the least?",
-      badgeLabel: "Smallest Capacity",
-      objects: shuffle(smallestObjects),
-      correctOptionId: smallestObjects[0]!.id,
-      feedback: { correct: "Great job!", wrong: "Look for the smallest container." },
-    },
+    // The lesson's pour, with a pair it does not use, so the quiz asks the skill without a repeat.
+    buildPourTask(CONTAINERS.wateringCan, CONTAINERS.bottle, "-q4"),
     {
       kind: "measurementCompare",
       scene: "sort",
@@ -376,6 +390,7 @@ export function generatePrepMeasurelandsWeek3Lesson1Task(
 
   if (rotation === "A") return buildCompareCapacityTask(memory);
   if (rotation === "B") return buildSortContainersTask(memory);
+  if (rotation === "D") return buildPourCompareTask(memory);
   return buildFillContainerTask(memory);
 }
 

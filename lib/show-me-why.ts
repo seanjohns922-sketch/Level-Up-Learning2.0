@@ -1,5 +1,6 @@
 import type { PracticeTask, StarpathShape, Year1PatternToken } from "@/data/activities/year1/practice-task";
 import { getBuildObject } from "@/data/activities/starpath/ground/shape-builds";
+import { pourAnswer, pourLevels, pourOutcome, pourSeen } from "@/data/activities/prepMeasurelands/pour";
 import { RELATION_PHRASE, theObject, type PositionRelation } from "@/data/activities/starpath/ground/position-objects";
 import { skipJumpPlan } from "@/lib/level1-hands-on";
 import { answerInSentence } from "@/lib/incorrect-feedback";
@@ -268,6 +269,14 @@ const fillWord = (level: number) => (level === 0 ? "empty" : level < 0.3 ? "near
 
 const measurementCompare: Builder = (t, ctx) => {
   if (t.scene === "intro") return null;
+  if (t.scene === "pour") {
+    const [from, into] = t.objects as MeasureObject[];
+    if (!from || !into) return null;
+    const levels = pourLevels(from.compareValue, into.compareValue);
+    const outcome = pourOutcome(from.compareValue, into.compareValue);
+    const tone = (o: MeasureObject) => toneFor(o.id === t.correctOptionId, isPick(ctx, o.label, o.id));
+    return show({ kind: "water", things: [thing(from, levels.from, tone(from)), thing(into, levels.into, tone(into))] }, `${pourSeen(from.label, into.label, outcome)} ${pourAnswer(from.label, into.label, outcome)}`);
+  }
   const objects: MeasureObject[] = t.scene === "sequence" ? [...(t.sequencePrefix ?? []), ...(t.objects ?? [])] : t.objects ?? [];
   const axis = objects[0]?.axis;
   const rightIds = new Set<string>(t.scene === "order" ? [] : [t.correctOptionId]);
