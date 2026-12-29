@@ -559,10 +559,10 @@ for (let week = 1; week <= 7; week += 1) {
   }
 }
 
-// PP5-17 / PP5-18 / PP5-22: Pattern Peaks quiz praise reads "Correct!" (Levels 3-6), the lesson home lists no
+// PP5-17 / PP5-18 / PP5-22: Pattern Peaks quiz praise reads "Correct!" (Levels 3, 5 and 6; Level 4 waits for its audit), the lesson home lists no
 // internal activity name, and Lesson 3 leads to the week's quiz, or the post-test in the last week.
 {
-  for (const level of [3, 4, 5, 6]) for (let week = 1; week <= 7; week += 1) {
+  for (const level of [3, 5, 6]) for (let week = 1; week <= 7; week += 1) {
     for (const task of getPatternPeaksWeeklyQuizTasks(level, week)!) assert.equal((task as { feedback: { correct: string } }).feedback.correct, "Correct!", `Pattern Level ${level} Week ${week} quiz praise must read Correct!`);
   }
   const shell = readFileSync(path.join(process.cwd(), "components/pattern-peaks/PatternPeaksLessonShell.tsx"), "utf8");

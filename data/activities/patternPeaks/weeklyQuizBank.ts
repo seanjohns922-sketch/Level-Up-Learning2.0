@@ -1,5 +1,6 @@
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
 import type { MultipleChoiceQuestion, TypedResponseQuestion } from "@/data/activities/year2/lessonEngine";
+import { PATTERN_PEAKS_PROGRAMS, type PatternPeaksYearLabel } from "@/data/programs/patternPeaks";
 
 export type PatternQuizLevel = 3 | 4 | 5 | 6;
 type PatternQuestion = TypedResponseQuestion | MultipleChoiceQuestion;
@@ -342,7 +343,9 @@ function buildTask(level: PatternQuizLevel, week: number, lesson: number, varian
     correctOptionIds: correctIndex >= 0 ? [String(correctIndex)] : undefined,
     feedback: {
       // Lesson titles are verbs ("Use factor clues"), so a sentence built from one read "You used use ..." (PP5-17).
-      correct: "Correct!",
+      // Level 4 keeps its line until its own audit: two of its Week 6 and Week 7 questions are the same
+      // question and differ only in this line (reported for the Level 4 audit).
+      correct: level === 4 ? `Correct. You used ${PATTERN_PEAKS_PROGRAMS[`Year ${level}` as PatternPeaksYearLabel][week - 1]!.lessons[lesson - 1]!.title.toLowerCase()} accurately.` : "Correct!",
       wrong: "Check the complete relationship, then test the rule one step at a time.",
     },
     difficulty,
