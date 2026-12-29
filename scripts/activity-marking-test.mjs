@@ -364,9 +364,13 @@ for (const type of ['percent_structured_method', 'discount_step_method', 'multi_
     assert.deepEqual([m.correct, m.wrong], [0, []], `${task.correctOption}: a choice works before the dial is done`);
     turn(...keys.slice(0, -1)); wake(); ui.click(pick);
     assert.deepEqual([m.correct, m.wrong], [0, []], `${task.correctOption}: a choice works one step short`);
-    turn(keys[keys.length - 1]); wake(); ui.click(pick);
+    turn(keys[keys.length - 1]); wake();
+    // A finished dial asks for the choice; it never names the turn or fraction first.
+    const status = ui.nodes('span').find((node) => 'data-turn-status' in node.props)?.props.children;
+    assert.equal(status, `Now choose the ${task.scene === 'turn' ? 'turn' : 'fraction'}.`, `${task.correctOption}: the finished dial says "${status}"`);
+    ui.click(pick);
     assert.deepEqual([m.correct, m.wrong], [correct, wrong], `${task.correctOption}: picking ${pick}`);
-    checks += 3;
+    checks += 4;
   }
 }
 

@@ -132,12 +132,15 @@ export function FractionDialScene({ task, onCorrect, onWrong }: { task: Task; on
   };
   const passed = partsPassed(sweep, parts);
   // A lesson reads the dial out as the hand moves. A weekly quiz never does: quarters or a count of
-  // parts would name the answer before the child chooses it.
-  const status = quiz
-    ? done ? `Now choose the ${isTurn ? "turn" : "fraction"}.` : isTurn ? "Drag the purple hand round from the gold start." : "Drag the hand once round the whole."
-    : isTurn
-      ? turnProgress(sweep, clockwise)
-      : sweep === 0 ? "Drag the hand once round the whole." : done ? `${parts} equal parts. ${task.shadedParts ?? 1} is shaded.` : `${passed} ${passed === 1 ? "part" : "parts"} passed. Keep going round.`;
+  // parts would name the answer before the child chooses it. Once the dial is done neither names it,
+  // so the child chooses the turn or fraction; the right-answer feedback names it.
+  const status = done
+    ? `Now choose the ${isTurn ? "turn" : "fraction"}.`
+    : quiz
+      ? isTurn ? "Drag the purple hand round from the gold start." : "Drag the hand once round the whole."
+      : isTurn
+        ? turnProgress(sweep, clockwise)
+        : sweep === 0 ? "Drag the hand once round the whole." : `${passed} ${passed === 1 ? "part" : "parts"} passed. Keep going round.`;
   const hand = dialPoint(start + sweep, DIAL_R * 0.86);
 
   return (
