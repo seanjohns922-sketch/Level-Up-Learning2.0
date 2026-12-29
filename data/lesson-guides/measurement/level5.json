@@ -74,7 +74,7 @@
        "kind": "ruler",
        "length": 3,
        "end": 1.8,
-       "label": "Millimetres"
+       "label": "cm ruler: the ring is 18 mm"
       },
       "step": 2,
       "focus": [
@@ -423,9 +423,9 @@
        "kind": "areaGrid",
        "rows": 4,
        "cols": 6,
-       "unit": "m²"
+       "unit": "m"
       },
-      "label": "Lawn: area",
+      "label": "Lawn: area 24 m²",
       "focus": [
        3
       ]
@@ -453,9 +453,9 @@
        "kind": "areaGrid",
        "rows": 3,
        "cols": 4,
-       "unit": "m²"
+       "unit": "m"
       },
-      "label": "Area 12, perimeter 14",
+      "label": "Area 12 m², perimeter 14 m",
       "focus": [
        1,
        2
@@ -467,9 +467,9 @@
        "kind": "areaGrid",
        "rows": 2,
        "cols": 6,
-       "unit": "m²"
+       "unit": "m"
       },
-      "label": "Area 12, perimeter 16",
+      "label": "Area 12 m², perimeter 16 m",
       "focus": [
        1,
        2
@@ -789,9 +789,9 @@
        "kind": "areaGrid",
        "rows": 4,
        "cols": 6,
-       "unit": "m²"
+       "unit": "m"
       },
-      "label": "Turf inside: area",
+      "label": "Turf inside: area 24 m²",
       "focus": [
        2
       ]
