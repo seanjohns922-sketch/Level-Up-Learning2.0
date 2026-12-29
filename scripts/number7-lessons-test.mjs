@@ -73,6 +73,7 @@ for(let w=1;w<=12;w++){
 const draws=(w,l,role,count=300)=>Array.from({length:count},(_,i)=>number7Question(w,l,Math.imul(i+1,2654435761)>>>1,role));
 const lessonOf=key=>{for(let w=1;w<=12;w++)for(let l=1;l<=3;l++)if(number7ContentKey(w,l)===key)return [w,l];};
 {const threePart=draws(...lessonOf(28),'fast_thinking').filter(q=>q.answer.split(':').length===3);assert.ok(new Set(threePart.map(q=>q.answer)).size>=6,'Three-part ratios must not all simplify to the same ratio');}
+{const smallest=draws(...lessonOf(25),'fast_thinking').map(q=>nums(q.prompt));assert.ok(smallest.every(v=>new Set(v).size===4),'Integers to order are all different');assert.ok(smallest.filter(v=>v[0]===Math.min(...v)).length<smallest.length*0.4,'The smallest integer is not usually listed first');}
 const getWeekProgress=(store,_year,w)=>store[w]??{lessonsCompleted:[false,false,false]};
 const rules=load('lib/number7-demo.ts',{'@/lib/program-progress':{getWeekProgress},'@/lib/assessment-rules':{weeklyQuizMinimumCorrect:n=>Math.ceil(n*.8)}});
 for(let w=1;w<=12;w++)for(const activity of [1,2,3,'quiz']){assert.equal(rules.number7DemoActivityAllowed(true,w,activity),!(w===12&&activity==='quiz'));assert.equal(rules.number7DemoActivityAllowed(false,w,activity),false);}
