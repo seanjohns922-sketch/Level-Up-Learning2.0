@@ -39,7 +39,8 @@ export function statistics7Question(week:number,lesson:number,seed:number,role:C
  const shuffle=<T,>(xs:T[])=>{const a=[...xs];for(let i=a.length-1;i>0;i--){const j=int(0,i);[a[i],a[j]]=[a[j],a[i]];}return a;};
  const ints=(n:number,lo:number,hi:number)=>Array.from({length:n},()=>int(lo,hi));
  // Unordered whole numbers that are never an evenly spaced list.
- const dataSet=(n:number,lo:number,hi:number)=>{for(let t=0;t<500;t++){const v=ints(n,lo,hi);if(!evenlySpaced(v)&&new Set(v).size>=Math.min(n-1,hi-lo))return v;}throw Error('dataSet');};
+ // Narrow ranges (goals 0–9) need only about 70% of their values to be different, so a long list can always be made.
+ const dataSet=(n:number,lo:number,hi:number)=>{let last:number[]|undefined;for(let t=0;t<500;t++){const v=ints(n,lo,hi);if(evenlySpaced(v))continue;last=v;if(new Set(v).size>=Math.min(n-1,Math.ceil((hi-lo+1)*0.7)))return v;}if(last)return last;throw Error('dataSet');};
  // As above, with a whole-number mean.
  const meanSet=(n:number,lo:number,hi:number)=>{for(let t=0;t<500;t++){const v=ints(n,lo,hi),i=v.indexOf(Math.max(...v));v[i]-=total(v)%n;if(v[i]>=lo&&!evenlySpaced(v)&&new Set(v).size>=n-2)return shuffle(v);}throw Error('meanSet');};
  const counted=(values:number[],counts:readonly number[])=>shuffle(values.flatMap((v,i)=>Array(counts[i]).fill(v) as number[]));

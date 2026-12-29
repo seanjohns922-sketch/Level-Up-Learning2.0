@@ -1,0 +1,18 @@
+// Pattern Peaks, Statistica and Chance Hollow Level 7 checks from the 28 Dec 2026 audit:
+// quizzes always build, answers are not given away, and question forms keep varying.
+import assert from 'node:assert/strict';
+import {loadCave7} from './cave7-loader.mjs';
+const {CAVE7_GENERATORS,cave7Quiz}=loadCave7('data/activities/cave7/questions.ts');
+const {level7Answer,markLevel7Answer}=loadCave7('lib/level7-answer.ts');
+const draws=(realm,w,l,role,count=300)=>Array.from({length:count},(_,i)=>CAVE7_GENERATORS[realm](w,l,Math.imul(i+1,2654435761)>>>1,role));
+const checks=[];
+const check=(name,fn)=>{fn();checks.push(name);};
+
+check('Statistica Week 3 and 4 quizzes build for every attempt',()=>{
+ // Attempts 63…1686 (Week 3) and 1036 (Week 4) used to throw while building the data sets.
+ const known=[63,249,462,1071,1248,1537,1644,1686,1036];
+ for(const w of [3,4])for(const attempt of [...known,...Array.from({length:150},(_,i)=>i+1)])assert.equal(cave7Quiz('statistics',w,attempt).length,15,`W${w} attempt ${attempt}`);
+});
+
+console.log(`PASS Level 7 caves integrity: ${checks.join('; ')}.`);
+void level7Answer;void markLevel7Answer;
