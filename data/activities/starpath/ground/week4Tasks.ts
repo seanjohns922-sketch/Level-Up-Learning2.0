@@ -324,41 +324,28 @@ export function treasureHuntTask(round: number, target: number, hideout: "by-pla
 }
 
 // ── Follow the Clues ─────────────────────────────────────────────────────────
+// Three clues about two objects. As in Hidden Treasure, each clue object shows twice, in the right
+// spot and a wrong one, so only the position word finds it. Both beside spots hold one of them, so
+// the beside clue sends the child back to an object they have already found somewhere else.
 export function followCluesTask(round: number, target: number, variant: "clues" | "mission"): PracticeTask {
   const anchor = pickDistinct(round + 1, 1, [])[0]!;
-  const objects = pickDistinct(round + 3, 3, [anchor]);
-  const layout =
-    variant === "clues"
-      ? ([
-          { relation: "above" as const, side: undefined },
-          { relation: "below" as const, side: undefined },
-          { relation: "beside" as const, side: "right" as const },
-        ])
-      : ([
-          // Below, not above: a behind object peeks up into the above spot (CLASHING_SPOTS).
-          { relation: "below" as const, side: undefined },
-          { relation: "beside" as const, side: "left" as const },
-          { relation: "behind" as const, side: undefined },
-        ]);
-  const decoy = pickDistinct(round + 6, 1, [anchor, ...objects])[0]!;
+  const [first, second] = pickDistinct(round + 3, 2, [anchor]) as [PositionObjectId, PositionObjectId];
+  // The mission uses behind, so nothing sits above: a behind object peeks up into that spot (CLASHING_SPOTS).
+  const [firstAt, secondAt]: [PositionRelation, PositionRelation] = variant === "clues" ? ["above", "below"] : ["below", "behind"];
+  const firstSide: "left" | "right" = round % 2 === 0 ? "right" : "left";
+  const besideObject = round % 4 < 2 ? first : second;
+  const id = (name: string) => `seq-${target}-${name}`;
   const placements = [
-    { id: `seq-${target}-0`, object: objects[0]!, relation: layout[0]!.relation, side: layout[0]!.side },
-    { id: `seq-${target}-1`, object: objects[1]!, relation: layout[1]!.relation, side: layout[1]!.side },
-    { id: `seq-${target}-2`, object: objects[2]!, relation: layout[2]!.relation, side: layout[2]!.side },
-    {
-      id: `seq-${target}-decoy`,
-      object: decoy,
-      relation: "beside" as const,
-      side: variant === "clues" ? ("left" as const) : ("right" as const),
-    },
+    { id: id("first"), object: first, relation: firstAt, side: undefined },
+    { id: id("second"), object: second, relation: secondAt, side: undefined },
+    { id: besideObject === first ? id("beside") : id("decoy"), object: first, relation: "beside" as const, side: firstSide },
+    { id: besideObject === second ? id("beside") : id("decoy"), object: second, relation: "beside" as const, side: oppositeSide(firstSide) },
   ];
-  const steps = layout.map((spot, index) => {
-    const clue = `${theObject(objects[index]!)} ${RELATION_PHRASE[spot.relation]} ${theObject(anchor)}`;
-    return {
-      instruction: `Tap ${clue}.`,
-      speakText: `Tap ${clue}.`,
-      targetId: `seq-${target}-${index}`,
-    };
+  const order = variant === "clues" ? ["first", "second", "beside"] : ["first", "beside", "second"];
+  const steps = order.map((name) => {
+    const placement = placements.find((candidate) => candidate.id === id(name))!;
+    const clue = `${theObject(placement.object)} ${RELATION_PHRASE[placement.relation]} ${theObject(anchor)}`;
+    return { instruction: `Tap ${clue}.`, speakText: `Tap ${clue}.`, targetId: placement.id };
   });
   return {
     kind: "starpathPositionSequence",

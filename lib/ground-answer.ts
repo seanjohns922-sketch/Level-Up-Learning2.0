@@ -145,7 +145,10 @@ export function groundAnswer(task: PracticeTask): GroundAnswer | null {
     case "starpathPositionPlace": return { say: `Put ${theObject(t.moverObject)} ${RELATION_PHRASE[t.relation as PositionRelation]} ${theObject(t.anchorObject)}.` };
     case "starpathPositionPicture": { const p = t.options.find((x: { id: string }) => x.id === t.correctOptionId); return { say: where(p.subjectObject, p.relation, p.anchorObject) }; }
     case "starpathPositionWord": return { say: where(t.subjectObject, t.relation, t.anchorObject) };
-    case "starpathPositionSequence": { const steps = t.placements.filter((x: { id: string }) => !/decoy/.test(x.id)); return { say: steps.map((p: { object: string; relation: string }) => where(p.object, p.relation, t.anchorObject)).join(" ") }; }
+    case "starpathPositionSequence": {
+      const steps = t.steps.map((step: { targetId: string }) => t.placements.find((x: { id: string }) => x.id === step.targetId));
+      return { say: steps.map((p: { object: string; relation: string }) => where(p.object, p.relation, t.anchorObject)).join(" ") };
+    }
     default: return null;
   }
 }

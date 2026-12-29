@@ -119,6 +119,8 @@ function check(task: PracticeTask, label: string) {
       const target = placements.find((placement) => placement.id === id);
       assert(target, `${label} points at a missing object.`);
       assert.equal(placements.filter((placement) => placement.object === target.object && placement.relation === target.relation).length, 1, `${label} shows two ${target.object}s ${target.relation} the anchor.`);
+      // G7 (Sean, 29 Dec): every clue object shows twice, in the right spot and a wrong one, so the position word decides.
+      if (t.kind === "starpathPositionSequence") assert.equal(placements.filter((placement) => placement.object === target.object).length, 2, `${label}: the ${target.object} in a clue does not also show in a wrong spot.`);
     }
   }
   // Spoken shape names would answer these: the odd one out reads "circle, circle, square", and a
@@ -269,17 +271,18 @@ for (let week = 1; week <= 7; week += 1) {
     assert(prompts(tasks).every((p) => !w4.has(p)), `Week 6 Lesson ${lesson} repeats a Week 4 question.`);
   }
   assert.notDeepEqual(prompts(run("ground-space-w6-l1")), prompts(run("ground-space-w6-l2")), "Week 6 Lessons 1 and 2 ask the same questions.");
-  // W6 L3: a real treasure, and every clue object shows twice so the position word decides.
+  // W6 L3: a real treasure (check() makes every clue object show twice, so the position word decides).
   const treasure = run("ground-space-w6-l3");
   assert(prompts(treasure).every((p) => !w4.has(p)), "Week 6 Lesson 3 repeats a Week 4 question.");
   for (const t of treasure.filter((task) => task.kind === "starpathPositionSequence")) {
-    const placements = t.placements as Spot[];
     const steps = t.steps as Array<{ targetId: string }>;
-    for (const step of steps) {
-      const object = placements.find((spot) => spot.id === step.targetId)!.object;
-      assert.equal(placements.filter((spot) => spot.object === object).length, 2, `Week 6 Lesson 3: the ${object} in a clue does not also show in a wrong spot.`);
+    assert.equal((t.placements as Spot[]).find((spot) => spot.id === steps.at(-1)!.targetId)!.object, "crystal", "Week 6 Lesson 3 never ends at the treasure.");
+  }
+  // W4 L3 and W8 L3 Follow the Clues keep three clues, each one's own position word.
+  for (const lessonId of ["ground-space-w4-l3", "ground-space-w8-l3"]) {
+    for (const t of run(lessonId).filter((task) => task.kind === "starpathPositionSequence")) {
+      assert.equal((t.steps as unknown[]).length, 3, `${lessonId} Follow the Clues does not have three clues.`);
     }
-    assert.equal(placements.find((spot) => spot.id === steps.at(-1)!.targetId)!.object, "crystal", "Week 6 Lesson 3 never ends at the treasure.");
   }
   // W7: L1 builds planets; L2 places the object just built; L3 asks about that scene.
   for (const t of run("ground-space-w7-l1")) assert(/planet/.test(String(t.objectId)), `Week 7 Lesson 1 builds a ${t.objectId}, not a planet.`);
