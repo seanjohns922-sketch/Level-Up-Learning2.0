@@ -274,11 +274,11 @@ export function l2BuildPicsTask(round: number, target: number): PracticeTask {
 }
 
 // ── Column-graph generators (the defining Year 2 representation) ──────────────
-export function buildColumnsTask(round: number, target: number): PracticeTask {
+export function buildColumnsTask(round: number, target: number, prompt = "Build the column graph — make each bar reach its number."): PracticeTask {
   const { survey, categories } = cats(round, { build: true });
   return {
     kind: "statisticaGraph", mode: "build", target, display: "columns", categories,
-    prompt: "Build the column graph — make each bar reach its number.",
+    prompt,
     speakText: `${survey.question} Use plus and minus to make each column the right height.`,
     feedback: { correct: "Your column graph matches the data.", wrong: "Check each bar against the scale on the side." },
   };
@@ -289,8 +289,7 @@ export function buildColumnsTask(round: number, target: number): PracticeTask {
  * activity's round less the gap is the picture-graph activity's round.
  */
 export function sameDataColumnsTask(round: number, target: number): PracticeTask {
-  const task = buildColumnsTask(round - ACTIVITY_ROUND_GAP, target);
-  return { ...task, prompt: "Show the same data as a column graph — make each bar reach its number." };
+  return buildColumnsTask(round - ACTIVITY_ROUND_GAP, target, "Show the same data as a column graph — make each bar reach its number.");
 }
 export function readColumnsTask(round: number, target: number): PracticeTask {
   const { survey, categories: drawn } = cats(round + 1);
