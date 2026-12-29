@@ -58,7 +58,7 @@ export function writeSessionQuizModule(root: string, target: string) {
   const exports = `
 export function buildQuizQuestionsFor({ year, week, isMeasurementRealm, quizWeekPlan, year7QuizAttempt = 0 }) ${build}
 export function buildSafeQuizQuestionsFor(args) { const buildQuizQuestions = () => buildQuizQuestionsFor(args); const quizRealmId = args.isMeasurementRealm ? "measurement" : "number"; const { year, week } = args; ${buildSafe.slice(1)}
-export { isQuizQuestionSafe, getQuizQuestionOptions, getQuizCorrectAnswer };
+export { isQuizQuestionSafe, getQuizQuestionOptions, getQuizCorrectAnswer, buildQuizMistakeReviewItems };
 `;
   const output = ts.transpileModule(stubs + head + exports, {
     compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext, jsx: ts.JsxEmit.React, jsxFactory: "__stub", jsxFragmentFactory: "__stub" },

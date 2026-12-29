@@ -66,6 +66,7 @@ import { Volume2, Sparkles, Zap, Check, Gem, Square, ArrowRight } from "lucide-r
 import { getSkillCoaching, resolveCoachingKey } from "@/lib/skill-coaching";
 import { isFinalProgramWeek } from "@/lib/program-weeks";
 import { buildPostTestRoute } from "@/lib/assessment-routes";
+import { practiceTaskReview, recordReviewAnswer, reviewAnswerText, type RecordedReviewAnswer } from "@/lib/practice-task-answer";
 import type { TeacherAttemptQuestion } from "@/lib/teacher-insights";
 import { buildAssessmentQuestionSnapshots, type ReplayQuestionSource } from "@/lib/assessment-replay";
 import {
@@ -6229,6 +6230,9 @@ function buildYear2WeeklyQuizQuestions(
   return buildStructuredWeeklyQuizQuestions(weekPlan, questionsPerLesson);
 }
 
+/** One hands-on or lesson-activity quiz answer. `review` stays on the device: it is shown in the quiz review only. */
+type QuizActivityResult = { attempted: boolean; correct: boolean; response?: string; review?: RecordedReviewAnswer };
+
 function isQuizQuestionCorrect(
   q: QuizQuestion,
   quizAnswers: Record<string, number>,
@@ -6237,7 +6241,7 @@ function isQuizQuestionCorrect(
   quizChartDone: Record<string, boolean>,
   quizMabAnswers: Record<string, { tens: number; ones: number; touched: boolean }>,
   quizMoneyAnswers: Record<string, { attempted: boolean; correct: boolean }>,
-  quizLessonActivityResults: Record<string, { attempted: boolean; correct: boolean; response?: string }>
+  quizLessonActivityResults: Record<string, QuizActivityResult>
 ) {
   if (q.kind === "lessonActivity" || q.kind === "practiceTask") {
     return quizLessonActivityResults[q.id]?.correct === true;
@@ -6284,7 +6288,7 @@ function buildLessonBreakdown(
   quizChartDone: Record<string, boolean>,
   quizMabAnswers: Record<string, { tens: number; ones: number; touched: boolean }>,
   quizMoneyAnswers: Record<string, { attempted: boolean; correct: boolean }>,
-  quizLessonActivityResults: Record<string, { attempted: boolean; correct: boolean; response?: string }>,
+  quizLessonActivityResults: Record<string, QuizActivityResult>,
   questionsPerLesson: number,
   lessonTitleLookup?: Record<number, string>
 ): LessonBreakdown[] {
@@ -6336,7 +6340,7 @@ function buildQuizQuestionResults(
   quizChartDone: Record<string, boolean>,
   quizMabAnswers: Record<string, { tens: number; ones: number; touched: boolean }>,
   quizMoneyAnswers: Record<string, { attempted: boolean; correct: boolean }>,
-  quizLessonActivityResults: Record<string, { attempted: boolean; correct: boolean; response?: string }>
+  quizLessonActivityResults: Record<string, QuizActivityResult>
 ): TeacherAttemptQuestion[] {
   return questions.map((q) => {
     let selectedAnswer: string | null = null;
@@ -6442,7 +6446,7 @@ function buildQuizMistakeReviewItems(
   quizChartDone: Record<string, boolean>,
   quizMabAnswers: Record<string, { tens: number; ones: number; touched: boolean }>,
   quizMoneyAnswers: Record<string, { attempted: boolean; correct: boolean }>,
-  quizLessonActivityResults: Record<string, { attempted: boolean; correct: boolean; response?: string }>,
+  quizLessonActivityResults: Record<string, QuizActivityResult>,
   weekNumber: number,
   lessonTitleLookup?: Record<number, string>,
   /** Review cards that replay the method and say the real line: Ground and Level 1, or Level 2 and 3 Number. */
@@ -6465,16 +6469,22 @@ function buildQuizMistakeReviewItems(
       question?.lessonTag ??
       (result.lessonTag ? Number(result.lessonTag) : null);
     const safeLessonNumber = typeof lessonNumber === "number" && Number.isFinite(lessonNumber) ? lessonNumber : null;
-    const why = showMeWhyCards ? quizShowMeWhy(showMeWhyCards, question, result.selectedAnswer, result.correctAnswer) : null;
+    // Hands-on items show what the card reported, in words, as the lesson wrong-answer sheet does.
+    const task = question?.kind === "practiceTask" ? question.practiceTask : undefined;
+    const taskReview = task ? practiceTaskReview(task, quizLessonActivityResults[question!.id]?.review) : null;
+    const studentAnswer = taskReview?.studentAnswer ?? reviewAnswerText(result.selectedAnswer, task);
+    const correctAnswer = taskReview?.correctAnswer ?? reviewAnswerText(result.correctAnswer, task);
+    const explanation = question?.feedbackIncorrect ?? taskReview?.explanation;
+    const why = showMeWhyCards ? quizShowMeWhy(showMeWhyCards, question, studentAnswer, correctAnswer) : null;
     return [{
       id: result.questionId ?? question?.id ?? `quiz-mistake-${index + 1}`,
       questionNumber: index + 1,
       prompt: result.prompt || question?.prompt || "Quiz question",
-      studentAnswer: result.selectedAnswer ?? "Incorrect attempt",
-      correctAnswer: result.correctAnswer ?? "See the correct option",
+      studentAnswer,
+      correctAnswer,
       explanation: why
-        ? joinLines([why.line, question?.feedbackIncorrect]) || (result.correctAnswer ? `The answer is ${result.correctAnswer}.` : null)
-        : question?.feedbackIncorrect ?? "Review the key idea, then continue your adventure.",
+        ? joinLines([why.line, question?.feedbackIncorrect]) || (correctAnswer ? `The answer is ${correctAnswer}.` : null)
+        : explanation ?? "Review the key idea, then continue your adventure.",
       replay: why?.plan ?? null,
       week: weekNumber,
       lesson: safeLessonNumber,
@@ -8797,7 +8807,7 @@ function SessionPage({
     Record<string, { attempted: boolean; correct: boolean }>
   >({});
   const [quizLessonActivityResults, setQuizLessonActivityResults] = useState<
-    Record<string, { attempted: boolean; correct: boolean; response?: string }>
+    Record<string, QuizActivityResult>
   >({});
   const [quizSubmitted, setQuizSubmitted] = useState(false);
   const quizSavingRef = useRef(false);
@@ -9784,15 +9794,15 @@ function SessionPage({
                                 ...prev,
                                 [currentQuiz.id]: { attempted: true, correct: true },
                               })),
-                            markWrong: () =>
+                            markWrong: (studentAnswer, correctAnswer) =>
                               setQuizLessonActivityResults((prev) => ({
                                 ...prev,
-                                [currentQuiz.id]: { attempted: true, correct: false },
+                                [currentQuiz.id]: { attempted: true, correct: false, review: recordReviewAnswer(studentAnswer, correctAnswer) },
                               })),
                             markAttempted: () =>
                               setQuizLessonActivityResults((prev) => ({
                                 ...prev,
-                                [currentQuiz.id]: { attempted: true, correct: prev[currentQuiz.id]?.correct ?? false },
+                                [currentQuiz.id]: { ...prev[currentQuiz.id], attempted: true, correct: prev[currentQuiz.id]?.correct ?? false },
                               })),
                           }}
                         />

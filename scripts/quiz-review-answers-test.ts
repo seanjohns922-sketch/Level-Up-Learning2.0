@@ -1,0 +1,141 @@
+// X4 (approved 29 Dec 2026): a weekly quiz review shows the child's answer, the right answer and
+// the item's explanation, in words, in every realm, as the lesson wrong-answer sheet does.
+// Nothing new goes to the server: the hands-on answer is kept on the device for the review.
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { pathToFileURL } from "node:url";
+import type { PracticeTask } from "@/data/activities/year1/practice-task";
+import { getProgramForYear } from "@/data/programs/index";
+import { getCurriculumPlan } from "@/data/programs/genres";
+import { getStatisticaWeeklyQuizTasks } from "@/data/activities/statistica/weeklyQuizBank";
+import { getChanceHollowWeeklyQuizTasks } from "@/data/activities/chanceHollow/weeklyQuizBank";
+import { getPatternPeaksWeeklyQuizTasks } from "@/data/activities/patternPeaks/weeklyQuizBank";
+import { getStarpathQuizTasks } from "@/data/activities/starpath/ground/week1Quiz";
+import { getLastProgramWeek } from "@/lib/program-weeks";
+import { practiceTaskReview, recordReviewAnswer, reviewAnswerText } from "@/lib/practice-task-answer";
+import { writeSessionQuizModule } from "@/scripts/content-guards/session-quiz-module";
+
+const root = process.cwd();
+const read = (file: string) => fs.readFileSync(path.join(root, file), "utf8");
+// What a child must never read in a review: ids, saved objects, status markers and the old placeholders.
+const RAW = /^(?:[{[]|(?:completed|correct|incorrect|undefined|null)$|[a-z]{1,4}\d+(?:[_-]\d+)*$|[a-z]+(?:_[a-z0-9]+)+$|[a-z]+(?:-[a-z]+)*-\d+$)/i;
+const OLD_PLACEHOLDERS = /Incorrect attempt|See the correct option/;
+const assertWords = (value: string | null | undefined, where: string) => {
+  if (value == null) return;
+  assert.ok(!RAW.test(value.trim()), `${where} shows a code: ${JSON.stringify(value)}`);
+};
+type Labelled = { id: string; label: string };
+const firstOption = (task: PracticeTask): Labelled | null => {
+  const options = (task as { options?: unknown }).options;
+  const option = Array.isArray(options) ? (options as Labelled[]).find((item) => typeof item?.id === "string" && typeof item?.label === "string") : null;
+  return option ?? null;
+};
+// Every option id in a realm quiz bank, so a pressed option is checked to read in words.
+const optionIds = (task: PracticeTask): string[] => {
+  const options = (task as { options?: unknown }).options;
+  return Array.isArray(options) ? (options as { id?: unknown }[]).flatMap((item) => (typeof item?.id === "string" ? [item.id] : [])) : [];
+};
+
+// 1. Words, never codes.
+assert.equal(reviewAnswerText("true"), "Yes");
+assert.equal(reviewAnswerText("false"), "No");
+assert.equal(reviewAnswerText(JSON.stringify({ degrees: 40 })), "40°");
+assert.equal(reviewAnswerText("c0_0"), null);
+assert.equal(reviewAnswerText("incorrect"), null);
+assert.equal(reviewAnswerText("completed"), null);
+assert.equal(reviewAnswerText("1,200"), "1,200");
+assert.equal(reviewAnswerText("3/4"), "3/4");
+assert.equal(reviewAnswerText("17:05"), "17:05");
+const collect = { kind: "statisticaCollect", categories: [{ id: "apple", label: "Apple" }, { id: "pear", label: "Pear" }] } as unknown as PracticeTask;
+assert.equal(reviewAnswerText(JSON.stringify({ collected: ["c0_0", "c1_0"], chosen: "apple" }), collect), "Apple");
+assert.equal(reviewAnswerText("2,5", collect), "Apple: 2, Pear: 5");
+assert.equal(reviewAnswerText("pear", collect), "Pear");
+const disguise = { kind: "starpathShapeDisguise", options: [{ id: "quiz-close-101", shape: "rectangle" }, { id: "quiz-shape-101", shape: "triangle" }] } as unknown as PracticeTask;
+assert.equal(reviewAnswerText("quiz-close-101", disguise), "Rectangle");
+assert.equal(reviewAnswerText("quiz-other-102"), null);
+
+// 2. The session quiz (Number Nexus and Measurelands, Ground to Level 6): every missed hands-on
+//    item carries the child's answer, the right answer and its explanation into the review.
+const session = await import(pathToFileURL(writeSessionQuizModule(root, path.join(fs.mkdtempSync(path.join(os.tmpdir(), "quiz-review-")), "session-quiz.mjs"))).href);
+let handsOn = 0;
+let fromTask = 0;
+for (const year of ["Prep", "Year 1", "Year 2", "Year 3", "Year 4", "Year 5", "Year 6"]) {
+  for (const isMeasurementRealm of [false, true]) {
+    const realmId = isMeasurementRealm ? "measurement" : "number";
+    const plan = isMeasurementRealm ? getCurriculumPlan(year, "measurement") : getProgramForYear(year);
+    for (let week = 1; week < getLastProgramWeek(realmId, year); week += 1) {
+      const where = `${realmId} ${year} Week ${week}`;
+      const questions = session.buildQuizQuestionsFor({ year, week: String(week), isMeasurementRealm, quizWeekPlan: plan.find((item: { week: number }) => item.week === week) });
+      if (!Array.isArray(questions) || questions.length === 0) continue;
+      const tasks = questions.filter((question: { kind: string }) => question.kind === "practiceTask");
+      if (tasks.length === 0) continue;
+      // What the cards report: an option id (or a typed value) for the child, and, for some, the right answer.
+      const recorded = Object.fromEntries(tasks.map((question: { id: string; practiceTask: PracticeTask }, index: number) => [question.id, {
+        attempted: true,
+        correct: false,
+        review: recordReviewAnswer(firstOption(question.practiceTask)?.id ?? "7", index % 2 ? "42 cm" : null),
+      }]));
+      const items = session.buildQuizMistakeReviewItems(questions, {}, {}, {}, {}, {}, {}, recorded, week, {}, false);
+      for (const item of items) {
+        const question: { id: string; kind: string; practiceTask?: PracticeTask; feedbackIncorrect?: string } | undefined = questions.find((candidate: { id: string }) => candidate.id === item.id);
+        assertWords(item.studentAnswer, `${where} Q${item.questionNumber} "Your answer"`);
+        assertWords(item.correctAnswer, `${where} Q${item.questionNumber} "Correct answer"`);
+        if (question?.kind !== "practiceTask") continue;
+        handsOn += 1;
+        const task = question.practiceTask as PracticeTask;
+        const index = tasks.indexOf(question);
+        const option = firstOption(task);
+        assert.equal(item.studentAnswer, option ? option.label : "7", `${where} Q${item.questionNumber} drops the child's answer.`);
+        if (index % 2) assert.equal(item.correctAnswer, "42 cm", `${where} Q${item.questionNumber} drops the right answer the card reported.`);
+        else if (item.correctAnswer) fromTask += 1;
+        assert.ok(!OLD_PLACEHOLDERS.test(`${item.studentAnswer} ${item.correctAnswer}`), `${where} Q${item.questionNumber} still shows a placeholder.`);
+        const wrong = (task as { feedback?: { wrong?: string } }).feedback?.wrong;
+        assert.equal(item.explanation, question.feedbackIncorrect ?? (wrong?.trim() ? wrong : practiceTaskReview(task).explanation), `${where} Q${item.questionNumber} does not explain the item.`);
+      }
+    }
+  }
+}
+assert.ok(handsOn > 500, `Only ${handsOn} hands-on session quiz items were reviewed.`);
+
+// 3. The realm quizzes (Starpath, Statistica, Chance Hollow, Pattern Peaks; Levels 7–8 share the
+//    component): an option id the child pressed reads as its label, and the right answer is words.
+const banks: [string, PracticeTask[] | null][] = [];
+for (const level of ["ground", "level-1", "level-2", "level-3", "level-4", "level-5", "level-6"]) for (let week = 1; week <= 7; week += 1) banks.push([`Starpath ${level} W${week}`, getStarpathQuizTasks(level, week)]);
+for (let level = 1; level <= 6; level += 1) for (let week = 1; week <= 5; week += 1) banks.push([`Statistica L${level} W${week}`, getStatisticaWeeklyQuizTasks(level, week)]);
+for (let level = 3; level <= 6; level += 1) for (let week = 1; week <= 5; week += 1) banks.push([`Chance L${level} W${week}`, getChanceHollowWeeklyQuizTasks(level, week)]);
+for (let level = 3; level <= 6; level += 1) for (let week = 1; week <= 7; week += 1) banks.push([`Pattern L${level} W${week}`, getPatternPeaksWeeklyQuizTasks(level, week)]);
+let realmItems = 0;
+for (const [where, tasks] of banks) {
+  for (const [index, task] of (tasks ?? []).entries()) {
+    const option = firstOption(task);
+    if (option) assert.equal(reviewAnswerText(option.id, task), option.label, `${where} Q${index + 1}: a pressed option does not read as its label.`);
+    for (const id of optionIds(task)) assertWords(reviewAnswerText(id, task), `${where} Q${index + 1} pressed option ${id}`);
+    assertWords(practiceTaskReview(task).correctAnswer, `${where} Q${index + 1} "Correct answer"`);
+    realmItems += 1;
+  }
+}
+assert.ok(realmItems > 1000, `Only ${realmItems} realm quiz items were checked.`);
+
+// 4. Every quiz component routes its review through the shared words-only helpers.
+const sessionSource = read("app/session/page.tsx");
+assert.match(sessionSource, /markWrong: \(studentAnswer, correctAnswer\) =>[\s\S]{0,200}review: recordReviewAnswer\(studentAnswer, correctAnswer\)/, "The session quiz drops the hands-on answer.");
+assert.match(sessionSource, /practiceTaskReview\(task, quizLessonActivityResults\[question!\.id\]\?\.review\)/, "The session quiz review ignores the saved answer.");
+assert.doesNotMatch(sessionSource, /See the correct option/, "The session quiz review still says 'See the correct option'.");
+// The Ground and Level 1 Measurelands quiz cards (and Level 5 24-hour time) report what the child chose, in words.
+for (const [file, report] of [
+  ["components/measurelands/MeasurelandsCompareTaskCard.tsx", "onWrong(item.label)"],
+  ["components/measurelands/MeasurelandsPathTaskCard.tsx", "onWrong(measurePathLabel(path))"],
+  ["components/measurelands/MeasurelandsValidityTaskCard.tsx", "onWrong(explorerLabel(idx))"],
+  ["components/measurelands/MeasurelandsTime24Card.tsx", "onWrong(o)"],
+] as const) assert.ok(read(file).includes(report), `${file} no longer reports the child's answer.`);
+const voyage = read("components/starpath/StarpathVoyageQuiz.tsx");
+assert.match(voyage, /return reviewAnswerText\(response, task\) \?\? "Incorrect attempt";/, "The realm quiz review can show a raw answer.");
+assert.match(voyage, /return reviewAnswerText\(taskCorrectAnswer\(task\), task\)/, "The realm quiz review can show a raw right answer.");
+assert.match(voyage, /getPracticeTaskWrongExplanation\(reviewTask\)/, "The realm quiz review does not use the item's explanation.");
+for (const file of ["app/level8/quiz/page.tsx", "app/level7/quiz/page.tsx"]) assert.ok(fs.existsSync(path.join(root, file)));
+assert.match(read("components/lesson/level8/QuizClient.tsx"), /StarpathVoyageQuiz/, "Level 8 quizzes no longer use the shared quiz review.");
+assert.match(read("components/lesson/cave7/Cave7QuizClient.tsx"), /StarpathVoyageQuiz/, "Level 7 quizzes no longer use the shared quiz review.");
+
+console.log(`Quiz review answers passed: ${handsOn} session hands-on items carry the child's answer, the right answer and the explanation (${fromTask} right answers from the task itself); ${realmItems} realm quiz items read in words.`);

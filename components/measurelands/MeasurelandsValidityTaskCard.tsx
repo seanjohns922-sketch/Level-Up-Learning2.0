@@ -6,6 +6,7 @@ import OptionReadAloudButton from "@/components/OptionReadAloudButton";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
 import { BlockRod, MeasuredObject, PathShell, UNIT_PX } from "@/components/measurelands/MeasurelandsPathTaskCard";
 import { introSpeaker } from "@/components/measurelands/introSpeaker";
+import { explorerLabel, MEASURE_FLAW_LABEL } from "@/lib/practice-task-answer";
 
 type ValidityTask = Extract<PracticeTask, { kind: "measureValidity" }>;
 type Flaw = "none" | "gap" | "overlap";
@@ -136,7 +137,7 @@ function IntroScene({ task, onCorrect }: { task: ValidityTask; onCorrect: () => 
 }
 
 /* ── Activity A: which measurement is correct? ── */
-function ChooseScene({ task, onCorrect, onWrong }: { task: ValidityTask; onCorrect: () => void; onWrong: () => void }) {
+function ChooseScene({ task, onCorrect, onWrong }: { task: ValidityTask; onCorrect: () => void; onWrong: (studentAnswer?: string) => void }) {
   return (
     <PathShell badge={task.badgeLabel ?? "Which Is Correct?"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
       {task.objectImageSrc ? (
@@ -149,14 +150,14 @@ function ChooseScene({ task, onCorrect, onWrong }: { task: ValidityTask; onCorre
           <button
             key={a.id}
             type="button"
-            onClick={() => (a.id === task.correctArrangementId ? onCorrect() : onWrong())}
+            onClick={() => (a.id === task.correctArrangementId ? onCorrect() : onWrong(explorerLabel(idx)))}
             className="relative rounded-[26px] border border-transparent text-left transition hover:-translate-y-0.5 focus:outline-none focus:ring-4 focus:ring-[rgba(167,139,250,0.25)]"
           >
             <span className="absolute right-3 top-3 z-10">
-              <OptionReadAloudButton text={`Explorer ${String.fromCharCode(65 + idx)}`} />
+              <OptionReadAloudButton text={explorerLabel(idx)} />
             </span>
             <div className="mb-1 px-1 text-xs font-black uppercase tracking-[0.16em] text-[#7c3aed]">
-              Explorer {String.fromCharCode(65 + idx)}
+              {explorerLabel(idx)}
             </div>
             <RodFrame>
               <FlawedRod length={task.length} flaw={a.flaw} flawIndex={a.flawIndex} unitPx={32} />
@@ -168,10 +169,10 @@ function ChooseScene({ task, onCorrect, onWrong }: { task: ValidityTask; onCorre
   );
 }
 
-const FLAW_LABEL: Record<Flaw, string> = { none: "Nothing wrong", gap: "Gap", overlap: "Overlap" };
+const FLAW_LABEL: Record<Flaw, string> = MEASURE_FLAW_LABEL;
 
 /* ── Activity B: find the problem ── */
-function DiagnoseScene({ task, onCorrect, onWrong }: { task: ValidityTask; onCorrect: () => void; onWrong: () => void }) {
+function DiagnoseScene({ task, onCorrect, onWrong }: { task: ValidityTask; onCorrect: () => void; onWrong: (studentAnswer?: string) => void }) {
   const options = task.diagnoseOptions ?? (["gap", "overlap", "none"] as Flaw[]);
   return (
     <PathShell badge={task.badgeLabel ?? "Find the Problem"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
@@ -188,7 +189,7 @@ function DiagnoseScene({ task, onCorrect, onWrong }: { task: ValidityTask; onCor
           <button
             key={opt}
             type="button"
-            onClick={() => (opt === (task.flaw ?? "none") ? onCorrect() : onWrong())}
+            onClick={() => (opt === (task.flaw ?? "none") ? onCorrect() : onWrong(FLAW_LABEL[opt]))}
             className="relative flex min-h-[72px] items-center justify-center rounded-[24px] border-2 border-[rgba(214,184,108,0.55)] bg-[#fffaf0] px-2 text-center text-lg font-black text-[#2c1c07] shadow-sm transition hover:-translate-y-0.5 active:scale-[0.98]"
           >
             <span className="absolute right-3 top-3 z-10">
@@ -242,7 +243,7 @@ export function MeasurelandsValidityTaskCard({
 }: {
   task: ValidityTask;
   onCorrect: () => void;
-  onWrong: () => void;
+  onWrong: (studentAnswer?: string) => void;
 }) {
   if (task.scene === "intro") return <IntroScene task={task} onCorrect={onCorrect} />;
   if (task.scene === "choose") return <ChooseScene task={task} onCorrect={onCorrect} onWrong={onWrong} />;

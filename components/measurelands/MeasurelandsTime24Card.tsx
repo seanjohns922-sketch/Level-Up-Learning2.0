@@ -80,7 +80,7 @@ function OptionRow({ task, onCorrect, onWrong }: { task: Time24Task; onCorrect: 
   return (
     <div className="grid grid-cols-3 gap-3">
       {(task.options ?? []).map((o) => (
-        <button key={o} type="button" onClick={() => (o === task.correctOption ? onCorrect() : (setWrong(o), onWrong(), window.setTimeout(() => setWrong(null), 600)))} className={`relative flex min-h-[68px] items-center justify-center rounded-[22px] border-2 px-3 text-2xl font-black tabular-nums text-[#2c1c07] shadow-sm transition hover:-translate-y-0.5 ${wrong === o ? "border-[#C0564E] bg-[#FCE0E0]" : "border-[rgba(214,184,108,0.55)] bg-[#fffaf0]"}`}>
+        <button key={o} type="button" onClick={() => (o === task.correctOption ? onCorrect() : (setWrong(o), onWrong(o), window.setTimeout(() => setWrong(null), 600)))} className={`relative flex min-h-[68px] items-center justify-center rounded-[22px] border-2 px-3 text-2xl font-black tabular-nums text-[#2c1c07] shadow-sm transition hover:-translate-y-0.5 ${wrong === o ? "border-[#C0564E] bg-[#FCE0E0]" : "border-[rgba(214,184,108,0.55)] bg-[#fffaf0]"}`}>
           <span className="absolute right-2 top-2 z-10"><OptionReadAloudButton text={o} /></span>{o}
         </button>
       ))}

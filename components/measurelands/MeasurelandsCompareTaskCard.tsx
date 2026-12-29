@@ -524,7 +524,7 @@ function SortScene({
 }: {
   task: MeasurelandsCompareTask;
   onCorrect: () => void;
-  onWrong: () => void;
+  onWrong: (studentAnswer?: string) => void;
 }) {
   const item = task.objects[0];
   const bins = task.bins ?? [
@@ -542,18 +542,18 @@ function SortScene({
           <DragPiece
             label={`Drag ${item.label} to a basket`}
             className="w-full rounded-[28px]"
-            onPlace={(target) => { if (!target) return; if (target === task.correctOptionId) onCorrect(); else onWrong(); }}
+            onPlace={(target) => { if (!target) return; if (target === task.correctOptionId) onCorrect(); else onWrong(bins.find((bin) => bin.id === target)?.label); }}
           >
             <CompareVisual item={item} showWater />
           </DragPiece>
         </div>
       ) : null}
-      {bins.every((bin) => Object.hasOwn(SUN_PARTS, bin.icon)) ? <SunSlider bins={bins} onChoose={(id) => (id === task.correctOptionId ? onCorrect() : onWrong())} /> : <div className={`mt-4 grid gap-4 ${bins.length >= 4 ? "grid-cols-2 md:grid-cols-4" : "grid-cols-2"}`}>
+      {bins.every((bin) => Object.hasOwn(SUN_PARTS, bin.icon)) ? <SunSlider bins={bins} onChoose={(id) => (id === task.correctOptionId ? onCorrect() : onWrong(bins.find((bin) => bin.id === id)?.label))} /> : <div className={`mt-4 grid gap-4 ${bins.length >= 4 ? "grid-cols-2 md:grid-cols-4" : "grid-cols-2"}`}>
         {bins.map((bin) => (
           <div key={bin.id} className="relative" data-drop-target={bin.id}>
             <button
               type="button"
-              onClick={() => (bin.id === task.correctOptionId ? onCorrect() : onWrong())}
+              onClick={() => (bin.id === task.correctOptionId ? onCorrect() : onWrong(bin.label))}
               className="flex min-h-[120px] w-full flex-col items-center justify-center gap-2 rounded-[26px] border-2 transition hover:-translate-y-1 active:scale-[0.98]"
               style={{
                 borderColor: "rgba(214,184,108,0.6)",
@@ -605,7 +605,7 @@ function OrderScene({
 }: {
   task: MeasurelandsCompareTask;
   onCorrect: () => void;
-  onWrong: () => void;
+  onWrong: (studentAnswer?: string) => void;
 }) {
   const orderedIds = task.orderedIds ?? task.objects.map((o) => o.id);
   const slotCount = orderedIds.length;
@@ -665,7 +665,7 @@ function OrderScene({
         window.setTimeout(() => onCorrect(), 450);
       } else {
         setShake(true);
-        window.setTimeout(() => onWrong(), 700);
+        window.setTimeout(() => onWrong(next.map((pid) => task.objects.find((object) => object.id === pid)?.label ?? pid).join(", ")), 700);
       }
     }
   }
@@ -765,7 +765,7 @@ function SequenceScene({
 }: {
   task: MeasurelandsCompareTask;
   onCorrect: () => void;
-  onWrong: () => void;
+  onWrong: (studentAnswer?: string) => void;
 }) {
   const prefix = task.sequencePrefix ?? [];
   const axis = (prefix[0] ?? task.objects[0])?.axis;
@@ -801,7 +801,7 @@ function SequenceScene({
           <div key={item.id} className="relative">
             <button
               type="button"
-              onClick={() => (item.id === task.correctOptionId ? onCorrect() : onWrong())}
+              onClick={() => (item.id === task.correctOptionId ? onCorrect() : onWrong(item.label))}
               className="w-full rounded-[28px] border border-transparent transition hover:-translate-y-1 focus:outline-none focus:ring-4 focus:ring-[rgba(167,139,250,0.25)]"
             >
               <CompareVisual item={item} compact showWater={isFill} />

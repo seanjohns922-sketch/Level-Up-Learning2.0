@@ -3,6 +3,7 @@
 import FeedbackValue from "@/components/FeedbackValue";
 import { MathFormattedText } from "@/components/FractionText";
 import { level7Answer } from "@/lib/level7-answer";
+import { getPracticeTaskWrongExplanation, reviewAnswerText } from "@/lib/practice-task-answer";
 import { useBankedXp } from "@/components/lesson/useBankedXp";
 import { QUIZ_PASS_XP } from "@/lib/xp-rules";
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
@@ -110,12 +111,9 @@ function reviewSpec(task: PracticeTask) {
 const reviewUnit = (task: PracticeTask) => reviewSpec(task)?.unit;
 const reviewLabels = (task: PracticeTask) => reviewSpec(task)?.labels;
 
+/** The child's answer in words: option and category ids become labels, and a raw code is never shown. */
 function studentAnswerForReview(task: PracticeTask, response?: string) {
-  if (!response?.trim()) return "Incorrect attempt";
-  if (response.includes(" | ")) return response.split(" | ").map((part) => optionLabel(task, part)).join("; ");
-  if (response.includes(",")) return response.split(",").map((part) => categoryLabel(task, part)).join(", ");
-  const option = optionLabel(task, response);
-  return option === response ? categoryLabel(task, response) : option;
+  return reviewAnswerText(response, task) ?? "Incorrect attempt";
 }
 
 /** The real answer to a star-map question: the place to find, the moves to follow, or the step that breaks a route. */
@@ -133,6 +131,10 @@ function starMapAnswer(task: PracticeTask): string | null {
 }
 
 function correctAnswerForReview(task: PracticeTask) {
+  return reviewAnswerText(taskCorrectAnswer(task), task) ?? "See the data model shown in the question";
+}
+
+function taskCorrectAnswer(task: PracticeTask): string | null {
   if ("answer" in task && typeof task.answer === "string") return task.answer;
   if ("correctOptionIds" in task && Array.isArray(task.correctOptionIds) && task.correctOptionIds.length > 0) {
     return task.correctOptionIds.map((optionId) => optionLabel(task, optionId)).join(" or ");
@@ -163,7 +165,7 @@ function correctAnswerForReview(task: PracticeTask) {
     );
     if (categoryCounts.length > 0) return categoryCounts.join(", ");
   }
-  return "See the data model shown in the question";
+  return null;
 }
 
 function lessonOrder(length: number) {
@@ -686,7 +688,7 @@ export default function StarpathVoyageQuiz({
                   const reviewTask = orderedTasks[questionIndex]!;
                   const reviewCtx = { picked: responses[String(questionIndex)], correctAnswer: correctAnswerForReview(reviewTask) };
                   const why = !showMeWhyCards ? null : levelNumber >= 2 ? showMeWhyRealmReview(reviewTask, reviewCtx) : showMeWhyReview(reviewTask, reviewCtx);
-                  const reviewLine = why?.line ?? taskFeedback(reviewTask)?.wrong ?? "Review this question and try the quiz again.";
+                  const reviewLine = why?.line ?? getPracticeTaskWrongExplanation(reviewTask);
                   return (
                     <div key={questionIndex} className="rounded-2xl border-2 bg-white p-5 shadow-[0_5px_0_rgba(15,23,42,0.06)] border-[var(--quiz-border)] text-[var(--quiz-ink)]">
                       <div className="flex items-center justify-between gap-3">

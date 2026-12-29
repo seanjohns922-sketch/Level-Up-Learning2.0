@@ -8,6 +8,7 @@ import { Compass, Undo2 } from "lucide-react";
 import OptionReadAloudButton from "@/components/OptionReadAloudButton";
 import ReadAloudBtn from "@/components/ReadAloudBtn";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
+import { measurePathLabel } from "@/lib/practice-task-answer";
 import { ADD_UNIT_TARGET, AddUnitsStage } from "@/components/measurelands/MeasurelandsMeasureStage";
 import { addUnitsKind, orderEnds } from "@/lib/measurelands-level1-hands-on";
 import { OrderPiece, OrderPodium } from "@/components/drag/OrderPodium";
@@ -456,7 +457,7 @@ function IntroScene({ task, onCorrect }: { task: MeasurePathTask; onCorrect: () 
 }
 
 /* ── Activity A: count the units along the path ── */
-function CountScene({ task, onCorrect, onWrong }: { task: MeasurePathTask; onCorrect: () => void; onWrong: () => void }) {
+function CountScene({ task, onCorrect, onWrong }: { task: MeasurePathTask; onCorrect: () => void; onWrong: (studentAnswer?: string) => void }) {
   const unitPx = commonPathUnit([], task.pathLength ?? 0);
   return (
     <PathShell badge={task.badgeLabel ?? "Count the Blocks"} prompt={task.prompt} speakText={task.speakText ?? task.prompt}>
@@ -471,7 +472,7 @@ function CountScene({ task, onCorrect, onWrong }: { task: MeasurePathTask; onCor
           <button
             key={value}
             type="button"
-            onClick={() => (value === task.correctAnswer ? onCorrect() : onWrong())}
+            onClick={() => (value === task.correctAnswer ? onCorrect() : onWrong(String(value)))}
             className="relative flex min-h-[88px] items-center justify-center rounded-[24px] border-2 border-[rgba(214,184,108,0.55)] bg-[#fffaf0] text-5xl font-black text-[#2c1c07] shadow-sm transition hover:-translate-y-0.5 active:scale-[0.98]"
           >
             <span className="absolute right-3 top-3 z-10">
@@ -486,7 +487,7 @@ function CountScene({ task, onCorrect, onWrong }: { task: MeasurePathTask; onCor
 }
 
 /* ── Activity B: which path is longer? ── */
-function CompareScene({ task, onCorrect, onWrong }: { task: MeasurePathTask; onCorrect: () => void; onWrong: () => void }) {
+function CompareScene({ task, onCorrect, onWrong }: { task: MeasurePathTask; onCorrect: () => void; onWrong: (studentAnswer?: string) => void }) {
   const level1 = useLevel1Look();
   const unitPx = level1 ? Math.min(40, 420 / Math.max(1, ...(task.paths ?? []).map((path) => path.length))) : commonPathUnit(task.paths ?? []);
   const paths = task.paths ?? [];
@@ -497,7 +498,7 @@ function CompareScene({ task, onCorrect, onWrong }: { task: MeasurePathTask; onC
           <button
             key={path.id}
             type="button"
-            onClick={() => (path.id === task.correctPathId ? onCorrect() : onWrong())}
+            onClick={() => (path.id === task.correctPathId ? onCorrect() : onWrong(measurePathLabel(path)))}
             className="relative rounded-[26px] border border-transparent text-left transition hover:-translate-y-1 focus:outline-none focus:ring-4 focus:ring-[rgba(167,139,250,0.25)]"
           >
             <span className="absolute right-3 top-3 z-10">
@@ -607,7 +608,7 @@ function OrderScene({ task, onCorrect, onWrong }: { task: MeasurePathTask; onCor
   );
 }
 
-function SameScene({ task, onCorrect, onWrong }: { task: MeasurePathTask; onCorrect: () => void; onWrong: () => void }) {
+function SameScene({ task, onCorrect, onWrong }: { task: MeasurePathTask; onCorrect: () => void; onWrong: (studentAnswer?: string) => void }) {
   const unitPx = commonPathUnit(task.paths ?? [], task.pathLength ?? 0);
   const paths = task.paths ?? [];
   return (
@@ -624,7 +625,7 @@ function SameScene({ task, onCorrect, onWrong }: { task: MeasurePathTask; onCorr
           <button
             key={path.id}
             type="button"
-            onClick={() => (path.id === task.correctPathId ? onCorrect() : onWrong())}
+            onClick={() => (path.id === task.correctPathId ? onCorrect() : onWrong(measurePathLabel(path)))}
             className="relative rounded-[26px] border border-[rgba(214,184,108,0.3)] bg-[rgba(255,252,245,0.9)] p-3 text-left transition hover:-translate-y-1"
           >
             <span className="absolute right-3 top-3 z-10">
@@ -646,7 +647,7 @@ function SameScene({ task, onCorrect, onWrong }: { task: MeasurePathTask; onCorr
  * Prep-friendly construction: the path is correct the moment the right number
  * of units is placed (auto-success, no wrong-answer penalty). Remove lets a
  * child undo and recount while building. */
-function BuildScene({ task, onCorrect }: { task: MeasurePathTask; onCorrect: () => void; onWrong: () => void }) {
+function BuildScene({ task, onCorrect }: { task: MeasurePathTask; onCorrect: () => void; onWrong: (studentAnswer?: string) => void }) {
   const target = task.targetLength ?? 0;
   const maxUnits = task.maxUnits ?? target + 2;
   const kind = unitKindFromHints(task.unitLabel, task.unitEmoji);
@@ -761,7 +762,7 @@ function LayBlocksScene({ task, onCorrect, onWrong }: { task: MeasurePathTask; o
 }
 
 /* ── Year 2: how many MORE / fewer units? (two measured objects + number MCQ) ── */
-function DifferenceScene({ task, onCorrect, onWrong }: { task: MeasurePathTask; onCorrect: () => void; onWrong: () => void }) {
+function DifferenceScene({ task, onCorrect, onWrong }: { task: MeasurePathTask; onCorrect: () => void; onWrong: (studentAnswer?: string) => void }) {
   const unitPx = commonPathUnit(task.paths ?? []);
   const paths = task.paths ?? [];
   return (
@@ -783,7 +784,7 @@ function DifferenceScene({ task, onCorrect, onWrong }: { task: MeasurePathTask; 
           <button
             key={value}
             type="button"
-            onClick={() => (value === task.correctAnswer ? onCorrect() : onWrong())}
+            onClick={() => (value === task.correctAnswer ? onCorrect() : onWrong(String(value)))}
             className="relative flex min-h-[88px] items-center justify-center rounded-[24px] border-2 border-[rgba(214,184,108,0.55)] bg-[#fffaf0] text-5xl font-black text-[#2c1c07] shadow-sm transition hover:-translate-y-0.5 active:scale-[0.98]"
           >
             <span className="absolute right-3 top-3 z-10"><OptionReadAloudButton text={String(value)} /></span>
@@ -801,7 +802,7 @@ function DifferenceScene({ task, onCorrect, onWrong }: { task: MeasurePathTask; 
  * tiles exactly → count them. The payoff: smaller units fit and give a bigger
  * number. `pathLength` = whole big blocks; the rope is that + a half, so the
  * exact small-block count is 2*pathLength + 1 (= correctAnswer). ── */
-function ReMeasureScene({ task, onCorrect, onWrong }: { task: MeasurePathTask; onCorrect: () => void; onWrong: () => void }) {
+function ReMeasureScene({ task, onCorrect, onWrong }: { task: MeasurePathTask; onCorrect: () => void; onWrong: (studentAnswer?: string) => void }) {
   const wholeBig = task.pathLength ?? 5;
   const ropeBigUnits = wholeBig + 0.5;
   const smallCount = task.correctAnswer ?? wholeBig * 2 + 1;
@@ -841,7 +842,7 @@ function ReMeasureScene({ task, onCorrect, onWrong }: { task: MeasurePathTask; o
             <button
               key={value}
               type="button"
-              onClick={() => (value === smallCount ? onCorrect() : onWrong())}
+              onClick={() => (value === smallCount ? onCorrect() : onWrong(String(value)))}
               className="relative flex min-h-[88px] items-center justify-center rounded-[24px] border-2 border-[rgba(214,184,108,0.55)] bg-[#fffaf0] text-5xl font-black text-[#2c1c07] shadow-sm transition hover:-translate-y-0.5 active:scale-[0.98]"
             >
               <span className="absolute right-3 top-3 z-10"><OptionReadAloudButton text={String(value)} /></span>
@@ -857,7 +858,7 @@ function ReMeasureScene({ task, onCorrect, onWrong }: { task: MeasurePathTask; o
 /* ── Year 2 W4 L1 activity 2 — "More or fewer?": predict the inverse
  * relationship. Big blocks left a bit over; will SMALLER blocks give more or
  * fewer? (Always more.) ── */
-function MoreOrFewerScene({ task, onCorrect, onWrong }: { task: MeasurePathTask; onCorrect: () => void; onWrong: () => void }) {
+function MoreOrFewerScene({ task, onCorrect, onWrong }: { task: MeasurePathTask; onCorrect: () => void; onWrong: (studentAnswer?: string) => void }) {
   const wholeBig = task.pathLength ?? 5;
   const label = task.objectLabel ?? "Rope";
   return (
@@ -877,7 +878,7 @@ function MoreOrFewerScene({ task, onCorrect, onWrong }: { task: MeasurePathTask;
           <button
             key={opt}
             type="button"
-            onClick={() => (opt === (task.correctTextOption ?? "More") ? onCorrect() : onWrong())}
+            onClick={() => (opt === (task.correctTextOption ?? "More") ? onCorrect() : onWrong(opt))}
             className="relative flex min-h-[84px] items-center justify-center rounded-[24px] border-2 border-[rgba(214,184,108,0.55)] bg-[#fffaf0] px-8 text-2xl font-black text-[#2c1c07] shadow-sm transition hover:-translate-y-0.5 active:scale-[0.98]"
           >
             <span className="absolute right-3 top-3 z-10"><OptionReadAloudButton text={opt} /></span>
@@ -891,7 +892,7 @@ function MoreOrFewerScene({ task, onCorrect, onWrong }: { task: MeasurePathTask;
 
 /* ── Year 2 W4 L1 activity 3 — "Count the small blocks": fluency. The object is
  * already tiled exactly with small blocks; count them. ── */
-function CountSmallScene({ task, onCorrect, onWrong }: { task: MeasurePathTask; onCorrect: () => void; onWrong: () => void }) {
+function CountSmallScene({ task, onCorrect, onWrong }: { task: MeasurePathTask; onCorrect: () => void; onWrong: (studentAnswer?: string) => void }) {
   const wholeBig = task.pathLength ?? 5;
   const smallCount = task.correctAnswer ?? wholeBig * 2 + 1;
   const label = task.objectLabel ?? "Rope";
@@ -909,7 +910,7 @@ function CountSmallScene({ task, onCorrect, onWrong }: { task: MeasurePathTask; 
           <button
             key={value}
             type="button"
-            onClick={() => (value === smallCount ? onCorrect() : onWrong())}
+            onClick={() => (value === smallCount ? onCorrect() : onWrong(String(value)))}
             className="relative flex min-h-[88px] items-center justify-center rounded-[24px] border-2 border-[rgba(214,184,108,0.55)] bg-[#fffaf0] text-5xl font-black text-[#2c1c07] shadow-sm transition hover:-translate-y-0.5 active:scale-[0.98]"
           >
             <span className="absolute right-3 top-3 z-10"><OptionReadAloudButton text={String(value)} /></span>
@@ -940,7 +941,7 @@ function MeasurementRow({ label, mode, ropeUnits, caption }: { label: string; mo
   );
 }
 
-function CompareAccuracyScene({ task, onCorrect, onWrong }: { task: MeasurePathTask; onCorrect: () => void; onWrong: () => void }) {
+function CompareAccuracyScene({ task, onCorrect, onWrong }: { task: MeasurePathTask; onCorrect: () => void; onWrong: (studentAnswer?: string) => void }) {
   const wholeBig = task.pathLength ?? 6;
   const label = task.objectLabel ?? "Rope";
   const accuracyMode = task.accuracyMode ?? (task.textOptions ? "whyExact" : task.options ? "exactNumber" : "tapExact");
@@ -1023,7 +1024,7 @@ function CompareAccuracyScene({ task, onCorrect, onWrong }: { task: MeasurePathT
             <button
               key={value}
               type="button"
-              onClick={() => (value === smallCount ? onCorrect() : onWrong())}
+              onClick={() => (value === smallCount ? onCorrect() : onWrong(String(value)))}
               className="relative flex min-h-[88px] items-center justify-center rounded-[24px] border-2 border-[rgba(214,184,108,0.55)] bg-[#fffaf0] text-5xl font-black text-[#2c1c07] shadow-sm transition hover:-translate-y-0.5 active:scale-[0.98]"
             >
               <span className="absolute right-3 top-3 z-10"><OptionReadAloudButton text={String(value)} /></span>
@@ -1037,7 +1038,7 @@ function CompareAccuracyScene({ task, onCorrect, onWrong }: { task: MeasurePathT
             <button
               key={opt}
               type="button"
-              onClick={() => (opt === task.correctTextOption ? onCorrect() : onWrong())}
+              onClick={() => (opt === task.correctTextOption ? onCorrect() : onWrong(opt))}
               className="relative flex min-h-[72px] items-center justify-center rounded-[24px] border-2 border-[rgba(214,184,108,0.55)] bg-[#fffaf0] px-12 py-4 text-center text-lg font-black text-[#2c1c07] shadow-sm transition hover:-translate-y-0.5 active:scale-[0.98]"
             >
               <span className="absolute right-3 top-3 z-10"><OptionReadAloudButton text={opt} /></span>
@@ -1365,7 +1366,7 @@ function EstimateDebugOverlay({ task }: { task: MeasurePathTask }) {
 }
 
 // Best guess — pick the sensible estimate (magnitude sense).
-function EstimateGuessScene({ task, onCorrect, onWrong }: { task: MeasurePathTask; onCorrect: () => void; onWrong: () => void }) {
+function EstimateGuessScene({ task, onCorrect, onWrong }: { task: MeasurePathTask; onCorrect: () => void; onWrong: (studentAnswer?: string) => void }) {
   const [selected, setSelected] = useState<number | null>(null);
   const isAnswered = selected !== null;
   const isCorrect = selected === task.correctAnswer;
@@ -1411,7 +1412,7 @@ function EstimateGuessScene({ task, onCorrect, onWrong }: { task: MeasurePathTas
 }
 
 // Guess & check — drag a slider to your estimate, then reveal the real length.
-function EstimateSliderScene({ task, onCorrect, onWrong }: { task: MeasurePathTask; onCorrect: () => void; onWrong: () => void }) {
+function EstimateSliderScene({ task, onCorrect, onWrong }: { task: MeasurePathTask; onCorrect: () => void; onWrong: (studentAnswer?: string) => void }) {
   const actual = task.correctAnswer ?? 6;
   const min = task.estimateMin ?? Math.max(1, actual - 2);
   const max = task.estimateMax ?? actual + 2;
@@ -1464,7 +1465,7 @@ function EstimateSliderScene({ task, onCorrect, onWrong }: { task: MeasurePathTa
 }
 
 // Which is longer — estimate by eye, tap the longer object.
-function EstimateLongerScene({ task, onCorrect, onWrong }: { task: MeasurePathTask; onCorrect: () => void; onWrong: () => void }) {
+function EstimateLongerScene({ task, onCorrect, onWrong }: { task: MeasurePathTask; onCorrect: () => void; onWrong: (studentAnswer?: string) => void }) {
   const pair = task.estimatePair ?? [];
   const [selected, setSelected] = useState<string | null>(null);
   const isAnswered = selected !== null;

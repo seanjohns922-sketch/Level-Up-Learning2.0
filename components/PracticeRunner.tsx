@@ -3,7 +3,8 @@
 import NarratedLessonGuide from "@/components/lesson/NarratedLessonGuide";
 import { taskNeedsPagePrompt } from "@/lib/task-prompt";
 import LowerLessonGuide, { LessonHelpDialog } from "@/components/lesson/LowerLessonGuide";
-import { level1Answer, level1Speech } from "@/lib/level1-answer";
+import { level1Speech } from "@/lib/level1-answer";
+import { chosenOptionLabel, GENERIC_WRONG_EXPLANATION, getPracticeTaskCorrectAnswer, getPracticeTaskWrongExplanation } from "@/lib/practice-task-answer";
 import { Level1LookContext, LessonLevelContext, lessonLevelFromId } from "@/lib/level1-look";
 import { skipJumpPlan, skipJumpPrompt } from "@/lib/level1-hands-on";
 import SkipJumpChoice from "@/components/level1/hands-on/SkipJumpChoice";
@@ -60,7 +61,6 @@ import { chanceTypedKind } from "@/lib/chance-level4-6-hands-on";
 import OptionReadAloudButton from "@/components/OptionReadAloudButton";
 import { MathFormattedText } from "@/components/FractionText";
 import type { LessonPerformanceSummary } from "@/components/lesson/Year2LessonEngine";
-import { POUR_SAME_ID } from "@/data/activities/prepMeasurelands/pour";
 
 type McqTask = Extract<PracticeTask, { kind: "mcq" }>;
 type CountTask = Extract<PracticeTask, { kind: "count" }>;
@@ -192,15 +192,6 @@ function formatActivityBadge(task: PracticeTask) {
   return MEASURE_AXIS_TOPIC[axis ?? "length"];
 }
 
-// Option cards report the chosen option's id ("n20", "b"); the child should see its label.
-function chosenOptionLabel(task: PracticeTask, answer: string): string {
-  const options = (task as { options?: unknown }).options;
-  if (!Array.isArray(options)) return answer;
-  const match = options.find((option): option is { id: string; label: string } =>
-    typeof option === "object" && option !== null && (option as { id?: unknown }).id === answer && typeof (option as { label?: unknown }).label === "string");
-  return match?.label ?? answer;
-}
-
 // Saved with each answer for teacher insights, so the labels stay as they are.
 function formatPracticeTopicLabel(kind: PracticeTask["kind"]) {
   if (kind === "measurementCompare") return "Length Explorer";
@@ -299,170 +290,6 @@ function getPracticeTaskSpeechText(task: PracticeTask) {
     return task.speakText;
   }
   return level1Speech(task) || getPracticeTaskPrompt(task).replace(/_{2,}/g, "how many").replace(/\s*\((\w+) → (\w+)\)/, ", $1 to $2");
-}
-
-function getPracticeTaskCorrectAnswer(task: PracticeTask) {
-  const level1 = level1Answer(task);
-  if (level1) return level1;
-  if (task.kind === "mcq") return task.answer ?? null;
-  if (task.kind === "count") return String(task.count);
-  if (task.kind === "order3") return task.direction === "ASC"
-    ? [...task.numbers].sort((a, b) => a - b).join(", ")
-    : [...task.numbers].sort((a, b) => b - a).join(", ");
-  if (task.kind === "audioPick") return String(task.targetNumber);
-  if (task.kind === "numberHunt") return String(task.targetNumber);
-  if (task.kind === "groupCountVisual") return String(task.answer);
-  if (task.kind === "groundMatch") return String(task.targetNumber);
-  if (task.kind === "groundCollect") return String(task.targetNumber);
-  if (task.kind === "groundBuild") return String(task.targetNumber);
-  if (task.kind === "groundFlash") return String(task.targetNumber);
-  if (task.kind === "groundGrowingCount") return String(task.targetNumber);
-  if (task.kind === "groundHunt") return String(task.targetNumber);
-  if (task.kind === "groundOrderTap") return String(task.targetNumber);
-  if (task.kind === "groundSequence") return String(task.targetNumber);
-  if (task.kind === "groundTapCount") return String(task.targetNumber);
-  if (task.kind === "groundMoveCount") return String(task.targetNumber);
-  if (task.kind === "groundFeed") return String(task.targetNumber);
-  if (task.kind === "groundSoundCount") return String(task.targetNumber);
-  if (task.kind === "starpathShapeMatch") return task.targetShape;
-  if (task.kind === "starpathShapeCompare") return task.answer;
-  if (task.kind === "starpathShapeSort") return `${task.shape} planet`;
-  if (task.kind === "starpathShapeScene") return task.correctObjectId;
-  if (task.kind === "starpathObjectShape") return task.targetShape;
-  if (task.kind === "starpathShapeName") return task.shape;
-  if (task.kind === "starpathShapeTapAll") return `every ${task.targetShape}`;
-  if (task.kind === "starpathOddOneOut") {
-    return task.options.find((option) => option.id === task.oddOptionId)?.shape ?? "the odd shape";
-  }
-  if (task.kind === "starpathCollectMission") {
-    return task.requests.map((request) => `${request.count} ${request.shape}`).join(", ");
-  }
-  if (task.kind === "starpathFinishPicture") {
-    return task.options.find((option) => option.id === task.correctOptionId)?.shape ?? "missing shape";
-  }
-  if (task.kind === "starpathShapeBuilder") return task.objectId;
-  if (task.kind === "starpathBuildShapeIdentify") return task.targetShapes.join(", ");
-  if (task.kind === "starpathBuildMatch") {
-    return task.options.find((option) => option.id === task.correctOptionId)?.objectId ?? "matching build";
-  }
-  if (task.kind === "starpathSpaceMuseum") {
-    return task.options.find((option) => option.id === task.correctOptionId)?.objectId ?? "museum picture";
-  }
-  if (task.kind === "starpathShapeDisguise") return task.shape;
-  if (task.kind === "starpathShapeFaceOff") {
-    return task.options.find((option) => option.id === task.correctOptionId)?.label ?? "comparison";
-  }
-  if (task.kind === "starpathMysteryShape") {
-    const correctOption = task.options.find(
-      (option) => option.id === task.correctOptionId
-    );
-    if (!correctOption) return "mystery shape";
-    return task.mode === "label-repair"
-      ? `${correctOption.shape} labelled ${correctOption.label}`
-      : correctOption.label;
-  }
-  if (task.kind === "measurementCompare") {
-    if (task.correctOptionId === POUR_SAME_ID && task.scene === "pour") return "They hold the same";
-    return task.objects.find((item) => item.id === task.correctOptionId)?.label ?? task.correctOptionId;
-  }
-  if (task.kind === "measurePath") {
-    if (task.scene === "estimateLonger") {
-      return task.estimatePair?.find((item) => item.id === task.correctItemId)?.label ?? task.correctItemId ?? null;
-    }
-    if (typeof task.correctAnswer === "number") return `${task.correctAnswer} small blocks`;
-    if (task.correctPathId) return task.correctPathId;
-  }
-  if (task.kind === "toolChoice") {
-    if (task.correctToolId) {
-      return task.tools?.find((item) => item.id === task.correctToolId)?.label ?? task.correctToolId;
-    }
-    if (task.correctReason) return task.correctReason;
-    if (typeof task.correctCount === "number") return String(task.correctCount);
-  }
-  if (task.kind === "analogClock") {
-    const option = task.options?.find((item) => item.id === task.correctOptionId);
-    if (option) return option.label;
-    if (task.targetMinute === 0) return `${task.targetHour} o'clock`;
-    if (task.targetMinute === 30) return `Half past ${task.targetHour}`;
-    if (task.targetMinute === 15) return `Quarter past ${task.targetHour}`;
-    return `Quarter to ${task.targetHour === 12 ? 1 : task.targetHour + 1}`;
-  }
-  // Chance Hollow — reveal the real answer on a wrong attempt, across the realm.
-  if (task.kind === "chanceScalePortal") {
-    const pct = Math.round(task.targetValue * 100);
-    const dec = String(Number(task.targetValue.toFixed(2)));
-    return task.displayMode === "percent" ? `${pct}%` : task.displayMode === "decimal" ? dec : `${dec} (${pct}%)`;
-  }
-  if (task.kind === "chanceFormMatch") {
-    const correct = task.options.filter((option) => option.correct).map((option) => option.label);
-    return correct.length ? correct.join(" and ") : null;
-  }
-  if (task.kind === "chanceProbabilityForge") return `${task.targetWinning}/${task.total}`;
-  if (task.kind === "chanceSimulationLab") {
-    const first = task.stages[0] ?? 0;
-    const expected = Math.round((first * task.winning) / task.total);
-    return `${expected} ${task.targetName} in ${first} trials`;
-  }
-  if (task.kind === "chanceModelDebugger") {
-    return task.machines.find((machine) => machine.id === task.answerId)?.title ?? null;
-  }
-  if (task.kind === "chanceMasterTrial") {
-    const probability = task.targetWinning / task.total;
-    const expected = Math.round(task.trials * probability);
-    return `${Math.round(probability * 100)}% chance — about ${expected} wins in ${task.trials} trials`;
-  }
-  if (task.kind === "chanceDiceRace") {
-    return task.choices.find((choice) => choice.id === task.answerId)?.label ?? null;
-  }
-  if (task.kind === "chancePredictCount") {
-    const targetCount = task.wedges.filter((wedge) => wedge === task.targetKey).length;
-    const expected = Math.round((task.spins * targetCount) / Math.max(1, task.wedges.length));
-    return `about ${expected} of ${task.spins} spins`;
-  }
-  if (task.kind === "chanceCompare") return task.answer ?? null;
-  if (task.kind === "chanceDependentDraw") return task.answer ?? null;
-  const genericTask = task as Record<string, unknown>;
-  for (const key of ["correctAnswer", "answer", "correctOption", "correctLabel", "correctReason", "targetNumber", "targetDeg"]) {
-    const value = genericTask[key];
-    if (typeof value === "string" || typeof value === "number" || typeof value === "boolean") {
-      return key === "targetDeg" ? `${value}°` : String(value);
-    }
-  }
-  return null;
-}
-
-const GENERIC_WRONG_EXPLANATION = "Look at the clue in the question, then try again.";
-
-function getPracticeTaskWrongExplanation(task: PracticeTask) {
-  if ("feedback" in task && task.feedback && typeof task.feedback === "object" && "wrong" in task.feedback) {
-    const wrong = task.feedback.wrong;
-    if (typeof wrong === "string" && wrong.trim()) return wrong;
-  }
-  switch (task.kind) {
-    case "chanceScalePortal":
-      return "Read the chance, then slide the marker to that exact spot on the scale.";
-    case "chanceFormMatch":
-      return "Two cards name the same chance as the fraction — its decimal and its percentage.";
-    case "chanceProbabilityForge":
-      return "Add or remove parts until the winning share matches the target chance.";
-    case "chanceSimulationLab":
-      return "Expected count = chance × number of trials, rounded to a whole number.";
-    case "chanceModelDebugger":
-      return "A fair model gives every outcome its correct share — check each machine's parts.";
-    case "chanceMasterTrial":
-      return "Turn the fraction into a percentage, then multiply the chance by the trials for the expected wins.";
-    case "chanceDiceRace":
-      return "Group the outcomes so each player's rules cover the same total chance.";
-    case "chancePredictCount":
-      return "Expected wins = the target's chance × the number of spins.";
-    case "chanceAutoTally":
-      return "Read the tally you built — the answer is whatever the results actually show.";
-    case "chanceDependentDraw":
-      return "Putting the counter back keeps the chances the same; keeping it changes what is left in the bag.";
-    default:
-      break;
-  }
-  return GENERIC_WRONG_EXPLANATION;
 }
 
 function normalizeScalar(value: unknown): Scalar | undefined {

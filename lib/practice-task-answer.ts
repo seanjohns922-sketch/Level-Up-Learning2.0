@@ -1,0 +1,323 @@
+// What a child sees as "Your answer", "Correct answer" and the reason, for any practice task:
+// shared by the lesson wrong-answer sheet and every weekly quiz review.
+import type { PracticeTask } from "@/data/activities/year1/practice-task";
+import { level1Answer } from "@/lib/level1-answer";
+import { POUR_SAME_ID } from "@/data/activities/prepMeasurelands/pour";
+
+// Option cards report the chosen option's id ("n20", "b"); the child should see its label.
+/** A measuring path in words: "Snake, 7 blocks". */
+export function measurePathLabel(path: { length: number; unitLabel: string; objectLabel?: string }): string {
+  return `${path.objectLabel ? `${path.objectLabel}, ` : ""}${path.length} ${path.unitLabel}`;
+}
+
+/** What is wrong with a row of measuring units, as the card's buttons say it. */
+export const MEASURE_FLAW_LABEL = { none: "Nothing wrong", gap: "Gap", overlap: "Overlap" } as const;
+
+/** Each explorer's measuring attempt is lettered on the card: Explorer A, Explorer B, … */
+export function explorerLabel(index: number): string {
+  return `Explorer ${String.fromCharCode(65 + index)}`;
+}
+
+export function chosenOptionLabel(task: PracticeTask, answer: string): string {
+  const options = (task as { options?: unknown }).options;
+  if (!Array.isArray(options)) return answer;
+  const match = options.find((option): option is { id: string; label: string } =>
+    typeof option === "object" && option !== null && (option as { id?: unknown }).id === answer && typeof (option as { label?: unknown }).label === "string");
+  return match?.label ?? answer;
+}
+
+export function getPracticeTaskCorrectAnswer(task: PracticeTask): string | null {
+  const level1 = level1Answer(task);
+  if (level1) return level1;
+  if (task.kind === "mcq") return task.answer ?? null;
+  if (task.kind === "count") return String(task.count);
+  if (task.kind === "order3") return task.direction === "ASC"
+    ? [...task.numbers].sort((a, b) => a - b).join(", ")
+    : [...task.numbers].sort((a, b) => b - a).join(", ");
+  if (task.kind === "audioPick") return String(task.targetNumber);
+  if (task.kind === "numberHunt") return String(task.targetNumber);
+  if (task.kind === "groupCountVisual") return String(task.answer);
+  if (task.kind === "groundMatch") return String(task.targetNumber);
+  if (task.kind === "groundCollect") return String(task.targetNumber);
+  if (task.kind === "groundBuild") return String(task.targetNumber);
+  if (task.kind === "groundFlash") return String(task.targetNumber);
+  if (task.kind === "groundGrowingCount") return String(task.targetNumber);
+  if (task.kind === "groundHunt") return String(task.targetNumber);
+  if (task.kind === "groundOrderTap") return String(task.targetNumber);
+  if (task.kind === "groundSequence") return String(task.targetNumber);
+  if (task.kind === "groundTapCount") return String(task.targetNumber);
+  if (task.kind === "groundMoveCount") return String(task.targetNumber);
+  if (task.kind === "groundFeed") return String(task.targetNumber);
+  if (task.kind === "groundSoundCount") return String(task.targetNumber);
+  if (task.kind === "starpathShapeMatch") return task.targetShape;
+  if (task.kind === "starpathShapeCompare") return task.answer;
+  if (task.kind === "starpathShapeSort") return `${task.shape} planet`;
+  if (task.kind === "starpathShapeScene") return task.correctObjectId;
+  if (task.kind === "starpathObjectShape") return task.targetShape;
+  if (task.kind === "starpathShapeName") return task.shape;
+  if (task.kind === "starpathShapeTapAll") return `every ${task.targetShape}`;
+  if (task.kind === "starpathOddOneOut") {
+    return task.options.find((option) => option.id === task.oddOptionId)?.shape ?? "the odd shape";
+  }
+  if (task.kind === "starpathCollectMission") {
+    return task.requests.map((request) => `${request.count} ${request.shape}`).join(", ");
+  }
+  if (task.kind === "starpathFinishPicture") {
+    return task.options.find((option) => option.id === task.correctOptionId)?.shape ?? "missing shape";
+  }
+  if (task.kind === "starpathShapeBuilder") return task.objectId;
+  if (task.kind === "starpathBuildShapeIdentify") return task.targetShapes.join(", ");
+  if (task.kind === "starpathBuildMatch") {
+    return task.options.find((option) => option.id === task.correctOptionId)?.objectId ?? "matching build";
+  }
+  if (task.kind === "starpathSpaceMuseum") {
+    return task.options.find((option) => option.id === task.correctOptionId)?.objectId ?? "museum picture";
+  }
+  if (task.kind === "starpathShapeDisguise") return task.shape;
+  if (task.kind === "starpathShapeFaceOff") {
+    return task.options.find((option) => option.id === task.correctOptionId)?.label ?? "comparison";
+  }
+  if (task.kind === "starpathMysteryShape") {
+    const correctOption = task.options.find(
+      (option) => option.id === task.correctOptionId
+    );
+    if (!correctOption) return "mystery shape";
+    return task.mode === "label-repair"
+      ? `${correctOption.shape} labelled ${correctOption.label}`
+      : correctOption.label;
+  }
+  if (task.kind === "measurementCompare") {
+    if (task.correctOptionId === POUR_SAME_ID && task.scene === "pour") return "They hold the same";
+    return task.objects.find((item) => item.id === task.correctOptionId)?.label ?? task.correctOptionId;
+  }
+  if (task.kind === "measurePath") {
+    if (task.scene === "estimateLonger") {
+      return task.estimatePair?.find((item) => item.id === task.correctItemId)?.label ?? task.correctItemId ?? null;
+    }
+    if (typeof task.correctAnswer === "number") return `${task.correctAnswer} small blocks`;
+    if (task.correctPathId) {
+      const path = task.paths?.find((item) => item.id === task.correctPathId);
+      return path ? measurePathLabel(path) : null;
+    }
+  }
+  if (task.kind === "measureValidity") {
+    if (task.scene === "choose") {
+      const index = task.arrangements?.findIndex((item) => item.id === task.correctArrangementId) ?? -1;
+      return index >= 0 ? explorerLabel(index) : null;
+    }
+    if (task.scene === "diagnose") return MEASURE_FLAW_LABEL[task.flaw ?? "none"];
+  }
+  if (task.kind === "toolChoice") {
+    if (task.correctToolId) {
+      return task.tools?.find((item) => item.id === task.correctToolId)?.label ?? task.correctToolId;
+    }
+    if (task.correctReason) return task.correctReason;
+    if (typeof task.correctCount === "number") return String(task.correctCount);
+  }
+  if (task.kind === "analogClock") {
+    const option = task.options?.find((item) => item.id === task.correctOptionId);
+    if (option) return option.label;
+    if (task.targetMinute === 0) return `${task.targetHour} o'clock`;
+    if (task.targetMinute === 30) return `Half past ${task.targetHour}`;
+    if (task.targetMinute === 15) return `Quarter past ${task.targetHour}`;
+    return `Quarter to ${task.targetHour === 12 ? 1 : task.targetHour + 1}`;
+  }
+  // Chance Hollow — reveal the real answer on a wrong attempt, across the realm.
+  if (task.kind === "chanceScalePortal") {
+    const pct = Math.round(task.targetValue * 100);
+    const dec = String(Number(task.targetValue.toFixed(2)));
+    return task.displayMode === "percent" ? `${pct}%` : task.displayMode === "decimal" ? dec : `${dec} (${pct}%)`;
+  }
+  if (task.kind === "chanceFormMatch") {
+    const correct = task.options.filter((option) => option.correct).map((option) => option.label);
+    return correct.length ? correct.join(" and ") : null;
+  }
+  if (task.kind === "chanceProbabilityForge") return `${task.targetWinning}/${task.total}`;
+  if (task.kind === "chanceSimulationLab") {
+    const first = task.stages[0] ?? 0;
+    const expected = Math.round((first * task.winning) / task.total);
+    return `${expected} ${task.targetName} in ${first} trials`;
+  }
+  if (task.kind === "chanceModelDebugger") {
+    return task.machines.find((machine) => machine.id === task.answerId)?.title ?? null;
+  }
+  if (task.kind === "chanceMasterTrial") {
+    const probability = task.targetWinning / task.total;
+    const expected = Math.round(task.trials * probability);
+    return `${Math.round(probability * 100)}% chance — about ${expected} wins in ${task.trials} trials`;
+  }
+  if (task.kind === "chanceDiceRace") {
+    return task.choices.find((choice) => choice.id === task.answerId)?.label ?? null;
+  }
+  if (task.kind === "chancePredictCount") {
+    const targetCount = task.wedges.filter((wedge) => wedge === task.targetKey).length;
+    const expected = Math.round((task.spins * targetCount) / Math.max(1, task.wedges.length));
+    return `about ${expected} of ${task.spins} spins`;
+  }
+  if (task.kind === "chanceCompare") return task.answer ?? null;
+  if (task.kind === "chanceDependentDraw") return task.answer ?? null;
+  const genericTask = task as Record<string, unknown>;
+  for (const key of ["correctAnswer", "answer", "correctOption", "correctLabel", "correctReason", "targetNumber", "targetDeg"]) {
+    const value = genericTask[key];
+    if (typeof value === "string" || typeof value === "number" || typeof value === "boolean") {
+      return key === "targetDeg" ? `${value}°` : String(value);
+    }
+  }
+  return null;
+}
+
+export const GENERIC_WRONG_EXPLANATION = "Look at the clue in the question, then try again.";
+
+export function getPracticeTaskWrongExplanation(task: PracticeTask): string {
+  if ("feedback" in task && task.feedback && typeof task.feedback === "object" && "wrong" in task.feedback) {
+    const wrong = task.feedback.wrong;
+    if (typeof wrong === "string" && wrong.trim()) return wrong;
+  }
+  switch (task.kind) {
+    case "chanceScalePortal":
+      return "Read the chance, then slide the marker to that exact spot on the scale.";
+    case "chanceFormMatch":
+      return "Two cards name the same chance as the fraction — its decimal and its percentage.";
+    case "chanceProbabilityForge":
+      return "Add or remove parts until the winning share matches the target chance.";
+    case "chanceSimulationLab":
+      return "Expected count = chance × number of trials, rounded to a whole number.";
+    case "chanceModelDebugger":
+      return "A fair model gives every outcome its correct share — check each machine's parts.";
+    case "chanceMasterTrial":
+      return "Turn the fraction into a percentage, then multiply the chance by the trials for the expected wins.";
+    case "chanceDiceRace":
+      return "Group the outcomes so each player's rules cover the same total chance.";
+    case "chancePredictCount":
+      return "Expected wins = the target's chance × the number of spins.";
+    case "chanceAutoTally":
+      return "Read the tally you built — the answer is whatever the results actually show.";
+    case "chanceDependentDraw":
+      return "Putting the counter back keeps the chances the same; keeping it changes what is left in the bag.";
+    default:
+      break;
+  }
+  return GENERIC_WRONG_EXPLANATION;
+}
+
+/** What a quiz saves on the device when a child misses a hands-on item: exactly what the card reported. */
+export type RecordedReviewAnswer = {
+  studentAnswer: string | null;
+  correctAnswer: string | null;
+};
+
+export function recordReviewAnswer(studentAnswer?: string | number | null, correctAnswer?: string | null): RecordedReviewAnswer {
+  return {
+    studentAnswer: studentAnswer == null || studentAnswer === "" ? null : String(studentAnswer),
+    correctAnswer: correctAnswer == null || correctAnswer === "" ? null : correctAnswer,
+  };
+}
+
+type Labelled = { id?: unknown; label?: unknown; name?: unknown; shape?: unknown };
+
+/** The id → words table for a task: its options, items, categories and tools. */
+function taskLabels(task: PracticeTask | undefined): Map<string, string> {
+  const labels = new Map<string, string>();
+  if (!task) return labels;
+  for (const key of ["options", "objects", "items", "categories", "rows", "landmarks", "tools", "choices"]) {
+    const list = (task as Record<string, unknown>)[key];
+    if (!Array.isArray(list)) continue;
+    for (const entry of list as Labelled[]) {
+      // A shape option with no label is named by its shape: "Triangle".
+      const words = typeof entry?.label === "string" ? entry.label : typeof entry?.name === "string" ? entry.name
+        : typeof entry?.shape === "string" ? entry.shape.charAt(0).toUpperCase() + entry.shape.slice(1) : null;
+      if (entry && (typeof entry.id === "string" || typeof entry.id === "number") && words) labels.set(String(entry.id), words);
+    }
+  }
+  return labels;
+}
+
+// Markers a card uses for "done" or "wrong": they say nothing about the answer itself.
+const STATUS_WORDS = new Set(["completed", "correct", "incorrect", "null", "undefined", "nan"]);
+const YES_NO: Record<string, string> = { true: "Yes", false: "No", yes: "Yes", no: "No" };
+// Field names a card uses for the answer inside a saved response object, with the unit each one carries.
+const ANSWER_FIELDS: [string, string][] = [["chosen", ""], ["answer", ""], ["value", ""], ["degrees", "°"], ["minutes", " minutes"]];
+// An id rather than words: "c0_0", "n20", "opt-2", "length_compare", "quiz-close-101".
+const RAW_CODE = /^(?:[a-z]{1,4}\d+(?:[_-]\d+)*|[a-z]+(?:_[a-z0-9]+)+|[a-z]+(?:-[a-z]+)*-\d+)$/i;
+
+/**
+ * A review answer in words, or null when the value is only a code. Option ids become their labels,
+ * true/false become Yes/No, a saved response object gives its answer, and status markers
+ * ("completed", "incorrect") and raw ids are dropped, so a child never sees a code.
+ */
+export function reviewAnswerText(value: unknown, task?: PracticeTask): string | null {
+  if (typeof value === "number") return Number.isFinite(value) ? String(value) : null;
+  if (typeof value === "boolean") return value ? "Yes" : "No";
+  if (typeof value !== "string") return null;
+  const text = value.trim();
+  if (!text) return null;
+  if (text.startsWith("{") || text.startsWith("[")) {
+    try {
+      return reviewObjectText(JSON.parse(text), task);
+    } catch {
+      return null;
+    }
+  }
+  const labels = taskLabels(task);
+  if (text.includes(" | ")) return joinReviewParts(text.split(" | "), task);
+  const label = labels.get(text);
+  if (label) return label;
+  const lower = text.toLowerCase();
+  if (STATUS_WORDS.has(lower)) return null;
+  if (Object.hasOwn(YES_NO, lower)) return YES_NO[lower]!;
+  if (/^[^\s,]+(?:,[^\s,]+)+$/.test(text)) {
+    const parts = text.split(",");
+    if (parts.some((part) => labels.has(part))) return joinReviewParts(parts, task);
+    const counts = categoryCounts(parts, task);
+    if (counts) return counts;
+  }
+  return RAW_CODE.test(text) ? null : text;
+}
+
+/** A graph or tally built as bare counts ("2,5,2") reads with its categories: "Apple: 2, Banana: 5, Pear: 2". */
+function categoryCounts(parts: string[], task?: PracticeTask): string | null {
+  const categories = task ? (task as { categories?: unknown }).categories : undefined;
+  if (!Array.isArray(categories) || categories.length !== parts.length || !parts.every((part) => /^\d+$/.test(part))) return null;
+  const names = (categories as Labelled[]).map((category) => (typeof category?.label === "string" ? category.label : null));
+  return names.every((name): name is string => name != null) ? names.map((name, index) => `${name}: ${parts[index]}`).join(", ") : null;
+}
+
+function joinReviewParts(parts: string[], task?: PracticeTask): string | null {
+  const words = parts.map((part) => reviewAnswerText(part, task));
+  return words.every((word): word is string => word != null) ? words.join(", ") : null;
+}
+
+function reviewObjectText(value: unknown, task?: PracticeTask): string | null {
+  if (Array.isArray(value)) {
+    const words = value.map((item) => reviewAnswerText(typeof item === "object" ? JSON.stringify(item) : item, task));
+    return words.length && words.every((word): word is string => word != null) ? words.join(", ") : null;
+  }
+  if (!value || typeof value !== "object") return reviewAnswerText(value, task);
+  const record = value as Record<string, unknown>;
+  for (const [field, unit] of ANSWER_FIELDS) {
+    const words = reviewAnswerText(record[field], task);
+    if (words) return unit && /^-?\d+(\.\d+)?$/.test(words) ? `${words}${unit}` : words;
+  }
+  return null;
+}
+
+export type PracticeTaskReview = { studentAnswer: string | null; correctAnswer: string | null; explanation: string };
+
+/**
+ * "Your answer", "Correct answer" and the reason for a missed hands-on quiz item, in words, the
+ * same way the lesson wrong-answer sheet shows them. The card's own report comes first; the
+ * task's answer and its feedback fill any gap.
+ */
+export function practiceTaskReview(task: PracticeTask, recorded?: RecordedReviewAnswer | null): PracticeTaskReview {
+  let taskAnswer: string | null = null;
+  try {
+    taskAnswer = getPracticeTaskCorrectAnswer(task);
+  } catch {
+    taskAnswer = null;
+  }
+  return {
+    studentAnswer: reviewAnswerText(recorded?.studentAnswer, task),
+    correctAnswer: reviewAnswerText(recorded?.correctAnswer, task) ?? reviewAnswerText(taskAnswer, task),
+    explanation: getPracticeTaskWrongExplanation(task),
+  };
+}
