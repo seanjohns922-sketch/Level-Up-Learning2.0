@@ -12,8 +12,10 @@ type SurveyorTask = Extract<PracticeTask, { kind: "perimeterCalc" }>;
 
 type LessonMemory = { introShown: boolean; cursor: number };
 const lessonMemory = new Map<string, LessonMemory>();
-// Real fencing problems (L5-7): a missing side from the perimeter, and fencing that leaves a gate.
-const ROTATION: Array<"fence" | "trail" | "mission" | "missing" | "gate"> = ["fence", "missing", "trail", "gate", "mission", "missing"];
+// Real fencing problems (L5-7): a missing side from the perimeter, and fencing that leaves a gate. Five
+// steps: every task here is a perimeter problem, so the lesson often rerolls (up to 9 draws a question);
+// a cycle of five still reaches every step, where a cycle of six would alternate between two.
+const ROTATION: Array<"fence" | "trail" | "mission" | "missing" | "gate"> = ["fence", "missing", "trail", "gate", "mission"];
 
 function getMemory(lessonId: string): LessonMemory {
   const existing = lessonMemory.get(lessonId);
