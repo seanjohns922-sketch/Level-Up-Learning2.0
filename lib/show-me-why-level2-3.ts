@@ -448,6 +448,9 @@ export const lessonCorrectAnswer = (question: Year2QuestionData) => getQuestionC
 export type NumberQuizQuestion = { id: string; prompt: string; visual?: Fields; options?: string[]; correctIndex?: number; correctValue?: string };
 
 const QUIZ: [RegExp, (m: RegExpExecArray, q: NumberQuizQuestion, answer: string) => ShowMeWhy | null][] = [
+  // Level 2 Week 10: the picture is the whole set, so the replay deals it into rows or groups.
+  [/^Share these (\d+) counters equally into (\d+) rows\./, (m) => { const [total, rows] = [Number(m[1]), Number(m[2])]; return rowsOf(rows, total / rows, "each", "row"); }],
+  [/^Put these (\d+) counters into groups of (\d+)\./, (m) => { const [total, size] = [Number(m[1]), Number(m[2])]; return rowsOf(total / size, size, "groups", "group"); }],
   [/^Listen\. Which numeral did you hear\?$/, (_m, _q, answer) => { const n = Number(answer); return show(matOf(n), valueLine(n)); }],
   [/^What number do (\d+) hundreds?, (\d+) tens? and (\d+) ones? make\?$/, (m) => { const n = Number(m[1]) * 100 + Number(m[2]) * 10 + Number(m[3]); return show(matOf(n), valueLine(n)); }],
   [/^Write the numeral: (.+)\.$/, (_m, _q, answer) => { const n = Number(answer); return show(matOf(n), valueLine(n)); }],

@@ -169,11 +169,15 @@ for (let week = 1; week <= 12; week += 1) {
     assert(quiz.filter((item) => item.lessonTag === 3 && item.kind === "mcq").length >= 2, "Week 7 Lesson 3 quiz omits explicit inverse checks.");
   }
   if (week === 9 || week === 10) {
-    assert(quiz.every((item) => item.visual?.type === "rows"), `Week ${week} quiz drops the taught group and array models.`);
+    // Week 10 sharing and grouping start from the whole set (a block of dots); the rest use rows.
+    const wholeSet = (item: (typeof quiz)[number]) => week === 10 && item.lessonTag !== 3;
+    assert(quiz.every((item) => item.visual?.type === (wholeSet(item) ? "dots" : "rows")), `Week ${week} quiz drops the taught group and array models.`);
     assert(quiz.every((item) => item.visual?.type !== "rows" || [2, 5, 10].includes(item.visual.rows.length) || [2, 5, 10].includes(item.visual.rows[0] ?? 0)), `Week ${week} quiz uses a group structure outside the taught 2s, 5s and 10s facts.`);
   }
   if (week === 11) {
-    assert(quiz.every((item) => item.visual?.type === "money"), "Week 11 quiz questions must use the Australian money visual.");
+    // Adding two prices has no picture: one of the total would show the answer.
+    const twoPrices = (item: (typeof quiz)[number]) => /and another costs/.test(item.prompt);
+    assert(quiz.every((item) => (item.visual?.type === "money") !== twoPrices(item)), "Week 11 quiz questions must use the Australian money visual, except adding two prices.");
     assert(quiz.every((item) => !item.prompt.toLowerCase().includes("cents")), "Week 11 quiz does not match the whole-dollar lesson contract.");
     assert(quiz.some((item) => item.prompt.includes("You buy")), "Week 11 quiz does not assess a multiplicative money situation.");
   }
