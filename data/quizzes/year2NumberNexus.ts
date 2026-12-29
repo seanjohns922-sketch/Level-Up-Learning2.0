@@ -101,6 +101,16 @@ function rows(groupCount: number, groupSize: number): Year2NumberNexusQuizQuesti
   return { type: "rows", rows: Array.from({ length: groupCount }, () => groupSize), dotSize: 18, gap: 6, rowGap: 9 };
 }
 
+/**
+ * The whole set before it is shared or grouped: a neat block whose rows and columns are neither
+ * the number of groups nor the group size, so the picture never shows the answer.
+ */
+function unsharedSet(total: number, groups: number, groupSize: number): Year2NumberNexusQuizQuestion["visual"] {
+  const avoid = new Set([groups, groupSize]);
+  const cols = [10, 9, 8, 7, 6, 5, 4, 3].find((width) => total % width === 0 && !avoid.has(width) && !avoid.has(total / width)) ?? total;
+  return { type: "dots", count: total, cols, rows: total / cols, dotSize: 18, gap: 6 };
+}
+
 function numberLine(min: number, max: number, marker: number, ticks: number[]): Year2NumberNexusQuizQuestion["visual"] {
   return { type: "number_line", min, max, marker, ticks };
 }
@@ -376,12 +386,12 @@ function buildLesson(week: number, lesson: Lesson): DraftQuestion[] {
     if (week === 10 && lesson === 1) {
       const groups = [2, 5, 10, 2, 5][index]!;
       const each = [6, 4, 3, 8, 6][index]!;
-      return typed(questionId, lesson, `The model shares ${groups * each} counters equally into ${groups} rows. How many are in each row?`, each, rows(groups, each));
+      return typed(questionId, lesson, `Share these ${groups * each} counters equally into ${groups} rows. How many will be in each row?`, each, unsharedSet(groups * each, groups, each));
     }
     if (week === 10 && lesson === 2) {
       const groupSize = [2, 5, 10, 2, 5][index]!;
       const groupCount = [7, 4, 3, 9, 6][index]!;
-      return typed(questionId, lesson, `The model has groups of ${groupSize}. How many groups are shown?`, groupCount, rows(groupCount, groupSize));
+      return typed(questionId, lesson, `Put these ${groupCount * groupSize} counters into groups of ${groupSize}. How many groups will there be?`, groupCount, unsharedSet(groupCount * groupSize, groupCount, groupSize));
     }
     if (week === 10 && lesson === 3) {
       const factor = [4, 6, 7, 8, 9][index]!;

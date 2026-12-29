@@ -66,6 +66,21 @@ for (let week = 1; week <= 12; week += 1) {
     assert.equal(factCounts.size, 1, `${item.id} gives the fact family away by its length: ${item.options!.join(" | ")}.`);
   }
 
+  // A picture never shows the answer: sharing and grouping start from the whole set, and money
+  // is pictured as the total only when counting it is the question.
+  for (const item of quiz) {
+    const answer = Number(item.options?.[item.correctIndex ?? -1] ?? item.correctValue);
+    if (/\b(share|groups of)\b/i.test(item.prompt) && item.kind === "typed") {
+      const visual = item.visual;
+      assert(visual?.type !== "rows", `${item.id} pictures the finished share or groups.`);
+      if (visual?.type === "dots") assert(visual.cols !== answer && visual.rows !== answer, `${item.id} has ${answer} in a row or column of its picture.`);
+    }
+    if (item.visual?.type === "money" && !/how much money is shown/i.test(item.prompt)) {
+      const pictured = item.visual.items.reduce((sum, coin) => sum + coin.value, 0);
+      assert.notEqual(pictured, answer, `${item.id} pictures the money answer.`);
+    }
+  }
+
   for (const item of quiz) {
     assert(!allIds.has(item.id), `Duplicate quiz ID: ${item.id}`);
     allIds.add(item.id);
