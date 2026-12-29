@@ -102,7 +102,7 @@ import { level1Answer } from "@/lib/level1-answer";
 import { patternTokensFromRowLabel, type Year1PatternToken } from "@/data/activities/year1/practice-task";
 import { buildYear1Week11PatternQuizItems } from "@/data/quizzes/year1Week11Patterns";
 import { buildYear1NumberNexusWeeklyQuiz } from "@/data/quizzes/year1NumberNexus";
-import { buildYear2NumberNexusWeeklyQuiz } from "@/data/quizzes/year2NumberNexus";
+import { YEAR2_NUMBER_QUIZ_WEEKS, buildYear2NumberNexusWeeklyQuiz } from "@/data/quizzes/year2NumberNexus";
 import { buildYear3NumberNexusWeeklyQuiz } from "@/data/quizzes/year3NumberNexus";
 import { buildYear4NumberNexusWeeklyQuiz } from "@/data/quizzes/year4NumberNexus";
 import { buildYear5NumberNexusWeeklyQuiz } from "@/data/quizzes/year5NumberNexus";
@@ -8427,7 +8427,7 @@ function SessionPage({
     if (!isMeasurementRealm && year === "Year 2") {
       // The last Level 2 Number week ends with the post-test and has no weekly quiz: return
       // none, so a typed link moves the child on to the post-test.
-      if (isFinalQuizWeek) return [];
+      if (Number(week) > YEAR2_NUMBER_QUIZ_WEEKS) return [];
       return buildYear2NumberNexusWeeklyQuiz(Number(week)) as QuizQuestion[];
     }
 

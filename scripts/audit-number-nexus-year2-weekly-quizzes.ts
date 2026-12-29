@@ -117,7 +117,7 @@ assert(!bankSource.includes("generateQuestion"));
 assert(sessionSource.includes('!isMeasurementRealm && year === "Year 2"'));
 assert(sessionSource.includes("buildYear2NumberNexusWeeklyQuiz(Number(week))"));
 assert(
-  /year === "Year 2"\) \{\s*(?:\/\/[^\n]*\s*)*if \(isFinalQuizWeek\) return \[\];\s*return buildYear2NumberNexusWeeklyQuiz/.test(sessionSource),
+  /year === "Year 2"\) \{\s*(?:\/\/[^\n]*\s*)*if \(Number\(week\) > YEAR2_NUMBER_QUIZ_WEEKS\) return \[\];\s*return buildYear2NumberNexusWeeklyQuiz/.test(sessionSource),
   "A typed link to the last Level 2 Number week must move the child on to the post-test, not build a quiz.",
 );
 assert(!assessmentApi.includes("data/quizzes/year2NumberNexus"));

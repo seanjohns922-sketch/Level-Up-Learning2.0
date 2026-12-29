@@ -55,6 +55,9 @@ export type Year2NumberNexusQuizQuestion = {
   };
 };
 
+/** Weeks with a weekly quiz: Week 12 ends Level 2 Number with the post-test instead. */
+export const YEAR2_NUMBER_QUIZ_WEEKS = 11;
+
 type Lesson = 1 | 2 | 3;
 type DraftQuestion = Omit<Year2NumberNexusQuizQuestion, "descriptorCodes" | "skillId">;
 
