@@ -15909,7 +15909,9 @@ function generateGenericQuestion(
         title: chosen.title,
         currentValue: chosen.start ?? chosen.end ?? 0,
         change: chosen.change,
-        endValue: chosen.end,
+        // Work-backwards items show their end value once, in the first cell labelled End (it
+        // once read "End 6 | Gain +8 | End 6").
+        endValue: chosen.start === undefined ? undefined : chosen.end,
         secondaryChange: chosen.secondaryChange,
         currentLabel: chosen.currentLabel ?? "Start",
         changeLabel: chosen.changeLabel ?? "Step 1",
