@@ -234,6 +234,9 @@ export function getPracticeTaskWrongExplanation(task: PracticeTask): string {
       return "Expected wins = the target's chance × the number of spins.";
     case "chanceAutoTally":
       return "Read the tally you built — the answer is whatever the results actually show.";
+    case "chanceSpinTally":
+      if (task.followUpKey) return "Count that outcome in your own tally, then write it over the total number of trials.";
+      break;
     case "chanceDependentDraw":
       return "Putting the counter back keeps the chances the same; keeping it changes what is left in the bag.";
     default:

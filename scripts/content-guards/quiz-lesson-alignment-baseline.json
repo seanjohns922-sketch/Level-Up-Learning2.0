@@ -1472,54 +1472,6 @@
     "reason": "help in quiz: strategy note · prompt"
   },
   {
-    "key": "L5|chance|w2|l1|rep|dicePair",
-    "level": 5,
-    "realm": "chance",
-    "week": 2,
-    "lesson": 1,
-    "reason": "foreign representation: quiz rep \"dicePair\" is not one the lesson produces (bag / die / spinner)"
-  },
-  {
-    "key": "L5|chance|w2|l3|rep|bag",
-    "level": 5,
-    "realm": "chance",
-    "week": 2,
-    "lesson": 3,
-    "reason": "foreign representation: quiz rep \"bag\" is not one the lesson produces (frequency / spinner)"
-  },
-  {
-    "key": "L5|chance|w4|l1|form|choice",
-    "level": 5,
-    "realm": "chance",
-    "week": 4,
-    "lesson": 1,
-    "reason": "easier form: quiz form \"choice\" is not one the lesson produces (build)"
-  },
-  {
-    "key": "L5|chance|w4|l1|rep|frequency",
-    "level": 5,
-    "realm": "chance",
-    "week": 4,
-    "lesson": 1,
-    "reason": "foreign representation: quiz rep \"frequency\" is not one the lesson produces (coin / die / spinner)"
-  },
-  {
-    "key": "L5|chance|w5|l2|rep|expectedObserved",
-    "level": 5,
-    "realm": "chance",
-    "week": 5,
-    "lesson": 2,
-    "reason": "foreign representation: quiz rep \"expectedObserved\" is not one the lesson produces (frequency / spinner)"
-  },
-  {
-    "key": "L5|chance|w5|l3|rep|expectedObserved",
-    "level": 5,
-    "realm": "chance",
-    "week": 5,
-    "lesson": 3,
-    "reason": "foreign representation: quiz rep \"expectedObserved\" is not one the lesson produces (frequency)"
-  },
-  {
     "key": "L5|measurement|w7|l3|kind|protractor:closest",
     "level": 5,
     "realm": "measurement",

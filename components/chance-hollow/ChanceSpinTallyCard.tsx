@@ -67,7 +67,7 @@ function CoinFace({ side }: { side: string }) {
   );
 }
 
-export default function ChanceSpinTallyCard({ task, onCorrect, onWrong, assessmentMode = false }: { task: Task; assessmentMode?: boolean; onCorrect: (response?: string) => void; onWrong: (answer?: string) => void }) {
+export default function ChanceSpinTallyCard({ task, onCorrect, onWrong, assessmentMode = false }: { task: Task; assessmentMode?: boolean; onCorrect: (response?: string) => void; onWrong: (answer?: string, correctAnswer?: string) => void }) {
   const { tool, draw, labels, spins } = task;
   const n = Math.max(draw.length, 1);
   const wedgeAngle = 360 / n;
@@ -88,6 +88,10 @@ export default function ChanceSpinTallyCard({ task, onCorrect, onWrong, assessme
   const [entry, setEntry] = useState<Record<string, number>>({});
   const [tallyNudge, setTallyNudge] = useState<null | "count" | "wrong">(null);
   const [tallyDone, setTallyDone] = useState(false);
+  // Level 5 follow-up: the child's own counts once the record is complete, then their typed fraction.
+  const [ownCounts, setOwnCounts] = useState<Record<string, number> | null>(null);
+  const [fraction, setFraction] = useState("");
+  const [fractionChecked, setFractionChecked] = useState(false);
   const timers = useRef<number[]>([]);
   useEffect(() => () => { timers.current.forEach((id) => { window.clearTimeout(id); window.clearInterval(id); }); }, []);
 
@@ -133,7 +137,8 @@ export default function ChanceSpinTallyCard({ task, onCorrect, onWrong, assessme
     setLanded(null);
     setDone((d) => {
       const next = d + 1;
-      if (next >= spins) timers.current.push(window.setTimeout(() => onCorrect(JSON.stringify({ tallies: { ...tallies, [key]: (tallies[key] ?? 0) + 1 }, spins: next })), 450));
+      const counts = { ...tallies, [key]: (tallies[key] ?? 0) + 1 };
+      if (next >= spins) complete(counts, { tallies: counts, spins: next }, 450);
       return next;
     });
   }
@@ -166,6 +171,25 @@ export default function ChanceSpinTallyCard({ task, onCorrect, onWrong, assessme
     timers.current.push(iv);
   }
 
+  // A finished record either ends the task or, with a follow-up, asks for one relative frequency.
+  function complete(counts: Record<string, number>, record: Record<string, unknown>, delay: number) {
+    if (task.followUpKey) { setOwnCounts(counts); return; }
+    timers.current.push(window.setTimeout(() => onCorrect(JSON.stringify(record)), delay));
+  }
+  const followUpName = task.followUpKey ? nameOf(task.followUpKey).toLowerCase() : "";
+  const trialWord = tool === "coin" ? "tosses" : tool === "die" ? "rolls" : "spins";
+  const followUpQuestion = `What fraction of your ${spins} ${trialWord} ${tool === "coin" ? "came up" : "landed on"} ${followUpName}?`;
+  function checkFraction() {
+    if (!ownCounts || !task.followUpKey || fractionChecked) return;
+    setFractionChecked(true);
+    const match = /^\s*(\d+)\s*\/\s*(\d+)\s*$/.exec(fraction);
+    const count = ownCounts[task.followUpKey] ?? 0;
+    // Any equal fraction is right (6/12 or 1/2 for 6 of 12); a bare count is not a fraction.
+    const right = !!match && Number(match[2]) > 0 && Number(match[1]) * spins === count * Number(match[2]);
+    if (right) onCorrect(JSON.stringify({ tallies: ownCounts, fraction }));
+    else onWrong(fraction.trim(), `${count}/${spins}`);
+  }
+
   const actualCount = (key: string) => results.filter((r) => r === key).length;
   function adjustEntry(key: string, delta: number) {
     if (tallyDone) return;
@@ -176,7 +200,7 @@ export default function ChanceSpinTallyCard({ task, onCorrect, onWrong, assessme
     if (tallyDone) return;
     const allMatch = distinctKeys.every((k) => (entry[k] ?? 0) === actualCount(k));
     const totalEntered = distinctKeys.reduce((sum, k) => sum + (entry[k] ?? 0), 0);
-    if (allMatch) { setTallyDone(true); timers.current.push(window.setTimeout(() => onCorrect(JSON.stringify({ entry, results })), 500)); }
+    if (allMatch) { setTallyDone(true); complete(entry, { entry, results }, 500); }
     else if (assessmentMode) onWrong(JSON.stringify({ entry, results }));
     else setTallyNudge(totalEntered !== spins ? "count" : "wrong");
   }
@@ -289,6 +313,28 @@ export default function ChanceSpinTallyCard({ task, onCorrect, onWrong, assessme
           </div>
         )}
       </div>
+
+      {ownCounts ? (
+        <form className="space-y-2 rounded-xl border border-[#e4d8f5] bg-[#faf7ff] p-4" onSubmit={(event) => { event.preventDefault(); checkFraction(); }}>
+          <div className="flex items-start gap-2">
+            <p className="text-lg font-black text-[#3a2f52]">{followUpQuestion}</p>
+            <ReadAloudBtn text={followUpQuestion} />
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <input
+              value={fraction}
+              onChange={(event) => setFraction(event.target.value)}
+              disabled={fractionChecked}
+              inputMode="text"
+              autoComplete="off"
+              aria-label="Your fraction"
+              placeholder="e.g. 3/10"
+              className="h-12 w-40 rounded-lg border-2 border-[#e0d3f2] bg-white px-3 text-center font-mono text-xl font-black text-[#3a2f52] outline-none focus:border-[#6d3f9c]"
+            />
+            <button type="submit" disabled={!fraction.trim() || fractionChecked} className="flex h-12 items-center gap-2 rounded-lg bg-[#6d3f9c] px-6 font-black text-white shadow-md transition hover:bg-[#5a3183] active:scale-95 disabled:opacity-40"><Check className="h-5 w-5" /> Check</button>
+          </div>
+        </form>
+      ) : null}
     </div>
   );
 }

@@ -453,15 +453,15 @@ function spinnerTrial(): PracticeTask {
   const [a, b] = colourPair();
   const total = pick([4, 5, 6] as const);
   const countA = randInt(1, total - 1);
-  return { kind: "chanceSpinTally", prompt: `Run ${total + 6} spins and record every result.`, tool: "spinner", draw: (spinner(countA, total, a, b) as Extract<ChanceVisual, { type: "spinner" }>).wedges, spins: total + 6, labels: [{ key: a, name: cap(NAMES[a]!), colour: a }, { key: b, name: cap(NAMES[b]!), colour: b }] };
+  return { kind: "chanceSpinTally", prompt: `Run ${total + 6} spins and record every result.`, tool: "spinner", draw: (spinner(countA, total, a, b) as Extract<ChanceVisual, { type: "spinner" }>).wedges, spins: total + 6, labels: [{ key: a, name: cap(NAMES[a]!), colour: a }, { key: b, name: cap(NAMES[b]!), colour: b }], followUpKey: pick([a, b]) };
 }
 function coinTrial(): PracticeTask {
   const spins = randInt(10, 20);
-  return { kind: "chanceSpinTally", prompt: `Toss the coin ${spins} times and record every outcome.`, tool: "coin", draw: ["heads", "tails"], spins, labels: [{ key: "heads", name: "Heads" }, { key: "tails", name: "Tails" }] };
+  return { kind: "chanceSpinTally", prompt: `Toss the coin ${spins} times and record every outcome.`, tool: "coin", draw: ["heads", "tails"], spins, labels: [{ key: "heads", name: "Heads" }, { key: "tails", name: "Tails" }], followUpKey: pick(["heads", "tails"]) };
 }
 function dieTrial(): PracticeTask {
   const spins = randInt(12, 24);
-  return { kind: "chanceSpinTally", prompt: `Roll the die ${spins} times and record every number.`, tool: "die", draw: ["1", "2", "3", "4", "5", "6"], spins, labels: [1, 2, 3, 4, 5, 6].map((value) => ({ key: String(value), name: String(value) })) };
+  return { kind: "chanceSpinTally", prompt: `Roll the die ${spins} times and record every number.`, tool: "die", draw: ["1", "2", "3", "4", "5", "6"], spins, labels: [1, 2, 3, 4, 5, 6].map((value) => ({ key: String(value), name: String(value) })), followUpKey: String(randInt(1, 6)) };
 }
 const runSpinner = fresh(spinnerTrial);
 const runCoin = fresh(coinTrial);
@@ -726,7 +726,7 @@ const investigationSpinner = fresh(() => {
   return { kind: "chanceAutoTally", prompt: "Predict, run and record the uneven spinner investigation.", tool: "spinner", draw: shuffle([...Array(majorCount).fill(major), ...Array(secondCount).fill(second), third] as string[]), spins: randInt(24, 40), labels: [{ key: major, name: cap(NAMES[major]!), colour: major }, { key: second, name: cap(NAMES[second]!), colour: second }, { key: third, name: cap(NAMES[third]!), colour: third }], mode: "predictMost" };
 });
 const investigationCoin = fresh(() => ({ kind: "chanceAutoTally", prompt: "Run and compare two fair-coin investigations, then defend what the relative frequencies show.", tool: "coin", draw: ["heads", "tails"], spins: randInt(20, 40), labels: [{ key: "heads", name: "Heads" }, { key: "tails", name: "Tails" }], mode: "compareFrequencies" }));
-const investigationDie = fresh(() => ({ kind: "chanceSpinTally", prompt: "Run the die investigation and record every result before judging the frequencies.", tool: "die", draw: ["1", "2", "3", "4", "5", "6"], spins: randInt(18, 36), labels: [1, 2, 3, 4, 5, 6].map((value) => ({ key: String(value), name: String(value) })) }));
+const investigationDie = fresh(() => ({ kind: "chanceSpinTally", prompt: "Run the die investigation and record every result, then find a relative frequency.", tool: "die", draw: ["1", "2", "3", "4", "5", "6"], spins: randInt(18, 36), labels: [1, 2, 3, 4, 5, 6].map((value) => ({ key: String(value), name: String(value) })), followUpKey: String(randInt(1, 6)) }));
 
 // Read a real results chart and choose the verdict that fits — the correct
 // answer depends on whether one outcome clearly won or the results were close,

@@ -266,6 +266,9 @@ export type PracticeTask = (
       spins: number;
       // Distinct outcomes shown as tally rows. `colour` is set for spinner keys.
       labels: { key: string; name: string; colour?: string }[];
+      // Level 5: once the tally is complete, the child types the relative frequency of this
+      // outcome from their own results ("What fraction of your 12 spins landed on red?").
+      followUpKey?: string;
     }
   | {
       // Chance Hollow: auto-run a chance tool, watch it tally itself, then answer

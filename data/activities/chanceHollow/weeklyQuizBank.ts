@@ -216,7 +216,7 @@ function level5EqualChance(variant: number): QuizTask {
     return question({ prompt: "Why are purple and blue equally likely to be drawn from this bag?", answer: "Each colour has 3 counters", options: ["Each colour has 3 counters", "Each colour has 6 counters", "Purple has 4 counters and blue has 2", "Counters are drawn in turns"], correct: "Equal numbers of counters give equal chances.", wrong: "Count the counters of each colour.", visual: { type: "bag", counters } }, variant, false);
   }
   if (variant === 3) {
-    return question({ prompt: "On a normal die, why are rolling 2 and rolling 5 equally likely?", answer: "Each number is on 1 of the 6 equal faces", options: ["Each number is on 1 of the 6 equal faces", "Each number is on 2 of the 6 faces", "5 is more likely because it is larger", "The die takes turns between numbers"], correct: "Each number appears on one face, and the six faces are equally likely.", wrong: "Count how many faces show each number.", visual: { type: "dicePair", left: 2, right: 5 } }, variant, false);
+    return question({ prompt: "On a normal die, why are rolling 2 and rolling 5 equally likely?", answer: "Each number is on 1 of the 6 equal faces", options: ["Each number is on 1 of the 6 equal faces", "Each number is on 2 of the 6 faces", "5 is more likely because it is larger", "The die takes turns between numbers"], correct: "Each number appears on one face, and the six faces are equally likely.", wrong: "Count how many faces show each number.", visual: { type: "die", face: 5 } }, variant, false);
   }
   const each = 2 + variant / 2;
   const answer = `Each colour has ${each} equal regions`;
@@ -241,8 +241,8 @@ function level5HiddenBias(variant: number): QuizTask {
     const answer = `Rolling ${repeated} is more likely than any other number`;
     return question({ prompt: "This die is sold as normal. The chart shows its faces. What is the hidden bias?", answer, options: [answer, `Rolling ${other} is more likely than any other number`, `Rolling ${missing} is as likely as any other number`, "Every number is equally likely"], correct: `${repeated} is on more faces than any other number.`, wrong: "Count how many faces show each number.", visual: dieFaces(faces) }, variant, false);
   }
-  const counters = [PURPLE, BLUE, PURPLE, PURPLE, BLUE, PURPLE, BLUE, PURPLE];
-  return question({ prompt: "This bag is labelled 'Equal chance'. What does it really hold?", answer: "More purple, so purple is more likely", options: ["More purple, so purple is more likely", "More blue, so blue is more likely", "Equal counts, so the label is right", "Only purple, so blue is impossible"], correct: "5 purple and 3 blue counters: the label is wrong.", wrong: "Count the counters of each colour.", visual: { type: "bag", counters } }, variant, false);
+  // The lesson's wheel signed "equal chance": the parts are equal in size, but not shared equally.
+  return question({ prompt: "This wheel is signed 'Equal chance'. What does it really have?", answer: "More purple parts, so purple is more likely", options: ["More purple parts, so purple is more likely", "More blue parts, so blue is more likely", "Equal parts, so the sign is right", "Only purple parts, so blue is impossible"], correct: "5 purple parts and 3 blue parts: the sign is wrong.", wrong: "Count the parts of each colour.", visual: { type: "spinner", wedges: [PURPLE, BLUE, PURPLE, PURPLE, BLUE, PURPLE, BLUE, PURPLE] } }, variant, false);
 }
 
 /** Ordered pairs of two dice that give each difference 0-5. */
@@ -334,9 +334,18 @@ function level5(week: number, lesson: number, variant: number): QuizTask {
   if (week === 4) {
     // Each lesson has its own data, and every choice is written in the answer's own form.
     if (lesson === 1) {
+      // The lesson's own tools and records: what was tallied, then which record is complete.
       const observed = [6, 9, 7, 11, 8][variant]!;
-      const answer = `${observed} target results in 20 trials`;
-      return question({ prompt: "Which statement records the experiment completely?", answer, options: [answer, `${observed} target results`, "20 trials", `${20 - observed} target results in 20 trials`], correct: "A complete record gives the target count and the number of trials.", wrong: "Read the target count, and include how many trials there were.", visual: { type: "frequency", labels: ["Target", "Other"], counts: [observed, 20 - observed], total: 20 } }, variant, false);
+      const [trials, target, other, visual] = ([
+        ["spins", "purple", "blue", countVisual(2, 5)],
+        ["tosses", "heads", "tails", { type: "coin", face: "heads" }],
+        ["spins", "purple", "blue", countVisual(3, 6)],
+        ["tosses", "tails", "heads", { type: "coin", face: "tails" }],
+        ["spins", "purple", "blue", countVisual(1, 4)],
+      ] as const)[variant]!;
+      const record = (count: number, name: string) => `${name.charAt(0).toUpperCase()}${name.slice(1)} ${count} times out of 20 ${trials}`;
+      const answer = record(observed, target);
+      return question({ prompt: `Tally for 20 ${trials}: ${target} ${observed}, ${other} ${20 - observed}. Which record of ${target} is complete?`, answer, options: [answer, `${target.charAt(0).toUpperCase()}${target.slice(1)} ${observed} times`, `Only that there were 20 ${trials}`, record(20 - observed, target)], correct: "A complete record gives the target count and the number of trials.", wrong: "Read the target count, and include how many trials there were.", visual }, variant, false);
     }
     if (lesson === 2) {
       const trials = [25, 40, 25, 40, 25][variant]!;
@@ -366,7 +375,9 @@ function level5(week: number, lesson: number, variant: number): QuizTask {
     const answer = lesson === 2 ? `${observed}/${20} estimates the target likelihood` : Math.abs(observed - expected) >= 5 ? unusualVerdict : closeVerdict;
     const estimate = (fraction: string) => `${fraction} estimates the target likelihood`;
     const estimates = [answer, estimate(`${20 - observed}/20`), estimate(`${observed}/${20 - observed}`), estimate(`${observed === expected ? expected + 2 : expected}/20`)];
-    return question({ prompt: lesson === 2 ? "Which estimate uses the recorded results?" : "What is the most careful verdict about fairness?", answer, options: lesson === 2 ? estimates : [answer, answer === unusualVerdict ? closeVerdict : unusualVerdict, "One run proves the tool is loaded", "Observed frequency guarantees the next result"], correct: "Compare design probability with observed frequency and use cautious evidence language.", wrong: "One run provides evidence, not absolute proof.", visual: { type: "expectedObserved", expected, observed, total: 20, eventLabel: "Target" } }, variant, false);
+    // The lessons' results chart; the design's expectation is stated for the verdict.
+    const prompt = lesson === 2 ? "Which estimate uses the recorded results?" : `The design expects about ${expected} targets in 20 trials. Which verdict about fairness is most careful?`;
+    return question({ prompt, answer, options: lesson === 2 ? estimates : [answer, answer === unusualVerdict ? closeVerdict : unusualVerdict, "One run proves the tool is loaded", "Observed frequency guarantees the next result"], correct: "Compare design probability with observed frequency and use cautious evidence language.", wrong: "One run provides evidence, not absolute proof.", visual: { type: "frequency", labels: ["Target", "Other"], counts: [observed, 20 - observed], total: 20 } }, variant, false);
   }
   const trials = 30 + variant * 10;
   const expected = Math.round(trials / 3);
