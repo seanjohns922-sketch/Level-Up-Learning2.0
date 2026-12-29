@@ -700,11 +700,11 @@ export function StarpathShapeIntroCard({
       {task.cards ? (
         <LevelOneTeachCards cards={task.cards} />
       ) : variant === "l5Nets" ? (
-        <L5NetsTeachGrid />
+        <L5NetsTeachGrid focus={task.l5Focus} />
       ) : variant === "l5Coord" ? (
-        <L5CoordTeachGrid />
+        <L5CoordTeachGrid focus={task.l5Focus} />
       ) : variant === "l5Trans" ? (
-        <L5TransformTeachGrid />
+        <L5TransformTeachGrid focus={task.l5Focus} />
       ) : variant === "l5Integrate" ? (
         <L5IntegrateTeachGrid />
       ) : variant === "l6Cross" ? (

@@ -1,5 +1,8 @@
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
-import { HEXOMINOES, INVALID_NET_IDS, VALID_NET_IDS, foldNet, normalise, relationBetween, type Cell } from "./nets";
+import { LESSON_CUBE_NETS, LESSON_NON_NETS } from "./lessonNets";
+import { foldNet, relationBetween, type Cell } from "./nets";
+import { SOLID_KINDS, SOLID_META, type SolidKind } from "./solids";
+import { nameSolidTask, solidFacesTask, solidPartsTask } from "./solidTasks";
 
 // Level 5 Starpath lessons and weekly quizzes only. The shared generators in netTasks.ts and
 // transformTasks.ts choose yes/no, opposite/adjacent and valid/invalid from the round's parity,
@@ -35,36 +38,37 @@ const scrambled = (round: number) => 2 * round + (hash(round) & 1);
 
 /** The generator's task on a scrambled round, with its choices in a seeded order. */
 export function varied(factory: Factory): Factory {
-  return (round, target) => {
-    const task = factory(scrambled(round), target) as PracticeTask & { textOptions?: Choice[]; options?: Choice[] };
-    if (task.textOptions) return { ...task, textOptions: shuffled(task.textOptions, round) } as PracticeTask;
-    if (task.options) return { ...task, options: shuffled(task.options, round) } as PracticeTask;
-    return task;
-  };
+  return (round, target) => shuffleChoices(factory(scrambled(round), target), round);
 }
 
-const cellsOf = (id: string) => normalise(HEXOMINOES[id] ?? []);
+/** The task with its choices in a seeded order. */
+function shuffleChoices(task: PracticeTask, seed: number): PracticeTask {
+  const withChoices = task as PracticeTask & { textOptions?: Choice[]; options?: Choice[] };
+  if (withChoices.textOptions) return { ...task, textOptions: shuffled(withChoices.textOptions, seed) } as PracticeTask;
+  if (withChoices.options) return { ...task, options: shuffled(withChoices.options, seed) } as PracticeTask;
+  return task;
+}
+
 const key = (cell: Cell) => `${cell.r}:${cell.c}`;
-
-/** One name per net shape, whatever way round it is drawn (a cross and an upside-down cross match). */
-function shapeKey(cells: Cell[]): string {
-  const forms: Cell[][] = [];
-  let current = cells;
-  for (let turn = 0; turn < 4; turn += 1) {
-    current = current.map(({ r, c }) => ({ r: c, c: -r }));
-    forms.push(current, current.map(({ r, c }) => ({ r, c: -c })));
-  }
-  return forms.map((form) => normalise(form).map(key).sort().join(" ")).sort()[0]!;
-}
-
-const DISTINCT_VALID = VALID_NET_IDS.filter((id, index) => VALID_NET_IDS.findIndex((other) => shapeKey(cellsOf(other)) === shapeKey(cellsOf(id))) === index);
+/**
+ * The round's net from a pool: rounds in a row show different nets, and each lap of the pool starts seven
+ * further on, so lesson slots a pool's length apart (11 or 23 rounds) do not show the same nets. Each
+ * generator adds its own salt, so two generators on the same round show different nets.
+ */
+const netFrom = <T,>(items: readonly T[], round: number, salt: number) => {
+  const index = round + salt + 7 * Math.floor(round / items.length);
+  return items[((index % items.length) + items.length) % items.length]!;
+};
+const pick = <T,>(items: readonly T[], index: number) => items[((index % items.length) + items.length) % items.length]!;
+const VALID = LESSON_CUBE_NETS;
+const INVALID = LESSON_NON_NETS;
 
 /** "Tap ALL the nets that fold": one to three of the three nets fold, in any position, all different shapes. */
 export function selectValidVariedTask(round: number, target: number): PracticeTask {
   const validCount = 1 + (hash(round) % 3);
-  const valids = shuffled(DISTINCT_VALID, round).slice(0, validCount);
-  const invalids = shuffled(INVALID_NET_IDS, round + 7).slice(0, 3 - validCount);
-  const options = shuffled([...valids, ...invalids], round + 3).map((id, index) => ({ id: ["a", "b", "c"][index]!, cells: cellsOf(id) }));
+  const valids = shuffled(VALID, round).slice(0, validCount);
+  const invalids = shuffled(INVALID, round + 7).slice(0, 3 - validCount);
+  const options = shuffled([...valids, ...invalids], round + 3).map((cells, index) => ({ id: ["a", "b", "c"][index]!, cells }));
   return {
     kind: "starpathNet", mode: "selectValid", render: "options", netId: `l5-select-${round}`, target,
     netOptions: options, correctOptionIds: options.filter((option) => foldNet(option.cells).valid).map((option) => option.id), multi: true, coloured: false,
@@ -76,7 +80,7 @@ export function selectValidVariedTask(round: number, target: number): PracticeTa
 /** Why a net does or does not fold: a valid net needs the "no overlap" reason, an invalid one the "overlap" reason. */
 export function reasonVariedTask(round: number, target: number): PracticeTask {
   const folds = (hash(round) & 1) === 0;
-  const id = folds ? DISTINCT_VALID[round % DISTINCT_VALID.length]! : INVALID_NET_IDS[round % INVALID_NET_IDS.length]!;
+  const cells = folds ? netFrom(VALID, round, 5) : netFrom(INVALID, round, 5);
   const choices = shuffled([
     { id: "fold", label: "Its six faces fold up without overlapping" },
     { id: "overlap", label: "Two faces would land on the same spot" },
@@ -84,7 +88,7 @@ export function reasonVariedTask(round: number, target: number): PracticeTask {
   ], round);
   return {
     kind: "starpathNet", mode: "reason", render: "single", netId: `l5-reason-${round}`, target,
-    cells: cellsOf(id), coloured: true, fold: true,
+    cells, coloured: true, fold: true,
     prompt: folds ? "Why does this net fold into a cube?" : "Why can't this net fold into a cube?",
     speakText: "Fold it up. A cube needs six faces that meet edge to edge with no gaps and no overlaps.",
     textOptions: choices, correctOptionIds: [folds ? "fold" : "overlap"],
@@ -96,8 +100,7 @@ export function reasonVariedTask(round: number, target: number): PracticeTask {
 
 /** How many faces touch the marked face (4), or never touch it (1, the opposite face). */
 export function countVariedTask(round: number, target: number): PracticeTask {
-  const id = DISTINCT_VALID[round % DISTINCT_VALID.length]!;
-  const cells = cellsOf(id);
+  const cells = netFrom(VALID, round, 7);
   const mark = cells[hash(round) % cells.length]!;
   const touch = (hash(round + 11) & 1) === 0;
   const fold = foldNet(cells);
@@ -111,4 +114,112 @@ export function countVariedTask(round: number, target: number): PracticeTask {
     correctOptionIds: [`n${answer}`],
     feedback: { correct: touch ? "Right — four faces touch it and only the opposite face does not." : "Right — only the opposite face never touches it.", wrong: "On a cube a face touches four others; just the opposite face stays apart." },
   } satisfies NetTask;
+}
+
+const netTask = (fields: Omit<NetTask, "kind" | "target">, target: number): PracticeTask => ({ kind: "starpathNet", target, ...fields } as NetTask);
+
+/** One flat net of three folds into a cube; the other two cannot. Each round shows a different cube net. */
+export function chooseNetVariedTask(round: number, target: number): PracticeTask {
+  const invalids = shuffled(INVALID, round + 5).slice(0, 2);
+  const options = shuffled([netFrom(VALID, round, 9), ...invalids], round).map((cells, index) => ({ id: ["a", "b", "c"][index]!, cells }));
+  return netTask({
+    mode: "chooseNet", render: "options", netId: `l5-choose-${round}`, showCube: true, coloured: false, netOptions: options,
+    correctOptionIds: options.filter((option) => foldNet(option.cells).valid).map((option) => option.id),
+    prompt: "Which flat net folds into a cube?", speakText: "A net folds up when its six faces close with no overlaps. Choose the flat shape that folds into a closed cube.",
+    feedback: { correct: "That net folds into a cube with every face in place.", wrong: "Two faces of that net would land on the same spot, so it cannot fold into a cube." },
+  }, target);
+}
+
+/** Does this one net fold into a cube? Folding and non-folding nets come in no fixed pattern. */
+export function foldPredictVariedTask(round: number, target: number): PracticeTask {
+  const folds = (hash(round + 3) & 1) === 0;
+  return netTask({
+    mode: "foldPredict", render: "single", netId: `l5-fold-${round}`, cells: folds ? netFrom(VALID, round, 0) : netFrom(INVALID, round, 0), coloured: false, fold: true,
+    prompt: "Does this net fold into a cube?", speakText: "Fold it up in your mind, then test it. Watch for two faces trying to cover the same spot.",
+    textOptions: shuffled([{ id: "yes", label: "Yes, it folds into a cube" }, { id: "no", label: "No, it cannot fold" }], round), correctOptionIds: [folds ? "yes" : "no"],
+    feedback: { correct: "Correct — the fold test agrees.", wrong: "Use Fold it: the faces show whether it closes into a cube or overlaps." },
+  }, target);
+}
+
+/** A cube net with one end face taken away: five faces that stay joined. */
+function withFaceMissing(cells: readonly Cell[], round: number): Cell[] {
+  const joined = (rest: Cell[]) => {
+    const keys = new Set(rest.map(key));
+    const seen = new Set([key(rest[0]!)]);
+    const queue = [rest[0]!];
+    while (queue.length) {
+      const { r, c } = queue.shift()!;
+      for (const next of [{ r: r + 1, c }, { r: r - 1, c }, { r, c: c + 1 }, { r, c: c - 1 }]) {
+        if (keys.has(key(next)) && !seen.has(key(next))) { seen.add(key(next)); queue.push(next); }
+      }
+    }
+    return seen.size === rest.length;
+  };
+  const options = cells.map((_, index) => cells.filter((__, other) => other !== index)).filter(joined);
+  return pick(options, hash(round + 9));
+}
+
+/** What happens when this net folds: a cube, two faces overlap, or a face is missing. */
+export function classifyVariedTask(round: number, target: number): PracticeTask {
+  const phase = hash(round + 1) % 3;
+  const cells = phase === 0 ? netFrom(VALID, round, 2) : phase === 1 ? netFrom(INVALID, round, 2) : withFaceMissing(netFrom(VALID, round, 2), round);
+  return netTask({
+    mode: "classify", render: "single", netId: `l5-classify-${round}`, cells, coloured: false, fold: true,
+    prompt: "What happens when you fold this net?", speakText: "Test the fold. A cube needs six faces that close up with no overlap and no gap.",
+    textOptions: shuffled([{ id: "folds", label: "It folds into a cube" }, { id: "overlap", label: "Two faces overlap" }, { id: "missing", label: "A face is missing" }], round),
+    correctOptionIds: [["folds", "overlap", "missing"][phase]!],
+    feedback: { correct: "Correct — the fold test shows it.", wrong: "Fold it and watch: does it close cleanly, do two faces overlap, or is a face missing?" },
+  }, target);
+}
+
+/** Tap the face that ends up opposite the marked one, on any of the 11 cube nets. */
+export function trackCellVariedTask(round: number, target: number): PracticeTask {
+  const cells = netFrom(VALID, round, 0);
+  const fold = foldNet(cells);
+  const mark = cells[hash(round + 4) % cells.length]!;
+  const opposite = cells.find((cell) => relationBetween(fold, mark, cell) === "opposite")!;
+  return netTask({
+    mode: "trackCell", render: "single", netId: `l5-track-${round}`, cells, coloured: true, fold: true, focusKeys: [key(mark)], answerCells: [key(opposite)],
+    prompt: "Tap the face that ends up opposite the marked face.", speakText: "Opposite faces never touch. Fold it up, then find the face on the far side from the marked one.",
+    feedback: { correct: "That face lands on the far side, opposite the marked one.", wrong: "Opposite faces sit across the cube and never share an edge. Fold it and look at the far side." },
+  }, target);
+}
+
+/** Are the two marked faces opposite or next to each other? */
+export function relationVariedTask(round: number, target: number): PracticeTask {
+  const cells = netFrom(VALID, round, 3);
+  const fold = foldNet(cells);
+  const a = cells[hash(round + 6) % cells.length]!;
+  const wantOpposite = (hash(round + 8) & 1) === 0;
+  const others = cells.filter((cell) => key(cell) !== key(a) && relationBetween(fold, a, cell) === (wantOpposite ? "opposite" : "adjacent"));
+  const b = pick(others, hash(round + 2));
+  return netTask({
+    mode: "relation", render: "single", netId: `l5-rel-${round}`, cells, coloured: true, fold: true, focusKeys: [key(a), key(b)],
+    prompt: "How do the two marked faces meet on the cube?", speakText: "Fold it up. Faces are opposite if they sit across the cube, or next to each other if they share an edge.",
+    textOptions: shuffled([{ id: "opp", label: "They are opposite" }, { id: "adj", label: "They are next to each other" }], round), correctOptionIds: [wantOpposite ? "opp" : "adj"],
+    feedback: { correct: "Correct — the fold shows how they meet.", wrong: "Fold it up and check: opposite faces sit across the cube; touching faces share an edge." },
+  }, target);
+}
+
+// Solids: round n shows solid n of four (so four rounds in a row show four different solids), and the
+// choices come in a seeded order.
+const solidOf = (round: number): SolidKind => pick(SOLID_KINDS, round);
+export const nameSolidVariedTask = (round: number, target: number) => shuffleChoices(nameSolidTask(round, target, solidOf(round)), round);
+export const solidFacesVariedTask = (round: number, target: number) => shuffleChoices(solidFacesTask(round, target, solidOf(round)), round);
+export const solidPartsVariedTask = (round: number, target: number) => shuffleChoices(solidPartsTask(round, target, solidOf(round)), round);
+
+const PRISM_OR_PYRAMID: readonly SolidKind[] = ["triPrism", "pyramid", "cuboid"];
+/** Week 1 Lesson 1 "Prism or Pyramid?": a prism has two matching ends joined by rectangles; a pyramid rises to a point. */
+export function prismOrPyramidTask(round: number, target: number): PracticeTask {
+  const solid = pick(PRISM_OR_PYRAMID, round);
+  const answer = solid === "pyramid" ? "pyramid" : "prism";
+  return netTask({
+    mode: "nameSolid", render: "solid", netId: `l5-family-${round}`, solid, fold: true,
+    prompt: "Fold it up. Is this solid a prism or a pyramid?",
+    speakText: "A prism has two matching ends joined by rectangles. A pyramid has one base and triangles that meet at a point. Fold it up and decide.",
+    textOptions: shuffled([{ id: "prism", label: "A prism" }, { id: "pyramid", label: "A pyramid" }], round), correctOptionIds: [answer],
+    feedback: answer === "prism"
+      ? { correct: `Yes — a ${SOLID_META[solid].name.toLowerCase()} has two matching ends joined by rectangles.`, wrong: "Look at the ends: two matching ends joined by rectangles make a prism." }
+      : { correct: "Yes — its triangles meet at one point above the square base.", wrong: "Its triangles all meet at one point, so it is a pyramid." },
+  }, target);
 }

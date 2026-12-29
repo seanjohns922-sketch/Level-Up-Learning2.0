@@ -32,8 +32,16 @@ export function moveRoverTask(level: number | null, task: TaskLike): boolean {
     && !!task.answer && (task.points ?? []).filter((p) => p.kind === "rover").length === 1;
 }
 
-/** The choice the typed boxes name (its id), or null: "c2" is C2; "-2" and "1" are (−2, 1). */
-export function optionForTyped(kind: "reference" | "point", typed: string[], options: Option[]): string | null {
-  const key = kind === "reference" ? normaliseGridReference(typed[0] ?? "") : pointKey(`(${typed[0] ?? ""}, ${typed[1] ?? ""})`);
-  return options.find((o) => (kind === "reference" ? normaliseGridReference(o.label) : pointKey(o.label)) === key)?.id ?? null;
+/** Level 5 face counts ("How many faces does this solid have?", "How many faces touch the marked face?"): typed. */
+export function typedCountTask(level: number | null, task: TaskLike & { textOptions?: Option[] }): boolean {
+  return level === 5 && task.kind === "starpathNet" && (task.mode === "solidFaces" || task.mode === "count")
+    && !!task.textOptions?.length && uniqueBy(task.textOptions, countKey);
+}
+const countKey = (label: string) => /^\s*(\d+)\b/.exec(label)?.[1] ?? null;
+
+/** The choice the typed boxes name (its id), or null: "c2" is C2; "-2" and "1" are (−2, 1); "5" is "5 faces". */
+export function optionForTyped(kind: "reference" | "point" | "count", typed: string[], options: Option[]): string | null {
+  const keyOf = (label: string) => (kind === "reference" ? normaliseGridReference(label) : kind === "point" ? pointKey(label) : countKey(label));
+  const key = kind === "point" ? pointKey(`(${typed[0] ?? ""}, ${typed[1] ?? ""})`) : keyOf(typed[0] ?? "");
+  return key === null ? null : options.find((o) => keyOf(o.label) === key)?.id ?? null;
 }

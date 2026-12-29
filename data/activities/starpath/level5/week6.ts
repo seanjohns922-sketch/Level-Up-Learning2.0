@@ -1,13 +1,12 @@
-import { translateWholeTask, translateTapTask, describeTask, checkTask } from "./transformTasks";
+import { checkVariedTask, describeVariedTask, invariantTask, translateVariedTask, translateWholeVariedTask } from "./lessonTransforms";
 import { lessonContent, taskSet, teaching } from "./lessonUtils";
-import { varied } from "./lessonVariety";
 
 const kinds = ["starpathTransform", "starpathTransform", "starpathTransform"] as const;
 const teach = (heading: string, prompt: string, speakText: string) => teaching(heading, prompt, speakText, "l5Trans");
 
-export const createSlideTaskSet = () => taskSet([translateTapTask, describeTask, translateWholeTask], teach("Slide Every Point", "A slide moves every point the same amount.", "In a translation, every point of the shape moves the same distance across and up. The shape keeps its size and stays facing the same way."));
-export const createDescribeTaskSet = () => taskSet([describeTask, translateTapTask, varied(checkTask)], teach("Describe the Translation", "Say how far a shape slid.", "Compare a point on the shape with the matching point on its image. Describe the move as so far across and so far up."), 20);
-export const createCheckImageTaskSet = () => taskSet([varied(checkTask), describeTask, varied(checkTask)], teach("Check the Image", "A slide never flips or turns the shape.", "Use the invariants: a translation keeps size, shape and facing. If the image is flipped or turned, it is not a slide."), 30);
+export const createSlideTaskSet = () => taskSet([translateVariedTask, describeVariedTask, translateWholeVariedTask], teach("Slide Every Point", "A slide moves every point the same amount.", "In a translation, every point of the shape moves the same distance across and up. The shape keeps its size and stays facing the same way."));
+export const createDescribeTaskSet = () => taskSet([describeVariedTask, translateVariedTask, checkVariedTask], teach("Describe the Translation", "Say how far a shape slid.", "Compare a point on the shape with the matching point on its image. Describe the move as so far across and so far up."), 20);
+export const createCheckImageTaskSet = () => taskSet([checkVariedTask, invariantTask, checkVariedTask], teach("Check the Image", "A slide never flips or turns the shape.", "Use the invariants: a translation keeps size, shape and facing. If the image is flipped or turned, it is not a slide."), 30);
 
 export const SLIDE_CONTENT = lessonContent({
   title: "Slide Every Point",
@@ -39,7 +38,7 @@ export const CHECK_IMAGE_CONTENT = lessonContent({
   title: "Check the Image",
   brief: "Use invariants to judge whether a claimed image is a valid translation.",
   criteria: ["check size and shape", "check the facing", "reject flips and turns"],
-  activities: ["Is It a Slide?", "Describe the Slide", "Check Again"],
+  activities: ["Is It a Slide?", "What Stays the Same?", "Check Again"],
   kinds,
   reflection: "How can you tell it is NOT a slide?",
   reflectionOptions: ["It is flipped or turned", "It moved to the right", "It kept its size"],

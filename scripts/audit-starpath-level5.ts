@@ -4,8 +4,9 @@ import path from "node:path";
 import { LEVEL_FIVE_LESSON_CONTENT } from "@/data/activities/starpath/level5";
 import { getStarpathQuizTasks } from "@/data/activities/starpath/ground/week1Quiz";
 import { foldClash, foldNet, foldTree, HEXOMINOES, INVALID_NET_IDS, VALID_NET_IDS } from "@/data/activities/starpath/level5/nets";
-import { samePoint, shortestSteps, type Point } from "@/data/activities/starpath/level5/coordinates";
-import { inBounds, reflect, reflectPoint, rotatePoint, sameShape } from "@/data/activities/starpath/level5/transforms";
+import { fewestMoves, runCommands, samePoint, type MoveDir, type Point } from "@/data/activities/starpath/level5/coordinates";
+import { LESSON_CUBE_NETS, LESSON_NON_NETS, shapeKey } from "@/data/activities/starpath/level5/lessonNets";
+import { inBounds, reflect, reflectPoint, sameShape } from "@/data/activities/starpath/level5/transforms";
 import { isAssessmentAnswerCorrect } from "@/data/assessments/analysis";
 import { getPosttestForLevel, getPosttestForYearLabel, getPretestForLevel, getPretestForYearLabel } from "@/data/assessments/api";
 import type { IndependentAssessmentItem } from "@/data/assessments/assessmentItemStandard";
@@ -19,7 +20,7 @@ import { STARPATH_MISCONCEPTION_LIBRARY } from "@/data/assessments/starpathMisco
 import { getStarpathProgram } from "@/data/starpath/program-registry";
 import { ASSESSMENT_THRESHOLDS } from "@/lib/assessment-rules";
 import { isPracticeTaskSafe } from "@/lib/task-safety";
-import { weeklyQuizFingerprint } from "@/lib/weekly-quiz-contract";
+import { quizQuestionKey, weeklyQuizFingerprint } from "@/lib/weekly-quiz-contract";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
 import { buildLevelFiveVoyageQuiz } from "@/data/activities/starpath/level5/weeklyQuizzes";
 import { secondMoveImage, symmetriesOf } from "@/data/activities/starpath/level5/reviewTasks";
@@ -27,6 +28,8 @@ import { STARPATH_LESSON_COACHING } from "@/data/starpath/coaching";
 import { resolveCoachingKey } from "@/lib/skill-coaching";
 import { choiceWords, isStarpathGridTask } from "@/lib/starpath-answer-words";
 import { getPracticeTaskCorrectAnswer } from "@/lib/practice-task-answer";
+import { copyImage } from "@/lib/starpath-level5-6-hands-on";
+import { typedCountTask } from "@/lib/starpath-level4-6-hands-on";
 
 import { QUIZ_ATTEMPTS } from "./test-support/quiz-attempts";
 
@@ -90,7 +93,7 @@ function assertTask(task: PracticeTask, label: string) {
     check(tf.shape.length >= 3 && inBounds(tf.shape, tf.bounds), `${label}: transform shape must be on grid`);
     if (tf.expectedShape) {
       check(tf.expectedShape.length===tf.shape.length && inBounds(tf.expectedShape,tf.bounds), `${label}: whole image has every vertex on grid`);
-      const expected = tf.shape.map(p=>tf.mode==='reflect'?reflectPoint(p,tf.line!):tf.mode==='rotate'?rotatePoint(p,tf.centre!,tf.rotation!):{x:p.x+tf.answer!.x-tf.markStart!.x,y:p.y+tf.answer!.y-tf.markStart!.y});
+      const expected = tf.mode === "translate" ? tf.shape.map((p) => ({ x: p.x + tf.answer!.x - tf.markStart!.x, y: p.y + tf.answer!.y - tf.markStart!.y })) : copyImage({ ...tf, expectedShape: undefined });
       check(expected.every(p=>tf.expectedShape!.some(q=>samePoint(p,q))), `${label}: whole image follows transformation`);
     }
     if (tf.image) check(inBounds(tf.image, tf.bounds), `${label}: transform image must be on grid`);
@@ -171,7 +174,7 @@ for (const [lessonId, content] of Object.entries(LEVEL_FIVE_LESSON_CONTENT)) {
         } else {
           check(within(coord.start) && within(coord.goal), `${lessonId}: commands need start and goal on the grid`);
           check(routeSolvable(coord), `${lessonId}: route must be solvable within maxSteps`);
-          if (coord.mode === "route") check(coord.maxSteps === shortestSteps(coord.start!, coord.goal!), `${lessonId}: route maxSteps should be the shortest distance`);
+          if (coord.mode === "route") check(coord.maxSteps === fewestMoves(coord.start!, coord.goal!, coord.bounds, coord.blocked ?? []), `${lessonId}: route maxSteps should be the fewest moves round the blocks`);
         }
         continue;
       }
@@ -182,7 +185,7 @@ for (const [lessonId, content] of Object.entries(LEVEL_FIVE_LESSON_CONTENT)) {
         check(tf.shape.length >= 3 && inBounds(tf.shape, tf.bounds), `${lessonId}: shape must be on the grid`);
         if (tf.expectedShape) {
       check(tf.expectedShape.length===tf.shape.length && inBounds(tf.expectedShape,tf.bounds), `${lessonId}: whole image has every vertex on grid`);
-      const expected = tf.shape.map(p=>tf.mode==='reflect'?reflectPoint(p,tf.line!):tf.mode==='rotate'?rotatePoint(p,tf.centre!,tf.rotation!):{x:p.x+tf.answer!.x-tf.markStart!.x,y:p.y+tf.answer!.y-tf.markStart!.y});
+      const expected = tf.mode === "translate" ? tf.shape.map((p) => ({ x: p.x + tf.answer!.x - tf.markStart!.x, y: p.y + tf.answer!.y - tf.markStart!.y })) : copyImage({ ...tf, expectedShape: undefined });
       check(expected.every(p=>tf.expectedShape!.some(q=>samePoint(p,q))), `${lessonId}: whole image follows transformation`);
     }
     if (tf.image) check(inBounds(tf.image, tf.bounds), `${lessonId}: image must be on the grid`);
@@ -191,7 +194,7 @@ for (const [lessonId, content] of Object.entries(LEVEL_FIVE_LESSON_CONTENT)) {
           check(inBounds([tf.answer!], tf.bounds), `${lessonId}: answer must be on the grid`);
           check(tf.shape.some((p) => samePoint(p, tf.markStart!)), `${lessonId}: marked point must be part of the shape`);
           if (tf.mode === "reflect" && tf.line) check(samePoint(reflectPoint(tf.markStart!, tf.line), tf.answer!), `${lessonId}: reflect answer must match the engine`);
-          if (tf.mode === "rotate" && tf.centre && tf.rotation) check(samePoint(rotatePoint(tf.markStart!, tf.centre, tf.rotation), tf.answer!), `${lessonId}: rotate answer must match the engine`);
+          if (tf.mode === "rotate" && tf.centre && tf.rotation) check(samePoint(copyImage(tf)[tf.shape.findIndex((p) => samePoint(p, tf.markStart!))]!, tf.answer!), `${lessonId}: rotate answer must match the engine`);
           if (tf.mode === "translate") check(!samePoint(tf.markStart!, tf.answer!), `${lessonId}: translate answer must move the point`);
         } else {
           const ids = new Set((tf.options ?? []).map((o) => o.id));
@@ -437,6 +440,76 @@ for (let week = 1; week <= 8; week += 1) {
   check((netCardSource.match(/showClash \/>|showClash\n/g) ?? []).length >= 2 && netCardSource.includes("These two faces land on the same side."), "The lesson fold stages (single net and build) must stop at the clash");
   const assessmentSource = fs.readFileSync(path.join(process.cwd(), "components/starpath/Level5StarpathAssessmentCard.tsx"), "utf8");
   check(!assessmentSource.includes("showClash"), "The released tests' fold pictures must not show the clash");
+}
+
+// Level 5 leftovers (30 Dec 2026). Lessons and weekly quizzes, never the frozen tests.
+{
+  type Drawn = PracticeTask & { prompt?: string; speakText?: string; mode?: string };
+  const draws = (lessonId: string, slot: number, n: number) => {
+    const set = LEVEL_FIVE_LESSON_CONTENT[lessonId]!.createTaskSet();
+    return Array.from({ length: n }, () => set.activities[slot]!() as Drawn);
+  };
+  const lessonDraws = (lessonId: string, n = 12) => [0, 1, 2].flatMap((slot) => draws(lessonId, slot, n));
+
+  // SP5-14: lessons and quizzes use all 11 cube nets and two dozen six-square shapes that cannot fold.
+  check(LESSON_CUBE_NETS.length === 11 && new Set(LESSON_CUBE_NETS.map(shapeKey)).size === 11 && LESSON_CUBE_NETS.every((cells) => foldNet(cells).valid), "Lessons need all 11 different cube nets");
+  check(LESSON_NON_NETS.length >= 20 && LESSON_NON_NETS.every((cells) => cells.length === 6 && !foldNet(cells).valid), "Lessons need six-square shapes that cannot fold");
+  const shownNets = new Set(["y5-space-w1-l2", "y5-space-w2-l2", "y5-space-w3-l3"].flatMap((id) => lessonDraws(id)).flatMap((task) => (task.kind === "starpathNet" && task.cells ? [shapeKey(task.cells)] : [])));
+  check(shownNets.size >= 15, `Net lessons should show many different nets (saw ${shownNets.size})`);
+
+  // Weekly quizzes Weeks 1-7: fifteen questions that differ as the child sees them, a net asked about is
+  // drawn only once, no "Fold it up" without a fold button, and the read-aloud is the question itself.
+  for (let week = 1; week <= 7; week += 1) {
+    for (const attempt of [0, 1, 2, 7]) {
+      const quiz = buildLevelFiveVoyageQuiz(week, attempt) as Drawn[];
+      check(new Set(quiz.map(quizQuestionKey)).size === 15, `Week ${week} quiz (attempt ${attempt}) repeats a question`);
+      check(quiz.every((task) => !/fold it up|across first/i.test(task.prompt ?? "") && task.speakText === task.prompt), `Week ${week} quiz reads a lesson tip aloud or gives one`);
+    }
+  }
+  check(quizQuestionKey({ kind: "starpathNet", mode: "build", netId: "a" }) === quizQuestionKey({ kind: "starpathNet", mode: "build", netId: "b" }), "Two \"Build a net\" questions with different hidden ids are the same question");
+
+  // SP5-11: Week 5 moves go left and down as well as up and right, the number that changed can be both,
+  // and the commands to follow are three to five moves in any direction.
+  const moves = lessonDraws("y5-space-w5-l1", 30) as CoordTask[];
+  const dirs = new Set(moves.flatMap((task) => /moves \d+ squares? (\w+)/.exec(task.prompt)?.[1] ?? []));
+  check(["up", "down", "left", "right"].every((dir) => dirs.has(dir)), `Week 5 Lesson 1 moves only ${[...dirs].join(", ")}`);
+  check(new Set(moves.filter((task) => task.mode === "moveAxis").map((task) => task.correctOptionIds![0])).size === 3, "Week 5 Lesson 1 \"Which number changed?\" needs across, up and both answers");
+  const follows = lessonDraws("y5-space-w5-l2", 30).filter((task): task is CoordTask => task.kind === "starpathCoordinate" && task.mode === "follow");
+  check(follows.every((task) => task.givenCommands!.length >= 3 && task.givenCommands!.length <= 5) && new Set(follows.flatMap((task) => task.givenCommands!)).size === 4, "Week 5 Lesson 2 commands should be 3 to 5 moves in all four directions");
+
+  // SP5-25: Week 5 Lesson 3 blocks force a way round, and "Which route?" has one shortest route that misses them.
+  for (const task of lessonDraws("y5-space-w5-l3", 20) as CoordTask[]) {
+    if (!task.blocked?.length) continue;
+    const fewest = fewestMoves(task.start!, task.goal!, task.bounds, task.blocked);
+    check(fewest > Math.abs(task.start!.x - task.goal!.x) + Math.abs(task.start!.y - task.goal!.y), "Week 5 Lesson 3 blocked sectors must force a way round");
+    if (task.render !== "options") continue;
+    const routeOf = (label: string) => label.toLowerCase().split(", ").flatMap((part) => { const [count, dir] = part.split(" "); return Array.from({ length: Number(count) }, () => dir as MoveDir); });
+    const clean = task.options!.filter((option) => { const run = runCommands(task.start!, routeOf(option.label), task.bounds, task.blocked); return samePoint(run.end, task.goal!) && run.onGrid && !run.hitBlock; });
+    const best = Math.min(...clean.map((option) => routeOf(option.label).length));
+    check(best === fewest && clean.filter((option) => routeOf(option.label).length === best).map((option) => option.id).join() === task.correctOptionIds!.join(), `Week 5 "Which route?" must have one shortest clean route: ${task.options!.map((option) => option.label).join(" | ")}`);
+  }
+
+  // SP5-12 / SP5-17: Week 7 mirrors stand upright and lie flat in different places, turns go both ways
+  // about centres on and off the shape, the rotation lesson only turns, and Week 6 Lesson 3 asks what a slide keeps.
+  const reflections = lessonDraws("y5-space-w7-l1", 20) as TransformTask[];
+  check(reflections.every((task) => task.mode === "reflect") && new Set(reflections.map((task) => `${task.line!.axis}${task.line!.at}`)).size >= 4 && reflections.some((task) => task.line!.axis === "horizontal"), "Week 7 Lesson 1 needs upright and flat mirror lines in different places");
+  const turns = lessonDraws("y5-space-w7-l2", 20) as TransformTask[];
+  check(turns.every((task) => task.mode === "rotate") && new Set(turns.map((task) => task.rotation)).size === 3, "Week 7 Lesson 2 must only turn, by a quarter turn either way and a half turn");
+  check(turns.some((task) => !task.shape.some((p) => samePoint(p, task.centre!))) && turns.some((task) => task.shape.some((p) => samePoint(p, task.centre!))), "Week 7 Lesson 2 centres should be on and off the shape");
+  for (const task of [...reflections, ...turns]) {
+    const image = copyImage(task);
+    check(inBounds(image, task.bounds) && (!task.expectedShape || image.every((p, i) => samePoint(p, task.expectedShape![i]!))), `Week 7 ${task.mode} image must fit the grid and match the engine`);
+    if (!task.expectedShape) check(samePoint(image[task.shape.findIndex((p) => samePoint(p, task.markStart!))]!, task.answer!), `Week 7 ${task.mode} answer must be the marked corner's image`);
+  }
+  const slides = lessonDraws("y5-space-w6-l1", 20) as TransformTask[];
+  check(new Set(slides.filter((task) => task.render === "tap" && !task.expectedShape).map((task) => `${task.answer!.x - task.markStart!.x},${task.answer!.y - task.markStart!.y}`)).size >= 6, "Week 6 Lesson 1 slides need many different moves");
+  check(lessonDraws("y5-space-w6-l3", 12).some((task) => /What (changed|stayed the same)\?$/.test(task.prompt ?? "")), "Week 6 Lesson 3 must ask what a slide changes or keeps");
+
+  // SP5-26: Level 5 face counts are typed. SP5-21: solid, Week 5 and Week 7 Lesson 1-2 warm-ups show their own card.
+  check(typedCountTask(5, buildLevelFiveVoyageQuiz(2)[0] as never) && !typedCountTask(6, buildLevelFiveVoyageQuiz(2)[0] as never), "Level 5 face counts must be typed (Level 5 only)");
+  const focusOf = (id: string) => (LEVEL_FIVE_LESSON_CONTENT[id]!.createTaskSet().teaching() as { l5Focus?: string }).l5Focus;
+  check(["y5-space-w1-l1", "y5-space-w2-l1", "y5-space-w3-l1"].every((id) => focusOf(id) === "solids") && focusOf("y5-space-w1-l2") === undefined, "Solid lessons warm up with prism and pyramid nets");
+  check(["y5-space-w5-l1", "y5-space-w5-l2", "y5-space-w5-l3"].every((id) => focusOf(id) === "moves") && focusOf("y5-space-w7-l1") === "flip" && focusOf("y5-space-w7-l2") === "turn", "Week 5 and Week 7 warm-ups show their own card");
 }
 
 if (failures === 0) {

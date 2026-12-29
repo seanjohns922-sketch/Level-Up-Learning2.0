@@ -8,9 +8,12 @@ type TaskGenerator = (round: number, target: number) => PracticeTask;
 
 type L5Variant = "l5Nets" | "l5Coord" | "l5Trans" | "l5Integrate";
 
-export function teaching(heading: string, prompt: string, speakText: string, variant: L5Variant = "l5Nets") {
+type L5Focus = NonNullable<Extract<PracticeTask, { kind: "starpathShapeIntro" }>["l5Focus"]>;
+
+/** A lesson's warm-up: its strand's grid of cards, with the lesson's own card where it has one. */
+export function teaching(heading: string, prompt: string, speakText: string, variant: L5Variant = "l5Nets", focus?: L5Focus) {
   let target = 0;
-  return () => ({ kind: "starpathShapeIntro", scene: "intro", variant, heading, prompt, speakText, target: ++target }) satisfies PracticeTask;
+  return () => ({ kind: "starpathShapeIntro", scene: "intro", variant, heading, prompt, speakText, target: ++target, ...(focus ? { l5Focus: focus } : {}) }) satisfies PracticeTask;
 }
 
 // Many lessons use one generator in two slots. Starting the slots a round apart made the second

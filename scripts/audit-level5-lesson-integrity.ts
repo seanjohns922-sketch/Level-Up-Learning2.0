@@ -515,13 +515,17 @@ for (let round = 0; round < 400; round += 1) {
 }
 
 // Starpath lessons: a slot never replays another slot's question straight away. Week 4 Lesson 1
-// asks the child to tap the origin every third question by design.
+// asks the child to tap the origin every third question by design, and "Build a net that folds into a
+// cube" is an open build, the same words each time (the child builds a new net).
 const lessonContext = { secondsLeft: 300, totalSeconds: 300, elapsedSeconds: 0, difficulty: "medium" as const };
 for (const [lessonId, content] of Object.entries(LEVEL_FIVE_LESSON_CONTENT)) {
   if (lessonId === "y5-space-w4-l1") continue;
   const set = content.createTaskSet();
   const seen: string[] = [];
-  for (let call = 0; call < 4; call += 1) seen.push(shownKey(set.activities[call % 3]!(lessonContext)));
+  for (let call = 0; call < 4; call += 1) {
+    const task = set.activities[call % 3]!(lessonContext);
+    seen.push(task.kind === "starpathNet" && task.mode === "build" ? `build ${call}` : shownKey(task));
+  }
   assert.equal(new Set(seen).size, 4, `Starpath ${lessonId} repeats a question within its first four`);
 }
 

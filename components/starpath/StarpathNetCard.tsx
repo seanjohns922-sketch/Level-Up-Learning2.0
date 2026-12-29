@@ -7,6 +7,9 @@ import type { PracticeTask } from "@/data/activities/year1/practice-task";
 import { foldClash, foldTree, foldNet, normalise, faceColour, type Cell, type FoldNode } from "@/data/activities/starpath/level5/nets";
 import { buildSolid, SOLID_META, type SolidFace, type HingeDir } from "@/data/activities/starpath/level5/solids";
 import { choicesWords, choiceWords, netCellWords } from "@/lib/starpath-answer-words";
+import StarpathTypedChoice from "@/components/starpath/StarpathTypedChoice";
+import { useLessonLevel } from "@/lib/level1-look";
+import { typedCountTask } from "@/lib/starpath-level4-6-hands-on";
 
 type Task = Extract<PracticeTask, { kind: "starpathNet" }>;
 const CRATE = "#c8a273";
@@ -170,14 +173,35 @@ function SolidFaceNode({ node, folded, parent }: { node: SolidFace; folded: bool
   );
 }
 
+/** The flat net's box around the root face's centre: how far it reaches up, down, left and right. */
+function flatReach(node: SolidFace, x = -node.w / 2, y = -node.h / 2): { top: number; bottom: number; left: number; right: number } {
+  let reach = { top: -y, bottom: y + node.h, left: -x, right: x + node.w };
+  for (const child of node.children) {
+    const dir = child.hinge?.dir;
+    const cx = dir === "E" ? x + node.w : dir === "W" ? x - child.w : x;
+    const cy = dir === "S" ? y + node.h : dir === "N" ? y - child.h : y;
+    const inner = flatReach(child, cx, cy);
+    reach = { top: Math.max(reach.top, inner.top), bottom: Math.max(reach.bottom, inner.bottom), left: Math.max(reach.left, inner.left), right: Math.max(reach.right, inner.right) };
+  }
+  return reach;
+}
+
+const SOLID_STAGE_HEIGHT = 220;
 function SolidFoldStage({ kind, folded }: { kind: NonNullable<Task["solid"]>; folded: boolean }) {
   const solid = useMemo(() => buildSolid(kind), [kind]);
   const tilt = SOLID_META[kind].tilt;
+  // Unfolded, the net is centred on the stage and shrunk if it is taller than the stage (the rectangular
+  // prism's net is), so no face pokes out over the question. Folded, the solid turns about its root face.
+  const flat = useMemo(() => {
+    const reach = flatReach(solid);
+    const scale = Math.min(1, (SOLID_STAGE_HEIGHT - 16) / (reach.top + reach.bottom));
+    return `scale(${scale}) translate(${(reach.left - reach.right) / 2}px, ${(reach.top - reach.bottom) / 2}px)`;
+  }, [solid]);
   return (
-    <div className="relative mx-auto" style={{ perspective: 1000, perspectiveOrigin: "50% 44%", width: "100%", height: 220 }}>
+    <div className="relative mx-auto" style={{ perspective: 1000, perspectiveOrigin: "50% 44%", width: "100%", height: SOLID_STAGE_HEIGHT }}>
       <div
         className="absolute left-1/2 top-1/2"
-        style={{ transformStyle: "preserve-3d", transition: "transform 0.85s ease", transform: `translate(-50%,-50%) ${folded ? `rotateX(${tilt.x}deg) rotateY(${tilt.y}deg)` : "rotateX(0deg) rotateY(0deg)"}` }}
+        style={{ transformStyle: "preserve-3d", transition: "transform 0.85s ease", transform: `translate(-50%,-50%) ${folded ? `rotateX(${tilt.x}deg) rotateY(${tilt.y}deg) scale(1) translate(0px, 0px)` : `rotateX(0deg) rotateY(0deg) ${flat}`}` }}
       >
         <SolidFaceNode node={solid} folded={folded} parent={null} />
       </div>
@@ -210,6 +234,8 @@ export default function StarpathNetCard({ task, onCorrect, onWrong, assessmentMo
   const [built, setBuilt] = useState<Cell[]>([]);
   const [settled, setSettled] = useState(false);
   const multi = Boolean(task.multi);
+  // Level 5: a face count is typed, not picked.
+  const typedCount = typedCountTask(useLessonLevel(), task);
 
   function toggleChoice(id: string) {
     if (settled) return;
@@ -228,6 +254,24 @@ export default function StarpathNetCard({ task, onCorrect, onWrong, assessmentMo
     setSettled(true);
     if ((task.correctOptionIds ?? []).includes(chosen[0]!)) onCorrect(JSON.stringify(chosen)); else onWrong(choiceWords(task, chosen[0]!));
   }
+  function answerTyped(id: string | null, typed: string) {
+    if (settled) return;
+    setSettled(true);
+    if (id && (task.correctOptionIds ?? []).includes(id)) onCorrect(id); else onWrong(id ? choiceWords(task, id) : typed);
+  }
+  // Text choices: three sit in one row; two or four sit two to a row.
+  const textChoices = (
+    <>
+      <div className={`mx-auto grid max-w-md gap-2 ${task.textOptions?.length === 3 ? "sm:max-w-xl sm:grid-cols-3" : "sm:grid-cols-2"}`}>
+        {task.textOptions?.map((option) => (
+          <OptionButton key={option.id} selected={chosen.includes(option.id)} onClick={() => toggleChoice(option.id)}>{option.label}</OptionButton>
+        ))}
+      </div>
+      <div className="flex justify-center"><SubmitButton disabled={settled || !chosen.length} onClick={submitText} /></div>
+    </>
+  );
+  const answer = typedCount ? <StarpathTypedChoice kind="count" options={task.textOptions ?? []} locked={settled} onAnswer={answerTyped} /> : textChoices;
+
   function submitCell() {
     if (settled || !tapped) return;
     setSettled(true);
@@ -280,7 +324,8 @@ export default function StarpathNetCard({ task, onCorrect, onWrong, assessmentMo
     return (
       <div className="space-y-4">
         <TaskHeading prompt={task.prompt} speech={task.speakText} />
-        <p className="text-center text-sm font-bold text-slate-500">Tap squares to place faces ({built.length}/{task.buildFaces ?? 6}). Fold it to test.</p>
+        {/* The weekly quiz has no fold button and keeps no running count. */}
+        <p className="text-center text-sm font-bold text-slate-500">{assessmentMode ? "Tap squares to place six faces." : `Tap squares to place faces (${built.length}/${task.buildFaces ?? 6}). Fold it to test.`}</p>
         {/* The build board shares the dark stage; include its style so the empty squares show. */}
         <style>{`.l4sym-stage{background:radial-gradient(120% 90% at 50% 2%, #2a2a6e 0%, #16123f 45%, #0b0a24 100%);box-shadow:0 14px 34px -16px rgba(10,8,40,.6), inset 0 0 0 1px rgba(148,163,255,.14);}`}</style>
         <div className="l4sym-stage mx-auto max-w-xs rounded-3xl p-4">
@@ -317,12 +362,7 @@ export default function StarpathNetCard({ task, onCorrect, onWrong, assessmentMo
           <SolidFoldStage kind={task.solid ?? "cube"} folded={folded} />
         </div>
         {task.fold && !assessmentMode ? <div className="flex justify-center"><FoldButton folded={folded} onClick={() => setFolded((v) => !v)} /></div> : null}
-        <div className="mx-auto grid max-w-md gap-2 sm:grid-cols-2">
-          {task.textOptions?.map((option) => (
-            <OptionButton key={option.id} selected={chosen.includes(option.id)} onClick={() => toggleChoice(option.id)}>{option.label}</OptionButton>
-          ))}
-        </div>
-        <div className="flex justify-center"><SubmitButton disabled={settled || !chosen.length} onClick={submitText} /></div>
+        {answer}
         <style>{`.l4sym-stage{background:radial-gradient(120% 90% at 50% 2%, #2a2a6e 0%, #16123f 45%, #0b0a24 100%);box-shadow:0 14px 34px -16px rgba(10,8,40,.6), inset 0 0 0 1px rgba(148,163,255,.14);}`}</style>
       </div>
     );
@@ -356,14 +396,7 @@ export default function StarpathNetCard({ task, onCorrect, onWrong, assessmentMo
       {isTap ? (
         <div className="flex justify-center"><SubmitButton disabled={settled || !tapped} onClick={submitCell} /></div>
       ) : (
-        <>
-          <div className="mx-auto grid max-w-md gap-2 sm:grid-cols-2">
-            {task.textOptions?.map((option) => (
-              <OptionButton key={option.id} selected={chosen.includes(option.id)} onClick={() => toggleChoice(option.id)}>{option.label}</OptionButton>
-            ))}
-          </div>
-          <div className="flex justify-center"><SubmitButton disabled={settled || !chosen.length} onClick={submitText} /></div>
-        </>
+        answer
       )}
       <style>{`.l4sym-stage{background:radial-gradient(120% 90% at 50% 2%, #2a2a6e 0%, #16123f 45%, #0b0a24 100%);box-shadow:0 14px 34px -16px rgba(10,8,40,.6), inset 0 0 0 1px rgba(148,163,255,.14);}@keyframes netMark{0%,100%{box-shadow:inset 0 0 0 3px #fbbf24, 0 0 10px 2px rgba(251,191,36,.7);}50%{box-shadow:inset 0 0 0 3px #fde68a, 0 0 20px 6px rgba(251,191,36,.95);}}`}</style>
     </div>

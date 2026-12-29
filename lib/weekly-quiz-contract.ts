@@ -30,12 +30,15 @@ export function weeklyQuizFingerprint(questions: readonly unknown[]): string {
   return `${questions.length}:${(hash >>> 0).toString(36)}`;
 }
 
-/** Fields that never tell two questions apart: their feedback, read-aloud text and target number. */
-const NON_QUESTION_FIELDS = new Set(["feedback", "speakText", "target"]);
+/**
+ * Fields that never tell two questions apart: their feedback, read-aloud text, target number and the
+ * hidden id a Starpath net carries (two "Build a net" questions with different ids look the same).
+ */
+const NON_QUESTION_FIELDS = new Set(["feedback", "speakText", "target", "netId"]);
 
 /**
- * A question's identity for repeat checks: everything but its feedback, read-aloud text and target
- * number, with answer choices compared in any order (the same choices shuffled are the same question).
+ * A question's identity for repeat checks: everything the child does not see is left out, and answer
+ * choices are compared in any order (the same choices shuffled are the same question).
  */
 export function quizQuestionKey(question: object): string {
   const shown = Object.fromEntries(Object.entries(question).filter(([field]) => !NON_QUESTION_FIELDS.has(field)));

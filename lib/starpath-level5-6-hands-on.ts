@@ -50,8 +50,11 @@ export function copyImage(task: TransformLike): Point[] {
   if (task.expectedShape) return task.expectedShape;
   if (task.mode === "reflect") return flipCopy(shape, task.line);
   if (task.mode === "rotate") {
-    const once = turnCopy(shape, task.centre);
-    return task.rotation === 180 ? turnCopy(once, task.centre) : once;
+    // The copy turns a quarter turn clockwise per press: once, twice for a half turn, three times for a
+    // quarter turn anticlockwise.
+    let turned = turnCopy(shape, task.centre);
+    for (let press = 90; press < (task.rotation ?? 90); press += 90) turned = turnCopy(turned, task.centre);
+    return turned;
   }
   const dx = task.answer!.x - task.markStart!.x, dy = task.answer!.y - task.markStart!.y;
   return shape.map((p) => ({ x: p.x + dx, y: p.y + dy }));

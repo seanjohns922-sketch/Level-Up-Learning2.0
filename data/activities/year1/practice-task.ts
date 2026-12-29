@@ -2775,6 +2775,8 @@ export type PracticeTask = (
       heading?: string;
       /** Level 1: the lesson's own teach cards, drawn in place of the variant's fixed cards. */
       cards?: StarpathTeachCard[];
+      /** Level 5: the lesson's own warm-up card in its strand's grid (prisms and pyramids, moves any way, flips, turns). */
+      l5Focus?: "solids" | "moves" | "flip" | "turn";
     }
   | {
       // Level 2 · W1-4 — Shape Feature. Year 2 shape reasoning: straight vs
@@ -3443,7 +3445,8 @@ export type PracticeTask = (
       image?: Array<{ x: number; y: number }>;
       line?: { axis: "vertical" | "horizontal"; at: number };
       centre?: { x: number; y: number };
-      rotation?: 90 | 180;
+      /** Clockwise degrees: 90 a quarter turn, 180 a half turn, 270 a quarter turn anticlockwise. */
+      rotation?: 90 | 180 | 270;
       markStart?: { x: number; y: number };
       answer?: { x: number; y: number };
       options?: Array<{ id: string; label: string }>;

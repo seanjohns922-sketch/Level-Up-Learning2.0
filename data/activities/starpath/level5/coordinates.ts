@@ -41,6 +41,27 @@ export function runCommands(
 // The fewest single-step moves between two points (Manhattan distance).
 export const shortestSteps = (a: Point, b: Point) => Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
 
+/** The fewest single-step moves from a to b on the grid that never enter a blocked cell (Manhattan distance when nothing is in the way). */
+export function fewestMoves(a: Point, b: Point, bounds: { x: number; y: number }, blocked: Point[] = []): number {
+  const key = (p: Point) => `${p.x}:${p.y}`;
+  const seen = new Set([key(a), ...blocked.map(key)]);
+  let frontier = [a];
+  for (let moves = 0; frontier.length; moves += 1) {
+    if (frontier.some((p) => samePoint(p, b))) return moves;
+    const next: Point[] = [];
+    for (const p of frontier) {
+      for (const dir of Object.keys(DELTA) as MoveDir[]) {
+        const q = applyMove(p, dir);
+        if (q.x < 0 || q.y < 0 || q.x > bounds.x || q.y > bounds.y || seen.has(key(q))) continue;
+        seen.add(key(q));
+        next.push(q);
+      }
+    }
+    frontier = next;
+  }
+  return Number.POSITIVE_INFINITY;
+}
+
 // A plain-language description of a single-axis move, e.g. "3 squares up".
 export function movePhrase(dir: MoveDir, steps: number): string {
   const unit = steps === 1 ? "square" : "squares";

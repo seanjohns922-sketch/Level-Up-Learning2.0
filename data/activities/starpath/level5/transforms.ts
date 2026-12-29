@@ -15,13 +15,14 @@ export const reflectPoint = (p: Point, line: MirrorLine): Point =>
   line.axis === "vertical" ? { x: 2 * line.at - p.x, y: p.y } : { x: p.x, y: 2 * line.at - p.y };
 export const reflect = (shape: Shape, line: MirrorLine): Shape => shape.map((p) => reflectPoint(p, line));
 
-// A quarter turn is clockwise on screen (y up): (dx, dy) -> (dy, -dx).
-export const rotatePoint = (p: Point, centre: Point, deg: 90 | 180): Point => {
+// A quarter turn is clockwise on screen (y up): (dx, dy) -> (dy, -dx). 270 is a quarter turn anticlockwise.
+export const rotatePoint = (p: Point, centre: Point, deg: 90 | 180 | 270): Point => {
   const dx = p.x - centre.x;
   const dy = p.y - centre.y;
-  return deg === 180 ? { x: centre.x - dx, y: centre.y - dy } : { x: centre.x + dy, y: centre.y - dx };
+  if (deg === 180) return { x: centre.x - dx, y: centre.y - dy };
+  return deg === 270 ? { x: centre.x - dy, y: centre.y + dx } : { x: centre.x + dy, y: centre.y - dx };
 };
-export const rotate = (shape: Shape, centre: Point, deg: 90 | 180): Shape => shape.map((p) => rotatePoint(p, centre, deg));
+export const rotate = (shape: Shape, centre: Point, deg: 90 | 180 | 270): Shape => shape.map((p) => rotatePoint(p, centre, deg));
 
 export const inBounds = (shape: Shape, bounds: { x: number; y: number }) =>
   shape.every((p) => p.x >= 0 && p.y >= 0 && p.x <= bounds.x && p.y <= bounds.y);

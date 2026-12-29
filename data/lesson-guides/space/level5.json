@@ -26,36 +26,111 @@
     [
      {
       "type": "visual",
-      "visual": {
-       "kind": "shapes",
-       "items": [
-        {
-         "shape": "triangle",
-         "label": "end",
-         "color": "#fde047"
-        },
-        {
-         "shape": "rectangle",
-         "label": "side",
-         "color": "#f9a8d4"
-        },
-        {
-         "shape": "rectangle",
-         "label": "side",
-         "color": "#f9a8d4"
-        },
-        {
-         "shape": "rectangle",
-         "label": "side",
-         "color": "#f9a8d4"
-        },
-        {
-         "shape": "triangle",
-         "label": "end",
-         "color": "#fde047"
-        }
-       ]
-      },
+       "visual": {
+        "kind": "grid",
+        "min": 0,
+        "max": 7,
+        "plain": true,
+        "shapes": [
+         {
+          "points": [
+           [
+            1,
+            2
+           ],
+           [
+            3,
+            2
+           ],
+           [
+            3,
+            5
+           ],
+           [
+            1,
+            5
+           ]
+          ],
+          "label": "side rectangle"
+         },
+         {
+          "points": [
+           [
+            3,
+            2
+           ],
+           [
+            5,
+            2
+           ],
+           [
+            5,
+            5
+           ],
+           [
+            3,
+            5
+           ]
+          ],
+          "label": "side rectangle"
+         },
+         {
+          "points": [
+           [
+            5,
+            2
+           ],
+           [
+            7,
+            2
+           ],
+           [
+            7,
+            5
+           ],
+           [
+            5,
+            5
+           ]
+          ],
+          "label": "side rectangle"
+         },
+         {
+          "points": [
+           [
+            3,
+            5
+           ],
+           [
+            5,
+            5
+           ],
+           [
+            4,
+            6.73
+           ]
+          ],
+          "label": "end triangle"
+         },
+         {
+          "points": [
+           [
+            3,
+            2
+           ],
+           [
+            5,
+            2
+           ],
+           [
+            4,
+            0.27
+           ]
+          ],
+          "label": "end triangle"
+         }
+        ]
+       },
       "focus": [
        1,
        2

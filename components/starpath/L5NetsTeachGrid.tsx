@@ -41,7 +41,47 @@ function Card({ readAloud, title, tip, children }: { readAloud: string; title: s
   );
 }
 
-export default function L5NetsTeachGrid() {
+const EDGE = "rgba(255,255,255,0.75)";
+// A triangular prism's net: three rectangles side by side, an end triangle on the top and bottom of the middle one.
+function PrismNet() {
+  const w = 24, h = 44, t = Math.round((w * Math.sqrt(3)) / 2), x0 = 6, y0 = 6 + t;
+  return (
+    <svg viewBox={`0 0 ${3 * w + 12} ${h + 2 * t + 12}`} className="h-28 w-auto" aria-hidden="true">
+      {[0, 1, 2].map((i) => <rect key={i} x={x0 + i * w} y={y0} width={w} height={h} fill={i === 1 ? FACE.front : FACE.right} stroke={EDGE} strokeWidth="1.5" />)}
+      <polygon points={`${x0 + w},${y0} ${x0 + 2 * w},${y0} ${x0 + 1.5 * w},${y0 - t}`} fill={FACE.top} stroke={EDGE} strokeWidth="1.5" />
+      <polygon points={`${x0 + w},${y0 + h} ${x0 + 2 * w},${y0 + h} ${x0 + 1.5 * w},${y0 + h + t}`} fill={FACE.top} stroke={EDGE} strokeWidth="1.5" />
+    </svg>
+  );
+}
+
+// A square-based pyramid's net: a square with a triangle on each edge.
+function PyramidNet() {
+  const b = 32, t = 28, c = 6 + t;
+  return (
+    <svg viewBox={`0 0 ${b + 2 * t + 12} ${b + 2 * t + 12}`} className="h-28 w-28" aria-hidden="true">
+      <rect x={c} y={c} width={b} height={b} fill={FACE.left} stroke={EDGE} strokeWidth="1.5" />
+      {[
+        `${c},${c} ${c + b},${c} ${c + b / 2},${c - t}`,
+        `${c},${c + b} ${c + b},${c + b} ${c + b / 2},${c + b + t}`,
+        `${c},${c} ${c},${c + b} ${c - t},${c + b / 2}`,
+        `${c + b},${c} ${c + b},${c + b} ${c + b + t},${c + b / 2}`,
+      ].map((points) => <polygon key={points} points={points} fill={FACE.top} stroke={EDGE} strokeWidth="1.5" />)}
+    </svg>
+  );
+}
+
+/** Lessons about solids show a prism's and a pyramid's net; the other net lessons show the cube. */
+export default function L5NetsTeachGrid({ focus }: { focus?: string }) {
+  if (focus === "solids") return (
+    <div className="mx-auto grid max-w-2xl grid-cols-1 gap-3 sm:grid-cols-2">
+      <Card readAloud="A triangular prism's net has three rectangles and two triangles. A prism has two matching ends joined by rectangles." title="A prism: two matching ends" tip="3 rectangles and 2 triangles fold into a triangular prism.">
+        <div className="rounded-xl bg-[#0b0a24] p-2"><PrismNet /></div>
+      </Card>
+      <Card readAloud="A square-based pyramid's net has one square and four triangles. The triangles fold up and meet at one point." title="A pyramid: triangles meet at a point" tip="1 square and 4 triangles fold into a square-based pyramid.">
+        <div className="rounded-xl bg-[#0b0a24] p-2"><PyramidNet /></div>
+      </Card>
+    </div>
+  );
   return (
     <div className="mx-auto grid max-w-2xl grid-cols-1 gap-3 sm:grid-cols-2">
       <Card readAloud="A net is a flat shape that folds into a solid. Unfold a cube and you get six squares joined edge to edge." title="A net unfolds a solid" tip="Unfold a cube and you get a flat net of six faces.">

@@ -860,7 +860,7 @@ function TaskRendererInner({
     case "statisticaTable":
       return <StatisticaTableCard key={k} task={t} onCorrect={onC} onWrong={onW} />;
     case "starpathCoordinate":
-      return <StarpathCoordinateCard key={k} task={t} onCorrect={onC} onWrong={onW} />;
+      return <StarpathCoordinateCard key={k} assessmentMode={assessmentMode} task={t} onCorrect={onC} onWrong={onW} />;
     case "starpathTransform":
       return <StarpathTransformCard key={k} task={t} onCorrect={onC} onWrong={onW} />;
     case "starpathLevel6Assessment":
