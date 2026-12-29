@@ -402,6 +402,16 @@ check(/Answer recorded\. You can change it before finishing the quiz\.[\s\S]+Cha
   check(lessonHome.includes('{realm === "space" ? "Mission" : "Lesson"} {lessonNumber}'), "The Starpath lesson home badge must say Mission");
 }
 
+// SP5-20: the guide's way back stays on screen, and the 8:1 and 8:2 worked examples put the net beside
+// the grid. L5-15: the 8:1 tip connects the parts of a brief rather than saying to handle them apart.
+{
+  const lowerGuide = fs.readFileSync(path.join(process.cwd(), "components/lesson/LowerLessonGuide.tsx"), "utf8");
+  check(/sticky bottom-0[^"]*"[^]*\{action\} →/.test(lowerGuide), "The guide's Back to practice must sit in a sticky footer");
+  const guides = JSON.parse(fs.readFileSync(path.join(process.cwd(), "data/lesson-guides/space/level5.json"), "utf8")) as Record<string, { tip: string; visual?: { rows?: Array<Array<{ type: string; share?: boolean }>> } }>;
+  for (const id of ["8:1", "8:2"]) check(guides[id]!.visual!.rows!.some((row) => row.filter((part) => part.type === "visual" && part.share).length === 2), `Guide ${id}: the net and grid must sit side by side`);
+  check(!/separately/i.test(guides["8:1"]!.tip), "Guide 8:1 tip must connect the parts of the brief");
+}
+
 // L5-16: every Level 5 lesson has its own written coaching, as Ground and Level 1 do, with a short tip.
 for (let week = 1; week <= 8; week += 1) {
   for (let lesson = 1; lesson <= 3; lesson += 1) {
