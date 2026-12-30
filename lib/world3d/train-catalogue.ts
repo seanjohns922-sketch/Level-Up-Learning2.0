@@ -1,6 +1,6 @@
 import type { EconomyItem } from '@/lib/economy';
 export const TRAIN_DESIGNS = [
- {key:'train_steam',name:'Little Steam Engine',price:400,realm:'general',style:'steam',colour:'#347367',trim:'#e8bd63',cars:0,description:'A brass-trimmed steam engine with a tall chimney and bright headlamp.'},
+ {key:'train_steam',name:'Little Steam Engine',price:0,realm:'general',style:'steam',colour:'#347367',trim:'#e8bd63',cars:0,description:'A brass-trimmed steam engine with a tall chimney and bright headlamp.'},
  {key:'train_country',name:'Country Passenger Train',price:900,realm:'general',style:'country',colour:'#a63935',trim:'#f0d9a5',cars:1,description:'A heritage diesel with a cream roof and a window-lined passenger carriage.'},
  {key:'train_freight',name:'Freight Train',price:1400,realm:'general',style:'freight',colour:'#d38736',trim:'#344a51',cars:2,description:'An industrial shunter pulling a timber wagon and a covered cargo wagon.'},
  {key:'train_express',name:'Modern Express',price:2200,realm:'general',style:'express',colour:'#e4edf0',trim:'#227ca9',cars:1,description:'A streamlined electric express with a swept nose and panoramic windows.'},
