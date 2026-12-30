@@ -28,7 +28,8 @@ const OBJECTS: Obj[] = [
   { label: "Cord", min: 3, max: 5 },
 ];
 
-type LessonMemory = { introShown: boolean; cursor: number; recent: string[] };
+/** `keep`: how many recent objects are kept out of the next pick (3 in lessons; the quiz keeps all 5). */
+type LessonMemory = { introShown: boolean; cursor: number; recent: string[]; keep?: number };
 const lessonMemory = new Map<string, LessonMemory>();
 // measureYourWay (open-ended: add big/small blocks however you like) is the
 // hero — it's a puzzle with many valid answers, so it never repeats. The other
@@ -63,7 +64,7 @@ function shuffle<T>(items: T[]): T[] {
 function pickObject(memory: LessonMemory): { obj: Obj; wholeBig: number; smallCount: number } {
   const pool = OBJECTS.filter((o) => !memory.recent.includes(o.label));
   const obj = choose(pool.length ? pool : OBJECTS);
-  memory.recent = [obj.label, ...memory.recent].slice(0, 3);
+  memory.recent = [obj.label, ...memory.recent].slice(0, memory.keep ?? 3);
   const wholeBig = obj.min + randInt(obj.max - obj.min + 1);
   return { obj, wholeBig, smallCount: wholeBig * 2 + 1 }; // rope = wholeBig + a half
 }
@@ -170,15 +171,22 @@ export function resetY2MeasurelandsWeek4Lesson1TaskSessionState() {
   lessonMemory.clear();
 }
 
-// 5 fixed tasks for the weekly quiz: covers all three activities.
+// 5 fixed tasks for the weekly quiz: covers all three activities. Five different objects, so no two
+// questions read alike ("Measure the chain with the big blocks" twice), and the two same-length questions
+// use different numbers ("5 big blocks or 10 small blocks" twice, only the object changed).
 export function buildY2MeasurelandsWeek4Lesson1QuizTasks(): PracticeTask[] {
-  const seed: LessonMemory = { introShown: true, cursor: 0, recent: [] };
-  // Measure-your-way is open-ended practice with no wrong answer, so the quiz re-measures instead.
-  return [
-    buildReMeasureTask(seed),
-    buildSameLengthTask(seed),
-    buildReMeasureTask(seed),
-    buildSameLengthTask(seed),
-    buildReMeasureTask(seed),
-  ];
+  const build = () => {
+    const seed: LessonMemory = { introShown: true, cursor: 0, recent: [], keep: 5 };
+    // Measure-your-way is open-ended practice with no wrong answer, so the quiz re-measures instead.
+    return [
+      buildReMeasureTask(seed),
+      buildSameLengthTask(seed),
+      buildReMeasureTask(seed),
+      buildSameLengthTask(seed),
+      buildReMeasureTask(seed),
+    ];
+  };
+  let tasks = build();
+  for (let draw = 1; draw < 20 && tasks[1]!.pathLength === tasks[3]!.pathLength; draw += 1) tasks = build();
+  return tasks;
 }
