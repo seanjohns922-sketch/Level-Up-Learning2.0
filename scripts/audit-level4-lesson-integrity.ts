@@ -317,11 +317,13 @@ for (let run = 0; run < RUNS; run += 1) {
     if (part.solid.startsWith("<circle")) return { kind: "circle", r: value("r") } as const;
     return { kind: "path", corners: (/\bd="([^"]+)"/.exec(part.solid)?.[1].match(/-?[\d.]+ -?[\d.]+/g) ?? []).length } as const;
   };
+  /** A rectangle reads as "2 long and 2 short" only when its long side is clearly longer (a 68 × 72 cat body is not). */
+  const clearlyLong = (w: number, h: number) => Math.max(w, h) / Math.min(w, h) >= 1.25;
   /** Whether a brief's words are true of the part as drawn. */
   const claimHolds = (clue: string, part: Part) => {
     const shape = drawn(part);
     if (/all the same length/.test(clue)) return shape.kind === "rect" && shape.w === shape.h;
-    if (/2 long and 2 short/.test(clue)) return shape.kind === "rect" && shape.w !== shape.h;
+    if (/2 long and 2 short/.test(clue)) return shape.kind === "rect" && clearlyLong(shape.w, shape.h);
     if (/3 straight sides and 3 corners/.test(clue)) return shape.kind === "path" && shape.corners === 3;
     if (/round, with no corners/.test(clue)) return shape.kind === "circle";
     return false;
@@ -332,6 +334,7 @@ for (let run = 0; run < RUNS; run += 1) {
       const shape = drawn(part);
       const truth = shape.kind === "circle" ? "circle" : shape.kind === "path" ? (shape.corners === 3 ? "triangle" : "?") : shape.w === shape.h ? "square" : "rectangle";
       assert.equal(part.shape, truth, `Starpath ${figure.name} ${part.label} is called a ${part.shape} but is drawn as a ${truth}`);
+      if (shape.kind === "rect" && part.shape === "rectangle") assert(clearlyLong(shape.w, shape.h), `Starpath ${figure.name} ${part.label} is drawn ${shape.w} × ${shape.h}, too near a square for "2 long and 2 short"`);
     }
   }
   const inBox = (point: { x: number; y: number }, box: Part["hit"]) => point.x >= box.x && point.x <= box.x + box.w && point.y >= box.y && point.y <= box.y + box.h;

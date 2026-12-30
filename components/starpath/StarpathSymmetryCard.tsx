@@ -130,7 +130,8 @@ export default function StarpathSymmetryCard({ task, onCorrect, onWrong, assessm
         </div>
       ) : null}
       {!optionsMode ? <p className="text-center text-sm font-bold text-slate-500">{helperText}</p> : isTurn && !assessmentMode ? <p className="text-center text-sm font-bold text-slate-500">Use Turn it to see whether the pattern lands back on itself, then choose.</p> : null}
-      <div className="l4sym-stage mx-auto max-w-xs rounded-3xl p-4">
+      {/* A choice item's grid is a little smaller, so its choices, Test and the quiz's Next stay on an iPad screen. */}
+      <div className={`l4sym-stage mx-auto rounded-3xl p-4 ${optionsMode ? "max-w-[17rem]" : "max-w-xs"}`}>
         <div className="relative">
           <div className="grid gap-1.5" style={{ gridTemplateColumns: `repeat(${task.size}, minmax(0, 1fr))` }}>
             {Array.from({ length: task.size * task.size }, (_, index) => {
@@ -201,7 +202,7 @@ export default function StarpathSymmetryCard({ task, onCorrect, onWrong, assessm
       {optionsMode ? (
         <div className="mx-auto grid max-w-md gap-2 sm:grid-cols-2">
           {task.options?.map((option) => (
-            <button type="button" key={option.id} onClick={() => !settled && pick(option.id)} className={["rounded-2xl border-2 p-3 text-center text-sm font-bold transition", selectedOptions.includes(option.id) ? "border-violet-600 bg-violet-50 text-indigo-950" : "border-violet-200 bg-white text-indigo-900 hover:border-cyan-400"].join(" ")}>{option.label}</button>
+            <button type="button" key={option.id} onClick={() => !settled && pick(option.id)} className={["rounded-2xl border-2 p-3 text-center text-sm font-bold transition", selectedOptions.includes(option.id) ? "border-violet-600 bg-violet-100 text-indigo-950 ring-4 ring-violet-200" : "border-violet-200 bg-white text-indigo-900 hover:border-cyan-400"].join(" ")}>{option.label}</button>
           ))}
         </div>
       ) : null}

@@ -37,16 +37,28 @@ type Part = Figure["parts"][number];
 type OnWrong = (answer?: string, correctAnswer?: string, explanation?: string) => void;
 const area = (part: Part) => part.hit.w * part.hit.h;
 
-/** The shape the child chose, in its palette colour, filling the part's place (a square stays square). */
-function chosenShapeSvg(shape: string, part: Part): string {
+/**
+ * The box a chosen shape fills in a part's place: the whole place for a triangle or a long rectangle, a
+ * centred square for a square or a circle, and a long-and-short box for a rectangle in a square place, so it
+ * never passes for a square.
+ */
+function chosenShapeBox(shape: string, part: Part) {
   const [x, y, w, h] = [part.hit.x + HIT_PAD, part.hit.y + HIT_PAD, part.hit.w - 2 * HIT_PAD, part.hit.h - 2 * HIT_PAD];
-  const paint = `fill="${getL2Shape(shape).colour}" stroke="#312e81" stroke-width="3" stroke-linejoin="round"`;
   const side = Math.min(w, h);
-  if (shape === "circle") return `<circle cx="${x + w / 2}" cy="${y + h / 2}" r="${side / 2}" ${paint}/>`;
+  const fit = (bw: number, bh: number) => ({ x: x + (w - bw) / 2, y: y + (h - bh) / 2, w: bw, h: bh });
+  if (shape === "square" || shape === "circle") return fit(side, side);
+  const squarePlace = Math.abs(w - h) < side * 0.25;
+  if (shape === "rectangle" && squarePlace) return w >= h ? fit(w, h * 0.6) : fit(w * 0.6, h);
+  return fit(w, h);
+}
+
+/** The shape the child chose, in its palette colour, filling its box in the part's place. */
+function chosenShapeSvg(shape: string, part: Part): string {
+  const { x, y, w, h } = chosenShapeBox(shape, part);
+  const paint = `fill="${getL2Shape(shape).colour}" stroke="#312e81" stroke-width="3" stroke-linejoin="round"`;
+  if (shape === "circle") return `<circle cx="${x + w / 2}" cy="${y + h / 2}" r="${w / 2}" ${paint}/>`;
   if (shape === "triangle") return `<path d="M${x + w / 2} ${y} L${x + w} ${y + h} L${x} ${y + h} Z" ${paint}/>`;
-  // A rectangle in a square place is drawn long and short, so it never passes for a square.
-  const [bw, bh] = shape === "square" ? [side, side] : Math.abs(w - h) < side * 0.25 ? (w >= h ? [w, h * 0.6] : [w * 0.6, h]) : [w, h];
-  return `<rect x="${x + (w - bw) / 2}" y="${y + (h - bh) / 2}" width="${bw}" height="${bh}" rx="3" ${paint}/>`;
+  return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="3" ${paint}/>`;
 }
 
 /**
@@ -143,12 +155,14 @@ function FigureBuild({ task, onCorrect, onWrong }: { task: Task; onCorrect: (res
     </div>
   );
   const at = (point: { x: number; y: number }) => ({ left: `${((point.x - vbX) / vbW) * 100}%`, top: `${((point.y - vbY) / vbH) * 100}%` });
-  const boxAt = (part: Part) => ({ ...at(part.hit), width: `${(part.hit.w / vbW) * 100}%`, height: `${(part.hit.h / vbH) * 100}%` });
+  const boxAt = (box: Part["hit"]) => ({ ...at(box), width: `${(box.w / vbW) * 100}%`, height: `${(box.h / vbH) * 100}%` });
   const stage = (
-    <div className={`l4-stage mx-auto flex aspect-square w-full ${brief ? "max-w-[18rem]" : "max-w-sm"} items-center justify-center overflow-hidden rounded-3xl p-4`}>
+    <div className={`l4-stage mx-auto flex aspect-square w-full ${briefOnly ? "max-w-[18rem]" : "max-w-sm"} items-center justify-center overflow-hidden rounded-3xl p-4`}>
       <div className="relative" style={boxStyle}>
         <Svg svg={modelSvg} className="pointer-events-none block h-full w-full [&>svg]:h-full [&>svg]:w-full" style={{ filter: "drop-shadow(0 8px 10px rgba(0,0,0,.42))" }} />
-        {/* In a quiz build a placed shape can be taken off again; smaller parts sit on top, so a door on a wall stays reachable. */}
+        {/* In a quiz build a placed shape can be taken off again; smaller parts sit on top, so a door on a wall stays
+            reachable. The buttons draw nothing (no hover, tap or focus box), so nothing hints at a part's true shape
+            before Check. */}
         {briefOnly
           ? fig.parts.filter((part) => chosen[part.id]).sort((a, b) => area(b) - area(a)).map((part) => (
               <button
@@ -157,12 +171,13 @@ function FigureBuild({ task, onCorrect, onWrong }: { task: Task; onCorrect: (res
                 onClick={() => takeOff(part)}
                 disabled={settled}
                 aria-label={`Take the ${chosen[part.id]} off part ${brief!.findIndex((line) => line.partId === part.id) + 1}, ${part.label}`}
-                style={boxAt(part)}
-                className="absolute rounded-lg transition hover:bg-white/15"
+                style={boxAt(chosenShapeBox(chosen[part.id]!, part))}
+                className="absolute cursor-pointer outline-none [-webkit-tap-highlight-color:transparent]"
               />
             ))
           : null}
-        {brief
+        {/* A quiz build marks each part with its number; a lesson's glowing sockets show each part, named in the brief. */}
+        {briefOnly && brief
           ? brief.filter((line) => !chosen[line.partId]).map((line) => {
               const part = fig.parts.find((candidate) => candidate.id === line.partId)!;
               const number = brief.indexOf(line) + 1;
@@ -186,7 +201,7 @@ function FigureBuild({ task, onCorrect, onWrong }: { task: Task; onCorrect: (res
                 key={part.id}
                 onClick={(event) => place(socketAt(event, part))}
                 aria-label={`${part.label} — needs a ${part.shape}`}
-                style={boxAt(part)}
+                style={boxAt(part.hit)}
                 className={["absolute rounded-lg transition", wrongId === part.id ? "l4-shake bg-rose-400/30" : "hover:bg-cyan-300/20"].join(" ")}
               />
             ))}
@@ -206,14 +221,14 @@ function FigureBuild({ task, onCorrect, onWrong }: { task: Task; onCorrect: (res
               <ol className="space-y-1 text-sm font-bold">
                 {brief.map((line, index) => (
                   <li key={line.partId} className="flex gap-2">
-                    <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-cyan-300 text-xs font-black">{index + 1}</span>
+                    {briefOnly ? <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-cyan-300 text-xs font-black">{index + 1}</span> : null}
                     <span><span className="font-black">{fig.parts.find((part) => part.id === line.partId)?.label}:</span> {line.clue}</span>
                   </li>
                 ))}
               </ol>
             </div>
             <p className="text-center text-sm font-bold text-slate-500">
-              {briefOnly ? "Pick a shape, then tap a number to place it there. Tap a placed shape to take it off." : "Pick a shape, then tap the numbered part it makes."}
+              {briefOnly ? "Pick a shape, then tap a number to place it there. Tap a placed shape to take it off." : "Pick a shape, then tap the glowing socket of the part it makes."}
             </p>
             {paletteRow}
           </div>
@@ -233,13 +248,17 @@ function FigureBuild({ task, onCorrect, onWrong }: { task: Task; onCorrect: (res
       </div>
     );
   }
+  // The shapes sit beside the sockets, so the build and the quiz's Next (under its "Answer recorded" bar) fit an iPad screen.
   return (
     <div className="space-y-4">
       <TaskHeading prompt={task.prompt} speech={task.speakText} />
-      <p className="mx-auto max-w-md text-center text-sm font-bold text-slate-500">Pick a shape, then tap the glowing socket it matches.</p>
-      {paletteRow}
-      {stage}
-      {counter}
+      <div className="grid items-center gap-4 md:grid-cols-2">
+        <div className="space-y-3">
+          <p className="mx-auto max-w-md text-center text-sm font-bold text-slate-500">Pick a shape, then tap the glowing socket it matches.</p>
+          {paletteRow}
+        </div>
+        <div className="space-y-2">{stage}{counter}</div>
+      </div>
       {STYLE}
     </div>
   );
@@ -248,9 +267,12 @@ function FigureBuild({ task, onCorrect, onWrong }: { task: Task; onCorrect: (res
 // ── Figure scan: name the familiar shapes that make the figure ─────────────────
 function FigureScan({ task, onCorrect, onWrong }: { task: Task; onCorrect: (response?: string) => void; onWrong: (a?: string) => void }) {
   const [wrongId, setWrongId] = useState<string | null>(null);
+  // The choice stays marked once made, so a quiz shows what was answered.
+  const [picked, setPicked] = useState<string | null>(null);
   const [settled, setSettled] = useState(false);
   function choose(id: string) {
     if (settled) return;
+    setPicked(id);
     if (id === task.correctOptionId) {
       setSettled(true);
       onCorrect(id);
@@ -264,20 +286,23 @@ function FigureScan({ task, onCorrect, onWrong }: { task: Task; onCorrect: (resp
   return (
     <div className="space-y-4">
       <TaskHeading prompt={task.prompt} speech={task.speakText} />
-      <div className="l4-stage mx-auto flex aspect-square w-full max-w-xs items-center justify-center rounded-3xl p-5">
-        <Svg svg={task.figureSvg ?? ""} className="block h-[86%] w-[86%] [&>svg]:h-full [&>svg]:w-full" />
-      </div>
-      <div className="mx-auto grid max-w-md gap-2.5">
-        {(task.options ?? []).map((option) => (
-          <button
-            type="button"
-            key={option.id}
-            onClick={() => choose(option.id)}
-            className={["rounded-2xl border-2 px-4 py-3 text-center text-base font-black capitalize transition", wrongId === option.id ? "l4-shake border-rose-400 bg-rose-50 text-rose-900" : "border-violet-200 bg-white text-indigo-950 hover:-translate-y-0.5 hover:border-cyan-400"].join(" ")}
-          >
-            {option.label}
-          </button>
-        ))}
+      {/* The choices sit beside the picture, so the quiz's Next (under its "Answer recorded" bar) fits an iPad screen. */}
+      <div className="grid items-center gap-4 md:grid-cols-2">
+        <div className="l4-stage mx-auto flex aspect-square w-full max-w-xs items-center justify-center rounded-3xl p-5">
+          <Svg svg={task.figureSvg ?? ""} className="block h-[86%] w-[86%] [&>svg]:h-full [&>svg]:w-full" />
+        </div>
+        <div className="mx-auto grid w-full max-w-md gap-2.5">
+          {(task.options ?? []).map((option) => (
+            <button
+              type="button"
+              key={option.id}
+              onClick={() => choose(option.id)}
+              className={["rounded-2xl border-2 px-4 py-3 text-center text-base font-black capitalize transition", wrongId === option.id ? "l4-shake border-rose-400 bg-rose-50 text-rose-900" : picked === option.id ? "border-violet-600 bg-violet-50 text-indigo-950 ring-4 ring-violet-200" : "border-violet-200 bg-white text-indigo-950 hover:-translate-y-0.5 hover:border-cyan-400"].join(" ")}
+            >
+              {option.label}
+            </button>
+          ))}
+        </div>
       </div>
       {STYLE}
     </div>
@@ -305,13 +330,13 @@ function FigureCompare({ task, onCorrect, onWrong }: { task: Task; onCorrect: (r
       ) : null}
       {/* Two builds side by side on every screen (the sheet calls them left and right), sized so the reasons,
           Check and the next step stay on an iPad screen. */}
-      <div className="mx-auto grid max-w-md grid-cols-2 gap-3">
+      <div className="mx-auto grid max-w-sm grid-cols-2 gap-3">
         {(task.figureOptions ?? []).map((option) => (
           <button
             type="button"
             key={option.id}
             onClick={() => !settled && setChoice(option.id)}
-            className={["l4-stage flex aspect-square items-center justify-center rounded-3xl p-4 transition", choice === option.id ? "ring-4 ring-violet-400" : "opacity-90 hover:opacity-100"].join(" ")}
+            className={["l4-stage flex aspect-square items-center justify-center rounded-3xl p-4 transition", choice === option.id ? "outline outline-4 outline-offset-2 outline-violet-500" : "opacity-90 hover:opacity-100"].join(" ")}
           >
             <Svg svg={option.svg} className="block h-[84%] w-[84%] [&>svg]:h-full [&>svg]:w-full" />
           </button>
@@ -323,7 +348,7 @@ function FigureCompare({ task, onCorrect, onWrong }: { task: Task; onCorrect: (r
             type="button"
             key={option.id}
             onClick={() => !settled && setReason(option.id)}
-            className={["rounded-2xl border-2 p-3 text-left text-sm font-semibold transition", reason === option.id ? "border-cyan-500 bg-cyan-50 text-cyan-950" : "border-slate-200 bg-white text-slate-700 hover:border-cyan-300"].join(" ")}
+            className={["rounded-2xl border-2 px-3 py-2.5 text-left text-sm font-semibold transition", reason === option.id ? "border-cyan-500 bg-cyan-50 text-cyan-950" : "border-slate-200 bg-white text-slate-700 hover:border-cyan-300"].join(" ")}
           >
             {option.label}
           </button>

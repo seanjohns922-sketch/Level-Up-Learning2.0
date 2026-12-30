@@ -90,7 +90,7 @@ export const L4_FIGURES: CompositeFigure[] = [
     box("arm-right", "Right arm", "rectangle", 132, 84, 18, 62, ...C.amber),
     box("leg-left", "Left leg", "rectangle", 66, 156, 20, 52, ...C.purple),
     box("leg-right", "Right leg", "rectangle", 94, 156, 20, 52, ...C.purple),
-    box("body", "Body", "rectangle", 55, 74, 70, 82, ...C.blue),
+    box("body", "Body", "rectangle", 59, 74, 62, 82, ...C.blue),
     box("head", "Head", "square", 62, 12, 56, 56, ...C.grey),
   ]),
   F("person", "Person", "0 0 140 220", [
@@ -102,7 +102,7 @@ export const L4_FIGURES: CompositeFigure[] = [
   F("cat", "Cat", "0 0 180 175", [
     tri("ear-left", "Left ear", [[62, 50], [80, 20], [88, 54]], ...C.purple),
     tri("ear-right", "Right ear", [[118, 50], [100, 20], [92, 54]], ...C.purple),
-    box("body", "Body", "rectangle", 56, 88, 68, 72, ...C.purple),
+    box("body", "Body", "rectangle", 62, 88, 56, 72, ...C.purple),
     circ("head", "Head", 90, 72, 40, ...C.purple2, CAT_FACE),
   ]),
   F("icecream", "Ice cream", "0 0 120 220", [
@@ -149,13 +149,17 @@ export function getL4Figure(round: number): CompositeFigure {
   return L4_FIGURES[round % L4_FIGURES.length]!;
 }
 
-// The frozen Level 4 tests were set before the robot's head was drawn square (it was 56 × 50), so they
-// keep the robot exactly as they showed it. Lessons and quizzes use L4_FIGURES.
-const FROZEN_TEST_ROBOT_HEAD = box("head", "Head", "square", 62, 18, 56, 50, ...C.grey);
+// The frozen Level 4 tests were set before the robot's head was drawn square (it was 56 × 50) and its body
+// clearly long (it was 70 × 82), so they keep the robot exactly as they showed it. Lessons and quizzes use
+// L4_FIGURES.
+const FROZEN_TEST_ROBOT_PARTS: Record<string, FigurePart> = {
+  body: box("body", "Body", "rectangle", 55, 74, 70, 82, ...C.blue),
+  head: box("head", "Head", "square", 62, 18, 56, 50, ...C.grey),
+};
 export function getL4TestFigure(round: number): CompositeFigure {
   const figure = getL4Figure(round);
   if (figure.id !== "robot") return figure;
-  return { ...figure, parts: figure.parts.map((part) => (part.id === "head" ? FROZEN_TEST_ROBOT_HEAD : part)) };
+  return { ...figure, parts: figure.parts.map((part) => FROZEN_TEST_ROBOT_PARTS[part.id] ?? part) };
 }
 
 // Compose the figure SVG: solid for placed parts, glowing socket for the rest.

@@ -136,7 +136,7 @@ function figureBuild(round: number, mode: CompositeTask["mode"], targetNumber: n
     model: `Create a clear ${noun} from the brief.`,
     simplify: `Build a simple ${noun} icon from familiar shapes.`,
   };
-  // "Create a clear … from the brief" shows its brief, beside the glowing sockets in a lesson.
+  // "Create a clear … from the brief" shows its brief, beside the glowing sockets (which it names) in a lesson.
   const brief = mode === "model" ? partBrief(fig.parts) : undefined;
   return {
     kind: "starpathComposite",
@@ -144,7 +144,7 @@ function figureBuild(round: number, mode: CompositeTask["mode"], targetNumber: n
     target: targetNumber,
     prompt: framing[mode] ?? `Build the ${noun}.`,
     speakText: brief
-      ? `Read the brief. Pick the familiar shape each numbered part needs, then tap that part's number to build the ${noun}.`
+      ? `Read the brief. Pick the familiar shape each part needs, then tap that part's glowing socket to build the ${noun}.`
       : `Pick a familiar shape, then tap the glowing socket it fits. Build the ${noun}.`,
     designBrief: `A composite shape is made from familiar shapes. Fill each glowing socket with the shape that matches it to complete the ${noun}.`,
     figure: { id: fig.id, name: fig.name, viewBox: fig.viewBox, parts: fig.parts.map((p) => ({ id: p.id, label: p.label, shape: p.shape, solid: p.solid, ghost: p.ghost, hit: p.hit })) },
