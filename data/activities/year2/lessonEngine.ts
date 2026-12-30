@@ -292,6 +292,8 @@ export type NumberLineQuestion = {
   max: number;
   step: number;
   mode: "placement" | "rounding" | "estimate";
+  /** Shown only after a wrong answer: where the answer is and why (the helper stays visible throughout). */
+  explanation?: string;
   displayStyle?: "auto" | "full_range";
   /**
    * Levels 3 and 4 rounding: the line is a short window around the number, ten rounding units wide
@@ -6562,6 +6564,35 @@ export function missingMabPrompt(target: number, place: PlaceValueName) {
     : `The number is ${target}. What is the total value of the missing ${label}?`;
 }
 
+/**
+ * Level 6 "What happened?" wrong-answer explanation: the change counted along the line, through 0 when it
+ * crosses ("From -$4 up to $0 is $4, then on to $9 is $9 more: $13 up altogether. Increased by $13.").
+ */
+function integerChangeExplanation({ start, end, answer, unitPrefix = "", unitSuffix = "" }: { start: number; end: number; answer: string; unitPrefix?: string; unitSuffix?: string }) {
+  const show = (n: number) => `${n < 0 ? "-" : ""}${unitPrefix}${Math.abs(n)}${unitSuffix}`;
+  const direction = end > start ? "up" : "down";
+  const distance = show(Math.abs(end - start));
+  return start * end < 0
+    ? `From ${show(start)} ${direction} to ${show(0)} is ${show(Math.abs(start))}, then on to ${show(end)} is ${show(Math.abs(end))} more: ${distance} ${direction} altogether. ${answer}.`
+    : `From ${show(start)} ${direction} to ${show(end)} is ${distance}. ${answer}.`;
+}
+
+/**
+ * Level 4 rounding line wrong-answer explanation: the two multiples either side and the digit that decides
+ * ("66,644 is between 66,640 and 66,650. The ones digit is 4, less than 5, so it rounds down to 66,640.").
+ */
+function roundingExplanation(value: number, unit: number) {
+  const below = Math.floor(value / unit) * unit;
+  const digit = Math.floor((value % unit) / (unit / 10));
+  const place = ({ 10: "ones", 100: "tens", 1000: "hundreds", 10000: "thousands", 100000: "ten thousands" } as Record<number, string>)[unit];
+  const rounded = roundToNearest(value, unit);
+  const fmt = (n: number) => n.toLocaleString("en-AU");
+  const decide = place
+    ? `The ${place} digit is ${digit}, ${digit >= 5 ? "5 or more, so it rounds up" : "less than 5, so it rounds down"}`
+    : `It is closer to ${fmt(rounded)}, so it rounds ${rounded > value ? "up" : "down"}`;
+  return `${fmt(value)} is between ${fmt(below)} and ${fmt(below + unit)}. ${decide} to ${fmt(rounded)}.`;
+}
+
 function roundToNearest(value: number, unit: number) {
   return Math.round(value / unit) * unit;
 }
@@ -7944,6 +7975,8 @@ function generateInteractiveQuestion(
         kind: "number_line",
         prompt,
         helper,
+        // Level 4's wrong-answer sheet says why; Level 3's "Show me why" already walks the rounding hill.
+        ...(lesson.id.startsWith("y4-") ? { explanation: roundingExplanation(value, targetUnit) } : {}),
         expected: rounded,
         ...(fitsUnit ? { ...roundingLineWindow(value, targetUnit), step: targetUnit, roundingWindow: true as const } : { min, max, step }),
         mode,
@@ -10372,6 +10405,8 @@ function generateGenericQuestion(
       answer: string;
       options: string[];
       helper: string;
+      /** Shown only after a wrong answer, when the helper alone would not show the method. */
+      explanation?: string;
       visual?: FractionNumberLineVisualData;
     }> = [
       {
@@ -10438,6 +10473,7 @@ function generateGenericQuestion(
         options: ["0", "1/2", "1"],
         // Names the method, not the benchmark: "near the halfway point" gave the answer away.
         helper: "Find the benchmark both fractions are closest to.",
+        explanation: "7/12 is just past 6/12, and 3/5 is 6/10, just past 5/10. Both are just past one half, so 1/2 is the best benchmark.",
         // The line shows where the two fractions sit; marking or naming 1/2 would give the answer.
         visual: makeFractionNumberLineVisual(["7/12", "3/5"], "Compare the positions"),
       },
@@ -10521,6 +10557,7 @@ function generateGenericQuestion(
       options: shuffle([...chosen.options]),
       answer: chosen.answer,
       helper: chosen.helper,
+      ...(chosen.explanation ? { explanation: chosen.explanation } : {}),
       visual: chosen.visual,
     };
   }
@@ -15818,6 +15855,7 @@ function generateGenericQuestion(
       options: shuffle([...chosen.options]),
       answer: chosen.answer,
       helper: chosen.helper,
+      explanation: integerChangeExplanation(chosen),
       visual: {
         type: "integer_context",
         context: chosen.context,
