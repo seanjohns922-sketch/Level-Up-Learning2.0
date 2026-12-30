@@ -368,7 +368,7 @@ export const measurementLessons: LessonFactory[] = [w1l1, w1l2, w1l3, w2l1, w2l2
 /** Wordings that are one question form in a weekly quiz (for example a shape name swapped), so a quiz asks each form at most twice. */
 export const measurementFormAliases: readonly (readonly [RegExp, string])[] = [
   // The heater cost and the heater model review share a context, so a quiz asks only one of them.
-  [/^(?:A heater uses|A model estimates a heater’s monthly cost)/, "Heater"],
+  [/^(?:A heater uses|A model estimates a heater’s monthly cost).*$/, "Heater"],
   // A journey of "3 h" and one of "9 h 30 min" are the same form.
   [/\b\d+ h(?: \d+ min)?\b|\b\d+ min\b/g, "duration"],
   [/\b[\d.]+ (?:mm|cm|m) grid\b/g, "grid"],

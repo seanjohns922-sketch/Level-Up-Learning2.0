@@ -37,6 +37,7 @@ export default function SkillGuide({
   const raw = String(q.answer).trim(), negative = /^-/.test(raw);
   const answer = (isClock ? raw.split(',').map(part => part.trim().padStart(2, '0')).join(':')
     : unit === '$' ? `${negative ? '-' : ''}$${/^-?\d+\.\d$/.test(raw) ? `${raw.replace(/^-/, '')}0` : raw.replace(/^-/, '')}`
+    : unit === '¥' ? `${negative ? '-' : ''}¥${raw.replace(/^-/, '')}`
     : `${raw}${unit ? (unit === '%' || unit.startsWith('°') ? unit : ` ${unit}`) : ''}`)
     .replace(/(^|[\s(,])-(?=[\d$])/g, '$1−');
   return (
