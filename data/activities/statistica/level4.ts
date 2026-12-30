@@ -14,6 +14,7 @@ type Gen = (round: number, target: number) => PracticeTask;
 const C = { red: "#ef4444", amber: "#f59e0b", orange: "#fb923c", blue: "#3b82f6", green: "#22c55e", purple: "#a855f7", teal: "#14b8a6", pink: "#ec4899", indigo: "#6366f1" };
 const pick = <T,>(arr: T[], i: number) => arr[((i % arr.length) + arr.length) % arr.length]!;
 const order = <T,>(arr: T[], round: number) => (round % 2 ? [...arr].reverse() : arr);
+const rotate = <T,>(arr: T[], round: number) => { const k = ((round % arr.length) + arr.length) % arr.length; return [...arr.slice(k), ...arr.slice(0, k)]; };
 
 // Number-option builder stepping by the key so distractors are believable
 // pictograph mistakes (one symbol too many/few), always including the answer.
@@ -59,29 +60,47 @@ function pictoData(round: number, opts: { half?: boolean } = {}) {
   return { theme, key, categories };
 }
 
-export function pictoReadTask(round: number, target: number): PracticeTask {
-  const { theme, key, categories } = pictoData(round, { half: true });
+// Week 1 reads whole symbols only; half symbols are taught in Week 2 Lesson 3 ("Handle Partial Symbols").
+export function pictoReadTask(round: number, target: number, half = true): PracticeTask {
+  const { theme, key, categories } = pictoData(round, { half });
   const row = pick(categories, round);
+  const whole = Math.floor(row.count / key);
+  const hasHalf = row.count % key !== 0;
   return {
     kind: "statisticaPictograph", mode: "read", target, keyUnits: key, unitNoun: theme.unit, symbolLabel: theme.symbol, categories,
     prompt: `${theme.q}. How many for ${row.label}?`,
-    speakText: `Each ${theme.symbol} stands for ${key} ${theme.unit}. Count the symbols in the ${row.label} row, then multiply. Half a symbol is ${key / 2}.`,
+    speakText: `Each ${theme.symbol} symbol stands for ${key} ${theme.unit}. Count the symbols in the ${row.label} row, then multiply.${hasHalf ? ` Half a symbol is ${key / 2}.` : ""}`,
     options: unitOptions(row.count, key, round), correctOptionIds: [`n${row.count}`],
-    feedback: { correct: `Yes — ${row.label} shows ${row.count} ${theme.unit}.`, wrong: `Each symbol is worth ${key}. Count the symbols, then multiply.` },
+    feedback: {
+      correct: `Yes — ${row.label} shows ${row.count} ${theme.unit}.`,
+      wrong: hasHalf
+        ? `Each whole symbol is worth ${key} and the half symbol is worth ${key / 2}: ${whole} × ${key} + ${key / 2} = ${row.count}.`
+        : `Each symbol is worth ${key}. Count the symbols, then multiply.`,
+    },
   };
 }
-export function pictoCalcTask(round: number, target: number): PracticeTask {
-  const { theme, key, categories } = pictoData(round + 1);
-  const row = pick(categories, round);
-  const symbols = row.count / key;
+const pictoReadWholeTask: Gen = (round, target) => pictoReadTask(round, target, false);
+export function pictoCalcTask(round: number, target: number, half = false): PracticeTask {
+  // A half-symbol calc needs an even key (half a symbol is then a whole number), so the key steps past 5.
+  const data = pictoData(round + 1);
+  const key = half && data.key % 2 !== 0 ? 10 : data.key;
+  const { theme } = data;
+  const base = pick(data.categories, round);
+  const whole = Math.round(base.count / data.key);
+  const count = whole * key + (half ? key / 2 : 0);
+  const categories = half ? data.categories.map((c) => (c.id === base.id ? { ...c, count } : { ...c, count: Math.round(c.count / data.key) * key })) : data.categories;
+  const symbols = half ? `${whole} and a half` : String(whole);
   return {
     kind: "statisticaPictograph", mode: "calc", target, keyUnits: key, unitNoun: theme.unit, symbolLabel: theme.symbol, categories,
-    prompt: `${theme.q}. ${row.label} has ${symbols} symbols — how many ${theme.unit}?`,
-    speakText: `${symbols} symbols, each worth ${key}. Work out ${symbols} times ${key}.`,
-    options: unitOptions(row.count, key, round), correctOptionIds: [`n${row.count}`],
-    feedback: { correct: `Right — ${symbols} times ${key} is ${row.count}.`, wrong: `Multiply the number of symbols by ${key}.` },
+    prompt: `${theme.q}. ${base.label} has ${symbols} symbols — how many ${theme.unit}?`,
+    speakText: half ? `${symbols} symbols, each whole symbol worth ${key}.` : `${symbols} symbols, each worth ${key}. Work out ${symbols} times ${key}.`,
+    options: unitOptions(count, key, round), correctOptionIds: [`n${count}`],
+    feedback: half
+      ? { correct: `Right — ${whole} × ${key} + ${key / 2} is ${count}.`, wrong: `The whole symbols are ${whole} × ${key}, and the half symbol adds ${key / 2}.` }
+      : { correct: `Right — ${whole} times ${key} is ${count}.`, wrong: `Multiply the number of symbols by ${key}.` },
   };
 }
+const pictoCalcHalfTask: Gen = (round, target) => pictoCalcTask(round, target, true);
 export function pictoCompareTask(round: number, target: number): PracticeTask {
   const { theme, key, categories } = pictoData(round + 2);
   const sorted = [...categories].sort((a, b) => b.count - a.count);
@@ -100,7 +119,7 @@ export function pictoBuildTask(round: number, target: number): PracticeTask {
   return {
     kind: "statisticaPictograph", mode: "build", target, keyUnits: key, unitNoun: theme.unit, symbolLabel: theme.symbol, categories,
     prompt: `${theme.q}. Build the pictograph so each row reaches its total.`,
-    speakText: `Each symbol is worth ${key} ${theme.unit}. Add symbols until every row matches its aim.`,
+    speakText: `Each ${theme.symbol} symbol is worth ${key} ${theme.unit}. Add symbols until every row matches its aim.`,
     feedback: { correct: "Your pictograph matches every total.", wrong: `Each symbol is worth ${key}, so divide each total by ${key}.` },
   };
 }
@@ -116,7 +135,8 @@ const COL_SURVEYS: ColSurvey[] = [
   { q: "Books borrowed each day", unit: "books", cats: ["Mon", "Tue", "Wed", "Thu", "Fri"].map((l, i) => ({ id: `c${i}`, label: l, color: COL_COLORS[i]! })) },
   { q: "Cans collected by each class", unit: "cans", cats: ["3A", "3B", "4A", "4B", "5A"].map((l, i) => ({ id: `c${i}`, label: l, color: COL_COLORS[i]! })) },
   { q: "Tickets sold each show night", unit: "tickets", cats: ["Wed", "Thu", "Fri", "Sat", "Sun"].map((l, i) => ({ id: `c${i}`, label: l, color: COL_COLORS[i]! })) },
-  { q: "Laps run by each house team", unit: "laps", cats: ["Red", "Blue", "Green", "Gold", "Teal"].map((l, i) => ({ id: `c${i}`, label: l, color: COL_COLORS[i]! })) },
+  // House teams are named for colours, so each bar is drawn in its own team's colour.
+  { q: "Laps run by each house team", unit: "laps", cats: [["Red", C.red], ["Blue", C.blue], ["Green", C.green], ["Gold", C.amber], ["Teal", C.teal]].map(([l, color], i) => ({ id: `c${i}`, label: l!, color: color! })) },
   { q: "Visitors to the fair each hour", unit: "visitors", cats: ["9am", "10am", "11am", "12pm", "1pm"].map((l, i) => ({ id: `c${i}`, label: l, color: COL_COLORS[i]! })) },
   { q: "Cupcakes sold at each stall", unit: "cupcakes", cats: ["Stall 1", "Stall 2", "Stall 3", "Stall 4", "Stall 5"].map((l, i) => ({ id: `c${i}`, label: l, color: COL_COLORS[i]! })) },
 ];
@@ -214,10 +234,13 @@ export function colInferenceTask(round: number, target: number): PracticeTask {
   const { survey, categories } = colData(round);
   const { hi, lo } = colPair(categories, round);
   const diff = hi.count - lo.count;
-  const options = order([
+  // The wrong number is sometimes bigger and sometimes smaller than the true gap, so "pick the smaller
+  // number" never works; the three claims rotate so the true one can sit in any slot.
+  const trap = Math.floor(round / 2) % 2 === 1 && diff > 10 ? diff - 10 : diff + 10;
+  const options = rotate([
     { id: "c", label: `${hi.label} had ${diff} more ${survey.unit} than ${lo.label}.` },
     { id: "w1", label: `${lo.label} had more ${survey.unit} than ${hi.label}.` },
-    { id: "w2", label: `${hi.label} had ${diff + 10} more ${survey.unit} than ${lo.label}.` },
+    { id: "w2", label: `${hi.label} had ${trap} more ${survey.unit} than ${lo.label}.` },
   ], round);
   return {
     kind: "statisticaInference", target, display: "columns", categories,
@@ -228,7 +251,7 @@ export function colInferenceTask(round: number, target: number): PracticeTask {
   };
 }
 
-// Construct a column graph on a SCALE — each +/- tap is worth 5, so bars reach
+// Construct a column graph on a SCALE — each grid line is worth 5, so bars reach
 // two-digit frequencies against a by-fives axis (Year-4 "build with a scale",
 // not the one-square-per-tap Year-3 build). Every aim is a multiple of 5.
 const COL_BUILD_FREQ: number[][] = [
@@ -252,8 +275,8 @@ export function colBuildTask(round: number, target: number): PracticeTask {
   return {
     kind: "statisticaGraph", mode: "build", target, display: "columns", categories, buildStep: 5,
     prompt: `${survey.q}. Build the column graph to match the frequencies.`,
-    speakText: `Each tap is worth 5. Count on in fives to reach each aim.`,
-    feedback: { correct: "Every column matches its frequency.", wrong: "Each tap adds 5 — count on in fives to each aim." },
+    speakText: "Each grid line is 5. Drag each bar up to its value.",
+    feedback: { correct: "Every column matches its frequency.", wrong: "Each grid line is 5. Drag each bar to its value on the scale." },
   };
 }
 
@@ -358,7 +381,8 @@ const VAR_PAIRS = [
 export function shapeVariationTask(round: number, target: number): PracticeTask {
   const ctx = ctxFor(round, 9);
   const pair = pick(VAR_PAIRS, round);
-  const swap = round % 2 === 1;
+  // The data swaps on a different beat from the option order, so the answer is not always the same button.
+  const swap = Math.floor(round / 2) % 2 === 1;
   const fa = swap ? pair[1]! : pair[0]!;
   const fb = swap ? pair[0]! : pair[1]!;
   const answer = variance(fa) > variance(fb) ? "a" : "b";
@@ -387,10 +411,12 @@ const COMPARE_PAIRS = [
   [[1, 3, 5, 10, 2], [2, 10, 5, 3, 1]],
   [[11, 3, 2, 1, 1], [1, 1, 2, 3, 11]],
 ];
-export function shapeCompareTask(round: number, target: number): PracticeTask {
+// Level 6 reuses this generator as it is; Level 4 passes mixAnswerSlot so the data swaps on a different
+// beat from the option order and the answer is not always the same button.
+export function shapeCompareTask(round: number, target: number, mixAnswerSlot = false): PracticeTask {
   const ctx = ctxFor(round, 12);
   const pair = pick(COMPARE_PAIRS, round);
-  const swap = round % 2 === 1;
+  const swap = (mixAnswerSlot ? Math.floor(round / 2) : round) % 2 === 1;
   const fa = swap ? pair[1]! : pair[0]!;
   const fb = swap ? pair[0]! : pair[1]!;
   const pa = argmax(fa), pb = argmax(fb);
@@ -406,6 +432,7 @@ export function shapeCompareTask(round: number, target: number): PracticeTask {
     feedback: { correct: "Yes — its tallest column is over a higher value.", wrong: "Compare where each group's tallest column sits on the scale." },
   };
 }
+const shapeCompareMixedTask: Gen = (round, target) => shapeCompareTask(round, target, true);
 
 // ── Guided statistical investigation (AC9M4ST03) ─────────────────────────────
 // The student picks one of three survey questions, predicts, sees the class
@@ -497,13 +524,13 @@ export function investigationTask(round: number, target: number): PracticeTask {
 // ── Lesson map (18 lessons, 6 weeks) — leads with many-to-one + distribution ──
 const LESSON_GENS: Record<string, [Gen, Gen, Gen]> = {
   // W1 Many-to-One Displays — the key, reading rows, calculating totals
-  "y4-statistics-w1-l1": [pictoReadTask, pictoCalcTask, pictoCompareTask],
-  "y4-statistics-w1-l2": [pictoCalcTask, pictoCompareTask, pictoReadTask],
+  "y4-statistics-w1-l1": [pictoReadWholeTask, pictoCalcTask, pictoCompareTask],
+  "y4-statistics-w1-l2": [pictoCalcTask, pictoCompareTask, pictoReadWholeTask],
   "y4-statistics-w1-l3": [pictoCompareTask, pictoCalcTask, pictoBuildTask],
   // W2 Build Many-to-One — interpret the key, build, read partial symbols
-  "y4-statistics-w2-l1": [pictoBuildTask, pictoReadTask, pictoCalcTask],
+  "y4-statistics-w2-l1": [pictoReadTask, pictoCalcTask, pictoBuildTask],
   "y4-statistics-w2-l2": [pictoBuildTask, pictoCompareTask, pictoReadTask],
-  "y4-statistics-w2-l3": [pictoReadTask, pictoBuildTask, pictoCalcTask],
+  "y4-statistics-w2-l3": [pictoReadTask, pictoBuildTask, pictoCalcHalfTask],
   // W3 Column Graphs — read a by-10s scale, then calculate off it (Year-4 rigour:
   // totals, combined categories, scaled differences — not "which bar is tallest")
   "y4-statistics-w3-l1": [colReadTask, colCombineTask, colDiffTask],
@@ -512,11 +539,11 @@ const LESSON_GENS: Record<string, [Gen, Gen, Gen]> = {
   // W4 Distribution Shape — where it concentrates, its shape, comparing shapes
   "y4-statistics-w4-l1": [shapeConcentratedTask, colReadTask, shapeSpreadTask],
   "y4-statistics-w4-l2": [shapeSpreadTask, shapeConcentratedTask, colInferenceTask],
-  "y4-statistics-w4-l3": [shapeCompareTask, shapeConcentratedTask, colReadTask],
+  "y4-statistics-w4-l3": [shapeCompareMixedTask, shapeConcentratedTask, colReadTask],
   // W5 Variation — spread, more vs less variation, comparing data sets
   "y4-statistics-w5-l1": [shapeVariationTask, shapeConcentratedTask, colReadTask],
-  "y4-statistics-w5-l2": [shapeVariationTask, shapeCompareTask, colInferenceTask],
-  "y4-statistics-w5-l3": [shapeCompareTask, shapeVariationTask, shapeSpreadTask],
+  "y4-statistics-w5-l2": [shapeVariationTask, shapeCompareMixedTask, colInferenceTask],
+  "y4-statistics-w5-l3": [shapeCompareMixedTask, shapeVariationTask, shapeSpreadTask],
   // W6 Investigation — L1 & L2 run the full design->predict->represent->analyse
   // cycle (one investigation per go, ~3-4 min); L3 is quick review practice.
   "y4-statistics-w6-l1": [investigationTask, investigationTask, investigationTask],
@@ -551,21 +578,57 @@ export function getStatisticaLevel4TaskSet(lessonId: string): RealmLessonTaskSet
 
 export const STATISTICA_LEVEL4_LESSON_IDS = Object.keys(LESSON_GENS);
 
-// Weekly quiz: each lesson's five questions come from that lesson's own generators, on
-// rounds past the lesson's opening rounds. Data sets cycle every few rounds, so a round
-// that would repeat an earlier question in the same quiz moves on to the next round.
-export function buildStatisticaLevel4WeeklyQuiz(week: number): PracticeTask[] {
-  if (!Number.isInteger(week) || week < 1 || week > 5) throw new Error(`[StatisticaLevel4Quiz] No weekly quiz for Week ${week}.`);
-  const seen = new Set<string>();
+// Weekly quiz: each lesson's five questions come from that lesson's own generators, on rounds past the
+// lesson's opening rounds. A round moves on when its question is already in this week's or an earlier
+// week's quiz, when a build would use the same data as another question in the quiz (the finished
+// display would show the build's answer), or when its number is already the answer twice.
+type BuildTask = Extract<PracticeTask, { kind: "statisticaPictograph" | "statisticaGraph" }>;
+const isBuild = (task: PracticeTask): task is BuildTask => (task.kind === "statisticaPictograph" || task.kind === "statisticaGraph") && task.mode === "build";
+const dataKey = (task: PracticeTask) => ("categories" in task ? JSON.stringify(task.categories.map((c) => [c.label, "count" in c ? c.count : null])) : "");
+const promptOf = (task: PracticeTask) => ("prompt" in task ? task.prompt : "");
+// The number a typed question wants ("" for choice questions, whose few answers must repeat).
+const numberAnswerOf = (task: PracticeTask) => {
+  const label = "options" in task && "correctOptionIds" in task ? task.options?.find((o) => task.correctOptionIds?.includes(o.id))?.label ?? "" : "";
+  return /^\d+$/.test(label) ? label : "";
+};
+// The same question to a child: same prompt over the same data, whatever order the choices come in.
+const questionKey = (task: PracticeTask) => JSON.stringify([task.kind, "mode" in task ? task.mode : "", promptOf(task), dataKey(task), "categoriesB" in task ? task.categoriesB : null]);
+
+// Quiz builds give the child the frequency table, not row aims that turn green as they match, and the
+// Read button reads the question only (the lesson's method help stays in the lessons).
+function asQuizTask(task: PracticeTask): PracticeTask {
+  const quizTask = { ...task, speakText: promptOf(task) } as PracticeTask;
+  if (!isBuild(quizTask)) return quizTask;
+  return { ...quizTask, hideBuildTargets: true, sourceFrequencies: quizTask.categories.map(({ label, count }) => ({ label, count })) };
+}
+
+function weekQuiz(week: number, seen: Set<string>): PracticeTask[] {
+  const data = new Set<string>();
+  const buildData = new Set<string>();
+  const answers = new Map<string, number>();
+  const clashes = (task: PracticeTask) => seen.has(questionKey(task))
+    || (isBuild(task) ? data.has(dataKey(task)) : buildData.has(dataKey(task)))
+    || (numberAnswerOf(task) !== "" && (answers.get(numberAnswerOf(task)) ?? 0) >= 2);
   return [1, 2, 3].flatMap((lesson) => {
     const gens = LESSON_GENS[`y4-statistics-w${week}-l${lesson}`]!;
     return Array.from({ length: 5 }, (_, variant) => {
       const target = (lesson - 1) * 5 + variant + 1;
       let round = 40 + week * 11 + lesson * 5 + variant;
       let task = gens[variant % 3]!(round, target);
-      while (seen.has(JSON.stringify({ ...task, target: 0 }))) task = gens[variant % 3]!(round += 13, target);
-      seen.add(JSON.stringify({ ...task, target: 0 }));
-      return task;
+      for (let tries = 0; clashes(task) && tries < 40; tries++) task = gens[variant % 3]!(round += 13, target);
+      seen.add(questionKey(task));
+      data.add(dataKey(task));
+      if (isBuild(task)) buildData.add(dataKey(task));
+      answers.set(numberAnswerOf(task), (answers.get(numberAnswerOf(task)) ?? 0) + 1);
+      return asQuizTask(task);
     });
   });
+}
+
+export function buildStatisticaLevel4WeeklyQuiz(week: number): PracticeTask[] {
+  if (!Number.isInteger(week) || week < 1 || week > 5) throw new Error(`[StatisticaLevel4Quiz] No weekly quiz for Week ${week}.`);
+  // Earlier weeks are built first so no question repeats one from an earlier week's quiz.
+  const seen = new Set<string>();
+  for (let earlier = 1; earlier < week; earlier++) weekQuiz(earlier, seen);
+  return weekQuiz(week, seen);
 }

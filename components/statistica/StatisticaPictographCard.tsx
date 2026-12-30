@@ -16,6 +16,8 @@ type Task = Extract<PracticeTask, { kind: "statisticaPictograph" }>;
 const SIZE = 30;
 /** Level 4 builds draw the symbols bigger: they are dragged and counted. */
 const BIG = 40;
+/** The key's symbol and the drag tray's symbols share one colour, so the key visibly matches what is placed. */
+const KEY_SYMBOL_COLOR = "#c74f4b";
 
 // A single many-to-one symbol; a half symbol is clipped to its left half so a
 // row can show, e.g., "three and a half" stars for a key of 1 = 2.
@@ -39,11 +41,23 @@ function symbolsFor(value: number, keyUnits: number) {
 // Statistica Level 4 — many-to-one pictographs with a KEY (AC9M4ST01). Each
 // symbol stands for keyUnits data points, so children multiply (and read half
 // symbols) instead of counting one-to-one.
-type Props = { task: Task; onCorrect: (response?: string) => void; onWrong: (answer?: string) => void };
+type Props = { task: Task; onCorrect: (response?: string) => void; onWrong: (answer?: string, correctAnswer?: string) => void };
 
 export default function StatisticaPictographCard(props: Props) {
   // Level 4 builds drag whole and half key symbols into the rows.
   return dragPictographTask(useLessonLevel(), props.task) ? <DragPictographBuild {...props} /> : <PictographCard {...props} />;
+}
+
+/** The frequency table a build works from, when the rows show no aims. */
+function SourceFrequencies({ rows }: { rows: NonNullable<Task["sourceFrequencies"]> }) {
+  return (
+    <div className="mx-auto max-w-lg overflow-hidden rounded-xl border-2 border-[#b9caaa] bg-[#fffaf0] text-[#244531]">
+      <div className="grid grid-cols-[1fr_auto] bg-[#e7f0e2] px-4 py-2 text-xs font-black uppercase tracking-[0.12em]"><span>Category</span><span>Frequency</span></div>
+      {rows.map((row) => (
+        <div key={row.label} className="grid grid-cols-[1fr_auto] border-t border-[#d7dfd2] px-4 py-2 text-sm font-bold"><span>{row.label}</span><span className="tabular-nums">{row.count}</span></div>
+      ))}
+    </div>
+  );
 }
 
 /** The key legend, the heart of a many-to-one display. */
@@ -51,7 +65,7 @@ function KeyLegend({ task }: { task: Task }) {
   return (
     <div className="mb-3 flex items-center justify-center gap-2 rounded-lg border border-[#f2bc45]/30 bg-[#f2bc45]/10 px-3 py-1.5">
       <span className="text-[11px] font-black uppercase tracking-[0.14em] text-[#f2bc45]/80">Key</span>
-      <DataIcon name={task.symbolLabel} color="#f2bc45" size={20} />
+      <DataIcon name={task.symbolLabel} color={KEY_SYMBOL_COLOR} size={SIZE} />
       <span className="text-sm font-black text-white">= {task.keyUnits} {task.unitNoun}</span>
     </div>
   );
@@ -88,12 +102,18 @@ function DragPictographBuild({ task, onCorrect, onWrong }: Props) {
     if (settled) return;
     setSettled(true);
     const built = halves.map((h) => h / 2);
-    if (task.categories.every((_, i) => built[i] === targets[i])) onCorrect(JSON.stringify(built)); else onWrong(built.join(","));
+    if (task.categories.every((_, i) => built[i] === targets[i])) { onCorrect(JSON.stringify(built)); return; }
+    // Each row is named, so the child can see which row is wrong.
+    const rows = (counts: number[]) => task.categories.map((c, i) => `${c.label} ${counts[i]} ${counts[i] === 1 ? "symbol" : "symbols"}`).join(", ");
+    onWrong(rows(built), rows(targets));
   }
+  // Half a symbol is only a whole number of units when the key is even (no build total needs one).
+  const halfPiece = task.keyUnits % 2 === 0;
   const piece = "flex h-[52px] items-center gap-2 rounded-lg border-2 border-[#f2bc45]/60 bg-[#fffaf0] px-3 text-sm font-black text-[#244531] shadow-sm outline-none focus-visible:ring-4 focus-visible:ring-[#f2bc45]/60";
   return (
     <div className="space-y-4">
       <TaskHeading prompt={task.prompt} speech={task.speakText === task.prompt ? task.prompt : `${task.prompt}. ${task.speakText}`} />
+      {task.sourceFrequencies?.length ? <SourceFrequencies rows={task.sourceFrequencies} /> : null}
       <div className="mx-auto grid max-w-3xl items-start gap-4 lg:grid-cols-[minmax(0,1fr)_230px]">
         <div className="rounded-2xl border border-[#f2bc45]/35 bg-gradient-to-b from-[#1c3226] to-[#101d15] p-4 shadow-[inset_0_1px_0_rgba(255,240,199,0.14),0_12px_32px_rgba(0,0,0,0.32)]">
           <KeyLegend task={task} />
@@ -125,12 +145,14 @@ function DragPictographBuild({ task, onCorrect, onWrong }: Props) {
             <div className="mb-2 text-xs font-black uppercase tracking-[0.12em]">Drag a symbol into a row</div>
             <div className="flex flex-col gap-2">
               <DragPiece label={`Whole ${task.symbolLabel}, worth ${task.keyUnits} ${task.unitNoun}`} onPlace={place(2)} disabled={settled} className={piece}>
-                <DataIcon name={task.symbolLabel} color="#c74f4b" size={BIG} /> = {task.keyUnits}
+                <DataIcon name={task.symbolLabel} color={KEY_SYMBOL_COLOR} size={BIG} /> = {task.keyUnits}
               </DragPiece>
-              <DragPiece label={`Half ${task.symbolLabel}, worth ${task.keyUnits / 2} ${task.unitNoun}`} onPlace={place(1)} disabled={settled} className={piece}>
-                <span className="relative block overflow-hidden" style={{ width: BIG / 2, height: BIG }}><DataIcon name={task.symbolLabel} color="#c74f4b" size={BIG} /></span>
-                <span className="pl-5">= {task.keyUnits / 2}</span>
-              </DragPiece>
+              {halfPiece ? (
+                <DragPiece label={`Half ${task.symbolLabel}, worth ${task.keyUnits / 2} ${task.unitNoun}`} onPlace={place(1)} disabled={settled} className={piece}>
+                  <span className="relative block overflow-hidden" style={{ width: BIG / 2, height: BIG }}><DataIcon name={task.symbolLabel} color={KEY_SYMBOL_COLOR} size={BIG} /></span>
+                  <span className="pl-5">= {task.keyUnits / 2}</span>
+                </DragPiece>
+              ) : null}
             </div>
             <p className="mt-2 text-[13px] font-bold leading-snug text-[#496253]">Tap a symbol to add it to the chosen row. Tap a row&apos;s symbols to take the last one off.</p>
           </div>
@@ -182,14 +204,7 @@ function PictographCard({ task, onCorrect, onWrong }: Props) {
     <div className="space-y-4">
       <TaskHeading prompt={task.prompt} speech={task.speakText === task.prompt ? task.prompt : `${task.prompt}. ${task.speakText}`} />
 
-      {isBuild && task.sourceFrequencies?.length ? (
-        <div className="mx-auto max-w-lg overflow-hidden rounded-xl border-2 border-[#b9caaa] bg-[#fffaf0] text-[#244531]">
-          <div className="grid grid-cols-[1fr_auto] bg-[#e7f0e2] px-4 py-2 text-xs font-black uppercase tracking-[0.12em]"><span>Category</span><span>Frequency</span></div>
-          {task.sourceFrequencies.map((row) => (
-            <div key={row.label} className="grid grid-cols-[1fr_auto] border-t border-[#d7dfd2] px-4 py-2 text-sm font-bold"><span>{row.label}</span><span className="tabular-nums">{row.count}</span></div>
-          ))}
-        </div>
-      ) : null}
+      {isBuild && task.sourceFrequencies?.length ? <SourceFrequencies rows={task.sourceFrequencies} /> : null}
 
       {/* A number read off the pictograph is typed beside it. */}
       <div className={typed ? "grid items-center gap-4 lg:grid-cols-[minmax(0,1fr)_280px]" : undefined}>

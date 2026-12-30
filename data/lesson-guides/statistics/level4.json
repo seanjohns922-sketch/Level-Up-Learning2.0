@@ -1,11 +1,11 @@
 {
  "1:1": {
   "idea": "In a many-to-one display, each symbol stands for more than one.",
-  "example": "Key: 1 apple = 4. Shop A has 3 apples → 3 × 4 = 12",
+  "example": "Key: 1 apple = 4. Shop A has 3 apple symbols → 3 × 4 = 12 apples",
   "steps": [
    "Read the key: one symbol is worth 4.",
    "Count the symbols: 3.",
-   "Multiply: 3 × 4 = 12."
+   "Multiply: 3 × 4 = 12 apples."
   ],
   "tip": "Always read the key before counting.",
   "visual": {
@@ -38,7 +38,7 @@
     [
      {
       "type": "text",
-      "text": "3 × 4 = 12",
+      "text": "3 × 4 = 12 apples",
       "big": true,
       "tone": "answer",
       "step": 3,
@@ -52,7 +52,7 @@
  },
  "1:2": {
   "idea": "Use the key to find each total.",
-  "example": "Key: 1 car = 5. Level 3 has 4 cars → 20 cars",
+  "example": "Key: 1 car = 5. Level 3 has 4 car symbols → 4 × 5 = 20 cars",
   "steps": [
    "Count the symbols in the row: 4.",
    "Multiply by the key value: 4 × 5.",
@@ -252,11 +252,11 @@
  },
  "2:3": {
   "idea": "A part symbol stands for part of the key value.",
-  "example": "Key: 1 cookie = 4. 2 cookies and a half → 4 + 4 + 2 = 10",
+  "example": "Key: 1 cookie = 4. 2 and a half cookie symbols → 4 + 4 + 2 = 10 cookies",
   "steps": [
    "Count the whole symbols: 2 × 4 = 8.",
    "A half symbol is half the key: 2.",
-   "8 + 2 = 10."
+   "8 + 2 = 10 cookies."
   ],
   "tip": "Half a symbol is worth half the key value.",
   "visual": {
@@ -285,7 +285,7 @@
     [
      {
       "type": "text",
-      "text": "4 + 4 + 2 = 10",
+      "text": "4 + 4 + 2 = 10 cookies",
       "big": true,
       "tone": "answer",
       "step": 3,
@@ -350,11 +350,11 @@
  },
  "3:2": {
   "idea": "Construct a column graph with a sensible scale.",
-  "example": "Cupcakes 12, 18, 9 → scale in 3s up to 18",
+  "example": "Cupcakes 15, 20, 10 → scale in 5s up to 20",
   "steps": [
-   "Choose a scale that fits the biggest value.",
-   "Label the axes and give a title.",
-   "Draw each bar to its value."
+   "The biggest value is 20, so a scale in 5s up to 20 fits.",
+   "Each grid line is 5.",
+   "Draw each bar up to its value."
   ],
   "tip": "The scale must go up in equal steps.",
   "visual": {
@@ -364,9 +364,9 @@
      {
       "type": "chips",
       "items": [
-       "12",
-       "18",
-       "9"
+       "15",
+       "20",
+       "10"
       ],
       "label": "Cupcakes",
       "focus": [
@@ -380,15 +380,15 @@
       "categories": [
        {
         "label": "Stall 1",
-        "count": 12
+        "count": 15
        },
        {
         "label": "Stall 2",
-        "count": 18
+        "count": 20
        },
        {
         "label": "Stall 3",
-        "count": 9
+        "count": 10
        }
       ],
       "step": 3,
@@ -539,18 +539,33 @@
        {
         "label": "5",
         "count": 1
+       },
+       {
+        "label": "6",
+        "count": 0
+       },
+       {
+        "label": "7",
+        "count": 0
        }
       ],
       "label": "Group A peaks at 3",
       "focus": [
        1
-      ]
-     }
-    ],
-    [
+      ],
+      "share": true
+     },
      {
       "type": "plot",
       "categories": [
+       {
+        "label": "1",
+        "count": 0
+       },
+       {
+        "label": "2",
+        "count": 0
+       },
        {
         "label": "3",
         "count": 1
@@ -576,7 +591,8 @@
       "focus": [
        1,
        2
-      ]
+      ],
+      "share": true
      }
     ],
     [
@@ -651,7 +667,7 @@
  },
  "5:2": {
   "idea": "Compare variation by looking at how far the data spreads.",
-  "example": "Class A: 2 to 4. Class B: 0 to 8 → B has more variation",
+  "example": "Class A: 2 to 6. Class B: 0 to 8 → B has more variation",
   "steps": [
    "Find the lowest and highest values of each class.",
    "Compare how far apart they are.",
@@ -666,25 +682,32 @@
       "type": "plot",
       "categories": [
        {
+        "label": "0",
+        "count": 0
+       },
+       {
         "label": "2",
         "count": 3
        },
        {
-        "label": "3",
+        "label": "4",
         "count": 6
        },
        {
-        "label": "4",
+        "label": "6",
         "count": 3
+       },
+       {
+        "label": "8",
+        "count": 0
        }
       ],
-      "label": "Class A: 2 to 4",
+      "label": "Class A: 2 to 6",
       "focus": [
        1
-      ]
-     }
-    ],
-    [
+      ],
+      "share": true
+     },
      {
       "type": "plot",
       "categories": [
@@ -713,7 +736,8 @@
       "focus": [
        1,
        2
-      ]
+      ],
+      "share": true
      }
     ],
     [
@@ -748,8 +772,12 @@
       "type": "plot",
       "categories": [
        {
+        "label": "1",
+        "count": 0
+       },
+       {
         "label": "2",
-        "count": 2
+        "count": 1
        },
        {
         "label": "3",
@@ -757,17 +785,36 @@
        },
        {
         "label": "4",
-        "count": 2
+        "count": 1
+       },
+       {
+        "label": "5",
+        "count": 0
+       },
+       {
+        "label": "6",
+        "count": 0
+       },
+       {
+        "label": "7",
+        "count": 0
+       },
+       {
+        "label": "8",
+        "count": 0
+       },
+       {
+        "label": "9",
+        "count": 0
        }
       ],
       "label": "A: peak 3, spread 2 to 4",
       "focus": [
        1,
        2
-      ]
-     }
-    ],
-    [
+      ],
+      "share": true
+     },
      {
       "type": "plot",
       "categories": [
@@ -776,12 +823,32 @@
         "count": 1
        },
        {
+        "label": "2",
+        "count": 1
+       },
+       {
         "label": "3",
         "count": 2
        },
        {
+        "label": "4",
+        "count": 3
+       },
+       {
+        "label": "5",
+        "count": 4
+       },
+       {
         "label": "6",
         "count": 6
+       },
+       {
+        "label": "7",
+        "count": 4
+       },
+       {
+        "label": "8",
+        "count": 2
        },
        {
         "label": "9",
@@ -792,7 +859,8 @@
       "focus": [
        1,
        2
-      ]
+      ],
+      "share": true
      }
     ],
     [
@@ -876,16 +944,19 @@
        {
         "label": "30",
         "count": 2
+       },
+       {
+        "label": "40",
+        "count": 0
        }
       ],
       "label": "First class",
       "focus": [
        1,
        2
-      ]
-     }
-    ],
-    [
+      ],
+      "share": true
+     },
      {
       "type": "plot",
       "categories": [
@@ -910,7 +981,8 @@
       "focus": [
        2,
        3
-      ]
+      ],
+      "share": true
      }
     ]
    ]

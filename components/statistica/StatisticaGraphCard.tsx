@@ -8,7 +8,7 @@ import { dragBarsAt } from "@/lib/statistica-level3-hands-on";
 import { buildAxisStep, dotPlotModeTask } from "@/lib/statistica-level4-6-hands-on";
 import { StatisticaDotPlot } from "@/components/statistica/StatisticaDotPlot";
 import { SlimTypedAnswer } from "@/components/drag/SlimTypedAnswer";
-import { optionForTyped, typedGraphRead } from "@/lib/statistica-level4-6-hands-on";
+import { STATISTICA_L4_HANDS_ON_LEVEL, optionForTyped, typedGraphRead } from "@/lib/statistica-level4-6-hands-on";
 import { typedLevel1Count } from "@/lib/statistica-level1-hands-on";
 import { Check, Minus } from "lucide-react";
 import { TaskHeading } from "@/components/starpath/StarpathShapeTaskCard";
@@ -106,6 +106,9 @@ function GraphCard({ task, onCorrect, onWrong }: Props) {
   // Level 2 and 3 column graphs: drag each bar's top instead of tapping + and −.
   const level = useLessonLevel();
   const dragBars = dragBarsAt(level, task);
+  // Level 4 builds with hidden targets (weekly quizzes and tests): the plain frequency table sits beside the
+  // narrowed graph, with no ticks, so the bars are checked against the scale and Check stays on an iPad screen.
+  const plainTableBeside = dragBars && level === STATISTICA_L4_HANDS_ON_LEVEL && task.mode === "build" && Boolean(task.hideBuildTargets && task.sourceFrequencies?.length);
   const typed = typedGraphRead(level, task) || typedLevel1Count(level, task);
   const buildStep = task.buildStep ?? 1;
   const rows = Math.max(1, ...task.categories.map((c) => c.count));
@@ -156,7 +159,7 @@ function GraphCard({ task, onCorrect, onWrong }: Props) {
         </div>
       ) : null}
 
-      {isBuild && task.sourceFrequencies?.length ? (
+      {isBuild && task.sourceFrequencies?.length && !plainTableBeside ? (
         <div className="mx-auto max-w-lg overflow-hidden rounded-xl border-2 border-[#b9caaa] bg-[#fffaf0] text-[#244531]">
           <div className="grid grid-cols-[1fr_auto] bg-[#e7f0e2] px-4 py-2 text-xs font-black uppercase tracking-[0.12em]"><span>Category</span><span>Frequency</span></div>
           {task.sourceFrequencies.map((row) => (
@@ -169,9 +172,9 @@ function GraphCard({ task, onCorrect, onWrong }: Props) {
         <>
           {/* Levels 4-6: the graph fills the card with the frequency table beside it. */}
           <div className={level !== null && level >= 4 ? "grid items-center gap-4 lg:grid-cols-[minmax(0,1fr)_260px]" : "flex flex-wrap items-start justify-center gap-4"}>
-            <StatisticaPlot categories={task.categories} display={task.display} values={built} axisStep={buildAxisStep(level, task.buildStep)}
+            <StatisticaPlot categories={task.categories} display={task.display} values={built} axisStep={buildAxisStep(level, task.buildStep)} dense={plainTableBeside}
               dragBars={{ step: buildStep, disabled: settled, onChange: (index, value) => setBuilt((b) => b.map((v, j) => (j === index ? value : v))) }} />
-            {!task.hideBuildTargets ? <FrequencyTable categories={task.categories} built={built} /> : null}
+            {!task.hideBuildTargets ? <FrequencyTable categories={task.categories} built={built} /> : plainTableBeside ? <FrequencyTable categories={task.categories} built={built} ticks={false} /> : null}
           </div>
           <p className="text-center text-sm font-bold text-[#496253]">{buildStep > 1
             ? `Drag the top of each bar up to its value. Each grid line is ${buildStep}, and the bar clicks onto every ${buildStep}.`
@@ -180,7 +183,8 @@ function GraphCard({ task, onCorrect, onWrong }: Props) {
       ) : typed ? (
         // A number read off the graph is typed beside it.
         <div className="grid items-center gap-4 lg:grid-cols-[minmax(0,1fr)_280px]">
-          <StatisticaPlot categories={task.categories} display={task.display} title={task.title} />
+          {/* Level 4 columns are narrowed here so the graph never runs under the answer box. */}
+          <StatisticaPlot categories={task.categories} display={task.display} title={task.title} dense={level === STATISTICA_L4_HANDS_ON_LEVEL} />
           <SlimTypedAnswer tone="statistica" label="Type your answer" units={[""]} ready={!settled} waitingNote="" onSubmit={([typed]) => submitTyped(typed ?? "")} />
         </div>
       ) : <StatisticaPlot
@@ -219,12 +223,13 @@ function GraphCard({ task, onCorrect, onWrong }: Props) {
 }
 
 /** The data the bars are built from. A row lights with a tick once its bar matches it. */
-function FrequencyTable({ categories, built }: { categories: Task["categories"]; built: number[] }) {
+/** The build's frequency table; `ticks` marks each row green as its bar matches (lessons only). */
+function FrequencyTable({ categories, built, ticks = true }: { categories: Task["categories"]; built: number[]; ticks?: boolean }) {
   return (
     <div className="w-full max-w-[260px] overflow-hidden rounded-xl border-2 border-[#b9caaa] bg-[#fffaf0] text-[#244531]" data-frequency-table>
       <div className="grid grid-cols-[1fr_auto] bg-[#e7f0e2] px-4 py-2 text-xs font-black uppercase tracking-[0.12em]"><span>Frequency table</span><span /></div>
       {categories.map((cat, i) => {
-        const matched = built[i] === cat.count;
+        const matched = ticks && built[i] === cat.count;
         return (
           <div key={cat.id} data-row-matched={matched || undefined} className={`grid grid-cols-[1fr_auto_1.5rem] items-center gap-2 border-t border-[#d7dfd2] px-4 py-2 text-base font-bold transition-colors ${matched ? "bg-emerald-50" : ""}`}>
             <span className="flex items-center gap-2"><span className="h-3 w-3 shrink-0 rounded-sm" style={{ background: cat.color }} />{cat.label}</span>

@@ -5,6 +5,9 @@ import { Check, Minus } from "lucide-react";
 import { TaskHeading } from "@/components/starpath/StarpathShapeTaskCard";
 import OptionReadAloudButton from "@/components/OptionReadAloudButton";
 import StatisticaPlot from "@/components/statistica/StatisticaPlot";
+import { SlimTypedAnswer } from "@/components/drag/SlimTypedAnswer";
+import { useLessonLevel } from "@/lib/level1-look";
+import { STATISTICA_L4_HANDS_ON_LEVEL, optionForTyped } from "@/lib/statistica-level4-6-hands-on";
 import type { PracticeTask } from "@/data/activities/year1/practice-task";
 
 type Task = Extract<PracticeTask, { kind: "statisticaInvestigation" }>;
@@ -15,7 +18,12 @@ type Survey = Task["surveys"][number];
 // the column graph, then analyse your own data set.
 type Step = "choose" | "predict" | "reveal" | "build" | "analyse";
 
-export default function StatisticaInvestigationCard({ task, onCorrect, onWrong, assessmentMode = false, onAssessmentAnswer }: { task: Task; onCorrect: () => void; onWrong: (answer?: string) => void; assessmentMode?: boolean; onAssessmentAnswer?: (correct: boolean, response: string) => void }) {
+const isNumberLabel = (label: string) => /^\d+$/.test(label.trim());
+
+export default function StatisticaInvestigationCard({ task, onCorrect, onWrong, assessmentMode = false, onAssessmentAnswer }: { task: Task; onCorrect: () => void; onWrong: (answer?: string, correctAnswer?: string) => void; assessmentMode?: boolean; onAssessmentAnswer?: (correct: boolean, response: string) => void }) {
+  // Level 4 lessons: the bars are dragged as in the Week 3 column builds, numbers are typed, and a wrong
+  // answer shows the child's answer and the right one. Tests (assessmentMode) and Levels 5-6 are unchanged.
+  const level4Lesson = useLessonLevel() === STATISTICA_L4_HANDS_ON_LEVEL && !assessmentMode;
   const [step, setStep] = useState<Step>("choose");
   const [surveyId, setSurveyId] = useState<string | null>(null);
   const [prediction, setPrediction] = useState<string | null>(null);
@@ -54,11 +62,11 @@ export default function StatisticaInvestigationCard({ task, onCorrect, onWrong, 
     setBuildTried(true);
     if (buildMatches) setStep("analyse");
   }
-  function submitAnalysis() {
-    if (settled || !chosen || !survey) return;
+  function submitAnalysis(picked: string | null = chosen) {
+    if (settled || !picked || !survey) return;
     const q = survey.analyses[analysisIndex]!;
     if (assessmentMode && onAssessmentAnswer) {
-      const answers = [...analysisAnswers, chosen];
+      const answers = [...analysisAnswers, picked];
       setAnalysisAnswers(answers);
       if (analysisIndex + 1 < survey.analyses.length) {
         setAnalysisIndex(analysisIndex + 1); setChosen(null);
@@ -68,7 +76,13 @@ export default function StatisticaInvestigationCard({ task, onCorrect, onWrong, 
       }
       return;
     }
-    if (!q.correctOptionIds.includes(chosen)) { setSettled(true); onWrong(chosen); return; }
+    if (!q.correctOptionIds.includes(picked)) {
+      setSettled(true);
+      if (!level4Lesson) { onWrong(picked); return; }
+      const labelOf = (id: string) => q.options.find((o) => o.id === id)?.label ?? id;
+      onWrong(labelOf(picked), q.correctOptionIds.map(labelOf).join(", "));
+      return;
+    }
     if (analysisIndex + 1 < survey.analyses.length) {
       setAnalysisIndex(analysisIndex + 1);
       setChosen(null);
@@ -78,7 +92,19 @@ export default function StatisticaInvestigationCard({ task, onCorrect, onWrong, 
     }
   }
 
+  // A typed number is marked as the choice with that number; any other number is wrong as typed.
+  function submitTypedAnalysis(text: string) {
+    if (settled || !text.trim() || !survey) return;
+    const q = survey.analyses[analysisIndex]!;
+    const option = optionForTyped(text, q.options);
+    if (option) { submitAnalysis(option.id); return; }
+    setSettled(true);
+    onWrong(text.trim(), q.options.filter((o) => q.correctOptionIds.includes(o.id)).map((o) => o.label).join(", "));
+  }
+
   const predictionLabel = survey?.categories.find((c) => c.id === prediction)?.label ?? null;
+  // Level 4 surveys count 100-120 students, so they are a whole year level, not one class.
+  const surveyName = level4Lesson ? "Year 4" : "class";
 
   return (
     <div className="space-y-4">
@@ -123,7 +149,7 @@ export default function StatisticaInvestigationCard({ task, onCorrect, onWrong, 
 
       {step === "reveal" && survey && (
         <>
-          <TaskHeading prompt="Here are the results from a class survey." speech={`Here are the results from a class survey. ${predictionLabel ? `You predicted ${predictionLabel}.` : ""}`} />
+          <TaskHeading prompt={`Here are the results from a ${surveyName} survey.`} speech={`Here are the results from a ${surveyName} survey. ${predictionLabel ? `You predicted ${predictionLabel}.` : ""}`} />
           <div className="mx-auto max-w-sm overflow-hidden rounded-xl border-2 border-[#b9caaa] bg-[#fffaf0]">
             {survey.categories.map((c, i) => (
               <div key={c.id} className={`flex items-center justify-between px-4 py-2.5 ${i > 0 ? "border-t border-[#e2ddce]" : ""}`}>
@@ -140,9 +166,19 @@ export default function StatisticaInvestigationCard({ task, onCorrect, onWrong, 
 
       {step === "build" && survey && (
         <>
-          <TaskHeading prompt="Build the column graph to match the survey data." speech={`Build the column graph so each bar matches the data. ${buildStep > 1 ? `Each tap is worth ${buildStep}.` : ""}`} />
+          <TaskHeading prompt="Build the column graph to match the survey data." speech={`Build the column graph so each bar matches the data. ${level4Lesson ? `Each grid line is ${buildStep}. Drag each bar up to its value.` : buildStep > 1 ? `Each tap is worth ${buildStep}.` : ""}`} />
           {assessmentMode ? sourceTable : null}
-          <StatisticaPlot
+          {level4Lesson ? (
+            <StatisticaPlot
+              categories={survey.categories}
+              display="columns"
+              values={built}
+              labelReadAloud={false}
+              axisStep={buildStep > 1 ? buildStep : undefined}
+              dragBars={{ step: buildStep, disabled: false, onChange: (index, value) => setBuilt((b) => b.map((v, j) => (j === index ? value : v))) }}
+              footer={(cat, i) => <div className={`mt-1 text-[11px] font-black ${built[i] === cat.count ? "text-emerald-300" : "text-amber-300"}`}>aim {cat.count}</div>}
+            />
+          ) : <StatisticaPlot
             categories={survey.categories}
             display="columns"
             values={built}
@@ -156,7 +192,7 @@ export default function StatisticaInvestigationCard({ task, onCorrect, onWrong, 
                 </div>
               </>
             )}
-          />
+          />}
           {buildTried && !buildMatches && (
             <p className="text-center text-sm font-bold text-[#c74f4b]">Not yet — make each bar reach its aim.</p>
           )}
@@ -173,6 +209,12 @@ export default function StatisticaInvestigationCard({ task, onCorrect, onWrong, 
         <>
           <p className="text-center text-[11px] font-black uppercase tracking-[0.14em] text-[#c74f4b]">Question {analysisIndex + 1} of {survey.analyses.length}</p>
           <TaskHeading prompt={q.prompt} speech={assessmentMode ? q.prompt : `${q.prompt}. ${q.speak}`} />
+          {level4Lesson && q.options.every((o) => isNumberLabel(o.label)) ? (
+            <div className="grid items-center gap-4 lg:grid-cols-[minmax(0,1fr)_280px]">
+              <StatisticaPlot categories={survey.categories} display="columns" labelReadAloud={false} />
+              <SlimTypedAnswer key={analysisIndex} tone="statistica" label="Type your answer" units={[survey.unit]} ready={!settled} waitingNote="" onSubmit={([typed]) => submitTypedAnalysis(typed ?? "")} />
+            </div>
+          ) : <>
           {assessmentMode ? sourceTable : <StatisticaPlot categories={survey.categories} display="columns" labelReadAloud={false} />}
           <div className="mx-auto grid max-w-lg gap-2">
             {q.options.map((option) => (
@@ -183,8 +225,9 @@ export default function StatisticaInvestigationCard({ task, onCorrect, onWrong, 
             ))}
           </div>
           <div className="flex justify-center">
-            <button type="button" onClick={submitAnalysis} disabled={settled || !chosen} className="flex h-12 items-center gap-2 rounded-lg bg-[#c74f4b] px-7 font-black text-white shadow-md transition hover:bg-[#a93f3c] active:scale-95 disabled:opacity-40"><Check className="h-5 w-5" /> Check</button>
+            <button type="button" onClick={() => submitAnalysis()} disabled={settled || !chosen} className="flex h-12 items-center gap-2 rounded-lg bg-[#c74f4b] px-7 font-black text-white shadow-md transition hover:bg-[#a93f3c] active:scale-95 disabled:opacity-40"><Check className="h-5 w-5" /> Check</button>
           </div>
+          </>}
         </>
         );
       })()}
