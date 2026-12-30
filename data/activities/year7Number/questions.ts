@@ -100,5 +100,7 @@ export function number7Quiz(week:number,attempt=0) {
  if(!Number.isInteger(week)||week<1||week>11)throw new Error('Unknown Level 7 quiz');
  const taken=new Set<string>();
  return distinctQuizPrompts([1,2,3].flatMap(lesson=>pickLevel7LessonQuiz((role,seed)=>number7Question(week,lesson,seed,role),700001+week*10007+lesson*101+attempt*1000003,q=>q.prompt+q.options.slice().sort().join('|'),`Number ${week}/${lesson}`,taken)
-  .map((q,i)=>({...q,lessonTag:lesson as 1|2|3,id:`y7-w${week}-quiz-l${lesson}-${i+1}`}))),()=>'example');
+  .map((q,i)=>({...q,lessonTag:lesson as 1|2|3,id:`y7-w${week}-quiz-l${lesson}-${i+1}`}))),q=>repeatNoun(week,q));
 }
+/** A repeated prompt is numbered by what changed. Week 6 repeats "What decimal is at P?" with a new number line each time, so it says "Number line 2:", not "Example 2:". */
+const repeatNoun=(week:number,q:Number7Question)=>week===6&&q.visual?.type==='fraction_number_line'?'number line':'example';
