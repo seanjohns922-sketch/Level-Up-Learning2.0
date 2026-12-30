@@ -831,8 +831,9 @@ const analyse: Form[] = [
   (r) => {
     const a = list(r, 9, 1, 9), b = list(r, 9, 3, 12);
     if (median(a) === median(b)) b[0] = 12;
-    const higher = median(b) > median(a) ? "Year 9" : "Year 7";
-    return { prompt: "Which group has the higher median screen time? Type Year 7 or Year 9.", answer: higher, input: "text", steps: [`Year 7 median: ${median(a)}. Year 9 median: ${median(b)}.`, `${higher} is higher.`], visual: dots("Hours of screen time per day", "Hours", 1, 12, [{ label: "Year 7", values: a }, { label: "Year 9", values: b }]) };
+    // Asking for the higher or the lower median varies the wording, so a quiz is not left with one fixed prompt.
+    const higher = median(b) > median(a) ? "Year 9" : "Year 7", ask = pick(r, ["higher", "lower"] as const), answer = ask === "higher" ? higher : higher === "Year 9" ? "Year 7" : "Year 9";
+    return { prompt: `Which group has the ${ask} median screen time? Type Year 7 or Year 9.`, answer, input: "text", steps: [`Year 7 median: ${median(a)}. Year 9 median: ${median(b)}.`, `${answer} is ${ask}.`], visual: dots("Hours of screen time per day", "Hours", 1, 12, [{ label: "Year 7", values: a }, { label: "Year 9", values: b }]) };
   },
   (r) => {
     const n = 40, a = r(6, 30), pop = 40 * r(10, 30);
@@ -919,4 +920,6 @@ export const statisticsFormAliases: readonly (readonly [RegExp, string])[] = [
   [/^A measurement is recorded to the nearest .*\. What is the largest possible error\?$/, "Largest possible error"],
   [/^Investigation question: ".*" What is the target population\?$/, "Target population"],
   [/^Is ".*" a good survey question\?$/, "Good survey question?"],
+  // Scaling a sample proportion up to the school is one form, whatever the sample is about.
+  [/^\d+ of (?:the )?\d+ sampled students (?:bring a water bottle|support a new club)\. .*$/, "Estimate a school count from a sample"],
 ];
